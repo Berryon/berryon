@@ -13,6 +13,24 @@ export class FolderTreeError extends Error {
   }
 }
 
+/** Read the folder map for a scope without acquiring a write lock (for read-only endpoints). */
+export async function readLibraryFolders(db: FolderDb, scope: LibraryScope) {
+  if (scope.kind === "personal") {
+    const folders = await db
+      .select()
+      .from(assetFolders)
+      .where(and(eq(assetFolders.userId, scope.userId), isNull(assetFolders.teamId)))
+      .orderBy(asc(assetFolders.sortOrder), asc(assetFolders.name), asc(assetFolders.id));
+    return new Map(folders.map((folder) => [folder.id, folder]));
+  }
+  const folders = await db
+    .select()
+    .from(assetFolders)
+    .where(eq(assetFolders.teamId, scope.teamId))
+    .orderBy(asc(assetFolders.sortOrder), asc(assetFolders.name), asc(assetFolders.id));
+  return new Map(folders.map((folder) => [folder.id, folder]));
+}
+
 /** Lock the folder scope (user row for personal, team row for a team) and load its folder map. */
 export async function lockLibraryFolders(db: FolderDb, scope: LibraryScope) {
   if (scope.kind === "personal") {

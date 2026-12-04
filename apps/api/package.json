@@ -26,6 +26,7 @@
     "test:coverage": "corepack pnpm@12.5.1 db:push:test && vitest run --coverage",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --import ./src/bootstrap.ts src/db/migrate.ts",
+    "db:indexes": "tsx --import ./src/bootstrap.ts src/db/ensure-indexes.ts",
     "db:push": "drizzle-kit push",
     "db:push:test": "tsx src/test/push-schema.ts",
     "db:studio": "drizzle-kit studio",

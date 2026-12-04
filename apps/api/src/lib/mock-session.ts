@@ -4,13 +4,14 @@
  */
 
 import { createHash, timingSafeEqual } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import type { Context } from "hono";
 import { auth } from "../auth";
 import { db } from "../db";
 import { user } from "../db/schema";
 import { env } from "../env";
 import { identifyRequest } from "./request-context";
+import { extractSessionCookieKey, getCachedSession, setCachedSession } from "./session-cache";
 
 // Mock user data for development
 const MOCK_USER_ID = "dev-user-00000000-0000-0000-0000-000000000000";
@@ -107,13 +108,11 @@ async function getAutomationSession(headers: Headers): Promise<SessionData | nul
   const adminEmails = getAdminEmails();
   if (adminEmails.length === 0) return null;
 
-  let automationUser: typeof user.$inferSelect | undefined;
-  for (const adminEmail of adminEmails) {
-    automationUser = await db.query.user.findFirst({
-      where: eq(user.email, adminEmail),
-    });
-    if (automationUser) break;
-  }
+  const matchingUsers = await db.query.user.findMany({
+    where: inArray(user.email, adminEmails),
+  });
+  const byEmail = new Map(matchingUsers.map((row) => [row.email.toLowerCase(), row]));
+  const automationUser = adminEmails.map((email) => byEmail.get(email)).find(Boolean);
 
   if (!automationUser) {
     return null;
@@ -165,22 +164,41 @@ async function ensureMockUser(): Promise<void> {
   }
 }
 
+// Per-request memoization avoids duplicate Better Auth DB/cookie lookups when
+// middleware (e.g. requireGenerationClearance, requireAdmin) and handlers both
+// call getSessionOrMock(c) on the same Hono Context.
+const requestSessionCache = new WeakMap<Context, Promise<SessionData | null>>();
+
 /**
  * Get session with mock fallback for development
  * In development with DEV_MOCK_SESSION=true, returns mock session when real session is null
  */
 export async function getSessionOrMock(c: Context): Promise<SessionData | null> {
-  const result = await resolveSessionOrMock(c);
-  if (result) identifyRequest(result.user.id, result.session.id);
-  return result;
+  let pending = requestSessionCache.get(c);
+  if (!pending) {
+    pending = resolveSessionOrMock(c).then((result) => {
+      if (result) identifyRequest(result.user.id, result.session.id);
+      return result;
+    });
+    requestSessionCache.set(c, pending);
+  }
+  return pending;
 }
 
 async function resolveSessionOrMock(c: Context): Promise<SessionData | null> {
+  const cookieKey = extractSessionCookieKey(c.req.raw.headers);
+  if (cookieKey) {
+    const cached = getCachedSession<SessionData>(cookieKey);
+    if (cached) return cached;
+  }
+
   // Try to get real session first
   const session = await auth.api.getSession({ headers: c.req.raw.headers });
 
   if (session) {
-    return session as SessionData;
+    const typed = session as SessionData;
+    if (cookieKey) setCachedSession(cookieKey, typed.user.id, typed);
+    return typed;
   }
 
   const automationSession = await getAutomationSession(c.req.raw.headers);

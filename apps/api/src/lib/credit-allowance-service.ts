@@ -85,11 +85,21 @@ export function writeCreditRecord(
   });
 }
 
+export function needsDailyAllowanceRefresh(
+  u: Pick<UserCreditRow, "daily_balance" | "daily_granted_at" | "timezone">,
+  now = new Date(),
+): boolean {
+  if (DAILY_GRANT_CREDITS === 0 && u.daily_balance === 0) return false;
+  const todayLocal = formatLocalDate(now, u.timezone);
+  return u.daily_granted_at !== todayLocal;
+}
+
 export async function ensureDailyGranted(
   executor: CreditExecutor,
   userId: string,
+  lockedUser?: UserCreditRow,
 ): Promise<UserCreditRow> {
-  const u = await getLockedUserCredits(executor, userId);
+  const u = lockedUser ?? (await getLockedUserCredits(executor, userId));
   if (DAILY_GRANT_CREDITS === 0 && u.daily_balance === 0) return u;
   const todayLocal = formatLocalDate(new Date(), u.timezone);
   if (u.daily_granted_at === todayLocal) return u;
@@ -244,11 +254,37 @@ export function isDateInCurrentSubscriptionPeriod(date: Date, u: UserCreditRow):
   );
 }
 
+export function needsSubscriptionAllowanceRefresh(
+  u: Pick<
+    UserCreditRow,
+    | "plan_tier"
+    | "subscription_status"
+    | "subscription_balance"
+    | "subscription_granted_at"
+    | "timezone"
+    | "subscription_billing_interval"
+    | "subscription_current_period_start"
+    | "subscription_current_period_end"
+  >,
+): boolean {
+  const effectiveTier = getEffectivePlanTier({
+    tier: u.plan_tier,
+    status: u.subscription_status,
+  });
+  if (effectiveTier === "free") {
+    return u.subscription_balance > 0;
+  }
+  const grantDate = getSubscriptionGrantDate(u);
+  if (!grantDate) return false;
+  return u.subscription_granted_at !== grantDate;
+}
+
 export async function ensureSubscriptionAllowance(
   executor: CreditExecutor,
   userId: string,
+  lockedUser?: UserCreditRow,
 ): Promise<UserCreditRow> {
-  const u = await getLockedUserCredits(executor, userId);
+  const u = lockedUser ?? (await getLockedUserCredits(executor, userId));
   const effectiveTier = getEffectivePlanTier({
     tier: u.plan_tier,
     status: u.subscription_status,
@@ -324,4 +360,17 @@ export async function ensureSubscriptionAllowance(
     subscription_balance: monthlyCredits,
     subscription_granted_at: grantDate,
   };
+}
+
+/**
+ * Refresh both daily and subscription credit pools while acquiring the
+ * `user FOR UPDATE` row lock only once per transaction.
+ */
+export async function ensureAllCreditAllowances(
+  executor: CreditExecutor,
+  userId: string,
+): Promise<UserCreditRow> {
+  const locked = await getLockedUserCredits(executor, userId);
+  const afterDaily = await ensureDailyGranted(executor, userId, locked);
+  return ensureSubscriptionAllowance(executor, userId, afterDaily);
 }

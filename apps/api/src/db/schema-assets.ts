@@ -82,11 +82,21 @@ export const assets = pgTable(
     updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    index("idx_assets_user_id").on(table.userId),
-    index("idx_assets_team_id").on(table.teamId),
     index("idx_assets_team_folder").on(table.teamId, table.folderId),
     index("idx_assets_user_folder").on(table.userId, table.folderId),
     index("idx_assets_user_type").on(table.userId, table.type),
+    index("idx_assets_personal_created")
+      .on(table.userId, table.createdAt.desc(), table.id.desc())
+      .where(sql`${table.teamId} IS NULL`),
+    index("idx_assets_team_created")
+      .on(table.teamId, table.createdAt.desc(), table.id.desc())
+      .where(sql`${table.teamId} IS NOT NULL`),
+    index("idx_assets_user_folder_created").on(
+      table.userId,
+      table.folderId,
+      table.createdAt.desc(),
+      table.id.desc(),
+    ),
     uniqueIndex("assets_user_content_hash_idx")
       .on(table.userId, table.contentHash)
       .where(sql`${table.contentHash} is not null`),

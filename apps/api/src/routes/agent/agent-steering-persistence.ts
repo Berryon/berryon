@@ -16,7 +16,19 @@ export class AgentSteeringError extends Error {
   }
 }
 
-export function serializeAgentSteerInput(row: typeof agentRunInputs.$inferSelect): AgentSteerInput {
+export function serializeAgentSteerInput(
+  row: Pick<
+    typeof agentRunInputs.$inferSelect,
+    | "id"
+    | "runId"
+    | "clientSubmissionId"
+    | "status"
+    | "content"
+    | "userMessageId"
+    | "createdAt"
+    | "appliedAt"
+  >,
+): AgentSteerInput {
   return {
     id: row.id,
     runId: row.runId,
@@ -96,25 +108,32 @@ export async function acceptAgentSteering(
 }
 
 export async function listAgentSteering(scope: AgentSteeringScope) {
-  return db.transaction(async (tx) => {
-    const [run] = await tx
-      .select({ status: agentRuns.status, acceptsSteering: agentRuns.acceptsSteering })
-      .from(agentRuns)
-      .where(
-        and(
-          eq(agentRuns.id, scope.runId),
-          eq(agentRuns.projectId, scope.projectId),
-          eq(agentRuns.userId, scope.userId),
-        ),
-      )
-      .for("update");
-    if (!run) throw new AgentSteeringError("not_found");
-    const rows = await tx
-      .select()
-      .from(agentRunInputs)
-      .where(eq(agentRunInputs.runId, scope.runId))
-      .orderBy(asc(agentRunInputs.sequence))
-      .limit(MAX_AGENT_RUN_STEERS);
-    return { runId: scope.runId, ...run, inputs: rows.map(serializeAgentSteerInput) };
-  });
+  const [run] = await db
+    .select({ status: agentRuns.status, acceptsSteering: agentRuns.acceptsSteering })
+    .from(agentRuns)
+    .where(
+      and(
+        eq(agentRuns.id, scope.runId),
+        eq(agentRuns.projectId, scope.projectId),
+        eq(agentRuns.userId, scope.userId),
+      ),
+    )
+    .limit(1);
+  if (!run) throw new AgentSteeringError("not_found");
+  const rows = await db
+    .select({
+      id: agentRunInputs.id,
+      runId: agentRunInputs.runId,
+      clientSubmissionId: agentRunInputs.clientSubmissionId,
+      status: agentRunInputs.status,
+      content: agentRunInputs.content,
+      userMessageId: agentRunInputs.userMessageId,
+      createdAt: agentRunInputs.createdAt,
+      appliedAt: agentRunInputs.appliedAt,
+    })
+    .from(agentRunInputs)
+    .where(eq(agentRunInputs.runId, scope.runId))
+    .orderBy(asc(agentRunInputs.sequence))
+    .limit(MAX_AGENT_RUN_STEERS);
+  return { runId: scope.runId, ...run, inputs: rows.map(serializeAgentSteerInput) };
 }

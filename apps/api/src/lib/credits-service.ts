@@ -12,8 +12,7 @@ import { db } from "../db";
 import { creditRecords, generationTasks, user } from "../db/schema";
 import {
   type CreditExecutor,
-  ensureDailyGranted,
-  ensureSubscriptionAllowance,
+  ensureAllCreditAllowances,
   getLockedUserCredits,
   isDateInCurrentSubscriptionPeriod,
   writeCreditRecord,
@@ -22,6 +21,7 @@ import { formatLocalDate } from "./local-date";
 
 export {
   type CreditExecutor,
+  ensureAllCreditAllowances,
   ensureDailyGranted,
   ensureSubscriptionAllowance,
 } from "./credit-allowance-service";
@@ -93,8 +93,7 @@ async function executeReserve(
     metadata?: Record<string, unknown>;
   },
 ): Promise<ReserveResult> {
-  await ensureDailyGranted(executor, params.userId);
-  const u = await ensureSubscriptionAllowance(executor, params.userId);
+  const u = await ensureAllCreditAllowances(executor, params.userId);
 
   if (u.credits < params.amount) {
     throw new Error("Insufficient credits");
@@ -194,8 +193,7 @@ async function executeRefund(
   if (!task) throw new Error("Task not found");
   if (task.creditsReservationStatus !== "reserved") return null;
 
-  await ensureDailyGranted(executor, task.userId);
-  const u = await ensureSubscriptionAllowance(executor, task.userId);
+  const u = await ensureAllCreditAllowances(executor, task.userId);
 
   const reserveDateLocal = formatLocalDate(task.createdAt, u.timezone);
   const todayLocal = formatLocalDate(new Date(), u.timezone);
@@ -328,8 +326,7 @@ export async function settleReservation(
       return { actualAmount, refundedAmount };
     }
 
-    await ensureDailyGranted(executor, task.userId);
-    const u = await ensureSubscriptionAllowance(executor, task.userId);
+    const u = await ensureAllCreditAllowances(executor, task.userId);
 
     // Refund in reverse reservation order so the portion retained as the
     // actual charge preserves the original daily-first spending policy.
@@ -418,8 +415,7 @@ export async function spendCreditsDirect(
   tx?: CreditExecutor,
 ): Promise<ReserveResult> {
   const run = async (executor: CreditExecutor) => {
-    await ensureDailyGranted(executor, params.userId);
-    const u = await ensureSubscriptionAllowance(executor, params.userId);
+    const u = await ensureAllCreditAllowances(executor, params.userId);
 
     if (u.credits < params.amount) {
       throw new Error("Insufficient credits");

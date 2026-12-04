@@ -67,6 +67,9 @@ export const agentRuns = pgTable(
   },
   (table) => [
     index("agent_runs_project_created_idx").on(table.projectId, table.createdAt),
+    index("agent_runs_project_running_idx")
+      .on(table.projectId, table.updatedAt)
+      .where(sql`${table.status} = 'running'`),
     index("agent_runs_user_created_idx").on(table.userId, table.createdAt),
     index("agent_runs_created_id_idx").on(table.createdAt, table.id),
     index("agent_runs_user_message_id_idx").on(table.userMessageId),
@@ -97,9 +100,15 @@ export const agentRunQuestions = pgTable(
     answer: jsonb("answer").$type<AgentQuestionAnswer>(),
     needsContinuation: boolean("needs_continuation").notNull().default(false),
     attempts: integer("attempts").notNull().default(0),
+    continuationLeaseId: uuid("continuation_lease_id"),
+    continuationLeaseExpiresAt: timestamp("continuation_lease_expires_at", {
+      mode: "date",
+      withTimezone: true,
+    }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    index("agent_run_questions_run_id_idx").on(table.runId),
     uniqueIndex("agent_questions_live_call_unique")
       .on(table.runId, table.toolCallId)
       .where(sql`${table.status} = 'pending' OR ${table.needsContinuation}`),
@@ -214,6 +223,7 @@ export const agentEvents = pgTable(
   },
   (table) => [
     uniqueIndex("agent_events_sequence_unique").on(table.sequence),
+    index("agent_events_run_sequence_idx").on(table.runId, table.sequence),
     index("agent_events_run_created_idx").on(table.runId, table.createdAt),
     index("agent_events_project_created_idx").on(table.projectId, table.createdAt),
   ],

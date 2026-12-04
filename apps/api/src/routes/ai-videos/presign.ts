@@ -127,6 +127,7 @@ const presignRoute = new Hono()
     }
 
     const r2Service = c.var.r2Service;
+    let keyToDeleteAfterTx: { key: string; reason: string } | null = null;
     const result = await db.transaction(async (tx) => {
       const [owner] = await tx
         .select({ id: user.id })
@@ -166,16 +167,10 @@ const presignRoute = new Hono()
         });
       }
 
-      // R2 inspection and rejection cleanup share the owner admission lock so
-      // another confirm cannot insert using metadata read before a deletion.
       const head = await r2Service.headObject(key);
       if (!head) return errors.badRequest(c, "Uploaded object not found in storage");
       if (head.size > fileSize) {
-        try {
-          await r2Service.delete(key);
-        } catch (deleteErr) {
-          console.error("[Presign Confirm Video] Failed to delete oversize object:", deleteErr);
-        }
+        keyToDeleteAfterTx = { key, reason: "oversize object" };
         return err(
           c,
           400,
@@ -185,11 +180,7 @@ const presignRoute = new Hono()
       }
       const quota = await checkWorkspaceStorageQuota(session.user.id, head.size, tx);
       if (!quota.allowed) {
-        try {
-          await r2Service.delete(key);
-        } catch (deleteErr) {
-          console.error("[Presign Confirm Video] Failed to delete over-quota object:", deleteErr);
-        }
+        keyToDeleteAfterTx = { key, reason: "over-quota object" };
         return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
       }
 
@@ -216,6 +207,15 @@ const presignRoute = new Hono()
       await incrementCanvasUpload(session.user.id, head.size, tx);
       return { created: videoRecord };
     });
+
+    if (keyToDeleteAfterTx) {
+      const cleanup = keyToDeleteAfterTx as { key: string; reason: string };
+      try {
+        await r2Service.delete(cleanup.key);
+      } catch (deleteErr) {
+        console.error(`[Presign Confirm Video] Failed to delete ${cleanup.reason}:`, deleteErr);
+      }
+    }
 
     if (result instanceof Response) return result;
 

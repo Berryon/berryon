@@ -75,6 +75,10 @@ export const folderDeleteTreeRoute = new Hono().post(
         const folderIds = folders.map(({ id }) => id);
         let assetCount = 0;
         let folderCount = 0;
+        const removedByType = new Map<
+          "image" | "video" | "audio" | "prompt",
+          { bytes: number; count: number }
+        >();
         for (let offset = 0; offset < folderIds.length; offset += FOLDER_QUERY_BATCH_SIZE) {
           const ids = folderIds.slice(offset, offset + FOLDER_QUERY_BATCH_SIZE);
           const removed = await tx
@@ -90,9 +94,18 @@ export const folderDeleteTreeRoute = new Hono().post(
               asset.fileSize < 0
             )
               throw new Error("Folder asset type or storage size is invalid");
-            await decrementAssetStorageUsage(ownerId, asset.type, asset.fileSize, tx);
+            const acc = removedByType.get(asset.type);
+            if (acc) {
+              acc.bytes += asset.fileSize;
+              acc.count += 1;
+            } else {
+              removedByType.set(asset.type, { bytes: asset.fileSize, count: 1 });
+            }
           }
           assetCount += removed.length;
+        }
+        for (const [assetType, { bytes, count }] of removedByType) {
+          await decrementAssetStorageUsage(ownerId, assetType, bytes, tx, count);
         }
         for (let offset = 0; offset < folderIds.length; offset += FOLDER_QUERY_BATCH_SIZE) {
           const ids = folderIds.slice(offset, offset + FOLDER_QUERY_BATCH_SIZE);
@@ -159,26 +172,35 @@ export const folderDeleteTreeRoute = new Hono().post(
         const keys = current.objectKeys;
         for (let offset = 0; offset < keys.length; offset += FOLDER_QUERY_BATCH_SIZE) {
           const batch = keys.slice(offset, offset + FOLDER_QUERY_BATCH_SIZE);
-          const [libraryReference] = await tx
-            .select({ id: assets.id })
-            .from(assets)
-            .where(or(inArray(assets.r2Key, batch), inArray(assets.thumbnailR2Key, batch)))
-            .limit(1);
-          const [canvasReference] = await tx
-            .select({ id: aiImages.id })
-            .from(aiImages)
-            .where(inArray(aiImages.r2Key, batch))
-            .limit(1);
-          const [uploadReference] = await tx
-            .select({ id: mediaUploads.id })
-            .from(mediaUploads)
-            .where(inArray(mediaUploads.r2Key, batch))
-            .limit(1);
+          const [[libraryReference], [canvasReference], [uploadReference]] = await Promise.all([
+            tx
+              .select({ id: assets.id })
+              .from(assets)
+              .where(or(inArray(assets.r2Key, batch), inArray(assets.thumbnailR2Key, batch)))
+              .limit(1),
+            tx
+              .select({ id: aiImages.id })
+              .from(aiImages)
+              .where(inArray(aiImages.r2Key, batch))
+              .limit(1),
+            tx
+              .select({ id: mediaUploads.id })
+              .from(mediaUploads)
+              .where(inArray(mediaUploads.r2Key, batch))
+              .limit(1),
+          ]);
           if (libraryReference || canvasReference || uploadReference)
             throw new Error("Folder cleanup keys are still referenced by active media");
         }
-        // The committed receipt owns these keys; retain the owner lock against media readmission.
-        for (const key of keys) await r2.delete(key);
+        // The committed receipt owns these keys; retain the owner lock against media readmission
+        // while batching S3/R2 deletions to minimize lock duration.
+        if (keys.length > 0) {
+          if (r2.deleteMany) {
+            await r2.deleteMany(keys);
+          } else {
+            await Promise.all(keys.map((key) => r2.delete(key)));
+          }
+        }
         await tx
           .update(assetFolderDeleteReceipts)
           .set({ cleanedAt: new Date() })

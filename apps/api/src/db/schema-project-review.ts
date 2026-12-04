@@ -70,7 +70,10 @@ export const projectReviewThreads = pgTable(
     resolved: boolean("resolved").notNull().default(false),
     createdAt: createdAt(),
   },
-  (t) => [index("project_review_threads_project_idx").on(t.projectId)],
+  (t) => [
+    index("project_review_threads_project_idx").on(t.projectId),
+    index("project_review_threads_project_created_idx").on(t.projectId, t.createdAt),
+  ],
 );
 export const projectReviewComments = pgTable(
   "project_review_comments",
@@ -91,6 +94,7 @@ export const projectReviewComments = pgTable(
   (t) => [
     uniqueIndex("project_review_comments_mutation_idx").on(t.authorId, t.clientMutationId),
     index("project_review_comments_thread_idx").on(t.threadId),
+    index("project_review_comments_thread_created_idx").on(t.threadId, t.createdAt),
   ],
 );
 export const projectReviewPresence = pgTable(

@@ -59,6 +59,12 @@ export const exploreWorks = pgTable(
       table.publicCategorySlug,
       table.updatedAt,
     ),
+    index("explore_works_live_updated_idx")
+      .on(table.updatedAt.desc(), table.id.desc())
+      .where(sql`${table.isPublic} = true AND ${table.deletedAt} IS NULL`),
+    index("explore_works_live_cat_updated_idx")
+      .on(table.publicCategorySlug, table.updatedAt.desc(), table.id.desc())
+      .where(sql`${table.isPublic} = true AND ${table.deletedAt} IS NULL`),
     index("explore_works_user_idx").on(table.userId),
     index("explore_works_project_idx").on(table.projectId),
   ],

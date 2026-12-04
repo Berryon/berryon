@@ -32,7 +32,7 @@ try {
     execFileSync("corepack", ["pnpm@12.5.1", ...args], {
       cwd: apiRoot,
       stdio: "inherit",
-      env: { ...process.env, DATABASE_URL: testDbUrl },
+      env: { ...process.env, DATABASE_URL: testDbUrl, DATABASE_URL_UNPOOLED: "" },
     });
   }
 } catch {

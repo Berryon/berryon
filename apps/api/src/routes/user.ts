@@ -7,14 +7,18 @@ import {
   updateUserSchema,
   updateUserTimezoneSchema,
 } from "@repo/shared";
-import { and, count, desc, eq, gt, inArray, notInArray } from "drizzle-orm";
+import { and, count, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import { deleteCookie } from "hono/cookie";
 import { db } from "../db";
-import { creditRecords, orders, projects, user } from "../db/schema";
-import { getSubscriptionNextRefreshDate } from "../lib/credit-allowance-service";
+import { creditRecords, projects, user } from "../db/schema";
+import {
+  getSubscriptionNextRefreshDate,
+  needsDailyAllowanceRefresh,
+  needsSubscriptionAllowanceRefresh,
+} from "../lib/credit-allowance-service";
 import { DEFAULT_HIDDEN_CREDIT_RECORD_TYPES } from "../lib/credit-history-filter";
-import { ensureDailyGranted, ensureSubscriptionAllowance } from "../lib/credits-service";
+import { ensureAllCreditAllowances } from "../lib/credits-service";
 import { getSessionOrMock } from "../lib/mock-session";
 import {
   getClearLegacyReferralAttributionCookieOptions,
@@ -24,7 +28,11 @@ import {
 } from "../lib/referral-attribution";
 import { applyReferral, grantQualifiedReferralRewardsForUser } from "../lib/referral-service";
 import { errors, ok } from "../lib/response";
-import { ensureSignupBonusEvaluated } from "../lib/signup-bonus-service";
+import { invalidateSessionCacheForUser } from "../lib/session-cache";
+import {
+  ensureSignupBonusEvaluated,
+  hasSignupRewardEventCookie,
+} from "../lib/signup-bonus-service";
 import { isAdminEmail } from "../middleware/admin";
 
 async function applySignupReferralAttribution(c: Context, userId: string) {
@@ -50,6 +58,7 @@ export async function deleteUser(userId: string): Promise<void> {
   if (deleted.length === 0) {
     throw new Error("User not found");
   }
+  invalidateSessionCacheForUser(userId);
 }
 
 /**
@@ -78,10 +87,53 @@ export async function updateUserTimezone(
   return updated;
 }
 
+async function fetchUserProfileSnapshot(userId: string) {
+  const row = await db.query.user.findFirst({
+    where: eq(user.id, userId),
+    columns: {
+      id: true,
+      name: true,
+      email: true,
+      handle: true,
+      bio: true,
+      website: true,
+      credits: true,
+      dailyBalance: true,
+      subscriptionBalance: true,
+      permanentBalance: true,
+      timezone: true,
+      dailyGrantedAt: true,
+      subscriptionGrantedAt: true,
+      planTier: true,
+      subscriptionStatus: true,
+      subscriptionBillingInterval: true,
+      subscriptionCurrentPeriodStart: true,
+      subscriptionCurrentPeriodEnd: true,
+      subscriptionCancelAtPeriodEnd: true,
+      signupBonusEvaluatedAt: true,
+    },
+    extras: {
+      hasPurchasedCredits: sql<boolean>`(${user.hasPurchasedCredits} OR EXISTS (
+        SELECT 1 FROM "orders"
+        WHERE "orders"."user_id" = ${userId}
+          AND "orders"."status" = 'completed'
+          AND "orders"."amount" > 0
+      ))`.as("has_purchased_credits_computed"),
+      hasPendingReferral: sql<boolean>`EXISTS (
+        SELECT 1 FROM "referrals"
+        WHERE "referrals"."referred_id" = ${userId}
+          AND "referrals"."referrer_reward_status" = 'pending'
+      )`.as("has_pending_referral"),
+    },
+  });
+  return row ?? null;
+}
+
 const userRoute = new Hono()
   /**
    * GET /user/me
-   * Get current user's profile including credits
+   * Get current user's profile including credits.
+   * Steady-state fast path: 1 indexed SELECT, 0 write transactions, 0 row locks.
    */
   .get("/me", async (c) => {
     const session = await getSessionOrMock(c);
@@ -89,42 +141,64 @@ const userRoute = new Hono()
       return errors.unauthorized(c);
     }
 
-    await ensureSignupBonusEvaluated(c, session.user.id, session.user.email);
-    await applySignupReferralAttribution(c, session.user.id);
-
-    // Lazy temporary-credit refresh, wrapped in its own tx.
-    await db.transaction(async (tx) => {
-      await ensureDailyGranted(tx, session.user.id);
-      await ensureSubscriptionAllowance(tx, session.user.id);
-    });
-    await grantQualifiedReferralRewardsForUser(session.user.id);
-
-    const userData = await db.query.user.findFirst({
-      where: eq(user.id, session.user.id),
-      columns: {
-        id: true,
-        name: true,
-        email: true,
-        handle: true,
-        bio: true,
-        website: true,
-        credits: true,
-        dailyBalance: true,
-        subscriptionBalance: true,
-        permanentBalance: true,
-        timezone: true,
-        planTier: true,
-        subscriptionStatus: true,
-        subscriptionBillingInterval: true,
-        subscriptionCurrentPeriodStart: true,
-        subscriptionCurrentPeriodEnd: true,
-        subscriptionCancelAtPeriodEnd: true,
-      },
-    });
-
-    if (!userData) {
+    let snapshot = await fetchUserProfileSnapshot(session.user.id);
+    if (!snapshot) {
       return errors.notFound(c, "User not found");
     }
+
+    let mutated = false;
+    const hasSignupCookie = hasSignupRewardEventCookie(c);
+    if (snapshot.signupBonusEvaluatedAt === null || hasSignupCookie) {
+      await ensureSignupBonusEvaluated(c, session.user.id, session.user.email);
+      mutated = true;
+    }
+
+    if (readReferralAttributionCookie(c.req.raw.headers)) {
+      await applySignupReferralAttribution(c, session.user.id);
+      mutated = true;
+    }
+
+    const allowanceRow = {
+      daily_balance: snapshot.dailyBalance,
+      daily_granted_at: snapshot.dailyGrantedAt,
+      subscription_balance: snapshot.subscriptionBalance,
+      subscription_granted_at: snapshot.subscriptionGrantedAt,
+      timezone: snapshot.timezone,
+      plan_tier: snapshot.planTier,
+      subscription_status: snapshot.subscriptionStatus,
+      subscription_billing_interval: snapshot.subscriptionBillingInterval,
+      subscription_current_period_start: snapshot.subscriptionCurrentPeriodStart,
+      subscription_current_period_end: snapshot.subscriptionCurrentPeriodEnd,
+    };
+
+    if (
+      needsDailyAllowanceRefresh(allowanceRow) ||
+      needsSubscriptionAllowanceRefresh(allowanceRow)
+    ) {
+      await db.transaction((tx) => ensureAllCreditAllowances(tx, session.user.id));
+      mutated = true;
+    }
+
+    if (snapshot.hasPendingReferral) {
+      await grantQualifiedReferralRewardsForUser(session.user.id);
+      mutated = true;
+    }
+
+    if (mutated) {
+      snapshot = await fetchUserProfileSnapshot(session.user.id);
+      if (!snapshot) {
+        return errors.notFound(c, "User not found");
+      }
+    }
+
+    const {
+      dailyGrantedAt: _dailyGrantedAt,
+      subscriptionGrantedAt: _subscriptionGrantedAt,
+      signupBonusEvaluatedAt: _signupBonusEvaluatedAt,
+      hasPendingReferral: _hasPendingReferral,
+      hasPurchasedCredits,
+      ...userData
+    } = snapshot;
 
     const effectiveTier = getEffectivePlanTier({
       tier: userData.planTier,
@@ -140,18 +214,9 @@ const userRoute = new Hono()
             subscription_current_period_end: userData.subscriptionCurrentPeriodEnd,
           });
 
-    const purchasedCredits = await db.query.orders.findFirst({
-      where: and(
-        eq(orders.userId, session.user.id),
-        eq(orders.status, "completed"),
-        gt(orders.amount, 0),
-      ),
-      columns: { id: true },
-    });
-
     return ok(c, {
       ...userData,
-      hasPurchasedCredits: !!purchasedCredits,
+      hasPurchasedCredits: Boolean(hasPurchasedCredits),
       isAdmin: isAdminEmail(session.user.email),
       dailyGrantAmount: DAILY_GRANT_CREDITS,
       plan: {

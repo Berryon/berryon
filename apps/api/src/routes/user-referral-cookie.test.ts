@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   grantQualifiedReferralRewardsForUser: vi.fn(),
   getSessionOrMock: vi.fn(),
   ensureSignupBonusEvaluated: vi.fn(),
+  ensureAllCreditAllowances: vi.fn(),
   ensureDailyGranted: vi.fn(),
   ensureSubscriptionAllowance: vi.fn(),
   findUser: vi.fn(),
@@ -43,8 +44,10 @@ vi.mock("../lib/referral-service", () => ({
 vi.mock("../lib/mock-session", () => ({ getSessionOrMock: mocks.getSessionOrMock }));
 vi.mock("../lib/signup-bonus-service", () => ({
   ensureSignupBonusEvaluated: mocks.ensureSignupBonusEvaluated,
+  hasSignupRewardEventCookie: () => false,
 }));
 vi.mock("../lib/credits-service", () => ({
+  ensureAllCreditAllowances: mocks.ensureAllCreditAllowances,
   ensureDailyGranted: mocks.ensureDailyGranted,
   ensureSubscriptionAllowance: mocks.ensureSubscriptionAllowance,
 }));

@@ -9,7 +9,7 @@ import {
   FolderTreeError,
   folderSubtree,
   folderSubtreeAssets,
-  lockLibraryFolders,
+  readLibraryFolders,
 } from "./folder-tree";
 
 export const folderContentsRoute = new Hono().post(
@@ -22,16 +22,13 @@ export const folderContentsRoute = new Hono().post(
     const scope = await resolveLibraryScope(session.user.id, teamId);
     if (!scope) return errors.notFound(c, "Team not found");
     try {
-      const contents = await getDb().transaction(async (tx) => {
-        const owned = await lockLibraryFolders(tx, scope);
-        const folder = owned?.get(folderId);
-        if (!owned || !folder) return null;
-        const folders = folderSubtree(owned, folderId);
-        const assets = await folderSubtreeAssets(tx, scope, folders);
-        return { folder, folders, assets };
-      });
-      if (!contents) return errors.notFound(c, "Folder not found");
-      return ok(c, contents);
+      const db = getDb();
+      const owned = await readLibraryFolders(db, scope);
+      const folder = owned.get(folderId);
+      if (!folder) return errors.notFound(c, "Folder not found");
+      const folders = folderSubtree(owned, folderId);
+      const assets = await folderSubtreeAssets(db, scope, folders);
+      return ok(c, { folder, folders, assets });
     } catch (error) {
       if (error instanceof FolderTreeError) return errors.badRequest(c, error.message);
       console.error("[Folder Contents] Failed:", error);

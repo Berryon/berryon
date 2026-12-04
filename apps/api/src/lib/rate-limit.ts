@@ -5,6 +5,7 @@
 
 interface RateLimitEntry {
   timestamps: number[];
+  head: number;
   expiresAt: number;
 }
 
@@ -46,16 +47,28 @@ export function checkRateLimit(
   // Get or create entry
   let entry = store.get(key);
   if (!entry) {
-    entry = { timestamps: [], expiresAt: now + config.windowMs };
+    entry = { timestamps: [], head: 0, expiresAt: now + config.windowMs };
     store.set(key, entry);
   }
 
-  // Remove timestamps outside the window
-  entry.timestamps = entry.timestamps.filter((ts) => ts > windowStart);
+  // Advance head pointer past expired timestamps without reallocating on every request
+  const timestamps = entry.timestamps;
+  let head = entry.head;
+  while (head < timestamps.length && timestamps[head] <= windowStart) {
+    head++;
+  }
+  if (head > 0 && (head === timestamps.length || (head >= 64 && head * 2 >= timestamps.length))) {
+    entry.timestamps = head === timestamps.length ? [] : timestamps.slice(head);
+    entry.head = 0;
+  } else {
+    entry.head = head;
+  }
+
+  const activeCount = entry.timestamps.length - entry.head;
 
   // Check if limit exceeded
-  if (entry.timestamps.length >= config.maxRequests) {
-    const oldestInWindow = entry.timestamps[0];
+  if (activeCount >= config.maxRequests) {
+    const oldestInWindow = entry.timestamps[entry.head];
     const resetMs = oldestInWindow + config.windowMs - now;
     return {
       limited: true,
@@ -70,7 +83,7 @@ export function checkRateLimit(
 
   return {
     limited: false,
-    remaining: config.maxRequests - entry.timestamps.length,
+    remaining: config.maxRequests - (activeCount + 1),
     resetMs: config.windowMs,
   };
 }

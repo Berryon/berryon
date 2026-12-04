@@ -163,26 +163,26 @@ export async function incrementAssetStorageUsage(
     });
 }
 
-function buildAssetDecrementSet(assetType: AssetType, fileSize: number) {
+function buildAssetDecrementSet(assetType: AssetType, fileSize: number, itemCount = 1) {
   const totalBytes = sql`GREATEST(${userStorageUsage.totalBytes} - ${fileSize}, 0)`;
   const updatedAt = new Date();
   switch (assetType) {
     case "image":
       return {
         totalBytes,
-        imageCount: sql`GREATEST(${userStorageUsage.imageCount} - 1, 0)`,
+        imageCount: sql`GREATEST(${userStorageUsage.imageCount} - ${itemCount}, 0)`,
         updatedAt,
       };
     case "video":
       return {
         totalBytes,
-        videoCount: sql`GREATEST(${userStorageUsage.videoCount} - 1, 0)`,
+        videoCount: sql`GREATEST(${userStorageUsage.videoCount} - ${itemCount}, 0)`,
         updatedAt,
       };
     case "prompt":
       return {
         totalBytes,
-        promptCount: sql`GREATEST(${userStorageUsage.promptCount} - 1, 0)`,
+        promptCount: sql`GREATEST(${userStorageUsage.promptCount} - ${itemCount}, 0)`,
         updatedAt,
       };
     case "audio":
@@ -195,10 +195,11 @@ export async function decrementAssetStorageUsage(
   assetType: AssetType,
   fileSize: number,
   db: Pick<ReturnType<typeof getDb>, "update"> = getDb(),
+  itemCount = 1,
 ): Promise<void> {
   await db
     .update(userStorageUsage)
-    .set(buildAssetDecrementSet(assetType, fileSize))
+    .set(buildAssetDecrementSet(assetType, fileSize, itemCount))
     .where(eq(userStorageUsage.userId, userId));
 }
 

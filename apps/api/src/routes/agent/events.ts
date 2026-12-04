@@ -69,6 +69,7 @@ eventsRoute.get("/", async (c) => {
     if (error) return error;
 
     const latestRun = await db.query.agentRuns.findFirst({
+      columns: { id: true },
       where: and(
         eq(agentRuns.projectId, parsed.data.projectId),
         eq(agentRuns.userId, session.user.id),
@@ -97,6 +98,7 @@ eventsRoute.get("/", async (c) => {
   if (!runId) return errors.badRequest(c, "Invalid agent events query");
 
   const run = await db.query.agentRuns.findFirst({
+    columns: { id: true, projectId: true },
     where: eq(agentRuns.id, runId),
   });
   if (!run) return errors.notFound(c, "Agent run not found");

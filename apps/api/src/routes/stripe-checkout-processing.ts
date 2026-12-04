@@ -101,6 +101,14 @@ export async function processPaidCheckoutSession(
       });
     }
 
+    const paidAmount = session.amount_total ?? existingOrder?.amount ?? 0;
+    if (paidAmount > 0) {
+      await tx
+        .update(user)
+        .set({ hasPurchasedCredits: true, updatedAt: new Date() })
+        .where(and(eq(user.id, userId), eq(user.hasPurchasedCredits, false)));
+    }
+
     await addPermanentCredits(
       userId,
       credits,

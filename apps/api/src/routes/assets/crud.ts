@@ -6,7 +6,7 @@ import {
   listAssetsSchema,
   updateAssetSchema,
 } from "@repo/shared";
-import { and, desc, eq, ilike, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Hono } from "hono";
 import { getDb } from "../../db";
@@ -184,57 +184,90 @@ export const crudRoute = new Hono()
     if (!scope) return errors.notFound(c, "Team not found");
     if (!canWriteLibrary(scope)) return errors.forbidden(c, LIBRARY_FORBIDDEN_MESSAGE);
     const db = getDb();
-    let deleted = 0;
+    const uniqueIds = [...new Set(assetIds)];
+    if (uniqueIds.length === 0) return ok(c, { deleted: 0 });
 
-    for (const id of new Set(assetIds)) {
-      const [asset] = await db
-        .select()
-        .from(assets)
-        .where(and(eq(assets.id, id), assetScopeWhere(scope)))
-        .limit(1);
+    // Batch fetch all matching assets in one query instead of N roundtrips.
+    const foundAssets = await db
+      .select()
+      .from(assets)
+      .where(and(inArray(assets.id, uniqueIds), assetScopeWhere(scope)));
 
-      if (!asset) continue;
+    if (foundAssets.length === 0) return ok(c, { deleted: 0 });
 
-      const keys = [
-        ...new Set([asset.thumbnailR2Key, asset.r2Key].filter((key): key is string => !!key)),
-      ];
-      if (keys.length > 0) {
-        if (!r2Service.isConfigured()) {
-          return errors.serviceUnavailable(c, "Asset storage is unavailable");
+    const allKeys = [
+      ...new Set(
+        foundAssets.flatMap((asset) =>
+          [asset.thumbnailR2Key, asset.r2Key].filter((key): key is string => Boolean(key)),
+        ),
+      ),
+    ];
+
+    if (allKeys.length > 0) {
+      if (!r2Service.isConfigured()) {
+        return errors.serviceUnavailable(c, "Asset storage is unavailable");
+      }
+      try {
+        if (r2Service.deleteMany) {
+          await r2Service.deleteMany(allKeys);
+        } else {
+          await Promise.all(allKeys.map((key) => r2Service.delete(key)));
         }
-        try {
-          for (const key of keys) await r2Service.delete(key);
-        } catch (error) {
-          console.error(`[Asset] Failed to delete media for ${asset.id}:`, error);
-          return errors.internal(c, "Asset files could not be deleted. Please retry.");
+      } catch (error) {
+        console.error("[Asset] Failed to delete media batch:", error);
+        return errors.internal(c, "Asset files could not be deleted. Please retry.");
+      }
+    }
+
+    const deleted = await db.transaction(async (tx) => {
+      const owner = await lockLibraryFolders(tx, scope);
+      if (!owner) return 0;
+      // Preserve exact per-asset r2Key guard so an older request never deletes replacement media.
+      const guardConditions = foundAssets.map((asset) =>
+        and(
+          eq(assets.id, asset.id),
+          asset.r2Key === null ? isNull(assets.r2Key) : eq(assets.r2Key, asset.r2Key),
+        ),
+      );
+      const removed = await tx
+        .delete(assets)
+        .where(and(assetScopeWhere(scope), or(...guardConditions)))
+        .returning();
+      if (removed.length === 0) return 0;
+
+      const bytesByOwnerAndType = new Map<
+        string,
+        {
+          userId: string;
+          type: "image" | "video" | "audio" | "prompt";
+          bytes: number;
+          count: number;
+        }
+      >();
+      for (const item of removed) {
+        if (!isMeteredAssetType(item.type)) {
+          console.error(`[Asset] Unknown asset type for storage release: ${item.type}`);
+          continue;
+        }
+        const bucketKey = `${item.userId}:${item.type}`;
+        const acc = bytesByOwnerAndType.get(bucketKey);
+        if (acc) {
+          acc.bytes += item.fileSize;
+          acc.count += 1;
+        } else {
+          bytesByOwnerAndType.set(bucketKey, {
+            userId: item.userId,
+            type: item.type,
+            bytes: item.fileSize,
+            count: 1,
+          });
         }
       }
-
-      deleted += await db.transaction(async (tx) => {
-        const owner = await lockLibraryFolders(tx, scope);
-        if (!owner) return 0;
-        const [removed] = await tx
-          .delete(assets)
-          .where(
-            and(
-              eq(assets.id, id),
-              assetScopeWhere(scope),
-              // An older request must not delete replacement media under the same ID.
-              asset.r2Key === null ? isNull(assets.r2Key) : eq(assets.r2Key, asset.r2Key),
-            ),
-          )
-          .returning();
-        // Concurrent or repeated deletes must release storage only once.
-        if (!removed) return 0;
-        if (!isMeteredAssetType(removed.type)) {
-          // Unknown legacy types were never metered through this service; release what we know.
-          console.error(`[Asset] Unknown asset type for storage release: ${removed.type}`);
-          return 1;
-        }
-        await decrementAssetStorageUsage(removed.userId, removed.type, removed.fileSize, tx);
-        return 1;
-      });
-    }
+      for (const { userId, type, bytes, count } of bytesByOwnerAndType.values()) {
+        await decrementAssetStorageUsage(userId, type, bytes, tx, count);
+      }
+      return removed.length;
+    });
 
     return ok(c, { deleted });
   });

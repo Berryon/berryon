@@ -15,6 +15,7 @@ import {
   getRegistrationEmailBlockReasonForSignup,
   isNewRegistrationEmailBlocked,
 } from "./lib/registration-email-policy";
+import { invalidateSessionCacheForUser, invalidateSessionTokenCache } from "./lib/session-cache";
 import {
   getSignupAttributionForCreation,
   googleFirstTouchCookie,
@@ -196,6 +197,24 @@ export const auth = betterAuth({
       }
     }),
     after: createAuthMiddleware(async (ctx) => {
+      if (
+        ctx.path === "/sign-out" ||
+        ctx.path.startsWith("/revoke-session") ||
+        ctx.path.startsWith("/admin/ban-user") ||
+        ctx.path.startsWith("/admin/revoke-user-session") ||
+        ctx.path.startsWith("/admin/impersonate-user") ||
+        ctx.path.startsWith("/admin/stop-impersonating")
+      ) {
+        const bodyUserId =
+          ctx.body && typeof ctx.body === "object" && "userId" in ctx.body
+            ? (ctx.body as { userId?: unknown }).userId
+            : undefined;
+        if (typeof bodyUserId === "string" && bodyUserId) {
+          invalidateSessionCacheForUser(bodyUserId);
+        } else {
+          invalidateSessionTokenCache();
+        }
+      }
       if (ctx.path !== "/sign-in/social") return;
       const cookie = await googleFirstTouchCookie(ctx.headers, env.BETTER_AUTH_SECRET);
       if (cookie) ctx.setHeader("set-cookie", cookie);

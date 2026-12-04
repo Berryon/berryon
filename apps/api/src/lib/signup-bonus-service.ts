@@ -55,16 +55,37 @@ async function hasEvaluatedSignupBonusEvent(
 async function lockUserForSignupBonusEvaluation(
   executor: CreditExecutor,
   userId: string,
-): Promise<Date> {
+): Promise<{ createdAt: Date; signupBonusEvaluatedAt: Date | null }> {
   const result = await executor.execute(sql`
-    SELECT id, created_at
+    SELECT id, created_at, signup_bonus_evaluated_at
     FROM "user"
     WHERE id = ${userId}
     FOR UPDATE
   `);
-  const [row] = result as unknown as Array<{ created_at: Date | string }>;
+  const [row] = result as unknown as Array<{
+    created_at: Date | string;
+    signup_bonus_evaluated_at: Date | string | null;
+  }>;
   if (!row) throw new Error("User not found");
-  return row.created_at instanceof Date ? row.created_at : new Date(row.created_at);
+  const createdAt = row.created_at instanceof Date ? row.created_at : new Date(row.created_at);
+  const signupBonusEvaluatedAt =
+    row.signup_bonus_evaluated_at == null
+      ? null
+      : row.signup_bonus_evaluated_at instanceof Date
+        ? row.signup_bonus_evaluated_at
+        : new Date(row.signup_bonus_evaluated_at);
+  return { createdAt, signupBonusEvaluatedAt };
+}
+
+async function markSignupBonusEvaluated(executor: CreditExecutor, userId: string): Promise<void> {
+  await executor
+    .update(user)
+    .set({ signupBonusEvaluatedAt: new Date() })
+    .where(and(eq(user.id, userId), isNull(user.signupBonusEvaluatedAt)));
+}
+
+export function hasSignupRewardEventCookie(c: Context): boolean {
+  return Boolean(getCookie(c, SIGNUP_REWARD_EVENT_COOKIE));
 }
 
 async function lockSignupBonusIpCaps(executor: CreditExecutor, ipHash: string): Promise<void> {
@@ -234,8 +255,10 @@ export async function ensureSignupBonusEvaluated(
     const requestIpHash = hashRewardIdentifier(ip);
 
     await db.transaction(async (tx) => {
-      const userCreatedAt = await lockUserForSignupBonusEvaluation(tx, userId);
+      const { createdAt: userCreatedAt, signupBonusEvaluatedAt } =
+        await lockUserForSignupBonusEvaluation(tx, userId);
       const alreadyEvaluated =
+        signupBonusEvaluatedAt !== null ||
         (await hasSignupBonusCreditRecord(tx, userId)) ||
         (await hasEvaluatedSignupBonusEvent(tx, userId));
 
@@ -255,12 +278,18 @@ export async function ensureSignupBonusEvaluated(
             reason: "signup_bonus_already_evaluated",
           });
         }
+        if (signupBonusEvaluatedAt === null) {
+          await markSignupBonusEvaluated(tx, userId);
+        }
         return;
       }
 
       if (!event) {
         // Keep the existing new-account window; historical rewards are handled manually.
-        if (Date.now() - userCreatedAt.getTime() > NEW_ACCOUNT_REWARD_EVALUATION_WINDOW_MS) return;
+        if (Date.now() - userCreatedAt.getTime() > NEW_ACCOUNT_REWARD_EVALUATION_WINDOW_MS) {
+          await markSignupBonusEvaluated(tx, userId);
+          return;
+        }
         [event] = await tx
           .insert(rewardEvents)
           .values({
@@ -288,6 +317,7 @@ export async function ensureSignupBonusEvaluated(
           ipHash: eventIpHash,
           reason: emailBlockReason,
         });
+        await markSignupBonusEvaluated(tx, userId);
         return;
       }
 
@@ -307,6 +337,7 @@ export async function ensureSignupBonusEvaluated(
           ipHash: eventIpHash,
           reason: "canonical_email_already_rewarded",
         });
+        await markSignupBonusEvaluated(tx, userId);
         return;
       }
 
@@ -322,6 +353,7 @@ export async function ensureSignupBonusEvaluated(
           ipHash: eventIpHash,
           reason: "ip_daily_limit",
         });
+        await markSignupBonusEvaluated(tx, userId);
         return;
       }
 
@@ -334,6 +366,7 @@ export async function ensureSignupBonusEvaluated(
           ipHash: eventIpHash,
           reason: "ip_weekly_limit",
         });
+        await markSignupBonusEvaluated(tx, userId);
         return;
       }
 
@@ -359,6 +392,8 @@ export async function ensureSignupBonusEvaluated(
           updatedAt: grantTime,
         })
         .where(eq(rewardEvents.id, event.id));
+
+      await markSignupBonusEvaluated(tx, userId);
     });
   } catch (error) {
     console.error(`Failed to evaluate signup bonus for ${userId}:`, error);

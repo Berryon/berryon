@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import type {
   AgentMessageSegment,
@@ -8,8 +9,7 @@ import type {
   AgentRunStatus,
 } from "@repo/shared";
 import { validateAgentQuestionAnswer } from "@repo/shared";
-import { and, asc, desc, eq, gt, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
-import postgres from "postgres";
+import { and, asc, desc, eq, gt, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { db } from "../../db";
 import {
   agentEvents,
@@ -523,8 +523,7 @@ export function listQuestionContinuations(limit = 20): Promise<AgentQuestionScop
     .limit(limit);
 }
 
-// A separate bounded pool keeps runtime work from waiting behind its own held connections.
-let continuationLocks: ReturnType<typeof postgres> | undefined;
+const QUESTION_CONTINUATION_LEASE_MS = 3 * 60 * 1000;
 
 export async function withQuestionContinuation<T>(
   scope: AgentQuestionScope,
@@ -533,54 +532,75 @@ export async function withQuestionContinuation<T>(
     beginResume: (clearanceSessionId?: string | null) => Promise<void>,
   ) => Promise<T>,
 ): Promise<{ claimed: false } | { claimed: true; result: T }> {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) throw new Error("DATABASE_URL is not set");
-  continuationLocks ??= postgres(connectionString, { max: 4, idle_timeout: 20 });
-  return continuationLocks.begin(async (lock) => {
-    const [result] =
-      await lock`SELECT pg_try_advisory_xact_lock(hashtextextended(${`agent-question:${scope.runId}`}, 0)) AS claimed`;
-    if (!result.claimed) return { claimed: false as const };
-    // Throttle repeated preflight failures without marking the SDK as entered.
-    const stored = await db.transaction(async (tx) => {
-      const run = await lockRun(scope, tx);
-      if (run.status !== "running" || run.stagedQuestion) return null;
-      const [claimed] = await tx
-        .update(agentRunQuestions)
-        .set({ updatedAt: new Date() })
-        .where(
-          and(
-            eq(agentRunQuestions.runId, run.id),
-            eq(agentRunQuestions.id, scope.questionId),
-            eq(agentRunQuestions.needsContinuation, true),
+  const leaseId = randomUUID();
+  const now = new Date();
+  const leaseExpiresAt = new Date(now.getTime() + QUESTION_CONTINUATION_LEASE_MS);
+
+  // Claim a short-lived lease inside a brief transaction so LLM streaming never
+  // holds an open PostgreSQL transaction or pins VACUUM xmin.
+  const stored = await db.transaction(async (tx) => {
+    const run = await lockRun(scope, tx);
+    if (run.status !== "running" || run.stagedQuestion) return null;
+    const [claimed] = await tx
+      .update(agentRunQuestions)
+      .set({
+        continuationLeaseId: leaseId,
+        continuationLeaseExpiresAt: leaseExpiresAt,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(agentRunQuestions.runId, run.id),
+          eq(agentRunQuestions.id, scope.questionId),
+          eq(agentRunQuestions.needsContinuation, true),
+          or(
+            isNull(agentRunQuestions.continuationLeaseExpiresAt),
+            lte(agentRunQuestions.continuationLeaseExpiresAt, now),
           ),
-        )
-        .returning({ id: agentRunQuestions.id });
-      if (!claimed) return null;
-      return readQuestion(scope, tx);
-    });
-    if (!stored) return { claimed: false as const };
-    const beginResume = async (clearanceSessionId?: string | null) => {
-      // A disconnected advisory-lock session cannot allow another process to enter the same SDK call.
-      const [marked] = await db
-        .update(agentRunQuestions)
-        .set({
-          attempts: 1,
-          updatedAt: new Date(),
-          ...(clearanceSessionId !== undefined && {
-            context: sql`jsonb_set(${agentRunQuestions.context}, '{clearanceSessionId}', ${JSON.stringify(clearanceSessionId)}::jsonb)`,
-          }),
-        })
-        .where(
-          and(
-            eq(agentRunQuestions.id, scope.questionId),
-            eq(agentRunQuestions.runId, scope.runId),
-            eq(agentRunQuestions.needsContinuation, true),
-            eq(agentRunQuestions.attempts, 0),
-          ),
-        )
-        .returning({ id: agentRunQuestions.id });
-      if (!marked) throw new AgentQuestionConflict();
-    };
-    return { claimed: true as const, result: await execute(stored, beginResume) };
+        ),
+      )
+      .returning({ id: agentRunQuestions.id });
+    if (!claimed) return null;
+    return readQuestion(scope, tx);
   });
+
+  if (!stored) return { claimed: false as const };
+
+  const beginResume = async (clearanceSessionId?: string | null) => {
+    const [marked] = await db
+      .update(agentRunQuestions)
+      .set({
+        attempts: 1,
+        updatedAt: new Date(),
+        ...(clearanceSessionId !== undefined && {
+          context: sql`jsonb_set(${agentRunQuestions.context}, '{clearanceSessionId}', ${JSON.stringify(clearanceSessionId)}::jsonb)`,
+        }),
+      })
+      .where(
+        and(
+          eq(agentRunQuestions.id, scope.questionId),
+          eq(agentRunQuestions.runId, scope.runId),
+          eq(agentRunQuestions.needsContinuation, true),
+          eq(agentRunQuestions.attempts, 0),
+          eq(agentRunQuestions.continuationLeaseId, leaseId),
+        ),
+      )
+      .returning({ id: agentRunQuestions.id });
+    if (!marked) throw new AgentQuestionConflict();
+  };
+
+  try {
+    return { claimed: true as const, result: await execute(stored, beginResume) };
+  } finally {
+    await db
+      .update(agentRunQuestions)
+      .set({ continuationLeaseId: null, continuationLeaseExpiresAt: null })
+      .where(
+        and(
+          eq(agentRunQuestions.id, scope.questionId),
+          eq(agentRunQuestions.continuationLeaseId, leaseId),
+        ),
+      )
+      .catch(() => undefined);
+  }
 }

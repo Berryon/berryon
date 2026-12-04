@@ -13,12 +13,11 @@ import {
   agentContextSchema,
   agentGenerationOverridesSchema,
   agentRunDoneSchema,
-  type BrandContext,
   deliverableBindingsSchema,
   MAX_AGENT_COMPOSER_REFERENCES,
   mediaReferenceSchema,
 } from "@repo/shared";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
@@ -39,7 +38,7 @@ import { getSessionOrMock } from "../../lib/mock-session";
 import { loadMoodboardContext } from "../../lib/moodboard-context";
 import { err, errors, ok } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
-import { type AgentRequestSnapshotRef, storeAgentRequestSnapshot } from "./agent-log-store";
+import { storeAgentRequestSnapshot } from "./agent-log-store";
 import { writeSessionLog } from "./agent-logger";
 import { createAgentQuestionLifecycle, questionClearance } from "./agent-question-context";
 import { finalizeAgentRun, startAgentRun } from "./agent-run-persistence";
@@ -164,7 +163,8 @@ async function loadRecentAgentStepSummaries(
     .select({
       turnIndex: agentSteps.turnIndex,
       stopReason: agentSteps.stopReason,
-      responseContent: agentSteps.responseContent,
+      // Extract only toolUseBlocks in Postgres instead of shipping entire TOASTed responseContent.
+      toolUseBlocks: sql<unknown>`${agentSteps.responseContent}->'toolUseBlocks'`,
     })
     .from(agentSteps)
     .innerJoin(agentRuns, eq(agentSteps.runId, agentRuns.id))
@@ -175,7 +175,7 @@ async function loadRecentAgentStepSummaries(
   return rows.reverse().map((row) => ({
     turnIndex: row.turnIndex,
     stopReason: row.stopReason,
-    toolNames: extractStepToolNames(row.responseContent),
+    toolNames: extractStepToolNames({ toolUseBlocks: row.toolUseBlocks }),
   }));
 }
 
@@ -231,28 +231,30 @@ chatRoute.post("/", async (c) => {
 
   // Reconcile an accepted request before model setup, compaction, or diagnostic uploads.
   if (body.clientSubmissionId) {
-    const [existing] = await db
-      .select({ runId: agentRuns.id })
-      .from(agentRuns)
-      .where(
-        and(
-          eq(agentRuns.userId, session.user.id),
-          eq(agentRuns.projectId, body.projectId),
-          eq(agentRuns.clientSubmissionId, body.clientSubmissionId),
+    const [[existing], [acceptedSteer]] = await Promise.all([
+      db
+        .select({ runId: agentRuns.id })
+        .from(agentRuns)
+        .where(
+          and(
+            eq(agentRuns.userId, session.user.id),
+            eq(agentRuns.projectId, body.projectId),
+            eq(agentRuns.clientSubmissionId, body.clientSubmissionId),
+          ),
         ),
-      );
+      db
+        .select({ runId: agentRunInputs.runId })
+        .from(agentRunInputs)
+        .where(
+          and(
+            eq(agentRunInputs.userId, session.user.id),
+            eq(agentRunInputs.projectId, body.projectId),
+            eq(agentRunInputs.clientSubmissionId, body.clientSubmissionId),
+          ),
+        ),
+    ]);
     if (existing && body.quoteToken) return recoverChat(c, body, session.user.id, existing.runId);
     if (existing) return ok(c, { runId: existing.runId, duplicate: true });
-    const [acceptedSteer] = await db
-      .select({ runId: agentRunInputs.runId })
-      .from(agentRunInputs)
-      .where(
-        and(
-          eq(agentRunInputs.userId, session.user.id),
-          eq(agentRunInputs.projectId, body.projectId),
-          eq(agentRunInputs.clientSubmissionId, body.clientSubmissionId),
-        ),
-      );
     if (acceptedSteer) return ok(c, { runId: acceptedSteer.runId, duplicate: true });
   }
 
@@ -449,42 +451,40 @@ chatRoute.post("/", async (c) => {
   const runtimeIdentity = mastraModel?.identity ?? adapter?.identity;
   if (!runtimeIdentity) return errors.serviceUnavailable(c, "AI agent is not configured");
 
-  pinPreparation ??= await prepareMessagePins({
-    userId: session.user.id,
-    persistedContent: body.persistedContent,
-    chatHistory,
-    canvasContext: body.canvasContext,
-  });
-  const preparedMemory = await prepareProjectMemory({
-    projectId: body.projectId,
-    userId: session.user.id,
-    ...(adapter ? { adapter } : {}),
-  }).catch((error) => {
-    chatLogger.warn({ err: error, projectId: body.projectId }, "failed to prepare project memory");
-    return {
-      memory: null,
-      telemetry: {
-        revision: 0,
-        chars: 0,
-        compactionAttempted: true,
-        compactionSucceeded: false,
-        compactedMessageCount: 0,
-      },
-    };
-  });
-
-  let brandApplication: {
-    context: BrandContext;
-    snapshot: AgentMessageBrandKitSegment;
-  } | null;
-  try {
-    brandApplication = await loadServerBrandApplication(body.projectId);
-  } catch (error) {
-    chatLogger.error({ err: error, projectId: body.projectId }, "failed to load Brand Kit");
-    return errors.internal(c, "Failed to load Brand Kit");
-  }
-  const brandContext = brandApplication?.context ?? null;
-  const [recentSteps, generationTaskContext, revisions, resolvedCanvas, packs] = await Promise.all([
+  const [
+    preparedMemory,
+    brandResult,
+    recentSteps,
+    generationTaskContext,
+    revisions,
+    resolvedCanvas,
+    packs,
+    agentTools,
+    resolvedPinPreparation,
+  ] = await Promise.all([
+    prepareProjectMemory({
+      projectId: body.projectId,
+      userId: session.user.id,
+      ...(adapter ? { adapter } : {}),
+    }).catch((error) => {
+      chatLogger.warn(
+        { err: error, projectId: body.projectId },
+        "failed to prepare project memory",
+      );
+      return {
+        memory: null,
+        telemetry: {
+          revision: 0,
+          chars: 0,
+          compactionAttempted: true,
+          compactionSucceeded: false,
+          compactedMessageCount: 0,
+        },
+      };
+    }),
+    loadServerBrandApplication(body.projectId)
+      .then((value) => ({ ok: true as const, value }))
+      .catch((error) => ({ ok: false as const, error })),
     loadRecentAgentStepSummaries(body.projectId, session.user.id),
     loadRecentGenerationTaskContext(body.projectId, session.user.id),
     loadConversationImageRevisions(body.projectId, session.user.id, body.canvasContext),
@@ -492,7 +492,30 @@ chatRoute.post("/", async (c) => {
     isDeliverablesEnabled()
       ? loadProjectDeliverables({ projectId: body.projectId }, session.user.id)
       : Promise.resolve([]),
+    buildAgentTools({
+      includeV2CanvasTools: Boolean(mastraModel),
+      allowPaidTools: true,
+      includeWebResearch: includeAgentWebResearch(),
+    }),
+    pinPreparation
+      ? Promise.resolve(pinPreparation)
+      : prepareMessagePins({
+          userId: session.user.id,
+          persistedContent: body.persistedContent,
+          chatHistory,
+          canvasContext: body.canvasContext,
+        }),
   ]);
+  if (!brandResult.ok) {
+    chatLogger.error(
+      { err: brandResult.error, projectId: body.projectId },
+      "failed to load Brand Kit",
+    );
+    return errors.internal(c, "Failed to load Brand Kit");
+  }
+  const brandApplication = brandResult.value;
+  pinPreparation = resolvedPinPreparation;
+  const brandContext = brandApplication?.context ?? null;
 
   const trustedUserText = [
     committedGenerationFacts(brandContext, resolvedCanvas),
@@ -519,11 +542,6 @@ chatRoute.post("/", async (c) => {
   );
   const isDeliverableSkill = Boolean(skillRoute.skill && skillRoute.skill.category !== "style");
   const skillSystemBlock = buildProductSkillSystemBlock(skillRoute);
-  const agentTools = await buildAgentTools({
-    includeV2CanvasTools: Boolean(mastraModel),
-    allowPaidTools: true,
-    includeWebResearch: includeAgentWebResearch(),
-  });
   const sessionRequest = buildAgentSessionRequest({
     chatHistory,
     currentMessage: body.message,
@@ -588,39 +606,45 @@ chatRoute.post("/", async (c) => {
     projectMemoryCompactionSucceeded: preparedMemory.telemetry.compactionSucceeded,
     projectMemoryCompactedMessageCount: preparedMemory.telemetry.compactedMessageCount,
   };
-  let persistedRequestSnapshot: AgentRequestSnapshotRef | null = null;
-  try {
-    persistedRequestSnapshot = await storeAgentRequestSnapshot({
+  const [persistedRequestSnapshot, started] = await Promise.all([
+    storeAgentRequestSnapshot({
       projectId: body.projectId,
       runId,
       snapshot: requestSnapshot,
-    });
-  } catch (snapshotError) {
-    // Diagnostic snapshots are best-effort: a storage outage must never block
-    // the conversation itself. The run still persists without a snapshot.
-    appLogger.warn(
-      {
-        runId,
-        err: snapshotError instanceof Error ? snapshotError.message : String(snapshotError),
+    }).catch((snapshotError) => {
+      // Diagnostic snapshots are best-effort: a storage outage must never block
+      // the conversation itself. The run still persists without a snapshot.
+      appLogger.warn(
+        {
+          runId,
+          err: snapshotError instanceof Error ? snapshotError.message : String(snapshotError),
+        },
+        "failed to store agent request snapshot; continuing without it",
+      );
+      return null;
+    }),
+    startAgentRun({
+      runId,
+      projectId: body.projectId,
+      userId: session.user.id,
+      model: runtimeIdentity.model,
+      requestId: c.var.requestId,
+      selectedSkillId: skillRoute.skill?.id ?? null,
+      skillSnapshot: skillRoute.skill && snapshotForStorage(skillRoute.skill),
+      clientSubmissionId: body.clientSubmissionId,
+      userMessage: {
+        text: body.message,
+        content: body.persistedContent,
       },
-      "failed to store agent request snapshot; continuing without it",
-    );
+    }),
+  ]);
+  if (!started.duplicate && persistedRequestSnapshot) {
+    void db
+      .update(agentRuns)
+      .set({ requestSnapshot: persistedRequestSnapshot })
+      .where(eq(agentRuns.id, runId))
+      .catch(() => undefined);
   }
-  const started = await startAgentRun({
-    runId,
-    projectId: body.projectId,
-    userId: session.user.id,
-    model: runtimeIdentity.model,
-    requestId: c.var.requestId,
-    selectedSkillId: skillRoute.skill?.id ?? null,
-    skillSnapshot: skillRoute.skill && snapshotForStorage(skillRoute.skill),
-    clientSubmissionId: body.clientSubmissionId,
-    userMessage: {
-      text: body.message,
-      content: body.persistedContent,
-    },
-    ...(persistedRequestSnapshot ? { requestSnapshot: persistedRequestSnapshot } : {}),
-  });
 
   if (started.duplicate) return ok(c, { runId: started.runId, duplicate: true });
   const { userMessageId } = started;

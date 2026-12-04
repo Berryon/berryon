@@ -204,7 +204,6 @@ export const presignRoute = new Hono()
           try {
             await r2Service.delete(key);
           } catch (deleteErr) {
-            // Dedupe must succeed even when the redundant object cannot be cleaned up now.
             console.error("[Asset Presign Confirm] Failed to delete duplicate object:", deleteErr);
           }
           return ok(c, {
@@ -217,8 +216,7 @@ export const presignRoute = new Hono()
         }
       }
 
-      // Keep HEAD and rejection cleanup under the same owner lock as admission: a
-      // second confirm must never insert from a HEAD cached before another deletes.
+      // Keep HEAD and cleanup DELETE under the owner lock so admission and deletion never race.
       const head = await r2Service.headObject(key);
       if (!head) return errors.badRequest(c, "Uploaded object not found in storage");
       if (head.size > fileSize) {

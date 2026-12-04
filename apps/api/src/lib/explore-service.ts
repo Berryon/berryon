@@ -12,7 +12,7 @@ import type {
   UpdateExploreAssets,
   UpdateExploreWork,
 } from "@repo/shared";
-import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { db } from "../db";
 import { exploreAssets, exploreWorks, user } from "../db/schema";
@@ -72,16 +72,18 @@ export async function listExploreWorks(input: ListExploreWorks): Promise<ListExp
   }
 
   if (cursor) {
+    const cursorUpdatedAt =
+      cursor.updatedAt instanceof Date ? cursor.updatedAt.toISOString() : String(cursor.updatedAt);
     conditions.push(
-      or(
-        lt(exploreWorks.updatedAt, cursor.updatedAt),
-        and(eq(exploreWorks.updatedAt, cursor.updatedAt), sql`${exploreWorks.id} < ${cursor.id}`),
-      )!,
+      sql`(${exploreWorks.updatedAt}, ${exploreWorks.id}) < (${cursorUpdatedAt}::timestamptz, ${cursor.id}::uuid)`,
     );
   }
 
   const rows = await db
-    .select({ work: exploreWorks, author: user })
+    .select({
+      work: exploreWorks,
+      author: { id: user.id, name: user.name, image: user.image },
+    })
     .from(exploreWorks)
     .innerJoin(user, eq(user.id, exploreWorks.userId))
     .where(and(...conditions))
@@ -139,7 +141,10 @@ export async function getExploreWorkDetail(
   }
 
   const [row] = await db
-    .select({ work: exploreWorks, author: user })
+    .select({
+      work: exploreWorks,
+      author: { id: user.id, name: user.name, image: user.image },
+    })
     .from(exploreWorks)
     .innerJoin(user, eq(user.id, exploreWorks.userId))
     .where(and(...conditions))

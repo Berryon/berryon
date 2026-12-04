@@ -26,16 +26,15 @@ const ordersRoute = new Hono()
       eq(orders.status, "completed"),
     );
 
-    // Get total count for pagination
-    const [{ total }] = await db.select({ total: count() }).from(orders).where(completedUserOrders);
-
-    // Query user's orders with pagination
-    const userOrders = await db.query.orders.findMany({
-      where: completedUserOrders,
-      orderBy: (orders, { desc }) => [desc(orders.createdAt)],
-      limit,
-      offset,
-    });
+    const [[{ total }], userOrders] = await Promise.all([
+      db.select({ total: count() }).from(orders).where(completedUserOrders),
+      db.query.orders.findMany({
+        where: completedUserOrders,
+        orderBy: (orders, { desc }) => [desc(orders.createdAt)],
+        limit,
+        offset,
+      }),
+    ]);
 
     return ok(c, {
       orders: userOrders,

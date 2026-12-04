@@ -6,6 +6,7 @@
 import {
   copyR2Object,
   deleteFromR2,
+  deleteManyFromR2,
   generateAssetKey,
   generateImageKey,
   generateProjectlessImageKey,
@@ -32,6 +33,10 @@ export class R2Service implements IR2Service {
 
   async delete(key: string): Promise<void> {
     return deleteFromR2(key);
+  }
+
+  async deleteMany(keys: readonly string[]): Promise<void> {
+    return deleteManyFromR2(keys);
   }
 
   generateImageKey(userId: string, projectId: string, contentType: string): string {

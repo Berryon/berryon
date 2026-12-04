@@ -4,6 +4,9 @@
 // via `pnpm db:migrate`. Unlike `drizzle-kit push`, this only applies
 // version-controlled migration files under `./drizzle/` and records progress
 // in the `__drizzle_migrations` table — no ad-hoc schema diffing.
+// Non-blocking CONCURRENTLY performance indexes are intentionally run via the
+// standalone one-shot `pnpm --filter @repo/api db:indexes` command so container
+// startup never blocks on multi-minute index builds.
 
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,7 +19,12 @@ const __dirname = path.dirname(__filename);
 const migrationsFolder = path.resolve(__dirname, "../../drizzle");
 
 async function main() {
-  const databaseUrl = process.env.DATABASE_URL;
+  // Prefer unpooled direct Postgres URL in production when configured (recommended on Neon
+  // for advisory locks and CONCURRENTLY index builds), never overriding test DB URLs.
+  const databaseUrl =
+    process.env.NODE_ENV === "test"
+      ? process.env.DATABASE_URL
+      : process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
   if (!databaseUrl) {
     console.error("[db:migrate] DATABASE_URL is not set");
     process.exit(1);
@@ -25,7 +33,16 @@ async function main() {
   console.log(`[db:migrate] applying migrations from ${migrationsFolder}`);
 
   // Drizzle's migrator recommends max: 1 to avoid advisory-lock contention.
-  const client = postgres(databaseUrl, { max: 1 });
+  // lock_timeout fails fast instead of piling up production locks if a long query holds a table;
+  // statement_timeout: 0 avoids aborting legitimate DDL mid-flight.
+  const client = postgres(databaseUrl, {
+    max: 1,
+    connect_timeout: 15,
+    connection: {
+      lock_timeout: 15_000,
+      statement_timeout: 0,
+    },
+  });
   const db = drizzle(client);
 
   try {

@@ -2,7 +2,7 @@ import * as imageProcessing from "@repo/media-processor/image-processing";
 import { MAX_UPLOAD_SIZE } from "@repo/shared";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resolveAgentImageDataUrl } from "./agent-image-resolver";
+import { clearAgentImageResolverCache, resolveAgentImageDataUrl } from "./agent-image-resolver";
 import { assertMediaResourceAccess } from "./media-resource-access";
 import { readR2Bytes } from "./r2";
 
@@ -18,6 +18,7 @@ const url = "https://media.berryon.ai/generation-results/task/attempt/0";
 
 describe("authorized Agent image resolution", () => {
   beforeEach(() => {
+    clearAgentImageResolverCache();
     vi.mocked(assertMediaResourceAccess).mockReset().mockResolvedValue();
     vi.mocked(readR2Bytes).mockReset();
     imageLog.info.mockClear();

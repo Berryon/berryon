@@ -135,6 +135,15 @@ export function createGenerationTaskSchema({
       index("generation_tasks_dequeue_idx")
         .on(t.priority, t.nextAttemptAt, t.createdAt)
         .where(sql`${t.status} = 'queued'`),
+      index("generation_tasks_user_active_idx")
+        .on(t.userId)
+        .where(sql`${t.status} IN ('queued', 'running') AND ${t.deletedAt} IS NULL`),
+      index("generation_tasks_active_engine_idx")
+        .on(t.executionEngine, t.status, t.updatedAt)
+        .where(sql`${t.status} NOT IN ('succeeded', 'failed', 'cancelled')`),
+      index("generation_tasks_user_project_created_idx")
+        .on(t.userId, t.projectId, t.createdAt.desc(), t.id.desc())
+        .where(sql`${t.deletedAt} IS NULL`),
       index("generation_tasks_project_status_idx").on(t.projectId, t.status, t.createdAt),
       index("generation_tasks_user_created_idx").on(t.userId, t.createdAt),
       index("generation_tasks_user_project_updated_idx")
@@ -260,6 +269,9 @@ export function createGenerationTaskSchema({
       index("generation_dispatch_outbox_due_idx")
         .on(t.status, t.nextAttemptAt)
         .where(sql`${t.status} = 'pending'`),
+      index("generation_dispatch_outbox_dead_idx")
+        .on(t.nextAttemptAt)
+        .where(sql`${t.status} = 'dead'`),
       uniqueIndex("generation_dispatch_outbox_task_id_unique").on(t.taskId),
       uniqueIndex("generation_dispatch_outbox_workflow_instance_id_unique").on(
         t.workflowInstanceId,
@@ -297,7 +309,10 @@ export function createGenerationTaskSchema({
         .notNull()
         .defaultNow(),
     },
-    (t) => [index("generation_lane_leases_lane_expires_idx").on(t.laneKey, t.expiresAt)],
+    (t) => [
+      index("generation_lane_leases_lane_expires_idx").on(t.laneKey, t.expiresAt),
+      index("generation_lane_leases_task_id_idx").on(t.taskId),
+    ],
   );
 
   return {

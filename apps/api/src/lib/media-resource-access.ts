@@ -62,30 +62,32 @@ export async function accessibleMediaResourceKeys(userId: string, resourceKeys: 
   const keys = [...new Set(resourceKeys)].filter((key) => !publicResources.has(key));
   const permitted = new Set(resourceKeys.filter((key) => publicResources.has(key)));
   if (keys.length === 0) return permitted;
-  const images = await db
-    .select({ key: aiImages.r2Key })
-    .from(aiImages)
-    .where(
-      and(
-        eq(aiImages.userId, userId),
-        eq(aiImages.status, "completed"),
-        inArray(aiImages.r2Key, keys),
+  const [images, library, uploads] = await Promise.all([
+    db
+      .select({ key: aiImages.r2Key })
+      .from(aiImages)
+      .where(
+        and(
+          eq(aiImages.userId, userId),
+          eq(aiImages.status, "completed"),
+          inArray(aiImages.r2Key, keys),
+        ),
       ),
-    );
-  const library = await db
-    .select({ key: assets.r2Key })
-    .from(assets)
-    .where(and(eq(assets.userId, userId), inArray(assets.r2Key, keys)));
-  const uploads = await db
-    .select({ key: mediaUploads.r2Key })
-    .from(mediaUploads)
-    .where(
-      and(
-        eq(mediaUploads.userId, userId),
-        isNotNull(mediaUploads.confirmedAt),
-        inArray(mediaUploads.r2Key, keys),
+    db
+      .select({ key: assets.r2Key })
+      .from(assets)
+      .where(and(eq(assets.userId, userId), inArray(assets.r2Key, keys))),
+    db
+      .select({ key: mediaUploads.r2Key })
+      .from(mediaUploads)
+      .where(
+        and(
+          eq(mediaUploads.userId, userId),
+          isNotNull(mediaUploads.confirmedAt),
+          inArray(mediaUploads.r2Key, keys),
+        ),
       ),
-    );
+  ]);
   for (const row of [...images, ...library, ...uploads])
     if (row.key !== null) permitted.add(row.key);
   const bases = keys.filter(

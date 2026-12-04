@@ -7,6 +7,7 @@ import type { Readable } from "node:stream";
 import {
   CopyObjectCommand,
   DeleteObjectCommand,
+  DeleteObjectsCommand,
   GetObjectCommand,
   HeadObjectCommand,
   NotFound,
@@ -93,12 +94,22 @@ export interface R2HeadObjectResult {
   metadata?: Record<string, string>;
 }
 
+const IMMUTABLE_MEDIA_CACHE_CONTROL = "public, max-age=31536000, immutable";
+
+function defaultCacheControlForKey(key: string): string | undefined {
+  if (key.startsWith("agent-logs/") || key.startsWith("generation-staging/")) {
+    return undefined;
+  }
+  return IMMUTABLE_MEDIA_CACHE_CONTROL;
+}
+
 /**
  * Upload a file to R2 storage
  */
 export async function uploadToR2(options: UploadOptions): Promise<UploadResult> {
   const client = getR2Client();
   const config = getR2Config();
+  const cacheControl = options.cacheControl ?? defaultCacheControlForKey(options.key);
 
   const command = new PutObjectCommand({
     Bucket: resolveR2Bucket(options.key),
@@ -106,7 +117,7 @@ export async function uploadToR2(options: UploadOptions): Promise<UploadResult> 
     Body: options.data,
     ContentType: options.contentType,
     Metadata: options.metadata,
-    CacheControl: options.cacheControl,
+    ...(cacheControl ? { CacheControl: cacheControl } : {}),
     ...(options.onlyIfAbsent ? { IfNoneMatch: "*" } : {}),
   });
 
@@ -139,6 +150,50 @@ export async function deleteFromR2(key: string): Promise<void> {
   });
 
   await client.send(command, { abortSignal: AbortSignal.timeout(30_000) });
+}
+
+/**
+ * Batch delete up to 1,000 objects per S3/R2 request, grouped by resolved bucket.
+ */
+export async function deleteManyFromR2(keys: readonly string[]): Promise<void> {
+  const uniqueKeys = [...new Set(keys.filter(Boolean))];
+  if (uniqueKeys.length === 0) return;
+  if (uniqueKeys.length === 1) {
+    await deleteFromR2(uniqueKeys[0]!);
+    return;
+  }
+  const client = getR2Client();
+  const byBucket = new Map<string, string[]>();
+  for (const key of uniqueKeys) {
+    const bucket = resolveR2Bucket(key);
+    const list = byBucket.get(bucket);
+    if (list) list.push(key);
+    else byBucket.set(bucket, [key]);
+  }
+  const tasks: Promise<void>[] = [];
+  for (const [bucket, bucketKeys] of byBucket) {
+    for (let offset = 0; offset < bucketKeys.length; offset += 1000) {
+      const chunk = bucketKeys.slice(offset, offset + 1000);
+      tasks.push(
+        client
+          .send(
+            new DeleteObjectsCommand({
+              Bucket: bucket,
+              Delete: { Objects: chunk.map((Key) => ({ Key })), Quiet: true },
+            }),
+            { abortSignal: AbortSignal.timeout(30_000) },
+          )
+          .then((res) => {
+            if (res.Errors && res.Errors.length > 0) {
+              throw new Error(
+                `R2 batch delete failed for ${res.Errors[0]?.Key}: ${res.Errors[0]?.Message}`,
+              );
+            }
+          }),
+      );
+    }
+  }
+  await Promise.all(tasks);
 }
 
 /**

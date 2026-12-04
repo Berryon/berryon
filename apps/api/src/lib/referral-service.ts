@@ -268,20 +268,13 @@ async function executeGrantQualifiedReferralRewardsForUser(
   executor: CreditExecutor,
   referredUserId: string,
 ): Promise<void> {
-  await executor.execute(sql`
-    SELECT id
-    FROM referrals
-    WHERE referred_id = ${referredUserId}
-      AND referrer_reward_status = 'pending'
-    FOR UPDATE
-  `);
-
   const pendingReferrals = await executor
     .select()
     .from(referrals)
     .where(
       and(eq(referrals.referredId, referredUserId), eq(referrals.referrerRewardStatus, "pending")),
-    );
+    )
+    .for("update");
 
   if (pendingReferrals.length === 0) return;
 

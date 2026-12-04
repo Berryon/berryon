@@ -17,12 +17,27 @@ export const getDb = () => {
     if (!process.env.DATABASE_URL) {
       throw new Error("DATABASE_URL is not set");
     }
-    // Configure connection pool for production
+    const parsedPoolMax = Number.parseInt(process.env.DB_POOL_MAX ?? "", 10);
+    const max = Number.isFinite(parsedPoolMax) && parsedPoolMax > 0 ? parsedPoolMax : 15;
+    const parsedStatementTimeout = Number.parseInt(process.env.DB_STATEMENT_TIMEOUT_MS ?? "", 10);
+    const parsedIdleInTxTimeout = Number.parseInt(process.env.DB_IDLE_IN_TX_TIMEOUT_MS ?? "", 10);
+    const connectionParams: Record<string, number> = {};
+    if (Number.isFinite(parsedStatementTimeout) && parsedStatementTimeout > 0) {
+      connectionParams.statement_timeout = parsedStatementTimeout;
+    }
+    if (Number.isFinite(parsedIdleInTxTimeout) && parsedIdleInTxTimeout > 0) {
+      connectionParams.idle_in_transaction_session_timeout = parsedIdleInTxTimeout;
+    }
+    // Configure connection pool for production.
+    // Do not set aggressive global statement/idle-in-tx timeouts by default because
+    // Stripe checkout transactions and operational scripts share this pool.
     _client = postgres(process.env.DATABASE_URL, {
-      max: 10, // Maximum connections in pool
+      max, // Maximum connections in pool
       idle_timeout: 20, // Close idle connections after 20 seconds
       connect_timeout: 10, // Connection timeout in seconds
       max_lifetime: 60 * 30, // Max connection lifetime: 30 minutes
+      prepare: process.env.DB_PREPARE !== "false",
+      ...(Object.keys(connectionParams).length > 0 ? { connection: connectionParams } : {}),
     });
     _db = drizzle(_client, { schema });
   }

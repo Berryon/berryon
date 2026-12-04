@@ -12,7 +12,9 @@ ENV CI=true \
     PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
     NODE_ENV=production \
-    NODE_OPTIONS=--max-old-space-size=2048
+    NODE_OPTIONS=--max-old-space-size=2048 \
+    NODE_COMPILE_CACHE=/tmp/node-compile-cache \
+    UV_THREADPOOL_SIZE=16
 
 RUN corepack enable && corepack prepare pnpm@12.5.1 --activate
 

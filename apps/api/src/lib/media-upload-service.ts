@@ -146,32 +146,35 @@ export async function confirmMediaUpload(
     if (referenceMediaLimit) {
       if (!referenceMediaMatchesDeclaredType(bytes, upload.mimeType))
         throw new MediaUploadError("Uploaded media format does not match upload type");
+      const meta = { "upload-version": "1", "mime-type": upload.mimeType };
       await r2.upload({
         key: upload.r2Key,
         data: bytes,
         contentType: upload.mimeType,
         onlyIfAbsent: true,
-        metadata: { "upload-version": "1", "mime-type": upload.mimeType },
+        metadata: meta,
       });
+      object = { size: bytes.length, metadata: meta };
     } else {
       const metadata = await inspectUploadedImage(bytes);
       const expectedType = upload.mimeType === "image/jpg" ? "image/jpeg" : upload.mimeType;
       if (metadata.mimeType !== expectedType)
         throw new MediaUploadError("Uploaded image format does not match upload type");
+      const meta = {
+        "upload-version": "1",
+        width: String(metadata.width),
+        height: String(metadata.height),
+        "mime-type": metadata.mimeType,
+      };
       await r2.upload({
         key: upload.r2Key,
         data: bytes,
         contentType: metadata.mimeType,
         onlyIfAbsent: true,
-        metadata: {
-          "upload-version": "1",
-          width: String(metadata.width),
-          height: String(metadata.height),
-          "mime-type": metadata.mimeType,
-        },
+        metadata: meta,
       });
+      object = { size: bytes.length, metadata: meta };
     }
-    object = await r2.headObject(upload.r2Key);
   }
   const metadata = object?.metadata;
   const width = Number(metadata?.width);

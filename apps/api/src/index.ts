@@ -3,6 +3,7 @@ import { serve } from "@hono/node-server";
 import { sentry } from "@sentry/hono/node";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { compress } from "hono/compress";
 import { auth } from "./auth";
 import { initializeAuthAdminUserIds } from "./auth-admin-ids";
 import { checkDatabaseHealth, closeDatabase } from "./db";
@@ -23,6 +24,7 @@ import adminRoute from "./routes/admin";
 import adminShowcaseRoute from "./routes/admin-showcase";
 import { startDeliverableSweep } from "./routes/agent/deliverables/continuation";
 import agentRoute from "./routes/agent/index";
+import { closeMastraQuestionStorage } from "./routes/agent/mastra-question-storage";
 import { recoverAgentQuestions } from "./routes/agent/question-continuation";
 import aiImagesRoute from "./routes/ai-images/index";
 import aiVideosRoute from "./routes/ai-videos/index";
@@ -72,6 +74,20 @@ if (proxyUrl) {
     .catch(() => {
       appLogger.warn("failed to configure http proxy: undici not available");
     });
+} else if (process.env.NODE_ENV !== "test") {
+  // Keep warm TLS connection pools alive to Cloudflare R2, APIMart, fal.ai, Stripe, and OAuth
+  // instead of dropping idle sockets after Undici's 4-second default.
+  import("undici")
+    .then(({ Agent, setGlobalDispatcher }) => {
+      setGlobalDispatcher(
+        new Agent({
+          keepAliveTimeout: 60_000,
+          keepAliveMaxTimeout: 600_000,
+          connections: 128,
+        }),
+      );
+    })
+    .catch(() => undefined);
 }
 
 /**
@@ -106,6 +122,7 @@ baseApp.use("*", requestLogging());
 baseApp.use("*", ipRateLimit("global", GLOBAL_IP_LIMIT));
 
 baseApp.use("*", createCorsMiddleware(env));
+baseApp.use("*", compress({ threshold: 1024 }));
 
 baseApp.use("/api/*", rejectBlockedIp);
 
@@ -353,7 +370,7 @@ async function gracefulShutdown(signal: string) {
 
   // Close database connections
   appLogger.info("closing database connections");
-  await closeDatabase();
+  await Promise.all([closeDatabase(), closeMastraQuestionStorage()]);
   appLogger.info("database connections closed");
 
   if (isSentryConfigured()) {
