@@ -12,6 +12,7 @@ import {
 } from "@/lib/agent/agent-questions";
 import { useSession } from "@/lib/auth-client";
 import { requestCanvasSaveAndWait } from "@/lib/canvas-events";
+import { isProjectRealtimeConnected, subscribeProjectRealtime } from "@/lib/project-realtime";
 import { getUnsettledAgentQuestion, useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { agentEventKeys } from "./use-agent-events";
@@ -71,14 +72,27 @@ export function useAgentQuestions() {
         fetching = false;
       }
     };
-    void refresh();
-    const timer = setInterval(() => void refresh(), 5000);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const scheduleNext = () => {
+      if (controller.signal.aborted) return;
+      const intervalMs = isProjectRealtimeConnected(projectId) ? 10_000 : 5_000;
+      timer = setTimeout(() => {
+        void refresh().finally(scheduleNext);
+      }, intervalMs);
+    };
+    void refresh().finally(scheduleNext);
+    const unsubscribeRealtime = subscribeProjectRealtime(projectId, (event) => {
+      if (event.kind === "agent_question") {
+        void refresh();
+      }
+    });
     const onActive = () => void refresh();
     window.addEventListener("focus", onActive);
     window.addEventListener("online", onActive);
     return () => {
       controller.abort();
-      clearInterval(timer);
+      if (timer !== undefined) clearTimeout(timer);
+      unsubscribeRealtime();
       window.removeEventListener("focus", onActive);
       window.removeEventListener("online", onActive);
     };

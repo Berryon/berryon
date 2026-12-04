@@ -84,6 +84,11 @@ export const canvas = {
     loadProjectFailed: "Failed to load project",
     backToProjects: "Back to projects",
     saveFailed: "Your changes have not been saved. Retry before leaving.",
+    saveConflict:
+      "This canvas was updated in another session. Reload the latest version or overwrite it with your changes.",
+    overwriteServer: "Overwrite server",
+    reloadLatest: "Reload latest",
+    reloadedLatest: "Loaded the latest canvas version",
     saveSuccess: "Saved successfully",
     renameSuccess: "Renamed successfully",
     renameFailed: "Failed to rename",

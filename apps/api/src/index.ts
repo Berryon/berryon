@@ -11,6 +11,7 @@ import { env } from "./env";
 import { appLogger, getApiLogFilePath } from "./lib/logger";
 import { cleanupAbandonedMediaUploads } from "./lib/media-upload-cleanup";
 import { AUTH_IP_LIMIT, GLOBAL_IP_LIMIT } from "./lib/rate-limit";
+import { closeRealtimeBus } from "./lib/realtime-bus";
 import { err, ok } from "./lib/response";
 import { cleanupSecurityEvents } from "./lib/security-audit";
 import { createAuthAdminGuard } from "./middleware/auth-admin";
@@ -368,9 +369,9 @@ async function gracefulShutdown(signal: string) {
     });
   }
 
-  // Close database connections
+  // Close database and realtime connections
   appLogger.info("closing database connections");
-  await Promise.all([closeDatabase(), closeMastraQuestionStorage()]);
+  await Promise.all([closeRealtimeBus(), closeDatabase(), closeMastraQuestionStorage()]);
   appLogger.info("database connections closed");
 
   if (isSentryConfigured()) {

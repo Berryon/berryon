@@ -189,6 +189,9 @@ test("the update hook opts canvas saves into metadata and leaves lists stale wit
           restoreProjectListSnapshots,
         };
       }
+      if (specifier === "@/lib/canvas-local-cache") {
+        return { deleteCachedCanvasProject: () => undefined };
+      }
       if (specifier === "@/lib/api") {
         return {
           api: {
@@ -250,6 +253,20 @@ test("the update hook opts canvas saves into metadata and leaves lists stale wit
   mutation.onSuccess(await mutation.mutationFn(preview), preview);
   assert.equal(requests[2].query.response, "metadata");
   assert.equal(invalidation.mock.calls[2].arguments[0]?.refetchType, undefined);
+
+  serverData = { reviewRevision: 4 };
+  const deltaSave = {
+    id: detail.id,
+    data: { canvasDelta: { baseRevision: 3, updated: { "shape:1": { x: 1 } } } },
+    localCanvasData: "local delta snapshot",
+  } as Variables & { localCanvasData: unknown };
+  mutation.onSuccess(await mutation.mutationFn(deltaSave), deltaSave);
+  assert.equal(requests[3].query.response, "metadata");
+  assert.equal(
+    queryClient.getQueryData<typeof detail>(detailKey)?.canvasData,
+    "local delta snapshot",
+  );
+  assert.equal(invalidation.mock.calls[3].arguments[0]?.refetchType, "none");
   invalidation.mock.restore();
   queryClient.clear();
 });
@@ -284,6 +301,8 @@ test("quiet flow writes use the requested network mode and exact fresh confirmat
           optimisticRemoveProjectFromProjectLists,
           restoreProjectListSnapshots,
         };
+      if (specifier === "@/lib/canvas-local-cache")
+        return { deleteCachedCanvasProject: () => undefined };
       if (specifier === "@/lib/api")
         return {
           api: {

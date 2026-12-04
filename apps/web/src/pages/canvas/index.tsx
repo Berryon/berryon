@@ -1,17 +1,18 @@
 import { ArrowLeft } from "@phosphor-icons/react";
 import { type ApiResponse, isNodeFlowDocument } from "@repo/shared";
-import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import type { InitialCanvasImportMedia } from "@/components/canvas/canvas-import-media-seeder";
-import { TldrawCanvas } from "@/components/canvas/tldraw-canvas";
+import { type CanvasSavePayload, TldrawCanvas } from "@/components/canvas/tldraw-canvas";
 import { LoadingScreen } from "@/components/loading-screen";
 import { Button } from "@/components/ui/button";
 import { useBrandBrief } from "@/hooks/use-brand-brief";
-import { useProject, useUpdateProject } from "@/hooks/use-projects";
-import { api } from "@/lib/api";
+import { fetchProjectById, projectKeys, useProject, useUpdateProject } from "@/hooks/use-projects";
+import { ApiError, api } from "@/lib/api";
+import { useSession } from "@/lib/auth-client";
 import {
   buildBrandContextForAgent,
   getBrandBindingStatus,
@@ -19,6 +20,11 @@ import {
   shouldRedirectToBrandSetup,
 } from "@/lib/brand-brief";
 import { shouldSuppressCanvasEmptyStateForImport } from "@/lib/canvas-empty-state";
+import {
+  type CachedCanvasProjectData,
+  getCachedCanvasProject,
+  putCachedCanvasProject,
+} from "@/lib/canvas-local-cache";
 import { getMarketingToolTask } from "@/lib/marketing-tool-client";
 import { getBrandSetupRoute, getNodeFlowRoute, ROUTES } from "@/lib/routes";
 
@@ -56,7 +62,34 @@ export function CanvasPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { data: project, isLoading, error } = useProject(id || "");
+  const { data: session } = useSession();
+  const userId = session?.user.id;
+  const queryClient = useQueryClient();
+  const { data: serverProject, isLoading, error } = useProject(id || "");
+  const [cachedProject, setCachedProject] = useState<CachedCanvasProjectData | null>(null);
+
+  // Local-first IndexedDB hydration: shows cached canvas in <20ms while server fetch revalidates.
+  useEffect(() => {
+    let active = true;
+    setCachedProject(null);
+    if (!id || !userId || serverProject) return;
+    void getCachedCanvasProject(userId, id).then((cached) => {
+      if (active && cached && cached.id === id && !isNodeFlowDocument(cached.canvasData)) {
+        setCachedProject(cached);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [id, userId, serverProject]);
+
+  // Persist authoritative canvas project snapshots to IndexedDB for instant future opens.
+  useEffect(() => {
+    if (!userId || !serverProject || isNodeFlowDocument(serverProject.canvasData)) return;
+    putCachedCanvasProject(userId, serverProject);
+  }, [userId, serverProject]);
+
+  const project = serverProject ?? (cachedProject?.id === id ? cachedProject : undefined);
   const isFlowProject = isNodeFlowDocument(project?.canvasData);
   const {
     data: brandBriefData,
@@ -148,13 +181,57 @@ export function CanvasPage() {
 
   const { mutateAsync: updateProjectAsync, mutate: updateProjectMutate } = updateProject;
 
-  // Save canvas data (document + session)
+  const handleFetchLatestProject = useCallback(async () => {
+    const projectId = id || "";
+    if (!projectId) return null;
+    const latest = await fetchProjectById(projectId, { noStore: true });
+    queryClient.setQueryData(projectKeys.detail(projectId), latest);
+    return {
+      canvasData: latest.canvasData,
+      canvasRevision: latest.canvasRevision,
+    };
+  }, [id, queryClient]);
+
+  // Save canvas data (incremental delta fast-path with schema-upgrade full-snapshot fallback;
+  // both paths enforce optimistic concurrency via baseRevision unless explicitly force-overwritten).
   const handleSave = useCallback(
-    async (data: { document: unknown; session: unknown }) => {
-      await updateProjectAsync({
-        id: id || "",
-        data: { canvasData: data },
-      });
+    async ({
+      document,
+      session: snapshotSession,
+      delta,
+      baseRevision,
+      forceOverwrite,
+    }: CanvasSavePayload) => {
+      const fullSnapshot = { document, session: snapshotSession };
+      const projectId = id || "";
+      const revisionGuard = !forceOverwrite && baseRevision !== undefined ? { baseRevision } : {};
+      let updated: { canvasRevision?: number; reviewRevision?: number } | undefined;
+
+      if (delta && !forceOverwrite) {
+        try {
+          updated = await updateProjectAsync({
+            id: projectId,
+            data: { canvasDelta: delta },
+            localCanvasData: fullSnapshot,
+          });
+        } catch (saveError) {
+          if (saveError instanceof ApiError && saveError.code === "CANVAS_DELTA_SCHEMA_MISMATCH") {
+            updated = await updateProjectAsync({
+              id: projectId,
+              data: { canvasData: fullSnapshot, ...revisionGuard },
+            });
+          } else {
+            throw saveError;
+          }
+        }
+      } else {
+        updated = await updateProjectAsync({
+          id: projectId,
+          data: { canvasData: fullSnapshot, ...revisionGuard },
+        });
+      }
+
+      return updated;
     },
     [id, updateProjectAsync],
   );
@@ -181,7 +258,7 @@ export function CanvasPage() {
     return <Navigate to={getNodeFlowRoute(project.id)} replace />;
   }
 
-  if (isLoading || shouldRedirect) {
+  if ((isLoading && !project) || shouldRedirect) {
     return <LoadingScreen />;
   }
 
@@ -206,7 +283,11 @@ export function CanvasPage() {
       projectName={project.name}
       deliverablesEnabled={project.deliverablesEnabled}
       canvasData={project.canvasData}
+      canvasRevision={project.canvasRevision}
+      isRevalidatingCache={!serverProject}
+      supportsCanvasDelta={Boolean(project.supportsCanvasDelta)}
       onSave={handleSave}
+      onFetchLatestProject={handleFetchLatestProject}
       onRename={handleRename}
       isSaving={updateProject.isPending}
       starterCaseId={starterCaseId}

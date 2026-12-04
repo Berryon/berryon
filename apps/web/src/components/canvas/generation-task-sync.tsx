@@ -14,6 +14,7 @@ import {
   updatePlaceholderWithImage,
   updatePlaceholderWithVideo,
 } from "@/lib/image-assets";
+import { isProjectRealtimeConnected, subscribeProjectRealtime } from "@/lib/project-realtime";
 import {
   finalizeDecomposeTask,
   finalizeFailedDecomposeTask,
@@ -74,6 +75,15 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
     });
   }, [projectId, browseProjectTasks]);
 
+  // Realtime SSE push: immediately refresh any generation task whose status transitions on the backend.
+  useEffect(() => {
+    if (!projectId) return;
+    return subscribeProjectRealtime(projectId, (event) => {
+      if (event.kind !== "generation_task") return;
+      void refreshTasks([event.taskId]).catch(console.error);
+    });
+  }, [projectId, refreshTasks]);
+
   useEffect(() => {
     if (pollableTaskIds.length === 0) {
       return;
@@ -111,10 +121,17 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
       } finally {
         isPolling = false;
         if (!isCancelled) {
-          timer = window.setTimeout(
-            () => void poll(),
-            getGenerationTaskPollDelayMs(consecutiveFailuresRef.current, hasActiveTasks),
+          const baseDelay = getGenerationTaskPollDelayMs(
+            consecutiveFailuresRef.current,
+            hasActiveTasks,
           );
+          // When cross-process SSE push is verified live, stretch safety-net polling to 6s
+          // (conservative bound if a notification is ever missed; normal cadence when degraded).
+          const delay =
+            consecutiveFailuresRef.current === 0 && isProjectRealtimeConnected(projectId)
+              ? Math.max(baseDelay, 6_000)
+              : baseDelay;
+          timer = window.setTimeout(() => void poll(), delay);
         }
       }
     };
@@ -134,7 +151,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
         window.clearTimeout(timer);
       }
     };
-  }, [pollableTaskIds, refreshTasks]);
+  }, [pollableTaskIds, projectId, refreshTasks]);
 
   useEffect(() => {
     const requestedTaskIds = new Set<string>();

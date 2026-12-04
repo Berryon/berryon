@@ -2,6 +2,7 @@ import type { ApiResponse, CreateProject, ListProjectsResponse, UpdateProject } 
 import type { NetworkMode } from "@tanstack/react-query";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, quietApi } from "@/lib/api";
+import { deleteCachedCanvasProject } from "@/lib/canvas-local-cache";
 import {
   mergeProjectUpdate,
   optimisticRemoveProjectFromProjectLists,
@@ -83,10 +84,11 @@ export function useInfiniteProjects(
   });
 }
 
-export async function fetchProjectById(id: string) {
-  const response = await api.api.projects[":id"].$get({
-    param: { id },
-  });
+export async function fetchProjectById(id: string, options?: { noStore?: boolean }) {
+  const response = await api.api.projects[":id"].$get(
+    { param: { id } },
+    options?.noStore ? { init: { cache: "no-store" } } : undefined,
+  );
   const json = await response.json();
   if (!json.success) {
     throw new Error(json.error?.message || "Failed to fetch project");
@@ -132,13 +134,21 @@ export function useCreateProject() {
 export function useUpdateProject(options?: { quiet?: boolean; networkMode?: NetworkMode }) {
   const queryClient = useQueryClient();
   const client = options?.quiet ? quietApi : api;
-  type Variables = { id: string; data: UpdateProject };
-  const merge = (updated: Parameters<typeof mergeProjectUpdate>[1], { id, data }: Variables) => {
+  type Variables = { id: string; data: UpdateProject; localCanvasData?: unknown };
+  const merge = (
+    updated: Parameters<typeof mergeProjectUpdate>[1],
+    { id, data, localCanvasData }: Variables,
+  ) => {
     queryClient.setQueryData<NonNullable<ReturnType<typeof useProject>["data"]>>(
       projectKeys.detail(id),
-      (current) => mergeProjectUpdate(current, updated, data),
+      (current) => mergeProjectUpdate(current, updated, data, localCanvasData),
     );
-    const canvasOnly = Object.keys(data).length === 1 && Object.hasOwn(data, "canvasData");
+    const dataKeys = Object.keys(data);
+    const canvasOnly =
+      dataKeys.length > 0 &&
+      dataKeys.every(
+        (key) => key === "canvasData" || key === "canvasDelta" || key === "baseRevision",
+      );
     queryClient.invalidateQueries({
       queryKey: projectKeys.lists(),
       ...(canvasOnly ? { refetchType: "none" } : {}),
@@ -147,11 +157,11 @@ export function useUpdateProject(options?: { quiet?: boolean; networkMode?: Netw
 
   const mutation = useMutation({
     networkMode: options?.networkMode,
-    mutationFn: async ({ id, data }: { id: string; data: UpdateProject }) => {
+    mutationFn: async ({ id, data }: Variables) => {
       const response = await client.api.projects[":id"].$patch({
         param: { id },
         // Always request lightweight metadata; mergeProjectUpdate preserves cached canvasData
-        // without re-downloading multi-MB snapshots on renames or folder moves.
+        // without re-downloading multi-MB snapshots on renames, delta patches, or folder moves.
         query: { response: "metadata" },
         json: data,
       });
@@ -215,6 +225,7 @@ export function useDeleteProject() {
       }
     },
     onSuccess: (_, deletedId) => {
+      deleteCachedCanvasProject(deletedId);
       queryClient.removeQueries({ queryKey: projectKeys.detail(deletedId) });
     },
     onSettled: () => {

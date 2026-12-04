@@ -7,6 +7,9 @@ export function createCanvasSaveQueue() {
     markDirty() {
       changeVersion += 1;
     },
+    clearDirty() {
+      savedVersion = changeVersion;
+    },
     isDirty: () => changeVersion !== savedVersion,
     save(persist: () => Promise<void>, dirtyOnly = false) {
       const save = queue.then(async () => {

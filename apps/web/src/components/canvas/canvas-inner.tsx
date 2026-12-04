@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type MutableRefObject, useCallback, useEffect, useRef, useState } from "react";
 import { loadSnapshot, useEditor } from "tldraw";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
 import { requestCanvasSave } from "@/lib/canvas-events";
@@ -51,13 +51,25 @@ function CanvasEventHandler() {
 
 export function CanvasInner({
   canvasData,
+  canvasRevision,
+  isRevalidatingCache = false,
+  appliedRevisionRef: externalAppliedRevisionRef,
+  canApplyRemoteRevision,
+  onSnapshotApplied,
   onStarterSeedReady,
 }: {
   canvasData?: unknown;
+  canvasRevision?: number;
+  isRevalidatingCache?: boolean;
+  appliedRevisionRef?: MutableRefObject<number | null>;
+  canApplyRemoteRevision?: () => boolean;
+  onSnapshotApplied?: (revision: number | null, forceFullSave?: boolean) => void;
   onStarterSeedReady: () => void;
 }) {
   const editor = useEditor();
   const hasLoadedRef = useRef(false);
+  const localAppliedRevisionRef = useRef<number | null>(null);
+  const appliedRevisionRef = externalAppliedRevisionRef ?? localAppliedRevisionRef;
   const [loadError, setLoadError] = useState<Error | null>(null);
   const hasMarkedStarterReadyRef = useRef(false);
 
@@ -68,27 +80,77 @@ export function CanvasInner({
   }, [onStarterSeedReady]);
 
   useEffect(() => {
+    const runAsRemote = (fn: () => void) => {
+      if (typeof editor.store.mergeRemoteChanges === "function") {
+        editor.store.mergeRemoteChanges(fn);
+      } else {
+        fn();
+      }
+    };
+
     if (hasLoadedRef.current) {
+      // Only reconcile when the server reports a strictly newer revision than what
+      // this editor already loaded or saved, and the local editor has no dirty edits.
+      const hasNewerServerRevision =
+        !isRevalidatingCache &&
+        typeof canvasRevision === "number" &&
+        (appliedRevisionRef.current === null || canvasRevision > appliedRevisionRef.current) &&
+        isValidSnapshot(canvasData) &&
+        (!canApplyRemoteRevision || canApplyRemoteRevision());
+
+      if (hasNewerServerRevision) {
+        try {
+          const { snapshot, removedCount } = removeTypographyShapesFromSnapshot(canvasData);
+          runAsRemote(() => {
+            loadSnapshot(editor.store, snapshot as Parameters<typeof loadSnapshot>[1]);
+            migrateVideoShapes(editor);
+          });
+          appliedRevisionRef.current = canvasRevision;
+          onSnapshotApplied?.(canvasRevision, removedCount > 0);
+          if (removedCount > 0) requestAnimationFrame(() => requestCanvasSave());
+        } catch (e) {
+          console.error("Failed to reconcile newer server canvas snapshot:", e);
+        }
+      }
+      // Unlock only after authoritative reconciliation completes so cached previews
+      // can never be edited before server state is applied.
+      editor.updateInstanceState?.({ isReadonly: isRevalidatingCache });
       markStarterSeedReady();
       return;
     }
 
+    editor.updateInstanceState?.({ isReadonly: isRevalidatingCache });
+
     if (!isValidSnapshot(canvasData)) {
       hasLoadedRef.current = true;
+      const rev = typeof canvasRevision === "number" ? canvasRevision : null;
+      appliedRevisionRef.current = rev;
+      // Non-tldraw/empty initial canvasData (e.g. `[]`) must save as a full snapshot first.
+      onSnapshotApplied?.(rev, true);
       markStarterSeedReady();
       return;
     }
 
     try {
       const { snapshot, removedCount } = removeTypographyShapesFromSnapshot(canvasData);
-      loadSnapshot(editor.store, snapshot as Parameters<typeof loadSnapshot>[1]);
+      // Wrap initial snapshot hydration in mergeRemoteChanges so @tldraw/store tags all
+      // changes as source:"remote" even across its async throttleToNextFrame flush —
+      // preventing initial loads from marking dirty, scheduling autosave, or polluting delta.
+      runAsRemote(() => {
+        loadSnapshot(editor.store, snapshot as Parameters<typeof loadSnapshot>[1]);
+        migrateVideoShapes(editor);
+      });
       hasLoadedRef.current = true;
-      migrateVideoShapes(editor);
-      if (removedCount > 0) requestAnimationFrame(() => requestCanvasSave());
+      const rev = typeof canvasRevision === "number" ? canvasRevision : null;
+      appliedRevisionRef.current = rev;
       clearCanvasSelection(editor);
       useAgentStore.getState().setSelectedShapeInfo(null);
       // @ts-expect-error -- history.clear() is protected in tldraw types but needed here
       editor.history.clear();
+      onSnapshotApplied?.(rev, removedCount > 0);
+      if (removedCount > 0 && !isRevalidatingCache) {
+        requestAnimationFrame(() => requestCanvasSave());
+      }
     } catch (e) {
       console.error("Failed to load canvas data:", e);
       setLoadError(e instanceof Error ? e : new Error("Failed to load canvas data"));
@@ -96,7 +158,16 @@ export function CanvasInner({
     }
 
     markStarterSeedReady();
-  }, [editor, canvasData, markStarterSeedReady]);
+  }, [
+    editor,
+    canvasData,
+    canvasRevision,
+    isRevalidatingCache,
+    appliedRevisionRef,
+    canApplyRemoteRevision,
+    onSnapshotApplied,
+    markStarterSeedReady,
+  ]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

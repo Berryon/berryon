@@ -9,6 +9,7 @@ import { agentEvents, agentRuns, generationTasks, projects } from "../../db/sche
 import { originalAgentDecomposition } from "../../lib/generation-task-service";
 import { assertMediaResourceAccess, collectMediaReferences } from "../../lib/media-resource-access";
 import { getSessionOrMock } from "../../lib/mock-session";
+import { publishRealtimeEvent } from "../../lib/realtime-bus";
 import { errors, ok } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import { buildCanvasChangePayload } from "./canvas-change-events";
@@ -232,6 +233,14 @@ const actionsRoute = new Hono().post("/ack", zValidator("json", actionAckSchema)
         })
         .onConflictDoNothing({ target: agentEvents.id });
     }
+  });
+
+  publishRealtimeEvent({
+    kind: "canvas_ack",
+    projectId: input.projectId,
+    runId: input.runId,
+    toolCallId: input.toolCallId,
+    status,
   });
 
   return ok(c, { status });

@@ -18,7 +18,14 @@ export const authClient = createAuthClient({
   baseURL: env.VITE_API_URL,
   plugins: [adminClient(), emailOTPClient(), oneTapClient({ clientId: env.VITE_GOOGLE_CLIENT_ID })],
   fetchOptions: {
-    onRequest: (request) => captureSignupAttributionForAuthRequest(request, env.VITE_API_URL),
+    onRequest: (request) => {
+      if (typeof request.url === "string" && request.url.includes("/sign-out")) {
+        void import("./canvas-local-cache")
+          .then((mod) => mod.clearCachedCanvasProjects())
+          .catch(() => {});
+      }
+      return captureSignupAttributionForAuthRequest(request, env.VITE_API_URL);
+    },
   },
 });
 

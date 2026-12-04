@@ -6,6 +6,7 @@ import {
   retryGenerationTasks,
 } from "../../lib/generation-task-service";
 import { getSessionOrMock } from "../../lib/mock-session";
+import { publishRealtimeEvent } from "../../lib/realtime-bus";
 import { err, errors, ok } from "../../lib/response";
 import { withTaskCreditReceipts } from "../../lib/task-credit-receipt";
 
@@ -32,6 +33,17 @@ const retryRoute = new Hono().post(
         retryRequestId: requestId,
         aiService,
       });
+
+      for (const task of tasks) {
+        if (task.projectId) {
+          publishRealtimeEvent({
+            kind: "generation_task",
+            projectId: task.projectId,
+            taskId: task.id,
+            status: task.status,
+          });
+        }
+      }
 
       return ok(c, { tasks: await withTaskCreditReceipts(session.user.id, tasks) }, 201);
     } catch (error) {

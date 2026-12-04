@@ -6,7 +6,7 @@ import type {
   TaggedImageTaskPayload,
 } from "@repo/shared";
 import { extractImageTaskPayload, extractVideoTaskPayload } from "@repo/shared";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { aiImages, aiUsageHistory, generationTasks } from "../db/schema";
 import { reconcileAgentGenerationTaskOutcomeTx } from "./agent-generation-task-outcome";
@@ -241,6 +241,16 @@ export async function finalizeGenerationTaskSuccess(
 
       await reconcileAgentGenerationTaskOutcomeTx(tx, task.id);
 
+      if (task.projectId) {
+        const payload = JSON.stringify({
+          kind: "generation_task",
+          projectId: task.projectId,
+          taskId: task.id,
+          status: "succeeded",
+        });
+        await tx.execute(sql`SELECT pg_notify('berryon_realtime', ${payload})`);
+      }
+
       return { task: updatedTask };
     }
 
@@ -347,6 +357,16 @@ export async function finalizeGenerationTaskSuccess(
 
     await reconcileAgentGenerationTaskOutcomeTx(tx, task.id);
 
+    if (task.projectId) {
+      const payload = JSON.stringify({
+        kind: "generation_task",
+        projectId: task.projectId,
+        taskId: task.id,
+        status: "succeeded",
+      });
+      await tx.execute(sql`SELECT pg_notify('berryon_realtime', ${payload})`);
+    }
+
     return { task: updatedTask };
   });
 }
@@ -426,6 +446,16 @@ export async function finalizeGenerationTaskFailure(
     });
 
     await reconcileAgentGenerationTaskOutcomeTx(tx, task.id);
+
+    if (task.projectId) {
+      const payload = JSON.stringify({
+        kind: "generation_task",
+        projectId: task.projectId,
+        taskId: task.id,
+        status: "failed",
+      });
+      await tx.execute(sql`SELECT pg_notify('berryon_realtime', ${payload})`);
+    }
 
     return task;
   });

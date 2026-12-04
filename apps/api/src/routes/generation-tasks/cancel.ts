@@ -3,6 +3,7 @@ import { cancelGenerationTasksSchema } from "@repo/shared";
 import { Hono } from "hono";
 import { cancelGenerationTasks } from "../../lib/generation-task-service";
 import { getSessionOrMock } from "../../lib/mock-session";
+import { publishRealtimeEvent } from "../../lib/realtime-bus";
 import { errors, ok } from "../../lib/response";
 import { withTaskCreditReceipts } from "../../lib/task-credit-receipt";
 
@@ -20,6 +21,17 @@ const cancelRoute = new Hono().post(
       userId: session.user.id,
       taskIds,
     });
+
+    for (const task of tasks) {
+      if (task.projectId) {
+        publishRealtimeEvent({
+          kind: "generation_task",
+          projectId: task.projectId,
+          taskId: task.id,
+          status: task.status,
+        });
+      }
+    }
 
     return ok(c, { tasks: await withTaskCreditReceipts(session.user.id, tasks) });
   },

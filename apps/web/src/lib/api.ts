@@ -114,7 +114,10 @@ async function apiFetch(
       response.status !== 401 &&
       errorCode !== "UNAUTHORIZED" &&
       errorCode !== "EMAIL_DOMAIN_NOT_ALLOWED" &&
-      errorCode !== "GENERATION_CLEARANCE_REQUIRED"
+      errorCode !== "GENERATION_CLEARANCE_REQUIRED" &&
+      errorCode !== "CANVAS_DELTA_REVISION_MISMATCH" &&
+      errorCode !== "CANVAS_DELTA_SCHEMA_MISMATCH" &&
+      errorCode !== "CANVAS_REVISION_CONFLICT"
     ) {
       toast.error(errorMessage);
     }

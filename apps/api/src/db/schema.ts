@@ -263,6 +263,7 @@ export const projects = pgTable(
     defaultChatComposerMode: text("default_chat_composer_mode").$type<ChatComposerMode>(),
     // tldraw canvas state stored as JSON
     canvasData: json("canvas_data").notNull().default([]),
+    canvasRevision: bigint("canvas_revision", { mode: "number" }).notNull().default(0),
     reviewRevision: bigint("review_revision", { mode: "number" }).notNull().default(0),
     // Optional preview thumbnail (R2 URL)
     thumbnail: text("thumbnail"),

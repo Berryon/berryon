@@ -2,12 +2,15 @@ import type { AgentContextInput } from "@repo/shared";
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "../../db";
 import { agentEvents } from "../../db/schema";
+import { waitForRealtimeMatch } from "../../lib/realtime-bus";
 
 export interface CanvasActionAckResult {
   status: "success" | "error";
   error?: string;
   canvasContext?: AgentContextInput;
 }
+
+const SAFETY_POLL_FALLBACK_MS = 2_000;
 
 export async function waitForCanvasActionAcks(input: {
   runId: string;
@@ -56,24 +59,18 @@ export async function waitForCanvasActionAcks(input: {
       }
     }
     if (input.toolCallIds.every((toolCallId) => results.has(toolCallId))) return results;
-    await wait(100, input.signal);
+    const remainingMs = deadline - Date.now();
+    if (remainingMs <= 0) break;
+    // Wake immediately (<1ms) when /ack publishes the tool_status event, with a slow DB safety fallback.
+    await waitForRealtimeMatch(
+      (event) =>
+        event.kind === "canvas_ack" &&
+        event.runId === input.runId &&
+        requestedToolCallIds.has(event.toolCallId),
+      Math.min(SAFETY_POLL_FALLBACK_MS, remainingMs),
+      input.signal,
+    );
   }
 
   return null;
-}
-
-function wait(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    const finish = () => {
-      signal?.removeEventListener("abort", onAbort);
-      resolve();
-    };
-    const onAbort = () => {
-      clearTimeout(timer);
-      finish();
-    };
-    const timer = setTimeout(finish, ms);
-    timer.unref?.();
-    signal?.addEventListener("abort", onAbort, { once: true });
-  });
 }

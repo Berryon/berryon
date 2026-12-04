@@ -1,8 +1,16 @@
-import { type Editor, getSnapshot, type TLAssetId, type TLUiComponents, Tldraw } from "tldraw";
+import {
+  type Editor,
+  getSnapshot,
+  loadSnapshot,
+  type TLAssetId,
+  type TLRecord,
+  type TLUiComponents,
+  Tldraw,
+} from "tldraw";
 import { LoadingScreen } from "@/components/loading-screen";
 import { canvasLayerOverrides } from "./canvas-layer-overrides";
 import "tldraw/tldraw.css";
-import type { BrandBrief, BrandContext } from "@repo/shared";
+import type { BrandBrief, BrandContext, CanvasDelta } from "@repo/shared";
 import {
   type CSSProperties,
   useCallback,
@@ -18,7 +26,9 @@ import { usePreventBrowserZoom } from "@/hooks/use-prevent-browser-zoom";
 import type { BrandBindingStatus } from "@/lib/brand-brief";
 import { notifyCanvasSaved, notifyCanvasSaveError, onCanvasSaveRequest } from "@/lib/canvas-events";
 import { registerGroupDeleteProtection } from "@/lib/canvas-layer-actions";
+import { migrateVideoShapes } from "@/lib/canvas-migration";
 import { createCanvasSaveQueue, saveBeforeCanvasDeparture } from "@/lib/canvas-save-queue";
+import { removeTypographyShapesFromSnapshot } from "@/lib/canvas-snapshot-migration";
 import { handleExternalFiles } from "@/lib/canvas-upload-handler";
 import { generateNameFromFileName } from "@/lib/card-name-utils";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
@@ -40,7 +50,7 @@ import {
   CanvasImportMediaSeeder,
   type InitialCanvasImportMedia,
 } from "./canvas-import-media-seeder";
-import { CanvasInner } from "./canvas-inner";
+import { CanvasInner, isValidSnapshot } from "./canvas-inner";
 import { CanvasMediaProvider } from "./canvas-media-preview";
 import { CanvasMediaPreviewHost } from "./canvas-media-preview-host";
 import { CanvasNavigationPanel } from "./canvas-navigation-panel";
@@ -69,13 +79,183 @@ import { tldrawErrorComponents } from "./tldraw-error-fallbacks";
 import { UploadingOverlay } from "./uploading-overlay";
 
 const AUTO_SAVE_DELAY = 2000;
+const MAX_DELTA_RECORDS = 250;
+const CONFLICT_TOAST_ID = "canvas-save-conflict";
+
+export interface CanvasSavePayload {
+  document: unknown;
+  session: unknown;
+  delta?: CanvasDelta;
+  baseRevision?: number;
+  forceOverwrite?: boolean;
+}
+
+export interface LatestCanvasProject {
+  canvasData: unknown;
+  canvasRevision?: number;
+}
+
+interface PendingCanvasDelta {
+  added: Map<string, unknown>;
+  updated: Map<string, unknown>;
+  removed: Set<string>;
+  overflowed: boolean;
+}
+
+function createEmptyPendingDelta(): PendingCanvasDelta {
+  return {
+    added: new Map(),
+    updated: new Map(),
+    removed: new Set(),
+    overflowed: false,
+  };
+}
+
+function isCanvasRevisionConflict(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const code = (error as { code?: unknown }).code;
+  return code === "CANVAS_DELTA_REVISION_MISMATCH" || code === "CANVAS_REVISION_CONFLICT";
+}
+
+function mergePendingDeltas(
+  base: PendingCanvasDelta,
+  newer: PendingCanvasDelta,
+): PendingCanvasDelta {
+  const merged: PendingCanvasDelta = {
+    added: new Map(base.added),
+    updated: new Map(base.updated),
+    removed: new Set(base.removed),
+    overflowed: base.overflowed || newer.overflowed,
+  };
+  if (merged.overflowed) return merged;
+
+  for (const [id, record] of newer.added) {
+    merged.removed.delete(id);
+    merged.added.set(id, record);
+  }
+  for (const [id, record] of newer.updated) {
+    merged.removed.delete(id);
+    if (merged.added.has(id)) {
+      merged.added.set(id, record);
+    } else {
+      merged.updated.set(id, record);
+    }
+  }
+  for (const id of newer.removed) {
+    if (merged.added.has(id)) {
+      merged.added.delete(id);
+    } else {
+      merged.updated.delete(id);
+      merged.removed.add(id);
+    }
+  }
+  if (merged.added.size + merged.updated.size + merged.removed.size > MAX_DELTA_RECORDS) {
+    merged.overflowed = true;
+  }
+  return merged;
+}
+
+function getSnapshotSchema(snapshot: unknown): unknown {
+  if (!snapshot || typeof snapshot !== "object" || !("document" in snapshot)) return null;
+  const doc = (snapshot as { document?: unknown }).document;
+  if (!doc || typeof doc !== "object" || !("schema" in doc)) return null;
+  return (doc as { schema?: unknown }).schema ?? null;
+}
+
+function runStoreAsRemote(editor: Editor, fn: () => void): void {
+  if (typeof editor.store.mergeRemoteChanges === "function") {
+    editor.store.mergeRemoteChanges(fn);
+  } else {
+    fn();
+  }
+}
+
+function applyRemoteSnapshot(
+  editor: Editor,
+  rawSnapshot: unknown,
+  preserveSession?: unknown,
+): boolean {
+  const { snapshot, removedCount } = removeTypographyShapesFromSnapshot(rawSnapshot);
+  const target =
+    preserveSession !== undefined && snapshot && typeof snapshot === "object"
+      ? { ...(snapshot as Record<string, unknown>), session: preserveSession }
+      : snapshot;
+  runStoreAsRemote(editor, () => {
+    loadSnapshot(editor.store, target as Parameters<typeof loadSnapshot>[1]);
+    migrateVideoShapes(editor);
+  });
+  return removedCount > 0;
+}
+
+function tryRebaseDeltaOntoServer(
+  editor: Editor,
+  latestCanvasData: unknown,
+  localSnapshot: { document: unknown; session: unknown },
+  delta: PendingCanvasDelta,
+): boolean {
+  if (!isValidSnapshot(latestCanvasData)) return false;
+  if (
+    JSON.stringify(getSnapshotSchema(latestCanvasData)) !==
+    JSON.stringify(getSnapshotSchema(localSnapshot))
+  ) {
+    return false;
+  }
+
+  try {
+    const { snapshot } = removeTypographyShapesFromSnapshot(latestCanvasData);
+    const target =
+      snapshot && typeof snapshot === "object"
+        ? { ...(snapshot as Record<string, unknown>), session: localSnapshot.session }
+        : snapshot;
+
+    runStoreAsRemote(editor, () => {
+      loadSnapshot(editor.store, target as Parameters<typeof loadSnapshot>[1]);
+      migrateVideoShapes(editor);
+
+      if (delta.removed.size > 0) {
+        const idsToRemove: Array<TLRecord["id"]> = [];
+        for (const id of delta.removed) {
+          const recordId = id as TLRecord["id"];
+          if (typeof editor.store.has !== "function" || editor.store.has(recordId)) {
+            idsToRemove.push(recordId);
+          }
+        }
+        if (idsToRemove.length > 0) {
+          editor.store.remove(idsToRemove);
+        }
+      }
+
+      const recordsToPut = [...delta.added.values(), ...delta.updated.values()] as TLRecord[];
+      if (recordsToPut.length > 0) {
+        editor.store.put(recordsToPut);
+      }
+    });
+    return true;
+  } catch {
+    // Restore local snapshot verbatim so a failed merge never discards user edits.
+    try {
+      runStoreAsRemote(editor, () => {
+        loadSnapshot(editor.store, localSnapshot as Parameters<typeof loadSnapshot>[1]);
+      });
+    } catch {
+      // Ignore rollback failure.
+    }
+    return false;
+  }
+}
 
 interface TldrawCanvasProps {
   deliverablesEnabled?: boolean;
   projectId: string;
   projectName: string;
   canvasData?: unknown;
-  onSave: (data: { document: unknown; session: unknown }) => Promise<void>;
+  canvasRevision?: number;
+  isRevalidatingCache?: boolean;
+  supportsCanvasDelta?: boolean;
+  onSave: (
+    data: CanvasSavePayload,
+  ) => Promise<{ canvasRevision?: number; reviewRevision?: number } | undefined>;
+  onFetchLatestProject?: () => Promise<LatestCanvasProject | null>;
   onRename?: (newName: string) => void;
   isSaving: boolean;
   starterCaseId?: string | null;
@@ -180,7 +360,11 @@ export function TldrawCanvas({
   projectId,
   projectName,
   canvasData,
+  canvasRevision,
+  isRevalidatingCache = false,
+  supportsCanvasDelta = false,
   onSave,
+  onFetchLatestProject,
   onRename,
   isSaving,
   starterCaseId = null,
@@ -218,6 +402,28 @@ export function TldrawCanvas({
   const saveQueueRef = useRef(createCanvasSaveQueue());
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const savedStatusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingDeltaRef = useRef<PendingCanvasDelta>(createEmptyPendingDelta());
+  const isHydratedRef = useRef(false);
+  // Single source of truth for the revision currently applied in the live editor
+  // (updated only on snapshot load or our own successful save — never blindly from props).
+  const appliedRevisionRef = useRef<number | null>(null);
+
+  const supportsCanvasDeltaRef = useRef(supportsCanvasDelta);
+  supportsCanvasDeltaRef.current = supportsCanvasDelta;
+
+  const isRevalidatingCacheRef = useRef(isRevalidatingCache);
+  isRevalidatingCacheRef.current = isRevalidatingCache;
+
+  const canApplyRemoteRevision = useCallback(() => !saveQueueRef.current.isDirty(), []);
+
+  const handleSnapshotApplied = useCallback((revision: number | null, forceFullSave = false) => {
+    appliedRevisionRef.current = revision;
+    isHydratedRef.current = true;
+    pendingDeltaRef.current = createEmptyPendingDelta();
+    if (forceFullSave) {
+      pendingDeltaRef.current.overflowed = true;
+    }
+  }, []);
 
   useLayoutEffect(() => {
     setGenerationTaskProjectId(projectId);
@@ -229,17 +435,170 @@ export function TldrawCanvas({
     setHasInitialPendingGenerationDraft(false);
   }, []);
 
+  const performSaveRef = useRef<
+    | ((
+        showToast: boolean,
+        requestId?: string,
+        dirtyOnly?: boolean,
+        forceOverwrite?: boolean,
+      ) => Promise<boolean>)
+    | null
+  >(null);
+
+  const reloadLatestFromServer = useCallback(async () => {
+    if (!onFetchLatestProject || !editorRef.current) return;
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
+    try {
+      const latest = await onFetchLatestProject();
+      if (!latest || !editorRef.current || !isValidSnapshot(latest.canvasData)) {
+        toast.error(t("page.loadProjectFailed"));
+        return;
+      }
+      const hadTypographyRemoved = applyRemoteSnapshot(editorRef.current, latest.canvasData);
+      const rev = typeof latest.canvasRevision === "number" ? latest.canvasRevision : null;
+      appliedRevisionRef.current = rev;
+      pendingDeltaRef.current = createEmptyPendingDelta();
+      if (hadTypographyRemoved) pendingDeltaRef.current.overflowed = true;
+      saveQueueRef.current.clearDirty?.();
+      setSaveStatus("idle");
+      toast.dismiss?.(CONFLICT_TOAST_ID);
+      toast.success(t("page.reloadedLatest"));
+    } catch {
+      toast.error(t("page.loadProjectFailed"));
+    }
+  }, [onFetchLatestProject, t]);
+
   const performSave = useCallback(
-    async (showToast: boolean, requestId?: string, dirtyOnly = false) => {
+    async (showToast: boolean, requestId?: string, dirtyOnly = false, forceOverwrite = false) => {
+      // Never upload cached preview data (delta OR full snapshot) before authoritative
+      // server state has arrived and been reconciled.
+      if (isRevalidatingCacheRef.current) {
+        if (dirtyOnly) {
+          notifyCanvasSaved(requestId);
+          return true;
+        }
+        notifyCanvasSaveError(
+          new Error("Canvas is still syncing with server; retry after hydration"),
+          requestId,
+        );
+        return false;
+      }
       try {
         let wrote = false;
         await saveQueueRef.current.save(async () => {
           if (!editorRef.current) throw new Error("Canvas editor is not ready");
           if (savedStatusTimerRef.current) clearTimeout(savedStatusTimerRef.current);
           const { document, session } = getSnapshot(editorRef.current.store);
+
+          // Swap out the accumulated delta atomically so edits arriving during the
+          // in-flight request accumulate cleanly into the next delta batch.
+          const batch = pendingDeltaRef.current;
+          pendingDeltaRef.current = createEmptyPendingDelta();
+          const deltaCount = batch.added.size + batch.updated.size + batch.removed.size;
+          const baseRevision = appliedRevisionRef.current;
+
+          let delta: CanvasDelta | undefined;
+          if (
+            !forceOverwrite &&
+            supportsCanvasDeltaRef.current &&
+            !isRevalidatingCacheRef.current &&
+            isHydratedRef.current &&
+            baseRevision !== null &&
+            !batch.overflowed &&
+            deltaCount > 0 &&
+            deltaCount <= MAX_DELTA_RECORDS
+          ) {
+            delta = {
+              baseRevision,
+              schema: document.schema as unknown as Record<string, unknown>,
+              ...(batch.added.size > 0 ? { added: Object.fromEntries(batch.added) } : {}),
+              ...(batch.updated.size > 0 ? { updated: Object.fromEntries(batch.updated) } : {}),
+              ...(batch.removed.size > 0 ? { removed: [...batch.removed] } : {}),
+              session,
+            };
+          }
+
           wrote = true;
           setSaveStatus("saving");
-          await onSave({ document, session });
+          try {
+            const result = await onSave({
+              document,
+              session,
+              delta,
+              ...(!forceOverwrite && supportsCanvasDeltaRef.current && baseRevision !== null
+                ? { baseRevision }
+                : {}),
+              ...(forceOverwrite ? { forceOverwrite: true } : {}),
+            });
+            if (typeof result?.canvasRevision === "number") {
+              // Advance appliedRevisionRef synchronously so the query-cache update from our own
+              // save never re-triggers CanvasInner's remote snapshot reconciliation.
+              appliedRevisionRef.current = result.canvasRevision;
+            }
+            toast.dismiss?.(CONFLICT_TOAST_ID);
+          } catch (saveError) {
+            // Attempt one automatic record-level rebase when a non-overflowed delta conflicts
+            // with a concurrent canvas edit from another tab/session.
+            if (
+              !forceOverwrite &&
+              isCanvasRevisionConflict(saveError) &&
+              !batch.overflowed &&
+              deltaCount > 0 &&
+              onFetchLatestProject &&
+              editorRef.current
+            ) {
+              const latest = await onFetchLatestProject().catch(() => null);
+              const merged = mergePendingDeltas(batch, pendingDeltaRef.current);
+              if (latest && typeof latest.canvasRevision === "number" && !merged.overflowed) {
+                pendingDeltaRef.current = createEmptyPendingDelta();
+                const rebased = tryRebaseDeltaOntoServer(
+                  editorRef.current,
+                  latest.canvasData,
+                  { document, session },
+                  merged,
+                );
+                if (rebased) {
+                  appliedRevisionRef.current = latest.canvasRevision;
+                  const { document: rebasedDoc, session: rebasedSession } = getSnapshot(
+                    editorRef.current.store,
+                  );
+                  const rebasedDelta: CanvasDelta = {
+                    baseRevision: latest.canvasRevision,
+                    schema: rebasedDoc.schema as unknown as Record<string, unknown>,
+                    ...(merged.added.size > 0 ? { added: Object.fromEntries(merged.added) } : {}),
+                    ...(merged.updated.size > 0
+                      ? { updated: Object.fromEntries(merged.updated) }
+                      : {}),
+                    ...(merged.removed.size > 0 ? { removed: [...merged.removed] } : {}),
+                    session: rebasedSession,
+                  };
+                  try {
+                    const retryResult = await onSave({
+                      document: rebasedDoc,
+                      session: rebasedSession,
+                      delta: rebasedDelta,
+                      baseRevision: latest.canvasRevision,
+                    });
+                    if (typeof retryResult?.canvasRevision === "number") {
+                      appliedRevisionRef.current = retryResult.canvasRevision;
+                    }
+                    toast.dismiss?.(CONFLICT_TOAST_ID);
+                    return;
+                  } catch (retryError) {
+                    pendingDeltaRef.current.overflowed = true;
+                    throw retryError;
+                  }
+                }
+              }
+            }
+
+            // Re-mark overflowed so the next retry sends an authoritative full snapshot.
+            pendingDeltaRef.current.overflowed = true;
+            throw saveError;
+          }
         }, dirtyOnly);
         if (dirtyOnly && !wrote) {
           notifyCanvasSaved(requestId);
@@ -255,7 +614,27 @@ export function TldrawCanvas({
         return true;
       } catch (error) {
         setSaveStatus("error");
-        toast.error(t("page.saveFailed"));
+        if (isCanvasRevisionConflict(error)) {
+          toast.error(t("page.saveConflict"), {
+            id: CONFLICT_TOAST_ID,
+            duration: Number.POSITIVE_INFINITY,
+            action: {
+              label: t("page.overwriteServer"),
+              onClick: () => {
+                toast.dismiss?.(CONFLICT_TOAST_ID);
+                void performSaveRef.current?.(true, undefined, false, true);
+              },
+            },
+            cancel: {
+              label: t("page.reloadLatest"),
+              onClick: () => {
+                void reloadLatestFromServer();
+              },
+            },
+          });
+        } else {
+          toast.error(t("page.saveFailed"));
+        }
         notifyCanvasSaveError(
           error instanceof Error ? error : new Error("Canvas save failed"),
           requestId,
@@ -263,8 +642,9 @@ export function TldrawCanvas({
         return false;
       }
     },
-    [onSave, t],
+    [onFetchLatestProject, onSave, reloadLatestFromServer, t],
   );
+  performSaveRef.current = performSave;
 
   const handleSave = useCallback(
     (requestId?: string) => {
@@ -278,9 +658,12 @@ export function TldrawCanvas({
   );
 
   const scheduleAutoSave = useCallback(() => {
+    if (isRevalidatingCacheRef.current) return;
     if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     autoSaveTimerRef.current = setTimeout(() => {
-      if (saveQueueRef.current.isDirty()) void performSave(false);
+      if (!isRevalidatingCacheRef.current && saveQueueRef.current.isDirty()) {
+        void performSave(false);
+      }
     }, AUTO_SAVE_DELAY);
   }, [performSave]);
 
@@ -289,6 +672,9 @@ export function TldrawCanvas({
       editorRef.current = editor;
       useAgentStore.getState().setEditor(editor);
       editor.user.updateUserPreferences(getDefaultCanvasUserPreferences(resolvedTheme));
+      if (isRevalidatingCacheRef.current) {
+        editor.updateInstanceState({ isReadonly: true });
+      }
       editor.focus();
       const unsubscribeGroupProtection = registerGroupDeleteProtection(editor);
 
@@ -337,10 +723,45 @@ export function TldrawCanvas({
       });
 
       const unsubscribeChanges = editor.store.listen(
-        () => {
+        (entry) => {
+          // Never capture edits or schedule saves while showing an unverified cached preview.
+          if (isRevalidatingCacheRef.current) return;
+          if (isHydratedRef.current) {
+            const pending = pendingDeltaRef.current;
+            if (!pending.overflowed) {
+              for (const [id, record] of Object.entries(entry.changes.added)) {
+                pending.removed.delete(id);
+                pending.added.set(id, record);
+              }
+              for (const [id, [, nextRecord]] of Object.entries(entry.changes.updated)) {
+                if (pending.added.has(id)) {
+                  pending.added.set(id, nextRecord);
+                } else {
+                  pending.updated.set(id, nextRecord);
+                }
+              }
+              for (const id of Object.keys(entry.changes.removed)) {
+                if (pending.added.has(id)) {
+                  pending.added.delete(id);
+                } else {
+                  pending.updated.delete(id);
+                  pending.removed.add(id);
+                }
+              }
+              if (
+                pending.added.size + pending.updated.size + pending.removed.size >
+                MAX_DELTA_RECORDS
+              ) {
+                pending.overflowed = true;
+              }
+            }
+          }
           saveQueueRef.current.markDirty();
           scheduleAutoSave();
         },
+        // Filter strictly to source:"user" so mergeRemoteChanges(() => loadSnapshot(...))
+        // can NEVER mark dirty, schedule autosave, or pollute pendingDeltaRef even when
+        // @tldraw/store flushes listeners asynchronously via throttleToNextFrame.
         { source: "user", scope: "document" },
       );
 
@@ -435,6 +856,19 @@ export function TldrawCanvas({
 
   useLayoutEffect(() => {
     return onCanvasSaveRequest((requestId, dirtyOnly) => {
+      if (isRevalidatingCacheRef.current) {
+        // Never mark the editor dirty while displaying an unverified cached preview,
+        // and settle wait-callers immediately instead of letting them time out.
+        if (dirtyOnly) {
+          notifyCanvasSaved(requestId);
+        } else {
+          notifyCanvasSaveError(
+            new Error("Canvas is still syncing with server; retry after hydration"),
+            requestId,
+          );
+        }
+        return;
+      }
       if (autoSaveTimerRef.current) {
         clearTimeout(autoSaveTimerRef.current);
         autoSaveTimerRef.current = null;
@@ -478,6 +912,11 @@ export function TldrawCanvas({
     };
   }, [blocker.state]);
 
+  // Only mount side-effecting canvas subscribers (GenerationTaskSync, CanvasDeliveries,
+  // starter/import seeders) after authoritative server state has arrived and reconciled,
+  // so background task hydration can never mutate a stale cached preview.
+  const isAuthoritativelyHydrated = starterSeedReadyKey === starterSeedKey && !isRevalidatingCache;
+
   canvasPropsStore = {
     projectId,
     projectName,
@@ -485,14 +924,14 @@ export function TldrawCanvas({
     onRename,
     isSaving,
     saveStatus,
-    emptyStateHydrated: starterSeedReadyKey === starterSeedKey,
+    emptyStateHydrated: isAuthoritativelyHydrated,
     emptyStateSuppressed:
       Boolean(starterCaseId) ||
       Boolean(initialImportMedia) ||
       Boolean(initialImportPending) ||
       hasInitialPendingGenerationDraft,
     starterCaseId,
-    canSeedStarterCase: starterSeedReadyKey === starterSeedKey,
+    canSeedStarterCase: isAuthoritativelyHydrated,
     onStarterCaseSeeded: onStarterCaseSeeded ?? (() => undefined),
     initialImportMedia,
     onInitialImportMediaHandled: onInitialImportMediaHandled ?? (() => undefined),
@@ -539,12 +978,17 @@ export function TldrawCanvas({
           <CanvasInner
             key={starterSeedKey}
             canvasData={canvasData}
+            canvasRevision={canvasRevision}
+            isRevalidatingCache={isRevalidatingCache}
+            appliedRevisionRef={appliedRevisionRef}
+            canApplyRemoteRevision={canApplyRemoteRevision}
+            onSnapshotApplied={handleSnapshotApplied}
             onStarterSeedReady={handleStarterSeedReady}
           />
-          {deliverablesEnabled && starterSeedReadyKey === starterSeedKey && (
+          {deliverablesEnabled && isAuthoritativelyHydrated && (
             <CanvasDeliveries projectId={projectId} />
           )}
-          {starterSeedReadyKey === starterSeedKey && <GenerationTaskSync projectId={projectId} />}
+          {isAuthoritativelyHydrated && <GenerationTaskSync projectId={projectId} />}
         </Tldraw>
         <ChatPanel
           canvasReady={starterSeedReadyKey === starterSeedKey}

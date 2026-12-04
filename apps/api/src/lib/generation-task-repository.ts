@@ -71,28 +71,41 @@ export class GenerationTaskRepository {
     const staleBeforeIso = staleBefore.toISOString();
 
     const claimedRows = (await this.database.execute(sql`
-      WITH candidate AS (
-        SELECT id
+      WITH queued_candidates AS (
+        SELECT id, priority, COALESCE(next_attempt_at, created_at) AS due_at, created_at
         FROM "generation_tasks"
         WHERE
           execution_engine = 'legacy_worker'
-          AND
-          deleted_at IS NULL
+          AND deleted_at IS NULL
+          AND status = 'queued'
           AND (
-            (
-              status = 'queued'
-              AND (
-                next_attempt_at IS NULL
-                OR next_attempt_at <= ${nowIso}::timestamptz
-              )
-            )
-            OR (
-              status = 'running'
-              AND COALESCE(heartbeat_at, started_at, updated_at, created_at) <= ${staleBeforeIso}::timestamptz
-            )
+            next_attempt_at IS NULL
+            OR next_attempt_at <= ${nowIso}::timestamptz
           )
         ORDER BY priority ASC, COALESCE(next_attempt_at, created_at) ASC, created_at ASC, id ASC
         FOR UPDATE SKIP LOCKED
+        LIMIT 1
+      ),
+      stale_running_candidates AS (
+        SELECT id, priority, COALESCE(next_attempt_at, created_at) AS due_at, created_at
+        FROM "generation_tasks"
+        WHERE
+          execution_engine = 'legacy_worker'
+          AND deleted_at IS NULL
+          AND status = 'running'
+          AND COALESCE(heartbeat_at, started_at, updated_at, created_at) <= ${staleBeforeIso}::timestamptz
+        ORDER BY priority ASC, COALESCE(next_attempt_at, created_at) ASC, created_at ASC, id ASC
+        FOR UPDATE SKIP LOCKED
+        LIMIT 1
+      ),
+      candidate AS (
+        SELECT id
+        FROM (
+          SELECT * FROM queued_candidates
+          UNION ALL
+          SELECT * FROM stale_running_candidates
+        ) AS combined
+        ORDER BY priority ASC, due_at ASC, created_at ASC, id ASC
         LIMIT 1
       )
       UPDATE "generation_tasks" AS tasks

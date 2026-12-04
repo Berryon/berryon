@@ -19,6 +19,7 @@ import {
   projects,
 } from "../../db/schema";
 import { admitAgentTurn, lockAgentChatQuota } from "../../lib/agent-chat-rate-limit";
+import { publishRealtimeEvent } from "../../lib/realtime-bus";
 import type { AgentQuestionRuntimeContext } from "./agent-question-context";
 import { deleteMastraQuestionCheckpoint } from "./mastra-question-storage";
 
@@ -470,31 +471,55 @@ async function changeQuestion(
   });
 }
 
-export function answerAgentQuestion(
+export async function answerAgentQuestion(
   input: AgentQuestionScope &
     CanvasFence & { answer: AgentQuestionAnswer; expectedPrompt: AgentQuestionPrompt },
 ) {
-  return changeQuestion(input, {
+  const result = await changeQuestion(input, {
     ...input,
     kind: "answer",
   });
+  publishRealtimeEvent({
+    kind: "agent_question",
+    projectId: result.projectId,
+    runId: result.question.runId,
+    questionId: result.question.id,
+    status: result.question.status,
+  });
+  return result;
 }
 
-export function cancelAgentQuestion(scope: AgentQuestionScope) {
-  return changeQuestion(scope, { kind: "cancel" });
+export async function cancelAgentQuestion(scope: AgentQuestionScope) {
+  const result = await changeQuestion(scope, { kind: "cancel" });
+  publishRealtimeEvent({
+    kind: "agent_question",
+    projectId: result.projectId,
+    runId: result.question.runId,
+    questionId: result.question.id,
+    status: result.question.status,
+  });
+  return result;
 }
 
-export function refreshAgentQuestion(
+export async function refreshAgentQuestion(
   input: AgentQuestionScope &
     CanvasFence & {
       expectedPrompt: AgentQuestionPrompt;
       question: AgentQuestionPrompt;
     },
 ) {
-  return changeQuestion(input, {
+  const result = await changeQuestion(input, {
     ...input,
     kind: "refresh",
   });
+  publishRealtimeEvent({
+    kind: "agent_question",
+    projectId: result.projectId,
+    runId: result.question.runId,
+    questionId: result.question.id,
+    status: result.question.status,
+  });
+  return result;
 }
 
 export function listQuestionContinuations(limit = 20): Promise<AgentQuestionScope[]> {

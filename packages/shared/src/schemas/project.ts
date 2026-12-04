@@ -30,16 +30,39 @@ export const createProjectSchema = z.object({
 export type CreateProject = z.infer<typeof createProjectSchema>;
 
 /**
+ * Incremental delta patch for tldraw canvas autosaves.
+ * Sends only changed/added/removed TLRecord entries instead of the entire multi-MB snapshot.
+ */
+export const canvasDeltaSchema = z.object({
+  baseRevision: z.number().int().nonnegative(),
+  schema: z.record(z.string(), z.unknown()).optional(),
+  added: z.record(z.string(), z.unknown()).optional(),
+  updated: z.record(z.string(), z.unknown()).optional(),
+  removed: z.array(z.string().min(1)).max(2000).optional(),
+  session: z.unknown().optional(),
+});
+
+export type CanvasDelta = z.infer<typeof canvasDeltaSchema>;
+
+/**
  * Schema for updating a project
  */
-export const updateProjectSchema = z.object({
-  name: z.string().min(1).max(100).optional(),
-  description: z.string().max(PROJECT_DESCRIPTION_MAX_LENGTH).optional(),
-  canvasData: z.any().optional(), // tldraw TLRecord[] - any JSON data
-  thumbnail: z.string().url().optional(),
-  isPublic: z.boolean().optional(),
-  folderId: z.guid().nullable().optional(),
-});
+export const updateProjectSchema = z
+  .object({
+    name: z.string().min(1).max(100).optional(),
+    description: z.string().max(PROJECT_DESCRIPTION_MAX_LENGTH).optional(),
+    canvasData: z.any().optional(), // tldraw TLRecord[] - any JSON data
+    canvasDelta: canvasDeltaSchema.optional(),
+    // Optional optimistic concurrency guard for full-snapshot canvasData saves.
+    baseRevision: z.number().int().nonnegative().optional(),
+    thumbnail: z.string().url().optional(),
+    isPublic: z.boolean().optional(),
+    folderId: z.guid().nullable().optional(),
+  })
+  .refine((data) => !(data.canvasData !== undefined && data.canvasDelta !== undefined), {
+    message: "Cannot supply both canvasData and canvasDelta in the same update",
+    path: ["canvasDelta"],
+  });
 
 export type UpdateProject = z.infer<typeof updateProjectSchema>;
 

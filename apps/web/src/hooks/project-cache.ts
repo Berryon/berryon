@@ -68,6 +68,7 @@ export function mergeProjectUpdate<T extends ProjectUpdateResult>(
   current: T | undefined,
   updated: ProjectUpdateResult,
   submitted: UpdateProject,
+  localCanvasData?: unknown,
 ) {
   if (!current) return undefined;
   if (
@@ -77,12 +78,16 @@ export function mergeProjectUpdate<T extends ProjectUpdateResult>(
   ) {
     return current;
   }
+  const nextCanvasData =
+    !Object.hasOwn(updated, "canvasData") && Object.hasOwn(submitted, "canvasData")
+      ? submitted.canvasData
+      : !Object.hasOwn(updated, "canvasData") && localCanvasData !== undefined
+        ? localCanvasData
+        : undefined;
   return {
     ...current,
     ...updated,
-    ...(!Object.hasOwn(updated, "canvasData") && Object.hasOwn(submitted, "canvasData")
-      ? { canvasData: submitted.canvasData }
-      : {}),
+    ...(nextCanvasData !== undefined ? { canvasData: nextCanvasData } : {}),
   };
 }
 

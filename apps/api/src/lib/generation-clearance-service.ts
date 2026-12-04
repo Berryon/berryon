@@ -2,10 +2,12 @@ import { createHash } from "node:crypto";
 import { and, eq, gt, lt } from "drizzle-orm";
 import { db } from "../db";
 import { generationTickets } from "../db/schema";
+import { publishRealtimeEvent, waitForRealtimeMatch } from "./realtime-bus";
 
 export const GENERATION_CLEARANCE_TTL_MS = 15 * 60 * 1000;
 const GENERATION_CLEARANCE_ACTION = "generation-clearance";
 const GENERATION_CLEARANCE_PAYLOAD_HASH = "reusable";
+const CLEARANCE_SAFETY_POLL_MS = 2_500;
 
 function clearanceKey(sessionId: string): string {
   return createHash("sha256").update(`generation-clearance:${sessionId}`).digest("hex");
@@ -42,6 +44,12 @@ export async function grantGenerationClearance(input: {
           createdAt: now,
         },
       });
+  });
+
+  publishRealtimeEvent({
+    kind: "generation_clearance",
+    userId: input.userId,
+    sessionId: input.sessionId,
   });
 
   return expiresAt;
@@ -97,24 +105,23 @@ export async function waitForGenerationClearance(input: {
       }
       nextHeartbeat = Date.now() + heartbeatIntervalMs;
     }
-    await wait(250, input.signal);
+    const now = Date.now();
+    const nextWakeTarget = Math.min(
+      deadline,
+      input.isExempt ? nextPolicyCheck : deadline,
+      input.onHeartbeat ? nextHeartbeat : deadline,
+    );
+    const waitMs = Math.max(1, Math.min(CLEARANCE_SAFETY_POLL_MS, nextWakeTarget - now));
+    // Wake immediately (<1ms) when grantGenerationClearance publishes, avoiding 250ms DB polling.
+    await waitForRealtimeMatch(
+      (event) =>
+        event.kind === "generation_clearance" &&
+        event.userId === input.userId &&
+        event.sessionId === input.sessionId,
+      waitMs,
+      input.signal,
+    );
   }
 
   return false;
-}
-
-function wait(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    const finish = () => {
-      signal?.removeEventListener("abort", onAbort);
-      resolve();
-    };
-    const onAbort = () => {
-      clearTimeout(timer);
-      finish();
-    };
-    const timer = setTimeout(finish, ms);
-    timer.unref?.();
-    signal?.addEventListener("abort", onAbort, { once: true });
-  });
 }
