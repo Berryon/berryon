@@ -15,9 +15,13 @@ import { getDefaultAIService } from "../../middleware/services";
 import { createAgentQuestionLifecycle, questionClearance } from "./agent-question-context";
 import {
   AgentQuestionConflict,
+  AgentQuestionNotFound,
   type AgentQuestionScope,
+  expireStalePendingQuestion,
   listOrphanQuestionContexts,
   listQuestionContinuations,
+  listStalePendingQuestions,
+  PENDING_QUESTION_TTL_MS,
   reopenChangedImageQuestion,
   type StoredAgentQuestion,
   suspendAgentQuestion,
@@ -275,6 +279,16 @@ export async function recoverAgentQuestions() {
       );
     } catch (err) {
       appLogger.error({ err, runId: scope.runId }, "Agent question recovery failed");
+    }
+  }
+  const staleBefore = new Date(Date.now() - PENDING_QUESTION_TTL_MS);
+  for (const scope of await listStalePendingQuestions(staleBefore)) {
+    try {
+      await expireStalePendingQuestion(scope, staleBefore);
+    } catch (err) {
+      if (!(err instanceof AgentQuestionConflict) && !(err instanceof AgentQuestionNotFound)) {
+        appLogger.error({ err, runId: scope.runId }, "Could not expire stale Agent question");
+      }
     }
   }
 }

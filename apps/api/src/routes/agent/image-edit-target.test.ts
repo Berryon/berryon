@@ -622,6 +622,71 @@ describe("grounding an image edit before paid submission", () => {
     );
     expect(await prepareImageEditTarget(generate(), ctx)).toHaveProperty("question");
   });
+  it("deduplicates image question candidates by normalized URL, preferring live canvas shapes and binding the user pick", async () => {
+    const ctx = base();
+    const extraUrl = Object.values(publicMediaAssets).find(
+      (asset) => asset.url !== scene && asset.url !== style,
+    )!.url;
+    ctx.referenceCatalog = [
+      {
+        id: "generation:photo:0",
+        source: "generated_result",
+        label: "Generated photo",
+        url: photo.props.assetUrl,
+        currentTurn: false,
+      },
+      {
+        id: "generation:palette:0",
+        source: "generated_result",
+        label: "Generated palette",
+        url: palette.props.assetUrl,
+        currentTurn: false,
+      },
+      {
+        id: "generation:extra:0",
+        source: "generated_result",
+        label: "Catalog-only extra",
+        url: extraUrl,
+        currentTurn: false,
+      },
+      {
+        id: "generation:extra:duplicate",
+        source: "generated_result",
+        label: "Catalog-only extra duplicate",
+        url: extraUrl,
+        currentTurn: false,
+      },
+    ];
+    const tool = generate({
+      referenceIds: ["generation:palette:0"],
+      preserveReferenceId: "generation:palette:0",
+    });
+
+    const result = await prepareImageEditTarget(tool, ctx);
+    if (!("question" in result)) throw new Error("Expected an image question");
+    const candidates = result.question.candidates;
+    expect(candidates).toHaveLength(3);
+    expect(new Set(candidates.map((candidate) => mediaKeyFromUrl(candidate.url))).size).toBe(3);
+    expect(candidates.find((c) => c.url === photo.props.assetUrl)?.shapeId).toBe(photo.id);
+    expect(candidates.find((c) => c.url === palette.props.assetUrl)?.shapeId).toBe(palette.id);
+    expect(candidates.find((c) => c.url === extraUrl)?.shapeId).toBeUndefined();
+
+    const currentCandidates = await currentImageQuestionCandidates(ctx);
+    expect(currentCandidates).toEqual(candidates);
+
+    const chosen = candidates.find((candidate) => candidate.shapeId === photo.id)!;
+    expect(await revalidateImageQuestionAnswer(chosen, ctx)).toBe(true);
+    expect(await prepareImageEditTarget(tool, ctx, chosen)).toMatchObject({
+      confirmed: true,
+      tool: {
+        input: {
+          referenceIds: [photo.id],
+          preserveReferenceId: photo.id,
+        },
+      },
+    });
+  });
+
   it("stops the shared legacy execution boundary before a guessed paid action can precede clarification", async () => {
     const ctx = base();
     const prepared = await prepareToolAction(generate({ referenceIds: [palette.id] }), ctx);

@@ -28,6 +28,8 @@ export type AgentQuestionScope = RunScope & { questionId: string };
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type QuestionRow = typeof agentRunQuestions.$inferSelect;
 
+export const PENDING_QUESTION_TTL_MS = 24 * 60 * 60 * 1000;
+
 export type StoredAgentQuestion = {
   question: AgentQuestion;
   context: AgentQuestionRuntimeContext;
@@ -39,6 +41,7 @@ export type StoredAgentQuestion = {
   userId: string;
   attempts: number;
   needsContinuation: boolean;
+  updatedAt: Date;
 };
 
 export class AgentQuestionConflict extends Error {}
@@ -100,6 +103,7 @@ async function readQuestion(
     context: executionContext(entry.context),
     attempts: entry.attempts,
     needsContinuation: entry.needsContinuation,
+    updatedAt: entry.updatedAt,
   };
 }
 
@@ -365,7 +369,7 @@ type QuestionChange =
       answer: AgentQuestionAnswer;
       expectedPrompt: AgentQuestionPrompt;
     } & CanvasFence)
-  | { kind: "cancel" }
+  | { kind: "cancel"; staleBefore?: Date }
   | ({
       kind: "refresh";
       expectedPrompt: AgentQuestionPrompt;
@@ -398,6 +402,7 @@ async function changeQuestion(
     }
     if (
       run.status !== "awaiting_input" ||
+      (change.kind === "cancel" && change.staleBefore && stored.updatedAt >= change.staleBefore) ||
       (change.kind !== "cancel" && !isDeepStrictEqual(change.expectedPrompt, question.question))
     )
       throw new AgentQuestionConflict();
@@ -467,6 +472,7 @@ async function changeQuestion(
       assistantSegments,
       context: executionContext(entry.context),
       needsContinuation: entry.needsContinuation,
+      updatedAt: entry.updatedAt,
     };
   });
 }
@@ -499,6 +505,45 @@ export async function cancelAgentQuestion(scope: AgentQuestionScope) {
     status: result.question.status,
   });
   return result;
+}
+
+export async function expireStalePendingQuestion(
+  scope: AgentQuestionScope,
+  staleBefore = new Date(Date.now() - PENDING_QUESTION_TTL_MS),
+) {
+  const result = await changeQuestion(scope, { kind: "cancel", staleBefore });
+  publishRealtimeEvent({
+    kind: "agent_question",
+    projectId: result.projectId,
+    runId: result.question.runId,
+    questionId: result.question.id,
+    status: result.question.status,
+  });
+  return result;
+}
+
+export function listStalePendingQuestions(
+  staleBefore = new Date(Date.now() - PENDING_QUESTION_TTL_MS),
+  limit = 20,
+): Promise<AgentQuestionScope[]> {
+  return db
+    .select({
+      runId: agentRuns.id,
+      projectId: agentRuns.projectId,
+      userId: agentRuns.userId,
+      questionId: agentRunQuestions.id,
+    })
+    .from(agentRunQuestions)
+    .innerJoin(agentRuns, eq(agentRuns.id, agentRunQuestions.runId))
+    .where(
+      and(
+        eq(agentRunQuestions.status, "pending"),
+        eq(agentRuns.status, "awaiting_input"),
+        lt(agentRunQuestions.updatedAt, staleBefore),
+      ),
+    )
+    .orderBy(asc(agentRunQuestions.updatedAt))
+    .limit(limit);
 }
 
 export async function refreshAgentQuestion(

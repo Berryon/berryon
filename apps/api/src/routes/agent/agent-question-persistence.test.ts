@@ -16,9 +16,11 @@ import {
   AgentQuestionConflict,
   answerAgentQuestion,
   cancelAgentQuestion,
+  expireStalePendingQuestion,
   getAgentQuestion,
   listOrphanQuestionContexts,
   listQuestionContinuations,
+  listStalePendingQuestions,
   refreshAgentQuestion,
   reopenChangedImageQuestion,
   stageAgentQuestionContext,
@@ -27,6 +29,7 @@ import {
 } from "./agent-question-persistence";
 import { failAgentRun, finalizeAgentRun, startAgentRun } from "./agent-run-persistence";
 import { getMastraQuestionStorage } from "./mastra-question-storage";
+import { recoverAgentQuestions } from "./question-continuation";
 
 async function createRun() {
   const { id: userId } = await createTestUser();
@@ -418,5 +421,67 @@ describe("durable agent questions", () => {
     ).resolves.toEqual({ status: "failed" });
     expect(await listQuestionContinuations()).toEqual([]);
     expect(await listOrphanQuestionContexts()).toEqual([]);
+  });
+
+  it("expires abandoned pending questions after the TTL without cancelling active ones", async () => {
+    const { scope, assistantMessageId } = await createQuestion();
+    await getMastraQuestionStorage();
+    await db.insert(mastraWorkflowSnapshots).values({
+      workflowName: "agentic-loop",
+      runId: scope.runId,
+      snapshot: JSON.stringify({ status: "suspended" }),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    // Fresh pending question must stay untouched.
+    await expect(listStalePendingQuestions()).resolves.toEqual([]);
+    await expect(expireStalePendingQuestion(scope)).rejects.toBeInstanceOf(AgentQuestionConflict);
+    await recoverAgentQuestions();
+    expect((await getAgentQuestion(scope))?.question.status).toBe("pending");
+
+    // Once inactive past 24h, recovery cancels the question, run, message segment, and checkpoint.
+    await db
+      .update(agentRunQuestions)
+      .set({ updatedAt: sql`now() - interval '25 hours'` })
+      .where(eq(agentRunQuestions.id, scope.questionId));
+    await expect(listStalePendingQuestions()).resolves.toEqual([scope]);
+
+    await recoverAgentQuestions();
+
+    expect((await getAgentQuestion(scope))?.question.status).toBe("cancelled");
+    const [run] = await db
+      .select({ status: agentRuns.status })
+      .from(agentRuns)
+      .where(eq(agentRuns.id, scope.runId));
+    expect(run.status).toBe("cancelled");
+    const [message] = await db
+      .select({ content: agentMessages.content })
+      .from(agentMessages)
+      .where(eq(agentMessages.id, assistantMessageId));
+    expect(message.content).toEqual([
+      expect.objectContaining({
+        type: "question",
+        question: expect.objectContaining({ id: scope.questionId, status: "cancelled" }),
+      }),
+    ]);
+    const checkpoints = await db
+      .select({ runId: mastraWorkflowSnapshots.runId })
+      .from(mastraWorkflowSnapshots)
+      .where(eq(mastraWorkflowSnapshots.runId, scope.runId));
+    expect(checkpoints).toEqual([]);
+    const events = await db
+      .select({ type: agentEvents.type, payload: agentEvents.payload })
+      .from(agentEvents)
+      .where(eq(agentEvents.runId, scope.runId));
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: "question",
+        payload: expect.objectContaining({
+          question: expect.objectContaining({ id: scope.questionId, status: "cancelled" }),
+        }),
+      }),
+    );
+    await expect(listStalePendingQuestions()).resolves.toEqual([]);
   });
 });

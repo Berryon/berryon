@@ -214,11 +214,49 @@ async function permittedChoices(ctx: ImageQuestionContext, choices: Choice[]) {
   return choices.filter((choice) => keys.has(choice.key));
 }
 
+function questionChoiceRank(choice: Choice): number {
+  let rank = 0;
+  if (choice.candidate.shapeId) rank += 8;
+  if (choice.selected) rank += 4;
+  if (choice.ref.currentTurn) rank += 2;
+  if (choice.originalUpload) rank += 1;
+  return rank;
+}
+
+function dedupeQuestionChoices(choices: Choice[]): Choice[] {
+  const liveCanvasKeys = new Set(
+    choices.filter((choice) => choice.candidate.shapeId).map((choice) => choice.key),
+  );
+  const catalogByKey = new Map<string, Choice>();
+  for (const choice of choices) {
+    if (choice.candidate.shapeId || liveCanvasKeys.has(choice.key)) continue;
+    const prior = catalogByKey.get(choice.key);
+    if (!prior || questionChoiceRank(choice) > questionChoiceRank(prior)) {
+      catalogByKey.set(choice.key, choice);
+    }
+  }
+  const seenShapes = new Set<string>();
+  const result: Choice[] = [];
+  for (const choice of choices) {
+    if (choice.candidate.shapeId) {
+      if (seenShapes.has(choice.candidate.shapeId)) continue;
+      seenShapes.add(choice.candidate.shapeId);
+      result.push(choice);
+      continue;
+    }
+    if (liveCanvasKeys.has(choice.key)) continue;
+    if (catalogByKey.get(choice.key) === choice) {
+      catalogByKey.delete(choice.key);
+      result.push(choice);
+    }
+  }
+  return result;
+}
+
 export async function currentImageQuestionCandidates(ctx: ImageQuestionContext) {
   const { subjects } = imageRoles(ctx, await imageChoices(ctx));
-  const choices = await permittedChoices(
-    ctx,
-    redoPicker(ctx) ? subjects.filter(currentSource) : subjects,
+  const choices = dedupeQuestionChoices(
+    await permittedChoices(ctx, redoPicker(ctx) ? subjects.filter(currentSource) : subjects),
   );
   return choices.slice(0, MAX_AGENT_CONTEXT_SHAPES + 64).map((choice) => choice.candidate);
 }
@@ -571,7 +609,7 @@ export async function prepareImageEditTarget(
     !target ||
     ((confirmed || structuredEdit) && !(await permittedChoices(ctx, [target])).length)
   ) {
-    const options = (await permittedChoices(ctx, subjects))
+    const options = dedupeQuestionChoices(await permittedChoices(ctx, subjects))
       .slice(0, MAX_AGENT_CONTEXT_SHAPES + 64)
       .map((choice) => choice.candidate);
     const chinese = /[\u3400-\u9fff]/u.test(message);
