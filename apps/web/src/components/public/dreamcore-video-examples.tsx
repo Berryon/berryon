@@ -2,8 +2,9 @@ import {
   dreamcoreVideoCopy,
   dreamcoreVideoExamples,
 } from "../../../marketing/data/dreamcore-examples";
-import { getLocalizedPath, type MarketingLocale } from "../../../marketing/lib/i18n";
+import type { MarketingLocale } from "../../../marketing/lib/i18n";
 import { marketingAssetUrl } from "../../../marketing/lib/marketing-assets";
+import { getLocalizedPublicPath } from "../../lib/public-locale";
 
 export function DreamcoreVideoExamples({ locale }: { locale: MarketingLocale }) {
   const copy = dreamcoreVideoCopy[locale];
@@ -19,7 +20,7 @@ export function DreamcoreVideoExamples({ locale }: { locale: MarketingLocale }) 
           <p className="text-muted-foreground text-sm leading-6">{copy.body}</p>
           <a
             className="mt-2 inline-flex text-sm font-medium underline underline-offset-4"
-            href={getLocalizedPath("/ai-video-generator", locale)}
+            href={getLocalizedPublicPath("/ai-video-generator", locale)}
           >
             {copy.link}
           </a>
