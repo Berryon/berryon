@@ -52,6 +52,18 @@ describe("native skill runtime router", () => {
       "Missing or ambiguous required inputs",
     );
   });
+  it("treats Deliverable Skill conceptual inputs conversationally without blocking HTTP submission", () => {
+    const result = routeProductSkill({
+      message: "帮我做一套新品发布视觉",
+      photos: [],
+      selectedSkillId: "launch-campaign-pack",
+    });
+    expect(result.kind).toBe("explicit");
+    expect(result.inputIssues).toEqual([]);
+    const systemText = buildProductSkillSystemBlock(result)?.text ?? "";
+    expect(systemText).toContain("ask_user");
+    expect(systemText).toContain("Conceptual Inputs");
+  });
   it("does not force a Skill from keywords", () => {
     expect(routeProductSkill({ message: "帮我做一个 logo" })).toMatchObject({
       kind: "none",

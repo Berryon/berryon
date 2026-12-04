@@ -161,6 +161,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   chatHistory: [],
   composerDraft: "",
   selectedSkillId: null,
+  pendingComposerSkill: null,
   chatScrollRequest: 0,
   activeProjectId: null,
   activeUserId: null,
@@ -210,6 +211,10 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   setComposerDraft: (draft) => set({ composerDraft: draft }),
   setSelectedSkillId: (skillId) =>
     set({ selectedSkillId: isOfficialSkillId(skillId) ? skillId : null }),
+  requestComposerSkill: (skill) =>
+    set({
+      pendingComposerSkill: skill && isOfficialSkillId(skill.skillId) ? skill : null,
+    }),
   requestChatScrollToBottom: () => set((s) => ({ chatScrollRequest: s.chatScrollRequest + 1 })),
 
   addMessage: (role, content, mode = "agent") => {
@@ -304,6 +309,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       chatHistory: [],
       composerDraft: "",
       selectedSkillId: null,
+      pendingComposerSkill: null,
       agentEventsByRunId: {},
       activeRequestId: null,
       activeRunId: null,
@@ -422,6 +428,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       chatHistory: [],
       composerDraft: "",
       selectedSkillId: null,
+      pendingComposerSkill: null,
       activeRunId: null,
       agentEventsByRunId: {},
     }),

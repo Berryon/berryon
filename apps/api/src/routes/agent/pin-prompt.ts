@@ -53,9 +53,13 @@ function percent(value: number) {
 function pinLine(pin: AgentMessagePin) {
   const pixel = pin.source ? agentPinPixel(pin, pin.source) : undefined;
   const instruction = pin.note ? JSON.stringify(pin.note) : "none (read the message text)";
+  const objectTag = pin.objectLabel ? `; detected object: ${JSON.stringify(pin.objectLabel)}` : "";
+  const areaTag = pin.area
+    ? `; box: (${percent(pin.area.x1)}, ${percent(pin.area.y1)})-(${percent(pin.area.x2)}, ${percent(pin.area.y2)})`
+    : "";
   return `- Pin ${pin.number}: x=${pin.x.toFixed(4)}, y=${pin.y.toFixed(4)}${
     pixel ? ` -> source pixel (${pixel.x}, ${pixel.y})` : ""
-  }; instruction: ${instruction}`;
+  }${areaTag}${objectTag}; instruction: ${instruction}`;
 }
 
 const PIN_RULES = [

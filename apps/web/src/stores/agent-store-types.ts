@@ -64,6 +64,7 @@ export interface AgentState {
   chatHistory: ChatMessage[];
   composerDraft: string;
   selectedSkillId: string | null;
+  pendingComposerSkill: { skillId: string; title: string } | null;
   chatScrollRequest: number;
   activeProjectId: string | null;
   activeUserId: string | null;
@@ -142,6 +143,7 @@ export interface AgentState {
   setAgentPanelWidth: (width: number) => void;
   setComposerDraft: (draft: string) => void;
   setSelectedSkillId: (skillId: string | null) => void;
+  requestComposerSkill: (skill: { skillId: string; title: string } | null) => void;
   requestChatScrollToBottom: () => void;
   addMessage: (role: "user" | "assistant", content: string, mode?: ChatMessageMode) => string;
   addMessageSegments: (

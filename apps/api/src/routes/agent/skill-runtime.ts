@@ -36,7 +36,10 @@ export function routeProductSkill({
   if (selectedSkillId) {
     const skill = getProductSkillDefinition(selectedSkillId, skills);
     if (skill) {
-      const inputIssues = skillSubmissionIssues(skill.inputs, message, photos);
+      // Deliverable skills treat conceptual inputs conversationally: the Agent inspects
+      // user context and uses ask_user for anything missing rather than blocking with HTTP 400.
+      const inputIssues =
+        skill.category === "style" ? skillSubmissionIssues(skill.inputs, message, photos) : [];
       return {
         inputIssues,
         kind: "explicit",

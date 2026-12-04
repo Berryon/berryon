@@ -3,7 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Agent } from "@mastra/core/agent";
-import { AGENT_EFFECT_SKILL_IDS, agentSkillSnapshotV1Schema } from "@repo/shared";
+import {
+  AGENT_DELIVERABLE_SKILL_IDS,
+  AGENT_EFFECT_SKILL_IDS,
+  agentSkillSnapshotV1Schema,
+} from "@repo/shared";
 import { describe, expect, it, vi } from "vitest";
 import { styleCollection } from "../../../../web/marketing/data/style-cards";
 import { buildInternalMarketingToolPrompt } from "../marketing-tools/internal-prompts";
@@ -21,9 +25,9 @@ import {
 } from "./skill-registry";
 
 describe("native skill registry", () => {
-  it("registers official effects with readable instructions and references", async () => {
+  it("registers official effects and deliverable skills with readable instructions and references", async () => {
     expect(productSkillRegistry.map((skill) => skill.id).sort()).toEqual(
-      [...AGENT_EFFECT_SKILL_IDS].sort(),
+      [...AGENT_EFFECT_SKILL_IDS, ...AGENT_DELIVERABLE_SKILL_IDS].sort(),
     );
     const agent = new Agent({
       id: "skill-contract-test",
@@ -37,6 +41,12 @@ describe("native skill registry", () => {
     );
     for (const definition of productSkillRegistry) {
       const skill = await agent.getSkill(definition.id);
+      if (definition.category !== "style") {
+        expect(skill?.instructions).toContain("Conceptual Inputs (Conversational");
+        expect(skill?.instructions).toContain("ask_user");
+        expect(skill?.instructions).toContain("## Target Deliverable Set");
+        continue;
+      }
       expect(skill?.instructions).toBe(definition.instructions);
       expect(skill?.references).toContain("recipe.md");
       if (definition.id === "big-head-photo-maker") {
@@ -61,8 +71,8 @@ describe("native skill registry", () => {
       expect(definition.instructions).toContain("server verifies its source dimensions");
     }
   });
-  it("keeps each recipe equal to the marketing tool recipe", () => {
-    for (const skill of productSkillRegistry)
+  it("keeps each style recipe equal to the marketing tool recipe", () => {
+    for (const skill of productSkillRegistry.filter((item) => item.category === "style"))
       expect(skill.category === "style" && skill.recipe).toEqual(
         buildInternalMarketingToolPrompt({ toolSlug: skill.id }),
       );
@@ -92,8 +102,12 @@ describe("registration and public contracts", () => {
   const slot = pack.slots[0]!;
   it("projects public output labels while preserving the exact legacy recipe and cover route for every style", () => {
     const catalog = getProductSkillCatalog();
-    expect(catalog).toHaveLength(21);
-    for (const entry of catalog) {
+    expect(catalog).toHaveLength(
+      AGENT_EFFECT_SKILL_IDS.length + AGENT_DELIVERABLE_SKILL_IDS.length,
+    );
+    const styleCatalog = catalog.filter((entry) => entry.category === "style");
+    expect(styleCatalog).toHaveLength(AGENT_EFFECT_SKILL_IDS.length);
+    for (const entry of styleCatalog) {
       const old = buildInternalMarketingToolPrompt({ toolSlug: entry.id })!;
       const def = getProductSkillDefinition(entry.id)!;
       expect(def.slots).toMatchObject([

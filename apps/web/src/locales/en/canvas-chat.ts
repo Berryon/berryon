@@ -1,20 +1,31 @@
 export const chat = {
   pins: {
-    noNote: "Add an instruction",
-    notePlaceholder: "What should change here?",
+    noNote: "Add description",
+    addDescription: "Add description",
+    notePlaceholder: "Describe what should change here…",
     noteLabel: "Instruction for pin {{number}}",
     edit: "Edit pin {{number}}",
     remove: "Remove pin {{number}}",
     done: "Done",
+    addToChat: "Add to chat",
+    sendNow: "Send",
+    detecting: "Detecting…",
+    objectMarked: "Object marked",
+    noObjectDetected: "Area marked",
+    enterOwnObject: "Enter your own",
+    modePin: "Pin",
+    modeBox: "Box",
+    modeLasso: "Lasso",
+    resizeArea: "Resize selection area",
     limit: "A message can carry up to {{count}} pins.",
     imageLimit: "You can pin up to {{count}} images in one message.",
     agentModeRequired: "Switch to Agent to send these pins, or remove them to generate directly.",
     imageNotReady: "Wait for this image to finish uploading or generating before pinning it.",
-    modeTitle: "Pin spots on this image",
-    modeHint: "Click the image to drop a numbered pin, then say what should change there.",
-    modeCount_one: "{{count}} pin in your message",
-    modeCount_other: "{{count}} pins in your message",
-    exit: "Done pinning",
+    modeTitle: "Touch Edit",
+    modeHint: "Click or drag on any image (or ⌘/Ctrl+Click anytime)",
+    modeCount_one: "{{count}} mark in your message",
+    modeCount_other: "{{count}} marks in your message",
+    exit: "Done",
   },
   openAssistant: "Open AI assistant",
   stopGeneration: "Stop generation",
@@ -102,68 +113,107 @@ export const chat = {
   starterLabel: "Examples",
   modeContent: {
     agent: {
-      emptyTitle: "Start with a real task",
-      emptyDescription: "Choose an example, or describe what you want Agent to accomplish.",
+      emptyTitle: "Start with a visual direction",
+      emptyDescription:
+        "Pick a Skill cover or share your context — Agent will ask for any missing details.",
       placeholderDefault: "Describe a task, or @ reference something on the canvas…",
       placeholderWithSelection: "Tell Agent what to do with the selected content…",
       starterPrompts: {
         campaign: {
-          title: "Create a campaign visual",
-          prompt: "Create a premium campaign visual for a new sparkling water brand.",
+          badge: "Skill · 3 outputs",
+          title: "Launch campaign",
+          hint: "Poster · Banner · Story",
+          prompt: "Create a coordinated launch campaign set.",
         },
-        directions: {
-          title: "Explore visual directions",
-          prompt: "Give me three distinct visual directions for a social media launch campaign.",
+        mockup: {
+          badge: "Skill · 3 outputs",
+          title: "Brand merch mockups",
+          hint: "Tote · Mug · Hoodie",
+          prompt: "Create coordinated studio merch mockups for our brand mark.",
         },
-        plan: {
-          title: "Plan before creating",
-          prompt: "Ask me three questions, then help me plan a cohesive set of brand visuals.",
+        listing: {
+          badge: "Skill · 4 outputs",
+          title: "Product listing pack",
+          hint: "Hero · Detail · Lifestyle",
+          prompt: "Create a coordinated e-commerce product listing pack.",
+        },
+        carousel: {
+          badge: "Skill · 5 slides",
+          title: "Social carousel",
+          hint: "Cover · 3 points · CTA",
+          prompt: "Create a five-slide social media carousel set.",
         },
       },
     },
     image: {
       emptyTitle: "Describe the image you want",
-      emptyDescription: "Start with a concrete prompt. You can refine the result on the canvas.",
+      emptyDescription: "Start from a visual reference or type a concrete scene below.",
       placeholderDefault: "Describe the subject, setting, and style, or @ add a reference image…",
       placeholderWithSelection: "Describe how to regenerate from the selection…",
       starterPrompts: {
         productVisual: {
-          title: "Create a product hero",
+          badge: "Product",
+          title: "Product hero",
+          hint: "Crisp studio · Commercial",
           prompt:
             "A premium sparkling water bottle surrounded by clear ice and fresh lime, crisp studio lighting, refined commercial photography.",
         },
         socialPoster: {
-          title: "Design a social launch poster",
+          badge: "Poster",
+          title: "Launch poster",
+          hint: "Warm light · Editorial",
           prompt:
             "A bold square launch poster for a summer skincare collection, warm sunlight, botanical shadows, clean editorial composition.",
         },
         referenceRestyle: {
-          title: "Restyle a reference image",
+          badge: "Restyle",
+          title: "Reference restyle",
+          hint: "Keep subject · New mood",
           prompt:
             "Keep the main subject from the reference image and restyle the scene as a cinematic midnight-blue campaign visual.",
+        },
+        editorialSet: {
+          badge: "Editorial",
+          title: "Workspace scene",
+          hint: "Soft daylight · Tactile",
+          prompt:
+            "A calm editorial desk scene with natural morning window shadows, tactile paper notebooks, and warm minimal lighting.",
         },
       },
     },
     video: {
       emptyTitle: "Describe the video you want",
-      emptyDescription: "Be specific about the subject, motion, camera, and atmosphere.",
+      emptyDescription: "Pick a camera move or define subject, motion, and atmosphere.",
       placeholderDefault: "Describe the camera, motion, and mood, or @ add a first frame…",
       placeholderWithSelection: "Describe how the selected image should come to life…",
       starterPrompts: {
         productCamera: {
-          title: "Create a product camera move",
+          badge: "Orbit",
+          title: "Product camera move",
+          hint: "Slow orbit · 5s clip",
           prompt:
             "A perfume bottle on black glass, the camera slowly orbiting as soft highlights move across the surface, cinematic, 5 seconds.",
         },
         animateReference: {
-          title: "Bring a still image to life",
+          badge: "Animate",
+          title: "Bring a still to life",
+          hint: "Subtle motion · Push-in",
           prompt:
             "Animate the subject in the reference image with subtle natural movement and a gentle camera push-in.",
         },
         cinematicScene: {
-          title: "Create a cinematic scene",
+          badge: "Cinema",
+          title: "Night street scene",
+          hint: "Low angle · Rain glow",
           prompt:
             "A low-angle camera moving through a neon street at night, rain reflections, drifting mist, cinematic atmosphere.",
+        },
+        aerialReveal: {
+          badge: "Aerial",
+          title: "Coastal aerial reveal",
+          hint: "Sweeping drone · Golden hour",
+          prompt:
+            "A sweeping aerial drone shot gliding over dramatic coastal cliffs at golden hour, ocean mist catching warm sunlight, cinematic.",
         },
       },
     },

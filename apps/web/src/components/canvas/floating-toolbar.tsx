@@ -4,6 +4,7 @@ import {
   MapPinIcon,
   PencilSimpleIcon,
   PlayPauseIcon,
+  TShirtIcon,
 } from "@phosphor-icons/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -42,6 +43,7 @@ interface FloatingToolbarProps {
   onActivateRemix: () => void;
   onStartAnnotationEdit?: (shapeId: TLShapeId) => void;
   onStartPinMode?: (shapeId: TLShapeId) => void;
+  onStartMockup?: (shapeId: TLShapeId) => void;
   onStartCompress?: (shapeId: TLShapeId) => void;
   onStartVideoEdit?: (shapeId: TLShapeId) => void;
 }
@@ -58,6 +60,7 @@ function FloatingToolbarActions({
   onActivateRemix,
   onStartAnnotationEdit,
   onStartPinMode,
+  onStartMockup,
   onStartCompress,
   onStartVideoEdit,
 }: FloatingToolbarProps) {
@@ -247,6 +250,20 @@ function FloatingToolbarActions({
     }
     const shape = getSelectedShape();
     if (shape?.type === "image") onStartPinMode?.(shape.id);
+  };
+
+  const handleMockup = () => {
+    const meta = getSelectedImageMeta();
+    if (meta?.source === "generating" || meta?.source === "decomposing") {
+      toast.error(t("floatingToolbar.annotationEditUnavailableGenerating"));
+      return;
+    }
+    if (meta?.source === "uploading") {
+      toast.error(t("floatingToolbar.annotationEditUnavailableUploading"));
+      return;
+    }
+    const shape = getSelectedShape();
+    if (shape?.type === "image") onStartMockup?.(shape.id);
   };
 
   const handleDecompose = async () => {
@@ -530,6 +547,23 @@ function FloatingToolbarActions({
                   </button>
                 </TooltipTrigger>
                 <TooltipContent side="top">{t("floatingToolbar.pinToChatHelp")}</TooltipContent>
+              </Tooltip>
+            ) : null}
+            {onStartMockup ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={handleMockup}
+                    className={toolbarButtonClassName}
+                    aria-label={t("floatingToolbar.mockup")}
+                    data-image-mockup-entry
+                  >
+                    <TShirtIcon className="h-4 w-4" />
+                    {!compact && <span>{t("floatingToolbar.mockup")}</span>}
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="top">{t("floatingToolbar.mockupHelp")}</TooltipContent>
               </Tooltip>
             ) : null}
             <Tooltip>

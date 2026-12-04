@@ -1,10 +1,11 @@
-import { ArrowDownIcon, ArrowRightIcon, ImageIcon, VideoCameraIcon } from "@phosphor-icons/react";
+import { ArrowDownIcon, ArrowUpRightIcon, ImageIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import type { AgentComposerSegment, AgentEvent } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { BerryOrbit } from "@/components/common/berryon-loader";
+import { CdnImage } from "@/components/common/cdn-image";
 import { agentEventKeys } from "@/hooks/use-agent-events";
 import { agentMessageKeys } from "@/hooks/use-agent-messages";
 import { useAgentQuestions } from "@/hooks/use-agent-questions";
@@ -14,7 +15,6 @@ import { promptFirstPurchase } from "@/lib/first-purchase";
 import { hasUnresolvedAppendInput } from "@/stores/agent-append-queue";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { AgentEventCards } from "./agent-event-cards";
-import { AgentIcon } from "./agent-icon";
 import { MessageBubble } from "./agent-message-bubble";
 import { getAgentRetryContent } from "./agent-message-retry";
 import { CHAT_MODE_CONTENT } from "./chat-mode-content";
@@ -26,8 +26,7 @@ const EMPTY_AGENT_EVENTS: AgentEvent[] = [];
 const SCROLL_FOLLOW_THRESHOLD = 48;
 const LOAD_OLDER_THRESHOLD = 80;
 
-const EMPTY_STATE_ICONS = {
-  agent: AgentIcon,
+const MODE_BADGE_ICONS = {
   image: ImageIcon,
   video: VideoCameraIcon,
 } as const;
@@ -65,6 +64,7 @@ export function ChatPanelContent({
   const projectId = useAgentStore((s) => s.activeProjectId);
   const requestChatScrollToBottom = useAgentStore((s) => s.requestChatScrollToBottom);
   const setComposerDraft = useAgentStore((s) => s.setComposerDraft);
+  const requestComposerSkill = useAgentStore((s) => s.requestComposerSkill);
   const chatComposerMode = useAgentStore((s) => s.chatComposerMode);
   const chatScrollRequest = useAgentStore((s) => s.chatScrollRequest);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -79,7 +79,6 @@ export function ChatPanelContent({
   const queryClient = useQueryClient();
   const visibleAgentEvents = getVisibleAgentEvents(agentEvents, chatHistory.length > 0);
   const modeContent = CHAT_MODE_CONTENT[chatComposerMode];
-  const EmptyStateIcon = EMPTY_STATE_ICONS[modeContent.contentKey];
   const hasChatContent = chatHistory.length > 0 || visibleAgentEvents.length > 0;
 
   const updateFollowEnabled = useCallback((enabled: boolean) => {
@@ -126,6 +125,14 @@ export function ChatPanelContent({
       if (document.activeElement !== activeElement) return;
       document.querySelector<HTMLElement>("[data-agent-composer-input]")?.focus();
     });
+  };
+
+  const handleStarterSelect = (prompt: string, skill?: { skillId: string; title: string }) => {
+    if (skill) {
+      requestComposerSkill(skill);
+      return;
+    }
+    handleStarterPrompt(prompt);
   };
 
   const handleRetry = useCallback(
@@ -210,50 +217,117 @@ export function ChatPanelContent({
   }, [olderMergeCount]);
 
   if (chatHistory.length === 0 && visibleAgentEvents.length === 0) {
+    const ModeBadgeIcon =
+      modeContent.contentKey === "agent" ? null : MODE_BADGE_ICONS[modeContent.contentKey];
+
     return (
-      <div className="flex flex-1 overflow-y-auto px-4 py-6 text-muted-foreground">
-        <div className="m-auto w-full max-w-sm text-center">
-          <EmptyStateIcon className="mx-auto h-10 w-10 text-muted-foreground" />
-          <div className="mt-3">
-            <p className="text-sm font-medium text-foreground">
-              {t(`chat.modeContent.${modeContent.contentKey}.emptyTitle`)}
-            </p>
-            <p className="mt-1 text-xs">
-              {t(`chat.modeContent.${modeContent.contentKey}.emptyDescription`)}
-            </p>
+      <div className="relative flex flex-1 overflow-x-hidden overflow-y-auto px-3.5 py-5 text-muted-foreground">
+        {/* Whisper-quiet top warmth to lift the Void empty state without competing with covers */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-10 top-6 h-24 rounded-full bg-primary/8 blur-3xl"
+        />
+
+        <div className="relative m-auto w-full max-w-sm">
+          {/* Editorial compact Brand Header */}
+          <div className="flex items-center gap-3 px-0.5">
+            <div className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border/80 bg-accent/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
+              {ModeBadgeIcon ? (
+                <ModeBadgeIcon className="h-5 w-5 text-primary" weight="duotone" />
+              ) : (
+                <img
+                  src="/assets/logo.webp"
+                  alt=""
+                  aria-hidden="true"
+                  className="h-7 w-7 object-contain drop-shadow-[0_3px_8px_rgba(0,0,0,0.4)]"
+                />
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] font-semibold tracking-[-0.015em] text-foreground">
+                {t(`chat.modeContent.${modeContent.contentKey}.emptyTitle`)}
+              </p>
+              <p className="mt-0.5 text-[11.5px] leading-4 text-muted-foreground">
+                {t(`chat.modeContent.${modeContent.contentKey}.emptyDescription`)}
+              </p>
+            </div>
           </div>
 
-          <div className="mt-6 text-left">
-            <p className="px-1 text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-              {t("chat.starterLabel")}
-            </p>
-            <div className="mt-2 space-y-2">
-              {modeContent.starterPromptKeys.map((promptKey) => {
-                const title = t(
-                  `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.title`,
-                );
-                const prompt = t(
-                  `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.prompt`,
-                );
-                return (
-                  <button
-                    type="button"
-                    key={promptKey}
-                    disabled={isWorking || !editorRef}
-                    onClick={() => handleStarterPrompt(prompt)}
-                    className="group flex w-full items-start gap-3 rounded-xl border border-border/70 bg-background/45 px-3 py-3 text-left transition-[border-color,background-color,transform] hover:-translate-y-px hover:border-foreground/20 hover:bg-accent/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-xs font-medium text-foreground">{title}</span>
-                      <span className="mt-1 line-clamp-2 block text-[11px] leading-4 text-muted-foreground">
-                        {prompt}
-                      </span>
+          {/* 2x2 Visual Cover Gallery */}
+          <div className="mt-5 grid grid-cols-2 gap-2.5">
+            {modeContent.starterPromptKeys.map((promptKey) => {
+              const badge = t(
+                `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.badge`,
+              );
+              const title = t(
+                `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.title`,
+              );
+              const hint = t(
+                `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.hint`,
+              );
+              const prompt = t(
+                `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.prompt`,
+              );
+              const coverSrc = modeContent.starterCovers[promptKey];
+              const skillId = modeContent.starterSkillIds?.[promptKey];
+              const skillTitle = skillId
+                ? t(`agent.skills.${skillId}`, { defaultValue: title })
+                : undefined;
+
+              return (
+                <button
+                  type="button"
+                  key={promptKey}
+                  disabled={isWorking || !editorRef}
+                  onClick={() =>
+                    handleStarterSelect(
+                      prompt,
+                      skillId && skillTitle ? { skillId, title: skillTitle } : undefined,
+                    )
+                  }
+                  className="group relative aspect-[4/4.35] w-full cursor-pointer overflow-hidden rounded-xl border border-border/75 bg-card text-left transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-primary/55 hover:shadow-[0_14px_30px_rgba(0,0,0,0.45)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 motion-reduce:transform-none motion-reduce:transition-none"
+                >
+                  {coverSrc ? (
+                    <CdnImage
+                      src={coverSrc}
+                      alt={title}
+                      loading="lazy"
+                      decoding="async"
+                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.07] motion-reduce:transform-none motion-reduce:transition-none"
+                    />
+                  ) : null}
+
+                  {/* Multi-stop dark editorial scrim for guaranteed high-contrast legibility */}
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-t from-background/95 via-background/35 to-background/10"
+                  />
+
+                  {/* Top metadata row: frosted category pill + hover action cue */}
+                  <div className="absolute inset-x-2 top-2 flex items-center justify-between gap-1">
+                    <span className="inline-flex max-w-[78%] truncate rounded-full border border-foreground/15 bg-background/65 px-2 py-0.5 text-[10px] font-medium text-foreground backdrop-blur-md">
+                      {badge}
                     </span>
-                    <ArrowRightIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
-                  </button>
-                );
-              })}
-            </div>
+                    <span
+                      aria-hidden="true"
+                      className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground opacity-0 shadow-sm transition-[opacity,transform] duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100 motion-reduce:transform-none motion-reduce:transition-none"
+                    >
+                      <ArrowUpRightIcon className="h-3 w-3" weight="bold" />
+                    </span>
+                  </div>
+
+                  {/* Bottom editorial cover caption */}
+                  <div className="absolute inset-x-2.5 bottom-2.5">
+                    <span className="block truncate text-xs font-semibold leading-tight text-foreground">
+                      {title}
+                    </span>
+                    <span className="mt-0.5 block truncate text-[10.5px] leading-tight text-foreground/75">
+                      {hint}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>

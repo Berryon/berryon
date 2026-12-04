@@ -90,6 +90,8 @@ export function ChatPanelComposer({
   const { data: session, isPending: isSessionPending } = useSession();
   const canvasEditor = useAgentStore((state) => state.editorRef);
   const composerDraft = useAgentStore((state) => state.composerDraft);
+  const pendingComposerSkill = useAgentStore((state) => state.pendingComposerSkill);
+  const requestComposerSkill = useAgentStore((state) => state.requestComposerSkill);
   const isWorking = useAgentStore((state) => state.isWorking);
   const selectedShapeInfo = useAgentStore((state) => state.selectedShapeInfo);
   const setComposerDraft = useAgentStore((state) => state.setComposerDraft);
@@ -134,7 +136,10 @@ export function ChatPanelComposer({
     editor: canvasEditor,
     enabled: !disabled && !isSessionPending && !!session?.user.id && chatComposerMode === "agent",
   });
-  useComposerPinBridge(composerEditorRef, document.pins, chatComposerMode === "agent");
+  const pinSubmitRef = useRef<(() => void) | undefined>(undefined);
+  useComposerPinBridge(composerEditorRef, document.pins, chatComposerMode === "agent", () =>
+    pinSubmitRef.current?.(),
+  );
   const handleDirectGenerationSend = useChatDirectGenerationSend({
     editor: canvasEditor,
     projectId,
@@ -205,6 +210,12 @@ export function ChatPanelComposer({
         ? "chat.append.placeholderSteerAll"
         : "chat.append.placeholderWorking";
   }
+
+  useEffect(() => {
+    if (!pendingComposerSkill || chatComposerMode !== "agent") return;
+    composerEditorRef.current?.insertSkill(pendingComposerSkill);
+    requestComposerSkill(null);
+  }, [chatComposerMode, pendingComposerSkill, requestComposerSkill]);
 
   const handleDocumentChange = useCallback(
     (nextDocument: SerializedComposerDocument) => {
@@ -553,6 +564,9 @@ export function ChatPanelComposer({
       t,
     ],
   );
+  pinSubmitRef.current = () => {
+    void handleSend();
+  };
 
   useEffect(() => {
     if (!captureCanvasSelectionRef.current) return;

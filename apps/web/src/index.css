@@ -640,6 +640,109 @@
   .chat-composer-agent-surface::before {
     animation: none;
   }
+
+  .touch-pin-drop,
+  .touch-pin-ripple,
+  .touch-pin-popover-in,
+  .touch-pin-detect-ring,
+  .mockup-sweep-blur::after {
+    animation: none !important;
+  }
+}
+
+/* Touch Edit teardrop pin & popover micro-animations */
+@keyframes touch-pin-drop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.45);
+  }
+  62% {
+    opacity: 1;
+    transform: translate3d(0, -1px, 0) scale(1.09);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes touch-pin-ripple {
+  0% {
+    opacity: 0.72;
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.8);
+  }
+}
+
+@keyframes touch-pin-popover-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 5px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes touch-pin-detect-ring {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.18);
+  }
+}
+
+@keyframes mockup-sweep-blur {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+.touch-pin-drop {
+  animation: touch-pin-drop 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.touch-pin-ripple {
+  animation: touch-pin-ripple 560ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.touch-pin-popover-in {
+  animation: touch-pin-popover-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.touch-pin-detect-ring {
+  animation: touch-pin-detect-ring 1.3s ease-in-out infinite;
+}
+
+.mockup-sweep-blur {
+  position: relative;
+  overflow: hidden;
+}
+
+.mockup-sweep-blur::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 100%
+  );
+  animation: mockup-sweep-blur 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
 }
 
 /* Consistent rounded corners on all tldraw image/video shapes (matches ShapeContainer rounded-xl) */

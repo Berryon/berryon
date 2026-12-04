@@ -21,12 +21,21 @@ export const agentPinImageSchema = z.strictObject({
   label: z.string().trim().min(1).max(120).optional(),
 });
 
+export const agentPinAreaSchema = z.strictObject({
+  x1: unitCoordinateSchema,
+  y1: unitCoordinateSchema,
+  x2: unitCoordinateSchema,
+  y2: unitCoordinateSchema,
+});
+
 export const agentComposerPinSchema = z.strictObject({
   id: z.string().trim().min(1).max(64),
   number: z.number().int().min(1).max(MAX_AGENT_MESSAGE_PINS),
   image: agentPinImageSchema,
   x: unitCoordinateSchema,
   y: unitCoordinateSchema,
+  area: agentPinAreaSchema.optional(),
+  objectLabel: z.string().trim().max(80).optional(),
   note: z.string().trim().max(MAX_AGENT_PIN_NOTE_LENGTH).optional(),
 });
 

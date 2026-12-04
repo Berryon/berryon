@@ -79,6 +79,7 @@ export * from "./schemas/generation-task";
 export * from "./schemas/generation-task-payload";
 export * from "./schemas/marketing-tool-slugs";
 export * from "./schemas/media-reference";
+export * from "./schemas/mockup";
 export * from "./schemas/moodboard";
 // Node flow schemas
 export * from "./schemas/node-flow";
@@ -100,6 +101,7 @@ export * from "./schemas/storage";
 export * from "./schemas/subject";
 export * from "./schemas/team";
 export * from "./schemas/thumbnail-generation";
+export * from "./schemas/touch-edit";
 // Text-to-speech contract
 export * from "./schemas/tts";
 // User schemas

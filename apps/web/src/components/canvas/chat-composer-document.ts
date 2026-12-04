@@ -80,6 +80,7 @@ export function serializeComposerDocument(doc: JSONContent): SerializedComposerD
 
 export function toComposerPinItem(pin: ComposerPinAttrs): AgentComposerPin {
   const note = pin.note.trim();
+  const objectLabel = pin.objectLabel?.trim().slice(0, 80);
   const label = pin.imageLabel.trim().slice(0, 120);
   return {
     id: pin.pinId,
@@ -91,6 +92,8 @@ export function toComposerPinItem(pin: ComposerPinAttrs): AgentComposerPin {
     },
     x: pin.x,
     y: pin.y,
+    ...(pin.area ? { area: pin.area } : {}),
+    ...(objectLabel ? { objectLabel } : {}),
     ...(note ? { note } : {}),
   };
 }
@@ -222,12 +225,25 @@ function unitAttr(value: unknown) {
     : null;
 }
 
+function normalizePinArea(value: unknown): ComposerPinAttrs["area"] {
+  if (!value || typeof value !== "object") return undefined;
+  const record = value as Record<string, unknown>;
+  const x1 = unitAttr(record.x1);
+  const y1 = unitAttr(record.y1);
+  const x2 = unitAttr(record.x2);
+  const y2 = unitAttr(record.y2);
+  if (x1 === null || y1 === null || x2 === null || y2 === null) return undefined;
+  return { x1, y1, x2, y2 };
+}
+
 function normalizePinAttrs(attrs: Record<string, unknown> | undefined): ComposerPinAttrs | null {
   const x = unitAttr(attrs?.x);
   const y = unitAttr(attrs?.y);
   const pinId = stringAttr(attrs?.pinId);
   const imageUrl = stringAttr(attrs?.imageUrl);
   if (x === null || y === null || !pinId || !imageUrl) return null;
+  const area = normalizePinArea(attrs?.area);
+  const objectLabel = stringAttr(attrs?.objectLabel).trim().slice(0, 80);
   return {
     pinId,
     number: typeof attrs?.number === "number" ? attrs.number : 0,
@@ -236,6 +252,8 @@ function normalizePinAttrs(attrs: Record<string, unknown> | undefined): Composer
     imageLabel: stringAttr(attrs?.imageLabel),
     x,
     y,
+    ...(area ? { area } : {}),
+    ...(objectLabel ? { objectLabel } : {}),
     note: stringAttr(attrs?.note).slice(0, 500),
   };
 }

@@ -2,14 +2,17 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CHAT_MODE_CONTENT, getChatModePlaceholderKey } from "./chat-mode-content";
 
-test("each composer mode owns distinct empty-state content and three starters", () => {
+test("each composer mode owns distinct empty-state content and four visual cover starters", () => {
   assert.deepEqual(
     Object.values(CHAT_MODE_CONTENT).map((content) => content.contentKey),
     ["agent", "image", "video"],
   );
 
   for (const content of Object.values(CHAT_MODE_CONTENT)) {
-    assert.equal(content.starterPromptKeys.length, 3);
+    assert.equal(content.starterPromptKeys.length, 4);
+    for (const key of content.starterPromptKeys) {
+      assert.match(content.starterCovers[key] ?? "", /^https:\/\//);
+    }
   }
 });
 

@@ -1,6 +1,7 @@
 import { getBrandFont } from "@repo/shared";
 import { BerryonFrameShapeUtil } from "@/lib/frame-shape-util";
 import { BerryonImageShapeUtil } from "@/lib/image-shape-util";
+import { MockupShapeUtil } from "@/lib/shapes/mockup/mockup-util";
 import { ScriptShapeUtil } from "@/lib/shapes/script/script-util";
 import { StickyNoteShapeUtil } from "@/lib/shapes/sticky-note/sticky-note-util";
 import { StoryboardTableShapeUtil } from "@/lib/shapes/storyboard-table/storyboard-table-util";
@@ -13,6 +14,7 @@ export const canvasShapeUtils = [
   BerryonFrameShapeUtil,
   BerryonTextShapeUtil,
   BerryonImageShapeUtil,
+  MockupShapeUtil,
   BerryonVideoShapeUtil,
   ScriptShapeUtil,
   StoryboardTableShapeUtil,

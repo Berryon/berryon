@@ -56,7 +56,7 @@ export function resolveSkillPreviewSamples(
       alt: style.copy[locale][0],
       thumbSrc: style.afterSrc,
       position: style.position,
-      fit: "cover",
+      fit: "contain",
     };
     const extraSection = getToolPageExampleSection(skill.id, locale);
     const extras: SkillPreviewSample[] = [];
@@ -71,7 +71,7 @@ export function resolveSkillPreviewSamples(
         afterSrc: example.afterSrc,
         alt: example.afterAlt || example.title,
         thumbSrc: example.afterSrc,
-        fit: "cover",
+        fit: "contain",
       });
     }
     return [primary, ...extras];
@@ -92,7 +92,7 @@ export function resolveSkillPreviewSamples(
       thumbSrc: src,
       caption,
       position,
-      fit: sample.crop ?? "cover",
+      fit: "contain",
     });
   }
 
@@ -107,7 +107,7 @@ export function resolveSkillPreviewSamples(
         alt: skill.cover.alt[locale],
         thumbSrc: src,
         position,
-        fit: skill.cover.crop ?? "cover",
+        fit: "contain",
       });
     }
   }
@@ -173,7 +173,7 @@ function CompareStage({
   return (
     <div
       data-skill-preview-stage
-      className="relative aspect-[3/2] w-full select-none overflow-hidden bg-background"
+      className="relative aspect-[4/3] w-full select-none overflow-hidden bg-background md:aspect-auto md:h-full"
     >
       {!ready ? (
         <div
@@ -197,14 +197,13 @@ function CompareStage({
         onLoad={() => markLoaded("after")}
         onError={() => markLoaded("after")}
         className={cn(
-          "absolute inset-0 h-full w-full transition-opacity duration-200",
+          "absolute inset-0 h-full w-full object-contain object-center transition-opacity duration-200",
           afterLoaded ? "opacity-100" : "opacity-0",
         )}
-        style={{ objectFit: sample.fit, objectPosition: sample.position }}
       />
 
       <div
-        className="pointer-events-none absolute inset-0 overflow-hidden"
+        className="pointer-events-none absolute inset-0 overflow-hidden bg-background"
         style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}
       >
         <CdnImage
@@ -222,10 +221,9 @@ function CompareStage({
           onLoad={() => markLoaded("before")}
           onError={() => markLoaded("before")}
           className={cn(
-            "h-full w-full transition-opacity duration-200",
+            "h-full w-full object-contain object-center transition-opacity duration-200",
             beforeLoaded ? "opacity-100" : "opacity-0",
           )}
-          style={{ objectFit: sample.fit, objectPosition: sample.position }}
         />
       </div>
 
@@ -292,7 +290,7 @@ function SingleSampleStage({
   return (
     <div
       data-skill-preview-stage
-      className="relative aspect-[3/2] w-full overflow-hidden bg-background"
+      className="relative aspect-[4/3] w-full overflow-hidden bg-background md:aspect-auto md:h-full"
     >
       {!loaded ? (
         <div
@@ -310,10 +308,9 @@ function SingleSampleStage({
         onLoad={() => setLoadedKey(sample.key)}
         onError={() => setLoadedKey(sample.key)}
         className={cn(
-          "absolute inset-0 h-full w-full transition-opacity duration-200",
+          "absolute inset-0 h-full w-full object-contain object-center transition-opacity duration-200",
           loaded ? "opacity-100" : "opacity-0",
         )}
-        style={{ objectFit: sample.fit, objectPosition: sample.position }}
       />
       {sample.caption ? (
         <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-full border border-border/60 bg-background/75 px-2.5 py-0.5 text-[11px] font-medium text-foreground">
@@ -355,7 +352,7 @@ function SkillPreviewBody({
   let stage: React.ReactNode = (
     <div
       data-skill-preview-stage
-      className="flex aspect-[3/2] w-full items-center justify-center bg-muted/40"
+      className="flex aspect-[4/3] w-full items-center justify-center bg-muted/40 md:aspect-auto md:h-full"
     >
       <GameController aria-hidden={true} className="size-12 text-muted-foreground" />
     </div>
@@ -367,8 +364,8 @@ function SkillPreviewBody({
   }
 
   return (
-    <div className="grid max-h-[88dvh] overflow-y-auto md:grid-cols-[minmax(0,1.55fr)_minmax(280px,1fr)] md:overflow-hidden">
-      <div className="min-w-0 bg-background md:flex md:items-center">{stage}</div>
+    <div className="grid max-h-[88dvh] overflow-y-auto md:h-[min(640px,84dvh)] md:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)] md:overflow-hidden">
+      <div className="min-w-0 bg-background md:h-full">{stage}</div>
 
       <div className="flex min-w-0 flex-col gap-3.5 border-t border-border/60 p-5 md:border-l md:border-t-0">
         <div className="space-y-1.5 pr-7">
@@ -486,7 +483,7 @@ export function SkillPreviewDialog({
       <DialogContent
         closeLabel={t("home.catalog.preview.close")}
         data-skill-preview-dialog
-        className="max-h-[88dvh] w-[calc(100%-2rem)] max-w-[920px] gap-0 overflow-hidden rounded-2xl border-border/80 bg-dialog p-0 sm:max-w-[920px]"
+        className="max-h-[88dvh] w-[calc(100%-2rem)] max-w-[1000px] gap-0 overflow-hidden rounded-2xl border-border/80 bg-dialog p-0 sm:max-w-[1000px]"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           onRestoreFocus();

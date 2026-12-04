@@ -10,7 +10,9 @@ import expandRoute from "./expand";
 import generateRoute from "./generate";
 import historyRoute from "./history";
 import inpaintRoute from "./inpaint";
+import mockupSurfaceRoute from "./mockup-surface";
 import presignRoute from "./presign";
+import recognizePointRoute from "./recognize-point";
 import removeBackgroundRoute from "./remove-background";
 import uploadRoute from "./upload";
 import upscaleRoute from "./upscale";
@@ -23,6 +25,8 @@ const aiImagesRoute = new Hono()
   .route("/expand", expandRoute)
   .route("/decompose", decomposeRoute)
   .route("/remove-background", removeBackgroundRoute)
+  .route("/recognize-point", recognizePointRoute)
+  .route("/mockup-surface", mockupSurfaceRoute)
   .route("/video", videoRoute)
   .route("/edit-video", editVideoRoute)
   .route("/upload", uploadRoute)

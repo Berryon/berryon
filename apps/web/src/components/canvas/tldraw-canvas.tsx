@@ -56,6 +56,8 @@ import { GeneratingOverlay } from "./generating-overlay";
 import { GenerationTaskSync } from "./generation-task-sync";
 import { ImagePinCanvasLayer } from "./image-pin-canvas-layer";
 import { InpaintingOverlay } from "./inpainting-overlay";
+import { MockupDragDropBridge } from "./mockup/mockup-drag-drop-bridge";
+import { MockupToolbar } from "./mockup/mockup-toolbar";
 import { PickRefImageOverlay } from "./pick-ref-image-overlay";
 import { ScriptToolbar } from "./script-toolbar";
 import { ShapeStyleToolbar } from "./shape-style-toolbar";
@@ -126,6 +128,8 @@ function InFrontOfTheCanvas() {
       <ShapeStyleToolbar />
       <TextSelectionToolbar />
       <CropAwareCanvasTools projectId={props?.projectId} />
+      <MockupDragDropBridge />
+      <MockupToolbar projectId={props?.projectId} />
       <ScriptToolbar />
       <StickyNoteToolbar />
       <StoryboardTableFloatingBar />

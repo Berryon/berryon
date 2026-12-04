@@ -40,7 +40,7 @@ export function reject(
   throw new GenerationTaskSubmissionError(message, status, code);
 }
 export function isDeliverablesEnabled() {
-  return process.env.AGENT_DELIVERABLE_SKILLS_ENABLED === "true";
+  return process.env.AGENT_DELIVERABLE_SKILLS_ENABLED !== "false";
 }
 export function requireEnabled() {
   if (!isDeliverablesEnabled()) reject("Deliverables unavailable", "NOT_FOUND", 404);

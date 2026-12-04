@@ -168,7 +168,7 @@ const registeredSkills = registerSkillDefinitions(
   Number(process.env.AGENT_SKILL_MAX_OUTPUTS ?? 5),
 );
 export function skillIsEnabled(skill: ProductSkillDefinition) {
-  return skill.category === "style" || process.env.AGENT_DELIVERABLE_SKILLS_ENABLED === "true";
+  return skill.category === "style" || process.env.AGENT_DELIVERABLE_SKILLS_ENABLED !== "false";
 }
 // During a rolling reader-first deployment, advertise legacy versions until all readers are ready.
 export const productSkillRegistry = registeredSkills.filter(skillIsEnabled).map((skill) => {
@@ -241,25 +241,56 @@ export function getProductSkillCatalog(
     .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
 }
 
+function formatDeliverableSkillInstructions(skill: ProductSkillDefinition): string {
+  if (skill.category === "style") return skill.instructions;
+
+  const conceptualInputs = skill.inputs
+    .map((role) => {
+      const requirement = role.min > 0 ? "needed before generating" : "optional";
+      const quantity = role.max > 1 ? ` (up to ${role.max})` : "";
+      return `- ${role.label.en} / ${role.label["zh-CN"]} [${role.kind}, ${requirement}${quantity}]`;
+    })
+    .join("\n");
+
+  const plannedOutputs = skill.slots
+    .map((slot) => {
+      const ratio =
+        "aspectRatio" in slot.generation ? (slot.generation.aspectRatio ?? "auto") : "auto";
+      const count = slot.count > 1 ? ` × ${slot.count}` : "";
+      return `- ${slot.name.en} / ${slot.name["zh-CN"]}${count} (${ratio}): ${slot.promptTemplate}`;
+    })
+    .join("\n");
+
+  return [
+    `# ${skill.title}`,
+    skill.description,
+    skill.instructions,
+    "## Conceptual Inputs (Conversational — Never Expect a Form)",
+    "Slots and inputs below are conceptual guidance, NOT a pre-filled form. First inspect everything the user already provided across their message, attached reference images, canvas shapes, and Brand Kit.",
+    conceptualInputs,
+    "## Handling Missing Context via ask_user",
+    "If any needed conceptual input above is still missing or ambiguous (for example: no product/artwork photo provided yet, missing copy or event date, or unclear merch items/direction), do NOT fail and do NOT invent critical brand facts. Call `ask_user` (one concise call per independent decision; use `image` when choosing between attached/canvas images, `single`/`multiple` for clear choices, or `text` for open details) to ask ONLY for what is genuinely missing, and wait for the user's reply before spending credits.",
+    "## Target Deliverable Set",
+    "Once the needed context is clear (either provided upfront or answered via `ask_user`), generate the coordinated deliverable set directly on the canvas using `generate_image` while keeping visual consistency across every output:",
+    plannedOutputs,
+  ].join("\n\n");
+}
+
 export function toNativeSkill(skill: ProductSkillDefinition) {
   if (!skillIsEnabled(skill)) throw new Error("This skill is unavailable.");
   return createSkill({
     name: skill.id,
     description: skill.description,
-    instructions: skill.instructions,
+    instructions: formatDeliverableSkillInstructions(skill),
     references: skill.references,
     metadata: { version: skill.version, origin: "official" },
   });
 }
 
 export function getNativeSkills(selected?: ProductSkillDefinition) {
-  const styles = productSkillRegistry
-    .filter((skill) => skill.category === "style" && skillIsEnabled(skill))
+  return productSkillRegistry
+    .filter((skill) => skillIsEnabled(skill))
     .map((skill) => toNativeSkill(selected?.id === skill.id ? selected : skill));
-  if (selected && selected.category !== "style" && skillIsEnabled(selected)) {
-    return [...styles, toNativeSkill(selected)];
-  }
-  return styles;
 }
 
 export function getProductSkillMetadata(

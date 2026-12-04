@@ -62,8 +62,10 @@ export function SkillCatalog({
   const trigger = useRef<HTMLButtonElement | null>(null);
   const restoreFocus = useRef(true);
   const skills = catalog.data ?? [];
-  const recommended = skills.filter((s) => s.recommended);
-  const regularSkills = recommended.length > 0 ? skills.filter((s) => !s.recommended) : skills;
+  const orderedSkills = [
+    ...skills.filter((s) => s.recommended),
+    ...skills.filter((s) => !s.recommended),
+  ];
   const titleFor = (s: AgentSkillCatalogEntry) =>
     t(`canvas:agent.skills.${s.id}`, {
       defaultValue: t(`home.catalog.names.${s.id}`, { defaultValue: cardMedia(s, locale).title }),
@@ -139,13 +141,6 @@ export function SkillCatalog({
   return (
     <div className="mt-7 space-y-6 pb-8">
       <HomeToolsRow />
-      {recommended.length > 0
-        ? collection(
-            t("home.catalog.recommended"),
-            t("home.catalog.recommendedSubtitle"),
-            recommended,
-          )
-        : null}
       {catalog.isError ? (
         <p role="alert" className="text-sm text-muted-foreground">
           {t("home.catalog.error")}{" "}
@@ -154,7 +149,7 @@ export function SkillCatalog({
           </Button>
         </p>
       ) : (
-        collection(t("home.catalog.skillsTitle"), t("home.catalog.skillsSubtitle"), regularSkills)
+        collection(t("home.catalog.skillsTitle"), t("home.catalog.skillsSubtitle"), orderedSkills)
       )}
       <SkillPreviewDialog
         skill={preview}

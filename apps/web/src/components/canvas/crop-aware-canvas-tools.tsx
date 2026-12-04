@@ -13,6 +13,7 @@ import { ImageCompressDialog } from "./image-compress-dialog";
 import { ImageCropOverlay } from "./image-crop-overlay";
 import { ImageExpandOverlay } from "./image-expand-overlay";
 import { ImagePinModeBar } from "./image-pin-mode-bar";
+import { convertImageShapeToMockup } from "./mockup/mockup-actions";
 import { ShapeInfoButton } from "./shape-info-button";
 import { SketchBoardPanel } from "./sketch-board-panel";
 import { useCanvasRemixSession } from "./use-canvas-remix-session";
@@ -153,6 +154,13 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
     [projectId],
   );
 
+  const startMockup = useCallback(
+    (shapeId: TLShapeId) => {
+      void convertImageShapeToMockup({ editor, shapeId, projectId: projectId ?? null });
+    },
+    [editor, projectId],
+  );
+
   const isEditingImage =
     cropMode ||
     expandMode ||
@@ -185,6 +193,7 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
           onActivateRemix={remixSession.activate}
           onStartAnnotationEdit={startAnnotationEdit}
           onStartPinMode={startPinMode}
+          onStartMockup={startMockup}
           onStartCompress={startImageCompress}
           onStartVideoEdit={setVideoEditShapeId}
         />

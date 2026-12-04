@@ -74,6 +74,7 @@ unitTests.push("src/routes/agent/prompt.test.ts");
 unitTests.push("src/routes/agent/image-revisions.test.ts");
 unitTests.push("src/routes/agent/generation-placeholders.test.ts");
 unitTests.push("src/routes/agent/image-pins.test.ts");
+unitTests.push("src/routes/ai-images/recognize-point.test.ts");
 unitTests.push("src/routes/agent/skill-registry.test.ts");
 unitTests.push("src/routes/agent/expand-script.test.ts");
 unitTests.push("src/routes/agent/extract-assets.test.ts");
