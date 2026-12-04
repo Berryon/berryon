@@ -98,11 +98,13 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         {isReview || isFallback ? <meta name="referrer" content="no-referrer" /> : null}
         <meta name="theme-color" content={isMarketing ? "#F7F6F4" : "#09090B"} />
+        <link rel="preconnect" href="https://assets.berryon.ai" crossOrigin="anonymous" />
         {(isMarketing || pathname === "/login") && (
           <link rel="preconnect" href="https://challenges.cloudflare.com" />
         )}
         {isMarketing ? (
           <>
+            <link rel="preconnect" href="https://img.berryon.ai" />
             <link rel="preconnect" href="https://fonts.googleapis.com" />
             <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
             <link rel="preload" as="style" href={MARKETING_SERIF_FONT_URL} />
@@ -116,13 +118,17 @@ export function Layout({ children }: { children: ReactNode }) {
             </noscript>
           </>
         ) : (
-          <link
-            rel="preload"
-            href={interFontUrl}
-            as="font"
-            type="font/woff2"
-            crossOrigin="anonymous"
-          />
+          <>
+            <link rel="preconnect" href="https://api.berryon.ai" crossOrigin="anonymous" />
+            <link rel="preconnect" href="https://cdn.berryon.ai" />
+            <link
+              rel="preload"
+              href={interFontUrl}
+              as="font"
+              type="font/woff2"
+              crossOrigin="anonymous"
+            />
+          </>
         )}
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />

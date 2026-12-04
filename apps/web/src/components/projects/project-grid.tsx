@@ -5,6 +5,7 @@ import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { Card, CardContent } from "@/components/ui/card";
 import type { AppLanguage } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
+import { prefetchCanvasRoute } from "@/lib/canvas-prefetch";
 import { projectRoute } from "@/lib/project-list-view";
 import { ProjectActionsMenu } from "./project-actions-menu";
 
@@ -21,6 +22,8 @@ export function ProjectGrid({
         <div key={project.id} className="group relative">
           <Link
             to={projectRoute(project)}
+            onPointerEnter={() => prefetchCanvasRoute(project.id, project.editorType)}
+            onFocus={() => prefetchCanvasRoute(project.id, project.editorType)}
             className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <Card className="overflow-hidden border-white/10 bg-white/2 transition-colors hover:bg-white/5">

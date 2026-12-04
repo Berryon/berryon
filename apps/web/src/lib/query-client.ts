@@ -10,6 +10,7 @@ export const queryClient = new QueryClient({
       retry: 1,
       refetchOnWindowFocus: false,
       staleTime: 60 * 1000, // 1 minute - reasonable default for most data
+      gcTime: 10 * 60 * 1000, // 10 minutes - keep warm project/canvas/explore cache across navigation
     },
   },
   queryCache: new QueryCache({

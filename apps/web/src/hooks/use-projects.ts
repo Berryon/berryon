@@ -83,22 +83,24 @@ export function useInfiniteProjects(
   });
 }
 
+export async function fetchProjectById(id: string) {
+  const response = await api.api.projects[":id"].$get({
+    param: { id },
+  });
+  const json = await response.json();
+  if (!json.success) {
+    throw new Error(json.error?.message || "Failed to fetch project");
+  }
+  return json.data;
+}
+
 /**
  * Hook to fetch single project details
  */
 export function useProject(id: string) {
   return useQuery({
     queryKey: projectKeys.detail(id),
-    queryFn: async () => {
-      const response = await api.api.projects[":id"].$get({
-        param: { id },
-      });
-      const json = await response.json();
-      if (!json.success) {
-        throw new Error(json.error?.message || "Failed to fetch project");
-      }
-      return json.data;
-    },
+    queryFn: () => fetchProjectById(id),
     enabled: !!id,
   });
 }
@@ -148,7 +150,9 @@ export function useUpdateProject(options?: { quiet?: boolean; networkMode?: Netw
     mutationFn: async ({ id, data }: { id: string; data: UpdateProject }) => {
       const response = await client.api.projects[":id"].$patch({
         param: { id },
-        query: { response: Object.hasOwn(data, "canvasData") ? "metadata" : "full" },
+        // Always request lightweight metadata; mergeProjectUpdate preserves cached canvasData
+        // without re-downloading multi-MB snapshots on renames or folder moves.
+        query: { response: "metadata" },
         json: data,
       });
       const json = await response.json();

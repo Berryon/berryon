@@ -125,6 +125,35 @@ export default defineConfig(({ command, mode }) => {
           },
         },
       },
+      {
+        name: "precompute-home-tool-discovery",
+        apply: "build",
+        enforce: "pre",
+        load: {
+          filter: { id: /\/marketing\/data\/home-tool-discovery\.ts$/ },
+          handler() {
+            // Precompute the 18 homepage discovery cards via tsx (handles workspace .ts imports)
+            // so `/` never bundles the 470+ KB full tool/example catalog.
+            const serialized = execFileSync(
+              process.execPath,
+              [
+                "--import",
+                "tsx",
+                "-e",
+                'import { homeToolDiscoveryData } from "./marketing/data/home-tool-discovery.ts"; process.stdout.write(JSON.stringify(homeToolDiscoveryData));',
+              ],
+              { cwd: import.meta.dirname, encoding: "utf-8", maxBuffer: 4 * 1024 * 1024 },
+            );
+            return [
+              `export const homeToolDiscoveryData = ${serialized};`,
+              "export function getPrecomputedHomeDiscoveryTools(locale, category) {",
+              "  const bucket = homeToolDiscoveryData[locale];",
+              "  return category ? bucket[category] : bucket.featured;",
+              "}",
+            ].join("\n");
+          },
+        },
+      },
       tailwindcss(),
       reactRouter(),
       {
@@ -173,6 +202,74 @@ export default defineConfig(({ command, mode }) => {
       rolldownOptions: {
         output: {
           assetFileNames: buildAssetFileName,
+        },
+      },
+    },
+    environments: {
+      client: {
+        build: {
+          rolldownOptions: {
+            output: {
+              assetFileNames: buildAssetFileName,
+              codeSplitting: {
+                // Coalesce <20 KB micro-chunks (icons, small helpers) into fewer HTTP/2 chunks
+                // with stronger gzip dictionaries while preserving engine isolation below.
+                minSize: 20_000,
+                groups: [
+                  // Core React/Router runtime (shared by every route, long-term immutable cache).
+                  {
+                    name: "react-vendor",
+                    test: /node_modules[\\/](?:react|react-dom|react-router|scheduler|react-i18next|i18next)[\\/]/,
+                    priority: 80,
+                  },
+                  // Radix UI & Floating UI are shared by tldraw, node-flow, and public pages;
+                  // claiming them at priority 65 prevents tldraw from absorbing them into its chunk.
+                  {
+                    name: "radix-ui",
+                    test: /node_modules[\\/](?:@radix-ui|@floating-ui|aria-hidden|react-remove-scroll|react-style-singleton|use-callback-ref|use-sidecar|get-nonce)[\\/]/,
+                    priority: 65,
+                  },
+                  // Strictly isolate heavy leaf/lazy packages so unrelated routes (e.g. node-flow
+                  // vs tldraw, marketing vs canvas) never pull each other's engines.
+                  {
+                    name: "sentry",
+                    test: /node_modules[\\/]@sentry[\\/]/,
+                    priority: 60,
+                  },
+                  {
+                    name: "motion",
+                    test: /node_modules[\\/](?:framer-motion|motion-dom|motion-utils)[\\/]/,
+                    priority: 55,
+                  },
+                  {
+                    name: "shaders",
+                    test: /node_modules[\\/]@paper-design[\\/]/,
+                    priority: 55,
+                  },
+                  {
+                    name: "markdown",
+                    test: /node_modules[\\/](?:react-markdown|remark-|rehype-|mdast-|micromark|unist-|hast-|vfile|property-information|space-separated-tokens|comma-separated-tokens|decode-named-character-reference|character-entities|ccount|escape-string-regexp|markdown-table|longest-streak|zwitch|devlop|trim-lines|stringify-entities|html-url-attributes)[\\/]/,
+                    priority: 55,
+                  },
+                  {
+                    name: "tiptap",
+                    test: /node_modules[\\/](?:@tiptap|prosemirror-|orderedmap|rope-sequence|w3c-keyname|linkifyjs)[\\/]/,
+                    priority: 55,
+                  },
+                  {
+                    name: "tldraw",
+                    test: /node_modules[\\/](?:tldraw|@tldraw)[\\/]/,
+                    priority: 30,
+                  },
+                  {
+                    name: "xyflow",
+                    test: /node_modules[\\/]@xyflow[\\/]/,
+                    priority: 30,
+                  },
+                ],
+              },
+            },
+          },
         },
       },
     },

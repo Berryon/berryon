@@ -227,10 +227,14 @@ test("the update hook opts canvas saves into metadata and leaves lists stale wit
   assert.equal(invalidation.mock.calls[0].arguments[0]?.refetchType, "none");
   assert.equal(queryClient.getQueryState(listKey)?.isInvalidated, true);
 
-  serverData = { reviewRevision: 2, name: "Renamed", canvasData: "submitted snapshot" };
+  serverData = { reviewRevision: 2, name: "Renamed" };
   const rename = { id: detail.id, data: { name: "Renamed" } };
   mutation.onSuccess(await mutation.mutationFn(rename), rename);
-  assert.equal(requests[1].query.response, "full");
+  assert.equal(requests[1].query.response, "metadata");
+  assert.equal(
+    queryClient.getQueryData<typeof detail>(detailKey)?.canvasData,
+    "submitted snapshot",
+  );
   assert.equal(invalidation.mock.calls[1].arguments[0]?.refetchType, undefined);
   assert.equal(queryClient.getQueryData<typeof detail>(detailKey)?.name, "Renamed");
 

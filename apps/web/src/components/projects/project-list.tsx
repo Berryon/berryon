@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import type { AppLanguage } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
+import { prefetchCanvasRoute } from "@/lib/canvas-prefetch";
 import { projectRoute } from "@/lib/project-list-view";
 import { ProjectActionsMenu } from "./project-actions-menu";
 
@@ -41,6 +42,8 @@ export function ProjectList({
               <td className="px-3 py-2">
                 <Link
                   to={projectRoute(project)}
+                  onPointerEnter={() => prefetchCanvasRoute(project.id, project.editorType)}
+                  onFocus={() => prefetchCanvasRoute(project.id, project.editorType)}
                   className="flex min-w-0 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <span className="relative block h-9 w-14 shrink-0 overflow-hidden rounded-md bg-muted/60">

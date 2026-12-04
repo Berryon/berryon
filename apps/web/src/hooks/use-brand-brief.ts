@@ -32,22 +32,24 @@ export function useBrandKits() {
   });
 }
 
+export async function fetchBrandBrief(projectId: string) {
+  const data = await unwrap(
+    api.api["brand-briefs"].get.$post({
+      json: { projectId },
+    }),
+  );
+  return {
+    exists: data.exists,
+    brief: normalizeBrandBrief(data.brief),
+  };
+}
+
 export function useBrandBrief(projectId: string | undefined) {
   return useQuery({
     queryKey: brandBriefKeys.detail(projectId ?? ""),
-    queryFn: async () => {
-      const data = await unwrap(
-        api.api["brand-briefs"].get.$post({
-          json: { projectId: projectId ?? "" },
-        }),
-      );
-      return {
-        exists: data.exists,
-        brief: normalizeBrandBrief(data.brief),
-      };
-    },
+    queryFn: () => fetchBrandBrief(projectId ?? ""),
     enabled: !!projectId,
-    refetchOnMount: "always",
+    staleTime: 10_000,
     refetchOnWindowFocus: "always",
   });
 }

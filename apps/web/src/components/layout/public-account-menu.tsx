@@ -1,9 +1,8 @@
 import { CaretDown, ClockCounterClockwise, Coins, GearSix, SignOut } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { type ReactElement, type ReactNode, useEffect, useState } from "react";
+import { lazy, type ReactElement, type ReactNode, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { CdnImage } from "@/components/common/cdn-image";
-import { GenerationsDialog } from "@/components/home-tools/generations-dialog";
 import { PlanBadge } from "@/components/layout/plan-badge";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -18,10 +17,21 @@ import { api, unwrap } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { queryClient } from "@/lib/query-client";
 import { ROUTES } from "@/lib/routes";
-import { MarketingAuthModal } from "../../../marketing/components/marketing/MarketingAuthModal";
 import { accountCopy } from "../../../marketing/data/locales/account";
 import { componentCopy } from "../../../marketing/data/locales/components";
 import { getLocalizedPath, type MarketingLocale } from "../../../marketing/lib/i18n";
+
+// Keep modal/history dialogs out of every public marketing page's critical bundle.
+const GenerationsDialog = lazy(() =>
+  import("@/components/home-tools/generations-dialog").then((m) => ({
+    default: m.GenerationsDialog,
+  })),
+);
+const MarketingAuthModal = lazy(() =>
+  import("../../../marketing/components/marketing/MarketingAuthModal").then((m) => ({
+    default: m.MarketingAuthModal,
+  })),
+);
 
 function AccountPanel({
   title,
@@ -150,15 +160,17 @@ export function PublicAccountMenu({
           {copy.signIn}
         </Button>
         {loginOpen ? (
-          <MarketingAuthModal
-            copy={componentCopy[locale].marketingToolRunner.auth}
-            open={loginOpen}
-            onOpenChange={setLoginOpen}
-            onAuthenticated={async () => {
-              await refetch();
-              setLoginOpen(false);
-            }}
-          />
+          <Suspense fallback={null}>
+            <MarketingAuthModal
+              copy={componentCopy[locale].marketingToolRunner.auth}
+              open={loginOpen}
+              onOpenChange={setLoginOpen}
+              onAuthenticated={async () => {
+                await refetch();
+                setLoginOpen(false);
+              }}
+            />
+          </Suspense>
         ) : null}
       </div>
     );
@@ -320,7 +332,11 @@ export function PublicAccountMenu({
           ) : null}
         </div>
       </AccountPanel>
-      <GenerationsDialog locale={locale} open={historyOpen} onOpenChange={setHistoryOpen} />
+      {historyOpen ? (
+        <Suspense fallback={null}>
+          <GenerationsDialog locale={locale} open={historyOpen} onOpenChange={setHistoryOpen} />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

@@ -22,9 +22,12 @@
 
     @static file {path} {path}/index.html
     handle @static {
-      header /assets/* Cache-Control "public, max-age=31536000, immutable"
-      header /version.json Cache-Control "no-store"
       rewrite * {http.matchers.file.relative}
+      @html path *.html
+      header @html +Link "<https://assets.berryon.ai>; rel=preconnect; crossorigin"
+      header /assets/* Cache-Control "public, max-age=31536000, immutable"
+      header /fonts/* Cache-Control "public, max-age=31536000, immutable"
+      header /version.json Cache-Control "no-store"
       file_server {
         hide _server.caddy _app-routes.caddy _redirects.caddy
       }

@@ -19,6 +19,7 @@ import { AppLayout } from "./layouts/app-layout";
 import { CanvasLayout } from "./layouts/canvas-layout";
 import { ContentLayout } from "./layouts/content-layout";
 import { type AppRouteDefinition, type AppRouteId, appRoutes } from "./lib/app-route-config";
+import { preloadCanvasPageChunk, preloadNodeFlowPageChunk } from "./lib/canvas-prefetch";
 import { getFeatureGuideUrl } from "./lib/feature-guide";
 import { queryClient } from "./lib/query-client";
 import { ROUTES } from "./lib/routes";
@@ -26,6 +27,14 @@ import { ExploreDetailRoute } from "./pages/explore/explore-detail-route";
 import { HomePage } from "./pages/home";
 import { useRechargeStore } from "./stores/use-recharge-store";
 import { useSubscriptionStore } from "./stores/use-subscription-store";
+
+const LoginPage = lazy(() => import("./pages/login").then((m) => ({ default: m.LoginPage })));
+const NotFoundPage = lazy(() =>
+  import("./pages/not-found").then((m) => ({ default: m.NotFoundPage })),
+);
+const OAuthCallbackPage = lazy(() =>
+  import("./pages/oauth-callback").then((m) => ({ default: m.OAuthCallbackPage })),
+);
 
 const ReviewPage = lazy(() =>
   import("./pages/review/index").then((m) => ({ default: m.ReviewPage })),
@@ -54,9 +63,7 @@ const MoodboardDetailPage = lazy(() =>
   import("./pages/moodboards/detail").then((m) => ({ default: m.MoodboardDetailPage })),
 );
 const AdminPage = lazy(() => import("./pages/admin").then((m) => ({ default: m.AdminPage })));
-const CanvasPage = lazy(() =>
-  import("./pages/canvas/index").then((m) => ({ default: m.CanvasPage })),
-);
+const CanvasPage = lazy(() => preloadCanvasPageChunk().then((m) => ({ default: m.CanvasPage })));
 const CanvasNewPage = lazy(() =>
   import("./pages/canvas/new").then((m) => ({ default: m.CanvasNewPage })),
 );
@@ -64,7 +71,7 @@ const NodeFlowNewPage = lazy(() =>
   import("./pages/node-flow/new").then((m) => ({ default: m.NodeFlowNewPage })),
 );
 const NodeFlowPage = lazy(() =>
-  import("./pages/node-flow/index").then((m) => ({ default: m.NodeFlowPage })),
+  preloadNodeFlowPageChunk().then((m) => ({ default: m.NodeFlowPage })),
 );
 const BrandSetupPage = lazy(() =>
   import("./pages/brand-setup/index").then((m) => ({ default: m.BrandSetupPage })),
@@ -83,10 +90,6 @@ const SubscriptionDialog = lazy(() =>
     default: m.SubscriptionDialog,
   })),
 );
-
-import { LoginPage } from "./pages/login";
-import { NotFoundPage } from "./pages/not-found";
-import { OAuthCallbackPage } from "./pages/oauth-callback";
 
 const MARKETING_HOME_URL = siteUrl("/");
 const MARKETING_CHANGELOG_URL = siteUrl("/changelog");
@@ -161,10 +164,10 @@ const routeElements = {
   privacy: <ExternalRedirect to={MARKETING_PRIVACY_URL} />,
   terms: <ExternalRedirect to={MARKETING_TERMS_URL} />,
   gettingStarted: <ExternalReplaceRedirect to={getFeatureGuideUrl("legacy_route")} />,
-  oauthCallback: <OAuthCallbackPage />,
+  oauthCallback: loadingPage(<OAuthCallbackPage />),
   review: loadingPage(<ReviewPage />),
   reviewInvite: loadingPage(<ReviewInvitePage />),
-  login: <LoginPage />,
+  login: loadingPage(<LoginPage />),
   register: <Navigate to={ROUTES.LOGIN} replace />,
   contentLayout: <ContentLayout />,
   profile: loadingContent(<ProfileRoute />),
@@ -200,7 +203,7 @@ const routeElements = {
   flow: loadingPage(<NodeFlowPage />),
   brandSetup: loadingPage(<BrandSetupPage />),
   canvas: loadingPage(<CanvasPage />),
-  notFound: <NotFoundPage />,
+  notFound: loadingPage(<NotFoundPage />),
 } satisfies Record<AppRouteId, ReactNode>;
 
 const routes = appRoutes(areDevLabsEnabled);

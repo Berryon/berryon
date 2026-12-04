@@ -1,6 +1,10 @@
 import i18n, { type BackendModule, type ResourceKey } from "i18next";
 import { initReactI18next } from "react-i18next";
 import { getDocumentLanguage } from "../lib/public-locale";
+import { app as enApp } from "../locales/en/app";
+import { auth as enAuth } from "../locales/en/auth";
+import { common as enCommon } from "../locales/en/common";
+import { publicMessages as enPublic } from "../locales/en/public";
 import { type AppLanguage, DEFAULT_LANGUAGE, FALLBACK_LANGUAGE } from "./config";
 import { detectInitialLanguage, normalizeLanguage, persistLanguage } from "./language";
 
@@ -24,16 +28,37 @@ const ALL_NAMESPACES = [
 
 const CORE_NAMESPACES = ["common", "public", "auth", "app"] as const;
 
+export const CANVAS_NAMESPACES = [
+  "canvas",
+  "projects",
+  "starterCases",
+  "assets",
+  "brandKits",
+  "review",
+  "sharing",
+] as const;
+
+export const NODE_FLOW_NAMESPACES = ["nodeFlow", "projects", "assets", "common"] as const;
+
 type AppNamespace = (typeof ALL_NAMESPACES)[number];
 
 type NamespaceLoader = () => Promise<ResourceKey>;
 
+// English core namespaces are bundled statically so hydration never stalls on 4 serial/parallel
+// dynamic chunk fetches for default-locale visitors, and fallback keys are always available offline.
+const EN_CORE_RESOURCES: Record<(typeof CORE_NAMESPACES)[number], ResourceKey> = {
+  common: enCommon,
+  public: enPublic,
+  auth: enAuth,
+  app: enApp,
+};
+
 const namespaceLoaders: Record<AppLanguage, Record<AppNamespace, NamespaceLoader>> = {
   en: {
-    common: () => import("../locales/en/common").then((m) => m.common),
-    public: () => import("../locales/en/public").then((m) => m.publicMessages),
-    auth: () => import("../locales/en/auth").then((m) => m.auth),
-    app: () => import("../locales/en/app").then((m) => m.app),
+    common: () => Promise.resolve(enCommon),
+    public: () => Promise.resolve(enPublic),
+    auth: () => Promise.resolve(enAuth),
+    app: () => Promise.resolve(enApp),
     settings: () => import("../locales/en/settings").then((m) => m.settings),
     projects: () => import("../locales/en/projects").then((m) => m.projects),
     starterCases: () => import("../locales/en/starter-cases").then((m) => m.starterCases),
@@ -127,7 +152,8 @@ async function initializeI18n() {
     .use(initReactI18next)
     .init({
       resources: {
-        [initialLanguage]: initialResources,
+        en: EN_CORE_RESOURCES,
+        ...(initialLanguage !== "en" ? { [initialLanguage]: initialResources } : {}),
       },
       lng: initialLanguage,
       fallbackLng: FALLBACK_LANGUAGE,
@@ -149,5 +175,22 @@ async function initializeI18n() {
 }
 
 const i18nReady = initializeI18n();
+
+/** Preload route-specific namespaces in parallel before the target lazy route mounts. */
+export function preloadI18nNamespaces(namespaces: readonly AppNamespace[]): Promise<void> {
+  const language = normalizeLanguage(i18n.resolvedLanguage ?? detectInitialLanguage());
+  const warmChunks = Promise.all(namespaces.map((ns) => loadNamespace(language, ns)));
+  return Promise.all([i18nReady, warmChunks])
+    .then(() => i18n.loadNamespaces([...namespaces]))
+    .then(() => undefined);
+}
+
+export function preloadCanvasI18n(): Promise<void> {
+  return preloadI18nNamespaces(CANVAS_NAMESPACES);
+}
+
+export function preloadNodeFlowI18n(): Promise<void> {
+  return preloadI18nNamespaces(NODE_FLOW_NAMESPACES);
+}
 
 export { i18n, i18nReady };
