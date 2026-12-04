@@ -69,8 +69,12 @@ export function useGenerationHandlers({
   const { data: session, isPending: isSessionPending } = useSession();
   const userId = session?.user.id;
   const { t } = useTranslation("canvas");
-  const { projectId, editMode, inpaintTarget, exitInpaintMode, inpaintImage, isInpainting } =
-    useAIStore();
+  const projectId = useAIStore((s) => s.projectId);
+  const editMode = useAIStore((s) => s.editMode);
+  const inpaintTarget = useAIStore((s) => s.inpaintTarget);
+  const exitInpaintMode = useAIStore((s) => s.exitInpaintMode);
+  const inpaintImage = useAIStore((s) => s.inpaintImage);
+  const isInpainting = useAIStore((s) => s.isInpainting);
   const bindTask = useGenerationTaskStore((state) => state.bindTask);
   const submitImageTask = useGenerationTaskStore((state) => state.submitImageTask);
   const submitVideoTask = useGenerationTaskStore((state) => state.submitVideoTask);

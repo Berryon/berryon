@@ -69,7 +69,7 @@ function FloatingToolbarActions({
   const { data: session, isPending: isSessionPending } = useSession();
   const decomposeSubmittingRef = useRef(false);
   const { t } = useTranslation("canvas");
-  const { editMode } = useAIStore();
+  const editMode = useAIStore((s) => s.editMode);
   const chatOpen = useAgentStore((s) => s.isOpen);
   const chatWidth = useAgentStore((s) => s.agentPanelWidth);
   const infoShapeId = useAIStore((s) => s.infoShapeId);
@@ -82,7 +82,10 @@ function FloatingToolbarActions({
   const toolbarObserverRef = useRef<ResizeObserver | null>(null);
   const [toolbarSize, setToolbarSize] = useState({ width: 380, height: 40 });
   const [topBarBottom, setTopBarBottom] = useState(0);
-  const zoom = useValue("media toolbar zoom", () => editor.getZoomLevel(), [editor]);
+  // Subscribe only to the boolean threshold (< 0.5) so continuous zooming never re-renders the toolbar.
+  const isZoomCompact = useValue("media toolbar zoom compact", () => editor.getZoomLevel() < 0.5, [
+    editor,
+  ]);
 
   const setToolbarElement = useCallback((element: HTMLDivElement | null) => {
     toolbarObserverRef.current?.disconnect();
@@ -117,47 +120,62 @@ function FloatingToolbarActions({
   const updateSelection = useCallback(() => {
     const selectedShapes = editor.getSelectedShapes();
 
+    // Fast path: when nothing is selected or selection is not pure media, bail out with
+    // referential stability so pointer moves / panning never trigger React re-renders.
+    if (selectedShapes.length === 0 || getSelectionTools(selectedShapes) !== "media") {
+      setSelectedMediaShapes((prev) => (prev.length === 0 ? prev : []));
+      setSelectedImageId((prev) => (prev === null ? prev : null));
+      setToolbarPosition((prev) => (prev === null ? prev : null));
+      return;
+    }
+
     const mediaShapes = selectedShapes.filter(
       (s) => s.type === "image" || s.type === "video",
     ) as ToolbarShape[];
 
-    // Mixed selections use the common object tools, never a toolbar for one image inside them.
-    if (getSelectionTools(selectedShapes) !== "media") {
-      setSelectedMediaShapes([]);
-      setSelectedImageId(null);
-      setToolbarPosition(null);
-      return;
-    }
-    setSelectedMediaShapes(mediaShapes);
+    setSelectedMediaShapes((prev) => {
+      if (prev.length === mediaShapes.length && prev.every((s, i) => s === mediaShapes[i])) {
+        return prev;
+      }
+      return mediaShapes;
+    });
+
+    const commitPosition = (next: { x: number; y: number } | null) => {
+      setToolbarPosition((prev) => {
+        if (prev === next) return prev;
+        if (prev && next && prev.x === next.x && prev.y === next.y) return prev;
+        return next;
+      });
+    };
 
     if (mediaShapes.length === 1) {
       const shape = mediaShapes[0];
-      setSelectedImageId(shape.id);
+      setSelectedImageId((prev) => (prev === shape.id ? prev : shape.id));
 
       const bounds = editor.getShapePageBounds(shape.id);
       if (bounds) {
         const screenPoint = editor.pageToScreen({ x: bounds.x + bounds.w / 2, y: bounds.y });
-        setToolbarPosition({
+        commitPosition({
           x: screenPoint.x,
           y: screenPoint.y - 60,
         });
       }
     } else if (mediaShapes.length > 1) {
-      setSelectedImageId(null);
+      setSelectedImageId((prev) => (prev === null ? prev : null));
       const selectionBounds = editor.getSelectionPageBounds();
       if (selectionBounds) {
         const screenPoint = editor.pageToScreen({
           x: selectionBounds.x + selectionBounds.w / 2,
           y: selectionBounds.y,
         });
-        setToolbarPosition({
+        commitPosition({
           x: screenPoint.x,
           y: screenPoint.y - 60,
         });
       }
     } else {
-      setSelectedImageId(null);
-      setToolbarPosition(null);
+      setSelectedImageId((prev) => (prev === null ? prev : null));
+      commitPosition(null);
     }
   }, [editor]);
 
@@ -383,7 +401,7 @@ function FloatingToolbarActions({
     x: canvasViewport.x + chatInset,
     w: Math.max(0, canvasViewport.w - chatInset),
   };
-  const compact = viewport.w < 600 || zoom < 0.5;
+  const compact = viewport.w < 600 || isZoomCompact;
   const selectedBounds = selectedImageId
     ? editor.getShapePageBounds(selectedImageId as TLShapeId)
     : null;

@@ -8,7 +8,7 @@ import { CanvasMediaSurface } from "./canvas-media-surface";
 import { getCanvasMediaTarget } from "./canvas-media-target";
 import { CanvasVideoPlayer } from "./canvas-video-player";
 import { ShapeMediaPlaceholder } from "./shape-media-placeholder";
-import { useMediaControlsLayout } from "./use-media-controls-layout";
+import { useMediaControlsLayoutMode } from "./use-media-controls-layout";
 
 export function BerryonVideoComponent({ shape }: { shape: TLVideoShape }) {
   const { t } = useTranslation("canvas");
@@ -29,7 +29,7 @@ export function BerryonVideoComponent({ shape }: { shape: TLVideoShape }) {
     () => editor.getSelectedShapeIds().includes(shape.id),
     [editor, shape.id],
   );
-  const { scale, layout } = useMediaControlsLayout(shape.id);
+  const layout = useMediaControlsLayoutMode(shape.id);
   const session = media?.session;
   const assetId = target?.assetId;
   const src = target?.src;
@@ -58,17 +58,20 @@ export function BerryonVideoComponent({ shape }: { shape: TLVideoShape }) {
   const openPreview = () => {
     if (target && !media?.editing) media?.openPreview(target);
   };
+  const coverUrl = typeof meta.coverUrl === "string" ? meta.coverUrl : undefined;
+  const posterUrl = coverUrl || target?.poster || undefined;
   return (
     <CanvasMediaSurface shapeId={shape.id} kind="video">
       <CanvasVideoPlayer
         src={url}
+        poster={posterUrl === url ? undefined : posterUrl}
         label={meta.name || t("videoPreview.video")}
         durationHint={meta.duration}
         playerRef={attachPlayer}
         selected={selected}
         compact={layout !== "full"}
         hideControls={layout === "toolbar"}
-        controlsScale={scale}
+        useCanvasZoomVar
         onOpenFullscreen={openPreview}
         onStartPlaying={() => {
           if (target) session?.pauseOthers(target);

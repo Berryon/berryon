@@ -376,13 +376,35 @@ function ChatPanelExpanded({
     document.body.style.cursor = "col-resize";
     document.body.style.userSelect = "none";
 
+    let resizeRafId: number | null = null;
+    let pendingWidth: number | null = null;
+
+    const flushWidth = () => {
+      resizeRafId = null;
+      if (pendingWidth !== null) {
+        setAgentPanelWidth(pendingWidth);
+        pendingWidth = null;
+      }
+    };
+
     const handlePointerMove = (event: PointerEvent) => {
       const drag = resizeDragRef.current;
       if (!drag) return;
-      setAgentPanelWidth(drag.startWidth + event.clientX - drag.startX);
+      pendingWidth = drag.startWidth + event.clientX - drag.startX;
+      if (resizeRafId === null) {
+        resizeRafId = requestAnimationFrame(flushWidth);
+      }
     };
 
     const stopResize = () => {
+      if (resizeRafId !== null) {
+        cancelAnimationFrame(resizeRafId);
+        resizeRafId = null;
+      }
+      if (pendingWidth !== null) {
+        setAgentPanelWidth(pendingWidth);
+        pendingWidth = null;
+      }
       resizeDragRef.current = null;
       setIsResizing(false);
     };
@@ -392,6 +414,9 @@ function ChatPanelExpanded({
     window.addEventListener("pointercancel", stopResize);
 
     return () => {
+      if (resizeRafId !== null) {
+        cancelAnimationFrame(resizeRafId);
+      }
       document.body.style.cursor = previousCursor;
       document.body.style.userSelect = previousUserSelect;
       window.removeEventListener("pointermove", handlePointerMove);

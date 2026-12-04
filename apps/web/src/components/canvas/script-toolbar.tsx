@@ -204,28 +204,39 @@ export function ScriptToolbar() {
   const [isDragging, setIsDragging] = useState(false);
   const [, forceUpdate] = useState(0);
 
-  // Track dragging
+  // Track dragging ONLY while a script shape is selected (zero idle polling timers).
   useEffect(() => {
-    const interval = setInterval(() => {
-      setIsDragging(editor.inputs.isDragging);
-    }, 50);
+    if (!selectedScriptId) {
+      setIsDragging(false);
+      return;
+    }
+    const checkDragging = () => {
+      const next = editor.inputs.isDragging;
+      setIsDragging((prev) => (prev === next ? prev : next));
+    };
+    checkDragging();
+    const interval = setInterval(checkDragging, 50);
     return () => clearInterval(interval);
-  }, [editor]);
+  }, [editor, selectedScriptId]);
 
-  // Track selection
+  // Track selection with referential equality guards
   const updateSelection = useCallback(() => {
     const shapes = editor.getSelectedShapes();
     const shape = shapes[0];
     if (shapes.length === 1 && shape.type === SCRIPT_SHAPE_TYPE) {
-      setSelectedScriptId(shape.id);
+      setSelectedScriptId((prev) => (prev === shape.id ? prev : shape.id));
       const bounds = editor.getShapePageBounds(shape.id);
       if (bounds) {
         const screenPoint = editor.pageToScreen({ x: bounds.x + bounds.w / 2, y: bounds.y });
-        setToolbarPosition({ x: screenPoint.x, y: screenPoint.y - 48 });
+        const nextX = screenPoint.x;
+        const nextY = screenPoint.y - 48;
+        setToolbarPosition((prev) =>
+          prev && prev.x === nextX && prev.y === nextY ? prev : { x: nextX, y: nextY },
+        );
       }
     } else {
-      setSelectedScriptId(null);
-      setToolbarPosition(null);
+      setSelectedScriptId((prev) => (prev === null ? prev : null));
+      setToolbarPosition((prev) => (prev === null ? prev : null));
     }
   }, [editor]);
 

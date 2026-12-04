@@ -1,7 +1,7 @@
 import { ArrowDownIcon, ArrowUpRightIcon, ImageIcon, VideoCameraIcon } from "@phosphor-icons/react";
-import type { AgentComposerSegment, AgentEvent } from "@repo/shared";
+import type { AgentComposerSegment, AgentEvent, AgentQuestion } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { BerryOrbit } from "@/components/common/berryon-loader";
@@ -13,7 +13,7 @@ import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { useSession } from "@/lib/auth-client";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import { hasUnresolvedAppendInput } from "@/stores/agent-append-queue";
-import { useAgentStore } from "@/stores/use-agent-store";
+import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { AgentEventCards } from "./agent-event-cards";
 import { MessageBubble } from "./agent-message-bubble";
 import { getAgentRetryContent } from "./agent-message-retry";
@@ -30,6 +30,51 @@ const MODE_BADGE_ICONS = {
   image: ImageIcon,
   video: VideoCameraIcon,
 } as const;
+
+const EMPTY_RETRY_CONTENT: AgentComposerSegment[] = [];
+
+type RetrySkill = { title: string; version: string };
+
+const ChatMessageRow = memo(function ChatMessageRow({
+  message,
+  isWorking,
+  retryContent,
+  retrySkill,
+  onRetryMessage,
+  onAnswerQuestion,
+  onCancelQuestion,
+  onRefreshQuestion,
+  busyQuestionId,
+  questionError,
+}: {
+  message: ChatMessage;
+  isWorking: boolean;
+  retryContent: AgentComposerSegment[];
+  retrySkill?: RetrySkill;
+  onRetryMessage: (content: AgentComposerSegment[], skill?: RetrySkill) => Promise<void>;
+  onAnswerQuestion?: (question: AgentQuestion, answer: string | string[]) => void;
+  onCancelQuestion?: (question: AgentQuestion) => void;
+  onRefreshQuestion?: (question: AgentQuestion) => void;
+  busyQuestionId?: string;
+  questionError?: { questionId: string; message: string };
+}) {
+  const handleRetry = useCallback(() => {
+    void onRetryMessage(retryContent, retrySkill);
+  }, [onRetryMessage, retryContent, retrySkill]);
+
+  return (
+    <MessageBubble
+      message={message}
+      isWorking={isWorking}
+      onAnswerQuestion={onAnswerQuestion}
+      onCancelQuestion={onCancelQuestion}
+      onRefreshQuestion={onRefreshQuestion}
+      busyQuestionId={busyQuestionId}
+      questionError={questionError}
+      onRetry={retryContent.length > 0 ? handleRetry : undefined}
+    />
+  );
+});
 
 interface ChatPanelContentProps {
   hasOlderMessages: boolean;
@@ -80,6 +125,37 @@ export function ChatPanelContent({
   const visibleAgentEvents = getVisibleAgentEvents(agentEvents, chatHistory.length > 0);
   const modeContent = CHAT_MODE_CONTENT[chatComposerMode];
   const hasChatContent = chatHistory.length > 0 || visibleAgentEvents.length > 0;
+
+  const ledgerByRunId = useMemo(() => {
+    const map = new Map<string, NonNullable<typeof ledger.data>[number]>();
+    if (!ledger.data) return map;
+    for (const pack of ledger.data) {
+      if (pack.runId) map.set(pack.runId, pack);
+    }
+    return map;
+  }, [ledger.data]);
+
+  // O(N) precomputation of preceding user retry payload + skill so streaming
+  // tokens never trigger O(N²) slice().reverse().find() per message.
+  const retryByIndex = useMemo(() => {
+    let lastUserIndex = -1;
+    let lastUserSkill: RetrySkill | undefined;
+    let lastUserRetryContent: AgentComposerSegment[] = EMPTY_RETRY_CONTENT;
+
+    return chatHistory.map((msg, index) => {
+      const hasQuestion = msg.segments.some((segment) => segment.type === "question");
+      const entry = {
+        retryContent: hasQuestion || lastUserIndex < 0 ? EMPTY_RETRY_CONTENT : lastUserRetryContent,
+        retrySkill: lastUserSkill,
+      };
+      if (msg.role === "user") {
+        lastUserIndex = index;
+        lastUserSkill = msg.segments.find((segment) => segment.type === "skill")?.skill;
+        lastUserRetryContent = getAgentRetryContent(chatHistory, index + 1);
+      }
+      return entry;
+    });
+  }, [chatHistory]);
 
   const updateFollowEnabled = useCallback((enabled: boolean) => {
     followRef.current = enabled;
@@ -350,17 +426,14 @@ export function ChatPanelContent({
       <div ref={scrollRef} onScroll={handleScroll} className="h-full overflow-y-auto px-4 py-4">
         <div ref={contentRef} className="space-y-3">
           {chatHistory.map((msg, index) => {
-            const retryContent = msg.segments.some((segment) => segment.type === "question")
-              ? []
-              : getAgentRetryContent(chatHistory, index);
-            const retrySkill = chatHistory
-              .slice(0, index)
-              .reverse()
-              .find((message) => message.role === "user")
-              ?.segments.find((segment) => segment.type === "skill")?.skill;
+            const { retryContent, retrySkill } = retryByIndex[index] ?? {
+              retryContent: EMPTY_RETRY_CONTENT,
+              retrySkill: undefined,
+            };
             const pack =
-              msg.role === "assistant" &&
-              ledger.data?.find((pack) => pack.runId === msg.run?.runId);
+              msg.role === "assistant" && msg.run?.runId
+                ? ledgerByRunId.get(msg.run.runId)
+                : undefined;
             const message = pack
               ? {
                   ...msg,
@@ -372,22 +445,29 @@ export function ChatPanelContent({
                   ],
                 }
               : msg;
+            const hasQuestionSegment = msg.segments.some((segment) => segment.type === "question");
+            const msgBusyQuestionId = hasQuestionSegment
+              ? questionActions.busyQuestionId
+              : undefined;
+            const msgQuestionError = hasQuestionSegment ? questionActions.questionError : undefined;
             return (
-              <MessageBubble
+              <ChatMessageRow
                 key={msg.id}
                 message={message}
-                {...questionActions}
+                retryContent={retryContent}
+                retrySkill={retrySkill}
+                onRetryMessage={handleRetry}
+                onAnswerQuestion={questionActions.onAnswerQuestion}
+                onCancelQuestion={questionActions.onCancelQuestion}
+                onRefreshQuestion={questionActions.onRefreshQuestion}
+                busyQuestionId={msgBusyQuestionId}
+                questionError={msgQuestionError}
                 isWorking={
                   isWorking &&
                   msg.role === "assistant" &&
                   (activeRequestId
                     ? msg.requestId === activeRequestId
                     : index === chatHistory.length - 1)
-                }
-                onRetry={
-                  retryContent.length > 0
-                    ? () => void handleRetry(retryContent, retrySkill)
-                    : undefined
                 }
               />
             );

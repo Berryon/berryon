@@ -22,7 +22,7 @@ export function isValidSnapshot(data: unknown): data is { document: unknown } {
 
 function CanvasEventHandler() {
   const editor = useEditor();
-  const { cancelUpload } = useAIStore();
+  const cancelUpload = useAIStore((s) => s.cancelUpload);
   useKeyboardShortcuts(editor);
 
   useEffect(() => {

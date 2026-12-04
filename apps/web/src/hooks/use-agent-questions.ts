@@ -84,63 +84,80 @@ export function useAgentQuestions() {
     };
   }, [ownerKey, projectId, userId, hasUnsettledQuestion]);
 
-  const submit = async (question: AgentQuestion, answer?: string | string[]) => {
-    if (!ownerKey || !projectId || !userId || mutation.current?.ownerKey === ownerKey) return;
-    const owner = { projectId, userId };
-    if (!isQuestionOwner(owner)) return;
-    const state = useAgentStore.getState();
-    const stillPending = state.chatHistory.some((message) =>
-      message.segments.some(
-        (segment) =>
-          segment.type === "question" &&
-          segment.question.id === question.id &&
-          segment.question.status === "pending",
-      ),
-    );
-    if (!stillPending || (answer !== undefined && (state.isWorking || !state.editorRef))) return;
+  const submit = useCallback(
+    async (question: AgentQuestion, answer?: string | string[]) => {
+      if (!ownerKey || !projectId || !userId || mutation.current?.ownerKey === ownerKey) return;
+      const owner = { projectId, userId };
+      if (!isQuestionOwner(owner)) return;
+      const state = useAgentStore.getState();
+      const stillPending = state.chatHistory.some((message) =>
+        message.segments.some(
+          (segment) =>
+            segment.type === "question" &&
+            segment.question.id === question.id &&
+            segment.question.status === "pending",
+        ),
+      );
+      if (!stillPending || (answer !== undefined && (state.isWorking || !state.editorRef))) return;
 
-    const attempt = { ownerKey, questionId: question.id };
-    mutation.current = attempt;
-    setSubmitted(attempt);
-    setError(null);
-    try {
-      if (answer !== undefined && state.editorRef) {
-        await answerAgentQuestion(owner, state.editorRef, question, answer);
-      } else {
-        await cancelAgentQuestion(owner, question);
+      const attempt = { ownerKey, questionId: question.id };
+      mutation.current = attempt;
+      setSubmitted(attempt);
+      setError(null);
+      try {
+        if (answer !== undefined && state.editorRef) {
+          await answerAgentQuestion(owner, state.editorRef, question, answer);
+        } else {
+          await cancelAgentQuestion(owner, question);
+        }
+      } catch (failure) {
+        const current = await refreshAgentQuestion(owner, question).catch(() => undefined);
+        if (
+          isQuestionOwner(owner) &&
+          mutation.current === attempt &&
+          (!current || current.question.status === "pending")
+        ) {
+          const staleImage =
+            failure instanceof AgentQuestionError &&
+            failure.status === 409 &&
+            question.question.kind === "image" &&
+            current?.question.status === "pending";
+          setError({
+            ...attempt,
+            message: t(
+              staleImage ? "chat.question.candidateUnavailable" : "chat.question.requestFailed",
+            ),
+          });
+        }
+      } finally {
+        if (isQuestionOwner(owner)) {
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: agentMessageKeys.detail(projectId) }),
+            queryClient.invalidateQueries({ queryKey: agentEventKeys.detail(projectId) }),
+          ]);
+        }
+        if (mutation.current === attempt) {
+          mutation.current = null;
+          setSubmitted(null);
+        }
       }
-    } catch (failure) {
-      const current = await refreshAgentQuestion(owner, question).catch(() => undefined);
-      if (
-        isQuestionOwner(owner) &&
-        mutation.current === attempt &&
-        (!current || current.question.status === "pending")
-      ) {
-        const staleImage =
-          failure instanceof AgentQuestionError &&
-          failure.status === 409 &&
-          question.question.kind === "image" &&
-          current?.question.status === "pending";
-        setError({
-          ...attempt,
-          message: t(
-            staleImage ? "chat.question.candidateUnavailable" : "chat.question.requestFailed",
-          ),
-        });
-      }
-    } finally {
-      if (isQuestionOwner(owner)) {
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: agentMessageKeys.detail(projectId) }),
-          queryClient.invalidateQueries({ queryKey: agentEventKeys.detail(projectId) }),
-        ]);
-      }
-      if (mutation.current === attempt) {
-        mutation.current = null;
-        setSubmitted(null);
-      }
-    }
-  };
+    },
+    [ownerKey, projectId, queryClient, t, userId],
+  );
+
+  const onAnswerQuestion = useCallback(
+    (question: AgentQuestion, answer: string | string[]) => {
+      void submit(question, answer);
+    },
+    [submit],
+  );
+
+  const onCancelQuestion = useCallback(
+    (question: AgentQuestion) => {
+      void submit(question);
+    },
+    [submit],
+  );
 
   const refreshStaleImage = useCallback(
     (question: AgentQuestion) => {
@@ -161,9 +178,8 @@ export function useAgentQuestions() {
   );
 
   return {
-    onAnswerQuestion: (question: AgentQuestion, answer: string | string[]) =>
-      void submit(question, answer),
-    onCancelQuestion: (question: AgentQuestion) => void submit(question),
+    onAnswerQuestion,
+    onCancelQuestion,
     onRefreshQuestion: refreshStaleImage,
     questionError: error?.ownerKey === ownerKey ? error : undefined,
     busyQuestionId: submitted?.ownerKey === ownerKey ? submitted.questionId : undefined,

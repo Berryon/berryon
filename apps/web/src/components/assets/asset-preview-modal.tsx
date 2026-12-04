@@ -360,12 +360,8 @@ export function AssetPreviewModal({
         </DialogContent>
       </Dialog>
 
-      {asset ? (
-        <MoveToFolderDialog
-          open={moveDialogOpen}
-          onClose={() => setMoveDialogOpen(false)}
-          assetIds={[asset.id]}
-        />
+      {asset && moveDialogOpen ? (
+        <MoveToFolderDialog open onClose={() => setMoveDialogOpen(false)} assetIds={[asset.id]} />
       ) : null}
     </>
   );

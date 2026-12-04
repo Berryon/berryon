@@ -39,6 +39,7 @@ function createMediaLabelRuntime(readonly = false) {
     require: (name: string) => {
       if (name === "react")
         return {
+          memo: (component: unknown) => component,
           useState: (value: unknown) => hook("state", [value, () => {}]),
           useRef: () => hook("ref", { current: null }),
           useEffect: () => hook("effect", undefined),
@@ -69,17 +70,19 @@ test("media label accepts a formal model display name", () => {
   assert.match(mediaLabelSource, /getModelDisplayName\(normalizedModelId\)/);
 });
 
-test("media label keeps model information on the right at the same zoom scale", () => {
+test("media label keeps model information on the right at CSS zoom-invariant scale without per-zoom re-renders or backdrop-filter", () => {
   assert.match(mediaLabelSource, /justify-between/);
-  assert.match(mediaLabelSource, /style=\{\{ fontSize: `\$\{fontSize\}px`/);
+  assert.match(mediaLabelSource, /--canvas-inv-zoom/);
+  assert.match(mediaLabelSource, /style=\{\{ fontSize: FONT_SIZE/);
   assert.match(mediaLabelSource, /zIndex: 2/);
-  assert.match(mediaLabelSource, /backdropFilter/);
+  assert.doesNotMatch(mediaLabelSource, /editor\.getZoomLevel/);
+  assert.doesNotMatch(mediaLabelSource, /backdropFilter/);
 });
 
 test("media label renders model information as a compact badge with an icon", () => {
   assert.match(mediaLabelSource, /getModelIcon/);
   assert.match(mediaLabelSource, /ModelIcon/);
-  assert.match(mediaLabelSource, /modelIconSize = 10 \* inverseZoom/);
+  assert.match(mediaLabelSource, /MODEL_ICON_SIZE = "calc\(10px \* var\(--canvas-inv-zoom, 1\)\)"/);
   assert.match(mediaLabelSource, /aria-hidden="true"/);
   assert.match(
     mediaLabelSource,

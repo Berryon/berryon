@@ -479,6 +479,7 @@ test("the radius field preserves scaled corners, saves valid changes and leaves 
 
 test("styled contain images retain the complete background frame in rendering and export", async () => {
   const { styledImageContent, BerryonImageShapeUtil } = loadModule("./image-shape-util.tsx", {
+    react: { memo: (fn: unknown) => fn },
     "@repo/shared": { layerMetadataSchema, roundedRectPath },
     tldraw: {
       ImageShapeUtil: class {

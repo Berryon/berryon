@@ -1,7 +1,7 @@
 import { EditorContent } from "@tiptap/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useEditor, useReadonly, useValue } from "tldraw";
+import { type TLShapeId, useEditor, useReadonly, useValue } from "tldraw";
 import { handleEmbeddedCanvasWheel } from "@/lib/canvas-embedded-wheel";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { isComposingKey } from "@/lib/ime-keyboard";
@@ -16,7 +16,37 @@ interface ScriptShapeComponentProps {
   shape: TLScriptShape;
 }
 
-export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
+/** Mount ProseMirror/TipTap ONLY when this script card is actively selected (not on every idle card). */
+function ActiveScriptEditor({
+  shapeId,
+  content,
+  onUpdate,
+}: {
+  shapeId: TLShapeId;
+  content: string;
+  onUpdate: (markdown: string) => void;
+}) {
+  const tiptapEditor = useScriptEditor({
+    content,
+    editable: true,
+    onUpdate,
+  });
+
+  useEffect(() => {
+    if (tiptapEditor) {
+      scriptEditorMap.set(shapeId, tiptapEditor);
+    }
+    return () => {
+      scriptEditorMap.delete(shapeId);
+    };
+  }, [tiptapEditor, shapeId]);
+
+  return <EditorContent editor={tiptapEditor} />;
+}
+
+export const ScriptShapeComponent = memo(function ScriptShapeComponent({
+  shape,
+}: ScriptShapeComponentProps) {
   const tldrawEditor = useEditor();
   const isReadonly = useReadonly();
   const { t } = useTranslation("canvas");
@@ -94,11 +124,7 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
     }
   }, [isReadonly, shape.id, shape.type, title, titleValue, tldrawEditor]);
 
-  const tiptapEditor = useScriptEditor({
-    content,
-    editable: isSelected && !isReadonly,
-    onUpdate: handleContentUpdate,
-  });
+  const mountTipTap = isSelected && !isReadonly;
 
   useEffect(() => {
     if (previousContentRef.current === content || isReadonly) return;
@@ -118,23 +144,6 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
     return () => cancelAnimationFrame(frame);
   }, [content, h, isReadonly, shape.id, shape.type, tldrawEditor]);
 
-  // Register/unregister tiptap editor in global map for toolbar access
-  useEffect(() => {
-    if (tiptapEditor && !isReadonly) {
-      scriptEditorMap.set(shape.id, tiptapEditor);
-    }
-    return () => {
-      scriptEditorMap.delete(shape.id);
-    };
-  }, [isReadonly, tiptapEditor, shape.id]);
-
-  // Blur tiptap when deselected
-  useEffect(() => {
-    if (!isSelected && tiptapEditor?.isFocused) {
-      tiptapEditor.commands.blur();
-    }
-  }, [isSelected, tiptapEditor]);
-
   const displayTitle = title?.trim() || t("scriptShape.untitled");
 
   return (
@@ -143,10 +152,10 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
         width: w,
         height: h,
         pointerEvents: "all",
-        background: "rgba(20, 20, 24, 0.88)",
+        background: "rgba(20, 20, 24, 0.94)",
         boxShadow: "0 24px 48px -20px rgba(0, 0, 0, 0.75), 0 1px 0 rgba(255,255,255,0.03) inset",
       }}
-      className="tl-shape-content flex flex-col overflow-hidden rounded-xl border border-border backdrop-blur-xl"
+      className="tl-shape-content flex flex-col overflow-hidden rounded-xl border border-border"
     >
       {/* Scene header — in-card, screenplay style */}
       <div
@@ -214,15 +223,24 @@ export function ScriptShapeComponent({ shape }: ScriptShapeComponentProps) {
               ? undefined
               : (e) => {
                   // Click on empty area (not on tiptap content) → focus editor at end
-                  if (isSelected && tiptapEditor && e.target === e.currentTarget) {
-                    tiptapEditor.commands.focus("end");
+                  const activeEditor = scriptEditorMap.get(shape.id);
+                  if (isSelected && activeEditor && e.target === e.currentTarget) {
+                    activeEditor.commands.focus("end");
                   }
                 }
           }
         >
-          <EditorContent editor={tiptapEditor} />
+          {mountTipTap ? (
+            <ActiveScriptEditor
+              shapeId={shape.id}
+              content={content}
+              onUpdate={handleContentUpdate}
+            />
+          ) : (
+            <div className="ProseMirror whitespace-pre-wrap wrap-break-word">{content}</div>
+          )}
         </div>
       </InteractiveZone>
     </div>
   );
-}
+});

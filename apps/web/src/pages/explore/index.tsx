@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ExploreMasonryGrid } from "@/components/explore/explore-masonry-grid";
 import { AppContentShell } from "@/components/layout/app-content-shell";
@@ -24,6 +24,7 @@ export function ExplorePage() {
   const { data, isPending, isError, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useInfiniteExploreWorks(listParams);
   const works = useMemo(() => data?.pages.flatMap((page) => page.works) ?? [], [data]);
+  const deferredWorks = useDeferredValue(works);
   const handleLoadMore = useCallback(() => {
     void fetchNextPage();
   }, [fetchNextPage]);
@@ -85,7 +86,7 @@ export function ExplorePage() {
         </div>
 
         <ExploreMasonryGrid
-          works={works}
+          works={deferredWorks}
           loading={isPending}
           error={isError}
           loadingLabel={t("explore.page.loading")}

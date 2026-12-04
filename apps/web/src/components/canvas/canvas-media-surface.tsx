@@ -5,7 +5,7 @@ import { type TLShapeId, useEditor, useValue } from "tldraw";
 import { Button } from "@/components/ui/button";
 import { useCanvasMediaPreview } from "./canvas-media-preview";
 import { getCanvasMediaTarget } from "./canvas-media-target";
-import { useMediaControlsLayout } from "./use-media-controls-layout";
+import { useMediaControlsLayoutMode } from "./use-media-controls-layout";
 
 export function CanvasMediaSurface({
   shapeId,
@@ -19,7 +19,7 @@ export function CanvasMediaSurface({
   const editor = useEditor();
   const media = useCanvasMediaPreview();
   const { t } = useTranslation("canvas");
-  const { scale, layout } = useMediaControlsLayout(shapeId);
+  const layout = useMediaControlsLayoutMode(shapeId);
   const selected = useValue(
     "media selected",
     () => editor.getSelectedShapeIds().includes(shapeId),
@@ -45,7 +45,7 @@ export function CanvasMediaSurface({
           title={t("imagePreview.open")}
           className="absolute right-1 top-1 h-8 w-8 rounded-md bg-black/55 text-white opacity-0 hover:bg-black/75 hover:text-white focus:opacity-100 group-hover/media:opacity-100 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
           style={{
-            transform: `scale(${scale})`,
+            transform: "scale(var(--canvas-inv-zoom, 1))",
             transformOrigin: "top right",
             opacity: selected ? 1 : undefined,
           }}

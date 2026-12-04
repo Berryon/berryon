@@ -1,8 +1,14 @@
 import { CopyIcon, WarningIcon } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { type TLComponents, type TLEditorComponents, useEditor, useReadonly } from "tldraw";
+import {
+  type TLComponents,
+  type TLEditorComponents,
+  useEditor,
+  useReadonly,
+  useValue,
+} from "tldraw";
 import { Button } from "@/components/ui/button";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { safeDeleteShape } from "@/lib/safe-tldraw";
@@ -62,13 +68,11 @@ const ShapeErrorFallback: NonNullable<TLEditorComponents["ShapeErrorFallback"]> 
   const { t: tCommon } = useTranslation("common");
   const editor = useEditor();
   const isReadonly = useReadonly();
-  const [hasSelection, setHasSelection] = useState(() => editor.getSelectedShapeIds().length > 0);
-
-  useEffect(() => {
-    return editor.store.listen(() => {
-      setHasSelection(editor.getSelectedShapeIds().length > 0);
-    });
-  }, [editor]);
+  const hasSelection = useValue(
+    "shape error fallback has selection",
+    () => editor.getSelectedShapeIds().length > 0,
+    [editor],
+  );
 
   useEffect(() => {
     const message = error instanceof Error ? error.message : String(error);

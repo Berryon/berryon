@@ -166,6 +166,14 @@ const uiComponents: Partial<TLUiComponents> = {
 };
 
 const customTools = [StickyNoteTool];
+const TLDRAW_OPTIONS = { createTextOnCanvasDoubleClick: false } as const;
+const TLDRAW_COMPONENTS = {
+  InFrontOfTheCanvas,
+  OnTheCanvas: ImagePinCanvasLayer,
+  LoadingScreen,
+  ...tldrawErrorComponents,
+  ...uiComponents,
+};
 
 export function TldrawCanvas({
   deliverablesEnabled = false,
@@ -184,7 +192,7 @@ export function TldrawCanvas({
   brandContext = null,
   brandBindingStatus = "checking",
 }: TldrawCanvasProps) {
-  const { setProjectId } = useAIStore();
+  const setProjectId = useAIStore((state) => state.setProjectId);
   const setGenerationTaskProjectId = useGenerationTaskStore((state) => state.setProjectId);
   const { resolvedTheme } = useTheme();
   // Descendant namespace loading must suspend before tldraw mounts. Suspending its
@@ -285,6 +293,29 @@ export function TldrawCanvas({
       const unsubscribeGroupProtection = registerGroupDeleteProtection(editor);
 
       const container = editor.getContainer();
+      // Sync canvas zoom into CSS custom properties via RAF so MediaLabel & media controls
+      // stay zoom-invariant across 100+ shapes with ZERO React re-renders per zoom frame.
+      let lastAppliedZoom = -1;
+      let zoomRafId = 0;
+      const syncZoomVars = () => {
+        zoomRafId = 0;
+        const zoom = editor.getZoomLevel();
+        if (zoom === lastAppliedZoom || !(zoom > 0)) return;
+        lastAppliedZoom = zoom;
+        const invZoom = 1 / zoom;
+        container.style.setProperty("--canvas-zoom", String(zoom));
+        container.style.setProperty("--canvas-inv-zoom", String(invZoom));
+      };
+      syncZoomVars();
+      const unsubscribeZoom = editor.store.listen(
+        () => {
+          if (editor.getZoomLevel() !== lastAppliedZoom && zoomRafId === 0) {
+            zoomRafId = requestAnimationFrame(syncZoomVars);
+          }
+        },
+        { scope: "session" },
+      );
+
       const focusOnCanvasInteraction = (event: Event) => {
         const target = event.target;
         if (!(target instanceof Element) || !target.closest(".tl-canvas")) return;
@@ -377,6 +408,8 @@ export function TldrawCanvas({
       });
 
       return () => {
+        if (zoomRafId) cancelAnimationFrame(zoomRafId);
+        unsubscribeZoom();
         container.removeEventListener("pointerdown", focusOnCanvasInteraction, true);
         container.removeEventListener("wheel", focusOnCanvasInteraction, true);
         unsubscribeChanges();
@@ -472,6 +505,10 @@ export function TldrawCanvas({
   const { theme: canvasBackgroundTheme } = useCanvasBackgroundTheme();
   usePreventBrowserZoom(containerElement);
 
+  const handleStarterSeedReady = useCallback(() => {
+    setStarterSeedReadyKey(starterSeedKey);
+  }, [starterSeedKey]);
+
   const isAgentPanelOpen = useAgentStore((s) => s.isOpen);
   const agentPanelWidth = useAgentStore((s) => s.agentPanelWidth);
   const canvasBackgroundStyle = {
@@ -494,21 +531,15 @@ export function TldrawCanvas({
           assetUrls={canvasAssetUrls}
           shapeUtils={canvasShapeUtils}
           tools={customTools}
-          options={{ createTextOnCanvasDoubleClick: false }}
-          components={{
-            InFrontOfTheCanvas,
-            OnTheCanvas: ImagePinCanvasLayer,
-            LoadingScreen,
-            ...tldrawErrorComponents,
-            ...uiComponents,
-          }}
+          options={TLDRAW_OPTIONS}
+          components={TLDRAW_COMPONENTS}
           onMount={handleMount}
         >
           <CanvasMediaPreviewHost />
           <CanvasInner
             key={starterSeedKey}
             canvasData={canvasData}
-            onStarterSeedReady={() => setStarterSeedReadyKey(starterSeedKey)}
+            onStarterSeedReady={handleStarterSeedReady}
           />
           {deliverablesEnabled && starterSeedReadyKey === starterSeedKey && (
             <CanvasDeliveries projectId={projectId} />

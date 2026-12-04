@@ -14,13 +14,11 @@ import { getCanvasReferenceImage } from "./chat-composer-references";
 export function PickRefImageOverlay() {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const {
-    pickRefImageMode,
-    pickTargetTableId,
-    pickRefImageTarget,
-    onPickRefForGeneration,
-    exitPickRefImageMode,
-  } = useAIStore();
+  const pickRefImageMode = useAIStore((s) => s.pickRefImageMode);
+  const pickTargetTableId = useAIStore((s) => s.pickTargetTableId);
+  const pickRefImageTarget = useAIStore((s) => s.pickRefImageTarget);
+  const onPickRefForGeneration = useAIStore((s) => s.onPickRefForGeneration);
+  const exitPickRefImageMode = useAIStore((s) => s.exitPickRefImageMode);
 
   // Exit pick mode on Escape
   useEffect(() => {

@@ -5,6 +5,7 @@
  */
 
 import { type EditableLayer, layerMetadataSchema, roundedRectPath } from "@repo/shared";
+import { memo, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { SvgExportContext, TLImageShape } from "tldraw";
 import {
@@ -13,6 +14,7 @@ import {
   useEditor,
   useImageOrVideoAsset,
   useReadonly,
+  useValue,
 } from "tldraw";
 import { CanvasMediaSurface } from "@/components/canvas/canvas-media-surface";
 import { usesNativeImageEditing } from "@/components/canvas/media-interaction-policy";
@@ -21,6 +23,7 @@ import { ShapeMediaPlaceholder } from "@/components/canvas/shape-media-placehold
 import { Skeleton } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
+import { buildCdnImageUrl } from "./cdn-transform";
 import { readGenerationBinding, sanitizeSerializableMeta } from "./generation-binding";
 import type { ImageMeta } from "./image-assets";
 import { PLACEHOLDER_IMAGE } from "./image-assets-helpers";
@@ -155,7 +158,21 @@ export class BerryonImageShapeUtil extends ImageShapeUtil {
   }
 }
 
-function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: string }) {
+function isAnimatedGifUrl(url: string): boolean {
+  try {
+    return new URL(url).pathname.toLowerCase().endsWith(".gif");
+  } catch {
+    return url.toLowerCase().endsWith(".gif");
+  }
+}
+
+const BerryonImageComponent = memo(function BerryonImageComponent({
+  shape,
+  name,
+}: {
+  shape: TLImageShape;
+  name: string;
+}) {
   const editor = useEditor();
   const isReadonly = useReadonly();
   const meta = shape.meta as ImageMeta;
@@ -167,14 +184,17 @@ function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: str
 
   const imageUrl = url === PLACEHOLDER_IMAGE ? null : url;
 
-  const handleRename = (newName: string) => {
-    if (isReadonly) return;
-    editor.updateShape({
-      id: shape.id,
-      type: shape.type,
-      meta: sanitizeSerializableMeta({ ...shape.meta, name: newName }),
-    });
-  };
+  const handleRename = useCallback(
+    (newName: string) => {
+      if (isReadonly) return;
+      editor.updateShape({
+        id: shape.id,
+        type: shape.type,
+        meta: sanitizeSerializableMeta({ ...shape.meta, name: newName }),
+      });
+    },
+    [editor, isReadonly, shape.id, shape.meta, shape.type],
+  );
 
   return (
     <div style={{ position: "relative", width: shape.props.w, height: shape.props.h }}>
@@ -192,13 +212,45 @@ function BerryonImageComponent({ shape, name }: { shape: TLImageShape; name: str
       <CanvasImageBytes key={imageUrl} shape={shape} url={imageUrl} />
     </div>
   );
-}
+});
 
-function CanvasImageBytes({ shape, url }: { shape: TLImageShape; url: string | null }) {
+const CanvasImageBytes = memo(function CanvasImageBytes({
+  shape,
+  url,
+}: {
+  shape: TLImageShape;
+  url: string | null;
+}) {
+  const editor = useEditor();
   const { t } = useTranslation("canvas");
   const { imgRef, attempt, state, retryLoad } = useMediaLoadState();
   const meta = shape.meta as ImageMeta;
   const status = imageDisplayState(meta.source, readGenerationBinding(meta)?.status, state);
+
+  // Coarse 3-tier LOD bucket (0 = 640px, 1 = 1280px, 2 = full original) with monotonic upgrade
+  // so zoomed-out boards avoid decoding multi-MB 4K originals while zooming in upgrades seamlessly.
+  const lodTier = useValue("image lod tier", () => {
+    const dpr = typeof window !== "undefined" ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+    const screenPx = Math.max(shape.props.w, shape.props.h) * editor.getZoomLevel() * dpr;
+    if (screenPx <= 520) return 0;
+    if (screenPx <= 1100) return 1;
+    return 2;
+  }, [editor, shape.props.h, shape.props.w]);
+  const highestTierRef = useRef(lodTier);
+  if (lodTier > highestTierRef.current) {
+    highestTierRef.current = lodTier;
+  }
+  const effectiveTier = highestTierRef.current;
+
+  let displayUrl = url;
+  if (url && !shape.props.crop && !isAnimatedGifUrl(url)) {
+    if (effectiveTier === 0) {
+      displayUrl = buildCdnImageUrl(url, { preset: "previewCard" });
+    } else if (effectiveTier === 1) {
+      displayUrl = buildCdnImageUrl(url, { preset: "preview" });
+    }
+  }
+
   if (meta.deliverableId && !meta.imageId) {
     return (
       <ShapeMediaPlaceholder
@@ -221,12 +273,13 @@ function CanvasImageBytes({ shape, url }: { shape: TLImageShape; url: string | n
       }}
     >
       {/* Image is always in DOM for preloading, hidden until loaded */}
-      {url && (
+      {displayUrl && (
         <CdnImage
           key={attempt}
           ref={imgRef}
-          src={url}
+          src={displayUrl}
           alt=""
+          decoding="async"
           style={{
             width: "100%",
             height: "100%",
@@ -283,4 +336,4 @@ function CanvasImageBytes({ shape, url }: { shape: TLImageShape; url: string | n
       )}
     </div>
   );
-}
+});

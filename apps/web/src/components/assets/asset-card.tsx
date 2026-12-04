@@ -10,7 +10,7 @@ import {
   TextAaIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
-import { useRef, useState } from "react";
+import { memo, useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { BerryonLoader } from "@/components/common/berryon-loader";
@@ -52,7 +52,11 @@ function downloadFile(url: string, filename: string) {
     });
 }
 
-export function AssetCard({ asset, onAddAssetToCanvas, onUsePrompt }: AssetCardProps) {
+export const AssetCard = memo(function AssetCard({
+  asset,
+  onAddAssetToCanvas,
+  onUsePrompt,
+}: AssetCardProps) {
   const { t } = useTranslation("assets");
 
   // Per-card selection state — only re-renders this card
@@ -68,7 +72,9 @@ export function AssetCard({ asset, onAddAssetToCanvas, onUsePrompt }: AssetCardP
   const [isAdding, setIsAdding] = useState(false);
 
   const [moveDialogOpen, setMoveDialogOpen] = useState(false);
+  const [hasMountedMoveDialog, setHasMountedMoveDialog] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [hasMountedPreview, setHasMountedPreview] = useState(false);
   const previewTriggerRef = useRef<HTMLButtonElement>(null);
   const moreTriggerRef = useRef<HTMLButtonElement>(null);
 
@@ -119,6 +125,10 @@ export function AssetCard({ asset, onAddAssetToCanvas, onUsePrompt }: AssetCardP
       setIsAdding(false);
     }
   };
+
+  const handleClosePreview = useCallback(() => {
+    setPreviewOpen(false);
+  }, []);
 
   const isPrompt = asset.type === "prompt";
   const hasFile = asset.type === "image" || asset.type === "video";
@@ -259,7 +269,12 @@ export function AssetCard({ asset, onAddAssetToCanvas, onUsePrompt }: AssetCardP
                     <PencilSimpleIcon className="h-4 w-4" />
                     {t("card.actions.rename")}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setMoveDialogOpen(true)}>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setHasMountedMoveDialog(true);
+                      setMoveDialogOpen(true);
+                    }}
+                  >
                     <FolderSimpleIcon className="h-4 w-4" />
                     {t("card.actions.moveTo")}
                   </DropdownMenuItem>
@@ -292,6 +307,7 @@ export function AssetCard({ asset, onAddAssetToCanvas, onUsePrompt }: AssetCardP
                 )}
                 onClick={(e) => {
                   e.stopPropagation();
+                  setHasMountedPreview(true);
                   setPreviewOpen(true);
                 }}
               >
@@ -307,21 +323,25 @@ export function AssetCard({ asset, onAddAssetToCanvas, onUsePrompt }: AssetCardP
         </div>
       </div>
 
-      {/* Move-to-folder dialog */}
-      <MoveToFolderDialog
-        open={moveDialogOpen}
-        onClose={() => setMoveDialogOpen(false)}
-        assetIds={[asset.id]}
-      />
+      {/* Move-to-folder dialog (lazy-mounted on first open to avoid N idle Dialog roots per grid) */}
+      {hasMountedMoveDialog ? (
+        <MoveToFolderDialog
+          open={moveDialogOpen}
+          onClose={() => setMoveDialogOpen(false)}
+          assetIds={[asset.id]}
+        />
+      ) : null}
 
-      {/* Preview modal */}
-      <AssetPreviewModal
-        asset={previewOpen ? asset : null}
-        triggerRef={previewTriggerRef}
-        onAddAssetToCanvas={onAddAssetToCanvas}
-        onUsePrompt={onUsePrompt}
-        onClose={() => setPreviewOpen(false)}
-      />
+      {/* Preview modal (lazy-mounted on first open; stays mounted so Radix handles close focus cleanly) */}
+      {hasMountedPreview ? (
+        <AssetPreviewModal
+          asset={previewOpen ? asset : null}
+          triggerRef={previewTriggerRef}
+          onAddAssetToCanvas={onAddAssetToCanvas}
+          onUsePrompt={onUsePrompt}
+          onClose={handleClosePreview}
+        />
+      ) : null}
     </>
   );
-}
+});

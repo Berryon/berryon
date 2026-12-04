@@ -53,7 +53,10 @@ function setup({
       isPending: pending,
     }),
     useTranslation: () => ({ t: (key: string) => key }),
-    useAIStore: Object.assign(() => aiState, { getState: () => aiState }),
+    useAIStore: Object.assign(
+      (select?: (store: typeof aiState) => unknown) => (select ? select(aiState) : aiState),
+      { getState: () => aiState },
+    ),
     useGenerationTaskStore: (select: (store: typeof taskStore) => unknown) => select(taskStore),
     useRef: (current: unknown) => ({ current }),
     promptFirstPurchase: async (id: string) => {

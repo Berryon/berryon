@@ -14,16 +14,42 @@ interface UploadingShapeInfo {
   task?: UploadTask;
 }
 
+function sameUploadingShapes(a: UploadingShapeInfo[], b: UploadingShapeInfo[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i];
+    const y = b[i];
+    if (
+      x.id !== y.id ||
+      x.screenX !== y.screenX ||
+      x.screenY !== y.screenY ||
+      x.screenWidth !== y.screenWidth ||
+      x.screenHeight !== y.screenHeight ||
+      x.task !== y.task
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function UploadingOverlay() {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const { uploadTasks, retryUpload, cancelUpload } = useAIStore();
+  const uploadTasks = useAIStore((s) => s.uploadTasks);
+  const retryUpload = useAIStore((s) => s.retryUpload);
+  const cancelUpload = useAIStore((s) => s.cancelUpload);
   const [uploadingShapes, setUploadingShapes] = useState<UploadingShapeInfo[]>([]);
+  const hasUploadTasks = uploadTasks.size > 0;
 
   // Find all shapes that are currently uploading
   const updateUploadingShapes = useCallback(() => {
-    const allShapes = editor.getCurrentPageShapes();
+    if (uploadTasks.size === 0) {
+      setUploadingShapes((prev) => (prev.length === 0 ? prev : []));
+      return;
+    }
 
+    const allShapes = editor.getCurrentPageShapes();
     const uploading: UploadingShapeInfo[] = [];
 
     for (const shape of allShapes) {
@@ -53,21 +79,18 @@ export function UploadingOverlay() {
       }
     }
 
-    setUploadingShapes(uploading);
+    setUploadingShapes((prev) => (sameUploadingShapes(prev, uploading) ? prev : uploading));
   }, [editor, uploadTasks]);
 
-  // Listen for store changes and camera changes
+  // Only subscribe to tldraw store updates while there are active upload tasks.
+  // Eliminates O(N) shape scans + empty-array setState on every pointer move during normal editing.
   useEffect(() => {
     updateUploadingShapes();
+    if (!hasUploadTasks) return;
 
-    const disposables = [editor.store.listen(() => updateUploadingShapes())];
-
-    return () => {
-      for (const dispose of disposables) {
-        dispose();
-      }
-    };
-  }, [editor, updateUploadingShapes]);
+    const dispose = editor.store.listen(() => updateUploadingShapes());
+    return () => dispose();
+  }, [editor, hasUploadTasks, updateUploadingShapes]);
 
   // Handle retry
   const handleRetry = useCallback(

@@ -53,27 +53,37 @@ export function ShapeInfoButton() {
     staleTime: 60_000,
   });
 
+  // Only poll dragging state while an image/video shape is selected.
   useEffect(() => {
-    const interval = setInterval(() => {
-      setIsDragging(editor.inputs.isDragging);
-    }, 50);
+    if (!shapeId) {
+      setIsDragging(false);
+      return;
+    }
+    const checkDragging = () => {
+      const next = editor.inputs.isDragging;
+      setIsDragging((prev) => (prev === next ? prev : next));
+    };
+    checkDragging();
+    const interval = setInterval(checkDragging, 50);
     return () => clearInterval(interval);
-  }, [editor]);
+  }, [editor, shapeId]);
 
   const updatePosition = useCallback(() => {
     const selected = editor.getSelectedShapes();
     const shape = selected[0];
     if (selected.length !== 1 || (shape.type !== "image" && shape.type !== "video")) {
-      setShapeId(null);
-      setPosition(null);
+      setShapeId((prev) => (prev === null ? prev : null));
+      setPosition((prev) => (prev === null ? prev : null));
       return;
     }
-    setShapeId(shape.id);
+    setShapeId((prev) => (prev === shape.id ? prev : shape.id));
     const bounds = editor.getShapePageBounds(shape.id);
     if (!bounds) return;
     const topLeft = editor.pageToScreen({ x: bounds.x, y: bounds.y });
     const topRight = editor.pageToScreen({ x: bounds.x + bounds.w, y: bounds.y });
-    setPosition({ x: topLeft.x, y: topLeft.y });
+    setPosition((prev) =>
+      prev && prev.x === topLeft.x && prev.y === topLeft.y ? prev : { x: topLeft.x, y: topLeft.y },
+    );
 
     // Scale the info button so its footprint on the shape stays roughly
     // constant across zoom levels. Below the hide threshold we signal with
@@ -92,7 +102,7 @@ export function ShapeInfoButton() {
       const targetPx = shapeScreenWidth * 0.16;
       nextScale = Math.max(MIN_SCALE, Math.min(1, targetPx / BUTTON_SIZE));
     }
-    setScale(nextScale);
+    setScale((prev) => (prev === nextScale ? prev : nextScale));
   }, [editor]);
 
   useEffect(() => {

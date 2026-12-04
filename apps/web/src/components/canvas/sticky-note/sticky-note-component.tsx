@@ -1,6 +1,6 @@
 import { EditorContent } from "@tiptap/react";
-import { useCallback, useEffect, useRef } from "react";
-import { useEditor, useReadonly, useValue } from "tldraw";
+import { memo, useCallback, useEffect, useRef } from "react";
+import { type TLShapeId, useEditor, useReadonly, useValue } from "tldraw";
 import { handleEmbeddedCanvasWheel } from "@/lib/canvas-embedded-wheel";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { STICKY_NOTE_COLORS } from "@/lib/shapes/sticky-note/sticky-note-colors";
@@ -13,62 +13,98 @@ interface StickyNoteShapeComponentProps {
   shape: TLStickyNoteShape;
 }
 
-export function StickyNoteShapeComponent({ shape }: StickyNoteShapeComponentProps) {
-  const tldrawEditor = useEditor();
-  const isReadonly = useReadonly();
-  const { w, h, color, content, fontSize } = shape.props;
-  const colorDef = STICKY_NOTE_COLORS[color] ?? STICKY_NOTE_COLORS.yellow;
-  const contentRef = useRef<HTMLDivElement>(null);
-
-  const isEditing = useValue("isEditing", () => tldrawEditor.getEditingShapeId() === shape.id, [
-    tldrawEditor,
-    shape.id,
-  ]);
-
-  const handleContentUpdate = useCallback(
-    (markdown: string) => {
-      if (isReadonly) return;
-      tldrawEditor.updateShape<TLStickyNoteShape>({
-        id: shape.id,
-        type: shape.type,
-        props: { content: markdown },
-      });
-      requestCanvasSave();
-    },
-    [isReadonly, tldrawEditor, shape.id, shape.type],
-  );
-
+/**
+ * Mount ProseMirror/TipTap ONLY while a sticky note is actively being edited (or selected for
+ * toolbar formatting). Idle notes on the board render lightweight DOM with zero editor instances.
+ */
+function ActiveStickyNoteEditor({
+  shapeId,
+  content,
+  editable,
+  isEditing,
+  onUpdate,
+}: {
+  shapeId: TLShapeId;
+  content: string;
+  editable: boolean;
+  isEditing: boolean;
+  onUpdate: (markdown: string) => void;
+}) {
   const tiptapEditor = useStickyNoteEditor({
     content,
-    editable: isEditing && !isReadonly,
-    onUpdate: handleContentUpdate,
+    editable,
+    onUpdate,
   });
 
-  // Register/unregister tiptap editor in global map for toolbar access
   useEffect(() => {
-    if (tiptapEditor && !isReadonly) {
-      stickyNoteEditorMap.set(shape.id, tiptapEditor);
+    if (tiptapEditor) {
+      stickyNoteEditorMap.set(shapeId, tiptapEditor);
     }
     return () => {
-      stickyNoteEditorMap.delete(shape.id);
+      stickyNoteEditorMap.delete(shapeId);
     };
-  }, [isReadonly, tiptapEditor, shape.id]);
+  }, [tiptapEditor, shapeId]);
 
-  // Blur tiptap when no longer editing
   useEffect(() => {
     if (!isEditing && tiptapEditor?.isFocused) {
       tiptapEditor.commands.blur();
     }
   }, [isEditing, tiptapEditor]);
 
-  // Auto-focus when entering edit mode
   useEffect(() => {
-    if (isEditing && !isReadonly && tiptapEditor && !tiptapEditor.isFocused) {
+    if (isEditing && editable && tiptapEditor && !tiptapEditor.isFocused) {
       requestAnimationFrame(() => {
         tiptapEditor.commands.focus("end");
       });
     }
-  }, [isEditing, isReadonly, tiptapEditor]);
+  }, [isEditing, editable, tiptapEditor]);
+
+  return <EditorContent editor={tiptapEditor} />;
+}
+
+export const StickyNoteShapeComponent = memo(function StickyNoteShapeComponent({
+  shape,
+}: StickyNoteShapeComponentProps) {
+  const tldrawEditor = useEditor();
+  const isReadonly = useReadonly();
+  const { w, h, color, content, fontSize } = shape.props;
+  const colorDef = STICKY_NOTE_COLORS[color] ?? STICKY_NOTE_COLORS.yellow;
+  const contentRef = useRef<HTMLDivElement>(null);
+  const dirtyWhileEditingRef = useRef(false);
+
+  const isEditing = useValue("isEditing", () => tldrawEditor.getEditingShapeId() === shape.id, [
+    tldrawEditor,
+    shape.id,
+  ]);
+  const isSelected = useValue(
+    "sticky selected",
+    () => tldrawEditor.getSelectedShapeIds().includes(shape.id),
+    [tldrawEditor, shape.id],
+  );
+  const mountTipTap = !isReadonly && (isEditing || isSelected);
+
+  // Never fire an immediate full-snapshot PATCH on every keystroke; tldraw's debounced
+  // autosave persists edits and exiting edit mode flushes any pending dirty edit.
+  const handleContentUpdate = useCallback(
+    (markdown: string) => {
+      if (isReadonly) return;
+      dirtyWhileEditingRef.current = true;
+      tldrawEditor.updateShape<TLStickyNoteShape>({
+        id: shape.id,
+        type: shape.type,
+        props: { content: markdown },
+      });
+    },
+    [isReadonly, tldrawEditor, shape.id, shape.type],
+  );
+
+  // Flush save once when finishing an editing session with changes.
+  useEffect(() => {
+    if (!isEditing && dirtyWhileEditingRef.current) {
+      dirtyWhileEditingRef.current = false;
+      requestCanvasSave(undefined, true);
+    }
+  }, [isEditing]);
 
   // Capture wheel only while editing and while the note can scroll internally.
   useEffect(() => {
@@ -108,15 +144,26 @@ export function StickyNoteShapeComponent({ shape }: StickyNoteShapeComponentProp
             isReadonly
               ? undefined
               : (e) => {
-                  if (isEditing && tiptapEditor && e.target === e.currentTarget) {
-                    tiptapEditor.commands.focus("end");
+                  const activeEditor = stickyNoteEditorMap.get(shape.id);
+                  if (isEditing && activeEditor && e.target === e.currentTarget) {
+                    activeEditor.commands.focus("end");
                   }
                 }
           }
         >
-          <EditorContent editor={tiptapEditor} />
+          {mountTipTap ? (
+            <ActiveStickyNoteEditor
+              shapeId={shape.id}
+              content={content}
+              editable={isEditing && !isReadonly}
+              isEditing={isEditing}
+              onUpdate={handleContentUpdate}
+            />
+          ) : (
+            <div className="ProseMirror whitespace-pre-wrap wrap-break-word">{content}</div>
+          )}
         </div>
       </InteractiveZone>
     </div>
   );
-}
+});

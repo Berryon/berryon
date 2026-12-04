@@ -1,14 +1,8 @@
-import { isComposingKey } from "@/lib/ime-keyboard";
-/**
- * MediaLabel — name label displayed above image/video shapes on canvas.
- * Rendered inside the shape's HTMLContainer, positioned above the media content.
- * Double-click to edit the name inline.
- */
-
 import { ImageIcon, VideoCameraIcon } from "@phosphor-icons/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import type { TLShapeId } from "tldraw";
 import { useEditor, useReadonly, useValue } from "tldraw";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { getModelDisplayName } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
 
@@ -21,7 +15,20 @@ interface MediaLabelProps {
   onRename?: (newName: string) => void;
 }
 
-export function MediaLabel({ shapeId, name, type, modelId, modelName, onRename }: MediaLabelProps) {
+// Zoom-invariant CSS dimensions driven by `--canvas-inv-zoom` on the canvas container so
+// panning and zooming trigger ZERO React re-renders across all media shapes.
+const ICON_SIZE = "calc(12px * var(--canvas-inv-zoom, 1))";
+const MODEL_ICON_SIZE = "calc(10px * var(--canvas-inv-zoom, 1))";
+const FONT_SIZE = "calc(12px * var(--canvas-inv-zoom, 1))";
+const SPACING = "calc(4px * var(--canvas-inv-zoom, 1))";
+const DOUBLE_SPACING = "calc(8px * var(--canvas-inv-zoom, 1))";
+const PADDING_X = "calc(2px * var(--canvas-inv-zoom, 1))";
+const PADDING_TOP = "calc(2px * var(--canvas-inv-zoom, 1))";
+const PADDING_BOTTOM = "calc(4px * var(--canvas-inv-zoom, 1))";
+const MODEL_PADDING = "calc(2px * var(--canvas-inv-zoom, 1)) calc(6px * var(--canvas-inv-zoom, 1))";
+const RADIUS = "calc(6px * var(--canvas-inv-zoom, 1))";
+
+function MediaLabelImpl({ shapeId, name, type, modelId, modelName, onRename }: MediaLabelProps) {
   const normalizedModelId = modelId?.trim();
   const modelLabel = normalizedModelId ? getModelDisplayName(normalizedModelId) : modelName?.trim();
   const ModelIcon = normalizedModelId ? getModelIcon(normalizedModelId).Mono : null;
@@ -32,23 +39,11 @@ export function MediaLabel({ shapeId, name, type, modelId, modelName, onRename }
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(name);
   const inputRef = useRef<HTMLInputElement>(null);
-  const zoom = useValue("label zoom", () => editor.getZoomLevel(), [editor]);
   const isSelected = useValue(
     "label selected",
     () => editor.getSelectedShapeIds().includes(shapeId),
     [editor, shapeId],
   );
-  const inverseZoom = zoom > 0 ? 1 / zoom : 1;
-  const iconSize = 12 * inverseZoom;
-  const modelIconSize = 10 * inverseZoom;
-  const fontSize = 12 * inverseZoom;
-  const spacing = 4 * inverseZoom;
-  const paddingX = 2 * inverseZoom;
-  const paddingTop = 2 * inverseZoom;
-  const paddingBottom = 4 * inverseZoom;
-  const modelPaddingX = 6 * inverseZoom;
-  const modelPaddingY = 2 * inverseZoom;
-  const radius = 6 * inverseZoom;
   const labelColor = isSelected ? "rgba(255,255,255,0.96)" : "var(--color-text-3)";
 
   // Sync external name changes
@@ -110,16 +105,16 @@ export function MediaLabel({ shapeId, name, type, modelId, modelName, onRename }
         <div
           className="flex items-center"
           style={{
-            gap: `${spacing}px`,
-            paddingLeft: `${paddingX}px`,
-            paddingRight: `${paddingX}px`,
-            paddingTop: `${paddingTop}px`,
-            paddingBottom: `${paddingBottom}px`,
+            gap: SPACING,
+            paddingLeft: PADDING_X,
+            paddingRight: PADDING_X,
+            paddingTop: PADDING_TOP,
+            paddingBottom: PADDING_BOTTOM,
           }}
         >
           <Icon
             className="shrink-0"
-            style={{ width: `${iconSize}px`, height: `${iconSize}px`, color: labelColor }}
+            style={{ width: ICON_SIZE, height: ICON_SIZE, color: labelColor }}
           />
           <input
             ref={inputRef}
@@ -137,7 +132,7 @@ export function MediaLabel({ shapeId, name, type, modelId, modelName, onRename }
               }
             }}
             className="min-w-0 flex-1 border-none bg-transparent p-0 leading-tight outline-hidden"
-            style={{ fontSize: `${fontSize}px`, color: labelColor }}
+            style={{ fontSize: FONT_SIZE, color: labelColor }}
           />
         </div>
       </div>
@@ -147,7 +142,7 @@ export function MediaLabel({ shapeId, name, type, modelId, modelName, onRename }
   return (
     <div
       className="flex w-full items-center justify-between"
-      style={{ pointerEvents: isReadonly ? "none" : "all", gap: `${spacing * 2}px` }}
+      style={{ pointerEvents: isReadonly ? "none" : "all", gap: DOUBLE_SPACING }}
       data-media-label=""
       onPointerDownCapture={stopPointerToCanvas}
       onPointerDown={stopPointerToCanvas}
@@ -156,23 +151,22 @@ export function MediaLabel({ shapeId, name, type, modelId, modelName, onRename }
       <div
         className="flex min-w-0 items-center"
         style={{
-          gap: `${spacing}px`,
-          paddingLeft: `${paddingX}px`,
-          paddingRight: `${paddingX}px`,
-          paddingTop: `${paddingTop}px`,
-          paddingBottom: `${paddingBottom}px`,
-          borderRadius: `${radius}px`,
-          background: modelLabel ? "hsl(var(--background) / 0.2)" : undefined,
-          backdropFilter: modelLabel ? `blur(${Math.max(2, 2 * inverseZoom)}px)` : undefined,
+          gap: SPACING,
+          paddingLeft: PADDING_X,
+          paddingRight: PADDING_X,
+          paddingTop: PADDING_TOP,
+          paddingBottom: PADDING_BOTTOM,
+          borderRadius: RADIUS,
+          background: modelLabel ? "hsl(var(--background) / 0.72)" : undefined,
         }}
       >
         <Icon
           className="shrink-0"
-          style={{ width: `${iconSize}px`, height: `${iconSize}px`, color: labelColor }}
+          style={{ width: ICON_SIZE, height: ICON_SIZE, color: labelColor }}
         />
         <span
           className="min-w-0 truncate leading-tight"
-          style={{ fontSize: `${fontSize}px`, color: labelColor }}
+          style={{ fontSize: FONT_SIZE, color: labelColor }}
         >
           {name}
         </span>
@@ -182,21 +176,24 @@ export function MediaLabel({ shapeId, name, type, modelId, modelName, onRename }
           className="flex shrink-0 items-center truncate leading-tight"
           style={{
             maxWidth: "62%",
-            gap: `${spacing}px`,
-            padding: `${modelPaddingY}px ${modelPaddingX}px`,
-            borderRadius: `${radius}px`,
-            background: "hsl(var(--background) / 0.72)",
+            gap: SPACING,
+            padding: MODEL_PADDING,
+            borderRadius: RADIUS,
+            background: "hsl(var(--background) / 0.86)",
             border: modelLabel ? "1px solid hsl(var(--border) / 0.32)" : undefined,
-            backdropFilter: `blur(${Math.max(4, 4 * inverseZoom)}px)`,
             color: labelColor,
-            fontSize: `${fontSize}px`,
+            fontSize: FONT_SIZE,
             position: "relative",
             zIndex: 2,
           }}
         >
           {ModelIcon ? (
-            <span aria-hidden="true" className="flex shrink-0 items-center">
-              <ModelIcon className="shrink-0 opacity-80" size={modelIconSize} />
+            <span
+              aria-hidden="true"
+              className="flex shrink-0 items-center"
+              style={{ width: MODEL_ICON_SIZE, height: MODEL_ICON_SIZE }}
+            >
+              <ModelIcon className="h-full w-full shrink-0 opacity-80" />
             </span>
           ) : null}
           <span className="min-w-0 truncate">{modelLabel}</span>
@@ -205,3 +202,5 @@ export function MediaLabel({ shapeId, name, type, modelId, modelName, onRename }
     </div>
   );
 }
+
+export const MediaLabel = memo(MediaLabelImpl);

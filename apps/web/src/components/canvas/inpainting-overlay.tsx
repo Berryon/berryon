@@ -17,7 +17,9 @@ interface Point {
 export function InpaintingOverlay() {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const { editMode, inpaintTarget, exitInpaintMode } = useAIStore();
+  const editMode = useAIStore((s) => s.editMode);
+  const inpaintTarget = useAIStore((s) => s.inpaintTarget);
+  const exitInpaintMode = useAIStore((s) => s.exitInpaintMode);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [brushSize, setBrushSize] = useState(DEFAULT_BRUSH_SIZE);

@@ -201,7 +201,12 @@ test("canvas departure rerenders save once, use the latest target, and cancel st
     "react-i18next": { useTranslation: () => ({ t: noop }) },
     "react-router": { useBlocker: () => blocker },
     sonner: { toast: { success: noop, error: noop } },
-    "@/stores/use-ai-store": { useAIStore: () => ({ setProjectId: noop }) },
+    "@/stores/use-ai-store": {
+      useAIStore: (select?: (state: { setProjectId: typeof noop }) => unknown) => {
+        const state = { setProjectId: noop };
+        return select ? select(state) : state;
+      },
+    },
     "@/stores/use-generation-task-store": { useGenerationTaskStore: () => noop },
     "@/stores/use-agent-store": {
       useAgentStore: Object.assign(

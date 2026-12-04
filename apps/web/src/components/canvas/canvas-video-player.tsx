@@ -34,6 +34,8 @@ export interface CanvasVideoPlayerProps {
   compact?: boolean;
   selected?: boolean;
   controlsScale?: number;
+  /** Drive inline canvas control scaling via CSS `--canvas-inv-zoom` with zero React re-renders. */
+  useCanvasZoomVar?: boolean;
   hideControls?: boolean;
   autoPlay?: boolean;
   className?: string;
@@ -60,6 +62,7 @@ function VideoPlayer({
   compact = false,
   selected = false,
   controlsScale = 1,
+  useCanvasZoomVar = false,
   hideControls = false,
   autoPlay = false,
   className,
@@ -100,12 +103,19 @@ function VideoPlayer({
   const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
   const nativeFullscreen =
     variant === "preview" && typeof document.documentElement.requestFullscreen === "function";
-  const controlStyle: CSSProperties = {
-    transformOrigin: "bottom left",
-    transform: `scale(${controlsScale})`,
-    width: `${100 / controlsScale}%`,
-    background: "linear-gradient(to top, rgb(0 0 0 / 85%), transparent)",
-  };
+  const controlStyle: CSSProperties = useCanvasZoomVar
+    ? {
+        transformOrigin: "bottom left",
+        transform: "scale(var(--canvas-inv-zoom, 1))",
+        width: "calc(100% * var(--canvas-zoom, 1))",
+        background: "linear-gradient(to top, rgb(0 0 0 / 85%), transparent)",
+      }
+    : {
+        transformOrigin: "bottom left",
+        transform: `scale(${controlsScale})`,
+        width: `${100 / controlsScale}%`,
+        background: "linear-gradient(to top, rgb(0 0 0 / 85%), transparent)",
+      };
   const buttonClass =
     "h-8 w-8 min-h-8 min-w-8 shrink-0 rounded-md bg-transparent p-0 text-white hover:bg-white/15 hover:text-white [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11";
   const toggleFullscreen = () => {
@@ -165,7 +175,11 @@ function VideoPlayer({
         poster={poster ?? undefined}
         muted={state.muted}
         playsInline
-        preload="metadata"
+        preload={
+          variant === "preview" || autoPlay || initialPlayback?.playing || !poster
+            ? "metadata"
+            : "none"
+        }
         draggable={false}
         aria-label={label}
         className="block h-full w-full object-contain"
@@ -212,7 +226,11 @@ function VideoPlayer({
             player.toggle();
           }}
           className="absolute left-1/2 top-1/2 h-12 w-12 rounded-full border border-white/70 bg-black/55 p-0 text-white hover:bg-black/75"
-          style={{ transform: `translate(-50%, -50%) scale(${controlsScale})` }}
+          style={{
+            transform: useCanvasZoomVar
+              ? "translate(-50%, -50%) scale(var(--canvas-inv-zoom, 1))"
+              : `translate(-50%, -50%) scale(${controlsScale})`,
+          }}
         >
           <PlayIcon weight="fill" className="size-6" />
         </Button>

@@ -35,29 +35,39 @@ export function StickyNoteToolbar() {
   const [colorPickerOpen, setColorPickerOpen] = useState(false);
   const [, setForceUpdate] = useState(0);
 
-  // Track dragging state
+  // Track dragging state ONLY while a sticky note is selected (zero idle polling timers).
   useEffect(() => {
+    if (!selectedShapeId) {
+      setIsDragging(false);
+      return;
+    }
     const checkDragging = () => {
-      setIsDragging(editor.inputs.isDragging);
+      const next = editor.inputs.isDragging;
+      setIsDragging((prev) => (prev === next ? prev : next));
     };
+    checkDragging();
     const interval = setInterval(checkDragging, 50);
     return () => clearInterval(interval);
-  }, [editor]);
+  }, [editor, selectedShapeId]);
 
-  // Update selection and position
+  // Update selection and position with referential equality guards
   const updateSelection = useCallback(() => {
     const selectedShapes = editor.getSelectedShapes();
     const shape = selectedShapes[0];
     if (selectedShapes.length === 1 && shape.type === STICKY_NOTE_SHAPE_TYPE) {
-      setSelectedShapeId(shape.id);
+      setSelectedShapeId((prev) => (prev === shape.id ? prev : shape.id));
       const bounds = editor.getShapePageBounds(shape.id);
       if (bounds) {
         const screenPoint = editor.pageToScreen({ x: bounds.x + bounds.w / 2, y: bounds.y });
-        setToolbarPosition({ x: screenPoint.x, y: screenPoint.y - 60 });
+        const nextX = screenPoint.x;
+        const nextY = screenPoint.y - 60;
+        setToolbarPosition((prev) =>
+          prev && prev.x === nextX && prev.y === nextY ? prev : { x: nextX, y: nextY },
+        );
       }
     } else {
-      setSelectedShapeId(null);
-      setToolbarPosition(null);
+      setSelectedShapeId((prev) => (prev === null ? prev : null));
+      setToolbarPosition((prev) => (prev === null ? prev : null));
     }
   }, [editor]);
 

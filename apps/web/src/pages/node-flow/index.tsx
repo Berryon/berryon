@@ -12,7 +12,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
   SelectionMode,
-  useViewport,
+  useStore,
 } from "@xyflow/react";
 import { createElement, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -118,7 +118,8 @@ function NodeFlowEditor({
       initial.viewport.x !== 0 ||
       initial.viewport.y !== 0 ||
       initial.viewport.zoom !== 1);
-  const { zoom } = useViewport();
+  // Subscribe ONLY to zoom (transform[2]) instead of useViewport() so panning never re-renders the root editor.
+  const zoom = useStore((state) => state.transform[2]);
   const [imageDisplayZoom, setImageDisplayZoom] = useState(zoom);
   const imageZoomTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(

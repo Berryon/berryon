@@ -82,7 +82,7 @@ export function FloatingActionBar({
 }: FloatingActionBarProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const { editMode } = useAIStore();
+  const editMode = useAIStore((s) => s.editMode);
   const restoredPrompt = useAIStore((s) => s.currentPrompt);
   const setRestoredPrompt = useAIStore((s) => s.setCurrentPrompt);
   const infoShapeId = useAIStore((s) => s.infoShapeId);

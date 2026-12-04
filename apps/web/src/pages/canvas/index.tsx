@@ -146,21 +146,23 @@ export function CanvasPage() {
     navigate(getBrandSetupRoute(project.id), { replace: true });
   }, [navigate, project, shouldRedirect]);
 
+  const { mutateAsync: updateProjectAsync, mutate: updateProjectMutate } = updateProject;
+
   // Save canvas data (document + session)
   const handleSave = useCallback(
     async (data: { document: unknown; session: unknown }) => {
-      await updateProject.mutateAsync({
+      await updateProjectAsync({
         id: id || "",
         data: { canvasData: data },
       });
     },
-    [id, updateProject],
+    [id, updateProjectAsync],
   );
 
   // Rename project
   const handleRename = useCallback(
     (newName: string) => {
-      updateProject.mutate(
+      updateProjectMutate(
         { id: id || "", data: { name: newName } },
         {
           onSuccess: () => {
@@ -172,7 +174,7 @@ export function CanvasPage() {
         },
       );
     },
-    [id, updateProject, t],
+    [id, updateProjectMutate, t],
   );
 
   if (project && isFlowProject) {

@@ -1,7 +1,15 @@
 import { DotsThreeVertical, EyeSlashIcon, Image } from "@phosphor-icons/react";
 import type { ExploreWorkSummary } from "@repo/shared";
-import { motion } from "framer-motion";
-import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -108,7 +116,7 @@ function useContainerWidth(ref: RefObject<HTMLElement | null>, active: boolean) 
   return width;
 }
 
-function ExploreMasonryCard({
+const ExploreMasonryCard = memo(function ExploreMasonryCard({
   item,
   showAdminActions,
   onHide,
@@ -129,11 +137,7 @@ function ExploreMasonryCard({
   };
 
   return (
-    <motion.article
-      layout
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22 }}
+    <article
       className="absolute"
       style={{
         height: item.height,
@@ -198,9 +202,9 @@ function ExploreMasonryCard({
           </DropdownMenu>
         </div>
       ) : null}
-    </motion.article>
+    </article>
   );
-}
+});
 
 function ExploreMasonrySkeleton({ loadingLabel }: { loadingLabel: string }) {
   const heights = [240, 180, 280, 210, 320, 190, 260, 230];
@@ -266,12 +270,16 @@ export function ExploreMasonryGrid({
     [layout.items, viewport.bottom, viewport.top],
   );
 
-  const handleHide = (work: ExploreWorkSummary) => {
-    hideWork.mutate(
-      { workId: work.id },
-      { onSuccess: () => toast.success(t("explore.moderation.hidden")) },
-    );
-  };
+  const { mutate: hideShowcaseWork } = hideWork;
+  const handleHide = useCallback(
+    (work: ExploreWorkSummary) => {
+      hideShowcaseWork(
+        { workId: work.id },
+        { onSuccess: () => toast.success(t("explore.moderation.hidden")) },
+      );
+    },
+    [hideShowcaseWork, t],
+  );
 
   useEffect(() => {
     canLoadMoreRef.current = canLoadMore;
@@ -290,7 +298,8 @@ export function ExploreMasonryGrid({
     const updateViewport = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        setViewport(getViewportForContainer(container, root));
+        const next = getViewportForContainer(container, root);
+        setViewport((prev) => (prev.top === next.top && prev.bottom === next.bottom ? prev : next));
       });
     };
     const scrollTarget = root === window ? window : root;
