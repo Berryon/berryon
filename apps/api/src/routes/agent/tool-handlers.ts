@@ -41,6 +41,7 @@ import { agentKlingLongImageOptions } from "./kling-long-image";
 import { currentLogoRequest } from "./logo-placement-intent";
 import { appendPinnedEditLocations, pinsForEdit } from "./pin-prompt";
 import { availableImageReferences, resolveSelectedReferenceImages } from "./prompt-messages";
+import { usesChineseCopy } from "./response-language";
 import { recordAgentSkillUsage } from "./skill-history";
 import { getProductSkillDefinition } from "./skill-registry";
 import type { AgentToolHandler, EmitActionContext, SSEStream } from "./tool-execution";
@@ -433,7 +434,10 @@ export const handleDecomposeImage: AgentToolHandler = async (tool, stream, ctx) 
     if ("guidance" in selection)
       throw new GenerationTaskSubmissionError(selection.guidance, 409, DECOMPOSITION_MODE_REQUIRED);
     if (selection.model !== requested.model) {
-      const guidance = /\p{Script=Han}/u.test(ctx.currentEditRequest ?? ctx.userMessage ?? "")
+      const guidance = usesChineseCopy({
+        responseLanguage: ctx.responseLanguage,
+        text: ctx.currentEditRequest ?? ctx.userMessage,
+      })
         ? "拆层模型选择已更改，请按当前选择重新发起拆层。"
         : "The layer separation model changed. Submit a new request with your current choice.";
       throw new GenerationTaskSubmissionError(guidance, 409, DECOMPOSITION_MODE_REQUIRED);

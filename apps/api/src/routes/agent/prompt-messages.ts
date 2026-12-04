@@ -4,6 +4,7 @@ import type { AgentPinPromptContext } from "./image-pins";
 import { type ImageRevision, revisionMentions, uniqueLiveHead } from "./image-revisions";
 import { buildPinContextBlocks, formatPinsHistorySegment } from "./pin-prompt";
 import { stripServerGenerationTaskClaims } from "./protocol-guard";
+import { type AgentResponseLanguage, formatResponseLanguageDirective } from "./response-language";
 
 const MAX_RECENT_HISTORY_MESSAGES = 20;
 const MAX_RECENT_HISTORY_CHARS = 24_000;
@@ -38,6 +39,7 @@ export function buildMessages(
     groundVisualRoles?: boolean;
     groundCanvasActions?: boolean;
     pinContext?: AgentPinPromptContext;
+    responseLanguage?: AgentResponseLanguage;
   } = {},
 ): AgentTextMessage[] {
   const messages: AgentTextMessage[] = [];
@@ -80,6 +82,7 @@ function buildCurrentMessageContent(
     groundVisualRoles?: boolean;
     groundCanvasActions?: boolean;
     pinContext?: AgentPinPromptContext;
+    responseLanguage?: AgentResponseLanguage;
   },
 ): AgentModelContentBlock[] {
   const referenceCatalog =
@@ -156,7 +159,11 @@ function buildCurrentMessageContent(
     : "";
   blocks.push({
     type: "text",
-    text: `${referenceGrounding}${canvasActionGrounding}[Current user request]\n${currentMessage}`,
+    text: `${referenceGrounding}${canvasActionGrounding}[Current user request]\n${currentMessage}${
+      options.responseLanguage
+        ? `\n\n${formatResponseLanguageDirective(options.responseLanguage)}`
+        : ""
+    }`,
   });
   return blocks;
 }

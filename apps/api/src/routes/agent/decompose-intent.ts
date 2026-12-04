@@ -5,12 +5,14 @@ import {
   LAYERIZE_USER_CREDIT_CAP,
   quoteFixedOperationCredits,
 } from "@repo/shared";
+import { usesChineseCopy } from "./response-language";
 import type { EmitActionContext } from "./tool-execution";
 
 export type DecompositionMode = "layers" | "grid";
 type ModeInput = Pick<
   EmitActionContext,
   | "userMessage"
+  | "responseLanguage"
   | "currentEditRequest"
   | "referenceCatalog"
   | "confirmedDecompositionMode"
@@ -414,7 +416,10 @@ export function decompositionWithheld(ctx: ModeInput) {
 }
 
 function isChinese(ctx: ModeInput) {
-  return /\p{Script=Han}/u.test(ctx.currentEditRequest ?? ctx.userMessage ?? "");
+  return usesChineseCopy({
+    responseLanguage: ctx.responseLanguage,
+    text: ctx.currentEditRequest ?? ctx.userMessage,
+  });
 }
 export function decompositionModeQuestion(ctx: ModeInput) {
   return serverPrompts[isChinese(ctx) ? "zh" : "en"];

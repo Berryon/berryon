@@ -567,3 +567,70 @@ it("asks for native correction of implicit pack claims while allowing ordinary d
   await check("<message>[Deliverable inventory]</message>");
   expect(reviewNarration).toHaveBeenCalledTimes(2);
 });
+
+describe("response language guard", () => {
+  const english = { tag: "en", name: "English", source: "current" } as const;
+  const step = (text: string, retryCount = 0) => {
+    const abort = vi.fn();
+    const violations: string[] = [];
+    const processor = buildMastraProtocolProcessor({
+      getRequiredToolName: () => undefined,
+      getResponseLanguage: () => english,
+      violations,
+    });
+    processor.processOutputStep?.({
+      text,
+      toolCalls: [{ toolName: "generate_image", toolCallId: "call-1", args: { prompt: "puppy" } }],
+      finishReason: "tool-calls",
+      state: {},
+      abort,
+      retryCount,
+      messageList: {},
+    } as never);
+    return { abort, violations };
+  };
+
+  it("retries a Chinese reply to an English conversation in English", () => {
+    const { abort, violations } = step(
+      "<message>可爱的宠物肖像，我来做——3:2 横构图，下午晚些时候的低角度阳光，一只乱毛的幼犬在草地上。</message>",
+    );
+    expect(violations).toEqual(["RESPONSE_LANGUAGE_MISMATCH"]);
+    const [correction, options] = abort.mock.calls[0];
+    expect(correction).toContain("response language for this conversation is English");
+    expect(correction).toContain("[Response language: English.");
+    expect(options).toEqual({ retry: true });
+  });
+
+  it("accepts the Chinese reply once retries are exhausted instead of failing the run", () => {
+    const { abort, violations } = step(
+      "<message>我来做一张可爱的小狗照片，低角度逆光。</message>",
+      2,
+    );
+    expect(violations).toEqual([]);
+    expect(abort).not.toHaveBeenCalled();
+  });
+
+  it("accepts English replies", () => {
+    const { abort } = step(
+      "<message>A cute puppy portrait, low golden sun, eye-level lens.</message>",
+    );
+    expect(abort).not.toHaveBeenCalled();
+  });
+
+  it("restates the response language in other protocol corrections", () => {
+    const abort = vi.fn();
+    buildMastraProtocolProcessor({
+      getRequiredToolName: () => undefined,
+      getResponseLanguage: () => english,
+      violations: [],
+    }).processOutputStep?.({
+      text: '<function_calls><invoke name="inspect_image" /></function_calls>',
+      toolCalls: [],
+      state: {},
+      abort,
+      retryCount: 0,
+      messageList: {},
+    } as never);
+    expect(abort.mock.calls[0]?.[0]).toContain("[Response language: English.");
+  });
+});

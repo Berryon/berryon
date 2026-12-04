@@ -35,6 +35,7 @@ import type { RunMastraAgentRuntimeParams } from "./mastra-runtime-types";
 import { restorePinModelViews } from "./pin-model-views";
 import { loadQuestionCanvasContext } from "./question-canvas-context";
 import { questionResponseStream } from "./question-client-delivery";
+import { usesChineseCopy } from "./response-language";
 
 type RuntimeStream = RunMastraAgentRuntimeParams["stream"];
 const detachedStream: RuntimeStream = {
@@ -104,7 +105,10 @@ async function reconcileInterruptedAnswer(stored: StoredAgentQuestion, stream: R
       }),
     });
   }
-  const zh = /[\p{Script=Han}]/u.test(stored.context.userMessage);
+  const zh = usesChineseCopy({
+    responseLanguage: stored.context.request.responseLanguage,
+    text: stored.context.userMessage,
+  });
   let message = zh
     ? "恢复时无法确认上一步的结果。已停止重复执行，请查看画布后再决定下一步。"
     : "The previous action could not be confirmed after the interruption. Check your canvas before continuing.";

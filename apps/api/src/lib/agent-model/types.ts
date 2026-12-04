@@ -46,6 +46,7 @@ export interface AgentModelSessionRequest {
   maxOutputTokens: number;
   disableParallelToolCalls: boolean;
   requiredToolName?: string;
+  responseLanguage?: import("../../routes/agent/response-language").AgentResponseLanguage;
 }
 
 export interface AgentModelToolResult {

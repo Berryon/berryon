@@ -1,6 +1,7 @@
 import { formatSkillActivation } from "@mastra/core/workspace";
 import { type AgentSkillMetadata, skillSubmissionIssues } from "@repo/shared";
 import type { AgentSystemBlock } from "../../lib/agent-model/types";
+import { type CopyLanguageHint, chineseCopyFor } from "./response-language";
 import {
   getProductSkillDefinition,
   getProductSkillMetadata,
@@ -93,9 +94,14 @@ function formatMissingInputGuidance(
   ].join("\n");
 }
 
-export function buildProductSkillChoiceMessage(routeResult: ProductSkillRouteResult): string {
+export function buildProductSkillChoiceMessage(
+  routeResult: ProductSkillRouteResult,
+  language?: CopyLanguageHint,
+): string {
   const candidates = routeResult.candidates.map((skill) => `- ${skill.title}`).join("\n");
-  return `我不确定你要使用哪个产品能力。请选择一个具体能力后再继续：\n${candidates}`;
+  return chineseCopyFor(language)
+    ? `我不确定你要使用哪个产品能力。请选择一个具体能力后再继续：\n${candidates}`
+    : `I'm not sure which capability you want to use. Pick one of these to continue:\n${candidates}`;
 }
 
 function toMetadata(skill: ProductSkillDefinition): AgentSkillMetadata {

@@ -73,6 +73,7 @@ import { redactInlineImageBlocks } from "./pin-prompt";
 import { prepareProjectMemory } from "./project-memory";
 import type { AgentRecentStepSummary } from "./prompt";
 import { availableImageReferences, buildConversationReferenceCatalog } from "./prompt-messages";
+import { resolveAgentResponseLanguage } from "./response-language";
 import { loadAgentSkillVersion } from "./skill-history";
 import { getProductSkillMetadata, snapshotForStorage } from "./skill-registry";
 import {
@@ -101,6 +102,7 @@ const chatRequestSchema = z
     moodboardId: z.guid().optional(),
     agentEngine: z.enum(["legacy", "mastra"]).optional(),
     agentV2Model: z.enum(AGENT_V2_MODELS).optional(),
+    uiLocale: z.string().trim().min(2).max(35).optional(),
   })
   .refine((value) => Boolean(value.message?.trim() || value.content), {
     message: "Message or ordered content is required",
@@ -115,6 +117,18 @@ export type ChatRequest = Omit<ParsedChatRequest, "message"> & {
   persistedContent: AgentMessageSegment[];
   pins?: ReturnType<typeof normalizeUserMessage>["pins"];
 };
+
+/** The words a user typed in one message: text segments and pin notes, without @labels. */
+function userTextOf(content: AgentMessageSegment[]): string {
+  return content
+    .flatMap((segment) => {
+      if (segment.type === "text") return [segment.content];
+      if (segment.type === "pins")
+        return segment.items.flatMap((pin) => (pin.note ? [pin.note] : []));
+      return [];
+    })
+    .join("\n");
+}
 
 const chatRoute = new Hono();
 chatRoute.onError((error, c) => {
@@ -300,6 +314,21 @@ chatRoute.post("/", async (c) => {
   if (body.selectedSkillVersion && !retrySkill)
     return errors.badRequest(c, "Skill version is not available in this project's history");
 
+  const dbMessages = await loadRecentAgentMessageHistory(body.projectId);
+  const chatHistory = dbMessages.map((m) => ({
+    role: m.role as "user" | "assistant",
+    content: m.content,
+  }));
+  const priorUserTexts = dbMessages
+    .filter((message) => message.role === "user")
+    .map((message) => userTextOf(message.content))
+    .filter(Boolean);
+  const responseLanguage = resolveAgentResponseLanguage({
+    currentText: userTextOf(body.persistedContent),
+    priorUserTexts,
+    uiLocale: body.uiLocale,
+  });
+
   const skillRoute = routeProductSkill({
     message: body.content
       ? body.content.flatMap((part) => (part.type === "text" ? [part.content] : [])).join("")
@@ -378,10 +407,13 @@ chatRoute.post("/", async (c) => {
     });
   };
   if (skillRoute.kind === "needs_choice") {
-    return completeWithText("skill-router", buildProductSkillChoiceMessage(skillRoute));
+    return completeWithText(
+      "skill-router",
+      buildProductSkillChoiceMessage(skillRoute, responseLanguage),
+    );
   }
 
-  const questionContext = { userMessage: body.message };
+  const questionContext = { userMessage: body.message, responseLanguage };
   if (isBriaInformationQuestion(questionContext)) {
     return completeWithText("decomposition-info", briaDecompositionInformation(questionContext));
   }
@@ -417,11 +449,6 @@ chatRoute.post("/", async (c) => {
   const runtimeIdentity = mastraModel?.identity ?? adapter?.identity;
   if (!runtimeIdentity) return errors.serviceUnavailable(c, "AI agent is not configured");
 
-  const dbMessages = await loadRecentAgentMessageHistory(body.projectId);
-  const chatHistory = dbMessages.map((m) => ({
-    role: m.role as "user" | "assistant",
-    content: m.content,
-  }));
   pinPreparation ??= await prepareMessagePins({
     userId: session.user.id,
     persistedContent: body.persistedContent,
@@ -520,6 +547,7 @@ chatRoute.post("/", async (c) => {
     enableCanvasVision: Boolean(mastraModel),
     enableCanvasHarness: Boolean(mastraModel),
     pinContext: pinPreparation.prompt,
+    responseLanguage,
   });
   const runId = randomUUID();
   let modelRequest = sessionRequest.request;
@@ -548,6 +576,7 @@ chatRoute.post("/", async (c) => {
     maxOutputTokens: modelRequest.maxOutputTokens,
     disableParallelToolCalls: modelRequest.disableParallelToolCalls,
     ...(modelRequest.requiredToolName ? { requiredToolName: modelRequest.requiredToolName } : {}),
+    responseLanguage,
   };
   const contextBudget: ContextBudgetTelemetry = {
     ...sessionRequest.contextBudget,

@@ -10,6 +10,7 @@ import {
   buildMessages,
   isReferenceUrlAllowedForProject,
 } from "./prompt-messages";
+import { type AgentResponseLanguage, continueResponseLanguage } from "./response-language";
 import { buildProductSkillSystemBlock } from "./skill-runtime";
 import type { SSEStream } from "./stream-turn";
 
@@ -38,7 +39,9 @@ export function prepareSteeringMessages(
   inputs: PreparedAgentSteerInput[],
   currentCatalog: AgentReferenceCandidate[] = [],
   currentCanvasContext?: AgentContextInput,
+  currentLanguage?: AgentResponseLanguage,
 ) {
+  let responseLanguage = currentLanguage;
   const referenceCatalog = currentCatalog.map((reference) => ({
     ...reference,
     currentTurn: false,
@@ -83,8 +86,15 @@ export function prepareSteeringMessages(
         skill: input.selectedSkill,
         candidates: [],
       });
+    responseLanguage = continueResponseLanguage(
+      responseLanguage,
+      input.persistedContent
+        .flatMap((segment) => (segment.type === "text" ? [segment.content] : []))
+        .join("\n"),
+    );
     messages.push(
       ...buildMessages([], input.message, canvasContext, {
+        responseLanguage,
         currentContent: content,
         referenceImages: input.referenceImages,
         referenceCatalog: availableImageReferences({ referenceCatalog, canvasContext, projectId }),
@@ -92,7 +102,7 @@ export function prepareSteeringMessages(
       }),
     );
   }
-  return { messages, referenceCatalog, canvasContext };
+  return { messages, referenceCatalog, canvasContext, responseLanguage };
 }
 
 export async function applyPendingSteering(input: {
@@ -111,6 +121,7 @@ export async function applyPendingSteering(input: {
     pending,
     input.ctx.referenceCatalog,
     input.ctx.canvasContext,
+    input.ctx.responseLanguage,
   );
   input.signal.throwIfAborted();
   const applied = await input.controller.markApplied(
@@ -118,6 +129,8 @@ export async function applyPendingSteering(input: {
     input.stepIndex,
   );
   input.ctx.referenceRecovery = undefined;
+  input.ctx.responseLanguage = prepared.responseLanguage;
+  input.request.responseLanguage = prepared.responseLanguage;
   input.ctx.currentEditRequest = pending.at(-1)?.message;
   input.ctx.confirmedImageTarget = undefined;
   input.ctx.confirmedDecompositionMode = undefined;

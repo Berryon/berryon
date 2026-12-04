@@ -28,6 +28,7 @@ import {
   buildMessages,
 } from "./prompt-messages";
 import { buildTaskGuidanceBlocks } from "./prompt-task-guidance";
+import type { AgentResponseLanguage } from "./response-language";
 
 interface BuildAgentSessionRequestInput {
   chatHistory: AgentChatHistoryMessage[];
@@ -48,6 +49,7 @@ interface BuildAgentSessionRequestInput {
   enableCanvasVision?: boolean;
   enableCanvasHarness?: boolean;
   pinContext?: AgentPinPromptContext;
+  responseLanguage?: AgentResponseLanguage;
 }
 
 export function requiredDecompositionTool(
@@ -94,9 +96,11 @@ export function buildAgentSessionRequest(input: BuildAgentSessionRequestInput): 
       groundVisualRoles: input.enableCanvasVision,
       groundCanvasActions: input.enableCanvasVision || input.enableCanvasHarness,
       pinContext: input.pinContext,
+      responseLanguage: input.responseLanguage,
     }),
     tools: input.tools,
   });
+  if (input.responseLanguage) request.responseLanguage = input.responseLanguage;
   if (input.deliverableLedger) {
     request.deliverableLedger = input.deliverableLedger;
     request.inventoryRequested = asksForInventory(input.currentMessage);

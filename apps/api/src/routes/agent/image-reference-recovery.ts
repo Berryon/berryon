@@ -15,11 +15,10 @@ export class ImageReferenceCorrectionError extends Error {
   readonly retryable = false;
   constructor(
     readonly code: ReferenceFailureCode,
-    languageText: string,
+    chinese: boolean,
     submitted: boolean,
     detail?: string,
   ) {
-    const chinese = /[\u3400-\u9fff]/.test(languageText);
     let guidance = chinese
       ? "找不到要使用的参考图片。请在画布上选中它，或重新附上图片后再发送。"
       : "I couldn’t find the reference image. Select it on the canvas or attach it again, then send your request.";

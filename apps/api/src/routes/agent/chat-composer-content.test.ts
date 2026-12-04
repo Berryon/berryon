@@ -148,7 +148,7 @@ describe("Agent chat ordered composer content", () => {
     expect(currentContent.at(-1)).toEqual({
       type: "text",
       text: expect.stringMatching(
-        /Reference grounding for this turn[\s\S]*\[Current user request\]\nUse @Product as the subject and @Layout as the layout\. Generate it\.$/,
+        /Reference grounding for this turn[\s\S]*\[Current user request\]\nUse @Product as the subject and @Layout as the layout\. Generate it\.\n\n\[Response language: English\. [^\n]*\]$/,
       ),
     });
 
@@ -187,6 +187,36 @@ describe("Agent chat ordered composer content", () => {
       },
       { type: "text", content: " as the layout. Generate it." },
     ]);
+  });
+
+  it("answers an image-only message in the interface language", async () => {
+    const res = await createTestApp().request("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        agentEngine: "legacy",
+        projectId: testProject.id,
+        uiLocale: "zh-CN",
+        content: [
+          {
+            type: "references",
+            items: [
+              { id: "product", url: "https://cdn.berryon.ai/product.webp", label: "Product" },
+            ],
+          },
+        ],
+        canvasContext: {
+          shapes: [],
+          selectedShapeIds: [],
+          viewportBounds: { x: 0, y: 0, w: 1920, h: 1080 },
+        },
+      }),
+    });
+
+    expect(res.status).toBe(200);
+    await res.text();
+    const currentContent = mockMessagesStream.mock.calls[0][0].messages.at(-1).content;
+    expect(currentContent.at(-1).text).toMatch(/\[Response language: Chinese \(/);
   });
 
   it("passes ordered model allowlists to context and honors an allowed tool model", async () => {

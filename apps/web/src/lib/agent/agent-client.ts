@@ -168,6 +168,8 @@ export async function sendAgentMessageDetailed({
         ? { selectedSkillVersion: skillVersion }
         : {}),
       ...(moodboardId ? { moodboardId } : {}),
+      // Lets the Agent answer image-only or Skill-only messages in the interface language.
+      uiLocale: i18n.resolvedLanguage ?? i18n.language,
     };
     if (homeSubmission?.quoteToken) await ensureAppGenerationClearance();
     const response = await fetch(`${env.VITE_API_URL}/api/agent/chat`, {

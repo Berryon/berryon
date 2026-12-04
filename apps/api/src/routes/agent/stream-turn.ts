@@ -31,6 +31,7 @@ import {
   createServerClaimFilteringWriter,
   detectAgentProtocolViolation,
 } from "./protocol-guard";
+import { type CopyLanguageHint, chineseCopyFor } from "./response-language";
 import { AgentTextStreamParser } from "./stream-turn-parser";
 import type { ToolUseAction, UntrustedToolUseCall } from "./tool-result";
 import { buildTurnAnomalies } from "./turn-anomalies";
@@ -199,7 +200,7 @@ export async function streamAndEmitTurn({
   ) {
     const fallback = buildToolOnlyFallbackMessage(
       untrustedToolCalls,
-      fallbackLanguageText ?? userMessage,
+      ctx.responseLanguage ?? fallbackLanguageText ?? userMessage,
     );
     await textStream.writeSSE({ event: "text_segment_start", data: "{}" });
     await textStream.writeSSE({
@@ -452,10 +453,10 @@ export function buildToolActionSignature(tool: Pick<ToolUseAction, "name" | "inp
 
 export function buildToolOnlyFallbackMessage(
   toolUseBlocks: UntrustedToolUseCall[],
-  languageText?: string,
+  languageText?: CopyLanguageHint,
   completed = false,
 ): string {
-  const usesChinese = /[\u3400-\u9fff]/.test(languageText ?? "");
+  const usesChinese = chineseCopyFor(languageText);
   const messages = completed
     ? usesChinese
       ? TOOL_ONLY_COMPLETION_MESSAGES_ZH

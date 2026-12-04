@@ -16,6 +16,7 @@ import {
   createServerClaimFilteringWriter,
   stripServerGenerationTaskClaims,
 } from "./protocol-guard";
+import { type CopyLanguageHint, chineseCopyFor } from "./response-language";
 import { buildToolOnlyFallbackMessage, type SSEStream, type TurnResult } from "./stream-turn";
 import { AgentTextStreamParser, type AgentTextStreamResult } from "./stream-turn-parser";
 import { getAgentToolDefinition } from "./tool-registry";
@@ -104,11 +105,11 @@ export interface IterationSnapshot extends IterationCompleteContext {
 
 export function buildMastraFallbackMessage(
   toolRecords: ToolRecord[],
-  userMessage: string,
+  userMessage: CopyLanguageHint,
   limitReason: "max_tokens" | "max_turns" | null,
 ) {
   if (limitReason === "max_tokens") {
-    return /[\u3400-\u9fff]/.test(userMessage)
+    return chineseCopyFor(userMessage)
       ? "这次没有完成，模型输出达到上限。请重试。"
       : "This request did not complete because the model reached its output limit. Please try again.";
   }
@@ -287,7 +288,7 @@ export async function streamFinalText(
 
 export function buildAgentVisibleTextBoundary(
   canvasContext?: AgentContextInput,
-  userMessage = "",
+  userMessage: CopyLanguageHint = "",
   toolRecords: ToolRecord[] = [],
 ): AgentVisibleTextBoundary {
   const canvasMutations = toolRecords.filter(({ status }) => status.mutatesCanvas === true);
@@ -304,7 +305,7 @@ export function buildAgentVisibleTextBoundary(
 function buildVerifiedCanvasCompletion(
   records: ToolRecord[],
   canvasContext: AgentContextInput | undefined,
-  userMessage: string,
+  userMessage: CopyLanguageHint,
 ): string {
   if (records.length !== 1) {
     return buildToolOnlyFallbackMessage(
@@ -314,7 +315,7 @@ function buildVerifiedCanvasCompletion(
     );
   }
   const tool = records[0].tool;
-  const usesChinese = /[\u3400-\u9fff]/.test(userMessage);
+  const usesChinese = chineseCopyFor(userMessage);
   const shapeId = typeof tool.input.shapeId === "string" ? tool.input.shapeId : undefined;
   const shape = canvasContext?.shapes.find(
     (candidate) => candidate.id === shapeId || candidate.id === `shape:${shapeId}`,

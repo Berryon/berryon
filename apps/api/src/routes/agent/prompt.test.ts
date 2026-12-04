@@ -91,7 +91,8 @@ describe("buildSystemPrompt", () => {
   it("should include role definition", () => {
     const prompt = buildSystemPrompt(emptyCanvasContext);
     expect(prompt).toContain("Berryon AI");
-    expect(prompt).toContain("Match the language of the user's current request");
+    expect(prompt).toContain("[Response language: …] line");
+    expect(prompt).toContain("match the language of the user's current request");
     expect(prompt).toContain("explicitly asks for a different response language");
     expect(prompt).not.toContain("Always respond in Chinese");
   });

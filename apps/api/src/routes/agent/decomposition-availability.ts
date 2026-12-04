@@ -3,10 +3,14 @@ import {
   canExecuteGenerationTaskProvider,
   getGenerationTaskProvider,
 } from "../../lib/image-provider-routing";
+import { usesChineseCopy } from "./response-language";
 import type { EmitActionContext } from "./tool-execution";
 
 export function briaDecompositionUnavailable(
-  ctx: Pick<EmitActionContext, "userId" | "aiService" | "userMessage" | "currentEditRequest">,
+  ctx: Pick<
+    EmitActionContext,
+    "userId" | "aiService" | "userMessage" | "responseLanguage" | "currentEditRequest"
+  >,
 ): string | undefined {
   const providerModel = "bria-ad-delayer";
   const routing = getGenerationTaskProvider({ taskType: "image_decompose", providerModel });
@@ -15,7 +19,10 @@ export function briaDecompositionUnavailable(
     canExecuteGenerationTaskProvider(ctx.aiService, { ...routing, providerModel })
   )
     return;
-  return /\p{Script=Han}/u.test(ctx.currentEditRequest ?? ctx.userMessage ?? "")
+  return usesChineseCopy({
+    responseLanguage: ctx.responseLanguage,
+    text: ctx.currentEditRequest ?? ctx.userMessage,
+  })
     ? "Berryon 支持 Bria AD Delayer。当前环境暂时无法提交这项任务。"
     : "Berryon supports Bria AD Delayer. This environment cannot currently submit a Bria task.";
 }

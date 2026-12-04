@@ -24,6 +24,12 @@ import {
   detectGenerationIdentityContinuityViolation,
   unsupportedGenerationCopy,
 } from "./generation-tool-guard";
+import {
+  type AgentResponseLanguage,
+  buildResponseLanguageCorrection,
+  detectResponseLanguageMismatch,
+  formatResponseLanguageDirective,
+} from "./response-language";
 
 export {
   buildCommittedConstraintCorrection,
@@ -132,15 +138,25 @@ export function buildMastraProtocolProcessor(input: {
   clearRequiredTool?: (toolName: string) => void;
   preparatoryToolNames?: ReadonlySet<string>;
   trustedUserText?: string;
+  getResponseLanguage?: () => AgentResponseLanguage | undefined;
   violations: string[];
 }): OutputProcessor {
   return {
     id: "berryon-agent-protocol",
     processOutputStep(args) {
+      const responseLanguage = input.getResponseLanguage?.();
+      // Every correction restates the response language: a retry is where the model drifts most.
+      const abort: typeof args.abort = (reason, options) =>
+        args.abort(
+          responseLanguage && reason
+            ? `${reason}\n${formatResponseLanguageDirective(responseLanguage)}`
+            : reason,
+          options,
+        );
       const toolNames = args.toolCalls?.map((tool) => tool.toolName) ?? [];
       const rejectNarration = () => {
         input.violations.push("UNGROUNDED_DELIVERABLE_CLAIM");
-        args.abort(buildAgentProtocolCorrectionText("UNGROUNDED_DELIVERABLE_CLAIM"), {
+        abort(buildAgentProtocolCorrectionText("UNGROUNDED_DELIVERABLE_CLAIM"), {
           retry:
             args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS &&
             input.violations.length <= MAX_RUN_PROTOCOL_CORRECTIONS,
@@ -167,7 +183,7 @@ export function buildMastraProtocolProcessor(input: {
       );
       if (definitionViolation) {
         input.violations.push(definitionViolation);
-        args.abort(buildDefinitionArtifactCorrection(definitionViolation), {
+        abort(buildDefinitionArtifactCorrection(definitionViolation), {
           retry:
             args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS &&
             input.violations.length <= MAX_RUN_PROTOCOL_CORRECTIONS,
@@ -181,7 +197,7 @@ export function buildMastraProtocolProcessor(input: {
       );
       if (constraintViolation) {
         input.violations.push(constraintViolation);
-        args.abort(buildCommittedConstraintCorrection(constraintViolation), {
+        abort(buildCommittedConstraintCorrection(constraintViolation), {
           retry:
             args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS &&
             input.violations.length <= MAX_RUN_PROTOCOL_CORRECTIONS,
@@ -194,7 +210,7 @@ export function buildMastraProtocolProcessor(input: {
       );
       if (exactListViolation) {
         input.violations.push(exactListViolation);
-        args.abort(buildExactListCorrection(), {
+        abort(buildExactListCorrection(), {
           retry:
             args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS &&
             input.violations.length <= MAX_RUN_PROTOCOL_CORRECTIONS,
@@ -207,7 +223,7 @@ export function buildMastraProtocolProcessor(input: {
       );
       if (unsupportedCopy.length) {
         input.violations.push("UNSUPPORTED_FACTUAL_MARKER");
-        args.abort(buildGenerationProvenanceCorrection(unsupportedCopy), {
+        abort(buildGenerationProvenanceCorrection(unsupportedCopy), {
           retry:
             args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS &&
             input.violations.length <= MAX_RUN_PROTOCOL_CORRECTIONS,
@@ -221,11 +237,21 @@ export function buildMastraProtocolProcessor(input: {
       );
       if (identityViolation === "AMBIGUOUS_COMMITTED_IDENTITY") {
         input.violations.push(identityViolation);
-        args.abort(buildGenerationIdentityContinuityCorrection(identityViolation), {
+        abort(buildGenerationIdentityContinuityCorrection(identityViolation), {
           retry:
             args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS &&
             input.violations.length <= MAX_RUN_PROTOCOL_CORRECTIONS,
         });
+        return args.messageList;
+      }
+      if (
+        args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS &&
+        input.violations.length < MAX_RUN_PROTOCOL_CORRECTIONS &&
+        detectResponseLanguageMismatch(args.text ?? "", responseLanguage)
+      ) {
+        // Only while a retry is available: a wrong-language reply beats a failed run.
+        input.violations.push("RESPONSE_LANGUAGE_MISMATCH");
+        abort(buildResponseLanguageCorrection(responseLanguage!), { retry: true });
         return args.messageList;
       }
       const requiredToolName = input.getRequiredToolName();
@@ -254,7 +280,7 @@ export function buildMastraProtocolProcessor(input: {
         violation === "NATIVE_TOOL_MARKUP"
           ? MAX_AGENT_PROTOCOL_CORRECTIONS
           : getAgentProtocolCorrectionLimit(violation);
-      args.abort(correction, {
+      abort(correction, {
         retry:
           args.retryCount < correctionLimit &&
           input.violations.length <= MAX_RUN_PROTOCOL_CORRECTIONS,

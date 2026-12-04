@@ -16,6 +16,7 @@ import type { AgentImagePinContext } from "./image-pins";
 import type { ImageReferenceRecovery } from "./image-reference-recovery";
 import type { VerifiedImageDimensions } from "./image-reference-sizing";
 import type { AgentReferenceCandidate } from "./prompt-messages";
+import type { AgentResponseLanguage } from "./response-language";
 import type { ToolUseAction } from "./tool-result";
 
 export type GenerationOverrides = AgentGenerationOverrides;
@@ -26,6 +27,7 @@ export interface EmitActionContext {
   userId: string;
   projectId: string;
   userMessage?: string;
+  responseLanguage?: AgentResponseLanguage;
   selectedSkill?: AgentSkillDefinition;
   toolResultTexts: ToolResultText[];
   webSearchBudget?: { attempts: number };

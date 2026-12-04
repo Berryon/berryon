@@ -30,6 +30,7 @@ import {
   buildAgentProtocolCorrectionText,
   getAgentProtocolCorrectionLimit,
 } from "./protocol-guard";
+import { usesChineseCopy } from "./response-language";
 import { applyPendingSteering, selectLatestCanvasContext } from "./runtime-steering";
 import {
   buildToolActionSignature,
@@ -142,6 +143,7 @@ export async function runAgentRuntime({
       userId,
       projectId,
       userMessage,
+      responseLanguage: request.responseLanguage,
       trustedUserText: userMessage,
       selectedSkill: request.selectedSkill,
       toolResultTexts: [],
@@ -290,7 +292,10 @@ export async function runAgentRuntime({
       if (emitCtx.referenceRecovery?.exhausted) {
         throw new ImageReferenceCorrectionError(
           emitCtx.referenceRecovery.exhausted,
-          emitCtx.userMessage ?? userMessage,
+          usesChineseCopy({
+            responseLanguage: emitCtx.responseLanguage,
+            text: emitCtx.userMessage ?? userMessage,
+          }),
           assistantSegments.some((segment) => segment.type === "generation_task"),
           emitCtx.referenceRecovery.guidance,
         );

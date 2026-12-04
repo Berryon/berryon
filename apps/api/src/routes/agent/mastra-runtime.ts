@@ -74,6 +74,7 @@ import {
   extractCommittedIdentityAnchors,
   MAX_AGENT_PROTOCOL_CORRECTIONS,
 } from "./protocol-guard";
+import { usesChineseCopy } from "./response-language";
 import {
   applyPendingSteering,
   selectedSkillBlock,
@@ -157,7 +158,7 @@ export async function runMastraAgentRuntime({
   const referenceFailure = (code: ImageReferenceCorrectionError["code"]) =>
     new ImageReferenceCorrectionError(
       code,
-      userMessage,
+      usesChineseCopy({ responseLanguage: request.responseLanguage, text: userMessage }),
       toolRecords.some((record) => record.status.generationTask) ||
         assistantSegments.some((s) => s.type === "generation_task"),
       emitCtx.referenceRecovery?.guidance,
@@ -313,6 +314,7 @@ export async function runMastraAgentRuntime({
     userId,
     projectId,
     userMessage,
+    responseLanguage: request.responseLanguage,
     selectedSkill: request.selectedSkill,
     toolResultTexts: [],
     abortSignal: abort.signal,
@@ -432,6 +434,7 @@ export async function runMastraAgentRuntime({
       clearRequiredTool,
       preparatoryToolNames: new Set([CANVAS_READ_TOOL_NAME, ...(questions ? ["ask_user"] : [])]),
       trustedUserText,
+      getResponseLanguage: () => request.responseLanguage,
       violations: protocolViolations,
     };
     if (questions && resume && questionState?.questionStep === undefined) {
@@ -749,7 +752,10 @@ export async function runMastraAgentRuntime({
     const missing = (siblingRepair.unrepairable ?? 0) + (siblingRepair.remainingSlots ?? 0);
     if (!blockedReason && missing > 0) {
       finalRunStatus = "failed";
-      finalToolGuidance = /[\u3400-\u9fff]/.test(userMessage)
+      finalToolGuidance = usesChineseCopy({
+        responseLanguage: request.responseLanguage,
+        text: userMessage,
+      })
         ? `还有 ${missing} 个生成任务未能确认提交。已提交的任务可在画布上查看。`
         : `The canvas shows the submitted tasks. I could not confirm submission for ${missing} more.`;
     }
@@ -848,11 +854,19 @@ export async function runMastraAgentRuntime({
     const textResult = await streamFinalText(
       finalToolGuidance ? `<message>${finalToolGuidance}</message>` : finalText,
       stream,
-      buildAgentVisibleTextBoundary(emitCtx.canvasContext, userMessage, toolRecords),
+      buildAgentVisibleTextBoundary(
+        emitCtx.canvasContext,
+        request.responseLanguage ?? userMessage,
+        toolRecords,
+      ),
     );
     allMessageTexts.push(...textResult.messageTexts);
     if (textResult.messageTexts.length === 0 && !abort.signal.aborted && !blockedReason) {
-      const fallback = buildMastraFallbackMessage(toolRecords, userMessage, limitReason);
+      const fallback = buildMastraFallbackMessage(
+        toolRecords,
+        request.responseLanguage ?? userMessage,
+        limitReason,
+      );
       if (fallback) {
         await writeTextSegment(stream, fallback);
         await writeAgentEvent(runId, projectId, userId, "text_segment", {
@@ -949,7 +963,7 @@ export async function runMastraAgentRuntime({
         : error,
       timedOut,
       timeoutMs,
-      userMessage,
+      userMessage: request.responseLanguage ?? userMessage,
       submittedGenerationTask: toolRecords.some((record) => record.status.generationTask),
     });
     const persistedFailure = await failAgentRun({
