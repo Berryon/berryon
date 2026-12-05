@@ -5,6 +5,47 @@ import { commonCopy } from "../../../marketing/data/locales/common";
 import { getFooterNavigation } from "../../../marketing/data/navigation";
 import { getLocalizedPath, type MarketingLocale } from "../../../marketing/lib/i18n";
 
+const IS_SELF_HOST = import.meta.env?.VITE_SELF_HOST_MODE === "true";
+const GITHUB_REPO_URL = "https://github.com/Berryon/berryon";
+
+const ossFooterLabels = {
+  en: {
+    title: "Berryon OSS",
+    studio: "Open Studio",
+    comparePricing: "Compare Pricing",
+    enterprise: "Enterprise",
+    github: "GitHub",
+    license: "AGPL-3.0 License",
+  },
+  "zh-CN": {
+    title: "Berryon 开源版",
+    studio: "打开工作台",
+    comparePricing: "价格对比",
+    enterprise: "企业版",
+    github: "GitHub",
+    license: "AGPL-3.0 许可证",
+  },
+} as const;
+
+const footerLinkClassName =
+  "rounded-sm text-[13px] leading-6 text-foreground/75 decoration-foreground/35 underline-offset-4 hover:text-foreground hover:underline hover:decoration-marketing-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring";
+
+function getOssFooterNavigation(locale: MarketingLocale) {
+  const labels = ossFooterLabels[locale === "zh-CN" ? "zh-CN" : "en"];
+  return [
+    {
+      title: labels.title,
+      links: [
+        { label: labels.studio, href: "/app" },
+        { label: labels.comparePricing, href: "/compare-pricing" },
+        { label: labels.enterprise, href: "/enterprise" },
+        { label: labels.github, href: GITHUB_REPO_URL },
+        { label: labels.license, href: `${GITHUB_REPO_URL}/blob/main/LICENSE` },
+      ],
+    },
+  ];
+}
+
 export function PublicFooter({
   locale,
 }: {
@@ -14,7 +55,9 @@ export function PublicFooter({
   const pathname = useLocation().pathname;
   const activeLocale = locale ?? getPublicLocale(pathname);
   const copy = commonCopy[activeLocale];
-  const navigation = getFooterNavigation(activeLocale);
+  const navigation = IS_SELF_HOST
+    ? getOssFooterNavigation(activeLocale)
+    : getFooterNavigation(activeLocale);
   return (
     <footer
       className="marketing-footer px-4 py-16 text-foreground md:px-6 md:py-20"
@@ -52,14 +95,26 @@ export function PublicFooter({
               <ul className="mt-4 grid gap-2.5">
                 {group.links.map((link) => (
                   <li key={link.href}>
-                    <Link
-                      className="rounded-sm text-[13px] leading-6 text-foreground/75 decoration-foreground/35 underline-offset-4 hover:text-foreground hover:underline hover:decoration-marketing-accent focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                      data-testid="marketing-footer-link"
-                      to={getLocalizedPublicPath(link.href, activeLocale)}
-                      rel={link.href.startsWith("mailto:") ? "nofollow" : undefined}
-                    >
-                      {link.label}
-                    </Link>
+                    {link.href.startsWith("https://") ? (
+                      <a
+                        className={footerLinkClassName}
+                        data-testid="marketing-footer-link"
+                        href={link.href}
+                        rel="noopener noreferrer"
+                        target="_blank"
+                      >
+                        {link.label}
+                      </a>
+                    ) : (
+                      <Link
+                        className={footerLinkClassName}
+                        data-testid="marketing-footer-link"
+                        to={getLocalizedPublicPath(link.href, activeLocale)}
+                        rel={link.href.startsWith("mailto:") ? "nofollow" : undefined}
+                      >
+                        {link.label}
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>

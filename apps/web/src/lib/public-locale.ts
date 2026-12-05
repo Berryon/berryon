@@ -29,8 +29,14 @@ const chineseOnlyRoutes = new Set([
   "/enterprise",
 ]);
 
+// Self-host (OSS) builds only mount the home, compare-pricing, and enterprise pages in en + zh-CN.
+const IS_SELF_HOST = import.meta.env?.VITE_SELF_HOST_MODE === "true";
+const SELF_HOST_LOCALIZED_ROUTES = new Set(["/", "/compare-pricing", "/enterprise"]);
+const SELF_HOST_LOCALES: readonly MarketingLocale[] = ["en", "zh-CN"];
+
 export function getPublicRouteLocales(pathname: string): readonly MarketingLocale[] {
   const path = stripLocaleFromPath(pathname);
+  if (IS_SELF_HOST) return SELF_HOST_LOCALIZED_ROUTES.has(path) ? SELF_HOST_LOCALES : [];
   if (isEnglishOnlyToolPath(path) || englishOnlyPublicRoutes.has(path)) return ["en"];
   if (chineseOnlyRoutes.has(path)) return ["en", "zh-CN"];
   return localizedPublicRoutes.has(path) ? MARKETING_LOCALES : [];
@@ -53,15 +59,23 @@ export function getDocumentLanguage(pathname: string, appLanguage: string): Mark
   if (isEnglishOnlyToolPath(pathname) || englishOnlyPublicRoutes.has(stripLocaleFromPath(pathname)))
     return "en";
   const explicitLocale = getExplicitPublicLocale(pathname);
-  if (explicitLocale) return explicitLocale;
+  if (explicitLocale && (!IS_SELF_HOST || SELF_HOST_LOCALES.includes(explicitLocale))) {
+    return explicitLocale;
+  }
 
   const publicPath = stripLocaleFromPath(pathname);
+  if (IS_SELF_HOST && SELF_HOST_LOCALIZED_ROUTES.has(publicPath)) return "en";
   if (localizedPublicRoutes.has(publicPath) || chineseOnlyRoutes.has(publicPath)) return "en";
   return appLanguage === "zh-CN" ? "zh-CN" : "en";
 }
 
 export function getLocalizedPublicPath(path: string, locale: MarketingLocale): string {
   const pathname = stripLocaleFromPath(path.split(/[?#]/)[0] || "/");
+  if (IS_SELF_HOST) {
+    return SELF_HOST_LOCALIZED_ROUTES.has(pathname) && SELF_HOST_LOCALES.includes(locale)
+      ? getLocalizedPath(path, locale)
+      : path;
+  }
   if (
     !localizedPublicRoutes.has(pathname) &&
     !(locale === "zh-CN" && chineseOnlyRoutes.has(pathname))

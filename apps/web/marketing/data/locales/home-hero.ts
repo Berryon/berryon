@@ -31,6 +31,17 @@ export const enHomeHero = {
   jobsBody:
     "Bring a raw prototype onto one infinite canvas, compare models side by side, remix scenes directly, and split editable transparent layers.",
   jobsCta: "Open canvas",
+  ossBadge: "Open-Source AGPL-3.0 · Self-Host Docker Ready",
+  ossLead: [
+    { text: "The " },
+    { text: "Open-Source", highlight: true },
+    { text: " " },
+    { text: "Alternative to Lovart + Libtv", highlight: true },
+    { text: ". Self-host with Docker and " },
+    { text: "Bring Your Own Key (BYOK)", highlight: true },
+    { text: " — no platform fee." },
+  ],
+  ossGithubCta: "Star on GitHub · Self-Host",
 } as const;
 
 export const zhCnHomeHero = {
@@ -66,6 +77,17 @@ export const zhCnHomeHero = {
   jobsBody:
     "把产品样机与视觉参考放进同一张无限画布，跨模型比稿、延展真人 Lookbook、直接标注重绘并拆解独立透明图层。",
   jobsCta: "打开画布",
+  ossBadge: "开源 AGPL-3.0 · 支持 Docker 自托管",
+  ossLead: [
+    { text: "" },
+    { text: "开源", highlight: true },
+    { text: "的 " },
+    { text: "Lovart + Libtv 替代方案", highlight: true },
+    { text: "。Docker 一键自托管，" },
+    { text: "自带密钥（BYOK）", highlight: true },
+    { text: "，平台零加价。" },
+  ],
+  ossGithubCta: "在 GitHub 点亮 Star · 自托管",
 } as const;
 
 export const jaHomeHero = {
@@ -101,6 +123,17 @@ export const jaHomeHero = {
   jobsBody:
     "試作写真とリファレンスを無限キャンバスに並べ、複数モデルの比較・Remix編集・透過レイヤー分解まで一貫して制作できます。",
   jobsCta: "キャンバスを開く",
+  ossBadge: "オープンソース AGPL-3.0 · Docker セルフホスト対応",
+  ossLead: [
+    { text: "" },
+    { text: "オープンソース", highlight: true },
+    { text: "の " },
+    { text: "Lovart + Libtv 代替", highlight: true },
+    { text: "。Docker でセルフホストし、" },
+    { text: "自分の API キー（BYOK）", highlight: true },
+    { text: "で利用できます。" },
+  ],
+  ossGithubCta: "GitHub で Star · セルフホスト",
 } as const;
 
 export const koHomeHero = {
@@ -136,4 +169,15 @@ export const koHomeHero = {
   jobsBody:
     "시제품 사진과 레퍼런스를 무한 캔버스에 펼쳐 두고, 모델 비교·룩북·직접 Remix·투명 레이어 분해까지 끊김 없이 완성합니다.",
   jobsCta: "캔버스 열기",
+  ossBadge: "오픈소스 AGPL-3.0 · Docker 셀프호스팅 지원",
+  ossLead: [
+    { text: "" },
+    { text: "오픈소스", highlight: true },
+    { text: " " },
+    { text: "Lovart + Libtv 대안", highlight: true },
+    { text: ". Docker로 셀프호스팅하고 " },
+    { text: "내 API 키(BYOK)", highlight: true },
+    { text: "로 사용하세요." },
+  ],
+  ossGithubCta: "GitHub Star · 셀프호스팅",
 } as const;

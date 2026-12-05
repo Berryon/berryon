@@ -1,4 +1,4 @@
-import { ArrowUpRight, CaretDown } from "@phosphor-icons/react";
+import { ArrowUpRight, CaretDown, GithubLogo } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { PublicAccountMenu } from "@/components/layout/public-account-menu";
@@ -34,6 +34,32 @@ import {
 } from "../../../marketing/lib/i18n";
 import { ReleaseLaunchBar } from "./release-launch-bar";
 
+const IS_SELF_HOST = import.meta.env?.VITE_SELF_HOST_MODE === "true";
+const GITHUB_REPO_URL = "https://github.com/Berryon/berryon";
+
+const ossNavigationLabels: Record<
+  "en" | "zh-CN",
+  { home: string; comparePricing: string; enterprise: string; github: string }
+> = {
+  en: {
+    home: "Home",
+    comparePricing: "Compare Pricing",
+    enterprise: "Enterprise",
+    github: "GitHub",
+  },
+  "zh-CN": { home: "首页", comparePricing: "价格对比", enterprise: "企业版", github: "GitHub" },
+};
+
+function getOssNavigation(locale: MarketingLocale): readonly NavigationItem[] {
+  const labels = ossNavigationLabels[locale === "zh-CN" ? "zh-CN" : "en"];
+  return [
+    { label: labels.home, href: "/" },
+    { label: labels.comparePricing, href: "/compare-pricing" },
+    { label: labels.enterprise, href: "/enterprise" },
+    { label: labels.github, href: GITHUB_REPO_URL },
+  ];
+}
+
 function NavigationEntry({
   item,
   locale,
@@ -64,6 +90,19 @@ function NavigationEntry({
     gridColumns = "grid gap-1 sm:grid-cols-3";
   }
   const classes = `relative inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 font-normal tracking-normal transition-colors after:pointer-events-none after:absolute after:inset-x-3 after:bottom-0 after:h-px after:content-[''] after:origin-center after:bg-marketing-accent after:transition-transform after:duration-200 hover:bg-foreground/4 hover:text-foreground hover:after:scale-x-100 ${mobile ? "text-[13px]" : "text-[14px]"} ${active ? "text-foreground after:scale-x-100" : "text-muted-foreground after:scale-x-0"}`;
+  if (!menuGroups.length && item.href?.startsWith("https://")) {
+    return (
+      <a
+        className={classes}
+        data-testid="marketing-nav-link"
+        href={item.href}
+        rel="noopener noreferrer"
+        target="_blank"
+      >
+        {item.label}
+      </a>
+    );
+  }
   if (!menuGroups.length) {
     return (
       <Link
@@ -147,7 +186,9 @@ export function PublicHeader({
   const activeLocale = locale ?? getPublicLocale(pathname);
   const copy = commonCopy[activeLocale];
   const currentPath = stripLocaleFromPath(pathname);
-  const navigation: readonly NavigationItem[] = getMainNavigation(activeLocale);
+  const navigation: readonly NavigationItem[] = IS_SELF_HOST
+    ? getOssNavigation(activeLocale)
+    : getMainNavigation(activeLocale);
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     if (currentPath === "/tools") setMounted(true);
@@ -179,7 +220,7 @@ export function PublicHeader({
       >
         {copy.nav.skipToContent}
       </a>
-      <ReleaseLaunchBar locale={activeLocale} />
+      {IS_SELF_HOST ? null : <ReleaseLaunchBar locale={activeLocale} />}
       <nav className="mx-auto flex h-[60px] w-full max-w-352 items-center justify-between gap-2 px-4 md:px-6">
         <Link
           className="flex shrink-0 items-center gap-2 rounded-full pr-1 hover:opacity-80"
@@ -221,6 +262,16 @@ export function PublicHeader({
               ) : null
             }
           />
+          <a
+            className="hidden h-9 items-center gap-1.5 rounded-full border border-foreground/12 px-3.5 text-[13px] font-medium text-foreground/80 transition-colors hover:border-foreground/25 hover:bg-foreground/4 hover:text-foreground sm:inline-flex"
+            data-testid="header-github"
+            href={GITHUB_REPO_URL}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            <GithubLogo aria-hidden className="size-4" weight="fill" />
+            GitHub
+          </a>
           <Button asChild className="group rounded-full px-3 sm:px-4">
             <Link to={ROUTES.HOME} data-testid="header-open-app">
               {copy.nav.openCanvas}
