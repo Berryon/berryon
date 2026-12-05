@@ -713,9 +713,10 @@ export function checkZhCreditsTerminology(root: string): InvariantViolation[] {
   return violations;
 }
 
-// Back-end packages tested with vitest. CI maps a changed `foo.ts` to `foo.test.ts` or
-// `foo-*.test.ts`; without that file it falls back to every spec that imports it, which for a core
-// API module is hundreds of database specs.
+// Packages tested with vitest. CI maps a changed `foo.ts` to `foo.test.ts` or `foo-*.test.ts`;
+// without that file the API selector falls back to every spec that imports it, which for a core
+// module is hundreds of database specs. Beyond CI cost, a new logic file is a new behaviour, and its
+// spec is where that behaviour is written down.
 const FOCUSED_TEST_ROOTS = [
   "apps/api/src/",
   "apps/generation-runtime/src/",
@@ -725,12 +726,22 @@ const FOCUSED_TEST_ROOTS = [
   "packages/shared/src/",
 ];
 
+// Front-end logic (lib, hooks, stores, helpers beside components) is held to the same rule. JSX
+// components and pages are verified by behaviour tests and PR screenshots instead, and copy,
+// routing and env wiring carry no logic of their own.
+const WEB_ROOT = "apps/web/src/";
+const WEB_EXEMPT =
+  /^apps\/web\/src\/(?:locales|i18n|assets)\/|^apps\/web\/src\/(?:routes|env|root|entry\.client)\.ts$/;
+
 // Declarations and wiring carry no logic of their own to test.
 function needsFocusedTest(relPath: string): boolean {
-  if (!FOCUSED_TEST_ROOTS.some((root) => relPath.startsWith(root))) return false;
+  const web = relPath.startsWith(WEB_ROOT);
+  if (!web && !FOCUSED_TEST_ROOTS.some((root) => relPath.startsWith(root))) return false;
+  if (web && (!relPath.endsWith(".ts") || WEB_EXEMPT.test(relPath))) return false;
   if (!/\.(?:ts|tsx|mts)$/.test(relPath) || /\.test\.(?:ts|tsx|mts)$/.test(relPath)) return false;
   const name = basename(relPath);
-  if (name.endsWith(".d.ts") || /^(?:index|types)\.(?:ts|tsx|mts)$/.test(name)) return false;
+  if (name.endsWith(".d.ts") || /^(?:index|types|constants)\.(?:ts|tsx|mts)$/.test(name))
+    return false;
   if (/(?:^|\/)(?:test|__tests__|fixtures)\//.test(relPath)) return false;
   if (/\.test-[\w-]+\.(?:ts|tsx|mts)$|(?:test-helpers|test-setup|test-support)/.test(name))
     return false;
@@ -739,7 +750,7 @@ function needsFocusedTest(relPath: string): boolean {
 }
 
 /**
- * 18. A newly added back-end source file ships with a focused spec beside it (`foo.test.ts`,
+ * 18. A newly added logic source file ships with a focused spec beside it (`foo.test.ts`,
  * `foo-*.test.ts`, or the same in `__tests__/`). Only additions are checked; existing files are not.
  */
 export function checkNewSourcesHaveFocusedTests(
@@ -771,18 +782,22 @@ export function checkNewSourcesHaveFocusedTests(
   return violations;
 }
 
-/** Files added since the comparison base: CI_BASE_SHA in CI, otherwise the merge base with origin/main. */
+/**
+ * Files this change adds. In CI: committed additions since CI_BASE_SHA. Locally (pre-commit): the
+ * branch's committed additions since its merge base with origin/main plus what is staged now, so an
+ * unrelated untracked scratch file never blocks a commit.
+ */
 export function addedFilesSinceBase(root: string): string[] {
   const git = (args: string[]) =>
     execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
   try {
-    const base =
-      // biome-ignore lint/suspicious/noUndeclaredEnvVars: CI comparison base, read directly as in scripts/ci-check.mjs.
-      process.env.CI_BASE_SHA?.trim() || git(["merge-base", "origin/main", "HEAD"]).trim();
+    // biome-ignore lint/suspicious/noUndeclaredEnvVars: CI comparison base, read directly as in scripts/ci-check.mjs.
+    const ciBase = process.env.CI_BASE_SHA?.trim();
+    const base = ciBase || git(["merge-base", "origin/main", "HEAD"]).trim();
     if (!base || /^0+$/.test(base)) return [];
-    const tracked = git(["diff", "--name-only", "--no-renames", "--diff-filter=A", "-z", base]);
-    const untracked = git(["ls-files", "--others", "--exclude-standard", "-z"]);
-    return [...new Set(`${tracked}${untracked}`.split("\0").filter(Boolean))];
+    const range = ciBase ? [base, "HEAD"] : ["--cached", base];
+    const added = git(["diff", "--name-only", "--no-renames", "--diff-filter=A", "-z", ...range]);
+    return added.split("\0").filter(Boolean);
   } catch {
     // No comparison base (shallow clone without origin/main): nothing is known to be new.
     return [];

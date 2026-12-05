@@ -209,7 +209,7 @@ test("checkZhCreditsTerminology ratchets 积分 per zh-CN locale file", (t) => {
   );
 });
 
-test("checkNewSourcesHaveFocusedTests requires a same-stem spec for new back-end sources only", (t) => {
+test("checkNewSourcesHaveFocusedTests requires a same-stem spec for new logic files, not JSX or copy", (t) => {
   const root = makeTempRepo(t);
   const files = {
     "apps/api/src/lib/prompt-policy/nudity.ts": "export const x = 1;",
@@ -223,6 +223,12 @@ test("checkNewSourcesHaveFocusedTests requires a same-stem spec for new back-end
     "apps/api/src/db/schema-sample.ts": "export const t = 1;",
     "apps/api/src/routes/agent/journey.test-helpers.ts": "export {};",
     "apps/web/src/components/new-widget.tsx": "export {};",
+    "apps/web/src/lib/new-logic.ts": "export const x = 1;",
+    "apps/web/src/hooks/use-tested.ts": "export const x = 1;",
+    "apps/web/src/hooks/use-tested.test.ts": "",
+    "apps/web/src/components/canvas/snap-math.ts": "export const x = 1;",
+    "apps/web/src/locales/en/new-page.ts": "export default {};",
+    "apps/web/src/lib/constants.ts": "export const X = 1;",
   };
   for (const [file, content] of Object.entries(files)) writeFixture(root, file, content);
 
@@ -235,6 +241,8 @@ test("checkNewSourcesHaveFocusedTests requires a same-stem spec for new back-end
     [
       ["new-source-focused-test", "apps/api/src/lib/prompt-policy/nudity.ts"],
       ["new-source-focused-test", "packages/generation-core/src/content-policy.ts"],
+      ["new-source-focused-test", "apps/web/src/lib/new-logic.ts"],
+      ["new-source-focused-test", "apps/web/src/components/canvas/snap-math.ts"],
     ],
   );
   assert.match(violations[0]?.message ?? "", /nudity\.test\.ts/);
