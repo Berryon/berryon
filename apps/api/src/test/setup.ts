@@ -65,6 +65,7 @@ const CLEANUP_TABLES = [
   "brand_kits",
   "team_members",
   "teams",
+  "user_byok_keys",
   "session",
   "account",
   "verification",
