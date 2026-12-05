@@ -1,7 +1,7 @@
 # Node Flow reference fonts
 
-These unchanged Inter WOFF2 files were retrieved on 2026-10-19 from the Google Fonts
-stylesheet used by the ReferenceApp P1 reference. The stylesheet requests Inter weights
+These unchanged Inter WOFF2 files were retrieved from the Google Fonts Inter
+stylesheet for Node Flow. The stylesheet requests Inter weights
 400 and 600; each weight uses the same seven subset URLs below. The accompanying
 Instrument Sans declarations (weights 500 and 600) are not included here.
 
@@ -16,9 +16,8 @@ fallback stack.
 
 ## P2 image control font registration
 
-The P2 reference refreshed during the same session and added Inter weight 500.
-[Captured source 52](../../../../../docs/plans/assets/referenceapp-parity-2026-10-19/p2/52-current-font-source.json)
-records the updated [Google Fonts CSS query](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Sans:wght@500;600&display=swap):
+The Node Flow controls stylesheet adds Inter weight 500 via the
+[Google Fonts CSS query](https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Sans:wght@500;600&display=swap):
 21 Inter face declarations, covering weights 400, 500 and 600 over the same seven
 subset URLs and unchanged local files listed below.
 

@@ -14,7 +14,7 @@ import {
 } from "./node-flow-timeline";
 
 /**
- * P0 playlist node model (ReferenceApp D08 parity): an ordered, trimmable list of existing video clips
+ * P0 playlist node model: an ordered, trimmable list of existing video clips
  * living on the canvas as its own node.
  *
  * The playlist never owns media: it references video nodes by id and stores only per-clip trim

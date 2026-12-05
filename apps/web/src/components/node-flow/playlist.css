@@ -1,4 +1,4 @@
-/* P0 playlist node (ReferenceApp D08): canvas node card plus the floating editor panel. */
+/* P0 playlist node: canvas node card plus the floating editor panel. */
 .node-flow-canvas .nf-playlist-node {
   display: flex;
   flex-direction: column;

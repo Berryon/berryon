@@ -17,7 +17,7 @@ function formatSeconds(value: number): string {
 }
 
 /**
- * P0 playlist node card (ReferenceApp D08): title, clip count, total duration and up to three clip
+ * P0 playlist node card: title, clip count, total duration and up to three clip
  * thumbnails. The canvas owns node rendering/selection; the card only exposes the open action.
  */
 export function NodeFlowPlaylistNodeCard({

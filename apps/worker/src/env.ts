@@ -34,7 +34,7 @@ const workerEnvSchema = z.object({
   R2_BUCKET: z.string().default("berryon-medias"),
   // Legacy worker stays dependency-free; production sets the canonical host explicitly.
   R2_CDN_DOMAIN: z.string().default("cdn.berryon.ai"),
-  // Generic S3 / MinIO storage (for self-host deployments)
+  // Generic S3 / RustFS storage (for self-host deployments)
   S3_ENDPOINT: optionalUrlEnv,
   S3_PRESIGN_ENDPOINT: optionalUrlEnv,
   S3_PUBLIC_URL: optionalUrlEnv,

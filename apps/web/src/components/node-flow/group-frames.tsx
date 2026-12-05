@@ -247,7 +247,7 @@ export function NodeFlowGroupFrames() {
     if (cancelled || !moved) {
       if (moved) restoreMembers(drag.groupId);
       // A click (no drag) on the group header selects every member through the controlled
-      // selection path, matching ReferenceApp's frame-click behaviour; dragging still moves the group.
+      // selection path, matching Node Flow's frame-click behaviour; dragging still moves the group.
       if (!cancelled) {
         const frame = frames.find((item) => item.group.id === drag.groupId);
         if (frame) ui.onSelectNodes?.(frame.group.nodeIds);

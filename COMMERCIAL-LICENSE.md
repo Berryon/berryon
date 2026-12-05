@@ -4,7 +4,7 @@ Copyright (C) 2026 **DUMBOTECH LTD** (Berryon, <https://berryon.ai>), registered
 
 ## 1. Open-Source License (`AGPL-3.0-only`)
 
-Unless you have executed a separate written Commercial License Agreement with DUMBOTECH LTD, this software is licensed to you strictly under the terms of the **GNU Affero General Public License, version 3 only (`AGPL-3.0-only`)**, whose verbatim text appears in [`LICENSE`](LICENSE) (`LICENSE.oss` in the source repository).
+Unless you have executed a separate written Commercial License Agreement with DUMBOTECH LTD, this software is licensed to you strictly under the terms of the **GNU Affero General Public License, version 3 only (`AGPL-3.0-only`)**, whose verbatim text appears in [`LICENSE`](LICENSE).
 
 No "or any later version" permission is granted under the open-source license unless expressly authorized in writing by DUMBOTECH LTD.
 

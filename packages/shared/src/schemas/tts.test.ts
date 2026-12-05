@@ -66,7 +66,7 @@ describe("ttsGenerateSchema", () => {
     expect(ttsGenerateSchema.safeParse({ text: "Hi", speed: TTS_SPEED_MAX + 0.01 }).success).toBe(
       false,
     );
-    // ReferenceApp exposes a 2x control; the Berryon provider contract does not, so 2x must stay invalid.
+    // A 2x speed control is outside the Berryon provider contract, so 2x must stay invalid.
     expect(ttsGenerateSchema.safeParse({ text: "Hi", speed: 2 }).success).toBe(false);
     expect(TTS_TEXT_MAX).toBe(1000);
   });

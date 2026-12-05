@@ -151,7 +151,7 @@ The core architectural pattern. No manual type definitions cross the API boundar
 **ORM:** Drizzle with PostgreSQL. All timestamps use `withTimezone: true`.
 
 **Hosting:** production PostgreSQL runs on **Neon**. The API connects with `DATABASE_URL`
-(Zeabur API environment); the Cloudflare generation runtime reaches the same production database
+(configured API environment); the Cloudflare generation runtime reaches the same production database
 through Hyperdrive with a least-privileged role. Local development and tests use the shared
 Compose PostgreSQL from `pnpm docker:up`, never the production Neon database unless an authorized
 production migration/check is explicitly being run.
@@ -167,7 +167,7 @@ production migration/check is explicitly being run.
 | `ai_images` | All images + videos | `source` (ai/upload), `mediaType` (image/video), `r2Key`, `r2Url`, `creditsUsed`, `duration` |
 | `ai_usage_history` | AI API call audit log | `operation`, `model`, `provider`, `creditsCharged`, `durationMs`, `success` |
 | `credit_records` | Credit balance audit trail | `type`, `amount`, `balanceBefore`, `balanceAfter`, `metadata` (jsonb) |
-| `payment_notifications` | Transactional Feishu payment outbox | `dedupeKey`, `kind`, `payload`, `status`, `attemptCount` |
+| `payment_notifications` | Transactional payment notification outbox | `dedupeKey`, `kind`, `payload`, `status`, `attemptCount` |
 | `feedback` | Bug reports / feature requests | `type`, `status`, `adminNotes` |
 | `referrals` | Referral events | `referrerId`, `referredId`, `creditsAwarded` |
 | `agent_messages` | Agent chat history | `projectId`, `userId`, `role` (user/assistant), `content` |
@@ -462,12 +462,10 @@ All credit changes go through `addCredits()` / `deductCredits()` in `lib/credits
 
 Stripe webhook transactions also insert a deduplicated `payment_notifications` outbox row for
 owner-visible payment events. After commit, the API best-effort dispatches a separate Cloudflare
-Workflow whose ID equals the notification ID. Scheduled Hyperdrive recovery covers due or stale
-rows. Explicit Feishu rejection follows the bounded retry schedule; transport ambiguity is not
-resent automatically, which prevents duplicate owner alerts. Feishu latency or outages do not
-extend or roll back the Stripe business transaction. See
-`docs/operations/payment-feishu-notifications.md` and
-`docs/operations/cloudflare-generation-runtime.md`.
+Workflow whose ID equals the notification ID. Scheduled recovery covers due or stale rows.
+Explicit webhook rejection follows a bounded retry schedule; transport ambiguity is not resent
+automatically, which prevents duplicate owner alerts. Notification latency or outages do not
+extend or roll back the Stripe business transaction.
 
 ## Key Middleware
 

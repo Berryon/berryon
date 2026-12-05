@@ -97,7 +97,7 @@ function TrimInput({
 }
 
 /**
- * P0 playlist editor (ReferenceApp D08): reorder/trim/remove the playlist clips, preview them
+ * P0 playlist editor: reorder/trim/remove the playlist clips, preview them
  * sequentially with the trim windows, split at the playhead and hand the export plan to the host.
  *
  * All document mutations go through the injected editor commit, so undo/autosave stay unified.

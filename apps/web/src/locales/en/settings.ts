@@ -214,7 +214,7 @@ export const settings = {
     },
     storageModes: {
       r2: "Storage: Cloudflare R2",
-      "s3-compatible": "Storage: S3 / MinIO",
+      "s3-compatible": "Storage: S3 / RustFS",
       unconfigured: "Storage: Unconfigured",
     },
     status: {

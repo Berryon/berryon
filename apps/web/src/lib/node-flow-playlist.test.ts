@@ -21,7 +21,7 @@ import {
 } from "./node-flow-playlist.ts";
 import { NODE_FLOW_MUSIC_DEFAULTS } from "./node-flow-timeline.ts";
 
-/** P0 playlist node (ReferenceApp D08): schema, pure model mutations and export plan. */
+/** P0 playlist node: schema, pure model mutations and export plan. */
 
 const URL_A = "https://cdn.example.com/clip-a.mp4";
 const URL_B = "https://cdn.example.com/clip-b.mp4";

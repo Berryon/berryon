@@ -1,4 +1,4 @@
-/* Measured from ReferenceApp's connected-node mention picker (P2 91/92). */
+/* Connected-node mention picker layout and surface tokens. */
 .nf-mention-picker {
   display: flex;
   flex-direction: column;

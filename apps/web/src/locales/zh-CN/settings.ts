@@ -209,7 +209,7 @@ export const settings = {
     },
     storageModes: {
       r2: "存储：Cloudflare R2",
-      "s3-compatible": "存储：S3 / MinIO",
+      "s3-compatible": "存储：S3 / RustFS",
       unconfigured: "存储：未配置",
     },
     status: {

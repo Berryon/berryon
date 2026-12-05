@@ -56,7 +56,7 @@ cp .env.selfhost.example .env.selfhost
 Before starting the containers, edit `.env.selfhost` and **replace all default secrets** using strong random values (for example via `openssl rand -base64 32`):
 
 - `BETTER_AUTH_SECRET` (required; 32+ random characters)
-- `BYOK_ENCRYPTION_KEY` (recommended dedicated AES-256-GCM key; falls back to `BETTER_AUTH_SECRET` if left empty)
+- `BYOK_ENCRYPTION_KEY` (required in Docker Compose; 32+ random characters for AES-256-GCM BYOK encryption; falls back to `BETTER_AUTH_SECRET` only in custom non-Compose Node deployments)
 - `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` (strong S3 credentials for RustFS object storage)
 - `POSTGRES_PASSWORD` and `DATABASE_URL` password
 - Your BYOK provider keys (`APIMART_API_KEY`, `FAL_KEY`, `ANTHROPIC_API_KEY` / `DEEPSEEK_API_KEY`), or configure keys per user in **Settings → API Keys**
@@ -91,7 +91,7 @@ Berryon publishes upstream supplier list prices line by line at [berryon.ai/comp
 | **Berryon Self-Host (BYOK)** | **$0 platform fee** | Direct billing with your APIMart / fal.ai / LLM account | Studios & developers owning their infra & keys |
 | **Berryon Cloud** | **Upstream Supplier Public List + 5.5% (+ $0.40/top-up, min $10)** | `1 credit = $0.01 USD`, credits never expire | Creators wanting instant managed access without annual lock-in |
 
-- **Image cost comparison**: Paying Berryon Cloud (`upstream supplier public list + 5.5%`) results in **`3.2x–10.7x`** lower per-image unit cost on Nano Banana 2 and Nano Banana Pro than verified competitor annual bundle rates (`3.4x–10.7x` measured against upstream supplier public list price as the denominator; `3.2x–10.1x` measured against Berryon Cloud `+5.5%` as the denominator).
+- **Image cost comparison**: Paying Berryon Cloud (billed in integer credits at `1 credit = $0.01 USD` + 5.5% top-up fee) results in **`3.6x–8.4x`** lower per-image billed unit cost on Nano Banana 2 (`$0.0211` vs. Lovart `$0.076`) and Nano Banana Pro (`$0.0317` vs. Lovart `$0.133` / Renoise `$0.267`) than verified competitor annual bundle rates (and up to **`5.1x–10.7x`** lower at 1K when measured against raw upstream supplier public list price in Self-Host BYOK mode).
 - **Comparison notes**: On heavy monthly video quotas, high-tier annual bundles (such as Lovart Pro Annual or Renoise Advanced Annual) can reach `0.46x–0.95x` of upstream supplier public list price on Seedance 2.0, Seedance 2.5, and MAGI-2 when monthly quotas are fully used. Berryon is structured around non-expiring credits, zero annual lock-in, and `$0`-fee self-hosting.
 
 ---
@@ -136,5 +136,5 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost up -d --b
 启动后访问 **`http://localhost:8080`**（可通过 `BERRYON_WEB_PORT` 自定义端口）。
 
 - **Self-Host BYOK**：**$0 平台费用**，直接对接你的上游供应商账号。
-- **Berryon Cloud**：按 **上游供应商公开价 + 5.5% 充值费（+ $0.40/次，最低 $10）** 计费，`1 credit = $0.01 USD`，积分永久有效。图像单张成本较已核验竞品年付套餐低 **`3.2x–10.7x`**（以上游供应商公价为分母约为 `3.4x–10.7x`，以 Berryon Cloud `+5.5%` 价格为分母约为 `3.2x–10.1x`）。详细逐项对比见 [berryon.ai/compare-pricing](https://berryon.ai/compare-pricing)。
+- **Berryon Cloud**：按 **上游供应商公开价 + 5.5% 充值费（+ $0.40/次，最低 $10）** 计费，`1 credit = $0.01 USD`，积分永久有效。图像单张实扣成本（按整数积分计费）较已核验竞品年付套餐低 **`3.6x–8.4x`**（Nano Banana 2 实扣 `$0.0211` 对比 Lovart `$0.076`；Nano Banana Pro 实扣 `$0.0317` 对比 Lovart `$0.133` / Renoise `$0.267`；若按 Self-Host BYOK 上游供应商 1K 原始公开价对比则低达 **`5.1x–10.7x`**）。详细逐项对比见 [berryon.ai/compare-pricing](https://berryon.ai/compare-pricing)。
 - **开源协议与商业授权**：开源版本采用 **GNU AGPL-3.0 only (`AGPL-3.0-only`)**（见 [`LICENSE`](LICENSE)，贡献需遵循 [`CLA.md`](CLA.md)）；如需闭源二次开发、白标交付，或作为企业商业版与托管 VPC 扩展模块按需交付的 SSO/SAML、RBAC、审计日志导出与定制 SLA，请参阅 [`COMMERCIAL-LICENSE.md`](COMMERCIAL-LICENSE.md)、访问 [berryon.ai/enterprise](https://berryon.ai/enterprise) 或联系 `support@berryon.ai`。

@@ -8,7 +8,7 @@ x-selfhost-api-env: &selfhost-api-env
   BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:8080}
   FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
   S3_ENDPOINT: ${S3_ENDPOINT:-http://s3:9000}
-  S3_PRESIGN_ENDPOINT: ${S3_PRESIGN_ENDPOINT:-http://localhost:${BERRYON_MINIO_PORT:-9000}}
+  S3_PRESIGN_ENDPOINT: ${S3_PRESIGN_ENDPOINT:-http://localhost:${BERRYON_S3_PORT:-${BERRYON_MINIO_PORT:-9000}}}
   S3_PUBLIC_URL: ${S3_PUBLIC_URL:-http://localhost:8080/media}
   S3_BUCKET_NAME: ${S3_BUCKET_NAME:-berryon-media}
   S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?S3_ACCESS_KEY_ID must be set}
@@ -56,7 +56,7 @@ services:
       RUSTFS_ADDRESS: ":9000"
       RUSTFS_CONSOLE_ADDRESS: ":9001"
     ports:
-      - "127.0.0.1:${BERRYON_MINIO_PORT:-9000}:9000"
+      - "127.0.0.1:${BERRYON_S3_PORT:-${BERRYON_MINIO_PORT:-9000}}:9000"
     volumes:
       - s3_data:/data
     healthcheck:

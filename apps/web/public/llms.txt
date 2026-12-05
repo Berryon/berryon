@@ -9,11 +9,11 @@
 
 ## Pricing & Deployment
 - **Berryon Cloud**: Upstream supplier public list price + 5.5% top-up fee (+ $0.40/top-up, $10 minimum). `1 credit = $0.01 USD`. Purchased credits never expire.
-- **Self-Host BYOK**: `$0` platform fee. Run locally or in a private VPC via Docker Compose (`docker-compose.selfhost.yml`, `.env.selfhost`) with PostgreSQL and MinIO S3-compatible storage (`http://localhost:8080`). Project records and generated assets remain in your own PostgreSQL and S3/MinIO storage without passing through Berryon Cloud servers, while model inference prompts go directly to your configured APIMart, fal.ai, or Anthropic API endpoints.
-- **Comparison Notes**: On heavy monthly video quotas, annual subscription bundles such as Lovart Pro Annual or Renoise Advanced Annual can reach `0.46x–0.95x` of upstream supplier public list price on Seedance 2.0, Seedance 2.5, and MAGI-2 when quotas are fully utilized. Berryon removes annual lock-in, keeps credits non-expiring, and is `3.2x–10.7x` lower per image (`3.4x–10.7x` relative to upstream supplier public list price; `3.2x–10.1x` relative to Berryon Cloud `+5.5%`).
+- **Self-Host BYOK**: `$0` platform fee. Run locally or in a private VPC via Docker Compose (`docker-compose.selfhost.yml`, `.env.selfhost`) with PostgreSQL and RustFS (S3-compatible) storage (`http://localhost:8080`). Project records and generated assets remain in your own PostgreSQL and S3/RustFS storage without passing through Berryon Cloud servers, while model inference prompts go directly to your configured APIMart, fal.ai, or Anthropic API endpoints.
+- **Comparison Notes**: On heavy monthly video quotas, annual subscription bundles such as Lovart Pro Annual or Renoise Advanced Annual can reach `0.46x–0.95x` of upstream supplier public list price on Seedance 2.0, Seedance 2.5, and MAGI-2 when quotas are fully utilized. Berryon removes annual lock-in, keeps credits non-expiring, and is `3.6x–8.4x` lower per image on billed Berryon Cloud credits (`2–4` credits, `$0.0211–$0.0422` vs. Lovart `$0.076–$0.133` and Renoise `$0.267`; up to `5.1x–10.7x` lower at 1K relative to raw upstream supplier public list price / Self-Host BYOK).
 
 ## Licensing
-- **Open Source**: GNU Affero General Public License v3.0 only (`AGPL-3.0-only`) (`LICENSE.oss` / `LICENSE`).
+- **Open Source**: GNU Affero General Public License v3.0 only (`AGPL-3.0-only`) (`LICENSE`).
 - **Enterprise Commercial License**: Commercial exemption (`COMMERCIAL-LICENSE.md`) for proprietary forks, white-label studio portals, private VPC support, and scoped Enterprise Commercial & Managed VPC add-on modules (SSO/SAML, RBAC, audit log exports) via DUMBOTECH LTD.
 
 ## Key Links

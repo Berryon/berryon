@@ -70,7 +70,7 @@ const envSchema = z
     STRIPE_SUBSCRIPTION_PRICE_STUDIO_ANNUAL: z.string().optional(),
     // Shared by subscription and one-time credit-pack checkout.
     STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID: z.string().optional(),
-    // Development mock session (only works when NODE_ENV=development)
+    // Mock session bypass (active only when NODE_ENV=development or SELF_HOST_MODE=true; keep false on networked hosts)
     DEV_MOCK_SESSION: z
       .string()
       .transform((v) => v === "true" || v === "1")
@@ -126,7 +126,7 @@ const envSchema = z
     R2_BUCKET: z.string().default(MEDIA_CONSOLIDATED_BUCKET),
     R2_CDN_DOMAIN: z.string().default(MEDIA_CANONICAL_CDN_HOST),
     GENERATION_MEDIA_R2_BUCKET: z.string().default(MEDIA_CONSOLIDATED_BUCKET),
-    // Self-host & generic S3 / MinIO configuration
+    // Self-host & generic S3 / RustFS configuration
     SELF_HOST_MODE: z
       .string()
       .transform((v) => v === "true" || v === "1")

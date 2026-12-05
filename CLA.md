@@ -15,7 +15,7 @@ This Contributor License Agreement ("Agreement") sets out the intellectual prope
 
 Subject to the terms and conditions of this Agreement, You hereby grant to DUMBOTECH LTD and to recipients of software distributed by DUMBOTECH LTD a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license to reproduce, prepare derivative works of, publicly display, publicly perform, sublicense, and distribute Your Contributions and such derivative works under:
 
-1. The **GNU Affero General Public License v3.0 only (`AGPL-3.0-only`)** (see [`LICENSE`](LICENSE) / `LICENSE.oss`), or any compatible open-source license designated by DUMBOTECH LTD; **and**
+1. The **GNU Affero General Public License v3.0 only (`AGPL-3.0-only`)** (see [`LICENSE`](LICENSE)), or any compatible open-source license designated by DUMBOTECH LTD; **and**
 2. Commercial or enterprise license agreements offered by DUMBOTECH LTD (as described in [`COMMERCIAL-LICENSE.md`](COMMERCIAL-LICENSE.md) and at `https://berryon.ai/enterprise`), enabling DUMBOTECH LTD to sustain open-source development alongside commercial licensing.
 
 ## 3. Grant of Patent License

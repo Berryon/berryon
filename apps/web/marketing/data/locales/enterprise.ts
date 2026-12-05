@@ -84,7 +84,7 @@ export const enterpriseCopy: Record<EnterpriseLocale, EnterpriseCopy> = {
         description:
           "Deploy inside your AWS, GCP, Azure, or on-premise Kubernetes/Docker environment with your own PostgreSQL and S3-compatible object storage.",
         bullets: [
-          "Project records and generated assets stay in your own PostgreSQL and S3/MinIO storage without passing through Berryon Cloud servers",
+          "Project records and generated assets stay in your own PostgreSQL and S3/RustFS storage without passing through Berryon Cloud servers",
           "Model inference prompts go directly to your configured upstream BYOK providers (APIMart, fal.ai, or Anthropic)",
           "Deployment architecture review and upgrade guidance",
         ],
@@ -120,7 +120,7 @@ export const enterpriseCopy: Record<EnterpriseLocale, EnterpriseCopy> = {
         ],
         [
           "Infrastructure & data storage",
-          "Self-hosted Docker Compose / customer Postgres & MinIO",
+          "Self-hosted Docker Compose / customer Postgres & RustFS (S3)",
           "Single-tenant VPC, private registry, or on-prem",
         ],
         [
@@ -194,7 +194,7 @@ export const enterpriseCopy: Record<EnterpriseLocale, EnterpriseCopy> = {
       {
         question: "Does Berryon charge per-generation markups in Self-Host or Enterprise VPC mode?",
         answer:
-          "No. In Self-Host BYOK and Private VPC deployments, Berryon charges $0 platform markup on model inference—project records and generated assets remain in your own PostgreSQL and S3/MinIO storage without passing through Berryon Cloud servers, while model inference prompts go directly to your configured upstream providers (APIMart, fal.ai, or Anthropic).",
+          "No. In Self-Host BYOK and Private VPC deployments, Berryon charges $0 platform markup on model inference—project records and generated assets remain in your own PostgreSQL and S3/RustFS storage without passing through Berryon Cloud servers, while model inference prompts go directly to your configured upstream providers (APIMart, fal.ai, or Anthropic).",
       },
       {
         question: "How is procurement handled?",
@@ -230,7 +230,7 @@ export const enterpriseCopy: Record<EnterpriseLocale, EnterpriseCopy> = {
         description:
           "部署在企业自有 AWS、GCP、阿里云、Azure 或本地 Docker/Kubernetes 环境，对接自有 PostgreSQL 与 S3 兼容存储。",
         bullets: [
-          "项目记录与生成素材均保留在客户自有的 PostgreSQL 与 S3/MinIO 存储中，不经过 Berryon Cloud 服务器",
+          "项目记录与生成素材均保留在客户自有的 PostgreSQL 与 S3/RustFS 存储中，不经过 Berryon Cloud 服务器",
           "模型推理提示词由部署实例直接发送至您配置的上游模型供应商（APIMart、fal.ai 或 Anthropic）",
           "提供部署架构评审与版本升级指导",
         ],
@@ -262,7 +262,7 @@ export const enterpriseCopy: Record<EnterpriseLocale, EnterpriseCopy> = {
         ["BYOK 模型路由 (APIMart / fal.ai)", "$0 平台抽成", "$0 平台抽成 + 企业自持供应商结算"],
         [
           "部署基础设施与数据驻留",
-          "自托管 Docker Compose / 自有 Postgres 与 MinIO",
+          "自托管 Docker Compose / 自有 Postgres 与 RustFS (S3)",
           "单租户 VPC、私有镜像仓库或本地机房",
         ],
         [
@@ -331,7 +331,7 @@ export const enterpriseCopy: Record<EnterpriseLocale, EnterpriseCopy> = {
       {
         question: "自托管或企业私有 VPC 部署时，Berryon 会按生成次数抽成或中转数据吗？",
         answer:
-          "不会。自托管 BYOK 与私有 VPC 部署模式下，Berryon 对模型推理收取 $0 平台费；项目记录与生成素材均保存在您自有的 PostgreSQL 与 S3/MinIO 存储中，不经过 Berryon Cloud 服务器，而模型推理提示词则直接发送至您配置的上游模型供应商（APIMart、fal.ai 或 Anthropic）。",
+          "不会。自托管 BYOK 与私有 VPC 部署模式下，Berryon 对模型推理收取 $0 平台费；项目记录与生成素材均保存在您自有的 PostgreSQL 与 S3/RustFS 存储中，不经过 Berryon Cloud 服务器，而模型推理提示词则直接发送至您配置的上游模型供应商（APIMart、fal.ai 或 Anthropic）。",
       },
       {
         question: "企业采购如何签约与付款？",
