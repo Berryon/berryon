@@ -18,6 +18,7 @@ async function loadDb() {
 import type { FlowLlmCredentials } from "../routes/agent/flow-ai-llm";
 import { decryptApiKey, encryptApiKey, maskApiKey } from "./byok-crypto";
 import { getStorageMode } from "./r2";
+import { isSelfHostMode } from "./self-host-mode";
 
 export interface UserByokCredentials extends FlowLlmCredentials {
   apimartApiKey?: string;
@@ -31,19 +32,14 @@ type ProviderFieldPatch = {
   model?: string;
 };
 
-function isSelfHostMode(): boolean {
-  return (
-    process.env.SELF_HOST_MODE === "true" ||
-    process.env.SELF_HOST_MODE === "1" ||
-    env.SELF_HOST_MODE
-  );
-}
-
 function isByokEnabled(): boolean {
-  return Boolean(
-    process.env.BYOK_ENCRYPTION_KEY?.trim() ||
-      process.env.BETTER_AUTH_SECRET?.trim() ||
-      env.BETTER_AUTH_SECRET,
+  return (
+    isSelfHostMode() &&
+    Boolean(
+      process.env.BYOK_ENCRYPTION_KEY?.trim() ||
+        process.env.BETTER_AUTH_SECRET?.trim() ||
+        env.BETTER_AUTH_SECRET,
+    )
   );
 }
 
@@ -102,6 +98,11 @@ function buildByokAad(userId: string, provider: ByokProviderId): string {
 export async function getByokOverridesForUser(
   userId: string,
 ): Promise<UserByokCredentials | undefined> {
+  // Cloud mode never allows user-supplied API keys and must never query user_byok_keys.
+  if (!isSelfHostMode()) {
+    return undefined;
+  }
+
   const db = await loadDb();
   const rows = await db.select().from(userByokKeys).where(eq(userByokKeys.userId, userId));
 

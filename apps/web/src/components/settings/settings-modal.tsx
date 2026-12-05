@@ -9,6 +9,7 @@ import {
 } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { env } from "@/env";
 import { cn } from "@/lib/utils";
 import { ByokSettingsPanel } from "./byok-settings-panel";
 import { AccountTab } from "./tabs/account-tab";
@@ -24,9 +25,16 @@ interface SettingsModalProps {
   onOpenChange: (open: boolean) => void;
   activeTab: SettingsTab;
   onTabChange: (tab: SettingsTab) => void;
+  selfHostMode?: boolean;
 }
 
-export function SettingsModal({ open, onOpenChange, activeTab, onTabChange }: SettingsModalProps) {
+export function SettingsModal({
+  open,
+  onOpenChange,
+  activeTab,
+  onTabChange,
+  selfHostMode = env.VITE_SELF_HOST_MODE,
+}: SettingsModalProps) {
   const { t } = useTranslation("settings");
 
   const tabConfig = [
@@ -35,10 +43,11 @@ export function SettingsModal({ open, onOpenChange, activeTab, onTabChange }: Se
     { id: "usage" as const, label: t("page.tabs.usage"), icon: ClockCounterClockwise },
     { id: "storage" as const, label: t("page.tabs.storage"), icon: HardDrives },
     { id: "referral" as const, label: t("page.tabs.referral"), icon: Gift },
-    { id: "byok" as const, label: t("page.tabs.byok"), icon: Key },
+    ...(selfHostMode ? [{ id: "byok" as const, label: t("page.tabs.byok"), icon: Key }] : []),
   ];
 
-  const activeLabel = tabConfig.find((tab) => tab.id === activeTab)?.label ?? "";
+  const effectiveTab: SettingsTab = !selfHostMode && activeTab === "byok" ? "account" : activeTab;
+  const activeLabel = tabConfig.find((tab) => tab.id === effectiveTab)?.label ?? "";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -78,7 +87,7 @@ export function SettingsModal({ open, onOpenChange, activeTab, onTabChange }: Se
                   onClick={() => onTabChange(tab.id)}
                   className={cn(
                     "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap",
-                    activeTab === tab.id
+                    effectiveTab === tab.id
                       ? "bg-background text-foreground shadow-xs"
                       : "text-muted-foreground hover:bg-background/50 hover:text-foreground",
                   )}
@@ -106,28 +115,28 @@ export function SettingsModal({ open, onOpenChange, activeTab, onTabChange }: Se
 
             {/* Tab content — each tab controls its own scroll */}
             <div className="flex-1 min-h-0 overflow-hidden">
-              {activeTab === "account" && (
+              {effectiveTab === "account" && (
                 <div className="h-full overflow-y-auto px-6 py-6">
                   <AccountTab />
                 </div>
               )}
-              {activeTab === "billing" && (
+              {effectiveTab === "billing" && (
                 <div className="h-full overflow-y-auto px-6 py-6">
                   <BillingTab />
                 </div>
               )}
-              {activeTab === "usage" && <UsageTab />}
-              {activeTab === "storage" && (
+              {effectiveTab === "usage" && <UsageTab />}
+              {effectiveTab === "storage" && (
                 <div className="h-full overflow-y-auto px-6 py-6">
                   <StorageTab />
                 </div>
               )}
-              {activeTab === "referral" && (
+              {effectiveTab === "referral" && (
                 <div className="h-full overflow-y-auto px-6 py-6">
                   <ReferralTab />
                 </div>
               )}
-              {activeTab === "byok" && (
+              {selfHostMode && effectiveTab === "byok" && (
                 <div className="h-full overflow-y-auto px-6 py-6">
                   <ByokSettingsPanel />
                 </div>

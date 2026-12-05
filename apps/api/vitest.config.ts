@@ -52,6 +52,7 @@ const unitTests = [
   "pricing/quote-credits-gpt2-auto",
   "pricing/quote-video-seedance",
   "byok-crypto",
+  "byok-store",
   "s3-init",
 ].map((name) => `src/lib/${name}.test.ts`);
 unitTests.push(

@@ -78,6 +78,7 @@ describe("byok routes", () => {
     const getSettings = vi.fn().mockResolvedValue(expected);
     const app = createByokRoute({
       getSession: async () => authedSession,
+      isSelfHostMode: () => true,
       store: {
         getSettings,
         updateSettings: vi.fn(),
@@ -146,15 +147,29 @@ describe("byok routes", () => {
     }
     expect(updateSettings).not.toHaveBeenCalled();
 
+    const cloudGetSettings = vi.fn();
+    const cloudDeleteProvider = vi.fn();
     const cloudApp = createByokRoute({
       getSession: async () => authedSession,
       isSelfHostMode: () => false,
       store: {
-        getSettings: vi.fn(),
+        getSettings: cloudGetSettings,
         updateSettings,
-        deleteProvider: vi.fn(),
+        deleteProvider: cloudDeleteProvider,
       },
     });
+    const cloudGetRes = await cloudApp.request("/");
+    expect(cloudGetRes.status).toBe(403);
+
+    const cloudKeyOnlyRes = await cloudApp.request("/", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        anthropicApiKey: "sk-ant-test-fake-0000-abcd",
+      }),
+    });
+    expect(cloudKeyOnlyRes.status).toBe(403);
+
     const cloudBaseUrlRes = await cloudApp.request("/", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -164,7 +179,13 @@ describe("byok routes", () => {
       }),
     });
     expect(cloudBaseUrlRes.status).toBe(403);
+
+    const cloudDeleteRes = await cloudApp.request("/openai", { method: "DELETE" });
+    expect(cloudDeleteRes.status).toBe(403);
+
+    expect(cloudGetSettings).not.toHaveBeenCalled();
     expect(updateSettings).not.toHaveBeenCalled();
+    expect(cloudDeleteProvider).not.toHaveBeenCalled();
 
     const validRes = await selfHostApp.request("/", {
       method: "PUT",
@@ -192,6 +213,7 @@ describe("byok routes", () => {
     const deleteProvider = vi.fn().mockResolvedValue(makeResponse());
     const app = createByokRoute({
       getSession: async () => authedSession,
+      isSelfHostMode: () => true,
       store: {
         getSettings: vi.fn(),
         updateSettings: vi.fn(),

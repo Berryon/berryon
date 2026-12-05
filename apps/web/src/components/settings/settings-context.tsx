@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { env } from "@/env";
 import { SettingsModal, type SettingsTab } from "./settings-modal";
 
 interface SettingsContextValue {
@@ -25,7 +26,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [activeTab, setActiveTab] = useState<SettingsTab>("account");
 
   const openSettingsModal = useCallback((tab: SettingsTab = "account") => {
-    setActiveTab(tab);
+    setActiveTab(tab === "byok" && !env.VITE_SELF_HOST_MODE ? "account" : tab);
     setIsOpen(true);
   }, []);
 

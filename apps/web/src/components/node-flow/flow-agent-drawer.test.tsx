@@ -151,6 +151,7 @@ test("Flow Agent drawer removes failed user turns from history and distinguishes
         document,
         selectedNodeIds: [],
         open: true,
+        selfHostMode: true,
         onOpenChange: () => {},
         onApplyOperations: () => null,
         planGraph: async (input) => {

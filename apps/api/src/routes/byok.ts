@@ -8,7 +8,6 @@ import {
   validateSafeByokUrl,
 } from "@repo/shared";
 import { Hono } from "hono";
-import { env } from "../env";
 import {
   deleteByokProviderForUser,
   getByokSettingsForUser,
@@ -16,6 +15,7 @@ import {
 } from "../lib/byok-store";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
+import { isSelfHostMode } from "../lib/self-host-mode";
 
 export interface ByokRouteStore {
   getSettings(userId: string): Promise<ByokSettingsResponse>;
@@ -35,23 +35,18 @@ const defaultStore: ByokRouteStore = {
   deleteProvider: deleteByokProviderForUser,
 };
 
-function defaultIsSelfHostMode(): boolean {
-  return (
-    process.env.SELF_HOST_MODE === "true" ||
-    process.env.SELF_HOST_MODE === "1" ||
-    env.SELF_HOST_MODE
-  );
-}
-
 export function createByokRoute(options: ByokRouteOptions = {}) {
   const store = options.store ?? defaultStore;
   const getSession = options.getSession ?? getSessionOrMock;
-  const checkSelfHostMode = options.isSelfHostMode ?? defaultIsSelfHostMode;
+  const checkSelfHostMode = options.isSelfHostMode ?? isSelfHostMode;
 
   return new Hono()
     .get("/", async (c) => {
       const session = await getSession(c);
       if (!session) return errors.unauthorized(c);
+      if (!checkSelfHostMode()) {
+        return errors.forbidden(c, "BYOK API keys are only available in self-host mode");
+      }
 
       const settings = await store.getSettings(session.user.id);
       return ok(c, settings);
@@ -59,6 +54,9 @@ export function createByokRoute(options: ByokRouteOptions = {}) {
     .put("/", zValidator("json", updateByokSettingsSchema), async (c) => {
       const session = await getSession(c);
       if (!session) return errors.unauthorized(c);
+      if (!checkSelfHostMode()) {
+        return errors.forbidden(c, "BYOK API keys are only available in self-host mode");
+      }
 
       const body = c.req.valid("json");
       const baseUrls = [
@@ -68,15 +66,10 @@ export function createByokRoute(options: ByokRouteOptions = {}) {
         body.openaiBaseUrl,
       ].filter((value): value is string => Boolean(value));
 
-      if (baseUrls.length > 0) {
-        if (!checkSelfHostMode()) {
-          return errors.forbidden(c, "Custom base URLs are only supported in self-host mode");
-        }
-        for (const rawUrl of baseUrls) {
-          const check = validateSafeByokUrl(rawUrl, { allowHttp: false });
-          if (!check.valid) {
-            return errors.badRequest(c, check.reason);
-          }
+      for (const rawUrl of baseUrls) {
+        const check = validateSafeByokUrl(rawUrl, { allowHttp: false });
+        if (!check.valid) {
+          return errors.badRequest(c, check.reason);
         }
       }
 
@@ -86,6 +79,9 @@ export function createByokRoute(options: ByokRouteOptions = {}) {
     .delete("/:provider", async (c) => {
       const session = await getSession(c);
       if (!session) return errors.unauthorized(c);
+      if (!checkSelfHostMode()) {
+        return errors.forbidden(c, "BYOK API keys are only available in self-host mode");
+      }
 
       const parsed = byokProviderIdSchema.safeParse(c.req.param("provider"));
       if (!parsed.success) {

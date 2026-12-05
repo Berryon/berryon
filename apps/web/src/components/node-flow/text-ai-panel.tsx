@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { env } from "@/env";
 import { getNodeFlowNodeSize, isNodeFlowNodeLocked } from "@/lib/node-flow";
 import {
   collectUpstreamNodeTexts,
@@ -38,6 +39,8 @@ export interface NodeFlowTextAiPanelProps {
   visible?: boolean;
   /** Optional injection for unit tests without network calls. */
   generateText?: (input: FlowTextGenerateRequest) => Promise<FlowTextGenerateResponse>;
+  /** Overrides VITE_SELF_HOST_MODE for unit tests. */
+  selfHostMode?: boolean;
 }
 
 type QuickActionKey = "expand" | "storyboard" | "translate_en" | "rewrite";
@@ -82,9 +85,13 @@ function findNonOverlappingSpawnOrigin(
   return { x: anchorX, y: candidateY };
 }
 
-function getAlertMessage(error: FlowAiErrorState, t: (key: string) => string): string {
-  if (error.missingKey) return t("textAi.missingKeyCallout");
-  if (error.authFailed) return t("textAi.authFailedCallout");
+function getAlertMessage(
+  error: FlowAiErrorState,
+  t: (key: string) => string,
+  selfHostMode: boolean,
+): string {
+  if (selfHostMode && error.missingKey) return t("textAi.missingKeyCallout");
+  if (selfHostMode && error.authFailed) return t("textAi.authFailedCallout");
   return error.message;
 }
 
@@ -92,6 +99,7 @@ export function NodeFlowTextAiPanel({
   node,
   visible = true,
   generateText = requestFlowTextGenerate,
+  selfHostMode = env.VITE_SELF_HOST_MODE,
 }: NodeFlowTextAiPanelProps) {
   const { t } = useTranslation("nodeFlow");
   const ui = useNodeFlowUI();
@@ -314,8 +322,8 @@ export function NodeFlowTextAiPanel({
 
       {error && (
         <div role="alert" className="nf-text-ai-alert" data-kind={error.kind}>
-          <span>{getAlertMessage(error, t)}</span>
-          {error.openSettings && (
+          <span>{getAlertMessage(error, t, selfHostMode)}</span>
+          {selfHostMode && error.openSettings && (
             <div>
               <Button
                 type="button"

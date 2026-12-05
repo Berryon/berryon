@@ -64,3 +64,13 @@ test("settings modal stays above canvas-owned panels and below purchase dialogs"
   assert.ok(settingsZIndex < readDialogZIndex(rechargeDialogSource));
   assert.ok(settingsZIndex < readDialogZIndex(subscriptionDialogSource));
 });
+
+test("BYOK settings tab is gated behind self-host mode", () => {
+  assert.match(settingsModalSource, /selfHostMode = env\.VITE_SELF_HOST_MODE/);
+  assert.match(settingsModalSource, /\.\.\.\(selfHostMode \? \[\{ id: "byok"/);
+  assert.match(settingsModalSource, /selfHostMode && effectiveTab === "byok"/);
+  assert.match(
+    settingsContextSource,
+    /tab === "byok" && !env\.VITE_SELF_HOST_MODE \? "account" : tab/,
+  );
+});

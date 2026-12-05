@@ -188,6 +188,7 @@ test("Text AI panel renders BYOK Settings callout on 503 missing key and 422 aut
         { i18n },
         React.createElement(NodeFlowTextAiPanel, {
           node: target,
+          selfHostMode: true,
           generateText: async () => {
             if (mode === "missing") {
               throw new ApiError(

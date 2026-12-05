@@ -10,6 +10,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { openSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
+import { env } from "@/env";
 import {
   type ApplyFlowAgentOperationsResult,
   type FlowAgentApplicableOperation,
@@ -33,6 +34,8 @@ export interface NodeFlowAgentDrawerProps {
   canUndo?: boolean;
   /** Optional injection for unit tests without network calls. */
   planGraph?: (input: FlowAgentPlanRequest) => Promise<FlowAgentPlanResponse>;
+  /** Overrides VITE_SELF_HOST_MODE for unit tests. */
+  selfHostMode?: boolean;
 }
 
 interface DrawerMessage {
@@ -78,9 +81,13 @@ function buildAnsweredHistory(messages: readonly DrawerMessage[]): FlowAgentHist
     .map((entry) => ({ role: entry.role, content: entry.content.slice(0, MAX_PROMPT_LENGTH) }));
 }
 
-function getDrawerAlertMessage(error: FlowAiErrorState, t: (key: string) => string): string {
-  if (error.missingKey) return t("flowAgent.missingKeyCallout");
-  if (error.authFailed) return t("flowAgent.authFailedCallout");
+function getDrawerAlertMessage(
+  error: FlowAiErrorState,
+  t: (key: string) => string,
+  selfHostMode: boolean,
+): string {
+  if (selfHostMode && error.missingKey) return t("flowAgent.missingKeyCallout");
+  if (selfHostMode && error.authFailed) return t("flowAgent.authFailedCallout");
   return error.message;
 }
 
@@ -95,6 +102,7 @@ export function NodeFlowAgentDrawer({
   onUndo,
   canUndo = false,
   planGraph = requestFlowAgentPlan,
+  selfHostMode = env.VITE_SELF_HOST_MODE,
 }: NodeFlowAgentDrawerProps) {
   const { t } = useTranslation("nodeFlow");
   const [input, setInput] = useState("");
@@ -386,8 +394,8 @@ export function NodeFlowAgentDrawer({
 
         {error && (
           <div role="alert" className="nf-flow-agent-alert" data-kind={error.kind}>
-            <span>{getDrawerAlertMessage(error, t)}</span>
-            {error.openSettings && (
+            <span>{getDrawerAlertMessage(error, t, selfHostMode)}</span>
+            {selfHostMode && error.openSettings && (
               <div>
                 <Button
                   type="button"
