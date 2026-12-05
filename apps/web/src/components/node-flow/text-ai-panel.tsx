@@ -262,7 +262,7 @@ export function NodeFlowTextAiPanel({
                 size="sm"
                 className="h-7 px-2.5 text-xs"
                 variant="outline"
-                onClick={() => openSettingsModal("account")}
+                onClick={() => openSettingsModal("byok")}
               >
                 {t("textAi.openSettings")}
               </Button>

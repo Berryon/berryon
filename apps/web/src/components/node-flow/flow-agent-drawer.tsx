@@ -351,7 +351,7 @@ export function NodeFlowAgentDrawer({
                   size="sm"
                   className="h-7 px-2.5 text-xs"
                   variant="outline"
-                  onClick={() => openSettingsModal("account")}
+                  onClick={() => openSettingsModal("byok")}
                 >
                   {t("flowAgent.openSettings")}
                 </Button>

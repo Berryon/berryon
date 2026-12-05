@@ -1,3 +1,11 @@
+import {
+  BERRYON_CREDIT_PARITY_USD,
+  BERRYON_MIN_TOPUP_USD,
+  BERRYON_TOPUP_FEE_RATE,
+  BERRYON_TOPUP_FIXED_FEE_USD,
+  calculateTopUpChargeUsd,
+} from "@repo/shared";
+
 export type SupplierCategory = "image" | "video";
 export type UpstreamSupplier = "APIMart" | "fal.ai";
 
@@ -17,10 +25,10 @@ export interface SupplierTransparencyRow {
   competitorCanBeatPayg?: boolean;
 }
 
-export const CLOUD_TOPUP_FEE_RATE = 0.055;
-export const CLOUD_TOPUP_FIXED_FEE_USD = 0.4;
-export const CLOUD_TOPUP_MIN_USD = 10;
-export const USD_PER_CREDIT = 0.01;
+export const CLOUD_TOPUP_FEE_RATE = BERRYON_TOPUP_FEE_RATE;
+export const CLOUD_TOPUP_FIXED_FEE_USD = BERRYON_TOPUP_FIXED_FEE_USD;
+export const CLOUD_TOPUP_MIN_USD = BERRYON_MIN_TOPUP_USD;
+export const USD_PER_CREDIT = BERRYON_CREDIT_PARITY_USD;
 export const CREDITS_PER_USD = 100;
 export const TOPUP_SIMULATOR_PRESETS = [20, 50, 100] as const;
 
@@ -35,18 +43,15 @@ export interface TopUpSimulation {
 
 export function simulateTopUp(creditValueUsd: number): TopUpSimulation {
   const safeUsd = Math.max(CLOUD_TOPUP_MIN_USD, Math.round(creditValueUsd * 100) / 100);
-  const percentageFeeUsd = Math.round(safeUsd * CLOUD_TOPUP_FEE_RATE * 100) / 100;
-  const fixedFeeUsd = CLOUD_TOPUP_FIXED_FEE_USD;
-  const totalChargeUsd = Math.round((safeUsd + percentageFeeUsd + fixedFeeUsd) * 100) / 100;
-  const creditsGranted = Math.round(safeUsd * CREDITS_PER_USD);
-  const effectiveUsdPerCredit = totalChargeUsd / creditsGranted;
+  const breakdown = calculateTopUpChargeUsd(safeUsd);
+  const effectiveUsdPerCredit = breakdown.totalChargeUsd / breakdown.creditsGranted;
 
   return {
-    creditValueUsd: safeUsd,
-    percentageFeeUsd,
-    fixedFeeUsd,
-    totalChargeUsd,
-    creditsGranted,
+    creditValueUsd: breakdown.creditBalanceUsd,
+    percentageFeeUsd: breakdown.platformFeeUsd,
+    fixedFeeUsd: breakdown.fixedFeeUsd,
+    totalChargeUsd: breakdown.totalChargeUsd,
+    creditsGranted: breakdown.creditsGranted,
     effectiveUsdPerCredit,
   };
 }
