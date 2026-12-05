@@ -6,6 +6,25 @@ export interface ComparePricingCopy {
   eyebrow: string;
   title: string;
   subtitle: string;
+  callout: {
+    ariaLabel: string;
+    selfHost: { label: string; value: string; detail: string };
+    cloud: { label: string; value: string; detail: string };
+  };
+  benchmarks: {
+    eyebrow: string;
+    title: string;
+    description: string;
+    ariaLabel: string;
+    legend: {
+      selfHost: string;
+      cloud: string;
+      competitor: string;
+      heavyAnnual: string;
+      reference: string;
+    };
+    empty: string;
+  };
   formulaAriaLabel: string;
   formulaCards: readonly {
     label: string;
@@ -66,6 +85,7 @@ export interface ComparePricingCopy {
     body: string;
   };
   ctas: {
+    openCanvas: string;
     cloudPricing: string;
     selfHostDocs: string;
     enterprise: string;
@@ -78,10 +98,38 @@ export const comparePricingCopy: Record<ComparePricingLocale, ComparePricingCopy
     seoTitle: "Compare AI Model Pricing — Upstream Supplier List vs Berryon | Berryon",
     seoDescription:
       "Line-by-line price transparency: APIMart public list prices compared with Berryon Cloud (1 credit = $0.01 USD, +5.5% + $0.40/top-up), Berryon Self-Host ($0 platform fee), Lovart, and Renoise.",
-    eyebrow: "OPEN PRICING TRANSPARENCY",
-    title: "Upstream supplier list prices, published side by side.",
+    eyebrow: "Open Pricing Benchmark",
+    title: "What one generation really costs — published side by side.",
     subtitle:
       "Berryon Cloud charges integer credits at 1 credit = $0.01 USD plus a 5.5% top-up fee (+ $0.40 per top-up, $10 minimum) with non-expiring credits. Or self-host with your own API keys for $0 platform fee.",
+    callout: {
+      ariaLabel: "Pricing summary",
+      selfHost: {
+        label: "Open-Source Self-Host BYOK",
+        value: "$0 platform fee",
+        detail: "Plug in your APIMart or fal.ai key and pay the upstream list price directly.",
+      },
+      cloud: {
+        label: "Berryon Cloud Non-Expiring PAYG",
+        value: "1 credit = $0.01 USD + 5.5% (+ $0.40/top-up)",
+        detail: "Zero seat lock-in. Credits never expire.",
+      },
+    },
+    benchmarks: {
+      eyebrow: "Visual benchmark",
+      title: "Cost per generation, side by side",
+      description:
+        "Bars are normalized within each card. Berryon Self-Host is the supplier list price; Berryon Cloud is quoted integer credits × $0.01 × 1.055. Competitor bars are published standard rates from the shared pricing catalog.",
+      ariaLabel: "Per-generation price benchmarks",
+      legend: {
+        selfHost: "Berryon Self-Host",
+        cloud: "Berryon Cloud",
+        competitor: "Competitor plan",
+        heavyAnnual: "Heavy annual bundle",
+        reference: "Same-model tier",
+      },
+      empty: "No benchmark cards in this category.",
+    },
     formulaAriaLabel: "Pricing formulas",
     formulaCards: [
       {
@@ -96,7 +144,7 @@ export const comparePricingCopy: Record<ComparePricingLocale, ComparePricingCopy
       },
       {
         label: "Verified Image Advantage",
-        value: "3.6x–8.4x Lower on Nano Banana 2 & Pro",
+        value: "3.6x–8.4x lower on Nano Banana 2 & Pro",
         detail:
           "Verified only on Nano Banana 2 & Nano Banana Pro against published annual rates; no seat fee or monthly expiration",
       },
@@ -162,8 +210,9 @@ export const comparePricingCopy: Record<ComparePricingLocale, ComparePricingCopy
       body: "Self-Host (AGPL-3.0 BYOK) adds $0 platform fee; Pay-As-You-Go Top-Up charges a $10 minimum with +5.5% + $0.40 per top-up at 1 credit = $0.01 USD (non-expiring); and the /pricing page offers fixed-bundle credit packs (Starter, Standard, Power) plus optional workspace storage and concurrency subscriptions.",
     },
     ctas: {
-      cloudPricing: "View Cloud Pricing & Packs (/pricing)",
-      selfHostDocs: "Self-Host (AGPL-3.0)",
+      openCanvas: "Open Canvas",
+      cloudPricing: "View Cloud Plans",
+      selfHostDocs: "Self-Host Quickstart",
       enterprise: "Enterprise Commercial License",
     },
     footnote:
@@ -173,10 +222,38 @@ export const comparePricingCopy: Record<ComparePricingLocale, ComparePricingCopy
     seoTitle: "模型价格对比与透明计费 — 上游公价 vs Berryon | Berryon",
     seoDescription:
       "逐模型透明对比：APIMart 上游公开价格对比 Berryon Cloud（1 credit = $0.01 USD，+5.5% + $0.40/次充值）、Berryon 自托管 BYOK（$0 平台费）、Lovart 与 Renoise。",
-    eyebrow: "透明计费对比",
-    title: "上游供应商公开价格，逐项并排对比。",
+    eyebrow: "开放价格基准",
+    title: "一次生成到底多少钱——并排公开。",
     subtitle:
       "Berryon Cloud 按「1 credit = $0.01 USD」整数积分计价，充值按「+5.5% + $0.40/次（最低 $10）」透明结算，算力永久有效；也可自托管接入自己的 API Key，平台抽成为 $0。",
+    callout: {
+      ariaLabel: "计费摘要",
+      selfHost: {
+        label: "开源自托管 BYOK",
+        value: "$0 平台费",
+        detail: "接入你自己的 APIMart 或 fal.ai Key，直接按上游公开价向供应商付费。",
+      },
+      cloud: {
+        label: "Berryon Cloud 永久有效按量付费",
+        value: "1 credit = $0.01 USD + 5.5%（+ $0.40/次充值）",
+        detail: "无席位绑定，积分永久不过期。",
+      },
+    },
+    benchmarks: {
+      eyebrow: "可视化基准",
+      title: "单次生成成本并排对比",
+      description:
+        "每张卡片内的柱长独立归一化。Berryon 自托管为上游公开价；Berryon Cloud 为「整数积分 × $0.01 × 1.055」；竞品柱来自共享定价目录中的已核实标准单价。",
+      ariaLabel: "单次生成价格基准",
+      legend: {
+        selfHost: "Berryon 自托管",
+        cloud: "Berryon Cloud",
+        competitor: "竞品方案",
+        heavyAnnual: "重度年付套餐",
+        reference: "同模型档位",
+      },
+      empty: "该分类下暂无基准卡片。",
+    },
     formulaAriaLabel: "计费公式",
     formulaCards: [
       {
@@ -255,8 +332,9 @@ export const comparePricingCopy: Record<ComparePricingLocale, ComparePricingCopy
       body: "自托管（AGPL-3.0 BYOK）平台费为 $0；按量充值（Pay-As-You-Go）最低 $10 起充，加收 5.5% + $0.40/次，1 credit = $0.01 USD 且永久有效；/pricing 页面则提供固定面额积分包（Starter / Standard / Power）与工作区存储/并发订阅。",
     },
     ctas: {
-      cloudPricing: "查看 Cloud 定价与积分包 (/pricing)",
-      selfHostDocs: "自托管指南 (AGPL-3.0)",
+      openCanvas: "打开画布",
+      cloudPricing: "查看 Cloud 方案",
+      selfHostDocs: "自托管快速上手",
       enterprise: "企业商业授权",
     },
     footnote:
