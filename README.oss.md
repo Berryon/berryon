@@ -1,140 +1,194 @@
-# Berryon (Open Source)
+<div align="center">
 
-**Open-source Dual Canvas AI creative studio** combining an **Infinite Design Canvas**, a **Node Flow Canvas**, and a **built-in AI Agent** in one full-stack TypeScript monorepo.
+# Berryon
 
-- **Website**: [https://berryon.ai](https://berryon.ai)
-- **Pricing Transparency**: [https://berryon.ai/compare-pricing](https://berryon.ai/compare-pricing)
-- **Enterprise Commercial License**: [https://berryon.ai/enterprise](https://berryon.ai/enterprise)
-- **License**: GNU AGPL-3.0 only ([`LICENSE`](LICENSE)) + Commercial Exemption ([`COMMERCIAL-LICENSE.md`](COMMERCIAL-LICENSE.md) / [`CLA.md`](CLA.md))
+### Open-Source, Self-Hostable Alternative to Lovart + Libtv*
+
+**Dual-Canvas AI Creative Workspace: Infinite Design Agent Canvas + Visual Node Flow & Storyboard Pipeline — with BYOK & Full Data Sovereignty**
+
+**English** | [简体中文](docs/i18n/README.zh-CN.md) | [繁體中文](docs/i18n/README.zh-TW.md) | [日本語](docs/i18n/README.ja.md) | [한국어](docs/i18n/README.ko.md) | [Español](docs/i18n/README.es.md) | [Français](docs/i18n/README.fr.md) | [Deutsch](docs/i18n/README.de.md)
+
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](LICENSE)
+[![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](COMMERCIAL-LICENSE.md)
+[![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](#quick-start-self-host-with-docker-compose-3-minutes)
+
+[Website](https://berryon.ai) · [Transparent Pricing](https://berryon.ai/compare-pricing) · [Enterprise](https://berryon.ai/enterprise) · [Quick Start](#quick-start-self-host-with-docker-compose-3-minutes)
+
+</div>
+
+---
+
+## Why Berryon?
+
+Most AI creative teams today juggle two disconnected closed-source SaaS tools — an **AI design agent canvas** (like Lovart) for campaign visual ideation and a **node/storyboard pipeline** (like Libtv) for repeatable multi-shot video and ad production — while paying locked-in monthly seat fees and surrendering asset ownership.
+
+**Berryon unifies both paradigms in a single open-source workspace** you can run in 3 minutes with Docker Compose on your own infrastructure, using your own API keys (BYOK) at **0% platform markup**.
+
+| Capability | Closed SaaS Tools (Lovart / Libtv) | **Berryon Open Source** |
+| :--- | :--- | :--- |
+| **Infinite Design Agent Canvas** | Proprietary / split product | **Included** (`/canvas/:id` — tldraw + AI Design Agent, Brand Kits, Moodboards, Skill Packs) |
+| **Node Flow & Storyboard Pipeline** | Separate subscription | **Included** (`/flows/:id` — Visual DAG + Flow Agent workflow planner, Storyboard, Batch Queue, Timeline) |
+| **Deployment & Data Ownership** | Vendor cloud only | **Self-host via Docker Compose** (PostgreSQL + RustFS S3-compatible object storage) |
+| **API Keys & Billing** | Mandatory seat fees + expiring credits | **BYOK ($0 platform fee)** or Cloud PAYG (`1 credit = $0.01 USD`, non-expiring) |
+| **Source Code & Extensibility** | Closed source | **AGPL-3.0-only** + Commercial Licensing for private/proprietary forks |
+
+---
+
+## Live Tour (Docker Self-Hosted Edition)
+
+> All screenshots below were captured directly from a local **5-container Open-Source Docker Compose deployment** (`http://localhost:8080`).
+
+### 1. Infinite Design Agent Canvas *(Lovart Alternative)*
+
+Chat naturally with the Design Agent using **Skill Packs**, **Brand Kits**, **Moodboards**, and `@` canvas references. The Agent plans shoots, invokes image/video models, stores outputs in your local **RustFS / S3** bucket, and places crisp layers straight onto the infinite **tldraw** workspace.
+
+![Infinite Design Agent Canvas running in local Docker](docs/assets/oss/infinite-design-canvas.png)
+
+### 2. Visual Node Flow & Flow Agent *(Libtv Alternative)*
+
+Describe a multi-shot commercial brief in plain language and let **Flow Agent** assemble an executable graph (`Creative Brief -> Keyframe Image Nodes -> Video Shot Nodes -> Voiceover Audio Node`) — complete with **Storyboard**, **Consistency Tools**, **Batch Queue**, and **Timeline**.
+
+![Visual Node Flow & Flow Agent in local Docker](docs/assets/oss/node-flow-agent.png)
+
+### 3. BYOK (Bring Your Own Key) & Storage Visibility
+
+Store personal keys for **DeepSeek**, **Anthropic / MiniMax**, **OpenAI-compatible**, **APIMart**, and **fal.ai** encrypted at rest with **AES-256-GCM** inside Settings. Per-user BYOK keys seamlessly override `.env.selfhost` server defaults, while self-host indicators confirm local **S3 / RustFS** storage.
+
+![Self-Host BYOK Settings in local Docker](docs/assets/oss/selfhost-byok-settings.png)
+
+### 4. Open Pricing Transparency
+
+Compare upstream supplier list prices side by side with Berryon Cloud PAYG (`1 credit = $0.01 USD + 5.5% + $0.40/top-up`, zero expiration) — or self-host via Docker BYOK with **$0.00 platform fee**.
+
+![Transparent Pricing in local Docker](docs/assets/oss/transparent-pricing.png)
 
 ---
 
 ## Architecture
 
-Berryon pairs spatial art direction with structured workflow automation:
-
-1. **Infinite Design Canvas** (`apps/web`, tldraw): Arrange generated images, video clips, masks, layer separations, character cards, and typography on a shared spatial board.
-2. **Node Flow Canvas** (`apps/web`, `@xyflow/react`): Build repeatable multi-step image, video, and prompt pipelines with **`TX` Text AI** nodes and **`OR14` Flow Agent** orchestration.
-3. **Built-in AI Agent** (`apps/api`, `packages/generation-core`): Context-aware assistant with native tool calling that inspects canvas selections, plans shots, and executes generation jobs.
-4. **Media & Generation Runtime** (`apps/api`, `apps/worker`, `apps/generation-runtime`, `apps/media-processor`): Hono + Drizzle ORM + PostgreSQL + Better Auth + RustFS (S3-compatible) / Cloudflare R2 object storage.
+Berryon is built as a TypeScript monorepo powered by **pnpm workspaces** and **Turborepo**. The self-host Docker stack runs **5 services** behind Caddy on `:8080`:
 
 ```text
-berryon/
-├── apps/
-│   ├── api/                 # Hono API, Better Auth, Drizzle/PostgreSQL, Agent runtime
-│   ├── web/                 # React 19 + React Router v8 (Infinite Canvas + Node Flow + Public pages)
-│   ├── worker/              # Background generation worker
-│   ├── generation-runtime/  # Async task dispatch & settlement runtime
-│   └── media-processor/     # Media materialization & post-processing
-├── packages/
-│   ├── generation-core/     # Shared generation & agent contracts
-│   └── shared/              # Shared Zod schemas, model registries, and pricing helpers
-├── docker/                  # Container configs
-├── docker-compose.selfhost.yml
-└── .env.selfhost.example
+Browser (:8080)
+   │
+   ▼
+┌──────────────────────────────┐
+│  web (React 19 + Caddy)      │  ── Static SPA/SSR + reverse proxy (/api/*, /media/*)
+└───────┬─────────────┬────────┘
+        │ /api/*      │ /media/*
+        ▼             ▼
+┌──────────────┐  ┌─────────────────────────────┐
+│  api (Hono)  │  │  s3 (RustFS 1.0.7 S3, :9000)│
+└──────┬───────┘  └──────────────▲──────────────┘
+       │                         │
+       ▼                         │
+┌──────────────────┐    ┌────────┴─────────┐
+│ postgres (PG 16) │◄───│  worker (Node)   │
+└──────────────────┘    └──────────────────┘
+   Jobs, credits, BYOK     APIMart / fal.ai polling
 ```
+
+| Package / App | Responsibility |
+| :--- | :--- |
+| `apps/web` | React 19 + React Router v8 Framework Mode UI, tldraw Infinite Canvas, Node Flow & Storyboard UI, BYOK Settings |
+| `apps/api` | Hono REST/SSE API, Drizzle ORM, Better Auth (email OTP & optional OAuth), AES-256-GCM BYOK store, Agent & Flow planners |
+| `apps/worker` | Self-host generation job queue consumer & media materializer writing directly to RustFS / S3 |
+| `packages/shared` | Shared Zod schemas, credit & pricing math, model capability catalogs |
+| `packages/generation-core` | Provider-agnostic request/settlement contracts for APIMart and fal.ai |
+| `apps/generation-runtime` / `apps/media-processor` | Cloudflare Workflows runtime for multi-tenant cloud orchestration |
 
 ---
 
-## Quick Start (Self-Host BYOK)
+## Quick Start: Self-Host with Docker Compose (3 Minutes)
 
-Self-hosting Berryon runs under your own infrastructure with **$0 Berryon platform fee**. You bring your own upstream supplier keys (**BYOK**) and store project records and generated assets in your own **PostgreSQL** and **RustFS** (S3-compatible) storage without passing media through Berryon Cloud servers, while model inference prompts go directly to your configured upstream providers.
+### Prerequisites
 
-### 1. Prerequisites
+- **Docker Engine** + **Docker Compose v2** (`docker compose version`)
+- At least one upstream LLM key (`ANTHROPIC_API_KEY` / MiniMax, `DEEPSEEK_API_KEY`, or `OPENAI_API_KEY`) and at least one media provider key (`APIMART_API_KEY` recommended, or `FAL_KEY`)
 
-- Docker & Docker Compose v2
-- Node.js 24 & `pnpm` `12.5.1` (for local source development)
-- At least one upstream API key: APIMart, fal.ai, or Anthropic / DeepSeek (for the AI Agent / `TX` / `OR14`)
-
-### 2. Configure Environment & Start Stack
+### 1. Clone & Configure Environment
 
 ```bash
-# Copy the self-host environment template
+git clone https://github.com/Berryon/berryon.git
+cd berryon
 cp .env.selfhost.example .env.selfhost
 ```
 
-Before starting the containers, edit `.env.selfhost` and **replace all default secrets** using strong random values (for example via `openssl rand -base64 32`):
+Open `.env.selfhost` and set required secrets and API keys:
 
-- `BETTER_AUTH_SECRET` (required; 32+ random characters)
-- `BYOK_ENCRYPTION_KEY` (required in Docker Compose; 32+ random characters for AES-256-GCM BYOK encryption; falls back to `BETTER_AUTH_SECRET` only in custom non-Compose Node deployments)
-- `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` (strong S3 credentials for RustFS object storage)
-- `POSTGRES_PASSWORD` and `DATABASE_URL` password
-- Your BYOK provider keys (`APIMART_API_KEY`, `FAL_KEY`, `ANTHROPIC_API_KEY` / `DEEPSEEK_API_KEY`), or configure keys per user in **Settings → API Keys**
+```bash
+# Required Security & Storage Secrets (generate random hex strings)
+POSTGRES_PASSWORD=change-me-strong-password
+BETTER_AUTH_SECRET=$(openssl rand -hex 32)
+BYOK_ENCRYPTION_KEY=$(openssl rand -hex 32)
+S3_ACCESS_KEY_ID=berryon-s3-admin
+S3_SECRET_ACCESS_KEY=change-me-strong-s3-secret
 
-Then build and start PostgreSQL, RustFS (S3), API, Worker, and Web:
+# LLM Keys (for Infinite Design Agent & Flow Agent)
+DEEPSEEK_API_KEY=sk-...
+# Or Anthropic / MiniMax compatible endpoint:
+# ANTHROPIC_API_KEY=sk-ant-...
+# ANTHROPIC_BASE_URL=https://api.anthropic.com
+# ANTHROPIC_MODEL=claude-sonnet-4-6
+
+# Media Provider Keys (for Image & Video Generation)
+APIMART_API_KEY=sk-...
+FAL_KEY=...
+```
+
+> **Tip:** Leaving `TURNSTILE_SITE_KEY` / `RESEND_API_KEY` blank enables local Self-Host OTP logging directly in `docker compose logs api`, so you can sign in immediately without external DNS or email services.
+
+### 2. Boot the 5-Container Stack
 
 ```bash
 docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost up -d --build
 ```
 
-Once healthy, open **`http://localhost:8080`** (configurable via `BERRYON_WEB_PORT`; Caddy serves the web app and proxies `/api/*` and `/media/*` locally).
+Wait ~20–40 seconds for database migrations and health checks to complete, then open:
 
-For local TypeScript development without containers for the app servers:
+👉 **[http://localhost:8080](http://localhost:8080)**
+
+1. Click **Sign In**, enter any email address, and read your 6-digit OTP code from `docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs api --tail 30`.
+2. New Self-Host accounts automatically receive **10,000 local permanent credits** with Stripe paywalls disabled.
+3. Open **Profile Menu → Settings → API Keys (BYOK)** anytime to add or override per-user provider keys encrypted with AES-256-GCM.
+
+---
+
+## Local Monorepo Development
+
+For contributing or developing outside containers (requires **Node 24** and **pnpm 12.5.1**):
 
 ```bash
+corepack enable
 corepack pnpm@12.5.1 install
-corepack pnpm@12.5.1 docker:up
-corepack pnpm@12.5.1 db:push
-corepack pnpm@12.5.1 dev:api
-corepack pnpm@12.5.1 dev:web
-corepack pnpm@12.5.1 dev:worker
+pnpm docker:up          # Start local PostgreSQL
+pnpm dev:api            # Start Hono API
+pnpm dev:web            # Start React Router web app
+pnpm dev:worker         # Start self-host generation worker
 ```
 
 ---
 
-## Transparent Cloud Pricing vs. Self-Host BYOK
+## Supported Providers
 
-Berryon publishes upstream supplier list prices line by line at [berryon.ai/compare-pricing](https://berryon.ai/compare-pricing):
-
-| Mode | Formula | Credits & Billing | Best For |
-|------|---------|-------------------|----------|
-| **Berryon Self-Host (BYOK)** | **$0 platform fee** | Direct billing with your APIMart / fal.ai / LLM account | Studios & developers owning their infra & keys |
-| **Berryon Cloud** | **Upstream Supplier Public List + 5.5% (+ $0.40/top-up, min $10)** | `1 credit = $0.01 USD`, credits never expire | Creators wanting instant managed access without annual lock-in |
-
-- **Image cost comparison**: Paying Berryon Cloud (billed in integer credits at `1 credit = $0.01 USD` + 5.5% top-up fee + $0.40/top-up, $10 minimum) results in **`3.6x–8.4x`** lower per-image billed unit cost on Nano Banana 2 (`$0.0211` vs. Lovart `$0.076`) and Nano Banana Pro (`$0.0317` vs. Lovart `$0.133` / Renoise `$0.267`) than verified competitor annual bundle rates (and up to **`5.1x–10.7x`** lower at 1K when measured against raw upstream supplier public list price in Self-Host BYOK mode).
-- **Comparison notes**: On heavy monthly video quotas, high-tier annual bundles (such as Lovart Pro Annual or Renoise Advanced Annual) can reach `0.46x–0.95x` of upstream supplier public list price on Seedance 2.0, Seedance 2.5, and MAGI-2 when monthly quotas are fully used. Berryon is structured around non-expiring credits, zero annual lock-in, and `$0`-fee self-hosting.
+| Category | Providers | Notes |
+| :--- | :--- | :--- |
+| **Design Agent & Flow AI (LLM)** | DeepSeek (`deepseek-chat`), Anthropic (`claude-sonnet-4-6`), MiniMax (`MiniMax-M3`), OpenAI-compatible endpoints | Custom base URLs are SSRF-validated against private/internal IP ranges |
+| **Image & Video Generation** | **APIMart** *(primary)*, **fal.ai** *(fallback / specialty models)* | Supports text-to-image, image editing, decompose, upscale, remove background, image/text-to-video, and audio |
+| **Object Storage** | **RustFS 1.0.7** *(default in Docker)*, AWS S3, Cloudflare R2 | Any S3-compatible bucket via `S3_ENDPOINT` & `S3_PRESIGN_ENDPOINT` |
 
 ---
 
-## Licensing & Commercial Exemption
+## Licensing & Enterprise Use
 
-- **Open Source**: Licensed strictly under **GNU AGPL-3.0 only (`AGPL-3.0-only`)** (see [`LICENSE`](LICENSE)). Network-hosted modifications must be disclosed under AGPL-3.0.
-- **Contributions**: Protected by [`CLA.md`](CLA.md) so contributors grant rights for both `AGPL-3.0-only` and commercial licensing.
-- **Commercial / Enterprise License**: See [`COMMERCIAL-LICENSE.md`](COMMERCIAL-LICENSE.md) or visit [berryon.ai/enterprise](https://berryon.ai/enterprise) (`support@berryon.ai`) for proprietary forks, white-label studio portals, single-tenant/private VPC support, and scoped Enterprise Commercial & Managed VPC add-on modules (SSO/SAML, RBAC, audit log exports, DPA, and custom SLAs).
+Berryon is dual-licensed:
 
----
-
-## Roadmap
-
-- Expanded BYOK model & provider adapters (regional endpoints and custom OpenAI-compatible gateways)
-- Self-host observability pack (OpenTelemetry metrics, worker queue dashboards, storage lifecycle hooks)
-- Portable Node Flow template sharing & exportable studio workspace bundles
-- Enterprise Commercial & Managed VPC add-on modules (SAML/OIDC directory sync, RBAC, and organization-level credit/quota policies)
+- **Open Source License ([`LICENSE`](LICENSE))**: Licensed under **`AGPL-3.0-only`**. You are free to run, study, modify, and self-host Berryon on your own infrastructure, provided any network-accessible modifications are shared under AGPL-3.0.
+- **Commercial License ([`COMMERCIAL-LICENSE.md`](COMMERCIAL-LICENSE.md))**: Operated by **DUMBOTECH LTD** for organizations building proprietary modifications, OEM embeddings, or closed-source internal platforms without AGPL-3.0 copyleft obligations. Contact **`enterprise@berryon.ai`** or visit [`https://berryon.ai/enterprise`](https://berryon.ai/enterprise).
+- **Contributor License Agreement ([`CLA.md`](CLA.md))**: All external contributions require CLA acceptance so Berryon remains sustainable under dual licensing.
 
 ---
 
-## 中文简介 (Berryon 开源版)
-
-Berryon 是一个面向 AI 视觉创作的**开源双画布工作室**，由 **DUMBOTECH LTD** 维护，在同一个 TypeScript Monorepo 中整合了：
-
-- **无限设计画布（Infinite Design Canvas）**：基于 tldraw 的空间创作工作台，支持图像/视频生成、遮罩重绘、图层分离与角色卡管理。
-- **节点工作流画布（Node Flow Canvas）**：基于 `@xyflow/react` 的可视化流程编排，内置 **`TX` Text AI** 文本节点与 **`OR14` Flow Agent** 智能编排能力。
-- **内置 AI Agent**：支持原生 Tool Calling，可读取画布上下文并自动规划、派发多步骤生成任务。
-
-### 快速自托管（BYOK 零平台抽成）
-
-项目记录与生成素材均保留在您自有的 **PostgreSQL** 与 **RustFS / S3** 存储中，不经过 Berryon Cloud 服务器；模型推理提示词由您的实例直接发送至您配置的上游 BYOK 模型供应商。
-
-```bash
-cp .env.selfhost.example .env.selfhost
-# 务必使用随机密钥（如 `openssl rand -base64 32`）替换 .env.selfhost 中的默认密钥：
-# BETTER_AUTH_SECRET、BYOK_ENCRYPTION_KEY、S3_ACCESS_KEY_ID、S3_SECRET_ACCESS_KEY、POSTGRES_PASSWORD
-# 并填写你的 APIMart / fal.ai / Anthropic / DeepSeek API Key
-docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost up -d --build
-```
-
-启动后访问 **`http://localhost:8080`**（可通过 `BERRYON_WEB_PORT` 自定义端口）。
-
-- **Self-Host BYOK**：**$0 平台费用**，直接对接你的上游供应商账号。
-- **Berryon Cloud**：按 **上游供应商公开价 + 5.5% 充值费（+ $0.40/次，最低 $10）** 计费，`1 credit = $0.01 USD`，积分永久有效。图像单张实扣成本（按整数积分计费）较已核验竞品年付套餐低 **`3.6x–8.4x`**（Nano Banana 2 实扣 `$0.0211` 对比 Lovart `$0.076`；Nano Banana Pro 实扣 `$0.0317` 对比 Lovart `$0.133` / Renoise `$0.267`；若按 Self-Host BYOK 上游供应商 1K 原始公开价对比则低达 **`5.1x–10.7x`**）。详细逐项对比见 [berryon.ai/compare-pricing](https://berryon.ai/compare-pricing)。
-- **开源协议与商业授权**：开源版本采用 **GNU AGPL-3.0 only (`AGPL-3.0-only`)**（见 [`LICENSE`](LICENSE)，贡献需遵循 [`CLA.md`](CLA.md)）；如需闭源二次开发、白标交付，或作为企业商业版与托管 VPC 扩展模块按需交付的 SSO/SAML、RBAC、审计日志导出与定制 SLA，请参阅 [`COMMERCIAL-LICENSE.md`](COMMERCIAL-LICENSE.md)、访问 [berryon.ai/enterprise](https://berryon.ai/enterprise) 或联系 `support@berryon.ai`。
+<p align="center">
+  <sub>* Lovart and Libtv are trademarks of their respective owners. Berryon is an independent open-source project and is not affiliated with, sponsored by, or endorsed by them.</sub>
+</p>
