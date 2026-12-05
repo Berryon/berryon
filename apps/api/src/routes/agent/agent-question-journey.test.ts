@@ -310,7 +310,11 @@ describe("Agent question journey", () => {
           expect.objectContaining({
             request: expect.objectContaining({ prompt: authorized.input.prompt }),
           }),
-          { idempotencyKey: `agent:${firstScope.runId}:${authorized.id}` },
+          {
+            idempotencyKey: `agent:${firstScope.runId}:${authorized.id}`,
+            // The user's own words are reviewed alongside the Agent-written prompt.
+            intentText: expect.any(String),
+          },
         );
       else expect(submitGeneration).not.toHaveBeenCalled();
     },
@@ -716,7 +720,10 @@ describe("Agent question journey", () => {
       expect.objectContaining({
         request: expect.objectContaining({ referenceImages: [replacement.url] }),
       }),
-      { idempotencyKey: `agent:${scope.runId}:${receipt.question.toolCallId}` },
+      {
+        idempotencyKey: `agent:${scope.runId}:${receipt.question.toolCallId}`,
+        intentText: expect.any(String),
+      },
     );
   });
 

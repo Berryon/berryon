@@ -297,7 +297,7 @@ it.each([false, true])(
       expect.objectContaining({
         request: expect.objectContaining({ referenceImages: [selectedUrl] }),
       }),
-      { idempotencyKey: `agent:${params.runId}:edit` },
+      expect.objectContaining({ idempotencyKey: `agent:${params.runId}:edit` }),
     );
     expect(onSuspend).toHaveBeenCalledTimes(rounds);
     expect(failAgentRun).not.toHaveBeenCalled();
@@ -446,7 +446,7 @@ it.each([0, 1, 2])(
           prompt: expect.stringContaining("A blue poster for readers."),
         }),
       }),
-      { idempotencyKey: `agent:${params.runId}:new-paid` },
+      expect.objectContaining({ idempotencyKey: `agent:${params.runId}:new-paid` }),
     );
     expect(finalizeAgentRun).toHaveBeenCalledOnce();
   },
@@ -625,7 +625,7 @@ it.each([
         type: "image_decompose",
         request: expect.objectContaining({ model: expectedModel }),
       }),
-      { idempotencyKey: `agent:${params.runId}:separate` },
+      expect.objectContaining({ idempotencyKey: `agent:${params.runId}:separate` }),
     );
     expect(finalizeAgentRun).toHaveBeenCalledOnce();
   },
@@ -695,7 +695,9 @@ it.each(["mixed", "duplicate"])("submits one decomposition task for a %s batch",
   expect(model.doStreamCalls).toHaveLength(kind === "mixed" ? 2 : 1);
   expect(submitGenerationTask).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ type: "image_decompose" }),
-    { idempotencyKey: `agent:${params.runId}:${kind === "mixed" ? "retried" : "bad"}` },
+    expect.objectContaining({
+      idempotencyKey: `agent:${params.runId}:${kind === "mixed" ? "retried" : "bad"}`,
+    }),
   );
 });
 
