@@ -666,6 +666,8 @@ function structuralCommands(files, release = false) {
   if (files.some((file) => file.startsWith("apps/generation-runtime/")))
     commands.push(["check:generation-runtime-boundary"]);
   if (release) return commands;
+  if (files.some((file) => /^(?:apps\/|packages\/|scripts\/check-repo-invariants)/.test(file)))
+    commands.push(["check:invariants"]);
   if (files.some((file) => file.startsWith("apps/web/src/")))
     commands.push(["check:cdn-image"], ["check:shape-meta"]);
   if (files.some((file) => file.startsWith("apps/web/"))) commands.push(["check:ui-primitives"]);
@@ -703,6 +705,15 @@ function rootTestCommands(files) {
   )
     tests.push("scripts/publish-production.test.mjs");
   const commands = tests.length ? [["exec", "node", "--test", ...tests]] : [];
+  if (files.some((file) => /^scripts\/check-repo-invariants(?:\.test)?\.ts$/.test(file)))
+    commands.push([
+      "exec",
+      "node",
+      "--import",
+      "tsx",
+      "--test",
+      "scripts/check-repo-invariants.test.ts",
+    ]);
   if (files.some((file) => /^scripts\/check-pr-deletions(?:\.test)?\.ts$/.test(file)))
     commands.push([
       "exec",

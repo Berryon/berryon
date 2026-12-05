@@ -1,0 +1,680 @@
+#!/usr/bin/env npx tsx
+/**
+ * Repo-level mechanical invariant checks converted from unstructured agent docs.
+ *
+ * Every function is pure or filesystem-scoped and individually unit-tested in
+ * `scripts/check-repo-invariants.test.ts`.
+ */
+
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export interface InvariantViolation {
+  rule: string;
+  file: string;
+  line?: number;
+  message: string;
+}
+
+const IGNORED_DIRS = new Set([
+  "node_modules",
+  "dist",
+  "build",
+  ".git",
+  ".turbo",
+  ".next",
+  ".react-router",
+  ".wrangler",
+  "coverage",
+  ".local",
+  ".cindy-worktrees",
+]);
+
+const LEGACY_TIMESTAMP_EXEMPTIONS = new Map<string, Set<string>>([
+  [
+    "apps/api/src/db/schema-agent-runtime.ts",
+    // Mirrors @mastra/pg WorkflowsPG.getExportDDL("public") alongside createdAtZ/updatedAtZ.
+    new Set(["createdAt", "updatedAt"]),
+  ],
+]);
+
+const ALLOWED_MARKETING_TOKEN_PREFIXES = [
+  "apps/web/marketing/",
+  "apps/web/src/pages/public/",
+  "apps/web/src/components/public/",
+];
+
+const ALLOWED_MARKETING_TOKEN_FILES = new Set([
+  "apps/web/src/marketing.css",
+  "apps/web/src/index.css",
+  "apps/web/src/components/layout/public-header.tsx",
+  "apps/web/src/components/layout/release-launch-bar.tsx",
+  "apps/web/src/pages/pricing.tsx",
+]);
+
+const LEGACY_MIDCENTURY_TRANSLATION_ALLOWLIST = new Set([
+  "apps/web/marketing/data/locales/tools.zh-CN.ts",
+  "apps/web/marketing/data/tool-page-cyanotype-sections.ts",
+  "apps/web/marketing/data/tool-page-etching-sections.ts",
+  "apps/web/marketing/data/tool-page-linocut-sections.ts",
+  "apps/web/marketing/data/tool-page-silkscreen-sections.ts",
+  "apps/web/marketing/data/tool-page-standard-sections.ts",
+  "apps/web/marketing/data/tool-page-stipple-sections.ts",
+  "apps/web/marketing/data/tool-page-woodcut-sections.ts",
+]);
+
+function walkFiles(root: string, dir: string, predicate: (relPath: string) => boolean): string[] {
+  const fullDir = join(root, dir);
+  if (!existsSync(fullDir)) return [];
+  const results: string[] = [];
+  for (const entry of readdirSync(fullDir, { withFileTypes: true })) {
+    if (IGNORED_DIRS.has(entry.name)) continue;
+    const rel = dir ? `${dir}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) {
+      results.push(...walkFiles(root, rel, predicate));
+    } else if (entry.isFile() && predicate(rel)) {
+      results.push(rel);
+    }
+  }
+  return results;
+}
+
+function readRel(root: string, relPath: string): string {
+  return readFileSync(join(root, relPath), "utf8");
+}
+
+function lineNumberAt(text: string, index: number): number {
+  let line = 1;
+  for (let i = 0; i < index; i += 1) {
+    if (text.charCodeAt(i) === 10) line += 1;
+  }
+  return line;
+}
+
+function stripComments(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:\\])\/\/.*$/gm, "$1");
+}
+
+function isNonTestCodeFile(relPath: string): boolean {
+  return (
+    /\.(?:[cm]?[jt]sx?)$/.test(relPath) &&
+    !relPath.includes(".test.") &&
+    !relPath.includes(".spec.") &&
+    !relPath.endsWith("worker-configuration.d.ts")
+  );
+}
+
+function findMatchingParen(source: string, openIndex: number): number {
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = openIndex; i < source.length; i += 1) {
+    const ch = source[i];
+    if (quote) {
+      if (ch === "\\") {
+        i += 1;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+      continue;
+    }
+    if (ch === "(") depth += 1;
+    else if (ch === ")") {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+/** 1. Every Drizzle `timestamp(...)` column must set `withTimezone: true`. */
+export function checkDrizzleTimestamps(root: string): InvariantViolation[] {
+  const violations: InvariantViolation[] = [];
+  const files = walkFiles(
+    root,
+    "apps/api/src/db",
+    (rel) => rel.includes("schema") && rel.endsWith(".ts") && !rel.includes(".test."),
+  );
+  for (const file of files) {
+    const content = readRel(root, file);
+    const exemptColumns = LEGACY_TIMESTAMP_EXEMPTIONS.get(file);
+    for (const match of content.matchAll(/\btimestamp\s*\(/g)) {
+      const start = match.index ?? 0;
+      const openParen = start + match[0].length - 1;
+      const closeParen = findMatchingParen(content, openParen);
+      if (closeParen < 0) continue;
+      const callArgs = content.slice(openParen + 1, closeParen);
+      if (/\bwithTimezone\s*:\s*true\b/.test(callArgs)) continue;
+      const colMatch = callArgs.match(/^\s*["']([^"']+)["']/);
+      const colName = colMatch?.[1];
+      if (colName && exemptColumns?.has(colName)) continue;
+      violations.push({
+        rule: "drizzle-timestamp-timezone",
+        file,
+        line: lineNumberAt(content, start),
+        message: `timestamp(${colName ? `"${colName}"` : "..."}) must specify { withTimezone: true }`,
+      });
+    }
+  }
+  return violations;
+}
+
+/** 2. Drizzle SQL migration files and meta journal entries must match 1-to-1. */
+export function checkDrizzleJournalParity(root: string): InvariantViolation[] {
+  const journalPath = "apps/api/drizzle/meta/_journal.json";
+  if (!existsSync(join(root, journalPath))) return [];
+  const violations: InvariantViolation[] = [];
+  const journal = JSON.parse(readRel(root, journalPath)) as {
+    entries?: Array<{ tag?: string }>;
+  };
+  const journalTags = new Set(
+    (journal.entries ?? []).map((entry) => entry.tag).filter((t): t is string => Boolean(t)),
+  );
+  const sqlTags = new Set(
+    walkFiles(root, "apps/api/drizzle", (rel) => rel.endsWith(".sql")).map((rel) =>
+      rel.replace(/^apps\/api\/drizzle\//, "").replace(/\.sql$/, ""),
+    ),
+  );
+  for (const sqlTag of sqlTags) {
+    if (!journalTags.has(sqlTag)) {
+      violations.push({
+        rule: "drizzle-journal-parity",
+        file: `apps/api/drizzle/${sqlTag}.sql`,
+        message: `Migration SQL "${sqlTag}" is missing from ${journalPath}`,
+      });
+    }
+  }
+  for (const tag of journalTags) {
+    if (!sqlTags.has(tag)) {
+      violations.push({
+        rule: "drizzle-journal-parity",
+        file: journalPath,
+        message: `Journal entry "${tag}" has no matching SQL file in apps/api/drizzle/`,
+      });
+    }
+  }
+  return violations;
+}
+
+/** 3. Production routes must never mutate `user` credit balances directly outside domain services. */
+export function checkRouteCreditMutations(root: string): InvariantViolation[] {
+  const violations: InvariantViolation[] = [];
+  const files = walkFiles(root, "apps/api/src/routes", isNonTestCodeFile);
+  for (const file of files) {
+    if (file === "apps/api/src/routes/dev.ts") continue;
+    const content = stripComments(readRel(root, file));
+    for (const match of content.matchAll(/\.update\(\s*(?:schema\.)?user\s*\)\s*\.set\s*\(/g)) {
+      const start = match.index ?? 0;
+      const openParen = start + match[0].length - 1;
+      const closeParen = findMatchingParen(content, openParen);
+      if (closeParen < 0) continue;
+      const setArgs = content.slice(openParen + 1, closeParen);
+      if (/\b(?:credits|dailyBalance|subscriptionBalance|permanentBalance)\b/.test(setArgs)) {
+        violations.push({
+          rule: "no-route-credit-mutations",
+          file,
+          line: lineNumberAt(content, start),
+          message:
+            "Routes must not mutate user credit balances directly; use credits-service / credit-allowance-service",
+        });
+      }
+    }
+  }
+  return violations;
+}
+
+/** 4. `apps/api/src/index.ts` must keep one chained Hono expression and export `AppType`. */
+export function checkHonoAppTypeChain(root: string): InvariantViolation[] {
+  const indexPath = "apps/api/src/index.ts";
+  if (!existsSync(join(root, indexPath))) return [];
+  const content = readRel(root, indexPath);
+  const violations: InvariantViolation[] = [];
+  if (!/export\s+type\s+AppType\s*=\s*typeof\s+app\b/.test(content)) {
+    violations.push({
+      rule: "hono-apptype-chain",
+      file: indexPath,
+      message: "Must export `export type AppType = typeof app` for frontend RPC inference",
+    });
+  }
+  for (const match of content.matchAll(/^\s*app\.route\s*\(/gm)) {
+    violations.push({
+      rule: "hono-apptype-chain",
+      file: indexPath,
+      line: lineNumberAt(content, match.index ?? 0),
+      message:
+        "Do not break Hono RPC inference with standalone `app.route(...)`; chain `.route(...)` on `const app = baseApp`",
+    });
+  }
+  return violations;
+}
+
+/** 5. Google Vertex AI has been removed; forbid reintroducing Vertex dependencies/services. */
+export function checkNoVertexAi(root: string): InvariantViolation[] {
+  const violations: InvariantViolation[] = [];
+  const pattern = /@google-cloud\/vertexai|GOOGLE_VERTEX|vertex-ai\.service/;
+  for (const base of ["apps", "packages"]) {
+    const files = walkFiles(
+      root,
+      base,
+      (rel) => isNonTestCodeFile(rel) || rel.endsWith("/package.json"),
+    );
+    for (const file of files) {
+      const content = readRel(root, file);
+      const match = content.match(pattern);
+      if (match) {
+        violations.push({
+          rule: "no-vertex-ai",
+          file,
+          line: lineNumberAt(content, match.index ?? 0),
+          message: `Forbidden Vertex AI reference (${match[0]}); route generation through fal.ai/APIMart`,
+        });
+      }
+    }
+  }
+  return violations;
+}
+
+/** 6. Never introduce JSON repair packages or helpers as a correctness hack. */
+export function checkNoJsonRepair(root: string): InvariantViolation[] {
+  const violations: InvariantViolation[] = [];
+  const pattern = /\bjsonrepair\b|json-repair|\brepairJson\b/;
+  for (const base of ["apps", "packages"]) {
+    const files = walkFiles(
+      root,
+      base,
+      (rel) => isNonTestCodeFile(rel) || rel.endsWith("/package.json"),
+    );
+    for (const file of files) {
+      const content = readRel(root, file);
+      const match = content.match(pattern);
+      if (match) {
+        violations.push({
+          rule: "no-json-repair",
+          file,
+          line: lineNumberAt(content, match.index ?? 0),
+          message: `Forbidden JSON repair hack (${match[0]}); preserve native tool calling & structured output`,
+        });
+      }
+    }
+  }
+  return violations;
+}
+
+/** 7. `packages/generation-core` must stay platform-independent (no DB, Node, CF, or browser imports). */
+export function checkGenerationCorePurity(root: string): InvariantViolation[] {
+  const violations: InvariantViolation[] = [];
+  const files = walkFiles(root, "packages/generation-core/src", isNonTestCodeFile);
+  const forbiddenImport = /from\s+["'](?:node:|@repo\/api|@repo\/web|cloudflare:|drizzle-orm|pg\b)/;
+  const browserGlobal = /\b(?:window|document)\b/;
+  for (const file of files) {
+    const code = stripComments(readRel(root, file));
+    const importMatch = code.match(forbiddenImport);
+    if (importMatch) {
+      violations.push({
+        rule: "generation-core-purity",
+        file,
+        line: lineNumberAt(code, importMatch.index ?? 0),
+        message:
+          "packages/generation-core must not import Node, API, Web, Cloudflare, or DB modules",
+      });
+    }
+    const browserMatch = code.match(browserGlobal);
+    if (browserMatch) {
+      violations.push({
+        rule: "generation-core-purity",
+        file,
+        line: lineNumberAt(code, browserMatch.index ?? 0),
+        message: `packages/generation-core must not reference browser global \`${browserMatch[0]}\``,
+      });
+    }
+  }
+  return violations;
+}
+
+/** 8. `packages/shared` must not import app-specific server/UI frameworks. */
+export function checkSharedBoundary(root: string): InvariantViolation[] {
+  const violations: InvariantViolation[] = [];
+  const files = walkFiles(root, "packages/shared/src", isNonTestCodeFile);
+  const forbiddenImport =
+    /from\s+["'](?:@repo\/api|@repo\/web|react\b|tldraw\b|hono\b|drizzle-orm)/;
+  for (const file of files) {
+    const code = stripComments(readRel(root, file));
+    const match = code.match(forbiddenImport);
+    if (match) {
+      violations.push({
+        rule: "shared-boundary",
+        file,
+        line: lineNumberAt(code, match.index ?? 0),
+        message: "packages/shared must not import app-specific runtime or UI frameworks",
+      });
+    }
+  }
+  return violations;
+}
+
+/** 9. `@repo/media-processor/image-processing` must remain storage/task/Worker-free. */
+export function checkMediaProcessorImageBoundary(root: string): InvariantViolation[] {
+  const target = "apps/media-processor/src/container/image-processing.ts";
+  if (!existsSync(join(root, target))) return [];
+  const code = stripComments(readRel(root, target));
+  const forbidden =
+    /from\s+["'](?:cloudflare:|drizzle-orm|@repo\/api|[^"']*(?:r2|storage|task|wrangler))/;
+  const match = code.match(forbidden);
+  if (!match) return [];
+  return [
+    {
+      rule: "media-processor-image-boundary",
+      file: target,
+      line: lineNumberAt(code, match.index ?? 0),
+      message: "image-processing export must not depend on storage, task state, or Worker bindings",
+    },
+  ];
+}
+
+/** 10. HTTP dev scripts must route through Portless without PORTLESS=0. */
+export function checkPortlessDevScripts(root: string): InvariantViolation[] {
+  const violations: InvariantViolation[] = [];
+  for (const pkgPath of [
+    "apps/api/package.json",
+    "apps/web/package.json",
+    "apps/generation-runtime/package.json",
+    "apps/media-processor/package.json",
+  ]) {
+    if (!existsSync(join(root, pkgPath))) continue;
+    const pkg = JSON.parse(readRel(root, pkgPath)) as { scripts?: { dev?: string } };
+    const devScript = pkg.scripts?.dev ?? "";
+    if (!devScript.includes("portless run --name ") || /\bPORTLESS=0\b/.test(devScript)) {
+      violations.push({
+        rule: "portless-dev-scripts",
+        file: pkgPath,
+        message: `scripts.dev must invoke \`portless run --name ...\` without PORTLESS=0 (got: "${devScript}")`,
+      });
+    }
+  }
+  return violations;
+}
+
+/** 11. Web icons must use @phosphor-icons/react or @lobehub/icons, never lucide. */
+export function checkWebIcons(root: string): InvariantViolation[] {
+  const violations: InvariantViolation[] = [];
+  const files = walkFiles(
+    root,
+    "apps/web",
+    (rel) => isNonTestCodeFile(rel) || rel.endsWith("/package.json"),
+  );
+  for (const file of files) {
+    const content = readRel(root, file);
+    const match = content.match(/(?:lucide-react|@lucide\/)/);
+    if (match) {
+      violations.push({
+        rule: "web-phosphor-icons",
+        file,
+        line: lineNumberAt(content, match.index ?? 0),
+        message: "Use @phosphor-icons/react instead of lucide",
+      });
+    }
+  }
+  return violations;
+}
+
+/** 12. Forbid inline `language === "zh-CN" ? ...` copy ternaries in apps/web/src. */
+export function checkWebInlineLocaleCopy(root: string): InvariantViolation[] {
+  const violations: InvariantViolation[] = [];
+  const files = walkFiles(root, "apps/web/src", isNonTestCodeFile);
+  for (const file of files) {
+    const lines = readRel(root, file).split("\n");
+    for (let i = 0; i < lines.length; i += 1) {
+      if (!/\b(?:language|resolvedLanguage)\s*===\s*["']zh(?:-CN)?["']\s*\?/.test(lines[i])) {
+        continue;
+      }
+      const window = lines.slice(i, i + 3).join(" ");
+      if (/["']zh-CN["']\s*:\s*["']en(?:-US)?["']/.test(window)) continue;
+      violations.push({
+        rule: "web-no-inline-zh-ternary",
+        file,
+        line: i + 1,
+        message:
+          "Use `useTranslation()` locale keys instead of inline `language === 'zh-CN' ? ...` copy",
+      });
+    }
+  }
+  return violations;
+}
+
+function isMarketingTokenAllowedFile(relPath: string): boolean {
+  if (ALLOWED_MARKETING_TOKEN_FILES.has(relPath)) return true;
+  return ALLOWED_MARKETING_TOKEN_PREFIXES.some((prefix) => relPath.startsWith(prefix));
+}
+
+/** 13. Keep `.marketing` accent tokens out of app/Void workspace UI. */
+export function checkMarketingTokenScope(root: string): InvariantViolation[] {
+  const violations: InvariantViolation[] = [];
+  const files = walkFiles(
+    root,
+    "apps/web",
+    (rel) => (isNonTestCodeFile(rel) || rel.endsWith(".css")) && !isMarketingTokenAllowedFile(rel),
+  );
+  const pattern = /(?:text|bg|border)-marketing-|--marketing-/;
+  for (const file of files) {
+    const content = readRel(root, file);
+    const match = content.match(pattern);
+    if (match) {
+      violations.push({
+        rule: "marketing-token-scope",
+        file,
+        line: lineNumberAt(content, match.index ?? 0),
+        message: `Marketing accent token \`${match[0]}\` must not be used inside the workspace Void theme`,
+      });
+    }
+  }
+  return violations;
+}
+
+/** 14. Public pages using `<PublicHeader` must define `id="main-content"` + `tabIndex={-1}`. */
+export function checkPublicMainLandmarks(root: string): InvariantViolation[] {
+  const violations: InvariantViolation[] = [];
+  const files = [
+    ...walkFiles(
+      root,
+      "apps/web/src/pages/public",
+      (rel) => rel.endsWith(".tsx") && !rel.includes(".test."),
+    ),
+    ...walkFiles(
+      root,
+      "apps/web/marketing",
+      (rel) => rel.endsWith(".tsx") && !rel.includes(".test."),
+    ),
+  ];
+  for (const file of files) {
+    if (file.endsWith("PublicHeader.tsx")) continue;
+    const content = readRel(root, file);
+    if (!content.includes("<PublicHeader")) continue;
+    if (!content.includes('id="main-content"') || !/tabIndex=\{-1\}/.test(content)) {
+      violations.push({
+        rule: "public-main-landmark",
+        file,
+        message:
+          'Pages rendering `<PublicHeader` must include `id="main-content"` and `tabIndex={-1}` for skip-link accessibility',
+      });
+    }
+  }
+  return violations;
+}
+
+/** 15. Prompt-craft anti-slop / translation hygiene and agent-doc reference integrity. */
+export function checkPromptCraftAndDocRefs(root: string): InvariantViolation[] {
+  const violations: InvariantViolation[] = [];
+
+  const promptSources = [
+    "apps/api/src/routes/agent/skill-registry.ts",
+    "apps/api/src/routes/marketing-tools/internal-prompts.ts",
+    ...walkFiles(
+      root,
+      "apps/api/src/routes/marketing-tools",
+      (rel) => /recipe.*\.ts$/.test(rel) && !rel.includes(".test."),
+    ),
+  ].filter((rel) => existsSync(join(root, rel)));
+
+  const bannedPromptPatterns: Array<{ pattern: RegExp; reason: string }> = [
+    { pattern: /trending on artstation/i, reason: "empty 2023 quality filler" },
+    {
+      pattern: /\b8k\b[^.\n]{0,40}\bmasterpiece\b|\bmasterpiece\b[^.\n]{0,40}\b8k\b/i,
+      reason: "empty 8k/masterpiece quality filler",
+    },
+    {
+      pattern: /\bStudio Ghibli\b|\blike Pixar\b|\bBlender Cycles\b/i,
+      reason: "named studio/franchise reference",
+    },
+    {
+      pattern: /\bno skincare\b|\bno droppers\b|\bno paper crafts\b/i,
+      reason: "QA test-fixture exclusion leak",
+    },
+  ];
+
+  for (const file of promptSources) {
+    const content = readRel(root, file);
+    for (const { pattern, reason } of bannedPromptPatterns) {
+      const match = content.match(pattern);
+      if (match) {
+        violations.push({
+          rule: "prompt-craft-hygiene",
+          file,
+          line: lineNumberAt(content, match.index ?? 0),
+          message: `Forbidden prompt-craft phrase "${match[0]}" (${reason})`,
+        });
+      }
+    }
+  }
+
+  const marketingDataFiles = walkFiles(
+    root,
+    "apps/web/marketing/data",
+    (rel) =>
+      /\.(?:ts|tsx)$/.test(rel) &&
+      !rel.includes(".test.") &&
+      rel !== "apps/web/marketing/data/archive-prompts.generated.ts" &&
+      !LEGACY_MIDCENTURY_TRANSLATION_ALLOWLIST.has(rel),
+  );
+  for (const file of marketingDataFiles) {
+    const content = readRel(root, file);
+    const match = content.match(/中世纪/);
+    if (match) {
+      violations.push({
+        rule: "cjk-midcentury-terminology",
+        file,
+        line: lineNumberAt(content, match.index ?? 0),
+        message: 'Do not translate "mid-century" as "中世纪"; use "二十世纪中叶" or "50年代复古"',
+      });
+    }
+  }
+
+  const readScripts = (pkgFile: string): string[] => {
+    if (!existsSync(pkgFile)) return [];
+    const parsed = JSON.parse(readFileSync(pkgFile, "utf8")) as {
+      scripts?: Record<string, string>;
+    };
+    return Object.keys(parsed.scripts ?? {});
+  };
+  const rootPkgPath = join(root, "package.json");
+  const rootScripts = new Set(readScripts(rootPkgPath));
+  const scriptsForDoc = (docRelPath: string): Set<string> => {
+    const allowed = new Set(rootScripts);
+    let currentDir = dirname(join(root, docRelPath));
+    const resolvedRoot = resolve(root);
+    while (currentDir.startsWith(resolvedRoot)) {
+      for (const name of readScripts(join(currentDir, "package.json"))) {
+        allowed.add(name);
+      }
+      if (currentDir === resolvedRoot) break;
+      currentDir = dirname(currentDir);
+    }
+    return allowed;
+  };
+
+  const agentDocFiles = walkFiles(root, "", (rel) => {
+    if (rel.startsWith("docs/archive/")) return false;
+    return (
+      rel === "AGENTS.md" ||
+      rel === "CLAUDE.md" ||
+      rel.endsWith("/AGENTS.md") ||
+      rel.endsWith("/CLAUDE.md") ||
+      (rel.startsWith(".agents/skills/") && rel.endsWith("/SKILL.md"))
+    );
+  });
+
+  for (const file of agentDocFiles) {
+    const content = readRel(root, file);
+    const docDir = dirname(join(root, file));
+    for (const match of content.matchAll(/\[[^\]]+\]\(([^)#\s]+)(?:#[^)\s]*)?\)/g)) {
+      const target = match[1];
+      if (/^(?:https?:|mailto:|file:)/.test(target)) continue;
+      if (!existsSync(resolve(docDir, target)) && !existsSync(resolve(root, target))) {
+        violations.push({
+          rule: "agent-doc-broken-link",
+          file,
+          line: lineNumberAt(content, match.index ?? 0),
+          message: `Broken relative doc link: ${target}`,
+        });
+      }
+    }
+    const knownScripts = scriptsForDoc(file);
+    if (knownScripts.size > 0) {
+      for (const match of content.matchAll(/\bpnpm\s+([a-z0-9-]+:[a-z0-9:-]+)/g)) {
+        const script = match[1];
+        if (!knownScripts.has(script)) {
+          violations.push({
+            rule: "agent-doc-missing-script",
+            file,
+            line: lineNumberAt(content, match.index ?? 0),
+            message: `Referenced script \`pnpm ${script}\` does not exist in package.json`,
+          });
+        }
+      }
+    }
+  }
+
+  return violations;
+}
+
+export function checkAllRepoInvariants(root = process.cwd()): InvariantViolation[] {
+  return [
+    ...checkDrizzleTimestamps(root),
+    ...checkDrizzleJournalParity(root),
+    ...checkRouteCreditMutations(root),
+    ...checkHonoAppTypeChain(root),
+    ...checkNoVertexAi(root),
+    ...checkNoJsonRepair(root),
+    ...checkGenerationCorePurity(root),
+    ...checkSharedBoundary(root),
+    ...checkMediaProcessorImageBoundary(root),
+    ...checkPortlessDevScripts(root),
+    ...checkWebIcons(root),
+    ...checkWebInlineLocaleCopy(root),
+    ...checkMarketingTokenScope(root),
+    ...checkPublicMainLandmarks(root),
+    ...checkPromptCraftAndDocRefs(root),
+  ];
+}
+
+function main(): number {
+  const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
+  const violations = checkAllRepoInvariants(root);
+  if (violations.length === 0) {
+    console.log("✅ check-repo-invariants: all 15 structural and hygiene checks passed");
+    return 0;
+  }
+  console.error(`❌ check-repo-invariants: ${violations.length} violation(s) found:`);
+  for (const v of violations) {
+    const loc = v.line ? `${v.file}:${v.line}` : v.file;
+    console.error(`  [${v.rule}] ${loc} — ${v.message}`);
+  }
+  return 1;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exitCode = main();
+}

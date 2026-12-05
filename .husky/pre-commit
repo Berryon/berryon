@@ -5,6 +5,9 @@ run_pnpm() {
 # Guard the running pnpm matches the repo-pinned version
 run_pnpm check:pnpm
 
+# Guard repository structural & prompt/UI invariants
+run_pnpm check:invariants
+
 # Guard CDN-facing images: must use <CdnImage> / loadCdnImage()
 run_pnpm check:cdn-image
 
