@@ -36,7 +36,7 @@ describe("GPT Image 2.6", () => {
     expect(
       quoteImageCredits({ modelId: model, quality: "medium", width: 1024, height: 1024 })
         .finalCredits,
-    ).toBe(6);
+    ).toBe(4);
     expect(
       quoteImageCredits({
         modelId: model,
@@ -45,11 +45,11 @@ describe("GPT Image 2.6", () => {
         height: 1024,
         numberOfImages: 4,
       }).finalCredits,
-    ).toBe(24);
+    ).toBe(16);
     expect(
       quoteImageCredits({ modelId: model, quality: "high", width: 3840, height: 2160 })
         .finalCredits,
-    ).toBe(28);
+    ).toBe(24);
 
     for (const [quality, width, height] of [
       ["low", 1024, 1024],
@@ -72,7 +72,7 @@ describe("GPT Image 2.6 animated GIF credits", () => {
       width: 640,
       height: 640,
     });
-    expect(png.finalCredits).toBe(6);
+    expect(png.finalCredits).toBe(4);
 
     expect(
       quoteImageCredits({
@@ -83,7 +83,7 @@ describe("GPT Image 2.6 animated GIF credits", () => {
         outputFormat: "gif",
         frameCount: 16,
       }).finalCredits,
-    ).toBe(12);
+    ).toBe(8);
     expect(
       quoteImageCredits({
         modelId: "gpt-image-2.6-sunburst",
@@ -93,7 +93,7 @@ describe("GPT Image 2.6 animated GIF credits", () => {
         outputFormat: "gif",
         frameCount: 9,
       }).finalCredits,
-    ).toBe(6);
+    ).toBe(4);
     // No frameCount => APIMart's default 9-frame animation, one credit block.
     expect(
       quoteImageCredits({
@@ -103,6 +103,6 @@ describe("GPT Image 2.6 animated GIF credits", () => {
         height: 640,
         outputFormat: "gif",
       }).finalCredits,
-    ).toBe(6);
+    ).toBe(4);
   });
 });

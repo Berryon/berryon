@@ -18,7 +18,7 @@ describe("Seedream 5 Pro model configuration", () => {
   });
 
   it("prices 1K and 2K outputs from the published supplier costs", () => {
-    expect(quoteImageCredits({ modelId: "seedream-5-pro", imageSize: "1K" }).finalCredits).toBe(6);
-    expect(quoteImageCredits({ modelId: "seedream-5-pro", imageSize: "2K" }).finalCredits).toBe(10);
+    expect(quoteImageCredits({ modelId: "seedream-5-pro", imageSize: "1K" }).finalCredits).toBe(5);
+    expect(quoteImageCredits({ modelId: "seedream-5-pro", imageSize: "2K" }).finalCredits).toBe(9);
   });
 });

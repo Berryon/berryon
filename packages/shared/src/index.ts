@@ -25,6 +25,7 @@ export * from "./config/public-media-assets";
 export * from "./config/referrals";
 // Style config
 export * from "./config/styles";
+export * from "./config/supplier-pricing-catalog";
 export * from "./config/tool-model-registry";
 export * from "./flow-template-builtins";
 export * from "./lib/api-origin";

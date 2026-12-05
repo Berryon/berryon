@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { quoteImageCredits } from "../lib/quote-credits";
+import { quoteImageCredits, quoteVideoCredits } from "../lib/quote-credits";
 import { getImageModelConfig } from "./models";
+import { creditsFromPublicListUsd } from "./pricing-profiles";
 
 describe("Nano Banana 2.1 fixed product quotes", () => {
   it("includes each reference input in the quote at every supported resolution", () => {
@@ -36,13 +37,87 @@ describe("Nano Banana 2.1 fixed product quotes", () => {
     }
     expect(
       quoteImageCredits({ modelId: "nano-banana-2", referenceImageCount: 14 }).finalCredits,
-    ).toBe(12);
+    ).toBe(2);
     expect(
       quoteImageCredits({ modelId: "nano-banana-2", referenceImageCount: 15 }).finalCredits,
-    ).toBe(12);
+    ).toBe(2);
     expect(
       quoteImageCredits({ modelId: "nano-banana-pro", referenceImageCount: 14 }).finalCredits,
-    ).toBe(20);
+    ).toBe(3);
+  });
+});
+
+describe("Supplier public-list repriced profiles (1 credit = $0.01 USD)", () => {
+  it("converts public list USD to exact 1-cent integer credits", () => {
+    expect(creditsFromPublicListUsd(0.015)).toBe(2);
+    expect(creditsFromPublicListUsd(0.02)).toBe(2);
+    expect(creditsFromPublicListUsd(0.025)).toBe(3);
+    expect(creditsFromPublicListUsd(0.09)).toBe(9);
+    expect(creditsFromPublicListUsd(0.001)).toBe(1);
+  });
+
+  it("prices Nano Banana 2, Nano Banana Pro, and GPT Image 1.5 at 1-cent list parity", () => {
+    expect(quoteImageCredits({ modelId: "nano-banana-2", imageSize: "0.5K" }).finalCredits).toBe(2);
+    expect(quoteImageCredits({ modelId: "nano-banana-2", imageSize: "1K" }).finalCredits).toBe(2);
+    expect(quoteImageCredits({ modelId: "nano-banana-2", imageSize: "2K" }).finalCredits).toBe(2);
+    expect(quoteImageCredits({ modelId: "nano-banana-2", imageSize: "3K" }).finalCredits).toBe(3);
+    expect(quoteImageCredits({ modelId: "nano-banana-2", imageSize: "4K" }).finalCredits).toBe(3);
+
+    expect(quoteImageCredits({ modelId: "nano-banana-pro", imageSize: "1K" }).finalCredits).toBe(3);
+    expect(quoteImageCredits({ modelId: "nano-banana-pro", imageSize: "2K" }).finalCredits).toBe(3);
+    expect(quoteImageCredits({ modelId: "nano-banana-pro", imageSize: "3K" }).finalCredits).toBe(4);
+    expect(quoteImageCredits({ modelId: "nano-banana-pro", imageSize: "4K" }).finalCredits).toBe(4);
+
+    expect(
+      quoteImageCredits({ modelId: "gpt-image-1.5", quality: "low", aspectRatio: "1:1" })
+        .finalCredits,
+    ).toBe(2);
+    expect(
+      quoteImageCredits({ modelId: "gpt-image-1.5", quality: "medium", aspectRatio: "1:1" })
+        .finalCredits,
+    ).toBe(4);
+    expect(
+      quoteImageCredits({ modelId: "gpt-image-1.5", quality: "high", aspectRatio: "1:1" })
+        .finalCredits,
+    ).toBe(12);
+  });
+
+  it("prices repriced video models at exact APIMart public list rates", () => {
+    expect(
+      quoteVideoCredits({ modelId: "seedance-2.0", resolution: "480p", duration: 5 }).finalCredits,
+    ).toBe(33);
+    expect(
+      quoteVideoCredits({ modelId: "seedance-2.0", resolution: "720p", duration: 5 }).finalCredits,
+    ).toBe(71);
+    expect(
+      quoteVideoCredits({ modelId: "seedance-2.0", resolution: "1080p", duration: 5 }).finalCredits,
+    ).toBe(160);
+    // Out-of-matrix duration hits getResolutionDurationFallbackRate
+    expect(
+      quoteVideoCredits({ modelId: "seedance-2.0", resolution: "720p", duration: 3 }).finalCredits,
+    ).toBe(45);
+
+    expect(
+      quoteVideoCredits({ modelId: "seedance-2.5", resolution: "480p", duration: 5 }).finalCredits,
+    ).toBe(49);
+    expect(
+      quoteVideoCredits({ modelId: "seedance-2.5", resolution: "720p", duration: 5 }).finalCredits,
+    ).toBe(108);
+    expect(
+      quoteVideoCredits({ modelId: "seedance-2.5", resolution: "1080p", duration: 5 }).finalCredits,
+    ).toBe(268);
+    expect(
+      quoteVideoCredits({ modelId: "seedance-2.5", resolution: "1080p", duration: 30 })
+        .finalCredits,
+    ).toBe(1604);
+
+    expect(quoteVideoCredits({ modelId: "kling-v3-pro", duration: 5 }).finalCredits).toBe(56);
+    expect(
+      quoteVideoCredits({ modelId: "veo-3.1-fast-generate-preview", duration: 4 }).finalCredits,
+    ).toBe(40);
+    expect(
+      quoteVideoCredits({ modelId: "veo-3.1-generate-preview", duration: 4 }).finalCredits,
+    ).toBe(80);
   });
 });
 

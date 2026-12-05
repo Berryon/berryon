@@ -56,3 +56,46 @@ export type CreditPackage = (typeof CREDIT_PACKAGES)[number];
 export function getCreditPackage(packageId: string): CreditPackage | undefined {
   return CREDIT_PACKAGES.find((pkg) => pkg.id === packageId);
 }
+
+/**
+ * OpenRouter-style pay-as-you-go non-expiring top-up pricing
+ * 1 credit = $0.01 USD (matching upstream supplier public list prices).
+ */
+export const BERRYON_TOPUP_FEE_RATE = 0.055;
+export const BERRYON_TOPUP_FIXED_FEE_USD = 0.4;
+export const BERRYON_MIN_TOPUP_USD = 10;
+export const BERRYON_CREDIT_PARITY_USD = 0.01;
+
+export interface TopUpChargeBreakdown {
+  creditBalanceUsd: number;
+  platformFeeUsd: number;
+  fixedFeeUsd: number;
+  totalChargeUsd: number;
+  creditsGranted: number;
+  expires: false;
+}
+
+/**
+ * Computes the Stripe charge breakdown and granted credits for a pay-as-you-go top-up.
+ */
+export function calculateTopUpChargeUsd(creditBalanceUsd: number): TopUpChargeBreakdown {
+  if (!Number.isFinite(creditBalanceUsd) || creditBalanceUsd < BERRYON_MIN_TOPUP_USD) {
+    throw new Error(
+      `Top-up amount must be a finite number of at least $${BERRYON_MIN_TOPUP_USD.toFixed(2)}`,
+    );
+  }
+
+  const platformFeeUsd = Number((creditBalanceUsd * BERRYON_TOPUP_FEE_RATE).toFixed(2));
+  const fixedFeeUsd = BERRYON_TOPUP_FIXED_FEE_USD;
+  const totalChargeUsd = Number((creditBalanceUsd + platformFeeUsd + fixedFeeUsd).toFixed(2));
+  const creditsGranted = Math.round(creditBalanceUsd * 100);
+
+  return {
+    creditBalanceUsd,
+    platformFeeUsd,
+    fixedFeeUsd,
+    totalChargeUsd,
+    creditsGranted,
+    expires: false as const,
+  };
+}

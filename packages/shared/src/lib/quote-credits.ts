@@ -1,6 +1,7 @@
 import { IMAGE_MODEL_PRICING_MAP, VIDEO_MODEL_PRICING_MAP } from "../config/model-pricing-map";
 import {
   COST_USD_TO_CREDITS_RATE,
+  creditsFromPublicListUsd,
   creditsFromUsdCost,
   getPricingProfile,
   type PricingProfileId,
@@ -261,11 +262,22 @@ function getResolutionDurationFallbackRate(
 
   if (profileId === "video-seedance-2") {
     const rates: Record<VideoResolution, number> = {
-      "480p": creditsFromUsdCost((0.3034 * (854 * 480)) / (1280 * 720)),
-      "720p": creditsFromUsdCost(0.3034),
-      "768p": creditsFromUsdCost(0.3034),
-      "1080p": creditsFromUsdCost((0.3034 * (1920 * 1080)) / (1280 * 720)),
-      "2k": creditsFromUsdCost((0.3034 * (1920 * 1080)) / (1280 * 720)),
+      "480p": creditsFromPublicListUsd(0.066),
+      "720p": creditsFromPublicListUsd(0.142),
+      "768p": creditsFromPublicListUsd(0.142),
+      "1080p": creditsFromPublicListUsd((0.142 * (1920 * 1080)) / (1280 * 720)),
+      "2k": creditsFromPublicListUsd((0.142 * (1920 * 1080)) / (1280 * 720)),
+    };
+    return rates[resolution];
+  }
+
+  if (profileId === "video-seedance-2-5") {
+    const rates: Record<VideoResolution, number> = {
+      "480p": creditsFromPublicListUsd(0.0968),
+      "720p": creditsFromPublicListUsd(0.216),
+      "768p": creditsFromPublicListUsd(0.216),
+      "1080p": creditsFromPublicListUsd(0.5346),
+      "2k": creditsFromPublicListUsd(0.5346),
     };
     return rates[resolution];
   }
