@@ -1,35 +1,3 @@
-================================================================================
-Berryon Licensing Overview — Dual License (GNU AGPL-3.0 + Commercial License)
-================================================================================
-
-Copyright (C) 2026 DUMBOTECH LTD (Berryon, https://berryon.ai)
-
-1. Open-Source License (GNU AGPL-3.0)
-Unless you have executed a separate written Commercial License Agreement with
-DUMBOTECH LTD, this software is licensed to you under the terms of the GNU
-Affero General Public License, version 3 (AGPL-3.0), reproduced in full below
-(see LICENSE.oss in the source repository / LICENSE in exported OSS releases).
-
-Under AGPL-3.0, if you modify this software and run a modified version on a
-network server or provide its functionality to users over a computer network,
-you must make the Corresponding Source of your modified version available to
-those users under the AGPL-3.0 license.
-
-2. Commercial Licensing & Enterprise Exemption
-If you wish to:
-- Distribute, host, or embed modified versions of Berryon in a proprietary or
-  closed-source product without AGPL-3.0 source disclosure obligations;
-- White-label or rebrand Berryon for commercial client delivery; or
-- Obtain single-tenant / private VPC deployment support, SSO/SAML, RBAC,
-  audit logs, DPA, or custom SLA commitments,
-
-please contact DUMBOTECH LTD to obtain a Commercial License exemption:
-- Enterprise & Licensing Portal: https://berryon.ai/enterprise
-- Direct Licensing Desk: support@berryon.ai
-- Reference: LICENSE.oss (AGPL-3.0 + Commercial Exemption)
-
-================================================================================
-
                     GNU AFFERO GENERAL PUBLIC LICENSE
                        Version 3, 19 November 2007
 

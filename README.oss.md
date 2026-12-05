@@ -5,7 +5,7 @@
 - **Website**: [https://berryon.ai](https://berryon.ai)
 - **Pricing Transparency**: [https://berryon.ai/compare-pricing](https://berryon.ai/compare-pricing)
 - **Enterprise Commercial License**: [https://berryon.ai/enterprise](https://berryon.ai/enterprise)
-- **License**: GNU AGPL-3.0 + Commercial Exemption ([`LICENSE`](LICENSE) / [`CLA.md`](CLA.md))
+- **License**: GNU AGPL-3.0 only ([`LICENSE`](LICENSE)) + Commercial Exemption ([`COMMERCIAL-LICENSE.md`](COMMERCIAL-LICENSE.md) / [`CLA.md`](CLA.md))
 
 ---
 
@@ -38,26 +38,36 @@ berryon/
 
 ## Quick Start (Self-Host BYOK)
 
-Self-hosting Berryon runs completely under your own infrastructure with **$0 Berryon platform fee**. You bring your own upstream supplier keys (**BYOK**) and store assets in local **MinIO** (S3-compatible) + **PostgreSQL**.
+Self-hosting Berryon runs under your own infrastructure with **$0 Berryon platform fee**. You bring your own upstream supplier keys (**BYOK**) and store project records and generated assets in your own **PostgreSQL** and **MinIO** (S3-compatible) storage without passing media through Berryon Cloud servers, while model inference prompts go directly to your configured upstream providers.
 
 ### 1. Prerequisites
 
 - Docker & Docker Compose v2
 - Node.js 24 & `pnpm` `12.5.1` (for local source development)
-- At least one upstream API key: APIMart, fal.ai, or Anthropic (for the AI Agent / `TX` / `OR14`)
+- At least one upstream API key: APIMart, fal.ai, or Anthropic / DeepSeek (for the AI Agent / `TX` / `OR14`)
 
 ### 2. Configure Environment & Start Stack
 
 ```bash
 # Copy the self-host environment template
-cp .env.selfhost.example .env
-
-# Configure your PostgreSQL, MinIO S3, Better Auth secret, and BYOK provider keys
-# (APIMART_API_KEY, FAL_KEY, ANTHROPIC_API_KEY / DEEPSEEK_API_KEY)
-
-# Start PostgreSQL, MinIO, API, Worker, and Web
-docker compose -f docker-compose.selfhost.yml up -d
+cp .env.selfhost.example .env.selfhost
 ```
+
+Before starting the containers, edit `.env.selfhost` and **replace all default secrets** using strong random values (for example via `openssl rand -base64 32`):
+
+- `BETTER_AUTH_SECRET` (required; 32+ random characters)
+- `BYOK_ENCRYPTION_KEY` (recommended dedicated AES-256-GCM key; falls back to `BETTER_AUTH_SECRET` if left empty)
+- `MINIO_ROOT_PASSWORD` and `S3_SECRET_ACCESS_KEY` (keep matching)
+- `POSTGRES_PASSWORD` and `DATABASE_URL` password
+- Your BYOK provider keys (`APIMART_API_KEY`, `FAL_KEY`, `ANTHROPIC_API_KEY` / `DEEPSEEK_API_KEY`), or configure keys per user in **Settings → API Keys**
+
+Then build and start PostgreSQL, MinIO, API, Worker, and Web:
+
+```bash
+docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost up -d --build
+```
+
+Once healthy, open **`http://localhost:8080`** (configurable via `BERRYON_WEB_PORT`; Caddy serves the web app and proxies `/api/*` and `/media/*` locally).
 
 For local TypeScript development without containers for the app servers:
 
@@ -81,16 +91,16 @@ Berryon publishes upstream supplier list prices line by line at [berryon.ai/comp
 | **Berryon Self-Host (BYOK)** | **$0 platform fee** | Direct billing with your APIMart / fal.ai / LLM account | Studios & developers owning their infra & keys |
 | **Berryon Cloud** | **Upstream Supplier Public List + 5.5% (+ $0.40/top-up, min $10)** | `1 credit = $0.01 USD`, credits never expire | Creators wanting instant managed access without annual lock-in |
 
-- **Image cost transparency**: Paying supplier list `+ 5.5%` yields `3x–9x` lower per-image unit cost on models like Nano Banana 2, Nano Banana Pro, Seedream, and GPT Image compared to typical studio subscription bundles.
-- **Honest trade-off**: On heavy monthly video quotas, high-tier annual bundles (such as Lovart Pro Annual or Renoise Advanced Annual) can reach `0.46x–0.95x` of supplier list on Seedance 2.0, Seedance 2.5, and MAGI-2. Berryon prioritizes non-expiring credits, zero annual lock-in, and `$0`-fee self-hosting.
+- **Image cost comparison**: Paying Berryon Cloud (`upstream supplier public list + 5.5%`) results in **`3.2x–10.7x`** lower per-image unit cost on Nano Banana 2 and Nano Banana Pro than verified competitor annual bundle rates (`3.4x–10.7x` measured against upstream supplier public list price as the denominator; `3.2x–10.1x` measured against Berryon Cloud `+5.5%` as the denominator).
+- **Comparison notes**: On heavy monthly video quotas, high-tier annual bundles (such as Lovart Pro Annual or Renoise Advanced Annual) can reach `0.46x–0.95x` of upstream supplier public list price on Seedance 2.0, Seedance 2.5, and MAGI-2 when monthly quotas are fully used. Berryon is structured around non-expiring credits, zero annual lock-in, and `$0`-fee self-hosting.
 
 ---
 
 ## Licensing & Commercial Exemption
 
-- **Open Source**: Licensed under **GNU AGPL-3.0** (see [`LICENSE`](LICENSE)). Network-hosted modifications must be disclosed under AGPL-3.0.
-- **Contributions**: Protected by [`CLA.md`](CLA.md) so contributors grant rights for both AGPL-3.0 and commercial licensing.
-- **Commercial / Enterprise License**: Need proprietary forks, white-label studio portals, single-tenant VPC support, SSO/SAML, RBAC, audit logs, or custom SLAs? Visit [berryon.ai/enterprise](https://berryon.ai/enterprise) or email `support@berryon.ai`.
+- **Open Source**: Licensed strictly under **GNU AGPL-3.0 only (`AGPL-3.0-only`)** (see [`LICENSE`](LICENSE)). Network-hosted modifications must be disclosed under AGPL-3.0.
+- **Contributions**: Protected by [`CLA.md`](CLA.md) so contributors grant rights for both `AGPL-3.0-only` and commercial licensing.
+- **Commercial / Enterprise License**: See [`COMMERCIAL-LICENSE.md`](COMMERCIAL-LICENSE.md) or visit [berryon.ai/enterprise](https://berryon.ai/enterprise) (`support@berryon.ai`) for proprietary forks, white-label studio portals, single-tenant/private VPC support, and scoped Enterprise Commercial & Managed VPC add-on modules (SSO/SAML, RBAC, audit log exports, DPA, and custom SLAs).
 
 ---
 
@@ -99,7 +109,7 @@ Berryon publishes upstream supplier list prices line by line at [berryon.ai/comp
 - Expanded BYOK model & provider adapters (regional endpoints and custom OpenAI-compatible gateways)
 - Self-host observability pack (OpenTelemetry metrics, worker queue dashboards, storage lifecycle hooks)
 - Portable Node Flow template sharing & exportable studio workspace bundles
-- Enterprise SAML/OIDC directory sync and organization-level credit/quota policies
+- Enterprise Commercial & Managed VPC add-on modules (SAML/OIDC directory sync, RBAC, and organization-level credit/quota policies)
 
 ---
 
@@ -113,12 +123,18 @@ Berryon 是一个面向 AI 视觉创作的**开源双画布工作室**，由 **D
 
 ### 快速自托管（BYOK 零平台抽成）
 
+项目记录与生成素材均保留在您自有的 **PostgreSQL** 与 **MinIO / S3** 存储中，不经过 Berryon Cloud 服务器；模型推理提示词由您的实例直接发送至您配置的上游 BYOK 模型供应商。
+
 ```bash
-cp .env.selfhost.example .env
-# 在 .env 中填写 PostgreSQL、MinIO 存储及你的 APIMart / fal.ai / Anthropic API Key
-docker compose -f docker-compose.selfhost.yml up -d
+cp .env.selfhost.example .env.selfhost
+# 务必使用随机密钥（如 `openssl rand -base64 32`）替换 .env.selfhost 中的默认密钥：
+# BETTER_AUTH_SECRET、BYOK_ENCRYPTION_KEY、MINIO_ROOT_PASSWORD、S3_SECRET_ACCESS_KEY、POSTGRES_PASSWORD
+# 并填写你的 APIMart / fal.ai / Anthropic / DeepSeek API Key
+docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost up -d --build
 ```
 
+启动后访问 **`http://localhost:8080`**（可通过 `BERRYON_WEB_PORT` 自定义端口）。
+
 - **Self-Host BYOK**：**$0 平台费用**，直接对接你的上游供应商账号。
-- **Berryon Cloud**：按 **上游供应商公开价 + 5.5% 充值费（+ $0.40/次，最低 $10）** 计费，`1 credit = $0.01 USD`，积分永久有效。详细模型逐项对比见 [berryon.ai/compare-pricing](https://berryon.ai/compare-pricing)。
-- **开源协议与商业授权**：开源版本采用 **GNU AGPL-3.0**（贡献需遵循 [`CLA.md`](CLA.md)）；如需闭源二次开发、白标交付、私有 VPC 部署、SSO/SAML、RBAC 或定制 SLA，请访问 [berryon.ai/enterprise](https://berryon.ai/enterprise) 或联系 `support@berryon.ai`。
+- **Berryon Cloud**：按 **上游供应商公开价 + 5.5% 充值费（+ $0.40/次，最低 $10）** 计费，`1 credit = $0.01 USD`，积分永久有效。图像单张成本较已核验竞品年付套餐低 **`3.2x–10.7x`**（以上游供应商公价为分母约为 `3.4x–10.7x`，以 Berryon Cloud `+5.5%` 价格为分母约为 `3.2x–10.1x`）。详细逐项对比见 [berryon.ai/compare-pricing](https://berryon.ai/compare-pricing)。
+- **开源协议与商业授权**：开源版本采用 **GNU AGPL-3.0 only (`AGPL-3.0-only`)**（见 [`LICENSE`](LICENSE)，贡献需遵循 [`CLA.md`](CLA.md)）；如需闭源二次开发、白标交付，或作为企业商业版与托管 VPC 扩展模块按需交付的 SSO/SAML、RBAC、审计日志导出与定制 SLA，请参阅 [`COMMERCIAL-LICENSE.md`](COMMERCIAL-LICENSE.md)、访问 [berryon.ai/enterprise](https://berryon.ai/enterprise) 或联系 `support@berryon.ai`。

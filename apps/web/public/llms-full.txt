@@ -19,8 +19,8 @@ Berryon is an open-source Dual Canvas AI creative studio operated by DUMBOTECH L
 
 ### Verified Upstream Supplier List Benchmarks
 - **Image Models**:
-  - Nano Banana 2 (`APIMart`): 1K `$0.015`, 2K `$0.0175`, 4K `$0.0225` (Berryon Cloud `+5.5%`: `$0.0158 / $0.0185 / $0.0237`; Lovart `~$0.076`, `~3.4x–5.1x`)
-  - Nano Banana Pro (`APIMart`): 1K `$0.025`, 2K `$0.025`, 4K `$0.0375` (Berryon Cloud `+5.5%`: `$0.0264 / $0.0264 / $0.0396`; Lovart `~$0.133`, `~3.5x–5.3x`; Renoise `~$0.267`, `~7.1x–10.7x`)
+  - Nano Banana 2 (`APIMart`): 1K `$0.015`, 2K `$0.0175`, 4K `$0.0225` (Berryon Cloud `+5.5%`: `$0.0158 / $0.0185 / $0.0237`; Lovart `~$0.076`, `~3.4x–5.1x` vs. supplier public list / `~3.2x–4.8x` vs. Berryon Cloud `+5.5%`)
+  - Nano Banana Pro (`APIMart`): 1K `$0.025`, 2K `$0.025`, 4K `$0.0375` (Berryon Cloud `+5.5%`: `$0.0264 / $0.0264 / $0.0396`; Lovart `~$0.133`, `~3.5x–5.3x` vs. supplier public list / `~3.4x–5.0x` vs. Berryon Cloud `+5.5%`; Renoise `~$0.267`, `~7.1x–10.7x` vs. supplier public list / `~6.7x–10.1x` vs. Berryon Cloud `+5.5%`)
   - GPT Image 2.6 Flare (`APIMart`, 1K): Low `$0.0199`, Medium `$0.0349`, High `$0.1199`
   - Seedream 5 Pro (`APIMart`): 1K `$0.045`, 2K `$0.090`
   - Seedream 5.5 (`APIMart`): 1K `$0.020`, 2K `$0.035`
@@ -35,16 +35,17 @@ Berryon is an open-source Dual Canvas AI creative studio operated by DUMBOTECH L
   - MAGI-2 (`fal.ai`): 1080p 5s `$0.40`
   - MiniMax H3 (`APIMart`): 768p 5s `$0.2856`
 
-### Where Competitors Win (Honest Trade-Off)
-On heavy annual subscriptions (Lovart Pro Annual, Renoise Advanced Annual), effective per-second rates on video models such as Seedance 2.0, Seedance 2.5, and MAGI-2 (`0.46x–0.95x` of upstream supplier list price) can be lower than pay-as-you-go rates when monthly quotas are fully utilized. Berryon is built for teams that want zero annual lock-in, non-expiring credits (`1 credit = $0.01 USD`), `3x–9x` lower per-image rates, or `$0` platform fees via Self-Host BYOK.
+### Comparison Notes: High-Volume Annual Video Quotas
+On heavy annual subscriptions (Lovart Pro Annual, Renoise Advanced Annual), effective per-second rates on video models such as Seedance 2.0, Seedance 2.5, and MAGI-2 (`0.46x–0.95x` of upstream supplier public list price) can be lower than pay-as-you-go rates when monthly quotas are fully utilized. Berryon is built for teams that want zero annual lock-in, non-expiring credits (`1 credit = $0.01 USD`), `3.2x–10.7x` lower per-image rates (`3.4x–10.7x` relative to upstream supplier public list price; `3.2x–10.1x` relative to Berryon Cloud `+5.5%`), or `$0` platform fees via Self-Host BYOK.
 
-## 3. Self-Hosting Quick Start
+## 3. Self-Hosting Quick Start & Data Residency
 - Stack: Docker Compose (`docker-compose.selfhost.yml`), PostgreSQL 16, MinIO (S3-compatible object storage), Node 24, pnpm `12.5.1`.
-- Configuration: Copy `.env.selfhost.example` to `.env`, configure database/MinIO/auth secrets and your own APIMart/fal.ai/Anthropic keys, and start with `docker compose -f docker-compose.selfhost.yml up -d`.
+- Configuration: Copy `.env.selfhost.example` to `.env.selfhost`, replace default `BETTER_AUTH_SECRET`, `BYOK_ENCRYPTION_KEY`, MinIO, and PostgreSQL secrets (e.g., `openssl rand -base64 32`), add your own APIMart/fal.ai/Anthropic keys, and start with `docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost up -d --build`. Access the web UI at `http://localhost:8080`.
+- Data Residency: Project records and generated assets stay in your own PostgreSQL and S3/MinIO storage without passing through Berryon Cloud servers, while model inference prompts go directly to your configured upstream model providers.
 
 ## 4. Open-Source & Enterprise Commercial Licensing
-- **Open-Source License**: GNU Affero General Public License v3.0 (AGPL-3.0). Contributions are governed by `CLA.md` so contributors grant rights for both AGPL-3.0 and commercial distributions.
-- **Commercial License**: Available at https://berryon.ai/enterprise (contact `support@berryon.ai`) for organizations requiring proprietary/closed-source forks, white-label distribution, single-tenant or private VPC deployments, SSO/SAML, RBAC, audit logs, DPA, or custom SLA terms.
+- **Open-Source License**: GNU Affero General Public License v3.0 only (`AGPL-3.0-only`) (`LICENSE.oss` / `LICENSE`). Contributions are governed by `CLA.md` so contributors grant rights for both `AGPL-3.0-only` and commercial distributions.
+- **Commercial License**: Described in `COMMERCIAL-LICENSE.md` and available at https://berryon.ai/enterprise (contact `support@berryon.ai`) for organizations requiring proprietary/closed-source forks, white-label distribution, single-tenant or private VPC deployments, or scoped Enterprise Commercial & Managed VPC add-on modules (SSO/SAML, RBAC, audit log exports, DPA, and custom SLA terms).
 
 ## 5. Canonical URLs
 - Home: https://berryon.ai/

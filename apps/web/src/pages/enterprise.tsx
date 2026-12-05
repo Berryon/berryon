@@ -49,24 +49,25 @@ export default function EnterprisePage() {
     const seatTierLabel =
       copy.briefBuilder.seatTierOptions.find((option) => option.value === seatTier)?.label ??
       seatTier;
+    const fields = copy.briefBuilder.briefFields;
 
     return [
-      "Berryon Enterprise License & Deployment Brief",
-      `Organization: ${company.trim() || "(not provided)"}`,
-      `Work Email: ${email.trim() || "(not provided)"}`,
-      `Deployment Topology: ${deploymentLabel}`,
-      `Team Size: ${seatTierLabel}`,
-      `Requirements: ${notes.trim() || "(standard commercial license / VPC inquiry)"}`,
+      copy.briefBuilder.briefHeader,
+      `${fields.organization}: ${company.trim() || copy.briefBuilder.notProvided}`,
+      `${fields.email}: ${email.trim() || copy.briefBuilder.notProvided}`,
+      `${fields.deployment}: ${deploymentLabel}`,
+      `${fields.seats}: ${seatTierLabel}`,
+      `${fields.notes}: ${notes.trim() || copy.briefBuilder.defaultNotes}`,
     ].join("\n");
   }, [company, copy.briefBuilder, deployment, email, notes, seatTier]);
 
   const mailtoHref = useMemo(() => {
     const subject = encodeURIComponent(
-      `Berryon Enterprise Inquiry${company.trim() ? ` — ${company.trim()}` : ""}`,
+      `${copy.briefBuilder.emailSubjectPrefix}${company.trim() ? ` — ${company.trim()}` : ""}`,
     );
     const body = encodeURIComponent(briefText);
     return `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
-  }, [briefText, company]);
+  }, [briefText, company, copy.briefBuilder.emailSubjectPrefix]);
 
   async function handleCopyBrief() {
     try {
@@ -110,7 +111,7 @@ export default function EnterprisePage() {
         </header>
 
         <section
-          aria-label="Enterprise capabilities"
+          aria-label={copy.capabilitiesAriaLabel}
           className="mt-14 grid gap-5 md:grid-cols-3"
           data-testid="enterprise-capabilities"
         >

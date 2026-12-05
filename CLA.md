@@ -2,20 +2,21 @@
 
 Thank you for your interest in contributing to Berryon, operated by **DUMBOTECH LTD** ("Berryon", "we", or "us", registered in England and Wales, company number 16497730, 128 City Road, London, EC1V 2NX, United Kingdom).
 
-This Contributor License Agreement ("Agreement") documents the rights granted by you ("Contributor") to DUMBOTECH LTD for any source code, documentation, or other materials ("Contributions") you submit to any Berryon repository.
+This Contributor License Agreement ("Agreement") sets out the intellectual property license terms granted by you ("Contributor") to DUMBOTECH LTD for any source code, patches, documentation, or other materials ("Contributions") you submit to the Work.
 
 ## 1. Definitions
 
 - **"You" (or "Contributor")** means the individual or legal entity entering into this Agreement. If you are submitting Contributions on behalf of an employer or other legal entity, you represent that you have authority to bind that entity to this Agreement.
-- **"Contribution"** means any original work of authorship, including modifications or additions to an existing work, intentionally submitted by You to Berryon for inclusion in the project (whether via pull request, commit, patch, or issue).
-- **"Submitted"** means any form of electronic, verbal, or written communication sent to Berryon or its repositories for discussion and improvement of the project.
+- **"the Work"** means the Berryon software, documentation, and related materials owned, maintained, or distributed by DUMBOTECH LTD to which You submit a Contribution.
+- **"Contribution"** means any original work of authorship, including source code, patches, documentation, or modifications or additions to an existing work, intentionally submitted by You to DUMBOTECH LTD for inclusion in the Work via a pull request, commit, or patch file. Issues, bug reports, feature requests, and spoken or informal discussion comments are excluded unless accompanied by a patch or pull request intended for inclusion in the Work.
+- **"Submitted"** means any written electronic communication sent to DUMBOTECH LTD or its repositories via pull request, commit, or patch submission for inclusion in the Work.
 
 ## 2. Grant of Copyright License
 
 Subject to the terms and conditions of this Agreement, You hereby grant to DUMBOTECH LTD and to recipients of software distributed by DUMBOTECH LTD a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license to reproduce, prepare derivative works of, publicly display, publicly perform, sublicense, and distribute Your Contributions and such derivative works under:
 
-1. The **GNU Affero General Public License v3.0 (AGPL-3.0)** (or any compatible open-source license designated by Berryon); **and**
-2. Commercial or enterprise license agreements offered by DUMBOTECH LTD (as described in `LICENSE.oss` and at `https://berryon.ai/enterprise`), enabling Berryon to sustain open-source development alongside commercial licensing.
+1. The **GNU Affero General Public License v3.0 only (`AGPL-3.0-only`)** (see [`LICENSE`](LICENSE) / `LICENSE.oss`), or any compatible open-source license designated by DUMBOTECH LTD; **and**
+2. Commercial or enterprise license agreements offered by DUMBOTECH LTD (as described in [`COMMERCIAL-LICENSE.md`](COMMERCIAL-LICENSE.md) and at `https://berryon.ai/enterprise`), enabling DUMBOTECH LTD to sustain open-source development alongside commercial licensing.
 
 ## 3. Grant of Patent License
 
@@ -28,16 +29,23 @@ If any entity institutes patent litigation against You or any other entity (incl
 You represent and warrant that:
 
 1. Each Contribution is Your original creation (or You otherwise have sufficient rights to grant the licenses in this Agreement);
-2. Your Contribution includes complete details of any third-party license or other restriction (including related patents and trademarks) of which You are personally aware and which are associated with any part of Your Contribution;
-3. If your employer(s) has rights to intellectual property that you create, you have received written permission to submit Contributions on behalf of that employer or your employer has waived such rights; and
-4. You are not obligated to provide support for Your Contributions unless you separately agree in writing to do so.
+2. Your Contribution includes complete details of any third-party license or other restriction (including related patents and trademarks) of which You are personally aware and which are associated with any part of Your Contribution; and
+3. If your employer(s) has rights to intellectual property that you create, you have received written permission to submit Contributions on behalf of that employer or your employer has waived such rights.
 
-## 5. No Obligation & Asymmetric Ownership
+## 5. Rights Retained by You & No Obligation
 
-You retain copyright ownership of Your Contributions; this Agreement grants a broad license rather than transferring ownership. DUMBOTECH LTD is under no obligation to accept, merge, or use any Contribution.
+You retain copyright ownership of Your Contributions; this Agreement grants a license rather than transferring ownership. Except for the licenses granted herein, You reserve all right, title, and interest in and to Your Contributions. DUMBOTECH LTD is under no obligation to accept, merge, or use any Contribution.
 
-## 6. How to Accept
+## 6. Disclaimer of Warranty & No Support Obligation
 
-By opening a pull request or submitting a Contribution to a Berryon repository, or by signing an enterprise/entity CLA addendum with `support@berryon.ai`, You agree to the terms of this Contributor License Agreement.
+UNLESS REQUIRED BY APPLICABLE LAW OR AGREED TO IN WRITING, YOU PROVIDE YOUR CONTRIBUTIONS ON AN "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING, WITHOUT LIMITATION, ANY WARRANTIES OR CONDITIONS OF TITLE, NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE. You are not obligated to provide support, maintenance, or updates for Your Contributions unless You separately agree in writing to do so.
+
+## 7. How to Accept
+
+You accept this Agreement by completing the pull request **CLA-assistant** electronic sign-off workflow on your pull request to a Berryon repository, or by executing an enterprise/entity CLA addendum with `support@berryon.ai`.
+
+## 8. Governing Law
+
+This Agreement is governed by and construed in accordance with the laws of England and Wales, without regard to conflict-of-law principles, and the parties submit to the non-exclusive jurisdiction of the courts of England and Wales.
 
 For entity CLA execution or licensing questions, contact: **support@berryon.ai**.
