@@ -1,0 +1,2 @@
+ALTER TABLE "generation_tasks" ADD COLUMN "provider_request_id" text;--> statement-breakpoint
+CREATE INDEX "generation_tasks_provider_request_id_idx" ON "generation_tasks" USING btree ("provider","provider_request_id");

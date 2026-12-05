@@ -1,0 +1,19 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreDependencies": ["cloudflare"],
+  "workspaces": {
+    ".": {
+      "entry": [
+        "scripts/cloudflare-redirect-worker.js",
+        "scripts/monitoring/alert-relay.ts",
+        "scripts/monitoring/sql-checks.ts"
+      ]
+    },
+    "apps/api": {
+      "entry": ["scripts/**/*.ts"]
+    },
+    "apps/web": {
+      "entry": ["{src,marketing}/**/*.test.{ts,tsx}"]
+    }
+  }
+}

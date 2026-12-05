@@ -1,0 +1,477 @@
+/**
+ * Text-to-speech route
+ * POST /api/tts/generate
+ *
+ * Generates a voiceover with fal Kokoro, downloads the audio, stores it in R2 under the caller's
+ * asset prefix, and saves it as an audio asset. Before any paid provider call the route runs a
+ * durable admission transaction (idempotency by requestKey, per-user minute/hour/day budget and an
+ * estimated storage check); finalization runs a second owner-locked transaction that re-checks the
+ * real file size against the workspace quota before inserting the asset and incrementing usage.
+ * Tests mock fal and fetch; no provider call is made by the gates.
+ */
+
+import { randomUUID } from "node:crypto";
+import { fal } from "@fal-ai/client";
+import type { KokoroBritishEnglishInput } from "@fal-ai/client/endpoints";
+import { zValidator } from "@hono/zod-validator";
+import {
+  ERROR_CODES,
+  type TtsGenerateInput,
+  type TtsGenerateResult,
+  type TtsVoiceId,
+  ttsGenerateSchema,
+} from "@repo/shared";
+import { Hono } from "hono";
+import { getDb } from "../db";
+import { mediaCdnUrl } from "../lib/media-url";
+import { getSessionOrMock } from "../lib/mock-session";
+import { err, errors, ok } from "../lib/response";
+import {
+  admitTtsRequest,
+  completeTtsRequest,
+  estimateTtsStorageBytes,
+  failTtsRequest,
+  recordTtsProviderResult,
+} from "../lib/tts-requests";
+import "../services/types";
+
+export const TTS_FAL_ENDPOINT = "fal-ai/kokoro/american-english";
+export const TTS_FAL_BRITISH_ENDPOINT = "fal-ai/kokoro/british-english";
+export const TTS_FAL_ELEVENLABS_ENDPOINT = "elevenlabs/tts/eleven-v4";
+export const TTS_FAL_MINIMAX_ENDPOINT = "fal-ai/minimax/speech-2.8-hd";
+
+type BritishTtsVoiceId = Extract<TtsVoiceId, "bf_emma" | "bm_george">;
+
+const TTS_DOWNLOAD_TIMEOUT_MS = 30_000;
+const TTS_MAX_AUDIO_BYTES = 10 * 1024 * 1024;
+
+let falConfigured = false;
+
+/** Lazily configure the fal client once the route has proven FAL_KEY exists. */
+function ensureTtsFalConfigured(falKey: string): void {
+  if (falConfigured) return;
+  fal.config({ credentials: falKey });
+  falConfigured = true;
+}
+
+function isBritishTtsVoice(voiceId: TtsVoiceId): voiceId is BritishTtsVoiceId {
+  return voiceId === "bf_emma" || voiceId === "bm_george";
+}
+
+/**
+ * Kokoro exposes one endpoint per accent and each endpoint types its own voice union, so the
+ * advertised voice id decides which endpoint accepts it. British ids are only valid on the British
+ * endpoint; every other advertised id uses the American endpoint.
+ */
+export function ttsFalEndpoint(voiceId: TtsVoiceId): string {
+  return isBritishTtsVoice(voiceId) ? TTS_FAL_BRITISH_ENDPOINT : TTS_FAL_ENDPOINT;
+}
+
+/** Endpoint for the selected model. Kokoro still splits its voices across two accent endpoints. */
+export function resolveTtsFalEndpoint(input: Pick<TtsGenerateInput, "model" | "voiceId">): string {
+  if (input.model === "elevenlabs-v4") return TTS_FAL_ELEVENLABS_ENDPOINT;
+  if (input.model === "minimax-speech-2.8") return TTS_FAL_MINIMAX_ENDPOINT;
+  return ttsFalEndpoint(input.voiceId as TtsVoiceId);
+}
+
+/**
+ * Map the shared TTS input onto the selected fal endpoint's input shape.
+ *
+ * This helper is the single translation point for all models. Kokoro's typed schema names the
+ * script `prompt`; ElevenLabs v4 uses `text` with stability/similarity defaults; MiniMax Speech 2.8
+ * HD wraps the script in `prompt` and the delivery settings in `voice_setting`.
+ */
+export function buildTtsFalInput(input: TtsGenerateInput): Record<string, unknown> {
+  switch (input.model) {
+    case "elevenlabs-v4":
+      return {
+        apply_text_normalization: "auto",
+        output_format: "mp3_44100_128",
+        similarity_boost: 0.75,
+        stability: 0.5,
+        text: input.text,
+        voice: input.voiceId,
+      };
+    case "minimax-speech-2.8":
+      return {
+        language_boost: "English",
+        output_format: "url",
+        prompt: input.text,
+        voice_setting: {
+          english_normalization: true,
+          pitch: 0,
+          speed: input.speed,
+          voice_id: input.voiceId,
+          vol: 1,
+        },
+      };
+    default:
+      return { prompt: input.text, voice: input.voiceId, speed: input.speed };
+  }
+}
+
+/**
+ * Read the duration of a RIFF/WAVE buffer in seconds.
+ *
+ * Walks the chunk table (fmt to learn byteRate, data to learn byte count). Returns null for
+ * non-WAV input or truncated/malformed headers instead of guessing, so an unreadable file still
+ * becomes an asset with a null duration rather than a wrong one.
+ */
+export function readWavDurationSeconds(buffer: Buffer): number | null {
+  if (buffer.length < 12) return null;
+  if (buffer.toString("ascii", 0, 4) !== "RIFF") return null;
+  if (buffer.toString("ascii", 8, 12) !== "WAVE") return null;
+
+  let byteRate = 0;
+  let offset = 12;
+  while (offset + 8 <= buffer.length) {
+    const chunkId = buffer.toString("ascii", offset, offset + 4);
+    const chunkSize = buffer.readUInt32LE(offset + 4);
+    const dataStart = offset + 8;
+    if (chunkId === "fmt ") {
+      // fmt chunk: format(2) channels(2) sampleRate(4) byteRate(4) ...
+      if (chunkSize < 12 || dataStart + 12 > buffer.length) return null;
+      byteRate = buffer.readUInt32LE(dataStart + 8);
+    } else if (chunkId === "data") {
+      if (byteRate <= 0) return null;
+      const available = buffer.length - dataStart;
+      const dataSize = chunkSize > 0 && chunkSize <= available ? chunkSize : available;
+      if (dataSize <= 0) return null;
+      return dataSize / byteRate;
+    }
+    // Chunks are padded to an even byte boundary.
+    offset = dataStart + chunkSize + (chunkSize % 2);
+  }
+  return null;
+}
+
+type DownloadedAudio = { buffer: Buffer; contentType: string };
+
+/**
+ * Why a download failed. "not-found" means the stored provider URL expired (HTTP 404/410): the URL
+ * must be discarded so a later attempt may synthesize again. "unavailable" is transient (network /
+ * 5xx) and the URL stays reusable. "invalid" means the provider returned unusable content.
+ */
+type TtsDownloadFailure = "not-found" | "unavailable" | "invalid";
+
+type TtsDownloadResult =
+  | { ok: true; audio: DownloadedAudio }
+  | { ok: false; reason: TtsDownloadFailure };
+
+type UntypedTtsFalResult = {
+  data?: { audio?: { url?: string } | null } | null;
+  requestId?: string;
+};
+
+/**
+ * fal's generated endpoint typings do not include the newest TTS endpoints yet, so only the two
+ * untyped models go through this narrow cast. The input was built by `buildTtsFalInput`, so the
+ * shape is still validated by our own contract.
+ */
+const subscribeUntyped = fal.subscribe as unknown as (
+  endpointId: string,
+  options: { input: Record<string, unknown>; logs: boolean },
+) => Promise<UntypedTtsFalResult>;
+
+/**
+ * Call the fal endpoint for the selected model and return the provider audio URL.
+ *
+ * Kokoro needs endpoint-specific narrowing (British voices are not in the generated type union);
+ * the newer endpoints are subscribed through the narrow untyped helper above.
+ */
+async function subscribeTtsAudio(input: TtsGenerateInput): Promise<string | null> {
+  if (input.model !== "kokoro") {
+    const result = await subscribeUntyped(resolveTtsFalEndpoint(input), {
+      input: buildTtsFalInput(input),
+      logs: false,
+    });
+    return result.data?.audio?.url ?? null;
+  }
+  const { prompt, voice, speed } = buildTtsFalInput(input) as {
+    prompt: string;
+    voice: TtsVoiceId;
+    speed: number;
+  };
+  if (isBritishTtsVoice(voice)) {
+    // @fal-ai/client aliases every non-American Kokoro input to KokoroHindiInput, so its generated
+    // voice union lists Hindi ids (hf_/hm_) and rejects the British bf_/bm_ ids the provider accepts.
+    // Keep the narrow cast inside this branch; the American endpoint below stays fully typed.
+    const britishInput = { prompt, voice, speed } as unknown as KokoroBritishEnglishInput;
+    const result = await fal.subscribe(TTS_FAL_BRITISH_ENDPOINT, {
+      input: britishInput,
+      logs: false,
+    });
+    return result.data.audio?.url ?? null;
+  }
+  const result = await fal.subscribe(TTS_FAL_ENDPOINT, {
+    input: { prompt, voice, speed },
+    logs: false,
+  });
+  return result.data.audio?.url ?? null;
+}
+
+/** Stored asset extension derived from the provider's content type (never guessed from the model). */
+export function ttsAudioExtension(contentType: string): string {
+  const value = contentType.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (value.includes("wav") || value.includes("wave")) return "wav";
+  if (value.includes("mpeg") || value.includes("mp3")) return "mp3";
+  if (value.includes("ogg")) return "ogg";
+  if (value.includes("mp4") || value.includes("m4a")) return "m4a";
+  return "bin";
+}
+
+/** Human-facing asset title: Kokoro keeps its historical `tts-<voice>.wav` shape. */
+function ttsAssetTitle(
+  input: Pick<TtsGenerateInput, "model" | "voiceId">,
+  contentType: string,
+): string {
+  const extension = ttsAudioExtension(contentType);
+  return input.model === "kokoro"
+    ? `tts-${input.voiceId}.${extension}`
+    : `tts-${input.model}-${input.voiceId}.${extension}`;
+}
+
+async function downloadTtsAudio(url: string): Promise<TtsDownloadResult> {
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(TTS_DOWNLOAD_TIMEOUT_MS) });
+    if (response.status === 404 || response.status === 410) {
+      return { ok: false, reason: "not-found" };
+    }
+    if (!response.ok) return { ok: false, reason: "unavailable" };
+    const contentType =
+      response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() ?? "";
+    if (!contentType.startsWith("audio/")) return { ok: false, reason: "invalid" };
+    const buffer = Buffer.from(await response.arrayBuffer());
+    if (buffer.length === 0 || buffer.length > TTS_MAX_AUDIO_BYTES) {
+      return { ok: false, reason: "invalid" };
+    }
+    return { ok: true, audio: { buffer, contentType } };
+  } catch (error) {
+    console.error(
+      "[TTS] Audio download failed:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+export const ttsRoute = new Hono().post(
+  "/generate",
+  zValidator("json", ttsGenerateSchema),
+  async (c) => {
+    const session = await getSessionOrMock(c);
+    if (!session) return errors.unauthorized(c);
+
+    const falKey = process.env.FAL_KEY;
+    if (!falKey) return errors.badRequest(c, "TTS provider is not configured");
+
+    const r2Service = c.var.r2Service;
+    if (!r2Service.isConfigured()) {
+      return errors.serviceUnavailable(c, "Storage is not configured");
+    }
+
+    const input = c.req.valid("json");
+    const userId = session.user.id;
+    const requestKey = input.requestKey ?? randomUUID();
+
+    // Paid provider calls are only reachable through a successful admission: durable request-key
+    // replay, persistent per-user budget and estimated storage headroom, all under the owner lock.
+    let admission: Awaited<ReturnType<typeof admitTtsRequest>>;
+    try {
+      admission = await getDb().transaction((tx) =>
+        admitTtsRequest(tx, {
+          userId,
+          requestKey,
+          estimatedBytes: estimateTtsStorageBytes(input.text.length),
+        }),
+      );
+    } catch (error) {
+      console.error("[TTS] Admission failed:", errorMessage(error));
+      return errors.internal(c, "Failed to admit voiceover request");
+    }
+
+    switch (admission.kind) {
+      case "replay":
+        return ok(c, admission.result);
+      case "unauthorized":
+        return errors.unauthorized(c);
+      case "in-progress":
+        return errors.conflict(
+          c,
+          "This voiceover is still being generated. Please wait a moment and try again.",
+        );
+      case "asset-missing":
+        return errors.conflict(
+          c,
+          "The generated voiceover file was deleted. Generate a new voiceover.",
+        );
+      case "attempts-exhausted":
+        return errors.tooManyRequests(
+          c,
+          "This voiceover request reached its retry limit. Start a new request.",
+        );
+      case "rate-limited":
+        return errors.tooManyRequests(c, admission.message);
+      case "insufficient-storage":
+        return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
+    }
+
+    const { requestId, attemptCount } = admission;
+    const recordFailure = async (
+      errorCode: string,
+      options?: { clearProviderAudioUrl?: boolean },
+    ) => {
+      try {
+        await failTtsRequest({
+          userId,
+          requestId,
+          attemptCount,
+          errorCode,
+          ...(options?.clearProviderAudioUrl ? { clearProviderAudioUrl: true } : {}),
+        });
+      } catch (error) {
+        console.error("[TTS] Failed to record request failure:", {
+          requestId,
+          errorCode,
+          error: errorMessage(error),
+        });
+      }
+    };
+
+    // A retry of an already-synthesized request resumes from the persisted provider result instead
+    // of paying the provider a second time (R2).
+    let audioUrl: string | null = admission.providerAudioUrl;
+    if (audioUrl) {
+      console.info("[TTS] Reusing persisted provider result:", { requestId });
+    } else {
+      ensureTtsFalConfigured(falKey);
+      try {
+        audioUrl = await subscribeTtsAudio(input);
+      } catch (error) {
+        console.error("[TTS] fal generation failed:", { requestId, error: errorMessage(error) });
+      }
+      if (!audioUrl) {
+        await recordFailure("TTS_GENERATION_FAILED");
+        return err(c, 502, "TTS generation failed", "TTS_GENERATION_FAILED");
+      }
+      // Persist the result before touching storage: if download / R2 / save fails afterwards, the
+      // retry can reuse this URL without another synthesis.
+      try {
+        const persisted = await recordTtsProviderResult({
+          userId,
+          requestId,
+          attemptCount,
+          providerAudioUrl: audioUrl,
+        });
+        if (!persisted) {
+          console.error("[TTS] Provider result was not persisted for a superseded attempt:", {
+            requestId,
+          });
+        }
+      } catch (error) {
+        console.error("[TTS] Failed to persist provider result:", {
+          requestId,
+          error: errorMessage(error),
+        });
+      }
+    }
+
+    const download = await downloadTtsAudio(audioUrl);
+    if (!download.ok) {
+      if (download.reason === "not-found") {
+        // The stored provider URL expired: drop it so the next attempt may synthesize again.
+        await recordFailure("TTS_PROVIDER_RESULT_EXPIRED", { clearProviderAudioUrl: true });
+        return err(
+          c,
+          502,
+          "The generated voiceover expired. Retry to generate it again.",
+          "TTS_PROVIDER_RESULT_EXPIRED",
+        );
+      }
+      if (download.reason === "invalid") {
+        // Unusable provider payload: allow the next attempt to synthesize a fresh result.
+        await recordFailure("TTS_GENERATION_FAILED", { clearProviderAudioUrl: true });
+        return err(c, 502, "TTS generation failed", "TTS_GENERATION_FAILED");
+      }
+      // Transient download failure: keep the provider URL so the retry only re-downloads.
+      await recordFailure("TTS_GENERATION_FAILED");
+      return err(c, 502, "TTS generation failed", "TTS_GENERATION_FAILED");
+    }
+    const audio = download.audio;
+
+    const extension = ttsAudioExtension(audio.contentType);
+    const key = `assets/${userId}/tts-${Date.now()}-${randomUUID().slice(0, 8)}.${extension}`;
+    const r2Url = mediaCdnUrl(key);
+    try {
+      await r2Service.upload({
+        key,
+        data: audio.buffer,
+        contentType: audio.contentType,
+        cacheControl: "public, max-age=31536000, immutable",
+      });
+    } catch (error) {
+      console.error("[TTS] R2 upload failed:", { requestId, error: errorMessage(error) });
+      // The upload may have partially landed; deleting a missing key is a cheap no-op.
+      await r2Service.delete(key).catch(() => undefined);
+      await recordFailure("TTS_UPLOAD_FAILED");
+      return err(c, 502, "TTS audio upload failed", "TTS_UPLOAD_FAILED");
+    }
+
+    const title = ttsAssetTitle(input, audio.contentType);
+    // MP3 (ElevenLabs/MiniMax) is not a RIFF/WAVE file: duration stays null instead of guessing.
+    const durationSeconds = extension === "wav" ? readWavDurationSeconds(audio.buffer) : null;
+    let completion: Awaited<ReturnType<typeof completeTtsRequest>>;
+    try {
+      completion = await getDb().transaction((tx) =>
+        completeTtsRequest(tx, {
+          userId,
+          requestId,
+          attemptCount,
+          title,
+          r2Key: key,
+          r2Url,
+          mimeType: audio.contentType,
+          fileSize: audio.buffer.length,
+          durationSeconds,
+        }),
+      );
+    } catch (error) {
+      console.error("[TTS] Failed to save voiceover asset:", {
+        requestId,
+        error: errorMessage(error),
+      });
+      await r2Service.delete(key).catch(() => undefined);
+      await recordFailure("TTS_SAVE_FAILED");
+      return errors.internal(c, "Failed to save voiceover asset");
+    }
+
+    if (completion.kind === "insufficient-storage") {
+      console.error("[TTS] Storage quota re-check rejected the generated voiceover:", {
+        requestId,
+        currentBytes: completion.currentBytes,
+        limitBytes: completion.limitBytes,
+      });
+      await r2Service.delete(key).catch(() => undefined);
+      await recordFailure("INSUFFICIENT_STORAGE");
+      return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
+    }
+    if (completion.kind === "superseded") {
+      // A retry of the same requestKey owns the row now; drop this attempt's object and let the
+      // caller replay the winning attempt's stored asset.
+      await r2Service.delete(key).catch(() => undefined);
+      return errors.conflict(
+        c,
+        "This voiceover request was retried in another request. Retry to load its result.",
+      );
+    }
+
+    const response: TtsGenerateResult = completion.result;
+    return ok(c, response);
+  },
+);
+
+export default ttsRoute;

@@ -1,0 +1,114 @@
+/**
+ * Service Interfaces for Dependency Injection
+ * These interfaces allow for easy mocking in tests
+ */
+
+import type { DecomposeProcessingMode } from "@repo/shared";
+import type {
+  EditVideoParams,
+  ExpandImageParams,
+  GenerateImageParams,
+  GenerateImageResult,
+  GenerateMultipleImagesResult,
+  GenerateVideoParams,
+  GenerateVideoResult,
+  InpaintImageParams,
+  RemoveBackgroundParams,
+  RemoveBackgroundResult,
+  UpscaleImageParams,
+  UpscaleImageResult,
+} from "../lib/generation-types";
+import type {
+  PresignedUploadResult,
+  R2HeadObjectResult,
+  UploadOptions,
+  UploadResult,
+} from "../lib/r2";
+
+/**
+ * AI Service Interface (provider-agnostic)
+ */
+export interface IAIService {
+  generateImage(params: GenerateImageParams): Promise<GenerateImageResult>;
+  generateImages(params: GenerateImageParams): Promise<GenerateMultipleImagesResult>;
+  inpaintImage(params: InpaintImageParams): Promise<GenerateImageResult>;
+  expandImage(params: ExpandImageParams): Promise<GenerateImageResult>;
+  upscaleImage(params: UpscaleImageParams): Promise<UpscaleImageResult>;
+  removeBackground(params: RemoveBackgroundParams): Promise<RemoveBackgroundResult>;
+  estimateCredits(params: GenerateImageParams): number;
+  estimateInpaintCredits(): number;
+  estimateUpscaleCredits(): number;
+  estimateRemoveBackgroundCredits(): number;
+  decomposeImage(params: {
+    imageUrl: string;
+    numLayers?: number;
+    mode?: DecomposeProcessingMode;
+    strategy?: "seedream-layerize" | "qwen-layered";
+    onProviderRequestId?: (requestId: string) => void;
+  }): Promise<{
+    layers: Array<{
+      type: "background" | "subject";
+      imageData: Buffer;
+      mimeType: string;
+      index: number;
+      bbox: { x: number; y: number; w: number; h: number };
+      quality?: {
+        alphaCoverage: number;
+        bboxArea: number;
+      };
+      name?: string;
+      description?: string;
+    }>;
+    totalDurationMs: number;
+    providerRequestId?: string;
+    strategy?: "seedream-layerize" | "qwen-layered";
+    timings?: {
+      decompositionMs: number;
+      postprocessMs: number;
+      backgroundUpscaleMs: number;
+    };
+  }>;
+  generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult>;
+  editVideo(params: EditVideoParams): Promise<GenerateVideoResult>;
+  estimateVideoCredits(params: GenerateVideoParams): number;
+  isConfigured(): boolean;
+  canExecuteModel(modelId: string): boolean;
+}
+
+/**
+ * R2 Storage Service Interface
+ */
+export interface IR2Service {
+  upload(options: UploadOptions): Promise<UploadResult>;
+  delete(key: string): Promise<void>;
+  deleteMany?(keys: readonly string[]): Promise<void>;
+  generateImageKey(userId: string, projectId: string, contentType: string): string;
+  generateProjectlessImageKey(userId: string, taskId: string, contentType: string): string;
+  generateUploadedVideoKey(userId: string, projectId: string, contentType: string): string;
+  generatePresignedUploadUrl(
+    key: string,
+    contentType: string,
+    expiresIn?: number,
+    contentLength?: number,
+  ): Promise<PresignedUploadResult>;
+  readBytes(key: string, maxBytes: number): Promise<Buffer>;
+  headObject(key: string): Promise<R2HeadObjectResult | null>;
+  copyObject(sourceKey: string, destinationKey: string): Promise<string>;
+  generateAssetKey(userId: string, ext: string): string;
+  isConfigured(): boolean;
+}
+
+/**
+ * Service context type for Hono c.var
+ */
+export interface ServiceContext {
+  aiService: IAIService;
+  r2Service: IR2Service;
+}
+
+/**
+ * Extend Hono's Variables type
+ */
+declare module "hono" {
+  interface ContextVariableMap extends ServiceContext {}
+}

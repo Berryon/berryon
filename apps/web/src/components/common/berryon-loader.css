@@ -1,0 +1,210 @@
+:root,
+.dark,
+.berry-media {
+  --loader-blue: #7098c6;
+  --loader-amber: #f2ab67;
+  --loader-yellow: #f6d67b;
+  --loader-wash-opacity: 0.075;
+}
+.marketing,
+.light {
+  --loader-blue: #4b74a3;
+  --loader-amber: #c97b36;
+  --loader-yellow: #b58e24;
+  --loader-wash-opacity: 0.06;
+}
+
+.berry-loader {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  vertical-align: middle;
+}
+.berry-loader-screen {
+  flex-direction: column;
+  gap: 14px;
+  --loader-reveal-delay: 250ms;
+}
+.berry-loader-region {
+  --loader-reveal-delay: 200ms;
+}
+.berry-loader-inline {
+  --loader-reveal-delay: 150ms;
+}
+.berry-loader-screen[data-continuing] {
+  --loader-reveal-delay: -500ms;
+}
+.strata-flow {
+  stroke: var(--loader-blue);
+  stroke-dasharray: 28 118;
+}
+.strata-flow-2 {
+  stroke: var(--loader-amber);
+  --stagger: 240ms;
+}
+.strata-flow-3 {
+  stroke: var(--loader-yellow);
+  --stagger: 480ms;
+}
+.berry-orbit-arc {
+  transform-origin: center;
+}
+
+.berryon-skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  background-color: hsl(var(--foreground) / 0.09);
+}
+.berryon-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--loader-wash-opacity);
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    var(--loader-blue) 40%,
+    var(--loader-amber) 50%,
+    var(--loader-yellow) 60%,
+    transparent 80%
+  );
+  transform: translateX(-100%);
+}
+
+.berry-media {
+  --media-card: #131317;
+  --media-ink: #e7e9ee;
+  --media-grid: rgb(255 255 255 / 0.035);
+  color: var(--media-ink);
+  background:
+    linear-gradient(var(--media-grid) 1px, transparent 1px) 0 0 / 16px 16px,
+    linear-gradient(90deg, var(--media-grid) 1px, transparent 1px) 0 0 / 16px 16px,
+    var(--media-card);
+}
+.berry-media-veil {
+  position: absolute;
+  inset: -30%;
+  pointer-events: none;
+  filter: blur(24px);
+  background:
+    radial-gradient(
+      circle at 30% 40%,
+      color-mix(in srgb, var(--loader-blue) 22%, transparent),
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 70% 60%,
+      color-mix(in srgb, var(--loader-amber) 18%, transparent),
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 50% 30%,
+      color-mix(in srgb, var(--loader-yellow) 14%, transparent),
+      transparent 40%
+    );
+}
+.berry-media-progress {
+  height: 2px;
+  background: linear-gradient(90deg, var(--loader-blue), var(--loader-amber), var(--loader-yellow));
+}
+@keyframes strata-glide {
+  0% {
+    stroke-dashoffset: 32;
+    opacity: 0;
+  }
+  14%,
+  74% {
+    opacity: 0.95;
+  }
+  92%,
+  100% {
+    stroke-dashoffset: -104;
+    opacity: 0;
+  }
+}
+@keyframes strata-breathe {
+  0%,
+  100% {
+    opacity: 0.62;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes orbit-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes loader-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes skeleton-wash {
+  60%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+@keyframes media-drift {
+  from {
+    transform: translate(-6%, -4%);
+    opacity: 0.7;
+  }
+  to {
+    transform: translate(6%, 4%) rotate(25deg);
+    opacity: 1;
+  }
+}
+
+/* Opt in to motion so a later default rule cannot override reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .berry-loader > svg,
+  .berry-loader-region .berry-loader-copy {
+    animation: loader-appear 0.5s ease-out var(--loader-reveal-delay) both;
+  }
+  .berry-loader-screen .berry-loader-copy {
+    animation: loader-appear 0.5s ease-out var(--loader-copy-delay, 2s) both;
+  }
+  .strata-flow {
+    animation: strata-glide 2.8s cubic-bezier(0.45, 0.05, 0.55, 0.95)
+      calc(var(--loader-phase, 0ms) + var(--stagger, 0ms)) infinite both;
+  }
+  .strata-berry {
+    animation: strata-breathe 2.8s ease-in-out var(--loader-phase, 0ms) infinite;
+  }
+  .berry-orbit-arc {
+    animation: orbit-turn 1.1s linear infinite;
+  }
+  .berryon-skeleton::after {
+    animation: skeleton-wash 3.8s ease-in-out infinite;
+  }
+  .berry-media-veil {
+    animation: media-drift 6s ease-in-out infinite alternate;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .strata-flow {
+    opacity: 0.6;
+    stroke-dasharray: none;
+  }
+  .berry-loader > svg,
+  .berry-loader-region .berry-loader-copy {
+    transition: opacity 0s max(0ms, var(--loader-reveal-delay));
+  }
+  .berry-loader-screen .berry-loader-copy {
+    transition: opacity 0s max(0ms, var(--loader-copy-delay, 2s));
+  }
+  @starting-style {
+    .berry-loader > svg,
+    .berry-loader .berry-loader-copy {
+      opacity: 0;
+    }
+  }
+}

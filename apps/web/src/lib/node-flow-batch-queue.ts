@@ -1,0 +1,503 @@
+import type { NodeFlowDocument } from "@repo/shared";
+import { getNodeFlowRunLifecycle, type NodeFlowRunLifecycle } from "./node-flow-run-lifecycle";
+
+/**
+ * P1 batch-generation scheduler (pure state machine).
+ *
+ * The queue lives outside the canvas document: the UI persists this state in localStorage so a
+ * refresh can resume, and every scheduling decision is derived from (queue state, document runs,
+ * clock). Nothing here touches DOM, network or time itself — callers pass `now`. All helpers are
+ * immutable and return the input state by reference when nothing changed, so the UI can skip
+ * renders/persists cheaply.
+ *
+ * Policy: at most `NODE_FLOW_BATCH_DEFAULTS.maxConcurrent` (2) provider tasks, at most one submit
+ * per `minSubmitIntervalMs` (5s), retryable failures back off 5s/10s/20s/40s up to `retryLimit` (4)
+ * attempts. Once the plan asks to submit, the UI marks submitting → calls the generation API →
+ * marks submitted (task id) or failed; reconcile then follows the document runs.
+ */
+
+export type NodeFlowBatchEntryStatus =
+  | "queued"
+  | "submitting"
+  | "submitted"
+  | "succeeded"
+  | "failed";
+
+export interface NodeFlowBatchEntry {
+  nodeId: string;
+  title: string;
+  status: NodeFlowBatchEntryStatus;
+  attempts: number;
+  lastError: string | null;
+  nextAttemptAt: number | null;
+  taskId: string | null;
+  /** Last local transition time; used to recover crash-stale `submitting` entries. */
+  updatedAt?: number;
+}
+
+export interface NodeFlowBatchQueueState {
+  entries: NodeFlowBatchEntry[];
+  running: boolean;
+  maxConcurrent: number;
+  retryLimit: number;
+  lastSubmitAt: number | null;
+}
+
+export interface NodeFlowBatchStepContext {
+  activeTaskCount: number;
+  now: number;
+}
+
+export interface NodeFlowBatchStep {
+  nodeIds: string[];
+  waitMs: number;
+  reason: "paused" | "idle" | "done" | "wait-active" | "wait-capacity" | "wait-rate" | "wait-retry";
+}
+
+export interface NodeFlowBatchFailure {
+  retryable: boolean;
+  error: string;
+}
+
+/** A local `submitting` marker older than this with no document run is a crash window. */
+export const NODE_FLOW_BATCH_STALE_SUBMIT_MS = 30_000;
+
+export interface NodeFlowBatchQueueOptions {
+  maxConcurrent?: number;
+  retryLimit?: number;
+}
+
+export interface NodeFlowBatchQueueSummary {
+  queued: number;
+  submitting: number;
+  submitted: number;
+  succeeded: number;
+  failed: number;
+  total: number;
+}
+
+export const NODE_FLOW_BATCH_DEFAULTS = {
+  maxConcurrent: 2,
+  retryLimit: 4,
+  minSubmitIntervalMs: 5000,
+  backoffMs: [5000, 10000, 20000, 40000],
+} as const;
+
+/** Capacity/rate/network/timeout failures are worth retrying; content/policy errors are not. */
+export const NODE_FLOW_BATCH_RETRYABLE_PATTERN =
+  /(concurren|limit|rate|429|too many|network|fetch|timeout|timed out|busy|overload|temporar|unavailable|繁忙|排队|服务不可用)/i;
+
+const WAIT_CAPACITY_MS = 1000;
+const ENTRY_STATUSES: ReadonlySet<string> = new Set([
+  "queued",
+  "submitting",
+  "submitted",
+  "succeeded",
+  "failed",
+]);
+
+/** A retryable provider/plan message; empty or unrelated errors are not retried. */
+export function isNodeFlowBatchRetryableMessage(message: string | null | undefined): boolean {
+  return typeof message === "string" && NODE_FLOW_BATCH_RETRYABLE_PATTERN.test(message);
+}
+
+function isPositiveInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value > 0;
+}
+
+function isNonNegativeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function isQueueState(value: unknown): value is NodeFlowBatchQueueState {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  if (!Array.isArray(record.entries)) return false;
+  if (typeof record.running !== "boolean") return false;
+  if (!isPositiveInteger(record.maxConcurrent)) return false;
+  if (!isPositiveInteger(record.retryLimit)) return false;
+  if (record.lastSubmitAt !== null && !isFiniteNumber(record.lastSubmitAt)) return false;
+  return record.entries.every((entry) => {
+    if (typeof entry !== "object" || entry === null || Array.isArray(entry)) return false;
+    const record = entry as Record<string, unknown>;
+    return (
+      typeof record.nodeId === "string" &&
+      record.nodeId.length > 0 &&
+      typeof record.title === "string" &&
+      typeof record.status === "string" &&
+      ENTRY_STATUSES.has(record.status) &&
+      isNonNegativeInteger(record.attempts) &&
+      (record.lastError === null || typeof record.lastError === "string") &&
+      (record.nextAttemptAt === null || isFiniteNumber(record.nextAttemptAt)) &&
+      (record.taskId === null || typeof record.taskId === "string")
+    );
+  });
+}
+
+/**
+ * Parse a persisted queue (localStorage JSON string or an already-parsed value). Returns null for
+ * any malformed shape so the caller can drop the state instead of resuming a corrupt queue.
+ */
+export function parseNodeFlowBatchQueueState(value: unknown): NodeFlowBatchQueueState | null {
+  let parsed: unknown = value;
+  if (typeof parsed === "string") {
+    const text = parsed.trim();
+    if (!text) return null;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      return null;
+    }
+  }
+  if (!isQueueState(parsed)) return null;
+  return {
+    entries: parsed.entries.map((entry) => ({
+      nodeId: entry.nodeId,
+      title: entry.title,
+      status: entry.status,
+      attempts: entry.attempts,
+      lastError: entry.lastError,
+      nextAttemptAt: entry.nextAttemptAt,
+      taskId: entry.taskId,
+    })),
+    running: parsed.running,
+    maxConcurrent: parsed.maxConcurrent,
+    retryLimit: parsed.retryLimit,
+    lastSubmitAt: parsed.lastSubmitAt,
+  };
+}
+
+function normalizeOption(value: unknown, fallback: number): number {
+  return isPositiveInteger(value) ? value : fallback;
+}
+
+/**
+ * Start a batch over the given video nodes: keeps nodes in the caller's order, ignores non-video
+ * nodes, empty prompts, duplicates and nodes with an active generation run. `now` is reserved for
+ * future policy (e.g. staggering) and does not seed any entry time today.
+ */
+export function createNodeFlowBatchQueue(
+  document: NodeFlowDocument,
+  nodeIds: readonly string[],
+  _now: number,
+  options: NodeFlowBatchQueueOptions = {},
+): NodeFlowBatchQueueState {
+  const nodesById = new Map(document.nodes.map((node) => [node.id, node]));
+  const seen = new Set<string>();
+  const entries: NodeFlowBatchEntry[] = [];
+  for (const nodeId of nodeIds) {
+    if (seen.has(nodeId)) continue;
+    seen.add(nodeId);
+    const node = nodesById.get(nodeId);
+    if (node?.type !== "video") continue;
+    if (!node.draft.prompt.trim()) continue;
+    if (getNodeFlowRunLifecycle(document, nodeId).active) continue;
+    entries.push({
+      nodeId,
+      title: node.title.trim() || "Video",
+      status: "queued",
+      attempts: 0,
+      lastError: null,
+      nextAttemptAt: null,
+      taskId: null,
+      updatedAt: _now,
+    });
+  }
+  return {
+    entries,
+    running: true,
+    maxConcurrent: normalizeOption(options.maxConcurrent, NODE_FLOW_BATCH_DEFAULTS.maxConcurrent),
+    retryLimit: normalizeOption(options.retryLimit, NODE_FLOW_BATCH_DEFAULTS.retryLimit),
+    lastSubmitAt: null,
+  };
+}
+
+function queuedEntry(entry: NodeFlowBatchEntry): boolean {
+  return entry.status === "queued";
+}
+
+/**
+ * Decide what to submit next.
+ *
+ * Precedence: paused → done → capacity → rate → retry wait → up to `capacity` due node ids in queue
+ * order. Local `submitting` entries already occupy their slot, so they both reduce the effective
+ * capacity and are never returned twice.
+ */
+export function planNodeFlowBatchStep(
+  state: NodeFlowBatchQueueState,
+  context: NodeFlowBatchStepContext,
+): NodeFlowBatchStep {
+  if (!state.running) return { nodeIds: [], waitMs: 0, reason: "paused" };
+
+  const activeEntries = state.entries.filter(
+    (entry) => entry.status === "queued" || entry.status === "submitting",
+  );
+  if (activeEntries.length === 0) {
+    // Submitted shots are still draining; the queue must stay running so a retryable failure
+    // reconciles back to "queued" and is submitted automatically.
+    const submittedCount = state.entries.filter((entry) => entry.status === "submitted").length;
+    if (submittedCount === 0) return { nodeIds: [], waitMs: 0, reason: "done" };
+    return { nodeIds: [], waitMs: WAIT_CAPACITY_MS, reason: "wait-active" };
+  }
+
+  const submittingCount = state.entries.filter((entry) => entry.status === "submitting").length;
+  const capacity = state.maxConcurrent - context.activeTaskCount - submittingCount;
+  if (capacity <= 0) return { nodeIds: [], waitMs: WAIT_CAPACITY_MS, reason: "wait-capacity" };
+
+  const { minSubmitIntervalMs } = NODE_FLOW_BATCH_DEFAULTS;
+  if (state.lastSubmitAt !== null) {
+    const elapsed = context.now - state.lastSubmitAt;
+    if (elapsed < minSubmitIntervalMs) {
+      return { nodeIds: [], waitMs: minSubmitIntervalMs - elapsed, reason: "wait-rate" };
+    }
+  }
+
+  const queued = state.entries.filter(queuedEntry);
+  if (queued.length === 0)
+    return { nodeIds: [], waitMs: WAIT_CAPACITY_MS, reason: "wait-capacity" };
+
+  const due = queued.filter(
+    (entry) => entry.nextAttemptAt === null || context.now >= entry.nextAttemptAt,
+  );
+  if (due.length === 0) {
+    const waits = queued
+      .filter((entry) => entry.nextAttemptAt !== null)
+      .map((entry) => (entry.nextAttemptAt as number) - context.now);
+    const waitMs = waits.length > 0 ? Math.max(0, Math.min(...waits)) : 0;
+    return { nodeIds: [], waitMs, reason: "wait-retry" };
+  }
+
+  return {
+    nodeIds: due.slice(0, capacity).map((entry) => entry.nodeId),
+    waitMs: 0,
+    reason: "idle",
+  };
+}
+
+function mapEntry(
+  state: NodeFlowBatchQueueState,
+  nodeId: string,
+  update: (entry: NodeFlowBatchEntry) => NodeFlowBatchEntry | null,
+): NodeFlowBatchQueueState {
+  const index = state.entries.findIndex((entry) => entry.nodeId === nodeId);
+  if (index === -1) return state;
+  const current = state.entries[index];
+  if (!current) return state;
+  const next = update(current);
+  if (!next || next === current) return state;
+  const entries = [...state.entries];
+  entries[index] = next;
+  return { ...state, entries };
+}
+
+function failureEntry(
+  entry: NodeFlowBatchEntry,
+  failure: NodeFlowBatchFailure,
+  now: number,
+  retryLimit: number,
+): NodeFlowBatchEntry {
+  const attempts = entry.attempts + 1;
+  const backoff = NODE_FLOW_BATCH_DEFAULTS.backoffMs;
+  if (failure.retryable && attempts < retryLimit) {
+    const delay = backoff[Math.min(entry.attempts, backoff.length - 1)] ?? 0;
+    return {
+      ...entry,
+      status: "queued",
+      attempts,
+      lastError: failure.error,
+      nextAttemptAt: now + delay,
+      taskId: null,
+      updatedAt: now,
+    };
+  }
+  return {
+    ...entry,
+    status: "failed",
+    attempts,
+    lastError: failure.error,
+    nextAttemptAt: null,
+    updatedAt: now,
+  };
+}
+
+/** Mark a queued entry as in-flight locally (before the generation request resolves). */
+export function markNodeFlowBatchSubmitting(
+  state: NodeFlowBatchQueueState,
+  nodeId: string,
+  now = 0,
+): NodeFlowBatchQueueState {
+  return mapEntry(state, nodeId, (entry) =>
+    entry.status === "queued"
+      ? { ...entry, status: "submitting", lastError: null, nextAttemptAt: null, updatedAt: now }
+      : entry,
+  );
+}
+
+/** Record the accepted server task for an in-flight entry and restart the submit interval. */
+export function markNodeFlowBatchSubmitted(
+  state: NodeFlowBatchQueueState,
+  nodeId: string,
+  taskId: string,
+  now: number,
+): NodeFlowBatchQueueState {
+  const next = mapEntry(state, nodeId, (entry) =>
+    entry.status === "submitted"
+      ? entry
+      : {
+          ...entry,
+          status: "submitted",
+          taskId,
+          nextAttemptAt: null,
+          updatedAt: now,
+        },
+  );
+  if (next === state) return state;
+  return { ...next, lastSubmitAt: now };
+}
+
+/** Apply a failed submit/generation result: retry with backoff, or fail once the limit is hit. */
+export function markNodeFlowBatchFailure(
+  state: NodeFlowBatchQueueState,
+  nodeId: string,
+  failure: NodeFlowBatchFailure,
+  now: number,
+): NodeFlowBatchQueueState {
+  return mapEntry(state, nodeId, (entry) => {
+    if (entry.status === "succeeded" || entry.status === "failed") return entry;
+    return failureEntry(entry, failure, now, state.retryLimit);
+  });
+}
+
+/** Manually requeue a failed/queued entry so the next scheduler pass can submit it immediately. */
+export function markNodeFlowBatchRetryNow(
+  state: NodeFlowBatchQueueState,
+  nodeId: string,
+  now: number,
+): NodeFlowBatchQueueState {
+  return mapEntry(state, nodeId, (entry) => {
+    if (entry.status !== "failed" && entry.status !== "queued") return entry;
+    if (entry.status === "queued" && entry.nextAttemptAt === now) return entry;
+    return { ...entry, status: "queued", nextAttemptAt: now, updatedAt: now };
+  });
+}
+
+function reconcileEntry(
+  entry: NodeFlowBatchEntry,
+  lifecycle: NodeFlowRunLifecycle,
+  now: number,
+  retryLimit: number,
+): NodeFlowBatchEntry {
+  if (entry.status === "succeeded" || entry.status === "failed") return entry;
+  const run = lifecycle.run;
+
+  if (lifecycle.kind === "succeeded" || lifecycle.kind === "partial") {
+    return {
+      ...entry,
+      status: "succeeded",
+      lastError: null,
+      nextAttemptAt: null,
+      taskId: run?.taskId ?? entry.taskId,
+    };
+  }
+
+  if (entry.status === "queued") {
+    if (lifecycle.active) {
+      return {
+        ...entry,
+        status: "submitted",
+        taskId: run?.taskId ?? entry.taskId,
+        nextAttemptAt: null,
+      };
+    }
+    return entry;
+  }
+
+  // Local submitting/submitting-with-server-run entries follow the latest run.
+  if (run && run.status === "failed") {
+    const retryable = !run.taskId || isNodeFlowBatchRetryableMessage(run.error);
+    return failureEntry(entry, { retryable, error: run.error ?? "" }, now, retryLimit);
+  }
+  if (run && run.status === "cancelled") {
+    return failureEntry(
+      entry,
+      { retryable: false, error: run.error ?? "cancelled" },
+      now,
+      retryLimit,
+    );
+  }
+  if (lifecycle.active) {
+    if (entry.status === "submitting" && run?.taskId) {
+      return { ...entry, status: "submitted", taskId: run.taskId };
+    }
+    if (run?.taskId && entry.taskId !== run.taskId) return { ...entry, taskId: run.taskId };
+    return entry;
+  }
+  // Crash window: a `submitting` marker with no document run means the tab died between the
+  // localStorage write and the run persistence. Recover it once the marker is older than the
+  // safety threshold; a fresh in-flight submit is left alone to avoid duplicate provider tasks.
+  if (
+    entry.status === "submitting" &&
+    now - (entry.updatedAt ?? 0) > NODE_FLOW_BATCH_STALE_SUBMIT_MS
+  ) {
+    return failureEntry(
+      entry,
+      { retryable: true, error: "stale submission recovered" },
+      now,
+      retryLimit,
+    );
+  }
+  // No run and not active: keep the current status; a later poll or explicit retry resolves it
+  // without double-submitting.
+  return entry;
+}
+
+/**
+ * Fold the document's latest runs into the queue: success/failure/active states, client-only submit
+ * failures (no task id) and nodes deleted from the canvas. Returns the input by reference when no
+ * entry changed.
+ */
+export function reconcileNodeFlowBatchQueue(
+  state: NodeFlowBatchQueueState,
+  document: NodeFlowDocument,
+  now: number,
+): NodeFlowBatchQueueState {
+  const nodesById = new Map(document.nodes.map((node) => [node.id, node]));
+  let changed = false;
+  const entries: NodeFlowBatchEntry[] = [];
+  for (const entry of state.entries) {
+    if (!nodesById.has(entry.nodeId)) {
+      changed = true;
+      continue;
+    }
+    const next = reconcileEntry(
+      entry,
+      getNodeFlowRunLifecycle(document, entry.nodeId),
+      now,
+      state.retryLimit,
+    );
+    if (!next) continue;
+    if (next !== entry) changed = true;
+    entries.push(next);
+  }
+  return changed ? { ...state, entries } : state;
+}
+
+/** Per-status counts for panel badges/progress. */
+export function nodeFlowBatchQueueSummary(
+  state: NodeFlowBatchQueueState,
+): NodeFlowBatchQueueSummary {
+  const summary: NodeFlowBatchQueueSummary = {
+    queued: 0,
+    submitting: 0,
+    submitted: 0,
+    succeeded: 0,
+    failed: 0,
+    total: state.entries.length,
+  };
+  for (const entry of state.entries) summary[entry.status] += 1;
+  return summary;
+}

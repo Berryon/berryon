@@ -1,0 +1,26 @@
+import { modelPageRoutes } from "../../data/model-routes";
+
+export function getMarketingModelName(modelId: string) {
+  const displayNames: Record<string, string> = {
+    "gpt-image-2.6-flare": "GPT Image 2.6 Flare",
+    "gpt-image-2.6-sunburst": "GPT Image 2.6 Sunburst",
+    "gpt-image-2.5-flare": "GPT Image 2.5 Flare",
+    "gpt-image-2.5-sunburst": "GPT Image 2.5 Sunburst",
+    "gpt-image-2": "GPT Image 2",
+    "nano-banana-2.1": "Nano Banana 2.1",
+    "nano-banana-2": "Nano Banana 2",
+    "seedream-5-lite": "Seedream 5.0 Lite",
+    "seedream-5-pro": "Seedream 5.0 Pro",
+    "seedream-5.5": "Seedream 5.5",
+    "seedance-2.5": "Seedance 2.5",
+    "seedance-2.0": "Seedance 2.0",
+  };
+
+  return displayNames[modelId] ?? modelId;
+}
+
+export function getMarketingModelRoute(modelId: string | null | undefined) {
+  if (!modelId) return null;
+
+  return modelPageRoutes[modelId] ?? null;
+}

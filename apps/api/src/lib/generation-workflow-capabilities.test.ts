@@ -1,0 +1,104 @@
+import { IMAGE_MODEL_REGISTRY, VIDEO_MODEL_REGISTRY } from "@repo/shared";
+import { describe, expect, it } from "vitest";
+import {
+  getWorkflowCapabilityProvider,
+  WORKFLOW_CAPABILITY_KEYS,
+} from "./generation-workflow-capabilities";
+
+const TASK_TYPE_BY_OPERATION: Record<string, string> = {
+  generate: "image_generate",
+  inpaint: "image_inpaint",
+  upscale: "image_upscale",
+  bg_remove: "image_background_remove",
+  expand: "image_expand",
+  decompose: "image_decompose",
+  video_generate: "video_generate",
+  video_edit: "video_edit",
+};
+
+describe("Workflow capability registry", () => {
+  it("contains one stable key for every reviewed operation/provider/model combination", () => {
+    expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(42);
+    expect(WORKFLOW_CAPABILITY_KEYS).toContain("generate:apimart:kling-v4-long-image");
+    expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:seedance-2-5-flash");
+    expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:magi-2");
+    expect(new Set(WORKFLOW_CAPABILITY_KEYS).size).toBe(WORKFLOW_CAPABILITY_KEYS.length);
+  });
+
+  it("routes Nano Banana 2.1 generation and reference editing to fal", () => {
+    expect(WORKFLOW_CAPABILITY_KEYS).toContain("generate:fal:nano-banana-2.1");
+    for (const mediaInputCount of [0, 1, 14]) {
+      expect(
+        getWorkflowCapabilityProvider({
+          taskType: "image_generate",
+          providerModel: "nano-banana-2.1",
+          mediaInputCount,
+        }),
+      ).toBe("fal");
+    }
+  });
+
+  it("routes GPT Image 2.6 generation to APIMart", () => {
+    for (const providerModel of ["gpt-image-2.6-flare", "gpt-image-2.6-sunburst"]) {
+      expect(WORKFLOW_CAPABILITY_KEYS).toContain(`generate:apimart:${providerModel}`);
+      for (const mediaInputCount of [0, 1, 16]) {
+        expect(
+          getWorkflowCapabilityProvider({
+            mediaInputCount,
+            providerModel,
+            taskType: "image_generate",
+          }),
+        ).toBe("apimart");
+      }
+    }
+  });
+
+  it("is generated from the same provider decisions used by API routing", () => {
+    for (const key of WORKFLOW_CAPABILITY_KEYS) {
+      const [operation, expectedProvider, ...modelParts] = key.split(":");
+      const providerModel = modelParts.join(":");
+      const taskType = TASK_TYPE_BY_OPERATION[operation];
+      expect(taskType, key).toBeDefined();
+
+      const mediaInputCount =
+        key === "generate:apimart:nano-banana-2" || operation !== "generate" ? 1 : 0;
+      expect(
+        getWorkflowCapabilityProvider({
+          taskType,
+          providerModel,
+          mediaInputCount,
+        }),
+        key,
+      ).toBe(expectedProvider);
+    }
+  });
+});
+
+it("covers every selectable image/video model, with and without reference media", () => {
+  for (const providerModel of Object.keys(IMAGE_MODEL_REGISTRY)) {
+    for (const mediaInputCount of [0, 1]) {
+      expect(
+        getWorkflowCapabilityProvider({
+          taskType: "image_generate",
+          providerModel,
+          mediaInputCount,
+        }),
+        providerModel,
+      ).not.toBeNull();
+    }
+  }
+  for (const model of Object.values(VIDEO_MODEL_REGISTRY)) {
+    expect(
+      getWorkflowCapabilityProvider({ taskType: "video_generate", providerModel: model.id }),
+      model.id,
+    ).toBe("apimart");
+    if (model.supportsVideoEdit)
+      expect(
+        getWorkflowCapabilityProvider({ taskType: "video_edit", providerModel: model.id }),
+        model.id,
+      ).toBe("apimart");
+  }
+  expect(
+    getWorkflowCapabilityProvider({ taskType: "video_edit", providerModel: "magi-2" }),
+  ).toBeNull();
+});

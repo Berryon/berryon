@@ -1,0 +1,333 @@
+.node-flow-canvas .nf-library {
+  position: absolute;
+  z-index: 40;
+  top: 64px;
+  bottom: 60px;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  width: min(320px, calc(100vw - 32px));
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-radius: 16px;
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  box-shadow: 0 12px 40px rgb(0 0 0 / 22%);
+  overscroll-behavior: contain;
+}
+.nf-library-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+}
+.nf-library-header strong {
+  flex: 1;
+  font-size: 14px;
+}
+.nf-library-header > button {
+  width: 28px;
+  height: 28px;
+}
+.nf-library-tabs,
+.nf-library-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.nf-library-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 12px 12px;
+}
+.nf-library-search > svg {
+  width: 16px;
+  color: hsl(var(--muted-foreground));
+}
+.nf-library-search > input {
+  height: 32px;
+  font-size: 12px;
+}
+.nf-library-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 10px 12px;
+  overscroll-behavior: contain;
+}
+.nf-library-unavailable {
+  width: 100%;
+  justify-content: flex-start;
+  font-size: 12px;
+}
+.nf-library-section {
+  margin: 14px 8px 6px;
+  font-size: 11px;
+  color: hsl(var(--muted-foreground));
+}
+.nf-library-folder {
+  border: 0;
+}
+.nf-library-folder-trigger {
+  min-height: 36px;
+  padding: 8px;
+  font-size: 12px;
+  font-weight: 400;
+}
+.nf-library-folder-row {
+  display: flex;
+  align-items: center;
+}
+.nf-library-folder-row > h3 {
+  flex: 1;
+  min-width: 0;
+}
+.nf-library-folder-row > button {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+.nf-library-folder-trigger:hover {
+  text-decoration: none;
+  background: hsl(var(--accent));
+  border-radius: 8px;
+}
+.nf-library-folder-trigger > span {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.nf-library-folder-trigger svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.nf-library-folder-items {
+  padding: 0 0 4px 14px;
+}
+.nf-library-folder-input {
+  margin: 4px 8px;
+  width: calc(100% - 16px);
+  height: 30px;
+  font-size: 12px;
+}
+.nf-library-status,
+.nf-library-error {
+  margin: 8px;
+  font-size: 12px;
+  color: hsl(var(--muted-foreground));
+  overflow-wrap: anywhere;
+}
+.nf-library-error {
+  color: hsl(var(--destructive));
+}
+.nf-library-items > button {
+  width: 100%;
+}
+.nf-library-upload-dialog {
+  max-width: 420px;
+}
+.nf-library-upload-folders {
+  max-height: 40vh;
+  overflow-y: auto;
+  margin: 12px 0;
+}
+.nf-library-upload-folder {
+  width: 100%;
+  justify-content: flex-start;
+}
+.nf-library-upload-folder > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.nf-library-upload-folder[aria-pressed="true"] {
+  background: hsl(var(--accent));
+}
+.nf-library-upload-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.nf-library-archive-queue {
+  flex: none;
+  max-height: 180px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.nf-library-archive {
+  display: grid;
+  gap: 4px;
+}
+.nf-library-item-favorite-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.nf-library-item-favorite-row > .nf-library-item-row {
+  flex: 1;
+  min-width: 0;
+}
+.nf-library-favorite {
+  flex: none;
+  width: 26px;
+  height: 28px;
+  color: hsl(var(--muted-foreground));
+}
+.nf-library-favorite[data-favorite],
+.nf-library-favorite:hover {
+  color: hsl(var(--foreground));
+}
+.nf-library-favorites-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 8px 6px;
+}
+.nf-library-favorites-header > .nf-library-section {
+  margin: 0;
+}
+.nf-library-favorites-header > button {
+  flex: none;
+  height: 26px;
+  font-size: 11px;
+}
+
+/* Team library tab */
+.nf-library-team {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding-bottom: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.nf-library-team-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+}
+.nf-library-team-select {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  border-radius: 6px;
+  border: 1px solid hsl(var(--border));
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  padding: 0 6px;
+}
+.nf-library-team-role {
+  flex: none;
+  font-size: 11px;
+  color: hsl(var(--muted-foreground));
+}
+.nf-library-team-actions {
+  display: flex;
+  gap: 4px;
+  padding: 0 8px;
+}
+.nf-library-team-create {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+}
+.nf-library-team-folders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  max-height: 132px;
+  padding: 0 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.nf-library-team-asset {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+}
+.nf-library-team-thumb {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  text-align: left;
+}
+.nf-library-team-thumb img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.nf-library-team-thumb > span {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nf-library-team-asset-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.nf-library-team-dialog {
+  max-width: 460px;
+}
+.nf-library-team-members {
+  display: grid;
+  gap: 6px;
+  max-height: 40vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.nf-library-team-members li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  align-items: center;
+}
+.nf-library-team-member-email {
+  grid-column: 1;
+  font-size: 11px;
+  color: hsl(var(--muted-foreground));
+  overflow-wrap: anywhere;
+}
+.nf-library-team-invite {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.nf-library-team-invite input {
+  flex: 1;
+  min-width: 0;
+}
+.nf-library-team-folder-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+}
+.nf-library-team-asset-folder {
+  min-width: 0;
+  max-width: 130px;
+  height: 26px;
+  border-radius: 5px;
+  border: 1px solid hsl(var(--border));
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+}

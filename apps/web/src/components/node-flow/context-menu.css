@@ -1,0 +1,89 @@
+.node-flow-canvas .nf-menu-context {
+  --nf-context-shift-x: 0px;
+  --nf-context-shift-y: 0px;
+  display: block;
+  backdrop-filter: blur(24px);
+  width: 240px;
+  max-height: calc(100vh - 20px);
+  max-width: calc(100vw - 20px);
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 16px;
+  background: oklab(0.239291 0.0000108778 0.00000478327 / 0.85);
+  transform-origin: top left;
+}
+.node-flow-canvas .nf-menu-context[data-flip-x] {
+  --nf-context-shift-x: 100%;
+}
+.node-flow-canvas .nf-menu-context[data-flip-y] {
+  --nf-context-shift-y: 100%;
+}
+.node-flow-canvas .nf-menu-context[data-state="open"] {
+  animation: nf-menu-context-enter 150ms linear;
+}
+@keyframes nf-menu-context-enter {
+  from {
+    animation-timing-function: ease;
+    filter: blur(0px);
+    opacity: 0;
+    transform: translate3d(var(--nf-context-shift-x), var(--nf-context-shift-y), 0) scale3d(0, 0, 0)
+      rotate(0deg);
+  }
+  to {
+    animation-timing-function: ease;
+    filter: none;
+    opacity: 1;
+    transform: translate(0px);
+  }
+}
+/* This nonmodal context menu leaves keyboard navigation in the canvas. */
+body:has(.node-flow-canvas .nf-menu-context[data-state="open"]):not(
+  :has([role="dialog"]:not([data-state="closed"]), [role="alertdialog"]:not([data-state="closed"]))
+) > [data-radix-focus-guard] {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .node-flow-canvas .nf-menu-context[data-state="open"] {
+    animation: none;
+  }
+}
+.node-flow-canvas .nf-menu-context-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  height: 44px;
+  padding: 12px;
+  border-radius: 12px;
+  color: white;
+  font-size: 14px;
+  line-height: 20px;
+  outline: none;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-menu-context-row[data-context-highlighted] {
+  background: #2b2b2b;
+}
+.node-flow-canvas .nf-menu-context-row[data-unavailable] {
+  opacity: 0.5;
+}
+.node-flow-canvas .nf-menu-shortcut {
+  margin-left: auto;
+  color: #7a7a7a;
+}
+.node-flow-canvas .nf-menu-context-content {
+  max-height: 500px;
+  overflow-x: hidden;
+}
+.node-flow-canvas .nf-menu-context-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.node-flow-canvas .nf-menu-separator {
+  margin: 4px -4px;
+  flex-shrink: 0;
+  height: 1px;
+  background: rgb(255 255 255 / 0.1);
+}

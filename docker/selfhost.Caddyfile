@@ -1,0 +1,43 @@
+:8080 {
+  encode gzip zstd
+
+  handle /api/* {
+    reverse_proxy api:3000
+  }
+
+  @mediaRoot {
+    path /media /media/ /media/{$S3_BUCKET_NAME:berryon-media} /media/{$S3_BUCKET_NAME:berryon-media}/
+  }
+  handle @mediaRoot {
+    respond 403
+  }
+
+  @mediaRead {
+    path /media/*
+    method GET HEAD
+  }
+  handle @mediaRead {
+    uri strip_prefix /media
+    reverse_proxy minio:9000
+  }
+
+  handle /media/* {
+    respond 405
+  }
+
+  handle {
+    root * /usr/share/caddy
+    @immutable path /assets/* /fonts/*
+    header @immutable Cache-Control "public, max-age=31536000, immutable"
+    header /version.json Cache-Control "no-store"
+
+    try_files {path} {path}/index.html /__spa-fallback.html /index.html
+    file_server {
+      hide _server.caddy _app-routes.caddy _redirects.caddy
+    }
+  }
+
+  log {
+    output stderr
+  }
+}

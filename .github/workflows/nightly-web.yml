@@ -1,0 +1,43 @@
+name: Nightly web suite
+
+# Backstop for file-level Web test selection: the PR gate runs only related specs, so the complete
+# Web suite runs once a day on main. A failure here is a release blocker.
+on:
+  schedule:
+    - cron: "17 10 * * *" # 10:17 UTC — early morning in Pacific time
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-web
+  cancel-in-progress: false
+
+jobs:
+  web-suite:
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LABELS || '["self-hosted", "berryon-ci"]') }}
+    timeout-minutes: 40
+    env:
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 12.5.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: ${{ runner.environment == 'github-hosted' && 'pnpm' || '' }}
+          package-manager-cache: ${{ runner.environment == 'github-hosted' }}
+      - run: corepack pnpm@12.5.1 install --frozen-lockfile
+        timeout-minutes: 5
+      - name: Run the complete Web test suite
+        run: corepack pnpm@12.5.1 --filter @repo/web test:run
+      - name: Report the backstop result
+        if: always()
+        run: |
+          {
+            echo "Full Web suite: ${{ job.status }}"
+            echo "The PR gate runs related Web specs; this daily job is the complete backstop."
+          } >> "$GITHUB_STEP_SUMMARY"

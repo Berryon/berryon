@@ -1,0 +1,102 @@
+import { Image } from "@phosphor-icons/react";
+import type { ExploreWorkSummary } from "@repo/shared";
+import { motion } from "framer-motion";
+import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { useLocation, useNavigate } from "react-router";
+import { Skeleton } from "@/components/common/berryon-loader";
+import { MediaThumbnail } from "@/components/common/media-thumbnail";
+import { getExploreWorkRoute } from "@/lib/routes";
+import { getVisibleExploreCategory } from "@/lib/showcase";
+
+interface ExploreWorkCardProps {
+  work: ExploreWorkSummary;
+  className?: string;
+  actions?: ReactNode;
+}
+
+function ExploreCover({ work }: { work: ExploreWorkSummary }) {
+  const { t } = useTranslation("projects");
+
+  if (!work.coverUrl) {
+    return (
+      <div className="flex h-full items-center justify-center bg-muted/30 text-muted-foreground/50">
+        <Image className="h-8 w-8" aria-hidden="true" />
+        <span className="sr-only">{t("home.explore.noCover")}</span>
+      </div>
+    );
+  }
+
+  return (
+    <MediaThumbnail
+      src={work.coverUrl}
+      mediaType={null}
+      imagePreset="projectCard"
+      videoPreset="assetCard"
+      alt={work.title}
+      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.025] group-focus-visible:scale-[1.025]"
+      loading="lazy"
+      decoding="async"
+    />
+  );
+}
+
+export function ExploreWorkCard({ work, className, actions }: ExploreWorkCardProps) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { t } = useTranslation("projects");
+  const visibleCategory = getVisibleExploreCategory(work.category);
+
+  const handleOpen = () => {
+    navigate(getExploreWorkRoute(work.slug), {
+      state: { backgroundLocation: location },
+    });
+  };
+
+  return (
+    <motion.article
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28 }}
+      className={className}
+    >
+      <div className="relative h-full">
+        <button
+          type="button"
+          onClick={handleOpen}
+          aria-label={t("home.explore.openWork", { title: work.title })}
+          className="group block h-full w-full overflow-hidden rounded-xl border border-border/80 bg-card/80 text-left transition-[border-color,background-color,transform] duration-200 hover:-translate-y-0.5 hover:border-border hover:bg-accent/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        >
+          <div className="relative aspect-4/3 overflow-hidden bg-muted/30">
+            <ExploreCover work={work} />
+          </div>
+          <div className="p-3">
+            <div className="flex min-w-0 items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="line-clamp-1 text-sm font-medium text-foreground">{work.title}</h3>
+              </div>
+            </div>
+            {visibleCategory ? (
+              <div className="mt-3 text-xs text-muted-foreground">
+                <span className="line-clamp-1">{visibleCategory}</span>
+              </div>
+            ) : null}
+          </div>
+        </button>
+        {actions ? <div className="absolute right-2 top-2 z-10">{actions}</div> : null}
+      </div>
+    </motion.article>
+  );
+}
+
+export function ExploreWorkCardSkeleton() {
+  return (
+    <div className="overflow-hidden rounded-xl border border-border/70 bg-card/70">
+      <Skeleton className="aspect-4/3" />
+      <div className="space-y-2 p-3">
+        <Skeleton className="h-4 w-3/4 rounded" />
+        <Skeleton className="h-3 w-1/2 rounded" />
+      </div>
+    </div>
+  );
+}

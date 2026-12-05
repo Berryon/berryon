@@ -1,0 +1,16 @@
+run_pnpm() {
+  corepack pnpm@12.5.1 "$@"
+}
+
+# Guard the running pnpm matches the repo-pinned version
+run_pnpm check:pnpm
+
+# Guard CDN-facing images: must use <CdnImage> / loadCdnImage()
+run_pnpm check:cdn-image
+
+# Guard shape meta: must sanitize before passing to tldraw
+run_pnpm check:shape-meta
+
+# Type check API (catches schema/type errors before deploy)
+run_pnpm --filter @repo/shared exec tsc --noEmit
+run_pnpm --filter @repo/api exec tsc --noEmit

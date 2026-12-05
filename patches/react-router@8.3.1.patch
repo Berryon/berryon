@@ -1,0 +1,28 @@
+diff --git a/dist/development/lib/dom/ssr/links.js b/dist/development/lib/dom/ssr/links.js
+index 4d1cc1790884a684c01e5edd16f30324d0306213..2238defe16564e698ece01617e68fdd59aa26c01 100644
+--- a/dist/development/lib/dom/ssr/links.js
++++ b/dist/development/lib/dom/ssr/links.js
+@@ -28,7 +28,8 @@ function getRouteCssDescriptors(route) {
+ 	if (!route.css) return [];
+ 	return route.css.map((href) => ({
+ 		rel: "stylesheet",
+-		href
++		href,
++		crossOrigin: "anonymous"
+ 	}));
+ }
+ async function prefetchRouteCss(route) {
+diff --git a/dist/production/lib/dom/ssr/links.js b/dist/production/lib/dom/ssr/links.js
+index 4d1cc1790884a684c01e5edd16f30324d0306213..2238defe16564e698ece01617e68fdd59aa26c01 100644
+--- a/dist/production/lib/dom/ssr/links.js
++++ b/dist/production/lib/dom/ssr/links.js
+@@ -28,7 +28,8 @@ function getRouteCssDescriptors(route) {
+ 	if (!route.css) return [];
+ 	return route.css.map((href) => ({
+ 		rel: "stylesheet",
+-		href
++		href,
++		crossOrigin: "anonymous"
+ 	}));
+ }
+ async function prefetchRouteCss(route) {

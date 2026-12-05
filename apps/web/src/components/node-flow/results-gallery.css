@@ -1,0 +1,281 @@
+/* GN09 source Zoe/XE/qF; measured single-batch states 285–292. */
+.node-flow-canvas .nf-results-gallery,
+.node-flow-canvas .nf-result-items {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.node-flow-canvas .nf-results-gallery {
+  /* Match the source paint chain; the nonpassive wheel guard prevents swipe-back. */
+  overscroll-behavior: auto;
+}
+.node-flow-canvas .nf-result-tool > svg {
+  width: 16px;
+  height: 16px;
+}
+.node-flow-canvas .nf-result-favorite {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  gap: normal;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 50%);
+  color: #f5f5f5;
+  font: inherit;
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow: none;
+}
+.node-flow-canvas .nf-result-favorite:hover {
+  background: rgb(0 0 0 / 70%);
+  color: #f5f5f5;
+}
+.node-flow-canvas .nf-result-favorite > svg {
+  width: 16px;
+  height: 16px;
+}
+.node-flow-canvas .nf-results-count {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 10;
+  height: 28px;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 50%);
+  color: #f5f5f5;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow:
+    0 2px 4px rgb(0 0 0 / 10%),
+    0 1px 2px -1px rgb(0 0 0 / 10%);
+}
+.node-flow-canvas .nf-results-count:hover {
+  background: rgb(0 0 0 / 70%);
+}
+.node-flow-canvas .nf-results-count:disabled {
+  cursor: not-allowed;
+}
+.node-flow-canvas .nf-results-count > svg {
+  width: 16px;
+  height: 16px;
+  margin-left: 8px;
+  rotate: 90deg;
+  transition: rotate 300ms ease-in-out;
+}
+.node-flow-canvas .nf-results-count[aria-expanded="true"] > svg,
+.node-flow-canvas .nf-results-count:hover > svg {
+  rotate: 0deg;
+}
+.node-flow-canvas .nf-result-card {
+  position: absolute;
+  min-width: 100%;
+  min-height: 100%;
+  overflow: hidden;
+  border: 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.0611765);
+  border-radius: 16px;
+  background: oklab(0.289078 0.0000131428 0.00000579655 / 0.4);
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-result-card.nf-result-disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+.node-flow-canvas .nf-result-select {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: inherit;
+  box-shadow: none;
+}
+.node-flow-canvas .nf-result-select:hover {
+  background: transparent;
+}
+.node-flow-canvas .nf-result-select:focus-visible {
+  outline: 2px solid #f5f5f5;
+  outline-offset: -3px;
+  box-shadow: none;
+}
+.node-flow-canvas .nf-result-media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition:
+    transform 300ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.node-flow-canvas .nf-result-card:hover .nf-result-media {
+  scale: 1.1;
+}
+.node-flow-canvas .nf-result-tools,
+.node-flow-canvas .nf-result-primary-wrap {
+  position: absolute;
+  top: 8px;
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.node-flow-canvas .nf-result-tools {
+  left: 8px;
+  gap: 2px;
+  padding: 2px;
+}
+.node-flow-canvas .nf-result-primary-wrap {
+  right: 8px;
+  padding: 6px 12px;
+}
+.node-flow-canvas .nf-result-card:hover .nf-result-tools,
+.node-flow-canvas .nf-result-card:hover .nf-result-primary-wrap,
+.node-flow-canvas .nf-result-card:focus-within .nf-result-tools,
+.node-flow-canvas .nf-result-card:focus-within .nf-result-primary-wrap {
+  opacity: 1;
+  pointer-events: auto;
+}
+.node-flow-canvas .nf-result-tool {
+  cursor: pointer;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  color: #f5f5f5;
+  background: transparent;
+}
+.node-flow-canvas .nf-result-tool:hover {
+  background: rgb(255 255 255 / 10%);
+  color: #f5f5f5;
+}
+.node-flow-canvas .nf-result-primary {
+  display: block;
+  gap: normal;
+  cursor: pointer;
+  transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  width: auto;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #f5f5f5;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+.node-flow-canvas .nf-result-primary:hover {
+  background: transparent;
+  color: #f5f5f5;
+  opacity: 0.8;
+}
+.node-flow-canvas .nf-result-load-error {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  background: rgb(0 0 0 / 80%);
+  color: #f5f5f5;
+  font-size: 12px;
+  text-align: center;
+}
+.node-flow-canvas .nf-results-backdrop {
+  position: absolute;
+  z-index: 5;
+  border-radius: 24px;
+  background: radial-gradient(ellipse 72.97% 122.43% at 50% 50%, #09090b 0%, rgb(9 9 11 / 0%) 100%);
+  backdrop-filter: blur(2px);
+  pointer-events: auto;
+  transition:
+    top 300ms ease-out,
+    left 300ms ease-out,
+    width 300ms ease-out,
+    height 300ms ease-out;
+}
+.node-flow-canvas .nf-results-batches {
+  position: absolute;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: auto;
+  max-width: 100%;
+  height: 8px;
+  pointer-events: auto;
+  transition:
+    top 300ms ease-out,
+    left 300ms ease-out;
+}
+.node-flow-canvas .nf-results-batch {
+  display: block;
+  flex-shrink: 0;
+  width: 24px;
+  height: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: calc(infinity * 1px);
+  background: #d9d9d9;
+  box-shadow: none;
+  opacity: 0.4;
+  cursor: pointer;
+  transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.node-flow-canvas .nf-results-batch:hover {
+  background: #d9d9d9;
+  opacity: 0.7;
+}
+.node-flow-canvas .nf-results-batch[aria-pressed="true"] {
+  width: 42px;
+  background: #f5f5f5;
+  opacity: 1;
+}
+.node-flow-canvas .react-flow__node:has(> .nf-results-open) .nf-port-plus-motion {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .node-flow-canvas .nf-results-count > svg,
+  .node-flow-canvas .nf-result-media,
+  .node-flow-canvas .nf-result-tools,
+  .node-flow-canvas .nf-result-primary-wrap,
+  .node-flow-canvas .nf-result-primary,
+  .node-flow-canvas .nf-results-batches,
+  .node-flow-canvas .nf-results-batch,
+  .node-flow-canvas .nf-results-backdrop {
+    transition: none;
+  }
+}

@@ -1,0 +1,39 @@
+diff --git a/dist-cjs/lib/license/LicenseManager.js b/dist-cjs/lib/license/LicenseManager.js
+index cfbceafde638e7842977852ccf64db45aabc2128..5b08c7634f69099306eea384c62753470f09d1d1 100644
+--- a/dist-cjs/lib/license/LicenseManager.js
++++ b/dist-cjs/lib/license/LicenseManager.js
+@@ -61,7 +61,7 @@ class LicenseManager {
+     this.getLicenseFromKey(licenseKey).then((result) => {
+       const licenseState = getLicenseState(result);
+       if (!this.isDevelopment && licenseState === "unlicensed") {
+-        (0, import_utils.fetch)(WATERMARK_TRACK_SRC);
++        (0, import_utils.fetch)(WATERMARK_TRACK_SRC).catch(() => {});
+       }
+       this.state.set(licenseState);
+     }).catch((error) => {
+diff --git a/dist-esm/lib/license/LicenseManager.mjs b/dist-esm/lib/license/LicenseManager.mjs
+index dfe9e195fd2cd0947707946535a15d6ee493bf4c..419fd702de7aff6727894f4bd65e19be79567f54 100644
+--- a/dist-esm/lib/license/LicenseManager.mjs
++++ b/dist-esm/lib/license/LicenseManager.mjs
+@@ -35,7 +35,7 @@ class LicenseManager {
+     this.getLicenseFromKey(licenseKey).then((result) => {
+       const licenseState = getLicenseState(result);
+       if (!this.isDevelopment && licenseState === "unlicensed") {
+-        fetch(WATERMARK_TRACK_SRC);
++        fetch(WATERMARK_TRACK_SRC).catch(() => {});
+       }
+       this.state.set(licenseState);
+     }).catch((error) => {
+diff --git a/src/lib/license/LicenseManager.ts b/src/lib/license/LicenseManager.ts
+index 854b5fe1f69b7d2bb509f2a3759b63d7d2bef334..0c239d521e6be979d59eff509ee9993da1bc2e80 100644
+--- a/src/lib/license/LicenseManager.ts
++++ b/src/lib/license/LicenseManager.ts
+@@ -99,7 +99,7 @@ export class LicenseManager {
+ 				const licenseState = getLicenseState(result)
+ 
+ 				if (!this.isDevelopment && licenseState === 'unlicensed') {
+-					fetch(WATERMARK_TRACK_SRC)
++					fetch(WATERMARK_TRACK_SRC).catch(() => {})
+ 				}
+ 
+ 				this.state.set(licenseState)

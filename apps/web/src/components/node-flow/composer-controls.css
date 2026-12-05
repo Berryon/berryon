@@ -1,0 +1,160 @@
+@import "./image-controls-fonts.css";
+
+.node-flow-canvas .nf-composer:has(> .nf-image-footer) {
+  font-family:
+    "Node Flow Inter Controls", -apple-system, "system-ui", "Segoe UI", Roboto, sans-serif;
+}
+.node-flow-canvas .nf-composer-prompt-placeholder[data-references] {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.node-flow-canvas .nf-composer-prompt-placeholder kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  outline: 1px solid rgb(255 255 255 / 10%);
+  outline-offset: -1px;
+  font-family: "Node Flow Inter Controls", sans-serif;
+  font-size: 12px;
+  line-height: 16px;
+}
+.node-flow-canvas .nf-composer-prompt-wrap:has(.nf-prompt-editor) {
+  height: auto;
+  min-height: 80px;
+  padding-top: 0;
+}
+
+.node-flow-canvas .nf-composer-footer-left,
+.node-flow-canvas .nf-composer-footer-right,
+.node-flow-canvas .nf-composer-run-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.node-flow-canvas .nf-composer-footer-left {
+  min-width: 0;
+}
+.node-flow-canvas .nf-composer-references .nf-tool-divider {
+  height: 16px;
+}
+.node-flow-canvas .nf-composer-footer.nf-image-footer {
+  justify-content: space-between;
+  gap: 0;
+}
+.node-flow-canvas .nf-image-footer .nf-tool-divider {
+  height: 16px;
+  margin: 0;
+}
+.node-flow-canvas .nf-image-footer .nf-composer-footer-left,
+.node-flow-canvas .nf-image-footer .nf-composer-footer-right,
+.node-flow-canvas .nf-image-footer .nf-composer-run-group {
+  gap: 4px;
+}
+.node-flow-canvas .nf-image-footer .nf-composer-model {
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 10px;
+  font-weight: 400;
+  flex-shrink: 0;
+}
+.node-flow-canvas .nf-image-footer .nf-composer-model > img {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.node-flow-canvas .nf-image-footer .nf-composer-voice {
+  position: relative;
+  z-index: 20;
+  width: 32px;
+  height: 32px;
+  padding: 6px 8px;
+  border-radius: 12px;
+}
+.node-flow-canvas .nf-image-footer .nf-composer-run-group {
+  position: relative;
+  z-index: 20;
+  flex-shrink: 0;
+  margin-left: 8px;
+}
+.node-flow-canvas .nf-image-run-control {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 4px;
+  border: 1px solid oklab(0.999994 0.0000455678 0.0000200868 / 0.1);
+  border-radius: calc(infinity * 1px);
+}
+.node-flow-canvas .nf-image-run-quote {
+  display: flex;
+  align-items: center;
+  padding-left: 4px;
+  color: #ccc;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.node-flow-canvas .nf-image-run-quote > svg {
+  width: 16px;
+  height: 16px;
+}
+.node-flow-canvas .nf-image-run-quote > span {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 20px;
+  font-size: 12px;
+  line-height: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.node-flow-canvas .nf-image-run-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: calc(infinity * 1px);
+  background: #fff;
+  color: #000;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-image-run-submit:hover {
+  background: rgb(255 255 255 / 0.5);
+}
+.node-flow-canvas .nf-image-run-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.node-flow-canvas .nf-image-run-submit svg {
+  width: 16px;
+  height: 16px;
+}
+.node-flow-canvas .nf-image-footer .nf-composer-voice svg {
+  width: 16px;
+  height: 16px;
+  color: oklab(0.999994 0.0000455678 0.0000200868 / 0.9);
+}
+
+/* VI04: first/end frame slots reuse the reference-strip raster and swap the drag cursor for a
+   static thumbnail; the label mirrors the reference strip count typography. */
+.node-flow-canvas .nf-video-frame-slot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+.node-flow-canvas .nf-video-frame-label {
+  color: #7a7a7a;
+  font-size: 11px;
+  line-height: 16.5px;
+  white-space: nowrap;
+}
+.node-flow-canvas .nf-video-frame-slot .nf-reference-strip-thumbnail {
+  cursor: default;
+}

@@ -1,0 +1,45 @@
+name: Visual evidence
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  visual-evidence:
+    if: github.event.pull_request.state == 'open' && !github.event.pull_request.draft
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LABELS || '["self-hosted", "berryon-ci"]') }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      # This required job also gates intentional deletions. Label changes only rerun cheap checks.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Report published visual evidence
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node scripts/verify/check-evidence.mjs
+
+      - name: Check PR deletions
+        if: ${{ !cancelled() }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          CI_BASE_SHA=$(git merge-base "$BASE_SHA" HEAD)
+          export CI_BASE_SHA
+          node scripts/check-pr-deletions.ts

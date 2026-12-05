@@ -1,0 +1,99 @@
+/**
+ * Model icon configuration. User-facing UI should key off model families; the
+ * optional provider fallback is only for internal models without an override.
+ */
+
+import Alibaba from "@lobehub/icons/es/Alibaba";
+import Flux from "@lobehub/icons/es/Flux";
+import Google from "@lobehub/icons/es/Google";
+import Grok from "@lobehub/icons/es/Grok";
+import Ideogram from "@lobehub/icons/es/Ideogram";
+import Kling from "@lobehub/icons/es/Kling";
+import Midjourney from "@lobehub/icons/es/Midjourney";
+import Minimax from "@lobehub/icons/es/Minimax";
+import NanoBanana from "@lobehub/icons/es/NanoBanana";
+import OpenAI from "@lobehub/icons/es/OpenAI";
+import Volcengine from "@lobehub/icons/es/Volcengine";
+import { type ComponentType, createElement } from "react";
+
+interface IconSet {
+  Mono: ComponentType<{ size?: number | string; className?: string }>;
+  Color: ComponentType<{ size?: number | string; className?: string }>;
+}
+
+const DEFAULT_MODEL_ICON: IconSet = { Mono: Google, Color: Google.Color };
+
+/** Berryon monogram. Sand.ai is not in the icon set, and this is not their logo. */
+function MagiMark({ className, size = 24 }: { className?: string; size?: number | string }) {
+  return createElement(
+    "svg",
+    { "aria-hidden": true, className, height: size, viewBox: "0 0 24 24", width: size },
+    createElement("rect", {
+      fill: "currentColor",
+      height: 18,
+      rx: 4,
+      width: 18,
+      x: 3,
+      y: 3,
+    }),
+    createElement(
+      "text",
+      {
+        fill: "var(--background, #fff)",
+        fontFamily: "ui-sans-serif, system-ui, sans-serif",
+        fontSize: 8,
+        fontWeight: 700,
+        textAnchor: "middle",
+        x: 12,
+        y: 15.5,
+      },
+      "M2",
+    ),
+  );
+}
+
+// Model-specific overrides (when a model's icon differs from its provider)
+const MODEL_ICONS: Record<string, IconSet> = {
+  "nano-banana-2.1": { Mono: NanoBanana, Color: NanoBanana.Color },
+  "nano-banana-2": { Mono: NanoBanana, Color: NanoBanana.Color },
+  "nano-banana-pro": { Mono: NanoBanana, Color: NanoBanana.Color },
+  "seedream-4.5": { Mono: Volcengine, Color: Volcengine.Color },
+  "seedream-5-lite": { Mono: Volcengine, Color: Volcengine.Color },
+  "seedream-5-pro": { Mono: Volcengine, Color: Volcengine.Color },
+  "seedream-5.5": { Mono: Volcengine, Color: Volcengine.Color },
+  "flux-2-pro": { Mono: Flux, Color: Flux },
+  "flux-3-image": { Mono: Flux, Color: Flux },
+  "flux-3-image-klein": { Mono: Flux, Color: Flux },
+  "ideogram-4.5": { Mono: Ideogram, Color: Ideogram },
+  "gpt-image-1.5": { Mono: OpenAI, Color: OpenAI },
+  "gpt-image-2.5-flare": { Mono: OpenAI, Color: OpenAI },
+  "gpt-image-2.5-sunburst": { Mono: OpenAI, Color: OpenAI },
+  "gpt-image-2.6-flare": { Mono: OpenAI, Color: OpenAI },
+  "gpt-image-2.6-sunburst": { Mono: OpenAI, Color: OpenAI },
+  "gpt-image-2": { Mono: OpenAI, Color: OpenAI },
+  "midjourney-v8.2": { Mono: Midjourney, Color: Midjourney },
+  "midjourney-v8.1": { Mono: Midjourney, Color: Midjourney },
+  "midjourney-v7": { Mono: Midjourney, Color: Midjourney },
+  "veo-3.1-fast-generate-preview": { Mono: Google, Color: Google.Color },
+  "veo-3.1-generate-preview": { Mono: Google, Color: Google.Color },
+  "happy-horse": { Mono: Alibaba, Color: Alibaba.Color },
+  "minimax-h3": { Mono: Minimax, Color: Minimax.Color },
+  "grok-imagine-video-1.5": { Mono: Grok, Color: Grok },
+  "magi-2": { Mono: MagiMark, Color: MagiMark },
+  "kling-v3-pro": { Mono: Kling, Color: Kling.Color },
+  "kling-v4-long-image": { Mono: Kling, Color: Kling.Color },
+  "kling-v4-image": { Mono: Kling, Color: Kling.Color },
+  "seedance-v1.5-pro": { Mono: Volcengine, Color: Volcengine.Color },
+  "seedance-2.5": { Mono: Volcengine, Color: Volcengine.Color },
+  "seedance-2-5-flash": { Mono: Volcengine, Color: Volcengine.Color },
+  "seedance-2.0": { Mono: Volcengine, Color: Volcengine.Color },
+  "seedance-2.0-fast": { Mono: Volcengine, Color: Volcengine.Color },
+};
+
+/**
+ * Get the icon component for a model.
+ * Checks model-specific overrides first, then falls back to provider icon.
+ */
+export function getModelIcon(modelId: string, _provider?: string): IconSet {
+  return MODEL_ICONS[modelId] ?? DEFAULT_MODEL_ICON;
+}

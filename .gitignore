@@ -1,0 +1,86 @@
+# Dependencies
+node_modules
+.pnp
+.pnp.js
+
+# Testing
+coverage
+test-results
+
+# Production
+dist
+build
+.next
+.turbo
+.astro
+.react-router
+
+# Logs
+logs
+
+# Environment
+.env
+.env.local
+.env.production
+
+# IDE
+.idea
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Drizzle
+# Migration files MUST be committed — drizzle-kit studio and inspection dumps are the only things to ignore here.
+# (intentionally empty: apps/api/drizzle/ is tracked)
+
+# pnpm
+.pnpm-debug.log
+
+# Local competitor sitemap-watch state and reports
+/.sitemap-watch/
+
+# Local development
+/.cindy-worktrees/
+.history
+i18n-profile.json
+
+# Local agent skill installs
+/.agents/skills/*
+!/.agents/skills/agent-journey-eval/
+!/.agents/skills/agent-journey-eval/**
+!/.agents/skills/source-command-agent-test/
+!/.agents/skills/source-command-agent-test/**
+!/.agents/skills/verify-web/
+!/.agents/skills/verify-web/**
+/.claude/skills/
+/skills-lock.json
+
+# Local OAuth / Google credentials
+gsc-service-account.json
+berryon-*.json
+baryon-*.json
+.gstack/
+.wrangler/
+/apps/media-processor/.wrangler-real-r2-*.json
+.superpowers/
+apps/api/.local/
+
+# Local Playwright CLI debug logs
+.playwright-cli/
+
+# Local visual verification output (pnpm verify:web)
+/artifacts/
+
+# Local PDP pack artefacts (generated image sets, boards, exports)
+/.pdp-packs/

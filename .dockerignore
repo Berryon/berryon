@@ -1,0 +1,20 @@
+.git
+.codex
+**/node_modules
+**/.turbo
+**/dist
+**/build
+# The Web image serves the release build output that the CI job produced.
+!apps/web/build/client
+**/coverage
+**/.env
+**/.env.*
+!.env.example
+**/.wrangler-real-r2-*.json
+**/baryon-*.json
+**/logs
+**/*.jsonl
+docs/marketing
+docs/superpowers
+.agents
+.claude

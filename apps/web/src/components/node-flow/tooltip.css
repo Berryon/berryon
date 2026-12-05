@@ -1,0 +1,58 @@
+@import "./image-controls-fonts.css";
+
+.nf-reference-tooltip {
+  z-index: 50;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: rgb(51 51 51 / 0.8);
+  backdrop-filter: blur(28px);
+  box-shadow:
+    0 4px 16px rgb(0 0 0 / 0.16),
+    inset 0 0.5px 0 rgb(255 255 255 / 0.16);
+  color: white;
+  font-family: "Node Flow Inter", -apple-system, "system-ui", "Segoe UI", Roboto, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 19.5px;
+  -webkit-font-smoothing: auto;
+  font-feature-settings: normal;
+  white-space: pre-line;
+  overflow-wrap: break-word;
+  transform-origin: var(--radix-tooltip-content-transform-origin);
+  animation-duration: 150ms;
+}
+.nf-reference-tooltip.nf-workbench-mcp-tooltip {
+  font-family:
+    "Node Flow Inter Controls", -apple-system, "system-ui", "Segoe UI", Roboto, sans-serif;
+}
+.nf-reference-tooltip.nf-workbench-mcp-tooltip:is(
+  [data-state="open"],
+  [data-state="delayed-open"],
+  [data-state="instant-open"]
+) {
+  animation: nf-workbench-mcp-tooltip-enter 150ms ease;
+}
+.nf-reference-tooltip.nf-workbench-mcp-tooltip[data-state="closed"] {
+  animation: nf-workbench-mcp-tooltip-exit 150ms ease;
+}
+@keyframes nf-workbench-mcp-tooltip-enter {
+  from {
+    opacity: 0;
+    filter: blur(0);
+    transform: translate3d(0, -8px, 0) scale3d(0.95, 0.95, 0.95) rotate(0deg);
+  }
+}
+@keyframes nf-workbench-mcp-tooltip-exit {
+  to {
+    opacity: 0;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale3d(0.95, 0.95, 0.95) rotate(0deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nf-reference-tooltip,
+  .nf-reference-tooltip.nf-workbench-mcp-tooltip[data-state] {
+    animation: none;
+  }
+}

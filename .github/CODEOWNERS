@@ -1,0 +1,13 @@
+# CI configuration and release tooling are owner-reviewed.
+# These rules only take effect when the main branch requires review from code owners.
+/.github/ @Howell5
+/scripts/ci-check.mjs @Howell5
+/scripts/ci-check.test.mjs @Howell5
+/scripts/ci-scope.mjs @Howell5
+/scripts/ci-scope.test.mjs @Howell5
+/scripts/ci-start-postgres.sh @Howell5
+/scripts/production-release.mjs @Howell5
+/scripts/production-release-cors.test.mjs @Howell5
+/scripts/production-release-workflow.test.mjs @Howell5
+/scripts/publish-production.sh @Howell5
+/scripts/publish-production.test.mjs @Howell5

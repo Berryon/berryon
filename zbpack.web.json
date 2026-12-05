@@ -1,0 +1,16 @@
+{
+  "app_dir": "apps/web",
+  "build_command": "cd ../.. && NODE_ENV=development pnpm install && pnpm build --filter=@repo/shared && pnpm build --filter=@repo/api && WEB_ASSET_BASE_URL=https://assets.berryon.ai/web-assets/ pnpm --filter=@repo/web build && pnpm --filter=@repo/api exec tsx scripts/publish-web-assets.ts",
+  "output_dir": "build/client",
+  "watch_paths": [
+    "apps/web/**",
+    "packages/shared/**",
+    "apps/api/src/client.ts",
+    "apps/api/src/lib/r2.ts",
+    "apps/api/scripts/publish-web-assets.ts",
+    "zeabur.json",
+    "zbpack.web.json",
+    "package.json",
+    "pnpm-lock.yaml"
+  ]
+}

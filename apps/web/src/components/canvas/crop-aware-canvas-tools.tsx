@@ -1,0 +1,244 @@
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { type TLShapeId, useEditor } from "tldraw";
+import { useSelectionState } from "@/hooks/use-selection-state";
+import { useAgentStore } from "@/stores/use-agent-store";
+import { useComposerPins } from "@/stores/use-composer-pins";
+import { focusAnnotationShape } from "./annotation-edit-overlay-layout";
+import { useCanvasMediaPreview } from "./canvas-media-preview";
+import { FloatingActionBar } from "./floating-action-bar";
+import { getSelectionKey } from "./floating-action-bar-utils";
+import { FloatingToolbar } from "./floating-toolbar";
+import { ImageAnnotationEditOverlay } from "./image-annotation-edit-overlay";
+import { ImageCompressDialog } from "./image-compress-dialog";
+import { ImageCropOverlay } from "./image-crop-overlay";
+import { ImageExpandOverlay } from "./image-expand-overlay";
+import { ImagePinModeBar } from "./image-pin-mode-bar";
+import { convertImageShapeToMockup } from "./mockup/mockup-actions";
+import { ShapeInfoButton } from "./shape-info-button";
+import { SketchBoardPanel } from "./sketch-board-panel";
+import { useCanvasRemixSession } from "./use-canvas-remix-session";
+
+interface CropAwareCanvasToolsProps {
+  projectId?: string;
+}
+
+export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
+  const editor = useEditor();
+  const [sketchEditing, setSketchEditing] = useState(false);
+  const { selection, screenPosition, isDragging } = useSelectionState();
+  const selectionKey = getSelectionKey(selection);
+  const remixSession = useCanvasRemixSession(selection, selectionKey);
+  const [cropMode, setCropMode] = useState<{
+    shapeId: TLShapeId;
+    restoreBounds: { x: number; y: number; w: number; h: number };
+  } | null>(null);
+  const [expandMode, setExpandMode] = useState<{
+    shapeId: TLShapeId;
+    restoreBounds: { x: number; y: number; w: number; h: number };
+  } | null>(null);
+  const [annotationEditMode, setAnnotationEditMode] = useState<{
+    shapeId: TLShapeId;
+    restoreBounds: { x: number; y: number; w: number; h: number };
+  } | null>(null);
+  const [videoEditShapeId, setVideoEditShapeId] = useState<TLShapeId | null>(null);
+  const [compressShapeId, setCompressShapeId] = useState<TLShapeId | null>(null);
+
+  useEffect(() => {
+    if (selection.type === "single-video" && selection.shapeId === videoEditShapeId) return;
+    setVideoEditShapeId(null);
+  }, [selection, videoEditShapeId]);
+
+  const startImageCrop = useCallback(
+    (shapeId: TLShapeId) => {
+      const bounds = editor.getShapePageBounds(shapeId);
+      if (!bounds) return;
+      const viewport = editor.getViewportPageBounds();
+      setCropMode({
+        shapeId,
+        restoreBounds: { x: viewport.x, y: viewport.y, w: viewport.w, h: viewport.h },
+      });
+      editor.select(shapeId);
+      focusAnnotationShape(editor, shapeId, 220);
+    },
+    [editor],
+  );
+
+  const closeImageCrop = useCallback(
+    (options?: { restoreView?: boolean }) => {
+      if (options?.restoreView && cropMode) {
+        editor.zoomToBounds(cropMode.restoreBounds, { animation: { duration: 180 } });
+      }
+      setCropMode(null);
+    },
+    [cropMode, editor],
+  );
+
+  const startImageExpand = useCallback(
+    (shapeId: TLShapeId) => {
+      const bounds = editor.getShapePageBounds(shapeId);
+      if (!bounds) return;
+      const viewport = editor.getViewportPageBounds();
+      setExpandMode({
+        shapeId,
+        restoreBounds: { x: viewport.x, y: viewport.y, w: viewport.w, h: viewport.h },
+      });
+      editor.select(shapeId);
+      const margin = Math.max(bounds.w, bounds.h) * 0.42;
+      editor.zoomToBounds(
+        {
+          x: bounds.x - margin,
+          y: bounds.y - margin,
+          w: bounds.w + margin * 2.8,
+          h: bounds.h + margin * 2,
+        },
+        { animation: { duration: 220 } },
+      );
+    },
+    [editor],
+  );
+
+  const closeImageExpand = useCallback(
+    (options?: { restoreView?: boolean }) => {
+      if (options?.restoreView && expandMode) {
+        editor.zoomToBounds(expandMode.restoreBounds, { animation: { duration: 180 } });
+      }
+      setExpandMode(null);
+    },
+    [editor, expandMode],
+  );
+
+  const startAnnotationEdit = useCallback(
+    (shapeId: TLShapeId) => {
+      const bounds = editor.getShapePageBounds(shapeId);
+      if (!bounds) return;
+      const viewport = editor.getViewportPageBounds();
+      setAnnotationEditMode({
+        shapeId,
+        restoreBounds: { x: viewport.x, y: viewport.y, w: viewport.w, h: viewport.h },
+      });
+      editor.select(shapeId);
+      focusAnnotationShape(editor, shapeId, 220);
+    },
+    [editor],
+  );
+
+  const closeAnnotationEdit = useCallback(
+    (options?: { restoreView?: boolean }) => {
+      if (options?.restoreView && annotationEditMode) {
+        editor.zoomToBounds(annotationEditMode.restoreBounds, { animation: { duration: 180 } });
+      }
+      setAnnotationEditMode(null);
+    },
+    [annotationEditMode, editor],
+  );
+
+  const startImageCompress = useCallback(
+    (shapeId: TLShapeId) => {
+      editor.select(shapeId);
+      setCompressShapeId(shapeId);
+    },
+    [editor],
+  );
+
+  const closeImageCompress = useCallback(() => setCompressShapeId(null), []);
+
+  const pinModeShapeId = useComposerPins((state) => state.pinModeShapeId);
+  const startPinMode = useCallback(
+    (shapeId: TLShapeId) => {
+      // Pins travel with an Agent message, so the composer switches to the Agent.
+      const agent = useAgentStore.getState();
+      if (agent.chatComposerMode !== "agent") agent.setChatComposerMode("agent", projectId ?? null);
+      agent.openPanel();
+      useComposerPins.getState().setPinMode(shapeId);
+    },
+    [projectId],
+  );
+
+  const startMockup = useCallback(
+    (shapeId: TLShapeId) => {
+      void convertImageShapeToMockup({ editor, shapeId, projectId: projectId ?? null });
+    },
+    [editor, projectId],
+  );
+
+  const isEditingImage =
+    cropMode ||
+    expandMode ||
+    annotationEditMode ||
+    compressShapeId ||
+    sketchEditing ||
+    pinModeShapeId;
+  const setMediaEditing = useCanvasMediaPreview()?.setEditing;
+  useLayoutEffect(() => {
+    setMediaEditing?.(Boolean(isEditingImage));
+    return () => setMediaEditing?.(false);
+  }, [isEditingImage, setMediaEditing]);
+
+  return (
+    <>
+      {!cropMode && !expandMode && !annotationEditMode && projectId ? (
+        <SketchBoardPanel
+          key={projectId}
+          projectId={projectId}
+          onEditingChange={setSketchEditing}
+        />
+      ) : null}
+      {!isEditingImage && <ShapeInfoButton />}
+      {!isEditingImage && (
+        <FloatingToolbar
+          isDragging={isDragging}
+          onStartCrop={startImageCrop}
+          onStartExpand={startImageExpand}
+          remixStatus={remixSession.status}
+          onActivateRemix={remixSession.activate}
+          onStartAnnotationEdit={startAnnotationEdit}
+          onStartPinMode={startPinMode}
+          onStartMockup={startMockup}
+          onStartCompress={startImageCompress}
+          onStartVideoEdit={setVideoEditShapeId}
+        />
+      )}
+      {!isEditingImage && (
+        <FloatingActionBar
+          key={selectionKey}
+          selection={selection}
+          screenPosition={screenPosition}
+          isDragging={isDragging}
+          remixSession={remixSession}
+          videoEditShapeId={videoEditShapeId}
+          onExitVideoEdit={() => setVideoEditShapeId(null)}
+        />
+      )}
+      {projectId && cropMode ? (
+        <ImageCropOverlay
+          projectId={projectId}
+          shapeId={cropMode.shapeId}
+          onClose={closeImageCrop}
+        />
+      ) : null}
+      {projectId && expandMode ? (
+        <ImageExpandOverlay
+          projectId={projectId}
+          shapeId={expandMode.shapeId}
+          onClose={closeImageExpand}
+        />
+      ) : null}
+      {projectId && annotationEditMode ? (
+        <ImageAnnotationEditOverlay
+          key={annotationEditMode.shapeId}
+          projectId={projectId}
+          shapeId={annotationEditMode.shapeId}
+          onClose={closeAnnotationEdit}
+        />
+      ) : null}
+      {pinModeShapeId ? <ImagePinModeBar /> : null}
+      {projectId && compressShapeId ? (
+        <ImageCompressDialog
+          projectId={projectId}
+          shapeId={compressShapeId}
+          onClose={closeImageCompress}
+        />
+      ) : null}
+    </>
+  );
+}

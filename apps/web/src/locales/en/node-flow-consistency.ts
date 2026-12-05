@@ -1,0 +1,28 @@
+export const consistency = {
+  title: "Consistency",
+  open: "Open consistency tools",
+  close: "Close consistency tools",
+  reportTitle: "Consistency check",
+  shots: "{{count}} shots",
+  missingPrompt: "Missing prompt",
+  withReferences: "Shots with references",
+  chainable: "Chainable pairs",
+  takes: "{{count}} takes",
+  references: "{{count}} refs",
+  noMode: "No mode",
+  chainTitle: "Tail → first-frame chain",
+  chain: "Chain tail frames",
+  chainProgress: "{{success}} chained · {{failed}} failed",
+  chainEmpty: "Connect adjacent shots with a source clip to chain.",
+  subjectsTitle: "Subject reference sets",
+  subjectsLoading: "Loading subjects…",
+  subjectsFailed: "Could not load subjects.",
+  noSubjects: "No subject reference sets yet.",
+  applySubject: "Apply to all shots",
+  subjectProgress:
+    "{{targets}} shots · {{created}} image nodes · {{skipped}} video refs skipped · {{frameSkipped}} frame-chained shots kept",
+  galleryHint: "Pick the preferred take in the results gallery.",
+  modeHint:
+    "This tool only links edges; unsupported models may reject reference/first-frame modes.",
+  lockedHint: "The canvas is locked.",
+};

@@ -1,0 +1,60 @@
+# App and canvas surfaces carry no indexable content: both render the SPA fallback
+# with `noindex,nofollow`. Blocking bare `/app`, `/app/`, and `/app?` keeps crawl
+# budget and site-audit reports on the pages that can actually rank while leaving
+# `/app-icon-generator` untouched, since it has its own indexable route.
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /app$
+Disallow: /app/
+Disallow: /app?
+Disallow: /canvas
+
+User-agent: Bingbot
+Allow: /
+Disallow: /app$
+Disallow: /app/
+Disallow: /app?
+Disallow: /canvas
+
+User-agent: BingPreview
+Allow: /
+Disallow: /app$
+Disallow: /app/
+Disallow: /app?
+Disallow: /canvas
+
+User-agent: Googlebot
+Allow: /
+Disallow: /app$
+Disallow: /app/
+Disallow: /app?
+Disallow: /canvas
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /app$
+Disallow: /app/
+Disallow: /app?
+Disallow: /canvas
+
+User-agent: Applebot
+Allow: /
+Disallow: /app$
+Disallow: /app/
+Disallow: /app?
+Disallow: /canvas
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: *
+Allow: /
+Disallow: /app$
+Disallow: /app/
+Disallow: /app?
+Disallow: /canvas
+
+Sitemap: https://berryon.ai/sitemap-index.xml

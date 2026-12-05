@@ -1,0 +1,316 @@
+/* B1 storyboard: floating trigger at bottom-center plus a right-side panel above the canvas. */
+.node-flow-canvas .nf-storyboard-trigger {
+  position: absolute;
+  z-index: 30;
+  left: 50%;
+  bottom: 15px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 9999px;
+  background: oklab(0.168415 0.000007689 0.00000336766 / 0.9);
+  box-shadow: 0 14px 40px rgb(0 0 0 / 32%);
+  backdrop-filter: blur(12px);
+  color: #f5f5f5;
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-storyboard-trigger:hover {
+  background: rgb(255 255 255 / 10%);
+}
+.node-flow-canvas .nf-storyboard-trigger:focus-visible {
+  outline: 1px solid #7a7a7a;
+  outline-offset: 2px;
+}
+.node-flow-canvas .nf-storyboard-trigger > svg {
+  width: 16px;
+  height: 16px;
+}
+.node-flow-canvas .nf-storyboard {
+  position: absolute;
+  z-index: 45;
+  top: 64px;
+  bottom: 60px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, calc(100vw - 32px));
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-radius: 16px;
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  box-shadow: 0 12px 40px rgb(0 0 0 / 22%);
+  overscroll-behavior: contain;
+}
+.node-flow-canvas .nf-storyboard-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid rgb(128 128 128 / 18%);
+}
+.node-flow-canvas .nf-storyboard-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.node-flow-canvas .nf-storyboard-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.node-flow-canvas .nf-storyboard-summary {
+  color: rgb(128 128 128);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+}
+.node-flow-canvas .nf-storyboard-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+.node-flow-canvas .nf-storyboard-action {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-storyboard-action:hover {
+  background: hsl(var(--muted));
+}
+.node-flow-canvas .nf-storyboard-action > svg {
+  width: 16px;
+  height: 16px;
+}
+.node-flow-canvas .nf-storyboard-empty {
+  margin: 0;
+  padding: 20px 16px;
+  color: rgb(128 128 128);
+  font-size: 13px;
+  line-height: 20px;
+}
+.node-flow-canvas .nf-storyboard-list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  overflow-y: auto;
+}
+.node-flow-canvas .nf-storyboard-shot {
+  display: grid;
+  grid-template-columns: 22px 72px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid rgb(128 128 128 / 18%);
+  border-radius: 12px;
+  background: hsl(var(--card));
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-storyboard-shot:hover {
+  background: hsl(var(--muted));
+}
+.node-flow-canvas .nf-storyboard-shot:focus-visible {
+  outline: 1px solid rgb(255 255 255 / 40%);
+  outline-offset: 2px;
+}
+.node-flow-canvas .nf-storyboard-shot-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: rgb(128 128 128 / 16%);
+  color: rgb(128 128 128);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.node-flow-canvas .nf-storyboard-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 54px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 35%);
+}
+.node-flow-canvas .nf-storyboard-thumb-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.node-flow-canvas .nf-storyboard-thumb-placeholder {
+  width: 22px;
+  height: 22px;
+  color: rgb(128 128 128);
+}
+.node-flow-canvas .nf-storyboard-shot-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.node-flow-canvas .nf-storyboard-shot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.node-flow-canvas .nf-storyboard-shot-title {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.node-flow-canvas .nf-storyboard-status {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: rgb(128 128 128 / 16%);
+  color: rgb(128 128 128);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 14px;
+  white-space: nowrap;
+}
+.node-flow-canvas .nf-storyboard-status[data-status="failed"],
+.node-flow-canvas .nf-storyboard-status[data-status="cancelled"] {
+  background: rgb(255 100 100 / 14%);
+  color: #ff8f8f;
+}
+.node-flow-canvas .nf-storyboard-status[data-status="submitting"],
+.node-flow-canvas .nf-storyboard-status[data-status="queued"],
+.node-flow-canvas .nf-storyboard-status[data-status="running"],
+.node-flow-canvas .nf-storyboard-status[data-status="cancelling"] {
+  background: rgb(120 180 255 / 14%);
+  color: #8fbaff;
+}
+.node-flow-canvas .nf-storyboard-status[data-status="succeeded"],
+.node-flow-canvas .nf-storyboard-status[data-status="partial"] {
+  background: rgb(120 220 160 / 14%);
+  color: #8fdcb0;
+}
+.node-flow-canvas .nf-storyboard-shot-params {
+  overflow: hidden;
+  color: rgb(128 128 128);
+  font-size: 11px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.node-flow-canvas .nf-storyboard-shot-prompt {
+  display: -webkit-box;
+  overflow: hidden;
+  color: rgb(160 160 160);
+  font-size: 12px;
+  line-height: 17px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* B1b editable storyboard: shot metadata fields, toolbar import/export state and notices. */
+.node-flow-canvas .nf-storyboard-shot-duration {
+  color: rgb(200 200 200);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.node-flow-canvas .nf-storyboard-edits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 2px;
+}
+.node-flow-canvas .nf-storyboard-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.node-flow-canvas .nf-storyboard-field-label {
+  flex: none;
+  color: rgb(150 150 150);
+  font-size: 10px;
+  line-height: 14px;
+}
+.node-flow-canvas .nf-storyboard-select,
+.node-flow-canvas .nf-storyboard-input {
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid rgb(128 128 128 / 28%);
+  border-radius: 7px;
+  background: hsl(var(--background));
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  line-height: 16px;
+}
+.node-flow-canvas .nf-storyboard-input {
+  width: 110px;
+}
+.node-flow-canvas .nf-storyboard-select:disabled,
+.node-flow-canvas .nf-storyboard-input:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.node-flow-canvas .nf-storyboard-action:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.node-flow-canvas .nf-storyboard-error {
+  margin: 0;
+  padding: 8px 16px 0;
+  color: #ff8f8f;
+  font-size: 12px;
+  line-height: 16px;
+}
+.node-flow-canvas .nf-storyboard-notice {
+  margin: 0;
+  padding: 8px 16px 0;
+  color: #8fdcb0;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* B1 is a read-only summary/export surface; editing lives in the timeline. */
+.nf-storyboard-readonly {
+  margin: 0;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 12px;
+  line-height: 1.45;
+}

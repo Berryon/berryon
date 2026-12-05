@@ -1,0 +1,39 @@
+{
+  "name": "@repo/media-processor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./deliverable-inputs": "./src/container/deliverable-inputs.ts",
+    "./logo-composition": "./src/container/logo-composition.ts",
+    "./image-processing": "./src/container/image-processing.ts"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "build:container": "tsc -p tsconfig.container.json",
+    "check": "wrangler deploy --dry-run",
+    "dev": "portless run --name media-processor.berryon sh -c 'exec wrangler dev --var LOCAL_COMPOSITION_SESSION:local-$$ --port \"$PORT\" --inspector-port 0'",
+    "dev:real-r2": "portless run --name media-processor.berryon node scripts/dev-real-r2.mjs",
+    "lint": "biome check .",
+    "types": "wrangler types",
+    "test": "vitest",
+    "test:run": "vitest run"
+  },
+  "dependencies": {
+    "@fontpkg/noto-sans-cjk-sc": "2.4.0",
+    "@repo/shared": "workspace:*",
+    "dejavu-fonts-ttf": "2.37.3",
+    "fontkit": "2.0.4",
+    "sharp": "0.35.4",
+    "zod": "4.5.4"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.12",
+    "@cloudflare/containers": "0.3.7",
+    "@types/fontkit": "2.0.9",
+    "@types/node": "24.13.3",
+    "typescript": "7.0.2",
+    "vitest": "4.1.11",
+    "wrangler": "4.129.0"
+  }
+}

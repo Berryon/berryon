@@ -1,0 +1,18 @@
+export const annotationEdit = {
+  editing: "Draw on image",
+  eraseTool: "Erase a stroke",
+  drawTool: "Draw on image",
+  areaTool: "Select area",
+  pointTool: "Place point",
+  undo: "Undo latest annotation",
+  delete: "Delete selected annotation",
+  cancel: "Exit annotation edit",
+  resizeHandle: "Resize {{label}}",
+  placeholder: "Draw, mark a point or select an area, then describe the change…",
+  annotationCount: "{{count}} annotations",
+  emptyHint: "Draw the shape or mark where to edit",
+  model: "Edit model",
+  submit: "Edit",
+  submitting: "Submitting...",
+  failed: "Annotation edit failed, please try again",
+};

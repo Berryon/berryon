@@ -1,0 +1,210 @@
+.nf-reference-pick-banner,
+.nf-reference-pick-target,
+.nf-reference-pick-hint {
+  font-family: "Node Flow Inter", -apple-system, "system-ui", "Segoe UI", Roboto, sans-serif;
+}
+.nf-reference-pick-banner {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 12px;
+  background: rgb(31 162 220);
+  box-shadow:
+    0 4px 16px rgb(0 0 0 / 16%),
+    inset 0 0.5px 0 rgb(255 255 255 / 16%);
+  backdrop-filter: blur(28px);
+  transform: translateX(-50%);
+  pointer-events: auto;
+  overscroll-behavior: contain;
+}
+.nf-reference-pick-banner-label {
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.nf-reference-pick-banner .nf-reference-pick-banner-exit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 40%);
+  color: rgb(255 255 255 / 88%);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 20px;
+}
+.nf-reference-pick-banner .nf-reference-pick-banner-exit:active {
+  transform: scale(0.95);
+}
+.nf-reference-pick-target {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 70%);
+  color: #f5f5f5;
+  box-shadow: 0 4px 4px rgb(0 0 0 / 25%);
+  overscroll-behavior: contain;
+}
+.nf-reference-pick-target .nf-reference-pick-target-exit {
+  display: block;
+  width: auto;
+  height: auto;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: rgb(245 245 245 / 60%);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 21px;
+}
+.nf-reference-pick-target-exit > span {
+  margin-left: 6px;
+}
+.nf-reference-pick-target-exit kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border-radius: 4px;
+  outline: 1px solid rgb(255 255 255 / 10%);
+  outline-offset: -1px;
+  background: rgb(255 255 255 / 10%);
+  color: rgb(255 255 255 / 60%);
+  font-family: Menlo, monospace;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 20px;
+}
+.nf-reference-pick-hint {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgb(51 51 51 / 80%);
+  color: rgb(255 255 255 / 88%);
+  box-shadow:
+    0 4px 16px rgb(0 0 0 / 16%),
+    inset 0 0.5px 0 rgb(255 255 255 / 16%);
+  backdrop-filter: blur(28px);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 20px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.nf-reference-pick-hint-title {
+  color: rgb(255 255 255 / 60%);
+}
+.node-flow-canvas .nf-reference-pick-unavailable {
+  position: relative;
+  filter: blur(3px);
+  transition: filter 0.3s;
+  cursor: not-allowed;
+}
+.node-flow-canvas .nf-reference-pick-unavailable::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  border-radius: inherit;
+  background: #000000b3;
+  pointer-events: none;
+}
+.node-flow-canvas .react-flow__node:has(.nf-reference-pick-unavailable) {
+  /* biome-ignore lint/complexity/noImportantStyles: Picking suppresses the React Flow selection outline, matching the source state. */
+  outline: none !important;
+}
+.node-flow-canvas .nf-reference-pick-candidate {
+  --nf-reference-flow-start: 100%;
+  --nf-reference-flow-end: -100%;
+  position: relative;
+  background-color: #1f1f1f;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-reference-pick-candidate::before,
+.node-flow-canvas .nf-reference-pick-candidate::after {
+  content: "";
+  position: absolute;
+  background-size: 200% 200%;
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+.node-flow-canvas .nf-reference-pick-candidate::before {
+  inset: -2px;
+  z-index: -1;
+  border-radius: 18px;
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 20%,
+    rgb(255 255 255 / 55%) 40%,
+    #fff 50%,
+    rgb(255 255 255 / 55%) 60%,
+    transparent 80%,
+    transparent 100%
+  );
+}
+.node-flow-canvas .nf-reference-pick-candidate::after {
+  inset: -6px;
+  z-index: -2;
+  border-radius: 22px;
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 20%,
+    rgb(255 255 255 / 24%) 40%,
+    rgb(255 255 255 / 58%) 50%,
+    rgb(255 255 255 / 24%) 60%,
+    transparent 80%,
+    transparent 100%
+  );
+  filter: blur(8px);
+}
+.node-flow-canvas .nf-reference-pick-candidate:hover::before,
+.node-flow-canvas .nf-reference-pick-candidate:hover::after {
+  opacity: 1;
+  animation: nf-reference-flowing-light 1.5s linear infinite;
+}
+@keyframes nf-reference-flowing-light {
+  0% {
+    background-position: var(--nf-reference-flow-start) 50%;
+  }
+  100% {
+    background-position: var(--nf-reference-flow-end) 50%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .node-flow-canvas .nf-reference-pick-unavailable {
+    transition: none;
+  }
+  .node-flow-canvas .nf-reference-pick-candidate::before,
+  .node-flow-canvas .nf-reference-pick-candidate::after,
+  .node-flow-canvas .nf-reference-pick-candidate:hover::before,
+  .node-flow-canvas .nf-reference-pick-candidate:hover::after {
+    animation: none;
+    transition: none;
+  }
+}

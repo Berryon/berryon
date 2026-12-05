@@ -1,0 +1,337 @@
+import { type NodeFlowDocument, type NodeFlowNode, quoteVideoCredits } from "@repo/shared";
+import { getNodeFlowRun, isNodeFlowRunActive, resolveNodeFlowRunInput } from "./node-flow";
+import { resolveNodeFlowImageGeneration } from "./node-flow-image-settings";
+import { getNodeFlowReferences, projectNodeFlowImagePrompt } from "./node-flow-references";
+import { resolveNodeFlowVideoSettings } from "./node-flow-video-settings";
+
+export type NodeFlowGroupExecutionReason =
+  | "empty"
+  | "unsupported"
+  | "emptyPrompt"
+  | "promptTooLong"
+  | "unsupportedInputType"
+  | "missingReference"
+  | "nodeRunning"
+  | "otherNodeRunning"
+  | "nodeUnknown"
+  | "cycle"
+  | "nothingToRun"
+  | "unknownCredits"
+  | "insufficientCredits";
+
+export type NodeFlowGroupExecutionRunStatus =
+  | "idle"
+  | "active"
+  | "succeeded"
+  | "failed"
+  | "unknown";
+
+export interface NodeFlowGroupExecutionStep {
+  nodeId: string;
+  title: string;
+  type: NodeFlowNode["type"];
+  credits: number | null;
+  runStatus: NodeFlowGroupExecutionRunStatus;
+}
+
+export interface NodeFlowGroupExecutionPlan {
+  groupId: string;
+  title: string;
+  steps: NodeFlowGroupExecutionStep[];
+  /** Credits this confirmed run will actually spend, i.e. the pending members only. */
+  totalCredits: number | null;
+  reasons: NodeFlowGroupExecutionReason[];
+  canRun: boolean;
+}
+
+export interface NodeFlowGroupExecutionOptions {
+  availableCredits?: number;
+}
+
+/** Reason order is stable so the preflight always lists blockers in the same priority. */
+const REASON_ORDER: readonly NodeFlowGroupExecutionReason[] = [
+  "empty",
+  "unsupported",
+  "emptyPrompt",
+  "promptTooLong",
+  "unsupportedInputType",
+  "missingReference",
+  "nodeRunning",
+  "otherNodeRunning",
+  "nodeUnknown",
+  "cycle",
+  "nothingToRun",
+  "unknownCredits",
+  "insufficientCredits",
+];
+
+/** Maps the shared run-input validator's reason keys onto preflight reasons. */
+const RUN_INPUT_REASON: Record<string, NodeFlowGroupExecutionReason> = {
+  unsupportedNodeType: "unsupported",
+  unsupportedInputType: "unsupportedInputType",
+  missingReference: "missingReference",
+  missingPrompt: "emptyPrompt",
+  promptTooLong: "promptTooLong",
+  videoTextHasInputs: "unsupportedInputType",
+  missingVideoInput: "missingReference",
+  videoNeedsStartEnd: "missingReference",
+  videoReferenceLimit: "missingReference",
+  // VI04: more than two start-end frames is an unsupported input arrangement, not a missing
+  // reference. Keep mapping it onto the existing `unsupportedInputType` reason: the dialog copy
+  // path (`REASON_KEYS` in group-execution-dialog.tsx + locales) is outside this lib change, and
+  // its generic "unsupported input type" message is the closest truthful blocker. Without this
+  // entry the resolver key would fall through to `unknownCredits` and mislabel a content error.
+  videoTooManyFrames: "unsupportedInputType",
+  invalidVideoParameters: "unknownCredits",
+};
+
+/**
+ * Plans one-shot execution of a node group (matrix OR06).
+ *
+ * Pure and read-only: it never submits generation tasks, spends credits or mutates the document.
+ * Group members are ordered by the intra-group edge topology (sources first, same layer by the
+ * group's own member order) and blocked with explicit reasons so a preflight dialog can explain
+ * why a run is not possible.
+ *
+ * The plan models resumable group runs: members that already succeeded are skipped, so
+ * `totalCredits` is the exact amount the confirmed run will spend. All content/status reasons are
+ * evaluated against pending members only, because a skipped member's state cannot affect this run.
+ * Run-input feasibility reuses `resolveNodeFlowRunInput` (the paid run path's validator) with the
+ * pending group members allowed to provide their media later in the same run, so a confirmed plan
+ * cannot fail immediately on unsupported input types, missing media or video input modes.
+ *
+ * Returns null when the document has no group with this id. Unknown/duplicate group member ids are
+ * skipped defensively (the frozen schema normally forbids them).
+ */
+export function planNodeFlowGroupExecution(
+  document: NodeFlowDocument,
+  groupId: string,
+  options: NodeFlowGroupExecutionOptions = {},
+): NodeFlowGroupExecutionPlan | null {
+  const group = (document.groups ?? []).find((item) => item.id === groupId);
+  if (!group) return null;
+
+  const nodesById = new Map(document.nodes.map((node) => [node.id, node]));
+  const members: NodeFlowNode[] = [];
+  const seen = new Set<string>();
+  for (const nodeId of group.nodeIds) {
+    if (seen.has(nodeId)) continue;
+    const node = nodesById.get(nodeId);
+    if (!node) continue;
+    seen.add(nodeId);
+    members.push(node);
+  }
+
+  const { orderedIds, cycle } = orderGroupMembers(document, members);
+  const orderIndex = new Map(orderedIds.map((nodeId, index) => [nodeId, index]));
+
+  const creditsByNode = new Map<string, number | null>();
+  const runStatusByNode = new Map<string, NodeFlowGroupExecutionRunStatus>();
+  for (const node of members) {
+    creditsByNode.set(node.id, quoteNodeCredits(document, node));
+    runStatusByNode.set(node.id, readNodeFlowGroupExecutionRunStatus(document, node.id));
+  }
+
+  const steps: NodeFlowGroupExecutionStep[] = orderedIds.map((nodeId) => {
+    const node = nodesById.get(nodeId) as NodeFlowNode;
+    return {
+      nodeId: node.id,
+      title: node.title,
+      type: node.type,
+      credits: creditsByNode.get(node.id) ?? null,
+      runStatus: runStatusByNode.get(node.id) ?? "idle",
+    };
+  });
+
+  const executable = members.filter((node) => node.type === "image" || node.type === "video");
+  const pending = executable.filter((node) => runStatusByNode.get(node.id) !== "succeeded");
+  const totalCredits = sumExecutableCredits(pending, creditsByNode);
+
+  const reasons: NodeFlowGroupExecutionReason[] = [];
+  const addReason = (reason: NodeFlowGroupExecutionReason) => {
+    if (!reasons.includes(reason)) reasons.push(reason);
+  };
+
+  if (steps.length === 0) addReason("empty");
+  if (members.some((node) => node.type !== "image" && node.type !== "video")) {
+    addReason("unsupported");
+  }
+
+  // A cycle already blocks the run and its fallback order cannot describe media production, so the
+  // input checks would only add misleading noise on top of the cycle reason.
+  if (!cycle) {
+    const pendingSources = new Set(pending.map((node) => node.id));
+    const inputIssues = new Set<NodeFlowGroupExecutionReason>();
+    for (const node of pending) {
+      // Only producers scheduled before this node will have media when it runs.
+      const availableSources = new Set(
+        [...pendingSources].filter(
+          (sourceId) => (orderIndex.get(sourceId) ?? -1) < (orderIndex.get(node.id) ?? -1),
+        ),
+      );
+      const issue = readRunInputIssue(document, node, availableSources);
+      if (issue) inputIssues.add(issue);
+    }
+    for (const reason of REASON_ORDER) {
+      if (inputIssues.has(reason)) addReason(reason);
+    }
+  }
+
+  if (steps.some((step) => step.runStatus === "active")) addReason("nodeRunning");
+  const groupNodeIds = new Set(group.nodeIds);
+  if (document.runs.some((run) => !groupNodeIds.has(run.nodeId) && isNodeFlowRunActive(run))) {
+    addReason("otherNodeRunning");
+  }
+  // An unknown submission may already own a paid task; never start the group over it.
+  if (steps.some((step) => step.runStatus === "unknown")) addReason("nodeUnknown");
+  if (cycle) addReason("cycle");
+  if (executable.length > 0 && pending.length === 0) addReason("nothingToRun");
+  if (pending.length > 0 && totalCredits === null) addReason("unknownCredits");
+
+  const availableCredits = options.availableCredits;
+  if (
+    availableCredits !== undefined &&
+    Number.isFinite(availableCredits) &&
+    totalCredits !== null &&
+    totalCredits > availableCredits
+  ) {
+    addReason("insufficientCredits");
+  }
+
+  return {
+    groupId: group.id,
+    title: group.title,
+    steps,
+    totalCredits,
+    reasons,
+    canRun: reasons.length === 0 && steps.length > 0,
+  };
+}
+
+/** Maps the newest run of one node onto the preflight/runner status vocabulary. */
+export function readNodeFlowGroupExecutionRunStatus(
+  document: NodeFlowDocument,
+  nodeId: string,
+): NodeFlowGroupExecutionRunStatus {
+  const run = getNodeFlowRun(document, nodeId);
+  if (!run) return "idle";
+  // An unconfirmed submission stays visibly "unknown" instead of being treated as a plain run.
+  if (run.status === "unknown") return "unknown";
+  if (isNodeFlowRunActive(run)) return "active";
+  if (run.status === "succeeded") return "succeeded";
+  if (run.status === "failed") return "failed";
+  return "idle";
+}
+
+function readRunInputIssue(
+  document: NodeFlowDocument,
+  node: NodeFlowNode,
+  pendingMediaSourceIds: ReadonlySet<string>,
+): NodeFlowGroupExecutionReason | null {
+  try {
+    resolveNodeFlowRunInput(document, node.id, { pendingMediaSourceIds });
+    return null;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    return RUN_INPUT_REASON[message] ?? "unknownCredits";
+  }
+}
+
+/**
+ * Stable Kahn topological order over intra-group edges. "Same layer" follows the group's member
+ * order because the ready node with the smallest member index is always picked next. A cycle falls
+ * back to the raw member order so the preflight can still list every participant.
+ */
+function orderGroupMembers(
+  document: NodeFlowDocument,
+  members: readonly NodeFlowNode[],
+): { orderedIds: string[]; cycle: boolean } {
+  const memberIds = new Set(members.map((node) => node.id));
+  const indexById = new Map(members.map((node, index) => [node.id, index]));
+  const outgoing = new Map<string, string[]>();
+  const indegree = new Map<string, number>();
+  for (const node of members) {
+    outgoing.set(node.id, []);
+    indegree.set(node.id, 0);
+  }
+  for (const edge of document.edges) {
+    if (!memberIds.has(edge.source) || !memberIds.has(edge.target)) continue;
+    outgoing.get(edge.source)?.push(edge.target);
+    indegree.set(edge.target, (indegree.get(edge.target) ?? 0) + 1);
+  }
+
+  const available = new Set(
+    members.filter((node) => (indegree.get(node.id) ?? 0) === 0).map((node) => node.id),
+  );
+  const orderedIds: string[] = [];
+  while (available.size > 0) {
+    let nextId: string | null = null;
+    for (const node of members) {
+      if (available.has(node.id)) {
+        nextId = node.id;
+        break;
+      }
+    }
+    if (!nextId) break;
+    available.delete(nextId);
+    orderedIds.push(nextId);
+    for (const targetId of outgoing.get(nextId) ?? []) {
+      const remaining = (indegree.get(targetId) ?? 0) - 1;
+      indegree.set(targetId, remaining);
+      if (remaining === 0) available.add(targetId);
+    }
+  }
+  if (orderedIds.length !== members.length) {
+    // Every node sits on/after a cycle; list participants by the group's member order.
+    return {
+      orderedIds: [...members]
+        .sort((left, right) => (indexById.get(left.id) ?? 0) - (indexById.get(right.id) ?? 0))
+        .map((node) => node.id),
+      cycle: true,
+    };
+  }
+  return { orderedIds, cycle: false };
+}
+
+function quoteNodeCredits(document: NodeFlowDocument, node: NodeFlowNode): number | null {
+  if (node.type === "image") {
+    // RF10: count exactly the effective reference images the run would receive (ordered edge
+    // inputs plus prompt assets after URL dedupe). The count only feeds the model's reference
+    // limit here; image pricing itself is independent of it.
+    try {
+      const references = getNodeFlowReferences(document, node.id);
+      const { referenceImages } = projectNodeFlowImagePrompt(node.draft, references);
+      return resolveNodeFlowImageGeneration(node, referenceImages.length).credits;
+    } catch {
+      return null;
+    }
+  }
+  if (node.type === "video") {
+    try {
+      // Video pricing only depends on settings (model/duration/resolution), never on the inputs.
+      const settings = resolveNodeFlowVideoSettings(node);
+      return quoteVideoCredits({
+        modelId: settings.model,
+        duration: settings.duration,
+        resolution: settings.resolution,
+      }).finalCredits;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function sumExecutableCredits(
+  executable: readonly NodeFlowNode[],
+  creditsByNode: ReadonlyMap<string, number | null>,
+): number | null {
+  if (executable.length === 0) return 0;
+  let total = 0;
+  for (const node of executable) {
+    const credits = creditsByNode.get(node.id);
+    if (credits === null || credits === undefined) return null;
+    total += credits;
+  }
+  return total;
+}

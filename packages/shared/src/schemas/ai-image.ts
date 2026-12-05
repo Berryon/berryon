@@ -1,0 +1,737 @@
+import { z } from "zod";
+import {
+  IMAGE_MODEL_REGISTRY,
+  isVideoDurationInRange,
+  resolvePublicVideoMaxReferenceImages,
+  VIDEO_MODEL_REGISTRY,
+} from "../config/model-registry";
+import {
+  GIF_DEFAULT_FRAME_COUNT,
+  GIF_FRAME_DURATION_STEP_MS,
+  GIF_MAX_FRAME_COUNT,
+  GIF_MAX_FRAME_DURATION_MS,
+  GIF_MIN_FRAME_COUNT,
+  GIF_MIN_FRAME_DURATION_MS,
+  isValidGifFrameDuration,
+  validateGifAnimationBudget,
+  validateGifFrameDimensions,
+} from "../lib/gif-output";
+import { klingLongImageOptionsSchema, klingLongImageRequestIssue } from "../lib/kling-long-image";
+import {
+  MAGI_2_REFERENCE_AUDIO_TYPES,
+  MAGI_2_REFERENCE_VIDEO_TYPES,
+  magi2ReferenceMediaByteLimit,
+} from "../lib/magi-2";
+import { aiModelSchema, videoModelSchema } from "./generation-model";
+import { mediaReferenceSchema } from "./media-reference";
+
+export {
+  type AIModel,
+  aiModelSchema,
+  type VideoModel,
+  videoModelSchema,
+} from "./generation-model";
+
+/**
+ * AI Image schemas
+ * For generating and managing AI-generated images and user-uploaded images
+ */
+
+/**
+ * Image source type
+ * - "ai": AI-generated image
+ * - "upload": User-uploaded image
+ */
+export const imageSourceSchema = z.enum(["ai", "upload"]);
+export type ImageSource = z.infer<typeof imageSourceSchema>;
+
+/**
+ * Supported aspect ratios
+ * Full list from image provider docs, including APIMart Nano Banana 2 extremes.
+ */
+export const aspectRatioSchema = z.enum([
+  "auto",
+  "1:1",
+  "3:2",
+  "2:3",
+  "3:4",
+  "4:3",
+  "4:5",
+  "5:4",
+  "9:16",
+  "16:9",
+  "21:9",
+  "1:4",
+  "4:1",
+  "1:8",
+  "8:1",
+]);
+
+export type AspectRatio = z.infer<typeof aspectRatioSchema>;
+
+/**
+ * Supported image sizes (resolutions)
+ * - 1K: 1024px - Social media, web display
+ * - 0.5K: 512px - Quick drafts (lower cost)
+ * - 2K: 2048px - High quality content
+ * - 4K: 4096px - Professional design, printing (higher cost)
+ */
+export const imageSizeSchema = z.enum(["0.5K", "1K", "2K", "3K", "4K"]);
+
+export type ImageSize = z.infer<typeof imageSizeSchema>;
+
+/**
+ * Image generation quality tier. Currently used only by gpt-image-1.5.
+ * Each tier maps to a different per-image credit cost.
+ */
+export const imageQualitySchema = z.enum(["low", "medium", "high"]);
+
+export type ImageQuality = z.infer<typeof imageQualitySchema>;
+
+export const midjourneyOptionsSchema = z.object({
+  hd: z.boolean().default(false),
+  raw: z.boolean().default(false),
+  referenceStrength: z.number().min(0).max(3).default(1),
+});
+
+export type MidjourneyOptions = z.infer<typeof midjourneyOptionsSchema>;
+
+export const imageOutputFormatSchema = z.enum(["png", "gif"]);
+
+export type ImageOutputFormat = z.infer<typeof imageOutputFormatSchema>;
+
+/**
+ * Schema for generating an AI image
+ */
+const generateImageObjectSchema = z.object({
+  projectId: z.guid(),
+  prompt: z.string().min(1, "Prompt is required"),
+  negativePrompt: z.string().optional(),
+  aspectRatio: aspectRatioSchema.default("1:1"),
+  imageSize: imageSizeSchema.default("1K"),
+  model: aiModelSchema.default("nano-banana-2"),
+  // Number of images to generate (1-4, default 1). Per-model limit enforced in route.
+  numberOfImages: z.coerce.number().int().min(1).max(4).default(1),
+  // Reference images for image-to-image generation (uploaded URLs, max 14 for pro)
+  referenceImages: z
+    .array(mediaReferenceSchema)
+    .max(14, "Maximum 14 reference images allowed")
+    .optional(),
+  // Quality tier (only used by models with supportsQuality; ignored otherwise)
+  quality: imageQualitySchema.optional(),
+  // Custom pixel dimensions for supportsCustomDimensions models
+  // (currently gpt-image-2/2.5/2.6). Omitted when aspectRatio is "auto"; otherwise
+  // the route enforces both values and runs validateGptImage2Dimensions.
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
+  // Animated GIF output (GPT Image 2.6 only). Omitted/undefined means png.
+  outputFormat: imageOutputFormatSchema.optional(),
+  frameCount: z.coerce.number().int().min(GIF_MIN_FRAME_COUNT).max(GIF_MAX_FRAME_COUNT).optional(),
+  frameDurationMs: z.coerce
+    .number()
+    .int()
+    .min(GIF_MIN_FRAME_DURATION_MS)
+    .max(GIF_MAX_FRAME_DURATION_MS)
+    .refine(isValidGifFrameDuration, {
+      message: `frameDurationMs must be a multiple of ${GIF_FRAME_DURATION_STEP_MS} between ${GIF_MIN_FRAME_DURATION_MS} and ${GIF_MAX_FRAME_DURATION_MS}`,
+    })
+    .optional(),
+  midjourneyOptions: midjourneyOptionsSchema.optional(),
+  moodboardId: z.guid().optional(),
+  /** Kling Image 4.0 Long Image mode. Required for that model and rejected for others. */
+  longImage: klingLongImageOptionsSchema.optional(),
+});
+
+type GenerateImageObject = z.infer<typeof generateImageObjectSchema>;
+
+function validateGifImageRequest(
+  value: Omit<GenerateImageObject, "projectId">,
+  ctx: z.RefinementCtx,
+) {
+  if (value.outputFormat !== "gif") return;
+  const model = IMAGE_MODEL_REGISTRY[value.model];
+  if (!model.supportsGif) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: `Model ${model.name} does not support animated GIF output`,
+      path: ["outputFormat"],
+    });
+  }
+  // fal's edit endpoint has no GIF support, so reference-image and moodboard
+  // (edit) flows must stay still images.
+  if (value.referenceImages?.length || value.moodboardId) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Animated GIF is only supported for text-to-image generation",
+      path: ["outputFormat"],
+    });
+  }
+  if (value.numberOfImages > 1) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Animated GIF supports one animation per request",
+      path: ["numberOfImages"],
+    });
+  }
+  if (value.width && value.height) {
+    const frameDimensionError = validateGifFrameDimensions(value.width, value.height);
+    if (frameDimensionError) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: frameDimensionError,
+        path: ["width"],
+      });
+    }
+  }
+  if (value.width && value.height && value.aspectRatio !== "auto") {
+    const budgetError = validateGifAnimationBudget({
+      frameCount: value.frameCount ?? GIF_DEFAULT_FRAME_COUNT,
+      height: value.height,
+      width: value.width,
+    });
+    if (budgetError) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: budgetError,
+        path: ["frameCount"],
+      });
+    }
+  }
+}
+
+function validateGenerateImageRequest(
+  value: Omit<GenerateImageObject, "projectId">,
+  ctx: z.RefinementCtx,
+) {
+  validateGifImageRequest(value, ctx);
+  const longImageIssue = klingLongImageRequestIssue(value);
+  if (!longImageIssue) return;
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    message: longImageIssue.message,
+    path: longImageIssue.path,
+  });
+}
+
+export const generateImageSchema = generateImageObjectSchema.superRefine(
+  validateGenerateImageRequest,
+);
+
+export type GenerateImage = z.infer<typeof generateImageSchema>;
+
+/** Persisted task payload variant: projectId is optional for projectless tasks. */
+export const generateImageTaskSchema = generateImageObjectSchema
+  .extend({ projectId: z.guid().optional() })
+  .superRefine(validateGenerateImageRequest);
+
+export type GenerateImageTask = z.infer<typeof generateImageTaskSchema>;
+
+/**
+ * Schema for generation history query
+ */
+export const generationHistorySchema = z.object({
+  projectId: z.guid().optional(),
+  page: z.coerce.number().int().positive().default(1),
+  limit: z.coerce.number().int().positive().max(100).default(20),
+});
+
+export type GenerationHistory = z.infer<typeof generationHistorySchema>;
+
+/**
+ * Schema for inpainting an image
+ * Inpainting replaces a masked region of an image with AI-generated content
+ */
+export const inpaintImageSchema = z.object({
+  projectId: z.guid(),
+  prompt: z.string().min(1, "Prompt is required"),
+  // Original uploaded image URL
+  imageData: mediaReferenceSchema,
+  // Uploaded mask URL - white pixels indicate areas to regenerate
+  maskData: mediaReferenceSchema,
+});
+
+export type InpaintImage = z.infer<typeof inpaintImageSchema>;
+
+/**
+ * Supported video aspect ratios
+ */
+export const videoAspectRatioSchema = z.enum([
+  "auto",
+  "21:9",
+  "16:9",
+  "9:16",
+  "1:1",
+  "4:3",
+  "3:4",
+  "3:2",
+  "2:3",
+]);
+
+export type VideoAspectRatio = z.infer<typeof videoAspectRatioSchema>;
+
+/**
+ * Supported video resolutions
+ */
+export const videoResolutionSchema = z.enum(["480p", "720p", "768p", "1080p", "2k"]);
+
+export type VideoResolution = z.infer<typeof videoResolutionSchema>;
+
+export const DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION: VideoResolution = "720p";
+
+export const videoInputModeSchema = z.enum(["first-frame", "start-end", "reference"]);
+
+export type VideoInputMode = z.infer<typeof videoInputModeSchema>;
+
+function normalizeLegacyVideoReferenceImage(value: unknown): unknown {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return value;
+  }
+
+  const input = value as Record<string, unknown>;
+  if (typeof input.referenceImage !== "string" || Array.isArray(input.referenceImages)) {
+    return value;
+  }
+
+  const { referenceImage: _referenceImage, ...rest } = input;
+  return {
+    ...rest,
+    referenceImages: [_referenceImage],
+  };
+}
+
+/**
+ * Server-issued private-avatar asset reference, e.g. `asset://asset-...`.
+ * Only the server may write it; it is never accepted from public video schemas.
+ */
+export const privateAvatarAssetReferenceSchema = z
+  .string()
+  .regex(/^asset:\/\/asset-[A-Za-z0-9_-]+$/, "Invalid private-avatar asset reference");
+
+/**
+ * Schema for generating an AI video
+ */
+const generateVideoObjectSchema = z.object({
+  projectId: z.guid(),
+  prompt: z.string().min(1, "Prompt is required"),
+  aspectRatio: videoAspectRatioSchema.default("16:9"),
+  model: videoModelSchema.default("veo-3.1-fast-generate-preview"),
+  duration: z.coerce.number().int().min(1).max(30).default(5),
+  // Reference images for image-to-video generation (uploaded URLs)
+  referenceImages: z
+    .array(mediaReferenceSchema)
+    .max(10, "Maximum 10 reference images allowed")
+    .optional(),
+  referenceVideos: z.array(mediaReferenceSchema).max(5).optional(),
+  referenceAudios: z.array(mediaReferenceSchema).max(5).optional(),
+  referenceVideoSeconds: z.array(z.number()).max(5).optional(),
+  referenceAudioSeconds: z.array(z.number()).max(5).optional(),
+  videoInputMode: videoInputModeSchema.optional(),
+  generateAudio: z.boolean().optional(),
+  startImage: mediaReferenceSchema.optional(),
+  endImage: mediaReferenceSchema.optional(),
+  resolution: videoResolutionSchema.optional(),
+  /**
+   * VI05: audio switch for models that expose a provider audio field (see
+   * `VideoModelConfig.supportsAudio`). Omitted keeps the provider default (audio on).
+   */
+  audio: z.boolean().optional(),
+  moodboardId: z.guid().optional(),
+});
+
+export const generateVideoSchema = z.preprocess(
+  normalizeLegacyVideoReferenceImage,
+  generateVideoObjectSchema.refine((value) => isVideoDurationInRange(value.model, value.duration), {
+    message: "Unsupported duration for this video model",
+    path: ["duration"],
+  }),
+);
+
+export type GenerateVideo = z.infer<typeof generateVideoSchema>;
+
+export const generateVideoTaskSchema = z.preprocess(
+  normalizeLegacyVideoReferenceImage,
+  generateVideoObjectSchema
+    .extend({
+      projectId: z.guid().optional(),
+      // Server-only: private-avatar review asset refs. Public video schemas never accept this.
+      referenceAssets: z.array(privateAvatarAssetReferenceSchema).max(9).optional(),
+    })
+    .refine((value) => isVideoDurationInRange(value.model, value.duration), {
+      message: "Unsupported duration for this video model",
+      path: ["duration"],
+    }),
+);
+export type GenerateVideoTaskRequest = z.infer<typeof generateVideoTaskSchema>;
+
+const marketingToolSlugSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(100)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "toolSlug must be a kebab-case slug");
+
+/**
+ * Client body for POST /marketing-tools/video/private-avatar. The route reviews the uploaded
+ * photos with APIMart private-likeness review before minting the generation task.
+ */
+export const marketingPrivateAvatarVideoGenerateSchema = z
+  .object({
+    prompt: z.string().trim().min(1).max(6000),
+    model: z.literal("seedance-2.0"),
+    duration: z.coerce.number().int().min(1).max(30),
+    resolution: videoResolutionSchema.optional(),
+    aspectRatio: videoAspectRatioSchema,
+    generateAudio: z.boolean().optional(),
+    referenceImages: z.array(mediaReferenceSchema).min(1).max(2),
+    consent: z.literal(true),
+    /** Kebab-case slug of the trend page that owns the request; stored for task attribution. */
+    toolSlug: marketingToolSlugSchema,
+  })
+  .strict()
+  .refine((value) => isVideoDurationInRange(value.model, value.duration), {
+    message: "Unsupported duration for this video model",
+    path: ["duration"],
+  });
+
+export type MarketingPrivateAvatarVideoGenerate = z.infer<
+  typeof marketingPrivateAvatarVideoGenerateSchema
+>;
+
+export const marketingVideoGenerateSchema = z
+  .object({
+    prompt: z.string().trim().min(1).max(15_000),
+    model: videoModelSchema,
+    duration: z.coerce.number().int().min(1).max(30),
+    resolution: videoResolutionSchema.optional(),
+    aspectRatio: videoAspectRatioSchema,
+    referenceImages: z.array(mediaReferenceSchema).max(10).optional(),
+    referenceVideos: z.array(mediaReferenceSchema).max(5).optional(),
+    referenceAudios: z.array(mediaReferenceSchema).max(5).optional(),
+    referenceVideoSeconds: z.array(z.number()).max(5).optional(),
+    referenceAudioSeconds: z.array(z.number()).max(5).optional(),
+    startImage: mediaReferenceSchema.optional(),
+    endImage: mediaReferenceSchema.optional(),
+    videoInputMode: videoInputModeSchema.optional(),
+    generateAudio: z.boolean().optional(),
+    /** Kebab-case slug of the public page that owns the request; stored for task attribution. */
+    toolSlug: marketingToolSlugSchema.optional(),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    if (!isVideoDurationInRange(value.model, value.duration)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Unsupported duration for this video model",
+        path: ["duration"],
+      });
+    }
+    const config = VIDEO_MODEL_REGISTRY[value.model];
+    const maxPromptLength = config.promptMaxLength ?? 6000;
+    if (value.prompt.length > maxPromptLength) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Prompt is too long",
+        path: ["prompt"],
+      });
+    }
+    const maxRefImages = resolvePublicVideoMaxReferenceImages(config);
+    if ((value.referenceImages?.length ?? 0) > maxRefImages) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Maximum ${maxRefImages} reference images allowed`,
+        path: ["referenceImages"],
+      });
+    }
+    if ((value.startImage || value.endImage) && !config.supportsStartEndFrames) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "This model does not support start/end frames",
+        path: ["startImage"],
+      });
+    }
+    const maxRefVideos = config.maxReferenceVideos ?? 0;
+    if ((value.referenceVideos?.length ?? 0) > maxRefVideos) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          maxRefVideos > 0
+            ? `Maximum ${maxRefVideos} reference videos allowed`
+            : "This model does not accept reference videos",
+        path: ["referenceVideos"],
+      });
+    }
+    const maxRefAudios = config.maxReferenceAudios ?? 0;
+    if ((value.referenceAudios?.length ?? 0) > maxRefAudios) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          maxRefAudios > 0
+            ? `Maximum ${maxRefAudios} reference audio clips allowed`
+            : "This model does not accept reference audio",
+        path: ["referenceAudios"],
+      });
+    }
+  });
+
+const EXPAND_MIN_DIMENSION = 64;
+const EXPAND_MAX_DIMENSION = 8192;
+const EXPAND_MAX_PIXELS = 17_000_000;
+
+const expandImagePayloadBaseSchema = z.object({
+  imageData: mediaReferenceSchema,
+  prompt: z.string().trim().max(2000).optional(),
+  sourceWidth: z.number().int().positive(),
+  sourceHeight: z.number().int().positive(),
+  targetWidth: z.number().int().min(EXPAND_MIN_DIMENSION).max(EXPAND_MAX_DIMENSION),
+  targetHeight: z.number().int().min(EXPAND_MIN_DIMENSION).max(EXPAND_MAX_DIMENSION),
+  offsetX: z.number().int().min(0),
+  offsetY: z.number().int().min(0),
+});
+
+const validateExpandImageGeometry = (
+  value: z.infer<typeof expandImagePayloadBaseSchema>,
+  ctx: z.RefinementCtx,
+) => {
+  if (value.offsetX + value.sourceWidth > value.targetWidth) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["offsetX"],
+      message: "Source image must fit inside target width",
+    });
+  }
+  if (value.offsetY + value.sourceHeight > value.targetHeight) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["offsetY"],
+      message: "Source image must fit inside target height",
+    });
+  }
+  if (value.targetWidth * value.targetHeight > EXPAND_MAX_PIXELS) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["targetWidth"],
+      message: "Expanded image exceeds the maximum output size",
+    });
+  }
+  if (
+    value.targetWidth === value.sourceWidth &&
+    value.targetHeight === value.sourceHeight &&
+    value.offsetX === 0 &&
+    value.offsetY === 0
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["targetWidth"],
+      message: "Target canvas must be larger than the source image",
+    });
+  }
+};
+
+export const expandImagePayloadSchema = expandImagePayloadBaseSchema.superRefine(
+  validateExpandImageGeometry,
+);
+
+export const expandImageSchema = expandImagePayloadBaseSchema
+  .extend({
+    projectId: z.guid(),
+  })
+  .superRefine(validateExpandImageGeometry);
+
+export type ExpandImage = z.infer<typeof expandImageSchema>;
+
+export const expandImageTaskPayloadSchema = expandImagePayloadBaseSchema
+  .extend({
+    projectId: z.guid().optional(),
+  })
+  .superRefine(validateExpandImageGeometry);
+
+export type ExpandImageTaskPayload = z.infer<typeof expandImageTaskPayloadSchema>;
+
+/**
+ * Maximum file size for image upload (20MB)
+ */
+export const MAX_UPLOAD_SIZE = 20 * 1024 * 1024;
+
+/**
+ * Allowed MIME types for image upload
+ */
+export const ALLOWED_IMAGE_TYPES = [
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/webp",
+  "image/gif",
+] as const;
+
+export type AllowedImageType = (typeof ALLOWED_IMAGE_TYPES)[number];
+
+/**
+ * Schema for uploading an image (legacy - used for form data)
+ */
+export const uploadImageSchema = z.object({
+  projectId: z.guid(),
+});
+
+export type UploadImage = z.infer<typeof uploadImageSchema>;
+
+/**
+ * Schema for requesting a presigned upload URL
+ * Client will use this URL to upload directly to R2
+ */
+export const presignUploadSchema = z.object({
+  purpose: z.enum(["canvas", "mask"]).default("canvas"),
+  projectId: z.guid(),
+  filename: z.string().min(1).max(255),
+  contentType: z.enum(ALLOWED_IMAGE_TYPES),
+  fileSize: z.number().int().positive().max(MAX_UPLOAD_SIZE),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
+});
+
+export type PresignUpload = z.infer<typeof presignUploadSchema>;
+
+/**
+ * Schema for confirming upload completion
+ * Called after client successfully uploads to R2
+ */
+export const confirmUploadSchema = z.object({
+  purpose: z.enum(["canvas", "mask"]).default("canvas"),
+  projectId: z.guid(),
+  key: z.string().min(1),
+  filename: z.string().min(1).max(255),
+  contentType: z.enum(ALLOWED_IMAGE_TYPES),
+  fileSize: z.number().int().positive().max(MAX_UPLOAD_SIZE),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
+});
+
+export type ConfirmUpload = z.infer<typeof confirmUploadSchema>;
+
+/**
+ * Presigned upload URL response
+ */
+export interface PresignUploadResponse {
+  uploadUrl: string;
+  cdnUrl: string;
+  key: string;
+  expiresIn: number;
+}
+
+/**
+ * Confirm upload response
+ */
+export interface ConfirmUploadResponse {
+  id: string;
+  r2Url: string;
+  width: number;
+  height: number;
+  fileSize: number;
+  mimeType: string;
+  originalFileName: string;
+}
+
+/**
+ * Supported upscale factors
+ * - x2: Double the resolution (default)
+ * - x4: Quadruple the resolution
+ */
+export const upscaleFactorSchema = z.enum(["x2", "x4"]);
+
+export type UpscaleFactor = z.infer<typeof upscaleFactorSchema>;
+
+/**
+ * Schema for upscaling an image
+ * Uses Imagen 4.0 Upscale API to increase image resolution
+ */
+const upscaleImagePayloadSchema = z.object({
+  // Original uploaded image URL
+  imageData: mediaReferenceSchema,
+  // Upscale factor (default x2)
+  upscaleFactor: upscaleFactorSchema.default("x2"),
+});
+
+export const upscaleImageSchema = upscaleImagePayloadSchema.extend({
+  projectId: z.guid(),
+});
+
+export type UpscaleImage = z.infer<typeof upscaleImageSchema>;
+
+export const upscaleImageTaskPayloadSchema = upscaleImagePayloadSchema.extend({
+  projectId: z.guid().optional(),
+});
+
+export type UpscaleImageTaskPayload = z.infer<typeof upscaleImageTaskPayloadSchema>;
+
+/**
+ * Schema for removing background from an image.
+ * Uses fal.ai Bria RMBG 2.0 to produce a transparent-background PNG.
+ */
+const removeBackgroundPayloadSchema = z.object({
+  // Uploaded source image URL.
+  imageData: mediaReferenceSchema,
+});
+
+export const removeBackgroundSchema = removeBackgroundPayloadSchema.extend({
+  projectId: z.guid(),
+});
+
+export type RemoveBackgroundImage = z.infer<typeof removeBackgroundSchema>;
+
+export const removeBackgroundTaskPayloadSchema = removeBackgroundPayloadSchema.extend({
+  projectId: z.guid().optional(),
+});
+
+export type RemoveBackgroundTaskPayload = z.infer<typeof removeBackgroundTaskPayloadSchema>;
+
+// Task inputs use the same upload protocol without creating a gallery image.
+export const marketingToolUploadSchema = presignUploadSchema.omit({
+  projectId: true,
+  width: true,
+  height: true,
+  purpose: true,
+});
+export const marketingToolUploadConfirmSchema = marketingToolUploadSchema.extend({
+  key: z.string().min(1).max(512),
+});
+
+export const marketingReferenceMediaUploadSchema = z
+  .object({
+    filename: z.string().min(1).max(255),
+    contentType: z.enum([...MAGI_2_REFERENCE_VIDEO_TYPES, ...MAGI_2_REFERENCE_AUDIO_TYPES]),
+    fileSize: z.number().int().positive(),
+  })
+  .superRefine((value, ctx) => {
+    const limit = magi2ReferenceMediaByteLimit(value.contentType);
+    if (limit !== undefined && value.fileSize > limit) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Reference media exceeds the upload limit",
+        path: ["fileSize"],
+      });
+    }
+  });
+
+export const marketingReferenceMediaUploadConfirmSchema =
+  marketingReferenceMediaUploadSchema.extend({
+    key: z.string().min(1).max(512),
+  });
+
+export const imageToPromptRequestSchema = z.object({
+  imageUrl: z.string().url("Image must be uploaded before analysis"),
+});
+
+export const imageToPromptAnalysisSchema = z.object({
+  observed: z.object({
+    subject: z.string().trim().min(1),
+    environment: z.string().trim().min(1),
+    composition: z.string().trim().min(1),
+    lighting: z.string().trim().min(1),
+    palette: z.string().trim().min(1),
+  }),
+  inferred: z.object({
+    mood: z.string().trim().min(1),
+    style: z.string().trim().min(1),
+    technical: z.string().trim().min(1),
+  }),
+  prompt: z.string().trim().min(1),
+});

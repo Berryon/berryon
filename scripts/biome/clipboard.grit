@@ -1,0 +1,15 @@
+// shortcut: Only direct standalone clipboard calls are matched. Extend when another call shape causes regressions.
+JsExpressionStatement(expression=$result) where {
+  $result <: or {
+    `navigator.clipboard.writeText($text)`,
+    `void navigator.clipboard.writeText($text)`,
+    `navigator.clipboard.writeText($text).then($ok)`,
+    `void navigator.clipboard.writeText($text).then($ok)`,
+    `document.execCommand("copy")`
+  },
+  not $result <: or {
+    `navigator.clipboard.writeText($text).then($onFulfilled, $onRejected)`,
+    `void navigator.clipboard.writeText($text).then($onFulfilled, $onRejected)`
+  },
+  register_diagnostic(span=$result, message="Handle clipboard success and failure explicitly.", severity="error")
+}

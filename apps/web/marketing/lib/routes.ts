@@ -1,0 +1,9 @@
+export const SITE_BASE_URL = "https://berryon.ai";
+
+export function appUrl(path = "/") {
+  return path === "/" ? "/app" : `/app${path}`;
+}
+
+export function siteUrl(path = "/") {
+  return new URL(path, SITE_BASE_URL).toString();
+}

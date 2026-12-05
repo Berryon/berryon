@@ -1,0 +1,253 @@
+.node-flow-canvas .nf-flow-agent {
+  position: absolute;
+  z-index: 46;
+  top: 64px;
+  bottom: 60px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, calc(100vw - 32px));
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 16px;
+  background: #171717;
+  color: #f5f5f5;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.36);
+  overscroll-behavior: contain;
+  font-family: "Node Flow Inter", -apple-system, "system-ui", "Segoe UI", Roboto, sans-serif;
+}
+
+.node-flow-canvas .nf-flow-agent-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+}
+
+.node-flow-canvas .nf-flow-agent-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.node-flow-canvas .nf-flow-agent-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.node-flow-canvas .nf-flow-agent-subtitle {
+  color: #8f8f8f;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.node-flow-canvas .nf-flow-agent-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.node-flow-canvas .nf-flow-agent-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #cfcfcf;
+  cursor: pointer;
+}
+
+.node-flow-canvas .nf-flow-agent-icon-btn:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
+.node-flow-canvas .nf-flow-agent-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px;
+  overflow-y: auto;
+}
+
+.node-flow-canvas .nf-flow-agent-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 2px;
+  color: #a3a3a3;
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.node-flow-canvas .nf-flow-agent-starters {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.node-flow-canvas .nf-flow-agent-starter {
+  padding: 8px 10px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.04);
+  color: #e5e5e5;
+  font-size: 12px;
+  line-height: 17px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.node-flow-canvas .nf-flow-agent-starter:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.node-flow-canvas .nf-flow-agent-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.node-flow-canvas .nf-flow-agent-msg[data-role="user"] {
+  align-self: flex-end;
+  max-width: 88%;
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+}
+
+.node-flow-canvas .nf-flow-agent-msg[data-role="assistant"] {
+  border: 1px solid rgb(255 255 255 / 0.08);
+  background: #101010;
+  color: #e5e5e5;
+}
+
+.node-flow-canvas .nf-flow-agent-ops {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 0 0;
+  list-style: none;
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+
+.node-flow-canvas .nf-flow-agent-op {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.04);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.node-flow-canvas .nf-flow-agent-op-detail {
+  color: #9e9e9e;
+  font-size: 11px;
+  line-height: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.node-flow-canvas .nf-flow-agent-plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.node-flow-canvas .nf-flow-agent-applied-badge {
+  color: #86efac;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.node-flow-canvas .nf-flow-agent-warnings {
+  margin: 0;
+  padding-left: 16px;
+  color: #fde68a;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.node-flow-canvas .nf-flow-agent-alert {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid rgb(245 158 11 / 0.35);
+  border-radius: 10px;
+  background: rgb(245 158 11 / 0.1);
+  color: #fde68a;
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.node-flow-canvas .nf-flow-agent-alert[data-kind="error"] {
+  border-color: rgb(239 68 68 / 0.4);
+  background: rgb(239 68 68 / 0.12);
+  color: #fecaca;
+}
+
+.node-flow-canvas .nf-flow-agent-footer {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+  background: #141414;
+}
+
+.node-flow-canvas .nf-flow-agent-auto {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #b5b5b5;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.node-flow-canvas .nf-flow-agent-form {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.node-flow-canvas .nf-flow-agent-input {
+  flex: 1;
+  min-height: 58px;
+  max-height: 140px;
+  padding: 8px 10px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 10px;
+  background: #0d0d0d;
+  color: #f5f5f5;
+  font-size: 13px;
+  line-height: 18px;
+  resize: vertical;
+}
+
+.node-flow-canvas .nf-flow-agent-input::placeholder {
+  color: #7a7a7a;
+}

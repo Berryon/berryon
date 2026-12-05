@@ -1,0 +1,29 @@
+{
+  "name": "@repo/shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./deliverable-render": "./src/schemas/deliverable-render.ts",
+    "./exact-logo": "./src/schemas/exact-logo.ts",
+    "./editable-layer": "./src/schemas/editable-layer.ts",
+    "./worker-sentry": "./src/worker-sentry.ts",
+    "./media-location": "./src/media-location.ts"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "test": "vitest",
+    "test:run": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.5.4"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.12",
+    "typescript": "7.0.2",
+    "vitest": "^4.1.11"
+  }
+}

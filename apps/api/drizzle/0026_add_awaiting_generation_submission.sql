@@ -1,0 +1,1 @@
+ALTER TYPE "public"."generation_task_status" ADD VALUE 'awaiting_submission' BEFORE 'queued';

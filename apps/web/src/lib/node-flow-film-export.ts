@@ -1,0 +1,687 @@
+import { ArrayBufferTarget, Muxer } from "mp4-muxer";
+import {
+  FADE_SECONDS,
+  type LoadedShot,
+  loadShotAudio,
+  loadVoiceover,
+  mixNodeFlowFilmAudio,
+} from "./node-flow-film-export-audio";
+import { getNodeFlowTimelineSubtitleCues, type NodeFlowTimelinePlan } from "./node-flow-timeline";
+
+export { getNodeFlowMusicDuckLevel } from "./node-flow-film-export-audio";
+
+/**
+ * Client-side film export for the product timeline (P0 from the real short-film workflow).
+ *
+ * Preferred path (Chrome/Edge): WebCodecs H.264 + AAC with mp4-muxer produces a deterministic,
+ * fast-start MP4 while sampling each shot's realtime muted playback; shot audio is decoded and mixed
+ * on an OfflineAudioContext timeline (approximate RMS normalization + soft limiter).
+ * Fallback path (no WebCodecs): MediaRecorder captures the canvas + WebAudio destination as WebM.
+ * Both are client-side; the progress callback reports loaded/rendered seconds.
+ *
+ * The clip CDN serves `Access-Control-Allow-Origin: *`, so cross-origin video frames can be drawn.
+ */
+
+export interface NodeFlowFilmExportProgress {
+  phase: "loading" | "rendering" | "done";
+  completedSeconds: number;
+  totalSeconds: number;
+  shotIndex: number;
+  shotCount: number;
+}
+
+export interface NodeFlowFilmExportResult {
+  blob: Blob;
+  mimeType: string;
+  durationSeconds: number;
+  width: number;
+  height: number;
+}
+
+const OUTPUT_FPS = 30;
+const DEFAULT_WIDTH = 1280;
+const DEFAULT_HEIGHT = 720;
+const MIN_SHOT_SECONDS = 0.2;
+const VIDEO_BITS_PER_SECOND = 6_000_000;
+const MIME_CANDIDATES = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+const AAC_CONFIG: AudioEncoderConfig = {
+  codec: "mp4a.40.2",
+  sampleRate: 48_000,
+  numberOfChannels: 2,
+  bitrate: 192_000,
+};
+
+// H.264 Table A-1: level byte, macroblocks per frame, and macroblocks per second.
+const AVC_LEVELS = [
+  ["1f", 3_600, 108_000],
+  ["20", 5_120, 216_000],
+  ["28", 8_192, 245_760],
+  ["29", 8_192, 245_760],
+  ["2a", 8_704, 522_240],
+  ["32", 22_080, 589_824],
+  ["33", 36_864, 983_040],
+  ["34", 36_864, 2_073_600],
+] as const;
+
+export async function findNodeFlowFilmAvcConfig(
+  width: number,
+  height: number,
+): Promise<VideoEncoderConfig | null> {
+  const blockWidth = Math.ceil(width / 16);
+  const blockHeight = Math.ceil(height / 16);
+  const frameBlocks = blockWidth * blockHeight;
+  const longestSide = Math.max(blockWidth, blockHeight);
+  for (const [level, frameLimit, rateLimit] of AVC_LEVELS) {
+    if (frameBlocks > frameLimit || frameBlocks * OUTPUT_FPS > rateLimit) continue;
+    if (longestSide ** 2 > frameLimit * 8) continue;
+    const config: VideoEncoderConfig = {
+      codec: `avc1.4200${level}`,
+      width,
+      height,
+      bitrate: 5_000_000,
+      framerate: OUTPUT_FPS,
+      avc: { format: "avc" },
+    };
+    if ((await VideoEncoder.isConfigSupported(config)).supported) return config;
+  }
+  return null;
+}
+
+function hasFilmAudio(shots: LoadedShot[], audio: NodeFlowTimelinePlan["audio"]): boolean {
+  return (
+    Boolean(audio.musicUrl) ||
+    audio.musicTrack !== "none" ||
+    shots.some((shot) => shot.voiceover || shot.audio)
+  );
+}
+
+/** Clamp a timeline shot's trims to what the downloaded clip actually contains. */
+export function resolveNodeFlowFilmTrim(
+  trimStart: number,
+  trimEnd: number,
+  videoDuration: number,
+): { start: number; end: number; duration: number } {
+  const duration = Number.isFinite(videoDuration) && videoDuration > 0 ? videoDuration : 0;
+  const safeStart = Math.max(0, Math.min(Number.isFinite(trimStart) ? trimStart : 0, duration));
+  const requestedEnd = Number.isFinite(trimEnd) && trimEnd > 0 ? trimEnd : duration;
+  const safeEnd = Math.max(safeStart + MIN_SHOT_SECONDS, Math.min(requestedEnd, duration));
+  return { start: safeStart, end: safeEnd, duration: Math.max(0, safeEnd - safeStart) };
+}
+
+/** Total seconds a plan will render, using the plan's own trim duration (pre metadata clamp). */
+export function getNodeFlowFilmPlanSeconds(plan: NodeFlowTimelinePlan): number {
+  return plan.shots.reduce((total, shot) => total + Math.max(0, shot.trimEnd - shot.trimStart), 0);
+}
+
+function pickMimeType(): string {
+  if (typeof MediaRecorder === "undefined") return "video/webm";
+  for (const candidate of MIME_CANDIDATES) {
+    if (
+      typeof MediaRecorder.isTypeSupported === "function" &&
+      MediaRecorder.isTypeSupported(candidate)
+    ) {
+      return candidate;
+    }
+  }
+  return "video/webm";
+}
+
+function extensionFor(mimeType: string): string {
+  return mimeType.includes("mp4") ? "mp4" : "webm";
+}
+
+export function getNodeFlowFilmFileName(plan: NodeFlowTimelinePlan, mimeType: string): string {
+  const total = Math.round(getNodeFlowFilmPlanSeconds(plan));
+  return `berryon-film-${total}s.${extensionFor(mimeType)}`;
+}
+
+function waitForEvent(target: EventTarget, event: string, errorEvent?: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const cleanup = () => {
+      target.removeEventListener(event, onSuccess);
+      if (errorEvent) target.removeEventListener(errorEvent, onError);
+    };
+    const onSuccess = () => {
+      cleanup();
+      resolve();
+    };
+    const onError = () => {
+      cleanup();
+      reject(new Error("Could not load the video source"));
+    };
+    target.addEventListener(event, onSuccess, { once: true });
+    if (errorEvent) target.addEventListener(errorEvent, onError, { once: true });
+  });
+}
+
+async function loadVideo(url: string): Promise<HTMLVideoElement> {
+  const video = document.createElement("video");
+  video.crossOrigin = "anonymous";
+  video.preload = "auto";
+  video.playsInline = true;
+  video.src = url;
+  if (video.readyState < 1) await waitForEvent(video, "loadedmetadata", "error");
+  return video;
+}
+
+function drawCover(
+  context: CanvasRenderingContext2D,
+  video: HTMLVideoElement,
+  width: number,
+  height: number,
+): void {
+  if (video.readyState < 2) return;
+  const sourceWidth = video.videoWidth || width;
+  const sourceHeight = video.videoHeight || height;
+  const scale = Math.max(width / sourceWidth, height / sourceHeight);
+  const drawWidth = sourceWidth * scale;
+  const drawHeight = sourceHeight * scale;
+  context.drawImage(
+    video,
+    (width - drawWidth) / 2,
+    (height - drawHeight) / 2,
+    drawWidth,
+    drawHeight,
+  );
+}
+
+/** Wrap a narration line for burn-in; CJK wraps per character, Latin prefers the last space. */
+export function buildNodeFlowSubtitleLines(text: string, maxChars: number): string[] {
+  const normalized = text.replace(/\s+/g, " ").trim();
+  if (!normalized) return [];
+  const limit = Math.max(8, Math.floor(maxChars));
+  const lines: string[] = [];
+  let current = "";
+  for (const char of normalized) {
+    current += char;
+    if (current.length < limit) continue;
+    const breakAt = char === " " ? current.length : current.lastIndexOf(" ");
+    if (char === " " || (breakAt > limit * 0.6 && breakAt < limit)) {
+      lines.push(current.slice(0, breakAt).trim());
+      current = current.slice(breakAt).trim();
+    } else {
+      lines.push(current.trim());
+      current = "";
+    }
+  }
+  if (current.trim()) lines.push(current.trim());
+  return lines.slice(0, 3);
+}
+
+function drawSubtitle(
+  context: CanvasRenderingContext2D,
+  text: string,
+  width: number,
+  height: number,
+): void {
+  const fontSize = Math.max(18, Math.round(height * 0.046));
+  const lines = buildNodeFlowSubtitleLines(text, Math.floor((width * 0.86) / fontSize));
+  if (lines.length === 0) return;
+  context.save();
+  context.font = `600 ${fontSize}px "PingFang SC", "Songti SC", "Noto Sans SC", sans-serif`;
+  context.textAlign = "center";
+  context.textBaseline = "alphabetic";
+  context.lineWidth = Math.max(2, Math.round(fontSize / 8));
+  context.strokeStyle = "rgba(0, 0, 0, 0.86)";
+  context.fillStyle = "rgba(255, 255, 255, 0.97)";
+  const lineHeight = Math.round(fontSize * 1.35);
+  const bottom = height - Math.round(height * 0.075);
+  lines.forEach((line, index) => {
+    const y = bottom - (lines.length - 1 - index) * lineHeight;
+    context.strokeText(line, width / 2, y);
+    context.fillText(line, width / 2, y);
+  });
+  context.restore();
+}
+
+/** Realtime MediaRecorder fallback used when WebCodecs H.264/AAC is unavailable. */
+export async function exportNodeFlowTimelineFilmWebm(
+  plan: NodeFlowTimelinePlan,
+  onProgress?: (progress: NodeFlowFilmExportProgress) => void,
+): Promise<NodeFlowFilmExportResult> {
+  const shots = plan.shots.filter(
+    (shot) => Boolean(shot.mediaUrl) && shot.trimEnd > shot.trimStart,
+  );
+  if (shots.length === 0)
+    throw new Error("timeline export needs at least one generated video shot");
+  if (typeof MediaRecorder === "undefined" || typeof HTMLCanvasElement === "undefined") {
+    throw new Error("this browser does not support client-side video export");
+  }
+  const totalSeconds = shots.reduce(
+    (total, shot) => total + Math.max(0, shot.trimEnd - shot.trimStart),
+    0,
+  );
+  const emit = (progress: NodeFlowFilmExportProgress) => onProgress?.(progress);
+
+  // Create and resume the audio context synchronously inside the click gesture; if this waited until
+  // after the clip loads, Chrome would see no user activation and leave the context suspended.
+  const AudioContextClass =
+    window.AudioContext ??
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioContextClass) throw new Error("this browser does not support audio mixing");
+  const audioContext = new AudioContextClass();
+  await Promise.race([
+    audioContext.resume().catch(() => undefined),
+    new Promise((resolve) => setTimeout(resolve, 1500)),
+  ]);
+
+  // Phase 1: load every clip's video metadata and decoded audio before recording starts.
+  const loaded: LoadedShot[] = [];
+  for (const [index, shot] of shots.entries()) {
+    emit({
+      phase: "loading",
+      completedSeconds: 0,
+      totalSeconds,
+      shotIndex: index + 1,
+      shotCount: shots.length,
+    });
+    const video = await loadVideo(shot.mediaUrl!);
+    const trim = resolveNodeFlowFilmTrim(shot.trimStart, shot.trimEnd, video.duration);
+    const audio = await loadShotAudio(shot.mediaUrl!);
+    const voiceover = await loadVoiceover(shot.voiceoverUrl);
+    video.pause();
+    loaded.push({ video, audio, trim, narration: shot.narration, voiceover });
+  }
+  const first = loaded[0]!;
+  const width = first.video.videoWidth > 0 ? first.video.videoWidth : DEFAULT_WIDTH;
+  const height = first.video.videoHeight > 0 ? first.video.videoHeight : DEFAULT_HEIGHT;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("could not create the export canvas");
+  context.fillStyle = "#000";
+  context.fillRect(0, 0, width, height);
+
+  const audioDestination = audioContext.createMediaStreamDestination();
+  const renderStart = audioContext.currentTime + 0.25;
+
+  // Phase 2: mix shot ambience + music once, then play it on the recording timeline.
+  if (hasFilmAudio(loaded, plan.audio)) {
+    const mixed = await mixNodeFlowFilmAudio(
+      loaded,
+      totalSeconds,
+      plan.transition,
+      plan.audio,
+      getNodeFlowTimelineSubtitleCues(plan),
+    );
+    const mixedSource = audioContext.createBufferSource();
+    mixedSource.buffer = mixed;
+    mixedSource.connect(audioDestination);
+    mixedSource.start(renderStart);
+  }
+
+  const canvasStream = canvas.captureStream(OUTPUT_FPS);
+  const stream = new MediaStream([
+    ...canvasStream.getVideoTracks(),
+    ...audioDestination.stream.getAudioTracks(),
+  ]);
+  const mimeType = pickMimeType();
+  const chunks: Blob[] = [];
+  const recorder = new MediaRecorder(stream, {
+    mimeType,
+    videoBitsPerSecond: VIDEO_BITS_PER_SECOND,
+  });
+  recorder.ondataavailable = (event) => {
+    if (event.data.size > 0) chunks.push(event.data);
+  };
+  const stopped = new Promise<void>((resolve) => {
+    recorder.onstop = () => resolve();
+  });
+  recorder.start(500);
+  await new Promise((resolve) =>
+    setTimeout(resolve, Math.max(0, (renderStart - audioContext.currentTime) * 1000)),
+  );
+
+  try {
+    // Phase 3: play each muted clip (autoplay-safe; audio is already scheduled) into the canvas.
+    let elapsedTotal = 0;
+    for (const [index, shot] of loaded.entries()) {
+      emit({
+        phase: "rendering",
+        completedSeconds: elapsedTotal,
+        totalSeconds,
+        shotIndex: index + 1,
+        shotCount: loaded.length,
+      });
+      const video = shot.video;
+      // Force the clip to fetch frame data: metadata alone leaves readyState 1, and seeking to 0 is
+      // a no-op, so nudge currentTime before waiting for the seek. Playback is best-effort; the
+      // render loop is wall-clock driven, so a blocked play() still yields a (static) shot frame.
+      const nudge = shot.trim.start === 0 ? 0.001 : shot.trim.start;
+      video.currentTime = Math.min(nudge, Math.max(0, video.duration - 0.01));
+      await Promise.race([
+        waitForEvent(video, "seeked", "error").catch(() => undefined),
+        new Promise((resolve) => setTimeout(resolve, 2500)),
+      ]);
+      await Promise.race([
+        video.play().catch(() => undefined),
+        new Promise((resolve) => setTimeout(resolve, 2500)),
+      ]);
+      const shotStartedAt = performance.now();
+      const shotDurationMs = shot.trim.duration * 1000;
+      await new Promise<void>((resolve) => {
+        const renderFrame = () => {
+          const elapsed = performance.now() - shotStartedAt;
+          const shotProgress = Math.min(1, elapsed / shotDurationMs);
+          drawCover(context, video, width, height);
+          drawSubtitle(context, shot.narration, width, height);
+          if (plan.transition === "fade") {
+            const fadeIn = Math.max(0, 1 - elapsed / (FADE_SECONDS * 1000));
+            const fadeOut = Math.max(0, 1 - (shotDurationMs - elapsed) / (FADE_SECONDS * 1000));
+            const blackAlpha = Math.max(fadeIn, fadeOut);
+            if (blackAlpha > 0) {
+              context.fillStyle = `rgba(0,0,0,${blackAlpha})`;
+              context.fillRect(0, 0, width, height);
+            }
+          }
+          emit({
+            phase: "rendering",
+            completedSeconds: Math.min(
+              totalSeconds,
+              elapsedTotal + shotProgress * shot.trim.duration,
+            ),
+            totalSeconds,
+            shotIndex: index + 1,
+            shotCount: loaded.length,
+          });
+          if (elapsed >= shotDurationMs || video.ended) {
+            video.pause();
+            resolve();
+            return;
+          }
+          // Use a timer rather than rAF: canvas capture must keep producing frames even when the
+          // browser throttles animation frames for an occluded/background window.
+          setTimeout(renderFrame, 16);
+        };
+        setTimeout(renderFrame, 0);
+      });
+      elapsedTotal += shot.trim.duration;
+    }
+    const remainingMs = renderStart + totalSeconds - audioContext.currentTime;
+    if (remainingMs > 0) await new Promise((resolve) => setTimeout(resolve, remainingMs * 1000));
+    recorder.stop();
+    await stopped;
+  } catch (error) {
+    if (recorder.state !== "inactive") recorder.stop();
+    throw error;
+  } finally {
+    loaded.forEach((shot) => {
+      shot.video.pause();
+    });
+    canvasStream.getTracks().forEach((track) => {
+      track.stop();
+    });
+    void audioContext.close();
+  }
+  const blob = new Blob(chunks, { type: mimeType });
+  emit({
+    phase: "done",
+    completedSeconds: totalSeconds,
+    totalSeconds,
+    shotIndex: shots.length,
+    shotCount: shots.length,
+  });
+  return {
+    blob,
+    mimeType,
+    durationSeconds: totalSeconds,
+    width,
+    height,
+  };
+}
+
+export function canExportNodeFlowFilmMp4(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof VideoEncoder !== "undefined" &&
+    typeof AudioEncoder !== "undefined" &&
+    typeof VideoFrame !== "undefined" &&
+    typeof AudioData !== "undefined" &&
+    typeof OfflineAudioContext !== "undefined"
+  );
+}
+
+/**
+ * Deterministic MP4 export: WebCodecs encodes H.264 video and AAC audio, mp4-muxer writes a single
+ * fast-start MP4. Video frames are sampled from realtime muted playback (timer-driven so occluded
+ * windows still progress) but stamped at exact 1/30s intervals, so output timing is independent of
+ * browser throttling.
+ */
+async function exportNodeFlowTimelineFilmMp4(
+  plan: NodeFlowTimelinePlan,
+  onProgress?: (progress: NodeFlowFilmExportProgress) => void,
+): Promise<NodeFlowFilmExportResult> {
+  const shots = plan.shots.filter(
+    (shot) => Boolean(shot.mediaUrl) && shot.trimEnd > shot.trimStart,
+  );
+  if (shots.length === 0)
+    throw new Error("timeline export needs at least one generated video shot");
+  const planSeconds = shots.reduce(
+    (total, shot) => total + Math.max(0, shot.trimEnd - shot.trimStart),
+    0,
+  );
+  const emit = (progress: NodeFlowFilmExportProgress) => onProgress?.(progress);
+  emit({
+    phase: "loading",
+    completedSeconds: 0,
+    totalSeconds: planSeconds,
+    shotIndex: 0,
+    shotCount: shots.length,
+  });
+
+  const loaded: LoadedShot[] = [];
+  for (const [index, shot] of shots.entries()) {
+    emit({
+      phase: "loading",
+      completedSeconds: 0,
+      totalSeconds: planSeconds,
+      shotIndex: index + 1,
+      shotCount: shots.length,
+    });
+    const video = await loadVideo(shot.mediaUrl!);
+    const trim = resolveNodeFlowFilmTrim(shot.trimStart, shot.trimEnd, video.duration);
+    const audio = await loadShotAudio(shot.mediaUrl!);
+    const voiceover = await loadVoiceover(shot.voiceoverUrl);
+    video.pause();
+    loaded.push({ video, audio, trim, narration: shot.narration, voiceover });
+  }
+  const width = loaded[0]!.video.videoWidth > 0 ? loaded[0]!.video.videoWidth : DEFAULT_WIDTH;
+  const height = loaded[0]!.video.videoHeight > 0 ? loaded[0]!.video.videoHeight : DEFAULT_HEIGHT;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("could not create the export canvas");
+  context.fillStyle = "#000";
+  context.fillRect(0, 0, width, height);
+  // Clamp-based total: a trimmed out-point may exceed the real clip by up to 0.5s in the UI.
+  const totalSeconds = loaded.reduce((total, shot) => total + shot.trim.duration, 0);
+  const hasAudio = hasFilmAudio(loaded, plan.audio);
+  emit({
+    phase: "loading",
+    completedSeconds: 0,
+    totalSeconds,
+    shotIndex: shots.length,
+    shotCount: shots.length,
+  });
+
+  const videoConfig = await findNodeFlowFilmAvcConfig(width, height);
+  if (!videoConfig || (hasAudio && !(await AudioEncoder.isConfigSupported(AAC_CONFIG)).supported)) {
+    throw new DOMException("This browser cannot encode the film as MP4", "NotSupportedError");
+  }
+
+  const target = new ArrayBufferTarget();
+  const muxer = new Muxer({
+    target,
+    video: { codec: "avc", width, height, frameRate: OUTPUT_FPS },
+    ...(hasAudio
+      ? { audio: { codec: "aac" as const, numberOfChannels: 2, sampleRate: 48_000 } }
+      : {}),
+    fastStart: "in-memory",
+  });
+  let encoderError: Error | null = null;
+  const videoEncoder = new VideoEncoder({
+    output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+    error: (error) => {
+      encoderError = error instanceof Error ? error : new Error(String(error));
+    },
+  });
+  try {
+    videoEncoder.configure(videoConfig);
+    // Encode audio first: a faster-than-realtime track that needs no rendering loop.
+    if (hasAudio) {
+      const mixed = await mixNodeFlowFilmAudio(
+        loaded,
+        totalSeconds,
+        plan.transition,
+        plan.audio,
+        getNodeFlowTimelineSubtitleCues(plan),
+      );
+      const audioEncoder = new AudioEncoder({
+        output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+        error: (error) => {
+          encoderError = error instanceof Error ? error : new Error(String(error));
+        },
+      });
+      audioEncoder.configure(AAC_CONFIG);
+      const framesPerChunk = 1024;
+      for (let start = 0; start < mixed.length; start += framesPerChunk) {
+        if (encoderError) throw encoderError;
+        const frames = Math.min(framesPerChunk, mixed.length - start);
+        const planar = new Float32Array(frames * 2);
+        planar.set(mixed.getChannelData(0).subarray(start, start + frames), 0);
+        planar.set(mixed.getChannelData(1).subarray(start, start + frames), frames);
+        const audioData = new AudioData({
+          format: "f32-planar",
+          sampleRate: 48_000,
+          numberOfFrames: frames,
+          numberOfChannels: 2,
+          timestamp: Math.round((start / 48_000) * 1_000_000),
+          data: planar,
+        });
+        audioEncoder.encode(audioData);
+        audioData.close();
+      }
+      await audioEncoder.flush();
+      audioEncoder.close();
+    }
+
+    let frameIndex = 0;
+    const totalFrames = Math.round(totalSeconds * OUTPUT_FPS);
+    for (const [index, shot] of loaded.entries()) {
+      const video = shot.video;
+      video.muted = true;
+      const nudge = shot.trim.start === 0 ? 0.001 : shot.trim.start;
+      video.currentTime = Math.min(nudge, Math.max(0, video.duration - 0.01));
+      await Promise.race([
+        waitForEvent(video, "seeked", "error").catch(() => undefined),
+        new Promise((resolve) => setTimeout(resolve, 2500)),
+      ]);
+      await Promise.race([
+        video.play().catch(() => undefined),
+        new Promise((resolve) => setTimeout(resolve, 2500)),
+      ]);
+      const shotFrames = Math.max(1, Math.round(shot.trim.duration * OUTPUT_FPS));
+      const shotStartedAt = performance.now();
+      await new Promise<void>((resolve) => {
+        let encodedFrames = 0;
+        const tick = () => {
+          if (encoderError) {
+            resolve();
+            return;
+          }
+          drawCover(context, video, width, height);
+          drawSubtitle(context, shot.narration, width, height);
+          const elapsed = performance.now() - shotStartedAt;
+          if (plan.transition === "fade") {
+            const fadeIn = Math.max(0, 1 - elapsed / (FADE_SECONDS * 1000));
+            const fadeOut = Math.max(
+              0,
+              1 - (shot.trim.duration * 1000 - elapsed) / (FADE_SECONDS * 1000),
+            );
+            const blackAlpha = Math.max(fadeIn, fadeOut);
+            if (blackAlpha > 0) {
+              context.fillStyle = `rgba(0,0,0,${blackAlpha})`;
+              context.fillRect(0, 0, width, height);
+            }
+          }
+          const dueFrames = Math.min(shotFrames, Math.floor((elapsed / 1000) * OUTPUT_FPS) + 1);
+          while (encodedFrames < dueFrames) {
+            const frame = new VideoFrame(canvas, {
+              timestamp: Math.round((frameIndex / OUTPUT_FPS) * 1_000_000),
+              duration: Math.round(1_000_000 / OUTPUT_FPS),
+            });
+            videoEncoder.encode(frame, { keyFrame: frameIndex % (OUTPUT_FPS * 2) === 0 });
+            frame.close();
+            encodedFrames += 1;
+            frameIndex += 1;
+          }
+          emit({
+            phase: "rendering",
+            completedSeconds: Math.min(totalSeconds, frameIndex / OUTPUT_FPS),
+            totalSeconds,
+            shotIndex: index + 1,
+            shotCount: loaded.length,
+          });
+          if (encodedFrames >= shotFrames) {
+            resolve();
+            return;
+          }
+          setTimeout(tick, 4);
+        };
+        setTimeout(tick, 4);
+      });
+      if (encoderError) throw encoderError;
+      video.pause();
+    }
+    while (frameIndex < totalFrames) {
+      const frame = new VideoFrame(canvas, {
+        timestamp: Math.round((frameIndex / OUTPUT_FPS) * 1_000_000),
+        duration: Math.round(1_000_000 / OUTPUT_FPS),
+      });
+      videoEncoder.encode(frame, { keyFrame: false });
+      frame.close();
+      frameIndex += 1;
+    }
+    await videoEncoder.flush();
+    if (encoderError) throw encoderError;
+    videoEncoder.close();
+    muxer.finalize();
+    const blob = new Blob([target.buffer], { type: "video/mp4" });
+    emit({
+      phase: "done",
+      completedSeconds: totalSeconds,
+      totalSeconds,
+      shotIndex: shots.length,
+      shotCount: shots.length,
+    });
+    return { blob, mimeType: "video/mp4", durationSeconds: totalSeconds, width, height };
+  } catch (error) {
+    try {
+      if (videoEncoder.state !== "closed") videoEncoder.close();
+    } catch {}
+    throw error;
+  } finally {
+    loaded.forEach((shot) => {
+      shot.video.pause();
+    });
+  }
+}
+
+/** Export the timeline to a single file: MP4 via WebCodecs when available, WebM fallback otherwise. */
+export async function exportNodeFlowTimelineFilm(
+  plan: NodeFlowTimelinePlan,
+  onProgress?: (progress: NodeFlowFilmExportProgress) => void,
+): Promise<NodeFlowFilmExportResult> {
+  if (canExportNodeFlowFilmMp4()) {
+    try {
+      return await exportNodeFlowTimelineFilmMp4(plan, onProgress);
+    } catch (error) {
+      // A codec/config failure should degrade to MediaRecorder instead of failing the export.
+      if (!(error instanceof Error) || error.name !== "NotSupportedError") throw error;
+    }
+  }
+  return exportNodeFlowTimelineFilmWebm(plan, onProgress);
+}

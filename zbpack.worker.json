@@ -1,0 +1,6 @@
+{
+  "app_dir": "apps/worker",
+  "build_command": "cd ../.. && NODE_ENV=development pnpm install && pnpm build --filter=@repo/shared && pnpm build --filter=@repo/worker",
+  "start_command": "NODE_ENV=production pnpm start",
+  "watch_paths": ["apps/worker/**", "apps/api/src/**", "packages/shared/**"]
+}

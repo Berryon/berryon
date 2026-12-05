@@ -1,0 +1,73 @@
+/* OR13 node pin colors: shared by the node title badge and the context-menu swatches. */
+.node-flow-canvas .nf-pin-yellow {
+  --nf-pin-color: #f5d90a;
+}
+.node-flow-canvas .nf-pin-blue {
+  --nf-pin-color: #57a6ff;
+}
+.node-flow-canvas .nf-pin-green {
+  --nf-pin-color: #3fdd8b;
+}
+.node-flow-canvas .nf-pin-pink {
+  --nf-pin-color: #ff7ab8;
+}
+.node-flow-canvas .nf-pin-purple {
+  --nf-pin-color: #b08bff;
+}
+.node-flow-canvas .nf-pin-orange {
+  --nf-pin-color: #ff9e4a;
+}
+
+/* Read-only color marker inside the node title header; never a click/drag target. */
+.node-flow-canvas .nf-pin-badge {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  flex: none;
+  border-radius: 999px;
+  background: var(--nf-pin-color);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 35%);
+  pointer-events: none;
+}
+
+/* The pin group grows the node context menu; let it use the viewport instead of scrolling early. */
+.node-flow-canvas .nf-menu-context .nf-menu-context-content {
+  max-height: min(calc(100vh - 28px), 660px);
+}
+
+/* Pin rows in the node context menu: compact two-column color swatches + clear row. */
+.node-flow-canvas .nf-menu-pin-label {
+  padding: 6px 12px 2px;
+  color: #7a7a7a;
+  font-size: 12px;
+  line-height: 16px;
+}
+.node-flow-canvas .nf-menu-pin-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+}
+.node-flow-canvas .nf-menu-context .nf-menu-pin-row {
+  height: 34px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.node-flow-canvas .nf-pin-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--nf-pin-color);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 30%);
+}
+
+/* OR13: the row of the persisted pin color ends in a check without growing the 34px pin row. */
+.node-flow-canvas .nf-menu-pin-check {
+  flex: none;
+  margin-left: auto;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1;
+}

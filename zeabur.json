@@ -1,0 +1,36 @@
+{
+  "$schema": "https://zeabur.com/schema.json",
+  "name": "berryon",
+  "services": [
+    {
+      "name": "api",
+      "type": "nodejs",
+      "root_directory": "apps/api",
+      "build_command": "cd ../.. && NODE_ENV=development pnpm install && pnpm build --filter=@repo/shared && pnpm build --filter=@repo/api",
+      "start_command": "export NODE_ENV=production && pnpm db:migrate && pnpm start",
+      "port": 3000,
+      "watch_paths": ["apps/api/**", "packages/shared/**"],
+      "env": {
+        "NODE_ENV": "production"
+      }
+    },
+    {
+      "name": "web",
+      "type": "static",
+      "root_directory": "apps/web",
+      "build_command": "cd ../.. && NODE_ENV=development pnpm install && pnpm build --filter=@repo/shared && pnpm build --filter=@repo/api && WEB_ASSET_BASE_URL=https://assets.berryon.ai/web-assets/ pnpm --filter=@repo/web build && pnpm --filter=@repo/api exec tsx scripts/publish-web-assets.ts",
+      "output_directory": "build/client",
+      "watch_paths": [
+        "apps/web/**",
+        "packages/shared/**",
+        "apps/api/src/client.ts",
+        "apps/api/src/lib/r2.ts",
+        "apps/api/scripts/publish-web-assets.ts",
+        "zeabur.json",
+        "zbpack.web.json",
+        "package.json",
+        "pnpm-lock.yaml"
+      ]
+    }
+  ]
+}

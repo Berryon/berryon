@@ -1,0 +1,103 @@
+{
+  "id": "skincare-reflections",
+  "title": "Skincare on a reflective set",
+  "category": "Product still life",
+  "source": "/seedream-layerize/examples/skincare-reflections/source.webp",
+  "sourceWidth": 1800,
+  "sourceHeight": 1800,
+  "outputWidth": 1024,
+  "outputHeight": 1024,
+  "layerCount": 7,
+  "sourceCredit": "Ela De Pure",
+  "sourceCreditUrl": "https://unsplash.com/@eladepure",
+  "sourceLicense": "Unsplash License",
+  "sourcePage": "https://unsplash.com/photos/skincare-products-and-sunglasses-on-a-reflective-surface-RiVJ2RVnoDM",
+  "requestId": "01a000bc-955d-7b72-aa34-f85ad3268529",
+  "generatedAt": "2026-08-14T14:47:46.792Z",
+  "layers": [
+    {
+      "src": "/seedream-layerize/examples/skincare-reflections/layer-01.webp",
+      "name": "Layer 1",
+      "description": "Editable transparent image layer",
+      "zIndex": 0,
+      "width": 1024,
+      "height": 1024,
+      "boundingBox": {
+        "absolute": [0, 0, 1024, 1024],
+        "normalized": [0, 0, 1, 1]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/skincare-reflections/layer-02.webp",
+      "name": "Red Velvet Curtain Background",
+      "description": "Extract the full red pleated velvet curtain background, exclude all foreground objects placed in front of it.",
+      "zIndex": 1,
+      "width": 1120,
+      "height": 763,
+      "boundingBox": {
+        "absolute": [0, 0, 1024, 697],
+        "normalized": [0, 0, 999, 680]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/skincare-reflections/layer-03.webp",
+      "name": "Polished Marble Table Surface",
+      "description": "Extract the full dark polished marble table top, exclude all objects placed on top of the surface.",
+      "zIndex": 2,
+      "width": 1488,
+      "height": 474,
+      "boundingBox": {
+        "absolute": [0, 698, 1024, 1024],
+        "normalized": [0, 682, 999, 999]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/skincare-reflections/layer-04.webp",
+      "name": "Tinted Sunglasses",
+      "description": "Extract the partial metal frame tinted sunglasses placed behind the right skincare bottle, exclude all other surrounding elements.",
+      "zIndex": 3,
+      "width": 1135,
+      "height": 438,
+      "boundingBox": {
+        "absolute": [656, 639, 1024, 780],
+        "normalized": [641, 624, 999, 761]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/skincare-reflections/layer-05.webp",
+      "name": "Niacinamide Serum Bottle",
+      "description": "Extract the complete Ela De Pure Niacinamide 12% + Zinc 2% dropper serum bottle, exclude all other surrounding elements.",
+      "zIndex": 4,
+      "width": 402,
+      "height": 1028,
+      "boundingBox": {
+        "absolute": [278, 426, 424, 800],
+        "normalized": [271, 416, 413, 780]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/skincare-reflections/layer-06.webp",
+      "name": "Rosehip Oil Bottle",
+      "description": "Extract the complete Ela De Pure Rosehip Oil dropper serum bottle, exclude all other surrounding elements.",
+      "zIndex": 5,
+      "width": 388,
+      "height": 992,
+      "boundingBox": {
+        "absolute": [672, 426, 819, 800],
+        "normalized": [656, 416, 799, 780]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/skincare-reflections/layer-07.webp",
+      "name": "Shea Butter Cream Jar",
+      "description": "Extract the complete Ela De Pure Shea Butter cream jar, exclude all other surrounding elements.",
+      "zIndex": 6,
+      "width": 763,
+      "height": 801,
+      "boundingBox": {
+        "absolute": [433, 567, 662, 807],
+        "normalized": [423, 554, 646, 787]
+      }
+    }
+  ]
+}

@@ -1,0 +1,737 @@
+/* Top scroll-progress hairline using native CSS Scroll-Driven Animations
+   with strict prefers-reduced-motion and @supports feature guards. */
+.home-scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  height: 2px;
+  width: 100%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    hsl(var(--marketing-accent) / 0.35),
+    hsl(var(--marketing-accent))
+  );
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    @keyframes home-grow-scroll-progress {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    .home-scroll-progress {
+      opacity: 1;
+      animation: home-grow-scroll-progress auto linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+
+/* Clean, tight grotesque display typography (Bricolage Grotesque on Latin, PingFang/Noto Sans on CJK). */
+.home-display-heading {
+  font-family: "Bricolage Grotesque", "Inter", var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+:lang(zh) .home-display-heading,
+:lang(ja) .home-display-heading,
+:lang(ko) .home-display-heading {
+  font-family:
+    "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Apple SD Gothic Neo", ui-sans-serif,
+    system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-wrap: pretty;
+}
+
+/* Pure, quiet obsidian Void stage embedded cleanly inside warm paper */
+.story-stage-surface {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 28px 80px -28px rgba(18, 16, 12, 0.42);
+}
+
+.story-stage-grid {
+  background-color: #0a0b0d;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Act 4: objects lift off the empty desk as separate alpha layers */
+.story-kv-desk-plane {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+}
+
+.story-kv-obj-plane img {
+  filter: drop-shadow(0 22px 22px rgba(0, 0, 0, 0.7));
+}
+
+.story-kv-l5 img {
+  filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.6))
+    drop-shadow(0 0 1px hsl(var(--marketing-accent-stage-soft) / 0.9));
+}
+
+.story-kv-thumb {
+  background: #1a1b20;
+}
+
+.story-kv-thumb-alpha {
+  background-color: #2a2b31;
+  background-image:
+    linear-gradient(45deg, #1d1e23 25%, transparent 25%),
+    linear-gradient(-45deg, #1d1e23 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #1d1e23 75%),
+    linear-gradient(-45deg, transparent 75%, #1d1e23 75%);
+  background-size: 8px 8px;
+  background-position:
+    0 0,
+    0 4px,
+    4px -4px,
+    -4px 0;
+}
+
+/* Step-mode visibility for mobile, SSR, and prefers-reduced-motion */
+.story-scene-root.is-step-mode .story-stage-layer {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.story-scene-root.is-step-mode[data-step-index="0"] .story-act-1,
+.story-scene-root.is-step-mode[data-step-index="1"] .story-act-2,
+.story-scene-root.is-step-mode[data-step-index="2"] .story-act-3,
+.story-scene-root.is-step-mode[data-step-index="3"] .story-act-4 {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Step-mode Act 4 shows the separated layers as a still frame */
+.story-scene-root.is-step-mode[data-step-index="3"] .story-kv-composite {
+  opacity: 0;
+}
+
+.story-scene-root.is-step-mode[data-step-index="3"] .story-kv-l1 {
+  opacity: 0.32;
+}
+
+.story-scene-root.is-step-mode[data-step-index="3"] .story-kv-l2 {
+  transform: translate(-30px, -8px) scale(1.05);
+}
+
+.story-scene-root.is-step-mode[data-step-index="3"] .story-kv-l3 {
+  transform: translate(28px, -6px) scale(1.05);
+}
+
+.story-scene-root.is-step-mode[data-step-index="3"] .story-kv-l4 {
+  transform: translate(24px, -20px) scale(1.05);
+}
+
+.story-scene-root.is-step-mode[data-step-index="3"] .story-kv-l5 {
+  transform: translateY(-26px) scale(1.08);
+}
+
+/* ── Infinite Spatial Canvas Finale ── */
+.home-canvas-board-shell {
+  position: relative;
+  border-radius: 1.5rem;
+  border: 1px solid rgba(20, 20, 22, 0.12);
+  background-color: #f9f8f5;
+  background-image: radial-gradient(rgba(20, 20, 22, 0.11) 1px, transparent 1px);
+  background-size: 20px 20px;
+  box-shadow:
+    0 32px 80px -34px rgba(20, 20, 22, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* Clips the opening zoom; sized to the board so narrow desktops still scroll the shell. */
+.home-canvas-viewport {
+  position: relative;
+  width: max-content;
+  min-width: 100%;
+  overflow: hidden;
+}
+
+.home-canvas-surface {
+  position: relative;
+  height: 752px;
+  width: 1320px;
+  margin: 0 auto;
+  overflow: hidden;
+  user-select: none;
+}
+
+.home-canvas-wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.home-canvas-group-frame {
+  position: absolute;
+  border: 1px dashed rgba(20, 20, 22, 0.14);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.34);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.home-canvas-group-label {
+  position: absolute;
+  top: -22px;
+  left: 6px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  color: #6b6963;
+  white-space: nowrap;
+}
+
+.home-canvas-node {
+  position: absolute;
+  left: var(--node-x);
+  top: var(--node-y);
+  width: var(--node-w);
+  transform: translate3d(var(--node-tx, 0px), var(--node-ty, 0px), 0);
+  background: #ffffff;
+  border: 1px solid rgba(20, 20, 22, 0.11);
+  border-radius: 14px;
+  padding: 8px;
+  box-shadow: 0 14px 32px -18px rgba(20, 20, 22, 0.28);
+  cursor: grab;
+  z-index: 5;
+  touch-action: none;
+  transition:
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.home-canvas-node:hover {
+  border-color: hsl(var(--marketing-accent-stage) / 0.5);
+  box-shadow: 0 20px 42px -18px rgba(20, 20, 22, 0.36);
+}
+
+.home-canvas-node.is-dragging {
+  cursor: grabbing;
+  border-color: hsl(var(--marketing-accent));
+  box-shadow: 0 28px 60px -18px rgba(20, 20, 22, 0.44);
+}
+
+.home-canvas-node.is-selected {
+  border-color: hsl(var(--marketing-accent));
+  box-shadow:
+    0 0 0 2px hsl(var(--marketing-accent-stage) / 0.18),
+    0 18px 38px -18px rgba(20, 20, 22, 0.34);
+}
+
+.home-canvas-node.is-draft {
+  opacity: 0.9;
+}
+
+.home-canvas-node img,
+.home-canvas-node video {
+  pointer-events: none;
+}
+
+.home-canvas-node-cap {
+  margin-top: 6px;
+  padding: 0 2px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  color: #666560;
+}
+
+.home-canvas-node-cap strong {
+  color: #141416;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 10.5px;
+}
+
+/* Narrow nodes wrap the tag under the title instead of breaking either one mid-phrase. */
+.home-canvas-node-cap {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
+.home-canvas-node-cap > span {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.home-canvas-alpha-checker {
+  background-color: #eeece7;
+  background-image:
+    linear-gradient(45deg, #dfddd7 25%, transparent 25%),
+    linear-gradient(-45deg, #dfddd7 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #dfddd7 75%),
+    linear-gradient(-45deg, transparent 75%, #dfddd7 75%);
+  background-size: 10px 10px;
+  background-position:
+    0 0,
+    0 5px,
+    5px -5px,
+    -5px 0;
+}
+
+.home-canvas-dock {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(20, 20, 22, 0.92);
+  color: #f4f4f5;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 7px 14px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 18px 42px -12px rgba(0, 0, 0, 0.45);
+  z-index: 40;
+  white-space: nowrap;
+}
+
+/* Precision model strip */
+.home-model-marquee {
+  overflow-x: auto;
+  margin-top: 1rem;
+  border-block: 1px solid rgba(26, 26, 26, 0.08);
+  padding-block: 1.35rem;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+
+.home-model-marquee:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+.home-model-marquee-group {
+  display: flex;
+  width: max-content;
+  align-items: center;
+  gap: 3rem;
+  padding-inline: 1.5rem;
+}
+
+.home-model-marquee-item {
+  display: flex;
+  min-width: 9.5rem;
+  flex: none;
+  align-items: center;
+  gap: 0.7rem;
+  color: rgba(26, 26, 26, 0.56);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: color 180ms ease;
+}
+
+.home-model-marquee-item:hover {
+  color: rgba(26, 26, 26, 0.92);
+}
+
+/* Quiet architectural Bento cards */
+.home-bento-card {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.home-bento-card:hover {
+  border-color: rgba(26, 26, 26, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 20px 44px -30px rgba(26, 26, 26, 0.2);
+}
+
+.home-layer-checker,
+.transparent-checkerboard {
+  background-color: #f4f4f4;
+  background-image:
+    linear-gradient(45deg, #dedede 25%, transparent 25%),
+    linear-gradient(-45deg, #dedede 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #dedede 75%),
+    linear-gradient(-45deg, transparent 75%, #dedede 75%);
+  background-position:
+    0 0,
+    0 8px,
+    8px -8px,
+    -8px 0;
+  background-size: 16px 16px;
+}
+
+@media (max-width: 1023px) {
+  .home-canvas-viewport {
+    width: auto;
+  }
+
+  .home-canvas-surface {
+    height: auto;
+    width: 100%;
+    padding: 18px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .home-canvas-wires,
+  .home-canvas-group-frame,
+  .home-canvas-dock {
+    display: none;
+  }
+
+  .home-canvas-node {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+    transform: none;
+    cursor: default;
+  }
+
+  .home-model-marquee-group {
+    gap: 2rem;
+  }
+
+  .home-model-marquee-item {
+    min-width: 8.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-scene-root.is-step-mode .story-stage-layer,
+  .home-bento-card,
+  .home-model-marquee-item,
+  .home-canvas-node {
+    transition: none;
+  }
+}
+
+/* ── Atmospheric Shader Fallbacks & Canvas Showcase Animations ── */
+.shader-atmosphere-fallback--hero-light {
+  background:
+    radial-gradient(ellipse 75% 58% at 50% 4%, rgba(231, 195, 145, 0.42), transparent 72%),
+    radial-gradient(ellipse 46% 50% at 86% 24%, rgba(196, 214, 236, 0.34), transparent 70%),
+    radial-gradient(ellipse 48% 52% at 14% 28%, rgba(243, 223, 190, 0.36), transparent 70%), #f7f6f4;
+}
+
+.shader-atmosphere-fallback--cinema-dark {
+  background:
+    radial-gradient(ellipse 68% 42% at 18% 12%, rgba(24, 42, 92, 0.58), transparent 68%),
+    radial-gradient(ellipse 56% 38% at 84% 46%, rgba(112, 62, 24, 0.36), transparent 68%),
+    radial-gradient(ellipse 62% 40% at 32% 84%, rgba(22, 38, 76, 0.5), transparent 68%), #07080b;
+}
+
+.shader-atmosphere-canvas > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.home-canvas-dot-grid {
+  background-color: #0b0c10;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.085) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.canvas-stage-frame {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 32px 90px -36px rgba(0, 0, 0, 0.9);
+  transition:
+    border-color 260ms ease,
+    box-shadow 260ms ease;
+}
+
+.canvas-stage-frame:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Hero Live Canvas Stage beats */
+.home-hero-beat {
+  opacity: 0;
+  transform: scale(0.975) translateY(8px);
+  pointer-events: none;
+  transition:
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-hero-beat.is-active {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  pointer-events: auto;
+}
+
+.hero-layer-desk {
+  opacity: 0.36;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.hero-layer-book {
+  transform: translate3d(-26px, -6px, 0) scale(1.03);
+  filter: drop-shadow(0 18px 20px rgba(0, 0, 0, 0.65));
+}
+.hero-layer-coffee {
+  transform: translate3d(26px, -4px, 0) scale(1.03);
+  filter: drop-shadow(0 18px 20px rgba(0, 0, 0, 0.65));
+}
+.hero-layer-player {
+  transform: translate3d(22px, -20px, 0) scale(1.04);
+  filter: drop-shadow(0 20px 22px rgba(0, 0, 0, 0.7));
+}
+.hero-layer-mono {
+  transform: translate3d(0, -28px, 0) scale(1.07);
+  filter: drop-shadow(0 22px 24px rgba(0, 0, 0, 0.72))
+    drop-shadow(0 0 1px hsl(var(--marketing-accent-stage-soft) / 0.85));
+}
+
+/* Flowing SVG Connector Wire */
+@keyframes canvas-wire-march {
+  from {
+    stroke-dashoffset: 48;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.canvas-wire-dash {
+  animation: canvas-wire-march 2.4s linear infinite;
+}
+
+/* Gentle floating cards on the infinite canvas */
+@keyframes canvas-float-y {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+.canvas-float-slow {
+  animation: canvas-float-y 6.4s ease-in-out infinite;
+}
+
+.canvas-float-slow-delayed {
+  animation: canvas-float-y 6.4s ease-in-out 1.4s infinite;
+}
+
+/* Subtle cursor micro-orbit */
+@keyframes canvas-cursor-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  33% {
+    transform: translate3d(24px, -14px, 0);
+  }
+  66% {
+    transform: translate3d(-16px, 12px, 0);
+  }
+}
+
+.canvas-cursor-orbit {
+  animation: canvas-cursor-drift 7.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+/* Staggered subtle card breathing for Agent lookbook */
+@keyframes canvas-card-breathe {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+.canvas-stagger-card {
+  animation: canvas-card-breathe 5.5s ease-in-out infinite;
+}
+
+/* Smooth sweeping Remix / Remove-BG / 4x HD Restore curtain */
+@keyframes canvas-curtain-sweep {
+  0%,
+  12% {
+    clip-path: inset(0 78% 0 0);
+  }
+  44%,
+  56% {
+    clip-path: inset(0 14% 0 0);
+  }
+  88%,
+  100% {
+    clip-path: inset(0 78% 0 0);
+  }
+}
+
+@keyframes canvas-beam-sweep {
+  0%,
+  12% {
+    left: 22%;
+  }
+  44%,
+  56% {
+    left: 86%;
+  }
+  88%,
+  100% {
+    left: 22%;
+  }
+}
+
+.canvas-remix-curtain {
+  animation: canvas-curtain-sweep 5.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.canvas-remix-beam {
+  animation: canvas-beam-sweep 5.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+/* Annotation pin pulse */
+@keyframes canvas-pin-ring {
+  0% {
+    box-shadow: 0 0 0 0 hsl(var(--marketing-accent-stage) / 0.65);
+  }
+  70% {
+    box-shadow: 0 0 0 11px hsl(var(--marketing-accent-stage) / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 hsl(var(--marketing-accent-stage) / 0);
+  }
+}
+
+.canvas-pin-pulse {
+  animation: canvas-pin-ring 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Stage 5: Exploding Layer Decomposition positions */
+.decomp-rig.is-exploded .decomp-l1 {
+  opacity: 0.34;
+}
+.decomp-rig.is-exploded .decomp-l2 {
+  transform: translate3d(-26px, -6px, 0) scale(1.04);
+}
+.decomp-rig.is-exploded .decomp-l3 {
+  transform: translate3d(24px, -4px, 0) scale(1.04);
+}
+.decomp-rig.is-exploded .decomp-l4 {
+  transform: translate3d(20px, -18px, 0) scale(1.05);
+}
+.decomp-rig.is-exploded .decomp-l5 {
+  transform: translate3d(0, -26px, 0) scale(1.08);
+}
+
+/* Stage 5: Skincare 6-Layer Decomposition — cleanly clipped inside rounded frame, zero corner poke-out */
+.skincare-layer img {
+  filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.55));
+}
+
+.skincare-decomp-rig.is-exploded .skincare-l1 {
+  opacity: 0.56;
+}
+.skincare-decomp-rig.is-exploded .skincare-l2 {
+  opacity: 0.7;
+}
+.skincare-decomp-rig.is-exploded .skincare-l3 {
+  transform: translate3d(-4px, -7px, 0) scale(1.03);
+}
+.skincare-decomp-rig.is-exploded .skincare-l4 {
+  transform: translate3d(-5px, -12px, 0) scale(1.06);
+}
+.skincare-decomp-rig.is-exploded .skincare-l5 {
+  transform: translate3d(4px, -12px, 0) scale(1.06);
+}
+.skincare-decomp-rig.is-exploded .skincare-l6 {
+  transform: translate3d(0, -10px, 0) scale(1.07);
+}
+.skincare-decomp-rig.is-exploded .skincare-layer.is-highlighted {
+  opacity: 1;
+}
+
+/* Stage 6: Expand 1:1 -> 3:2 breathing frame */
+@keyframes canvas-expand-breathe {
+  0%,
+  100% {
+    width: 66.66%;
+    opacity: 0.95;
+  }
+  50% {
+    width: 94%;
+    opacity: 0.55;
+  }
+}
+
+.canvas-expand-frame {
+  animation: canvas-expand-breathe 4.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+/* Stage 7: Launch film synced audio equalizer */
+@keyframes canvas-eq-pulse {
+  0%,
+  100% {
+    height: 30%;
+  }
+  50% {
+    height: 100%;
+  }
+}
+
+.canvas-eq-bar {
+  height: 40%;
+  animation: canvas-eq-pulse 0.95s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas-wire-dash,
+  .canvas-float-slow,
+  .canvas-float-slow-delayed,
+  .canvas-cursor-orbit,
+  .canvas-stagger-card,
+  .canvas-remix-curtain,
+  .canvas-remix-beam,
+  .canvas-pin-pulse,
+  .canvas-expand-frame,
+  .canvas-eq-bar {
+    animation: none;
+  }
+
+  .canvas-remix-curtain {
+    clip-path: inset(0 45% 0 0);
+  }
+
+  .canvas-remix-beam {
+    left: 55%;
+  }
+
+  .home-hero-beat {
+    transition: none;
+  }
+}

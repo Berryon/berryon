@@ -1,0 +1,26 @@
+export const storyboardTable = {
+  untitled: "未命名分镜表",
+  empty: "暂无分镜数据",
+  totalCount: "共 {{count}} 个分镜",
+  columns: {
+    name: "分镜名称",
+    timeRange: "时点",
+    shotType: "景别",
+    cameraWork: "运镜",
+    soundEffect: "音效",
+    dialogue: "台词",
+    scene: "画面",
+  },
+  shotTypes: {
+    dash: "-",
+    "close-up": "特写",
+    medium: "中景",
+    wide: "远景",
+    aerial: "航拍",
+    pov: "主观",
+    "over-shoulder": "过肩",
+    extremeCloseUp: "极致特写",
+    panorama: "全景",
+    mediumCloseUp: "近景",
+  },
+} as const;

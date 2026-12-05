@@ -1,0 +1,24 @@
+{
+  "name": "@repo/generation-core",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "tsc",
+    "agent:eval:faults": "vitest run src/submission.test.ts --reporter=dot",
+    "lint": "biome check .",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.12",
+    "typescript": "7.0.2",
+    "vitest": "^4.1.11"
+  }
+}

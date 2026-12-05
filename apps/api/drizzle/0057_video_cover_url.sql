@@ -1,0 +1,1 @@
+ALTER TABLE "ai_images" ADD COLUMN "cover_r2_url" text;

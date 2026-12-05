@@ -1,0 +1,21 @@
+{
+  "name": "@repo/worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "tsx --import ./src/bootstrap.ts src/index.ts",
+    "test": "vitest run --exclude '**/dist/**'"
+  },
+  "dependencies": {
+    "dotenv": "^17.4.2",
+    "zod": "^4.5.4",
+    "tsx": "^4.23.13"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.3",
+    "typescript": "7.0.2",
+    "vitest": "^4.1.11"
+  }
+}

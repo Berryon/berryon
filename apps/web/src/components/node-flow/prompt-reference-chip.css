@@ -1,0 +1,196 @@
+.nf-prompt-reference {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: 4px;
+  height: 20px;
+  min-width: 24px;
+  max-width: 120px;
+  padding: 4px;
+  border-radius: 4px;
+  background: #333;
+  user-select: none;
+  cursor: default;
+}
+.nf-prompt-reference-image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 3px;
+  box-shadow:
+    0 4px 8px rgb(0 0 0 / 16%),
+    inset 0 0.5px 0 rgb(255 255 255 / 16%);
+}
+.nf-prompt-reference-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  object-fit: cover;
+}
+.nf-prompt-reference-image:has(> .nf-prompt-reference-fallback) {
+  overflow: visible;
+  border-radius: 0;
+  box-shadow: none;
+}
+.nf-prompt-reference-fallback {
+  width: 9px;
+  height: 9px;
+  color: #fff;
+}
+.nf-prompt-reference-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: rgb(255 255 255 / 60%);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  letter-spacing: -0.16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nf-prompt-reference[data-selected="true"] {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 40%);
+}
+.nf-prompt-reference-remove {
+  position: relative;
+  display: flex;
+  flex: 0 0 14px;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  opacity: 0.7;
+  cursor: pointer;
+  transition: opacity 150ms;
+}
+.nf-prompt-reference-remove::before {
+  position: absolute;
+  inset: -4px;
+  content: "";
+}
+.nf-prompt-reference-remove:hover {
+  background: transparent;
+  opacity: 1;
+}
+.nf-prompt-reference-remove > svg {
+  width: 10px;
+  height: 10px;
+}
+.nf-prompt-reference-actions {
+  position: absolute;
+  top: 100%;
+  right: 1px;
+  z-index: 1;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 1px;
+  padding-inline: 1px;
+  border-radius: 4px;
+  background: var(--nf-reference-action-bg, rgba(24, 24, 27, 0.92));
+}
+.nf-prompt-reference-move {
+  position: relative;
+  display: flex;
+  flex: 0 0 14px;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fff;
+  opacity: 0.7;
+  cursor: pointer;
+  transition: opacity 150ms;
+}
+.nf-prompt-reference-move::before {
+  position: absolute;
+  inset: -4px;
+  content: "";
+}
+.nf-prompt-reference-move:hover {
+  background: transparent;
+  opacity: 1;
+}
+.nf-prompt-reference-move > svg {
+  width: 10px;
+  height: 10px;
+}
+.nf-prompt-reference-popover {
+  z-index: 50;
+  width: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  transform-origin: center;
+}
+.nf-prompt-reference-popover[data-state="open"] {
+  animation: nf-prompt-reference-enter 150ms ease;
+}
+.nf-prompt-reference-popover[data-state="closed"] {
+  display: none;
+}
+.nf-prompt-reference-popover[data-side="top"] {
+  --nf-reference-enter-y: 8px;
+}
+.nf-prompt-reference-popover[data-side="bottom"] {
+  --nf-reference-enter-y: -8px;
+}
+.nf-prompt-reference-popover[data-side="left"] {
+  --nf-reference-enter-x: 8px;
+}
+.nf-prompt-reference-popover[data-side="right"] {
+  --nf-reference-enter-x: -8px;
+}
+@keyframes nf-prompt-reference-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--nf-reference-enter-x, 0), var(--nf-reference-enter-y, 0), 0)
+      scale3d(0.95, 0.95, 0.95) rotate(0);
+    filter: blur(0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nf-prompt-reference-popover[data-state="open"] {
+    animation: none;
+  }
+}
+.nf-prompt-reference-preview {
+  height: 100px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #000;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 50%);
+}
+.nf-prompt-reference-preview img {
+  display: block;
+  width: auto;
+  height: 100px;
+  object-fit: cover;
+}

@@ -1,0 +1,139 @@
+{
+  "id": "great-wave",
+  "title": "The Great Wave off Kanagawa",
+  "category": "Public-domain artwork",
+  "source": "/seedream-layerize/examples/great-wave/source.webp",
+  "sourceWidth": 1600,
+  "sourceHeight": 1104,
+  "outputWidth": 1184,
+  "outputHeight": 816,
+  "layerCount": 10,
+  "sourceCredit": "Katsushika Hokusai",
+  "sourceCreditUrl": "https://en.wikipedia.org/wiki/Hokusai",
+  "sourceLicense": "Public domain",
+  "sourcePage": "https://commons.wikimedia.org/wiki/File:The_Great_Wave_off_Kanagawa.jpg",
+  "requestId": "01a000c6-a183-7fa1-b6ca-2794e1f90efb",
+  "generatedAt": "2026-08-14T15:06:17.078Z",
+  "layers": [
+    {
+      "src": "/seedream-layerize/examples/great-wave/layer-01.webp",
+      "name": "Layer 1",
+      "description": "Editable transparent image layer",
+      "zIndex": 0,
+      "width": 1184,
+      "height": 816,
+      "boundingBox": {
+        "absolute": [0, 0, 1184, 816],
+        "normalized": [0, 0, 1, 1]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/great-wave/layer-02.webp",
+      "name": "Sky background",
+      "description": "The pale beige to dark grey gradient sky background with faint cloud shapes, no other elements included.",
+      "zIndex": 1,
+      "width": 1216,
+      "height": 612,
+      "boundingBox": {
+        "absolute": [0, 0, 1184, 595],
+        "normalized": [0, 0, 999, 728]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/great-wave/layer-03.webp",
+      "name": "Mount Fuji",
+      "description": "The snow-capped Mount Fuji peak in the distant background, only the mountain element, no surrounding waves.",
+      "zIndex": 2,
+      "width": 881,
+      "height": 412,
+      "boundingBox": {
+        "absolute": [687, 527, 837, 597],
+        "normalized": [580, 646, 706, 730]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/great-wave/layer-04.webp",
+      "name": "Japanese calligraphy inscription",
+      "description": "The vertical Japanese woodblock print inscription text on the top left corner, including the frame and all written characters.",
+      "zIndex": 3,
+      "width": 251,
+      "height": 895,
+      "boundingBox": {
+        "absolute": [53, 73, 102, 247],
+        "normalized": [45, 89, 85, 301]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/great-wave/layer-05.webp",
+      "name": "Foreground lower wave",
+      "description": "The lower large curling ocean wave in the foreground, blue and white foam details, no boats included.",
+      "zIndex": 4,
+      "width": 1085,
+      "height": 589,
+      "boundingBox": {
+        "absolute": [0, 460, 657, 816],
+        "normalized": [0, 564, 554, 999]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/great-wave/layer-06.webp",
+      "name": "Main giant upper wave",
+      "description": "The large curling main wave on the upper left, with intricate white foam and dark blue wave layers, no boats included.",
+      "zIndex": 5,
+      "width": 869,
+      "height": 647,
+      "boundingBox": {
+        "absolute": [0, 84, 704, 609],
+        "normalized": [0, 103, 594, 745]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/great-wave/layer-07.webp",
+      "name": "Right side ocean waves",
+      "description": "All ocean wave elements on the right side of the composition, blue and white foam details, no boats included.",
+      "zIndex": 6,
+      "width": 673,
+      "height": 910,
+      "boundingBox": {
+        "absolute": [832, 341, 1184, 816],
+        "normalized": [703, 418, 999, 999]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/great-wave/layer-08.webp",
+      "name": "Left fishing boat",
+      "description": "The wooden fishing boat with crew caught in the left side of the main wave, only the boat and its passengers, no surrounding waves.",
+      "zIndex": 7,
+      "width": 850,
+      "height": 670,
+      "boundingBox": {
+        "absolute": [25, 392, 285, 598],
+        "normalized": [21, 480, 240, 732]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/great-wave/layer-09.webp",
+      "name": "Bottom middle fishing boat",
+      "description": "The long wooden fishing boat with crew at the bottom center of the frame, only the boat and its passengers, no surrounding waves.",
+      "zIndex": 8,
+      "width": 1079,
+      "height": 348,
+      "boundingBox": {
+        "absolute": [479, 622, 982, 784],
+        "normalized": [405, 762, 829, 960]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/great-wave/layer-10.webp",
+      "name": "Right upper fishing boat",
+      "description": "The wooden fishing boat with crew on the upper right side of the frame, only the boat and its passengers, no surrounding waves.",
+      "zIndex": 9,
+      "width": 960,
+      "height": 430,
+      "boundingBox": {
+        "absolute": [656, 427, 1100, 627],
+        "normalized": [554, 523, 928, 767]
+      }
+    }
+  ]
+}

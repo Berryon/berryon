@@ -1,0 +1,160 @@
+import type { MarketingLocale } from "../../marketing/lib/i18n";
+
+export const OPEN_RELEASE_CAMPAIGN_EVENT = "berryon:open-release-campaign";
+
+export const RELEASE_CAMPAIGN_STORAGE_KEY = "berryon.releaseCampaign.seenIds";
+export const MAX_SEEN_RELEASE_CAMPAIGNS = 20;
+export const RELEASE_CAMPAIGN_PRESENT_DELAY_MS = 700;
+
+/**
+ * One campaign at a time. `beforeSrc`/`afterSrc` carry the story the carousel tells; both are
+ * real Berryon runs so the dialog never illustrates a capability the product cannot reproduce.
+ */
+export const ACTIVE_RELEASE_CAMPAIGN = {
+  id: "2026-11-seedream-5-5",
+  features: ["seedream-55", "model-launch"],
+  href: "/seedream-5-5",
+  startedAt: "2026-11-11T00:00:00.000Z",
+  // One source image and the third successive edit, so the pair shows what survived.
+  beforeSrc: "/seedream-5-5/edit-source.webp",
+  afterSrc: "/seedream-5-5/edit-round-3.webp",
+  // Dense small text is the model's strongest text case.
+  modelSrc: "/seedream-5-5/text-poster.webp",
+} as const;
+
+export function isReleaseCampaignLaunchActive(days: number, now = Date.now()) {
+  const startedAt = Date.parse(ACTIVE_RELEASE_CAMPAIGN.startedAt);
+  return now >= startedAt && now < startedAt + days * 86_400_000;
+}
+
+export function isReleaseCampaignContentReady(
+  documentLike: Pick<Document, "querySelector">,
+): boolean {
+  const contentReady = documentLike.querySelector("[data-release-campaign-ready]");
+  const loadingScreen = documentLike.querySelector('[aria-label="Loading Berryon"]');
+  return Boolean(contentReady) && !loadingScreen;
+}
+
+export function getReleaseCampaignStorage(windowLike: {
+  readonly localStorage: Storage;
+}): Storage | null {
+  try {
+    return windowLike.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function readSeenReleaseCampaignIds(storage: Pick<Storage, "getItem">): string[] {
+  try {
+    const raw = storage.getItem(RELEASE_CAMPAIGN_STORAGE_KEY);
+    if (!raw) return [];
+
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed.filter((value): value is string => typeof value === "string");
+  } catch {
+    return [];
+  }
+}
+
+export function markReleaseCampaignSeen(
+  storage: Pick<Storage, "getItem" | "setItem">,
+  campaignId: string,
+): void {
+  try {
+    const seenIds = readSeenReleaseCampaignIds(storage).filter((id) => id !== campaignId);
+    seenIds.push(campaignId);
+    storage.setItem(
+      RELEASE_CAMPAIGN_STORAGE_KEY,
+      JSON.stringify(seenIds.slice(-MAX_SEEN_RELEASE_CAMPAIGNS)),
+    );
+  } catch {
+    // Storage can be unavailable in private browsing or restricted contexts.
+  }
+}
+
+export function shouldShowReleaseCampaign(
+  storage: Pick<Storage, "getItem">,
+  campaignId: string,
+): boolean {
+  return !readSeenReleaseCampaignIds(storage).includes(campaignId);
+}
+
+export function shouldDismissReleaseCampaignAfterStorageChange(
+  changedKey: string | null,
+  storage: Pick<Storage, "getItem">,
+  campaignId: string,
+): boolean {
+  return (
+    changedKey === RELEASE_CAMPAIGN_STORAGE_KEY && !shouldShowReleaseCampaign(storage, campaignId)
+  );
+}
+
+/**
+ * An announcement-bar entry. The bar only carries a name and a destination; `target: "dialog"`
+ * marks the one campaign that still explains itself in-app instead of linking out.
+ */
+export type ReleaseCampaign = {
+  id: string;
+  modelId: string;
+  label: Record<MarketingLocale, string>;
+  href: string;
+  startedAt: string;
+  activeDays: number;
+  target?: "dialog";
+};
+
+export const MAX_ACTIVE_RELEASE_CAMPAIGNS = 3;
+
+export const RELEASE_CAMPAIGNS: ReleaseCampaign[] = [
+  {
+    id: ACTIVE_RELEASE_CAMPAIGN.id,
+    modelId: "seedream-5.5",
+    label: {
+      en: "Seedream 5.5",
+      "zh-CN": "Seedream 5.5",
+      ja: "Seedream 5.5",
+      ko: "Seedream 5.5",
+    },
+    href: ACTIVE_RELEASE_CAMPAIGN.href,
+    startedAt: ACTIVE_RELEASE_CAMPAIGN.startedAt,
+    activeDays: 30,
+    target: "dialog",
+  },
+  {
+    id: "2026-11-kling-image-4-0",
+    modelId: "kling-v4-long-image",
+    label: {
+      en: "Kling Image 4.0",
+      "zh-CN": "Kling Image 4.0",
+      ja: "Kling Image 4.0",
+      ko: "Kling Image 4.0",
+    },
+    href: "/kling-image-4-0-long-image",
+    startedAt: "2026-11-20T00:00:00.000Z",
+    activeDays: 30,
+  },
+];
+
+export function isCampaignActive(campaign: ReleaseCampaign, now: number = Date.now()): boolean {
+  const startedAt = Date.parse(campaign.startedAt);
+  return now >= startedAt && now < startedAt + campaign.activeDays * 86_400_000;
+}
+
+/** Newest first, capped so the bar never turns into a queue of stale announcements. */
+export function getActiveCampaigns(
+  now: number = Date.now(),
+  limit: number = MAX_ACTIVE_RELEASE_CAMPAIGNS,
+  campaigns: ReleaseCampaign[] = RELEASE_CAMPAIGNS,
+): ReleaseCampaign[] {
+  return campaigns
+    .filter((campaign) => isCampaignActive(campaign, now))
+    .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))
+    .slice(0, limit);
+}
+
+export function getLaunchModelIds(campaigns: ReleaseCampaign[]): Set<string> {
+  return new Set(campaigns.map((campaign) => campaign.modelId));
+}

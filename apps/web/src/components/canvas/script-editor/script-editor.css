@@ -1,0 +1,83 @@
+.script-editor .tiptap {
+  outline: none;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  color: hsl(var(--foreground));
+}
+
+.script-editor .tiptap h1 {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: hsl(var(--foreground));
+  margin-bottom: 0.375rem;
+}
+
+.script-editor .tiptap h2 {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: hsl(var(--foreground));
+  margin-top: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.script-editor .tiptap h3 {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: hsl(var(--foreground));
+  margin-top: 0.375rem;
+  margin-bottom: 0.25rem;
+}
+
+.script-editor .tiptap p {
+  margin-bottom: 0.375rem;
+}
+
+.script-editor .tiptap p:last-child {
+  margin-bottom: 0;
+}
+
+.script-editor .tiptap strong {
+  font-weight: 600;
+  color: hsl(var(--foreground));
+}
+
+.script-editor .tiptap em {
+  color: hsl(var(--muted-foreground));
+}
+
+.script-editor .tiptap ul {
+  list-style-type: disc;
+  padding-left: 1rem;
+  margin-bottom: 0.375rem;
+}
+
+.script-editor .tiptap ul:last-child {
+  margin-bottom: 0;
+}
+
+.script-editor .tiptap ol {
+  list-style-type: decimal;
+  padding-left: 1rem;
+  margin-bottom: 0.375rem;
+}
+
+.script-editor .tiptap ol:last-child {
+  margin-bottom: 0;
+}
+
+.script-editor .tiptap li {
+  margin-bottom: 0.125rem;
+}
+
+.script-editor .tiptap hr {
+  border-color: hsl(var(--border));
+  margin: 0.5rem 0;
+}
+
+.script-editor .tiptap p.is-editor-empty:first-child::before {
+  color: hsl(var(--muted-foreground));
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}

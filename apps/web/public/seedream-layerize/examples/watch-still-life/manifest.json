@@ -1,0 +1,67 @@
+{
+  "id": "watch-still-life",
+  "title": "Two watches on a dark set",
+  "category": "Luxury still life",
+  "source": "/seedream-layerize/examples/watch-still-life/source.webp",
+  "sourceWidth": 1200,
+  "sourceHeight": 1600,
+  "outputWidth": 864,
+  "outputHeight": 1152,
+  "layerCount": 4,
+  "sourceCredit": "Tommy",
+  "sourceCreditUrl": "https://unsplash.com/@tommyluvi",
+  "sourceLicense": "Unsplash License",
+  "sourcePage": "https://unsplash.com/photos/two-luxury-watches-on-a-dark-textured-surface-M9xjtwlnCSs",
+  "requestId": "task_01M5GPGXKYV02003YGX53RFTXH",
+  "generatedAt": "2026-10-22T02:20:56.607Z",
+  "layers": [
+    {
+      "src": "/seedream-layerize/examples/watch-still-life/layer-01.webp",
+      "name": "Layer 1",
+      "description": "Editable transparent image layer",
+      "zIndex": 0,
+      "width": 864,
+      "height": 1152,
+      "boundingBox": {
+        "absolute": [0, 0, 864, 1152],
+        "normalized": [0, 0, 1, 1]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/watch-still-life/layer-02.webp",
+      "name": "Top right edge object",
+      "description": "The partial table edge and white object segment visible in the top right corner of the frame, a small peripheral element of the scene.",
+      "zIndex": 1,
+      "width": 469,
+      "height": 495,
+      "boundingBox": {
+        "absolute": [810, 0, 864, 57],
+        "normalized": [938, 0, 999, 49]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/watch-still-life/layer-03.webp",
+      "name": "Black dial steel Tissot watch",
+      "description": "A complete Tissot wristwatch with a black dial and stainless steel band, presented as an independent foreground product, excluding the other watch.",
+      "zIndex": 2,
+      "width": 791,
+      "height": 555,
+      "boundingBox": {
+        "absolute": [113, 443, 520, 729],
+        "normalized": [131, 385, 601, 632]
+      }
+    },
+    {
+      "src": "/seedream-layerize/examples/watch-still-life/layer-04.webp",
+      "name": "White dial rose gold Tissot watch",
+      "description": "A complete Tissot wristwatch with a white grid dial, rose gold bezel and stainless steel band, presented as an independent foreground product, excluding the other watch.",
+      "zIndex": 3,
+      "width": 801,
+      "height": 676,
+      "boundingBox": {
+        "absolute": [275, 512, 709, 878],
+        "normalized": [318, 444, 819, 761]
+      }
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+CREATE INDEX "generation_tasks_user_project_updated_idx" ON "generation_tasks" USING btree ("user_id","project_id","updated_at","id") WHERE "generation_tasks"."deleted_at" IS NULL;

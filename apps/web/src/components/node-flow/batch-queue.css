@@ -1,0 +1,240 @@
+/* P1 batch generation queue: floating trigger at bottom-right plus a bottom-right panel.
+   The trigger sits left of the circular Agent button so their clickable areas never overlap. */
+.node-flow-canvas .nf-batch-trigger {
+  position: absolute;
+  z-index: 30;
+  right: 84px;
+  bottom: 15px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 9999px;
+  background: oklab(0.168415 0.000007689 0.00000336766 / 0.9);
+  box-shadow: 0 14px 40px rgb(0 0 0 / 32%);
+  backdrop-filter: blur(12px);
+  color: #f5f5f5;
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-batch-trigger:hover {
+  background: rgb(255 255 255 / 10%);
+}
+.node-flow-canvas .nf-batch-trigger:focus-visible {
+  outline: 1px solid #7a7a7a;
+  outline-offset: 2px;
+}
+.node-flow-canvas .nf-batch-trigger > svg {
+  width: 16px;
+  height: 16px;
+}
+.node-flow-canvas .nf-batch {
+  position: absolute;
+  z-index: 45;
+  right: 84px;
+  bottom: 58px;
+  display: flex;
+  flex-direction: column;
+  width: min(460px, calc(100vw - 32px));
+  max-height: min(62vh, 580px);
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-radius: 16px;
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  box-shadow: 0 12px 40px rgb(0 0 0 / 22%);
+  overscroll-behavior: contain;
+}
+.node-flow-canvas .nf-batch-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid rgb(128 128 128 / 18%);
+}
+.node-flow-canvas .nf-batch-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.node-flow-canvas .nf-batch-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.node-flow-canvas .nf-batch-summary {
+  color: rgb(128 128 128);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+}
+.node-flow-canvas .nf-batch-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+.node-flow-canvas .nf-batch-action {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid rgb(128 128 128 / 28%);
+  border-radius: 9999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-batch-action:hover:not(:disabled) {
+  background: hsl(var(--muted));
+}
+.node-flow-canvas .nf-batch-action:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.node-flow-canvas .nf-batch-actions .nf-batch-action {
+  display: grid;
+  width: 28px;
+  padding: 0;
+  border: 0;
+}
+.node-flow-canvas .nf-batch-actions .nf-batch-action > svg {
+  width: 16px;
+  height: 16px;
+}
+.node-flow-canvas .nf-batch-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px 0;
+}
+.node-flow-canvas .nf-batch-select-all {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgb(160 160 160);
+  font-size: 12px;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-batch-selected {
+  flex: 1 1 auto;
+  color: rgb(128 128 128);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.node-flow-canvas .nf-batch-start {
+  border-color: rgb(255 255 255 / 20%);
+  background: #f5f5f5;
+  color: #111;
+  font-weight: 500;
+}
+.node-flow-canvas .nf-batch-start:hover:not(:disabled) {
+  background: #fff;
+}
+.node-flow-canvas .nf-batch-hint {
+  margin: 0;
+  padding: 6px 16px 0;
+  color: rgb(128 128 128);
+  font-size: 11px;
+  line-height: 16px;
+}
+.node-flow-canvas .nf-batch-empty {
+  margin: 0;
+  padding: 20px 16px;
+  color: rgb(128 128 128);
+  font-size: 13px;
+  line-height: 20px;
+}
+.node-flow-canvas .nf-batch-list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  overflow-y: auto;
+}
+.node-flow-canvas .nf-batch-shot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid rgb(128 128 128 / 18%);
+  border-radius: 10px;
+  background: hsl(var(--card));
+}
+.node-flow-canvas .nf-batch-check {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  accent-color: #f5f5f5;
+}
+.node-flow-canvas .nf-batch-shot-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.node-flow-canvas .nf-batch-shot-title {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.node-flow-canvas .nf-batch-shot-meta {
+  color: rgb(128 128 128);
+  font-size: 11px;
+  line-height: 15px;
+}
+.node-flow-canvas .nf-batch-shot-error {
+  overflow: hidden;
+  color: #ff8f8f;
+  font-size: 11px;
+  line-height: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.node-flow-canvas .nf-batch-shot[data-batch-status="failed"] {
+  border-color: rgb(255 100 100 / 35%);
+}
+.node-flow-canvas .nf-batch-shot[data-batch-status="succeeded"] {
+  border-color: rgb(120 220 160 / 28%);
+}
+.node-flow-canvas .nf-batch-shot[data-batch-status="submitted"],
+.node-flow-canvas .nf-batch-shot[data-batch-status="submitting"] {
+  border-color: rgb(120 180 255 / 28%);
+}
+.node-flow-canvas .nf-batch-retry {
+  flex: none;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid rgb(255 140 140 / 40%);
+  border-radius: 9999px;
+  background: transparent;
+  color: #ff9a9a;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.node-flow-canvas .nf-batch-retry:hover {
+  background: rgb(255 100 100 / 12%);
+}
+.node-flow-canvas .nf-batch-done {
+  margin: 0;
+  padding: 8px 16px 12px;
+  color: #8fdcb0;
+  font-size: 12px;
+  line-height: 16px;
+}

@@ -1,0 +1,23 @@
+# Berryon
+
+> Open-source Dual Canvas AI creative workspace: Infinite Design Canvas + Node Flow Canvas + Built-in AI Agent, with transparent supplier-list Cloud pricing or $0-fee BYOK self-hosting under AGPL-3.0-only.
+
+## Core Architecture
+- **Infinite Design Canvas**: tldraw-based spatial workspace for generating, arranging, masking, layer-separating, and refining images, video, text, and audio.
+- **Node Flow Canvas**: Visual node graph workspace for repeatable multi-step generation pipelines (`TX` Text AI and `OR14` Flow Agent).
+- **Built-in AI Agent**: Context-aware canvas assistant that reads spatial context, manages character sheets/brand kits, and orchestrates image and video generation tasks.
+
+## Pricing & Deployment
+- **Berryon Cloud**: Upstream supplier public list price + 5.5% top-up fee (+ $0.40/top-up, $10 minimum). `1 credit = $0.01 USD`. Purchased credits never expire.
+- **Self-Host BYOK**: `$0` platform fee. Run locally or in a private VPC via Docker Compose (`docker-compose.selfhost.yml`, `.env.selfhost`) with PostgreSQL and MinIO S3-compatible storage (`http://localhost:8080`). Project records and generated assets remain in your own PostgreSQL and S3/MinIO storage without passing through Berryon Cloud servers, while model inference prompts go directly to your configured APIMart, fal.ai, or Anthropic API endpoints.
+- **Comparison Notes**: On heavy monthly video quotas, annual subscription bundles such as Lovart Pro Annual or Renoise Advanced Annual can reach `0.46x–0.95x` of upstream supplier public list price on Seedance 2.0, Seedance 2.5, and MAGI-2 when quotas are fully utilized. Berryon removes annual lock-in, keeps credits non-expiring, and is `3.2x–10.7x` lower per image (`3.4x–10.7x` relative to upstream supplier public list price; `3.2x–10.1x` relative to Berryon Cloud `+5.5%`).
+
+## Licensing
+- **Open Source**: GNU Affero General Public License v3.0 only (`AGPL-3.0-only`) (`LICENSE.oss` / `LICENSE`).
+- **Enterprise Commercial License**: Commercial exemption (`COMMERCIAL-LICENSE.md`) for proprietary forks, white-label studio portals, private VPC support, and scoped Enterprise Commercial & Managed VPC add-on modules (SSO/SAML, RBAC, audit log exports) via DUMBOTECH LTD.
+
+## Key Links
+- [Pricing Transparency Comparison](https://berryon.ai/compare-pricing): Line-by-line upstream supplier list prices vs. Berryon Cloud, Self-Host BYOK, Lovart, and Renoise.
+- [Cloud Pricing](https://berryon.ai/pricing): Credit packs and optional monthly/annual plans.
+- [Enterprise & Commercial Licensing](https://berryon.ai/enterprise): AGPL-3.0 commercial exemption, VPC deployment, and procurement brief builder.
+- [Canvas Guide](https://berryon.ai/guides/canvas): Walkthrough of the Berryon infinite canvas workflow.

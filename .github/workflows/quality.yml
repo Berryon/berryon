@@ -1,0 +1,70 @@
+name: Quality
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, closed]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gate:
+    if: github.event.pull_request.state == 'open' && !github.event.pull_request.draft
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LABELS || '["self-hosted", "berryon-ci"]') }}
+    timeout-minutes: 30
+    env:
+      CI_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      NODE_ENV: test
+      # Unit checks validate these URLs. DB jobs override both with the allocated Docker port.
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:1/berryon_test
+      TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:1/berryon_test
+      CI_POSTGRES_CONTAINER: berryon-test-postgres-${{ github.run_id }}-${{ github.run_attempt }}
+      BETTER_AUTH_SECRET: ci-only-secret-at-least-thirty-two-characters
+      BETTER_AUTH_URL: http://127.0.0.1:3000
+      FRONTEND_URL: http://127.0.0.1:5173
+      # Label escape hatch: `ci:full` forces the complete Web suite for a suspicious diff.
+      CI_FORCE_FULL_WEB: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+      - name: Fetch comparison commit
+        run: |
+          git cat-file -e "$CI_BASE_SHA" || git fetch --depth=1 origin "$CI_BASE_SHA"
+      - id: scope
+        run: node scripts/ci-scope.mjs
+      - if: steps.scope.outputs.docs_only != 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 12.5.1
+      - if: steps.scope.outputs.docs_only != 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          cache: ${{ runner.environment == 'github-hosted' && 'pnpm' || '' }}
+          package-manager-cache: ${{ runner.environment == 'github-hosted' }}
+      - if: steps.scope.outputs.docs_only != 'true'
+        timeout-minutes: 5
+        run: corepack pnpm@12.5.1 install --frozen-lockfile
+      - id: test-plan
+        if: steps.scope.outputs.docs_only != 'true'
+        run: node scripts/ci-check.mjs plan
+      - name: Start test database
+        if: steps.test-plan.outputs.database == 'true'
+        timeout-minutes: 3
+        env:
+          CONTAINER_NAME: ${{ env.CI_POSTGRES_CONTAINER }}
+          GH_TOKEN: ${{ github.token }}
+          POSTGRES_PORT: auto
+        run: bash scripts/ci-start-postgres.sh
+      - name: Check affected packages
+        if: steps.scope.outputs.docs_only != 'true'
+        run: node scripts/ci-check.mjs pr
+      - name: Stop test database
+        if: always() && steps.test-plan.outputs.database == 'true'
+        run: docker rm -f "$CI_POSTGRES_CONTAINER" >/dev/null 2>&1 || true

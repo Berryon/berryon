@@ -1,0 +1,96 @@
+import { z } from "zod";
+import { PAID_PLAN_TIERS, SUBSCRIPTION_BILLING_INTERVALS } from "../config/plans";
+
+/**
+ * Order status enum
+ */
+export const orderStatusEnum = z.enum(["pending", "completed", "failed"]);
+export type OrderStatus = z.infer<typeof orderStatusEnum>;
+
+/**
+ * Schema for creating a checkout session
+ */
+export const createCheckoutSchema = z.object({
+  packageId: z.string().min(1, "Package ID is required"),
+  returnPath: z.string().max(200).startsWith("/").optional(),
+});
+
+export type CreateCheckout = z.infer<typeof createCheckoutSchema>;
+
+export const paidPlanTierSchema = z.enum(PAID_PLAN_TIERS);
+
+export const subscriptionBillingIntervalSchema = z.enum(SUBSCRIPTION_BILLING_INTERVALS);
+
+export const createSubscriptionCheckoutSchema = z.object({
+  tier: paidPlanTierSchema,
+  interval: subscriptionBillingIntervalSchema,
+  returnPath: z.string().max(200).startsWith("/").optional(),
+});
+
+export type CreateSubscriptionCheckout = z.infer<typeof createSubscriptionCheckoutSchema>;
+
+export const confirmSubscriptionCheckoutSchema = z.object({
+  sessionId: z.string().min(1, "Session ID is required").max(255),
+});
+
+export type ConfirmSubscriptionCheckout = z.infer<typeof confirmSubscriptionCheckoutSchema>;
+
+/**
+ * Order entity schema
+ */
+export const orderSchema = z.object({
+  id: z.guid(),
+  userId: z.string(),
+  packageId: z.string(),
+  amount: z.number().int().positive(), // Amount in cents
+  currency: z.string(),
+  credits: z.number().int().positive(),
+  status: orderStatusEnum,
+  stripeSessionId: z.string(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+});
+
+export type Order = z.infer<typeof orderSchema>;
+
+/**
+ * Checkout response schema
+ */
+export const checkoutResponseSchema = z.object({
+  checkoutUrl: z.string().url(),
+  sessionId: z.string(),
+});
+
+export type CheckoutResponse = z.infer<typeof checkoutResponseSchema>;
+
+/**
+ * Query parameters for orders list
+ */
+export const ordersQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export type OrdersQuery = z.infer<typeof ordersQuerySchema>;
+
+/**
+ * Pagination metadata for orders response
+ */
+export const ordersPaginationSchema = z.object({
+  page: z.number().int(),
+  limit: z.number().int(),
+  total: z.number().int(),
+  totalPages: z.number().int(),
+});
+
+export type OrdersPagination = z.infer<typeof ordersPaginationSchema>;
+
+/**
+ * Orders list response schema
+ */
+export const ordersResponseSchema = z.object({
+  orders: z.array(orderSchema),
+  pagination: ordersPaginationSchema,
+});
+
+export type OrdersResponse = z.infer<typeof ordersResponseSchema>;

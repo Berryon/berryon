@@ -1,0 +1,1 @@
+CREATE INDEX "credit_records_user_task_idx" ON "credit_records" USING btree ("user_id",("metadata"->>'taskId'));

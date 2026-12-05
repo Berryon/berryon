@@ -1,0 +1,49 @@
+# Published as _server.caddy; /etc/caddy/Caddyfile imports it once at top level.
+:8080 {
+  root * /usr/share/caddy
+  encode gzip zstd
+
+  route {
+    header Cache-Control "no-cache"
+
+    @unsafe path /.git /.git/* /node_modules /node_modules/* /.env /.env.* /vendor/* /.venv/* /_server.caddy /_app-routes.caddy /_redirects.caddy /api /api/*
+    respond @unsafe 404
+
+    # Identifiers are slash-free; Caddy decodes path_regexp input unlike the router.
+    @encoded_slash expression `{http.request.uri}.matches('(?i)^[^?]*%2f')`
+    respond @encoded_slash 404
+
+    # Preserve launch/payment/attribution queries through legacy redirects.
+    map {http.request.uri.query} {legacy_query} {
+      "" ""
+      default "?{http.request.uri.query}"
+    }
+    import /usr/share/caddy/_redirects.caddy
+
+    @static file {path} {path}/index.html
+    handle @static {
+      rewrite * {http.matchers.file.relative}
+      @html path *.html
+      header @html +Link "<https://assets.berryon.ai>; rel=preconnect; crossorigin"
+      header /assets/* Cache-Control "public, max-age=31536000, immutable"
+      header /fonts/* Cache-Control "public, max-age=31536000, immutable"
+      header /version.json Cache-Control "no-store"
+      file_server {
+        hide _server.caddy _app-routes.caddy _redirects.caddy
+      }
+    }
+
+    # Never use the marketing index.html as the product shell.
+    import /usr/share/caddy/_app-routes.caddy
+    handle @app {
+      rewrite * /__spa-fallback.html
+      file_server
+    }
+
+    # Missing public pages and assets must not become soft-404 homepages.
+    respond "Not Found" 404
+  }
+  log {
+    output stderr
+  }
+}

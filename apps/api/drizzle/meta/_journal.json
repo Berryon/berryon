@@ -1,0 +1,454 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1776952302140,
+      "tag": "0000_baseline",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1777126912448,
+      "tag": "0001_canvas_storage_quota",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1777451959259,
+      "tag": "0002_reward_events_and_referral_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1777473828377,
+      "tag": "0003_add_video_edit_and_resolution",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1777808338383,
+      "tag": "0004_add_generation_task_provider_request_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1777961910973,
+      "tag": "0005_explore_publish",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1778578285283,
+      "tag": "0006_creator_profile",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1779116853981,
+      "tag": "0007_explore_published_asset_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1779162949374,
+      "tag": "0008_ai_images_project_media_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1779446422434,
+      "tag": "0009_projectless_marketing_tasks",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1779626129375,
+      "tag": "0010_add_generation_task_retry_schedule",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1779777658107,
+      "tag": "0011_public_explorer_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1780062763410,
+      "tag": "0012_agent_runtime_v2",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1780907979732,
+      "tag": "0013_add_generation_task_deleted_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1780980002979,
+      "tag": "0014_generation_task_browse_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1781003066472,
+      "tag": "0015_add_moodboards",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1781063950494,
+      "tag": "0016_plan_entitlements",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1781176229687,
+      "tag": "0017_stripe_webhook_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1781255048157,
+      "tag": "0018_rename_membership_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1784275046178,
+      "tag": "0019_admin_user_impersonation",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1784356033727,
+      "tag": "0020_payment_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1785077883634,
+      "tag": "0021_agent_messages_project_history_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1785292410719,
+      "tag": "0022_add_brand_kits",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1785332865819,
+      "tag": "0023_project_agent_memories",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1785925787981,
+      "tag": "0024_agent_observability_reviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1786000641543,
+      "tag": "0025_agent_runs_request_snapshot",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1786031696561,
+      "tag": "0026_add_awaiting_generation_submission",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1786966085420,
+      "tag": "0027_remove_legacy_provider_posts_invites",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1787023048481,
+      "tag": "0028_cloudflare_generation_runtime_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1787024843915,
+      "tag": "0029_generation_attempt_runtime_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1787037237805,
+      "tag": "0030_backfill_generation_task_results",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1787318508331,
+      "tag": "0031_blocked_ips",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1787325792833,
+      "tag": "0032_one_time_generation_tickets",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1787751550696,
+      "tag": "0033_cancel_legacy_agent_awaiting_tasks",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1788082232694,
+      "tag": "0034_agent_run_request_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1788739945800,
+      "tag": "0035_media_upload_receipts",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1788740923419,
+      "tag": "0036_media_reference_lookup",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1789231724696,
+      "tag": "0037_agent_skill_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1789232238959,
+      "tag": "0038_new_project_agent_mode",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1789287412635,
+      "tag": "0039_security_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1789997464626,
+      "tag": "0040_generation_attempt_recovery",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1791126137524,
+      "tag": "0041_project_review_sharing",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1791542225311,
+      "tag": "0042_signup-attribution",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1791982978561,
+      "tag": "0043_ai_images_project_created_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1792560921000,
+      "tag": "0044_asset-copy-receipts",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1792566016727,
+      "tag": "0045_asset-folder-operation-receipts",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1792575204343,
+      "tag": "0046_asset-library-initialization",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1792577038828,
+      "tag": "0047_asset-favorites",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1792583214117,
+      "tag": "0048_project-folders",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1792590863936,
+      "tag": "0049_subjects",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1792591845969,
+      "tag": "0050_flow-templates",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1792596806390,
+      "tag": "0051_asset-content-hash",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1792724849491,
+      "tag": "0052_team-library",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1793239700417,
+      "tag": "0053_tts_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1793268804065,
+      "tag": "0054_tts_attempt_lease",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1794356897200,
+      "tag": "0055_agent_steering_inputs",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1795145412207,
+      "tag": "0056_agent_questions",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1795357889802,
+      "tag": "0057_video_cover_url",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1796185252087,
+      "tag": "0058_orders_user_id_idx",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1796205199295,
+      "tag": "0059_credit_records_task_lookup",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796275073760,
+      "tag": "0060_agent_deliverable_execution",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1796400476342,
+      "tag": "0061_perf_indexes_and_fast_paths",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796435503466,
+      "tag": "0062_projects_canvas_revision",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1796453475457,
+      "tag": "0063_user_byok_keys",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+# Configure deployed values with `wrangler secret put <NAME>`.
+GENERATION_RUNTIME_SERVICE_TOKEN=replace-with-at-least-32-random-characters
+FAL_KEY=replace-with-a-local-fal-key
+APIMART_API_KEY=replace-with-a-local-apimart-key
+# Override the hosted Wrangler value locally; set an HTTPS tunnel origin only for a live callback test.
+APIMART_WEBHOOK_BASE_URL=
+FAL_WEBHOOK_BASE_URL=
+FEISHU_PAYMENT_WEBHOOK_URL=https://open.feishu.cn/open-apis/bot/v2/hook/replace-me
+FEISHU_PAYMENT_WEBHOOK_SECRET=replace-with-a-local-signing-secret
+
+# Production only. Store this project's Sentry client DSN as a Worker secret.
+SENTRY_DSN=

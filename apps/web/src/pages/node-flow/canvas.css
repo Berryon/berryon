@@ -1,0 +1,145 @@
+@import "../../components/node-flow/reference-fonts.css";
+
+.node-flow-canvas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: #f5f5f5;
+  font-family: "Node Flow Inter", -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: auto;
+  font-feature-settings: normal;
+  --xy-background-color: #000;
+  --xy-selection-background-color: transparent;
+  --xy-selection-border: 1px solid #7a7a7a;
+  --xy-node-group-background-color: transparent;
+}
+.node-flow-canvas .react-flow__node {
+  border: 0;
+  background: transparent;
+  border-radius: 16px;
+}
+.node-flow-canvas .react-flow__node:focus-visible {
+  outline: none;
+}
+.node-flow-canvas .react-flow__node-command {
+  outline: 1px solid rgb(255 255 255 / 20%);
+}
+.node-flow-canvas .react-flow__nodesselection {
+  z-index: 0;
+}
+.node-flow-canvas .react-flow__nodesselection-rect {
+  border: 1px solid rgb(255 255 255 / 37.6%);
+  border-radius: 16px;
+  background: rgb(255 255 255 / 12.5%);
+}
+.node-flow-canvas .react-flow__selection {
+  border: 1px solid #7a7a7a;
+  background: rgb(255 255 255 / 5%);
+}
+.node-flow-canvas svg.react-flow__connectionline {
+  z-index: 0;
+}
+.node-flow-canvas .react-flow__connection-path {
+  stroke: rgb(177 177 183);
+  stroke-width: 1px;
+}
+.node-flow-canvas .nf-edge-cut {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  transform-origin: center;
+  border-radius: 50%;
+  border: 1px solid oklab(0.37 0.00354074 -0.0125085 / 0.5);
+  background: oklab(0.21 0.00164225 -0.00577088 / 0.8);
+  backdrop-filter: blur(4px);
+  color: #f5f5f5;
+  cursor: pointer;
+  transition:
+    background-color 200ms,
+    border-color 200ms;
+}
+.node-flow-canvas .nf-edge-cut:hover {
+  background: rgb(39 39 42 / 90%);
+  border-color: #52525b;
+}
+.node-flow-canvas .nf-edge-cut > svg {
+  width: 18px;
+  height: 18px;
+  transform: rotate(-45deg);
+  color: oklch(0.705 0.015 286.067);
+}
+.node-flow-canvas .nf-edge-cut:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+  outline: 2px solid #a1a1aa;
+}
+.node-flow-canvas .nf-save-error {
+  position: absolute;
+  z-index: 60;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border: 1px solid #9f4444;
+  border-radius: 12px;
+  background: #271515;
+  color: #fca5a5;
+  font-size: 13px;
+}
+.node-flow-canvas .nf-save-error button {
+  text-decoration: underline;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.node-flow-canvas .nf-selection-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 9999px;
+  background: oklab(0.268617 0.000012286 0.00000536442 / 0.8);
+  backdrop-filter: blur(12px);
+}
+.node-flow-canvas .nf-selection-toolbar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: #f5f5f5;
+}
+.node-flow-canvas .nf-selection-toolbar button:hover {
+  background: rgb(255 255 255 / 10%);
+}
+.node-flow-canvas .nf-selection-toolbar svg {
+  width: 16px;
+  height: 16px;
+}
+.node-flow-canvas .nf-selection-divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: oklch(0.442 0.017 285.786);
+}
+.node-flow-canvas .nf-edge-cut:not([data-visible]):not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+.node-flow-canvas .nf-edge-cut[data-visible] {
+  opacity: 1;
+  pointer-events: all;
+}
+.node-flow-canvas[data-reference-picking] .nf-workbench-rail,
+.node-flow-canvas[data-reference-picking] .nf-workbench-top-actions {
+  display: none;
+}

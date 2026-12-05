@@ -1,0 +1,1028 @@
+import { Agent, type AgentExecutionOptionsBase } from "@mastra/core/agent";
+import { Mastra } from "@mastra/core/mastra";
+import type { FullOutput } from "@mastra/core/stream";
+import {
+  type AgentMessageSegment,
+  type AgentRunTerminalStatus,
+  type AgentSubscriptionRequired,
+  agentRunDoneSchema,
+} from "@repo/shared";
+import { appLogger } from "../../lib/logger";
+import { createTurnLog, type TurnLog, writeSessionLog } from "./agent-logger";
+import { failAgentRun, finalizeAgentRun } from "./agent-run-persistence";
+import {
+  persistAgentTurn,
+  persistAgentTurnEvents,
+  writeAgentEvent,
+} from "./agent-runtime-persistence";
+import { buildAssistantActionSegments } from "./assistant-action-segments";
+import { waitForCanvasActionAcks } from "./canvas-action-ack-wait";
+import { buildCanvasImageObservationMessage, CANVAS_READ_TOOL_NAME } from "./canvas-harness";
+import {
+  imageOutputCountProcessor,
+  readImageOutputCounts,
+} from "./deliverables/image-output-count";
+import { refreshProgress } from "./deliverables/ledger";
+import { reviewWithModel } from "./deliverables/narration-review";
+import {
+  isInventoryReply,
+  progressInstructions,
+  progressMarker,
+  renderInventory,
+} from "./deliverables/progress";
+import type { EmitActionContext } from "./emit-action";
+import { ImageReferenceCorrectionError } from "./image-reference-recovery";
+import { createCanvasDispatchPersistence } from "./mastra-canvas-dispatch-persistence";
+import { deepSeekStep } from "./mastra-model";
+import {
+  checkpointContainsAskUser,
+  guardQuestionStep,
+  readMastraQuestionCheckpoint,
+  restoreQuestionExecutionState,
+  snapshotQuestionExecutionState,
+} from "./mastra-question";
+import { buildAgentRuntimeFailure } from "./mastra-runtime-error";
+import {
+  isRepairableGenerationFailure,
+  MAX_MASTRA_STEPS,
+  recoverMastraRuntimeOutput,
+} from "./mastra-runtime-recovery";
+import {
+  buildAgentVisibleTextBoundary,
+  buildIterationSnapshots,
+  buildMastraFallbackMessage,
+  buildTurnResult,
+  type IterationSnapshot,
+  normalizeFinishReason,
+  recordNativeSkillResults,
+  recordRejectedToolInputs,
+  streamFinalText,
+  type ToolRecord,
+  toMastraMessages,
+  writeTextSegment,
+} from "./mastra-runtime-result";
+import type { RunMastraAgentRuntimeParams } from "./mastra-runtime-types";
+import {
+  buildMastraTools,
+  type GenerationSiblingRepair,
+  generationRepairSlot,
+} from "./mastra-tools";
+import {
+  buildMastraProtocolProcessor,
+  detectMastraProtocolViolation,
+  extractCommittedConstraintAnchors,
+  extractCommittedIdentityAnchors,
+  MAX_AGENT_PROTOCOL_CORRECTIONS,
+} from "./protocol-guard";
+import { usesChineseCopy } from "./response-language";
+import {
+  applyPendingSteering,
+  selectedSkillBlock,
+  toMastraSteeringMessages,
+} from "./runtime-steering";
+import { getNativeSkills } from "./skill-registry";
+
+const NATIVE_TOOL_INSTRUCTION =
+  "Use native tools for actions. Wrap conversational text in <message> tags; tool calls belong in native tool-call fields.";
+const runtimeLogger = appLogger.child({ component: "mastra-agent-runtime" });
+export async function runMastraAgentRuntime({
+  stream,
+  model,
+  identity,
+  request,
+  runId,
+  userMessageId,
+  projectId,
+  userId,
+  userMessage,
+  trustedUserText = userMessage,
+  aiService,
+  generationOverrides,
+  referenceCatalog,
+  imagePins,
+  brandContext,
+  brandKitSnapshot,
+  moodboardContext,
+  canvasShapeIds,
+  canvasContext,
+  taskSummaries,
+  enableCanvasHarness = false,
+  contextBudget,
+  waitForCanvasActionAcknowledgements = false,
+  ensureGenerationClearance,
+  timeoutMs = 120_000,
+  steering,
+  questions,
+  questionState,
+}: RunMastraAgentRuntimeParams): Promise<void> {
+  const startedAt = new Date().toISOString();
+  const sessionStart = performance.now();
+  const logCtx = { sessionId: projectId, runId, projectId, engine: "mastra" };
+  const turnLogs: TurnLog[] = [];
+  const resume = questions?.resume;
+  let awaitingResumeEntry = Boolean(resume?.begin);
+  const assistantSegments: AgentMessageSegment[] = [...(resume?.priorSegments ?? [])];
+  const brandSegments =
+    brandKitSnapshot && !assistantSegments.some((s) => s.type === "brand_kit")
+      ? [brandKitSnapshot]
+      : [];
+  const imageSelection = {
+    candidate:
+      resume?.question.kind === "image"
+        ? resume.question.candidates.find((c) => c.id === resume.answer)
+        : questionState?.pendingImageTarget,
+    used:
+      resume?.question.kind === "image" ? false : Boolean(questionState?.pendingImageTargetUsed),
+  };
+  const batch = { questionStep: questionState?.questionStep ?? false };
+  let suspendedCallId: string | undefined;
+  const allMessageTexts: string[] = [];
+  const toolRecords: ToolRecord[] = [];
+  const iterations: IterationSnapshot[] = [];
+  const protocolViolations: string[] = [];
+  let stopAfterIteration = false;
+  // A submitted task ends the turn. A rejected generation sibling gets one bounded parameter repair step first.
+  let stopAfterSubmission = false;
+  const savedRepair: GenerationSiblingRepair | undefined = questionState?.siblingRepair;
+  const siblingRepair: GenerationSiblingRepair = {
+    rejected: [...(savedRepair?.rejected ?? [])],
+    unrepairable: savedRepair?.unrepairable ?? 0,
+    attempted: savedRepair?.attempted ?? false,
+    remainingSlots: savedRepair?.remainingSlots,
+    submittedSignatures: [...(savedRepair?.submittedSignatures ?? [])],
+    submittedIntents: [...(savedRepair?.submittedIntents ?? [])],
+  };
+  let pendingRepairNotice: string | undefined;
+  const stopRequested = () => stopAfterIteration || stopAfterSubmission;
+  let finalToolGuidance: string | undefined;
+  const referenceFailure = (code: ImageReferenceCorrectionError["code"]) =>
+    new ImageReferenceCorrectionError(
+      code,
+      usesChineseCopy({ responseLanguage: request.responseLanguage, text: userMessage }),
+      toolRecords.some((record) => record.status.generationTask) ||
+        assistantSegments.some((s) => s.type === "generation_task"),
+      emitCtx.referenceRecovery?.guidance,
+    );
+  let stepResults: FullOutput<undefined>["steps"] = [];
+  let persistenceStarted = false;
+  let previousIterationAt = performance.now();
+  let firstChunkAt: number | null = null;
+  let finalRunStatus: AgentRunTerminalStatus = "completed";
+  let blockedReason: AgentSubscriptionRequired | undefined;
+  let limitReason: "max_tokens" | "max_turns" | null = null;
+  let sessionError: string | undefined;
+  let requiredToolName = request.requiredToolName;
+  if (
+    assistantSegments.some(
+      (s) =>
+        s.type === "action" && s.action.type === requiredToolName && s.action.status === "success",
+    )
+  ) {
+    requiredToolName = undefined;
+  }
+  let steeringFailure: unknown;
+  let activeSkillBlock = selectedSkillBlock(request);
+  let pendingCanvasImages: Array<{ shapeId: string; url: URL }> = [];
+  const clearRequiredTool = (toolName: string) => {
+    if (requiredToolName === toolName) requiredToolName = undefined;
+  };
+  const hasSuccessfulToolResult = () =>
+    toolRecords.some((x) => x.status.status === "success") ||
+    Boolean(
+      resume?.priorSegments.some((s) => s.type === "action" && s.action.status === "success"),
+    );
+  const modelSettings = {
+    maxOutputTokens: request.maxOutputTokens,
+    ...deepSeekStep(identity, request.requiredToolName),
+  };
+  let requiredObservationToolName =
+    enableCanvasHarness &&
+    requiredToolName === "arrange_shapes" &&
+    request.tools.some((tool) => tool.name === CANVAS_READ_TOOL_NAME) &&
+    canvasContext?.shapes.length
+      ? CANVAS_READ_TOOL_NAME
+      : undefined;
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort("agent_v2_runtime_timeout"), Math.max(1, timeoutMs));
+  timer.unref?.();
+  stream.onAbort(() => abort.abort());
+  const canvasDispatch = createCanvasDispatchPersistence(
+    { runId, projectId, userId, identity, request },
+    { iterations, toolRecords },
+  );
+  const persistSnapshots = async (interrupted = false) => {
+    // A failed commit may have an unknown outcome. Never reissue a diagnostic write.
+    persistenceStarted = true;
+    const snapshots = buildIterationSnapshots(iterations, stepResults);
+    for (let index = 0; index < snapshots.length; index++) {
+      const turnResult = await buildTurnResult({
+        identity,
+        request,
+        iteration: snapshots[index],
+        step: stepResults[index],
+        toolRecords,
+        firstChunkMs: index === 0 && firstChunkAt !== null ? firstChunkAt - sessionStart : null,
+        processorCorrections: index === snapshots.length - 1 ? protocolViolations : undefined,
+      });
+      // Interrupted steps retain raw model text in the trace, but never streamed a visible reply.
+      if (interrupted) turnResult.messageTexts = [];
+      const turnIndex = (resume?.stepOffset ?? 0) + index;
+      await persistAgentTurn({
+        runId,
+        turnIndex,
+        projectId,
+        userId,
+        identity,
+        turnResult,
+        contextBudget,
+        skipEventToolCallIds: canvasDispatch.toolCallIds,
+        skipEvents: canvasDispatch.hasPersistedEvents(index),
+      });
+      turnLogs.push(
+        createTurnLog(projectId, turnIndex, turnResult.turnLogData, turnResult.anomalies),
+      );
+    }
+    return snapshots.length;
+  };
+  function currentActionSegments(): AgentMessageSegment[] {
+    const statuses = toolRecords.map((record) => record.status);
+    return [
+      ...statuses.flatMap((status): AgentMessageSegment[] =>
+        status.generationTask ? [{ type: "generation_task", ...status.generationTask }] : [],
+      ),
+      ...buildAssistantActionSegments(statuses),
+    ];
+  }
+  async function persistPartialToolEvents() {
+    // Tools can finish before Mastra delivers the iteration-complete callback.
+    const completedCalls = new Set(
+      iterations.flatMap((iteration) => iteration.toolCalls.map((call) => call.id)),
+    );
+    const partial = toolRecords.filter((record) => !completedCalls.has(record.tool.toolUseId));
+    if (partial.length > 0) {
+      await persistAgentTurnEvents({
+        runId,
+        projectId,
+        userId,
+        turnResult: {
+          protocolViolation: null,
+          messageTexts: [],
+          toolUseBlocks: partial.map((record) => record.tool),
+          toolStatuses: partial.map((record) => record.status),
+        },
+        skipEventToolCallIds: canvasDispatch.toolCallIds,
+      });
+    }
+  }
+  function suspensionContext() {
+    const hasSiblingRepairState =
+      siblingRepair.attempted ||
+      siblingRepair.submittedSignatures.length > 0 ||
+      siblingRepair.submittedIntents.length > 0;
+    return {
+      questionState: {
+        ...snapshotQuestionExecutionState(emitCtx, imageSelection.candidate),
+        ...(imageSelection.used ? { pendingImageTargetUsed: true } : {}),
+        questionStep: batch.questionStep,
+        ...(hasSiblingRepairState
+          ? {
+              siblingRepair: {
+                ...siblingRepair,
+                rejected: siblingRepair.rejected?.slice(),
+                submittedSignatures: [...siblingRepair.submittedSignatures],
+                submittedIntents: [...siblingRepair.submittedIntents],
+              },
+            }
+          : {}),
+      },
+      request: { ...request, requiredToolName },
+      userMessage: emitCtx.userMessage ?? userMessage,
+      trustedUserText: emitCtx.trustedUserText,
+      referenceCatalog: emitCtx.referenceCatalog,
+      canvasContext: emitCtx.canvasContext,
+      canvasShapeIds: emitCtx.canvasShapeIds ? [...emitCtx.canvasShapeIds] : undefined,
+      generationOverrides: emitCtx.generationOverrides,
+      moodboardContext: emitCtx.moodboardContext,
+    };
+  }
+  function suspensionSegments() {
+    return [...assistantSegments, ...currentActionSegments(), ...brandSegments];
+  }
+  const emitCtx: EmitActionContext = {
+    aiService,
+    runId,
+    userId,
+    projectId,
+    userMessage,
+    responseLanguage: request.responseLanguage,
+    selectedSkill: request.selectedSkill,
+    toolResultTexts: [],
+    abortSignal: abort.signal,
+    ...restoreQuestionExecutionState(questionState),
+    generationOverrides,
+    referenceCatalog,
+    imagePins,
+    brandContext,
+    moodboardContext,
+    canvasShapeIds: canvasShapeIds ? new Set(canvasShapeIds) : undefined,
+    canvasContext,
+    taskSummaries,
+    enableCanvasHarness,
+    trustedUserText,
+    clearRequiredTool,
+    beforeCanvasActionDispatch: canvasDispatch.beforeDispatch,
+    ensureGenerationClearance,
+  };
+  try {
+    if (brandKitSnapshot && !resume) {
+      await stream.writeSSE({
+        event: "brand_context",
+        data: JSON.stringify(brandKitSnapshot),
+      });
+    }
+    await steering?.open();
+    await stream.writeSSE({
+      event: "run_started",
+      data: JSON.stringify({
+        runId,
+        engine: "mastra",
+        model: identity.model,
+        preflightMs: contextBudget?.preflightMs ?? null,
+      }),
+    });
+    // Ordinary chat stays in process; switch before the SDK writes its first recoverable suspension.
+    const mastra = questions
+      ? new Mastra({ logger: false, storage: resume ? questions.storage : undefined })
+      : undefined;
+    const tools = buildMastraTools({
+      request,
+      emitCtx,
+      stream,
+      toolRecords,
+      questions,
+      imageSelection,
+      canAsk: () => !stopRequested() && !abort.signal.aborted,
+      beforeSuspend: questions
+        ? async (toolCallId, question) => {
+            try {
+              await persistSnapshots(true);
+              await persistPartialToolEvents();
+              await questions.beforeSuspend?.(
+                toolCallId,
+                question,
+                suspensionContext(),
+                suspensionSegments(),
+              );
+              if (!resume) mastra?.setStorage(questions.storage);
+            } catch (error) {
+              steeringFailure = error;
+              abort.abort("agent_steering_failure");
+              throw error;
+            }
+          }
+        : undefined,
+      finishWithMessage: (message) => {
+        finalToolGuidance = message;
+      },
+      stop: () => {
+        stopAfterIteration = true;
+      },
+      stopAfterSubmission: () => {
+        stopAfterSubmission = true;
+      },
+      siblingRepair,
+      block: (reason) => {
+        blockedReason = reason;
+        requiredToolName = undefined;
+        requiredObservationToolName = undefined;
+        stopAfterIteration = true;
+      },
+      clearRequiredTool,
+      requireDecomposition: () => {
+        requiredToolName = "decompose_image";
+      },
+      clearRequiredObservationTool: (toolName) => {
+        if (requiredObservationToolName !== toolName) return;
+        requiredObservationToolName = undefined;
+      },
+      confirmCanvasAction: waitForCanvasActionAcknowledgements
+        ? async (toolCallId) => {
+            const acknowledgements = await waitForCanvasActionAcks({
+              runId,
+              projectId,
+              userId,
+              toolCallIds: [toolCallId],
+              signal: abort.signal,
+            });
+            return acknowledgements?.get(toolCallId) ?? null;
+          }
+        : undefined,
+      observeCanvasImages: (images) => {
+        pendingCanvasImages = images;
+      },
+    });
+    const originalLedgerBlock =
+      request.deliverableLedger && progressInstructions(request.deliverableLedger);
+    const protocolProcessorInput = {
+      reviewNarration: reviewWithModel({ model, identity }, userMessage, abort.signal),
+      deliverableLedger: request.deliverableLedger,
+      inventoryRequested: request.inventoryRequested,
+      getRequiredToolName: () => requiredToolName,
+      getCommittedIdentityAnchors: () => extractCommittedIdentityAnchors(emitCtx.canvasContext),
+      getCommittedConstraintAnchors: () => extractCommittedConstraintAnchors(emitCtx.canvasContext),
+      hasSuccessfulToolResult,
+      clearRequiredTool,
+      preparatoryToolNames: new Set([CANVAS_READ_TOOL_NAME, ...(questions ? ["ask_user"] : [])]),
+      trustedUserText,
+      getResponseLanguage: () => request.responseLanguage,
+      violations: protocolViolations,
+    };
+    if (questions && resume && questionState?.questionStep === undefined) {
+      batch.questionStep = await checkpointContainsAskUser(questions.storage, runId);
+    }
+    const protocolProcessor = buildMastraProtocolProcessor(protocolProcessorInput);
+    const questionGuard = questions ? guardQuestionStep(protocolProcessor, batch) : undefined;
+    const previousMessages = request.initialMessages
+      .slice(-5, -1)
+      .filter((message) => typeof message.content === "string");
+    const countProcessor = imageOutputCountProcessor({
+      context: emitCtx,
+      currentMessage: () => {
+        const current = emitCtx.userMessage ?? userMessage;
+        const answers = assistantSegments.flatMap((segment) =>
+          segment.type === "question" && segment.question.status === "answered"
+            ? [{ question: segment.question.question, answer: segment.question.answer }]
+            : [],
+        );
+        return JSON.stringify({ current, answers, previousMessages });
+      },
+      enabled: () =>
+        !assistantSegments.some((segment) => segment.type === "generation_task") &&
+        !requiredToolName &&
+        !request.inventoryRequested &&
+        !siblingRepair.attempted &&
+        request.tools.some((spec) => spec.name === "generate_image") &&
+        !toolRecords.some(
+          (record) =>
+            record.status.generationTask ||
+            (record.status.status === "error"
+              ? !isRepairableGenerationFailure(record)
+              : record.status.mutatesCanvas),
+        ),
+      readCounts: async (message) => {
+        try {
+          return await readImageOutputCounts({ model, identity }, message, abort.signal);
+        } catch {
+          abort.signal.throwIfAborted();
+          runtimeLogger.warn(logCtx, "Image count review unavailable");
+          return [];
+        }
+      },
+    });
+    const agent = new Agent({
+      id: "berryon-agent-v2",
+      name: "Berryon Agent V2",
+      instructions: [
+        ...request.system
+          .filter((block) => block.text !== originalLedgerBlock)
+          .map((block) => block.text),
+        NATIVE_TOOL_INSTRUCTION,
+        ...(questions
+          ? [
+              "When decisions require user input, send one ask_user call per independent question. You can ask several in one step. After their answers arrive, use a new step to issue actions with the chosen inputs.",
+            ]
+          : []),
+      ].join("\n\n"),
+      model,
+      skills: getNativeSkills(request.selectedSkill),
+      tools,
+      outputProcessors: [questionGuard?.processor ?? protocolProcessor, countProcessor],
+      hooks: questionGuard?.hooks,
+      maxProcessorRetries: MAX_AGENT_PROTOCOL_CORRECTIONS,
+    });
+    mastra?.addAgent(agent);
+    const streamOptions: AgentExecutionOptionsBase<unknown> = {
+      runId,
+      maxSteps: MAX_MASTRA_STEPS,
+      stopWhen: stopRequested,
+      abortSignal: abort.signal,
+      toolCallConcurrency: 1,
+      modelSettings,
+      prepareStep: async ({ messages, systemMessages, stepNumber }) => {
+        let steeringMessages: Awaited<ReturnType<typeof applyPendingSteering>>;
+        try {
+          steeringMessages = await applyPendingSteering({
+            controller: steering,
+            request,
+            ctx: emitCtx,
+            stream,
+            signal: abort.signal,
+            stepIndex: stepNumber,
+          });
+          abort.signal.throwIfAborted();
+        } catch (error) {
+          if (!abort.signal.aborted) {
+            steeringFailure = error;
+            abort.abort("agent_steering_failure");
+          }
+          throw error;
+        }
+        if (request.deliverableLedger && (resume || stepNumber > 0)) {
+          await refreshProgress(request, projectId, userId);
+          protocolProcessorInput.deliverableLedger = request.deliverableLedger;
+        }
+        const nextSkillBlock = selectedSkillBlock(request);
+        const updatedSystemMessages =
+          activeSkillBlock !== nextSkillBlock
+            ? [
+                ...systemMessages.map((message) =>
+                  message.role === "system" && activeSkillBlock
+                    ? { ...message, content: message.content.replace(activeSkillBlock, "") }
+                    : message,
+                ),
+                ...(nextSkillBlock ? [{ role: "system" as const, content: nextSkillBlock }] : []),
+              ]
+            : undefined;
+        activeSkillBlock = nextSkillBlock;
+        const system = updatedSystemMessages ?? systemMessages;
+        const ledgerBlock =
+          request.deliverableLedger && progressInstructions(request.deliverableLedger);
+        const currentSystem = ledgerBlock
+          ? [
+              ...system.filter(
+                (message) =>
+                  !(
+                    message.role === "system" &&
+                    typeof message.content === "string" &&
+                    message.content.startsWith("Deliverable ledger (server-owned).")
+                  ),
+              ),
+              { role: "system" as const, content: ledgerBlock },
+            ]
+          : updatedSystemMessages;
+        const repairNotice = pendingRepairNotice;
+        pendingRepairNotice = undefined;
+        const baseSystem = (currentSystem ?? system).filter(
+          (message) =>
+            !(
+              message.role === "system" &&
+              typeof message.content === "string" &&
+              message.content.startsWith("Sibling repair step (server-owned):")
+            ),
+        );
+        let systemWithRepair: typeof baseSystem | undefined;
+        if (repairNotice) {
+          systemWithRepair = [...baseSystem, { role: "system" as const, content: repairNotice }];
+        } else if (currentSystem || baseSystem.length !== system.length) {
+          systemWithRepair = baseSystem;
+        }
+        if (steeringMessages.length > 0) {
+          requiredToolName = request.requiredToolName;
+          requiredObservationToolName = undefined;
+          imageSelection.candidate = undefined;
+          imageSelection.used = false;
+          protocolProcessorInput.trustedUserText = emitCtx.trustedUserText ?? trustedUserText;
+        }
+        const canvasImages = pendingCanvasImages;
+        pendingCanvasImages = [];
+        const canvasObservation = {
+          ...(systemWithRepair ? { systemMessages: systemWithRepair } : {}),
+          ...(canvasImages.length > 0 || steeringMessages.length > 0
+            ? {
+                messages: [
+                  ...messages,
+                  ...(canvasImages.length > 0
+                    ? [buildCanvasImageObservationMessage(runId, toolRecords.length, canvasImages)]
+                    : []),
+                  ...toMastraSteeringMessages(steeringMessages, runId, stepNumber),
+                ],
+              }
+            : {}),
+          modelSettings: {
+            ...modelSettings,
+            ...deepSeekStep(identity, requiredObservationToolName ?? requiredToolName),
+          },
+        };
+        if (requiredObservationToolName) {
+          return {
+            ...canvasObservation,
+            activeTools: [requiredObservationToolName],
+            toolChoice: { type: "tool", toolName: requiredObservationToolName },
+          };
+        }
+        if (!requiredToolName) return canvasObservation;
+        // Decomposition handles its own source picker, price information and confirmations.
+        const allowQuestion = questions && requiredToolName !== "decompose_image";
+        return {
+          ...canvasObservation,
+          activeTools: allowQuestion ? [requiredToolName, "ask_user"] : [requiredToolName],
+          toolChoice: allowQuestion ? "required" : { type: "tool", toolName: requiredToolName },
+        };
+      },
+      onIterationComplete: async (iteration) => {
+        const now = performance.now();
+        recordNativeSkillResults(iteration, toolRecords);
+        recordRejectedToolInputs(iteration, toolRecords);
+        iterations.push({ ...iteration, durationMs: now - previousIterationAt });
+        previousIterationAt = now;
+        const iterationCallIds = new Set(iteration.toolCalls.map((call) => call.id));
+        const generationFailures = toolRecords.filter(
+          ({ tool, status }) =>
+            iterationCallIds.has(tool.toolUseId) &&
+            (tool.name === "generate_image" || tool.name === "generate_video") &&
+            status.status === "error" &&
+            !status.generationTask,
+        );
+        const repairableFailures = generationFailures.filter(isRepairableGenerationFailure);
+        const submittedInBatch =
+          stopAfterSubmission &&
+          toolRecords.some(
+            (record) => iterationCallIds.has(record.tool.toolUseId) && record.status.generationTask,
+          );
+        if (submittedInBatch && !siblingRepair.attempted) {
+          siblingRepair.unrepairable = generationFailures.length;
+        }
+        if (
+          repairableFailures.length > 0 &&
+          submittedInBatch &&
+          !stopAfterIteration &&
+          !blockedReason &&
+          !siblingRepair.attempted &&
+          !abort.signal.aborted &&
+          iteration.iteration < MAX_MASTRA_STEPS
+        ) {
+          // Without this step the model never sees the sibling error and that request is silently lost.
+          siblingRepair.attempted = true;
+          siblingRepair.remainingSlots = repairableFailures.length;
+          siblingRepair.rejected = repairableFailures.map(({ tool }) =>
+            generationRepairSlot(tool, emitCtx),
+          );
+          siblingRepair.unrepairable = generationFailures.length - repairableFailures.length;
+          stopAfterSubmission = false;
+          const submittedSummary = toolRecords
+            .filter((record) => record.status.generationTask)
+            .map((record) => {
+              const intent =
+                typeof record.tool.input.artifactIntent === "string" &&
+                record.tool.input.artifactIntent.trim()
+                  ? ` (${record.tool.input.artifactIntent.trim()})`
+                  : "";
+              return `- ${record.tool.name}${intent} [taskId=${record.status.generationTask!.taskId}]`;
+            })
+            .join("\n");
+          const failedSummary = repairableFailures
+            .map(
+              (record) =>
+                `- ${record.tool.name} [callId=${record.tool.toolUseId}]: ${record.status.error ?? record.status.errorCode}`,
+            )
+            .join("\n");
+          pendingRepairNotice = [
+            "Sibling repair step (server-owned): One or more tool calls in the previous step failed while another generation task was already submitted.",
+            submittedSummary ? `Already submitted (DO NOT call again):\n${submittedSummary}` : "",
+            `Failed call(s) to repair and reissue (at most ${repairableFailures.length}):\n${failedSummary}`,
+            "Reissue ONLY the failed call(s) with corrected parameters. Preserve each failed piece's artifactIntent and output count. Do not repeat any already-submitted task.",
+          ]
+            .filter(Boolean)
+            .join("\n");
+          return { continue: true };
+        }
+        if (!steering) {
+          if (stopRequested()) return { continue: false };
+          return;
+        }
+        try {
+          const hardStop =
+            stopRequested() ||
+            abort.signal.aborted ||
+            blockedReason ||
+            iteration.iteration >= MAX_MASTRA_STEPS ||
+            normalizeFinishReason(iteration.finishReason, iteration.toolCalls.length > 0) ===
+              "max_tokens" ||
+            iteration.finishReason === "tripwire";
+          if (hardStop) {
+            await steering.close();
+            return { continue: false };
+          }
+          if (iteration.isFinal) return { continue: await steering.closeOrDrain() };
+        } catch (error) {
+          // Mastra logs and swallows callback failures; carry this failure to the outer runtime.
+          steeringFailure = error;
+          abort.abort("agent_steering_failure");
+          return { continue: false };
+        }
+      },
+    };
+    if (resume?.begin) {
+      abort.signal.throwIfAborted();
+      await resume.begin();
+      awaitingResumeEntry = false;
+    }
+    const output = resume
+      ? await agent.resumeStream(resume.answer, { ...streamOptions, toolCallId: resume.toolCallId })
+      : await agent.stream(toMastraMessages(request.initialMessages), streamOptions);
+    for await (const chunk of output.fullStream) {
+      if (firstChunkAt === null) firstChunkAt = performance.now();
+      if (questions && chunk.type === "tool-call-suspended")
+        suspendedCallId = chunk.payload.toolCallId;
+    }
+    if (steeringFailure) throw steeringFailure;
+    let fullOutput = await output.getFullOutput();
+    await steering?.close();
+    // A resumed output includes steps completed before the question; callbacks cover this leg only.
+    stepResults = fullOutput.steps;
+    if (resume) stepResults = iterations.length ? stepResults.slice(-iterations.length) : [];
+    const saveSuspension = async () => {
+      if (!questions || !suspendedCallId) throw new Error("Missing suspended agent question");
+      const checkpoint = await readMastraQuestionCheckpoint(questions.storage, runId);
+      if (!checkpoint || checkpoint.toolCallId !== suspendedCallId)
+        throw new Error("Missing recoverable agent question checkpoint");
+      await questions.onSuspend({
+        ...checkpoint,
+        assistantSegments: suspensionSegments(),
+        updatedContext: suspensionContext(),
+      });
+    };
+    if (suspendedCallId || fullOutput.finishReason === "suspended") {
+      await saveSuspension();
+      return;
+    }
+    abort.signal.throwIfAborted();
+    if (emitCtx.referenceRecovery?.exhausted)
+      throw referenceFailure(emitCtx.referenceRecovery.exhausted);
+    const missing = (siblingRepair.unrepairable ?? 0) + (siblingRepair.remainingSlots ?? 0);
+    if (!blockedReason && missing > 0) {
+      finalRunStatus = "failed";
+      finalToolGuidance = usesChineseCopy({
+        responseLanguage: request.responseLanguage,
+        text: userMessage,
+      })
+        ? `还有 ${missing} 个生成任务未能确认提交。已提交的任务可在画布上查看。`
+        : `The canvas shows the submitted tasks. I could not confirm submission for ${missing} more.`;
+    }
+    const useInventoryAfterCorrection = () =>
+      fullOutput.finishReason === "tripwire" &&
+      request.deliverableLedger &&
+      !requiredToolName &&
+      protocolViolations.at(-1) === "UNGROUNDED_DELIVERABLE_CLAIM";
+    if (
+      !blockedReason &&
+      fullOutput.finishReason === "tripwire" &&
+      !useInventoryAfterCorrection()
+    ) {
+      throw new Error("Agent V2 protocol violation: processor correction budget exhausted");
+    }
+    let finalText = iterations.at(-1)?.text || fullOutput.text;
+    if (useInventoryAfterCorrection()) finalText = progressMarker;
+    let finalViolation = detectMastraProtocolViolation({
+      deliverableLedger: request.deliverableLedger,
+      inventoryRequested: request.inventoryRequested,
+      rawText: finalText,
+      stopReason: fullOutput.finishReason ?? "other",
+      toolNames: iterations.at(-1)?.toolCalls.map((tool) => tool.name) ?? [],
+      requiredToolName,
+      hasSuccessfulToolResult: hasSuccessfulToolResult(),
+    });
+    if (!blockedReason && !finalToolGuidance && !useInventoryAfterCorrection()) {
+      const recovery = await recoverMastraRuntimeOutput({
+        model,
+        identity,
+        request,
+        runId,
+        signal: abort.signal,
+        tools,
+        toolRecords,
+        iterations,
+        fullOutput,
+        stepResults,
+        finalText,
+        finalViolation,
+        requiredToolName,
+        hasSuccessfulToolResult,
+        protocolProcessorInput,
+        stopAfterIteration: stopRequested,
+        firstChunkAt,
+        previousIterationAt,
+        questionAgent: questions ? agent : undefined,
+        onQuestionSuspended: (toolCallId) => {
+          suspendedCallId = toolCallId;
+        },
+      });
+      if (recovery.emptyResponseRetried) {
+        runtimeLogger.warn(logCtx, "Retried empty Agent V2 response");
+      }
+      ({ fullOutput, stepResults, finalText, finalViolation, firstChunkAt, previousIterationAt } =
+        recovery);
+      if (suspendedCallId || fullOutput.finishReason === "suspended") {
+        await saveSuspension();
+        return;
+      }
+      abort.signal.throwIfAborted();
+      if (emitCtx.referenceRecovery?.exhausted)
+        throw referenceFailure(emitCtx.referenceRecovery.exhausted);
+      if (useInventoryAfterCorrection()) {
+        finalText = progressMarker;
+        finalViolation = null;
+      } else if (!blockedReason && fullOutput.finishReason === "tripwire") {
+        throw new Error("Agent V2 protocol violation: processor correction budget exhausted");
+      }
+      if (!blockedReason && finalViolation) {
+        throw new Error(`Agent V2 protocol violation after retries: ${finalViolation}`);
+      }
+      if (!blockedReason && requiredToolName) {
+        throw new Error(
+          `Agent V2 protocol violation after retries: required tool ${requiredToolName} did not succeed`,
+        );
+      }
+    }
+    if (blockedReason) {
+      finalRunStatus = "blocked";
+      // Do not present pre-tool promises as a result, or ask the model to repair a paywall.
+      finalText = "";
+    }
+    const finalFinishReason = normalizeFinishReason(
+      fullOutput.finishReason,
+      (iterations.at(-1)?.toolCalls.length ?? 0) > 0,
+    );
+    if (!blockedReason && finalFinishReason === "max_tokens") {
+      finalRunStatus = "limit_reached";
+      limitReason = "max_tokens";
+    }
+    if (request.deliverableLedger && isInventoryReply(finalText)) {
+      await refreshProgress(request, projectId, userId);
+      finalText = `<message>${renderInventory(request.deliverableLedger)}</message>`;
+    }
+    const textResult = await streamFinalText(
+      finalToolGuidance ? `<message>${finalToolGuidance}</message>` : finalText,
+      stream,
+      buildAgentVisibleTextBoundary(
+        emitCtx.canvasContext,
+        request.responseLanguage ?? userMessage,
+        toolRecords,
+      ),
+    );
+    allMessageTexts.push(...textResult.messageTexts);
+    if (textResult.messageTexts.length === 0 && !abort.signal.aborted && !blockedReason) {
+      const fallback = buildMastraFallbackMessage(
+        toolRecords,
+        request.responseLanguage ?? userMessage,
+        limitReason,
+      );
+      if (fallback) {
+        await writeTextSegment(stream, fallback);
+        await writeAgentEvent(runId, projectId, userId, "text_segment", {
+          role: "assistant",
+          text: fallback,
+        });
+        textResult.messageTexts.push(fallback);
+        allMessageTexts.push(fallback);
+      }
+    }
+    assistantSegments.push(
+      ...textResult.messageTexts.map(
+        (text): AgentMessageSegment => ({ type: "text", content: text }),
+      ),
+      ...currentActionSegments(),
+    );
+    const snapshotCount = await persistSnapshots();
+    if (
+      !blockedReason &&
+      finalFinishReason !== "max_tokens" &&
+      (resume?.stepOffset ?? 0) + snapshotCount >= MAX_MASTRA_STEPS
+    ) {
+      finalRunStatus = "limit_reached";
+      limitReason = "max_turns";
+    }
+    if (limitReason) {
+      await writeAgentEvent(runId, projectId, userId, "error", {
+        code: limitReason === "max_tokens" ? "AGENT_MAX_TOKENS" : "AGENT_MAX_TURNS",
+        message:
+          limitReason === "max_tokens"
+            ? "Agent stopped because the model output token limit was reached."
+            : `Agent stopped after reaching the ${MAX_MASTRA_STEPS}-turn limit.`,
+        retryable: true,
+      });
+    }
+    abort.signal.throwIfAborted();
+    await steering?.close();
+    const finalization = await finalizeAgentRun({
+      runId,
+      projectId,
+      userId,
+      status: finalRunStatus,
+      assistantSegments: [...assistantSegments, ...brandSegments],
+    });
+    if (finalization.status !== "finalized") return;
+    await stream.writeSSE({
+      event: "done",
+      data: JSON.stringify({
+        ...agentRunDoneSchema.parse({ runId, status: finalRunStatus, reason: blockedReason }),
+        limitReason,
+      }),
+    });
+  } catch (error) {
+    // Reconciliation can publish a durable pause if saving its Berryon receipt failed.
+    if (suspendedCallId) throw error;
+    clearTimeout(timer);
+    const timedOut = abort.signal.reason === "agent_v2_runtime_timeout";
+    const cancelled =
+      abort.signal.aborted && !timedOut && abort.signal.reason !== "agent_steering_failure";
+    await steering?.close().catch((closeError) => {
+      runtimeLogger.warn(
+        { err: closeError, ...logCtx },
+        "Could not close steering after runtime failure",
+      );
+    });
+    if (awaitingResumeEntry) throw error;
+    if (!persistenceStarted && (iterations.length || stepResults.length || toolRecords.length)) {
+      try {
+        await persistSnapshots(true);
+        await persistPartialToolEvents();
+      } catch (traceError) {
+        runtimeLogger.warn(
+          { err: traceError, ...logCtx },
+          "Could not persist interrupted agent trace",
+        );
+      }
+    }
+    if (assistantSegments.length === (resume?.priorSegments.length ?? 0)) {
+      assistantSegments.push(...currentActionSegments());
+    }
+    if (cancelled) {
+      await finalizeAgentRun({
+        runId,
+        projectId,
+        userId,
+        status: "cancelled",
+        assistantSegments: [...assistantSegments, ...brandSegments],
+      });
+      return;
+    }
+    const failure = buildAgentRuntimeFailure({
+      error: emitCtx.referenceRecovery?.exhausted
+        ? referenceFailure(emitCtx.referenceRecovery.exhausted)
+        : error,
+      timedOut,
+      timeoutMs,
+      userMessage: request.responseLanguage ?? userMessage,
+      submittedGenerationTask: toolRecords.some((record) => record.status.generationTask),
+    });
+    const persistedFailure = await failAgentRun({
+      runId,
+      projectId,
+      userId,
+      message: failure.message,
+      code: failure.code,
+      retryable: failure.retryable,
+      assistantSegments: [
+        ...assistantSegments,
+        {
+          type: "error",
+          message: failure.userMessage,
+          code: failure.code,
+          retryable: failure.retryable,
+        },
+        ...brandSegments,
+      ],
+    });
+    if (persistedFailure.status !== "failed") return;
+    sessionError = failure.message;
+    runtimeLogger.error(
+      { err: failure.logError, code: failure.code, ...logCtx, protocolViolations },
+      "Mastra agent stream error",
+    );
+    await stream.writeSSE({
+      event: "error",
+      data: JSON.stringify({
+        message: failure.userMessage,
+        code: failure.code,
+        retryable: failure.retryable,
+      }),
+    });
+  } finally {
+    clearTimeout(timer);
+    const status: AgentRunTerminalStatus =
+      abort.signal.reason === "agent_v2_runtime_timeout" || sessionError
+        ? "failed"
+        : abort.signal.aborted
+          ? "cancelled"
+          : finalRunStatus;
+    if (!suspendedCallId && !awaitingResumeEntry)
+      writeSessionLog({
+        sessionId: projectId,
+        runId,
+        userMessageId,
+        projectId,
+        userId,
+        startedAt,
+        finishedAt: new Date().toISOString(),
+        userMessage,
+        model: identity.model,
+        status,
+        totalTurns: turnLogs.length,
+        totalDurationMs: performance.now() - sessionStart,
+        finalMessageTexts: allMessageTexts,
+        turns: turnLogs,
+        error: sessionError,
+      });
+  }
+}

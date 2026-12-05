@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "scripts/design-eval/**/*.ts",
+    "scripts/test-agent-flow.ts",
+    "scripts/test-deepseek-mastra.ts",
+    "scripts/agent-flow-runner.ts",
+    "scripts/agent-flow-evaluation.ts",
+    "scripts/agent-flow-sandbox.ts",
+    "scripts/agent-flow-lark-export.ts",
+    "scripts/agent-flow-scenarios.ts",
+    "scripts/agent-eval-splits.ts",
+    "scripts/agent-journey-evidence.ts",
+    "scripts/test-agent-sandbox.ts",
+    "scripts/agent-image-context-eval.config.ts",
+    "scripts/agent-image-context-eval-fixtures.ts",
+    "src/routes/agent/agent-image-context-eval.test.ts"
+  ]
+}

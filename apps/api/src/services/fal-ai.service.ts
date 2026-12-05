@@ -1,0 +1,141 @@
+/**
+ * fal.ai Service Implementation
+ * Wraps fal-ai.ts functions into an injectable service
+ */
+
+import type { AIModel, ImageSize, VideoModel } from "@repo/shared";
+import {
+  findProviderForModel,
+  quoteFixedOperationCredits,
+  quoteImageCredits,
+  quoteVideoCredits,
+} from "@repo/shared";
+import {
+  editFalVideo,
+  expandFalImage,
+  generateFalImages,
+  generateFalVideo,
+  isFalConfigured,
+  removeFalBackground,
+  upscaleFalImage,
+} from "../lib/fal-ai";
+import type {
+  EditVideoParams,
+  ExpandImageParams,
+  GenerateImageParams,
+  GenerateImageResult,
+  GenerateMultipleImagesResult,
+  GenerateVideoParams,
+  GenerateVideoResult,
+  InpaintImageParams,
+  RemoveBackgroundParams,
+  RemoveBackgroundResult,
+  UpscaleImageParams,
+  UpscaleImageResult,
+} from "../lib/generation-types";
+import type { IAIService } from "./types";
+
+/**
+ * fal.ai service — supports image generation, background removal,
+ * upscale (clarity-upscaler), and video.
+ */
+export class FalAIService implements IAIService {
+  async generateImage(params: GenerateImageParams): Promise<GenerateImageResult> {
+    const result = await this.generateImages(params);
+    if (result.images.length === 0) {
+      throw new Error("No images generated");
+    }
+    return result.images[0];
+  }
+
+  async generateImages(params: GenerateImageParams): Promise<GenerateMultipleImagesResult> {
+    return generateFalImages(params);
+  }
+
+  async inpaintImage(_params: InpaintImageParams): Promise<GenerateImageResult> {
+    throw new Error("Inpaint requires the APIMart provider");
+  }
+
+  async expandImage(params: ExpandImageParams): Promise<GenerateImageResult> {
+    return expandFalImage(params);
+  }
+
+  async decomposeImage(params: {
+    imageUrl: string;
+    numLayers?: number;
+    mode?: import("@repo/shared").DecomposeProcessingMode;
+    strategy?: "seedream-layerize" | "qwen-layered";
+    onProviderRequestId?: (requestId: string) => void;
+  }): ReturnType<IAIService["decomposeImage"]> {
+    if (params.strategy !== "qwen-layered") {
+      throw new Error("Seedream layer decomposition is not supported by the fal.ai provider");
+    }
+    const { decomposeImageViaQwen } = await import("../lib/decompose");
+    return decomposeImageViaQwen(params);
+  }
+
+  async upscaleImage(params: UpscaleImageParams): Promise<UpscaleImageResult> {
+    return upscaleFalImage(params);
+  }
+
+  estimateCredits(params: GenerateImageParams): number {
+    return quoteImageCredits({
+      modelId: (params.model || "nano-banana-2") as AIModel,
+      imageSize: (params.imageSize || "1K") as ImageSize,
+      numberOfImages: params.numberOfImages || 1,
+      referenceImageCount: params.referenceImages?.length ?? 0,
+      outputFormat: params.outputFormat,
+      frameCount: params.frameCount,
+    }).finalCredits;
+  }
+
+  estimateInpaintCredits(): number {
+    return quoteFixedOperationCredits("image-edit").finalCredits;
+  }
+
+  estimateUpscaleCredits(): number {
+    // Dynamic pricing lives on the route (depends on input size + factor).
+    // This fallback returns the minimum bill to keep the interface contract.
+    return quoteFixedOperationCredits("image-upscale").finalCredits;
+  }
+
+  async removeBackground(params: RemoveBackgroundParams): Promise<RemoveBackgroundResult> {
+    return removeFalBackground(params);
+  }
+
+  estimateRemoveBackgroundCredits(): number {
+    return quoteFixedOperationCredits("background-remove").finalCredits;
+  }
+
+  async generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
+    return generateFalVideo(params);
+  }
+
+  async editVideo(params: EditVideoParams): Promise<GenerateVideoResult> {
+    return editFalVideo(params);
+  }
+
+  estimateVideoCredits(params: GenerateVideoParams): number {
+    return quoteVideoCredits({
+      modelId: (params.model || "kling-v3-pro") as VideoModel,
+      duration: params.duration,
+      resolution: params.resolution,
+    }).finalCredits;
+  }
+
+  isConfigured(): boolean {
+    return isFalConfigured();
+  }
+
+  canExecuteModel(modelId: string): boolean {
+    if (!this.isConfigured()) return false;
+    // Single source of truth: the registry. Unknown IDs throw, which surfaces
+    // as "can't execute" without silently routing elsewhere.
+    const provider = findProviderForModel(modelId);
+    return provider === "fal";
+  }
+}
+
+export function createFalAIService(): IAIService {
+  return new FalAIService();
+}

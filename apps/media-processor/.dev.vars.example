@@ -1,0 +1,6 @@
+# Set locally with `wrangler secret put R2_BRIDGE_SECRET` for a deployed environment.
+# This value is only used to sign short-lived, single-result R2 capabilities.
+R2_BRIDGE_SECRET=replace-with-a-long-random-local-secret
+
+# Production only. Store this project's Sentry client DSN as a Worker secret.
+SENTRY_DSN=

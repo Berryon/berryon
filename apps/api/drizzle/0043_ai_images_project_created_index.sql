@@ -1,0 +1,1 @@
+CREATE INDEX "ai_images_project_created_idx" ON "ai_images" USING btree ("project_id","created_at" DESC NULLS FIRST);

@@ -1,0 +1,82 @@
+import {
+  type AgentGenerationOverrides,
+  canUseModelWithPlan,
+  getVideoModelConfig,
+} from "@repo/shared";
+import { describe, expect, it } from "vitest";
+import {
+  formatAgentModelPreferences,
+  resolveAgentImageModel,
+  resolveAgentVideoModel,
+} from "./generation-model-preferences";
+
+describe("agent generation model preferences", () => {
+  it("accepts only requested models from the ordered allowlist", () => {
+    const preferences: AgentGenerationOverrides = {
+      imageModelId: "nano-banana-2",
+      imageModelIds: ["gpt-image-2", "midjourney-v8.2"],
+      videoModelId: "kling-v3-pro",
+      videoModelIds: ["seedance-2.0-fast", "seedance-2.0"],
+    };
+
+    expect(resolveAgentImageModel("midjourney-v8.2", preferences)).toBe("midjourney-v8.2");
+    expect(() => resolveAgentImageModel("nano-banana-2", preferences)).toThrow(
+      expect.objectContaining({ code: "MODEL_SELECTION_CONFLICT" }),
+    );
+    expect(resolveAgentVideoModel("seedance-2.0", preferences)).toBe("seedance-2.0");
+    expect(() => resolveAgentVideoModel("kling-v3-pro", preferences)).toThrow(
+      expect.objectContaining({ code: "MODEL_SELECTION_CONFLICT" }),
+    );
+  });
+
+  it("falls back from the pool to singular preferences and automatic defaults", () => {
+    expect(resolveAgentImageModel(undefined, { imageModelId: "midjourney-v8.2" })).toBe(
+      "midjourney-v8.2",
+    );
+    expect(resolveAgentVideoModel(undefined, { videoModelId: "kling-v3-pro" })).toBe(
+      "kling-v3-pro",
+    );
+    expect(() =>
+      resolveAgentImageModel("gpt-image-2", {
+        imageModelId: "midjourney-v8.2",
+        imageModelIds: [],
+      }),
+    ).toThrow(expect.objectContaining({ code: "MODEL_SELECTION_CONFLICT" }));
+    expect(resolveAgentImageModel("midjourney-v8.2")).toBe("midjourney-v8.2");
+    expect(resolveAgentVideoModel("seedance-2.0")).toBe("seedance-2.0");
+    expect(() => resolveAgentImageModel("made-up-model")).toThrow(
+      expect.objectContaining({ code: "INVALID_GENERATION_MODEL" }),
+    );
+    expect(resolveAgentImageModel(undefined, { imageModelId: "future-image-model" })).toBe(
+      "gpt-image-2.6-flare",
+    );
+  });
+
+  it("defaults automatic video generation to Seedance Fast without overriding user preferences", () => {
+    const model = resolveAgentVideoModel(undefined);
+    expect(model).toBe("seedance-2.0-fast");
+    expect(getVideoModelConfig(model).supportedDurations).toContain(5);
+    expect(canUseModelWithPlan("free", model)).toBe(true);
+    expect(
+      resolveAgentVideoModel(undefined, { videoModelIds: ["veo-3.1-fast-generate-preview"] }),
+    ).toBe("veo-3.1-fast-generate-preview");
+  });
+
+  it("formats ordered allowlists and keeps singular preference copy compatible", () => {
+    const pooled = formatAgentModelPreferences({
+      imageModelIds: ["gpt-image-2", "midjourney-v8.2"],
+      videoModelIds: ["seedance-2.0", "kling-v3-pro"],
+    });
+    expect(pooled).toContain("Allowed image models (ordered): gpt-image-2, midjourney-v8.2");
+    expect(pooled).toContain("Allowed video models (ordered): seedance-2.0, kling-v3-pro");
+    expect(pooled).toContain("generate_image.modelId may only use");
+    expect(pooled).toContain("generate_video.modelId may only use");
+
+    const singular = formatAgentModelPreferences({
+      imageModelId: "nano-banana-2",
+      videoModelId: "kling-v3-pro",
+    });
+    expect(singular).toContain("Image model: nano-banana-2");
+    expect(singular).toContain("Video model: kling-v3-pro");
+  });
+});

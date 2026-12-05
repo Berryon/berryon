@@ -1,0 +1,1 @@
+CREATE INDEX "explore_assets_r2_key_idx" ON "explore_assets" USING btree ("r2_key");
