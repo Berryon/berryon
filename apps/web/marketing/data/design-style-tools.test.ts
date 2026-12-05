@@ -51,7 +51,7 @@ test("dreamcore lander copy matches Search queries and the real image quote", ()
   }).finalCredits;
   const [prompt] = getInternalToolPrompts("ai-dreamcore-generator", "en");
   assert.equal(estimateMarketingToolCredits(prompt, { referenceImageCount: 1 }), credits);
-  assert.equal(credits, 6);
+  assert.equal(credits, 4);
   assert.equal(DAILY_GRANT_CREDITS, 0);
   assert.ok(credits <= SIGNUP_BONUS_CREDITS);
 

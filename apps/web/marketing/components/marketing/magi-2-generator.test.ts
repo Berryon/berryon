@@ -22,9 +22,9 @@ const ready: Magi2GeneratorState = {
   uploading: false,
 };
 
-test("MAGI-2 quote ignores the audio toggle and a 5 second clip is 54 credits", () => {
-  assert.equal(magi2GeneratorCredits(5), 54);
-  assert.equal(magi2GeneratorCredits(30), 320);
+test("MAGI-2 quote ignores the audio toggle and a 5 second clip is 40 credits", () => {
+  assert.equal(magi2GeneratorCredits(5), 40);
+  assert.equal(magi2GeneratorCredits(30), 240);
   const silent = buildMagi2MarketingRequest({ ...ready, generateAudio: false, duration: 5 });
   const spoken = buildMagi2MarketingRequest(ready);
   assert.equal(silent.generateAudio, false);

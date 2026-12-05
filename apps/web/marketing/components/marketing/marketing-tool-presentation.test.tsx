@@ -93,7 +93,7 @@ test("shows preset preview, model, format, and estimated credits", () => {
   assert.ok(html.includes(prompt.thumbnail));
   assert.match(html, /GPT Image 2/);
   assert.match(html, /Format: 4:3/);
-  assert.match(html, /8 credits/);
+  assert.match(html, /5 credits/);
 });
 
 test("renders the model generator as a video-style control and preview workspace", () => {
@@ -155,7 +155,7 @@ test("renders the model generator as a video-style control and preview workspace
   assert.doesNotMatch(html, new RegExp(prompt.description));
   assert.doesNotMatch(html, new RegExp(prompt.thumbnail));
   assert.match(html, /Format: 4:3/);
-  assert.match(html, /8 credits/);
+  assert.match(html, /5 credits/);
   assert.match(html, /Open full canvas/);
   assert.match(html, /Generate result/);
 });

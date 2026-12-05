@@ -13,7 +13,7 @@ after(() => {
 });
 
 test("every Flow icon renders its own inline glyph, not a sprite reference", () => {
-  assert.equal(FLOW_ICON_NAMES.length, 61);
+  assert.equal(FLOW_ICON_NAMES.length, 62);
   for (const name of FLOW_ICON_NAMES) {
     const { container, unmount } = render(React.createElement(FlowIcon, { name }));
     const svg = container.querySelector("svg");
@@ -34,7 +34,7 @@ test("icon names are unique and every glyph is distinct enough to render", () =>
     assert.equal(seen.has(name), false, `duplicate icon name ${name}`);
     seen.add(name);
   }
-  assert.equal(seen.size, 61);
+  assert.equal(seen.size, 62);
 });
 
 test("icon props are forwarded to the svg", () => {
