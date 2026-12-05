@@ -27,7 +27,7 @@ describe("generation task refund lifecycle", () => {
     refundType?: "generation_refund" | "decompose_refund";
   }) {
     const db = getDb();
-    const reservedCredits = input.reservedCredits ?? 12;
+    const reservedCredits = input.reservedCredits ?? 2;
 
     await db
       .update(generationTasks)
@@ -104,7 +104,7 @@ describe("generation task refund lifecycle", () => {
       { taskId },
     );
 
-    expect(task.creditsReserved).toBe(12);
+    expect(task.creditsReserved).toBe(2);
 
     await expectFailedTaskRefunds({
       taskId,

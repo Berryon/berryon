@@ -109,7 +109,7 @@ describe("AI Video Edit Route", () => {
         status: "queued",
         provider: "apimart",
         providerModel: "happy-horse",
-        creditsReserved: 374,
+        creditsReserved: 280,
         creditsReservationStatus: "reserved",
         results: null,
       });
@@ -135,14 +135,14 @@ describe("AI Video Edit Route", () => {
       });
 
       const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-      expect(updatedUser.credits).toBe(626);
+      expect(updatedUser.credits).toBe(720);
 
       const records = await db
         .select()
         .from(creditRecords)
         .where(eq(creditRecords.userId, testUser.id));
       expect(records).toHaveLength(1);
-      expect(records[0].amount).toBe(-374);
+      expect(records[0].amount).toBe(-280);
       expect(records[0].type).toBe("video");
     });
 

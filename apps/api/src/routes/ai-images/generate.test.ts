@@ -149,7 +149,7 @@ describe("AI Image Generation Route", () => {
         status: "queued",
         provider: "apimart",
         providerModel: "nano-banana-2",
-        creditsReserved: 12,
+        creditsReserved: 2,
         creditsReservationStatus: "reserved",
         results: null,
       });
@@ -180,14 +180,14 @@ describe("AI Image Generation Route", () => {
 
       const db = getDb();
       const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-      expect(updatedUser.credits).toBe(988);
+      expect(updatedUser.credits).toBe(998);
 
       const records = await db
         .select()
         .from(creditRecords)
         .where(eq(creditRecords.userId, testUser.id));
       expect(records).toHaveLength(1);
-      expect(records[0].amount).toBe(-12);
+      expect(records[0].amount).toBe(-2);
       expect(records[0].type).toBe("generation");
 
       const json: any = await res.json();
@@ -200,10 +200,10 @@ describe("AI Image Generation Route", () => {
     it("maps insufficient credits to a rejected submission without a task or reservation", async () => {
       await cleanupDatabase();
       currentSessionUserId = `generate-test-user-${randomUUID()}`;
-      // nano-banana-2 @ 1K costs 12 credits — give user 5 so reservation fails.
+      // nano-banana-2 @ 1K costs 2 credits — give user 1 so reservation fails.
       testUser = await createTestUser({
         id: currentSessionUserId,
-        credits: 5,
+        credits: 1,
         dailyGrantedAt: TODAY_LOCAL,
       });
       testProject = await createTestProject(testUser.id);
@@ -417,7 +417,7 @@ describe("AI Image Generation Route", () => {
       expect(res.status).toBe(400);
     });
 
-    it("reserves matrix credits for gpt-image-1.5 high@3:2 × 2 = 56", async () => {
+    it("reserves matrix credits for gpt-image-1.5 high@3:2 × 2 = 40", async () => {
       await activateProPlan(testUser.id);
       const { app } = createTestApp();
 
@@ -433,7 +433,7 @@ describe("AI Image Generation Route", () => {
 
       expect(res.status).toBe(201);
       const json: any = await res.json();
-      expect(json.data.task.creditsReserved).toBe(56); // high@3:2 = 28, × 2 = 56
+      expect(json.data.task.creditsReserved).toBe(40); // high@3:2 = 20, × 2 = 40
       expect(json.data.task.provider).toBe("apimart");
       expect(json.data.task.providerModel).toBe("gpt-image-1.5");
     });
@@ -481,8 +481,8 @@ describe("AI Image Generation Route", () => {
         width: 640,
         height: 640,
       });
-      // medium 640x640 = 6 credits x ceil(16/9) = 12
-      expect(json.data.task.creditsReserved).toBe(12);
+      // medium 640x640 = 4 credits x ceil(16/9) = 8
+      expect(json.data.task.creditsReserved).toBe(8);
     });
 
     it("rejects GIF edits and GIF on non-gif models", async () => {

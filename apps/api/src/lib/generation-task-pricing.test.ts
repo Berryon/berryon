@@ -47,7 +47,7 @@ describe("generation task pricing payload helpers", () => {
       frameCount: 16,
       frameDurationMs: 100,
     };
-    await expect(getCreditsToReserve({ type: "image_generate", request })).resolves.toBe(12);
+    await expect(getCreditsToReserve({ type: "image_generate", request })).resolves.toBe(8);
     const requestPayload = buildRequestPayload({ type: "image_generate", request });
     expect(requestPayload).toMatchObject({
       operation: "generate",
@@ -63,7 +63,7 @@ describe("generation task pricing payload helpers", () => {
         aiService: { canExecuteModel: () => true },
         effectiveTier: "pro",
       }),
-    ).resolves.toEqual({ provider: "apimart", creditsToReserve: 12 });
+    ).resolves.toEqual({ provider: "apimart", creditsToReserve: 8 });
   });
 
   it.each(["jpg", "png", "webp"])(

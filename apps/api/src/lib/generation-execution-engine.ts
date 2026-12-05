@@ -6,6 +6,7 @@ import type { AIProvider } from "@repo/shared";
 import { isAuthAdminUserId } from "../auth-admin-ids";
 import { env } from "../env";
 import { getWorkflowCapabilityProvider } from "./generation-workflow-capabilities";
+import { isSelfHostMode } from "./self-host-mode";
 
 export type { GenerationExecutionEngine };
 export { GENERATION_EXECUTION_ENGINES, getWorkflowCapabilityProvider };
@@ -24,7 +25,7 @@ export function resolveGenerationExecutionEngine(input: {
 }
 
 export function getGenerationExecutionEngine(userId: string): GenerationExecutionEngine {
-  if (env.SELF_HOST_MODE || !env.GENERATION_RUNTIME_URL?.trim()) {
+  if (isSelfHostMode()) {
     return "legacy_worker";
   }
   return resolveGenerationExecutionEngine({

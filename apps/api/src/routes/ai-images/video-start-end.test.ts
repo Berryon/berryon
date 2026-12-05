@@ -95,7 +95,7 @@ describe("AI Video start/end frame route", () => {
     expect(json.data.task).toMatchObject({
       provider: "apimart",
       providerModel: "seedance-2.0",
-      creditsReserved: 204,
+      creditsReserved: 71,
     });
 
     const db = getDb();
