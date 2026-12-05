@@ -66,7 +66,7 @@ const OFFICIAL_ENDPOINTS = {
   openai: { baseURL: "https://api.openai.com/v1", model: "gpt-4o-mini" },
 } as const;
 
-const INTERNAL_HOSTNAMES = new Set(["localhost", "minio", "postgres", "api", "worker"]);
+const INTERNAL_HOSTNAMES = new Set(["localhost", "s3", "minio", "postgres", "api", "worker"]);
 
 const PRIVATE_BLOCKLIST = new BlockList();
 for (const [address, prefix] of [

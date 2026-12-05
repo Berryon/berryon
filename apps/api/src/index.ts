@@ -13,6 +13,7 @@ import { cleanupAbandonedMediaUploads } from "./lib/media-upload-cleanup";
 import { AUTH_IP_LIMIT, GLOBAL_IP_LIMIT } from "./lib/rate-limit";
 import { closeRealtimeBus } from "./lib/realtime-bus";
 import { err, ok } from "./lib/response";
+import { ensureSelfHostS3Bucket } from "./lib/s3-init";
 import { cleanupSecurityEvents } from "./lib/security-audit";
 import { createAuthAdminGuard } from "./middleware/auth-admin";
 import { createCorsMiddleware } from "./middleware/cors";
@@ -263,6 +264,9 @@ let server: ServerType | null = null;
 
 async function startServer() {
   await initializeAuthAdminUserIds();
+  if (env.SELF_HOST_MODE) {
+    await ensureSelfHostS3Bucket();
+  }
 
   const publicUrl = process.env.PORTLESS_URL || `http://localhost:${env.PORT}`;
   appLogger.info(

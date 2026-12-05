@@ -6,6 +6,7 @@ export type ByokProviderId = z.infer<typeof byokProviderIdSchema>;
 
 const INTERNAL_HOSTNAMES = new Set([
   "localhost",
+  "s3",
   "minio",
   "postgres",
   "postgresql",

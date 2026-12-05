@@ -18,7 +18,7 @@
   }
   handle @mediaRead {
     uri strip_prefix /media
-    reverse_proxy minio:9000
+    reverse_proxy s3:9000
   }
 
   handle /media/* {

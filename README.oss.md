@@ -16,7 +16,7 @@ Berryon pairs spatial art direction with structured workflow automation:
 1. **Infinite Design Canvas** (`apps/web`, tldraw): Arrange generated images, video clips, masks, layer separations, character cards, and typography on a shared spatial board.
 2. **Node Flow Canvas** (`apps/web`, `@xyflow/react`): Build repeatable multi-step image, video, and prompt pipelines with **`TX` Text AI** nodes and **`OR14` Flow Agent** orchestration.
 3. **Built-in AI Agent** (`apps/api`, `packages/generation-core`): Context-aware assistant with native tool calling that inspects canvas selections, plans shots, and executes generation jobs.
-4. **Media & Generation Runtime** (`apps/api`, `apps/worker`, `apps/generation-runtime`, `apps/media-processor`): Hono + Drizzle ORM + PostgreSQL + Better Auth + S3/MinIO/R2 object storage.
+4. **Media & Generation Runtime** (`apps/api`, `apps/worker`, `apps/generation-runtime`, `apps/media-processor`): Hono + Drizzle ORM + PostgreSQL + Better Auth + RustFS (S3-compatible) / Cloudflare R2 object storage.
 
 ```text
 berryon/
@@ -38,7 +38,7 @@ berryon/
 
 ## Quick Start (Self-Host BYOK)
 
-Self-hosting Berryon runs under your own infrastructure with **$0 Berryon platform fee**. You bring your own upstream supplier keys (**BYOK**) and store project records and generated assets in your own **PostgreSQL** and **MinIO** (S3-compatible) storage without passing media through Berryon Cloud servers, while model inference prompts go directly to your configured upstream providers.
+Self-hosting Berryon runs under your own infrastructure with **$0 Berryon platform fee**. You bring your own upstream supplier keys (**BYOK**) and store project records and generated assets in your own **PostgreSQL** and **RustFS** (S3-compatible) storage without passing media through Berryon Cloud servers, while model inference prompts go directly to your configured upstream providers.
 
 ### 1. Prerequisites
 
@@ -57,11 +57,11 @@ Before starting the containers, edit `.env.selfhost` and **replace all default s
 
 - `BETTER_AUTH_SECRET` (required; 32+ random characters)
 - `BYOK_ENCRYPTION_KEY` (recommended dedicated AES-256-GCM key; falls back to `BETTER_AUTH_SECRET` if left empty)
-- `MINIO_ROOT_PASSWORD` and `S3_SECRET_ACCESS_KEY` (keep matching)
+- `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` (strong S3 credentials for RustFS object storage)
 - `POSTGRES_PASSWORD` and `DATABASE_URL` password
 - Your BYOK provider keys (`APIMART_API_KEY`, `FAL_KEY`, `ANTHROPIC_API_KEY` / `DEEPSEEK_API_KEY`), or configure keys per user in **Settings → API Keys**
 
-Then build and start PostgreSQL, MinIO, API, Worker, and Web:
+Then build and start PostgreSQL, RustFS (S3), API, Worker, and Web:
 
 ```bash
 docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost up -d --build
@@ -123,12 +123,12 @@ Berryon 是一个面向 AI 视觉创作的**开源双画布工作室**，由 **D
 
 ### 快速自托管（BYOK 零平台抽成）
 
-项目记录与生成素材均保留在您自有的 **PostgreSQL** 与 **MinIO / S3** 存储中，不经过 Berryon Cloud 服务器；模型推理提示词由您的实例直接发送至您配置的上游 BYOK 模型供应商。
+项目记录与生成素材均保留在您自有的 **PostgreSQL** 与 **RustFS / S3** 存储中，不经过 Berryon Cloud 服务器；模型推理提示词由您的实例直接发送至您配置的上游 BYOK 模型供应商。
 
 ```bash
 cp .env.selfhost.example .env.selfhost
 # 务必使用随机密钥（如 `openssl rand -base64 32`）替换 .env.selfhost 中的默认密钥：
-# BETTER_AUTH_SECRET、BYOK_ENCRYPTION_KEY、MINIO_ROOT_PASSWORD、S3_SECRET_ACCESS_KEY、POSTGRES_PASSWORD
+# BETTER_AUTH_SECRET、BYOK_ENCRYPTION_KEY、S3_ACCESS_KEY_ID、S3_SECRET_ACCESS_KEY、POSTGRES_PASSWORD
 # 并填写你的 APIMart / fal.ai / Anthropic / DeepSeek API Key
 docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost up -d --build
 ```
