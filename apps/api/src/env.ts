@@ -21,6 +21,11 @@ const optionalUrlEnv = z.preprocess(
   z.string().url().optional(),
 );
 
+const optionalStringEnv = z.preprocess(
+  (value) => (value === "" ? undefined : value),
+  z.string().optional(),
+);
+
 const optionalServiceTokenEnv = z.preprocess(
   (value) => (value === "" ? undefined : value),
   z.string().trim().min(32).optional(),
@@ -121,6 +126,22 @@ const envSchema = z
     R2_BUCKET: z.string().default(MEDIA_CONSOLIDATED_BUCKET),
     R2_CDN_DOMAIN: z.string().default(MEDIA_CANONICAL_CDN_HOST),
     GENERATION_MEDIA_R2_BUCKET: z.string().default(MEDIA_CONSOLIDATED_BUCKET),
+    // Self-host & generic S3 / MinIO configuration
+    SELF_HOST_MODE: z
+      .string()
+      .transform((v) => v === "true" || v === "1")
+      .prefault("false"),
+    S3_ENDPOINT: optionalUrlEnv,
+    S3_PUBLIC_URL: optionalUrlEnv,
+    S3_BUCKET_NAME: optionalStringEnv,
+    S3_ACCESS_KEY_ID: optionalStringEnv,
+    S3_SECRET_ACCESS_KEY: optionalStringEnv,
+    S3_REGION: z.preprocess((v) => (v === "" ? undefined : v), z.string().default("us-east-1")),
+    S3_FORCE_PATH_STYLE: z.preprocess(
+      (v) => (v === "" ? undefined : v),
+      z.enum(["true", "false"]).default("false"),
+    ),
+    BYOK_ENCRYPTION_KEY: optionalStringEnv,
     // Generation/payment runtime migration. The default preserves the standalone Worker.
     GENERATION_EXECUTION_ENGINE: z
       .enum(["legacy_worker", "cloudflare_workflow", "canary"])

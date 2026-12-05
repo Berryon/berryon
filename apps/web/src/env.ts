@@ -47,6 +47,7 @@ function validateEnv(): ClientEnv {
       viteEnv.PROD === true,
       typeof window === "undefined" ? undefined : window.location.origin,
       viteEnv.VITE_API_URL,
+      viteEnv.VITE_SELF_HOST_MODE === "true" || viteEnv.VITE_SELF_HOST_MODE === "1",
     ),
   });
 

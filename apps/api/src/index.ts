@@ -31,6 +31,7 @@ import aiImagesRoute from "./routes/ai-images/index";
 import aiVideosRoute from "./routes/ai-videos/index";
 import { assetsRoute } from "./routes/assets";
 import brandBriefsRoute from "./routes/brand-briefs";
+import byokRoute from "./routes/byok";
 import checkoutRoute from "./routes/checkout";
 import devRoute from "./routes/dev";
 import exploreRoute from "./routes/explore";
@@ -230,6 +231,7 @@ const app = baseApp
   .route("/api/ai-videos", aiVideosRoute)
   .route("/api/marketing-tools", marketingToolsRoute)
   .route("/api/brand-briefs", brandBriefsRoute)
+  .route("/api/byok", byokRoute)
   .route("/api/turnstile/generation", generationClearanceRoute)
   .route("/api/generation-tasks", generationTasksRoute)
   .route("/api/checkout", checkoutRoute)

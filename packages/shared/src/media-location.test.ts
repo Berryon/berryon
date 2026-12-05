@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   isMediaCdnHost,
   isMediaKey,
@@ -7,6 +7,10 @@ import {
   videoCoverKey,
   videoCoverTimestamp,
 } from "./media-location";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe("media locations", () => {
   it("maps every Berryon media host to its bucket", () => {
@@ -52,5 +56,15 @@ describe("media locations", () => {
     expect(videoCoverTimestamp(2)).toBe(0.5);
     expect(videoCoverTimestamp(8)).toBe(0.8);
     expect(videoCoverTimestamp(30)).toBe(3);
+  });
+
+  it("extracts keys from configured self-host S3_PUBLIC_URL origins", () => {
+    vi.stubEnv("S3_PUBLIC_URL", "http://localhost:8080/media");
+    vi.stubEnv("S3_FORCE_PATH_STYLE", "true");
+    vi.stubEnv("S3_BUCKET_NAME", "berryon-media");
+    expect(isMediaCdnHost("localhost")).toBe(true);
+    expect(
+      mediaKeyFromUrl("http://localhost:8080/media/berryon-media/projects/p/images/a.png"),
+    ).toBe("projects/p/images/a.png");
   });
 });

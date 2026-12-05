@@ -39,8 +39,38 @@ function normalizeHost(hostname: string): string {
   return hostname.toLowerCase().replace(/\.$/, "");
 }
 
+function readOptionalEnv(name: string): string | undefined {
+  const proc = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process;
+  const value = proc?.env?.[name]?.trim();
+  return value ? value : undefined;
+}
+
+function getConfiguredMediaOrigins(): Array<{ hostname: string; basePath: string }> {
+  const origins: Array<{ hostname: string; basePath: string }> = [];
+  for (const envName of ["S3_PUBLIC_URL", "PUBLIC_MEDIA_ORIGIN"] as const) {
+    const raw = readOptionalEnv(envName);
+    if (!raw) continue;
+    try {
+      const parsed = new URL(raw);
+      origins.push({
+        hostname: normalizeHost(parsed.hostname),
+        basePath: parsed.pathname.replace(/^\/+|\/+$/g, ""),
+      });
+    } catch {
+      // Ignore invalid optional media origin URLs.
+    }
+  }
+  const cdnDomain = readOptionalEnv("R2_CDN_DOMAIN");
+  if (cdnDomain) {
+    origins.push({ hostname: normalizeHost(cdnDomain), basePath: "" });
+  }
+  return origins;
+}
+
 export function isMediaCdnHost(hostname: string): boolean {
-  return (MEDIA_CDN_HOSTS as readonly string[]).includes(normalizeHost(hostname));
+  const normalized = normalizeHost(hostname);
+  if ((MEDIA_CDN_HOSTS as readonly string[]).includes(normalized)) return true;
+  return getConfiguredMediaOrigins().some((origin) => origin.hostname === normalized);
 }
 
 /** Uploads and published work live on the image host family. */
@@ -97,15 +127,36 @@ export function mediaKeyFromUrl(value: string): string | null {
     return null;
   }
   if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-  if (!isMediaCdnHost(url.hostname)) return null;
+  const normalizedHost = normalizeHost(url.hostname);
+  if (!isMediaCdnHost(normalizedHost)) return null;
   if (url.search || url.hash) return null;
   const encoded = url.pathname.replace(/^\/+/, "");
   if (!encoded) return null;
   try {
-    return encoded
+    let decoded = encoded
       .split("/")
       .map((segment) => decodeURIComponent(segment))
       .join("/");
+    const customOrigin = getConfiguredMediaOrigins().find(
+      (origin) =>
+        origin.hostname === normalizedHost &&
+        !(MEDIA_CDN_HOSTS as readonly string[]).includes(normalizedHost),
+    );
+    if (customOrigin) {
+      if (customOrigin.basePath && decoded.startsWith(`${customOrigin.basePath}/`)) {
+        decoded = decoded.slice(customOrigin.basePath.length + 1);
+      }
+      if (readOptionalEnv("S3_FORCE_PATH_STYLE") === "true") {
+        const bucket =
+          readOptionalEnv("S3_BUCKET_NAME") ||
+          readOptionalEnv("R2_BUCKET") ||
+          MEDIA_CONSOLIDATED_BUCKET;
+        if (decoded.startsWith(`${bucket}/`)) {
+          decoded = decoded.slice(bucket.length + 1);
+        }
+      }
+    }
+    return decoded || null;
   } catch {
     return null;
   }

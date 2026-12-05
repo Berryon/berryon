@@ -9,6 +9,7 @@ export const settings = {
       usage: "使用记录",
       storage: "存储",
       referral: "邀请",
+      byok: "API 密钥 (BYOK)",
     },
     tabDescriptions: {
       account: "个人资料、身份信息与关键账户操作。",
@@ -16,6 +17,7 @@ export const settings = {
       usage: "查看使用节奏与消耗趋势。",
       storage: "查看工作区存储容量。",
       referral: "邀请协作者，扩展你的工作区网络。",
+      byok: "配置并加密保存自有模型服务商 API 密钥。",
     },
   },
   account: {
@@ -197,5 +199,68 @@ export const settings = {
     friendsReferred: "邀请好友数",
     creditsEarned: "获得算力",
     statsFailed: "获取邀请数据失败",
+  },
+  byok: {
+    title: "API 密钥 (BYOK)",
+    description: "使用 AES-256-GCM 加密保存你自己的服务商密钥。配置后将优先覆盖服务端默认凭据。",
+    modes: {
+      selfHost: "自部署模式",
+      cloud: "云端模式",
+    },
+    storageModes: {
+      r2: "存储：Cloudflare R2",
+      "s3-compatible": "存储：S3 / MinIO",
+      unconfigured: "存储：未配置",
+    },
+    status: {
+      configured: "已配置",
+      configuredWithHint: "已配置 ({{hint}})",
+      serverDefault: "服务端默认",
+      notConfigured: "未配置",
+    },
+    fields: {
+      apiKey: "API 密钥",
+      apiKeyPlaceholder: "输入 API 密钥",
+      apiKeyReplacePlaceholder: "已保存 ({{hint}}) — 输入新密钥可覆盖",
+      baseUrl: "自定义 Base URL（可选）",
+      model: "模型名称覆盖（可选）",
+    },
+    actions: {
+      save: "保存",
+      saving: "保存中...",
+      remove: "移除",
+      removing: "移除中...",
+      showKey: "显示密钥",
+      hideKey: "隐藏密钥",
+    },
+    messages: {
+      loadFailed: "加载 BYOK 设置失败",
+      saveSuccess: "API 密钥设置已保存",
+      saveFailed: "保存 API 密钥设置失败",
+      deleteSuccess: "API 密钥设置已移除",
+      deleteFailed: "移除 API 密钥设置失败",
+    },
+    providers: {
+      deepseek: {
+        name: "DeepSeek",
+        description: "用于 Flow 文本生成与工作流规划的默认大模型。",
+      },
+      anthropic: {
+        name: "Anthropic (Claude)",
+        description: "Claude 官方或兼容 Anthropic Messages 协议的代理端点。",
+      },
+      openai: {
+        name: "OpenAI / OpenAI 兼容接口",
+        description: "支持 OpenAI、OpenRouter、vLLM、Ollama 等兼容端点。",
+      },
+      apimart: {
+        name: "APIMart",
+        description: "图片与视频生成模型聚合供应商接口。",
+      },
+      fal: {
+        name: "fal.ai",
+        description: "备用图片与视频生成模型接口。",
+      },
+    },
   },
 } as const;

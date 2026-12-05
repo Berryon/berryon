@@ -26,6 +26,7 @@ export * from "./schema-agent-messages";
 export * from "./schema-agent-runtime";
 export * from "./schema-assets";
 export * from "./schema-brand-kits";
+export * from "./schema-byok";
 export * from "./schema-flow-templates";
 export * from "./schema-media-uploads";
 export * from "./schema-moodboards";

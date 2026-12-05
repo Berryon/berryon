@@ -28,3 +28,15 @@ test("SSR has no browser API origin; development retains Portless configuration"
   );
   assert.equal(resolveRuntimeApiUrl(false, undefined), "http://localhost:3060");
 });
+
+test("self-host same-origin production keeps browser origin or explicit API URL", () => {
+  assert.equal(
+    resolveRuntimeApiUrl(true, "http://localhost:8080", "", true),
+    "http://localhost:8080",
+  );
+  assert.equal(
+    resolveRuntimeApiUrl(true, "http://localhost:8080", "https://api.custom.example", true),
+    "https://api.custom.example",
+  );
+  assert.equal(resolveRuntimeApiUrl(true, undefined, "", true), "");
+});

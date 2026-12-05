@@ -51,6 +51,7 @@ const unitTests = [
   "pricing/quote-credits",
   "pricing/quote-credits-gpt2-auto",
   "pricing/quote-video-seedance",
+  "byok-crypto",
 ].map((name) => `src/lib/${name}.test.ts`);
 unitTests.push(
   "src/routes/agent/exact-logo.test.ts",
@@ -86,6 +87,7 @@ unitTests.push("src/routes/agent/runtime-steering.test.ts");
 unitTests.push("src/routes/agent/agent-eval-splits.test.ts");
 unitTests.push("src/routes/agent/response-language.test.ts");
 unitTests.push("src/routes/agent/flow-ai.test.ts");
+unitTests.push("src/routes/byok.test.ts");
 unitTests.push("src/routes/registration-attribution.test.ts");
 unitTests.push("src/routes/payment-error-reporting.test.ts");
 unitTests.push("src/routes/marketing-tools/internal-prompts.test.ts");

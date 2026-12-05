@@ -1,6 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import { flowAgentPlanRequestSchema, flowTextGenerateRequestSchema } from "@repo/shared";
 import { Hono } from "hono";
+import { getByokOverridesForUser } from "../../lib/byok-store";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
@@ -73,5 +74,7 @@ export function createFlowAiRoute(options: FlowAiRouteOptions = {}) {
     });
 }
 
-const flowAiRoute = createFlowAiRoute();
+const flowAiRoute = createFlowAiRoute({
+  resolveCredentials: getByokOverridesForUser,
+});
 export default flowAiRoute;

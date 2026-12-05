@@ -1,0 +1,31 @@
+:8080 {
+  encode gzip zstd
+
+  handle /api/* {
+    reverse_proxy api:3000
+  }
+
+  handle_path /media/* {
+    reverse_proxy minio:9000
+  }
+
+  handle_path /s3/* {
+    reverse_proxy minio:9000
+  }
+
+  handle {
+    root * /usr/share/caddy
+    @immutable path /assets/* /fonts/*
+    header @immutable Cache-Control "public, max-age=31536000, immutable"
+    header /version.json Cache-Control "no-store"
+
+    try_files {path} {path}/index.html /__spa-fallback.html /index.html
+    file_server {
+      hide _server.caddy _app-routes.caddy _redirects.caddy
+    }
+  }
+
+  log {
+    output stderr
+  }
+}

@@ -16,47 +16,88 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { MEDIA_CANONICAL_CDN_HOST, MEDIA_CONSOLIDATED_BUCKET } from "@repo/shared";
+import { mediaCdnUrl } from "./media-url";
 
 // Presigned URL expiration time (seconds)
 const PRESIGN_EXPIRATION = 30 * 60; // 30 minutes
 
 /**
- * Lazy getters for R2 configuration
+ * Lazy getters for R2 / S3-compatible configuration
  * These read environment variables at call time, not at module load time
  */
 function getR2Config() {
+  const s3Endpoint = process.env.S3_ENDPOINT?.trim() || "";
+  const s3AccessKeyId = process.env.S3_ACCESS_KEY_ID?.trim() || "";
+  const s3SecretAccessKey = process.env.S3_SECRET_ACCESS_KEY?.trim() || "";
+  const s3BucketName = process.env.S3_BUCKET_NAME?.trim() || "";
+  const forcePathStyle = process.env.S3_FORCE_PATH_STYLE === "true";
+
+  if (s3Endpoint) {
+    return {
+      mode: "s3-compatible" as const,
+      accountId: process.env.R2_ACCOUNT_ID || "",
+      endpoint: s3Endpoint,
+      accessKeyId: s3AccessKeyId || process.env.R2_ACCESS_KEY_ID || "",
+      secretAccessKey: s3SecretAccessKey || process.env.R2_SECRET_ACCESS_KEY || "",
+      bucketName: s3BucketName || process.env.R2_BUCKET || MEDIA_CONSOLIDATED_BUCKET,
+      region: process.env.S3_REGION?.trim() || "auto",
+      forcePathStyle,
+      cdnDomain: process.env.R2_CDN_DOMAIN || MEDIA_CANONICAL_CDN_HOST,
+    };
+  }
+
+  const accountId = process.env.R2_ACCOUNT_ID || "";
+  const accessKeyId = process.env.R2_ACCESS_KEY_ID || s3AccessKeyId;
+  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY || s3SecretAccessKey;
   return {
-    accountId: process.env.R2_ACCOUNT_ID || "",
-    accessKeyId: process.env.R2_ACCESS_KEY_ID || "",
-    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY || "",
-    bucketName: process.env.R2_BUCKET || MEDIA_CONSOLIDATED_BUCKET,
+    mode: accountId && accessKeyId && secretAccessKey ? ("r2" as const) : ("unconfigured" as const),
+    accountId,
+    endpoint: accountId ? `https://${accountId}.r2.cloudflarestorage.com` : "",
+    accessKeyId,
+    secretAccessKey,
+    bucketName: process.env.R2_BUCKET || s3BucketName || MEDIA_CONSOLIDATED_BUCKET,
+    region: "auto",
+    forcePathStyle: false,
     cdnDomain: process.env.R2_CDN_DOMAIN || MEDIA_CANONICAL_CDN_HOST,
   };
 }
 
-/**
- * Check if R2 is configured
- */
-export function isR2Configured(): boolean {
+export function getStorageMode(): "r2" | "s3-compatible" | "unconfigured" {
   const config = getR2Config();
-  return !!(config.accountId && config.accessKeyId && config.secretAccessKey);
+  if (!config.endpoint || !config.accessKeyId || !config.secretAccessKey) {
+    return "unconfigured";
+  }
+  return config.mode;
+}
+
+export function getPublicUrl(key: string): string {
+  return mediaCdnUrl(key);
 }
 
 /**
- * Create R2 S3 client
+ * Check if R2 or generic S3 storage is configured
+ */
+export function isR2Configured(): boolean {
+  const config = getR2Config();
+  return !!(config.endpoint && config.accessKeyId && config.secretAccessKey);
+}
+
+/**
+ * Create R2 / S3 client
  */
 function createR2Client(): S3Client {
   const config = getR2Config();
 
-  if (!config.accountId || !config.accessKeyId || !config.secretAccessKey) {
+  if (!config.endpoint || !config.accessKeyId || !config.secretAccessKey) {
     throw new Error(
-      "R2 is not configured. Please set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, and R2_SECRET_ACCESS_KEY.",
+      "Object storage is not configured. Set R2_ACCOUNT_ID/R2_ACCESS_KEY_ID/R2_SECRET_ACCESS_KEY or S3_ENDPOINT/S3_ACCESS_KEY_ID/S3_SECRET_ACCESS_KEY.",
     );
   }
 
   return new S3Client({
-    region: "auto",
-    endpoint: `https://${config.accountId}.r2.cloudflarestorage.com`,
+    region: config.region,
+    endpoint: config.endpoint,
+    ...(config.forcePathStyle ? { forcePathStyle: true } : {}),
     credentials: {
       accessKeyId: config.accessKeyId,
       secretAccessKey: config.secretAccessKey,
@@ -64,12 +105,16 @@ function createR2Client(): S3Client {
   });
 }
 
-// Singleton client
+// Singleton client keyed by configuration so env changes in tests reinitialize cleanly.
 let r2Client: S3Client | null = null;
+let r2ClientConfigKey = "";
 
 function getR2Client(): S3Client {
-  if (!r2Client) {
+  const config = getR2Config();
+  const nextKey = `${config.endpoint}|${config.region}|${config.forcePathStyle}|${config.accessKeyId}`;
+  if (!r2Client || r2ClientConfigKey !== nextKey) {
     r2Client = createR2Client();
+    r2ClientConfigKey = nextKey;
   }
   return r2Client;
 }
@@ -108,7 +153,6 @@ function defaultCacheControlForKey(key: string): string | undefined {
  */
 export async function uploadToR2(options: UploadOptions): Promise<UploadResult> {
   const client = getR2Client();
-  const config = getR2Config();
   const cacheControl = options.cacheControl ?? defaultCacheControlForKey(options.key);
 
   const command = new PutObjectCommand({
@@ -128,8 +172,7 @@ export async function uploadToR2(options: UploadOptions): Promise<UploadResult> 
     if (!options.onlyIfAbsent || status !== 412) throw error;
   }
 
-  // Generate CDN URL
-  const url = `https://${config.cdnDomain}/${options.key}`;
+  const url = getPublicUrl(options.key);
 
   return {
     key: options.key,
@@ -211,7 +254,7 @@ export async function copyR2Object(sourceKey: string, destinationKey: string): P
 
   await client.send(command);
 
-  return `https://${config.cdnDomain}/${destinationKey}`;
+  return getPublicUrl(destinationKey);
 }
 
 /**
@@ -257,7 +300,7 @@ export async function generateUploadUrl(
   });
 
   const uploadUrl = await getSignedUrl(client, command, { expiresIn });
-  const cdnUrl = `https://${config.cdnDomain}/${key}`;
+  const cdnUrl = getPublicUrl(key);
 
   return {
     uploadUrl,
@@ -414,6 +457,9 @@ export async function readR2Object(key: string): Promise<string | null> {
  */
 export function resolveR2Bucket(key: string): string {
   const config = getR2Config();
+  if (process.env.S3_ENDPOINT?.trim()) {
+    return config.bucketName;
+  }
   if (key.startsWith("generation-results/")) {
     return process.env.GENERATION_MEDIA_R2_BUCKET || config.bucketName;
   }

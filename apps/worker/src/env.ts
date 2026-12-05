@@ -1,8 +1,22 @@
 import { z } from "zod";
 
+const optionalUrlEnv = z.preprocess(
+  (value) => (value === "" ? undefined : value),
+  z.string().url().optional(),
+);
+
+const optionalStringEnv = z.preprocess(
+  (value) => (value === "" ? undefined : value),
+  z.string().optional(),
+);
+
 const workerEnvSchema = z.object({
   DATABASE_URL: z.string().url(),
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+  SELF_HOST_MODE: z
+    .string()
+    .transform((v) => v === "true" || v === "1")
+    .prefault("false"),
   // fal.ai
   FAL_KEY: z.string().optional(),
   // APIMart
@@ -17,6 +31,18 @@ const workerEnvSchema = z.object({
   R2_BUCKET: z.string().default("berryon-medias"),
   // Legacy worker stays dependency-free; production sets the canonical host explicitly.
   R2_CDN_DOMAIN: z.string().default("cdn.berryon.ai"),
+  // Generic S3 / MinIO storage (for self-host deployments)
+  S3_ENDPOINT: optionalUrlEnv,
+  S3_PUBLIC_URL: optionalUrlEnv,
+  S3_BUCKET_NAME: optionalStringEnv,
+  S3_ACCESS_KEY_ID: optionalStringEnv,
+  S3_SECRET_ACCESS_KEY: optionalStringEnv,
+  S3_REGION: z.preprocess((v) => (v === "" ? undefined : v), z.string().default("us-east-1")),
+  S3_FORCE_PATH_STYLE: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.enum(["true", "false"]).default("false"),
+  ),
+  BYOK_ENCRYPTION_KEY: optionalStringEnv,
   // Worker tuning (all optional, have defaults in startWorker)
   GENERATION_WORKER_CONCURRENCY: z.string().optional(),
   GENERATION_WORKER_POLL_INTERVAL_MS: z.string().optional(),

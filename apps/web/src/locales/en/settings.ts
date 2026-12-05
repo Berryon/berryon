@@ -9,6 +9,7 @@ export const settings = {
       usage: "Usage",
       storage: "Storage",
       referral: "Referral",
+      byok: "API Keys (BYOK)",
     },
     tabDescriptions: {
       account: "Profile, identity, and security-critical actions.",
@@ -16,6 +17,7 @@ export const settings = {
       usage: "Track consumption patterns and spend rhythm.",
       storage: "Review workspace storage capacity.",
       referral: "Invite collaborators and grow your workspace network.",
+      byok: "Bring your own encrypted AI provider keys and endpoints.",
     },
   },
   account: {
@@ -201,5 +203,69 @@ export const settings = {
     friendsReferred: "Friends referred",
     creditsEarned: "Credits earned",
     statsFailed: "Failed to load referral stats",
+  },
+  byok: {
+    title: "API Keys (BYOK)",
+    description:
+      "Store your own provider API keys encrypted at rest with AES-256-GCM. User keys override server defaults when configured.",
+    modes: {
+      selfHost: "Self-Host Mode",
+      cloud: "Cloud Mode",
+    },
+    storageModes: {
+      r2: "Storage: Cloudflare R2",
+      "s3-compatible": "Storage: S3 / MinIO",
+      unconfigured: "Storage: Unconfigured",
+    },
+    status: {
+      configured: "Configured",
+      configuredWithHint: "Configured ({{hint}})",
+      serverDefault: "Server Default",
+      notConfigured: "Not Configured",
+    },
+    fields: {
+      apiKey: "API Key",
+      apiKeyPlaceholder: "Enter API key",
+      apiKeyReplacePlaceholder: "Saved ({{hint}}) — enter a new key to replace",
+      baseUrl: "Custom Base URL (optional)",
+      model: "Model Override (optional)",
+    },
+    actions: {
+      save: "Save",
+      saving: "Saving...",
+      remove: "Remove",
+      removing: "Removing...",
+      showKey: "Show API key",
+      hideKey: "Hide API key",
+    },
+    messages: {
+      loadFailed: "Failed to load BYOK settings",
+      saveSuccess: "API key settings saved",
+      saveFailed: "Failed to save API key settings",
+      deleteSuccess: "API key settings removed",
+      deleteFailed: "Failed to remove API key settings",
+    },
+    providers: {
+      deepseek: {
+        name: "DeepSeek",
+        description: "Primary LLM for Flow text generation and workflow planning.",
+      },
+      anthropic: {
+        name: "Anthropic (Claude)",
+        description: "Claude models or compatible Anthropic Messages endpoints.",
+      },
+      openai: {
+        name: "OpenAI / OpenAI-Compatible",
+        description: "OpenAI, OpenRouter, vLLM, Ollama, or other Chat Completions APIs.",
+      },
+      apimart: {
+        name: "APIMart",
+        description: "Image and video generation supplier endpoint.",
+      },
+      fal: {
+        name: "fal.ai",
+        description: "Fallback image and video generation models.",
+      },
+    },
   },
 } as const;
