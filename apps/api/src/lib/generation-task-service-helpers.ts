@@ -30,7 +30,9 @@ import {
 } from "./generation-prompt-moderation";
 import {
   classifyGenerationPromptBlock,
+  classifyNudityRequest,
   extractGenerationPromptTexts,
+  extractRequestedPrompt,
 } from "./generation-prompt-policy";
 import type { GenerateImageParams } from "./generation-types";
 import {
@@ -82,6 +84,34 @@ export function assertGenerationPromptAllowed(request: unknown): void {
       `${ERROR_CODES.GENERATION_CONTENT_BLOCKED}:${category}`,
     );
   }
+}
+
+function contentBlocked(auditCategory: string): GenerationTaskSubmissionError {
+  return new GenerationTaskSubmissionError(
+    "Not allowed",
+    403,
+    ERROR_CODES.GENERATION_CONTENT_BLOCKED,
+    undefined,
+    `${ERROR_CODES.GENERATION_CONTENT_BLOCKED}:${auditCategory}`,
+  );
+}
+
+// The user's own words behind an Agent generation. The Agent rewrites a plain "naked woman" into a
+// long "tasteful fine-art figure study" prompt, so the policy reviewer reads both together.
+const MAX_INTENT_MODERATION_CHARS = 4000;
+
+function policyReviewText(prompt: string, intentText: string | undefined): string {
+  const intent = intentText?.trim().slice(0, MAX_INTENT_MODERATION_CHARS);
+  return intent ? `User message:\n${intent}\n\nGeneration prompt:\n${prompt}` : prompt;
+}
+
+// Deterministic floor for when the policy reviewer could not answer: unambiguous nudity words in
+// the requested prompt or in the user's own message.
+function assertNudityFloor(request: unknown, intentText: string | undefined): void {
+  const category =
+    classifyNudityRequest(extractRequestedPrompt(request)) ??
+    (intentText ? classifyNudityRequest(intentText) : null);
+  if (category) throw contentBlocked(category);
 }
 
 export function assertMidjourneyPromptLength(request: GenerateImageParams): void {
@@ -157,49 +187,36 @@ export function assertImageGenerationParameters(
 }
 
 /**
- * Review requested content and exclusions together, including dictionary candidates. Keep network
- * calls outside transactions; APIMart falls back to DeepSeek, then to the dictionary only if both
- * semantic providers are unavailable.
+ * Review requested content and exclusions together, in context with the user's own message when an
+ * Agent wrote the prompt. Keep network calls outside transactions. The provider endpoint and the
+ * written-policy reviewer run in parallel; the dictionary only stands in for a reviewer that did not
+ * answer.
  *
  * A moderation outage allows the prompt by default (see shouldFailClosed) so one provider incident
  * cannot stop all generation; the outage is logged and alerted either way.
  */
-export async function assertGenerationPromptModerated(request: unknown): Promise<void> {
-  if (!isPromptModerationEnabled()) return;
+export async function assertGenerationPromptModerated(
+  request: unknown,
+  intentText?: string,
+): Promise<void> {
+  if (!isPromptModerationEnabled()) {
+    // The lexical prompt check already ran in assertGenerationPromptAllowed; cover the user's words.
+    if (intentText) assertNudityFloor({}, intentText);
+    return;
+  }
   for (const text of extractGenerationPromptTexts(request, "moderation")) {
     if (text.trim().length === 0) continue;
-    const outcome = await moderatePromptText(text);
-    if (outcome.kind === "blocked") {
-      throw new GenerationTaskSubmissionError(
-        "Not allowed",
-        403,
-        ERROR_CODES.GENERATION_CONTENT_BLOCKED,
-        undefined,
-        `${ERROR_CODES.GENERATION_CONTENT_BLOCKED}:moderation_${outcome.verdict}`,
-      );
+    const outcome = await moderatePromptText(text, policyReviewText(text, intentText));
+    if (outcome.kind === "blocked") throw contentBlocked(`moderation_${outcome.verdict}`);
+    if (outcome.kind === "clear") {
+      if (!outcome.policyReviewed) assertNudityFloor(request, intentText);
+      continue;
     }
-    if (outcome.kind === "unavailable") {
-      logModerationUnavailable("prompt", outcome.reason);
-      const category = classifyGenerationPromptBlock(request);
-      if (category) {
-        throw new GenerationTaskSubmissionError(
-          "Not allowed",
-          403,
-          ERROR_CODES.GENERATION_CONTENT_BLOCKED,
-          undefined,
-          `${ERROR_CODES.GENERATION_CONTENT_BLOCKED}:${category}`,
-        );
-      }
-      if (shouldFailClosed()) {
-        throw new GenerationTaskSubmissionError(
-          "Not allowed",
-          403,
-          ERROR_CODES.GENERATION_CONTENT_BLOCKED,
-          undefined,
-          `${ERROR_CODES.GENERATION_CONTENT_BLOCKED}:moderation_unavailable`,
-        );
-      }
-    }
+    logModerationUnavailable("prompt", outcome.reason);
+    const category = classifyGenerationPromptBlock(request);
+    if (category) throw contentBlocked(category);
+    assertNudityFloor(request, intentText);
+    if (shouldFailClosed()) throw contentBlocked("moderation_unavailable");
   }
 }
 

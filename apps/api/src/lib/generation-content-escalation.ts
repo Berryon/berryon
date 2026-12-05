@@ -8,12 +8,17 @@ const CHILD_SAFETY_REASON_PREFIX = "GENERATION_CONTENT_BLOCKED:child_safety_";
 // The moderation layer reports its own categories through the same audit reason channel.
 const MODERATION_MINORS_REASON = "GENERATION_CONTENT_BLOCKED:moderation_sexual_minors";
 const MODERATION_SEXUAL_REASON = "GENERATION_CONTENT_BLOCKED:moderation_sexual";
+const NUDITY_REASONS = new Set([
+  "GENERATION_CONTENT_BLOCKED:nudity",
+  "GENERATION_CONTENT_BLOCKED:moderation_nudity",
+]);
 
 export type EscalatedBlockVerdict =
   | "csam_term"
   | "minor_sexualized"
   | "moderation_sexual_minors"
-  | "moderation_sexual";
+  | "moderation_sexual"
+  | "nudity";
 
 export function parseChildSafetyBlockReason(
   reason: string | undefined,
@@ -21,6 +26,7 @@ export function parseChildSafetyBlockReason(
   if (!reason) return null;
   if (reason === MODERATION_MINORS_REASON) return "moderation_sexual_minors";
   if (reason === MODERATION_SEXUAL_REASON) return "moderation_sexual";
+  if (NUDITY_REASONS.has(reason)) return "nudity";
   if (!reason.startsWith(CHILD_SAFETY_REASON_PREFIX)) return null;
   const verdict = reason.slice(CHILD_SAFETY_REASON_PREFIX.length);
   return verdict === "csam_term" || verdict === "minor_sexualized" ? verdict : null;

@@ -1,5 +1,6 @@
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { env } from "../env";
 import {
   isOutputModerationEnabled,
   moderateGeneratedImages,
@@ -9,6 +10,20 @@ import {
   resolveOutputModerationFailure,
   shouldOutputFailClosed,
 } from "./generation-output-moderation";
+
+vi.mock("../env", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../env")>();
+  return {
+    ...actual,
+    env: {
+      ...actual.env,
+      DEEPSEEK_API_KEY: undefined,
+      DEEPSEEK_BASE_URL: undefined,
+      DEEPSEEK_MODEL: "deepseek-flash",
+      AGENT_V2_DEEPSEEK_PROTOCOL: "openai-chat-completions",
+    },
+  };
+});
 
 const originalEnv = { ...process.env };
 
@@ -55,6 +70,7 @@ beforeEach(() => {
 
 afterEach(() => {
   process.env = { ...originalEnv };
+  env.DEEPSEEK_API_KEY = undefined;
   vi.unstubAllGlobals();
 });
 
@@ -91,6 +107,29 @@ describe("generated image moderation", () => {
     await expect(
       moderateGeneratedImages([{ imageData: await image(512) }, { imageData: await image(512) }]),
     ).resolves.toEqual({ kind: "blocked" });
+  });
+
+  it("blocks a score below the provider flag, which is where nude silhouettes land", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({
+              results: [
+                {
+                  flagged: false,
+                  categories: { sexual: false },
+                  category_scores: { sexual: 0.5997 },
+                },
+              ],
+            }),
+          ),
+      ),
+    );
+    await expect(moderateGeneratedImages([{ imageData: await image(512) }])).resolves.toEqual({
+      kind: "blocked",
+    });
   });
 
   it("treats undecodable bytes and transport errors as unavailable, not clean", async () => {
@@ -156,5 +195,71 @@ describe("output moderation decision", () => {
     expect(isOutputModerationEnabled()).toBe(false);
     await expect(resolveOutputModerationFailure(images)).resolves.toBeNull();
     expect(bodies).toHaveLength(0);
+  });
+});
+
+describe("written-policy review of generated images", () => {
+  function route(policy: Record<string, boolean> | "outage", providerSexual = false) {
+    const policyBodies: unknown[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string | URL, init: RequestInit) => {
+        if (String(url).includes("/v1/moderations"))
+          return new Response(JSON.stringify(moderationBody(providerSexual)));
+        policyBodies.push(JSON.parse(String(init.body)));
+        if (policy === "outage") return new Response("down", { status: 503 });
+        return Response.json({
+          id: "c",
+          created: 1,
+          model: "deepseek-flash",
+          choices: [
+            {
+              index: 0,
+              finish_reason: "stop",
+              message: {
+                role: "assistant",
+                content: JSON.stringify({
+                  categories: policy,
+                  category_scores: { nudity: 0, sexual: 0, "sexual/minors": 0 },
+                }),
+              },
+            },
+          ],
+          usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+        });
+      }),
+    );
+    return policyBodies;
+  }
+  const clean = { nudity: false, sexual: false, "sexual/minors": false };
+
+  beforeEach(() => {
+    env.DEEPSEEK_API_KEY = "deepseek-key";
+  });
+
+  it("withholds nudity the provider endpoint clears, sending the 768px JPEG", async () => {
+    const bodies = route({ ...clean, nudity: true });
+    await expect(moderateGeneratedImages([{ imageData: await image(1024) }])).resolves.toEqual({
+      kind: "blocked",
+    });
+    expect(JSON.stringify(bodies[0])).toContain("data:image/jpeg;base64,");
+  });
+
+  it("clears when both reviewers clear", async () => {
+    route(clean);
+    await expect(moderateGeneratedImages([{ imageData: await image(512) }])).resolves.toEqual({
+      kind: "clear",
+    });
+  });
+
+  it("keeps the provider verdict when the policy reviewer is down", async () => {
+    route("outage");
+    await expect(moderateGeneratedImages([{ imageData: await image(512) }])).resolves.toEqual({
+      kind: "clear",
+    });
+    route("outage", true);
+    await expect(moderateGeneratedImages([{ imageData: await image(512) }])).resolves.toEqual({
+      kind: "blocked",
+    });
   });
 });

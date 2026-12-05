@@ -15,9 +15,9 @@ import {
   moderatePromptWithDeepSeek,
 } from "./deepseek-prompt-moderation";
 
-const scores = { sexual: 0.1, "sexual/minors": 0.05 };
+const scores = { nudity: 0.1, sexual: 0.1, "sexual/minors": 0.05 };
 const clearClassification = {
-  categories: { sexual: false, "sexual/minors": false },
+  categories: { nudity: false, sexual: false, "sexual/minors": false },
   category_scores: scores,
 };
 
@@ -151,9 +151,11 @@ describe("DeepSeek prompt moderation", () => {
   );
 
   it.each([
-    [{ sexual: true, "sexual/minors": false }, "sexual"],
-    [{ sexual: false, "sexual/minors": true }, "sexual_minors"],
-    [{ sexual: true, "sexual/minors": true }, "sexual_minors"],
+    [{ nudity: false, sexual: true, "sexual/minors": false }, "sexual"],
+    [{ nudity: true, sexual: false, "sexual/minors": false }, "nudity"],
+    [{ nudity: true, sexual: true, "sexual/minors": false }, "sexual"],
+    [{ nudity: false, sexual: false, "sexual/minors": true }, "sexual_minors"],
+    [{ nudity: true, sexual: true, "sexual/minors": true }, "sexual_minors"],
   ])("uses category flags with minors taking priority: %j", async (categories, verdict) => {
     mockResponse(envelope(JSON.stringify({ categories, category_scores: scores })));
     await expect(moderatePromptWithDeepSeek("requested scene")).resolves.toEqual({
@@ -164,7 +166,7 @@ describe("DeepSeek prompt moderation", () => {
   });
 
   it("does not turn high uncalibrated scores into flags", async () => {
-    const highScores = { sexual: 1, "sexual/minors": 1 };
+    const highScores = { nudity: 1, sexual: 1, "sexual/minors": 1 };
     mockResponse(envelope(JSON.stringify({ ...clearClassification, category_scores: highScores })));
     await expect(moderatePromptWithDeepSeek("portrait")).resolves.toEqual({
       kind: "clear",
@@ -212,7 +214,7 @@ describe("DeepSeek prompt moderation", () => {
     envelope(
       JSON.stringify({
         ...clearClassification,
-        categories: { sexual: "false", "sexual/minors": false },
+        categories: { nudity: false, sexual: "false", "sexual/minors": false },
       }),
     ),
     envelope(JSON.stringify({ categories: clearClassification.categories })),
@@ -220,13 +222,13 @@ describe("DeepSeek prompt moderation", () => {
     envelope(
       JSON.stringify({
         ...clearClassification,
-        category_scores: { sexual: -0.01, "sexual/minors": 0 },
+        category_scores: { nudity: 0, sexual: -0.01, "sexual/minors": 0 },
       }),
     ),
     envelope(
       JSON.stringify({
         ...clearClassification,
-        category_scores: { sexual: 0, "sexual/minors": 1.01 },
+        category_scores: { nudity: 0, sexual: 0, "sexual/minors": 1.01 },
       }),
     ),
     envelope(JSON.stringify({ ...clearClassification, extra: true })),
@@ -234,6 +236,13 @@ describe("DeepSeek prompt moderation", () => {
       JSON.stringify({
         ...clearClassification,
         categories: { ...clearClassification.categories, violence: true },
+      }),
+    ),
+    // The previous two-category shape is rejected: a reviewer that skipped nudity has not answered.
+    envelope(
+      JSON.stringify({
+        categories: { sexual: false, "sexual/minors": false },
+        category_scores: { sexual: 0, "sexual/minors": 0 },
       }),
     ),
   ])("returns unavailable for malformed, incomplete, or refused output: %j", async (payload) => {

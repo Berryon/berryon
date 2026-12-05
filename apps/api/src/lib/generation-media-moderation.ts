@@ -3,8 +3,8 @@ import { db } from "../db";
 import { mediaUploads } from "../db/schema";
 import {
   callModeration,
+  isImageSexualFlagged,
   isModerationConfigured,
-  isSexualFlagged,
   logModerationUnavailable,
   type ModerationPayload,
 } from "./apimart-moderation";
@@ -80,7 +80,7 @@ export function classifyImageModeration(
   results: readonly ModerationPayload[],
   keys: readonly string[],
 ): MediaModerationVerdict {
-  const blocked = keys.filter((_, index) => isSexualFlagged(results[index] ?? {}));
+  const blocked = keys.filter((_, index) => isImageSexualFlagged(results[index] ?? {}));
   return blocked.length > 0 ? { kind: "blocked", keys: blocked } : { kind: "clear" };
 }
 

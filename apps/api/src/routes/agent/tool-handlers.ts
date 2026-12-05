@@ -338,7 +338,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
               request,
               metadata,
             },
-            { idempotencyKey },
+            { idempotencyKey, intentText: ctx.userMessage },
           );
 
     const first = task.results?.[0];
@@ -573,7 +573,7 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
         },
         metadata: buildAgentTaskMetadata(compiled.metadata, ctx, tool.toolUseId, "generate_video"),
       },
-      { idempotencyKey: `agent:${ctx.runId}:${tool.toolUseId}` },
+      { idempotencyKey: `agent:${ctx.runId}:${tool.toolUseId}`, intentText: ctx.userMessage },
     );
 
     await emitActionStatus(stream, "generate_video", "生成视频", "pending", {

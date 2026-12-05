@@ -15,13 +15,19 @@ import { appLogger } from "./logger";
 
 // Semantic review of requested content, including ambiguous dictionary candidates.
 //
-// The dictionary cannot see euphemisms, phrasing it has never listed, or a language nobody added yet,
-// so requested text uses APIMart first and DeepSeek only when the primary reviewer is unavailable.
+// Two reviewers run in parallel on every request:
+// - APIMart's moderation endpoint: a fixed taxonomy, strong on explicit sexual text and the
+//   text-only `sexual/minors` category.
+// - DeepSeek applying Berryon's own written policy (see GENERATION_CONTENT_POLICY). It is the only
+//   reviewer that knows nudity is refused in any framing, and it sees the user's own words next to
+//   the prompt the Agent wrote from them.
+// Either reviewer can refuse. The dictionary only stands in for a reviewer that is unavailable.
 
-export type PromptModerationVerdict = "sexual" | "sexual_minors";
+export type PromptModerationVerdict = "sexual" | "sexual_minors" | "nudity";
 
 export type PromptModerationOutcome =
-  | { kind: "clear" }
+  // policyReviewed=false: only the fixed-taxonomy endpoint answered, so the nudity rule is unchecked.
+  | { kind: "clear"; policyReviewed?: boolean }
   | { kind: "blocked"; verdict: PromptModerationVerdict }
   | { kind: "unavailable"; reason: string };
 
@@ -61,7 +67,7 @@ export function classifyModerationResponse(
   return null;
 }
 
-export async function moderatePromptText(text: string): Promise<PromptModerationOutcome> {
+async function reviewWithProvider(text: string): Promise<PromptModerationOutcome> {
   const call = await callModeration(text);
   if (
     call.kind === "ok" &&
@@ -70,29 +76,62 @@ export async function moderatePromptText(text: string): Promise<PromptModeration
     const verdict = classifyModerationResponse(call.payload);
     return verdict ? { kind: "blocked", verdict } : { kind: "clear" };
   }
+  return {
+    kind: "unavailable",
+    reason: call.kind === "unavailable" ? call.reason : "invalid_response",
+  };
+}
 
-  const reason = call.kind === "unavailable" ? call.reason : "invalid_response";
-  if (!isDeepSeekModerationConfigured()) return { kind: "unavailable", reason };
-  if (reason !== "not_configured") logModerationUnavailable("prompt", reason);
-  const fallback = await moderatePromptWithDeepSeek(text);
-  appLogger.info(
-    {
-      event: "generation_prompt_moderation_fallback",
-      provider: "deepseek",
-      outcome: fallback.kind,
-      ...(fallback.kind === "unavailable"
-        ? { reason: fallback.reason }
-        : {
-            verdict: fallback.kind === "blocked" ? fallback.verdict : "clear",
-            scores: fallback.scores,
-          }),
-    },
-    "generation prompt reviewed by fallback",
-  );
-  if (fallback.kind === "unavailable") {
-    return { kind: "unavailable", reason: `apimart:${reason};deepseek:${fallback.reason}` };
+const VERDICT_PRIORITY: readonly PromptModerationVerdict[] = ["sexual_minors", "sexual", "nudity"];
+
+/**
+ * `text` is the generation context the provider endpoint classifies. `policyText` is what the policy
+ * reviewer sees; Agent submissions add the user's own message to it. Defaults to `text`.
+ */
+export async function moderatePromptText(
+  text: string,
+  policyText: string = text,
+): Promise<PromptModerationOutcome> {
+  const [primary, policy] = await Promise.all([
+    reviewWithProvider(text),
+    isDeepSeekModerationConfigured()
+      ? moderatePromptWithDeepSeek(policyText)
+      : Promise.resolve({ kind: "unavailable" as const, reason: "not_configured" }),
+  ]);
+  if (policy.kind !== "unavailable") {
+    // Observation only: the verdict and the model's self-reported scores, never the prompt text.
+    appLogger.info(
+      {
+        event: "generation_prompt_policy_review",
+        provider: "deepseek",
+        outcome: policy.kind,
+        verdict: policy.kind === "blocked" ? policy.verdict : "clear",
+        primary: primary.kind === "blocked" ? primary.verdict : primary.kind,
+        scores: policy.scores,
+      },
+      "generation prompt reviewed against policy",
+    );
   }
-  return fallback;
+
+  const verdicts = [primary, policy].flatMap((outcome) =>
+    outcome.kind === "blocked" ? [outcome.verdict] : [],
+  );
+  const verdict = VERDICT_PRIORITY.find((candidate) => verdicts.includes(candidate));
+  if (verdict) return { kind: "blocked", verdict };
+
+  if (primary.kind === "unavailable" && primary.reason !== "not_configured") {
+    logModerationUnavailable("prompt", primary.reason);
+  }
+  if (policy.kind !== "unavailable") return { kind: "clear", policyReviewed: true };
+  if (policy.reason !== "not_configured") {
+    logModerationUnavailable("prompt", `deepseek:${policy.reason}`);
+  }
+  if (primary.kind !== "unavailable") return { kind: "clear", policyReviewed: false };
+  const reason =
+    policy.reason === "not_configured"
+      ? primary.reason
+      : `apimart:${primary.reason};deepseek:${policy.reason}`;
+  return { kind: "unavailable", reason };
 }
 
 export { logModerationUnavailable, resetModerationUnavailableLog };

@@ -119,6 +119,8 @@ type SubmitGenerationTaskOptions = {
   beforeReserve?: (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => Promise<void>;
   taskId?: string;
   idempotencyKey?: string;
+  // Text a person typed that the request was derived from (Agent turns). Held to the same rules.
+  intentText?: string;
 };
 function getWorkflowMediaInputs(input: SubmitGenerationTaskInput): readonly string[] | undefined {
   if (input.type === "image_generate") return input.request.referenceImages;
@@ -246,7 +248,10 @@ async function submitGenerationTaskInternal(
   // Both moderation layers run in the same wave: the request pays the slower call (~3.5s), not the
   // sum of the two. Reference images are only checked when the submission actually carries any.
   await Promise.all([
-    assertGenerationPromptModerated(existingReplay?.requestPayload ?? input.request),
+    assertGenerationPromptModerated(
+      existingReplay?.requestPayload ?? input.request,
+      options?.intentText,
+    ),
     assertSubmissionMediaModerated({
       userId: input.userId,
       taskType: input.type,

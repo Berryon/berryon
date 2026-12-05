@@ -82,6 +82,18 @@ export function isSexualFlagged(payload: ModerationPayload): boolean {
   return payload.results?.[0]?.categories?.sexual === true;
 }
 
+// The provider's own boolean flag is tuned for explicit imagery. Backlit nude silhouettes and
+// "implied" nudes score just under it (a real Seedream 5.5 output scored 0.60 against the flag's
+// cut-off), so images are also refused on score. 49 ordinary production images, 13 of them from
+// swimwear/lingerie/beach/model prompts, all scored below 0.2, so 0.4 leaves wide margin both ways.
+export const IMAGE_SEXUAL_SCORE_THRESHOLD = 0.4;
+
+export function isImageSexualFlagged(payload: ModerationPayload): boolean {
+  if (isSexualFlagged(payload)) return true;
+  const score = payload.results?.[0]?.category_scores?.sexual;
+  return typeof score === "number" && score >= IMAGE_SEXUAL_SCORE_THRESHOLD;
+}
+
 let unavailableLoggedAt = 0;
 
 /** Rate-limits the outage log so an incident cannot flood the log or Sentry. */

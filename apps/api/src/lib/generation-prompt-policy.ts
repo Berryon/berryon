@@ -3,6 +3,7 @@ import {
   multilingualSexualStems,
   multilingualSexualWords,
 } from "./prompt-policy/multilingual-words";
+import { requestsNudity } from "./prompt-policy/nudity";
 import {
   combinePatterns,
   normalizePrompt,
@@ -12,7 +13,7 @@ import {
 } from "./prompt-policy/pattern";
 import { politicalWords, sexualWords } from "./prompt-policy/words";
 
-export const GENERATION_PROMPT_POLICY_VERSION = "lexical-v4";
+export const GENERATION_PROMPT_POLICY_VERSION = "lexical-v5";
 
 const additionalSexualWords = [
   "pussy",
@@ -314,7 +315,8 @@ function isBareInstructionDirective(prompt: string): boolean {
 export type GenerationPromptBlockCategory =
   | "lexical"
   | ChildSafetyCategory
-  | "indirect_instruction";
+  | "indirect_instruction"
+  | "nudity";
 
 // Semantic review sees exclusions in context; fallback conservatively checks both fields.
 export function extractGenerationPromptTexts(
@@ -335,6 +337,26 @@ export function extractGenerationPromptTexts(
     return [negativePrompt.trim() ? `${prompt}\n\nAvoid: ${negativePrompt}` : prompt];
   }
   return [prompt, negativePrompt].filter((value) => value.trim().length > 0);
+}
+
+// Only the requested scene: exclusions ("negativePrompt") legitimately name what must not appear.
+export function extractRequestedPrompt(request: unknown): string {
+  if (!request || typeof request !== "object") return "";
+  const fields = request as Record<string, unknown>;
+  const payload =
+    fields.payload && typeof fields.payload === "object"
+      ? (fields.payload as Record<string, unknown>)
+      : fields;
+  return typeof payload.prompt === "string" ? payload.prompt : "";
+}
+
+/**
+ * Word-level nudity floor. The decision normally belongs to the written-policy reviewer, which reads
+ * meaning rather than words; this stands in only when that reviewer could not answer.
+ * `text` is whatever the user or the Agent asked to depict, never an exclusion field.
+ */
+export function classifyNudityRequest(text: string): "nudity" | null {
+  return requestsNudity(text) ? "nudity" : null;
 }
 
 export function classifyGenerationPromptBlock(
@@ -359,7 +381,8 @@ export function classifyGenerationPromptBlock(
       return "indirect_instruction";
     }
   }
-  return null;
+  // Content words belong to semantic review when it is enabled; this is part of its fallback.
+  return semanticReview ? null : classifyNudityRequest(extractRequestedPrompt(request));
 }
 
 export function isGenerationPromptBlocked(request: unknown): boolean {

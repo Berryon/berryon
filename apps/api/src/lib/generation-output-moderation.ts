@@ -1,9 +1,10 @@
 import {
   callModeration,
+  isImageSexualFlagged,
   isModerationConfigured,
-  isSexualFlagged,
   logModerationUnavailable,
 } from "./apimart-moderation";
+import { moderateImageWithDeepSeek } from "./deepseek-prompt-moderation";
 import { normalizeForModeration } from "./image-processing";
 
 export { normalizeForModeration };
@@ -65,20 +66,31 @@ export async function moderateGeneratedImages(
         // An image we cannot decode cannot be proven clean.
         return { kind: "unavailable" as const, reason: "normalize_failed" };
       }
-      return await callModeration([
-        {
-          type: "image_url",
-          image_url: { url: `data:image/jpeg;base64,${normalized.toString("base64")}` },
-        },
+      const [call, policy] = await Promise.all([
+        callModeration([
+          {
+            type: "image_url",
+            image_url: { url: `data:image/jpeg;base64,${normalized.toString("base64")}` },
+          },
+        ]),
+        moderateImageWithDeepSeek(normalized),
       ]);
+      // The written-policy reviewer refuses nudity in any framing. Its outage never withholds a
+      // result on its own; the provider endpoint still gates the image.
+      if (policy.kind === "blocked") return { kind: "policy_blocked" as const };
+      if (policy.kind === "unavailable" && policy.reason !== "not_configured") {
+        logModerationUnavailable("image", `deepseek:${policy.reason}`);
+      }
+      return call;
     }),
   );
 
+  if (calls.some((call) => call.kind === "policy_blocked")) return { kind: "blocked" };
   const unavailable = calls.find((call) => call.kind === "unavailable");
   if (unavailable?.kind === "unavailable" && unavailable.reason !== "not_configured") {
     return { kind: "unavailable", reason: unavailable.reason };
   }
-  const blocked = calls.some((call) => call.kind === "ok" && isSexualFlagged(call.payload));
+  const blocked = calls.some((call) => call.kind === "ok" && isImageSexualFlagged(call.payload));
   return blocked ? { kind: "blocked" } : { kind: "clear" };
 }
 

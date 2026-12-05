@@ -365,7 +365,7 @@ describe("generation content and durable admission", () => {
       aiService,
     });
     expect(retried).toHaveLength(1);
-    expect(review).toHaveBeenCalledExactlyOnceWith("A landscape");
+    expect(review).toHaveBeenCalledExactlyOnceWith("A landscape", "A landscape");
     expect(retried[0].requestPayload).toMatchObject({ payload: { prompt: "A landscape" } });
     expect(await getDb().select().from(generationTasks)).toHaveLength(3);
   });

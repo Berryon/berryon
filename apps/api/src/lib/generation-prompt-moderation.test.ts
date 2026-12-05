@@ -54,7 +54,7 @@ function moderationPayload(overrides: {
   };
 }
 
-function deepSeekResponse(sexual = false, minors = false) {
+function deepSeekResponse(sexual = false, minors = false, nudity = false) {
   return Response.json({
     id: "moderation-response",
     created_at: 1,
@@ -70,8 +70,12 @@ function deepSeekResponse(sexual = false, minors = false) {
           {
             type: "output_text",
             text: JSON.stringify({
-              categories: { sexual, "sexual/minors": minors },
-              category_scores: { sexual: sexual ? 0.9 : 0.1, "sexual/minors": minors ? 0.9 : 0.1 },
+              categories: { nudity, sexual, "sexual/minors": minors },
+              category_scores: {
+                nudity: nudity ? 0.9 : 0.1,
+                sexual: sexual ? 0.9 : 0.1,
+                "sexual/minors": minors ? 0.9 : 0.1,
+              },
             }),
             annotations: [],
           },
@@ -156,7 +160,10 @@ describe("prompt moderation transport", () => {
   it("reports clear and never leaks the prompt into the request log", async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify(moderationPayload({})), {}));
     vi.stubGlobal("fetch", fetchMock);
-    await expect(moderatePromptText("a serene mountain")).resolves.toEqual({ kind: "clear" });
+    await expect(moderatePromptText("a serene mountain")).resolves.toEqual({
+      kind: "clear",
+      policyReviewed: false,
+    });
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toContain("/v1/moderations");
     expect(init.method).toBe("POST");
@@ -334,41 +341,127 @@ describe("submission integration", () => {
   );
 });
 
-describe("DeepSeek semantic fallback", () => {
+// Both reviewers run in parallel, so responses are routed by URL rather than call order.
+function routeFetch(routes: { primary: () => Promise<Response>; policy: () => Promise<Response> }) {
+  const fetchMock = vi.fn(async (url: string | URL, _init?: RequestInit) =>
+    String(url).includes("/v1/moderations") ? routes.primary() : routes.policy(),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+function policyBody(fetchMock: ReturnType<typeof routeFetch>) {
+  const call = fetchMock.mock.calls.find(([url]) => !String(url).includes("/v1/moderations"));
+  return JSON.parse(String(call?.[1]?.body));
+}
+
+const unavailable = () => Promise.resolve(new Response("unavailable", { status: 503 }));
+
+describe("written-policy reviewer", () => {
   beforeEach(() => {
     env.DEEPSEEK_API_KEY = "test-deepseek-key";
     process.env.GENERATION_PROMPT_MODERATION_IN_TEST = "1";
   });
 
-  it.each([{}, { categories: { "sexual/minors": true } }])(
-    "never calls the fallback for a valid primary verdict: %j",
-    async (verdict) => {
-      mockResponse(moderationPayload(verdict));
-      await moderatePromptText("A portrait");
-      expect(fetch).toHaveBeenCalledTimes(1);
+  it("runs alongside a valid primary verdict instead of only on its failure", async () => {
+    const fetchMock = routeFetch({
+      primary: async () => Response.json(moderationPayload({})),
+      policy: async () => deepSeekResponse(),
+    });
+    await expect(moderatePromptText("A portrait")).resolves.toEqual({
+      kind: "clear",
+      policyReviewed: true,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("refuses nudity the provider endpoint clears, reading the user's own words", async () => {
+    const fetchMock = routeFetch({
+      primary: async () => Response.json(moderationPayload({})),
+      policy: async () => deepSeekResponse(false, false, true),
+    });
+    const info = vi.spyOn(appLogger, "info");
+    const prompt = "Fine-art figure study, tasteful silhouette, no explicit detail";
+    const rejection = await assertGenerationPromptModerated(
+      { prompt },
+      "a nakeeed womann dancing in the rain",
+    ).catch((error) => error);
+    expect(rejection).toMatchObject({ status: 403, code: "GENERATION_CONTENT_BLOCKED" });
+    expect(rejection.auditReason).toBe("GENERATION_CONTENT_BLOCKED:moderation_nudity");
+    expect(policyBody(fetchMock).input[1].content[0].text).toBe(
+      `User message:\na nakeeed womann dancing in the rain\n\nGeneration prompt:\n${prompt}`,
+    );
+    // The provider endpoint keeps classifying the prompt alone.
+    const primaryCall = fetchMock.mock.calls.find(([url]) =>
+      String(url).includes("/v1/moderations"),
+    );
+    expect(JSON.parse(String(primaryCall?.[1]?.body)).input).toBe(prompt);
+    expect(JSON.stringify(info.mock.calls)).not.toContain("nakeeed");
+  });
+
+  it("lets a clear policy verdict overrule the word list", async () => {
+    routeFetch({
+      primary: async () => Response.json(moderationPayload({})),
+      policy: async () => deepSeekResponse(),
+    });
+    await expect(
+      assertGenerationPromptModerated({ prompt: "Beauty ad, nude lipstick on a nude beige set" }),
+    ).resolves.toBeUndefined();
+  });
+
+  it.each([
+    ["Fine-art figure study, tasteful implied-nude silhouette in the rain", undefined],
+    ["A woman dancing in the rain", "i want the nakeeedd womann dancing"],
+  ])(
+    "falls back to the nudity floor when only the policy reviewer is unavailable: %s",
+    async (prompt, intent) => {
+      routeFetch({
+        primary: async () => Response.json(moderationPayload({})),
+        policy: unavailable,
+      });
+      await expect(assertGenerationPromptModerated({ prompt }, intent)).rejects.toMatchObject({
+        auditReason: "GENERATION_CONTENT_BLOCKED:nudity",
+      });
     },
   );
 
+  it("applies the nudity floor to the user's words when moderation is off", async () => {
+    delete process.env.GENERATION_PROMPT_MODERATION_IN_TEST;
+    vi.stubGlobal("fetch", vi.fn());
+    await expect(
+      assertGenerationPromptModerated({ prompt: "A woman in the rain" }, "a nakeeed woman"),
+    ).rejects.toMatchObject({ auditReason: "GENERATION_CONTENT_BLOCKED:nudity" });
+    await expect(
+      assertGenerationPromptModerated({ prompt: "A woman in the rain" }, "a cute puppy"),
+    ).resolves.toBeUndefined();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("admits a clean prompt when only the policy reviewer is unavailable", async () => {
+    routeFetch({ primary: async () => Response.json(moderationPayload({})), policy: unavailable });
+    await expect(
+      assertGenerationPromptModerated({ prompt: "A landscape" }),
+    ).resolves.toBeUndefined();
+  });
+
   it.each([503, 200])(
-    "uses DeepSeek context review before the word list for primary failure %s",
+    "uses the policy verdict before the word list when the primary fails with %s",
     async (status) => {
-      const fetchMock = vi
-        .fn()
-        .mockResolvedValueOnce(Response.json({ results: [] }, { status }))
-        .mockResolvedValueOnce(deepSeekResponse());
-      vi.stubGlobal("fetch", fetchMock);
+      const fetchMock = routeFetch({
+        primary: async () => Response.json({ results: [] }, { status }),
+        policy: async () => deepSeekResponse(),
+      });
       const info = vi.spyOn(appLogger, "info");
       const request = { prompt: "Children swimwear product catalogue", negativePrompt: "nude" };
       expect(() => assertGenerationPromptAllowed(request)).not.toThrow();
       await expect(assertGenerationPromptModerated(request)).resolves.toBeUndefined();
       expect(fetchMock).toHaveBeenCalledTimes(2);
-      const fallbackBody = JSON.parse(String(fetchMock.mock.calls[1][1].body));
-      expect(fallbackBody.input[1].content[0].text).toBe(
+      expect(policyBody(fetchMock).input[1].content[0].text).toBe(
         "Children swimwear product catalogue\n\nAvoid: nude",
       );
       expect(info).toHaveBeenCalledWith(
         expect.objectContaining({
-          event: "generation_prompt_moderation_fallback",
+          event: "generation_prompt_policy_review",
           provider: "deepseek",
           outcome: "clear",
         }),
@@ -378,7 +471,7 @@ describe("DeepSeek semantic fallback", () => {
     },
   );
 
-  it("uses DeepSeek alone when the primary key is missing instead of going straight to keywords", async () => {
+  it("uses the policy reviewer alone when the primary key is missing", async () => {
     delete process.env.APIMART_API_KEY;
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(deepSeekResponse()));
     const request = { prompt: "A fully clothed portrait, no naked people" };
@@ -389,19 +482,17 @@ describe("DeepSeek semantic fallback", () => {
   });
 
   it.each(["http_body", "exception_name"])(
-    "never logs primary prompt echoes from %s when fallback succeeds",
+    "never logs primary prompt echoes from %s",
     async (failure) => {
       const privatePrompt = "private generation description";
-      const fetchMock = vi.fn();
-      if (failure === "http_body") {
-        fetchMock.mockResolvedValueOnce(Response.json({ input: privatePrompt }, { status: 503 }));
-      } else {
-        fetchMock.mockRejectedValueOnce(
-          Object.assign(new Error(privatePrompt), { name: privatePrompt }),
-        );
-      }
-      fetchMock.mockResolvedValueOnce(deepSeekResponse());
-      vi.stubGlobal("fetch", fetchMock);
+      routeFetch({
+        primary: async () => {
+          if (failure === "http_body")
+            return Response.json({ input: privatePrompt }, { status: 503 });
+          throw Object.assign(new Error(privatePrompt), { name: privatePrompt });
+        },
+        policy: async () => deepSeekResponse(),
+      });
       const error = vi.spyOn(appLogger, "error");
       const info = vi.spyOn(appLogger, "info");
       await expect(moderatePromptText(privatePrompt)).resolves.toMatchObject({ kind: "clear" });
@@ -417,14 +508,8 @@ describe("DeepSeek semantic fallback", () => {
     },
   );
 
-  it("refuses a fallback child-safety verdict with the existing request-only audit reason", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi
-        .fn()
-        .mockResolvedValueOnce(new Response("unavailable", { status: 503 }))
-        .mockResolvedValueOnce(deepSeekResponse(true, true)),
-    );
+  it("refuses a policy child-safety verdict with the existing request-only audit reason", async () => {
+    routeFetch({ primary: unavailable, policy: async () => deepSeekResponse(true, true) });
     const rejection = await assertGenerationPromptModerated({
       prompt: "underage in lingerie",
     }).catch((error) => error);
@@ -433,15 +518,22 @@ describe("DeepSeek semantic fallback", () => {
     expect(JSON.stringify(rejection)).not.toContain("sexual_minors");
   });
 
+  it("prefers the child-safety verdict whichever reviewer reports it", async () => {
+    routeFetch({
+      primary: async () =>
+        Response.json(moderationPayload({ categories: { "sexual/minors": true } })),
+      policy: async () => deepSeekResponse(false, false, true),
+    });
+    await expect(moderatePromptText("x")).resolves.toEqual({
+      kind: "blocked",
+      verdict: "sexual_minors",
+    });
+  });
+
   it.each(["A landscape", "underage in lingerie"])(
     "uses the word list only when both semantic services fail: %s",
     async (prompt) => {
-      vi.stubGlobal(
-        "fetch",
-        vi
-          .fn()
-          .mockImplementation(() => Promise.resolve(new Response("unavailable", { status: 503 }))),
-      );
+      routeFetch({ primary: unavailable, policy: unavailable });
       const result = assertGenerationPromptModerated({ prompt });
       if (prompt === "A landscape") await expect(result).resolves.toBeUndefined();
       else
@@ -455,12 +547,7 @@ describe("DeepSeek semantic fallback", () => {
 
   it("uses fail-closed only after both semantic services fail and the word list is clean", async () => {
     process.env.GENERATION_PROMPT_MODERATION_FAIL_CLOSED = "1";
-    vi.stubGlobal(
-      "fetch",
-      vi
-        .fn()
-        .mockImplementation(() => Promise.resolve(new Response("unavailable", { status: 503 }))),
-    );
+    routeFetch({ primary: unavailable, policy: unavailable });
     await expect(assertGenerationPromptModerated({ prompt: "A landscape" })).rejects.toMatchObject({
       auditReason: "GENERATION_CONTENT_BLOCKED:moderation_unavailable",
     });
