@@ -24,8 +24,11 @@ describe("Midjourney shared contracts", () => {
     expect(resolveImageOutputCount(IMAGE_MODEL_REGISTRY[model], 1)).toBe(4);
     expect(resolveImageOutputCount(IMAGE_MODEL_REGISTRY[model], 3)).toBe(4);
     expect(
+      quoteImageCredits({ modelId: model, imageSize: "1K", numberOfImages: 1 }).finalCredits,
+    ).toBe(2);
+    expect(
       quoteImageCredits({ modelId: model, imageSize: "1K", numberOfImages: 4 }).finalCredits,
-    ).toBe(7);
+    ).toBe(8);
   });
 
   it("only exposes HD for Midjourney 8.2 and 8.1", () => {

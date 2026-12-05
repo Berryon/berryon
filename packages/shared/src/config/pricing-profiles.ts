@@ -111,12 +111,6 @@ export function creditsFromPublicListUsd(listUsd: number): number {
   return Math.max(1, Math.ceil(listUsd / 0.01 - 1e-9));
 }
 
-function durationCreditsFromSecondCost(costPerSecondUsd: number, durations: readonly number[]) {
-  return Object.fromEntries(
-    durations.map((duration) => [duration, creditsFromUsdCost(costPerSecondUsd * duration)]),
-  ) as Record<number, number>;
-}
-
 function durationCreditsFromPublicList(listUsdPerSecond: number, durations: readonly number[]) {
   return Object.fromEntries(
     durations.map((duration) => [duration, creditsFromPublicListUsd(listUsdPerSecond * duration)]),
@@ -126,7 +120,12 @@ function durationCreditsFromPublicList(listUsdPerSecond: number, durations: read
 const DURATIONS_1_TO_15 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as const;
 const DURATIONS_3_TO_15 = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as const;
 const DURATIONS_4_TO_15 = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as const;
-// APIMart Gold catalog, 2026-10-10: after_discount USD per output second.
+// 2026-12-04 APIMart live catalog & paid probe: live APIMart prices replaced the older
+// May/Sep 2026 anchors where catalog-parity pricing applies:
+// - nano-banana-2: live 1K=$0.012 / list $0.015, 2K=$0.014 / list $0.0175, 4K=$0.018 / list $0.0225
+// - nano-banana-pro: live 1K/2K=$0.020 / list $0.025, 4K=$0.030 / list $0.0375
+// - seedance-2.0: live 480p $0.066/s, 720p $0.142/s
+// APIMart Gold / live catalog per-output-second USD rates:
 const MINIMAX_H3_768P_USD_PER_SECOND = 0.05712;
 const MINIMAX_H3_2K_USD_PER_SECOND = 0.09144;
 const GROK_IMAGINE_15_480_USD_PER_SECOND = 0.064;
@@ -140,8 +139,8 @@ const SEEDANCE_2_5_PUBLIC_480_USD_PER_SECOND = 0.0968;
 const SEEDANCE_2_5_PUBLIC_720_USD_PER_SECOND = 0.216;
 const SEEDANCE_2_5_PUBLIC_1080_USD_PER_SECOND = 0.5346;
 const SEEDANCE_2_5_DURATIONS = Array.from({ length: 27 }, (_, i) => i + 4);
-const SEEDANCE_2_FAST_720_USD_PER_SECOND = 0.2419;
-const VIDEO_480P_TO_720P_PIXEL_RATIO = (854 * 480) / (1280 * 720);
+const SEEDANCE_2_FAST_PUBLIC_480_USD_PER_SECOND = 0.055;
+const SEEDANCE_2_FAST_PUBLIC_720_USD_PER_SECOND = 0.12;
 const VIDEO_1080P_TO_720P_PIXEL_RATIO = (1920 * 1080) / (1280 * 720);
 const IDEOGRAM_ASPECT_RATIOS = [
   "auto",
@@ -156,15 +155,14 @@ const IDEOGRAM_ASPECT_RATIOS = [
   "16:9",
 ] as const;
 
-// Formula: credits = ceil2(supplier_cost_usd × COST_USD_TO_CREDITS_RATE), where ceil2(x) =
-// Math.ceil(x / 2) * 2 (rounds UP to the next even credit, minimum 2).
-// User-facing package prices come from packages/shared/src/config/pricing.ts.
-//
-// All numbers below are derived from supplier per-call pricing plus the
-// shared usage conversion rate above. Treat this as the user-facing
-// consumption anchor, not a live supplier passthrough: APIMart savings should
-// only change credit profiles when we intentionally reprice the product.
-// Credit-package margin still lives on the selling side.
+// Catalog-rebased image profiles and all video profiles use `creditsFromPublicListUsd`
+// (`1 credit = $0.01 USD`, `roundingUnit: 1`) anchored to the 2026-12-04 APIMart live
+// catalog & paid probe list prices.
+// Historical/fixed product image & tool profiles (`image-nano21`, `image-flat`,
+// `image-flux3`, `image-flux3-klein`, `image-ideogram`, `image-kling-v4`,
+// `image-kling-long`, `image-gpt2`, `image-edit`, `image-layerize`, `image-expand`,
+// `image-upscale`, `background-remove`, `image-bria-delayer`) retain `creditsFromUsdCost`
+// (`COST_USD_TO_CREDITS_RATE = 400 / 3`, `ceil2`) until explicitly repriced.
 export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
   "image-nano21": {
     id: "image-nano21",
@@ -186,7 +184,8 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     baseCredits: creditsFromUsdCost(0.3),
     roundingUnit: 2,
   },
-  // nano-banana-2 APIMart public list: 0.5K/1K=$0.015, 2K=$0.0175, 3K/4K=$0.0225.
+  // 2026-12-04 APIMart live catalog & paid probe:
+  // nano-banana-2 live 1K=$0.012 / list $0.015, 2K=$0.014 / list $0.0175, 4K=$0.018 / list $0.0225.
   "image-basic": {
     id: "image-basic",
     baseCredits: creditsFromPublicListUsd(0.015), // 1K anchor (used when size not in matrix)
@@ -199,7 +198,8 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       "4K": creditsFromPublicListUsd(0.0225),
     },
   },
-  // nano-banana-pro APIMart public list: 1K/2K=$0.025, 3K/4K=$0.0375.
+  // 2026-12-04 APIMart live catalog & paid probe:
+  // nano-banana-pro live 1K/2K=$0.020 / list $0.025, 3K/4K=$0.030 / list $0.0375.
   "image-premium": {
     id: "image-premium",
     baseCredits: creditsFromPublicListUsd(0.025), // 1K anchor
@@ -252,7 +252,7 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       ),
     },
   },
-  // Seedream 5 Lite fal.ai public list: $0.035 per output.
+  // Seedream 5 Lite APIMart public list (`doubao-seedream-5-0-lite`): $0.035 per output.
   "image-seedream-lite": {
     id: "image-seedream-lite",
     baseCredits: creditsFromPublicListUsd(0.035),
@@ -303,22 +303,21 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       webpage: KLING_LONG_IMAGE_OUTPUT_USD.webpage,
     },
   },
-  // APIMart Midjourney Imagine public list is $0.0688 per four-image grid (7 credits).
-  // Berryon models that as 1.75 credits per returned image so one 4-image call costs 7 credits.
+  // APIMart Midjourney Imagine public list is $0.0688 per four-image grid.
+  // Integer 2 credits per returned image = 8 credits ($0.08) for the fixed 4-image grid.
   "image-midjourney": {
     id: "image-midjourney",
-    baseCredits: 1.75,
+    baseCredits: 2,
     roundingUnit: 1,
   },
-  // gpt-image-1.5: (quality, aspectRatio) per-image credit matrix.
+  // gpt-image-1.5: (quality, aspectRatio) per-image credit matrix at 1c list parity.
   "image-matrix": {
     id: "image-matrix",
     baseCredits: 0, // unused
     roundingUnit: 1,
     qualityAspectMatrix: {
-      // 1:1 1024²: APIMart public list low $0.0199 / med $0.0349 / high $0.1199
-      // 3:2 1536×1024: low $0.013 / med $0.050 / high $0.199
-      // 2:3 1024×1536: low $0.013 / med $0.051 / high $0.200
+      // 1:1 1024²: APIMart public list low $0.0199 / med $0.0349 / high $0.1199 -> 2 / 4 / 12
+      // 3:2 1536×1024 & 2:3 1024×1536: low $0.013 / med $0.050 / high $0.199-$0.200 -> 2 / 5 / 20
       low: {
         "1:1": creditsFromPublicListUsd(0.0199),
         "3:2": creditsFromPublicListUsd(0.013),
@@ -327,7 +326,7 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       medium: {
         "1:1": creditsFromPublicListUsd(0.0349),
         "3:2": creditsFromPublicListUsd(0.05),
-        "2:3": creditsFromPublicListUsd(0.051),
+        "2:3": creditsFromPublicListUsd(0.05),
       },
       high: {
         "1:1": creditsFromPublicListUsd(0.1199),
@@ -337,7 +336,7 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     },
   },
   // GPT Image 2.5 / 2.6: APIMart public list 1K low $0.0199 / medium $0.0349 / high $0.1199,
-  // with larger pixel buckets scaled coherently at 1 credit = $0.01 USD.
+  // with larger 4MP/8MP pixel buckets scaling strictly monotonically at 1 credit = $0.01 USD.
   "image-gpt25": {
     id: "image-gpt25",
     baseCredits: creditsFromPublicListUsd(0.0349),
@@ -356,17 +355,17 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
         {
           maxPixels: 4194304,
           credits: {
-            low: 2,
-            medium: 4,
-            high: 12,
+            low: 4,
+            medium: 5,
+            high: 13,
           },
         },
         {
           maxPixels: 8294400,
           credits: {
-            low: 3,
-            medium: 6,
-            high: 24,
+            low: 4,
+            medium: 7,
+            high: 20,
           },
         },
       ],
@@ -462,14 +461,15 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     roundingUnit: 1,
     durationCreditsMatrix: durationCreditsFromPublicList(0.2, [4, 5, 6, 7, 8]),
   },
-  // seedance-v1.5-pro historical credit profile: $0.052/s.
+  // seedance-v1.5-pro 1-cent list parity: $0.052/s (5s = 26 credits).
   "video-seedance": {
     id: "video-seedance",
-    baseCredits: creditsFromUsdCost(0.052), // per-second anchor
-    roundingUnit: 2,
-    durationCreditsMatrix: durationCreditsFromSecondCost(0.052, [4, 5, 6, 7, 8, 9, 10, 11, 12]),
+    baseCredits: creditsFromPublicListUsd(0.052), // per-second anchor
+    roundingUnit: 1,
+    durationCreditsMatrix: durationCreditsFromPublicList(0.052, [4, 5, 6, 7, 8, 9, 10, 11, 12]),
   },
-  // seedance-2.0 APIMart public list: 480p $0.066/s, 720p $0.142/s, 1080p pixel-scaled from 720p.
+  // 2026-12-04 APIMart live catalog & paid probe:
+  // seedance-2.0 live 480p $0.066/s, 720p $0.142/s, 1080p pixel-scaled from 720p.
   "video-seedance-2": {
     id: "video-seedance-2",
     baseCredits: creditsFromPublicListUsd(SEEDANCE_2_PUBLIC_720_USD_PER_SECOND),
@@ -509,91 +509,84 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       ),
     },
   },
-  // APIMart Gold list prices checked 2026-11-17. Precharge per output second:
-  // 480p $0.06312, 720p $0.14192. These are catalog quotes, not a measured
-  // `data.cost`. Reference-video input rates (480p $0.0384/s and 720p $0.0864/s,
-  // times reference duration plus output duration) are intentionally absent:
-  // Flash rejects reference video the same way Seedance 2.5 does, so those
-  // jobs are not quoted at the cheaper output-only rate.
+  // APIMart Gold list prices checked 2026-11-17, unified on 1-cent list parity:
+  // 480p $0.06312/s (5s = 32), 720p $0.14192/s (5s = 71). Reference-video input rates
+  // are intentionally absent since Flash rejects reference video.
   "video-seedance-2-5-flash": {
     id: "video-seedance-2-5-flash",
-    baseCredits: creditsFromUsdCost(0.14192),
-    roundingUnit: 2,
+    baseCredits: creditsFromPublicListUsd(0.14192),
+    roundingUnit: 1,
     resolutionDurationCreditsMatrix: {
-      "480p": durationCreditsFromSecondCost(
-        0.06312,
-        Array.from({ length: 27 }, (_, i) => i + 4),
-      ),
-      "720p": durationCreditsFromSecondCost(
-        0.14192,
-        Array.from({ length: 27 }, (_, i) => i + 4),
-      ),
+      "480p": durationCreditsFromPublicList(0.06312, SEEDANCE_2_5_DURATIONS),
+      "720p": durationCreditsFromPublicList(0.14192, SEEDANCE_2_5_DURATIONS),
     },
   },
-  // seedance-2.0-fast historical credit profile. 720p anchor is $0.2419/s;
-  // 480p scales by pixel count.
+  // seedance-2.0-fast 1-cent list parity: 480p $0.055/s (5s = 28), 720p $0.12/s (5s = 60),
+  // always cheaper than standard seedance-2.0 (71 credits at 5s 720p).
   "video-seedance-2-fast": {
     id: "video-seedance-2-fast",
-    baseCredits: creditsFromUsdCost(SEEDANCE_2_FAST_720_USD_PER_SECOND),
-    roundingUnit: 2,
+    baseCredits: creditsFromPublicListUsd(SEEDANCE_2_FAST_PUBLIC_720_USD_PER_SECOND),
+    roundingUnit: 1,
     resolutionDurationCreditsMatrix: {
-      "480p": durationCreditsFromSecondCost(
-        SEEDANCE_2_FAST_720_USD_PER_SECOND * VIDEO_480P_TO_720P_PIXEL_RATIO,
+      "480p": durationCreditsFromPublicList(
+        SEEDANCE_2_FAST_PUBLIC_480_USD_PER_SECOND,
         DURATIONS_4_TO_15,
       ),
-      "720p": durationCreditsFromSecondCost(SEEDANCE_2_FAST_720_USD_PER_SECOND, DURATIONS_4_TO_15),
+      "720p": durationCreditsFromPublicList(
+        SEEDANCE_2_FAST_PUBLIC_720_USD_PER_SECOND,
+        DURATIONS_4_TO_15,
+      ),
       "1080p": {},
     },
   },
+  // happy-horse 1-cent list parity: 720p $0.14/s, 1080p $0.28/s.
   "video-happy-horse": {
     id: "video-happy-horse",
-    baseCredits: creditsFromUsdCost(0.28), // 1080p per-second fallback anchor
-    roundingUnit: 2,
+    baseCredits: creditsFromPublicListUsd(0.28), // 1080p per-second fallback anchor
+    roundingUnit: 1,
     resolutionDurationCreditsMatrix: {
-      "720p": durationCreditsFromSecondCost(0.14, DURATIONS_3_TO_15),
-      "1080p": durationCreditsFromSecondCost(0.28, DURATIONS_3_TO_15),
+      "720p": durationCreditsFromPublicList(0.14, DURATIONS_3_TO_15),
+      "1080p": durationCreditsFromPublicList(0.28, DURATIONS_3_TO_15),
     },
   },
+  // happy-horse video edit 1-cent list parity: 720p $0.28/s, 1080p $0.56/s.
   "video-edit-happy-horse": {
     id: "video-edit-happy-horse",
-    baseCredits: creditsFromUsdCost(0.56), // 1080p per-second fallback anchor
-    roundingUnit: 2,
+    baseCredits: creditsFromPublicListUsd(0.56), // 1080p per-second fallback anchor
+    roundingUnit: 1,
     resolutionDurationCreditsMatrix: {
-      "720p": durationCreditsFromSecondCost(0.28, DURATIONS_3_TO_15),
-      "1080p": durationCreditsFromSecondCost(0.56, DURATIONS_3_TO_15),
+      "720p": durationCreditsFromPublicList(0.28, DURATIONS_3_TO_15),
+      "1080p": durationCreditsFromPublicList(0.56, DURATIONS_3_TO_15),
     },
   },
-  // APIMart MiniMax-H3 Gold, verified 2026-10-10. Output seconds only.
-  // 768P $0.05712/s, 2K $0.09144/s. Reference images after the free five
-  // are an extra supplier charge and are not added to this quote.
+  // APIMart MiniMax-H3 Gold, unified on 1-cent list parity. Output seconds only:
+  // 768P $0.05712/s (5s = 29), 2K $0.09144/s (5s = 46).
   "video-minimax-h3": {
     id: "video-minimax-h3",
-    baseCredits: creditsFromUsdCost(MINIMAX_H3_2K_USD_PER_SECOND),
-    roundingUnit: 2,
+    baseCredits: creditsFromPublicListUsd(MINIMAX_H3_2K_USD_PER_SECOND),
+    roundingUnit: 1,
     resolutionDurationCreditsMatrix: {
-      "768p": durationCreditsFromSecondCost(MINIMAX_H3_768P_USD_PER_SECOND, DURATIONS_4_TO_15),
-      "2k": durationCreditsFromSecondCost(MINIMAX_H3_2K_USD_PER_SECOND, DURATIONS_4_TO_15),
+      "768p": durationCreditsFromPublicList(MINIMAX_H3_768P_USD_PER_SECOND, DURATIONS_4_TO_15),
+      "2k": durationCreditsFromPublicList(MINIMAX_H3_2K_USD_PER_SECOND, DURATIONS_4_TO_15),
     },
   },
-  // APIMart MAGI-2 Gold, $0.08 per output second. No reference surcharge and no
-  // membership discount. Audio off uses the same rate. 5s at $0.40 is 54 credits.
+  // APIMart MAGI-2 list price, $0.08 per output second at 1-cent parity (5s = 40, 30s = 240).
   "video-magi-2": {
     id: "video-magi-2",
-    baseCredits: creditsFromUsdCost(MAGI_2_USD_PER_SECOND),
-    roundingUnit: 2,
-    durationCreditsMatrix: durationCreditsFromSecondCost(MAGI_2_USD_PER_SECOND, MAGI_2_DURATIONS),
+    baseCredits: creditsFromPublicListUsd(MAGI_2_USD_PER_SECOND),
+    roundingUnit: 1,
+    durationCreditsMatrix: durationCreditsFromPublicList(MAGI_2_USD_PER_SECOND, MAGI_2_DURATIONS),
   },
-  // APIMart grok-imagine-video-1.5 Gold, verified 2026-10-10.
-  // 480p $0.064/s, 720p $0.112/s, 1080p $0.20/s. Per-image input is extra
-  // supplier cost and is not added to this quote.
+  // APIMart grok-imagine-video-1.5 Gold, unified on 1-cent list parity:
+  // 480p $0.064/s, 720p $0.112/s, 1080p $0.20/s.
   "video-grok-imagine-1-5": {
     id: "video-grok-imagine-1-5",
-    baseCredits: creditsFromUsdCost(GROK_IMAGINE_15_720_USD_PER_SECOND),
-    roundingUnit: 2,
+    baseCredits: creditsFromPublicListUsd(GROK_IMAGINE_15_720_USD_PER_SECOND),
+    roundingUnit: 1,
     resolutionDurationCreditsMatrix: {
-      "480p": durationCreditsFromSecondCost(GROK_IMAGINE_15_480_USD_PER_SECOND, DURATIONS_1_TO_15),
-      "720p": durationCreditsFromSecondCost(GROK_IMAGINE_15_720_USD_PER_SECOND, DURATIONS_1_TO_15),
-      "1080p": durationCreditsFromSecondCost(
+      "480p": durationCreditsFromPublicList(GROK_IMAGINE_15_480_USD_PER_SECOND, DURATIONS_1_TO_15),
+      "720p": durationCreditsFromPublicList(GROK_IMAGINE_15_720_USD_PER_SECOND, DURATIONS_1_TO_15),
+      "1080p": durationCreditsFromPublicList(
         GROK_IMAGINE_15_1080_USD_PER_SECOND,
         DURATIONS_1_TO_15,
       ),

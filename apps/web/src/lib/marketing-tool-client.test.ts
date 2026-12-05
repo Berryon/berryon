@@ -50,7 +50,7 @@ test("accepts only marketing tool image upload types", () => {
 });
 
 test("quotes the registered model and aspect ratio", () => {
-  assert.equal(estimateMarketingToolImageCredits("nano-banana-2", "16:9"), 12);
+  assert.equal(estimateMarketingToolImageCredits("nano-banana-2", "16:9"), 2);
 });
 
 test("quotes Kling long image with mode, length, and references", () => {

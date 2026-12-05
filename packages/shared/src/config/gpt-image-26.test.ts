@@ -47,9 +47,38 @@ describe("GPT Image 2.6", () => {
       }).finalCredits,
     ).toBe(16);
     expect(
+      quoteImageCredits({ modelId: model, quality: "low", width: 1024, height: 1024 }).finalCredits,
+    ).toBe(2);
+    expect(
+      quoteImageCredits({ modelId: model, quality: "medium", width: 1024, height: 1024 })
+        .finalCredits,
+    ).toBe(4);
+    expect(
+      quoteImageCredits({ modelId: model, quality: "high", width: 1024, height: 1024 })
+        .finalCredits,
+    ).toBe(12);
+    expect(
+      quoteImageCredits({ modelId: model, quality: "low", width: 2048, height: 2048 }).finalCredits,
+    ).toBe(4);
+    expect(
+      quoteImageCredits({ modelId: model, quality: "medium", width: 2048, height: 2048 })
+        .finalCredits,
+    ).toBe(5);
+    expect(
+      quoteImageCredits({ modelId: model, quality: "high", width: 2048, height: 2048 })
+        .finalCredits,
+    ).toBe(13);
+    expect(
+      quoteImageCredits({ modelId: model, quality: "low", width: 3840, height: 2160 }).finalCredits,
+    ).toBe(4);
+    expect(
+      quoteImageCredits({ modelId: model, quality: "medium", width: 3840, height: 2160 })
+        .finalCredits,
+    ).toBe(7);
+    expect(
       quoteImageCredits({ modelId: model, quality: "high", width: 3840, height: 2160 })
         .finalCredits,
-    ).toBe(24);
+    ).toBe(20);
 
     for (const [quality, width, height] of [
       ["low", 1024, 1024],

@@ -35,9 +35,21 @@ describe("GPT Image 2.5", () => {
         }).finalCredits,
       ).toBe(16);
       expect(
+        quoteImageCredits({ modelId: model, quality: "low", width: 2048, height: 2048 })
+          .finalCredits,
+      ).toBe(4);
+      expect(
+        quoteImageCredits({ modelId: model, quality: "medium", width: 2048, height: 2048 })
+          .finalCredits,
+      ).toBe(5);
+      expect(
+        quoteImageCredits({ modelId: model, quality: "high", width: 2048, height: 2048 })
+          .finalCredits,
+      ).toBe(13);
+      expect(
         quoteImageCredits({ modelId: model, quality: "high", width: 3840, height: 2160 })
           .finalCredits,
-      ).toBe(24);
+      ).toBe(20);
       expect(
         quoteImageCredits({ modelId: "gpt-image-2", quality: "medium", width: 1024, height: 1024 })
           .finalCredits,

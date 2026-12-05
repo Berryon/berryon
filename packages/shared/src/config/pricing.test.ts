@@ -137,6 +137,13 @@ describe("supplier pricing transparency catalog", () => {
       expect(row.berryonCloudEffectiveUsd).toBe(
         Number((row.supplierListUsd * (1 + BERRYON_TOPUP_FEE_RATE)).toFixed(4)),
       );
+      expect(row.berryonBilledUsd).toBe(
+        Number(
+          (row.berryonCredits * BERRYON_CREDIT_PARITY_USD * (1 + BERRYON_TOPUP_FEE_RATE)).toFixed(
+            4,
+          ),
+        ),
+      );
     }
   });
 

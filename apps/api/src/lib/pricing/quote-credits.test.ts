@@ -12,62 +12,62 @@ import { describe, expect, it } from "vitest";
 // See packages/shared/src/config/pricing-profiles.ts for source data.
 
 describe("quote credits", () => {
-  it("prices MAGI-2 at $0.08 per second, rounded up to the next even credit", () => {
+  it("prices MAGI-2 at $0.08 per second at 1-cent parity", () => {
     expect(
       quoteVideoCredits({ modelId: "magi-2", duration: 5, resolution: "1080p" }).finalCredits,
-    ).toBe(54);
-    expect(quoteVideoCredits({ modelId: "magi-2", duration: 30 }).finalCredits).toBe(320);
-    expect(quoteVideoCredits({ modelId: "magi-2" }).finalCredits).toBe(54);
+    ).toBe(40);
+    expect(quoteVideoCredits({ modelId: "magi-2", duration: 30 }).finalCredits).toBe(240);
+    expect(quoteVideoCredits({ modelId: "magi-2" }).finalCredits).toBe(40);
   });
 
-  it("nano-banana-2 @ 1K = 12 credits", () => {
+  it("nano-banana-2 @ 1K = 2 credits", () => {
     expect(
       quoteImageCredits({
         modelId: "nano-banana-2",
         imageSize: "1K",
         numberOfImages: 1,
       }).finalCredits,
-    ).toBe(12);
+    ).toBe(2);
   });
 
-  it("nano-banana-2 @ 2K × 2 = 32 credits (16 × 2)", () => {
+  it("nano-banana-2 @ 2K × 2 = 4 credits (2 × 2)", () => {
     expect(
       quoteImageCredits({
         modelId: "nano-banana-2",
         imageSize: "2K",
         numberOfImages: 2,
       }).finalCredits,
-    ).toBe(32);
+    ).toBe(4);
   });
 
-  it("nano-banana-2 @ 4K = 22 credits", () => {
+  it("nano-banana-2 @ 4K = 3 credits", () => {
     expect(
       quoteImageCredits({
         modelId: "nano-banana-2",
         imageSize: "4K",
         numberOfImages: 1,
       }).finalCredits,
-    ).toBe(22);
+    ).toBe(3);
   });
 
-  it("nano-banana-pro @ 1K = 20 credits", () => {
+  it("nano-banana-pro @ 1K = 3 credits", () => {
     expect(
       quoteImageCredits({
         modelId: "nano-banana-pro",
         imageSize: "1K",
         numberOfImages: 1,
       }).finalCredits,
-    ).toBe(20);
+    ).toBe(3);
   });
 
-  it("nano-banana-pro @ 4K × 2 = 80 credits (40 × 2)", () => {
+  it("nano-banana-pro @ 4K × 2 = 8 credits (4 × 2)", () => {
     expect(
       quoteImageCredits({
         modelId: "nano-banana-pro",
         imageSize: "4K",
         numberOfImages: 2,
       }).finalCredits,
-    ).toBe(80);
+    ).toBe(8);
   });
 
   it("seedream-4.5 (flat) = 6 credits regardless of size/count", () => {
@@ -108,66 +108,66 @@ describe("quote credits", () => {
     ).toBe(6);
   });
 
-  it("veo-3.1-fast: 5s=68, 8s=108", () => {
+  it("veo-3.1-fast: 5s=50, 8s=80", () => {
     expect(
       quoteVideoCredits({
         modelId: "veo-3.1-fast-generate-preview",
         duration: 5,
       }).finalCredits,
-    ).toBe(68);
+    ).toBe(50);
     expect(
       quoteVideoCredits({
         modelId: "veo-3.1-fast-generate-preview",
         duration: 8,
       }).finalCredits,
-    ).toBe(108);
+    ).toBe(80);
   });
 
-  it("veo-3.1 full: 5s=134, 8s=214", () => {
+  it("veo-3.1 full: 5s=100, 8s=160", () => {
     expect(
       quoteVideoCredits({
         modelId: "veo-3.1-generate-preview",
         duration: 5,
       }).finalCredits,
-    ).toBe(134);
+    ).toBe(100);
     expect(
       quoteVideoCredits({
         modelId: "veo-3.1-generate-preview",
         duration: 8,
       }).finalCredits,
-    ).toBe(214);
+    ).toBe(160);
   });
 
-  it("kling-v3-pro: 5s=76, 10s=150", () => {
+  it("kling-v3-pro: 5s=56, 10s=112", () => {
     expect(
       quoteVideoCredits({
         modelId: "kling-v3-pro",
         duration: 5,
       }).finalCredits,
-    ).toBe(76);
+    ).toBe(56);
     expect(
       quoteVideoCredits({
         modelId: "kling-v3-pro",
         duration: 10,
       }).finalCredits,
-    ).toBe(150);
+    ).toBe(112);
   });
 
-  it("kling-v3-pro ignores resolution: 5s remains 76", () => {
+  it("kling-v3-pro ignores resolution: 5s remains 56", () => {
     expect(
       quoteVideoCredits({
         modelId: "kling-v3-pro",
         duration: 5,
         resolution: "720p",
       }).finalCredits,
-    ).toBe(76);
+    ).toBe(56);
     expect(
       quoteVideoCredits({
         modelId: "kling-v3-pro",
         duration: 5,
         resolution: "1080p",
       }).finalCredits,
-    ).toBe(76);
+    ).toBe(56);
   });
 
   it("happy-horse video generation prices by duration and resolution", () => {
@@ -177,15 +177,15 @@ describe("quote credits", () => {
         duration: 5,
         resolution: "720p",
       }).finalCredits,
-    ).toBe(94);
+    ).toBe(70);
     expect(
       quoteVideoCredits({
         modelId: "happy-horse",
         duration: 5,
         resolution: "1080p",
       }).finalCredits,
-    ).toBe(188);
-    expect(quoteVideoCredits({ modelId: "happy-horse", duration: 5 }).finalCredits).toBe(94);
+    ).toBe(140);
+    expect(quoteVideoCredits({ modelId: "happy-horse", duration: 5 }).finalCredits).toBe(70);
   });
 
   it("happy-horse video generation prices duration boundaries by resolution", () => {
@@ -195,53 +195,53 @@ describe("quote credits", () => {
         duration: 3,
         resolution: "720p",
       }).finalCredits,
-    ).toBe(56);
+    ).toBe(42);
     expect(
       quoteVideoCredits({
         modelId: "happy-horse",
         duration: 15,
         resolution: "720p",
       }).finalCredits,
-    ).toBe(280);
+    ).toBe(210);
     expect(
       quoteVideoCredits({
         modelId: "happy-horse",
         duration: 3,
         resolution: "1080p",
       }).finalCredits,
-    ).toBe(112);
+    ).toBe(84);
     expect(
       quoteVideoCredits({
         modelId: "happy-horse",
         duration: 15,
         resolution: "1080p",
       }).finalCredits,
-    ).toBe(560);
+    ).toBe(420);
   });
 
   it("prices MiniMax H3 and Grok Imagine Video 1.5 from APIMart Gold second costs", () => {
     expect(
       quoteVideoCredits({ modelId: "minimax-h3", duration: 4, resolution: "768p" }).finalCredits,
-    ).toBe(32);
+    ).toBe(23);
     expect(
       quoteVideoCredits({ modelId: "minimax-h3", duration: 5, resolution: "768p" }).finalCredits,
-    ).toBe(40);
+    ).toBe(29);
     expect(
       quoteVideoCredits({ modelId: "minimax-h3", duration: 8, resolution: "768p" }).finalCredits,
-    ).toBe(62);
+    ).toBe(46);
     expect(
       quoteVideoCredits({ modelId: "minimax-h3", duration: 15, resolution: "768p" }).finalCredits,
-    ).toBe(116);
+    ).toBe(86);
     expect(
       quoteVideoCredits({ modelId: "minimax-h3", duration: 4, resolution: "2k" }).finalCredits,
-    ).toBe(50);
-    expect(quoteVideoCredits({ modelId: "minimax-h3", duration: 4 }).finalCredits).toBe(50);
+    ).toBe(37);
+    expect(quoteVideoCredits({ modelId: "minimax-h3", duration: 4 }).finalCredits).toBe(37);
     expect(
       quoteVideoCredits({ modelId: "minimax-h3", duration: 5, resolution: "2k" }).finalCredits,
-    ).toBe(62);
+    ).toBe(46);
     expect(
       quoteVideoCredits({ modelId: "minimax-h3", duration: 15, resolution: "2k" }).finalCredits,
-    ).toBe(184);
+    ).toBe(138);
 
     expect(
       quoteVideoCredits({
@@ -249,23 +249,23 @@ describe("quote credits", () => {
         duration: 1,
         resolution: "480p",
       }).finalCredits,
-    ).toBe(10);
+    ).toBe(7);
     expect(
       quoteVideoCredits({
         modelId: "grok-imagine-video-1.5",
         duration: 8,
         resolution: "480p",
       }).finalCredits,
-    ).toBe(70);
+    ).toBe(52);
     expect(
       quoteVideoCredits({
         modelId: "grok-imagine-video-1.5",
         duration: 5,
         resolution: "720p",
       }).finalCredits,
-    ).toBe(76);
+    ).toBe(56);
     expect(quoteVideoCredits({ modelId: "grok-imagine-video-1.5", duration: 5 }).finalCredits).toBe(
-      76,
+      56,
     );
     expect(
       quoteVideoCredits({
@@ -273,27 +273,27 @@ describe("quote credits", () => {
         duration: 8,
         resolution: "720p",
       }).finalCredits,
-    ).toBe(120);
+    ).toBe(90);
     expect(
       quoteVideoCredits({
         modelId: "grok-imagine-video-1.5",
         duration: 15,
         resolution: "1080p",
       }).finalCredits,
-    ).toBe(400);
+    ).toBe(300);
   });
 
   it("happy-horse video edit prices by duration and resolution", () => {
-    expect(quoteVideoEditCredits({ duration: 5, resolution: "720p" }).finalCredits).toBe(188);
-    expect(quoteVideoEditCredits({ duration: 5, resolution: "1080p" }).finalCredits).toBe(374);
+    expect(quoteVideoEditCredits({ duration: 5, resolution: "720p" }).finalCredits).toBe(140);
+    expect(quoteVideoEditCredits({ duration: 5, resolution: "1080p" }).finalCredits).toBe(280);
   });
 
   it("happy-horse video edit defaults to 720p pricing", () => {
-    expect(quoteVideoEditCredits({ duration: 3 }).finalCredits).toBe(112);
+    expect(quoteVideoEditCredits({ duration: 3 }).finalCredits).toBe(84);
   });
   it("happy-horse video edit falls back to per-second pricing beyond matrix durations", () => {
-    expect(quoteVideoEditCredits({ duration: 60, resolution: "720p" }).finalCredits).toBe(2280);
-    expect(quoteVideoEditCredits({ duration: 60, resolution: "1080p" }).finalCredits).toBe(4560);
+    expect(quoteVideoEditCredits({ duration: 60, resolution: "720p" }).finalCredits).toBe(1680);
+    expect(quoteVideoEditCredits({ duration: 60, resolution: "1080p" }).finalCredits).toBe(3360);
   });
 
   it("fixed operations: image-edit=12, image-expand fallback=4, image-upscale=5, background-remove=4", () => {
@@ -323,47 +323,54 @@ describe("quoteImageCredits — gpt-image-1.5 matrix", () => {
     ).toBe(2);
   });
 
-  it("medium @ 1:1 = 6 credits", () => {
+  it("medium @ 1:1 = 4 credits", () => {
     expect(
       quoteImageCredits({
         modelId: "gpt-image-1.5",
         quality: "medium",
         aspectRatio: "1:1",
       }).finalCredits,
-    ).toBe(6);
+    ).toBe(4);
   });
 
-  it("medium @ 3:2 = 8 credits", () => {
+  it("medium @ 3:2 = 5 credits and 2:3 = 5 credits", () => {
     expect(
       quoteImageCredits({
         modelId: "gpt-image-1.5",
         quality: "medium",
         aspectRatio: "3:2",
       }).finalCredits,
-    ).toBe(8);
+    ).toBe(5);
+    expect(
+      quoteImageCredits({
+        modelId: "gpt-image-1.5",
+        quality: "medium",
+        aspectRatio: "2:3",
+      }).finalCredits,
+    ).toBe(5);
   });
 
-  it("high @ 1:1 = 18 credits", () => {
+  it("high @ 1:1 = 12 credits", () => {
     expect(
       quoteImageCredits({
         modelId: "gpt-image-1.5",
         quality: "high",
         aspectRatio: "1:1",
       }).finalCredits,
-    ).toBe(18);
+    ).toBe(12);
   });
 
-  it("high @ 3:2 = 28 credits", () => {
+  it("high @ 3:2 = 20 credits", () => {
     expect(
       quoteImageCredits({
         modelId: "gpt-image-1.5",
         quality: "high",
         aspectRatio: "3:2",
       }).finalCredits,
-    ).toBe(28);
+    ).toBe(20);
   });
 
-  it("high @ 3:2 × 3 = 84 credits", () => {
+  it("high @ 3:2 × 3 = 60 credits", () => {
     expect(
       quoteImageCredits({
         modelId: "gpt-image-1.5",
@@ -371,7 +378,7 @@ describe("quoteImageCredits — gpt-image-1.5 matrix", () => {
         aspectRatio: "3:2",
         numberOfImages: 3,
       }).finalCredits,
-    ).toBe(84);
+    ).toBe(60);
   });
 
   it("missing quality defaults to medium", () => {
@@ -380,7 +387,7 @@ describe("quoteImageCredits — gpt-image-1.5 matrix", () => {
         modelId: "gpt-image-1.5",
         aspectRatio: "1:1",
       }).finalCredits,
-    ).toBe(6);
+    ).toBe(4);
   });
 
   it("missing aspectRatio defaults to 1:1", () => {
@@ -389,17 +396,17 @@ describe("quoteImageCredits — gpt-image-1.5 matrix", () => {
         modelId: "gpt-image-1.5",
         quality: "high",
       }).finalCredits,
-    ).toBe(18);
+    ).toBe(12);
   });
 
-  it("undefined matrix cell falls back to roundingUnit (2)", () => {
+  it("undefined matrix cell falls back to roundingUnit (1)", () => {
     expect(
       quoteImageCredits({
         modelId: "gpt-image-1.5",
         quality: "high",
         aspectRatio: "21:9",
       }).finalCredits,
-    ).toBe(2);
+    ).toBe(1);
   });
 
   it("non-matrix model ignores quality and aspectRatio args", () => {

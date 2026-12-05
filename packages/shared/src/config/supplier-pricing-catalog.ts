@@ -1,4 +1,4 @@
-import { BERRYON_TOPUP_FEE_RATE } from "./pricing";
+import { BERRYON_CREDIT_PARITY_USD, BERRYON_TOPUP_FEE_RATE } from "./pricing";
 
 export interface SupplierTransparencyRow {
   id: string;
@@ -10,6 +10,7 @@ export interface SupplierTransparencyRow {
   supplierListUsd: number;
   berryonCredits: number;
   berryonCloudEffectiveUsd: number;
+  berryonBilledUsd: number;
   berryonSelfHostPlatformFeeUsd: 0;
   lovartStandardUsd: number | null;
   lovartProAnnualUsd: number | null;
@@ -21,6 +22,7 @@ export interface SupplierTransparencyRow {
 type SupplierTransparencyRowInput = Omit<
   SupplierTransparencyRow,
   | "berryonCloudEffectiveUsd"
+  | "berryonBilledUsd"
   | "berryonSelfHostPlatformFeeUsd"
   | "lovartStandardUsd"
   | "lovartProAnnualUsd"
@@ -45,6 +47,9 @@ function createSupplierRow(input: SupplierTransparencyRowInput): SupplierTranspa
     berryonCredits: input.berryonCredits,
     berryonCloudEffectiveUsd: Number(
       (input.supplierListUsd * (1 + BERRYON_TOPUP_FEE_RATE)).toFixed(4),
+    ),
+    berryonBilledUsd: Number(
+      (input.berryonCredits * BERRYON_CREDIT_PARITY_USD * (1 + BERRYON_TOPUP_FEE_RATE)).toFixed(4),
     ),
     berryonSelfHostPlatformFeeUsd: 0,
     lovartStandardUsd: input.lovartStandardUsd ?? null,
@@ -131,7 +136,7 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     category: "image",
     spec: "Low 1K",
     supplier: "APIMart",
-    upstreamModelId: "gpt-image-1.5",
+    upstreamModelId: "gpt-image-2.6-flare",
     supplierListUsd: 0.0199,
     berryonCredits: 2,
   }),
@@ -141,7 +146,7 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     category: "image",
     spec: "Med 1K",
     supplier: "APIMart",
-    upstreamModelId: "gpt-image-1.5",
+    upstreamModelId: "gpt-image-2.6-flare",
     supplierListUsd: 0.0349,
     berryonCredits: 4,
   }),
@@ -151,7 +156,7 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     category: "image",
     spec: "High 1K",
     supplier: "APIMart",
-    upstreamModelId: "gpt-image-1.5",
+    upstreamModelId: "gpt-image-2.6-flare",
     supplierListUsd: 0.1199,
     berryonCredits: 12,
   }),
@@ -161,7 +166,7 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     category: "image",
     spec: "1K",
     supplier: "APIMart",
-    upstreamModelId: "doubao-seedream-5-0-260128",
+    upstreamModelId: "doubao-seedream-5-0-pro",
     supplierListUsd: 0.045,
     berryonCredits: 5,
   }),
@@ -171,7 +176,7 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     category: "image",
     spec: "2K",
     supplier: "APIMart",
-    upstreamModelId: "doubao-seedream-5-0-260128",
+    upstreamModelId: "doubao-seedream-5-0-pro",
     supplierListUsd: 0.09,
     berryonCredits: 9,
   }),
@@ -181,7 +186,7 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     category: "image",
     spec: "1K",
     supplier: "APIMart",
-    upstreamModelId: "doubao-seedream-4-5-251128",
+    upstreamModelId: "seedream-5-5",
     supplierListUsd: 0.02,
     berryonCredits: 2,
   }),
@@ -191,7 +196,7 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     category: "image",
     spec: "2K",
     supplier: "APIMart",
-    upstreamModelId: "doubao-seedream-4-5-251128",
+    upstreamModelId: "seedream-5-5",
     supplierListUsd: 0.035,
     berryonCredits: 4,
   }),
@@ -200,8 +205,8 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     modelName: "Seedream 5 Lite",
     category: "image",
     spec: "2K",
-    supplier: "fal.ai",
-    upstreamModelId: "fal-ai/bytedance/seedream/v4.5",
+    supplier: "APIMart",
+    upstreamModelId: "doubao-seedream-5-0-lite",
     supplierListUsd: 0.035,
     berryonCredits: 4,
   }),
@@ -213,7 +218,7 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     supplier: "APIMart",
     upstreamModelId: "midjourney",
     supplierListUsd: 0.0688,
-    berryonCredits: 7,
+    berryonCredits: 8,
   }),
 
   // Videos
@@ -223,7 +228,7 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     category: "video",
     spec: "480p · 5s",
     supplier: "APIMart",
-    upstreamModelId: "doubao-seedance-2.0",
+    upstreamModelId: "seedance-2.0",
     supplierListUsd: 0.33,
     berryonCredits: 33,
     competitorAdvantageNote: HEAVY_VIDEO_COMPETITOR_NOTE,
@@ -234,7 +239,7 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     category: "video",
     spec: "720p · 5s",
     supplier: "APIMart",
-    upstreamModelId: "doubao-seedance-2.0",
+    upstreamModelId: "seedance-2.0",
     supplierListUsd: 0.71,
     berryonCredits: 71,
     competitorAdvantageNote: HEAVY_VIDEO_COMPETITOR_NOTE,
@@ -245,7 +250,7 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     category: "video",
     spec: "480p · 5s",
     supplier: "APIMart",
-    upstreamModelId: "doubao-seedance-2.5",
+    upstreamModelId: "seedance-2.5",
     supplierListUsd: 0.484,
     berryonCredits: 49,
     competitorAdvantageNote: HEAVY_VIDEO_COMPETITOR_NOTE,
@@ -256,7 +261,7 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     category: "video",
     spec: "720p · 5s",
     supplier: "APIMart",
-    upstreamModelId: "doubao-seedance-2.5",
+    upstreamModelId: "seedance-2.5",
     supplierListUsd: 1.08,
     berryonCredits: 108,
     competitorAdvantageNote: HEAVY_VIDEO_COMPETITOR_NOTE,
@@ -267,7 +272,7 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     category: "video",
     spec: "1080p · 5s",
     supplier: "APIMart",
-    upstreamModelId: "doubao-seedance-2.5",
+    upstreamModelId: "seedance-2.5",
     supplierListUsd: 2.673,
     berryonCredits: 268,
     competitorAdvantageNote: HEAVY_VIDEO_COMPETITOR_NOTE,
@@ -278,7 +283,7 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     category: "video",
     spec: "5s",
     supplier: "APIMart",
-    upstreamModelId: "kling-v3-pro",
+    upstreamModelId: "kling-v3",
     supplierListUsd: 0.56,
     berryonCredits: 56,
   }),
@@ -288,7 +293,7 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     category: "video",
     spec: "4s",
     supplier: "APIMart",
-    upstreamModelId: "veo-3.1-fast-generate-preview",
+    upstreamModelId: "veo3.1-fast-official",
     supplierListUsd: 0.4,
     berryonCredits: 40,
   }),
@@ -298,7 +303,7 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     category: "video",
     spec: "4s",
     supplier: "APIMart",
-    upstreamModelId: "veo-3.1-generate-preview",
+    upstreamModelId: "veo3.1-quality-official",
     supplierListUsd: 0.8,
     berryonCredits: 80,
   }),
@@ -310,7 +315,7 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     supplier: "APIMart",
     upstreamModelId: "magi-2",
     supplierListUsd: 0.4,
-    berryonCredits: 54,
+    berryonCredits: 40,
     competitorAdvantageNote:
       "Heavy annual competitor plans (Lovart Pro Annual or Renoise Advanced Annual) can be lower per-second with an annual commitment.",
   }),
@@ -322,6 +327,6 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     supplier: "APIMart",
     upstreamModelId: "minimax-h3",
     supplierListUsd: 0.2856,
-    berryonCredits: 40,
+    berryonCredits: 29,
   }),
 ];

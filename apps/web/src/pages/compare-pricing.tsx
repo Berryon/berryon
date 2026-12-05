@@ -9,8 +9,9 @@ import { getLocalizedPublicPath, getPublicLocale } from "@/lib/public-locale";
 import { createPublicPageMeta } from "@/lib/public-page-meta";
 import { comparePricingCopy } from "../../marketing/data/locales/compare-pricing";
 import {
+  AVAILABLE_UPSTREAM_SUPPLIERS,
   formatUsd,
-  SUPPLIER_TRANSPARENCY_CATALOG,
+  getComparePricingRows,
   type SupplierCategory,
   simulateTopUp,
   TOPUP_SIMULATOR_PRESETS,
@@ -42,22 +43,22 @@ export default function ComparePricingPage() {
   const [presetUsd, setPresetUsd] = useState<(typeof TOPUP_SIMULATOR_PRESETS)[number]>(50);
 
   const simulation = useMemo(() => simulateTopUp(presetUsd), [presetUsd]);
+  const catalogRows = useMemo(() => getComparePricingRows(locale), [locale]);
 
   const filteredRows = useMemo(
     () =>
-      SUPPLIER_TRANSPARENCY_CATALOG.filter((row) => {
+      catalogRows.filter((row) => {
         if (category !== "all" && row.category !== category) return false;
         if (supplierFilter !== "all" && row.supplier !== supplierFilter) return false;
         return true;
       }),
-    [category, supplierFilter],
+    [catalogRows, category, supplierFilter],
   );
 
   const supplierOptions = useMemo(
     () => [
       { label: copy.filters.supplierAll, value: "all" },
-      { label: "APIMart", value: "APIMart" },
-      { label: "fal.ai", value: "fal.ai" },
+      ...AVAILABLE_UPSTREAM_SUPPLIERS.map((supplier) => ({ label: supplier, value: supplier })),
     ],
     [copy.filters.supplierAll],
   );
@@ -83,7 +84,7 @@ export default function ComparePricingPage() {
         </header>
 
         <section
-          aria-label="Pricing formulas"
+          aria-label={copy.formulaAriaLabel}
           className="mt-10 grid gap-4 md:grid-cols-3"
           data-testid="pricing-formula-cards"
         >
@@ -180,7 +181,7 @@ export default function ComparePricingPage() {
                   {copy.simulator.effectiveRateLabel}
                 </dt>
                 <dd className="mt-1 font-medium text-sm tabular-nums">
-                  ${simulation.effectiveUsdPerCredit.toFixed(5)} / credit
+                  ${simulation.effectiveUsdPerCredit.toFixed(5)} {copy.simulator.perCreditSuffix}
                 </dd>
               </div>
               <div className="border-border border-t pt-3 sm:col-span-2">
@@ -251,7 +252,7 @@ export default function ComparePricingPage() {
             className="mt-4 overflow-x-auto rounded-2xl border border-border bg-card"
             data-testid="compare-pricing-table"
           >
-            <table className="w-full min-w-[56rem] border-collapse text-left text-sm">
+            <table className="w-full min-w-[58rem] border-collapse text-left text-sm">
               <caption className="sr-only">{copy.table.caption}</caption>
               <thead>
                 <tr className="border-border border-b bg-muted/35 text-muted-foreground text-xs uppercase tracking-[0.08em]">
@@ -293,8 +294,14 @@ export default function ComparePricingPage() {
                     <td className="px-4 py-3.5 font-mono text-xs tabular-nums">
                       {formatUsd(row.supplierListUsd)}
                     </td>
-                    <td className="px-4 py-3.5 font-mono font-semibold text-xs text-foreground tabular-nums">
-                      {formatUsd(row.berryonCloudUsd)}
+                    <td className="px-4 py-3.5 font-mono text-xs text-foreground tabular-nums">
+                      <div className="font-semibold">{formatUsd(row.berryonBilledUsd)}</div>
+                      <div className="text-muted-foreground">
+                        {NUMBER_FORMAT.format(row.berryonCredits)}{" "}
+                        {row.berryonCredits === 1
+                          ? copy.table.creditSingular
+                          : copy.table.creditPlural}
+                      </div>
                     </td>
                     <td className="px-4 py-3.5 font-medium text-marketing-accent-strong text-xs">
                       {copy.table.selfHostValue}
@@ -373,7 +380,20 @@ export default function ComparePricingPage() {
           </div>
         </section>
 
-        <section className="mt-12 flex flex-wrap items-center gap-3">
+        <section
+          aria-labelledby="billing-paths-note-title"
+          className="mt-8 rounded-2xl border border-border bg-muted/30 p-5 sm:p-6"
+          data-testid="billing-paths-note"
+        >
+          <h2 className="font-semibold text-sm text-foreground" id="billing-paths-note-title">
+            {copy.billingPathsNote.title}
+          </h2>
+          <p className="mt-1.5 max-w-4xl text-muted-foreground text-sm leading-6">
+            {copy.billingPathsNote.body}
+          </p>
+        </section>
+
+        <section className="mt-8 flex flex-wrap items-center gap-3">
           <Button asChild className="rounded-full" size="lg">
             <Link to={getLocalizedPublicPath("/pricing", locale)}>
               {copy.ctas.cloudPricing}

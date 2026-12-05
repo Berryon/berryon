@@ -5,13 +5,14 @@
 
 import { applyEarlyBirdDiscountCents } from "./plans";
 
-// List-price per-credit rate (lower is better value for user):
-//   Starter:  1000 credits  / $12 = $0.01200/credit (baseline)
-//   Standard: 3200 credits  / $36 = $0.01125/credit (+6% value)
-//   Power:   10000 credits  / $99 = $0.00990/credit (+18% value)
-//
-// Cost basis: 133.33 credits per supplier USD (e.g. nano-banana-2 1K $0.08 -> 12 credits).
-// `bonusPercent` is the rounded reduction in list-price cost per credit versus Starter.
+// Dual-parity credit pricing model:
+// - Usage & PAYG non-expiring top-up parity: 1 credit = $0.01 USD (100 credits per $1.00 USD),
+//   with a +5.5% platform/processing fee + $0.40 fixed Stripe fee ($10.00 minimum top-up).
+// - Legacy credit packages (Starter / Standard / Power): sold in USD cents with early-bird
+//   discount (`bonusPercent` is the rounded reduction in list-price cost per credit vs. Starter):
+//     Starter:  1000 credits  / $12 = $0.01200/credit (baseline)
+//     Standard: 3200 credits  / $36 = $0.01125/credit (+6% value)
+//     Power:   10000 credits  / $99 = $0.00990/credit (+18% value)
 export const CREDIT_PACKAGES = [
   {
     id: "starter",
@@ -85,16 +86,17 @@ export function calculateTopUpChargeUsd(creditBalanceUsd: number): TopUpChargeBr
     );
   }
 
-  const platformFeeUsd = Number((creditBalanceUsd * BERRYON_TOPUP_FEE_RATE).toFixed(2));
-  const fixedFeeUsd = BERRYON_TOPUP_FIXED_FEE_USD;
-  const totalChargeUsd = Number((creditBalanceUsd + platformFeeUsd + fixedFeeUsd).toFixed(2));
-  const creditsGranted = Math.round(creditBalanceUsd * 100);
+  const creditBalanceCents = Math.round(creditBalanceUsd * 100);
+  const platformFeeCents = Math.round(creditBalanceCents * BERRYON_TOPUP_FEE_RATE);
+  const fixedFeeCents = Math.round(BERRYON_TOPUP_FIXED_FEE_USD * 100);
+  const totalChargeCents = creditBalanceCents + platformFeeCents + fixedFeeCents;
+  const creditsGranted = Math.round(creditBalanceUsd / BERRYON_CREDIT_PARITY_USD);
 
   return {
-    creditBalanceUsd,
-    platformFeeUsd,
-    fixedFeeUsd,
-    totalChargeUsd,
+    creditBalanceUsd: creditBalanceCents / 100,
+    platformFeeUsd: platformFeeCents / 100,
+    fixedFeeUsd: fixedFeeCents / 100,
+    totalChargeUsd: totalChargeCents / 100,
     creditsGranted,
     expires: false as const,
   };

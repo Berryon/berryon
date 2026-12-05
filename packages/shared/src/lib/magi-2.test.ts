@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { creditsFromUsdCost } from "../config/pricing-profiles";
+import { creditsFromPublicListUsd } from "../config/pricing-profiles";
 import {
   buildMagi2ApimartBody,
   MAGI_2_MODEL_ID,
@@ -15,15 +15,15 @@ const video = "https://img.berryon.ai/users/u/marketing-tools/uploads/move.mp4";
 const audio = "https://img.berryon.ai/users/u/marketing-tools/uploads/room.mp3";
 
 describe("MAGI-2 credits", () => {
-  it("prices output seconds at the Gold list rate and rounds up to the next even credit", () => {
-    expect(creditsFromUsdCost(MAGI_2_USD_PER_SECOND * 5)).toBe(54);
-    expect(quoteVideoCredits({ modelId: MAGI_2_MODEL_ID, duration: 5 }).finalCredits).toBe(54);
+  it("prices output seconds at the 1-cent public list rate ($0.08/s)", () => {
+    expect(creditsFromPublicListUsd(MAGI_2_USD_PER_SECOND * 5)).toBe(40);
+    expect(quoteVideoCredits({ modelId: MAGI_2_MODEL_ID, duration: 5 }).finalCredits).toBe(40);
     expect(
       quoteVideoCredits({ modelId: MAGI_2_MODEL_ID, duration: 5, resolution: "1080p" })
         .finalCredits,
-    ).toBe(54);
-    expect(quoteVideoCredits({ modelId: MAGI_2_MODEL_ID, duration: 4 }).finalCredits).toBe(44);
-    expect(quoteVideoCredits({ modelId: MAGI_2_MODEL_ID, duration: 30 }).finalCredits).toBe(320);
+    ).toBe(40);
+    expect(quoteVideoCredits({ modelId: MAGI_2_MODEL_ID, duration: 4 }).finalCredits).toBe(32);
+    expect(quoteVideoCredits({ modelId: MAGI_2_MODEL_ID, duration: 30 }).finalCredits).toBe(240);
   });
 });
 
