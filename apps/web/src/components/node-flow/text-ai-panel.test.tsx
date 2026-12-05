@@ -3,6 +3,10 @@ import test, { after, afterEach } from "node:test";
 import { createNodeFlowDocument, type FlowTextGenerateRequest } from "@repo/shared";
 import { ApiError } from "@/lib/api";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
+import type {
+  ApplyFlowAgentOperationsOptions,
+  FlowAgentApplicableOperation,
+} from "@/lib/node-flow-agent-plan";
 
 const dom = installDomTestGlobals();
 const React = await import("react");
@@ -43,7 +47,7 @@ test("en and zh-CN nodeFlow locales maintain 100% key parity", () => {
   assert.deepEqual(collectLeafKeys(nodeFlowEn), collectLeafKeys(nodeFlowZh));
 });
 
-test("Text AI panel sends upstream texts, updates TX node, and spawns storyboard shots", async () => {
+test("Text AI panel sends upstream texts, spawns shots without text->media edges, and offsets repeated single spawns", async () => {
   const document = createNodeFlowDocument();
   const upstream = createNodeFlowNode(
     "text",
@@ -68,7 +72,10 @@ test("Text AI panel sends upstream texts, updates TX node, and spawns storyboard
 
   const requests: FlowTextGenerateRequest[] = [];
   const updates: Array<{ id: string; text?: string }> = [];
-  const appliedOps: unknown[] = [];
+  const appliedCalls: Array<{
+    ops: readonly FlowAgentApplicableOperation[];
+    options?: ApplyFlowAgentOperationsOptions;
+  }> = [];
 
   render(
     React.createElement(
@@ -83,8 +90,11 @@ test("Text AI panel sends upstream texts, updates TX node, and spawns storyboard
             return true;
           },
           onUncommittedDraftChange: () => {},
-          onApplyFlowOperations: (ops: unknown[]) => {
-            appliedOps.push(...ops);
+          onApplyFlowOperations: (
+            ops: readonly FlowAgentApplicableOperation[],
+            options?: ApplyFlowAgentOperationsOptions,
+          ) => {
+            appliedCalls.push({ ops, options });
             return {
               nodes: document.nodes,
               edges: document.edges,
@@ -120,7 +130,9 @@ test("Text AI panel sends upstream texts, updates TX node, and spawns storyboard
   );
 
   assert.ok(screen.getByText("1 upstream"));
-  fireEvent.click(screen.getByRole("tab", { name: nodeFlowEn.textAi.modes.storyboard }));
+  const storyboardTab = screen.getByRole("tab", { name: nodeFlowEn.textAi.modes.storyboard });
+  fireEvent.mouseDown(storyboardTab, { button: 0 });
+  fireEvent.click(storyboardTab);
   fireEvent.change(screen.getByRole("textbox"), { target: { value: "Make a 2-shot launch" } });
   fireEvent.click(screen.getByRole("button", { name: nodeFlowEn.textAi.generate }));
 
@@ -134,14 +146,30 @@ test("Text AI panel sends upstream texts, updates TX node, and spawns storyboard
   await waitFor(() => {
     assert.ok(screen.getByText(/Wide shot/));
   });
+
+  // Single-shot clicks must offset anchorOrigin.y so repeated spawns never stack
+  const spawnButtons = screen.getAllByRole("button", { name: nodeFlowEn.textAi.spawnNode });
+  fireEvent.click(spawnButtons[0]!);
+  fireEvent.click(spawnButtons[1]!);
+  assert.equal(appliedCalls.length, 2);
+  assert.equal(appliedCalls[0]?.ops.length, 1);
+  assert.equal(appliedCalls[0]?.ops[0]?.type, "add_node");
+  assert.ok(
+    (appliedCalls[1]?.options?.anchorOrigin?.y ?? 0) >
+      (appliedCalls[0]?.options?.anchorOrigin?.y ?? 0),
+  );
+
   fireEvent.click(screen.getByRole("button", { name: nodeFlowEn.textAi.spawnAll }));
-  assert.equal(appliedOps.length, 4);
+  assert.equal(appliedCalls[2]?.ops.length, 2);
+  assert.ok(appliedCalls[2]?.ops.every((op) => op.type === "add_node"));
 });
 
-test("Text AI panel renders BYOK Settings callout on 503 missing key error", async () => {
+test("Text AI panel renders BYOK Settings callout on 503 missing key and 422 auth errors", async () => {
   const document = createNodeFlowDocument();
   const target = createNodeFlowNode("text", { x: 0, y: 0 }, { id: "tx-1", text: "Hello" });
   document.nodes.push(target);
+
+  let mode: "missing" | "auth" = "missing";
 
   render(
     React.createElement(
@@ -161,12 +189,15 @@ test("Text AI panel renders BYOK Settings callout on 503 missing key error", asy
         React.createElement(NodeFlowTextAiPanel, {
           node: target,
           generateText: async () => {
-            throw new ApiError(
-              "No LLM provider key is configured",
-              "SERVICE_UNAVAILABLE",
-              undefined,
-              503,
-            );
+            if (mode === "missing") {
+              throw new ApiError(
+                "No LLM provider key is configured",
+                "SERVICE_UNAVAILABLE",
+                undefined,
+                503,
+              );
+            }
+            throw new ApiError("Invalid key", "BYOK_AUTH_FAILED", undefined, 422);
           },
         }),
       ),
@@ -177,5 +208,13 @@ test("Text AI panel renders BYOK Settings callout on 503 missing key error", asy
   fireEvent.click(screen.getByRole("button", { name: nodeFlowEn.textAi.generate }));
 
   const alert = await waitFor(() => screen.getByRole("alert"));
+  assert.equal(alert.getAttribute("data-kind"), "missing-key");
   assert.ok(alert.textContent?.includes("BYOK"));
+
+  mode = "auth";
+  fireEvent.click(screen.getByRole("button", { name: nodeFlowEn.textAi.generate }));
+  await waitFor(() => {
+    assert.equal(screen.getByRole("alert").getAttribute("data-kind"), "auth-failed");
+  });
+  assert.ok(screen.getByRole("button", { name: nodeFlowEn.textAi.openSettings }));
 });

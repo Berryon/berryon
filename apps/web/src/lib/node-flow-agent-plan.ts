@@ -181,11 +181,17 @@ export function applyFlowAgentOperations(
           warnings.push(`Node "${op.nodeId}" not found for update_text.`);
           break;
         }
+        const existing = nodes[index];
+        if (existing.type !== "text") {
+          warnings.push(
+            `Node "${op.nodeId}" is a ${existing.type} node and does not support update_text.`,
+          );
+          break;
+        }
         if (isLockedNode(state, targetId)) {
           warnings.push(`Node "${op.nodeId}" is locked by an active generation.`);
           break;
         }
-        const existing = nodes[index];
         nodes[index] = {
           ...existing,
           text: op.text.slice(0, MAX_NODE_FLOW_PROMPT_LENGTH),
@@ -202,11 +208,17 @@ export function applyFlowAgentOperations(
           warnings.push(`Node "${op.nodeId}" not found for update_prompt.`);
           break;
         }
+        const existing = nodes[index];
+        if (existing.type !== "image" && existing.type !== "video") {
+          warnings.push(
+            `Node "${op.nodeId}" is a ${existing.type} node and does not support update_prompt.`,
+          );
+          break;
+        }
         if (isLockedNode(state, targetId)) {
           warnings.push(`Node "${op.nodeId}" is locked by an active generation.`);
           break;
         }
-        const existing = nodes[index];
         nodes[index] = {
           ...existing,
           ...(op.title !== undefined && { title: op.title.slice(0, MAX_NODE_TITLE_LENGTH) }),
@@ -267,20 +279,54 @@ export function applyFlowAgentOperations(
       case "connect": {
         const source = resolveId(op.source);
         const target = resolveId(op.target);
-        if (!nodes.some((item) => item.id === source)) {
+        const sourceNode = nodes.find((item) => item.id === source);
+        if (!sourceNode) {
           warnings.push(`Source node "${op.source}" not found for connect.`);
           break;
         }
-        if (!nodes.some((item) => item.id === target)) {
+        const targetIndex = nodes.findIndex((item) => item.id === target);
+        if (targetIndex === -1) {
           warnings.push(`Target node "${op.target}" not found for connect.`);
           break;
         }
+        const targetNode = nodes[targetIndex];
         if (source === target) {
           warnings.push(`Cannot connect node "${op.source}" to itself.`);
           break;
         }
         if (isLockedNode(state, target)) {
           warnings.push(`Target node "${op.target}" is locked by an active generation.`);
+          break;
+        }
+        if (sourceNode.type === "playlist" || targetNode.type === "playlist") {
+          warnings.push(
+            `Skipped connection ${op.source} -> ${op.target}: playlist nodes cannot be connected.`,
+          );
+          break;
+        }
+        if (
+          (targetNode.type === "image" || targetNode.type === "video") &&
+          sourceNode.type !== "image"
+        ) {
+          const sourceText = sourceNode.type === "text" ? (sourceNode.text ?? "").trim() : "";
+          if (sourceText && targetNode.draft.prompt.trim() === "") {
+            nodes[targetIndex] = {
+              ...targetNode,
+              draft: {
+                ...targetNode.draft,
+                prompt: sourceText.slice(0, MAX_NODE_FLOW_PROMPT_LENGTH),
+                promptParts: undefined,
+              },
+            };
+            appliedCount += 1;
+            warnings.push(
+              `Skipped invalid ${sourceNode.type} -> ${targetNode.type} edge (${op.source} -> ${op.target}); copied text into target prompt instead.`,
+            );
+          } else {
+            warnings.push(
+              `Skipped invalid ${sourceNode.type} -> ${targetNode.type} edge (${op.source} -> ${op.target}); only image nodes can connect into ${targetNode.type} nodes.`,
+            );
+          }
           break;
         }
         if (edges.some((edge) => edge.source === source && edge.target === target)) {
@@ -409,14 +455,16 @@ export function commitFlowAgentOperations(
   options?: ApplyFlowAgentOperationsOptions,
 ): ApplyFlowAgentOperationsResult | null {
   let result: ApplyFlowAgentOperationsResult | null = null;
-  commit((document) => {
+  const committed = commit((document) => {
     const applied = applyFlowAgentOperations(document, operations, options);
     result = applied;
     if (applied.appliedCount === 0) return document;
     const next = { ...document, nodes: applied.nodes, edges: applied.edges };
-    return applied.nodes.length < document.nodes.length ? pruneNodeFlowGroups(next) : next;
+    const nextIds = new Set(applied.nodes.map((node) => node.id));
+    const removedAnyNode = document.nodes.some((node) => !nextIds.has(node.id));
+    return removedAnyNode ? pruneNodeFlowGroups(next) : next;
   });
-  return result;
+  return committed ? result : null;
 }
 
 export function createFlowAgentApplier(

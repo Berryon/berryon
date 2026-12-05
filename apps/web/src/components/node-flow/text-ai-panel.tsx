@@ -7,10 +7,18 @@ import {
   type FlowTextStoryboardShot,
   type NodeFlowNode,
 } from "@repo/shared";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { openSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getNodeFlowNodeSize, isNodeFlowNodeLocked } from "@/lib/node-flow";
 import {
   collectUpstreamNodeTexts,
@@ -41,7 +49,44 @@ const QUICK_ACTION_MODES: Record<QuickActionKey, FlowTextAiMode> = {
   rewrite: "refine",
 };
 
+const MAX_INSTRUCTION_LENGTH = 4_000;
+const SPAWN_ROW_STEP = 340;
+const SPAWN_COL_OFFSET = 120;
+
 type StoryboardShotItem = FlowTextStoryboardShot & { id: string };
+
+function findNonOverlappingSpawnOrigin(
+  anchorNode: NodeFlowNode,
+  nodes: readonly NodeFlowNode[],
+  extraRows: number,
+): { x: number; y: number } {
+  const anchorSize = getNodeFlowNodeSize(anchorNode);
+  const anchorX = anchorNode.position.x + anchorSize.width + SPAWN_COL_OFFSET;
+  let candidateY = anchorNode.position.y + extraRows * SPAWN_ROW_STEP;
+
+  for (let step = 0; step < 50; step += 1) {
+    const overlaps = nodes.some((existing) => {
+      if (existing.id === anchorNode.id) return false;
+      const size = getNodeFlowNodeSize(existing);
+      const horizontalOverlap =
+        existing.position.x < anchorX + 360 && existing.position.x + size.width > anchorX - 40;
+      const verticalOverlap =
+        existing.position.y < candidateY + 280 &&
+        existing.position.y + size.height > candidateY - 40;
+      return horizontalOverlap && verticalOverlap;
+    });
+    if (!overlaps) break;
+    candidateY += SPAWN_ROW_STEP;
+  }
+
+  return { x: anchorX, y: candidateY };
+}
+
+function getAlertMessage(error: FlowAiErrorState, t: (key: string) => string): string {
+  if (error.missingKey) return t("textAi.missingKeyCallout");
+  if (error.authFailed) return t("textAi.authFailedCallout");
+  return error.message;
+}
 
 export function NodeFlowTextAiPanel({
   node,
@@ -50,12 +95,23 @@ export function NodeFlowTextAiPanel({
 }: NodeFlowTextAiPanelProps) {
   const { t } = useTranslation("nodeFlow");
   const ui = useNodeFlowUI();
+  const applyOperationsRef = useRef(ui.onApplyFlowOperations);
+  applyOperationsRef.current = ui.onApplyFlowOperations;
+
   const [mode, setMode] = useState<FlowTextAiMode>("generate");
   const [instruction, setInstruction] = useState("");
   const [shotCount, setShotCount] = useState(4);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<FlowAiErrorState | null>(null);
   const [shots, setShots] = useState<StoryboardShotItem[]>([]);
+  const pendingSpawnRef = useRef<{ nodesRef: unknown; extraRows: number }>({
+    nodesRef: ui.document.nodes,
+    extraRows: 0,
+  });
+
+  if (pendingSpawnRef.current.nodesRef !== ui.document.nodes) {
+    pendingSpawnRef.current = { nodesRef: ui.document.nodes, extraRows: 0 };
+  }
 
   const upstreamTexts = useMemo(
     () => collectUpstreamNodeTexts(ui.document, node.id),
@@ -108,33 +164,25 @@ export function NodeFlowTextAiPanel({
 
   const spawnShots = (items: readonly FlowTextStoryboardShot[]) => {
     if (!items.length || locked) return;
-    const ops: FlowAgentApplicableOperation[] = [];
-    items.forEach((shot, index) => {
-      const refId = `shot-${index + 1}`;
-      ops.push({
-        type: "add_node",
-        refId,
-        nodeType: shot.mediaType,
-        title: shot.title,
-        prompt: shot.prompt,
-        column: 0,
-        row: index,
-      });
-      ops.push({
-        type: "connect",
-        source: node.id,
-        target: refId,
-      });
-    });
+    const ops: FlowAgentApplicableOperation[] = items.map((shot, index) => ({
+      type: "add_node",
+      refId: `shot-${index + 1}`,
+      nodeType: shot.mediaType,
+      title: shot.title,
+      prompt: shot.prompt,
+      column: 0,
+      row: index,
+    }));
 
-    if (ui.onApplyFlowOperations) {
-      const size = getNodeFlowNodeSize(node);
-      ui.onApplyFlowOperations(ops, {
-        anchorOrigin: {
-          x: node.position.x + size.width + 120,
-          y: node.position.y,
-        },
-      });
+    const applyOperations = applyOperationsRef.current;
+    if (applyOperations) {
+      const anchorOrigin = findNonOverlappingSpawnOrigin(
+        node,
+        ui.document.nodes,
+        pendingSpawnRef.current.extraRows,
+      );
+      pendingSpawnRef.current.extraRows += items.length;
+      applyOperations(ops, { anchorOrigin });
       return;
     }
 
@@ -170,37 +218,52 @@ export function NodeFlowTextAiPanel({
         )}
       </div>
 
-      <div className="nf-text-ai-modes" role="tablist" aria-label={t("textAi.modesLabel")}>
-        {FLOW_TEXT_AI_MODES.map((item) => (
-          <button
-            key={item}
-            type="button"
-            role="tab"
-            aria-selected={mode === item}
-            data-active={mode === item || undefined}
-            className="nf-text-ai-mode-btn"
-            disabled={locked || loading}
-            onClick={() => setMode(item)}
+      <div className="nf-text-ai-modes">
+        <Tabs
+          value={mode}
+          onValueChange={(value) => setMode(value as FlowTextAiMode)}
+          className="flex-1"
+        >
+          <TabsList
+            aria-label={t("textAi.modesLabel")}
+            className="h-auto flex-wrap justify-start gap-1.5 bg-transparent p-0"
           >
-            {t(`textAi.modes.${item}`)}
-          </button>
-        ))}
+            {FLOW_TEXT_AI_MODES.map((item) => (
+              <TabsTrigger
+                key={item}
+                value={item}
+                disabled={locked || loading}
+                className="h-6.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-0 text-xs font-normal text-neutral-300 hover:bg-white/10 data-[state=active]:border-white/35 data-[state=active]:bg-neutral-100 data-[state=active]:font-medium data-[state=active]:text-neutral-900"
+              >
+                {t(`textAi.modes.${item}`)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+
         {mode === "storyboard" && (
-          <label className="nf-text-ai-shot-select">
+          <div className="nf-text-ai-shot-select">
             <span>{t("textAi.shotCount")}</span>
-            <select
-              value={shotCount}
+            <Select
+              value={String(shotCount)}
               disabled={locked || loading}
-              aria-label={t("textAi.shotCount")}
-              onChange={(event) => setShotCount(Number(event.target.value))}
+              onValueChange={(value) => setShotCount(Number(value))}
             >
-              {[2, 3, 4, 5, 6, 7, 8].map((count) => (
-                <option key={count} value={count}>
-                  {count}
-                </option>
-              ))}
-            </select>
-          </label>
+              <SelectTrigger
+                className="h-6.5 w-auto gap-1.5 rounded-lg border-white/15 bg-[#101010] px-2 text-xs text-neutral-100 shadow-none"
+                aria-label={t("textAi.shotCount")}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent ref={nodeFlowWheelGuard} className="nodrag nopan nowheel">
+                {[2, 3, 4, 5, 6, 7, 8].map((count) => (
+                  <SelectItem key={count} value={String(count)}>
+                    {count}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         )}
       </div>
 
@@ -228,6 +291,7 @@ export function NodeFlowTextAiPanel({
         <textarea
           className="nf-text-ai-input nodrag nopan nowheel"
           value={instruction}
+          maxLength={MAX_INSTRUCTION_LENGTH}
           disabled={locked || loading}
           placeholder={t("textAi.instructionPlaceholder")}
           aria-label={t("textAi.instructionPlaceholder")}
@@ -249,13 +313,9 @@ export function NodeFlowTextAiPanel({
       </form>
 
       {error && (
-        <div
-          role="alert"
-          className="nf-text-ai-alert"
-          data-kind={error.missingKey ? "missing-key" : "error"}
-        >
-          <span>{error.missingKey ? t("textAi.missingKeyCallout") : error.message}</span>
-          {error.missingKey && (
+        <div role="alert" className="nf-text-ai-alert" data-kind={error.kind}>
+          <span>{getAlertMessage(error, t)}</span>
+          {error.openSettings && (
             <div>
               <Button
                 type="button"

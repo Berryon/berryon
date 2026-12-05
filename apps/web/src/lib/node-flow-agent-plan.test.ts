@@ -5,6 +5,7 @@ import { createNodeFlowNode } from "./node-flow.ts";
 import {
   applyFlowAgentOperations,
   collectUpstreamNodeTexts,
+  commitFlowAgentOperations,
   type FlowAgentApplicableOperation,
   serializeFlowAgentGraph,
 } from "./node-flow-agent-plan.ts";
@@ -53,7 +54,6 @@ test("add_node resolves refId, staggers positions off (0,0), and connects refIds
       column: 2,
       row: 0,
     },
-    { type: "connect", source: "brief", target: "shot1" },
     { type: "connect", source: "shot1", target: "clip1" },
   ];
 
@@ -61,7 +61,7 @@ test("add_node resolves refId, staggers positions off (0,0), and connects refIds
     createId: makeDeterministicIdFactory(),
   });
 
-  assert.equal(result.appliedCount, 5);
+  assert.equal(result.appliedCount, 4);
   assert.deepEqual(result.warnings, []);
   assert.deepEqual(result.idMap, {
     brief: "gen-1",
@@ -69,7 +69,7 @@ test("add_node resolves refId, staggers positions off (0,0), and connects refIds
     clip1: "gen-3",
   });
   assert.equal(result.nodes.length, 3);
-  assert.equal(result.edges.length, 2);
+  assert.equal(result.edges.length, 1);
 
   // Column 0, row 0 must not stack on (0,0)
   assert.deepEqual(result.nodes[0]?.position, { x: 120, y: 120 });
@@ -79,10 +79,7 @@ test("add_node resolves refId, staggers positions off (0,0), and connects refIds
   assert.equal(result.nodes[1]?.draft.prompt, "Macro shot of amber glass bottle on wet basalt");
   assert.deepEqual(
     result.edges.map((e) => [e.source, e.target]),
-    [
-      ["gen-1", "gen-2"],
-      ["gen-2", "gen-3"],
-    ],
+    [["gen-2", "gen-3"]],
   );
 });
 
@@ -175,7 +172,7 @@ test("remove_node removes node and connected edges, and disconnect removes match
 });
 
 test("connect prevents self-loops and duplicate edges and warns on nonexistent nodes", () => {
-  const n1 = makeTestNode("n1", "text", 0, 0);
+  const n1 = makeTestNode("n1", "image", 0, 0);
   const n2 = makeTestNode("n2", "image", 300, 0);
   const result = applyFlowAgentOperations(
     {
@@ -196,6 +193,70 @@ test("connect prevents self-loops and duplicate edges and warns on nonexistent n
   assert.equal(result.appliedCount, 0);
   assert.equal(result.edges.length, 1);
   assert.equal(result.warnings.length, 6);
+});
+
+test("rejects text -> media edges, forwards blank target prompts, and guards update_text/update_prompt types", () => {
+  const txt = makeTestNode("tx-1", "text", 0, 0, { text: "Obsidian watch on wet slate" });
+  const imgBlank = makeTestNode("img-blank", "image", 300, 0, { prompt: "" });
+  const vidFilled = makeTestNode("vid-filled", "video", 600, 0, { prompt: "Keep existing prompt" });
+  const audio = makeTestNode("aud-1", "audio", 900, 0);
+
+  const result = applyFlowAgentOperations(
+    { nodes: [txt, imgBlank, vidFilled, audio], edges: [] },
+    [
+      { type: "connect", source: "tx-1", target: "img-blank" },
+      { type: "connect", source: "tx-1", target: "vid-filled" },
+      { type: "update_text", nodeId: "img-blank", text: "Invalid" },
+      { type: "update_prompt", nodeId: "tx-1", prompt: "Invalid" },
+      { type: "update_prompt", nodeId: "aud-1", prompt: "Invalid" },
+    ],
+    { createId: makeDeterministicIdFactory() },
+  );
+
+  assert.equal(result.edges.length, 0);
+  // Only the blank-prompt forwarding from tx-1 -> img-blank mutated a node
+  assert.equal(result.appliedCount, 1);
+  assert.equal(result.warnings.length, 5);
+  assert.equal(
+    result.nodes.find((node) => node.id === "img-blank")?.draft.prompt,
+    "Obsidian watch on wet slate",
+  );
+  assert.equal(
+    result.nodes.find((node) => node.id === "vid-filled")?.draft.prompt,
+    "Keep existing prompt",
+  );
+});
+
+test("commitFlowAgentOperations returns null when commit rejects and prunes groups after node replace", () => {
+  const doc = createNodeFlowDocument();
+  const n1 = makeTestNode("n1", "image", 0, 0, { prompt: "One" });
+  const n2 = makeTestNode("n2", "image", 300, 0, { prompt: "Two" });
+  doc.nodes.push(n1, n2);
+  doc.groups = [{ id: "g1", title: "Pair", nodeIds: ["n1", "n2"], color: "blue" }];
+
+  const rejected = commitFlowAgentOperations(
+    () => false,
+    [{ type: "add_node", refId: "n3", nodeType: "image", prompt: "Three" }],
+  );
+  assert.equal(rejected, null);
+
+  let savedDoc = doc;
+  const replaced = commitFlowAgentOperations(
+    (update) => {
+      savedDoc = update(savedDoc);
+      return true;
+    },
+    [
+      { type: "remove_node", nodeId: "n1" },
+      { type: "add_node", refId: "n3", nodeType: "image", prompt: "Replacement" },
+    ],
+    { createId: makeDeterministicIdFactory() },
+  );
+
+  assert.ok(replaced);
+  assert.equal(savedDoc.nodes.length, 2);
+  // Group had 2 members and lost n1, so pruneNodeFlowGroups drops the orphaned 1-member group
+  assert.equal(savedDoc.groups, undefined);
 });
 
 test("locked active run nodes are skipped gracefully with warnings", () => {

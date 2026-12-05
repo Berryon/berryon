@@ -1,14 +1,18 @@
 import { zValidator } from "@hono/zod-validator";
 import { flowAgentPlanRequestSchema, flowTextGenerateRequestSchema } from "@repo/shared";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { getByokOverridesForUser } from "../../lib/byok-store";
+import { appLogger } from "../../lib/logger";
 import { getSessionOrMock } from "../../lib/mock-session";
-import { errors, ok } from "../../lib/response";
+import { err, errors, ok } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import {
   createDefaultFlowAiExecutor,
   type FlowAiExecutor,
+  FlowLlmAuthError,
   type FlowLlmCredentials,
+  FlowLlmInvalidBaseUrlError,
+  FlowLlmNotConfiguredError,
 } from "./flow-ai-llm";
 
 export interface FlowAiRouteOptions {
@@ -20,6 +24,41 @@ export interface FlowAiRouteOptions {
     userId: string,
   ) => Promise<{ error: Response | null }>;
   getSession?: typeof getSessionOrMock;
+}
+
+function handleFlowAiError(
+  c: Context,
+  error: unknown,
+  fallbackMessage: string,
+  meta: { userId: string; projectId: string; endpoint: "text" | "plan" },
+) {
+  if (error instanceof FlowLlmNotConfiguredError) {
+    return errors.serviceUnavailable(c, error.message);
+  }
+  if (error instanceof FlowLlmAuthError) {
+    appLogger.warn(
+      { err: error, userId: meta.userId, projectId: meta.projectId, endpoint: meta.endpoint },
+      "Flow AI upstream authentication failed",
+    );
+    return err(
+      c,
+      422,
+      "The configured LLM API key was rejected by the provider.",
+      "BYOK_AUTH_FAILED",
+    );
+  }
+  if (error instanceof FlowLlmInvalidBaseUrlError) {
+    appLogger.warn(
+      { err: error, userId: meta.userId, projectId: meta.projectId, endpoint: meta.endpoint },
+      "Flow AI rejected invalid custom base URL",
+    );
+    return err(c, 422, "The configured custom LLM base URL is not allowed.", "INVALID_BASE_URL");
+  }
+  appLogger.warn(
+    { err: error, userId: meta.userId, projectId: meta.projectId, endpoint: meta.endpoint },
+    fallbackMessage,
+  );
+  return errors.internal(c, fallbackMessage);
 }
 
 export function createFlowAiRoute(options: FlowAiRouteOptions = {}) {
@@ -42,12 +81,12 @@ export function createFlowAiRoute(options: FlowAiRouteOptions = {}) {
           : undefined;
         const result = await executor.generateText(body, credentials);
         return ok(c, result);
-      } catch (err) {
-        const message = err instanceof Error ? err.message : "Flow text generation failed";
-        if (message.includes("No LLM provider key is configured")) {
-          return errors.serviceUnavailable(c, message);
-        }
-        return errors.internal(c, message);
+      } catch (caught) {
+        return handleFlowAiError(c, caught, "Flow text generation failed", {
+          userId: session.user.id,
+          projectId: body.projectId,
+          endpoint: "text",
+        });
       }
     })
     .post("/plan", zValidator("json", flowAgentPlanRequestSchema), async (c) => {
@@ -64,12 +103,12 @@ export function createFlowAiRoute(options: FlowAiRouteOptions = {}) {
           : undefined;
         const result = await executor.planGraph(body, credentials);
         return ok(c, result);
-      } catch (err) {
-        const message = err instanceof Error ? err.message : "Flow agent planning failed";
-        if (message.includes("No LLM provider key is configured")) {
-          return errors.serviceUnavailable(c, message);
-        }
-        return errors.internal(c, message);
+      } catch (caught) {
+        return handleFlowAiError(c, caught, "Flow agent planning failed", {
+          userId: session.user.id,
+          projectId: body.projectId,
+          endpoint: "plan",
+        });
       }
     });
 }

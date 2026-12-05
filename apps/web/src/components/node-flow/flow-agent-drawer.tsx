@@ -45,6 +45,8 @@ interface DrawerMessage {
   warnings?: string[];
 }
 
+const MAX_PROMPT_LENGTH = 4_000;
+
 function buildOperationLabelResolver(
   document: NodeFlowDocument,
   operations: readonly FlowAgentOperation[],
@@ -59,6 +61,27 @@ function buildOperationLabelResolver(
     document.nodes.map((node) => [node.id, node.title.trim() || node.id]),
   );
   return (idOrRef: string) => refTitles.get(idOrRef) ?? existingTitles.get(idOrRef) ?? idOrRef;
+}
+
+function buildAnsweredHistory(messages: readonly DrawerMessage[]): FlowAgentHistoryItem[] {
+  const paired: DrawerMessage[] = [];
+  for (let i = 0; i < messages.length; i += 1) {
+    const current = messages[i];
+    if (current.role === "user") {
+      const next = messages[i + 1];
+      if (next?.role !== "assistant") continue;
+    }
+    paired.push(current);
+  }
+  return paired
+    .slice(-16)
+    .map((entry) => ({ role: entry.role, content: entry.content.slice(0, MAX_PROMPT_LENGTH) }));
+}
+
+function getDrawerAlertMessage(error: FlowAiErrorState, t: (key: string) => string): string {
+  if (error.missingKey) return t("flowAgent.missingKeyCallout");
+  if (error.authFailed) return t("flowAgent.authFailedCallout");
+  return error.message;
 }
 
 export function NodeFlowAgentDrawer({
@@ -79,6 +102,7 @@ export function NodeFlowAgentDrawer({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<FlowAiErrorState | null>(null);
   const [messages, setMessages] = useState<DrawerMessage[]>([]);
+  const [lastAppliedMessageId, setLastAppliedMessageId] = useState<string | null>(null);
 
   const starterGoals = useMemo(
     () => [
@@ -95,6 +119,7 @@ export function NodeFlowAgentDrawer({
     if (locked || ops.length === 0) return;
     const result = onApplyOperations(ops);
     if (!result) return;
+    setLastAppliedMessageId(messageId);
     setMessages((prev) =>
       prev.map((msg) =>
         msg.id === messageId
@@ -109,14 +134,29 @@ export function NodeFlowAgentDrawer({
     );
   };
 
+  const handleUndoMessage = (messageId: string) => {
+    if (locked || !onUndo || messageId !== lastAppliedMessageId) return;
+    onUndo();
+    setLastAppliedMessageId(null);
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.id === messageId
+          ? {
+              ...msg,
+              applied: false,
+              appliedCount: undefined,
+              warnings: undefined,
+            }
+          : msg,
+      ),
+    );
+  };
+
   const submitGoal = async (rawGoal: string) => {
     const message = rawGoal.trim();
     if (!message || loading || locked) return;
 
-    const history: FlowAgentHistoryItem[] = messages
-      .slice(-16)
-      .map((entry) => ({ role: entry.role, content: entry.content.slice(0, 4_000) }));
-
+    const history = buildAnsweredHistory(messages);
     const userMsg: DrawerMessage = {
       id: `user-${crypto.randomUUID()}`,
       role: "user",
@@ -149,6 +189,7 @@ export function NodeFlowAgentDrawer({
           applied = true;
           appliedCount = result.appliedCount;
           warnings = result.warnings;
+          setLastAppliedMessageId(assistantId);
         }
       }
 
@@ -165,6 +206,8 @@ export function NodeFlowAgentDrawer({
         },
       ]);
     } catch (err) {
+      setMessages((prev) => prev.filter((entry) => entry.id !== userMsg.id));
+      setInput((prev) => (prev.trim() ? prev : message));
       setError(classifyFlowAiError(err, t("flowAgent.failed")));
     } finally {
       setLoading(false);
@@ -233,6 +276,7 @@ export function NodeFlowAgentDrawer({
               title={t("flowAgent.clear")}
               onClick={() => {
                 setMessages([]);
+                setLastAppliedMessageId(null);
                 setError(null);
               }}
             >
@@ -272,6 +316,9 @@ export function NodeFlowAgentDrawer({
           messages.map((msg) => {
             const ops = msg.operations ?? [];
             const resolveLabel = buildOperationLabelResolver(document, ops);
+            const showUndo = Boolean(
+              msg.applied && msg.id === lastAppliedMessageId && onUndo && canUndo,
+            );
             return (
               <div key={msg.id} className="nf-flow-agent-msg" data-role={msg.role}>
                 <div>{msg.content}</div>
@@ -308,14 +355,14 @@ export function NodeFlowAgentDrawer({
                           {t("flowAgent.applyPlan")}
                         </Button>
                       )}
-                      {msg.applied && onUndo && canUndo && (
+                      {showUndo && (
                         <Button
                           type="button"
                           size="sm"
                           className="h-7 px-2.5 text-xs"
                           variant="outline"
                           disabled={locked}
-                          onClick={onUndo}
+                          onClick={() => handleUndoMessage(msg.id)}
                         >
                           <ArrowCounterClockwiseIcon size={13} aria-hidden />
                           {t("flowAgent.undo")}
@@ -338,13 +385,9 @@ export function NodeFlowAgentDrawer({
         )}
 
         {error && (
-          <div
-            role="alert"
-            className="nf-flow-agent-alert"
-            data-kind={error.missingKey ? "missing-key" : "error"}
-          >
-            <span>{error.missingKey ? t("flowAgent.missingKeyCallout") : error.message}</span>
-            {error.missingKey && (
+          <div role="alert" className="nf-flow-agent-alert" data-kind={error.kind}>
+            <span>{getDrawerAlertMessage(error, t)}</span>
+            {error.openSettings && (
               <div>
                 <Button
                   type="button"
@@ -380,6 +423,7 @@ export function NodeFlowAgentDrawer({
           <textarea
             className="nf-flow-agent-input nodrag nopan nowheel"
             value={input}
+            maxLength={MAX_PROMPT_LENGTH}
             disabled={locked || loading}
             placeholder={t("flowAgent.placeholder")}
             aria-label={t("flowAgent.placeholder")}

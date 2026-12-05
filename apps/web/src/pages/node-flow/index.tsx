@@ -14,7 +14,7 @@ import {
   SelectionMode,
   useStore,
 } from "@xyflow/react";
-import { createElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createElement, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
@@ -34,12 +34,10 @@ import { NodeFlowTemplatesDialog } from "@/components/node-flow/templates";
 import { NodeFlowWorkbench } from "@/components/node-flow/workbench";
 import { Button } from "@/components/ui/button";
 import { useSaveFromCanvas } from "@/hooks/use-assets";
-import { useFlowRailPanels } from "@/hooks/use-flow-history";
 import { useProject, useProjects } from "@/hooks/use-projects";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { canConnectNodeFlow, getNodeFlowNodeSize, isNodeFlowNodeLocked } from "@/lib/node-flow";
-import { createFlowAgentApplier } from "@/lib/node-flow-agent-plan";
 import { resolveNodeFlowBranchSourceIds } from "@/lib/node-flow-branch";
 import { insertNodeFlowCapturedFrame } from "@/lib/node-flow-frame-insert";
 import { reorderNodeFlowReferences } from "@/lib/node-flow-references";
@@ -55,6 +53,7 @@ import { selectNodeFlowNodes } from "./node-flow-selection";
 import { createNodeFlowUploadBatch } from "./node-flow-upload-batch";
 import { createRailAddMenuHover } from "./rail-add-menu-hover";
 import { useNodeFlow } from "./use-node-flow";
+import { useNodeFlowAgentPanel } from "./use-node-flow-agent-panel";
 import { useNodeFlowAudioNode } from "./use-node-flow-audio-node";
 import { useNodeFlowCanvasDisplay } from "./use-node-flow-display";
 import { type CreateMenu, useNodeFlowEditor } from "./use-node-flow-editor";
@@ -143,7 +142,6 @@ function NodeFlowEditor({
   const [picker, setPicker] = useState<{ nodeId?: string } | null>(null);
   const [libraryOwner, setLibraryOwner] = useState<string | null>(null);
   const [templatesOpen, setTemplatesOpen] = useState(false);
-  const [flowAgentOpen, setFlowAgentOpen] = useState(false);
   const [executionGroupId, setExecutionGroupId] = useState<string | null>(null);
   const [templateSeed, setTemplateSeed] = useState<NodeFlowGroupTemplateSeed | null>(null);
   const groupActions = useNodeFlowGroupActions({
@@ -190,6 +188,7 @@ function NodeFlowEditor({
     if (locked || picking || !ownerId) return;
     editor.setMenu(null);
     rail.close();
+    agentPanel.close();
     setLibraryOwner(ownerId);
   };
   const openSaveNodes = (ids: string[]) => {
@@ -383,16 +382,15 @@ function NodeFlowEditor({
     });
   };
   const selectNodesOnly = (nodeIds: readonly string[]) => selectNodeFlowNodes(editor, nodeIds);
-  const applyFlowOperations = useMemo(
-    () => createFlowAgentApplier(editor.commit, (type) => t(`media.${type}`)),
-    [editor.commit, t],
-  );
-  const rail = useFlowRailPanels(
-    flow.document.nodes,
-    locked || picking,
-    () => editor.setMenu(null),
-    (nodeId) => selectNodesOnly([nodeId]),
-  );
+  const { rail, ...agentPanel } = useNodeFlowAgentPanel({
+    nodes: flow.document.nodes,
+    railDisabled: locked || picking,
+    commit: editor.commit,
+    translateMediaTitle: (type) => t(`media.${type}`),
+    onClearMenu: () => editor.setMenu(null),
+    onSelectNode: (nodeId) => selectNodesOnly([nodeId]),
+    onCloseLibrary: () => setLibraryOwner(null),
+  });
   // biome-ignore format: keep the image-edit provider wrapper without reindenting the editor JSX
   return (
     <NodeFlowImageEditProvider editor={editor} document={flow.document}>
@@ -415,7 +413,8 @@ function NodeFlowEditor({
         onUploadMedia: upload,
         onResizeNode: editor.resizeNode,
         onLayoutNodes: editor.layoutNodes,
-        ...groupActions, ...stackActions,
+        ...groupActions,
+        ...stackActions,
         stackDropFeedback: stackDragFeedback.feedback,
         onSelectStackMember: (nodeId) => selectNodesOnly([nodeId]),
         onSelectNodes: (nodeIds) => {
@@ -428,7 +427,8 @@ function NodeFlowEditor({
           setExecutionGroupId(groupId);
         },
         ...playlist.contextProps,
-        ...videoTrim.contextProps, ...audioNode.contextProps,
+        ...videoTrim.contextProps,
+        ...audioNode.contextProps,
         onOpenSubjectCreate: requestNodeFlowSubjectCreate,
         onChooseAsset: (nodeId) => setPicker({ nodeId }),
         onDuplicate: (nodeId) => editor.duplicate(nodeId),
@@ -459,7 +459,7 @@ function NodeFlowEditor({
         onApplyResult: editor.applyResult,
         onPreviewResult: editor.previewResult,
         onRestoreResultPreview: editor.restoreResultPreview,
-        onApplyFlowOperations: applyFlowOperations,
+        onApplyFlowOperations: agentPanel.applyFlowOperations,
       }}
     >
       <div className="node-flow-canvas" data-reference-picking={picking || undefined}>
@@ -660,11 +660,11 @@ function NodeFlowEditor({
           historyOpen={rail.panel === "history"}
           onOpenTemplates={() => {
             rail.close();
+            agentPanel.close();
             setTemplatesOpen(true);
           }}
           templatesOpen={templatesOpen}
-          onOpenFlowAgent={() => { rail.close(); setFlowAgentOpen((prev) => !prev); }}
-          flowAgentOpen={flowAgentOpen}
+          {...agentPanel.workbenchProps}
           credits={account?.credits}
           addMenuOpen={editor.menu?.variant === "rail"}
           snapToGrid={editor.snapToGrid}
@@ -725,8 +725,7 @@ function NodeFlowEditor({
           onClosePicker={() => setPicker(null)}
           libraryOpen={libraryOpen}
           onCloseLibrary={() => setLibraryOwner(null)}
-          rail={rail}
-          flowAgentOpen={flowAgentOpen} onCloseFlowAgent={() => setFlowAgentOpen(false)} onApplyFlowOperations={applyFlowOperations}
+          {...agentPanel.overlayProps}
         />
         <NodeFlowTemplatesDialog
           open={templatesOpen}

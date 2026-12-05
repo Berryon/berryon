@@ -9,20 +9,37 @@ import type {
 import { ApiError, quietApi } from "@/lib/api";
 
 export interface FlowAiErrorState {
+  kind: "missing-key" | "auth-failed" | "error";
   missingKey: boolean;
+  authFailed: boolean;
+  openSettings: boolean;
   message: string;
 }
 
 /**
- * Identifies 503 / missing-BYOK-key responses from the Flow AI endpoints so panels can show
- * a direct Settings -> BYOK API Keys callout instead of a generic error.
+ * Classifies 503 missing-key vs 422/503 BYOK auth failures from the Flow AI endpoints so
+ * panels can render targeted Settings -> BYOK API Keys callouts.
  */
 export function classifyFlowAiError(error: unknown, fallbackMessage: string): FlowAiErrorState {
   const message = error instanceof Error && error.message ? error.message : fallbackMessage;
-  const is503 = error instanceof ApiError && error.status === 503;
-  const mentionsKey = message.includes("No LLM provider key is configured");
+  const isApiError = error instanceof ApiError;
+  const isInvalidUrl = isApiError && error.code === "INVALID_BASE_URL";
+  const isAuthFailed =
+    isApiError && (error.code === "BYOK_AUTH_FAILED" || (error.status === 422 && !isInvalidUrl));
+  const isMissingKey =
+    !isAuthFailed &&
+    !isInvalidUrl &&
+    ((isApiError && error.status === 503) || message.includes("No LLM provider key is configured"));
+
+  let kind: FlowAiErrorState["kind"] = "error";
+  if (isAuthFailed) kind = "auth-failed";
+  else if (isMissingKey) kind = "missing-key";
+
   return {
-    missingKey: is503 || mentionsKey,
+    kind,
+    missingKey: isMissingKey,
+    authFailed: isAuthFailed,
+    openSettings: isMissingKey || isAuthFailed || isInvalidUrl,
     message,
   };
 }
