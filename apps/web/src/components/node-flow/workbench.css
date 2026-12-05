@@ -365,6 +365,36 @@
   font-size: 14px;
   line-height: 20px;
 }
+.node-flow-canvas .nf-workbench-flow-agent {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 12px;
+  background: #171717;
+  color: #f5f5f5;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.node-flow-canvas .nf-workbench-flow-agent:hover:not(:disabled) {
+  background: #242424;
+}
+.node-flow-canvas .nf-workbench-flow-agent[aria-pressed="true"] {
+  border-color: rgb(255 255 255 / 0.35);
+  background: #2a2a2a;
+}
+.node-flow-canvas .nf-workbench-flow-agent:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.node-flow-canvas .nf-workbench-flow-agent svg {
+  width: 16px;
+  height: 16px;
+}
 .node-flow-canvas .nf-workbench-credits svg {
   color: white;
 }

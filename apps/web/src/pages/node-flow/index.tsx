@@ -14,7 +14,7 @@ import {
   SelectionMode,
   useStore,
 } from "@xyflow/react";
-import { createElement, useCallback, useEffect, useRef, useState } from "react";
+import { createElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
@@ -39,6 +39,7 @@ import { useProject, useProjects } from "@/hooks/use-projects";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { canConnectNodeFlow, getNodeFlowNodeSize, isNodeFlowNodeLocked } from "@/lib/node-flow";
+import { createFlowAgentApplier } from "@/lib/node-flow-agent-plan";
 import { resolveNodeFlowBranchSourceIds } from "@/lib/node-flow-branch";
 import { insertNodeFlowCapturedFrame } from "@/lib/node-flow-frame-insert";
 import { reorderNodeFlowReferences } from "@/lib/node-flow-references";
@@ -142,6 +143,7 @@ function NodeFlowEditor({
   const [picker, setPicker] = useState<{ nodeId?: string } | null>(null);
   const [libraryOwner, setLibraryOwner] = useState<string | null>(null);
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [flowAgentOpen, setFlowAgentOpen] = useState(false);
   const [executionGroupId, setExecutionGroupId] = useState<string | null>(null);
   const [templateSeed, setTemplateSeed] = useState<NodeFlowGroupTemplateSeed | null>(null);
   const groupActions = useNodeFlowGroupActions({
@@ -381,6 +383,10 @@ function NodeFlowEditor({
     });
   };
   const selectNodesOnly = (nodeIds: readonly string[]) => selectNodeFlowNodes(editor, nodeIds);
+  const applyFlowOperations = useMemo(
+    () => createFlowAgentApplier(editor.commit, (type) => t(`media.${type}`)),
+    [editor.commit, t],
+  );
   const rail = useFlowRailPanels(
     flow.document.nodes,
     locked || picking,
@@ -392,6 +398,7 @@ function NodeFlowEditor({
     <NodeFlowImageEditProvider editor={editor} document={flow.document}>
     <NodeFlowUIProvider
       value={{
+        projectId,
         document: flow.document,
         disabled: locked,
         busy: flow.busy,
@@ -452,6 +459,7 @@ function NodeFlowEditor({
         onApplyResult: editor.applyResult,
         onPreviewResult: editor.previewResult,
         onRestoreResultPreview: editor.restoreResultPreview,
+        onApplyFlowOperations: applyFlowOperations,
       }}
     >
       <div className="node-flow-canvas" data-reference-picking={picking || undefined}>
@@ -655,6 +663,8 @@ function NodeFlowEditor({
             setTemplatesOpen(true);
           }}
           templatesOpen={templatesOpen}
+          onOpenFlowAgent={() => { rail.close(); setFlowAgentOpen((prev) => !prev); }}
+          flowAgentOpen={flowAgentOpen}
           credits={account?.credits}
           addMenuOpen={editor.menu?.variant === "rail"}
           snapToGrid={editor.snapToGrid}
@@ -716,6 +726,7 @@ function NodeFlowEditor({
           libraryOpen={libraryOpen}
           onCloseLibrary={() => setLibraryOwner(null)}
           rail={rail}
+          flowAgentOpen={flowAgentOpen} onCloseFlowAgent={() => setFlowAgentOpen(false)} onApplyFlowOperations={applyFlowOperations}
         />
         <NodeFlowTemplatesDialog
           open={templatesOpen}

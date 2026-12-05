@@ -8,6 +8,60 @@ import { results } from "./node-flow-results";
 import { storyboardEdit } from "./node-flow-storyboard";
 import { timeline } from "./node-flow-timeline";
 import { videoPlayer, videoTrim } from "./node-flow-video";
+
+const m0 = { nanoBananaLite: "Nano Banana 2 Lite", seedreamLite: "Seedream 5.0 Lite" };
+const m1 = { seedreamPro: "Seedream 5.0 Pro", seedream55: "Seedream 5.5" };
+const m2 = {
+  klingImage4: "Kling Image 4.0",
+  seedream4: "Seedream 4.0",
+  seedream45: "Seedream 4.5",
+};
+const m3 = { gptFlare: "GPT Image 2.5 Flare", gptSunburst: "GPT Image 2.5 Sunburst" };
+const m4 = { gpt2: "GPT Image2", nanoBanana21: "Nano Banana 2.1", banana2: "Banana 2" };
+const m5 = { bananaPro: "Banana Pro", banana: "Banana", mj7: "MJ V7", mj82: "MJ V8.2" };
+const m6 = { mj81: "MJ V8.1", mjNiji7: "MJ Niji7", fluxMax: "Flux Max", flux: "Flux" };
+const m7 = { recraft: "Recraft V4", recraftVector: "Recraft V4 Vector", grok2: "Grok2 Image" };
+const m8 = { hunyuan: "HY Image 3.5 Preview", reve: "Reve 2.1", grokImagine: "Grok Imagine" };
+const m9 = { grokImagineQuality: "Grok Imagine Quality" };
+const t0 = {
+  crop: "Crop",
+  resize: "Resize",
+  threeD: "3D",
+  edit: "Edit image",
+  cleanup: "Clean up",
+};
+const t1 = { more: "More", tag: "Tag", download: "Download" };
+const f0 = { copy: "Copy", heading1: "Heading 1", heading2: "Heading 2", heading3: "Heading 3" };
+const f1 = { paragraph: "Paragraph", bold: "Bold", italic: "Italic", bulletList: "Bullet list" };
+const f2 = { orderedList: "Numbered list", horizontalRule: "Horizontal rule" };
+const c0 = { copy: "Copy", paste: "Paste", duplicate: "Duplicate", delete: "Delete" };
+const c1 = { save: "Save to assets", copyMedia: "Copy to clipboard", feedback: "Report a problem" };
+const c2 = { upload: "Upload", assets: "Add assets", add: "Add nodes", tools: "Add tools" };
+const c3 = { undo: "Undo", redo: "Redo", applyHistory: "Apply all history", download: "Download" };
+const c4 = { group: "Group selected nodes", ungroup: "Ungroup" };
+const s0 = { basics: "Basics", delete: "Delete", undo: "Undo", redo: "Redo", copy: "Copy" };
+const s1 = { paste: "Paste", stack: "Stack", search: "Search nodes", multiselect: "Multi-select" };
+const s2 = { zoom: "Zoom", zoomIn: "Zoom in", zoomOut: "Zoom out", keyboardZoom: "Keyboard" };
+const s3 = { trackpadZoom: "Trackpad", pan: "Pan canvas", keyboardPan: "Keyboard" };
+const s4 = { trackpadPan: "Trackpad", timeline: "Timeline", cut: "Cut", trimLeft: "Trim left" };
+const s5 = { trimRight: "Trim right", other: "Other", agent: "Toggle Agent" };
+const s6 = { focus: "Focus editor", voice: "Voice input", voiceFinish: "Finish voice input" };
+const s7 = { hold: "Hold" };
+const p0 = { label: "Pin", clear: "Remove pin", pinnedCount: "{{count}} pinned" };
+const p1c = { locate: "Locate pinned node", colorYellow: "Yellow", colorBlue: "Blue" };
+const p2c = {
+  colorGreen: "Green",
+  colorPink: "Pink",
+  colorPurple: "Purple",
+  colorOrange: "Orange",
+};
+const ns0 = { title: "Search nodes", placeholder: "Search titles and prompts" };
+const ns1 = { empty: "No matching nodes", hint: "↑↓ to navigate · Enter to locate · Esc to close" };
+const ns2 = { resultCount_one: "{{count}} result", resultCount_other: "{{count}} results" };
+const ns3 = { allTypes: "All types", typeImage: "Image", typeVideo: "Video", typeText: "Text" };
+const ns4 = { typeAudio: "Audio", typePlaylist: "Playlist", locate: "Locate" };
+const ns5 = { untitled: "Untitled node", promptLabel: "Prompt" };
+
 export const nodeFlow = {
   audio,
   audioNode,
@@ -55,35 +109,7 @@ export const nodeFlow = {
     planUnavailable: "Your current plan does not include this model.",
     singleOnly: "This backend supports one image at a time. Select 1× first.",
   },
-  models: {
-    nanoBananaLite: "Nano Banana 2 Lite",
-    seedreamLite: "Seedream 5.0 Lite",
-    seedreamPro: "Seedream 5.0 Pro",
-    seedream55: "Seedream 5.5",
-    klingImage4: "Kling Image 4.0",
-    seedream4: "Seedream 4.0",
-    seedream45: "Seedream 4.5",
-    gptFlare: "GPT Image 2.5 Flare",
-    gptSunburst: "GPT Image 2.5 Sunburst",
-    gpt2: "GPT Image2",
-    nanoBanana21: "Nano Banana 2.1",
-    banana2: "Banana 2",
-    bananaPro: "Banana Pro",
-    banana: "Banana",
-    mj7: "MJ V7",
-    mj82: "MJ V8.2",
-    mj81: "MJ V8.1",
-    mjNiji7: "MJ Niji7",
-    fluxMax: "Flux Max",
-    flux: "Flux",
-    recraft: "Recraft V4",
-    recraftVector: "Recraft V4 Vector",
-    grok2: "Grok2 Image",
-    hunyuan: "HY Image 3.5 Preview",
-    reve: "Reve 2.1",
-    grokImagine: "Grok Imagine",
-    grokImagineQuality: "Grok Imagine Quality",
-  },
+  models: Object.assign({}, m0, m1, m2, m3, m4, m5, m6, m7, m8, m9),
   controls: {
     parameters: "Image settings",
     quality: "Quality",
@@ -167,28 +193,8 @@ export const nodeFlow = {
     promptPlaceholder: "Describe anything you want to create",
     promptActions: "Prompt actions",
     voiceInput: "Voice input",
-    tools: {
-      crop: "Crop",
-      resize: "Resize",
-      threeD: "3D",
-      edit: "Edit image",
-      cleanup: "Clean up",
-      more: "More",
-      tag: "Tag",
-      download: "Download",
-    },
-    format: {
-      copy: "Copy",
-      heading1: "Heading 1",
-      heading2: "Heading 2",
-      heading3: "Heading 3",
-      paragraph: "Paragraph",
-      bold: "Bold",
-      italic: "Italic",
-      bulletList: "Bullet list",
-      orderedList: "Numbered list",
-      horizontalRule: "Horizontal rule",
-    },
+    tools: Object.assign({}, t0, t1),
+    format: Object.assign({}, f0, f1, f2),
   },
   persist: {
     failed: "Save failed",
@@ -222,6 +228,7 @@ export const nodeFlow = {
     community: "Community",
     share: "Share",
     agent: "Agent",
+    flowAgent: "Flow Agent",
     unavailable: "This entry is not connected to Berryon yet.",
     agentUnavailable: "The Agent is not connected to this canvas yet.",
     shareUnavailable: "Sharing is not connected yet.",
@@ -271,54 +278,8 @@ export const nodeFlow = {
     upload: "Upload",
     beta: "Beta",
   },
-  context: {
-    copy: "Copy",
-    paste: "Paste",
-    duplicate: "Duplicate",
-    delete: "Delete",
-    save: "Save to assets",
-    copyMedia: "Copy to clipboard",
-    feedback: "Report a problem",
-    upload: "Upload",
-    assets: "Add assets",
-    add: "Add nodes",
-    tools: "Add tools",
-    undo: "Undo",
-    redo: "Redo",
-    applyHistory: "Apply all history",
-    download: "Download",
-    group: "Group selected nodes",
-    ungroup: "Ungroup",
-  },
-  shortcuts: {
-    basics: "Basics",
-    delete: "Delete",
-    undo: "Undo",
-    redo: "Redo",
-    copy: "Copy",
-    paste: "Paste",
-    stack: "Stack",
-    search: "Search nodes",
-    multiselect: "Multi-select",
-    zoom: "Zoom",
-    zoomIn: "Zoom in",
-    zoomOut: "Zoom out",
-    keyboardZoom: "Keyboard",
-    trackpadZoom: "Trackpad",
-    pan: "Pan canvas",
-    keyboardPan: "Keyboard",
-    trackpadPan: "Trackpad",
-    timeline: "Timeline",
-    cut: "Cut",
-    trimLeft: "Trim left",
-    trimRight: "Trim right",
-    other: "Other",
-    agent: "Toggle Agent",
-    focus: "Focus editor",
-    voice: "Voice input",
-    voiceFinish: "Finish voice input",
-    hold: "Hold",
-  },
+  context: Object.assign({}, c0, c1, c2, c3, c4),
+  shortcuts: Object.assign({}, s0, s1, s2, s3, s4, s5, s6, s7),
   title: "Untitled Flow",
   addNode: "Add node",
   addImage: "Image node",
@@ -709,18 +670,7 @@ export const nodeFlow = {
     dropBlockedGrouped: "Cannot add: a node already belongs to a group",
     dropBlockedFull: "Cannot add: this stack is full",
   },
-  pin: {
-    label: "Pin",
-    clear: "Remove pin",
-    pinnedCount: "{{count}} pinned",
-    locate: "Locate pinned node",
-    colorYellow: "Yellow",
-    colorBlue: "Blue",
-    colorGreen: "Green",
-    colorPink: "Pink",
-    colorPurple: "Purple",
-    colorOrange: "Orange",
-  },
+  pin: Object.assign({}, p0, p1c, p2c),
   videoPlayer,
   videoTrim,
   imageTools: {
@@ -762,23 +712,7 @@ export const nodeFlow = {
     imageTooSmall: "This image is too small for this split grid.",
     splitting: "Splitting…",
   },
-  nodeSearch: {
-    title: "Search nodes",
-    placeholder: "Search titles and prompts",
-    empty: "No matching nodes",
-    hint: "↑↓ to navigate · Enter to locate · Esc to close",
-    resultCount_one: "{{count}} result",
-    resultCount_other: "{{count}} results",
-    allTypes: "All types",
-    typeImage: "Image",
-    typeVideo: "Video",
-    typeText: "Text",
-    typeAudio: "Audio",
-    typePlaylist: "Playlist",
-    locate: "Locate",
-    untitled: "Untitled node",
-    promptLabel: "Prompt",
-  },
+  nodeSearch: Object.assign({}, ns0, ns1, ns2, ns3, ns4, ns5),
   storyboard: {
     title: "Storyboard",
     summary_one: "{{count}} shot · {{total}}s",
@@ -793,5 +727,65 @@ export const nodeFlow = {
     audioOff: "audio off",
     statusIdle: "Not generated",
     markdownHeader: "| # | Title | Status | Duration | Params | Prompt |",
+  },
+  textAi: {
+    title: "Text AI",
+    upstreamCount: "{{count}} upstream",
+    modesLabel: "Text AI mode",
+    modes: { generate: "Write", refine: "Rewrite", expand: "Expand", storyboard: "Storyboard" },
+    shotCount: "Shots",
+    quickActions: {
+      expand: "Expand",
+      storyboard: "Storyboard",
+      translate_en: "Translate EN",
+      rewrite: "Rewrite",
+    },
+    quickPrompts: {
+      expand: "Expand into vivid visual beats with camera and lighting details.",
+      storyboard: "Break this concept into cohesive storyboard shots.",
+      translate_en: "Translate and adapt this text into natural, production-ready English.",
+      rewrite: "Rewrite and sharpen this text into a clear, concise prompt.",
+    },
+    instructionPlaceholder: "Describe what to write or transform…",
+    generate: "Generate",
+    generating: "Writing…",
+    failed: "Text generation failed. Please retry.",
+    missingKeyCallout:
+      "No LLM provider key is configured. Add a provider key in Settings -> BYOK API Keys.",
+    openSettings: "Open Settings",
+    shotsHeader: "{{count}} storyboard shots",
+    spawnAll: "Create all nodes",
+    copyToText: "Copy to text",
+    spawnNode: "Create node",
+  },
+  flowAgent: {
+    title: "Flow Agent",
+    selectedContext: "{{count}} selected",
+    graphContext: "{{count}} nodes on canvas",
+    clear: "Clear chat",
+    close: "Close Flow Agent",
+    emptyHint: "Describe the workflow you want to build or extend on this canvas.",
+    starters: {
+      productVideo: "Build a 3-shot luxury perfume ad flow with brief, keyframes, and video",
+      characterSheet: "Create a character concept text node feeding 2 pose image nodes",
+      voiceoverBranch: "Add a script brief and voiceover audio node to my selected nodes",
+    },
+    ops: {
+      addNode: "Add {{type}} node: {{title}}",
+      connect: "Connect {{source}} -> {{target}}",
+      updateText: "Update text on {{target}}",
+      updatePrompt: "Update prompt on {{target}}",
+    },
+    applyPlan: "Apply Plan",
+    appliedSummary: "Applied {{count}} step(s)",
+    undo: "Undo",
+    autoApply: "Auto-apply generated plans",
+    placeholder: "Describe a workflow or edit to plan…",
+    send: "Plan",
+    planning: "Planning…",
+    failed: "Flow planning failed. Please retry.",
+    missingKeyCallout:
+      "No LLM provider key is configured. Add a provider key in Settings -> BYOK API Keys.",
+    openSettings: "Open Settings",
   },
 };

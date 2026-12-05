@@ -12,6 +12,7 @@ import {
   NodeFlowContextMenu,
 } from "@/components/node-flow/context-menu";
 import { NodeFlowAddMenuPresence } from "@/components/node-flow/create-menu";
+import { NodeFlowAgentDrawer } from "@/components/node-flow/flow-agent-drawer";
 import { NodeFlowGroupFrames } from "@/components/node-flow/group-frames";
 import { NodeFlowHistoryPanel } from "@/components/node-flow/history-panel";
 import { NodeFlowLibrary } from "@/components/node-flow/library";
@@ -26,6 +27,10 @@ import { NodeFlowTimeline } from "@/components/node-flow/timeline";
 import { NodeFlowVideoTrimDialog } from "@/components/node-flow/video-trim-dialog";
 import type { FlowRailPanel } from "@/hooks/use-flow-history";
 import { downloadFile, encodeImageBlob } from "@/lib/download-utils";
+import type {
+  ApplyFlowAgentOperationsResult,
+  FlowAgentApplicableOperation,
+} from "@/lib/node-flow-agent-plan";
 import { uploadNodeFlowAudioAsset } from "@/lib/node-flow-audio-upload";
 import { canGroupNodeFlowSelection, groupableNodeFlowNodeIds } from "@/lib/node-flow-groups";
 import { insertHistoryResult } from "@/lib/node-flow-history-insert";
@@ -131,6 +136,11 @@ export interface NodeFlowOverlaysProps {
     segments: NodeFlowVideoSegment[],
     mode: "trim" | "smart",
   ) => Promise<void>;
+  flowAgentOpen?: boolean;
+  onCloseFlowAgent?: () => void;
+  onApplyFlowOperations?: (
+    operations: readonly FlowAgentApplicableOperation[],
+  ) => ApplyFlowAgentOperationsResult | null;
 }
 
 /**
@@ -171,6 +181,9 @@ export function NodeFlowOverlays({
   trimVideoNodeId,
   onCloseTrimVideo,
   onCreateVideoSegments,
+  flowAgentOpen = false,
+  onCloseFlowAgent,
+  onApplyFlowOperations,
 }: NodeFlowOverlaysProps) {
   const { t } = useTranslation("nodeFlow");
   const [subjectsOpen, setSubjectsOpen] = useState(false);
@@ -178,6 +191,13 @@ export function NodeFlowOverlays({
   const [bottomPanel, setBottomPanel] = useState<"audio" | "timeline" | null>(null);
   // Storyboard, batch queue and consistency tools share the right edge.
   const [rightPanel, setRightPanel] = useState<"storyboard" | "batch" | "consistency" | null>(null);
+  useEffect(() => {
+    if (flowAgentOpen) setRightPanel(null);
+  }, [flowAgentOpen]);
+  const selectRightPanel = (panel: "storyboard" | "batch" | "consistency" | null) => {
+    if (panel) onCloseFlowAgent?.();
+    setRightPanel(panel);
+  };
   const pendingSubjectCreate = useNodeFlowSubjectCreateIntent();
   const [subjectCreateIntent, setSubjectCreateIntent] = useState<{
     name: string;
@@ -394,22 +414,37 @@ export function NodeFlowOverlays({
         document={document}
         onSelect={rail.locate}
         open={rightPanel === "storyboard"}
-        onOpenChange={(open) => setRightPanel(open ? "storyboard" : null)}
+        onOpenChange={(open) => selectRightPanel(open ? "storyboard" : null)}
       />
       <NodeFlowBatchQueue
         document={document}
         projectId={projectId}
         runNode={runNode}
         open={rightPanel === "batch"}
-        onOpenChange={(open) => setRightPanel(open ? "batch" : null)}
+        onOpenChange={(open) => selectRightPanel(open ? "batch" : null)}
       />
       <NodeFlowConsistency
         document={document}
         editor={editor}
         locked={locked}
         open={rightPanel === "consistency"}
-        onOpenChange={(open) => setRightPanel(open ? "consistency" : null)}
+        onOpenChange={(open) => selectRightPanel(open ? "consistency" : null)}
       />
+      {onApplyFlowOperations && (
+        <NodeFlowAgentDrawer
+          projectId={projectId}
+          document={document}
+          selectedNodeIds={editor.selectedIds}
+          open={flowAgentOpen}
+          locked={locked}
+          onOpenChange={(open) => {
+            if (!open) onCloseFlowAgent?.();
+          }}
+          onApplyOperations={onApplyFlowOperations}
+          onUndo={editor.undo}
+          canUndo={editor.canUndo}
+        />
+      )}
       {trimVideoNodeId &&
         (() => {
           const trimNode = document.nodes.find(

@@ -193,3 +193,14 @@ test("a locked empty canvas disables its creation and template buttons", () => {
   }
   assert.deepEqual(calls, []);
 });
+
+test("Flow Agent toggle button appears when wired and reports open state", () => {
+  renderWorkbench({
+    onOpenFlowAgent: () => calls.push("flow-agent"),
+    flowAgentOpen: true,
+  });
+  const button = screen.getByRole("button", { name: nodeFlowEn.workbench.flowAgent });
+  assert.equal(button.getAttribute("aria-pressed"), "true");
+  fireEvent.click(button);
+  assert.deepEqual(calls, ["flow-agent"]);
+});

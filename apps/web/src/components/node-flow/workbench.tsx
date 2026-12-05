@@ -44,6 +44,8 @@ export interface NodeFlowWorkbenchProps {
   historyOpen?: boolean;
   onOpenTemplates?: () => void;
   templatesOpen?: boolean;
+  onOpenFlowAgent?: () => void;
+  flowAgentOpen?: boolean;
   credits?: number;
   addMenuOpen?: boolean;
   snapToGrid: boolean;
@@ -311,6 +313,20 @@ export function NodeFlowWorkbench(props: NodeFlowWorkbenchProps) {
         />
       </div>
       <div className="nf-workbench-top-actions">
+        {props.onOpenFlowAgent && (
+          <button
+            type="button"
+            className="nf-workbench-flow-agent"
+            data-flow-agent-trigger="true"
+            aria-label={t("workbench.flowAgent")}
+            aria-pressed={props.flowAgentOpen}
+            disabled={props.disabled}
+            onClick={props.onOpenFlowAgent}
+          >
+            <FlowIcon name="flow-agent" />
+            <span>{t("workbench.flowAgent")}</span>
+          </button>
+        )}
         <span className="nf-workbench-credits" title={t("credits", { count: props.credits ?? 0 })}>
           <FlowIcon name="credits" />
           {props.credits ?? "—"}

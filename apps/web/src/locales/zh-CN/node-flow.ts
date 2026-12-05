@@ -8,6 +8,40 @@ import { results } from "./node-flow-results";
 import { storyboardEdit } from "./node-flow-storyboard";
 import { timeline } from "./node-flow-timeline";
 import { videoPlayer, videoTrim } from "./node-flow-video";
+
+const m0 = { nanoBananaLite: "Nano Banana 2 Lite", seedreamLite: "Seedream 5.0 Lite" };
+const m1 = { seedreamPro: "Seedream 5.0 Pro", seedream55: "Seedream 5.5" };
+const m2 = {
+  klingImage4: "Kling Image 4.0",
+  seedream4: "Seedream 4.0",
+  seedream45: "Seedream 4.5",
+};
+const m3 = { gptFlare: "GPT Image 2.5 Flare", gptSunburst: "GPT Image 2.5 Sunburst" };
+const m4 = { gpt2: "GPT Image2", nanoBanana21: "Nano Banana 2.1", banana2: "Banana 2" };
+const m5 = { bananaPro: "Banana Pro", banana: "Banana", mj7: "MJ V7", mj82: "MJ V8.2" };
+const m6 = { mj81: "MJ V8.1", mjNiji7: "MJ Niji7", fluxMax: "Flux Max", flux: "Flux" };
+const m7 = { recraft: "Recraft V4", recraftVector: "Recraft V4 矢量版", grok2: "Grok2 Image" };
+const m8 = { hunyuan: "HY Image 3.5 Preview", reve: "Reve 2.1", grokImagine: "Grok Imagine" };
+const m9 = { grokImagineQuality: "Grok Imagine Quality" };
+const t0 = { crop: "裁剪", resize: "修改尺寸", threeD: "3D", edit: "编辑图片", cleanup: "消除" };
+const t1 = { more: "更多", tag: "标签", download: "下载" };
+const f0 = { copy: "复制", heading1: "标题 1", heading2: "标题 2", heading3: "标题 3" };
+const f1 = { paragraph: "正文", bold: "加粗", italic: "斜体", bulletList: "无序列表" };
+const f2 = { orderedList: "有序列表", horizontalRule: "分隔线" };
+const c0 = { copy: "复制", paste: "粘贴", duplicate: "副本", delete: "删除" };
+const c1 = { save: "保存到素材库", copyMedia: "复制到剪贴板", feedback: "反馈问题" };
+const c2 = { upload: "上传", assets: "添加资产", add: "添加节点", tools: "添加辅助工具" };
+const c3 = { undo: "撤销", redo: "重做", applyHistory: "应用所有历史", download: "下载" };
+const c4 = { group: "编组选中节点", ungroup: "解散编组" };
+const s0 = { basics: "基础", delete: "删除", undo: "撤销", redo: "重做", copy: "复制" };
+const s1 = { paste: "粘贴", stack: "堆叠", search: "Search nodes", multiselect: "多选" };
+const s2 = { zoom: "缩放", zoomIn: "放大", zoomOut: "缩小", keyboardZoom: "键盘" };
+const s3 = { trackpadZoom: "触控板", pan: "移动画布", keyboardPan: "键盘" };
+const s4 = { trackpadPan: "触控板", timeline: "时间轴", cut: "切割", trimLeft: "向左裁切" };
+const s5 = { trimRight: "向右裁切", other: "其他", agent: "打开/关闭Agent" };
+const s6 = { focus: "焦点编辑", voice: "语音输入", voiceFinish: "完成语音输入" };
+const s7 = { hold: "长按" };
+
 export const nodeFlow = {
   audio,
   audioNode,
@@ -54,35 +88,7 @@ export const nodeFlow = {
     planUnavailable: "当前套餐暂不包含此模型。",
     singleOnly: "当前后台仅支持单张，请先选择 1×。",
   },
-  models: {
-    nanoBananaLite: "Nano Banana 2 Lite",
-    seedreamLite: "Seedream 5.0 Lite",
-    seedreamPro: "Seedream 5.0 Pro",
-    seedream55: "Seedream 5.5",
-    klingImage4: "Kling Image 4.0",
-    seedream4: "Seedream 4.0",
-    seedream45: "Seedream 4.5",
-    gptFlare: "GPT Image 2.5 Flare",
-    gptSunburst: "GPT Image 2.5 Sunburst",
-    gpt2: "GPT Image2",
-    nanoBanana21: "Nano Banana 2.1",
-    banana2: "Banana 2",
-    bananaPro: "Banana Pro",
-    banana: "Banana",
-    mj7: "MJ V7",
-    mj82: "MJ V8.2",
-    mj81: "MJ V8.1",
-    mjNiji7: "MJ Niji7",
-    fluxMax: "Flux Max",
-    flux: "Flux",
-    recraft: "Recraft V4",
-    recraftVector: "Recraft V4 矢量版",
-    grok2: "Grok2 Image",
-    hunyuan: "HY Image 3.5 Preview",
-    reve: "Reve 2.1",
-    grokImagine: "Grok Imagine",
-    grokImagineQuality: "Grok Imagine Quality",
-  },
+  models: Object.assign({}, m0, m1, m2, m3, m4, m5, m6, m7, m8, m9),
   controls: {
     parameters: "图片参数",
     quality: "画质",
@@ -167,28 +173,8 @@ export const nodeFlow = {
     promptPlaceholder: "描述任何你想要生成的内容",
     promptActions: "提示词操作",
     voiceInput: "语音输入",
-    tools: {
-      crop: "裁剪",
-      resize: "修改尺寸",
-      threeD: "3D",
-      edit: "编辑图片",
-      cleanup: "消除",
-      more: "更多",
-      tag: "标签",
-      download: "下载",
-    },
-    format: {
-      copy: "复制",
-      heading1: "标题 1",
-      heading2: "标题 2",
-      heading3: "标题 3",
-      paragraph: "正文",
-      bold: "加粗",
-      italic: "斜体",
-      bulletList: "无序列表",
-      orderedList: "有序列表",
-      horizontalRule: "分隔线",
-    },
+    tools: Object.assign({}, t0, t1),
+    format: Object.assign({}, f0, f1, f2),
   },
   persist: {
     failed: "保存失败",
@@ -221,6 +207,7 @@ export const nodeFlow = {
     community: "社区",
     share: "分享",
     agent: "Agent",
+    flowAgent: "流程助手",
     unavailable: "该入口尚未接入 Berryon。",
     agentUnavailable: "Agent 尚未接入此画布。",
     shareUnavailable: "分享功能尚未接入。",
@@ -271,54 +258,8 @@ export const nodeFlow = {
     upload: "上传",
     beta: "Beta",
   },
-  context: {
-    copy: "复制",
-    paste: "粘贴",
-    duplicate: "副本",
-    delete: "删除",
-    save: "保存到素材库",
-    copyMedia: "复制到剪贴板",
-    feedback: "反馈问题",
-    upload: "上传",
-    assets: "添加资产",
-    add: "添加节点",
-    tools: "添加辅助工具",
-    undo: "撤销",
-    redo: "重做",
-    applyHistory: "应用所有历史",
-    download: "下载",
-    group: "编组选中节点",
-    ungroup: "解散编组",
-  },
-  shortcuts: {
-    basics: "基础",
-    delete: "删除",
-    undo: "撤销",
-    redo: "重做",
-    copy: "复制",
-    paste: "粘贴",
-    stack: "堆叠",
-    search: "Search nodes",
-    multiselect: "多选",
-    zoom: "缩放",
-    zoomIn: "放大",
-    zoomOut: "缩小",
-    keyboardZoom: "键盘",
-    trackpadZoom: "触控板",
-    pan: "移动画布",
-    keyboardPan: "键盘",
-    trackpadPan: "触控板",
-    timeline: "时间轴",
-    cut: "切割",
-    trimLeft: "向左裁切",
-    trimRight: "向右裁切",
-    other: "其他",
-    agent: "打开/关闭Agent",
-    focus: "焦点编辑",
-    voice: "语音输入",
-    voiceFinish: "完成语音输入",
-    hold: "长按",
-  },
+  context: Object.assign({}, c0, c1, c2, c3, c4),
+  shortcuts: Object.assign({}, s0, s1, s2, s3, s4, s5, s6, s7),
 
   video: {
     parameters: "视频设置",
@@ -780,5 +721,63 @@ export const nodeFlow = {
     audioOff: "静音",
     statusIdle: "尚未生成",
     markdownHeader: "| # | 标题 | 状态 | 时长 | 参数 | Prompt |",
+  },
+  textAi: {
+    title: "文本助手",
+    upstreamCount: "已引用 {{count}} 个上游",
+    modesLabel: "文本生成模式",
+    modes: { generate: "生成", refine: "改写", expand: "扩写", storyboard: "分镜" },
+    shotCount: "镜数",
+    quickActions: {
+      expand: "扩写",
+      storyboard: "拆分镜",
+      translate_en: "译为英文",
+      rewrite: "润色改写",
+    },
+    quickPrompts: {
+      expand: "扩写为包含主体、镜头与光影细节的画面描述。",
+      storyboard: "将这段创意拆分为连贯的分镜镜头。",
+      translate_en: "将当前文本翻译并润色为自然、可直接用于生成的英文提示词。",
+      rewrite: "重写并精炼当前文本，使其更清晰具体、适合直接生成。",
+    },
+    instructionPlaceholder: "输入指令，如扩写、翻译或拆分分镜…",
+    generate: "生成",
+    generating: "生成中…",
+    failed: "文本生成失败，请重试。",
+    missingKeyCallout: "未配置大模型密钥。请前往「设置 -> BYOK API 密钥」添加后重试。",
+    openSettings: "前往设置",
+    shotsHeader: "已生成 {{count}} 个分镜",
+    spawnAll: "全部生成节点",
+    copyToText: "写入文本",
+    spawnNode: "生成节点",
+  },
+  flowAgent: {
+    title: "流程助手",
+    selectedContext: "已选 {{count}} 个节点",
+    graphContext: "画布共 {{count}} 个节点",
+    clear: "清空对话",
+    close: "关闭流程助手",
+    emptyHint: "描述你想搭建或扩展的工作流，我会规划节点与连线供你确认应用。",
+    starters: {
+      productVideo: "搭建一个 3 镜头的香水广告流程：创意文案、关键帧图片与视频",
+      characterSheet: "创建一个角色设定文本节点，连接 2 个不同姿态的图片节点",
+      voiceoverBranch: "为当前选中节点补充脚本文案和配音音频节点",
+    },
+    ops: {
+      addNode: "新增{{type}}节点：{{title}}",
+      connect: "连线 {{source}} -> {{target}}",
+      updateText: "更新 {{target}} 的文本",
+      updatePrompt: "更新 {{target}} 的提示词",
+    },
+    applyPlan: "应用方案",
+    appliedSummary: "已应用 {{count}} 项操作",
+    undo: "撤销",
+    autoApply: "生成后自动应用到画布",
+    placeholder: "输入你想搭建或调整的节点流程…",
+    send: "规划",
+    planning: "规划中…",
+    failed: "流程规划失败，请重试。",
+    missingKeyCallout: "未配置大模型密钥。请前往「设置 -> BYOK API 密钥」添加后重试。",
+    openSettings: "前往设置",
   },
 };

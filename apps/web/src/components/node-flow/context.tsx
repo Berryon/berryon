@@ -7,12 +7,18 @@ import type {
   PlanTier,
 } from "@repo/shared";
 import { createContext, useContext } from "react";
+import type {
+  ApplyFlowAgentOperationsOptions,
+  ApplyFlowAgentOperationsResult,
+  FlowAgentApplicableOperation,
+} from "@/lib/node-flow-agent-plan";
 import type { NodeFlowImagePreferencePatch } from "@/lib/node-flow-image-preferences";
 import type { NodeFlowAutoLayoutMode } from "@/lib/node-flow-layout-types";
 import type { NodeFlowResultPreviewSnapshot } from "@/lib/node-flow-result-preview";
 import type { NodeFlowStackDropFeedback } from "@/lib/node-flow-stack-drag";
 
 export interface NodeFlowUIContextValue {
+  projectId?: string;
   document: NodeFlowDocument;
   disabled: boolean;
   busy: boolean;
@@ -111,6 +117,10 @@ export interface NodeFlowUIContextValue {
     dimensions?: { width: number; height: number },
   ) => boolean;
   onRestoreResultPreview: (nodeId: string, snapshot: NodeFlowResultPreviewSnapshot) => boolean;
+  onApplyFlowOperations?: (
+    operations: readonly FlowAgentApplicableOperation[],
+    options?: ApplyFlowAgentOperationsOptions,
+  ) => ApplyFlowAgentOperationsResult | null;
 }
 
 const NodeFlowUIContext = createContext<NodeFlowUIContextValue | null>(null);

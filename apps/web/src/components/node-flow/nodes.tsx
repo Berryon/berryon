@@ -46,6 +46,7 @@ import { NodeFlowPrimaryImage } from "./primary-image";
 import { NodeFlowReferencePickTarget } from "./reference-picking";
 import { FlowTooltip } from "./reference-tooltip";
 import { NodeFlowResultsGallery } from "./results-gallery";
+import { NodeFlowTextAiPanel } from "./text-ai-panel";
 import { NodeFlowTextEditor } from "./text-editor";
 import { NodeFlowTextBody } from "./text-node";
 import { NodeFlowVideoPlayer } from "./video-player";
@@ -347,7 +348,11 @@ function ComposerToolbar({
       inert={!visible}
       aria-hidden={!visible}
     >
-      <NodeFlowComposer node={node} visible={visible} />
+      {node.type === "text" ? (
+        <NodeFlowTextAiPanel node={node} visible={visible} />
+      ) : (
+        <NodeFlowComposer node={node} visible={visible} />
+      )}
     </NodeToolbar>
   );
 }
