@@ -38,6 +38,8 @@ import type {
   UpscaleImageParams,
   UpscaleImageResult,
 } from "../lib/generation-types";
+import { getActiveApimartCredentials } from "../lib/media-byok-context";
+import { isSelfHostMode } from "../lib/self-host-mode";
 import type { IAIService } from "./types";
 
 /**
@@ -144,57 +146,59 @@ export class ApimartAIService implements IAIService {
   }
 
   isConfigured(): boolean {
-    return Boolean(env.APIMART_API_KEY);
+    return Boolean(getActiveApimartCredentials().apiKey);
   }
 
   canExecuteModel(modelId: string): boolean {
     if (!this.isConfigured()) return false;
-    return (
-      findProviderForModel(modelId) === "apimart" &&
-      (modelId === "gpt-image-2-official" ||
-        canApimartExecuteImageModel(modelId) ||
-        canApimartMidjourneyExecuteModel(modelId) ||
-        canApimartExecuteVideoModel(modelId))
-    );
+    const supported =
+      modelId === "gpt-image-2-official" ||
+      canApimartExecuteImageModel(modelId) ||
+      canApimartMidjourneyExecuteModel(modelId) ||
+      canApimartExecuteVideoModel(modelId);
+    return isSelfHostMode() ? supported : findProviderForModel(modelId) === "apimart" && supported;
   }
 
   private getAdapter(): ApimartImageGenerationAdapter {
-    if (!env.APIMART_API_KEY) {
+    const { apiKey, baseUrl } = getActiveApimartCredentials();
+    if (!apiKey) {
       throw new Error("APIMart is not configured. Please set APIMART_API_KEY.");
     }
-    if (!this.adapter) {
-      this.adapter = new ApimartImageGenerationAdapter({
-        apiKey: env.APIMART_API_KEY,
-        baseUrl: env.APIMART_BASE_URL,
-      });
+    if (apiKey === env.APIMART_API_KEY && baseUrl === env.APIMART_BASE_URL) {
+      if (!this.adapter) {
+        this.adapter = new ApimartImageGenerationAdapter({ apiKey, baseUrl });
+      }
+      return this.adapter;
     }
-    return this.adapter;
+    return new ApimartImageGenerationAdapter({ apiKey, baseUrl });
   }
 
   private getMidjourneyAdapter(): ApimartMidjourneyAdapter {
-    if (!env.APIMART_API_KEY) {
+    const { apiKey, baseUrl } = getActiveApimartCredentials();
+    if (!apiKey) {
       throw new Error("APIMart is not configured. Please set APIMART_API_KEY.");
     }
-    if (!this.midjourneyAdapter) {
-      this.midjourneyAdapter = new ApimartMidjourneyAdapter({
-        apiKey: env.APIMART_API_KEY,
-        baseUrl: env.APIMART_BASE_URL,
-      });
+    if (apiKey === env.APIMART_API_KEY && baseUrl === env.APIMART_BASE_URL) {
+      if (!this.midjourneyAdapter) {
+        this.midjourneyAdapter = new ApimartMidjourneyAdapter({ apiKey, baseUrl });
+      }
+      return this.midjourneyAdapter;
     }
-    return this.midjourneyAdapter;
+    return new ApimartMidjourneyAdapter({ apiKey, baseUrl });
   }
 
   private getVideoAdapter(): ApimartVideoGenerationAdapter {
-    if (!env.APIMART_API_KEY) {
+    const { apiKey, baseUrl } = getActiveApimartCredentials();
+    if (!apiKey) {
       throw new Error("APIMart is not configured. Please set APIMART_API_KEY.");
     }
-    if (!this.videoAdapter) {
-      this.videoAdapter = new ApimartVideoGenerationAdapter({
-        apiKey: env.APIMART_API_KEY,
-        baseUrl: env.APIMART_BASE_URL,
-      });
+    if (apiKey === env.APIMART_API_KEY && baseUrl === env.APIMART_BASE_URL) {
+      if (!this.videoAdapter) {
+        this.videoAdapter = new ApimartVideoGenerationAdapter({ apiKey, baseUrl });
+      }
+      return this.videoAdapter;
     }
-    return this.videoAdapter;
+    return new ApimartVideoGenerationAdapter({ apiKey, baseUrl });
   }
 }
 

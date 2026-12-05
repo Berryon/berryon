@@ -14,6 +14,7 @@ import type {
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
 import { agentEvents, generationDispatchOutbox, generationTasks, projects } from "../db/schema";
+import { getByokOverridesForUser } from "./byok-store";
 import { usesDesignEvalFault } from "./design-eval-fault";
 import { escalateChildSafetyBlock } from "./generation-content-escalation";
 import {
@@ -85,6 +86,8 @@ import {
   withLayerizeBillingMetadata,
 } from "./layerize-billing";
 import { appLogger } from "./logger";
+import { runWithUserMediaByok } from "./media-byok-context";
+import { isSelfHostMode } from "./self-host-mode";
 
 export { retryGenerationTasks } from "./generation-task-retry-service";
 export {
@@ -297,19 +300,25 @@ async function submitGenerationTaskInternal(
           mediaInputCount: initialMediaInputs?.length ?? 0,
         })
       : null;
-  const routedProvider = getGenerationTaskProvider({
-    taskType: input.type,
-    providerModel,
-    request: input.type === "image_generate" ? input.request : undefined,
-  });
   const idempotencyKey = getValidatedGenerationIdempotencyKey(
     options?.idempotencyKey,
     capabilityProvider ? desiredExecutionEngine : "legacy_worker",
   );
-  assertCanExecuteGenerationTaskProvider(input.aiService, {
-    provider: capabilityProvider ?? routedProvider.provider,
-    registeredProvider: routedProvider.registeredProvider,
-    providerModel,
+  const userByok = isSelfHostMode()
+    ? await getByokOverridesForUser(input.userId).catch(() => undefined)
+    : undefined;
+  const routedProvider = await runWithUserMediaByok(userByok, async () => {
+    const routed = getGenerationTaskProvider({
+      taskType: input.type,
+      providerModel,
+      request: input.type === "image_generate" ? input.request : undefined,
+    });
+    assertCanExecuteGenerationTaskProvider(input.aiService, {
+      provider: capabilityProvider ?? routed.provider,
+      registeredProvider: routed.registeredProvider,
+      providerModel,
+    });
+    return routed;
   });
 
   const preparedInput = input;

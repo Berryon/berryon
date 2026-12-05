@@ -5,6 +5,7 @@ import { extractImageTaskPayload, LAYERIZE_USER_CREDIT_CAP } from "@repo/shared"
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../db";
 import { agentMessages, generationDispatchOutbox, generationTasks } from "../db/schema";
+import { getByokOverridesForUser } from "./byok-store";
 import { escalateChildSafetyBlock } from "./generation-content-escalation";
 import {
   constrainGenerationExecutionEngineToMigratedCapabilities,
@@ -38,8 +39,10 @@ import {
   resolveLayerizeBillingForSubmissionTx,
   withLayerizeBillingMetadata,
 } from "./layerize-billing";
+import { runWithUserMediaByok } from "./media-byok-context";
 import { assertMediaResourceAccess, readVerifiedImageDimensions } from "./media-resource-access";
 import { recordSecurityEvent } from "./security-audit";
+import { isSelfHostMode } from "./self-host-mode";
 
 type RetriedTask = Pick<
   typeof generationTasks.$inferSelect,
@@ -219,6 +222,10 @@ async function retryGenerationTasksInternal(input: {
     }
   }
 
+  const userByok = isSelfHostMode()
+    ? await getByokOverridesForUser(input.userId).catch(() => undefined)
+    : undefined;
+
   const insertedTasks = await db.transaction(async (tx) => {
     const plan = await getGenerationPlanEntitlementsTx(tx, input.userId);
     const tasksToRetry = await tx
@@ -368,12 +375,14 @@ async function retryGenerationTasksInternal(input: {
       const { executionEngine, migratedProvider } = routing;
       const providerOverride =
         executionEngine === "cloudflare_workflow" ? (migratedProvider ?? undefined) : undefined;
-      const prepared = await prepareStoredGenerationTaskSubmission({
-        task,
-        aiService: input.aiService,
-        effectiveTier: plan.effectiveTier,
-        providerOverride,
-      });
+      const prepared = await runWithUserMediaByok(userByok, () =>
+        prepareStoredGenerationTaskSubmission({
+          task,
+          aiService: input.aiService,
+          effectiveTier: plan.effectiveTier,
+          providerOverride,
+        }),
+      );
       const provider = providerOverride ?? prepared.provider;
       const taggedImagePayload =
         task.type === "image_generate" ? extractImageTaskPayload(task.requestPayload) : null;

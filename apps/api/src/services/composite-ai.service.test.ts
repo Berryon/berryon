@@ -1,7 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { EditVideoParams } from "../lib/generation-types";
 import { MockAIService } from "../test/mocks";
 import { CompositeAIService } from "./composite-ai.service";
+
+const originalSelfHostMode = process.env.SELF_HOST_MODE;
+
+function createSelfHostMockService(supportedModels: ReadonlySet<string>, configured = true) {
+  const service = new MockAIService();
+  service.setConfigured(configured);
+  service.canExecuteModel = (modelId: string) =>
+    service.isConfigured() && supportedModels.has(modelId);
+  return service;
+}
 
 describe("CompositeAIService", () => {
   it("routes Nano Banana 2 image generation to APIMart when registered there", async () => {
@@ -288,4 +298,161 @@ it("routes Inpaint to APIMart without fal and never falls back when APIMart is a
     "APIMART_API_KEY",
   );
   expect(fal.getInpaintCalls()).toEqual([]);
+});
+
+describe("CompositeAIService Self-Host routing", () => {
+  const apimartCapableModels = new Set([
+    "nano-banana-2",
+    "gpt-image-2.6-flare",
+    "midjourney-v8.2",
+    "kling-v3-pro",
+    "seedance-2.0",
+  ]);
+  const falCapableModels = new Set([
+    "nano-banana-2",
+    "seedream-4.5",
+    "gpt-image-2.6-flare",
+    "kling-v3-pro",
+    "seedance-2.0",
+  ]);
+
+  afterEach(() => {
+    if (originalSelfHostMode === undefined) {
+      delete process.env.SELF_HOST_MODE;
+    } else {
+      process.env.SELF_HOST_MODE = originalSelfHostMode;
+    }
+  });
+
+  it("routes APIMart-capable models (including fal-registered ones) to APIMart when APIMart-only", async () => {
+    process.env.SELF_HOST_MODE = "true";
+    const fal = createSelfHostMockService(falCapableModels, false);
+    const apimart = createSelfHostMockService(apimartCapableModels, true);
+    const service = new CompositeAIService(fal, apimart);
+
+    expect(service.canExecuteModel("gpt-image-2.6-flare")).toBe(true);
+    expect(service.canExecuteModel("kling-v3-pro")).toBe(true);
+    expect(service.canExecuteModel("seedream-4.5")).toBe(false);
+
+    await service.generateImages({
+      prompt: "A studio product photo",
+      model: "gpt-image-2.6-flare",
+      aspectRatio: "1:1",
+      imageSize: "1K",
+      numberOfImages: 1,
+    });
+    await service.generateVideo({
+      prompt: "A cinematic video",
+      model: "kling-v3-pro",
+      aspectRatio: "16:9",
+      duration: 5,
+    });
+
+    expect(apimart.getGenerateCalls()).toHaveLength(1);
+    expect(apimart.getVideoCalls()).toHaveLength(1);
+    expect(fal.getGenerateCalls()).toEqual([]);
+    expect(fal.getVideoCalls()).toEqual([]);
+
+    await expect(
+      service.generateImages({
+        prompt: "Seedream test",
+        model: "seedream-4.5",
+        aspectRatio: "1:1",
+        imageSize: "2K",
+        numberOfImages: 1,
+      }),
+    ).rejects.toThrow('Model "seedream-4.5" requires fal.ai');
+  });
+
+  it("routes fal-capable models (including APIMart-registered ones) to fal.ai when fal-only", async () => {
+    process.env.SELF_HOST_MODE = "true";
+    const fal = createSelfHostMockService(falCapableModels, true);
+    const apimart = createSelfHostMockService(apimartCapableModels, false);
+    const service = new CompositeAIService(fal, apimart);
+
+    expect(service.canExecuteModel("nano-banana-2")).toBe(true);
+    expect(service.canExecuteModel("kling-v3-pro")).toBe(true);
+    expect(service.canExecuteModel("seedream-4.5")).toBe(true);
+    expect(service.canExecuteModel("midjourney-v8.2")).toBe(false);
+
+    await service.generateImages({
+      prompt: "A studio product photo",
+      model: "nano-banana-2",
+      aspectRatio: "1:1",
+      imageSize: "1K",
+      numberOfImages: 1,
+    });
+    await service.generateImages({
+      prompt: "A Seedream product photo",
+      model: "seedream-4.5",
+      aspectRatio: "1:1",
+      imageSize: "2K",
+      numberOfImages: 1,
+    });
+    await service.generateVideo({
+      prompt: "A cinematic video",
+      model: "kling-v3-pro",
+      aspectRatio: "16:9",
+      duration: 5,
+    });
+
+    expect(fal.getGenerateCalls()).toHaveLength(2);
+    expect(fal.getVideoCalls()).toHaveLength(1);
+    expect(apimart.getGenerateCalls()).toEqual([]);
+    expect(apimart.getVideoCalls()).toEqual([]);
+
+    await expect(
+      service.generateImages({
+        prompt: "Midjourney only",
+        model: "midjourney-v8.2",
+        aspectRatio: "1:1",
+        imageSize: "1K",
+        numberOfImages: 4,
+      }),
+    ).rejects.toThrow('Model "midjourney-v8.2" requires APIMart');
+  });
+
+  it("prefers APIMart when both providers are configured and falls back to fal.ai for Seedream 4.5", async () => {
+    process.env.SELF_HOST_MODE = "true";
+    const fal = createSelfHostMockService(falCapableModels, true);
+    const apimart = createSelfHostMockService(apimartCapableModels, true);
+    const service = new CompositeAIService(fal, apimart);
+
+    await service.generateImages({
+      prompt: "A studio product photo",
+      model: "nano-banana-2",
+      aspectRatio: "1:1",
+      imageSize: "1K",
+      numberOfImages: 1,
+    });
+    await service.generateVideo({
+      prompt: "A cinematic video",
+      model: "kling-v3-pro",
+      aspectRatio: "16:9",
+      duration: 5,
+    });
+    await service.generateImages({
+      prompt: "Seedream fallback",
+      model: "seedream-4.5",
+      aspectRatio: "1:1",
+      imageSize: "2K",
+      numberOfImages: 1,
+    });
+
+    expect(apimart.getGenerateCalls().map((call) => call.model)).toEqual(["nano-banana-2"]);
+    expect(apimart.getVideoCalls().map((call) => call.model)).toEqual(["kling-v3-pro"]);
+    expect(fal.getGenerateCalls().map((call) => call.model)).toEqual(["seedream-4.5"]);
+    expect(fal.getVideoCalls()).toEqual([]);
+
+    expect(service.canExecuteModel("unknown-model")).toBe(false);
+    await expect(
+      service.generateImages({
+        prompt: "Unknown",
+        model: "unknown-model",
+        aspectRatio: "1:1",
+        imageSize: "1K",
+        numberOfImages: 1,
+      }),
+    ).rejects.toThrow('Unknown model ID "unknown-model"');
+  });
 });

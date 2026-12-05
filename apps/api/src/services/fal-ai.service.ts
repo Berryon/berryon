@@ -19,6 +19,7 @@ import {
   removeFalBackground,
   upscaleFalImage,
 } from "../lib/fal-ai";
+import { canFalExecuteImageModel, canFalExecuteVideoModel } from "../lib/fal-ai-utils";
 import type {
   EditVideoParams,
   ExpandImageParams,
@@ -33,6 +34,7 @@ import type {
   UpscaleImageParams,
   UpscaleImageResult,
 } from "../lib/generation-types";
+import { isSelfHostMode } from "../lib/self-host-mode";
 import type { IAIService } from "./types";
 
 /**
@@ -129,6 +131,13 @@ export class FalAIService implements IAIService {
 
   canExecuteModel(modelId: string): boolean {
     if (!this.isConfigured()) return false;
+    if (isSelfHostMode()) {
+      return (
+        findProviderForModel(modelId) === "fal" ||
+        canFalExecuteImageModel(modelId) ||
+        canFalExecuteVideoModel(modelId)
+      );
+    }
     // Single source of truth: the registry. Unknown IDs throw, which surfaces
     // as "can't execute" without silently routing elsewhere.
     const provider = findProviderForModel(modelId);

@@ -1,16 +1,16 @@
 import { type DeliverableBindings, publicMediaAssets } from "@repo/shared";
 import { expect, it, vi } from "vitest";
-import {
-  fittingCopy,
-  markFixture,
-  multilineCopy,
-  widePoint,
-} from "../../../../../media-processor/src/container/deliverable-fixtures.test-support";
 import { readR2Bytes } from "../../../lib/r2";
 import merch from "../deliverable-skills/brand-merch-mockups.skill";
 import campaign from "../deliverable-skills/launch-campaign-pack.skill";
 import carousel from "../deliverable-skills/social-carousel-pack.skill";
 import { routeProductSkill } from "../skill-runtime";
+import {
+  fittingCopy,
+  markFixture,
+  multilineCopy,
+  widePoint,
+} from "./deliverable-fixtures.test-support";
 import { pricePlan, verifyBindings } from "./plan";
 
 vi.mock("../../../db", () => ({ db: {} }));

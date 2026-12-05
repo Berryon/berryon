@@ -23,6 +23,7 @@ import type {
   UpscaleImageResult,
 } from "../lib/generation-types";
 import { shouldUseFalForSeedream45 } from "../lib/image-provider-routing";
+import { isSelfHostMode } from "../lib/self-host-mode";
 import type { IAIService } from "./types";
 
 // Model IDs wired for each tool operation. Sourced from the registry so
@@ -54,6 +55,14 @@ export class CompositeAIService implements IAIService {
     if (!provider) {
       throw new Error(`Unknown model ID "${modelId}" — not in any registry`);
     }
+    if (isSelfHostMode()) {
+      if (this.apimart?.canExecuteModel(modelId)) {
+        return this.apimart;
+      }
+      if (this.fal?.canExecuteModel(modelId)) {
+        return this.fal;
+      }
+    }
     if (provider === "fal") {
       if (!this.fal?.isConfigured()) {
         throw new Error(`Model "${modelId}" requires fal.ai, but FAL_KEY is not configured`);
@@ -73,6 +82,9 @@ export class CompositeAIService implements IAIService {
 
   private resolveForImageRequest(params: GenerateImageParams): IAIService {
     const modelId = params.model ?? DEFAULT_IMAGE_MODEL;
+    if (isSelfHostMode()) {
+      return this.resolveForModel(modelId);
+    }
     if (!shouldUseFalForSeedream45(params)) {
       return this.resolveForModel(modelId);
     }
@@ -163,6 +175,12 @@ export class CompositeAIService implements IAIService {
   canExecuteModel(modelId: string): boolean {
     const provider = findProviderForModel(modelId);
     if (!provider) return false;
+    if (isSelfHostMode()) {
+      return (
+        (this.apimart?.canExecuteModel(modelId) ?? false) ||
+        (this.fal?.canExecuteModel(modelId) ?? false)
+      );
+    }
     if (provider === "fal") return this.fal?.canExecuteModel(modelId) ?? false;
     if (provider === "apimart") return this.apimart?.canExecuteModel(modelId) ?? false;
     return false;

@@ -1,6 +1,12 @@
 import { type AIProvider, getProviderForModel } from "@repo/shared";
 import type { IAIService } from "../services/types";
+import { canApimartExecuteModel as canApimartExecuteImageModel } from "./apimart-image-adapter";
+import { canApimartMidjourneyExecuteModel } from "./apimart-midjourney-adapter";
+import { canApimartExecuteVideoModel } from "./apimart-video-adapter";
+import { canFalExecuteImageModel, canFalExecuteVideoModel } from "./fal-ai-utils";
 import type { GenerateImageParams } from "./generation-types";
+import { getActiveApimartCredentials, getActiveFalApiKey } from "./media-byok-context";
+import { isSelfHostMode } from "./self-host-mode";
 
 type ImageRoutingParams = Pick<GenerateImageParams, "model" | "numberOfImages" | "referenceImages">;
 
@@ -40,6 +46,41 @@ export function getGenerationTaskProvider(params: ProviderRoutingParams): {
       ? getImageRequestProvider(params.request, registeredProvider)
       : registeredProvider;
 
+  if (!isSelfHostMode()) {
+    return { provider, registeredProvider };
+  }
+
+  if (
+    params.taskType === "image_upscale" ||
+    params.taskType === "image_background_remove" ||
+    params.taskType === "image_expand"
+  ) {
+    return { provider: "fal", registeredProvider };
+  }
+
+  if (params.taskType === "image_decompose") {
+    return { provider: registeredProvider, registeredProvider };
+  }
+
+  const hasApimart = Boolean(getActiveApimartCredentials().apiKey);
+  const hasFal = Boolean(getActiveFalApiKey());
+  const canApimartHandle =
+    params.providerModel === "gpt-image-2-official" ||
+    canApimartExecuteImageModel(params.providerModel) ||
+    canApimartMidjourneyExecuteModel(params.providerModel) ||
+    canApimartExecuteVideoModel(params.providerModel);
+  const canFalHandle =
+    canFalExecuteImageModel(params.providerModel) ||
+    canFalExecuteVideoModel(params.providerModel) ||
+    registeredProvider === "fal";
+
+  if (hasApimart && canApimartHandle) {
+    return { provider: "apimart", registeredProvider };
+  }
+  if (hasFal && canFalHandle) {
+    return { provider: "fal", registeredProvider };
+  }
+
   return { provider, registeredProvider };
 }
 
@@ -47,7 +88,7 @@ export function canExecuteGenerationTaskProvider(
   aiService: ProviderAvailabilityService,
   params: { provider: AIProvider; registeredProvider: AIProvider; providerModel: string },
 ): boolean {
-  if (params.provider === params.registeredProvider) {
+  if (params.provider === params.registeredProvider || isSelfHostMode()) {
     return aiService.canExecuteModel(params.providerModel);
   }
 

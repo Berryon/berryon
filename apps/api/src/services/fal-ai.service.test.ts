@@ -1,19 +1,21 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const editFalVideoMock = vi.fn();
+const originalSelfHostMode = process.env.SELF_HOST_MODE;
 
-async function createService() {
+async function createService(options?: { configured?: boolean }) {
+  const configured = options?.configured ?? true;
   vi.resetModules();
   vi.doMock("../env", () => ({
     env: {
-      FAL_KEY: "test-fal-key",
+      FAL_KEY: configured ? "test-fal-key" : undefined,
     },
   }));
   vi.doMock("../lib/fal-ai", () => ({
     editFalVideo: editFalVideoMock,
     generateFalImages: vi.fn(),
     generateFalVideo: vi.fn(),
-    isFalConfigured: () => true,
+    isFalConfigured: () => configured,
     removeFalBackground: vi.fn(),
     upscaleFalImage: vi.fn(),
   }));
@@ -27,11 +29,42 @@ describe("FalAIService", () => {
     editFalVideoMock.mockReset();
   });
 
+  afterEach(() => {
+    if (originalSelfHostMode === undefined) {
+      delete process.env.SELF_HOST_MODE;
+    } else {
+      process.env.SELF_HOST_MODE = originalSelfHostMode;
+    }
+  });
+
   it("uses the shared registry to reject APIMart-owned video models", async () => {
     const service = await createService();
 
     expect(service.canExecuteModel("kling-v3-pro")).toBe(false);
     expect(service.canExecuteModel("happy-horse")).toBe(false);
+  });
+
+  it("executes fal-capable models across registry boundaries in Self-Host mode (fal-only)", async () => {
+    process.env.SELF_HOST_MODE = "true";
+    const service = await createService({ configured: true });
+
+    expect(service.canExecuteModel("kling-v3-pro")).toBe(true);
+    expect(service.canExecuteModel("seedance-2.0")).toBe(true);
+    expect(service.canExecuteModel("happy-horse")).toBe(true);
+    expect(service.canExecuteModel("nano-banana-2")).toBe(true);
+    expect(service.canExecuteModel("gpt-image-2.6-flare")).toBe(true);
+    expect(service.canExecuteModel("seedream-4.5")).toBe(true);
+    expect(service.canExecuteModel("midjourney-v8.2")).toBe(false);
+    expect(service.canExecuteModel("veo-3.1-fast-generate-preview")).toBe(false);
+  });
+
+  it("returns false for all models in Self-Host mode when fal.ai is not configured", async () => {
+    process.env.SELF_HOST_MODE = "true";
+    const service = await createService({ configured: false });
+
+    expect(service.canExecuteModel("kling-v3-pro")).toBe(false);
+    expect(service.canExecuteModel("nano-banana-2")).toBe(false);
+    expect(service.canExecuteModel("seedream-4.5")).toBe(false);
   });
 
   it("delegates video edits to the fal adapter", async () => {
