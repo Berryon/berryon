@@ -1,8 +1,7 @@
 # UI Component Guidelines
 
 Design-system context for Berryon's product and public surfaces. Read this before adding or
-changing an interactive control; the local guides (`apps/web/AGENTS.md`) stay short and point here
-for the full rules.
+changing an interactive control.
 
 ## Source of truth
 

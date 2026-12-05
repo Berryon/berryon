@@ -640,6 +640,75 @@ export function checkPromptCraftAndDocRefs(root: string): InvariantViolation[] {
   return violations;
 }
 
+const PAYWALL_ERROR_STATUS: Record<string, number> = {
+  INSUFFICIENT_CREDITS: 402,
+  PAYMENT_REQUIRED: 402,
+  SUBSCRIPTION_REQUIRED: 402,
+};
+
+/** 16. Paywall error codes keep the HTTP status the web paywall flow expects. */
+export function checkPaywallErrorStatus(root: string): InvariantViolation[] {
+  const violations: InvariantViolation[] = [];
+  const codes = Object.keys(PAYWALL_ERROR_STATUS).join("|");
+  const patterns = [
+    new RegExp(`\\berr\\(\\s*c\\s*,\\s*(\\d{3})\\s*,[^;]*?(?:"|ERROR_CODES\\.)(${codes})\\b`, "g"),
+    new RegExp(
+      `new\\s+GenerationTaskSubmissionError\\(\\s*[^,]+,\\s*(\\d{3})\\s*,\\s*(?:ERROR_CODES\\.)?"?(${codes})\\b`,
+      "g",
+    ),
+  ];
+  for (const file of walkFiles(root, "apps/api/src", isNonTestCodeFile)) {
+    const content = stripComments(readRel(root, file));
+    for (const pattern of patterns) {
+      for (const match of content.matchAll(pattern)) {
+        const status = Number(match[1]);
+        const code = match[2] as keyof typeof PAYWALL_ERROR_STATUS;
+        if (status !== PAYWALL_ERROR_STATUS[code]) {
+          violations.push({
+            rule: "paywall-error-status",
+            file,
+            line: lineNumberAt(content, match.index ?? 0),
+            message: `${code} must use HTTP ${PAYWALL_ERROR_STATUS[code]}, not ${status}`,
+          });
+        }
+      }
+    }
+  }
+  return violations;
+}
+
+/**
+ * Product copy calls credits "算力" in zh-CN. Existing "积分" strings are a ratcheted baseline:
+ * a file may lose occurrences but never gain them, and new locale files start at zero.
+ */
+const ZH_CREDITS_LEGACY_BASELINE = new Map<string, number>([
+  ["apps/web/src/locales/zh-CN/canvas-chat.ts", 1],
+  ["apps/web/src/locales/zh-CN/canvas-delivery.ts", 2],
+  ["apps/web/src/locales/zh-CN/canvas-floating-toolbar.ts", 1],
+  ["apps/web/src/locales/zh-CN/canvas-sketch-board.ts", 1],
+  ["apps/web/src/locales/zh-CN/node-flow.ts", 8],
+  ["apps/web/src/locales/zh-CN/projects.ts", 3],
+]);
+
+/** 17. zh-CN locale copy uses the product term 算力, not 积分. */
+export function checkZhCreditsTerminology(root: string): InvariantViolation[] {
+  const violations: InvariantViolation[] = [];
+  for (const file of walkFiles(root, "apps/web/src/locales/zh-CN", (rel) => /\.ts$/.test(rel))) {
+    const content = readRel(root, file);
+    const matches = [...content.matchAll(/积分/g)];
+    const allowed = ZH_CREDITS_LEGACY_BASELINE.get(file) ?? 0;
+    if (matches.length > allowed) {
+      violations.push({
+        rule: "zh-credits-terminology",
+        file,
+        line: lineNumberAt(content, matches[allowed]?.index ?? 0),
+        message: `zh-CN copy calls credits "算力"; found ${matches.length} "积分" (baseline ${allowed})`,
+      });
+    }
+  }
+  return violations;
+}
+
 export function checkAllRepoInvariants(root = process.cwd()): InvariantViolation[] {
   return [
     ...checkDrizzleTimestamps(root),
@@ -657,6 +726,8 @@ export function checkAllRepoInvariants(root = process.cwd()): InvariantViolation
     ...checkMarketingTokenScope(root),
     ...checkPublicMainLandmarks(root),
     ...checkPromptCraftAndDocRefs(root),
+    ...checkPaywallErrorStatus(root),
+    ...checkZhCreditsTerminology(root),
   ];
 }
 
@@ -664,7 +735,7 @@ function main(): number {
   const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
   const violations = checkAllRepoInvariants(root);
   if (violations.length === 0) {
-    console.log("✅ check-repo-invariants: all 15 structural and hygiene checks passed");
+    console.log("✅ check-repo-invariants: all 17 structural and hygiene checks passed");
     return 0;
   }
   console.error(`❌ check-repo-invariants: ${violations.length} violation(s) found:`);

@@ -13,6 +13,7 @@ import {
   checkMediaProcessorImageBoundary,
   checkNoJsonRepair,
   checkNoVertexAi,
+  checkPaywallErrorStatus,
   checkPortlessDevScripts,
   checkPromptCraftAndDocRefs,
   checkPublicMainLandmarks,
@@ -20,6 +21,7 @@ import {
   checkSharedBoundary,
   checkWebIcons,
   checkWebInlineLocaleCopy,
+  checkZhCreditsTerminology,
 } from "./check-repo-invariants.ts";
 
 function makeTempRepo(t: test.TestContext): string {
@@ -34,7 +36,7 @@ function writeFixture(root: string, relPath: string, content: string): void {
   writeFileSync(full, content, "utf8");
 }
 
-test("current repository passes all 15 invariant checks", () => {
+test("current repository passes all 17 invariant checks", () => {
   const repoRoot = join(import.meta.dirname, "..");
   assert.deepEqual(checkAllRepoInvariants(repoRoot), []);
 });
@@ -143,4 +145,65 @@ test("Web, Portless, prompt-craft, mid-century terminology, and doc ref checks c
   assert.equal(checkMarketingTokenScope(root).length, 1);
   assert.equal(checkPublicMainLandmarks(root).length, 1);
   assert.equal(checkPromptCraftAndDocRefs(root).length, 6);
+});
+
+test("checkPaywallErrorStatus flags paywall codes sent with the wrong HTTP status", (t) => {
+  const root = makeTempRepo(t);
+  writeFixture(
+    root,
+    "apps/api/src/routes/bad-paywall.ts",
+    [
+      'return err(c, 403, "4x upscale requires a paid plan", "SUBSCRIPTION_REQUIRED");',
+      'throw new GenerationTaskSubmissionError("Not enough", 400, "INSUFFICIENT_CREDITS");',
+      "return err(",
+      "  c,",
+      "  403,",
+      '  "4x needs a plan",',
+      "  ERROR_CODES.SUBSCRIPTION_REQUIRED,",
+      ");",
+    ].join("\n"),
+  );
+  writeFixture(
+    root,
+    "apps/api/src/routes/good-paywall.ts",
+    [
+      'return err(c, 402, "4x upscale requires a paid plan", "SUBSCRIPTION_REQUIRED");',
+      'return err(c, 403, "Forbidden", "FORBIDDEN");',
+      'throw new GenerationTaskSubmissionError("Model pro required", 402, "SUBSCRIPTION_REQUIRED");',
+    ].join("\n"),
+  );
+  writeFixture(
+    root,
+    "apps/api/src/routes/bad-paywall.test.ts",
+    'expect(err(c, 403, "x", "SUBSCRIPTION_REQUIRED"));',
+  );
+  const violations = checkPaywallErrorStatus(root);
+  assert.deepEqual(
+    violations.map((v) => [v.file, v.line]).sort((a, b) => Number(a[1]) - Number(b[1])),
+    [
+      ["apps/api/src/routes/bad-paywall.ts", 1],
+      ["apps/api/src/routes/bad-paywall.ts", 2],
+      ["apps/api/src/routes/bad-paywall.ts", 3],
+    ],
+  );
+});
+
+test("checkZhCreditsTerminology ratchets 积分 per zh-CN locale file", (t) => {
+  const root = makeTempRepo(t);
+  writeFixture(
+    root,
+    "apps/web/src/locales/zh-CN/new-feature.ts",
+    'export default { cost: "{{n}} 积分" };',
+  );
+  writeFixture(root, "apps/web/src/locales/zh-CN/ok.ts", 'export default { cost: "{{n}} 算力" };');
+  writeFixture(
+    root,
+    "apps/web/src/locales/zh-CN/projects.ts",
+    'export default { a: "积分", b: "积分", c: "积分" };',
+  );
+  writeFixture(root, "apps/web/src/locales/en/new-feature.ts", 'export default { cost: "积分" };');
+  assert.deepEqual(
+    checkZhCreditsTerminology(root).map((v) => v.file),
+    ["apps/web/src/locales/zh-CN/new-feature.ts"],
+  );
 });
