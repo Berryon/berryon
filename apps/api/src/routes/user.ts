@@ -12,6 +12,7 @@ import { type Context, Hono } from "hono";
 import { deleteCookie } from "hono/cookie";
 import { db } from "../db";
 import { creditRecords, projects, user } from "../db/schema";
+import { env } from "../env";
 import {
   getSubscriptionNextRefreshDate,
   needsDailyAllowanceRefresh,
@@ -216,7 +217,7 @@ const userRoute = new Hono()
 
     return ok(c, {
       ...userData,
-      hasPurchasedCredits: Boolean(hasPurchasedCredits),
+      hasPurchasedCredits: Boolean(hasPurchasedCredits) || env.SELF_HOST_MODE,
       isAdmin: isAdminEmail(session.user.email),
       dailyGrantAmount: DAILY_GRANT_CREDITS,
       plan: {

@@ -83,23 +83,29 @@ export function createMastraModel(
 }
 
 function createMiniMaxModel(env: MastraModelEnv, options: MastraModelOptions): MastraModelConfig {
-  if (!env.ANTHROPIC_API_KEY || !env.ANTHROPIC_BASE_URL) {
+  const apiKey = env.ANTHROPIC_API_KEY?.trim();
+  if (!apiKey) {
     throw new Error("[Agent V2] MiniMax Anthropic-compatible endpoint is not configured");
   }
+  const rawBaseUrl = env.ANTHROPIC_BASE_URL?.trim() || "https://api.anthropic.com";
+  const isOfficialAnthropic = rawBaseUrl.includes("api.anthropic.com");
+  const modelName =
+    env.ANTHROPIC_MODEL?.trim() || (isOfficialAnthropic ? "claude-sonnet-4-6" : "MiniMax-M3");
+  const providerName = isOfficialAnthropic ? "anthropic" : "minimax";
   const provider = createAnthropic({
-    apiKey: env.ANTHROPIC_API_KEY,
+    apiKey,
     authToken: undefined,
-    baseURL: toVersionedAnthropicBaseURL(env.ANTHROPIC_BASE_URL),
-    name: "minimax",
+    baseURL: toVersionedAnthropicBaseURL(rawBaseUrl),
+    name: providerName,
     fetch: options.fetchModel,
   });
   return {
     identity: {
-      provider: "minimax",
+      provider: providerName,
       protocol: "anthropic-messages",
-      model: env.ANTHROPIC_MODEL,
+      model: modelName,
     },
-    model: provider.messages(env.ANTHROPIC_MODEL),
+    model: provider.messages(modelName),
   };
 }
 

@@ -30,6 +30,7 @@ import { designEvalModelFetch } from "../../lib/agent-model/design-eval-limits";
 import { createAgentModelAdapter } from "../../lib/agent-model/factory";
 import type { AgentModelAdapter } from "../../lib/agent-model/types";
 import { buildBrandContextForAgent, readBrandBrief } from "../../lib/brand-brief-store";
+import { getByokOverridesForUser } from "../../lib/byok-store";
 import { agentClearanceSessionId } from "../../lib/generation-clearance-policy";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { appLogger } from "../../lib/logger";
@@ -423,9 +424,37 @@ chatRoute.post("/", async (c) => {
   let adapter: AgentModelAdapter | null = null;
   let mastraModel: MastraModelConfig | null = null;
   const runtimeSelection = resolveAgentRuntimeSelection(body);
+  const byok = await getByokOverridesForUser(session.user.id).catch(() => undefined);
+  const byokDeepseekKey = byok?.deepseekApiKey?.trim();
+  const byokAnthropicKey = byok?.anthropicApiKey?.trim();
+  const effectiveModelEnv = {
+    ...env,
+    ...(byokDeepseekKey
+      ? {
+          DEEPSEEK_API_KEY: byokDeepseekKey,
+          DEEPSEEK_BASE_URL: "https://api.deepseek.com",
+          DEEPSEEK_MODEL: "deepseek-chat",
+        }
+      : {}),
+    ...(byokAnthropicKey
+      ? {
+          ANTHROPIC_API_KEY: byokAnthropicKey,
+          ANTHROPIC_BASE_URL: "https://api.anthropic.com",
+          ANTHROPIC_MODEL: "claude-sonnet-4-6",
+        }
+      : {}),
+  };
   if (runtimeSelection.engine === "mastra") {
+    let modelChoice = runtimeSelection.model;
+    const hasDeepseek = Boolean(effectiveModelEnv.DEEPSEEK_API_KEY?.trim());
+    const hasAnthropic = Boolean(effectiveModelEnv.ANTHROPIC_API_KEY?.trim());
+    if (modelChoice === "deepseek-v4-flash-vision" && !hasDeepseek && hasAnthropic) {
+      modelChoice = "minimax-m3";
+    } else if (modelChoice === "minimax-m3" && !hasAnthropic && hasDeepseek) {
+      modelChoice = "deepseek-v4-flash-vision";
+    }
     try {
-      mastraModel = createMastraModel(runtimeSelection.model, env, {
+      mastraModel = createMastraModel(modelChoice, effectiveModelEnv, {
         requestId: c.var.requestId,
         fetchModel: designEvalModelFetch(session.user.id),
         resolveImageDataUrl: (url, signal) =>
@@ -435,14 +464,14 @@ chatRoute.post("/", async (c) => {
       chatLogger.warn({ err: error }, "Agent V2 model is not configured");
       return errors.serviceUnavailable(
         c,
-        runtimeSelection.model === "deepseek-v4-flash-vision"
+        modelChoice === "deepseek-v4-flash-vision"
           ? "DeepSeek Agent is not configured: a non-blank DEEPSEEK_API_KEY is required"
           : "Selected Agent V2 model is not configured",
       );
     }
   } else {
     try {
-      adapter = createAgentModelAdapter(env);
+      adapter = createAgentModelAdapter(effectiveModelEnv);
     } catch (error) {
       chatLogger.warn({ err: error }, "agent model is not configured");
       return errors.serviceUnavailable(c, "AI agent is not configured");

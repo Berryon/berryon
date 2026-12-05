@@ -8,6 +8,7 @@ import {
 import { eq, sql } from "drizzle-orm";
 import type { db } from "../db";
 import { creditRecords, user } from "../db/schema";
+import { env } from "../env";
 import { formatLocalDate } from "./local-date";
 
 export type CreditExecutor = {
@@ -372,5 +373,37 @@ export async function ensureAllCreditAllowances(
 ): Promise<UserCreditRow> {
   const locked = await getLockedUserCredits(executor, userId);
   const afterDaily = await ensureDailyGranted(executor, userId, locked);
-  return ensureSubscriptionAllowance(executor, userId, afterDaily);
+  const afterSub = await ensureSubscriptionAllowance(executor, userId, afterDaily);
+  const isSelfHost =
+    env.SELF_HOST_MODE ||
+    process.env.SELF_HOST_MODE === "true" ||
+    process.env.SELF_HOST_MODE === "1";
+  if (isSelfHost && afterSub.permanent_balance < 10_000) {
+    const grantAmount = 10_000;
+    const balanceBefore = afterSub.credits;
+    const balanceAfter = balanceBefore + grantAmount;
+    const newPermanent = afterSub.permanent_balance + grantAmount;
+    await executor
+      .update(user)
+      .set({
+        permanentBalance: newPermanent,
+        credits: balanceAfter,
+        updatedAt: new Date(),
+      })
+      .where(eq(user.id, userId));
+    await writeCreditRecord(executor, {
+      userId,
+      type: "manual_grant",
+      amount: grantAmount,
+      balanceBefore,
+      balanceAfter,
+      metadata: { reason: "self_host_auto_topup" },
+    });
+    return {
+      ...afterSub,
+      credits: balanceAfter,
+      permanent_balance: newPermanent,
+    };
+  }
+  return afterSub;
 }
