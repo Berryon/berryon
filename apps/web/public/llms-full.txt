@@ -1,0 +1,54 @@
+# Berryon — Complete Technical & Pricing Reference
+
+Berryon is an open-source Dual Canvas AI creative studio operated by DUMBOTECH LTD (London, UK). It combines an Infinite Design Canvas, a Node Flow Canvas, and a built-in AI Agent in one TypeScript monorepo.
+
+## 1. Dual Canvas & Agent Architecture
+- **Infinite Design Canvas** (`apps/web`, tldraw): Spatial workspace where generated images, video clips, vector shapes, text, masks, and character reference cards live side by side for art direction and layout.
+- **Node Flow Canvas** (`apps/web`, `@xyflow/react`): Visual DAG pipeline workspace for chaining text prompts (`TX` Text AI), flow orchestration (`OR14` Flow Agent), image generation, and video synthesis nodes.
+- **Built-in AI Agent** (`apps/api`, `packages/generation-core`): Native tool-calling assistant that inspects canvas selections, arranges deliverables, and dispatches asynchronous image/video tasks.
+- **Async Generation & Media Pipeline**: Hono API + PostgreSQL (Drizzle ORM) + Better Auth + S3/R2/MinIO object storage + background worker / Cloudflare Workflows runtime.
+
+## 2. Transparent Pricing Model
+- **Cloud Formula**: `Upstream Supplier Public List Price + 5.5% Top-Up Fee (+ $0.40 per top-up, $10 minimum)`.
+- **Credit Unit**: `1 credit = $0.01 USD`. Purchased credit packs never expire.
+- **Top-Up Simulator Examples**:
+  - `$20` credit pack (`2,000` credits): `$1.10` (5.5%) + `$0.40` fixed = `$21.50` total (`$0.01075/credit`)
+  - `$50` credit pack (`5,000` credits): `$2.75` (5.5%) + `$0.40` fixed = `$53.15` total (`$0.01063/credit`)
+  - `$100` credit pack (`10,000` credits): `$5.50` (5.5%) + `$0.40` fixed = `$105.90` total (`$0.01059/credit`)
+- **Self-Host BYOK Formula**: `$0` Berryon platform fee. Users bring their own APIMart, fal.ai, or Anthropic API keys and settle directly with upstream model suppliers.
+
+### Verified Upstream Supplier List Benchmarks
+- **Image Models**:
+  - Nano Banana 2 (`APIMart`): 1K `$0.015`, 2K `$0.0175`, 4K `$0.0225` (Berryon Cloud `+5.5%`: `$0.0158 / $0.0185 / $0.0237`; Lovart `~$0.076`, `~3.4x–5.1x`)
+  - Nano Banana Pro (`APIMart`): 1K `$0.025`, 2K `$0.025`, 4K `$0.0375` (Berryon Cloud `+5.5%`: `$0.0264 / $0.0264 / $0.0396`; Lovart `~$0.133`, `~3.5x–5.3x`; Renoise `~$0.267`, `~7.1x–10.7x`)
+  - GPT Image 2.6 Flare (`APIMart`, 1K): Low `$0.0199`, Medium `$0.0349`, High `$0.1199`
+  - Seedream 5 Pro (`APIMart`): 1K `$0.045`, 2K `$0.090`
+  - Seedream 5.5 (`APIMart`): 1K `$0.020`, 2K `$0.035`
+  - Seedream 5 Lite (`fal.ai`): 2K `$0.035`
+  - Midjourney 4-image grid (`APIMart`): `$0.0688`
+- **Video Models**:
+  - Seedance 2.0 (`APIMart`): 480p 5s `$0.33`, 720p 5s `$0.71`
+  - Seedance 2.5 (`APIMart`): 480p 5s `$0.484`, 720p 5s `$1.08`, 1080p 5s `$2.673`
+  - Kling v3 Pro (`APIMart`): 5s `$0.56`
+  - Veo 3.1 Fast (`APIMart`): 4s `$0.40`
+  - Veo 3.1 (`APIMart`): 4s `$0.80`
+  - MAGI-2 (`fal.ai`): 1080p 5s `$0.40`
+  - MiniMax H3 (`APIMart`): 768p 5s `$0.2856`
+
+### Where Competitors Win (Honest Trade-Off)
+On heavy annual subscriptions (Lovart Pro Annual, Renoise Advanced Annual), effective per-second rates on video models such as Seedance 2.0, Seedance 2.5, and MAGI-2 (`0.46x–0.95x` of upstream supplier list price) can be lower than pay-as-you-go rates when monthly quotas are fully utilized. Berryon is built for teams that want zero annual lock-in, non-expiring credits (`1 credit = $0.01 USD`), `3x–9x` lower per-image rates, or `$0` platform fees via Self-Host BYOK.
+
+## 3. Self-Hosting Quick Start
+- Stack: Docker Compose (`docker-compose.selfhost.yml`), PostgreSQL 16, MinIO (S3-compatible object storage), Node 24, pnpm `12.5.1`.
+- Configuration: Copy `.env.selfhost.example` to `.env`, configure database/MinIO/auth secrets and your own APIMart/fal.ai/Anthropic keys, and start with `docker compose -f docker-compose.selfhost.yml up -d`.
+
+## 4. Open-Source & Enterprise Commercial Licensing
+- **Open-Source License**: GNU Affero General Public License v3.0 (AGPL-3.0). Contributions are governed by `CLA.md` so contributors grant rights for both AGPL-3.0 and commercial distributions.
+- **Commercial License**: Available at https://berryon.ai/enterprise (contact `support@berryon.ai`) for organizations requiring proprietary/closed-source forks, white-label distribution, single-tenant or private VPC deployments, SSO/SAML, RBAC, audit logs, DPA, or custom SLA terms.
+
+## 5. Canonical URLs
+- Home: https://berryon.ai/
+- Pricing Comparison: https://berryon.ai/compare-pricing (zh-CN: https://berryon.ai/zh-CN/compare-pricing)
+- Cloud Pricing: https://berryon.ai/pricing
+- Enterprise Licensing: https://berryon.ai/enterprise (zh-CN: https://berryon.ai/zh-CN/enterprise)
+- Canvas Guide: https://berryon.ai/guides/canvas

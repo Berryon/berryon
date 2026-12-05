@@ -1,0 +1,23 @@
+# Berryon
+
+> Open-source Dual Canvas AI creative workspace: Infinite Design Canvas + Node Flow Canvas + Built-in AI Agent, with transparent supplier-list Cloud pricing or $0-fee BYOK self-hosting under AGPL-3.0.
+
+## Core Architecture
+- **Infinite Design Canvas**: tldraw-based spatial workspace for generating, arranging, masking, layer-separating, and refining images, video, text, and audio.
+- **Node Flow Canvas**: Visual node graph workspace for repeatable multi-step generation pipelines (`TX` Text AI and `OR14` Flow Agent).
+- **Built-in AI Agent**: Context-aware canvas assistant that reads spatial context, manages character sheets/brand kits, and orchestrates image and video generation tasks.
+
+## Pricing & Deployment
+- **Berryon Cloud**: Upstream supplier public list price + 5.5% top-up fee (+ $0.40/top-up, $10 minimum). `1 credit = $0.01 USD`. Purchased credits never expire.
+- **Self-Host BYOK**: `$0` platform fee. Run locally or in a private VPC via Docker Compose (`docker-compose.selfhost.yml`) with PostgreSQL and MinIO S3-compatible storage, connecting your own APIMart, fal.ai, or Anthropic API keys.
+- **Honest Trade-Off**: Heavy annual subscription bundles from studios such as Lovart Pro Annual or Renoise Advanced Annual can beat pay-as-you-go on high-volume monthly video quotas (0.46x–0.95x on Seedance 2.0, Seedance 2.5, MAGI-2). Berryon removes annual lock-in, keeps credits non-expiring, and is 3x–9x lower on image models.
+
+## Licensing
+- **Open Source**: GNU Affero General Public License v3.0 (AGPL-3.0) (`LICENSE.oss` / `LICENSE`).
+- **Enterprise Commercial License**: Commercial exemption for proprietary forks, white-label studio portals, SSO/SAML, RBAC, audit logs, and private VPC support via DUMBOTECH LTD.
+
+## Key Links
+- [Pricing Transparency Comparison](https://berryon.ai/compare-pricing): Line-by-line upstream supplier list prices vs. Berryon Cloud, Self-Host BYOK, Lovart, and Renoise.
+- [Cloud Pricing](https://berryon.ai/pricing): Credit packs and optional monthly/annual plans.
+- [Enterprise & Commercial Licensing](https://berryon.ai/enterprise): AGPL-3.0 commercial exemption, VPC deployment, and procurement brief builder.
+- [Canvas Guide](https://berryon.ai/guides/canvas): Walkthrough of the Berryon infinite canvas workflow.

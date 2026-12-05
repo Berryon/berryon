@@ -467,6 +467,18 @@ export const publicRouteEntries = [
     module: "pages/public/santa-caught-on-camera.tsx",
     locales: [],
   },
+  {
+    id: "compare-pricing",
+    path: "compare-pricing",
+    module: "pages/compare-pricing.tsx",
+    locales: ["zh-CN"],
+  },
+  {
+    id: "enterprise",
+    path: "enterprise",
+    module: "pages/enterprise.tsx",
+    locales: ["zh-CN"],
+  },
 ] as const;
 
 export const publicPrerenderPaths = [
