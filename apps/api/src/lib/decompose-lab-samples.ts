@@ -1,6 +1,6 @@
-import { MEDIA_CANONICAL_CDN_HOST } from "@repo/shared";
 import sharp from "sharp";
 import type { IR2Service } from "../services/types";
+import { mediaCdnUrl } from "./media-url";
 
 const SAMPLE_VERSION = "v2-real";
 const MAX_EDGE = 1600;
@@ -120,11 +120,6 @@ function sampleKey(sampleId: string) {
   return `dev/decompose-lab/${SAMPLE_VERSION}/${sampleId}.jpg`;
 }
 
-function cdnUrlForKey(key: string) {
-  const cdnDomain = process.env.R2_CDN_DOMAIN || MEDIA_CANONICAL_CDN_HOST;
-  return `https://${cdnDomain}/${key}`;
-}
-
 export async function ensureDecomposeLabSamples(
   r2Service: Pick<IR2Service, "headObject" | "isConfigured" | "upload">,
   options: { fetchImage?: FetchImage } = {},
@@ -143,7 +138,7 @@ export async function ensureDecomposeLabSamples(
       if (existing) {
         return {
           ...sample,
-          imageUrl: cdnUrlForKey(key),
+          imageUrl: mediaCdnUrl(key),
           width: 0,
           height: 0,
         };

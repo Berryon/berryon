@@ -217,6 +217,10 @@ export const settings = {
       configuredWithHint: "已配置 ({{hint}})",
       serverDefault: "服务端默认",
       notConfigured: "未配置",
+      decryptFailed: "需要重新配置",
+    },
+    badges: {
+      selfHostPipeline: "自部署流水线",
     },
     fields: {
       apiKey: "API 密钥",
@@ -239,6 +243,9 @@ export const settings = {
       saveFailed: "保存 API 密钥设置失败",
       deleteSuccess: "API 密钥设置已移除",
       deleteFailed: "移除 API 密钥设置失败",
+      decryptWarning: "当前加密密钥无法解密已保存的记录，请保存新密钥或移除该配置。",
+      cloudMediaNote:
+        "云端模式下图片与视频生成使用 Berryon 算力额度；APIMart 与 fal.ai 密钥仅适用于自部署媒体流水线。",
     },
     providers: {
       deepseek: {
@@ -255,11 +262,11 @@ export const settings = {
       },
       apimart: {
         name: "APIMart",
-        description: "图片与视频生成模型聚合供应商接口。",
+        description: "自部署媒体流水线使用的图片与视频生成聚合供应商接口。",
       },
       fal: {
         name: "fal.ai",
-        description: "备用图片与视频生成模型接口。",
+        description: "自部署媒体流水线使用的备用图片与视频生成模型接口。",
       },
     },
   },

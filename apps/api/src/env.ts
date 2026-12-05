@@ -132,6 +132,7 @@ const envSchema = z
       .transform((v) => v === "true" || v === "1")
       .prefault("false"),
     S3_ENDPOINT: optionalUrlEnv,
+    S3_PRESIGN_ENDPOINT: optionalUrlEnv,
     S3_PUBLIC_URL: optionalUrlEnv,
     S3_BUCKET_NAME: optionalStringEnv,
     S3_ACCESS_KEY_ID: optionalStringEnv,

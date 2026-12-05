@@ -61,10 +61,10 @@ export type SessionData = {
 
 /**
  * Check if mock session is enabled
- * Only works in development mode
+ * Works in development mode or self-host mode when DEV_MOCK_SESSION=true explicitly
  */
 export function isMockSessionEnabled(): boolean {
-  return env.NODE_ENV === "development" && !!env.DEV_MOCK_SESSION;
+  return (env.NODE_ENV === "development" || env.SELF_HOST_MODE) && env.DEV_MOCK_SESSION === true;
 }
 
 function sha256Hex(value: string): string {

@@ -17,6 +17,9 @@ const workerEnvSchema = z.object({
     .string()
     .transform((v) => v === "true" || v === "1")
     .prefault("false"),
+  BETTER_AUTH_SECRET: optionalStringEnv,
+  BETTER_AUTH_URL: optionalUrlEnv,
+  FRONTEND_URL: optionalUrlEnv,
   // fal.ai
   FAL_KEY: z.string().optional(),
   // APIMart
@@ -33,6 +36,7 @@ const workerEnvSchema = z.object({
   R2_CDN_DOMAIN: z.string().default("cdn.berryon.ai"),
   // Generic S3 / MinIO storage (for self-host deployments)
   S3_ENDPOINT: optionalUrlEnv,
+  S3_PRESIGN_ENDPOINT: optionalUrlEnv,
   S3_PUBLIC_URL: optionalUrlEnv,
   S3_BUCKET_NAME: optionalStringEnv,
   S3_ACCESS_KEY_ID: optionalStringEnv,

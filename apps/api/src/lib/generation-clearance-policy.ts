@@ -14,6 +14,7 @@ export const generationClearancePolicy = {
 type Scope = "app" | "marketing";
 function sessionExemption(sessionId: string, scope: Scope) {
   if (sessionId.startsWith("automation-session-")) return "automation";
+  if (env.SELF_HOST_MODE) return "development";
   if (
     !env.TURNSTILE_SECRET_KEY &&
     (env.NODE_ENV === "development" || (scope === "marketing" && env.NODE_ENV !== "production"))

@@ -11,3 +11,10 @@
 **/.env.*
 !.env.example
 **/.wrangler-real-r2-*.json
+**/baryon-*.json
+**/logs
+**/*.jsonl
+docs/marketing
+docs/superpowers
+.agents
+.claude

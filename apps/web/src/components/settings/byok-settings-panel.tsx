@@ -1,4 +1,4 @@
-import { CheckCircle, Eye, EyeSlash, Key, Trash } from "@phosphor-icons/react";
+import { CheckCircle, Eye, EyeSlash, Key, Trash, WarningCircle } from "@phosphor-icons/react";
 import type {
   ByokProviderId,
   ByokProviderStatus,
@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 
 const ORDERED_PROVIDERS: readonly ByokProviderId[] = [
   "deepseek",
@@ -23,6 +23,8 @@ const ORDERED_PROVIDERS: readonly ByokProviderId[] = [
   "apimart",
   "fal",
 ];
+
+const MEDIA_PIPELINE_PROVIDERS = new Set<ByokProviderId>(["apimart", "fal"]);
 
 interface ProviderCapabilities {
   supportsBaseUrl: boolean;
@@ -64,6 +66,7 @@ const PROVIDER_CAPABILITIES: Record<ByokProviderId, ProviderCapabilities> = {
 function buildProviderUpdatePayload(
   provider: ByokProviderId,
   values: { apiKey: string; baseUrl: string; model: string },
+  includeBaseUrl: boolean,
 ): UpdateByokSettingsInput {
   const trimmedKey = values.apiKey.trim();
   const trimmedBaseUrl = values.baseUrl.trim();
@@ -73,25 +76,25 @@ function buildProviderUpdatePayload(
     case "deepseek":
       return {
         ...(trimmedKey ? { deepseekApiKey: trimmedKey } : {}),
-        deepseekBaseUrl: trimmedBaseUrl,
+        ...(includeBaseUrl ? { deepseekBaseUrl: trimmedBaseUrl } : {}),
         deepseekModel: trimmedModel,
       };
     case "anthropic":
       return {
         ...(trimmedKey ? { anthropicApiKey: trimmedKey } : {}),
-        anthropicBaseUrl: trimmedBaseUrl,
+        ...(includeBaseUrl ? { anthropicBaseUrl: trimmedBaseUrl } : {}),
         anthropicModel: trimmedModel,
       };
     case "openai":
       return {
         ...(trimmedKey ? { openaiApiKey: trimmedKey } : {}),
-        openaiBaseUrl: trimmedBaseUrl,
+        ...(includeBaseUrl ? { openaiBaseUrl: trimmedBaseUrl } : {}),
         openaiModel: trimmedModel,
       };
     case "apimart":
       return {
         ...(trimmedKey ? { apimartApiKey: trimmedKey } : {}),
-        apimartBaseUrl: trimmedBaseUrl,
+        ...(includeBaseUrl ? { apimartBaseUrl: trimmedBaseUrl } : {}),
       };
     case "fal":
       return {
@@ -100,17 +103,67 @@ function buildProviderUpdatePayload(
   }
 }
 
+function StatusBadge({ status }: { status: ByokProviderStatus }) {
+  const { t } = useTranslation("settings");
+
+  if (status.decryptFailed) {
+    return (
+      <Badge variant="destructive" className="gap-1 font-normal">
+        <WarningCircle className="h-3.5 w-3.5" />
+        {t("byok.status.decryptFailed")}
+      </Badge>
+    );
+  }
+
+  if (status.configuredByUser) {
+    const label = status.keyPreview
+      ? t("byok.status.configuredWithHint", { hint: status.keyPreview })
+      : t("byok.status.configured");
+    return (
+      <Badge variant="default" className="gap-1 font-normal">
+        <CheckCircle className="h-3.5 w-3.5" />
+        {label}
+      </Badge>
+    );
+  }
+
+  if (status.configuredByServer) {
+    return (
+      <Badge variant="secondary" className="font-normal">
+        {t("byok.status.serverDefault")}
+      </Badge>
+    );
+  }
+
+  return (
+    <Badge variant="outline" className="font-normal text-muted-foreground">
+      {t("byok.status.notConfigured")}
+    </Badge>
+  );
+}
+
 interface ProviderCardProps {
   status: ByokProviderStatus;
+  selfHostMode: boolean;
   isSaving: boolean;
   isDeleting: boolean;
   onSave: (provider: ByokProviderId, payload: UpdateByokSettingsInput) => Promise<void>;
   onDelete: (provider: ByokProviderId) => Promise<void>;
 }
 
-function ByokProviderCard({ status, isSaving, isDeleting, onSave, onDelete }: ProviderCardProps) {
+function ByokProviderCard({
+  status,
+  selfHostMode,
+  isSaving,
+  isDeleting,
+  onSave,
+  onDelete,
+}: ProviderCardProps) {
   const { t } = useTranslation("settings");
   const capabilities = PROVIDER_CAPABILITIES[status.provider];
+  const isMediaPipeline = MEDIA_PIPELINE_PROVIDERS.has(status.provider);
+  const isDisabledForCloud = !selfHostMode && isMediaPipeline;
+  const showBaseUrlField = capabilities.supportsBaseUrl && selfHostMode;
   const [apiKey, setApiKey] = useState("");
   const [showApiKey, setShowApiKey] = useState(false);
   const [baseUrl, setBaseUrl] = useState(status.baseUrl ?? "");
@@ -124,22 +177,35 @@ function ByokProviderCard({ status, isSaving, isDeleting, onSave, onDelete }: Pr
   const hasStoredConfig = Boolean(status.configuredByUser || status.baseUrl || status.model);
   const hasPendingChanges =
     Boolean(apiKey.trim()) ||
-    baseUrl.trim() !== (status.baseUrl ?? "") ||
-    model.trim() !== (status.model ?? "");
+    (showBaseUrlField && baseUrl.trim() !== (status.baseUrl ?? "")) ||
+    (capabilities.supportsModel && model.trim() !== (status.model ?? ""));
+
+  const keyPlaceholder = status.keyPreview
+    ? t("byok.fields.apiKeyReplacePlaceholder", { hint: status.keyPreview })
+    : t("byok.fields.apiKeyPlaceholder");
 
   const handleSave = async () => {
-    await onSave(
-      status.provider,
-      buildProviderUpdatePayload(status.provider, { apiKey, baseUrl, model }),
-    );
-    setApiKey("");
+    if (isDisabledForCloud) return;
+    try {
+      await onSave(
+        status.provider,
+        buildProviderUpdatePayload(status.provider, { apiKey, baseUrl, model }, showBaseUrlField),
+      );
+      setApiKey("");
+    } catch {
+      // Mutation onError / apiFetch handles error feedback
+    }
   };
 
   const handleDelete = async () => {
-    await onDelete(status.provider);
-    setApiKey("");
-    setBaseUrl("");
-    setModel("");
+    try {
+      await onDelete(status.provider);
+      setApiKey("");
+      setBaseUrl("");
+      setModel("");
+    } catch {
+      // Mutation onError / apiFetch handles error feedback
+    }
   };
 
   return (
@@ -155,27 +221,29 @@ function ByokProviderCard({ status, isSaving, isDeleting, onSave, onDelete }: Pr
             </CardDescription>
           </div>
           <div className="flex items-center gap-1.5">
-            {status.configuredByUser ? (
-              <Badge variant="default" className="gap-1 font-normal">
-                <CheckCircle className="h-3.5 w-3.5" />
-                {status.keyPreview
-                  ? t("byok.status.configuredWithHint", { hint: status.keyPreview })
-                  : t("byok.status.configured")}
-              </Badge>
-            ) : status.configuredByServer ? (
-              <Badge variant="secondary" className="font-normal">
-                {t("byok.status.serverDefault")}
-              </Badge>
-            ) : (
+            {isMediaPipeline && (
               <Badge variant="outline" className="font-normal text-muted-foreground">
-                {t("byok.status.notConfigured")}
+                {t("byok.badges.selfHostPipeline")}
               </Badge>
             )}
+            <StatusBadge status={status} />
           </div>
         </div>
       </CardHeader>
 
       <CardContent className="space-y-3 p-4 pt-0">
+        {status.decryptFailed && (
+          <p className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+            {t("byok.messages.decryptWarning")}
+          </p>
+        )}
+
+        {isDisabledForCloud && (
+          <p className="rounded-md border border-border/70 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            {t("byok.messages.cloudMediaNote")}
+          </p>
+        )}
+
         <div className="space-y-1.5">
           <Label htmlFor={`byok-key-${status.provider}`} className="text-xs">
             {t("byok.fields.apiKey")}
@@ -187,19 +255,17 @@ function ByokProviderCard({ status, isSaving, isDeleting, onSave, onDelete }: Pr
                 type={showApiKey ? "text" : "password"}
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                placeholder={
-                  status.keyPreview
-                    ? t("byok.fields.apiKeyReplacePlaceholder", { hint: status.keyPreview })
-                    : t("byok.fields.apiKeyPlaceholder")
-                }
+                placeholder={keyPlaceholder}
+                disabled={isDisabledForCloud}
                 autoComplete="off"
                 className="bg-background pr-9"
               />
               <button
                 type="button"
+                disabled={isDisabledForCloud}
                 onClick={() => setShowApiKey((prev) => !prev)}
                 aria-label={showApiKey ? t("byok.actions.hideKey") : t("byok.actions.showKey")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
               >
                 {showApiKey ? <EyeSlash className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -207,9 +273,9 @@ function ByokProviderCard({ status, isSaving, isDeleting, onSave, onDelete }: Pr
           </div>
         </div>
 
-        {(capabilities.supportsBaseUrl || capabilities.supportsModel) && (
+        {(showBaseUrlField || capabilities.supportsModel) && (
           <div className="grid gap-3 sm:grid-cols-2">
-            {capabilities.supportsBaseUrl && (
+            {showBaseUrlField && (
               <div className="space-y-1.5">
                 <Label htmlFor={`byok-url-${status.provider}`} className="text-xs">
                   {t("byok.fields.baseUrl")}
@@ -220,6 +286,7 @@ function ByokProviderCard({ status, isSaving, isDeleting, onSave, onDelete }: Pr
                   value={baseUrl}
                   onChange={(e) => setBaseUrl(e.target.value)}
                   placeholder={capabilities.baseUrlPlaceholder}
+                  disabled={isDisabledForCloud}
                   className="bg-background"
                 />
               </div>
@@ -259,7 +326,7 @@ function ByokProviderCard({ status, isSaving, isDeleting, onSave, onDelete }: Pr
           <Button
             type="button"
             size="sm"
-            disabled={isSaving || isDeleting || !hasPendingChanges}
+            disabled={isDisabledForCloud || isSaving || isDeleting || !hasPendingChanges}
             onClick={handleSave}
           >
             {isSaving ? t("byok.actions.saving") : t("byok.actions.save")}
@@ -267,6 +334,76 @@ function ByokProviderCard({ status, isSaving, isDeleting, onSave, onDelete }: Pr
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+interface ByokProviderListProps {
+  data: ByokSettingsResponse | undefined;
+  isLoading: boolean;
+  isError: boolean;
+  activeProvider: ByokProviderId | null;
+  isSaving: boolean;
+  isDeleting: boolean;
+  onSave: (provider: ByokProviderId, payload: UpdateByokSettingsInput) => Promise<void>;
+  onDelete: (provider: ByokProviderId) => Promise<void>;
+}
+
+function ByokProviderList({
+  data,
+  isLoading,
+  isError,
+  activeProvider,
+  isSaving,
+  isDeleting,
+  onSave,
+  onDelete,
+}: ByokProviderListProps) {
+  const { t } = useTranslation("settings");
+
+  if (isLoading) {
+    return (
+      <div className="space-y-3">
+        {ORDERED_PROVIDERS.map((provider) => (
+          <div key={provider} className="h-36 animate-pulse rounded-xl bg-muted/60" />
+        ))}
+      </div>
+    );
+  }
+
+  if (isError || !data) {
+    return (
+      <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
+        {t("byok.messages.loadFailed")}
+      </div>
+    );
+  }
+
+  const providerMap = new Map(data.providers.map((item) => [item.provider, item]));
+
+  return (
+    <div className="space-y-4">
+      {ORDERED_PROVIDERS.map((provider) => {
+        const status = providerMap.get(provider) ?? {
+          provider,
+          configuredByUser: false,
+          configuredByServer: false,
+          keyPreview: null,
+          baseUrl: null,
+          model: null,
+        };
+        return (
+          <ByokProviderCard
+            key={provider}
+            status={status}
+            selfHostMode={data.selfHostMode}
+            isSaving={isSaving && activeProvider === provider}
+            isDeleting={isDeleting && activeProvider === provider}
+            onSave={onSave}
+            onDelete={onDelete}
+          />
+        );
+      })}
+    </div>
   );
 }
 
@@ -308,6 +445,7 @@ export function ByokSettingsPanel() {
       toast.success(t("byok.messages.saveSuccess"));
     },
     onError: (error) => {
+      if (error instanceof ApiError) return;
       toast.error(error instanceof Error ? error.message : t("byok.messages.saveFailed"));
     },
     onSettled: () => setActiveProvider(null),
@@ -328,12 +466,11 @@ export function ByokSettingsPanel() {
       toast.success(t("byok.messages.deleteSuccess"));
     },
     onError: (error) => {
+      if (error instanceof ApiError) return;
       toast.error(error instanceof Error ? error.message : t("byok.messages.deleteFailed"));
     },
     onSettled: () => setActiveProvider(null),
   });
-
-  const providerMap = new Map((data?.providers ?? []).map((item) => [item.provider, item]));
 
   return (
     <div className="space-y-6">
@@ -348,51 +485,29 @@ export function ByokSettingsPanel() {
               <Badge variant={data.selfHostMode ? "default" : "secondary"}>
                 {data.selfHostMode ? t("byok.modes.selfHost") : t("byok.modes.cloud")}
               </Badge>
-              <Badge variant="outline">{t(`byok.storageModes.${data.storageMode}`)}</Badge>
+              {data.selfHostMode && (
+                <Badge variant="outline">{t(`byok.storageModes.${data.storageMode}`)}</Badge>
+              )}
             </div>
           )}
         </div>
         <CardDescription>{t("byok.description")}</CardDescription>
       </section>
 
-      {isLoading ? (
-        <div className="space-y-3">
-          {ORDERED_PROVIDERS.map((provider) => (
-            <div key={provider} className="h-36 animate-pulse rounded-xl bg-muted/60" />
-          ))}
-        </div>
-      ) : isError || !data ? (
-        <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
-          {t("byok.messages.loadFailed")}
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {ORDERED_PROVIDERS.map((provider) => {
-            const status = providerMap.get(provider) ?? {
-              provider,
-              configuredByUser: false,
-              configuredByServer: false,
-              keyPreview: null,
-              baseUrl: null,
-              model: null,
-            };
-            return (
-              <ByokProviderCard
-                key={provider}
-                status={status}
-                isSaving={saveMutation.isPending && activeProvider === provider}
-                isDeleting={deleteMutation.isPending && activeProvider === provider}
-                onSave={async (target, payload) => {
-                  await saveMutation.mutateAsync({ provider: target, payload });
-                }}
-                onDelete={async (target) => {
-                  await deleteMutation.mutateAsync(target);
-                }}
-              />
-            );
-          })}
-        </div>
-      )}
+      <ByokProviderList
+        data={data}
+        isLoading={isLoading}
+        isError={isError}
+        activeProvider={activeProvider}
+        isSaving={saveMutation.isPending}
+        isDeleting={deleteMutation.isPending}
+        onSave={async (target, payload) => {
+          await saveMutation.mutateAsync({ provider: target, payload });
+        }}
+        onDelete={async (target) => {
+          await deleteMutation.mutateAsync(target);
+        }}
+      />
     </div>
   );
 }

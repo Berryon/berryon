@@ -1,4 +1,3 @@
-import { MEDIA_CANONICAL_CDN_HOST } from "@repo/shared";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../db";
 import { mediaUploads } from "../db/schema";
@@ -13,6 +12,7 @@ import { type TaskMediaInputSource, taskResourceReferences } from "./generation-
 import { GenerationTaskSubmissionError } from "./generation-task-service-helpers";
 import { appLogger } from "./logger";
 import { mediaResourceKey } from "./media-resource-access";
+import { mediaCdnUrl } from "./media-url";
 import { deleteFromR2, isR2Configured } from "./r2";
 
 // Reference-image gate, run at submission time before a task is created or credits are reserved.
@@ -42,7 +42,7 @@ const IMAGE_EXTENSIONS = new Set([
 export const MEDIA_BLOCKED_REASON = "GENERATION_CONTENT_BLOCKED:moderation_image_sexual";
 
 export function mediaUrlForKey(key: string): string {
-  return `https://${process.env.R2_CDN_DOMAIN || MEDIA_CANONICAL_CDN_HOST}/${key}`;
+  return mediaCdnUrl(key);
 }
 
 export function keyFromMediaUrl(url: string): string | null {

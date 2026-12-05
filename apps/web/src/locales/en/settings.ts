@@ -222,6 +222,10 @@ export const settings = {
       configuredWithHint: "Configured ({{hint}})",
       serverDefault: "Server Default",
       notConfigured: "Not Configured",
+      decryptFailed: "Needs Re-entry",
+    },
+    badges: {
+      selfHostPipeline: "Self-Host Pipeline",
     },
     fields: {
       apiKey: "API Key",
@@ -244,6 +248,10 @@ export const settings = {
       saveFailed: "Failed to save API key settings",
       deleteSuccess: "API key settings removed",
       deleteFailed: "Failed to remove API key settings",
+      decryptWarning:
+        "Stored key could not be decrypted with the current encryption secret. Save a new key or remove this entry.",
+      cloudMediaNote:
+        "Cloud image and video generation uses Berryon credits. APIMart and fal.ai keys apply only to self-hosted media pipelines.",
     },
     providers: {
       deepseek: {
@@ -260,11 +268,11 @@ export const settings = {
       },
       apimart: {
         name: "APIMart",
-        description: "Image and video generation supplier endpoint.",
+        description: "Self-host media pipeline image and video generation supplier endpoint.",
       },
       fal: {
         name: "fal.ai",
-        description: "Fallback image and video generation models.",
+        description: "Self-host media pipeline fallback image and video generation models.",
       },
     },
   },

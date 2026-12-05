@@ -33,6 +33,7 @@ const otpSendPaths = new Set([
 ]);
 
 async function verifyOtpSend(headers?: Headers) {
+  if (env.SELF_HOST_MODE) return;
   if (env.NODE_ENV === "development" && !env.TURNSTILE_SECRET_KEY) return;
   const token = headers?.get("CF-Turnstile-Response")?.trim();
   if (!token)

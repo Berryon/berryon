@@ -55,7 +55,7 @@ describe("byok routes", () => {
     const putRes = await app.request("/", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ deepseekApiKey: "sk-test-123456" }),
+      body: JSON.stringify({ deepseekApiKey: "sk-deepseek-test-fake-00001234" }),
     });
     expect(putRes.status).toBe(401);
 
@@ -94,7 +94,7 @@ describe("byok routes", () => {
     expect(getSettings).toHaveBeenCalledWith("user-1");
   });
 
-  it("validates payload and delegates PUT / updates", async () => {
+  it("validates payload, blocks SSRF/cloud baseUrl, and delegates self-host PUT / updates", async () => {
     const updated = makeResponse({
       providers: BYOK_PROVIDER_IDS.map((provider) => ({
         provider,
@@ -107,8 +107,9 @@ describe("byok routes", () => {
     });
 
     const updateSettings = vi.fn().mockResolvedValue(updated);
-    const app = createByokRoute({
+    const selfHostApp = createByokRoute({
       getSession: async () => authedSession,
+      isSelfHostMode: () => true,
       store: {
         getSettings: vi.fn(),
         updateSettings,
@@ -116,19 +117,60 @@ describe("byok routes", () => {
       },
     });
 
-    const invalidRes = await app.request("/", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ anthropicBaseUrl: "not-a-url" }),
-    });
-    expect(invalidRes.status).toBe(400);
+    const invalidUrls = [
+      "not-a-url",
+      "http://proxy.example.com",
+      "https://user:pass@proxy.example.com",
+      "https://proxy.example.com?token=1",
+      "https://proxy.example.com#frag",
+      "https://localhost:8080",
+      "https://127.0.0.1:8080",
+      "https://[::1]:8080",
+      "https://169.254.169.254/latest/meta-data",
+      "https://10.0.0.1",
+      "https://172.16.0.1",
+      "https://192.168.1.1",
+      "https://100.64.0.1",
+      "https://[fe80::1]",
+      "https://minio:9000",
+      "https://api.internal",
+      "https://service.local",
+    ];
+    for (const badUrl of invalidUrls) {
+      const invalidRes = await selfHostApp.request("/", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ anthropicBaseUrl: badUrl }),
+      });
+      expect(invalidRes.status, badUrl).toBe(400);
+    }
     expect(updateSettings).not.toHaveBeenCalled();
 
-    const validRes = await app.request("/", {
+    const cloudApp = createByokRoute({
+      getSession: async () => authedSession,
+      isSelfHostMode: () => false,
+      store: {
+        getSettings: vi.fn(),
+        updateSettings,
+        deleteProvider: vi.fn(),
+      },
+    });
+    const cloudBaseUrlRes = await cloudApp.request("/", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        anthropicApiKey: "sk-ant-api03-secret-abcd",
+        anthropicApiKey: "sk-ant-test-fake-0000-abcd",
+        anthropicBaseUrl: "https://proxy.example.com",
+      }),
+    });
+    expect(cloudBaseUrlRes.status).toBe(403);
+    expect(updateSettings).not.toHaveBeenCalled();
+
+    const validRes = await selfHostApp.request("/", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        anthropicApiKey: "sk-ant-test-fake-0000-abcd",
         anthropicBaseUrl: "https://proxy.example.com",
         anthropicModel: "claude-sonnet-4-6",
       }),
@@ -140,7 +182,7 @@ describe("byok routes", () => {
       "••••abcd",
     );
     expect(updateSettings).toHaveBeenCalledWith("user-1", {
-      anthropicApiKey: "sk-ant-api03-secret-abcd",
+      anthropicApiKey: "sk-ant-test-fake-0000-abcd",
       anthropicBaseUrl: "https://proxy.example.com",
       anthropicModel: "claude-sonnet-4-6",
     });

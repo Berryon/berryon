@@ -137,20 +137,26 @@ export function mediaKeyFromUrl(value: string): string | null {
       .split("/")
       .map((segment) => decodeURIComponent(segment))
       .join("/");
-    const customOrigin = getConfiguredMediaOrigins().find(
-      (origin) =>
-        origin.hostname === normalizedHost &&
-        !(MEDIA_CDN_HOSTS as readonly string[]).includes(normalizedHost),
-    );
-    if (customOrigin) {
-      if (customOrigin.basePath && decoded.startsWith(`${customOrigin.basePath}/`)) {
-        decoded = decoded.slice(customOrigin.basePath.length + 1);
+    if (!(MEDIA_CDN_HOSTS as readonly string[]).includes(normalizedHost)) {
+      const matchingOrigins = getConfiguredMediaOrigins().filter(
+        (origin) => origin.hostname === normalizedHost,
+      );
+      const matchedOrigin = matchingOrigins.find((origin) => {
+        if (!origin.basePath) return true;
+        return (
+          encoded.startsWith(`${origin.basePath}/`) && decoded.startsWith(`${origin.basePath}/`)
+        );
+      });
+      if (!matchedOrigin) return null;
+      if (matchedOrigin.basePath) {
+        decoded = decoded.slice(matchedOrigin.basePath.length + 1);
       }
       if (readOptionalEnv("S3_FORCE_PATH_STYLE") === "true") {
         const bucket =
           readOptionalEnv("S3_BUCKET_NAME") ||
           readOptionalEnv("R2_BUCKET") ||
           MEDIA_CONSOLIDATED_BUCKET;
+        if (decoded === bucket) return null;
         if (decoded.startsWith(`${bucket}/`)) {
           decoded = decoded.slice(bucket.length + 1);
         }

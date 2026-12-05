@@ -5,8 +5,10 @@ import {
   byokProviderIdSchema,
   type UpdateByokSettingsInput,
   updateByokSettingsSchema,
+  validateSafeByokUrl,
 } from "@repo/shared";
 import { Hono } from "hono";
+import { env } from "../env";
 import {
   deleteByokProviderForUser,
   getByokSettingsForUser,
@@ -24,6 +26,7 @@ export interface ByokRouteStore {
 export interface ByokRouteOptions {
   store?: ByokRouteStore;
   getSession?: typeof getSessionOrMock;
+  isSelfHostMode?: () => boolean;
 }
 
 const defaultStore: ByokRouteStore = {
@@ -32,9 +35,18 @@ const defaultStore: ByokRouteStore = {
   deleteProvider: deleteByokProviderForUser,
 };
 
+function defaultIsSelfHostMode(): boolean {
+  return (
+    process.env.SELF_HOST_MODE === "true" ||
+    process.env.SELF_HOST_MODE === "1" ||
+    env.SELF_HOST_MODE
+  );
+}
+
 export function createByokRoute(options: ByokRouteOptions = {}) {
   const store = options.store ?? defaultStore;
   const getSession = options.getSession ?? getSessionOrMock;
+  const checkSelfHostMode = options.isSelfHostMode ?? defaultIsSelfHostMode;
 
   return new Hono()
     .get("/", async (c) => {
@@ -49,6 +61,25 @@ export function createByokRoute(options: ByokRouteOptions = {}) {
       if (!session) return errors.unauthorized(c);
 
       const body = c.req.valid("json");
+      const baseUrls = [
+        body.apimartBaseUrl,
+        body.anthropicBaseUrl,
+        body.deepseekBaseUrl,
+        body.openaiBaseUrl,
+      ].filter((value): value is string => Boolean(value));
+
+      if (baseUrls.length > 0) {
+        if (!checkSelfHostMode()) {
+          return errors.forbidden(c, "Custom base URLs are only supported in self-host mode");
+        }
+        for (const rawUrl of baseUrls) {
+          const check = validateSafeByokUrl(rawUrl, { allowHttp: false });
+          if (!check.valid) {
+            return errors.badRequest(c, check.reason);
+          }
+        }
+      }
+
       const settings = await store.updateSettings(session.user.id, body);
       return ok(c, settings);
     })

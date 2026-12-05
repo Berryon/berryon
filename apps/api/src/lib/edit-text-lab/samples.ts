@@ -5,12 +5,12 @@ import {
   type EditTextLabSample,
   editTextLabDimensionsSchema,
   editTextLabSampleSchema,
-  MEDIA_CANONICAL_CDN_HOST,
   type NormalizedBoundingBox,
   type NormalizedPolygon,
 } from "@repo/shared";
 import sharp from "sharp";
 import type { IR2Service } from "../../services/types";
+import { mediaCdnUrl } from "../media-url";
 
 const SAMPLE_VERSION = "v1";
 const FIXTURE_ROOT_URL = new URL("../../../fixtures/edit-text-lab/v1/", import.meta.url);
@@ -153,11 +153,6 @@ function sampleKey(sampleId: SampleManifestEntry["sampleId"]): string {
   return `dev/edit-text-lab/${SAMPLE_VERSION}/samples/${sampleId}.png`;
 }
 
-function cdnUrlForKey(key: string): string {
-  const domain = process.env.R2_CDN_DOMAIN || MEDIA_CANONICAL_CDN_HOST;
-  return `https://${domain}/${key}`;
-}
-
 type TrustedFixture = {
   bytes: Buffer;
   sourceSha256: string;
@@ -219,7 +214,7 @@ export async function ensureEditTextLabSamples(
       const key = sampleKey(entry.sampleId);
       const existing = await r2Service.headObject(key);
       const sourceUrl = existingFixtureMatches(existing, fixture)
-        ? cdnUrlForKey(key)
+        ? mediaCdnUrl(key)
         : (
             await r2Service.upload({
               key,

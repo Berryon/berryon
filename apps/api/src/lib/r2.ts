@@ -27,6 +27,7 @@ const PRESIGN_EXPIRATION = 30 * 60; // 30 minutes
  */
 function getR2Config() {
   const s3Endpoint = process.env.S3_ENDPOINT?.trim() || "";
+  const s3PresignEndpoint = process.env.S3_PRESIGN_ENDPOINT?.trim() || "";
   const s3AccessKeyId = process.env.S3_ACCESS_KEY_ID?.trim() || "";
   const s3SecretAccessKey = process.env.S3_SECRET_ACCESS_KEY?.trim() || "";
   const s3BucketName = process.env.S3_BUCKET_NAME?.trim() || "";
@@ -37,10 +38,11 @@ function getR2Config() {
       mode: "s3-compatible" as const,
       accountId: process.env.R2_ACCOUNT_ID || "",
       endpoint: s3Endpoint,
+      presignEndpoint: s3PresignEndpoint || s3Endpoint,
       accessKeyId: s3AccessKeyId || process.env.R2_ACCESS_KEY_ID || "",
       secretAccessKey: s3SecretAccessKey || process.env.R2_SECRET_ACCESS_KEY || "",
       bucketName: s3BucketName || process.env.R2_BUCKET || MEDIA_CONSOLIDATED_BUCKET,
-      region: process.env.S3_REGION?.trim() || "auto",
+      region: process.env.S3_REGION?.trim() || "us-east-1",
       forcePathStyle,
       cdnDomain: process.env.R2_CDN_DOMAIN || MEDIA_CANONICAL_CDN_HOST,
     };
@@ -49,10 +51,12 @@ function getR2Config() {
   const accountId = process.env.R2_ACCOUNT_ID || "";
   const accessKeyId = process.env.R2_ACCESS_KEY_ID || s3AccessKeyId;
   const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY || s3SecretAccessKey;
+  const endpoint = accountId ? `https://${accountId}.r2.cloudflarestorage.com` : "";
   return {
     mode: accountId && accessKeyId && secretAccessKey ? ("r2" as const) : ("unconfigured" as const),
     accountId,
-    endpoint: accountId ? `https://${accountId}.r2.cloudflarestorage.com` : "",
+    endpoint,
+    presignEndpoint: s3PresignEndpoint || endpoint,
     accessKeyId,
     secretAccessKey,
     bucketName: process.env.R2_BUCKET || s3BucketName || MEDIA_CONSOLIDATED_BUCKET,
@@ -85,10 +89,11 @@ export function isR2Configured(): boolean {
 /**
  * Create R2 / S3 client
  */
-function createR2Client(): S3Client {
+function createR2Client(endpointOverride?: string): S3Client {
   const config = getR2Config();
+  const endpoint = endpointOverride || config.endpoint;
 
-  if (!config.endpoint || !config.accessKeyId || !config.secretAccessKey) {
+  if (!endpoint || !config.accessKeyId || !config.secretAccessKey) {
     throw new Error(
       "Object storage is not configured. Set R2_ACCOUNT_ID/R2_ACCESS_KEY_ID/R2_SECRET_ACCESS_KEY or S3_ENDPOINT/S3_ACCESS_KEY_ID/S3_SECRET_ACCESS_KEY.",
     );
@@ -96,7 +101,7 @@ function createR2Client(): S3Client {
 
   return new S3Client({
     region: config.region,
-    endpoint: config.endpoint,
+    endpoint,
     ...(config.forcePathStyle ? { forcePathStyle: true } : {}),
     credentials: {
       accessKeyId: config.accessKeyId,
@@ -105,18 +110,40 @@ function createR2Client(): S3Client {
   });
 }
 
-// Singleton client keyed by configuration so env changes in tests reinitialize cleanly.
+// Singleton clients keyed by configuration so env changes in tests reinitialize cleanly.
 let r2Client: S3Client | null = null;
 let r2ClientConfigKey = "";
+let presignClient: S3Client | null = null;
+let presignClientConfigKey = "";
+
+export function resetR2Clients(): void {
+  r2Client = null;
+  r2ClientConfigKey = "";
+  presignClient = null;
+  presignClientConfigKey = "";
+}
 
 function getR2Client(): S3Client {
   const config = getR2Config();
-  const nextKey = `${config.endpoint}|${config.region}|${config.forcePathStyle}|${config.accessKeyId}`;
+  const nextKey = `${config.endpoint}|${config.region}|${config.forcePathStyle}|${config.accessKeyId}|${config.secretAccessKey}`;
   if (!r2Client || r2ClientConfigKey !== nextKey) {
-    r2Client = createR2Client();
+    r2Client = createR2Client(config.endpoint);
     r2ClientConfigKey = nextKey;
   }
   return r2Client;
+}
+
+function getPresignR2Client(): S3Client {
+  const config = getR2Config();
+  if (!config.presignEndpoint || config.presignEndpoint === config.endpoint) {
+    return getR2Client();
+  }
+  const nextKey = `${config.presignEndpoint}|${config.region}|${config.forcePathStyle}|${config.accessKeyId}|${config.secretAccessKey}`;
+  if (!presignClient || presignClientConfigKey !== nextKey) {
+    presignClient = createR2Client(config.presignEndpoint);
+    presignClientConfigKey = nextKey;
+  }
+  return presignClient;
 }
 
 export interface UploadOptions {
@@ -261,15 +288,22 @@ export async function copyR2Object(sourceKey: string, destinationKey: string): P
  * Generate a signed URL for private access (GET)
  */
 export async function getR2SignedUrl(key: string, expiresIn = PRESIGN_EXPIRATION): Promise<string> {
-  const client = getR2Client();
-  const config = getR2Config();
+  const client = getPresignR2Client();
 
   const command = new GetObjectCommand({
-    Bucket: config.bucketName,
+    Bucket: resolveR2Bucket(key),
     Key: key,
   });
 
   return getSignedUrl(client, command, { expiresIn });
+}
+
+/** Alias for generating a presigned download URL using the presign-capable S3 client. */
+export async function generateDownloadUrl(
+  key: string,
+  expiresIn = PRESIGN_EXPIRATION,
+): Promise<string> {
+  return getR2SignedUrl(key, expiresIn);
 }
 
 export interface PresignedUploadResult {
@@ -289,11 +323,10 @@ export async function generateUploadUrl(
   expiresIn = PRESIGN_EXPIRATION,
   contentLength?: number,
 ): Promise<PresignedUploadResult> {
-  const client = getR2Client();
-  const config = getR2Config();
+  const client = getPresignR2Client();
 
   const command = new PutObjectCommand({
-    Bucket: config.bucketName,
+    Bucket: resolveR2Bucket(key),
     Key: key,
     ContentType: contentType,
     ...(contentLength !== undefined ? { ContentLength: contentLength } : {}),

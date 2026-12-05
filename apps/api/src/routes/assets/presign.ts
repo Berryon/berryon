@@ -6,7 +6,6 @@ import {
   MAX_ASSET_AUDIO_SIZE,
   MAX_ASSET_IMAGE_SIZE,
   MAX_ASSET_VIDEO_SIZE,
-  MEDIA_CANONICAL_CDN_HOST,
 } from "@repo/shared";
 import { and, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
@@ -19,6 +18,7 @@ import {
   LIBRARY_FORBIDDEN_MESSAGE,
   resolveLibraryScope,
 } from "../../lib/library-scope";
+import { mediaCdnUrl } from "../../lib/media-url";
 import { getSessionOrMock } from "../../lib/mock-session";
 import {
   checkRateLimit,
@@ -243,7 +243,6 @@ export const presignRoute = new Hono()
         return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
       }
 
-      const cdnDomain = process.env.R2_CDN_DOMAIN || MEDIA_CANONICAL_CDN_HOST;
       const [asset] = await tx
         .insert(assets)
         .values({
@@ -251,7 +250,7 @@ export const presignRoute = new Hono()
           type: assetType,
           title: filename,
           r2Key: key,
-          r2Url: `https://${cdnDomain}/${key}`,
+          r2Url: mediaCdnUrl(key),
           mimeType: contentType,
           width,
           height,

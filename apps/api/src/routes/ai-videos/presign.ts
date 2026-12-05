@@ -1,4 +1,3 @@
-import { MEDIA_CANONICAL_CDN_HOST } from "@repo/shared";
 /**
  * Presigned Video Upload URL Route
  * POST /ai-videos/presign         - Get presigned URL for direct R2 upload
@@ -14,6 +13,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../../db";
 import { aiImages, projects, user } from "../../db/schema";
+import { mediaCdnUrl } from "../../lib/media-url";
 import { getSessionOrMock } from "../../lib/mock-session";
 import {
   checkRateLimit,
@@ -184,7 +184,6 @@ const presignRoute = new Hono()
         return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
       }
 
-      const cdnDomain = process.env.R2_CDN_DOMAIN || MEDIA_CANONICAL_CDN_HOST;
       const [videoRecord] = await tx
         .insert(aiImages)
         .values({
@@ -194,7 +193,7 @@ const presignRoute = new Hono()
           mediaType: "video",
           originalFileName: filename,
           r2Key: key,
-          r2Url: `https://${cdnDomain}/${key}`,
+          r2Url: mediaCdnUrl(key),
           width,
           height,
           fileSize: head.size,

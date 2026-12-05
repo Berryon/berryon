@@ -1,4 +1,3 @@
-import { MEDIA_CANONICAL_CDN_HOST } from "@repo/shared";
 /**
  * Text-to-speech route
  * POST /api/tts/generate
@@ -24,6 +23,7 @@ import {
 } from "@repo/shared";
 import { Hono } from "hono";
 import { getDb } from "../db";
+import { mediaCdnUrl } from "../lib/media-url";
 import { getSessionOrMock } from "../lib/mock-session";
 import { err, errors, ok } from "../lib/response";
 import {
@@ -405,8 +405,7 @@ export const ttsRoute = new Hono().post(
 
     const extension = ttsAudioExtension(audio.contentType);
     const key = `assets/${userId}/tts-${Date.now()}-${randomUUID().slice(0, 8)}.${extension}`;
-    const cdnDomain = process.env.R2_CDN_DOMAIN || MEDIA_CANONICAL_CDN_HOST;
-    const r2Url = `https://${cdnDomain}/${key}`;
+    const r2Url = mediaCdnUrl(key);
     try {
       await r2Service.upload({
         key,

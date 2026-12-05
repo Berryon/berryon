@@ -66,5 +66,13 @@ describe("media locations", () => {
     expect(
       mediaKeyFromUrl("http://localhost:8080/media/berryon-media/projects/p/images/a.png"),
     ).toBe("projects/p/images/a.png");
+    expect(mediaKeyFromUrl("http://localhost:8080/media/projects/p/images/a.png")).toBe(
+      "projects/p/images/a.png",
+    );
+    expect(mediaKeyFromUrl("http://localhost:8080/api/projects/123")).toBeNull();
+    expect(mediaKeyFromUrl("http://localhost:8080/media")).toBeNull();
+    expect(mediaKeyFromUrl("http://localhost:8080/media/")).toBeNull();
+    expect(mediaKeyFromUrl("http://localhost:8080/media/berryon-media")).toBeNull();
+    expect(mediaKeyFromUrl("http://localhost:8080/media/berryon-media/")).toBeNull();
   });
 });

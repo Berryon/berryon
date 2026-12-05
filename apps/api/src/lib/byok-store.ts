@@ -3,6 +3,7 @@ import {
   type ByokProviderId,
   type ByokProviderStatus,
   type ByokSettingsResponse,
+  isSafeExternalByokUrl,
   type UpdateByokSettingsInput,
 } from "@repo/shared";
 import { and, eq } from "drizzle-orm";
@@ -93,6 +94,10 @@ function extractProviderPatches(
   return patches;
 }
 
+function buildByokAad(userId: string, provider: ByokProviderId): string {
+  return `${userId}:${provider}`;
+}
+
 /** Loads decrypted BYOK overrides for a user; never logs plaintext secrets. */
 export async function getByokOverridesForUser(
   userId: string,
@@ -106,8 +111,15 @@ export async function getByokOverridesForUser(
   let hasAnyOverride = false;
 
   for (const row of rows) {
-    const apiKey = row.encryptedKey ? decryptApiKey(row.encryptedKey) : undefined;
-    const baseUrl = row.baseUrl || undefined;
+    let apiKey: string | undefined;
+    if (row.encryptedKey) {
+      try {
+        apiKey = decryptApiKey(row.encryptedKey, { aad: buildByokAad(userId, row.provider) });
+      } catch {
+        apiKey = undefined;
+      }
+    }
+    const baseUrl = row.baseUrl && isSafeExternalByokUrl(row.baseUrl) ? row.baseUrl : undefined;
     const model = row.model || undefined;
 
     switch (row.provider) {
@@ -149,23 +161,33 @@ export async function getByokSettingsForUser(userId: string): Promise<ByokSettin
   const rows = await db.select().from(userByokKeys).where(eq(userByokKeys.userId, userId));
 
   const byProvider = new Map(rows.map((row) => [row.provider, row]));
+  const selfHost = isSelfHostMode();
 
   const providers: ByokProviderStatus[] = BYOK_PROVIDER_IDS.map((provider) => {
     const row = byProvider.get(provider);
+    let decryptFailed = false;
+    if (row?.encryptedKey) {
+      try {
+        decryptApiKey(row.encryptedKey, { aad: buildByokAad(userId, provider) });
+      } catch {
+        decryptFailed = true;
+      }
+    }
     return {
       provider,
       configuredByUser: Boolean(row?.encryptedKey),
-      configuredByServer: isServerConfigured(provider),
+      configuredByServer: selfHost ? isServerConfigured(provider) : false,
       keyPreview: row?.keyHint ?? null,
       baseUrl: row?.baseUrl ?? null,
       model: row?.model ?? null,
+      ...(decryptFailed ? { decryptFailed: true } : {}),
     };
   });
 
   return {
-    selfHostMode: isSelfHostMode(),
+    selfHostMode: selfHost,
     byokEnabled: isByokEnabled(),
-    storageMode: getStorageMode(),
+    storageMode: selfHost ? getStorageMode() : "unconfigured",
     providers,
   };
 }
@@ -196,7 +218,7 @@ export async function updateByokSettingsForUser(
           nextEncryptedKey = null;
           nextKeyHint = null;
         } else {
-          nextEncryptedKey = encryptApiKey(patch.apiKey);
+          nextEncryptedKey = encryptApiKey(patch.apiKey, { aad: buildByokAad(userId, provider) });
           nextKeyHint = maskApiKey(patch.apiKey);
         }
       }

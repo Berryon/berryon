@@ -1,20 +1,45 @@
 import { PassThrough, Readable } from "node:stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readR2Bytes, uploadToR2 } from "./r2";
+import {
+  generateDownloadUrl,
+  generateUploadUrl,
+  readR2Bytes,
+  resetR2Clients,
+  uploadToR2,
+} from "./r2";
 
-const { send } = vi.hoisted(() => ({ send: vi.fn() }));
+const { send, s3ClientConfigs, getSignedUrlMock } = vi.hoisted(() => ({
+  send: vi.fn(),
+  s3ClientConfigs: [] as Array<Record<string, unknown>>,
+  getSignedUrlMock: vi.fn(async (client: { config?: Record<string, unknown> }) => {
+    const endpoint = String(client?.config?.endpoint ?? "https://signed.example");
+    return `${endpoint.replace(/\/+$/, "")}/signed`;
+  }),
+}));
 
 vi.mock("@aws-sdk/client-s3", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@aws-sdk/client-s3")>()),
   S3Client: class {
+    config: Record<string, unknown>;
     send = send;
+    constructor(config: Record<string, unknown>) {
+      this.config = config;
+      s3ClientConfigs.push(config);
+    }
   },
+}));
+
+vi.mock("@aws-sdk/s3-request-presigner", () => ({
+  getSignedUrl: getSignedUrlMock,
 }));
 
 describe("bounded R2 reads", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     send.mockReset();
+    s3ClientConfigs.length = 0;
+    getSignedUrlMock.mockClear();
+    resetR2Clients();
     vi.stubEnv("R2_ACCOUNT_ID", "unit-account");
     vi.stubEnv("R2_ACCESS_KEY_ID", "unit-access");
     vi.stubEnv("R2_SECRET_ACCESS_KEY", "unit-secret");
@@ -185,5 +210,42 @@ describe("bounded R2 reads", () => {
     });
     await expect(readR2Bytes("uploads/image", 4)).rejects.toBe(reason);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("uses S3_PRESIGN_ENDPOINT and defaults S3_REGION to us-east-1 in S3-compatible mode", async () => {
+    vi.stubEnv("S3_ENDPOINT", "http://minio:9000");
+    vi.stubEnv("S3_PRESIGN_ENDPOINT", "http://localhost:9000");
+    vi.stubEnv("S3_ACCESS_KEY_ID", "minio-key");
+    vi.stubEnv("S3_SECRET_ACCESS_KEY", "minio-secret");
+    vi.stubEnv("S3_BUCKET_NAME", "berryon-media");
+    vi.stubEnv("S3_FORCE_PATH_STYLE", "true");
+    vi.stubEnv("S3_REGION", "");
+    vi.stubEnv("S3_PUBLIC_URL", "http://localhost:8080/media");
+
+    send.mockResolvedValue({});
+    await uploadToR2({
+      key: "projects/p/images/a.png",
+      data: Buffer.from("img"),
+      contentType: "image/png",
+    });
+
+    const uploadRes = await generateUploadUrl("projects/p/images/b.png", "image/png");
+    const downloadUrl = await generateDownloadUrl("projects/p/images/b.png");
+
+    expect(s3ClientConfigs[0]).toMatchObject({
+      endpoint: "http://minio:9000",
+      region: "us-east-1",
+      forcePathStyle: true,
+    });
+    expect(s3ClientConfigs[1]).toMatchObject({
+      endpoint: "http://localhost:9000",
+      region: "us-east-1",
+      forcePathStyle: true,
+    });
+    expect(uploadRes.uploadUrl).toBe("http://localhost:9000/signed");
+    expect(uploadRes.cdnUrl).toBe(
+      "http://localhost:8080/media/berryon-media/projects/p/images/b.png",
+    );
+    expect(downloadUrl).toBe("http://localhost:9000/signed");
   });
 });
