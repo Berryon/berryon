@@ -11,6 +11,7 @@ import chatRoute from "./chat";
 import eventsRoute from "./events";
 import expandScriptRoute from "./expand-script";
 import extractAssetsRoute from "./extract-assets";
+import flowAiRoute from "./flow-ai";
 import generateStoryboardTableRoute from "./generate-storyboard-table";
 import messagesRoute from "./messages";
 import questionsRoute from "./questions";
@@ -27,6 +28,7 @@ const agentRoute = new Hono()
   .route("/events", eventsRoute)
   .route("/messages", messagesRoute)
   .route("/expand-script", expandScriptRoute)
+  .route("/flow", flowAiRoute)
   .route("/generate-storyboard-table", generateStoryboardTableRoute)
   .route("/extract-assets", extractAssetsRoute);
 
