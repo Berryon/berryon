@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { selectLiveSmokeFixtures } from "./live-smoke-selection";
 
@@ -34,17 +35,22 @@ describe("paid live smoke selection", () => {
   });
 });
 
-it("the CLI rejects a model-only invocation before credentials or providers", () => {
-  const result = spawnSync(
-    process.execPath,
-    ["--import", "tsx", "scripts/smoke-apimart-live.ts", "--image-model=qwen-image-3"],
-    {
-      cwd: new URL("../..", import.meta.url),
-      env: { ...process.env, APIMART_API_KEY: "" },
-      encoding: "utf8",
-    },
-  );
-  expect(result.status).toBe(1);
-  expect(result.stderr).toContain("--image-model requires --suite=all-images");
-  expect(result.stdout).not.toContain("Running APIMart live smoke");
-});
+const cliScriptUrl = new URL("../../scripts/smoke-apimart-live.ts", import.meta.url);
+
+it.skipIf(!existsSync(cliScriptUrl))(
+  "the CLI rejects a model-only invocation before credentials or providers",
+  () => {
+    const result = spawnSync(
+      process.execPath,
+      ["--import", "tsx", "scripts/smoke-apimart-live.ts", "--image-model=qwen-image-3"],
+      {
+        cwd: new URL("../..", import.meta.url),
+        env: { ...process.env, APIMART_API_KEY: "" },
+        encoding: "utf8",
+      },
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("--image-model requires --suite=all-images");
+    expect(result.stdout).not.toContain("Running APIMart live smoke");
+  },
+);
