@@ -299,5 +299,8 @@ export default defineConfig(({ command, mode }) => {
           }
         : undefined,
     },
+    preview: {
+      host: "127.0.0.1",
+    },
   };
 });
