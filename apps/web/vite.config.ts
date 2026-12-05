@@ -106,7 +106,8 @@ export default defineConfig(({ command, mode }) => {
     // React Router uses Vite's base for its route manifest as well as HTML assets.
     base: command === "build" ? (assetBase?.href ?? "/") : "/",
     experimental: {
-      // Public files stay on Zeabur; only generated bundles are published to R2.
+      // Public files stay on the production host; only generated bundles are
+      // published to R2.
       renderBuiltUrl: (filename, { type }) => (type === "public" ? `/${filename}` : undefined),
     },
     plugins: [

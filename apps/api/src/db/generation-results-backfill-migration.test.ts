@@ -13,7 +13,7 @@ const migrationStatements = readFileSync(migrationPath, "utf8")
   .filter(Boolean);
 
 const databaseUrl =
-  process.env.TEST_DATABASE_URL || "postgresql://postgres:postgres@localhost:5434/berryon_test";
+  process.env.TEST_DATABASE_URL || "postgresql://postgres:postgres@localhost:5435/berryon_test";
 
 describe("0030 generation task results backfill", () => {
   it("backfills every legacy result shape without overwriting canonical results", async () => {

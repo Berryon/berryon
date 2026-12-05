@@ -15,7 +15,7 @@ concurrency:
 jobs:
   quality-gate:
     if: github.event.pull_request.state == 'open' && !github.event.pull_request.draft
-    runs-on: ${{ fromJSON(vars.CI_RUNNER_LABELS || '["self-hosted", "berryon-ci"]') }}
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LABELS || '["ubuntu-latest"]') }}
     timeout-minutes: 30
     env:
       CI_BASE_SHA: ${{ github.event.pull_request.base.sha }}

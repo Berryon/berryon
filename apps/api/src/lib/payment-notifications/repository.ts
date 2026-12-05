@@ -15,7 +15,7 @@ export type PaymentNotificationDatabase = Pick<
 /**
  * Minimal persistence for the API side of payment notifications: enqueue the outbox row and look
  * it up for runtime dispatch/recovery. Delivery is owned by the Cloudflare payment Workflow; the
- * legacy Worker poller and its Feishu sender were removed in 2026-11.
+ * legacy Worker poller and its team chat sender were removed in 2026-11.
  */
 export class PaymentNotificationRepository {
   constructor(private readonly database: PaymentNotificationDatabase = db) {}

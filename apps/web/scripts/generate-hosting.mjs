@@ -96,7 +96,8 @@ for (const file of fs.globSync("**/*.html", { cwd: clientDirectory })) {
   if (transformed !== html) fs.writeFileSync(url, transformed);
 }
 
-// Page redirects live in _redirects (Zeabur's native extension). Migrated media
+// Page redirects live in _redirects (the production host's native extension).
+// Migrated media
 // redirects belong only in _redirects.caddy: the custom Caddyfile imports that
 // file, preserves query strings, and accepts cross-origin destinations.
 // Dumping hundreds of img.berryon.ai rules into _redirects is redundant and can

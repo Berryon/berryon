@@ -1,17 +1,17 @@
-name: berryon
+name: berryon-oss-dev
 
 services:
   db:
     image: postgres:16-alpine
-    container_name: berryon-db
+    container_name: berryon-oss-db
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: berryon
     ports:
-      - "5434:5432"
+      - "5435:5432"
     volumes:
-      - berryon_db_data:/var/lib/postgresql/data
+      - berryon_oss_db_data:/var/lib/postgresql/data
       - ./scripts/init-test-db.sh:/docker-entrypoint-initdb.d/init-test-db.sh
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
@@ -20,4 +20,4 @@ services:
       retries: 5
 
 volumes:
-  berryon_db_data:
+  berryon_oss_db_data:

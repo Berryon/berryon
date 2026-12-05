@@ -25,7 +25,6 @@ export const WEB_I18N_TESTS = Object.freeze([
   "src/i18n/format.test.ts",
   "src/lib/api-i18n.test.ts",
   "src/lib/locale-preference.test.ts",
-  "src/lib/public-locale.test.ts",
   "src/pages/login-translation.test.ts",
   "marketing/lib/i18n.test.ts",
   "marketing/data/localized-content.test.ts",

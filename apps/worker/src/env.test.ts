@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { validateWorkerEnv } from "./env";
 
 const baseEnv = {
-  DATABASE_URL: "postgresql://localhost:5434/berryon_test",
+  DATABASE_URL: "postgresql://localhost:5435/berryon_test",
   NODE_ENV: "test",
 };
 

@@ -6,8 +6,8 @@
  *
  * `.env` loading is NOT this module's concern. It happens before any app
  * code runs, via the `--import ./src/bootstrap.ts` flag passed to tsx in
- * development. In production, Zeabur populates `process.env` before the
- * Node process starts, so no dotenv is needed at all.
+ * development. In production, the hosting platform populates `process.env`
+ * before the Node process starts, so no dotenv is needed at all.
  *
  * Consumers: just use `env`. Do not wrap or re-parse.
  */

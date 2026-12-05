@@ -19,8 +19,6 @@ COPY patches ./patches
 COPY packages/shared/package.json ./packages/shared/
 COPY packages/generation-core/package.json ./packages/generation-core/
 COPY apps/api/package.json ./apps/api/
-COPY apps/generation-runtime/package.json ./apps/generation-runtime/
-COPY apps/media-processor/package.json ./apps/media-processor/
 COPY apps/web/package.json ./apps/web/
 COPY apps/worker/package.json ./apps/worker/
 

@@ -7,8 +7,6 @@ import { pathToFileURL } from "node:url";
 export const packagePaths = [
   "packages/generation-core",
   "packages/shared",
-  "apps/media-processor",
-  "apps/generation-runtime",
   "apps/api",
   "apps/web",
   "apps/worker",
@@ -16,7 +14,6 @@ export const packagePaths = [
 
 const WEB_ARTIFACT_CHECKS = new Set([
   "scripts/check-domain-artifacts.ts",
-  "scripts/check-public-generators.ts",
 ]);
 const WEB_ARTIFACT_SOURCES = new Set([
   "react-router.config.ts",
@@ -97,8 +94,6 @@ export function classifyChanges(files) {
     for (const [index, pkg] of manifests.entries()) {
       const deps = { ...pkg.dependencies, ...pkg.devDependencies };
       if (packagePaths[index] === "apps/worker") deps["@repo/api"] = "workspace:*";
-      if (packagePaths[index] === "apps/generation-runtime")
-        deps["@repo/media-processor"] = "workspace:*";
       if (
         manifests.some(
           (dependency, depIndex) =>

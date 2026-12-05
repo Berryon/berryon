@@ -135,7 +135,7 @@ export async function startWorker(env: WorkerEnv) {
       })()
     : waitForAbort(controller.signal);
   // Payment notifications are owned by the Cloudflare payment Workflow; the legacy poller and
-  // Feishu sender were removed. This process only claims legacy generation tasks.
+  // its team chat sender were removed. This process only claims legacy generation tasks.
   try {
     await generationLoop;
   } finally {

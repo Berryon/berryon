@@ -60,7 +60,8 @@ import { isSentryConfigured, Sentry } from "./sentry";
 
 // Configure HTTP proxy for Node.js fetch (useful for local development).
 // Runs here, not at file top, so the proxy env vars are read only after
-// bootstrap.ts (in dev) or Zeabur (in prod) has populated process.env.
+// bootstrap.ts (in dev) or the hosting platform (in prod) has populated
+// process.env.
 const proxyUrl =
   process.env.HTTPS_PROXY ||
   process.env.https_proxy ||

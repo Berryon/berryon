@@ -247,7 +247,7 @@ export function getClientIp(headers: Headers): string {
     return cfIp.trim();
   }
 
-  // Zeabur/other platforms may set X-Real-IP
+  // Hosting platforms may set X-Real-IP
   const realIp = headers.get("x-real-ip");
   if (realIp) {
     return realIp.trim();

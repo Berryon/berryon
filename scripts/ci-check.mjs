@@ -18,8 +18,6 @@ import { getWebTestIndex, selectWebTests, WEB_ROUTE_SMOKE_TESTS } from "./web-te
 const VITEST_PACKAGES = new Set([
   "packages/generation-core",
   "packages/shared",
-  "apps/media-processor",
-  "apps/generation-runtime",
   "apps/api",
   "apps/worker",
 ]);
@@ -94,7 +92,6 @@ const WEB_FOCUSED_TEST_MAP = new Map([
   ["src/lib/image-upload-file.ts", ["src/lib/image-upload-file.test.ts"]],
   ["src/lib/marketing-tool-client.ts", ["src/lib/marketing-tool-client.test.ts"]],
   ["src/lib/first-purchase.ts", ["src/lib/first-purchase.test.ts"]],
-  ["scripts/indexnow-submit.ts", ["src/lib/indexnow.test.ts"]],
   [
     "src/stores/use-recharge-store.ts",
     ["src/lib/first-purchase.test.ts", "src/components/common/recharge-dialog-measurement.test.ts"],
@@ -236,55 +233,17 @@ const WEB_FOCUSED_TEST_MAP = new Map([
   ["src/pages/home/home-prompt-panel.tsx", ["src/pages/home/home-prompt-panel.test.ts"]],
   ["src/components/assets/asset-upload.tsx", ["src/components/assets/asset-upload.test.ts"]],
 ]);
-const API_IMAGE_CONTEXT_EVAL_INPUTS = new Set([
-  "apps/api/scripts/agent-image-context-eval-fixtures.ts",
-  "apps/api/scripts/agent-image-context-eval.config.ts",
-  "apps/api/src/routes/agent/agent-image-context-eval.test.ts",
-]);
+const API_IMAGE_CONTEXT_EVAL_INPUTS = new Set();
 // One-off asset/eval scripts only carry generated proof URLs or sample fixtures; a URL-domain
 // pass does not need an API test selection for them.
 const API_NON_PRODUCT_SCRIPT_INPUTS = new Set([
-  "apps/api/scripts/check-apimart-adapter-fixtures.ts",
-  "apps/api/scripts/generate-christmas-photo-proofs.ts",
-  "apps/api/scripts/generate-filter-proofs.ts",
-  "apps/api/scripts/generate-hotel-lobby-proofs.ts",
-  "apps/api/scripts/generate-santa-camera-proofs.ts",
-  "apps/api/scripts/publish-marketing-assets.ts",
-  "apps/api/scripts/publish-web-assets.ts",
   "apps/api/src/routes/explore/explore-test-helpers.ts",
   "apps/api/src/routes/marketing-tools/index.test-helpers.ts",
   "apps/api/src/test/media-fixtures.ts",
   "apps/api/src/test/mocks.ts",
   "apps/api/src/test/moodboard-fixtures.ts",
-  "apps/api/scripts/test-deepseek-mastra.ts",
-  "apps/api/scripts/upload-verify-shots.ts",
 ]);
 const API_FOCUSED_TEST_MAP = new Map([
-  ["scripts/agent-journey-evidence.ts", ["src/routes/agent/agent-journey-evidence.test.ts"]],
-  ["scripts/agent-eval-splits.ts", ["src/routes/agent/agent-eval-splits.test.ts"]],
-  ["scripts/agent-flow-scenarios.ts", ["src/routes/agent/agent-eval-splits.test.ts"]],
-  ["scripts/agent-flow-lark-export.ts", ["src/routes/agent/agent-flow-lark-export.test.ts"]],
-  ["scripts/test-agent-flow.ts", ["src/routes/agent/agent-eval-splits.test.ts"]],
-  [
-    "scripts/backfill-video-covers.ts",
-    [
-      "src/lib/media-cover.test.ts",
-      "src/lib/upload-video-cover.test.ts",
-      "src/lib/backfill-video-cover-selection.test.ts",
-    ],
-  ],
-  ["scripts/generate-dreamcore-proofs.ts", ["src/routes/marketing-tools/internal-prompts.test.ts"]],
-  [
-    "scripts/generate-product-and-restoration-proofs.ts",
-    ["src/routes/marketing-tools/internal-prompts.test.ts"],
-  ],
-  [
-    "scripts/generate-hair-color-proofs.ts",
-    ["src/routes/marketing-tools/internal-prompts.test.ts"],
-  ],
-  ["scripts/generate-dance-proofs.ts", ["src/routes/marketing-tools/index.test.ts"]],
-  ["scripts/migrate-media-bucket.ts", ["src/lib/media-cover.test.ts"]],
-  ["scripts/apply-r2-lifecycle.ts", ["src/lib/media-cover.test.ts"]],
   ...[
     "agent-question-context",
     "agent-question-journey.test-helpers",
@@ -332,19 +291,6 @@ const API_FOCUSED_TEST_MAP = new Map([
     "src/lib/agent-model/mastra-model.ts",
     ["src/routes/agent/mastra-model.test.ts", "src/lib/deepseek-prompt-moderation.test.ts"],
   ],
-  // Source removed in this branch; keep the scope gate focused on the replacement quota specs.
-  ["src/routes/upload-storage-quota.ts", ["src/routes/assets/canvas-quota.test.ts"]],
-  // Removed legacy payment-notification modules: keep the changed-source scope gate focused on
-  // the surviving runtime-dispatch contract instead of requiring tests for deleted files.
-  [
-    "src/lib/payment-notifications/feishu.ts",
-    ["src/lib/payment-notifications/runtime-dispatch.test.ts"],
-  ],
-  [
-    "src/lib/payment-notifications/worker.ts",
-    ["src/lib/payment-notifications/runtime-dispatch.test.ts"],
-  ],
-  ["src/worker.ts", ["src/lib/payment-notifications/runtime-dispatch.test.ts"]],
   ["src/lib/library-scope.ts", ["src/routes/assets/team-scope.test.ts"]],
   ["src/lib/r2.ts", ["src/lib/media-upload-service.test.ts"]],
   ["src/lib/media-resource-access.ts", ["src/lib/media-upload-service.test.ts"]],
@@ -436,22 +382,6 @@ const API_FOCUSED_TEST_MAP = new Map([
   ["src/routes/agent/tool-execution.ts", ["src/routes/agent/emit-action.test.ts"]],
   ["src/lib/generation-task-resubmission.ts", ["src/lib/generation-video-validation.test.ts"]],
   ["src/lib/generation-task-service-helpers.ts", ["src/lib/generation-video-validation.test.ts"]],
-  ["scripts/generate-marketing-assets.ts", ["src/routes/marketing-tools/internal-prompts.test.ts"]],
-  [
-    "scripts/generate-retro-poster-proofs.ts",
-    ["src/routes/marketing-tools/retro-geometric-poster-recipe.test.ts"],
-  ],
-  [
-    "scripts/generate-big-head-photo-proofs.ts",
-    ["src/routes/marketing-tools/big-head-photo-recipe.test.ts"],
-  ],
-  [
-    "scripts/generate-style-pair-proofs.ts",
-    ["src/routes/marketing-tools/internal-prompts.test.ts"],
-  ],
-  ["scripts/pdp-packs/generate.ts", ["src/lib/pdp-pack/prompt.test.ts"]],
-  ["scripts/pdp-packs/qa.ts", ["src/lib/pdp-pack/prompt.test.ts"]],
-  ["scripts/pdp-packs/board.ts", ["src/lib/pdp-pack/board-layout.test.ts"]],
   ["src/lib/pdp-pack/ceramic-dripper.ts", ["src/lib/pdp-pack/prompt.test.ts"]],
   ["src/lib/pdp-pack/packs.ts", ["src/lib/pdp-pack/prompt.test.ts"]],
   [
@@ -464,37 +394,6 @@ const API_FOCUSED_TEST_MAP = new Map([
   [
     "src/routes/marketing-tools/future-art-recipe.ts",
     ["src/routes/marketing-tools/future-art.test.ts"],
-  ],
-  [
-    "scripts/generate-seedream-5-lite-proofs.ts",
-    ["src/routes/marketing-tools/internal-prompts.test.ts"],
-  ],
-  [
-    "scripts/generate-megastructure-proofs.ts",
-    ["src/routes/marketing-tools/internal-prompts.test.ts"],
-  ],
-  [
-    "scripts/generate-megalophobia-pictures-proofs.ts",
-    ["src/routes/marketing-tools/internal-prompts.test.ts"],
-  ],
-  ["scripts/generate-gpt-image-2-6-motion.ts", ["src/routes/marketing-tools/index.test.ts"]],
-  ["scripts/generate-gpt-image-2-6-proofs.ts", ["src/routes/marketing-tools/index.test.ts"]],
-  ["scripts/generate-hotel-lobby-proofs.ts", ["src/routes/marketing-tools/index.test.ts"]],
-  ["scripts/generate-santa-camera-proofs.ts", ["src/routes/marketing-tools/video.test.ts"]],
-  ["scripts/generate-trend-proofs.ts", ["src/routes/marketing-tools/index.test.ts"]],
-  // The live APIMart smoke and the release-notification sender are operator wrappers around
-  // code that already has focused specs; point the scope gate at those specs.
-  [
-    "scripts/smoke-apimart-live.ts",
-    ["src/lib/apimart-image-adapter.test.ts", "src/lib/live-smoke-selection.test.ts"],
-  ],
-  [
-    "scripts/notifications/send-release.ts",
-    [
-      "src/lib/notifications/releases/seedream-5-5.test.ts",
-      "src/lib/notifications/releases/layerize.test.ts",
-      "src/lib/notifications/releases/seedance-2-5-flash.test.ts",
-    ],
   ],
 ]);
 
@@ -655,14 +554,6 @@ export async function discoverRuntimeTests(files) {
 
 function structuralCommands(files, release = false) {
   const commands = [];
-  if (
-    files.some((file) =>
-      /^(?:package\.json|zeabur\.json|zbpack\.(?:api|web)\.json|apps\/api\/Dockerfile|apps\/web\/(?:Caddyfile|package\.json|public\/(?:robots\.txt|_headers|_redirects))|scripts\/(?:check-domain-config|cloudflare-redirect-worker)(?:\.test)?\.(?:ts|mjs|js)|scripts\/cloudflare-redirect-worker\.wrangler\.toml)$/.test(
-        file,
-      ),
-    )
-  )
-    commands.push(["check:domain-config"]);
   if (files.some((file) => file.startsWith("apps/generation-runtime/")))
     commands.push(["check:generation-runtime-boundary"]);
   if (release) return commands;
@@ -676,44 +567,17 @@ function structuralCommands(files, release = false) {
 
 function rootTestCommands(files) {
   const tests = [];
-  if (
-    files.some((file) =>
-      /^scripts\/cloudflare-redirect-worker(?:\.js|\.test\.mjs|\.wrangler\.toml)$/.test(file),
-    )
-  )
-    tests.push("scripts/cloudflare-redirect-worker.test.mjs");
   if (files.some((file) => /^scripts\/check-pnpm-version(?:\.test)?\.ts$/.test(file)))
     tests.push("scripts/check-pnpm-version.test.ts");
   if (
     files.some((file) =>
-      /^(?:scripts\/(?:ci-(?:scope|check)|web-test-selection)(?:\.test)?\.mjs|\.github\/workflows\/(?:quality|nightly-web|visual-evidence)\.yml)$/.test(
+      /^(?:scripts\/(?:ci-(?:scope|check)|web-test-selection)(?:\.test)?\.mjs|\.github\/workflows\/quality\.yml)$/.test(
         file,
       ),
     )
   )
-    tests.push(
-      "scripts/ci-scope.test.mjs",
-      "scripts/ci-check.test.mjs",
-      "scripts/web-test-selection.test.mjs",
-    );
-  if (
-    files.some((file) =>
-      /^(?:scripts\/(?:(?:production-release|publish-production)(?:\.test)?\.(?:mjs|sh)|production-release-(?:cors|workflow)\.test\.mjs|cloudflare-redirect-worker(?:\.js|\.test\.mjs|\.wrangler\.toml))|\.github\/workflows\/publish-production\.yml)$/.test(
-        file,
-      ),
-    )
-  )
-    tests.push("scripts/publish-production.test.mjs");
+    tests.push("scripts/web-test-selection.test.mjs");
   const commands = tests.length ? [["exec", "node", "--test", ...tests]] : [];
-  if (files.some((file) => /^scripts\/check-repo-invariants(?:\.test)?\.ts$/.test(file)))
-    commands.push([
-      "exec",
-      "node",
-      "--import",
-      "tsx",
-      "--test",
-      "scripts/check-repo-invariants.test.ts",
-    ]);
   if (files.some((file) => /^scripts\/check-pr-deletions(?:\.test)?\.ts$/.test(file)))
     commands.push([
       "exec",
@@ -722,22 +586,6 @@ function rootTestCommands(files) {
       "tsx",
       "--test",
       "scripts/check-pr-deletions.test.ts",
-    ]);
-  if (
-    files.some((file) =>
-      /^apps\/api\/(?:scripts\/publish-web-assets(?:\.test)?\.ts|src\/lib\/r2\.ts)$/.test(file),
-    )
-  )
-    commands.push([
-      "--filter",
-      "@repo/api",
-      "exec",
-      "node",
-      "--import",
-      "tsx",
-      "--test",
-      "--test-force-exit",
-      "scripts/publish-web-assets.test.ts",
     ]);
   return commands;
 }
@@ -817,26 +665,6 @@ export function checkCommands(mode, scope, files = [], options = {}) {
   commands.push(...rootTestCommands(files));
   if (scope.migrations) commands.push(["--filter", "@repo/api", "db:migrate:test"]);
   commands.push(...typecheckCommands(scope.packages));
-  if (
-    files.some(
-      (file) =>
-        API_IMAGE_CONTEXT_EVAL_INPUTS.has(file) || file === "apps/api/tsconfig.agent-eval.json",
-    )
-  ) {
-    commands.push(["--filter", "@repo/api", "agent:eval:typecheck"]);
-    // Always filter out paid live cases, even when a caller's environment enables them.
-    commands.push([
-      "--filter",
-      "@repo/api",
-      "exec",
-      "vitest",
-      "run",
-      "--config",
-      "scripts/agent-image-context-eval.config.ts",
-      "--testNamePattern",
-      "image context eval boundary",
-    ]);
-  }
 
   const apiTests = options.apiTests ?? [];
   const runtimeTests = options.runtimeTests ?? [];

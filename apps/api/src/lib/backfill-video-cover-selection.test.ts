@@ -5,7 +5,7 @@ import { selectCoverRows } from "./backfill-video-cover-selection";
 
 // Session-local temporary tables shadow the application tables; no persisted rows are changed.
 const url =
-  process.env.DATABASE_URL || "postgresql://postgres:postgres@localhost:5434/berryon_test";
+  process.env.DATABASE_URL || "postgresql://postgres:postgres@localhost:5435/berryon_test";
 const databaseName = new URL(url).pathname.replace(/^\/+/, "");
 if (!/(?:^|_)test$/.test(databaseName)) {
   throw new Error(`Expected a *_test database, got ${databaseName}`);

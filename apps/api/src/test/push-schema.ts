@@ -17,7 +17,7 @@ const apiRoot = path.resolve(__dirname, "../..");
 const useMigrations = process.argv.includes("--migrations");
 
 const testDbUrl =
-  process.env.TEST_DATABASE_URL || "postgresql://postgres:postgres@localhost:5434/berryon_test";
+  process.env.TEST_DATABASE_URL || "postgresql://postgres:postgres@localhost:5435/berryon_test";
 
 console.log(`[db:push:test] syncing schema to ${maskUrl(testDbUrl)}`);
 
