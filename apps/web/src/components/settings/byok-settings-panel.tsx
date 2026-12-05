@@ -16,13 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError, api } from "@/lib/api";
 
-const ORDERED_PROVIDERS: readonly ByokProviderId[] = [
-  "deepseek",
-  "anthropic",
-  "openai",
-  "apimart",
-  "fal",
-];
+const ORDERED_PROVIDERS: readonly ByokProviderId[] = ["openai", "anthropic", "apimart", "fal"];
 
 const MEDIA_PIPELINE_PROVIDERS = new Set<ByokProviderId>(["apimart", "fal"]);
 
@@ -50,7 +44,7 @@ const PROVIDER_CAPABILITIES: Record<ByokProviderId, ProviderCapabilities> = {
     supportsBaseUrl: true,
     supportsModel: true,
     baseUrlPlaceholder: "https://api.openai.com/v1",
-    modelPlaceholder: "gpt-4o-mini",
+    modelPlaceholder: "gpt-4o",
   },
   apimart: {
     supportsBaseUrl: true,

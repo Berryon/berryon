@@ -24,7 +24,10 @@ const BASE_ENV = {
 };
 
 describe("createMastraModel", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
 
   it.each(["anthropic-messages", "openai-responses", "openai-chat-completions"] as const)(
     "expands pin views in the final %s HTTP payload and redacts rejected requests",
@@ -369,4 +372,92 @@ describe("createMastraModel", () => {
       });
     },
   );
+
+  it("routes OPENAI_API_KEY + OPENAI_BASE_URL='https://api.deepseek.com' + OPENAI_MODEL='deepseek-chat' via /v1/chat/completions", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          id: "completion-openai-compat-1",
+          created: 1,
+          model: "deepseek-chat",
+          choices: [
+            {
+              index: 0,
+              message: { role: "assistant", content: "Ready." },
+              finish_reason: "stop",
+            },
+          ],
+          usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+        }),
+        { headers: { "content-type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const config = createMastraModel("deepseek-v4-flash-vision", {
+      ...BASE_ENV,
+      DEEPSEEK_API_KEY: undefined,
+      OPENAI_API_KEY: "sk-openai-deepseek-test",
+      OPENAI_BASE_URL: "https://api.deepseek.com",
+      OPENAI_MODEL: "deepseek-chat",
+    });
+
+    expect(config.identity).toEqual({
+      provider: "deepseek",
+      protocol: "openai-chat-completions",
+      model: "deepseek-chat",
+    });
+
+    await config.model.doGenerate({
+      prompt: [{ role: "user", content: [{ type: "text", text: "Ping" }] }],
+    });
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("https://api.deepseek.com/v1/chat/completions");
+    const request = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(request.model).toBe("deepseek-chat");
+  });
+
+  it("preserves custom /api/v1 base paths and prioritizes OPENAI_API_KEY in self-host mode", async () => {
+    vi.stubEnv("SELF_HOST_MODE", "true");
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          id: "completion-openrouter-1",
+          created: 1,
+          model: "openai/gpt-4o",
+          choices: [
+            {
+              index: 0,
+              message: { role: "assistant", content: "Ready." },
+              finish_reason: "stop",
+            },
+          ],
+          usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+        }),
+        { headers: { "content-type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const config = createMastraModel("deepseek-v4-flash-vision", {
+      ...BASE_ENV,
+      OPENAI_API_KEY: "sk-openrouter-test",
+      OPENAI_BASE_URL: "https://openrouter.ai/api/v1/",
+      OPENAI_MODEL: "openai/gpt-4o",
+    });
+
+    expect(config.identity).toEqual({
+      provider: "openai-compatible",
+      protocol: "openai-chat-completions",
+      model: "openai/gpt-4o",
+    });
+
+    await config.model.doGenerate({
+      prompt: [{ role: "user", content: [{ type: "text", text: "Ping" }] }],
+    });
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("https://openrouter.ai/api/v1/chat/completions");
+  });
 });

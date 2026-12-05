@@ -52,7 +52,7 @@
 
 ### 3. BYOK 自带密钥与本地存储状态
 
-在设置面板保存个人密钥（**DeepSeek**、**Anthropic / MiniMax**、**OpenAI 兼容端点**、**APIMart**、**fal.ai**），服务端采用 **AES-256-GCM** 加密落盘。用户级 BYOK 会优先覆盖 `.env.selfhost` 服务端默认配置，界面同步展示 **Self-Host Mode** 与 **S3 / RustFS** 状态。
+在设置面板的 4 个精简配置卡片中保存个人密钥——**OpenAI 兼容协议**（OpenAI、DeepSeek、OpenRouter、Ollama）、**Anthropic 兼容协议**（Claude、MiniMax）、**APIMart** 与 **fal.ai**，服务端采用 **AES-256-GCM** 加密落盘。用户级 BYOK 会优先覆盖 `.env.selfhost` 服务端默认配置，界面同步展示 **Self-Host Mode** 与 **S3 / RustFS** 状态。
 
 ![本地 Docker 开源版中的 BYOK 设置面板](../assets/oss/selfhost-byok-settings.png)
 
@@ -104,7 +104,9 @@ Berryon 基于 **pnpm workspaces** 与 **Turborepo** 构建，Docker Compose 自
 ### 环境准备
 
 - **Docker Engine** 与 **Docker Compose v2**（`docker compose version`）
-- 至少配置 1 个对话规划 LLM Key（`ANTHROPIC_API_KEY` / MiniMax、`DEEPSEEK_API_KEY` 或 `OPENAI_API_KEY`）以及至少 1 个生图/生视频供应方 Key（推荐 `APIMART_API_KEY` 或 `FAL_KEY`）
+- **极简双密钥配置（1 个媒体密钥 + 1 个 LLM 密钥即可启动）**：
+  - **媒体生成（二选一）**：`APIMART_API_KEY` *（主推）* **或** `FAL_KEY`（两者同时配置时，Berryon 优先使用 APIMart）
+  - **Agent 与 Flow LLM（二选一）**：**OpenAI 兼容协议**（`OPENAI_API_KEY` + `OPENAI_BASE_URL` + `OPENAI_MODEL`，支持 DeepSeek、OpenAI、OpenRouter、Ollama）**或** **Anthropic 兼容协议**（`ANTHROPIC_API_KEY` + `ANTHROPIC_BASE_URL` + `ANTHROPIC_MODEL`，支持 Claude、MiniMax）
 
 ### 1. 克隆仓库并配置环境变量
 
@@ -114,7 +116,7 @@ cd berryon
 cp .env.selfhost.example .env.selfhost
 ```
 
-编辑 `.env.selfhost`，填入安全密钥与上游 API Key：
+编辑 `.env.selfhost`，填入安全密钥与极简媒体 + LLM API Key：
 
 ```bash
 # 必填安全与对象存储密钥
@@ -124,16 +126,20 @@ BYOK_ENCRYPTION_KEY=$(openssl rand -hex 32)
 S3_ACCESS_KEY_ID=berryon-s3-admin
 S3_SECRET_ACCESS_KEY=change-me-strong-s3-secret
 
-# LLM 密钥（驱动无限画布 Agent 与 Flow Agent）
-DEEPSEEK_API_KEY=sk-...
-# 或配置 Anthropic / MiniMax 兼容端点：
+# 第一步：媒体生成供应商密钥（二选一；同时配置时优先 APIMart）
+APIMART_API_KEY=sk-...
+# 或使用 fal.ai：
+# FAL_KEY=...
+
+# 第二步：Agent 与 Flow LLM 密钥（两种协议二选一）
+# 方案一：OpenAI 兼容协议（以 DeepSeek 为推荐示例，亦支持 OpenAI / OpenRouter / Ollama）
+OPENAI_API_KEY=sk-...
+OPENAI_BASE_URL=https://api.deepseek.com
+OPENAI_MODEL=deepseek-chat
+# 方案二：Anthropic 兼容协议（Claude / MiniMax）
 # ANTHROPIC_API_KEY=sk-ant-...
 # ANTHROPIC_BASE_URL=https://api.anthropic.com
 # ANTHROPIC_MODEL=claude-sonnet-4-6
-
-# 媒体生成供应商密钥
-APIMART_API_KEY=sk-...
-FAL_KEY=...
 ```
 
 > **提示**：当 `TURNSTILE_SITE_KEY` 与 `RESEND_API_KEY` 留空时，自托管 API 会直接在日志中打印 6 位邮箱验证码，无需外网域名或邮件服务即可立即可用。
@@ -173,8 +179,8 @@ pnpm dev:worker         # 启动本地生成任务 Worker
 
 | 类别 | 支持供应商 | 说明 |
 | :--- | :--- | :--- |
-| **设计 Agent 与 Flow AI (LLM)** | DeepSeek (`deepseek-chat`)、Anthropic (`claude-sonnet-4-6`)、MiniMax (`MiniMax-M3`)、OpenAI 兼容接口 | 自定义 Base URL 内置 SSRF 校检，拦截内网/私网地址 |
-| **图像与视频生成** | **APIMart** *（主推）*、**fal.ai** *（补充 / 专项模型）* | 支持文生图、图生图编辑、图层拆解、超分、抠图、图生视频、文生视频与音频 |
+| **设计 Agent 与 Flow AI (LLM)** | **OpenAI 兼容协议**（`OPENAI_API_KEY`：DeepSeek `https://api.deepseek.com` / `deepseek-chat`、OpenAI `gpt-4o`、OpenRouter、Ollama）**或** **Anthropic 兼容协议**（`ANTHROPIC_API_KEY`：Claude `claude-sonnet-4-6`、MiniMax `MiniMax-M3`） | 任选其一即可；自定义 Base URL 内置 SSRF 校验，拦截内网/私网地址 |
+| **图像与视频生成** | **APIMart** **或** **fal.ai** *（同时配置时优先使用 APIMart）* | 支持文生图、图生图编辑、图层拆解、超分、抠图、图生视频、文生视频与音频 |
 | **对象存储** | **RustFS 1.0.7** *（Docker 默认自带）*、AWS S3、Cloudflare R2 | 支持任何 S3 兼容存储桶（通过 `S3_ENDPOINT` 与 `S3_PRESIGN_ENDPOINT` 配置） |
 
 ---

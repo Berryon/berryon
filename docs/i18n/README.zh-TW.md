@@ -52,7 +52,7 @@
 
 ### 3. BYOK 自帶金鑰與儲存可見性
 
-於設定面板儲存在靜態狀態下經 **AES-256-GCM** 加密的個人金鑰（**DeepSeek**、**Anthropic / MiniMax**、**OpenAI 相容端點**、**APIMart**、**fal.ai**）。使用者金鑰會優先覆寫 `.env.selfhost` 伺服器預設值，介面同步標示 **Self-Host Mode** 與 **S3 / RustFS** 狀態。
+於設定面板的 4 張精簡卡片儲存個人金鑰——**OpenAI 相容協定**（OpenAI、DeepSeek、OpenRouter、Ollama）、**Anthropic 相容協定**（Claude、MiniMax）、**APIMart** 與 **fal.ai**，靜態狀態下皆經 **AES-256-GCM** 加密保存。使用者金鑰會優先覆寫 `.env.selfhost` 伺服器預設值，介面同步標示 **Self-Host Mode** 與 **S3 / RustFS** 狀態。
 
 ![本地 Docker 開源版中的 BYOK 設定面板](../assets/oss/selfhost-byok-settings.png)
 
@@ -104,7 +104,9 @@ Berryon 採用 **pnpm workspaces** 與 **Turborepo** 建置，Docker Compose 自
 ### 前置需求
 
 - **Docker Engine** 與 **Docker Compose v2**（`docker compose version`）
-- 至少一組 LLM 規劃金鑰（`ANTHROPIC_API_KEY` / MiniMax、`DEEPSEEK_API_KEY` 或 `OPENAI_API_KEY`）與至少一組媒體生成金鑰（建議 `APIMART_API_KEY` 或 `FAL_KEY`）
+- **極簡雙金鑰配置（1 組媒體金鑰 + 1 組 LLM 金鑰即可啟動）**：
+  - **媒體生成（二選一）**：`APIMART_API_KEY` *（主力推薦）* **或** `FAL_KEY`（同時設定時，Berryon 會優先使用 APIMart）
+  - **Agent 與 Flow LLM（二選一）**：**OpenAI 相容協定**（`OPENAI_API_KEY` + `OPENAI_BASE_URL` + `OPENAI_MODEL`，支援 DeepSeek、OpenAI、OpenRouter、Ollama）**或** **Anthropic 相容協定**（`ANTHROPIC_API_KEY` + `ANTHROPIC_BASE_URL` + `ANTHROPIC_MODEL`，支援 Claude、MiniMax）
 
 ### 1. 複製專案與設定環境變數
 
@@ -114,7 +116,7 @@ cd berryon
 cp .env.selfhost.example .env.selfhost
 ```
 
-編輯 `.env.selfhost` 並填入安全密鑰與 API Key：
+編輯 `.env.selfhost` 並填入安全密鑰與極簡媒體 + LLM API Key：
 
 ```bash
 # 必填安全與物件儲存密鑰
@@ -124,16 +126,20 @@ BYOK_ENCRYPTION_KEY=$(openssl rand -hex 32)
 S3_ACCESS_KEY_ID=berryon-s3-admin
 S3_SECRET_ACCESS_KEY=change-me-strong-s3-secret
 
-# LLM 金鑰（驅動無限畫布 Agent 與 Flow Agent）
-DEEPSEEK_API_KEY=sk-...
-# 或設定 Anthropic / MiniMax 相容端點：
+# 第一步：媒體生成供應商金鑰（二選一；同時設定時優先 APIMart）
+APIMART_API_KEY=sk-...
+# 或改用 fal.ai：
+# FAL_KEY=...
+
+# 第二步：Agent 與 Flow LLM 金鑰（兩種協定二選一）
+# 選項一：OpenAI 相容協定（以 DeepSeek 為就緒範例，亦支援 OpenAI / OpenRouter / Ollama）
+OPENAI_API_KEY=sk-...
+OPENAI_BASE_URL=https://api.deepseek.com
+OPENAI_MODEL=deepseek-chat
+# 選項二：Anthropic 相容協定（Claude / MiniMax）
 # ANTHROPIC_API_KEY=sk-ant-...
 # ANTHROPIC_BASE_URL=https://api.anthropic.com
 # ANTHROPIC_MODEL=claude-sonnet-4-6
-
-# 媒體生成供應商金鑰
-APIMART_API_KEY=sk-...
-FAL_KEY=...
 ```
 
 > **提示**：保留 `TURNSTILE_SITE_KEY` 與 `RESEND_API_KEY` 為空白時，自託管 API 會直接於容器日誌印出 6 位數登入驗證碼，無須設定網域或外部寄信服務即可立即使用。
@@ -173,8 +179,8 @@ pnpm dev:worker         # 啟動本地生成 Worker
 
 | 類別 | 支援供應商 | 說明 |
 | :--- | :--- | :--- |
-| **設計 Agent 與 Flow AI (LLM)** | DeepSeek (`deepseek-chat`)、Anthropic (`claude-sonnet-4-6`)、MiniMax (`MiniMax-M3`)、OpenAI 相容介面 | 自訂 Base URL 內建 SSRF 驗證，自動封鎖內網／私有 IP |
-| **圖像與影片生成** | **APIMart** *（主力推薦）*、**fal.ai** *（備援／特色模型）* | 支援文生圖、影像編輯、圖層拆解、高畫質放大、去背、圖生影、文生影與音訊 |
+| **設計 Agent 與 Flow AI (LLM)** | **OpenAI 相容協定**（`OPENAI_API_KEY`：DeepSeek `https://api.deepseek.com` / `deepseek-chat`、OpenAI `gpt-4o`、OpenRouter、Ollama）**或** **Anthropic 相容協定**（`ANTHROPIC_API_KEY`：Claude `claude-sonnet-4-6`、MiniMax `MiniMax-M3`） | 任選一種協定即可；自訂 Base URL 內建 SSRF 驗證，自動封鎖內網／私有 IP |
+| **圖像與影片生成** | **APIMart** **或** **fal.ai** *（同時設定時優先使用 APIMart）* | 支援文生圖、影像編輯、圖層拆解、高畫質放大、去背、圖生影、文生影與音訊 |
 | **物件儲存** | **RustFS 1.0.7** *（Docker 預設內建）*、AWS S3、Cloudflare R2 | 透過 `S3_ENDPOINT` 與 `S3_PRESIGN_ENDPOINT` 支援各式 S3 相容儲存服務 |
 
 ---

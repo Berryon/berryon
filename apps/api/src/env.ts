@@ -107,6 +107,10 @@ const envSchema = z
     // OpenAI-compatible DeepSeek endpoint used only by the Agent V2 pilot.
     DEEPSEEK_BASE_URL: optionalUrlEnv,
     DEEPSEEK_MODEL: z.string().default("deepseek-flash"),
+    // OpenAI-compatible LLM configuration (OpenAI, DeepSeek, OpenRouter, Ollama, etc.)
+    OPENAI_API_KEY: optionalStringEnv,
+    OPENAI_BASE_URL: optionalUrlEnv,
+    OPENAI_MODEL: z.preprocess((v) => (v === "" ? undefined : v), z.string().default("gpt-4o")),
     // Beta mode: enables the invite code gate
     BETA_MODE: z
       .string()

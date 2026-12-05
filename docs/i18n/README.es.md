@@ -52,7 +52,7 @@ Describe un brief publicitario multicámara en lenguaje natural y deja que **Flo
 
 ### 3. BYOK (Trae Tu Propia Clave) y Visibilidad de Almacenamiento
 
-Guarda tus claves personales de **DeepSeek**, **Anthropic / MiniMax**, **OpenAI-compatible**, **APIMart** y **fal.ai** cifradas en reposo con **AES-256-GCM** desde Ajustes. Las claves BYOK por usuario anulan la configuración predeterminada de `.env.selfhost`, mientras los indicadores confirman **Self-Host Mode** y **S3 / RustFS**.
+Guarda tus claves personales en 4 tarjetas limpias — **OpenAI-Compatible** (OpenAI, DeepSeek, OpenRouter, Ollama), **Anthropic-Compatible** (Claude, MiniMax), **APIMart** y **fal.ai** — cifradas en reposo con **AES-256-GCM** desde Ajustes. Las claves BYOK por usuario anulan la configuración predeterminada de `.env.selfhost`, mientras los indicadores confirman **Self-Host Mode** y **S3 / RustFS**.
 
 ![Ajustes BYOK de Autoalojamiento en Docker local](../assets/oss/selfhost-byok-settings.png)
 
@@ -104,7 +104,9 @@ Navegador (:8080)
 ### Requisitos Previos
 
 - **Docker Engine** y **Docker Compose v2** (`docker compose version`)
-- Al menos una clave LLM (`ANTHROPIC_API_KEY` / MiniMax, `DEEPSEEK_API_KEY` u `OPENAI_API_KEY`) y al menos una clave de medios (`APIMART_API_KEY` recomendada o `FAL_KEY`)
+- **Configuración mínima de 1 clave multimedia + 1 clave LLM**:
+  - **Medios (elige una)**: `APIMART_API_KEY` *(recomendada)* **O** `FAL_KEY` (si configuras ambas, Berryon prioriza APIMart)
+  - **Agent y Flow LLM (elige uno)**: **OpenAI-Compatible** (`OPENAI_API_KEY` + `OPENAI_BASE_URL` + `OPENAI_MODEL` — DeepSeek, OpenAI, OpenRouter, Ollama) **O** **Anthropic-Compatible** (`ANTHROPIC_API_KEY` + `ANTHROPIC_BASE_URL` + `ANTHROPIC_MODEL` — Claude, MiniMax)
 
 ### 1. Clonar y Configurar Variables de Entorno
 
@@ -114,7 +116,7 @@ cd berryon
 cp .env.selfhost.example .env.selfhost
 ```
 
-Edita `.env.selfhost` y establece tus secretos obligatorios y claves API:
+Edita `.env.selfhost` y establece tus secretos obligatorios y tu configuración mínima de medios + LLM:
 
 ```bash
 # Secretos obligatorios de seguridad y almacenamiento
@@ -124,16 +126,20 @@ BYOK_ENCRYPTION_KEY=$(openssl rand -hex 32)
 S3_ACCESS_KEY_ID=berryon-s3-admin
 S3_SECRET_ACCESS_KEY=change-me-strong-s3-secret
 
-# Claves LLM (para Agente de Diseño y Flow Agent)
-DEEPSEEK_API_KEY=sk-...
-# O endpoint compatible con Anthropic / MiniMax:
+# Paso 1: Generación de Medios (ELIGE UNA — si configuras ambas, APIMart tiene prioridad)
+APIMART_API_KEY=sk-...
+# O usar fal.ai:
+# FAL_KEY=...
+
+# Paso 2: Agent y Flow LLM (ELIGE UNO de los dos protocolos)
+# Opción 1: OpenAI-Compatible (ejemplo listo con DeepSeek; también sirve con OpenAI / OpenRouter / Ollama)
+OPENAI_API_KEY=sk-...
+OPENAI_BASE_URL=https://api.deepseek.com
+OPENAI_MODEL=deepseek-chat
+# Opción 2: Anthropic-Compatible (Claude / MiniMax)
 # ANTHROPIC_API_KEY=sk-ant-...
 # ANTHROPIC_BASE_URL=https://api.anthropic.com
 # ANTHROPIC_MODEL=claude-sonnet-4-6
-
-# Claves de Proveedores Multimedia
-APIMART_API_KEY=sk-...
-FAL_KEY=...
 ```
 
 > **Consejo:** Dejar `TURNSTILE_SITE_KEY` y `RESEND_API_KEY` en blanco habilita el registro del código OTP de 6 dígitos directamente en los logs del contenedor `api`, permitiéndote iniciar sesión sin dominio ni servidor de correo externo.
@@ -173,8 +179,8 @@ pnpm dev:worker         # Inicia worker de generación local
 
 | Categoría | Proveedores | Notas |
 | :--- | :--- | :--- |
-| **Agente de Diseño y Flow AI (LLM)** | DeepSeek (`deepseek-chat`), Anthropic (`claude-sonnet-4-6`), MiniMax (`MiniMax-M3`), endpoints compatibles OpenAI | URLs base personalizadas validadas contra SSRF y rangos IP privados |
-| **Generación de Imagen y Video** | **APIMart** *(principal)*, **fal.ai** *(respaldo / modelos especiales)* | Texto a imagen, edición, descomposición en capas, escalado, recorte de fondo, imagen/texto a video y audio |
+| **Agente de Diseño y Flow AI (LLM)** | **OpenAI-Compatible** (`OPENAI_API_KEY`: DeepSeek `https://api.deepseek.com` / `deepseek-chat`, OpenAI `gpt-4o`, OpenRouter, Ollama) **o** **Anthropic-Compatible** (`ANTHROPIC_API_KEY`: Claude `claude-sonnet-4-6`, MiniMax `MiniMax-M3`) | Elige cualquiera de los dos protocolos; las URLs base personalizadas se validan contra SSRF e IPs privadas |
+| **Generación de Imagen y Video** | **APIMart** **o** **fal.ai** *(APIMart tiene prioridad cuando ambas están configuradas)* | Texto a imagen, edición, descomposición en capas, escalado, recorte de fondo, imagen/texto a video y audio |
 | **Almacenamiento de Objetos** | **RustFS 1.0.7** *(predeterminado en Docker)*, AWS S3, Cloudflare R2 | Cualquier bucket compatible con S3 mediante `S3_ENDPOINT` y `S3_PRESIGN_ENDPOINT` |
 
 ---

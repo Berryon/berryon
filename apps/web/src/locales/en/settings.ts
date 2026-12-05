@@ -207,7 +207,7 @@ export const settings = {
   byok: {
     title: "API Keys (BYOK)",
     description:
-      "Store your own provider API keys encrypted at rest with AES-256-GCM. User keys override server defaults when configured.",
+      "Store your own provider API keys encrypted at rest with AES-256-GCM. User keys override server defaults. For Agent & Node Flow LLM, configure EITHER OpenAI-Compatible (OpenAI, DeepSeek, OpenRouter, Ollama) OR Anthropic-Compatible (Claude, MiniMax). For Media Generation, configure EITHER APIMart OR fal.ai (APIMart takes priority if both are set).",
     modes: {
       selfHost: "Self-Host Mode",
       cloud: "Cloud Mode",
@@ -259,20 +259,24 @@ export const settings = {
         description: "Primary LLM for Flow text generation and workflow planning.",
       },
       anthropic: {
-        name: "Anthropic (Claude)",
-        description: "Claude models or compatible Anthropic Messages endpoints.",
+        name: "Anthropic-Compatible (Claude / MiniMax)",
+        description:
+          "Agent & Node Flow LLM. Configure official Claude or Anthropic Messages endpoints (e.g. MiniMax) instead of OpenAI-Compatible.",
       },
       openai: {
-        name: "OpenAI / OpenAI-Compatible",
-        description: "OpenAI, OpenRouter, vLLM, Ollama, or other Chat Completions APIs.",
+        name: "OpenAI-Compatible (OpenAI / DeepSeek / OpenRouter / Ollama)",
+        description:
+          "Agent & Node Flow LLM. Works with OpenAI, DeepSeek (https://api.deepseek.com, model: deepseek-chat), OpenRouter, or Ollama.",
       },
       apimart: {
         name: "APIMart",
-        description: "Self-host media pipeline image and video generation supplier endpoint.",
+        description:
+          "Self-host image & video generation pipeline. Configure EITHER APIMart OR fal.ai (APIMart takes priority when both are set).",
       },
       fal: {
         name: "fal.ai",
-        description: "Self-host media pipeline fallback image and video generation models.",
+        description:
+          "Self-host image & video generation pipeline. Configure EITHER fal.ai OR APIMart (used as fallback if APIMart is also set).",
       },
     },
   },

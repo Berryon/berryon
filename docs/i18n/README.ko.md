@@ -52,7 +52,7 @@
 
 ### 3. BYOK(사용자 API 키) 및 스토리지 상태 확인
 
-설정 모달에서 **DeepSeek**, **Anthropic / MiniMax**, **OpenAI 호환**, **APIMart**, **fal.ai** API 키를 **AES-256-GCM**으로 암호화 저장할 수 있습니다. 사용자별 BYOK 키는 `.env.selfhost` 서버 기본값을 우선 덮어쓰며, **Self-Host Mode** 및 **S3 / RustFS** 상태를 즉시 확인할 수 있습니다.
+설정 모달의 깔끔한 4개 프로바이더 카드에 **OpenAI 호환**(OpenAI, DeepSeek, OpenRouter, Ollama), **Anthropic 호환**(Claude, MiniMax), **APIMart**, **fal.ai** API 키를 **AES-256-GCM**으로 암호화 저장할 수 있습니다. 사용자별 BYOK 키는 `.env.selfhost` 서버 기본값을 우선 덮어쓰며, **Self-Host Mode** 및 **S3 / RustFS** 상태를 즉시 확인할 수 있습니다.
 
 ![로컬 Docker의 BYOK 설정 모달](../assets/oss/selfhost-byok-settings.png)
 
@@ -104,7 +104,9 @@ Berryon은 **pnpm workspaces**와 **Turborepo** 기반 TypeScript 모노레포�
 ### 사전 준비물
 
 - **Docker Engine** 및 **Docker Compose v2** (`docker compose version`)
-- LLM 키 최소 1개 (`ANTHROPIC_API_KEY` / MiniMax, `DEEPSEEK_API_KEY` 또는 `OPENAI_API_KEY`) + 미디어 생성 키 최소 1개 (`APIMART_API_KEY` 권장 또는 `FAL_KEY`)
+- **최소 1-키 구성 (미디어 키 1개 + LLM 키 1개로 바로 시작)**:
+  - **미디어 생성 (택1)**: `APIMART_API_KEY` *(권장)* **또는** `FAL_KEY` (둘 다 설정 시 APIMart 우선)
+  - **Agent & Flow LLM (택1)**: **OpenAI 호환** (`OPENAI_API_KEY` + `OPENAI_BASE_URL` + `OPENAI_MODEL` — DeepSeek, OpenAI, OpenRouter, Ollama 지원) **또는** **Anthropic 호환** (`ANTHROPIC_API_KEY` + `ANTHROPIC_BASE_URL` + `ANTHROPIC_MODEL` — Claude, MiniMax 지원)
 
 ### 1. 저장소 클론 및 환경 변수 설정
 
@@ -114,7 +116,7 @@ cd berryon
 cp .env.selfhost.example .env.selfhost
 ```
 
-`.env.selfhost` 파일을 열어 보안 키와 AI API 키를 입력합니다.
+`.env.selfhost` 파일을 열어 보안 키와 최소 미디어 + LLM API 키를 입력합니다.
 
 ```bash
 # 필수 보안 및 스토리지 시크릿
@@ -124,16 +126,20 @@ BYOK_ENCRYPTION_KEY=$(openssl rand -hex 32)
 S3_ACCESS_KEY_ID=berryon-s3-admin
 S3_SECRET_ACCESS_KEY=change-me-strong-s3-secret
 
-# LLM 키 (무한 디자인 Agent & Flow Agent용)
-DEEPSEEK_API_KEY=sk-...
-# 또는 Anthropic / MiniMax 호환 엔드포인트:
+# Step 1: 미디어 생성 공급자 키 (택1 — 둘 다 설정 시 APIMart 우선)
+APIMART_API_KEY=sk-...
+# 또는 fal.ai 사용:
+# FAL_KEY=...
+
+# Step 2: Agent & Flow LLM 키 (두 프로토콜 중 택1)
+# 옵션 1: OpenAI 호환 (DeepSeek 바로 사용 예시; OpenAI / OpenRouter / Ollama도 지원)
+OPENAI_API_KEY=sk-...
+OPENAI_BASE_URL=https://api.deepseek.com
+OPENAI_MODEL=deepseek-chat
+# 옵션 2: Anthropic 호환 (Claude / MiniMax)
 # ANTHROPIC_API_KEY=sk-ant-...
 # ANTHROPIC_BASE_URL=https://api.anthropic.com
 # ANTHROPIC_MODEL=claude-sonnet-4-6
-
-# 미디어 생성 공급자 키
-APIMART_API_KEY=sk-...
-FAL_KEY=...
 ```
 
 > **팁**: `TURNSTILE_SITE_KEY`와 `RESEND_API_KEY`를 비워두면 API 로그에 6자리 이메일 OTP 코드가 출력되므로 외부 도메인이나 메일 서버 없이도 바로 로그인할 수 있습니다.
@@ -173,8 +179,8 @@ pnpm dev:worker         # 셀프호스팅 워커 실행
 
 | 분류 | 지원 공급자 | 비고 |
 | :--- | :--- | :--- |
-| **디자인 Agent & Flow AI (LLM)** | DeepSeek (`deepseek-chat`), Anthropic (`claude-sonnet-4-6`), MiniMax (`MiniMax-M3`), OpenAI 호환 엔드포인트 | 사용자 지정 Base URL은 사설/내부 IP 차단 SSRF 검증 적용 |
-| **이미지 및 비디오 생성** | **APIMart** *(기본 권장)*, **fal.ai** *(보조 / 특화 모델)* | T2I, 이미지 편집, 레이어 분해, 업스케일, 배경 제거, I2V, T2V, 오디오 지원 |
+| **디자인 Agent & Flow AI (LLM)** | **OpenAI 호환** (`OPENAI_API_KEY`: DeepSeek `https://api.deepseek.com` / `deepseek-chat`, OpenAI `gpt-4o`, OpenRouter, Ollama) **또는** **Anthropic 호환** (`ANTHROPIC_API_KEY`: Claude `claude-sonnet-4-6`, MiniMax `MiniMax-M3`) | 두 프로토콜 중 택1; 사용자 지정 Base URL은 사설/내부 IP 차단 SSRF 검증 적용 |
+| **이미지 및 비디오 생성** | **APIMart** **또는** **fal.ai** *(둘 다 설정 시 APIMart 우선)* | T2I, 이미지 편집, 레이어 분해, 업스케일, 배경 제거, I2V, T2V, 오디오 지원 |
 | **오브젝트 스토리지** | **RustFS 1.0.7** *(Docker 기본 내장)*, AWS S3, Cloudflare R2 | `S3_ENDPOINT` 및 `S3_PRESIGN_ENDPOINT`를 통해 모든 S3 호환 버킷 연동 |
 
 ---

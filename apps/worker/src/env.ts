@@ -27,6 +27,10 @@ const workerEnvSchema = z.object({
   APIMART_BASE_URL: z.string().url().default("https://api.apimart.ai"),
   // Replicate API token for layer decomposition
   REPLICATE_API_TOKEN: z.string().optional(),
+  // OpenAI-compatible LLM (optional, passed through shared self-host env)
+  OPENAI_API_KEY: optionalStringEnv,
+  OPENAI_BASE_URL: optionalUrlEnv,
+  OPENAI_MODEL: z.preprocess((v) => (v === "" ? undefined : v), z.string().default("gpt-4o")),
   // Cloudflare R2
   R2_ACCOUNT_ID: z.string().optional(),
   R2_ACCESS_KEY_ID: z.string().optional(),

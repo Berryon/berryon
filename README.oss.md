@@ -52,7 +52,7 @@ Describe a multi-shot commercial brief in plain language and let **Flow Agent** 
 
 ### 3. BYOK (Bring Your Own Key) & Storage Visibility
 
-Store personal keys for **DeepSeek**, **Anthropic / MiniMax**, **OpenAI-compatible**, **APIMart**, and **fal.ai** encrypted at rest with **AES-256-GCM** inside Settings. Per-user BYOK keys seamlessly override `.env.selfhost` server defaults, while self-host indicators confirm local **S3 / RustFS** storage.
+Store personal keys across 4 clean provider cards — **OpenAI-Compatible** (OpenAI, DeepSeek, OpenRouter, Ollama), **Anthropic-Compatible** (Claude, MiniMax), **APIMart**, and **fal.ai** — encrypted at rest with **AES-256-GCM** inside Settings. Per-user BYOK keys seamlessly override `.env.selfhost` server defaults, while self-host indicators confirm local **S3 / RustFS** storage.
 
 ![Self-Host BYOK Settings in local Docker](docs/assets/oss/selfhost-byok-settings.png)
 
@@ -104,7 +104,9 @@ Browser (:8080)
 ### Prerequisites
 
 - **Docker Engine** + **Docker Compose v2** (`docker compose version`)
-- At least one upstream LLM key (`ANTHROPIC_API_KEY` / MiniMax, `DEEPSEEK_API_KEY`, or `OPENAI_API_KEY`) and at least one media provider key (`APIMART_API_KEY` recommended, or `FAL_KEY`)
+- **Minimal 1-key Media + 1-key LLM setup**:
+  - **Media (choose one)**: `APIMART_API_KEY` *(recommended)* **OR** `FAL_KEY` (when both are set, Berryon prioritizes APIMart)
+  - **Agent & Flow LLM (choose one)**: **OpenAI-Compatible** (`OPENAI_API_KEY` + `OPENAI_BASE_URL` + `OPENAI_MODEL` — e.g. DeepSeek, OpenAI, OpenRouter, Ollama) **OR** **Anthropic-Compatible** (`ANTHROPIC_API_KEY` + `ANTHROPIC_BASE_URL` + `ANTHROPIC_MODEL` — Claude, MiniMax)
 
 ### 1. Clone & Configure Environment
 
@@ -114,7 +116,7 @@ cd berryon
 cp .env.selfhost.example .env.selfhost
 ```
 
-Open `.env.selfhost` and set required secrets and API keys:
+Open `.env.selfhost` and set required secrets and your minimal 1-key Media + LLM configuration:
 
 ```bash
 # Required Security & Storage Secrets (generate random hex strings)
@@ -124,16 +126,20 @@ BYOK_ENCRYPTION_KEY=$(openssl rand -hex 32)
 S3_ACCESS_KEY_ID=berryon-s3-admin
 S3_SECRET_ACCESS_KEY=change-me-strong-s3-secret
 
-# LLM Keys (for Infinite Design Agent & Flow Agent)
-DEEPSEEK_API_KEY=sk-...
-# Or Anthropic / MiniMax compatible endpoint:
+# Step 1: Media Generation (CHOOSE ONE — if both are set, APIMart takes priority)
+APIMART_API_KEY=sk-...
+# Or use fal.ai:
+# FAL_KEY=...
+
+# Step 2: Agent & Flow LLM (CHOOSE ONE protocol)
+# Option 1: OpenAI-Compatible (ready DeepSeek example; also works with OpenAI/OpenRouter/Ollama)
+OPENAI_API_KEY=sk-...
+OPENAI_BASE_URL=https://api.deepseek.com
+OPENAI_MODEL=deepseek-chat
+# Option 2: Anthropic-Compatible (Claude / MiniMax)
 # ANTHROPIC_API_KEY=sk-ant-...
 # ANTHROPIC_BASE_URL=https://api.anthropic.com
 # ANTHROPIC_MODEL=claude-sonnet-4-6
-
-# Media Provider Keys (for Image & Video Generation)
-APIMART_API_KEY=sk-...
-FAL_KEY=...
 ```
 
 > **Tip:** Leaving `TURNSTILE_SITE_KEY` / `RESEND_API_KEY` blank enables local Self-Host OTP logging directly in `docker compose logs api`, so you can sign in immediately without external DNS or email services.
@@ -173,8 +179,8 @@ pnpm dev:worker         # Start self-host generation worker
 
 | Category | Providers | Notes |
 | :--- | :--- | :--- |
-| **Design Agent & Flow AI (LLM)** | DeepSeek (`deepseek-chat`), Anthropic (`claude-sonnet-4-6`), MiniMax (`MiniMax-M3`), OpenAI-compatible endpoints | Custom base URLs are SSRF-validated against private/internal IP ranges |
-| **Image & Video Generation** | **APIMart** *(primary)*, **fal.ai** *(fallback / specialty models)* | Supports text-to-image, image editing, decompose, upscale, remove background, image/text-to-video, and audio |
+| **Design Agent & Flow AI (LLM)** | **OpenAI-Compatible** (`OPENAI_API_KEY`: DeepSeek `https://api.deepseek.com` / `deepseek-chat`, OpenAI `gpt-4o`, OpenRouter, Ollama) **or** **Anthropic-Compatible** (`ANTHROPIC_API_KEY`: Claude `claude-sonnet-4-6`, MiniMax `MiniMax-M3`) | Choose either protocol; custom base URLs are SSRF-validated against private/internal IP ranges |
+| **Image & Video Generation** | **APIMart** **or** **fal.ai** *(APIMart prioritized when both are set)* | Supports text-to-image, image editing, decompose, upscale, remove background, image/text-to-video, and audio |
 | **Object Storage** | **RustFS 1.0.7** *(default in Docker)*, AWS S3, Cloudflare R2 | Any S3-compatible bucket via `S3_ENDPOINT` & `S3_PRESIGN_ENDPOINT` |
 
 ---

@@ -427,30 +427,40 @@ chatRoute.post("/", async (c) => {
   const byok = await getByokOverridesForUser(session.user.id).catch(() => undefined);
   const byokDeepseekKey = byok?.deepseekApiKey?.trim();
   const byokAnthropicKey = byok?.anthropicApiKey?.trim();
+  const byokOpenaiKey = byok?.openaiApiKey?.trim();
   const effectiveModelEnv = {
     ...env,
     ...(byokDeepseekKey
       ? {
           DEEPSEEK_API_KEY: byokDeepseekKey,
-          DEEPSEEK_BASE_URL: "https://api.deepseek.com",
-          DEEPSEEK_MODEL: "deepseek-chat",
+          DEEPSEEK_BASE_URL: byok?.deepseekBaseUrl?.trim() || "https://api.deepseek.com",
+          DEEPSEEK_MODEL: byok?.deepseekModel?.trim() || "deepseek-chat",
         }
       : {}),
     ...(byokAnthropicKey
       ? {
           ANTHROPIC_API_KEY: byokAnthropicKey,
-          ANTHROPIC_BASE_URL: "https://api.anthropic.com",
-          ANTHROPIC_MODEL: "claude-sonnet-4-6",
+          ANTHROPIC_BASE_URL: byok?.anthropicBaseUrl?.trim() || "https://api.anthropic.com",
+          ANTHROPIC_MODEL: byok?.anthropicModel?.trim() || "claude-sonnet-4-6",
+        }
+      : {}),
+    ...(byokOpenaiKey
+      ? {
+          OPENAI_API_KEY: byokOpenaiKey,
+          OPENAI_BASE_URL: byok?.openaiBaseUrl?.trim() || "https://api.openai.com/v1",
+          OPENAI_MODEL: byok?.openaiModel?.trim() || "gpt-4o",
         }
       : {}),
   };
   if (runtimeSelection.engine === "mastra") {
     let modelChoice = runtimeSelection.model;
-    const hasDeepseek = Boolean(effectiveModelEnv.DEEPSEEK_API_KEY?.trim());
+    const hasOpenAIProtocol = Boolean(
+      effectiveModelEnv.OPENAI_API_KEY?.trim() || effectiveModelEnv.DEEPSEEK_API_KEY?.trim(),
+    );
     const hasAnthropic = Boolean(effectiveModelEnv.ANTHROPIC_API_KEY?.trim());
-    if (modelChoice === "deepseek-v4-flash-vision" && !hasDeepseek && hasAnthropic) {
+    if (modelChoice === "deepseek-v4-flash-vision" && !hasOpenAIProtocol && hasAnthropic) {
       modelChoice = "minimax-m3";
-    } else if (modelChoice === "minimax-m3" && !hasAnthropic && hasDeepseek) {
+    } else if (modelChoice === "minimax-m3" && !hasAnthropic && hasOpenAIProtocol) {
       modelChoice = "deepseek-v4-flash-vision";
     }
     try {
@@ -465,7 +475,7 @@ chatRoute.post("/", async (c) => {
       return errors.serviceUnavailable(
         c,
         modelChoice === "deepseek-v4-flash-vision"
-          ? "DeepSeek Agent is not configured: a non-blank DEEPSEEK_API_KEY is required"
+          ? "Agent LLM is not configured: set OPENAI_API_KEY, DEEPSEEK_API_KEY, or ANTHROPIC_API_KEY"
           : "Selected Agent V2 model is not configured",
       );
     }

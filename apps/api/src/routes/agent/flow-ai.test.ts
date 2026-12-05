@@ -318,6 +318,39 @@ describe("flow-ai routes", () => {
     }
   });
 
+  it("falls back to server OPENAI_API_KEY, OPENAI_BASE_URL, and OPENAI_MODEL when other LLM keys are unset", () => {
+    const prevDeepseekKey = env.DEEPSEEK_API_KEY;
+    const prevAnthropicKey = env.ANTHROPIC_API_KEY;
+    const prevProtocol = env.AGENT_MODEL_PROTOCOL;
+    const prevOpenaiKey = env.OPENAI_API_KEY;
+    const prevOpenaiBase = env.OPENAI_BASE_URL;
+    const prevOpenaiModel = env.OPENAI_MODEL;
+    try {
+      env.DEEPSEEK_API_KEY = undefined;
+      env.ANTHROPIC_API_KEY = undefined;
+      env.AGENT_MODEL_PROTOCOL = "openai-responses";
+      env.OPENAI_API_KEY = undefined;
+      env.OPENAI_BASE_URL = undefined;
+      vi.stubEnv("OPENAI_API_KEY", "sk-openai-server-test");
+      vi.stubEnv("OPENAI_BASE_URL", "https://api.deepseek.com");
+      vi.stubEnv("OPENAI_MODEL", "deepseek-chat");
+
+      expect(resolveFlowLlmTransport()).toEqual({
+        kind: "openai",
+        apiKey: "sk-openai-server-test",
+        baseURL: "https://api.deepseek.com",
+        model: "deepseek-chat",
+      });
+    } finally {
+      env.DEEPSEEK_API_KEY = prevDeepseekKey;
+      env.ANTHROPIC_API_KEY = prevAnthropicKey;
+      env.AGENT_MODEL_PROTOCOL = prevProtocol;
+      env.OPENAI_API_KEY = prevOpenaiKey;
+      env.OPENAI_BASE_URL = prevOpenaiBase;
+      env.OPENAI_MODEL = prevOpenaiModel;
+    }
+  });
+
   it("blocks unsafe custom base URLs for SSRF protection and enforces HTTPS unless self-hosted", async () => {
     const blocked = [
       "ftp://api.openai.com/v1",

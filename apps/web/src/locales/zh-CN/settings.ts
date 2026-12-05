@@ -202,7 +202,8 @@ export const settings = {
   },
   byok: {
     title: "API 密钥 (BYOK)",
-    description: "使用 AES-256-GCM 加密保存你自己的服务商密钥。配置后将优先覆盖服务端默认凭据。",
+    description:
+      "使用 AES-256-GCM 加密保存你自己的服务商密钥，配置后将优先覆盖服务端默认凭据。Agent 与 Node Flow 对话规划只需配置 OpenAI 兼容协议（OpenAI / DeepSeek / OpenRouter / Ollama）或 Anthropic 兼容协议（Claude / MiniMax）中的任意一个；图片与视频生成只需配置 APIMart 或 fal.ai 中的任意一个（同时配置时优先使用 APIMart）。",
     modes: {
       selfHost: "自部署模式",
       cloud: "云端模式",
@@ -253,20 +254,24 @@ export const settings = {
         description: "用于 Flow 文本生成与工作流规划的默认大模型。",
       },
       anthropic: {
-        name: "Anthropic (Claude)",
-        description: "Claude 官方或兼容 Anthropic Messages 协议的代理端点。",
+        name: "Anthropic 兼容协议（Claude / MiniMax）",
+        description:
+          "用于 Agent 与 Node Flow 对话规划（与 OpenAI 兼容协议二选一），支持 Claude 官方或兼容 Anthropic Messages 的端点（如 MiniMax）。",
       },
       openai: {
-        name: "OpenAI / OpenAI 兼容接口",
-        description: "支持 OpenAI、OpenRouter、vLLM、Ollama 等兼容端点。",
+        name: "OpenAI 兼容协议（OpenAI / DeepSeek / OpenRouter / Ollama）",
+        description:
+          "用于 Agent 与 Node Flow 对话规划。支持 OpenAI、DeepSeek（Base URL: https://api.deepseek.com，模型: deepseek-chat）、OpenRouter 或 Ollama。",
       },
       apimart: {
         name: "APIMart",
-        description: "自部署媒体流水线使用的图片与视频生成聚合供应商接口。",
+        description:
+          "自部署图片与视频生成流水线。与 fal.ai 二选一即可；同时配置时优先使用 APIMart。",
       },
       fal: {
         name: "fal.ai",
-        description: "自部署媒体流水线使用的备用图片与视频生成模型接口。",
+        description:
+          "自部署图片与视频生成流水线。可与 APIMart 二选一单独使用，或在同时配置 APIMart 时作为备用。",
       },
     },
   },

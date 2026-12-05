@@ -23,6 +23,7 @@ x-selfhost-api-env: &selfhost-api-env
   ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-4-6}
   OPENAI_API_KEY: ${OPENAI_API_KEY:-}
   OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+  OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o}
   APIMART_API_KEY: ${APIMART_API_KEY:-}
   APIMART_BASE_URL: ${APIMART_BASE_URL:-https://api.apimart.ai}
   FAL_KEY: ${FAL_KEY:-}

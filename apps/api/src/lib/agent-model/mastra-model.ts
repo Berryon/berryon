@@ -2,6 +2,7 @@ import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
 import { wrapLanguageModel } from "ai";
 import { appLogger } from "../logger";
+import { isSelfHostMode } from "../self-host-mode";
 import {
   type AgentImageResolver,
   buildRemoteImageRetryBody,
@@ -14,6 +15,7 @@ export const AGENT_V2_MODELS = ["minimax-m3", "deepseek-v4-flash-vision"] as con
 export type AgentV2Model = (typeof AGENT_V2_MODELS)[number];
 export const DEFAULT_AGENT_V2_MODEL: AgentV2Model = "deepseek-v4-flash-vision";
 const DEFAULT_DEEPSEEK_BASE_URL = "https://api.deepseek.com";
+const DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1";
 const modelLogger = appLogger.child({ component: "agent-model" });
 
 type AnthropicLanguageModel = ReturnType<ReturnType<typeof createAnthropic>["messages"]>;
@@ -32,6 +34,9 @@ export interface MastraModelEnv {
   DEEPSEEK_API_KEY?: string;
   DEEPSEEK_BASE_URL?: string;
   DEEPSEEK_MODEL: string;
+  OPENAI_API_KEY?: string;
+  OPENAI_BASE_URL?: string;
+  OPENAI_MODEL?: string;
 }
 
 export interface MastraModelConfig {
@@ -79,6 +84,9 @@ export function createMastraModel(
   options: MastraModelOptions = {},
 ): MastraModelConfig {
   if (modelChoice === "minimax-m3") return createMiniMaxModel(env, options);
+  if (env.OPENAI_API_KEY?.trim() && (isSelfHostMode() || !env.DEEPSEEK_API_KEY?.trim())) {
+    return createOpenAICompatibleModel(env, options);
+  }
   return createDeepSeekModel(env, options);
 }
 
@@ -107,6 +115,61 @@ function createMiniMaxModel(env: MastraModelEnv, options: MastraModelOptions): M
     },
     model: provider.messages(modelName),
   };
+}
+
+function createOpenAICompatibleModel(
+  env: MastraModelEnv,
+  options: MastraModelOptions,
+): MastraModelConfig {
+  const apiKey = env.OPENAI_API_KEY?.trim();
+  if (!apiKey) {
+    throw new Error("[Agent V2] OpenAI-compatible endpoint requires a non-blank OPENAI_API_KEY");
+  }
+  const baseURL = normalizeOpenAICompatibleBaseURL(env.OPENAI_BASE_URL);
+  const modelName = env.OPENAI_MODEL?.trim() || "gpt-4o";
+  const providerName = resolveOpenAICompatibleProviderName(baseURL);
+  const provider = createOpenAI({
+    apiKey,
+    baseURL,
+    fetch: (input, init) => deepSeekFetch(input, init, options),
+    name: providerName,
+  });
+  const model = provider.chat(modelName);
+  return {
+    identity: {
+      provider: providerName,
+      protocol: "openai-chat-completions",
+      model: modelName,
+    },
+    model: options.resolveImageDataUrl
+      ? wrapLanguageModel({ model, middleware: inlineImageErrorMiddleware })
+      : model,
+  };
+}
+
+function normalizeOpenAICompatibleBaseURL(configuredBaseURL: string | undefined): string {
+  const trimmed = configuredBaseURL?.trim().replace(/\/+$/, "");
+  if (!trimmed) return DEFAULT_OPENAI_BASE_URL;
+  try {
+    const url = new URL(trimmed);
+    if (url.pathname === "" || url.pathname === "/") {
+      return `${url.origin}/v1`;
+    }
+    return trimmed;
+  } catch {
+    return trimmed;
+  }
+}
+
+function resolveOpenAICompatibleProviderName(baseURL: string): string {
+  try {
+    const hostname = new URL(baseURL).hostname.toLowerCase();
+    if (hostname === "api.deepseek.com") return "deepseek";
+    if (hostname === "api.openai.com") return "openai";
+  } catch {
+    // Fall back to generic label for unparseable URLs
+  }
+  return "openai-compatible";
 }
 
 function createDeepSeekModel(env: MastraModelEnv, options: MastraModelOptions): MastraModelConfig {

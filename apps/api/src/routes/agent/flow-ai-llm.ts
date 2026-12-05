@@ -280,7 +280,7 @@ export function resolveFlowLlmTransport(overrides?: FlowLlmCredentials): Resolve
     };
   }
 
-  const openaiKey = process.env.OPENAI_API_KEY?.trim();
+  const openaiKey = env.OPENAI_API_KEY?.trim() || process.env.OPENAI_API_KEY?.trim();
   const deepseekKey = env.DEEPSEEK_API_KEY?.trim();
   const anthropicKey = env.ANTHROPIC_API_KEY?.trim();
 
@@ -315,8 +315,10 @@ export function resolveFlowLlmTransport(overrides?: FlowLlmCredentials): Resolve
     return {
       kind: "openai",
       apiKey: openaiKey,
-      baseURL: process.env.OPENAI_BASE_URL || OFFICIAL_ENDPOINTS.openai.baseURL,
-      model: process.env.OPENAI_MODEL || OFFICIAL_ENDPOINTS.openai.model,
+      baseURL:
+        env.OPENAI_BASE_URL || process.env.OPENAI_BASE_URL || OFFICIAL_ENDPOINTS.openai.baseURL,
+      model:
+        process.env.OPENAI_MODEL?.trim() || env.OPENAI_MODEL || OFFICIAL_ENDPOINTS.openai.model,
     };
   }
 
