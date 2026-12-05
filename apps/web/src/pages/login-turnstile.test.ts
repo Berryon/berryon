@@ -17,20 +17,22 @@ test("initial and resend forms preload and execute the email challenge only on d
   assert.match(source, /sendLoginOtp\(turnstileRef.current, trimmedEmail, "login"\)/);
 });
 
-test("sending without a widget requires a keyless development build", async () => {
+test("sending without a widget requires a keyless development or self-host build", async () => {
   const source = readFileSync(
     resolve(import.meta.dirname, "../components/auth/email-otp-send.ts"),
     "utf8",
   );
-  for (const [dev, key, allowed] of [
-    [true, " ", true],
-    [true, "key", false],
-    [false, "", false],
+  for (const [dev, selfHost, key, allowed] of [
+    [true, false, " ", true],
+    [true, false, "key", false],
+    [false, true, "", true],
+    [false, true, "key", false],
+    [false, false, "", false],
   ] as const) {
     const calls: unknown[] = [];
     const module = { exports: {} as typeof import("../components/auth/email-otp-send") };
     const dependencies: Record<string, unknown> = {
-      "@/env": { env: { VITE_TURNSTILE_SITE_KEY: key } },
+      "@/env": { env: { VITE_TURNSTILE_SITE_KEY: key, VITE_SELF_HOST_MODE: selfHost } },
       "@/lib/auth-client": {
         authClient: {
           emailOtp: {

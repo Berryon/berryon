@@ -10,6 +10,7 @@ import { checkDatabaseHealth, closeDatabase } from "./db";
 import { env } from "./env";
 import { appLogger, getApiLogFilePath } from "./lib/logger";
 import { cleanupAbandonedMediaUploads } from "./lib/media-upload-cleanup";
+import { getSessionOrMock, isMockSessionEnabled } from "./lib/mock-session";
 import { AUTH_IP_LIMIT, GLOBAL_IP_LIMIT } from "./lib/rate-limit";
 import { closeRealtimeBus } from "./lib/realtime-bus";
 import { err, ok } from "./lib/response";
@@ -142,7 +143,18 @@ baseApp.use(
 // Mount Better Auth routes (doesn't need RPC type inference)
 // Using wildcard pattern per Better Auth docs: https://www.better-auth.com/docs/integrations/hono
 baseApp.use("/api/auth/admin/*", createAuthAdminGuard());
-baseApp.on(["POST", "GET"], "/api/auth/*", (c) => {
+baseApp.on(["POST", "GET"], "/api/auth/*", async (c) => {
+  if (c.req.method === "GET" && c.req.path === "/api/auth/get-session" && isMockSessionEnabled()) {
+    const res = await auth.handler(c.req.raw);
+    const data = (await res
+      .clone()
+      .json()
+      .catch(() => null)) as { session?: unknown } | null;
+    if (data?.session) {
+      return res;
+    }
+    return c.json(await getSessionOrMock(c));
+  }
   return auth.handler(c.req.raw);
 });
 

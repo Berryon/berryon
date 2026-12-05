@@ -1,6 +1,6 @@
 # Berryon
 
-> Open-source Dual Canvas AI creative workspace: Infinite Design Canvas + Node Flow Canvas + Built-in AI Agent, with transparent supplier-list Cloud pricing or $0-fee BYOK self-hosting under AGPL-3.0-only.
+> Open-source, self-hostable alternative to Lovart + Libtv: Infinite Design Canvas + Node Flow Canvas + Built-in AI Agent, with transparent supplier-list Cloud pricing or $0-fee BYOK self-hosting under AGPL-3.0-only.
 
 ## Core Architecture
 - **Infinite Design Canvas**: tldraw-based spatial workspace for generating, arranging, masking, layer-separating, and refining images, video, text, and audio.

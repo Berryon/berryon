@@ -14,6 +14,12 @@ const envSchema = z.object({
     .transform((v) => v === "true" || v === "1")
     .optional()
     .prefault("false"),
+  // Self-host deployment flag (enables keyless local/VPC auth and same-origin API)
+  VITE_SELF_HOST_MODE: z
+    .string()
+    .transform((v) => v === "true" || v === "1")
+    .optional()
+    .prefault("false"),
   // Community join URLs
   VITE_DISCORD_URL: z.string().url().optional().default("https://discord.gg/wtGHrbnwUF"),
   VITE_DISCORD_LOGIN_ENABLED: z.preprocess(

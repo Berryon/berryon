@@ -1,6 +1,6 @@
 # Berryon — Complete Technical & Pricing Reference
 
-Berryon is an open-source Dual Canvas AI creative studio operated by DUMBOTECH LTD (London, UK). It combines an Infinite Design Canvas, a Node Flow Canvas, and a built-in AI Agent in one TypeScript monorepo.
+Berryon is an open-source, self-hostable Dual Canvas AI creative studio (an open-source alternative to Lovart + Libtv) operated by DUMBOTECH LTD (London, UK). It combines an Infinite Design Canvas, a Node Flow Canvas, and a built-in AI Agent in one TypeScript monorepo, with transparent supplier-list Cloud pricing or $0-fee BYOK self-hosting under AGPL-3.0-only.
 
 ## 1. Dual Canvas & Agent Architecture
 - **Infinite Design Canvas** (`apps/web`, tldraw): Spatial workspace where generated images, video clips, vector shapes, text, masks, and character reference cards live side by side for art direction and layout.

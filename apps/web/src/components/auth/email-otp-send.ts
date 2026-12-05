@@ -38,7 +38,9 @@ export async function sendLoginOtp(
       }
     }
     if (!token) return { error: { code: "TURNSTILE_INVALID" } };
-  } else if (!(import.meta.env.DEV && !env.VITE_TURNSTILE_SITE_KEY.trim())) {
+  } else if (
+    !((import.meta.env.DEV || env.VITE_SELF_HOST_MODE) && !env.VITE_TURNSTILE_SITE_KEY.trim())
+  ) {
     return { error: { code: "TURNSTILE_UNAVAILABLE" } };
   }
   signal?.throwIfAborted();
