@@ -9,6 +9,7 @@ import {
   type VideoResolution,
 } from "@repo/shared";
 import { EnvHttpProxyAgent, fetch as undiciFetch } from "undici";
+import { resolveUpstreamFalMediaUrl } from "./resolve-upstream-media-url";
 
 const IMAGE_SIZE_PIXELS: Record<string, number> = {
   "0.5K": 512,
@@ -244,6 +245,19 @@ const FAL_ORDINARY_DELEGATED_MODELS = new Set([
   "gpt-image-2.6-sunburst",
 ]);
 
+export function canFalExecuteImageModel(modelId: string): boolean {
+  return modelId in FAL_MODEL_CONFIGS || FAL_ORDINARY_DELEGATED_MODELS.has(modelId);
+}
+
+export function canFalExecuteVideoModel(modelId: string): boolean {
+  return (
+    modelId in FAL_VIDEO_T2V_MAP ||
+    modelId in FAL_VIDEO_I2V_MAP ||
+    modelId in FAL_VIDEO_R2V_MAP ||
+    modelId in FAL_VIDEO_EDIT_MAP
+  );
+}
+
 export function getFalEndpoint(modelId: string): string {
   if (FAL_ORDINARY_DELEGATED_MODELS.has(modelId)) {
     return getFalOrdinaryImageEndpoint(modelId);
@@ -393,10 +407,12 @@ export async function downloadFalFile(url: string, label: string) {
 }
 
 export async function resolveToUrl(image: string): Promise<string> {
-  return mediaReferenceSchema.parse(image);
+  const valid = mediaReferenceSchema.parse(image);
+  return resolveUpstreamFalMediaUrl(valid, "image");
 }
 export async function resolveVideoToUrl(video: string): Promise<string> {
-  return mediaReferenceSchema.parse(video);
+  const valid = mediaReferenceSchema.parse(video);
+  return resolveUpstreamFalMediaUrl(valid, "video");
 }
 
 export function buildFalInput(

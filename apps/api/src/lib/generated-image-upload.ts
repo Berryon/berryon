@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { compositeLogo } from "@repo/media-processor/logo-composition";
 import { extractImageTaskPayload, type LayerMetadata, MAX_UPLOAD_SIZE } from "@repo/shared";
 import type { IR2Service } from "../services/types";
 import { resolveOutputModerationFailure } from "./generation-output-moderation";
 import type { ClaimedTaskExecutionPayload } from "./generation-task-repository";
 import type { GenerateImageResult } from "./generation-types";
+import { compositeLogo } from "./logo-composition";
 import { mediaResourceKey } from "./media-resource-access";
 
 const IMAGE_UPLOAD_CONCURRENCY = 4;

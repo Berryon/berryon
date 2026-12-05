@@ -1,8 +1,8 @@
-import * as imageProcessing from "@repo/media-processor/image-processing";
 import { MAX_UPLOAD_SIZE } from "@repo/shared";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAgentImageResolverCache, resolveAgentImageDataUrl } from "./agent-image-resolver";
+import * as imageProcessing from "./image-processing";
 import { assertMediaResourceAccess } from "./media-resource-access";
 import { readR2Bytes } from "./r2";
 

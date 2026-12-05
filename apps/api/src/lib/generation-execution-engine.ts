@@ -24,6 +24,9 @@ export function resolveGenerationExecutionEngine(input: {
 }
 
 export function getGenerationExecutionEngine(userId: string): GenerationExecutionEngine {
+  if (env.SELF_HOST_MODE || !env.GENERATION_RUNTIME_URL?.trim()) {
+    return "legacy_worker";
+  }
   return resolveGenerationExecutionEngine({
     mode: env.GENERATION_EXECUTION_ENGINE,
     userId,

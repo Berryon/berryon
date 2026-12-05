@@ -1,12 +1,10 @@
 import { createHash } from "node:crypto";
-import { prepareImage } from "@repo/media-processor/image-processing";
 import {
   APIMART_IMAGE_GENERATION_TIMEOUT_MS,
   APIMART_REQUEST_TIMEOUT_MS,
   type DecomposeProcessingMode,
   MAX_UPLOAD_SIZE,
 } from "@repo/shared";
-import { env } from "../env";
 import {
   ApimartApiError,
   ApimartTimeoutError,
@@ -16,6 +14,8 @@ import {
   readTimedResponseBody,
   readTimedResponseJson,
 } from "./apimart-provider-http";
+import { prepareImage } from "./image-processing";
+import { getActiveApimartCredentials } from "./media-byok-context";
 import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry";
 import { uploadToR2 } from "./r2";
 
@@ -216,11 +216,16 @@ function submittedTaskId(value: unknown): string {
   return taskId;
 }
 
-async function pollTask(baseUrl: string, taskId: string, deadlineMs: number): Promise<RecordValue> {
+async function pollTask(
+  baseUrl: string,
+  apiKey: string,
+  taskId: string,
+  deadlineMs: number,
+): Promise<RecordValue> {
   while (Date.now() <= deadlineMs) {
     const json = await requestJson(
       `${baseUrl}/v1/tasks/${encodeURIComponent(taskId)}?language=zh`,
-      { method: "GET", headers: { Authorization: `Bearer ${env.APIMART_API_KEY}` } },
+      { method: "GET", headers: { Authorization: `Bearer ${apiKey}` } },
       deadlineMs,
     );
     if (!isRecord(json) || !isRecord(json.data)) {
@@ -256,11 +261,12 @@ export async function runSeedreamLayerize(params: {
   mode?: DecomposeProcessingMode;
   onProviderRequestId?: (requestId: string) => void;
 }): Promise<SeedreamLayerizeResult> {
-  if (!env.APIMART_API_KEY) {
+  const credentials = getActiveApimartCredentials();
+  if (!credentials.apiKey) {
     throw new Error("APIMART_API_KEY not set — Seedream layer decomposition unavailable");
   }
 
-  const baseUrl = env.APIMART_BASE_URL.replace(/\/+$/, "");
+  const baseUrl = credentials.baseUrl.replace(/\/+$/, "");
   const deadlineMs = Date.now() + APIMART_IMAGE_GENERATION_TIMEOUT_MS;
   const imageUrl = await prepareLayerizeImageUrl(params.imageUrl, deadlineMs);
   const submitted = await requestJson(
@@ -268,7 +274,7 @@ export async function runSeedreamLayerize(params: {
     {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${env.APIMART_API_KEY}`,
+        Authorization: `Bearer ${credentials.apiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(buildSeedreamLayerizeBody({ ...params, imageUrl })),
@@ -278,7 +284,7 @@ export async function runSeedreamLayerize(params: {
   const taskId = submittedTaskId(submitted);
   params.onProviderRequestId?.(taskId);
 
-  const task = await pollTask(baseUrl, taskId, deadlineMs);
+  const task = await pollTask(baseUrl, credentials.apiKey, taskId, deadlineMs);
   const result = isRecord(task.result) ? (task.result as ApimartLayerizeOutput) : {};
   const layers = normalizeSeedreamLayerizeOutput(result);
   if (layers.length === 0) {

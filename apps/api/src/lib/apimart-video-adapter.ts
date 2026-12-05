@@ -26,6 +26,7 @@ import {
 } from "./apimart-video-request";
 import type { EditVideoParams, GenerateVideoParams, GenerateVideoResult } from "./generation-types";
 import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry";
+import { resolveUpstreamImageUrl } from "./resolve-upstream-media-url";
 
 const APIMART_DEFAULT_BASE_URL = "https://api.apimart.ai";
 const DEFAULT_POLL_INTERVAL_MS = 2_000;
@@ -177,7 +178,8 @@ export class ApimartVideoGenerationAdapter {
     return { videoUrl: params.videoUrl, referenceImageUrls };
   }
   private async resolveImageUrl(image: string, _deadlineMs: number): Promise<string> {
-    return mediaReferenceSchema.parse(image);
+    const valid = mediaReferenceSchema.parse(image);
+    return resolveUpstreamImageUrl(valid);
   }
 
   private async submitGeneration(

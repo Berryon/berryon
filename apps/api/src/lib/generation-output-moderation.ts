@@ -1,11 +1,10 @@
-import { normalizeForModeration } from "@repo/media-processor/image-processing";
-
 import {
   callModeration,
   isModerationConfigured,
   isSexualFlagged,
   logModerationUnavailable,
 } from "./apimart-moderation";
+import { normalizeForModeration } from "./image-processing";
 
 export { normalizeForModeration };
 

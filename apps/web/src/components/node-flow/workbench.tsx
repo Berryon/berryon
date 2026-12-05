@@ -124,7 +124,7 @@ export function NodeFlowWorkbench(props: NodeFlowWorkbenchProps) {
           disabled={props.titleSaving}
           onClick={props.onBack}
         >
-          <CdnImage src="/assets/node-flow/app-logo.webp" width={24} height={24} alt="" />
+          <CdnImage src="/assets/logo.webp" width={24} height={24} alt="" />
         </button>
         <span className="nf-workbench-header-divider" />
         <NodeFlowWorkbenchTitle

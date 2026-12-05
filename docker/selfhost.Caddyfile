@@ -25,6 +25,17 @@
     respond 405
   }
 
+  @s3Presigned {
+    path /{$S3_BUCKET_NAME:berryon-media}/*
+    method PUT GET HEAD
+    query X-Amz-Algorithm=*
+  }
+  handle @s3Presigned {
+    reverse_proxy s3:9000 {
+      header_up Host {http.request.hostport}
+    }
+  }
+
   handle {
     root * /usr/share/caddy
     @immutable path /assets/* /fonts/*

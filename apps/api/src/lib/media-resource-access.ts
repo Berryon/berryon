@@ -1,6 +1,7 @@
 import {
   isMediaCdnHost,
   MAX_UPLOAD_SIZE,
+  mediaKeyFromUrl,
   mediaReferenceSchema,
   publicMediaAssets,
 } from "@repo/shared";
@@ -32,15 +33,15 @@ export function mediaResourceKey(value: string): string {
       "GENERATION_INPUT_REUPLOAD_REQUIRED",
     );
   }
-  try {
-    return decodeURIComponent(url.pathname.slice(1));
-  } catch {
+  const key = mediaKeyFromUrl(parsed.data);
+  if (!key) {
     throw new GenerationTaskSubmissionError(
       "Invalid media resource URL",
       400,
       "GENERATION_INPUT_REUPLOAD_REQUIRED",
     );
   }
+  return key;
 }
 
 /** Resolve permission from the official resource pool or persisted ownership/publication. */

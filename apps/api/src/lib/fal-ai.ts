@@ -1,5 +1,3 @@
-import { fal } from "@fal-ai/client";
-import { env } from "../env";
 import {
   buildFalInput,
   buildFalVideoEditRequest,
@@ -25,22 +23,16 @@ import type {
   UpscaleImageParams,
   UpscaleImageResult,
 } from "./generation-types";
+import { getActiveFalApiKey, getFalClient } from "./media-byok-context";
 
 export { expandFalImage } from "./fal-expand-image";
 
-let falInitialized = false;
 export function ensureFalInitialized(): void {
-  if (falInitialized) return;
-  if (!env.FAL_KEY) {
-    throw new Error("fal.ai not configured. Please set FAL_KEY environment variable.");
-  }
-  fal.config({ credentials: env.FAL_KEY });
-  falInitialized = true;
-  console.log("[fal.ai] Client initialized");
+  getFalClient();
 }
 
 export function isFalConfigured(): boolean {
-  return !!env.FAL_KEY;
+  return Boolean(getActiveFalApiKey());
 }
 
 const GENERATE_TIMEOUT_MS = 600_000; // 10 minutes — gpt-image-2 and high-quality models can take 5+ minutes
@@ -106,6 +98,7 @@ export async function generateFalImages(
     params.frameDurationMs,
   );
 
+  const fal = getFalClient();
   const result = await withRetry(
     () =>
       fal.subscribe(endpoint, {
@@ -205,6 +198,7 @@ export async function removeFalBackground(
     imageUrl: imageUrl.slice(0, 80),
   });
 
+  const fal = getFalClient();
   const result = await withRetry(
     () =>
       fal.subscribe(FAL_REMOVE_BG_MODEL, {
@@ -268,6 +262,7 @@ export async function upscaleFalImage(params: UpscaleImageParams): Promise<Upsca
     imageUrl: imageUrl.slice(0, 80),
   });
 
+  const fal = getFalClient();
   const result = await withRetry(
     () =>
       fal.subscribe(FAL_UPSCALE_MODEL, {

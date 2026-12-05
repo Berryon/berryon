@@ -8,6 +8,7 @@ export function buildApimartInpaintBody(request: {
     throw new Error("Inpaint prompt is required");
   }
   for (const value of [request.imageData, request.maskData]) {
+    if (value.startsWith("data:image/")) continue;
     const url = new URL(value);
     if (url.protocol !== "https:" || url.username || url.password) {
       throw new Error("Inpaint inputs must be staged HTTPS images");

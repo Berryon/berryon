@@ -1,6 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { prepareImage } from "@repo/media-processor/image-processing";
-import { compositeLogo } from "@repo/media-processor/logo-composition";
 import { type GenerationTaskMetadata, MAX_UPLOAD_SIZE } from "@repo/shared";
 import { and, eq } from "drizzle-orm";
 import { db } from "../db";
@@ -8,6 +6,8 @@ import { aiImages, generationTasks } from "../db/schema";
 import { resolveOutputModerationFailure } from "./generation-output-moderation";
 import type { GenerateImageTaskRequest } from "./generation-task-pricing";
 import { GenerationTaskSubmissionError } from "./generation-task-service-helpers";
+import { prepareImage } from "./image-processing";
+import { compositeLogo } from "./logo-composition";
 import { assertMediaResourceAccess, mediaResourceKey } from "./media-resource-access";
 import { deleteFromR2, readR2Bytes, uploadToR2 } from "./r2";
 

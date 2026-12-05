@@ -1,10 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import {
-  assertPrintLogo,
-  DeliverableInputError,
-  shapeDeliverableText,
-} from "@repo/media-processor/deliverable-inputs";
-import {
   canUseModelWithPlan,
   type DeliverableBindings,
   type DeliverableQuoteRequest,
@@ -21,6 +16,11 @@ import { and, eq, isNotNull } from "drizzle-orm";
 import { db } from "../../../db";
 import { aiImages, assets, mediaUploads, user } from "../../../db/schema";
 import { env } from "../../../env";
+import {
+  assertPrintLogo,
+  DeliverableInputError,
+  shapeDeliverableText,
+} from "../../../lib/deliverable-inputs";
 import { getCreditsToReserve, getProviderModel } from "../../../lib/generation-task-pricing";
 import {
   assertImageGenerationParameters,

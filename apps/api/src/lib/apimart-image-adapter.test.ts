@@ -1,4 +1,3 @@
-import * as imageProcessing from "@repo/media-processor/image-processing";
 import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -7,6 +6,7 @@ import {
   buildApimartImageGenerationBody,
 } from "./apimart-image-adapter";
 import type { ProviderFetchInit } from "./apimart-provider-http";
+import * as imageProcessing from "./image-processing";
 
 describe("APIMart image adapter", () => {
   it.each(["gpt-image-2.5-flare", "gpt-image-2.5-sunburst"] as const)(

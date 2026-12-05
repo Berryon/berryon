@@ -1,6 +1,6 @@
-import { fal } from "@fal-ai/client";
 import { downloadFalFile, withRetry } from "./fal-ai-utils";
 import type { GenerateVideoResult } from "./generation-types";
+import { getFalClient } from "./media-byok-context";
 
 const VIDEO_GENERATE_TIMEOUT_MS = 1_200_000; // 20 minutes — fal video tasks frequently exceed 10min
 
@@ -22,6 +22,7 @@ export async function subscribeFalVideo(
   label: string,
   onProviderRequestId?: (requestId: string) => void,
 ): Promise<FalVideoResult> {
+  const fal = getFalClient();
   const result = await withRetry(
     () =>
       fal.subscribe(falEndpoint, {

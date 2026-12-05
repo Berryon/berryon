@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { convertInpaintMask, prepareImage } from "@repo/media-processor/image-processing";
 import { MAX_UPLOAD_SIZE } from "@repo/shared";
 import { resolveImageToBuffer } from "./image-buffer";
+import { convertInpaintMask, prepareImage } from "./image-processing";
 import { uploadToR2 } from "./r2";
 
 async function persistPreparedImage(buffer: Buffer, taskId: string, mimeType: string) {

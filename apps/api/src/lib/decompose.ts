@@ -17,10 +17,9 @@
  * layer back in its original position without knowing source pixel sizes.
  */
 
-import { fal } from "@fal-ai/client";
 import type { DecomposeProcessingMode } from "@repo/shared";
 import sharp from "sharp";
-import { env } from "../env";
+import { getFalClient } from "./media-byok-context";
 import { DEFAULT_NUM_LAYERS, runQwenLayered } from "./replicate-decompose-adapter";
 import { runSeedreamLayerize } from "./seedream-layerize-adapter";
 
@@ -32,16 +31,6 @@ const PIPELINE_TIMEOUT_MS = 300_000;
 // has enough pixel density. Aspect ratio is preserved by fal.
 const SEEDVR_ENDPOINT = "fal-ai/seedvr/upscale/image";
 const SEEDVR_TARGET = "1080p";
-
-let falInitialized = false;
-function ensureFalInitialized(): void {
-  if (falInitialized) return;
-  if (!env.FAL_KEY) {
-    throw new Error("FAL_KEY not set — SeedVR upscale unavailable");
-  }
-  fal.config({ credentials: env.FAL_KEY });
-  falInitialized = true;
-}
 
 export interface LayerBoundingBox {
   x: number;
@@ -127,7 +116,7 @@ async function upscaleLayerTo1080p(
   onProviderRequestId?: (requestId: string) => void,
 ): Promise<{ buffer: Buffer; providerRequestId?: string }> {
   try {
-    ensureFalInitialized();
+    const fal = getFalClient();
     const result = await fal.subscribe(SEEDVR_ENDPOINT, {
       input: {
         image_url: layerUrl,

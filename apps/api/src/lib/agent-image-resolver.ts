@@ -1,4 +1,4 @@
-import { prepareImage } from "@repo/media-processor/image-processing";
+import { prepareImage } from "./image-processing";
 import { appLogger } from "./logger";
 import { assertMediaResourceAccess, mediaResourceKey } from "./media-resource-access";
 import { readR2Bytes } from "./r2";

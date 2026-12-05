@@ -1,5 +1,4 @@
 import { buildApimartInpaintBody } from "@repo/generation-core";
-import { prepareImage } from "@repo/media-processor/image-processing";
 import {
   APIMART_IMAGE_GENERATION_TIMEOUT_MS,
   APIMART_REQUEST_TIMEOUT_MS,
@@ -22,6 +21,7 @@ import {
   readTimedResponseBody,
   readTimedResponseJson,
 } from "./apimart-provider-http";
+import { prepareImage } from "./image-processing";
 
 export { ApimartApiError, ApimartTimeoutError } from "./apimart-provider-http";
 
@@ -36,6 +36,7 @@ import type {
   InpaintImageParams,
 } from "./generation-types";
 import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry";
+import { resolveUpstreamImageUrl } from "./resolve-upstream-media-url";
 
 const APIMART_DEFAULT_BASE_URL = "https://api.apimart.ai";
 const DEFAULT_POLL_INTERVAL_MS = 2_000;
@@ -122,6 +123,7 @@ export function canApimartExecuteModel(modelId: string): boolean {
 }
 
 function normalizeImageReference(image: string): string {
+  if (image.startsWith("data:image/")) return image;
   return mediaReferenceSchema.parse(image);
 }
 
@@ -322,10 +324,17 @@ export class ApimartImageGenerationAdapter {
 
   async generateImages(params: GenerateImageParams): Promise<GenerateMultipleImagesResult> {
     const startTime = Date.now();
-    return this.generateSingleRequest(params, startTime);
+    const referenceImages = params.referenceImages?.length
+      ? await Promise.all(params.referenceImages.map(resolveUpstreamImageUrl))
+      : params.referenceImages;
+    return this.generateSingleRequest({ ...params, referenceImages }, startTime);
   }
 
   async inpaintImage(params: InpaintImageParams): Promise<GenerateImageResult> {
+    const [imageData, maskData] = await Promise.all([
+      resolveUpstreamImageUrl(params.imageData),
+      resolveUpstreamImageUrl(params.maskData),
+    ]);
     const result = await this.generateSingleRequest(
       {
         prompt: params.prompt,
@@ -333,7 +342,7 @@ export class ApimartImageGenerationAdapter {
         onProviderRequestId: params.onProviderRequestId,
       },
       Date.now(),
-      buildApimartInpaintBody(params),
+      buildApimartInpaintBody({ ...params, imageData, maskData }),
     );
     return result.images[0];
   }

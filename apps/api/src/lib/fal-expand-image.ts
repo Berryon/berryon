@@ -1,7 +1,4 @@
-import { fal } from "@fal-ai/client";
-import { prepareImage } from "@repo/media-processor/image-processing";
 import sharp from "sharp";
-import { env } from "../env";
 import {
   DEFAULT_EXPAND_MODEL_ID,
   type ExpandMargins,
@@ -13,6 +10,8 @@ import {
 import { downloadFalFile, withRetry } from "./fal-ai-utils";
 import type { ExpandImageParams, GenerateImageResult } from "./generation-types";
 import { resolveImageToBuffer } from "./image-buffer";
+import { prepareImage } from "./image-processing";
+import { getFalClient } from "./media-byok-context";
 
 const EXPAND_TIMEOUT_MS = 600_000;
 const MAX_EXPAND_PIXELS = 17_000_000;
@@ -26,14 +25,8 @@ export interface ActualExpandGeometry {
   offsetY: number;
 }
 
-let falExpandInitialized = false;
 function ensureFalExpandInitialized(): void {
-  if (falExpandInitialized) return;
-  if (!env.FAL_KEY) {
-    throw new Error("fal.ai not configured. Please set FAL_KEY environment variable.");
-  }
-  fal.config({ credentials: env.FAL_KEY });
-  falExpandInitialized = true;
+  getFalClient();
 }
 
 function getScaledGeometry(params: ExpandImageParams, actualWidth: number, actualHeight: number) {
@@ -81,7 +74,7 @@ function getActualExpandMargins(geometry: ActualExpandGeometry): ExpandMargins {
 
 async function uploadBuffer(buffer: Buffer, filename: string, mimeType: string) {
   const file = new File([new Uint8Array(buffer)], filename, { type: mimeType });
-  return fal.storage.upload(file);
+  return getFalClient().storage.upload(file);
 }
 
 async function readExpandSource(params: ExpandImageParams) {
@@ -201,6 +194,7 @@ async function runLegacyExpand(params: ExpandImageParams): Promise<GenerateImage
     targetHeight,
   });
 
+  const fal = getFalClient();
   const result = await withRetry(
     () =>
       fal.subscribe(LEGACY_EXPAND_MODEL_ID, {
@@ -263,6 +257,7 @@ async function runDirectOutpaint(
     margins,
   });
 
+  const fal = getFalClient();
   const result = await withRetry(
     () =>
       fal.subscribe(modelId, {
