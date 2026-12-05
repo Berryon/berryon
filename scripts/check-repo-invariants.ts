@@ -6,8 +6,9 @@
  * `scripts/check-repo-invariants.test.ts`.
  */
 
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export interface InvariantViolation {
@@ -712,7 +713,86 @@ export function checkZhCreditsTerminology(root: string): InvariantViolation[] {
   return violations;
 }
 
-export function checkAllRepoInvariants(root = process.cwd()): InvariantViolation[] {
+// Back-end packages tested with vitest. CI maps a changed `foo.ts` to `foo.test.ts` or
+// `foo-*.test.ts`; without that file it falls back to every spec that imports it, which for a core
+// API module is hundreds of database specs.
+const FOCUSED_TEST_ROOTS = [
+  "apps/api/src/",
+  "apps/generation-runtime/src/",
+  "apps/media-processor/src/",
+  "apps/worker/src/",
+  "packages/generation-core/src/",
+  "packages/shared/src/",
+];
+
+// Declarations and wiring carry no logic of their own to test.
+function needsFocusedTest(relPath: string): boolean {
+  if (!FOCUSED_TEST_ROOTS.some((root) => relPath.startsWith(root))) return false;
+  if (!/\.(?:ts|tsx|mts)$/.test(relPath) || /\.test\.(?:ts|tsx|mts)$/.test(relPath)) return false;
+  const name = basename(relPath);
+  if (name.endsWith(".d.ts") || /^(?:index|types)\.(?:ts|tsx|mts)$/.test(name)) return false;
+  if (/(?:^|\/)(?:test|__tests__|fixtures)\//.test(relPath)) return false;
+  if (/\.test-[\w-]+\.(?:ts|tsx|mts)$|(?:test-helpers|test-setup|test-support)/.test(name))
+    return false;
+  if (/(?:^|\/)db\/schema[\w-]*\.ts$/.test(relPath)) return false;
+  return true;
+}
+
+/**
+ * 18. A newly added back-end source file ships with a focused spec beside it (`foo.test.ts`,
+ * `foo-*.test.ts`, or the same in `__tests__/`). Only additions are checked; existing files are not.
+ */
+export function checkNewSourcesHaveFocusedTests(
+  root: string,
+  addedFiles: readonly string[],
+): InvariantViolation[] {
+  const violations: InvariantViolation[] = [];
+  for (const file of addedFiles) {
+    if (!needsFocusedTest(file) || !existsSync(join(root, file))) continue;
+    const directory = dirname(file);
+    const stem = basename(file).replace(/\.(?:ts|tsx|mts)$/, "");
+    const hasFocusedTest = [directory, `${directory}/__tests__`].some((candidate) => {
+      const full = join(root, candidate);
+      if (!existsSync(full)) return false;
+      return readdirSync(full).some(
+        (entry) =>
+          /\.test\.(?:ts|tsx|mts)$/.test(entry) &&
+          (entry.startsWith(`${stem}.`) || entry.startsWith(`${stem}-`)),
+      );
+    });
+    if (!hasFocusedTest) {
+      violations.push({
+        rule: "new-source-focused-test",
+        file,
+        message: `new source file needs ${stem}.test.ts beside it; without it CI runs every spec that imports this file`,
+      });
+    }
+  }
+  return violations;
+}
+
+/** Files added since the comparison base: CI_BASE_SHA in CI, otherwise the merge base with origin/main. */
+export function addedFilesSinceBase(root: string): string[] {
+  const git = (args: string[]) =>
+    execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  try {
+    const base =
+      // biome-ignore lint/suspicious/noUndeclaredEnvVars: CI comparison base, read directly as in scripts/ci-check.mjs.
+      process.env.CI_BASE_SHA?.trim() || git(["merge-base", "origin/main", "HEAD"]).trim();
+    if (!base || /^0+$/.test(base)) return [];
+    const tracked = git(["diff", "--name-only", "--no-renames", "--diff-filter=A", "-z", base]);
+    const untracked = git(["ls-files", "--others", "--exclude-standard", "-z"]);
+    return [...new Set(`${tracked}${untracked}`.split("\0").filter(Boolean))];
+  } catch {
+    // No comparison base (shallow clone without origin/main): nothing is known to be new.
+    return [];
+  }
+}
+
+export function checkAllRepoInvariants(
+  root = process.cwd(),
+  addedFiles: readonly string[] = [],
+): InvariantViolation[] {
   return [
     ...checkDrizzleTimestamps(root),
     ...checkDrizzleJournalParity(root),
@@ -731,14 +811,15 @@ export function checkAllRepoInvariants(root = process.cwd()): InvariantViolation
     ...checkPromptCraftAndDocRefs(root),
     ...checkPaywallErrorStatus(root),
     ...checkZhCreditsTerminology(root),
+    ...checkNewSourcesHaveFocusedTests(root, addedFiles),
   ];
 }
 
 function main(): number {
   const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
-  const violations = checkAllRepoInvariants(root);
+  const violations = checkAllRepoInvariants(root, addedFilesSinceBase(root));
   if (violations.length === 0) {
-    console.log("✅ check-repo-invariants: all 17 structural and hygiene checks passed");
+    console.log("✅ check-repo-invariants: all 18 structural and hygiene checks passed");
     return 0;
   }
   console.error(`❌ check-repo-invariants: ${violations.length} violation(s) found:`);

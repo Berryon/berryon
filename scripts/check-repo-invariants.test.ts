@@ -11,6 +11,7 @@ import {
   checkHonoAppTypeChain,
   checkMarketingTokenScope,
   checkMediaProcessorImageBoundary,
+  checkNewSourcesHaveFocusedTests,
   checkNoJsonRepair,
   checkNoVertexAi,
   checkPaywallErrorStatus,
@@ -36,7 +37,7 @@ function writeFixture(root: string, relPath: string, content: string): void {
   writeFileSync(full, content, "utf8");
 }
 
-test("current repository passes all 17 invariant checks", () => {
+test("current repository passes all 18 invariant checks", () => {
   const repoRoot = join(import.meta.dirname, "..");
   assert.deepEqual(checkAllRepoInvariants(repoRoot), []);
 });
@@ -206,4 +207,36 @@ test("checkZhCreditsTerminology ratchets 积分 per zh-CN locale file", (t) => {
     checkZhCreditsTerminology(root).map((v) => v.file),
     ["apps/web/src/locales/zh-CN/new-feature.ts"],
   );
+});
+
+test("checkNewSourcesHaveFocusedTests requires a same-stem spec for new back-end sources only", (t) => {
+  const root = makeTempRepo(t);
+  const files = {
+    "apps/api/src/lib/prompt-policy/nudity.ts": "export const x = 1;",
+    "apps/api/src/lib/covered.ts": "export const x = 1;",
+    "apps/api/src/lib/covered-cases.test.ts": "",
+    "apps/api/src/lib/nested.ts": "export const x = 1;",
+    "apps/api/src/lib/__tests__/nested.test.ts": "",
+    "packages/generation-core/src/content-policy.ts": "export const x = 1;",
+    "apps/api/src/lib/types.ts": "export type X = 1;",
+    "apps/api/src/lib/index.ts": "export {};",
+    "apps/api/src/db/schema-sample.ts": "export const t = 1;",
+    "apps/api/src/routes/agent/journey.test-helpers.ts": "export {};",
+    "apps/web/src/components/new-widget.tsx": "export {};",
+  };
+  for (const [file, content] of Object.entries(files)) writeFixture(root, file, content);
+
+  const violations = checkNewSourcesHaveFocusedTests(root, [
+    ...Object.keys(files),
+    "apps/api/src/lib/deleted-meanwhile.ts",
+  ]);
+  assert.deepEqual(
+    violations.map((v) => [v.rule, v.file]),
+    [
+      ["new-source-focused-test", "apps/api/src/lib/prompt-policy/nudity.ts"],
+      ["new-source-focused-test", "packages/generation-core/src/content-policy.ts"],
+    ],
+  );
+  assert.match(violations[0]?.message ?? "", /nudity\.test\.ts/);
+  assert.deepEqual(checkNewSourcesHaveFocusedTests(root, []), []);
 });

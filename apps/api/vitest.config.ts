@@ -39,6 +39,7 @@ const unitTests = [
   "generation-execution-engine",
   "generation-execution-spec",
   "generation-prompt-policy",
+  "prompt-policy/nudity",
   "deepseek-prompt-moderation",
   "generation-video-validation",
   "provider-retry",
