@@ -302,10 +302,7 @@ routes.
 
 ## Agent System
 
-**Native Skills V1 (implemented; deployment status tracked separately):** See the
-[technical manual](plans/2026-09-13-agent-skills-technical.md) for Mastra-native definitions,
-shared effect recipes, run snapshots, and new-project defaults, and the
-[phased plan](plans/2026-09-13-agent-skills-implementation.md) for verification and delivery status.
+**Native Skills V1:** Mastra-native skill definitions, shared effect recipes, persisted run snapshots, and new-project defaults.
 
 **Backend:** `apps/api/src/routes/agent/`
 **Frontend:** `apps/web/src/lib/agent/`
@@ -401,11 +398,7 @@ tool feedback is correlated by tool-call ID.
 stored with normalized keys. Provider identity is three separate values: actual vendor, protocol,
 and model.
 
-The current lightweight Eval is run with `pnpm agent:eval`; it checks message-envelope behavior,
-exact tool selection, and production Zod input validity without executing DB, SSE, canvas, or paid
-generation side effects. It does not score semantic answer relevance or prove multi-turn execution.
-`pnpm agent:eval:typecheck` keeps its CLI path inside the TypeScript verification boundary. The
-evidence levels and safety gates are defined in [Agent Eval Scope](agent-eval.md).
+Fault-injection and protocol-recovery checks run via `pnpm agent:eval:faults`, verifying message-envelope behavior, exact tool-result correlation, and production Zod input validity without executing database, SSE, canvas, or paid generation side effects.
 
 ### SSE Event Types
 

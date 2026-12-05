@@ -26,9 +26,7 @@ Valid semantic clear verdicts
 skip the sexual dictionary; boolean category flags reject only the current request. Self-reported
 0..1 scores are observations, not rejection thresholds or calibrated accuracy evidence. Both
 services unavailable reaches this dictionary and existing fail-closed behavior; reference/output
-image moderation does not use DeepSeek. PR #596 implementation, merge and deployment are separate
-evidence states. See [prompt policy](../../../../../docs/operations/generation-content-policy.md).
-The broad upstream GFW/religion/geography/advertising lists are not imported.
+image moderation does not use DeepSeek. The broad upstream GFW/religion/geography/advertising lists are not imported.
 
 `multilingual-words.ts` also exports `multilingualSexualStems`, hand-maintained here rather than
 imported: word prefixes that cover the inflected forms of Russian and Ukrainian nudity vocabulary.

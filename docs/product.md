@@ -4,12 +4,7 @@ Berryon is an AI-powered infinite canvas AIGC workspace for designers. Users wor
 
 **Product positioning:** Infinite-canvas AIGC tool for general designers. The canvas is the control surface; multi-model generation and AI Agent are the accelerators. Target: graphic designers, VI designers, brand designers, content designers, and creative professionals who need to generate, compare, organize, and iterate visual assets.
 
-**Product roadmap:** See [`plans/2026-03-09-product-roadmap.md`](plans/2026-03-09-product-roadmap.md) for P0-P3 priorities.
-
-**Agent Skills V1 (implemented; deployment status tracked separately):**
-[`Product manual`](plans/2026-09-13-agent-skills-product.md) defines official effect Skills,
-composer capsules, and Agent-first creation for new projects while preserving existing projects.
-Track implementation separately in the [phased plan](plans/2026-09-13-agent-skills-implementation.md).
+**Agent Skills V1:** Official effect Skills, composer capsules, and Agent-first creation for new projects while preserving existing projects.
 
 ## Core Concepts
 
@@ -37,7 +32,6 @@ The repository now serves public pages and authenticated tools from the same Rea
 `berryon.ai`; the dashboard lives at `/app`. Public pages are prerendered, while account and
 canvas routes remain session-aware and non-indexable. `berryon.ai` and `berryon.ai` are legacy redirect hosts.
 These are repository routing contracts, not a claim that the hosted cutover has been verified.
-See `operations/berryon-ai-domain-migration.md` for separate artifact, live and Search Console checks.
 App layouts: `PublicLayout` for auth pages, `AppLayout` for workspace navigation, and
 `CanvasLayout` for the full-screen editor.
 

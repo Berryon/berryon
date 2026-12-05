@@ -18,13 +18,13 @@ export function checkMarketingAssets(root: string): void {
     assert.ok(!existsSync(path.join(client, src)), `${src}: still in deployment`);
     assert.ok(
       !redirects.includes(`${src} ${asset.url} 301`),
-      `${src}: CDN media must not use Zeabur _redirects`,
+      `${src}: CDN media must not use static _redirects`,
     );
     assert.ok(caddy.includes(`redir ${src} ${asset.url}{legacy_query} 301\n`), src);
   }
   assert.ok(
     !redirects.includes("img.berryon.ai/marketing/seo/"),
-    "Zeabur _redirects must not ingest CDN media rules",
+    "static _redirects must not ingest CDN media rules",
   );
   for (const file of globSync("**/*.html", { cwd: client })) {
     const html = readFileSync(path.join(client, file), "utf8");
