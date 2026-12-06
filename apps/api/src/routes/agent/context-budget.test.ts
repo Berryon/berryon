@@ -1,6 +1,8 @@
 import type { BrandContext } from "@repo/shared";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildContextBudget } from "./context-budget";
+
+vi.mock("../../db", () => ({ db: {} }));
 
 const brandContext: BrandContext = {
   brandName: "Nova Labs",

@@ -23,7 +23,11 @@ function rounded(value: unknown) {
   return typeof value === "number" && Number.isFinite(value) ? Math.round(value) : 0;
 }
 
-function projectImage(shape: SavedRecord, id: string, store: SavedRecord): AgentContextShape {
+export function projectSavedImage(
+  shape: SavedRecord,
+  id: string,
+  store: SavedRecord,
+): AgentContextShape {
   const props = record(shape.props);
   const meta = record(shape.meta);
   const generation = record(meta.generation);
@@ -108,7 +112,7 @@ export function projectQuestionCanvasContext(
     for (const child of children.get(id) ?? []) pending.push(child);
     const hint = hints.get(id);
     if (entry.type === "image") {
-      const image = projectImage(entry, id, store);
+      const image = projectSavedImage(entry, id, store);
       shapes.push(image);
       if (
         hint?.type === "image" &&

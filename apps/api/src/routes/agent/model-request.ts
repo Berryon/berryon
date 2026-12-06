@@ -68,6 +68,7 @@ export function buildAgentSessionRequest(input: BuildAgentSessionRequestInput): 
   contextBudget: ContextBudgetTelemetry;
 } {
   const modelCanvasContext = input.canvasContext;
+  const projectFiles = input.tools.some((tool) => tool.name === "fs_read");
   const dynamicContext = buildBudgetedDynamicSystemBlock(
     modelCanvasContext,
     input.brandContext,
@@ -78,6 +79,7 @@ export function buildAgentSessionRequest(input: BuildAgentSessionRequestInput): 
       moodboardContext: input.moodboardContext,
       referenceImages: input.referenceImages,
       projectMemory: input.projectMemory,
+      projectFiles,
     },
   );
   const request = buildAgentModelSessionRequest({

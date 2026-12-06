@@ -644,3 +644,29 @@ function messageText(content: string | Array<{ type: string; text?: string }>): 
     ? content
     : content.map((block) => block.text ?? "").join("\n");
 }
+
+it("lists the readable project directories in the current message only when the file tools are available", () => {
+  const request = (enabled: boolean) =>
+    buildAgentSessionRequest({
+      tools: enabled
+        ? [
+            {
+              name: "fs_read",
+              parallelSafe: true,
+              description: "Read a project file",
+              inputSchema: { type: "object", properties: {} },
+            },
+          ]
+        : [],
+      chatHistory: [],
+      currentMessage: "What did my project cost?",
+      canvasContext: emptyCanvasContext,
+    }).request;
+  const enabled = request(true);
+  for (const path of ["/canvas/index.md", "/tasks/index.md", "/brand/kit.md", "/memory/project.md"])
+    expect(JSON.stringify(enabled.initialMessages)).toContain(path);
+  // The guidance rides with the directory in the dynamic context; the system block layout is unchanged.
+  expect(JSON.stringify(enabled.initialMessages)).toContain("settled task receipts");
+  expect(enabled.system).toHaveLength(request(false).system.length);
+  expect(JSON.stringify(request(false).initialMessages)).not.toContain("/tasks/index.md");
+});
