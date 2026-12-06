@@ -8,17 +8,20 @@ import {
 
 describe("generation prompt policy", () => {
   it("finishes adversarial separator input within a bounded process timeout", () => {
-    execFileSync(
+    // Time only the policy call: parallel CI workers can make tsx startup alone take seconds,
+    // while catastrophic backtracking on this input would take far longer than the budget.
+    const elapsed = execFileSync(
       process.execPath,
       [
         "--import",
         "tsx",
         "--input-type=module",
         "-e",
-        'import { isGenerationPromptBlocked } from "./generation-prompt-policy.ts"; isGenerationPromptBlocked({ prompt: "p" + "$".repeat(128000) });',
+        'import { isGenerationPromptBlocked } from "./generation-prompt-policy.ts"; const start = performance.now(); isGenerationPromptBlocked({ prompt: "p" + "$".repeat(128000) }); process.stdout.write(String(performance.now() - start));',
       ],
-      { cwd: import.meta.dirname, timeout: 3000 },
+      { cwd: import.meta.dirname, timeout: 30000, encoding: "utf8" },
     );
+    expect(Number(elapsed)).toBeLessThan(1500);
   });
   it.each([
     "pussy",
