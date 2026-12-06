@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluate, run } from "./pr-policy.mjs";
+import { evaluate, parseRecord, resolvePull, run } from "./pr-policy.mjs";
 
 const body =
   "## What changed\nChange wording\n## How verified\n`node --test`\n## Risk\nLow\n## How to revert\nRevert the PR";
@@ -126,7 +126,8 @@ test("renames revoke sign-off and the same bot comment is resolved after relabel
     user: { login: "author" },
     labels: [{ name: label }],
     changed_files: 1,
-    head: { sha: "head-sha" },
+    state: "open",
+    head: { sha: "a".repeat(40), ref: "topic", repo: { id: 2 } },
     html_url: "https://example.test/pr/1",
   };
   const statuses = [];
@@ -159,22 +160,63 @@ test("renames revoke sign-off and the same bot comment is resolved after relabel
     },
     paginate: async (method) => method(),
   };
-  const context = {
-    repo: { owner: "o", repo: "r" },
-    issue: { number: 1 },
-    payload: { action: "synchronize" },
-  };
-  await run(github, context);
+  const repo = { owner: "o", repo: "r" };
+  const source = { head_sha: pr.head.sha, head_branch: "topic", head_repository: { id: 2 } };
+  await run(github, repo, 1, "synchronize", { ...source, head_sha: "stale" });
+  assert.equal(statuses.length, 0);
+  await run(github, repo, 1, "synchronize", source);
   assert.deepEqual(pr.labels, []);
   assert.match(comments[1].body, /high-risk paths/);
   assert.deepEqual(
     statuses.map(({ sha, context, state }) => [sha, context, state]),
-    [["head-sha", "pr-policy", "failure"]],
+    [[pr.head.sha, "pr-policy", "failure"]],
   );
   pr.labels = [{ name: label }];
-  context.payload.action = "labeled";
-  await run(github, context);
+  await run(github, repo, 1, "labeled", source);
   assert.equal(comments.length, 2);
   assert.match(comments[1].body, /resolved/);
   assert.equal(statuses.at(-1).state, "success");
+  github.rest.pulls.listFiles = () => [{ filename: ".github/workflows/pr-policy-trigger.yml" }];
+  source.head_sha = pr.head.sha = "b".repeat(40);
+  await run(github, repo, 1, "edited", source);
+  assert.deepEqual(pr.labels, []);
+  pr.labels = [{ name: label }];
+  await run(github, repo, 1, "synchronize", source);
+  assert.equal(statuses.at(-1).state, "success");
+});
+
+test("binds a trigger record to its current PR, including fork runs", async () => {
+  const sha = "a".repeat(40);
+  const source = {
+    display_title: `7 ${sha} opened`,
+    head_sha: sha,
+    head_branch: "topic",
+    head_repository: { id: 3 },
+    pull_requests: [],
+  };
+  const pr = {
+    number: 7,
+    state: "open",
+    head: { sha, ref: "topic", repo: { id: 3, owner: { login: "fork" } } },
+  };
+  const github = {
+    rest: { pulls: { get: async () => ({ data: pr }), list: () => {} } },
+    paginate: async () => [pr],
+  };
+  assert.deepEqual(parseRecord(source), { number: 7, action: "opened" });
+  for (const display_title of [
+    `0 ${sha} opened`,
+    `7.1 ${sha} opened`,
+    `7 ${sha} bogus`,
+    `7 ${"b".repeat(40)} opened`,
+  ]) {
+    assert.throws(() => parseRecord({ ...source, display_title }));
+  }
+  assert.equal(await resolvePull(github, {}, source), 7);
+  github.paginate = async () => [pr, { ...pr, number: 8 }];
+  assert.equal(await resolvePull(github, {}, source), 0);
+  source.pull_requests = [{ number: 7 }];
+  assert.equal(await resolvePull(github, {}, source), 7);
+  source.head_repository.id = 4;
+  assert.equal(await resolvePull(github, {}, source), 0);
 });

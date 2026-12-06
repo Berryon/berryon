@@ -569,7 +569,7 @@ function rootTestCommands(files) {
   const tests = [];
   if (
     files.some((file) =>
-      /^(?:scripts\/pr-policy(?:\.test)?\.mjs|\.github\/(?:workflows\/pr-policy\.yml|pull_request_template\.md))$/.test(
+      /^(?:scripts\/pr-policy(?:\.test)?\.mjs|\.github\/(?:workflows\/pr-policy(?:-trigger)?\.yml|pull_request_template\.md))$/.test(
         file,
       ),
     )
