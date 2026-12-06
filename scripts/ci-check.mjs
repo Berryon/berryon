@@ -567,6 +567,14 @@ function structuralCommands(files, release = false) {
 
 function rootTestCommands(files) {
   const tests = [];
+  if (
+    files.some((file) =>
+      /^(?:scripts\/pr-policy(?:\.test)?\.mjs|\.github\/(?:workflows\/pr-policy\.yml|pull_request_template\.md))$/.test(
+        file,
+      ),
+    )
+  )
+    tests.push("scripts/pr-policy.test.mjs");
   if (files.some((file) => /^scripts\/check-pnpm-version(?:\.test)?\.ts$/.test(file)))
     tests.push("scripts/check-pnpm-version.test.ts");
   if (
