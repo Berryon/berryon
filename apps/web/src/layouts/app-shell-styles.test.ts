@@ -218,7 +218,14 @@ test("app sidebar links product updates to the marketing apex", () => {
   const sidebarSource = readFileSync(resolve(appRoot, "components/layout/app-sidebar.tsx"), "utf8");
 
   assert.match(sidebarSource, /MARKETING_CHANGELOG_URL = siteUrl\("\/changelog"\)/);
-  assert.match(sidebarSource, /href: MARKETING_CHANGELOG_URL/);
+  assert.match(
+    sidebarSource,
+    /SELF_HOST_CHANGELOG_URL = "https:\/\/github\.com\/Berryon\/berryon\/releases"/,
+  );
+  assert.match(
+    sidebarSource,
+    /href: selfHostMode \? SELF_HOST_CHANGELOG_URL : MARKETING_CHANGELOG_URL/,
+  );
   assert.match(sidebarSource, /external: true/);
   assert.equal(sidebarSource.match(/target="_blank"/g)?.length, 2);
   assert.equal(sidebarSource.match(/rel="noopener noreferrer"/g)?.length, 2);
