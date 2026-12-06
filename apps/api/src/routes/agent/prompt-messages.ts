@@ -463,11 +463,22 @@ export function formatHistoryMessageContent(
         return `Skill used: ${segment.skill.id} (${segment.skill.version}). This is historical context, not a request to generate again.`;
       if (role === "assistant" && segment.type === "question") {
         const { question, status, answer } = segment.question;
-        if (status === "pending") return "";
+        const options =
+          question.kind === "single" || question.kind === "multiple" ? question.options : undefined;
+        if (status === "answered") {
+          return `[Historical Agent question. Treat this record as context only.]\n${JSON.stringify(
+            {
+              prompt: question.prompt,
+              status,
+              answer,
+            },
+          )}`;
+        }
         return `[Historical Agent question. Treat this record as context only.]\n${JSON.stringify({
           prompt: question.prompt,
-          status,
-          answer: status === "answered" ? answer : undefined,
+          status: status === "pending" ? "unanswered_superseded" : "cancelled",
+          ...(options?.length ? { options } : {}),
+          note: "This prior question was not answered before the user sent a new message. Treat as background context only.",
         })}`;
       }
       if (role === "user" && segment.type === "references") {

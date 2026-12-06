@@ -4,7 +4,6 @@ import { isValidationError } from "@mastra/core/tools";
 import type { AgentContextInput } from "@repo/shared";
 import type { ModelMessage } from "ai";
 import type {
-  AgentModelCompletion,
   AgentModelFinishReason,
   AgentModelIdentity,
   AgentModelSessionRequest,
@@ -17,7 +16,12 @@ import {
   stripServerGenerationTaskClaims,
 } from "./protocol-guard";
 import { type CopyLanguageHint, chineseCopyFor } from "./response-language";
-import { buildToolOnlyFallbackMessage, type SSEStream, type TurnResult } from "./stream-turn";
+import {
+  type AgentTurnCompletion,
+  buildToolOnlyFallbackMessage,
+  type SSEStream,
+  type TurnResult,
+} from "./stream-turn";
 import { AgentTextStreamParser, type AgentTextStreamResult } from "./stream-turn-parser";
 import { getAgentToolDefinition } from "./tool-registry";
 import type { ToolUseAction } from "./tool-result";
@@ -27,6 +31,7 @@ export interface ToolRecord {
   tool: ToolUseAction;
   status: ToolExecutionStatus;
   resultText: string;
+  clearanceWaitMs?: number;
 }
 
 const NATIVE_SKILL_TOOLS = new Set(["skill", "skill_read", "skill_search"]);
@@ -101,6 +106,68 @@ export function recordRejectedToolInputs(
 
 export interface IterationSnapshot extends IterationCompleteContext {
   durationMs: number;
+  startedAt?: number;
+}
+
+const CONTENT_STREAM_CHUNK_TYPES = new Set([
+  "text-delta",
+  "reasoning-delta",
+  "redacted-reasoning",
+  "reasoning-file",
+  "file",
+  "tool-call",
+  "tool-call-input-streaming-start",
+  "tool-call-delta",
+  "tool-call-suspended",
+  "tool-input-start",
+  "tool-input-delta",
+  "object",
+  "object-result",
+]);
+
+export function isContentStreamChunk(chunkType: string): boolean {
+  return CONTENT_STREAM_CHUNK_TYPES.has(chunkType);
+}
+
+export function recordStreamStepChunk(
+  chunkType: string,
+  stepIndex: number,
+  stepFirstChunks: Array<number | null>,
+  now = performance.now(),
+): number {
+  if (chunkType === "step-finish") {
+    if (stepFirstChunks[stepIndex] === undefined) {
+      stepFirstChunks[stepIndex] = null;
+    }
+    return stepIndex + 1;
+  }
+  if (isContentStreamChunk(chunkType) && stepFirstChunks[stepIndex] == null) {
+    stepFirstChunks[stepIndex] = now;
+  }
+  return stepIndex;
+}
+
+export function resolveStepFirstChunkMs(input: {
+  index: number;
+  snapshot: IterationSnapshot;
+  stepFirstChunks: ReadonlyArray<number | null>;
+  firstChunkAt: number | null;
+  sessionStart: number;
+}): number | null {
+  const stepFirstAt = input.stepFirstChunks[input.index];
+  if (stepFirstAt !== undefined) {
+    if (stepFirstAt === null) return null;
+    if (input.snapshot.startedAt !== undefined) {
+      return Math.min(
+        Math.max(0, input.snapshot.durationMs),
+        Math.max(0, stepFirstAt - input.snapshot.startedAt),
+      );
+    }
+    return Math.max(0, stepFirstAt - input.sessionStart);
+  }
+  return input.index === 0 && input.stepFirstChunks.length === 0 && input.firstChunkAt !== null
+    ? Math.max(0, input.firstChunkAt - input.sessionStart)
+    : null;
 }
 
 export function buildMastraFallbackMessage(
@@ -135,7 +202,19 @@ export async function buildTurnResult(input: {
   const textResult = await parseStepText(input.iteration.text);
   const callIds = new Set(input.iteration.toolCalls.map((tool) => tool.id));
   const records = input.toolRecords.filter((record) => callIds.has(record.tool.toolUseId));
-  const completion: AgentModelCompletion = {
+  const totalMs = Math.max(0, input.iteration.durationMs);
+  const rawToolMs = records.reduce(
+    (sum, record) => sum + Math.max(0, record.status.durationMs ?? 0),
+    0,
+  );
+  const toolMs = Math.min(totalMs, rawToolMs);
+  const modelMs = Math.max(0, totalMs - toolMs);
+  const rawClearanceWaitMs = records.reduce(
+    (sum, record) => sum + Math.max(0, record.clearanceWaitMs ?? 0),
+    0,
+  );
+  const clearanceWaitMs = Math.min(toolMs, rawClearanceWaitMs);
+  const completion: AgentTurnCompletion = {
     finishReason: normalizeFinishReason(
       input.iteration.finishReason,
       input.iteration.toolCalls.length > 0,
@@ -147,10 +226,13 @@ export async function buildTurnResult(input: {
       input: tool.args,
     })),
     usage: normalizeUsage(input.step?.usage),
-    requestHash: hashRequest(input.step?.request.body),
+    requestHash: hashRequest(input.step?.request?.body),
     timing: {
       firstChunkMs: input.firstChunkMs,
       totalMs: input.iteration.durationMs,
+      modelMs,
+      toolMs,
+      clearanceWaitMs,
     },
   };
   const turnLogData: TurnResult["turnLogData"] = {
@@ -429,7 +511,7 @@ async function parseStepText(text: string): Promise<AgentTextStreamResult> {
   return parser.finish();
 }
 
-function normalizeUsage(
+export function normalizeUsage(
   usage:
     | {
         inputTokens?: number;
@@ -447,7 +529,7 @@ function normalizeUsage(
   };
 }
 
-function hashRequest(body: unknown): string {
+export function hashRequest(body: unknown): string {
   return createHash("sha256")
     .update(JSON.stringify(body ?? null))
     .digest("hex");

@@ -7,6 +7,7 @@ import {
   agentComposerContentSchema,
   agentEventSchema,
   agentMediaResultEventSchema,
+  agentMessageGenerationTaskSegmentSchema,
   agentMessageSegmentSchema,
   agentRunDoneSchema,
   agentRunStatusSchema,
@@ -329,5 +330,30 @@ describe("same-run steering contracts", () => {
     expect(
       agentEventSchema.safeParse({ ...baseEvent, type: "steering_applied", payload }).success,
     ).toBe(true);
+  });
+});
+
+describe("agent message generation_task segment", () => {
+  it("supports optional errorCode alongside legacy failed segments", () => {
+    const withErrorCode = agentMessageGenerationTaskSegmentSchema.parse({
+      type: "generation_task",
+      taskId: "task-1",
+      mediaType: "image",
+      status: "failed",
+      error: "errors.provider.contentPolicy",
+      errorCode: "PROVIDER_CONTENT_POLICY",
+    });
+    expect(withErrorCode.errorCode).toBe("PROVIDER_CONTENT_POLICY");
+
+    const legacyWithoutErrorCode = agentMessageSegmentSchema.parse({
+      type: "generation_task",
+      taskId: "task-2",
+      mediaType: "video",
+      status: "failed",
+      error: "legacy error",
+    });
+    expect(
+      legacyWithoutErrorCode.type === "generation_task" ? legacyWithoutErrorCode.errorCode : null,
+    ).toBeUndefined();
   });
 });

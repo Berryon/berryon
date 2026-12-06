@@ -27,6 +27,18 @@ export const canvasErrors = {
     contentPolicy:
       "模型服务的内容审核拒绝了本次请求。请检查描述与参考图；若认为是误判，可通过反馈联系我们。",
     outputPolicy: "生成结果未通过平台内容审核，已停止交付。",
+    contentBlocked: "本次生成请求未通过内容安全检查。",
+    deliveryTimeout: "生成等待超时，未交付结果；已预留算力已退回。",
+    timeout: "生成请求超时，请稍后重试。",
+    cancelled: "生成任务已取消。",
+    decomposeNoSubject: "未能在这张图片中检测到可分离的主体。",
+    decomposeFailed: "图层拆分未能完成，请稍后重试。",
+    invalidImageUrl: "无法加载源图片，请检查图片后重试。",
+    activeLimit: "当前进行中的生成任务已达上限。",
+    insufficientCredits: "算力不足，无法开始本次生成。",
+    rateLimited: "请求过于频繁，请稍后再试。",
+    serviceUnavailable: "生成服务暂时不可用，请稍后重试。",
+    failed: "生成失败，请稍后重试。",
   },
   klingLongImage: {
     KLING_LONG_IMAGE_PROMPT: "请填写提示词，并保持在长图字数限制内。",

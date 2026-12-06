@@ -24,6 +24,7 @@ import {
   detectGenerationIdentityContinuityViolation,
   unsupportedGenerationCopy,
 } from "./generation-tool-guard";
+import type { ProcessorRetryTracker } from "./processor-retry-tracker";
 import {
   type AgentResponseLanguage,
   buildResponseLanguageCorrection,
@@ -67,7 +68,7 @@ const STREAMED_MARKER_PREFIXES = ["[generation task ", "[generation task]"];
 const NATIVE_TOOL_MARKUP = /<function_calls>|<invoke\b|]<]minimax\[>/i;
 export const MAX_AGENT_PROTOCOL_CORRECTIONS = 2;
 export const MAX_REQUIRED_TOOL_CORRECTIONS = 5;
-const MAX_RUN_PROTOCOL_CORRECTIONS = 5;
+export const MAX_RUN_PROTOCOL_CORRECTIONS = 5;
 const ACTION_CLAIM_WITHOUT_TOOL =
   /(?:我来|我会|我将|马上|现在)(?:帮你|为你)?(?:读取|查看|检查|生成|创建|制作|添加|更新|修改|移动|删除|移除|排(?:列|成|好|版)|整理|选择|选中|画(?![面布])|写)|我(?:来|先)?(?:把|将).{0,48}(?:读取|查看|检查|追加|补充|生成|创建|添加|更新|修改|移动|删除|移除|排(?:列|成|好|版)|整理|选择|选中)|\b(?:i'll|i will|let me)\s+(?:help you\s+)?(?:read|inspect|check|generate|create|make|add|update|move|delete|remove|arrange|select|draw|write)\b/i;
 const COMPLETION_CLAIM_WITHOUT_TOOL =
@@ -140,6 +141,7 @@ export function buildMastraProtocolProcessor(input: {
   trustedUserText?: string;
   getResponseLanguage?: () => AgentResponseLanguage | undefined;
   violations: string[];
+  tracker?: ProcessorRetryTracker;
 }): OutputProcessor {
   return {
     id: "berryon-agent-protocol",
@@ -153,13 +155,18 @@ export function buildMastraProtocolProcessor(input: {
             : reason,
           options,
         );
+      const recordViolation = (code: string) => {
+        input.violations.push(code);
+        input.tracker?.record("protocol", code);
+      };
+      const runCorrectionCount = () => input.tracker?.totalCount ?? input.violations.length;
+      const canRetryWithinLimit = (limit = MAX_AGENT_PROTOCOL_CORRECTIONS) =>
+        args.retryCount < limit && runCorrectionCount() <= MAX_RUN_PROTOCOL_CORRECTIONS;
       const toolNames = args.toolCalls?.map((tool) => tool.toolName) ?? [];
       const rejectNarration = () => {
-        input.violations.push("UNGROUNDED_DELIVERABLE_CLAIM");
+        recordViolation("UNGROUNDED_DELIVERABLE_CLAIM");
         abort(buildAgentProtocolCorrectionText("UNGROUNDED_DELIVERABLE_CLAIM"), {
-          retry:
-            args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS &&
-            input.violations.length <= MAX_RUN_PROTOCOL_CORRECTIONS,
+          retry: canRetryWithinLimit(),
         });
         return args.messageList;
       };
@@ -182,11 +189,9 @@ export function buildMastraProtocolProcessor(input: {
         input.trustedUserText,
       );
       if (definitionViolation) {
-        input.violations.push(definitionViolation);
+        recordViolation(definitionViolation);
         abort(buildDefinitionArtifactCorrection(definitionViolation), {
-          retry:
-            args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS &&
-            input.violations.length <= MAX_RUN_PROTOCOL_CORRECTIONS,
+          retry: canRetryWithinLimit(),
         });
         return args.messageList;
       }
@@ -196,11 +201,9 @@ export function buildMastraProtocolProcessor(input: {
         input.getCommittedConstraintAnchors?.() ?? [],
       );
       if (constraintViolation) {
-        input.violations.push(constraintViolation);
+        recordViolation(constraintViolation);
         abort(buildCommittedConstraintCorrection(constraintViolation), {
-          retry:
-            args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS &&
-            input.violations.length <= MAX_RUN_PROTOCOL_CORRECTIONS,
+          retry: canRetryWithinLimit(),
         });
         return args.messageList;
       }
@@ -209,11 +212,9 @@ export function buildMastraProtocolProcessor(input: {
         input.trustedUserText ?? "",
       );
       if (exactListViolation) {
-        input.violations.push(exactListViolation);
+        recordViolation(exactListViolation);
         abort(buildExactListCorrection(), {
-          retry:
-            args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS &&
-            input.violations.length <= MAX_RUN_PROTOCOL_CORRECTIONS,
+          retry: canRetryWithinLimit(),
         });
         return args.messageList;
       }
@@ -222,11 +223,9 @@ export function buildMastraProtocolProcessor(input: {
         input.trustedUserText ?? "",
       );
       if (unsupportedCopy.length) {
-        input.violations.push("UNSUPPORTED_FACTUAL_MARKER");
+        recordViolation("UNSUPPORTED_FACTUAL_MARKER");
         abort(buildGenerationProvenanceCorrection(unsupportedCopy), {
-          retry:
-            args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS &&
-            input.violations.length <= MAX_RUN_PROTOCOL_CORRECTIONS,
+          retry: canRetryWithinLimit(),
         });
         return args.messageList;
       }
@@ -236,21 +235,19 @@ export function buildMastraProtocolProcessor(input: {
         input.getCommittedIdentityAnchors?.() ?? [],
       );
       if (identityViolation === "AMBIGUOUS_COMMITTED_IDENTITY") {
-        input.violations.push(identityViolation);
+        recordViolation(identityViolation);
         abort(buildGenerationIdentityContinuityCorrection(identityViolation), {
-          retry:
-            args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS &&
-            input.violations.length <= MAX_RUN_PROTOCOL_CORRECTIONS,
+          retry: canRetryWithinLimit(),
         });
         return args.messageList;
       }
       if (
         args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS &&
-        input.violations.length < MAX_RUN_PROTOCOL_CORRECTIONS &&
+        runCorrectionCount() < MAX_RUN_PROTOCOL_CORRECTIONS &&
         detectResponseLanguageMismatch(args.text ?? "", responseLanguage)
       ) {
         // Only while a retry is available: a wrong-language reply beats a failed run.
-        input.violations.push("RESPONSE_LANGUAGE_MISMATCH");
+        recordViolation("RESPONSE_LANGUAGE_MISMATCH");
         abort(buildResponseLanguageCorrection(responseLanguage!), { retry: true });
         return args.messageList;
       }
@@ -271,7 +268,7 @@ export function buildMastraProtocolProcessor(input: {
         hasSuccessfulToolResult: input.hasSuccessfulToolResult?.(),
       });
       if (!violation) return acceptNarration();
-      input.violations.push(violation);
+      recordViolation(violation);
       const correction =
         violation === "NATIVE_TOOL_MARKUP"
           ? "[System correction: Never write tool-call XML in text. Use the native tool provided by the API, or answer normally without claiming the action happened.]"
@@ -281,9 +278,7 @@ export function buildMastraProtocolProcessor(input: {
           ? MAX_AGENT_PROTOCOL_CORRECTIONS
           : getAgentProtocolCorrectionLimit(violation);
       abort(correction, {
-        retry:
-          args.retryCount < correctionLimit &&
-          input.violations.length <= MAX_RUN_PROTOCOL_CORRECTIONS,
+        retry: canRetryWithinLimit(correctionLimit),
       });
       return args.messageList;
     },

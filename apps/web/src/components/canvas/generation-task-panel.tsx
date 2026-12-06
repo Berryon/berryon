@@ -120,6 +120,7 @@ function TaskRow({ task, onDetail }: { task: CanvasGenerationTask; onDetail: () 
     contentPolicy: t("errors.generation.contentPolicy"),
     outputPolicy: t("errors.generation.outputPolicy"),
     deliveryTimeout: t("rail.deliveryTimeout"),
+    failed: t("errors.generation.failed"),
   });
 
   const handleAction = async () => {

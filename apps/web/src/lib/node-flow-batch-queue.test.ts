@@ -68,6 +68,7 @@ function videoRun(
     status?: NodeFlowRunRecord["status"];
     taskId?: string | null;
     error?: string | null;
+    errorCode?: string;
     results?: NodeFlowRunRecord["results"];
   } = {},
 ): NodeFlowRunRecord {
@@ -80,6 +81,7 @@ function videoRun(
     status: options.status ?? "queued",
     results: options.results ?? [],
     error: options.error ?? null,
+    ...(options.errorCode !== undefined ? { errorCode: options.errorCode } : {}),
     request: { kind: "video", input },
   };
 }
@@ -669,6 +671,59 @@ test("parse rejects malformed persisted state", () => {
   ];
   for (const value of cases)
     assert.equal(parseNodeFlowBatchQueueState(value), null, JSON.stringify(value));
+});
+
+test("reconcile classifies retryable vs non-retryable server errorCode values regardless of error copy", () => {
+  for (const retryableCode of [
+    "TIMEOUT",
+    "provider_timeout",
+    "PROVIDER_TIMEOUT",
+    "output_moderation_unavailable",
+    "RATE_LIMITED",
+    "SERVICE_UNAVAILABLE",
+  ]) {
+    const doc = documentWith(
+      [videoNode("a")],
+      [
+        videoRun("a", {
+          status: "failed",
+          taskId: "t1",
+          errorCode: retryableCode,
+          error: "生成失败",
+        }),
+      ],
+    );
+    const next = reconcileNodeFlowBatchQueue(
+      queueState([entry("a", { status: "submitted", taskId: "t1", attempts: 1 })]),
+      doc,
+      10_000,
+    );
+    assert.equal(next.entries[0]?.status, "queued", retryableCode);
+  }
+
+  for (const terminalCode of [
+    "PROVIDER_CONTENT_POLICY",
+    "GENERATION_OUTPUT_BLOCKED",
+    "provider_failed",
+  ]) {
+    const doc = documentWith(
+      [videoNode("a")],
+      [
+        videoRun("a", {
+          status: "failed",
+          taskId: "t2",
+          errorCode: terminalCode,
+          error: "timeout",
+        }),
+      ],
+    );
+    const next = reconcileNodeFlowBatchQueue(
+      queueState([entry("a", { status: "submitted", taskId: "t2", attempts: 1 })]),
+      doc,
+      10_000,
+    );
+    assert.equal(next.entries[0]?.status, "failed", terminalCode);
+  }
 });
 
 test("summary counts every status and the total", () => {

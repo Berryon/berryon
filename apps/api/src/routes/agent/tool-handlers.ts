@@ -69,18 +69,27 @@ async function requireAgentGenerationClearance(
 ) {
   if (!ctx.ensureGenerationClearance) return null;
 
-  const allowed = await ctx.ensureGenerationClearance(
-    () =>
-      stream.writeSSE({
-        event: "generation_clearance_required",
-        data: JSON.stringify({ toolName: tool.name }),
-      }),
-    () =>
-      stream.writeSSE({
-        event: "heartbeat",
-        data: "{}",
-      }),
-  );
+  const clearanceStartedAt = performance.now();
+  let allowed = false;
+  try {
+    allowed = await ctx.ensureGenerationClearance(
+      () =>
+        stream.writeSSE({
+          event: "generation_clearance_required",
+          data: JSON.stringify({ toolName: tool.name }),
+        }),
+      () =>
+        stream.writeSSE({
+          event: "heartbeat",
+          data: "{}",
+        }),
+    );
+  } finally {
+    ctx.clearanceWaitByToolCallId?.set(
+      tool.toolUseId,
+      Math.max(0, performance.now() - clearanceStartedAt),
+    );
+  }
   if (allowed) return null;
 
   const error = ctx.abortSignal?.aborted

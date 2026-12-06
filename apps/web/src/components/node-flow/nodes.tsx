@@ -1,5 +1,5 @@
 import { FrameCornersIcon } from "@phosphor-icons/react";
-import type { NodeFlowMedia, NodeFlowNode } from "@repo/shared";
+import type { NodeFlowMedia, NodeFlowNode, NodeFlowRunRecord } from "@repo/shared";
 import {
   Handle,
   type NodeProps,
@@ -27,7 +27,7 @@ import { getNodeFlowPin } from "@/lib/node-flow-pins";
 import { getNodeFlowReferences } from "@/lib/node-flow-references";
 import { getNodeFlowDisplayMedia } from "@/lib/node-flow-result-preview";
 import { getNodeFlowResultCount } from "@/lib/node-flow-results";
-import { getNodeFlowRunLifecycle } from "@/lib/node-flow-run-lifecycle";
+import { getNodeFlowErrorKey, getNodeFlowRunLifecycle } from "@/lib/node-flow-run-lifecycle";
 import { cn } from "@/lib/utils";
 import { NodeFlowAudioNodeCard } from "./audio-node";
 import { NodeFlowAudioNodePanel } from "./audio-node-panel";
@@ -357,8 +357,23 @@ function ComposerToolbar({
   );
 }
 
+export function resolveAudioNodeError(
+  run: NodeFlowRunRecord | undefined,
+  t: (key: string) => string,
+  exists: (key: string) => boolean,
+): string | undefined {
+  if (run?.status !== "failed") return undefined;
+  if (run.errorCode) {
+    return t(getNodeFlowErrorKey(run.errorCode));
+  }
+  if (!run.taskId && run.error && exists(run.error)) {
+    return t(run.error);
+  }
+  return t("audioNode.failed");
+}
+
 function FlowNode({ id, selected, width, height, data }: NodeProps) {
-  const { t } = useTranslation("nodeFlow");
+  const { t, i18n } = useTranslation("nodeFlow");
   const ui = useNodeFlowUI();
   const [previewOpen, setPreviewOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
@@ -511,7 +526,7 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
             node={node}
             locked={locked}
             generating={audioGenerating || active}
-            error={run?.status === "failed" ? (run.error ?? t("audioNode.failed")) : undefined}
+            error={resolveAudioNodeError(run, t, (key) => i18n.exists(`nodeFlow:${key}`))}
             onGenerate={(input) => {
               if (audioGenerating) return;
               setAudioGenerating(true);

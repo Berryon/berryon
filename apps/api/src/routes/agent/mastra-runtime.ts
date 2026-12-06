@@ -11,6 +11,8 @@ import { appLogger } from "../../lib/logger";
 import { createTurnLog, type TurnLog, writeSessionLog } from "./agent-logger";
 import { failAgentRun, finalizeAgentRun } from "./agent-run-persistence";
 import {
+  backfillPersistedStepTelemetry,
+  type PersistedStepTelemetryUpdate,
   persistAgentTurn,
   persistAgentTurnEvents,
   writeAgentEvent,
@@ -52,10 +54,15 @@ import {
   buildIterationSnapshots,
   buildMastraFallbackMessage,
   buildTurnResult,
+  hashRequest,
   type IterationSnapshot,
+  isContentStreamChunk,
   normalizeFinishReason,
+  normalizeUsage,
   recordNativeSkillResults,
   recordRejectedToolInputs,
+  recordStreamStepChunk,
+  resolveStepFirstChunkMs,
   streamFinalText,
   type ToolRecord,
   toMastraMessages,
@@ -67,6 +74,7 @@ import {
   type GenerationSiblingRepair,
   generationRepairSlot,
 } from "./mastra-tools";
+import { ProcessorRetryTracker } from "./processor-retry-tracker";
 import {
   buildMastraProtocolProcessor,
   detectMastraProtocolViolation,
@@ -140,6 +148,10 @@ export async function runMastraAgentRuntime({
   const toolRecords: ToolRecord[] = [];
   const iterations: IterationSnapshot[] = [];
   const protocolViolations: string[] = [];
+  const tracker = new ProcessorRetryTracker(() => iterations.length);
+  const streamStepFirstChunks: Array<number | null> = [];
+  let streamStepIndex = 0;
+  let persistedBeforeSuspendCount = 0;
   let stopAfterIteration = false;
   // A submitted task ends the turn. A rejected generation sibling gets one bounded parameter repair step first.
   let stopAfterSubmission = false;
@@ -215,14 +227,26 @@ export async function runMastraAgentRuntime({
     persistenceStarted = true;
     const snapshots = buildIterationSnapshots(iterations, stepResults);
     for (let index = 0; index < snapshots.length; index++) {
+      const snapshot = snapshots[index];
+      const isFinalNonRetry =
+        !interrupted && index === snapshots.length - 1 && snapshot.finishReason !== "retry";
+      const processorCorrections = isFinalNonRetry
+        ? tracker.allCodes()
+        : tracker.codesForStep(index);
       const turnResult = await buildTurnResult({
         identity,
         request,
-        iteration: snapshots[index],
+        iteration: snapshot,
         step: stepResults[index],
         toolRecords,
-        firstChunkMs: index === 0 && firstChunkAt !== null ? firstChunkAt - sessionStart : null,
-        processorCorrections: index === snapshots.length - 1 ? protocolViolations : undefined,
+        firstChunkMs: resolveStepFirstChunkMs({
+          index,
+          snapshot,
+          stepFirstChunks: streamStepFirstChunks,
+          firstChunkAt,
+          sessionStart,
+        }),
+        processorCorrections,
       });
       // Interrupted steps retain raw model text in the trace, but never streamed a visible reply.
       if (interrupted) turnResult.messageTexts = [];
@@ -331,6 +355,7 @@ export async function runMastraAgentRuntime({
     trustedUserText,
     clearRequiredTool,
     beforeCanvasActionDispatch: canvasDispatch.beforeDispatch,
+    clearanceWaitByToolCallId: new Map(),
     ensureGenerationClearance,
   };
   try {
@@ -365,7 +390,7 @@ export async function runMastraAgentRuntime({
       beforeSuspend: questions
         ? async (toolCallId, question) => {
             try {
-              await persistSnapshots(true);
+              persistedBeforeSuspendCount = await persistSnapshots(true);
               await persistPartialToolEvents();
               await questions.beforeSuspend?.(
                 toolCallId,
@@ -436,17 +461,21 @@ export async function runMastraAgentRuntime({
       trustedUserText,
       getResponseLanguage: () => request.responseLanguage,
       violations: protocolViolations,
+      tracker,
     };
     if (questions && resume && questionState?.questionStep === undefined) {
       batch.questionStep = await checkpointContainsAskUser(questions.storage, runId);
     }
     const protocolProcessor = buildMastraProtocolProcessor(protocolProcessorInput);
-    const questionGuard = questions ? guardQuestionStep(protocolProcessor, batch) : undefined;
+    const questionGuard = questions
+      ? guardQuestionStep(protocolProcessor, batch, tracker)
+      : undefined;
     const previousMessages = request.initialMessages
       .slice(-5, -1)
       .filter((message) => typeof message.content === "string");
     const countProcessor = imageOutputCountProcessor({
       context: emitCtx,
+      tracker,
       currentMessage: () => {
         const current = emitCtx.userMessage ?? userMessage;
         const answers = assistantSegments.flatMap((segment) =>
@@ -621,9 +650,14 @@ export async function runMastraAgentRuntime({
       },
       onIterationComplete: async (iteration) => {
         const now = performance.now();
+        const stepStartedAt = previousIterationAt;
         recordNativeSkillResults(iteration, toolRecords);
         recordRejectedToolInputs(iteration, toolRecords);
-        iterations.push({ ...iteration, durationMs: now - previousIterationAt });
+        iterations.push({
+          ...iteration,
+          startedAt: stepStartedAt,
+          durationMs: now - stepStartedAt,
+        });
         previousIterationAt = now;
         const iterationCallIds = new Set(iteration.toolCalls.map((call) => call.id));
         const generationFailures = toolRecords.filter(
@@ -721,7 +755,14 @@ export async function runMastraAgentRuntime({
       ? await agent.resumeStream(resume.answer, { ...streamOptions, toolCallId: resume.toolCallId })
       : await agent.stream(toMastraMessages(request.initialMessages), streamOptions);
     for await (const chunk of output.fullStream) {
-      if (firstChunkAt === null) firstChunkAt = performance.now();
+      const now = performance.now();
+      if (firstChunkAt === null && isContentStreamChunk(chunk.type)) firstChunkAt = now;
+      streamStepIndex = recordStreamStepChunk(
+        chunk.type,
+        streamStepIndex,
+        streamStepFirstChunks,
+        now,
+      );
       if (questions && chunk.type === "tool-call-suspended")
         suspendedCallId = chunk.payload.toolCallId;
     }
@@ -733,6 +774,21 @@ export async function runMastraAgentRuntime({
     if (resume) stepResults = iterations.length ? stepResults.slice(-iterations.length) : [];
     const saveSuspension = async () => {
       if (!questions || !suspendedCallId) throw new Error("Missing suspended agent question");
+      if (persistedBeforeSuspendCount > 0) {
+        const stepOffset = resume?.stepOffset ?? 0;
+        const updates: PersistedStepTelemetryUpdate[] = [];
+        for (let index = 0; index < persistedBeforeSuspendCount; index++) {
+          const step = stepResults[index];
+          if (!step) continue;
+          updates.push({
+            turnIndex: stepOffset + index,
+            requestHash: hashRequest(step.request?.body),
+            usage: normalizeUsage(step.usage),
+            processorCorrections: tracker.codesForStep(index),
+          });
+        }
+        await backfillPersistedStepTelemetry({ runId, updates, contextBudget });
+      }
       const checkpoint = await readMastraQuestionCheckpoint(questions.storage, runId);
       if (!checkpoint || checkpoint.toolCallId !== suspendedCallId)
         throw new Error("Missing recoverable agent question checkpoint");
@@ -763,7 +819,7 @@ export async function runMastraAgentRuntime({
       fullOutput.finishReason === "tripwire" &&
       request.deliverableLedger &&
       !requiredToolName &&
-      protocolViolations.at(-1) === "UNGROUNDED_DELIVERABLE_CLAIM";
+      tracker.lastCode() === "UNGROUNDED_DELIVERABLE_CLAIM";
     if (
       !blockedReason &&
       fullOutput.finishReason === "tripwire" &&
@@ -802,6 +858,7 @@ export async function runMastraAgentRuntime({
         stopAfterIteration: stopRequested,
         firstChunkAt,
         previousIterationAt,
+        streamStepFirstChunks,
         questionAgent: questions ? agent : undefined,
         onQuestionSuspended: (toolCallId) => {
           suspendedCallId = toolCallId;

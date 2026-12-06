@@ -1,4 +1,4 @@
-import { ERROR_CODES, isApimartContentPolicyMessage } from "@repo/shared";
+import { ERROR_CODES, isApimartContentPolicyError } from "@repo/shared";
 import { ApimartApiError } from "./apimart-provider-http";
 
 export interface ProviderTaskFailure {
@@ -65,6 +65,24 @@ export function isProviderContentPolicyError(error: unknown): boolean {
   return getFalValidationDetails(error).some(isContentPolicyDetail);
 }
 
+function isApimartContentPolicyApiError(error: ApimartApiError): boolean {
+  if (
+    isApimartContentPolicyError({
+      code: error.code,
+      type: error.type,
+      message: error.message,
+    })
+  ) {
+    return true;
+  }
+
+  const body = (error as ApimartApiError & { body?: unknown }).body;
+  if (isApimartContentPolicyError(body)) {
+    return true;
+  }
+  return isRecord(body) && isApimartContentPolicyError(body.error);
+}
+
 export function getProviderTaskFailure(
   error: unknown,
   options: ProviderTaskFailureOptions,
@@ -78,7 +96,7 @@ export function getProviderTaskFailure(
 
   if (
     isProviderContentPolicyError(error) ||
-    (error instanceof ApimartApiError && isApimartContentPolicyMessage(error.message))
+    (error instanceof ApimartApiError && isApimartContentPolicyApiError(error))
   ) {
     return {
       errorCode: ERROR_CODES.PROVIDER_CONTENT_POLICY,

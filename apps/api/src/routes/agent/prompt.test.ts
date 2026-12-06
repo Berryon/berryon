@@ -422,7 +422,7 @@ describe("buildMessages", () => {
     expect(messages[0].content).toContain("https://cdn.berryon.ai/reference.webp");
   });
 
-  it("retains resolved question outcomes as history and omits pending questions", () => {
+  it("retains answered, cancelled, and unanswered superseded question outcomes as history", () => {
     const question = {
       id: "22222222-2222-4222-8222-222222222222",
       runId: "11111111-1111-4111-8111-111111111111",
@@ -454,7 +454,11 @@ describe("buildMessages", () => {
               type: "question",
               question: {
                 ...question,
-                question: { kind: "text", prompt: "Which printer?" },
+                question: {
+                  kind: "single",
+                  prompt: "Which printer?",
+                  options: ["Inkjet", "Laser"],
+                },
                 status: "pending",
               },
             },
@@ -469,7 +473,12 @@ describe("buildMessages", () => {
     expect(messages[0].content).toContain("Treat this record as context only");
     expect(messages[0].content).toContain('"status":"answered","answer":"A4"');
     expect(messages[0].content).toContain('"prompt":"Which color?","status":"cancelled"');
-    expect(messages[0].content).not.toContain("Which printer?");
+    expect(messages[0].content).toContain(
+      '"prompt":"Which printer?","status":"unanswered_superseded","options":["Inkjet","Laser"]',
+    );
+    expect(messages[0].content).toContain(
+      "This prior question was not answered before the user sent a new message. Treat as background context only.",
+    );
   });
 
   it("should reference selected shape ids in user message without duplicating details", () => {

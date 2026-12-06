@@ -260,6 +260,7 @@ describe("agent generation task outcome reconciliation", () => {
         taskId,
         taskStatus: "failed",
         error: "fetch failed after retries",
+        errorCode: "PROVIDER_EXECUTION_FAILED",
       }),
     );
   });

@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Shimmer } from "@/components/ui/shimmer";
 import { isActiveGenerationLimitError } from "@/lib/active-generation-limit";
+import { resolveGenerationErrorMessage } from "@/lib/generation-preparation-error";
 import { cn } from "@/lib/utils";
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
@@ -422,12 +423,22 @@ function GenerationPromptPopover({ prompt }: { prompt: string }) {
     </Popover>
   );
 }
-// Older chat entries and some Workflow errors include a canned refund claim after the cause.
-function generationFailureCause(error?: string) {
-  return error
-    ?.split("Your credits have been refunded.")[0]
-    .split(/，(?:积分已退回|算力已退还)。/)[0]
-    .trim();
+export function resolveGenerationTaskSegmentError(
+  task: Pick<AgentMessageGenerationTaskSegment, "errorCode" | "error">,
+  t: (key: string, options?: { defaultValue?: string }) => string,
+): string {
+  if (task.errorCode) {
+    return (
+      resolveGenerationErrorMessage(task.errorCode, {
+        fallback: t("chat.generationTask.failedFallback"),
+        translate: (canvasSubKey, defaultValue) => t(canvasSubKey, { defaultValue }),
+      }) ?? t("chat.generationTask.failedFallback")
+    );
+  }
+  if (task.error === "errors.provider.contentPolicy") {
+    return t("errors.generation.contentPolicy");
+  }
+  return t("chat.generationTask.failedFallback");
 }
 
 function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskSegment }) {
@@ -583,7 +594,7 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
 
       {task.status === "failed" && !isSubmittingRetry ? (
         <p className="mt-2 rounded-[10px] bg-destructive/8 px-3 py-2 text-xs text-destructive">
-          {generationFailureCause(task.error) || t("chat.generationTask.failedFallback")}
+          {resolveGenerationTaskSegmentError(task, t)}
         </p>
       ) : null}
 

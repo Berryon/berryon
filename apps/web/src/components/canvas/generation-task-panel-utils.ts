@@ -1,11 +1,8 @@
-import {
-  ERROR_CODES,
-  extractImageTaskPayload,
-  type GenerationTaskSummary,
-  isApimartContentPolicyMessage,
-} from "@repo/shared";
-import { getGenerationPreparationErrorMessage } from "@/lib/generation-preparation-error";
+import { extractImageTaskPayload, type GenerationTaskSummary } from "@repo/shared";
+import { i18n } from "@/i18n";
+import { resolveGenerationErrorMessage } from "@/lib/generation-preparation-error";
 import { getModelDisplayName } from "@/lib/model-display";
+import { canvasErrors as enCanvasErrors } from "@/locales/en/canvas-errors";
 
 export function getGenerationTaskActionKind(status: GenerationTaskSummary["status"]) {
   if (status === "queued") {
@@ -120,22 +117,17 @@ export function getGenerationTaskErrorMessage(
     contentPolicy: string;
     outputPolicy: string;
     deliveryTimeout?: string;
+    cancelled?: string;
+    failed?: string;
   },
 ) {
-  if (task.errorCode === "generation_delivery_timeout" && copy.deliveryTimeout) {
-    return copy.deliveryTimeout;
-  }
-  if (task.errorCode === ERROR_CODES.GENERATION_OUTPUT_BLOCKED) {
-    return copy.outputPolicy;
-  }
-  if (
-    task.errorCode === ERROR_CODES.PROVIDER_CONTENT_POLICY ||
-    (task.errorCode === "provider_failed" && isApimartContentPolicyMessage(task.errorMessage))
-  ) {
-    return copy.contentPolicy;
-  }
-
-  return getGenerationPreparationErrorMessage(task.errorCode) ?? task.errorMessage;
+  return resolveGenerationErrorMessage(task.errorCode, {
+    contentPolicy: copy.contentPolicy,
+    outputPolicy: copy.outputPolicy,
+    deliveryTimeout: copy.deliveryTimeout,
+    cancelled: copy.cancelled,
+    fallback: copy.failed,
+  });
 }
 
 export function getRecentTaskSummary(
@@ -147,11 +139,17 @@ export function getRecentTaskSummary(
     contentPolicy: string;
     outputPolicy: string;
     deliveryTimeout?: string;
+    failed?: string;
   },
 ) {
-  const errorMessage = getGenerationTaskErrorMessage(task, copy);
-  if (task.status === "failed" && errorMessage) {
-    return errorMessage;
+  if (task.status === "failed") {
+    return (
+      getGenerationTaskErrorMessage(task, copy) ??
+      copy.failed ??
+      i18n.t("canvas:errors.generation.failed", {
+        defaultValue: enCanvasErrors.generation.failed,
+      })
+    );
   }
 
   if (task.status === "cancelled") {

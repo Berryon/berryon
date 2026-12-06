@@ -14,6 +14,7 @@ import {
   type NodeFlowVideoDraft,
   nodeFlowDocumentSchema,
 } from "@repo/shared";
+import { resolveNodeFlowErrorMessage } from "./generation-preparation-error";
 import type { NodeFlowBatchResultMode } from "./node-flow-batch-result-preferences";
 import {
   getNodeFlowImageRatioSize,
@@ -477,7 +478,7 @@ export function applyNodeFlowTask(
     taskId: task.id,
     status,
     results: task.results ?? [],
-    error: task.errorMessage ?? null,
+    error: status === "failed" ? resolveNodeFlowErrorMessage(task.errorCode) : null,
     ...(typeof task.errorCode === "string" && { errorCode: task.errorCode }),
     ...(!NODE_FLOW_RUN_TERMINAL_STATUSES.has(status) &&
       cancelRequestedAt !== undefined && { cancelRequestedAt }),

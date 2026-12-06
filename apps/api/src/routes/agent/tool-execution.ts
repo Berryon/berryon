@@ -58,6 +58,7 @@ export interface EmitActionContext {
   trustedUserText?: string;
   clearRequiredTool?: (toolName: string) => void;
   beforeCanvasActionDispatch?: (tool: ToolUseAction) => Promise<void>;
+  clearanceWaitByToolCallId?: Map<string, number>;
   ensureGenerationClearance?: (
     notifyRequired: () => Promise<void>,
     onHeartbeat?: () => Promise<void>,

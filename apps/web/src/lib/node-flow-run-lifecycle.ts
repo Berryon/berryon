@@ -1,6 +1,9 @@
 import type { NodeFlowDocument, NodeFlowRunRecord } from "@repo/shared";
+import { getNodeFlowErrorKey } from "./generation-preparation-error";
 import { getNodeFlowRun } from "./node-flow";
 import { getNodeFlowResultCount } from "./node-flow-results";
+
+export { getNodeFlowErrorKey };
 
 /**
  * GN10–GN12: one presentation contract for a node's latest generation run.

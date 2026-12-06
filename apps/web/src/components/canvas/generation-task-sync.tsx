@@ -232,16 +232,20 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
           status: task.status,
           results: task.results ?? undefined,
           error: undefined,
+          errorCode: undefined,
         });
       } else if (task.status === "failed") {
         const errorMessage = getGenerationTaskErrorMessage(task, {
           contentPolicy: t("errors.generation.contentPolicy"),
           outputPolicy: t("errors.generation.outputPolicy"),
           deliveryTimeout: t("rail.deliveryTimeout"),
+          cancelled: t("rail.taskResults.cancelled"),
+          failed: t("errors.generation.failed"),
         });
         useAgentStore.getState().updateGenerationTaskByTaskId(task.id, {
           status: task.status,
-          error: errorMessage || t("rail.taskResults.imageFailed"),
+          errorCode: task.errorCode ?? undefined,
+          error: errorMessage || t("errors.generation.failed"),
         });
       } else if (
         task.status === "awaiting_submission" ||
@@ -251,6 +255,8 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
       ) {
         useAgentStore.getState().updateGenerationTaskByTaskId(task.id, {
           status: task.status,
+          error: undefined,
+          errorCode: undefined,
         });
       }
     }

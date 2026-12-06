@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   createNodeFlowBatchQueue,
+  isNodeFlowBatchRetryableErrorCode,
   isNodeFlowBatchRetryableMessage,
   markNodeFlowBatchFailure,
   markNodeFlowBatchRetryNow,
@@ -215,10 +216,14 @@ export function NodeFlowBatchQueue({
         // A run that never produced a task id is a client-side submission failure: retry it. When
         // the submission itself rejected, classify that error message (there is no run error yet).
         const thrown = thrownByNode.get(nodeId);
+        const hasErrorCode = typeof run?.errorCode === "string" && run.errorCode.trim().length > 0;
         const retryable =
           thrown !== undefined
             ? isNodeFlowBatchRetryableMessage(thrown) || !run?.taskId
-            : !run?.taskId || isNodeFlowBatchRetryableMessage(run?.error ?? "");
+            : !run?.taskId ||
+              (hasErrorCode
+                ? isNodeFlowBatchRetryableErrorCode(run.errorCode)
+                : isNodeFlowBatchRetryableMessage(run?.error ?? ""));
         next = markNodeFlowBatchFailure(
           next,
           nodeId,

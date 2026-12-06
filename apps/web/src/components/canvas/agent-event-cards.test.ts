@@ -303,3 +303,37 @@ test("AgentEventCards localizes active generation limits without exposing backen
   assert.match(html, /Upgrade plan/);
   assert.doesNotMatch(html, /Your plan allows 2 active generation tasks/);
 });
+
+test("AgentEventCards resolves generation tool_status errors from errorCode without leaking raw vendor strings", async () => {
+  const html = await renderAgentEvents([
+    {
+      ...baseEvent,
+      id: "event-policy-error",
+      type: "tool_status",
+      payload: {
+        toolName: "generate_image",
+        status: "error",
+        taskId: "task-policy-1",
+        errorCode: "PROVIDER_CONTENT_POLICY",
+        error: "errors.provider.contentPolicy",
+      },
+    },
+    {
+      ...baseEvent,
+      id: "event-opaque-error",
+      type: "tool_status",
+      payload: {
+        toolName: "generate_image",
+        status: "error",
+        taskId: "task-opaque-2",
+        errorCode: "provider_failed",
+        error: "你的请求未通过内容安全审核（本次仅收输入费不收输出费）",
+      },
+    },
+  ]);
+
+  assert.match(html, /The model service declined this request during content review/);
+  assert.match(html, /Generation failed\. Please try again later\./);
+  assert.doesNotMatch(html, /errors\.provider\.contentPolicy/);
+  assert.doesNotMatch(html, /仅收输入费/);
+});

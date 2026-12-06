@@ -329,6 +329,7 @@ export const agentMessageGenerationTaskSegmentSchema = z.object({
   name: z.string().optional(),
   results: z.array(generationTaskResultSchema).optional(),
   error: z.string().optional(),
+  errorCode: z.string().optional(),
 });
 
 export const agentMessageBrandKitSegmentSchema = z.object({

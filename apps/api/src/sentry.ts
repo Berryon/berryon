@@ -2,6 +2,21 @@ import * as Sentry from "@sentry/hono/node";
 
 const DEFAULT_TRACES_SAMPLE_RATE = 0;
 
+type SentryReleaseEnv = Record<string, string | undefined>;
+
+export function resolveSentryRelease(env: SentryReleaseEnv = process.env): string | undefined {
+  for (const candidate of [
+    env.SENTRY_RELEASE,
+    env.ZEABUR_GIT_COMMIT_SHA,
+    env.RAILWAY_GIT_COMMIT_SHA,
+    env.GITHUB_SHA,
+  ]) {
+    const trimmed = candidate?.trim();
+    if (trimmed) return trimmed;
+  }
+  return undefined;
+}
+
 function parseSampleRate(value: string | undefined): number {
   if (!value) return DEFAULT_TRACES_SAMPLE_RATE;
   const parsed = Number(value);
@@ -25,7 +40,7 @@ export function initSentry(): void {
         log: { levels: ["warn", "error", "fatal"] },
       }),
     ],
-    release: process.env.SENTRY_RELEASE,
+    release: resolveSentryRelease(),
     tracesSampleRate: parseSampleRate(process.env.SENTRY_TRACES_SAMPLE_RATE),
     sendDefaultPii: false,
   });

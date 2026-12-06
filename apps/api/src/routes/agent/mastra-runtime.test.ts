@@ -1,3 +1,4 @@
+import { InMemoryStore } from "@mastra/core/storage";
 import { createMockModel, MastraLanguageModelV2Mock } from "@mastra/core/test-utils/llm-mock";
 import { asc, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,6 +11,7 @@ import { createTestProject, createTestUser } from "../../test/setup";
 import { startAgentRun } from "./agent-run-persistence";
 import type { MastraAgentLanguageModel } from "./mastra-model";
 import { runMastraAgentRuntime } from "./mastra-runtime";
+import { hashRequest } from "./mastra-runtime-result";
 import { buildAgentTools } from "./tools";
 
 describe("Mastra Agent runtime", () => {
@@ -709,11 +711,22 @@ describe("Mastra Agent runtime", () => {
       .where(eq(agentSteps.runId, runId))
       .orderBy(asc(agentSteps.turnIndex));
     expect(steps.map((step) => step.responseContent)).toMatchObject([
-      { anomalies: ["PROCESSOR_RETRY"], providerFinishReason: "retry" },
-      { anomalies: ["PROCESSOR_RETRY"], providerFinishReason: "retry" },
+      {
+        anomalies: ["PROCESSOR_RETRY"],
+        providerFinishReason: "retry",
+        processorCorrections: ["REQUIRED_TOOL_MISSING"],
+        timing: { firstChunkMs: null },
+      },
+      {
+        anomalies: ["PROCESSOR_RETRY"],
+        providerFinishReason: "retry",
+        processorCorrections: ["TOOL_USE_STOP_BUT_NO_TOOLS"],
+        timing: { firstChunkMs: null },
+      },
       {
         anomalies: [],
         processorCorrections: ["REQUIRED_TOOL_MISSING", "TOOL_USE_STOP_BUT_NO_TOOLS"],
+        timing: { firstChunkMs: expect.any(Number) },
       },
     ]);
   });
@@ -767,6 +780,259 @@ describe("Mastra Agent runtime", () => {
       .find((event) => event.event === "error");
     expect(errorEvent?.data).not.toContain("protocol violation");
     expect(errorEvent?.data).not.toContain("NATIVE_TOOL_MARKUP");
+  });
+
+  it("records per-step timing breakdown including firstChunkMs, modelMs, toolMs, and clearanceWaitMs", async () => {
+    const { aiService } = createMockServices();
+    const userMessage = "Generate a clean square poster.";
+    const { runId, userMessageId } = await startAgentRun({
+      projectId,
+      userId: "agent-v2-user",
+      model: "MiniMax-M3",
+      selectedSkillId: null,
+      userMessage: {
+        text: userMessage,
+        content: [{ type: "text", content: userMessage }],
+      },
+    });
+    const tools = (await buildAgentTools()).filter((tool) => tool.name === "generate_image");
+    const model = new MastraLanguageModelV2Mock({
+      doStream: async () => ({
+        stream: streamParts([
+          { type: "stream-start", warnings: [] },
+          { type: "tool-input-start", id: "gen-1", toolName: "generate_image" },
+          {
+            type: "tool-input-delta",
+            id: "gen-1",
+            delta: JSON.stringify({
+              prompt: "Minimal square geometric poster on cream paper",
+              artifactIntent: "square geometric poster",
+              aspectRatio: "1:1",
+              numberOfImages: 1,
+            }),
+          },
+          { type: "tool-input-end", id: "gen-1" },
+          {
+            type: "finish",
+            finishReason: "tool-calls",
+            usage: { inputTokens: 25, outputTokens: 12, totalTokens: 37 },
+          },
+        ]),
+      }),
+    });
+    const writeSSE = vi.fn(async (_event: { event: string; data: string }) => undefined);
+
+    await runMastraAgentRuntime({
+      stream: { aborted: false, onAbort: vi.fn(), writeSSE },
+      model: model as unknown as MastraAgentLanguageModel,
+      identity: {
+        provider: "minimax",
+        protocol: "anthropic-messages",
+        model: "MiniMax-M3",
+      },
+      request: {
+        system: [{ text: "Generate the poster." }],
+        initialMessages: [{ role: "user", content: userMessage }],
+        tools,
+        maxOutputTokens: 4096,
+        disableParallelToolCalls: true,
+      },
+      runId,
+      userMessageId,
+      projectId,
+      userId: "agent-v2-user",
+      userMessage,
+      aiService,
+      ensureGenerationClearance: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 12));
+        return true;
+      },
+    });
+
+    const [step] = await db
+      .select({ responseContent: agentSteps.responseContent })
+      .from(agentSteps)
+      .where(eq(agentSteps.runId, runId));
+    const timing = (
+      step?.responseContent as {
+        timing?: {
+          firstChunkMs: number | null;
+          totalMs: number;
+          modelMs?: number;
+          toolMs?: number;
+          clearanceWaitMs?: number;
+        };
+      }
+    )?.timing;
+    expect(timing).toBeDefined();
+    expect(timing?.firstChunkMs).toEqual(expect.any(Number));
+    expect(timing?.firstChunkMs).toBeGreaterThanOrEqual(0);
+    expect(timing?.toolMs).toBeGreaterThanOrEqual(10);
+    expect(timing?.clearanceWaitMs).toBeGreaterThanOrEqual(10);
+    expect(timing?.modelMs).toBeGreaterThanOrEqual(0);
+    expect(timing!.modelMs! + timing!.toolMs!).toBeCloseTo(timing!.totalMs, 3);
+  });
+
+  it("keeps 0 agent_steps when suspending directly on step 0, and backfills usage and requestHash for pre-suspend completed steps", async () => {
+    const { aiService } = createMockServices();
+    const request: AgentModelSessionRequest = {
+      system: [{ text: "Ask a clarifying question." }],
+      initialMessages: [{ role: "user", content: "Design a poster" }],
+      tools: [],
+      maxOutputTokens: 4096,
+      disableParallelToolCalls: true,
+    };
+
+    // Case 1: direct suspension on step 0 must leave 0 rows in agent_steps.
+    const directRun = await startAgentRun({
+      projectId,
+      userId: "agent-v2-user",
+      model: "MiniMax-M3",
+      selectedSkillId: null,
+      userMessage: { text: "Direct ask", content: [{ type: "text", content: "Direct ask" }] },
+    });
+    await runMastraAgentRuntime({
+      stream: { aborted: false, onAbort: vi.fn(), writeSSE: vi.fn(async () => undefined) },
+      model: new MastraLanguageModelV2Mock({
+        doStream: async () => ({
+          stream: streamParts([
+            { type: "stream-start", warnings: [] },
+            { type: "tool-input-start", id: "ask-direct", toolName: "ask_user" },
+            {
+              type: "tool-input-delta",
+              id: "ask-direct",
+              delta: JSON.stringify({ kind: "text", prompt: "Which style?" }),
+            },
+            { type: "tool-input-end", id: "ask-direct" },
+            {
+              type: "finish",
+              finishReason: "tool-calls",
+              usage: { inputTokens: 15, outputTokens: 8, totalTokens: 23 },
+            },
+          ]),
+        }),
+      }) as unknown as MastraAgentLanguageModel,
+      identity: { provider: "minimax", protocol: "anthropic-messages", model: "MiniMax-M3" },
+      request,
+      runId: directRun.runId,
+      userMessageId: directRun.userMessageId,
+      projectId,
+      userId: "agent-v2-user",
+      userMessage: "Direct ask",
+      aiService,
+      questions: {
+        storage: new InMemoryStore(),
+        onSuspend: vi.fn(async () => undefined),
+      },
+    });
+    expect(
+      await db.select().from(agentSteps).where(eq(agentSteps.runId, directRun.runId)),
+    ).toHaveLength(0);
+
+    // Case 2: retry on step 0 then suspend on iteration 1 persists 1 row (turnIndex=0) and backfills telemetry.
+    const retryRun = await startAgentRun({
+      projectId,
+      userId: "agent-v2-user",
+      model: "MiniMax-M3",
+      selectedSkillId: null,
+      userMessage: {
+        text: "Retry then ask",
+        content: [{ type: "text", content: "Retry then ask" }],
+      },
+    });
+    let attempt = 0;
+    const expectedRequestBody = { model: "MiniMax-M3", step: 0 };
+    await runMastraAgentRuntime({
+      stream: { aborted: false, onAbort: vi.fn(), writeSSE: vi.fn(async () => undefined) },
+      model: new MastraLanguageModelV2Mock({
+        doStream: async () => {
+          const isRetrySource = attempt++ === 0;
+          return {
+            ...(isRetrySource ? { request: { body: expectedRequestBody } } : {}),
+            stream: streamParts(
+              isRetrySource
+                ? [
+                    { type: "stream-start", warnings: [] },
+                    { type: "tool-input-start", id: "ask-bad", toolName: "ask_user" },
+                    {
+                      type: "tool-input-delta",
+                      id: "ask-bad",
+                      delta: JSON.stringify({ kind: "single", options: ["A", "B"] }),
+                    },
+                    { type: "tool-input-end", id: "ask-bad" },
+                    {
+                      type: "finish",
+                      finishReason: "tool-calls",
+                      usage: { inputTokens: 44, outputTokens: 19, totalTokens: 63 },
+                    },
+                  ]
+                : [
+                    { type: "stream-start", warnings: [] },
+                    { type: "tool-input-start", id: "ask-ok", toolName: "ask_user" },
+                    {
+                      type: "tool-input-delta",
+                      id: "ask-ok",
+                      delta: JSON.stringify({ kind: "text", prompt: "Which style?" }),
+                    },
+                    { type: "tool-input-end", id: "ask-ok" },
+                    {
+                      type: "finish",
+                      finishReason: "tool-calls",
+                      usage: { inputTokens: 52, outputTokens: 11, totalTokens: 63 },
+                    },
+                  ],
+            ),
+          };
+        },
+      }) as unknown as MastraAgentLanguageModel,
+      identity: { provider: "minimax", protocol: "anthropic-messages", model: "MiniMax-M3" },
+      request,
+      runId: retryRun.runId,
+      userMessageId: retryRun.userMessageId,
+      projectId,
+      userId: "agent-v2-user",
+      userMessage: "Retry then ask",
+      aiService,
+      contextBudget: {
+        estimatedInputTokens: 200,
+        contextChars: 400,
+        maxContextChars: 12000,
+        shapeCount: 0,
+        selectedShapeCount: 0,
+        taskSummaryCount: 0,
+        recentStepCount: 0,
+        truncated: false,
+        preflightMs: 17,
+      },
+      questions: {
+        storage: new InMemoryStore(),
+        onSuspend: vi.fn(async () => undefined),
+      },
+    });
+    const backfilledSteps = await db
+      .select()
+      .from(agentSteps)
+      .where(eq(agentSteps.runId, retryRun.runId))
+      .orderBy(asc(agentSteps.turnIndex));
+    expect(backfilledSteps).toHaveLength(1);
+    expect(backfilledSteps[0]).toMatchObject({
+      turnIndex: 0,
+      usage: {
+        inputTokens: 44,
+        outputTokens: 19,
+        estimatedContextTokens: 200,
+        preflightMs: 17,
+      },
+      responseContent: {
+        anomalies: ["PROCESSOR_RETRY"],
+        providerFinishReason: "retry",
+        processorCorrections: ["ASK_USER_BATCH_INVALID"],
+        timing: {
+          firstChunkMs: expect.any(Number),
+        },
+      },
+    });
+    expect(backfilledSteps[0]?.requestHash).toBe(hashRequest(expectedRequestBody));
   });
 });
 

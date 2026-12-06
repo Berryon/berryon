@@ -44,6 +44,7 @@ vi.mock("./agent-run-persistence", () => ({
   failAgentRun: vi.fn(async () => ({ status: "failed" })),
 }));
 vi.mock("./agent-runtime-persistence", () => ({
+  backfillPersistedStepTelemetry: vi.fn(async () => undefined),
   persistAgentTurn: vi.fn(),
   persistAgentTurnEvents: vi.fn(),
   persistCanvasDispatch: vi.fn(),
@@ -484,6 +485,13 @@ it.each([
   expect(model.doStreamCalls.length).toBe(3);
   expect(onSuspend.mock.calls.map(([pending]) => pending.toolCallId)).toEqual(["fixed"]);
   expect(finalizeAgentRun).not.toHaveBeenCalled();
+  const persistedCorrections = vi
+    .mocked(persistAgentTurn)
+    .mock.calls.map(([turn]) => turn.turnResult.processorCorrections);
+  expect(persistedCorrections[0]).toEqual([
+    expect.stringMatching(/^ASK_USER_(BATCH_INVALID|DUPLICATE_ID|INCOMPLETE)$/),
+  ]);
+  expect(persistedCorrections[1]).toEqual(["ASK_USER_MULTI_PROMPT"]);
 });
 
 it.each(["1. 你选哪张图？\n2. 想要哪种风格？", "1) Which image? 2) Which style?"])(
@@ -862,6 +870,11 @@ it.each([
         }),
       ),
     );
+    const turnCorrections = vi
+      .mocked(persistAgentTurn)
+      .mock.calls.map(([turn]) => turn.turnResult.processorCorrections);
+    expect(turnCorrections.at(-2)).toEqual(["IMAGE_OUTPUT_COUNT_MISMATCH"]);
+    expect(turnCorrections.at(-1)).toEqual(["IMAGE_OUTPUT_COUNT_MISMATCH"]);
   },
 );
 

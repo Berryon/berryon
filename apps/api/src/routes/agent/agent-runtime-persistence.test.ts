@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../db";
 import { agentEvents, agentRuns, agentSteps } from "../../db/schema";
 import { createTestProject, createTestUser } from "../../test/setup";
-import { persistAgentTurn } from "./agent-runtime-persistence";
+import { backfillPersistedStepTelemetry, persistAgentTurn } from "./agent-runtime-persistence";
 import type { TurnResult } from "./stream-turn";
 
 describe("agent runtime event persistence", () => {
@@ -112,6 +112,74 @@ describe("agent runtime event persistence", () => {
       x: 10,
       y: 20,
     });
+  });
+
+  it("backfills usage, requestHash, and processorCorrections only on existing rows without emitting events", async () => {
+    const initialTurn = createTurnResult();
+    initialTurn.completion.usage = null;
+    initialTurn.completion.requestHash = "0".repeat(64);
+    initialTurn.processorCorrections = [];
+    const contextBudget = {
+      estimatedInputTokens: 120,
+      contextChars: 240,
+      maxContextChars: 12000,
+      shapeCount: 1,
+      selectedShapeCount: 0,
+      taskSummaryCount: 0,
+      recentStepCount: 0,
+      truncated: false,
+      preflightMs: 42,
+    };
+
+    await persistAgentTurn({
+      runId,
+      turnIndex: 0,
+      projectId,
+      userId: "test-user-id",
+      identity: { provider: "test", protocol: "test", model: "test-model" },
+      turnResult: initialTurn,
+      contextBudget,
+    });
+    const eventsBefore = await db.select().from(agentEvents).where(eq(agentEvents.runId, runId));
+
+    await backfillPersistedStepTelemetry({
+      runId,
+      contextBudget,
+      updates: [
+        {
+          turnIndex: 0,
+          requestHash: "a".repeat(64),
+          usage: { inputTokens: 250, outputTokens: 35, cacheReadInputTokens: 100 },
+          processorCorrections: ["IMAGE_OUTPUT_COUNT_MISMATCH"],
+        },
+        {
+          turnIndex: 1,
+          requestHash: "b".repeat(64),
+          usage: { inputTokens: 10, outputTokens: 5 },
+          processorCorrections: [],
+        },
+      ],
+    });
+
+    const rows = await db.select().from(agentSteps).where(eq(agentSteps.runId, runId));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      turnIndex: 0,
+      requestHash: "a".repeat(64),
+      usage: {
+        inputTokens: 250,
+        outputTokens: 35,
+        cacheReadInputTokens: 100,
+        estimatedContextTokens: 120,
+        preflightMs: 42,
+      },
+      responseContent: {
+        rawText: initialTurn.rawText,
+        processorCorrections: ["IMAGE_OUTPUT_COUNT_MISMATCH"],
+      },
+    });
+    const eventsAfter = await db.select().from(agentEvents).where(eq(agentEvents.runId, runId));
+    expect(eventsAfter).toEqual(eventsBefore);
   });
 });
 

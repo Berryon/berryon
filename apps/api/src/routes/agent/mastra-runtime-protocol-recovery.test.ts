@@ -97,11 +97,18 @@ describe("Mastra protocol recovery", () => {
     expect(steps[0]?.responseContent).toMatchObject({
       anomalies: ["PROCESSOR_RETRY"],
       providerFinishReason: "retry",
+      processorCorrections: ["TOOL_USE_STOP_BUT_NO_TOOLS"],
+      timing: {
+        firstChunkMs: null,
+      },
     });
     expect(steps[1]?.responseContent).toMatchObject({
       rawText: "Recovered safely.",
       anomalies: [],
       processorCorrections: ["TOOL_USE_STOP_BUT_NO_TOOLS"],
+      timing: {
+        firstChunkMs: expect.any(Number),
+      },
     });
   });
 

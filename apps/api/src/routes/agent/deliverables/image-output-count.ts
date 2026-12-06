@@ -5,7 +5,8 @@ import { z } from "zod";
 import type { EmitActionContext } from "../emit-action";
 import { resolveAgentImageModel } from "../generation-model-preferences";
 import { deepSeekStep, type MastraModelConfig } from "../mastra-model";
-import { MAX_AGENT_PROTOCOL_CORRECTIONS } from "../protocol-guard";
+import type { ProcessorRetryTracker } from "../processor-retry-tracker";
+import { MAX_AGENT_PROTOCOL_CORRECTIONS, MAX_RUN_PROTOCOL_CORRECTIONS } from "../protocol-guard";
 import { getProductSkillDefinition } from "../skill-registry";
 
 const name = "count_requested_images";
@@ -85,6 +86,7 @@ export function imageOutputCountProcessor(input: {
   currentMessage: () => string;
   enabled: () => boolean;
   readCounts: (message: string) => Promise<number[]>;
+  tracker?: ProcessorRetryTracker;
 }): OutputProcessor {
   let cachedMessage: string | undefined;
   let expected: number[] = [];
@@ -105,9 +107,13 @@ export function imageOutputCountProcessor(input: {
       if (!expected.length) return args.messageList;
       const counts = imageCalls.map((call) => imageCallOutputCount(call.args, input.context));
       if (!matchesBatch(expected, counts)) {
+        input.tracker?.record("image_output_count", "IMAGE_OUTPUT_COUNT_MISMATCH");
+        const withinRunBudget = input.tracker
+          ? input.tracker.totalCount <= MAX_RUN_PROTOCOL_CORRECTIONS
+          : true;
         args.abort(
           `Check the current request. Expected image outputs per distinct piece in user order: ${JSON.stringify(expected)}. This step proposed ${JSON.stringify(counts)}. Reissue the complete ordered batch in one step, using separate prompts for distinct files and one prompt for a composite layout. Honor selected models. If a fixed batch size conflicts with an explicit quantity, explain the conflict or ask which constraint to change. Read or inspect first if needed. Use ask_user only for a consequential unresolved choice.`,
-          { retry: args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS },
+          { retry: args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS && withinRunBudget },
         );
       }
       return args.messageList;

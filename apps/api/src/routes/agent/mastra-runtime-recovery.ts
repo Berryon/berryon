@@ -5,8 +5,10 @@ import { CANVAS_READ_TOOL_NAME } from "./canvas-harness";
 import { deepSeekStep, type MastraAgentLanguageModel } from "./mastra-model";
 import type { IterationSnapshot, ToolRecord } from "./mastra-runtime-result";
 import {
+  isContentStreamChunk,
   isNativeSkillTool,
   recordNativeSkillResults,
+  recordStreamStepChunk,
   toMastraMessages,
 } from "./mastra-runtime-result";
 import type { buildMastraTools } from "./mastra-tools";
@@ -63,6 +65,7 @@ export async function recoverMastraRuntimeOutput(input: {
   stopAfterIteration: () => boolean;
   firstChunkAt: number | null;
   previousIterationAt: number;
+  streamStepFirstChunks?: Array<number | null>;
 }) {
   let { fullOutput, stepResults, finalText, finalViolation, firstChunkAt, previousIterationAt } =
     input;
@@ -83,6 +86,7 @@ export async function recoverMastraRuntimeOutput(input: {
         outputProcessors: [buildMastraProtocolProcessor(input.protocolProcessorInput)],
         maxProcessorRetries: MAX_AGENT_PROTOCOL_CORRECTIONS,
       });
+    let recoveryStepIndex = input.iterations.length;
     const recoveryOutput = await recoveryAgent.stream(
       input.fullOutput.messages.length > 0
         ? input.fullOutput.messages
@@ -101,16 +105,29 @@ export async function recoverMastraRuntimeOutput(input: {
         onIterationComplete: (iteration) => {
           const now = performance.now();
           recordNativeSkillResults(iteration, input.toolRecords);
-          input.iterations.push({ ...iteration, durationMs: now - previousIterationAt });
+          input.iterations.push({
+            ...iteration,
+            startedAt: previousIterationAt,
+            durationMs: now - previousIterationAt,
+          });
           previousIterationAt = now;
           if (input.stopAfterIteration()) return { continue: false };
         },
       },
     );
     for await (const chunk of recoveryOutput.fullStream) {
+      const now = performance.now();
       if (chunk.type === "tool-call-suspended")
         input.onQuestionSuspended?.(chunk.payload.toolCallId);
-      if (firstChunkAt === null) firstChunkAt = performance.now();
+      if (firstChunkAt === null && isContentStreamChunk(chunk.type)) firstChunkAt = now;
+      if (input.streamStepFirstChunks) {
+        recoveryStepIndex = recordStreamStepChunk(
+          chunk.type,
+          recoveryStepIndex,
+          input.streamStepFirstChunks,
+          now,
+        );
+      }
     }
     fullOutput = await recoveryOutput.getFullOutput();
     stepResults = [...stepResults, ...fullOutput.steps];
@@ -166,6 +183,7 @@ export async function recoverMastraRuntimeOutput(input: {
     ].join("\n\n"),
     model: input.model,
   });
+  let emptyRecoveryStepIndex = input.iterations.length;
   const recoveryOutput = await recoveryAgent.stream(fullOutput.messages.slice(-6), {
     runId: input.runId,
     maxSteps: 1,
@@ -177,12 +195,25 @@ export async function recoverMastraRuntimeOutput(input: {
     },
     onIterationComplete: (iteration) => {
       const now = performance.now();
-      input.iterations.push({ ...iteration, durationMs: now - previousIterationAt });
+      input.iterations.push({
+        ...iteration,
+        startedAt: previousIterationAt,
+        durationMs: now - previousIterationAt,
+      });
       previousIterationAt = now;
     },
   });
-  for await (const _chunk of recoveryOutput.fullStream) {
-    if (firstChunkAt === null) firstChunkAt = performance.now();
+  for await (const chunk of recoveryOutput.fullStream) {
+    const now = performance.now();
+    if (firstChunkAt === null && isContentStreamChunk(chunk.type)) firstChunkAt = now;
+    if (input.streamStepFirstChunks) {
+      emptyRecoveryStepIndex = recordStreamStepChunk(
+        chunk.type,
+        emptyRecoveryStepIndex,
+        input.streamStepFirstChunks,
+        now,
+      );
+    }
   }
   fullOutput = await recoveryOutput.getFullOutput();
   stepResults = [...stepResults, ...fullOutput.steps];
