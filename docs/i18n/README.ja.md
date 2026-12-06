@@ -95,7 +95,6 @@ Berryon は **pnpm workspaces** と **Turborepo** による TypeScript モノレ
 | `apps/worker` | セルフホスト用の生成ジョブキュー処理および RustFS / S3 へのメディア永続化ワーカー |
 | `packages/shared` | 共通 Zod スキーマ、クレジット・料金計算ロジック、モデル機能カタログ |
 | `packages/generation-core` | APIMart / fal.ai 共通のリクエストおよび精算コントラクト |
-| `apps/generation-runtime` / `apps/media-processor` | マルチテナント・クラウド実行向けの Cloudflare Workflows ランタイム |
 
 ---
 

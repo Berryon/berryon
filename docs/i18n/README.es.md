@@ -95,7 +95,6 @@ Navegador (:8080)
 | `apps/worker` | Consumidor local de trabajos de generación y escritura directa de medios en RustFS / S3 |
 | `packages/shared` | Esquemas Zod compartidos, matemáticas de créditos y precios, catálogos de capacidades de modelos |
 | `packages/generation-core` | Contratos unificados de generación y liquidación para APIMart y fal.ai |
-| `apps/generation-runtime` / `apps/media-processor` | Runtime Cloudflare Workflows para ejecución multi-tenant en la nube |
 
 ---
 

@@ -95,7 +95,6 @@ Navigateur (:8080)
 | `apps/worker` | Consommateur local des tâches de génération et matérialisation directe vers RustFS / S3 |
 | `packages/shared` | Schémas Zod partagés, calculs de crédits et tarifs, catalogues de capacités modèles |
 | `packages/generation-core` | Contrats unifiés d'exécution et règlement pour APIMart et fal.ai |
-| `apps/generation-runtime` / `apps/media-processor` | Runtime Cloudflare Workflows pour l'orchestration cloud multi-locataires |
 
 ---
 

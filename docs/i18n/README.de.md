@@ -95,7 +95,6 @@ Browser (:8080)
 | `apps/worker` | Lokaler Generierungs-Job-Worker und direkte Speicherung in RustFS / S3 |
 | `packages/shared` | Gemeinsame Zod-Schemas, Credit- & Preisberechnung, Modellkataloge |
 | `packages/generation-core` | Einheitliche Auftrags- und Abrechnungsverträge für APIMart und fal.ai |
-| `apps/generation-runtime` / `apps/media-processor` | Cloudflare Workflows Laufzeitumgebung für Mandanten-Cloud-Orchestrierung |
 
 ---
 

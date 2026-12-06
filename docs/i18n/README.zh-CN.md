@@ -95,7 +95,6 @@ Berryon 基于 **pnpm workspaces** 与 **Turborepo** 构建，Docker Compose 自
 | `apps/worker` | 自托管生成任务队列消费者与媒体转存器，直接写入 RustFS / S3 |
 | `packages/shared` | 共享 Zod Schema、积分与定价模型、模型能力目录 |
 | `packages/generation-core` | 面向 APIMart 与 fal.ai 的统一生成请求与结算契约 |
-| `apps/generation-runtime` / `apps/media-processor` | 面向多租户云端调度的 Cloudflare Workflows 运行时 |
 
 ---
 

@@ -95,7 +95,6 @@ Berryon은 **pnpm workspaces**와 **Turborepo** 기반 TypeScript 모노레포�
 | `apps/worker` | 셀프호스팅 생성 작업 큐 워커 및 RustFS / S3 미디어 저장 처리 |
 | `packages/shared` | 공통 Zod 스키마, 크레딧/가격 계산 로직, 모델 카탈로그 |
 | `packages/generation-core` | APIMart 및 fal.ai 공통 요청/정산 인터페이스 |
-| `apps/generation-runtime` / `apps/media-processor` | 클라우드 멀티테넌트 실행용 Cloudflare Workflows 런타임 |
 
 ---
 
