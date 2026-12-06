@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { EmitActionContext } from "./emit-action";
 import { prepareToolAction } from "./emit-action";
-import { acceptOutput } from "./output-review.fixture";
+import { acceptOutput } from "./output-review.test-helpers";
 import { buildAgentTools } from "./tools";
 
 vi.mock("../../db", () => ({ db: {} }));

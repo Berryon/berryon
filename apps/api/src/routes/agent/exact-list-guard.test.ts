@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DocumentReviewReceipts, documentViolation } from "./definition-tool-guard";
 import { type EmitActionContext, prepareToolAction } from "./emit-action";
 import { type ReviewOutput, reviewStep } from "./output-review";
-import { acceptOutput } from "./output-review.fixture";
+import { acceptOutput } from "./output-review.test-helpers";
 
 describe("reviewed script tools", () => {
   const id = "list";

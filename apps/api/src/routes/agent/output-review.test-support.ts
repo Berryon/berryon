@@ -1,6 +1,6 @@
 import { beforeEach, vi } from "vitest";
 import * as outputReview from "./output-review";
-import { acceptOutput } from "./output-review.fixture";
+import { acceptOutput } from "./output-review.test-helpers";
 
 // Keep scripted agent turns independent of the classifier provider in runtime tests.
 export const classifyStep = vi.fn(acceptOutput);

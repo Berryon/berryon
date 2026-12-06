@@ -14,7 +14,7 @@ import {
   reviewWithAdapter,
   reviewWithModel,
 } from "./output-review";
-import { acceptOutput } from "./output-review.fixture";
+import { acceptOutput } from "./output-review.test-helpers";
 
 const empty = {
   calls: [],

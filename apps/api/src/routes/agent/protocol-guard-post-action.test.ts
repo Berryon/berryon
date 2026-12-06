@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { type ReviewOutput, reviewStep } from "./output-review";
-import { acceptOutput } from "./output-review.fixture";
+import { acceptOutput } from "./output-review.test-helpers";
 
 describe("reviewed narration", () => {
   const input = {

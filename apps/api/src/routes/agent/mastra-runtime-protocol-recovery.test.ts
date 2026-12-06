@@ -9,7 +9,7 @@ import { createTestProject, createTestUser } from "../../test/setup";
 import { startAgentRun } from "./agent-run-persistence";
 import type { MastraAgentLanguageModel } from "./mastra-model";
 import { runMastraAgentRuntime } from "./mastra-runtime";
-import { acceptOutput } from "./output-review.fixture";
+import { acceptOutput } from "./output-review.test-helpers";
 import { classifyStep } from "./output-review.test-support";
 import { getProductSkillDefinition } from "./skill-registry";
 import { buildProductSkillSystemBlock, routeProductSkill } from "./skill-runtime";
