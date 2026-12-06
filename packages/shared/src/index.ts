@@ -95,6 +95,7 @@ export * from "./schemas/pdp-pack";
 export * from "./schemas/project";
 export * from "./schemas/project-folder";
 export * from "./schemas/project-review";
+export * from "./schemas/reference-card";
 export * from "./schemas/security-events";
 // Signup reward schemas
 export * from "./schemas/signup-attribution";

@@ -105,3 +105,39 @@ it("scopes task and asset lookups, loads saved shapes and joins only records in 
     database,
   );
 });
+
+it("lists, reads and searches reference cards with their provenance and revision", async () => {
+  const card = {
+    referenceId: "index",
+    what: "Blue ribbon",
+    role: "color",
+    use: "Borrow the blue",
+    avoid: "The lettering",
+    source: "agent_inferred",
+  };
+  const view = await openProjectFileView(
+    reader((sql, params) => {
+      if (sql.includes('from "projects"')) return [[1, null]];
+      expect(sql).toContain('from "project_agent_files"');
+      expect(params.slice(0, 2)).toEqual([projectId, "reference_card"]);
+      return [[JSON.stringify(card), 3]];
+    }),
+    ctx,
+  );
+  if (!view) throw Error("Missing project");
+  expect(await queryProjectFiles(view, "fs_list", { path: "/" })).toMatchObject({
+    content: expect.stringContaining("/references"),
+  });
+  const path = "/references/index.md";
+  expect(await queryProjectFiles(view, "fs_list", { path: "/references/" })).toMatchObject({
+    content: path,
+  });
+  expect(await queryProjectFiles(view, "fs_read", { path })).toMatchObject({
+    content: expect.stringContaining(
+      "Revision: 3\nWhat: Blue ribbon\nRole: color\nUse: Borrow the blue\nAvoid: The lettering\nSource: agent_inferred",
+    ),
+  });
+  expect(
+    (await queryProjectFiles(view, "fs_grep", { path, pattern: "agent_inferred" })).matches,
+  ).toEqual([`${path}:7: Source: agent_inferred`]);
+});

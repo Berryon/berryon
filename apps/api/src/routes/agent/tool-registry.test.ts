@@ -66,6 +66,7 @@ describe("agent tool registry contract", () => {
       "move_shape",
       "select_shape",
       "arrange_shapes",
+      "save_reference_card",
       "fs_list",
       "fs_read",
       "fs_grep",
@@ -274,6 +275,15 @@ describe("agent tool registry contract", () => {
         },
       }).success,
     ).toBe(false);
+  });
+
+  it("registers saving a reference card as a free sequential server action", () => {
+    expect(agentToolRegistry.find((tool) => tool.name === "save_reference_card")).toMatchObject({
+      execution: "server",
+      costsCredits: false,
+      parallelSafe: false,
+      mutatesCanvas: false,
+    });
   });
 
   it.each(["fs_list", "fs_read", "fs_grep"])("makes %s a free, parallel-safe read", (name) => {

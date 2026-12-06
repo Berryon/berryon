@@ -3,6 +3,7 @@ import {
   agentToolDefinitionSchema,
   committedConstraintsSchema,
   imageSizeSchema,
+  saveReferenceCardSchema,
 } from "@repo/shared";
 import { z } from "zod";
 import { exactLogoInputSchema } from "./exact-logo-input";
@@ -496,6 +497,17 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
       icon: "layout-grid",
       resultCard: "canvas",
     },
+  }),
+  defineAgentTool({
+    name: "save_reference_card",
+    description:
+      "Save how a supplied or selected image should be used when the user states or clearly implies its role, or when you choose a role you will rely on later. Mark your interpretations as agent_inferred. Use the exact image ID used in referenceIds. Omit expectedRevision to create. To replace, read the current card and pass its revision.",
+    inputSchema: saveReferenceCardSchema,
+    execution: "server",
+    mutatesCanvas: false,
+    costsCredits: false,
+    parallelSafe: false,
+    renderHint: { labelKey: "canvas.agent.tools.readCanvas", icon: "file", resultCard: "status" },
   }),
   ...(["fs_list", "fs_read", "fs_grep"] as const).map((name) =>
     defineAgentTool({

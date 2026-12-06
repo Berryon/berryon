@@ -7,6 +7,7 @@ import {
   assets,
   brandKits,
   mediaUploads,
+  projectAgentFiles,
   projectAgentMemories,
   projects,
   generationTasks as tasks,
@@ -28,6 +29,7 @@ import {
 } from "./project-file-format";
 import {
   type FileTool,
+  fileName,
   type ProjectFileView,
   projectFileSchemas,
   queryProjectFiles,
@@ -168,6 +170,36 @@ export async function openProjectFileView(
     revision: project.revision,
     generatedAt: new Date().toISOString(),
     async entries(area, offset, limit, details, name) {
+      if (area === "references") {
+        const rows = await reader
+          .select({ card: projectAgentFiles.content, revision: projectAgentFiles.revision })
+          .from(projectAgentFiles)
+          .where(
+            and(
+              eq(projectAgentFiles.projectId, projectId),
+              eq(projectAgentFiles.kind, "reference_card"),
+              name ? eq(projectAgentFiles.path, `/references/${fileName(name)}.md`) : undefined,
+            ),
+          )
+          .orderBy(projectAgentFiles.path)
+          .limit(limit)
+          .offset(offset);
+        return rows.map(({ card, revision }) => ({
+          name: card.referenceId,
+          summary: fileText(card.what),
+          content: details
+            ? [
+                `Reference: ${card.referenceId}`,
+                `Revision: ${revision}`,
+                `What: ${fileText(card.what)}`,
+                `Role: ${card.role}`,
+                `Use: ${fileText(card.use)}`,
+                ...(card.avoid ? [`Avoid: ${fileText(card.avoid)}`] : []),
+                `Source: ${card.source}`,
+              ].join("\n")
+            : "",
+        }));
+      }
       if (area === "brand" || area === "memory") {
         if (offset) return [];
         let content = "";

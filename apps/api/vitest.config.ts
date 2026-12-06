@@ -106,6 +106,8 @@ unitTests.push("src/routes/marketing-tools/age-filter-prompts.test.ts");
 unitTests.push("src/routes/marketing-tools/marketing-tool-policy.test.ts");
 unitTests.push("src/routes/marketing-tools/kling-long-image-request.test.ts");
 
+const rollbackTests = ["src/routes/agent/reference-cards.test.ts"];
+
 export default defineConfig({
   test: {
     globals: true,
@@ -119,12 +121,13 @@ export default defineConfig({
           setupFiles: ["./src/test/unit-setup.ts"],
         },
       },
+      { extends: true, test: { name: "rollback-database", include: rollbackTests } },
       {
         extends: true,
         test: {
           name: "database",
           include: ["src/**/*.test.ts"],
-          exclude: [...unitTests],
+          exclude: [...unitTests, ...rollbackTests],
           setupFiles: ["./src/test/setup.ts"],
         },
       },
