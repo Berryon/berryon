@@ -1,14 +1,19 @@
+import sharp from "sharp";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   assertMediaResourceAccess,
   readVerifiedImageDimensions,
 } from "../../lib/media-resource-access";
+import { readR2Bytes } from "../../lib/r2";
 import { handleInspectImage } from "./image-inspection";
 import { styleSkillRegistry } from "./skill-registry";
 import type { EmitActionContext, SSEStream } from "./tool-execution";
 
+vi.mock("../../db", () => ({ db: {} }));
+vi.mock("../../lib/r2", () => ({ readR2Bytes: vi.fn() }));
 vi.mock("../../lib/media-resource-access", () => ({
   assertMediaResourceAccess: vi.fn(),
+  mediaResourceKey: () => "a.png",
   readVerifiedImageDimensions: vi.fn(),
 }));
 
@@ -47,6 +52,22 @@ beforeEach(() => {
 });
 
 describe("inspect_image", () => {
+  it("measures the selected reference when a region is supplied", async () => {
+    const bytes = await sharp({ create: { width: 6, height: 4, channels: 3, background: "white" } })
+      .png()
+      .toBuffer();
+    vi.mocked(readR2Bytes).mockResolvedValueOnce(bytes);
+    const { facts } = await inspect({ referenceId: "image-a", region: { x: 0, y: 0, w: 1, h: 1 } });
+    expect(facts).toMatchObject({
+      width: 6,
+      height: 4,
+      ratio: 1.5,
+      hasAlpha: false,
+      palette: [{ hex: "#ffffff", share: 1 }],
+      region: { medianColor: { hex: "#ffffff" } },
+    });
+    expect(readVerifiedImageDimensions).not.toHaveBeenCalled();
+  });
   it("returns authoritative dimensions and legal same-ratio custom parameters at the requested size", async () => {
     const { result, facts } = await inspect({ referenceId: "image-a", imageSize: "2K" });
     expect(result.status).toBe("success");
