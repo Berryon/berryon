@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 const approval = "maintainer-approved";
 const marker = "<!-- berryon-pr-policy -->";
-// pull_request_target check runs attach to the base branch commit, so they cannot satisfy a
+// workflow_run check runs attach to the base branch commit, so they cannot satisfy a
 // required check on the PR head. The verdict is published as a commit status on the head SHA;
 // the ruleset requires this context.
 export const STATUS_CONTEXT = "pr-policy";
@@ -86,16 +86,64 @@ export function evaluate({ body, paths, maintainer, labels, action, complete = t
   return { failures, removeApproval };
 }
 
-export async function run(github, context) {
+const triggerPath = ".github/workflows/pr-policy-trigger.yml";
+
+export function parseRecord(source) {
+  const match =
+    /^(\d+) ([a-f0-9]{40}) (opened|edited|reopened|synchronize|ready_for_review|labeled|unlabeled)$/.exec(
+      source.display_title,
+    );
+  if (
+    !match ||
+    !Number.isSafeInteger(Number(match[1])) ||
+    Number(match[1]) <= 0 ||
+    match[2] !== source.head_sha
+  )
+    throw new Error("Invalid PR policy trigger record");
+  return { number: Number(match[1]), action: match[3] };
+}
+
+function matchesSource(pr, source) {
+  return (
+    pr.state === "open" &&
+    pr.head.sha === source.head_sha &&
+    Number.isSafeInteger(source.head_repository?.id) &&
+    pr.head.repo?.id === source.head_repository?.id &&
+    pr.head.ref === source.head_branch
+  );
+}
+
+export async function resolvePull(github, repo, source) {
+  const { number } = parseRecord(source);
+  const { data: pr } = await github.rest.pulls.get({ ...repo, pull_number: number });
+  if (!matchesSource(pr, source)) return 0;
+  // Fork workflow runs can have an empty pull_requests array. Require an unambiguous
+  // open PR for the server-reported source branch before entering its concurrency group.
+  if (source.pull_requests?.length)
+    return source.pull_requests.length === 1 && source.pull_requests[0].number === number
+      ? number
+      : 0;
+  const candidates = await github.paginate(github.rest.pulls.list, {
+    ...repo,
+    head: `${pr.head.repo.owner.login}:${pr.head.ref}`,
+    state: "open",
+    per_page: 100,
+  });
+  const matching = candidates.filter((candidate) => matchesSource(candidate, source));
+  return matching.length === 1 && matching[0].number === number ? number : 0;
+}
+
+export async function run(github, repo, number, action, source) {
   const { pulls, issues, repos } = github.rest;
-  const issue = { ...context.repo, issue_number: context.issue.number };
-  const pull = { ...context.repo, pull_number: context.issue.number };
+  const issue = { ...repo, issue_number: number };
+  const pull = { ...repo, pull_number: number };
   const { data: pr } = await pulls.get(pull);
+  if (!matchesSource(pr, source)) return;
   const files = await github.paginate(pulls.listFiles, { ...pull, per_page: 100 });
   let maintainer = false;
   try {
     const { data } = await repos.getCollaboratorPermissionLevel({
-      ...context.repo,
+      ...repo,
       username: pr.user.login,
     });
     maintainer =
@@ -105,16 +153,34 @@ export async function run(github, context) {
   } catch (error) {
     if (error.status !== 404) throw error;
   }
+  const comments = await github.paginate(issues.listComments, { ...issue, per_page: 100 });
+  const previous = comments.find(
+    (comment) => comment.user?.login === "github-actions[bot]" && comment.body?.startsWith(marker),
+  );
+  const paths = files.flatMap((f) =>
+    f.previous_filename ? [f.filename, f.previous_filename] : [f.filename],
+  );
+  const revision = `<!-- evaluated-head ${pr.head.sha} -->`;
+  // A contributor can change the trigger's reported action. For changes to that
+  // workflow, derive revision changes from our own comment, including first sight.
+  if (paths.includes(triggerPath) || files.length !== pr.changed_files) {
+    action = previous?.body?.split("\n")[1] === revision ? "edited" : "synchronize";
+  } else if (
+    previous?.body?.includes("<!-- evaluated-head ") &&
+    previous.body.split("\n")[1] !== revision
+  ) {
+    action = "synchronize";
+  }
   const { failures, removeApproval } = evaluate({
     body: pr.body,
-    paths: files.flatMap((f) =>
-      f.previous_filename ? [f.filename, f.previous_filename] : [f.filename],
-    ),
+    paths,
     complete: files.length === pr.changed_files,
     labels: pr.labels.map((l) => l.name),
     maintainer,
-    action: context.payload.action,
+    action,
   });
+  // File and comment pagination can outlive the revision we started checking.
+  if (!matchesSource((await pulls.get(pull)).data, source)) return;
   if (removeApproval) {
     try {
       await issues.removeLabel({ ...issue, name: approval });
@@ -124,18 +190,15 @@ export async function run(github, context) {
   }
   const body = [
     marker,
+    revision,
     failures.length ? "**PR policy needs changes**" : "**PR policy resolved** — all rules pass.",
     ...failures.map((message) => `- ${message}`),
   ].join("\n");
-  const comments = await github.paginate(issues.listComments, { ...issue, per_page: 100 });
-  const previous = comments.find(
-    (comment) => comment.user?.login === "github-actions[bot]" && comment.body?.startsWith(marker),
-  );
   if (!previous) await issues.createComment({ ...issue, body });
   else if (previous.body !== body)
-    await issues.updateComment({ ...context.repo, comment_id: previous.id, body });
+    await issues.updateComment({ ...repo, comment_id: previous.id, body });
   await repos.createCommitStatus({
-    ...context.repo,
+    ...repo,
     sha: pr.head.sha,
     context: STATUS_CONTEXT,
     state: failures.length ? "failure" : "success",

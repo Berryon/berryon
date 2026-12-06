@@ -1,32 +1,57 @@
 name: PR policy
 
 on:
-  pull_request_target:
-    types: [opened, edited, reopened, synchronize, ready_for_review, labeled, unlabeled]
+  workflow_run:
+    workflows: [PR policy trigger]
+    types: [completed]
 
-permissions:
-  contents: read
-  pull-requests: write
-  issues: write
-  statuses: write
-
-concurrency:
-  group: pr-policy-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
+permissions: {}
 
 jobs:
-  # Publishes the required `pr-policy` commit status on the PR head (see scripts/pr-policy.mjs).
-  evaluate:
+  resolve:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.path == '.github/workflows/pr-policy-trigger.yml' && github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      number: ${{ steps.resolve.outputs.result }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ github.sha }} # Trusted default branch revision for pull_request_target
+          ref: ${{ github.sha }} # Default branch revision for workflow_run
+          persist-credentials: false
+      - id: resolve
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const { pathToFileURL } = require('node:url');
+            const { resolvePull } = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/pr-policy.mjs`).href);
+            return await resolvePull(github, context.repo, context.payload.workflow_run);
+  evaluate:
+    needs: resolve
+    if: needs.resolve.outputs.number != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: pr-policy-${{ needs.resolve.outputs.number }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      statuses: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }} # Default branch revision for workflow_run
           persist-credentials: false
       - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         with:
           script: |
             const { pathToFileURL } = require('node:url');
-            const { run } = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/pr-policy.mjs`).href);
-            await run(github, context);
+            const { run, parseRecord } = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/pr-policy.mjs`).href);
+            const { number, action } = parseRecord(context.payload.workflow_run);
+            await run(github, context.repo, number, action, context.payload.workflow_run);
