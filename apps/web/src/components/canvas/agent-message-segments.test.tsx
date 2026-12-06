@@ -397,12 +397,14 @@ test("assistant message renders generation failure state inside the message bubb
 
   assert.match(html, /Image generation/);
   assert.match(html, /Failed/);
-  assert.match(html, /生成服务暂时不可用，请稍后重试。/);
+  // Without an errorCode the card shows the localized fallback, never stored provider prose.
+  assert.match(html, /Generation failed\. Please try again later\./);
+  assert.doesNotMatch(html, /生成服务暂时不可用，请稍后重试。/);
   assert.match(html, /Cannot verify the charge yet/);
   assert.match(html, />Retry</);
 });
 
-test("a stored failure explains the cause without promising an unverified refund", async () => {
+test("a stored failure without an error code shows the fallback and no unverified refund", async () => {
   const html = await renderAssistantMessage([
     {
       type: "generation_task",
@@ -412,8 +414,9 @@ test("a stored failure explains the cause without promising an unverified refund
       error: "Generation could not be submitted. Your credits have been refunded.",
     },
   ]);
-  assert.match(html, /Generation could not be submitted/);
+  assert.match(html, /Generation failed\. Please try again later\./);
   assert.match(html, /Cannot verify the charge yet/);
+  assert.doesNotMatch(html, /Generation could not be submitted/);
   assert.doesNotMatch(html, /Your credits have been refunded/);
 });
 
