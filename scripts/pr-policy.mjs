@@ -142,6 +142,27 @@ export async function resolvePull(github, repo, source) {
   return matching.length === 1 && matching[0].number === number ? number : 0;
 }
 
+// Compare what a commit changes, not where: blob hashes ("index" lines), hunk positions and
+// unchanged context differ whenever the downstream file has other local lines.
+export function changedLines(diff) {
+  const files = [];
+  let current;
+  for (const line of diff.split("\n")) {
+    if (line.startsWith("diff --git ")) {
+      current = [line, []];
+      files.push(current);
+    } else if (!current || line.startsWith("index ") || line.startsWith("@@")) {
+    } else if (
+      /^(?:\+\+\+ |--- |[+-]|new file mode |deleted file mode |old mode |new mode |rename (?:from|to) |similarity index |Binary files |\\ No newline)/.test(
+        line,
+      )
+    ) {
+      current[1].push(line);
+    }
+  }
+  return JSON.stringify(files);
+}
+
 async function isUpstreamSync(github, repo, pull, pr, maintainer) {
   if (
     !maintainer ||
@@ -191,7 +212,9 @@ async function isUpstreamSync(github, repo, pull, pr, maintainer) {
       throw error;
     }
     const { data: diff } = await repos.getCommit({ ...repo, ref: sha, mediaType });
-    if (typeof diff !== "string" || !diff || diff !== upstreamDiff) return false;
+    if (typeof diff !== "string" || typeof upstreamDiff !== "string") return false;
+    const mine = changedLines(diff);
+    if (mine === "[]" || mine !== changedLines(upstreamDiff)) return false;
   }
   return true;
 }

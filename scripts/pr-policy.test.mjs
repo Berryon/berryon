@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluate, parseRecord, resolvePull, run } from "./pr-policy.mjs";
+import { changedLines, evaluate, parseRecord, resolvePull, run } from "./pr-policy.mjs";
 
 const body =
   "## What changed\nChange wording\n## How verified\n`node --test`\n## Risk\nLow\n## How to revert\nRevert the PR";
@@ -316,8 +316,20 @@ for (const scenario of [
               return { data: { files } };
             }
             assert.equal(mediaType.format, "diff");
+            // Downstream blob hashes and hunk positions differ; only the changed lines matter.
+            const downstream = ref === pick.sha;
+            const added = scenario === "edited cherry-pick" && downstream ? "+edited" : "+change";
             return {
-              data: scenario === "edited cherry-pick" && ref === pick.sha ? "edited" : "same diff",
+              data: [
+                "diff --git a/apps/web/src/a.tsx b/apps/web/src/a.tsx",
+                downstream ? "index 1111111..2222222 100644" : "index 3333333..4444444 100644",
+                "--- a/apps/web/src/a.tsx",
+                "+++ b/apps/web/src/a.tsx",
+                downstream ? "@@ -40,3 +40,4 @@ export" : "@@ -10,3 +10,4 @@ export",
+                " context",
+                added,
+                "",
+              ].join("\n"),
             };
           },
           createCommitStatus: ({ state }) => {
@@ -339,3 +351,12 @@ for (const scenario of [
     assert.equal(comment.includes("Ask a maintainer"), !exempt);
   });
 }
+
+test("changedLines ignores blob hashes, hunk positions and context", () => {
+  const a =
+    "diff --git a/x b/x\nindex 1..2 100644\n--- a/x\n+++ b/x\n@@ -1,2 +1,3 @@\n ctx\n+new\n";
+  const b =
+    "diff --git a/x b/x\nindex 9..8 100644\n--- a/x\n+++ b/x\n@@ -50,2 +50,3 @@ fn\n other\n+new\n";
+  assert.equal(changedLines(a), changedLines(b));
+  assert.notEqual(changedLines(a), changedLines(b.replace("+new", "+changed")));
+});
