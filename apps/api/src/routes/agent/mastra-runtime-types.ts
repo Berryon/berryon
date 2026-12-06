@@ -71,6 +71,7 @@ export interface RunMastraAgentRuntimeParams {
     questionStep?: boolean;
     currentEditRequest?: string;
     confirmedBriaChoice?: EmitActionContext["confirmedBriaChoice"];
+    confirmedBriaSourceTaskId?: string;
     confirmedDecompositionMode?: EmitActionContext["confirmedDecompositionMode"];
     pendingImageTarget?: AgentQuestionCandidate;
     pendingImageTargetUsed?: boolean;

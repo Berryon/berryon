@@ -3,6 +3,8 @@ import {
   agentToolDefinitionSchema,
   committedConstraintsSchema,
   imageSizeSchema,
+  LAYERIZE_USER_CREDIT_CAP,
+  quoteFixedOperationCredits,
   saveReferenceCardSchema,
 } from "@repo/shared";
 import { z } from "zod";
@@ -79,6 +81,10 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
     name: "generate_image",
     description: buildImageDescription(),
     inputSchema: z.strictObject({
+      removeRetainedLogo: z
+        .boolean()
+        .optional()
+        .describe("Remove the previously composited mark from the chosen edit base."),
       exactLogo: exactLogoInputSchema
         .optional()
         .describe(
@@ -151,7 +157,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .nullable()
         .optional()
         .describe(
-          "For a revision, select the exact catalog or canvas ID of the image to edit, including when reframing. Put it first in referenceIds, followed by supporting images in provider order. For a new composition with reference samples set this to null. Ask the user when the intended base is unclear.",
+          "For a revision, select the exact catalog or canvas ID of the image to edit, including when reframing. Put it first in referenceIds, followed by supporting images in provider order. Set this to null for a new composition, including text-only generation in a project with existing images. Ask the user when the intended base is unclear.",
         ),
       preserveReferenceId: z
         .string()
@@ -205,9 +211,17 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
   }),
   defineAgentTool({
     name: "decompose_image",
-    description:
-      "Separate one existing image into semantic layers on the canvas (拆分图层). Ordinary separation uses Seedream Layerize. For a request for Bria AD Delayer or editable text layers, the server can route to Bria with font text output using the user's request or a confirmed choice. Availability and pricing depend on the selected model. A question about Bria, pricing, or switching models is not a request to start another task. Clarify ambiguous splits; a grid cut produces rectangular tiles.",
+    description: `Separate an existing image into semantic layers. Ordinary layers are billed by resulting layer count up to ${LAYERIZE_USER_CREDIT_CAP} credits. Editable text uses Bria AD Delayer at ${quoteFixedOperationCredits("image-bria-delayer").finalCredits} credits per run. Choose layers for ordinary separation or editable_text for independently editable text. Use information for pricing and capabilities, grid for Quick Split directions, and confirm_editable_text for a proposed paid switch. Omit mode to clarify an ambiguous split. Ask about an uncertain source before submitting.`,
     inputSchema: z.strictObject({
+      mode: z
+        .enum(["layers", "editable_text", "confirm_editable_text", "grid", "information"])
+        .optional(),
+      sourceTaskId: z
+        .guid()
+        .optional()
+        .describe(
+          "For a rerun, the previous decomposition task whose original source should be reused. For a new source, use referenceId instead.",
+        ),
       referenceId: z
         .string()
         .min(1)

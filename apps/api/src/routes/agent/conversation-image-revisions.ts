@@ -9,7 +9,7 @@ import {
   generationTasks as tasks,
 } from "../../db/schema";
 import { normalizeGenerationTaskResults } from "../../lib/generation-task-result-compat";
-import { deriveImageRevisions, revisionMentions } from "./image-revisions";
+import { deriveImageRevisions } from "./image-revisions";
 import type { AgentReferenceCandidate } from "./prompt-messages";
 
 /** Number user turns before joining tasks so text turns, retries, and multi-output runs retain their identity. */
@@ -127,19 +127,17 @@ export async function loadConversationImageRevisions(
 export function withConversationRevisions(
   catalog: AgentReferenceCandidate[],
   revisions: Awaited<ReturnType<typeof loadConversationImageRevisions>>,
-  canvas: AgentContextInput,
-  message: string,
 ): AgentReferenceCandidate[] {
   const byUrl = new Map(revisions.map((image) => [image.url, image.revision]));
-  const refs: AgentReferenceCandidate[] = catalog.map((ref) => ({
-    ...ref,
-    revision: byUrl.get(ref.url),
-  }));
+  const refs: AgentReferenceCandidate[] = catalog
+    .filter((ref) => ref.source !== "generated_result" || !ref.revision || byUrl.has(ref.url))
+    .map((ref) => ({
+      ...ref,
+      revision: byUrl.get(ref.url),
+    }));
   const known = new Set(refs.map((ref) => ref.url));
-  const live = new Set(canvas.shapes.map((shape) => shape.props?.assetUrl));
-  const named = new Set(revisionMentions(message).map((item) => item.round));
   for (const image of revisions) {
-    if (!known.has(image.url) && (live.has(image.url) || named.has(image.revision.round))) {
+    if (!known.has(image.url)) {
       refs.push({
         ...image,
         label: image.revision.alias,

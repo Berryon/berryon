@@ -141,3 +141,33 @@ it("lists, reads and searches reference cards with their provenance and revision
     (await queryProjectFiles(view, "fs_grep", { path, pattern: "agent_inferred" })).matches,
   ).toEqual([`${path}:7: Source: agent_inferred`]);
 });
+
+it("looks up an archived draft beyond the model shortlist without exposing media URLs", async () => {
+  const refs = Array.from({ length: 24 }, (_, i) => ({
+    id: `generation:archived:${i}`,
+    label: `Draft ${i}`,
+    source: "generated_result" as const,
+    currentTurn: false,
+    url: `https://cdn.berryon.ai/draft-${i}.png`,
+    revision: {
+      round: i,
+      outputIndex: 0,
+      format: "square" as const,
+      alias: `R${i} of square`,
+      head: false,
+      family: "cover",
+    },
+  }));
+  const view = await openProjectFileView(
+    reader((sql) => (sql.includes('"canvas_data"') ? [[null]] : [[7, null]])),
+    { ...ctx, referenceCatalog: refs },
+  );
+  if (!view) throw Error("Missing project");
+  const path = "/canvas/references.md";
+  const result = await queryProjectFiles(view, "fs_grep", { path, pattern: "R20 of square" });
+  expect(result.matches?.join(" ")).toContain("R20 of square");
+  const file = await queryProjectFiles(view, "fs_read", { path, limit: 8000 });
+  if (!("content" in file)) throw new Error("Expected catalog content");
+  expect(file.content).toContain("generation:archived:20");
+  expect(file.content).not.toContain("https:");
+});

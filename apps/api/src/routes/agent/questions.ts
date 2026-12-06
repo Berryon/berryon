@@ -97,7 +97,7 @@ questions.post("/get", zValidator("json", agentQuestionScopeSchema), async (c) =
         canvasContext: latest.canvasContext,
         canvasRevision: latest.revision,
       };
-      const candidates = await currentImageQuestionCandidates(context);
+      const candidates = await currentImageQuestionCandidates(context, prompt.prompt);
       stored = await refreshAgentQuestion({
         ...scope,
         expectedPrompt: prompt,
@@ -199,8 +199,8 @@ questions.post("/answer", zValidator("json", agentQuestionAnswerRequestSchema), 
   };
   if (question.kind === "image") {
     const candidate = question.candidates.find((item) => item.id === validated);
-    if (!candidate || !(await revalidateImageQuestionAnswer(candidate, context))) {
-      const candidates = await currentImageQuestionCandidates(context);
+    if (!candidate || !(await revalidateImageQuestionAnswer(candidate, context, question.prompt))) {
+      const candidates = await currentImageQuestionCandidates(context, question.prompt);
       await refreshAgentQuestion({
         ...scope,
         expectedPrompt: question,

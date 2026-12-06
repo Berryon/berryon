@@ -2,7 +2,6 @@ import { publicMediaAssets } from "@repo/shared";
 import { beforeEach, vi } from "vitest";
 import { createMockServices } from "../../test/mocks";
 import { loadDecompositionSource } from "./generation-task-context";
-import { projectImageUploads } from "./image-edit-uploads";
 import type { EmitActionContext } from "./tool-execution";
 
 vi.mock("../../lib/composition-provenance", () => ({
@@ -14,7 +13,6 @@ vi.mock("./conversation-image-revisions", async (original) => ({
   loadConversationImageRevisions: vi.fn(),
 }));
 vi.mock("./question-canvas-context", () => ({ loadQuestionCanvasContext: vi.fn() }));
-vi.mock("./image-edit-uploads", () => ({ projectImageUploads: vi.fn() }));
 vi.mock("./generation-task-context", async (original) => ({
   ...(await original<typeof import("./generation-task-context")>()),
   loadDecompositionSource: vi.fn(),
@@ -60,7 +58,6 @@ export const base = (): EmitActionContext => ({
 });
 
 beforeEach(() => {
-  vi.mocked(projectImageUploads).mockReset().mockResolvedValue([]);
   vi.mocked(loadDecompositionSource).mockReset();
   submit.mockClear();
 });

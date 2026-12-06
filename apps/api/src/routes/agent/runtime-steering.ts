@@ -3,7 +3,6 @@ import type { AgentModelSessionRequest, AgentTextMessage } from "../../lib/agent
 import { appLogger } from "../../lib/logger";
 import type { AgentSteeringController, PreparedAgentSteerInput } from "./agent-steering-controller";
 import type { EmitActionContext } from "./emit-action";
-import { requiredDecompositionTool } from "./model-request";
 import {
   type AgentReferenceCandidate,
   availableImageReferences,
@@ -135,12 +134,13 @@ export async function applyPendingSteering(input: {
   input.ctx.confirmedImageTarget = undefined;
   input.ctx.confirmedDecompositionMode = undefined;
   input.ctx.confirmedBriaChoice = undefined;
+  input.ctx.confirmedBriaSourceTaskId = undefined;
   input.ctx.referenceCatalog = prepared.referenceCatalog;
   if (prepared.canvasContext) {
     input.ctx.canvasContext = prepared.canvasContext;
     input.ctx.canvasShapeIds = new Set(prepared.canvasContext.shapes.map((shape) => shape.id));
   }
-  input.request.requiredToolName = requiredDecompositionTool(input.request.tools, input.ctx);
+  input.request.requiredToolName = undefined;
   for (const steer of pending) {
     input.ctx.copySources = [
       steer.message,

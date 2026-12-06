@@ -335,8 +335,8 @@ describe("streamAndEmitTurn provider boundary", () => {
         session: createSession({
           finishReason: "tool_calls",
           toolCalls: [
-            { toolCallId: "layers", name: "decompose_image", input: {} },
-            { toolCallId: "duplicate", name: "decompose_image", input: {} },
+            { toolCallId: "layers", name: "decompose_image", input: { mode: "layers" } },
+            { toolCallId: "duplicate", name: "decompose_image", input: { mode: "layers" } },
           ],
         }),
         identity,
@@ -358,7 +358,7 @@ describe("streamAndEmitTurn provider boundary", () => {
       session: createSession({
         finishReason: "tool_calls",
         toolCalls: [
-          { toolCallId: "wrong", name: "decompose_image", input: {} },
+          { toolCallId: "wrong", name: "decompose_image", input: { mode: "grid" } },
           { toolCallId: "extra", name: "generate_image", input: { prompt: "grid" } },
         ],
       }),
@@ -393,7 +393,7 @@ describe("streamAndEmitTurn provider boundary", () => {
         session: createSession({
           finishReason: "tool_calls",
           toolCalls: [
-            { toolCallId: "layers", name: "decompose_image", input: {} },
+            { toolCallId: "layers", name: "decompose_image", input: { mode: "editable_text" } },
             { toolCallId: "replacement", name: "generate_image", input: { prompt: "poster" } },
           ],
         }),

@@ -80,39 +80,6 @@ export function deriveImageRevisions(inputs: RevisionInput[], canvas: AgentConte
   return revisions;
 }
 
-const ordinals = [
-  "first",
-  "second",
-  "third",
-  "fourth",
-  "fifth",
-  "sixth",
-  "seventh",
-  "eighth",
-  "ninth",
-  "tenth",
-];
-function ordinal(word: string) {
-  if (/^\d+$/.test(word)) return Number(word);
-  const index = ordinals.indexOf(word.toLowerCase());
-  if (index >= 0) return index + 1;
-  const digits = "零一二三四五六七八九";
-  if (word.includes("十")) {
-    const [tens, units] = word.split("十");
-    return (tens ? digits.indexOf(tens) : 1) * 10 + digits.indexOf(units || "零");
-  }
-  return digits.indexOf(word);
-}
-
-/** Round labels only prioritize catalog entries. A mention does not assign an editing role. */
-export function revisionMentions(message: string) {
-  const pattern =
-    /\b(?:r|v|round\s*|version\s*|draft\s*)(\d+)\b|\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)\s+(?:draft|version|round|image)\b|第\s*([一二三四五六七八九十\d]+)\s*[稿版张轮]/giu;
-  return Array.from(message.matchAll(pattern), (match) => ({
-    round: ordinal(match[1] ?? match[2] ?? match[3]),
-  }));
-}
-
 export function uniqueLiveHead<T extends { revision: ImageRevision; live: boolean }>(choices: T[]) {
   const heads = choices.filter((choice) => choice.live && choice.revision.head);
   return heads.length === 1 ? heads[0] : undefined;

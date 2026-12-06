@@ -4,35 +4,44 @@ import { describe, expect, it, vi } from "vitest";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { emitPreparedToolAction, prepareToolAction } from "./emit-action";
 import { loadDecompositionSource } from "./generation-task-context";
-import { currentImageQuestionCandidates, prepareImageEditTarget } from "./image-edit-target";
+import { prepareImageEditTarget } from "./image-edit-target";
 import { base, palette, photo, scene, shape, style, submit } from "./image-edit-target.test-setup";
-import { projectImageUploads } from "./image-edit-uploads";
 import { loadQuestionCanvasContext } from "./question-canvas-context";
 import type { EmitActionContext } from "./tool-execution";
 
 describe("Agent image layer decomposition", () => {
+  const priorTaskId = "20000000-0000-4000-a000-000000000002";
   const layerContext = (): EmitActionContext => ({
     ...base(),
     userMessage: "Separate this image into editable layers",
   });
-  const decompose = (referenceId?: string) => ({
+  const decompose = (
+    referenceId?: string,
+    mode: string | undefined = "layers",
+    sourceTaskId?: string,
+  ) => ({
     name: "decompose_image",
     toolUseId: "layers",
-    input: referenceId ? { referenceId } : {},
+    input: { mode, referenceId, sourceTaskId },
   });
   function repeatContext() {
     const ctx = layerContext();
     ctx.userMessage = "Why not try Bria for the text layers?";
     ctx.confirmedBriaChoice = "apply";
     ctx.taskSummaries = [
-      { id: "previous", type: "image_decompose", status: "succeeded", model: "seedream-5-pro" },
+      { id: priorTaskId, type: "image_decompose", status: "succeeded", model: "seedream-5-pro" },
     ];
     ctx.canvasContext!.selectedShapeIds = [palette.id];
     vi.mocked(loadDecompositionSource).mockResolvedValue({ url: scene, shapeId: undefined });
     return ctx;
   }
-  async function run(ctx: EmitActionContext, referenceId?: string) {
-    const prepared = await prepareToolAction(decompose(referenceId), ctx);
+  async function run(
+    ctx: EmitActionContext,
+    referenceId?: string,
+    mode = "layers",
+    sourceTaskId?: string,
+  ) {
+    const prepared = await prepareToolAction(decompose(referenceId, mode, sourceTaskId), ctx);
     if (!prepared.success) throw new Error("Expected a valid decomposition tool");
     const events: Array<{ event: string; data: string }> = [];
     const result = await emitPreparedToolAction(
@@ -99,7 +108,7 @@ describe("Agent image layer decomposition", () => {
       canvasContext: ctx.canvasContext!,
       revision: 1,
     });
-    expect((await run(ctx)).result.status).toBe("pending");
+    expect((await run(ctx, photo.id, "editable_text")).result.status).toBe("pending");
     expect(submit).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         type: "image_decompose",
@@ -129,10 +138,13 @@ describe("Agent image layer decomposition", () => {
     const ctx = layerContext();
     ctx.userMessage = "Why not try Bria for the text layers?";
     ctx.taskSummaries = [
-      { id: "previous", type: "image_decompose", status: "succeeded", model: "seedream-5-pro" },
+      { id: priorTaskId, type: "image_decompose", status: "succeeded", model: "seedream-5-pro" },
     ];
     ctx.canvasContext!.shapes = [photo];
-    const decision = await prepareToolAction(decompose(), ctx);
+    const decision = await prepareToolAction(
+      decompose(undefined, "editable_text", priorTaskId),
+      ctx,
+    );
     expect(decision).toMatchObject({
       success: false,
       status: { errorCode: "DECOMPOSITION_MODE_REQUIRED" },
@@ -168,7 +180,7 @@ describe("Agent image layer decomposition", () => {
         revision: 1,
       });
       submit.mockRejectedValueOnce(new GenerationTaskSubmissionError(message, status, code));
-      const result = await run(ctx);
+      const result = await run(ctx, photo.id, "editable_text");
       expect(result.result).toMatchObject({
         status: "error",
         errorCode: code,
@@ -197,14 +209,14 @@ describe("Agent image layer decomposition", () => {
   it("requires a choice among multiple images despite a model guess and honors the confirmed version", async () => {
     const ctx = layerContext();
     ctx.userMessage = "Separate into layers";
-    const tool = decompose(palette.id);
+    const tool = decompose();
     const target = await prepareImageEditTarget(tool, ctx);
     if (!("question" in target)) throw new Error("Expected an image picker");
     expect(target.question.candidates.map((choice) => choice.shapeId)).toEqual([
       photo.id,
       palette.id,
     ]);
-    expect((await run(ctx, palette.id)).result.status).toBe("error");
+    expect((await run(ctx)).result.status).toBe("error");
     expect(submit).not.toHaveBeenCalled();
     ctx.referenceRecovery = undefined;
     ctx.confirmedImageTarget = { toolCallId: "layers", candidate: target.question.candidates[0] };
@@ -220,8 +232,11 @@ describe("Agent image layer decomposition", () => {
       canvasContext: ctx.canvasContext!,
       revision: 1,
     });
-    expect((await run(ctx, palette.id)).result.generationTask?.sourceShapeId).toBe(photo.id);
-    expect(loadDecompositionSource).toHaveBeenCalledWith(ctx.projectId, ctx.userId, "previous");
+    expect(
+      (await run(ctx, undefined, "editable_text", priorTaskId)).result.generationTask
+        ?.sourceShapeId,
+    ).toBe(photo.id);
+    expect(loadDecompositionSource).toHaveBeenCalledWith(ctx.projectId, ctx.userId, priorTaskId);
     expect(submit).toHaveBeenCalledWith(
       expect.objectContaining({ request: expect.objectContaining({ imageUrl: scene }) }),
       expect.anything(),
@@ -233,23 +248,28 @@ describe("Agent image layer decomposition", () => {
       const ctx = repeatContext();
       ctx.userMessage = instruction;
       ctx.confirmedBriaChoice = undefined;
-      expect(await prepareImageEditTarget(decompose(palette.id), ctx)).toMatchObject({
+      expect(
+        await prepareImageEditTarget(decompose(undefined, "layers", priorTaskId), ctx),
+      ).toMatchObject({
         tool: { input: { referenceId: photo.id } },
       });
-      expect(loadDecompositionSource).toHaveBeenCalledWith(ctx.projectId, ctx.userId, "previous");
+      expect(loadDecompositionSource).toHaveBeenCalledWith(ctx.projectId, ctx.userId, priorTaskId);
     },
   );
   it("asks for the source when a switch cannot be tied to a prior task, and honors an explicitly named replacement", async () => {
     const ctx = repeatContext();
     ctx.confirmedBriaChoice = undefined;
     ctx.taskSummaries = [];
+    vi.mocked(loadDecompositionSource).mockResolvedValueOnce(undefined);
     ctx.userMessage = "Use Bria instead.";
-    expect(await prepareImageEditTarget(decompose(palette.id), ctx)).toHaveProperty("question");
+    expect(
+      await prepareImageEditTarget(decompose(undefined, "layers", priorTaskId), ctx),
+    ).toHaveProperty("question");
     ctx.taskSummaries = [
-      { id: "previous", type: "image_decompose", status: "succeeded", model: "seedream-5-pro" },
+      { id: priorTaskId, type: "image_decompose", status: "succeeded", model: "seedream-5-pro" },
     ];
     ctx.userMessage = "Use Bria instead on shape:palette.";
-    expect(await prepareImageEditTarget(decompose(photo.id), ctx)).toMatchObject({
+    expect(await prepareImageEditTarget(decompose(palette.id), ctx)).toMatchObject({
       tool: { input: { referenceId: palette.id } },
     });
   });
@@ -259,14 +279,11 @@ describe("Agent image layer decomposition", () => {
     ctx.referenceCatalog = [
       { id: "old", url: scene, label: "Old source", source: "attached", currentTurn: false },
     ];
-    const resolved = await prepareImageEditTarget(decompose(palette.id), ctx);
+    const resolved = await prepareImageEditTarget(decompose(undefined, "layers", priorTaskId), ctx);
     if (!("question" in resolved)) throw new Error("Expected explicit source replacement");
     expect(resolved.question.prompt).toContain("different image");
     expect(resolved.question.candidates.map((choice) => choice.shapeId)).toEqual([palette.id]);
-    expect((await currentImageQuestionCandidates(ctx)).map((choice) => choice.url)).toEqual([
-      style,
-    ]);
-    expect((await run(ctx, palette.id)).result.status).toBe("error");
+    expect((await run(ctx, undefined, "editable_text", priorTaskId)).result.status).toBe("error");
     expect(submit).not.toHaveBeenCalled();
     ctx.referenceRecovery = undefined;
     ctx.confirmedImageTarget = { toolCallId: "layers", candidate: resolved.question.candidates[0] };
@@ -287,8 +304,9 @@ describe("Agent image layer decomposition", () => {
         currentTurn: true,
       },
     ];
-    expect(await prepareImageEditTarget(decompose(), ctx)).toMatchObject({
-      tool: { input: { referenceId: "composer:new" } },
+    expect(await prepareImageEditTarget(decompose("composer:new"), ctx)).toMatchObject({
+      tool: { input: { referenceId: palette.id } },
+      candidates: [{ url: style }],
     });
     ctx.confirmedBriaChoice = undefined;
     ctx.userMessage = "Separate this image into layers";
@@ -312,10 +330,16 @@ describe("Agent image layer decomposition", () => {
     const ctx = layerContext();
     ctx.userMessage = "Separate my first uploaded image into layers";
     ctx.canvasContext!.selectedShapeIds = [palette.id];
-    vi.mocked(projectImageUploads).mockResolvedValue([
-      { id: "original", url: scene, label: "Original", createdAt: new Date(0) },
-    ]);
-    const { result } = await run(ctx, palette.id);
+    ctx.referenceCatalog = [
+      {
+        id: "project-upload:original",
+        url: scene,
+        label: "Original",
+        source: "project_upload",
+        currentTurn: false,
+      },
+    ];
+    const { result } = await run(ctx, "project-upload:original");
     expect(result.generationTask).toMatchObject({ operation: "decompose" });
     expect(result.generationTask).not.toHaveProperty("sourceShapeId");
     expect(submit).toHaveBeenCalledWith(
@@ -336,7 +360,9 @@ describe("Agent image layer decomposition", () => {
     const ctx = layerContext();
     ctx.canvasContext!.shapes = [photo];
     ctx.userMessage = "Separate the previous version into layers";
-    expect(await prepareImageEditTarget(decompose(photo.id), ctx)).toHaveProperty("question");
+    expect(
+      await prepareImageEditTarget(decompose(undefined, "layers", priorTaskId), ctx),
+    ).toHaveProperty("question");
     ctx.userMessage = "Separate into layers";
     expect(await prepareImageEditTarget(decompose("missing"), ctx)).toHaveProperty("question");
     expect(submit).not.toHaveBeenCalled();
@@ -349,15 +375,18 @@ describe("Agent image layer decomposition", () => {
     expect(submit).not.toHaveBeenCalled();
   });
   it.each([
-    ["拆图", /[？?]/u],
-    ["把这张图切成九宫格", /Node Flow|节点画布|工作流/iu],
+    ["拆图", undefined, /[？?]/u],
+    ["把这张图切成九宫格", "grid", /Node Flow|节点画布|工作流/iu],
   ])(
     "stops a legacy semantic-layer call for %s and provides next steps",
-    async (userMessage, directions) => {
+    async (userMessage, mode, directions) => {
       const ctx = layerContext();
       ctx.userMessage = userMessage;
       ctx.canvasContext!.shapes = [photo];
-      const result = await prepareToolAction(decompose(photo.id), ctx);
+      const result = await prepareToolAction(
+        { ...decompose(photo.id), input: { referenceId: photo.id, mode } },
+        ctx,
+      );
       expect(result).toMatchObject({
         success: false,
         status: { errorCode: "DECOMPOSITION_MODE_REQUIRED" },

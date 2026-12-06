@@ -42,6 +42,7 @@ export interface EmitActionContext {
   currentEditRequest?: string;
   confirmedDecompositionMode?: DecompositionMode;
   confirmedBriaChoice?: BriaChoice;
+  confirmedBriaSourceTaskId?: string;
   confirmedImageTarget?: { toolCallId: string; candidate: AgentQuestionCandidate };
   imageEditBinding?: {
     toolCallId: string;

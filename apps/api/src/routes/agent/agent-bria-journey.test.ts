@@ -73,8 +73,11 @@ function stubModel(respond: ModelResponder) {
   return model;
 }
 
-function split(id: string, referenceId = sourceShapeId) {
-  return { id, name: "decompose_image", input: { referenceId } };
+function split(
+  id: string,
+  input: Record<string, unknown> = { referenceId: sourceShapeId, mode: "editable_text" },
+) {
+  return { id, name: "decompose_image", input };
 }
 
 async function chat(
@@ -250,12 +253,11 @@ describe("Agent Bria decomposition journey", () => {
     const priorId = await seedPriorResult(projectId);
     const selectedRevision = { ...canvasContext, selectedShapeIds: [imageIds[1]] };
     const model = stubModel((step, prompt) => {
-      if (step === 0) return split("ask-bria", imageIds[1]);
+      if (step === 0)
+        return split("ask-bria", { mode: "confirm_editable_text", sourceTaskId: priorId });
       expect(step).toBe(1);
-      expect(prompt).toContain(
-        "Use the confirmed Bria method in a fresh decompose_image tool call.",
-      );
-      return split("confirmed-bria", imageIds[1]);
+      expect(prompt).toContain("Use the user's chosen split mode in a fresh tool call.");
+      return split("confirmed-bria", { mode: "editable_text", referenceId: imageIds[1] });
     });
     const first = pendingQuestion(
       await chat(createApp(), projectId, followUpRequest, selectedRevision),
@@ -290,7 +292,10 @@ describe("Agent Bria decomposition journey", () => {
 
   it("explains two prior ordinary images without treating the Bria follow-up as a paid rerun", async () => {
     const prior = await seedOrdinaryResults(projectId);
-    stubModel(() => split("ordinary-image-follow-up"));
+    stubModel((_step, prompt) => {
+      expect(prompt).toContain("image_generate");
+      return "<message>The last task produced an ordinary image without extracting editable text. Bria AD Delayer can extract it.</message>";
+    });
     const events = await chat(createApp(), projectId, followUpRequest);
     expect(visibleText(events)).toContain("ordinary image without extracting editable text");
     expect(visibleText(events)).toContain("Bria AD Delayer");
@@ -301,7 +306,7 @@ describe("Agent Bria decomposition journey", () => {
     await expectCredits(0);
   });
 
-  it("answers a price-only follow-up on an empty canvas without consulting a model", async () => {
+  it("answers a price-only follow-up on an empty canvas using the information mode", async () => {
     const emptyCanvas = { ...canvasContext, shapes: [], selectedShapeIds: [] };
     await saveCanvas(projectId, emptyCanvas);
     const brief = "Write a poster brief in English without generating an image.";
@@ -314,7 +319,7 @@ describe("Agent Bria decomposition journey", () => {
       userMessage: { text: brief, content: [{ type: "text", content: brief }] },
       assistantCompletion: { text: reply, content: [{ type: "text", content: reply }] },
     });
-    stubModel(() => "<message>It costs 40 credits.</message>");
+    stubModel(() => split("quote", { mode: "information" }));
     const events = await chat(
       createApp(),
       projectId,
@@ -323,7 +328,7 @@ describe("Agent Bria decomposition journey", () => {
     );
     expect(visibleText(events)).toContain(`${credits} credits per run`);
     expect(events.at(-1)).toMatchObject({ event: "done", data: { status: "completed" } });
-    expect(makeModel).not.toHaveBeenCalled();
+    expect(makeModel).toHaveBeenCalled();
     expect(events.some(({ event }) => event === "question" || event === "action")).toBe(false);
     expect(await projectGenerationTasks(projectId)).toEqual([]);
     await expectCredits(0);
@@ -335,9 +340,10 @@ describe("Agent Bria decomposition journey", () => {
     ["Can Bria AD Delayer extract editable text?", "editable text layers"],
     ["Bria 支持提取可编辑文字吗？", "可编辑文本"],
   ])("directly answers the complete question %s", async (message, answer) => {
+    stubModel(() => split("quote", { mode: "information" }));
     const events = await chat(createApp(), projectId, message);
     expect(visibleText(events)).toContain(answer);
-    expect(makeModel).not.toHaveBeenCalled();
+    expect(makeModel).toHaveBeenCalled();
     expect(await projectGenerationTasks(projectId)).toEqual([]);
     await expectCredits(0);
   });
@@ -359,7 +365,7 @@ describe("Agent Bria decomposition journey", () => {
 
   it("quotes the fee for an information-only request without asking or submitting", async () => {
     const priorId = await seedPriorResult(projectId);
-    stubModel(() => split("price-only"));
+    stubModel(() => split("price-only", { mode: "information" }));
     const events = await chat(
       createApp(),
       projectId,
@@ -373,7 +379,9 @@ describe("Agent Bria decomposition journey", () => {
 
   it("does not offer a paid model switch when Fal cannot execute Bria", async () => {
     const priorId = await seedPriorResult(projectId);
-    stubModel(() => split("unavailable-switch"));
+    stubModel(() =>
+      split("unavailable-switch", { mode: "confirm_editable_text", sourceTaskId: priorId }),
+    );
     const events = await chat(createApp(false), projectId, followUpRequest);
     expect(visibleText(events)).toContain("supports Bria AD Delayer");
     expect(visibleText(events)).toContain("cannot currently submit a Bria task");

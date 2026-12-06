@@ -155,7 +155,7 @@ describe("Agent question journey", () => {
       const split = (id: string) => ({
         id,
         name: "decompose_image",
-        input: { referenceId: imageIds[0] },
+        input: {},
       });
       const model = stubModel((step, prompt) => {
         if (step === 0) return split("choose-mode");

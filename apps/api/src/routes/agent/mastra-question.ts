@@ -8,8 +8,7 @@ import {
   agentQuestionPromptSchema,
 } from "@repo/shared";
 import { z } from "zod";
-import { briaDecompositionInformation, normalizeBriaConfirmation } from "./decompose-intent";
-import { briaDecompositionUnavailable } from "./decomposition-availability";
+import { briaDecompositionInformation } from "./decompose-intent";
 import type { EmitActionContext } from "./emit-action";
 import { currentImageQuestionCandidates } from "./image-edit-target";
 import type { RunMastraAgentRuntimeParams } from "./mastra-runtime-types";
@@ -25,6 +24,7 @@ export function snapshotQuestionExecutionState(
   return {
     currentEditRequest: ctx.currentEditRequest,
     confirmedBriaChoice: ctx.confirmedBriaChoice,
+    confirmedBriaSourceTaskId: ctx.confirmedBriaSourceTaskId,
     confirmedDecompositionMode: ctx.confirmedDecompositionMode,
     pendingImageTarget,
     referenceRecovery: recovery
@@ -50,6 +50,7 @@ export function restoreQuestionExecutionState(questionState?: QuestionExecutionS
     },
     currentEditRequest: questionState?.currentEditRequest,
     confirmedBriaChoice: questionState?.confirmedBriaChoice,
+    confirmedBriaSourceTaskId: questionState?.confirmedBriaSourceTaskId,
     confirmedDecompositionMode: questionState?.confirmedDecompositionMode,
     referenceRecovery: questionState?.referenceRecovery
       ? {
@@ -101,15 +102,7 @@ export function buildAskUserTool(
       } else {
         question = { kind, prompt, options: options ?? [] };
       }
-      const proposed = agentQuestionPromptSchema.parse(question);
-      const validated = normalizeBriaConfirmation(ctx, proposed);
-      if (validated !== proposed) {
-        const unavailable = briaDecompositionUnavailable(ctx);
-        if (unavailable) {
-          finishWithMessage?.(unavailable);
-          return { error: unavailable };
-        }
-      }
+      const validated = agentQuestionPromptSchema.parse(question);
       await beforeSuspend?.(context.agent.toolCallId, validated);
       await context.agent.suspend(validated);
     },

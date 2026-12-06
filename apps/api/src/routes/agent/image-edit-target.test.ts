@@ -11,7 +11,6 @@ import {
   revalidateImageQuestionAnswer,
 } from "./image-edit-target";
 import { base, palette, photo, scene, shape, style, submit } from "./image-edit-target.test-setup";
-import { projectImageUploads } from "./image-edit-uploads";
 import { loadQuestionCanvasContext } from "./question-canvas-context";
 
 const generate = (input: Record<string, unknown> = {}) => ({
@@ -392,7 +391,12 @@ describe("grounding an image edit before paid submission", () => {
     ctx.referenceCatalog = ctx.referenceCatalog!.slice(0, 1);
     ctx.canvasContext!.shapes = [palette];
     ctx.canvasContext!.selectedShapeIds = [];
-    expect(await prepareImageEditTarget(generate(), ctx)).toMatchObject({
+    expect(
+      await prepareImageEditTarget(
+        generate({ baseReferenceId: palette.id, referenceIds: [palette.id] }),
+        ctx,
+      ),
+    ).toMatchObject({
       tool: { input: { referenceIds: [palette.id] } },
     });
     ctx.userMessage = "Edit R3";
@@ -436,7 +440,12 @@ describe("grounding an image edit before paid submission", () => {
   it("selects a unique canvas image, while independent creation sends no image", async () => {
     const ctx = base();
     ctx.canvasContext!.shapes = [photo];
-    expect(await prepareImageEditTarget(generate(), ctx)).toMatchObject({
+    expect(
+      await prepareImageEditTarget(
+        generate({ baseReferenceId: photo.id, referenceIds: [photo.id] }),
+        ctx,
+      ),
+    ).toMatchObject({
       tool: { input: { referenceIds: [photo.id] } },
     });
     ctx.userMessage = "Generate an independent poster about climate change";
@@ -451,15 +460,30 @@ describe("grounding an image edit before paid submission", () => {
     );
     ctx.imagePins = { carried: true, pins: [pinOn(palette)] };
     ctx.userMessage = "Edit the spot I pinned to blue";
-    expect(await prepareImageEditTarget(generate(), ctx)).toMatchObject({
+    expect(
+      await prepareImageEditTarget(
+        generate({ baseReferenceId: palette.id, referenceIds: [palette.id] }),
+        ctx,
+      ),
+    ).toMatchObject({
       tool: { input: { referenceIds: [palette.id] } },
     });
     ctx.canvasContext!.selectedShapeIds = [photo.id];
-    expect(await prepareImageEditTarget(generate(), ctx)).toMatchObject({
+    expect(
+      await prepareImageEditTarget(
+        generate({ baseReferenceId: palette.id, referenceIds: [palette.id] }),
+        ctx,
+      ),
+    ).toMatchObject({
       tool: { input: { referenceIds: [palette.id] } },
     });
     ctx.userMessage = "Edit the selected image instead of the spot I pinned.";
-    expect(await prepareImageEditTarget(generate(), ctx)).toMatchObject({
+    expect(
+      await prepareImageEditTarget(
+        generate({ baseReferenceId: photo.id, referenceIds: [photo.id] }),
+        ctx,
+      ),
+    ).toMatchObject({
       tool: { input: { referenceIds: [photo.id] } },
     });
   });
@@ -509,14 +533,17 @@ describe("grounding an image edit before paid submission", () => {
     ctx.imagePins = { carried: true, pins: [pinOn(photo), pinOn(palette, 2)] };
     ctx.canvasContext!.selectedShapeIds = [photo.id];
     ctx.userMessage = "Change the object at pin 2";
-    expect(await prepareImageEditTarget(generate({ referenceIds: [photo.id] }), ctx)).toMatchObject(
-      {
-        tool: { input: { referenceIds: [palette.id] } },
-      },
-    );
-    ctx.userMessage = "Change the object at pin 8";
     expect(
-      await prepareImageEditTarget(generate({ referenceIds: [photo.id] }), ctx),
+      await prepareImageEditTarget(
+        generate({ baseReferenceId: palette.id, referenceIds: [palette.id] }),
+        ctx,
+      ),
+    ).toMatchObject({ tool: { input: { referenceIds: [palette.id] } } });
+    expect(
+      await prepareImageEditTarget(
+        generate({ baseReferenceId: "missing", referenceIds: ["missing"] }),
+        ctx,
+      ),
     ).toHaveProperty("question");
   });
   it.each([
@@ -557,7 +584,7 @@ describe("grounding an image edit before paid submission", () => {
     expect(ctx.pendingImageQuestion).toMatchObject({ kind: "image", candidates: [] });
     expect(submit).not.toHaveBeenCalled();
   });
-  it("keeps the selected subject first and an explicitly attached color reference second despite model order", async () => {
+  it("keeps the selected subject first and an explicitly attached color reference second in declared role order", async () => {
     const ctx = base();
     ctx.canvasContext!.selectedShapeIds = [photo.id];
     ctx.referenceCatalog = [
@@ -572,8 +599,9 @@ describe("grounding an image edit before paid submission", () => {
     ctx.userMessage = "Edit the selected image using @Palette as a color reference.";
     const result = await prepareImageEditTarget(
       generate({
-        referenceIds: ["composer:palette", photo.id],
-        preserveReferenceId: "composer:palette",
+        baseReferenceId: photo.id,
+        referenceIds: [photo.id, "composer:palette"],
+        preserveReferenceId: photo.id,
       }),
       ctx,
     );
@@ -612,19 +640,23 @@ describe("grounding an image edit before paid submission", () => {
     const ctx = base();
     ctx.userMessage = "Edit my first uploaded image";
     ctx.canvasContext!.selectedShapeIds = [palette.id];
-    const rows = [
-      { id: "old", url: scene, label: "Original", createdAt: new Date(0) },
-      { id: "new", url: style, label: "Revision", createdAt: new Date(1) },
+    ctx.referenceCatalog = [
+      {
+        id: "project-upload:old",
+        url: scene,
+        label: "Original",
+        source: "project_upload",
+        currentTurn: false,
+        uploadedAt: new Date(0).toISOString(),
+      },
     ];
-    vi.mocked(projectImageUploads).mockResolvedValue(rows);
+    const original = "project-upload:old";
     expect(
-      await prepareImageEditTarget(generate({ referenceIds: [palette.id] }), ctx),
-    ).toMatchObject({ tool: { input: { referenceIds: ["project-upload:old"] } } });
-    expect(projectImageUploads).toHaveBeenCalledWith("user", "project");
-    vi.mocked(projectImageUploads).mockResolvedValue(
-      rows.map((row) => ({ ...row, createdAt: new Date(0) })),
-    );
-    expect(await prepareImageEditTarget(generate(), ctx)).toHaveProperty("question");
+      await prepareImageEditTarget(
+        generate({ baseReferenceId: original, referenceIds: [original] }),
+        ctx,
+      ),
+    ).toMatchObject({ tool: { input: { referenceIds: [original] } } });
   });
   it("deduplicates image question candidates by normalized URL, preferring live canvas shapes and binding the user pick", async () => {
     const ctx = base();
