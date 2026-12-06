@@ -33,6 +33,7 @@ import {
   renderInventory,
 } from "./deliverables/progress";
 import type { EmitActionContext } from "./emit-action";
+import { verifyCopyWithModel } from "./generation-copy-verifier";
 import { ImageReferenceCorrectionError } from "./image-reference-recovery";
 import { createCanvasDispatchPersistence } from "./mastra-canvas-dispatch-persistence";
 import { deepSeekStep } from "./mastra-model";
@@ -79,7 +80,6 @@ import {
   buildMastraProtocolProcessor,
   detectMastraProtocolViolation,
   extractCommittedConstraintAnchors,
-  extractCommittedIdentityAnchors,
   MAX_AGENT_PROTOCOL_CORRECTIONS,
 } from "./protocol-guard";
 import { usesChineseCopy } from "./response-language";
@@ -103,6 +103,7 @@ export async function runMastraAgentRuntime({
   projectId,
   userId,
   userMessage,
+  copySources,
   trustedUserText = userMessage,
   aiService,
   generationOverrides,
@@ -322,6 +323,7 @@ export async function runMastraAgentRuntime({
       request: { ...request, requiredToolName },
       userMessage: emitCtx.userMessage ?? userMessage,
       trustedUserText: emitCtx.trustedUserText,
+      copySources: emitCtx.copySources,
       referenceCatalog: emitCtx.referenceCatalog,
       canvasContext: emitCtx.canvasContext,
       canvasShapeIds: emitCtx.canvasShapeIds ? [...emitCtx.canvasShapeIds] : undefined,
@@ -339,6 +341,11 @@ export async function runMastraAgentRuntime({
     projectId,
     userMessage,
     responseLanguage: request.responseLanguage,
+    copySources: [
+      ...(resume && resume.question.kind !== "image" ? [resume.answer].flat() : []),
+      ...(copySources ?? [userMessage]),
+    ],
+    verifyCopy: verifyCopyWithModel({ model, identity }, abort.signal),
     selectedSkill: request.selectedSkill,
     toolResultTexts: [],
     abortSignal: abort.signal,
@@ -453,7 +460,6 @@ export async function runMastraAgentRuntime({
       deliverableLedger: request.deliverableLedger,
       inventoryRequested: request.inventoryRequested,
       getRequiredToolName: () => requiredToolName,
-      getCommittedIdentityAnchors: () => extractCommittedIdentityAnchors(emitCtx.canvasContext),
       getCommittedConstraintAnchors: () => extractCommittedConstraintAnchors(emitCtx.canvasContext),
       hasSuccessfulToolResult,
       clearRequiredTool,

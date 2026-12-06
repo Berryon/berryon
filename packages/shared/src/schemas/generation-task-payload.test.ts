@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractImageTaskPayload } from "./generation-task-payload";
+import { extractImageTaskPayload, taskPayloadForDisplay } from "./generation-task-payload";
 
 describe("extractImageTaskPayload", () => {
   it("retains the originating shape when a layer task includes its billing terms", () => {
@@ -108,4 +108,12 @@ describe("extractImageTaskPayload", () => {
       }),
     ).toMatchObject({ operation: "expand", inputPreparation: "media-v1" });
   });
+});
+
+it.each(["generate", "video_generate"])("uses the display prompt in %s history", (operation) => {
+  const payload = { prompt: "Scene plus renderer instructions" };
+  const task = { operation, payload, metadata: { displayPrompt: "Scene" } };
+  expect(taskPayloadForDisplay(task)).toEqual({ ...task, payload: { prompt: "Scene" } });
+  expect(task.payload.prompt).toBe("Scene plus renderer instructions");
+  expect(taskPayloadForDisplay({ operation, payload })).toEqual({ operation, payload });
 });

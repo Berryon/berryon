@@ -49,3 +49,24 @@ A rule that constrains an Agent decision needs a reviewer to answer:
 Validate a behavior change with paraphrases (same intent, different wording, same expected
 behavior) and counterexamples (similar wording, different intent, different behavior), not only
 with the case that motivated it.
+
+## Printed copy in generated artwork
+
+Image and video tools take visual direction in `prompt` and the ordered lines to add in
+`visibleCopy`. Both chat runtimes check the lines before paid submission. The renderer receives
+the approved wording in its original script and order. An empty list instructs it to add no new
+lettering. The model chooses whether a committed brand name belongs in the artwork.
+
+A complete source value can authorize a line after Unicode, whitespace and currency normalization.
+A match inside prose needs a semantic check because the surrounding words can change its meaning.
+The check uses user messages and answers, project decisions and constraints, selected asset text,
+the applied Brand Kit, and user-stated reference cards. Card roles and usage instructions travel
+with their descriptions. File locations, generated-image prompts and inferred cards supply no copy.
+
+Unresolved lines share one verifier turn per generation attempt. Each approval needs a verdict for
+that line and a quotation present in the submitted evidence. The request uses up to 16,000
+characters of evidence, a 2,500-token output limit and a 10-second deadline. Missing evidence,
+invalid results and verifier outages fail closed on unresolved lines before credits can be spent.
+The Agent can retry with supplied wording or ask the user. Source matches and empty lists need
+zero verifier calls. This check covers the declared lettering. The image or video provider follows
+the lettering instructions when rendering the pixels.

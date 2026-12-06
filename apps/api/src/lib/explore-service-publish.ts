@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { PublishExploreWork } from "@repo/shared";
+import { taskPayloadForDisplay } from "@repo/shared";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "../db";
 import { aiImages, exploreAssets, exploreWorks, generationTasks, projects } from "../db/schema";
@@ -215,24 +216,27 @@ export async function createPublishedExploreWork(
     const insertedAssets = await tx
       .insert(exploreAssets)
       .values(
-        copiedRows.map((row, index) => ({
-          id: row.assetId,
-          workId: work.id,
-          generationTaskId: row.task.id,
-          mediaId: row.media.id,
-          mediaType: asMediaType(row.media.mediaType),
-          sortOrder: index,
-          title: row.selection.title ?? null,
-          promptSnapshot: getPromptFromPayload(row.task.requestPayload),
-          requestPayloadSnapshot: row.task.requestPayload,
-          provider: row.task.provider,
-          providerModel: row.task.providerModel,
-          r2Key: row.r2Key,
-          resultUrlSnapshot: row.r2Url,
-          width: row.media.width,
-          height: row.media.height,
-          duration: row.media.duration,
-        })),
+        copiedRows.map((row, index) => {
+          const displayPayload = taskPayloadForDisplay(row.task.requestPayload);
+          return {
+            id: row.assetId,
+            workId: work.id,
+            generationTaskId: row.task.id,
+            mediaId: row.media.id,
+            mediaType: asMediaType(row.media.mediaType),
+            sortOrder: index,
+            title: row.selection.title ?? null,
+            promptSnapshot: getPromptFromPayload(displayPayload),
+            requestPayloadSnapshot: displayPayload,
+            provider: row.task.provider,
+            providerModel: row.task.providerModel,
+            r2Key: row.r2Key,
+            resultUrlSnapshot: row.r2Url,
+            width: row.media.width,
+            height: row.media.height,
+            duration: row.media.duration,
+          };
+        }),
       )
       .returning();
 

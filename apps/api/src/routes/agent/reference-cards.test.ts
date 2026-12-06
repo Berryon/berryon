@@ -5,7 +5,7 @@ import { afterAll, expect, it } from "vitest";
 import { closeDatabase, db } from "../../db";
 import { mediaUploads, projects, user } from "../../db/schema";
 import { fileName } from "./project-files";
-import { handleSaveReferenceCard, writeReferenceCard } from "./reference-cards";
+import { handleSaveReferenceCard, readReferenceCopy, writeReferenceCard } from "./reference-cards";
 import type { EmitActionContext } from "./tool-execution";
 
 afterAll(closeDatabase);
@@ -74,6 +74,21 @@ it("creates and replaces one owned card, checks the resource project and rejects
           sql`select revision, content->>'role' as role, created_by_run_id from project_agent_files`,
         ),
       ).toMatchObject([{ revision: 2, role: "style", created_by_run_id: ctx.runId }]);
+      const read = (owner = userId, ids: string[] = [card.referenceId]) =>
+        readReferenceCopy(project.id, owner, ids, tx);
+      expect(await read()).toEqual([]);
+      const chosen = { ...card, source: "user_stated" as const };
+      await writeReferenceCard(tx, ctx, key, chosen, 2);
+      const [evidence] = await read();
+      expect(JSON.parse(evidence)).toMatchObject({
+        describes: "Ribbon",
+        intendedUse: "Borrow blue",
+        role: "color",
+      });
+      expect(await read(randomUUID())).toEqual([]);
+      expect(await read(userId, ["shape:other"])).toEqual([]);
+      await writeReferenceCard(tx, ctx, key, { ...chosen, role: "negative" }, 3);
+      expect(await read()).toEqual([]);
       throw rollback;
     });
   } catch (error) {

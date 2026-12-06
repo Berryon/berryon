@@ -12,6 +12,7 @@ import type {
 } from "@repo/shared";
 import type { IAIService } from "../../services/types";
 import type { BriaChoice, DecompositionMode } from "./decompose-intent";
+import type { VerifyCopy } from "./generation-tool-guard";
 import type { AgentImagePinContext } from "./image-pins";
 import type { ImageReferenceRecovery } from "./image-reference-recovery";
 import type { VerifiedImageDimensions } from "./image-reference-sizing";
@@ -56,6 +57,8 @@ export interface EmitActionContext {
   taskSummaries?: AgentTaskSummary[];
   enableCanvasHarness?: boolean;
   trustedUserText?: string;
+  copySources?: string[];
+  verifyCopy?: VerifyCopy;
   clearRequiredTool?: (toolName: string) => void;
   beforeCanvasActionDispatch?: (tool: ToolUseAction) => Promise<void>;
   clearanceWaitByToolCallId?: Map<string, number>;

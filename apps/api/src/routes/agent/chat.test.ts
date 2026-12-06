@@ -462,7 +462,11 @@ describe("Agent Chat Route", () => {
 
       expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(1);
       const submitted = mockSubmitGenerationTask.mock.calls[0][0];
-      expect(submitted.request.prompt).toBe("A premium workstation hero image");
+      expect(submitted.request.prompt.split("\n\n")).toEqual([
+        "A premium workstation hero image",
+        "Treat the preceding description as visual direction only. Preserve requested existing reference lettering. Add no new lettering.",
+      ]);
+      expect(submitted.metadata.displayPrompt).toBe("A premium workstation hero image");
       expect(submitted.request.aspectRatio).toBe("16:9");
 
       const firstLlmCall = mockMessagesStream.mock.calls[0][0];

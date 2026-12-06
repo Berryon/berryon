@@ -1,4 +1,4 @@
-import { generationTaskSummarySchema } from "@repo/shared";
+import { generationTaskSummarySchema, taskPayloadForDisplay } from "@repo/shared";
 import { sql } from "drizzle-orm";
 import { db } from "../db";
 import type { generationTasks } from "../db/schema";
@@ -28,7 +28,7 @@ export function toSummary(
     source: task.source,
     status: task.status,
     priority: task.priority,
-    requestPayload: task.requestPayload,
+    requestPayload: taskPayloadForDisplay(task.requestPayload),
     provider: task.provider,
     providerModel: task.providerModel,
     providerTaskId: task.providerTaskId,

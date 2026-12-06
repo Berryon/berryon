@@ -23,6 +23,7 @@ import { refreshProgress } from "./deliverables/ledger";
 import { reviewWithAdapter } from "./deliverables/narration-review";
 import { renderInventory } from "./deliverables/progress";
 import type { EmitActionContext, GenerationOverrides, ToolExecutionStatus } from "./emit-action";
+import { verifyCopyWithAdapter } from "./generation-copy-verifier";
 import { ImageReferenceCorrectionError } from "./image-reference-recovery";
 import { writeTextSegment } from "./mastra-runtime-result";
 import type { AgentReferenceCandidate } from "./prompt-messages";
@@ -54,6 +55,7 @@ interface RunAgentRuntimeParams {
   projectId: string;
   userId: string;
   userMessage: string;
+  copySources?: string[];
   aiService: EmitActionContext["aiService"];
   generationOverrides?: GenerationOverrides;
   referenceCatalog?: AgentReferenceCandidate[];
@@ -80,6 +82,7 @@ export async function runAgentRuntime({
   projectId,
   userId,
   userMessage,
+  copySources,
   aiService,
   generationOverrides,
   referenceCatalog,
@@ -145,6 +148,8 @@ export async function runAgentRuntime({
       userMessage,
       responseLanguage: request.responseLanguage,
       trustedUserText: userMessage,
+      copySources,
+      verifyCopy: verifyCopyWithAdapter(adapter, clientAbort.signal),
       selectedSkill: request.selectedSkill,
       toolResultTexts: [],
       abortSignal: clientAbort.signal,

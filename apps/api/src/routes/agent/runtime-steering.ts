@@ -142,6 +142,10 @@ export async function applyPendingSteering(input: {
   }
   input.request.requiredToolName = requiredDecompositionTool(input.request.tools, input.ctx);
   for (const steer of pending) {
+    input.ctx.copySources = [
+      steer.message,
+      ...(input.ctx.copySources ?? [input.ctx.userMessage ?? ""]),
+    ];
     input.ctx.userMessage = [input.ctx.userMessage, steer.message].filter(Boolean).join("\n\n");
     input.ctx.trustedUserText = [input.ctx.trustedUserText, steer.message]
       .filter(Boolean)

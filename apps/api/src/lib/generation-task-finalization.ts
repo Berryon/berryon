@@ -76,7 +76,7 @@ function getAiImageLabels(
 ): { prompt: string; negativePrompt: string | null; model: string } {
   if (tagged.operation === "generate") {
     return {
-      prompt: tagged.payload.prompt,
+      prompt: tagged.metadata?.displayPrompt ?? tagged.payload.prompt,
       negativePrompt: tagged.payload.negativePrompt ?? null,
       model: tagged.payload.model,
     };
@@ -261,10 +261,9 @@ export async function finalizeGenerationTaskSuccess(
       throw new Error(`Video task ${task.id} is missing projectId`);
     }
 
-    const videoRequest =
-      task.type === "video_generate"
-        ? extractVideoTaskPayload(task.requestPayload).payload
-        : (task.requestPayload as EditVideo);
+    const taggedVideo =
+      task.type === "video_generate" ? extractVideoTaskPayload(task.requestPayload) : undefined;
+    const videoRequest = taggedVideo?.payload ?? (task.requestPayload as EditVideo);
     const sourceVideo =
       task.type === "video_edit"
         ? await tx
@@ -287,7 +286,7 @@ export async function finalizeGenerationTaskSuccess(
         userId: task.userId,
         source: "ai",
         mediaType: "video",
-        prompt: videoRequest.prompt,
+        prompt: taggedVideo?.metadata?.displayPrompt ?? videoRequest.prompt,
         model: videoRequest.model,
         aspectRatio: "aspectRatio" in videoRequest ? (videoRequest.aspectRatio ?? null) : null,
         resolution: input.video.resolution,

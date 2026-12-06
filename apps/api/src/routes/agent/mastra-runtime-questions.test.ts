@@ -922,7 +922,7 @@ it.each(["INVALID_IMAGE_PARAMETERS", "INSUFFICIENT_CREDITS"])(
     );
     const prompts = vi
       .mocked(submitGenerationTask)
-      .mock.calls.map(([input]) => (input.request as { prompt: string }).prompt);
+      .mock.calls.map(([input]) => (input.request as { prompt: string }).prompt.split("\n")[0]);
     expect(prompts).toEqual(
       code === "INVALID_IMAGE_PARAMETERS"
         ? ["Coast", "Forest", "Hill", "Forest"]

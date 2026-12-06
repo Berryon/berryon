@@ -8,6 +8,7 @@ import {
 interface CompileGenerationContextInput {
   model?: string;
   prompt: string;
+  visibleCopy?: string[];
   negativePrompt?: string;
   referenceImages?: string[];
   brandContext?: BrandContext;
@@ -50,6 +51,15 @@ export function compileGenerationContext(
   }
   if (moodboardPrompt) {
     promptParts.push(moodboardPrompt);
+  }
+
+  if (input.visibleCopy) {
+    promptParts.push(
+      "Treat the preceding description as visual direction only. Preserve requested existing reference lettering. " +
+        (input.visibleCopy.length
+          ? `Add only these exact lines of lettering, in order: ${JSON.stringify(input.visibleCopy)}`
+          : "Add no new lettering."),
+    );
   }
 
   const negativePromptParts = [
@@ -155,6 +165,6 @@ function buildMoodboardPrompt(input: {
   return lines.join("\n");
 }
 
-function stripEmbeddedImageData(value: string) {
+export function stripEmbeddedImageData(value: string) {
   return value.replace(/data:[^\s"'<>)]*;base64,[A-Za-z0-9+/=]+/gi, "[image reference]");
 }

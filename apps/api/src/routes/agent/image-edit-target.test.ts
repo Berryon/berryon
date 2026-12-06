@@ -334,6 +334,7 @@ describe("grounding an image edit before paid submission", () => {
         "pending",
       );
       const request = submit.mock.lastCall![0].request;
+      expect(request.prompt).toContain("Add no new lettering.");
       if (edit) {
         expect(request.referenceImages).toEqual([clean(style), clean(scene)]);
         expect(request.prompt).toContain("only the color from image 2");
@@ -354,7 +355,10 @@ describe("grounding an image edit before paid submission", () => {
         expect(request.prompt).not.toContain("Pinned edit locations");
         expect(submit).toHaveBeenCalledWith(
           expect.objectContaining({
-            metadata: { agent: { runId: "run", toolCallId: "edit", toolName: "generate_image" } },
+            metadata: {
+              agent: { runId: "run", toolCallId: "edit", toolName: "generate_image" },
+              displayPrompt: "Use only the color from image 1.",
+            },
           }),
           expect.anything(),
         );

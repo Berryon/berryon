@@ -5,6 +5,8 @@ import type { AgentToolHandler } from "./tool-execution";
 import { getAgentToolDefinition } from "./tool-registry";
 import { buildToolResult } from "./tool-result";
 
+vi.mock("../../db", () => ({ db: {} }));
+
 const stream: SSEStream = { writeSSE: vi.fn() };
 const context = { toolResultTexts: [] } as unknown as EmitActionContext;
 const moveShape = getAgentToolDefinition("move_shape");
@@ -549,5 +551,44 @@ describe("emitToolAction input validation", () => {
       "Retry the same tool with schema-valid values",
     );
     expect(buildToolResult(validTool, context.toolResultTexts)).toBe("Moved the valid shape");
+  });
+});
+
+describe("visible lettering before generation", () => {
+  it.each(["generate_image", "generate_video"])(
+    "returns only the unresolved lines before dispatching %s",
+    async (name) => {
+      const ctx = {
+        ...context,
+        copySources: ["€20"],
+        verifyCopy: vi.fn().mockRejectedValue(new Error("unavailable")),
+      };
+      const result = await prepareToolAction(
+        {
+          toolUseId: "lettering",
+          name,
+          input: { prompt: "A warm shop window", visibleCopy: ["EUR20", "Free shipping"] },
+        },
+        ctx,
+      );
+      expect(result).toMatchObject({
+        success: false,
+        status: { errorCode: "MODEL_UNSUPPORTED_PROVENANCE" },
+      });
+      expect(ctx.toolResultTexts.at(-1)?.text).toContain("Free shipping");
+      expect(ctx.toolResultTexts.at(-1)?.text).not.toContain("EUR20");
+    },
+  );
+  it.each([
+    "Use #BA1826, 1920 × 1080 pixels, 16:9, 5pm golden hour. Make the surface look crafted in Italy.",
+    "使用色号 #BA1826，画幅 16:9，尺寸 1920 × 1080，下午五点的金色光线。以产地邮戳的形状做纹理。",
+  ])("accepts visual direction without reviewing technical details", async (prompt) => {
+    const ctx = { ...context, verifyCopy: vi.fn() };
+    const result = await prepareToolAction(
+      { toolUseId: "art", name: "generate_image", input: { prompt, visibleCopy: [] } },
+      ctx,
+    );
+    expect(result.success).toBe(true);
+    expect(ctx.verifyCopy).not.toHaveBeenCalled();
   });
 });

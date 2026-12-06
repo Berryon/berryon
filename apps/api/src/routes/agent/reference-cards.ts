@@ -1,5 +1,5 @@
 import { type ReferenceCard, saveReferenceCardSchema } from "@repo/shared";
-import { and, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { aiImages, projectAgentFiles as files, mediaUploads, projects } from "../../db/schema";
 import { assertMediaResourceAccess, mediaResourceKey } from "../../lib/media-resource-access";
@@ -8,6 +8,42 @@ import { fileName } from "./project-files";
 import type { AgentToolHandler, EmitActionContext } from "./tool-execution";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+export async function readReferenceCopy(
+  projectId: string,
+  userId: string,
+  ids: string[],
+  reader: Pick<typeof db, "select"> = db,
+) {
+  const rows = await reader
+    .select({ card: files.content })
+    .from(files)
+    .innerJoin(projects, eq(projects.id, files.projectId))
+    .where(
+      and(
+        eq(files.projectId, projectId),
+        eq(projects.userId, userId),
+        isNull(projects.deletedAt),
+        eq(files.kind, "reference_card"),
+        inArray(
+          files.path,
+          ids.map((id) => `/references/${fileName(id)}.md`),
+        ),
+      ),
+    );
+  return rows.flatMap(({ card }) =>
+    card.source === "user_stated" && card.role !== "negative"
+      ? [
+          JSON.stringify({
+            describes: card.what,
+            intendedUse: card.use,
+            avoid: card.avoid,
+            role: card.role,
+          }),
+        ]
+      : [],
+  );
+}
 
 export async function writeReferenceCard(
   tx: Transaction,

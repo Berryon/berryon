@@ -142,7 +142,7 @@ describe("agent tool registry contract", () => {
     const arrange = arrangeTool?.inputSchema;
 
     expect(image).toMatchObject({
-      required: ["prompt"],
+      required: ["prompt", "visibleCopy"],
       properties: {
         prompt: { type: "string", description: expect.any(String) },
         aspectRatio: { type: "string", enum: expect.any(Array), description: expect.any(String) },
@@ -155,7 +155,7 @@ describe("agent tool registry contract", () => {
       },
     });
     expect(video).toMatchObject({
-      required: ["prompt"],
+      required: ["prompt", "visibleCopy"],
       properties: {
         aspectRatio: { enum: expect.any(Array), description: expect.any(String) },
         duration: { type: "integer", exclusiveMinimum: 0, description: expect.any(String) },

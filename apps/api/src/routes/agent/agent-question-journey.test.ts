@@ -305,10 +305,10 @@ describe("Agent question journey", () => {
         [theme.id, "Evening Orchard"],
       ]);
       expect(model.doStreamCalls).toHaveLength(2);
-      if (hasPaidSibling)
+      if (hasPaidSibling) {
         expect(submitGeneration).toHaveBeenCalledExactlyOnceWith(
           expect.objectContaining({
-            request: expect.objectContaining({ prompt: authorized.input.prompt }),
+            metadata: expect.objectContaining({ displayPrompt: authorized.input.prompt }),
           }),
           {
             idempotencyKey: `agent:${firstScope.runId}:${authorized.id}`,
@@ -316,7 +316,11 @@ describe("Agent question journey", () => {
             intentText: expect.any(String),
           },
         );
-      else expect(submitGeneration).not.toHaveBeenCalled();
+        expect(submitGeneration.mock.calls[0][0].request.prompt.split("\n\n")).toEqual([
+          authorized.input.prompt,
+          "Treat the preceding description as visual direction only. Preserve requested existing reference lettering. Add no new lettering.",
+        ]);
+      } else expect(submitGeneration).not.toHaveBeenCalled();
     },
   );
 
