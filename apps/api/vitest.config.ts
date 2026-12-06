@@ -65,6 +65,7 @@ unitTests.push(
   "src/routes/agent/image-inspection.test.ts",
   "src/routes/agent/image-measurement.test.ts",
   "src/routes/agent/generation-tool-guard.test.ts",
+  "src/routes/agent/generation-copy-verifier.test.ts",
   "src/routes/agent/protocol-guard.test.ts",
   "src/routes/agent/trusted-tool-grounding.test.ts",
   "src/routes/agent/emit-action.test.ts",
