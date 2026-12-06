@@ -24,6 +24,12 @@ export const publicRouteEntries: ReadonlyArray<{
     module: "pages/enterprise.tsx",
     locales: ["zh-CN"],
   },
+  {
+    id: "releases",
+    path: "releases",
+    module: "pages/oss-releases.tsx",
+    locales: ["zh-CN"],
+  },
 ];
 
 export const publicPrerenderPaths: string[] = [];
