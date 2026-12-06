@@ -15,9 +15,17 @@ import {
 } from "./ci-scope.mjs";
 import { getWebTestIndex, selectWebTests, WEB_ROUTE_SMOKE_TESTS } from "./web-test-selection.mjs";
 
+// A checkout may provide optional named exports in this sibling module. Each hook
+// synchronously returns an array. Package paths and excluded API inputs are repo-relative;
+// focused test entries are [source, tests] pairs relative to their package.
+// Command hooks return pnpm argument lists. Root test hooks return Node test filenames.
+const localUrl = new URL("./ci-check.local.mjs", import.meta.url);
+const local = existsSync(localUrl) ? await import(localUrl.href) : {};
+
 const VITEST_PACKAGES = new Set([
   "packages/generation-core",
   "packages/shared",
+  ...(local.vitestPackages?.() ?? []),
   "apps/api",
   "apps/worker",
 ]);
@@ -81,6 +89,7 @@ const WEB_BUILD_TEST_MAP = new Map([
 ]);
 const WEB_FOCUSED_TEST_MAP = new Map([
   ...WEB_BUILD_TEST_MAP,
+  ...(local.webFocusedTests?.() ?? []),
   [
     "marketing/data/browser-image-tool-pages-core.ts",
     ["src/pages/public/image-resizer.test.tsx", "src/pages/public/webp-to-jpg.test.tsx"],
@@ -233,10 +242,10 @@ const WEB_FOCUSED_TEST_MAP = new Map([
   ["src/pages/home/home-prompt-panel.tsx", ["src/pages/home/home-prompt-panel.test.ts"]],
   ["src/components/assets/asset-upload.tsx", ["src/components/assets/asset-upload.test.ts"]],
 ]);
-const API_IMAGE_CONTEXT_EVAL_INPUTS = new Set();
 // One-off asset/eval scripts only carry generated proof URLs or sample fixtures; a URL-domain
 // pass does not need an API test selection for them.
 const API_NON_PRODUCT_SCRIPT_INPUTS = new Set([
+  ...(local.excludedApiInputs?.() ?? []),
   "apps/api/src/routes/explore/explore-test-helpers.ts",
   "apps/api/src/routes/marketing-tools/index.test-helpers.ts",
   "apps/api/src/test/media-fixtures.ts",
@@ -244,6 +253,7 @@ const API_NON_PRODUCT_SCRIPT_INPUTS = new Set([
   "apps/api/src/test/moodboard-fixtures.ts",
 ]);
 const API_FOCUSED_TEST_MAP = new Map([
+  ...(local.apiFocusedTests?.() ?? []),
   ...[
     "agent-question-context",
     "agent-question-journey.test-helpers",
@@ -494,7 +504,6 @@ export function partitionApiInputs(inputs) {
       (file) =>
         !isApiDatabaseInfrastructure(file) &&
         !isApiUnitInfrastructure(file) &&
-        !API_IMAGE_CONTEXT_EVAL_INPUTS.has(file) &&
         !API_NON_PRODUCT_SCRIPT_INPUTS.has(file),
     ),
     seed: hasDatabaseInfrastructure ? [{ path: "src/health.test.ts", project: "database" }] : [],
@@ -553,7 +562,7 @@ export async function discoverRuntimeTests(files) {
 }
 
 function structuralCommands(files, release = false) {
-  const commands = [];
+  const commands = [...(local.structuralCommands?.(files, release) ?? [])];
   if (files.some((file) => file.startsWith("apps/generation-runtime/")))
     commands.push(["check:generation-runtime-boundary"]);
   if (release) return commands;
@@ -566,7 +575,7 @@ function structuralCommands(files, release = false) {
 }
 
 function rootTestCommands(files) {
-  const tests = [];
+  const tests = [...(local.rootTests?.(files, "start") ?? [])];
   if (
     files.some((file) =>
       /^(?:scripts\/pr-policy(?:\.test)?\.mjs|\.github\/(?:workflows\/pr-policy(?:-trigger)?\.yml|pull_request_template\.md))$/.test(
@@ -577,6 +586,7 @@ function rootTestCommands(files) {
     tests.push("scripts/pr-policy.test.mjs");
   if (files.some((file) => /^scripts\/check-pnpm-version(?:\.test)?\.ts$/.test(file)))
     tests.push("scripts/check-pnpm-version.test.ts");
+  tests.push(...(local.rootTests?.(files, "before-selection") ?? []));
   if (
     files.some((file) =>
       /^(?:scripts\/(?:ci-(?:scope|check)|web-test-selection)(?:\.test)?\.mjs|\.github\/workflows\/quality\.yml)$/.test(
@@ -585,7 +595,9 @@ function rootTestCommands(files) {
     )
   )
     tests.push("scripts/web-test-selection.test.mjs");
-  const commands = tests.length ? [["exec", "node", "--test", ...tests]] : [];
+  tests.push(...(local.rootTests?.(files, "end") ?? []));
+  const commands = tests.length ? [["exec", "node", "--test", ...new Set(tests)]] : [];
+  commands.push(...(local.rootCommands?.(files, "before-deletions") ?? []));
   if (files.some((file) => /^scripts\/check-pr-deletions(?:\.test)?\.ts$/.test(file)))
     commands.push([
       "exec",
@@ -595,6 +607,7 @@ function rootTestCommands(files) {
       "--test",
       "scripts/check-pr-deletions.test.ts",
     ]);
+  commands.push(...(local.rootCommands?.(files, "end") ?? []));
   return commands;
 }
 
@@ -673,6 +686,7 @@ export function checkCommands(mode, scope, files = [], options = {}) {
   commands.push(...rootTestCommands(files));
   if (scope.migrations) commands.push(["--filter", "@repo/api", "db:migrate:test"]);
   commands.push(...typecheckCommands(scope.packages));
+  commands.push(...(local.afterTypecheckCommands?.(files) ?? []));
 
   const apiTests = options.apiTests ?? [];
   const runtimeTests = options.runtimeTests ?? [];
