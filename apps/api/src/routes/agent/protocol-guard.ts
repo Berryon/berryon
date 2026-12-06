@@ -1,51 +1,33 @@
 import type { OutputProcessor } from "@mastra/core/processors";
 import { type AgentVisibleTextBoundary, stripKnownCanvasMetadata } from "./agent-visible-text";
 import {
-  buildCommittedConstraintCorrection,
-  buildDefinitionArtifactCorrection,
-  buildExactListCorrection,
   type CommittedConstraintAnchor,
-  detectCommittedConstraintViolation,
-  detectDefinitionArtifactViolation,
-  detectExactListViolation,
+  type DocumentReviewReceipts,
+  type DocumentViolation,
+  documentCorrection,
+  requiresDesignReview,
 } from "./definition-tool-guard";
-import {
-  needsNarrationReviewCorrection,
-  type ReviewNarration,
-} from "./deliverables/narration-review";
 import {
   needsInventoryCorrection,
   type PackProgress,
   progressMarker,
 } from "./deliverables/progress";
+import {
+  type ActionEvidence,
+  GENERATION_TOOL_NAMES,
+  type ReviewOutput,
+  ReviewToolHistory,
+  reviewStep,
+} from "./output-review";
 import type { ProcessorRetryTracker } from "./processor-retry-tracker";
 import {
   type AgentResponseLanguage,
   buildResponseLanguageCorrection,
-  detectResponseLanguageMismatch,
   formatResponseLanguageDirective,
 } from "./response-language";
 
-export {
-  buildCommittedConstraintCorrection,
-  buildDefinitionArtifactCorrection,
-  buildExactListCorrection,
-  type CommittedConstraintAnchor,
-  type CommittedConstraintViolation,
-  type DefinitionArtifactViolation,
-  detectCommittedConstraintViolation,
-  detectDefinitionArtifactViolation,
-  detectExactListViolation,
-  type ExactListViolation,
-  extractCommittedConstraintAnchors,
-} from "./definition-tool-guard";
+export { extractCommittedConstraintAnchors } from "./definition-tool-guard";
 
-const GENERATION_TOOL_NAMES = new Set([
-  "generate_image",
-  "generate_video",
-  "create_character",
-  "decompose_image",
-]);
 const SERVER_GENERATION_TASK_MARKER = /\[Generation task\b[^\]\r\n]*\]/i;
 const VERIFIED_ACTION_MARKER = /\[Verified prior server action:[^\]\r\n]*\]/i;
 const STREAMED_MARKER_PREFIXES = ["[generation task ", "[generation task]"];
@@ -53,12 +35,7 @@ const NATIVE_TOOL_MARKUP = /<function_calls>|<invoke\b|]<]minimax\[>/i;
 export const MAX_AGENT_PROTOCOL_CORRECTIONS = 2;
 export const MAX_REQUIRED_TOOL_CORRECTIONS = 5;
 export const MAX_RUN_PROTOCOL_CORRECTIONS = 5;
-const ACTION_CLAIM_WITHOUT_TOOL =
-  /(?:我来|我会|我将|马上|现在)(?:帮你|为你)?(?:读取|查看|检查|生成|创建|制作|添加|更新|修改|移动|删除|移除|排(?:列|成|好|版)|整理|选择|选中|画(?![面布])|写)|我(?:来|先)?(?:把|将).{0,48}(?:读取|查看|检查|追加|补充|生成|创建|添加|更新|修改|移动|删除|移除|排(?:列|成|好|版)|整理|选择|选中)|\b(?:i'll|i will|let me)\s+(?:help you\s+)?(?:read|inspect|check|generate|create|make|add|update|move|delete|remove|arrange|select|draw|write)\b/i;
-const COMPLETION_CLAIM_WITHOUT_TOOL =
-  /(?:已|已经)(?:成功)?(?:重新)?(?:(?:把|将).{0,24})?(?:生成|创建|添加|更新|修改|改(?:了|好|完)?|移动|删除|移除|排列|整理|选择|选中|放置|放在|完成)|\b(?:has|have|is|are)\s+been\s+(?:generated|created|added|updated|moved|deleted|removed|arranged|selected|completed)\b/i;
-const TEXTUAL_TOOL_CALL =
-  /(?:<tool\b[^>]*>\s*)?(?:call|调用)\s+(?:arrange_shapes|create_character|create_script|decompose_image|generate_image|generate_video|move_shape|select_shape|update_script)\b/i;
+const TEXTUAL_TOOL_CALL = /<tool(?:\s[^>]*)?>/i;
 const INTERNAL_SHAPE_ID = /\bshape:[A-Za-z0-9_-]+(?:(?:\.{3}|…)[A-Za-z0-9_-]+)?/g;
 const INTERNAL_CANVAS_SCHEMA_LABEL =
   /[（(]\s*(?:primaryArtifact|committedIdentity|committedConstraints|artifactIntent|generationTaskId|contentLength|shapeCount|layoutFacts|missingShapeIds)\s*[）)]|`(?:primaryArtifact|committedIdentity|committedConstraints|artifactIntent|generationTaskId|contentLength|shapeCount|layoutFacts|missingShapeIds)`/g;
@@ -82,17 +59,18 @@ const CHINESE_BACKTICKED_INTERNAL_TOOL_NAME = new RegExp(
   "gi",
 );
 const BACKTICKED_INTERNAL_TOOL_NAME = new RegExp(`\`${INTERNAL_TOOL_NAME.source}\``, "gi");
-const AUTHORIZATION_DENIAL_AFTER_SUCCESS =
-  /(?:你|用户).{0,8}(?:并没有|没有|未|并未).{0,12}(?:明确)?(?:说|要求|同意|授权|确认).{0,24}(?:移|移动|修改|改动|执行|操作|这么做|这样做)|\byou\s+(?:did not|didn't|have not|haven't)\s+(?:explicitly\s+)?(?:ask|approve|authorize|confirm)\b/i;
-
 export type AgentProtocolViolation =
+  | DocumentViolation
+  | "RESPONSE_LANGUAGE_MISMATCH"
+  | "OUTPUT_REVIEW_UNAVAILABLE"
+  | "UNVERIFIED_TASK_STATE"
   | "UNGROUNDED_DELIVERABLE_CLAIM"
   | "SERVER_TASK_MARKER_WITHOUT_TOOL"
   | "TOOL_USE_STOP_BUT_NO_TOOLS"
   | "REQUIRED_TOOL_MISSING"
   | "ACTION_CLAIM_WITHOUT_TOOL"
   | "COMPLETION_CLAIM_WITHOUT_TOOL"
-  | "SUCCESSFUL_ACTION_AUTHORIZATION_CONTRADICTION"
+  | "SUCCESSFUL_ACTION_DENIED"
   | "TEXTUAL_TOOL_CALL"
   | "MALFORMED_MESSAGE_ENVELOPE";
 
@@ -114,18 +92,21 @@ export function detectMastraProtocolViolation(
 
 export function buildMastraProtocolProcessor(input: {
   deliverableLedger?: PackProgress[];
-  inventoryRequested?: boolean;
-  reviewNarration?: ReviewNarration;
+  reviewOutput?: ReviewOutput;
+  toolHistory?: ReviewToolHistory;
+  getEvidence?: () => ActionEvidence[];
+  documentReceipts?: DocumentReviewReceipts;
   getRequiredToolName: () => string | undefined;
   getCommittedConstraintAnchors?: () => CommittedConstraintAnchor[];
-  hasSuccessfulToolResult?: () => boolean;
   clearRequiredTool?: (toolName: string) => void;
   preparatoryToolNames?: ReadonlySet<string>;
   trustedUserText?: string;
+  getCurrentRequest?: () => string;
   getResponseLanguage?: () => AgentResponseLanguage | undefined;
   violations: string[];
   tracker?: ProcessorRetryTracker;
 }): OutputProcessor {
+  const history = input.toolHistory ?? new ReviewToolHistory();
   return {
     id: "berryon-agent-protocol",
     processOutputStep(args) {
@@ -146,6 +127,8 @@ export function buildMastraProtocolProcessor(input: {
       const canRetryWithinLimit = (limit = MAX_AGENT_PROTOCOL_CORRECTIONS) =>
         args.retryCount < limit && runCorrectionCount() <= MAX_RUN_PROTOCOL_CORRECTIONS;
       const toolNames = args.toolCalls?.map((tool) => tool.toolName) ?? [];
+      const priorTools = history.scope;
+      for (const call of args.toolCalls ?? []) history.record(call.toolName, call.args);
       const rejectNarration = () => {
         recordViolation("UNGROUNDED_DELIVERABLE_CLAIM");
         abort(buildAgentProtocolCorrectionText("UNGROUNDED_DELIVERABLE_CLAIM"), {
@@ -153,64 +136,51 @@ export function buildMastraProtocolProcessor(input: {
         });
         return args.messageList;
       };
-      if (
-        needsInventoryCorrection(
-          args.text ?? "",
-          input.deliverableLedger,
-          input.inventoryRequested && !toolNames.length,
-        )
-      )
+      if (needsInventoryCorrection(args.text ?? "", input.deliverableLedger))
         return rejectNarration();
-      const acceptNarration = () =>
-        input.deliverableLedger && input.reviewNarration
-          ? needsNarrationReviewCorrection(args.text ?? "", input.reviewNarration).then((reject) =>
-              reject ? rejectNarration() : args.messageList,
+      const reviewCandidate = () => {
+        if (!input.reviewOutput) return args.messageList;
+        const calls = args.toolCalls ?? [];
+        const constraints = input.getCommittedConstraintAnchors?.() ?? [];
+        return reviewStep(
+          {
+            reply: args.text ?? "",
+            calls,
+            priorTools,
+            evidence: input.getEvidence?.() ?? [],
+            ledgerAvailable: Boolean(input.deliverableLedger),
+            language: responseLanguage,
+            userMessage: input.getCurrentRequest?.() ?? input.trustedUserText ?? "",
+            previousUserContext: calls.length ? input.trustedUserText?.slice(-4096) : undefined,
+            constraints,
+          },
+          input.reviewOutput,
+        ).then((code) => {
+          // Language alone never exhausts the run or suppresses a valid tool.
+          if (
+            code &&
+            !(
+              code === "RESPONSE_LANGUAGE_MISMATCH" &&
+              (args.retryCount >= MAX_AGENT_PROTOCOL_CORRECTIONS ||
+                runCorrectionCount() >= MAX_RUN_PROTOCOL_CORRECTIONS)
             )
-          : args.messageList;
-      const definitionViolation = detectDefinitionArtifactViolation(
-        args.toolCalls,
-        input.trustedUserText,
-      );
-      if (definitionViolation) {
-        recordViolation(definitionViolation);
-        abort(buildDefinitionArtifactCorrection(definitionViolation), {
-          retry: canRetryWithinLimit(),
+          ) {
+            recordViolation(code);
+            abort(
+              code === "RESPONSE_LANGUAGE_MISMATCH" && responseLanguage
+                ? buildResponseLanguageCorrection(responseLanguage)
+                : buildAgentProtocolCorrectionText(code),
+              { retry: code !== "OUTPUT_REVIEW_UNAVAILABLE" && canRetryWithinLimit() },
+            );
+          } else {
+            input.documentReceipts?.record(
+              calls.filter((call) => requiresDesignReview(call.toolName, constraints)),
+              constraints,
+            );
+          }
+          return args.messageList;
         });
-        return args.messageList;
-      }
-      const constraintViolation = detectCommittedConstraintViolation(
-        args.toolCalls,
-        input.trustedUserText ?? "",
-        input.getCommittedConstraintAnchors?.() ?? [],
-      );
-      if (constraintViolation) {
-        recordViolation(constraintViolation);
-        abort(buildCommittedConstraintCorrection(constraintViolation), {
-          retry: canRetryWithinLimit(),
-        });
-        return args.messageList;
-      }
-      const exactListViolation = detectExactListViolation(
-        args.toolCalls,
-        input.trustedUserText ?? "",
-      );
-      if (exactListViolation) {
-        recordViolation(exactListViolation);
-        abort(buildExactListCorrection(), {
-          retry: canRetryWithinLimit(),
-        });
-        return args.messageList;
-      }
-      if (
-        args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS &&
-        runCorrectionCount() < MAX_RUN_PROTOCOL_CORRECTIONS &&
-        detectResponseLanguageMismatch(args.text ?? "", responseLanguage)
-      ) {
-        // Only while a retry is available: a wrong-language reply beats a failed run.
-        recordViolation("RESPONSE_LANGUAGE_MISMATCH");
-        abort(buildResponseLanguageCorrection(responseLanguage!), { retry: true });
-        return args.messageList;
-      }
+      };
       const requiredToolName = input.getRequiredToolName();
       if (
         requiredToolName &&
@@ -218,16 +188,15 @@ export function buildMastraProtocolProcessor(input: {
         toolNames.length > 0 &&
         toolNames.every((toolName) => input.preparatoryToolNames?.has(toolName))
       ) {
-        return acceptNarration();
+        return reviewCandidate();
       }
       const violation = detectMastraProtocolViolation({
         rawText: args.text ?? "",
         stopReason: args.finishReason ?? "other",
         toolNames,
         requiredToolName,
-        hasSuccessfulToolResult: input.hasSuccessfulToolResult?.(),
       });
-      if (!violation) return acceptNarration();
+      if (!violation) return reviewCandidate();
       recordViolation(violation);
       const correction =
         violation === "NATIVE_TOOL_MARKUP"
@@ -247,20 +216,12 @@ export function buildMastraProtocolProcessor(input: {
 
 export function detectAgentProtocolViolation(input: {
   deliverableLedger?: PackProgress[];
-  inventoryRequested?: boolean;
   rawText: string;
   stopReason: string;
   toolNames: string[];
   requiredToolName?: string;
-  hasSuccessfulToolResult?: boolean;
 }): AgentProtocolViolation | null {
-  if (
-    needsInventoryCorrection(
-      input.rawText,
-      input.deliverableLedger,
-      input.inventoryRequested && !input.toolNames.length,
-    )
-  )
+  if (needsInventoryCorrection(input.rawText, input.deliverableLedger))
     return "UNGROUNDED_DELIVERABLE_CLAIM";
   if (
     ["tool_use", "tool-calls", "tool_calls"].includes(input.stopReason) &&
@@ -274,11 +235,13 @@ export function detectAgentProtocolViolation(input: {
   ) {
     return "SERVER_TASK_MARKER_WITHOUT_TOOL";
   }
-  const messageOpenCount = countOccurrences(input.rawText, "<message>");
-  const messageCloseCount = countOccurrences(input.rawText, "</message>");
-  if (messageOpenCount !== messageCloseCount) {
-    return "MALFORMED_MESSAGE_ENVELOPE";
+  let insideMessage = false;
+  for (const [tag] of input.rawText.matchAll(/<\/?message>/g)) {
+    const opening = tag === "<message>";
+    if (opening === insideMessage) return "MALFORMED_MESSAGE_ENVELOPE";
+    insideMessage = opening;
   }
+  if (insideMessage) return "MALFORMED_MESSAGE_ENVELOPE";
   if (
     input.requiredToolName &&
     (!input.toolNames.includes(input.requiredToolName) ||
@@ -290,67 +253,7 @@ export function detectAgentProtocolViolation(input: {
   if (TEXTUAL_TOOL_CALL.test(input.rawText)) {
     return "TEXTUAL_TOOL_CALL";
   }
-  if (
-    input.toolNames.length === 0 &&
-    input.hasSuccessfulToolResult &&
-    hasUnnegatedCompletionClaim(input.rawText) &&
-    AUTHORIZATION_DENIAL_AFTER_SUCCESS.test(input.rawText)
-  ) {
-    return "SUCCESSFUL_ACTION_AUTHORIZATION_CONTRADICTION";
-  }
-  if (input.toolNames.length === 0 && hasUnconditionalActionClaim(input.rawText)) {
-    return "ACTION_CLAIM_WITHOUT_TOOL";
-  }
-  if (
-    input.toolNames.length === 0 &&
-    !input.hasSuccessfulToolResult &&
-    hasUnnegatedCompletionClaim(input.rawText)
-  ) {
-    return "COMPLETION_CLAIM_WITHOUT_TOOL";
-  }
   return null;
-}
-
-function hasUnconditionalActionClaim(text: string): boolean {
-  const pattern = new RegExp(
-    ACTION_CLAIM_WITHOUT_TOOL.source,
-    `${ACTION_CLAIM_WITHOUT_TOOL.flags}g`,
-  );
-  for (const match of text.matchAll(pattern)) {
-    const prefix = text.slice(Math.max(0, match.index - 96), match.index);
-    if (
-      /(?:选择|选定|确认|明确|告诉我).{0,48}(?:后|再|然后|就)\s*$|(?:需要|要不要|需不需要|是否需要|想不想|希望)\s*$|\b(?:if|once|after|when)\b.{0,64}$|\b(?:let me know|choose|pick|confirm)\b.{0,64}(?:and|then)\s*$/i.test(
-        prefix,
-      )
-    ) {
-      continue;
-    }
-    return true;
-  }
-  return false;
-}
-
-function hasUnnegatedCompletionClaim(text: string): boolean {
-  const pattern = new RegExp(
-    COMPLETION_CLAIM_WITHOUT_TOOL.source,
-    `${COMPLETION_CLAIM_WITHOUT_TOOL.flags}g`,
-  );
-  for (const match of text.matchAll(pattern)) {
-    const prefix = text.slice(Math.max(0, match.index - 32), match.index);
-    if (
-      /(?:不|没|未|无法|不能|不可|并未|尚未|没有).{0,16}$|\b(?:no|not|never|cannot|can't|didn't|hasn't|haven't|wasn't|weren't)\b.{0,24}$/i.test(
-        prefix,
-      )
-    ) {
-      continue;
-    }
-    return true;
-  }
-  return false;
-}
-
-function countOccurrences(text: string, marker: string): number {
-  return text.split(marker).length - 1;
 }
 
 export function stripServerGenerationTaskClaims(
@@ -487,6 +390,12 @@ export function buildAgentProtocolCorrectionText(
   violation: AgentProtocolViolation,
   requiredToolName?: string,
 ): string {
+  if (violation === "UNVERIFIED_TASK_STATE")
+    return "Report only task status and credit amounts supported by the matching server receipt. Omit any unverified status or amount.";
+  if (violation === "OUTPUT_REVIEW_UNAVAILABLE")
+    return "The output could not be verified. Retry the step using the current tool and task records.";
+  if (violation === "RESPONSE_LANGUAGE_MISMATCH")
+    return "Rewrite the conversational reply in the requested response language.";
   if (violation === "UNGROUNDED_DELIVERABLE_CLAIM")
     return `[System correction: The ledger owns all pack status. Do not infer progress, alignment, or fidelity. Reply exactly <message>${progressMarker}</message> for a delivery update.]`;
   if (violation === "MALFORMED_MESSAGE_ENVELOPE") {
@@ -496,10 +405,10 @@ export function buildAgentProtocolCorrectionText(
     return "[System correction: Your previous response promised an action but called no tool. Call the appropriate tool now, or explain that you cannot perform the action. Do not merely repeat the promise.]";
   }
   if (violation === "COMPLETION_CLAIM_WITHOUT_TOOL") {
-    return "[System correction: Your previous response claimed an action was completed, but no tool ran in this request. Call the appropriate tool now, or state clearly that no change was made.]";
+    return "[System correction: Your previous response claimed an action was completed, without a matching successful result. Report the recorded status. Never repeat a submitted action to justify a claim.]";
   }
-  if (violation === "SUCCESSFUL_ACTION_AUTHORIZATION_CONTRADICTION") {
-    return "[System correction: A mutating canvas action already succeeded for the current user request. Do not question its authorization or claim you stopped before acting. Briefly report the verified change and the constraints that remained unchanged.]";
+  if (violation === "SUCCESSFUL_ACTION_DENIED") {
+    return "[System correction: The matching operation already succeeded. Report its verified outcome without inferring permission.]";
   }
   if (violation === "TEXTUAL_TOOL_CALL") {
     return "[System correction: Your previous response wrote a tool call as plain text. Use the provider's actual tool interface now. Do not expose tool names, shape IDs, protocol tags, or arguments in conversational text.]";
@@ -522,5 +431,6 @@ export function buildAgentProtocolCorrectionText(
   if (violation === "TOOL_USE_STOP_BUT_NO_TOOLS") {
     return "[System correction: Your previous response ended with tool_use but contained no valid tool call. Re-evaluate the original request and return either a valid tool call or a normal text response.]";
   }
+  if (violation !== "SERVER_TASK_MARKER_WITHOUT_TOOL") return documentCorrection(violation);
   return "[System correction: Generation task IDs and statuses are server-owned. Your previous response claimed a task without calling a generation tool. Re-evaluate the original request. If generation is required, call the correct tool; otherwise answer normally. Never invent task IDs or statuses.]";
 }

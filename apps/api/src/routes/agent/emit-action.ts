@@ -1,18 +1,16 @@
 import { appLogger } from "../../lib/logger";
 import { mediaResourceKey } from "../../lib/media-resource-access";
+import {
+  extractCommittedConstraintAnchors,
+  listContent,
+  requiresDesignReview,
+} from "./definition-tool-guard";
 import { unsupportedGenerationCopy } from "./generation-tool-guard";
 import { prepareImageEditTarget } from "./image-edit-target";
 import { REFERENCE_LIMIT_EXCEEDED, REFERENCE_NOT_FOUND } from "./image-reference-recovery";
+import { reviewStep } from "./output-review";
 import { availableImageReferences, resolveSelectedReferenceImages } from "./prompt-messages";
-import {
-  buildCommittedConstraintCorrection,
-  buildDefinitionArtifactCorrection,
-  buildExactListCorrection,
-  detectCommittedConstraintViolation,
-  detectDefinitionArtifactViolation,
-  detectExactListViolation,
-  extractCommittedConstraintAnchors,
-} from "./protocol-guard";
+import { buildAgentProtocolCorrectionText } from "./protocol-guard";
 import { readReferenceCopy } from "./reference-cards";
 import { exceedsDeliveryFrame, resolveRelativeMoveInput } from "./relative-placement";
 import type {
@@ -39,7 +37,6 @@ export const MODEL_TOOL_INPUT_INVALID = "MODEL_TOOL_INPUT_INVALID";
 const MODEL_CANVAS_SHAPE_NOT_FOUND = "MODEL_CANVAS_SHAPE_NOT_FOUND";
 const MODEL_CANVAS_ACTION_NO_OP = "MODEL_CANVAS_ACTION_NO_OP";
 const MODEL_CANVAS_RELATION_INVALID = "MODEL_CANVAS_RELATION_INVALID";
-const MODEL_EXACT_LIST_INVALID = "MODEL_EXACT_LIST_INVALID";
 
 type ToolStatusBase = Omit<ToolExecutionStatus, "status" | "error" | "taskId" | "generationTask">;
 
@@ -139,46 +136,47 @@ export async function prepareToolAction(
       });
     }
   }
-  const trustedInput = parsedInput.data;
-  if (enforceProtocolGuards) {
-    const trustedUserText = ctx.trustedUserText ?? ctx.userMessage ?? "";
-    const modelToolCall = [{ toolName: tool.name, args: trustedInput }];
-    const definitionViolation = detectDefinitionArtifactViolation(modelToolCall, trustedUserText);
-    if (definitionViolation) {
-      return rejectGuardedToolInput({
-        baseStatus,
-        tool,
-        ctx,
-        errorCode: "MODEL_ARTIFACT_DEFINITION_INVALID",
-        correction: buildDefinitionArtifactCorrection(definitionViolation),
-      });
-    }
-    const constraintViolation = detectCommittedConstraintViolation(
-      modelToolCall,
-      trustedUserText,
-      extractCommittedConstraintAnchors(ctx.canvasContext),
-    );
-    if (constraintViolation) {
-      return rejectGuardedToolInput({
-        baseStatus,
-        tool,
-        ctx,
-        errorCode: "MODEL_COMMITTED_CONSTRAINT_INVALID",
-        correction: buildCommittedConstraintCorrection(constraintViolation),
-      });
-    }
-    const exactListViolation = detectExactListViolation(modelToolCall, trustedUserText);
-    if (exactListViolation) {
-      return rejectGuardedToolInput({
-        baseStatus,
-        tool,
-        ctx,
-        errorCode: MODEL_EXACT_LIST_INVALID,
-        correction: buildExactListCorrection(),
-      });
+  if (enforceProtocolGuards || ctx.documentReceipts) {
+    const anchors = extractCommittedConstraintAnchors(ctx.canvasContext);
+    if (
+      requiresDesignReview(tool.name, anchors) &&
+      !ctx.documentReceipts?.matches(tool.toolUseId, tool.name, parsedInput.data, anchors)
+    ) {
+      // Native resume can restore a suspended tool without replaying its output processor.
+      // Recheck that candidate if the original receipt is missing or its target changed.
+      const violation = ctx.reviewOutput
+        ? await reviewStep(
+            {
+              reply: "",
+              calls: [{ toolName: tool.name, toolCallId: tool.toolUseId, args: parsedInput.data }],
+              constraints: anchors,
+              userMessage: ctx.userMessage ?? "",
+              previousUserContext: ctx.trustedUserText?.slice(-4096),
+              ledgerAvailable: false,
+              evidence: [],
+            },
+            ctx.reviewOutput,
+          )
+        : "OUTPUT_REVIEW_UNAVAILABLE";
+      if (violation)
+        return rejectGuardedToolInput({
+          baseStatus,
+          tool,
+          ctx,
+          errorCode: "MODEL_DOCUMENT_REVIEW_REQUIRED",
+          correction: buildAgentProtocolCorrectionText(violation),
+        });
     }
   }
-
+  let trustedInput = parsedInput.data;
+  if (tool.name === "create_script" || tool.name === "update_script") {
+    const content = listContent.safeParse(trustedInput.content);
+    if (content.success)
+      trustedInput = {
+        ...trustedInput,
+        content: content.data.items.map((item) => `- ${item}`).join("\n"),
+      };
+  }
   if (tool.name === "generate_image" || tool.name === "generate_video") {
     const lines = trustedInput.visibleCopy as string[];
     const unsupported = await unsupportedGenerationCopy(

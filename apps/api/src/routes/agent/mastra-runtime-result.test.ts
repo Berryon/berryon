@@ -86,6 +86,46 @@ describe("Mastra runtime result", () => {
     ).toEqual(["PROCESSOR_RETRY"]);
   });
 
+  it.each([
+    ["retry", "Ready to download.", []],
+    ["tripwire", "文件已经就绪。", []],
+    ["stop", "[Deliverable inventory]", []],
+    ["stop", "Try a warmer palette.", ["Try a warmer palette."]],
+  ] as const)(
+    "keeps only accepted narration in replay events (%s, %s)",
+    async (finishReason, text, visible) => {
+      const result = await buildTurnResult({
+        identity: { provider: "test", protocol: "test", model: "fixture" },
+        request: {
+          system: [],
+          initialMessages: [],
+          tools: [],
+          deliverableLedger: [],
+          maxOutputTokens: 100,
+          disableParallelToolCalls: false,
+        },
+        iteration: {
+          iteration: 1,
+          text,
+          finishReason,
+          isFinal: true,
+          durationMs: 1,
+          runId: "r",
+          agentId: "a",
+          agentName: "a",
+          messages: [],
+          toolCalls: [],
+          toolResults: [],
+        },
+        step: undefined,
+        toolRecords: [],
+        firstChunkMs: 0,
+      });
+      expect(result.rawText).toBe(text);
+      expect(result.messageTexts).toEqual(visible);
+    },
+  );
+
   it("computes bounded modelMs, toolMs, and clearanceWaitMs in completion.timing", async () => {
     const iteration: IterationSnapshot = {
       iteration: 1,

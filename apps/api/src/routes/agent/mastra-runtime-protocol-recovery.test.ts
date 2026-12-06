@@ -9,6 +9,8 @@ import { createTestProject, createTestUser } from "../../test/setup";
 import { startAgentRun } from "./agent-run-persistence";
 import type { MastraAgentLanguageModel } from "./mastra-model";
 import { runMastraAgentRuntime } from "./mastra-runtime";
+import { acceptOutput } from "./output-review.test-helpers";
+import { classifyStep } from "./output-review.test-support";
 import { getProductSkillDefinition } from "./skill-registry";
 import { buildProductSkillSystemBlock, routeProductSkill } from "./skill-runtime";
 import { buildAgentTools } from "./tools";
@@ -194,6 +196,11 @@ describe("Mastra protocol recovery", () => {
   });
 
   it("fails instead of completing when a required tool keeps violating a committed constraint", async () => {
+    classifyStep.mockImplementation(async (input) => {
+      const verdict = await acceptOutput(input);
+      for (const document of verdict.documents) document.issue = "COMMITTED_CONSTRAINT_CONFLICT";
+      return verdict;
+    });
     const { aiService } = createMockServices();
     const tools = (await buildAgentTools({ includeV2CanvasTools: true })).filter(
       (tool) => tool.name === "update_script",

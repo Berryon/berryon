@@ -60,6 +60,8 @@ export interface EmitActionContext {
   trustedUserText?: string;
   copySources?: string[];
   verifyCopy?: VerifyCopy;
+  reviewOutput?: import("./output-review").ReviewOutput;
+  documentReceipts?: import("./definition-tool-guard").DocumentReviewReceipts;
   clearRequiredTool?: (toolName: string) => void;
   beforeCanvasActionDispatch?: (tool: ToolUseAction) => Promise<void>;
   clearanceWaitByToolCallId?: Map<string, number>;

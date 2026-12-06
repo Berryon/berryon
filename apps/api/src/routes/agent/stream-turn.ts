@@ -11,11 +11,8 @@ import type {
 } from "../../lib/agent-model/types";
 import { appLogger } from "../../lib/logger";
 import type { TurnLog } from "./agent-logger";
+import { extractCommittedConstraintAnchors, requiresDesignReview } from "./definition-tool-guard";
 import { loadProjectDeliverables } from "./deliverables/ledger";
-import {
-  needsNarrationReviewCorrection,
-  type ReviewNarration,
-} from "./deliverables/narration-review";
 import { describeProgress, isInventoryReply, renderInventory } from "./deliverables/progress";
 import type { EmitActionContext, ToolExecutionStatus } from "./emit-action";
 import {
@@ -24,6 +21,7 @@ import {
   prepareToolAction,
 } from "./emit-action";
 import { REFERENCE_LIMIT_EXCEEDED, REFERENCE_NOT_FOUND } from "./image-reference-recovery";
+import { type ActionEvidence, reviewStep, type ToolReviewScope } from "./output-review";
 import {
   type AgentProtocolViolation,
   containsInternalCanvasMetadata,
@@ -87,9 +85,10 @@ interface AgentTurnTelemetry {
 }
 
 interface StreamAndEmitTurnInput {
-  reviewNarration?: ReviewNarration;
+  allowLanguageCorrection?: boolean;
+  priorTools?: ToolReviewScope;
+  evidence?: ActionEvidence[];
   deliverableLedger?: import("./deliverables/progress").PackProgress[];
-  inventoryRequested?: boolean;
   session: AgentModelSession;
   identity: AgentModelIdentity;
   stream: SSEStream;
@@ -139,8 +138,9 @@ export async function streamAndEmitTurn({
   userMessage,
   userMessages,
   deliverableLedger,
-  inventoryRequested,
-  reviewNarration,
+  allowLanguageCorrection = true,
+  priorTools,
+  evidence = [],
   fallbackLanguageText,
   requiredToolName,
   priorToolSignatures,
@@ -179,20 +179,39 @@ export async function streamAndEmitTurn({
   }));
   let protocolViolation = detectAgentProtocolViolation({
     deliverableLedger,
-    inventoryRequested,
     rawText: textResult.rawText,
     stopReason: completion.providerFinishReason ?? completion.finishReason,
     toolNames: untrustedToolCalls.map((tool) => tool.name),
     requiredToolName,
-    hasSuccessfulToolResult: toolResults?.some((result) => !result.isError),
   });
-  if (
-    !protocolViolation &&
-    deliverableLedger &&
-    reviewNarration &&
-    (await needsNarrationReviewCorrection(textResult.rawText, reviewNarration))
-  )
-    protocolViolation = "UNGROUNDED_DELIVERABLE_CLAIM";
+  if (!protocolViolation && ctx.reviewOutput) {
+    const calls = completion.toolCalls.map((call) => ({
+      toolName: call.name,
+      toolCallId: call.toolCallId,
+      args: call.input,
+    }));
+    const constraints = extractCommittedConstraintAnchors(ctx.canvasContext);
+    protocolViolation = await reviewStep(
+      {
+        reply: textResult.rawText,
+        calls,
+        userMessage: ctx.userMessage ?? userMessage ?? "",
+        previousUserContext: calls.length ? ctx.trustedUserText?.slice(-4096) : undefined,
+        evidence,
+        priorTools,
+        language: allowLanguageCorrection ? ctx.responseLanguage : undefined,
+        ledgerAvailable: Boolean(deliverableLedger),
+        constraints,
+      },
+      ctx.reviewOutput,
+    );
+    if (!protocolViolation)
+      ctx.documentReceipts?.record(
+        calls.filter((call) => requiresDesignReview(call.toolName, constraints)),
+        constraints,
+      );
+  }
+  throwIfTurnAborted(abortSignal, stream);
   const repeatsOnlyCompletedActions =
     untrustedToolCalls.length > 0 &&
     untrustedToolCalls.every((tool) =>
@@ -236,7 +255,13 @@ export async function streamAndEmitTurn({
   const publishText = async () => {
     if (deliverableLedger && isInventoryReply(textResult.rawText)) {
       const current = await loadProjectDeliverables({ projectId: ctx.projectId }, ctx.userId);
-      textResult.messageTexts = [renderInventory(current.map(describeProgress), userMessage)];
+      textResult.messageTexts = [
+        renderInventory(
+          current.map(describeProgress),
+          textResult.rawText,
+          ctx.responseLanguage ?? fallbackLanguageText ?? userMessage,
+        ),
+      ];
       await publishMessage(stream, textResult.messageTexts[0]!);
     } else if (containsInternalCanvasMetadata(textResult.rawText)) {
       for (const text of textResult.messageTexts) await publishMessage(stream, text);
@@ -356,7 +381,7 @@ export async function streamAndEmitTurn({
   return {
     shouldContinue,
     abortedAfterDispatch,
-    messageTexts: textResult.messageTexts,
+    messageTexts: protocolViolation ? [] : textResult.messageTexts,
     toolResultTexts,
     rawText: textResult.rawText,
     toolUseBlocks,

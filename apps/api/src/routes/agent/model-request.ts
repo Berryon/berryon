@@ -13,7 +13,7 @@ import type {
 } from "../../lib/agent-model/types";
 import type { ProjectAgentMemoryContent } from "../../lib/project-agent-memory-repository";
 import type { ContextBudgetTelemetry } from "./context-budget";
-import { asksForInventory, progressInstructions } from "./deliverables/progress";
+import { progressInstructions } from "./deliverables/progress";
 import type { AgentPinPromptContext } from "./image-pins";
 import {
   type AgentModelPreferences,
@@ -93,7 +93,6 @@ export function buildAgentSessionRequest(input: BuildAgentSessionRequestInput): 
   if (input.responseLanguage) request.responseLanguage = input.responseLanguage;
   if (input.deliverableLedger) {
     request.deliverableLedger = input.deliverableLedger;
-    request.inventoryRequested = asksForInventory(input.currentMessage);
   }
   return {
     request,

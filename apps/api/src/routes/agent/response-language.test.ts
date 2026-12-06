@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   buildResponseLanguageCorrection,
   detectExplicitLanguageRequest,
-  detectResponseLanguageMismatch,
   detectTextLanguage,
   formatResponseLanguageDirective,
   languageFromLocale,
@@ -148,38 +147,7 @@ describe("directives and copy", () => {
   });
 });
 
-describe("detectResponseLanguageMismatch", () => {
-  const english = languageFromLocale("en")!;
-
-  it("flags the production regression", () => {
-    expect(
-      detectResponseLanguageMismatch(
-        "<message>可爱的宠物肖像，我来做——3:2 横构图，下午晚些时候的低角度阳光，一只乱毛的幼犬在草地上。</message>",
-        english,
-      ),
-    ).toBe(true);
-    expect(buildResponseLanguageCorrection(english)).toContain("English");
-  });
-
-  it("allows English replies that quote Chinese copy or name a skill", () => {
-    expect(
-      detectResponseLanguageMismatch(
-        '<message>I\'ll set the headline to "新年快乐，万事如意" in bold red brush lettering.</message>',
-        english,
-      ),
-    ).toBe(false);
-    expect(
-      detectResponseLanguageMismatch(
-        "<message>Splitting layers (拆分图层) now.</message>",
-        english,
-      ),
-    ).toBe(false);
-  });
-
-  it("never flags Chinese or Japanese conversations", () => {
-    expect(detectResponseLanguageMismatch("我来做这张图。", languageFromLocale("zh")!)).toBe(false);
-    expect(detectResponseLanguageMismatch("この画像を作ります。", languageFromLocale("ja")!)).toBe(
-      false,
-    );
-  });
+it.each(["de", "zh", "en"])("names the requested language in retry feedback (%s)", (tag) => {
+  const target = languageFromLocale(tag)!;
+  expect(buildResponseLanguageCorrection(target)).toContain(target.name);
 });

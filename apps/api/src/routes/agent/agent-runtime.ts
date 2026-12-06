@@ -19,13 +19,14 @@ import type { AgentSteeringController } from "./agent-steering-controller";
 import { buildAssistantActionSegments } from "./assistant-action-segments";
 import { type CanvasActionAckResult, waitForCanvasActionAcks } from "./canvas-action-ack-wait";
 import type { ContextBudgetTelemetry } from "./context-budget";
+import { DocumentReviewReceipts } from "./definition-tool-guard";
 import { refreshProgress } from "./deliverables/ledger";
-import { reviewWithAdapter } from "./deliverables/narration-review";
 import { renderInventory } from "./deliverables/progress";
 import type { EmitActionContext, GenerationOverrides, ToolExecutionStatus } from "./emit-action";
 import { verifyCopyWithAdapter } from "./generation-copy-verifier";
 import { ImageReferenceCorrectionError } from "./image-reference-recovery";
 import { writeTextSegment } from "./mastra-runtime-result";
+import { actionEvidence, ReviewToolHistory, reviewWithAdapter } from "./output-review";
 import type { AgentReferenceCandidate } from "./prompt-messages";
 import {
   buildAgentProtocolCorrectionText,
@@ -150,6 +151,8 @@ export async function runAgentRuntime({
       trustedUserText: userMessage,
       copySources,
       verifyCopy: verifyCopyWithAdapter(adapter, clientAbort.signal),
+      documentReceipts: new DocumentReviewReceipts(),
+      reviewOutput: reviewWithAdapter(adapter, clientAbort.signal),
       selectedSkill: request.selectedSkill,
       toolResultTexts: [],
       abortSignal: clientAbort.signal,
@@ -171,6 +174,8 @@ export async function runAgentRuntime({
     let requiredToolName = request.requiredToolName;
     let modelMessageCount = request.initialMessages.length;
     const allowedToolNames = new Set(request.tools.map((tool) => tool.name));
+    const history = new ReviewToolHistory();
+    const toolInputs = new Map<string, unknown>();
     const completedToolSignatures = new Set<string>();
 
     for (let turn = 0; turn < MAX_TURNS; turn++) {
@@ -206,18 +211,18 @@ export async function runAgentRuntime({
         toolResults: pendingToolResults,
         userMessage: pendingUserMessage,
         userMessages: steeringMessages,
-        reviewNarration: reviewWithAdapter(
-          adapter,
-          emitCtx.userMessage ?? userMessage,
-          clientAbort.signal,
-        ),
+        allowLanguageCorrection:
+          consecutiveProtocolCorrections <
+          getAgentProtocolCorrectionLimit("RESPONSE_LANGUAGE_MISMATCH"),
+        priorTools: history.scope,
+        evidence: actionEvidence(assistantSegments, emitCtx.taskSummaries, toolInputs),
         deliverableLedger: request.deliverableLedger,
-        inventoryRequested: request.inventoryRequested,
         fallbackLanguageText: userMessage,
         requiredToolName,
         priorToolSignatures: completedToolSignatures,
         abortSignal: clientAbort.signal,
       });
+      for (const tool of turnResult.toolUseBlocks) history.record(tool.name, tool.input);
       turnLogs.push(createTurnLog(sessionId, turn, turnResult.turnLogData, turnResult.anomalies));
       if (turnResult.anomalies.length > 0) {
         runtimeLogger.warn(
@@ -237,6 +242,8 @@ export async function runAgentRuntime({
       });
 
       if (turnResult.protocolViolation) {
+        if (turnResult.protocolViolation === "OUTPUT_REVIEW_UNAVAILABLE")
+          throw new Error("Agent output review unavailable");
         if (
           consecutiveProtocolCorrections >=
           getAgentProtocolCorrectionLimit(turnResult.protocolViolation)
@@ -271,6 +278,7 @@ export async function runAgentRuntime({
         continue;
       }
       consecutiveProtocolCorrections = 0;
+      for (const tool of turnResult.toolUseBlocks) toolInputs.set(tool.toolUseId, tool.input);
       if (
         requiredToolName &&
         turnResult.toolUseBlocks.some((tool) => tool.name === requiredToolName)
@@ -393,6 +401,11 @@ export async function runAgentRuntime({
           },
           "canvas actions acknowledged",
         );
+        for (const segment of assistantSegments) {
+          if (segment.type !== "action" || !segment.action.toolCallId) continue;
+          const ack = acknowledgements.get(segment.action.toolCallId);
+          if (ack) segment.action.status = ack.status;
+        }
         for (const acknowledgement of acknowledgements.values()) {
           if (acknowledgement.status === "success" && acknowledgement.canvasContext) {
             emitCtx.canvasContext = selectLatestCanvasContext(

@@ -84,7 +84,7 @@ export function imageCallOutputCount(
 export function imageOutputCountProcessor(input: {
   context: Pick<EmitActionContext, "generationOverrides" | "selectedSkill">;
   currentMessage: () => string;
-  enabled: () => boolean;
+  enabled: (hasToolCalls: boolean) => boolean;
   readCounts: (message: string) => Promise<number[]>;
   tracker?: ProcessorRetryTracker;
 }): OutputProcessor {
@@ -93,8 +93,8 @@ export function imageOutputCountProcessor(input: {
   return {
     id: "berryon-image-output-count",
     async processOutputStep(args) {
-      if (!input.enabled()) return args.messageList;
       const calls = args.toolCalls ?? [];
+      if (!input.enabled(calls.length > 0)) return args.messageList;
       if (calls.some((call) => call.toolName === "ask_user")) return args.messageList;
       const imageCalls = calls.filter((call) => call.toolName === "generate_image");
       if (calls.length && !imageCalls.length) return args.messageList;

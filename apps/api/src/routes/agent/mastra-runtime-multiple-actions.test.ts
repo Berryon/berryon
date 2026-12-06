@@ -1,3 +1,4 @@
+import "./output-review.test-support";
 import { MastraLanguageModelV2Mock } from "@mastra/core/test-utils/llm-mock";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";

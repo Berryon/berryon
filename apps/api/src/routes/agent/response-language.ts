@@ -1,11 +1,6 @@
 /**
- * Response-language policy for the Agent.
- *
- * The model is told which language to answer in on every turn instead of being left to infer it
- * from a rule at the top of a long system prompt. DeepSeek drifts into Chinese when the only
- * signal is that rule, so the server resolves the language deterministically and injects it next
- * to the current request, and the protocol guard rejects replies that come back in Chinese when
- * the conversation is not.
+ * Resolve the user's conversation language and place its directive next to the current request.
+ * The shared output reviewer checks the language of the conversational reply.
  */
 
 export type ResponseLanguageSource = "explicit" | "current" | "history" | "ui" | "default";
@@ -297,27 +292,7 @@ export function chineseCopyFor(hint: CopyLanguageHint): boolean {
     : usesChineseCopy({ text: hint });
 }
 
-const CJK_IN_REPLY = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu;
-
-/**
- * A reply came back mostly in Chinese/Japanese characters although the response language uses
- * neither. Quoted spans are ignored so echoing user-supplied copy (e.g. a Chinese slogan) passes.
- */
-export function detectResponseLanguageMismatch(
-  text: string,
-  lang: AgentResponseLanguage | undefined,
-): boolean {
-  if (!lang || lang.tag === "zh" || lang.tag === "ja") return false;
-  const visible = stripNonInstructionText(text.replace(/<\/?message>/g, " "));
-  const cjk = visible.match(CJK_IN_REPLY)?.length ?? 0;
-  if (cjk < 6) return false;
-  const otherWords =
-    visible.match(/[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Hangul}\p{Script=Arabic}]+/gu)
-      ?.length ?? 0;
-  return cjk / 2 > otherWords;
-}
-
 export function buildResponseLanguageCorrection(lang: AgentResponseLanguage): string {
   const target = lang.name ?? "the language of the current user request";
-  return `[System correction: Your <message> was written in Chinese, but the response language for this conversation is ${target}. Write the same reply in ${target}, keeping the same decisions and tool calls.]`;
+  return `[System correction: Your <message> used the wrong conversational language. The response language for this conversation is ${target}. Write the same reply in ${target}, keeping the same decisions and tool calls.]`;
 }

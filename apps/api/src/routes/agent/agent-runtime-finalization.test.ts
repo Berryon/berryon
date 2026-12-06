@@ -10,6 +10,7 @@ import type {
 import { createMockServices } from "../../test/mocks";
 import { createTestProject, createTestUser } from "../../test/setup";
 import { runAgentRuntime } from "./agent-runtime";
+import { classifyStep } from "./output-review.test-support";
 
 function createCompletion(): AgentModelCompletion {
   return {
@@ -163,6 +164,7 @@ describe("agent runtime finalization", () => {
       aiService,
     });
 
+    expect(classifyStep).not.toHaveBeenCalled();
     const firstEvent = writeSSE.mock.calls[0]?.[0];
     expect(firstEvent).toEqual({
       event: "run_started",

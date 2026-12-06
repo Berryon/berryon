@@ -2,6 +2,7 @@ import { expect, it, vi } from "vitest";
 import type { AgentModelSessionRequest } from "../../lib/agent-model/types";
 import { createMockServices } from "../../test/mocks";
 import { buildAssistantActionSegments } from "./assistant-action-segments";
+import { DocumentReviewReceipts } from "./definition-tool-guard";
 import type { EmitActionContext } from "./emit-action";
 import type { ToolRecord } from "./mastra-runtime-result";
 import { buildMastraTools } from "./mastra-tools";
@@ -11,6 +12,9 @@ it("streams each tool lifecycle through acknowledgement and persists success or 
   for (const acknowledgement of ["success", "error", "timeout"] as const) {
     const events: Array<{ event: string; data: string }> = [];
     const records: ToolRecord[] = [];
+    const documentReceipts = new DocumentReviewReceipts();
+    const script = { title: "Test", content: "Hello", position: { x: 0, y: 0 } };
+    documentReceipts.record([{ toolCallId: "call-1", toolName: "create_script", args: script }]);
     const tools = buildMastraTools({
       request: {
         system: [],
@@ -20,6 +24,7 @@ it("streams each tool lifecycle through acknowledgement and persists success or 
         disableParallelToolCalls: false,
       },
       emitCtx: {
+        documentReceipts,
         aiService: createMockServices().aiService,
         runId: "run",
         projectId: "project",
@@ -49,12 +54,9 @@ it("streams each tool lifecycle through acknowledgement and persists success or 
         } as never;
       },
     });
-    const execution = tools.create_script!.execute!(
-      { title: "Test", content: "Hello", position: { x: 0, y: 0 } },
-      {
-        agent: { toolCallId: "call-1" },
-      } as never,
-    );
+    const execution = tools.create_script!.execute!(script, {
+      agent: { toolCallId: "call-1" },
+    } as never);
     if (acknowledgement === "timeout")
       await expect(execution).rejects.toThrow("acknowledgement timed out");
     else await execution;
@@ -484,7 +486,13 @@ it("keeps newer reference assets when a canvas ACK arrives with an older snapsho
     selectedShapeIds: [],
     viewportBounds: { x: 0, y: 0, w: 128, h: 128 },
   };
+  const documentReceipts = new DocumentReviewReceipts();
+  const script = { title: "Note", content: "Card layout", position: { x: 20, y: 40 } };
+  documentReceipts.record([
+    { toolCallId: "fixture-card", toolName: "create_script", args: script },
+  ]);
   const emitCtx: EmitActionContext = {
+    documentReceipts,
     runId: "fixture",
     userId: "user",
     projectId: "project",
@@ -521,12 +529,9 @@ it("keeps newer reference assets when a canvas ACK arrives with an older snapsho
       },
     }),
   });
-  await tools.create_script!.execute!(
-    { title: "Note", content: "Card layout", position: { x: 20, y: 40 } },
-    {
-      agent: { toolCallId: "fixture-card" },
-    } as never,
-  );
+  await tools.create_script!.execute!(script, {
+    agent: { toolCallId: "fixture-card" },
+  } as never);
   expect(emitCtx.canvasContext).toBe(canvasContext);
   expect([...emitCtx.canvasShapeIds!]).toEqual(["shape:card"]);
 });

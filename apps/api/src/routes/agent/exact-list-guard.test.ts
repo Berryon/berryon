@@ -1,109 +1,115 @@
-import { describe, expect, it, vi } from "vitest";
-import type { EmitActionContext } from "./emit-action";
-import { prepareToolAction } from "./emit-action";
-import {
-  buildExactListCorrection,
-  buildMastraProtocolProcessor,
-  detectExactListViolation,
-} from "./protocol-guard";
+import { describe, expect, it } from "vitest";
+import { DocumentReviewReceipts, documentViolation } from "./definition-tool-guard";
+import { type EmitActionContext, prepareToolAction } from "./emit-action";
+import { type ReviewOutput, reviewStep } from "./output-review";
+import { acceptOutput } from "./output-review.test-helpers";
 
-const strictRequest =
-  "在品牌说明最后追加一份交付清单，只列包装印刷、电商裁切、社交平台适配三项，前面的品牌定义不要删。";
-const update = (content: string) => [
-  {
-    toolName: "update_script",
-    args: { shapeId: "shape:definition", mode: "append", content },
-  },
-];
-const expandedContent =
-  "交付清单\n一、包装印刷\n- 补充刀版说明\n二、电商裁切\n- 补充移动端比例\n三、社交平台适配\n- 补充平台尺寸";
-
-describe("exact list guard", () => {
-  it("enforces user-authored exact lists without blocking requested per-item detail", () => {
-    expect(
-      detectExactListViolation(
-        update("交付清单\n一、包装印刷\n二、电商裁切\n三、社交平台适配"),
-        strictRequest,
-      ),
-    ).toBeNull();
-    expect(detectExactListViolation(update(expandedContent), strictRequest)).toBe(
-      "EXACT_LIST_MISMATCH",
-    );
-    expect(
-      detectExactListViolation(
-        update(expandedContent),
-        `${strictRequest} 每项分别补充一个执行要点。`,
-      ),
-    ).toBeNull();
-    expect(
-      detectExactListViolation(
-        update("Packaging print, Ecommerce crop, Social adaptation"),
-        "Only list these three items: Packaging print, Ecommerce crop, Social adaptation.",
-      ),
-    ).toBeNull();
-    expect(
-      detectExactListViolation(
-        update("一、包装印刷\n二、电商裁切\n三、社交平台适配"),
-        "只列三项：包装印刷、电商裁切、社交平台适配。",
-      ),
-    ).toBeNull();
-    expect(buildExactListCorrection()).toContain("exactly the requested item labels");
-  });
-
-  it("retries an over-expanded exact list before Mastra tool execution", () => {
-    const abort = vi.fn();
-    const violations: string[] = [];
-    const processor = buildMastraProtocolProcessor({
-      getRequiredToolName: () => "update_script",
-      trustedUserText: strictRequest,
-      violations,
+describe("reviewed script tools", () => {
+  const id = "list";
+  const input = { reply: "", evidence: [], constraints: [], ledgerAvailable: false };
+  it.each([
+    "Exactly two seasonal options.",
+    "Give me a pair of seasonal options.",
+    "给我两个季节选项。",
+  ])("compares the rendered items with the request: %s", async (userMessage) => {
+    const review: ReviewOutput = async (data) => ({
+      ...(await acceptOutput(data)),
+      documents: [{ callId: id, issue: "none", requiredFields: [], requestedCount: 2 }],
     });
-
-    processor.processOutputStep?.({
-      toolCalls: [
+    const check = (content: unknown) =>
+      reviewStep(
         {
-          toolName: "update_script",
-          toolCallId: "call-list",
-          args: update(expandedContent)[0]?.args,
+          ...input,
+          userMessage,
+          calls: [{ toolCallId: id, toolName: "update_script", args: { content } }],
+        },
+        review,
+      );
+    expect(await check({ items: ["Spring", "夏季"] })).toBeNull();
+    expect(await check({ items: ["Spring", "夏季", "Autumn"] })).toBe("EXACT_LIST_MISMATCH");
+    expect(await check({ items: ["Spring\n- Autumn", "夏季"] })).toBe("EXACT_LIST_MISMATCH");
+    expect(await check("Spring, Summer")).toBe("EXACT_LIST_MISMATCH");
+  });
+  it.each(["Discuss possible names.", "聊聊可以取什么名字。"])(
+    "allows an ordinary note: %s",
+    async (userMessage) => {
+      expect(
+        await reviewStep(
+          {
+            ...input,
+            userMessage,
+            calls: [{ toolCallId: id, toolName: "create_script", args: { content: "Some ideas" } }],
+          },
+          acceptOutput,
+        ),
+      ).toBeNull();
+    },
+  );
+  it.each([
+    "Commit the identity and exclusions.",
+    "Settle on a name and forbidden cues.",
+    "定下名字和禁用元素。",
+  ])("checks the actual definition fields: %s", async (userMessage) => {
+    const review: ReviewOutput = async (data) => ({
+      ...(await acceptOutput(data)),
+      documents: [
+        {
+          callId: id,
+          issue: "none",
+          requiredFields: ["primaryArtifact", "committedIdentity", "avoid"],
+          requestedCount: null,
         },
       ],
-      state: {},
-      abort,
-      retryCount: 0,
-      messageList: {},
-    } as never);
-
-    expect(violations).toEqual(["EXACT_LIST_MISMATCH"]);
-    expect(abort).toHaveBeenCalledWith(expect.stringContaining("exact list"), {
-      retry: true,
     });
-  });
-
-  it("rejects the same violation again at the execution trust boundary", async () => {
-    const context = {
-      toolResultTexts: [],
-      canvasShapeIds: new Set(["shape:definition"]),
-      trustedUserText: strictRequest,
-    } as unknown as EmitActionContext;
-
-    const result = await prepareToolAction(
-      {
-        toolUseId: "tool-exact-list",
-        name: "update_script",
-        input: update(expandedContent)[0]?.args ?? {},
-      },
-      context,
-      undefined,
-      true,
+    const check = (args: unknown) =>
+      reviewStep(
+        { ...input, userMessage, calls: [{ toolCallId: id, toolName: "create_script", args }] },
+        review,
+      );
+    expect(await check({})).toBe("MISSING_PRIMARY_ARTIFACT");
+    expect(await check({ primaryArtifact: "A/B testing handbook" })).toBe(
+      "MISSING_DEFINITION_IDENTITY",
     );
-
-    expect(result).toMatchObject({
-      success: false,
-      status: {
-        status: "error",
-        errorCode: "MODEL_EXACT_LIST_INVALID",
-      },
+    expect(
+      await check({ primaryArtifact: "A/B testing handbook", committedIdentity: "Or Else" }),
+    ).toBe("MISSING_DEFINITION_CONSTRAINTS");
+    expect(
+      await check({
+        primaryArtifact: "A/B testing handbook",
+        committedIdentity: "Or Else",
+        committedConstraints: { avoid: ["serif type"] },
+      }),
+    ).toBeNull();
+  });
+  it.each([
+    "AMBIGUOUS_PRIMARY_ARTIFACT",
+    "NON_COMMITTED_DEFINITION_IDENTITY",
+    "UNAUTHORIZED_COMMITTED_CONSTRAINT_CHANGE",
+    "COMMITTED_CONSTRAINT_CONFLICT",
+    "EXACT_LIST_MISMATCH",
+  ] as const)("enforces the reviewer's semantic finding: %s", (issue) => {
+    expect(
+      documentViolation({}, { callId: id, issue, requiredFields: [], requestedCount: null }),
+    ).toBe(issue);
+  });
+  it("writes only the reviewed item array and rejects substitution", async () => {
+    const args = { shapeId: "shape:doc", content: { items: ["Spring", "夏季"] }, mode: "append" };
+    const documentReceipts = new DocumentReviewReceipts();
+    documentReceipts.record([{ toolCallId: id, toolName: "update_script", args }]);
+    const ctx = {
+      canvasShapeIds: new Set(["shape:doc"]),
+      toolResultTexts: [],
+      documentReceipts,
+    } as unknown as EmitActionContext;
+    const prepare = (input: typeof args) =>
+      prepareToolAction({ toolUseId: id, name: "update_script", input }, ctx, undefined, true);
+    expect(await prepare(args)).toMatchObject({
+      success: true,
+      action: { tool: { input: { content: "- Spring\n- 夏季" } } },
     });
-    expect(context.toolResultTexts[0]?.text).toContain("exactly the requested item labels");
+    expect(await prepare({ ...args, content: { items: ["Spring", "Winter"] } })).toMatchObject({
+      success: false,
+      status: { errorCode: "MODEL_DOCUMENT_REVIEW_REQUIRED" },
+    });
   });
 });
