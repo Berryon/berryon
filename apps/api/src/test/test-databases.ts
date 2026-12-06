@@ -114,7 +114,8 @@ export async function lockProject(admin: Admin, project: DatabaseProject) {
 
 export async function workerUrl(project: DatabaseProject, poolId: string, digest: string) {
   if (!/^[1-9]\d*$/.test(poolId)) throw new Error("Missing Vitest pool ID");
-  const name = `${prefix}_${project === "rollback-database" ? "rollback_" : ""}${poolId}`;
+  // The video cover backfill fixture requires a database name ending in _test.
+  const name = `${prefix}_${project === "rollback-database" ? "rollback_" : ""}${poolId}_test`;
   await withTemplateLock(async (admin) => {
     const existing = await describeDb(admin, name);
     if (existing?.fingerprint === digest) return;
@@ -135,7 +136,7 @@ export async function cleanWorktreeDatabases() {
     await lockProject(admin, "rollback-database");
     await admin`SELECT pg_advisory_lock(hashtext(${template}))`;
     const workers =
-      await admin`SELECT datname FROM pg_database WHERE datname ~ ${`^${prefix}_(rollback_)?[1-9][0-9]*$`}`;
+      await admin`SELECT datname FROM pg_database WHERE datname ~ ${`^${prefix}_(rollback_)?[1-9][0-9]*(_test)?$`}`;
     for (const { datname } of workers) await admin`DROP DATABASE ${admin(datname)}`;
     if (await describeDb(admin, template)) {
       await admin`ALTER DATABASE ${admin(template)} IS_TEMPLATE false`;
