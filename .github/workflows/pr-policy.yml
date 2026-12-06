@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: pr-policy-${{ github.event.pull_request.number }}
-  queue: max
+  cancel-in-progress: false
 
 jobs:
   # Publishes the required `pr-policy` commit status on the PR head (see scripts/pr-policy.mjs).
