@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   buildWebTestIndex,
   selectWebTests,
@@ -158,4 +159,45 @@ test("forceFull and an oversized selection fall back to the full suite", () => {
   });
   assert.equal(selection.mode, "full");
   assert.ok(selection.reasons.includes("selection-too-broad"));
+});
+
+test("CI planner keeps shared commands and inserts optional sibling contributions in order", async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "ci-planner-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  for (const dependency of ["ci-scope.mjs", "web-test-selection.mjs"]) {
+    symlinkSync(fileURLToPath(new URL(dependency, import.meta.url)), join(directory, dependency));
+  }
+  const script = join(directory, "ci-check.mjs");
+  copyFileSync(new URL("./ci-check.mjs", import.meta.url), script);
+  const load = (version) => import(`${pathToFileURL(script).href}?${version}`);
+  const files = ["scripts/pr-policy.test.mjs"];
+  const scope = { packages: [], direct_packages: [] };
+  const root = ["exec", "node", "--test", ...files];
+  const shared = [["check:pnpm"], ["exec", "biome", "check", ...files], root];
+  const baseline = await load("baseline");
+  assert.deepEqual(baseline.checkCommands("pr", scope, files), shared);
+  assert.deepEqual(baseline.checkCommands("full", scope, files), [["check:pnpm"], root]);
+
+  writeFileSync(
+    join(directory, "ci-check.local.mjs"),
+    `
+    export const structuralCommands = (files, release) => [[release ? "release" : "pr", ...files]];
+    export const rootTests = (files, position) => position === "end" ? ["extra.test.mjs"] : [];
+    export const rootCommands = (files, position) => position === "end" ? [["extra-root"]] : [];
+    export const afterTypecheckCommands = files => [["extra-typecheck", ...files]];
+  `,
+  );
+  const extended = await load("extended");
+  const roots = [[...root, "extra.test.mjs"], ["extra-root"]];
+  assert.deepEqual(extended.checkCommands("pr", scope, files), [
+    ...shared.slice(0, 2),
+    ["pr", ...files],
+    ...roots,
+    ["extra-typecheck", ...files],
+  ]);
+  assert.deepEqual(extended.checkCommands("full", scope, files), [
+    ["check:pnpm"],
+    ["release", ...files],
+    ...roots,
+  ]);
 });
