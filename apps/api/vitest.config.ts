@@ -6,7 +6,7 @@ import { defineConfig } from "vitest/config";
 dotenv.config({ path: path.resolve(__dirname, ".env") });
 
 // Opt in only tests that do not use the database or database test helpers.
-// All other tests retain the existing cleanup and serial execution.
+// Database tests keep their per-test cleanup in an isolated worker database.
 const unitTests = [
   "allowed-origins",
   "generated-image-upload",
@@ -115,6 +115,11 @@ unitTests.push("src/routes/marketing-tools/kling-long-image-request.test.ts");
 
 const rollbackTests = ["src/routes/agent/reference-cards.test.ts"];
 
+const workers = Number(process.env.API_TEST_WORKERS || 4);
+if (!Number.isSafeInteger(workers) || workers < 1)
+  throw new Error("API_TEST_WORKERS must be a positive integer");
+const databaseSetup = "./src/test/database-worker-setup.ts";
+
 export default defineConfig({
   test: {
     globals: true,
@@ -128,26 +133,36 @@ export default defineConfig({
           setupFiles: ["./src/test/unit-setup.ts"],
         },
       },
-      { extends: true, test: { name: "rollback-database", include: rollbackTests } },
+      {
+        extends: true,
+        test: {
+          name: "rollback-database",
+          include: rollbackTests,
+          fileParallelism: false,
+          maxWorkers: 1,
+          globalSetup: ["./src/test/database-global-setup.ts"],
+          setupFiles: [databaseSetup],
+        },
+      },
       {
         extends: true,
         test: {
           name: "database",
           include: ["src/**/*.test.ts"],
           exclude: [...unitTests, ...rollbackTests],
-          setupFiles: ["./src/test/setup.ts"],
+          globalSetup: ["./src/test/database-global-setup.ts"],
+          sequence: { setupFiles: "list" },
+          setupFiles: [databaseSetup, "./src/test/setup.ts"],
         },
       },
     ],
     testTimeout: 30000,
     hookTimeout: 30000,
     pool: "forks",
-    maxWorkers: 1,
-    fileParallelism: false,
+    maxWorkers: workers,
     env: {
-      DATABASE_URL:
-        process.env.TEST_DATABASE_URL ||
-        "postgresql://postgres:postgres@localhost:5435/berryon_test",
+      // Database projects replace this in their first setup file.
+      DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:1/berryon_test",
       BETTER_AUTH_SECRET: "test-secret-key-at-least-32-characters-long",
       BETTER_AUTH_URL: "http://localhost:3000",
       AGENT_MODEL_PROTOCOL: "anthropic-messages",

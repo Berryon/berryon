@@ -28,6 +28,7 @@
     "db:migrate": "tsx --import ./src/bootstrap.ts src/db/migrate.ts",
     "db:indexes": "tsx --import ./src/bootstrap.ts src/db/ensure-indexes.ts",
     "db:push": "drizzle-kit push",
+    "db:clean:test": "tsx src/test/push-schema.ts --cleanup",
     "db:push:test": "tsx src/test/push-schema.ts",
     "db:studio": "drizzle-kit studio",
     "generation:cutover:audit": "tsx --import ./src/bootstrap.ts src/cli/generation-cutover-audit.ts",

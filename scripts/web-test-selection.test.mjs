@@ -201,3 +201,34 @@ test("CI planner keeps shared commands and inserts optional sibling contribution
     ...roots,
   ]);
 });
+
+test("quality jobs partition the unsliced PR plan without dropping or repeating commands", async () => {
+  const { checkCommands, partitionCommands } = await import("./ci-check.mjs");
+  const { classifyChanges } = await import("./ci-scope.mjs");
+  for (const files of [
+    ["README.md"],
+    ["apps/api/src/db/schema.ts"],
+    ["pnpm-lock.yaml"],
+    ["apps/api/src/health.test.ts", "apps/api/vitest.config.ts", "apps/web/src/App.tsx"],
+    ["packages/shared/src/index.ts"],
+    ["scripts/check-domain-artifacts.ts"],
+  ]) {
+    const apiTests = files.includes("apps/api/src/health.test.ts")
+      ? [
+          { path: "src/health.test.ts", project: "database" },
+          { path: "src/lib/email-risk.test.ts", project: "unit" },
+        ]
+      : [];
+    const plan = checkCommands("pr", classifyChanges(files), files, { apiTests });
+    const jobs = partitionCommands(plan, apiTests);
+    const ordered = (commands) => commands.map((command) => JSON.stringify(command)).sort();
+    assert.deepEqual(ordered(Object.values(jobs).flat()), ordered(plan), files.join(", "));
+    if (apiTests.length) {
+      assert.ok(jobs.static.some((cmd) => cmd.includes("--project") && cmd.includes("unit")));
+      assert.ok(jobs.database.some((cmd) => cmd.includes("src/health.test.ts")));
+      assert.ok(jobs.database.some((cmd) => cmd.includes("db:push:test")));
+      assert.ok(jobs.web.some((cmd) => cmd.includes("build:bundle")));
+      assert.ok(jobs.web.some((cmd) => cmd.includes("check:domain-artifacts")));
+    }
+  }
+});
