@@ -417,7 +417,7 @@ function biomeFiles(files) {
 }
 
 function isApiDatabaseInfrastructure(file) {
-  return /^apps\/api\/(?:vitest\.config\.ts|drizzle\/.*|drizzle\.config\.ts|src\/db\/(?:schema(?:-[^/]+)?|migrate)\.ts|src\/test\/(?:setup|push-schema)\.ts)$/.test(
+  return /^apps\/api\/(?:vitest\.config\.ts|drizzle\/.*|drizzle\.config\.ts|src\/db\/(?:schema(?:-[^/]+)?|migrate)\.ts|src\/test\/(?:setup|push-schema|test-databases|database-(?:global|worker)-setup)\.ts)$/.test(
     file,
   );
 }
@@ -777,6 +777,35 @@ export function checkCommands(mode, scope, files = [], options = {}) {
   return commands;
 }
 
+// Keep the unsliced plan as the source of truth (including checkout-local hooks).
+// Mixed Vitest invocations stay intact so their file filters keep the same meaning.
+export function partitionCommands(commands, apiTests = []) {
+  const jobs = { static: [], database: [], web: [] };
+  const apiUsesDatabase = apiTests.some((test) => test.project !== "unit");
+  for (const command of commands) {
+    const [filter, pkg, action, tool] = command;
+    let job = "static";
+    if (
+      filter === "--filter" &&
+      ((pkg === "@repo/api" &&
+        (action === "db:migrate:test" ||
+          action === "db:push:test" ||
+          (apiUsesDatabase && tool === "vitest" && !command.includes("--project")))) ||
+        (pkg === "@repo/generation-runtime" && (tool === "vitest" || action === "test:run")))
+    )
+      job = "database";
+    if (
+      (filter === "--filter" &&
+        pkg === "@repo/web" &&
+        (action === "test:run" || action === "build:bundle" || tool === "node")) ||
+      filter === "check:domain-artifacts"
+    )
+      job = "web";
+    jobs[job].push(command);
+  }
+  return jobs;
+}
+
 async function main() {
   const [mode = "pr", ...args] = process.argv.slice(2);
   if (!["plan", "pr", "full"].includes(mode)) throw new Error(`Unknown check mode: ${mode}`);
@@ -801,24 +830,25 @@ async function main() {
     apiTests,
     runtimeTests,
   });
-  const database = commands.some(
-    (args) => args.includes("db:migrate:test") || args.includes("db:push:test"),
-  );
+  const slice = process.env.CI_QUALITY_SLICE;
+  const jobs = partitionCommands(commands, apiTests);
+  if (slice && !Object.hasOwn(jobs, slice)) throw new Error(`Unknown quality slice: ${slice}`);
+  const selected = slice ? jobs[slice] : commands;
+  const database =
+    (slice === "database" && jobs.database.length > 0) ||
+    selected.some((args) => args.includes("db:migrate:test") || args.includes("db:push:test"));
   if (mode === "plan") {
     if (process.env.GITHUB_OUTPUT)
       appendFileSync(process.env.GITHUB_OUTPUT, `database=${database}\n`);
     else console.log(`database=${database}`);
     return;
   }
-  if (database)
-    console.log(
-      "Database checks reset berryon_test. Do not run database suites concurrently across worktrees.",
-    );
-  for (const args of commands) {
+  for (const args of selected) {
     console.log(`> corepack pnpm@12.5.1 ${args.join(" ")}`);
-    const env = args.includes("build:bundle")
-      ? { ...process.env, NODE_ENV: "production" }
+    const baseEnv = scope.migrations
+      ? { ...process.env, TEST_SCHEMA_MODE: "migrations" }
       : process.env;
+    const env = args.includes("build:bundle") ? { ...baseEnv, NODE_ENV: "production" } : baseEnv;
     const result = spawnSync("corepack", ["pnpm@12.5.1", ...args], { stdio: "inherit", env });
     if (result.error) throw result.error;
     if (result.status !== 0) {

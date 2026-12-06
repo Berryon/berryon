@@ -13,11 +13,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  quality-gate:
+  checks:
+    name: quality-${{ matrix.slice }}
+    strategy:
+      fail-fast: false
+      matrix:
+        slice: [static, database, web]
     if: github.event.pull_request.state == 'open' && !github.event.pull_request.draft
     runs-on: ${{ fromJSON(vars.CI_RUNNER_LABELS || '["ubuntu-latest"]') }}
     timeout-minutes: 30
     env:
+      CI_QUALITY_SLICE: ${{ matrix.slice }}
       CI_BASE_SHA: ${{ github.event.pull_request.base.sha }}
       NODE_ENV: test
       # Unit checks validate these URLs. DB jobs override both with the allocated Docker port.
@@ -52,7 +58,7 @@ jobs:
         timeout-minutes: 5
         run: corepack pnpm@12.5.1 install --frozen-lockfile
       - id: test-plan
-        if: steps.scope.outputs.docs_only != 'true'
+        if: matrix.slice == 'database' && steps.scope.outputs.docs_only != 'true'
         run: node scripts/ci-check.mjs plan
       - name: Start test database
         if: steps.test-plan.outputs.database == 'true'
@@ -68,3 +74,13 @@ jobs:
       - name: Stop test database
         if: always() && steps.test-plan.outputs.database == 'true'
         run: docker rm -f "$CI_POSTGRES_CONTAINER" >/dev/null 2>&1 || true
+
+  quality-gate:
+    needs: checks
+    if: always() && github.event.pull_request.state == 'open' && !github.event.pull_request.draft
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LABELS || '["ubuntu-latest"]') }}
+    steps:
+      - name: Require every quality job to pass
+        env:
+          RESULT: ${{ needs.checks.result }}
+        run: test "$RESULT" = success
