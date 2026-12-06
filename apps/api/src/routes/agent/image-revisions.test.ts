@@ -1,6 +1,9 @@
-import { expect, it } from "vitest";
-import { deriveImageRevisions, revisionMentions, uniqueLiveHead } from "./image-revisions";
+import { expect, it, vi } from "vitest";
+import { withConversationRevisions } from "./conversation-image-revisions";
+import { deriveImageRevisions, uniqueLiveHead } from "./image-revisions";
 import { buildMessages } from "./prompt-messages";
+
+vi.mock("../../db", () => ({ db: {} }));
 
 const canvas = {
   shapes: [{ id: "base", type: "image", x: 0, y: 0, w: 20, h: 20, props: { assetUrl: "a" } }],
@@ -38,13 +41,25 @@ it("ignores off-canvas heads when identifying a unique live branch", () => {
   const live = choices.map((choice) => ({ ...choice, live: choice.id === "c" }));
   expect(uniqueLiveHead(live)?.id).toBe("c");
 });
-it("uses round mentions only for retrieving catalog entries, including archived drafts", () => {
-  expect(revisionMentions("在第三版基础上，字体用回第一版")).toEqual([{ round: 3 }, { round: 1 }]);
-  expect(revisionMentions("Adapt v1 with the lighting from R3")).toEqual([
-    { round: 1 },
-    { round: 3 },
-  ]);
+it.each([
+  "Go back to the opening draft",
+  "Use the earliest artwork",
+  "Borrow its texture for the current draft",
+  "回到开头那张",
+  "继续改最早那稿",
+  "只借用最初的纹理",
+])("exposes archived revision IDs independently of wording: %s", (message) => {
+  const catalog = withConversationRevisions(
+    [],
+    [...versions].map(([url, revision]) => ({ id: url, url, revision })),
+  );
+  const text = JSON.stringify(buildMessages([], message, canvas, { referenceCatalog: catalog }));
+  for (const { id, revision } of catalog) {
+    expect(text).toContain(revision!.alias);
+    expect(catalog.find((ref) => ref.id === id)?.revision).toEqual(versions.get(id));
+  }
 });
+
 it("renders source round, branch head, format, and output index in model input", () => {
   const result = buildMessages([], "revise", canvas, {
     referenceCatalog: [
@@ -102,4 +117,15 @@ it("keeps independent and uncertain legacy generations as separate heads", () =>
   );
   expect(olderEdit.get("a")?.head).toBe(false);
   expect(olderEdit.get("b")?.sourceRound).toBe(1);
+});
+
+it("drops a deleted archived result on refresh and retains an independent attachment", () => {
+  const [draft] = withConversationRevisions(
+    [],
+    [{ id: "archived", url: "a", revision: versions.get("a")! }],
+  );
+  const attachment = { ...draft, id: "upload", source: "attached" as const };
+  expect(withConversationRevisions([draft, attachment], [])).toEqual([
+    { ...attachment, revision: undefined },
+  ]);
 });

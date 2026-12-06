@@ -1,7 +1,7 @@
 import type { AgentContextInput, AgentMessageSegment } from "@repo/shared";
 import type { AgentModelContentBlock, AgentTextMessage } from "../../lib/agent-model/types";
 import type { AgentPinPromptContext } from "./image-pins";
-import { type ImageRevision, revisionMentions, uniqueLiveHead } from "./image-revisions";
+import { type ImageRevision, uniqueLiveHead } from "./image-revisions";
 import { buildPinContextBlocks, formatPinsHistorySegment } from "./pin-prompt";
 import { stripServerGenerationTaskClaims } from "./protocol-guard";
 import { type AgentResponseLanguage, formatResponseLanguageDirective } from "./response-language";
@@ -27,6 +27,7 @@ export interface AgentReferenceCandidate {
   url: string;
   label: string;
   shapeId?: string;
+  uploadedAt?: string;
   source: "attached" | "selected_shape" | "generated_result" | "canvas_shape" | "project_upload";
   revision?: ImageRevision;
   currentTurn: boolean;
@@ -158,7 +159,7 @@ function buildCurrentMessageContent(
           options.groundVisualRoles
             ? "Identify the requested output artifact first. Reference images provide source constraints or edit inputs rather than replacing the requested deliverable unless asked.\n"
             : ""
-        }Read @image pointers and current words together: the words determine whether it is an edit target, subject, or style reference. Do not carry a prior transformation onto a newly pointed image unless requested; preserve the target's appearance on local edits and leave unrelated objects out. Recency and catalog order do not determine role; ask concisely if target or role remains unclear.\nFor an ongoing revision with no new target, continue the active branch head. Use revision aliases and source rounds to return to a named format or historical draft. Leave sibling versions intact. Ask once if multiple heads fit equally well. Set baseReferenceId to the exact image being edited and put it first in referenceIds. To borrow a detail, keep the current draft as base and include the older draft as a support. To edit an older draft directly, choose it as base. Describe each supporting slot’s specific contribution in the generation prompt. For a new composition using samples, set baseReferenceId to null. Omit referenceIds for text-to-image.\n${formatReferenceCatalog(referenceCatalog, canvasContext, includedImages, currentMessage)}\n\n`
+        }Read @image pointers and current words together: the words determine whether it is an edit target, subject, or style reference. Do not carry a prior transformation onto a newly pointed image unless requested; preserve the target's appearance on local edits and leave unrelated objects out. Recency and catalog order do not determine role; ask concisely if target or role remains unclear.\nFor an ongoing revision with no new target, continue the active branch head. Use revision aliases and source rounds to return to a named format or historical draft. Leave sibling versions intact. Ask once if multiple heads fit equally well. Set baseReferenceId to the exact image being edited and put it first in referenceIds. To borrow a detail, keep the current draft as base and include the older draft as a support. To edit an older draft directly, choose it as base. Describe each supporting slot’s specific contribution in the generation prompt. For any new composition set baseReferenceId to null. Omit referenceIds for text-to-image. When project files are available, read /canvas/references.md for image IDs, upload times and revision lineage beyond this shortlist. Read reference cards for the intended use of each image.\n${formatReferenceCatalog(referenceCatalog, canvasContext, includedImages)}\n\n`
       : "";
   const canvasActionGrounding = options.groundCanvasActions
     ? "[Canvas action grounding]\nRead-only observation tools are always allowed before a canvas mutation when exact target identity, content, version, or visual state is uncertain. Observation does not replace the mutation explicitly requested by the user, and inspecting the current canvas needs no extra user confirmation. For batch canvas actions, include only shapes required by the current request and leave unrelated shapes unchanged. Earlier versions remain visible and usable; revision source IDs are provenance only, not a reason to exclude shapes from a requested action. Never invent names, logos, identity marks, or factual provenance that the user or provided Brand Kit did not supply.\n\n"
@@ -351,10 +352,8 @@ function formatReferenceCatalog(
   catalog: AgentReferenceCandidate[] | undefined,
   canvasContext: AgentContextInput,
   includedImages: ReadonlySet<string>,
-  message: string,
 ) {
   if (!catalog?.length) return "Available reference IDs: none.";
-  const named = new Set(revisionMentions(message).map((mention) => mention.round));
   const liveUrls = new Set(canvasContext.shapes.map((shape) => shape.props?.assetUrl));
   const byUrl = new Map(catalog.filter((ref) => ref.revision).map((ref) => [ref.url, ref]));
   const active = uniqueLiveHead(
@@ -362,10 +361,11 @@ function formatReferenceCatalog(
       ref.revision ? [{ url: ref.url, revision: ref.revision, live: liveUrls.has(ref.url) }] : [],
     ),
   );
+  const firstUpload = catalog.find((ref) => ref.source === "project_upload");
   function priority(ref: AgentReferenceCandidate) {
     if (ref.currentTurn) return 4;
-    if (ref.revision && named.has(ref.revision.round)) return 3;
-    if (ref.url === active?.url) return 2;
+    if (ref.url === active?.url) return 3;
+    if (ref.source === "project_upload" && ref === firstUpload) return 2;
     if (ref.revision?.head) return 1;
     return 0;
   }
@@ -383,6 +383,7 @@ function formatReferenceCatalog(
         (candidate) =>
           `- id=${JSON.stringify(candidate.id)}; label=${JSON.stringify(candidate.label)}; source=${candidate.source}; currentTurn=${candidate.currentTurn}; facts=${JSON.stringify(
             {
+              ...(candidate.uploadedAt && { uploadedAt: candidate.uploadedAt }),
               ...(candidate.revision && {
                 revision: candidate.revision,
                 live: liveUrls.has(candidate.url),

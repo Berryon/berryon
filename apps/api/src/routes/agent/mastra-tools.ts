@@ -18,17 +18,12 @@ import {
   toCanvasReadModelOutput,
 } from "./canvas-harness";
 import {
-  answeredDecompositionMode,
   briaDecompositionInformation,
   briaDecompositionQuestion,
   briaQuestionAnswer,
-  decompositionExplanation,
   decompositionModeQuestion,
-  decompositionWithheld,
+  decompositionOutcome,
   gridSplitDirections,
-  requestsDecompositionRedo,
-  resolveDecompositionMode,
-  resolveDecompositionProvider,
   standardDecompositionAnswer,
 } from "./decompose-intent";
 import { briaDecompositionUnavailable } from "./decomposition-availability";
@@ -87,30 +82,6 @@ export function buildMastraTools(input: {
 }) {
   let blockedMessage: string | undefined;
   const resume = input.questions?.resume;
-  if (resume) {
-    const currentReceipt = resume.priorSegments.filter(
-      (segment) =>
-        segment.type === "question" &&
-        segment.question.toolCallId === resume.toolCallId &&
-        segment.question.status === "answered" &&
-        segment.question.answer === resume.answer,
-    );
-    if (resolveDecompositionProvider(input.emitCtx) === "confirmation_required") {
-      for (const segment of currentReceipt) {
-        if (segment.type === "question" && segment.question.runId === input.emitCtx.runId) {
-          input.emitCtx.confirmedBriaChoice = briaQuestionAnswer(
-            input.emitCtx,
-            segment.question.question,
-            segment.question.answer,
-          );
-        }
-      }
-    }
-    const mode = answeredDecompositionMode(currentReceipt, input.emitCtx.runId, input.emitCtx);
-    if (mode) input.emitCtx.confirmedDecompositionMode = mode;
-    if (mode === "layers" || input.emitCtx.confirmedBriaChoice === "apply")
-      input.requireDecomposition?.();
-  }
   const finishDecomposition = (message: string) => {
     blockedMessage = message;
     input.clearRequiredTool("decompose_image");
@@ -165,62 +136,74 @@ export function buildMastraTools(input: {
               await input.beforeSuspend?.(toolCallId, question);
               await context.agent!.suspend(question);
             };
-            const resumedMode =
+            const nativeResume =
               decompose &&
+              resume?.toolCallId === toolCallId &&
               context.agent?.resumeData !== undefined &&
-              resume?.toolCallId === toolCallId
-                ? standardDecompositionAnswer(resume.question, resume.answer)
-                : undefined;
-            // Only the native paid tool can resume the question it actually suspended. A model's
-            // ask_user with identical wording cannot take this branch.
+              context.agent.resumeData === resume.answer &&
+              resume.priorSegments.some(
+                (segment) =>
+                  segment.type === "question" &&
+                  segment.question.runId === input.emitCtx.runId &&
+                  segment.question.toolCallId === toolCallId &&
+                  segment.question.status === "answered" &&
+                  segment.question.answer === resume.answer,
+              );
+            const resumedMode = nativeResume
+              ? standardDecompositionAnswer(resume.question, resume.answer)
+              : undefined;
+            const briaChoice = nativeResume
+              ? briaQuestionAnswer(input.emitCtx, resume.question, resume.answer)
+              : undefined;
             if (resumedMode) input.emitCtx.confirmedDecompositionMode = resumedMode;
-            const mode = decompose ? resolveDecompositionMode(input.emitCtx) : undefined;
-            if (mode === "grid") return finishDecomposition(gridSplitDirections(input.emitCtx));
-            const provider = decompose ? resolveDecompositionProvider(input.emitCtx) : undefined;
-            if (provider === "information" || provider === "declined")
+            if (briaChoice) {
+              input.emitCtx.confirmedBriaChoice = briaChoice;
+              input.emitCtx.confirmedBriaSourceTaskId =
+                briaChoice === "apply" && typeof action.input.sourceTaskId === "string"
+                  ? action.input.sourceTaskId
+                  : undefined;
+            }
+            // A priced rerun keeps the original task source across the follow-up call and source picker.
+            if (decompose && input.emitCtx.confirmedBriaSourceTaskId) {
+              action = {
+                ...action,
+                input: {
+                  ...action.input,
+                  sourceTaskId: input.emitCtx.confirmedBriaSourceTaskId,
+                  referenceId: undefined,
+                },
+              };
+            }
+            const outcome = decompose
+              ? decompositionOutcome(input.emitCtx, action.input)
+              : undefined;
+            if (outcome === "grid") return finishDecomposition(gridSplitDirections(input.emitCtx));
+            if (outcome === "information" || outcome === "declined")
               return finishDecomposition(briaDecompositionInformation(input.emitCtx));
-            if (provider === "confirmation_required") {
+            if (outcome === "confirmation_required") {
               const unavailable = briaDecompositionUnavailable(input.emitCtx);
               if (unavailable) return finishDecomposition(unavailable);
-              if (context.agent?.resumeData !== undefined && resume?.toolCallId === toolCallId) {
-                // A stale price or unmatched receipt requires a fresh tool call and a new card.
-                input.requireDecomposition?.();
-                return { guidance: "Request a new Bria confirmation before running the tool." };
-              }
+              if (nativeResume) return { guidance: "Request a fresh priced confirmation." };
               return input.questions
                 ? suspend(briaDecompositionQuestion(input.emitCtx))
                 : finishDecomposition(briaDecompositionInformation(input.emitCtx));
             }
-            if (decompose && decompositionWithheld(input.emitCtx))
-              return finishDecomposition(decompositionExplanation(input.emitCtx));
             if (input.questions) {
-              if (
-                provider === "bria-ad-delayer" &&
-                resume?.toolCallId === toolCallId &&
-                context.agent?.resumeData === resume.answer &&
-                briaQuestionAnswer(input.emitCtx, resume.question, resume.answer) === "apply"
-              ) {
-                input.requireDecomposition?.();
-                return {
-                  answer: resume.answer,
-                  guidance: "Use the confirmed Bria method in a fresh decompose_image tool call.",
-                };
-              }
-              if (resumedMode && resume) {
+              if ((resumedMode || briaChoice) && resume) {
                 input.requireDecomposition?.();
                 return {
                   answer: resume.answer,
                   guidance: "Use the user's chosen split mode in a fresh tool call.",
                 };
               }
-              const answeringRedoSource =
-                resume?.toolCallId === toolCallId &&
-                context.agent?.resumeData === resume.answer &&
+              const choosingRerunSource =
+                nativeResume &&
                 resume.question.kind === "image" &&
                 isRedoSourceQuestion(resume.question.prompt);
-              const allowPickedImage =
-                !decompose || !requestsDecompositionRedo(input.emitCtx) || answeringRedoSource;
-              const pickedImage = allowPickedImage ? input.imageSelection?.candidate : undefined;
+              const pickedImage =
+                decompose && action.input.sourceTaskId && !choosingRerunSource
+                  ? undefined
+                  : input.imageSelection?.candidate;
               const forcePickedImage = Boolean(pickedImage) && !input.imageSelection?.used;
               let resolved = await prepareImageEditTarget(
                 action,
@@ -253,7 +236,8 @@ export function buildMastraTools(input: {
                 input.stop();
                 return blockedMessage;
               }
-              if (decompose && !mode) return suspend(decompositionModeQuestion(input.emitCtx));
+              if (outcome === "mode_required")
+                return suspend(decompositionModeQuestion(input.emitCtx));
               if ("question" in resolved) return suspend(resolved.question);
               action = resolved.tool;
               if (reusedPickedImage && pickedImage && resolved.confirmed) {

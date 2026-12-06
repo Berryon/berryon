@@ -6,7 +6,8 @@ export const projectDirectories = {
     "/references/ — read image roles before choosing edit targets and supporting references. Prefer confirming an inferred role with the user when a paid action depends on it.",
   brand: "/brand/kit.md — brand names, colors, fonts and logo usage",
   memory: "/memory/project.md — project facts, decisions, constraints and open loops",
-  canvas: "/canvas/index.md — saved shapes, selected IDs and revision families",
+  canvas:
+    "/canvas/index.md — saved shapes and selection. /canvas/references.md — image IDs, revision lineage and upload times",
   tasks: "/tasks/index.md — generation history and individual credit receipts",
 };
 export type Area = keyof typeof projectDirectories;
@@ -49,7 +50,13 @@ export function parseProjectPath(path: string) {
       return null;
   } else if (!id.test(segment)) return null;
   if (area.data === "references" && !referenceIdSchema.safeParse(name).success) return null;
-  if (area.data === "canvas" && name !== "index" && !name.startsWith("shape:")) return null;
+  if (
+    area.data === "canvas" &&
+    name !== "index" &&
+    name !== "references" &&
+    !name.startsWith("shape:")
+  )
+    return null;
   if (area.data === "tasks" && name !== "index" && !z.guid().safeParse(name).success) return null;
   if ((area.data === "memory" && name !== "project") || (area.data === "brand" && name !== "kit"))
     return null;

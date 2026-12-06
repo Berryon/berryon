@@ -5,7 +5,6 @@ import { loadLogoCompositions } from "../../lib/composition-provenance";
 import { submitGenerationTask } from "../../lib/generation-task-service";
 import { assertMediaResourceAccess } from "../../lib/media-resource-access";
 import { createMockServices } from "../../test/mocks";
-import { describesLogoInArtwork, missingOriginalLogoPlacement } from "./exact-logo";
 import { handleGenerateImage } from "./tool-handlers";
 
 vi.mock("../../db", () => ({ db: {} }));
@@ -25,12 +24,13 @@ const placement = { anchor: "bottom-right" as const, widthFraction: 0.2, marginF
 const exactLogo = { referenceId: "logo", ...placement };
 const saved = { ...placement, logoUrl };
 const stream = { writeSSE: vi.fn().mockResolvedValue(undefined) };
-function run(input: Record<string, unknown>) {
+function run(input: Record<string, unknown>, userMessage?: string) {
   return handleGenerateImage(
     { name: "generate_image", toolUseId: "call", input: { prompt: "Design a poster", ...input } },
     stream,
     {
       projectId: "project",
+      userMessage,
       runId: "run",
       userId: owner,
       toolResultTexts: [],
@@ -136,37 +136,26 @@ it.each(["logo", "poster"])(
   },
 );
 
-it("requires an original mark tool input and rejects a prompt that paints a second plaque", () => {
-  const ctx = {
-    userMessage: "Place the supplied logo in the corner",
-    referenceCatalog: [
-      { id: "logo", source: "attached", currentTurn: true, url: logoUrl, label: "brand" },
-    ],
-    userId: owner,
-    projectId: "project",
-    runId: "run",
-    aiService: createMockServices().aiService,
-    toolResultTexts: [],
-  } as const;
-  const context = { ...ctx, referenceCatalog: [...ctx.referenceCatalog], toolResultTexts: [] };
-  expect(missingOriginalLogoPlacement("generate_image", {}, context)).toBe(true);
-  expect(
-    missingOriginalLogoPlacement(
-      "generate_image",
-      {},
-      { ...context, userMessage: "Design a new logo" },
-    ),
-  ).toBe(false);
-  expect(
-    describesLogoInArtwork(
-      { exactLogo, prompt: "Show a coffee cup. Put the wordmark on a cream plaque." },
-      context,
-    ),
-  ).toBe(true);
-  expect(
-    describesLogoInArtwork(
-      { exactLogo, prompt: "Show a coffee cup on a continuous green field. No logo." },
-      context,
-    ),
-  ).toBe(false);
-});
+it.each([
+  [
+    "Put the supplied mark on the sign",
+    "The sign should carry our uploaded symbol",
+    "Design a new mark for that sign",
+  ],
+  ["招牌上用我给的商标", "招牌要贴上附件里的原标", "给这块招牌设计一个新商标"],
+])(
+  "uses the placement parameters when a prompt discusses signage: %s",
+  async (first, second, counter) => {
+    const prompt = "An illuminated plaque for a wordmark studio, photographed at dusk.";
+    for (const message of [first, second, counter]) {
+      const placing = message !== counter;
+      const result = await run({ prompt, ...(placing && { exactLogo }) }, message);
+      expect(result.status).toBe("pending");
+      const [{ request, metadata }] = vi.mocked(submitGenerationTask).mock.lastCall!;
+      expect(metadata?.exactLogo).toEqual(placing ? saved : undefined);
+      expect(request).toMatchObject({
+        prompt: placing ? expect.stringContaining("Leave clear space") : prompt,
+      });
+    }
+  },
+);

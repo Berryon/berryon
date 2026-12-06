@@ -1,6 +1,5 @@
 import { appLogger } from "../../lib/logger";
 import { mediaResourceKey } from "../../lib/media-resource-access";
-import { describesLogoInArtwork, missingOriginalLogoPlacement } from "./exact-logo";
 import { unsupportedGenerationCopy } from "./generation-tool-guard";
 import { prepareImageEditTarget } from "./image-edit-target";
 import { REFERENCE_LIMIT_EXCEEDED, REFERENCE_NOT_FOUND } from "./image-reference-recovery";
@@ -129,7 +128,7 @@ export async function prepareToolAction(
   }
 
   if (tool.name === "decompose_image") {
-    const decision = resolveDecompositionSubmission(ctx);
+    const decision = resolveDecompositionSubmission(ctx, parsedInput.data);
     if ("guidance" in decision) {
       return rejectGuardedToolInput({
         baseStatus,
@@ -139,26 +138,6 @@ export async function prepareToolAction(
         correction: decision.guidance,
       });
     }
-  }
-  if (missingOriginalLogoPlacement(tool.name, parsedInput.data, ctx)) {
-    return rejectGuardedToolInput({
-      baseStatus,
-      tool,
-      ctx,
-      errorCode: "MODEL_ORIGINAL_LOGO_REQUIRED",
-      correction:
-        "Use generate_image with exactLogo. For a logo-only move, supply the finished artwork's baseReferenceId and new anchor. If the artwork also changes, put the edited artwork in referenceIds and pass the new anchor in exactLogo. To place a new mark, supply its referenceId, anchor, widthFraction and marginFraction. Describe the unbranded artwork in prompt.",
-    });
-  }
-  if (tool.name === "generate_image" && describesLogoInArtwork(parsedInput.data, ctx)) {
-    return rejectGuardedToolInput({
-      baseStatus,
-      tool,
-      ctx,
-      errorCode: "MODEL_LOGO_FREE_ARTWORK_REQUIRED",
-      correction:
-        "Keep the exactLogo parameters. Rewrite prompt to describe only the background, subject and required headline. Omit every description of the logo, its lettering, tile, backdrop and position. The server reserves the area and pastes the asset after generation.",
-    });
   }
   const trustedInput = parsedInput.data;
   if (enforceProtocolGuards) {

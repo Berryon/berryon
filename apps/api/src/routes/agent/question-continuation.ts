@@ -166,8 +166,11 @@ export async function continueAgentQuestion(
     };
     if (question.question.kind === "image") {
       const target = question.question.candidates.find((item) => item.id === question.answer);
-      if (!target || !(await revalidateImageQuestionAnswer(target, runtime))) {
-        const candidates = await currentImageQuestionCandidates(runtime);
+      if (
+        !target ||
+        !(await revalidateImageQuestionAnswer(target, runtime, question.question.prompt))
+      ) {
+        const candidates = await currentImageQuestionCandidates(runtime, question.question.prompt);
         try {
           await sendQuestion(
             await reopenChangedImageQuestion(

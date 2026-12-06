@@ -23,7 +23,6 @@ import {
   emitPreparedToolAction,
   prepareToolAction,
 } from "./emit-action";
-import { requestsImageEdit } from "./image-edit-target";
 import { REFERENCE_LIMIT_EXCEEDED, REFERENCE_NOT_FOUND } from "./image-reference-recovery";
 import {
   type AgentProtocolViolation,
@@ -230,7 +229,8 @@ export async function streamAndEmitTurn({
       "referenceIds" in input ||
       "referenceId" in input ||
       "preserveReferenceId" in input ||
-      (call.name === "generate_image" && (requestsImageEdit(ctx) || "supersedesShapeIds" in input))
+      (call.name === "generate_image" &&
+        ("baseReferenceId" in input || "exactLogo" in input || "supersedesShapeIds" in input))
     );
   });
   const publishText = async () => {

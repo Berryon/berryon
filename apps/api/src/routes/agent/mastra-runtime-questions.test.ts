@@ -599,45 +599,30 @@ function mockBriaAvailable() {
 }
 
 it.each([
-  ["image to layers", "seedream-5-pro"],
-  ["Use Bria to separate this image into editable layers.", "bria-ad-delayer"],
-])(
-  "recovers a refusal and rejects substitute generations before submitting %s",
-  async (message, expectedModel) => {
-    if (expectedModel === "bria-ad-delayer") mockBriaAvailable();
-    const spoof = { prompt: "Draw a fresh layer", artifactIntent: "stand-in" };
-    const { params, model } = await fixture([
-      [
-        { type: "text-start", id: "t" },
-        {
-          type: "text-delta",
-          id: "t",
-          delta: "<message>I cannot perform image layer decomposition.</message>",
-        },
-        { type: "text-end", id: "t" },
-      ],
-      [...call("fake-1", "generate_image", spoof), ...call("fake-2", "generate_image", spoof)],
-      call("separate", "decompose_image", {}),
-    ]);
-    const route = await layerRequest(message);
-    expect(route.request.requiredToolName).toBe("decompose_image");
-    await runMastraAgentRuntime({ ...params, ...route });
-    expect(model.doStreamCalls).toHaveLength(3);
-    expect(model.doStreamCalls[0]?.toolChoice).toEqual({
-      type: "tool",
-      toolName: "decompose_image",
-    });
-    expect(model.doStreamCalls[0]?.tools?.map((t) => t.name)).toEqual(["decompose_image"]);
-    expect(submitGenerationTask).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({
-        type: "image_decompose",
-        request: expect.objectContaining({ model: expectedModel }),
-      }),
-      expect.objectContaining({ idempotencyKey: `agent:${params.runId}:separate` }),
-    );
-    expect(finalizeAgentRun).toHaveBeenCalledOnce();
-  },
-);
+  ["Separate the elements for rearranging", "layers", "seedream-5-pro"],
+  ["Give each object its own layer", "layers", "seedream-5-pro"],
+  ["I need to retype the lettering", "editable_text", "bria-ad-delayer"],
+  ["将画上的元素分开让我排版", "layers", "seedream-5-pro"],
+  ["每个物体都要能独立拖动", "layers", "seedream-5-pro"],
+  ["文字要可以重新输入", "editable_text", "bria-ad-delayer"],
+])("executes the model's structured split for %s", async (message, mode, expectedModel) => {
+  if (mode === "editable_text") mockBriaAvailable();
+  const { params, model } = await fixture([
+    call("separate", "decompose_image", { mode, referenceId: "shape:a" }),
+  ]);
+  const route = await layerRequest(message);
+  expect(route.request.requiredToolName).toBeUndefined();
+  await runMastraAgentRuntime({ ...params, ...route });
+  expect(model.doStreamCalls).toHaveLength(1);
+  expect(submitGenerationTask).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      type: "image_decompose",
+      request: expect.objectContaining({ model: expectedModel }),
+    }),
+    expect.objectContaining({ idempotencyKey: `agent:${params.runId}:separate` }),
+  );
+  expect(finalizeAgentRun).toHaveBeenCalledOnce();
+});
 
 it.each([
   ["How much does Bria cost?", false],
@@ -646,16 +631,16 @@ it.each([
   "routes %s to accurate information or confirmation before any submission",
   async (message, needsConfirmation) => {
     mockBriaAvailable();
-    const { params, model, onSuspend } = await fixture([call("bria", "decompose_image", {})]);
+    const { params, onSuspend } = await fixture([
+      call("bria", "decompose_image", {
+        mode: needsConfirmation ? "confirm_editable_text" : "information",
+      }),
+    ]);
     const route = await layerRequest(
       message,
       needsConfirmation ? [{ id: "previous", type: "image_decompose", status: "succeeded" }] : [],
     );
     await runMastraAgentRuntime({ ...params, ...route });
-    expect(model.doStreamCalls[0]?.toolChoice).toEqual({
-      type: "tool",
-      toolName: "decompose_image",
-    });
     expect(submitGenerationTask).not.toHaveBeenCalled();
     if (needsConfirmation) {
       expect(onSuspend).toHaveBeenCalledExactlyOnceWith(
@@ -693,12 +678,13 @@ it.each(["mixed", "duplicate"])("submits one decomposition task for a %s batch",
   const sibling =
     kind === "mixed"
       ? call("extra", "generate_image", { prompt: "background layer", artifactIntent: "layer" })
-      : call("extra", "decompose_image", {});
+      : call("extra", "decompose_image", { mode: "layers" });
   const { params, model } = await fixture([
-    [...call("bad", "decompose_image", {}), ...sibling],
-    call("retried", "decompose_image", {}),
+    [...call("bad", "decompose_image", { mode: "layers" }), ...sibling],
+    call("retried", "decompose_image", { mode: "layers" }),
   ]);
   const route = await layerRequest("image to layers");
+  route.request.requiredToolName = "decompose_image"; // A native mode confirmation resumed this run.
   await runMastraAgentRuntime({ ...params, ...route });
   expect(model.doStreamCalls).toHaveLength(kind === "mixed" ? 2 : 1);
   expect(submitGenerationTask).toHaveBeenCalledExactlyOnceWith(
@@ -710,7 +696,9 @@ it.each(["mixed", "duplicate"])("submits one decomposition task for a %s batch",
 });
 
 it("keeps the decomposition source picker available when the model omits a target", async () => {
-  const { params, onSuspend } = await fixture([call("split", "decompose_image", {})]);
+  const { params, onSuspend } = await fixture([
+    call("split", "decompose_image", { mode: "layers" }),
+  ]);
   const route = await layerRequest("image to layers");
   route.canvasContext.shapes.push({
     ...route.canvasContext.shapes[0],

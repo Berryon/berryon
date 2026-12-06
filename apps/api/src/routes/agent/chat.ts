@@ -50,13 +50,13 @@ import {
   loadConversationImageRevisions,
   withConversationRevisions,
 } from "./conversation-image-revisions";
-import { briaDecompositionInformation, isBriaInformationQuestion } from "./decompose-intent";
 import { loadProjectDeliverables } from "./deliverables/ledger";
 import { isDeliverablesEnabled } from "./deliverables/plan";
 import { describeProgress } from "./deliverables/progress";
 import { recoverChat, submitQuotedChat } from "./deliverables/routes";
 import { resolveGenerationPlaceholders } from "./generation-placeholders";
 import { loadRecentGenerationTaskContext } from "./generation-task-context";
+import { projectImageUploads } from "./image-edit-uploads";
 import { ImagePinError, prepareMessagePins } from "./image-pins";
 import {
   AGENT_V2_MODELS,
@@ -415,11 +415,6 @@ chatRoute.post("/", async (c) => {
     );
   }
 
-  const questionContext = { userMessage: body.message, responseLanguage };
-  if (isBriaInformationQuestion(questionContext)) {
-    return completeWithText("decomposition-info", briaDecompositionInformation(questionContext));
-  }
-
   let adapter: AgentModelAdapter | null = null;
   let mastraModel: MastraModelConfig | null = null;
   const runtimeSelection = resolveAgentRuntimeSelection(body);
@@ -495,6 +490,7 @@ chatRoute.post("/", async (c) => {
     recentSteps,
     generationTaskContext,
     revisions,
+    uploads,
     resolvedCanvas,
     packs,
     agentTools,
@@ -528,6 +524,7 @@ chatRoute.post("/", async (c) => {
     loadRecentAgentStepSummaries(body.projectId, session.user.id),
     loadRecentGenerationTaskContext(body.projectId, session.user.id),
     loadConversationImageRevisions(body.projectId, session.user.id, body.canvasContext),
+    projectImageUploads(session.user.id, body.projectId),
     resolveGenerationPlaceholders(body.canvasContext, body.projectId, session.user.id),
     isDeliverablesEnabled()
       ? loadProjectDeliverables({ projectId: body.projectId }, session.user.id)
@@ -574,10 +571,18 @@ chatRoute.post("/", async (c) => {
     projectId: body.projectId,
   });
   const referenceCatalog = withConversationRevisions(
-    catalog,
+    [
+      ...catalog,
+      ...uploads.map((upload) => ({
+        id: `project-upload:${upload.id}`,
+        url: upload.url,
+        source: "project_upload" as const,
+        currentTurn: false,
+        label: upload.label || "Uploaded image",
+        uploadedAt: upload.createdAt.toISOString(),
+      })),
+    ],
     revisions,
-    resolvedCanvas,
-    body.message,
   );
   const isDeliverableSkill = Boolean(skillRoute.skill && skillRoute.skill.category !== "style");
   const skillSystemBlock = buildProductSkillSystemBlock(skillRoute);

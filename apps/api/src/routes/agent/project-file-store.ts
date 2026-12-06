@@ -34,6 +34,7 @@ import {
   projectFileSchemas,
   queryProjectFiles,
 } from "./project-files";
+import { availableImageReferences } from "./prompt-messages";
 import type { AgentToolHandler, EmitActionContext } from "./tool-execution";
 
 type Reader = Pick<typeof db, "select">;
@@ -252,6 +253,33 @@ export async function openProjectFileView(
         });
       }
       const state = await canvas();
+      // Expose the full reference catalog through the same paged reads as other canvas files.
+      const catalogOffset = state.shapes.length;
+      const includeCatalog =
+        name === "references" ||
+        (!name && offset <= catalogOffset && offset + limit > catalogOffset);
+      const catalogEntry = includeCatalog
+        ? [
+            {
+              name: "references",
+              summary: "Image reference catalog with upload dates and revision lineage",
+              content: details
+                ? availableImageReferences(ctx)
+                    .map((ref) =>
+                      JSON.stringify({
+                        id: fileText(ref.id),
+                        label: fileText(ref.label),
+                        source: ref.source,
+                        uploadedAt: ref.uploadedAt,
+                        revision: ref.revision,
+                      }),
+                    )
+                    .join("\n")
+                : "",
+            },
+          ]
+        : [];
+      if (name === "references") return catalogEntry;
       const shapes = name
         ? state.shapes.filter((s) => s.id === name)
         : state.shapes.slice(offset, offset + limit);
@@ -277,7 +305,7 @@ export async function openProjectFileView(
       const byKey = new Map(hashes.map((a) => [a.key, a.hash]));
       for (const pin of ctx.imagePins?.pins ?? [])
         if (pin.source) byKey.set(pin.source.resourceKey, pin.source.contentHash);
-      return items.map(({ shape, key, lineage, taskId }) => {
+      const entries = items.map(({ shape, key, lineage, taskId }) => {
         const summary = renderShape(
           shape,
           state.selected.has(shape.id),
@@ -302,6 +330,7 @@ export async function openProjectFileView(
           : "";
         return { name: shape.id, summary, content };
       });
+      return [...entries, ...catalogEntry];
     },
   };
 }

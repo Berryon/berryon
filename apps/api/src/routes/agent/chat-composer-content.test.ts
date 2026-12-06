@@ -9,6 +9,7 @@ import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
+import { aiImages } from "../../db/schema";
 import { grantGenerationClearance } from "../../lib/generation-clearance-service";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
@@ -73,6 +74,7 @@ describe("Agent chat ordered composer content", () => {
             input: {
               prompt: "A product poster based on both references",
               aspectRatio: "1:1",
+              baseReferenceId: null,
               referenceIds: ["composer:product", "composer:layout"],
             },
           },
@@ -83,6 +85,19 @@ describe("Agent chat ordered composer content", () => {
   });
 
   it("preserves reference order through the LLM, generation request, and history", async () => {
+    await getDb()
+      .insert(aiImages)
+      .values(
+        ["product.webp", "layout.webp"].map((key) => ({
+          userId: "test-user-id",
+          projectId: testProject.id,
+          r2Key: key,
+          r2Url: `https://cdn.berryon.ai/${key}`,
+          width: 100,
+          height: 100,
+          fileSize: 320,
+        })),
+      );
     const res = await createTestApp().request("/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

@@ -22,12 +22,9 @@ import { appLogger } from "../../lib/logger";
 import {
   briaDecompositionInformation,
   briaDecompositionQuestion,
-  decompositionExplanation,
   decompositionModeQuestion,
-  decompositionWithheld,
+  decompositionOutcome,
   gridSplitDirections,
-  resolveDecompositionMode,
-  resolveDecompositionProvider,
 } from "./decompose-intent";
 import { briaDecompositionUnavailable } from "./decomposition-availability";
 import { prepareExactLogo } from "./exact-logo";
@@ -41,7 +38,6 @@ import {
   resolveReferenceImageSize,
 } from "./image-reference-sizing";
 import { agentKlingLongImageOptions } from "./kling-long-image";
-import { currentLogoRequest } from "./logo-placement-intent";
 import { appendPinnedEditLocations, pinsForEdit } from "./pin-prompt";
 import { availableImageReferences, resolveSelectedReferenceImages } from "./prompt-messages";
 import { usesChineseCopy } from "./response-language";
@@ -124,6 +120,7 @@ function assertReferenceLimit(count: number, limit: number, modelName: string) {
 }
 
 export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) => {
+  const instruction = ctx.currentEditRequest ?? ctx.userMessage;
   const binding =
     ctx.imageEditBinding?.toolCallId === tool.toolUseId ? ctx.imageEditBinding : undefined;
   const editBase = binding?.supportingOnly ? undefined : binding?.candidates[0];
@@ -237,7 +234,6 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
             ? 2
             : 3
           : (modelConfig.maxReferenceImages ?? 14);
-    const placementRequest = currentLogoRequest(ctx);
     const logo = await prepareExactLogo(tool.input, selectedReferences.images, ctx, binding);
     assertReferenceLimit(logo.references.length, referenceLimit, modelConfig.name);
     const editBaseUrl = editBase?.url;
@@ -308,7 +304,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         : undefined;
 
     await verifyImageEditBeforeSubmit(tool, ctx);
-    if (placementRequest !== currentLogoRequest(ctx))
+    if (instruction !== (ctx.currentEditRequest ?? ctx.userMessage))
       throw new Error(
         "The edit instruction changed. Rebuild this generation for the current request.",
       );
@@ -420,16 +416,15 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
 export const DECOMPOSITION_MODE_REQUIRED = "DECOMPOSITION_MODE_REQUIRED";
 export function resolveDecompositionSubmission(
   ctx: EmitActionContext,
+  input: Record<string, unknown>,
 ): { model: "seedream-5-pro" | "bria-ad-delayer" } | { guidance: string } {
-  const mode = resolveDecompositionMode(ctx);
-  if (mode === "grid") return { guidance: gridSplitDirections(ctx) };
-  const provider = resolveDecompositionProvider(ctx);
+  const provider = decompositionOutcome(ctx, input);
+  if (provider === "grid") return { guidance: gridSplitDirections(ctx) };
   if (provider === "confirmation_required")
     return { guidance: briaDecompositionUnavailable(ctx) ?? briaDecompositionQuestion(ctx).prompt };
   if (provider === "declined" || provider === "information")
     return { guidance: briaDecompositionInformation(ctx) };
-  if (decompositionWithheld(ctx)) return { guidance: decompositionExplanation(ctx) };
-  if (mode !== "layers") return { guidance: decompositionModeQuestion(ctx).prompt };
+  if (provider === "mode_required") return { guidance: decompositionModeQuestion(ctx).prompt };
   return { model: provider };
 }
 
@@ -441,17 +436,21 @@ export const handleDecomposeImage: AgentToolHandler = async (tool, stream, ctx) 
   }
   let task: GenerationTaskSummary;
   try {
-    const requested = resolveDecompositionSubmission(ctx);
+    const instruction = ctx.currentEditRequest ?? ctx.userMessage;
+    const requested = resolveDecompositionSubmission(ctx, tool.input);
     if ("guidance" in requested)
       throw new GenerationTaskSubmissionError(requested.guidance, 409, DECOMPOSITION_MODE_REQUIRED);
     const clearanceError = await requireAgentGenerationClearance(tool, stream, ctx, "图片拆层失败");
     if (clearanceError) return { ...clearanceError, resultSummary: { submissionFailed: true } };
     await verifyImageEditBeforeSubmit(tool, ctx);
     ctx.abortSignal?.throwIfAborted();
-    const selection = resolveDecompositionSubmission(ctx);
+    const selection = resolveDecompositionSubmission(ctx, tool.input);
     if ("guidance" in selection)
       throw new GenerationTaskSubmissionError(selection.guidance, 409, DECOMPOSITION_MODE_REQUIRED);
-    if (selection.model !== requested.model) {
+    if (
+      instruction !== (ctx.currentEditRequest ?? ctx.userMessage) ||
+      selection.model !== requested.model
+    ) {
       const guidance = usesChineseCopy({
         responseLanguage: ctx.responseLanguage,
         text: ctx.currentEditRequest ?? ctx.userMessage,
