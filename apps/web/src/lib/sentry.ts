@@ -22,16 +22,56 @@ function parseSampleRate(value: string | undefined): number {
   return Math.min(Math.max(parsed, 0), 1);
 }
 
+type SentryExceptionValue = {
+  type?: string;
+  value?: string;
+  mechanism?: { handled?: boolean };
+};
+
+type SentryEventLike = {
+  request?: { url?: string };
+  transaction?: string;
+  tags?: Record<string, unknown>;
+  contexts?: Record<string, unknown>;
+  exception?: { values?: SentryExceptionValue[] };
+};
+
 function isCurrentReviewPage(): boolean {
   return typeof window !== "undefined" && isReviewUrl(window.location.href);
 }
 
-function shouldDropEvent(event: { request?: { url?: string }; transaction?: string }): boolean {
+function shouldDropEvent(event: SentryEventLike): boolean {
   return (
     isCurrentReviewPage() ||
     (typeof event.request?.url === "string" && isReviewUrl(event.request.url)) ||
     (typeof event.transaction === "string" && isReviewUrl(event.transaction))
   );
+}
+
+function isAbortException(exception: SentryExceptionValue): boolean {
+  return (
+    exception.type === "AbortError" ||
+    (typeof exception.value === "string" && exception.value.startsWith("AbortError"))
+  );
+}
+
+function isBenignAbortError(event: SentryEventLike): boolean {
+  const hasTags =
+    event.tags !== undefined && Object.values(event.tags).some((value) => value !== undefined);
+  if (hasTags) return false;
+  if (event.contexts?.react !== undefined || event.contexts?.tldraw !== undefined) {
+    return false;
+  }
+  const exceptions = event.exception?.values;
+  if (!exceptions?.length) return false;
+  if (exceptions.some((exception) => exception.mechanism?.handled === true)) {
+    return false;
+  }
+  return exceptions.every(isAbortException);
+}
+
+function shouldDropErrorEvent(event: SentryEventLike): boolean {
+  return shouldDropEvent(event) || isBenignAbortError(event);
 }
 
 export function isSentryEnabled(): boolean {
@@ -48,8 +88,9 @@ export async function initSentry(): Promise<void> {
     release: APP_VERSION,
     tracesSampleRate: parseSampleRate(env.VITE_SENTRY_TRACES_SAMPLE_RATE),
     tracePropagationTargets: [/^\//, env.VITE_API_URL],
+    denyUrls: [/^https?:\/\/accounts\.google\.com\/gsi\//i],
     sendDefaultPii: false,
-    beforeSend: (event) => (shouldDropEvent(event) ? null : event),
+    beforeSend: (event) => (shouldDropErrorEvent(event) ? null : event),
     beforeSendTransaction: (event) => (shouldDropEvent(event) ? null : event),
     beforeBreadcrumb: (breadcrumb) => {
       if (!breadcrumb.data) return breadcrumb;

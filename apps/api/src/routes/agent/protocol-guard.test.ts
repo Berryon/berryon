@@ -1,4 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+import { imageOutputCountProcessor } from "./deliverables/image-output-count";
+import { guardQuestionStep } from "./mastra-question";
+import { ProcessorRetryTracker } from "./processor-retry-tracker";
 import {
   buildAgentProtocolCorrectionText,
   buildMastraProtocolProcessor,
@@ -632,5 +635,122 @@ describe("response language guard", () => {
       messageList: {},
     } as never);
     expect(abort.mock.calls[0]?.[0]).toContain("[Response language: English.");
+  });
+});
+
+describe("shared processor retry tracker and run budget", () => {
+  it("records typed codes for question and image-output-count processors and enforces shared run budget", async () => {
+    let stepIndex = 0;
+    const tracker = new ProcessorRetryTracker(() => stepIndex);
+    const violations: string[] = [];
+    const abort = vi.fn();
+
+    const protocol = buildMastraProtocolProcessor({
+      getRequiredToolName: () => undefined,
+      violations,
+      tracker,
+    });
+    const guarded = guardQuestionStep(protocol, { questionStep: false }, tracker);
+    const countProcessor = imageOutputCountProcessor({
+      context: {},
+      currentMessage: () => "Make two separate logos.",
+      enabled: () => true,
+      readCounts: async () => [1, 1],
+      tracker,
+    });
+
+    guarded.processor.processOutputStep?.({
+      text: "",
+      toolCalls: [
+        { toolName: "ask_user", toolCallId: "q1", args: { kind: "single", options: ["A", "B"] } },
+      ],
+      state: {},
+      abort,
+      retryCount: 0,
+      messageList: {},
+    } as never);
+    stepIndex = 1;
+    guarded.processor.processOutputStep?.({
+      text: "",
+      toolCalls: [
+        { toolName: "ask_user", toolCallId: "dup", args: { kind: "text", prompt: "First?" } },
+        { toolName: "ask_user", toolCallId: "dup", args: { kind: "text", prompt: "Second?" } },
+      ],
+      state: {},
+      abort,
+      retryCount: 0,
+      messageList: {},
+    } as never);
+    stepIndex = 2;
+    guarded.processor.processOutputStep?.({
+      text: "",
+      toolCalls: [
+        {
+          toolName: "ask_user",
+          toolCallId: "multi",
+          args: { kind: "text", prompt: "1. Which palette?\n2. Which ratio?" },
+        },
+      ],
+      state: {},
+      abort,
+      retryCount: 0,
+      messageList: {},
+    } as never);
+    stepIndex = 3;
+    await countProcessor.processOutputStep?.({
+      text: "",
+      toolCalls: [
+        {
+          toolName: "generate_image",
+          toolCallId: "g1",
+          args: { prompt: "logo", numberOfImages: 2 },
+        },
+      ],
+      state: {},
+      abort,
+      retryCount: 0,
+      messageList: {},
+    } as never);
+    stepIndex = 4;
+    protocol.processOutputStep?.({
+      text: "<message>I will generate it now.</message>",
+      toolCalls: [],
+      state: {},
+      abort,
+      retryCount: 0,
+      messageList: {},
+    } as never);
+    stepIndex = 5;
+    await countProcessor.processOutputStep?.({
+      text: "",
+      toolCalls: [
+        {
+          toolName: "generate_image",
+          toolCallId: "g2",
+          args: { prompt: "logo", numberOfImages: 2 },
+        },
+      ],
+      state: {},
+      abort,
+      retryCount: 0,
+      messageList: {},
+    } as never);
+
+    expect(tracker.allCodes()).toEqual([
+      "ASK_USER_BATCH_INVALID",
+      "ASK_USER_DUPLICATE_ID",
+      "ASK_USER_MULTI_PROMPT",
+      "IMAGE_OUTPUT_COUNT_MISMATCH",
+      "ACTION_CLAIM_WITHOUT_TOOL",
+      "IMAGE_OUTPUT_COUNT_MISMATCH",
+    ]);
+    expect(abort.mock.calls.slice(0, 5).map(([, opts]) => opts.retry)).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
+    expect(abort.mock.calls[5]?.[1]).toEqual({ retry: false });
   });
 });

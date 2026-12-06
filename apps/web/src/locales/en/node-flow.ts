@@ -527,6 +527,22 @@ export const nodeFlow = {
     partialCount: "{{count}}/{{requested}}",
     emptyResult: "No result returned",
   },
+  errors: {
+    contentPolicy:
+      "The model service declined this request during content review. Check the description and reference images.",
+    outputPolicy:
+      "The generated result did not pass platform content review and was not delivered.",
+    contentBlocked: "This request cannot be processed under safety guidelines.",
+    deliveryTimeout:
+      "Generation timed out waiting for the result. Any reserved credits were refunded.",
+    timeout: "The request timed out. Please try again later.",
+    cancelled: "The generation task was cancelled.",
+    rateLimited: "Too many requests at once. Please try again in a moment.",
+    serviceUnavailable: "Generation service is temporarily unavailable. Please try again later.",
+    insufficientCredits: "Not enough credits to start this generation.",
+    activeLimit: "You have reached your active generation task limit.",
+    failed: "Generation failed. Please try again later.",
+  },
   assets: {
     title: "Reference image",
     description: "Choose an image from your assets or upload a new one.",

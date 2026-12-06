@@ -96,9 +96,29 @@ const ENTRY_STATUSES: ReadonlySet<string> = new Set([
   "failed",
 ]);
 
+const RETRYABLE_ERROR_CODES: ReadonlySet<string> = new Set([
+  "timeout",
+  "provider_timeout",
+  "rate_limited",
+  "service_unavailable",
+  "provider_retryable",
+  "provider_max_retries_exceeded",
+  "generation_output_moderation_unavailable",
+  "output_moderation_unavailable",
+  "generation_lane_admission_failed",
+  "generation_start_failed",
+]);
+
 /** A retryable provider/plan message; empty or unrelated errors are not retried. */
 export function isNodeFlowBatchRetryableMessage(message: string | null | undefined): boolean {
   return typeof message === "string" && NODE_FLOW_BATCH_RETRYABLE_PATTERN.test(message);
+}
+
+/** Deterministic errorCode check for batch retries so localized run errors do not drift retry logic. */
+export function isNodeFlowBatchRetryableErrorCode(errorCode: string | null | undefined): boolean {
+  if (typeof errorCode !== "string") return false;
+  const normalized = errorCode.trim().toLowerCase();
+  return normalized.length > 0 && RETRYABLE_ERROR_CODES.has(normalized);
 }
 
 function isPositiveInteger(value: unknown): value is number {
@@ -418,7 +438,12 @@ function reconcileEntry(
 
   // Local submitting/submitting-with-server-run entries follow the latest run.
   if (run && run.status === "failed") {
-    const retryable = !run.taskId || isNodeFlowBatchRetryableMessage(run.error);
+    const hasErrorCode = typeof run.errorCode === "string" && run.errorCode.trim().length > 0;
+    const retryable =
+      !run.taskId ||
+      (hasErrorCode
+        ? isNodeFlowBatchRetryableErrorCode(run.errorCode)
+        : isNodeFlowBatchRetryableMessage(run.error));
     return failureEntry(entry, { retryable, error: run.error ?? "" }, now, retryLimit);
   }
   if (run && run.status === "cancelled") {

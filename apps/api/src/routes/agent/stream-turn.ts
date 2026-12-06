@@ -106,6 +106,14 @@ interface StreamAndEmitTurnInput {
   abortSignal?: AbortSignal;
 }
 
+export interface AgentTurnCompletion extends AgentModelCompletion {
+  timing: AgentModelCompletion["timing"] & {
+    modelMs?: number;
+    toolMs?: number;
+    clearanceWaitMs?: number;
+  };
+}
+
 export interface TurnResult {
   shouldContinue: boolean;
   abortedAfterDispatch: boolean;
@@ -116,7 +124,7 @@ export interface TurnResult {
   toolStatuses: ToolExecutionStatus[];
   protocolViolation?: AgentProtocolViolation | null;
   processorCorrections?: string[];
-  completion: AgentModelCompletion;
+  completion: AgentTurnCompletion;
   turnLogData: Omit<TurnLog, "sessionId" | "turnIndex" | "timestamp" | "anomalies">;
   anomalies: string[];
 }

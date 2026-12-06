@@ -31,23 +31,47 @@ describe("provider error normalization", () => {
     });
   });
 
-  it("maps only an APIMart safety refusal with the observed message", () => {
-    const message = "你的请求未通过内容安全审核，请调整提示词或输入素材后重试。";
-    expect(getProviderTaskFailure(new ApimartApiError(message), { retryable: false })).toEqual({
+  it("maps APIMart safety refusals and structured policy errors to PROVIDER_CONTENT_POLICY", () => {
+    const legacyMessage = "你的请求未通过内容安全审核，请调整提示词或输入素材后重试。";
+    const billingDisclaimerMessage =
+      "你的请求未通过内容安全审核，请调整提示词或输入素材后重试。（上游收取已审核输入费用、本次仅收输入费不收输出费）";
+
+    expect(
+      getProviderTaskFailure(new ApimartApiError(legacyMessage), { retryable: false }),
+    ).toEqual({
       errorCode: "PROVIDER_CONTENT_POLICY",
       errorMessage: "errors.provider.contentPolicy",
     });
-    expect(getProviderTaskFailure(new Error(message), { retryable: false })).toEqual({
+    expect(
+      getProviderTaskFailure(new ApimartApiError(billingDisclaimerMessage), { retryable: false }),
+    ).toEqual({
+      errorCode: "PROVIDER_CONTENT_POLICY",
+      errorMessage: "errors.provider.contentPolicy",
+    });
+    expect(
+      getProviderTaskFailure(
+        new ApimartApiError("Your request failed.", 422, 422, "content_policy_violation"),
+        { retryable: false },
+      ),
+    ).toEqual({
+      errorCode: "PROVIDER_CONTENT_POLICY",
+      errorMessage: "errors.provider.contentPolicy",
+    });
+    expect(getProviderTaskFailure(new Error(legacyMessage), { retryable: false })).toEqual({
       errorCode: "PROVIDER_EXECUTION_FAILED",
-      errorMessage: message,
+      errorMessage: legacyMessage,
     });
     expect(getProviderTaskFailure(new ApimartApiError("quota"), { retryable: false })).toEqual({
       errorCode: "PROVIDER_EXECUTION_FAILED",
       errorMessage: "quota",
     });
-    expect(getProviderTaskFailure(new ApimartTimeoutError(message), { retryable: false })).toEqual({
+    expect(
+      getProviderTaskFailure(new ApimartTimeoutError(billingDisclaimerMessage), {
+        retryable: false,
+      }),
+    ).toEqual({
       errorCode: "TIMEOUT",
-      errorMessage: message,
+      errorMessage: billingDisclaimerMessage,
     });
   });
 

@@ -31,6 +31,7 @@ export async function reconcileAgentGenerationTaskOutcomeTx(
       source: generationTasks.source,
       status: generationTasks.status,
       requestPayload: generationTasks.requestPayload,
+      errorCode: generationTasks.errorCode,
       errorMessage: generationTasks.errorMessage,
     })
     .from(generationTasks)
@@ -87,6 +88,7 @@ export async function reconcileAgentGenerationTaskOutcomeTx(
         taskId: task.id,
         taskStatus: task.status,
         error: task.errorMessage ?? undefined,
+        ...(task.errorCode ? { errorCode: task.errorCode } : {}),
         costsCredits: true,
       },
     })

@@ -13,7 +13,8 @@ import { briaDecompositionUnavailable } from "./decomposition-availability";
 import type { EmitActionContext } from "./emit-action";
 import { currentImageQuestionCandidates } from "./image-edit-target";
 import type { RunMastraAgentRuntimeParams } from "./mastra-runtime-types";
-import { MAX_AGENT_PROTOCOL_CORRECTIONS } from "./protocol-guard";
+import type { ProcessorRetryTracker } from "./processor-retry-tracker";
+import { MAX_AGENT_PROTOCOL_CORRECTIONS, MAX_RUN_PROTOCOL_CORRECTIONS } from "./protocol-guard";
 
 type QuestionExecutionState = NonNullable<RunMastraAgentRuntimeParams["questionState"]>;
 export function snapshotQuestionExecutionState(
@@ -178,7 +179,17 @@ function numberedQuestionCount(prompt: string) {
   return allQuestions ? markers.length : 0;
 }
 
-export function guardQuestionStep(protocol: OutputProcessor, state: { questionStep: boolean }) {
+export type AskUserBatchViolation =
+  | "ASK_USER_INCOMPLETE"
+  | "ASK_USER_DUPLICATE_ID"
+  | "ASK_USER_BATCH_INVALID"
+  | "ASK_USER_MULTI_PROMPT";
+
+export function guardQuestionStep(
+  protocol: OutputProcessor,
+  state: { questionStep: boolean },
+  tracker?: ProcessorRetryTracker,
+) {
   let minimumQuestionCalls = 0;
   const startedQuestions: string[] = [];
   // Re-plan every sibling tool with the answers, including external searches that spend a budget.
@@ -226,9 +237,18 @@ export function guardQuestionStep(protocol: OutputProcessor, state: { questionSt
       }
       if (incomplete || duplicateId || invalid || questions.length < minimumQuestionCalls) {
         minimumQuestionCalls = Math.max(1, minimumQuestionCalls);
+        const code: AskUserBatchViolation = incomplete
+          ? "ASK_USER_INCOMPLETE"
+          : duplicateId
+            ? "ASK_USER_DUPLICATE_ID"
+            : invalid
+              ? "ASK_USER_BATCH_INVALID"
+              : "ASK_USER_MULTI_PROMPT";
+        tracker?.record("question", code);
+        const withinRunBudget = tracker ? tracker.totalCount <= MAX_RUN_PROTOCOL_CORRECTIONS : true;
         args.abort(
           `Reissue every outstanding decision in its own ask_user call in this step (at least ${minimumQuestionCalls} calls). Use distinct IDs, one prompt per call, a kind, and distinct options for each selection question. Wait for answers before requesting any action.`,
-          { retry: args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS },
+          { retry: args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS && withinRunBudget },
         );
         return args.messageList;
       }

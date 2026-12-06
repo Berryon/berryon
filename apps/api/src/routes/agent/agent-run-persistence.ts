@@ -9,7 +9,8 @@ import {
   agentRuns,
 } from "../../db/schema";
 import { admitAgentTurn, lockAgentChatQuota } from "../../lib/agent-chat-rate-limit";
-
+import { publishRealtimeEvent } from "../../lib/realtime-bus";
+import { supersedeProjectPendingQuestionsTx } from "./agent-question-persistence";
 import { deleteMastraQuestionCheckpoint } from "./mastra-question-storage";
 
 interface PersistedMessageInput {
@@ -74,7 +75,7 @@ export async function startAgentRun(input: StartAgentRunInput) {
   const userMessageCreatedAt = new Date();
   const assistantMessageCreatedAt = new Date(userMessageCreatedAt.getTime() + 1);
 
-  return db.transaction(async (tx) => {
+  const { result, supersededQuestions } = await db.transaction(async (tx) => {
     if (input.clientSubmissionId) {
       await tx.execute(
         sql`SELECT pg_advisory_xact_lock(hashtextextended(${`${input.userId}:${input.projectId}:${input.clientSubmissionId}`}, 0))`,
@@ -91,9 +92,12 @@ export async function startAgentRun(input: StartAgentRunInput) {
         );
       if (steered)
         return {
-          runId: steered.runId,
-          userMessageId: steered.userMessageId ?? "",
-          duplicate: true as const,
+          result: {
+            runId: steered.runId,
+            userMessageId: steered.userMessageId ?? "",
+            duplicate: true as const,
+          },
+          supersededQuestions: [],
         };
       const [existing] = await tx
         .select({ runId: agentRuns.id, userMessageId: agentRuns.userMessageId })
@@ -107,13 +111,21 @@ export async function startAgentRun(input: StartAgentRunInput) {
         );
       if (existing)
         return {
-          runId: existing.runId,
-          userMessageId: existing.userMessageId ?? "",
-          duplicate: true as const,
+          result: {
+            runId: existing.runId,
+            userMessageId: existing.userMessageId ?? "",
+            duplicate: true as const,
+          },
+          supersededQuestions: [],
         };
     }
     await lockAgentChatQuota(tx, input.userId);
     await admitAgentTurn(tx, input.userId, "run");
+    const supersededQuestions = await supersedeProjectPendingQuestionsTx(tx, {
+      userId: input.userId,
+      projectId: input.projectId,
+      now: userMessageCreatedAt,
+    });
     const staleRuns = await tx
       .update(agentRuns)
       .set({ status: "failed", acceptsSteering: false, updatedAt: userMessageCreatedAt })
@@ -221,8 +233,16 @@ export async function startAgentRun(input: StartAgentRunInput) {
         : []),
     ]);
 
-    return { runId: agentRun.id, userMessageId: userMessage.id, duplicate: false as const };
+    return {
+      result: { runId: agentRun.id, userMessageId: userMessage.id, duplicate: false as const },
+      supersededQuestions,
+    };
   });
+
+  for (const question of supersededQuestions) {
+    publishRealtimeEvent({ kind: "agent_question", ...question });
+  }
+  return result;
 }
 
 export async function finalizeAgentRun(

@@ -128,6 +128,7 @@ test("getGenerationTaskResolutionToasts emits failure and cancellation but never
     }),
     createTask(TASK_FAILED, {
       status: "failed",
+      errorCode: "provider_failed",
       errorMessage: "provider timeout",
     }),
     createTask(TASK_CANCELLED, {
@@ -141,7 +142,7 @@ test("getGenerationTaskResolutionToasts emits failure and cancellation but never
     {
       taskId: TASK_FAILED,
       status: "failed",
-      message: "provider timeout",
+      message: "Image task failed",
     },
     {
       taskId: TASK_CANCELLED,

@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
 import { isActiveGenerationLimitError } from "@/lib/active-generation-limit";
+import { resolveGenerationErrorMessage } from "@/lib/generation-preparation-error";
 import { type AgentEventDisplayItem, getAgentEventDisplayItems } from "./agent-event-display";
 import { AgentGenerationLimitNotice } from "./agent-generation-limit-notice";
 
@@ -98,6 +99,26 @@ function humanizeToolName(toolName: string) {
     .join(" ");
 }
 
+function resolveToolStatusErrorMessage(
+  payload: AgentToolStatusEvent["payload"],
+  t: (key: string, options?: Record<string, unknown>) => string,
+): string | undefined {
+  if (!payload.error && !payload.errorCode) return undefined;
+  if (payload.errorCode) {
+    const resolved = resolveGenerationErrorMessage(payload.errorCode, {
+      translate: (canvasSubKey, defaultValue) => t(canvasSubKey, { defaultValue }),
+    });
+    if (resolved) return resolved;
+  }
+  if (payload.error === "errors.provider.contentPolicy") {
+    return t("errors.generation.contentPolicy");
+  }
+  if (payload.taskId) {
+    return t("errors.generation.failed");
+  }
+  return payload.error;
+}
+
 function ToolStatusCard({
   event,
   count,
@@ -109,6 +130,7 @@ function ToolStatusCard({
 }) {
   const { t } = useTranslation("canvas");
   const tool = getToolLabel(event.payload.toolName, event.payload.labelKey, t);
+  const resolvedError = resolveToolStatusErrorMessage(event.payload, t);
   if (isActiveGenerationLimitError(event.payload.errorCode)) {
     return (
       <EventCard
@@ -138,9 +160,9 @@ function ToolStatusCard({
       )}
     >
       <div className="flex min-w-0 items-start gap-2">
-        {event.payload.error ? (
+        {resolvedError ? (
           <span className="min-w-0 flex-1 whitespace-normal wrap-break-word text-destructive">
-            {event.payload.error}
+            {resolvedError}
           </span>
         ) : null}
         {event.payload.status === "error" && onRetry ? (

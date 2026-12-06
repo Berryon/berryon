@@ -66,7 +66,7 @@ test("recent task summaries prefer explicit outcome details", () => {
         ...policyCopy,
       },
     ),
-    "provider timeout",
+    "Generation failed. Please try again later.",
   );
 
   assert.equal(
@@ -90,28 +90,54 @@ test("recent task summaries prefer explicit outcome details", () => {
   );
 });
 
-test("generation task errors distinguish provider, legacy APIMart, and output review", () => {
-  const legacyMessage = "你的请求未通过内容安全审核，请调整提示词或输入素材后重试。";
+test("generation task errors map domain errorCode to closed copy and never leak raw provider messages", async () => {
+  await i18nReady;
+  await i18n.loadNamespaces("canvas");
+  await i18n.changeLanguage("en");
+  const rawBillingVendorMessage =
+    "你的请求未通过内容安全审核，请调整提示词或输入素材后重试。（上游收取已审核输入费用、本次仅收输入费不收输出费）";
+
   assert.equal(
     getGenerationTaskErrorMessage(
-      { errorCode: "PROVIDER_CONTENT_POLICY", errorMessage: "Unprocessable Entity" },
+      { errorCode: "PROVIDER_CONTENT_POLICY", errorMessage: rawBillingVendorMessage },
       policyCopy,
     ),
     policyCopy.contentPolicy,
   );
   assert.equal(
     getGenerationTaskErrorMessage(
-      { errorCode: "provider_failed", errorMessage: legacyMessage },
+      { errorCode: "provider_failed", errorMessage: rawBillingVendorMessage },
       policyCopy,
     ),
-    policyCopy.contentPolicy,
+    undefined,
   );
   assert.equal(
     getGenerationTaskErrorMessage(
       { errorCode: "provider_failed", errorMessage: "provider timeout" },
+      { ...policyCopy, failed: "Image generation failed" },
+    ),
+    "Image generation failed",
+  );
+  assert.equal(
+    getGenerationTaskErrorMessage(
+      { errorCode: "TIMEOUT", errorMessage: "upstream 504" },
       policyCopy,
     ),
-    "provider timeout",
+    "The request timed out. Please try again later.",
+  );
+  assert.equal(
+    getGenerationTaskErrorMessage(
+      { errorCode: "PROVIDER_TIMEOUT", errorMessage: "upstream 504" },
+      policyCopy,
+    ),
+    "The request timed out. Please try again later.",
+  );
+  assert.equal(
+    getGenerationTaskErrorMessage(
+      { errorCode: "output_moderation_unavailable", errorMessage: "internal moderation down" },
+      policyCopy,
+    ),
+    "Generation service is temporarily unavailable. Please try again later.",
   );
   assert.equal(
     getGenerationTaskErrorMessage(

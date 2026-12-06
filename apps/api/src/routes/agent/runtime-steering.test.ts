@@ -45,6 +45,7 @@ vi.mock("./agent-run-persistence", () => ({
   failAgentRun: vi.fn(async () => ({ status: "failed" })),
 }));
 vi.mock("./agent-runtime-persistence", () => ({
+  backfillPersistedStepTelemetry: vi.fn(async () => undefined),
   persistAgentTurn: vi.fn(async () => undefined),
   writeAgentEvent: vi.fn(async () => undefined),
 }));

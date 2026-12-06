@@ -28,6 +28,19 @@ export const canvasErrors = {
       "The model service declined this request during content review. Check the description and reference images; if you think this was a mistake, contact us through Feedback.",
     outputPolicy:
       "The generated result did not pass platform content review and was not delivered.",
+    contentBlocked: "This request cannot be processed under safety guidelines.",
+    deliveryTimeout:
+      "Generation timed out waiting for the result. Any reserved credits were refunded.",
+    timeout: "The request timed out. Please try again later.",
+    cancelled: "The generation task was cancelled.",
+    decomposeNoSubject: "No separable subject was detected in this image.",
+    decomposeFailed: "Layer decomposition could not be completed. Please try again.",
+    invalidImageUrl: "The source image could not be loaded. Check the image and try again.",
+    activeLimit: "You have reached your active generation task limit.",
+    insufficientCredits: "Not enough credits to start this generation.",
+    rateLimited: "Too many requests at once. Please try again in a moment.",
+    serviceUnavailable: "Generation service is temporarily unavailable. Please try again later.",
+    failed: "Generation failed. Please try again later.",
   },
   klingLongImage: {
     KLING_LONG_IMAGE_PROMPT: "Enter a prompt within the long-image length limit.",

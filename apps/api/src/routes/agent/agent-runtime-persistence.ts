@@ -1,4 +1,5 @@
 import type { AgentEvent } from "@repo/shared";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { agentEvents, agentSteps } from "../../db/schema";
 import { reconcileAgentGenerationTaskOutcomeTx } from "../../lib/agent-generation-task-outcome";
@@ -77,6 +78,43 @@ export async function persistAgentTurn({
     );
     for (const taskId of generationTaskIds) {
       await reconcileAgentGenerationTaskOutcomeTx(tx, taskId);
+    }
+  });
+}
+
+export interface PersistedStepTelemetryUpdate {
+  turnIndex: number;
+  requestHash: string | null;
+  usage: AgentModelUsage | null;
+  processorCorrections?: string[];
+}
+
+export async function backfillPersistedStepTelemetry(input: {
+  runId: string;
+  updates: PersistedStepTelemetryUpdate[];
+  contextBudget?: ContextBudgetTelemetry;
+}): Promise<void> {
+  if (input.updates.length === 0) return;
+
+  await db.transaction(async (tx) => {
+    for (const update of input.updates) {
+      const mergedUsage = buildStepUsage(update.usage, input.contextBudget);
+      const setValues: Record<string, unknown> = {};
+      if (update.requestHash !== null) {
+        setValues.requestHash = update.requestHash;
+      }
+      if (mergedUsage !== null) {
+        setValues.usage = sql`coalesce(${agentSteps.usage}, '{}'::jsonb) || ${JSON.stringify(mergedUsage)}::jsonb`;
+      }
+      if (update.processorCorrections !== undefined) {
+        setValues.responseContent = sql`jsonb_set(coalesce(${agentSteps.responseContent}, '{}'::jsonb), '{processorCorrections}', ${JSON.stringify(update.processorCorrections)}::jsonb, true)`;
+      }
+      if (Object.keys(setValues).length === 0) continue;
+
+      await tx
+        .update(agentSteps)
+        .set(setValues)
+        .where(and(eq(agentSteps.runId, input.runId), eq(agentSteps.turnIndex, update.turnIndex)));
     }
   });
 }

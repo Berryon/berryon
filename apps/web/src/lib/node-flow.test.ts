@@ -769,13 +769,35 @@ test("GN10: terminal updates clear cancel markers and keep earlier owner results
   const failed = applyNodeFlowTask(queued, run.id, {
     ...queuedTask,
     status: "failed",
-    errorMessage: "provider timeout",
+    errorMessage: "raw upstream: 仅收输入费 timeout",
     errorCode: "provider_timeout",
   });
   const failedRun = getNodeFlowRun(failed, "image")!;
-  assert.equal(failedRun.error, "provider timeout");
+  assert.equal(failedRun.error, "The request timed out. Please try again later.");
+  assert.doesNotMatch(failedRun.error ?? "", /仅收输入费/);
   assert.equal(failedRun.errorCode, "provider_timeout");
   assert.equal("cancelRequestedAt" in failedRun, false);
+  const failedPolicy = applyNodeFlowTask(queued, run.id, {
+    ...queuedTask,
+    status: "failed",
+    errorMessage:
+      "你的请求未通过内容安全审核，请调整提示词或输入素材后重试。（上游收取已审核输入费用、本次仅收输入费不收输出费）",
+    errorCode: "PROVIDER_CONTENT_POLICY",
+  });
+  assert.equal(
+    getNodeFlowRun(failedPolicy, "image")?.error,
+    "The model service declined this request during content review. Check the description and reference images.",
+  );
+  const failedOpaque = applyNodeFlowTask(queued, run.id, {
+    ...queuedTask,
+    status: "failed",
+    errorMessage: "APIMart internal stack trace",
+    errorCode: "provider_failed",
+  });
+  assert.equal(
+    getNodeFlowRun(failedOpaque, "image")?.error,
+    "Generation failed. Please try again later.",
+  );
   const failedOwner = failed.nodes.find((node) => node.id === "image")!;
   assert.deepEqual([failedOwner.media, failedOwner.origin], [owner.media, owner.origin]);
   assert.equal(nodeFlowDocumentSchema.safeParse(failed).success, true);

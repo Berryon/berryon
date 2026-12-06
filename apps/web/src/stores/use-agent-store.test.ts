@@ -566,3 +566,37 @@ test("canvas onboarding waits for the current project's history, including an em
   store.setActiveProject("another-project");
   assert.equal(useAgentStore.getState().historyHydratedProjectId, null);
 });
+
+test("useAgentStore stores, updates, and clears errorCode on generation_task segments", () => {
+  resetAgentStore();
+  useAgentStore.getState().addMessage("assistant", "Working on it.");
+  useAgentStore.getState().addGenerationTaskToLastAssistant({
+    taskId: "task-err-1",
+    mediaType: "image",
+    status: "queued",
+  });
+
+  useAgentStore.getState().updateGenerationTaskByTaskId("task-err-1", {
+    status: "failed",
+    errorCode: "PROVIDER_CONTENT_POLICY",
+    error: "Declined by content review",
+  });
+  let segment = useAgentStore.getState().chatHistory[0]?.segments[1];
+  assert.equal(segment?.type, "generation_task");
+  if (segment?.type === "generation_task") {
+    assert.equal(segment.errorCode, "PROVIDER_CONTENT_POLICY");
+    assert.equal(segment.error, "Declined by content review");
+  }
+
+  useAgentStore.getState().updateGenerationTaskByTaskId("task-err-1", {
+    status: "succeeded",
+    results: [],
+    error: undefined,
+    errorCode: undefined,
+  });
+  segment = useAgentStore.getState().chatHistory[0]?.segments[1];
+  if (segment?.type === "generation_task") {
+    assert.equal(segment.errorCode, undefined);
+    assert.equal(segment.error, undefined);
+  }
+});

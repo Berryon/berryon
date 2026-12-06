@@ -112,3 +112,95 @@ test("review events stay filtered and review URLs in breadcrumbs stay sanitized"
   await new Promise(setImmediate);
   assert.equal(h.captured.length, 0);
 });
+
+test("denies Google Identity Services script URLs without blocking app scripts", async () => {
+  const h = createHarness();
+  await h.api.initSentry();
+  const denyUrls = h.options()?.denyUrls;
+  assert.ok(Array.isArray(denyUrls) && denyUrls.length > 0);
+  const matchesDeny = (url: string) =>
+    denyUrls.some((pattern) =>
+      typeof pattern === "string" ? url.includes(pattern) : pattern.test(url),
+    );
+  assert.equal(matchesDeny("https://accounts.google.com/gsi/client"), true);
+  assert.equal(matchesDeny("http://accounts.google.com/gsi/iframe/select"), true);
+  assert.equal(matchesDeny("https://berryon.ai/assets/app.js"), false);
+});
+
+test("drops untagged AbortError cancellations while retaining tagged, TimeoutError, and TypeError events", async () => {
+  const h = createHarness();
+  await h.api.initSentry();
+  const beforeSend = h.options()?.beforeSend;
+  assert.ok(beforeSend);
+
+  assert.equal(
+    beforeSend(
+      {
+        type: undefined,
+        exception: { values: [{ type: "AbortError", value: "The user aborted a request." }] },
+      },
+      {},
+    ),
+    null,
+  );
+  assert.equal(
+    beforeSend(
+      {
+        type: undefined,
+        tags: {},
+        exception: {
+          values: [{ type: "DOMException", value: "AbortError: signal is aborted without reason" }],
+        },
+      },
+      {},
+    ),
+    null,
+  );
+
+  const taggedAbort = {
+    type: undefined,
+    tags: { flow: "upload" },
+    exception: { values: [{ type: "AbortError", value: "The user aborted a request." }] },
+  };
+  assert.equal(beforeSend(taggedAbort, {}), taggedAbort);
+
+  const reactBoundaryAbort = {
+    type: undefined,
+    contexts: { react: { componentStack: "in CanvasApp" } },
+    exception: { values: [{ type: "AbortError", value: "The user aborted a request." }] },
+  };
+  assert.equal(beforeSend(reactBoundaryAbort, {}), reactBoundaryAbort);
+
+  const tldrawBoundaryAbort = {
+    type: undefined,
+    contexts: { tldraw: { surface: "shape" } },
+    exception: { values: [{ type: "AbortError", value: "The user aborted a request." }] },
+  };
+  assert.equal(beforeSend(tldrawBoundaryAbort, {}), tldrawBoundaryAbort);
+
+  const handledAbort = {
+    type: undefined,
+    exception: {
+      values: [
+        {
+          type: "AbortError",
+          value: "The user aborted a request.",
+          mechanism: { type: "generic", handled: true },
+        },
+      ],
+    },
+  };
+  assert.equal(beforeSend(handledAbort, {}), handledAbort);
+
+  const timeoutEvent = {
+    type: undefined,
+    exception: { values: [{ type: "TimeoutError", value: "TimeoutError: signal timed out" }] },
+  };
+  assert.equal(beforeSend(timeoutEvent, {}), timeoutEvent);
+
+  const typeErrorEvent = {
+    type: undefined,
+    exception: { values: [{ type: "TypeError", value: "Cannot read properties of undefined" }] },
+  };
+  assert.equal(beforeSend(typeErrorEvent, {}), typeErrorEvent);
+});

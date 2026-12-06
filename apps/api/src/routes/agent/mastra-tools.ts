@@ -473,6 +473,10 @@ export function buildMastraTools(input: {
               throw error;
             } finally {
               record.status.durationMs = performance.now() - startedAt;
+              const clearanceWaitMs = input.emitCtx.clearanceWaitByToolCallId?.get(toolCallId);
+              if (clearanceWaitMs !== undefined) {
+                record.clearanceWaitMs = clearanceWaitMs;
+              }
               await emitStatus();
             }
           },

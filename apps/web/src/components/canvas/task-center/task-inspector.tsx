@@ -169,6 +169,8 @@ export function TaskInspector({
         contentPolicy: t("errors.generation.contentPolicy"),
         outputPolicy: t("errors.generation.outputPolicy"),
         deliveryTimeout: t("rail.deliveryTimeout"),
+        cancelled: t("rail.taskResults.cancelled"),
+        failed: t("errors.generation.failed"),
       })
     : "";
   const canRetry = task?.status === "failed" || task?.status === "cancelled";

@@ -1,13 +1,146 @@
 import { i18n } from "@/i18n";
+import { canvasErrors as enCanvasErrors } from "@/locales/en/canvas-errors";
+import { nodeFlow as enNodeFlow } from "@/locales/en/node-flow";
+
+type GenerationErrorKey = keyof typeof enCanvasErrors.generation;
+export type NodeFlowErrorSubKey = keyof typeof enNodeFlow.errors;
+
+const DOMAIN_ERROR_KEY_BY_CODE: Readonly<Record<string, GenerationErrorKey>> = {
+  generation_input_preparation_failed: "generation_input_preparation_failed",
+  generation_attempt_preparation_failed: "generation_attempt_preparation_failed",
+  generation_lane_admission_failed: "generation_lane_admission_failed",
+  generation_start_failed: "generation_start_failed",
+  provider_content_policy: "contentPolicy",
+  content_policy_violation: "contentPolicy",
+  generation_output_blocked: "outputPolicy",
+  generation_content_blocked: "contentBlocked",
+  generation_delivery_timeout: "deliveryTimeout",
+  timeout: "timeout",
+  provider_timeout: "timeout",
+  provider_cancelled: "cancelled",
+  task_cancelled: "cancelled",
+  decompose_no_subject: "decomposeNoSubject",
+  decompose_inpaint_failed: "decomposeFailed",
+  decompose_failed: "decomposeFailed",
+  invalid_image_url: "invalidImageUrl",
+  active_generation_limit_reached: "activeLimit",
+  insufficient_credits: "insufficientCredits",
+  rate_limited: "rateLimited",
+  service_unavailable: "serviceUnavailable",
+  generation_output_moderation_unavailable: "serviceUnavailable",
+  output_moderation_unavailable: "serviceUnavailable",
+};
+
+const NODE_FLOW_ERROR_SUBKEY_BY_CODE: Readonly<Record<string, NodeFlowErrorSubKey>> = {
+  provider_content_policy: "contentPolicy",
+  content_policy_violation: "contentPolicy",
+  generation_output_blocked: "outputPolicy",
+  generation_content_blocked: "contentBlocked",
+  generation_delivery_timeout: "deliveryTimeout",
+  timeout: "timeout",
+  provider_timeout: "timeout",
+  provider_cancelled: "cancelled",
+  task_cancelled: "cancelled",
+  rate_limited: "rateLimited",
+  service_unavailable: "serviceUnavailable",
+  generation_output_moderation_unavailable: "serviceUnavailable",
+  output_moderation_unavailable: "serviceUnavailable",
+  generation_lane_admission_failed: "serviceUnavailable",
+  insufficient_credits: "insufficientCredits",
+  active_generation_limit_reached: "activeLimit",
+};
+
+function normalizeErrorCode(errorCode: string | null | undefined): string | undefined {
+  const normalized = errorCode?.trim().toLowerCase();
+  return normalized || undefined;
+}
+
+export interface GenerationErrorCopyOverrides {
+  contentPolicy?: string;
+  outputPolicy?: string;
+  deliveryTimeout?: string;
+  cancelled?: string;
+  fallback?: string;
+  translate?: (canvasSubKey: string, defaultValue: string) => string;
+}
 
 export function getGenerationPreparationErrorMessage(code: string | null) {
-  switch (code) {
+  switch (normalizeErrorCode(code)) {
     case "generation_input_preparation_failed":
     case "generation_attempt_preparation_failed":
     case "generation_lane_admission_failed":
-    case "generation_start_failed":
-      return i18n.t(`canvas:errors.generation.${code}`);
+    case "generation_start_failed": {
+      const normalizedCode = normalizeErrorCode(code)! as
+        | "generation_input_preparation_failed"
+        | "generation_attempt_preparation_failed"
+        | "generation_lane_admission_failed"
+        | "generation_start_failed";
+      return i18n.t(`canvas:errors.generation.${normalizedCode}`, {
+        defaultValue: enCanvasErrors.generation[normalizedCode],
+      });
+    }
     default:
       return undefined;
   }
+}
+
+function getOverrideForKey(
+  key: GenerationErrorKey,
+  overrides?: GenerationErrorCopyOverrides,
+): string | undefined {
+  if (!overrides) return undefined;
+  switch (key) {
+    case "contentPolicy":
+      return overrides.contentPolicy;
+    case "outputPolicy":
+      return overrides.outputPolicy;
+    case "deliveryTimeout":
+      return overrides.deliveryTimeout;
+    case "cancelled":
+      return overrides.cancelled;
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * Closed C-end UI error resolver mapping domain errorCode values to localized copy.
+ * Never reads or returns raw upstream error messages.
+ */
+export function resolveGenerationErrorMessage(
+  errorCode: string | null | undefined,
+  overrides?: GenerationErrorCopyOverrides,
+): string | undefined {
+  const normalizedCode = normalizeErrorCode(errorCode);
+  const key = normalizedCode ? DOMAIN_ERROR_KEY_BY_CODE[normalizedCode] : undefined;
+  if (!key) {
+    return overrides?.fallback;
+  }
+  const override = getOverrideForKey(key, overrides);
+  if (override) {
+    return override;
+  }
+  const defaultValue = enCanvasErrors.generation[key];
+  if (overrides?.translate) {
+    return overrides.translate(`errors.generation.${key}`, defaultValue);
+  }
+  return i18n.t(`canvas:errors.generation.${key}`, { defaultValue });
+}
+
+export function getNodeFlowErrorSubKey(errorCode: string | null | undefined): NodeFlowErrorSubKey {
+  const normalizedCode = normalizeErrorCode(errorCode);
+  return (normalizedCode ? NODE_FLOW_ERROR_SUBKEY_BY_CODE[normalizedCode] : undefined) ?? "failed";
+}
+
+export function getNodeFlowErrorKey(
+  errorCode: string | null | undefined,
+): `errors.${NodeFlowErrorSubKey}` {
+  return `errors.${getNodeFlowErrorSubKey(errorCode)}`;
+}
+
+export function resolveNodeFlowErrorMessage(errorCode: string | null | undefined): string {
+  const subKey = getNodeFlowErrorSubKey(errorCode);
+  return i18n.t(`nodeFlow:errors.${subKey}`, {
+    defaultValue: enNodeFlow.errors[subKey],
+  });
 }

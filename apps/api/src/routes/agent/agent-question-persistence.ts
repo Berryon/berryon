@@ -418,26 +418,39 @@ async function changeQuestion(
       }
       return { ...stored, context: change.context ?? stored.context };
     }
-    const updates: Partial<typeof agentRunQuestions.$inferInsert> = { updatedAt: new Date() };
-    if (change.kind !== "cancel" && change.context) updates.context = change.context;
+    const now = new Date();
+    if (change.kind === "cancel") {
+      const cancelled = await cancelPendingQuestionInTx(tx, {
+        run,
+        questionId: question.id,
+        assistantMessageId: stored.assistantMessageId,
+        assistantSegments: stored.assistantSegments,
+        now,
+      });
+      return {
+        ...stored,
+        runStatus: "cancelled",
+        question: cancelled.question,
+        assistantSegments: cancelled.assistantSegments,
+        context: executionContext(cancelled.entry.context),
+        needsContinuation: cancelled.entry.needsContinuation,
+        updatedAt: cancelled.entry.updatedAt,
+      };
+    }
+    // Refresh keeps updatedAt anchored to when the question became pending so the 24h TTL still fires.
+    const updates: Partial<typeof agentRunQuestions.$inferInsert> = {};
+    if (change.context) updates.context = change.context;
     let runStatus = run.status as AgentRunStatus;
-    switch (change.kind) {
-      case "answer":
-        if (answer === null) throw new AgentQuestionConflict();
-        await admitAgentTurn(tx, scope.userId, "answer");
-        updates.answer = answer;
-        updates.status = "answered";
-        updates.needsContinuation = true;
-        runStatus = "running";
-        break;
-      case "cancel":
-        updates.status = "cancelled";
-        runStatus = "cancelled";
-        await deleteMastraQuestionCheckpoint(scope.runId, tx);
-        break;
-      case "refresh":
-        updates.question = change.question;
-        break;
+    if (change.kind === "answer") {
+      if (answer === null) throw new AgentQuestionConflict();
+      await admitAgentTurn(tx, scope.userId, "answer");
+      updates.answer = answer;
+      updates.status = "answered";
+      updates.needsContinuation = true;
+      updates.updatedAt = now;
+      runStatus = "running";
+    } else {
+      updates.question = change.question;
     }
     const [entry] = await tx
       .update(agentRunQuestions)
@@ -454,10 +467,12 @@ async function changeQuestion(
       .update(agentMessages)
       .set({ content: assistantSegments })
       .where(eq(agentMessages.id, stored.assistantMessageId));
-    await tx
-      .update(agentRuns)
-      .set({ status: runStatus, updatedAt: new Date() })
-      .where(eq(agentRuns.id, run.id));
+    if (change.kind === "answer") {
+      await tx
+        .update(agentRuns)
+        .set({ status: runStatus, updatedAt: now })
+        .where(eq(agentRuns.id, run.id));
+    }
     await tx.insert(agentEvents).values({
       runId: run.id,
       userId: run.userId,
@@ -475,6 +490,137 @@ async function changeQuestion(
       updatedAt: entry.updatedAt,
     };
   });
+}
+
+async function cancelPendingQuestionInTx(
+  tx: Tx,
+  input: {
+    run: typeof agentRuns.$inferSelect;
+    questionId: string;
+    assistantMessageId: string | null;
+    assistantSegments: AgentMessageSegment[] | null;
+    now: Date;
+  },
+) {
+  const [entry] = await tx
+    .update(agentRunQuestions)
+    .set({
+      status: "cancelled",
+      answer: null,
+      needsContinuation: false,
+      updatedAt: input.now,
+    })
+    .where(and(eq(agentRunQuestions.id, input.questionId), eq(agentRunQuestions.status, "pending")))
+    .returning();
+  if (!entry) throw new AgentQuestionConflict();
+  const updatedQuestion = serializeQuestion(entry);
+  await deleteMastraQuestionCheckpoint(input.run.id, tx);
+  let assistantSegments = input.assistantSegments ?? [];
+  if (input.assistantMessageId) {
+    assistantSegments = assistantSegments.map((segment) =>
+      segment.type === "question" && segment.question.id === updatedQuestion.id
+        ? { ...segment, question: updatedQuestion }
+        : segment,
+    );
+    await tx
+      .update(agentMessages)
+      .set({ content: assistantSegments })
+      .where(eq(agentMessages.id, input.assistantMessageId));
+  }
+  await tx
+    .update(agentRuns)
+    .set({ status: "cancelled", acceptsSteering: false, updatedAt: input.now })
+    .where(eq(agentRuns.id, input.run.id));
+  if (input.assistantMessageId) {
+    await tx.insert(agentEvents).values({
+      runId: input.run.id,
+      userId: input.run.userId,
+      projectId: input.run.projectId,
+      type: "question",
+      payload: {
+        question: updatedQuestion,
+        assistantMessageId: input.assistantMessageId,
+      },
+    });
+  }
+  return { entry, question: updatedQuestion, assistantSegments };
+}
+
+/**
+ * Atomically cancels all awaiting_input runs and pending questions for (userId, projectId).
+ * Caller must hold any user-level quota advisory lock before locking agent_runs rows to avoid lock inversion.
+ */
+export async function supersedeProjectPendingQuestionsTx(
+  tx: Tx,
+  input: { userId: string; projectId: string; now: Date },
+): Promise<Array<{ projectId: string; runId: string; questionId: string; status: "cancelled" }>> {
+  const awaitingRuns = await tx
+    .select()
+    .from(agentRuns)
+    .where(
+      and(
+        eq(agentRuns.userId, input.userId),
+        eq(agentRuns.projectId, input.projectId),
+        eq(agentRuns.status, "awaiting_input"),
+      ),
+    )
+    .orderBy(asc(agentRuns.createdAt), asc(agentRuns.id))
+    .for("update");
+
+  if (awaitingRuns.length === 0) return [];
+
+  const superseded: Array<{
+    projectId: string;
+    runId: string;
+    questionId: string;
+    status: "cancelled";
+  }> = [];
+
+  for (const run of awaitingRuns) {
+    const pendingQuestions = await tx
+      .select()
+      .from(agentRunQuestions)
+      .where(and(eq(agentRunQuestions.runId, run.id), eq(agentRunQuestions.status, "pending")))
+      .orderBy(asc(agentRunQuestions.id))
+      .for("update");
+
+    if (pendingQuestions.length === 0) {
+      await deleteMastraQuestionCheckpoint(run.id, tx);
+      await tx
+        .update(agentRuns)
+        .set({ status: "cancelled", acceptsSteering: false, updatedAt: input.now })
+        .where(eq(agentRuns.id, run.id));
+      continue;
+    }
+
+    let assistantSegments: AgentMessageSegment[] | null = null;
+    if (run.assistantMessageId) {
+      const [message] = await tx
+        .select({ content: agentMessages.content })
+        .from(agentMessages)
+        .where(eq(agentMessages.id, run.assistantMessageId));
+      assistantSegments = message?.content ?? null;
+    }
+
+    for (const entry of pendingQuestions) {
+      const cancelled = await cancelPendingQuestionInTx(tx, {
+        run,
+        questionId: entry.id,
+        assistantMessageId: assistantSegments ? run.assistantMessageId : null,
+        assistantSegments,
+        now: input.now,
+      });
+      assistantSegments = cancelled.assistantSegments;
+      superseded.push({
+        projectId: run.projectId,
+        runId: run.id,
+        questionId: cancelled.question.id,
+        status: "cancelled",
+      });
+    }
+  }
+
+  return superseded;
 }
 
 export async function answerAgentQuestion(

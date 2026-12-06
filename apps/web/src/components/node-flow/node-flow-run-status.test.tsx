@@ -9,6 +9,7 @@ const { cleanup, render } = await import("@testing-library/react");
 const { I18nextProvider } = await import("react-i18next");
 const i18next = await import("i18next");
 const { nodeFlow: nodeFlowEn } = await import("@/locales/en/node-flow");
+const { nodeFlow: nodeFlowZh } = await import("@/locales/zh-CN/node-flow");
 const { NodeFlowRunStatus } = await import("./node-flow-run-status");
 
 const i18n = i18next.createInstance();
@@ -16,7 +17,10 @@ await i18n.init({
   lng: "en",
   fallbackLng: "en",
   defaultNS: "nodeFlow",
-  resources: { en: { nodeFlow: nodeFlowEn } },
+  resources: {
+    en: { nodeFlow: nodeFlowEn },
+    "zh-CN": { nodeFlow: nodeFlowZh },
+  },
 });
 
 function lifecycle(overrides: Partial<NodeFlowRunLifecycle> = {}): NodeFlowRunLifecycle {
@@ -127,22 +131,44 @@ test("cancelling chip exposes the pending cancel and stops the shimmer", () => {
   assert.equal(chip.querySelector(".text-shimmer"), null);
 });
 
-test("failed chip shows failure copy and keeps error detail in the title", () => {
-  const error = "The provider rejected the request.";
-  const { container } = renderStatus({
+test("failed chip shows failure copy and resolves localized tooltip from errorCode without leaking raw error", async () => {
+  await i18n.changeLanguage("en");
+  const { container, rerender } = renderStatus({
     kind: "failed",
     labelKey: "status.failed",
     active: false,
     canCancel: false,
     canRetry: true,
-    error,
-    errorCode: "provider_rejected",
+    error: "仅收输入费 raw APIMart upstream trace",
+    errorCode: "PROVIDER_CONTENT_POLICY",
   });
   const chip = statusChip(container);
   assert.equal(chip.getAttribute("data-run-status"), "failed");
   assert.equal(chip.textContent, nodeFlowEn.status.failed);
-  assert.equal(chip.getAttribute("title"), error);
+  assert.equal(chip.getAttribute("title"), nodeFlowEn.errors.contentPolicy);
+  assert.doesNotMatch(chip.getAttribute("title") ?? "", /仅收输入费/);
   assert.equal(chip.querySelector(".text-shimmer"), null);
+
+  await i18n.changeLanguage("zh-CN");
+  rerender(
+    React.createElement(
+      I18nextProvider,
+      { i18n },
+      React.createElement(NodeFlowRunStatus, {
+        lifecycle: lifecycle({
+          kind: "failed",
+          labelKey: "status.failed",
+          active: false,
+          canCancel: false,
+          canRetry: true,
+          error: "raw provider detail",
+          errorCode: "provider_rejected",
+        }),
+      }),
+    ),
+  );
+  assert.equal(statusChip(container).getAttribute("title"), nodeFlowZh.errors.failed);
+  await i18n.changeLanguage("en");
 });
 
 test("an empty-result failure stays retryable in the chip", () => {

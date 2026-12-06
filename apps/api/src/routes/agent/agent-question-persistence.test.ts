@@ -1,5 +1,6 @@
+import { randomUUID } from "node:crypto";
 import type { AgentQuestionPrompt } from "@repo/shared";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { db } from "../../db";
 import {
@@ -10,6 +11,7 @@ import {
   mastraWorkflowSnapshots,
 } from "../../db/schema";
 import { agentChatRateLimit } from "../../lib/agent-chat-rate-limit";
+import { type RealtimeEvent, subscribeProjectEvents } from "../../lib/realtime-bus";
 import { createTestProject, createTestUser } from "../../test/setup";
 import type { AgentQuestionRuntimeContext } from "./agent-question-context";
 import {
@@ -28,6 +30,8 @@ import {
   withQuestionContinuation,
 } from "./agent-question-persistence";
 import { failAgentRun, finalizeAgentRun, startAgentRun } from "./agent-run-persistence";
+import { createAgentSteeringController } from "./agent-steering-controller";
+import { acceptAgentSteering } from "./agent-steering-persistence";
 import { getMastraQuestionStorage } from "./mastra-question-storage";
 import { recoverAgentQuestions } from "./question-continuation";
 
@@ -483,5 +487,280 @@ describe("durable agent questions", () => {
       }),
     );
     await expect(listStalePendingQuestions()).resolves.toEqual([]);
+  });
+
+  it("preserves updatedAt when refreshing a pending question so the 24h TTL still expires", async () => {
+    const { scope, context } = await createRun();
+    const original: Extract<AgentQuestionPrompt, { kind: "image" }> = {
+      kind: "image",
+      prompt: "Which image?",
+      candidates: [{ id: "img-a", label: "First", url: "https://cdn.example.com/a.png" }],
+    };
+    const refreshedPrompt: typeof original = {
+      ...original,
+      candidates: [{ id: "img-b", label: "Second", url: "https://cdn.example.com/b.png" }],
+    };
+    const { question } = await suspendAgentQuestion({
+      ...scope,
+      context,
+      toolCallId: "ask-refresh-ttl",
+      question: original,
+      assistantSegments: [],
+    });
+    const questionScope = { ...scope, questionId: question.id };
+    const [aged] = await db
+      .update(agentRunQuestions)
+      .set({ updatedAt: sql`now() - interval '25 hours'` })
+      .where(eq(agentRunQuestions.id, question.id))
+      .returning({ updatedAt: agentRunQuestions.updatedAt });
+
+    const refreshed = await refreshAgentQuestion({
+      ...questionScope,
+      expectedPrompt: original,
+      question: refreshedPrompt,
+      context,
+      expectedCanvasRevision: 0,
+    });
+    expect(refreshed.question.question).toEqual(refreshedPrompt);
+    expect(refreshed.updatedAt.getTime()).toBe(aged.updatedAt.getTime());
+    await expect(listStalePendingQuestions()).resolves.toEqual([questionScope]);
+
+    await recoverAgentQuestions();
+
+    expect((await getAgentQuestion(questionScope))?.question.status).toBe("cancelled");
+    const [run] = await db
+      .select({ status: agentRuns.status })
+      .from(agentRuns)
+      .where(eq(agentRuns.id, scope.runId));
+    expect(run.status).toBe("cancelled");
+  });
+
+  it("atomically supersedes pending questions for the same project/user when startAgentRun creates a new run", async () => {
+    const { scope, assistantMessageId } = await createQuestion();
+    await db.insert(mastraWorkflowSnapshots).values(
+      ["agentic-loop", "executionWorkflow"].map((workflowName) => ({
+        workflowName,
+        runId: scope.runId,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        snapshot: { status: "suspended" },
+      })),
+    );
+    const realtimeEvents: RealtimeEvent[] = [];
+    const unsubscribe = subscribeProjectEvents(scope.projectId, (event) => {
+      realtimeEvents.push(event);
+    });
+    try {
+      const nextRun = await startAgentRun({
+        projectId: scope.projectId,
+        userId: scope.userId,
+        model: "test",
+        clientSubmissionId: randomUUID(),
+        selectedSkillId: null,
+        userMessage: { text: "New message", content: [{ type: "text", content: "New message" }] },
+      });
+      expect(nextRun.duplicate).toBe(false);
+
+      const superseded = await getAgentQuestion(scope);
+      expect(superseded?.question.status).toBe("cancelled");
+      expect(superseded?.needsContinuation).toBe(false);
+      expect(superseded?.runStatus).toBe("cancelled");
+
+      const [priorRun] = await db
+        .select({ status: agentRuns.status, acceptsSteering: agentRuns.acceptsSteering })
+        .from(agentRuns)
+        .where(eq(agentRuns.id, scope.runId));
+      expect(priorRun).toEqual({ status: "cancelled", acceptsSteering: false });
+
+      const checkpoints = await db
+        .select({ runId: mastraWorkflowSnapshots.runId })
+        .from(mastraWorkflowSnapshots)
+        .where(eq(mastraWorkflowSnapshots.runId, scope.runId));
+      expect(checkpoints).toEqual([]);
+
+      const [message] = await db
+        .select({ content: agentMessages.content })
+        .from(agentMessages)
+        .where(eq(agentMessages.id, assistantMessageId));
+      expect(message.content).toEqual([
+        expect.objectContaining({
+          type: "question",
+          question: expect.objectContaining({ id: scope.questionId, status: "cancelled" }),
+        }),
+      ]);
+
+      const events = await db
+        .select({ type: agentEvents.type, payload: agentEvents.payload })
+        .from(agentEvents)
+        .where(and(eq(agentEvents.runId, scope.runId), eq(agentEvents.type, "question")));
+      expect(events).toContainEqual({
+        type: "question",
+        payload: {
+          question: expect.objectContaining({ id: scope.questionId, status: "cancelled" }),
+          assistantMessageId,
+        },
+      });
+
+      expect(realtimeEvents).toEqual([
+        {
+          kind: "agent_question",
+          projectId: scope.projectId,
+          runId: scope.runId,
+          questionId: scope.questionId,
+          status: "cancelled",
+        },
+      ]);
+
+      await expect(
+        answerAgentQuestion({ ...scope, answer: "Large", expectedPrompt: prompt }),
+      ).rejects.toBeInstanceOf(AgentQuestionConflict);
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it("does not supersede questions on duplicate submissions, steering, foreign scopes, rate limits, or rolled-back starts", async () => {
+    const first = await createQuestion();
+    const otherProject = await createTestProject(first.scope.userId);
+    const otherUser = await createTestUser();
+    const otherUserProject = await createTestProject(otherUser.id);
+
+    const siblingSubmissionId = randomUUID();
+    const secondRun = await startAgentRun({
+      projectId: otherProject.id,
+      userId: first.scope.userId,
+      model: "test",
+      clientSubmissionId: siblingSubmissionId,
+      selectedSkillId: null,
+      userMessage: { text: "Other project", content: [{ type: "text", content: "Other project" }] },
+    });
+    await startAgentRun({
+      projectId: otherUserProject.id,
+      userId: otherUser.id,
+      model: "test",
+      selectedSkillId: null,
+      userMessage: { text: "Other user", content: [{ type: "text", content: "Other user" }] },
+    });
+    expect((await getAgentQuestion(first.scope))?.question.status).toBe("pending");
+
+    // Same-run steering and duplicate clientSubmissionId retries must leave pending questions untouched.
+    await createAgentSteeringController({
+      runId: secondRun.runId,
+      projectId: otherProject.id,
+      userId: first.scope.userId,
+    }).open();
+    const steerSubmissionId = randomUUID();
+    await acceptAgentSteering({
+      runId: secondRun.runId,
+      projectId: otherProject.id,
+      userId: first.scope.userId,
+      clientSubmissionId: steerSubmissionId,
+      content: [{ type: "text", content: "Steer" }],
+      persistedContent: [{ type: "text", content: "Steer" }],
+      message: "Steer",
+      referenceImages: [],
+      canvasContext: {
+        shapes: [],
+        selectedShapeIds: [],
+        viewportBounds: { x: 0, y: 0, w: 1, h: 1 },
+      },
+    });
+    await expect(
+      startAgentRun({
+        projectId: otherProject.id,
+        userId: first.scope.userId,
+        model: "test",
+        clientSubmissionId: siblingSubmissionId,
+        selectedSkillId: null,
+        userMessage: { text: "Retry", content: [{ type: "text", content: "Retry" }] },
+      }),
+    ).resolves.toMatchObject({ runId: secondRun.runId, duplicate: true });
+
+    // A rolled-back run start must neither cancel the pending question nor emit realtime events.
+    const realtimeEvents: RealtimeEvent[] = [];
+    const unsubscribe = subscribeProjectEvents(first.scope.projectId, (event) => {
+      realtimeEvents.push(event);
+    });
+    try {
+      await expect(
+        startAgentRun({
+          projectId: first.scope.projectId,
+          userId: first.scope.userId,
+          model: "test",
+          selectedSkillId: null,
+          userMessage: { text: "Fail tx", content: [{ type: "text", content: "Fail tx" }] },
+          onCreated: async () => {
+            throw new Error("abort startAgentRun");
+          },
+        }),
+      ).rejects.toThrow("abort startAgentRun");
+      expect((await getAgentQuestion(first.scope))?.question.status).toBe("pending");
+      expect(realtimeEvents).toEqual([]);
+
+      // Rate-limited turns must fail before superseding the active pending question.
+      await db.execute(sql`insert into agent_runs (user_id, project_id)
+        select ${first.scope.userId}, ${first.scope.projectId} from generate_series(1,28)`);
+      await expect(
+        startAgentRun({
+          projectId: first.scope.projectId,
+          userId: first.scope.userId,
+          model: "test",
+          selectedSkillId: null,
+          userMessage: {
+            text: "Rate limited",
+            content: [{ type: "text", content: "Rate limited" }],
+          },
+        }),
+      ).rejects.toThrow("Too many requests");
+      expect((await getAgentQuestion(first.scope))?.question.status).toBe("pending");
+      expect(realtimeEvents).toEqual([]);
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it("defensively cancels dangling awaiting_input runs without pending question rows and serializes against answerAgentQuestion", async () => {
+    const user = await createTestUser();
+    const project = await createTestProject(user.id);
+    const [danglingRun] = await db
+      .insert(agentRuns)
+      .values({ userId: user.id, projectId: project.id, status: "awaiting_input", model: "test" })
+      .returning({ id: agentRuns.id });
+
+    await startAgentRun({
+      projectId: project.id,
+      userId: user.id,
+      model: "test",
+      selectedSkillId: null,
+      userMessage: { text: "Recover", content: [{ type: "text", content: "Recover" }] },
+    });
+    const [updatedDangling] = await db
+      .select({ status: agentRuns.status, acceptsSteering: agentRuns.acceptsSteering })
+      .from(agentRuns)
+      .where(eq(agentRuns.id, danglingRun.id));
+    expect(updatedDangling).toEqual({ status: "cancelled", acceptsSteering: false });
+
+    // Racing startAgentRun against answerAgentQuestion serializes cleanly under lockAgentChatQuota.
+    const pending = await createQuestion();
+    const [answerOutcome, startOutcome] = await Promise.allSettled([
+      answerAgentQuestion({ ...pending.scope, answer: "Large", expectedPrompt: prompt }),
+      startAgentRun({
+        projectId: pending.scope.projectId,
+        userId: pending.scope.userId,
+        model: "test",
+        selectedSkillId: null,
+        userMessage: { text: "Race", content: [{ type: "text", content: "Race" }] },
+      }),
+    ]);
+    expect(startOutcome.status).toBe("fulfilled");
+    const finalQuestion = await getAgentQuestion(pending.scope);
+    if (answerOutcome.status === "fulfilled") {
+      expect(finalQuestion?.question.status).toBe("answered");
+      expect(finalQuestion?.runStatus).toBe("running");
+    } else {
+      expect(answerOutcome.reason).toBeInstanceOf(AgentQuestionConflict);
+      expect(finalQuestion?.question.status).toBe("cancelled");
+      expect(finalQuestion?.runStatus).toBe("cancelled");
+    }
   });
 });

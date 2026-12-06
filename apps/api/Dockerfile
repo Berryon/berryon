@@ -34,6 +34,11 @@ RUN pnpm install --frozen-lockfile --filter "@repo/api..."
 
 COPY . .
 
+ARG SENTRY_RELEASE=""
+ARG GIT_COMMIT_SHA=""
+ARG ZEABUR_GIT_COMMIT_SHA=""
+ENV SENTRY_RELEASE=${SENTRY_RELEASE:-${GIT_COMMIT_SHA:-${ZEABUR_GIT_COMMIT_SHA}}}
+
 EXPOSE 3000
 
 CMD ["sh", "-c", "pnpm --filter @repo/api db:migrate && exec pnpm --filter @repo/api start"]
