@@ -11,6 +11,7 @@ import type { ComponentType, SVGProps } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEditor } from "tldraw";
+import { env } from "@/env";
 import {
   getCurrentPageShapeCount,
   hasCanvasAgentActivity,
@@ -182,28 +183,30 @@ export function CanvasEmptyState({ projectId, hydrated, suppressed }: CanvasEmpt
           />
         </div>
 
-        <a
-          href={getFeatureGuideUrl("empty_canvas")}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-4 flex items-center gap-3 rounded-2xl border border-border/70 bg-popover/68 px-4 py-3 text-left backdrop-blur-md transition-colors hover:border-foreground/20 hover:bg-popover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-background/65 text-foreground">
-            <PaletteIcon className="h-[18px] w-[18px]" aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold text-foreground">
-              {t("emptyState.brandKitGuide.title")}
+        {!env.VITE_SELF_HOST_MODE ? (
+          <a
+            href={getFeatureGuideUrl("empty_canvas")}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 flex items-center gap-3 rounded-2xl border border-border/70 bg-popover/68 px-4 py-3 text-left backdrop-blur-md transition-colors hover:border-foreground/20 hover:bg-popover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-background/65 text-foreground">
+              <PaletteIcon className="h-[18px] w-[18px]" aria-hidden="true" />
             </span>
-            <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
-              {t("emptyState.brandKitGuide.description")}
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-foreground">
+                {t("emptyState.brandKitGuide.title")}
+              </span>
+              <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
+                {t("emptyState.brandKitGuide.description")}
+              </span>
             </span>
-          </span>
-          <span className="hidden shrink-0 items-center gap-1 text-xs font-medium text-foreground sm:flex">
-            {t("emptyState.brandKitGuide.action")}
-            <ArrowSquareOutIcon className="h-3.5 w-3.5" aria-hidden="true" />
-          </span>
-        </a>
+            <span className="hidden shrink-0 items-center gap-1 text-xs font-medium text-foreground sm:flex">
+              {t("emptyState.brandKitGuide.action")}
+              <ArrowSquareOutIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+          </a>
+        ) : null}
       </div>
     </div>
   );

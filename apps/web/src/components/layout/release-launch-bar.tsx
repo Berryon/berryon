@@ -3,6 +3,7 @@ import { type ComponentType, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import { RELEASE_BAR_SLIDE_MS } from "@/components/layout/release-bar-rotation";
+import { env } from "@/env";
 import { useReleaseBarRotation } from "@/hooks/use-release-bar-rotation";
 import { useActiveReleaseCampaigns } from "@/hooks/use-release-campaign-launch";
 import { getDocumentLanguage, getLocalizedPublicPath } from "@/lib/public-locale";
@@ -225,11 +226,14 @@ export function ReleaseLaunchBar({
   locale,
   fixed = false,
   allowDialog = false,
+  selfHostMode = env.VITE_SELF_HOST_MODE,
 }: {
   locale?: MarketingLocale;
   fixed?: boolean;
   allowDialog?: boolean;
+  selfHostMode?: boolean;
 }) {
+  if (selfHostMode) return null;
   // Public surfaces pass the locale they already resolved, so the bar must not require a
   // router or i18n provider just to render.
   if (locale)

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { env } from "@/env";
 import { useSession } from "@/lib/auth-client";
 import { loadCdnImage } from "@/lib/cdn-image";
 import {
@@ -19,7 +20,18 @@ import { ReleaseCampaignCarousel } from "./release-campaign-carousel";
 
 const RELEASE_STEPS = ["rounds", "text", "price"] as const;
 
-export function ReleaseCampaignDialog({ blocked = false }: { blocked?: boolean }) {
+export function ReleaseCampaignDialog({
+  blocked = false,
+  selfHostMode = env.VITE_SELF_HOST_MODE,
+}: {
+  blocked?: boolean;
+  selfHostMode?: boolean;
+}) {
+  if (selfHostMode) return null;
+  return <ReleaseCampaignDialogInner blocked={blocked} />;
+}
+
+function ReleaseCampaignDialogInner({ blocked = false }: { blocked?: boolean }) {
   const { data: session, isPending } = useSession();
   const { t } = useTranslation("app");
   const [isEligible, setIsEligible] = useState(() => {
