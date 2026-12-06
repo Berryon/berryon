@@ -95,7 +95,6 @@ Browser (:8080)
 | `apps/worker` | Self-host generation job queue consumer & media materializer writing directly to RustFS / S3 |
 | `packages/shared` | Shared Zod schemas, credit & pricing math, model capability catalogs |
 | `packages/generation-core` | Provider-agnostic request/settlement contracts for APIMart and fal.ai |
-| `apps/generation-runtime` / `apps/media-processor` | Cloudflare Workflows runtime for multi-tenant cloud orchestration |
 
 ---
 
