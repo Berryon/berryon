@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 
+export const UPSTREAM_REPOSITORY = "Berryon/berryon";
 const approval = "maintainer-approved";
 const marker = "<!-- berryon-pr-policy -->";
 // workflow_run check runs attach to the base branch commit, so they cannot satisfy a
@@ -24,7 +25,15 @@ const image = /!\[[^\]\n]*\]\([ \t]*[^\s)][^)\n]*\)|<img\b[^>]*\ssrc\s*=\s*["'][
 const evidence =
   /`[ \t]*[^`\s][^`\n]*`|\b\d+\s+(?:tests?\b|passed\b|passing\b)|https?:\/\/[^\s)>]+/i;
 
-export function evaluate({ body, paths, maintainer, labels, action, complete = true }) {
+export function evaluate({
+  body,
+  paths,
+  maintainer,
+  labels,
+  action,
+  complete = true,
+  syncExempt = false,
+}) {
   const failures = [];
   const visible = (body ?? "").replace(/<!--[\s\S]*?(?:-->|$)/g, "").replace(/\r\n/g, "\n");
   const sections = new Map();
@@ -61,7 +70,7 @@ export function evaluate({ body, paths, maintainer, labels, action, complete = t
   const visualBlock = [
     ...visible.matchAll(/^```visual-verify[ \t]*\n([\s\S]*?)^```[ \t]*$/gm),
   ].some((match) => match[1].trim());
-  if (ui && !image.test(visible) && !visualBlock)
+  if (!syncExempt && ui && !image.test(visible) && !visualBlock)
     failures.push(
       "Attach screenshots manually or with `pnpm verify:web --publish`, or include a visual-verify block.",
     );
@@ -70,7 +79,7 @@ export function evaluate({ body, paths, maintainer, labels, action, complete = t
       "GitHub returned an incomplete changed-file list. Split the PR or rerun after the file list stabilizes.",
     );
   const risky = !complete || paths.some((path) => HIGH_RISK_PATHS.some((rule) => rule.test(path)));
-  const requiresApproval = risky || !maintainer;
+  const requiresApproval = (!syncExempt && risky) || !maintainer;
   const removeApproval = requiresApproval && labels.includes(approval) && action === "synchronize";
   if (requiresApproval && (!labels.includes(approval) || removeApproval)) {
     const reasons = [
@@ -133,6 +142,60 @@ export async function resolvePull(github, repo, source) {
   return matching.length === 1 && matching[0].number === number ? number : 0;
 }
 
+async function isUpstreamSync(github, repo, pull, pr, maintainer) {
+  if (
+    !maintainer ||
+    pr.head.ref !== "chore/sync-upstream" ||
+    !Number.isSafeInteger(pr.base?.repo?.id) ||
+    pr.head.repo?.id !== pr.base.repo.id ||
+    `${repo.owner}/${repo.repo}`.toLowerCase() === UPSTREAM_REPOSITORY.toLowerCase()
+  )
+    return false;
+
+  const { pulls, repos } = github.rest;
+  const commits = await github.paginate(pulls.listCommits, { ...pull, per_page: 100 });
+  if (!commits.length || commits.length !== pr.commits || commits.at(-1).sha !== pr.head.sha)
+    return false;
+
+  const [owner, upstream] = UPSTREAM_REPOSITORY.split("/");
+  for (const { sha, commit, parents } of commits) {
+    if (parents?.length !== 1) return false;
+    const title = commit.message.split("\n", 1)[0];
+    if (/^chore\(sync\): advance upstream anchor to [0-9a-f]{8}$/.test(title)) {
+      const { data } = await repos.getCommit({ ...repo, ref: sha, per_page: 2 });
+      if (
+        data.files?.length !== 1 ||
+        data.files[0].filename !== ".upstream-sync-sha" ||
+        data.files[0].previous_filename
+      )
+        return false;
+      continue;
+    }
+
+    const ref = /^\(cherry picked from commit ([0-9a-f]{40})\)$/m.exec(commit.message)?.[1];
+    if (!ref) return false;
+    const mediaType = { format: "diff" };
+    let upstreamDiff;
+    try {
+      // A SHA can resolve through a fork. Only commits integrated into upstream main qualify.
+      const comparison = await repos.compareCommitsWithBasehead({
+        owner,
+        repo: upstream,
+        basehead: `main...${ref}`,
+        per_page: 1,
+      });
+      if (!["behind", "identical"].includes(comparison.data.status)) return false;
+      upstreamDiff = (await repos.getCommit({ owner, repo: upstream, ref, mediaType })).data;
+    } catch (error) {
+      if (error.status === 404) return false;
+      throw error;
+    }
+    const { data: diff } = await repos.getCommit({ ...repo, ref: sha, mediaType });
+    if (typeof diff !== "string" || !diff || diff !== upstreamDiff) return false;
+  }
+  return true;
+}
+
 export async function run(github, repo, number, action, source) {
   const { pulls, issues, repos } = github.rest;
   const issue = { ...repo, issue_number: number };
@@ -171,7 +234,10 @@ export async function run(github, repo, number, action, source) {
   ) {
     action = "synchronize";
   }
+  const syncExempt =
+    files.length === pr.changed_files && (await isUpstreamSync(github, repo, pull, pr, maintainer));
   const { failures, removeApproval } = evaluate({
+    syncExempt,
     body: pr.body,
     paths,
     complete: files.length === pr.changed_files,
@@ -192,6 +258,11 @@ export async function run(github, repo, number, action, source) {
     marker,
     revision,
     failures.length ? "**PR policy needs changes**" : "**PR policy resolved** — all rules pass.",
+    ...(syncExempt
+      ? [
+          "Upstream sync exemption applied. Skipped the screenshot requirement and high-risk path approval label requirement.",
+        ]
+      : []),
     ...failures.map((message) => `- ${message}`),
   ].join("\n");
   if (!previous) await issues.createComment({ ...issue, body });
