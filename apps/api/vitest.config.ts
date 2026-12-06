@@ -57,6 +57,11 @@ const unitTests = [
   "s3-init",
 ].map((name) => `src/lib/${name}.test.ts`);
 unitTests.push(
+  "src/routes/agent/project-files.test.ts",
+  "src/routes/agent/project-file-format.test.ts",
+  "src/routes/agent/project-file-store.test.ts",
+  "src/routes/agent/context-budget.test.ts",
+  "src/routes/agent/tool-registry.test.ts",
   "src/routes/agent/exact-logo.test.ts",
   "src/routes/agent/deliverables/plan.test.ts",
   "src/routes/agent/logo-edit-dispatch.test.ts",

@@ -1,11 +1,13 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import { agentToolDefinitions, agentV2ToolDefinitions } from "./tool-definitions";
 import { agentToolRegistry, defineAgentTool, getAgentToolMetadata } from "./tool-registry";
 import { buildAgentTools } from "./tools";
+
+vi.mock("../../db", () => ({ db: {} }));
 
 const validDefinition = {
   name: "generate_image",
@@ -64,6 +66,9 @@ describe("agent tool registry contract", () => {
       "move_shape",
       "select_shape",
       "arrange_shapes",
+      "fs_list",
+      "fs_read",
+      "fs_grep",
     ];
 
     expect(agentToolRegistry.map((tool) => tool.name)).toEqual([
@@ -269,6 +274,15 @@ describe("agent tool registry contract", () => {
         },
       }).success,
     ).toBe(false);
+  });
+
+  it.each(["fs_list", "fs_read", "fs_grep"])("makes %s a free, parallel-safe read", (name) => {
+    expect(agentToolRegistry.find((tool) => tool.name === name)).toMatchObject({
+      execution: "server",
+      costsCredits: false,
+      parallelSafe: true,
+      mutatesCanvas: false,
+    });
   });
 
   it("registers executable handlers for every current tool", () => {

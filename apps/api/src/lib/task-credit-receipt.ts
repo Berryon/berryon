@@ -42,11 +42,15 @@ function projectReceipt(task: CreditTask, amounts?: number[]): TaskCreditReceipt
   return { reservationStatus, reserved, refunded, netCharged };
 }
 
-export async function withTaskCreditReceipts<T extends CreditTask>(userId: string, tasks: T[]) {
+export async function withTaskCreditReceipts<T extends CreditTask>(
+  userId: string,
+  tasks: T[],
+  reader: Pick<typeof db, "select"> = db,
+) {
   const ids = tasks.filter(isSettled).map((task) => task.id);
   // The task status and its ledger entries must come from the same committed snapshot.
   const rows = ids.length
-    ? await db
+    ? await reader
         .select({
           id: generationTasks.id,
           creditsReserved: generationTasks.creditsReserved,

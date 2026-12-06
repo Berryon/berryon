@@ -214,6 +214,7 @@ export function buildBudgetedDynamicSystemBlock(
     moodboardContext?: MoodboardContext;
     referenceImages?: string[];
     projectMemory?: ProjectAgentMemoryContent;
+    projectFiles?: boolean;
     maxContextChars?: number;
   } = {},
 ): { block: AgentSystemBlock; budget: AgentContextBudget } {
@@ -226,6 +227,7 @@ export function buildBudgetedDynamicSystemBlock(
     recentSteps: options.recentSteps,
     taskSummaries: options.taskSummaries,
     projectMemory: options.projectMemory,
+    projectFiles: options.projectFiles,
     maxContextChars: options.maxContextChars,
   });
   return { block: { text: budget.text }, budget };

@@ -17,8 +17,9 @@ export async function loadConversationImageRevisions(
   projectId: string,
   userId: string,
   canvas: AgentContextInput,
+  reader: Pick<typeof db, "select"> = db,
 ) {
-  const turns = db
+  const turns = reader
     .select({
       id: agentMessages.id,
       round:
@@ -37,7 +38,7 @@ export async function loadConversationImageRevisions(
     .as("turns");
   // Steering adds real user turns within the same run. Match the persisted tool call to
   // its execution step so an earlier image keeps its round when another instruction arrives.
-  const latestAppliedMessage = db
+  const latestAppliedMessage = reader
     .select({ id: agentRunInputs.userMessageId })
     .from(agentRunInputs)
     .innerJoin(
@@ -53,11 +54,12 @@ export async function loadConversationImageRevisions(
     .where(and(eq(agentRunInputs.runId, agentRuns.id), eq(agentRunInputs.status, "applied")))
     .orderBy(desc(agentRunInputs.sequence))
     .limit(1);
-  const rows = await db
+  const rows = await reader
     .select({
       id: tasks.id,
       results: tasks.results,
       round: turns.round,
+      intent: sql<string | null>`${tasks.requestPayload} #>> '{metadata,agentArtifact,intent}'`,
       requestedAspect: sql<string | null>`${tasks.requestPayload} #>> '{payload,aspectRatio}'`,
       editBaseUrl: sql<
         string | null
@@ -97,6 +99,7 @@ export async function loadConversationImageRevisions(
       result.mediaType === "image"
         ? [
             {
+              intent: row.intent,
               width: result.width,
               requestedAspect: row.requestedAspect,
               height: result.height,
@@ -117,6 +120,7 @@ export async function loadConversationImageRevisions(
     id: input.id,
     url: input.url,
     revision: revisions.get(input.url)!,
+    ...(input.intent && { intent: input.intent }),
   }));
 }
 

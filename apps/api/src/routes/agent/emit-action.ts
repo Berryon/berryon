@@ -309,6 +309,10 @@ export async function emitPreparedToolAction(
   ctx: EmitActionContext,
 ): Promise<ToolExecutionStatus> {
   const rawIds = paidImageReferenceIds(prepared.tool);
+  if (["fs_list", "fs_read", "fs_grep"].includes(prepared.tool.name)) {
+    const status = await prepared.definition.handler(prepared.tool, stream, ctx);
+    return { ...prepared.baseStatus, ...status };
+  }
   const recovery = ctx.referenceRecovery;
   function checkRecovery(ids: unknown[]): ToolExecutionStatus | undefined {
     if (recovery && prepared.definition.costsCredits && !recovery.exhausted) {

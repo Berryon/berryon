@@ -5,6 +5,7 @@ import {
 } from "@repo/shared";
 import { handleReadCanvas } from "./canvas-harness";
 import { handleInspectImage } from "./image-inspection";
+import { handleProjectFile } from "./project-file-store";
 import { agentToolDefinitions, agentV2ToolDefinitions } from "./tool-definitions";
 import type { AgentToolHandler } from "./tool-execution";
 import {
@@ -27,6 +28,9 @@ export type AgentRuntimeToolDefinition = AgentToolDefinition & {
 };
 
 const handlersByName: Record<string, AgentToolHandler> = {
+  fs_list: handleProjectFile,
+  fs_read: handleProjectFile,
+  fs_grep: handleProjectFile,
   web_search: handleWebSearch,
   web_fetch: handleWebFetch,
   arrange_shapes: handleArrangeShapes,
