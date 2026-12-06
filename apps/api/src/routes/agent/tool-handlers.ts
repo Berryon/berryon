@@ -27,7 +27,7 @@ import {
   resolveDecompositionProvider,
 } from "./decompose-intent";
 import { briaDecompositionUnavailable } from "./decomposition-availability";
-import { prepareExactLogo } from "./exact-logo";
+import { prepareImageComposition } from "./exact-logo";
 import { resolveAgentImageModel, resolveAgentVideoModel } from "./generation-model-preferences";
 import { resolveAgentImageParameters } from "./generation-parameters";
 import { verifyImageEditBeforeSubmit } from "./image-edit-target";
@@ -234,23 +234,28 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
             : 3
           : (modelConfig.maxReferenceImages ?? 14);
     const placementRequest = currentLogoRequest(ctx);
-    const logo = await prepareExactLogo(tool.input, selectedReferences.images, ctx, binding);
-    assertReferenceLimit(logo.references.length, referenceLimit, modelConfig.name);
+    const composition = await prepareImageComposition(
+      tool.input,
+      selectedReferences.images,
+      ctx,
+      binding,
+    );
+    assertReferenceLimit(composition.references.length, referenceLimit, modelConfig.name);
     const editBaseUrl = editBase?.url;
     const baseInSlotOne =
-      editBase && logo.referenceSources[0] === editBaseUrl ? editBase : undefined;
-    if (logo.instruction) prompt += `\n\n${logo.instruction}`;
+      editBase && composition.referenceSources[0] === editBaseUrl ? editBase : undefined;
+    if (composition.instruction) prompt += `\n\n${composition.instruction}`;
     const compiled = compileGenerationContext({
       model,
       prompt: appendPinnedEditLocations(prompt, baseInSlotOne, pinsForEdit(ctx)),
-      referenceImages: logo.references,
+      referenceImages: composition.references,
       brandContext: effect || klingLongImage ? undefined : ctx.brandContext,
       moodboardContext: effect || klingLongImage ? undefined : ctx.moodboardContext,
       applyMoodboardReferences: !klingLongImage,
       referenceLimit,
     });
-    if (logo.exactLogo && compiled.referenceImages) {
-      const logoKey = mediaKeyFromUrl(logo.exactLogo.logoUrl);
+    if (composition.exactLogo && compiled.referenceImages) {
+      const logoKey = mediaKeyFromUrl(composition.exactLogo.logoUrl);
       compiled.referenceImages = compiled.referenceImages.filter(
         (url) => mediaKeyFromUrl(url) !== logoKey,
       );
@@ -320,7 +325,11 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         : undefined,
     };
     const metadata = buildAgentTaskMetadata(
-      { ...compiled.metadata, ...(logo.exactLogo ? { exactLogo: logo.exactLogo } : {}) },
+      {
+        ...compiled.metadata,
+        ...(composition.exactText && { exactText: composition.exactText }),
+        ...(composition.exactLogo ? { exactLogo: composition.exactLogo } : {}),
+      },
       ctx,
       tool.toolUseId,
       "generate_image",
@@ -329,14 +338,14 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
     const idempotencyKey = `agent:${ctx.runId}:${tool.toolUseId}`;
     const owner = { userId: ctx.userId, projectId: ctx.projectId };
     const task =
-      logo.baseUrl && logo.exactLogo
+      composition.baseUrl && (composition.exactLogo || composition.exactText)
         ? await composeExistingImage({
             ...owner,
             idempotencyKey,
             request,
             metadata,
-            baseUrl: logo.baseUrl,
-            exactLogo: logo.exactLogo,
+            baseUrl: composition.baseUrl,
+            exactLogo: composition.exactLogo,
           })
         : await submitGenerationTask(
             {
@@ -365,7 +374,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         status: task.status,
         prompt: compiled.prompt,
         aspectRatio: displayAspectRatio,
-        outputCount: logo.baseUrl ? 1 : imageDefaults.numberOfImages,
+        outputCount: composition.baseUrl ? 1 : imageDefaults.numberOfImages,
         artifactIntent,
         supersedesShapeIds,
       }),
@@ -373,7 +382,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
 
     ctx.toolResultTexts.push({
       toolCallId: tool.toolUseId,
-      text: logo.baseUrl
+      text: composition.baseUrl
         ? `[generate_image] taskId=${task.id} — Finished the composed PNG with no generation charge.`
         : `[generate_image] taskId=${task.id} — Generation task submitted for image.`,
     });

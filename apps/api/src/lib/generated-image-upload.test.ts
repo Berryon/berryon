@@ -66,7 +66,7 @@ async function fixture() {
     logger: { log: vi.fn() },
     providerConcurrency: { fal: 1, apimart: 1 },
   });
-  return { base, upload, discard, run: () => runner(task) };
+  return { base, upload, discard, run: (input = task) => runner(input) };
 }
 
 beforeEach(() => {
@@ -128,4 +128,54 @@ it("preserves committed result and clean base when the settlement acknowledgemen
   });
   await expect(f.run()).resolves.toEqual({ status: "succeeded" });
   expect(f.discard).not.toHaveBeenCalled();
+});
+
+it("registers the reviewed typeset PNG and retains the provider's exact text-free bytes", async () => {
+  const f = await fixture();
+  const input = {
+    ...task,
+    requestPayload: {
+      operation: "generate",
+      payload: { prompt: "Unlettered paper", model: "nano-banana-2" },
+      metadata: {
+        exactText: [
+          {
+            text: "春",
+            fontRole: "title",
+            anchor: "center",
+            weight: "bold",
+            color: "#110000",
+            lineHeight: 1.2,
+            maxWidthFraction: 0.8,
+          },
+        ],
+      },
+    },
+  };
+  await expect(f.run(input)).resolves.toMatchObject({ status: "succeeded" });
+  const [base, final] = f.upload.mock.calls.map(([object]) => object);
+  expect(base!.key).toMatch(/-text\/0$/);
+  expect(base!.data).toEqual(f.base);
+  expect(final!.data).not.toEqual(f.base);
+  expect(final!.data).toEqual(
+    vi.mocked(resolveOutputModerationFailure).mock.calls[1]![0][0]!.imageData,
+  );
+  expect(finalizeGenerationTaskSuccess).toHaveBeenCalledWith(
+    expect.anything(),
+    expect.objectContaining({
+      images: [
+        expect.objectContaining({
+          r2Key: final!.key,
+          compositionBaseUrl: expect.stringContaining(base!.key),
+        }),
+      ],
+    }),
+  );
+});
+
+it("requires a separate API composition step for external workflow backgrounds", async () => {
+  const { assertTextCompositionEngine } = await import("./generation-task-service-helpers");
+  expect(() => assertTextCompositionEngine("cloudflare_workflow", true)).toThrow(/baseReferenceId/);
+  expect(() => assertTextCompositionEngine("legacy_worker", true)).not.toThrow();
+  expect(() => assertTextCompositionEngine("cloudflare_workflow", false)).not.toThrow();
 });

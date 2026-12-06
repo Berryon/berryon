@@ -9,7 +9,7 @@ import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db } from "../db";
 import { aiImages, assets, deliverableAttempts, mediaUploads } from "../db/schema";
 import { exploreAssets, exploreWorks } from "../db/schema-explore";
-import { loadLogoCompositions } from "./composition-provenance";
+import { loadImageCompositions } from "./composition-provenance";
 import { GenerationTaskSubmissionError } from "./generation-task-service-helpers";
 
 const publicResources = new Map(
@@ -94,10 +94,10 @@ export async function accessibleMediaResourceKeys(userId: string, resourceKeys: 
   const bases = keys.filter(
     (key) =>
       (key.startsWith("generation-prepared/") ||
-        /^generation-results\/[^/]+\/[^/]+-logo\/\d+$/.test(key)) &&
+        /^generation-results\/[^/]+\/[^/]+-(?:logo|text)\/\d+$/.test(key)) &&
       !permitted.has(key),
   );
-  for (const { baseKey } of await loadLogoCompositions(userId, bases)) permitted.add(baseKey);
+  for (const { baseKey } of await loadImageCompositions(userId, bases)) permitted.add(baseKey);
   // A carousel style reference is the raw plate of an accepted, owner-scoped cover.
   // Resolve the exact completed result key before granting access to its sibling object.
   const plates = new Map<string, string>();

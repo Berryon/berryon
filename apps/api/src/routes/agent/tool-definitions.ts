@@ -7,6 +7,7 @@ import {
 } from "@repo/shared";
 import { z } from "zod";
 import { exactLogoInputSchema } from "./exact-logo-input";
+import { exactTextInputSchema } from "./exact-text";
 import { regionSchema } from "./image-measurement";
 import { projectFileSchemas } from "./project-files";
 import {
@@ -72,6 +73,11 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
     name: "generate_image",
     description: buildImageDescription(),
     inputSchema: z.strictObject({
+      exactText: exactTextInputSchema
+        .optional()
+        .describe(
+          "Typeset exact user-supplied titles, prices, dates and short copy after generation. Describe only artwork in prompt. For existing artwork, set baseReferenceId and put it first in referenceIds. With a base, keepArtwork defaults to true. Set it to false only when the underlying art should also change. To change one saved block, pass replace with its exact previous and new text.",
+        ),
       exactLogo: exactLogoInputSchema
         .optional()
         .describe(

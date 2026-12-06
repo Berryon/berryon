@@ -52,12 +52,8 @@ export async function productAlphaBounds(source: Buffer, minimumAlpha = visibleA
 
 // Register the same font file with Pango on both hosts, including hosts without system CJK fonts.
 const faces = new Map<string, Font>();
-function deliverableFont(text: string) {
-  const file = requireModule.resolve(
-    /\P{ASCII}/u.test(text)
-      ? "@fontpkg/noto-sans-cjk-sc/NotoSansCJKsc-Bold.otf"
-      : "dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf",
-  );
+export function bundledFont(specifier: string) {
+  const file = requireModule.resolve(specifier);
   let face = faces.get(file);
   if (!face) {
     const font = openSync(file);
@@ -85,7 +81,11 @@ export async function shapeDeliverableText(recipe: DeliverableRender, fields?: s
   const lineBudget = (size: number) =>
     Math.max(1, Math.floor(safeHeight / (size + Math.round(size * 0.18))));
   const text = recipe.text.join("\n");
-  const { face, file } = deliverableFont(text);
+  const { face, file } = bundledFont(
+    /\P{ASCII}/u.test(text)
+      ? "#fonts/NotoSansCJKsc-Bold.otf"
+      : "dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf",
+  );
   const family = face.familyName;
   for (const [index, value] of recipe.text.entries()) {
     if (

@@ -6,7 +6,7 @@ import { projectImageUploads } from "./image-edit-uploads";
 import type { EmitActionContext } from "./tool-execution";
 
 vi.mock("../../lib/composition-provenance", () => ({
-  loadLogoCompositions: vi.fn(async () => []),
+  loadImageCompositions: vi.fn(async () => []),
 }));
 vi.mock("../../db", () => ({ db: {} }));
 vi.mock("./conversation-image-revisions", async (original) => ({

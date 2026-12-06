@@ -2,7 +2,7 @@ import "./image-edit-target.test-setup";
 
 import { mediaKeyFromUrl, publicMediaAssets } from "@repo/shared";
 import { describe, expect, it, vi } from "vitest";
-import { loadLogoCompositions } from "../../lib/composition-provenance";
+import { loadImageCompositions } from "../../lib/composition-provenance";
 import { loadConversationImageRevisions } from "./conversation-image-revisions";
 import { emitPreparedToolAction, prepareToolAction } from "./emit-action";
 import {
@@ -310,7 +310,7 @@ describe("grounding an image edit before paid submission", () => {
       };
       const clean = (url: string) =>
         `https://cdn.berryon.ai/generation-prepared/clean/${new URL(url).pathname.split("/").at(-1)}`;
-      vi.mocked(loadLogoCompositions).mockResolvedValueOnce(
+      vi.mocked(loadImageCompositions).mockResolvedValueOnce(
         [style, scene].map((url) => ({
           key: mediaKeyFromUrl(url)!,
           baseUrl: clean(url),

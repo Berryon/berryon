@@ -4,8 +4,8 @@ import type { IR2Service } from "../services/types";
 import { resolveOutputModerationFailure } from "./generation-output-moderation";
 import type { ClaimedTaskExecutionPayload } from "./generation-task-repository";
 import type { GenerateImageResult } from "./generation-types";
-import { compositeLogo } from "./logo-composition";
 import { mediaResourceKey } from "./media-resource-access";
+import { compositeArtwork } from "./text-composition";
 
 const IMAGE_UPLOAD_CONCURRENCY = 4;
 
@@ -14,7 +14,10 @@ type ImageUploadService = Pick<
   "upload" | "generateImageKey" | "generateProjectlessImageKey" | "delete" | "readBytes"
 >;
 
-type PreparedImage = GenerateImageResult & { compositionBase?: GenerateImageResult };
+type PreparedImage = GenerateImageResult & {
+  compositionBase?: GenerateImageResult;
+  compositionKind?: "text" | "logo";
+};
 
 export async function prepareGeneratedImages(
   task: ClaimedTaskExecutionPayload,
@@ -23,13 +26,16 @@ export async function prepareGeneratedImages(
 ): Promise<{ failure: { errorCode: string; errorMessage: string } } | { images: PreparedImage[] }> {
   const baseFailure = await resolveOutputModerationFailure(images);
   if (baseFailure) return { failure: baseFailure };
-  const exactLogo = extractImageTaskPayload(task.requestPayload).metadata?.exactLogo;
-  if (!exactLogo) return { images };
+  const { exactLogo, exactText } = extractImageTaskPayload(task.requestPayload).metadata ?? {};
+  if (!exactLogo && !exactText) return { images };
 
-  const logo = await r2Service.readBytes(mediaResourceKey(exactLogo.logoUrl), MAX_UPLOAD_SIZE);
+  const logo = exactLogo && {
+    placement: exactLogo,
+    bytes: await r2Service.readBytes(mediaResourceKey(exactLogo.logoUrl), MAX_UPLOAD_SIZE),
+  };
   const composed: PreparedImage[] = [];
   for (const image of images) {
-    const result = await compositeLogo(image.imageData, logo, exactLogo);
+    const result = await compositeArtwork(image.imageData, exactText, logo);
     composed.push({
       ...image,
       imageData: result.data,
@@ -37,6 +43,7 @@ export async function prepareGeneratedImages(
       width: result.info.width,
       height: result.info.height,
       compositionBase: image,
+      compositionKind: exactText ? "text" : "logo",
     });
   }
   const failure = await resolveOutputModerationFailure(composed, { requireVerdict: true });
@@ -73,7 +80,7 @@ export async function uploadGeneratedImages(
         batch.map(async (image) => {
           if (image.compositionBase) {
             const attempt = randomUUID();
-            const baseKey = `generation-results/${task.id}/${attempt}-logo/0`;
+            const baseKey = `generation-results/${task.id}/${attempt}-${image.compositionKind}/0`;
             const finalKey = `generation-results/${task.id}/${attempt}/0`;
             compositionKeys.push(baseKey, finalKey);
             const base = await r2Service.upload({

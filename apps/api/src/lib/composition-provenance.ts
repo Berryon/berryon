@@ -5,7 +5,7 @@ import { generationTasks } from "../db/schema";
 
 // The namespace alone is never evidence of ownership. Match the exact saved output
 // or clean base of a completed task after scoping the query to its owner.
-export async function loadLogoCompositions(userId: string, keys: string[], projectId?: string) {
+export async function loadImageCompositions(userId: string, keys: string[], projectId?: string) {
   const ids = new Set<string>();
   for (const key of keys) {
     const match =
@@ -29,14 +29,24 @@ export async function loadLogoCompositions(userId: string, keys: string[], proje
       ),
     );
   return rows.flatMap((row) => {
-    const logo = extractImageTaskPayload(row.request).metadata?.exactLogo;
-    if (!logo) return [];
+    const metadata = extractImageTaskPayload(row.request).metadata;
+    const logo = metadata?.exactLogo;
+    const text = metadata?.exactText;
+    if (!logo && !text) return [];
     return (row.results ?? []).flatMap((result) => {
       if (!result.compositionBaseUrl) return [];
       const key = mediaKeyFromUrl(result.url);
       const baseKey = mediaKeyFromUrl(result.compositionBaseUrl);
       if (!key || !baseKey || (!keys.includes(key) && !keys.includes(baseKey))) return [];
-      return [{ key, baseKey, baseUrl: result.compositionBaseUrl, logo }];
+      return [
+        {
+          key,
+          baseKey,
+          baseUrl: result.compositionBaseUrl,
+          ...(logo && { logo }),
+          ...(text && { text }),
+        },
+      ];
     });
   });
 }

@@ -69,6 +69,7 @@ import {
   assertImageGenerationParameters,
   assertMidjourneyPromptLength,
   assertProjectAccessTx,
+  assertTextCompositionEngine,
   assertVideoGenerationParameters,
   createActiveGenerationLimitError,
   GenerationTaskSubmissionError,
@@ -279,6 +280,7 @@ async function submitGenerationTaskInternal(
     return toSubmissionResponseAndDispatch(existingReplay, true);
   }
 
+  assertTextCompositionEngine(desiredExecutionEngine, Boolean(input.metadata?.exactText));
   if (providerModel === "bria-ad-delayer" && desiredExecutionEngine !== "cloudflare_workflow") {
     throw new GenerationTaskSubmissionError(
       "Bria AD Delayer requires the Workflow generation runtime",

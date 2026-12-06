@@ -1,5 +1,6 @@
 import { deliverableRenderSchema } from "./deliverable-render";
 import { logoPlacementSchema } from "./exact-logo";
+import { exactTextSchema } from "./exact-text";
 import { mediaReferenceSchema } from "./media-reference";
 /**
  * Operation-tagged request payloads for generation tasks.
@@ -123,6 +124,7 @@ export const generationTaskMetadataSchema = z.object({
   moodboard: generationTaskMoodboardMetadataSchema.optional(),
   agent: generationTaskAgentOriginSchema.optional(),
   agentArtifact: generationTaskAgentArtifactSchema.optional(),
+  exactText: exactTextSchema.optional(),
   exactLogo: logoPlacementSchema.extend({ logoUrl: mediaReferenceSchema }).optional(),
   layerizeBilling: generationTaskLayerizeBillingSchema.optional(),
 });

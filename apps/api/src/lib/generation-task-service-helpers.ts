@@ -1,4 +1,4 @@
-import type { GenerationExecutionSpec } from "@repo/generation-core";
+import type { GenerationExecutionEngine, GenerationExecutionSpec } from "@repo/generation-core";
 import {
   assertMagi2Generation,
   type CreditRecordType,
@@ -70,6 +70,17 @@ export class GenerationTaskSubmissionError extends Error {
 
   get auditReason(): string | undefined {
     return this.#auditReason;
+  }
+}
+
+// The external Workflow materializer does not share this repository's Sharp renderer.
+export function assertTextCompositionEngine(engine: GenerationExecutionEngine, hasText: boolean) {
+  if (hasText && engine === "cloudflare_workflow") {
+    throw new GenerationTaskSubmissionError(
+      "Generate the artwork with clear space first. Once it is on the canvas, use its baseReferenceId and exactText with keepArtwork to typeset the finished PNG.",
+      409,
+      "TEXT_COMPOSITION_REQUIRES_BASE",
+    );
   }
 }
 

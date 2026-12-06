@@ -70,6 +70,7 @@ export * from "./schemas/edit-text-lab";
 export * from "./schemas/edit-video";
 export * from "./schemas/editable-layer";
 export * from "./schemas/exact-logo";
+export * from "./schemas/exact-text";
 // Explore schemas
 export * from "./schemas/explore";
 // Feedback schemas

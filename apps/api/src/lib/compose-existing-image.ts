@@ -7,13 +7,13 @@ import { resolveOutputModerationFailure } from "./generation-output-moderation";
 import type { GenerateImageTaskRequest } from "./generation-task-pricing";
 import { GenerationTaskSubmissionError } from "./generation-task-service-helpers";
 import { prepareImage } from "./image-processing";
-import { compositeLogo } from "./logo-composition";
 import { assertMediaResourceAccess, mediaResourceKey } from "./media-resource-access";
 import { deleteFromR2, readR2Bytes, uploadToR2 } from "./r2";
+import { compositeArtwork } from "./text-composition";
 
 export async function composeExistingImage(input: {
   baseUrl: string;
-  exactLogo: NonNullable<GenerationTaskMetadata["exactLogo"]>;
+  exactLogo?: GenerationTaskMetadata["exactLogo"];
   userId: string;
   projectId: string;
   idempotencyKey: string;
@@ -21,6 +21,7 @@ export async function composeExistingImage(input: {
   metadata: GenerationTaskMetadata;
 }) {
   const { baseUrl, exactLogo, userId, projectId, idempotencyKey } = input;
+  const { exactText } = input.metadata;
   const findTask = () =>
     db.query.generationTasks.findFirst({
       columns: { id: true, status: true, results: true },
@@ -30,15 +31,19 @@ export async function composeExistingImage(input: {
         eq(generationTasks.idempotencyKey, idempotencyKey),
       ),
     });
-  await assertMediaResourceAccess(userId, [baseUrl, exactLogo.logoUrl]);
+  await assertMediaResourceAccess(userId, exactLogo ? [baseUrl, exactLogo.logoUrl] : [baseUrl]);
   const previous = await findTask();
   if (previous) return previous;
   const [base, logo] = await Promise.all([
     readR2Bytes(mediaResourceKey(baseUrl), 96 * 1024 * 1024),
-    readR2Bytes(mediaResourceKey(exactLogo.logoUrl), MAX_UPLOAD_SIZE),
+    exactLogo && readR2Bytes(mediaResourceKey(exactLogo.logoUrl), MAX_UPLOAD_SIZE),
   ]);
   const clean = await prepareImage(base, { format: "preserve" });
-  const { data, info, mimeType } = await compositeLogo(clean.data, logo, exactLogo);
+  const { data, info, mimeType } = await compositeArtwork(
+    clean.data,
+    exactText,
+    exactLogo && logo ? { bytes: logo, placement: exactLogo } : undefined,
+  );
   const blocked = await resolveOutputModerationFailure(
     [{ imageData: clean.data }, { imageData: data }],
     { requireVerdict: true },
@@ -49,10 +54,11 @@ export async function composeExistingImage(input: {
       blocked.errorCode === "GENERATION_OUTPUT_MODERATION_UNAVAILABLE" ? 503 : 400,
       blocked.errorCode,
     );
+  const model = exactText ? "text-composite" : "logo-composite";
   const id = randomUUID();
   const key = `generation-results/${id}/composition/0`;
   // A later placement remains editable even if its source task is hidden or its legacy base expires.
-  const baseKey = `generation-results/${id}/composition-logo/0`;
+  const baseKey = `generation-results/${id}/composition-${exactText ? "text" : "logo"}/0`;
   let retainedBase: string;
   let uploaded: Awaited<ReturnType<typeof uploadToR2>>;
   try {
@@ -78,7 +84,7 @@ export async function composeExistingImage(input: {
           source: "agent",
           status: "succeeded",
           provider: "berryon",
-          providerModel: "logo-composite",
+          providerModel: model,
           creditsReservationStatus: "consumed",
           requestPayload: {
             operation: "generate",
@@ -98,7 +104,7 @@ export async function composeExistingImage(input: {
           r2Key: key,
           r2Url: uploaded.url,
           source: "ai",
-          model: "logo-composite",
+          model,
           prompt: input.request.prompt,
           width: info.width,
           height: info.height,

@@ -3,7 +3,7 @@ import "./image-edit-target.test-setup";
 import { mediaKeyFromUrl, publicMediaAssets } from "@repo/shared";
 import { beforeEach, expect, it, vi } from "vitest";
 import { composeExistingImage } from "../../lib/compose-existing-image";
-import { loadLogoCompositions } from "../../lib/composition-provenance";
+import { loadImageCompositions } from "../../lib/composition-provenance";
 import { emitPreparedToolAction, prepareToolAction } from "./emit-action";
 import { missingOriginalLogoPlacement } from "./exact-logo";
 import { base, palette, photo, scene, style, submit } from "./image-edit-target.test-setup";
@@ -18,7 +18,7 @@ const logo = {
   marginFraction: 0.04,
 };
 beforeEach(() => {
-  vi.mocked(loadLogoCompositions).mockResolvedValue([
+  vi.mocked(loadImageCompositions).mockResolvedValue([
     { key: mediaKeyFromUrl(scene)!, baseKey: mediaKeyFromUrl(cleanUrl)!, baseUrl: cleanUrl, logo },
   ]);
   vi.mocked(composeExistingImage)

@@ -27,6 +27,7 @@ import {
   assertImageGenerationParameters,
   assertMidjourneyPromptLength,
   assertProjectAccessTx,
+  assertTextCompositionEngine,
   createActiveGenerationLimitError,
   GenerationTaskSubmissionError,
   getActiveTaskCountTx,
@@ -202,6 +203,7 @@ async function retryGenerationTasksInternal(input: {
     ) {
       const tagged = extractImageTaskPayload(task.requestPayload);
       if (tagged.operation === "generate") {
+        assertTextCompositionEngine(requestedExecutionEngine, Boolean(tagged.metadata?.exactText));
         assertImageGenerationParameters(
           tagged.payload,
           readGenerationExecutionSpec(task.requestPayload),

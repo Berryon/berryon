@@ -10,6 +10,7 @@ dotenv.config({ path: path.resolve(__dirname, ".env") });
 const unitTests = [
   "allowed-origins",
   "generated-image-upload",
+  "text-composition",
   "composition-provenance",
   "compose-existing-image",
   "generation-output-moderation",
@@ -65,6 +66,7 @@ unitTests.push(
   "src/routes/agent/image-inspection.test.ts",
   "src/routes/agent/image-measurement.test.ts",
   "src/routes/agent/exact-logo.test.ts",
+  "src/routes/agent/exact-text.test.ts",
   "src/routes/agent/deliverables/plan.test.ts",
   "src/routes/agent/logo-edit-dispatch.test.ts",
 );

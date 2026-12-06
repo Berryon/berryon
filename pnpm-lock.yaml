@@ -212,9 +212,6 @@ importers:
       '@fal-ai/client':
         specifier: ^1.10.1
         version: 1.10.1
-      '@fontpkg/noto-sans-cjk-sc':
-        specifier: 2.4.0
-        version: 2.4.0
       '@hono/node-server':
         specifier: ^2.1.1
         version: 2.1.1(hono@4.13.7)
@@ -1860,9 +1857,6 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
-
-  '@fontpkg/noto-sans-cjk-sc@2.4.0':
-    resolution: {integrity: sha512-oSMAg73tyumgJ4+amzqKWcYc4EcA0PPzEAwodbuLUES2rH14SnULX96YpsIZNDHpoFuoJsmMvro2Wru2sD++gg==}
 
   '@giscus/react@3.1.0':
     resolution: {integrity: sha512-0TCO2TvL43+oOdyVVGHDItwxD1UMKP2ZYpT6gXmhFOqfAJtZxTzJ9hkn34iAF/b6YzyJ4Um89QIt9z/ajmAEeg==}
@@ -9482,8 +9476,6 @@ snapshots:
       tabbable: 6.4.0
 
   '@floating-ui/utils@0.2.12': {}
-
-  '@fontpkg/noto-sans-cjk-sc@2.4.0': {}
 
   '@giscus/react@3.1.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:

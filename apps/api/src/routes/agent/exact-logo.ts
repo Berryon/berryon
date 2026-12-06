@@ -1,7 +1,8 @@
 import { type GenerationTaskMetadata, logoPlacementSchema, mediaKeyFromUrl } from "@repo/shared";
-import { loadLogoCompositions } from "../../lib/composition-provenance";
+import { loadImageCompositions } from "../../lib/composition-provenance";
 import { assertMediaResourceAccess } from "../../lib/media-resource-access";
 import { exactLogoInputSchema } from "./exact-logo-input";
+import { exactTextInputSchema, reserveTextSpace, resolveTextBlocks } from "./exact-text";
 import { resolveImageReference } from "./image-reference-sizing";
 import { currentLogoRequest, logoPlacementIntent } from "./logo-placement-intent";
 import type { EmitActionContext } from "./tool-execution";
@@ -46,7 +47,7 @@ function promptDescribesLogo(prompt: string) {
   });
 }
 
-export async function prepareExactLogo(
+export async function prepareImageComposition(
   input: Record<string, unknown>,
   references: string[],
   ctx: EmitActionContext,
@@ -54,12 +55,19 @@ export async function prepareExactLogo(
 ): Promise<{
   references: string[];
   referenceSources: string[];
+  exactText?: GenerationTaskMetadata["exactText"];
   exactLogo?: GenerationTaskMetadata["exactLogo"];
   baseUrl?: string;
   instruction?: string;
 }> {
   const requested =
     input.exactLogo === undefined ? undefined : exactLogoInputSchema.parse(input.exactLogo);
+  const textInput =
+    input.exactText === undefined ? undefined : exactTextInputSchema.parse(input.exactText);
+  const keepArtwork =
+    textInput &&
+    ("replace" in textInput ||
+      (textInput.keepArtwork ?? typeof input.baseReferenceId === "string"));
   const intent = logoPlacementIntent(ctx);
   if (intent.requested && !requested)
     throw new Error("Use exactLogo with the requested anchor before submitting this edit.");
@@ -78,13 +86,20 @@ export async function prepareExactLogo(
   if (requested?.baseReferenceId && message && !intent.requested && intent.mode === "unspecified")
     throw new Error("Confirm whether to change the artwork or only place the logo.");
   const placementOnly =
+    keepArtwork ||
     intent.mode === "placement" ||
     (Boolean(requested?.baseReferenceId) &&
       (!message || (intent.requested && intent.mode === "unspecified")));
   let artworkUrl = binding?.supportingOnly ? undefined : binding?.candidates[0]?.url;
+  if (keepArtwork) {
+    const ref = resolveImageReference(input.baseReferenceId, ctx);
+    if (artworkUrl && artworkUrl !== ref.url)
+      throw new Error("Choose the current edit target as baseReferenceId.");
+    artworkUrl = ref.url;
+  }
   if (requested?.baseReferenceId || placementOnly || (requested && !requested.referenceId)) {
     if (binding?.supportingOnly)
-      throw new Error("Choose an edit base before placing a retained logo on an existing artwork.");
+      throw new Error("Choose an edit base before composing onto existing artwork.");
     if (!artworkUrl && requested?.baseReferenceId)
       artworkUrl = resolveImageReference(requested.baseReferenceId, ctx).url;
     const selected = ctx.canvasContext?.selectedShapeIds;
@@ -98,15 +113,16 @@ export async function prepareExactLogo(
     ? [artworkUrl, ...references.filter((url) => url !== artworkUrl && !placementOnly)]
     : references;
   const keys = sources.map(mediaKeyFromUrl);
-  const previous = await loadLogoCompositions(
+  const previous = await loadImageCompositions(
     ctx.userId,
     keys.filter((key): key is string => Boolean(key)),
     ctx.projectId,
   );
   const byFinal = new Map(previous.map((item) => [item.key, item]));
-  let exactLogo: GenerationTaskMetadata["exactLogo"] = artworkUrl
-    ? byFinal.get(mediaKeyFromUrl(artworkUrl) ?? "")?.logo
-    : undefined;
+  const prior = artworkUrl ? byFinal.get(mediaKeyFromUrl(artworkUrl) ?? "") : undefined;
+  let exactLogo = prior?.logo;
+  const exactText = resolveTextBlocks(textInput, prior?.text);
+  const textInstruction = exactText ? reserveTextSpace(exactText) : undefined;
   const inherited = exactLogo;
   if (requested) {
     const brandLogo = ctx.brandContext?.references.find(
@@ -138,7 +154,8 @@ export async function prepareExactLogo(
       exactLogo.marginFraction = inherited.marginFraction;
     }
   }
-  if (!exactLogo && !previous.length) return { references, referenceSources: references };
+  if (!exactLogo && !exactText && !previous.length)
+    return { references, referenceSources: references };
   // Revalidate the public-facing resources before substituting any private intermediate.
   await assertMediaResourceAccess(ctx.userId, [
     ...new Set([...(exactLogo ? [exactLogo.logoUrl] : []), ...sources]),
@@ -155,14 +172,19 @@ export async function prepareExactLogo(
     }
     return { references: [...unique.keys()], referenceSources: [...unique.values()] };
   }
-  if (!exactLogo) return providerSlots();
+  const textPlacement = {
+    exactText,
+    instruction: textInstruction,
+    baseUrl: placementOnly ? slots[0]?.url : undefined,
+  };
+  if (!exactLogo) return { ...providerSlots(), ...textPlacement };
   if (
     !requested &&
     /(?:去掉|移除|去除|删除)(?:这个|原有的?|原始的?)?(?:原标|标志|商标|logo)|\b(?:remove|omit|exclude) (?:the |its )?(?:original )?(?:logo|wordmark)\b/iu.test(
       currentLogoRequest(ctx),
     )
   )
-    return providerSlots();
+    return { ...providerSlots(), ...textPlacement };
   if (!placementOnly && typeof input.prompt === "string" && promptDescribesLogo(input.prompt)) {
     throw new Error(
       "Describe only the unbranded artwork in prompt. The original logo is already retained and will be pasted onto the finished image.",
@@ -172,8 +194,11 @@ export async function prepareExactLogo(
     throw new Error("Choose different resources for the artwork and original logo.");
   return {
     exactLogo,
+    exactText,
     baseUrl: placementOnly ? slots[0].url : undefined,
     ...providerSlots(exactLogo.logoUrl),
-    instruction: `Render only the unbranded artwork. Do not draw a logo, badge, placeholder or wordmark. Continue the surrounding background seamlessly through the reserved area: no panel, box, patch, label, border, shadow or color change. Leave clear space at ${exactLogo.anchor} for a mark ${Math.round(exactLogo.widthFraction * 100)}% of the artwork width, inset ${Math.round(exactLogo.marginFraction * 100)}% of the shorter edge.`,
+    instruction:
+      `Render only the unbranded artwork. Do not draw a logo, badge, placeholder or wordmark. Continue the surrounding background seamlessly through the reserved area: no panel, box, patch, label, border, shadow or color change. Leave clear space at ${exactLogo.anchor} for a mark ${Math.round(exactLogo.widthFraction * 100)}% of the artwork width, inset ${Math.round(exactLogo.marginFraction * 100)}% of the shorter edge.` +
+      (textInstruction ? `\n${textInstruction}` : ""),
   };
 }
