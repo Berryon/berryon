@@ -2,6 +2,10 @@ import { readFileSync } from "node:fs";
 
 const approval = "maintainer-approved";
 const marker = "<!-- berryon-pr-policy -->";
+// pull_request_target check runs attach to the base branch commit, so they cannot satisfy a
+// required check on the PR head. The verdict is published as a commit status on the head SHA;
+// the ruleset requires this context.
+export const STATUS_CONTEXT = "pr-policy";
 // Paths requiring fresh sign-off. Include CI entry points, their helpers and their specs.
 export const HIGH_RISK_PATHS = [
   /^apps\/api\/(?:drizzle|src\/db)\//,
@@ -130,5 +134,15 @@ export async function run(github, context) {
   if (!previous) await issues.createComment({ ...issue, body });
   else if (previous.body !== body)
     await issues.updateComment({ ...context.repo, comment_id: previous.id, body });
-  if (failures.length) throw new Error(failures.join("\n"));
+  await repos.createCommitStatus({
+    ...context.repo,
+    sha: pr.head.sha,
+    context: STATUS_CONTEXT,
+    state: failures.length ? "failure" : "success",
+    description: (failures.length
+      ? `${failures.length} rule(s) need changes; see the PR policy comment`
+      : "All PR policy rules pass"
+    ).slice(0, 140),
+    target_url: pr.html_url,
+  });
 }

@@ -121,7 +121,15 @@ test("external author needs fresh approval even on ordinary paths", () => {
 });
 
 test("renames revoke sign-off and the same bot comment is resolved after relabeling", async () => {
-  const pr = { body, user: { login: "author" }, labels: [{ name: label }], changed_files: 1 };
+  const pr = {
+    body,
+    user: { login: "author" },
+    labels: [{ name: label }],
+    changed_files: 1,
+    head: { sha: "head-sha" },
+    html_url: "https://example.test/pr/1",
+  };
+  const statuses = [];
   const comments = [{ user: { login: "author" }, body: "<!-- berryon-pr-policy -->" }];
   const issues = {
     removeLabel: async () => {
@@ -143,6 +151,7 @@ test("renames revoke sign-off and the same bot comment is resolved after relabel
       },
       issues,
       repos: {
+        createCommitStatus: async (status) => statuses.push(status),
         getCollaboratorPermissionLevel: async () => ({
           data: { permission: "write", role_name: "maintain" },
         }),
@@ -155,11 +164,17 @@ test("renames revoke sign-off and the same bot comment is resolved after relabel
     issue: { number: 1 },
     payload: { action: "synchronize" },
   };
-  await assert.rejects(run(github, context), /high-risk paths/);
+  await run(github, context);
   assert.deepEqual(pr.labels, []);
+  assert.match(comments[1].body, /high-risk paths/);
+  assert.deepEqual(
+    statuses.map(({ sha, context, state }) => [sha, context, state]),
+    [["head-sha", "pr-policy", "failure"]],
+  );
   pr.labels = [{ name: label }];
   context.payload.action = "labeled";
   await run(github, context);
   assert.equal(comments.length, 2);
   assert.match(comments[1].body, /resolved/);
+  assert.equal(statuses.at(-1).state, "success");
 });
