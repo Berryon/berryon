@@ -35,7 +35,7 @@ import { siteUrl } from "../../../marketing/lib/routes";
 import { SidebarRecents } from "./sidebar-recents";
 
 const MARKETING_CHANGELOG_URL = siteUrl("/changelog");
-const SELF_HOST_CHANGELOG_URL = "https://github.com/Berryon/berryon/releases";
+const SELF_HOST_RELEASES_PATH = "/releases";
 const MOBILE_SIDEBAR_NAVIGATION_STATE = { restoreMobileMenuFocus: true } as const;
 
 interface AppSidebarProps {
@@ -128,9 +128,9 @@ export function AppSidebar({
       : []),
     {
       title: t("sidebar.changelog"),
-      href: selfHostMode ? SELF_HOST_CHANGELOG_URL : MARKETING_CHANGELOG_URL,
+      href: selfHostMode ? SELF_HOST_RELEASES_PATH : MARKETING_CHANGELOG_URL,
       icon: Megaphone,
-      external: true,
+      external: !selfHostMode,
     },
   ];
 

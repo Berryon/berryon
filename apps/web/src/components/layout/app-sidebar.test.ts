@@ -79,7 +79,7 @@ test("admin sidebar navigation is empty for non-admins and exact for admins", ()
   ]);
 });
 
-test("app sidebar hides the Cloud feature guide link and points changelog to GitHub Releases in self-host mode", () => {
+test("app sidebar hides the Cloud feature guide link and points changelog to /releases in self-host mode", () => {
   const source = readFileSync(resolve(import.meta.dirname, "app-sidebar.tsx"), "utf8");
 
   assert.match(source, /selfHostMode = env\.VITE_SELF_HOST_MODE/);
@@ -87,9 +87,7 @@ test("app sidebar hides the Cloud feature guide link and points changelog to Git
     source,
     /\.\.\.\(!selfHostMode\s*\?\s*\[\s*\{[\s\S]*sidebar\.featureGuide[\s\S]*getFeatureGuideUrl\("sidebar"\)/,
   );
-  assert.match(
-    source,
-    /SELF_HOST_CHANGELOG_URL = "https:\/\/github\.com\/Berryon\/berryon\/releases"/,
-  );
-  assert.match(source, /href: selfHostMode \? SELF_HOST_CHANGELOG_URL : MARKETING_CHANGELOG_URL/);
+  assert.match(source, /SELF_HOST_RELEASES_PATH = "\/releases"/);
+  assert.match(source, /href: selfHostMode \? SELF_HOST_RELEASES_PATH : MARKETING_CHANGELOG_URL/);
+  assert.match(source, /external: !selfHostMode/);
 });
