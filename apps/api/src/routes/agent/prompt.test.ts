@@ -665,6 +665,8 @@ it("lists the readable project directories in the current message only when the 
   const enabled = request(true);
   for (const path of ["/canvas/index.md", "/tasks/index.md", "/brand/kit.md", "/memory/project.md"])
     expect(JSON.stringify(enabled.initialMessages)).toContain(path);
-  expect(JSON.stringify(enabled.system)).toContain("settled task receipts");
+  // The guidance rides with the directory in the dynamic context; the system block layout is unchanged.
+  expect(JSON.stringify(enabled.initialMessages)).toContain("settled task receipts");
+  expect(enabled.system).toHaveLength(request(false).system.length);
   expect(JSON.stringify(request(false).initialMessages)).not.toContain("/tasks/index.md");
 });
