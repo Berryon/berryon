@@ -117,9 +117,12 @@ cp .env.selfhost.example .env.selfhost
 
 `.env.selfhost` を開き、セキュリティシークレットと最小限のメディア／LLM API キーを設定します。
 
+`openssl rand -hex 32` でランダムな16進数のパスワードを生成し、同じ出力を `POSTGRES_PASSWORD` と `DATABASE_URL` のパスワード部分に設定してください。
+
 ```bash
 # 必須シークレット（ランダムな 16 進数文字列を生成）
 POSTGRES_PASSWORD=change-me-strong-password
+DATABASE_URL=postgresql://berryon:change-me-strong-password@postgres:5432/berryon
 BETTER_AUTH_SECRET=$(openssl rand -hex 32)
 BYOK_ENCRYPTION_KEY=$(openssl rand -hex 32)
 S3_ACCESS_KEY_ID=berryon-s3-admin

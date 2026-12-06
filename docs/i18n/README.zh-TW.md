@@ -117,9 +117,12 @@ cp .env.selfhost.example .env.selfhost
 
 編輯 `.env.selfhost` 並填入安全密鑰與極簡媒體 + LLM API Key：
 
+執行 `openssl rand -hex 32` 產生隨機十六進位密碼。將同一輸出填入 `POSTGRES_PASSWORD` 和 `DATABASE_URL` 的密碼位置。
+
 ```bash
 # 必填安全與物件儲存密鑰
 POSTGRES_PASSWORD=change-me-strong-password
+DATABASE_URL=postgresql://berryon:change-me-strong-password@postgres:5432/berryon
 BETTER_AUTH_SECRET=$(openssl rand -hex 32)
 BYOK_ENCRYPTION_KEY=$(openssl rand -hex 32)
 S3_ACCESS_KEY_ID=berryon-s3-admin
