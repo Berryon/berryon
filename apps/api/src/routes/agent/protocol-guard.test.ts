@@ -9,11 +9,12 @@ import {
   containsInternalCanvasMetadata,
   detectAgentProtocolViolation,
   detectDefinitionArtifactViolation,
-  detectGenerationProvenanceViolation,
   detectMastraProtocolViolation,
   getAgentProtocolCorrectionLimit,
   stripServerGenerationTaskClaims,
 } from "./protocol-guard";
+
+vi.mock("../../db", () => ({ db: {} }));
 
 describe("agent protocol guard", () => {
   it("rejects server-owned task claims without a real generation tool", () => {
@@ -223,100 +224,6 @@ describe("agent protocol guard", () => {
         stopReason: "tool_use",
         toolNames: ["generate_image"],
       }),
-    ).toBeNull();
-  });
-
-  it("rejects unsupported historical markers before paid generation", () => {
-    const call = (prompt: string) => [
-      { toolName: "generate_image", args: { prompt, artifactIntent: "desk object render" } },
-    ];
-
-    expect(
-      detectGenerationProvenanceViolation(
-        call("Add fine engraved text such as a small date near the bottom."),
-        "Make the edges more realistic.",
-      ),
-    ).toBe("UNSUPPORTED_FACTUAL_MARKER");
-    expect(
-      detectGenerationProvenanceViolation(
-        call("Keep the visible 1964 mark on the front."),
-        "Keep the current colors.",
-      ),
-    ).toBe("UNSUPPORTED_FACTUAL_MARKER");
-    expect(
-      detectGenerationProvenanceViolation(
-        call("Keep the visible 1964 mark on the front."),
-        "Use the supplied 1964 exhibition date.",
-      ),
-    ).toBeNull();
-    expect(
-      detectGenerationProvenanceViolation(
-        call("No dates or years anywhere on the product."),
-        "Keep the current colors.",
-      ),
-    ).toBeNull();
-    expect(
-      detectGenerationProvenanceViolation(call("Render at 1920 × 1080 pixels."), "Edit the photo."),
-    ).toBeNull();
-    expect(
-      detectGenerationProvenanceViolation(
-        call("Render at 1920 × 1080 pixels and add a 1920 inscription."),
-        "Export at 1920px x 1080px.",
-      ),
-    ).toBe("UNSUPPORTED_FACTUAL_MARKER");
-  });
-
-  it("names unsupported copy in every affected generation call before retry", () => {
-    const abort = vi.fn();
-    const violations: string[] = [];
-    const processor = buildMastraProtocolProcessor({
-      getRequiredToolName: () => undefined,
-      trustedUserText: "Print ￥28",
-      violations,
-    });
-    processor.processOutputStep?.({
-      toolCalls: [
-        { toolName: "generate_image", args: { prompt: "Menu card: 28元." } },
-        { toolName: "generate_video", args: { prompt: 'End card: "OPEN 9:00-17:00".' } },
-        {
-          toolName: "create_character",
-          args: { imagePrompt: 'Shirt lettering: "FREE SHIPPING".' },
-        },
-        { toolName: "read_canvas", args: { prompt: "$123" } },
-      ],
-      retryCount: 0,
-      abort,
-      messageList: {},
-      state: {},
-    } as never);
-    expect(violations).toEqual(["UNSUPPORTED_FACTUAL_MARKER"]);
-    const [correction, options] = abort.mock.calls[0];
-    expect(correction).toContain("generate_video #2");
-    expect(correction).toContain("9:00-17:00");
-    expect(correction).toContain("create_character #3");
-    expect(correction).toContain("FREE SHIPPING");
-    expect(correction).not.toMatch(/28元|123/);
-    expect(options).toEqual({ retry: true });
-  });
-
-  it("separates palette values from printed years in a generation brief", () => {
-    const call = (prompt: string) => [{ toolName: "generate_image", args: { prompt } }];
-    for (const palette of ["#BA1826", "#CD1826FF", "fill: #1826", "色号 #1826"]) {
-      expect(
-        detectGenerationProvenanceViolation(call(`Use ${palette} on the cover.`), ""),
-      ).toBeNull();
-      expect(
-        detectGenerationProvenanceViolation(call("Print 1826 below the title."), palette),
-      ).toBe("UNSUPPORTED_FACTUAL_MARKER");
-    }
-    expect(
-      detectGenerationProvenanceViolation(call("Use #BA1826 and print #1826 below it."), ""),
-    ).toBe("UNSUPPORTED_FACTUAL_MARKER");
-    expect(
-      detectGenerationProvenanceViolation(
-        call("Use #BA1826 and print 1826 below it."),
-        "Print 1826.",
-      ),
     ).toBeNull();
   });
 

@@ -29,6 +29,7 @@ export type AgentQuestionRuntimeContext = Pick<
   RunMastraAgentRuntimeParams,
   | "request"
   | "userMessage"
+  | "copySources"
   | "trustedUserText"
   | "generationOverrides"
   | "referenceCatalog"
@@ -49,6 +50,7 @@ export interface RunMastraAgentRuntimeParams {
   userId: string;
   userMessage: string;
   trustedUserText?: string;
+  copySources?: string[];
   aiService: EmitActionContext["aiService"];
   generationOverrides?: GenerationOverrides;
   referenceCatalog?: AgentReferenceCandidate[];

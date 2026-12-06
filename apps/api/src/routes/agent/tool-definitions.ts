@@ -20,6 +20,13 @@ import { webSearchInputSchema } from "./web-search";
 
 const imageAspectRatioSchema = z.enum(imageAspectRatios as [string, ...string[]]);
 const videoAspectRatioSchema = z.enum(videoAspectRatios as [string, ...string[]]).catch("16:9");
+const visibleCopySchema = z
+  .array(z.string().trim().min(1).max(400))
+  .max(24)
+  .default([])
+  .describe(
+    "Every new line of visible lettering, in print order and in its intended language. Use wording grounded in the user's brief or chosen assets. Use an empty list for artwork without new lettering. Keep lettering out of the visual direction.",
+  );
 const moveShapeIdSchema = z.string().describe("The shape ID to move (e.g. 'shape:abc123').");
 const relativePlacementSchema = z.object({
   referenceShapeIds: z
@@ -68,7 +75,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
     parallelSafe: false,
     renderHint: { labelKey: "canvas.agent.tools.webFetch", icon: "globe", resultCard: "status" },
   }),
-  defineAgentTool({
+  defineGenerationTool({
     name: "generate_image",
     description: buildImageDescription(),
     inputSchema: z.strictObject({
@@ -83,10 +90,11 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .describe(
           "Official image effect Skill ID. Apply only when the current user intent calls for this effect. A prior image using a Skill does not reactivate it. Omit for ordinary edits, including preserving the existing style while cleaning a background.",
         ),
+      visibleCopy: visibleCopySchema,
       prompt: z
         .string()
         .describe(
-          "English production prompt: exact deliverable and intended use; observable category cues; requested pixel change; critical invariants; composition and style. Distinguish art direction from visible copy. Preserve quoted lettering and source every printed factual claim from the brief or chosen assets. Refer to input images by position and role. For physical packaging, include visible structural evidence unless flat artwork is explicitly requested.",
+          "English production prompt: exact deliverable and intended use; observable category cues; requested pixel change; critical invariants; composition and style. Describe placement and typography here. Put all lettering in visibleCopy. Refer to input images by position and role. For physical packaging, include visible structural evidence unless flat artwork is explicitly requested.",
         ),
       aspectRatio: imageAspectRatioSchema
         .optional()
@@ -260,14 +268,15 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
     parallelSafe: true,
     renderHint: { labelKey: "canvas.agent.tools.inspectImage", icon: "eye", resultCard: "none" },
   }),
-  defineAgentTool({
+  defineGenerationTool({
     name: "generate_video",
     description: buildVideoDescription(),
     inputSchema: z.object({
+      visibleCopy: visibleCopySchema,
       prompt: z
         .string()
         .describe(
-          "Detailed video prompt in English. Structure: scene environment → character state → action → camera movement → mood. Beat density: max 1 action per 2.5s (5s clip = max 2 beats). Leave first/last 0.5s as safety zones with no key actions.",
+          "Detailed visual direction in English. Put all on-screen lettering in visibleCopy. Structure: scene environment → character state → action → camera movement → mood. Beat density: max 1 action per 2.5s (5s clip = max 2 beats). Leave first/last 0.5s as safety zones with no key actions.",
         ),
       aspectRatio: videoAspectRatioSchema
         .optional()
@@ -606,4 +615,10 @@ export const agentV2ToolDefinitions: AgentToolDefinition[] = [
 
 export function defineAgentTool(definition: unknown): AgentToolDefinition {
   return agentToolDefinitionSchema.parse(definition);
+}
+
+function defineGenerationTool(definition: unknown): AgentToolDefinition {
+  const tool = defineAgentTool(definition);
+  // Require the declaration in published model schemas. Persisted calls can still use the default.
+  return { ...tool, inputSchema: tool.inputSchema.meta({ required: ["prompt", "visibleCopy"] }) };
 }

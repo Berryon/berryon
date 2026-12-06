@@ -18,12 +18,6 @@ import {
   type PackProgress,
   progressMarker,
 } from "./deliverables/progress";
-import {
-  buildGenerationIdentityContinuityCorrection,
-  buildGenerationProvenanceCorrection,
-  detectGenerationIdentityContinuityViolation,
-  unsupportedGenerationCopy,
-} from "./generation-tool-guard";
 import type { ProcessorRetryTracker } from "./processor-retry-tracker";
 import {
   type AgentResponseLanguage,
@@ -45,16 +39,6 @@ export {
   type ExactListViolation,
   extractCommittedConstraintAnchors,
 } from "./definition-tool-guard";
-export {
-  buildGenerationIdentityContinuityCorrection,
-  buildGenerationProvenanceCorrection,
-  detectGenerationIdentityContinuityViolation,
-  detectGenerationProvenanceViolation,
-  extractCommittedIdentityAnchors,
-  type GenerationIdentityContinuityViolation,
-  type GenerationProvenanceViolation,
-  groundGenerationIdentityContinuity,
-} from "./generation-tool-guard";
 
 const GENERATION_TOOL_NAMES = new Set([
   "generate_image",
@@ -133,7 +117,6 @@ export function buildMastraProtocolProcessor(input: {
   inventoryRequested?: boolean;
   reviewNarration?: ReviewNarration;
   getRequiredToolName: () => string | undefined;
-  getCommittedIdentityAnchors?: () => string[][];
   getCommittedConstraintAnchors?: () => CommittedConstraintAnchor[];
   hasSuccessfulToolResult?: () => boolean;
   clearRequiredTool?: (toolName: string) => void;
@@ -214,29 +197,6 @@ export function buildMastraProtocolProcessor(input: {
       if (exactListViolation) {
         recordViolation(exactListViolation);
         abort(buildExactListCorrection(), {
-          retry: canRetryWithinLimit(),
-        });
-        return args.messageList;
-      }
-      const unsupportedCopy = unsupportedGenerationCopy(
-        args.toolCalls,
-        input.trustedUserText ?? "",
-      );
-      if (unsupportedCopy.length) {
-        recordViolation("UNSUPPORTED_FACTUAL_MARKER");
-        abort(buildGenerationProvenanceCorrection(unsupportedCopy), {
-          retry: canRetryWithinLimit(),
-        });
-        return args.messageList;
-      }
-      const identityViolation = detectGenerationIdentityContinuityViolation(
-        args.toolCalls,
-        input.trustedUserText ?? "",
-        input.getCommittedIdentityAnchors?.() ?? [],
-      );
-      if (identityViolation === "AMBIGUOUS_COMMITTED_IDENTITY") {
-        recordViolation(identityViolation);
-        abort(buildGenerationIdentityContinuityCorrection(identityViolation), {
           retry: canRetryWithinLimit(),
         });
         return args.messageList;

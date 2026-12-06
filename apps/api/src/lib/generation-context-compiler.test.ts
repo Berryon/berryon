@@ -206,3 +206,13 @@ describe("compileGenerationContext", () => {
     expect(body.raw).toBe(true);
   });
 });
+
+it("sends reviewed lines in order and limits copy-free art to existing lettering", () => {
+  const input = { prompt: "A hand-painted menu", referenceLimit: 0 };
+  expect(compileGenerationContext({ ...input, visibleCopy: ["茶", "￥２８"] }).prompt).toContain(
+    '["茶","￥２８"]',
+  );
+  expect(compileGenerationContext({ ...input, visibleCopy: [] }).prompt).toContain(
+    "Add no new lettering.",
+  );
+});

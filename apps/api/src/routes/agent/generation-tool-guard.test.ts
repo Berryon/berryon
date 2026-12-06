@@ -1,20 +1,15 @@
+import { MastraLanguageModelV2Mock } from "@mastra/core/test-utils/llm-mock";
 import { describe, expect, it, vi } from "vitest";
-import { testBrandContext } from "./brand-context.fixture";
-import {
-  buildGenerationIdentityContinuityCorrection,
-  committedGenerationFacts,
-  detectGenerationIdentityContinuityViolation,
-  detectGenerationProvenanceViolation,
-  extractCommittedIdentityAnchors,
-  groundGenerationIdentityContinuity,
-  unsupportedGenerationCopy,
-} from "./generation-tool-guard";
+import { verifyCopyWithModel } from "./generation-copy-verifier";
+import { unsupportedGenerationCopy } from "./generation-tool-guard";
+import type { MastraModelConfig } from "./mastra-model";
 import {
   buildMastraProtocolProcessor,
   detectCommittedConstraintViolation,
   detectDefinitionArtifactViolation,
   extractCommittedConstraintAnchors,
 } from "./protocol-guard";
+import type { EmitActionContext } from "./tool-execution";
 
 describe("generation tool guard", () => {
   it("requires canonical identity state for a formal brand definition", () => {
@@ -231,228 +226,6 @@ describe("generation tool guard", () => {
     ).toBeNull();
   });
 
-  it("blocks paid generation that generalizes one committed canvas identity", () => {
-    const identityAnchors = extractCommittedIdentityAnchors({
-      shapes: [
-        {
-          id: "shape:brief",
-          type: "script",
-          x: 0,
-          y: 0,
-          w: 400,
-          h: 600,
-          props: {
-            primaryArtifact: "即食烤鸡品牌定义画布说明，用于指导后续包装设计",
-            committedIdentity: "辣姐 Hot Sis",
-          },
-        },
-        {
-          id: "shape:existing",
-          type: "image",
-          x: 440,
-          y: 0,
-          w: 320,
-          h: 320,
-          props: {
-            artifactIntent: "Hot Sis / 辣姐品牌的电商首屏",
-          },
-        },
-      ],
-    });
-    expect(identityAnchors).toEqual([["辣姐", "hot", "sis"]]);
-    expect(
-      extractCommittedIdentityAnchors({
-        shapes: [
-          {
-            id: "shape:format",
-            type: "script",
-            x: 0,
-            y: 0,
-            w: 400,
-            h: 600,
-            props: { primaryArtifact: "社交媒体海报，画幅使用「1:1」，面向新品发布。" },
-          },
-        ],
-      }),
-    ).toEqual([]);
-    expect(
-      detectGenerationIdentityContinuityViolation(
-        [
-          {
-            toolName: "generate_image",
-            args: {
-              prompt: "Create shelf-ready packaging with the brand name in large type.",
-              artifactIntent: "辣姐 Hot Sis packaging hero",
-            },
-          },
-        ],
-        "按这份定义做一张包装主视觉。",
-        identityAnchors,
-      ),
-    ).toBe("MISSING_COMMITTED_IDENTITY");
-    expect(
-      detectGenerationIdentityContinuityViolation(
-        [
-          {
-            toolName: "generate_image",
-            args: {
-              prompt: "Create shelf-ready Hot Sis packaging for the 辣姐品牌.",
-              artifactIntent: "same brand packaging hero",
-            },
-          },
-        ],
-        "按这份定义做一张包装主视觉。",
-        identityAnchors,
-      ),
-    ).toBe("MISSING_COMMITTED_IDENTITY");
-    expect(
-      detectGenerationIdentityContinuityViolation(
-        [
-          {
-            toolName: "generate_image",
-            args: {
-              prompt: "Create shelf-ready Hot Sis packaging for the 辣姐品牌.",
-              artifactIntent: "辣姐 Hot Sis packaging hero",
-            },
-          },
-        ],
-        "沿用同一套品牌系统。",
-        identityAnchors,
-      ),
-    ).toBeNull();
-    expect(
-      detectGenerationIdentityContinuityViolation(
-        [
-          {
-            toolName: "generate_image",
-            args: { prompt: "Create a new identity.", artifactIntent: "new packaging" },
-          },
-        ],
-        "换一个品牌，重新做包装。",
-        identityAnchors,
-      ),
-    ).toBeNull();
-    expect(buildGenerationIdentityContinuityCorrection()).toContain("provider prompt");
-    expect(
-      groundGenerationIdentityContinuity(
-        "generate_image",
-        {
-          prompt: "Create shelf-ready packaging with a large brand name.",
-          artifactIntent: "retail packaging hero",
-        },
-        "按这份定义做一张包装主视觉。",
-        {
-          shapes: [
-            {
-              id: "shape:brief",
-              type: "script",
-              x: 0,
-              y: 0,
-              w: 400,
-              h: 600,
-              props: { committedIdentity: "辣姐 Hot Sis" },
-            },
-          ],
-        },
-      ),
-    ).toMatchObject({
-      prompt: expect.stringContaining("辣姐 Hot Sis"),
-      artifactIntent: expect.stringContaining("辣姐 Hot Sis"),
-    });
-  });
-
-  it("grounds the provider identity when optional artifact metadata is absent", () => {
-    const grounded = groundGenerationIdentityContinuity(
-      "generate_image",
-      { prompt: "Create shelf-ready packaging with a large brand name." },
-      "按这份定义做一张包装主视觉。",
-      {
-        shapes: [
-          {
-            id: "shape:brief",
-            type: "script",
-            x: 0,
-            y: 0,
-            w: 400,
-            h: 600,
-            props: { committedIdentity: "辣姐 Hot Sis" },
-          },
-        ],
-      },
-    );
-
-    expect(grounded.prompt).toContain('"辣姐 Hot Sis"');
-    expect(grounded).not.toHaveProperty("artifactIntent");
-    expect(
-      detectGenerationIdentityContinuityViolation(
-        [{ toolName: "generate_image", args: grounded }],
-        "按这份定义做一张包装主视觉。",
-        [["辣姐", "hot", "sis"]],
-      ),
-    ).toBeNull();
-    expect(
-      detectGenerationIdentityContinuityViolation(
-        [{ toolName: "generate_image", args: { prompt: "Create same-brand packaging." } }],
-        "按这份定义做一张包装主视觉。",
-        [["辣姐", "hot", "sis"]],
-      ),
-    ).toBe("MISSING_COMMITTED_IDENTITY");
-  });
-
-  it("requires disambiguation only when the user has not named one of multiple identities", () => {
-    const anchors = [["辣姐"], ["开一只"]];
-    const toolCalls = [
-      {
-        toolName: "generate_image",
-        args: {
-          prompt: "Create 开一只 retail packaging.",
-          artifactIntent: "开一只 packaging hero",
-        },
-      },
-    ];
-
-    expect(
-      detectGenerationIdentityContinuityViolation(toolCalls, "沿用「开一只」品牌做包装。", anchors),
-    ).toBeNull();
-    expect(
-      detectGenerationIdentityContinuityViolation(toolCalls, "沿用当前品牌做包装。", anchors),
-    ).toBe("AMBIGUOUS_COMMITTED_IDENTITY");
-    expect(buildGenerationIdentityContinuityCorrection("AMBIGUOUS_COMMITTED_IDENTITY")).toContain(
-      "multiple committed identities",
-    );
-  });
-
-  it("defers resolvable missing identity to deterministic execution grounding", () => {
-    const abort = vi.fn();
-    const violations: string[] = [];
-    const processor = buildMastraProtocolProcessor({
-      getRequiredToolName: () => "generate_image",
-      getCommittedIdentityAnchors: () => [["辣姐", "hot", "sis"]],
-      trustedUserText: "基于当前定义生成包装。",
-      violations,
-    });
-
-    processor.processOutputStep?.({
-      toolCalls: [
-        {
-          toolName: "generate_image",
-          toolCallId: "call-identity",
-          args: {
-            prompt: "Create retail packaging with a large brand name.",
-            artifactIntent: "辣姐 Hot Sis packaging hero",
-          },
-        },
-      ],
-      state: {},
-      abort,
-      retryCount: 0,
-      messageList: {},
-    } as never);
-
-    expect(violations).toEqual([]);
-    expect(abort).not.toHaveBeenCalled();
-  });
-
   it("checks application-owned constraints directly without a model echo", () => {
     const abort = vi.fn();
     const violations: string[] = [];
@@ -524,97 +297,124 @@ describe("generation tool guard", () => {
 });
 
 describe("printed copy grounding", () => {
-  const check = (prompt: string, source = "") =>
-    detectGenerationProvenanceViolation([{ toolName: "generate_image", args: { prompt } }], source);
+  function context(copySources: string[], verifyCopy = vi.fn()): EmitActionContext {
+    return { copySources, verifyCopy } as unknown as EmitActionContext;
+  }
 
   it.each([
-    ["ramen menu", "¥28", "￥２８"],
-    ["tea menu", "RMB 38", "38元"],
-    ["coffee menu", "$19.99", "USD 19.99"],
-    ["bistro menu", "€15", "EUR 15.00"],
-    ["bakery window", "OPEN 09:00–17:00", "营业时间 9:00 AM - 5:00 PM"],
-    ["café card", "每日 8:00-20:00", "每天 8:00–20:00"],
-    ["book fair", "Sat–Sun", "Saturday to Sunday"],
-    ["bookstore poster", "周一至周五", "周一至周五"],
-    ["concert ticket", "May 12", "Play on May 12."],
-    ["author signing", "Oct 15–18", "October 15th-18th"],
-    ["summer festival", "12 May 2026", "2026年5月12日"],
-    ["poster copy", "printed date: May 12", "5月12日"],
-    ["gallery opening", "2026年5月1日", "2026-05-01"],
-    ["poetry reading", "10月1日", "10月1日"],
-    ["skincare launch", "50% OFF", "50% off"],
-    ["bakery card", "买一送一", "买一送一"],
-    ["lunch special", "全场8折", "全场8折"],
-    ["launch banner", "限时特惠", "限时特惠"],
-    ["online bookstore", "FREE SHIPPING", "Free shipping"],
-    ["cosmetics offer", "立减20", "立减20"],
-    ["concert flyer", "www.beat.test", "www.beat.test"],
-    ["album insert", "@nightshift", "@nightshift"],
-    ["ticket office", "box@beat.test", "box@beat.test"],
-    ["bakery map", "No. 18 Willow St.", "No. 18 Willow St."],
-    ["bookshop card", "(415) 555-0191", "415-555-0191"],
-    ["skincare label", "Made in France", "Made in France"],
-    ["bakery seal", "Est. 1981", "Founded in 1981"],
-  ])("checks supplied and invented lettering for %s (%s)", (artifact, claim, source) => {
-    const prompt = `Design a ${artifact}. Print “${claim}”.`;
-    expect(check(prompt)).toBe("UNSUPPORTED_FACTUAL_MARKER");
-    expect(check(prompt, source)).toBeNull();
+    ["￥２８", "¥28"],
+    ["€ 25", "EUR25"],
+    ["May 12", "May   12"],
+    ["5月12日", "５月１２日"],
+    ["Buy one, get one", "Buy one, get one"],
+    ["买一送一", "买一送一"],
+  ])("accepts supplied copy %s without another model call", async (source, copy) => {
+    const ctx = context([source]);
+    const cards = vi.fn();
+    expect(await unsupportedGenerationCopy([copy], ctx, cards)).toEqual([]);
+    expect(ctx.verifyCopy).not.toHaveBeenCalled();
+    expect(cards).not.toHaveBeenCalled();
   });
 
   it.each([
-    "3:4 portrait, 16:9 landscape, 1:1 crop, 9:16 aspect ratio. Export 1024x1024.",
-    "Use #68101E, 60% negative space, 50% opacity; 50mm f/2.8 at ISO 1600, 300dpi.",
-    "Use warm 5pm golden-hour sunlight or soft morning light. Show 3 steps and 2 cups.",
-    'Headline "Bloom", warm 5pm golden-hour sunlight, use reference image https://assets.example/a.png.',
-    "Remove the price ¥29. Do not print @newsletter.",
-    "Use 50% off-white negative space and a 1920x1080 canvas.",
-    "Use a 1970s-inspired composition in a 1024x1024 frame.",
-    "Use established design conventions since the photo is already cropped.",
-  ])("accepts art direction and exclusions: %s", (prompt) => {
-    expect(check(prompt)).toBeNull();
+    ["May 12, 2026", "12 May 2026", "$19", "Sundays only", "Made in France"],
+    ["2026年5月12日", "二〇二六年五月十二日", "19元", "仅限周日", "法国制造"],
+  ])(
+    "requires quoted support for each unresolved line around %s",
+    async (source, equivalent, ...invented) => {
+      const ctx = context(
+        [source],
+        vi
+          .fn()
+          .mockResolvedValue([
+            { index: 0, supported: true, quote: source },
+            ...invented.map((_, i) => ({ index: i + 1, supported: false, quote: "" })),
+          ]),
+      );
+      const proposed = [equivalent, ...invented];
+      expect(await unsupportedGenerationCopy([source, ...proposed], ctx, vi.fn())).toEqual(
+        invented,
+      );
+      expect(ctx.verifyCopy).toHaveBeenCalledExactlyOnceWith(proposed, [source]);
+    },
+  );
+
+  it("requires the whole amount or an evidence-backed verdict", async () => {
+    const ctx = context(
+      ["USD 120"],
+      vi.fn().mockResolvedValue([{ index: 0, supported: true, quote: "USD 12 approved" }]),
+    );
+    expect(await unsupportedGenerationCopy(["USD 12"], ctx, vi.fn())).toEqual(["USD 12"]);
   });
 
-  it("rejects changed facts while preserving the approved price and art direction", () => {
-    const calls = [
-      { toolName: "generate_image", args: { prompt: "Print ¥28 and USD 12 at 50% opacity." } },
-    ];
-    const correction = unsupportedGenerationCopy(calls, "28元 and USD 120").join("");
-    expect(correction).toContain("USD 12");
-    expect(correction).not.toContain("¥28");
-    expect(correction).not.toContain("opacity");
-  });
+  it.each([[], [{ index: 0, supported: true, quote: "" }], new Error("offline")])(
+    "fails closed on unavailable evidence",
+    async (value) => {
+      const review = vi.fn();
+      if (value instanceof Error) review.mockRejectedValue(value);
+      else review.mockResolvedValue(value);
+      expect(
+        await unsupportedGenerationCopy(["Free shipping"], context(["Poster"], review), vi.fn()),
+      ).toEqual(["Free shipping"]);
+    },
+  );
 
-  it("applies an explicit title-only constraint to a labeled extra line", () => {
-    expect(check('Title: "Bread". Footer: "Meet your baker".', "Title only: Bread")).toBe(
-      "UNSUPPORTED_FACTUAL_MARKER",
+  it("uses selected asset text and user-stated reference cards without admitting unrelated canvas metadata", async () => {
+    const ctx = context(
+      ["poster"],
+      vi.fn().mockResolvedValue([
+        { index: 0, supported: true, quote: "USD 25" },
+        { index: 1, supported: false, quote: "" },
+        { index: 2, supported: false, quote: "" },
+      ]),
     );
-    expect(check('Title: "Bread". Use a "rustic" finish.', "Title only: Bread")).toBeNull();
-    expect(
-      check('Footer: "Meet your baker".', "Title only: Bread\nNow add a friendly footer."),
-    ).toBeNull();
+    ctx.canvasContext = {
+      shapes: [
+        { id: "a", props: { text: "主标题", src: "ignored-url" } },
+        { id: "b", props: { text: "other poster" } },
+      ],
+      selectedShapeIds: ["a"],
+    } as unknown as EmitActionContext["canvasContext"];
+    const cards = vi.fn().mockResolvedValue(["USD 25"]);
+    const missing = await unsupportedGenerationCopy(
+      ["主标题", "USD 25", "other poster", "ignored-url"],
+      ctx,
+      cards,
+    );
+    expect(cards).toHaveBeenCalledExactlyOnceWith(["a"]);
+    expect(missing).toEqual(["other poster", "ignored-url"]);
   });
+});
 
-  it("grounds committed text without copying asset metadata or kit exclusions", () => {
-    const source = committedGenerationFacts(
-      { ...testBrandContext, mustUse: ["Print ￥32."], avoid: ["FREE SHIPPING"] },
-      {
-        shapes: [
-          {
-            id: "menu",
-            type: "text",
-            x: 0,
-            y: 0,
-            w: 20,
-            h: 40,
-            props: { text: "周一至周五", src: "https://assets.example/cake.png" },
-          },
-        ],
-      },
-    );
-    expect(check("Print 32元 and 周一至周五.", source)).toBeNull();
-    expect(check("Print FREE SHIPPING.", source)).toBe("UNSUPPORTED_FACTUAL_MARKER");
-    expect(check('Print "https://assets.example/cake.png".', source)).toBe(
-      "UNSUPPORTED_FACTUAL_MARKER",
-    );
+it("uses one isolated verifier turn for a paraphrase before accepting its evidence", async () => {
+  const source = "The doors open at noon.";
+  const model = new MastraLanguageModelV2Mock({
+    doGenerate: async () => ({
+      content: [
+        {
+          type: "tool-call",
+          toolCallId: "review",
+          toolName: "verify_visible_copy",
+          input: JSON.stringify({ results: [{ index: 0, supported: true, quote: source }] }),
+        },
+      ],
+      finishReason: "tool-calls",
+      usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },
+      warnings: [],
+    }),
+  });
+  const review = verifyCopyWithModel(
+    {
+      model: model as unknown as MastraModelConfig["model"],
+      identity: { provider: "mock", model: "mock", protocol: "openai-chat-completions" },
+    },
+    new AbortController().signal,
+  );
+  const ctx = { copySources: [source], verifyCopy: review } as EmitActionContext;
+  expect(await unsupportedGenerationCopy(["Doors open 12:00"], ctx, vi.fn())).toEqual([]);
+  expect(model.doGenerateCalls).toHaveLength(1);
+  expect(model.doGenerateCalls[0]).toMatchObject({
+    toolChoice: { type: "tool", toolName: "verify_visible_copy" },
+    maxOutputTokens: 2500,
   });
 });

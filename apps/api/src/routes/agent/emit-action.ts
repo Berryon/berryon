@@ -1,6 +1,7 @@
 import { appLogger } from "../../lib/logger";
 import { mediaResourceKey } from "../../lib/media-resource-access";
 import { describesLogoInArtwork, missingOriginalLogoPlacement } from "./exact-logo";
+import { unsupportedGenerationCopy } from "./generation-tool-guard";
 import { prepareImageEditTarget } from "./image-edit-target";
 import { REFERENCE_LIMIT_EXCEEDED, REFERENCE_NOT_FOUND } from "./image-reference-recovery";
 import { availableImageReferences, resolveSelectedReferenceImages } from "./prompt-messages";
@@ -8,17 +9,12 @@ import {
   buildCommittedConstraintCorrection,
   buildDefinitionArtifactCorrection,
   buildExactListCorrection,
-  buildGenerationIdentityContinuityCorrection,
-  buildGenerationProvenanceCorrection,
   detectCommittedConstraintViolation,
   detectDefinitionArtifactViolation,
   detectExactListViolation,
-  detectGenerationIdentityContinuityViolation,
-  detectGenerationProvenanceViolation,
   extractCommittedConstraintAnchors,
-  extractCommittedIdentityAnchors,
-  groundGenerationIdentityContinuity,
 } from "./protocol-guard";
+import { readReferenceCopy } from "./reference-cards";
 import { exceedsDeliveryFrame, resolveRelativeMoveInput } from "./relative-placement";
 import type {
   AgentToolHandler,
@@ -164,7 +160,7 @@ export async function prepareToolAction(
         "Keep the exactLogo parameters. Rewrite prompt to describe only the background, subject and required headline. Omit every description of the logo, its lettering, tile, backdrop and position. The server reserves the area and pastes the asset after generation.",
     });
   }
-  let trustedInput = parsedInput.data;
+  const trustedInput = parsedInput.data;
   if (enforceProtocolGuards) {
     const trustedUserText = ctx.trustedUserText ?? ctx.userMessage ?? "";
     const modelToolCall = [{ toolName: tool.name, args: trustedInput }];
@@ -202,35 +198,23 @@ export async function prepareToolAction(
         correction: buildExactListCorrection(),
       });
     }
-    const provenanceViolation = detectGenerationProvenanceViolation(modelToolCall, trustedUserText);
-    if (provenanceViolation) {
+  }
+
+  if (tool.name === "generate_image" || tool.name === "generate_video") {
+    const lines = trustedInput.visibleCopy as string[];
+    const unsupported = await unsupportedGenerationCopy(
+      lines,
+      ctx,
+      (ids) => readReferenceCopy(ctx.projectId, ctx.userId, ids),
+      trustedInput.referenceIds,
+    );
+    if (unsupported.length) {
       return rejectGuardedToolInput({
         baseStatus,
         tool,
         ctx,
         errorCode: "MODEL_UNSUPPORTED_PROVENANCE",
-        correction: buildGenerationProvenanceCorrection(),
-      });
-    }
-    trustedInput = groundGenerationIdentityContinuity(
-      tool.name,
-      trustedInput,
-      trustedUserText,
-      ctx.canvasContext,
-    );
-    modelToolCall[0].args = trustedInput;
-    const identityViolation = detectGenerationIdentityContinuityViolation(
-      modelToolCall,
-      trustedUserText,
-      extractCommittedIdentityAnchors(ctx.canvasContext),
-    );
-    if (identityViolation) {
-      return rejectGuardedToolInput({
-        baseStatus,
-        tool,
-        ctx,
-        errorCode: "MODEL_COMMITTED_IDENTITY_INVALID",
-        correction: buildGenerationIdentityContinuityCorrection(identityViolation),
+        correction: `These lines lack supporting project evidence: ${JSON.stringify(unsupported)}. Use supplied wording, omit the lines, or ask the user to confirm them. Keep lettering out of art direction.`,
       });
     }
   }

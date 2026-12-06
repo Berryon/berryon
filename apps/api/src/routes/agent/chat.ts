@@ -57,7 +57,6 @@ import { describeProgress } from "./deliverables/progress";
 import { recoverChat, submitQuotedChat } from "./deliverables/routes";
 import { resolveGenerationPlaceholders } from "./generation-placeholders";
 import { loadRecentGenerationTaskContext } from "./generation-task-context";
-import { committedGenerationFacts } from "./generation-tool-guard";
 import { ImagePinError, prepareMessagePins } from "./image-pins";
 import {
   AGENT_V2_MODELS,
@@ -559,7 +558,6 @@ chatRoute.post("/", async (c) => {
   const brandContext = brandApplication?.context ?? null;
 
   const trustedUserText = [
-    committedGenerationFacts(brandContext, resolvedCanvas),
     ...dbMessages
       .filter((message) => message.role === "user")
       .flatMap((message) =>
@@ -710,6 +708,12 @@ chatRoute.post("/", async (c) => {
     projectId: body.projectId,
     userId: session.user.id,
     userMessage: body.message,
+    copySources: [
+      userTextOf(body.persistedContent),
+      ...priorUserTexts.slice().reverse(),
+      ...(preparedMemory.memory?.content.decisions ?? []),
+      ...(preparedMemory.memory?.content.constraints ?? []),
+    ],
     generationOverrides: body.generationOverrides,
     referenceCatalog,
     imagePins: pinPreparation.runtime,

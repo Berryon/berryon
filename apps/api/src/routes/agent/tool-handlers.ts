@@ -241,6 +241,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
       editBase && logo.referenceSources[0] === editBaseUrl ? editBase : undefined;
     if (logo.instruction) prompt += `\n\n${logo.instruction}`;
     const compiled = compileGenerationContext({
+      visibleCopy: tool.input.visibleCopy as string[] | undefined,
       model,
       prompt: appendPinnedEditLocations(prompt, baseInSlotOne, pinsForEdit(ctx)),
       referenceImages: logo.references,
@@ -556,6 +557,7 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
     const maxReferenceImages = modelConfig.maxReferenceImages ?? 1;
     assertReferenceLimit(selectedReferences.images.length, maxReferenceImages, modelConfig.name);
     const compiled = compileGenerationContext({
+      visibleCopy: tool.input.visibleCopy as string[] | undefined,
       prompt: String(tool.input.prompt || ""),
       referenceImages: selectedReferences.images,
       brandContext: ctx.brandContext,
