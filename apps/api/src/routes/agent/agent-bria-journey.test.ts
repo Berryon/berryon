@@ -28,6 +28,7 @@ import {
 } from "./agent-question-journey.test-helpers";
 import { startAgentRun } from "./agent-run-persistence";
 import agentRoute from "./index";
+import * as outputReview from "./output-review";
 
 const { makeModel } = vi.hoisted(() => ({ makeModel: vi.fn() }));
 
@@ -292,11 +293,25 @@ describe("Agent Bria decomposition journey", () => {
 
   it("explains two prior ordinary images without treating the Bria follow-up as a paid rerun", async () => {
     const prior = await seedOrdinaryResults(projectId);
+    const review = vi.fn<outputReview.ReviewOutput>(async ({ evidence }) => ({
+      claims: [
+        {
+          kind: "completion",
+          action: "image_generate",
+          evidenceId: evidence.find((item) => item.action === "image_generate")?.id ?? null,
+        },
+      ],
+      documents: [],
+      inventory: false,
+      wrongLanguage: false,
+    }));
+    using _reviewProvider = vi.spyOn(outputReview, "reviewWithModel").mockReturnValue(review);
     stubModel((_step, prompt) => {
       expect(prompt).toContain("image_generate");
       return "<message>The last task produced an ordinary image without extracting editable text. Bria AD Delayer can extract it.</message>";
     });
     const events = await chat(createApp(), projectId, followUpRequest);
+    expect(review).toHaveBeenCalledTimes(1);
     expect(visibleText(events)).toContain("ordinary image without extracting editable text");
     expect(visibleText(events)).toContain("Bria AD Delayer");
     expect(events.some(({ event }) => event === "question" || event === "action")).toBe(false);
@@ -357,6 +372,7 @@ describe("Agent Bria decomposition journey", () => {
     const model = stubModel(() => "<message>I can help with that.</message>");
     const events = await chat(createApp(), projectId, message);
     expect(visibleText(events)).toBe("I can help with that.");
+    expect(model.doGenerateCalls).toHaveLength(0);
     expect(model.doStreamCalls).toHaveLength(1);
     expect(JSON.stringify(model.doStreamCalls[0]?.prompt)).toContain(message);
     expect(await projectGenerationTasks(projectId)).toEqual([]);

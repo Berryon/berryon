@@ -71,7 +71,11 @@ describe("reviewed narration", () => {
       ),
     ).toBeNull();
     expect(review).not.toHaveBeenCalled();
-    expect(await reviewStep({ ...input, reply: "好的。" }, review)).toBe(
+    expect(await reviewStep({ ...input, reply: "好的。" }, review)).toBeNull();
+    expect(review).not.toHaveBeenCalled();
+    expect(await reviewStep({ ...input, priorTools: "read", reply: "好的。" }, review)).toBeNull();
+    expect(review).toHaveBeenCalledTimes(1);
+    expect(await reviewStep({ ...input, priorTools: "state", reply: "好的。" }, review)).toBe(
       "OUTPUT_REVIEW_UNAVAILABLE",
     );
     expect(await reviewStep({ ...input, reply: "Ready.", ledgerAvailable: true }, review)).toBe(

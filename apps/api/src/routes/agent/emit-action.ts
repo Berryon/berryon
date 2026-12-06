@@ -1,15 +1,15 @@
 import { appLogger } from "../../lib/logger";
 import { mediaResourceKey } from "../../lib/media-resource-access";
-import { unsupportedGenerationCopy } from "./generation-tool-guard";
-import { prepareImageEditTarget } from "./image-edit-target";
-import { REFERENCE_LIMIT_EXCEEDED, REFERENCE_NOT_FOUND } from "./image-reference-recovery";
-import { availableImageReferences, resolveSelectedReferenceImages } from "./prompt-messages";
 import {
   extractCommittedConstraintAnchors,
   listContent,
   requiresDesignReview,
 } from "./definition-tool-guard";
+import { unsupportedGenerationCopy } from "./generation-tool-guard";
+import { prepareImageEditTarget } from "./image-edit-target";
+import { REFERENCE_LIMIT_EXCEEDED, REFERENCE_NOT_FOUND } from "./image-reference-recovery";
 import { reviewStep } from "./output-review";
+import { availableImageReferences, resolveSelectedReferenceImages } from "./prompt-messages";
 import { buildAgentProtocolCorrectionText } from "./protocol-guard";
 import { readReferenceCopy } from "./reference-cards";
 import { exceedsDeliveryFrame, resolveRelativeMoveInput } from "./relative-placement";

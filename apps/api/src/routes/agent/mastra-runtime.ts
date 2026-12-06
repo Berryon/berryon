@@ -75,7 +75,7 @@ import {
   type GenerationSiblingRepair,
   generationRepairSlot,
 } from "./mastra-tools";
-import { actionEvidence, reviewWithModel } from "./output-review";
+import { actionEvidence, ReviewToolHistory, reviewWithModel } from "./output-review";
 import { ProcessorRetryTracker } from "./processor-retry-tracker";
 import {
   buildMastraProtocolProcessor,
@@ -461,7 +461,13 @@ export async function runMastraAgentRuntime({
     const documentReceipts = new DocumentReviewReceipts();
     emitCtx.documentReceipts = documentReceipts;
     emitCtx.reviewOutput = reviewWithModel({ model, identity }, abort.signal);
+    const toolHistory = new ReviewToolHistory();
+    for (const segment of assistantSegments) {
+      if (segment.type === "action") toolHistory.record(segment.action.type);
+      if (segment.type === "question") toolHistory.record("ask_user");
+    }
     const protocolProcessorInput = {
+      toolHistory,
       documentReceipts,
       getEvidence: () =>
         actionEvidence(
@@ -503,7 +509,8 @@ export async function runMastraAgentRuntime({
         );
         return JSON.stringify({ current, answers, previousMessages });
       },
-      enabled: () =>
+      enabled: (hasToolCalls) =>
+        (hasToolCalls || Boolean(toolHistory.scope)) &&
         !assistantSegments.some((segment) => segment.type === "generation_task") &&
         !requiredToolName &&
         !siblingRepair.attempted &&

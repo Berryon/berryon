@@ -21,7 +21,7 @@ import {
   prepareToolAction,
 } from "./emit-action";
 import { REFERENCE_LIMIT_EXCEEDED, REFERENCE_NOT_FOUND } from "./image-reference-recovery";
-import { type ActionEvidence, reviewStep } from "./output-review";
+import { type ActionEvidence, reviewStep, type ToolReviewScope } from "./output-review";
 import {
   type AgentProtocolViolation,
   containsInternalCanvasMetadata,
@@ -86,6 +86,7 @@ interface AgentTurnTelemetry {
 
 interface StreamAndEmitTurnInput {
   allowLanguageCorrection?: boolean;
+  priorTools?: ToolReviewScope;
   evidence?: ActionEvidence[];
   deliverableLedger?: import("./deliverables/progress").PackProgress[];
   session: AgentModelSession;
@@ -138,6 +139,7 @@ export async function streamAndEmitTurn({
   userMessages,
   deliverableLedger,
   allowLanguageCorrection = true,
+  priorTools,
   evidence = [],
   fallbackLanguageText,
   requiredToolName,
@@ -196,6 +198,7 @@ export async function streamAndEmitTurn({
         userMessage: ctx.userMessage ?? userMessage ?? "",
         previousUserContext: calls.length ? ctx.trustedUserText?.slice(-4096) : undefined,
         evidence,
+        priorTools,
         language: allowLanguageCorrection ? ctx.responseLanguage : undefined,
         ledgerAvailable: Boolean(deliverableLedger),
         constraints,

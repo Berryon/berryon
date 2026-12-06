@@ -115,7 +115,9 @@ it("sends the same native verdict schema through a portable adapter and rejects 
     identity: { provider: "test", model: "fixture", protocol: "test" },
     createSession,
   } as unknown as AgentModelAdapter);
-  expect(await reviewStep(empty, review)).toBe("OUTPUT_REVIEW_UNAVAILABLE");
+  expect(await reviewStep({ ...empty, evidence: actionEvidence([], [submitted]) }, review)).toBe(
+    "OUTPUT_REVIEW_UNAVAILABLE",
+  );
   expect(createSession).toHaveBeenCalledTimes(1);
   expect(createSession.mock.calls[0]?.[0]).toMatchObject({
     requiredToolName: "review_agent_output",
@@ -153,6 +155,70 @@ it.each(["先发起这个任务。", "I’ll submit it now."])(
     ).toBe("ACTION_CLAIM_WITHOUT_TOOL");
   },
 );
+
+it.each([
+  ["read_canvas", {}, null],
+  ["fs_read", { path: "/brand/kit.md" }, null],
+  ["fs_read", { path: "/tasks/index.md" }, "OUTPUT_REVIEW_UNAVAILABLE"],
+  ["decompose_image", { mode: "information" }, null],
+  ["generate_image", {}, "OUTPUT_REVIEW_UNAVAILABLE"],
+  ["move_shape", {}, "OUTPUT_REVIEW_UNAVAILABLE"],
+] as const)("applies the outage policy to %s with %j", async (toolName, args, expected) => {
+  const review = vi.fn().mockRejectedValue(new Error("deadline exceeded"));
+  expect(
+    await reviewStep({ ...empty, calls: [{ toolCallId: "call", toolName, args }] }, review),
+  ).toBe(expected);
+  expect(review).toHaveBeenCalledTimes(1);
+});
+
+it("checks silent document proposals and allows them through on an outage", async () => {
+  const review = vi.fn().mockRejectedValue(new Error("deadline exceeded"));
+  expect(
+    await reviewStep(
+      {
+        ...empty,
+        reply: "",
+        calls: [{ toolCallId: "script", toolName: "update_script", args: {} }],
+      },
+      review,
+    ),
+  ).toBeNull();
+  expect(review).toHaveBeenCalledTimes(1);
+});
+
+it("checks claimed amounts and task status against the matching server record", async () => {
+  const evidence = actionEvidence(
+    [],
+    [
+      {
+        ...submitted,
+        creditReceipt: {
+          reservationStatus: "reserved",
+          reserved: 40,
+          netCharged: null,
+          refunded: null,
+        },
+      },
+    ],
+  );
+  const check = (claim: Awaited<ReturnType<ReviewOutput>>["claims"][number]) =>
+    reviewStep({ ...empty, evidence }, async (input) => ({
+      ...(await acceptOutput(input)),
+      claims: [claim],
+    }));
+  const task = { action: "image_generate", evidenceId: "task:proof" };
+  expect(await check({ ...task, kind: "credits", field: "reserved", amount: 40 })).toBeNull();
+  expect(await check({ ...task, kind: "credits", field: "netCharged", amount: 40 })).toBe(
+    "UNVERIFIED_TASK_STATE",
+  );
+  expect(await check({ ...task, kind: "credits", field: "refunded", amount: 0 })).toBe(
+    "UNVERIFIED_TASK_STATE",
+  );
+  expect(await check({ ...task, kind: "taskStatus", status: "queued" })).toBeNull();
+  expect(await check({ ...task, kind: "taskStatus", status: "running" })).toBe(
+    "UNVERIFIED_TASK_STATE",
+  );
+});
 
 it("renders composition and inventory markers solely from the ledger", () => {
   const pack = {
@@ -213,9 +279,11 @@ it.each([
     .fn<ReviewOutput>()
     .mockResolvedValueOnce({ claims: [], documents: [], inventory: false, wrongLanguage: true })
     .mockResolvedValueOnce({ claims: [], documents: [], inventory: false, wrongLanguage: false });
-  expect(await reviewStep({ ...empty, language, reply: mismatch }, review)).toBe(
-    "RESPONSE_LANGUAGE_MISMATCH",
-  );
-  expect(await reviewStep({ ...empty, language, reply: mixed }, review)).toBeNull();
+  expect(
+    await reviewStep({ ...empty, priorTools: "read", language, reply: mismatch }, review),
+  ).toBe("RESPONSE_LANGUAGE_MISMATCH");
+  expect(
+    await reviewStep({ ...empty, priorTools: "read", language, reply: mixed }, review),
+  ).toBeNull();
   expect(review).toHaveBeenLastCalledWith(expect.objectContaining({ language, reply: mixed }));
 });

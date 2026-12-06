@@ -16,6 +16,7 @@ import {
   type ActionEvidence,
   GENERATION_TOOL_NAMES,
   type ReviewOutput,
+  ReviewToolHistory,
   reviewStep,
 } from "./output-review";
 import type { ProcessorRetryTracker } from "./processor-retry-tracker";
@@ -26,6 +27,7 @@ import {
 } from "./response-language";
 
 export { extractCommittedConstraintAnchors } from "./definition-tool-guard";
+
 const SERVER_GENERATION_TASK_MARKER = /\[Generation task\b[^\]\r\n]*\]/i;
 const VERIFIED_ACTION_MARKER = /\[Verified prior server action:[^\]\r\n]*\]/i;
 const STREAMED_MARKER_PREFIXES = ["[generation task ", "[generation task]"];
@@ -61,6 +63,7 @@ export type AgentProtocolViolation =
   | DocumentViolation
   | "RESPONSE_LANGUAGE_MISMATCH"
   | "OUTPUT_REVIEW_UNAVAILABLE"
+  | "UNVERIFIED_TASK_STATE"
   | "UNGROUNDED_DELIVERABLE_CLAIM"
   | "SERVER_TASK_MARKER_WITHOUT_TOOL"
   | "TOOL_USE_STOP_BUT_NO_TOOLS"
@@ -90,6 +93,7 @@ export function detectMastraProtocolViolation(
 export function buildMastraProtocolProcessor(input: {
   deliverableLedger?: PackProgress[];
   reviewOutput?: ReviewOutput;
+  toolHistory?: ReviewToolHistory;
   getEvidence?: () => ActionEvidence[];
   documentReceipts?: DocumentReviewReceipts;
   getRequiredToolName: () => string | undefined;
@@ -102,6 +106,7 @@ export function buildMastraProtocolProcessor(input: {
   violations: string[];
   tracker?: ProcessorRetryTracker;
 }): OutputProcessor {
+  const history = input.toolHistory ?? new ReviewToolHistory();
   return {
     id: "berryon-agent-protocol",
     processOutputStep(args) {
@@ -122,6 +127,8 @@ export function buildMastraProtocolProcessor(input: {
       const canRetryWithinLimit = (limit = MAX_AGENT_PROTOCOL_CORRECTIONS) =>
         args.retryCount < limit && runCorrectionCount() <= MAX_RUN_PROTOCOL_CORRECTIONS;
       const toolNames = args.toolCalls?.map((tool) => tool.toolName) ?? [];
+      const priorTools = history.scope;
+      for (const call of args.toolCalls ?? []) history.record(call.toolName, call.args);
       const rejectNarration = () => {
         recordViolation("UNGROUNDED_DELIVERABLE_CLAIM");
         abort(buildAgentProtocolCorrectionText("UNGROUNDED_DELIVERABLE_CLAIM"), {
@@ -139,6 +146,7 @@ export function buildMastraProtocolProcessor(input: {
           {
             reply: args.text ?? "",
             calls,
+            priorTools,
             evidence: input.getEvidence?.() ?? [],
             ledgerAvailable: Boolean(input.deliverableLedger),
             language: responseLanguage,
@@ -382,6 +390,8 @@ export function buildAgentProtocolCorrectionText(
   violation: AgentProtocolViolation,
   requiredToolName?: string,
 ): string {
+  if (violation === "UNVERIFIED_TASK_STATE")
+    return "Report only task status and credit amounts supported by the matching server receipt. Omit any unverified status or amount.";
   if (violation === "OUTPUT_REVIEW_UNAVAILABLE")
     return "The output could not be verified. Retry the step using the current tool and task records.";
   if (violation === "RESPONSE_LANGUAGE_MISMATCH")

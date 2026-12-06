@@ -26,7 +26,7 @@ import type { EmitActionContext, GenerationOverrides, ToolExecutionStatus } from
 import { verifyCopyWithAdapter } from "./generation-copy-verifier";
 import { ImageReferenceCorrectionError } from "./image-reference-recovery";
 import { writeTextSegment } from "./mastra-runtime-result";
-import { actionEvidence, reviewWithAdapter } from "./output-review";
+import { actionEvidence, ReviewToolHistory, reviewWithAdapter } from "./output-review";
 import type { AgentReferenceCandidate } from "./prompt-messages";
 import {
   buildAgentProtocolCorrectionText,
@@ -174,6 +174,7 @@ export async function runAgentRuntime({
     let requiredToolName = request.requiredToolName;
     let modelMessageCount = request.initialMessages.length;
     const allowedToolNames = new Set(request.tools.map((tool) => tool.name));
+    const history = new ReviewToolHistory();
     const toolInputs = new Map<string, unknown>();
     const completedToolSignatures = new Set<string>();
 
@@ -213,6 +214,7 @@ export async function runAgentRuntime({
         allowLanguageCorrection:
           consecutiveProtocolCorrections <
           getAgentProtocolCorrectionLimit("RESPONSE_LANGUAGE_MISMATCH"),
+        priorTools: history.scope,
         evidence: actionEvidence(assistantSegments, emitCtx.taskSummaries, toolInputs),
         deliverableLedger: request.deliverableLedger,
         fallbackLanguageText: userMessage,
@@ -220,6 +222,7 @@ export async function runAgentRuntime({
         priorToolSignatures: completedToolSignatures,
         abortSignal: clientAbort.signal,
       });
+      for (const tool of turnResult.toolUseBlocks) history.record(tool.name, tool.input);
       turnLogs.push(createTurnLog(sessionId, turn, turnResult.turnLogData, turnResult.anomalies));
       if (turnResult.anomalies.length > 0) {
         runtimeLogger.warn(
