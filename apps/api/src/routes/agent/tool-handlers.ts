@@ -10,7 +10,10 @@ import {
   validateSkillInputs,
 } from "@repo/shared";
 import { composeExistingImage } from "../../lib/compose-existing-image";
-import { compileGenerationContext } from "../../lib/generation-context-compiler";
+import {
+  compileGenerationContext,
+  stripEmbeddedImageData,
+} from "../../lib/generation-context-compiler";
 import {
   GenerationTaskSubmissionError,
   submitGenerationTask,
@@ -191,7 +194,8 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         "MODEL_REFERENCE_NOT_FOUND",
       );
     }
-    let prompt = String(tool.input.prompt || "");
+    const displayPrompt = stripEmbeddedImageData(String(tool.input.prompt || "")).trim();
+    let prompt = displayPrompt;
     if (effect && slot) {
       if (!ctx.selectedSkill) await recordAgentSkillUsage(ctx.runId, ctx.userId, effect);
       const trimmedPrompt = prompt.trim();
@@ -321,7 +325,11 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         : undefined,
     };
     const metadata = buildAgentTaskMetadata(
-      { ...compiled.metadata, ...(logo.exactLogo ? { exactLogo: logo.exactLogo } : {}) },
+      {
+        ...compiled.metadata,
+        displayPrompt,
+        ...(logo.exactLogo ? { exactLogo: logo.exactLogo } : {}),
+      },
       ctx,
       tool.toolUseId,
       "generate_image",
@@ -364,7 +372,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         projectId: ctx.projectId,
         mediaType: "image",
         status: task.status,
-        prompt: compiled.prompt,
+        prompt: displayPrompt,
         aspectRatio: displayAspectRatio,
         outputCount: logo.baseUrl ? 1 : imageDefaults.numberOfImages,
         artifactIntent,
@@ -385,7 +393,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
         taskId: task.id,
         mediaType: "image",
         status: task.status,
-        prompt: compiled.prompt,
+        prompt: displayPrompt,
         aspectRatio: displayAspectRatio,
       },
     };
@@ -556,9 +564,10 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
     const duration = Number(tool.input.duration ?? defaultDuration);
     const maxReferenceImages = modelConfig.maxReferenceImages ?? 1;
     assertReferenceLimit(selectedReferences.images.length, maxReferenceImages, modelConfig.name);
+    const displayPrompt = stripEmbeddedImageData(String(tool.input.prompt || "")).trim();
     const compiled = compileGenerationContext({
       visibleCopy: tool.input.visibleCopy as string[] | undefined,
-      prompt: String(tool.input.prompt || ""),
+      prompt: displayPrompt,
       referenceImages: selectedReferences.images,
       brandContext: ctx.brandContext,
       moodboardContext: ctx.moodboardContext,
@@ -582,7 +591,12 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
           duration,
           referenceImages: compiled.referenceImages,
         },
-        metadata: buildAgentTaskMetadata(compiled.metadata, ctx, tool.toolUseId, "generate_video"),
+        metadata: buildAgentTaskMetadata(
+          { ...compiled.metadata, displayPrompt },
+          ctx,
+          tool.toolUseId,
+          "generate_video",
+        ),
       },
       { idempotencyKey: `agent:${ctx.runId}:${tool.toolUseId}`, intentText: ctx.userMessage },
     );
@@ -598,7 +612,7 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
         projectId: ctx.projectId,
         mediaType: "video",
         status: task.status,
-        prompt: compiled.prompt,
+        prompt: displayPrompt,
         aspectRatio,
       }),
     });
@@ -614,7 +628,7 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
         taskId: task.id,
         mediaType: "video",
         status: task.status,
-        prompt: compiled.prompt,
+        prompt: displayPrompt,
         aspectRatio,
       },
     };

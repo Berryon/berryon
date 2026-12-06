@@ -99,7 +99,7 @@ export async function composeExistingImage(input: {
           r2Url: uploaded.url,
           source: "ai",
           model: "logo-composite",
-          prompt: input.request.prompt,
+          prompt: input.metadata.displayPrompt ?? input.request.prompt,
           width: info.width,
           height: info.height,
           fileSize: info.size,

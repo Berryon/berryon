@@ -165,6 +165,6 @@ function buildMoodboardPrompt(input: {
   return lines.join("\n");
 }
 
-function stripEmbeddedImageData(value: string) {
+export function stripEmbeddedImageData(value: string) {
   return value.replace(/data:[^\s"'<>)]*;base64,[A-Za-z0-9+/=]+/gi, "[image reference]");
 }

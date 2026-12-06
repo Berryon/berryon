@@ -112,6 +112,7 @@ export const generationTaskLayerizeBillingSchema = z.object({
 export type GenerationTaskLayerizeBilling = z.infer<typeof generationTaskLayerizeBillingSchema>;
 
 export const generationTaskMetadataSchema = z.object({
+  displayPrompt: z.string().optional(),
   deliverable: z
     .strictObject({
       id: z.guid(),
@@ -210,6 +211,20 @@ export type GenerationTaskPayload = z.infer<typeof generationTaskRequestPayloadS
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Keep renderer instructions in the execution payload when projecting a task for display. */
+export function taskPayloadForDisplay(raw: GenerationTaskPayload): GenerationTaskPayload {
+  if (
+    "metadata" in raw &&
+    isPlainObject(raw.metadata) &&
+    typeof raw.metadata.displayPrompt === "string" &&
+    "payload" in raw &&
+    isPlainObject(raw.payload)
+  ) {
+    return { ...raw, payload: { ...raw.payload, prompt: raw.metadata.displayPrompt } };
+  }
+  return raw;
 }
 
 /**

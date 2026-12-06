@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { ListExploreProjectMedia, UpdateExploreAssets, UpdateExploreWork } from "@repo/shared";
+import { taskPayloadForDisplay } from "@repo/shared";
 import { and, desc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "../db";
 import { aiImages, exploreAssets, exploreWorks, generationTasks } from "../db/schema";
@@ -287,13 +288,14 @@ export async function updateExploreAssetsForWork(
       media,
     });
     const task = tasks.find((candidate) => taskMatchesMedia(candidate, media.id));
+    const displayPayload = task ? taskPayloadForDisplay(task.requestPayload) : null;
     preparedAssets.push({
       selection,
       media,
       assetId,
       generationTaskId: task?.id ?? null,
-      promptSnapshot: task ? getPromptFromPayload(task.requestPayload) : media.prompt,
-      requestPayloadSnapshot: task?.requestPayload ?? null,
+      promptSnapshot: task ? getPromptFromPayload(displayPayload) : media.prompt,
+      requestPayloadSnapshot: displayPayload,
       provider: task?.provider ?? (media.source === "upload" ? "upload" : "unknown"),
       providerModel: task?.providerModel ?? media.model ?? "unknown",
       r2Key: copied.r2Key,
