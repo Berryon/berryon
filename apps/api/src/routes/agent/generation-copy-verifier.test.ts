@@ -5,7 +5,7 @@ import { verifyCopyWithAdapter } from "./generation-copy-verifier";
 type ToolCall = { name: string; input: unknown };
 
 function fakeAdapter(toolCalls: ToolCall[]) {
-  const createSession = vi.fn(() => ({
+  const createSession = vi.fn((_request: unknown) => ({
     streamTurn: () => ({ final: async () => ({ toolCalls }) }),
   }));
   return { adapter: { createSession } as unknown as AgentModelAdapter, createSession };
@@ -27,7 +27,7 @@ describe("verifyCopyWithAdapter", () => {
     const verify = verifyCopyWithAdapter(adapter, new AbortController().signal);
     await expect(verify(items, sources)).resolves.toEqual(results);
 
-    const request = createSession.mock.calls[0]?.[0] as unknown as {
+    const request = createSession.mock.calls[0]?.[0] as {
       initialMessages: { content: string }[];
       requiredToolName: string;
     };
