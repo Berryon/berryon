@@ -273,8 +273,13 @@ describe("Agent reference continuity", () => {
           ${referenceContent(`https://img.berryon.ai/projects/${foreignProject.id}/stale.png`)}::jsonb,
           TIMESTAMPTZ '2026-08-26 00:00:00+00'),
         (${foreignProject.id}, 'test-user-id', 'user',
-          ${referenceContent("https://cdn.example.com/foreign-project.png")}::jsonb,
+          ${referenceContent("https://img.berryon.ai/foreign-project.png")}::jsonb,
           TIMESTAMPTZ '2026-08-26 00:01:00+00')
+    `);
+    await getDb().execute(sql`
+      INSERT INTO "ai_images" (id, project_id, user_id, r2_key, r2_url, width, height, file_size)
+      VALUES ('33333333-3333-4333-8333-333333333333', ${project.id}, 'test-user-id',
+        'current-generated.png', 'https://img.berryon.ai/current-generated.png', 512, 512, 1000)
     `);
     await getDb().execute(sql`
       INSERT INTO "generation_tasks"
@@ -290,7 +295,7 @@ describe("Agent reference continuity", () => {
           'apimart',
           'gpt-image-2',
           'agent',
-          '[{"mediaId":"33333333-3333-4333-8333-333333333333","url":"https://cdn.example.com/current-generated.png","mediaType":"image"}]'::jsonb
+          '[{"mediaId":"33333333-3333-4333-8333-333333333333","url":"https://img.berryon.ai/current-generated.png","mediaType":"image"}]'::jsonb
         ),
         (
           '22222222-2222-4222-8222-222222222222',
@@ -302,7 +307,7 @@ describe("Agent reference continuity", () => {
           'apimart',
           'gpt-image-2',
           'agent',
-          '[{"mediaId":"44444444-4444-4444-8444-444444444444","url":"https://cdn.example.com/foreign-generated.png","mediaType":"image"}]'::jsonb
+          '[{"mediaId":"44444444-4444-4444-8444-444444444444","url":"https://img.berryon.ai/foreign-generated.png","mediaType":"image"}]'::jsonb
         )
     `);
     mockMessagesStream.mockImplementationOnce(() =>
@@ -314,6 +319,8 @@ describe("Agent reference continuity", () => {
             name: "generate_image",
             input: {
               prompt: "Keep the first reference identity.",
+              baseReferenceId: null,
+              visibleCopy: [],
               aspectRatio: "1:1",
               referenceIds: ["generation:11111111-1111-4111-8111-111111111111:1"],
             },
@@ -341,7 +348,7 @@ describe("Agent reference continuity", () => {
     await response.text();
 
     expect(mockSubmitGenerationTask.mock.calls[0][0].request.referenceImages).toEqual([
-      "https://cdn.example.com/current-generated.png",
+      "https://img.berryon.ai/current-generated.png",
     ]);
     expect(JSON.stringify(mockMessagesStream.mock.calls[0][0])).not.toContain(
       "foreign-project.png",
@@ -357,7 +364,12 @@ describe("Agent reference continuity", () => {
           {
             id: "toolu_independent",
             name: "generate_image",
-            input: { prompt: "Create an independent new direction.", aspectRatio: "1:1" },
+            input: {
+              prompt: "Create an independent new direction.",
+              baseReferenceId: null,
+              visibleCopy: [],
+              aspectRatio: "1:1",
+            },
           },
         ],
         "tool_use",

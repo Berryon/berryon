@@ -15,6 +15,7 @@ import { grantGenerationClearance } from "../../lib/generation-clearance-service
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices } from "../../test/mocks";
 import { createTestProject, createTestUser } from "../../test/setup";
+import { createMockStreamWithTools } from "./chat.test-helpers";
 import {
   createMockStreamWithImageTool,
   createMockStreamWithImageToolOnly,
@@ -216,9 +217,15 @@ describe("Agent chat message segments", () => {
     });
   });
 
-  it("withholds image edit narration when the model omits the missing reference", async () => {
+  it("withholds image edit narration when the model selects a missing edit base", async () => {
     mockMessagesStream.mockImplementationOnce(() =>
-      createMockStreamWithImageTool("Recolor the photo"),
+      createMockStreamWithTools("<message>I’ll recolor the photo.</message>", [
+        {
+          id: "toolu_missing",
+          name: "generate_image",
+          input: { prompt: "Recolor the photo", visibleCopy: [], baseReferenceId: "shape:missing" },
+        },
+      ]),
     );
     const response = await createTestApp().request("/chat", {
       method: "POST",
