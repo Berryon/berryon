@@ -69,8 +69,14 @@ it.each([
     ).toBe("pending");
     expect(submit).toHaveBeenCalledWith(
       expect.objectContaining({
-        request: expect.objectContaining({ referenceImages: [cleanUrl] }),
-        metadata: { agent: { runId: "run", toolCallId: "image", toolName: "generate_image" } },
+        request: expect.objectContaining({
+          referenceImages: [cleanUrl],
+          prompt: expect.stringContaining("Add no new lettering."),
+        }),
+        metadata: {
+          agent: { runId: "run", toolCallId: "image", toolName: "generate_image" },
+          displayPrompt: "A blue cup on the original background.",
+        },
       }),
       expect.anything(),
     );
