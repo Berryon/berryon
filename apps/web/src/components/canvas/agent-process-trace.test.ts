@@ -101,3 +101,29 @@ test("run outcomes are authoritative; recovered tool errors do not fail the whol
     assert.equal(buildAgentProcessTrace([], false, false, t, { status })!.status, display);
   }
 });
+
+test("project file tools show their own labels and count as observation", () => {
+  const trace = buildAgentProcessTrace(
+    [
+      ["fs_list", "canvas.agent.tools.listProjectFiles"],
+      ["fs_read", "canvas.agent.tools.readProjectFile"],
+      ["fs_grep", "canvas.agent.tools.searchProjectFiles"],
+    ].map(([type, labelKey]) => ({
+      type,
+      labelKey,
+      label: type,
+      status: "success" as const,
+    })),
+    false,
+    false,
+    t,
+  )!;
+  assert.deepEqual(
+    trace.steps.map((step) => [step.title, step.kind]),
+    [
+      ["agent.tools.listProjectFiles", "observe"],
+      ["agent.tools.readProjectFile", "observe"],
+      ["agent.tools.searchProjectFiles", "observe"],
+    ],
+  );
+});

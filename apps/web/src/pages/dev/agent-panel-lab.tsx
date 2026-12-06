@@ -324,6 +324,37 @@ function buildLabScenarios(t: (key: string) => string): LabScenario[] {
       ],
     },
     {
+      id: "project-file-tools",
+      label: "Project file tools",
+      description: "Project file reads and reference notes use their own labels, not canvas ones.",
+      messages: [
+        userMessage("user-project-files", "Check the saved task record before continuing."),
+        assistantMessage("assistant-project-files", [
+          { type: "text", content: "I checked the project files and recorded the reference." },
+        ]),
+      ],
+      events: [],
+      processByMessageId: {
+        "assistant-project-files": {
+          summary: "4 steps",
+          duration: "3.1s",
+          status: "complete",
+          steps: [
+            ["listProjectFiles", "observe"],
+            ["readProjectFile", "observe"],
+            ["searchProjectFiles", "observe"],
+            ["saveReferenceCard", "edit"],
+          ].map(([key, kind]) => ({
+            id: key,
+            title: t(`agent.tools.${key}`),
+            description: "Done",
+            status: "complete" as const,
+            kind: kind as "observe" | "edit",
+          })),
+        },
+      },
+    },
+    {
       id: "image-batch-succeeded",
       label: "Image batch succeeded",
       description: "Multiple generated outputs stay grouped in one assistant task card.",

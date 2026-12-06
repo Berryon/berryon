@@ -286,6 +286,17 @@ describe("agent tool registry contract", () => {
     });
   });
 
+  it.each([
+    ["save_reference_card", "canvas.agent.tools.saveReferenceCard"],
+    ["fs_list", "canvas.agent.tools.listProjectFiles"],
+    ["fs_read", "canvas.agent.tools.readProjectFile"],
+    ["fs_grep", "canvas.agent.tools.searchProjectFiles"],
+  ])("labels %s with its own key instead of the canvas one", (name, labelKey) => {
+    expect(agentToolRegistry.find((tool) => tool.name === name)?.renderHint).toMatchObject({
+      labelKey,
+    });
+  });
+
   it.each(["fs_list", "fs_read", "fs_grep"])("makes %s a free, parallel-safe read", (name) => {
     expect(agentToolRegistry.find((tool) => tool.name === name)).toMatchObject({
       execution: "server",

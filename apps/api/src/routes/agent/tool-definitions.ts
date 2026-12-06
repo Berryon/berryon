@@ -39,6 +39,12 @@ const relativePlacementSchema = z.object({
     .describe("Exact non-negative gap to preserve or establish between the shapes."),
 });
 
+const projectFileRenderHints = {
+  fs_list: { labelKey: "canvas.agent.tools.listProjectFiles", icon: "folder-open" },
+  fs_read: { labelKey: "canvas.agent.tools.readProjectFile", icon: "file-text" },
+  fs_grep: { labelKey: "canvas.agent.tools.searchProjectFiles", icon: "search" },
+} as const;
+
 export const agentToolDefinitions: AgentToolDefinition[] = [
   defineAgentTool({
     name: "web_search",
@@ -514,7 +520,11 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
     mutatesCanvas: false,
     costsCredits: false,
     parallelSafe: false,
-    renderHint: { labelKey: "canvas.agent.tools.readCanvas", icon: "file", resultCard: "status" },
+    renderHint: {
+      labelKey: "canvas.agent.tools.saveReferenceCard",
+      icon: "bookmark",
+      resultCard: "status",
+    },
   }),
   ...(["fs_list", "fs_read", "fs_grep"] as const).map((name) =>
     defineAgentTool({
@@ -532,7 +542,11 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
       mutatesCanvas: false,
       costsCredits: false,
       parallelSafe: true,
-      renderHint: { labelKey: "canvas.agent.tools.readCanvas", icon: "file", resultCard: "status" },
+      renderHint: {
+        labelKey: projectFileRenderHints[name].labelKey,
+        icon: projectFileRenderHints[name].icon,
+        resultCard: "status",
+      },
     }),
   ),
 ];
