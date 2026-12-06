@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluate, parseRecord, resolvePull, run } from "./pr-policy.mjs";
+import { changedLines, evaluate, parseRecord, resolvePull, run } from "./pr-policy.mjs";
 
 const body =
   "## What changed\nChange wording\n## How verified\n`node --test`\n## Risk\nLow\n## How to revert\nRevert the PR";
@@ -219,4 +219,144 @@ test("binds a trigger record to its current PR, including fork runs", async () =
   assert.equal(await resolvePull(github, {}, source), 7);
   source.head_repository.id = 4;
   assert.equal(await resolvePull(github, {}, source), 0);
+});
+
+for (const scenario of [
+  "exempt",
+  "fork",
+  "write permission",
+  "upstream",
+  "manual commit",
+  "unknown SHA",
+  "extra anchor file",
+  "renamed anchor",
+  "ordinary branch",
+  "edited cherry-pick",
+  "unmerged SHA",
+  "incomplete list",
+  "missing evidence",
+  "missing section",
+]) {
+  test(`sync policy: ${scenario}`, async () => {
+    const origin = "c".repeat(40);
+    const pick = {
+      sha: "a".repeat(40),
+      parents: [{}],
+      commit: { message: `Fix UI\n\n(cherry picked from commit ${origin})` },
+    };
+    const anchor = {
+      sha: "b".repeat(40),
+      parents: [{}],
+      commit: { message: "chore(sync): advance upstream anchor to cccccccc" },
+    };
+    const commits = [pick, anchor];
+    if (scenario === "manual commit")
+      commits.splice(1, 0, { ...pick, commit: { message: "Manual" } });
+    const pr = {
+      state: "open",
+      user: { login: "bot" },
+      labels: [{ name: label }],
+      base: { repo: { id: 1 } },
+      head: {
+        repo: { id: scenario === "fork" ? 2 : 1 },
+        sha: anchor.sha,
+        ref: scenario === "ordinary branch" ? "topic" : "chore/sync-upstream",
+      },
+      body:
+        scenario === "missing evidence"
+          ? body.replace("`node --test`", "Maybe later")
+          : scenario === "missing section"
+            ? body.replace("## Risk\nLow", "")
+            : body,
+      commits: commits.length + Number(scenario === "incomplete list"),
+      changed_files: 1,
+    };
+    const repo = { owner: scenario === "upstream" ? "berryon" : "downstream", repo: "berryon" };
+    let comment,
+      status,
+      removed = false;
+    const github = {
+      paginate: async (method, params) => method(params),
+      rest: {
+        pulls: {
+          get: () => ({ data: pr }),
+          listFiles: () => [{ filename: "apps/web/src/auth.tsx" }],
+          listCommits: ({ per_page }) => {
+            assert.equal(per_page, 100);
+            return commits;
+          },
+        },
+        issues: {
+          listComments: () => [],
+          removeLabel: () => {
+            removed = true;
+          },
+          createComment: ({ body }) => {
+            comment = body;
+          },
+        },
+        repos: {
+          getCollaboratorPermissionLevel: () => ({
+            data: { permission: scenario === "write permission" ? "write" : "admin" },
+          }),
+          compareCommitsWithBasehead: ({ basehead }) => {
+            assert.equal(basehead, `main...${origin}`);
+            return { data: { status: scenario === "unmerged SHA" ? "ahead" : "behind" } };
+          },
+          getCommit: ({ owner, ref, mediaType }) => {
+            if (ref === origin) {
+              assert.equal(owner, "Berryon");
+              if (scenario === "unknown SHA")
+                throw Object.assign(new Error("missing"), { status: 404 });
+            }
+            if (ref === anchor.sha) {
+              const files = [{ filename: ".upstream-sync-sha" }];
+              if (scenario === "extra anchor file") files.push({ filename: "extra" });
+              if (scenario === "renamed anchor") files[0].previous_filename = "other";
+              return { data: { files } };
+            }
+            assert.equal(mediaType.format, "diff");
+            // Downstream blob hashes and hunk positions differ; only the changed lines matter.
+            const downstream = ref === pick.sha;
+            const added = scenario === "edited cherry-pick" && downstream ? "+edited" : "+change";
+            return {
+              data: [
+                "diff --git a/apps/web/src/a.tsx b/apps/web/src/a.tsx",
+                downstream ? "index 1111111..2222222 100644" : "index 3333333..4444444 100644",
+                "--- a/apps/web/src/a.tsx",
+                "+++ b/apps/web/src/a.tsx",
+                downstream ? "@@ -40,3 +40,4 @@ export" : "@@ -10,3 +10,4 @@ export",
+                " context",
+                added,
+                "",
+              ].join("\n"),
+            };
+          },
+          createCommitStatus: ({ state }) => {
+            status = state;
+          },
+        },
+      },
+    };
+    await run(github, repo, 1, "synchronize", {
+      head_sha: pr.head.sha,
+      head_branch: pr.head.ref,
+      head_repository: pr.head.repo,
+    });
+    const exempt = ["exempt", "missing evidence", "missing section"].includes(scenario);
+    assert.equal(status, scenario === "exempt" ? "success" : "failure");
+    assert.equal(removed, !exempt);
+    assert.equal(comment.includes("Upstream sync exemption applied"), exempt);
+    assert.equal(comment.includes("Attach screenshots"), !exempt);
+    assert.equal(comment.includes("Ask a maintainer"), !exempt);
+  });
+}
+
+test("changedLines ignores blob hashes, hunk positions and context", () => {
+  const a =
+    "diff --git a/x b/x\nindex 1..2 100644\n--- a/x\n+++ b/x\n@@ -1,2 +1,3 @@\n ctx\n+new\n";
+  const b =
+    "diff --git a/x b/x\nindex 9..8 100644\n--- a/x\n+++ b/x\n@@ -50,2 +50,3 @@ fn\n other\n+new\n";
+  assert.equal(changedLines(a), changedLines(b));
+  assert.notEqual(changedLines(a), changedLines(b.replace("+new", "+changed")));
 });
