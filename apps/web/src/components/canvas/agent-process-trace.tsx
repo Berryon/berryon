@@ -73,7 +73,17 @@ export function buildAgentProcessTrace(
     if (status === "pending") description = t("agentEvents.process.unconfirmed");
     if (status === "blocked") description = t("agentEvents.process.blocked");
     let kind: AgentProcessStep["kind"] = "edit";
-    if (["read_canvas", "inspect_task", "web_search", "web_fetch"].includes(action.type))
+    if (
+      [
+        "read_canvas",
+        "inspect_task",
+        "web_search",
+        "web_fetch",
+        "fs_list",
+        "fs_read",
+        "fs_grep",
+      ].includes(action.type)
+    )
       kind = "observe";
     if (action.type === "generate_image" || action.type === "generate_video") kind = "generate";
     if (["skill", "skill_read", "skill_search"].includes(action.type)) kind = "skill";
