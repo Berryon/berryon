@@ -117,9 +117,12 @@ cp .env.selfhost.example .env.selfhost
 
 `.env.selfhost` 파일을 열어 보안 키와 최소 미디어 + LLM API 키를 입력합니다.
 
+`openssl rand -hex 32`로 임의의 16진수 비밀번호를 생성하세요. 같은 출력값을 `POSTGRES_PASSWORD`와 `DATABASE_URL`의 비밀번호 부분에 넣으세요.
+
 ```bash
 # 필수 보안 및 스토리지 시크릿
 POSTGRES_PASSWORD=change-me-strong-password
+DATABASE_URL=postgresql://berryon:change-me-strong-password@postgres:5432/berryon
 BETTER_AUTH_SECRET=$(openssl rand -hex 32)
 BYOK_ENCRYPTION_KEY=$(openssl rand -hex 32)
 S3_ACCESS_KEY_ID=berryon-s3-admin

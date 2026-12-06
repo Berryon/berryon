@@ -117,9 +117,12 @@ cp .env.selfhost.example .env.selfhost
 
 Éditez `.env.selfhost` et renseignez les secrets requis ainsi que votre configuration minimale média + LLM :
 
+Générez un mot de passe hexadécimal aléatoire avec `openssl rand -hex 32`. Utilisez le même résultat pour `POSTGRES_PASSWORD` et comme mot de passe dans `DATABASE_URL`.
+
 ```bash
 # Secrets de sécurité et stockage obligatoires
 POSTGRES_PASSWORD=change-me-strong-password
+DATABASE_URL=postgresql://berryon:change-me-strong-password@postgres:5432/berryon
 BETTER_AUTH_SECRET=$(openssl rand -hex 32)
 BYOK_ENCRYPTION_KEY=$(openssl rand -hex 32)
 S3_ACCESS_KEY_ID=berryon-s3-admin
