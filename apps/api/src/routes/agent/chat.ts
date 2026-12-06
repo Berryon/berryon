@@ -505,6 +505,7 @@ chatRoute.post("/", async (c) => {
       projectId: body.projectId,
       userId: session.user.id,
       ...(adapter ? { adapter } : {}),
+      ...(mastraModel ? { mastraModel } : {}),
     }).catch((error) => {
       chatLogger.warn(
         { err: error, projectId: body.projectId },

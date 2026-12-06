@@ -6,8 +6,14 @@ import { buildPinContextBlocks, formatPinsHistorySegment } from "./pin-prompt";
 import { stripServerGenerationTaskClaims } from "./protocol-guard";
 import { type AgentResponseLanguage, formatResponseLanguageDirective } from "./response-language";
 
-const MAX_RECENT_HISTORY_MESSAGES = 20;
-const MAX_RECENT_HISTORY_CHARS = 24_000;
+// Use 9.6% of Flash's 1M-token window for replay. The rest accommodates the
+// system prefix, canvas, images, multi-step tool results and the 8192-token reply.
+export const HISTORY_TOKEN_BUDGET = 96_000;
+
+// UTF-8 bytes bound byte-level token counts even for multilingual text and URLs.
+export function historyTokenBound(text: string) {
+  return Buffer.byteLength(text, "utf8") + 8;
+}
 const MAX_CANVAS_VISUALS = 6;
 const MAX_REFERENCE_CANDIDATES = 16;
 
@@ -44,22 +50,22 @@ export function buildMessages(
 ): AgentTextMessage[] {
   const messages: AgentTextMessage[] = [];
 
-  const formattedHistory = chatHistory.slice(-MAX_RECENT_HISTORY_MESSAGES).flatMap((message) => {
-    const content = formatHistoryMessageContent(message.role, message.content);
-    return content.trim() ? [{ role: message.role, content }] : [];
-  });
-  let historyChars = 0;
-  for (const message of formattedHistory.reverse()) {
-    const remainingChars = MAX_RECENT_HISTORY_CHARS - historyChars;
-    if (remainingChars <= 0) break;
-    if (message.content.length > remainingChars) {
-      if (messages.length === 0) {
-        messages.push({ ...message, content: message.content.slice(0, remainingChars) });
+  let remaining = HISTORY_TOKEN_BUDGET;
+  for (let index = chatHistory.length - 1; index >= 0; index--) {
+    const { role, content } = chatHistory[index];
+    const text = formatHistoryMessageContent(role, content);
+    if (!text.trim()) continue;
+    const cost = historyTokenBound(text);
+    if (cost > remaining) {
+      if (!messages.length) {
+        const bytes = Buffer.from(text).subarray(0, remaining - 8);
+        const prefix = new TextDecoder().decode(bytes, { stream: true });
+        messages.push({ role, content: prefix });
       }
       break;
     }
-    messages.push(message);
-    historyChars += message.content.length;
+    messages.push({ role, content: text });
+    remaining -= cost;
   }
   messages.reverse();
 
@@ -438,7 +444,7 @@ function buildCurrentContentReferenceCatalog(
   );
 }
 
-function formatHistoryMessageContent(
+export function formatHistoryMessageContent(
   role: AgentChatHistoryMessage["role"],
   content: AgentChatHistoryMessage["content"],
 ): string {
@@ -483,10 +489,11 @@ function formatReferencesHistorySegment(
   const items = segment.items.map((item) => {
     const parts = [
       item.label || item.id,
+      `id=${item.id}`,
       `source=${item.source}`,
       item.mediaType ? `mediaType=${item.mediaType}` : "",
       item.shapeId ? `shapeId=${item.shapeId}` : "",
-      item.url ? `url=${item.url}` : "",
+      item.url && !item.url.toLowerCase().startsWith("data:") ? `url=${item.url}` : "",
     ].filter(Boolean);
     return `- ${parts.join(" ")}`;
   });

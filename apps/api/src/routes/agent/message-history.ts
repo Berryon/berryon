@@ -3,7 +3,13 @@ import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { agentMessages, agentRuns } from "../../db/schema";
 
-const AGENT_PROMPT_HISTORY_LIMIT = 20;
+import {
+  formatHistoryMessageContent,
+  HISTORY_TOKEN_BUDGET,
+  historyTokenBound,
+} from "./prompt-messages";
+
+const PROMPT_HISTORY_PAGE_SIZE = 20;
 export const AGENT_MESSAGE_PAGE_LIMIT = 20;
 export const AGENT_MESSAGE_PAGE_LIMIT_MAX = 50;
 
@@ -32,20 +38,47 @@ export interface AgentMessagePage {
   hasMore: boolean;
 }
 
-export function createRecentAgentMessageHistoryQuery(projectId: string) {
+export function createRecentAgentMessageHistoryQuery(
+  projectId: string,
+  cursor?: AgentMessagePageCursor,
+) {
   return db
     .select({
+      id: agentMessages.id,
+      timestamp: sql<string>`${agentMessages.createdAt}::text`,
       role: agentMessages.role,
       content: agentMessages.content,
     })
     .from(agentMessages)
-    .where(eq(agentMessages.projectId, projectId))
+    .where(
+      and(
+        eq(agentMessages.projectId, projectId),
+        cursor && agentMessageCursorCondition(cursor, "older"),
+      ),
+    )
     .orderBy(desc(agentMessages.createdAt), desc(agentMessages.id))
-    .limit(AGENT_PROMPT_HISTORY_LIMIT);
+    .limit(PROMPT_HISTORY_PAGE_SIZE);
 }
 
 export async function loadRecentAgentMessageHistory(projectId: string) {
-  const messages = await createRecentAgentMessageHistoryQuery(projectId);
+  const messages = [];
+  let cursor: AgentMessagePageCursor | undefined;
+  let remaining = HISTORY_TOKEN_BUDGET;
+  while (remaining > 0) {
+    const page = await createRecentAgentMessageHistoryQuery(projectId, cursor);
+    for (const row of page) {
+      messages.push(row);
+      const text = formatHistoryMessageContent(
+        row.role === "user" ? "user" : "assistant",
+        row.content,
+      );
+      if (text.trim()) remaining -= historyTokenBound(text);
+      if (remaining <= 0) break;
+    }
+    const last = page.at(-1);
+    if (!last || page.length < PROMPT_HISTORY_PAGE_SIZE) break;
+    cursor = { createdAt: last.timestamp, id: last.id };
+  }
   return messages.reverse();
 }
 

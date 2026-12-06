@@ -418,6 +418,7 @@ describe("buildMessages", () => {
     expect(messages[0].role).toBe("user");
     expect(messages[0].content).toContain("Use this as visual reference.");
     expect(messages[0].content).toContain("Reference 1");
+    expect(messages[0].content).toContain("id=attached:1");
     expect(messages[0].content).toContain("https://cdn.berryon.ai/reference.webp");
   });
 
@@ -499,21 +500,19 @@ describe("buildMessages", () => {
     expect(messageText(messages[0].content)).not.toContain("[Selected:");
   });
 
-  it("should limit chat history to last 20 messages", () => {
+  it("retains more than twenty short messages", () => {
     const history = Array.from({ length: 30 }, (_, i) => ({
       role: (i % 2 === 0 ? "user" : "assistant") as "user" | "assistant",
       content: `Message ${i}`,
     }));
     const messages = buildMessages(history, "Latest", emptyCanvasContext);
-    // 20 from history + 1 current = 21
-    expect(messages).toHaveLength(21);
-    // First message should be from the tail (index 10), not index 0
-    expect(messages[0].content).toBe("Message 10");
+    expect(messages).toHaveLength(31);
+    expect(messages[0].content).toBe("Message 0");
   });
 
-  it("should keep the newest history within the character budget", () => {
+  it("should keep the newest history within the token budget", () => {
     const history = [
-      { role: "user" as const, content: `old-${"a".repeat(13_000)}` },
+      { role: "user" as const, content: `old-${"界".repeat(30_000)}` },
       { role: "assistant" as const, content: `middle-${"b".repeat(13_000)}` },
       { role: "user" as const, content: "newest instruction" },
     ];
@@ -525,14 +524,14 @@ describe("buildMessages", () => {
     expect(messages[1].content).toBe("newest instruction");
   });
 
-  it("should truncate one oversized latest history message to the character budget", () => {
+  it("should truncate one oversized latest history message to the token budget", () => {
     const messages = buildMessages(
-      [{ role: "assistant", content: "x".repeat(30_000) }],
+      [{ role: "assistant", content: "x".repeat(100_000) }],
       "Latest",
       emptyCanvasContext,
     );
 
-    expect(messages[0].content).toHaveLength(24_000);
+    expect(messages[0].content).toHaveLength(95_992);
     expect(messageText(messages[1].content)).toContain("Latest");
   });
 
