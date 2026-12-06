@@ -24,6 +24,7 @@ import { SidebarInviteCta } from "@/components/layout/sidebar-invite-cta";
 import { useSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { env } from "@/env";
 import { useUserMe } from "@/hooks/use-user-me";
 import { clearAdminQueryCache } from "@/lib/admin-query-cache";
 import { authClient, useSession } from "@/lib/auth-client";
@@ -43,6 +44,8 @@ interface AppSidebarProps {
   onOpenFeedback: () => void;
   onBeforeModalAction?: () => void;
   onRequestClose?: () => void;
+  /** Overrides VITE_SELF_HOST_MODE for unit tests. */
+  selfHostMode?: boolean;
 }
 
 export function AppSidebar({
@@ -52,6 +55,7 @@ export function AppSidebar({
   onOpenFeedback,
   onBeforeModalAction,
   onRequestClose,
+  selfHostMode = env.VITE_SELF_HOST_MODE,
 }: AppSidebarProps) {
   const { data: session } = useSession();
   const queryClient = useQueryClient();
@@ -111,12 +115,16 @@ export function AppSidebar({
     { title: t("sidebar.assets"), href: ROUTES.ASSETS, icon: FolderSimple },
     { title: t("sidebar.moodboards"), href: ROUTES.MOODBOARDS, icon: ImagesSquare },
     ...buildAdminSidebarNavItems({ isAdmin: userData?.isAdmin, title: t("header.admin") }),
-    {
-      title: t("sidebar.featureGuide"),
-      href: getFeatureGuideUrl("sidebar"),
-      icon: BookOpenText,
-      external: true,
-    },
+    ...(!selfHostMode
+      ? [
+          {
+            title: t("sidebar.featureGuide"),
+            href: getFeatureGuideUrl("sidebar"),
+            icon: BookOpenText,
+            external: true,
+          },
+        ]
+      : []),
     {
       title: t("sidebar.changelog"),
       href: MARKETING_CHANGELOG_URL,

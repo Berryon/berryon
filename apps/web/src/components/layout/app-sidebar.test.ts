@@ -78,3 +78,13 @@ test("admin sidebar navigation is empty for non-admins and exact for admins", ()
     },
   ]);
 });
+
+test("app sidebar hides the Cloud feature guide link in self-host mode", () => {
+  const source = readFileSync(resolve(import.meta.dirname, "app-sidebar.tsx"), "utf8");
+
+  assert.match(source, /selfHostMode = env\.VITE_SELF_HOST_MODE/);
+  assert.match(
+    source,
+    /\.\.\.\(!selfHostMode\s*\?\s*\[\s*\{[\s\S]*sidebar\.featureGuide[\s\S]*getFeatureGuideUrl\("sidebar"\)/,
+  );
+});

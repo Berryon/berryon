@@ -3,6 +3,8 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ReleaseCampaign } from "@/lib/release-campaign";
+import { AppEntryDialogs } from "./app-entry-dialogs";
+import { ReleaseCampaignDialog } from "./release-campaign-dialog";
 import { ReleaseLaunchBar, ReleaseLaunchBarView } from "./release-launch-bar";
 
 const labels = { en: "x", "zh-CN": "x", ja: "x", ko: "x" };
@@ -88,4 +90,16 @@ test("the rotating container opts out of live-region announcements", () => {
 
 test("a bar given a locale renders without router or i18n contexts", () => {
   assert.equal(renderToStaticMarkup(createElement(ReleaseLaunchBar, { locale: "en" })), "");
+});
+
+test("self-host mode suppresses the launch bar and release campaign dialogs without mounting inner hooks", () => {
+  assert.equal(
+    renderToStaticMarkup(createElement(ReleaseLaunchBar, { selfHostMode: true, fixed: true })),
+    "",
+  );
+  assert.equal(
+    renderToStaticMarkup(createElement(ReleaseCampaignDialog, { selfHostMode: true })),
+    "",
+  );
+  assert.equal(renderToStaticMarkup(createElement(AppEntryDialogs, { selfHostMode: true })), "");
 });

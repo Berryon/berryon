@@ -31,3 +31,12 @@ test("empty canvas starters stay scrollable on short viewports", () => {
   assert.match(source, /overflow-y-auto/);
   assert.match(source, /my-auto/);
 });
+
+test("empty canvas hides the Cloud feature guide card in self-host mode", () => {
+  const source = readFileSync(resolve(import.meta.dirname, "canvas-empty-state.tsx"), "utf8");
+
+  assert.match(
+    source,
+    /\{!env\.VITE_SELF_HOST_MODE \? \([\s\S]*getFeatureGuideUrl\("empty_canvas"\)/,
+  );
+});
