@@ -1,6 +1,9 @@
+import { referenceIdSchema } from "@repo/shared";
 import { z } from "zod";
 
 export const projectDirectories = {
+  references:
+    "/references/ — read image roles before choosing edit targets and supporting references. Prefer confirming an inferred role with the user when a paid action depends on it.",
   brand: "/brand/kit.md — brand names, colors, fonts and logo usage",
   memory: "/memory/project.md — project facts, decisions, constraints and open loops",
   canvas: "/canvas/index.md — saved shapes, selected IDs and revision families",
@@ -20,7 +23,7 @@ export interface ProjectFileView {
   ): Promise<FileEntry[]>;
 }
 const MAX_PAGE_CHARS = 8000;
-const directory = z.enum(["brand", "memory", "canvas", "tasks"]);
+const directory = z.enum(["brand", "memory", "canvas", "tasks", "references"]);
 const id = /^[a-zA-Z0-9_:-]+(?:\.[a-zA-Z0-9_:-]+)*$/u;
 
 // Delivery shapes have slash-separated IDs. Escape them as one opaque filename.
@@ -31,6 +34,7 @@ export function fileName(idValue: string) {
 export function parseProjectPath(path: string) {
   if (path === "/") return {};
   const parts = path.split("/");
+  if (path === "/references/") return { area: "references" as const };
   if (parts[0] !== "" || parts.length > 3 || path.length > 7000) return null;
   const area = directory.safeParse(parts[1]);
   if (!area.success) return null;
@@ -39,11 +43,12 @@ export function parseProjectPath(path: string) {
   if (!file.endsWith(".md")) return null;
   const segment = file.slice(0, -3);
   let name = segment;
-  if (area.data === "canvas" && segment.startsWith("~")) {
+  if ((area.data === "canvas" || area.data === "references") && segment.startsWith("~")) {
     name = Buffer.from(segment.slice(1), "base64url").toString("utf8");
     if (fileName(name) !== segment || name.includes("..") || /[\\\p{Cc}]|:\/\//u.test(name))
       return null;
   } else if (!id.test(segment)) return null;
+  if (area.data === "references" && !referenceIdSchema.safeParse(name).success) return null;
   if (area.data === "canvas" && name !== "index" && !name.startsWith("shape:")) return null;
   if (area.data === "tasks" && name !== "index" && !z.guid().safeParse(name).success) return null;
   if ((area.data === "memory" && name !== "project") || (area.data === "brand" && name !== "kit"))
@@ -127,7 +132,7 @@ export async function queryProjectFiles(
   }
   if (tool === "fs_read") {
     if (!area || !name) throw new Error("Expected a project file");
-    if (name === "index") {
+    if (indexed && name === "index") {
       const entries = await view.entries(area, offset, rowLimit + 1, false);
       return {
         header,
@@ -158,21 +163,22 @@ export async function queryProjectFiles(
   const incomplete: string[] = [];
   let chars = 0;
   for (const scope of area ? [area] : directory.options) {
-    const specific = name && name !== "index" ? name : undefined;
+    const isIndex = (scope === "canvas" || scope === "tasks") && name === "index";
+    const specific = name && !isIndex ? name : undefined;
     const start = specific ? 0 : offset;
     for (let pos = start; pos < start + 128; pos += 16) {
-      const entries = await view.entries(scope, pos, 16, name !== "index", specific);
+      const entries = await view.entries(scope, pos, 16, !isIndex, specific);
       if (specific && !entries.length) throw new Error("Project file unavailable");
       for (const [entryIndex, entry] of entries.entries()) {
         const documents: [string, string][] = [];
         if ((!name || name === "index") && (scope === "canvas" || scope === "tasks"))
           documents.push(["index", entry.summary]);
-        if (name !== "index") documents.push([entry.name, entry.content]);
+        if (!isIndex) documents.push([entry.name, entry.content]);
         for (const [file, content] of documents) {
           for (const [i, line] of content.split("\n").entries()) {
             const at = line.indexOf(pattern);
             if (at < 0) continue;
-            const match = `/${scope}/${fileName(file)}.md:${file === "index" ? pos + entryIndex + 1 : i + 1}: ${line.slice(Math.max(0, at - 40), at + 200)}`;
+            const match = `/${scope}/${fileName(file)}.md:${file === "index" && (scope === "canvas" || scope === "tasks") ? pos + entryIndex + 1 : i + 1}: ${line.slice(Math.max(0, at - 40), at + 200)}`;
             if (chars + match.length + 1 > MAX_PAGE_CHARS || matches.length === 24)
               return { header, matches, truncated: true };
             matches.push(match);

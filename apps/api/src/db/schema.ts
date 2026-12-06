@@ -1,6 +1,7 @@
 import type {
   ChatComposerMode,
   PlanTier,
+  ReferenceCard,
   SignupAttribution,
   SubscriptionBillingInterval,
   SubscriptionStatus,
@@ -10,12 +11,14 @@ import {
   type AnyPgColumn,
   bigint,
   boolean,
+  check,
   date,
   index,
   integer,
   json,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uuid,
@@ -281,6 +284,26 @@ export const projects = pgTable(
     index("projects_user_folder_updated_idx")
       .on(table.userId, table.folderId, table.updatedAt.desc(), table.id.desc())
       .where(sql`${table.deletedAt} IS NULL`),
+  ],
+);
+
+export const projectAgentFiles = pgTable(
+  "project_agent_files",
+  {
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    path: text("path").notNull(),
+    kind: text("kind").$type<"reference_card">().notNull(),
+    content: jsonb("content").$type<ReferenceCard>().notNull(),
+    revision: integer("revision").default(1).notNull(),
+    createdByRunId: uuid("created_by_run_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.projectId, t.path] }),
+    check("project_agent_files_kind", sql`${t.kind} = 'reference_card'`),
   ],
 );
 

@@ -6,6 +6,7 @@ import {
 import { handleReadCanvas } from "./canvas-harness";
 import { handleInspectImage } from "./image-inspection";
 import { handleProjectFile } from "./project-file-store";
+import { handleSaveReferenceCard } from "./reference-cards";
 import { agentToolDefinitions, agentV2ToolDefinitions } from "./tool-definitions";
 import type { AgentToolHandler } from "./tool-execution";
 import {
@@ -28,6 +29,7 @@ export type AgentRuntimeToolDefinition = AgentToolDefinition & {
 };
 
 const handlersByName: Record<string, AgentToolHandler> = {
+  save_reference_card: handleSaveReferenceCard,
   fs_list: handleProjectFile,
   fs_read: handleProjectFile,
   fs_grep: handleProjectFile,

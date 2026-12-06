@@ -36,6 +36,7 @@ const CLEANUP_TABLES = [
   "generation_dispatch_outbox",
   "generation_lane_leases",
   "generation_tasks",
+  "project_agent_files",
   "project_agent_memories",
   "agent_run_reviews",
   "agent_run_questions",

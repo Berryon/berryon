@@ -93,3 +93,12 @@ it("round-trips delivery shape IDs as one virtual filename", () => {
   expect(parseProjectPath(path)).toEqual({ area: "canvas", name: shape });
   expect(parseProjectPath(`/canvas/${fileName("shape:bad/../else")}.md`)).toBeNull();
 });
+
+it("maps each stable image ID to one reference filename", () => {
+  const name = "shape:delivery/pack/cover";
+  expect(parseProjectPath(`/references/${fileName(name)}.md`)).toEqual({
+    area: "references",
+    name,
+  });
+  expect(parseProjectPath(`/references/${fileName("https://example.com/x")}.md`)).toBeNull();
+});
