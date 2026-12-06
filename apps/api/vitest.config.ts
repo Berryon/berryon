@@ -62,6 +62,8 @@ unitTests.push(
   "src/routes/agent/project-file-store.test.ts",
   "src/routes/agent/context-budget.test.ts",
   "src/routes/agent/tool-registry.test.ts",
+  "src/routes/agent/image-inspection.test.ts",
+  "src/routes/agent/image-measurement.test.ts",
   "src/routes/agent/exact-logo.test.ts",
   "src/routes/agent/deliverables/plan.test.ts",
   "src/routes/agent/logo-edit-dispatch.test.ts",

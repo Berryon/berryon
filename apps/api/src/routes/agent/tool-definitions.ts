@@ -7,6 +7,7 @@ import {
 } from "@repo/shared";
 import { z } from "zod";
 import { exactLogoInputSchema } from "./exact-logo-input";
+import { regionSchema } from "./image-measurement";
 import { projectFileSchemas } from "./project-files";
 import {
   buildImageDescription,
@@ -215,8 +216,14 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
   defineAgentTool({
     name: "inspect_image",
     description:
-      "Query source pixel dimensions and image-model capabilities, with advisory output parameters. Returns metadata, not a visual description or image pixels. Use when the user needs these facts or an output-size comparison. Ordinary edits can use generate_image preserveReferenceId directly; this query does not select an edit target, apply an effect, generate, or charge.",
+      "Check exact source dimensions, colors and region brightness before reporting them or choosing edit parameters. Enable measureColors for format, alpha, file size, sampled palette and relative luminance. Returns metadata, not a visual description or image pixels. Use when the user needs these facts or an output-size comparison. Ordinary edits can use generate_image preserveReferenceId directly; this query does not select an edit target, apply an effect, generate, or charge.",
     inputSchema: z.object({
+      measureColors: z.boolean().optional(),
+      region: regionSchema
+        .optional()
+        .describe(
+          "Normalized top-left rectangle for median color and brightness. Also enables color measurements.",
+        ),
       effectSkillId: z
         .string()
         .optional()

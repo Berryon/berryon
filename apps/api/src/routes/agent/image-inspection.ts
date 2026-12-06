@@ -2,6 +2,7 @@ import { getImageModelConfig } from "@repo/shared";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { getAgentImageSizes } from "./generation-defaults";
 import { resolveAgentImageModel } from "./generation-model-preferences";
+import { measureReference, regionSchema } from "./image-measurement";
 import {
   getReferenceImageSizing,
   readAgentReferenceDimensions,
@@ -33,10 +34,16 @@ export const handleInspectImage: AgentToolHandler = async (tool, _stream, ctx) =
     const model = getImageModelConfig(modelId);
     const supportedSizes = getAgentImageSizes(modelId);
     const imageSize = resolveReferenceImageSize(modelId, tool.input.imageSize);
-    const { width, height } = await readAgentReferenceDimensions(reference, ctx);
+    const region = regionSchema.optional().parse(tool.input.region);
+    const measurement =
+      tool.input.measureColors === true || region
+        ? await measureReference(ctx.userId, reference.url, region, ctx.abortSignal)
+        : undefined;
+    const { width, height } = measurement ?? (await readAgentReferenceDimensions(reference, ctx));
     const ratio = width / height;
     const sizing = getReferenceImageSizing(modelId, imageSize, { width, height });
     const result = {
+      ...measurement,
       referenceId: reference.id,
       width,
       height,
