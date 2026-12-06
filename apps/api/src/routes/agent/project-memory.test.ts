@@ -5,6 +5,7 @@ import { agentMessages } from "../../db/schema";
 import type { AgentModelAdapter, AgentModelSessionRequest } from "../../lib/agent-model/types";
 import { ProjectAgentMemoryRepository } from "../../lib/project-agent-memory-repository";
 import { createTestProject, createTestUser } from "../../test/setup";
+import { createMastraModel } from "./mastra-model";
 import { prepareProjectMemory } from "./project-memory";
 
 const compactedMemory = {
@@ -67,6 +68,62 @@ describe("project memory preparation", () => {
     });
   });
 
+  it("saves Mastra tool output with the shared batch cursor", async () => {
+    const user = await createTestUser();
+    const project = await createTestProject(user.id);
+    const ids = await insertMessages(project.id, user.id, 20, {
+      firstUserText: `${"Detailed project brief. ".repeat(180)}Print the price as $24.90.`,
+    });
+    const memory = { ...compactedMemory, constraints: ["Print the price as $24.90."] };
+    const fetchModel = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      expect(String(init?.body)).toContain("$24.90");
+      return Response.json({
+        id: "chat-memory",
+        object: "chat.completion",
+        created: 1,
+        model: "fixture",
+        choices: [
+          {
+            index: 0,
+            finish_reason: "tool_calls",
+            message: {
+              role: "assistant",
+              content: null,
+              tool_calls: [
+                {
+                  id: "call-memory",
+                  type: "function",
+                  function: { name: "update_project_memory", arguments: JSON.stringify(memory) },
+                },
+              ],
+            },
+          },
+        ],
+      });
+    });
+    const mastraModel = createMastraModel(
+      "deepseek-v4-flash-vision",
+      {
+        OPENAI_API_KEY: "fixture",
+        OPENAI_MODEL: "fixture",
+        DEEPSEEK_MODEL: "",
+        ANTHROPIC_MODEL: "",
+      },
+      { fetchModel },
+    );
+    const result = await prepareProjectMemory({
+      projectId: project.id,
+      userId: user.id,
+      mastraModel,
+    });
+    expect(fetchModel).toHaveBeenCalledOnce();
+    expect(result.memory).toMatchObject({
+      content: memory,
+      revision: 1,
+      updatedThroughMessageId: ids[7],
+    });
+  });
+
   it("continues compaction after the persisted message cursor", async () => {
     const user = await createTestUser();
     const project = await createTestProject(user.id);
@@ -120,7 +177,7 @@ describe("project memory preparation", () => {
     expect(await repository.read(project.id)).toMatchObject(existing ?? {});
   });
 
-  it("lets V2 read existing memory without initializing the legacy model", async () => {
+  it("reads existing memory when no compaction model is supplied", async () => {
     const user = await createTestUser();
     const project = await createTestProject(user.id);
     await insertMessages(project.id, user.id, 20);

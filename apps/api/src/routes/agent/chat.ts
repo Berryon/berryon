@@ -504,7 +504,9 @@ chatRoute.post("/", async (c) => {
     prepareProjectMemory({
       projectId: body.projectId,
       userId: session.user.id,
-      ...(adapter ? { adapter } : {}),
+      // Mastra compacts after the turn (see compactMastraMemoryAfterTurn) so the user never
+      // waits on it; this read only loads the current memory.
+      ...(adapter && !mastraModel ? { adapter } : {}),
     }).catch((error) => {
       chatLogger.warn(
         { err: error, projectId: body.projectId },
@@ -734,6 +736,18 @@ chatRoute.post("/", async (c) => {
   };
   return streamSSE(c, (stream) => {
     if (mastraModel && runtimeSelection.engine === "mastra") {
+      const compactMastraMemoryAfterTurn = () => {
+        void prepareProjectMemory({
+          projectId: body.projectId,
+          userId: session.user.id,
+          mastraModel,
+        }).catch((error) =>
+          chatLogger.warn(
+            { err: error, projectId: body.projectId },
+            "background project memory compaction failed",
+          ),
+        );
+      };
       return runMastraAgentRuntime({
         ...runtimeInput,
         stream,
@@ -750,7 +764,7 @@ chatRoute.post("/", async (c) => {
           },
           (receipt) => stream.writeSSE({ event: "question", data: JSON.stringify(receipt) }),
         ),
-      });
+      }).finally(compactMastraMemoryAfterTurn);
     }
     if (!adapter) throw new Error("Legacy Agent adapter was not initialized");
     return runAgentRuntime({

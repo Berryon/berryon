@@ -69,7 +69,7 @@ describe("agent message history", () => {
     );
   });
 
-  it("loads only the newest 20 prompt messages in chronological order", async () => {
+  it("loads multiple pages of short prompt messages in chronological order", async () => {
     const database = getDb();
     await database.execute(sql`
       INSERT INTO "agent_messages" (project_id, user_id, role, content, created_at)
@@ -91,8 +91,8 @@ describe("agent message history", () => {
 
     const history = await loadRecentAgentMessageHistory(testProject.id);
 
-    expect(history).toHaveLength(20);
-    expect(history[0]?.content).toEqual([{ type: "text", content: "Message 10" }]);
+    expect(history).toHaveLength(30);
+    expect(history[0]?.content).toEqual([{ type: "text", content: "Message 00" }]);
     expect(history.at(-1)?.content).toEqual([{ type: "text", content: "Message 29" }]);
   });
 
@@ -123,8 +123,8 @@ describe("agent message history", () => {
 
     const history = await loadRecentAgentMessageHistory(testProject.id);
 
-    expect(history).toHaveLength(20);
-    expect(history[0]?.content).toEqual([{ type: "text", content: "Message 01" }]);
+    expect(history).toHaveLength(21);
+    expect(history[0]?.content).toEqual([{ type: "text", content: "Message 00" }]);
     expect(history.at(-1)?.content).toEqual([{ type: "text", content: "Message 20" }]);
   });
 
