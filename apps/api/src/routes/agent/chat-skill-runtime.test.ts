@@ -1,3 +1,4 @@
+import "./output-review.test-support";
 import { randomUUID } from "node:crypto";
 import { publicMediaAssets } from "@repo/shared";
 import { sql } from "drizzle-orm";

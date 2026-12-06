@@ -10,6 +10,7 @@ import type {
   AgentModelUsage,
 } from "../../lib/agent-model/types";
 import type { AgentVisibleTextBoundary } from "./agent-visible-text";
+import { isInventoryReply } from "./deliverables/progress";
 import { MODEL_TOOL_INPUT_INVALID, type ToolExecutionStatus } from "./emit-action";
 import {
   createServerClaimFilteringWriter,
@@ -265,7 +266,14 @@ export async function buildTurnResult(input: {
   return {
     shouldContinue: false,
     abortedAfterDispatch: false,
-    messageTexts: textResult.messageTexts,
+    // Retain raw model text for diagnostics. Rejected prose and server render markers
+    // must never be published as assistant text when the client replays step events.
+    messageTexts:
+      input.iteration.finishReason === "retry" ||
+      input.iteration.finishReason === "tripwire" ||
+      (input.request.deliverableLedger && isInventoryReply(input.iteration.text))
+        ? []
+        : textResult.messageTexts,
     toolResultTexts: records.map((record) => ({
       toolCallId: record.tool.toolUseId,
       text: record.resultText,

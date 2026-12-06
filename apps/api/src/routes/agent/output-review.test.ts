@@ -1,0 +1,221 @@
+import { MastraLanguageModelV2Mock } from "@mastra/core/test-utils/llm-mock";
+import { expect, it, vi } from "vitest";
+import type { AgentModelAdapter, AgentModelSessionRequest } from "../../lib/agent-model/types";
+import {
+  isInventoryReply,
+  needsInventoryCorrection,
+  renderInventory,
+} from "./deliverables/progress";
+import type { MastraModelConfig } from "./mastra-model";
+import {
+  actionEvidence,
+  type ReviewOutput,
+  reviewStep,
+  reviewWithAdapter,
+  reviewWithModel,
+} from "./output-review";
+import { acceptOutput } from "./output-review.fixture";
+
+const empty = {
+  calls: [],
+  evidence: [],
+  constraints: [],
+  ledgerAvailable: false,
+  reply: "The proof is ready.",
+  userMessage: "Check the proof.",
+};
+const verdict = {
+  claims: [{ kind: "completion", action: "image_generate", evidenceId: "task:proof" }],
+  documents: [],
+  inventory: false,
+  wrongLanguage: false,
+};
+const submitted = {
+  id: "proof",
+  type: "image_generate",
+  status: "queued",
+  artifactIntent: "proof",
+};
+
+it("consumes a forced native tool result and verifies the actual task state", async () => {
+  const model = new MastraLanguageModelV2Mock({
+    doGenerate: async () => ({
+      content: [
+        {
+          type: "tool-call",
+          toolCallId: "r",
+          toolName: "review_agent_output",
+          input: JSON.stringify(verdict),
+        },
+      ],
+      finishReason: "tool-calls",
+      usage: { inputTokens: 12, outputTokens: 4, totalTokens: 16 },
+      warnings: [],
+    }),
+  });
+  const review = reviewWithModel(
+    {
+      model: model as unknown as MastraModelConfig["model"],
+      identity: { model: "fixture", protocol: "test", provider: "test" },
+    },
+    new AbortController().signal,
+  );
+  const evidence = actionEvidence(
+    [
+      {
+        type: "action",
+        action: {
+          toolCallId: "call",
+          taskId: "proof",
+          type: "generate_image",
+          status: "success",
+          label: "submit",
+        },
+      },
+    ],
+    [submitted],
+  );
+  expect(evidence).toHaveLength(1);
+  expect(await reviewStep({ ...empty, evidence }, review)).toBe("COMPLETION_CLAIM_WITHOUT_TOOL");
+  expect(model.doGenerateCalls).toHaveLength(1);
+  expect(JSON.stringify(model.doGenerateCalls[0]?.prompt)).toContain("task:proof");
+  expect(model.doGenerateCalls[0]?.toolChoice).toMatchObject({
+    type: "tool",
+    toolName: "review_agent_output",
+  });
+  expect(
+    await reviewStep(
+      { ...empty, evidence: actionEvidence([], [{ ...submitted, status: "succeeded" }]) },
+      review,
+    ),
+  ).toBeNull();
+});
+
+it("requires a task record even for a legacy successful submission without its task ID", () => {
+  expect(
+    actionEvidence([
+      {
+        type: "action",
+        action: {
+          toolCallId: "old-call",
+          type: "generate_image",
+          status: "success",
+          label: "submit",
+        },
+      },
+    ]),
+  ).toEqual([]);
+});
+
+it("sends the same native verdict schema through a portable adapter and rejects missing tool results", async () => {
+  const createSession = vi.fn((_request: AgentModelSessionRequest) => ({
+    streamTurn: () => ({ final: async () => ({ toolCalls: [] }) }),
+  }));
+  const review = reviewWithAdapter({
+    identity: { provider: "test", model: "fixture", protocol: "test" },
+    createSession,
+  } as unknown as AgentModelAdapter);
+  expect(await reviewStep(empty, review)).toBe("OUTPUT_REVIEW_UNAVAILABLE");
+  expect(createSession).toHaveBeenCalledTimes(1);
+  expect(createSession.mock.calls[0]?.[0]).toMatchObject({
+    requiredToolName: "review_agent_output",
+    disableParallelToolCalls: true,
+    tools: [
+      {
+        name: "review_agent_output",
+        inputSchema: {
+          type: "object",
+          required: ["claims", "inventory", "wrongLanguage", "documents"],
+        },
+      },
+    ],
+  });
+});
+
+it.each(["先发起这个任务。", "I’ll submit it now."])(
+  "grounds a promise in the matching proposed operation: %s",
+  async (reply) => {
+    const review: ReviewOutput = async (data) => ({
+      ...(await acceptOutput(data)),
+      claims: [{ kind: "promise", action: "generate_image", evidenceId: "c" }],
+    });
+    const input = {
+      ...empty,
+      reply,
+      calls: [{ toolCallId: "c", toolName: "generate_image", args: { prompt: "proof" } }],
+    };
+    expect(await reviewStep(input, review)).toBeNull();
+    expect(
+      await reviewStep(
+        { ...input, calls: [{ ...input.calls[0], toolName: "read_canvas" }] },
+        review,
+      ),
+    ).toBe("ACTION_CLAIM_WITHOUT_TOOL");
+  },
+);
+
+it("renders composition and inventory markers solely from the ledger", () => {
+  const pack = {
+    title: "Campaign",
+    deliverableId: "d",
+    slots: [
+      {
+        slotKey: "a",
+        name: "Poster",
+        state: "ready" as const,
+        filename: "poster.png",
+        dependsOn: [],
+        composition: "campaign-source-and-type" as const,
+      },
+    ],
+  };
+  const composition = "<message>[Deliverable composition]</message>";
+  expect(isInventoryReply(composition)).toBe(true);
+  expect(renderInventory([pack], composition, "中文")).toContain("poster.png 的合成记录");
+  expect(renderInventory([], composition, "English")).toContain("do not establish");
+  expect(renderInventory([pack])).toContain("1 of 1 files available");
+  for (const reply of ["Ready [Deliverable inventory]", "已就绪 [Deliverable composition]"])
+    expect(needsInventoryCorrection(reply, [pack])).toBe(true);
+  for (const reply of ["Design a progress bar", "画一个进度条"])
+    expect(needsInventoryCorrection(reply, [pack])).toBe(false);
+});
+
+it("accepts submission independently of completion, and excludes unrelated successes", async () => {
+  const evidence = actionEvidence(
+    [
+      {
+        type: "action",
+        action: { toolCallId: "read", type: "read_canvas", status: "success", label: "Inspect" },
+      },
+    ],
+    [submitted],
+  );
+  const check = (claim: Awaited<ReturnType<ReviewOutput>>["claims"][number]) =>
+    reviewStep({ ...empty, evidence }, async (input) => ({
+      ...(await acceptOutput(input)),
+      claims: [claim],
+    }));
+  expect(
+    await check({ kind: "submission", action: "image_generate", evidenceId: "task:proof" }),
+  ).toBeNull();
+  expect(
+    await check({ kind: "completion", action: "generate_image", evidenceId: "tool:read" }),
+  ).toBe("COMPLETION_CLAIM_WITHOUT_TOOL");
+});
+
+it.each([
+  ["en", "原稿已经收到。", "We can keep “原稿” as the printed label."],
+  ["zh", "I can see your draft.", "可以保留标题 Design Matters。"],
+  ["en", "我看到这份草图了。", "The typography works."],
+])("uses the semantic conversation-language verdict for %s", async (tag, mismatch, mixed) => {
+  const language = { tag, name: tag === "en" ? "English" : "Chinese", source: "current" as const };
+  const review = vi
+    .fn<ReviewOutput>()
+    .mockResolvedValueOnce({ claims: [], documents: [], inventory: false, wrongLanguage: true })
+    .mockResolvedValueOnce({ claims: [], documents: [], inventory: false, wrongLanguage: false });
+  expect(await reviewStep({ ...empty, language, reply: mismatch }, review)).toBe(
+    "RESPONSE_LANGUAGE_MISMATCH",
+  );
+  expect(await reviewStep({ ...empty, language, reply: mixed }, review)).toBeNull();
+  expect(review).toHaveBeenLastCalledWith(expect.objectContaining({ language, reply: mixed }));
+});

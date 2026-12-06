@@ -1,3 +1,4 @@
+import "./output-review.test-support";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../db";

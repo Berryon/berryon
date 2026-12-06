@@ -8,7 +8,6 @@ import {
   buildProtocolCorrectionContent,
   containsInternalCanvasMetadata,
   detectAgentProtocolViolation,
-  detectDefinitionArtifactViolation,
   detectMastraProtocolViolation,
   getAgentProtocolCorrectionLimit,
   stripServerGenerationTaskClaims,
@@ -51,94 +50,17 @@ describe("agent protocol guard", () => {
     ).toBeNull();
   });
 
-  it("rejects action promises that contain no tool call", () => {
-    expect(
-      detectAgentProtocolViolation({
-        rawText: "<message>好的，我来创建验收脚本卡片。</message>",
-        stopReason: "end_turn",
-        toolNames: [],
-      }),
-    ).toBe("ACTION_CLAIM_WITHOUT_TOOL");
-    expect(
-      detectAgentProtocolViolation({
-        rawText: "I'll arrange the selected images.",
-        stopReason: "end_turn",
-        toolNames: [],
-      }),
-    ).toBe("ACTION_CLAIM_WITHOUT_TOOL");
-    expect(
-      detectAgentProtocolViolation({
-        rawText: "我来把产品图、包装图和产品定义排成一行。",
-        stopReason: "end_turn",
-        toolNames: [],
-      }),
-    ).toBe("ACTION_CLAIM_WITHOUT_TOOL");
+  it("recognizes literal tool envelopes and permits discussion of native names", () => {
+    const detect = (rawText: string) =>
+      detectAgentProtocolViolation({ rawText, stopReason: "stop", toolNames: [] });
+    expect(detect("<tool> call update_script")).toBe("TEXTUAL_TOOL_CALL");
+    expect(detect("Do I need to call update_script?")).toBeNull();
+    expect(detect("讨论调用 update_script")).toBeNull();
+    expect(detect("</message><message>")).toBe("MALFORMED_MESSAGE_ENVELOPE");
+    expect(detect("<message>正文<message>nested</message></message>")).toBe(
+      "MALFORMED_MESSAGE_ENVELOPE",
+    );
   });
-
-  it("allows a future action that is explicitly conditional on the user's choice", () => {
-    const offers = [
-      "<message>Choose the poster or packaging direction, and then I'll generate the selected one.</message>",
-      "<message>请先选择海报或包装方向，确认后我再生成你选定的一个。</message>",
-      "<message>需要我把旧备选图隐藏或删除吗？</message>",
-    ];
-    for (const rawText of offers) {
-      expect(
-        detectAgentProtocolViolation({ rawText, stopReason: "end_turn", toolNames: [] }),
-      ).toBeNull();
-    }
-  });
-
-  it("rejects textual tool calls and unverified completion claims", () => {
-    expect(
-      detectAgentProtocolViolation({
-        rawText: '<message>我来更新。</message><tool> call update_script shapeId="shape:1"',
-        stopReason: "end_turn",
-        toolNames: [],
-      }),
-    ).toBe("TEXTUAL_TOOL_CALL");
-    expect(
-      detectAgentProtocolViolation({
-        rawText: "产品图和包装图已重新排列。",
-        stopReason: "end_turn",
-        toolNames: [],
-      }),
-    ).toBe("COMPLETION_CLAIM_WITHOUT_TOOL");
-    expect(
-      detectAgentProtocolViolation({
-        rawText: "<message>脚本已经更新。</message>",
-        stopReason: "end_turn",
-        toolNames: [],
-        hasSuccessfulToolResult: true,
-      }),
-    ).toBeNull();
-  });
-
-  it("does not turn a negated completion warning into an action claim", () => {
-    expect(
-      detectAgentProtocolViolation({
-        rawText:
-          "<message>包装图缺失，所以我不能声称提案已完成。你可以选择重试或只排现有内容。</message>",
-        stopReason: "end_turn",
-        toolNames: [],
-      }),
-    ).toBeNull();
-    expect(
-      detectAgentProtocolViolation({
-        rawText:
-          "<message>The packaging is missing, so I cannot claim it has been completed.</message>",
-        stopReason: "end_turn",
-        toolNames: [],
-      }),
-    ).toBeNull();
-    expect(
-      detectAgentProtocolViolation({
-        rawText: "<message>No image has been generated.</message>",
-        stopReason: "end_turn",
-        toolNames: [],
-      }),
-    ).toBeNull();
-  });
-
   it("removes internal shape ids from assistant text", () => {
     expect(stripServerGenerationTaskClaims("清单已放在 shape:internal-123 右侧。")).toBe(
       "清单已放在 该元素 右侧。",
@@ -224,49 +146,6 @@ describe("agent protocol guard", () => {
         stopReason: "tool_use",
         toolNames: ["generate_image"],
       }),
-    ).toBeNull();
-  });
-
-  it("requires one primary deliverable for definition documents only", () => {
-    expect(
-      detectDefinitionArtifactViolation([
-        {
-          toolName: "create_script",
-          args: { title: "产品定义", content: "桌面摆件、镇纸或收纳物。" },
-        },
-      ]),
-    ).toBe("MISSING_PRIMARY_ARTIFACT");
-    expect(
-      detectDefinitionArtifactViolation([
-        {
-          toolName: "create_script",
-          args: {
-            title: "Product design brief",
-            content: "A compact desk object.",
-            primaryArtifact: "收藏级桌面器物（摆件/冰箱贴/迷你计时器）",
-          },
-        },
-      ]),
-    ).toBe("AMBIGUOUS_PRIMARY_ARTIFACT");
-    expect(
-      detectDefinitionArtifactViolation([
-        {
-          toolName: "create_script",
-          args: {
-            title: "产品定义",
-            content: "一款铸金属桌面镇纸。",
-            primaryArtifact: "铸金属桌面镇纸",
-          },
-        },
-      ]),
-    ).toBeNull();
-    expect(
-      detectDefinitionArtifactViolation([
-        {
-          toolName: "create_script",
-          args: { title: "分镜脚本", content: "第一幕" },
-        },
-      ]),
     ).toBeNull();
   });
 
@@ -369,26 +248,6 @@ describe("agent protocol guard", () => {
     ).toBe("标题在底部（y=640），所以阅读顺序倒置。");
   });
 
-  it("allows a completion claim after a successful tool result", () => {
-    const abort = vi.fn();
-    const processor = buildMastraProtocolProcessor({
-      getRequiredToolName: () => undefined,
-      hasSuccessfulToolResult: () => true,
-      violations: [],
-    });
-
-    processor.processOutputStep?.({
-      text: "已整理完成。",
-      toolCalls: [],
-      state: {},
-      abort,
-      retryCount: 0,
-      messageList: {},
-    } as never);
-
-    expect(abort).not.toHaveBeenCalled();
-  });
-
   it("rejects tool_use stops without a parsed tool and strips task claim lines", () => {
     for (const stopReason of ["tool_use", "tool-calls", "tool_calls"]) {
       expect(
@@ -454,11 +313,14 @@ describe("agent protocol guard", () => {
 
 it("asks for native correction of implicit pack claims while allowing ordinary design advice", async () => {
   const abort = vi.fn();
-  const reviewNarration = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+  const reviewOutput = vi
+    .fn()
+    .mockResolvedValueOnce({ claims: [], inventory: true, wrongLanguage: false, documents: [] })
+    .mockResolvedValueOnce({ claims: [], inventory: false, wrongLanguage: false, documents: [] });
   const guard = buildMastraProtocolProcessor({
     getRequiredToolName: () => undefined,
     deliverableLedger: [],
-    reviewNarration,
+    reviewOutput,
     violations: [],
   });
   const check = (text: string) =>
@@ -475,20 +337,21 @@ it("asks for native correction of implicit pack claims while allowing ordinary d
   await check("<message>Try a pale background for the next draft.</message>");
   expect(abort).not.toHaveBeenCalled();
   await check("<message>[Deliverable inventory]</message>");
-  expect(reviewNarration).toHaveBeenCalledTimes(2);
+  expect(reviewOutput).toHaveBeenCalledTimes(2);
 });
 
 describe("response language guard", () => {
   const english = { tag: "en", name: "English", source: "current" } as const;
-  const step = (text: string, retryCount = 0) => {
+  const step = async (text: string, wrongLanguage: boolean, retryCount = 0) => {
     const abort = vi.fn();
     const violations: string[] = [];
     const processor = buildMastraProtocolProcessor({
       getRequiredToolName: () => undefined,
       getResponseLanguage: () => english,
+      reviewOutput: async () => ({ claims: [], inventory: false, wrongLanguage, documents: [] }),
       violations,
     });
-    processor.processOutputStep?.({
+    await processor.processOutputStep?.({
       text,
       toolCalls: [{ toolName: "generate_image", toolCallId: "call-1", args: { prompt: "puppy" } }],
       finishReason: "tool-calls",
@@ -500,9 +363,10 @@ describe("response language guard", () => {
     return { abort, violations };
   };
 
-  it("retries a Chinese reply to an English conversation in English", () => {
-    const { abort, violations } = step(
+  it("retries a Chinese reply to an English conversation in English", async () => {
+    const { abort, violations } = await step(
       "<message>可爱的宠物肖像，我来做——3:2 横构图，下午晚些时候的低角度阳光，一只乱毛的幼犬在草地上。</message>",
+      true,
     );
     expect(violations).toEqual(["RESPONSE_LANGUAGE_MISMATCH"]);
     const [correction, options] = abort.mock.calls[0];
@@ -511,18 +375,20 @@ describe("response language guard", () => {
     expect(options).toEqual({ retry: true });
   });
 
-  it("accepts the Chinese reply once retries are exhausted instead of failing the run", () => {
-    const { abort, violations } = step(
+  it("accepts the Chinese reply once retries are exhausted instead of failing the run", async () => {
+    const { abort, violations } = await step(
       "<message>我来做一张可爱的小狗照片，低角度逆光。</message>",
+      true,
       2,
     );
     expect(violations).toEqual([]);
     expect(abort).not.toHaveBeenCalled();
   });
 
-  it("accepts English replies", () => {
-    const { abort } = step(
+  it("accepts English replies", async () => {
+    const { abort } = await step(
       "<message>A cute puppy portrait, low golden sun, eye-level lens.</message>",
+      false,
     );
     expect(abort).not.toHaveBeenCalled();
   });
@@ -620,7 +486,7 @@ describe("shared processor retry tracker and run budget", () => {
     } as never);
     stepIndex = 4;
     protocol.processOutputStep?.({
-      text: "<message>I will generate it now.</message>",
+      text: "<message>incomplete",
       toolCalls: [],
       state: {},
       abort,
@@ -648,7 +514,7 @@ describe("shared processor retry tracker and run budget", () => {
       "ASK_USER_DUPLICATE_ID",
       "ASK_USER_MULTI_PROMPT",
       "IMAGE_OUTPUT_COUNT_MISMATCH",
-      "ACTION_CLAIM_WITHOUT_TOOL",
+      "MALFORMED_MESSAGE_ENVELOPE",
       "IMAGE_OUTPUT_COUNT_MISMATCH",
     ]);
     expect(abort.mock.calls.slice(0, 5).map(([, opts]) => opts.retry)).toEqual([

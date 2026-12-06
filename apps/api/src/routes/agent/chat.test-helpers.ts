@@ -1,3 +1,5 @@
+import "./output-review.test-support";
+
 export function createMockStreamWithTools(
   xmlText: string,
   tools: Array<{ id: string; name: string; input: Record<string, unknown> }> = [],

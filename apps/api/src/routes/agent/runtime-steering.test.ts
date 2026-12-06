@@ -1,3 +1,4 @@
+import "./output-review.test-support";
 import { MastraLanguageModelV2Mock } from "@mastra/core/test-utils/llm-mock";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type {
@@ -443,7 +444,6 @@ describe("same-run runtime steering", () => {
       finalText: "",
       finalViolation: "REQUIRED_TOOL_MISSING",
       requiredToolName: "generate_image",
-      hasSuccessfulToolResult: () => false,
       protocolProcessorInput: { getRequiredToolName: () => undefined, violations: [] },
       stopAfterIteration: () => false,
       firstChunkAt: null,

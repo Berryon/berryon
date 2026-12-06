@@ -20,12 +20,12 @@ import {
 import { buildAssistantActionSegments } from "./assistant-action-segments";
 import { waitForCanvasActionAcks } from "./canvas-action-ack-wait";
 import { buildCanvasImageObservationMessage, CANVAS_READ_TOOL_NAME } from "./canvas-harness";
+import { DocumentReviewReceipts } from "./definition-tool-guard";
 import {
   imageOutputCountProcessor,
   readImageOutputCounts,
 } from "./deliverables/image-output-count";
 import { refreshProgress } from "./deliverables/ledger";
-import { reviewWithModel } from "./deliverables/narration-review";
 import {
   isInventoryReply,
   progressInstructions,
@@ -75,6 +75,7 @@ import {
   type GenerationSiblingRepair,
   generationRepairSlot,
 } from "./mastra-tools";
+import { actionEvidence, reviewWithModel } from "./output-review";
 import { ProcessorRetryTracker } from "./processor-retry-tracker";
 import {
   buildMastraProtocolProcessor,
@@ -199,11 +200,6 @@ export async function runMastraAgentRuntime({
   const clearRequiredTool = (toolName: string) => {
     if (requiredToolName === toolName) requiredToolName = undefined;
   };
-  const hasSuccessfulToolResult = () =>
-    toolRecords.some((x) => x.status.status === "success") ||
-    Boolean(
-      resume?.priorSegments.some((s) => s.type === "action" && s.action.status === "success"),
-    );
   const modelSettings = {
     maxOutputTokens: request.maxOutputTokens,
     ...deepSeekStep(identity, request.requiredToolName),
@@ -251,6 +247,13 @@ export async function runMastraAgentRuntime({
       });
       // Interrupted steps retain raw model text in the trace, but never streamed a visible reply.
       if (interrupted) turnResult.messageTexts = [];
+      else if (
+        index === snapshots.length - 1 &&
+        request.deliverableLedger &&
+        (isInventoryReply(snapshot.text) || snapshot.finishReason === "tripwire")
+      ) {
+        turnResult.messageTexts = [...allMessageTexts];
+      }
       const turnIndex = (resume?.stepOffset ?? 0) + index;
       await persistAgentTurn({
         runId,
@@ -455,13 +458,22 @@ export async function runMastraAgentRuntime({
     });
     const originalLedgerBlock =
       request.deliverableLedger && progressInstructions(request.deliverableLedger);
+    const documentReceipts = new DocumentReviewReceipts();
+    emitCtx.documentReceipts = documentReceipts;
+    emitCtx.reviewOutput = reviewWithModel({ model, identity }, abort.signal);
     const protocolProcessorInput = {
-      reviewNarration: reviewWithModel({ model, identity }, userMessage, abort.signal),
+      documentReceipts,
+      getEvidence: () =>
+        actionEvidence(
+          [...assistantSegments, ...currentActionSegments()],
+          emitCtx.taskSummaries,
+          new Map(toolRecords.map(({ tool }) => [tool.toolUseId, tool.input])),
+        ),
+      getCurrentRequest: () => emitCtx.userMessage ?? userMessage,
+      reviewOutput: emitCtx.reviewOutput,
       deliverableLedger: request.deliverableLedger,
-      inventoryRequested: request.inventoryRequested,
       getRequiredToolName: () => requiredToolName,
       getCommittedConstraintAnchors: () => extractCommittedConstraintAnchors(emitCtx.canvasContext),
-      hasSuccessfulToolResult,
       clearRequiredTool,
       preparatoryToolNames: new Set([CANVAS_READ_TOOL_NAME, ...(questions ? ["ask_user"] : [])]),
       trustedUserText,
@@ -494,7 +506,6 @@ export async function runMastraAgentRuntime({
       enabled: () =>
         !assistantSegments.some((segment) => segment.type === "generation_task") &&
         !requiredToolName &&
-        !request.inventoryRequested &&
         !siblingRepair.attempted &&
         request.tools.some((spec) => spec.name === "generate_image") &&
         !toolRecords.some(
@@ -837,12 +848,10 @@ export async function runMastraAgentRuntime({
     if (useInventoryAfterCorrection()) finalText = progressMarker;
     let finalViolation = detectMastraProtocolViolation({
       deliverableLedger: request.deliverableLedger,
-      inventoryRequested: request.inventoryRequested,
       rawText: finalText,
       stopReason: fullOutput.finishReason ?? "other",
       toolNames: iterations.at(-1)?.toolCalls.map((tool) => tool.name) ?? [],
       requiredToolName,
-      hasSuccessfulToolResult: hasSuccessfulToolResult(),
     });
     if (!blockedReason && !finalToolGuidance && !useInventoryAfterCorrection()) {
       const recovery = await recoverMastraRuntimeOutput({
@@ -859,7 +868,6 @@ export async function runMastraAgentRuntime({
         finalText,
         finalViolation,
         requiredToolName,
-        hasSuccessfulToolResult,
         protocolProcessorInput,
         stopAfterIteration: stopRequested,
         firstChunkAt,
@@ -912,7 +920,7 @@ export async function runMastraAgentRuntime({
     }
     if (request.deliverableLedger && isInventoryReply(finalText)) {
       await refreshProgress(request, projectId, userId);
-      finalText = `<message>${renderInventory(request.deliverableLedger, userMessage)}</message>`;
+      finalText = `<message>${renderInventory(request.deliverableLedger, finalText, request.responseLanguage ?? userMessage)}</message>`;
     }
     const textResult = await streamFinalText(
       finalToolGuidance ? `<message>${finalToolGuidance}</message>` : finalText,

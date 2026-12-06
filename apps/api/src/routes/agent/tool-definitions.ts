@@ -8,6 +8,7 @@ import {
   saveReferenceCardSchema,
 } from "@repo/shared";
 import { z } from "zod";
+import { scriptContent } from "./definition-tool-guard";
 import { exactLogoInputSchema } from "./exact-logo-input";
 import { regionSchema } from "./image-measurement";
 import { projectFileSchemas } from "./project-files";
@@ -333,7 +334,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
       "Create a new standalone editable text note or document on the canvas. Use only when the user explicitly asks to place a script, definition, brief, specification, checklist, or other text content on the canvas. Do not use for discussion-only advice or for changing text that is part of an image.",
     inputSchema: z.object({
       title: z.string().describe("Title of the script."),
-      content: z.string().describe("Full text content of the script."),
+      content: scriptContent,
       primaryArtifact: z
         .string()
         .min(1)
@@ -378,10 +379,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
       .object({
         shapeId: z.string().describe("The shape ID of the script to update (e.g. 'shape:abc123')."),
         title: z.string().optional().describe("New title for the script. Omit to keep unchanged."),
-        content: z
-          .string()
-          .optional()
-          .describe("New content for the script. Omit to keep unchanged."),
+        content: scriptContent.optional(),
         mode: z
           .enum(["replace", "append"])
           .optional()
@@ -404,10 +402,17 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         path: ["content"],
         message: "Provide title or content for a script update.",
       })
-      .refine((input) => input.mode !== "append" || Boolean(input.content?.trim()), {
-        path: ["content"],
-        message: "Append mode requires non-empty content.",
-      }),
+      .refine(
+        (input) =>
+          input.mode !== "append" ||
+          (typeof input.content === "string"
+            ? Boolean(input.content.trim())
+            : Boolean(input.content)),
+        {
+          path: ["content"],
+          message: "Append mode requires non-empty content.",
+        },
+      ),
     execution: "client",
     mutatesCanvas: true,
     costsCredits: false,

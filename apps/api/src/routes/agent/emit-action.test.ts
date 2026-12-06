@@ -429,7 +429,7 @@ describe("emitToolAction input validation", () => {
     });
   });
 
-  it("rejects an ambiguous primary artifact before any canvas action", async () => {
+  it("requires a reviewed definition before any canvas action", async () => {
     const result = await prepareToolAction(
       {
         toolUseId: "tool-ambiguous-definition",
@@ -450,14 +450,14 @@ describe("emitToolAction input validation", () => {
       success: false,
       status: {
         status: "error",
-        errorCode: "MODEL_ARTIFACT_DEFINITION_INVALID",
+        errorCode: "MODEL_DOCUMENT_REVIEW_REQUIRED",
       },
     });
     expect(vi.mocked(stream.writeSSE)).not.toHaveBeenCalled();
     expect(context.toolResultTexts).toEqual([
       {
         toolCallId: "tool-ambiguous-definition",
-        text: expect.stringContaining("choose one exact primary deliverable"),
+        text: expect.stringContaining("could not be verified"),
       },
     ]);
   });
