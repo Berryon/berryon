@@ -307,6 +307,9 @@ routes.
 **Backend:** `apps/api/src/routes/agent/`
 **Frontend:** `apps/web/src/lib/agent/`
 
+Design rule for any new Agent constraint: [Agent Design Principles](architecture/agent-design-principles.md)
+("more context, less control").
+
 ### Persistence and Admin Observability
 
 PostgreSQL is the source of truth for searchable, indexable Agent records. R2 stores large media
