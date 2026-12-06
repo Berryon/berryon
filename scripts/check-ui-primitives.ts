@@ -57,7 +57,9 @@ if (marketingSelect) {
   }
 }
 
-requireFile(guardTest);
+if (existsSync(join(repoRoot, "apps/web/src/pages/public"))) {
+  requireFile(guardTest);
+}
 
 const primitiveSource = requireFile(primitive);
 if (primitiveSource) {
