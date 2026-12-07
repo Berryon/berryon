@@ -1,0 +1,17 @@
+name: PR policy trigger
+run-name: ${{ github.event.number }} ${{ github.event.pull_request.head.sha }} ${{ github.event.action }}
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled]
+
+permissions: {}
+
+jobs:
+  record:
+    # Same-repo PRs are evaluated directly by pr-policy.yml on pull_request; only fork PRs need this relay.
+    if: github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - run: "true"

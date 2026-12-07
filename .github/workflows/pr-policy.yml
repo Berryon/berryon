@@ -1,11 +1,16 @@
 name: PR policy
 
-# Minimal, fork-safe PR gate (~3s, zero checkout):
+# Minimal, fork-safe PR gate (~5s, zero checkout, no pull_request_target required):
+# - Same-repo PRs run directly on `pull_request` with write permissions.
+# - External fork PRs relay through `pr-policy-trigger.yml` -> `workflow_run` on main.
 # 1. Blocks accidental file deletions unless labeled `allow-deletions`.
 # 2. Requires `maintainer-approved` ONLY for external (non-maintainer) contributors.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+  workflow_run:
+    workflows: [PR policy trigger]
+    types: [completed]
 
 permissions:
   pull-requests: write
@@ -13,12 +18,18 @@ permissions:
   statuses: write
 
 concurrency:
-  group: pr-policy-${{ github.event.pull_request.number }}
+  group: pr-policy-${{ github.event.pull_request.number || github.event.workflow_run.id }}
   cancel-in-progress: true
 
 jobs:
   evaluate:
-    if: github.event.pull_request.state == 'open'
+    if: >-
+      (github.event_name == 'pull_request' &&
+        github.event.pull_request.state == 'open' &&
+        github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -27,11 +38,27 @@ jobs:
         with:
           script: |
             const { owner, repo } = context.repo;
-            const number = context.payload.pull_request.number;
-            const action = context.payload.action;
             const marker = "<!-- berryon-pr-policy -->";
 
+            let number;
+            let action = "";
+            if (context.eventName === "pull_request") {
+              number = context.payload.pull_request.number;
+              action = context.payload.action || "";
+            } else {
+              const title = context.payload.workflow_run?.display_title || "";
+              const match = title.match(/^(\d+)\s+[0-9a-f]{40}\s+(\S+)/);
+              if (!match) {
+                core.info(`Skipping unrecognized workflow_run title: ${title}`);
+                return;
+              }
+              number = Number(match[1]);
+              action = match[2];
+            }
+
             const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: number });
+            if (pr.state !== "open") return;
+
             const labels = pr.labels.map((l) => l.name.toLowerCase());
             const failures = [];
 
