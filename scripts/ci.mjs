@@ -243,19 +243,19 @@ function isApiFullDbInput(file) {
 async function runStaticSlice(files, scope, workspace) {
   const { rootScripts, byPath } = workspace;
   const hasRoot = (name) => Object.hasOwn(rootScripts, name);
-  const tasks = [];
+  const fastTasks = [];
 
-  // 1. Biome lint on changed files (or web + biome.json when lint rules change)
+  // Stage 1: Biome lint + structural invariants + root tests + parallel typechecks
   const lintFiles = files.filter((file) => isLintableFile(file));
   if (files.includes("biome.json") || files.some((file) => file.startsWith("scripts/biome/"))) {
     const extra = lintFiles.filter(
       (file) => file !== "biome.json" && !file.startsWith("apps/web/"),
     );
-    tasks.push(() =>
+    fastTasks.push(() =>
       runCommand("biome", ["exec", "biome", "check", "apps/web", "biome.json", ...extra]),
     );
     if (existsSync(join(REPO_ROOT, "scripts/biome/clipboard.test.mjs"))) {
-      tasks.push(() =>
+      fastTasks.push(() =>
         runCommand("biome-plugin-test", [
           "exec",
           "node",
@@ -265,40 +265,40 @@ async function runStaticSlice(files, scope, workspace) {
       );
     }
   } else if (lintFiles.length) {
-    tasks.push(() => runCommand("biome", ["exec", "biome", "check", ...lintFiles]));
+    fastTasks.push(() => runCommand("biome", ["exec", "biome", "check", ...lintFiles]));
   }
 
   // 2. Structural & invariant guards (dynamically gated on script existence)
   if (hasRoot("check:pnpm")) {
-    tasks.push(() => runCommand("check:pnpm", ["check:pnpm"]));
+    fastTasks.push(() => runCommand("check:pnpm", ["check:pnpm"]));
   }
   if (
     hasRoot("check:invariants") &&
     files.some((file) => /^(?:apps\/|packages\/|scripts\/check-repo-invariants)/.test(file))
   ) {
-    tasks.push(() => runCommand("check:invariants", ["check:invariants"]));
+    fastTasks.push(() => runCommand("check:invariants", ["check:invariants"]));
   }
   if (files.some((file) => file.startsWith("apps/web/src/"))) {
     if (hasRoot("check:cdn-image")) {
-      tasks.push(() => runCommand("check:cdn-image", ["check:cdn-image"]));
+      fastTasks.push(() => runCommand("check:cdn-image", ["check:cdn-image"]));
     }
     if (hasRoot("check:shape-meta")) {
-      tasks.push(() => runCommand("check:shape-meta", ["check:shape-meta"]));
+      fastTasks.push(() => runCommand("check:shape-meta", ["check:shape-meta"]));
     }
   }
   if (hasRoot("check:ui-primitives") && files.some((file) => file.startsWith("apps/web/"))) {
-    tasks.push(() => runCommand("check:ui-primitives", ["check:ui-primitives"]));
+    fastTasks.push(() => runCommand("check:ui-primitives", ["check:ui-primitives"]));
   }
   if (
     hasRoot("check:generation-runtime-boundary") &&
     files.some((file) => file.startsWith("apps/generation-runtime/"))
   ) {
-    tasks.push(() =>
+    fastTasks.push(() =>
       runCommand("check:generation-runtime-boundary", ["check:generation-runtime-boundary"]),
     );
   }
   if (hasRoot("check:domain-config") && files.some((file) => DOMAIN_CONFIG_INPUT.test(file))) {
-    tasks.push(() => runCommand("check:domain-config", ["check:domain-config"]));
+    fastTasks.push(() => runCommand("check:domain-config", ["check:domain-config"]));
   }
 
   // 3. Root script unit tests (run changed tests + companion tests for changed scripts)
@@ -328,12 +328,12 @@ async function runStaticSlice(files, scope, workspace) {
     rootMjsTests.add("scripts/ci.test.mjs");
   }
   if (rootMjsTests.size) {
-    tasks.push(() =>
+    fastTasks.push(() =>
       runCommand("root-tests-mjs", ["exec", "node", "--test", ...[...rootMjsTests].sort()]),
     );
   }
   if (rootTsTests.size) {
-    tasks.push(() =>
+    fastTasks.push(() =>
       runCommand("root-tests-ts", [
         "exec",
         "node",
@@ -350,7 +350,7 @@ async function runStaticSlice(files, scope, workspace) {
     const pkg = byPath.get(pkgPath);
     if (!pkg) continue;
     if (pkgPath === "apps/web") {
-      tasks.push(async () => {
+      fastTasks.push(async () => {
         await runCommand("web:typegen", ["--filter", pkg.name, "exec", "react-router", "typegen"]);
         await runParallel([
           () => runCommand("web:tsc", ["--filter", pkg.name, "exec", "tsc", "--noEmit"]),
@@ -366,7 +366,7 @@ async function runStaticSlice(files, scope, workspace) {
         ]);
       });
     } else if (pkgPath === "apps/media-processor") {
-      tasks.push(() =>
+      fastTasks.push(() =>
         runParallel([
           () => runCommand("media:tsc", ["--filter", pkg.name, "exec", "tsc", "--noEmit"]),
           () =>
@@ -382,7 +382,7 @@ async function runStaticSlice(files, scope, workspace) {
         ]),
       );
     } else {
-      tasks.push(() =>
+      fastTasks.push(() =>
         runCommand(`${pkg.dir}:tsc`, ["--filter", pkg.name, "exec", "tsc", "--noEmit"]),
       );
     }
@@ -391,12 +391,18 @@ async function runStaticSlice(files, scope, workspace) {
     files.some((file) => file.startsWith("scripts/monitoring/")) &&
     existsSync(join(REPO_ROOT, "scripts/monitoring/tsconfig.json"))
   ) {
-    tasks.push(() =>
+    fastTasks.push(() =>
       runCommand("monitoring:tsc", ["exec", "tsc", "-p", "scripts/monitoring/tsconfig.json"]),
     );
   }
 
-  // 5. Fast non-DB unit tests in parallel
+  await runParallel(fastTasks);
+
+  // Stage 2: Non-DB unit test suites (run after typechecks so latency-sensitive specs are not CPU-starved)
+  const smallUnitTasks = [];
+  let heavyUnitTask = null;
+  let mediaUnitTask = null;
+
   for (const pkgPath of scope.packages) {
     const pkg = byPath.get(pkgPath);
     if (!pkg || pkgPath === "apps/web" || pkgPath === "apps/generation-runtime") continue;
@@ -406,7 +412,7 @@ async function runStaticSlice(files, scope, workspace) {
         .map((file) => relative("apps/api", file));
       const fullUnit =
         scope.global || apiFiles.length === 0 || files.some((file) => isApiFullDbInput(file));
-      tasks.push(() =>
+      heavyUnitTask = () =>
         fullUnit
           ? runCommand("api:unit", [
               "--filter",
@@ -428,8 +434,7 @@ async function runStaticSlice(files, scope, workspace) {
               "--project",
               "unit",
               "--passWithNoTests",
-            ]),
-      );
+            ]);
       continue;
     }
     const pkgFiles = files
@@ -440,31 +445,37 @@ async function runStaticSlice(files, scope, workspace) {
       pkgFiles.length === 0 ||
       pkgFiles.includes("package.json") ||
       pkgFiles.some((file) => basename(file).startsWith("vitest.config"));
-    if (needsFull) {
-      const testScript = Object.hasOwn(pkg.scripts, "test:run") ? "test:run" : "test";
-      tasks.push(() => runCommand(`${pkg.dir}:test`, ["--filter", pkg.name, testScript]));
-    } else {
-      tasks.push(() =>
-        runCommand(`${pkg.dir}:test`, [
-          "--filter",
-          pkg.name,
-          "exec",
-          "vitest",
-          "related",
-          ...pkgFiles,
-          "--run",
-          "--passWithNoTests",
-        ]),
-      );
-    }
+    const runner = () => {
+      if (needsFull) {
+        const testScript = Object.hasOwn(pkg.scripts, "test:run") ? "test:run" : "test";
+        return runCommand(`${pkg.dir}:test`, ["--filter", pkg.name, testScript]);
+      }
+      return runCommand(`${pkg.dir}:test`, [
+        "--filter",
+        pkg.name,
+        "exec",
+        "vitest",
+        "related",
+        ...pkgFiles,
+        "--run",
+        "--passWithNoTests",
+      ]);
+    };
+    if (pkgPath === "apps/media-processor") mediaUnitTask = runner;
+    else smallUnitTasks.push(runner);
   }
 
-  await runParallel(tasks);
+  if (smallUnitTasks.length) await runParallel(smallUnitTasks);
+  if (mediaUnitTask) await mediaUnitTask();
+  if (heavyUnitTask) await heavyUnitTask();
 }
 
-async function runDatabaseSlice(files, scope, workspace) {
+async function runDatabaseSlice(files, scope, workspace, extraEnv = {}) {
   const { byPath } = workspace;
-  const migrationEnv = scope.migrations ? { TEST_SCHEMA_MODE: "migrations" } : {};
+  const migrationEnv = {
+    ...(scope.migrations ? { TEST_SCHEMA_MODE: "migrations" } : {}),
+    ...extraEnv,
+  };
 
   if (scope.migrations && byPath.has("apps/api")) {
     await runCommand("api:db-migrate-test", ["--filter", "@repo/api", "db:migrate:test"], {
@@ -559,11 +570,11 @@ async function runDatabaseSlice(files, scope, workspace) {
   for (const task of tasks) await task();
 }
 
-async function runWebSlice(scope, workspace) {
+async function runWebSlice(scope, workspace, extraEnv = {}) {
   const { rootScripts } = workspace;
   const hasRoot = (name) => Object.hasOwn(rootScripts, name);
 
-  await runCommand("web:test", ["--filter", "@repo/web", "test:run"]);
+  await runCommand("web:test", ["--filter", "@repo/web", "test:run"], { env: extraEnv });
 
   if (scope.web_build) {
     await runCommand("web:build", ["--filter", "@repo/web", "build:bundle"], {
@@ -678,11 +689,21 @@ async function main() {
   } else if (slice === "web") {
     if (scope.run_web) await runWebSlice(scope, workspace);
   } else if (slice === "all") {
-    const parallelSlices = [];
-    if (scope.run_static) parallelSlices.push(() => runStaticSlice(files, scope, workspace));
-    if (scope.run_api_db) parallelSlices.push(() => runDatabaseSlice(files, scope, workspace));
-    if (scope.run_web) parallelSlices.push(() => runWebSlice(scope, workspace));
-    await runParallel(parallelSlices);
+    // Run static (lint/tsc/unit) first for fast fail and clean CPU budget, then run DB + Web concurrently.
+    if (scope.run_static) await runStaticSlice(files, scope, workspace);
+    const heavySlices = [];
+    const bothHeavy = scope.run_api_db && scope.run_web;
+    if (scope.run_api_db) {
+      heavySlices.push(() =>
+        runDatabaseSlice(files, scope, workspace, bothHeavy ? { API_TEST_WORKERS: "4" } : {}),
+      );
+    }
+    if (scope.run_web) {
+      heavySlices.push(() =>
+        runWebSlice(scope, workspace, bothHeavy ? { WEB_TEST_CONCURRENCY: "4" } : {}),
+      );
+    }
+    if (heavySlices.length) await runParallel(heavySlices);
   } else {
     throw new Error(`Unknown slice: ${slice}`);
   }
