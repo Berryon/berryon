@@ -12,7 +12,7 @@ This update makes Agent more direct when you are ready to turn a decision into c
 
 **Continue from the result you just made.** Revision requests that refer to the current or previous result can carry the latest generated image forward as visual context. You can also select an image result on the canvas and add it back to the composer as a reference for the next direction.
 
-**Let Agent finish the canvas work it started.** Multi-step requests can continue across ordered canvas actions, while updates to notes and layout preserve the content you asked to keep. Status feedback is tied to the action result, so the conversation is clearer about what actually happened.
+**Let Agent finish the canvas work it started.** Multi-step requests can continue across ordered canvas actions, while updates to notes and layout preserve the content you asked to keep. Status feedback is tied to the action result, so the conversation is clearer about what happened.
 
 This keeps the loop from decision to generation to revision closer together: ask when ready, build on what you see, and keep the working context on the canvas.
 

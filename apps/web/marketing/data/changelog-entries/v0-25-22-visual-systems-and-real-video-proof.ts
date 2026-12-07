@@ -12,7 +12,7 @@ This update makes visual work easier to continue and easier to trust: move from 
 
 **Keep Agent generation aligned with the chosen model.** Agent now respects the output sizes supported by the selected image model, making model-specific requests more reliable.
 
-**See real Seedance 2.0 outputs first.** The model page now shows two actual 15-second, 720p clips—an indoor volleyball rally and a pottery-studio take—with their prompts and direct links to the 2.5 tool and same-prompt comparison. Review motion, pacing, and subject stability before you generate.
+**See real Seedance 2.0 outputs first.** The model page now shows two 15-second, 720p clips (an indoor volleyball rally and a pottery-studio take) with their prompts and direct links to the 2.5 tool and same-prompt comparison. Review motion, pacing, and subject stability before you generate.
 
 - Build a brand visual system from one Agent brief on Canvas
 - Reuse approved canvas images for refinements and format adaptations

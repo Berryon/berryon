@@ -8,9 +8,9 @@ export const meta = {
 export const body = `
 This release makes Berryon easier to evaluate and easier to start from the public site, especially when you want to test a creative direction before committing to the full canvas.
 
-**More tool pages can now do real work immediately.** Instead of treating public tool pages as static SEO pages, Berryon now lets you run more first-step creative tasks directly from those pages. That includes product-photo directions, infographic structures, ad concepts, image-to-video starts, and a few utility actions like background removal or upscaling.
+**More tool pages can now do real work immediately.** Berryon now lets you run more first-step creative tasks directly from public tool pages. That includes product-photo directions, infographic structures, ad concepts, image-to-video starts, and a few utility actions like background removal or upscaling.
 
-**The public tool story is much clearer.** Tool pages now do a better job explaining what each page is for, which prompt or model direction fits it best, and what to do next if the first result is promising. That makes it easier to judge whether Berryon fits your use case before you fully switch into production mode.
+**The public tool story is clearer.** Tool pages now do a better job explaining what each page is for, which prompt or model direction fits it best, and what to do next if the first result is promising. That makes it easier to judge whether Berryon fits your use case before you fully switch into production mode.
 
 **The handoff into the full canvas is smoother once you want to keep going.** Prompt context, selected directions, and early results now connect more cleanly from marketing pages into Berryon's main workspace, so the first useful output is less likely to feel like a dead end.
 
@@ -23,7 +23,7 @@ This release makes Berryon easier to evaluate and easier to start from the publi
 export const bodyZh = `
 这次更新的重点，是让你在真正进入 Berryon 画布之前，就能更准确地判断它是否适合你的创作任务，也更容易从公开站点直接开始第一步。
 
-**更多工具页现在可以直接做真实工作，而不只是“介绍页”。** 公开工具页不再只是静态 SEO 页面。你现在可以直接从这些页面发起更多第一步创作任务，包括产品图方向、信息图结构、广告创意、image-to-video 起步，以及去背景、放大这类常用操作。
+**更多工具页现在可以直接开始创作。** 你现在可以直接从公开工具页发起更多第一步创作任务，包括产品图方向、信息图结构、广告创意、image-to-video 起步，以及去背景、放大这类常用操作。
 
 **公开站点上的工具说明也更清楚了。** 每个工具页现在更明确地解释了它适合解决什么问题、哪类 prompt 或模型方向更匹配，以及如果第一轮结果对了，下一步应该怎么继续。这让你在真正进入生产状态前，就更容易判断 Berryon 是否适合你的场景。
 

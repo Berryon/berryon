@@ -6,7 +6,7 @@ export const meta = {
 };
 
 export const body = `
-This update refines another high-frequency part of actually working in Berryon: going back through recent runs, understanding what each task did, and deciding which result is worth keeping or publishing.
+This update refines another high-frequency part of working in Berryon: going back through recent runs, understanding what each task did, and deciding which result is worth keeping or publishing.
 
 **Task results now hold their natural shape more consistently while you review them.** Recent runs are easier to scan without everything collapsing into the same crop, which makes it simpler to judge composition, framing, and output differences at a glance.
 

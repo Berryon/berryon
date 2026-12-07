@@ -8,13 +8,13 @@ export const meta = {
 export const body = `
 - **Kling v3 Pro** and **SeedDance v1.5 Pro** video models added
 - Generate every frame of a storyboard as video in one batch
-- Video settings panel on the storyboard toolbar — quality, duration, model per shot
+- Video settings panel on the storyboard toolbar: quality, duration, model per shot
 - Script → storyboard table → video pipeline now works end to end
 `;
 
 export const bodyZh = `
 - 新增 **Kling v3 Pro** 与 **SeedDance v1.5 Pro** 视频模型
 - 一键把整个分镜的每一帧渲成视频
-- 分镜工具栏里有视频参数面板 — 每一镜独立控制质量、时长、模型
+- 分镜工具栏里有视频参数面板：每一镜独立控制质量、时长、模型
 - 脚本 → 分镜表格 → 视频，全链路打通
 `;

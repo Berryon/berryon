@@ -8,7 +8,7 @@ export const meta = {
 export const body = `
 This update improves how Berryon's public surfaces help you get oriented before you commit to a workflow. The main change is better browsing for published work, with a smaller polish pass on site navigation so it is easier to keep moving.
 
-**Public Explore can now be filtered by practical use case.** Instead of scrolling one mixed stream, you can now browse published work through categories such as brand visuals, product images, ad creatives, creator assets, and other common output types. That makes it faster to find examples that are actually relevant to the kind of work you want to make.
+**Public Explore can now be filtered by practical use case.** Instead of scrolling one mixed stream, you can now browse published work through categories such as brand visuals, product images, ad creatives, creator assets, and other common output types. That makes it faster to find examples that are relevant to the kind of work you want to make.
 
 **Explore labels are clearer, and browsing feels cleaner.** Category names are more understandable at a glance, and the public work view is better focused on the work itself instead of secondary metadata.
 

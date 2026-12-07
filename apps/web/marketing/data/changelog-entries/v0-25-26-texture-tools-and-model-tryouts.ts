@@ -10,7 +10,7 @@ This update adds practical starting points for materials and model exploration.
 
 **Create texture assets in the browser.** Generate a square seamless material tile with AI, or turn an uploaded image into a repeatable tile locally. The new Normal Map Generator converts a height map into a downloadable normal map with strength, blur, and axis controls, without uploading the source image.
 
-**Judge Nano Banana 2 with real outputs.** The model page now shows Berryon runs across product images, native-wide banners, and tall strips. Try a subject with a style before opening the full Canvas workflow, and see which aspect ratios and limits are actually supported.
+**Judge Nano Banana 2 with real outputs.** The model page now shows Berryon runs across product images, native-wide banners, and tall strips. Try a subject with a style before opening the full Canvas workflow, and see which aspect ratios and limits are supported.
 
 **Keep Midjourney controls intact.** When Agent adds context to a Midjourney image request, the parameters you chose stay attached to the prompt.
 

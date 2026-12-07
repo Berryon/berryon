@@ -12,7 +12,7 @@ This update focuses on a part of Berryon that matters most once work is already 
 
 **HD Restore results now return with the right dimensions attached.** That means when an upscale finishes, Berryon can preserve the actual output size more reliably, so the finished result is easier to place, review, and continue working from without dimension-related surprises.
 
-**The overall effect is less ambiguity while tasks are still in flight or just completed.** It is not a flashy new workflow, but it makes ongoing generation feel calmer when you are waiting on results and then immediately deciding what to do next.
+**You get less ambiguity while tasks are in flight or just finished.** Ongoing generation feels calmer while you wait on results and decide what to do next.
 
 - Keep active generation polling recoverable during temporary refresh failures
 - Preserve the actual output dimensions of finished HD Restore results
@@ -26,7 +26,7 @@ export const bodyZh = `
 
 **HD Restore 的结果现在也会带着正确的尺寸信息返回。** 这意味着当一条放大任务完成后，Berryon 能更可靠地保留真实输出尺寸，让你在放回画布、查看结果、继续往下处理时，少一些尺寸相关的意外。
 
-**整体效果是：任务进行中和刚完成时，体验都会少一点不确定感。** 它不是那种很张扬的新功能，但当你在等待结果、然后马上决定下一步怎么做时，整个过程会更稳一些。
+**整体效果是：任务进行中和刚完成时，体验都会少一点不确定感。** 当你在等待结果、随即决定下一步怎么做时，整个过程会更稳一些。
 
 - 让活跃生成任务在临时刷新失败后仍然可以继续恢复同步
 - 保留 HD Restore 完成结果的真实输出尺寸

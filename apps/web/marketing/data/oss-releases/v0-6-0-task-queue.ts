@@ -1,14 +1,14 @@
 export const meta = {
   version: "v0.6.0",
   date: "2026-03-09",
-  title: "Task queue — generate at scale without blocking",
-  titleZh: "任务队列 — 批量生成不阻塞",
+  title: "Task queue: generate at scale without blocking",
+  titleZh: "任务队列：批量生成不阻塞",
 };
 
 export const body = `
 Behind the scenes, all generation now flows through a real task queue with concurrency control and live progress streaming.
 
-- Submit dozens of tasks in parallel — the queue manages dispatch
+- Submit dozens of tasks in parallel and the queue manages dispatch
 - Live progress via SSE, with automatic recovery if you refresh mid-generation
 - New task panel shows what's running, what's queued, and what recently finished
 - Cancel and retry actions for any task

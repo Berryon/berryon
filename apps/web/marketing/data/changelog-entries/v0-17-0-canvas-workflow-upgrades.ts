@@ -1,8 +1,8 @@
 export const meta = {
   version: "v0.17.0",
   date: "2026-04-29",
-  title: "Canvas upgrades — split layers, safer uploads, cleaner billing",
-  titleZh: "画布升级 — 拆分图层、更稳上传、更清晰计费",
+  title: "Canvas upgrades: split layers, safer uploads, cleaner billing",
+  titleZh: "画布升级：拆分图层、更稳上传、更清晰计费",
 };
 
 export const body = `

@@ -1,12 +1,12 @@
 export const meta = {
   version: "v0.18.0",
   date: "2026-04-29",
-  title: "Happy Horse video — longer clips, references, and video editing",
-  titleZh: "Happy Horse 视频 — 更长时长、参考图、视频编辑",
+  title: "Happy Horse video: longer clips, references, and video editing",
+  titleZh: "Happy Horse 视频：更长时长、参考图、视频编辑",
 };
 
 export const body = `
-Berryon's video lane just got a lot more flexible.
+Berryon's video lane now covers more ground.
 
 **Happy Horse joins the model picker.** Generate clips from text, animate a still image, or guide a shot with multiple reference images. Happy Horse supports 3-15 second durations, 16:9 / 9:16 framing, and 720p / 1080p output controls.
 

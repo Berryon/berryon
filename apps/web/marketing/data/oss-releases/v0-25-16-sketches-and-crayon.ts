@@ -12,7 +12,7 @@ This update makes it easier to move from a rough visual idea to a finished image
 
 **Keep the sketch and the render together.** The generated image lands next to the board it came from, so you can compare the drawing with the result, adjust a few lines, and render again without losing the earlier version.
 
-**Start from a photo.** Photo to Crayon Drawing applies loose crayon lines, soft pastel color, and open paper to a source photo—no prompt needed. Download the standalone illustration or bring it into Berryon's canvas beside the original.
+**Start from a photo.** Photo to Crayon Drawing applies loose crayon lines, soft pastel color, and open paper to a source photo, no prompt needed. Download the standalone illustration or bring it into Berryon's canvas beside the original.
 
 - Draw or upload a sketch to guide composition
 - Keep sketch edits and generated results together in Canvas

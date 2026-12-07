@@ -6,7 +6,7 @@ export const meta = {
 };
 
 export const body = `
-This update improves a part of Berryon that matters once you are iterating directly on the canvas: making local changes to an image, checking what a task is really doing while it is still running, and keeping that flow feeling a bit lighter instead of wasteful.
+This update improves a part of Berryon that matters once you are iterating directly on the canvas: making local changes to an image, checking what a task is doing while it is still running, and keeping that flow feeling a bit lighter instead of wasteful.
 
 **Annotation-based image edits now use a lighter pipeline.** When you mark up an existing image and ask Berryon to change only specific areas, the edit path now uses a lighter default setup, so targeted adjustments stay cheap and focused instead of behaving like a full re-generation.
 
@@ -14,7 +14,7 @@ This update improves a part of Berryon that matters once you are iterating direc
 
 **A few supporting canvas steps are lighter behind the scenes as well.** Annotation guides are handled more efficiently and the workspace avoids one idle visual effect, which helps this part of the flow feel a little less heavy during routine use.
 
-- Keep annotation edits focused on the areas you actually marked
+- Keep annotation edits focused on the areas you marked
 - Read draft and generating media states without mistaking frame size for output resolution
 - Keep annotation-driven canvas work a bit lighter during repeated edits
 `;

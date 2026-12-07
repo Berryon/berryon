@@ -1,8 +1,8 @@
 export const meta = {
   version: "v0.21.1",
   date: "2026-05-14",
-  title: "Creator profiles and post controls — your published work feels more owned",
-  titleZh: "创作者主页与作品管理 — 已发布内容终于更像你的作品集",
+  title: "Creator profiles and post controls for your published work",
+  titleZh: "创作者主页与作品管理，已发布内容更像你的作品集",
 };
 
 export const body = `

@@ -1,8 +1,8 @@
 export const meta = {
   version: "v0.19.0",
   date: "2026-05-03",
-  title: "Workspace polish — better video controls, assets, billing, and updates",
-  titleZh: "工作区打磨 — 更好的视频控制、资产、计费与更新提示",
+  title: "Workspace polish: better video controls, assets, billing, and updates",
+  titleZh: "工作区打磨：更好的视频控制、资产、计费与更新提示",
 };
 
 export const body = `

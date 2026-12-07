@@ -6,7 +6,7 @@ export const meta = {
 };
 
 export const body = `
-- Drag or paste local video files anywhere on the canvas — they upload in the background
+- Drag or paste local video files anywhere on the canvas and they upload in the background
 - A frosted-glass overlay shows progress while uploading, then swaps in the final video in place
 - Floating toolbars stay hidden during upload so you don't act on a half-loaded shape
 `;

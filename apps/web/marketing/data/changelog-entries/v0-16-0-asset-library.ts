@@ -1,18 +1,18 @@
 export const meta = {
   version: "v0.16.0",
   date: "2026-04-24",
-  title: "Asset Library — your own stash of images, videos, and prompts",
-  titleZh: "素材库 — 你专属的图片、视频、提示词仓库",
+  title: "Asset Library: your own stash of images, videos, and prompts",
+  titleZh: "素材库：你专属的图片、视频、提示词仓库",
 };
 
 export const body = `
 A dedicated place to collect, organize, and reuse everything you create.
 
-**One library for three kinds of material.** Upload images and videos from your disk, save generations straight from the canvas, and stash reusable text prompts — all in a single searchable library. Filter by type, search by title, or jump between folders you've created.
+**One library for three kinds of material.** Upload images and videos from your disk, save generations straight from the canvas, and stash reusable text prompts. All of it lives in a single searchable library. Filter by type, search by title, or jump between folders you've created.
 
 **Organize the way you think.** Group assets into folders with your own names. Drag things between folders, leave them unfiled, or shove the ones you don't want anymore into Trash.
 
-**One-click back to the canvas.** Find what you want, hit "Insert to Canvas," and it lands on your current board — ready to iterate on. Multi-select to insert, move, or delete in batches.
+**One-click back to the canvas.** Find what you want, hit "Insert to Canvas," and it lands on your current board, ready to iterate on. Multi-select to insert, move, or delete in batches.
 
 - Save-to-library button on every image/video shape on the canvas
 - Upload: PNG / JPEG / WebP / GIF (≤ 10 MB) and MP4 / WebM (≤ 200 MB)
@@ -24,7 +24,7 @@ A dedicated place to collect, organize, and reuse everything you create.
 export const bodyZh = `
 一个专门的空间，把你创作过的东西收拢、整理、复用。
 
-**三种素材，一个库。** 支持从本地上传图片和视频、从画布一键保存生成结果、存放可复用的文字提示词 — 都在同一个可搜索的素材库里。按类型筛、按标题搜、在自建文件夹之间自由切换。
+**三种素材，一个库。** 支持从本地上传图片和视频、从画布一键保存生成结果、存放可复用的文字提示词，都在同一个可搜索的素材库里。按类型筛、按标题搜、在自建文件夹之间自由切换。
 
 **按自己的习惯整理。** 用你自己的命名给素材分文件夹，随时拖动搬家，或者不分类也行，不想要的直接扔进废纸篓。
 

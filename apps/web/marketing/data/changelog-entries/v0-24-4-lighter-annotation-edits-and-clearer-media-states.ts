@@ -7,7 +7,7 @@ export const meta = {
 };
 
 export const body = `
-This update improves a part of Berryon that matters once you are iterating directly on the canvas: making local changes to an image, checking what a task is really doing while it is still running, and keeping that flow feeling a bit lighter instead of wasteful.
+This update improves a part of Berryon that matters once you are iterating directly on the canvas: making local changes to an image, checking what a task is doing while it is still running, and keeping that flow feeling a bit lighter instead of wasteful.
 
 **Annotation-based image edits now take fewer credits.** When you mark up an existing image and ask Berryon to change only specific areas, the edit path now uses a lighter default setup, so it is less expensive to make targeted adjustments without starting over from scratch.
 

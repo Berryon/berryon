@@ -8,7 +8,7 @@ export const meta = {
 export const body = `
 - Multi-image results now land in a neat row instead of stacking on top of each other
 - Auto-generated names pull keywords from your prompt, so shapes are easier to find in the Layers panel later
-- Single-click a layer to focus it — no more double-click
+- Single-click a layer to focus it, no double-click needed
 `;
 
 export const bodyZh = `
