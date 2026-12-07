@@ -45,7 +45,7 @@ it("decodes the approved merch logo once per quote before pricing all three mock
   expect(readR2Bytes).toHaveBeenCalledTimes(1);
 });
 
-it("identifies the campaign format that runs out of space", { timeout: 60_000 }, async () => {
+it("identifies the campaign format that runs out of space", async () => {
   const bindings = ([copy, date]: string[]) => ({ visual: [image], copy: [copy!], date: [date!] });
   await expect(quote(campaign, bindings(multilineCopy))).rejects.toThrow(/copy or date for banner/);
   await expect(quote(campaign, bindings(fittingCopy))).resolves.toHaveProperty("slots.length", 3);

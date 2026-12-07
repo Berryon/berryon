@@ -72,13 +72,45 @@ const CLEANUP_TABLES = [
   "verification",
   "user",
 ] as const;
-const CLEANUP_TABLE_LIST = CLEANUP_TABLES.map((table) => `"${table}"`).join(", ");
+const CLEANUP_TABLE_ARRAY_SQL = CLEANUP_TABLES.map((table) => `'${table}'`).join(", ");
+
+const CLEANUP_DATABASE_SQL = `
+DO $$
+DECLARE
+  t text;
+  has_rows boolean;
+  dirty text[] := ARRAY[]::text[];
+BEGIN
+  FOREACH t IN ARRAY ARRAY[${CLEANUP_TABLE_ARRAY_SQL}] LOOP
+    EXECUTE format('SELECT EXISTS (SELECT 1 FROM %I LIMIT 1)', t) INTO has_rows;
+    IF has_rows THEN
+      dirty := array_append(dirty, t);
+    END IF;
+  END LOOP;
+
+  IF cardinality(dirty) = 0 THEN
+    RETURN;
+  END IF;
+
+  BEGIN
+    SET LOCAL session_replication_role = 'replica';
+    FOREACH t IN ARRAY dirty LOOP
+      EXECUTE format('DELETE FROM %I', t);
+    END LOOP;
+  EXCEPTION WHEN insufficient_privilege THEN
+    EXECUTE 'TRUNCATE TABLE ' || (
+      SELECT string_agg(quote_ident(name), ', ') FROM unnest(dirty) AS name
+    ) || ' CASCADE';
+  END;
+END $$;
+`;
 
 /**
- * Clean up all test data from the database
+ * Clean up all test data from the database.
+ * Only clears tables that actually contain rows, avoiding 60-table TRUNCATE DDL lock/relfilenode churn.
  */
 export async function cleanupDatabase(): Promise<void> {
-  await getDb().execute(sql.raw(`TRUNCATE TABLE ${CLEANUP_TABLE_LIST}`));
+  await getDb().execute(sql.raw(CLEANUP_DATABASE_SQL));
 }
 
 /**

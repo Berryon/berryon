@@ -21,17 +21,7 @@ const WEB_ROOT = resolve(import.meta.dirname, "..");
 const ISOLATED_CONTENT_PATTERN =
   /changeLanguage|i18next\.init|mock\.timers|mock\.method|createServer|\bglobalThis\b|\bprocess\.env\b|happy-dom|HTMLMediaElement\.prototype/;
 
-const ISOLATED_FILES = new Set([
-  "src/lib/dom-test-setup.test.ts",
-  "src/components/canvas/canvas-media-surface.test.tsx",
-  "src/components/canvas/image-preview-dialog.test.tsx",
-  "src/components/canvas/media-preview-shell.test.tsx",
-  "src/components/canvas/video-preview-dialog.test.tsx",
-  "src/components/node-flow/audio-node.test.tsx",
-  "src/components/node-flow/workbench.test.tsx",
-  "src/components/node-flow/subjects.test.tsx",
-  "src/components/settings/tabs/referral-tab.test.tsx",
-]);
+const ISOLATED_FILES = new Set(["src/lib/dom-test-setup.test.ts"]);
 
 const ISOLATED_PATH_PATTERN = /^(?:src\/i18n\/)/;
 const DOM_CONTENT_PATTERN = /installDomTestGlobals/;

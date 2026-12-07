@@ -1,4 +1,7 @@
+import { existsSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import os from "node:os";
+import path from "node:path";
 import type { DeliverableRender } from "@repo/shared/deliverable-render";
 import { type Font, openSync } from "fontkit";
 import sharp from "sharp";
@@ -51,8 +54,28 @@ export async function productAlphaBounds(source: Buffer, minimumAlpha = visibleA
 }
 
 // Register the same font file with Pango on both hosts, including hosts without system CJK fonts.
+// Provide a minimal empty Fontconfig config when unset so libvips/Pango does not scan all system
+// font directories (which adds 15-45s on first text render) since every call passes explicit fontfile.
+function ensureMinimalFontconfig(): void {
+  if (process.env.FONTCONFIG_FILE) return;
+  const confPath = path.join(os.tmpdir(), "berryon-minimal-fonts.conf");
+  if (!existsSync(confPath)) {
+    try {
+      writeFileSync(
+        confPath,
+        '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd"><fontconfig></fontconfig>',
+        "utf8",
+      );
+    } catch {
+      return;
+    }
+  }
+  process.env.FONTCONFIG_FILE = confPath;
+}
+
 const faces = new Map<string, Font>();
 function deliverableFont(text: string) {
+  ensureMinimalFontconfig();
   const file = requireModule.resolve(
     /\P{ASCII}/u.test(text)
       ? "@fontpkg/noto-sans-cjk-sc/NotoSansCJKsc-Bold.otf"
