@@ -1,22 +1,18 @@
 import type { TestProject } from "vitest/node";
-import {
-  adminConnection,
-  type DatabaseProject,
-  lockProject,
-  prepareTemplate,
-} from "./test-databases";
+import { adminConnection, lockProject, prepareTemplate } from "./test-databases";
+
+import { projects } from "./workspace-config";
 
 declare module "vitest" {
   interface ProvidedContext {
-    databaseProject: DatabaseProject;
+    databaseProject: string;
     schemaFingerprint: string;
   }
 }
 
 export default async function setup(project: TestProject) {
   const name = project.name;
-  if (name !== "database" && name !== "rollback-database")
-    throw new Error("Unexpected database project");
+  if (!projects.has(name)) throw new Error("Unexpected database project");
   // Hold the lock for the run so two invocations in this worktree cannot truncate the same worker.
   const admin = adminConnection();
   try {

@@ -5,6 +5,13 @@ import { globSync, readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import postgres from "postgres";
 
+import {
+  defaultTestDatabaseUrl,
+  projects,
+  workerDatabaseName,
+  workerDatabasePattern,
+} from "./workspace-config";
+
 const apiRoot = resolve(import.meta.dirname, "../..");
 const id = createHash("sha256")
   .update(realpathSync(resolve(apiRoot, "../..")))
@@ -14,10 +21,9 @@ const prefix = `berryon_test_${id}`;
 const container =
   process.env.GITHUB_ACTIONS === "true" && Boolean(process.env.CI_POSTGRES_CONTAINER);
 const template = container ? "berryon_test" : `berryon_test_tpl_${id}`;
-const defaultUrl = "postgresql://postgres:postgres@localhost:5435/berryon_test";
 
 function urlFor(name: string) {
-  const url = new URL(process.env.TEST_DATABASE_URL || defaultUrl);
+  const url = new URL(process.env.TEST_DATABASE_URL || defaultTestDatabaseUrl);
   if (url.pathname !== "/berryon_test") throw new Error("Expected a berryon_test connection URL");
   url.pathname = `/${name}`;
   return url.href;
@@ -104,18 +110,14 @@ export async function prepareTemplate(migrations: boolean, force = false) {
   });
 }
 
-export type DatabaseProject = "database" | "rollback-database";
-
-export async function lockProject(admin: Admin, project: DatabaseProject) {
+export async function lockProject(admin: Admin, project: string) {
   const lockName = `${prefix}_${project}`;
   const [lock] = await admin`SELECT pg_try_advisory_lock(hashtext(${lockName})) AS acquired`;
   if (!lock.acquired) throw new Error(`Another ${project} run is active in this worktree`);
 }
 
-export async function workerUrl(project: DatabaseProject, poolId: string, digest: string) {
-  if (!/^[1-9]\d*$/.test(poolId)) throw new Error("Missing Vitest pool ID");
-  // The video cover backfill fixture requires a database name ending in _test.
-  const name = `${prefix}_${project === "rollback-database" ? "rollback_" : ""}${poolId}_test`;
+export async function workerUrl(project: string, poolId: string, digest: string) {
+  const name = workerDatabaseName(prefix, project, poolId);
   await withTemplateLock(async (admin) => {
     const existing = await describeDb(admin, name);
     if (existing?.fingerprint === digest) return;
@@ -132,11 +134,10 @@ export async function cleanWorktreeDatabases() {
   if (container) throw new Error("Cleanup is for local worktrees");
   const admin = adminConnection();
   try {
-    await lockProject(admin, "database");
-    await lockProject(admin, "rollback-database");
+    for (const project of projects.keys()) await lockProject(admin, project);
     await admin`SELECT pg_advisory_lock(hashtext(${template}))`;
     const workers =
-      await admin`SELECT datname FROM pg_database WHERE datname ~ ${`^${prefix}_(rollback_)?[1-9][0-9]*(_test)?$`}`;
+      await admin`SELECT datname FROM pg_database WHERE datname ~ ${workerDatabasePattern(prefix)}`;
     for (const { datname } of workers) await admin`DROP DATABASE ${admin(datname)}`;
     if (await describeDb(admin, template)) {
       await admin`ALTER DATABASE ${admin(template)} IS_TEMPLATE false`;

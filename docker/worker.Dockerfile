@@ -18,11 +18,7 @@ WORKDIR /app
 
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY patches ./patches
-COPY packages/shared/package.json ./packages/shared/
-COPY packages/generation-core/package.json ./packages/generation-core/
-COPY apps/api/package.json ./apps/api/
-COPY apps/web/package.json ./apps/web/
-COPY apps/worker/package.json ./apps/worker/
+COPY --parents packages/*/package.json apps/*/package.json ./
 
 RUN pnpm install --frozen-lockfile --filter "@repo/worker..." --filter "@repo/api..."
 

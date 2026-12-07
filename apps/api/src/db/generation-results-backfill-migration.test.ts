@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import postgres from "postgres";
 import { describe, expect, it } from "vitest";
+import { defaultTestDatabaseUrl } from "../test/workspace-config";
 
 const migrationPath = resolve(
   import.meta.dirname,
@@ -12,8 +13,7 @@ const migrationStatements = readFileSync(migrationPath, "utf8")
   .map((statement) => statement.trim())
   .filter(Boolean);
 
-const databaseUrl =
-  process.env.TEST_DATABASE_URL || "postgresql://postgres:postgres@localhost:5435/berryon_test";
+const databaseUrl = process.env.TEST_DATABASE_URL || defaultTestDatabaseUrl;
 
 describe("0030 generation task results backfill", () => {
   it("backfills every legacy result shape without overwriting canonical results", async () => {
