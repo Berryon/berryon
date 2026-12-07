@@ -293,13 +293,13 @@ export const ceramicDripperPack: PdpPackDefinition = pdpPackDefinitionSchema.par
         {
           key: "row-1",
           label: "Row",
-          value: "1 cup — 15 g coffee / 250 ml water",
+          value: "1 cup: 15 g coffee / 250 ml water",
           evidence: "pilot sample brief · brew guide",
         },
         {
           key: "row-2",
           label: "Row",
-          value: "2 cups — 22 g coffee / 400 ml water",
+          value: "2 cups: 22 g coffee / 400 ml water",
           evidence: "pilot sample brief · brew guide",
         },
       ],

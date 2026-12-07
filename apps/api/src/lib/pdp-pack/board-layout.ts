@@ -201,7 +201,7 @@ export function buildBoardDocument(
     x: MARGIN,
     y: height - 52,
     w: 2000,
-    text: `Every price, spec and claim on this board is an editable text layer read from the pack's copy table — the images contain no rendered text.`,
+    text: `Every price, spec and claim on this board is an editable text layer read from the pack's copy table. The images contain no rendered text.`,
     font: "body",
     size: 14,
     weight: 400,

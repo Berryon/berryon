@@ -52,14 +52,14 @@ const presignRoute = new Hono()
       PRESIGN_LIMIT_SECOND,
     );
     if (secondCheck.limited) {
-      return errors.tooManyRequests(c, "Upload rate limit exceeded — slow down a moment");
+      return errors.tooManyRequests(c, "Upload rate limit exceeded. Wait a moment and try again.");
     }
     const minuteCheck = checkRateLimit(
       getPresignRateLimitKey(session.user.id, "m"),
       PRESIGN_LIMIT_MINUTE,
     );
     if (minuteCheck.limited) {
-      return errors.tooManyRequests(c, "Upload rate limit exceeded — slow down a moment");
+      return errors.tooManyRequests(c, "Upload rate limit exceeded. Wait a moment and try again.");
     }
     const hourCheck = checkRateLimit(
       getPresignRateLimitKey(session.user.id, "h"),

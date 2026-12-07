@@ -53,7 +53,7 @@ export class CompositeAIService implements IAIService {
   private resolveForModel(modelId: string): IAIService {
     const provider = findProviderForModel(modelId);
     if (!provider) {
-      throw new Error(`Unknown model ID "${modelId}" — not in any registry`);
+      throw new Error(`Model ID "${modelId}" is not in any registry`);
     }
     if (isSelfHostMode()) {
       if (this.apimart?.canExecuteModel(modelId)) {

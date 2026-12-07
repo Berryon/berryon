@@ -263,7 +263,7 @@ export async function runSeedreamLayerize(params: {
 }): Promise<SeedreamLayerizeResult> {
   const credentials = getActiveApimartCredentials();
   if (!credentials.apiKey) {
-    throw new Error("APIMART_API_KEY not set — Seedream layer decomposition unavailable");
+    throw new Error("APIMART_API_KEY not set, so Seedream layer decomposition is unavailable");
   }
 
   const baseUrl = credentials.baseUrl.replace(/\/+$/, "");

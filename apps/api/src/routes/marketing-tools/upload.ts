@@ -31,10 +31,10 @@ const MARKETING_TOOL_UPLOAD_PREFIX = "marketing-tools/uploads";
 
 function checkUploadRateLimit(userId: string) {
   const secondCheck = checkRateLimit(getPresignRateLimitKey(userId, "s"), PRESIGN_LIMIT_SECOND);
-  if (secondCheck.limited) return "Upload rate limit exceeded — slow down a moment";
+  if (secondCheck.limited) return "Upload rate limit exceeded. Wait a moment and try again.";
 
   const minuteCheck = checkRateLimit(getPresignRateLimitKey(userId, "m"), PRESIGN_LIMIT_MINUTE);
-  if (minuteCheck.limited) return "Upload rate limit exceeded — slow down a moment";
+  if (minuteCheck.limited) return "Upload rate limit exceeded. Wait a moment and try again.";
 
   const hourCheck = checkRateLimit(getPresignRateLimitKey(userId, "h"), PRESIGN_LIMIT_HOUR);
   if (hourCheck.limited) return "Hourly upload limit exceeded";
