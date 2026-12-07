@@ -3,123 +3,95 @@ import path from "node:path";
 import dotenv from "dotenv";
 import { defineConfig } from "vitest/config";
 
-import { workspace } from "./src/test/workspace-config";
+import { workspace } from "./src/test/workspace-config.ts";
 
 // Load .env from current directory (apps/api/.env) before config is read
-dotenv.config({ path: path.resolve(__dirname, ".env") });
+dotenv.config({ path: path.resolve(import.meta.dirname, ".env"), quiet: true });
 
-// Opt in only tests that do not use the database or database test helpers.
+// Opt in tests that do not touch the database or database test helpers.
 // Database tests keep their per-test cleanup in an isolated worker database.
 const unitTests = [
-  "allowed-origins",
-  "generated-image-upload",
-  "composition-provenance",
-  "compose-existing-image",
-  "generation-output-moderation",
-  "live-smoke-selection",
+  "__tests__/r2-bucket-select",
+  "__tests__/r2-request-deadline",
+  "__tests__/turnstile-service",
   "agent-image-resolver",
-  "agent-model/remote-image-retry",
   "agent-model/anthropic-adapter",
+  "agent-model/anthropic-adapter-required-tool",
+  "agent-model/anthropic-tools",
+  "agent-model/factory",
   "agent-model/openai-responses-adapter",
-  "local-date",
+  "agent-model/request",
+  "allowed-origins",
+  "apimart-image-adapter",
+  "apimart-image-model-configs",
+  "apimart-provider-http",
+  "apimart-video-adapter",
+  "byok-crypto",
+  "byok-store",
+  "credit-history-filter",
+  "deepseek-prompt-moderation",
+  "email-risk",
   "fal-ai-utils",
   "fal-ai-video-utils",
   "fal-expand-image",
-  "generation-workflow-capabilities",
-  "stripe-subscription-prices",
-  "credit-history-filter",
-  "email-risk",
-  "generation-task-worker-logging",
-  "provider-errors",
-  "r2-read",
-  "media-cover",
-  "upload-video-cover",
-  "generation-task-result-compat",
-  "task-credit-receipt",
-  "media-storage-normalize",
-  "media-url",
-  "generation-context-compiler",
   "generation-execution-engine",
   "generation-execution-spec",
+  "generation-output-moderation",
   "generation-prompt-policy",
-  "prompt-policy/nudity",
-  "deepseek-prompt-moderation",
+  "generation-runtime-dispatch",
+  "generation-task-result-compat",
   "generation-video-validation",
-  "provider-retry",
-  "apimart-provider-http",
-  "apimart-image-model-configs",
-  "apimart-image-adapter",
-  "apimart-video-adapter",
-  "rate-limit",
-  "signup-attribution",
+  "generation-workflow-capabilities",
+  "local-date",
+  "media-cover",
+  "media-storage-normalize",
+  "media-url",
   "pricing/quote-credits",
   "pricing/quote-credits-gpt2-auto",
   "pricing/quote-video-seedance",
-  "byok-crypto",
-  "byok-store",
+  "prompt-policy/nudity",
+  "provider-errors",
+  "provider-retry",
+  "r2-read",
+  "rate-limit",
   "s3-init",
+  "stripe-subscription-prices",
+  "task-credit-receipt",
+  "upload-video-cover",
 ].map((name) => `src/lib/${name}.test.ts`);
-unitTests.push(
-  "src/routes/agent/project-files.test.ts",
-  "src/routes/agent/project-file-format.test.ts",
-  "src/routes/agent/project-file-store.test.ts",
-  "src/routes/agent/context-budget.test.ts",
-  "src/routes/agent/tool-registry.test.ts",
-  "src/routes/agent/image-inspection.test.ts",
-  "src/routes/agent/image-measurement.test.ts",
-  "src/routes/agent/generation-tool-guard.test.ts",
-  "src/routes/agent/generation-copy-verifier.test.ts",
-  "src/routes/agent/protocol-guard.test.ts",
-  "src/routes/agent/trusted-tool-grounding.test.ts",
-  "src/routes/agent/emit-action.test.ts",
-  "src/routes/agent/exact-logo.test.ts",
-  "src/routes/agent/deliverables/plan.test.ts",
-  "src/routes/agent/logo-edit-dispatch.test.ts",
-);
-unitTests.push("src/routes/agent/web-search.test.ts");
-unitTests.push("src/routes/agent/web-fetch.test.ts");
-unitTests.push("src/routes/agent/web-research.test.ts");
-unitTests.push("src/routes/agent/mastra-model.test.ts");
-unitTests.push("src/routes/agent/mastra-runtime-error.test.ts");
-unitTests.push("src/routes/agent/mastra-runtime-questions.test.ts");
-unitTests.push("src/routes/agent/question-canvas-context.test.ts");
-unitTests.push("src/routes/agent/question-client-delivery.test.ts");
-unitTests.push(
-  "src/routes/agent/image-edit-target.test.ts",
-  "src/routes/agent/image-edit-decomposition.test.ts",
-);
-unitTests.push("src/routes/agent/prompt.test.ts");
-unitTests.push("src/routes/agent/image-revisions.test.ts");
-unitTests.push("src/routes/agent/generation-placeholders.test.ts");
-unitTests.push("src/routes/agent/image-pins.test.ts");
-unitTests.push("src/routes/ai-images/recognize-point.test.ts");
-unitTests.push("src/routes/agent/skill-registry.test.ts");
-unitTests.push("src/routes/agent/expand-script.test.ts");
-unitTests.push("src/routes/agent/extract-assets.test.ts");
-unitTests.push("src/routes/agent/generate-storyboard-table.test.ts");
-unitTests.push("src/routes/agent/tool-handlers-model-preferences.test.ts");
-unitTests.push("src/routes/agent/tool-handlers-reference-sizing.test.ts");
-unitTests.push("src/routes/agent/decompose-intent.test.ts");
-unitTests.push("src/routes/agent/runtime-steering.test.ts");
-unitTests.push(
-  "src/routes/agent/response-language.test.ts",
-  "src/routes/agent/output-review.test.ts",
-);
-unitTests.push("src/routes/agent/flow-ai.test.ts");
-unitTests.push("src/routes/byok.test.ts");
-unitTests.push("src/routes/registration-attribution.test.ts");
-unitTests.push("src/routes/payment-error-reporting.test.ts");
-unitTests.push("src/routes/marketing-tools/internal-prompts.test.ts");
-unitTests.push("src/lib/pdp-pack/prompt.test.ts");
-unitTests.push("src/lib/pdp-pack/board-layout.test.ts");
-unitTests.push("src/routes/marketing-tools/future-art.test.ts");
-unitTests.push("src/routes/marketing-tools/retro-geometric-poster-recipe.test.ts");
-unitTests.push("src/routes/marketing-tools/big-head-photo-recipe.test.ts");
-unitTests.push("src/routes/marketing-tools/age-filter-prompts.test.ts");
-unitTests.push("src/routes/marketing-tools/marketing-tool-policy.test.ts");
-unitTests.push("src/routes/marketing-tools/kling-long-image-request.test.ts");
 
-unitTests.push("src/test/workspace-config.test.ts", ...(workspace.unitTests ?? []));
+unitTests.push(
+  "src/middleware/cors.test.ts",
+  "src/middleware/turnstile.test.ts",
+  "src/routes/admin-agent-conversation-sanitizer.test.ts",
+  "src/routes/agent/context-budget.test.ts",
+  "src/routes/agent/deliverables/plan.test.ts",
+  "src/routes/agent/emit-action.test.ts",
+  "src/routes/agent/generation-copy-verifier.test.ts",
+  "src/routes/agent/generation-defaults.test.ts",
+  "src/routes/agent/generation-placeholders.test.ts",
+  "src/routes/agent/generation-tool-guard.test.ts",
+  "src/routes/agent/image-measurement.test.ts",
+  "src/routes/agent/mastra-model.test.ts",
+  "src/routes/agent/mastra-runtime-error.test.ts",
+  "src/routes/agent/output-review.test.ts",
+  "src/routes/agent/processor-retry-tracker.test.ts",
+  "src/routes/agent/project-files.test.ts",
+  "src/routes/agent/protocol-guard-post-action.test.ts",
+  "src/routes/agent/protocol-guard.test.ts",
+  "src/routes/agent/runtime-steering.test.ts",
+  "src/routes/agent/tool-registry.test.ts",
+  "src/routes/agent/trusted-tool-grounding.test.ts",
+  "src/routes/agent/web-research.test.ts",
+  "src/routes/assets/folder-tree.test.ts",
+  "src/routes/byok.test.ts",
+  "src/routes/marketing-tools/marketing-tool-policy.test.ts",
+  "src/services/apimart-ai.service.test.ts",
+  "src/services/composite-ai.service.test.ts",
+  "src/services/fal-ai.service.test.ts",
+  "src/test/workspace-config.test.ts",
+  ...(workspace.unitTests ?? []),
+);
 
 const rollbackTests = ["src/routes/agent/reference-cards.test.ts"];
 

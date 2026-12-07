@@ -6,7 +6,7 @@
   "scripts": {
     "build": "tsc",
     "start": "tsx --import ./src/bootstrap.ts src/index.ts",
-    "test": "vitest run --exclude '**/dist/**'"
+    "test": "vitest run --passWithNoTests --exclude '**/dist/**'"
   },
   "dependencies": {
     "dotenv": "^17.4.2",
