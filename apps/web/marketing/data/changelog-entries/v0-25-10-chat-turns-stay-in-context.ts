@@ -14,7 +14,7 @@ This update makes project Chat easier to follow when you move between conversati
 
 **Keep progress with the right request.** When a new request starts before an earlier action finishes, status updates stay attached to the work they describe instead of appearing to belong to the newer turn.
 
-Chat now gives each creative step a clearer place in the story, from the first request to the result and the next direction.
+Each step in Chat, from the first request to the result and the next direction, now has a clear place in the timeline.
 
 - Distinguish your requests from Berryon Agent replies at a glance
 - See whether a turn belongs to Agent, image, or video creation

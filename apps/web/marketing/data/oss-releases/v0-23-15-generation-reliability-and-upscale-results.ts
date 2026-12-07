@@ -6,11 +6,11 @@ export const meta = {
 };
 
 export const body = `
-This update focuses on a part of Berryon that matters most once work is already in motion: keeping active generation visible, and making sure finished results behave like the output you expected.
+This update covers work already in motion: keeping active generation visible, and making finished results match the output you expected.
 
-**Generation progress is now more recoverable when the app hits a temporary sync problem.** Instead of giving up too quickly after a few failed refresh attempts, Berryon now keeps trying in a more controlled way, which makes it easier for long-running tasks to stay connected and finish cleanly without you babysitting the page.
+**Generation progress is now more recoverable when the app hits a temporary sync problem.** Berryon no longer gives up after a few failed refresh attempts. It keeps retrying in a controlled way, so long-running tasks are more likely to stay connected and finish without you watching the page.
 
-**HD Restore results now return with the right dimensions attached.** That means when an upscale finishes, Berryon can preserve the actual output size more reliably, so the finished result is easier to place, review, and continue working from without dimension-related surprises.
+**HD Restore results now return with the right dimensions attached.** When an upscale finishes, Berryon keeps the actual output size more reliably, so you can place, review, and keep working from the result without wrong dimensions.
 
 **You get less ambiguity while tasks are in flight or just finished.** Ongoing generation feels calmer while you wait on results and decide what to do next.
 

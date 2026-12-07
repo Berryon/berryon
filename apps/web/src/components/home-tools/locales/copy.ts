@@ -50,7 +50,7 @@ export const en = {
     "image-compressor":
       "Balance visual quality and file size for faster uploads. Files stay on your device.",
     "before-after-image-maker":
-      "Arrange two photos side by side or stacked with custom labels and export a crisp PNG or JPG.",
+      "Arrange two photos side by side or stacked with custom labels and export a PNG or JPG.",
     "image-converter": "Batch convert images between PNG, JPG, and WebP in your browser.",
   },
   actions: {

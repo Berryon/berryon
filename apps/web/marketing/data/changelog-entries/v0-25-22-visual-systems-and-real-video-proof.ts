@@ -10,7 +10,7 @@ This update makes visual work easier to continue and easier to trust: move from 
 
 **Build a visual system with Agent.** The Canvas Guide now shows a complete, reviewed English workflow with a fictional KIRO brand: brief once, compare product directions, refine an approved image, remove its background, and adapt it to a 3:2 banner. Selected canvas images can remain part of the next request, so the work develops from approved material instead of restarting from a blank prompt.
 
-**Keep Agent generation aligned with the chosen model.** Agent now respects the output sizes supported by the selected image model, making model-specific requests more reliable.
+**Keep Agent generation aligned with the chosen model.** Agent now respects the output sizes supported by the selected image model.
 
 **See real Seedance 2.0 outputs first.** The model page now shows two 15-second, 720p clips (an indoor volleyball rally and a pottery-studio take) with their prompts and direct links to the 2.5 tool and same-prompt comparison. Review motion, pacing, and subject stability before you generate.
 

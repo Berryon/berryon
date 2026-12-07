@@ -6,13 +6,13 @@ export const meta = {
 };
 
 export const body = `
-This update makes the path from a visual idea to editable work easier to enter and easier to trust: choose a proven direction, inspect what models can do, and keep your work close to the canvas.
+This update makes the path from a visual idea to editable work easier to enter and easier to trust: choose a ready-made direction, inspect what models can do, and keep your work close to the canvas.
 
-**Start with a Skill.** Home now puts proven visual effects in reach. Choose a direction, attach a ready reference photo, and send the request through Agent; the selected Skill stays with the message and the result can return to your editable Canvas.
+**Start with a Skill.** Home now puts ready-made visual effects in reach. Choose a direction, attach a ready reference photo, and send the request through Agent; the selected Skill stays with the message and the result can return to your editable Canvas.
 
 **Explore models with context.** New model guides pair original Berryon examples with visible prompts, supported variants, and official source material. Use them to choose a starting model with clearer expectations.
 
-**Try a new print direction.** AI Woodcut Generator turns an owned photo into carved ink, gouge lines, and paper grain, with an honest before-and-after view and a path back into Canvas.
+**Try a new print direction.** AI Woodcut Generator turns an owned photo into carved ink, gouge lines, and paper grain, with a before-and-after view and a path back into Canvas.
 
 **Make comparisons locally.** Before & After Image Maker arranges two photos side by side or top-to-bottom, adds labels, and exports a PNG or JPG in your browser. Your selected files stay on your device.
 

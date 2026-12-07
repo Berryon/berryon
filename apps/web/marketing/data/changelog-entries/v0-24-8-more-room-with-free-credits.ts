@@ -6,13 +6,13 @@ export const meta = {
 };
 
 export const body = `
-This update is simple, but meaningful if you are deciding whether Berryon fits your workflow: free accounts now have a bit more room to explore the product before needing to commit.
+If you are deciding whether Berryon fits your workflow, free accounts now have more room to explore the product before you commit.
 
-**New signups now start with 200 permanent credits.** That gives first-time users more room to try core generation and editing flows without feeling like the trial window disappears too quickly.
+**New signups now start with 200 permanent credits.** That leaves first-time users more room to try core generation and editing flows.
 
-**Daily free credits also refresh at a higher amount now.** Free accounts now receive 60 daily credits, which makes it easier to come back, try another idea, and keep learning the product across multiple sessions.
+**Daily free credits also refresh at a higher amount now.** Free accounts now receive 60 daily credits, so you can come back, try another idea, and keep learning the product over several sessions.
 
-**Together, this makes the free tier easier to trust as a real starting point.** You should have a little more space to test how Berryon fits your creative process before deciding when, or whether, to pay.
+**The free tier works as a real starting point.** You have more space to test how Berryon fits your creative process before deciding when, or whether, to pay.
 
 - Start with 200 permanent signup credits on a new account
 - Return to 60 daily free credits when your local day refreshes

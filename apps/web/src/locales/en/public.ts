@@ -31,7 +31,7 @@ export const publicMessages = {
     hero: {
       title: "Create more. Pay once.",
       description:
-        "Permanent credits start at $9.60 and never expire. Subscribe if you want monthly credits and member benefits. You can use both together.",
+        "Buy permanent credits from $9.60 without a subscription. They never expire. Subscribe if you want monthly credits and member benefits. You can use both together.",
       creditsCta: "Buy credits",
       subscriptionCta: "See subscription plans",
     },
@@ -376,7 +376,8 @@ export const publicMessages = {
     description:
       "Upload a selected image, enhance it with AI, inspect the inferred detail, and continue with the sharper result in Berryon's canvas.",
     heroAlt: "Sharper product image after AI image enhancement",
-    heroCaption: "Image enhancement adds usable detail and raises the file dimensions.",
+    heroCaption:
+      "Judge the result by its usable detail. Larger file dimensions on their own do not help.",
     workspaceTitle: "Enhance the image worth keeping",
     workspaceDescription:
       "Choose the strongest source image first. Berryon creates a 2× enhanced result for closer review and larger exports.",

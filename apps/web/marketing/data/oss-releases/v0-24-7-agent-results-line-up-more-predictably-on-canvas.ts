@@ -6,13 +6,13 @@ export const meta = {
 };
 
 export const body = `
-This update improves a small but very visible part of working with Berryon's Agent on the canvas: the moment when the assistant starts multiple generation tasks for you and drops those in-progress items into your workspace.
+This update changes what happens when the Agent starts several generation tasks for you and drops the in-progress items onto the canvas.
 
-**Agent-generated placeholders are less likely to pile on top of each other now.** When Berryon creates several image results in one go, the canvas places those in-progress items more deliberately from the start, instead of making them feel cramped or partially stacked.
+**Agent-generated placeholders are less likely to pile on top of each other now.** When Berryon creates several image results at once, the canvas spaces the in-progress items out from the start instead of cramping or partly stacking them.
 
-**That makes multi-result generation easier to read while work is still running.** You can see separate outputs more clearly, keep track of what the Agent is making, and stay oriented without needing to immediately drag placeholders apart just to understand the state of the task.
+**That makes multi-result generation easier to read while work is still running.** You can see each output, keep track of what the Agent is making, and skip dragging placeholders apart to understand the state of the task.
 
-**It is a small fix, but a real workflow one.** If you use the Agent to generate multiple assets directly onto the canvas, the workspace should now feel a bit more orderly at the exact moment those results first appear.
+**A small fix for a common workflow.** If you use the Agent to generate multiple assets onto the canvas, the workspace should look more orderly when those results first appear.
 
 - See multiple Agent-generated placeholders land with clearer spacing
 - Follow multi-result generation without untangling overlapping canvas items first

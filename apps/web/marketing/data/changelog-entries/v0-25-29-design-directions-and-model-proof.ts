@@ -17,7 +17,7 @@ This update makes it easier to go from one photo to a clear creative direction.
 **Judge GPT Image 2 before you start.** The model page now places four labeled real examples and a direct tryout near the top, so you can inspect the kind of work it produces before spending credits.
 
 - Turn one image into four downloadable local design directions
-- Explore Dreamcore and Fauvism with examples and honest limits
+- Explore Dreamcore and Fauvism with examples and stated limits
 - Browse Berryon by task, with local and AI workflows clearly marked
 - Review GPT Image 2 examples before trying a generation
 `;

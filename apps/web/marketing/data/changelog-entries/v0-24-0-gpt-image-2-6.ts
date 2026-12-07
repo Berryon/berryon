@@ -8,7 +8,7 @@ export const meta = {
 export const body = `
 GPT Image 2.6 is now the default image model on Berryon, available on both Flare (fast iteration) and Sunburst (detailed work) through our fal provider.
 
-**What is new.** The headline change is motion: describe a subject, a movement, and a loop, and 2.6 returns an animated GIF: mascot loops, product shots with motion, kinetic type. GIF output takes 2–16 frames at 20–2000 ms per frame. 2.6 also renders 4K-class stills up to 3840×2160, adds markup-guided editing, and accepts up to 16 reference images for edits. The quality selector (low, medium, high) keeps the cost predictable.
+**What is new.** The headline change is motion: describe a subject, a movement, and a loop, and 2.6 returns an animated GIF, such as a mascot loop, a product shot with motion, or kinetic type. GIF output takes 2–16 frames at 20–2000 ms per frame. 2.6 also renders 4K-class stills up to 3840×2160, adds markup-guided editing, and accepts up to 16 reference images for edits. The quality selector (low, medium, high) keeps the cost predictable.
 
 **How to use it.** Open the canvas and describe the shot, or ask for a GIF loop. 2.6 exposes the same custom width/height controls as 2.5 (multiples of 16, max edge 3840 px, ratio up to 3:1). Use Flare for exploration and Sunburst when you need detail and consistency.
 

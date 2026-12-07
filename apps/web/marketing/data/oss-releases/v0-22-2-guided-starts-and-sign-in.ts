@@ -8,7 +8,7 @@ export const meta = {
 export const body = `
 This is a small product update focused on getting you from intent to a usable canvas with less setup friction.
 
-**Home can now hand you a more concrete starting point.** New canvas starter cases let you open a project from a ready-made creative direction instead of always beginning from a blank surface, which makes it easier to jump into common campaign and content scenarios.
+**Home can now hand you a more concrete starting point.** New canvas starter cases let you open a project from a ready-made creative direction instead of a blank surface. The starter cases cover common campaign and content scenarios.
 
 **Early project setup is more reliable once you do start.** We tightened the handoff from Home into canvas generation, including long prompts and recipe-based quick starts, so your first run is less likely to lose context on the way in. We also cleaned up a few project edge cases to make everyday actions feel steadier.
 

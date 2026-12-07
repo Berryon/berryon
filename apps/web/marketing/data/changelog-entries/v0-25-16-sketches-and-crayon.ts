@@ -10,7 +10,7 @@ This update makes it easier to move from a rough visual idea to a finished image
 
 **Draw the composition first.** New sketch boards give you an editable frame for freehand lines, colors, erasing, selection, and undo/redo. Describe the materials and style, choose Flare or Sunburst, and generate the result beside the board. Your sketch stays editable for the next round.
 
-**Start from a photo.** Photo to Crayon Drawing applies loose crayon lines, soft pastel color, and open paper to a source photo, no prompt needed. Download the standalone illustration or bring it into Berryon's canvas beside the original.
+**Start from a photo.** Photo to Crayon Drawing applies loose crayon lines, soft pastel color, and open paper to a source photo. You don't need a prompt. Download the standalone illustration or bring it into Berryon's canvas beside the original.
 
 **See the direction before you commit.** The GPT Image 2.5 and Sketch to Image pages include original sketch-to-photo examples, editable prompts, and input/result comparisons. Try a prepared direction, then continue refining in Canvas.
 

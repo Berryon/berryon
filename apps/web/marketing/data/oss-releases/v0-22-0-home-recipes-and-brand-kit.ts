@@ -10,7 +10,7 @@ This release helps you get from a blank state to a usable direction faster, then
 
 **Home is better at turning inspiration into a starting point.** New creative recipes give you ready-made prompt and settings combinations for common directions, and some of them can begin with a reference image before you even enter the canvas. The signed-out Home flow is also cleaner, so it is easier to decide what you want to make first and continue once you log in.
 
-**Projects can now carry brand guidance with them.** You can set up a brand kit with tone, visual references, and output guidance for a canvas, then review or adjust it from inside the workspace. Berryon's agent uses that context by default when it writes generation prompts, which makes repeated outputs feel more consistent without forcing you to restate the brief every time.
+**Projects can now carry brand guidance with them.** You can set up a brand kit with tone, visual references, and output guidance for a canvas, then review or adjust it from inside the workspace. Berryon's agent uses that context by default when it writes generation prompts, so repeated outputs stay more consistent and you don't have to restate the brief each time.
 
 - Add Home creative recipes for common image directions
 - Start selected Home recipes with a reference image before opening the canvas

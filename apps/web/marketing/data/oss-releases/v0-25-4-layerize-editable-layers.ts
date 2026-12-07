@@ -6,7 +6,7 @@ export const meta = {
 };
 
 export const body = `
-This update gives finished images a more flexible second life: use Layerize to turn a flat composition into independently usable layers, then keep working with those pieces in Berryon.
+Use Layerize to turn a finished, flat composition into separate usable layers, then keep working with those pieces in Berryon.
 
 **Split a flat image into useful visual parts.** Select an image on the canvas and run Split Layers to separate foreground elements, text, scene regions, and a reconstructed background into individual layers. You no longer have to rebuild the composition by hand before making a targeted change.
 
@@ -14,7 +14,7 @@ This update gives finished images a more flexible second life: use Layerize to t
 
 **Compare before you commit.** The original image stays on the canvas next to the separated layers, so you can check what was recovered, export individual transparent PNGs, and re-run the split when a first pass misses something.
 
-Layerize makes posters, product images, references, and other finished visuals easier to take apart and keep developing instead of treating the first export as the end of the workflow.
+With Layerize you can take apart posters, product images, references, and other finished visuals and keep developing them after the first export.
 
 - Split selected canvas images into transparent layers and a reconstructed background
 - Continue editing each returned layer as a separate canvas object

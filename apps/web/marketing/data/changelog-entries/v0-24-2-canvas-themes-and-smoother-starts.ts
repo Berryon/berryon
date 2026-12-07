@@ -6,13 +6,13 @@ export const meta = {
 };
 
 export const body = `
-This update focuses on small moments that affect how comfortable Berryon feels once you are already on the canvas: how the space looks, how safely you can start from a suggestion, and how quickly you can adjust billing when you need to.
+This update covers small things on the canvas: how the space looks, how safely you can start from a suggestion, and how quickly you can adjust billing when you need to.
 
-**You can now change the canvas background without changing your work.** A new set of canvas themes lets you pick the atmosphere that feels best for the session, while keeping everything you already placed exactly where it is.
+**You can now change the canvas background without changing your work.** Pick one of the new canvas themes for the session. Everything you already placed stays where it is.
 
-**Starter actions are also easier to use without losing control.** Suggested prompts in the Agent panel now fill the composer first instead of firing immediately, which gives you a cleaner chance to review or tweak the direction before sending.
+**Starter actions are also easier to use without losing control.** Suggested prompts in the Agent panel now fill the composer first instead of firing immediately, so you can review or tweak the direction before sending.
 
-**A few routine controls are smoother from the canvas itself.** It is easier to rename a project without awkward focus jumps, and your credits shortcut now takes you straight to billing so plan and balance decisions are closer to where the work is happening.
+**A few routine controls are smoother from the canvas itself.** It is easier to rename a project without awkward focus jumps, and the credits shortcut now opens billing directly from the canvas.
 
 - Switch between canvas themes without affecting the work already on the board
 - Fill starter prompts first so you can edit the idea before sending it

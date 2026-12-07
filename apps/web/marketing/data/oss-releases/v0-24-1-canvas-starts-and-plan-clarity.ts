@@ -6,9 +6,9 @@ export const meta = {
 };
 
 export const body = `
-This update improves a few moments that strongly shape a first impression of Berryon: what you see on an empty canvas, how quickly you can understand real workflows, and how much control you have over the references that steer a generation.
+This update improves your first sessions in Berryon: what you see on an empty canvas, how quickly you can understand real workflows, and how much control you have over the references that steer a generation.
 
-**Empty canvases now give you more actionable ways to begin.** Instead of feeling like a blank dead end, the canvas can now suggest clearer starting directions so it is easier to make the first move and stay in flow.
+**Empty canvases now give you more actionable ways to begin.** The canvas now suggests starting directions, so you have a first move instead of a blank screen.
 
 **Berryon also does a better job showing what the canvas is for.** A new guide walks through real workflows with concrete examples, and the product now points to that guidance more directly when you are exploring what to do next.
 

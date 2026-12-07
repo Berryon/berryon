@@ -6,13 +6,13 @@ export const meta = {
 };
 
 export const body = `
-This release makes Berryon easier to evaluate and easier to start from the public site, especially when you want to test a creative direction before committing to the full canvas.
+With this release you can evaluate Berryon and test a creative direction from the public site before you commit to the full canvas.
 
 **More tool pages can now do real work immediately.** Berryon now lets you run more first-step creative tasks directly from public tool pages. That includes product-photo directions, infographic structures, ad concepts, image-to-video starts, and a few utility actions like background removal or upscaling.
 
 **The public tool story is clearer.** Tool pages now do a better job explaining what each page is for, which prompt or model direction fits it best, and what to do next if the first result is promising. That makes it easier to judge whether Berryon fits your use case before you fully switch into production mode.
 
-**The handoff into the full canvas is smoother once you want to keep going.** Prompt context, selected directions, and early results now connect more cleanly from marketing pages into Berryon's main workspace, so the first useful output is less likely to feel like a dead end.
+**The handoff into the full canvas is smoother once you want to keep going.** Prompt context, selected directions, and early results now carry over more cleanly from marketing pages into Berryon's main workspace, so you can keep working from the first useful output.
 
 - Run more first-step AI tasks directly from public tool pages
 - Expand tool coverage across product photos, infographics, ad creative, image-to-video, and utility actions

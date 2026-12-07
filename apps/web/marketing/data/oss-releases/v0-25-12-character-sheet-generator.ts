@@ -14,7 +14,7 @@ This update adds a focused way to turn an existing character image into a workin
 
 **Use it as a reference for the next step.** Review identity, clothing, accessories, proportions, and view alignment, then continue refining the result in Berryon's canvas. The sheet is a visual guide, not a measured technical drawing.
 
-The new workflow makes it easier to move from a character idea to a consistent reference that can support illustration, animation, 3D planning, and further image work.
+Use the sheet as a consistent reference for illustration, animation, 3D planning, and further image work.
 
 - Upload an existing character image and keep its visual identity nearby
 - Generate front, side, back, expression, costume, and palette views together

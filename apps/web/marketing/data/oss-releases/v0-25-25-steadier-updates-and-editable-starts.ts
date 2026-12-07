@@ -10,7 +10,7 @@ This update keeps the path from a finished result to the next edit more dependab
 
 **Continue from images you just generated.** Image layer separation can now accept your generated images as a source, so a finished image can move directly into editable layers and back into Canvas.
 
-**Reload when it suits your work.** When a new Berryon version is available, the app shows a notice and lets you choose when to refresh. Your current session is not silently reloaded, making it easier to finish a thought before moving to the latest version.
+**Reload when it suits your work.** When a new Berryon version is available, the app shows a notice and lets you choose when to refresh. Berryon does not reload your session without asking, so you can finish what you are doing before moving to the latest version.
 
 - Send generated images into image layer separation
 - Turn finished results into editable Canvas starting points

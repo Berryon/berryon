@@ -7,13 +7,13 @@ export const meta = {
 };
 
 export const body = `
-This update improves a part of Berryon that matters once you start using it more regularly: deciding when a subscription makes sense, knowing when a credit pack is the right fallback, and trusting that settings stay readable while you adjust things mid-session.
+This update helps once you use Berryon regularly: deciding when a subscription makes sense, knowing when a credit pack is the right fallback, and keeping settings readable while you adjust things mid-session.
 
-**Subscription and top-up choices are now easier to tell apart.** Berryon does a better job showing when a subscription is the better fit for ongoing work and when one-time credits are simply a temporary top-up, so it takes less guesswork to choose the right billing path.
+**Subscription and top-up choices are now easier to tell apart.** Berryon now shows more clearly when a subscription fits ongoing work and when one-time credits make sense as a temporary top-up.
 
 **Plan comparison is also more concrete before you pay.** The billing flow now does a clearer job explaining how Free, Starter, and Pro differ across monthly credits, storage, task capacity, and model access, so you can judge the tradeoff without piecing it together from multiple screens.
 
-**A few settings interactions are steadier inside the workspace itself.** When you open important canvas settings and related dialogs, the controls now stay in a more predictable visual order, which makes quick adjustments feel less fragile.
+**A few settings interactions are steadier inside the workspace itself.** When you open canvas settings and related dialogs, the controls now stay in a more predictable visual order, so you can make quick adjustments without hunting for them.
 
 - Compare subscription value and one-time top-ups with less billing guesswork
 - See plan differences more clearly before deciding how much access you need

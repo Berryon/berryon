@@ -14,7 +14,7 @@ This update makes the canvas Chat a more direct place to create and continue wor
 
 **Generation directions stay visible when timing gets in the way.** If a request cannot start right away, Berryon keeps it in the conversation so you can submit it later instead of losing the work you described.
 
-Together, Chat feels more like a creation surface: choose the right mode, keep context nearby, and move from prompt to canvas with fewer interruptions.
+Chat now works as a place to create: choose a mode, keep context nearby, and go from prompt to canvas with fewer interruptions.
 
 - Generate images or videos directly from the Chat composer
 - Keep reference images connected to direct generation

@@ -6,7 +6,7 @@ export const meta = {
 };
 
 export const body = `
-This update strengthens three parts of the creative loop: explore two new printmaking directions, prepare a batch of images for different platforms, and recover Canvas work with less friction.
+This update changes three parts of the creative loop: explore two new printmaking directions, prepare a batch of images for different platforms, and recover Canvas work with less friction.
 
 **Turn photos into etched or linocut prints.** AI Etching Generator uses fine copper-plate lines, cross-hatching, and plate tone. AI Linocut Generator uses flat ink planes and clean carved edges. Both keep the source visible for comparison and offer a direct path into Canvas.
 

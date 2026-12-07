@@ -6,13 +6,13 @@ export const meta = {
 };
 
 export const body = `
-This update improves two moments that shape whether Berryon feels easy to stay in: continuing from a result you already like, and deciding how much to spend before you commit.
+This update improves two moments: continuing from a result you already like, and deciding how much to spend before you commit.
 
-**You can now enter an explicit Remix flow from an existing result.** Instead of rebuilding the setup manually, Berryon can carry the original task context forward into a dedicated remix mode, so it is easier to iterate on a direction that is already close without losing momentum.
+**You can now enter an explicit Remix flow from an existing result.** Berryon can carry the original task context into a dedicated remix mode, so you can iterate on a direction that is already close without rebuilding the setup by hand.
 
 **Pricing is also easier to match to the way you work.** There is now a clearer step between Starter and Pro for people who need more room without jumping all the way up, and one-time credit packs are presented more directly when you want to top up and keep moving.
 
-**Purchase decisions should feel easier to reason about at a glance.** Subscription tiers and credit packs now surface early pricing more clearly, which makes it simpler to compare ongoing access with one-off balance top-ups before you choose.
+**Purchase options are easier to compare.** Subscription tiers and credit packs now show early pricing more clearly, so you can weigh ongoing access against one-off balance top-ups before you choose.
 
 - Start a dedicated Remix flow from an existing result instead of rebuilding inputs by hand
 - Add a clearer middle plan for creators who need more room than Starter
