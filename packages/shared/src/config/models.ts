@@ -48,7 +48,7 @@ export function getProviderForModel(modelId: string): AIProvider {
   const provider = findProviderForModel(modelId);
   if (!provider) {
     throw new Error(
-      `Unknown model ID "${modelId}" — not registered in IMAGE_MODEL_REGISTRY, VIDEO_MODEL_REGISTRY, or TOOL_MODEL_REGISTRY. Register it before use.`,
+      `Unknown model ID "${modelId}": not registered in IMAGE_MODEL_REGISTRY, VIDEO_MODEL_REGISTRY, or TOOL_MODEL_REGISTRY. Register it before use.`,
     );
   }
   return provider;

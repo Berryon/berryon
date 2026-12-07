@@ -206,7 +206,7 @@ export function BeforeAfterMaker({ copy }: { copy: BeforeAfterCopy }) {
                   </span>
                   <input
                     type="file"
-                    aria-label={`${copy.upload} — ${index === 0 ? copy.before : copy.after}`}
+                    aria-label={`${copy.upload}: ${index === 0 ? copy.before : copy.after}`}
                     accept="image/jpeg,image/png,image/webp"
                     className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                     data-testid={`comparison-file-${index}`}

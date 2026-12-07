@@ -70,7 +70,7 @@ export function Gpt25Showcase({ locale }: { locale: MarketingLocale }) {
         <ImageComparisonSlider
           before={{
             src: gpt25Asset("lamp-sketch"),
-            alt: `${pageCopy.names[0]} — ${pageCopy.before}`,
+            alt: `${pageCopy.names[0]}: ${pageCopy.before}`,
             width: 1024,
             height: 1024,
             loading: "lazy",
