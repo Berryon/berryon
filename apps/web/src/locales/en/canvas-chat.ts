@@ -115,7 +115,7 @@ export const chat = {
     agent: {
       emptyTitle: "Start with a visual direction",
       emptyDescription:
-        "Pick a Skill cover or share your context — Agent will ask for any missing details.",
+        "Pick a Skill cover or share your context. Agent asks about any missing details.",
       placeholderDefault: "Describe a task, or @ reference something on the canvas…",
       placeholderWithSelection: "Tell Agent what to do with the selected content…",
       starterPrompts: {

@@ -12,7 +12,7 @@ export const appendLab = {
   simulate: "模拟",
   nextStep: "进入下一步",
   complete: "正常完成",
-  completeNeedsStep: "正常完成 — 请先进入下一步",
+  completeNeedsStep: "正常完成（请先进入下一步）",
   fail: "运行失败",
   limit: "达到上限",
   reload: "刷新",

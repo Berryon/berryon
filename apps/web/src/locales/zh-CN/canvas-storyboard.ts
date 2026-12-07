@@ -19,7 +19,7 @@ export const storyboardTable = {
     aerial: "航拍",
     pov: "主观",
     "over-shoulder": "过肩",
-    extremeCloseUp: "极致特写",
+    extremeCloseUp: "大特写",
     panorama: "全景",
     mediumCloseUp: "近景",
   },

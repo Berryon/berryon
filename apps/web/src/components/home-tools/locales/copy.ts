@@ -1,6 +1,6 @@
 export const en = {
   title: "Quick tools",
-  subtitle: "Ready-to-use AI edits and free browser utilities — no canvas needed",
+  subtitle: "Ready-to-use AI edits and free browser tools. No canvas needed.",
   history: "History",
   scrollPrev: "Scroll tools left",
   scrollNext: "Scroll tools right",
@@ -48,11 +48,10 @@ export const en = {
     "batch-image-cropper":
       "Unify a batch of photos into 1:1, 4:5, 16:9, or 9:16 with instant framing control.",
     "image-compressor":
-      "Balance visual quality and file size for faster uploads — files never leave your device.",
+      "Balance visual quality and file size for faster uploads. Files stay on your device.",
     "before-after-image-maker":
       "Arrange two photos side by side or stacked with custom labels and export a crisp PNG or JPG.",
-    "image-converter":
-      "Batch convert images between PNG, JPG, and WebP locally with zero quality surprises.",
+    "image-converter": "Batch convert images between PNG, JPG, and WebP in your browser.",
   },
   actions: {
     "ai-background-remover": "Remove background",
@@ -73,7 +72,7 @@ export const en = {
     moreExamples: "Example scenes",
     uploadedBadge: "Ready to run",
     processingTitle: "Processing your image…",
-    processingBody: "Usually finishes in a few seconds. You can keep browsing safely.",
+    processingBody: "Usually finishes in a few seconds. You can keep browsing while it runs.",
     resultBadge: "Completed",
     viewCompare: "Compare",
     viewResult: "Result only",
@@ -147,7 +146,7 @@ export const en = {
       "image-resizer": {
         badge: "Before → After",
         headline: "Resize to exact pixels or percentage",
-        summary: "Great for product listings, hero banners, and upload size limits.",
+        summary: "Fits product listings, hero banners, and upload size limits.",
         beforeTag: "Original · 1536 × 1024",
         afterTag: "Resized · 1080 × 720",
         steps: ["Upload images", "Set width, height or %", "Export instantly"],
@@ -197,7 +196,7 @@ export const zhCN: typeof en = {
   badges: {
     ai: "AI",
     local: "免费",
-    aiDetail: "AI 智能处理 · 云端生成",
+    aiDetail: "AI 处理 · 云端生成",
     localDetail: "免费 · 纯浏览器本地处理，不上传不扣积分",
   },
   "ai-background-remover": "去背景",
@@ -225,15 +224,15 @@ export const zhCN: typeof en = {
   dialogSubtitle: {
     "ai-background-remover": "上传人像、宠物或商品图，自动保留毛发和透明材质，导出透明 PNG。",
     "ai-background-changer": "主体保持不变，输入场景描述或色号即可替换背景并补全真实光影。",
-    "ai-image-upscaler": "将模糊或小尺寸图片无损放大至 2 倍或 4 倍，修复纹理和文字边缘。",
+    "ai-image-upscaler": "将模糊或小尺寸图片放大至 2 倍或 4 倍，修复纹理和文字边缘。",
     "ai-watermark-remover": "仅用于你有权编辑的图片，自然清除审稿印章、时间戳和预览字。",
     "social-media-image-resizer":
       "上传一张或一组图，一次导出小红书、Instagram、封面等全套尺寸并打包 ZIP。",
-    "image-resizer": "按目标宽度、高度或缩放比例批量调整像素尺寸，全程本机秒出。",
+    "image-resizer": "按目标宽度、高度或缩放比例批量调整像素尺寸，全程在本机处理。",
     "batch-image-cropper": "把多张不同比例的图片统一裁成 1:1、4:5、16:9 或 9:16。",
-    "image-compressor": "自由调节画质压缩 JPG / WebP 文件体积，上传表单前轻松瘦身。",
+    "image-compressor": "自由调节画质压缩 JPG / WebP 文件体积，上传表单前先压小体积。",
     "before-after-image-maker": "将两张照片左右或上下拼接，自定义前后标签，一键导出高清对比图。",
-    "image-converter": "在 PNG、JPG、WebP 之间批量转换格式，不上传服务器，零等待。",
+    "image-converter": "在 PNG、JPG、WebP 之间批量转换格式，不上传服务器，在浏览器本地完成。",
   },
   actions: {
     "ai-background-remover": "一键去除背景",
@@ -276,7 +275,7 @@ export const zhCN: typeof en = {
     ],
     upscale2xTitle: "2× 高清增强",
     upscale2xDesc: "日常修图快速提清晰",
-    upscale4xTitle: "4× 极致超清",
+    upscale4xTitle: "4× 超清放大",
     upscale4xDesc: "适合小图修复与印刷",
     cutoutNote: "自动保留毛发、玻璃等半透明细节，导出无损透明底 PNG。",
     socialGuideSteps: ["上传一张或多张图", "勾选小红书 / IG 等尺寸", "预览并一键打包 ZIP"],
@@ -327,7 +326,7 @@ export const zhCN: typeof en = {
         summary: "适合电商主图规范、网页配图和固定分辨率要求。",
         beforeTag: "原图 · 1536 × 1024",
         afterTag: "调整后 · 1080 × 720",
-        steps: ["上传图片", "输入宽高或点预设", "秒速导出下载"],
+        steps: ["上传图片", "输入宽高或点预设", "导出下载"],
       },
       "batch-image-cropper": {
         badge: "批量构图示意",
@@ -339,16 +338,16 @@ export const zhCN: typeof en = {
       },
       "image-compressor": {
         badge: "体积压缩示意",
-        headline: "清晰度肉眼几乎不变，文件体积大幅瘦身",
-        summary: "实时对比压缩前后大小，轻松满足网页与表单上传限制。",
+        headline: "压小文件体积，边缘保持清晰",
+        summary: "实时对比压缩前后大小，满足网页与表单的上传限制。",
         beforeTag: "原图 · 1.8 MB",
         afterTag: "WebP 72% · 260 KB",
         steps: ["上传图片", "拖动调节画质", "下载轻量成品"],
       },
       "image-converter": {
         badge: "格式互转示意",
-        headline: "PNG / JPG / WebP 浏览器本地秒转",
-        summary: "解决平台不支持 WebP 或需要更小体积图片的烦恼。",
+        headline: "PNG / JPG / WebP 在浏览器本地互转",
+        summary: "平台不支持 WebP，或需要体积更小的图片时使用。",
         beforeTag: "源文件 · WebP / PNG",
         afterTag: "导出 · PNG / JPG / WebP",
         steps: ["上传图片", "选择目标格式", "一键批量导出"],

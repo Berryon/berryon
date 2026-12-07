@@ -70,7 +70,7 @@ export const app = {
       },
       text: {
         title: "文字写清楚，再逐字核对",
-        description: "密集的中英文是强项，不是保证。每个标签仍要按 100% 放大核对。",
+        description: "密集的中英文是强项，但标签仍可能出错，请逐个按 100% 放大核对。",
       },
       price: {
         title: "1K 4 算力起",
