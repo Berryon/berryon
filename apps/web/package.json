@@ -11,7 +11,7 @@
     "i18n:check": "../../scripts/check-web-i18n.sh",
     "indexnow:submit": "node --import tsx scripts/indexnow-submit.ts",
     "test": "corepack pnpm@12.5.1 test:run",
-    "test:run": "find src marketing -type f \\( -name '*.test.ts' -o -name '*.test.tsx' \\) -print0 | xargs -0 node --import tsx --import ./scripts/css-stub-register.mjs --test --test-force-exit",
+    "test:run": "node scripts/run-tests.mjs",
     "build:bundle": "react-router build"
   },
   "dependencies": {

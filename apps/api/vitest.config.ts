@@ -1,3 +1,4 @@
+import os from "node:os";
 import path from "node:path";
 import dotenv from "dotenv";
 import { defineConfig } from "vitest/config";
@@ -122,7 +123,8 @@ unitTests.push("src/test/workspace-config.test.ts", ...(workspace.unitTests ?? [
 
 const rollbackTests = ["src/routes/agent/reference-cards.test.ts"];
 
-const workers = Number(process.env.API_TEST_WORKERS || 4);
+const defaultWorkers = Math.min(8, Math.max(4, os.availableParallelism()));
+const workers = Number(process.env.API_TEST_WORKERS || defaultWorkers);
 if (!Number.isSafeInteger(workers) || workers < 1)
   throw new Error("API_TEST_WORKERS must be a positive integer");
 const databaseSetup = "./src/test/database-worker-setup.ts";

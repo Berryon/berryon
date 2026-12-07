@@ -1,57 +1,114 @@
 name: PR policy
 
+# Minimal, fork-safe PR gate (~3s, zero checkout):
+# 1. Blocks accidental file deletions unless labeled `allow-deletions`.
+# 2. Requires `maintainer-approved` ONLY for external (non-maintainer) contributors.
 on:
-  workflow_run:
-    workflows: [PR policy trigger]
-    types: [completed]
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
 
-permissions: {}
+permissions:
+  pull-requests: write
+  issues: write
+  statuses: write
+
+concurrency:
+  group: pr-policy-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
-  resolve:
-    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.path == '.github/workflows/pr-policy-trigger.yml' && github.event.workflow_run.conclusion == 'success'
+  evaluate:
+    if: github.event.pull_request.state == 'open'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
-    outputs:
-      number: ${{ steps.resolve.outputs.result }}
+    timeout-minutes: 3
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ github.sha }} # Default branch revision for workflow_run
-          persist-credentials: false
-      - id: resolve
+      - name: Evaluate minimal PR policy
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         with:
           script: |
-            const { pathToFileURL } = require('node:url');
-            const { resolvePull } = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/pr-policy.mjs`).href);
-            return await resolvePull(github, context.repo, context.payload.workflow_run);
-  evaluate:
-    needs: resolve
-    if: needs.resolve.outputs.number != '0'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    concurrency:
-      group: pr-policy-${{ needs.resolve.outputs.number }}
-      cancel-in-progress: false
-    permissions:
-      contents: read
-      pull-requests: write
-      issues: write
-      statuses: write
-      actions: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ github.sha }} # Default branch revision for workflow_run
-          persist-credentials: false
-      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
-        with:
-          script: |
-            const { pathToFileURL } = require('node:url');
-            const { run, parseRecord } = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/pr-policy.mjs`).href);
-            const { number, action } = parseRecord(context.payload.workflow_run);
-            await run(github, context.repo, number, action, context.payload.workflow_run);
+            const { owner, repo } = context.repo;
+            const number = context.payload.pull_request.number;
+            const action = context.payload.action;
+            const marker = "<!-- berryon-pr-policy -->";
+
+            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: number });
+            const labels = pr.labels.map((l) => l.name.toLowerCase());
+            const failures = [];
+
+            // 1. Check author permission (external forks require maintainer-approved on current SHA)
+            let isMaintainer = false;
+            try {
+              const { data } = await github.rest.repos.getCollaboratorPermissionLevel({
+                owner,
+                repo,
+                username: pr.user.login,
+              });
+              isMaintainer = ["admin", "write"].includes(data.permission) || data.role_name === "maintain";
+            } catch (err) {
+              if (err.status !== 404) throw err;
+            }
+
+            if (!isMaintainer) {
+              if (action === "synchronize" && labels.includes("maintainer-approved")) {
+                await github.rest.issues
+                  .removeLabel({ owner, repo, issue_number: number, name: "maintainer-approved" })
+                  .catch((err) => { if (err.status !== 404) throw err; });
+                failures.push("External PR updated: ask a maintainer to re-apply `maintainer-approved`.");
+              } else if (!labels.includes("maintainer-approved")) {
+                failures.push("External PR: ask a maintainer to apply `maintainer-approved` before merging.");
+              }
+            }
+
+            // 2. Guard against accidental file deletions from stale worktrees
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner,
+              repo,
+              pull_number: number,
+              per_page: 100,
+            });
+            const deleted = files.filter((f) => f.status === "removed").map((f) => f.filename);
+            if (files.length !== pr.changed_files) {
+              failures.push("Changed-file list incomplete; cannot verify deletions safely.");
+            } else if (deleted.length > 0 && !labels.includes("allow-deletions")) {
+              const preview = deleted.slice(0, 10).map((f) => `\`${f}\``).join(", ");
+              const extra = deleted.length > 10 ? ` (+${deleted.length - 10} more)` : "";
+              failures.push(
+                `Deleted ${deleted.length} file(s) (${preview}${extra}). Add the \`allow-deletions\` label if intentional.`,
+              );
+            }
+
+            // Update or create PR comment only when needed
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number: number,
+              per_page: 100,
+            });
+            const prev = comments.find(
+              (c) => c.user?.login === "github-actions[bot]" && c.body?.startsWith(marker),
+            );
+            if (failures.length > 0 || prev) {
+              const body = [
+                marker,
+                failures.length ? "**PR policy needs changes**" : "**PR policy resolved** — all checks pass.",
+                ...failures.map((msg) => `- ${msg}`),
+              ].join("\n");
+              if (!prev) {
+                await github.rest.issues.createComment({ owner, repo, issue_number: number, body });
+              } else if (prev.body !== body) {
+                await github.rest.issues.updateComment({ owner, repo, comment_id: prev.id, body });
+              }
+            }
+
+            await github.rest.repos.createCommitStatus({
+              owner,
+              repo,
+              sha: pr.head.sha,
+              context: "pr-policy",
+              state: failures.length ? "failure" : "success",
+              description: (failures.length
+                ? `${failures.length} check(s) failed; see PR comment`
+                : "All PR policy checks pass"
+              ).slice(0, 140),
+              target_url: pr.html_url,
+            });

@@ -1,0 +1,138 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { classifyChanges, discoverWorkspace } from "./ci.mjs";
+
+const ossWorkspace = {
+  rootScripts: {
+    "check:pnpm": "node --import tsx scripts/check-pnpm-version.ts",
+    "check:invariants": "tsx scripts/check-repo-invariants.ts",
+    "check:cdn-image": "tsx scripts/check-cdn-image.ts",
+    "check:shape-meta": "tsx scripts/check-shape-meta.ts",
+    "check:ui-primitives": "tsx scripts/check-ui-primitives.ts",
+  },
+  packages: [
+    {
+      path: "packages/generation-core",
+      dir: "generation-core",
+      name: "@repo/generation-core",
+      scripts: {},
+      deps: {},
+    },
+    { path: "packages/shared", dir: "shared", name: "@repo/shared", scripts: {}, deps: {} },
+    {
+      path: "apps/api",
+      dir: "api",
+      name: "@repo/api",
+      scripts: {},
+      deps: { "@repo/shared": "workspace:*", "@repo/generation-core": "workspace:*" },
+    },
+    {
+      path: "apps/web",
+      dir: "web",
+      name: "@repo/web",
+      scripts: {},
+      deps: { "@repo/shared": "workspace:*", "@repo/api": "workspace:*" },
+    },
+    {
+      path: "apps/worker",
+      dir: "worker",
+      name: "@repo/worker",
+      scripts: {},
+      deps: { "@repo/shared": "workspace:*" },
+    },
+  ],
+};
+ossWorkspace.byPath = new Map(ossWorkspace.packages.map((p) => [p.path, p]));
+
+const cloudWorkspace = {
+  rootScripts: {
+    ...ossWorkspace.rootScripts,
+    "check:domain-config": "tsx scripts/check-domain-config.ts",
+    "check:domain-artifacts": "tsx scripts/check-domain-artifacts.ts",
+    "check:generation-runtime-boundary": "tsx scripts/check-generation-runtime-boundary.ts",
+  },
+  packages: [
+    ...ossWorkspace.packages,
+    {
+      path: "apps/generation-runtime",
+      dir: "generation-runtime",
+      name: "@repo/generation-runtime",
+      scripts: {},
+      deps: { "@repo/generation-core": "workspace:*", "@repo/shared": "workspace:*" },
+    },
+    {
+      path: "apps/media-processor",
+      dir: "media-processor",
+      name: "@repo/media-processor",
+      scripts: {},
+      deps: { "@repo/shared": "workspace:*" },
+    },
+  ],
+};
+cloudWorkspace.byPath = new Map(cloudWorkspace.packages.map((p) => [p.path, p]));
+
+test("docs-only changes skip all execution slices", () => {
+  const scope = classifyChanges(
+    ["README.md", "docs/product.md", "apps/api/AGENTS.md", "LICENSE"],
+    ossWorkspace,
+  );
+  assert.equal(scope.docs_only, true);
+  assert.equal(scope.run_static, false);
+  assert.equal(scope.run_api_db, false);
+  assert.equal(scope.run_web, false);
+});
+
+test("web-only source edit runs static + web, skips api db", () => {
+  const scope = classifyChanges(["apps/web/src/components/canvas/toolbar.tsx"], ossWorkspace);
+  assert.equal(scope.docs_only, false);
+  assert.equal(scope.run_static, true);
+  assert.equal(scope.run_web, true);
+  assert.equal(scope.run_api_db, false);
+  assert.equal(scope.web_build, false);
+  assert.deepEqual(scope.packages, ["apps/web"]);
+});
+
+test("web public page edit triggers web_build", () => {
+  const scope = classifyChanges(["apps/web/src/pages/public/home.tsx"], cloudWorkspace);
+  assert.equal(scope.run_web, true);
+  assert.equal(scope.web_build, true);
+});
+
+test("shared package edit propagates to all workspace dependents", () => {
+  const scope = classifyChanges(["packages/shared/src/index.ts"], cloudWorkspace);
+  assert.equal(scope.run_static, true);
+  assert.equal(scope.run_api_db, true);
+  assert.equal(scope.run_web, true);
+  assert.deepEqual(scope.packages, [
+    "packages/shared",
+    "apps/api",
+    "apps/web",
+    "apps/worker",
+    "apps/generation-runtime",
+    "apps/media-processor",
+  ]);
+});
+
+test("api schema edit sets migrations=true and triggers api db", () => {
+  const scope = classifyChanges(["apps/api/src/db/schema.ts"], ossWorkspace);
+  assert.equal(scope.migrations, true);
+  assert.equal(scope.run_api_db, true);
+  assert.equal(scope.run_web, true);
+});
+
+test("CI workflow / script edit runs static only without full package suites", () => {
+  const scope = classifyChanges(["scripts/ci.mjs", ".github/workflows/quality.yml"], ossWorkspace);
+  assert.equal(scope.docs_only, false);
+  assert.equal(scope.global, false);
+  assert.equal(scope.run_static, true);
+  assert.equal(scope.run_api_db, false);
+  assert.equal(scope.run_web, false);
+  assert.deepEqual(scope.packages, []);
+});
+
+test("discoverWorkspace dynamically loads current repository packages", () => {
+  const ws = discoverWorkspace();
+  assert.ok(ws.byPath.has("packages/shared"));
+  assert.ok(ws.byPath.has("apps/api"));
+  assert.ok(ws.byPath.has("apps/web"));
+});

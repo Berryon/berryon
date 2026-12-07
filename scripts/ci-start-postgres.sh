@@ -27,11 +27,20 @@ if [[ "$port" == auto ]]; then
 fi
 
 docker run --rm --detach --name "$container" \
+  --tmpfs /var/lib/postgresql/data:rw,noexec,nosuid,size=1024m \
   --env POSTGRES_USER=postgres \
   --env POSTGRES_PASSWORD=postgres \
   --env POSTGRES_DB="$database" \
   --publish "127.0.0.1:${port}:5432" \
-  "$image"
+  "$image" \
+  -c fsync=off \
+  -c synchronous_commit=off \
+  -c full_page_writes=off \
+  -c checkpoint_timeout=1h \
+  -c max_wal_size=2GB \
+  -c shared_buffers=256MB \
+  -c max_connections=200 \
+  -c log_min_messages=ERROR
 
 if [[ -z "$port" ]]; then
   binding=$(docker port "$container" 5432/tcp)
@@ -40,12 +49,12 @@ if [[ -z "$port" ]]; then
   printf 'DATABASE_URL=%s\nTEST_DATABASE_URL=%s\n' "$url" "$url" >> "$GITHUB_ENV"
 fi
 
-for attempt in {1..30}; do
+for attempt in {1..150}; do
   if docker exec "$container" pg_isready --username postgres >/dev/null 2>&1; then
     echo "PostgreSQL is ready on 127.0.0.1:${port}."
     exit 0
   fi
-  sleep 1
+  sleep 0.2
 done
 
 echo "PostgreSQL container did not become ready within 30 seconds." >&2
