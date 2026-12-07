@@ -63,7 +63,7 @@ export default function EnterprisePage() {
 
   const mailtoHref = useMemo(() => {
     const subject = encodeURIComponent(
-      `${copy.briefBuilder.emailSubjectPrefix}${company.trim() ? ` — ${company.trim()}` : ""}`,
+      `${copy.briefBuilder.emailSubjectPrefix}${company.trim() ? `: ${company.trim()}` : ""}`,
     );
     const body = encodeURIComponent(briefText);
     return `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;

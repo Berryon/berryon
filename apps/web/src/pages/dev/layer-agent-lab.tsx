@@ -206,7 +206,7 @@ export function LayerAgentLabPage() {
                   onChange={(event) => setQuality(event.target.value as LayerAgentQuality)}
                   className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                 >
-                  <option value="low">Low — capability probe</option>
+                  <option value="low">Low: capability probe</option>
                   <option value="medium">Medium</option>
                   <option value="high">High</option>
                 </select>

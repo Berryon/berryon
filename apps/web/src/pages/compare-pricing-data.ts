@@ -216,7 +216,7 @@ const BENCHMARK_COPY: Record<
     selfHostFee: "$0 platform fee",
     payOnly: "Pay only for what you render",
     heavyNote:
-      "Honest trade-off: Heavy Annual Lovart Pro / Renoise Adv. plans can reach 0.46x–0.95x of list when the full monthly quota is burned.",
+      "Heavy Annual Lovart Pro / Renoise Adv. plans can reach 0.46x–0.95x of list when the full monthly quota is used.",
     tier: { "Low 1K": "Low 1K list", "Med 1K": "Medium 1K list", "High 1K": "High 1K list" },
     titles: {
       "nano-banana-pro": "Nano Banana Pro · 1K Image",
@@ -242,7 +242,7 @@ const BENCHMARK_COPY: Record<
     selfHostFee: "$0 平台费",
     payOnly: "按实际生成量付费",
     heavyNote:
-      "坦诚说明：重度年付的 Lovart Pro / Renoise Adv. 套餐在每月额度用满时，可低至上游公开价的 0.46x–0.95x。",
+      "重度年付的 Lovart Pro / Renoise Adv. 套餐在每月额度用满时，可低至上游公开价的 0.46x–0.95x。",
     tier: {
       "Low 1K": "低画质 1K 公开价",
       "Med 1K": "标准画质 1K 公开价",

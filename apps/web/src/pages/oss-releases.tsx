@@ -32,19 +32,19 @@ const releasePageCopy: Record<
   }
 > = {
   en: {
-    seoTitle: "Releases — Berryon Open Source",
+    seoTitle: "Berryon Open Source Releases",
     seoDescription:
       "Release notes and product history for Berryon Open Source: Infinite Design Agent Canvas, Node Flow, BYOK, and self-hosted Docker releases.",
     eyebrow: "OPEN-SOURCE RELEASES",
     title: "Release notes",
-    body: "Product milestones and self-hosted release history for Berryon Open Source — covering the Infinite Design Canvas, Design Agent, Node Flow, and BYOK capabilities.",
+    body: "Milestones and self-hosted release history for Berryon Open Source: Infinite Design Canvas, Design Agent, Node Flow, and BYOK.",
     openWorkspace: "Open Workspace",
     githubReleases: "GitHub Releases",
     permalinkLabel: "Copy link to {version}",
     permalinkCopied: "Copied",
   },
   "zh-CN": {
-    seoTitle: "版本更新 — Berryon 开源版",
+    seoTitle: "Berryon 开源版更新日志",
     seoDescription:
       "Berryon 开源版更新日志与版本历程：无限设计 Agent 画布、节点工作流、BYOK 与 Docker 自托管版本记录。",
     eyebrow: "开源版本更新",

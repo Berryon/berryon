@@ -51,7 +51,7 @@ interface OssHomeCopy {
 
 const ossHomeCopy: Record<OssLocale, OssHomeCopy> = {
   en: {
-    seoTitle: "Berryon — Open-Source AI Canvas, Self-Host with Docker",
+    seoTitle: "Berryon: Open-Source AI Canvas, Self-Host with Docker",
     seoDescription:
       "Berryon is an AGPL-3.0 open-source alternative to Lovart + Libtv: an infinite AI canvas, a multi-turn design agent, and NodeFlow pipelines you can self-host with Docker using your own APIMart or fal.ai key.",
     badge: "AGPL-3.0 Open Source · Self-Host Ready",
@@ -62,13 +62,13 @@ const ossHomeCopy: Record<OssLocale, OssHomeCopy> = {
       { text: " " },
       { text: "Alternative to Lovart + Libtv", highlight: true },
       { text: ". " },
-      { text: "Bring Your Own Key — APIMart or fal.ai · $0 Platform Fee", highlight: true },
+      { text: "Bring Your Own Key: APIMart or fal.ai · $0 Platform Fee", highlight: true },
       { text: ". Your data and keys stay with you." },
     ],
     openCanvas: "Open Canvas",
     comparePricing: "Compare Pricing",
     starOnGithub: "Star on GitHub",
-    capabilitiesTitle: "Everything you need to art-direct with AI",
+    capabilitiesTitle: "What the open-source build includes",
     capabilities: [
       {
         icon: SquaresFour,
@@ -102,7 +102,7 @@ const ossHomeCopy: Record<OssLocale, OssHomeCopy> = {
     quickstartCta: "Read the README",
   },
   "zh-CN": {
-    seoTitle: "Berryon — 开源 AI 画布，Docker 一键自托管",
+    seoTitle: "Berryon：开源 AI 画布，Docker 自托管",
     seoDescription:
       "Berryon 是 AGPL-3.0 开源的 Lovart + Libtv 替代方案：无限 AI 画布、多轮设计 Agent 与 NodeFlow 可视化流水线，用你自己的 APIMart 或 fal.ai 密钥，通过 Docker 自托管。",
     badge: "AGPL-3.0 开源 · 支持自托管",
@@ -113,13 +113,13 @@ const ossHomeCopy: Record<OssLocale, OssHomeCopy> = {
       { text: "的 " },
       { text: "Lovart + Libtv 替代方案", highlight: true },
       { text: "。" },
-      { text: "自带密钥（BYOK）— APIMart 或 fal.ai · 平台零加价", highlight: true },
+      { text: "自带密钥（BYOK）：APIMart 或 fal.ai · 平台零加价", highlight: true },
       { text: "，数据与密钥都留在你手里。" },
     ],
     openCanvas: "打开画布",
     comparePricing: "价格对比",
     starOnGithub: "在 GitHub 点 Star",
-    capabilitiesTitle: "用 AI 做视觉设计所需的一切",
+    capabilitiesTitle: "开源版包含的功能",
     capabilities: [
       {
         icon: SquaresFour,
