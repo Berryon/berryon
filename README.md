@@ -103,7 +103,7 @@ Browser (:8080)
 ### Prerequisites
 
 - **Docker Engine** + **Docker Compose v2** (`docker compose version`)
-- **Minimal 1-key Media + 1-key LLM setup**:
+- **Minimal setup: one media key and one LLM key**:
   - **Media (choose one)**: `APIMART_API_KEY` *(recommended)* **OR** `FAL_KEY` (when both are set, Berryon prioritizes APIMart)
   - **Agent & Flow LLM (choose one)**: **OpenAI-Compatible** (`OPENAI_API_KEY` + `OPENAI_BASE_URL` + `OPENAI_MODEL`, e.g. DeepSeek, OpenAI, OpenRouter, Ollama) **OR** **Anthropic-Compatible** (`ANTHROPIC_API_KEY` + `ANTHROPIC_BASE_URL` + `ANTHROPIC_MODEL`, e.g. Claude, MiniMax)
 
@@ -115,7 +115,7 @@ cd berryon
 cp .env.selfhost.example .env.selfhost
 ```
 
-Open `.env.selfhost` and set required secrets and your minimal 1-key Media + LLM configuration:
+Open `.env.selfhost` and set the required secrets and your media and LLM keys:
 
 Generate a random hex password with `openssl rand -hex 32`. Use the same output for `POSTGRES_PASSWORD` and in the password position of `DATABASE_URL`.
 
