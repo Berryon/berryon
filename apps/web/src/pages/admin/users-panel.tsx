@@ -306,7 +306,7 @@ export function UsersPanel() {
               <DialogTitle>{t("admin:users.grantTitle")}</DialogTitle>
               <DialogDescription>
                 {grantUserName
-                  ? `${t("admin:users.grantDescription")} — ${grantUserName}`
+                  ? `${t("admin:users.grantDescription")}: ${grantUserName}`
                   : t("admin:users.grantDescription")}
               </DialogDescription>
             </DialogHeader>

@@ -16,7 +16,7 @@ export function deliveryProgressText(
       total: pack.slots.length,
     }),
     ...pack.slots.map(
-      (slot) => `- ${slotLabel(pack, slot, languages)} — ${t(deliveryStateKey(slot.state))}`,
+      (slot) => `- ${slotLabel(pack, slot, languages)}: ${t(deliveryStateKey(slot.state))}`,
     ),
   ].join("\n");
 }

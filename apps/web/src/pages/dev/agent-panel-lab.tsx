@@ -96,7 +96,7 @@ function buildLabScenarios(t: (key: string) => string): LabScenario[] {
           {
             type: "text",
             content:
-              "The canvas currently contains three visual directions.\n\n1. **Dark fantasy game poster** — a vertical cinematic composition with a strong title hierarchy.\n2. **Coastal pet photography** — a bright lifestyle image with generous open space.\n3. **Wildlife conservation infographic** — a dense editorial layout combining photography, maps, and supporting facts.",
+              "The canvas currently contains three visual directions.\n\n1. **Dark fantasy game poster**: a vertical cinematic composition with a strong title hierarchy.\n2. **Coastal pet photography**: a bright lifestyle image with generous open space.\n3. **Wildlife conservation infographic**: a dense editorial layout combining photography, maps, and supporting facts.",
           },
           {
             type: "brand_kit",
