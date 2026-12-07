@@ -2,16 +2,16 @@
 
 Berryon is an AI-powered infinite canvas AIGC workspace for designers. Users work on a spatial canvas where they can generate, compare, arrange, and refine visual assets through both direct controls and an AI agent chat.
 
-**Product positioning:** Infinite-canvas AIGC tool for general designers. The canvas is the control surface; multi-model generation and AI Agent are the accelerators. Target: graphic designers, VI designers, brand designers, content designers, and creative professionals who need to generate, compare, organize, and iterate visual assets.
+**Product positioning:** Infinite-canvas AIGC tool for general designers. Users direct the work on the canvas, and multi-model generation and the AI Agent speed it up. Target: graphic designers, VI designers, brand designers, content designers, and creative professionals who need to generate, compare, organize, and iterate visual assets.
 
 **Agent Skills V1:** Official effect Skills, composer capsules, and Agent-first creation for new projects while preserving existing projects.
 
 ## Core Concepts
 
-- **Canvas** — an infinite tldraw-based workspace per project, where all content lives as draggable, resizable shapes
-- **Reference Card** — a custom shape type that bundles reusable visual direction, descriptions, tags, and reference images for consistent AI generation
-- **Credits** — the internal currency consumed by AI operations (generation, inpainting, upscaling, video)
-- **Agent** — an AI chat assistant (Claude) that can see the canvas and execute actions on it
+- **Canvas**: an infinite tldraw-based workspace per project, where all content lives as draggable, resizable shapes
+- **Reference Card**: a custom shape type that bundles reusable visual direction, descriptions, tags, and reference images for consistent AI generation
+- **Credits**: the internal currency consumed by AI operations (generation, inpainting, upscaling, video)
+- **Agent**: an AI chat assistant (Claude) that can see the canvas and execute actions on it
 
 ## Pages & Navigation
 
@@ -31,7 +31,7 @@ Berryon is an AI-powered infinite canvas AIGC workspace for designers. Users wor
 The repository now serves public pages and authenticated tools from the same React Router app on
 `berryon.ai`; the dashboard lives at `/app`. Public pages are prerendered, while account and
 canvas routes remain session-aware and non-indexable. `berryon.ai` and `berryon.ai` are legacy redirect hosts.
-These are repository routing contracts, not a claim that the hosted cutover has been verified.
+These are repository routing contracts. The hosted cutover is unverified.
 App layouts: `PublicLayout` for auth pages, `AppLayout` for workspace navigation, and
 `CanvasLayout` for the full-screen editor.
 
@@ -39,9 +39,9 @@ App layouts: `PublicLayout` for auth pages, `AppLayout` for workspace navigation
 
 ### Dashboard (Home)
 
-- **Prompt quick-create** — type a description, press Enter → new project opens with AI generation queued
-- **Blank project** — dialog with name + optional description
-- **Recent projects** — grid of last 6 projects with thumbnail from first image
+- **Prompt quick-create**: type a description, press Enter → new project opens with AI generation queued
+- **Blank project**: dialog with name + optional description
+- **Recent projects**: grid of last 6 projects with thumbnail from first image
 
 ### Canvas Editor
 
@@ -49,21 +49,21 @@ The canvas is the core workspace. It extends tldraw with custom shapes, overlays
 
 #### Toolbar & Controls
 
-- **Vertical toolbar** — standard tldraw tools (select, hand, draw, eraser, text, shapes)
-- **Top bar** — back button, project name, save button, create reference card button
-- **Floating Action Bar** — appears when an image/shape is selected; primary AI trigger
+- **Vertical toolbar**: standard tldraw tools (select, hand, draw, eraser, text, shapes)
+- **Top bar**: back button, project name, save button, create reference card button
+- **Floating Action Bar**: appears when an image/shape is selected; primary AI trigger
   - Text prompt textarea
   - Mode toggle: image / video
   - Settings popover (resolution, aspect ratio, count for images; aspect ratio, duration for video)
   - Model selector
   - Generate button with credit cost display
-- **Floating Toolbar** — appears above selected image/video; offers copy, download, inpaint, upscale, info
+- **Floating Toolbar**: appears above selected image/video; offers copy, download, inpaint, upscale, info
 
 #### AI Image Generation
 
 Image models route through the shared registry to APIMart or fal.ai. The live catalog includes GPT
 Image, Nano Banana, SeedDream, Flux, and Midjourney families; exact capabilities and credit quotes
-come from `packages/shared`, not this document.
+come from `packages/shared`.
 
 - Text-to-image and image-to-image (up to 14 reference images)
 - Aspect ratios: auto, 1:1, 3:2, 2:3, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9
@@ -133,10 +133,10 @@ Agent capabilities:
 ### Settings
 
 Four tabs:
-- **Account** — display name edit, account deletion
-- **Billing** — credit balance, purchase packages via Stripe, order history
-- **Usage** — paginated credit transaction history with type labels
-- **Referral** — unique referral code, friend count, credits earned, apply-a-code input
+- **Account**: display name edit, account deletion
+- **Billing**: credit balance, purchase packages via Stripe, order history
+- **Usage**: paginated credit transaction history with type labels
+- **Referral**: unique referral code, friend count, credits earned, apply-a-code input
 
 ### Admin
 

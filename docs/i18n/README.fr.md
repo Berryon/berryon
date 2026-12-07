@@ -4,7 +4,7 @@
 
 ### Alternative Open Source et Auto-Hébergeable à Lovart + Libtv*
 
-**Espace de Création IA à Double Canevas : Canevas Infini avec Agent Design + Pipeline Visuel Node Flow & Storyboard — avec BYOK et Souveraineté Totale des Données**
+**Espace de Création IA à Double Canevas : Canevas Infini avec Agent Design + Pipeline Visuel Node Flow & Storyboard, avec BYOK et Souveraineté Totale des Données**
 
 [English](../../README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | **Français** | [Deutsch](README.de.md)
 
@@ -20,14 +20,14 @@
 
 ## Pourquoi Berryon ?
 
-Aujourd'hui, la plupart des équipes créatives IA jonglent entre deux outils SaaS propriétaires cloisonnés : un **canevas infini avec agent de design IA** (comme Lovart) pour la direction artistique, et un **pipeline nodal / storyboard** (comme Libtv) pour la production vidéo multi-plans — tout en payant des licences mensuelles par siège et en perdant la maîtrise de leurs actifs.
+Les équipes créatives IA paient souvent deux outils SaaS propriétaires et cloisonnés : un **canevas infini avec agent de design IA** (comme Lovart) pour la direction artistique et un **pipeline nodal / storyboard** (comme Libtv) pour la production vidéo multi-plans. Chacun facture des licences mensuelles par siège, et les actifs restent chez l'éditeur.
 
-**Berryon réunit ces deux paradigmes dans un seul espace de travail open source**, déployable en 3 minutes via Docker Compose sur votre propre infrastructure, avec vos propres clés API (BYOK) et **0 % de marge plateforme**.
+**Berryon réunit ces deux outils dans un seul espace de travail open source.** Vous le déployez sur votre propre infrastructure avec Docker Compose en 3 minutes, avec vos propres clés API (BYOK) et **0 % de marge plateforme**.
 
 | Capacité | SaaS Propriétaires (Lovart / Libtv) | **Berryon Open Source** |
 | :--- | :--- | :--- |
-| **Canevas Infini & Agent Design** | Produit propriétaire séparé | **Inclus** (`/canvas/:id` — tldraw + Agent Design IA, Brand Kits, Moodboards, Skill Packs) |
-| **Node Flow & Storyboard** | Abonnement distinct | **Inclus** (`/flows/:id` — DAG visuel + planificateur Flow Agent, Storyboard, File par lots, Timeline) |
+| **Canevas Infini & Agent Design** | Produit propriétaire séparé | **Inclus** (`/canvas/:id` : tldraw + Agent Design IA, Brand Kits, Moodboards, Skill Packs) |
+| **Node Flow & Storyboard** | Abonnement distinct | **Inclus** (`/flows/:id` : DAG visuel + planificateur Flow Agent, Storyboard, File par lots, Timeline) |
 | **Déploiement & Souveraineté** | Cloud fournisseur uniquement | **Auto-hébergement Docker Compose** (PostgreSQL + stockage objet compatible S3 RustFS) |
 | **Clés API & Facturation** | Abonnement fixe + crédits expirants | **BYOK (0 $ de frais)** ou Cloud PAYG (`1 crédit = 0,01 $ USD`, sans expiration) |
 | **Code Source & Extensibilité** | Code fermé | **AGPL-3.0-only** + Licences Commerciales pour forks propriétaires |
@@ -36,11 +36,11 @@ Aujourd'hui, la plupart des équipes créatives IA jonglent entre deux outils Sa
 
 ## Visite Guidée (Édition Docker Auto-Hébergée)
 
-> Toutes les captures d'écran ci-dessous proviennent directement d'un déploiement local open source à **5 conteneurs Docker Compose** (`http://localhost:8080`).
+> Toutes les captures d'écran ci-dessous proviennent d'un déploiement local open source à **5 conteneurs Docker Compose** (`http://localhost:8080`).
 
 ### 1. Canevas Infini avec Agent Design *(Alternative à Lovart)*
 
-Échangez naturellement avec l'Agent Design en combinant **Skill Packs**, **Brand Kits**, **Moodboards** et références `@` sur le canevas. L'Agent planifie vos visuels, appelle les modèles image/vidéo, stocke les médias dans votre bucket local **RustFS / S3** et les dispose directement sur le canevas infini **tldraw**.
+Échangez avec l'Agent Design en combinant **Skill Packs**, **Brand Kits**, **Moodboards** et références `@` sur le canevas. L'Agent planifie vos visuels, appelle les modèles image/vidéo, stocke les médias dans votre bucket local **RustFS / S3** et les dispose sur le canevas infini **tldraw**.
 
 ![Canevas Infini avec Agent Design sous Docker local](../assets/oss/infinite-design-canvas.png)
 
@@ -52,13 +52,13 @@ Décrivez un brief publicitaire multi-plans en langage naturel et laissez **Flow
 
 ### 3. BYOK (Apportez Vos Propres Clés) & Visibilité Stockage
 
-Enregistrez vos clés personnelles dans 4 cartes épurées — **OpenAI-Compatible** (OpenAI, DeepSeek, OpenRouter, Ollama), **Anthropic-Compatible** (Claude, MiniMax), **APIMart** et **fal.ai** — chiffrées au repos via **AES-256-GCM** dans les Paramètres. Vos clés BYOK surchargent `.env.selfhost` par utilisateur tout en affichant les badges **Self-Host Mode** et **S3 / RustFS**.
+Les Paramètres proposent 4 cartes pour vos clés personnelles : **OpenAI-Compatible** (OpenAI, DeepSeek, OpenRouter, Ollama), **Anthropic-Compatible** (Claude, MiniMax), **APIMart** et **fal.ai**. Berryon les chiffre au repos avec **AES-256-GCM**. Vos clés BYOK surchargent `.env.selfhost` par utilisateur, et les badges **Self-Host Mode** et **S3 / RustFS** s'affichent.
 
 ![Paramètres BYOK auto-hébergés sous Docker local](../assets/oss/selfhost-byok-settings.png)
 
 ### 4. Transparence Tarifaire Totale
 
-Comparez les tarifs publics des fournisseurs amont avec Berryon Cloud PAYG (`1 crédit = 0,01 $ USD + 5,5 % + 0,40 $/recharge`, sans expiration) — ou auto-hébergez via Docker + BYOK avec **0,00 $ de frais de plateforme** (**3,6x à 8,4x moins cher** sur Nano Banana 2 et Pro par rapport aux forfaits annuels publiés).
+Comparez les tarifs publics des fournisseurs amont avec Berryon Cloud PAYG (`1 crédit = 0,01 $ USD + 5,5 % + 0,40 $/recharge`, sans expiration), ou auto-hébergez via Docker + BYOK avec **0,00 $ de frais de plateforme** (**3,6x à 8,4x moins cher** sur Nano Banana 2 et Pro par rapport aux forfaits annuels publiés).
 
 ![Tarification transparente sous Docker local](../assets/oss/transparent-pricing.png)
 
@@ -105,7 +105,7 @@ Navigateur (:8080)
 - **Docker Engine** et **Docker Compose v2** (`docker compose version`)
 - **Configuration minimale 1 clé média + 1 clé LLM** :
   - **Médias (choisissez-en un)** : `APIMART_API_KEY` *(recommandé)* **OU** `FAL_KEY` (si les deux sont définis, Berryon priorise APIMart)
-  - **Agent & Flow LLM (choisissez-en un)** : **OpenAI-Compatible** (`OPENAI_API_KEY` + `OPENAI_BASE_URL` + `OPENAI_MODEL` — DeepSeek, OpenAI, OpenRouter, Ollama) **OU** **Anthropic-Compatible** (`ANTHROPIC_API_KEY` + `ANTHROPIC_BASE_URL` + `ANTHROPIC_MODEL` — Claude, MiniMax)
+  - **Agent & Flow LLM (choisissez-en un)** : **OpenAI-Compatible** (`OPENAI_API_KEY` + `OPENAI_BASE_URL` + `OPENAI_MODEL`, par ex. DeepSeek, OpenAI, OpenRouter, Ollama) **OU** **Anthropic-Compatible** (`ANTHROPIC_API_KEY` + `ANTHROPIC_BASE_URL` + `ANTHROPIC_MODEL`, par ex. Claude, MiniMax)
 
 ### 1. Cloner et Configurer l'Environnement
 
@@ -128,7 +128,7 @@ BYOK_ENCRYPTION_KEY=$(openssl rand -hex 32)
 S3_ACCESS_KEY_ID=berryon-s3-admin
 S3_SECRET_ACCESS_KEY=change-me-strong-s3-secret
 
-# Étape 1 : Génération Médias (CHOISISSEZ-EN UN — si les deux sont définis, APIMart est prioritaire)
+# Étape 1 : Génération Médias (CHOISISSEZ-EN UN ; si les deux sont définis, APIMart est prioritaire)
 APIMART_API_KEY=sk-...
 # Ou utiliser fal.ai :
 # FAL_KEY=...
@@ -144,7 +144,7 @@ OPENAI_MODEL=deepseek-chat
 # ANTHROPIC_MODEL=claude-sonnet-4-6
 ```
 
-> **Astuce :** Laisser `TURNSTILE_SITE_KEY` et `RESEND_API_KEY` vides affiche le code OTP à 6 chiffres directement dans les logs `api`, vous permettant de vous connecter immédiatement sans domaine externe ni serveur SMTP.
+> **Astuce :** Laisser `TURNSTILE_SITE_KEY` et `RESEND_API_KEY` vides affiche le code OTP à 6 chiffres dans les logs `api`. Vous pouvez vous connecter sans domaine externe ni serveur SMTP.
 
 ### 2. Démarrer les 5 Conteneurs
 
@@ -157,8 +157,8 @@ Patientez ~20–40 secondes le temps des migrations et vérifications de santé,
 👉 **[http://localhost:8080](http://localhost:8080)**
 
 1. Cliquez sur **Sign In**, saisissez n'importe quelle adresse e-mail et récupérez le code OTP à 6 chiffres via `docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs api --tail 30`.
-2. Les comptes auto-hébergés reçoivent automatiquement **10 000 crédits permanents locaux** sans paywall Stripe.
-3. Ouvrez **Menu Profil → Settings → API Keys (BYOK)** à tout moment pour enregistrer vos clés chiffrées en AES-256-GCM.
+2. Les comptes auto-hébergés reçoivent **10 000 crédits permanents locaux** sans paywall Stripe.
+3. Ouvrez **Menu Profil → Settings → API Keys (BYOK)** pour enregistrer vos clés chiffrées en AES-256-GCM.
 
 ---
 

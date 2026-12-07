@@ -6,7 +6,7 @@
 
 ## 一句话结论
 
-右侧 Agent 不是单纯的聊天框，也不是单纯的生成任务列表。它由五条线组成：
+右侧 Agent 由五条线组成：
 
 - **Chat Message**：用户和助手真正说出来的话，负责对话体验。
 - **Agent Event**：runtime 发生过的结构化事件，负责状态、确认、调试和恢复。
@@ -93,7 +93,7 @@ Claude 只负责提出结构化 intent，例如：
 
 ## 取消与运行态
 
-运行态不是一个“无限等待”的状态。前端需要保留当前请求的 `AbortController`，用户点击停止按钮时：
+运行态可以被用户中断。前端需要保留当前请求的 `AbortController`，用户点击停止按钮时：
 
 - abort 当前请求；
 - 清掉 abort controller；
@@ -104,7 +104,7 @@ Claude 只负责提出结构化 intent，例如：
 
 ## Product Skill 的位置
 
-Product Skill 是产品入口，不是 runtime 底座。
+Product Skill 是产品入口，不承担 runtime 底座的职责。
 
 正确位置：
 
@@ -148,7 +148,7 @@ flowchart LR
 - 生成任务进度：generation task 状态源，UI 可以轮询或订阅。
 - 画布最终状态：tldraw editor state + canvas save。
 
-这意味着“生成中的 placeholder 同时出现在画布和右侧消息列表”不是一份 DOM 被复制两份，而是同一个 generation task / agent event 被两个 UI surface 各自渲染。
+“生成中的 placeholder 同时出现在画布和右侧消息列表”，是因为同一个 generation task / agent event 被两个 UI surface 各自渲染，DOM 并没有被复制。
 
 ## 冒烟测试清单
 

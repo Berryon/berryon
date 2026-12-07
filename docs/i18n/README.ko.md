@@ -4,7 +4,7 @@
 
 ### Lovart + Libtv를 대체하는 오픈소스 셀프호스팅 통합 대안*
 
-**듀얼 캔버스 AI 크리에이티브 워크스페이스: 무한 디자인 Agent 캔버스 + 비주얼 Node Flow 및 스토리보드 파이프라인 — BYOK 및 완전한 데이터 주권 지원**
+**듀얼 캔버스 AI 크리에이티브 워크스페이스: 무한 디자인 Agent 캔버스 + 비주얼 Node Flow 및 스토리보드 파이프라인, BYOK 및 완전한 데이터 주권 지원**
 
 [English](../../README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | **한국어** | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 
@@ -20,14 +20,14 @@
 
 ## 왜 Berryon인가?
 
-대부분의 AI 크리에이티브 팀은 두 개의 단절된 클로즈드 SaaS 도구 사이를 오갑니다. 비주얼 콘셉트를 위한 **AI 디자인 Agent 캔버스**(Lovart 등)와 반복 가능한 영상 제작을 위한 **노드/스토리보드 파이프라인**(Libtv 등)을 따로 구독하면서 매달 높은 좌석 구독료, 만료되는 크레딧, 데이터 종속을 감수해야 했습니다.
+AI 크리에이티브 팀은 클로즈드 SaaS 도구 두 개를 따로 구독하는 경우가 많습니다. 비주얼 콘셉트를 위한 **AI 디자인 Agent 캔버스**(Lovart 등)와 반복 가능한 영상 제작을 위한 **노드/스토리보드 파이프라인**(Libtv 등)입니다. 둘 다 월 좌석 구독료가 있고 크레딧은 만료되며 데이터는 벤더 쪽에 남습니다.
 
-**Berryon은 두 패러다임을 하나의 오픈소스 워크스페이스로 통합합니다.** Docker Compose로 3분 만에 자체 서버에 배포하고, 개인 API 키(BYOK)를 연결해 **플랫폼 수수료 0%** 로 운영할 수 있습니다.
+**Berryon은 두 도구를 하나의 오픈소스 워크스페이스로 합칩니다.** Docker Compose로 3분 만에 자체 서버에 배포하고, 개인 API 키(BYOK)를 연결해 **플랫폼 수수료 0%** 로 운영할 수 있습니다.
 
 | 비교 항목 | 클로즈드 SaaS (Lovart / Libtv) | **Berryon Open Source** |
 | :--- | :--- | :--- |
-| **무한 디자인 Agent 캔버스** | 분리된 상용 제품 | **기본 포함** (`/canvas/:id` — tldraw + AI 디자인 Agent, Brand Kits, 무드보드, Skill 팩) |
-| **Node Flow & 스토리보드** | 별도 유료 구독 | **기본 포함** (`/flows/:id` — 비주얼 DAG + Flow Agent 워크플로 플래너, 스토리보드, 배치 큐, 타임라인) |
+| **무한 디자인 Agent 캔버스** | 분리된 상용 제품 | **기본 포함** (`/canvas/:id`: tldraw + AI 디자인 Agent, Brand Kits, 무드보드, Skill 팩) |
+| **Node Flow & 스토리보드** | 별도 유료 구독 | **기본 포함** (`/flows/:id`: 비주얼 DAG + Flow Agent 워크플로 플래너, 스토리보드, 배치 큐, 타임라인) |
 | **배포 및 데이터 소유권** | 벤더 클라우드 전용 | **Docker Compose 셀프호스팅** (PostgreSQL + RustFS S3 호환 오브젝트 스토리지) |
 | **API 키 및 과금 방식** | 월간 좌석 과금 + 크레딧 소멸 | **BYOK (플랫폼 수수료 $0)** 또는 클라우드 PAYG 종량제 (`1 크레딧 = $0.01 USD`, 무기한) |
 | **소스 코드 및 확장성** | 비공개 소스 | **AGPL-3.0-only** + 비공개 상용 포크를 위한 기업용 라이선스 제공 |
@@ -36,23 +36,23 @@
 
 ## 실제 구동 화면 (로컬 Docker 오픈소스 에디션)
 
-> 아래 스크린샷은 모두 로컬에서 실행 중인 **5-컨테이너 오픈소스 Docker Compose 환경**(`http://localhost:8080`)에서 직접 캡처했습니다.
+> 아래 스크린샷은 로컬에서 실행 중인 **5-컨테이너 오픈소스 Docker Compose 환경**(`http://localhost:8080`)에서 캡처했습니다.
 
 ### 1. 무한 디자인 Agent 캔버스 *(Lovart 대안)*
 
-**Skill 팩**, **Brand Kits**, **무드보드**, `@` 캔버스 참조를 활용해 디자인 Agent와 자연어로 협업하세요. Agent가 컷 구성과 프롬프트를 설계하고 이미지/비디오 모델을 호출한 뒤, 결과물을 로컬 **RustFS / S3** 버킷에 저장하고 무한 **tldraw** 캔버스 위에 즉시 배치합니다.
+**Skill 팩**, **Brand Kits**, **무드보드**, `@` 캔버스 참조를 활용해 디자인 Agent와 자연어로 협업하세요. Agent가 컷 구성과 프롬프트를 설계하고 이미지/비디오 모델을 호출한 뒤, 결과물을 로컬 **RustFS / S3** 버킷에 저장하고 무한 **tldraw** 캔버스 위에 배치합니다.
 
 ![로컬 Docker에서 실행 중인 무한 디자인 Agent 캔버스](../assets/oss/infinite-design-canvas.png)
 
 ### 2. 비주얼 Node Flow & Flow Agent *(Libtv 대안)*
 
-자연어로 멀티 샷 광고 브리프를 입력하면 **Flow Agent**가 실행 가능한 그래프(`Creative Brief -> Keyframe Image Nodes -> Video Shot Nodes -> Voiceover Audio Node`)를 자동 구성하며 **스토리보드**, **일관성 도구**, **배치 큐**, **타임라인**까지 한 번에 제공합니다.
+자연어로 멀티 샷 광고 브리프를 입력하면 **Flow Agent**가 실행 가능한 그래프(`Creative Brief -> Keyframe Image Nodes -> Video Shot Nodes -> Voiceover Audio Node`)를 자동 구성하며 **스토리보드**, **일관성 도구**, **배치 큐**, **타임라인**도 함께 제공합니다.
 
 ![로컬 Docker에서 실행 중인 Node Flow 및 Flow Agent](../assets/oss/node-flow-agent.png)
 
 ### 3. BYOK(사용자 API 키) 및 스토리지 상태 확인
 
-설정 모달의 깔끔한 4개 프로바이더 카드에 **OpenAI 호환**(OpenAI, DeepSeek, OpenRouter, Ollama), **Anthropic 호환**(Claude, MiniMax), **APIMart**, **fal.ai** API 키를 **AES-256-GCM**으로 암호화 저장할 수 있습니다. 사용자별 BYOK 키는 `.env.selfhost` 서버 기본값을 우선 덮어쓰며, **Self-Host Mode** 및 **S3 / RustFS** 상태를 즉시 확인할 수 있습니다.
+설정 모달의 4개 프로바이더 카드에 **OpenAI 호환**(OpenAI, DeepSeek, OpenRouter, Ollama), **Anthropic 호환**(Claude, MiniMax), **APIMart**, **fal.ai** API 키를 **AES-256-GCM**으로 암호화 저장할 수 있습니다. 사용자별 BYOK 키는 `.env.selfhost` 서버 기본값을 우선 덮어쓰며, **Self-Host Mode** 및 **S3 / RustFS** 상태가 표시됩니다.
 
 ![로컬 Docker의 BYOK 설정 모달](../assets/oss/selfhost-byok-settings.png)
 
@@ -105,7 +105,7 @@ Berryon은 **pnpm workspaces**와 **Turborepo** 기반 TypeScript 모노레포�
 - **Docker Engine** 및 **Docker Compose v2** (`docker compose version`)
 - **최소 1-키 구성 (미디어 키 1개 + LLM 키 1개로 바로 시작)**:
   - **미디어 생성 (택1)**: `APIMART_API_KEY` *(권장)* **또는** `FAL_KEY` (둘 다 설정 시 APIMart 우선)
-  - **Agent & Flow LLM (택1)**: **OpenAI 호환** (`OPENAI_API_KEY` + `OPENAI_BASE_URL` + `OPENAI_MODEL` — DeepSeek, OpenAI, OpenRouter, Ollama 지원) **또는** **Anthropic 호환** (`ANTHROPIC_API_KEY` + `ANTHROPIC_BASE_URL` + `ANTHROPIC_MODEL` — Claude, MiniMax 지원)
+  - **Agent & Flow LLM (택1)**: **OpenAI 호환** (`OPENAI_API_KEY` + `OPENAI_BASE_URL` + `OPENAI_MODEL`, DeepSeek, OpenAI, OpenRouter, Ollama 지원) **또는** **Anthropic 호환** (`ANTHROPIC_API_KEY` + `ANTHROPIC_BASE_URL` + `ANTHROPIC_MODEL`, Claude, MiniMax 지원)
 
 ### 1. 저장소 클론 및 환경 변수 설정
 
@@ -128,7 +128,7 @@ BYOK_ENCRYPTION_KEY=$(openssl rand -hex 32)
 S3_ACCESS_KEY_ID=berryon-s3-admin
 S3_SECRET_ACCESS_KEY=change-me-strong-s3-secret
 
-# Step 1: 미디어 생성 공급자 키 (택1 — 둘 다 설정 시 APIMart 우선)
+# Step 1: 미디어 생성 공급자 키 (택1, 둘 다 설정 시 APIMart 우선)
 APIMART_API_KEY=sk-...
 # 또는 fal.ai 사용:
 # FAL_KEY=...
@@ -144,7 +144,7 @@ OPENAI_MODEL=deepseek-chat
 # ANTHROPIC_MODEL=claude-sonnet-4-6
 ```
 
-> **팁**: `TURNSTILE_SITE_KEY`와 `RESEND_API_KEY`를 비워두면 API 로그에 6자리 이메일 OTP 코드가 출력되므로 외부 도메인이나 메일 서버 없이도 바로 로그인할 수 있습니다.
+> **팁**: `TURNSTILE_SITE_KEY`와 `RESEND_API_KEY`를 비워두면 API 로그에 6자리 이메일 OTP 코드가 출력되므로 외부 도메인이나 메일 서버 없이도 로그인할 수 있습니다.
 
 ### 2. 5-컨테이너 스택 실행
 
@@ -158,7 +158,7 @@ DB 마이그레이션 및 헬스 체크(약 20~40초) 완료 후 브라우저에
 
 1. **Sign In**을 누르고 아무 이메일이나 입력한 뒤, `docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs api --tail 30`에서 6자리 OTP 코드를 확인해 로그인합니다.
 2. 셀프호스팅 계정은 Stripe 페이월 없이 **10,000 로컬 영구 크레딧**을 자동 지급받습니다.
-3. **프로필 메뉴 → Settings → API Keys (BYOK)**에서 언제든지 사용자별 암호화 API 키를 등록·교체할 수 있습니다.
+3. **프로필 메뉴 → Settings → API Keys (BYOK)**에서 사용자별 암호화 API 키를 등록·교체할 수 있습니다.
 
 ---
 

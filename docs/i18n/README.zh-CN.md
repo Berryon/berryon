@@ -4,7 +4,7 @@
 
 ### 开源、可自托管的 Lovart + Libtv 统一替代方案*
 
-**双画布 AI 创作工作台：无限设计 Agent 画布 + 可视化 Node Flow 与分镜管线 —— 支持 BYOK 自带密钥与完整数据主权**
+**双画布 AI 创作工作台：无限设计 Agent 画布 + 可视化 Node Flow 与分镜管线，支持 BYOK 自带密钥与完整数据主权**
 
 [English](../../README.md) | **简体中文** | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 
@@ -20,14 +20,14 @@
 
 ## 为什么选择 Berryon？
 
-当下的 AI 视觉与视频团队往往被迫在两个割裂的闭源 SaaS 工具之间来回切换：一端是面向创意设计的 **AI 无限画布**（如 Lovart），另一端是面向视频分镜与工作流编排的 **节点流/故事板工具**（如 Libtv），同时还需承担高昂的席位月费、过期积分与资产锁定风险。
+AI 视觉与视频团队常常要同时订阅两个闭源 SaaS 工具：一个是面向创意设计的 **AI 无限画布**（如 Lovart），一个是面向视频分镜与工作流编排的 **节点流/故事板工具**（如 Libtv）。两者都按席位按月收费，积分会过期，资产留在厂商云端。
 
-**Berryon 将这两种创作范式合二为一**。通过 Docker Compose，你可以 3 分钟在自己的服务器上部署完整工作台，接入自己的 API Key（BYOK），享受 **0% 平台抽成**。
+**Berryon 把这两个工具放进同一个开源工作台。** 用 Docker Compose，你可以在 3 分钟内把它部署到自己的服务器，接入自己的 API Key（BYOK），**平台抽成为 0%**。
 
 | 能力维度 | 闭源 SaaS 工具（Lovart / Libtv） | **Berryon 开源版** |
 | :--- | :--- | :--- |
-| **无限设计 Agent 画布** | 闭源独立产品 | **原生内置**（`/canvas/:id` — tldraw + AI 设计 Agent、Brand Kits、情绪板、Skill 技能包） |
-| **Node Flow 与分镜管线** | 需另购订阅 | **原生内置**（`/flows/:id` — 可视化 DAG + Flow Agent 自动规划器、故事板、批量队列、时间轴） |
+| **无限设计 Agent 画布** | 闭源独立产品 | **原生内置**（`/canvas/:id`：tldraw + AI 设计 Agent、Brand Kits、情绪板、Skill 技能包） |
+| **Node Flow 与分镜管线** | 需另购订阅 | **原生内置**（`/flows/:id`：可视化 DAG + Flow Agent 自动规划器、故事板、批量队列、时间轴） |
 | **部署与数据主权** | 仅限官方云 | **Docker Compose 自托管**（PostgreSQL + RustFS S3 兼容对象存储） |
 | **API 密钥与计费** | 席位订阅 + 积分月底清零 | **BYOK（$0 平台费）** 或云端 PAYG 按量付费（`1 积分 = $0.01 USD`，永不过期） |
 | **源码与二开扩展** | 闭源不可改 | **AGPL-3.0-only 开源** + 支持商业化闭源授权 |
@@ -36,11 +36,11 @@
 
 ## 实机演示（本地 Docker 开源版实拍）
 
-> 以下全部截图均直接采集自本地运行的 **5 容器开源 Docker Compose 环境**（`http://localhost:8080`）。
+> 以下截图采集自本地运行的 **5 容器开源 Docker Compose 环境**（`http://localhost:8080`）。
 
 ### 1. 无限设计 Agent 画布 *(Lovart 开源替代)*
 
-通过自然语言与设计 Agent 协作，一键调用 **Skill 技能包**、**Brand Kit 品牌规范**、**Moodboard 情绪板** 以及 `@` 引用画布元素。Agent 会自动拆分画面构图、调用生图/生视频模型、将媒体资产存入本地 **RustFS / S3**，并直接排版上画布。
+用自然语言与设计 Agent 协作，可以调用 **Skill 技能包**、**Brand Kit 品牌规范**、**Moodboard 情绪板** 以及 `@` 引用画布元素。Agent 会拆分画面构图、调用生图/生视频模型、把媒体资产存入本地 **RustFS / S3**，再排版到画布上。
 
 ![本地 Docker 开源版中的无限设计 Agent 画布](../assets/oss/infinite-design-canvas.png)
 
@@ -52,7 +52,7 @@
 
 ### 3. BYOK 自带密钥与本地存储状态
 
-在设置面板的 4 个精简配置卡片中保存个人密钥——**OpenAI 兼容协议**（OpenAI、DeepSeek、OpenRouter、Ollama）、**Anthropic 兼容协议**（Claude、MiniMax）、**APIMart** 与 **fal.ai**，服务端采用 **AES-256-GCM** 加密落盘。用户级 BYOK 会优先覆盖 `.env.selfhost` 服务端默认配置，界面同步展示 **Self-Host Mode** 与 **S3 / RustFS** 状态。
+设置面板有 4 张配置卡片用于保存个人密钥：**OpenAI 兼容协议**（OpenAI、DeepSeek、OpenRouter、Ollama）、**Anthropic 兼容协议**（Claude、MiniMax）、**APIMart** 与 **fal.ai**。服务端用 **AES-256-GCM** 加密落盘。用户级 BYOK 会优先覆盖 `.env.selfhost` 服务端默认配置，界面同步展示 **Self-Host Mode** 与 **S3 / RustFS** 状态。
 
 ![本地 Docker 开源版中的 BYOK 设置面板](../assets/oss/selfhost-byok-settings.png)
 
@@ -103,7 +103,7 @@ Berryon 基于 **pnpm workspaces** 与 **Turborepo** 构建，Docker Compose 自
 ### 环境准备
 
 - **Docker Engine** 与 **Docker Compose v2**（`docker compose version`）
-- **极简双密钥配置（1 个媒体密钥 + 1 个 LLM 密钥即可启动）**：
+- **最小双密钥配置（1 个媒体密钥 + 1 个 LLM 密钥即可启动）**：
   - **媒体生成（二选一）**：`APIMART_API_KEY` *（主推）* **或** `FAL_KEY`（两者同时配置时，Berryon 优先使用 APIMart）
   - **Agent 与 Flow LLM（二选一）**：**OpenAI 兼容协议**（`OPENAI_API_KEY` + `OPENAI_BASE_URL` + `OPENAI_MODEL`，支持 DeepSeek、OpenAI、OpenRouter、Ollama）**或** **Anthropic 兼容协议**（`ANTHROPIC_API_KEY` + `ANTHROPIC_BASE_URL` + `ANTHROPIC_MODEL`，支持 Claude、MiniMax）
 
@@ -115,7 +115,7 @@ cd berryon
 cp .env.selfhost.example .env.selfhost
 ```
 
-编辑 `.env.selfhost`，填入安全密钥与极简媒体 + LLM API Key：
+编辑 `.env.selfhost`，填入安全密钥，以及媒体与 LLM 的 API Key（各 1 个即可）：
 
 运行 `openssl rand -hex 32` 生成随机十六进制密码。将同一输出填入 `POSTGRES_PASSWORD` 和 `DATABASE_URL` 的密码位置。
 
@@ -144,7 +144,7 @@ OPENAI_MODEL=deepseek-chat
 # ANTHROPIC_MODEL=claude-sonnet-4-6
 ```
 
-> **提示**：当 `TURNSTILE_SITE_KEY` 与 `RESEND_API_KEY` 留空时，自托管 API 会直接在日志中打印 6 位邮箱验证码，无需外网域名或邮件服务即可立即可用。
+> **提示**：当 `TURNSTILE_SITE_KEY` 与 `RESEND_API_KEY` 留空时，自托管 API 会在日志中打印 6 位邮箱验证码，无需外网域名或邮件服务即可登录。
 
 ### 2. 启动 5 容器服务栈
 
@@ -158,7 +158,7 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost up -d --b
 
 1. 点击 **Sign In**，输入任意邮箱，通过 `docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs api --tail 30` 读取 6 位登录验证码。
 2. 自托管账户默认自动获得 **10,000 永久本地积分**，并已关闭 Stripe 首充付费墙拦截。
-3. 可随时前往 **头像菜单 → Settings → API Keys (BYOK)** 为每个账号配置独立的加密 API Key。
+3. 前往 **头像菜单 → Settings → API Keys (BYOK)** 为每个账号配置独立的加密 API Key。
 
 ---
 
