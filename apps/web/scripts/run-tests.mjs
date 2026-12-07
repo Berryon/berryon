@@ -23,6 +23,7 @@ const ISOLATED_CONTENT_PATTERN =
 
 const ISOLATED_FILES = new Set([
   "src/lib/dom-test-setup.test.ts",
+  "src/components/canvas/canvas-media-surface.test.tsx",
   "src/components/canvas/image-preview-dialog.test.tsx",
   "src/components/canvas/media-preview-shell.test.tsx",
   "src/components/canvas/video-preview-dialog.test.tsx",
@@ -149,7 +150,8 @@ async function main() {
     else pure.push(file);
   }
 
-  const cpus = Math.max(2, os.availableParallelism());
+  const rawCpus = Number(process.env.WEB_TEST_CONCURRENCY) || os.availableParallelism();
+  const cpus = Math.max(2, rawCpus);
   const pureShards = shardFiles(pure, Math.min(Math.max(2, Math.floor(cpus / 2)), 5));
   const domShards = shardFiles(dom, Math.min(Math.max(2, Math.floor(cpus / 3)), 4));
   const isolatedConcurrency = Math.max(2, Math.min(8, cpus));
