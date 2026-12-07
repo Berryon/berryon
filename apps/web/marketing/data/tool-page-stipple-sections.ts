@@ -14,7 +14,7 @@ export const localizedStippleSections: Record<MarketingLocale, ToolPageStandardS
       },
       {
         title: "A real transformation reference",
-        body: "Keep the uploaded subject visible so the finished stipple can be judged against an honest source image.",
+        body: "Keep the uploaded subject visible so the finished stipple can be compared with the original photo.",
       },
     ],
     steps: [

@@ -273,7 +273,7 @@ export const seedreamMidjourneySectionCopy = {
     en: {
       useCases: [
         {
-          title: "Compliance-ready infographic draft",
+          title: "Infographic draft for review",
           body: "Compose supplied figures, a chart and source labels into a reviewable information design.",
         },
         {
@@ -299,7 +299,7 @@ export const seedreamMidjourneySectionCopy = {
         {
           question: "Why choose Seedream 5 Pro over Lite?",
           answer:
-            "Choose Pro for denser information design, polished material studies and spatially directed production work.",
+            "Choose Pro for denser information design, detailed material studies and spatially directed production work.",
         },
         {
           question: "Does generation return editable layers?",

@@ -269,7 +269,7 @@ export const imageProfiles: ModelProfile[] = [
     ],
     copy: {
       en: {
-        headline: "Change the detail. Keep the idea.",
+        headline: "GPT Image 1.5 follows visual instructions closely.",
         summary:
           "GPT Image 1.5 focuses on visual instructions and preservation. This page is text-to-image; use the Berryon canvas for source-image edits and reference inputs.",
         capabilities: [

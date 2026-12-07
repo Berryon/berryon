@@ -92,7 +92,7 @@ const enCopy: ImageToImageCopy = {
         {
           href: "/ai-watermark-remover",
           label: "AI Watermark Remover",
-          body: "Clean temporary review stamps, timestamps, and proof overlays you own permission to remove.",
+          body: "Clean temporary review stamps, timestamps, and proof overlays you have permission to remove.",
         },
         {
           href: "/bria-ad-delayer",

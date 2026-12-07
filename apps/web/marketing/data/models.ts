@@ -43,7 +43,7 @@ const rawModelPages = [
       },
       {
         title: "The signup grant also covers high quality",
-        body: "A low-quality still on this page costs 2 credits and a medium still costs 8 credits. High quality on these crops costs 24 to 30 credits. New accounts receive 100 free credits, which covers any of them.",
+        body: "A low-quality still on this page costs 2 credits and a medium still costs 8 credits. High quality on these crops costs 24 to 30 credits. The 100 free credits for new accounts cover any of them.",
       },
       {
         title: "Exact geometry belongs in another tool",
@@ -354,7 +354,7 @@ const rawModelPages = [
     practicalNotes: [
       {
         title: "Keep one image as the working file",
-        body: "Each pass feeds the previous result back in. Save a checkpoint every few rounds: untouched areas hold up far longer than in earlier Seedream versions, but no model is lossless forever.",
+        body: "Each pass feeds the previous result back in. Save a checkpoint every few rounds. Untouched areas hold up longer than in earlier Seedream versions, but they still drift over many passes.",
       },
       {
         title: "Write the facts, then proof them",
@@ -362,10 +362,10 @@ const rawModelPages = [
       },
       {
         title: "Name the script on each line",
-        body: "Dense Chinese and English copy is this model's strongest text case. That is not an automatic pass, and other scripts still need a line-by-line check.",
+        body: "Dense Chinese and English copy is this model's strongest text case. Proof it anyway, and check other scripts line by line.",
       },
       {
-        title: "Stills, not layers or alpha",
+        title: "Flat stills only",
         body: "This route returns one flat image. Native RGBA and layer splitting exist upstream, but Berryon has not opened them here, so plan a separate cutout or the Seedream 5.0 Pro layer tool.",
       },
     ],
@@ -376,7 +376,7 @@ const rawModelPages = [
         width: 1600,
         height: 900,
         aspectRatio: "16:9",
-        title: "A desk held together by light",
+        title: "A designer's desk in late-afternoon light",
         caption:
           "Wood grain, dust in the air, and a brass lamp keeping its highlights. Shot as a single 2K still, no reference images.",
         prompt:
@@ -521,7 +521,7 @@ const rawModelPages = [
   {
     slug: "kling-image-4-0",
     route: "/kling-image-4-0",
-    title: "Product detail, held together",
+    title: "Product detail kept intact",
     description:
       "Kling Image 4.0 is Kling's still-image model. The video line is separate. Berryon runs it at 2K or 4K with up to 10 reference images, one to four images per request, and the usual ratios including 21:9.",
     modelId: "kling-v4-image",
@@ -538,10 +538,10 @@ const rawModelPages = [
       },
       {
         title: "Set the ratio first",
-        body: "The model accepts a ratio or auto and takes no pixel dimensions. 21:9 is supported, which most still models drop.",
+        body: "The model accepts a ratio or auto and takes no pixel dimensions. 21:9 is supported.",
       },
       {
-        title: "Text is good, not proofed",
+        title: "Check every label at 100%",
         body: "Dense small text renders better than the previous Kling image line, but every label still needs a 100% check.",
       },
     ],

@@ -187,7 +187,7 @@ const sections: Record<string, RawExampleSection> = {
   "photo-to-cartoon": {
     eyebrow: { en: "PHOTO TO CARTOON EXAMPLES", "zh-CN": "照片转卡通示例" },
     title: {
-      en: "Three people, three scenes, three cartoon styles you can tell apart at a glance.",
+      en: "Three portraits in three cartoon styles you can tell apart at a glance.",
       "zh-CN": "三个真人、三个场景、三种一眼能分开的卡通风格。",
     },
     body: {

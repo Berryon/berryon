@@ -92,7 +92,7 @@ export const commercialToolPages: MarketingToolPage[] = [
       {
         question: "Can it restore severely torn photos with large missing sections?",
         answer:
-          "Small cracks, creases, and edge tears clean up reliably. When a large portion of a face or clothing is physically missing, treat the restored region as an approximation and review carefully before printing.",
+          "Small cracks, creases, and edge tears usually restore cleanly. When a large portion of a face or clothing is physically missing, treat the restored region as an approximation and review carefully before printing.",
       },
     ],
     seo: {

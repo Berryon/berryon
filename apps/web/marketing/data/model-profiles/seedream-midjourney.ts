@@ -16,7 +16,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
     ],
     copy: {
       en: {
-        headline: "Keep the subject. Rework the visual.",
+        headline: "Rework the scene around the same subject.",
         summary:
           "Seedream 4.5 focuses on reference fidelity, multi-image editing and readable design layouts. Explore product visuals, material changes and editorial posters.",
         capabilities: [
@@ -126,7 +126,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
       en: {
         headline: "Turn detailed instructions into visual structure.",
         summary:
-          "Seedream 5 Lite brings stronger visual reasoning and instruction following to image creation, from presentation layouts to annotated edits.",
+          "Seedream 5 Lite improves visual reasoning and instruction following for presentation layouts and annotated edits.",
         capabilities: [
           {
             title: "Detailed scene instructions",
@@ -232,7 +232,7 @@ export const seedreamMidjourneyProfiles: ModelProfile[] = [
     ],
     copy: {
       en: {
-        headline: "Design with detail, from layout to light.",
+        headline: "Dense information layouts with photographic materials.",
         summary:
           "Seedream 5 Pro focuses on dense information layouts, spatially guided edits and photographic materials, with multilingual image creation.",
         capabilities: [

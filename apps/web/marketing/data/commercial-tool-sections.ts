@@ -123,7 +123,7 @@ const photoRestorationEn: ToolPageStandardSections = {
   limits: [
     {
       title: "Missing facial regions are estimated",
-      body: "Surface creases and scratches clear well, but if a tear physically erased an eye or face, the reconstruction is an approximation.",
+      body: "Restoration removes surface creases and scratches, but if a tear physically erased an eye or face, the reconstruction is an approximation.",
     },
     {
       title: "Avoid glossy flash glare in phone captures",

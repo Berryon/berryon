@@ -106,7 +106,7 @@ export const utilityBrowserImageToolPages: readonly BrowserImageToolPage[] = [
       {
         question: "Does this create an ICO file?",
         answer:
-          "This first version exports common PNG icon sizes, which cover many modern web and app requirements.",
+          "No. This first version exports PNG icons only, at 16, 32, 48, 180, 192, and 512 px.",
       },
       {
         question: "Should the source be square?",
