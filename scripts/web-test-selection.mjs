@@ -11,6 +11,9 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+const localUrl = new URL("./ci-check.local.mjs", import.meta.url);
+const local = existsSync(localUrl) ? await import(localUrl.href) : {};
+
 export const WEB_ROOT = fileURLToPath(new URL("../apps/web/", import.meta.url));
 
 export const WEB_ROUTE_SMOKE_TESTS = Object.freeze([
@@ -25,6 +28,7 @@ export const WEB_I18N_TESTS = Object.freeze([
   "src/i18n/format.test.ts",
   "src/lib/api-i18n.test.ts",
   "src/lib/locale-preference.test.ts",
+  ...(local.webLocaleTests ?? []),
   "src/pages/login-translation.test.ts",
   "marketing/lib/i18n.test.ts",
   "marketing/data/localized-content.test.ts",

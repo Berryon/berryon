@@ -1,12 +1,16 @@
 /** biome-ignore-all lint/suspicious/noUndeclaredEnvVars: Runs directly in GitHub Actions, outside Turbo caching. */
 import { execFileSync } from "node:child_process";
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { relative } from "node:path";
 import { pathToFileURL } from "node:url";
+
+const localUrl = new URL("./ci-check.local.mjs", import.meta.url);
+const local = existsSync(localUrl) ? await import(localUrl.href) : {};
 
 export const packagePaths = [
   "packages/generation-core",
   "packages/shared",
+  ...(local.vitestPackages?.() ?? []),
   "apps/api",
   "apps/web",
   "apps/worker",
@@ -14,6 +18,7 @@ export const packagePaths = [
 
 const WEB_ARTIFACT_CHECKS = new Set([
   "scripts/check-domain-artifacts.ts",
+  ...(local.webArtifactChecks ?? []),
 ]);
 const WEB_ARTIFACT_SOURCES = new Set([
   "react-router.config.ts",
@@ -79,6 +84,7 @@ export function classifyChanges(files) {
       selected.add("apps/web");
     } else if (
       !isWebLintTool(file) &&
+      !local.ciOnlyFiles?.includes(file) &&
       !/^(?:\.github\/workflows\/[^/]+\.ya?ml|scripts\/(?:(?:ci-(?:scope|check)|web-test-selection|production-release|publish-production)(?:\.test)?\.(?:mjs|sh)|production-release-(?:cors|workflow)\.test\.mjs))$/.test(
         file,
       )
@@ -94,6 +100,8 @@ export function classifyChanges(files) {
     for (const [index, pkg] of manifests.entries()) {
       const deps = { ...pkg.dependencies, ...pkg.devDependencies };
       if (packagePaths[index] === "apps/worker") deps["@repo/api"] = "workspace:*";
+      for (const name of local.workspaceDependencies?.[packagePaths[index]] ?? [])
+        deps[name] = "workspace:*";
       if (
         manifests.some(
           (dependency, depIndex) =>

@@ -23,11 +23,7 @@ WORKDIR /app
 # Workspace manifests first so the dependency layer survives source changes.
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY patches ./patches
-COPY packages/shared/package.json ./packages/shared/
-COPY packages/generation-core/package.json ./packages/generation-core/
-COPY apps/api/package.json ./apps/api/
-COPY apps/web/package.json ./apps/web/
-COPY apps/worker/package.json ./apps/worker/
+COPY --parents packages/*/package.json apps/*/package.json ./
 
 # Only the API and its workspace dependencies; sharp builds from prebuilt binaries.
 RUN pnpm install --frozen-lockfile --filter "@repo/api..."

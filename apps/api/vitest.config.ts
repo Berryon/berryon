@@ -2,6 +2,8 @@ import path from "node:path";
 import dotenv from "dotenv";
 import { defineConfig } from "vitest/config";
 
+import { workspace } from "./src/test/workspace-config";
+
 // Load .env from current directory (apps/api/.env) before config is read
 dotenv.config({ path: path.resolve(__dirname, ".env") });
 
@@ -116,6 +118,8 @@ unitTests.push("src/routes/marketing-tools/age-filter-prompts.test.ts");
 unitTests.push("src/routes/marketing-tools/marketing-tool-policy.test.ts");
 unitTests.push("src/routes/marketing-tools/kling-long-image-request.test.ts");
 
+unitTests.push("src/test/workspace-config.test.ts", ...(workspace.unitTests ?? []));
+
 const rollbackTests = ["src/routes/agent/reference-cards.test.ts"];
 
 const workers = Number(process.env.API_TEST_WORKERS || 4);
@@ -151,8 +155,8 @@ export default defineConfig({
         extends: true,
         test: {
           name: "database",
-          include: ["src/**/*.test.ts"],
-          exclude: [...unitTests, ...rollbackTests],
+          include: ["src/**/*.test.ts", ...(workspace.databaseIncludes ?? [])],
+          exclude: [...unitTests, ...rollbackTests, ...(workspace.databaseExcludes ?? [])],
           globalSetup: ["./src/test/database-global-setup.ts"],
           sequence: { setupFiles: "list" },
           setupFiles: [databaseSetup, "./src/test/setup.ts"],
