@@ -85,7 +85,7 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
       description:
         "Upload one photo to this dreamcore AI image generator. The subject stays recognizable while the scene and light turn dreamlike.",
       difference: [
-        "Is this just a blur or pastel filter?",
+        "Is this a blur or pastel filter?",
         "No. Your photo is re-rendered as a faded 1970s–80s film print in soft pastel tones, and one impossible element is added and lit like part of the scene: a low moon, a cloud indoors, a ladder into the sky, or still water filling a room.",
       ],
       output: [
@@ -115,7 +115,7 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
     "ai-christmas-photo": {
       title: "AI Christmas Photo Generator",
       description:
-        "Upload one photo and turn it into a warm Christmas portrait — decorated tree, warm string lights, a snowy window — while keeping the same recognizable face.",
+        "Upload one photo and turn it into a warm Christmas portrait with a decorated tree, warm string lights, and a snowy window, keeping the same recognizable face.",
       difference: [
         "Is this a sticker or a filter?",
         "No. The tool rebuilds the scene around the person you uploaded: a decorated tree, warm string lights, and a snowy window, while keeping the same face, pose, and crop. Nothing is pasted on top of the photo.",
@@ -134,7 +134,7 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
       seoDescription:
         "Upload one selfie for the candy cane Christmas photoshoot look: red-and-white striped studio, giant candy canes, and a holiday outfit with your same face.",
       description:
-        "Upload one photo and get a glam candy cane Christmas studio portrait — red-and-white stripes, giant peppermint canes, a holiday outfit — with the same recognizable face.",
+        "Upload one photo and get a glam candy cane Christmas studio portrait with red-and-white stripes, giant peppermint canes, and a holiday outfit, keeping the same recognizable face.",
       difference: [
         "How is this different from the Christmas photo tool?",
         "The Christmas photo tool keeps a cozy living-room look. This one builds a styled studio shoot instead: a striped red-and-white set, oversized candy canes and an editorial holiday outfit, the look people post as a candy cane photoshoot.",
@@ -195,7 +195,7 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
         "AI 圣诞照片生成器：上传一张日常人像，围绕同一张脸与姿态重建圣诞树、暖色灯串与落雪窗景的节日肖像，保留自然面部特征，无需写提示词即可在线生成。",
       difference: [
         "这是贴纸或滤镜吗？",
-        "不是。工具会围绕你上传的人重新构建场景：装饰好的圣诞树、暖色灯串和落雪的窗户，同时保留同一张脸、姿态和构图，而不是在照片上贴素材。",
+        "不是。工具会围绕你上传的人重新构建场景：装饰好的圣诞树、暖色灯串和落雪的窗户，同时保留同一张脸、姿态和构图，不在照片上贴素材。",
       ],
       output: [
         "脸会保持不变吗？",
@@ -282,7 +282,7 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
         "写真を1枚アップロードすると、飾られたツリー、暖かなライト、雪の窓があるクリスマス肖像に加工します。顔立ちは見分けられるまま、プロンプトは要りません。",
       difference: [
         "ステッカーやフィルターですか？",
-        "いいえ。アップロードした人物を中心に、飾られたツリー、暖かなライト、雪の窓がある場面を作り直します。写真の上に素材を貼るのではなく、同じ顔、ポーズ、構図を保ちます。",
+        "いいえ。アップロードした人物を中心に、飾られたツリー、暖かなライト、雪の窓がある場面を作り直します。同じ顔、ポーズ、構図を保ち、写真の上に素材を貼ることはしません。",
       ],
       output: [
         "顔はそのまま残りますか？",
@@ -367,7 +367,7 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
         "사진 한 장을 올리면 장식한 트리, 따뜻한 조명, 눈 내린 창가가 있는 크리스마스 인물 사진으로 바꿉니다. 알아볼 수 있는 얼굴은 유지하며 프롬프트는 필요 없어요.",
       difference: [
         "스티커나 필터인가요?",
-        "아니요. 업로드한 인물을 중심으로 장식한 트리, 따뜻한 조명, 눈 내린 창가 장면을 다시 만듭니다. 사진 위에 소재를 붙이는 방식이 아니라 같은 얼굴, 자세, 구도를 유지합니다.",
+        "아니요. 업로드한 인물을 중심으로 장식한 트리, 따뜻한 조명, 눈 내린 창가 장면을 다시 만듭니다. 같은 얼굴, 자세, 구도를 유지하며 사진 위에 소재를 붙이지 않습니다.",
       ],
       output: [
         "얼굴이 그대로 유지되나요?",

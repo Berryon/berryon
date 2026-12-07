@@ -33,7 +33,7 @@ export const ageFilterSections: Record<MarketingLocale, ToolPageStandardSections
     ],
     limits: [
       {
-        title: "Creative, not predictive",
+        title: "Creative edits only",
         body: "An age edit is not a reliable forecast, identification tool, or forensic reconstruction.",
       },
       {
@@ -64,7 +64,7 @@ export const ageFilterSections: Record<MarketingLocale, ToolPageStandardSections
       },
     ],
     limits: [
-      { title: "创意编辑不是预测", body: "年龄变化图不能当成可靠的未来预测、身份鉴定或法医复原。" },
+      { title: "仅为创意编辑", body: "年龄变化图不能当成可靠的未来预测、身份鉴定或法医复原。" },
       {
         title: "细节可能漂移",
         body: "发型、五官比例、衣服和场景可能改变；重要细节需重试或调整提示词。",
@@ -100,7 +100,7 @@ export const ageFilterSections: Record<MarketingLocale, ToolPageStandardSections
     ],
     limits: [
       {
-        title: "予測ではなく創作",
+        title: "創作としての編集",
         body: "年齢編集は将来の予測、本人確認、法医学的復元には使えません。",
       },
       {
@@ -138,7 +138,7 @@ export const ageFilterSections: Record<MarketingLocale, ToolPageStandardSections
     ],
     limits: [
       {
-        title: "예측이 아닌 창작",
+        title: "창작용 편집",
         body: "나이 변화 이미지는 미래 예측, 신원 확인, 법의학적 복원이 아닙니다.",
       },
       {

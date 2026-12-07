@@ -16,7 +16,7 @@ export const commercialToolPages: MarketingToolPage[] = [
       {
         question: "Will AI product photography keep my packaging text and logo accurate?",
         answer:
-          "The default studio instruction locks your product's exact geometry, colors, and printed label typography while rebuilding only the surface, lighting, and backdrop. Always inspect small ingredient lines and SKU numbers before publishing to a storefront.",
+          "The default studio instruction locks your product's exact geometry, colors, and printed label typography while rebuilding only the surface, lighting, and backdrop. Inspect small ingredient lines and SKU numbers before publishing to a storefront.",
       },
       {
         question:
@@ -72,7 +72,7 @@ export const commercialToolPages: MarketingToolPage[] = [
       {
         question: "Will restoration change my family member's face?",
         answer:
-          "The default restoration prompt explicitly forbids beautification or inventing new features. On heavily torn or missing facial areas, the model still has to estimate missing pixels—always compare the restored face closely with your original print.",
+          "The default restoration prompt explicitly forbids beautification or inventing new features. On heavily torn or missing facial areas, the model still has to estimate missing pixels. Compare the restored face with your original print.",
       },
       {
         question: "Can I animate my restored photo into a short video afterward?",
@@ -87,7 +87,7 @@ export const commercialToolPages: MarketingToolPage[] = [
       {
         question: "Do I need an account or credits?",
         answer:
-          "Local upload preview is free. Running AI restoration requires sign-in and Berryon credits, with the credit estimate shown clearly before generation.",
+          "Local upload preview is free. Running AI restoration requires sign-in and Berryon credits, and the credit estimate appears before you generate.",
       },
       {
         question: "Can it restore severely torn photos with large missing sections?",

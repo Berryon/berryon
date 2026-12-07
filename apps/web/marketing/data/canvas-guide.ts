@@ -86,7 +86,7 @@ export const canvasGuide = {
   },
   hero: {
     eyebrow: "Berryon · 画布功能指南",
-    title: "一张图，不只生成一次。",
+    title: "一张图，可以反复修改。",
     lead: "我们用一个真实项目，把构思、变化和交付留在同一张画布上。下面每一步，都来自 Berryon 的实际操作与输出。",
     primaryImage: {
       src: "/guides/canvas/reframe-output.webp",
@@ -163,7 +163,7 @@ export const canvasGuide = {
       id: "remix",
       number: "02",
       eyebrow: "Remix",
-      title: "不从头来，沿着好作品继续走。",
+      title: "在已有作品上继续改。",
       lead: "选中已经生成的作品，Remix 会继承原任务与参考图。我们保留产品与构图，把整组视觉转向蓝色月光。",
       useCase: "适合一个方向已经成立，只想继续换氛围、材质或艺术方向。",
       location: "选中生成作品，在浮动工具栏点击 Remix。",
@@ -247,8 +247,8 @@ export const canvasGuide = {
       id: "remove-background",
       number: "03",
       eyebrow: "Remove background",
-      title: "把成片，变成交付素材。",
-      lead: "去除背景不是去掉边框。它会把主体从画面里提取出来，保留透明通道，方便继续做商品页、海报或版式。",
+      title: "把成片做成交付素材。",
+      lead: "去除背景会把主体从画面里提取出来，保留透明通道，方便继续做商品页、海报或版式。",
       useCase: "适合把已生成的完整场景，转成可叠加到其他设计里的透明素材。",
       location: "选中图片，在顶部浮动工具栏点击「移除背景」。",
       evidence: {
@@ -317,7 +317,7 @@ export const canvasGuide = {
       id: "reframe",
       number: "04",
       eyebrow: "Reframe",
-      title: "构图不够宽，就把画面向外长。",
+      title: "构图不够宽，就把画面向外扩。",
       lead: "我们把方形月光广告扩展到 3:2。Berryon 保留中央产品，并为左右空间补出连续的水面、光线与环境。",
       useCase: "适合把一张已经满意的主视觉，适配横幅、封面和不同渠道比例。",
       location: "选中图片，在顶部浮动工具栏点击「扩图」，然后选择目标比例。",
@@ -351,7 +351,7 @@ export const canvasGuide = {
             eyebrow: "找到入口",
             title: "选中成片，点击顶部的「扩图」。",
             description:
-              "Reframe 在产品里对应「扩图」入口，它与裁剪不同，会为画面之外补出新的内容。",
+              "Reframe 在产品里对应「扩图」入口，裁剪会去掉画面，扩图会为画面之外补出新内容。",
             callout: "入口 · 扩图",
             image: {
               src: "/guides/canvas/reframe-entry.webp",
@@ -379,7 +379,7 @@ export const canvasGuide = {
           {
             number: "03",
             eyebrow: "查看结果",
-            title: "生成更宽的画面，而不是拉伸原图。",
+            title: "生成更宽的画面，原图不被拉伸。",
             description:
               "中央产品保持不变，左右延展出连续的水面、月光与环境，得到可以直接用于横幅的 3:2 构图。",
             callout: "结果 · 3:2 横版构图",
@@ -404,7 +404,7 @@ export const canvasGuide = {
       id: "split-layers",
       number: "05",
       eyebrow: "Split Layers",
-      title: "先拆开，才有机会单独调整。",
+      title: "拆成图层后，可以单独调整。",
       lead: "分图层会尝试把一张完成图拆成可移动的图层。它仍是 Beta：拆分边缘与图层语义还会继续改进，但已经能帮助你开始局部重组。",
       useCase: "适合需要把产品、光影或背景分开摆放，再继续实验版式的场景。",
       location: "选中图片，在顶部浮动工具栏点击「拆分图层」。",
@@ -476,7 +476,7 @@ export const canvasGuide = {
   ] satisfies readonly CanvasGuideSection[],
   cta: {
     eyebrow: "现在轮到你的画布",
-    title: "从一张素材开始，沿着作品继续走。",
+    title: "从一张素材开始，在画布上继续修改。",
     label: "打开 Berryon 画布",
   },
 } as const satisfies CanvasGuide;

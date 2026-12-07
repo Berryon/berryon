@@ -496,7 +496,7 @@ const rawModelPages = [
           "1K and 2K, one image per request, up to 10 reference images, and the ratios 1:1, 3:2, 2:3, 3:4, 4:3, 9:16, 16:9, and 21:9. Sign in; each run uses credits.",
       },
       {
-        question: "Do I really get 100 rounds of editing?",
+        question: "Do I get 100 rounds of editing?",
         answer:
           "That figure is ByteDance's own evaluation of repeated edits on one image. Berryon sends each pass as its own run, so you re-attach the last result yourself. Proof each round before you rely on it.",
       },
@@ -523,7 +523,7 @@ const rawModelPages = [
     route: "/kling-image-4-0",
     title: "Product detail, held together",
     description:
-      "Kling Image 4.0 is Kling's still-image model, not its video line. Berryon runs it at 2K or 4K with up to 10 reference images, one to four images per request, and the usual ratios including 21:9.",
+      "Kling Image 4.0 is Kling's still-image model. The video line is separate. Berryon runs it at 2K or 4K with up to 10 reference images, one to four images per request, and the usual ratios including 21:9.",
     modelId: "kling-v4-image",
     bestFor: [
       "Product and packaging detail",
@@ -533,12 +533,12 @@ const rawModelPages = [
     ],
     practicalNotes: [
       {
-        title: "Give it references, not adjectives",
+        title: "Name your references",
         body: "Up to 10 images can guide a run. Naming each reference in the prompt (subject, pack, texture) beats describing it from scratch.",
       },
       {
         title: "Set the ratio first",
-        body: "The model accepts a ratio or auto, never pixel dimensions. 21:9 is supported, which most still models drop.",
+        body: "The model accepts a ratio or auto and takes no pixel dimensions. 21:9 is supported, which most still models drop.",
       },
       {
         title: "Text is good, not proofed",
@@ -664,7 +664,7 @@ const rawModelPages = [
         body: "Image-to-video results are easier to judge when the source frame already has the subject, crop, lighting, and composition you want to preserve.",
       },
       {
-        title: "Describe motion, not only style",
+        title: "Describe the motion as well as the style",
         body: "Useful prompts name the camera move, pacing, subject behavior, parallax, final hold, and what must not drift between frames.",
       },
       {

@@ -136,7 +136,7 @@ export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
       proofEyebrow: "BATCH CROP PROOF",
       proofTitle: "Three originals, one ratio per batch",
       proofNote:
-        "These comparison layouts pair three original photos with PNG files downloaded from this browser cropper using center positioning. The images were arranged for comparison. Cropping runs on your device without signup, upload, or credits; Download all starts separate file downloads, not a ZIP.",
+        "These comparison layouts pair three original photos with PNG files downloaded from this browser cropper using center positioning. The images were arranged for comparison. Cropping runs on your device without signup, upload, or credits; Download all starts separate file downloads and does not create a ZIP.",
     },
     related: ["image-resizer", "image-compressor", "split-image"],
   },
@@ -152,7 +152,7 @@ export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
     seo: {
       title: "Free Image Converter | Convert PNG, JPG, and WebP Locally",
       description:
-        "Convert PNG, JPG, and WebP images directly in your browser with batch export and quality control. 100% local processing—no upload, no signup, no credits.",
+        "Convert PNG, JPG, and WebP images directly in your browser with batch export and quality control. Processing is 100% local, with no upload, signup, or credits.",
     },
     inputHint: "Upload one or more browser-readable images and choose the output format.",
     primaryAction: "Convert images",

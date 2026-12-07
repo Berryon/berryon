@@ -78,7 +78,7 @@ export const nanoBanana21Profile: ModelProfile = {
             "This page generates from text. Open the Berryon canvas for reference-guided editing with up to fourteen images. Output size and reference count affect the credit quote shown before generation.",
         },
         {
-          question: "Is generated text always accurate?",
+          question: "Can I publish generated text without checking it?",
           answer:
             "No. Review every word and spacing, especially small text, before publishing. A short quoted headline and clear hierarchy make the brief easier to inspect.",
         },

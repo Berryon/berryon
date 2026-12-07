@@ -166,10 +166,10 @@ export const imageToPromptCopy: Record<MarketingLocale, ImageToPromptCopy> = {
     remixLabel: "Controlled remix",
     seoDescription:
       "Analyze an image into structured visual observations and an editable AI image prompt draft. Separate visible facts from style cues, then remix in Canvas.",
-    seoTitle: "Image to Prompt — Analyze an Image into an Editable Prompt | Berryon",
+    seoTitle: "Image to Prompt: Analyze an Image into an Editable Prompt | Berryon",
     subtitle: "Image analysis for creative direction",
     sourceLabel: "Source",
-    title: "Image to prompt, with the uncertainty left visible.",
+    title: "Image to prompt, with inferred details labeled.",
     upload: "Upload image",
     uploadHint: "PNG, JPG, or WebP · up to 20 MB",
     uploadRequired: "Upload an image before starting analysis.",
@@ -346,7 +346,7 @@ export const imageToPromptCopy: Record<MarketingLocale, ImageToPromptCopy> = {
     remixLabel: "制御したリミックス",
     seoDescription:
       "画像から AI プロンプトを自動分析・生成。被写体や構図、光など見える事実とスタイル推定を分けて整理し、編集可能なプロンプト下書きを Canvas で活用できます。",
-    seoTitle: "Image to Prompt — 画像を編集可能なプロンプトに分析 | Berryon",
+    seoTitle: "Image to Prompt: 画像を編集可能なプロンプトに分析 | Berryon",
     subtitle: "クリエイティブディレクションのための画像分析",
     sourceLabel: "元画像",
     title: "画像からプロンプトへ。不確かさも見えるままに。",
@@ -441,7 +441,7 @@ export const imageToPromptCopy: Record<MarketingLocale, ImageToPromptCopy> = {
     remixLabel: "제어된 리믹스",
     seoDescription:
       "이미지를 분석해 편집 가능한 시각 관찰 항목과 재사용 가능한 AI 이미지 프롬프트 초안을 만듭니다. 구도·조명·스타일 단서를 정리해 Canvas에서 바로 활용하세요.",
-    seoTitle: "Image to Prompt — 이미지를 편집 가능한 프롬프트로 분석 | Berryon",
+    seoTitle: "Image to Prompt: 이미지를 편집 가능한 프롬프트로 분석 | Berryon",
     subtitle: "크리에이티브 디렉션을 위한 이미지 분석",
     sourceLabel: "원본",
     title: "이미지를 프롬프트로, 불확실성은 그대로 보이게.",
