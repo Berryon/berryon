@@ -130,6 +130,34 @@ export async function workerUrl(project: string, poolId: string, digest: string)
   return urlFor(name);
 }
 
+/**
+ * Provision worker databases 1..count once in globalSetup so individual test files never open
+ * an admin connection or contend on the template advisory lock during execution.
+ */
+export async function prepareWorkerUrls(
+  project: string,
+  count: number,
+  digest: string,
+): Promise<Record<string, string>> {
+  const urls: Record<string, string> = {};
+  await withTemplateLock(async (admin) => {
+    if ((await describeDb(admin, template))?.fingerprint !== digest)
+      throw new Error("Test schema changed during this run");
+    for (let id = 1; id <= count; id += 1) {
+      const poolId = String(id);
+      const name = workerDatabaseName(prefix, project, poolId);
+      const existing = await describeDb(admin, name);
+      if (existing?.fingerprint !== digest) {
+        if (existing) await admin`DROP DATABASE ${admin(name)}`;
+        await admin`CREATE DATABASE ${admin(name)} TEMPLATE ${admin(template)}`;
+        await stamp(admin, name, digest);
+      }
+      urls[poolId] = urlFor(name);
+    }
+  });
+  return urls;
+}
+
 export async function cleanWorktreeDatabases() {
   if (container) throw new Error("Cleanup is for local worktrees");
   const admin = adminConnection();

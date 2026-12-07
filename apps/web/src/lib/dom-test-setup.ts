@@ -43,11 +43,24 @@ export interface DomTestEnvironment {
   restore: () => void;
 }
 
+let sharedEnv: DomTestEnvironment | null = null;
+let sharedRefs = 0;
+
 /**
  * Installs happy-dom globals for a DOM test file. Call `restore` from an `after` hook so a future
  * runner without per-file isolation cannot leak the fake DOM into other test files.
  */
 export function installDomTestGlobals(): DomTestEnvironment {
+  if (process.env.BERRYON_SHARED_DOM === "1" && sharedEnv) {
+    sharedRefs += 1;
+    return {
+      window: sharedEnv.window,
+      restore: () => {
+        sharedEnv?.window.document.body?.replaceChildren();
+        sharedRefs = Math.max(0, sharedRefs - 1);
+      },
+    };
+  }
   const window = new Window({ url: "http://localhost" });
   // happy-dom does not implement matchMedia; components that read reduced-motion queries need a
   // stable "no preference" stub so their layout effects can run under node:test.
@@ -102,9 +115,14 @@ export function installDomTestGlobals(): DomTestEnvironment {
       set(key, value);
   }
 
-  return {
+  const env: DomTestEnvironment = {
     window,
     restore: () => {
+      if (process.env.BERRYON_SHARED_DOM === "1") {
+        window.document.body?.replaceChildren();
+        sharedRefs = Math.max(0, sharedRefs - 1);
+        return;
+      }
       for (const [key, descriptor] of previous) {
         if (descriptor) Object.defineProperty(globalThis, key, descriptor);
         else delete globals[key];
@@ -112,4 +130,9 @@ export function installDomTestGlobals(): DomTestEnvironment {
       window.close();
     },
   };
+  if (process.env.BERRYON_SHARED_DOM === "1") {
+    sharedEnv = env;
+    sharedRefs = 1;
+  }
+  return env;
 }

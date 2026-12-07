@@ -1,0 +1,28 @@
+name: Notify downstream Cloud sync
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Trigger Howell5/berryon-cloud upstream sync
+        env:
+          TOKEN: ${{ secrets.CLOUD_SYNC_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "${TOKEN:-}" ]; then
+            echo "CLOUD_SYNC_DISPATCH_TOKEN is not configured; skipping instant dispatch (daily cron will sync)."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error \
+            -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/repos/Howell5/berryon-cloud/dispatches \
+            -d '{"event_type":"upstream-main-pushed"}'
