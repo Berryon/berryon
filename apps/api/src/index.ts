@@ -41,6 +41,7 @@ import feedbackRoute from "./routes/feedback";
 import flowTemplatesRoute from "./routes/flow-templates";
 import generationClearanceRoute from "./routes/generation-clearance";
 import generationTasksRoute from "./routes/generation-tasks";
+import { internalMediaRoute } from "./routes/internal-media";
 import marketingToolsRoute from "./routes/marketing-tools";
 import moodboardsRoute from "./routes/moodboards";
 import ordersRoute from "./routes/orders";
@@ -121,6 +122,12 @@ baseApp.onError((err, c) => {
 });
 
 baseApp.use("*", requestLogging());
+
+// Internal generation-runtime media processing endpoints. Mounted before global IP rate
+// limiting and response compression so Cloudflare Worker egress is never throttled by shared IP
+// and binary JPEG previews preserve exact Content-Length headers. Protected by constant-time
+// GENERATION_RUNTIME_SERVICE_TOKEN bearer auth.
+baseApp.route("/internal/media", internalMediaRoute);
 
 // Global IP rate limit — first line of defense against floods on any path.
 // Unauthenticated and authenticated traffic both pass through this.

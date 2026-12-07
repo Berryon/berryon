@@ -92,11 +92,7 @@ test("Vertex AI, JSON repair, and package boundary checks catch forbidden import
   writeFixture(root, "apps/api/src/b.ts", 'import { jsonrepair } from "jsonrepair";');
   writeFixture(root, "packages/generation-core/src/c.ts", 'import fs from "node:fs";');
   writeFixture(root, "packages/shared/src/d.ts", 'import React from "react";');
-  writeFixture(
-    root,
-    "apps/media-processor/src/container/image-processing.ts",
-    'import { readR2 } from "../lib/r2";',
-  );
+  writeFixture(root, "apps/api/src/lib/image-processing.ts", 'import { readR2 } from "../lib/r2";');
   assert.equal(checkNoVertexAi(root).length, 1);
   assert.equal(checkNoJsonRepair(root).length, 1);
   assert.equal(checkGenerationCorePurity(root).length, 1);

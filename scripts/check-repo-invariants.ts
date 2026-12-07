@@ -360,9 +360,9 @@ export function checkSharedBoundary(root: string): InvariantViolation[] {
   return violations;
 }
 
-/** 9. `@repo/media-processor/image-processing` must remain storage/task/Worker-free. */
+/** 9. `apps/api/src/lib/image-processing.ts` must remain storage/task/Worker-free. */
 export function checkMediaProcessorImageBoundary(root: string): InvariantViolation[] {
-  const target = "apps/media-processor/src/container/image-processing.ts";
+  const target = "apps/api/src/lib/image-processing.ts";
   if (!existsSync(join(root, target))) return [];
   const code = stripComments(readRel(root, target));
   const forbidden =
@@ -386,7 +386,6 @@ export function checkPortlessDevScripts(root: string): InvariantViolation[] {
     "apps/api/package.json",
     "apps/web/package.json",
     "apps/generation-runtime/package.json",
-    "apps/media-processor/package.json",
   ]) {
     if (!existsSync(join(root, pkgPath))) continue;
     const pkg = JSON.parse(readRel(root, pkgPath)) as { scripts?: { dev?: string } };
@@ -720,7 +719,6 @@ export function checkZhCreditsTerminology(root: string): InvariantViolation[] {
 const FOCUSED_TEST_ROOTS = [
   "apps/api/src/",
   "apps/generation-runtime/src/",
-  "apps/media-processor/src/",
   "apps/worker/src/",
   "packages/generation-core/src/",
   "packages/shared/src/",

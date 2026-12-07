@@ -153,17 +153,22 @@ export interface UploadOptions {
   metadata?: Record<string, string>;
   cacheControl?: string;
   onlyIfAbsent?: boolean;
+  /** Optional lowercase hex SHA-256 digest forwarded to R2 as ChecksumSHA256. */
+  sha256Hex?: string;
 }
 
 export interface UploadResult {
   key: string;
   url: string;
   size: number;
+  created?: boolean;
 }
 
 export interface R2HeadObjectResult {
   size: number;
   metadata?: Record<string, string>;
+  contentType?: string;
+  etag?: string;
 }
 
 const IMMUTABLE_MEDIA_CACHE_CONTROL = "public, max-age=31536000, immutable";
@@ -190,13 +195,18 @@ export async function uploadToR2(options: UploadOptions): Promise<UploadResult> 
     Metadata: options.metadata,
     ...(cacheControl ? { CacheControl: cacheControl } : {}),
     ...(options.onlyIfAbsent ? { IfNoneMatch: "*" } : {}),
+    ...(options.sha256Hex
+      ? { ChecksumSHA256: Buffer.from(options.sha256Hex, "hex").toString("base64") }
+      : {}),
   });
 
+  let created = true;
   try {
     await client.send(command);
   } catch (error) {
     const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
     if (!options.onlyIfAbsent || status !== 412) throw error;
+    created = false;
   }
 
   const url = getPublicUrl(options.key);
@@ -205,6 +215,7 @@ export async function uploadToR2(options: UploadOptions): Promise<UploadResult> 
     key: options.key,
     url,
     size: options.data.length,
+    created,
   };
 }
 
@@ -356,6 +367,8 @@ export async function headR2Object(key: string): Promise<R2HeadObjectResult | nu
     return {
       size: Number(result.ContentLength ?? 0),
       ...(result.Metadata ? { metadata: result.Metadata } : {}),
+      ...(result.ContentType ? { contentType: result.ContentType } : {}),
+      ...(result.ETag ? { etag: result.ETag } : {}),
     };
   } catch (err: unknown) {
     // Primary: typed SDK error for HeadObject on a missing key.
