@@ -34,7 +34,7 @@ export const briaAdDelayerCopy: Record<MarketingLocale, BriaCopy> = {
     description:
       "Split a flattened ad into image, text, and design layers with Bria AD Delayer. Inspect layers, edit detected text, and reuse the result in Berryon.",
     eyebrow: "BRIA AD DELAYER · AD CREATIVE EDITING",
-    title: "Give a finished ad its working parts back.",
+    title: "Split a finished ad back into editable layers.",
     cta: "Separate an ad with Bria",
     categoryLink: "Open Image Layer Separator",
     compareTitle: "Choose the model for the next edit.",

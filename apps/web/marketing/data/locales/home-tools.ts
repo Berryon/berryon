@@ -32,10 +32,10 @@ export const homeToolsCopy = {
   en: {
     eyebrow: "TOOLS",
     title: "Turn finished images back into working material.",
-    body: "Berryon tools are focused entry points into real creative jobs. Extract layers, redraw a photo into a clumsy doodle, reduce it to cut paper, or explore a new visual style.",
+    body: "Each Berryon tool starts one job: extract layers, redraw a photo into a clumsy doodle, reduce it to cut paper, or explore a new visual style.",
     featured: {
       eyebrow: "FEATURED · AI IMAGE LAYER SEPARATOR",
-      title: "One desk flat lay. A real editable layer stack.",
+      title: "One desk flat lay, split into eight editable layers.",
       body: "This published example is a workspace photo: laptop, open notebook, rangefinder, coffee. Layerize splits it into eight transparent PNGs you can move, replace, or export without reshooting the desk.",
       cta: "Try the image layer separator",
       originalLabel: "ORIGINAL",
@@ -82,12 +82,12 @@ export const homeToolsCopy = {
       {
         label: "Clumsy Scribble Generator",
         href: "/clumsy-scribble-generator",
-        body: "Turn a photo into a charmingly clumsy doodle.",
+        body: "Redraw a photo as a deliberately clumsy doodle.",
       },
       {
         label: "Cut Paper Collage Maker",
         href: "/cut-paper-collage-maker",
-        body: "A few paper shapes. A whole new picture.",
+        body: "Rebuild a photo from a few paper shapes.",
       },
       {
         label: "Photo to Illustration",
@@ -97,7 +97,7 @@ export const homeToolsCopy = {
       {
         label: "Photo to Oil Painting",
         href: "/photo-to-oil-painting",
-        body: "Turn your photo into rich, visible brushwork.",
+        body: "Turn your photo into thick, visible brushwork.",
       },
       {
         label: "AI Woodcut Generator",

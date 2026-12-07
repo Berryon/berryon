@@ -11,11 +11,11 @@ const en = {
   seoTitle: "Free Before and After Picture Generator | Berryon",
   description:
     "Put two photos side by side or stack them vertically. Add your own labels and download one comparison image, free, right in your browser.",
-  shortDescription: "Two photos. One clear comparison. Free PNG or JPG export.",
+  shortDescription: "Combine two photos into one comparison image. Free PNG or JPG export.",
   eyebrow: "FREE · LOCAL IMAGE TOOL",
   start: "Make a comparison",
   tryExample: "Try these photos",
-  exampleTitle: "A little order. A visible difference.",
+  exampleTitle: "The same desk, before and after tidying.",
   exampleNote:
     "AI-created sample photos of a music desk, shown before and after tidying. This tool arranges existing photos; it does not edit their contents.",
   beforeAlt:

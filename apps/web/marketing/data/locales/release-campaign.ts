@@ -6,7 +6,7 @@ export const releaseCampaignLaunchCopy = {
     newLabel: "NEW",
     announcement: "Seedream 5.5",
     learn: "Explore",
-    title: "Edit the same image, a hundred times.",
+    title: "Edit the same image, round after round.",
     description:
       "Seedream 5.5 holds untouched areas in place between rounds, sets dense small text more accurately, and renders skin and light more like a photograph.",
     action: "Open Seedream 5.5",

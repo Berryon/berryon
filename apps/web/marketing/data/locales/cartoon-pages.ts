@@ -4,7 +4,7 @@ export const sectionCopy = {
   en: {
     examples: "STYLE EXAMPLES",
     how: "HOW IT WORKS",
-    howTitle: "One photo. One clear direction.",
+    howTitle: "One photo, one fixed style.",
     result: "RESULT",
     rule: "STYLE RULE",
   },
@@ -40,7 +40,7 @@ export const hubCopy = {
     title: "Choose the kind of cartoon you want.",
     body: "Anime, Western comic art, and claymation do not belong in one preset menu. Each direction now has its own examples, fixed treatment, and upload tool.",
     cardCta: "Open tool",
-    note: "Three distinct styles. You upload a photo and write no prompt.",
+    note: "Three distinct styles. Upload a photo; there is no preset menu and no prompt to write.",
   },
   "zh-CN": {
     seoTitle: "照片转卡通 AI 风格 | 动漫、欧美漫画与黏土动画 | Berryon",

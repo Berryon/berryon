@@ -258,7 +258,7 @@ export const enSeedreamLayerizeCopy = {
     },
     {
       title: "Some inputs are rejected",
-      body: "Our safety-enabled tests also encountered provider validation failures on ordinary-looking images. Production UI needs a clear retry and fallback path.",
+      body: "Our safety-enabled tests also encountered provider validation failures on ordinary-looking images. If your image fails validation, try again or upload a different image.",
     },
     {
       title: "Fine details still need review",

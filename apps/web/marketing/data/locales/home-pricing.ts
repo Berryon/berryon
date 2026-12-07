@@ -23,7 +23,7 @@ type HomePricingCopy = {
 export const homePricingCopy: Record<MarketingLocale, HomePricingCopy> = {
   en: {
     heading: "Buy as you go, or subscribe to keep creating",
-    description: "Choose the way to pay that fits your creative rhythm.",
+    description: "Credit packs are permanent. Subscriptions add credits each month.",
     from: "From",
     creditPackTitle: "One-time credits",
     oneTime: "one-time payment",

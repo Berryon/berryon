@@ -2,11 +2,11 @@ import type { MarketingLocale } from "../../lib/i18n";
 
 export const logoGeneratorCopy = {
   en: {
-    headline: "Give your brand a character of its own.",
+    headline: "Design a logo from your brand name.",
     body: "Free to try. New accounts get 100 credits once. A square logo is 6 credits on GPT Image 2.5, or 8 on GPT Image 2. Make sculptural initials, playful lettering, or a symbol you remember, then keep editing the image in the canvas.",
     create: "Design my logo",
     explore: "Explore the styles",
-    gallery: "Different personalities. Different logos.",
+    gallery: "Eight brand personalities, eight logos.",
     galleryBody:
       "Eight original concept studies, generated with the models available in this tool. Choose a direction to start your own brand brief.",
     choose: "Choose this style",

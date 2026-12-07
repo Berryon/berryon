@@ -1,7 +1,7 @@
 import type { MarketingLocale } from "../../lib/i18n";
 
 const en = {
-  title: "One batch. Every platform.",
+  title: "Resize one batch for each platform.",
   shortTitle: "Social Media Image Resizer",
   seoTitle: "Free Social Media Image Resizer: Batch Resize & ZIP | Berryon",
   description:
@@ -46,7 +46,7 @@ const en = {
   enlarge: "Upscaled from a smaller original",
   source: "Platform guidance",
   presetNote:
-    "Practical Berryon presets, not a guarantee of reach. Platform crops, supported formats and multi-image layouts may differ. Check your publishing app before posting.",
+    "These are Berryon presets, and they make no promise about reach. Platform crops, supported formats and multi-image layouts may differ. Check your publishing app before posting.",
   portrait: "Portrait post",
   square: "Square post",
   landscape: "Landscape post",
@@ -57,7 +57,7 @@ const en = {
     "This batch is too large. Use up to 20 images, 100 MB total and 40 megapixels per image; reduce the batch if needed.",
   errorProcess: "Could not finish this batch. Try fewer or smaller images.",
   errorZip: "Could not create the ZIP. Try downloading one platform at a time.",
-  howTitle: "Prepare once. Publish where you want.",
+  howTitle: "Three steps from upload to ZIP.",
   how: [
     "Add images and include the ones you want to export.",
     "Choose platforms and one or more sizes per platform.",

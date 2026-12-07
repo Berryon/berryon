@@ -211,7 +211,7 @@ export const homeCanvasShowcaseCopy: Record<MarketingLocale, HomeCanvasShowcaseL
       {
         id: "lookbook",
         eyebrow: "Canvas Design Agent",
-        title: "Direct an Agent that sees your entire board",
+        title: "Direct an Agent that reads the cards you mention",
         body: "Mention any image card with @ inside chat. The Agent reads your selection, plans the shoot, and places consistent on-model lookbook shots right onto the canvas.",
         cta: "Open canvas with Agent",
         href: "/app",
@@ -316,7 +316,7 @@ export const homeCanvasShowcaseCopy: Record<MarketingLocale, HomeCanvasShowcaseL
     },
     finaleHeader: {
       eyebrow: "Live Infinite Board",
-      title: "Every draft, lookbook, and PNG layer stays live on one board.",
+      title: "Every draft, lookbook, and PNG layer stays on one board.",
       body: "Drag any card below to explore a full MONO visual design board, from prototype and reference swatches to multi-model picks, separated layers, and export-ready campaign visuals.",
       deliverablesCluster: "Final Visual Deliverables",
       deliverablesTitle: "Campaign Pack · 3:2 & 4× Ready",

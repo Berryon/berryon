@@ -22,11 +22,11 @@ export const componentCopy = {
     faq: {
       eyebrow: "FAQ",
       title: "Answers on credits, outputs, and privacy.",
-      body: "Clear notes on credits, outputs, privacy, and generation fit before your team opens the canvas.",
+      body: "Notes on credits, outputs, privacy, and model fit before your team opens the canvas.",
       chips: [
-        "Transparent credit usage",
-        "Production-minded workspace flow",
-        "Built for visual iteration",
+        "Credit cost shown before each run",
+        "Results stay on one canvas",
+        "Variants side by side",
       ],
     },
     homeGallery: {
@@ -104,7 +104,7 @@ export const componentCopy = {
     modelRail: {
       eyebrow: "Production layer 01",
       defaultTitle: "Model pages",
-      body: "Start with the output you need, then move through the right model lane without breaking the canvas. Every route keeps references, prompts, and next decisions in the same workspace.",
+      body: "Start with the output you need, then pick the model for it. Each route opens the same canvas, with references and prompts kept together.",
     },
     promptGrid: {
       view: "View",
@@ -235,7 +235,7 @@ export const componentCopy = {
         },
         canvasDepth: "Why canvas next",
         canvasDepthBody:
-          "The page proves one result. Canvas keeps the prompt, result, variants, and references together for deeper editing.",
+          "This page makes one result. The canvas keeps the prompt, result, variants, and references together for further editing.",
       },
       status: {
         ready: "Ready",

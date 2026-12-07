@@ -1,8 +1,8 @@
 export const enCostSavingsCopy = {
   costSavings: {
     eyebrow: "Production layer 02",
-    title: "Keep every run inside one production canvas.",
-    body: "Model choice is only useful when the comparison work stays visible. Berryon keeps product photos, infographics, ads, and video beside the references and final candidates they came from.",
+    title: "Keep every run on one canvas.",
+    body: "Compare models where you can see every result. Berryon keeps product photos, infographics, ads, and video beside the references and final candidates they came from.",
     beforeLabel: "BEFORE",
     beforeTitle: "Scattered access",
     beforeBody: "Separate subscriptions, exports, and context for each model test.",

@@ -186,7 +186,7 @@ const en = {
         "Yes. Brightness is treated as height. A flat-lit photo or a grayscale height map is the predictable input. Cast shadows, highlights, and printed color can become false bumps.",
     },
     {
-      question: "Will the result repeat without visible seams?",
+      question: "Will the result tile as a seamless texture?",
       answer:
         "Only if the source already tiles. This tool does not remove seams. Make a tile in the seamless texture generator, then convert that image here.",
     },

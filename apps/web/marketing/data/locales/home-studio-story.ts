@@ -202,7 +202,7 @@ export const homeStudioStoryCopy: Record<MarketingLocale, HomeStudioStoryLocaleC
       },
     ],
     canvasFinale: {
-      title: "Every draft, layer, and final cut stays live on one canvas.",
+      title: "Every draft, layer, and final cut stays on one canvas.",
       boardTitle: "MONO · Infinite Canvas",
       boardMeta: "15 asset nodes · drafts and finals side by side",
       dragHint: "Drag any card to rearrange",
@@ -231,10 +231,10 @@ export const homeStudioStoryCopy: Record<MarketingLocale, HomeStudioStoryLocaleC
         layerBook: { title: "02 Notebook", tag: "PNG" },
         tvcFinal: { title: "MONO · 15s Launch Film", tag: "SEEDANCE 2.0 · 16:9" },
       },
-      dockNote: "Freeform canvas · Every asset stays live",
+      dockNote: "Freeform canvas · Every asset in one place",
     },
     bentoEyebrow: "BEYOND MONO",
-    bentoTitle: "The same canvas works on any product.",
+    bentoTitle: "Use the same steps for other products.",
     bentoSubtitle:
       "Take the MONO workflow to any category: remix scenes, upscale 4×, cut out subjects, expand frames, and compare models.",
     faqEyebrow: "QUESTIONS",

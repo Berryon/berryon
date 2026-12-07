@@ -65,7 +65,7 @@ const en: Copy = {
   stillBody:
     "Use the six Seedream frames on /megastructure, or generate a matching frame on the canvas before you animate.",
   creditsNote:
-    "Generation needs a Berryon account and enough credits. Credits are reserved on submit and released if a run fails. This page does not invent free unlimited renders.",
+    "Generation needs a Berryon account and enough credits. Credits are reserved on submit and released if a run fails. Each render costs credits.",
   stepsTitle: "How do you ship a 5–15 second clip?",
   steps: [
     {
@@ -123,7 +123,7 @@ const en: Copy = {
     ["AI film shots", "/ai-film-generator"],
   ],
   deferredVideo:
-    "Hero video demos for this page are still to come, so the title and H1 lead with video. Generate clips now on Seedance 2.5 or Kling 3.0. The stills below are poster frames.",
+    "Video demos for this page are not published yet. Generate clips now on Seedance 2.5 or Kling 3.0. The stills below are poster frames.",
 };
 
 const zh: Copy = {
