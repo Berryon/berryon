@@ -10,7 +10,7 @@ This update makes the path from a visual idea to editable work easier to enter a
 
 **Start with a Skill.** Home now puts proven visual effects in reach. Choose a direction, attach a ready reference photo, and send the request through Agent; the selected Skill stays with the message and the result can return to your editable Canvas.
 
-**Explore models with context.** New model guides pair original Berryon examples with visible prompts, supported variants, and official source material. Use them to choose a starting model with clearer expectations—not as a benchmark or a guarantee.
+**Explore models with context.** New model guides pair original Berryon examples with visible prompts, supported variants, and official source material. Use them to choose a starting model with clearer expectations.
 
 **Try a new print direction.** AI Woodcut Generator turns an owned photo into carved ink, gouge lines, and paper grain, with an honest before-and-after view and a path back into Canvas.
 
@@ -30,7 +30,7 @@ export const bodyZh = `
 
 **从 Skill 开始。** 首页现在把成熟的视觉效果直接放在创作入口。选择一个方向，附上一张已完成上传的参考图，再通过 Agent 发送请求；所选 Skill 会和消息一起保留，结果也能回到可编辑的画布中。
 
-**带着上下文了解模型。** 新的模型介绍页把 Berryon 原创示例、可查看的提示词、支持的模型版本和官方资料放在一起。它们帮助你带着更清晰的预期选择起始模型，不是基准测试，也不保证每次得到相同结果。
+**带着上下文了解模型。** 新的模型介绍页把 Berryon 原创示例、可查看的提示词、支持的模型版本和官方资料放在一起。它们帮助你带着更清晰的预期选择起始模型。
 
 **试试新的印刷方向。** AI 木刻生成器会把有权处理的照片转换为刻线、交叉排线和纸张纹理组成的木刻版画，并提供真实的前后对比和回到画布的入口。
 

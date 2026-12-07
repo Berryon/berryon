@@ -1,8 +1,8 @@
 export const meta = {
   version: "v0.21.0",
   date: "2026-05-12",
-  title: "Explore publishing — share work publicly without breaking your flow",
-  titleZh: "Explore 发布上线 — 不打断创作流程地公开分享作品",
+  title: "Explore publishing: share work publicly without breaking your flow",
+  titleZh: "Explore 发布上线：不打断创作流程地公开分享作品",
 };
 
 export const body = `

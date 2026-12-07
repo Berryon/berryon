@@ -6,9 +6,9 @@ export const meta = {
 };
 
 export const body = `
-GitHub OAuth gave way to email magic links — fewer clicks, no third-party account required, works with any email address you already own.
+Email magic links replaced GitHub OAuth. Sign-in took fewer clicks, needed no third-party account, and worked with any email address you own.
 `;
 
 export const bodyZh = `
-GitHub OAuth 替换为邮箱魔法链接 — 点击更少、无需第三方账号、任何邮箱都能用。
+GitHub OAuth 替换为邮箱魔法链接：点击更少、无需第三方账号、任何邮箱都能用。
 `;

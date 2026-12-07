@@ -12,7 +12,7 @@ This update focuses on a part of Berryon that shows up after you have already st
 
 **Background task updates are also lighter during active sessions.** Ongoing generation checks now put less pressure on the workspace, which helps larger projects feel steadier when multiple tasks are still moving through the queue.
 
-**A few interaction paths around the assistant and app startup also feel more responsive.** The result is not a dramatic redesign, but a calmer day-to-day flow when you are monitoring progress, comparing outcomes, and continuing longer creative threads.
+**A few interaction paths around the assistant and app startup also feel more responsive.** The result is a calmer day-to-day flow when you are monitoring progress, comparing outcomes, and continuing longer creative threads.
 
 - Keep task center state more reliable when returning to existing generation runs
 - Make active task updates feel lighter during longer work sessions
@@ -26,7 +26,7 @@ export const bodyZh = `
 
 **活跃任务在后台更新时也更轻了。** 正在进行中的生成任务现在会用更克制的方式同步状态，所以当一个项目里同时有多条任务在排队或运行时，整个工作区会更稳一些。
 
-**assistant 附近的一些交互和应用启动过程也更利落了一点。** 它不是那种很张扬的大改版，但当你一边盯进度、一边比较结果、再继续往下做更长的创作流程时，日常体验会更顺。
+**assistant 附近的一些交互和应用启动过程也更利落了一点。** 当你一边盯进度、一边比较结果、再继续往下做更长的创作流程时，日常体验会更顺。
 
 - 回到已有生成任务时，让任务中心状态更可靠
 - 在更长的工作会话里，让活跃任务的状态更新更轻

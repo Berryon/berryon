@@ -6,7 +6,7 @@ export const meta = {
 };
 
 export const body = `
-This update tightens a few high-frequency parts of actually making work in Berryon: starting from reference images, and checking what came back.
+This update tightens a few high-frequency parts of making work in Berryon: starting from reference images, and checking what came back.
 
 **Reference-based starts now hold together more reliably.** You can work with multiple reference images more smoothly, and Berryon does a better job carrying those references from Home or the canvas into the actual generation run. That makes it easier to set direction up front without having to re-stage the same context once you press generate.
 

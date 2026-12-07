@@ -6,9 +6,9 @@ export const meta = {
 };
 
 export const body = `
-The fixed bottom panel is gone. A floating action bar now follows your selection — type a prompt, pick a model, and hit generate without losing sight of your work.
+The fixed bottom panel is gone. A floating action bar now follows your selection. Type a prompt, pick a model, and hit generate without losing sight of your work.
 `;
 
 export const bodyZh = `
-底部固定面板下线。浮动操作栏会跟随你选中的对象 — 输入 prompt、选择模型、一键生成，全程不离开视线中心。
+底部固定面板下线。浮动操作栏会跟随你选中的对象，你可以输入 prompt、选择模型、一键生成，全程不离开视线中心。
 `;

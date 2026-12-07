@@ -6,15 +6,15 @@ export const meta = {
 };
 
 export const body = `
-- New **Layers panel** in the rail toolbar — see every shape on the canvas, single-click to focus it
+- New **Layers panel** in the rail toolbar lists every shape on the canvas. Single-click one to focus it
 - Eye and lock toggles per row
-- Shape info popover opens on click — copy the prompt that generated any image
+- Click a shape to open its info popover and copy the prompt that generated any image
 - Close buttons on every rail panel so you can get back to a clean canvas fast
 `;
 
 export const bodyZh = `
-- 工具栏新增 **图层面板** — 一眼看到画布上所有对象，单击即定位
+- 工具栏新增 **图层面板**，一眼看到画布上所有对象，单击即定位
 - 每一行都有显隐与锁定开关
-- 点击即展开 shape 信息浮层 — 一键复制生成该图的 prompt
+- 点击即展开 shape 信息浮层，一键复制生成该图的 prompt
 - 每个侧栏面板都有关闭按钮，回到干净画布更快
 `;

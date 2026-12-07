@@ -14,7 +14,7 @@ This update gives Agent better visual context and a clearer checkpoint before ge
 
 **Trust the canvas status.** Agent canvas changes now stay in progress until Berryon confirms the edit was applied and saved. If the target is missing or the save fails, the conversation reports the problem instead of showing a false success.
 
-This keeps the handoff between reference, instruction, and canvas work easier to follow—and gives you a moment to check a generation before it becomes a task.
+This keeps the handoff between reference, instruction, and canvas work easier to follow. You also get a moment to check a generation before it becomes a task.
 
 - Attach reference images that Agent can use as visual input
 - Review Agent image, video, and character directions before starting

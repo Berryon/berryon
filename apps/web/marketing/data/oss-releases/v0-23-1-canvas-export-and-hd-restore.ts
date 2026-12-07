@@ -8,7 +8,7 @@ export const meta = {
 export const body = `
 This update improves two small but high-frequency parts of the canvas workflow: getting work out cleanly, and knowing what to use when an image needs a sharper pass.
 
-**You can now export canvas images in the format you actually need.** Instead of being limited to a single download path, image selections in the canvas can now be exported more directly as PNG, JPG, or WebP, while original files remain easy to access when you want the untouched source.
+**You can now export canvas images in the format you need.** Instead of being limited to a single download path, image selections in the canvas can now be exported more directly as PNG, JPG, or WebP, while original files remain easy to access when you want the untouched source.
 
 **"Upscale" is now labeled as HD Restore.** The feature itself is still about improving image clarity, but the new naming makes the action easier to recognize at a glance, especially when you are deciding between editing, cleanup, and final-quality polish steps.
 

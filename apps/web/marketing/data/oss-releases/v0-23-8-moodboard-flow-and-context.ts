@@ -8,7 +8,7 @@ export const meta = {
 export const body = `
 This update improves a workflow that often happens before the actual prompt: collecting references, organizing them into a moodboard, and making sure that context still shows up later when you generate and review results.
 
-**Building a moodboard now takes less rework.** You can add reference images from direct links, pull in multiple saved assets more easily, and make quick naming fixes right from the picker. That makes it faster to turn scattered inspiration into something you can actually use.
+**Building a moodboard now takes less rework.** You can add reference images from direct links, pull in multiple saved assets more easily, and make quick naming fixes right from the picker. That makes it faster to turn scattered inspiration into something you can use.
 
 **Moodboard context now carries through more clearly once generation starts.** When a run uses moodboard guidance, Berryon does a better job preserving that connection in generation and canvas follow-through, so it is easier to remember what references shaped a result when you come back to inspect it.
 

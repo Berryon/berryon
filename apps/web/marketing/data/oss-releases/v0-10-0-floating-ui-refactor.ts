@@ -1,8 +1,8 @@
 export const meta = {
   version: "v0.10.0",
   date: "2026-04-01",
-  title: "Floating UI refactor — @mention, upload, and pick-from-canvas",
-  titleZh: "浮动 UI 重构 — @mention、上传、从画布拾取",
+  title: "Floating UI refactor: @mention, upload, and pick-from-canvas",
+  titleZh: "浮动 UI 重构：@mention、上传、从画布拾取",
 };
 
 export const body = `

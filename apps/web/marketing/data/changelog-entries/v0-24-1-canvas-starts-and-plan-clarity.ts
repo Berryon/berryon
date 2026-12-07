@@ -10,7 +10,7 @@ This update improves a few moments that strongly shape a first impression of Ber
 
 **Empty canvases now give you more actionable ways to begin.** Instead of feeling like a blank dead end, the canvas can now suggest clearer starting directions so it is easier to make the first move and stay in flow.
 
-**Berryon also does a better job showing what the canvas is actually for.** A new guide walks through real workflows with concrete examples, and the product now points to that guidance more directly when you are exploring what to do next.
+**Berryon also does a better job showing what the canvas is for.** A new guide walks through real workflows with concrete examples, and the product now points to that guidance more directly when you are exploring what to do next.
 
 **A few important decisions are also easier to control.** You can reorder reference images more directly when steering generation, and subscription choices are presented more clearly when you are comparing plans and deciding how much room you need.
 

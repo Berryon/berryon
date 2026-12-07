@@ -6,13 +6,13 @@ export const meta = {
 };
 
 export const body = `
-- Direct-to-storage uploads via presigned URLs — your originals stay in your control
+- Direct-to-storage uploads via presigned URLs, so your originals stay in your control
 - 1K / 2K / 4K output resolution for higher-quality models
 - Auto-save for canvas state so work survives a refresh
 `;
 
 export const bodyZh = `
-- 通过预签名 URL 直传对象存储 — 原图始终在你手里
+- 通过预签名 URL 直传对象存储，原图始终在你手里
 - 高质量模型支持 1K / 2K / 4K 输出分辨率
 - 画布状态自动保存，刷新不丢失
 `;

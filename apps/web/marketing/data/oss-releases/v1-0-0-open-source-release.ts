@@ -1,14 +1,14 @@
 export const meta = {
   version: "v1.0.0",
   date: "2026-12-06",
-  title: "Berryon Open Source v1.0.0 — Self-Hosted Dual-Canvas AI Workspace",
-  titleZh: "Berryon 开源版 v1.0.0 — 自托管双画布 AI 创作工作台",
+  title: "Berryon Open Source v1.0.0: Self-Hosted Dual-Canvas AI Workspace",
+  titleZh: "Berryon 开源版 v1.0.0：自托管双画布 AI 创作工作台",
 };
 
 export const body = `
-Berryon is now open source. Everything that made the hosted product feel like a creative instrument — the infinite design canvas, the design agent, the node-based flow canvas, storyboards, brand kits, and the image, video, and audio models — is available to run on your own hardware, with your own keys.
+Berryon is now open source. The infinite design canvas, the design agent, the node-based flow canvas, storyboards, brand kits, and the image, video, and audio models from the hosted product now run on your own hardware, with your own keys.
 
-**Two canvases, one workspace.** The **Infinite Design Agent Canvas** gives you an unbounded surface for generation, annotation, layerization, and direct manipulation. The agent lives beside it: describe a direction, and it plans, generates, arranges, and refines shapes on the canvas while keeping your references and conversation in context. The **Node Flow Canvas** is the second surface — wire prompts, models, and media into repeatable pipelines, then let the Flow Agent build and adjust the graph with you.
+**Two canvases, one workspace.** The **Infinite Design Agent Canvas** gives you an unbounded surface for generation, annotation, layerization, and direct manipulation. The agent lives beside it: describe a direction, and it plans, generates, arranges, and refines shapes on the canvas while keeping your references and conversation in context. The **Node Flow Canvas** is the second surface. Wire prompts, models, and media into repeatable pipelines, then let the Flow Agent build and adjust the graph with you.
 
 **From script to storyboard to shot.** The **Visual Node Flow & Storyboard Pipeline** connects scripts, storyboard grids, per-shot settings, and video generation into one continuous path, so a sequence can be drafted, reviewed, and rendered without leaving the workspace.
 
@@ -23,7 +23,7 @@ Bring it up, point a domain at it, and the full workspace runs on your own infra
 
 **Bring your own keys (BYOK).** Model access is yours to configure: add **OpenAI-Compatible**, **Anthropic-Compatible**, **APIMart**, or **fal.ai** credentials and route image, video, and agent requests to the providers you trust. Every key is encrypted at rest with **AES-256-GCM** using a per-install secret, so credentials are never stored in plaintext and never leave your deployment.
 
-**Open source, deliberately.** Berryon is released under **AGPL-3.0-only**. You can read the code, run it, modify it, and contribute back. If you offer a modified version as a network service, the license asks you to share those changes with the community that made them possible.
+**Source and license.** Berryon is released under **AGPL-3.0-only**. You can read the code, run it, modify it, and contribute back. If you offer a modified version as a network service, the license asks you to share those changes with the community that made them possible.
 
 - Infinite Design Agent Canvas with agent-driven generation and editing
 - Visual Node Flow Canvas and Storyboard Pipeline for repeatable production
@@ -34,9 +34,9 @@ Bring it up, point a domain at it, and the full workspace runs on your own infra
 `;
 
 export const bodyZh = `
-Berryon 现已开源。那些让在线版本真正像一件创作工具的东西 — 无限设计画布、设计 Agent、节点式流程画布、分镜、品牌套件，以及图像、视频、音频模型 — 现在都可以跑在你自己的机器上，用你自己的密钥。
+Berryon 现已开源。在线版本里的无限设计画布、设计 Agent、节点式流程画布、分镜、品牌套件，以及图像、视频、音频模型，现在都可以跑在你自己的机器上，用你自己的密钥。
 
-**两块画布，一个工作台。** **无限设计 Agent 画布** 提供一块没有边界的创作表面：生成、标注、图层拆分、直接拖拽调整都在这里完成。Agent 就在画布旁边：你说出方向，它会规划、生成、排布并继续打磨画布上的对象，同时把你带入的参考和对话上下文保留下来。**节点流程画布** 是第二块表面 — 把提示词、模型和媒体连成可复用的流水线，也可以让 Flow Agent 和你一起搭建、调整整张图。
+**两块画布，一个工作台。** **无限设计 Agent 画布** 提供一块没有边界的创作表面：生成、标注、图层拆分、直接拖拽调整都在这里完成。Agent 就在画布旁边：你说出方向，它会规划、生成、排布并继续打磨画布上的对象，同时把你带入的参考和对话上下文保留下来。**节点流程画布** 是第二块表面：把提示词、模型和媒体连成可复用的流水线，也可以让 Flow Agent 和你一起搭建、调整整张图。
 
 **从脚本到分镜到镜头。** **可视化节点流程与分镜流水线** 把脚本、分镜网格、逐镜参数和视频生成串成一条连续的路径，一个序列可以从起草、审阅一路走到渲染，不必离开工作区。
 
@@ -51,7 +51,7 @@ Berryon 现已开源。那些让在线版本真正像一件创作工具的东西
 
 **自带密钥（BYOK）。** 模型访问由你配置：填入 **OpenAI-Compatible**、**Anthropic-Compatible**、**APIMart** 或 **fal.ai** 的凭据，就能把图像、视频和 Agent 请求路由到你信任的供应商。每个密钥都使用基于本次部署私有密钥的 **AES-256-GCM** 加密存储，凭据不会以明文落盘，也不会离开你的部署。
 
-**认真开源。** Berryon 以 **AGPL-3.0-only** 发布。你可以阅读代码、运行、修改，并把改进贡献回来。如果你把修改后的版本作为网络服务提供给别人使用，许可证会请你把这些改动分享给让它们成为可能的社区。
+**源码与许可证。** Berryon 以 **AGPL-3.0-only** 发布。你可以阅读代码、运行、修改，并把改进贡献回来。如果你把修改后的版本作为网络服务提供给别人使用，许可证会请你把这些改动分享给让它们成为可能的社区。
 
 - 无限设计 Agent 画布，支持由 Agent 驱动的生成与编辑
 - 可视化节点流程画布与分镜流水线，用于可复用的生产流程

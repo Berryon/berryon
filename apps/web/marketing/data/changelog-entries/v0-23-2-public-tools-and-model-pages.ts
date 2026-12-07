@@ -10,7 +10,7 @@ This update makes Berryon's public site more useful before you fully move into t
 
 **More free browser-side image tools are now available directly on the public site.** You can now handle a wider set of practical image prep tasks in-browser, including conversion, resizing, compression, cropping, favicon prep, metadata cleanup, and a few other quick utility steps. These are the kinds of small tasks that often happen before a bigger creative workflow starts.
 
-**Model pages are now better for real evaluation, not just reading.** For supported image models, Berryon now does a better job showing what a model is good at, where it still needs human review, and how to start from a runnable prompt direction instead of a blank page.
+**Model pages now support evaluating a model before you commit to it.** For supported image models, Berryon now does a better job showing what a model is good at, where it still needs human review, and how to start from a runnable prompt direction instead of a blank page.
 
 **The path between tools, prompts, and model pages is more consistent.** It is now easier to move from a prompt example into a runnable page, compare a model with related tasks, and keep going when an early result looks promising.
 
@@ -24,7 +24,7 @@ export const bodyZh = `
 
 **公开站点现在提供了更多可直接在浏览器里完成的免费图片工具。** 你可以更方便地处理一批实际高频的小任务，包括格式转换、尺寸调整、压缩、裁切、favicon 生成、元数据清理等。这些往往就是正式创作流程开始前最容易碰到的准备步骤。
 
-**模型页现在更适合真实判断，而不只是阅读介绍。** 对支持的图片模型，Berryon 现在会更清楚地告诉你它擅长什么、哪些地方仍然需要人工复核，以及如何从一个可直接运行的 prompt 方向开始，而不是面对空白页自己摸索。
+**模型页现在更适合在动手前判断一个模型。** 对支持的图片模型，Berryon 现在会更清楚地告诉你它擅长什么、哪些地方仍然需要人工复核，以及如何从一个可直接运行的 prompt 方向开始，不用面对空白页自己摸索。
 
 **提示词、工具页和模型页之间的衔接也更一致了。** 现在从提示词示例进入可运行页面、从模型页比较相关任务，或者在第一轮结果有感觉之后继续往下做，整体都会更顺一些。
 

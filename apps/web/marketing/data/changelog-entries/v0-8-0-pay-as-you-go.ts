@@ -6,7 +6,7 @@ export const meta = {
 };
 
 export const body = `
-Pricing reworked around credit packages. Buy what you need, when you need it — no subscription lock-in. Each model has a transparent per-operation cost surfaced right in the action bar.
+Pricing reworked around credit packages. Buy what you need, when you need it. No subscription lock-in. Each model has a transparent per-operation cost surfaced right in the action bar.
 `;
 
 export const bodyZh = `

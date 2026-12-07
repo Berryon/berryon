@@ -6,7 +6,7 @@ export const meta = {
 };
 
 export const body = `
-This update tightens the first few minutes of using Berryon. The goal is not to add more surface area, but to make public tool pages easier to start with, easier to evaluate quickly, and a little more consistent when you decide to keep going.
+This update tightens the first few minutes of using Berryon. It makes public tool pages easier to start with, quicker to evaluate, and more consistent once you decide to keep going.
 
 **Public tool pages now do a better job guiding the first run.** Focused tool flows such as background removal and image upscaling are more direct to start, while prompt-based pages do a better job showing the example, model fit, output format, and likely result shape before you commit to a run.
 
@@ -20,7 +20,7 @@ This update tightens the first few minutes of using Berryon. The goal is not to 
 `;
 
 export const bodyZh = `
-这次更新主要收紧了 Berryon 前几分钟的使用体验。重点不是堆更多页面，而是让公开工具页更容易开始、更容易快速判断值不值得继续，也让你决定往下做时整体更一致一些。
+这次更新主要收紧了 Berryon 前几分钟的使用体验。具体来说，公开工具页更容易开始，也更容易快速判断值不值得继续，决定往下做时整体更一致。
 
 **公开工具页现在更会引导第一次试跑。** 像背景移除、图片放大这类聚焦型工具，现在上手路径更直接；而基于 prompt 的页面，也会更清楚地告诉你示例方向、适合的模型、输出比例，以及大致会得到什么样的结果，再决定是否开始生成。
 
