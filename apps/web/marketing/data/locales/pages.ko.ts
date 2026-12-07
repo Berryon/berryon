@@ -38,7 +38,7 @@ export const koPageCopy = {
       "AI 이미지, 영상, 크리에이티브 캔버스 작업을 위한 Berryon 구독과 종량제 크레딧.",
     eyebrow: "플랜 및 크레딧",
     title: "가격",
-    body: "꾸준한 제작에는 월간 구독을, 추가 용량이 필요할 때는 만료 없는 크레딧을 선택하세요. 결제는 Berryon 앱 안에서 안전하게 처리됩니다.",
+    body: "꾸준한 제작에는 월간 구독을, 추가 용량이 필요할 때는 만료 없는 크레딧을 선택하세요. 결제는 Berryon 앱 안에서 진행합니다.",
     subscriptionTitle: "구독 플랜",
     subscriptionDescription:
       "Starter는 낮은 부담으로 시작하고, Pro는 월간 크레딧과 저장 공간, 동시 작업을 세 단계로 확장합니다.",

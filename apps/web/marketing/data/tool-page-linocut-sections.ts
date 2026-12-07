@@ -94,7 +94,7 @@ export const localizedLinocutSections: Record<MarketingLocale, ToolPageStandardS
         body: "キツネ、ヴィンテージ自転車、ひまわり、鯉、山小屋、アコーディオンを、編集投稿やスタジオ参照向けの古典的なリノリウム凸版に変換します。",
       },
       {
-        title: "写真の階調ではなく平らなインク面",
+        title: "写真の階調を平らなインク面に",
         body: "きれいな彫り際、グラフィックなポスター形状、1〜2色の限定インクとして、クリーム色の非塗工紙上に再解釈します。",
       },
       {

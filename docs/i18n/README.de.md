@@ -46,7 +46,7 @@ Chatten Sie mit dem Design Agent und nutzen Sie dabei **Skill Packs**, **Brand K
 
 ### 2. Visueller Node Flow & Flow Agent *(Libtv-Alternative)*
 
-Beschreiben Sie ein mehrstufiges Werbebriefing in natürlicher Sprache, und **Flow Agent** erstellt einen ausführbaren Graphen (`Creative Brief -> Keyframe-Bild-Nodes -> Video-Shot-Nodes -> Voiceover-Audio-Node`) mit **Storyboard**, **Konsistenz-Tools**, **Batch-Queue** und **Timeline**.
+Beschreiben Sie ein Werbebriefing mit mehreren Shots in natürlicher Sprache, und **Flow Agent** erstellt einen ausführbaren Graphen (`Creative Brief -> Keyframe-Bild-Nodes -> Video-Shot-Nodes -> Voiceover-Audio-Node`) mit **Storyboard**, **Konsistenz-Tools**, **Batch-Queue** und **Timeline**.
 
 ![Visueller Node Flow und Flow Agent im lokalen Docker-Betrieb](../assets/oss/node-flow-agent.png)
 

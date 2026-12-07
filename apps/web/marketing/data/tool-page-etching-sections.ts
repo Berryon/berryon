@@ -94,7 +94,7 @@ export const localizedEtchingSections: Record<MarketingLocale, ToolPageStandardS
         body: "フクロウ、聖堂、バイオリン、蒸気機関車、蘭、万年筆を、編集投稿やスタジオ参照向けの古典的な凹版 / 銅版画に変換します。",
       },
       {
-        title: "写真の階調ではなく腐食の細線",
+        title: "写真の階調を腐食の細線に",
         body: "細い針線、繊細なクロスハッチ、プレートトーン、薄いプレートマークとして、クリーム色の非塗工紙上に再解釈します。",
       },
       {

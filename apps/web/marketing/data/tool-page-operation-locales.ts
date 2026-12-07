@@ -178,7 +178,7 @@ export const localizedOperationSections: Record<
         },
         {
           title: "視覚的な参考資料のみ",
-          body: "出力は視覚的な参考資料です。幾何学的な整合を保証する正投影図は含みません。",
+          body: "出力は視覚的な参考資料で、正投影図のような幾何学的な整合は保証しません。",
         },
         {
           title: "使用権のあるキャラクター",
@@ -268,7 +268,7 @@ export const localizedOperationSections: Record<
       steps: [
         {
           title: "画像を 1 枚アップロード",
-          body: "試作は高画質化せず、使いたい画像を先に選びます。",
+          body: "試作をまとめて高画質化せず、使いたい画像を先に選びます。",
         },
         { title: "AI 補正を実行", body: "ログイン後、元画像からより高解像度の結果を生成します。" },
         {
@@ -329,7 +329,7 @@ export const localizedOperationSections: Record<
         },
         {
           title: "시각 참고 자료 전용",
-          body: "결과는 시각 참고 자료입니다. 기하학적 정렬을 보장하는 정투상 도면은 포함하지 않습니다.",
+          body: "결과는 시각 참고 자료이며, 정투상 도면처럼 기하학적 정렬을 보장하지는 않습니다.",
         },
         {
           title: "권한이 있는 캐릭터만 사용",

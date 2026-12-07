@@ -88,7 +88,7 @@ export const koComponentCopy = {
     secondsVideo: "초 영상",
     bestFor: "적합한 용도",
     practicalNotes: "실무 메모",
-    practicalNotesTitle: "이 모델이 실제로 유용한 지점.",
+    practicalNotesTitle: "이 모델이 유용한 지점.",
     limits: "한계",
     limitsTitle: "검토나 다른 도구가 필요한 경우.",
     verifiedExamples: "생성 예시",
@@ -105,7 +105,7 @@ export const koComponentCopy = {
   modelRail: {
     eyebrow: "제작 레이어 01",
     defaultTitle: "모델 페이지",
-    body: "필요한 출력에서 시작해 캔버스를 끊지 않고 올바른 모델 레인으로 이동하세요. 모든 경로는 레퍼런스, 프롬프트, 다음 결정을 같은 워크스페이스에 보관합니다.",
+    body: "필요한 출력에서 시작해 같은 캔버스에서 용도에 맞는 모델로 넘어가세요. 모든 경로는 레퍼런스, 프롬프트, 다음 결정을 같은 워크스페이스에 보관합니다.",
   },
   promptGrid: {
     view: "보기",

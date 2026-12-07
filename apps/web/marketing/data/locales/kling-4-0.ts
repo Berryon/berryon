@@ -309,7 +309,7 @@ const ja: Kling40Copy = {
   faqs: [
     [
       "Berryon で Kling 4.0 を生成できますか？",
-      "できません。キャンバスでは Kling 3.0 Pro、Veo、Seedance、Happy Horse を使えます。これらが Berryon にある動画モデルです。",
+      "できません。Berryon で使える動画モデルは Kling 3.0 Pro、Veo、Seedance、Happy Horse で、キャンバスから実行できます。",
     ],
     [
       "Kling 4.0 Flash とは何ですか？",
@@ -409,7 +409,7 @@ const ko: Kling40Copy = {
   faqs: [
     [
       "Berryon에서 Kling 4.0을 생성할 수 있나요?",
-      "아니요. 캔버스에서 Kling 3.0 Pro, Veo, Seedance, Happy Horse를 사용할 수 있습니다. 이것이 Berryon에 있는 비디오 모델입니다.",
+      "아니요. Berryon에서 쓸 수 있는 비디오 모델은 Kling 3.0 Pro, Veo, Seedance, Happy Horse이며 캔버스에서 실행할 수 있습니다.",
     ],
     [
       "Kling 4.0 Flash는 무엇인가요?",

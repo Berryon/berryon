@@ -52,13 +52,13 @@ AI 크리에이티브 팀은 클로즈드 SaaS 도구 두 개를 따로 구독�
 
 ### 3. BYOK(사용자 API 키) 및 스토리지 상태 확인
 
-설정 모달의 4개 프로바이더 카드에 **OpenAI 호환**(OpenAI, DeepSeek, OpenRouter, Ollama), **Anthropic 호환**(Claude, MiniMax), **APIMart**, **fal.ai** API 키를 **AES-256-GCM**으로 암호화 저장할 수 있습니다. 사용자별 BYOK 키는 `.env.selfhost` 서버 기본값을 우선 덮어쓰며, **Self-Host Mode** 및 **S3 / RustFS** 상태가 표시됩니다.
+설정 모달의 4개 프로바이더 카드에 **OpenAI 호환**(OpenAI, DeepSeek, OpenRouter, Ollama), **Anthropic 호환**(Claude, MiniMax), **APIMart**, **fal.ai** API 키를 **AES-256-GCM**으로 암호화 저장할 수 있습니다. 사용자별 BYOK 키는 `.env.selfhost` 서버 기본값보다 우선 적용되며, **Self-Host Mode** 및 **S3 / RustFS** 상태가 표시됩니다.
 
 ![로컬 Docker의 BYOK 설정 모달](../assets/oss/selfhost-byok-settings.png)
 
 ### 4. 투명한 가격 공개
 
-공급사 원가 리스트와 Berryon 클라우드 종량제(`1 크레딧 = $0.01 USD + 5.5% + $0.40/충전`, 만료 없음)를 한눈에 비교하거나, Docker + BYOK 셀프호스팅으로 **$0.00 플랫폼 수수료**로 이용할 수 있습니다. Nano Banana 2 및 Pro 기준 공개 연간 플랜 대비 **3.6x–8.4x** 저렴합니다.
+공급사 정가와 Berryon 클라우드 종량제(`1 크레딧 = $0.01 USD + 5.5% + $0.40/충전`, 만료 없음)를 나란히 비교하거나, Docker + BYOK 셀프호스팅으로 **$0.00 플랫폼 수수료**로 이용할 수 있습니다. Nano Banana 2 및 Pro 기준 공개 연간 플랜 대비 **3.6x–8.4x** 저렴합니다.
 
 ![로컬 Docker의 투명한 가격 비교 페이지](../assets/oss/transparent-pricing.png)
 
@@ -105,7 +105,7 @@ Berryon은 **pnpm workspaces**와 **Turborepo** 기반 TypeScript 모노레포�
 - **Docker Engine** 및 **Docker Compose v2** (`docker compose version`)
 - **최소 1-키 구성 (미디어 키 1개 + LLM 키 1개로 바로 시작)**:
   - **미디어 생성 (택1)**: `APIMART_API_KEY` *(권장)* **또는** `FAL_KEY` (둘 다 설정 시 APIMart 우선)
-  - **Agent & Flow LLM (택1)**: **OpenAI 호환** (`OPENAI_API_KEY` + `OPENAI_BASE_URL` + `OPENAI_MODEL`, DeepSeek, OpenAI, OpenRouter, Ollama 지원) **또는** **Anthropic 호환** (`ANTHROPIC_API_KEY` + `ANTHROPIC_BASE_URL` + `ANTHROPIC_MODEL`, Claude, MiniMax 지원)
+  - **Agent & Flow LLM (택1)**: **OpenAI 호환** (`OPENAI_API_KEY` + `OPENAI_BASE_URL` + `OPENAI_MODEL`. DeepSeek, OpenAI, OpenRouter, Ollama 지원) **또는** **Anthropic 호환** (`ANTHROPIC_API_KEY` + `ANTHROPIC_BASE_URL` + `ANTHROPIC_MODEL`. Claude, MiniMax 지원)
 
 ### 1. 저장소 클론 및 환경 변수 설정
 

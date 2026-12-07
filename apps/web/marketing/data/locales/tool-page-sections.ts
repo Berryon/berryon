@@ -37,7 +37,7 @@ export const toolPageSectionsCopy = {
     steps: "ワークフロー",
     stepsTitle: "使える最初の結果を作る手順。",
     useCases: "用途",
-    useCasesTitle: "このツールが実際に役立つ場面。",
+    useCasesTitle: "このツールが役立つ場面。",
   },
   ko: {
     limits: "품질 확인",
@@ -45,7 +45,7 @@ export const toolPageSectionsCopy = {
     steps: "작업 흐름",
     stepsTitle: "쓸 수 있는 첫 결과를 얻는 방법.",
     useCases: "사용 사례",
-    useCasesTitle: "이 도구가 실제로 도움이 되는 상황.",
+    useCasesTitle: "이 도구가 도움이 되는 상황.",
   },
 } as const satisfies Record<MarketingLocale, ToolPageSectionsCopy>;
 

@@ -91,7 +91,7 @@ export const localizedWoodcutSections: Record<MarketingLocale, ToolPageStandardS
         body: "灯台、急須、ヘルメット、カラス、タイプライター、帆船を、編集投稿やスタジオ参照向けの古典的なレリーフインクに変換します。",
       },
       {
-        title: "写真の階調ではなく彫りの線",
+        title: "写真の階調を彫りの線に",
         body: "太い彫刻痕、クロスハッチング、木目のインクとして、クリーム色の非塗工紙上に再解釈します。",
       },
       {
