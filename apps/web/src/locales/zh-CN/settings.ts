@@ -226,7 +226,7 @@ export const settings = {
     fields: {
       apiKey: "API 密钥",
       apiKeyPlaceholder: "输入 API 密钥",
-      apiKeyReplacePlaceholder: "已保存 ({{hint}}) — 输入新密钥可覆盖",
+      apiKeyReplacePlaceholder: "已保存 ({{hint}})，输入新密钥可覆盖",
       baseUrl: "自定义 Base URL（可选）",
       model: "模型名称覆盖（可选）",
     },

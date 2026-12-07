@@ -179,7 +179,7 @@ export const publicMessages = {
     uploadUnsupported: "请使用 PNG、JPEG 或 WebP 图片。",
     uploadTooLarge: "参考图不能超过 20 MB。",
     uploadRequired: "请先添加角色参考图。",
-    workflowTitle: "一张有用的设定表，只需要完成一件事：消除歧义",
+    workflowTitle: "从一张参考图到一张核对过的设定表",
     workflow: {
       reference: {
         title: "从一张清晰参考开始",
@@ -253,7 +253,7 @@ export const publicMessages = {
     uploadUnsupported: "请使用 PNG、JPEG 或 WebP 图片。",
     uploadTooLarge: "源图不能超过 20 MB。",
     uploadRequired: "请先添加源人像。",
-    workflowTitle: "风格变化不应抹掉人物本身",
+    workflowTitle: "换风格时保持人物可辨认",
     workflow: {
       reference: {
         title: "使用清晰人像",
@@ -308,7 +308,7 @@ export const publicMessages = {
     uploadUnsupported: "请使用 PNG、JPEG 或 WebP 图片。",
     uploadTooLarge: "源图不能超过 20 MB。",
     uploadRequired: "请先添加源图。",
-    workflowTitle: "好的抠图经得起放大检查边缘",
+    workflowTitle: "上传、抠图，再检查边缘",
     workflow: {
       upload: {
         title: "上传主体清晰的源图",
@@ -353,8 +353,8 @@ export const publicMessages = {
     description:
       "上传已经选定的图片，用 AI 增强，检查推断细节，再把更清晰的结果带入 Berryon 画布。",
     heroAlt: "图片高清修复后更清晰的商品图片",
-    heroCaption: "高清修复应该提升可用细节，而不只是增加文件尺寸。",
-    workspaceTitle: "增强真正值得保留的图片",
+    heroCaption: "高清修复会增加可用细节，同时提高文件尺寸。",
+    workspaceTitle: "增强值得保留的图片",
     workspaceDescription:
       "先选择最好的源图。Berryon 会生成 2 倍图片高清修复结果，便于检查与大尺寸导出。",
     runSettings: "图片高清修复 · 2 倍 · 1 张",
@@ -373,7 +373,7 @@ export const publicMessages = {
     uploadUnsupported: "请使用 PNG、JPEG 或 WebP 图片。",
     uploadTooLarge: "源图不能超过 20 MB。",
     uploadRequired: "请先添加要高清修复的源图。",
-    workflowTitle: "只有细节经得起检查，更大尺寸才有意义",
+    workflowTitle: "放大一张图，再检查细节",
     workflow: {
       upload: {
         title: "上传已经选定的图片",
@@ -429,7 +429,7 @@ export const publicMessages = {
     uploadUnsupported: "请使用 PNG、JPEG 或 WebP 图片。",
     uploadTooLarge: "源图不能超过 20 MB。",
     uploadRequired: "请先添加你拥有的源图。",
-    workflowTitle: "移除临时标记，保留真正的图片内容",
+    workflowTitle: "移除覆盖层，再检查重建的像素",
     workflow: {
       upload: {
         title: "上传获准编辑的源图",
@@ -487,9 +487,8 @@ export const publicMessages = {
     beforeLabel: "原图",
     afterLabel: "涂鸦",
     comparisonLabel: "对比源图片与笨拙涂鸦结果",
-    examplesTitle: "最好的笨拙涂鸦仍然有方向",
-    examplesDescription:
-      "源图仍可识别，笔触显得原始，结果避免精致插画感。品味差是重点，但仍然需要控制。",
+    examplesTitle: "好的笨拙涂鸦仍然看得清",
+    examplesDescription: "源图仍可识别，笔触显得原始，结果避免精致插画感。",
     examples: {
       couple: {
         title: "鼠标手绘重绘",
@@ -571,7 +570,7 @@ export const publicMessages = {
     uploadUnsupported: "请使用 PNG、JPEG 或 WebP 图片。",
     uploadTooLarge: "源图不能超过 20 MB。",
     uploadRequired: "请先添加源照片。",
-    workflowTitle: "简化之后仍保留什么，决定了作品是否可辨认",
+    workflowTitle: "把照片简化成几个形状",
     workflow: {
       upload: {
         title: "选择一个明确主体",
@@ -647,7 +646,7 @@ export const publicMessages = {
     uploadUnsupported: "请使用支持的图片。",
     uploadTooLarge: "图片过大。",
     uploadRequired: "不需要源图片。",
-    workflowTitle: "有用的第一版 Logo 是方向，不是完整品牌身份",
+    workflowTitle: "把第一版 Logo 当作待打磨的方向",
     workflow: {
       brief: {
         title: "写清约束",

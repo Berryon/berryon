@@ -73,7 +73,7 @@ export const app = {
       text: {
         title: "Write the words, then proof them",
         description:
-          "Dense Chinese and English copy is the strong case, not a guarantee. Every label still needs a 100% check.",
+          "Dense Chinese and English copy works well. A label can still come out wrong, so check each one at 100% zoom.",
       },
       price: {
         title: "1K from 4 credits",

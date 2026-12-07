@@ -12,7 +12,7 @@ export const appendLab = {
   simulate: "Simulate",
   nextStep: "Next step",
   complete: "Complete run",
-  completeNeedsStep: "Complete run — apply next step first",
+  completeNeedsStep: "Complete run (apply next step first)",
   fail: "Fail run",
   limit: "Reach limit",
   reload: "Reload",

@@ -110,8 +110,7 @@ export const common = {
     retryConfirmation: "重新确认付款",
     paymentSuccess: "付款成功，算力通常会在几秒内到账。",
     creditScopeLabel: "适用于全部图像和视频模型",
-    creditScopeText:
-      "购买后的算力可用于所有档位的全部图像和视频模型。模型本身按算力使用，因此不会额外解锁另一套模型。",
+    creditScopeText: "购买后的算力可用于所有档位的全部图像和视频模型。所有模型统一按算力计费。",
     securePaymentLabel: "安全结算",
     securePaymentText: "Stripe 通过加密结算页面处理你的支付信息。",
     subscriptionTitle: "持续创作，也可选择订阅",
@@ -414,7 +413,7 @@ export const common = {
         modelAccess: {
           question: "必须订阅才能使用高级模型吗？",
           answer:
-            "不需要。所有图像和视频模型在任何档位都按算力使用。付费档位只增加每月算力、更多存储和更高并行任务，不会解锁另一套模型目录。",
+            "不需要。所有图像和视频模型在任何档位都按算力使用。付费档位只增加每月算力、更多存储和更高并行任务，模型目录相同。",
         },
         activeTasks: {
           question: "活跃任务数量限制指什么？",

@@ -31,7 +31,7 @@ export const publicMessages = {
     hero: {
       title: "Create more. Pay once.",
       description:
-        "Permanent credits from $9.60 — no subscription, no expiry. Subscribe only when you want monthly credits and member benefits. Both work together.",
+        "Permanent credits start at $9.60 and never expire. Subscribe if you want monthly credits and member benefits. You can use both together.",
       creditsCta: "Buy credits",
       subscriptionCta: "See subscription plans",
     },
@@ -54,9 +54,9 @@ export const publicMessages = {
       opening: "Opening checkout…",
       wantMonthly: "Want monthly credits instead? See subscription plans →",
       features: {
-        permanent: "Permanent — never expires",
+        permanent: "Permanent, never expires",
         anyModel: "Works with every image and video model",
-        noRenewal: "No subscription, no auto-renewal",
+        noRenewal: "No subscription or auto-renewal",
       },
     },
     plans: {
@@ -187,7 +187,7 @@ export const publicMessages = {
     uploadUnsupported: "Use a PNG, JPEG, or WebP image.",
     uploadTooLarge: "The reference image must be 20 MB or smaller.",
     uploadRequired: "Add a character reference before generating.",
-    workflowTitle: "A useful sheet has one job: remove ambiguity",
+    workflowTitle: "From one reference to a checked sheet",
     workflow: {
       reference: {
         title: "Start from one clear reference",
@@ -266,7 +266,7 @@ export const publicMessages = {
     uploadUnsupported: "Use a PNG, JPEG, or WebP image.",
     uploadTooLarge: "The source image must be 20 MB or smaller.",
     uploadRequired: "Add a source portrait before generating.",
-    workflowTitle: "A style change should not erase the person",
+    workflowTitle: "Keep the person recognizable through the style change",
     workflow: {
       reference: {
         title: "Use a readable portrait",
@@ -326,7 +326,7 @@ export const publicMessages = {
     uploadUnsupported: "Use a PNG, JPEG, or WebP image.",
     uploadTooLarge: "The source image must be 20 MB or smaller.",
     uploadRequired: "Add a source image before removing its background.",
-    workflowTitle: "Good cutouts survive a close edge inspection",
+    workflowTitle: "Upload, remove, then check the edges",
     workflow: {
       upload: {
         title: "Upload a readable source",
@@ -376,8 +376,7 @@ export const publicMessages = {
     description:
       "Upload a selected image, enhance it with AI, inspect the inferred detail, and continue with the sharper result in Berryon's canvas.",
     heroAlt: "Sharper product image after AI image enhancement",
-    heroCaption:
-      "Image enhancement should improve usable detail, not merely make the file dimensions larger.",
+    heroCaption: "Image enhancement adds usable detail and raises the file dimensions.",
     workspaceTitle: "Enhance the image worth keeping",
     workspaceDescription:
       "Choose the strongest source image first. Berryon creates a 2× enhanced result for closer review and larger exports.",
@@ -397,7 +396,7 @@ export const publicMessages = {
     uploadUnsupported: "Use a PNG, JPEG, or WebP image.",
     uploadTooLarge: "The source image must be 20 MB or smaller.",
     uploadRequired: "Add a source image before restoration.",
-    workflowTitle: "Larger only matters when the detail holds up",
+    workflowTitle: "Enhance one image, then inspect the detail",
     workflow: {
       upload: {
         title: "Upload the selected image",
@@ -455,7 +454,7 @@ export const publicMessages = {
     uploadUnsupported: "Use a PNG, JPEG, or WebP image.",
     uploadTooLarge: "The source image must be 20 MB or smaller.",
     uploadRequired: "Add an owned source image before cleanup.",
-    workflowTitle: "Remove the temporary mark, preserve the real image",
+    workflowTitle: "Remove the overlay and check the rebuilt pixels",
     workflow: {
       upload: {
         title: "Upload a permitted source",
@@ -488,7 +487,7 @@ export const publicMessages = {
     eyebrow: "Clumsy scribble tool",
     title: "Clumsy Scribble Generator",
     description:
-      "Upload a photo and redraw it as a deliberately bad MS Paint-style doodle: shaky mouse lines, awkward resemblance, rough shapes, and just enough structure to make the result funny.",
+      "Upload a photo and redraw it as a deliberately bad MS Paint-style doodle: shaky mouse lines, awkward resemblance, rough shapes, and enough structure to make the result funny.",
     heroAlt: "A formal couple redrawn as a clumsy mouse-drawn doodle",
     heroCaption: "Keep the subject recognizable, then make the execution intentionally awkward.",
     workspaceTitle: "Generate the first scribble",
@@ -515,9 +514,9 @@ export const publicMessages = {
     beforeLabel: "SOURCE",
     afterLabel: "SCRIBBLE",
     comparisonLabel: "Compare the source image and clumsy scribble result",
-    examplesTitle: "The best clumsy scribbles still have direction",
+    examplesTitle: "A good clumsy scribble stays readable",
     examplesDescription:
-      "The source stays legible, the marks feel primitive, and the result avoids polished illustration. Bad taste is the point, but control still matters.",
+      "The source stays legible, the marks feel primitive, and the result avoids polished illustration.",
     examples: {
       couple: {
         title: "Mouse-drawn redraw",
@@ -604,7 +603,7 @@ export const publicMessages = {
     uploadUnsupported: "Use a PNG, JPEG, or WebP image.",
     uploadTooLarge: "The source image must be 20 MB or smaller.",
     uploadRequired: "Add a source photo before generating.",
-    workflowTitle: "Recognition comes from what survives the reduction",
+    workflowTitle: "Reduce the photo to a few shapes",
     workflow: {
       upload: {
         title: "Choose one clear subject",
@@ -685,7 +684,7 @@ export const publicMessages = {
     uploadUnsupported: "Use a supported image.",
     uploadTooLarge: "The image is too large.",
     uploadRequired: "No source image is required.",
-    workflowTitle: "A useful first logo is a direction, not a finished identity",
+    workflowTitle: "Treat the first logo as a direction to refine",
     workflow: {
       brief: {
         title: "Write the constraints",

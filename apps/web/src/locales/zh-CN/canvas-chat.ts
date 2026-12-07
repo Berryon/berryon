@@ -160,9 +160,9 @@ export const chat = {
           prompt: "为夏季护肤新品设计一张方形发布海报，暖阳、植物投影、干净的编辑式构图。",
         },
         referenceRestyle: {
-          badge: "重塑",
+          badge: "换风格",
           title: "参考图风格改造",
-          hint: "保留主体 · 氛围重塑",
+          hint: "保留主体 · 换氛围",
           prompt: "保留参考图中的主体，将场景重塑为电影感的深夜蓝品牌主视觉。",
         },
         editorialSet: {

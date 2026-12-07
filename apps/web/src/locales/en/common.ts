@@ -140,7 +140,7 @@ export const common = {
         "Card payments are supported through Stripe. To use Alipay, switch Berryon to Chinese before checkout, then choose Alipay in Stripe Checkout when it is available for your region.",
       refundQ: "Can I get a refund?",
       refundA:
-        "Purchased credits are non-refundable. Please confirm your tier before checkout — credits never expire.",
+        "Purchased credits are non-refundable. Confirm your tier before checkout. Credits never expire.",
       expireQ: "Do credits expire?",
       expireA: "No. Credits stay in your account indefinitely until you spend them.",
       failureQ: "Do failed generations cost credits?",

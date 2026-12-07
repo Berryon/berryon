@@ -82,7 +82,7 @@ export const settings = {
     subscriptionHint: "Refreshes with your active billing period",
     nextRefreshOn: "Next refresh {{date}}",
     permanentTitle: "Permanent Credits",
-    permanentHint: "Purchases, referrals, and bonuses — never expires",
+    permanentHint: "Never expires. Covers purchases, referrals, and bonuses.",
     totalAvailable: "Available now",
     totalAvailableHint: "Your complete available credit balance",
     buyCredits: "Buy Credits",
@@ -230,7 +230,7 @@ export const settings = {
     fields: {
       apiKey: "API Key",
       apiKeyPlaceholder: "Enter API key",
-      apiKeyReplacePlaceholder: "Saved ({{hint}}) — enter a new key to replace",
+      apiKeyReplacePlaceholder: "Saved ({{hint}}). Enter a new key to replace.",
       baseUrl: "Custom Base URL (optional)",
       model: "Model Override (optional)",
     },

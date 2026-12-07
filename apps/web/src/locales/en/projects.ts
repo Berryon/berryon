@@ -193,7 +193,7 @@ export const projects = {
       remove: "Remove skill",
       requiredPhoto: "Choose exactly one source photo.",
       optionalReference:
-        "Add a reference to preserve a subject or composition, or simply describe your idea.",
+        "Add a reference to preserve a subject or composition, or describe your idea.",
     },
     updated: "Updated",
     emptyTitle: "No projects yet",
