@@ -87,7 +87,7 @@ const ossHomeCopy: Record<OssLocale, OssHomeCopy> = {
       },
       {
         icon: Stack,
-        title: "Minimal 1-Key Docker Self-Host",
+        title: "Docker self-host with two keys",
         body: "One compose file, one media key, one LLM key. Postgres, API, and web come up together with no cloud accounts required.",
       },
     ],

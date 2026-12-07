@@ -19,7 +19,7 @@ export const publicMessages = {
   },
   footer: {
     description:
-      "Access every top AI model. Generate, compare, and refine your creative work on one infinite canvas.",
+      "Call several AI models from one infinite canvas. Generate, compare, and refine your work.",
     product: "Product",
     community: "Community",
     joinDiscord: "Join Discord",
