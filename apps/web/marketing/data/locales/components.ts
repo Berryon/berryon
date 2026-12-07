@@ -275,7 +275,7 @@ export const componentCopy = {
     costSavings: {
       eyebrow: "生产层 02",
       title: "把每一次生成都留在同一个生产画布中。",
-      body: "只有当比较过程始终可见时，模型选择才真正有用。Berryon 把商品照片、信息图、广告和视频与参考图、最终候选一起保留。",
+      body: "比较过程一直摆在眼前，选模型才有依据。Berryon 把商品照片、信息图、广告和视频与参考图、最终候选一起保留。",
       beforeLabel: "之前",
       beforeTitle: "入口分散",
       beforeBody: "每次模型测试都要分开的订阅、导出和上下文。",

@@ -144,7 +144,7 @@ export const uglyStylePageCopy = {
     styleRule: "风格规则",
     styleRuleBody: "保留主体的大概意思，但让执行看起来像是用鼠标画得太快。",
     result: "结果",
-    resultBody: "一个适合分享的笨拙涂鸦，看起来是故意粗糙，而不是坏掉或随机。",
+    resultBody: "一个适合分享的笨拙涂鸦，粗糙看起来是故意的，不像出错或随手乱画。",
     viewExamples: "查看示例",
     examplesEyebrow: "笨拙涂鸦示例",
     examplesTitle: "最好的笨拙涂鸦仍然有方向。",
@@ -168,7 +168,7 @@ export const uglyStylePageCopy = {
       ],
       [
         "这就是 GPT Image 的 MS Paint 涂鸦提示词吗？",
-        "方向一致：上传源图，要求模型做 clumsy、scribbly、MS Paint 风格重绘，让结果好笑而不是精致。",
+        "方向一致：上传源图，要求模型做 clumsy、scribbly、MS Paint 风格重绘，让结果好笑、不精致。",
       ],
       [
         "头像、宠物、商品照片都能用吗？",
@@ -180,7 +180,7 @@ export const uglyStylePageCopy = {
       ],
       [
         "它能当作随机涂鸦生成器或潦草绘画工具吗？",
-        "可以。上传任意轮廓清晰的照片，就能生成看似随机的涂鸦，同时保留足够的主体特征。结果更像尴尬的潦草绘画，而不是精致线稿。",
+        "可以。上传任意轮廓清晰的照片，就能生成看似随机的涂鸦，同时保留足够的主体特征。结果像一幅尴尬的潦草绘画，没有精致线稿感。",
       ],
     ],
     examples: [

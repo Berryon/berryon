@@ -380,7 +380,7 @@ export const cartoonStylePages = [
           { title: "时装编辑", note: "强烈造型获得更重的墨线和旧印刷肌理。" },
           { title: "咖啡馆人像", note: "暖木空间和安静姿态转成当代图像小说画面。" },
         ],
-        finalTitle: "把一张人像做成真正的漫画分镜。",
+        finalTitle: "把一张人像做成漫画分镜。",
         finalBody: "先在这里生成，再到 Berryon 画布里继续做变体和编辑。",
       },
       ja: {
@@ -562,7 +562,7 @@ export const cartoonStylePages = [
         styleRuleBody: "哑光黏土、可见塑形痕迹、微缩布光，以及自然的成人比例。",
         resultBody: "得到有触感的哑光黏土定格动画场景。",
         examplesTitle: "动物、宠物和花卉都可以变成黏土。",
-        examplesBody: "草地小羊、家养宠物和花艺静物会被重建成小型手工世界，同时保留原主体与构图。",
+        examplesBody: "草地小羊、家养宠物和花艺静物会重建成小型手工世界，同时保留原主体与构图。",
         steps: [
           ["1", "选择容易识别的照片", "脸、服装和轮廓清楚时，黏土转化更稳定。"],
           ["2", "上传照片", "手工材质方向已经固定。"],
@@ -575,7 +575,7 @@ export const cartoonStylePages = [
         ],
         examples: [
           { title: "草地上的小羊", note: "羊毛和草叶变成一块块捏出来的哑光黏土。" },
-          { title: "家养宠物", note: "卷出的黏土毛发和概括爪子让狗真正像定格动画偶。" },
+          { title: "家养宠物", note: "卷出的黏土毛发和概括爪子让狗看起来像定格动画偶。" },
           { title: "花艺静物", note: "压出的花瓣和不规则枝干让手工感一眼可见。" },
         ],
         finalTitle: "用一张照片搭出一个小小的黏土世界。",

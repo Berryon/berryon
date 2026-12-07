@@ -164,7 +164,7 @@ const zh = page("zh-CN", {
   h1: "MAGI-2",
   eyebrow: "Sand.ai · 2026 年 11 月 24 日发布",
   facts: "总参数 480B · 激活约 28B · 1080p · 25 fps · 4–30 秒",
-  lede: "MAGI-2 是 Sand.ai 的旗舰视频模型，不同于 2026 年 8 月的 MAGI-2 Preview。Berryon 调用的是 APIMart 模型 id magi-2：文生视频、首帧加可选尾帧，或多模态参考。这个页面会真正提交该模型。",
+  lede: "MAGI-2 是 Sand.ai 的旗舰视频模型，不同于 2026 年 8 月的 MAGI-2 Preview。Berryon 调用的是 APIMart 模型 id magi-2：文生视频、首帧加可选尾帧，或多模态参考。在这个页面可以直接提交该模型的生成任务。",
   canvasCta: "在画布打开 MAGI-2",
   onPageCta: "在本页生成",
   plansCta: "查看积分包",

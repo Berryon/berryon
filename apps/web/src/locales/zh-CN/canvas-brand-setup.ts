@@ -83,7 +83,7 @@ export const brandSetup = {
     uploadLogo: "上传 Logo",
     uploadReference: "上传参考图",
     emptyLogoTitle: "还没有 Logo",
-    emptyLogoDescription: "品牌规范应该能看见真实标识，而不是只用文字描述 Logo。",
+    emptyLogoDescription: "上传 Logo 图片，品牌规范里才能显示真实标识，只有文字描述不够。",
     emptyReferenceTitle: "还没有视觉参考",
     emptyReferenceDescription: "加入产品图、示例图或版式参考，Agent 才能理解品牌实际长相。",
     dropHint: "可将图片直接拖到此区域上传",

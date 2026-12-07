@@ -2,7 +2,7 @@ export const meta = {
   version: "v0.12.0",
   date: "2026-04-17",
   title: "Layers panel and shape info at your fingertips",
-  titleZh: "图层面板与 shape 信息触手可及",
+  titleZh: "图层面板与 shape 信息浮层",
 };
 
 export const body = `

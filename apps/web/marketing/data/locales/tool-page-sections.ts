@@ -29,7 +29,7 @@ export const toolPageSectionsCopy = {
     steps: "生成流程",
     stepsTitle: "怎样得到可用的第一版结果。",
     useCases: "使用场景",
-    useCasesTitle: "这个工具真正有用的地方。",
+    useCasesTitle: "这个工具的用处。",
   },
   ja: {
     limits: "品質確認",

@@ -109,7 +109,7 @@ const zh: typeof en = {
   source: "提示词灵感：LumiYing 公开对比案例 ↗",
   provenance:
     "我们参考公开案例中的排球和陶艺场景，改写为下方英文提示词，再通过 APIMart 分别生成。每组使用完全相同的文字和参数，seed 均为 42；跨模型同 seed 不保证构图一致。每个场景每个模型只生成一次，没有挑选最好的一条，没有变速或画面修改。默认静音，可单独打开任一播放器的声音。",
-  tableTitle: "真正影响使用的区别",
+  tableTitle: "影响使用的区别",
   tableHead: ["比较维度", "Seedance 2.0", "Seedance 2.5"],
   tableRows: [
     ["最长输出", "15 秒", "30 秒"],

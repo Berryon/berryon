@@ -578,7 +578,7 @@ const localizedRisographSections: Record<MarketingLocale, ToolPageStandardSectio
     limits: [
       {
         title: "只做孔版印刷",
-        body: "这个页面制作孔版专色和套印错位的印刷成片。中世纪胶印海报有独立的复古海报工具页。",
+        body: "这个页面制作孔版专色和套印错位的印刷成片。二十世纪中叶胶印海报有独立的复古海报工具页。",
       },
       {
         title: "印刷纹理会损失细节",

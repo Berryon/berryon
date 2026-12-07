@@ -259,7 +259,7 @@ export const zhSeedreamLayerizeCopy = {
     {
       question: "API 会返回 PSD 吗？",
       answer:
-        "真正重要的输出是透明图层和它们的位置。把这些素材做成 PSD、画布对象或其他分层格式，是后续导出步骤。Berryon 会把返回的图层直接放到画布上。",
+        "核心输出是透明图层和它们的位置。把这些素材做成 PSD、画布对象或其他分层格式，是后续导出步骤。Berryon 会把返回的图层直接放到画布上。",
     },
     {
       question: "可以下载分开的图层吗？",
