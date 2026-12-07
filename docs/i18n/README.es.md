@@ -58,7 +58,7 @@ Ajustes ofrece 4 tarjetas para tus claves personales: **OpenAI-Compatible** (Ope
 
 ### 4. Transparencia Total de Precios
 
-Compara los precios base de los proveedores originales frente a Berryon Cloud PAYG (`1 crédito = $0.01 USD + 5.5% + $0.40/recarga`, sin caducidad), o autoalójalo con Docker + BYOK pagando **$0.00 de tarifa de plataforma** (entre **3.6x y 8.4x menos** en Nano Banana 2 y Pro frente a planes anuales públicos).
+Compara los precios base de los proveedores originales frente a Berryon Cloud PAYG (`1 crédito = $0.01 USD + 5.5% + $0.40/recarga`, sin caducidad). En Nano Banana 2 y Pro, el coste facturado en Cloud es entre **3.6x y 8.4x menor** que el de los planes anuales públicos. También puedes autoalojarlo con Docker + BYOK, con **$0.00 de tarifa de plataforma**.
 
 ![Precios Transparentes en Docker local](../assets/oss/transparent-pricing.png)
 
