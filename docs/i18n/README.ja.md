@@ -4,7 +4,7 @@
 
 ### Lovart + Libtv のオープンソース＆セルフホスト可能な統合代替ツール*
 
-**デュアルキャンバス AI クリエイティブワークスペース：無限デザイン Agent キャンバス ＋ ビジュアル Node Flow＆ストーリーボード パイプライン — BYOK 対応・完全なデータ主権**
+**デュアルキャンバス AI クリエイティブワークスペース：無限デザイン Agent キャンバス ＋ ビジュアル Node Flow＆ストーリーボード パイプライン、BYOK 対応・完全なデータ主権**
 
 [English](../../README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | **日本語** | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 
@@ -20,14 +20,14 @@
 
 ## なぜ Berryon なのか？
 
-現在、多くの AI クリエイティブチームは、2 つの分断されたクローズド SaaS を使い分けています。ビジュアル企画・デザイン向けの **AI デザイン Agent キャンバス**（Lovart など）と、マルチショット動画制作向けの **ノード／ストーリーボード パイプライン**（Libtv など）を行き来しながら、月額シート課金・クレジット失効・データロックインを受け入れざるを得ませんでした。
+AI クリエイティブチームは、2 つの別々のクローズド SaaS に費用を払っていることが多くあります。ビジュアル企画・デザイン向けの **AI デザイン Agent キャンバス**（Lovart など）と、マルチショット動画制作向けの **ノード／ストーリーボード パイプライン**（Libtv など）です。どちらも月額のシート課金があり、クレジットは失効し、データはベンダー側に残ります。
 
-**Berryon はその両方を 1 つのオープンソース・ワークスペースへ統合しました。** Docker Compose を使えば、わずか 3 分で自社サーバーに立ち上げ、ご自身の API キー（BYOK）を使って **プラットフォーム手数料 0%** で運用できます。
+**Berryon はその両方を 1 つのオープンソース・ワークスペースへ統合しました。** Docker Compose を使えば、3 分で自社サーバーに立ち上げ、ご自身の API キー（BYOK）を使って **プラットフォーム手数料 0%** で運用できます。
 
 | 機能比較 | クローズド SaaS（Lovart / Libtv） | **Berryon Open Source** |
 | :--- | :--- | :--- |
-| **無限デザイン Agent キャンバス** | 個別のプロプライエタリ製品 | **標準搭載**（`/canvas/:id` — tldraw + AI デザイン Agent、Brand Kits、ムードボード、Skill パック） |
-| **Node Flow & ストーリーボード** | 別契約のサブスクリプション | **標準搭載**（`/flows/:id` — ビジュアル DAG + Flow Agent 自動設計、ストーリーボード、バッチキュー、タイムライン） |
+| **無限デザイン Agent キャンバス** | 個別のプロプライエタリ製品 | **標準搭載**（`/canvas/:id`：tldraw + AI デザイン Agent、Brand Kits、ムードボード、Skill パック） |
+| **Node Flow & ストーリーボード** | 別契約のサブスクリプション | **標準搭載**（`/flows/:id`：ビジュアル DAG + Flow Agent 自動設計、ストーリーボード、バッチキュー、タイムライン） |
 | **デプロイとデータ主権** | ベンダーのクラウドのみ | **Docker Compose でセルフホスト可能**（PostgreSQL + RustFS S3 互換ストレージ） |
 | **API キーと課金モデル** | 固定席料 ＋ 月末失効クレジット | **BYOK（プラットフォーム手数料 $0）** またはクラウド PAYG 従量課金（`1 クレジット = $0.01 USD`、無期限） |
 | **ソースコードと拡張性** | クローズドソース | **AGPL-3.0-only** ＋ 独自商用フォーク向けのエンタープライズライセンス対応 |
@@ -36,29 +36,29 @@
 
 ## 実機スクリーンショット（ローカル Docker オープンソース版）
 
-> 以下のスクリーンショットはすべて、ローカルで稼働中の **5 コンテナ構成 Docker Compose セルフホスト環境**（`http://localhost:8080`）から直接取得した実画面です。
+> 以下のスクリーンショットは、ローカルで稼働中の **5 コンテナ構成 Docker Compose セルフホスト環境**（`http://localhost:8080`）から取得したものです。
 
 ### 1. 無限デザイン Agent キャンバス *(Lovart 代替)*
 
-**Skill パック**、**Brand Kits**、**ムードボード**、およびキャンバス上の `@` 参照を活用し、デザイン Agent と自然言語で対話できます。Agent が構図・ライティング計画から画像/動画モデル実行、ローカル **RustFS / S3** への保存、無限 **tldraw** キャンバスへのレイヤー配置まで一貫して行います。
+**Skill パック**、**Brand Kits**、**ムードボード**、およびキャンバス上の `@` 参照を活用し、デザイン Agent と自然言語で対話できます。Agent が構図・ライティングを計画し、画像/動画モデルを実行して、結果をローカル **RustFS / S3** に保存し、無限 **tldraw** キャンバスにレイヤーとして配置します。
 
 ![ローカル Docker 環境で動作する無限デザイン Agent キャンバス](../assets/oss/infinite-design-canvas.png)
 
 ### 2. ビジュアル Node Flow & Flow Agent *(Libtv 代替)*
 
-複数カットで構成される映像ブリーフを自然言語で指示するだけで、**Flow Agent** が実行可能なノードグラフ（`クリエイティブブリーフ -> キーフレーム画像ノード -> 動画ショットノード -> ナレーション音声ノード`）を自動構築します。**ストーリーボード**、**一貫性ツール**、**バッチキュー**、**タイムライン** も統合されています。
+複数カットで構成される映像ブリーフを自然言語で指示するだけで、**Flow Agent** が実行可能なノードグラフ（`クリエイティブブリーフ -> キーフレーム画像ノード -> 動画ショットノード -> ナレーション音声ノード`）を自動構築します。**ストーリーボード**、**一貫性ツール**、**バッチキュー**、**タイムライン** も利用できます。
 
 ![ローカル Docker 環境で動作する Node Flow と Flow Agent](../assets/oss/node-flow-agent.png)
 
 ### 3. BYOK（API キー持ち込み）とストレージ可視性
 
-設定モーダルの 4 つのシンプルなカードから、**OpenAI 互換**（OpenAI、DeepSeek、OpenRouter、Ollama）、**Anthropic 互換**（Claude、MiniMax）、**APIMart**、**fal.ai** の個人用 API キーを **AES-256-GCM** で暗号化保存できます。ユーザーごとの BYOK 設定は `.env.selfhost` のサーバー既定値より優先適用され、画面上には **Self-Host Mode** と **S3 / RustFS** ステータスが表示されます。
+設定モーダルの 4 つのカードから、**OpenAI 互換**（OpenAI、DeepSeek、OpenRouter、Ollama）、**Anthropic 互換**（Claude、MiniMax）、**APIMart**、**fal.ai** の個人用 API キーを **AES-256-GCM** で暗号化保存できます。ユーザーごとの BYOK 設定は `.env.selfhost` のサーバー既定値より優先適用され、画面上には **Self-Host Mode** と **S3 / RustFS** ステータスが表示されます。
 
 ![ローカル Docker 環境の BYOK 設定画面](../assets/oss/selfhost-byok-settings.png)
 
 ### 4. 透明な料金体系
 
-上流モデルの定価と Berryon Cloud PAYG（`1 クレジット = $0.01 USD + 5.5% + $0.40/チャージ`、有効期限なし）を並べて比較でき、Docker セルフホスト＋ BYOK なら **プラットフォーム手数料 $0.00** で利用できます。Nano Banana 2 & Pro では公開年額サブスクリプション比 **3.6x–8.4x 低コスト** を実現しています。
+上流モデルの定価と Berryon Cloud PAYG（`1 クレジット = $0.01 USD + 5.5% + $0.40/チャージ`、有効期限なし）を並べて比較でき、Docker セルフホスト＋ BYOK なら **プラットフォーム手数料 $0.00** で利用できます。Nano Banana 2 & Pro では公開年額サブスクリプション比 **3.6x–8.4x 低コスト** です。
 
 ![ローカル Docker 環境の透明な料金比較ページ](../assets/oss/transparent-pricing.png)
 
@@ -105,7 +105,7 @@ Berryon は **pnpm workspaces** と **Turborepo** による TypeScript モノレ
 - **Docker Engine** および **Docker Compose v2**（`docker compose version`）
 - **最小 1 キー構成（メディアキー 1 つ + LLM キー 1 つで起動可能）**：
   - **メディア生成（どちらか 1 つ）**：`APIMART_API_KEY` *（推奨）* **または** `FAL_KEY`（両方設定時は APIMart を優先）
-  - **Agent & Flow LLM（どちらか 1 つ）**：**OpenAI 互換**（`OPENAI_API_KEY` + `OPENAI_BASE_URL` + `OPENAI_MODEL` — DeepSeek、OpenAI、OpenRouter、Ollama 対応）**または** **Anthropic 互換**（`ANTHROPIC_API_KEY` + `ANTHROPIC_BASE_URL` + `ANTHROPIC_MODEL` — Claude、MiniMax 対応）
+  - **Agent & Flow LLM（どちらか 1 つ）**：**OpenAI 互換**（`OPENAI_API_KEY` + `OPENAI_BASE_URL` + `OPENAI_MODEL`。DeepSeek、OpenAI、OpenRouter、Ollama 対応）**または** **Anthropic 互換**（`ANTHROPIC_API_KEY` + `ANTHROPIC_BASE_URL` + `ANTHROPIC_MODEL`。Claude、MiniMax 対応）
 
 ### 1. リポジトリ取得と環境変数設定
 
@@ -144,7 +144,7 @@ OPENAI_MODEL=deepseek-chat
 # ANTHROPIC_MODEL=claude-sonnet-4-6
 ```
 
-> **ヒント**：`TURNSTILE_SITE_KEY` と `RESEND_API_KEY` を空のままにしておくと、セルフホスト API のコンソールログに 6 桁の OTP 認証コードが出力され、外部ドメインやメール送信サービスなしですぐにサインインできます。
+> **ヒント**：`TURNSTILE_SITE_KEY` と `RESEND_API_KEY` を空のままにしておくと、セルフホスト API のコンソールログに 6 桁の OTP 認証コードが出力され、外部ドメインやメール送信サービスなしでサインインできます。
 
 ### 2. 5 コンテナ構成を起動
 
@@ -158,7 +158,7 @@ DB マイグレーションとヘルスチェック完了まで約 20〜40 秒�
 
 1. **Sign In** をクリックして任意のメールアドレスを入力し、`docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs api --tail 30` に表示される 6 桁 OTP でログインします。
 2. セルフホストアカウントには **10,000 ローカル永久クレジット** が自動付与され、Stripe ペイウォールは無効化されます。
-3. **プロフィールメニュー → Settings → API Keys (BYOK)** から、ユーザー単位の暗号化 API キーをいつでも追加・上書きできます。
+3. **プロフィールメニュー → Settings → API Keys (BYOK)** から、ユーザー単位の暗号化 API キーを追加・上書きできます。
 
 ---
 

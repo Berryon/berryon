@@ -39,7 +39,7 @@ Rules:
 
 Native `<select>` hands the caret and dropdown to the browser: Chrome draws the caret ~8px from the
 right border, each page then guesses its own height/padding/radius, and the result reads as
-unstyled. The fix is one shared control, not per-page CSS.
+unstyled. Use one shared control instead of per-page CSS.
 
 | Rule | Detail |
 | --- | --- |

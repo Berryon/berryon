@@ -40,8 +40,8 @@
 ```
 berryon/
 ├── apps/
-│   ├── api/             # Hono backend — routes, services, DB, auth
-│   └── web/             # React Router Framework Mode — prerendered public pages + SPA product
+│   ├── api/             # Hono backend: routes, services, DB, auth
+│   └── web/             # React Router Framework Mode: prerendered public pages + SPA product
 ├── packages/
 │   └── shared/          # Zod schemas, types, config (pricing, models, credits)
 ├── scripts/             # Repo guardrails (CI scope, CDN image, shape meta, public generator contracts)
@@ -139,12 +139,12 @@ The core architectural pattern. No manual type definitions cross the API boundar
 3. Frontend creates typed client (`apps/web/src/lib/api.ts`):
    ```typescript
    export const api = hcWithType(env.VITE_API_URL, { fetch: apiFetch });
-   // Usage: const res = await api.api.projects.$get(); — fully typed
+   // Usage (fully typed): const res = await api.api.projects.$get();
    ```
 
 4. `apiFetch` wrapper handles credentials, error toasts, and paywall error routing.
 
-**Critical:** All route chaining must stay on one expression — breaking the chain loses type inference.
+**Critical:** Route chaining must stay on one expression. Breaking the chain loses type inference.
 
 ## Database Schema
 
@@ -216,7 +216,7 @@ Primary Zustand stores:
 - Canvas/project selection and reference-image picking state
 
 **`useGenerationTaskStore`** (queued generation):
-- `tasks: Map<string, GenerationTaskSummary>` — canonical client-side task status
+- `tasks: Map<string, GenerationTaskSummary>`: canonical client-side task status
 - Submits image, video, edit, upscale, background-removal, and decomposition tasks
 - Polls task status, binds tasks to canvas placeholders, and handles cancel/retry/delete
 - Owns operation-specific completion and failure handling
@@ -224,8 +224,8 @@ Primary Zustand stores:
 **`useAgentStore`** (agent chat):
 - `isOpen`, `isWorking`, `chatHistory`, `lastExecutedActions`
 - `abortController` for SSE cancellation
-- `appendToLastAssistant(chunk)` — accumulates streaming text
-- `hydrateMessages()` — loads history from DB on canvas open
+- `appendToLastAssistant(chunk)`: accumulates streaming text
+- `hydrateMessages()`: loads history from DB on canvas open
 
 ## Canvas Integration (tldraw)
 
@@ -236,11 +236,11 @@ Primary Zustand stores:
 | Shape | File | Description |
 |-------|------|-------------|
 | `character-card` | `lib/shapes/character-card/` | Bundled character data + reference images, inline editing |
-| `berryon-video` | `lib/video-shape-util.tsx` | Extends VideoShapeUtil — single-click select, double-click play |
+| `berryon-video` | `lib/video-shape-util.tsx` | Extends VideoShapeUtil: single-click select, double-click play |
 
 ### Asset Store
 
-`createImageAssetStoreWithUpload()` — custom `TLAssetStore` that intercepts dropped/pasted images and uploads to R2 via the upload slice. Falls back to base64 on failure.
+`createImageAssetStoreWithUpload()`: custom `TLAssetStore` that intercepts dropped/pasted images and uploads to R2 via the upload slice. Falls back to base64 on failure.
 
 ### Placeholder System
 
@@ -252,9 +252,9 @@ Used during AI generation and uploads to show progress:
 
 ### Canvas Save System
 
-- **Auto-save** — 2-second debounce on `editor.store.listen`, tracks `hasUnsavedChangesRef`
-- **Event-triggered** — `requestCanvasSave()` fires `CustomEvent("canvas:requestSave")` → immediate save (after upload/generation completes)
-- **Manual** — Cmd/Ctrl+S or Save button
+- **Auto-save**: 2-second debounce on `editor.store.listen`, tracks `hasUnsavedChangesRef`
+- **Event-triggered**: `requestCanvasSave()` fires `CustomEvent("canvas:requestSave")` → immediate save (after upload/generation completes)
+- **Manual**: Cmd/Ctrl+S or Save button
 
 ### Image Size Cap
 
@@ -340,7 +340,7 @@ completion. A database-assigned event sequence preserves insertion order without
 timestamps; exact within-turn arrays remain in the canonical step snapshot and tool events
 correlate by `toolCallId`.
 If a provider or transport fails before completion, partial text already sent over SSE can remain
-absent from PostgreSQL; Admin is a durable debugging view, not a byte-for-byte network replay.
+absent from PostgreSQL; Admin is a durable debugging view and does not replay the network byte for byte.
 
 Agent Run detail hydrates persisted generation-task segments from the matching task row, scoped to
 the same project and user. Older Runs can resolve the same evidence from a persisted tool task ID,
@@ -469,9 +469,9 @@ extend or roll back the Stripe business transaction.
 |-----------|-------|---------|
 | CORS | Global | Allows frontend origins, `credentials: true` |
 | Services | Global | Injects `aiService`, `r2Service` via DI |
-| Rate limiting | Per-route | Sliding window — AI: 10/hour, API: 100/min, checkout: 5/hour |
+| Rate limiting | Per-route | Sliding window; AI: 10/hour, API: 100/min, checkout: 5/hour |
 | Error handler | Global | Catches unhandled errors, returns unified error format |
-| Auth | Per-route | `getSessionOrMock(c)` — explicit, not middleware-based |
+| Auth | Per-route | `getSessionOrMock(c)`, called explicitly in each route (no middleware) |
 
 ## Unified Response Format
 

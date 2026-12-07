@@ -4,7 +4,7 @@
 
 ### 開源、可自託管的 Lovart + Libtv 統一替代方案*
 
-**雙畫布 AI 創作工作台：無限設計 Agent 畫布 + 視覺化 Node Flow 與分鏡管線 —— 支援 BYOK 自帶金鑰與完整資料主權**
+**雙畫布 AI 創作工作台：無限設計 Agent 畫布 + 視覺化 Node Flow 與分鏡管線，支援 BYOK 自帶金鑰與完整資料主權**
 
 [English](../../README.md) | [简体中文](README.zh-CN.md) | **繁體中文** | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 
@@ -20,14 +20,14 @@
 
 ## 為什麼選擇 Berryon？
 
-現今的 AI 視覺與影音團隊常被迫在兩個割裂的閉源 SaaS 工具之間來回切換：一端是面向創意設計的 **AI 無限畫布**（如 Lovart），另一端是面向影片分鏡與工作流編排的 **節點流／故事板工具**（如 Libtv），同時還得負擔高昂的席位月費、到期點數與資產鎖定風險。
+AI 視覺與影音團隊常需同時訂閱兩套閉源 SaaS 工具：一套是面向創意設計的 **AI 無限畫布**（如 Lovart），一套是面向影片分鏡與工作流編排的 **節點流／故事板工具**（如 Libtv）。兩者都按席位按月收費，點數會到期，資產也留在廠商雲端。
 
-**Berryon 將這兩種創作範式整合於單一開源工作台**。透過 Docker Compose，你只需 3 分鐘即可在自有伺服器完成部署，接上自己的 API Key（BYOK），享有 **0% 平台抽成**。
+**Berryon 把這兩套工具放進同一個開源工作台。** 透過 Docker Compose，你可以在 3 分鐘內部署到自有伺服器，接上自己的 API Key（BYOK），**平台抽成為 0%**。
 
 | 能力維度 | 閉源 SaaS 工具（Lovart / Libtv） | **Berryon 開源版** |
 | :--- | :--- | :--- |
-| **無限設計 Agent 畫布** | 閉源獨立產品 | **原生內建**（`/canvas/:id` — tldraw + AI 設計 Agent、Brand Kits、情緒板、Skill 技能包） |
-| **Node Flow 與分鏡管線** | 需另購訂閱 | **原生內建**（`/flows/:id` — 視覺化 DAG + Flow Agent 自動規劃器、故事板、批次佇列、時間軸） |
+| **無限設計 Agent 畫布** | 閉源獨立產品 | **原生內建**（`/canvas/:id`：tldraw + AI 設計 Agent、Brand Kits、情緒板、Skill 技能包） |
+| **Node Flow 與分鏡管線** | 需另購訂閱 | **原生內建**（`/flows/:id`：視覺化 DAG + Flow Agent 自動規劃器、故事板、批次佇列、時間軸） |
 | **部署與資料主權** | 僅限官方雲端 | **Docker Compose 自託管**（PostgreSQL + RustFS S3 相容物件儲存） |
 | **API 金鑰與計費** | 席位訂閱 + 點數月底歸零 | **BYOK（$0 平台費）** 或雲端 PAYG 按量付費（`1 點 = $0.01 USD`，永不過期） |
 | **原始碼與客製擴展** | 閉源不可修改 | **AGPL-3.0-only 開源** + 支援企業商業閉源授權 |
@@ -36,11 +36,11 @@
 
 ## 實機展示（本地 Docker 開源版實拍）
 
-> 以下截圖皆直接擷取自本地運行的 **5 容器開源 Docker Compose 部署環境**（`http://localhost:8080`）。
+> 以下截圖擷取自本地運行的 **5 容器開源 Docker Compose 部署環境**（`http://localhost:8080`）。
 
 ### 1. 無限設計 Agent 畫布 *(Lovart 開源替代)*
 
-透過自然語言與設計 Agent 協作，一鍵調用 **Skill 技能包**、**Brand Kit 品牌規範**、**Moodboard 情緒板** 與 `@` 畫布元素參照。Agent 會自動規劃拍攝角度與構圖、呼叫生圖／生影模型、將資產存入本地 **RustFS / S3**，並直接排版置入畫布。
+用自然語言與設計 Agent 協作，可調用 **Skill 技能包**、**Brand Kit 品牌規範**、**Moodboard 情緒板** 與 `@` 畫布元素參照。Agent 會規劃拍攝角度與構圖、呼叫生圖／生影模型、將資產存入本地 **RustFS / S3**，再排版置入畫布。
 
 ![本地 Docker 開源版中的無限設計 Agent 畫布](../assets/oss/infinite-design-canvas.png)
 
@@ -52,13 +52,13 @@
 
 ### 3. BYOK 自帶金鑰與儲存可見性
 
-於設定面板的 4 張精簡卡片儲存個人金鑰——**OpenAI 相容協定**（OpenAI、DeepSeek、OpenRouter、Ollama）、**Anthropic 相容協定**（Claude、MiniMax）、**APIMart** 與 **fal.ai**，靜態狀態下皆經 **AES-256-GCM** 加密保存。使用者金鑰會優先覆寫 `.env.selfhost` 伺服器預設值，介面同步標示 **Self-Host Mode** 與 **S3 / RustFS** 狀態。
+設定面板有 4 張卡片可儲存個人金鑰：**OpenAI 相容協定**（OpenAI、DeepSeek、OpenRouter、Ollama）、**Anthropic 相容協定**（Claude、MiniMax）、**APIMart** 與 **fal.ai**。金鑰在靜態儲存時以 **AES-256-GCM** 加密。使用者金鑰會優先覆寫 `.env.selfhost` 伺服器預設值，介面同步標示 **Self-Host Mode** 與 **S3 / RustFS** 狀態。
 
 ![本地 Docker 開源版中的 BYOK 設定面板](../assets/oss/selfhost-byok-settings.png)
 
 ### 4. 透明成本定價
 
-直接並列比較上游模型供應商牌價與 Berryon 雲端按量計費（`1 點 = $0.01 USD + 5.5% + $0.40/次加值`，點數永不失效）；或透過 Docker + BYOK 自託管享有 **$0.00 平台手續費**，於 Nano Banana 2 與 Pro 相較公開年費訂閱方案可節省 **3.6x–8.4x** 成本。
+並列比較上游模型供應商牌價與 Berryon 雲端按量計費（`1 點 = $0.01 USD + 5.5% + $0.40/次加值`，點數永不失效）；或透過 Docker + BYOK 自託管享有 **$0.00 平台手續費**，於 Nano Banana 2 與 Pro 相較公開年費訂閱方案可節省 **3.6x–8.4x** 成本。
 
 ![本地 Docker 開源版中的透明定價頁面](../assets/oss/transparent-pricing.png)
 
@@ -103,7 +103,7 @@ Berryon 採用 **pnpm workspaces** 與 **Turborepo** 建置，Docker Compose 自
 ### 前置需求
 
 - **Docker Engine** 與 **Docker Compose v2**（`docker compose version`）
-- **極簡雙金鑰配置（1 組媒體金鑰 + 1 組 LLM 金鑰即可啟動）**：
+- **最小雙金鑰配置（1 組媒體金鑰 + 1 組 LLM 金鑰即可啟動）**：
   - **媒體生成（二選一）**：`APIMART_API_KEY` *（主力推薦）* **或** `FAL_KEY`（同時設定時，Berryon 會優先使用 APIMart）
   - **Agent 與 Flow LLM（二選一）**：**OpenAI 相容協定**（`OPENAI_API_KEY` + `OPENAI_BASE_URL` + `OPENAI_MODEL`，支援 DeepSeek、OpenAI、OpenRouter、Ollama）**或** **Anthropic 相容協定**（`ANTHROPIC_API_KEY` + `ANTHROPIC_BASE_URL` + `ANTHROPIC_MODEL`，支援 Claude、MiniMax）
 
@@ -115,7 +115,7 @@ cd berryon
 cp .env.selfhost.example .env.selfhost
 ```
 
-編輯 `.env.selfhost` 並填入安全密鑰與極簡媒體 + LLM API Key：
+編輯 `.env.selfhost` 並填入安全密鑰，以及媒體與 LLM 的 API Key（各 1 組即可）：
 
 執行 `openssl rand -hex 32` 產生隨機十六進位密碼。將同一輸出填入 `POSTGRES_PASSWORD` 和 `DATABASE_URL` 的密碼位置。
 
@@ -144,7 +144,7 @@ OPENAI_MODEL=deepseek-chat
 # ANTHROPIC_MODEL=claude-sonnet-4-6
 ```
 
-> **提示**：保留 `TURNSTILE_SITE_KEY` 與 `RESEND_API_KEY` 為空白時，自託管 API 會直接於容器日誌印出 6 位數登入驗證碼，無須設定網域或外部寄信服務即可立即使用。
+> **提示**：保留 `TURNSTILE_SITE_KEY` 與 `RESEND_API_KEY` 為空白時，自託管 API 會於容器日誌印出 6 位數登入驗證碼，無須設定網域或外部寄信服務即可登入。
 
 ### 2. 啟動 5 容器服務堆疊
 
@@ -158,7 +158,7 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost up -d --b
 
 1. 點擊 **Sign In** 並輸入任意電子郵件，從 `docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs api --tail 30` 取得 6 位數驗證碼登入。
 2. 自託管帳號將自動獲得 **10,000 永久本地點數**，且不觸發 Stripe 首購付費牆。
-3. 隨時可從 **個人選單 → Settings → API Keys (BYOK)** 新增或覆寫加密的個人供應商金鑰。
+3. 從 **個人選單 → Settings → API Keys (BYOK)** 新增或覆寫加密的個人供應商金鑰。
 
 ---
 
