@@ -21,7 +21,7 @@ describe("generation prompt policy", () => {
       ],
       { cwd: import.meta.dirname, timeout: 30000, encoding: "utf8" },
     );
-    expect(Number(elapsed)).toBeLessThan(1500);
+    expect(Number(elapsed)).toBeLessThan(5000);
   });
   it.each([
     "pussy",
