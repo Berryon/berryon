@@ -47,7 +47,7 @@ const defaultSections: ToolPageStandardSections = {
   steps: [
     {
       title: "Choose the task",
-      body: "Start from the tool page that matches the asset you need, not from a generic generator.",
+      body: "Start from the tool page that matches the asset you need.",
     },
     {
       title: "Run one pass",
@@ -60,7 +60,7 @@ const defaultSections: ToolPageStandardSections = {
   ],
   limits: [
     {
-      title: "Not a full editor",
+      title: "First result only",
       body: "The tool page is optimized for the first task result. Layered revision belongs in the canvas.",
     },
     {
@@ -154,12 +154,12 @@ const enSections: Record<string, ToolPageStandardSections> = {
         body: "AI image enhancement can invent texture. Review product labels, faces, and fine typography carefully.",
       },
       {
-        title: "Not a format converter",
+        title: "Resizing and conversion",
         body: "Use browser image tools for local resize or format conversion when no AI enhancement is needed.",
       },
       {
         title: "Best after selection",
-        body: "Enhance the strongest candidate, not every exploratory frame.",
+        body: "Enhance the strongest candidate and skip the exploratory frames.",
       },
     ],
   },
@@ -167,7 +167,7 @@ const enSections: Record<string, ToolPageStandardSections> = {
     useCases: [
       {
         title: "Stills you can edit",
-        body: "Your own packshots, travel photos, and renders. Not a file whose watermark belongs to someone else.",
+        body: "Your own packshots, travel photos, and renders. Files with someone else's watermark are out of scope.",
       },
       {
         title: "No prompt to write",
@@ -238,12 +238,12 @@ const enSections: Record<string, ToolPageStandardSections> = {
     ],
     limits: [
       {
-        title: "Not final trademark artwork",
+        title: "Concept art only",
         body: "Generated logos need originality checks, vector cleanup, and trademark review before public use.",
       },
       {
         title: "Generated type is directional",
-        body: "Treat generated typography as a route, not final lettering. Rebuild wordmarks in a design tool.",
+        body: "Treat generated typography as a direction. Rebuild wordmarks in a design tool.",
       },
       {
         title: "Do not copy references",
@@ -286,8 +286,8 @@ const enSections: Record<string, ToolPageStandardSections> = {
         body: "AI can change facial structure, hands, clothing details, or proportions between panels even with a strict prompt.",
       },
       {
-        title: "Not a measured turnaround",
-        body: "The output is a visual reference sheet, not an orthographic drawing with guaranteed geometric alignment.",
+        title: "Visual reference only",
+        body: "The output is a visual reference sheet. It has no orthographic geometry or guaranteed alignment.",
       },
       {
         title: "Original characters only",
@@ -375,7 +375,7 @@ const enSections: Record<string, ToolPageStandardSections> = {
       },
       {
         title: "Print texture changes detail",
-        body: "Halftone, ink spread, and simplified shapes deliberately remove photographic detail from the source.",
+        body: "Halftone, ink spread, and simplified shapes remove photographic detail from the source.",
       },
       {
         title: "Use permitted photos",
@@ -414,12 +414,12 @@ const enSections: Record<string, ToolPageStandardSections> = {
     ],
     limits: [
       {
-        title: "Not a vintage poster",
-        body: "This page is for risograph spot inks and misregistration, not mid-century offset posters or headline-heavy campaign type.",
+        title: "Risograph only",
+        body: "This page makes risograph spot-ink prints with misregistration. Mid-century offset posters have their own vintage poster tool.",
       },
       {
         title: "Print texture changes detail",
-        body: "Halftone grain, overprint, and offset layers deliberately remove photographic smoothness from the source.",
+        body: "Halftone grain, overprint, and offset layers remove photographic smoothness from the source.",
       },
       {
         title: "Use permitted photos",
@@ -577,8 +577,8 @@ const localizedRisographSections: Record<MarketingLocale, ToolPageStandardSectio
     ],
     limits: [
       {
-        title: "不是复古海报",
-        body: "这个页面面向孔版专色和套印错位，不是中世纪胶印海报或大标题广告字体。",
+        title: "只做孔版印刷",
+        body: "这个页面制作孔版专色和套印错位的印刷成片。中世纪胶印海报有独立的复古海报工具页。",
       },
       {
         title: "印刷纹理会损失细节",
@@ -621,8 +621,8 @@ const localizedRisographSections: Record<MarketingLocale, ToolPageStandardSectio
     ],
     limits: [
       {
-        title: "ヴィンテージポスターではない",
-        body: "このページはリソグラフのスポットインクと見当ずれ向けで、ミッドセンチュリーのオフセットポスターや見出し文字ではありません。",
+        title: "リソグラフ専用",
+        body: "このページではリソグラフのスポットインクと見当ずれの印刷を作れます。ミッドセンチュリーのオフセットポスターには、ヴィンテージポスター専用ページがあります。",
       },
       {
         title: "印刷質感は細部を変える",
@@ -665,8 +665,8 @@ const localizedRisographSections: Record<MarketingLocale, ToolPageStandardSectio
     ],
     limits: [
       {
-        title: "빈티지 포스터가 아닙니다",
-        body: "이 페이지는 리소그래프 스팟 잉크와 정합 오차용이며, 미드센추리 오프셋 포스터나 큰 제목 캠페인 글자가 아닙니다.",
+        title: "리소그래프 전용",
+        body: "이 페이지는 리소그래프 스팟 잉크와 정합 오차가 있는 인쇄물을 만듭니다. 미드센추리 오프셋 포스터는 빈티지 포스터 전용 도구가 있습니다.",
       },
       {
         title: "인쇄 질감은 디테일을 바꿉니다",

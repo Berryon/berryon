@@ -6,17 +6,17 @@ export const woodcutExampleSection = {
     ko: "사진을 우드컷으로",
   },
   title: {
-    en: "Keep the subject. Carve it in relief ink.",
+    en: "Photos carved in relief ink.",
     "zh-CN": "保留主体，用刻刀线条和木纹墨色重新塑造明暗。",
     ja: "被写体を残し、彫りの線と木目のインクで陰影をつける。",
     ko: "피사체는 유지하고 조각 선과 나무결 잉크로 명암을 만드세요.",
   },
   body: {
-    en: "Each pair keeps the source photo visible, then shows the generated woodcut beside it. A storm lighthouse, ceramic teapot, motorcycle helmet, raven, typewriter, and tall ship make the range clear—without sneakers, watches, coffee, or serum bottles.",
+    en: "Each pair keeps the source photo visible, then shows the generated woodcut beside it. A storm lighthouse, ceramic teapot, motorcycle helmet, raven, typewriter, and tall ship show the range.",
     "zh-CN":
-      "每一组都保留源照片，再并排展示生成后的木刻。风暴灯塔、陶壶、摩托车盔、乌鸦、打字机和帆船共同说明适用范围，不使用运动鞋、腕表、咖啡或精华液瓶。",
-    ja: "各例で元写真を残し、生成したウッドカットを並べて比較します。嵐の灯台、陶製の急須、ヘルメット、カラス、タイプライター、帆船まで、スニーカーや時計、コーヒー、美容液ボトルなしで幅を示します。",
-    ko: "각 사례는 원본 사진을 유지하고 생성된 우드컷을 나란히 보여줍니다. 폭풍 등대, 도자기 주전자, 헬멧, 까마귀, 타자기, 범선까지 스니커즈·시계·커피·세럼 병 없이 활용 범위를 확인할 수 있습니다.",
+      "每一组都保留源照片，再并排展示生成后的木刻。风暴灯塔、陶壶、摩托车盔、乌鸦、打字机和帆船共同说明适用范围。",
+    ja: "各例で元写真を残し、生成したウッドカットを並べて比較します。嵐の灯台、陶製の急須、ヘルメット、カラス、タイプライター、帆船まで幅を示します。",
+    ko: "각 사례는 원본 사진을 유지하고 생성된 우드컷을 나란히 보여줍니다. 폭풍 등대, 도자기 주전자, 헬멧, 까마귀, 타자기, 범선까지 활용 범위를 확인할 수 있습니다.",
   },
   beforeLabel: { en: "PHOTO", "zh-CN": "原始照片", ja: "元の写真", ko: "원본 사진" },
   afterLabel: {

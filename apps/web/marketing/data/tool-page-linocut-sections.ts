@@ -33,8 +33,8 @@ export const localizedLinocutSections: Record<MarketingLocale, ToolPageStandardS
     ],
     limits: [
       {
-        title: "Not another print-shop look",
-        body: "This page is for classical linocut / linoleum block print: flat ink planes and clean carved edges on cream paper, not woodcut wood grain, intaglio etching needle lines, stipple dots, Prussian-blue cyanotype, fluorescent risograph inks, or mid-century vintage posters. It is printmaking, not industrial rubber molds.",
+        title: "Linocut only",
+        body: "This page makes classical linocut / linoleum block prints: flat ink planes and clean carved edges on cream paper. Woodcut, etching, stipple, cyanotype, risograph, and vintage poster looks each have their own tool. Linocut here means the printmaking technique. Industrial rubber molds are out of scope.",
       },
       {
         title: "Carved planes change detail",
@@ -74,8 +74,8 @@ export const localizedLinocutSections: Record<MarketingLocale, ToolPageStandardS
     ],
     limits: [
       {
-        title: "不是另一种印刷海报",
-        body: "这个页面面向古典橡胶版画 / 油毡版画：平涂墨面和干净刻边，不是木纹刻刀凸版、凹版蚀刻细针线、点绘墨点、普鲁士蓝蓝晒、荧光孔版油墨，也不是中世纪胶印海报。这里指版画油毡，不是工业橡胶模具。",
+        title: "只做油毡版画",
+        body: "这个页面制作古典橡胶版画 / 油毡版画：平涂墨面和干净刻边。木刻、蚀刻、点绘、蓝晒、孔版印刷和复古海报各有独立的工具页。这里的油毡指版画技法，工业橡胶模具不在范围内。",
       },
       {
         title: "平涂刻面会损失细节",
@@ -118,8 +118,8 @@ export const localizedLinocutSections: Record<MarketingLocale, ToolPageStandardS
     ],
     limits: [
       {
-        title: "別の印刷ポスターではない",
-        body: "このページは古典的なリノカット / リノリウム凸版向けで、ウッドカットの木目、凹版エッチングの細針線、点描の点、プルシアンブルーのサイアノタイプ、蛍光リソグラフインク、ミッドセンチュリーのヴィンテージポスターではありません。版画用リノリウムであり、工業用ゴム型ではありません。",
+        title: "リノカット専用",
+        body: "このページでは古典的なリノカット / リノリウム凸版を作れます。クリーム色の紙の上の平らなインク面と、すっきりした彫りの輪郭が特徴です。ウッドカット、エッチング、点描、サイアノタイプ、リソグラフ、ヴィンテージポスターにはそれぞれ専用ページがあります。ここでのリノリウムは版画技法を指し、工業用ゴム型は対象外です。",
       },
       {
         title: "平らな彫り面は細部を変える",
@@ -162,8 +162,8 @@ export const localizedLinocutSections: Record<MarketingLocale, ToolPageStandardS
     ],
     limits: [
       {
-        title: "다른 인쇄 포스터가 아닙니다",
-        body: "이 페이지는 고전 리노컷 / 리놀륨 볼록 판화용이며, 우드컷 나무결, 요판 에칭 바늘 선, 점묘 점, 프러시안 블루 시아노타입, 형광 리소그래프 잉크, 미드센추리 빈티지 포스터가 아닙니다. 판화용 리놀륨이며 공업용 고무 몰드가 아닙니다.",
+        title: "리노컷 전용",
+        body: "이 페이지는 고전 리노컷 / 리놀륨 볼록 판화를 만듭니다. 크림색 종이 위의 평평한 잉크 면과 깔끔한 조각 가장자리가 특징입니다. 우드컷, 에칭, 점묘, 시아노타입, 리소그래프, 빈티지 포스터는 각각 전용 도구가 있습니다. 여기서 리놀륨은 판화 기법을 뜻하며 공업용 고무 몰드는 다루지 않습니다.",
       },
       {
         title: "평평한 조각 면은 디테일을 바꿉니다",

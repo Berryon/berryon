@@ -33,8 +33,8 @@ export const localizedEtchingSections: Record<MarketingLocale, ToolPageStandardS
     ],
     limits: [
       {
-        title: "Not another print-shop look",
-        body: "This page is for classical intaglio etching: fine bitten copper-plate lines and plate tone, not woodcut gouge relief, stipple dots, Prussian-blue cyanotype, fluorescent risograph inks, or mid-century vintage posters.",
+        title: "Etching only",
+        body: "This page makes classical intaglio etching: fine bitten copper-plate lines and plate tone. Woodcut, stipple, cyanotype, risograph, and vintage poster looks each have their own tool.",
       },
       {
         title: "Etched shading changes detail",
@@ -74,8 +74,8 @@ export const localizedEtchingSections: Record<MarketingLocale, ToolPageStandardS
     ],
     limits: [
       {
-        title: "不是另一种印刷海报",
-        body: "这个页面面向古典凹版蚀刻：细酸蚀铜版线和版调，不是木刻凸版刻刀线、点绘墨点、普鲁士蓝蓝晒、荧光孔版油墨，也不是中世纪胶印海报。",
+        title: "只做蚀刻",
+        body: "这个页面制作古典凹版蚀刻：细酸蚀铜版线和版调。木刻、点绘、蓝晒、孔版印刷和复古海报各有独立的工具页。",
       },
       {
         title: "蚀刻明暗会损失细节",
@@ -118,8 +118,8 @@ export const localizedEtchingSections: Record<MarketingLocale, ToolPageStandardS
     ],
     limits: [
       {
-        title: "別の印刷ポスターではない",
-        body: "このページは古典的な凹版エッチング向けで、ウッドカットの太い彫り線、点描の点、プルシアンブルーのサイアノタイプ、蛍光リソグラフインク、ミッドセンチュリーのヴィンテージポスターではありません。",
+        title: "エッチング専用",
+        body: "このページでは古典的な凹版エッチングを作れます。腐食銅版の細い線と版調が特徴です。ウッドカット、点描、サイアノタイプ、リソグラフ、ヴィンテージポスターにはそれぞれ専用ページがあります。",
       },
       {
         title: "エッチングの陰影は細部を変える",
@@ -162,8 +162,8 @@ export const localizedEtchingSections: Record<MarketingLocale, ToolPageStandardS
     ],
     limits: [
       {
-        title: "다른 인쇄 포스터가 아닙니다",
-        body: "이 페이지는 고전 요판 에칭용이며, 우드컷의 굵은 조각 선, 점묘 점, 프러시안 블루 시아노타입, 형광 리소그래프 잉크, 미드센추리 빈티지 포스터가 아닙니다.",
+        title: "에칭 전용",
+        body: "이 페이지는 고전 요판 에칭을 만듭니다. 가는 부식 동판 선과 판의 톤이 특징입니다. 우드컷, 점묘, 시아노타입, 리소그래프, 빈티지 포스터는 각각 전용 도구가 있습니다.",
       },
       {
         title: "에칭 명암은 디테일을 바꿉니다",

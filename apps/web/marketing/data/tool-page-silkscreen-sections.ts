@@ -33,8 +33,8 @@ export const localizedSilkscreenSections: Record<MarketingLocale, ToolPageStanda
     ],
     limits: [
       {
-        title: "Not another print-shop look",
-        body: "This page is for classical silkscreen / screen print: 2–4 matte spot-color screens and bold graphic shapes on cream or poster paper, not linocut carved planes, woodcut wood grain, intaglio etching needle lines, stipple dots, Prussian-blue cyanotype, fluorescent risograph inks, or mid-century vintage posters. It is printmaking, not industrial garment color-separation, film positives, mesh LPI, or underbase.",
+        title: "Silkscreen only",
+        body: "This page makes classical silkscreen / screen prints: 2–4 matte spot-color screens and bold graphic shapes on cream or poster paper. Linocut, woodcut, etching, stipple, cyanotype, risograph, and vintage poster looks each have their own tool. Silkscreen here means the printmaking technique. Industrial garment color separation, film positives, mesh LPI, and underbase are out of scope.",
       },
       {
         title: "Posterized screens change detail",
@@ -77,8 +77,8 @@ export const localizedSilkscreenSections: Record<MarketingLocale, ToolPageStanda
     ],
     limits: [
       {
-        title: "不是另一种印刷海报",
-        body: "这个页面面向古典丝网印刷 / 波普丝印：二到四套哑光专色和平涂图形，不是油毡刻面、木纹刻刀凸版、凹版蚀刻细针线、点绘墨点、普鲁士蓝蓝晒、荧光孔版油墨，也不是中世纪胶印海报。这里指版画丝印，不是工业成衣分色、阳片、网目 LPI 或白浆底。",
+        title: "只做丝网印刷",
+        body: "这个页面制作古典丝网印刷 / 波普丝印：二到四套哑光专色和平涂图形。油毡版画、木刻、蚀刻、点绘、蓝晒、孔版印刷和复古海报各有独立的工具页。这里的丝印指版画技法，工业成衣分色、阳片、网目 LPI 和白浆底不在范围内。",
       },
       {
         title: "海报化网印会损失细节",
@@ -121,8 +121,8 @@ export const localizedSilkscreenSections: Record<MarketingLocale, ToolPageStanda
     ],
     limits: [
       {
-        title: "別の印刷ポスターではない",
-        body: "このページは古典的なシルクスクリーン / スクリーン印刷向けで、リノカットの平たい彫り面、ウッドカットの木目、凹版エッチングの細針線、点描の点、プルシアンブルーのサイアノタイプ、蛍光リソグラフインク、ミッドセンチュリーのヴィンテージポスターではありません。版画用スクリーン印刷であり、工業用の衣類色分解、フィルムポジ、メッシュ LPI、アンダーベースではありません。",
+        title: "シルクスクリーン専用",
+        body: "このページでは古典的なシルクスクリーン / スクリーン印刷を作れます。2〜4色のマットなスポットカラーと大胆なグラフィック形状が特徴です。リノカット、ウッドカット、エッチング、点描、サイアノタイプ、リソグラフ、ヴィンテージポスターにはそれぞれ専用ページがあります。ここでのスクリーン印刷は版画技法を指し、工業用の衣類色分解、フィルムポジ、メッシュ LPI、アンダーベースは対象外です。",
       },
       {
         title: "ポスタライズしたスクリーンは細部を変える",
@@ -165,8 +165,8 @@ export const localizedSilkscreenSections: Record<MarketingLocale, ToolPageStanda
     ],
     limits: [
       {
-        title: "다른 인쇄 포스터가 아닙니다",
-        body: "이 페이지는 고전 실크스크린 / 스크린 인쇄용이며, 리노컷의 평평한 조각 면, 우드컷 나무결, 요판 에칭 바늘 선, 점묘 점, 프러시안 블루 시아노타입, 형광 리소그래프 잉크, 미드센추리 빈티지 포스터가 아닙니다. 판화용 스크린 인쇄이며 공업용 의류 색 분리, 필름 포지티브, 메시 LPI, 언더베이스가 아닙니다.",
+        title: "실크스크린 전용",
+        body: "이 페이지는 고전 실크스크린 / 스크린 인쇄를 만듭니다. 2~4개의 매트 스팟 컬러 스크린과 굵은 그래픽 형태가 특징입니다. 리노컷, 우드컷, 에칭, 점묘, 시아노타입, 리소그래프, 빈티지 포스터는 각각 전용 도구가 있습니다. 여기서 스크린 인쇄는 판화 기법을 뜻하며 공업용 의류 색 분리, 필름 포지티브, 메시 LPI, 언더베이스는 다루지 않습니다.",
       },
       {
         title: "포스터화 스크린은 디테일을 바꿉니다",

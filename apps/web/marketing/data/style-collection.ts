@@ -28,10 +28,10 @@ type StyleCollectionLocaleCopy = {
 export const styleCollectionCopy = {
   en: {
     title: "AI style transfer for your photo",
-    lead: "Browse tactile photo styles—from risograph prints and woodcuts to claymation and editorial illustration—then open any dedicated tool to transform your own photo.",
+    lead: "Browse photo styles from risograph prints and woodcuts to claymation and editorial illustration, then open a style's tool to transform your own photo.",
     description:
-      "AI style transfer collection for your photos. Pick a curated preset look—oil painting, anime, cyanotype, or clay—open its tool, and generate.",
-    seoTitle: "AI Style Transfer — Style Transfer AI | Berryon",
+      "AI style transfer collection for your photos. Pick a preset look such as oil painting, anime, cyanotype, or clay, open its tool, and generate.",
+    seoTitle: "AI Style Transfer: Style Transfer AI | Berryon",
     eyebrow: "AI STYLE TRANSFER",
     before: "Original",
     after: "Result",
@@ -52,7 +52,7 @@ export const styleCollectionCopy = {
       {
         question: "Can I upload a style reference image?",
         answer:
-          "No. Classical neural style transfer usually pairs your photo with a separate style image. Photo style transfer here uses the preset on the tool you open, not an image you supply as the style. This hub also does not do video style transfer.",
+          "No. Classical neural style transfer usually pairs your photo with a separate style image. Photo style transfer here uses the preset on the tool you open. You do not supply an image as the style. This hub also does not do video style transfer.",
       },
       {
         question: "Does it work in a mobile browser?",
@@ -67,16 +67,16 @@ export const styleCollectionCopy = {
       {
         question: "Where do I get the result?",
         answer:
-          "On the style tool the card opens, such as anime, oil painting, woodcut, or stipple. /styles is the collection. It is not one generator for every look, and the cards do not all run as a single shared model on this page.",
+          "On the style tool the card opens, such as anime, oil painting, woodcut, or stipple. /styles is the collection page. Each card opens its own generator, and no single shared model runs every look.",
       },
     ],
   },
   "zh-CN": {
     title: "给你的照片换一种视觉语言",
-    lead: "从孔版印刷、木刻版画到黏土定格与手绘插画——挑一种合眼缘的画风，点开对应工具上传照片即可重绘。",
+    lead: "从孔版印刷、木刻版画到黏土定格与手绘插画，挑一种画风，点开对应工具上传照片即可重绘。",
     description:
       "精选照片 AI 风格迁移合集：油画、动漫、蓝晒、孔版印刷与黏土定格。选定一种预设风格，进入专属工具页上传照片即可生成。",
-    seoTitle: "AI 风格迁移合集 — 照片转插画、版画与油画 | Berryon",
+    seoTitle: "AI 风格迁移合集：照片转插画、版画与油画 | Berryon",
     eyebrow: "AI 风格迁移",
     before: "原图",
     after: "效果",
@@ -112,7 +112,7 @@ export const styleCollectionCopy = {
       {
         question: "生成结果会在哪里出现？",
         answer:
-          "结果直接出现在你打开的对应工具页里（例如动漫、油画、木刻或点绘），随后可以下载，也可以一键带进 Berryon 画布继续细改。",
+          "结果直接出现在你打开的对应工具页里（例如动漫、油画、木刻或点绘），随后可以下载，也可以带进 Berryon 画布继续细改。",
       },
     ],
   },
@@ -121,7 +121,7 @@ export const styleCollectionCopy = {
     lead: "リソグラフや木版画、クレイアニメ、手描きイラストまで。気になる画風を選び、専用ツールで写真を1枚アップロードするだけで仕上げられます。",
     description:
       "写真のAIスタイル変換コレクション。油彩、アニメ、サイアノタイプ、木版画など好みの画風を選び、専用ページで写真を変換できます。",
-    seoTitle: "AIスタイル変換コレクション — 写真を版画・油絵・アニメに | Berryon",
+    seoTitle: "AIスタイル変換コレクション：写真を版画・油絵・アニメに | Berryon",
     eyebrow: "AIスタイル変換",
     before: "元の写真",
     after: "変換後",
@@ -166,7 +166,7 @@ export const styleCollectionCopy = {
     lead: "리소그래프, 우드컷 판화부터 클레이 애니메이션과 손그림 일러스트까지. 마음에 드는 스타일을 고르고 전용 도구에서 사진 한 장만 올리면 됩니다.",
     description:
       "사진 AI 스타일 변환 컬렉션. 유화, 애니메이션, 시아노타입, 목판화 등 원하는 화풍을 선택해 전용 도구에서 바로 변환해 보세요.",
-    seoTitle: "AI 스타일 변환 컬렉션 — 사진을 판화·유화·애니로 | Berryon",
+    seoTitle: "AI 스타일 변환 컬렉션: 사진을 판화·유화·애니로 | Berryon",
     eyebrow: "AI 스타일 변환",
     before: "원본",
     after: "결과",

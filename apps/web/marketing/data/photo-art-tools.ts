@@ -25,9 +25,9 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
     "photo-to-crayon": {
       title: "Photo to Crayon Drawing",
       description:
-        "Turn a photo into a light pastel crayon drawing with grainy lines, a few soft colors, and room to breathe. Upload your photo to apply the AI crayon effect—no prompt needed.",
+        "Turn a photo into a light pastel crayon drawing with grainy lines, a few soft colors, and room to breathe. Upload your photo to apply the AI crayon effect. No prompt needed.",
       seoDescription:
-        "Turn a photo into a pastel crayon drawing with grainy lines, soft colors, and open paper. Upload a photo to apply the AI crayon effect—no prompt needed.",
+        "Turn a photo into a pastel crayon drawing with grainy lines, soft colors, and open paper. Upload a photo to apply the AI crayon effect. No prompt needed.",
       difference: [
         "What does this crayon filter do?",
         "It redraws the subject with loose, broken crayon lines and simplifies the surroundings on near-white paper. It keeps recognizable visual cues rather than tracing every detail or applying a texture overlay.",
@@ -74,9 +74,9 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
     "photo-to-illustration": {
       title: "Photo to Illustration",
       description:
-        "Redraw your photo as a clean, hand-drawn illustration with simple color shapes, selective lines, and a quieter background. Upload a photo to begin—no prompt needed.",
+        "Redraw your photo as a clean, hand-drawn illustration with simple color shapes, selective lines, and a quieter background. Upload a photo to begin. No prompt needed.",
       seoDescription:
-        "Redraw a photo as a clean hand-drawn illustration with simplified color shapes, selective lines, and a quiet background. Upload a photo—no prompt needed.",
+        "Redraw a photo as a clean hand-drawn illustration with simplified color shapes, selective lines, and a quiet background. Upload a photo. No prompt needed.",
       difference: [
         "How is this different from photo to cartoon?",
         "This tool focuses on clean 2D editorial illustration: simplified shapes, coordinated colors, and selective hand-drawn lines. It does not aim for anime, exaggerated cartoon faces, or thick paint texture. The subject stays recognizable, but details can change.",
@@ -123,7 +123,7 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
     "photo-to-oil-painting": {
       title: "Photo to Oil Painting",
       description:
-        "Turn a photo into a digital oil painting with visible brushstrokes, rich pigments, and canvas texture. Upload a portrait, pet, or still life—no physical painting is shipped.",
+        "Turn a photo into a digital oil painting with visible brushstrokes, rich pigments, and canvas texture. Upload a portrait, pet, or still life. Nothing is shipped; the painting is a digital file.",
       seoDescription:
         "Turn a photo into a digital oil painting with visible brushstrokes, rich pigments, and canvas texture. Upload a portrait, pet, or still life on Berryon.",
       difference: [

@@ -6,17 +6,17 @@ export const stippleExampleSection = {
     ko: "사진을 점묘로",
   },
   title: {
-    en: "Keep the subject. Shade it with ink dots.",
+    en: "Photos shaded with ink dots.",
     "zh-CN": "保留主体，用墨点密度重新塑造明暗。",
     ja: "被写体を残し、点の密度で陰影をつける。",
     ko: "피사체는 유지하고 점의 밀도로 명암을 만드세요.",
   },
   body: {
-    en: "Each pair keeps the source photo visible, then shows the generated stipple beside it. A portrait, sneakers, iced coffee, night lights, a kingfisher, and a mechanical watch make the range clear—without serum bottles or framed mockups.",
+    en: "Each pair keeps the source photo visible, then shows the generated stipple beside it. A portrait, sneakers, iced coffee, night lights, a kingfisher, and a mechanical watch show the range.",
     "zh-CN":
-      "每一组都保留源照片，再并排展示生成后的点绘。人像特写、运动鞋、冰咖啡、城市夜灯、翠鸟和机械表共同说明适用范围，不使用精华液瓶或装裱样机。",
-    ja: "各例で元写真を残し、生成した点描を並べて比較します。ポートレート、スニーカー、アイスコーヒー、夜の街灯、カワセミ、機械式時計まで、美容液ボトルや額装モックアップなしで幅を示します。",
-    ko: "각 사례는 원본 사진을 유지하고 생성된 점묘를 나란히 보여줍니다. 인물 클로즈업, 스니커즈, 아이스 커피, 도시 야경, 물총새, 기계식 시계까지 세럼 병이나 액자 목업 없이 활용 범위를 확인할 수 있습니다.",
+      "每一组都保留源照片，再并排展示生成后的点绘。人像特写、运动鞋、冰咖啡、城市夜灯、翠鸟和机械表共同说明适用范围。",
+    ja: "各例で元写真を残し、生成した点描を並べて比較します。ポートレート、スニーカー、アイスコーヒー、夜の街灯、カワセミ、機械式時計まで幅を示します。",
+    ko: "각 사례는 원본 사진을 유지하고 생성된 점묘를 나란히 보여줍니다. 인물 클로즈업, 스니커즈, 아이스 커피, 도시 야경, 물총새, 기계식 시계까지 활용 범위를 확인할 수 있습니다.",
   },
   beforeLabel: { en: "PHOTO", "zh-CN": "原始照片", ja: "元の写真", ko: "원본 사진" },
   afterLabel: {

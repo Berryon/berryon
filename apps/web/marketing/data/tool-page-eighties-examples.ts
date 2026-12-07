@@ -12,7 +12,7 @@ export const eightiesExampleSection: RawExampleSection = {
     ko: "사진을 1980년대 스튜디오로",
   },
   title: {
-    en: "Same faces. Different decade.",
+    en: "The same faces, styled for the 1980s.",
     "zh-CN": "同一张脸，换一个年代。",
     ja: "同じ顔のまま、時代だけを変える。",
     ko: "같은 얼굴, 다른 시대.",

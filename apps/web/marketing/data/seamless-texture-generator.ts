@@ -73,7 +73,7 @@ const localizedPageCopy: Record<
     seo: {
       title: "无缝纹理生成器：可重复平铺的材质贴图 | Berryon",
       description:
-        "AI 无缝纹理生成器：一键制作可平铺的方形 3D 材质贴图，浏览编织布料、陶土、苔藓与金属真实示例，支持 3×3 无缝重复预览并直接下载高清 PNG。",
+        "AI 无缝纹理生成器：制作可平铺的方形 3D 材质贴图，浏览编织布料、陶土、苔藓与金属真实示例，支持 3×3 无缝重复预览并下载 PNG。",
       canonicalPath: "/seamless-texture-generator",
     },
   },

@@ -6,10 +6,10 @@ export const upscaleExampleSection = {
     ko: "이미지 고화질 복원 예시",
   },
   title: {
-    en: "The real question is whether detail improves, not whether the file gets bigger.",
-    "zh-CN": "关键不是文件变大，而是细节是否真的变好。",
-    ja: "大切なのはファイルの大きさではなく、細部が改善するかどうか。",
-    ko: "파일 크기보다 디테일이 실제로 개선되는지가 중요합니다.",
+    en: "Check whether the detail improves after the upscale.",
+    "zh-CN": "放大之后，先看细节有没有变好。",
+    ja: "拡大したら、まず細部が良くなったかを確認します。",
+    ko: "확대한 뒤에는 디테일이 좋아졌는지 먼저 확인하세요.",
   },
   body: {
     en: "Compare soft source images with sharper candidates, then inspect faces, labels, edges, and small type before export.",
