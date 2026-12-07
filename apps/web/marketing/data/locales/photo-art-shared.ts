@@ -6,7 +6,7 @@ export const photoArtShared = {
     after: "AI style study",
     examples: "See the transformation",
     eyebrow: "PHOTO → ARTWORK",
-    note: "These AI-generated style studies use the source photos shown here. They illustrate the intended treatment, not guaranteed Berryon outputs; your result will vary.",
+    note: "These AI-generated style studies use the source photos shown here. They show the intended treatment. Your result will vary and is not guaranteed to match.",
     upload: [
       "Upload one photo",
       "Use a JPG, PNG, or WebP you own or have permission to edit. A clear subject and readable lighting work best.",

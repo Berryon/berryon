@@ -85,7 +85,7 @@ function page(locale: MarketingLocale, text: Omit<Magi2Copy, "limits">): Magi2Co
 }
 
 const en = page("en", {
-  title: "1080p video with native sound — MAGI-2 | Berryon",
+  title: "1080p video with native sound: MAGI-2 | Berryon",
   description:
     "Generate MAGI-2 on Berryon: 4–30 second 1080p clips with native audio. Text, first and last frames, or references. $0.08 per second, 54 credits for 5 seconds.",
   h1: "MAGI-2",
@@ -158,7 +158,7 @@ const en = page("en", {
 });
 
 const zh = page("zh-CN", {
-  title: "原生有声 1080p 视频 — MAGI-2 | Berryon",
+  title: "原生有声 1080p 视频：MAGI-2 | Berryon",
   description:
     "在 Berryon 生成 MAGI-2：4–30 秒 1080p，原生音频。支持文生、首尾帧和参考。每秒 $0.08，5 秒 54 积分。",
   h1: "MAGI-2",
@@ -230,7 +230,7 @@ const zh = page("zh-CN", {
 });
 
 const ja = page("ja", {
-  title: "ネイティブ音声つき 1080p — MAGI-2 | Berryon",
+  title: "ネイティブ音声つき 1080p：MAGI-2 | Berryon",
   description:
     "Berryon で MAGI-2 を生成。4–30 秒、1080p、ネイティブ音声。テキスト、最初と最後のフレーム、参照。1 秒 $0.08、5 秒は 54 クレジット。",
   h1: "MAGI-2",
@@ -302,7 +302,7 @@ const ja = page("ja", {
 });
 
 const ko = page("ko", {
-  title: "네이티브 사운드 1080p — MAGI-2 | Berryon",
+  title: "네이티브 사운드 1080p: MAGI-2 | Berryon",
   description:
     "Berryon에서 MAGI-2를 생성합니다. 4–30초, 1080p, 네이티브 오디오. 텍스트, 첫·끝 프레임, 레퍼런스. 초당 $0.08, 5초는 54 크레딧.",
   h1: "MAGI-2",

@@ -3,7 +3,7 @@ import { jaHomeHero } from "./home-hero";
 export const jaPageCopy = {
   home: {
     seo: {
-      title: "Berryon — AIキャンバスとデザインエージェント",
+      title: "Berryon | AIキャンバスとデザインエージェント",
       description:
         "AIキャンバスでデザインエージェントと一緒に、ブランドやEC向けの画像を制作。商品リファレンスから生成し、結果を比較しながら対話で調整できます。",
     },

@@ -42,7 +42,7 @@ export const uglyStylePageCopy = {
   en: {
     seoTitle: "MS Paint Scribbles: Wedding Couple, Sneaker & Plant | Berryon",
     seoDescription:
-      "Turn a photo into a deliberately clumsy MS Paint scribble — wedding couple, sneaker, or plant — then keep editing it on Berryon's canvas.",
+      "Turn a photo into a clumsy MS Paint scribble of a wedding couple, sneaker, or plant, then keep editing it on Berryon's canvas.",
     seoSocialDescription:
       "Photo to clumsy MS Paint scribble, still editable on the Berryon canvas.",
     badge: "Scribble generator",
@@ -63,12 +63,12 @@ export const uglyStylePageCopy = {
     styleRuleBody:
       "Preserve the idea of the subject, then make the execution look like it was drawn too fast with a mouse.",
     result: "RESULT",
-    resultBody: "A shareable clumsy doodle that feels intentionally bad, not broken or random.",
+    resultBody: "A shareable clumsy doodle that looks bad on purpose and stays readable.",
     viewExamples: "View examples",
     examplesEyebrow: "CLUMSY SCRIBBLE EXAMPLES",
-    examplesTitle: "The best clumsy scribbles still have direction.",
+    examplesTitle: "A good clumsy scribble keeps its direction.",
     examplesBody:
-      "The look works when the source remains legible, the marks feel primitive, and the output avoids polished illustration. Bad taste is the point, but control is still required.",
+      "The look works when the source stays legible, the marks look primitive, and the output avoids polished illustration. The roughness is the goal, so keep the subject readable.",
     howEyebrow: "HOW TO PROMPT IT",
     howTitle: "Make it bad on purpose.",
     steps: [
@@ -91,7 +91,7 @@ export const uglyStylePageCopy = {
       ],
       [
         "Is this the viral GPT Image MS Paint prompt?",
-        "It follows the same idea: upload a source image, ask for a clumsy scribbly MS Paint-style redraw, and keep the result funny rather than polished.",
+        "It follows the same idea: upload a source image, ask for a clumsy scribbly MS Paint-style redraw, and keep the result funny.",
       ],
       [
         "Can I use it for profile pictures, pets, or product photos?",

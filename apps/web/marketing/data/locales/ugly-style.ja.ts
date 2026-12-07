@@ -20,7 +20,7 @@ export const jaUglyStylePageCopy = {
   styleRule: "スタイルルール",
   styleRuleBody: "被写体の意味は残しつつ、マウスで急いで描いたような仕上がりにします。",
   result: "結果",
-  resultBody: "壊れた画像やランダムな絵ではなく、意図的に下手で共有しやすい落書きになります。",
+  resultBody: "意図的に下手で、共有しやすい落書きになります。",
   formEyebrow: "アップロードフォーム",
   formTitle: "元画像を持ち込み、スタイルをキャンバスへ送る。",
   formBody:

@@ -41,13 +41,13 @@ const en: Copy = {
     "Generate Chinese megastructure stills and 5–15s clips on Berryon: cliff palaces, sky lounges, mountain temple cities, jade bridges.",
   h1: "Chinese megastructure stills and short AI video",
   eyebrow: "中式巨构 · image + video · canvas",
-  lede: "Berryon generates Chinese megastructure stills and short clips: cliff palaces with flying eaves, sky louge pavilions, mountain temple cities, jade bridges, Silk Road fortresses, and submerged halls. Open the canvas, sign in, and spend credits. Seedream makes the still. Seedance or Kling turns that frame into a 5–15 second flyby.",
+  lede: "Berryon generates Chinese megastructure stills and short clips: cliff palaces with flying eaves, sky lounge pavilions, mountain temple cities, jade bridges, Silk Road fortresses, and submerged halls. Open the canvas, sign in, and spend credits. Seedream makes the still. Seedance or Kling turns that frame into a 5–15 second flyby.",
   facts: "Stills via Seedream · Video via Seedance / Kling · Sign-in + credits",
   galleryTitle: "What do Chinese megastructure stills look like?",
-  galleryNote: "Real Seedream 5.0 Pro runs published for this lander — not stock art.",
+  galleryNote: "Real Seedream 5.0 Pro runs published for this page. None is stock art.",
   captions: {
     "cliff-palace": "Cliff palace with flying eaves",
-    "sky-louge": "Sky louge among clouds",
+    "sky-louge": "Sky lounge among clouds",
     "mountain-temple-city": "Mountain temple city",
     "cloud-jade-bridge": "Cloud jade bridge",
     "silk-road-fortress": "Silk Road fortress",
@@ -64,12 +64,12 @@ const en: Copy = {
   videoBody:
     "Run Seedance 2.5 or Kling 3.0 on the same account. Use the still as the first frame, or brief a 5–15 second flyby, crane-up, or glide. The clip spends credits separately from the still.",
   creditsNote:
-    "Generation needs a Berryon account and enough credits. Credits are reserved on submit and released if a run fails. This page does not invent free unlimited renders.",
+    "Generation needs a Berryon account and enough credits. Credits are reserved on submit and released if a run fails. Each render costs credits.",
   stepsTitle: "What are the steps from still to clip?",
   steps: [
     {
       title: "Pick a 中式巨构 beat",
-      body: "Cliff palace, sky louge, mountain temple city, jade bridge, Silk Road fortress, or submerged palace — name the scale cue and the light.",
+      body: "Cliff palace, sky lounge, mountain temple city, jade bridge, Silk Road fortress, or submerged palace: name the scale cue and the light.",
     },
     {
       title: "Generate the still",
@@ -131,7 +131,7 @@ const en: Copy = {
     ["GPT Image 2.5", "/gpt-image-2-5"],
   ],
   deferredVideo:
-    "Hero video demos for this slug are deferred — stills lead. Use Seedance 2.5 or Kling 3.0 to generate clips now.",
+    "Hero video demos for this page are not published yet, so stills lead. Use Seedance 2.5 or Kling 3.0 to generate clips now.",
 };
 
 const zh: Copy = {
@@ -168,7 +168,7 @@ const zh: Copy = {
   steps: [
     {
       title: "选定中式巨构镜头",
-      body: "悬崖宫殿、空中楼阁、山水庙城、玉桥、丝路要塞或水下宫殿——写清尺度参照和光线。",
+      body: "悬崖宫殿、空中楼阁、山水庙城、玉桥、丝路要塞或水下宫殿：写清尺度参照和光线。",
     },
     {
       title: "生成静帧",

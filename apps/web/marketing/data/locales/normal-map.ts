@@ -83,7 +83,7 @@ const en = {
   upload: "Choose height map",
   replace: "Replace image",
   examples: "Try an example",
-  fileHint: "PNG, JPG or WebP · up to 20 MB · never uploaded",
+  fileHint: "PNG, JPG or WebP · up to 20 MB · stays in your browser",
   strength: "Strength",
   strengthHint: "Increase for steeper-looking surface detail.",
   blur: "Blur detail",
@@ -186,7 +186,7 @@ const en = {
         "Yes. Brightness is treated as height. A flat-lit photo or a grayscale height map is the predictable input. Cast shadows, highlights, and printed color can become false bumps.",
     },
     {
-      question: "Will the result tile as a seamless texture?",
+      question: "Will the result repeat without visible seams?",
       answer:
         "Only if the source already tiles. This tool does not remove seams. Make a tile in the seamless texture generator, then convert that image here.",
     },
@@ -315,9 +315,9 @@ export const normalMapCopy: Record<MarketingLocale, NormalMapCopy> = {
           "可以。亮度会被当成高度。平光照片或灰度高度图最稳定。投影、高光和印刷颜色可能变成错误的凹凸。",
       },
       {
-        question: "结果会是无缝贴图吗？",
+        question: "结果平铺后没有接缝吗？",
         answer:
-          "只有原图本身无缝时才会。这个工具不消除接缝。先用无缝纹理生成器做平铺图，再拿到这里转换。",
+          "只有原图本身能平铺时才会。这个工具不消除接缝。先用无缝纹理生成器做平铺图，再拿到这里转换。",
       },
       {
         question: "图片会上传吗？",
@@ -440,7 +440,7 @@ export const normalMapCopy: Record<MarketingLocale, NormalMapCopy> = {
           "はい。明るさを高さとして扱います。均一な照明の写真かグレースケールのハイトマップが安定します。影、ハイライト、印刷された色は誤った凹凸になり得ます。",
       },
       {
-        question: "結果はシームレスになりますか？",
+        question: "結果は継ぎ目なく繰り返せますか？",
         answer:
           "元画像がすでにタイルする場合だけです。継ぎ目は消しません。シームレステクスチャ生成でタイルを作り、その画像をここで変換してください。",
       },

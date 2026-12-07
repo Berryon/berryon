@@ -7,7 +7,7 @@ const en = {
   description:
     "Flash is about twice as fast and roughly 34% cheaper at 480p/720p, but 2.5 wins fast action and 1080p. Compare specs, official prices and a real paired test.",
   eyebrow: "SEEDANCE 2.5 FLASH VS 2.5",
-  heading: "Flash vs 2.5: choose by shot, not by spec sheet",
+  heading: "Flash vs 2.5: choose by shot",
   intro:
     "Both models share the Seedance 2.5 family, native audio and a 4–30 second range. The useful differences are resolution, speed, price, and how each handles fast action versus long one-takes. This page compares the text-to-video surfaces Berryon ships.",
   ctaFlash: "Generate with Flash →",
@@ -53,7 +53,7 @@ const en = {
     ["1080p", "Not supported", "$2.843 / $0.569 per second"],
     ["30s at 720p", "~$4.50", "~$6.90"],
   ],
-  questionsTitle: "Questions people actually ask",
+  questionsTitle: "Questions people ask",
   questions: [
     [
       "Is Flash good enough for final delivery?",
@@ -83,7 +83,7 @@ const en = {
   ],
   testTitle: "What a public paired test found",
   testIntro:
-    "A 2026-11-16 public test ran 12 clips: three prompts, both models, 480p and 720p, one run per cell. These are observations from that test, not a universal ranking and not Berryon's own samples.",
+    "A 2026-11-16 public test ran 12 clips: three prompts, both models, 480p and 720p, one run per cell. These observations come from that test alone. Berryon did not generate them, and they do not rank the models in general.",
   tests: [
     {
       title: "Fast physical action",
@@ -191,7 +191,7 @@ const zh: typeof en = {
     ["1080p", "不支持", "$2.843 / 每秒 $0.569"],
     ["30 秒 720p", "约 $4.50", "约 $6.90"],
   ],
-  questionsTitle: "用户真正会问的问题",
+  questionsTitle: "用户常问的问题",
   questions: [
     [
       "Flash 够不够做最终交付？",

@@ -3,7 +3,7 @@ import type { MarketingLocale } from "../../lib/i18n";
 const en = {
   title: "One batch. Every platform.",
   shortTitle: "Social Media Image Resizer",
-  seoTitle: "Free Social Media Image Resizer — Batch Resize & ZIP | Berryon",
+  seoTitle: "Free Social Media Image Resizer: Batch Resize & ZIP | Berryon",
   description:
     "Turn a batch of images into platform-ready sizes. Choose your destinations, preview every version, and download organized image packs. Free, in your browser.",
   eyebrow: "SOCIAL MEDIA IMAGE RESIZER",
@@ -73,7 +73,7 @@ const en = {
     ],
     [
       "Will the tool crop my text?",
-      "Keep full image is the default and preserves the entire composition with padding. Crop to fill trims the center crop to the chosen ratio. Always review the actual output preview.",
+      "Keep full image is the default and preserves the entire composition with padding. Crop to fill trims the center crop to the chosen ratio. Review the output preview before you download.",
     ],
     [
       "What is in each ZIP?",
@@ -181,7 +181,7 @@ export const socialImageCopy: Record<MarketingLocale, Copy> = {
   ja: {
     title: "ひとつの画像セットを、各SNSへ。",
     shortTitle: "SNS画像リサイズ",
-    seoTitle: "無料SNS画像リサイズ — 一括変換・ZIP保存 | Berryon",
+    seoTitle: "無料SNS画像リサイズ：一括変換・ZIP保存 | Berryon",
     description:
       "画像をまとめて選び、投稿先に合わせてサイズを変換。SNS別にプレビューし、1枚ずつ、またはZIPで保存できます。ブラウザー内で無料処理。",
     eyebrow: "SNS画像リサイズ",
@@ -267,7 +267,7 @@ export const socialImageCopy: Record<MarketingLocale, Copy> = {
   ko: {
     title: "한 묶음의 이미지, 모든 플랫폼에.",
     shortTitle: "SNS 이미지 크기 조절",
-    seoTitle: "무료 SNS 이미지 크기 조절 — 일괄 변환 및 ZIP | Berryon",
+    seoTitle: "무료 SNS 이미지 크기 조절: 일괄 변환 및 ZIP | Berryon",
     description:
       "이미지를 한 번에 선택하고 게시할 플랫폼에 맞게 크기를 바꾸세요. 플랫폼별 결과를 확인하고 개별 이미지나 ZIP으로 다운로드합니다. 브라우저에서 무료로 처리합니다.",
     eyebrow: "SNS 이미지 크기 조절",

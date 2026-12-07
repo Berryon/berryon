@@ -41,7 +41,7 @@ type MinimaxH3Copy = {
 };
 
 const en: MinimaxH3Copy = {
-  title: "A 15-second 2K clip with stereo — MiniMax H3 | Berryon",
+  title: "A 15-second 2K clip with stereo: MiniMax H3 | Berryon",
   description:
     "MiniMax H3 runs on Berryon: 4–15 second clips at 768P or 2K, often searched as Hailuo 3. Generate on this page or open the canvas with minimax-h3.",
   h1: "A 15-second 2K clip with stereo: MiniMax H3",
@@ -146,7 +146,7 @@ const en: MinimaxH3Copy = {
 };
 
 const zh: MinimaxH3Copy = {
-  title: "一段 15 秒的 2K 立体声短片 — MiniMax H3 | Berryon",
+  title: "一段 15 秒的 2K 立体声短片：MiniMax H3 | Berryon",
   description:
     "MiniMax H3 已在 Berryon 上生成：4–15 秒、768P 或 2K，常被搜成 Hailuo 3。可在本页提交，或打开已选中 minimax-h3 的画布。",
   h1: "一段 15 秒的 2K 立体声短片：MiniMax H3",
@@ -251,7 +251,7 @@ const zh: MinimaxH3Copy = {
 };
 
 const ja: MinimaxH3Copy = {
-  title: "15秒の2Kステレオ映像 — MiniMax H3 | Berryon",
+  title: "15秒の2Kステレオ映像：MiniMax H3 | Berryon",
   description:
     "MiniMax H3 は Berryon で生成できます。4–15 秒、768P または 2K。Hailuo 3 としても検索されます。このページで送るか、minimax-h3 を選んだキャンバスを開きます。",
   h1: "15秒の2Kステレオ映像：MiniMax H3",
@@ -356,7 +356,7 @@ const ja: MinimaxH3Copy = {
 };
 
 const ko: MinimaxH3Copy = {
-  title: "15초 2K 스테레오 클립 — MiniMax H3 | Berryon",
+  title: "15초 2K 스테레오 클립: MiniMax H3 | Berryon",
   description:
     "MiniMax H3는 Berryon에서 생성됩니다. 4–15초, 768P 또는 2K. Hailuo 3로도 검색됩니다. 이 페이지에서 보내거나 minimax-h3가 선택된 캔버스를 여세요.",
   h1: "15초 2K 스테레오 클립: MiniMax H3",

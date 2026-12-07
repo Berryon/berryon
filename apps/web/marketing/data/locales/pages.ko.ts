@@ -3,7 +3,7 @@ import { koHomeHero } from "./home-hero";
 export const koPageCopy = {
   home: {
     seo: {
-      title: "Berryon — AI 캔버스와 디자인 에이전트",
+      title: "Berryon | AI 캔버스와 디자인 에이전트",
       description:
         "AI 캔버스에서 디자인 에이전트와 브랜드 및 이커머스 이미지를 만드세요. 상품 참고 이미지로 생성하고, 결과를 비교하며 대화로 다듬을 수 있습니다.",
     },

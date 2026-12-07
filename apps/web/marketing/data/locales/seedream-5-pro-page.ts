@@ -92,8 +92,8 @@ const en: Seedream5ProPageCopy = {
     poster: {
       title: "Night cinema festival",
       strip: "Multilingual poster",
-      body: "Intent: 夜行电影节, ナイトシネマ祭, 야간 영화제, and NIGHT CINEMA FESTIVAL 2026, plus 10.24 — 10.27. The first attempt mixed Chinese characters into the Korean line. The prompt had to say Hangul only. Check every language line.",
-      alt: "Seedream 5.0 Pro film festival poster with Chinese, Japanese, Korean, and English titles and the dates 10.24 — 10.27",
+      body: "Intent: 夜行电影节, ナイトシネマ祭, 야간 영화제, and NIGHT CINEMA FESTIVAL 2026, plus 10.24–10.27. The first attempt mixed Chinese characters into the Korean line. The prompt had to say Hangul only. Check every language line.",
+      alt: "Seedream 5.0 Pro film festival poster with Chinese, Japanese, Korean, and English titles and the dates 10.24–10.27",
     },
   },
   editSteps: [
@@ -186,8 +186,8 @@ const zh: Seedream5ProPageCopy = {
     poster: {
       title: "夜行电影节",
       strip: "多语言海报",
-      body: "意图：夜行电影节、ナイトシネマ祭、야간 영화제、NIGHT CINEMA FESTIVAL 2026，以及日期 10.24 — 10.27。第一次生成把汉字混进了韩文行，提示词必须写明这一行只用谚文。每一行语言都要核对。",
-      alt: "Seedream 5.0 Pro 电影节海报，含中文、日文、韩文和英文标题，日期 10.24 — 10.27",
+      body: "意图：夜行电影节、ナイトシネマ祭、야간 영화제、NIGHT CINEMA FESTIVAL 2026，以及日期 10.24–10.27。第一次生成把汉字混进了韩文行，提示词必须写明这一行只用谚文。每一行语言都要核对。",
+      alt: "Seedream 5.0 Pro 电影节海报，含中文、日文、韩文和英文标题，日期 10.24–10.27",
     },
   },
   editSteps: [
@@ -278,8 +278,8 @@ const ja: Seedream5ProPageCopy = {
     poster: {
       title: "夜の映画祭",
       strip: "多言語ポスター",
-      body: "意図：夜行电影节、ナイトシネマ祭、야간 영화제、NIGHT CINEMA FESTIVAL 2026、日付 10.24 — 10.27。最初の一枚は韓国語の行に漢字が混ざった。その行はハングルのみ、とプロンプトに書く必要があった。言語の行はすべて確認する。",
-      alt: "Seedream 5.0 Pro の映画祭ポスター。中国語、日本語、韓国語、英語のタイトルと日付 10.24 — 10.27",
+      body: "意図：夜行电影节、ナイトシネマ祭、야간 영화제、NIGHT CINEMA FESTIVAL 2026、日付 10.24–10.27。最初の一枚は韓国語の行に漢字が混ざった。その行はハングルのみ、とプロンプトに書く必要があった。言語の行はすべて確認する。",
+      alt: "Seedream 5.0 Pro の映画祭ポスター。中国語、日本語、韓国語、英語のタイトルと日付 10.24–10.27",
     },
   },
   editSteps: [
@@ -373,8 +373,8 @@ const ko: Seedream5ProPageCopy = {
     poster: {
       title: "야간 영화제",
       strip: "다국어 포스터",
-      body: "의도: 夜行电影节, ナイトシネマ祭, 야간 영화제, NIGHT CINEMA FESTIVAL 2026, 날짜 10.24 — 10.27. 첫 시도는 한국어 줄에 한자가 섞였다. 그 줄은 한글만 쓰라고 프롬프트에 적어야 했다. 언어 줄은 모두 확인한다.",
-      alt: "Seedream 5.0 Pro 영화제 포스터. 중국어, 일본어, 한국어, 영어 제목과 날짜 10.24 — 10.27",
+      body: "의도: 夜行电影节, ナイトシネマ祭, 야간 영화제, NIGHT CINEMA FESTIVAL 2026, 날짜 10.24–10.27. 첫 시도는 한국어 줄에 한자가 섞였다. 그 줄은 한글만 쓰라고 프롬프트에 적어야 했다. 언어 줄은 모두 확인한다.",
+      alt: "Seedream 5.0 Pro 영화제 포스터. 중국어, 일본어, 한국어, 영어 제목과 날짜 10.24–10.27",
     },
   },
   editSteps: [

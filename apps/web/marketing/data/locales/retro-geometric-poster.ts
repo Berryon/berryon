@@ -10,7 +10,7 @@ export const retroPosterCopy = {
     make: "Make my poster",
     gallery: "From photograph to poster",
     galleryBody:
-      "Each source photograph and the print it produced. The scene is redrawn as flat shapes; the photograph itself is never pasted into the print.",
+      "Each source photograph and the print it produced. The scene is redrawn as flat shapes. The photograph itself is not pasted into the print.",
     before: "Source photograph",
     after: "3:4 poster",
     faqTitle: "Your photo, title and color palette",
@@ -19,54 +19,54 @@ export const retroPosterCopy = {
       "Golden Days · Citrus market",
       "A hand choosing oranges at a citrus market stall",
       "Golden Days poster with the market scene redrawn in flat geometric arcs of orange and green",
-      "The arc of a hand reaching for an orange becomes the poster's dominant curve, with the stacked title set beside it.",
+      "The poster redraws the reaching hand as its dominant arc, with the stacked title set beside it.",
     ],
     scoop: [
       "Soft Days · Soft serve ice cream",
       "A hand holding a vanilla soft serve cone",
       "Soft Days poster with the ice cream redrawn in cream, coral and yellow shapes",
-      "The swirl becomes stacked cream planes and the cone's pink sleeve turns into a flat coral band.",
+      "The poster stacks the swirl into cream planes and flattens the cone's pink sleeve into a coral band.",
     ],
     balloon: [
       "Higher Quieter · Hot air balloon",
       "A single striped hot air balloon hanging in a clear blue sky",
       "Higher Quieter poster with the balloon redrawn as overlapping bands of color",
-      "The checked envelope becomes overlapping bands of color and the basket reduces to a dark block at the base.",
+      "The poster turns the checked envelope into overlapping bands of color and the basket into a dark block at the base.",
     ],
     sedan: [
       "Wide Still · Desert road",
       "A cream 1960s sedan parked on a desert road below red rock",
       "Wide Still poster with the desert sedan redrawn against angular mesas in orange and mauve",
-      "The layered ridgeline flattens into overlapping planes and the car keeps its stance as a single ochre silhouette.",
+      "The poster flattens the layered ridgeline into overlapping planes. The car keeps its stance as a single ochre silhouette.",
     ],
     cabin: [
       "Salt Air · Lifeguard cabin",
       "A pale green lifeguard cabin on posts above the beach at dusk",
       "Salt Air poster with the lifeguard cabin redrawn as stacked planes against an orange disc",
-      "The cabin becomes stacked planes over a half-circle sun, and the railings reduce to evenly spaced lines.",
+      "The poster stacks the cabin into planes over a half-circle sun and reduces the railings to evenly spaced lines.",
     ],
     loungers: [
       "Sunlit Breeze · Beach loungers",
       "Two dark parasols and wooden loungers on a glittering beach",
       "Sunlit Breeze poster with the parasol and loungers redrawn as faceted wedges",
-      "The parasol splits into alternating wedges, and the glitter on the water becomes a single light band.",
+      "The poster splits the parasol into alternating wedges and reduces the glitter on the water to a single light band.",
     ],
     diner: [
       "Night Warmth · Roadside diner",
       "A roadside diner with red neon script glowing after dark",
       "Night Warmth poster with the diner redrawn in red and teal planes",
-      "The neon ring flattens into an arc across the facade and the lit windows become blocks of cream.",
+      "The poster flattens the neon ring into an arc across the facade and the lit windows into blocks of cream.",
     ],
     float: [
       "Sunlit Drift · Pool float",
       "A yellow rubber ring floating beside a pool ladder on turquoise water",
       "Sunlit Drift poster with the pool float redrawn as overlapping yellow arcs over teal water",
-      "The ring grows into overlapping yellow arcs and the ladder becomes two grey frames against the water.",
+      "The poster redraws the ring as overlapping yellow arcs and the ladder as two grey frames against the water.",
     ],
     faqs: [
       [
         "How close is the print to my photo?",
-        "The print keeps the subject, its placement and the colors that make the scene recognizable, and redraws everything else as flat geometry. It is an illustration, not a filtered photograph.",
+        "The print keeps the subject, its placement and the colors that make the scene recognizable, and redraws everything else as flat geometry. The result is an illustration.",
       ],
       [
         "How is the geometric print built?",
@@ -111,7 +111,7 @@ export const retroPosterCopy = {
         body: "The preset writes a two-word English title and the model renders it. Read the spelling before you share or print.",
       },
       {
-        title: "A redraw, not a filter",
+        title: "A redraw of the photo",
         body: "The photograph is not pasted into the print. Fine texture, distant faces and small type become flat shapes; a close, clearly shaped subject survives best.",
       },
       {
@@ -245,7 +245,7 @@ export const retroPosterCopy = {
     make: "写真でポスターを作る",
     gallery: "元写真と完成ポスター",
     galleryBody:
-      "左が元写真、右がそこから生成したポスターです。写真そのものを貼るのではなく、風景を平らな図形として描き直します。",
+      "左が元写真、右がそこから生成したポスターです。風景を平らな図形として描き直し、写真そのものは貼り付けません。",
     before: "元の写真",
     after: "3:4 ポスター",
     faqTitle: "写真の読み方、見出し、配色",
@@ -301,7 +301,7 @@ export const retroPosterCopy = {
     faqs: [
       [
         "元写真とどれくらい似ますか？",
-        "主題、位置、風景を認識させる配色は残し、それ以外は平面の幾何学として描き直します。フィルターではなくイラストです。",
+        "主題、位置、風景を認識させる配色は残し、それ以外は平面の幾何学として描き直したイラストです。",
       ],
       [
         "幾何学の画面はどう組み立てますか？",
@@ -346,7 +346,7 @@ export const retroPosterCopy = {
         body: "プリセットが二つの英単語を選び、モデルが描きます。共有や印刷の前に綴りを確認してください。",
       },
       {
-        title: "フィルターではなく描き直し",
+        title: "写真の描き直し",
         body: "写真はポスターに貼られません。細かい質感、遠くの顔、小さい文字は平らな形になります。主題が大きく明確な写真が向いています。",
       },
       {
@@ -420,7 +420,7 @@ export const retroPosterCopy = {
     faqs: [
       [
         "원본 사진과 얼마나 비슷한가요?",
-        "주제, 위치, 장면을 알아보게 하는 색은 남기고 나머지는 평면 기하학으로 다시 그립니다. 필터가 아니라 일러스트입니다.",
+        "주제, 위치, 장면을 알아보게 하는 색은 남기고 나머지는 평면 기하학으로 다시 그린 일러스트입니다.",
       ],
       [
         "기하학 화면은 어떻게 구성되나요?",
@@ -465,7 +465,7 @@ export const retroPosterCopy = {
         body: "프리셋이 두 단어를 정하고 모델이 그립니다. 공유하거나 인쇄하기 전에 철자를 확인하세요.",
       },
       {
-        title: "필터가 아니라 다시 그리기",
+        title: "사진을 다시 그리기",
         body: "사진이 포스터에 붙지 않습니다. 미세한 질감, 멀리 있는 얼굴, 작은 글자는 평평한 형태가 됩니다. 주 피사체가 크고 분명한 사진이 좋습니다.",
       },
       {
