@@ -109,7 +109,7 @@ export const enGptImage2VsNanoBanana2Copy = {
   gptLimitsTitle: "GPT Image 2",
   gptLimits: [
     "Proof all text. Recurring brand elements can drift across runs.",
-    "Masks are guidance, not guaranteed cut paths.",
+    "Masks guide the edit. The model may not follow the exact cut path.",
     "Large sizes can be slow.",
     "Transparency PNG/WebP is a preview feature; Berryon's public tryout does not expose the background control.",
   ],

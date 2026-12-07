@@ -95,7 +95,11 @@ const en: Copy = {
       headers: ["Compare", "Trigger stills", "中式巨构 stills"],
       rows: [
         ["Aim", "Scale is the subject", "Chinese architecture at impossible scale"],
-        ["Look", "Naves, shafts, crater rims, monoliths", "Flying eaves, sky louge, temple cities"],
+        [
+          "Look",
+          "Naves, shafts, crater rims, monoliths",
+          "Flying eaves, sky lounges, temple cities",
+        ],
         ["Next", "Optional Seedance or Kling clip", "/megastructure, then video"],
       ],
     },

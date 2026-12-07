@@ -91,7 +91,7 @@ const en: SeamlessTexturePageCopy = {
   tryEyebrow: "TRY A SURFACE",
   tryTitle: "Describe a material.",
   tryBody:
-    "Name the grain, color, and finish. The runner returns one square image. It does not certify the gallery stills as endpoint outputs.",
+    "Name the grain, color, and finish. The generator returns one square image. The gallery stills are not verified outputs of this generator.",
   tryCta: "Try a material",
   localEyebrow: "LOCAL TILE CHECK",
   localTitle: "Upload, repeat, inspect.",
@@ -122,7 +122,7 @@ const en: SeamlessTexturePageCopy = {
   provenanceEyebrow: "PROVENANCE",
   provenanceTitle: "Read these stills as demonstrations.",
   provenanceBody:
-    "The four images are authored material surfaces published for this page. They are not labelled as verified outputs from a deployed Berryon generation endpoint. The tile check runs in your browser.",
+    "The four images are material surfaces made for this page. We have not verified them as outputs of Berryon's generator. The tile check runs in your browser.",
   normalMapTitle: "Normal map generator",
   normalMapBody: "Turn a height map into a tangent-space normal map in the browser.",
   normalMapCta: "Open the normal map tool",

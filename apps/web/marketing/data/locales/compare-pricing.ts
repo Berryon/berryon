@@ -193,7 +193,7 @@ export const comparePricingCopy: Record<ComparePricingLocale, ComparePricingCopy
       creditSingular: "credit",
       creditPlural: "credits",
       selfHostValue: "$0 fee",
-      notPublished: "n/a",
+      notPublished: "Not published",
     },
     competitorsWin: {
       eyebrow: "TRADE-OFFS · WHERE COMPETITORS WIN",

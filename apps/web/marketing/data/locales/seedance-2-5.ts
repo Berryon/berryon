@@ -96,7 +96,7 @@ const en = {
     ],
     [
       "What does one generation produce?",
-      "The generator submits one Seedance 2.5 video per request. Current duration, resolution, audio behavior and credits are controlled by the generator and model registry.",
+      "The generator submits one Seedance 2.5 video per request. The generator shows the current duration, resolution, audio, and credit settings.",
     ],
     [
       "Can I use these examples as production references?",
@@ -108,7 +108,7 @@ const en = {
     ],
     [
       "Does Seedance 2.5 include sound?",
-      "The page is configured for the model's native sound capability. Review the final audio because results depend on the prompt and generated take.",
+      "Yes. The model generates native sound. Review the final audio, because it depends on the prompt and the take.",
     ],
   ],
   relatedTitle: "Related video models",

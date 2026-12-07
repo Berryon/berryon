@@ -2,12 +2,12 @@ import type { MarketingLocale } from "../../lib/i18n";
 
 const en = {
   nav: ["Sketch to photo", "Image editing", "Styles", "Text & layout"],
-  heroCaption: "One idea. More than one way to see it.",
-  intro: "See what changes. See what stays.",
+  heroCaption: "One idea, four ways to work on it.",
+  intro: "Compare what changes and what stays the same.",
   sketchTitle: "A few lines can direct an entire image.",
   sketchBody:
     "Start with a silhouette, then describe the finish. Here, a simple lamp sketch becomes a product photograph with tactile metal, warm light and a natural shadow. Drag to compare the composition.",
-  editTitle: "Change one detail. Then take the next step.",
+  editTitle: "Change one detail, then edit the result again.",
   editBody:
     "Follow the same lamp through two edits. First change the shade to frosted glass; then add a red apple. Each edit uses the previous result as its input. Compare the shade, stem and base across the sequence.",
   editSteps: [
@@ -32,7 +32,7 @@ const en = {
   prompt: "View the generation prompt",
   usePrompt: "Use this prompt",
   evidence:
-    "Original Berryon examples generated with GPT Image 2.5 via APIMart, at 1024 × 1024 and medium quality. Images are compressed for the web; the depicted content has not been retouched. These examples illustrate individual results, not a guarantee of exact geometry or identical output.",
+    "Original Berryon examples generated with GPT Image 2.5 via APIMart, at 1024 × 1024 and medium quality. Images are compressed for the web; the depicted content has not been retouched. Each example is a single result. Your output can differ in geometry and detail.",
   names: [
     "Blue-hour photography",
     "Layered cut paper",

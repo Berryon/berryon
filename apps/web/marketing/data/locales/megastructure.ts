@@ -96,7 +96,7 @@ const en: Copy = {
       rows: [
         [
           "Buildings",
-          "Cliff palaces, sky louge, temple cities",
+          "Cliff palaces, sky lounges, temple cities",
           "Orbitals, arcologies, chrome towers",
         ],
         ["Materials", "Timber, tile, stone, mist", "Glass, steel, neon"],
@@ -131,7 +131,7 @@ const en: Copy = {
     ["GPT Image 2.5", "/gpt-image-2-5"],
   ],
   deferredVideo:
-    "Hero video demos for this page are not published yet, so stills lead. Use Seedance 2.5 or Kling 3.0 to generate clips now.",
+    "Video demos for this page are not published yet, so the stills come first. Use Seedance 2.5 or Kling 3.0 to generate clips now.",
 };
 
 const zh: Copy = {

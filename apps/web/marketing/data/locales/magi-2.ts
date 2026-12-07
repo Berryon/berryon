@@ -52,7 +52,7 @@ const limits = {
     "Duration is a whole number from 4 to 30 seconds. The default is 5. Output is 1080p only.",
     "Text and reference modes use 16:9, 9:16, 1:1, 4:3, 3:4, or 21:9. Image-to-video drops 21:9; auto follows the first frame.",
     "Sound is on by default and can be turned off. The price does not change.",
-    "Gold list price is $0.08 per output second. A 5 second clip is 54 credits. References do not add a fee.",
+    "Gold list price is $0.08 per output second. A 5 second clip is 40 credits. References do not add a fee.",
   ],
   "zh-CN": [
     "文生视频、首帧加可选尾帧，或参考模式。",
@@ -87,7 +87,7 @@ function page(locale: MarketingLocale, text: Omit<Magi2Copy, "limits">): Magi2Co
 const en = page("en", {
   title: "1080p video with native sound: MAGI-2 | Berryon",
   description:
-    "Generate MAGI-2 on Berryon: 4–30 second 1080p clips with native audio. Text, first and last frames, or references. $0.08 per second, 54 credits for 5 seconds.",
+    "Generate MAGI-2 on Berryon: 4–30 second 1080p clips with native audio. Text, first and last frames, or references. $0.08 per second, 40 credits for 5 seconds.",
   h1: "MAGI-2",
   eyebrow: "Sand.ai · announced 24 November 2026",
   facts: "480B total · about 28B active · 1080p · 25 fps · 4–30s",
@@ -140,11 +140,11 @@ const en = page("en", {
     ],
     [
       "How much does a clip cost?",
-      "The Gold list price is $0.08 per output second, with no membership discount on Berryon. A 5 second clip at $0.40 is 54 credits. A 30 second clip is 320 credits. References and the audio toggle do not add a surcharge. Rejected submissions are not charged. Failed tasks are fully refunded.",
+      "The Gold list price is $0.08 per output second, with no membership discount on Berryon. A 5 second clip at $0.40 is 40 credits. A 30 second clip is 240 credits. References and the audio toggle do not add a surcharge. Rejected submissions are not charged. Failed tasks are fully refunded.",
     ],
     [
       "How long should I wait?",
-      "APIMart says not to abandon a task after a fixed generation time. Berryon keeps the same renewable two-minute provider lease used by other APIMart video models and waits 20 minutes before the customer delivery refund, matching that video lane. A verified late result can still be delivered within 24 hours.",
+      "APIMart says not to abandon a task after a fixed generation time. Berryon checks the task on the same renewable two-minute lease as other APIMart video models, and waits 20 minutes before it refunds your credits. A verified late result can still be delivered within 24 hours.",
     ],
   ],
   relatedTitle: "Other video models",
