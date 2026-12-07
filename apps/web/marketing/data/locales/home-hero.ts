@@ -1,6 +1,6 @@
 export const enHomeHero = {
   proofEyebrow: "Berryon · AI canvas with a design agent",
-  proofTitle: "One prototype. One canvas. Complete visual design.",
+  proofTitle: "One prototype to a full visual design, all on one canvas.",
   proofOpenCanvas: "Open canvas",
   proofEntryHint:
     "Drop in a product shot. Lock references, compare models side by side, remix scenes, and split editable PNG layers on one canvas.",
@@ -27,7 +27,7 @@ export const enHomeHero = {
     { caption: "Candle", alt: "Cream soy candle in frosted glass" },
     { caption: "Olive oil", alt: "Green glass olive oil bottle" },
   ],
-  jobsTitle: "Built for art direction, not prompt roulette.",
+  jobsTitle: "Built for art direction.",
   jobsBody:
     "Bring a raw prototype onto one infinite canvas, compare models side by side, remix scenes directly, and split editable transparent layers.",
   jobsCta: "Open canvas",
@@ -39,7 +39,7 @@ export const enHomeHero = {
     { text: "Alternative to Lovart + Libtv", highlight: true },
     { text: ". Self-host with Docker and " },
     { text: "Bring Your Own Key (BYOK)", highlight: true },
-    { text: " — no platform fee." },
+    { text: ". No platform fee." },
   ],
   ossGithubCta: "Star on GitHub · Self-Host",
 } as const;
@@ -49,7 +49,7 @@ export const zhCnHomeHero = {
   proofTitle: "在一张画布，完成全套视觉设计。",
   proofOpenCanvas: "打开画布",
   proofEntryHint:
-    "参考卡定调、多模型同屏比稿、设计 Agent 延展 Lookbook、直接 Remix 重绘并拆出透明图层——全部留在同一张画布。",
+    "参考卡定调、多模型同屏比稿、设计 Agent 延展 Lookbook、直接 Remix 重绘并拆出透明图层，全部留在同一张画布。",
   proofScrollHint: "看看画布是怎么工作的",
   proofPreviewLabel: "画布演进预览",
   availableModels: "可用的生成模型",
@@ -73,7 +73,7 @@ export const zhCnHomeHero = {
     { caption: "蜡烛", alt: "磨砂玻璃杯里的奶油色香薰蜡烛" },
     { caption: "橄榄油", alt: "绿色玻璃橄榄油瓶" },
   ],
-  jobsTitle: "为可控的视觉决策而生，告别盲目抽卡。",
+  jobsTitle: "为可控的视觉决策而生。",
   jobsBody:
     "把产品样机与视觉参考放进同一张无限画布，跨模型比稿、延展真人 Lookbook、直接标注重绘并拆解独立透明图层。",
   jobsCta: "打开画布",
@@ -83,7 +83,7 @@ export const zhCnHomeHero = {
     { text: "开源", highlight: true },
     { text: "的 " },
     { text: "Lovart + Libtv 替代方案", highlight: true },
-    { text: "。Docker 一键自托管，" },
+    { text: "。Docker 自托管，" },
     { text: "自带密钥（BYOK）", highlight: true },
     { text: "，平台零加价。" },
   ],
@@ -119,7 +119,7 @@ export const jaHomeHero = {
     { caption: "キャンドル", alt: "フロストガラスのソイキャンドル" },
     { caption: "オリーブオイル", alt: "緑のガラスのオリーブオイル瓶" },
   ],
-  jobsTitle: "偶然任せではなく、コントロールできるアートディレクションを。",
+  jobsTitle: "コントロールできるアートディレクションを。",
   jobsBody:
     "試作写真とリファレンスを無限キャンバスに並べ、複数モデルの比較・Remix編集・透過レイヤー分解まで一貫して制作できます。",
   jobsCta: "キャンバスを開く",
@@ -165,9 +165,9 @@ export const koHomeHero = {
     { caption: "캔들", alt: "프로스티드 글라스 소이 캔들" },
     { caption: "올리브오일", alt: "초록 유리 올리브오일 병" },
   ],
-  jobsTitle: "운에 맡기는 생성이 아니라, 통제 가능한 아트 디렉션.",
+  jobsTitle: "통제할 수 있는 아트 디렉션.",
   jobsBody:
-    "시제품 사진과 레퍼런스를 무한 캔버스에 펼쳐 두고, 모델 비교·룩북·직접 Remix·투명 레이어 분해까지 끊김 없이 완성합니다.",
+    "시제품 사진과 레퍼런스를 무한 캔버스에 펼쳐 두고, 모델 비교·룩북·직접 Remix·투명 레이어 분해까지 한 번에 완성합니다.",
   jobsCta: "캔버스 열기",
   ossBadge: "오픈소스 AGPL-3.0 · Docker 셀프호스팅 지원",
   ossLead: [

@@ -41,7 +41,7 @@ type Kling40Copy = {
 };
 
 const en: Kling40Copy = {
-  title: "A 30-second cinematic clip — Kling 4.0 | Berryon",
+  title: "A 30-second cinematic clip: Kling 4.0 | Berryon",
   description:
     "Kling 4.0 is a 3–30 second multimodal video model. Flash is a 20-second 720p cut in limited access. Berryon does not generate with either yet.",
   h1: "A 30-second cinematic clip: Kling 4.0",
@@ -243,7 +243,7 @@ const zh: Kling40Copy = {
 };
 
 const ja: Kling40Copy = {
-  title: "30秒の映像にする — Kling 4.0 | Berryon",
+  title: "30秒の映像にする：Kling 4.0 | Berryon",
   description:
     "Kling 4.0 は 3–30 秒のマルチモーダル動画です。Flash は 20 秒・720p の限定公開です。Berryon ではまだどちらも生成できません。",
   h1: "30秒まで続く映像：Kling 4.0",
@@ -343,7 +343,7 @@ const ja: Kling40Copy = {
 };
 
 const ko: Kling40Copy = {
-  title: "30초 시네마틱 클립 — Kling 4.0 | Berryon",
+  title: "30초 시네마틱 클립: Kling 4.0 | Berryon",
   description:
     "Kling 4.0은 3–30초 멀티모달 영상입니다. Flash는 20초·720p의 제한 공개입니다. Berryon에서는 아직 둘 다 생성할 수 없습니다.",
   h1: "30초까지 이어지는 영상: Kling 4.0",

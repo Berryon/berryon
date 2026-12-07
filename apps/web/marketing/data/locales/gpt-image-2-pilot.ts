@@ -71,7 +71,7 @@ const enCards: GptImage2EditorialCopy["cards"] = {
   pool: {
     title: "Rooftop pool edge",
     alt: "GPT Image 2 dusk still of a rooftop pool edge, a linen towel, a water glass, and a forearm on the coping",
-    caption: "An elevated empty edge and one glass of water. Not a product packshot.",
+    caption: "An elevated empty edge and one glass of water.",
   },
   atelier: {
     title: "Atelier north light",
@@ -110,7 +110,7 @@ const zhCards: GptImage2EditorialCopy["cards"] = {
   pool: {
     title: "屋顶泳池边",
     alt: "GPT Image 2 黄昏静帧：屋顶泳池边、亚麻巾、一杯水，以及搭在池沿的前臂",
-    caption: "高处的空池沿和一杯水。不是商品白底图。",
+    caption: "高处的空池沿和一杯水。",
   },
   atelier: {
     title: "北光工作室",
@@ -187,7 +187,7 @@ const koCards: GptImage2EditorialCopy["cards"] = {
   pool: {
     title: "옥상 풀 가장자리",
     alt: "옥상 풀 가장자리, 리넨 타월, 물 잔, 코핑 위의 팔뚝이 있는 GPT Image 2 황혼 스틸",
-    caption: "높은 곳의 빈 가장자리와 물 한 잔. 상품 팩샷이 아니다.",
+    caption: "높은 곳의 빈 가장자리와 물 한 잔.",
   },
   atelier: {
     title: "북광 아틀리에",
@@ -242,7 +242,7 @@ export const gptImage2EditorialCopy = {
     freeTitle: "Try GPT Image 2 free",
     overviewTitle: "What GPT Image 2 is good at",
     overviewBody:
-      "OpenAI documents GPT Image 2 as text plus image in, image out, for builds where photorealism, compositing, or rendered type matter. These frames are campaign stills you can judge. They are not a finished art department.",
+      "OpenAI documents GPT Image 2 as text plus image in, image out, for builds where photorealism, compositing, or rendered type matter. These frames are campaign stills you can judge.",
     limitsTitle: "Proof the result",
     faqTitle: "GPT Image 2 questions",
     sourcesTitle: "Read the model at the source",

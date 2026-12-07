@@ -11,7 +11,7 @@ const en = {
     title: "Sketch the composition. Bring it to life.",
     description:
       "Turn a sketch into a realistic image with AI. Upload your drawing or open a sketch board, describe the materials and style, then keep refining the result.",
-    seoTitle: "AI Sketch to Image — Turn Drawings into Photos | Berryon",
+    seoTitle: "AI Sketch to Image: Turn Drawings into Photos | Berryon",
   },
   draw: "Draw in Canvas",
   try: "Try an example",
@@ -27,10 +27,10 @@ const en = {
   runnerTitle: "Make it your own",
   runnerBody: "Upload your image or choose an example. Edit the prompt before generating.",
   choose: "Choose a model for the next step",
-  flare: "Flare — explore a direction",
+  flare: "Flare: explore a direction",
   flareBody:
     "Start with a sketch or a written brief. Flare is the default for these sketch examples.",
-  sunburst: "Sunburst — refine a detail",
+  sunburst: "Sunburst: refine a detail",
   sunburstBody:
     "Use an existing image and describe the change. The lamp example changes its shade while retaining the surrounding composition.",
   stepsTitle: "From sketch to finished image",
@@ -88,7 +88,7 @@ export const gpt25Copy = {
       title: "画出构图，让想法成为真实画面",
       description:
         "用 AI 将手绘草图变成写实图片与产品效果图：上传线稿或在画布中直接绘制，描述材质、光线与风格，使用 GPT Image 2.5 生成后可连续多轮修改。",
-      seoTitle: "AI 草图生成图片工具 — 手绘草图转实拍效果 | Berryon",
+      seoTitle: "AI 草图生成图片工具：手绘草图转实拍效果 | Berryon",
     },
     draw: "在画布中绘制",
     try: "试用示例",
@@ -104,9 +104,9 @@ export const gpt25Copy = {
     runnerTitle: "试着做出你的版本",
     runnerBody: "上传图片或选择示例，修改提示词后生成。",
     choose: "为下一步选择模型",
-    flare: "Flare — 快速探索方向",
+    flare: "Flare：快速探索方向",
     flareBody: "从草图或文字描述开始。本页草图示例默认使用 Flare。",
-    sunburst: "Sunburst — 精细调整细节",
+    sunburst: "Sunburst：精细调整细节",
     sunburstBody: "使用已有图片，说明要修改的部分。台灯案例更换灯罩材质，并保留周围构图。",
     stepsTitle: "从草图到完整画面",
     steps: [
@@ -160,7 +160,7 @@ export const gpt25Copy = {
       title: "構図を描いて、アイデアを画像に",
       description:
         "AI でスケッチをリアルな画像に変換。下絵をアップロードするかスケッチボードを開き、素材やスタイルを指定して仕上げます。",
-      seoTitle: "AI スケッチ画像生成 — 下絵をリアルな写真へ | Berryon",
+      seoTitle: "AI スケッチ画像生成：下絵をリアルな写真へ | Berryon",
     },
     draw: "Canvas で描く",
     try: "実例を試す",
@@ -176,10 +176,10 @@ export const gpt25Copy = {
     runnerTitle: "自分のバージョンを作る",
     runnerBody: "画像をアップロードするか実例を選び、プロンプトを編集して生成します。",
     choose: "次の作業に合うモデルを選ぶ",
-    flare: "Flare — 方向性を探る",
+    flare: "Flare：方向性を探る",
     flareBody:
       "スケッチや文章から始められます。このページのスケッチ実例では Flare を使用しています。",
-    sunburst: "Sunburst — 細部を調整する",
+    sunburst: "Sunburst：細部を調整する",
     sunburstBody:
       "既存の画像に変更内容を指定。ランプの実例では周囲の構図を保ちながらシェードを変更しています。",
     stepsTitle: "スケッチから完成画像まで",
@@ -234,7 +234,7 @@ export const gpt25Copy = {
       title: "구도를 그리고, 아이디어를 이미지로",
       description:
         "AI로 스케치를 사실적인 이미지로 바꾸세요. 그림을 업로드하거나 스케치 보드를 열어 소재와 스타일을 설명하고 결과를 다듬어 보세요.",
-      seoTitle: "AI 스케치 이미지 생성 — 그림을 사실적인 사진으로 | Berryon",
+      seoTitle: "AI 스케치 이미지 생성: 그림을 사실적인 사진으로 | Berryon",
     },
     draw: "Canvas에서 그리기",
     try: "예시 사용하기",
@@ -250,9 +250,9 @@ export const gpt25Copy = {
     runnerTitle: "나만의 버전 만들기",
     runnerBody: "이미지를 업로드하거나 예시를 선택하고 프롬프트를 수정해 생성하세요.",
     choose: "다음 작업에 맞는 모델 선택",
-    flare: "Flare — 방향 탐색",
+    flare: "Flare: 방향 탐색",
     flareBody: "스케치나 글로 시작하세요. 이 페이지의 스케치 예시는 Flare를 사용합니다.",
-    sunburst: "Sunburst — 세부 조정",
+    sunburst: "Sunburst: 세부 조정",
     sunburstBody:
       "기존 이미지에서 바꿀 부분을 설명하세요. 램프 예시는 주변 구도를 유지하며 갓의 소재를 바꿉니다.",
     stepsTitle: "스케치에서 완성 이미지까지",

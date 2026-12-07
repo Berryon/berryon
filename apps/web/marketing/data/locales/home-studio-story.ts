@@ -114,7 +114,7 @@ export const homeStudioStoryCopy: Record<MarketingLocale, HomeStudioStoryLocaleC
     refCardSwatches: ["Cool backlit lighting", "Brushed aluminum and clear acrylic"],
     refCardPalette: "SILVER / CLEAR / BLACK",
     agentInstruction:
-      "@MONO + @Reference — Match brushed silver aluminum and clear acrylic in cool studio light.",
+      "@MONO + @Reference: Match brushed silver aluminum and clear acrylic in cool studio light.",
     comparePicks: [
       { model: "GPT Image 2", direction: "Cool white backlight" },
       {
@@ -249,7 +249,7 @@ export const homeStudioStoryCopy: Record<MarketingLocale, HomeStudioStoryLocaleC
     refCardTitle: "参考卡",
     refCardSwatches: ["冷白逆光布光参考", "喷砂银铝与透明亚克力"],
     refCardPalette: "银 / 透明 / 黑",
-    agentInstruction: "@MONO + @参考卡 — 固定喷砂银铝与透明腔体材质，保持冷色棚拍光影。",
+    agentInstruction: "@MONO + @参考卡：固定喷砂银铝与透明腔体材质，保持冷色棚拍光影。",
     comparePicks: [
       { model: "GPT Image 2", direction: "冷白逆光 · 通透质感" },
       { model: "Nano Banana 2", direction: "深色背景 · 金属轮廓光", badge: "已选定" },
@@ -380,7 +380,7 @@ export const homeStudioStoryCopy: Record<MarketingLocale, HomeStudioStoryLocaleC
     refCardSwatches: ["寒色バックライトの照明", "ヘアライン銀アルミと透明アクリル"],
     refCardPalette: "シルバー / 透明 / ブラック",
     agentInstruction:
-      "@MONO + @リファレンス — 銀アルミと透明チャンバーの質感を保ち、寒色ライトで撮影。",
+      "@MONO + @リファレンス：銀アルミと透明チャンバーの質感を保ち、寒色ライトで撮影。",
     comparePicks: [
       { model: "GPT Image 2", direction: "寒色ホワイト逆光" },
       { model: "Nano Banana 2", direction: "暗背景 · 輪郭リム光", badge: "採用" },
@@ -512,7 +512,7 @@ export const homeStudioStoryCopy: Record<MarketingLocale, HomeStudioStoryLocaleC
     refCardSwatches: ["차가운 백라이트 조명", "브러시드 실버 알루미늄·투명 아크릴"],
     refCardPalette: "실버 / 투명 / 블랙",
     agentInstruction:
-      "@MONO + @레퍼런스 — 실버 알루미늄과 투명 챔버 질감을 유지해 차가운 조명으로 촬영.",
+      "@MONO + @레퍼런스: 실버 알루미늄과 투명 챔버 질감을 유지해 차가운 조명으로 촬영.",
     comparePicks: [
       { model: "GPT Image 2", direction: "차가운 화이트 백라이트" },
       { model: "Nano Banana 2", direction: "어두운 배경 · 림 라이트", badge: "선택됨" },

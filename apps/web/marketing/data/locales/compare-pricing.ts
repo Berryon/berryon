@@ -95,11 +95,11 @@ export interface ComparePricingCopy {
 
 export const comparePricingCopy: Record<ComparePricingLocale, ComparePricingCopy> = {
   en: {
-    seoTitle: "Compare AI Model Pricing — Upstream Supplier List vs Berryon | Berryon",
+    seoTitle: "Compare AI Model Pricing: Upstream Supplier List vs Berryon | Berryon",
     seoDescription:
       "Line-by-line price transparency: APIMart public list prices compared with Berryon Cloud (1 credit = $0.01 USD, +5.5% + $0.40/top-up), Berryon Self-Host ($0 platform fee), Lovart, and Renoise.",
     eyebrow: "Open Pricing Benchmark",
-    title: "What one generation really costs — published side by side.",
+    title: "What one generation costs, published side by side.",
     subtitle:
       "Berryon Cloud charges integer credits at 1 credit = $0.01 USD plus a 5.5% top-up fee (+ $0.40 per top-up, $10 minimum) with non-expiring credits. Or self-host with your own API keys for $0 platform fee.",
     callout: {
@@ -193,14 +193,14 @@ export const comparePricingCopy: Record<ComparePricingLocale, ComparePricingCopy
       creditSingular: "credit",
       creditPlural: "credits",
       selfHostValue: "$0 fee",
-      notPublished: "—",
+      notPublished: "n/a",
     },
     competitorsWin: {
-      eyebrow: "HONEST TRADE-OFFS · WHERE COMPETITORS WIN",
+      eyebrow: "TRADE-OFFS · WHERE COMPETITORS WIN",
       title: "When heavy annual video subscriptions beat pay-as-you-go",
       body: "We publish the cases where Berryon is not the cheapest option. On heavy annual subscriptions (Lovart Pro Annual and Renoise Advanced Annual), effective per-second rates on video models like Seedance 2.0, Seedance 2.5, and MAGI-2 can drop to 0.46x–0.95x of upstream supplier list prices if you consume nearly your entire monthly quota.",
       points: [
-        "Choose a heavy annual bundle (Lovart Pro Annual / Renoise Advanced Annual) if you burn through large monthly Seedance 2.0, Seedance 2.5, or MAGI-2 video quotas every single month.",
+        "Choose a heavy annual bundle (Lovart Pro Annual / Renoise Advanced Annual) if you burn through large monthly Seedance 2.0, Seedance 2.5, or MAGI-2 video quotas every month.",
         "Choose Berryon Cloud if you want 1 credit = $0.01 USD non-expiring credits, zero annual lock-in, and verified 3.6x–8.4x lower billed cost on Nano Banana 2 and Nano Banana Pro.",
         "Choose Berryon Self-Host BYOK if you want $0 platform fee and direct billing with APIMart or fal.ai under AGPL-3.0.",
       ],
@@ -219,11 +219,11 @@ export const comparePricingCopy: Record<ComparePricingLocale, ComparePricingCopy
       "Upstream supplier list prices reflect public APIMart rate cards at publication. Berryon Cloud billed USD equals quoted integer credits × $0.01 × 1.055 (excluding the $0.40 fixed Stripe fee per top-up). Competitor ratios compare Lovart / Renoise against each model's Supplier Public List price assuming full annual quota utilization.",
   },
   "zh-CN": {
-    seoTitle: "模型价格对比与透明计费 — 上游公价 vs Berryon | Berryon",
+    seoTitle: "模型价格对比与透明计费：上游公价 vs Berryon | Berryon",
     seoDescription:
       "逐模型透明对比：APIMart 上游公开价格对比 Berryon Cloud（1 credit = $0.01 USD，+5.5% + $0.40/次充值）、Berryon 自托管 BYOK（$0 平台费）、Lovart 与 Renoise。",
     eyebrow: "开放价格基准",
-    title: "一次生成到底多少钱——并排公开。",
+    title: "一次生成多少钱，并排公开。",
     subtitle:
       "Berryon Cloud 按「1 credit = $0.01 USD」整数积分计价，充值按「+5.5% + $0.40/次（最低 $10）」透明结算，算力永久有效；也可自托管接入自己的 API Key，平台抽成为 $0。",
     callout: {
@@ -315,10 +315,10 @@ export const comparePricingCopy: Record<ComparePricingLocale, ComparePricingCopy
       creditSingular: "积分",
       creditPlural: "积分",
       selfHostValue: "$0 平台费",
-      notPublished: "—",
+      notPublished: "未公布",
     },
     competitorsWin: {
-      eyebrow: "坦诚对比 · 竞品更有优势的场景",
+      eyebrow: "取舍 · 竞品更有优势的场景",
       title: "重度年付视频订阅何时比按量付费更划算",
       body: "我们直接公开 Berryon 并非最便宜的场景：在重度年付方案（Lovart Pro Annual 与 Renoise Advanced Annual）下，如果你每个月都能用满额度，Seedance 2.0、Seedance 2.5 和 MAGI-2 等视频模型的折算每秒单价可能达到上游公开价的 0.46x–0.95x，低于按量付费。",
       points: [

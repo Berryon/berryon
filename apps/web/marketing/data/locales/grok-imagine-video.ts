@@ -43,7 +43,7 @@ type GrokImagineVideoCopy = {
 };
 
 const en: GrokImagineVideoCopy = {
-  title: "Prompt to a short clip — Grok Imagine Video | Berryon",
+  title: "Prompt to a short clip: Grok Imagine Video | Berryon",
   description:
     "Grok Imagine Video 1.5 runs on Berryon: 1–15s clips with audio, up to 1080p. Generate on this page or open the canvas with grok-imagine-video-1.5.",
   h1: "A short clip with sound: Grok Imagine Video",
@@ -289,7 +289,7 @@ const zh: GrokImagineVideoCopy = {
 };
 
 const ja: GrokImagineVideoCopy = {
-  title: "プロンプトから短い映像 — Grok Imagine Video | Berryon",
+  title: "プロンプトから短い映像：Grok Imagine Video | Berryon",
   description:
     "Grok Imagine Video 1.5 は Berryon で生成できます。音声付き 1–15 秒、最大 1080p。このページで送るか、grok-imagine-video-1.5 を選んだキャンバスを開きます。",
   h1: "音声つきの短い映像：Grok Imagine Video",
@@ -414,7 +414,7 @@ const ja: GrokImagineVideoCopy = {
 };
 
 const ko: GrokImagineVideoCopy = {
-  title: "프롬프트로 짧은 영상 — Grok Imagine Video | Berryon",
+  title: "프롬프트로 짧은 영상: Grok Imagine Video | Berryon",
   description:
     "Grok Imagine Video 1.5는 Berryon에서 생성됩니다. 소리가 있는 1–15초, 최대 1080p. 이 페이지에서 보내거나 grok-imagine-video-1.5가 선택된 캔버스를 여세요.",
   h1: "소리가 있는 짧은 영상: Grok Imagine Video",

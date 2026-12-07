@@ -3,12 +3,12 @@ import type { GptImage2VsNanoBanana2Copy } from "./gpt-image-2-vs-nano-banana-2"
 export const enGptImage2VsNanoBanana2Copy = {
   seoTitle: "GPT Image 2 vs Nano Banana 2 | Berryon",
   seoDescription:
-    "GPT Image 2 vs Nano Banana 2 on the same briefs: a field watch, night gallery, and harbor fog. Both models run on the Berryon canvas—no Elo, no win rate.",
+    "GPT Image 2 vs Nano Banana 2 on the same briefs: a field watch, night gallery, and harbor fog. Both models run on the Berryon canvas, with no Elo or win rate.",
   socialAlt:
     "Side-by-side GPT Image 2 and Nano Banana 2 stills of a titanium field watch on black basalt",
   h1: "GPT Image 2 vs Nano Banana 2",
   eyebrow: "MODEL COMPARISON",
-  lede: "Same prompt, two stills. GPT Image 2 and Nano Banana 2 both run on the Berryon canvas. Look at the frames, then try your own brief. This is not a scoreboard.",
+  lede: "Same prompt, two stills. GPT Image 2 and Nano Banana 2 both run on the Berryon canvas. Look at the frames, then try your own brief.",
   modelGpt: "GPT Image 2",
   modelNano: "Nano Banana 2",
   pairs: {
@@ -53,9 +53,9 @@ export const enGptImage2VsNanoBanana2Copy = {
   primaryCta: "Open the canvas and run both models",
   secondaryGptCta: "Read the GPT Image 2 field notes",
   secondaryNanoCta: "Read the Nano Banana 2 notes",
-  tableEyebrow: "TASK TABLE, NOT A SCOREBOARD",
+  tableEyebrow: "TASK TABLE",
   tableTitle: "Reach for a model when the job matches.",
-  tableCaption: "Jobs, not 1–10 scores. No invented latency, Elo, or win rates.",
+  tableCaption: "This table lists jobs. It gives no 1–10 scores, latency, Elo, or win rates.",
   tableHead: ["Job", "Reach for GPT Image 2 when…", "Reach for Nano Banana 2 when…"],
   tableRows: [
     [
@@ -71,7 +71,7 @@ export const enGptImage2VsNanoBanana2Copy = {
     [
       "Volume",
       "The canvas route can request up to 4 images on this model.",
-      "The registered route is one image per request — do not promise a batch.",
+      "The registered route returns one image per request. Do not promise a batch.",
     ],
     [
       "Next step",
@@ -80,7 +80,7 @@ export const enGptImage2VsNanoBanana2Copy = {
     ],
   ],
   tableNote:
-    "Third-party tests are other people's prompts on other people's dates. Use them as context, not as Berryon scores.",
+    "Third-party tests are other people's prompts on other people's dates. Treat them as context only.",
   sourcesEyebrow: "SOURCE NOTES",
   sourcesTitle: "Official product sources behind this comparison.",
   sourcesBody:
@@ -129,7 +129,7 @@ export const enGptImage2VsNanoBanana2Copy = {
     { href: "/pricing", label: "Credits and pricing" },
   ],
   faqEyebrow: "GPT IMAGE 2 VS NANO BANANA 2 FAQ",
-  faqTitle: "Decision checks, not a ranked review.",
+  faqTitle: "Decision checks for choosing a model.",
   faqBody: "Task-level picks for text and layout versus speed and crop. No star ratings.",
   faqs: [
     {
@@ -156,5 +156,5 @@ export const enGptImage2VsNanoBanana2Copy = {
   closeEyebrow: "NEXT",
   closeTitle: "Run the same prompt on both models.",
   closeBody:
-    "Keep the brief and both outputs on the canvas. Then keep editing the still you chose, or hand it to Seedance 2.0 — still Seedance 2.0 on the public page.",
+    "Keep the brief and both outputs on the canvas. Then keep editing the still you chose, or hand it to Seedance 2.0. The public video page still runs Seedance 2.0.",
 } as const satisfies GptImage2VsNanoBanana2Copy;

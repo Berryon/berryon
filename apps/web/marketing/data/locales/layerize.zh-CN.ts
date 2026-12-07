@@ -1,5 +1,5 @@
 export const zhImageLayerSeparatorCopy = {
-  seoTitle: "AI 图层分离 — 把平图拆成可编辑图层 | Berryon",
+  seoTitle: "AI 图层分离：把平图拆成可编辑图层 | Berryon",
   seoDescription:
     "用 AI 图层分离把一张平图拆成透明 PNG 图层和重建背景。预览每一层，下载 ZIP，或在 Berryon 画布上继续改。",
   eyebrow: "AI 图层分离",
@@ -10,7 +10,7 @@ export const zhImageLayerSeparatorCopy = {
   secondaryCta: "查看真实图层输出 ↓",
   outputAriaLabel: "图层分离输出",
   outputs: [
-    ["01", "透明图层", "主体和物件变成可独立移动的图层。"],
+    ["01", "透明图层", "主体和物件各成一个可独立移动的图层。"],
     ["02", "重建背景", "被挡住的区域会补上，前景才能挪开。"],
     ["03", "位置信息", "每一层保留顺序和在画布上的位置。"],
     ["04", "可带走的下载", "单层 PNG，或整叠图层打成 ZIP。"],
@@ -20,12 +20,12 @@ export const zhImageLayerSeparatorCopy = {
     ["tested", "实测图层", "来自已发布的源图"],
     ["PNG + ZIP", "可带走的输出", "下载单层或完整结果"],
   ],
-  outputEyebrow: "真实输出，不是示意",
-  outputTitle: "一张源图变成能继续用的图层栈。",
+  outputEyebrow: "真实测试输出",
+  outputTitle: "一张源图，拆出七个能继续用的图层。",
   outputBody:
     "这组化妆品静物拆出七层：底场景、帘幕、大理石台面、眼镜、两支瓶子和面霜罐。透明物件与重建背景是分开的。",
-  whatEyebrow: "这个工具实际在做什么",
-  whatTitle: "比抠图多一层。比找回原 PSD 少一层。",
+  whatEyebrow: "这个工具做什么",
+  whatTitle: "AI 重建出的可编辑图层。",
   whatItems: [
     {
       title: "图层分离 vs 抠图 / 背景移除",
@@ -35,7 +35,7 @@ export const zhImageLayerSeparatorCopy = {
     },
     {
       title: "可编辑重建 vs 原 PSD",
-      body: "图一旦压平，原来的隐藏图层就没了。模型推断一套新的语义图层，并生成被挡住的像素。这是给编辑用的重建，不是取证还原。",
+      body: "图一旦压平，原来的隐藏图层就没了。模型推断一套新的语义图层，并生成被挡住的像素。这套重建用于编辑。",
     },
     {
       title: "自动层数 vs 硬凑层数",
@@ -43,7 +43,7 @@ export const zhImageLayerSeparatorCopy = {
     },
   ],
   jobsEyebrow: "图层会改掉的四类工作",
-  jobsTitle: "从你真正要改的那一步开始。",
+  jobsTitle: "从你要改的那一步开始。",
   jobs: [
     ["电商主图 / 商品活动", "挪瓶子、换背景、把道具拿到下一季广告里复用。"],
     ["海报和封面", "把主体、标题区、装饰和背景分开，再改版式。"],
@@ -58,7 +58,7 @@ export const zhImageLayerSeparatorCopy = {
     ["把静帧放到画布上", "用现成的商品静物，或先用 GPT Image 2 / 香蕉2 生成，并留在同一块画板上。"],
     ["运行图层分离", "可以先在本页试，或在画布上对选中静帧执行拆层。"],
     ["检查每一张透明 PNG", "丢掉无用层。发丝、玻璃、logo 和小字要放大看。"],
-    ["当场重组", "换背景、挪道具、藏标题或重新裁切——图层会作为独立画布对象落下来。"],
+    ["当场重组", "换背景、挪道具、藏标题或重新裁切。每个图层都是独立的画布对象。"],
     [
       "可选：高清修复重要裁切层",
       "模型可能归一化画布并裁切物件，小物件像素会少于源图。交付需要更高分辨率时，再对重要图层进行高清修复。",
@@ -80,7 +80,7 @@ export const zhImageLayerSeparatorCopy = {
   modelCta: "阅读 Seedream Layerize 测试 →",
   faqEyebrow: "图层分离常见问题",
   faqTitle: "把一张图拆成很多层之前",
-  faqBody: "关于图层提取、背景重建、下载、画质，以及 AI 真正能恢复什么。",
+  faqBody: "关于图层提取、背景重建、下载、画质，以及 AI 能恢复什么。",
   faqChips: ["AI 图层分离", "透明 PNG 图层", "重建背景"],
   faqs: [
     {
@@ -96,7 +96,7 @@ export const zhImageLayerSeparatorCopy = {
     {
       question: "它能还原我原来的 Photoshop 图层吗？",
       answer:
-        "不能。压平后的图里没有原来的隐藏图层。模型推断一套新的可编辑图层，并生成被前景挡住的像素。把它当重建，不当取证还原。",
+        "不能。压平后的图里没有原来的隐藏图层。模型推断一套新的可编辑图层，并生成被前景挡住的像素。把它当作可编辑的重建。",
     },
     {
       question: "会拆出多少层？",
@@ -115,7 +115,7 @@ export const zhImageLayerSeparatorCopy = {
     {
       question: "即梦和 Seedream Layerize 是一回事吗？",
       answer:
-        "不是。即梦是字节的消费级创作应用。本页讲的是 Seedream 5.0 Pro 的 Layerize 能力，在 Berryon 画布上运行。不要把 Berryon 写成即梦国际版官网。",
+        "不是。即梦是字节的消费级创作应用。本页讲的是 Seedream 5.0 Pro 的 Layerize 能力，在 Berryon 画布上运行。Berryon 不是即梦国际版官网。",
     },
     {
       question: "怎样把一张图片转换成多个图层？",
@@ -125,7 +125,7 @@ export const zhImageLayerSeparatorCopy = {
     {
       question: "JPG 可以转换成图层吗？",
       answer:
-        "可以。模型会把 JPG 重建成新的语义图层栈。JPG 不包含原始图层数据，所以结果是 AI 重建，不是恢复旧源文件。",
+        "可以。模型会把 JPG 重建成新的语义图层栈。JPG 不包含原始图层数据，所以结果是 AI 重建的图层。",
     },
     {
       question: "为什么拆出来的图层像素比源图少？",
@@ -134,7 +134,7 @@ export const zhImageLayerSeparatorCopy = {
     },
   ],
   closeEyebrow: "两个模型，同一个分层工具",
-  closeTitle: "把图的可工作部件还回去。",
+  closeTitle: "把一张图拆成能改的图层。",
   closeBody: "上传一张图，检查每一层，只留下能让下一步更好改的素材。",
   closeCta: "现在拆一张图 ↑",
 } as const;
@@ -167,7 +167,7 @@ export const zhSeedreamLayerizeCopy = {
   ],
   exampleNotes: {
     "watch-still-life":
-      "2026 年 10 月 22 日跑出。两只腕表各自成为透明图层，被挡住的深色台面做了重建。右上角一小块边缘碎片也单独成层。补上的台面是生成内容。",
+      "2026 年 10 月 22 日跑出。两只腕表各自拆成透明图层，被挡住的深色台面做了重建。右上角一小块边缘碎片也单独成层。补上的台面是生成内容。",
     "creative-workspace":
       "相机、咖啡杯、笔记本、两本本子、网格便条、铅笔和干净桌面背景，拆成八层。2026 年 8 月 14 日。",
     "great-wave":
@@ -183,13 +183,13 @@ export const zhSeedreamLayerizeCopy = {
     separateLayers: "分开的图层",
     source: "来源：",
   },
-  decomposeEyebrow: "不只是抠图",
-  decomposeTitle: "它拆的是场景，不只是主体。",
+  decomposeEyebrow: "比抠图更进一步",
+  decomposeTitle: "它把整个场景拆成图层。",
   decomposeItems: [
     {
       number: "01",
       title: "认出有用的视觉单元",
-      body: "在海报测试里，模型分别返回了标题、副标题、三张设计卡片、页脚和装饰闪光。它不是只做前景/背景蒙版。",
+      body: "在海报测试里，模型分别返回了标题、副标题、三张设计卡片、页脚和装饰闪光。普通蒙版只会给出前景和背景两层。",
     },
     {
       number: "02",
@@ -198,8 +198,8 @@ export const zhSeedreamLayerizeCopy = {
     },
     {
       number: "03",
-      title: "返回位置，而不是依赖 PSD",
-      body: "每个透明图层带有叠放顺序和边界框。Berryon 用这些信息把可编辑图放到画布上；导出 PSD 是后续步骤，不是模型输出。",
+      title: "返回叠放顺序和位置",
+      body: "每个透明图层带有叠放顺序和边界框。Berryon 用这些信息把可编辑图放到画布上；PSD 导出是可选的后期处理。",
     },
   ],
   testsEyebrow: "已发布测试",
@@ -208,8 +208,8 @@ export const zhSeedreamLayerizeCopy = {
   testsBodyBefore: "以下已发布测试跑在",
   testsBodyAfter:
     "上，把每张平图拆成重建背景和可编辑透明图层。腕表静物跑于 2026 年 10 月 22 日。相机工作台、神奈川冲浪里和阿波罗 11 号仍是 2026 年 8 月 14 日的测试。",
-  limitsEyebrow: "实话限制",
-  limitsTitle: "对编辑很有用。不是取证提取。",
+  limitsEyebrow: "限制",
+  limitsTitle: "图层适合编辑，无法还原原文件。",
   limitsBody:
     "腕表静物：2026 年 10 月 22 日。相机工作台、神奈川冲浪里、阿波罗 11 号：2026 年 8 月 14 日。预览用 1K 模式，以及透明 PNG 的 WebP 副本。按生成层数计费；符合条件的账号首次成功拆层免费，之后付费运行最多预留 32 点数，没用完会退回。",
   limits: [
@@ -219,7 +219,7 @@ export const zhSeedreamLayerizeCopy = {
     },
     {
       title: "背景填充是生成的",
-      body: "被主体挡住的像素在源图里本来就不存在。干净背景是合理重建，不是找回的证据。",
+      body: "被主体挡住的像素在源图里本来就不存在。干净背景是合理的重建。",
     },
     {
       title: "有些输入会被拒绝",
@@ -273,7 +273,7 @@ export const zhSeedreamLayerizeCopy = {
     {
       question: "即梦和 Seedream Layerize 是一回事吗？",
       answer:
-        "不是。即梦是字节的消费级创作应用。本页讲 Seedream 5.0 Pro 的 Layerize，在 Berryon 画布上运行。不要写成即梦国际版官网。",
+        "不是。即梦是字节的消费级创作应用。本页讲 Seedream 5.0 Pro 的 Layerize，在 Berryon 画布上运行。Berryon 不是即梦国际版官网。",
     },
     {
       question: "每张图都能拆层吗？",
@@ -282,7 +282,7 @@ export const zhSeedreamLayerizeCopy = {
     },
   ],
   closeEyebrow: "符合条件的账号首次成功拆层免费",
-  closeTitle: "把平图带回可编辑的工作流。",
+  closeTitle: "上传平图，直接编辑图层。",
   closeBody:
     "打开图层分离工具，并选用 Seedream 5.0 Pro Layerize。上传一张平图，再逐层下载透明 PNG，或保存完整 ZIP。",
   closeCta: "打开图层分离工具 →",

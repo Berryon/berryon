@@ -36,16 +36,16 @@ type Copy = {
 };
 
 const en: Copy = {
-  title: "AI Chinese Megastructure Video – Fly Through 中式巨构 | Berryon",
+  title: "AI Chinese Megastructure Video: Fly Through 中式巨构 | Berryon",
   description:
-    "Make 5–15s AI video of Chinese megastructures—cliff-palace flybys, temple-city crane-ups, jade-bridge glides—on Seedance or Kling. Sign-in and credits.",
+    "Make 5–15s AI video of Chinese megastructures on Seedance or Kling: cliff-palace flybys, temple-city crane-ups, jade-bridge glides. Sign-in and credits.",
   h1: "AI Chinese megastructure video: fly through 中式巨构",
   eyebrow: "AI video · 中式巨构 fly-through · canvas",
   lede: "Berryon makes short AI video of Chinese megastructures: flybys over cliff palaces, crane-ups through mountain temple cities, and glides across jade bridges. Sign in on the canvas and spend credits on Seedance 2.5 or Kling 3.0, using a Seedream still as the first frame.",
   facts: "Video via Seedance / Kling · Stills via Seedream · Sign-in + credits",
   galleryTitle: "Which frames can open a Chinese megastructure video?",
   galleryNote:
-    "Same Seedream 中式巨构 proofs as /megastructure — reuse for poster frames while video demos publish.",
+    "Same Seedream 中式巨构 proofs as /megastructure. Reuse them as poster frames until video demos publish.",
   captions: {
     "cliff-palace": "Cliff palace flyby frame",
     "sky-louge": "Sky louge glide frame",
@@ -70,7 +70,7 @@ const en: Copy = {
   steps: [
     {
       title: "Brief the camera move",
-      body: "Name the structure, flying eaves, mist, scale cue, and motion — flyby, crane-up, or glide. Keep it 5–15 seconds.",
+      body: "Name the structure, flying eaves, mist, scale cue, and motion: flyby, crane-up, or glide. Keep it 5–15 seconds.",
     },
     {
       title: "Run Seedance or Kling",
@@ -123,11 +123,11 @@ const en: Copy = {
     ["AI film shots", "/ai-film-generator"],
   ],
   deferredVideo:
-    "Hero video demos for this slug are deferred — title and H1 stay video-first. Generate clips now on Seedance 2.5 or Kling 3.0; stills below are poster frames.",
+    "Hero video demos for this page are still to come, so the title and H1 lead with video. Generate clips now on Seedance 2.5 or Kling 3.0. The stills below are poster frames.",
 };
 
 const zh: Copy = {
-  title: "中式巨构 AI 视频生成 – 飞掠飞檐楼阁与山水庙城 | Berryon",
+  title: "中式巨构 AI 视频生成：飞掠飞檐楼阁与山水庙城 | Berryon",
   description:
     "Berryon 生成 5–15 秒中式巨构 AI 视频：悬崖宫殿飞掠、山水庙城升起、云中玉桥滑行。画布上跑 Seedance 或 Kling，需登录与积分。",
   h1: "中式巨构 AI 视频：飞掠飞檐楼阁与山水庙城",
@@ -159,7 +159,7 @@ const zh: Copy = {
   steps: [
     {
       title: "写清机位运动",
-      body: "写清结构、飞檐、雾气、尺度参照与运动——飞掠、升起或滑行。控制在 5–15 秒。",
+      body: "写清结构、飞檐、雾气、尺度参照与运动：飞掠、升起或滑行。控制在 5–15 秒。",
     },
     {
       title: "跑 Seedance 或 Kling",
@@ -206,12 +206,12 @@ const zh: Copy = {
     ["电影感镜头", "/ai-film-generator"],
   ],
   deferredVideo:
-    "本 slug 的英雄视频样片暂缓——标题与 H1 仍以视频为先。现在可用 Seedance 2.5 或 Kling 3.0 生成；下方静帧可作封面。",
+    "本页的英雄视频样片暂未上线，标题与 H1 仍以视频为先。现在可用 Seedance 2.5 或 Kling 3.0 生成。下方静帧可作封面。",
 };
 
 const ja: Copy = {
   ...en,
-  title: "中華風メガストラクチャー AI動画 – 中式巨构フライスルー | Berryon",
+  title: "中華風メガストラクチャー AI動画：中式巨构フライスルー | Berryon",
   description:
     "Berryon で中式巨构の 5–15 秒 AI 動画を生成。崖の宮殿のフライバイ、山岳寺院のクレーン、玉橋の滑走。Seedance / Kling。サインインとクレジットが必要です。",
   h1: "中華風メガストラクチャーAI動画：中式巨构を飛び抜ける",
@@ -293,7 +293,7 @@ const ja: Copy = {
 
 const ko: Copy = {
   ...en,
-  title: "중국풍 메가스트럭처 AI 영상 – 중식거구 플라이스루 | Berryon",
+  title: "중국풍 메가스트럭처 AI 영상: 중식거구 플라이스루 | Berryon",
   description:
     "Berryon에서 중식거구 5–15초 AI 영상을 생성합니다. 절벽 궁전 플라이바이, 사원 도시 크레인업, 옥교 활공. Seedance / Kling. 로그인과 크레딧이 필요합니다.",
   h1: "중국풍 메가스트럭처 AI 영상: 중식거구를 날아다니기",

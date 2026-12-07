@@ -1,5 +1,5 @@
 export const enImageLayerSeparatorCopy = {
-  seoTitle: "Image to Layers AI — Extract Editable PNG Layers | Berryon",
+  seoTitle: "Image to Layers AI: Extract Editable PNG Layers | Berryon",
   seoDescription:
     "Convert a JPG, PNG, or WebP image to editable AI layers online. Preview transparent PNG layers, download a ZIP, or keep editing in Berryon.",
   eyebrow: "AI LAYER EXTRACTOR",
@@ -10,7 +10,7 @@ export const enImageLayerSeparatorCopy = {
   secondaryCta: "Inspect real layer output ↓",
   outputAriaLabel: "Image layer separator output",
   outputs: [
-    ["01", "Transparent elements", "Subjects and objects become independent image layers."],
+    ["01", "Transparent elements", "Each subject and object is its own image layer."],
     ["02", "Reconstructed background", "Hidden regions are filled so foreground layers can move."],
     ["03", "Placement metadata", "Each layer keeps its order and position on the working canvas."],
     ["04", "Portable downloads", "Save one layer or the complete PNG stack as a ZIP archive."],
@@ -20,12 +20,12 @@ export const enImageLayerSeparatorCopy = {
     ["tested", "layers in real tests", "Across published source images"],
     ["PNG + ZIP", "portable output", "Download one layer or the complete result"],
   ],
-  outputEyebrow: "REAL OUTPUT, NOT A MOCKUP",
-  outputTitle: "One source becomes a usable layer stack.",
+  outputEyebrow: "REAL OUTPUT FROM OUR TESTS",
+  outputTitle: "One source image, seven usable layers.",
   outputBody:
     "This product still life returned seven useful layers: the base scene, curtain, marble surface, glasses, two bottles, and cream jar. The transparent objects remain separate from the reconstructed background.",
-  whatEyebrow: "WHAT THIS TOOL ACTUALLY DOES",
-  whatTitle: "More than a cutout. Less than recovered source files.",
+  whatEyebrow: "WHAT THIS TOOL DOES",
+  whatTitle: "Editable layers, rebuilt by AI.",
   whatItems: [
     {
       title: "Layer separation vs. background removal",
@@ -35,7 +35,7 @@ export const enImageLayerSeparatorCopy = {
     },
     {
       title: "Editable reconstruction vs. original PSD",
-      body: "The original hidden layers are gone once an image is flattened. AI infers a new semantic stack and reconstructs pixels that were covered. The result is designed for editing, not forensic recovery.",
+      body: "The original hidden layers are gone once an image is flattened. AI infers a new semantic stack and reconstructs pixels that were covered. The result is built for editing.",
     },
     {
       title: "Automatic count vs. forcing arbitrary layers",
@@ -81,7 +81,7 @@ export const enImageLayerSeparatorCopy = {
     ],
     [
       "Recompose in place",
-      "Swap the backdrop, move props, hide a title block, or crop — layers land as separate canvas objects.",
+      "Swap the backdrop, move props, hide a title block, or crop. Each layer lands as a separate canvas object.",
     ],
     [
       "Optional HD Restore",
@@ -108,7 +108,7 @@ export const enImageLayerSeparatorCopy = {
   faqEyebrow: "IMAGE LAYER SEPARATOR FAQ",
   faqTitle: "Before you turn one image into many layers",
   faqBody:
-    "Practical answers about layer extraction, background reconstruction, downloads, image quality, and what AI can honestly recover.",
+    "Practical answers about layer extraction, background reconstruction, downloads, image quality, and what AI can recover.",
   faqChips: ["AI layer extractor", "Transparent PNG layers", "Reconstructed background"],
   faqs: [
     {
@@ -124,7 +124,7 @@ export const enImageLayerSeparatorCopy = {
     {
       question: "Does it restore my original Photoshop layers?",
       answer:
-        "No. A flattened image does not contain its original hidden layer structure. The model infers a useful new layer stack and generates pixels that were hidden behind foreground objects. Treat it as an editable reconstruction, not forensic recovery.",
+        "No. A flattened image does not contain its original hidden layer structure. The model infers a useful new layer stack and generates pixels that were hidden behind foreground objects. Treat it as an editable reconstruction.",
     },
     {
       question: "How many image layers will I get?",
@@ -154,7 +154,7 @@ export const enImageLayerSeparatorCopy = {
     {
       question: "Can I turn a JPG into layers?",
       answer:
-        "Yes. A JPG can be analyzed and rebuilt as a new semantic layer stack. Because JPG files do not contain original layer data, the returned layers are an AI reconstruction rather than recovered source layers.",
+        "Yes. A JPG can be analyzed and rebuilt as a new semantic layer stack. Because JPG files do not contain original layer data, the returned layers are an AI reconstruction.",
     },
     {
       question: "Why can an extracted layer have fewer pixels than my source image?",
@@ -163,7 +163,7 @@ export const enImageLayerSeparatorCopy = {
     },
   ],
   closeEyebrow: "TWO MODELS, ONE LAYER WORKFLOW",
-  closeTitle: "Give the image its working parts back.",
+  closeTitle: "Split your image into layers you can edit.",
   closeBody:
     "Upload one image, review every returned layer, and keep only the assets that make the next edit easier.",
   closeCta: "Separate an image now ↑",
@@ -201,13 +201,13 @@ export const enSeedreamLayerizeCopy = {
   ],
   exampleNotes: {
     "watch-still-life":
-      "Ran October 22, 2026. The two wristwatches became separate transparent layers, and the dark surface behind them was rebuilt. A small top-right edge fragment came back as its own layer. The filled surface is generated.",
+      "Ran October 22, 2026. The two wristwatches came back as separate transparent layers, and the dark surface behind them was rebuilt. A small top-right edge fragment came back as its own layer. The filled surface is generated.",
     "creative-workspace":
-      "The camera, coffee cup, laptop, two notebooks, grid note, pencil, and clean desk background became eight layers. August 14, 2026.",
+      "The model returned eight layers: the camera, coffee cup, laptop, two notebooks, grid note, pencil, and clean desk background. August 14, 2026.",
     "great-wave":
       "The model separated Hokusai's main wave, lower wave, ocean, Mount Fuji, inscription, three boats, and sky into ten semantic art layers. August 14, 2026.",
     "apollo-11":
-      "Astronaut, flag, lunar module, deep space, and reconstructed lunar surface became five distinct documentary-photo layers. August 14, 2026.",
+      "The model returned five layers from a documentary photo: astronaut, flag, lunar module, deep space, and reconstructed lunar surface. August 14, 2026.",
   },
   cardLabels: {
     background: "Reconstructed background",
@@ -218,13 +218,13 @@ export const enSeedreamLayerizeCopy = {
     separateLayers: "separate layers",
     source: "Source:",
   },
-  decomposeEyebrow: "NOT JUST A CUTOUT",
-  decomposeTitle: "It decomposes the scene, not just the subject.",
+  decomposeEyebrow: "BEYOND A CUTOUT",
+  decomposeTitle: "It splits the whole scene into layers.",
   decomposeItems: [
     {
       number: "01",
-      title: "Understands useful visual units",
-      body: "In our poster test, the model returned the title, subtitle, three design cards, footer, and decorative sparkles separately. It did not simply create foreground and background masks.",
+      title: "Finds separate visual units",
+      body: "In our poster test, the model returned the title, subtitle, three design cards, footer, and decorative sparkles separately. A basic mask pass would have returned only foreground and background.",
     },
     {
       number: "02",
@@ -233,7 +233,7 @@ export const enSeedreamLayerizeCopy = {
     },
     {
       number: "03",
-      title: "Returns placement, not a PSD dependency",
+      title: "Returns stacking order and position",
       body: "Each transparent layer includes its stacking order and bounding box. Berryon uses that metadata to place editable images on the canvas; PSD export is optional post-processing.",
     },
   ],
@@ -243,8 +243,8 @@ export const enSeedreamLayerizeCopy = {
   testsBodyBefore: "These published tests ran on",
   testsBodyAfter:
     "and turned each flat image into a reconstructed background plus transparent, editable layers. The watch still life ran October 22, 2026. The camera workspace, Great Wave, and Apollo 11 tests remain from August 14, 2026.",
-  limitsEyebrow: "HONEST LIMITS",
-  limitsTitle: "Powerful for editing. Not forensic extraction.",
+  limitsEyebrow: "LIMITS",
+  limitsTitle: "Layers suit editing. They do not recover the original file.",
   limitsBody:
     "Watch still life: October 22, 2026. Camera workspace, Great Wave, and Apollo 11: August 14, 2026. Previews use 1K mode and WebP copies of the transparent PNG results. Charged by layers created; the first successful split is free for eligible accounts, then paid runs reserve up to 32 credits and unused credits are returned.",
   limits: [
@@ -254,7 +254,7 @@ export const enSeedreamLayerizeCopy = {
     },
     {
       title: "Background fill is generated",
-      body: "Pixels hidden behind a removed subject never existed in the source. The clean background is a plausible reconstruction, not recovered evidence.",
+      body: "Pixels hidden behind a removed subject never existed in the source. The clean background is a plausible reconstruction.",
     },
     {
       title: "Some inputs are rejected",
@@ -321,7 +321,7 @@ export const enSeedreamLayerizeCopy = {
     },
   ],
   closeEyebrow: "FIRST SUCCESSFUL SPLIT IS FREE",
-  closeTitle: "Bring your flat image back into an editable workflow.",
+  closeTitle: "Upload a flat image and edit its layers.",
   closeBody:
     "Open Image Layer Separator with Seedream 5.0 Pro Layerize selected. Upload a flat image, then download each transparent layer or the full ZIP.",
   closeCta: "Open Image Layer Separator →",

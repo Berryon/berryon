@@ -139,7 +139,7 @@ export const enterpriseCopy: Record<EnterpriseLocale, EnterpriseCopy> = {
       eyebrow: "DIRECT PROCUREMENT & BRIEFING",
       title: "Prepare a structured enterprise inquiry",
       description:
-        "Fill in your deployment parameters to generate a copyable brief and pre-filled email to support@berryon.ai. No unverified auto-submissions—you review and send directly.",
+        "Fill in your deployment parameters to generate a copyable brief and pre-filled email to support@berryon.ai. The form submits nothing on its own. You review the brief and send it yourself.",
       companyLabel: "Organization / Studio",
       companyPlaceholder: "Acme Creative Studio",
       emailLabel: "Work email",
@@ -194,7 +194,7 @@ export const enterpriseCopy: Record<EnterpriseLocale, EnterpriseCopy> = {
       {
         question: "Does Berryon charge per-generation markups in Self-Host or Enterprise VPC mode?",
         answer:
-          "No. In Self-Host BYOK and Private VPC deployments, Berryon charges $0 platform markup on model inference—project records and generated assets remain in your own PostgreSQL and S3/RustFS storage without passing through Berryon Cloud servers, while model inference prompts go directly to your configured upstream providers (APIMart, fal.ai, or Anthropic).",
+          "No. In Self-Host BYOK and Private VPC deployments, Berryon charges $0 platform markup on model inference. Project records and generated assets stay in your own PostgreSQL and S3/RustFS storage and never pass through Berryon Cloud servers. Model inference prompts go directly to your configured upstream providers (APIMart, fal.ai, or Anthropic).",
       },
       {
         question: "How is procurement handled?",
