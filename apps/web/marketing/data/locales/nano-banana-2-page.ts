@@ -61,7 +61,7 @@ const sourceHrefs = [
 const en: NanoBanana2PageCopy = {
   productName: "Nano Banana 2",
   eyebrow: "Google · Gemini 3.1 Flash Image",
-  heroCaption: "Yuzu sparkling tea and cherry-red sneakers — both Nano Banana 2 runs.",
+  heroCaption: "Yuzu sparkling tea and cherry-red sneakers, both Nano Banana 2 runs.",
   nav: ["Products", "Banners", "Strips"],
   evidenceTitle: "Four jobs you can judge.",
   evidenceBody:
@@ -93,9 +93,9 @@ const en: NanoBanana2PageCopy = {
   overviewEyebrow: "THE SHORT ANSWER",
   overviewTitle: "One image. Native wide and tall ratios.",
   overviewBody:
-    "Nano Banana 2 on Berryon is Gemini 3.1 Flash Image. Each request returns one image. The registered route includes banner and strip ratios — 4:1, 1:4, 8:1, and 1:8 — plus common social crops.",
+    "Nano Banana 2 on Berryon is Gemini 3.1 Flash Image. Each request returns one image. The registered route includes the banner and strip ratios 4:1, 1:4, 8:1, and 1:8, plus common social crops.",
   overviewNote:
-    "Nano Banana Pro is Gemini 3 Pro Image, for illustrated explainers and packaging text. This page is Flash. Not a background remover. Not a batch generator.",
+    "Nano Banana Pro is Gemini 3 Pro Image, for illustrated explainers and packaging text. This page is Flash. It does not remove backgrounds or run batches.",
   facts: [
     { label: "MODEL ID", title: "nano-banana-2", body: "The registered Berryon model id." },
     { label: "PROVIDER", title: "apimart", body: "This route is served through APIMart." },
@@ -115,7 +115,7 @@ const en: NanoBanana2PageCopy = {
   tryBody:
     "Keep your own idea. Hover a style to preview it, then generate. The selected look is applied to your prompt.",
   tryBoundary:
-    "This page returns one image per request and lists the registered aspect ratios, including 1:4, 4:1, 1:8, and 8:1. The canvas route is the full workspace — it is not this tryout.",
+    "This page returns one image per request and lists the registered aspect ratios, including 1:4, 4:1, 1:8, and 8:1. The canvas route is the full workspace, separate from this tryout.",
   limitsEyebrow: "HUMAN REVIEW REQUIRED",
   limitsTitle: "Where a person still finishes the job.",
   limitsBody:
@@ -342,7 +342,7 @@ const ja: NanoBanana2PageCopy = {
     "このページは1リクエストにつき1枚を返し、登録済みの比率（1:4、4:1、1:8、8:1 を含む）を選べます。キャンバスは作業全体であり、この試行ではありません。",
   limitsEyebrow: "人の確認が必要",
   limitsTitle: "人が引き継ぐ場所。",
-  limitsBody: "文字、本人性、正確な画角が重要なら、出力は完成稿ではなく方向確認です。",
+  limitsBody: "文字、本人性、正確な画角が重要なら、出力は方向確認として使ってください。",
   limits: [
     {
       label: "出力",

@@ -111,7 +111,7 @@ export const skincarePackagingCase = {
   },
   processNote:
     "This was a directed Canvas workflow. Berryon Agent generated the unbranded source and Quiet Metal direction, but produced only one of the three requested concepts. A later Agent call inspected an image without submitting new work. We generated the other directions, the correction, the hero, and the banner through explicit Canvas Image mode requests with selected references.",
-  limitsHeading: "What this concept is ready for—and what it is not.",
+  limitsHeading: "What this concept is and is not ready for.",
   limitsBody:
     "These images are useful for exploring identity, composition, and campaign placement. They are not a dieline, CAD model, ingredient or formulation specification, compliant label, print-ready artwork, or supplier proof. Redraw and verify all small copy, weight marks, ingredients, and required labeling before production.",
   fdaLinkLabel: "FDA cosmetics labeling guide",

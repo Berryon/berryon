@@ -110,7 +110,7 @@ const en: SeamlessTexturePageCopy = {
   resultError: "Could not prepare the generated result for the local tile check.",
   processError: "Could not make this tile. Try a smaller image or tile size.",
   limitsEyebrow: "LIMITS",
-  limitsTitle: "A repeat preview is a check, not a guarantee.",
+  limitsTitle: "Use the repeat preview as a check.",
   limitsBody:
     "Large objects, text, strong shadows, and hard directional features can stay visible at the blended centre seam.",
   facts: [
@@ -216,7 +216,7 @@ const ja: SeamlessTexturePageCopy = {
     },
     "cobalt-crackle-terracotta": {
       title: "コバルト釉の陶土",
-      body: "貫入をタイルの境界まで追ってください。釉は四隅ではなく、一つの表面として読める必要があります。",
+      body: "貫入をタイルの境界まで追ってください。釉は一つの表面として読める必要があります。",
       alt: "コバルト釉の陶土を正投影した素材スチル",
     },
     "bioluminescent-moss-rock": {
@@ -289,7 +289,7 @@ const ko: SeamlessTexturePageCopy = {
     },
     "cobalt-crackle-terracotta": {
       title: "코발트 균열 테라코타",
-      body: "균열을 타일 경계까지 따라가 보세요. 유약은 네 모서리가 아니라 하나의 표면으로 읽혀야 합니다.",
+      body: "균열을 타일 경계까지 따라가 보세요. 유약은 하나의 표면으로 읽혀야 합니다.",
       alt: "코발트 균열 테라코타의 정사영 재질 스틸",
     },
     "bioluminescent-moss-rock": {

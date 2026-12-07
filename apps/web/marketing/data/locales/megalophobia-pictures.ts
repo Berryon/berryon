@@ -44,7 +44,7 @@ const en: Copy = {
   facts: "Stills via Seedream · Sign-in + credits · Visual gallery first",
   galleryTitle: "Which stills read as megalophobia pictures?",
   galleryNote:
-    "Real Seedream 5.0 Pro runs for this lander — compositions tuned for vast-scale awe, distinct from the /megastructure set.",
+    "Real Seedream 5.0 Pro runs for this page. The compositions aim at vast scale and differ from the /megastructure set.",
   captions: {
     "endless-cathedral-nave": "Endless cathedral nave",
     "crater-megacity-rim": "Crater megacity rim",
@@ -64,12 +64,12 @@ const en: Copy = {
   triggerBody:
     "Specify the room or landscape and the scale cue: endless nave, crater rim, shaft looking up, monolith field. The still is the image you drop into a moodboard.",
   creditsNote:
-    "Generation needs a Berryon account and enough credits. Credits are reserved on submit and released if a run fails. This page does not invent free unlimited renders.",
+    "Generation needs a Berryon account and enough credits. Credits are reserved on submit and released if a run fails. Each render costs credits.",
   stepsTitle: "What are the steps to a trigger still?",
   steps: [
     {
       title: "Name the vastness cue",
-      body: "Endless hall, crater rim, deep shaft, monolith field — pick a space where scale itself is the subject.",
+      body: "Endless hall, crater rim, deep shaft, or monolith field: pick a space where scale is the subject.",
     },
     {
       title: "Generate the still",
@@ -161,7 +161,7 @@ const zh: Copy = {
   steps: [
     {
       title: "选定巨大感线索",
-      body: "无尽大厅、陨石坑边缘、深井、巨碑田——让尺度本身成为主体。",
+      body: "无尽大厅、陨石坑边缘、深井或巨碑田：选一个以尺度为主体的空间。",
     },
     {
       title: "生成静帧",

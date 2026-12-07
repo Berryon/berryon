@@ -100,7 +100,7 @@ const en = {
     ],
     [
       "Can I use these examples as production references?",
-      "Yes. They are independent 2.5 samples with their full briefs and observed behavior shown for evaluation. Always review the generated take before delivery.",
+      "Yes. They are independent 2.5 samples with their full briefs and observed behavior shown for evaluation. Review the generated take before delivery.",
     ],
     [
       "How is 2.5 different from 2.0?",

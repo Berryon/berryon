@@ -7,7 +7,7 @@ const en = {
   eyebrow: "SAME BRIEF. TWO MODELS.",
   heading: "What changes when you switch to 2.5?",
   intro:
-    "A volleyball rally and a working potter. Each brief asks for a sequence of timed actions, not just an attractive picture. Here are the first outputs from both models, with the moments worth checking.",
+    "A volleyball rally and a working potter. Each brief asks for a sequence of timed actions. These are the first outputs from both models, with the moments worth checking.",
   meta: "15 seconds · 720p · 16:9 · audio on · no reference media · generated September 16, 2026",
   cta: "Try Seedance 2.5 →",
   play: "Play both from start",
@@ -16,7 +16,7 @@ const en = {
   prompt: "Read the exact shared prompt",
   source: "Prompt inspiration: LumiYing’s public comparison ↗",
   provenance:
-    "We adapted the public volleyball and pottery briefs into the English prompts below, then generated these videos ourselves through APIMart. Each pair used identical prompt text and settings, including seed 42. A matching seed does not guarantee matching compositions across models. One output per model per brief, no best-of selection, no retiming or visual edits. Muted by default; use either player to hear its audio.",
+    "We adapted the public volleyball and pottery briefs into the English prompts below, then generated these videos ourselves through APIMart. Each pair used identical prompt text and settings, including seed 42. A matching seed does not guarantee matching compositions across models. One output per model per brief, with no best-of selection, retiming, or visual edits. Muted by default; use either player to hear its audio.",
   tableTitle: "The practical differences",
   tableHead: ["What matters", "Seedance 2.0", "Seedance 2.5"],
   tableRows: [
@@ -26,7 +26,7 @@ const en = {
       "9 images + 3 videos + 3 audio files",
       "30 images + 10 videos + 10 audio files",
     ],
-    ["Native sound", "Supported", "Supported — not exclusive to 2.5"],
+    ["Native sound", "Supported", "Supported; not exclusive to 2.5"],
     [
       "Rally timing in this test",
       "Moves into extra exchanges early",

@@ -81,8 +81,8 @@ const en: Seedream5LitePageCopy = {
     slide: {
       title: "Harbor design week",
       strip: "Multilingual poster",
-      body: "Intent: 港湾设计周, ハーバーデザイン週, 항구 디자인 위크, and HARBOR DESIGN WEEK 2026, plus 11.06 — 11.09. The Korean line must be Hangul only. Check every language line.",
-      alt: "Seedream 5.0 Lite harbor design-week poster with Chinese, Japanese, Korean, and English titles and the dates 11.06 — 11.09",
+      body: "Intent: 港湾设计周, ハーバーデザイン週, 항구 디자인 위크, and HARBOR DESIGN WEEK 2026, plus 11.06–11.09. The Korean line must be Hangul only. Check every language line.",
+      alt: "Seedream 5.0 Lite harbor design-week poster with Chinese, Japanese, Korean, and English titles and the dates 11.06–11.09",
     },
     photo: {
       title: "Workshop mechanic",
@@ -176,8 +176,8 @@ const zh: Seedream5LitePageCopy = {
     slide: {
       title: "港湾设计周",
       strip: "多语言海报",
-      body: "意图：港湾设计周、ハーバーデザイン週、항구 디자인 위크、HARBOR DESIGN WEEK 2026，以及日期 11.06 — 11.09。韩文行必须只用谚文。每一行语言都要核对。",
-      alt: "Seedream 5.0 Lite 港湾设计周海报，含中文、日文、韩文和英文标题，日期 11.06 — 11.09",
+      body: "意图：港湾设计周、ハーバーデザイン週、항구 디자인 위크、HARBOR DESIGN WEEK 2026，以及日期 11.06–11.09。韩文行必须只用谚文。每一行语言都要核对。",
+      alt: "Seedream 5.0 Lite 港湾设计周海报，含中文、日文、韩文和英文标题，日期 11.06–11.09",
     },
     photo: {
       title: "车间里的修车人",
@@ -271,8 +271,8 @@ const ja: Seedream5LitePageCopy = {
     slide: {
       title: "ハーバーデザイン週",
       strip: "多言語ポスター",
-      body: "意図：港湾设计周、ハーバーデザイン週、항구 디자인 위크、HARBOR DESIGN WEEK 2026、日付 11.06 — 11.09。韓国語の行はハングルのみ。すべての行を確認する。",
-      alt: "Seedream 5.0 Lite のハーバーデザイン週ポスター。中国語、日本語、韓国語、英語のタイトルと日付 11.06 — 11.09",
+      body: "意図：港湾设计周、ハーバーデザイン週、항구 디자인 위크、HARBOR DESIGN WEEK 2026、日付 11.06–11.09。韓国語の行はハングルのみ。すべての行を確認する。",
+      alt: "Seedream 5.0 Lite のハーバーデザイン週ポスター。中国語、日本語、韓国語、英語のタイトルと日付 11.06–11.09",
     },
     photo: {
       title: "工房の整備士",
@@ -367,8 +367,8 @@ const ko: Seedream5LitePageCopy = {
     slide: {
       title: "항구 디자인 위크",
       strip: "다국어 포스터",
-      body: "의도: 港湾设计周, ハーバーデザイン週, 항구 디자인 위크, HARBOR DESIGN WEEK 2026, 날짜 11.06 — 11.09. 한국어 줄은 한글만. 모든 줄을 확인한다.",
-      alt: "Seedream 5.0 Lite 항구 디자인 위크 포스터. 중국어, 일본어, 한국어, 영어 제목과 날짜 11.06 — 11.09",
+      body: "의도: 港湾设计周, ハーバーデザイン週, 항구 디자인 위크, HARBOR DESIGN WEEK 2026, 날짜 11.06–11.09. 한국어 줄은 한글만. 모든 줄을 확인한다.",
+      alt: "Seedream 5.0 Lite 항구 디자인 위크 포스터. 중국어, 일본어, 한국어, 영어 제목과 날짜 11.06–11.09",
     },
     photo: {
       title: "작업실 정비공",

@@ -162,7 +162,7 @@ const en: Record<VideoIntentPageId, VideoIntentCopy> = {
       },
     },
     generatorTitle: "Generate one shot",
-    generatorNote: `Opens on Kling 3.0 Pro, 6 seconds: ${filmQuote} credits. A new account gets ${SIGNUP_BONUS_CREDITS} permanent credits once, so this shot stays inside that grant. Switch to Seedance 2.5 for a longer single take, up to 30 seconds. The result is still one clip: no cut list, no subtitles, no score.`,
+    generatorNote: `Opens on Kling 3.0 Pro, 6 seconds: ${filmQuote} credits. A new account gets ${SIGNUP_BONUS_CREDITS} permanent credits once, so this shot stays inside that grant. Switch to Seedance 2.5 for a longer single take, up to 30 seconds. The result is still one clip. Cuts, subtitles, and a score happen outside Berryon.`,
     limitsTitle: "What this page does not assemble",
     limits: [
       "No multi-shot timeline. A storyboard table on the canvas is text, not a rendered film.",

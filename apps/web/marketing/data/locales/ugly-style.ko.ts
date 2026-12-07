@@ -19,7 +19,7 @@ export const koUglyStylePageCopy = {
   styleRule: "스타일 규칙",
   styleRuleBody: "피사체의 의미는 유지하되, 마우스로 너무 빨리 그린 것처럼 보이게 만드세요.",
   result: "결과",
-  resultBody: "깨졌거나 무작위인 이미지가 아니라, 의도적으로 못 그린 공유용 낙서가 됩니다.",
+  resultBody: "일부러 못 그린, 공유하기 좋은 낙서가 됩니다.",
   formEyebrow: "업로드 폼",
   formTitle: "원본 이미지를 가져오고 스타일을 캔버스로 보내세요.",
   formBody:

@@ -39,7 +39,7 @@ export const pageCopy = {
         "Berryon subscriptions and pay-as-you-go credits for AI image, video, and creative canvas work.",
       eyebrow: "PLANS & CREDITS",
       title: "Pricing",
-      body: "Choose a subscription for steady monthly creation or add permanent credits when you need extra capacity. Checkout stays securely inside the Berryon app.",
+      body: "Choose a subscription for steady monthly creation or add permanent credits when you need extra capacity. Checkout happens inside the Berryon app.",
       subscriptionTitle: "Subscriptions",
       subscriptionDescription:
         "Starter keeps the commitment low. Pro scales monthly credits, storage, and concurrent work across three capacities.",
@@ -66,7 +66,7 @@ export const pageCopy = {
       packages: {
         starter: {
           name: "Starter Pack",
-          description: "Low-friction first purchase for trying the platform",
+          description: "A small first purchase to try Berryon",
         },
         professional: { name: "Standard Pack", description: "Balanced pack for repeat usage" },
         enterprise: { name: "Power Pack", description: "High-volume pack for power users" },
@@ -222,7 +222,7 @@ export const pageCopy = {
       expiry: "有效期",
       neverExpires: "永不过期",
       packages: {
-        starter: { name: "入门算力包", description: "适合第一次低门槛体验平台" },
+        starter: { name: "入门算力包", description: "适合第一次尝试 Berryon" },
         professional: { name: "标准算力包", description: "适合稳定重复使用" },
         enterprise: { name: "高阶算力包", description: "适合高频创作用户" },
       },

@@ -21,7 +21,7 @@ export const toolPageSectionsCopy = {
     steps: "Workflow",
     stepsTitle: "How to get a usable first result.",
     useCases: "Use Cases",
-    useCasesTitle: "Where this tool actually helps.",
+    useCasesTitle: "Where this tool helps.",
   },
   "zh-CN": {
     limits: "结果检查",

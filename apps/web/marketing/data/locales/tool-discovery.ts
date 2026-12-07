@@ -30,7 +30,7 @@ export const toolDiscoveryCopy: Record<MarketingLocale, ToolDiscoveryCopy> = {
     directoryBody: "Find a tool for the image you want to edit, restyle, or design.",
     seoTitle: "Image Editing and Design Tools | Berryon",
     seoDescription:
-      "Explore Berryon tools for editing images, restyling photos, and designing posters—from free local browser utilities to AI canvas workflows.",
+      "Explore Berryon tools for editing images, restyling photos, and designing posters, with free local browser utilities and AI canvas workflows.",
     recommended: "Recommended",
     all: "All",
     browseAll: "View all tools",
