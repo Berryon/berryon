@@ -1,12 +1,30 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { changedLines, evaluate, parseRecord, resolvePull, run } from "./pr-policy.mjs";
+import {
+  changedLines,
+  evaluate,
+  HIGH_RISK_APPROVAL_SUSPENDED_UNTIL,
+  parseRecord,
+  resolvePull,
+  run,
+} from "./pr-policy.mjs";
+
+// A clock after the temporary suspension so the regular rules are exercised.
+const later = Date.parse("2030-01-01T00:00:00Z");
 
 const body =
   "## What changed\nChange wording\n## How verified\n`node --test`\n## Risk\nLow\n## How to revert\nRevert the PR";
 const label = "maintainer-approved";
 const check = (overrides = {}) =>
-  evaluate({ body, paths: [], maintainer: true, labels: [], action: "opened", ...overrides });
+  evaluate({
+    body,
+    paths: [],
+    maintainer: true,
+    labels: [],
+    action: "opened",
+    now: later,
+    ...overrides,
+  });
 
 test("template requires each heading and visible contents", () => {
   assert.deepEqual(check().failures, []);
@@ -162,9 +180,9 @@ test("renames revoke sign-off and the same bot comment is resolved after relabel
   };
   const repo = { owner: "o", repo: "r" };
   const source = { head_sha: pr.head.sha, head_branch: "topic", head_repository: { id: 2 } };
-  await run(github, repo, 1, "synchronize", { ...source, head_sha: "stale" });
+  await run(github, repo, 1, "synchronize", { ...source, head_sha: "stale" }, later);
   assert.equal(statuses.length, 0);
-  await run(github, repo, 1, "synchronize", source);
+  await run(github, repo, 1, "synchronize", source, later);
   assert.deepEqual(pr.labels, []);
   assert.match(comments[1].body, /high-risk paths/);
   assert.deepEqual(
@@ -172,16 +190,16 @@ test("renames revoke sign-off and the same bot comment is resolved after relabel
     [[pr.head.sha, "pr-policy", "failure"]],
   );
   pr.labels = [{ name: label }];
-  await run(github, repo, 1, "labeled", source);
+  await run(github, repo, 1, "labeled", source, later);
   assert.equal(comments.length, 2);
   assert.match(comments[1].body, /resolved/);
   assert.equal(statuses.at(-1).state, "success");
   github.rest.pulls.listFiles = () => [{ filename: ".github/workflows/pr-policy-trigger.yml" }];
   source.head_sha = pr.head.sha = "b".repeat(40);
-  await run(github, repo, 1, "edited", source);
+  await run(github, repo, 1, "edited", source, later);
   assert.deepEqual(pr.labels, []);
   pr.labels = [{ name: label }];
-  await run(github, repo, 1, "synchronize", source);
+  await run(github, repo, 1, "synchronize", source, later);
   assert.equal(statuses.at(-1).state, "success");
 });
 
@@ -338,11 +356,18 @@ for (const scenario of [
         },
       },
     };
-    await run(github, repo, 1, "synchronize", {
-      head_sha: pr.head.sha,
-      head_branch: pr.head.ref,
-      head_repository: pr.head.repo,
-    });
+    await run(
+      github,
+      repo,
+      1,
+      "synchronize",
+      {
+        head_sha: pr.head.sha,
+        head_branch: pr.head.ref,
+        head_repository: pr.head.repo,
+      },
+      later,
+    );
     const exempt = ["exempt", "missing evidence", "missing section"].includes(scenario);
     assert.equal(status, scenario === "exempt" ? "success" : "failure");
     assert.equal(removed, !exempt);
@@ -359,4 +384,17 @@ test("changedLines ignores blob hashes, hunk positions and context", () => {
     "diff --git a/x b/x\nindex 9..8 100644\n--- a/x\n+++ b/x\n@@ -50,2 +50,3 @@ fn\n other\n+new\n";
   assert.equal(changedLines(a), changedLines(b));
   assert.notEqual(changedLines(a), changedLines(b.replace("+new", "+changed")));
+});
+
+test("maintainer high-risk changes pass without a label only during the suspension window", () => {
+  const during = Date.parse(HIGH_RISK_APPROVAL_SUSPENDED_UNTIL) - 1;
+  const after = Date.parse(HIGH_RISK_APPROVAL_SUSPENDED_UNTIL);
+  const paths = ["scripts/ci-check.mjs"];
+  const suspended = check({ paths, now: during });
+  assert.deepEqual(suspended.failures, []);
+  assert.equal(suspended.approvalSuspended, true);
+  assert.equal(check({ paths, now: after }).failures.length, 1);
+  assert.equal(check({ paths: ["docs/a.md"], now: during }).approvalSuspended, undefined);
+  // External authors still need the maintainer label during the window.
+  assert.equal(check({ paths, now: during, maintainer: false }).failures.length, 1);
 });

@@ -2,6 +2,10 @@ import { readFileSync } from "node:fs";
 
 export const UPSTREAM_REPOSITORY = "Berryon/berryon";
 const approval = "maintainer-approved";
+// Owner decision (2026-12-07): while repository plumbing is being unified, maintainer-authored
+// PRs that touch high-risk paths do not need the approval label. External authors still do.
+// The requirement returns automatically after this instant; extend or clear it deliberately.
+export const HIGH_RISK_APPROVAL_SUSPENDED_UNTIL = "2026-12-14T00:00:00Z";
 const marker = "<!-- berryon-pr-policy -->";
 // workflow_run check runs attach to the base branch commit, so they cannot satisfy a
 // required check on the PR head. The verdict is published as a commit status on the head SHA;
@@ -33,6 +37,7 @@ export function evaluate({
   action,
   complete = true,
   syncExempt = false,
+  now = Date.now(),
 }) {
   const failures = [];
   const visible = (body ?? "").replace(/<!--[\s\S]*?(?:-->|$)/g, "").replace(/\r\n/g, "\n");
@@ -79,7 +84,8 @@ export function evaluate({
       "GitHub returned an incomplete changed-file list. Split the PR or rerun after the file list stabilizes.",
     );
   const risky = !complete || paths.some((path) => HIGH_RISK_PATHS.some((rule) => rule.test(path)));
-  const requiresApproval = (!syncExempt && risky) || !maintainer;
+  const suspended = maintainer && now < Date.parse(HIGH_RISK_APPROVAL_SUSPENDED_UNTIL);
+  const requiresApproval = (!syncExempt && !suspended && risky) || !maintainer;
   const removeApproval = requiresApproval && labels.includes(approval) && action === "synchronize";
   if (requiresApproval && (!labels.includes(approval) || removeApproval)) {
     const reasons = [
@@ -92,7 +98,8 @@ export function evaluate({
       `Ask a maintainer to apply \`${approval}\` to the current revision (${reasons}).`,
     );
   }
-  return { failures, removeApproval };
+  const approvalSuspended = Boolean(suspended && risky && !syncExempt);
+  return { failures, removeApproval, ...(approvalSuspended ? { approvalSuspended } : {}) };
 }
 
 const triggerPath = ".github/workflows/pr-policy-trigger.yml";
@@ -219,7 +226,7 @@ async function isUpstreamSync(github, repo, pull, pr, maintainer) {
   return true;
 }
 
-export async function run(github, repo, number, action, source) {
+export async function run(github, repo, number, action, source, now = Date.now()) {
   const { pulls, issues, repos } = github.rest;
   const issue = { ...repo, issue_number: number };
   const pull = { ...repo, pull_number: number };
@@ -259,7 +266,8 @@ export async function run(github, repo, number, action, source) {
   }
   const syncExempt =
     files.length === pr.changed_files && (await isUpstreamSync(github, repo, pull, pr, maintainer));
-  const { failures, removeApproval } = evaluate({
+  const { failures, removeApproval, approvalSuspended } = evaluate({
+    now,
     syncExempt,
     body: pr.body,
     paths,
@@ -281,6 +289,11 @@ export async function run(github, repo, number, action, source) {
     marker,
     revision,
     failures.length ? "**PR policy needs changes**" : "**PR policy resolved** — all rules pass.",
+    ...(approvalSuspended
+      ? [
+          `High-risk paths changed; the \`${approval}\` requirement is suspended for maintainer-authored PRs until ${HIGH_RISK_APPROVAL_SUSPENDED_UNTIL}.`,
+        ]
+      : []),
     ...(syncExempt
       ? [
           "Upstream sync exemption applied. Skipped the screenshot requirement and high-risk path approval label requirement.",
