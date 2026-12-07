@@ -46,7 +46,7 @@ Conversa con el Agente de Diseño y usa **Skill Packs**, **Brand Kits**, **Moodb
 
 ### 2. Node Flow Visual y Flow Agent *(Alternativa a Libtv)*
 
-Describe un brief publicitario multicámara en lenguaje natural y deja que **Flow Agent** construya un grafo ejecutable (`Brief Creativo -> Nodos de Imagen Keyframe -> Nodos de Video -> Nodo de Locución Audio`) junto con **Storyboard**, **Herramientas de Consistencia**, **Cola por Lotes** y **Línea de Tiempo**.
+Describe en lenguaje natural un brief publicitario de varias tomas y deja que **Flow Agent** construya un grafo ejecutable (`Brief Creativo -> Nodos de Imagen Keyframe -> Nodos de Video -> Nodo de Locución Audio`) junto con **Storyboard**, **Herramientas de Consistencia**, **Cola por Lotes** y **Línea de Tiempo**.
 
 ![Node Flow Visual y Flow Agent en Docker local](../assets/oss/node-flow-agent.png)
 
@@ -117,7 +117,7 @@ cp .env.selfhost.example .env.selfhost
 
 Edita `.env.selfhost` y establece tus secretos obligatorios y tu configuración mínima de medios + LLM:
 
-Genere una contraseña hexadecimal aleatoria con `openssl rand -hex 32`. Use el mismo resultado para `POSTGRES_PASSWORD` y como contraseña en `DATABASE_URL`.
+Genera una contraseña hexadecimal aleatoria con `openssl rand -hex 32`. Usa el mismo resultado para `POSTGRES_PASSWORD` y como contraseña en `DATABASE_URL`.
 
 ```bash
 # Secretos obligatorios de seguridad y almacenamiento
@@ -144,7 +144,7 @@ OPENAI_MODEL=deepseek-chat
 # ANTHROPIC_MODEL=claude-sonnet-4-6
 ```
 
-> **Consejo:** Dejar `TURNSTILE_SITE_KEY` y `RESEND_API_KEY` en blanco habilita el registro del código OTP de 6 dígitos en los logs del contenedor `api`, así que puedes iniciar sesión sin dominio ni servidor de correo externo.
+> **Consejo:** Si dejas `TURNSTILE_SITE_KEY` y `RESEND_API_KEY` en blanco, la API autoalojada escribe el código OTP de 6 dígitos en los logs del contenedor `api` y puedes iniciar sesión sin dominio ni servidor de correo externo.
 
 ### 2. Iniciar los 5 Contenedores
 

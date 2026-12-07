@@ -38,7 +38,7 @@ export const jaPageCopy = {
       "AI 画像、動画、クリエイティブキャンバス向けの Berryon サブスクリプションと従量制クレジット。",
     eyebrow: "プランとクレジット",
     title: "料金",
-    body: "継続的な制作には月額プランを、追加容量が必要なときには期限なしのクレジットを選べます。決済は Berryon アプリ内で安全に行われます。",
+    body: "継続的な制作には月額プランを、追加容量が必要なときには期限なしのクレジットを選べます。決済は Berryon アプリ内で行います。",
     subscriptionTitle: "サブスクリプション",
     subscriptionDescription:
       "Starter は低い負担で開始でき、Pro は月間クレジット、ストレージ、同時実行数を3段階で拡張できます。",
@@ -63,7 +63,7 @@ export const jaPageCopy = {
     expiry: "有効期限",
     neverExpires: "期限なし",
     packages: {
-      starter: { name: "Starter Pack", description: "まず試すための低摩擦な初回購入" },
+      starter: { name: "Starter Pack", description: "Berryon を試すための少額の初回パック" },
       professional: { name: "Standard Pack", description: "継続利用に向いたバランスのよいパック" },
       enterprise: { name: "Power Pack", description: "高頻度ユーザー向けの大容量パック" },
     },

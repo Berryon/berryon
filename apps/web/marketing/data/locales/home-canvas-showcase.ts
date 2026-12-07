@@ -681,7 +681,7 @@ export const homeCanvasShowcaseCopy: Record<MarketingLocale, HomeCanvasShowcaseL
       {
         id: "refine",
         eyebrow: "仕上げツールバー",
-        title: "背景削除、3:2拡張、4倍高画質化をワンクリックで",
+        title: "背景削除、3:2拡張、4倍高画質化",
         body: "切り抜き透過、被写体を描き直さない 1:1→3:2 拡張、SeedVR2 による4倍ディテール復元まで、すべて同じツールバーから完結します。",
         cta: "4倍高画質化を試す",
         href: "/ai-image-upscaler",
@@ -903,7 +903,7 @@ export const homeCanvasShowcaseCopy: Record<MarketingLocale, HomeCanvasShowcaseL
       {
         id: "refine",
         eyebrow: "툴바 마무리 도구",
-        title: "배경 제거, 3:2 확장, 4배 고화질 복원까지 한 번에",
+        title: "배경 제거, 3:2 확장, 4배 고화질 복원",
         body: "투명 컷아웃 추출, 피사체를 다시 그리지 않는 1:1→3:2 확장, SeedVR2 4배 디테일 복원까지 플로팅 툴바에서 바로 끝납니다.",
         cta: "4배 고화질 복원 해보기",
         href: "/ai-image-upscaler",

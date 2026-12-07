@@ -22,7 +22,7 @@
 
 Les équipes créatives IA paient souvent deux outils SaaS propriétaires et cloisonnés : un **canevas infini avec agent de design IA** (comme Lovart) pour la direction artistique et un **pipeline nodal / storyboard** (comme Libtv) pour la production vidéo multi-plans. Chacun facture des licences mensuelles par siège, et les actifs restent chez l'éditeur.
 
-**Berryon réunit ces deux outils dans un seul espace de travail open source.** Vous le déployez sur votre propre infrastructure avec Docker Compose en 3 minutes, avec vos propres clés API (BYOK) et **0 % de marge plateforme**.
+**Berryon réunit ces deux outils dans un seul espace de travail open source.** Vous le déployez en 3 minutes sur votre propre infrastructure avec Docker Compose, puis l'utilisez avec vos propres clés API (BYOK) et **0 % de marge plateforme**.
 
 | Capacité | SaaS Propriétaires (Lovart / Libtv) | **Berryon Open Source** |
 | :--- | :--- | :--- |
@@ -52,7 +52,7 @@ Décrivez un brief publicitaire multi-plans en langage naturel et laissez **Flow
 
 ### 3. BYOK (Apportez Vos Propres Clés) & Visibilité Stockage
 
-Les Paramètres proposent 4 cartes pour vos clés personnelles : **OpenAI-Compatible** (OpenAI, DeepSeek, OpenRouter, Ollama), **Anthropic-Compatible** (Claude, MiniMax), **APIMart** et **fal.ai**. Berryon les chiffre au repos avec **AES-256-GCM**. Vos clés BYOK surchargent `.env.selfhost` par utilisateur, et les badges **Self-Host Mode** et **S3 / RustFS** s'affichent.
+Les Paramètres proposent 4 cartes pour vos clés personnelles : **OpenAI-Compatible** (OpenAI, DeepSeek, OpenRouter, Ollama), **Anthropic-Compatible** (Claude, MiniMax), **APIMart** et **fal.ai**. Berryon les chiffre au repos avec **AES-256-GCM**. Les clés BYOK de chaque utilisateur remplacent les valeurs par défaut de `.env.selfhost`, et des badges affichent **Self-Host Mode** et **S3 / RustFS**.
 
 ![Paramètres BYOK auto-hébergés sous Docker local](../assets/oss/selfhost-byok-settings.png)
 

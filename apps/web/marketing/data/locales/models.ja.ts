@@ -513,7 +513,7 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
       },
       {
         question: "静止画にも使えますか？",
-        answer: "静止画ではなく、先に画像モデルで方向性を決めてから動きを試します。",
+        answer: "いいえ。先に画像モデルで方向性を決め、そのあと Seedance で動きを試します。",
       },
     ],
     seo: {

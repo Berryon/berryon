@@ -88,7 +88,7 @@ export const jaComponentCopy = {
     secondsVideo: " 秒動画",
     bestFor: "得意な用途",
     practicalNotes: "実用メモ",
-    practicalNotesTitle: "このモデルが実際に役立つところ。",
+    practicalNotesTitle: "このモデルが役立つところ。",
     limits: "制限",
     limitsTitle: "確認や別ツールが必要な場面。",
     verifiedExamples: "生成例",
@@ -105,7 +105,7 @@ export const jaComponentCopy = {
   modelRail: {
     eyebrow: "制作レイヤー 01",
     defaultTitle: "モデルページ",
-    body: "必要な出力から始め、キャンバスを壊さずに適切なモデルレーンへ進めます。各ルートは参照、プロンプト、次の判断を同じワークスペースに保ちます。",
+    body: "必要な出力から始め、同じキャンバスのまま用途に合うモデルへ進めます。各ルートは参照、プロンプト、次の判断を同じワークスペースに保ちます。",
   },
   promptGrid: {
     view: "表示",
