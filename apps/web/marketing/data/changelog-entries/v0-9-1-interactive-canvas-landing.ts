@@ -14,7 +14,7 @@ Visitors meet Berryon exactly as they'll use it. The landing page is now the can
 `;
 
 export const bodyZh = `
-访客看到的就是 Berryon 本体。落地页现在是一块真正的画布，演示序列会在你眼前生成真实图片。
+访客看到的就是 Berryon 本体。落地页现在是一块可操作的画布，演示序列会在你眼前生成真实图片。
 
 - 用区域导航在不同场景之间缩放切换
 - 注册流程用弹窗完成，不跳页面

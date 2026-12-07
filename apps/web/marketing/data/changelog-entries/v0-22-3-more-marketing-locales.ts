@@ -20,7 +20,7 @@ This update is about making Berryon easier to understand before you ever enter t
 `;
 
 export const bodyZh = `
-这次更新不在工作区内部，而是集中在你真正开始使用前的“了解 Berryon”这一步。
+这次更新集中在你开始使用前了解 Berryon 的那一步，工作区内部没有改动。
 
 **Berryon 的公开产品页面现在支持更多语言了。** 我们把官网从英文扩展到更多语言，让更多用户可以用更自然的方式浏览产品介绍、价格、更新日志和核心工具页面。
 

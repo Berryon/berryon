@@ -401,9 +401,9 @@ export const homeCanvasShowcaseCopy: Record<MarketingLocale, HomeCanvasShowcaseL
         },
       ],
     },
-    modelsEyebrow: "主流图像生成与编辑模型，同屏就绪于同一张画布",
+    modelsEyebrow: "前沿图像生成与编辑模型，在同一张画布上并排使用",
     sectionEyebrow: "画布核心能力",
-    sectionTitle: "六大图像设计流程，全部沉淀在一张画布。",
+    sectionTitle: "六个图像设计流程，都在同一张画布上完成。",
     sectionSubtitle:
       "参考卡定调、跨模型同屏比稿、画布设计 Agent 延展套图、悬浮工具条直修与拆图层、再到去背景扩图与 4× 高清交付。",
     rows: [
@@ -460,7 +460,7 @@ export const homeCanvasShowcaseCopy: Record<MarketingLocale, HomeCanvasShowcaseL
       {
         id: "refine",
         eyebrow: "交付精修工具条",
-        title: "去背景、无损扩图、4× 高清修复一步到位",
+        title: "去背景、扩图、4× 高清修复都在工具条里",
         body: "悬浮工具条内置高频后期能力：抠出干净的透明主体、把 1:1 方图自然拉宽到 3:2 而不重绘主体，或者用 SeedVR2 4× 还原玻璃与纸张纹理。",
         cta: "试试 4× 高清修复",
         href: "/ai-image-upscaler",
@@ -532,7 +532,7 @@ export const homeCanvasShowcaseCopy: Record<MarketingLocale, HomeCanvasShowcaseL
     },
     finaleHeader: {
       eyebrow: "可交互无限画布全景",
-      title: "所有草稿、套图与透明图层，都沉淀在这张画布。",
+      title: "草稿、套图和透明图层都留在这张画布上。",
       body: "试着拖拽下方任意卡片，体验完整的 MONO 视觉设计画布：从样机参考、三模型比稿、真人 Lookbook、5 个透明分层到可直接交付的精修成图。",
       deliverablesCluster: "定稿视觉与多尺寸交付",
       deliverablesTitle: "商业定稿 · 4× 精修与透明交付包",
@@ -543,7 +543,7 @@ export const homeCanvasShowcaseCopy: Record<MarketingLocale, HomeCanvasShowcaseL
       eyebrow: "现在就开始",
       title: "把你的下一组视觉设计，搬进同一张画布。",
       subtitle:
-        "新账号注册即送 100 永久积分。拖入一张产品图，在画布里比稿、延展套图、Remix 精修并拆出透明图层，所有过程稿与定稿都在一处沉淀。",
+        "新账号注册即送 100 永久积分。拖入一张产品图，在画布里比稿、延展套图、Remix 精修并拆出透明图层，过程稿和定稿都留在同一张画布上。",
       primaryCta: "打开画布",
       secondaryCta: "查看定价",
     },

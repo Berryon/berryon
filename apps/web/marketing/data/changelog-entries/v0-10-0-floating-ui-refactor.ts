@@ -16,7 +16,7 @@ The floating action bar grew up:
 `;
 
 export const bodyZh = `
-浮动操作栏迎来一次全面升级：
+浮动操作栏做了以下升级：
 
 - 用 \`@mention\` 引用画布上的任意对象作为上下文
 - 直接从操作栏上传图片

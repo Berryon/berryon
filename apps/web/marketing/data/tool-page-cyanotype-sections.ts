@@ -72,7 +72,7 @@ export const localizedCyanotypeSections: Record<MarketingLocale, ToolPageStandar
     limits: [
       {
         title: "只做蓝晒",
-        body: "这个页面制作蓝晒光影图和蓝图纸蓝色。中世纪胶印海报和荧光孔版油墨各有独立的工具页。",
+        body: "这个页面制作蓝晒光影图和蓝图纸蓝色。二十世纪中叶胶印海报和荧光孔版油墨各有独立的工具页。",
       },
       {
         title: "光影图纹理会损失细节",

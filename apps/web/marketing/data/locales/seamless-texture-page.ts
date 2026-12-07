@@ -140,12 +140,12 @@ const zh: SeamlessTexturePageCopy = {
   items: {
     "iridescent-woven-fabric": {
       title: "虹彩编织面料",
-      body: "看相对两边的编织是否接上。重复后，虹彩颗粒应连续，而不是被硬切。",
+      body: "看相对两边的编织是否接上。重复后，虹彩颗粒应该连续，没有硬切口。",
       alt: "虹彩编织面料的正交材质静帧",
     },
     "cobalt-crackle-terracotta": {
       title: "钴蓝开片陶土",
-      body: "沿开片纹看贴图边界。釉面应读成一整块表面，而不是四个角。",
+      body: "沿开片纹看贴图边界。釉面看起来应是一整块，看不出四块拼接。",
       alt: "钴蓝开片陶土的正交材质静帧",
     },
     "bioluminescent-moss-rock": {

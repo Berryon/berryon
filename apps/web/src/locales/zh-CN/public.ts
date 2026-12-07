@@ -18,7 +18,7 @@ export const publicMessages = {
     openMenu: "打开菜单",
   },
   footer: {
-    description: "接入所有顶级 AI 模型，在同一块画布上生成、对比、打磨你的创意。",
+    description: "在同一块画布上调用多家 AI 模型，生成、对比、修改你的作品。",
     product: "产品",
     community: "社群",
     joinDiscord: "加入 Discord",
@@ -353,7 +353,7 @@ export const publicMessages = {
     description:
       "上传已经选定的图片，用 AI 增强，检查推断细节，再把更清晰的结果带入 Berryon 画布。",
     heroAlt: "图片高清修复后更清晰的商品图片",
-    heroCaption: "高清修复会增加可用细节，同时提高文件尺寸。",
+    heroCaption: "高清修复会补出可用细节，同时提高图片分辨率。",
     workspaceTitle: "增强值得保留的图片",
     workspaceDescription:
       "先选择最好的源图。Berryon 会生成 2 倍图片高清修复结果，便于检查与大尺寸导出。",
@@ -487,7 +487,7 @@ export const publicMessages = {
     beforeLabel: "原图",
     afterLabel: "涂鸦",
     comparisonLabel: "对比源图片与笨拙涂鸦结果",
-    examplesTitle: "好的笨拙涂鸦仍然看得清",
+    examplesTitle: "好的笨拙涂鸦仍然认得出主体",
     examplesDescription: "源图仍可识别，笔触显得原始，结果避免精致插画感。",
     examples: {
       couple: {
@@ -515,7 +515,7 @@ export const publicMessages = {
       },
       review: {
         title: "让笑点仍可识别",
-        body: "确认主体仍看得懂，结果是故意粗糙，而不是损坏。",
+        body: "确认主体仍看得懂，粗糙看起来是故意的，不像出错。",
       },
     },
     faqTitle: "关于笨拙涂鸦",
@@ -526,7 +526,7 @@ export const publicMessages = {
       },
       trend: {
         question: "这就是 GPT Image 的 MS Paint 涂鸦提示词吗？",
-        answer: "方向一致：上传源图，要求模型做笨拙的 MS Paint 风格重绘，让结果好笑而不是精致。",
+        answer: "方向一致：上传源图，要求模型做笨拙的 MS Paint 风格重绘，让结果好笑、不精致。",
       },
       subjects: {
         question: "头像、宠物、商品照片都能用吗？",
@@ -597,7 +597,7 @@ export const publicMessages = {
       },
       difference: {
         question: "这是普通照片拼贴工具吗？",
-        answer: "不是。它把一张照片转换成极简解构纸张作品，而不是把多张照片排成网格。",
+        answer: "不是。它只处理一张照片，把它转换成极简解构纸张作品，不做多图网格拼贴。",
       },
       detail: {
         question: "结果会保留所有细节吗？",

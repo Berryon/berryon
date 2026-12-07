@@ -138,8 +138,8 @@ const ossHomeCopy: Record<OssLocale, OssHomeCopy> = {
       },
       {
         icon: Stack,
-        title: "极简 1 Key Docker 自托管",
-        body: "一个 compose 文件、一个媒体密钥、一个 LLM 密钥。Postgres、API 与 Web 一起启动，无需任何云账号。",
+        title: "两个密钥即可 Docker 自托管",
+        body: "一个 compose 文件、一个媒体密钥、一个 LLM 密钥。Postgres、API 与 Web 一起启动，不需要云账号。",
       },
     ],
     quickstartTitle: "三步完成自托管",

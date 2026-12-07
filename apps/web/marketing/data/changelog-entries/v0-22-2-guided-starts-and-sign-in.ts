@@ -23,11 +23,11 @@ This is a small product update focused on getting you from intent to a usable ca
 export const bodyZh = `
 这是一次很小的产品更新，重点是把“有想法”到“进入可用画布”的这段起步路径再缩短一点。
 
-**进入 Berryon 现在可以少一步。** App 内已经接入 Google One Tap，回访用户重新进入工作区时更快，不必在真正开始创作前先被登录流程打断。
+**进入 Berryon 现在可以少一步。** App 内已经接入 Google One Tap，回访用户重新进入工作区时更快，不必在开始创作前先被登录流程打断。
 
 **Home 现在也能给你更具体的起点。** 新增的 canvas starter cases 可以直接用预设好的创作方向打开项目，不再总是从一张完全空白的画布开始，更适合常见的活动视觉、内容物料和产品表达场景。
 
-**真正开始之后，第一次生成也更稳了。** 我们收紧了从 Home 进入画布生成的接力流程，包括长 prompt 和基于 recipe 的快速开工，减少起步时上下文丢失的情况。与此同时，也顺手清理了部分项目操作和 Explore 发布边缘场景，让日常使用更稳定一些。
+**第一次生成也更稳了。** 我们收紧了从 Home 进入画布生成的接力流程，包括长 prompt 和基于 recipe 的快速开工，减少起步时上下文丢失的情况。与此同时，也顺手清理了部分项目操作和 Explore 发布边缘场景，让日常使用更稳定一些。
 
 - 新增 Google One Tap，加快回访登录
 - 新增从 Home 进入的引导式 canvas starter cases

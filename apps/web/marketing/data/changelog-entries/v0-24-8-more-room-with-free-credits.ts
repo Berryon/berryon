@@ -20,7 +20,7 @@ This update is simple, but meaningful if you are deciding whether Berryon fits y
 `;
 
 export const bodyZh = `
-这次更新很直接，但如果你还在判断 Berryon 是否适合自己的工作流，它会是一个真实的体验变化：免费账号现在有更多空间先把产品试明白，而不是很快就被试用额度卡住。
+这次更新很直接，但如果你还在判断 Berryon 是否适合自己的工作流，它会是一个真实的体验变化：免费账号现在有更多额度，试用时不会很快用完。
 
 **新注册账号现在会获得 200 个永久 credits。** 这让第一次上手的用户能更从容地试一试 Berryon 里的核心生成和编辑流程，不会太快觉得“刚摸到门就结束了”。
 

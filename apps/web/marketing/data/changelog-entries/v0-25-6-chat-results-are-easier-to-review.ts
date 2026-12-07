@@ -23,7 +23,7 @@ The result is a more continuous loop from asking for an asset to checking it, sa
 `;
 
 export const bodyZh = `
-这次更新让 Chat 更贴近真正的创作过程：生成结果更容易检查，直接生成记录会留在项目时间线里，Berryon AI 也会跟随你使用的语言回复。
+这次更新改进了 Chat 里的创作过程：生成结果更容易检查，直接生成记录会留在项目时间线里，Berryon AI 也会跟随你使用的语言回复。
 
 **在完整预览中查看 Agent 结果。** Agent 消息中的图片和视频结果现在可以打开专注的预览视图；如果一次生成了多个结果，还可以在它们之间切换，并直接下载想要保留的版本。
 

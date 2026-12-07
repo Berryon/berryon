@@ -361,7 +361,7 @@ export const common = {
       items: {
         customCredits: {
           label: "定制算力额度",
-          body: "按活动和生产量设计月度额度，而不是硬套公开档位。",
+          body: "按活动和产量定制月度额度，不必硬套公开档位。",
         },
         training: {
           label: "团队培训",

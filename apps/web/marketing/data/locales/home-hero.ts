@@ -46,7 +46,7 @@ export const enHomeHero = {
 
 export const zhCnHomeHero = {
   proofEyebrow: "Berryon · 内置设计 Agent 的 AI 画布",
-  proofTitle: "在一张画布，完成全套视觉设计。",
+  proofTitle: "从一个样机到整套视觉设计，都在一张画布上完成。",
   proofOpenCanvas: "打开画布",
   proofEntryHint:
     "参考卡定调、多模型同屏比稿、设计 Agent 延展 Lookbook、直接 Remix 重绘并拆出透明图层，全部留在同一张画布。",
@@ -73,7 +73,7 @@ export const zhCnHomeHero = {
     { caption: "蜡烛", alt: "磨砂玻璃杯里的奶油色香薰蜡烛" },
     { caption: "橄榄油", alt: "绿色玻璃橄榄油瓶" },
   ],
-  jobsTitle: "为可控的视觉决策而生。",
+  jobsTitle: "为美术指导设计的画布。",
   jobsBody:
     "把产品样机与视觉参考放进同一张无限画布，跨模型比稿、延展真人 Lookbook、直接标注重绘并拆解独立透明图层。",
   jobsCta: "打开画布",

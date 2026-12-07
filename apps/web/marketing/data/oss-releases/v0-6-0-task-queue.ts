@@ -15,7 +15,7 @@ Behind the scenes, all generation now flows through a real task queue with concu
 `;
 
 export const bodyZh = `
-所有生成任务现在都走一个真正的任务队列，带并发控制和实时进度推送。
+所有生成任务现在都走统一的任务队列，带并发控制和实时进度推送。
 
 - 一次提交几十个任务，队列统一调度
 - 通过 SSE 实时推送进度，刷新也能自动恢复

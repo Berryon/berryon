@@ -303,7 +303,7 @@ const enCopy: ImageToImageCopy = {
 const zhCopy: ImageToImageCopy = {
   seoTitle: "AI 图生图工具合集：商拍、老照片修复、滤镜与版画风格 | Berryon",
   seoDescription:
-    "从一张参考图出发，而不是从空白提示词硬写。按任务挑选 Berryon 图生图工作流：AI 商品摄影、老照片修复、人像滤镜、版画风格转换与多轮一致性模型。",
+    "从一张参考图出发，不必对着空白提示词硬写。按任务挑选 Berryon 图生图工作流：AI 商品摄影、老照片修复、人像滤镜、版画风格转换与多轮一致性模型。",
   eyebrow: "AI 图生图 · 任务导航",
   title: "AI 图生图，按你要完成的任务直接选入口",
   lead: "上传一张原图，直达最匹配的工作流：锁住商品外观换影棚光影、修复折痕发黄的老照片、转成木刻或丝网版画，或在无限画布上用 Seedream 5.5 做多轮可控修改。",
