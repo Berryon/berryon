@@ -6,17 +6,17 @@ export const etchingExampleSection = {
     ko: "사진을 에칭으로",
   },
   title: {
-    en: "Keep the subject. Bite it into copper-plate line.",
+    en: "Photos redrawn as copper-plate line.",
     "zh-CN": "保留主体，用细针线和酸蚀凹版重新塑造明暗。",
     ja: "被写体を残し、細針と腐食の凹版線で陰影をつける。",
     ko: "피사체는 유지하고 가는 바늘 선과 부식 요판 선으로 명암을 만드세요.",
   },
   body: {
-    en: "Each pair keeps the source photo visible, then shows the generated intaglio etching beside it. A barn owl, gothic cathedral, violin, steam locomotive, orchid bloom, and fountain-pen desk make the range clear—without sneakers, watches, coffee, or serum bottles.",
+    en: "Each pair keeps the source photo visible, then shows the generated intaglio etching beside it. A barn owl, gothic cathedral, violin, steam locomotive, orchid bloom, and fountain-pen desk show the range.",
     "zh-CN":
-      "每一组都保留源照片，再并排展示生成后的凹版蚀刻。仓鸮、哥特教堂、小提琴、蒸汽机车、兰花和钢笔书桌共同说明适用范围，不使用运动鞋、腕表、咖啡或精华液瓶。",
-    ja: "各例で元写真を残し、生成した凹版エッチングを並べて比較します。メンフクロウ、ゴシック聖堂、バイオリン、蒸気機関車、蘭、万年筆の机まで、スニーカーや時計、コーヒー、美容液ボトルなしで幅を示します。",
-    ko: "각 사례는 원본 사진을 유지하고 생성된 요판 에칭을 나란히 보여줍니다. 부엉이, 고딕 성당, 바이올린, 증기 기관차, 난초, 만년필 책상까지 스니커즈·시계·커피·세럼 병 없이 활용 범위를 확인할 수 있습니다.",
+      "每一组都保留源照片，再并排展示生成后的凹版蚀刻。仓鸮、哥特教堂、小提琴、蒸汽机车、兰花和钢笔书桌共同说明适用范围。",
+    ja: "各例で元写真を残し、生成した凹版エッチングを並べて比較します。メンフクロウ、ゴシック聖堂、バイオリン、蒸気機関車、蘭、万年筆の机まで幅を示します。",
+    ko: "각 사례는 원본 사진을 유지하고 생성된 요판 에칭을 나란히 보여줍니다. 부엉이, 고딕 성당, 바이올린, 증기 기관차, 난초, 만년필 책상까지 활용 범위를 확인할 수 있습니다.",
   },
   beforeLabel: { en: "PHOTO", "zh-CN": "原始照片", ja: "元の写真", ko: "원본 사진" },
   afterLabel: {
@@ -110,10 +110,10 @@ export const etchingExampleSection = {
         ko: "난초를 식물 에칭으로",
       },
       note: {
-        en: "Petals, labellum, and stem stay a living plant—never a serum bottle—while veining becomes fine needle line on cream paper.",
-        "zh-CN": "花瓣、唇瓣和茎仍然是活体植株，绝不是精华液瓶；叶脉则变成米色纸上的细针线。",
-        ja: "花弁、唇弁、茎は生きた植物のまま（美容液ボトルではない）、葉脈をクリーム色の紙の細い針線にします。",
-        ko: "꽃잎, 순판, 줄기는 살아있는 식물로 유지하며 세럼 병이 아닙니다. 잎맥은 크림색 종이 위 가는 바늘 선이 됩니다.",
+        en: "Petals, labellum, and stem stay a living plant while veining becomes fine needle line on cream paper.",
+        "zh-CN": "花瓣、唇瓣和茎仍然是活体植株；叶脉则变成米色纸上的细针线。",
+        ja: "花弁、唇弁、茎は生きた植物のまま、葉脈をクリーム色の紙の細い針線にします。",
+        ko: "꽃잎, 순판, 줄기는 살아있는 식물로 유지합니다. 잎맥은 크림색 종이 위 가는 바늘 선이 됩니다.",
       },
       beforeSrc: "/etching/orchid-original.webp",
       beforeAlt: "Botanical close-up of a single white Phalaenopsis orchid bloom on a green stem",
@@ -128,11 +128,10 @@ export const etchingExampleSection = {
         ko: "만년필을 문구 에칭으로",
       },
       note: {
-        en: "The nib, barrel, glass ink bottle, and blotting paper remain stationery—not perfume packaging—while glass and wood rebuild as bitten hatching.",
-        "zh-CN":
-          "笔尖、笔杆、玻璃墨水瓶和吸墨纸仍然是文具，不是香水包装；玻璃与木纹则以酸蚀排线重建。",
-        ja: "ペン先、軸、ガラスのインク瓶、吸取紙は文房具のまま（香水瓶ではない）、ガラスと木目を腐食ハッチングとして描きます。",
-        ko: "펜촉, 몸통, 유리 잉크병, 흡수지는 문구로 유지하며 향수 포장이 아닙니다. 유리와 나무는 부식 해칭으로 다시 그립니다.",
+        en: "The nib, barrel, glass ink bottle, and blotting paper remain stationery while glass and wood rebuild as bitten hatching.",
+        "zh-CN": "笔尖、笔杆、玻璃墨水瓶和吸墨纸仍然是文具；玻璃与木纹则以酸蚀排线重建。",
+        ja: "ペン先、軸、ガラスのインク瓶、吸取紙は文房具のまま、ガラスと木目を腐食ハッチングとして描きます。",
+        ko: "펜촉, 몸통, 유리 잉크병, 흡수지는 문구로 유지합니다. 유리와 나무는 부식 해칭으로 다시 그립니다.",
       },
       beforeSrc: "/etching/fountain-pen-original.webp",
       beforeAlt:

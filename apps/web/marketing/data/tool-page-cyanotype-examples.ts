@@ -6,17 +6,17 @@ export const cyanotypeExampleSection = {
     ko: "사진을 시아노타입으로",
   },
   title: {
-    en: "Keep the silhouette. Print it in Prussian blue.",
+    en: "Silhouettes printed in Prussian blue.",
     "zh-CN": "保留剪影，用普鲁士蓝重新晒印。",
     ja: "シルエットを残し、プルシアンブルーで焼く。",
     ko: "실루엣은 유지하고 프러시안 블루로 인화하세요.",
   },
   body: {
-    en: "Each pair keeps the source photo visible, then shows the generated cyanotype beside it. Lace, ferns, shells, glassware, a profile, and a botanical flat-lay make the range clear—without serum bottles or framed mockups.",
+    en: "Each pair keeps the source photo visible, then shows the generated cyanotype beside it. Lace, ferns, shells, glassware, a profile, and a botanical flat-lay show the range.",
     "zh-CN":
-      "每一组都保留源照片，再并排展示生成后的蓝晒。蕾丝窗影、蕨类、贝壳、玻璃器皿、侧影和植物平铺共同说明适用范围，不使用精华液瓶或装裱样机。",
-    ja: "各例で元写真を残し、生成したサイアノタイプを並べて比較します。レース、シダ、貝殻、ガラス、横顔、植物フラットレイまで、美容液ボトルや額装モックアップなしで幅を示します。",
-    ko: "각 사례는 원본 사진을 유지하고 생성된 시아노타입을 나란히 보여줍니다. 레이스, 고사리, 조개, 유리그릇, 옆모습, 식물 플랫레이까지 세럼 병이나 액자 목업 없이 활용 범위를 확인할 수 있습니다.",
+      "每一组都保留源照片，再并排展示生成后的蓝晒。蕾丝窗影、蕨类、贝壳、玻璃器皿、侧影和植物平铺共同说明适用范围。",
+    ja: "各例で元写真を残し、生成したサイアノタイプを並べて比較します。レース、シダ、貝殻、ガラス、横顔、植物フラットレイまで幅を示します。",
+    ko: "각 사례는 원본 사진을 유지하고 생성된 시아노타입을 나란히 보여줍니다. 레이스, 고사리, 조개, 유리그릇, 옆모습, 식물 플랫레이까지 활용 범위를 확인할 수 있습니다.",
   },
   beforeLabel: { en: "PHOTO", "zh-CN": "原始照片", ja: "元の写真", ko: "원본 사진" },
   afterLabel: {

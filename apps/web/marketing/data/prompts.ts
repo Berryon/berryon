@@ -349,7 +349,7 @@ const rawPrompts = [
   {
     slug: "harbor-300-exploded",
     title: "Exploded dive-watch schematic",
-    description: "A museum exploded view of a mechanical watch — not a five-step process card.",
+    description: "A museum-style exploded view of a mechanical watch.",
     mediaType: "image",
     category: ["infographic"],
     recommendedModel: "gpt-image-2.6-flare",

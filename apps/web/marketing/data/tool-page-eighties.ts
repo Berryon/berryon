@@ -22,12 +22,12 @@ export const eightiesToolPage = {
     {
       question: "What will I look like in the 80s?",
       answer:
-        "Upload one photo and Berryon retakes it as a 1980s mall studio portrait: a pastel backdrop, warm flash, feathered hair, bold blush and era clothing. The face, pose and framing stay yours, so the answer is you, styled for that decade.",
+        "Upload one photo and Berryon retakes it as a 1980s mall studio portrait: a pastel backdrop, warm flash, feathered hair, bold blush and era clothing. The face, pose and framing stay yours.",
     },
     {
       question: "How does the 80s photo filter work?",
       answer:
-        "The recipe is applied automatically to the photo you upload. It is a generative restyle, not a colour preset: it changes hair, makeup, wardrobe, background and lighting while preserving the people.",
+        "The recipe is applied automatically to the photo you upload. It is a generative restyle that changes hair, makeup, wardrobe, background and lighting while preserving the people.",
     },
     {
       question: "Which photos work best?",

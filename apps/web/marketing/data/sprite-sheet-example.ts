@@ -14,7 +14,7 @@ export const spriteSheetExample = {
   title: "8 frames in. One PNG atlas out.",
   outcome: "Same walk cycle, packed as a 1024 × 512 sheet you can play before export.",
   localLabel: "FREE AND LOCAL",
-  localNote: "No sign-up, no credits, no upload. Files stay on your device.",
+  localNote: "No sign-up or credits needed. Files stay on your device.",
   inputLabel: "01 / FRAMES",
   atlasLabel: "02 / PNG ATLAS",
   outputLabel: "03 / LOOP",
@@ -57,7 +57,7 @@ export const spriteSheetExample = {
     },
     {
       title: "2. Download the PNG",
-      body: "Save berryon-sprite-sheet.png in your Phaser project's public assets folder. The JSON download is an optional coordinate reference, not a Phaser atlas preset.",
+      body: "Save berryon-sprite-sheet.png in your Phaser project's public assets folder. The JSON download is an optional coordinate reference. Phaser does not load it as an atlas preset.",
     },
     {
       title: "3. Play frames 0–7",

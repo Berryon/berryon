@@ -60,14 +60,14 @@ const homeCategoryRoutes: Record<ToolCategory, readonly string[]> = {
 const megastructureDiscovery: Record<MarketingLocale, [string, string]> = {
   en: [
     "Megastructure AI",
-    "Chinese megastructure stills and short AI video — cliff palaces, sky lounges, mountain temple cities.",
+    "Chinese megastructure stills and short AI video: cliff palaces, sky lounges, mountain temple cities.",
   ],
   "zh-CN": ["巨构 / 巨型建筑 AI", "中式巨构静帧与短视频：悬崖宫殿、空中楼阁、山岳寺城。"],
   ja: [
     "メガストラクチャー AI",
     "中華風メガ建築の静止画と短いAI動画。崖の宮殿、空中楼閣、山岳寺院都市。",
   ],
-  ko: ["메가스트럭처 AI", "중식 거구 스틸과 짧은 AI 영상 — 절벽 궁전, 공중 누각, 산악 사원 도시."],
+  ko: ["메가스트럭처 AI", "중식 거구 스틸과 짧은 AI 영상. 절벽 궁전, 공중 누각, 산악 사원 도시."],
 };
 
 const layerLabels: Record<MarketingLocale, string> = {
@@ -80,9 +80,12 @@ const layerLabels: Record<MarketingLocale, string> = {
 const megalophobiaPicturesDiscovery: Record<MarketingLocale, [string, string]> = {
   en: [
     "Megalophobia Pictures",
-    "AI stills of endless halls, crater rims, and deep shafts that trigger vast-scale awe — Seedream on canvas.",
+    "AI stills of endless halls, crater rims, and deep shafts that evoke vast scale, made with Seedream on the canvas.",
   ],
-  "zh-CN": ["巨物恐惧症图片", "无尽大厅、陨石坑边缘、深井等巨大空间 AI 静图——画布跑 Seedream。"],
+  "zh-CN": [
+    "巨物恐惧症图片",
+    "无尽大厅、陨石坑边缘、深井等巨大空间 AI 静图，在画布上用 Seedream 生成。",
+  ],
   ja: ["巨物恐怖症の画像", "無限のホールや立坑など広大スケール静止画。Seedream。"],
   ko: ["거대공포증 이미지", "끝없는 홀·깊은 갱도 등 광대 스케일 스틸. Seedream."],
 };
@@ -90,11 +93,11 @@ const megalophobiaPicturesDiscovery: Record<MarketingLocale, [string, string]> =
 const aiMegastructureVideoDiscovery: Record<MarketingLocale, [string, string]> = {
   en: [
     "AI Megastructure Video",
-    "Fly-through AI video of Chinese megastructures — cliff palaces, sky lounges, mountain temple cities on Seedance / Kling.",
+    "Fly-through AI video of Chinese megastructures: cliff palaces, sky lounges, mountain temple cities, made with Seedance / Kling.",
   ],
   "zh-CN": [
     "巨构 AI 视频",
-    "中式巨构 AI 飞掠短视频：悬崖宫殿、空中楼阁、山岳寺城——画布跑 Seedance / Kling。",
+    "中式巨构 AI 飞掠短视频：悬崖宫殿、空中楼阁、山岳寺城，在画布上用 Seedance / Kling 生成。",
   ],
   ja: [
     "メガストラクチャー AI動画",
@@ -102,7 +105,7 @@ const aiMegastructureVideoDiscovery: Record<MarketingLocale, [string, string]> =
   ],
   ko: [
     "메가스트럭처 AI 영상",
-    "중식 거구 플라이스루 AI 영상 — 절벽 궁전, 공중 누각, 산악 사원 도시. Seedance / Kling.",
+    "중식 거구 플라이스루 AI 영상. 절벽 궁전, 공중 누각, 산악 사원 도시. Seedance / Kling.",
   ],
 };
 
@@ -173,7 +176,7 @@ const videoIntentDiscovery: Record<
     ],
     film: [
       "AI film shots",
-      "One cinematic shot: a ridge, a kite, a paper boat. Not a cut film with subtitles or a score.",
+      "One cinematic shot: a ridge, a kite, a paper boat. Subtitles and a score are not included.",
     ],
     trailer: [
       "Trailer beats",
@@ -185,7 +188,7 @@ const videoIntentDiscovery: Record<
       "AI 视频生成器",
       "用 Seedance、Kling、Veo、Happy Horse、Grok 或 MiniMax 生成一条视频。提交前能看到积分。",
     ],
-    film: ["电影感镜头", "山脊、纸鸢、纸船，一条连续镜头。不是带字幕和配乐的成片。"],
+    film: ["电影感镜头", "山脊、纸鸢、纸船，一条连续镜头。不含字幕和配乐。"],
     trailer: ["预告片节拍", "一个回合、一次夜戏环绕、一次水花。剪辑和音乐不在这一页。"],
   },
   ja: {
@@ -193,7 +196,7 @@ const videoIntentDiscovery: Record<
       "AI video generator",
       "One clip from Seedance, Kling, Veo, Happy Horse, Grok, or MiniMax.",
     ],
-    film: ["AI film shots", "One cinematic shot. Not a finished film with subtitles or a score."],
+    film: ["AI film shots", "One cinematic shot. Subtitles and a score are not included."],
     trailer: ["Trailer beats", "One trailer beat. The cut and the music stay outside the page."],
   },
   ko: {
@@ -201,7 +204,7 @@ const videoIntentDiscovery: Record<
       "AI video generator",
       "One clip from Seedance, Kling, Veo, Happy Horse, Grok, or MiniMax.",
     ],
-    film: ["AI film shots", "One cinematic shot. Not a finished film with subtitles or a score."],
+    film: ["AI film shots", "One cinematic shot. Subtitles and a score are not included."],
     trailer: ["Trailer beats", "One trailer beat. The cut and the music stay outside the page."],
   },
 };

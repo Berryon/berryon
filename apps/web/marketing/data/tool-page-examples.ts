@@ -153,10 +153,10 @@ const sections: Record<string, RawExampleSection> = {
           ko: "여행 사진 코너 마크",
         },
         note: {
-          en: "Only when you added the corner logo and clock. A mark on someone else's photo is not a target.",
-          "zh-CN": "只去掉你自己加上的角标和时间。别人照片上的店标不是处理对象。",
+          en: "Only when you added the corner logo and clock. Marks on someone else's photo are out of scope.",
+          "zh-CN": "只去掉你自己加上的角标和时间。别人照片上的店标不在处理范围内。",
           ja: "自分で入れた角ロゴと時刻だけ。他人の写真にある店のロゴは対象外です。",
-          ko: "직접 넣은 코너 로고와 시각만. 다른 사람 사진의 가게 로고는 대상이 아닙니다.",
+          ko: "직접 넣은 코너 로고와 시각만. 다른 사람 사진의 가게 로고는 대상에서 제외됩니다.",
         },
         beforeSrc: "/ai-watermark-remover/travel-stamp-before.webp",
         beforeAlt: "Night-market noodle bowl with a corner logo and timestamp",
@@ -171,10 +171,10 @@ const sections: Record<string, RawExampleSection> = {
           ko: "PREVIEW 타일",
         },
         note: {
-          en: "Tiled PREVIEW is a draft export you made, not a third-party rights notice.",
-          "zh-CN": "平铺的 PREVIEW 是你自己的草稿导出，不是第三方的权利声明。",
-          ja: "敷き詰められた PREVIEW は自分の下書き書き出しであり、第三者の権利表示ではありません。",
-          ko: "깔린 PREVIEW는 직접 만든 초안 출력물이며, 제삼자의 권리 표시가 아닙니다.",
+          en: "Tiled PREVIEW is a draft export you made. A third party's rights notice is out of scope.",
+          "zh-CN": "平铺的 PREVIEW 是你自己的草稿导出。第三方的权利声明不在处理范围内。",
+          ja: "敷き詰められた PREVIEW は自分の下書き書き出しです。第三者の権利表示は対象外です。",
+          ko: "깔린 PREVIEW는 직접 만든 초안 출력물입니다. 제삼자의 권리 표시는 대상에서 제외됩니다.",
         },
         beforeSrc: "/ai-watermark-remover/desk-preview-before.webp",
         beforeAlt: "Amber portable speaker on a sunlit desk under a tiled PREVIEW overlay",
@@ -301,17 +301,17 @@ const sections: Record<string, RawExampleSection> = {
       ko: "사진을 빈티지 포스터로",
     },
     title: {
-      en: "Keep the subject. Change the visual language.",
+      en: "Your subject, reprinted in a vintage poster style.",
       "zh-CN": "保留主体，重做整套视觉语言。",
       ja: "被写体を残し、ビジュアル言語を変える。",
       ko: "피사체는 유지하고 시각 언어를 바꾸세요.",
     },
     body: {
-      en: "Each pair keeps the source photo visible, then shows the generated print beside it. Portrait, fashion, sport, food, travel, and still life make the range clear—without framed mockups.",
+      en: "Each pair keeps the source photo visible, then shows the generated print beside it. Portrait, fashion, sport, food, travel, and still life show the range.",
       "zh-CN":
-        "每一组都保留源照片，再并排展示生成后的印刷海报。人像、穿搭、运动、食物、旅行和静物共同说明适用范围，不使用装裱样机。",
-      ja: "各例で元写真を残し、生成した印刷ポスターを並べて比較します。人物、ファッション、スポーツ、フード、旅行、静物まで、額装モックアップなしで幅を示します。",
-      ko: "각 사례는 원본 사진을 유지하고 생성된 인쇄 포스터를 나란히 보여줍니다. 인물, 패션, 스포츠, 음식, 여행, 정물까지 액자 목업 없이 활용 범위를 확인할 수 있습니다.",
+        "每一组都保留源照片，再并排展示生成后的印刷海报。人像、穿搭、运动、食物、旅行和静物共同说明适用范围。",
+      ja: "各例で元写真を残し、生成した印刷ポスターを並べて比較します。人物、ファッション、スポーツ、フード、旅行、静物まで幅を示します。",
+      ko: "각 사례는 원본 사진을 유지하고 생성된 인쇄 포스터를 나란히 보여줍니다. 인물, 패션, 스포츠, 음식, 여행, 정물까지 활용 범위를 확인할 수 있습니다.",
     },
     beforeLabel: { en: "PHOTO", "zh-CN": "原始照片", ja: "元の写真", ko: "원본 사진" },
     afterLabel: {
@@ -603,7 +603,7 @@ const sections: Record<string, RawExampleSection> = {
 const gallerySections: Record<string, RawGallerySection> = {
   "ai-character-sheet-generator": {
     title: {
-      en: "Six sheets, six jobs.",
+      en: "Six sheets for six kinds of character work.",
       "zh-CN": "六张设定表，六种用途。",
       ja: "6枚の設定表、6つの用途。",
       ko: "여섯 장의 시트, 여섯 가지 용도.",
@@ -690,10 +690,10 @@ const gallerySections: Record<string, RawGallerySection> = {
           ko: "정투상, 걸음, 신체 구조, 크기",
         },
         note: {
-          en: "Built around anatomy and movement, not a human expression chart.",
-          "zh-CN": "围绕解剖和运动，而不是人类表情表。",
-          ja: "人の表情表ではなく、体の構造と動きのための表です。",
-          ko: "사람 표정표가 아니라 신체 구조와 움직임을 위한 시트입니다.",
+          en: "Built around anatomy and movement.",
+          "zh-CN": "围绕解剖和运动。",
+          ja: "体の構造と動きのための表です。",
+          ko: "신체 구조와 움직임을 위한 시트입니다.",
         },
       },
       {

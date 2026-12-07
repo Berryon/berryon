@@ -33,8 +33,8 @@ export const localizedStippleSections: Record<MarketingLocale, ToolPageStandardS
     ],
     limits: [
       {
-        title: "Not a print-shop poster",
-        body: "This page is for classical ink stipple and pointillist dots, not fluorescent risograph inks, Prussian-blue cyanotype, or mid-century vintage posters.",
+        title: "Stipple only",
+        body: "This page makes classical ink stipple and pointillist dots. Risograph, cyanotype, and vintage poster looks each have their own tool.",
       },
       {
         title: "Dot shading changes detail",
@@ -71,8 +71,8 @@ export const localizedStippleSections: Record<MarketingLocale, ToolPageStandardS
     ],
     limits: [
       {
-        title: "不是印刷海报",
-        body: "这个页面面向古典墨点点绘和点彩，不是荧光孔版油墨、普鲁士蓝蓝晒，也不是中世纪胶印海报。",
+        title: "只做点绘",
+        body: "这个页面制作古典墨点点绘和点彩。孔版印刷、蓝晒和复古海报各有独立的工具页。",
       },
       {
         title: "点绘明暗会损失细节",
@@ -115,8 +115,8 @@ export const localizedStippleSections: Record<MarketingLocale, ToolPageStandardS
     ],
     limits: [
       {
-        title: "印刷ポスターではない",
-        body: "このページは古典的なインク点描と点彩向けで、蛍光リソグラフインク、プルシアンブルーのサイアノタイプ、ミッドセンチュリーのヴィンテージポスターではありません。",
+        title: "点描専用",
+        body: "このページでは古典的なインク点描と点彩を作れます。リソグラフ、サイアノタイプ、ヴィンテージポスターにはそれぞれ専用ページがあります。",
       },
       {
         title: "点の陰影は細部を変える",
@@ -159,8 +159,8 @@ export const localizedStippleSections: Record<MarketingLocale, ToolPageStandardS
     ],
     limits: [
       {
-        title: "인쇄 포스터가 아닙니다",
-        body: "이 페이지는 고전 잉크 스티플과 점묘용이며, 형광 리소그래프 잉크, 프러시안 블루 시아노타입, 미드센추리 빈티지 포스터가 아닙니다.",
+        title: "점묘 전용",
+        body: "이 페이지는 고전 잉크 스티플과 점묘를 만듭니다. 리소그래프, 시아노타입, 빈티지 포스터는 각각 전용 도구가 있습니다.",
       },
       {
         title: "점 명암은 디테일을 바꿉니다",

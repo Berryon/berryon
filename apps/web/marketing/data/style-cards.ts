@@ -62,7 +62,7 @@ export const bigHeadPhotoStyle = {
   copy: {
     en: [
       "Big Head Photo",
-      "Turn a photo of friends, a couple or just you into a real-looking picture with an absurdly big head and a tiny body. Faces, clothes, pose and background stay exactly as they were.",
+      "Turn a photo of friends, a couple, or yourself into a real-looking picture with an oversized head and a tiny body. Faces, clothes, pose and background stay as they were.",
     ],
     "zh-CN": [
       "大头娃娃照片",
@@ -178,7 +178,7 @@ export const designStyleCollection = [
     copy: {
       en: [
         "Fauvist color",
-        "Expressive brushwork and unexpected colors give your photo a painted voice.",
+        "Your photo repainted with expressive brushwork and unexpected colors.",
       ],
       "zh-CN": ["新野兽派色彩", "用大胆撞色与自由笔触，把照片画成有情绪的作品。"],
       ja: ["フォーヴィスムの色彩", "自由な筆使いと思いがけない色で、写真を表情豊かな絵画に。"],
@@ -209,7 +209,7 @@ export const designStyleCollection = [
     copy: {
       en: [
         "Candy cane portrait",
-        "One selfie becomes a glam red-and-white Christmas studio shoot.",
+        "Turn one selfie into a glam red-and-white Christmas studio shoot.",
       ],
       "zh-CN": ["糖果棍写真", "一张自拍，变成红白条纹的圣诞影棚写真。"],
       ja: ["キャンディケイン写真", "1枚の自撮りを、赤白ストライプのクリスマススタジオ写真に。"],

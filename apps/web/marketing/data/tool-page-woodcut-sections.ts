@@ -33,8 +33,8 @@ export const localizedWoodcutSections: Record<MarketingLocale, ToolPageStandardS
     ],
     limits: [
       {
-        title: "Not another print-shop look",
-        body: "This page is for classical woodcut relief: carved gouge lines and wood-grain ink, not stipple dots, Prussian-blue cyanotype, fluorescent risograph inks, or mid-century vintage posters.",
+        title: "Woodcut only",
+        body: "This page makes classical woodcut relief: carved gouge lines and wood-grain ink. Stipple, cyanotype, risograph, and vintage poster looks each have their own tool.",
       },
       {
         title: "Carved shading changes detail",
@@ -71,8 +71,8 @@ export const localizedWoodcutSections: Record<MarketingLocale, ToolPageStandardS
     ],
     limits: [
       {
-        title: "不是另一种印刷海报",
-        body: "这个页面面向古典木刻凸版：刻刀线条和木纹墨色，不是点绘墨点、普鲁士蓝蓝晒、荧光孔版油墨，也不是中世纪胶印海报。",
+        title: "只做木刻",
+        body: "这个页面制作古典木刻凸版：刻刀线条和木纹墨色。点绘、蓝晒、孔版印刷和复古海报各有独立的工具页。",
       },
       {
         title: "刻线明暗会损失细节",
@@ -115,8 +115,8 @@ export const localizedWoodcutSections: Record<MarketingLocale, ToolPageStandardS
     ],
     limits: [
       {
-        title: "別の印刷ポスターではない",
-        body: "このページは古典的なウッドカットのレリーフ向けで、点描の点、プルシアンブルーのサイアノタイプ、蛍光リソグラフインク、ミッドセンチュリーのヴィンテージポスターではありません。",
+        title: "ウッドカット専用",
+        body: "このページでは古典的なウッドカットのレリーフを作れます。彫刻刀の線と木目のインクが特徴です。点描、サイアノタイプ、リソグラフ、ヴィンテージポスターにはそれぞれ専用ページがあります。",
       },
       {
         title: "彫りの陰影は細部を変える",
@@ -159,8 +159,8 @@ export const localizedWoodcutSections: Record<MarketingLocale, ToolPageStandardS
     ],
     limits: [
       {
-        title: "다른 인쇄 포스터가 아닙니다",
-        body: "이 페이지는 고전 우드컷 부조용이며, 점묘 점, 프러시안 블루 시아노타입, 형광 리소그래프 잉크, 미드센추리 빈티지 포스터가 아닙니다.",
+        title: "우드컷 전용",
+        body: "이 페이지는 고전 우드컷 부조를 만듭니다. 조각 선과 나무결 잉크가 특징입니다. 점묘, 시아노타입, 리소그래프, 빈티지 포스터는 각각 전용 도구가 있습니다.",
       },
       {
         title: "조각 명암은 디테일을 바꿉니다",

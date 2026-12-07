@@ -139,7 +139,7 @@ const rawToolPages = [
     route: "/ai-image-upscaler",
     title: "AI image upscale",
     description:
-      "Upload one photo for an AI image upscale. This AI upscaler — Berryon labels it HD Restore — infers edges and texture instead of only stretching the pixels. New accounts get 100 credits. A 2× run starts at 5 credits, and a large image costs more.",
+      "Upload one photo for an AI image upscale. Berryon's AI upscaler, labeled HD Restore in the app, infers edges and texture instead of stretching pixels. New accounts get 100 credits. A 2× run starts at 5 credits, and a large image costs more.",
     heroMode: "operation-upload",
     primaryKeyword: "AI image upscaler",
     relatedTools: ["ai-background-remover", "ai-watermark-remover", "ai-age-filter"],
@@ -151,9 +151,9 @@ const rawToolPages = [
           "Upload one photo. Berryon makes a 2× image and infers edge and texture detail. This page is the AI image upscaler, labeled HD Restore in the app.",
       },
       {
-        question: "Is an AI upscaler just a resizer?",
+        question: "How is an AI upscaler different from a resizer?",
         answer:
-          "No. A browser resize only changes pixel dimensions and stays on your device. This AI upscaler needs a sign-in. A 2× run starts at 5 credits. New accounts get 100 credits once, and a large image costs more.",
+          "A browser resize changes pixel dimensions only and stays on your device. This AI upscaler needs a sign-in. A 2× run starts at 5 credits. New accounts get 100 credits once, and a large image costs more.",
       },
       {
         question: "What should I check in the upscaled image?",
@@ -173,7 +173,7 @@ const rawToolPages = [
     route: "/ai-logo-generator",
     title: "AI Logo Generator: Free to Try",
     description:
-      "Free to try. New accounts get 100 credits once. A square logo is 6 credits on GPT Image 2.5, or 8 on GPT Image 2. Sculptural initials, playful lettering, a symbol you remember — then keep editing the image in the canvas.",
+      "Free to try. New accounts get 100 credits once. A square logo is 6 credits on GPT Image 2.5, or 8 on GPT Image 2. Try sculptural initials, playful lettering, or a symbol, then keep editing the image in the canvas.",
     heroMode: "prompt-composer",
     primaryKeyword: "AI logo generator",
     relatedTools: ["photo-to-anime", "ai-image-upscaler", "ai-background-remover"],
@@ -260,9 +260,9 @@ const rawToolPages = [
           "Yes. Describe the adult age range or visible changes you want in the editable prompt. The model interprets your directions, so inspect the result and refine the wording if needed.",
       },
       {
-        question: "Will this predict how someone will really age?",
+        question: "Will this predict how someone will age?",
         answer:
-          "No. This is a creative image edit, not a prediction, identity check, or forensic reconstruction. Facial features, hair, clothing, and background can drift and need review.",
+          "No. This is a creative image edit. It does not predict aging, check identity, or reconstruct a face forensically. Facial features, hair, clothing, and background can drift and need review.",
       },
       {
         question: "Does the AI age filter require an account or credits?",
@@ -298,7 +298,7 @@ const rawToolPages = [
       {
         question: "Why are the styles on separate pages?",
         answer:
-          "They use different visual languages and search intent. Separate tools avoid an unclear preset menu and make the expected result visible immediately.",
+          "They use different visual languages and search intent. Separate tools skip the preset menu and show the expected result up front.",
       },
     ],
     seo: {
@@ -395,7 +395,7 @@ const rawToolPages = [
     seo: {
       title: "AI Risograph Generator – Fluorescent Spot-Ink Prints | Berryon",
       description:
-        "Upload a photo and generate a risograph print with fluorescent soy inks, halftone grain, and offset layers. Distinct from a vintage poster look.",
+        "Upload a photo and generate a risograph print with fluorescent soy inks, halftone grain, and offset layers. Separate from the vintage poster look.",
       canonicalPath: "/ai-risograph-generator",
     },
   },
@@ -419,7 +419,7 @@ const rawToolPages = [
       {
         question: "How is a cyanotype different from a vintage poster?",
         answer:
-          "A vintage poster uses mid-century offset color and graphic lettering. A cyanotype is a 19th-century photographic process: Prussian blue wash, paper texture, and pale silhouettes—not fluorescent risograph inks.",
+          "A vintage poster uses mid-century offset color and graphic lettering. A cyanotype is a 19th-century photographic process: Prussian blue wash, paper texture, and pale silhouettes. A risograph uses fluorescent inks instead.",
       },
       {
         question: "What photos work best for a cyanotype effect?",
@@ -536,7 +536,7 @@ const rawToolPages = [
     seo: {
       title: "AI Woodcut Generator – Photo to Relief Print | Berryon",
       description:
-        "Upload a photo to generate a woodcut relief print with carved gouge lines and wood grain—an AI woodcut generator distinct from stipple or risograph.",
+        "Upload a photo to generate a woodcut relief print with carved gouge lines and wood grain. This AI woodcut generator is separate from the stipple and risograph tools.",
       canonicalPath: "/ai-woodcut-generator",
     },
   },
@@ -566,7 +566,7 @@ const rawToolPages = [
         question:
           "How is etching different from woodcut, laser engraving, stipple, cyanotype, or a risograph?",
         answer:
-          "A woodcut is relief: bold gouge lines and wood grain. Laser engraving is a machine-cut marketing look, not a wiped copper plate. Stipple uses ink dots as shading. A cyanotype is Prussian-blue photogram. A risograph uses fluorescent spot inks. An etching generator is classical intaglio: fine needle / bitten copper-plate lines, crosshatch, and plate tone on cream paper. Photo etching AI here means converting a photo to etching, not industrial metal-part etching.",
+          "A woodcut is relief: bold gouge lines and wood grain. Laser engraving is a machine-cut look with no wiped copper plate. Stipple uses ink dots as shading. A cyanotype is Prussian-blue photogram. A risograph uses fluorescent spot inks. An etching generator is classical intaglio: fine needle / bitten copper-plate lines, crosshatch, and plate tone on cream paper. Photo etching AI here means converting a photo to an etching print. It does not cover industrial metal-part etching.",
       },
       {
         question: "What photos work best for a photo to etching conversion?",
@@ -617,7 +617,7 @@ const rawToolPages = [
         question:
           "How is a linocut different from woodcut, etching, stipple, cyanotype, risograph, or a vintage poster?",
         answer:
-          "A woodcut is relief with bold gouge lines and wood grain. An etching is intaglio: fine needle / bitten copper-plate lines and plate tone. Stipple uses ink dots as shading. A cyanotype is Prussian-blue photogram. A risograph uses fluorescent spot inks and misregistration. A vintage poster uses mid-century offset color. A linocut generator is classical linoleum block print: flatter ink planes, cleaner carved edges, and a graphic poster feel in limited 1–2 color on cream paper. Linocut ai / photo to linocut here means printmaking, not industrial rubber molds.",
+          "A woodcut is relief with bold gouge lines and wood grain. An etching is intaglio: fine needle / bitten copper-plate lines and plate tone. Stipple uses ink dots as shading. A cyanotype is Prussian-blue photogram. A risograph uses fluorescent spot inks and misregistration. A vintage poster uses mid-century offset color. A linocut generator is classical linoleum block print: flatter ink planes, cleaner carved edges, and a graphic poster feel in limited 1–2 color on cream paper. Linocut ai / photo to linocut here means printmaking. It does not cover industrial rubber molds.",
       },
       {
         question: "What photos work best for a photo to linocut conversion?",
@@ -667,7 +667,7 @@ const rawToolPages = [
       {
         question: "How is a silkscreen different from linocut, woodcut, etching, or risograph?",
         answer:
-          "A linocut is linoleum relief: flatter 1–2 color ink planes and clean carved edges. A woodcut is relief with bold gouge lines and wood grain. An etching is intaglio: fine needle / bitten copper-plate lines and plate tone. A risograph uses fluorescent soy spot inks and heavy misregistration. A silkscreen generator is classical screen print / Warhol pop printmaking: 2–4 limited matte spot-color screens, bold graphic shapes, posterized tones, and only slight optional misregistration on cream or poster paper. Photo to silkscreen / screen print generator here means printmaking aesthetic, not industrial garment color-separation, film positives, mesh LPI, or underbase.",
+          "A linocut is linoleum relief: flatter 1–2 color ink planes and clean carved edges. A woodcut is relief with bold gouge lines and wood grain. An etching is intaglio: fine needle / bitten copper-plate lines and plate tone. A risograph uses fluorescent soy spot inks and heavy misregistration. A silkscreen generator is classical screen print / Warhol pop printmaking: 2–4 limited matte spot-color screens, bold graphic shapes, posterized tones, and only slight optional misregistration on cream or poster paper. Photo to silkscreen / screen print generator here means a printmaking look. It does not cover industrial garment color separation, film positives, mesh LPI, or underbase.",
       },
       {
         question: "What photos work best for a photo to silkscreen conversion?",
@@ -688,7 +688,7 @@ const rawToolPages = [
     seo: {
       title: "AI Silkscreen Generator – Photo to Screen Print | Berryon",
       description:
-        "Upload a photo to generate a silkscreen print with 2–4 matte spot-color inks and bold graphic shapes—an AI screen-print generator on Berryon's canvas.",
+        "Upload a photo to generate a silkscreen print with 2–4 matte spot-color inks and bold graphic shapes. This AI screen-print generator runs on Berryon's canvas.",
       canonicalPath: "/ai-silkscreen-generator",
     },
   },
@@ -697,7 +697,7 @@ const rawToolPages = [
     route: "/cut-paper-collage-maker",
     title: "Tulips, a cafe, and a coast in sparse paper",
     description:
-      "A vase of tulips, a cafe portrait, and a coast outfit — each kept as a few paper shapes, dry-brush color, and open paper.",
+      "A vase of tulips, a cafe portrait, and a coast outfit, each kept as a few paper shapes, dry-brush color, and open paper.",
     heroMode: "reference-redraw",
     primaryKeyword: "cut paper collage",
     requiresReferenceImage: true,
@@ -722,7 +722,7 @@ const rawToolPages = [
       {
         question: "Will the result preserve every detail?",
         answer:
-          "No. The style deliberately removes most details and keeps only a few recognizable shapes, colors, and spatial relationships.",
+          "No. The style removes most details and keeps only a few recognizable shapes, colors, and spatial relationships.",
       },
       {
         question: "Can I use my own photo?",

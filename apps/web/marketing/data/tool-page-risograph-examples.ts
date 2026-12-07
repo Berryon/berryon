@@ -6,17 +6,17 @@ export const risographExampleSection = {
     ko: "사진을 리소그래프로",
   },
   title: {
-    en: "Keep the subject. Print it in fluorescent inks.",
+    en: "Photos printed in fluorescent spot inks.",
     "zh-CN": "保留主体，用荧光专色重新印刷。",
     ja: "被写体を残し、蛍光インクで刷る。",
     ko: "피사체는 유지하고 형광 잉크로 인쇄하세요.",
   },
   body: {
-    en: "Each pair keeps the source photo visible, then shows the generated risograph beside it. Fruit, portrait, street, fashion, flowers, and a concert frame make the range clear—without serum bottles or framed mockups.",
+    en: "Each pair keeps the source photo visible, then shows the generated risograph beside it. Fruit, portrait, street, fashion, flowers, and a concert frame show the range.",
     "zh-CN":
-      "每一组都保留源照片，再并排展示生成后的孔版印刷。水果、人像、街景、穿搭、花束和演出场面共同说明适用范围，不使用精华液瓶或装裱样机。",
-    ja: "各例で元写真を残し、生成したリソグラフを並べて比較します。果物、人物、街並み、ファッション、花束、ライブまで、美容液ボトルや額装モックアップなしで幅を示します。",
-    ko: "각 사례는 원본 사진을 유지하고 생성된 리소그래프를 나란히 보여줍니다. 과일, 인물, 거리, 패션, 꽃다발, 공연까지 세럼 병이나 액자 목업 없이 활용 범위를 확인할 수 있습니다.",
+      "每一组都保留源照片，再并排展示生成后的孔版印刷。水果、人像、街景、穿搭、花束和演出场面共同说明适用范围。",
+    ja: "各例で元写真を残し、生成したリソグラフを並べて比較します。果物、人物、街並み、ファッション、花束、ライブまで幅を示します。",
+    ko: "각 사례는 원본 사진을 유지하고 생성된 리소그래프를 나란히 보여줍니다. 과일, 인물, 거리, 패션, 꽃다발, 공연까지 활용 범위를 확인할 수 있습니다.",
   },
   beforeLabel: { en: "PHOTO", "zh-CN": "原始照片", ja: "元の写真", ko: "원본 사진" },
   afterLabel: {

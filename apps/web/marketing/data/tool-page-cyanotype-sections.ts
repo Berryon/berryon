@@ -33,8 +33,8 @@ export const localizedCyanotypeSections: Record<MarketingLocale, ToolPageStandar
     ],
     limits: [
       {
-        title: "Not a vintage poster",
-        body: "This page is for cyanotype photograms and blueprint blue, not mid-century offset posters or fluorescent risograph inks.",
+        title: "Cyanotype only",
+        body: "This page makes cyanotype photograms in blueprint blue. Mid-century offset posters and fluorescent risograph inks each have their own tool.",
       },
       {
         title: "Photogram texture changes detail",
@@ -71,8 +71,8 @@ export const localizedCyanotypeSections: Record<MarketingLocale, ToolPageStandar
     ],
     limits: [
       {
-        title: "不是复古海报",
-        body: "这个页面面向蓝晒光影图和蓝图纸蓝色，不是中世纪胶印海报或荧光孔版油墨。",
+        title: "只做蓝晒",
+        body: "这个页面制作蓝晒光影图和蓝图纸蓝色。中世纪胶印海报和荧光孔版油墨各有独立的工具页。",
       },
       {
         title: "光影图纹理会损失细节",
@@ -115,8 +115,8 @@ export const localizedCyanotypeSections: Record<MarketingLocale, ToolPageStandar
     ],
     limits: [
       {
-        title: "ヴィンテージポスターではない",
-        body: "このページはサイアノタイプのフォトグラムと青写真の青向けで、ミッドセンチュリーのオフセットポスターや蛍光リソグラフインクではありません。",
+        title: "サイアノタイプ専用",
+        body: "このページではサイアノタイプのフォトグラムを青写真の青で作れます。ミッドセンチュリーのオフセットポスターと蛍光リソグラフインクには、それぞれ専用ページがあります。",
       },
       {
         title: "フォトグラム質感は細部を変える",
@@ -159,8 +159,8 @@ export const localizedCyanotypeSections: Record<MarketingLocale, ToolPageStandar
     ],
     limits: [
       {
-        title: "빈티지 포스터가 아닙니다",
-        body: "이 페이지는 시아노타입 포토그램과 청사진 블루용이며, 미드센추리 오프셋 포스터나 형광 리소그래프 잉크가 아닙니다.",
+        title: "시아노타입 전용",
+        body: "이 페이지는 청사진 블루의 시아노타입 포토그램을 만듭니다. 미드센추리 오프셋 포스터와 형광 리소그래프 잉크는 각각 전용 도구가 있습니다.",
       },
       {
         title: "포토그램 질감은 디테일을 바꿉니다",
