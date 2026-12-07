@@ -17,7 +17,7 @@ This update makes it easier to go from one photo to a clear creative direction.
 **Judge a model with real work.** Labeled examples sit near the top of each model view, so you can inspect the kind of output a model produces before committing a full run.
 
 - Turn one image into four downloadable local design directions
-- Explore Dreamcore and Fauvism with examples and honest limits
+- Explore Dreamcore and Fauvism with examples and stated limits
 - Browse by task, with local and AI workflows clearly marked
 - Review labeled model examples before a generation
 `;

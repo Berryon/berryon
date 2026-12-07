@@ -6,13 +6,13 @@ export const meta = {
 };
 
 export const body = `
-This update focuses on a small but very real part of longer Berryon sessions: keeping your workspace history tidy after you have already reviewed what matters.
+This update helps you keep task history tidy in longer Berryon sessions, once you have reviewed what matters.
 
-**You can now remove finished tasks from task history once you are done with them.** Completed, failed, or cancelled runs no longer have to stay in the list forever, which makes it easier to keep recent work focused on what still needs attention. Media you already placed on the canvas stays where it is.
+**You can now remove finished tasks from task history once you are done with them.** Completed, failed, or cancelled runs no longer have to stay in the list, so recent work shows what still needs attention. Media you already placed on the canvas stays where it is.
 
 **Starting over with the assistant is also more reliable now.** Clearing a conversation does a better job resetting the full assistant session, so older runtime cards and run history are less likely to hang around when you want a clean slate.
 
-**Together, this makes longer projects feel less cluttered.** After a few rounds of generation, comparison, and backtracking, it is easier to clear away finished runs and continue from a calmer workspace state.
+**Longer projects stay less cluttered.** After a few rounds of generation, comparison, and backtracking, you can clear away finished runs and continue from a tidier workspace.
 
 - Delete completed, failed, or cancelled tasks from project task history
 - Keep media already placed on the canvas even after removing a task record

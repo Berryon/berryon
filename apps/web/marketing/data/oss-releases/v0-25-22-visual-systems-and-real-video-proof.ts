@@ -10,7 +10,7 @@ This update makes visual work easier to continue: move from one brief to a conne
 
 **Build a visual system with Agent.** The Canvas Guide now shows a complete, reviewed English workflow with a fictional KIRO brand: brief once, compare product directions, refine an approved image, remove its background, and adapt it to a 3:2 banner. Selected canvas images can remain part of the next request, so the work develops from approved material instead of restarting from a blank prompt.
 
-**Keep Agent generation aligned with the chosen model.** Agent now respects the output sizes supported by the selected image model, making model-specific requests more reliable.
+**Keep Agent generation aligned with the chosen model.** Agent now respects the output sizes supported by the selected image model.
 
 - Build a brand visual system from one Agent brief on Canvas
 - Reuse approved canvas images for refinements and format adaptations

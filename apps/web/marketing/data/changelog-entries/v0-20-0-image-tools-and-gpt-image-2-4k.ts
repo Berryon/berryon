@@ -8,9 +8,9 @@ export const meta = {
 export const body = `
 This release adds a practical utility surface and smooths out a few common generation edges.
 
-**Berryon now includes free image tools in the browser.** You can slice long images into clean full-width parts or convert between PNG, JPG, and WebP without leaving the site. The work stays local in your browser, which makes quick prep work easier before you move assets onto the canvas.
+**Berryon now includes free image tools in the browser.** You can slice long images into clean full-width parts or convert between PNG, JPG, and WebP without leaving the site. The work stays local in your browser, so you can prep files before you move them onto the canvas.
 
-**GPT Image 2 can reach larger output sizes more directly.** Presets now extend up to 4K, and the surrounding size flow is more predictable when you switch between presets, custom dimensions, uploads, and retries. It is easier to keep the output shape you intended instead of fighting the controls.
+**GPT Image 2 can reach larger output sizes more directly.** Presets now extend up to 4K, and the surrounding size flow is more predictable when you switch between presets, custom dimensions, uploads, and retries. You keep the output shape you intended with less fiddling.
 
 **Generation results explain themselves a little better.** Some blocked jobs now tell you when the provider stopped them for safety reasons, credit totals refresh more reliably as task states change, and the app can recover more gracefully from certain stale frontend update errors.
 

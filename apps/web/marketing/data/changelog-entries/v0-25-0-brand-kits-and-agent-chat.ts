@@ -6,15 +6,15 @@ export const meta = {
 };
 
 export const body = `
-This update brings brand direction and canvas creation into one more repeatable workflow: define how your work should feel once, then keep that direction close to the moment you create.
+This update connects brand direction to canvas creation: define your brand once, then reuse it when you create.
 
-**Brand Kits give projects a reusable creative foundation.** Start from an existing PDF brand manual or fill in the essentials yourself, then keep logo assets, color palettes, a primary typeface, visual guidance, and reference images together in one place.
+**Brand Kits store your brand for reuse across projects.** Start from an existing PDF brand manual or fill in the essentials yourself, then keep logo assets, color palettes, a primary typeface, visual guidance, and reference images together in one place.
 
 **Apply a Brand Kit to a project and Agent can carry that direction into new creations.** Agent combines the selected brand, your conversation, and the references you bring from the canvas, so new work can start with more context instead of another round of setup.
 
 **Generation now starts in Chat.** Describe what you want in the canvas conversation, upload or pick reference images, and adjust model preferences when you need more control over the direction.
 
-Together, this makes it easier to move from a recognizable visual system to the next piece of work without rebuilding the same context every time.
+You can go from an established visual system to the next piece of work without rebuilding the same context.
 
 - Create and reuse a Brand Kit across projects
 - Keep brand direction attached to new Agent-generated work

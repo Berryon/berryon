@@ -10,9 +10,9 @@ This update tightens the first few minutes of using Berryon. It makes public too
 
 **Public tool pages now do a better job guiding the first run.** Focused tool flows such as background removal and image upscaling are more direct to start, while prompt-based pages do a better job showing the example, model fit, output format, and likely result shape before you commit to a run.
 
-**It is easier to judge whether a tool matches your use case before spending more time.** Public pages now surface stronger preview context, and the background remover includes clearer before-and-after examples across product photos, portraits, and object cutouts so you can tell more quickly whether the workflow fits the kind of asset you need.
+**It is easier to judge whether a tool matches your use case before spending more time.** Public pages now show more preview context. The background remover includes clearer before-and-after examples for product photos, portraits, and object cutouts, so you can tell sooner whether it fits the asset you need.
 
-**A few small workflow details are also more polished.** Waiting states feel more intentional, and publishing work to Explore now asks for clearer categorization up front, which helps public browsing stay more organized.
+**A few small workflow details also changed.** Waiting states are clearer, and publishing work to Explore now asks for a category up front, which keeps public browsing organized.
 
 - Make public tool pages easier to start and evaluate before entering the full canvas
 - Add clearer preview context and stronger examples for background-removal workflows

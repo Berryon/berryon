@@ -6,13 +6,13 @@ export const meta = {
 };
 
 export const body = `
-This update improves a part of Berryon that matters once you are deep into an active back-and-forth with the Agent: reading replies as they arrive, and staying in the same conversation without the session starting to feel heavy or unreliable.
+This update helps during a long back-and-forth with the Agent: reading replies as they arrive, and staying in the same conversation without it slowing down.
 
-**Agent replies now stay cleaner while they stream in.** In some cases, assistant messages could briefly surface formatting-like noise or feel awkward as the response was arriving live. That stream is now handled more cleanly, so what you read feels closer to the final answer from the first moments onward.
+**Agent replies now stay cleaner while they stream in.** Assistant messages sometimes showed formatting noise for a moment while the response streamed in. Berryon now handles the stream more cleanly, so what you read is closer to the final answer from the start.
 
-**Longer chat sessions also hold up more steadily behind the scenes.** Berryon now handles growing Agent history in a more controlled way, which helps active canvas conversations stay responsive and predictable even after more back-and-forth has built up in the same project.
+**Longer chat sessions also hold up more steadily behind the scenes.** Berryon now handles growing Agent history in a more controlled way, so canvas conversations stay responsive after a lot of back-and-forth in the same project.
 
-**The result is a calmer chat experience during real work.** You can keep pushing on a task without the conversation feeling as brittle, whether you are watching a reply form in real time or returning to a project with a longer Agent thread already attached.
+**Chat holds up during real work.** You can keep pushing on a task while a reply streams in, or return to a project with a long Agent thread already attached.
 
 - Read streaming Agent replies with less visual noise while answers arrive
 - Keep longer project conversations feeling steadier during ongoing work

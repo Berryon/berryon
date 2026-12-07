@@ -12,7 +12,7 @@ This release opens up a more public side of Berryon while keeping the canvas con
 
 **Explore is now a real place to discover work.** Public pieces appear in a browsable feed on Home and for signed-out visitors, with dedicated detail pages that make it easier to inspect a piece, preview every asset, and understand how it was made when the creator chooses to share that context.
 
-**A few trust-building edges got smoother too.** Publishing no longer kicks you out of the canvas, and failed generation tasks refund credits more reliably instead of leaving the balance in a confusing state.
+**Two smaller fixes.** Publishing no longer kicks you out of the canvas, and failed generation tasks refund credits more reliably instead of leaving the balance in a confusing state.
 
 - Publish selected image and video results directly from the task center
 - Control prompt visibility, reference visibility, and remix permission per post

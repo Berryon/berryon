@@ -14,7 +14,7 @@ This update shortens the path from finding a visual direction to trying it with 
 
 **Continue local edits with less interruption.** Inpaint now follows the same recoverable task flow as other generation work, so progress and results remain easier to follow after a refresh. On the canvas, trackpad pans keep the board focused, while starter prompts no longer take the composer focus back after you have moved elsewhere.
 
-The result is a cleaner loop: browse a direction, try it with your own material, and keep the work available for the next decision.
+Browse a direction, try it with your own material, and find the work again when you make the next decision.
 
 - Browse six localized photo-style directions with before-and-after examples
 - Open a matching tool directly from the style collection

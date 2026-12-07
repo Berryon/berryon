@@ -10,11 +10,11 @@ This update adds two focused ways to move from an image to something you can use
 
 **Pack animation frames without leaving your browser.** Sprite Sheet Maker lets you upload PNG, JPG, or WebP frames, reorder them, preview the loop, choose a grid or strip layout, and export a transparent PNG atlas with JSON coordinates. Your files stay in the browser while the sheet is built.
 
-**Reduce a photo to a clear visual direction.** Cut Paper Collage Maker keeps a few recognizable shapes, sampled color, paper texture, and generous negative space, giving you a focused starting point for a new visual treatment. Upload an image you own or have permission to edit, then continue with the result in Berryon's canvas.
+**Reduce a photo to a clear visual direction.** Cut Paper Collage Maker keeps a few recognizable shapes, sampled color, paper texture, and generous negative space. Upload an image you own or have permission to edit, then continue with the result in Berryon's canvas.
 
 **Keep canvas operations easier to follow.** Background removal now shows its working state immediately, and choosing a generated result keeps the canvas ready for panning while you add it as a reference.
 
-Together, these improvements make it easier to turn source material into an organized asset, a visual direction, or the next step on your canvas.
+You can turn source material into a sprite atlas, a collage direction, or the next step on your canvas.
 
 - Build transparent PNG sprite sheets and export frame coordinates as JSON
 - Reorder frames, preview animation, and choose grid or strip layouts

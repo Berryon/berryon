@@ -6,13 +6,13 @@ export const meta = {
 };
 
 export const body = `
-This update improves a part of Berryon that tends to matter more over longer sessions: remembering what context you gave the assistant, and making it easier to read the results that came back.
+This update helps in longer sessions: you can see what context you gave the assistant, and the results that came back are easier to read.
 
-**Reference context now stays more visible in the conversation.** When you start from attached or selected visuals, Berryon does a better job preserving that context in the chat flow, so it is easier to remember what the assistant was responding to when you continue the thread later.
+**Reference context now stays more visible in the conversation.** When you start from attached or selected visuals, Berryon now keeps that context visible in the chat, so you can see what the assistant was responding to when you continue the thread later.
 
-**Generated image results are also easier to scan and compare.** Result cards now behave more consistently across different layouts and aspect ratios, which makes batch outputs feel less awkward when you are reviewing directions side by side.
+**Generated image results are also easier to scan and compare.** Result cards now behave more consistently across layouts and aspect ratios, so batch outputs are easier to review side by side.
 
-**Together, this makes follow-up turns feel steadier.** You can return to an earlier assistant exchange, recognize the references and outcome more quickly, and continue from there with less reconstruction work.
+**Follow-up turns are steadier.** You can return to an earlier assistant exchange, recognize the references and outcome sooner, and continue with less reconstruction work.
 
 - Keep assistant reference context more legible across longer chats
 - Make generated image batches easier to review across different result layouts

@@ -6,13 +6,13 @@ export const meta = {
 };
 
 export const body = `
-This update refines a small but high-frequency moment in Berryon: choosing how the assistant should generate before you hit send.
+This update refines a step you take often in Berryon: choosing how the assistant should generate before you hit send.
 
 **Image and video model picking is now easier to reach from the composer.** The model menu sits more cleanly with the chat controls, so it takes less hunting to switch directions before you start a run.
 
-**Automatic image generations also start from a clearer default.** When the assistant kicks off an image run for you, Berryon now follows a more consistent image-model path by default, which makes the result feel less surprising when you are moving quickly.
+**Automatic image generations also start from a clearer default.** When the assistant starts an image run for you, Berryon now uses a more consistent default image model, so results surprise you less when you are moving quickly.
 
-**Together, this makes assistant-led generation feel more predictable.** You spend less time second-guessing which model will be used, and more time staying inside the actual creative loop.
+**Assistant-led generation is more predictable.** You spend less time guessing which model will run and more time on the creative work.
 
 - Make model switching easier to access directly from the assistant composer
 - Give automatic image generations a more consistent default starting point

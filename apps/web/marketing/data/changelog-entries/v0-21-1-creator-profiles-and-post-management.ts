@@ -8,11 +8,11 @@ export const meta = {
 export const body = `
 This release turns Explore publishing into something you can keep shaping after the first post goes live.
 
-**Published work now has a proper creator page behind it.** You can set a public handle, bio, and website, and Berryon gives your shared work a dedicated profile page instead of leaving each post as an isolated artifact. It is a clearer way to present yourself when people discover your work.
+**Published work now has a proper creator page behind it.** You can set a public handle, bio, and website, and Berryon gives your shared work a dedicated profile page instead of leaving each post as an isolated artifact. People who find your work can see who made it.
 
-**You can manage posts after publishing.** Covers, titles, descriptions, tags, visibility settings, and remix permissions can now be updated later, and posts can be removed when you no longer want them public. Publishing feels less final in the wrong way and more like something you can refine over time.
+**You can manage posts after publishing.** Covers, titles, descriptions, tags, visibility settings, and remix permissions can now be updated later, and posts can be removed when you no longer want them public. You can keep refining a post after it goes live.
 
-**The public feed now connects back to the creator.** Explore cards and detail flows do a better job leading people from a piece to the person behind it, so discovery feels more like browsing a creative community than opening one-off posts.
+**The public feed now connects back to the creator.** Explore cards and detail flows do a better job leading people from a piece to the person behind it, so people can find more work by the same creator.
 
 - Add a public creator profile with handle, bio, and website
 - Edit published post details and visibility settings after posting

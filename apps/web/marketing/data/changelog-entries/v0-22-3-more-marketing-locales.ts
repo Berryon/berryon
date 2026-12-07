@@ -8,9 +8,9 @@ export const meta = {
 export const body = `
 This update is about making Berryon easier to understand before you ever enter the workspace.
 
-**Berryon's public product pages are now available in more languages.** We expanded the marketing site beyond English so more people can browse the product, pricing, changelog, and core tool pages in a language that feels more natural to them.
+**Berryon's public product pages are now available in more languages.** We expanded the marketing site beyond English so more people can browse the product, pricing, changelog, and core tool pages in their own language.
 
-**The public story now stays more consistent across those pages.** Key navigation, legal pages, model references, and product explanations were brought into the same localized flow, so it is easier to move between discovery, evaluation, and trust checks without falling back to a different language halfway through.
+**The public story now stays more consistent across those pages.** Key navigation, legal pages, model references, and product explanations were brought into the same localized flow, so you can move between discovery, evaluation, and trust checks without falling back to another language halfway through.
 
 **Finding the next step is a little clearer too.** We tightened some internal page linking across the site so common paths like pricing, updates, and product pages are easier to reach while you browse.
 

@@ -10,11 +10,11 @@ This update gives creative workflows a clearer way forward when an Agent or gene
 
 **Retry an unfinished Agent turn.** If Agent cannot complete a request, Chat shows a clear error and lets you retry the same turn without rebuilding the prompt or re-adding its reference images.
 
-**Keep visual context usable.** Reference chips stay stable in the conversation and provide a quick preview, making it easier to continue from an image.
+**Keep visual context usable.** Reference chips stay stable in the conversation and show a quick preview, so you can continue from an image.
 
 **Know where generation stands.** Unexpected workflow stops now resolve to a clear retryable outcome, and completed workflow media returns to the canvas as expected.
 
-Creative work has fewer dead ends: recover the request, keep its visual context, and continue from a result you can find.
+When a step fails, you can recover the request, keep its visual context, and continue from a result you can find.
 
 - Retry an unfinished Agent turn from Chat
 - Keep the original prompt and reference images available

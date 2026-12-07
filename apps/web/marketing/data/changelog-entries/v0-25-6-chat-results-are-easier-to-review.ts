@@ -14,7 +14,7 @@ This update keeps Chat closer to the creative work it helps you make: results ar
 
 **Let Berryon AI follow your language.** Agent replies now match the language of your current request, while an explicit request for another language takes priority.
 
-The result is a more continuous loop from asking for an asset to checking it, saving it, and returning to it later.
+You can ask for an asset, check it, save it, and find it again later.
 
 - Open Agent image and video results in a full-size preview
 - Browse multiple outputs and download the result you want

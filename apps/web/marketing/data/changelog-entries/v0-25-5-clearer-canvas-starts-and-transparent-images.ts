@@ -6,13 +6,13 @@ export const meta = {
 };
 
 export const body = `
-This update smooths two small but important moments in the canvas workflow: starting a new project and judging images with transparent areas.
+This update improves two moments in the canvas workflow: starting a new project and judging images with transparent areas.
 
 **Know what is happening when you start blank.** Starting a blank project from the home screen, recent projects, or the sidebar now opens a clear creation state with progress feedback. If setup hits a snag, you can retry or return to your projects instead of wondering whether the action worked.
 
-**Keep transparency true to the source.** Images with transparent areas now stay visually clean on the canvas without an added dark fill, making cutouts, layered assets, and exported graphics easier to review.
+**Keep transparency true to the source.** Images with transparent areas now show on the canvas without an added dark fill, so cutouts, layered assets, and exported graphics are easier to review.
 
-The result is a quieter path into a new canvas and a more reliable way to evaluate assets before you keep editing or composing.
+Starting a canvas is clearer, and you can check assets reliably before you keep editing or composing.
 
 - See clear progress while a blank project is being created
 - Retry blank project creation when setup fails

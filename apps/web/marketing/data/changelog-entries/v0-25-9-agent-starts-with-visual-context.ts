@@ -6,7 +6,7 @@ export const meta = {
 };
 
 export const body = `
-This update gives Agent a more visual starting point: canvas images and references can shape the conversation from the first turn, so you spend less time restating what is already in front of you and more time developing the direction.
+Canvas images and references can now shape the Agent conversation from the first turn, so you spend less time restating what is already in front of you.
 
 **Start with what you can see.** When a request includes a canvas image or reference, Agent can work from that visual context as part of the conversation. Point to the work in front of you instead of describing every detail again.
 
@@ -14,7 +14,7 @@ This update gives Agent a more visual starting point: canvas images and referenc
 
 **Keep the path from looking to making connected.** The same visual context can support planning, generation, and follow-up edits, so it is easier to move from an observation to the next canvas action.
 
-Visual understanding is now a stronger default for Agent: bring the image, describe the intent, and keep shaping the result in the canvas.
+Agent now uses visual context by default: bring the image, describe the intent, and keep shaping the result in the canvas.
 
 - Start Agent with visual understanding by default
 - Discuss canvas images and references without restating every detail

@@ -6,13 +6,13 @@ export const meta = {
 };
 
 export const body = `
-This update focuses on a part of Berryon that shows up after you have already started generating: checking task progress, coming back to older runs, and keeping the workspace responsive while that activity stays in motion.
+This update covers what happens after you start generating: checking task progress, coming back to older runs, and keeping the workspace responsive while tasks run.
 
 **Task status now stays more consistent when you reopen or revisit generation runs.** Berryon does a better job preserving the state you expect to see in the task center, especially when you jump back into a specific task to review what was requested and how it finished.
 
-**Background task updates are also lighter during active sessions.** Ongoing generation checks now put less pressure on the workspace, which helps larger projects feel steadier when multiple tasks are still moving through the queue.
+**Background task updates are also lighter during active sessions.** Ongoing generation checks now put less load on the workspace, so larger projects stay steadier while multiple tasks move through the queue.
 
-**A few interaction paths around the assistant and app startup also feel more responsive.** The result is a calmer day-to-day flow when you are monitoring progress, comparing outcomes, and continuing longer creative threads.
+**A few interactions around the assistant and app startup are also more responsive.** That helps when you are monitoring progress, comparing outcomes, and continuing longer creative threads.
 
 - Keep task center state more reliable when returning to existing generation runs
 - Make active task updates feel lighter during longer work sessions

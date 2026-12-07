@@ -12,7 +12,7 @@ This update makes Agent's live task feedback more trustworthy: the canvas should
 
 **That makes Agent easier to follow during real work.** Generation and canvas-action indicators now give you a clearer signal about what Berryon has accepted, so an unsuccessful request is less likely to look like a task that is still running.
 
-This is a small reliability fix. When you move quickly between conversation and canvas work, the live state tells you what to do next and leaves nothing to second-guess.
+This is a small reliability fix. When you move quickly between conversation and canvas work, the live state should match what Berryon accepted, so you can decide your next step without second-guessing it.
 
 - Read Agent task feedback with fewer misleading in-progress states
 - Tell more quickly when a request was not accepted as an active action

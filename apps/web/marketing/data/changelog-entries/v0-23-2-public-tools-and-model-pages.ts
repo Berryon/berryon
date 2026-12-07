@@ -6,9 +6,9 @@ export const meta = {
 };
 
 export const body = `
-This update makes Berryon's public site more useful before you fully move into the canvas. The goal is simple: let you test a direction faster, compare options more clearly, and avoid dead-end pages that only explain without helping you act.
+This update makes Berryon's public site more useful before you move into the canvas. You can test a direction faster, compare options more clearly, and act from pages that used to only explain.
 
-**More free browser-side image tools are now available directly on the public site.** You can now handle a wider set of practical image prep tasks in-browser, including conversion, resizing, compression, cropping, favicon prep, metadata cleanup, and a few other quick utility steps. These are the kinds of small tasks that often happen before a bigger creative workflow starts.
+**More free browser-side image tools are now available directly on the public site.** You can now handle a wider set of practical image prep tasks in-browser, including conversion, resizing, compression, cropping, favicon prep, metadata cleanup, and a few other quick utility steps. These prep steps often come before a bigger creative workflow starts.
 
 **Model pages now support evaluating a model before you commit to it.** For supported image models, Berryon now does a better job showing what a model is good at, where it still needs human review, and how to start from a runnable prompt direction instead of a blank page.
 

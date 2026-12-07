@@ -8,11 +8,11 @@ export const meta = {
 export const body = `
 This update refines another high-frequency part of working in Berryon: going back through recent runs, understanding what each task did, and deciding which result is worth keeping.
 
-**Task results now hold their natural shape more consistently while you review them.** Recent runs are easier to scan without everything collapsing into the same crop, which makes it simpler to judge composition, framing, and output differences at a glance.
+**Task results now hold their natural shape more consistently while you review them.** Recent runs no longer collapse into the same crop, so you can judge composition, framing, and output differences at a glance.
 
 **Important run context is easier to recover when you compare directions.** Task views now surface more of the useful details around a run, including the prompt and key generation settings, so it takes less backtracking to understand why one result worked better than another.
 
-**Choosing results to keep feels more deliberate.** When you open task history and review selected outputs, the layout stays more focused on the media itself, which makes it easier to inspect candidates before moving them forward.
+**Choosing results to keep is easier.** When you open task history and review selected outputs, the layout gives more room to the media, so you can inspect candidates before moving them forward.
 
 - Preserve more natural image and video layout while reviewing task history
 - Surface prompt and generation context more clearly when comparing runs

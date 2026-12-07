@@ -10,7 +10,7 @@ This update gives finished images two more ways to keep moving: recover useful s
 
 **Separate an ad into working layers.** Bria AD Delayer is now available in the image layer separator for flattened ad creatives. Inspect products, backgrounds, detected text, and simple design shapes in an interactive preview, edit what the model recognized, and continue the result in Canvas.
 
-**Turn an image into a prompt you can change.** Image to Prompt separates visible observations from creative inference, then gives you an editable prompt draft. Copy it or send it into Canvas as a starting point without pretending it recovered an original hidden prompt.
+**Turn an image into a prompt you can change.** Image to Prompt separates visible observations from creative inference, then gives you an editable prompt draft. Copy it or send it into Canvas as a starting point. The draft does not claim to recover the original hidden prompt.
 
 **Keep the layers and the prompt connected.** Text and design elements you correct during separation carry into the prompt draft, so a rebuilt composition starts with the same vocabulary you just reviewed.
 

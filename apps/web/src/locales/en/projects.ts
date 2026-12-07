@@ -184,7 +184,7 @@ export const projects = {
     },
     skills: {
       eyebrow: "Product skills",
-      title: "Start with a proven look",
+      title: "Start with a ready-made look",
       description: "Preview a look, then choose a style for your next creation.",
       previewLabel: "Preview {{title}}",
       useLabel: "Use {{title}}",
@@ -203,7 +203,7 @@ export const projects = {
       "Community work is public. Your own projects appear here after you sign in.",
     communityFeatured: "Community Featured",
     comingSoon: "Coming soon",
-    communityDescription: "Discover amazing creations from the community",
+    communityDescription: "Browse work shared by the community",
     public: {
       logoLabel: "Berryon home",
       eyebrow: "Public Explore",

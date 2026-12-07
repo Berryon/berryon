@@ -14,7 +14,7 @@ This update adds more concrete ways to explore a creative direction before commi
 
 **Generate and inspect Seedance 2.5.** Write a scene, choose its duration and aspect ratio, and generate a video with native sound. A same-prompt comparison page places 2.0 and 2.5 outputs side by side with synchronized playback and time-stamped notes, so you can judge the difference yourself.
 
-**Keep every image revision in Canvas.** Earlier image results remain visible and usable when a new revision is created, keeping comparisons and arrangements available instead of hiding the previous work.
+**Keep every image revision in Canvas.** Earlier image results stay visible and usable when you create a new revision, so you can still compare and arrange them.
 
 - Explore a new photo-to-silkscreen print direction
 - Try GPT Image 2 with visual style previews and real examples

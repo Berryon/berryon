@@ -10,9 +10,9 @@ This update tightens a few high-frequency parts of making work in Berryon: start
 
 **Reference-based starts now hold together more reliably.** You can work with multiple reference images more smoothly, and Berryon does a better job carrying those references from Home or the canvas into the actual generation run. That makes it easier to set direction up front without having to re-stage the same context once you press generate.
 
-**Task results are easier to inspect before you decide what to keep.** The task flow now does a better job opening generated results into a larger, more review-friendly preview, so you can check details, compare directions, and decide what is worth continuing without as much back-and-forth.
+**Task results are easier to inspect before you decide what to keep.** The task flow now opens generated results in a larger preview where you can check details, compare directions, and decide what to continue with less back-and-forth.
 
-**Public Explore browsing is also steadier when you keep scrolling.** Loading additional work now behaves more consistently, which makes longer browsing sessions feel less fragile when you are looking for references or checking what others have published.
+**Public Explore browsing is also steadier when you keep scrolling.** Loading more work now behaves more consistently, so longer sessions hold up when you are looking for references or checking what others have published.
 
 - Make multiple reference-image starts smoother across Home and the canvas
 - Improve result preview flow so generated work is easier to inspect and compare

@@ -31,7 +31,7 @@ Berryon is an AI-powered infinite canvas AIGC workspace for designers. Users wor
 The repository now serves public pages and authenticated tools from the same React Router app on
 `berryon.ai`; the dashboard lives at `/app`. Public pages are prerendered, while account and
 canvas routes remain session-aware and non-indexable. `berryon.ai` and `berryon.ai` are legacy redirect hosts.
-These are repository routing contracts. The hosted cutover is unverified.
+These are repository routing contracts. This document does not confirm that the hosted cutover is live.
 App layouts: `PublicLayout` for auth pages, `AppLayout` for workspace navigation, and
 `CanvasLayout` for the full-screen editor.
 
@@ -62,8 +62,8 @@ The canvas is the core workspace. It extends tldraw with custom shapes, overlays
 #### AI Image Generation
 
 Image models route through the shared registry to APIMart or fal.ai. The live catalog includes GPT
-Image, Nano Banana, SeedDream, Flux, and Midjourney families; exact capabilities and credit quotes
-come from `packages/shared`.
+Image, Nano Banana, SeedDream, Flux, and Midjourney families. For exact capabilities and credit
+quotes, read `packages/shared`; this document does not list them.
 
 - Text-to-image and image-to-image (up to 14 reference images)
 - Aspect ratios: auto, 1:1, 3:2, 2:3, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9
@@ -124,7 +124,7 @@ A collapsible chat panel (bottom-right corner) powered by Claude:
 - Persisted conversation history per project
 
 Agent capabilities:
-- Send text messages (always responds in Chinese)
+- Send text messages (replies in the language of the current request unless the user asks for another)
 - Create/update reference cards (with AI-generated reference images)
 - Move, delete, select shapes
 - Generate images and videos (server-side execution)

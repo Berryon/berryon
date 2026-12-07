@@ -14,7 +14,7 @@ This update makes the first moment on a blank canvas more useful: choose the kin
 
 **Direct generation gives you more control without leaving the conversation.** Choose a model and relevant image or video settings from Chat, and Berryon remembers those preferences per project. New projects start ready for image generation, while a project's chosen mode stays with it when you return.
 
-This makes the path from an empty canvas to a useful first result feel more intentional: choose a workflow, start with a relevant prompt, and keep shaping the output from the same place.
+From an empty canvas, you choose a workflow, start with a relevant prompt, and keep shaping the output from the same place.
 
 - Start an empty canvas in Image, Video, Agent, or Upload mode
 - Use mode-specific starter ideas and prompt guidance

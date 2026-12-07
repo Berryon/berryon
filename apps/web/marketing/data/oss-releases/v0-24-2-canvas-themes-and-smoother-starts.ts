@@ -6,11 +6,11 @@ export const meta = {
 };
 
 export const body = `
-This update focuses on small moments that affect how comfortable Berryon feels once you are already on the canvas: how the space looks, how safely you can start from a suggestion, and how quickly you can get back to the right control.
+This update covers small things on the canvas: how the space looks, how safely you can start from a suggestion, and how quickly you can get back to the right control.
 
-**You can now change the canvas background without changing your work.** A new set of canvas themes lets you pick the atmosphere that feels best for the session, while keeping everything you already placed exactly where it is.
+**You can now change the canvas background without changing your work.** Pick one of the new canvas themes for the session. Everything you already placed stays where it is.
 
-**Starter actions are also easier to use without losing control.** Suggested prompts in the Agent panel now fill the composer first instead of firing immediately, which gives you a cleaner chance to review or tweak the direction before sending.
+**Starter actions are also easier to use without losing control.** Suggested prompts in the Agent panel now fill the composer first instead of firing immediately, so you can review or tweak the direction before sending.
 
 **A few routine controls are smoother from the canvas itself.** It is easier to rename a project without awkward focus jumps, and canvas controls stay closer to where the work is happening.
 

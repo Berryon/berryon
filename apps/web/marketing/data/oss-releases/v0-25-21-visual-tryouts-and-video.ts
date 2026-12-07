@@ -10,7 +10,7 @@ This update adds a stronger video model and keeps every image revision within re
 
 **Generate and inspect Seedance 2.5.** Write a scene, choose its duration and aspect ratio, and generate a video with native sound. The same prompt can be run against Seedance 2.0 when you want to compare pacing and subject stability before committing to a sequence.
 
-**Keep every image revision in Canvas.** Earlier image results remain visible and usable when a new revision is created, keeping comparisons and arrangements available instead of hiding the previous work.
+**Keep every image revision in Canvas.** Earlier image results stay visible and usable when you create a new revision, so you can still compare and arrange them.
 
 **Turn a photo into a silkscreen.** AI Silkscreen Generator uses limited spot-color screens, bold graphic shapes, and a restrained poster-print look while keeping the source beside the result. Upload a clear photo, inspect the transformation, and continue in Canvas.
 

@@ -14,7 +14,7 @@ This update makes Agent more direct when you are ready to turn a decision into c
 
 **Let Agent finish the canvas work it started.** Multi-step requests can continue across ordered canvas actions, while updates to notes and layout preserve the content you asked to keep. Status feedback is tied to the action result, so the conversation is clearer about what happened.
 
-This keeps the loop from decision to generation to revision closer together: ask when ready, build on what you see, and keep the working context on the canvas.
+Decision, generation, and revision now sit closer together: ask when you're ready, build on what you see, and keep the working context on the canvas.
 
 - Submit explicit Agent image, video, and character requests directly
 - Carry the latest generated image into a follow-up revision

@@ -6,13 +6,13 @@ export const meta = {
 };
 
 export const body = `
-This update improves how Berryon's public surfaces help you get oriented before you commit to a workflow. The main change is better browsing for published work, with a smaller polish pass on site navigation so it is easier to keep moving.
+This update helps you find your way around Berryon's public pages before you commit to a workflow. The main change is better browsing for published work, plus a smaller polish pass on site navigation.
 
 **Public Explore can now be filtered by practical use case.** Instead of scrolling one mixed stream, you can now browse published work through categories such as brand visuals, product images, ad creatives, creator assets, and other common output types. That makes it faster to find examples that are relevant to the kind of work you want to make.
 
-**Explore labels are clearer, and browsing feels cleaner.** Category names are more understandable at a glance, and the public work view is better focused on the work itself instead of secondary metadata.
+**Explore labels are clearer, and browsing feels cleaner.** Category names are more understandable at a glance, and the public work view now puts the work ahead of secondary metadata.
 
-**Navigation on the public site is also more reliable across tighter layouts.** Menu behavior is now more consistent when moving through public pages, which reduces small interruptions while comparing tools, examples, and updates.
+**Navigation on the public site is also more reliable across tighter layouts.** Menus now behave more consistently across public pages, with fewer small interruptions while you compare tools, examples, and updates.
 
 - Add category-based browsing for Public Explore
 - Make public work categories clearer and easier to scan

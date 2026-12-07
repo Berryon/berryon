@@ -6,13 +6,13 @@ export const meta = {
 };
 
 export const body = `
-This update improves a small but important part of working with Berryon's Agent: the moment after you send a request, when you are waiting to understand whether the assistant is still reasoning, about to respond, or has quietly stalled.
+This update covers the moment after you send the Agent a request, when you can't tell whether it is still reasoning, about to respond, or stalled.
 
-**The Agent now gives a clearer visual signal while it is still thinking.** Instead of a more generic loading state, the chat panel now makes that pause easier to read as an active step in the conversation, so it feels more intentional when a reply takes a moment to form.
+**The Agent now gives a clearer visual signal while it is still thinking.** The chat panel replaces the generic loading state with a clearer thinking signal, so you can see the Agent is working while a reply forms.
 
-**Replies also transition out of that thinking state more smoothly.** Once the Agent starts answering, the response is less likely to feel interrupted or awkwardly reset, which makes longer assistant turns easier to follow from the first words onward.
+**Replies also transition out of that thinking state more smoothly.** Once the Agent starts answering, the response is less likely to stutter or reset, so longer turns are easier to follow from the first words.
 
-**Together, this makes the assistant feel calmer during live work.** You spend less time guessing whether Berryon is still working, and the handoff from waiting to reading feels more continuous when you stay inside an active canvas session.
+**You spend less time guessing whether Berryon is still working.** The switch from waiting to reading is smoother during an active canvas session.
 
 - Read the Agent's in-between state more clearly while waiting for a reply
 - Follow longer replies with less interruption once the answer starts arriving

@@ -7,11 +7,11 @@ export const meta = {
 };
 
 export const body = `
-This update improves a few moments that tend to interrupt momentum: getting back into Berryon, understanding which models you can use before you start, and feeling confident about what an image expand run will cost.
+This update improves three moments that used to slow you down: signing back in to Berryon, knowing which models you can use before you start, and knowing what an image expand run will cost.
 
-**Email sign-in now stays inside the product flow.** Instead of bouncing out through a magic link, Berryon now sends a verification code that you can enter directly in the app, which makes login feel faster and easier to finish on the device you are already using.
+**Email sign-in now stays inside the product flow.** Berryon now sends a verification code you enter in the app instead of a magic link, so you finish signing in on the device you are already using.
 
-**Model access is easier to understand before you click.** Standard and Premium access are framed more clearly, and when a model needs a paid plan, Berryon now does a better job pointing you straight into the right upgrade path instead of leaving that next step ambiguous.
+**Model access is easier to understand before you click.** Standard and Premium access are labeled more clearly, and when a model needs a paid plan, Berryon now points you to the right upgrade path.
 
 **Image expand is also more predictable when you push into larger compositions.** Expand runs now follow a more direct path, and the credit cost scales with the size you ask for, so larger outpaints are easier to reason about before you commit.
 

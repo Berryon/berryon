@@ -7,13 +7,13 @@ export const meta = {
 };
 
 export const body = `
-This update improves a part of Berryon that matters once you are iterating directly on the canvas: making local changes to an image, checking what a task is doing while it is still running, and keeping that flow feeling a bit lighter instead of wasteful.
+This update helps when you iterate directly on the canvas: making local changes to an image, checking what a task is doing while it runs, and keeping that loop lighter.
 
-**Annotation-based image edits now take fewer credits.** When you mark up an existing image and ask Berryon to change only specific areas, the edit path now uses a lighter default setup, so it is less expensive to make targeted adjustments without starting over from scratch.
+**Annotation-based image edits now take fewer credits.** When you mark up an existing image and ask Berryon to change only specific areas, the edit path now uses a lighter default setup, so targeted adjustments cost less and you don't have to start over.
 
-**Media placeholders are also less misleading while work is still in progress.** Berryon no longer treats the canvas frame size as if it were the final media resolution, which makes draft and generating states easier to read without drawing the wrong conclusion about output quality.
+**Media placeholders are also less misleading while work is still in progress.** Berryon no longer treats the canvas frame size as the final media resolution, so draft and generating states no longer suggest the wrong output quality.
 
-**A few supporting canvas steps are lighter behind the scenes as well.** Annotation guides are handled more efficiently and the workspace avoids one idle visual effect, which helps this part of the flow feel a little less heavy during routine use.
+**A few supporting canvas steps are lighter behind the scenes as well.** Annotation guides are handled more efficiently, and the workspace no longer runs one idle visual effect.
 
 - Spend fewer credits when using annotations to refine part of an image
 - Read draft and generating media states without mistaking frame size for output resolution
