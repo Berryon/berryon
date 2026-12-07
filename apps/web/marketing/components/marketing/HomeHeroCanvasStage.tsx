@@ -253,7 +253,7 @@ export function HomeHeroCanvasStage({ locale }: Props) {
                     <div className="aspect-square overflow-hidden rounded-xl bg-zinc-900">
                       <CdnImage
                         src={item.src}
-                        alt={`${item.pick.model} — ${item.pick.direction}`}
+                        alt={`${item.pick.model}: ${item.pick.direction}`}
                         className="h-full w-full object-cover"
                         width={1024}
                         height={1024}

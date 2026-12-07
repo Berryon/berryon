@@ -1,6 +1,6 @@
 # App and canvas surfaces carry no indexable content: both render the SPA fallback
 # with `noindex,nofollow`. Blocking bare `/app`, `/app/`, and `/app?` keeps crawl
-# budget and site-audit reports on the pages that can actually rank while leaving
+# budget and site-audit reports on the pages that can rank while leaving
 # `/app-icon-generator` untouched, since it has its own indexable route.
 User-agent: OAI-SearchBot
 Allow: /

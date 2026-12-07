@@ -400,7 +400,7 @@ export function HomeStudioStory({ locale }: Props) {
                           <div className="relative aspect-square overflow-hidden rounded-xl border border-white/10 bg-zinc-900 shadow-2xl">
                             <CdnImage
                               src={imgSrc}
-                              alt={`${pick.model} — ${pick.direction}`}
+                              alt={`${pick.model}: ${pick.direction}`}
                               className="h-full w-full object-cover"
                               decoding="async"
                               loading="lazy"

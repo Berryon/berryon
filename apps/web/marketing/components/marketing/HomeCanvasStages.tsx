@@ -283,7 +283,7 @@ export function MultiModelCompareStage({ locale, copy }: StageProps) {
                 <div className="aspect-square w-full overflow-hidden rounded-lg bg-zinc-900">
                   <CdnImage
                     src={item.src}
-                    alt={`${item.pick.model} — ${item.pick.direction}`}
+                    alt={`${item.pick.model}: ${item.pick.direction}`}
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                     width={1024}
                     height={1024}
@@ -426,7 +426,7 @@ export function CanvasAgentStage({ locale, copy }: StageProps) {
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
-   STAGE 4: Direct Canvas Editing — Floating Toolbar, Pin & Remix Sweep
+   STAGE 4: Direct Canvas Editing, Floating Toolbar, Pin & Remix Sweep
    ────────────────────────────────────────────────────────────────────────── */
 export function RemixAnnotateStage({ locale, copy }: StageProps) {
   const row = copy.rows[3];
@@ -548,7 +548,7 @@ export function RemixAnnotateStage({ locale, copy }: StageProps) {
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
-   STAGE 5: One-Click Layer Decomposition (Skincare Reflections — 6 Layers)
+   STAGE 5: One-Click Layer Decomposition (Skincare Reflections, 6 Layers)
    Flat photo -> 6 cropped transparent layers aligned to exact bounding boxes
    ────────────────────────────────────────────────────────────────────────── */
 export const SKINCARE_SPLIT_SOURCE = "/seedream-layerize/examples/skincare-reflections/source.webp";
@@ -791,7 +791,7 @@ export function LayerDecomposeStage({ copy }: StageProps) {
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
-   STAGE 6: Finishing Tools Suite — Remove BG, Expand 3:2, 4× HD Restore
+   STAGE 6: Finishing Tools Suite, Remove BG, Expand 3:2, 4× HD Restore
    Interactive 3-tab live canvas workbench (auto-cycling + clickable)
    Preserves home-capability-remove-background, expand-canvas, upscale IDs!
    ────────────────────────────────────────────────────────────────────────── */
