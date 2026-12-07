@@ -58,7 +58,7 @@ Les Paramètres proposent 4 cartes pour vos clés personnelles : **OpenAI-Compat
 
 ### 4. Transparence Tarifaire Totale
 
-Comparez les tarifs publics des fournisseurs amont avec Berryon Cloud PAYG (`1 crédit = 0,01 $ USD + 5,5 % + 0,40 $/recharge`, sans expiration), ou auto-hébergez via Docker + BYOK avec **0,00 $ de frais de plateforme** (**3,6x à 8,4x moins cher** sur Nano Banana 2 et Pro par rapport aux forfaits annuels publiés).
+Comparez les tarifs publics des fournisseurs amont avec Berryon Cloud PAYG (`1 crédit = 0,01 $ USD + 5,5 % + 0,40 $/recharge`, sans expiration). Sur Nano Banana 2 et Pro, le coût facturé sur Cloud est **3,6x à 8,4x** inférieur aux forfaits annuels publiés. Vous pouvez aussi auto-héberger via Docker + BYOK avec **0,00 $ de frais de plateforme**.
 
 ![Tarification transparente sous Docker local](../assets/oss/transparent-pricing.png)
 
