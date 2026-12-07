@@ -228,7 +228,7 @@ const modelProfileObservations: Record<string, Record<MarketingLocale, string>> 
     ko: "호박색 병, 오렌지 조각, 올라오는 기포가 프리미엄 제품 푸시인에서 선명하게 유지된다; 물방울과 액체 움직임의 일관성은 확인해야 한다.",
   },
   "seedance-1-5-pro-koi": {
-    en: "A silver koi crosses luminous reeds during a smooth lateral move, making body shape and background parallax easy to inspect; verify fin continuity and the generated audio track.",
+    en: "A silver koi crosses luminous reeds in a smooth lateral move that shows body shape and background parallax; verify fin continuity and the generated audio track.",
     "zh-CN":
       "银色锦鲤在平滑横移镜头中穿过发光水草，便于检查鱼体形状和背景视差；仍需复核鱼鳍连续性与生成音轨。",
     ja: "銀色の鯉が滑らかな横移動で光る水草を抜け、体形と背景視差を確認しやすい；ひれの連続性と生成音声は要確認。",

@@ -25,7 +25,7 @@ const copy: Record<MarketingLocale, Record<PhotoArtSlug, ArtCopy>> = {
     "photo-to-crayon": {
       title: "Photo to Crayon Drawing",
       description:
-        "Turn a photo into a light pastel crayon drawing with grainy lines, a few soft colors, and room to breathe. Upload your photo to apply the AI crayon effect. No prompt needed.",
+        "Turn a photo into a light pastel crayon drawing with grainy lines, a few soft colors, and plenty of blank paper. Upload your photo to apply the AI crayon effect. No prompt needed.",
       seoDescription:
         "Turn a photo into a pastel crayon drawing with grainy lines, soft colors, and open paper. Upload a photo to apply the AI crayon effect. No prompt needed.",
       difference: [

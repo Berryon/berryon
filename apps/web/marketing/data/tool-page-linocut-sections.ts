@@ -14,7 +14,7 @@ export const localizedLinocutSections: Record<MarketingLocale, ToolPageStandardS
       },
       {
         title: "A real transformation reference",
-        body: "Keep the uploaded subject visible so the finished linocut can be judged against an honest source image.",
+        body: "Keep the uploaded subject visible so the finished linocut can be compared with the original photo.",
       },
     ],
     steps: [

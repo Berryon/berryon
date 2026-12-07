@@ -149,7 +149,7 @@ export const designToolCopy: Record<
         title: "Swiss poster maker",
         eyebrow: "GRID / IMAGE / TYPE",
         description:
-          "Make a disciplined graphic poster from your image and words. Edit every line and choose a print-ready ratio.",
+          "Make a grid-based graphic poster from your image and words. Edit every line and choose a print-ready ratio.",
         seoTitle: "Free Swiss Poster Maker | Berryon",
         seoDescription:
           "Create a Swiss-inspired poster from your image and editable typography. Preview and download PNG locally for free.",
@@ -160,7 +160,7 @@ export const designToolCopy: Record<
         title: "Brutalist poster maker",
         eyebrow: "RAW FORM / LOUD TYPE",
         description:
-          "Build a bold poster with hard edges, a striking image and oversized typography. Your words stay editable until export.",
+          "Build a bold poster with hard edges, your image and oversized typography. Your words stay editable until export.",
         seoTitle: "Free Brutalist Poster Maker | Berryon",
         seoDescription:
           "Create a brutalist poster with your own image, headline and details. Export PNG in your browser for free.",

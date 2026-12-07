@@ -2,7 +2,7 @@ import type { MarketingLocale } from "../lib/i18n";
 
 export const designCollectionCopy = {
   en: {
-    title: "Find your look. Make it yours.",
+    title: "Pick a style and apply it to your photo.",
     relatedTitle: "Try another style",
     body: "Turn your photos into character art, printed pixels, editorial posters or a dreamlike scene.",
     local: "Free · in your browser",

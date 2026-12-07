@@ -60,7 +60,7 @@ const defaultSections: ToolPageStandardSections = {
   ],
   limits: [
     {
-      title: "First result only",
+      title: "Further edits happen in the canvas",
       body: "The tool page is optimized for the first task result. Layered revision belongs in the canvas.",
     },
     {
@@ -211,7 +211,7 @@ const enSections: Record<string, ToolPageStandardSections> = {
     useCases: [
       {
         title: "Brief-led logo direction",
-        body: "Turn a brand name, category, audience, and tone into one concrete logo direction instead of a generic image.",
+        body: "Turn a brand name, category, audience, and tone into one concrete logo direction.",
       },
       {
         title: "Logo type exploration",
@@ -287,7 +287,7 @@ const enSections: Record<string, ToolPageStandardSections> = {
       },
       {
         title: "Visual reference only",
-        body: "The output is a visual reference sheet. It has no orthographic geometry or guaranteed alignment.",
+        body: "The output is a visual reference sheet. The views are not orthographic, and their alignment is not guaranteed.",
       },
       {
         title: "Original characters only",
@@ -351,7 +351,7 @@ const enSections: Record<string, ToolPageStandardSections> = {
       },
       {
         title: "A real transformation reference",
-        body: "Keep the uploaded subject visible so the finished poster can be judged against an honest source image.",
+        body: "Keep the uploaded subject visible so the finished poster can be compared with the original photo.",
       },
     ],
     steps: [
@@ -395,7 +395,7 @@ const enSections: Record<string, ToolPageStandardSections> = {
       },
       {
         title: "A real transformation reference",
-        body: "Keep the uploaded subject visible so the finished risograph can be judged against an honest source image.",
+        body: "Keep the uploaded subject visible so the finished risograph can be compared with the original photo.",
       },
     ],
     steps: [

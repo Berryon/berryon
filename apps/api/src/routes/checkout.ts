@@ -161,7 +161,7 @@ const checkoutRoute = new Hono()
   .post("/", zValidator("json", createCheckoutSchema), async (c) => {
     // Beta mode: disable purchases
     if (process.env.BETA_MODE === "true") {
-      return errors.badRequest(c, "Purchases are disabled during beta. Enjoy your free credits!");
+      return errors.badRequest(c, "Purchases are disabled during beta. Use your free credits.");
     }
 
     if (!process.env.STRIPE_SECRET_KEY) {
