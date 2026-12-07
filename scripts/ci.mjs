@@ -137,9 +137,6 @@ export function classifyChanges(files, workspace = discoverWorkspace()) {
           .map(([name]) => name),
       );
       if (pkg.path === "apps/worker") depNames.add("@repo/api");
-      if (pkg.path === "apps/generation-runtime" && byPath.has("apps/media-processor")) {
-        depNames.add("@repo/media-processor");
-      }
       for (const selectedPath of affected) {
         const selectedPkg = byPath.get(selectedPath);
         if (selectedPkg && depNames.has(selectedPkg.name)) {
@@ -365,22 +362,6 @@ async function runStaticSlice(files, scope, workspace) {
             ]),
         ]);
       });
-    } else if (pkgPath === "apps/media-processor") {
-      fastTasks.push(() =>
-        runParallel([
-          () => runCommand("media:tsc", ["--filter", pkg.name, "exec", "tsc", "--noEmit"]),
-          () =>
-            runCommand("media:tsc-container", [
-              "--filter",
-              pkg.name,
-              "exec",
-              "tsc",
-              "-p",
-              "tsconfig.container.json",
-              "--noEmit",
-            ]),
-        ]),
-      );
     } else {
       fastTasks.push(() =>
         runCommand(`${pkg.dir}:tsc`, ["--filter", pkg.name, "exec", "tsc", "--noEmit"]),
@@ -401,7 +382,6 @@ async function runStaticSlice(files, scope, workspace) {
   // Stage 2: Non-DB unit test suites (run after typechecks so latency-sensitive specs are not CPU-starved)
   const smallUnitTasks = [];
   let heavyUnitTask = null;
-  let mediaUnitTask = null;
 
   for (const pkgPath of scope.packages) {
     const pkg = byPath.get(pkgPath);
@@ -461,12 +441,10 @@ async function runStaticSlice(files, scope, workspace) {
         "--passWithNoTests",
       ]);
     };
-    if (pkgPath === "apps/media-processor") mediaUnitTask = runner;
-    else smallUnitTasks.push(runner);
+    smallUnitTasks.push(runner);
   }
 
   if (smallUnitTasks.length) await runParallel(smallUnitTasks);
-  if (mediaUnitTask) await mediaUnitTask();
   if (heavyUnitTask) await heavyUnitTask();
 }
 

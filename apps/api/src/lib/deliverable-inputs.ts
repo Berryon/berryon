@@ -121,7 +121,7 @@ export async function shapeDeliverableText(recipe: DeliverableRender, fields?: s
       );
     }
   }
-  async function shape(value: string, size = bodySize) {
+  async function shape(value: string, size = bodySize, weight = "bold") {
     const spacing = Math.round(size * 0.18);
     const maxLines = lineBudget(size);
     if (value.length * size * size * 1.18 > 16_777_216) return;
@@ -129,7 +129,7 @@ export async function shapeDeliverableText(recipe: DeliverableRender, fields?: s
       return;
     const escaped = value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const options = {
-      text: `<span foreground="#151515" weight="bold">${escaped}</span>`,
+      text: `<span foreground="#151515" weight="${weight}">${escaped}</span>`,
       font: `${family} ${size}`,
       fontfile: file,
       width: safeWidth,
@@ -155,6 +155,33 @@ export async function shapeDeliverableText(recipe: DeliverableRender, fields?: s
   if (text.trim()) {
     // Keep the admission floor shared with quote validation. Short display copy can use
     // a larger face, while previously fitting multi-line copy keeps its measured fit.
+    if (format === "poster" && recipe.revision === "2" && recipe.text.length === 2) {
+      const date = await shape(recipe.text[1]!, Math.round(bodySize * 0.75), "normal");
+      const gap = Math.round(bodySize * 0.4);
+      if (date) {
+        for (const scale of [1.8, 1.4, 1]) {
+          const title = await shape(recipe.text[0]!, Math.round(bodySize * scale));
+          if (!title) continue;
+          const inkHeight = title.inkHeight + gap + date.inkHeight;
+          if (inkHeight > safeHeight) continue;
+          const inkWidth = Math.max(title.inkWidth, date.inkWidth);
+          const image = sharp({
+            create: { width: inkWidth, height: inkHeight, channels: 4, background: "#00000000" },
+          }).composite([
+            { input: await title.image.png().toBuffer(), left: 0, top: 0 },
+            { input: await date.image.png().toBuffer(), left: 0, top: title.inkHeight + gap },
+          ]);
+          return {
+            image,
+            inkWidth,
+            inkHeight,
+            left: Math.round(width * 0.08),
+            top: Math.round(height * 0.7),
+            sideBySide: false,
+          };
+        }
+      }
+    }
     const sizes =
       template === "carousel" ? [bodySize * 2, Math.round(bodySize * 1.5), bodySize] : [bodySize];
     for (const size of sizes) {

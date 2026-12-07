@@ -15,7 +15,7 @@ async function persistPreparedImage(buffer: Buffer, taskId: string, mimeType: st
   return result.url;
 }
 
-// Legacy canary tasks still execute here; Workflow uses media-processor.
+// Legacy canary tasks still execute here; Workflow calls /internal/media.
 export async function prepareInpaintInputs(imageData: string, maskData: string, taskId: string) {
   const [image, mask] = await Promise.all([
     resolveImageToBuffer(imageData),

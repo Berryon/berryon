@@ -16,6 +16,18 @@ ENV CI=true \
     NODE_COMPILE_CACHE=/tmp/node-compile-cache \
     UV_THREADPOOL_SIZE=16
 
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ffmpeg fontconfig fonts-dejavu-core fonts-noto-cjk \
+  && fc-cache -f \
+  && test -f /etc/fonts/fonts.conf \
+  && test -x /usr/bin/ffmpeg \
+  && test -x /usr/bin/ffprobe \
+  && rm -rf /var/lib/apt/lists/*
+
+# Pin system Fontconfig so pre-cached CJK/DejaVu fonts remain available for Pango layer rendering
+# even after deliverable-inputs.ts checks FONTCONFIG_FILE.
+ENV FONTCONFIG_FILE=/etc/fonts/fonts.conf
+
 RUN corepack enable && corepack prepare pnpm@12.5.1 --activate
 
 WORKDIR /app

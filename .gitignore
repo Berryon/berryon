@@ -74,7 +74,6 @@ berryon-*.json
 baryon-*.json
 .gstack/
 .wrangler/
-/apps/media-processor/.wrangler-real-r2-*.json
 .superpowers/
 apps/api/.local/
 

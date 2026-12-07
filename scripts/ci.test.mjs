@@ -60,13 +60,6 @@ const cloudWorkspace = {
       scripts: {},
       deps: { "@repo/generation-core": "workspace:*", "@repo/shared": "workspace:*" },
     },
-    {
-      path: "apps/media-processor",
-      dir: "media-processor",
-      name: "@repo/media-processor",
-      scripts: {},
-      deps: { "@repo/shared": "workspace:*" },
-    },
   ],
 };
 cloudWorkspace.byPath = new Map(cloudWorkspace.packages.map((p) => [p.path, p]));
@@ -109,7 +102,6 @@ test("shared package edit propagates to all workspace dependents", () => {
     "apps/web",
     "apps/worker",
     "apps/generation-runtime",
-    "apps/media-processor",
   ]);
 });
 
