@@ -24,12 +24,12 @@ export type PackProgress = ReturnType<typeof describeProgress>;
 export function progressMessage(pack: PackProgress) {
   const files = pack.slots.filter((slot) => slot.filename).length;
   return [
-    `${pack.title} — ${files} of ${pack.slots.length} files available.`,
+    `${pack.title}: ${files} of ${pack.slots.length} files available.`,
     ...pack.slots.map((slot) => {
       const file = slot.filename ? ` (${slot.filename})` : "";
       const fact =
         slot.filename && slot.composition === "campaign-source-and-type"
-          ? " — original artwork fitted proportionally, title and date typeset separately."
+          ? "; original artwork fitted proportionally, title and date typeset separately."
           : "";
       return `- ${slot.name} [${slot.slotKey}]: ${slot.state}${file}${fact}`;
     }),
