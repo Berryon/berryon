@@ -291,7 +291,7 @@ export const falNewImageProfiles: ModelProfile[] = [
         summary:
           "Text-to-image with FLUX.3 Image at 1K. Each request returns one image for 8 credits. The lead stills are Berryon outputs: a gallery wall, a stone-hall coat, a rain courtyard, and a woven chair. Only the gallery wall reads berryon.ai.",
         seoDescription:
-          "Text-to-image with FLUX.3 Image at 1K—one image per request for 8 credits. Explore real Berryon outputs and open the canvas for reference-guided edits.",
+          "Text-to-image with FLUX.3 Image at 1K, one image per request for 8 credits. Explore real Berryon outputs and open the canvas for reference-guided edits.",
         capabilities: [
           {
             title: "Campaign stills",

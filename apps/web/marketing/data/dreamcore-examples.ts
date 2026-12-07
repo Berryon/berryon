@@ -94,7 +94,7 @@ export const dreamcoreExamples: readonly DreamcoreExample[] = [
       },
       "zh-CN": {
         title: "装满云的泳池",
-        note: "滑梯和瓷砖保持原样，池子里盛的不是水，而是柔软的粉色云朵。",
+        note: "滑梯和瓷砖保持原样，池子里盛着柔软的粉色云朵，没有水。",
       },
       ja: {
         title: "雲で満たされたプール",
@@ -367,7 +367,7 @@ export function createDreamcoreVideoJsonLd(
     "@context": "https://schema.org",
     "@type": "VideoObject",
     name: video.title[locale],
-    description: `${video.title[locale]} — ${copy.spec}`,
+    description: `${video.title[locale]}: ${copy.spec}`,
     thumbnailUrl: assetUrl(video.poster),
     contentUrl: assetUrl(video.src),
     uploadDate: "2026-11-27",

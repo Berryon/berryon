@@ -33,7 +33,7 @@ const productPhotographyEn: ToolPageStandardSections = {
   limits: [
     {
       title: "Inspect fine print before publishing",
-      body: "Large brand names stay crisp, while very small ingredient lists or barcodes can blur or shift slightly—always verify before going live.",
+      body: "Large brand names stay crisp. Very small ingredient lists or barcodes can blur or shift slightly, so check them before going live.",
     },
     {
       title: "Keep the label unobstructed in the source",
@@ -113,7 +113,7 @@ const photoRestorationEn: ToolPageStandardSections = {
     },
     {
       title: "Keep the default restoration instruction",
-      body: "The built-in instruction targets physical wear, blur, and fade while locking faces and period clothing—edit it if you want to keep black-and-white tones.",
+      body: "The built-in instruction targets physical wear, blur, and fade while locking faces and period clothing. Edit it if you want to keep black-and-white tones.",
     },
     {
       title: "Inspect faces, download, or animate",
@@ -123,7 +123,7 @@ const photoRestorationEn: ToolPageStandardSections = {
   limits: [
     {
       title: "Missing facial regions are estimated",
-      body: "Surface creases and scratches clean up cleanly, but if a tear physically erased an eye or face, the reconstruction is an approximation.",
+      body: "Surface creases and scratches clear well, but if a tear physically erased an eye or face, the reconstruction is an approximation.",
     },
     {
       title: "Avoid glossy flash glare in phone captures",

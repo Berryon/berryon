@@ -32,8 +32,8 @@ const baldEn: ToolPageStandardSections = {
   ],
   limits: [
     {
-      title: "Creative edit, not a prediction",
-      body: "This is not a medical tool, a hair-loss forecast, or an identity verification. It is an illustrative image edit.",
+      title: "A creative edit",
+      body: "It gives no medical assessment, hair-loss forecast, or identity verification. It is an illustrative image edit.",
     },
     {
       title: "Head shape and shadows can shift",
@@ -77,8 +77,8 @@ const baldZh: ToolPageStandardSections = {
   ],
   limits: [
     {
-      title: "创意编辑，不是预测",
-      body: "这不是医疗工具、脱发预测或身份验证，只是一张示意性的图片编辑。",
+      title: "这是创意编辑",
+      body: "它不提供医疗判断、脱发预测或身份验证，只是一张示意性的图片编辑。",
     },
     {
       title: "头型和阴影会变化",
@@ -122,7 +122,7 @@ const buzzCutEn: ToolPageStandardSections = {
   ],
   limits: [
     {
-      title: "Not a barber-exact preview",
+      title: "Length is approximate",
       body: "The model interprets the length and style. It does not measure millimetres or guarantee the exact clipper guard a barber would use.",
     },
     {
@@ -167,7 +167,7 @@ const buzzCutZh: ToolPageStandardSections = {
   ],
   limits: [
     {
-      title: "不是理发店级精确预览",
+      title: "长度只是近似效果",
       body: "模型会理解长度和风格，但不会精确到毫米，也不能保证和某一把推剪限位梳完全一致。",
     },
     {
@@ -226,7 +226,7 @@ const hairColorEn: ToolPageStandardSections = {
   ],
   limits: [
     {
-      title: "Creative preview, not a dye simulation",
+      title: "The color preview is illustrative",
       body: "This is an illustrative image edit. It does not model a specific product, developer strength, or the way your hair will fade over weeks.",
     },
     {
@@ -271,7 +271,7 @@ const hairColorZh: ToolPageStandardSections = {
   ],
   limits: [
     {
-      title: "创意预览，不是染发模拟",
+      title: "发色预览仅作示意",
       body: "这是示意图编辑，不模拟具体染发产品、双氧浓度，也不预测几周后的褪色效果。",
     },
     {

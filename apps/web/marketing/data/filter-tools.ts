@@ -6,7 +6,7 @@ export const filterToolPages: MarketingToolPage[] = [
     route: "/bald-filter",
     title: "Bald Filter",
     description:
-      "Upload an adult portrait and preview a bald look while keeping the same person, outfit, framing, and background. This is a creative edit, not a hair-loss prediction.",
+      "Upload an adult portrait and preview a bald look while keeping the same person, outfit, framing, and background. It is a creative edit and does not predict hair loss.",
     heroMode: "reference-redraw",
     primaryKeyword: "bald filter",
     requiresReferenceImage: true,
@@ -16,7 +16,7 @@ export const filterToolPages: MarketingToolPage[] = [
       {
         question: "Can I see what I would look like bald without shaving?",
         answer:
-          "Yes. Upload a clear adult portrait and generate a bald edit. It is a creative preview, not a photograph of a real shave or a prediction of future hair loss.",
+          "Yes. Upload a clear adult portrait and generate a bald edit. It is a creative preview. It does not show a real shave or predict future hair loss.",
       },
       {
         question: "Will the edit keep my face, outfit, and background?",
@@ -41,7 +41,7 @@ export const filterToolPages: MarketingToolPage[] = [
       {
         question: "Is this a medical or hair-loss prediction tool?",
         answer:
-          "No. It is an illustrative image edit, not a medical assessment, a hair-loss forecast, or an identity verification.",
+          "No. It is an illustrative image edit and gives no medical assessment, hair-loss forecast, or identity verification.",
       },
     ],
     seo: {
@@ -56,7 +56,7 @@ export const filterToolPages: MarketingToolPage[] = [
     route: "/buzz-cut-filter",
     title: "Buzz Cut Filter",
     description:
-      "Upload an adult portrait and preview a short buzz cut while keeping the same person, outfit, framing, and background. This is a creative edit, not a barber-exact preview.",
+      "Upload an adult portrait and preview a short buzz cut while keeping the same person, outfit, framing, and background. It is a creative edit and will not match a barber's cut exactly.",
     heroMode: "reference-redraw",
     primaryKeyword: "buzz cut filter",
     requiresReferenceImage: true,
@@ -66,7 +66,7 @@ export const filterToolPages: MarketingToolPage[] = [
       {
         question: "Can I preview a buzz cut before cutting my hair?",
         answer:
-          "Yes. Upload a clear adult portrait and generate a short-crop edit. It is a creative preview, not a photograph of a real haircut.",
+          "Yes. Upload a clear adult portrait and generate a short-crop edit. It is a creative preview and does not show a real haircut.",
       },
       {
         question: "Can I choose the length or fade?",
@@ -106,7 +106,7 @@ export const filterToolPages: MarketingToolPage[] = [
     route: "/ai-hair-color-changer",
     title: "AI Hair Color Changer",
     description:
-      "Upload an adult portrait and preview a new hair color while keeping the same person, haircut, outfit, framing, and background. This is a creative preview, not a dye or salon simulation.",
+      "Upload an adult portrait and preview a new hair color while keeping the same person, haircut, outfit, framing, and background. It is a creative preview and does not simulate dye or a salon result.",
     heroMode: "reference-redraw",
     primaryKeyword: "ai hair color changer",
     requiresReferenceImage: true,
@@ -116,7 +116,7 @@ export const filterToolPages: MarketingToolPage[] = [
       {
         question: "Can I see a new hair color without dyeing my hair?",
         answer:
-          "Yes. Upload a clear adult portrait and generate an edit where only the hair color changes. It is a creative preview, not a photograph of a real dye job and not a prediction of how a specific product will look.",
+          "Yes. Upload a clear adult portrait and generate an edit where only the hair color changes. It is a creative preview. It does not show a real dye job or predict how a specific product will look.",
       },
       {
         question: "Will my face, haircut, and background stay the same?",

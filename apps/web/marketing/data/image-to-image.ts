@@ -53,7 +53,7 @@ const enCopy: ImageToImageCopy = {
   seoDescription:
     "Start from one photo instead of a blank prompt. Compare Berryon's image-to-image workflows: product photography, old photo restoration, portrait filters, print styles, and multi-reference models.",
   eyebrow: "IMAGE TO IMAGE AI · WORKFLOW HUB",
-  title: "Image to Image AI, organized by the job you need done",
+  title: "Image to Image AI, grouped by task",
   lead: "Upload one source photo and choose the right path: keep a product or face locked while changing lighting and scene, restore damaged prints, restyle into woodcut or silkscreen, or run multi-round edits on an infinite canvas.",
   primaryCta: "Open the canvas",
   secondaryCta: "Browse all tools",
@@ -116,7 +116,7 @@ const enCopy: ImageToImageCopy = {
         {
           href: "/animate-old-photos",
           label: "Animate Old Photos",
-          body: "Pair restoration with subtle 4-second vertical motion to bring a cherished family print to life.",
+          body: "Pair restoration with subtle 4-second vertical motion to animate a family print.",
           afterSrc: "/animate-old-photos/mother-blink-poster.webp",
         },
         {
@@ -149,7 +149,7 @@ const enCopy: ImageToImageCopy = {
       id: "craft-print-styles",
       eyebrow: "03 · PRINTMAKING & GRAPHIC STYLES",
       title: "Restyle one photo into a tactile print or editorial medium",
-      body: "Each tool applies a dedicated server-tuned prompt so you get authentic ink, paper grain, and silhouette clarity without prompt engineering.",
+      body: "Each tool applies a dedicated server-tuned prompt so you get ink, paper grain, and silhouette clarity without writing a prompt.",
       items: [
         {
           href: "/ai-woodcut-generator",
@@ -185,7 +185,7 @@ const enCopy: ImageToImageCopy = {
         {
           href: "/ai-risograph-generator",
           label: "AI Risograph Generator",
-          body: "Translucent fluorescent spot inks, stochastic grain, and authentic 1–2 mm registration shift.",
+          body: "Translucent fluorescent spot inks, stochastic grain, and a 1–2 mm registration shift.",
         },
         {
           href: "/ai-stipple-generator",
@@ -203,7 +203,7 @@ const enCopy: ImageToImageCopy = {
       id: "models-and-consistency",
       eyebrow: "04 · MULTI-REFERENCE MODELS & CHARACTER CONSISTENCY",
       title: "Run multi-round edits and keep characters locked across scenes",
-      body: "When one-click presets are not enough, route directly to a frontier image-to-image model or build a reusable character sheet on the canvas.",
+      body: "When one-click presets are not enough, go straight to an image-to-image model or build a reusable character sheet on the canvas.",
       items: [
         {
           href: "/seedream-5-5",
@@ -295,7 +295,7 @@ const enCopy: ImageToImageCopy = {
     {
       question: "Do I need to write long prompts for every image-to-image tool?",
       answer:
-        "No. Dedicated Berryon tools—such as Woodcut, Silkscreen, Cyanotype, Dreamcore, Bald Filter, and Photo Restoration—use tuned internal instructions so you only upload a photo and click generate. Model pages and the canvas give you full prompt control when you want it.",
+        "No. Dedicated Berryon tools such as Woodcut, Silkscreen, Cyanotype, Dreamcore, Bald Filter, and Photo Restoration use tuned internal instructions, so you upload a photo and click generate. Model pages and the canvas give you full prompt control when you want it.",
     },
   ],
 };
@@ -368,7 +368,7 @@ const zhCopy: ImageToImageCopy = {
         {
           href: "/animate-old-photos",
           label: "老照片动起来",
-          body: "修复完成后接上 4 秒轻微动态（眨眼、浅笑），让珍贵家庭旧照鲜活起来。",
+          body: "修复完成后接上 4 秒轻微动态（眨眼、浅笑），让家庭旧照动起来。",
           afterSrc: "/animate-old-photos/mother-blink-poster.webp",
         },
         {
@@ -454,7 +454,7 @@ const zhCopy: ImageToImageCopy = {
     {
       id: "models-and-consistency",
       eyebrow: "04 · 多参考图模型与角色一致性",
-      title: "需要更高自由度时，直接调用前沿图生图模型",
+      title: "需要更高自由度时，直接选图生图模型",
       body: "在独立模型页或 Berryon 无限画布中自由控制提示词、多张参考图和版本对比。",
       items: [
         {

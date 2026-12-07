@@ -138,7 +138,7 @@ export const designToolCopy: Record<
         title: "Image dithering",
         eyebrow: "PIXELS WITH INTENT",
         description:
-          "Give your image a precise two-tone print texture with ordered or Floyd–Steinberg dithering. Keep the subject; change the surface.",
+          "Give your image a two-tone print texture with ordered or Floyd–Steinberg dithering. The subject stays recognizable.",
         seoTitle: "Free Image Dithering Tool | Berryon",
         seoDescription:
           "Dither images locally with ordered or Floyd–Steinberg methods and three palettes. Preview and download PNG for free.",

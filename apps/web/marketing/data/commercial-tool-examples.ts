@@ -153,7 +153,7 @@ const productPhotographyExamples: Record<MarketingLocale, ToolPageExampleSection
 const photoRestorationExamples: Record<MarketingLocale, ToolPageExampleSection> = {
   en: {
     eyebrow: "PHOTO RESTORATION PROOFS",
-    title: "Creases, scratches, and color fade cleaned—faces preserved.",
+    title: "Creases, scratches, and color fade removed, faces kept.",
     body: "Real before-and-after restoration runs using this page's prompt. Compare facial identity, clothing folds, and natural grain closely before printing or animating.",
     beforeLabel: "DAMAGED SCAN",
     afterLabel: "RESTORED PHOTO",

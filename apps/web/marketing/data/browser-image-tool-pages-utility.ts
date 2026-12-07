@@ -241,7 +241,7 @@ export const utilityBrowserImageToolPages: readonly BrowserImageToolPage[] = [
     seo: {
       title: "Sprite Sheet Maker | Free Online PNG Atlas + JSON",
       description:
-        "Pack PNG, JPG, or WebP frames into a PNG atlas and JSON. Free online sprite sheet maker — local in your browser, no upload and no credits.",
+        "Pack PNG, JPG, or WebP frames into a PNG atlas and JSON. Free online sprite sheet maker that runs in your browser, with no upload and no credits.",
     },
     inputHint: "Choose two or more PNG, JPG, or WebP frames. Their order is the animation order.",
     primaryAction: "Build sprite sheet",
@@ -269,7 +269,7 @@ export const utilityBrowserImageToolPages: readonly BrowserImageToolPage[] = [
       {
         question: "Is this sprite sheet maker free and online?",
         answer:
-          "Yes. Open the page and pack frames in your browser. No account, no credits, and no file upload.",
+          "Yes. Open the page and pack frames in your browser. It needs no account, credits, or file upload.",
       },
       {
         question: "Do my frames stay on this device?",
@@ -299,12 +299,12 @@ export const utilityBrowserImageToolPages: readonly BrowserImageToolPage[] = [
       {
         question: "Will Phaser, Unity, or Godot load the JSON as a preset?",
         answer:
-          "No. The JSON is a frame-coordinate list, not an engine preset. Phaser 3 can load a uniform PNG using frame width, height, and spacing. Adapt the rectangles if another engine wants its own atlas format.",
+          "No. The JSON lists frame coordinates and is not an engine preset. Phaser 3 can load a uniform PNG using frame width, height, and spacing. Adapt the rectangles if another engine wants its own atlas format.",
       },
       {
         question: "What if the frames differ in size, or I only have a GIF?",
         answer:
-          "Different sizes are centered in a cell matching the largest frame. GIF is not supported — export those frames as PNG, JPG, or WebP first.",
+          "Different sizes are centered in a cell matching the largest frame. GIF is not supported. Export those frames as PNG, JPG, or WebP first.",
       },
     ],
     related: ["batch-image-cropper", "image-resizer", "split-image"],

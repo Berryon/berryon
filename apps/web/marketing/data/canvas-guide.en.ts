@@ -69,7 +69,7 @@ export const canvasGuideEn = {
   },
   hero: {
     eyebrow: "Berryon · Agent canvas guide",
-    title: "Brief once. Build the whole visual system.",
+    title: "Build a visual system from one brief.",
     lead: "We created KIRO, a fictional sparkling yuzu tea brand, to show the real workflow: give Berryon Agent one brief, compare directions, refine the strongest idea, and adapt it for delivery without leaving the canvas.",
     primaryImage: agentWorkflow,
   },
@@ -78,7 +78,7 @@ export const canvasGuideEn = {
       id: "generate",
       number: "01",
       eyebrow: "Brief the Agent",
-      title: "Start with the brand, not a blank prompt.",
+      title: "Start from the brand brief.",
       lead: "The brief defined KIRO as a crisp, modern yuzu drink with bold cobalt typography. Berryon Agent turned that direction into two distinct product visuals we could judge side by side.",
       useCase:
         "Use this when you know the product and audience, but still need to discover the right visual direction.",
@@ -101,7 +101,7 @@ export const canvasGuideEn = {
       id: "remix",
       number: "02",
       eyebrow: "Refine a direction",
-      title: "Keep the identity. Change the campaign mood.",
+      title: "Keep the identity and change the campaign mood.",
       lead: "The bright studio direction established the packaging. We kept the KIRO identity and pushed the campaign into a darker, electric-blue world with sharper contrast and nightlife energy.",
       useCase:
         "Use this when the product identity works, but the campaign needs a more specific mood or audience signal.",
@@ -143,8 +143,8 @@ export const canvasGuideEn = {
       id: "remove-background",
       number: "03",
       eyebrow: "Prepare an asset",
-      title: "Turn the approved product into something reusable.",
-      lead: "A campaign image is useful; an isolated product asset is flexible. Background removal returns the can with transparency so it can move into product pages, layouts, and future campaigns.",
+      title: "Make the approved product reusable.",
+      lead: "Background removal returns the can with transparency so it can move into product pages, layouts, and future campaigns.",
       useCase:
         "Use this when the subject needs to be placed into multiple layouts without rebuilding the product image.",
       location: "Select the product image and choose Remove Background from the canvas toolbar.",
@@ -229,7 +229,7 @@ export const canvasGuideEn = {
       number: "05",
       eyebrow: "Keep the system together",
       title: "Review every deliverable on one canvas.",
-      lead: "The useful result is not one isolated image. It is a connected set of directions, campaign assets, and reusable product material that the team can compare and continue from.",
+      lead: "The result is a connected set of directions, campaign assets, and reusable product material that the team can compare and continue from.",
       useCase:
         "Use the canvas as the visual source of truth when a campaign grows beyond a single image or format.",
       location: "Fit the canvas to review the full system, then continue from any selected asset.",
@@ -255,7 +255,7 @@ export const canvasGuideEn = {
   ],
   cta: {
     eyebrow: "Your brand, on canvas",
-    title: "Start with a brief. Leave with a visual system.",
+    title: "Turn a brief into a visual system.",
     label: "Open Berryon Canvas",
   },
 } as const satisfies CanvasGuide;

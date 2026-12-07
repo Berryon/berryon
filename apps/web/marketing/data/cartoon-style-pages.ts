@@ -67,7 +67,7 @@ export const cartoonStylePages = [
           "Turn a photo into a hand-drawn anime film still while keeping the person, pose, outfit, and scene recognizable. No prompt required.",
         badge: "Photo to anime",
         title: "Image to anime",
-        body: "Upload one portrait and redraw it as a hand-drawn anime film frame—keeping the person, pose, clothing, and setting intact without writing a prompt.",
+        body: "Upload one portrait and redraw it as a hand-drawn anime film frame. The person, pose, clothing, and setting stay intact, and you write no prompt.",
         runnerTitle: "Turn an image into anime",
         runnerBody: "Upload one photo. Berryon applies the anime direction automatically.",
         primaryKeyword: "image to anime",
@@ -78,7 +78,7 @@ export const cartoonStylePages = [
         afterLabel: "ANIME",
         styleRuleBody:
           "Clean linework, cinematic color, believable adult proportions, and recognizable identity.",
-        resultBody: "A finished anime portrait rather than a generic cartoon filter.",
+        resultBody: "A finished anime portrait that reads as a film frame.",
         examplesTitle: "One anime direction, different people and scenes.",
         examplesBody:
           "Studio portraits, street photos, and movement all keep their original composition while receiving the same coherent anime treatment.",
@@ -112,7 +112,7 @@ export const cartoonStylePages = [
         examples: [
           {
             title: "Iceland travel",
-            note: "The orange dress, wind and mountain slope become an animated travel scene.",
+            note: "Berryon redraws the orange dress, wind, and mountain slope as an animated travel scene.",
           },
           {
             title: "City walk",
@@ -120,7 +120,7 @@ export const cartoonStylePages = [
           },
           {
             title: "Running motion",
-            note: "The low angle and stride remain intact instead of becoming a static avatar.",
+            note: "The low angle and stride remain intact.",
           },
         ],
         finalTitle: "Make one photo feel like a finished anime frame.",
@@ -133,7 +133,7 @@ export const cartoonStylePages = [
           "图片转动漫与照片转动漫 AI 工具：上传一张人像或风景照片，保留原人物五官、姿势、服装与场景辨识度，自动应用清透线稿与电影感配色，无需填写提示词。",
         badge: "照片转动漫",
         title: "图片转动漫",
-        body: "上传一张照片，重绘成电影质感的手绘动漫画面——保留人物五官、姿态、穿搭与原场景，不用自己写提示词。",
+        body: "上传一张照片，重绘成电影质感的手绘动漫画面，保留人物五官、姿态、穿搭与原场景，不用自己写提示词。",
         runnerTitle: "把图片转成动漫",
         runnerBody: "上传一张照片，Berryon 会自动应用动漫风格。",
         primaryKeyword: "图片转动漫",
@@ -143,7 +143,7 @@ export const cartoonStylePages = [
         beforeLabel: "原图",
         afterLabel: "动漫",
         styleRuleBody: "清晰线稿、电影感色彩、自然的成人比例，以及可辨认的人物特征。",
-        resultBody: "得到一张完整动漫人像，而不是套上普通卡通滤镜。",
+        resultBody: "得到一张完整的动漫人像。",
         examplesTitle: "同一种动漫语言，不同的人和场景。",
         examplesBody: "旅行、街头和运动照片都保留原构图，再统一转成成熟、连贯的动漫画面。",
         steps: [
@@ -168,7 +168,7 @@ export const cartoonStylePages = [
         examples: [
           { title: "冰岛旅行", note: "橙色裙摆、风和山坡，一起变成动漫电影里的旅行瞬间。" },
           { title: "城市街拍", note: "街景、姿态和蓝色外套都保留在电影感画面里。" },
-          { title: "跑步动态", note: "仰视角和跨步动作仍然成立，不会变成静态头像。" },
+          { title: "跑步动态", note: "仰视角和跨步动作原样保留。" },
         ],
         finalTitle: "把一张照片做成完整的动漫画面。",
         finalBody: "上传人像，在这里生成，然后到 Berryon 画布里继续编辑结果。",
@@ -189,7 +189,7 @@ export const cartoonStylePages = [
         beforeLabel: "写真",
         afterLabel: "アニメ",
         styleRuleBody: "明快な線、映画的な色、自然な大人の比率、識別できる人物像。",
-        resultBody: "単純なフィルターではなく、完成したアニメの一場面に仕上げます。",
+        resultBody: "完成したアニメの一場面に仕上げます。",
         examplesTitle: "同じ表現で、異なる人物と場面を。",
         examplesBody: "旅先、街、ランニングの構図を保ちながら、統一したアニメ表現へ変換します。",
         steps: [
@@ -232,7 +232,7 @@ export const cartoonStylePages = [
         beforeLabel: "사진",
         afterLabel: "애니메이션",
         styleRuleBody: "깔끔한 선, 영화 같은 색감, 자연스러운 성인 비율과 알아볼 수 있는 인물.",
-        resultBody: "흔한 카툰 필터가 아닌 완성된 애니메이션 장면을 만듭니다.",
+        resultBody: "완성된 애니메이션 장면을 만듭니다.",
         examplesTitle: "하나의 스타일, 서로 다른 인물과 장면.",
         examplesBody: "여행, 거리, 러닝 사진의 구도를 유지하며 같은 애니메이션 언어로 바꿉니다.",
         steps: [
@@ -297,7 +297,7 @@ export const cartoonStylePages = [
         afterLabel: "COMIC",
         styleRuleBody:
           "Bold hand-inked contours, controlled halftone, paper grain, and mature proportions.",
-        resultBody: "A composed graphic-novel frame, not an anime look or a sticker effect.",
+        resultBody: "A composed graphic-novel frame.",
         examplesTitle: "Comic art that responds to the original scene.",
         examplesBody:
           "Street, editorial, and café portraits keep their distinct composition while sharing one clear Western comic language.",
@@ -321,7 +321,7 @@ export const cartoonStylePages = [
           ],
           [
             "Is this an anime filter?",
-            "No. This page targets Western comic and graphic-novel language rather than anime.",
+            "No. This page targets Western comic and graphic-novel art.",
           ],
           [
             "Do I need to write a comic prompt?",
@@ -331,7 +331,7 @@ export const cartoonStylePages = [
         examples: [
           {
             title: "Skate park motion",
-            note: "A skate park trick becomes a graphic-novel frame with inked edges and halftone.",
+            note: "A skate park trick is redrawn as a graphic-novel frame with inked edges and halftone.",
           },
           {
             title: "Editorial fashion",
@@ -339,7 +339,7 @@ export const cartoonStylePages = [
           },
           {
             title: "Café portrait",
-            note: "Warm wood and a quiet pose become a contemporary graphic-novel frame.",
+            note: "Warm wood and a quiet pose are redrawn as a contemporary graphic-novel frame.",
           },
         ],
         finalTitle: "Turn one portrait into a real comic panel.",
@@ -362,7 +362,7 @@ export const cartoonStylePages = [
         beforeLabel: "原图",
         afterLabel: "漫画",
         styleRuleBody: "手绘粗细墨线、克制网点、纸张颗粒，以及自然的成人比例。",
-        resultBody: "得到完整的图像小说画面，而不是动漫风或贴纸滤镜。",
+        resultBody: "得到完整的图像小说画面。",
         examplesTitle: "漫画风格也应该回应原来的场景。",
         examplesBody: "街头、时装和咖啡馆人像各自保留构图，同时共享清晰的欧美漫画语言。",
         steps: [
@@ -372,7 +372,7 @@ export const cartoonStylePages = [
         ],
         faqs: [
           ["什么是 AI 漫画滤镜？", "它会用漫画墨线、半色调阴影、纸张纹理和有限印刷色重绘照片。"],
-          ["这是动漫滤镜吗？", "不是。这个页面明确针对欧美漫画和图像小说，而不是日系动漫。"],
+          ["这是动漫滤镜吗？", "不是。这个页面的风格是欧美漫画和图像小说。"],
           ["需要自己写漫画提示词吗？", "不需要，上传一张照片即可自动应用固定风格。"],
         ],
         examples: [
@@ -399,7 +399,7 @@ export const cartoonStylePages = [
         beforeLabel: "写真",
         afterLabel: "コミック",
         styleRuleBody: "手描きの太い線、ハーフトーン、紙の粒子、自然な大人の比率。",
-        resultBody: "アニメやステッカーではなく、構成されたグラフィックノベルの一場面。",
+        resultBody: "構成されたグラフィックノベルの一場面。",
         examplesTitle: "元の場面を活かすコミック表現。",
         examplesBody:
           "街、ファッション、カフェの構図を保ちながら、一貫した欧米コミック表現にします。",
@@ -437,7 +437,7 @@ export const cartoonStylePages = [
         beforeLabel: "사진",
         afterLabel: "코믹",
         styleRuleBody: "손으로 그린 듯한 선, 절제된 하프톤, 종이 질감과 자연스러운 성인 비율.",
-        resultBody: "애니메이션이나 스티커 효과가 아닌 완성된 그래픽 노블 장면.",
+        resultBody: "완성된 그래픽 노블 장면.",
         examplesTitle: "원래 장면에 반응하는 코믹 아트.",
         examplesBody: "거리, 패션, 카페 인물의 구도를 유지하며 하나의 서양 코믹 언어로 바꿉니다.",
         steps: [
@@ -488,7 +488,7 @@ export const cartoonStylePages = [
           "Turn a portrait into a tactile stop-motion clay scene with matte modeling texture and handmade miniature details.",
         badge: "AI claymation filter",
         title: "Turn a Photo into Claymation",
-        body: "Upload a person, pet, or still life and rebuild it as an unmistakably handmade stop-motion clay scene: chunky forms, sculpted seams, fingerprints, and miniature lighting. No prompt writing.",
+        body: "Upload a person, pet, or still life and rebuild it as a handmade stop-motion clay scene: chunky forms, sculpted seams, fingerprints, and miniature lighting. No prompt writing.",
         runnerTitle: "Create your clay scene",
         runnerBody: "Upload one photo. Berryon applies the handmade clay direction automatically.",
         primaryKeyword: "AI claymation filter",
@@ -499,10 +499,10 @@ export const cartoonStylePages = [
         afterLabel: "CLAY",
         styleRuleBody:
           "Matte modeling clay, visible sculpting marks, miniature lighting, and mature proportions.",
-        resultBody: "A tactile stop-motion scene rather than glossy 3D plastic or a toy filter.",
+        resultBody: "A tactile stop-motion scene in matte clay.",
         examplesTitle: "People, pets, and flowers all work in clay.",
         examplesBody:
-          "A meadow lamb, a family dog, and a flower arrangement become small handcrafted worlds while preserving their original subject and composition.",
+          "A meadow lamb, a family dog, and a flower arrangement are rebuilt as small handcrafted worlds that keep their original subject and composition.",
         steps: [
           [
             "1",
@@ -529,15 +529,15 @@ export const cartoonStylePages = [
         examples: [
           {
             title: "Lamb in the meadow",
-            note: "Wool and grass become individually sculpted pieces of matte clay.",
+            note: "Wool and grass are rebuilt as individually sculpted pieces of matte clay.",
           },
           {
             title: "Family pet",
-            note: "Rolled clay fur and simplified paws turn the dog into a stop-motion puppet.",
+            note: "Rolled clay fur and simplified paws make the dog a stop-motion puppet.",
           },
           {
             title: "Flower arrangement",
-            note: "Pressed petals and lumpy stems make the still life unmistakably handmade.",
+            note: "Pressed petals and lumpy stems give the still life a handmade look.",
           },
         ],
         finalTitle: "Build a tiny clay world from one photo.",
@@ -560,9 +560,9 @@ export const cartoonStylePages = [
         beforeLabel: "原图",
         afterLabel: "黏土",
         styleRuleBody: "哑光黏土、可见塑形痕迹、微缩布光，以及自然的成人比例。",
-        resultBody: "得到有触感的定格动画场景，而不是油亮 3D 塑料或玩具滤镜。",
+        resultBody: "得到有触感的哑光黏土定格动画场景。",
         examplesTitle: "动物、宠物和花卉都可以变成黏土。",
-        examplesBody: "草地小羊、家养宠物和花艺静物都会变成小型手工世界，同时保留原主体与构图。",
+        examplesBody: "草地小羊、家养宠物和花艺静物会被重建成小型手工世界，同时保留原主体与构图。",
         steps: [
           ["1", "选择容易识别的照片", "脸、服装和轮廓清楚时，黏土转化更稳定。"],
           ["2", "上传照片", "手工材质方向已经固定。"],
@@ -597,7 +597,7 @@ export const cartoonStylePages = [
         beforeLabel: "写真",
         afterLabel: "クレイ",
         styleRuleBody: "マットな粘土、造形跡、ミニチュア照明、自然な大人の比率。",
-        resultBody: "光沢のある3Dではなく、触感のあるストップモーションの一場面。",
+        resultBody: "触感のあるストップモーションの一場面。",
         examplesTitle: "人物も、ペットも、花もクレイに。",
         examplesBody: "草原の子羊、犬、花の静物を、元の構図を保った小さな手作り世界へ変換します。",
         steps: [
@@ -640,7 +640,7 @@ export const cartoonStylePages = [
         beforeLabel: "사진",
         afterLabel: "클레이",
         styleRuleBody: "무광 점토, 보이는 조형 자국, 미니어처 조명과 자연스러운 성인 비율.",
-        resultBody: "반짝이는 3D 장난감이 아닌 촉감 있는 스톱모션 장면.",
+        resultBody: "촉감 있는 스톱모션 장면.",
         examplesTitle: "사람, 반려동물과 꽃도 모두 클레이로.",
         examplesBody:
           "풀밭의 아기 양, 반려견과 꽃 정물을 원래 구도를 살린 작은 수제 세계로 바꿉니다.",

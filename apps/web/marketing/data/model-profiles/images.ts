@@ -150,7 +150,7 @@ export const imageProfiles: ModelProfile[] = [
         summary:
           "Text-to-image with FLUX.2 Pro in 1K and 2K. The lead stills are Berryon outputs: night fashion, a court line, a charge plaza, and a dessert card, each showing berryon.ai.",
         seoDescription:
-          "Text-to-image with FLUX.2 Pro in 1K and 2K on Berryon. Explore real 16:9 outputs—night fashion, court line, charge plaza, dessert card—or edit in canvas.",
+          "Text-to-image with FLUX.2 Pro in 1K and 2K on Berryon. Explore real 16:9 outputs (night fashion, court line, charge plaza, dessert card) or edit in canvas.",
         capabilities: [
           { title: "16:9 stills", body: "The four lead images are 2048×1152 FLUX.2 Pro outputs." },
           { title: "1K or 2K", body: "This page generates from a text prompt at 1K or 2K." },
