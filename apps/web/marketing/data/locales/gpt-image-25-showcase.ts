@@ -23,7 +23,7 @@ const en = {
   editTry: "Try the editing inputs below",
   styleTitle: "The same brief, four visual languages.",
   styleBody:
-    "A scarlet ibis, a blue tidal pool and a crescent moon. Keep the subject in the brief and change the medium: photography, cut paper, clay or risograph. These are separate text-to-image generations, not filters applied to one photo.",
+    "A scarlet ibis, a blue tidal pool and a crescent moon. Keep the subject in the brief and change the medium: photography, cut paper, clay or risograph. Each one is a separate text-to-image generation.",
   typeTitle: "Give the words a place in the picture.",
   typeBody:
     "A fictional flower-market poster puts six requested lines into a clear hierarchy. The brief specifies the copy, palette, flower placement and spacing together. Inspect the actual lettering before adapting it for your own event.",
@@ -80,7 +80,7 @@ export const gpt25ShowcaseCopy = {
     editTry: "使用下方输入图尝试编辑",
     styleTitle: "同一段构思，四种视觉语言。",
     styleBody:
-      "朱鹮、蓝色水湾、一弯新月。保留文字中的主体，分别用摄影、剪纸、黏土和孔版印刷来表现。这是四次独立的文生图，不是在一张照片上叠加滤镜。",
+      "朱鹮、蓝色水湾、一弯新月。保留文字中的主体，分别用摄影、剪纸、黏土和孔版印刷来表现。这是四次独立的文生图。",
     typeTitle: "让文字在画面里有自己的位置。",
     typeBody:
       "一张虚构的夜间花市海报，把六行指定文字安排出清晰层级。提示词同时描述文案、配色、花卉位置和留白。可以直接查看成图中的字形，再改成你自己的活动信息。",
@@ -134,7 +134,7 @@ export const gpt25ShowcaseCopy = {
     editTry: "下の入力画像で編集を試す",
     styleTitle: "同じテーマを、4つの表現で。",
     styleBody:
-      "ショウジョウトキ、青い潮だまり、三日月。テーマはそのままに、写真、切り紙、粘土、リソグラフへ。1枚の写真へのフィルターではなく、それぞれ文章から生成した画像です。",
+      "ショウジョウトキ、青い潮だまり、三日月。テーマはそのままに、写真、切り紙、粘土、リソグラフへ。それぞれ文章から別々に生成した画像です。",
     typeTitle: "画像の中に、文字の居場所を。",
     typeBody:
       "架空の夜間フラワーマーケットのポスターに、指定した6行を明確な階層で配置。文言、配色、花の位置、余白をまとめて指示しています。実際の文字を確認して、自分のイベント向けに調整できます。",
@@ -188,7 +188,7 @@ export const gpt25ShowcaseCopy = {
     editTry: "아래 입력 이미지로 편집하기",
     styleTitle: "같은 구상, 네 가지 시각 언어.",
     styleBody:
-      "붉은 따오기, 푸른 물웅덩이, 초승달. 설명 속 주제를 유지하며 사진, 종이 공예, 클레이, 리소그래프로 표현했습니다. 한 사진에 필터를 적용한 것이 아니라 각각 글에서 생성한 이미지입니다.",
+      "붉은 따오기, 푸른 물웅덩이, 초승달. 설명 속 주제를 유지하며 사진, 종이 공예, 클레이, 리소그래프로 표현했습니다. 각각 글에서 따로 생성한 이미지입니다.",
     typeTitle: "그림 속에 글자의 자리를 만드세요.",
     typeBody:
       "가상의 야간 꽃시장 포스터에 지정한 여섯 줄을 명확한 위계로 배치했습니다. 문구, 색상, 꽃의 위치, 여백을 함께 지정합니다. 실제 글자를 확인하고 자신의 행사에 맞게 수정하세요.",

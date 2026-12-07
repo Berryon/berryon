@@ -21,7 +21,7 @@ export const componentCopy = {
     },
     faq: {
       eyebrow: "FAQ",
-      title: "Answers for shipping creative work with confidence.",
+      title: "Answers on credits, outputs, and privacy.",
       body: "Clear notes on credits, outputs, privacy, and generation fit before your team opens the canvas.",
       chips: [
         "Transparent credit usage",
@@ -87,7 +87,7 @@ export const componentCopy = {
       secondsVideo: "s video",
       bestFor: "BEST FOR",
       practicalNotes: "PRACTICAL NOTES",
-      practicalNotesTitle: "What is actually useful about this model.",
+      practicalNotesTitle: "What is useful about this model.",
       limits: "LIMITS",
       limitsTitle: "Where the model needs review or a different tool.",
       verifiedExamples: "GENERATED EXAMPLES",
@@ -300,7 +300,7 @@ export const componentCopy = {
     },
     faq: {
       eyebrow: "常见问题",
-      title: "带着信心交付创意工作的答案。",
+      title: "关于点数、输出和隐私的解答。",
       body: "在团队打开画布之前，先了解点数、输出、隐私和生成任务适配方式。",
       chips: ["点数用量透明", "面向生产的工作区流程", "为视觉迭代而建"],
     },
@@ -361,7 +361,7 @@ export const componentCopy = {
       secondsVideo: " 秒视频",
       bestFor: "适合场景",
       practicalNotes: "实用说明",
-      practicalNotesTitle: "这个模型真正有用的地方。",
+      practicalNotesTitle: "这个模型的实际用处。",
       limits: "限制",
       limitsTitle: "需要人工复查或换工具的场景。",
       verifiedExamples: "生成示例",

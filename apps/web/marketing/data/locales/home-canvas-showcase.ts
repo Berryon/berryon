@@ -106,7 +106,7 @@ export const homeCanvasShowcaseCopy: Record<MarketingLocale, HomeCanvasShowcaseL
       liveLabel: "Canvas Live",
       zoomLabel: "100%",
       composerPlaceholder:
-        "@MONO + @Reference — Compare 3 models, build on-model lookbook, split PNG layers",
+        "@MONO + @Reference: Compare 3 models, build on-model lookbook, split PNG layers",
       beats: [
         {
           id: "compare",
@@ -160,7 +160,7 @@ export const homeCanvasShowcaseCopy: Record<MarketingLocale, HomeCanvasShowcaseL
             "Built 6 transparent layers on board",
           ],
           agentReply:
-            "Split into 6 clean layers—select any bottle, jar, or surface to move or export individually.",
+            "Split into 6 clean layers. Select any bottle, jar, or surface to move or export it individually.",
         },
         {
           id: "remix",
@@ -317,7 +317,7 @@ export const homeCanvasShowcaseCopy: Record<MarketingLocale, HomeCanvasShowcaseL
     finaleHeader: {
       eyebrow: "Live Infinite Board",
       title: "Every draft, lookbook, and PNG layer stays live on one board.",
-      body: "Drag any card below to explore a full MONO visual design board—from prototype and reference swatches to multi-model picks, separated layers, and export-ready campaign visuals.",
+      body: "Drag any card below to explore a full MONO visual design board, from prototype and reference swatches to multi-model picks, separated layers, and export-ready campaign visuals.",
       deliverablesCluster: "Final Visual Deliverables",
       deliverablesTitle: "Campaign Pack · 3:2 & 4× Ready",
       deliverablesTag: "PNG / WebP",
@@ -337,7 +337,7 @@ export const homeCanvasShowcaseCopy: Record<MarketingLocale, HomeCanvasShowcaseL
       boardName: "MONO · 视觉设计画布",
       liveLabel: "画布实时演进",
       zoomLabel: "100%",
-      composerPlaceholder: "@MONO + @参考卡 — 三模型同屏比稿、真人 Lookbook、拆出透明 PNG 图层",
+      composerPlaceholder: "@MONO + @参考卡：三模型同屏比稿、真人 Lookbook、拆出透明 PNG 图层",
       beats: [
         {
           id: "compare",
@@ -370,7 +370,7 @@ export const homeCanvasShowcaseCopy: Record<MarketingLocale, HomeCanvasShowcaseL
         {
           id: "layers",
           step: "03",
-          label: "一键拆图层",
+          label: "拆图层",
           caption: "一张美妆静物拆出幕布、大理石、墨镜与三款护肤品",
           cursorTag: "分离透明层",
           statusPill: "6 个独立图层",
@@ -405,7 +405,7 @@ export const homeCanvasShowcaseCopy: Record<MarketingLocale, HomeCanvasShowcaseL
     sectionEyebrow: "画布核心能力",
     sectionTitle: "六大图像设计流程，全部沉淀在一张画布。",
     sectionSubtitle:
-      "参考卡定调、跨模型同屏比稿、画布设计 Agent 延展套图、悬浮工具条直修与拆图层、再到去背景扩图与 4× 高清交付——全程围绕视觉出图展开。",
+      "参考卡定调、跨模型同屏比稿、画布设计 Agent 延展套图、悬浮工具条直修与拆图层、再到去背景扩图与 4× 高清交付。",
     rows: [
       {
         id: "direction",
@@ -449,7 +449,7 @@ export const homeCanvasShowcaseCopy: Record<MarketingLocale, HomeCanvasShowcaseL
       },
       {
         id: "layers",
-        eyebrow: "一键拆图层",
+        eyebrow: "拆图层",
         title: "一张美妆静物，拆成 6 个透明图层",
         body: "对复杂商业静物点一下「拆图层」，自动分离出红丝绒背景、抛光大理石台面、墨镜、两支滴管精华瓶与面霜罐，每个物体都能独立移动或导出。",
         cta: "体验图片拆图层",
@@ -461,7 +461,7 @@ export const homeCanvasShowcaseCopy: Record<MarketingLocale, HomeCanvasShowcaseL
         id: "refine",
         eyebrow: "交付精修工具条",
         title: "去背景、无损扩图、4× 高清修复一步到位",
-        body: "悬浮工具条内置高频后期能力：一键抠出干净透明主体、把 1:1 方图自然拉宽到 3:2 而不重绘主体，或者用 SeedVR2 4× 还原玻璃与纸张纹理。",
+        body: "悬浮工具条内置高频后期能力：抠出干净的透明主体、把 1:1 方图自然拉宽到 3:2 而不重绘主体，或者用 SeedVR2 4× 还原玻璃与纸张纹理。",
         cta: "试试 4× 高清修复",
         href: "/ai-image-upscaler",
         stageTitle: "精修工具条 · 三项实时演示",
@@ -533,7 +533,7 @@ export const homeCanvasShowcaseCopy: Record<MarketingLocale, HomeCanvasShowcaseL
     finaleHeader: {
       eyebrow: "可交互无限画布全景",
       title: "所有草稿、套图与透明图层，都沉淀在这张画布。",
-      body: "试着拖拽下方任意卡片，体验完整的 MONO 视觉设计画布——从样机参考、三模型比稿、真人 Lookbook、5 个透明分层到可直接交付的精修成图。",
+      body: "试着拖拽下方任意卡片，体验完整的 MONO 视觉设计画布：从样机参考、三模型比稿、真人 Lookbook、5 个透明分层到可直接交付的精修成图。",
       deliverablesCluster: "定稿视觉与多尺寸交付",
       deliverablesTitle: "商业定稿 · 4× 精修与透明交付包",
       deliverablesTag: "导出 PNG / WebP",
@@ -554,7 +554,7 @@ export const homeCanvasShowcaseCopy: Record<MarketingLocale, HomeCanvasShowcaseL
       liveLabel: "キャンバスライブ",
       zoomLabel: "100%",
       composerPlaceholder:
-        "@MONO + @リファレンス — 3モデル並列比較、ルックブック展開、透過PNGレイヤー分解",
+        "@MONO + @リファレンス：3モデル並列比較、ルックブック展開、透過PNGレイヤー分解",
       beats: [
         {
           id: "compare",
@@ -774,7 +774,7 @@ export const homeCanvasShowcaseCopy: Record<MarketingLocale, HomeCanvasShowcaseL
       boardName: "MONO · 비주얼 디자인 캔버스",
       liveLabel: "캔버스 라이브",
       zoomLabel: "100%",
-      composerPlaceholder: "@MONO + @레퍼런스 — 3모델 비교, 에이전트 룩북, 투명 PNG 레이어 분리",
+      composerPlaceholder: "@MONO + @레퍼런스: 3모델 비교, 에이전트 룩북, 투명 PNG 레이어 분리",
       beats: [
         {
           id: "compare",

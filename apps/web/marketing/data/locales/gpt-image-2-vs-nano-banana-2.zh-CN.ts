@@ -3,11 +3,11 @@ import type { GptImage2VsNanoBanana2Copy } from "./gpt-image-2-vs-nano-banana-2"
 export const zhGptImage2VsNanoBanana2Copy = {
   seoTitle: "GPT Image 2 vs 香蕉2 | Berryon",
   seoDescription:
-    "同一条提示词对比 GPT Image 2 和香蕉2：钛金属腕表、夜间展厅、雾中港口。两个模型都可以在 Berryon 画布上跑。不编 Elo，不排名次。",
+    "同一条提示词对比 GPT Image 2 和香蕉2：钛金属腕表、夜间展厅、雾中港口。两个模型都可以在 Berryon 画布上跑。不提供 Elo，也不排名次。",
   socialAlt: "GPT Image 2 和香蕉2并排的钛金属腕表成片，黑色玄武岩台面",
   h1: "GPT Image 2 vs 香蕉2",
   eyebrow: "模型对比",
-  lede: "同一条提示词，两张静帧。GPT Image 2 和香蕉2都可以在 Berryon 画布上跑。先看画面，再用你自己的 brief。这不是记分板。",
+  lede: "同一条提示词，两张静帧。GPT Image 2 和香蕉2都可以在 Berryon 画布上跑。先看画面，再用你自己的 brief。",
   modelGpt: "GPT Image 2",
   modelNano: "香蕉2",
   pairs: {
@@ -45,7 +45,7 @@ export const zhGptImage2VsNanoBanana2Copy = {
   primaryCta: "打开画布，两个模型都跑一次",
   secondaryGptCta: "阅读 GPT Image 2 使用笔记",
   secondaryNanoCta: "阅读香蕉2使用笔记",
-  tableEyebrow: "任务表，不是记分板",
+  tableEyebrow: "任务表",
   tableTitle: "任务对上了，再伸手去拿那个模型。",
   tableCaption: "按工作选，不打 1–10 分。不编延迟、Elo 或胜率。",
   tableHead: ["任务", "这时用 GPT Image 2", "这时用香蕉2"],
@@ -60,14 +60,14 @@ export const zhGptImage2VsNanoBanana2Copy = {
       "画布路由接受自定义宽高；营销试玩只露出常见比例。",
       "需要条幅、长条或非标准社媒裁切（1:8 / 8:1 等）。",
     ],
-    ["数量", "画布路由这个模型最多可要 4 张。", "登记路由每次请求一张——不要承诺批量。"],
+    ["数量", "画布路由这个模型最多可要 4 张。", "登记路由每次请求一张。不要承诺批量。"],
     [
       "下一步",
       "继续编辑、打磨信息图，或对留下的静帧做图层分离。",
       "用 Seedance 2.0 在同一块板上把静帧做成短运动测试。",
     ],
   ],
-  tableNote: "第三方测试是别人的提示词、别人的日期。当背景看，不要当成 Berryon 的分数。",
+  tableNote: "第三方测试是别人的提示词、别人的日期。只当背景参考。",
   sourcesEyebrow: "官方来源",
   sourcesTitle: "这份对比所依据的一手产品资料。",
   sourcesBody:
@@ -114,7 +114,7 @@ export const zhGptImage2VsNanoBanana2Copy = {
     { href: "/pricing", label: "点数与价格" },
   ],
   faqEyebrow: "GPT IMAGE 2 VS 香蕉2 常见问题",
-  faqTitle: "用来做任务判断，不是打分评测。",
+  faqTitle: "按任务挑模型的判断依据。",
   faqBody: "文字和版式，对速度和非常规裁切。没有星级评分。",
   faqs: [
     {
@@ -141,5 +141,5 @@ export const zhGptImage2VsNanoBanana2Copy = {
   closeEyebrow: "下一步",
   closeTitle: "同一条提示词，跑两个模型。",
   closeBody:
-    "让 brief 和两边的输出都留在画布上。然后继续改留下的那张，或交给 Seedance 2.0——公开页仍是 Seedance 2.0。",
+    "让 brief 和两边的输出都留在画布上。然后继续改留下的那张，或交给 Seedance 2.0。公开视频页仍是 Seedance 2.0。",
 } as const satisfies GptImage2VsNanoBanana2Copy;

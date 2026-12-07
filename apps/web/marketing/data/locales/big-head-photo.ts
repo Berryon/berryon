@@ -56,7 +56,7 @@ export const bigHeadPhotoCopy = {
       },
       {
         title: "A shareable joke that still looks real",
-        body: "The output keeps photographic skin, fabric and light, so it reads as a real photo instead of a cartoon avatar.",
+        body: "The output keeps photographic skin, fabric and light, so it reads as a real photo.",
       },
     ],
     limits: [
@@ -171,7 +171,7 @@ export const bigHeadPhotoCopy = {
       },
       {
         title: "看着像真的玩笑",
-        body: "结果保留真实皮肤、布料和光线，所以像一张照片，而不是卡通头像。",
+        body: "结果保留真实皮肤、布料和光线，所以看起来是一张真实的照片。",
       },
     ],
     limits: [
@@ -289,7 +289,7 @@ export const bigHeadPhotoCopy = {
       },
       {
         title: "本物に見える冗談",
-        body: "肌、布地、光は写真のままなので、キャラクターではなく一枚の写真に見えます。",
+        body: "肌、布地、光は写真のままなので、一枚の写真として見えます。",
       },
     ],
     limits: [
@@ -407,7 +407,7 @@ export const bigHeadPhotoCopy = {
       },
       {
         title: "진짜처럼 보이는 장난",
-        body: "피부, 옷감, 빛이 사진 그대로라 캐릭터가 아니라 한 장의 사진처럼 보입니다.",
+        body: "피부, 옷감, 빛이 사진 그대로라 한 장의 사진처럼 보입니다.",
       },
     ],
     limits: [

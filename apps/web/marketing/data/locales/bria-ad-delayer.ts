@@ -30,7 +30,7 @@ type BriaCopy = {
 
 export const briaAdDelayerCopy: Record<MarketingLocale, BriaCopy> = {
   en: {
-    seoTitle: "Bria AD Delayer — Separate Ad Images into Editable Layers | Berryon",
+    seoTitle: "Bria AD Delayer: Separate Ad Images into Editable Layers | Berryon",
     description:
       "Split a flattened ad into image, text, and design layers with Bria AD Delayer. Inspect layers, edit detected text, and reuse the result in Berryon.",
     eyebrow: "BRIA AD DELAYER · AD CREATIVE EDITING",
@@ -44,7 +44,7 @@ export const briaAdDelayerCopy: Record<MarketingLocale, BriaCopy> = {
       "For flattened ads: separate products, logos, backgrounds, detected text, and simple design shapes. Useful when the next edit is a headline or an offer.",
     seedreamSummary:
       "For scenes and general imagery: separate subjects, props, and reconstructed backgrounds into transparent image layers. Useful for recomposition and parallax.",
-    outputTitle: "An ad is more than a subject and a background.",
+    outputTitle: "An ad has image, text, and design layers.",
     outputs: [
       [
         "Image layers",
@@ -113,7 +113,7 @@ export const briaAdDelayerCopy: Record<MarketingLocale, BriaCopy> = {
     sources: "Model documentation",
   },
   "zh-CN": {
-    seoTitle: "Bria AD Delayer — 把广告图片拆成可编辑图层 | Berryon",
+    seoTitle: "Bria AD Delayer：把广告图片拆成可编辑图层 | Berryon",
     description:
       "用 Bria AD Delayer 把广告平图拆成图片、文字和设计元素图层。检查输出、修改识别出的文案，并在 Berryon 继续编辑。",
     eyebrow: "BRIA AD DELAYER · 广告素材编辑",
@@ -127,7 +127,7 @@ export const briaAdDelayerCopy: Record<MarketingLocale, BriaCopy> = {
       "适合广告平图：分离商品、标志、背景、识别出的文字和简单设计形状。下一步要改标题或优惠文案时，优先试它。",
     seedreamSummary:
       "适合场景和通用图片：把主体、道具和重建背景拆成独立图片层。适合重新构图、挪动物件和制作视差素材。",
-    outputTitle: "广告里不只有主体和背景。",
+    outputTitle: "广告由图片、文字和设计形状组成。",
     outputs: [
       ["图片图层", "检查独立的商品、标志和背景图片。返回的元素可以分别移动或下载。"],
       [
@@ -186,7 +186,7 @@ export const briaAdDelayerCopy: Record<MarketingLocale, BriaCopy> = {
     sources: "模型文档",
   },
   ja: {
-    seoTitle: "Bria AD Delayer — 広告画像を編集可能なレイヤーに分解 | Berryon",
+    seoTitle: "Bria AD Delayer：広告画像を編集可能なレイヤーに分解 | Berryon",
     description:
       "Bria AD Delayer で広告画像を画像・テキスト・デザイン要素のレイヤーに分解。結果を確認し、認識された文言を編集して Berryon で再利用できます。",
     eyebrow: "BRIA AD DELAYER · 広告クリエイティブ編集",
@@ -200,7 +200,7 @@ export const briaAdDelayerCopy: Record<MarketingLocale, BriaCopy> = {
       "広告画像向け。商品、ロゴ、背景、認識されたテキスト、シンプルな図形を分離します。見出しやキャンペーン文言を変えたいときに。",
     seedreamSummary:
       "シーンや一般的な画像向け。被写体、小物、再構成された背景を画像レイヤーに分離します。再配置やパララックス素材に。",
-    outputTitle: "広告は被写体と背景だけではありません。",
+    outputTitle: "広告は画像、テキスト、デザイン要素でできています。",
     outputs: [
       [
         "画像レイヤー",
@@ -269,7 +269,7 @@ export const briaAdDelayerCopy: Record<MarketingLocale, BriaCopy> = {
     sources: "モデルのドキュメント",
   },
   ko: {
-    seoTitle: "Bria AD Delayer — 광고 이미지를 편집 가능한 레이어로 | Berryon",
+    seoTitle: "Bria AD Delayer: 광고 이미지를 편집 가능한 레이어로 | Berryon",
     description:
       "Bria AD Delayer로 광고 이미지를 이미지, 텍스트, 디자인 레이어로 분리하세요. 결과를 확인하고 인식된 문구를 수정해 Berryon에서 재사용할 수 있습니다.",
     eyebrow: "BRIA AD DELAYER · 광고 소재 편집",
@@ -283,7 +283,7 @@ export const briaAdDelayerCopy: Record<MarketingLocale, BriaCopy> = {
       "광고 이미지에 적합합니다. 상품, 로고, 배경, 인식된 텍스트와 간단한 도형을 분리합니다. 제목이나 할인 문구를 바꿀 때 먼저 사용해 보세요.",
     seedreamSummary:
       "장면과 일반 이미지에 적합합니다. 피사체, 소품과 재구성된 배경을 이미지 레이어로 분리해 재배치나 시차 효과에 활용할 수 있습니다.",
-    outputTitle: "광고에는 피사체와 배경만 있는 것이 아닙니다.",
+    outputTitle: "광고는 이미지, 텍스트, 디자인 요소로 이루어져 있습니다.",
     outputs: [
       [
         "이미지 레이어",

@@ -37,10 +37,10 @@ export const hubCopy = {
     seoDescription:
       "Choose a focused AI style for your photo: polished anime, Western comic art, or handmade claymation.",
     eyebrow: "PHOTO TO CARTOON",
-    title: "Choose the kind of cartoon you actually want.",
+    title: "Choose the kind of cartoon you want.",
     body: "Anime, Western comic art, and claymation do not belong in one preset menu. Each direction now has its own examples, fixed treatment, and upload tool.",
     cardCta: "Open tool",
-    note: "Three distinct styles. No preset picker. No prompt writing.",
+    note: "Three distinct styles. You upload a photo and write no prompt.",
   },
   "zh-CN": {
     seoTitle: "照片转卡通 AI 风格 | 动漫、欧美漫画与黏土动画 | Berryon",

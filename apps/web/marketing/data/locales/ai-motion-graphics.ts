@@ -79,7 +79,7 @@ const en: MotionGraphicsCopy = {
       body: "Letterforms, chart labels, and logos can drift. This is a video model, not a locked vector render.",
     },
   ],
-  limitsTitle: "What this page actually generates",
+  limitsTitle: "What this page generates",
   limits: [
     "Seedance 2.5 is text-to-video, 4–30 seconds, at 480p, 720p, or 1080p. It does not take a reference image.",
     "Kling 3.0 Pro is text-to-video, 3–15 seconds, in 16:9, 9:16, or 1:1. Reference images belong on the canvas.",

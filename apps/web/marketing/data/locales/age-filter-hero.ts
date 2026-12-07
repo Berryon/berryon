@@ -16,7 +16,7 @@ export const ageFilterHeroCopy: Record<
     source: "SOURCE · ADULT",
     younger: "YOUNGER LOOK",
     older: "OLDER LOOK",
-    note: "Illustrative age edits, not a prediction of anyone's future appearance.",
+    note: "Illustrative age edits. They do not predict how anyone will look.",
     sourceAlt: "Illustrative source portrait of an adult",
     youngerAlt: "Illustrative edit of the same adult with a younger look",
     olderAlt: "Illustrative edit of the same adult with an older look",
