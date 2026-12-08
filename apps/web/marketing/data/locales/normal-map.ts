@@ -110,7 +110,7 @@ const en = {
   blenderBody:
     "Turn Invert Y on and leave Invert X off. Set the PNG Image Texture to Non-Color, connect it to a Normal Map node in Tangent space, then connect that node to the Principled BSDF Normal input.",
   blenderLink: "Blender Normal Map documentation",
-  privacy: "Everything runs locally in this browser. No login, uploads or credits.",
+  privacy: "Everything runs locally in this browser. No login, uploads or charges.",
   invalid: "Choose a PNG, JPG or WebP image no larger than 20 MB.",
   error: "This image could not be processed. Try a smaller image.",
   exampleLabels: ["Weathered stone", "Clay brick", "Oak grain", "Leather grain"],
@@ -193,7 +193,7 @@ const en = {
     {
       question: "Is the image uploaded?",
       answer:
-        "No. Conversion, the shaded preview, and the PNG download all run locally in your browser. There is no login and no credit charge.",
+        "No. Conversion, the shaded preview, and the PNG download all run locally in your browser. There is no login and no charge.",
     },
     {
       question: "Is the normal map made by an AI model?",
@@ -257,7 +257,7 @@ export const normalMapCopy: Record<MarketingLocale, NormalMapCopy> = {
     blenderBody:
       "开启“反转 Y”，保持“反转 X”关闭。将 PNG 图像纹理设为 Non-Color，连接到 Tangent 空间的 Normal Map 节点，再连接到 Principled BSDF 的 Normal 输入。",
     blenderLink: "Blender 法线贴图文档",
-    privacy: "所有处理都在当前浏览器本地完成，无需登录、上传或积分。",
+    privacy: "所有处理都在当前浏览器本地完成，无需登录或上传，不产生费用。",
     invalid: "请选择不超过 20 MB 的 PNG、JPG 或 WebP 图片。",
     error: "无法处理这张图片，请尝试较小的图片。",
     exampleLabels: ["风化石墙", "红砖墙", "橡木木纹", "皮革粒面"],
@@ -321,7 +321,7 @@ export const normalMapCopy: Record<MarketingLocale, NormalMapCopy> = {
       },
       {
         question: "图片会上传吗？",
-        answer: "不会。转换、光照预览和 PNG 下载都在你的浏览器里完成，无需登录，也不消耗积分。",
+        answer: "不会。转换、光照预览和 PNG 下载都在你的浏览器里完成，无需登录，也不产生费用。",
       },
       {
         question: "法线贴图是 AI 模型生成的吗？",
@@ -375,8 +375,7 @@ export const normalMapCopy: Record<MarketingLocale, NormalMapCopy> = {
     blenderBody:
       "「Yを反転」をオン、「Xを反転」をオフにします。PNGのImage TextureをNon-Colorにし、Tangent空間のNormal Mapノードを経てPrincipled BSDFのNormal入力につなぎます。",
     blenderLink: "BlenderのNormal Mapドキュメント",
-    privacy:
-      "処理はすべてこのブラウザ内で行われます。ログイン、アップロード、クレジットは不要です。",
+    privacy: "処理はすべてこのブラウザ内で行われます。ログイン、アップロード、料金は不要です。",
     invalid: "20 MB以下のPNG、JPG、WebP画像を選択してください。",
     error: "この画像を処理できませんでした。より小さい画像をお試しください。",
     exampleLabels: ["風化した石壁", "レンガ", "オーク木目", "レザーのシボ"],
@@ -447,7 +446,7 @@ export const normalMapCopy: Record<MarketingLocale, NormalMapCopy> = {
       {
         question: "画像はアップロードされますか？",
         answer:
-          "いいえ。変換、ライティング確認、PNG の保存はすべてこのブラウザ内です。ログインもクレジットも不要です。",
+          "いいえ。変換、ライティング確認、PNG の保存はすべてこのブラウザ内です。ログインも料金も不要です。",
       },
       {
         question: "ノーマルマップは AI モデルの生成ですか？",
@@ -501,8 +500,7 @@ export const normalMapCopy: Record<MarketingLocale, NormalMapCopy> = {
     blenderBody:
       "‘Y 반전’을 켜고 ‘X 반전’은 끄세요. PNG Image Texture를 Non-Color로 두고 Tangent 공간의 Normal Map 노드를 거쳐 Principled BSDF의 Normal 입력에 연결하세요.",
     blenderLink: "Blender Normal Map 문서",
-    privacy:
-      "모든 처리는 이 브라우저에서만 실행됩니다. 로그인, 업로드, 크레딧이 필요하지 않습니다.",
+    privacy: "모든 처리는 이 브라우저에서만 실행됩니다. 로그인, 업로드, 비용이 필요하지 않습니다.",
     invalid: "20 MB 이하의 PNG, JPG 또는 WebP 이미지를 선택하세요.",
     error: "이 이미지를 처리할 수 없습니다. 더 작은 이미지를 사용해 보세요.",
     exampleLabels: ["풍화된 석벽", "점토 벽돌", "오크 나뭇결", "가죽 결"],
@@ -570,7 +568,7 @@ export const normalMapCopy: Record<MarketingLocale, NormalMapCopy> = {
       {
         question: "이미지가 업로드되나요?",
         answer:
-          "아니요. 변환, 조명 미리보기, PNG 저장은 모두 이 브라우저에서 실행됩니다. 로그인과 크레딧이 필요 없습니다.",
+          "아니요. 변환, 조명 미리보기, PNG 저장은 모두 이 브라우저에서 실행됩니다. 로그인도 비용도 필요 없습니다.",
       },
       {
         question: "노멀 맵을 AI 모델이 만드나요?",

@@ -242,7 +242,7 @@ const enCopy: ImageToImageCopy = {
   ],
   modelTableTitle: "Which image-to-image model should you pick?",
   modelTableLead:
-    "All four models run inside Berryon on one credit balance. Pick based on how tightly the source image must stay locked.",
+    "All four models run inside Berryon on one balance. Pick based on how tightly the source image must stay locked.",
   modelTableHeaders: ["Model", "Best image-to-image job", "Reference strength", "Watch out for"],
   modelTableRows: [
     {
@@ -493,7 +493,7 @@ const zhCopy: ImageToImageCopy = {
     },
   ],
   modelTableTitle: "不同图生图任务该选哪个模型？",
-  modelTableLead: "所有模型共用同一套 Berryon 积分体系，按你对原图还原度和修改幅度的要求选择即可。",
+  modelTableLead: "所有模型共用同一份 Berryon 余额，按你对原图还原度和修改幅度的要求选择即可。",
   modelTableHeaders: ["模型", "最擅长的图生图任务", "参考图保持能力", "使用注意点"],
   modelTableRows: [
     {

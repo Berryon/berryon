@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   canReplaceMarketingToolReference,
   consumePendingMarketingGeneration,
-  estimateMarketingToolCredits,
+  estimateMarketingToolMicroUsd,
   readStorage,
   removeStorage,
   storageKey,
@@ -12,13 +12,16 @@ import {
 
 test("marketing quotes use the same default dimensions as generation for GPT Image models", () => {
   for (const modelId of ["gpt-image-2.5-flare", "gpt-image-2.5-sunburst"]) {
-    assert.equal(estimateMarketingToolCredits(undefined, { modelId, aspectRatio: "auto" }), 3.49);
-    assert.equal(estimateMarketingToolCredits(undefined, { modelId, aspectRatio: "1:1" }), 3.49);
-    assert.equal(estimateMarketingToolCredits(undefined, { modelId, aspectRatio: "4:5" }), 5);
+    assert.equal(
+      estimateMarketingToolMicroUsd(undefined, { modelId, aspectRatio: "auto" }),
+      34_900,
+    );
+    assert.equal(estimateMarketingToolMicroUsd(undefined, { modelId, aspectRatio: "1:1" }), 34_900);
+    assert.equal(estimateMarketingToolMicroUsd(undefined, { modelId, aspectRatio: "4:5" }), 50_000);
   }
   assert.equal(
-    estimateMarketingToolCredits(undefined, { modelId: "gpt-image-2", aspectRatio: "auto" }),
-    5,
+    estimateMarketingToolMicroUsd(undefined, { modelId: "gpt-image-2", aspectRatio: "auto" }),
+    50_000,
   );
 });
 

@@ -21,9 +21,10 @@ import {
   getToolPageExampleSection,
   getToolPageGallerySection,
 } from "../../data/tool-page-examples";
+import { formatQuoteUsd } from "../../lib/format-usd";
 import type { MarketingLocale } from "../../lib/i18n";
 import {
-  estimateMarketingToolCredits,
+  estimateMarketingToolMicroUsd,
   getPromptAspectRatio,
   type MarketingToolTaskSummary,
 } from "../../lib/marketing-tools-api";
@@ -148,7 +149,7 @@ export function MarketingToolComposer({
   const isClumsyScribble = page.slug === "clumsy-scribble-generator";
   const isFixedStyleTool = isFixedStyleMarketingTool(page.slug);
   const isUploadOnlyTool = isFixedStyleTool || isCharacterSheet;
-  const estimatedCredits = estimateMarketingToolCredits(selectedPrompt);
+  const estimatedMicroUsd = estimateMarketingToolMicroUsd(selectedPrompt);
   const example =
     presentation === "model"
       ? undefined
@@ -357,13 +358,12 @@ export function MarketingToolComposer({
             ) : null}
             <div className="grid min-w-0 gap-3 border-border/75 border-t pt-4">
               {thumbnailCost}
-              {isUploadOnlyTool && estimatedCredits !== null ? (
+              {isUploadOnlyTool && estimatedMicroUsd !== null ? (
                 <p
                   className="text-muted-foreground text-sm"
-                  data-testid="marketing-tool-credit-estimate"
+                  data-testid="marketing-tool-cost-estimate"
                 >
-                  {copy.runSettings.creditsEstimate}: {estimatedCredits}{" "}
-                  {copy.runSettings.creditsSuffix}
+                  {copy.runSettings.costEstimate}: {formatQuoteUsd(estimatedMicroUsd)}
                 </p>
               ) : null}
               {isUploadOnlyTool || isThumbnail || pendingSubmission ? null : (

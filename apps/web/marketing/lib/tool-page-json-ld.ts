@@ -35,7 +35,7 @@ const toolPageStructuredDataCopy = {
       "Start from a structured prompt with a recommended model, output format, and intended creative direction.",
     generateHere: "Generate the first result on the page",
     generateHereText:
-      "Sign in, spend credits, and run one medium-quality image generation without leaving the marketing tool page.",
+      "Sign in, pay from your balance, and run one medium-quality image generation without leaving the marketing tool page.",
     openCanvas: "Open the prepared canvas",
     openCanvasText:
       "Send the selected prompt, model, and generation settings into Berryon's canvas workspace.",
@@ -47,7 +47,7 @@ const toolPageStructuredDataCopy = {
       "Choose the product photo, portrait, or object image you want to process on this page.",
     runOperation: "Run the AI operation",
     runOperationText:
-      "Sign in, spend credits, and generate one task result without leaving the tool page.",
+      "Sign in, pay from your balance, and generate one task result without leaving the tool page.",
     reviewOperation: "Review the result",
     reviewOperationText:
       "Check subject edges, transparent areas, labels, faces, and shadows before downloading or continuing in canvas.",
@@ -65,7 +65,7 @@ const toolPageStructuredDataCopy = {
     choosePrompt: "选择真实提示词预设",
     choosePromptText: "从带有推荐模型、输出画幅和创作方向的结构化提示词开始。",
     generateHere: "在页面生成第一张结果",
-    generateHereText: "登录后消耗点数，在营销工具页内生成 1 张中等质量图片。",
+    generateHereText: "登录后用账户余额付费，在营销工具页内生成 1 张中等质量图片。",
     openCanvas: "打开已准备好的画布",
     openCanvasText: "把选中的提示词、模型和生成设置带入 Berryon 画布工作区。",
     continueCanvas: "进入画布继续",
@@ -73,7 +73,7 @@ const toolPageStructuredDataCopy = {
     uploadSource: "上传源图片",
     uploadSourceText: "选择要在当前页面处理的商品图、人像或物体图片。",
     runOperation: "运行 AI 处理",
-    runOperationText: "登录后消耗点数，在当前工具页完成一次处理任务。",
+    runOperationText: "登录后用账户余额付费，在当前工具页完成一次处理任务。",
     reviewOperation: "检查结果",
     reviewOperationText: "下载或进入画布前，检查主体边缘、透明区域、标签、人脸和阴影。",
     promptListName: "提示词预设",
@@ -92,7 +92,7 @@ const toolPageStructuredDataCopy = {
     choosePromptText: "推奨モデル、出力形式、制作方向を持つ構造化プロンプトから始めます。",
     generateHere: "ページ上で最初の結果を生成",
     generateHereText:
-      "ログイン後、クレジットを使ってマーケティングツールページ内で中品質画像を 1 枚生成します。",
+      "ログイン後、残高から支払って、マーケティングツールページ内で中品質画像を 1 枚生成します。",
     openCanvas: "準備済みキャンバスを開く",
     openCanvasText: "選んだプロンプト、モデル、生成設定を Berryon のキャンバスに渡します。",
     continueCanvas: "キャンバスで続ける",
@@ -101,7 +101,7 @@ const toolPageStructuredDataCopy = {
     uploadSource: "元画像をアップロード",
     uploadSourceText: "このページで処理する商品写真、人物写真、またはオブジェクト画像を選びます。",
     runOperation: "AI 処理を実行",
-    runOperationText: "ログイン後、クレジットを使ってこのツールページ内で 1 回処理します。",
+    runOperationText: "ログイン後、残高から支払って、このツールページ内で 1 回処理します。",
     reviewOperation: "結果を確認",
     reviewOperationText:
       "ダウンロードまたはキャンバスで続ける前に、エッジ、透明部分、ラベル、顔、影を確認します。",
@@ -121,7 +121,7 @@ const toolPageStructuredDataCopy = {
     choosePromptText: "추천 모델, 출력 형식, 제작 방향이 연결된 구조화 프롬프트에서 시작합니다.",
     generateHere: "페이지에서 첫 결과 생성",
     generateHereText:
-      "로그인 후 크레딧을 사용해 마케팅 도구 페이지 안에서 중간 품질 이미지 1장을 생성합니다.",
+      "로그인 후 잔액으로 결제해 마케팅 도구 페이지 안에서 중간 품질 이미지 1장을 생성합니다.",
     openCanvas: "준비된 캔버스 열기",
     openCanvasText: "선택한 프롬프트, 모델, 생성 설정을 Berryon 캔버스 작업 공간으로 보냅니다.",
     continueCanvas: "캔버스에서 계속",
@@ -130,7 +130,7 @@ const toolPageStructuredDataCopy = {
     uploadSource: "원본 이미지 업로드",
     uploadSourceText: "이 페이지에서 처리할 제품 사진, 인물 사진, 오브젝트 이미지를 선택합니다.",
     runOperation: "AI 작업 실행",
-    runOperationText: "로그인 후 크레딧을 사용해 이 도구 페이지 안에서 작업 결과를 생성합니다.",
+    runOperationText: "로그인 후 잔액으로 결제해 이 도구 페이지 안에서 작업 결과를 생성합니다.",
     reviewOperation: "결과 확인",
     reviewOperationText:
       "다운로드하거나 캔버스에서 계속하기 전에 가장자리, 투명 영역, 라벨, 얼굴, 그림자를 확인합니다.",
@@ -198,7 +198,7 @@ function createToolWebPageJsonLd({
     name: page.title,
     description: page.description,
     url: pageUrl,
-    // Credit-priced generation is not a free software offer, and these pages have
+    // Pay-per-generation is not a free software offer, and these pages have
     // no first-party reviews. WebApplication/SoftwareApplication would still fail
     // Google/Semrush Software App validation without invented offers or ratings.
     potentialAction: {

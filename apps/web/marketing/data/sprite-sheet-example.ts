@@ -14,7 +14,7 @@ export const spriteSheetExample = {
   title: "Pack 8 frames into one PNG atlas.",
   outcome: "Same walk cycle, packed as a 1024 × 512 sheet you can play before export.",
   localLabel: "FREE AND LOCAL",
-  localNote: "No sign-up or credits needed. Files stay on your device.",
+  localNote: "No sign-up or balance needed. Files stay on your device.",
   inputLabel: "01 / FRAMES",
   atlasLabel: "02 / PNG ATLAS",
   outputLabel: "03 / LOOP",

@@ -7,7 +7,6 @@ import {
   quoteImageMicroUsd,
 } from "@repo/shared";
 import type { MarketingPrompt } from "../data";
-import { toLegacyCreditUnits } from "./legacy-credit-units";
 
 export type MarketingToolTaskSummary = Omit<GenerationTaskSummary, "requestPayload"> & {
   requestPayload?: GenerationTaskSummary["requestPayload"];
@@ -221,7 +220,7 @@ export function getFixedOperationEndpoint(toolSlug: FixedImageOperationSlug) {
   return "/api/marketing-tools/remove-background";
 }
 
-export function estimateMarketingToolCredits(
+export function estimateMarketingToolMicroUsd(
   selectedPrompt: MarketingPrompt | undefined,
   options: { aspectRatio?: string; modelId?: string; referenceImageCount?: number } = {},
 ) {
@@ -236,17 +235,15 @@ export function estimateMarketingToolCredits(
   if (!aspectRatio) return null;
 
   try {
-    return toLegacyCreditUnits(
-      quoteImageMicroUsd({
-        modelId: request.model as AIModel,
-        imageSize: request.imageSize,
-        numberOfImages: request.numberOfImages,
-        referenceImageCount: options.referenceImageCount ?? 0,
-        quality: request.quality,
-        aspectRatio,
-        ...getMarketingToolDimensions(request.model, aspectRatio),
-      }).microUsd,
-    );
+    return quoteImageMicroUsd({
+      modelId: request.model as AIModel,
+      imageSize: request.imageSize,
+      numberOfImages: request.numberOfImages,
+      referenceImageCount: options.referenceImageCount ?? 0,
+      quality: request.quality,
+      aspectRatio,
+      ...getMarketingToolDimensions(request.model, aspectRatio),
+    }).microUsd;
   } catch {
     return null;
   }

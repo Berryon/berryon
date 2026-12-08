@@ -1,4 +1,6 @@
+import { MARKETING_BILLING } from "../lib/format-usd";
 import type { MarketingLocale } from "../lib/i18n";
+import { MARKETING_PRICES as PRICES } from "../lib/marketing-price";
 import { ageFilterSections } from "./age-filter-sections";
 import { bigHeadPhotoSlug, getBigHeadPhotoSections } from "./big-head-photo";
 import {
@@ -37,7 +39,7 @@ const defaultSections: ToolPageStandardSections = {
     },
     {
       title: "Prompt and model alignment",
-      body: "Review the suggested prompt direction, model, aspect ratio, and credit estimate before running.",
+      body: "Review the suggested prompt direction, model, aspect ratio, and price before running.",
     },
     {
       title: "Canvas handoff",
@@ -64,8 +66,8 @@ const defaultSections: ToolPageStandardSections = {
       body: "The tool page is optimized for the first task result. Layered revision belongs in the canvas.",
     },
     {
-      title: "Credits and login",
-      body: "AI generation uses credits and requires an account. Browser-only utility tools stay free and local.",
+      title: "Pricing and login",
+      body: "AI generation requires an account and a balance, and the price shows before you run. Browser-only utility tools stay free and local.",
     },
     {
       title: "Review before export",
@@ -97,7 +99,7 @@ const enSections: Record<string, ToolPageStandardSections> = {
       },
       {
         title: "Run the cutout",
-        body: "Sign in and spend credits.",
+        body: "Sign in and run.",
       },
       {
         title: "Check, then continue",
@@ -263,7 +265,7 @@ const enSections: Record<string, ToolPageStandardSections> = {
       },
       {
         title: "How it works",
-        body: "Upload a character you can use, sign in, and generate. One sheet is 8 credits. New accounts start with 100, enough for that sheet.",
+        body: `Upload a character you can use, sign in, and generate. One sheet is ${PRICES.characterSheet}. New accounts start with ${MARKETING_BILLING.signupBalance} of balance.`,
       },
     ],
     steps: [

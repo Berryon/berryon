@@ -29,7 +29,7 @@ AI creative teams often pay for two closed-source SaaS tools: an **AI design age
 | **Infinite Design Agent Canvas** | Proprietary / split product | **Included** (`/canvas/:id`: tldraw + AI Design Agent, Brand Kits, Moodboards, Skill Packs) |
 | **Node Flow & Storyboard Pipeline** | Separate subscription | **Included** (`/flows/:id`: Visual DAG + Flow Agent workflow planner, Storyboard, Batch Queue, Timeline) |
 | **Deployment & Data Ownership** | Vendor cloud only | **Self-host via Docker Compose** (PostgreSQL + RustFS S3-compatible object storage) |
-| **API Keys & Billing** | Mandatory seat fees + expiring credits | **BYOK ($0 platform fee)** or Cloud PAYG (`1 credit = $0.01 USD`, non-expiring) |
+| **API Keys & Billing** | Mandatory seat fees + expiring credits | **BYOK ($0 platform fee)** or Cloud prepaid USD balance (supplier list price, non-expiring) |
 | **Source Code & Extensibility** | Closed source | **AGPL-3.0-only** + Commercial Licensing for private/proprietary forks |
 
 ---
@@ -58,7 +58,7 @@ Settings has 4 provider cards for personal keys: **OpenAI-Compatible** (OpenAI, 
 
 ### 4. Open Pricing Transparency
 
-Compare upstream supplier list prices side by side with Berryon Cloud PAYG (`1 credit = $0.01 USD + 5.5% + $0.40/top-up`, zero expiration), or self-host via Docker BYOK with **$0.00 platform fee**.
+Compare upstream supplier list prices side by side with Berryon Cloud (supplier list price, `5.5% + $0.40` per top-up, balance never expires), or self-host via Docker BYOK with **$0.00 platform fee**.
 
 ![Transparent Pricing in local Docker](docs/assets/oss/transparent-pricing.png)
 
@@ -85,7 +85,7 @@ Browser (:8080)
 ┌──────────────────┐    ┌────────┴─────────┐
 │ postgres (PG 16) │◄───│  worker (Node)   │
 └──────────────────┘    └──────────────────┘
-   Jobs, credits, BYOK     APIMart / fal.ai polling
+   Jobs, balance, BYOK     APIMart / fal.ai polling
 ```
 
 | Package / App | Responsibility |
@@ -93,7 +93,7 @@ Browser (:8080)
 | `apps/web` | React 19 + React Router v8 Framework Mode UI, tldraw Infinite Canvas, Node Flow & Storyboard UI, BYOK Settings |
 | `apps/api` | Hono REST/SSE API, Drizzle ORM, Better Auth (email OTP & optional OAuth), AES-256-GCM BYOK store, Agent & Flow planners |
 | `apps/worker` | Self-host generation job queue consumer & media materializer writing directly to RustFS / S3 |
-| `packages/shared` | Shared Zod schemas, credit & pricing math, model capability catalogs |
+| `packages/shared` | Shared Zod schemas, balance & pricing math, model capability catalogs |
 | `packages/generation-core` | Provider-agnostic request/settlement contracts for APIMart and fal.ai |
 
 ---
@@ -157,7 +157,7 @@ Wait ~20–40 seconds for database migrations and health checks to complete, the
 👉 **[http://localhost:8080](http://localhost:8080)**
 
 1. Click **Sign In**, enter any email address, and read your 6-digit OTP code from `docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs api --tail 30`.
-2. New Self-Host accounts get **10,000 local permanent credits**, and Stripe paywalls are disabled.
+2. Self-hosted Berryon has no balance and no paywall. You bring your own provider keys and pay the providers directly.
 3. Open **Profile Menu → Settings → API Keys (BYOK)** to add or override per-user provider keys encrypted with AES-256-GCM.
 
 ---

@@ -73,9 +73,9 @@ export function VideoIntentLander({ pageId }: { pageId: VideoIntentPageId }) {
             </a>
             <a
               className="inline-flex h-11 items-center rounded-full border border-border px-5 text-sm"
-              href={getLocalizedPath("/pricing?tab=credits", locale)}
+              href={getLocalizedPath("/pricing", locale)}
             >
-              {copy.creditsCta}
+              {copy.pricingCta}
             </a>
           </div>
         </section>

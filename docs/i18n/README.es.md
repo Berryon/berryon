@@ -29,7 +29,7 @@ Los equipos creativos de IA suelen pagar dos plataformas SaaS cerradas y separad
 | **Lienzo Infinito con Agente de Diseño** | Producto cerrado independiente | **Incluido** (`/canvas/:id`: tldraw + Agente de Diseño IA, Brand Kits, Moodboards, Skill Packs) |
 | **Node Flow y Storyboard** | Suscripción aparte | **Incluido** (`/flows/:id`: DAG visual + planificador Flow Agent, Storyboard, Cola por lotes, Línea de tiempo) |
 | **Despliegue y Soberanía de Datos** | Solo nube del proveedor | **Autoalojamiento con Docker Compose** (PostgreSQL + almacenamiento compatible con S3 RustFS) |
-| **Claves API y Facturación** | Cuotas por puesto + créditos que caducan | **BYOK ($0 comisión)** o nube PAYG (`1 crédito = $0.01 USD`, sin caducidad) |
+| **Claves API y Facturación** | Cuotas por puesto + créditos que caducan | **BYOK ($0 comisión)** o nube con saldo prepago en USD (precio de lista del proveedor, sin caducidad) |
 | **Código Fuente y Extensibilidad** | Código cerrado | **AGPL-3.0-only** + Licencias Comerciales para forks propietarios |
 
 ---
@@ -58,7 +58,7 @@ Ajustes ofrece 4 tarjetas para tus claves personales: **OpenAI-Compatible** (Ope
 
 ### 4. Transparencia Total de Precios
 
-Compara los precios base de los proveedores originales frente a Berryon Cloud PAYG (`1 crédito = $0.01 USD + 5.5% + $0.40/recarga`, sin caducidad). En Nano Banana 2 y Pro, el coste facturado en Cloud es entre **3.6x y 8.4x menor** que el de los planes anuales públicos. También puedes autoalojarlo con Docker + BYOK, con **$0.00 de tarifa de plataforma**.
+Compara los precios base de los proveedores originales frente a Berryon Cloud (precio de lista del proveedor, `5.5% + $0.40` por recarga, saldo sin caducidad). En Nano Banana 2 y Pro, el coste facturado en Cloud (con la comisión de recarga del 5.5% y sin los $0.40 por recarga) es entre **4.8x y 10.1x menor** que los precios publicados de Lovart y Renoise. También puedes autoalojarlo con Docker + BYOK, con **$0.00 de tarifa de plataforma**.
 
 ![Precios Transparentes en Docker local](../assets/oss/transparent-pricing.png)
 
@@ -85,7 +85,7 @@ Navegador (:8080)
 ┌──────────────────┐    ┌────────┴─────────┐
 │ postgres (PG 16) │◄───│  worker (Node)   │
 └──────────────────┘    └──────────────────┘
-   Trabajos, créditos, BYOK  Sondeo APIMart / fal.ai y medios
+   Trabajos, saldo, BYOK  Sondeo APIMart / fal.ai y medios
 ```
 
 | Paquete / App | Responsabilidad |
@@ -93,7 +93,7 @@ Navegador (:8080)
 | `apps/web` | Interfaz React 19 + React Router v8, Lienzo Infinito tldraw, Node Flow y Storyboard, Ajustes BYOK |
 | `apps/api` | API REST/SSE en Hono, Drizzle ORM, Better Auth, almacén BYOK AES-256-GCM, planificadores Agent y Flow |
 | `apps/worker` | Consumidor local de trabajos de generación y escritura directa de medios en RustFS / S3 |
-| `packages/shared` | Esquemas Zod compartidos, matemáticas de créditos y precios, catálogos de capacidades de modelos |
+| `packages/shared` | Esquemas Zod compartidos, matemáticas de saldo y precios, catálogos de capacidades de modelos |
 | `packages/generation-core` | Contratos unificados de generación y liquidación para APIMart y fal.ai |
 
 ---
@@ -157,7 +157,7 @@ Espera ~20–40 segundos para migraciones y verificaciones de estado, y abre:
 👉 **[http://localhost:8080](http://localhost:8080)**
 
 1. Haz clic en **Sign In**, introduce cualquier correo y lee tu código OTP de 6 dígitos en `docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs api --tail 30`.
-2. Las cuentas autoalojadas reciben **10,000 créditos permanentes locales** sin bloqueos de pago de Stripe.
+2. El autoalojamiento no tiene saldo ni bloqueos de pago. Usas tus propias claves de proveedor y los proveedores te facturan directamente.
 3. Abre **Menú de Perfil → Settings → API Keys (BYOK)** para agregar claves individuales cifradas con AES-256-GCM.
 
 ---

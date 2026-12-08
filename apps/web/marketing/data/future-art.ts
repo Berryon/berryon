@@ -99,7 +99,7 @@ const copy = {
       "Name the subject, the intended format and any words that should appear. For a product edit, add a clear photo and say which details to keep.",
     step2: "Generate on this page",
     step2Body:
-      "Check the credit estimate, sign in and generate one image. The result appears alongside the form.",
+      "Check the price, sign in and generate one image. The result appears alongside the form.",
     step3: "Review the image",
     step3Body:
       "Check the subject, the number of people and any lettering at full size before downloading.",
@@ -112,7 +112,7 @@ const copy = {
     faq3: "Will my product stay identical?",
     answer3:
       "A reference guides the shape, material and color. Inspect small controls, lettering and proportions before using the result in an advertisement.",
-    faq4: "Does generating an image use credits?",
+    faq4: "Does generating an image cost anything?",
     answer4:
       "Yes. You can browse the examples first. The form shows the estimated cost before you sign in and generate.",
     limit1: "The brief decides the picture",
@@ -190,7 +190,7 @@ const copy = {
     step1: "描述你想做的作品",
     step1Body: "写清主体、用途和要出现的文字。如果是产品改造，添加清晰照片，并说明需要保留的细节。",
     step2: "在本页生成",
-    step2Body: "查看预计积分，登录后生成一张图片，直接在表单旁查看结果。",
+    step2Body: "查看价格，登录后生成一张图片，直接在表单旁查看结果。",
     step3: "检查成品",
     step3Body: "下载前放大检查主体、人物数量和文字拼写。",
     faq1: "一定要上传照片吗？",
@@ -199,8 +199,8 @@ const copy = {
     answer2: "可以。请在描述中写下需要印出的确切文字，送印前检查成品的拼写和日期。",
     faq3: "生成图会完全保留产品外观吗？",
     answer3: "参考照片有助于保留外形、材质与颜色。用于商业广告前，请逐一核对按钮、文字和比例。",
-    faq4: "生成需要积分吗？",
-    answer4: "需要。你可以先查看示例，生成表单会显示预计消耗的积分，再登录生成。",
+    faq4: "生成需要付费吗？",
+    answer4: "需要。你可以先查看示例，生成表单会显示价格，再登录生成。",
     limit1: "描述决定画面",
     limit1Body: "地点、材质、人数和文字都来自你的描述，描述含糊的部分会由模型自行补全。",
     limit2: "文字需要校对",
@@ -277,7 +277,7 @@ const copy = {
     step1Body:
       "被写体、用途、載せたい文字を書きます。商品写真を使う場合は、残したい形や色も指定してください。",
     step2: "このページで生成する",
-    step2Body: "必要なクレジットを確認し、ログインして一枚生成。結果はフォームの横に表示されます。",
+    step2Body: "料金を確認し、ログインして一枚生成。結果はフォームの横に表示されます。",
     step3: "仕上がりを確認する",
     step3Body: "ダウンロードの前に画像を拡大し、被写体、人数、文字を確認します。",
     faq1: "参考写真は必要ですか？",
@@ -288,8 +288,8 @@ const copy = {
     faq3: "商品の外観は完全に一致しますか？",
     answer3:
       "写真は形、素材、色の手掛かりになります。広告に使う前にボタンや刻印、寸法の比率を確認してください。",
-    faq4: "生成にはクレジットを使いますか？",
-    answer4: "はい。作例を見て、フォームで必要なクレジットを確認してからログインして生成できます。",
+    faq4: "生成には料金がかかりますか？",
+    answer4: "はい。作例を見て、フォームで料金を確認してからログインして生成できます。",
     limit1: "内容は指定した文章で決まる",
     limit1Body:
       "場所、素材、人数、文字はすべて入力した内容に従います。あいまいな部分はモデルが補います。",
@@ -370,7 +370,7 @@ const copy = {
       "피사체, 용도, 넣을 문구를 적으세요. 제품을 바꿔 표현하려면 선명한 사진과 유지할 특징을 함께 알려 주세요.",
     step2: "이 페이지에서 생성하기",
     step2Body:
-      "예상 크레딧을 확인하고 로그인한 뒤 이미지 한 장을 생성하세요. 입력란 옆에서 결과를 볼 수 있어요.",
+      "가격을 확인하고 로그인한 뒤 이미지 한 장을 생성하세요. 입력란 옆에서 결과를 볼 수 있어요.",
     step3: "결과 확인하기",
     step3Body: "다운로드하기 전에 이미지를 확대해서 피사체와 인원수, 철자를 확인하세요.",
     faq1: "참고 사진이 필요한가요?",
@@ -382,9 +382,8 @@ const copy = {
     faq3: "제품 외형이 그대로 유지되나요?",
     answer3:
       "사진은 형태, 재질, 색상을 표현하는 데 도움이 됩니다. 광고에 쓰기 전에 작은 버튼과 각인, 비율을 확인하세요.",
-    faq4: "생성에 크레딧이 드나요?",
-    answer4:
-      "네. 예시를 먼저 살펴보고 입력란에서 예상 크레딧을 확인한 뒤 로그인해 생성할 수 있어요.",
+    faq4: "생성에 비용이 드나요?",
+    answer4: "네. 예시를 먼저 살펴보고 입력란에서 가격을 확인한 뒤 로그인해 생성할 수 있어요.",
     limit1: "설명이 그림을 결정",
     limit1Body:
       "장소, 재질, 인원, 문구가 모두 입력한 설명을 따릅니다. 모호한 부분은 모델이 채웁니다.",

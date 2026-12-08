@@ -136,7 +136,7 @@ export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
       proofEyebrow: "BATCH CROP PROOF",
       proofTitle: "Three originals, one ratio per batch",
       proofNote:
-        "These comparison layouts pair three original photos with PNG files downloaded from this browser cropper using center positioning. The images were arranged for comparison. Cropping runs on your device without signup, upload, or credits; Download all starts separate file downloads and does not create a ZIP.",
+        "These comparison layouts pair three original photos with PNG files downloaded from this browser cropper using center positioning. The images were arranged for comparison. Cropping runs on your device without signup, upload, or charge; Download all starts separate file downloads and does not create a ZIP.",
     },
     related: ["image-resizer", "image-compressor", "split-image"],
   },
@@ -152,7 +152,7 @@ export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
     seo: {
       title: "Free Image Converter | Convert PNG, JPG, and WebP Locally",
       description:
-        "Convert PNG, JPG, and WebP images directly in your browser with batch export and quality control. Processing is 100% local, with no upload, signup, or credits.",
+        "Convert PNG, JPG, and WebP images directly in your browser with batch export and quality control. Processing is 100% local, with no upload, signup, or charge.",
     },
     inputHint: "Upload one or more browser-readable images and choose the output format.",
     primaryAction: "Convert images",
@@ -174,8 +174,8 @@ export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
           "The browser tool exports PNG, JPG, and WebP. It can read the image formats your browser supports.",
       },
       {
-        question: "Do conversions cost credits?",
-        answer: "No. This is a pure front-end utility and does not use AI generation credits.",
+        question: "Do conversions cost anything?",
+        answer: "No. This is a pure front-end utility and does not charge your balance.",
       },
     ],
     related: ["webp-to-png", "png-to-webp", "image-compressor"],
@@ -249,7 +249,7 @@ export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
     seo: {
       title: "PNG to WebP Converter | Convert PNG Images Locally",
       description:
-        "Convert PNG to WebP directly in your browser to shrink web image weight while keeping transparency. Runs locally with no upload, signup, or credits.",
+        "Convert PNG to WebP directly in your browser to shrink web image weight while keeping transparency. Runs locally with no upload, signup, or charge.",
     },
     inputHint: "Upload PNG images or any browser-readable image.",
     primaryAction: "Convert to WebP",
@@ -286,7 +286,7 @@ export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
     seo: {
       title: "JPG to PNG Converter | Convert JPEG to PNG Locally",
       description:
-        "Convert JPG and JPEG files to PNG directly in your browser with batch export. Create PNG copies for design tools with no upload, signup, or credits.",
+        "Convert JPG and JPEG files to PNG directly in your browser with batch export. Create PNG copies for design tools with no upload, signup, or charge.",
     },
     inputHint: "Upload JPG images or any image your browser can read.",
     primaryAction: "Convert to PNG",
@@ -328,7 +328,7 @@ export const coreBrowserImageToolPages: readonly BrowserImageToolPage[] = [
     seo: {
       title: "Image Resizer Online | Resize Images in Your Browser",
       description:
-        "Resize images locally by pixels or percentage. Batch resize PNG, JPG, and WebP files without upload or credits.",
+        "Resize images locally by pixels or percentage. Batch resize PNG, JPG, and WebP files without upload or charge.",
     },
     inputHint: "Upload one or more images, then set width, height, or scale.",
     primaryAction: "Resize images",

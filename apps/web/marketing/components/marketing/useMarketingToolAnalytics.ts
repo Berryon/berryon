@@ -1,12 +1,13 @@
 import { useCallback, useRef } from "react";
 import type { MarketingPrompt } from "../../data";
 import type { MarketingLocale } from "../../lib/i18n";
+import { toLegacyCreditUnits } from "../../lib/legacy-credit-units";
 import {
   type MarketingToolAnalyticsContext,
   trackMarketingToolEvent as trackAnalyticsEvent,
 } from "../../lib/marketing-analytics";
 import {
-  estimateMarketingToolCredits,
+  estimateMarketingToolMicroUsd,
   getPromptAspectRatio,
   type MarketingToolTaskSummary,
 } from "../../lib/marketing-tools-api";
@@ -19,6 +20,12 @@ type Args = {
   selectedPrompt: MarketingPrompt | undefined;
   toolSlug: string;
 };
+
+/** Analytics keep the $0.01 unit the `estimated_credits` property has always used. */
+function estimateAnalyticsUnits(prompt: MarketingPrompt | undefined) {
+  const microUsd = estimateMarketingToolMicroUsd(prompt);
+  return microUsd === null ? null : toLegacyCreditUnits(microUsd);
+}
 
 export function useMarketingToolAnalytics({
   creditsEstimate,
@@ -37,7 +44,7 @@ export function useMarketingToolAnalytics({
     ): MarketingToolAnalyticsContext => ({
       aspectRatio: getPromptAspectRatio(promptForContext),
       category: promptForContext?.category[0],
-      creditsEstimate: creditsEstimate ?? estimateMarketingToolCredits(promptForContext),
+      creditsEstimate: creditsEstimate ?? estimateAnalyticsUnits(promptForContext),
       isSignedIn,
       locale,
       modelId: modelId ?? promptForContext?.recommendedModel,

@@ -15,19 +15,19 @@ export function formatHistoryCharge(task: ChargeSummary, locale: MarketingLocale
   switch (task.reservationStatus) {
     case "consumed":
       // Settled tasks record the final charge, which can be below the reservation.
-      template = copy.consumedCredits;
+      template = copy.chargedAmount;
       amount = task.chargedMicroUsd ?? task.reservedMicroUsd;
       break;
     case "refunded":
-      template = copy.refundedCredits;
+      template = copy.refundedAmount;
       break;
     case "reserved":
       template = ["succeeded", "failed", "cancelled"].includes(task.status)
-        ? copy.unsettledCredits
-        : copy.reservedCredits;
+        ? copy.unsettledAmount
+        : copy.reservedAmount;
       break;
     default:
-      return copy.pendingCredits;
+      return copy.pendingAmount;
   }
   return template.replace("{count}", formatCostUsd(amount));
 }

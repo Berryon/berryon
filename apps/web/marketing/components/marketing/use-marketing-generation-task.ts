@@ -30,7 +30,7 @@ type UseMarketingGenerationTaskOptions = {
 /**
  * Shared async task lifecycle for public marketing generators.
  * Enforces in-flight submission locking (`submitting` + synchronous ref) and active-task
- * locking (`queued` / `running`) so a second credit-charging task cannot be submitted until
+ * locking (`queued` / `running`) so a second balance-charging task cannot be submitted until
  * the active task finishes, fails, is cancelled, or disappears.
  */
 export function useMarketingGenerationTask({

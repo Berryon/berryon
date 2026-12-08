@@ -43,7 +43,7 @@ berryon/
 │   ├── api/             # Hono backend: routes, services, DB, auth
 │   └── web/             # React Router Framework Mode: prerendered public pages + SPA product
 ├── packages/
-│   └── shared/          # Zod schemas, types, config (pricing, models, credits)
+│   └── shared/          # Zod schemas, types, config (pricing, models, quotes)
 ├── scripts/             # Repo guardrails (CI scope, CDN image, shape meta, public generator contracts)
 ├── turbo.json           # Build pipeline
 ├── biome.json           # Lint/format config
@@ -158,18 +158,18 @@ production migration/check is explicitly being run.
 
 | Table | Purpose | Key Fields |
 |-------|---------|------------|
-| `user` | Better Auth managed + app extensions | `credits`, `stripeCustomerId`, `referralCode` |
+| `user` | Better Auth managed + app extensions | `balanceMicroUsd`, `stripeCustomerId` |
 | `session` | Better Auth sessions | `token`, `userId`, `expiresAt` |
 | `account` | OAuth provider accounts | `providerId`, `accountId`, `userId` |
 | `verification` | Email verification tokens | `identifier`, `value`, `expiresAt` |
-| `orders` | Credit purchases | `packageId`, `credits`, `status`, `stripeSessionId` (UNIQUE for idempotency) |
+| `orders` | Balance top-ups | `balanceMicroUsdGranted`, `status`, `stripeSessionId` (UNIQUE for idempotency) |
 | `projects` | Canvas projects | `canvasData` (JSON), `thumbnail`, `isPublic`, `deletedAt` (soft-delete) |
-| `ai_images` | All images + videos | `source` (ai/upload), `mediaType` (image/video), `r2Key`, `r2Url`, `creditsUsed`, `duration` |
-| `ai_usage_history` | AI API call audit log | `operation`, `model`, `provider`, `creditsCharged`, `durationMs`, `success` |
-| `credit_records` | Credit balance audit trail | `type`, `amount`, `balanceBefore`, `balanceAfter`, `metadata` (jsonb) |
+| `ai_images` | All images + videos | `source` (ai/upload), `mediaType` (image/video), `r2Key`, `r2Url`, `costMicroUsd`, `duration` |
+| `ai_usage_history` | AI API call audit log | `operation`, `model`, `provider`, `chargedMicroUsd`, `durationMs`, `success` |
+| `balance_ledger` | Append-only balance audit trail (integer micro-USD) | `type`, `amountMicroUsd`, `balanceAfterMicroUsd`, `metadata` (jsonb) |
+| `credit_records` | Read-only history of the old credit balance, kept for usage history | `type`, `amount`, `metadata` (jsonb) |
 | `payment_notifications` | Transactional payment notification outbox | `dedupeKey`, `kind`, `payload`, `status`, `attemptCount` |
 | `feedback` | Bug reports / feature requests | `type`, `status`, `adminNotes` |
-| `referrals` | Referral events | `referrerId`, `referredId`, `creditsAwarded` |
 | `agent_messages` | Agent chat history | `projectId`, `userId`, `role` (user/assistant), `content` |
 | `agent_runs` | One Agent request execution envelope | `status`, `model`, `userMessageId`, `assistantMessageId` |
 | `agent_events` | Chronological observable Agent events | `runId`, `sequence`, `type`, `payload`, `createdAt` |
@@ -266,7 +266,7 @@ Used during AI generation and uploads to show progress:
 Frontend: useGenerationTaskStore.submitImageTask()
   → POST /api/ai-images/generate
   → verifyProjectAccess (ownership + soft-delete check)
-  → quote and reserve credits
+  → quote and reserve the balance
   → INSERT generation_tasks(status = "queued")
   → return GenerationTaskSummary
 Frontend: createPlaceholderShape() + bindTask()
@@ -277,11 +277,11 @@ Cloudflare Workflow path:
   → Workflow acquires a PostgreSQL provider-lane lease through Hyperdrive
   → one-shot provider submission, durable polling/sleeps, cancellation checks
   → private media Container materializes deterministic R2 result keys
-  → PostgreSQL transaction finalizes assets, task, usage, Agent outcome, and credits
+  → PostgreSQL transaction finalizes assets, task, usage, Agent outcome, and balance charge
 Legacy overlap path:
   → apps/worker claims only execution_engine = legacy_worker
   → retained only for capabilities not yet admitted by the Workflow allowlist
-  → consume or refund the credit reservation
+  → consume or refund the balance reservation
 Frontend polling:
   → POST /api/generation-tasks/status
   → update bound placeholder with image/video or surface failure
@@ -424,35 +424,29 @@ Fault-injection and protocol-recovery checks run via `pnpm agent:eval:faults`, v
 - **Better Auth** with session-based cookies
 - OAuth: Google, GitHub (dynamically enabled if credentials configured)
 - Session retrieval in routes: `getSessionOrMock(c)` → returns session or dev mock
-- Dev mode: `DEV_MOCK_SESSION=true` creates a fixed dev user with 10,000 credits
-- Signup bonus: 100 permanent credits via the idempotent signup-bonus service
-- Daily grants are disabled in shared credit policy. Historical daily pools still expire through
-  the credit allowance service, preserving ledger consistency and in-flight task refunds.
+- Dev mode: `DEV_MOCK_SESSION=true` creates a fixed dev user with a $100 balance
+- Signup bonus: $1.00 of balance via the idempotent signup-bonus service
 
 ## Payment Flow
 
-### One-Time Purchases
+### Top-ups
 
 ```
-POST /api/checkout → Stripe Checkout (payment mode)
+POST /api/checkout → Stripe Checkout (payment mode, amount + 5.5% + $0.40)
   → User pays on Stripe hosted page
   → POST /api/webhooks/stripe (checkout.session.completed)
   → Idempotency check on stripeSessionId
-  → db.transaction: INSERT orders + addCredits()
+  → db.transaction: INSERT orders + addBalance(amount)
 ```
 
-### Pay-As-You-Go
+A top-up is any amount from $10 to $5,000. The balance grows by exactly the amount chosen.
 
-```
-POST /api/checkout → Stripe Checkout (payment mode)
-  → checkout.session.completed
-  → INSERT orders
-  → addCredits(purchasedCredits)
-```
+### Balance Mutations
 
-### Credit Mutations
-
-All credit changes go through `addCredits()` / `deductCredits()` in `lib/credits-service.ts`, which atomically updates `user.credits` and inserts a `credit_records` audit row.
+All balance changes go through `lib/balance-service.ts` (`addBalance()`, `reserveForTask()`,
+`settleTaskReservation()`, `refundTaskReservation()`, `spendBalanceDirect()`), which atomically
+update `user.balance_micro_usd` and append a `balance_ledger` row. Generation tasks reserve the
+quoted price on submit, settle to the final charge, and refund on failure.
 
 ### Owner Payment Notifications
 
@@ -499,12 +493,11 @@ Helpers in `lib/response.ts`: `ok(c, data, status)`, `errors.unauthorized(c)`, `
 | `/api/agent/chat` | SSE agent chat |
 | `/api/agent/messages` | List / clear agent messages |
 | `/api/user/me` | Profile CRUD |
-| `/api/user/credits/history` | Credit transaction history |
+| `/api/user/balance/history` | Balance ledger history |
 | `/api/checkout` | Stripe Checkout sessions |
 | `/api/orders` | Order history |
-| `/api/referral` | Referral code + stats |
 | `/api/feedback` | Submit feedback |
-| `/api/admin` | Admin: users, credits, feedback |
-| `/api/webhooks/stripe` | Stripe credit-pack webhook handler |
-| `/api/webhooks/stripe/subscriptions` | Stripe subscription webhook handler |
+| `/api/admin` | Admin: users, balance grants, feedback |
+| `/api/webhooks/stripe` | Stripe top-up webhook handler |
+| `/api/webhooks/stripe/subscriptions` | Stripe subscription webhook handler (status updates for the one remaining legacy subscriber) |
 | `/api/auth/*` | Better Auth (OAuth, sessions) |

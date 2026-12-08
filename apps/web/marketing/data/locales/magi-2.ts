@@ -1,4 +1,5 @@
 import type { MarketingLocale } from "../../lib/i18n";
+import { MARKETING_PRICES as PRICES } from "../../lib/marketing-price";
 
 type Magi2Copy = {
   title: string;
@@ -9,7 +10,6 @@ type Magi2Copy = {
   lede: string;
   canvasCta: string;
   onPageCta: string;
-  plansCta: string;
   officialTitle: string;
   officialBody: string;
   officialAttribution: string;
@@ -52,7 +52,7 @@ const limits = {
     "Duration is a whole number from 4 to 30 seconds. The default is 5. Output is 1080p only.",
     "Text and reference modes use 16:9, 9:16, 1:1, 4:3, 3:4, or 21:9. Image-to-video drops 21:9; auto follows the first frame.",
     "Sound is on by default and can be turned off. The price does not change.",
-    "Gold list price is $0.08 per output second. A 5 second clip is 40 credits. References do not add a fee.",
+    `Gold list price is ${PRICES.magi2PerSecond} per output second. A 5 second clip is ${PRICES.magi2Clip5s}. References do not add a fee.`,
   ],
   "zh-CN": [
     "文生视频、首帧加可选尾帧，或参考模式。",
@@ -60,7 +60,7 @@ const limits = {
     "时长为 4–30 的整数秒，默认 5 秒。输出只有 1080p。",
     "文生和参考模式支持 16:9、9:16、1:1、4:3、3:4、21:9。图生视频不支持 21:9，选 auto 会跟随首帧。",
     "声音默认打开，可以关掉，价格不变。",
-    "Gold 牌价为每输出秒 $0.08。5 秒成片是 40 积分。参考素材不加价。",
+    `Gold 牌价为每输出秒 ${PRICES.magi2PerSecond}。5 秒成片是 ${PRICES.magi2Clip5s}。参考素材不加价。`,
   ],
   ja: [
     "テキスト、最初のフレームと任意の最後のフレーム、または参照モード。",
@@ -68,7 +68,7 @@ const limits = {
     "長さは 4–30 秒の整数。初期値は 5 秒。出力は 1080p のみ。",
     "テキストと参照は 16:9、9:16、1:1、4:3、3:4、21:9。画像から動画は 21:9 不可。auto は最初のフレームに従う。",
     "音声は初期状態でオン。オフにしても料金は同じ。",
-    "Gold 価格は出力 1 秒 $0.08。5 秒は 40 クレジット。参照の追加料金はない。",
+    `Gold 価格は出力 1 秒 ${PRICES.magi2PerSecond}。5 秒は ${PRICES.magi2Clip5s}。参照の追加料金はない。`,
   ],
   ko: [
     "텍스트, 첫 프레임과 선택적 마지막 프레임, 또는 레퍼런스 모드.",
@@ -76,7 +76,7 @@ const limits = {
     "길이는 4–30초의 정수. 기본값은 5초. 출력은 1080p만.",
     "텍스트와 레퍼런스는 16:9, 9:16, 1:1, 4:3, 3:4, 21:9. 이미지-투-비디오는 21:9가 없고 auto는 첫 프레임을 따른다.",
     "소리는 기본으로 켜져 있고 꺼도 가격은 같다.",
-    "Gold 가격은 출력 1초 $0.08. 5초는 40 크레딧. 레퍼런스 추가는 없다.",
+    `Gold 가격은 출력 1초 ${PRICES.magi2PerSecond}. 5초는 ${PRICES.magi2Clip5s}. 레퍼런스 추가는 없다.`,
   ],
 } as const;
 
@@ -86,22 +86,20 @@ function page(locale: MarketingLocale, text: Omit<Magi2Copy, "limits">): Magi2Co
 
 const en = page("en", {
   title: "1080p video with native sound: MAGI-2 | Berryon",
-  description:
-    "Generate MAGI-2 on Berryon: 4–30 second 1080p clips with native audio. Text, first and last frames, or references. $0.08 per second, 40 credits for 5 seconds.",
+  description: `Generate MAGI-2 on Berryon: 4–30 second 1080p clips with native audio. Text, first and last frames, or references. ${PRICES.magi2PerSecond} per second, ${PRICES.magi2Clip5s} for 5 seconds.`,
   h1: "MAGI-2",
   eyebrow: "Sand.ai · announced 24 November 2026",
   facts: "480B total · about 28B active · 1080p · 25 fps · 4–30s",
   lede: "MAGI-2 is Sand.ai’s flagship video model, distinct from the August 2026 MAGI-2 Preview. Berryon runs the APIMart model id magi-2: text to video, a first frame with an optional last frame, or multimodal references. This page submits that model.",
   canvasCta: "Open MAGI-2 on the canvas",
   onPageCta: "Generate on this page",
-  plansCta: "See credit packs",
   officialTitle: "Official Sand.ai examples",
   officialBody:
     "These two clips are Sand.ai’s published MAGI-2 showcases, Through Five Art Styles and Into the Giant Flower World. They are not Berryon generations.",
   officialAttribution: "Official Sand.ai / MAGI-2 example. Not generated on Berryon.",
   generator: {
     audio: "Native audio",
-    audioNote: "On by default. Turning it off does not change the credit price.",
+    audioNote: "On by default. Turning it off does not change the price.",
     continueCanvas: "Continue on canvas",
     duration: "Duration",
     firstFrame: "First frame",
@@ -140,11 +138,11 @@ const en = page("en", {
     ],
     [
       "How much does a clip cost?",
-      "The Gold list price is $0.08 per output second, with no membership discount on Berryon. A 5 second clip at $0.40 is 40 credits. A 30 second clip is 240 credits. References and the audio toggle do not add a surcharge. Rejected submissions are not charged. Failed tasks are fully refunded.",
+      `Berryon charges the Gold list price of ${PRICES.magi2PerSecond} per output second. A 5 second clip is ${PRICES.magi2Clip5s} and a 30 second clip is ${PRICES.magi2Clip30s}. References and the audio toggle do not add a surcharge. Rejected submissions are not charged. Failed tasks are fully refunded.`,
     ],
     [
       "How long should I wait?",
-      "APIMart says not to abandon a task after a fixed generation time. Berryon checks the task on the same renewable two-minute lease as other APIMart video models, and waits 20 minutes before it refunds your credits. A verified late result can still be delivered within 24 hours.",
+      "APIMart says not to abandon a task after a fixed generation time. Berryon checks the task on the same renewable two-minute lease as other APIMart video models, and waits 20 minutes before it refunds the charge. A verified late result can still be delivered within 24 hours.",
     ],
   ],
   relatedTitle: "Other video models",
@@ -159,22 +157,20 @@ const en = page("en", {
 
 const zh = page("zh-CN", {
   title: "原生有声 1080p 视频：MAGI-2 | Berryon",
-  description:
-    "在 Berryon 生成 MAGI-2：4–30 秒 1080p，原生音频。支持文生、首尾帧和参考。每秒 $0.08，5 秒 40 积分。",
+  description: `在 Berryon 生成 MAGI-2：4–30 秒 1080p，原生音频。支持文生、首尾帧和参考。每秒 ${PRICES.magi2PerSecond}，5 秒 ${PRICES.magi2Clip5s}。`,
   h1: "MAGI-2",
   eyebrow: "Sand.ai · 2026 年 11 月 24 日发布",
   facts: "总参数 480B · 激活约 28B · 1080p · 25 fps · 4–30 秒",
   lede: "MAGI-2 是 Sand.ai 的旗舰视频模型，不同于 2026 年 8 月的 MAGI-2 Preview。Berryon 调用的是 APIMart 模型 id magi-2：文生视频、首帧加可选尾帧，或多模态参考。在这个页面可以直接提交该模型的生成任务。",
   canvasCta: "在画布打开 MAGI-2",
   onPageCta: "在本页生成",
-  plansCta: "查看积分包",
   officialTitle: "Sand.ai 官方示例",
   officialBody:
     "下面两段是 Sand.ai 发布的 MAGI-2 展示：Through Five Art Styles 和 Into the Giant Flower World。它们不是 Berryon 生成的。",
   officialAttribution: "Sand.ai / MAGI-2 官方示例，不是 Berryon 生成结果。",
   generator: {
     audio: "原生音频",
-    audioNote: "默认打开。关掉不会改变积分价格。",
+    audioNote: "默认打开。关掉不会改变价格。",
     continueCanvas: "在画布继续",
     duration: "时长",
     firstFrame: "首帧",
@@ -212,7 +208,7 @@ const zh = page("zh-CN", {
     ],
     [
       "怎么计价？",
-      "Gold 牌价是每输出秒 $0.08，Berryon 没有会员折扣。5 秒、成本 $0.40 的成片是 40 积分。30 秒是 240 积分。参考和音频开关都不加价。被拒绝的提交不扣费。失败任务全额退还。",
+      `Berryon 按 Gold 牌价每输出秒 ${PRICES.magi2PerSecond} 收费。5 秒的成片是 ${PRICES.magi2Clip5s}，30 秒是 ${PRICES.magi2Clip30s}。参考和音频开关都不加价。被拒绝的提交不扣费。失败任务全额退还。`,
     ],
     [
       "要等多久？",
@@ -231,22 +227,20 @@ const zh = page("zh-CN", {
 
 const ja = page("ja", {
   title: "ネイティブ音声つき 1080p：MAGI-2 | Berryon",
-  description:
-    "Berryon で MAGI-2 を生成。4–30 秒、1080p、ネイティブ音声。テキスト、最初と最後のフレーム、参照。1 秒 $0.08、5 秒は 40 クレジット。",
+  description: `Berryon で MAGI-2 を生成。4–30 秒、1080p、ネイティブ音声。テキスト、最初と最後のフレーム、参照。1 秒 ${PRICES.magi2PerSecond}、5 秒は ${PRICES.magi2Clip5s}。`,
   h1: "MAGI-2",
   eyebrow: "Sand.ai · 2026年11月24日発表",
   facts: "総パラメータ 480B · 活性約 28B · 1080p · 25 fps · 4–30秒",
   lede: "MAGI-2 は Sand.ai のフラッグシップで、2026年8月の MAGI-2 Preview とは別のモデルです。Berryon が呼ぶ id は magi-2。テキスト、最初のフレームと任意の最後のフレーム、または参照です。このページはそのモデルを送信します。",
   canvasCta: "キャンバスで MAGI-2 を開く",
   onPageCta: "このページで生成",
-  plansCta: "クレジットパックを見る",
   officialTitle: "Sand.ai の公式例",
   officialBody:
     "この2本は Sand.ai が公開した MAGI-2 の例、Through Five Art Styles と Into the Giant Flower World です。Berryon の生成結果ではありません。",
   officialAttribution: "Sand.ai / MAGI-2 の公式例。Berryon では生成していません。",
   generator: {
     audio: "ネイティブ音声",
-    audioNote: "初期値はオン。オフにしてもクレジットは変わりません。",
+    audioNote: "初期値はオン。オフにしても料金は変わりません。",
     continueCanvas: "キャンバスで続ける",
     duration: "長さ",
     firstFrame: "最初のフレーム",
@@ -284,7 +278,7 @@ const ja = page("ja", {
     ],
     [
       "料金は？",
-      "Gold 価格は出力 1 秒 $0.08 で、Berryon に会員割引はありません。5 秒、$0.40 のクリップは 40 クレジット。30 秒は 240 クレジットです。参照と音声スイッチに追加料金はありません。拒否された送信は課金されず、失敗したタスクは全額返金されます。",
+      `Berryon は Gold 価格の出力 1 秒 ${PRICES.magi2PerSecond} で課金します。5 秒のクリップは ${PRICES.magi2Clip5s}、30 秒は ${PRICES.magi2Clip30s} です。参照と音声スイッチに追加料金はありません。拒否された送信は課金されず、失敗したタスクは全額返金されます。`,
     ],
     [
       "どれくらい待てばよいですか？",
@@ -303,22 +297,20 @@ const ja = page("ja", {
 
 const ko = page("ko", {
   title: "네이티브 사운드 1080p: MAGI-2 | Berryon",
-  description:
-    "Berryon에서 MAGI-2를 생성합니다. 4–30초, 1080p, 네이티브 오디오. 텍스트, 첫·끝 프레임, 레퍼런스. 초당 $0.08, 5초는 40 크레딧.",
+  description: `Berryon에서 MAGI-2를 생성합니다. 4–30초, 1080p, 네이티브 오디오. 텍스트, 첫·끝 프레임, 레퍼런스. 초당 ${PRICES.magi2PerSecond}, 5초는 ${PRICES.magi2Clip5s}.`,
   h1: "MAGI-2",
   eyebrow: "Sand.ai · 2026년 11월 24일 발표",
   facts: "총 480B · 활성 약 28B · 1080p · 25 fps · 4–30초",
   lede: "MAGI-2는 Sand.ai의 플래그십이며 2026년 8월 MAGI-2 Preview와 다른 모델입니다. Berryon이 호출하는 id는 magi-2입니다. 텍스트, 첫 프레임과 선택적 마지막 프레임, 또는 레퍼런스입니다. 이 페이지는 그 모델을 제출합니다.",
   canvasCta: "캔버스에서 MAGI-2 열기",
   onPageCta: "이 페이지에서 생성",
-  plansCta: "크레딧 팩 보기",
   officialTitle: "Sand.ai 공식 예시",
   officialBody:
     "아래 두 클립은 Sand.ai가 공개한 MAGI-2 예시, Through Five Art Styles와 Into the Giant Flower World입니다. Berryon 생성 결과가 아닙니다.",
   officialAttribution: "Sand.ai / MAGI-2 공식 예시. Berryon에서 생성하지 않았습니다.",
   generator: {
     audio: "네이티브 오디오",
-    audioNote: "기본값은 켜짐. 꺼도 크레딧 가격은 변하지 않습니다.",
+    audioNote: "기본값은 켜짐. 꺼도 가격은 변하지 않습니다.",
     continueCanvas: "캔버스에서 계속",
     duration: "길이",
     firstFrame: "첫 프레임",
@@ -356,7 +348,7 @@ const ko = page("ko", {
     ],
     [
       "가격은?",
-      "Gold 가격은 출력 1초 $0.08이고 Berryon에는 멤버십 할인이 없습니다. 5초, $0.40 클립은 40 크레딧입니다. 30초는 240 크레딧입니다. 레퍼런스와 오디오 스위치는 추가 요금이 없습니다. 거절된 제출은 청구되지 않고, 실패한 작업은 전액 환불됩니다.",
+      `Berryon은 Gold 가격인 출력 1초 ${PRICES.magi2PerSecond}로 청구합니다. 5초 클립은 ${PRICES.magi2Clip5s}, 30초는 ${PRICES.magi2Clip30s}입니다. 레퍼런스와 오디오 스위치는 추가 요금이 없습니다. 거절된 제출은 청구되지 않고, 실패한 작업은 전액 환불됩니다.`,
     ],
     [
       "얼마나 기다려야 하나요?",

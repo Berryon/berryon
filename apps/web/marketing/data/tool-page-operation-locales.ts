@@ -1,4 +1,6 @@
+import { MARKETING_BILLING } from "../lib/format-usd";
 import type { MarketingLocale } from "../lib/i18n";
+import { MARKETING_PRICES as PRICES } from "../lib/marketing-price";
 import type { ToolPageStandardSections } from "./tool-page-standard-sections";
 
 export const localizedOperationSections: Record<
@@ -18,7 +20,7 @@ export const localizedOperationSections: Record<
         },
         {
           title: "怎么生成",
-          body: "上传你可以使用的角色图，登录后生成。一张 8 积分。新注册赠送 100 积分，足够生成这一张。",
+          body: `上传你可以使用的角色图，登录后生成。一张 ${PRICES.characterSheet}。新账户注册时有 ${MARKETING_BILLING.signupBalance} 余额。`,
         },
       ],
       steps: [
@@ -99,7 +101,7 @@ export const localizedOperationSections: Record<
       ],
       steps: [
         { title: "上传一张", body: "JPG、PNG 或 WebP，不超过 20 MB。" },
-        { title: "跑一次抠图", body: "登录并消耗积分。" },
+        { title: "跑一次抠图", body: "登录后运行。" },
         { title: "检查再继续", body: "放大看头发、毛发、玻璃和细处，然后在 Berryon 画布里修。" },
       ],
       limits: [
@@ -154,7 +156,7 @@ export const localizedOperationSections: Record<
         },
         {
           title: "作り方",
-          body: "使ってよいキャラクター画像を上げ、ログインして生成します。1枚は8クレジットです。新規登録は100クレジットで、その1枚分に足ります。",
+          body: `使ってよいキャラクター画像を上げ、ログインして生成します。1枚は${PRICES.characterSheet}です。新規登録で ${MARKETING_BILLING.signupBalance} の残高が付きます。`,
         },
       ],
       steps: [
@@ -238,7 +240,7 @@ export const localizedOperationSections: Record<
       ],
       steps: [
         { title: "1 枚アップロード", body: "JPG、PNG、WebP。20 MB まで。" },
-        { title: "切り抜く", body: "ログインしてクレジットを使います。" },
+        { title: "切り抜く", body: "ログインして実行します。" },
         {
           title: "確認して続ける",
           body: "髪、毛、ガラス、細い部分を拡大してから Berryon のキャンバスで編集します。",
@@ -305,7 +307,7 @@ export const localizedOperationSections: Record<
         },
         {
           title: "캐릭터 시트 만들기",
-          body: "쓸 수 있는 캐릭터를 올리고 로그인하면 됩니다. 프롬프트는 없습니다. 시트 한 장은 8크레딧이고, 새 계정은 100크레딧으로 시작합니다.",
+          body: `쓸 수 있는 캐릭터를 올리고 로그인하면 됩니다. 프롬프트는 없습니다. 시트 한 장은 ${PRICES.characterSheet}이고, 새 계정은 ${MARKETING_BILLING.signupBalance} 잔액으로 시작합니다.`,
         },
       ],
       steps: [
@@ -392,7 +394,7 @@ export const localizedOperationSections: Record<
       ],
       steps: [
         { title: "파일 하나 업로드", body: "JPG, PNG, WebP. 20MB까지." },
-        { title: "컷아웃 실행", body: "로그인하고 크레딧을 사용합니다." },
+        { title: "컷아웃 실행", body: "로그인하고 실행합니다." },
         {
           title: "확인한 뒤 계속",
           body: "머리카락, 털, 유리, 얇은 부분을 확대한 다음 Berryon 캔버스에서 편집합니다.",

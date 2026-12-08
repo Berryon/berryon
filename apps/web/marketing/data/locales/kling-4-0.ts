@@ -15,7 +15,6 @@ type Kling40Copy = {
   facts: string;
   lede: string;
   canvasCta: string;
-  plansCta: string;
   fightAlt: string;
   fightCaption: string;
   dragonAlt: string;
@@ -49,7 +48,6 @@ const en: Kling40Copy = {
   facts: "3–30s on the full model · stereo · Flash stays at 720p",
   lede: "Kling 4.0 is built for a longer shot: native clips from 3 to 30 seconds, up to 10 keyframes, and references for people, motion, and voice. The wider release is October 2026. Flash is in limited access. Berryon does not generate with either yet. The canvas still runs Kling 3.0 Pro.",
   canvasCta: "Open the canvas",
-  plansCta: "See subscription plans",
   fightAlt:
     "Official Kling still of a woman in a black suit moving through a hotel lobby, published with the 4.0 guide",
   fightCaption:
@@ -100,7 +98,7 @@ const en: Kling40Copy = {
   ],
   availabilityTitle: "Not in Berryon yet",
   availabilityBody:
-    "Berryon generates video with kling-v3-pro, on the Kling 3.0 page. No Kling 4.0 or Flash id is in that registry. Kling’s API index, read on October 9, 2026, lists 3.0, 3.0 Omni, 3.0 Turbo, O1, 2.6, and 2.5 Turbo. It does not list 4.0 or Flash. The canvas opens the video models Berryon already runs. Subscription plans add credits for those models.",
+    "Berryon generates video with kling-v3-pro, on the Kling 3.0 page. No Kling 4.0 or Flash id is in that registry. Kling’s API index, read on October 9, 2026, lists 3.0, 3.0 Omni, 3.0 Turbo, O1, 2.6, and 2.5 Turbo. It does not list 4.0 or Flash. The canvas opens the video models Berryon already runs. Those models are paid from your balance.",
   todayTitle: "Clips the canvas can make today",
   todayBody:
     "These two clips were generated on Berryon with Kling 3.0 Pro. They show the motion you can render now. They are not Kling 4.0 output.",
@@ -151,7 +149,6 @@ const zh: Kling40Copy = {
   facts: "完整版 3–30 秒 · 立体声 · Flash 停在 720p",
   lede: "Kling 4.0 用来拍更长的镜头：原生 3–30 秒，最多 10 个关键帧，也可以用人物、动作和声音做参考。更广的发布在 2026 年 10 月。Flash 仍是限量开放。Berryon 还不能用这两个版本生成。画布上现在跑的是 Kling 3.0 Pro。",
   canvasCta: "打开画布",
-  plansCta: "查看订阅方案",
   fightAlt: "Kling 4.0 指南中的官方静帧：一名穿黑西装的女性在酒店大堂中动作",
   fightCaption:
     "这是 Kling 2026 年 9 月 30 日指南里的官方静帧。页面上的提示词是：“A woman defeats five men one after another in a hotel lobby.”",
@@ -200,7 +197,7 @@ const zh: Kling40Copy = {
   ],
   availabilityTitle: "Berryon 尚未接入",
   availabilityBody:
-    "Berryon 用 kling-v3-pro 生成视频，页面在 Kling 3.0。注册表里没有 Kling 4.0 或 Flash 的 id。2026 年 10 月 9 日读到的 Kling API 目录列出了 3.0、3.0 Omni、3.0 Turbo、O1、2.6 和 2.5 Turbo，没有 4.0 或 Flash。画布打开的是 Berryon 已经提供的视频模型。这些模型的积分通过订阅方案增加。",
+    "Berryon 用 kling-v3-pro 生成视频，页面在 Kling 3.0。注册表里没有 Kling 4.0 或 Flash 的 id。2026 年 10 月 9 日读到的 Kling API 目录列出了 3.0、3.0 Omni、3.0 Turbo、O1、2.6 和 2.5 Turbo，没有 4.0 或 Flash。画布打开的是 Berryon 已经提供的视频模型。这些模型的费用从账户余额中扣除。",
   todayTitle: "画布今天就能做的片段",
   todayBody:
     "下面两段是在 Berryon 上用 Kling 3.0 Pro 生成的。它们说明现在能渲染出的运动。它们不是 Kling 4.0 的成片。",
@@ -251,7 +248,6 @@ const ja: Kling40Copy = {
   facts: "フルモデルは 3–30 秒 · ステレオ · Flash は 720p",
   lede: "Kling 4.0 は長いショット向けです。ネイティブで 3–30 秒、キーフレームは最大 10、人物・動き・声を参照できます。広い公開は 2026 年 10 月です。Flash は限定公開です。Berryon はまだどちらも生成しません。キャンバスで動くのは Kling 3.0 Pro です。",
   canvasCta: "キャンバスを開く",
-  plansCta: "サブスクリプションを見る",
   fightAlt: "Kling 4.0 ガイドの公式スチル。黒いスーツの女性がホテルのロビーで動いている",
   fightCaption:
     "Kling の 2026 年 9 月 30 日ガイドにある公式スチルです。掲載プロンプトは次のとおりです。“A woman defeats five men one after another in a hotel lobby.”",
@@ -300,7 +296,7 @@ const ja: Kling40Copy = {
   ],
   availabilityTitle: "Berryon にはまだありません",
   availabilityBody:
-    "Berryon の動画生成は kling-v3-pro で、Kling 3.0 のページにあります。登録簿に Kling 4.0 も Flash もありません。2026 年 10 月 9 日に読んだ Kling の API 目次は、3.0、3.0 Omni、3.0 Turbo、O1、2.6、2.5 Turbo を載せ、4.0 と Flash は載せていません。キャンバスは、Berryon がすでに提供している動画モデルを開きます。それらのクレジットはサブスクリプションで追加します。",
+    "Berryon の動画生成は kling-v3-pro で、Kling 3.0 のページにあります。登録簿に Kling 4.0 も Flash もありません。2026 年 10 月 9 日に読んだ Kling の API 目次は、3.0、3.0 Omni、3.0 Turbo、O1、2.6、2.5 Turbo を載せ、4.0 と Flash は載せていません。キャンバスは、Berryon がすでに提供している動画モデルを開きます。それらのモデルの料金は残高から支払われます。",
   todayTitle: "キャンバスが今日作れる映像",
   todayBody:
     "この 2 本は Berryon で Kling 3.0 Pro により生成しました。今レンダリングできる動きを示すためのものです。Kling 4.0 の出力ではありません。",
@@ -351,7 +347,6 @@ const ko: Kling40Copy = {
   facts: "전체 모델 3–30초 · 스테레오 · Flash는 720p",
   lede: "Kling 4.0은 더 긴 샷을 위한 모델입니다. 네이티브로 3–30초, 키프레임은 최대 10개, 인물·동작·목소리를 참고할 수 있습니다. 더 넓은 출시는 2026년 10월입니다. Flash는 제한 공개입니다. Berryon은 아직 둘 다 생성하지 않습니다. 캔버스에서 도는 모델은 Kling 3.0 Pro입니다.",
   canvasCta: "캔버스 열기",
-  plansCta: "구독 플랜 보기",
   fightAlt: "Kling 4.0 가이드의 공식 스틸. 검은 수트의 여성이 호텔 로비에서 움직인다",
   fightCaption:
     "Kling의 2026년 9월 30일 가이드에 있는 공식 스틸입니다. 적힌 프롬프트는 다음과 같습니다. “A woman defeats five men one after another in a hotel lobby.”",
@@ -400,7 +395,7 @@ const ko: Kling40Copy = {
   ],
   availabilityTitle: "Berryon에는 아직 없습니다",
   availabilityBody:
-    "Berryon의 영상 생성은 kling-v3-pro이며 Kling 3.0 페이지에 있습니다. 레지스트리에 Kling 4.0이나 Flash id는 없습니다. 2026년 10월 9일에 읽은 Kling API 목록은 3.0, 3.0 Omni, 3.0 Turbo, O1, 2.6, 2.5 Turbo를 올리고 4.0과 Flash는 올리지 않습니다. 캔버스는 Berryon이 이미 제공하는 비디오 모델을 엽니다. 그 모델의 크레딧은 구독 플랜으로 추가합니다.",
+    "Berryon의 영상 생성은 kling-v3-pro이며 Kling 3.0 페이지에 있습니다. 레지스트리에 Kling 4.0이나 Flash id는 없습니다. 2026년 10월 9일에 읽은 Kling API 목록은 3.0, 3.0 Omni, 3.0 Turbo, O1, 2.6, 2.5 Turbo를 올리고 4.0과 Flash는 올리지 않습니다. 캔버스는 Berryon이 이미 제공하는 비디오 모델을 엽니다. 그 모델의 비용은 잔액에서 차감됩니다.",
   todayTitle: "캔버스가 오늘 만들 수 있는 클립",
   todayBody:
     "이 두 클립은 Berryon에서 Kling 3.0 Pro로 생성했습니다. 지금 렌더할 수 있는 움직임을 보여 줍니다. Kling 4.0 출력이 아닙니다.",

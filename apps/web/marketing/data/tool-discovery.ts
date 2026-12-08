@@ -172,7 +172,7 @@ const videoIntentDiscovery: Record<
   en: {
     generator: [
       "AI video generator",
-      "One clip from Seedance, Kling, Veo, Happy Horse, Grok, or MiniMax. Credits show before you submit.",
+      "One clip from Seedance, Kling, Veo, Happy Horse, Grok, or MiniMax. The price shows before you submit.",
     ],
     film: [
       "AI film shots",
@@ -186,7 +186,7 @@ const videoIntentDiscovery: Record<
   "zh-CN": {
     generator: [
       "AI 视频生成器",
-      "用 Seedance、Kling、Veo、Happy Horse、Grok 或 MiniMax 生成一条视频。提交前能看到积分。",
+      "用 Seedance、Kling、Veo、Happy Horse、Grok 或 MiniMax 生成一条视频。提交前会显示价格。",
     ],
     film: ["电影感镜头", "山脊、纸鸢、纸船，一条连续镜头。不含字幕和配乐。"],
     trailer: ["预告片节拍", "一个回合、一次夜戏环绕、一次水花。剪辑和音乐不在这一页。"],

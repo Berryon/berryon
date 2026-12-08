@@ -30,10 +30,10 @@ export type KlingLongImageCopy = {
   productPrompt: string;
   webpagePromptTitle: string;
   webpagePrompt: string;
-  creditsTitle: string;
-  creditsBody: string;
-  creditsHeaders: readonly [string, string, string];
-  creditLabels: readonly string[];
+  priceTitle: string;
+  priceBody: string;
+  priceHeaders: readonly [string, string, string];
+  priceLabels: readonly string[];
   howTitle: string;
   how: readonly string[];
   faqTitle: string;
@@ -85,11 +85,11 @@ const en: KlingLongImageCopy = {
   webpagePromptTitle: "Webpage",
   webpagePrompt:
     "Design one English webpage image for a small ceramic studio. Include a hero, a short collection, a materials note, and a footer. Keep the type large enough to read and the palette limited to clay, linen, and warm white.",
-  creditsTitle: "What a run costs",
-  creditsBody:
-    "The quote is the same number the form shows before you submit. It includes the mode, the length when product details need one, the 1K or 2K tier, and every reference image. One reference is a small addition and can sit inside the same credit step.",
-  creditsHeaders: ["Run", "References", "Credits"],
-  creditLabels: [
+  priceTitle: "What a run costs",
+  priceBody:
+    "The price is the same number the form shows before you submit. It includes the mode, the length when product details need one, the 1K or 2K tier, and every reference image. Each reference image adds its own supplier list price.",
+  priceHeaders: ["Run", "References", "Price"],
+  priceLabels: [
     "Product details · short · 1K",
     "Product details · medium · 1K",
     "Product details · long · 2K",
@@ -122,17 +122,17 @@ const en: KlingLongImageCopy = {
     ],
     [
       "How long does it take, and what if it fails?",
-      "A run can take several minutes. Berryon waits up to 20 minutes. Credits are reserved when you submit. If the task fails, or that window passes without a result, the reserved credits are returned. A result that arrives after the refund can still be delivered without a second charge. Disliking a finished image is not itself a refund.",
+      "A run can take several minutes. Berryon waits up to 20 minutes. The price is reserved from your balance when you submit. If the task fails, or that window passes without a result, the reserved amount is returned. A result that arrives after the refund can still be delivered without a second charge. Disliking a finished image is not itself a refund.",
     ],
     [
-      "How are credits calculated?",
-      "The form quotes the run before you submit. The price follows the mode, the product-detail length, 1K or 2K, and each reference image. Webpage mode has no length in that quote.",
+      "How is the price calculated?",
+      "The form shows the price before you submit. The price follows the mode, the product-detail length, 1K or 2K, and each reference image. Webpage mode has no length in that quote.",
     ],
   ],
   relatedTitle: "Related",
   related: [
     ["Kling 4.0 video", "/kling-4-0"],
-    ["Credit packs", "/pricing?tab=credits"],
+    ["Pricing", "/pricing"],
   ],
   sourcesTitle: "Sources",
   sources: [
@@ -181,11 +181,11 @@ const zh: KlingLongImageCopy = {
   webpagePromptTitle: "网页",
   webpagePrompt:
     "为一个小型陶瓷工作室做一张英文网页长图。包含主视觉、一组器皿、一段材料说明和页脚。文字要大到能读，颜色限于陶土、亚麻和暖白。",
-  creditsTitle: "一次生成要多少积分",
-  creditsBody:
-    "表里的数字和提交前表单上的报价是同一条计价。它包含模式、商品详情的长度、1K 或 2K，以及每一张参考图。一张参考图的加价很小，有时会落在同一个积分档里。",
-  creditsHeaders: ["这一次", "参考图", "积分"],
-  creditLabels: [
+  priceTitle: "一次生成要多少钱",
+  priceBody:
+    "表里的数字和提交前表单上的报价是同一条计价。它包含模式、商品详情的长度、1K 或 2K，以及每一张参考图。每张参考图会按供应商公开标价另计。",
+  priceHeaders: ["这一次", "参考图", "价格"],
+  priceLabels: [
     "商品详情 · 短 · 1K",
     "商品详情 · 中 · 1K",
     "商品详情 · 长 · 2K",
@@ -217,18 +217,18 @@ const zh: KlingLongImageCopy = {
       "只有 1K 或 2K。Berryon 不发送宽度、高度、宽高比或质量档。画面是一列，高度跟着版面走。本页的指南文件是可灵公布的示例，不是 Berryon 会按这些精确像素交付的承诺。",
     ],
     [
-      "要等多久？失败了积分怎么办？",
-      "一次生成可能要几分钟。Berryon 最多等待 20 分钟。提交时会先冻结积分。任务失败，或超过这个时间还没有结果，冻结的积分会退回。退回之后如果结果晚到，仍可以交付，不会再扣一次。仅仅是不满意一张已经完成的图，本身不是退款理由。",
+      "要等多久？失败了费用怎么办？",
+      "一次生成可能要几分钟。Berryon 最多等待 20 分钟。提交时会先从余额中预留价格。任务失败，或超过这个时间还没有结果，预留的金额会退回。退回之后如果结果晚到，仍可以交付，不会再扣一次。仅仅是不满意一张已经完成的图，本身不是退款理由。",
     ],
     [
-      "积分怎么算？",
+      "价格怎么算？",
       "提交前，表单会给出这一次的报价。价格取决于模式、商品详情的长度、1K 或 2K，以及每一张参考图。网页模式的报价里没有长度。",
     ],
   ],
   relatedTitle: "相关",
   related: [
     ["可灵 4.0 视频", "/kling-4-0"],
-    ["积分包", "/pricing?tab=credits"],
+    ["价格", "/pricing"],
   ],
   sourcesTitle: "来源",
   sources: [

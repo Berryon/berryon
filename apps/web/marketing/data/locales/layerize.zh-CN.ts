@@ -1,3 +1,4 @@
+import { MARKETING_PRICES as PRICES } from "../../lib/marketing-price";
 export const zhImageLayerSeparatorCopy = {
   seoTitle: "AI 图层分离：把平图拆成可编辑图层 | Berryon",
   seoDescription:
@@ -52,8 +53,7 @@ export const zhImageLayerSeparatorCopy = {
   ],
   workflowEyebrow: "画布工作流",
   workflowTitle: "生成、对比、拆层，再交出去。",
-  workflowBody:
-    "选择模型、上传平图、检查返回图层，再下载或在画布上继续编辑。符合条件的账号首次成功使用 Seedream 拆层免费；Bria 每次成功拆层 40 点数。重建的图层不是原始 Photoshop 源文件。",
+  workflowBody: `选择模型、上传平图、检查返回图层，再下载或在画布上继续编辑。Seedream 按生成的每个图层收费 ${PRICES.layerizePerLayer}；Bria 每次成功拆层 ${PRICES.briaDelayer}。重建的图层不是原始 Photoshop 源文件。`,
   workflowSteps: [
     ["把静帧放到画布上", "用现成的商品静物，或先用 GPT Image 2 / 香蕉2 生成，并留在同一块画板上。"],
     ["运行图层分离", "可以先在本页试，或在画布上对选中静帧执行拆层。"],
@@ -71,7 +71,7 @@ export const zhImageLayerSeparatorCopy = {
     { href: "/seedream-5-pro-layerize", label: "看四组已发布测试" },
     { href: "/seedance-2-0", label: "用 Seedance 2.0 做运动测试" },
     { href: "/prompts", label: "商品静物提示词" },
-    { href: "/pricing?tab=credits", label: "点数与价格" },
+    { href: "/pricing", label: "价格" },
   ],
   modelEyebrow: "按用途选择分层模型",
   modelTitle: "Seedream 拆场景，Bria 拆广告。",
@@ -108,9 +108,8 @@ export const zhImageLayerSeparatorCopy = {
       answer: "可以。单层透明 PNG，或带图层清单的完整 ZIP。在画布上，这些图层也会作为对象放好。",
     },
     {
-      question: "第一次拆层免费吗？",
-      answer:
-        "符合条件的账号，首次成功使用 Seedream 拆层免费。之后 Seedream 最多预留 32 点数，按生成层数计费，未使用部分退回。Bria 每次成功拆层 40 点数，不适用首次免费。",
+      question: "拆一次层要多少钱？",
+      answer: `Seedream 按生成的每个图层收费 ${PRICES.layerizePerLayer}。每次运行最多预留 ${PRICES.layerizeReserve}，未使用的部分会退回。Bria 每次成功拆层 ${PRICES.briaDelayer}。`,
     },
     {
       question: "即梦和 Seedream Layerize 是一回事吗？",
@@ -150,7 +149,7 @@ export const zhSeedreamLayerizeCopy = {
     "Seedream 5.0 Pro Layerize 把一张平图拆成重建背景和可编辑的透明图层。工具优先的工作流请打开",
   ledeLinkLabel: "AI 图层分离",
   ledeAfter: "。即梦是字节消费级应用；这里跑的是 Seedream Layerize。",
-  primaryCta: "打开图层分离工具 · 首次成功拆层免费",
+  primaryCta: "打开图层分离工具",
   secondaryCta: "查看全部真实测试 ↓",
   heroSourceLabel: "原始平图",
   heroLayersLabel: "可编辑图层",
@@ -163,7 +162,7 @@ export const zhSeedreamLayerizeCopy = {
   factDetails: [
     ["≤17", "每次 API 调用的总层数（含底图）", "APIMart：1 张底图 + 最多 16 张透明 PNG 图层"],
     ["tested", "我们实测的图层", "来自成功输入"],
-    ["首次免费", "Berryon 上成功拆层", "之后按生成层数计费"],
+    [`${PRICES.layerizePerLayer}`, "Berryon 每个生成的图层", "按生成层数计费"],
   ],
   exampleNotes: {
     "watch-still-life":
@@ -210,8 +209,7 @@ export const zhSeedreamLayerizeCopy = {
     "上，把每张平图拆成重建背景和可编辑透明图层。腕表静物跑于 2026 年 10 月 22 日。相机工作台、神奈川冲浪里和阿波罗 11 号仍是 2026 年 8 月 14 日的测试。",
   limitsEyebrow: "限制",
   limitsTitle: "图层适合编辑，无法还原原文件。",
-  limitsBody:
-    "腕表静物：2026 年 10 月 22 日。相机工作台、神奈川冲浪里、阿波罗 11 号：2026 年 8 月 14 日。预览用 1K 模式，以及透明 PNG 的 WebP 副本。按生成层数计费；符合条件的账号首次成功拆层免费，之后付费运行最多预留 32 点数，没用完会退回。",
+  limitsBody: `腕表静物：2026 年 10 月 22 日。相机工作台、神奈川冲浪里、阿波罗 11 号：2026 年 8 月 14 日。预览用 1K 模式，以及透明 PNG 的 WebP 副本。按生成层数计费，每层 ${PRICES.layerizePerLayer}。每次运行最多预留 ${PRICES.layerizeReserve}，没用完会退回。`,
   limits: [
     {
       title: "输出分辨率可能变化",
@@ -266,9 +264,8 @@ export const zhSeedreamLayerizeCopy = {
       answer: "可以。图层分离工具支持每层 PNG，或带图层清单的完整 ZIP。",
     },
     {
-      question: "第一次拆层免费吗？",
-      answer:
-        "符合条件的账号首次成功拆层免费。之后的付费运行最多预留 32 点数，按生成层数计费。开始前请查看图层分离工具中的实时说明。",
+      question: "拆一次层要多少钱？",
+      answer: `Seedream 按生成的每个图层收费 ${PRICES.layerizePerLayer}。每次运行最多预留 ${PRICES.layerizeReserve}，按生成层数计费。开始前，图层分离工具会显示价格。`,
     },
     {
       question: "即梦和 Seedream Layerize 是一回事吗？",
@@ -281,7 +278,7 @@ export const zhSeedreamLayerizeCopy = {
         "不能。有些图会被供应商校验拒绝，或拆出没有用的结果。主体清楚、物件可分、图形分栏、边界强的图，通常好过含混或重度融合的构图。",
     },
   ],
-  closeEyebrow: "符合条件的账号首次成功拆层免费",
+  closeEyebrow: "按生成层数计费",
   closeTitle: "上传平图，直接编辑图层。",
   closeBody:
     "打开图层分离工具，并选用 Seedream 5.0 Pro Layerize。上传一张平图，再逐层下载透明 PNG，或保存完整 ZIP。",

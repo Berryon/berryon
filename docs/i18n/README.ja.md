@@ -29,7 +29,7 @@ AI クリエイティブチームは、別々のクローズド SaaS 2 つに料
 | **無限デザイン Agent キャンバス** | 個別のプロプライエタリ製品 | **標準搭載**（`/canvas/:id`：tldraw + AI デザイン Agent、Brand Kits、ムードボード、Skill パック） |
 | **Node Flow & ストーリーボード** | 別契約のサブスクリプション | **標準搭載**（`/flows/:id`：ビジュアル DAG + Flow Agent 自動設計、ストーリーボード、バッチキュー、タイムライン） |
 | **デプロイとデータ主権** | ベンダーのクラウドのみ | **Docker Compose でセルフホスト可能**（PostgreSQL + RustFS S3 互換ストレージ） |
-| **API キーと課金モデル** | 固定席料 ＋ 月末失効クレジット | **BYOK（プラットフォーム手数料 $0）** またはクラウド PAYG 従量課金（`1 クレジット = $0.01 USD`、無期限） |
+| **API キーと課金モデル** | 固定席料 ＋ 月末失効クレジット | **BYOK（プラットフォーム手数料 $0）** またはクラウドの前払い米ドル残高（提供元の公開価格、無期限） |
 | **ソースコードと拡張性** | クローズドソース | **AGPL-3.0-only** ＋ 独自商用フォーク向けのエンタープライズライセンス対応 |
 
 ---
@@ -58,7 +58,7 @@ AI クリエイティブチームは、別々のクローズド SaaS 2 つに料
 
 ### 4. 透明な料金体系
 
-上流モデルの定価と Berryon Cloud PAYG（`1 クレジット = $0.01 USD + 5.5% + $0.40/チャージ`、有効期限なし）を並べて比較できます。Nano Banana 2 & Pro では、Cloud の請求額が公開年額サブスクリプションより **3.6x–8.4x 低く** なります。Docker セルフホスト＋ BYOK なら **プラットフォーム手数料 $0.00** で利用できます。
+上流モデルの定価と Berryon Cloud（提供元の公開価格、チャージごとに `5.5% + $0.40` を加算、残高に有効期限なし）を並べて比較できます。Nano Banana 2 & Pro では、Cloud の請求額（5.5% のチャージ手数料を含み、チャージごとの $0.40 を除く）が Lovart と Renoise の公開価格より **4.8x–10.1x 低く** なります。Docker セルフホスト＋ BYOK なら **プラットフォーム手数料 $0.00** で利用できます。
 
 ![ローカル Docker 環境の透明な料金比較ページ](../assets/oss/transparent-pricing.png)
 
@@ -85,7 +85,7 @@ Berryon は **pnpm workspaces** と **Turborepo** による TypeScript モノレ
 ┌──────────────────┐    ┌────────┴─────────┐
 │ postgres (PG 16) │◄───│  worker (Node)   │
 └──────────────────┘    └──────────────────┘
-   ジョブ・クレジット・BYOK   APIMart / fal.ai ポーリング＆メディア保存
+   ジョブ・残高・BYOK   APIMart / fal.ai ポーリング＆メディア保存
 ```
 
 | パッケージ / アプリ | 役割 |
@@ -93,7 +93,7 @@ Berryon は **pnpm workspaces** と **Turborepo** による TypeScript モノレ
 | `apps/web` | React 19 + React Router v8 UI、tldraw 無限キャンバス、Node Flow・ストーリーボード UI、BYOK 設定 |
 | `apps/api` | Hono REST/SSE API、Drizzle ORM、Better Auth 認証、AES-256-GCM BYOK ストア、Agent / Flow プランナー |
 | `apps/worker` | セルフホスト用の生成ジョブキュー処理および RustFS / S3 へのメディア永続化ワーカー |
-| `packages/shared` | 共通 Zod スキーマ、クレジット・料金計算ロジック、モデル機能カタログ |
+| `packages/shared` | 共通 Zod スキーマ、残高・料金計算ロジック、モデル機能カタログ |
 | `packages/generation-core` | APIMart / fal.ai 共通のリクエストおよび精算コントラクト |
 
 ---
@@ -157,7 +157,7 @@ DB マイグレーションとヘルスチェック完了まで約 20〜40 秒�
 👉 **[http://localhost:8080](http://localhost:8080)**
 
 1. **Sign In** をクリックして任意のメールアドレスを入力し、`docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs api --tail 30` に表示される 6 桁 OTP でログインします。
-2. セルフホストアカウントには **10,000 ローカル永久クレジット** が自動付与され、Stripe ペイウォールは無効化されます。
+2. セルフホスト版には残高がなく、ペイウォールもありません。自分のプロバイダーキーを使い、プロバイダーから直接請求されます。
 3. **プロフィールメニュー → Settings → API Keys (BYOK)** から、ユーザー単位の暗号化 API キーを追加・上書きできます。
 
 ---

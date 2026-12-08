@@ -64,7 +64,6 @@ export type ImageToPromptCopy = {
   observedHint: string;
   prompt: string;
   promptHint: string;
-  subscription: string;
   insufficientCredits: string;
   remove: string;
   remixLabel: string;
@@ -86,7 +85,7 @@ export const imageToPromptCopy: Record<MarketingLocale, ImageToPromptCopy> = {
     copy: "Copy",
     copyUnavailable: "Copy is unavailable in this browser.",
     copied: "Copied",
-    credit: "1 credit per analysis",
+    credit: "$0.01 per analysis",
     description:
       "Turn visible image details into an editable creative brief. It does not recover the original prompt.",
     dropHint: "Drop a PNG, JPG, or WebP here",
@@ -152,16 +151,14 @@ export const imageToPromptCopy: Record<MarketingLocale, ImageToPromptCopy> = {
       },
       {
         question: "How much does one analysis cost?",
-        answer:
-          "Each successful image analysis uses 1 Berryon credit. Failed analyses are not charged.",
+        answer: "Each successful image analysis costs $0.01. Failed analyses are not charged.",
       },
     ],
     observed: "Visible observations",
     observedHint: "What can be directly seen in the uploaded image.",
     prompt: "Editable prompt draft",
     promptHint: "Adjust this draft before taking it into Canvas.",
-    subscription: "Review subscription plans",
-    insufficientCredits: "This analysis needs available credits.",
+    insufficientCredits: "Your balance is too low for this analysis. Top up to continue.",
     remove: "Remove image",
     remixLabel: "Controlled remix",
     seoDescription:
@@ -181,7 +178,7 @@ export const imageToPromptCopy: Record<MarketingLocale, ImageToPromptCopy> = {
     copy: "复制",
     copyUnavailable: "此浏览器无法复制。",
     copied: "已复制",
-    credit: "每次分析 1 积分",
+    credit: "每次分析 $0.01",
     description: "把可见的图片细节转成可编辑的创作简报；它不会还原原始提示词。",
     dropHint: "将 PNG、JPG 或 WebP 拖到这里",
     emptyExample: "示例源图发布后会显示在这里。",
@@ -238,16 +235,15 @@ export const imageToPromptCopy: Record<MarketingLocale, ImageToPromptCopy> = {
         answer: "结果会把主体、环境、构图、光线和色彩，与推断出的氛围、风格和技术特征分开呈现。",
       },
       {
-        question: "每次分析消耗多少积分？",
-        answer: "每次成功分析消耗 1 个 Berryon 积分；分析失败不扣积分。",
+        question: "每次分析多少钱？",
+        answer: "每次成功分析 $0.01；分析失败不扣费。",
       },
     ],
     observed: "可观察事实",
     observedHint: "可直接从上传图片中看见的内容。",
     prompt: "可编辑的提示词草稿",
     promptHint: "带入画布前可继续修改这个草稿。",
-    subscription: "查看订阅方案",
-    insufficientCredits: "此分析需要可用积分。",
+    insufficientCredits: "余额不足，请充值后再分析。",
     remove: "移除图片",
     remixLabel: "受控变化",
     seoDescription:
@@ -267,7 +263,7 @@ export const imageToPromptCopy: Record<MarketingLocale, ImageToPromptCopy> = {
     copy: "コピー",
     copyUnavailable: "このブラウザではコピーできません。",
     copied: "コピーしました",
-    credit: "分析 1 回につき 1 クレジット",
+    credit: "分析 1 回につき $0.01",
     description:
       "見える画像の情報を編集できる制作ブリーフにします。元のプロンプトを復元するものではありません。",
     dropHint: "PNG、JPG、WebP をここにドロップ",
@@ -333,15 +329,14 @@ export const imageToPromptCopy: Record<MarketingLocale, ImageToPromptCopy> = {
       },
       {
         question: "分析 1 回の料金はいくらですか？",
-        answer: "分析に成功した場合は Berryon クレジットを 1 消費し、失敗時は消費しません。",
+        answer: "分析に成功した場合は $0.01 かかり、失敗時は課金されません。",
       },
     ],
     observed: "観察できる事実",
     observedHint: "アップロード画像から直接確認できる内容です。",
     prompt: "編集可能なプロンプト下書き",
     promptHint: "Canvas に送る前にこの下書きを調整できます。",
-    subscription: "サブスクリプションを見る",
-    insufficientCredits: "この分析には利用可能なクレジットが必要です。",
+    insufficientCredits: "残高が足りません。チャージしてから分析してください。",
     remove: "画像を削除",
     remixLabel: "制御したリミックス",
     seoDescription:
@@ -361,7 +356,7 @@ export const imageToPromptCopy: Record<MarketingLocale, ImageToPromptCopy> = {
     copy: "복사",
     copyUnavailable: "이 브라우저에서는 복사할 수 없습니다.",
     copied: "복사됨",
-    credit: "분석 1회당 1크레딧",
+    credit: "분석 1회당 $0.01",
     description:
       "보이는 이미지 정보를 편집 가능한 크리에이티브 브리프로 바꿉니다. 원래 프롬프트를 복원하지는 않습니다.",
     dropHint: "PNG, JPG 또는 WebP를 여기에 놓으세요",
@@ -427,16 +422,14 @@ export const imageToPromptCopy: Record<MarketingLocale, ImageToPromptCopy> = {
       },
       {
         question: "분석 한 번에 얼마가 드나요?",
-        answer:
-          "성공한 이미지 분석은 Berryon 크레딧 1개를 사용하며 실패한 분석은 차감되지 않습니다.",
+        answer: "성공한 이미지 분석은 $0.01이며 실패한 분석은 청구되지 않습니다.",
       },
     ],
     observed: "관찰 가능한 사실",
     observedHint: "업로드한 이미지에서 직접 볼 수 있는 내용입니다.",
     prompt: "편집 가능한 프롬프트 초안",
     promptHint: "Canvas로 가져가기 전에 이 초안을 조정하세요.",
-    subscription: "구독 플랜 보기",
-    insufficientCredits: "이 분석에는 사용 가능한 크레딧이 필요합니다.",
+    insufficientCredits: "잔액이 부족합니다. 충전한 뒤 분석하세요.",
     remove: "이미지 제거",
     remixLabel: "제어된 리믹스",
     seoDescription:

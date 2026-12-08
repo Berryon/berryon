@@ -4,7 +4,7 @@ import type { VideoAspectRatio, VideoResolution } from "@repo/shared";
 export const seedance25FlashRoute = "/seedance-2-5-flash";
 export const seedance25FlashModelId = "seedance-2-5-flash" as const;
 
-/** First generate stays inside the 100-credit signup grant (5s at 720p is 96 credits). */
+/** Defaults for the first generate on the page. */
 export const seedance25FlashDefaults = {
   aspectRatio: "16:9" as VideoAspectRatio,
   audio: true,

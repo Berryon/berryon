@@ -17,7 +17,6 @@ type MinimaxH3Copy = {
   lede: string;
   canvasCta: string;
   onPageCta: string;
-  plansCta: string;
   proofAlt: string;
   proofCaption: string;
   proofGap: string;
@@ -50,14 +49,13 @@ const en: MinimaxH3Copy = {
   lede: "People search Hailuo 3. MiniMax’s public name is MiniMax H3. The V2 API description calls that surface Hailuo-03. Generation works on Berryon with minimax-h3: 4–15 seconds, 768P or 2K, with audio. MiniMax-H3-Max is not available.",
   canvasCta: "Generate with MiniMax H3",
   onPageCta: "Write a prompt on this page",
-  plansCta: "See subscription plans",
   proofAlt: "Berryon-generated fruit market stall with a wooden sign reading berryon.ai",
   proofCaption:
     "Generated on Berryon with minimax-h3. A fruit market stall and a wooden sign reading berryon.ai, 16:9, 6 seconds, 2K, with audio. This is a Berryon render, not a MiniMax marketing clip.",
   proofGap: "The frame shows a readable berryon.ai mark on the wooden sign.",
   generatorTitle: "Generate MiniMax H3",
   generatorNote:
-    "This form submits a real minimax-h3 job on Berryon. The sample prompt asks for readable berryon.ai on a wooden sign. Sign in to run it. Credits apply.",
+    "This form submits a real minimax-h3 job on Berryon. The sample prompt asks for readable berryon.ai on a wooden sign. Sign in to run it. The run is paid from your balance.",
   brandPrompt:
     "A daylight fruit market stall. A wooden sign on the stall shows the readable lowercase text berryon.ai. Gentle handheld move, natural market ambience. No other logos and no watermark.",
   modelsTitle: "MiniMax H3, and the faster Max cut",
@@ -107,7 +105,7 @@ const en: MinimaxH3Copy = {
   ],
   availabilityTitle: "MiniMax H3 on the canvas",
   availabilityBody:
-    "The primary button opens a Berryon project with minimax-h3 selected and the sample prompt filled in. The form on this page submits the same model. Use text, a first frame, first and last frames, or up to nine reference images. Frames and references cannot be mixed. Resolution is 768P or 2K. Duration is 4–15 seconds. MiniMax-H3-Max is not available. Subscription plans add credits.",
+    "The primary button opens a Berryon project with minimax-h3 selected and the sample prompt filled in. The form on this page submits the same model. Use text, a first frame, first and last frames, or up to nine reference images. Frames and references cannot be mixed. Resolution is 768P or 2K. Duration is 4–15 seconds. MiniMax-H3-Max is not available. Generation is paid from your balance.",
   proofNote: "Generated on Berryon",
   faqTitle: "MiniMax H3 FAQ",
   faqs: [
@@ -155,14 +153,13 @@ const zh: MinimaxH3Copy = {
   lede: "搜索里常见的名字是 Hailuo 3。MiniMax 的公开名称是 MiniMax H3。V2 API 说明把这个接口写成 Hailuo-03。Berryon 已可用 minimax-h3 生成：4–15 秒，768P 或 2K，带声音。MiniMax-H3-Max 不可用。",
   canvasCta: "用 MiniMax H3 生成",
   onPageCta: "在本页写提示词",
-  plansCta: "查看订阅方案",
   proofAlt: "Berryon 生成的水果摊，木牌上写着 berryon.ai",
   proofCaption:
     "在 Berryon 上用 minimax-h3 生成。水果摊和一块写着 berryon.ai 的木牌，16:9，6 秒，2K，带声音。这是 Berryon 的成片，不是 MiniMax 的营销素材。",
   proofGap: "画面里的木牌上有可读的 berryon.ai。",
   generatorTitle: "生成 MiniMax H3",
   generatorNote:
-    "这个表单会在 Berryon 上提交真实的 minimax-h3 任务。示例提示词要求木牌上出现可读的 berryon.ai。登录后即可生成，会消耗积分。",
+    "这个表单会在 Berryon 上提交真实的 minimax-h3 任务。示例提示词要求木牌上出现可读的 berryon.ai。登录后即可生成，费用从账户余额中扣除。",
   brandPrompt:
     "日光下的水果摊。摊位上的木牌写着可读的小写文字 berryon.ai。轻微的手持镜头，自然的市集环境声。不要其他标志，不要水印。",
   modelsTitle: "MiniMax H3，以及更快的 Max",
@@ -212,7 +209,7 @@ const zh: MinimaxH3Copy = {
   ],
   availabilityTitle: "画布上的 MiniMax H3",
   availabilityBody:
-    "主按钮会打开已选中 minimax-h3、并填入示例提示词的 Berryon 项目。本页表单提交的是同一个模型。可以用文字、首帧、首尾帧，或最多九张参考图。帧和参考图不能混在同一次请求里。分辨率是 768P 或 2K，时长 4–15 秒。MiniMax-H3-Max 不可用。生成积分通过订阅方案增加。",
+    "主按钮会打开已选中 minimax-h3、并填入示例提示词的 Berryon 项目。本页表单提交的是同一个模型。可以用文字、首帧、首尾帧，或最多九张参考图。帧和参考图不能混在同一次请求里。分辨率是 768P 或 2K，时长 4–15 秒。MiniMax-H3-Max 不可用。生成费用从账户余额中扣除。",
   proofNote: "由 Berryon 生成",
   faqTitle: "MiniMax H3 常见问题",
   faqs: [
@@ -260,14 +257,13 @@ const ja: MinimaxH3Copy = {
   lede: "検索では Hailuo 3 と書かれることがあります。MiniMax の公開名は MiniMax H3 です。V2 API の説明はこの面を Hailuo-03 と呼びます。Berryon では minimax-h3 の生成が動きます。4–15 秒、768P または 2K、音声付きです。MiniMax-H3-Max はありません。",
   canvasCta: "MiniMax H3 で生成",
   onPageCta: "このページでプロンプトを書く",
-  plansCta: "サブスクリプションを見る",
   proofAlt: "Berryon が生成した青果の屋台。木の看板に berryon.ai とある",
   proofCaption:
     "Berryon で minimax-h3 により生成。青果の屋台と、berryon.ai と読める木の看板。16:9、6 秒、2K、音声付き。これは Berryon の出力であり、MiniMax の宣伝素材ではありません。",
   proofGap: "画面の木の看板には読める berryon.ai がある。",
   generatorTitle: "MiniMax H3 を生成",
   generatorNote:
-    "このフォームは Berryon で実際の minimax-h3 ジョブを送信します。サンプルプロンプトは、読める berryon.ai を木の看板に求めます。実行にはサインインが必要で、クレジットを使います。",
+    "このフォームは Berryon で実際の minimax-h3 ジョブを送信します。サンプルプロンプトは、読める berryon.ai を木の看板に求めます。実行にはサインインが必要で、料金は残高から支払われます。",
   brandPrompt:
     "昼光の青果の屋台。屋台の木の看板には、読める小文字 berryon.ai がある。穏やかな手持ちの動き、市場の環境音。他のロゴも透かしもなし。",
   modelsTitle: "MiniMax H3 と、速い Max",
@@ -317,7 +313,7 @@ const ja: MinimaxH3Copy = {
   ],
   availabilityTitle: "キャンバスの MiniMax H3",
   availabilityBody:
-    "主ボタンは minimax-h3 を選び、サンプルプロンプトを入れた Berryon のプロジェクトを開きます。このページのフォームも同じモデルを送信します。テキスト、最初のフレーム、最初と最後のフレーム、または参照画像最大 9 枚を使えます。フレームと参照は混ぜられません。解像度は 768P または 2K、長さは 4–15 秒です。MiniMax-H3-Max は使えません。生成クレジットはサブスクリプションで追加します。",
+    "主ボタンは minimax-h3 を選び、サンプルプロンプトを入れた Berryon のプロジェクトを開きます。このページのフォームも同じモデルを送信します。テキスト、最初のフレーム、最初と最後のフレーム、または参照画像最大 9 枚を使えます。フレームと参照は混ぜられません。解像度は 768P または 2K、長さは 4–15 秒です。MiniMax-H3-Max は使えません。生成料金は残高から支払われます。",
   proofNote: "Berryon で生成",
   faqTitle: "MiniMax H3 の質問",
   faqs: [
@@ -365,14 +361,13 @@ const ko: MinimaxH3Copy = {
   lede: "검색에서는 Hailuo 3로 불리기도 합니다. MiniMax의 공개 이름은 MiniMax H3입니다. V2 API 설명은 이 면을 Hailuo-03이라고 합니다. Berryon에서 minimax-h3 생성이 동작합니다. 4–15초, 768P 또는 2K, 소리 포함입니다. MiniMax-H3-Max는 없습니다.",
   canvasCta: "MiniMax H3로 생성",
   onPageCta: "이 페이지에서 프롬프트 쓰기",
-  plansCta: "구독 플랜 보기",
   proofAlt: "Berryon이 생성한 과일 좌판. 나무 간판에 berryon.ai가 적혀 있다",
   proofCaption:
     "Berryon에서 minimax-h3로 생성했습니다. 과일 좌판과 berryon.ai가 적힌 나무 간판, 16:9, 6초, 2K, 오디오 포함. Berryon 결과이며 MiniMax 마케팅 클립이 아닙니다.",
   proofGap: "화면의 나무 간판에 읽을 수 있는 berryon.ai가 있습니다.",
   generatorTitle: "MiniMax H3 생성",
   generatorNote:
-    "이 양식은 Berryon에서 실제 minimax-h3 작업을 제출합니다. 샘플 프롬프트는 읽을 수 있는 berryon.ai를 나무 간판에 요청합니다. 실행하려면 로그인해야 하며 크레딧이 사용됩니다.",
+    "이 양식은 Berryon에서 실제 minimax-h3 작업을 제출합니다. 샘플 프롬프트는 읽을 수 있는 berryon.ai를 나무 간판에 요청합니다. 실행하려면 로그인해야 하며 비용은 잔액에서 차감됩니다.",
   brandPrompt:
     "낮빛의 과일 좌판. 좌판의 나무 간판에는 읽을 수 있는 소문자 berryon.ai가 있다. 부드러운 핸드헬드, 자연스러운 시장 소리. 다른 로고와 워터마크는 없음.",
   modelsTitle: "MiniMax H3와 더 빠른 Max",
@@ -422,7 +417,7 @@ const ko: MinimaxH3Copy = {
   ],
   availabilityTitle: "캔버스의 MiniMax H3",
   availabilityBody:
-    "기본 버튼은 minimax-h3가 선택되고 샘플 프롬프트가 채워진 Berryon 프로젝트를 엽니다. 이 페이지의 양식도 같은 모델을 제출합니다. 텍스트, 첫 프레임, 첫·끝 프레임, 또는 참고 이미지 최대 9장을 쓸 수 있습니다. 프레임과 참고 이미지는 섞을 수 없습니다. 해상도는 768P 또는 2K, 길이는 4–15초입니다. MiniMax-H3-Max는 사용할 수 없습니다. 생성 크레딧은 구독 플랜으로 추가합니다.",
+    "기본 버튼은 minimax-h3가 선택되고 샘플 프롬프트가 채워진 Berryon 프로젝트를 엽니다. 이 페이지의 양식도 같은 모델을 제출합니다. 텍스트, 첫 프레임, 첫·끝 프레임, 또는 참고 이미지 최대 9장을 쓸 수 있습니다. 프레임과 참고 이미지는 섞을 수 없습니다. 해상도는 768P 또는 2K, 길이는 4–15초입니다. MiniMax-H3-Max는 사용할 수 없습니다. 생성 비용은 잔액에서 차감됩니다.",
   proofNote: "Berryon에서 생성",
   faqTitle: "MiniMax H3 질문",
   faqs: [

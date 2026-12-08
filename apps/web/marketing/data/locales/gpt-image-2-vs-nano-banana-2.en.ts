@@ -126,7 +126,7 @@ export const enGptImage2VsNanoBanana2Copy = {
     { href: "/image-layer-separator", label: "AI image layer separator" },
     { href: "/seedance-2-0", label: "Seedance 2.0 motion tests" },
     { href: "/prompts", label: "Prompt library" },
-    { href: "/pricing", label: "Credits and pricing" },
+    { href: "/pricing", label: "Pricing" },
   ],
   faqEyebrow: "GPT IMAGE 2 VS NANO BANANA 2 FAQ",
   faqTitle: "Decision checks for choosing a model.",

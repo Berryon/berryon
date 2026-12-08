@@ -7,7 +7,7 @@ const en = {
   description:
     "Turn a batch of images into platform-ready sizes. Choose your destinations, preview every version, and download organized image packs. Free, in your browser.",
   eyebrow: "SOCIAL MEDIA IMAGE RESIZER",
-  privacy: "On your device · No sign-in · No credits",
+  privacy: "On your device · No sign-in · No charge",
   upload: "1. Add your images",
   uploadAction: "Choose images",
   drop: "Drop images here, or choose files",
@@ -69,7 +69,7 @@ const en = {
   faqs: [
     [
       "Are my images uploaded?",
-      "No. Reading, resizing, previews and ZIP creation happen in your browser. There is no account requirement, watermark or credit charge.",
+      "No. Reading, resizing, previews and ZIP creation happen in your browser. There is no account requirement, watermark or charge.",
     ],
     [
       "Will the tool crop my text?",
@@ -99,7 +99,7 @@ export const socialImageCopy: Record<MarketingLocale, Copy> = {
     description:
       "上传一组图片，选择发布平台，一次生成多种尺寸。按平台预览每张成品，逐张下载或打包带走。免费使用，图片只在本机处理。",
     eyebrow: "社媒图片尺寸适配",
-    privacy: "本机处理 · 无需登录 · 不消耗积分",
+    privacy: "本机处理 · 无需登录 · 不产生费用",
     upload: "1. 添加图片",
     uploadAction: "选择图片",
     drop: "将图片拖到这里，或选择文件",
@@ -158,7 +158,7 @@ export const socialImageCopy: Record<MarketingLocale, Copy> = {
     faqs: [
       [
         "图片会上传到服务器吗？",
-        "不会。读图、调整尺寸、预览和 ZIP 打包均在浏览器内完成，无需登录，不加水印，不消耗积分。",
+        "不会。读图、调整尺寸、预览和 ZIP 打包均在浏览器内完成，无需登录，不加水印，不产生费用。",
       ],
       [
         "海报上的文字会被裁掉吗？",
@@ -185,7 +185,7 @@ export const socialImageCopy: Record<MarketingLocale, Copy> = {
     description:
       "画像をまとめて選び、投稿先に合わせてサイズを変換。SNS別にプレビューし、1枚ずつ、またはZIPで保存できます。ブラウザー内で無料処理。",
     eyebrow: "SNS画像リサイズ",
-    privacy: "端末内で処理 · ログイン不要 · クレジット不要",
+    privacy: "端末内で処理 · ログイン不要 · 料金なし",
     upload: "1. 画像を追加",
     uploadAction: "画像を選択",
     drop: "ここにドロップ、またはファイルを選択",
@@ -244,7 +244,7 @@ export const socialImageCopy: Record<MarketingLocale, Copy> = {
     faqs: [
       [
         "画像はアップロードされますか？",
-        "いいえ。読み込み、リサイズ、プレビュー、ZIP作成はブラウザー内で行います。ログインやクレジットは不要で、透かしも入りません。",
+        "いいえ。読み込み、リサイズ、プレビュー、ZIP作成はブラウザー内で行います。ログインは不要で、料金も透かしもありません。",
       ],
       [
         "文字が切り取られますか？",
@@ -271,7 +271,7 @@ export const socialImageCopy: Record<MarketingLocale, Copy> = {
     description:
       "이미지를 한 번에 선택하고 게시할 플랫폼에 맞게 크기를 바꾸세요. 플랫폼별 결과를 확인하고 개별 이미지나 ZIP으로 다운로드합니다. 브라우저에서 무료로 처리합니다.",
     eyebrow: "SNS 이미지 크기 조절",
-    privacy: "기기 내 처리 · 로그인 불필요 · 크레딧 불필요",
+    privacy: "기기 내 처리 · 로그인 불필요 · 비용 없음",
     upload: "1. 이미지 추가",
     uploadAction: "이미지 선택",
     drop: "여기에 이미지를 놓거나 파일을 선택하세요",
@@ -331,7 +331,7 @@ export const socialImageCopy: Record<MarketingLocale, Copy> = {
     faqs: [
       [
         "이미지가 업로드되나요?",
-        "아니요. 읽기, 크기 조절, 미리보기와 ZIP 생성은 브라우저 안에서 이루어집니다. 로그인, 워터마크, 크레딧 차감이 없습니다.",
+        "아니요. 읽기, 크기 조절, 미리보기와 ZIP 생성은 브라우저 안에서 이루어집니다. 로그인, 워터마크, 비용이 없습니다.",
       ],
       [
         "글자가 잘릴 수 있나요?",

@@ -59,7 +59,7 @@ export const nanoBanana21Profile: ModelProfile = {
         },
         {
           title: "Choose size and ratio",
-          body: "Select 1K, 2K or 4K and an aspect ratio. The generator shows the current credit quote; every request produces one image.",
+          body: "Select 1K, 2K or 4K and an aspect ratio. The generator shows the current price; every request produces one image.",
         },
         {
           title: "Compare and proofread",
@@ -75,7 +75,7 @@ export const nanoBanana21Profile: ModelProfile = {
         {
           question: "Can I use reference images here?",
           answer:
-            "This page generates from text. Open the Berryon canvas for reference-guided editing with up to fourteen images. Output size and reference count affect the credit quote shown before generation.",
+            "This page generates from text. Open the Berryon canvas for reference-guided editing with up to fourteen images. Output size and reference count affect the price shown before generation.",
         },
         {
           question: "Can I publish generated text without checking it?",
@@ -122,7 +122,7 @@ export const nanoBanana21Profile: ModelProfile = {
         },
         {
           title: "选择尺寸和画幅",
-          body: "选择 1K、2K 或 4K 与画幅，生成器显示当前积分报价；每次只输出一张。",
+          body: "选择 1K、2K 或 4K 与画幅，生成器显示当前价格；每次只输出一张。",
         },
         {
           title: "对照并校对",
@@ -138,7 +138,7 @@ export const nanoBanana21Profile: ModelProfile = {
         {
           question: "本页可以使用参考图吗？",
           answer:
-            "本页仅根据文字生图。最多十四张参考图的编辑请进入 Berryon 画布；尺寸与参考图数量会影响生成前显示的积分报价。",
+            "本页仅根据文字生图。最多十四张参考图的编辑请进入 Berryon 画布；尺寸与参考图数量会影响生成前显示的价格。",
         },
         {
           question: "生成的文字一定准确吗？",
@@ -188,7 +188,7 @@ export const nanoBanana21Profile: ModelProfile = {
         },
         {
           title: "サイズと比率を選ぶ",
-          body: "1K・2K・4Kと比率を選びます。生成前のクレジット見積もりを確認し、1回につき1枚を生成します。",
+          body: "1K・2K・4Kと比率を選びます。生成前に料金を確認し、1回につき1枚を生成します。",
         },
         {
           title: "比較と校正を行う",
@@ -204,7 +204,7 @@ export const nanoBanana21Profile: ModelProfile = {
         {
           question: "このページで参照画像を使えますか？",
           answer:
-            "このページはテキストから生成します。最大14枚の参照を使う編集は Berryon キャンバスで行います。サイズと参照枚数によって生成前のクレジット見積もりが変わります。",
+            "このページはテキストから生成します。最大14枚の参照を使う編集は Berryon キャンバスで行います。サイズと参照枚数によって生成前に表示される料金が変わります。",
         },
         {
           question: "生成した文字は必ず正確ですか？",
@@ -254,7 +254,7 @@ export const nanoBanana21Profile: ModelProfile = {
         },
         {
           title: "크기와 비율 선택",
-          body: "1K·2K·4K와 비율을 선택하세요. 생성 전 크레딧 견적을 확인하며 요청마다 한 장을 만듭니다.",
+          body: "1K·2K·4K와 비율을 선택하세요. 생성 전 가격을 확인하며 요청마다 한 장을 만듭니다.",
         },
         {
           title: "비교 및 교정",
@@ -270,7 +270,7 @@ export const nanoBanana21Profile: ModelProfile = {
         {
           question: "이 페이지에서 참조 이미지를 사용할 수 있나요?",
           answer:
-            "이 페이지는 텍스트로 생성합니다. 최대 14장의 참조 편집은 Berryon 캔버스에서 진행하세요. 크기와 참조 수에 따라 생성 전 표시되는 크레딧 견적이 달라집니다.",
+            "이 페이지는 텍스트로 생성합니다. 최대 14장의 참조 편집은 Berryon 캔버스에서 진행하세요. 크기와 참조 수에 따라 생성 전 표시되는 가격이 달라집니다.",
         },
         {
           question: "생성한 문구는 항상 정확한가요?",

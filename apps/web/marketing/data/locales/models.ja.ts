@@ -1,3 +1,5 @@
+import { MARKETING_BILLING } from "../../lib/format-usd";
+import { MARKETING_PRICES as PRICES } from "../../lib/marketing-price";
 import type { MarketingModelPage } from "../schemas";
 
 type ModelPageCopy = Pick<MarketingModelPage, "bestFor" | "description" | "title"> & {
@@ -44,8 +46,8 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
         body: "人物、衣服、小さな印は生成ごとに変わります。毎回比べます。",
       },
       {
-        title: "高品質も登録クレジットの範囲内",
-        body: "このページの low は 2 クレジット、medium は 8 クレジットです。これらの比率の high は 24 から 30 クレジットです。新規は 100 の無料クレジットで、どの品質も足ります。",
+        title: "品質で価格が変わります",
+        body: `このページの low は ${PRICES.gptImage2Low}、medium は ${PRICES.gptImage2Medium}、high は ${PRICES.gptImage2High} で、比率によって変わります。価格は提供元の公開価格で、実行前に表示されます。`,
       },
       {
         title: "正確な寸法は別のツール",
@@ -54,9 +56,8 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
     ],
     faqs: [
       {
-        question: "GPT Image 2 は無料で試せますか？",
-        answer:
-          "新規アカウントは 100 の無料クレジットを受け取ります。アカウントに残り、毎日の付与はありません。このページの medium は 8 クレジット、low は 2 クレジット、これらの比率の high は 24 から 30 クレジットなので、登録分で high の 1 枚も作れます。",
+        question: "GPT Image 2 の 1 枚はいくらですか？",
+        answer: `low は ${PRICES.gptImage2Low}、medium は ${PRICES.gptImage2Medium}、high は ${PRICES.gptImage2High} で、比率によって変わります。新規登録で ${MARKETING_BILLING.signupBalance} の残高が付きます。`,
       },
       {
         question: "GPT Image 2 のプロンプトには何を書く？",
@@ -75,8 +76,7 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
     ],
     seo: {
       title: "GPT Image 2：キャンペーン静止画を生成 | Berryon",
-      description:
-        "Berryon で GPT Image 2 の写実的なキャンペーン静止画を生成。新規登録の 100 無料クレジットで、このページの high 1 枚も作れます。",
+      description: `Berryon で GPT Image 2 の写実的なキャンペーン静止画を生成。medium の 1 枚は ${PRICES.gptImage2Medium} です。`,
     },
   },
   "nano-banana-2": {
@@ -197,8 +197,7 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
     faqs: [
       {
         question: "Berryon の Seedream 5.0 Lite で何が指定できますか？",
-        answer:
-          "2K と 3K、1回につき最大4枚。比率は 1:1、3:2、2:3、3:4、4:3、9:16、16:9、21:9。サインインが必要で、生成ごとにクレジットを使います。リアルタイムのウェブ検索は使えません。",
+        answer: `2K と 3K、1回につき最大4枚。比率は 1:1、3:2、2:3、3:4、4:3、9:16、16:9、21:9。サインインが必要で、1 枚 ${PRICES.seedream5Lite} です。リアルタイムのウェブ検索は使えません。`,
       },
       {
         question: "このページの画像は Berryon の生成ですか？",
@@ -216,8 +215,7 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
     ],
     seo: {
       title: "Seedream 5.0 Lite：レイアウト、多言語テキスト、スケッチ編集 | Berryon",
-      description:
-        "Berryon のキャンバスで Seedream 5.0 Lite：レイアウト、多言語テキスト、スケッチ編集。2K または 3K、最大4枚。静止画は Berryon の生成です。サインインが必要で、クレジットを使います。",
+      description: `Berryon のキャンバスで Seedream 5.0 Lite：レイアウト、多言語テキスト、スケッチ編集。2K または 3K、最大4枚。静止画は Berryon の生成です。1 枚 ${PRICES.seedream5Lite} です。`,
     },
   },
   "seedream-5-pro": {
@@ -262,8 +260,7 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
     faqs: [
       {
         question: "Berryon の Seedream 5.0 Pro で何が指定できますか？",
-        answer:
-          "1K と 2K、1回につき1枚、参照画像は最大10枚。比率は 1:1、3:2、2:3、3:4、4:3、9:16、16:9、21:9。サインインが必要で、生成ごとにクレジットを使います。",
+        answer: `1K と 2K、1回につき1枚、参照画像は最大10枚。比率は 1:1、3:2、2:3、3:4、4:3、9:16、16:9、21:9。サインインが必要で、1 枚 1K は ${PRICES.seedream5Pro1K}、2K は ${PRICES.seedream5Pro2K} です。`,
       },
       {
         question: "生成結果はレイヤーですか？",
@@ -281,8 +278,7 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
     ],
     seo: {
       title: "Seedream 5.0 Pro：図解、多言語ポスター、スケッチ編集 | Berryon",
-      description:
-        "Berryon のキャンバスで Seedream 5.0 Pro の画像生成と編集：図解、多言語ポスター、肖像、スケッチ編集。サインインが必要で、クレジットを使います。",
+      description: `Berryon のキャンバスで Seedream 5.0 Pro の画像生成と編集：図解、多言語ポスター、肖像、スケッチ編集。1K は 1 枚 ${PRICES.seedream5Pro1K}、2K は ${PRICES.seedream5Pro2K} です。`,
     },
   },
   "seedream-5-5": {
@@ -344,8 +340,7 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
     faqs: [
       {
         question: "Berryon の Seedream 5.5 で何が指定できますか？",
-        answer:
-          "1K と 2K、1回につき1枚、参照画像は最大10枚。比率は 1:1、3:2、2:3、3:4、4:3、9:16、16:9、21:9。サインインが必要で、生成ごとにクレジットを使います。",
+        answer: `1K と 2K、1回につき1枚、参照画像は最大10枚。比率は 1:1、3:2、2:3、3:4、4:3、9:16、16:9、21:9。サインインが必要で、1 枚 1K は ${PRICES.seedream55Price1K}、2K は ${PRICES.seedream55Price2K} です。`,
       },
       {
         question: "100 ラウンドの編集は本当ですか？",
@@ -408,8 +403,7 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
     ],
     seo: {
       title: "Seedream 5.5：多段編集の安定性と小さい文字の精度 | Berryon",
-      description:
-        "Berryon のキャンバスで Seedream 5.5 を利用：編集を重ねても未編集領域を保ち、密な小さい文字の精度を上げ、1K または 2K、参照画像は最大10枚。サインインが必要で、クレジットを使います。",
+      description: `Berryon のキャンバスで Seedream 5.5 を利用：編集を重ねても未編集領域を保ち、密な小さい文字の精度を上げ、1K または 2K、参照画像は最大10枚。1K は 1 枚 ${PRICES.seedream55Price1K}、2K は ${PRICES.seedream55Price2K} です。`,
     },
   },
   "kling-image-4-0": {
@@ -439,7 +433,7 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
     limits: [
       {
         title: "ここでは 2K と 4K のみ",
-        body: "APIMart は 8K も用意していますが、Berryon は 2K と 4K を公開。どちらも 1枚 8 クレジットです。",
+        body: `APIMart は 8K も用意していますが、Berryon は 2K と 4K を公開。どちらも 1枚 ${PRICES.klingImage} です。`,
       },
       {
         title: "静止画のみ",
@@ -458,8 +452,7 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
     faqs: [
       {
         question: "Berryon の Kling Image 4.0 では何を設定できますか？",
-        answer:
-          "2K と 4K、1回1〜4枚、参照画像は最大10枚、比率は auto、16:9、9:16、1:1、4:3、3:4、3:2、2:3、21:9。サインインが必要で、生成ごとにクレジットを使います。",
+        answer: `2K と 4K、1回1〜4枚、参照画像は最大10枚、比率は auto、16:9、9:16、1:1、4:3、3:4、3:2、2:3、21:9。サインインが必要で、1 枚 ${PRICES.klingImage} です。`,
       },
       {
         question: "Kling の動画と同じモデルですか？",
@@ -467,8 +460,7 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
       },
       {
         question: "8K はなぜありませんか？",
-        answer:
-          "APIMart は 2K/4K/8K を用意していますが、Berryon は 2K と 4K を公開しています。どちらも 8 クレジットです。",
+        answer: `APIMart は 2K/4K/8K を用意していますが、Berryon は 2K と 4K を公開しています。どちらも 1枚 ${PRICES.klingImage} です。`,
       },
       {
         question: "関連する画像セットは返りますか？",
@@ -496,8 +488,7 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
     ],
     seo: {
       title: "Kling Image 4.0：商品ディテール、密な文字、21:9 | Berryon",
-      description:
-        "Berryon のキャンバスで Kling Image 4.0 を利用：2K または 4K の静止画、参照画像は最大10枚、密な小さい文字と 21:9。サインインが必要で、クレジットを使います。",
+      description: `Berryon のキャンバスで Kling Image 4.0 を利用：2K または 4K の静止画、参照画像は最大10枚、密な小さい文字と 21:9。1 枚 ${PRICES.klingImage} です。`,
     },
   },
   "seedance-2-0": {

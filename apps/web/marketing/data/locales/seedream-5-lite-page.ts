@@ -1,4 +1,5 @@
 import type { MarketingLocale } from "../../lib/i18n";
+import { MARKETING_PRICES as PRICES } from "../../lib/marketing-price";
 import type { Seedream5LiteShowcaseId } from "../seedream-5-lite-assets";
 
 type GalleryItem = {
@@ -137,8 +138,7 @@ const en: Seedream5LitePageCopy = {
   tryTitle: "Try one image",
   tryBody:
     "Describe a layout, a photo, or a change. Upload a marked photo on the canvas when the change has to land in a specific place.",
-  tryBoundary:
-    "This tryout uses the registered ratios and returns one image at 2K or 3K. The route itself allows up to four. Sign in to generate. Each run uses credits. Live web search is not available.",
+  tryBoundary: `This tryout uses the registered ratios and returns one image at 2K or 3K. The route itself allows up to four. Sign in to generate. Each image costs ${PRICES.seedream5Lite}. Live web search is not available.`,
   faqTitle: "Questions the pictures do not answer",
   sourcesEyebrow: "SOURCE",
   sourcesTitle: "Read the capability list at the source.",
@@ -231,8 +231,7 @@ const zh: Seedream5LitePageCopy = {
   tryEyebrow: "在本页",
   tryTitle: "试一张",
   tryBody: "写下版式、照片或一处改动。改动必须落在特定位置时，把标好的照片上传到画布。",
-  tryBoundary:
-    "本页试玩使用已登记的画幅，返回一张 2K 或 3K 的图。路由本身每次最多四张。生成需要登录。每次生成消耗积分。这里不提供实时联网检索。",
+  tryBoundary: `本页试玩使用已登记的画幅，返回一张 2K 或 3K 的图。路由本身每次最多四张。生成需要登录。每张 ${PRICES.seedream5Lite}。这里不提供实时联网检索。`,
   faqTitle: "图里看不出来的几件事",
   sourcesEyebrow: "出处",
   sourcesTitle: "能力名单以官方页面为准。",
@@ -327,8 +326,7 @@ const ja: Seedream5LitePageCopy = {
   tryTitle: "1枚試す",
   tryBody:
     "レイアウト、写真、変更を書く。変更を特定の位置に置くときは、印を付けた写真をキャンバスに上げます。",
-  tryBoundary:
-    "この試用は登録済みの比率で、2K または 3K の画像を1枚返します。ルート自体は最大4枚です。生成にはサインインが必要です。1回ごとにクレジットを使います。リアルタイムのウェブ検索は使えません。",
+  tryBoundary: `この試用は登録済みの比率で、2K または 3K の画像を1枚返します。ルート自体は最大4枚です。生成にはサインインが必要です。1枚あたり ${PRICES.seedream5Lite} です。リアルタイムのウェブ検索は使えません。`,
   faqTitle: "絵だけでは分からないこと",
   sourcesEyebrow: "出典",
   sourcesTitle: "能力の一覧は公式ページで。",
@@ -423,8 +421,7 @@ const ko: Seedream5LitePageCopy = {
   tryTitle: "한 장 시험",
   tryBody:
     "레이아웃, 사진, 변화를 적습니다. 특정 위치에 변화를 넣으려면 표시한 사진을 캔버스에 올립니다.",
-  tryBoundary:
-    "이 체험은 등록된 화면 비율로 2K 또는 3K 이미지 한 장을 돌려줍니다. 경로 자체는 최대 네 장입니다. 생성하려면 로그인해야 합니다. 실행마다 크레딧을 씁니다. 실시간 웹 검색은 없습니다.",
+  tryBoundary: `이 체험은 등록된 화면 비율로 2K 또는 3K 이미지 한 장을 돌려줍니다. 경로 자체는 최대 네 장입니다. 생성하려면 로그인해야 합니다. 한 장에 ${PRICES.seedream5Lite}입니다. 실시간 웹 검색은 없습니다.`,
   faqTitle: "그림만으로는 알 수 없는 것",
   sourcesEyebrow: "출처",
   sourcesTitle: "능력 목록은 공식 페이지에서.",

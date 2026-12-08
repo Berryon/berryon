@@ -1,3 +1,4 @@
+import { MARKETING_BILLING } from "../lib/format-usd";
 import type { MarketingLocale } from "../lib/i18n";
 
 type StyleCollectionFaq = {
@@ -60,9 +61,8 @@ export const styleCollectionCopy = {
           "Yes. The collection and the linked style tools open in a mobile browser. AI styles still need a sign-in and a photo upload. There is no separate app to install.",
       },
       {
-        question: "How do credits work?",
-        answer:
-          "New accounts receive 100 permanent credits once. Daily credit rewards are off. AI styles need a sign-in, and that tool page shows the credit estimate before you generate. ASCII art and pixel dithering run in the browser and do not spend generation credits. This hub does not charge by itself.",
+        question: "How does billing work?",
+        answer: `AI styles need a sign-in and a balance, and each tool page shows the price before you generate. New accounts start with ${MARKETING_BILLING.signupBalance} of balance. ASCII art and pixel dithering run in the browser and cost nothing. This hub does not charge by itself.`,
       },
       {
         question: "Where do I get the result?",
@@ -105,9 +105,8 @@ export const styleCollectionCopy = {
           "可以。风格目录和各个工具页都支持手机浏览器直接打开，无需安装独立应用；AI 生成前需要登录并上传照片。",
       },
       {
-        question: "生成要消耗积分吗？",
-        answer:
-          "新账号注册后会一次性获得 100 永久积分（无每日签到赠送）。AI 风格在提交前会显示明确估价；ASCII 字符画、像素抖动等本地工具在浏览器内运行，完全免费。浏览目录本身不扣费。",
+        question: "生成要付费吗？",
+        answer: `AI 风格需要登录和账户余额，提交前会显示价格；新账户注册时有 ${MARKETING_BILLING.signupBalance} 余额。ASCII 字符画、像素抖动等本地工具在浏览器内运行，不产生费用。浏览目录本身不扣费。`,
       },
       {
         question: "生成结果会在哪里出现？",
@@ -150,9 +149,8 @@ export const styleCollectionCopy = {
           "はい。一覧も各ツールページもモバイルブラウザでそのまま開けます。AIスタイルはログインと写真のアップロードが必要です。",
       },
       {
-        question: "クレジットはかかりますか？",
-        answer:
-          "新規アカウントには永続クレジット 100 が一度だけ付与されます。AIスタイルは生成前に必要クレジットを表示し、ASCIIアートやピクセルディザはブラウザ内で無料実行できます。",
+        question: "料金はかかりますか？",
+        answer: `AIスタイルにはログインと残高が必要で、生成前に料金が表示されます。新規登録で ${MARKETING_BILLING.signupBalance} の残高が付きます。ASCIIアートやピクセルディザはブラウザ内で実行でき、料金はかかりません。`,
       },
       {
         question: "結果はどこに出ますか？",
@@ -195,9 +193,8 @@ export const styleCollectionCopy = {
           "됩니다. 컬렉션과 각 스타일 도구 모두 별도 앱 없이 모바일 브라우저에서 열리며, AI 변환은 로그인 후 사진을 올려 실행합니다.",
       },
       {
-        question: "크레딧이 드나요?",
-        answer:
-          "새 계정은 영구 크레딧 100을 한 번 받습니다. AI 스타일은 실행 전 예상 크레딧을 보여 주며, ASCII 문자 아트와 픽셀 디더링은 브라우저에서 무료로 동작합니다.",
+        question: "비용이 드나요?",
+        answer: `AI 스타일에는 로그인과 잔액이 필요하고 실행 전 가격이 표시됩니다. 새 계정은 가입 시 ${MARKETING_BILLING.signupBalance} 잔액을 받습니다. ASCII 문자 아트와 픽셀 디더링은 브라우저에서 동작하며 비용이 들지 않습니다.`,
       },
       {
         question: "결과는 어디에 나오나요?",

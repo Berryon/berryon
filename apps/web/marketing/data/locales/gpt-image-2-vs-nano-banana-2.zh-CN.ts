@@ -111,7 +111,7 @@ export const zhGptImage2VsNanoBanana2Copy = {
     { href: "/image-layer-separator", label: "AI 图层分离" },
     { href: "/seedance-2-0", label: "Seedance 2.0 运动测试" },
     { href: "/prompts", label: "提示词库" },
-    { href: "/pricing", label: "点数与价格" },
+    { href: "/pricing", label: "价格" },
   ],
   faqEyebrow: "GPT IMAGE 2 VS 香蕉2 常见问题",
   faqTitle: "按任务挑模型的判断依据。",

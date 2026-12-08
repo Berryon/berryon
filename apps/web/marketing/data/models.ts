@@ -1,8 +1,20 @@
+import { MARKETING_BILLING } from "../lib/format-usd";
 import { DEFAULT_LOCALE, type MarketingLocale } from "../lib/i18n";
+import { MARKETING_PRICES } from "../lib/marketing-price";
 import { jaModelPageCopy } from "./locales/models.ja";
 import { koModelPageCopy } from "./locales/models.ko";
 import { zhModelPageCopy } from "./locales/models.zh-CN";
 import { modelPageSchema } from "./schemas";
+
+const gptImage2LowPrice = MARKETING_PRICES.gptImage2Low;
+const gptImage2MediumPrice = MARKETING_PRICES.gptImage2Medium;
+const gptImage2HighPrice = MARKETING_PRICES.gptImage2High;
+const seedream5LitePrice = MARKETING_PRICES.seedream5Lite;
+const seedream5Pro1KPrice = MARKETING_PRICES.seedream5Pro1K;
+const seedream5Pro2KPrice = MARKETING_PRICES.seedream5Pro2K;
+const seedream55Price1K = MARKETING_PRICES.seedream55Price1K;
+const seedream55Price2K = MARKETING_PRICES.seedream55Price2K;
+const klingImagePrice = MARKETING_PRICES.klingImage;
 
 const rawModelPages = [
   {
@@ -42,8 +54,8 @@ const rawModelPages = [
         body: "Characters, garments, and small marks can change between generations. Compare every result.",
       },
       {
-        title: "The signup grant also covers high quality",
-        body: "A low-quality still on this page costs 2 credits and a medium still costs 8 credits. High quality on these crops costs 24 to 30 credits. The 100 free credits for new accounts cover any of them.",
+        title: "Quality sets the price",
+        body: `A low-quality still on this page costs ${gptImage2LowPrice}, a medium still costs ${gptImage2MediumPrice}, and high quality costs ${gptImage2HighPrice}, depending on the aspect ratio. Each price is the supplier list price and shows before you run.`,
       },
       {
         title: "Exact geometry belongs in another tool",
@@ -74,9 +86,8 @@ const rawModelPages = [
     relatedPrompts: [],
     faqs: [
       {
-        question: "Can you try GPT Image 2 free?",
-        answer:
-          "New accounts receive 100 free credits. They stay on the account; Berryon does not add a daily grant. A medium still on this page costs 8 credits and high quality on these crops costs 24 to 30 credits, so the signup grant covers a high-quality still too. Low quality costs 2 credits.",
+        question: "How much does a GPT Image 2 still cost?",
+        answer: `Low quality costs ${gptImage2LowPrice}, medium costs ${gptImage2MediumPrice}, and high quality costs ${gptImage2HighPrice}, depending on the aspect ratio. New accounts start with ${MARKETING_BILLING.signupBalance} of balance.`,
       },
       {
         question: "What should a GPT Image 2 prompt include?",
@@ -96,8 +107,7 @@ const rawModelPages = [
     ],
     seo: {
       title: "GPT Image 2: Generate Campaign Stills | Berryon",
-      description:
-        "Generate photoreal campaign and lookbook stills with GPT Image 2 on Berryon. New accounts get 100 free credits, enough for a high-quality still on this page.",
+      description: `Generate photoreal campaign and lookbook stills with GPT Image 2 on Berryon. A medium still costs ${gptImage2MediumPrice}.`,
       canonicalPath: "/gpt-image-2",
     },
   },
@@ -236,8 +246,7 @@ const rawModelPages = [
     faqs: [
       {
         question: "What does Berryon expose for Seedream 5.0 Lite?",
-        answer:
-          "2K and 3K, up to four images per request, and the ratios 1:1, 3:2, 2:3, 3:4, 4:3, 9:16, 16:9, and 21:9. Sign in; each run uses credits. Live web search is not available.",
+        answer: `2K and 3K, up to four images per request, and the ratios 1:1, 3:2, 2:3, 3:4, 4:3, 9:16, 16:9, and 21:9. Sign in; each image costs ${seedream5LitePrice}. Live web search is not available.`,
       },
       {
         question: "Are the pictures on this page Berryon runs?",
@@ -256,8 +265,7 @@ const rawModelPages = [
     ],
     seo: {
       title: "Seedream 5.0 Lite: Layouts, Multilingual Type & Sketch Edits | Berryon",
-      description:
-        "Seedream 5.0 Lite on the Berryon canvas: layouts, multilingual type, and sketch edits at 2K or 3K, up to four images. Real Berryon runs. Sign in with credits.",
+      description: `Seedream 5.0 Lite on the Berryon canvas: layouts, multilingual type, and sketch edits at 2K or 3K, up to four images. Real Berryon runs. ${seedream5LitePrice} per image.`,
       canonicalPath: "/seedream-5-lite",
     },
   },
@@ -313,8 +321,7 @@ const rawModelPages = [
     faqs: [
       {
         question: "What does Berryon expose for Seedream 5.0 Pro?",
-        answer:
-          "1K and 2K, one image per request, up to 10 reference images, and the ratios 1:1, 3:2, 2:3, 3:4, 4:3, 9:16, 16:9, and 21:9. Sign in; each run uses credits.",
+        answer: `1K and 2K, one image per request, up to 10 reference images, and the ratios 1:1, 3:2, 2:3, 3:4, 4:3, 9:16, 16:9, and 21:9. Sign in; an image costs ${seedream5Pro1KPrice} at 1K or ${seedream5Pro2KPrice} at 2K.`,
       },
       {
         question: "Does generation return layers?",
@@ -333,8 +340,7 @@ const rawModelPages = [
     ],
     seo: {
       title: "Seedream 5.0 Pro: Infographics, Multilingual Posters & Sketch Edits | Berryon",
-      description:
-        "Seedream 5.0 Pro on the Berryon canvas: infographics, multilingual posters, portraits, and sketch-guided edits at 1K or 2K. Sign in and use credits.",
+      description: `Seedream 5.0 Pro on the Berryon canvas: infographics, multilingual posters, portraits, and sketch-guided edits at 1K or 2K. ${seedream5Pro1KPrice} per image at 1K, ${seedream5Pro2KPrice} at 2K.`,
       canonicalPath: "/seedream-5-pro",
     },
   },
@@ -492,8 +498,7 @@ const rawModelPages = [
     faqs: [
       {
         question: "What does Berryon expose for Seedream 5.5?",
-        answer:
-          "1K and 2K, one image per request, up to 10 reference images, and the ratios 1:1, 3:2, 2:3, 3:4, 4:3, 9:16, 16:9, and 21:9. Sign in; each run uses credits.",
+        answer: `1K and 2K, one image per request, up to 10 reference images, and the ratios 1:1, 3:2, 2:3, 3:4, 4:3, 9:16, 16:9, and 21:9. Sign in; an image costs ${seedream55Price1K} at 1K or ${seedream55Price2K} at 2K.`,
       },
       {
         question: "Do I get 100 rounds of editing?",
@@ -548,7 +553,7 @@ const rawModelPages = [
     limits: [
       {
         title: "2K and 4K here, 8K upstream",
-        body: "APIMart lists 8K for this model; Berryon exposes 2K and 4K. Both cost 8 credits per image.",
+        body: `APIMart lists 8K for this model; Berryon exposes 2K and 4K. Both cost ${klingImagePrice} per image.`,
       },
       {
         title: "Stills only",
@@ -620,8 +625,7 @@ const rawModelPages = [
     faqs: [
       {
         question: "What does Berryon expose for Kling Image 4.0?",
-        answer:
-          "2K and 4K, one to four images per request, up to 10 reference images, and the ratios auto, 16:9, 9:16, 1:1, 4:3, 3:4, 3:2, 2:3, and 21:9. Sign in; each run uses credits.",
+        answer: `2K and 4K, one to four images per request, up to 10 reference images, and the ratios auto, 16:9, 9:16, 1:1, 4:3, 3:4, 3:2, 2:3, and 21:9. Sign in; each image costs ${klingImagePrice}.`,
       },
       {
         question: "Is this the same model as Kling video?",
@@ -630,8 +634,7 @@ const rawModelPages = [
       },
       {
         question: "Why is 8K missing?",
-        answer:
-          "APIMart lists 2K, 4K and 8K for this model. Berryon exposes 2K and 4K; both cost 8 credits per image.",
+        answer: `APIMart lists 2K, 4K and 8K for this model. Berryon exposes 2K and 4K; both cost ${klingImagePrice} per image.`,
       },
       {
         question: "Does it return a related set of images?",
@@ -641,8 +644,7 @@ const rawModelPages = [
     ],
     seo: {
       title: "Kling Image 4.0: Product Detail, Dense Text & 21:9 | Berryon",
-      description:
-        "Kling Image 4.0 on the Berryon canvas: stills at 2K or 4K, up to 10 reference images, dense small text, and 21:9 frames. Sign in and use credits.",
+      description: `Kling Image 4.0 on the Berryon canvas: stills at 2K or 4K, up to 10 reference images, dense small text, and 21:9 frames. ${klingImagePrice} per image.`,
       canonicalPath: "/kling-image-4-0",
     },
   },

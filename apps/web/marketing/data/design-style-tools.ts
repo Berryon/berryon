@@ -1,49 +1,34 @@
-import { quoteImageMicroUsd } from "@repo/shared";
+import { quoteImageMicroUsd, SIGNUP_BONUS_MICRO_USD } from "@repo/shared";
+import { formatQuoteUsd, MARKETING_BILLING } from "../lib/format-usd";
 import type { MarketingLocale } from "../lib/i18n";
-import {
-  DAILY_GRANT_LEGACY_CREDIT_UNITS as DAILY_GRANT_CREDITS,
-  SIGNUP_BALANCE_LEGACY_CREDIT_UNITS as SIGNUP_BONUS_CREDITS,
-  toLegacyCreditUnits,
-} from "../lib/legacy-credit-units";
 import { dreamcoreExamples } from "./dreamcore-examples";
 import type { MarketingToolPage } from "./schemas";
 import type { ToolPageExampleSection } from "./tool-page-examples";
 import type { ToolPageStandardSections } from "./tool-page-standard-sections";
 
 // Same quote the page shows: GPT Image 2.5, 1K, medium, auto, one image.
-const dreamcoreImageCredits = toLegacyCreditUnits(
-  quoteImageMicroUsd({
-    modelId: "gpt-image-2.6-flare",
-    aspectRatio: "auto",
-    imageSize: "1K",
-    numberOfImages: 1,
-    quality: "medium",
-  }).microUsd,
-);
-const dreamcoreSheetsFromSignup = Math.floor(SIGNUP_BONUS_CREDITS / dreamcoreImageCredits);
-
-function dreamcoreDailyNote(locale: "ja" | "ko") {
-  if (locale === "ja") {
-    return DAILY_GRANT_CREDITS === 0
-      ? "毎日の付与はありません。"
-      : `毎日${DAILY_GRANT_CREDITS}クレジットが付きます。`;
-  }
-  return DAILY_GRANT_CREDITS === 0
-    ? "일일 지급은 꺼져 있습니다."
-    : `매일 ${DAILY_GRANT_CREDITS}크레딧이 지급됩니다.`;
-}
+const dreamcoreImageMicroUsd = quoteImageMicroUsd({
+  modelId: "gpt-image-2.6-flare",
+  aspectRatio: "auto",
+  imageSize: "1K",
+  numberOfImages: 1,
+  quality: "medium",
+}).microUsd;
+const dreamcoreImagePrice = formatQuoteUsd(dreamcoreImageMicroUsd);
+const dreamcoreImagesFromSignup = Math.floor(SIGNUP_BONUS_MICRO_USD / dreamcoreImageMicroUsd);
+const signupBalance = MARKETING_BILLING.signupBalance;
 
 function dreamcoreSignupCoverage(locale: "ja" | "ko") {
   if (locale === "ja") {
-    if (dreamcoreSheetsFromSignup < 1) {
-      return `新規登録の${SIGNUP_BONUS_CREDITS}クレジットでは、この${dreamcoreImageCredits}クレジットの画像を1枚作れません。`;
+    if (dreamcoreImagesFromSignup < 1) {
+      return `新規登録で付く${signupBalance}の残高では、この画像（${dreamcoreImagePrice}）を1枚作れません。`;
     }
-    return `${SIGNUP_BONUS_CREDITS}クレジットあれば、この画像を${dreamcoreSheetsFromSignup}枚まで作れます。`;
+    return `新規登録で付く${signupBalance}の残高で、この画像を${dreamcoreImagesFromSignup}枚まで作れます。`;
   }
-  if (dreamcoreSheetsFromSignup < 1) {
-    return `가입 시 받는 ${SIGNUP_BONUS_CREDITS}크레딧으로는 이 ${dreamcoreImageCredits}크레딧 이미지 한 장을 만들 수 없습니다.`;
+  if (dreamcoreImagesFromSignup < 1) {
+    return `가입 시 받는 ${signupBalance} 잔액으로는 이 이미지(${dreamcoreImagePrice}) 한 장을 만들 수 없습니다.`;
   }
-  return `${SIGNUP_BONUS_CREDITS}크레딧이면 이 이미지를 ${dreamcoreSheetsFromSignup}장까지 만들 수 있습니다.`;
+  return `가입 시 받는 ${signupBalance} 잔액으로 이 이미지를 ${dreamcoreImagesFromSignup}장까지 만들 수 있습니다.`;
 }
 
 export const designStyleSlugs = [
@@ -159,7 +144,7 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
     "ai-dreamcore-generator": {
       title: "AI 梦核图像生成器",
       seoTitle: "AI 梦核图像生成器：一张照片变成胶片梦核（12 组示例）",
-      seoDescription: `上传一张照片，生成褪色七八十年代胶片质感的梦核图：通向天空的梯子、室内的云、漫进教室的水。场景仍认得出，只多一个不可能的细节。附 12 组前后对比，新账户有 ${SIGNUP_BONUS_CREDITS} 积分。`,
+      seoDescription: `上传一张照片，生成褪色七八十年代胶片质感的梦核图：通向天空的梯子、室内的云、漫进教室的水。场景仍认得出，只多一个不可能的细节。附 12 组前后对比，单张 ${dreamcoreImagePrice}，新账户注册时有 ${signupBalance} 余额。`,
       description:
         "上传一张照片，生成梦核风格的图像：褪色胶片色调，加上一个不可能的细节，主体仍可辨认。风格会自动应用。",
       faqTitle: "生成前要确认的问题",
@@ -238,9 +223,9 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
       description:
         "写真を1枚アップロードすると、ドリームコア画像をAIで生成できます。被写体を見分けられるまま、夢のような場面へ加工するメーカーです。",
       seoTitle: "ドリームコア画像12選と作り方｜写真1枚をAIでフィルム風に加工",
-      seoDescription: `ドリームコア画像の例12枚と作り方。写真を1枚アップロードすると、色あせた70〜80年代フィルムの色に、空へのはしごや部屋に浮かぶ雲など、ありえない景色を一つ足して加工します。1枚${dreamcoreImageCredits}クレジット、新規登録で永続クレジット${SIGNUP_BONUS_CREDITS}。`,
+      seoDescription: `ドリームコア画像の例12枚と作り方。写真を1枚アップロードすると、色あせた70〜80年代フィルムの色に、空へのはしごや部屋に浮かぶ雲など、ありえない景色を一つ足して加工します。1枚${dreamcoreImagePrice}、新規登録で${signupBalance}の残高が付きます。`,
       faqTitle: "作る前に確認すること",
-      faqBody: "写真の形式、iPhoneからの加工、クレジット、仕上がりの確認だけをまとめます。",
+      faqBody: "写真の形式、iPhoneからの加工、料金、仕上がりの確認だけをまとめます。",
       leadingFaqs: [
         [
           "ドリームコア画像の作り方は？",
@@ -253,7 +238,7 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
       ],
       cost: [
         "ドリームコア画像の生成はいくらかかりますか？",
-        `1枚につき${dreamcoreImageCredits}クレジットです。新規登録では永続クレジット${SIGNUP_BONUS_CREDITS}が一度だけ付きます。${dreamcoreDailyNote("ja")}${dreamcoreSignupCoverage("ja")}送信前にページの見積もりを確認できます。写真のプレビューだけではクレジットを使いません。`,
+        `1枚につき${dreamcoreImagePrice}で、提供元の公開価格と同額です。${dreamcoreSignupCoverage("ja")}送信前にページの見積もりを確認できます。写真のプレビューだけでは料金はかかりません。`,
       ],
       difference: [
         "ぼかしやパステルのフィルターですか？",
@@ -323,9 +308,9 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
       description:
         "사진 한 장이나 캐릭터 그림, 인물 사진을 올리면 드림코어 이미지가 됩니다. 모습은 알아볼 수 있게 남기고, 처음부터 캐릭터를 만들지는 않습니다.",
       seoTitle: "드림코어 캐릭터 만들기 – 사진 한 장으로 필름 감성 드림코어",
-      seoDescription: `드림코어 캐릭터 만들기 사이트입니다. 인물 사진이나 캐릭터 그림을 올리면 바랜 필름 색감에 하늘로 이어진 계단, 방 안의 구름 같은 불가능한 장면 하나를 더합니다. 예시 12장, 한 장 ${dreamcoreImageCredits}크레딧, 가입 시 영구 크레딧 ${SIGNUP_BONUS_CREDITS}.`,
+      seoDescription: `드림코어 캐릭터 만들기 사이트입니다. 인물 사진이나 캐릭터 그림을 올리면 바랜 필름 색감에 하늘로 이어진 계단, 방 안의 구름 같은 불가능한 장면 하나를 더합니다. 예시 12장, 한 장 ${dreamcoreImagePrice}, 가입 시 ${signupBalance} 잔액 제공.`,
       faqTitle: "만들기 전에 확인할 점",
-      faqBody: "올리는 이미지, 캐릭터를 다루는 방식, 크레딧만 정리합니다.",
+      faqBody: "올리는 이미지, 캐릭터를 다루는 방식, 비용만 정리합니다.",
       leadingFaqs: [
         [
           "드림코어는 어떻게 만드나요?",
@@ -338,7 +323,7 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
       ],
       cost: [
         "드림코어 이미지 한 장은 얼마인가요?",
-        `한 장에 ${dreamcoreImageCredits}크레딧입니다. 새 계정은 영구 크레딧 ${SIGNUP_BONUS_CREDITS}을 한 번 받습니다. ${dreamcoreDailyNote("ko")} ${dreamcoreSignupCoverage("ko")} 제출 전에 예상 크레딧이 표시되고, 사진 미리보기만으로는 크레딧을 쓰지 않습니다.`,
+        `한 장에 ${dreamcoreImagePrice}이며, 공급사의 공개 가격과 같습니다. ${dreamcoreSignupCoverage("ko")} 제출 전에 예상 비용이 표시되고, 사진 미리보기만으로는 비용이 들지 않습니다.`,
       ],
       difference: [
         "흐림 효과나 파스텔 필터인가요?",
@@ -406,8 +391,8 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
 const shared = {
   en: {
     cost: [
-      "Is generation free?",
-      "Local preview is free. AI generation requires sign-in and Berryon credits; the estimate appears before you submit.",
+      "Does generation cost anything?",
+      "Local preview is free. AI generation requires sign-in and a balance. The price shows before you submit.",
     ],
     files: [
       "Which photo can I use?",
@@ -418,7 +403,7 @@ const shared = {
     after: "AI STYLE STUDY",
     steps: [
       ["Upload a photo", "Choose one clear photo you own or have permission to edit."],
-      ["Generate the style", "Sign in and review the credit estimate before generating."],
+      ["Generate the style", "Sign in and check the price before generating."],
       [
         "Review the image",
         "Inspect identity and details, then download or continue in the canvas.",
@@ -426,24 +411,21 @@ const shared = {
     ],
   },
   "zh-CN": {
-    cost: [
-      "生成需要付费吗？",
-      "本地预览免费。AI 生成需要登录并使用 Berryon 点数；提交前会显示费用预估。",
-    ],
+    cost: ["生成需要付费吗？", "本地预览免费。AI 生成需要登录并使用账户余额，提交前会显示价格。"],
     files: ["可以使用什么照片？", "上传一张清晰的 JPG、PNG 或 WebP，并确认你拥有照片或编辑许可。"],
     examples: "查看照片的风格变化",
     before: "原始照片",
     after: "AI 风格示意",
     steps: [
       ["上传照片", "选择一张清晰、拥有或获准编辑的照片。"],
-      ["生成风格", "登录并在生成前查看点数预估。"],
+      ["生成风格", "登录并在生成前查看价格。"],
       ["检查图片", "检查主体与细节，再下载或进入画布继续编辑。"],
     ],
   },
   ja: {
     cost: [
-      "生成は無料ですか？",
-      "ローカルのプレビューは無料です。AI生成にはログインとBerryonクレジットが必要で、送信前に見積もりが表示されます。",
+      "生成に料金はかかりますか？",
+      "ローカルのプレビューは無料です。AI生成にはログインと残高が必要で、送信前に料金が表示されます。",
     ],
     files: [
       "どんな写真を使えますか？",
@@ -454,14 +436,14 @@ const shared = {
     after: "AIスタイル参考例",
     steps: [
       ["写真をアップロード", "所有または編集許可のある鮮明な写真を1枚選びます。"],
-      ["スタイルを生成", "ログインし、生成前にクレジットの見積もりを確認します。"],
+      ["スタイルを生成", "ログインし、生成前に料金を確認します。"],
       ["結果を確認", "被写体と細部を確認し、ダウンロードするかキャンバスで編集します。"],
     ],
   },
   ko: {
     cost: [
-      "생성은 무료인가요?",
-      "로컬 미리보기는 무료입니다. AI 생성에는 로그인과 Berryon 크레딧이 필요하며 제출 전에 예상 비용이 표시됩니다.",
+      "생성에 비용이 드나요?",
+      "로컬 미리보기는 무료입니다. AI 생성에는 로그인과 잔액이 필요하며 제출 전에 비용이 표시됩니다.",
     ],
     files: [
       "어떤 사진을 사용할 수 있나요?",
@@ -472,7 +454,7 @@ const shared = {
     after: "AI 스타일 참고 예시",
     steps: [
       ["사진 업로드", "소유했거나 편집 권한이 있는 선명한 사진 한 장을 선택하세요."],
-      ["스타일 생성", "로그인하고 생성 전에 예상 크레딧을 확인하세요."],
+      ["스타일 생성", "로그인하고 생성 전에 비용을 확인하세요."],
       ["결과 확인", "피사체와 세부 사항을 확인하고 다운로드하거나 캔버스에서 편집하세요."],
     ],
   },

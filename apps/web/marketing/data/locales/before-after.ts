@@ -51,7 +51,7 @@ const en = {
   download: "Download",
   downloaded: "Download started.",
   privacy:
-    "Your photos stay on this device. No account, credits or watermark. Clear the photos or close this page when you are done.",
+    "Your photos stay on this device. No account, charge or watermark. Clear the photos or close this page when you are done.",
   outputNote:
     "2400 px on the long edge. Transparent areas and unused space export on white. Small originals may look softer when enlarged.",
   invalidFile: "Choose a JPG, PNG or WebP image no larger than 20 MB.",
@@ -72,7 +72,7 @@ const en = {
     {
       question: "Is this free and private?",
       answer:
-        "Yes. Selecting photos and creating the PNG or JPG happen in your browser. Your selected files are not uploaded, and no login or credits are required. There is no saved online project or cross-device history.",
+        "Yes. Selecting photos and creating the PNG or JPG happen in your browser. Your selected files are not uploaded, and no login or payment is required. There is no saved online project or cross-device history.",
     },
     {
       question: "Can I download an interactive slider or video?",
@@ -132,7 +132,7 @@ export const beforeAfterCopy: Record<MarketingLocale, BeforeAfterCopy> = {
     exporting: "正在准备下载…",
     download: "下载",
     downloaded: "已开始下载。",
-    privacy: "照片只保留在当前设备，无需账号、不扣积分、无水印。完成后可清空照片或关闭页面。",
+    privacy: "照片只保留在当前设备，无需账号、不收费、无水印。完成后可清空照片或关闭页面。",
     outputNote:
       "导出长边为 2400 像素。透明区域和留白使用白色背景。低分辨率原图放大后可能不够清晰。",
     invalidFile: "请选择不超过 20 MB 的 JPG、PNG 或 WebP 图片。",
@@ -153,7 +153,7 @@ export const beforeAfterCopy: Record<MarketingLocale, BeforeAfterCopy> = {
       {
         question: "真的免费吗？照片会上传吗？",
         answer:
-          "免费。选择照片和生成 PNG、JPG 都在浏览器内完成，不上传所选文件，无需登录或积分。这里不保存在线项目，也没有跨设备历史记录。",
+          "免费。选择照片和生成 PNG、JPG 都在浏览器内完成，不上传所选文件，无需登录，不产生费用。这里不保存在线项目，也没有跨设备历史记录。",
       },
       {
         question: "能导出滑动对比效果或视频吗？",
@@ -210,7 +210,7 @@ export const beforeAfterCopy: Record<MarketingLocale, BeforeAfterCopy> = {
     download: "ダウンロード",
     downloaded: "ダウンロードを開始しました。",
     privacy:
-      "写真はこの端末内で処理されます。アカウント・クレジット・透かしは不要。完了後は写真をクリアするかページを閉じてください。",
+      "写真はこの端末内で処理されます。アカウントも料金も透かしも不要。完了後は写真をクリアするかページを閉じてください。",
     outputNote:
       "長辺2400 pxで書き出します。透明部分と余白は白色です。小さな元画像は拡大するとぼやける場合があります。",
     invalidFile: "20 MB以下のJPG・PNG・WebPを選んでください。",
@@ -231,7 +231,7 @@ export const beforeAfterCopy: Record<MarketingLocale, BeforeAfterCopy> = {
       {
         question: "無料ですか？写真はアップロードされますか？",
         answer:
-          "無料です。PNG・JPGの作成はブラウザ内で完結し、選択した写真はアップロードされません。ログインもクレジットも不要です。オンライン保存や端末間の履歴共有はありません。",
+          "無料です。PNG・JPGの作成はブラウザ内で完結し、選択した写真はアップロードされません。ログインも料金も不要です。オンライン保存や端末間の履歴共有はありません。",
       },
       {
         question: "スライダーや動画として保存できますか？",
@@ -288,7 +288,7 @@ export const beforeAfterCopy: Record<MarketingLocale, BeforeAfterCopy> = {
     download: "다운로드",
     downloaded: "다운로드를 시작했어요.",
     privacy:
-      "사진은 이 기기에서만 처리됩니다. 계정, 크레딧, 워터마크 없이 사용하세요. 작업 후 사진을 지우거나 페이지를 닫으면 됩니다.",
+      "사진은 이 기기에서만 처리됩니다. 계정, 비용, 워터마크 없이 사용하세요. 작업 후 사진을 지우거나 페이지를 닫으면 됩니다.",
     outputNote:
       "긴 변 2400 px로 저장합니다. 투명 영역과 여백은 흰색이며 작은 원본은 확대 시 흐려질 수 있습니다.",
     invalidFile: "20 MB 이하의 JPG·PNG·WebP를 선택하세요.",
@@ -309,7 +309,7 @@ export const beforeAfterCopy: Record<MarketingLocale, BeforeAfterCopy> = {
       {
         question: "무료인가요? 사진은 업로드되나요?",
         answer:
-          "무료입니다. PNG·JPG 생성은 브라우저에서 처리하며 선택한 사진은 업로드하지 않습니다. 로그인이나 크레딧이 필요 없고 온라인 프로젝트 저장이나 기기 간 기록 공유는 제공하지 않습니다.",
+          "무료입니다. PNG·JPG 생성은 브라우저에서 처리하며 선택한 사진은 업로드하지 않습니다. 로그인이나 비용이 필요 없고 온라인 프로젝트 저장이나 기기 간 기록 공유는 제공하지 않습니다.",
       },
       {
         question: "슬라이더나 영상으로 저장할 수 있나요?",

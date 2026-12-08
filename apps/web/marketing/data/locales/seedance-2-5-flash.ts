@@ -1,17 +1,17 @@
+import { MARKETING_BILLING } from "../../lib/format-usd";
 import type { MarketingLocale } from "../../lib/i18n";
+import { MARKETING_PRICES as PRICES } from "../../lib/marketing-price";
 
 const en = {
   title: "Seedance 2.5 Flash AI Video Generator | Berryon",
-  description:
-    "Seedance 2.5 Flash on Berryon: 480p/720p text-to-video with native audio, 4–30 seconds. No 1080p. The default 5s 720p clip stays within the signup grant.",
+  description: `Seedance 2.5 Flash on Berryon: 480p/720p text-to-video with native audio, 4–30 seconds. No 1080p. The default 5s 720p clip costs ${PRICES.seedance25FlashDefaultClip}.`,
   h1: "Seedance 2.5 Flash AI video generator",
   eyebrow: "ByteDance · 480p / 720p",
   facts: "5s · 720p · 16:9 · native audio",
   tryCta: "Generate on this page",
   intro:
     "Seedance 2.5 Flash is the lower-priced 480p and 720p tier of Seedance 2.5 on Berryon. Each run is one text-to-video clip with native audio: 4–30 seconds, 480p or 720p, in 21:9, 16:9, 4:3, 1:1, 3:4, 9:16, or adaptive. This page does not take reference images, video, or audio. It does not offer 1080p, 4K, or a draft pass.",
-  grantNote:
-    "The number in the generator is the credit quote for the settings you are about to submit. The default 5-second 720p clip is {credits} credits, inside the 100-credit signup grant. A longer clip can cost more than that grant. Native audio is included in the quote; turning it off does not lower the price.",
+  priceNote: `The number in the generator is the price for the settings you are about to submit. The default 5-second 720p clip is ${PRICES.seedance25FlashDefaultClip}. New accounts start with ${MARKETING_BILLING.signupBalance} of balance. Native audio is included in the quote; turning it off does not lower the price.`,
   fullTier: "Need 1080p? Use Seedance 2.5",
   source: "API reference ↗",
   promptLabel: "Starter prompt",
@@ -21,7 +21,7 @@ const en = {
     ["1. Write one shot", "Name the subject, the action order, the camera, and the sound."],
     [
       "2. Check the quote",
-      "Duration, aspect, 480p or 720p, and native audio are on the generator. Submit only after the credit quote looks right.",
+      "Duration, aspect, 480p or 720p, and native audio are on the generator. Submit only after the price looks right.",
     ],
     ["3. Review picture and sound", "Open the take and check continuity before you download it."],
   ],
@@ -48,7 +48,7 @@ const en = {
     ],
     [
       "What does the default generation cost?",
-      "The generator shows the quote before you submit. The default is 5 seconds, 720p, 16:9, with native audio on. That quote stays within the 100 credits new accounts receive.",
+      `The generator shows the quote before you submit. The default is 5 seconds, 720p, 16:9, with native audio on. New accounts start with ${MARKETING_BILLING.signupBalance} of balance.`,
     ],
     [
       "Can I upload a reference image or video?",
@@ -74,16 +74,14 @@ const en = {
 
 const zh: typeof en = {
   title: "Seedance 2.5 Flash AI 视频生成器 | Berryon",
-  description:
-    "在 Berryon 上使用 Seedance 2.5 Flash：480p/720p 有声文生视频，4–30 秒，没有 1080p。默认 5 秒 720p 落在新用户积分额度内。",
+  description: `在 Berryon 上使用 Seedance 2.5 Flash：480p/720p 有声文生视频，4–30 秒，没有 1080p。默认 5 秒 720p 一条 ${PRICES.seedance25FlashDefaultClip}。`,
   h1: "Seedance 2.5 Flash AI 视频生成器",
   eyebrow: "字节跳动 · 480p / 720p",
   facts: "5 秒 · 720p · 16:9 · 原生声音",
   tryCta: "在本页生成",
   intro:
     "Seedance 2.5 Flash 是 Berryon 上 Seedance 2.5 的低价档，只做 480p 和 720p。每次生成一条有声文生视频：4–30 秒，480p 或 720p，画幅为 21:9、16:9、4:3、1:1、3:4、9:16 或自适应。本页不接受参考图、视频或音频，也不提供 1080p、4K 或草稿流程。",
-  grantNote:
-    "生成器里的数字是你即将提交的设置对应的积分报价。默认 5 秒 720p 是 {credits} 积分，在新用户 100 积分以内。更长的时长可能超过这份额度。原生声音包含在报价里，关掉声音不会降价。",
+  priceNote: `生成器里的数字是你即将提交的设置对应的价格。默认 5 秒 720p 是 ${PRICES.seedance25FlashDefaultClip}。新账户注册时有 ${MARKETING_BILLING.signupBalance} 余额。原生声音包含在报价里，关掉声音不会降价。`,
   fullTier: "需要 1080p？使用 Seedance 2.5",
   source: "API 参考 ↗",
   promptLabel: "起始提示词",
@@ -91,7 +89,7 @@ const zh: typeof en = {
   workflowTitle: "从需求到一条 720p 成片",
   workflowSteps: [
     ["1. 写一个镜头", "写清主体、动作顺序、镜头和声音。"],
-    ["2. 先看报价", "时长、画幅、480p 或 720p、原生声音都在生成器里。确认积分报价后再提交。"],
+    ["2. 先看报价", "时长、画幅、480p 或 720p、原生声音都在生成器里。确认价格后再提交。"],
     ["3. 检查画面和声音", "打开成片，核对连续性后再下载。"],
   ],
   productionTitle: "短镜头提示词结构",
@@ -113,8 +111,8 @@ const zh: typeof en = {
     ],
     ["需要 Seedance API key 吗？", "不需要。登录后即可在本页生成。Berryon 不提供公开 API。"],
     [
-      "默认一次生成要多少积分？",
-      "提交前，生成器会显示当前报价。默认是 5 秒、720p、16:9，并打开原生声音。这个报价在新账户获得的 100 积分以内。",
+      "默认一次生成要多少钱？",
+      `提交前，生成器会显示当前报价。默认是 5 秒、720p、16:9，并打开原生声音。新账户注册时有 ${MARKETING_BILLING.signupBalance} 余额。`,
     ],
     [
       "可以上传参考图或参考视频吗？",
@@ -137,16 +135,14 @@ const zh: typeof en = {
 
 const ja: typeof en = {
   title: "Seedance 2.5 Flash AI動画ジェネレーター | Berryon",
-  description:
-    "Berryon の Seedance 2.5 Flash。480p/720p の音声付きテキスト動画、4–30秒。1080p はありません。初期設定の5秒720pは登録クレジット内です。",
+  description: `Berryon の Seedance 2.5 Flash。480p/720p の音声付きテキスト動画、4–30秒。1080p はありません。初期設定の5秒720pは1本 ${PRICES.seedance25FlashDefaultClip} です。`,
   h1: "Seedance 2.5 Flash AI動画ジェネレーター",
   eyebrow: "ByteDance · 480p / 720p",
   facts: "5秒 · 720p · 16:9 · ネイティブ音声",
   tryCta: "このページで生成",
   intro:
     "Seedance 2.5 Flash は、Berryon における Seedance 2.5 の低価格な 480p / 720p 枠です。1回の生成は音声付きのテキスト動画1本です。長さは4–30秒、解像度は480pか720p、比率は21:9、16:9、4:3、1:1、3:4、9:16、または自動です。このページは参照画像・動画・音声を受け付けません。1080p、4K、ドラフト工程もありません。",
-  grantNote:
-    "ジェネレーターの数字は、今から送る設定のクレジット見積もりです。初期設定の5秒・720pは {credits} クレジットで、新規登録の100クレジットに収まります。長くするとその枠を超えることがあります。ネイティブ音声は見積もりに含まれ、オフにしても安くなりません。",
+  priceNote: `ジェネレーターの数字は、今から送る設定の料金です。初期設定の5秒・720pは ${PRICES.seedance25FlashDefaultClip} です。新規登録で ${MARKETING_BILLING.signupBalance} の残高が付きます。ネイティブ音声は見積もりに含まれ、オフにしても安くなりません。`,
   fullTier: "1080p が必要なら Seedance 2.5",
   source: "API リファレンス ↗",
   promptLabel: "開始プロンプト",
@@ -156,7 +152,7 @@ const ja: typeof en = {
     ["1. ワンショットを書く", "被写体、動作の順、カメラ、音を書きます。"],
     [
       "2. 見積もりを確認する",
-      "長さ、比率、480pか720p、ネイティブ音声はジェネレーターにあります。クレジットを見てから送信します。",
+      "長さ、比率、480pか720p、ネイティブ音声はジェネレーターにあります。料金を確認してから送信します。",
     ],
     ["3. 映像と音を確認する", "開いて連続性を見てからダウンロードします。"],
   ],
@@ -182,8 +178,8 @@ const ja: typeof en = {
       "不要です。ログインしてこのページで生成します。Berryon は公開 API を提供していません。",
     ],
     [
-      "初期設定は何クレジットですか？",
-      "送信前にジェネレーターが見積もりを出します。初期値は5秒、720p、16:9、ネイティブ音声オンです。この見積もりは新規アカウントの100クレジット以内です。",
+      "初期設定はいくらですか？",
+      `送信前にジェネレーターが見積もりを出します。初期値は5秒、720p、16:9、ネイティブ音声オンです。新規登録で ${MARKETING_BILLING.signupBalance} の残高が付きます。`,
     ],
     [
       "参照画像や参照動画はアップロードできますか？",
@@ -208,16 +204,14 @@ const ja: typeof en = {
 
 const ko: typeof en = {
   title: "Seedance 2.5 Flash AI 영상 생성기 | Berryon",
-  description:
-    "Berryon의 Seedance 2.5 Flash. 480p/720p 사운드 텍스트 영상, 4–30초. 1080p 없음. 기본 5초 720p는 가입 크레딧 안입니다.",
+  description: `Berryon의 Seedance 2.5 Flash. 480p/720p 사운드 텍스트 영상, 4–30초. 1080p 없음. 기본 5초 720p는 한 편에 ${PRICES.seedance25FlashDefaultClip}입니다.`,
   h1: "Seedance 2.5 Flash AI 영상 생성기",
   eyebrow: "ByteDance · 480p / 720p",
   facts: "5초 · 720p · 16:9 · 네이티브 오디오",
   tryCta: "이 페이지에서 생성",
   intro:
     "Seedance 2.5 Flash는 Berryon에서 Seedance 2.5의 낮은 가격대인 480p와 720p입니다. 한 번은 네이티브 오디오가 있는 텍스트 영상 한 편입니다. 길이는 4–30초, 해상도는 480p 또는 720p, 비율은 21:9, 16:9, 4:3, 1:1, 3:4, 9:16 또는 자동입니다. 이 페이지는 참고 이미지, 영상, 오디오를 받지 않습니다. 1080p, 4K, 드래프트도 없습니다.",
-  grantNote:
-    "생성기의 숫자는 지금 제출할 설정의 크레딧 견적입니다. 기본 5초 720p는 {credits} 크레딧이며, 신규 계정의 100 크레딧 안입니다. 더 길면 그 한도를 넘을 수 있습니다. 네이티브 오디오는 견적에 포함되고, 꺼도 가격은 내려가지 않습니다.",
+  priceNote: `생성기의 숫자는 지금 제출할 설정의 가격입니다. 기본 5초 720p는 ${PRICES.seedance25FlashDefaultClip}입니다. 신규 계정은 가입 시 ${MARKETING_BILLING.signupBalance} 잔액을 받습니다. 네이티브 오디오는 견적에 포함되고, 꺼도 가격은 내려가지 않습니다.`,
   fullTier: "1080p가 필요하면 Seedance 2.5",
   source: "API 레퍼런스 ↗",
   promptLabel: "시작 프롬프트",
@@ -227,7 +221,7 @@ const ko: typeof en = {
     ["1. 한 쇼트를 쓴다", "대상, 동작 순서, 카메라, 소리를 적습니다."],
     [
       "2. 견적을 확인한다",
-      "길이, 비율, 480p 또는 720p, 네이티브 오디오는 생성기에 있습니다. 크레딧을 보고 제출합니다.",
+      "길이, 비율, 480p 또는 720p, 네이티브 오디오는 생성기에 있습니다. 가격을 확인하고 제출합니다.",
     ],
     ["3. 화면과 소리를 본다", "결과의 연속성을 확인한 뒤 다운로드합니다."],
   ],
@@ -253,8 +247,8 @@ const ko: typeof en = {
       "아닙니다. 로그인한 뒤 이 페이지에서 생성합니다. Berryon은 공개 API를 제공하지 않습니다.",
     ],
     [
-      "기본 생성은 크레딧이 얼마인가요?",
-      "제출 전에 생성기가 견적을 보여 줍니다. 기본값은 5초, 720p, 16:9, 네이티브 오디오 켜짐입니다. 이 견적은 새 계정의 100 크레딧 안입니다.",
+      "기본 생성은 얼마인가요?",
+      `제출 전에 생성기가 견적을 보여 줍니다. 기본값은 5초, 720p, 16:9, 네이티브 오디오 켜짐입니다. 신규 계정은 가입 시 ${MARKETING_BILLING.signupBalance} 잔액을 받습니다.`,
     ],
     [
       "참고 이미지나 참고 영상을 올릴 수 있나요?",

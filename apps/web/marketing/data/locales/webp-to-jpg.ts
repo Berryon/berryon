@@ -62,7 +62,7 @@ const en: WebpToJpgCopy = {
   seo: {
     title: "WebP to JPG Converter | Turn WebP into JPEG Locally",
     description:
-      "Turn WebP into JPEG locally. Convert a batch in your browser with no upload. JPG flattens transparency to white, and no account or credits are required.",
+      "Turn WebP into JPEG locally. Convert a batch in your browser with no upload. JPG flattens transparency to white, and no account or payment is required.",
   },
   inputHint: "Drop WebP files, or any image your browser can read. Nothing is uploaded.",
   primaryAction: "Convert to JPG",
@@ -152,7 +152,7 @@ const zhCN: WebpToJpgCopy = {
   seo: {
     title: "WebP 转 JPG｜在浏览器里把 WebP 转成 JPEG",
     description:
-      "在本地把 WebP 转成 JPEG。浏览器内批量转换，文件不上传。JPG 会把透明区域变成白色，无需账号，也不消耗点数。",
+      "在本地把 WebP 转成 JPEG。浏览器内批量转换，文件不上传。JPG 会把透明区域变成白色，无需账号，也不产生费用。",
   },
   inputHint: "拖入 WebP，或浏览器能读取的图片。文件不会上传。",
   primaryAction: "转为 JPG",
@@ -242,7 +242,7 @@ const ja: WebpToJpgCopy = {
   seo: {
     title: "WebPをJPGに変換｜ブラウザでJPEGへ",
     description:
-      "WebP をローカルで JPEG に変換。アップロードなしでまとめて処理できます。透明部分は白になり、アカウントもクレジットも不要です。",
+      "WebP をローカルで JPEG に変換。アップロードなしでまとめて処理できます。透明部分は白になり、アカウントも料金も不要です。",
   },
   inputHint: "WebP、またはブラウザが読める画像をドロップ。アップロードはしません。",
   primaryAction: "JPG に変換",
@@ -333,7 +333,7 @@ const ko: WebpToJpgCopy = {
   seo: {
     title: "WebP를 JPG로 변환 | 브라우저에서 JPEG로",
     description:
-      "WebP를 로컬에서 JPEG로 바꿉니다. 업로드 없이 브라우저에서 여러 장을 변환합니다. 투명 영역은 흰색이 되며 계정과 크레딧이 필요 없습니다.",
+      "WebP를 로컬에서 JPEG로 바꿉니다. 업로드 없이 브라우저에서 여러 장을 변환합니다. 투명 영역은 흰색이 되며 계정과 비용이 필요 없습니다.",
   },
   inputHint: "WebP 또는 브라우저가 읽는 이미지를 놓으세요. 업로드하지 않습니다.",
   primaryAction: "JPG로 변환",

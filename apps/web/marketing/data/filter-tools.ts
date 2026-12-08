@@ -29,9 +29,9 @@ export const filterToolPages: MarketingToolPage[] = [
           "It can run on any adult portrait, but results vary. Short or thin hair usually leaves a cleaner scalp; long or curly hair may leave stubble, patches, or a different hairline.",
       },
       {
-        question: "Do I need an account or credits?",
+        question: "Do I need an account or a balance?",
         answer:
-          "Yes. The upload preview is local, but generating the edited image requires sign-in and Berryon credits. Use only photos you own or have permission to edit.",
+          "Yes. The upload preview is local, but generating the edited image requires sign-in and a balance. Use only photos you own or have permission to edit.",
       },
       {
         question: "Can I upload a photo of someone else?",
@@ -47,7 +47,7 @@ export const filterToolPages: MarketingToolPage[] = [
     seo: {
       title: "Bald Filter: See Yourself Bald, Same Face & Outfit | Berryon",
       description:
-        "Upload an adult portrait and preview a bald look while keeping the same person, outfit, and background. Editable prompt, real examples, credits required.",
+        "Upload an adult portrait and preview a bald look while keeping the same person, outfit, and background. Editable prompt, real examples. Sign-in and a balance required.",
       canonicalPath: "/bald-filter",
     },
   },
@@ -84,9 +84,9 @@ export const filterToolPages: MarketingToolPage[] = [
           "It can, but long or curly hair is harder. The result may leave patches, stubble, or a different hairline. Check the edit before using it as a reference for a real cut.",
       },
       {
-        question: "Do I need an account or credits?",
+        question: "Do I need an account or a balance?",
         answer:
-          "Yes. The upload preview is local, but generating the edited image requires sign-in and Berryon credits. Use only photos you own or have permission to edit.",
+          "Yes. The upload preview is local, but generating the edited image requires sign-in and a balance. Use only photos you own or have permission to edit.",
       },
       {
         question: "Can I upload a photo of someone else?",
@@ -97,7 +97,7 @@ export const filterToolPages: MarketingToolPage[] = [
     seo: {
       title: "Buzz Cut Filter: See Yourself With a Buzz Cut | Berryon",
       description:
-        "Upload an adult portrait and preview a 3–5 mm buzz cut or short crop while keeping the same person and scene. Editable prompt, real examples, credits required.",
+        "Upload an adult portrait and preview a 3–5 mm buzz cut or short crop while keeping the same person and scene. Editable prompt, real examples. Sign-in and a balance required.",
       canonicalPath: "/buzz-cut-filter",
     },
   },
@@ -134,9 +134,9 @@ export const filterToolPages: MarketingToolPage[] = [
           "It can run on any adult portrait, but results vary. Very dark hair going several shades lighter, or heavily highlighted hair going darker, may lose strand texture or look flat. Inspect the result before using it as a reference.",
       },
       {
-        question: "Do I need an account or credits?",
+        question: "Do I need an account or a balance?",
         answer:
-          "Yes. The upload preview is local, but generating the edited image requires sign-in and Berryon credits. Use only photos you own or have permission to edit.",
+          "Yes. The upload preview is local, but generating the edited image requires sign-in and a balance. Use only photos you own or have permission to edit.",
       },
       {
         question: "Can I upload a photo of someone else?",

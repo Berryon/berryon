@@ -29,7 +29,7 @@ KI-Kreativteams zahlen oft für zwei getrennte Closed-Source-SaaS-Plattformen: e
 | **Unendlicher Design-Agent-Canvas** | Getrenntes proprietäres Produkt | **Enthalten** (`/canvas/:id`: tldraw + KI-Design-Agent, Brand Kits, Moodboards, Skill Packs) |
 | **Node Flow & Storyboard-Pipeline** | Separates Abonnement | **Enthalten** (`/flows/:id`: Visueller DAG + Flow-Agent-Planer, Storyboard, Batch-Warteschlange, Timeline) |
 | **Deployment & Datensouveränität** | Nur Anbieter-Cloud | **Self-Hosting via Docker Compose** (PostgreSQL + RustFS S3-kompatibler Objektspeicher) |
-| **API-Keys & Abrechnung** | Feste Abo-Gebühren + verfallende Credits | **BYOK (0 $ Plattformgebühr)** oder Cloud PAYG (`1 Credit = 0,01 USD`, ohne Verfall) |
+| **API-Keys & Abrechnung** | Feste Abo-Gebühren + verfallende Credits | **BYOK (0 $ Plattformgebühr)** oder Cloud mit vorausbezahltem USD-Guthaben (Herstellerlistenpreis, ohne Verfall) |
 | **Quellcode & Erweiterbarkeit** | Geschlossener Quellcode | **AGPL-3.0-only** + kommerzielle Lizenzen für proprietäre Forks |
 
 ---
@@ -58,7 +58,7 @@ Die Einstellungen bieten 4 Karten für persönliche Keys: **OpenAI-Kompatibel** 
 
 ### 4. Volle Preistransparenz
 
-Vergleichen Sie Hersteller-Listenpreise direkt mit Berryon Cloud PAYG (`1 Credit = 0,01 USD + 5,5 % + 0,40 $/Aufladung`, unbegrenzt gültig). Bei Nano Banana 2 & Pro liegen die Cloud-Kosten **3,6x–8,4x** unter veröffentlichten Jahresabos. Alternativ betreiben Sie Berryon per Docker + BYOK mit **0,00 $ Plattformgebühr**.
+Vergleichen Sie Hersteller-Listenpreise direkt mit Berryon Cloud (Herstellerlistenpreis, `5,5 % + 0,40 $` pro Aufladung, Guthaben ohne Verfall). Bei Nano Banana 2 & Pro liegen die Cloud-Kosten (mit 5,5 % Aufladegebühr, ohne die 0,40 $ je Aufladung) **4,8x–10,1x** unter den veröffentlichten Preisen von Lovart und Renoise. Alternativ betreiben Sie Berryon per Docker + BYOK mit **0,00 $ Plattformgebühr**.
 
 ![Transparente Preise im lokalen Docker-Betrieb](../assets/oss/transparent-pricing.png)
 
@@ -85,7 +85,7 @@ Browser (:8080)
 ┌──────────────────┐    ┌────────┴─────────┐
 │ postgres (PG 16) │◄───│  worker (Node)   │
 └──────────────────┘    └──────────────────┘
-   Jobs, Credits, BYOK     APIMart / fal.ai Polling & Medienablage
+   Jobs, Guthaben, BYOK     APIMart / fal.ai Polling & Medienablage
 ```
 
 | Paket / App | Aufgabe |
@@ -93,7 +93,7 @@ Browser (:8080)
 | `apps/web` | React 19 + React Router v8 UI, tldraw Unendlicher Canvas, Node Flow & Storyboard UI, BYOK-Einstellungen |
 | `apps/api` | Hono REST/SSE API, Drizzle ORM, Better Auth, AES-256-GCM BYOK-Speicher, Agent- & Flow-Planer |
 | `apps/worker` | Lokaler Generierungs-Job-Worker und direkte Speicherung in RustFS / S3 |
-| `packages/shared` | Gemeinsame Zod-Schemas, Credit- & Preisberechnung, Modellkataloge |
+| `packages/shared` | Gemeinsame Zod-Schemas, Guthaben- & Preisberechnung, Modellkataloge |
 | `packages/generation-core` | Einheitliche Auftrags- und Abrechnungsverträge für APIMart und fal.ai |
 
 ---
@@ -157,7 +157,7 @@ Nach ~20–40 Sekunden für Datenbankmigrationen und Healthchecks öffnen Sie:
 👉 **[http://localhost:8080](http://localhost:8080)**
 
 1. Klicken Sie auf **Sign In**, geben Sie eine beliebige E-Mail-Adresse ein und lesen Sie den 6-stelligen OTP-Code aus `docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs api --tail 30`.
-2. Self-Host-Konten erhalten **10.000 permanente lokale Credits** ohne Stripe-Paywall.
+2. Self-Host hat kein Guthaben und keine Paywall. Sie nutzen eigene Provider-Keys und die Anbieter rechnen direkt mit Ihnen ab.
 3. Öffnen Sie **Profilmenü → Settings → API Keys (BYOK)**, um benutzerspezifische AES-256-GCM-verschlüsselte Keys zu hinterlegen.
 
 ---

@@ -1,3 +1,5 @@
+import { MARKETING_BILLING } from "../../lib/format-usd";
+import { MARKETING_PRICES as PRICES } from "../../lib/marketing-price";
 import type { MarketingToolPage } from "../schemas";
 
 type ToolPageCopy = Pick<MarketingToolPage, "description" | "faqs" | "primaryKeyword" | "title"> & {
@@ -22,15 +24,15 @@ export const jaToolPageCopy: Record<string, ToolPageCopy> = {
           "いいえ。これは創作的な画像編集であり、予測、本人確認、法医学的な復元ではありません。顔立ちや髪、服装、背景が変化する可能性があるため、結果を確認してください。",
       },
       {
-        question: "ログインやクレジットは必要ですか？",
+        question: "ログインや残高は必要ですか？",
         answer:
-          "必要です。アップロードのプレビューはローカルで行いますが、生成にはログインと Berryon クレジットを使います。所有または編集許可のある大人の肖像だけを使用してください。",
+          "必要です。アップロードのプレビューはローカルで行いますが、生成にはログインと残高を使います。所有または編集許可のある大人の肖像だけを使用してください。",
       },
     ],
     seo: {
       title: "AI 年齢フィルター – 大人の肖像を若く・年上に編集 | Berryon",
       description:
-        "大人の肖像をアップロードし、若くまたは年上に見せる方向を自由に指定。創作的な年齢変化を生成します。ログインとクレジットが必要です。",
+        "大人の肖像をアップロードし、若くまたは年上に見せる方向を自由に指定。創作的な年齢変化を生成します。ログインと残高が必要です。",
     },
   },
   "bald-filter": {
@@ -55,9 +57,9 @@ export const jaToolPageCopy: Record<string, ToolPageCopy> = {
           "大人の肖像なら試せますが、結果は異なります。短い髪や細い髪は頭皮がきれいに出やすく、長い髪や巻き毛は毛羽やまだら、生え際の変化が残ることがあります。",
       },
       {
-        question: "ログインやクレジットは必要ですか？",
+        question: "ログインや残高は必要ですか？",
         answer:
-          "必要です。アップロードのプレビューはローカルですが、生成にはログインと Berryon クレジットが必要です。所有または編集許可のある写真だけを使用してください。",
+          "必要です。アップロードのプレビューはローカルですが、生成にはログインと残高が必要です。所有または編集許可のある写真だけを使用してください。",
       },
       {
         question: "他人の写真をアップロードできますか？",
@@ -72,7 +74,7 @@ export const jaToolPageCopy: Record<string, ToolPageCopy> = {
     seo: {
       title: "ボウズフィルター – 自分のボウズ姿をプレビュー | Berryon",
       description:
-        "大人の肖像をアップロードし、同じ人物・服装・背景を保ったままボウズをプレビュー。編集可能なプロンプトと実例。生成にはログインとクレジットが必要です。",
+        "大人の肖像をアップロードし、同じ人物・服装・背景を保ったままボウズをプレビュー。編集可能なプロンプトと実例。生成にはログインと残高が必要です。",
     },
   },
   "ai-hair-color-changer": {
@@ -102,9 +104,9 @@ export const jaToolPageCopy: Record<string, ToolPageCopy> = {
           "試せますが結果は変わります。非常に暗い髪を何段階も明るくする場合や、強いハイライトの髪を暗くする場合は、毛束の質感が失われ平坦に見えることがあります。参考にする前に結果を確認してください。",
       },
       {
-        question: "ログインやクレジットは必要ですか？",
+        question: "ログインや残高は必要ですか？",
         answer:
-          "必要です。アップロードのプレビューはローカルですが、生成にはログインと Berryon クレジットが必要です。所有または編集許可のある写真だけを使用してください。",
+          "必要です。アップロードのプレビューはローカルですが、生成にはログインと残高が必要です。所有または編集許可のある写真だけを使用してください。",
       },
       {
         question: "他人の写真をアップロードできますか？",
@@ -115,7 +117,7 @@ export const jaToolPageCopy: Record<string, ToolPageCopy> = {
     seo: {
       title: "AI 髪色チェンジャー – 自分の写真で新しい髪色を試す | Berryon",
       description:
-        "大人の肖像をアップロードし、同じ顔・髪型・服装・背景を保ったまま新しい髪色をプレビュー。編集可能なプロンプトと実例。生成にはログインとクレジットが必要です。",
+        "大人の肖像をアップロードし、同じ顔・髪型・服装・背景を保ったまま新しい髪色をプレビュー。編集可能なプロンプトと実例。生成にはログインと残高が必要です。",
     },
   },
   "buzz-cut-filter": {
@@ -145,9 +147,9 @@ export const jaToolPageCopy: Record<string, ToolPageCopy> = {
           "試せますが、長い髪や巻き毛は難しくなります。まだら、毛羽、異なる生え際が残ることがあります。実際に切る参考にする前に結果を確認してください。",
       },
       {
-        question: "ログインやクレジットは必要ですか？",
+        question: "ログインや残高は必要ですか？",
         answer:
-          "必要です。アップロードのプレビューはローカルですが、生成にはログインと Berryon クレジットが必要です。所有または編集許可のある写真だけを使用してください。",
+          "必要です。アップロードのプレビューはローカルですが、生成にはログインと残高が必要です。所有または編集許可のある写真だけを使用してください。",
       },
       {
         question: "他人の写真をアップロードできますか？",
@@ -158,13 +160,12 @@ export const jaToolPageCopy: Record<string, ToolPageCopy> = {
     seo: {
       title: "バズカットフィルター – 自分のバズカット姿をプレビュー | Berryon",
       description:
-        "大人の肖像をアップロードし、同じ人物・服装・背景を保ったまま3〜5mmのバズカットをプレビュー。編集可能なプロンプトと実例。生成にはログインとクレジットが必要です。",
+        "大人の肖像をアップロードし、同じ人物・服装・背景を保ったまま3〜5mmのバズカットをプレビュー。編集可能なプロンプトと実例。生成にはログインと残高が必要です。",
     },
   },
   "ai-background-remover": {
     title: "AI 背景削除：髪・毛・ガラスの透過 PNG",
-    description:
-      "20 MB 以下の JPG、PNG、WebP を 1 枚アップロード。髪、毛、ガラスを拡大して確認し、Berryon のキャンバスで続けて直せます。実行にはログインとクレジットが必要です。",
+    description: `20 MB 以下の JPG、PNG、WebP を 1 枚アップロード。髪、毛、ガラスを拡大して確認し、Berryon のキャンバスで続けて直せます。実行にはログインが必要で、1 枚 ${PRICES.removeBackground} です。`,
     primaryKeyword: "AI 背景削除",
     faqs: [
       {
@@ -173,9 +174,8 @@ export const jaToolPageCopy: Record<string, ToolPageCopy> = {
           "20 MB 以下の JPG、PNG、WebP を 1 枚。所有または編集許可のある画像を選んでください。",
       },
       {
-        question: "背景削除にログインやクレジットは必要ですか？",
-        answer:
-          "必要です。ファイル選択はローカルプレビューだけで、実行にはログインと Berryon クレジットを使います。",
+        question: "背景削除にログインや残高は必要ですか？",
+        answer: `必要です。ファイル選択はローカルプレビューだけで、実行にはログインと残高を使い、1 枚 ${PRICES.removeBackground} です。`,
       },
       {
         question: "結果は透明な背景になりますか？",
@@ -204,14 +204,12 @@ export const jaToolPageCopy: Record<string, ToolPageCopy> = {
     ],
     seo: {
       title: "AI 背景削除 – 髪・毛・ガラスの透過 PNG | Berryon",
-      description:
-        "髪、毛、ガラスを透過 PNG に切り抜き、難しい輪郭を確認してから Berryon のキャンバスで編集。ログインとクレジットが必要です。",
+      description: `髪、毛、ガラスを透過 PNG に切り抜き、難しい輪郭を確認してから Berryon のキャンバスで編集。ログインが必要で、1 枚 ${PRICES.removeBackground} です。`,
     },
   },
   "ai-image-upscaler": {
     title: "AI 画像アップスケール",
-    description:
-      "写真を 1 枚上げて、AI 画像アップスケールを実行します。この AI アップスケーラーは、Berryon では画像高画質化とも呼びます。画素を引き伸ばす代わりに、輪郭と質感を推定します。新規登録で 100 クレジット。2 倍は 5 クレジットからで、大きな画像ほど高くなります。",
+    description: `写真を 1 枚上げて、AI 画像アップスケールを実行します。この AI アップスケーラーは、Berryon では画像高画質化とも呼びます。画素を引き伸ばす代わりに、輪郭と質感を推定します。100 万画素の写真を 2 倍にすると ${PRICES.upscaleOneMegapixel} で、大きな画像ほど高くなります。`,
     primaryKeyword: "AI 画像アップスケーラー",
     faqs: [
       {
@@ -221,8 +219,7 @@ export const jaToolPageCopy: Record<string, ToolPageCopy> = {
       },
       {
         question: "AI アップスケーラーはリサイズと同じですか？",
-        answer:
-          "違います。ブラウザのリサイズは画素サイズを変えるだけで、端末内で完結します。この AI アップスケーラーはログインが必要です。2 倍は 5 クレジットから。新規登録は 100 クレジットが一度で、大きな画像はそれより高くなります。",
+        answer: `違います。ブラウザのリサイズは画素サイズを変えるだけで、端末内で完結します。この AI アップスケーラーはログインが必要です。料金は出力 100 万画素あたり ${PRICES.upscalePerMegapixel} です。100 万画素の写真を 2 倍にすると ${PRICES.upscaleOneMegapixel} で、大きな画像はそれより高くなります。`,
       },
       {
         question: "拡大後はどこを確認しますか？",
@@ -232,8 +229,7 @@ export const jaToolPageCopy: Record<string, ToolPageCopy> = {
     ],
     seo: {
       title: "AI 画像アップスケール | AI アップスケーラー | Berryon",
-      description:
-        "Berryon の AI 画像アップスケールです。AI 画像アップスケーラーとして写真を 2 倍にし、顔、文字、質感を確認できます。5 クレジットから。",
+      description: `Berryon の AI 画像アップスケールです。AI 画像アップスケーラーとして写真を 2 倍にし、顔、文字、質感を確認できます。100 万画素の写真を 2 倍にすると ${PRICES.upscaleOneMegapixel}。`,
     },
   },
   "ai-watermark-remover": {
@@ -260,15 +256,13 @@ export const jaToolPageCopy: Record<string, ToolPageCopy> = {
     },
   },
   "ai-logo-generator": {
-    title: "AI ロゴジェネレーター：無料で試す",
-    description:
-      "無料で試せます。新規登録で 100 クレジットが一度付きます。正方形のロゴは GPT Image 2.5 で 6 クレジット、GPT Image 2 で 8 クレジットです。彫刻的なイニシャル、遊び心ある文字、記憶に残るシンボルを、キャンバスで引き続き編集できます。",
+    title: "AI ロゴジェネレーター",
+    description: `正方形のロゴは GPT Image 2.6 Flare で ${PRICES.logo}、Nano Banana 2.1 で ${PRICES.logoAlt} です。彫刻的なイニシャル、遊び心ある文字、記憶に残るシンボルを、キャンバスで引き続き編集できます。`,
     primaryKeyword: "AI ロゴジェネレーター",
     faqs: [
       {
-        question: "この AI ロゴジェネレーターは無料ですか？",
-        answer:
-          "無料で試せます。新規登録で 100 クレジットが一度付きます。毎日の付与はありません。既定の正方形ロゴは GPT Image 2.5 で 6 クレジット、GPT Image 2 では 8 クレジットです。その後の生成はクレジットパックを使います。",
+        question: "この AI ロゴジェネレーターの料金はいくらですか？",
+        answer: `既定の正方形ロゴは GPT Image 2.6 Flare で ${PRICES.logo}、Nano Banana 2.1 では ${PRICES.logoAlt} です。新規登録で ${MARKETING_BILLING.signupBalance} の残高が付きます。`,
       },
       {
         question: "このページでロゴを直接生成できますか？",
@@ -282,9 +276,8 @@ export const jaToolPageCopy: Record<string, ToolPageCopy> = {
       },
     ],
     seo: {
-      title: "AI ロゴジェネレーター：無料で試す | Berryon",
-      description:
-        "AI ロゴジェネレーターは無料で試せます。新規登録で 100 クレジット。正方形のロゴは GPT Image 2.5 で 6、GPT Image 2 で 8 クレジットです。",
+      title: "AI ロゴジェネレーター | Berryon",
+      description: `AI ロゴジェネレーター。正方形のロゴは GPT Image 2.6 Flare で ${PRICES.logo}、Nano Banana 2.1 で ${PRICES.logoAlt} です。`,
     },
   },
   "ai-character-sheet-generator": {
@@ -305,8 +298,7 @@ export const jaToolPageCopy: Record<string, ToolPageCopy> = {
       },
       {
         question: "Berryon のキャラクター設定表はどう使いますか？",
-        answer:
-          "使ってよいキャラクターがはっきり写った画像を上げ、ログインして生成します。多視点の方向は設定済みで、プロンプトは書きません。1枚は8クレジットです。新規登録は100クレジットで、その1枚分に足ります。",
+        answer: `使ってよいキャラクターがはっきり写った画像を上げ、ログインして生成します。多視点の方向は設定済みで、プロンプトは書きません。1枚は${PRICES.characterSheet}です。新規登録で ${MARKETING_BILLING.signupBalance} の残高が付きます。`,
       },
       {
         question: "各ビューでキャラクターを揃えるには？",
@@ -316,8 +308,7 @@ export const jaToolPageCopy: Record<string, ToolPageCopy> = {
     ],
     seo: {
       title: "AI キャラクター設定表：ターンアラウンド | Berryon",
-      description:
-        "キャラクターを1枚上げると、正面・側面・背面・表情・配色のターンアラウンド設定表ができます。新規登録で無料クレジット100。このページの1枚分に足ります。",
+      description: `キャラクターを1枚上げると、正面・側面・背面・表情・配色のターンアラウンド設定表ができます。1枚は${PRICES.characterSheet}です。`,
     },
   },
   "photo-to-cartoon": {
@@ -712,7 +703,7 @@ export const jaToolPageCopy: Record<string, ToolPageCopy> = {
       {
         question: "自分の写真を使えますか？",
         answer:
-          "はい。所有または編集許可のある画像を使用してください。生成にはログインと Berryon クレジットが必要です。",
+          "はい。所有または編集許可のある画像を使用してください。生成にはログインと残高が必要です。",
       },
     ],
     seo: {
@@ -738,9 +729,9 @@ export const jaToolPageCopy: Record<string, ToolPageCopy> = {
           "はい。標準のスタジオ指示で白背景・ニュートラル背景を作成し、プロンプトの素材や光の指定を変えれば石材や自然光のシーン写真も同じ元写真から生成できます。",
       },
       {
-        question: "ログインやクレジットは必要ですか？",
+        question: "ログインや残高は必要ですか？",
         answer:
-          "アップロードのローカル確認は無料です。AI 生成にはログインと Berryon クレジットが必要で、送信前に見積もりが表示されます。",
+          "アップロードのローカル確認は無料です。AI 生成にはログインと残高が必要で、送信前に料金が表示されます。",
       },
     ],
     seo: {

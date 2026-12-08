@@ -28,7 +28,7 @@ export const ageFilterSections: Record<MarketingLocale, ToolPageStandardSections
       },
       {
         title: "Generate and inspect",
-        body: "Sign in, review the credit estimate, then check identity, expression, clothing, and background in the result.",
+        body: "Sign in, check the price, then check identity, expression, clothing, and background in the result.",
       },
     ],
     limits: [
@@ -60,7 +60,7 @@ export const ageFilterSections: Record<MarketingLocale, ToolPageStandardSections
       },
       {
         title: "生成并检查",
-        body: "登录、确认预计积分后生成，逐一检查身份特征、表情、衣服和背景。",
+        body: "登录、确认价格后生成，逐一检查身份特征、表情、衣服和背景。",
       },
     ],
     limits: [
@@ -95,7 +95,7 @@ export const ageFilterSections: Record<MarketingLocale, ToolPageStandardSections
       },
       {
         title: "生成して確認",
-        body: "ログインして推定クレジットを確認後、顔立ち、表情、服装、背景を点検します。",
+        body: "ログインして料金を確認した後、顔立ち、表情、服装、背景を点検します。",
       },
     ],
     limits: [
@@ -133,7 +133,7 @@ export const ageFilterSections: Record<MarketingLocale, ToolPageStandardSections
       },
       {
         title: "생성하고 검토",
-        body: "로그인하고 예상 크레딧을 확인한 뒤 얼굴, 표정, 옷, 배경을 점검합니다.",
+        body: "로그인하고 가격을 확인한 뒤 얼굴, 표정, 옷, 배경을 점검합니다.",
       },
     ],
     limits: [

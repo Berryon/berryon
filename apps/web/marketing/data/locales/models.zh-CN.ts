@@ -1,3 +1,5 @@
+import { MARKETING_BILLING } from "../../lib/format-usd";
+import { MARKETING_PRICES as PRICES } from "../../lib/marketing-price";
 import type { MarketingModelPage } from "../schemas";
 
 type ModelPageCopy = Pick<MarketingModelPage, "bestFor" | "description" | "title"> & {
@@ -43,8 +45,8 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
         body: "人物、衣服和小标记会在多次生成之间变化。逐张比较。",
       },
       {
-        title: "高质量也在新用户赠送额度内",
-        body: "本页低质量一张是 2 积分，中等质量是 8 积分。这些画幅的高质量是 24 到 30 积分。新注册赠送 100 个免费积分，三种质量都够。",
+        title: "画质决定价格",
+        body: `本页低质量一张是 ${PRICES.gptImage2Low}，中等质量是 ${PRICES.gptImage2Medium}，高质量是 ${PRICES.gptImage2High}，随画幅而定。价格是供应商的公开标价，运行前会显示。`,
       },
       {
         title: "精确几何交给别的工具",
@@ -53,9 +55,8 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
     ],
     faqs: [
       {
-        question: "GPT Image 2 能免费试吗？",
-        answer:
-          "新账户获赠 100 个免费积分，记在账户里，没有每日赠送。本页中等质量一张是 8 积分，高质量是 24 到 30 积分，低质量是 2 积分，赠送额度足够生成一张高质量图。",
+        question: "GPT Image 2 一张要多少钱？",
+        answer: `低质量是 ${PRICES.gptImage2Low}，中等质量是 ${PRICES.gptImage2Medium}，高质量是 ${PRICES.gptImage2High}，随画幅而定。新账户注册时有 ${MARKETING_BILLING.signupBalance} 余额。`,
       },
       {
         question: "GPT Image 2 提示词要写什么？",
@@ -74,8 +75,7 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
     ],
     seo: {
       title: "GPT Image 2：生成写实广告静帧 | Berryon",
-      description:
-        "在 Berryon 用 GPT Image 2 生成写实广告与画册静帧。新注册赠送 100 个免费积分，足够在本页生成一张高质量的图。",
+      description: `在 Berryon 用 GPT Image 2 生成写实广告与画册静帧。中等质量一张 ${PRICES.gptImage2Medium}。`,
     },
   },
   "nano-banana-2": {
@@ -191,8 +191,7 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
     faqs: [
       {
         question: "Berryon 上的 Seedream 5.0 Lite 能设什么？",
-        answer:
-          "2K 和 3K，每次最多四张，画幅为 1:1、3:2、2:3、3:4、4:3、9:16、16:9、21:9。需要登录，每次生成消耗积分。这里不提供实时联网检索。",
+        answer: `2K 和 3K，每次最多四张，画幅为 1:1、3:2、2:3、3:4、4:3、9:16、16:9、21:9。需要登录，每张 ${PRICES.seedream5Lite}。这里不提供实时联网检索。`,
       },
       {
         question: "这页上的图是 Berryon 生成的吗？",
@@ -209,8 +208,7 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
     ],
     seo: {
       title: "Seedream 5.0 Lite：版式、多语言文字与草图标注 | Berryon",
-      description:
-        "在 Berryon 画布里用 Seedream 5.0 Lite：版式、多语言文字和草图标注，2K 或 3K，每次最多四张。图片是 Berryon 成片。需要登录并消耗积分。",
+      description: `在 Berryon 画布里用 Seedream 5.0 Lite：版式、多语言文字和草图标注，2K 或 3K，每次最多四张。图片是 Berryon 成片。每张 ${PRICES.seedream5Lite}。`,
     },
   },
   "seedream-5-pro": {
@@ -255,8 +253,7 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
     faqs: [
       {
         question: "Berryon 上的 Seedream 5.0 Pro 能设什么？",
-        answer:
-          "1K 和 2K，每次一张，最多 10 张参考图，画幅为 1:1、3:2、2:3、3:4、4:3、9:16、16:9、21:9。需要登录，每次生成消耗积分。",
+        answer: `1K 和 2K，每次一张，最多 10 张参考图，画幅为 1:1、3:2、2:3、3:4、4:3、9:16、16:9、21:9。需要登录，每张 ${PRICES.seedream5Pro1K}（1K）或 ${PRICES.seedream5Pro2K}（2K）。`,
       },
       {
         question: "生成会返回图层吗？",
@@ -274,8 +271,7 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
     ],
     seo: {
       title: "Seedream 5.0 Pro：信息图、多语言海报与草图标注编辑 | Berryon",
-      description:
-        "在 Berryon 画布里用 Seedream 5.0 Pro 做图像生成与编辑：信息图、多语言海报、写实人像和草图标注。需要登录并消耗积分。",
+      description: `在 Berryon 画布里用 Seedream 5.0 Pro 做图像生成与编辑：信息图、多语言海报、写实人像和草图标注。1K 每张 ${PRICES.seedream5Pro1K}，2K 每张 ${PRICES.seedream5Pro2K}。`,
     },
   },
   "seedream-5-5": {
@@ -337,8 +333,7 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
     faqs: [
       {
         question: "Berryon 上的 Seedream 5.5 能设什么？",
-        answer:
-          "1K 和 2K，每次一张，最多 10 张参考图，画幅为 1:1、3:2、2:3、3:4、4:3、9:16、16:9、21:9。需要登录，每次生成消耗积分。",
+        answer: `1K 和 2K，每次一张，最多 10 张参考图，画幅为 1:1、3:2、2:3、3:4、4:3、9:16、16:9、21:9。需要登录，每张 ${PRICES.seedream55Price1K}（1K）或 ${PRICES.seedream55Price2K}（2K）。`,
       },
       {
         question: "真的能改 100 轮吗？",
@@ -395,8 +390,7 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
     ],
     seo: {
       title: "Seedream 5.5：多轮改图更稳、小字更准 | Berryon",
-      description:
-        "在 Berryon 画布里使用 Seedream 5.5：反复编辑时尽量保持未改动区域，密集小字更准确，1K 或 2K、最多 10 张参考图。需要登录并消耗积分。",
+      description: `在 Berryon 画布里使用 Seedream 5.5：反复编辑时尽量保持未改动区域，密集小字更准确，1K 或 2K、最多 10 张参考图。1K 每张 ${PRICES.seedream55Price1K}，2K 每张 ${PRICES.seedream55Price2K}。`,
     },
   },
   "kling-image-4-0": {
@@ -421,7 +415,7 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
     limits: [
       {
         title: "这里只有 2K 和 4K",
-        body: "APIMart 这一版还列了 8K，Berryon 目前开放 2K 和 4K，两者都是 8 算力一张。",
+        body: `APIMart 这一版还列了 8K，Berryon 目前开放 2K 和 4K，两者都是每张 ${PRICES.klingImage}。`,
       },
       {
         title: "只出静帧",
@@ -440,8 +434,7 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
     faqs: [
       {
         question: "Berryon 上的 Kling Image 4.0 能设什么？",
-        answer:
-          "2K 和 4K，每次 1–4 张，最多 10 张参考图，画幅为 auto、16:9、9:16、1:1、4:3、3:4、3:2、2:3、21:9。需要登录，每次生成消耗积分。",
+        answer: `2K 和 4K，每次 1–4 张，最多 10 张参考图，画幅为 auto、16:9、9:16、1:1、4:3、3:4、3:2、2:3、21:9。需要登录，每张 ${PRICES.klingImage}。`,
       },
       {
         question: "它和 Kling 视频是同一个模型吗？",
@@ -449,7 +442,7 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
       },
       {
         question: "为什么没有 8K？",
-        answer: "APIMart 列了 2K、4K、8K，Berryon 目前开放 2K 和 4K，都是 8 算力一张。",
+        answer: `APIMart 列了 2K、4K、8K，Berryon 目前开放 2K 和 4K，都是每张 ${PRICES.klingImage}。`,
       },
       {
         question: "会一次返回一组相关图片吗？",
@@ -475,8 +468,7 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
     ],
     seo: {
       title: "Kling Image 4.0：商品细节、密集小字与 21:9 | Berryon",
-      description:
-        "在 Berryon 画布里使用 Kling Image 4.0：2K 或 4K 静帧、最多 10 张参考图、密集小字和 21:9 画幅。需要登录并消耗积分。",
+      description: `在 Berryon 画布里使用 Kling Image 4.0：2K 或 4K 静帧、最多 10 张参考图、密集小字和 21:9 画幅。每张 ${PRICES.klingImage}。`,
     },
   },
   "seedance-2-0": {

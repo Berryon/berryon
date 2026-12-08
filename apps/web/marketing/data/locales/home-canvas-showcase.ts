@@ -1,3 +1,4 @@
+import { MARKETING_BILLING } from "../../lib/format-usd";
 import type { MarketingLocale } from "../../lib/i18n";
 
 export type ShowcaseRowId = "direction" | "compare" | "lookbook" | "remix" | "layers" | "refine";
@@ -326,8 +327,7 @@ export const homeCanvasShowcaseCopy: Record<MarketingLocale, HomeCanvasShowcaseL
     closingCta: {
       eyebrow: "Start on the canvas",
       title: "Put your next visual design on one board.",
-      subtitle:
-        "New accounts start with 100 permanent credits. Drop in a product photo, compare image models, remix scenes, and keep every draft and layer together.",
+      subtitle: `New accounts start with ${MARKETING_BILLING.signupBalance} of balance. Drop in a product photo, compare image models, remix scenes, and keep every draft and layer together.`,
       primaryCta: "Open canvas",
       secondaryCta: "See pricing",
     },
@@ -542,8 +542,7 @@ export const homeCanvasShowcaseCopy: Record<MarketingLocale, HomeCanvasShowcaseL
     closingCta: {
       eyebrow: "现在就开始",
       title: "把你的下一组视觉设计，搬进同一张画布。",
-      subtitle:
-        "新账号注册即送 100 永久积分。拖入一张产品图，在画布里比稿、延展套图、Remix 精修并拆出透明图层，过程稿和定稿都留在同一张画布上。",
+      subtitle: `新账户注册时有 ${MARKETING_BILLING.signupBalance} 余额。拖入一张产品图，在画布里比稿、延展套图、Remix 精修并拆出透明图层，过程稿和定稿都留在同一张画布上。`,
       primaryCta: "打开画布",
       secondaryCta: "查看定价",
     },
@@ -763,8 +762,7 @@ export const homeCanvasShowcaseCopy: Record<MarketingLocale, HomeCanvasShowcaseL
     closingCta: {
       eyebrow: "キャンバスで始める",
       title: "次のビジュアル制作を、1枚のボードで。",
-      subtitle:
-        "新規登録で期限なしの100クレジットを付与。商品写真を1枚置くだけで、比較・Remix・透過レイヤー分解まですべて残ります。",
+      subtitle: `新規登録で ${MARKETING_BILLING.signupBalance} の残高が付きます。商品写真を1枚置くだけで、比較・Remix・透過レイヤー分解まですべて残ります。`,
       primaryCta: "キャンバスを開く",
       secondaryCta: "料金を見る",
     },
@@ -985,8 +983,7 @@ export const homeCanvasShowcaseCopy: Record<MarketingLocale, HomeCanvasShowcaseL
     closingCta: {
       eyebrow: "캔버스에서 시작하기",
       title: "다음 비주얼 디자인을 하나의 보드에서 완성하세요.",
-      subtitle:
-        "가입 시 만료 없는 100 크레딧을 드립니다. 제품 사진 한 장으로 모델 비교, Remix 편집, 투명 레이어 분리까지 한곳에 쌓아 두세요.",
+      subtitle: `가입 시 ${MARKETING_BILLING.signupBalance} 잔액이 제공됩니다. 제품 사진 한 장으로 모델 비교, Remix 편집, 투명 레이어 분리까지 한곳에 쌓아 두세요.`,
       primaryCta: "캔버스 열기",
       secondaryCta: "요금 보기",
     },

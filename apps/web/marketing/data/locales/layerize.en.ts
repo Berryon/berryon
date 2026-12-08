@@ -1,3 +1,4 @@
+import { MARKETING_PRICES as PRICES } from "../../lib/marketing-price";
 export const enImageLayerSeparatorCopy = {
   seoTitle: "Image to Layers AI: Extract Editable PNG Layers | Berryon",
   seoDescription:
@@ -64,8 +65,7 @@ export const enImageLayerSeparatorCopy = {
   ],
   workflowEyebrow: "CANVAS WORKFLOW",
   workflowTitle: "Generate, compare, split, then hand off.",
-  workflowBody:
-    "Choose a model, upload a flat image, inspect the returned layers, then download or continue editing on the canvas. Seedream offers a first successful split for eligible accounts; Bria costs 40 credits per successful split. A reconstructed layer stack is not the original Photoshop source.",
+  workflowBody: `Choose a model, upload a flat image, inspect the returned layers, then download or continue editing on the canvas. Seedream charges ${PRICES.layerizePerLayer} per layer created; Bria costs ${PRICES.briaDelayer} per successful split. A reconstructed layer stack is not the original Photoshop source.`,
   workflowSteps: [
     [
       "Drop a still on the board",
@@ -98,7 +98,7 @@ export const enImageLayerSeparatorCopy = {
     { href: "/seedream-5-pro-layerize", label: "Read the four published tests" },
     { href: "/seedance-2-0", label: "Motion-test with Seedance 2.0" },
     { href: "/prompts", label: "Product still prompts" },
-    { href: "/pricing?tab=credits", label: "Credits and pricing" },
+    { href: "/pricing", label: "Pricing" },
   ],
   modelEyebrow: "CHOOSE YOUR LAYER MODEL",
   modelTitle: "Seedream for scenes. Bria for ad creatives.",
@@ -137,9 +137,8 @@ export const enImageLayerSeparatorCopy = {
         "Yes. Download an individual transparent layer as a PNG, save the complete result as a ZIP archive with a layer manifest, or keep the layers as objects on the canvas.",
     },
     {
-      question: "Is the first split free?",
-      answer:
-        "The first successful Seedream split is free for eligible accounts. Later Seedream runs reserve up to 32 credits and charge for layers created, returning unused credits. Bria costs 40 credits per successful split and has no first-split offer.",
+      question: "How much does a split cost?",
+      answer: `Seedream charges ${PRICES.layerizePerLayer} for each layer created. A run reserves up to ${PRICES.layerizeReserve} and returns what the layers did not use. Bria costs ${PRICES.briaDelayer} per successful split.`,
     },
     {
       question: "Can I separate an image into layers online on this page?",
@@ -180,7 +179,7 @@ export const enSeedreamLayerizeCopy = {
     "Seedream 5.0 Pro Layerize turns one flat image into a reconstructed background and transparent layers you can edit. For the tool-first workflow, open the",
   ledeLinkLabel: "AI Image Layer Separator",
   ledeAfter: ".",
-  primaryCta: "Open layer separator · first split free",
+  primaryCta: "Open layer separator",
   secondaryCta: "See all real tests ↓",
   heroSourceLabel: "FLAT SOURCE",
   heroLayersLabel: "EDITABLE LAYERS",
@@ -197,7 +196,7 @@ export const enSeedreamLayerizeCopy = {
       "APIMart: 1 base + up to 16 transparent PNG layers",
     ],
     ["tested", "layers in our live tests", "Across successful inputs"],
-    ["1st free", "successful split in Berryon", "Then billed by layers created"],
+    [`${PRICES.layerizePerLayer}`, "per layer created in Berryon", "Billed by layers created"],
   ],
   exampleNotes: {
     "watch-still-life":
@@ -245,8 +244,7 @@ export const enSeedreamLayerizeCopy = {
     "and turned each flat image into a reconstructed background plus transparent, editable layers. The watch still life ran October 22, 2026. The camera workspace, Great Wave, and Apollo 11 tests remain from August 14, 2026.",
   limitsEyebrow: "LIMITS",
   limitsTitle: "Layers suit editing. They do not recover the original file.",
-  limitsBody:
-    "Watch still life: October 22, 2026. Camera workspace, Great Wave, and Apollo 11: August 14, 2026. Previews use 1K mode and WebP copies of the transparent PNG results. Charged by layers created; the first successful split is free for eligible accounts, then paid runs reserve up to 32 credits and unused credits are returned.",
+  limitsBody: `Watch still life: October 22, 2026. Camera workspace, Great Wave, and Apollo 11: August 14, 2026. Previews use 1K mode and WebP copies of the transparent PNG results. Charged by layers created, ${PRICES.layerizePerLayer} per layer. A run reserves up to ${PRICES.layerizeReserve} and returns the unused amount.`,
   limits: [
     {
       title: "Output resolution can change",
@@ -305,9 +303,8 @@ export const enSeedreamLayerizeCopy = {
         "Yes. The Image Layer Separator tool lets you download each returned layer as a PNG or download the complete result as a ZIP archive with a layer manifest.",
     },
     {
-      question: "Is the first split free?",
-      answer:
-        "First successful split is free for eligible accounts. After that, paid runs reserve up to 32 credits and charge for layers created. Check the current offer in the Image Layer Separator tool before starting.",
+      question: "How much does a split cost?",
+      answer: `Seedream charges ${PRICES.layerizePerLayer} per layer created. A run reserves up to ${PRICES.layerizeReserve} and charges for the layers created. The Image Layer Separator tool shows the price before you start.`,
     },
     {
       question: "Are the separated layers pixel-perfect copies?",
@@ -320,7 +317,7 @@ export const enSeedreamLayerizeCopy = {
         "No. Some images may be rejected by provider validation or produce an unhelpful decomposition. Clear subjects, separable objects, graphic panels, and strong visual boundaries tend to work better than ambiguous or heavily blended compositions.",
     },
   ],
-  closeEyebrow: "FIRST SUCCESSFUL SPLIT IS FREE",
+  closeEyebrow: "CHARGED BY LAYERS CREATED",
   closeTitle: "Upload a flat image and edit its layers.",
   closeBody:
     "Open Image Layer Separator with Seedream 5.0 Pro Layerize selected. Upload a flat image, then download each transparent layer or the full ZIP.",

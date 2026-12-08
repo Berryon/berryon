@@ -1,3 +1,4 @@
+import { MARKETING_BILLING } from "../../lib/format-usd";
 export const koComponentCopy = {
   costSavings: {
     eyebrow: "제작 레이어 02",
@@ -27,9 +28,9 @@ export const koComponentCopy = {
   },
   faq: {
     eyebrow: "FAQ",
-    title: "크레딧, 출력, 개인정보에 관한 답변.",
-    body: "팀이 캔버스를 열기 전에 크레딧, 출력, 개인정보, 생성 작업 적합성을 확인하세요.",
-    chips: ["투명한 크레딧 사용", "제작 중심 워크스페이스", "비주얼 반복을 위해 설계"],
+    title: "가격, 출력, 개인정보에 관한 답변.",
+    body: "팀이 캔버스를 열기 전에 가격, 출력, 개인정보, 생성 작업 적합성을 확인하세요.",
+    chips: ["투명한 가격 체계", "제작 중심 워크스페이스", "비주얼 반복을 위해 설계"],
   },
   homeGallery: {
     eyebrow: "이미지 갤러리",
@@ -218,8 +219,7 @@ export const koComponentCopy = {
       format: "포맷",
       currentRun: "현재 페이지 첫 생성",
       currentRunValue: "이미지 1장 · 중간 품질",
-      creditsEstimate: "예상 크레딧",
-      creditsSuffix: "크레딧",
+      costEstimate: "예상 비용",
       canvasBranch: "캔버스 분기",
       variants: "개 변형",
       compatible: "호환",
@@ -268,7 +268,7 @@ export const koComponentCopy = {
     auth: {
       closeLogin: "로그인 닫기",
       title: "로그인하고 생성",
-      body: "신규 가입 시 시작 크레딧 100개를 드립니다. 로그인 후 필요하면 크레딧을 구매하고 이 페이지에서 계속하세요.",
+      body: `신규 가입 시 ${MARKETING_BILLING.signupBalance} 잔액이 제공됩니다. 로그인 후 필요하면 충전하고 이 페이지에서 계속하세요.`,
       continueWithGoogle: "Google로 계속",
       continueWithDiscord: "Discord로 계속",
       connectingGoogle: "Google에 연결하는 중…",

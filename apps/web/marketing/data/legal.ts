@@ -1,3 +1,4 @@
+import { MARKETING_BILLING } from "../lib/format-usd";
 import { DEFAULT_LOCALE, type MarketingLocale } from "../lib/i18n";
 import { jaLegalDocuments, jaLegalMeta } from "./locales/legal.ja";
 import { koLegalDocuments, koLegalMeta } from "./locales/legal.ko";
@@ -49,8 +50,8 @@ export const legalDocuments = {
         bullets: [
           "Account information: name, email, avatar, login method, sessions, timezone, invite codes, and referral relationships.",
           "Content information: projects, canvas data, prompts, reference images, uploaded or pasted images and videos, asset library content, generated outputs, Agent chat messages, and feedback.",
-          "Transaction information: credit packages, amount, currency, order status, Stripe customer or checkout identifiers, payment records, and billing portal access. We do not store full card numbers.",
-          "Usage and device information: IP address, browser and device data, access times, features used, generation task status, model and credit usage, error logs, rate limits, and security events.",
+          "Transaction information: top-up amount, currency, order status, Stripe customer or checkout identifiers, payment records, and billing portal access. We do not store full card numbers.",
+          "Usage and device information: IP address, browser and device data, access times, features used, generation task status, model usage and charges, error logs, rate limits, and security events.",
           "Cookies and local storage: used for sessions, language preferences, invite attribution, drafts, interface preferences, and security protection.",
         ],
       },
@@ -58,7 +59,7 @@ export const legalDocuments = {
         title: "3. How We Use Information",
         bullets: [
           "To provide, maintain, and improve Berryon, including project saving, canvas sync, media upload, AI image and video generation, inpainting, AI image enhancement, background removal, layer decomposition, Agent actions, and asset management.",
-          "To process authentication, invite codes, referrals, daily free credits, purchases, refunds, order history, and support requests.",
+          "To process authentication, invite codes, top-ups, refunds, order history, and support requests.",
           "To monitor reliability, debug errors, measure usage, improve product experience, and evaluate model and feature performance.",
           "To prevent fraud, abuse, spam, unauthorized access, malicious uploads, quota circumvention, and other violations of our terms.",
           "To detect, prevent, investigate, and enforce against prohibited pornographic, sexually explicit, non-consensual sexual, child sexual abuse, sexual exploitation, or other unsafe sexual content.",
@@ -127,7 +128,7 @@ export const legalDocuments = {
   terms: {
     title: "Terms of Service",
     description:
-      "Read Berryon's Terms of Service for the public website, AI creative canvas, generation tasks, credits, payments, and acceptable use.",
+      "Read Berryon's Terms of Service for the public website, AI creative canvas, generation tasks, your balance, payments, and acceptable use.",
     updatedAt: "September 18, 2026",
     intro:
       "These Terms of Service govern your access to and use of Berryon's website, AI canvas, generation, editing, asset management, Agent chat, payment, and related services. Berryon is operated by DUMBOTECH LTD. By using the service, you agree to these Terms and our Privacy Policy.",
@@ -142,7 +143,7 @@ export const legalDocuments = {
         title: "2. Service Description",
         paragraphs: [
           "Berryon is an AI infinite-canvas workspace for designers and creators. You can create projects, upload, organize, edit, and generate images or videos on a canvas, and use prompts, reference assets, and Agent chat to support creative work.",
-          "The service may include image generation, image-to-image, inpainting, AI image enhancement, background removal, layer decomposition, video generation and editing, asset libraries, referrals, credit purchases, beta free credits, and other features we introduce over time.",
+          "The service may include image generation, image-to-image, inpainting, AI image enhancement, background removal, layer decomposition, video generation and editing, asset libraries, balance top-ups, and other features we introduce over time.",
         ],
       },
       {
@@ -150,7 +151,7 @@ export const legalDocuments = {
         bullets: [
           "You must provide accurate, complete, and current account information and are responsible for activity under your account.",
           "You must protect your login email, devices, OAuth accounts, and session access. Notify us if you suspect unauthorized use.",
-          "Beta access, invite codes, daily free credits, referral rewards, and other promotional rules may be changed, suspended, or discontinued at any time.",
+          "Beta access, invite codes, and other promotional rules may be changed, suspended, or discontinued at any time.",
           "We may limit, suspend, or terminate your account or access if you violate these Terms, applicable law, or may harm Berryon, other users, or third parties.",
         ],
       },
@@ -177,7 +178,7 @@ export const legalDocuments = {
           "Do not upload or generate content that infringes intellectual property, privacy, publicity, trademark, trade secret, or other third-party rights.",
           "Do not request, upload, generate, edit, publish, sell, or distribute pornographic, sexually explicit, adult sexual, fetish, or nudity-focused content, including attempts to sexualize real people or realistic likenesses.",
           "Do not create or distribute child sexual abuse material, non-consensual sexual content, malicious deepfakes, impersonation, public deception, transaction fraud, or content likely to cause real-world harm.",
-          "Do not use crawlers, mass registration, shared accounts, resale, reverse engineering, interface attacks, free-credit abuse, or other automation that harms service stability or business rules.",
+          "Do not use crawlers, mass registration, shared accounts, resale, reverse engineering, interface attacks, abuse of the signup balance, or other automation that harms service stability or business rules.",
           "Do not use Output as the sole basis for medical, legal, financial, investment, safety, employment, credit, insurance, or other high-stakes decisions.",
         ],
       },
@@ -185,17 +186,17 @@ export const legalDocuments = {
         title: "7. AI Disclaimer",
         paragraphs: [
           "AI and machine learning are uncertain technologies. Output may be inaccurate, incomplete, repetitive, outdated, biased, inconsistent with prompts, or contain unwanted elements. Generation tasks may fail, time out, queue, be refused by models, or become unavailable due to third-party service issues.",
-          "Models, providers, features, parameters, prices, credit costs, concurrency limits, rate limits, and available regions may change for business, cost, compliance, safety, or technical reasons. We do not guarantee permanent availability of any model or feature.",
+          "Models, providers, features, parameters, prices, concurrency limits, rate limits, and available regions may change for business, cost, compliance, safety, or technical reasons. We do not guarantee permanent availability of any model or feature.",
         ],
       },
       {
-        title: "8. Credits, Payment, and Refunds",
+        title: "8. Balance, Payment, and Refunds",
         bullets: [
-          "Berryon uses credits as an internal usage unit. Credits are not cash, e-money, or a stored-value account, and cannot be redeemed for cash, transferred, or sold unless we expressly allow it.",
-          "Purchasing credits means you agree to the price, currency, quantity, and payment terms shown at checkout. Payments are handled by a third-party payment processor.",
-          "Except where required by law or expressly approved by us, purchased credits are generally non-refundable. Confirm your package before payment.",
-          "Failed generations caused by server errors, model issues, or timeouts are refunded automatically according to product rules. Violations of these Terms, non-compliant content, voluntary cancellation, deleted results, dissatisfaction with results, or third-party policy refusal may not qualify for refunds.",
-          "Free, beta, daily grant, referral, manual grant, or promotional credits may be adjusted, withdrawn, limited, or discontinued by us.",
+          "Your Berryon balance is a prepaid amount in US dollars that pays for generations on Berryon. It is not a bank account or deposit, earns no interest, and cannot be redeemed for cash, transferred, or sold unless we expressly allow it. A balance does not expire.",
+          `Topping up means you agree to the price, currency, and payment terms shown at checkout. A top-up can be any amount from ${MARKETING_BILLING.minTopUp} to ${MARKETING_BILLING.maxTopUp}. Checkout adds ${MARKETING_BILLING.topUpFee}, and the balance grows by exactly the amount you choose. Payments are handled by a third-party payment processor.`,
+          "Except where required by law or expressly approved by us, top-ups are generally non-refundable. Confirm the amount before payment.",
+          "Failed generations caused by server errors, model issues, or timeouts are refunded to your balance automatically according to product rules. Violations of these Terms, non-compliant content, voluntary cancellation, deleted results, dissatisfaction with results, or third-party policy refusal may not qualify for refunds.",
+          "Balance we grant without payment, such as the signup balance or a manual grant, may be adjusted, withdrawn, limited, or discontinued by us.",
         ],
       },
       {

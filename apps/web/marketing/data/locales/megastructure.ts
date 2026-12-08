@@ -19,12 +19,11 @@ type Copy = {
   primaryCta: string;
   secondaryCta: string;
   canvasCta: string;
-  plansCta: string;
   videoTitle: string;
   videoBody: string;
   stillTitle: string;
   stillBody: string;
-  creditsNote: string;
+  billingNote: string;
   stepsTitle: string;
   steps: Array<{ title: string; body: string }>;
   tables: ComparisonTable[];
@@ -41,8 +40,8 @@ const en: Copy = {
     "Generate Chinese megastructure stills and 5–15s clips on Berryon: cliff palaces, sky lounges, mountain temple cities, jade bridges.",
   h1: "Chinese megastructure stills and short AI video",
   eyebrow: "中式巨构 · image + video · canvas",
-  lede: "Berryon generates Chinese megastructure stills and short clips: cliff palaces with flying eaves, sky lounge pavilions, mountain temple cities, jade bridges, Silk Road fortresses, and submerged halls. Open the canvas, sign in, and spend credits. Seedream makes the still. Seedance or Kling turns that frame into a 5–15 second flyby.",
-  facts: "Stills via Seedream · Video via Seedance / Kling · Sign-in + credits",
+  lede: "Berryon generates Chinese megastructure stills and short clips: cliff palaces with flying eaves, sky lounge pavilions, mountain temple cities, jade bridges, Silk Road fortresses, and submerged halls. Open the canvas and sign in. Seedream makes the still. Seedance or Kling turns that frame into a 5–15 second flyby.",
+  facts: "Stills via Seedream · Video via Seedance / Kling · Sign-in + balance",
   galleryTitle: "What do Chinese megastructure stills look like?",
   galleryNote: "Real Seedream 5.0 Pro runs published for this page. None is stock art.",
   captions: {
@@ -56,15 +55,14 @@ const en: Copy = {
   primaryCta: "Open canvas to generate",
   secondaryCta: "Make a megastructure video",
   canvasCta: "Berryon canvas",
-  plansCta: "Credits & plans",
   stillTitle: "How do you generate a Chinese megastructure still?",
   stillBody:
     "Name the building, the flying eaves, the mist, and one human-scale marker. Sign in on the Berryon canvas and run Seedream. That frame is the one you animate next.",
   videoTitle: "How do you make a short Chinese megastructure clip?",
   videoBody:
-    "Run Seedance 2.5 or Kling 3.0 on the same account. Use the still as the first frame, or brief a 5–15 second flyby, crane-up, or glide. The clip spends credits separately from the still.",
-  creditsNote:
-    "Generation needs a Berryon account and enough credits. Credits are reserved on submit and released if a run fails. Each render costs credits.",
+    "Run Seedance 2.5 or Kling 3.0 on the same account. Use the still as the first frame, or brief a 5–15 second flyby, crane-up, or glide. The clip is charged separately from the still.",
+  billingNote:
+    "Generation needs a Berryon account and enough balance. The price is reserved on submit and returned if a run fails. Each render is charged at the supplier list price.",
   stepsTitle: "What are the steps from still to clip?",
   steps: [
     {
@@ -108,15 +106,15 @@ const en: Copy = {
   faqs: [
     [
       "Where do these stills come from?",
-      "The six images are Seedream 5.0 Pro runs published for Berryon. A new still uses the same canvas path: sign in, then spend credits.",
+      "The six images are Seedream 5.0 Pro runs published for Berryon. A new still uses the same canvas path: sign in, then run it.",
     ],
     [
       "Which model makes the video?",
       "Seedance 2.5 or Kling 3.0. Start from the still when the clip should keep the eaves, mist, and scale cue.",
     ],
     [
-      "What happens to credits if a run fails?",
-      "Berryon reserves credits on submit and releases them if the run fails.",
+      "What happens to the charge if a run fails?",
+      "Berryon reserves the price on submit and returns it if the run fails.",
     ],
     [
       "Where are vast-scale trigger stills?",
@@ -137,11 +135,11 @@ const en: Copy = {
 const zh: Copy = {
   title: "中式巨构 AI 生成器：飞檐楼阁与山水庙城静帧 / 短视频 | Berryon",
   description:
-    "Berryon 生成中式巨构静帧和 5–15 秒短片：悬崖宫殿、空中楼阁、山水庙城。静帧用 Seedream，短片用 Seedance 或 Kling。打开画布，需登录与积分。",
+    "Berryon 生成中式巨构静帧和 5–15 秒短片：悬崖宫殿、空中楼阁、山水庙城。静帧用 Seedream，短片用 Seedance 或 Kling。打开画布，需要登录。",
   h1: "中式巨构静帧与 AI 短视频",
   eyebrow: "中式巨构 · 图片 + 视频 · 画布",
-  lede: "Berryon 可以直接生成中式巨构静帧和短片：悬崖宫殿与飞檐、空中楼阁、山水庙城、云中玉桥、丝路要塞、水下宫殿。打开画布并登录，用积分开跑。静帧用 Seedream，再用 Seedance 或 Kling 把同一帧做成 5–15 秒飞掠。",
-  facts: "静帧 Seedream · 视频 Seedance / Kling · 登录 + 积分",
+  lede: "Berryon 可以直接生成中式巨构静帧和短片：悬崖宫殿与飞檐、空中楼阁、山水庙城、云中玉桥、丝路要塞、水下宫殿。打开画布并登录即可开跑。静帧用 Seedream，再用 Seedance 或 Kling 把同一帧做成 5–15 秒飞掠。",
+  facts: "静帧 Seedream · 视频 Seedance / Kling · 登录 + 余额",
   galleryTitle: "中式巨构静帧长什么样？",
   galleryNote: "本页为 Seedream 5.0 Pro 实跑样张，不是图库素材。",
   captions: {
@@ -155,15 +153,14 @@ const zh: Copy = {
   primaryCta: "打开画布生成",
   secondaryCta: "去做巨构短视频",
   canvasCta: "Berryon 画布",
-  plansCta: "积分与套餐",
   stillTitle: "怎样生成一张中式巨构静帧？",
   stillBody:
     "写清建筑、飞檐、雾气和一个人物尺度参照。在 Berryon 画布登录后跑 Seedream。这张静帧就是之后要动画的首帧。",
   videoTitle: "怎样把静帧做成中式巨构短片？",
   videoBody:
-    "同一账号跑 Seedance 2.5 或 Kling 3.0。用静帧当首帧，或写成 5–15 秒飞掠、升起、滑行。短片积分与静帧分开扣。",
-  creditsNote:
-    "生成需要 Berryon 账号和足够积分。提交时预扣，失败会退回。本页不会假装无限免费出片。",
+    "同一账号跑 Seedance 2.5 或 Kling 3.0。用静帧当首帧，或写成 5–15 秒飞掠、升起、滑行。短片与静帧分别计费。",
+  billingNote:
+    "生成需要 Berryon 账号和足够的余额。提交时预留价格，失败会退回；每次生成按供应商公开标价计费。",
   stepsTitle: "从静帧到短片要哪几步？",
   steps: [
     {
@@ -203,13 +200,13 @@ const zh: Copy = {
   faqs: [
     [
       "这些静帧从哪来？",
-      "本页六张图是 Berryon 发布的 Seedream 5.0 Pro 实跑。新图走同一条画布路径：登录后扣积分。",
+      "本页六张图是 Berryon 发布的 Seedream 5.0 Pro 实跑。新图走同一条画布路径：登录后运行。",
     ],
     [
       "短片用哪个模型？",
       "Seedance 2.5 或 Kling 3.0。希望飞檐、雾气和尺度参照一致时，用静帧当首帧。",
     ],
-    ["失败了积分会怎样？", "提交时预扣，运行失败会退回。"],
+    ["失败了费用会怎样？", "提交时预留价格，运行失败会退回。"],
     [
       "巨大空间触发图在哪？",
       "在另一张图片页，主题是中殿、深井、陨石坑边缘。本页只做中式巨构建筑。",
@@ -230,11 +227,11 @@ const ja: Copy = {
   ...en,
   title: "中華風メガストラクチャー AIジェネレーター – 中式巨构の静止画と動画 | Berryon",
   description:
-    "Berryon は崖の宮殿、空中楼閣、山岳寺院都市など中式巨构の静止画と 5–15 秒動画を生成します。静止画は Seedream、動画は Seedance / Kling。キャンバスはサインインとクレジットが必要です。",
+    "Berryon は崖の宮殿、空中楼閣、山岳寺院都市など中式巨构の静止画と 5–15 秒動画を生成します。静止画は Seedream、動画は Seedance / Kling。キャンバスはサインインと残高が必要です。",
   h1: "中華風メガストラクチャー静止画と短いAI動画",
   eyebrow: "中式巨构 · 画像 + 動画 · キャンバス",
-  lede: "Berryon は中式巨构の静止画と短い動画を生成します。崖の宮殿と飛檐、空中楼閣、山岳寺院都市、雲の玉橋、シルクロード要塞、水中宮殿。キャンバスでサインインし、クレジットを使います。静止画は Seedream、5–15秒のフライバイは Seedance または Kling です。",
-  facts: "静止画 Seedream · 動画 Seedance / Kling · サインイン + クレジット",
+  lede: "Berryon は中式巨构の静止画と短い動画を生成します。崖の宮殿と飛檐、空中楼閣、山岳寺院都市、雲の玉橋、シルクロード要塞、水中宮殿。キャンバスでサインインして使います。静止画は Seedream、5–15秒のフライバイは Seedance または Kling です。",
+  facts: "静止画 Seedream · 動画 Seedance / Kling · サインイン + 残高",
   galleryTitle: "中式巨构の静止画はどんな見た目ですか？",
   galleryNote: "このページ用の Seedream 5.0 Pro 実生成です。",
   captions: {
@@ -248,14 +245,14 @@ const ja: Copy = {
   primaryCta: "キャンバスで生成",
   secondaryCta: "メガストラクチャー動画へ",
   canvasCta: "Berryonキャンバス",
-  plansCta: "クレジットとプラン",
   stillTitle: "中式巨构の静止画はどう生成しますか？",
   stillBody:
     "建築、飛檐、霧、人物スケールを書いて Berryon キャンバスで Seedream を実行します。そのフレームが次の動画の先頭になります。",
   videoTitle: "静止画を短い動画にするには？",
   videoBody:
     "同じアカウントで Seedance 2.5 または Kling 3.0 を実行します。静止画を先頭フレームにするか、5–15秒のフライバイ、クレーン、グライドを書きます。",
-  creditsNote: "生成にはアカウントと十分なクレジットが必要です。失敗時は予約クレジットが戻ります。",
+  billingNote:
+    "生成にはアカウントと十分な残高が必要です。送信時に料金を予約し、失敗すると戻ります。料金は提供元の公開価格です。",
   stepsTitle: "静止画からクリップまでの手順は？",
   steps: [
     {
@@ -292,13 +289,13 @@ const ja: Copy = {
   faqs: [
     [
       "静止画はどこから？",
-      "この6点は Berryon が公開した Seedream 5.0 Pro の実生成です。新規も同じキャンバスで、サインイン後にクレジットを使います。",
+      "この6点は Berryon が公開した Seedream 5.0 Pro の実生成です。新規も同じキャンバスで、サインイン後に実行します。",
     ],
     [
       "動画はどのモデル？",
       "Seedance 2.5 または Kling 3.0。飛檐・霧・スケールを揃えるなら静止画を先頭フレームにします。",
     ],
-    ["失敗したらクレジットは？", "送信時に予約し、失敗すると戻ります。"],
+    ["失敗したら料金は？", "送信時に予約し、失敗すると戻ります。"],
     [
       "広大スケールの静止画はどこ？",
       "身廊・立坑・クレーター縁は別の画像ページです。このページは中式巨构の建築だけを扱います。",
@@ -313,11 +310,11 @@ const ko: Copy = {
   ...en,
   title: "중국풍 메가스트럭처 AI 생성기 – 중식거구 스틸과 영상 | Berryon",
   description:
-    "Berryon에서 절벽 궁전, 공중누각, 산악 사원 도시 등 중식거구 스틸과 5–15초 영상을 생성합니다. 스틸은 Seedream, 영상은 Seedance / Kling. 캔버스는 로그인과 크레딧이 필요합니다.",
+    "Berryon에서 절벽 궁전, 공중누각, 산악 사원 도시 등 중식거구 스틸과 5–15초 영상을 생성합니다. 스틸은 Seedream, 영상은 Seedance / Kling. 캔버스는 로그인과 잔액이 필요합니다.",
   h1: "중국풍 메가스트럭처 스틸과 짧은 AI 영상",
   eyebrow: "중식거구 · 이미지 + 영상 · 캔버스",
-  lede: "Berryon은 중식거구 스틸과 짧은 영상을 만듭니다. 절벽 궁전과 비첨, 공중누각, 산악 사원 도시, 구름 옥교, 실크로드 요새, 수중 궁전. 캔버스에 로그인해 크레딧을 사용하세요. 스틸은 Seedream, 5–15초 플라이바이는 Seedance 또는 Kling입니다.",
-  facts: "스틸 Seedream · 영상 Seedance / Kling · 로그인 + 크레딧",
+  lede: "Berryon은 중식거구 스틸과 짧은 영상을 만듭니다. 절벽 궁전과 비첨, 공중누각, 산악 사원 도시, 구름 옥교, 실크로드 요새, 수중 궁전. 캔버스에 로그인해 사용하세요. 스틸은 Seedream, 5–15초 플라이바이는 Seedance 또는 Kling입니다.",
+  facts: "스틸 Seedream · 영상 Seedance / Kling · 로그인 + 잔액",
   galleryTitle: "중식거구 스틸은 어떻게 보이나요?",
   galleryNote: "이 랜딩용 Seedream 5.0 Pro 실생성본입니다.",
   captions: {
@@ -331,14 +328,14 @@ const ko: Copy = {
   primaryCta: "캔버스에서 생성",
   secondaryCta: "메가스트럭처 영상 만들기",
   canvasCta: "Berryon 캔버스",
-  plansCta: "크레딧과 플랜",
   stillTitle: "중식거구 스틸은 어떻게 생성하나요?",
   stillBody:
     "건물, 비첨, 안개, 사람 스케일을 적고 Berryon 캔버스에서 Seedream을 실행하세요. 그 프레임이 다음 영상의 첫 프레임입니다.",
   videoTitle: "스틸을 짧은 영상으로 만들려면?",
   videoBody:
     "같은 계정에서 Seedance 2.5 또는 Kling 3.0을 실행하세요. 스틸을 첫 프레임으로 쓰거나 5–15초 플라이바이, 크레인업, 활공을 적습니다.",
-  creditsNote: "생성에는 계정과 충분한 크레딧이 필요합니다. 실패 시 예약 크레딧이 반환됩니다.",
+  billingNote:
+    "생성에는 계정과 충분한 잔액이 필요합니다. 제출 때 가격을 예약하고 실패하면 돌려줍니다. 가격은 공급사의 공개 가격입니다.",
   stepsTitle: "스틸에서 클립까지 단계는?",
   steps: [
     {
@@ -375,13 +372,13 @@ const ko: Copy = {
   faqs: [
     [
       "스틸은 어디서 왔나요?",
-      "여섯 장은 Berryon이 공개한 Seedream 5.0 Pro 실생성입니다. 새 스틸도 같은 캔버스에서 로그인 후 크레딧을 사용합니다.",
+      "여섯 장은 Berryon이 공개한 Seedream 5.0 Pro 실생성입니다. 새 스틸도 같은 캔버스에서 로그인 후 실행합니다.",
     ],
     [
       "영상은 어떤 모델인가요?",
       "Seedance 2.5 또는 Kling 3.0. 비첨·안개·스케일을 맞추려면 스틸을 첫 프레임으로 쓰세요.",
     ],
-    ["실패하면 크레딧은?", "제출 때 예약하고, 실패하면 돌아옵니다."],
+    ["실패하면 비용은?", "제출 때 예약하고, 실패하면 돌아옵니다."],
     [
       "광대한 스케일 스틸은 어디에 있나요?",
       "신랑·갱도·운석 구덩이 가장자리는 별도 이미지 페이지입니다. 이 페이지는 중식거구 건축만 다룹니다.",

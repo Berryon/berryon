@@ -17,7 +17,6 @@ type GrokImagineVideoCopy = {
   lede: string;
   canvasCta: string;
   onPageCta: string;
-  plansCta: string;
   proofAlt: string;
   proofCaption: string;
   proofGap: string;
@@ -52,14 +51,13 @@ const en: GrokImagineVideoCopy = {
   lede: "Generation works on Berryon with grok-imagine-video-1.5: 1–15 seconds, 480p, 720p, or 1080p, with audio. Write a prompt here or open the canvas. Lite and the original editing model are not available.",
   canvasCta: "Generate with Video 1.5",
   onPageCta: "Write a prompt on this page",
-  plansCta: "See subscription plans",
   proofAlt: "Berryon-generated white mug printed with berryon.ai",
   proofCaption:
     "Generated on Berryon with grok-imagine-video-1.5. A white mug printed with readable berryon.ai, 16:9, 6 seconds, 720p, with audio. This is a Berryon render, not an xAI marketing clip.",
   proofGap: "The frame shows a readable berryon.ai mark printed on the mug.",
   generatorTitle: "Generate Grok Imagine Video 1.5",
   generatorNote:
-    "This form submits a real grok-imagine-video-1.5 job on Berryon. The sample prompt asks for readable berryon.ai on the mug. Sign in to run it. Credits apply.",
+    "This form submits a real grok-imagine-video-1.5 job on Berryon. The sample prompt asks for readable berryon.ai on the mug. Sign in to run it. The run is paid from your balance.",
   brandPrompt:
     "Close product shot of a white mug on a pale table in soft daylight. The mug is printed with the readable lowercase text berryon.ai. Slow push-in, quiet room tone. No other logos and no watermark.",
   modelsTitle: "Three API models in one family",
@@ -112,10 +110,10 @@ const en: GrokImagineVideoCopy = {
     "Image-to-video keeps the still’s aspect ratio. aspect_ratio is ignored.",
     "On 1.5 and 1.5 Lite, text-to-video draws a first frame, then animates it. That frame is not returned.",
   ],
-  pricesNote: "Prices above are xAI’s per-second API list prices, not Berryon credits.",
+  pricesNote: "Prices above are xAI’s per-second API list prices.",
   availabilityTitle: "Video 1.5 on the canvas",
   availabilityBody:
-    "The primary button opens a Berryon project with grok-imagine-video-1.5 selected and the sample prompt filled in. The form on this page submits the same model. Duration is 1–15 seconds. Resolution is 480p, 720p, or 1080p. Berryon does not run grok-imagine-video-1.5-lite, and it does not edit video with grok-imagine-video. Subscription plans add credits for generation.",
+    "The primary button opens a Berryon project with grok-imagine-video-1.5 selected and the sample prompt filled in. The form on this page submits the same model. Duration is 1–15 seconds. Resolution is 480p, 720p, or 1080p. Berryon does not run grok-imagine-video-1.5-lite, and it does not edit video with grok-imagine-video. Generation is paid from your balance.",
   workflowTitle: "How the official models take a brief",
   workflow: [
     [
@@ -177,14 +175,13 @@ const zh: GrokImagineVideoCopy = {
   lede: "Berryon 已可用 grok-imagine-video-1.5 生成：1–15 秒，480p、720p 或 1080p，带声音。在本页写提示词，或打开画布。Lite 和原版剪辑模型不可用。",
   canvasCta: "用 Video 1.5 生成",
   onPageCta: "在本页写提示词",
-  plansCta: "查看订阅方案",
   proofAlt: "Berryon 生成的白色杯子，杯身印着 berryon.ai",
   proofCaption:
     "在 Berryon 上用 grok-imagine-video-1.5 生成。一只印着可读 berryon.ai 的白色杯子，16:9，6 秒，720p，带声音。这是 Berryon 的成片，不是 xAI 的营销素材。",
   proofGap: "画面里的杯子上有可读的 berryon.ai。",
   generatorTitle: "生成 Grok Imagine Video 1.5",
   generatorNote:
-    "这个表单会在 Berryon 上提交真实的 grok-imagine-video-1.5 任务。示例提示词要求杯子上出现可读的 berryon.ai。登录后即可生成，会消耗积分。",
+    "这个表单会在 Berryon 上提交真实的 grok-imagine-video-1.5 任务。示例提示词要求杯子上出现可读的 berryon.ai。登录后即可生成，费用从账户余额中扣除。",
   brandPrompt:
     "柔和日光下的特写：浅色桌面上的白色杯子，杯身印着可读的小写文字 berryon.ai。镜头缓慢推进，安静的室内环境声。不要其他标志，不要水印。",
   modelsTitle: "一个系列里的三个 API 模型",
@@ -236,10 +233,10 @@ const zh: GrokImagineVideoCopy = {
     "图生视频沿用静帧的画幅，aspect_ratio 会被忽略。",
     "1.5 和 1.5 Lite 的文生视频会先画出首帧再让它动起来，这一帧不会返回。",
   ],
-  pricesNote: "上面的价格是 xAI 按秒计的 API 标价，不是 Berryon 积分。",
+  pricesNote: "上面的价格是 xAI 按秒计的 API 标价。",
   availabilityTitle: "画布上的 Video 1.5",
   availabilityBody:
-    "主按钮会打开已选中 grok-imagine-video-1.5、并填入示例提示词的 Berryon 项目。本页表单提交的是同一个模型。时长 1–15 秒，分辨率 480p、720p 或 1080p。Berryon 不运行 grok-imagine-video-1.5-lite，也不用 grok-imagine-video 剪辑已有视频。生成积分通过订阅方案增加。",
+    "主按钮会打开已选中 grok-imagine-video-1.5、并填入示例提示词的 Berryon 项目。本页表单提交的是同一个模型。时长 1–15 秒，分辨率 480p、720p 或 1080p。Berryon 不运行 grok-imagine-video-1.5-lite，也不用 grok-imagine-video 剪辑已有视频。生成费用从账户余额中扣除。",
   workflowTitle: "官方模型怎么接一条需求",
   workflow: [
     [
@@ -298,14 +295,13 @@ const ja: GrokImagineVideoCopy = {
   lede: "Berryon では grok-imagine-video-1.5 の生成が動きます。1–15 秒、480p / 720p / 1080p、音声付きです。このページでプロンプトを書くか、キャンバスを開きます。Lite と編集用の元モデルはありません。",
   canvasCta: "Video 1.5 で生成",
   onPageCta: "このページでプロンプトを書く",
-  plansCta: "サブスクリプションを見る",
   proofAlt: "Berryon が生成した白いマグカップ。カップには berryon.ai と印刷されている",
   proofCaption:
     "Berryon で grok-imagine-video-1.5 により生成。読める berryon.ai が印刷された白いマグカップ、16:9、6 秒、720p、音声付き。これは Berryon の出力であり、xAI の宣伝素材ではありません。",
   proofGap: "画面のカップには読める berryon.ai がある。",
   generatorTitle: "Grok Imagine Video 1.5 を生成",
   generatorNote:
-    "このフォームは Berryon で実際の grok-imagine-video-1.5 ジョブを送信します。サンプルプロンプトは、読める berryon.ai をカップに求めます。実行にはサインインが必要で、クレジットを使います。",
+    "このフォームは Berryon で実際の grok-imagine-video-1.5 ジョブを送信します。サンプルプロンプトは、読める berryon.ai をカップに求めます。実行にはサインインが必要で、料金は残高から支払われます。",
   brandPrompt:
     "柔らかい昼光のクローズアップ。淡いテーブルの上の白いマグカップ。カップには読める小文字 berryon.ai が印刷されている。ゆっくり寄るカメラ、静かな室内音。他のロゴも透かしもなし。",
   modelsTitle: "一つの系列にある 3 つの API モデル",
@@ -358,10 +354,10 @@ const ja: GrokImagineVideoCopy = {
     "画像からの動画は静止画の比率を保ちます。aspect_ratio は無視されます。",
     "1.5 と 1.5 Lite のテキスト動画は、最初のフレームを描いてから動かします。そのフレームは返りません。",
   ],
-  pricesNote: "上記は xAI の秒単位 API 表示価格であり、Berryon のクレジットではありません。",
+  pricesNote: "上記は xAI の秒単位 API 表示価格です。",
   availabilityTitle: "キャンバスの Video 1.5",
   availabilityBody:
-    "主ボタンは grok-imagine-video-1.5 を選び、サンプルプロンプトを入れた Berryon のプロジェクトを開きます。このページのフォームも同じモデルを送信します。長さは 1–15 秒、解像度は 480p、720p、1080p です。Berryon は grok-imagine-video-1.5-lite を動かさず、grok-imagine-video で既存動画を編集もしません。生成クレジットはサブスクリプションで追加します。",
+    "主ボタンは grok-imagine-video-1.5 を選び、サンプルプロンプトを入れた Berryon のプロジェクトを開きます。このページのフォームも同じモデルを送信します。長さは 1–15 秒、解像度は 480p、720p、1080p です。Berryon は grok-imagine-video-1.5-lite を動かさず、grok-imagine-video で既存動画を編集もしません。生成料金は残高から支払われます。",
   workflowTitle: "公式モデルがブリーフを受け取る方法",
   workflow: [
     [
@@ -423,14 +419,13 @@ const ko: GrokImagineVideoCopy = {
   lede: "Berryon에서 grok-imagine-video-1.5 생성이 동작합니다. 1–15초, 480p·720p·1080p, 소리 포함입니다. 이 페이지에 프롬프트를 쓰거나 캔버스를 여세요. Lite와 편집용 원본 모델은 없습니다.",
   canvasCta: "Video 1.5로 생성",
   onPageCta: "이 페이지에서 프롬프트 쓰기",
-  plansCta: "구독 플랜 보기",
   proofAlt: "Berryon이 생성한 흰 머그. 컵에 berryon.ai가 인쇄되어 있다",
   proofCaption:
     "Berryon에서 grok-imagine-video-1.5로 생성했습니다. 읽을 수 있는 berryon.ai가 인쇄된 흰 머그, 16:9, 6초, 720p, 오디오 포함. Berryon 결과이며 xAI 마케팅 클립이 아닙니다.",
   proofGap: "화면의 머그에 읽을 수 있는 berryon.ai가 있습니다.",
   generatorTitle: "Grok Imagine Video 1.5 생성",
   generatorNote:
-    "이 양식은 Berryon에서 실제 grok-imagine-video-1.5 작업을 제출합니다. 샘플 프롬프트는 읽을 수 있는 berryon.ai를 머그에 요청합니다. 실행하려면 로그인해야 하며 크레딧이 사용됩니다.",
+    "이 양식은 Berryon에서 실제 grok-imagine-video-1.5 작업을 제출합니다. 샘플 프롬프트는 읽을 수 있는 berryon.ai를 머그에 요청합니다. 실행하려면 로그인해야 하며 비용은 잔액에서 차감됩니다.",
   brandPrompt:
     "부드러운 낮빛의 클로즈업. 옅은 테이블 위의 흰 머그. 컵에는 읽을 수 있는 소문자 berryon.ai가 인쇄되어 있다. 천천히 다가가는 카메라, 조용한 실내음. 다른 로고와 워터마크는 없음.",
   modelsTitle: "한 제품군의 API 모델 세 가지",
@@ -483,10 +478,10 @@ const ko: GrokImagineVideoCopy = {
     "이미지 투 비디오는 스틸의 비율을 유지합니다. aspect_ratio는 무시됩니다.",
     "1.5와 1.5 Lite의 텍스트 영상은 첫 프레임을 그린 뒤 움직입니다. 그 프레임은 반환되지 않습니다.",
   ],
-  pricesNote: "위 가격은 xAI의 초당 API 표시 가격이며 Berryon 크레딧이 아닙니다.",
+  pricesNote: "위 가격은 xAI의 초당 API 표시 가격입니다.",
   availabilityTitle: "캔버스의 Video 1.5",
   availabilityBody:
-    "기본 버튼은 grok-imagine-video-1.5가 선택되고 샘플 프롬프트가 채워진 Berryon 프로젝트를 엽니다. 이 페이지의 양식도 같은 모델을 제출합니다. 길이는 1–15초, 해상도는 480p, 720p, 1080p입니다. Berryon은 grok-imagine-video-1.5-lite를 실행하지 않고, grok-imagine-video로 기존 영상을 편집하지도 않습니다. 생성 크레딧은 구독 플랜으로 추가합니다.",
+    "기본 버튼은 grok-imagine-video-1.5가 선택되고 샘플 프롬프트가 채워진 Berryon 프로젝트를 엽니다. 이 페이지의 양식도 같은 모델을 제출합니다. 길이는 1–15초, 해상도는 480p, 720p, 1080p입니다. Berryon은 grok-imagine-video-1.5-lite를 실행하지 않고, grok-imagine-video로 기존 영상을 편집하지도 않습니다. 생성 비용은 잔액에서 차감됩니다.",
   workflowTitle: "공식 모델이 브리프를 받는 방식",
   workflow: [
     [

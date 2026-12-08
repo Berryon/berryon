@@ -27,54 +27,6 @@ export const jaPageCopy = {
       },
     ],
   },
-  pricing: {
-    seo: {
-      title: "Berryon 料金 | サブスクリプションと AI クリエイティブクレジット",
-      description:
-        "画像、動画、クリエイティブキャンバス向けの Berryon Starter、Pro サブスクリプションと従量制クレジットを比較できます。",
-    },
-    jsonLdName: "Berryon プランとクレジット",
-    jsonLdDescription:
-      "AI 画像、動画、クリエイティブキャンバス向けの Berryon サブスクリプションと従量制クレジット。",
-    eyebrow: "プランとクレジット",
-    title: "料金",
-    body: "継続的な制作には月額プランを、追加容量が必要なときには期限なしのクレジットを選べます。決済は Berryon アプリ内で行います。",
-    subscriptionTitle: "サブスクリプション",
-    subscriptionDescription:
-      "Starter は低い負担で開始でき、Pro は月間クレジット、ストレージ、同時実行数を3段階で拡張できます。",
-    subscriptionCta: "アプリでプランを選ぶ",
-    monthlyCredits: "月間クレジット",
-    monthlyBilling: "月払い",
-    annualBilling: "年払い",
-    perMonth: "/月",
-    enterpriseName: "Enterprise",
-    enterpriseDescription: "制作チーム向けのカスタムクレジット、導入支援、サポート。",
-    enterpriseCta: "お問い合わせ",
-    creditTitle: "従量制クレジット",
-    creditDescription:
-      "一時的な追加容量に使える期限なしのクレジットです。サブスクリプション特典は変更されません。",
-    buyCta: "アプリでクレジットを購入",
-    openCanvas: "キャンバスを開く",
-    popular: "人気",
-    earlyBird: "ベータ早期割引 · 20% オフ",
-    credits: "クレジット",
-    bonus: "ボーナス",
-    baseline: "基準",
-    expiry: "有効期限",
-    neverExpires: "期限なし",
-    packages: {
-      starter: { name: "Starter Pack", description: "Berryon を試すための少額の初回パック" },
-      professional: { name: "Standard Pack", description: "継続利用に向いたバランスのよいパック" },
-      enterprise: { name: "Power Pack", description: "高頻度ユーザー向けの大容量パック" },
-    },
-    howEyebrow: "一つの料金データ",
-    howTitle: "ここで比較し、アプリで決済。",
-    notes: [
-      "価格とクレジット数はアプリと同じ共有設定から表示されます。",
-      "サブスクリプションとクレジットの決済はプロダクトアプリ内だけで行います。",
-      "生成前にアプリがモデル単位のコストを表示します。",
-    ],
-  },
   changelog: {
     seo: {
       title: "Berryon 更新情報 | プロダクト更新とモデルリリース",
