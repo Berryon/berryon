@@ -7,16 +7,14 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
+import { XIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type TLShapeId, useEditor, useValue } from "tldraw";
-import { Button } from "@/components/ui/button";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import {
   canMoveLayers,
-  editableSiblings,
   moveLayers,
-  reorderLayers,
   selectionRoots,
   toggleLayerHidden,
 } from "@/lib/canvas-layer-actions";
@@ -25,6 +23,7 @@ import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import { PanelHeader, PanelPlaceholder } from "../rail-panel-chrome";
 import { VectorLayerPanel } from "../vector-layer-panel";
 import { ArtworkExportControls } from "./artwork-export-controls";
+import { CanvasHistorySection } from "./canvas-history-section";
 import { LayerRow } from "./layer-row";
 import { LayerSelectionActions } from "./layer-selection-actions";
 import { useLayersList } from "./use-layers-list";
@@ -73,7 +72,6 @@ export function LayersPanel({ onClose }: { onClose?: () => void } = {}) {
     (item) => !editor.getShapeAncestors(item.id).some((s) => collapsed.has(s.id)),
   );
   const ids = [...selectedIds];
-  const canOrder = editableSiblings(editor, ids);
   const resetDrag = () => {
     dragging.current = [];
     setDragName("");
@@ -145,14 +143,38 @@ export function LayersPanel({ onClose }: { onClose?: () => void } = {}) {
       <div
         ref={root}
         data-testid="layers-panel"
-        className="flex max-h-[min(75dvh,calc(100dvh-220px))] md:max-h-[min(75dvh,calc(100dvh-280px))] min-w-0 flex-col overflow-hidden overscroll-contain"
+        className={
+          onClose
+            ? "flex h-full min-h-0 min-w-0 flex-col overflow-hidden overscroll-contain"
+            : "flex max-h-[min(75dvh,calc(100dvh-220px))] md:max-h-[min(75dvh,calc(100dvh-280px))] min-w-0 flex-col overflow-hidden overscroll-contain"
+        }
         onWheel={(e) => {
           if (Math.abs(e.deltaX) > 0) e.preventDefault();
           e.stopPropagation();
         }}
       >
-        <PanelHeader title={t("rail.layers")} onClose={onClose ?? (() => {})} />
-        <div className="min-h-0 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain px-1 pb-1 [scrollbar-gutter:stable]">
+        {onClose ? (
+          <div className="flex h-12 shrink-0 items-center justify-between border-b border-border/60 pr-2 pl-4">
+            <h2 className="text-[13px] font-semibold text-foreground">
+              {t("workspaceDrawers.layers.title")}
+            </h2>
+            <button
+              type="button"
+              aria-label={t("workspaceDrawers.layers.close")}
+              title={t("workspaceDrawers.layers.close")}
+              onClick={onClose}
+              className="flex h-8 w-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+            >
+              <XIcon className="h-3.5 w-3.5" weight="bold" />
+            </button>
+          </div>
+        ) : (
+          <PanelHeader title={t("rail.layers")} onClose={() => {}} />
+        )}
+        <div
+          className={`min-h-0 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain px-1 pb-1 [scrollbar-gutter:stable] ${onClose ? "flex-1 pt-2" : ""}`}
+        >
+          <CanvasHistorySection editor={editor} />
           {first && (
             <div className="flex items-center justify-between gap-2 px-1 pb-2 text-xs text-muted-foreground">
               <span className="truncate">
@@ -184,29 +206,6 @@ export function LayersPanel({ onClose }: { onClose?: () => void } = {}) {
               <VectorLayerPanel />
             </details>
           )}
-          <fieldset
-            className="mb-3 grid min-w-0 grid-cols-4 gap-1 rounded-[8px] border border-border/60 bg-background/40 p-1"
-            aria-label={t("contextMenu.layer")}
-          >
-            {(["front", "forward", "backward", "back"] as const).map((action) => (
-              <Button
-                key={action}
-                variant="ghost"
-                size="sm"
-                className="h-8 min-w-0 rounded-[6px] px-1 text-[11px] disabled:opacity-35"
-                title={t(`layers.${action}`)}
-                aria-label={t(`layers.${action}`)}
-                disabled={!canOrder}
-                onClick={() => reorderLayers(editor, action)}
-              >
-                <span>
-                  {t(
-                    `layers.${({ front: "front", forward: "up", backward: "down", back: "back" } as const)[action]}`,
-                  )}
-                </span>
-              </Button>
-            ))}
-          </fieldset>
           {items.length === 0 ? (
             <PanelPlaceholder
               title={t("rail.placeholders.layers")}

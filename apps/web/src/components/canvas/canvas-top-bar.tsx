@@ -1,8 +1,12 @@
+import { ImageIcon, PaletteIcon } from "@phosphor-icons/react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { OwnerReviewControls } from "@/components/review/owner-review-controls";
 import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
+import { type LeftResourcePanel, useCanvasRailStore } from "@/stores/use-canvas-rail-store";
 import { CanvasAgentLauncher } from "./canvas-agent-launcher";
+import { CanvasPageTabs } from "./canvas-page-tabs";
 import { CanvasProjectMenu, type CanvasProjectMenuProps } from "./canvas-project-menu";
 import { PublishModal } from "./publish-modal";
 
@@ -10,36 +14,95 @@ interface CanvasTopBarProps extends CanvasProjectMenuProps {
   projectId: string;
 }
 
+function ResourceToggle({
+  panel,
+  label,
+  icon: Icon,
+}: {
+  panel: LeftResourcePanel;
+  label: string;
+  icon: typeof ImageIcon;
+}) {
+  const active = useCanvasRailStore((state) => state.leftDrawer === panel);
+  const toggleLeftDrawer = useCanvasRailStore((state) => state.toggleLeftDrawer);
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      aria-label={label}
+      title={label}
+      onClick={() => toggleLeftDrawer(panel)}
+      className={cn(
+        "flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring",
+        active
+          ? "bg-accent text-foreground"
+          : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+      )}
+    >
+      <Icon className="h-3.5 w-3.5" />
+      <span className="max-lg:hidden">{label}</span>
+    </button>
+  );
+}
+
 /**
- * Canvas chrome over the top edge. With the Agent panel open the project menu lives in the
- * panel header, so only collaboration controls stay here; with it closed the project menu
- * floats top-left with a button that reopens the Agent.
+ * Canvas chrome over the top edge. Left: project menu (unless a left-docked Agent panel hosts
+ * it), the Reference / Assets drawer toggles and page tabs, all shifted past a left Agent dock
+ * and an open resource drawer. Right: review and share controls, shifted past the right
+ * drawer and a right-docked Agent.
  */
 export function CanvasTopBar({ projectId, ...menuProps }: CanvasTopBarProps) {
+  const { t } = useTranslation("canvas");
   const [isPublishOpen, setIsPublishOpen] = useState(false);
   const isAgentPanelOpen = useAgentStore((s) => s.isOpen);
+  const agentPanelSide = useAgentStore((s) => s.agentPanelSide);
+  const showProjectMenu = !isAgentPanelOpen || agentPanelSide === "right";
 
   return (
     <>
       <div
         data-canvas-top-bar
         className={cn(
-          "pointer-events-none fixed top-3 right-3 left-3 z-300 sm:top-6 sm:right-6 sm:left-6",
+          "pointer-events-none fixed top-3 z-300 flex min-w-0 max-w-[60vw] items-center gap-2 transition-[left] duration-200 ease-out sm:top-6",
+          "left-[calc(var(--agent-dock-inset,0px)+var(--left-resource-inset,0px)+12px)]",
           isAgentPanelOpen && "max-md:hidden",
         )}
       >
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 lg:gap-4">
-          {isAgentPanelOpen ? null : (
-            <div className="pointer-events-auto flex min-w-0 shrink items-center">
-              <CanvasProjectMenu {...menuProps} />
-            </div>
-          )}
-          <div className="pointer-events-auto ml-auto flex shrink-0 items-center gap-2">
-            <OwnerReviewControls
-              projectId={projectId}
-              onPublishToExplore={() => setIsPublishOpen(true)}
-            />
+        {showProjectMenu ? (
+          <div className="pointer-events-auto flex min-w-0 shrink items-center">
+            <CanvasProjectMenu {...menuProps} />
           </div>
+        ) : null}
+        <div className="pointer-events-auto flex h-9 shrink-0 items-center gap-0.5 rounded-full border border-border/80 bg-popover/75 px-1 backdrop-blur-md">
+          <ResourceToggle
+            panel="reference"
+            label={t("workspaceDrawers.resources.reference")}
+            icon={ImageIcon}
+          />
+          <ResourceToggle
+            panel="assets"
+            label={t("workspaceDrawers.resources.assets")}
+            icon={PaletteIcon}
+          />
+        </div>
+        <div className="pointer-events-auto min-w-0 max-md:hidden">
+          <CanvasPageTabs />
+        </div>
+      </div>
+      <div
+        data-canvas-top-bar-actions
+        className={cn(
+          "pointer-events-none fixed top-3 z-300 flex items-center transition-[right] duration-200 ease-out sm:top-6",
+          "right-[calc(var(--right-drawer-inset,0px)+var(--agent-right-dock-inset,0px)+12px)]",
+          "sm:right-[calc(var(--right-drawer-inset,0px)+var(--agent-right-dock-inset,0px)+24px)]",
+          isAgentPanelOpen && "max-md:hidden",
+        )}
+      >
+        <div className="pointer-events-auto flex shrink-0 items-center gap-2">
+          <OwnerReviewControls
+            projectId={projectId}
+            onPublishToExplore={() => setIsPublishOpen(true)}
+          />
         </div>
       </div>
       {isAgentPanelOpen ? null : <CanvasAgentLauncher />}

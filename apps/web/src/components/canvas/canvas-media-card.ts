@@ -59,12 +59,21 @@ export function createDraftMediaCard(
   return shapeId;
 }
 
+// Hold the detached picker input until it reports back; otherwise Chromium can garbage-collect
+// it while the native dialog is open and the change event never fires.
+let pendingUploadInput: HTMLInputElement | null = null;
+
 export function openCanvasUploadPicker(editor: Editor, pagePoint?: VecLike) {
   const input = document.createElement("input");
+  pendingUploadInput = input;
   input.type = "file";
   input.accept = "image/*,video/*";
   input.multiple = true;
+  input.oncancel = () => {
+    if (pendingUploadInput === input) pendingUploadInput = null;
+  };
   input.onchange = () => {
+    if (pendingUploadInput === input) pendingUploadInput = null;
     if (!input.files || input.files.length === 0) return;
     editor.putExternalContent({
       type: "files",

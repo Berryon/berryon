@@ -2,8 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SelectionState } from "@/hooks/use-selection-state";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import {
+  type CanvasQuickEditMode,
   type CanvasRemixDraft,
   getCanvasRemixCandidate,
+  isCanvasQuickEditEligible,
   resolveCanvasRemixDraft,
 } from "./canvas-remix";
 
@@ -16,12 +18,23 @@ interface CanvasRemixState {
   focusRequestKey: number;
 }
 
+interface CanvasQuickEditState {
+  selectionKey: string;
+  mode: CanvasQuickEditMode;
+  requestKey: number;
+}
+
 export interface CanvasRemixSession {
   status: CanvasRemixStatus;
   draft: CanvasRemixDraft | null;
   focusRequestKey: number;
   activate: () => void;
   exit: () => void;
+  /** Universal Quick edit (`image`) / Motion (`video`) for the selected image; null when closed. */
+  quickEditMode: CanvasQuickEditMode | null;
+  /** Bumps on every activation so the bar can re-hydrate and refocus. */
+  quickEditRequestKey: number;
+  activateQuickEdit: (mode?: CanvasQuickEditMode) => void;
 }
 
 const EMPTY_STATE: CanvasRemixState = {
@@ -38,6 +51,8 @@ export function useCanvasRemixSession(
   const refreshTasks = useGenerationTaskStore((state) => state.refreshTasks);
   const requestTokenRef = useRef(0);
   const [state, setState] = useState<CanvasRemixState>(EMPTY_STATE);
+  const [quickEdit, setQuickEdit] = useState<CanvasQuickEditState | null>(null);
+  const quickEditEligible = isCanvasQuickEditEligible(selection);
   const nextCandidate = getCanvasRemixCandidate(selection);
   const candidateTaskId = nextCandidate?.taskId ?? "";
   const candidateShapeId = nextCandidate?.sourceShapeId ?? "";
@@ -81,6 +96,23 @@ export function useCanvasRemixSession(
     };
   }, [candidate, candidateKey, refreshTasks]);
 
+  // Quick edit belongs to one selection; drop it as soon as the selection moves on.
+  useEffect(() => {
+    setQuickEdit((current) => (current && current.selectionKey !== selectionKey ? null : current));
+  }, [selectionKey]);
+
+  const activateQuickEdit = useCallback(
+    (mode: CanvasQuickEditMode = "image") => {
+      if (!quickEditEligible) return;
+      setQuickEdit((current) => ({
+        selectionKey,
+        mode,
+        requestKey: (current?.selectionKey === selectionKey ? current.requestKey : 0) + 1,
+      }));
+    },
+    [quickEditEligible, selectionKey],
+  );
+
   const activate = useCallback(() => {
     setState((current) => {
       if (current.candidateKey !== candidateKey || !current.draft) return current;
@@ -94,11 +126,20 @@ export function useCanvasRemixSession(
   }, [candidateKey]);
 
   const exit = useCallback(() => {
+    setQuickEdit((current) => (current?.selectionKey === selectionKey ? null : current));
     setState((current) => {
       if (current.candidateKey !== candidateKey || current.status !== "active") return current;
       return { ...current, status: "eligible" };
     });
-  }, [candidateKey]);
+  }, [candidateKey, selectionKey]);
+
+  const activeQuickEdit =
+    quickEdit && quickEdit.selectionKey === selectionKey && quickEditEligible ? quickEdit : null;
+  const quickEditFields = {
+    quickEditMode: activeQuickEdit?.mode ?? null,
+    quickEditRequestKey: activeQuickEdit?.requestKey ?? 0,
+    activateQuickEdit,
+  };
 
   if (state.candidateKey !== candidateKey) {
     return {
@@ -107,6 +148,7 @@ export function useCanvasRemixSession(
       focusRequestKey: 0,
       activate,
       exit,
+      ...quickEditFields,
     };
   }
 
@@ -116,5 +158,6 @@ export function useCanvasRemixSession(
     focusRequestKey: state.focusRequestKey,
     activate,
     exit,
+    ...quickEditFields,
   };
 }

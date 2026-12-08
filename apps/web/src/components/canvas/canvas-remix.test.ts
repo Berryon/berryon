@@ -5,12 +5,15 @@ import type { SelectionState } from "@/hooks/use-selection-state";
 import { createDefaultGenerationParams } from "@/lib/generation-params";
 import {
   buildCanvasRemixDraft,
+  createCanvasQuickEditParams,
   createCanvasRemixParams,
   createCanvasRemixReferenceImages,
   getCanvasImageQuoteReferenceCount,
   getCanvasImageRequestContext,
+  getCanvasQuickEditPrompt,
   getCanvasRemixCandidate,
   getCanvasRemixPromptFocusKey,
+  isCanvasQuickEditEligible,
   resolveCanvasManualReferenceUrls,
   resolveCanvasRemixDraft,
   shouldRestoreCanvasRemixPrompt,
@@ -456,6 +459,51 @@ test("createCanvasRemixParams restores image settings without discarding the vid
   assert.equal(result.height, 1024);
   assert.equal(result.videoDuration, 9);
   assert.equal(result.videoAspectRatio, "16:9");
+});
+
+test("Quick edit is eligible for every settled single image, even without a task recipe", () => {
+  assert.equal(isCanvasQuickEditEligible(makeSelection()), true);
+  for (const source of ["uploaded", "upscaled", "decomposed", undefined]) {
+    const selection = makeSelection({ source, prompt: undefined, generation: undefined });
+    assert.equal(getCanvasRemixCandidate(selection), null);
+    assert.equal(isCanvasQuickEditEligible(selection), true);
+  }
+  for (const source of ["uploading", "generating", "decomposing", "draft"]) {
+    assert.equal(isCanvasQuickEditEligible(makeSelection({ source })), false);
+  }
+  assert.equal(isCanvasQuickEditEligible({ type: "none" }), false);
+  assert.equal(isCanvasQuickEditEligible({ type: "multi-image", count: 2, images: [] }), false);
+});
+
+test("Quick edit hydrates a recipe but leaves recipe-less images on the bar's own params", () => {
+  const draftResult = buildCanvasRemixDraft(makeTask(), "shape:result");
+  assert.equal(draftResult.ok, true);
+  if (!draftResult.ok) return;
+  const current = { ...createDefaultGenerationParams(), mediaMode: "video" as const };
+
+  const hydrated = createCanvasQuickEditParams(current, "image", draftResult.draft);
+  assert.equal(hydrated.mediaMode, "image");
+  assert.equal(hydrated.currentModel.id, "gpt-image-2");
+  assert.equal(getCanvasQuickEditPrompt("", "image", draftResult.draft), draftResult.draft.prompt);
+  assert.equal(getCanvasQuickEditPrompt("my edit", "image", draftResult.draft), "my edit");
+
+  const plain = createCanvasQuickEditParams(current, "image", null);
+  assert.equal(plain.mediaMode, "image");
+  assert.equal(plain.currentModel, current.currentModel);
+  assert.equal(getCanvasQuickEditPrompt("", "image", null), "");
+});
+
+test("Motion switches to video with the selected image as the first frame", () => {
+  const draftResult = buildCanvasRemixDraft(makeTask(), "shape:result");
+  assert.equal(draftResult.ok, true);
+  if (!draftResult.ok) return;
+  const current = { ...createDefaultGenerationParams(), videoInputMode: "start-end" as const };
+
+  const motion = createCanvasQuickEditParams(current, "video", draftResult.draft);
+  assert.equal(motion.mediaMode, "video");
+  assert.equal(motion.currentModel, current.currentModel);
+  assert.equal(motion.videoInputMode, "first-frame");
+  assert.equal(getCanvasQuickEditPrompt("", "video", draftResult.draft), "");
 });
 
 test("createCanvasRemixReferenceImages creates stable locked inherited references", () => {

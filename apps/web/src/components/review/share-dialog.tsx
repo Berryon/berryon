@@ -1,5 +1,6 @@
 import {
   DotsThree,
+  DownloadSimple,
   EnvelopeSimple,
   GlobeHemisphereWest,
   LinkSimple,
@@ -12,6 +13,7 @@ import type { ReviewIdentity, ReviewInvitation } from "@repo/shared";
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { getSnapshot } from "tldraw";
 import { Skeleton } from "@/components/common/berryon-loader";
 import { useConfirm } from "@/components/common/dialogs";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -42,6 +44,7 @@ import {
 import { formatDate } from "@/i18n/format";
 import { useSession } from "@/lib/auth-client";
 import { getReviewRoute } from "@/lib/routes";
+import { useAgentStore } from "@/stores/use-agent-store";
 
 export interface ShareDialogProps {
   projectId: string;
@@ -65,9 +68,10 @@ export function ShareDialog({
   onOpenChange,
   onPublishToExplore,
 }: ShareDialogProps) {
-  const { t, i18n } = useTranslation(["sharing", "common"]);
+  const { t, i18n } = useTranslation(["sharing", "common", "canvas"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const { data: session } = useSession();
+  const editor = useAgentStore((state) => state.editorRef);
   const confirm = useConfirm();
   const linkSectionRef = useRef<HTMLDivElement>(null);
   const [email, setEmail] = useState("");
@@ -182,6 +186,28 @@ export function ShareDialog({
     }
   };
 
+  const handleExportCanvasJson = () => {
+    if (!editor) {
+      toast.info(t("canvas:shortcutsMenus.exportCanvasJsonUnavailable"));
+      return;
+    }
+    try {
+      const snapshot = getSnapshot(editor.store);
+      const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${projectId}.berryon.json`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      toast.success(t("canvas:shortcutsMenus.exportCanvasJsonSuccess"));
+    } catch {
+      toast.error(t("canvas:shortcutsMenus.exportCanvasJsonFailed"));
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-h-[min(760px,calc(100dvh-2rem))] w-[calc(100%-1.5rem)] max-w-xl gap-0 overflow-y-auto p-0 sm:w-full">
@@ -191,7 +217,76 @@ export function ShareDialog({
         </DialogHeader>
 
         <div className="space-y-5 px-5 pb-5 sm:px-6 sm:pb-6">
-          <form className="flex flex-col gap-2 sm:flex-row" onSubmit={handleInvite}>
+          <div
+            ref={linkSectionRef}
+            tabIndex={-1}
+            className="rounded-xl border border-border/80 bg-muted/25 p-4 outline-none"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex min-w-0 gap-3">
+                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+                  {linkEnabled ? (
+                    <UsersThree className="h-4 w-4 text-muted-foreground" />
+                  ) : (
+                    <LockSimple className="h-4 w-4 text-muted-foreground" />
+                  )}
+                </div>
+                <div>
+                  <h3 className="text-sm font-medium">{t("sharing:dialog.linkAccess")}</h3>
+                  <p className="mt-0.5 text-sm">
+                    {t(linkEnabled ? "sharing:dialog.public" : "sharing:dialog.restricted")}
+                  </p>
+                </div>
+              </div>
+              <Switch
+                checked={linkEnabled}
+                disabled={settings.isLoading || settings.isError || updateLink.isPending}
+                onCheckedChange={handleLinkToggle}
+                aria-label={t("sharing:dialog.linkAccess")}
+              />
+            </div>
+
+            <div className="mt-3 rounded-lg bg-muted/45 px-3 py-2.5 text-xs text-muted-foreground">
+              <p>
+                {t(linkEnabled ? "sharing:dialog.publicHelp" : "sharing:dialog.restrictedHelp")}
+              </p>
+              <p className="mt-1">
+                {t(linkEnabled ? "sharing:dialog.publicWarning" : "sharing:dialog.reopenHelp")}
+              </p>
+            </div>
+
+            <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+              {linkEnabled ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={updateLink.isPending}
+                  onClick={handleResetLink}
+                >
+                  <Repeat className="h-4 w-4" />
+                  {t("sharing:dialog.resetLink")}
+                </Button>
+              ) : (
+                <span />
+              )}
+              <Button
+                type="button"
+                disabled={
+                  settings.isLoading || settings.isError || (linkEnabled && !settings.data?.token)
+                }
+                onClick={handleCopyLink}
+              >
+                <LinkSimple className="h-4 w-4" />
+                {t("sharing:dialog.copyLink")}
+              </Button>
+            </div>
+          </div>
+
+          <form
+            className="flex flex-col gap-2 border-t border-border pt-5 sm:flex-row"
+            onSubmit={handleInvite}
+          >
             <div className="relative min-w-0 flex-1">
               <EnvelopeSimple className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -332,70 +427,30 @@ export function ShareDialog({
             ) : null}
           </section>
 
-          <div
-            ref={linkSectionRef}
-            tabIndex={-1}
-            className="border-t border-border pt-5 outline-none"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex min-w-0 gap-3">
-                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
-                  {linkEnabled ? (
-                    <UsersThree className="h-4 w-4 text-muted-foreground" />
-                  ) : (
-                    <LockSimple className="h-4 w-4 text-muted-foreground" />
-                  )}
-                </div>
-                <div>
-                  <h3 className="text-sm font-medium">{t("sharing:dialog.linkAccess")}</h3>
-                  <p className="mt-0.5 text-sm">
-                    {t(linkEnabled ? "sharing:dialog.public" : "sharing:dialog.restricted")}
-                  </p>
-                </div>
+          <div className="flex items-center justify-between gap-4 border-t border-border pt-5">
+            <div className="flex min-w-0 gap-3">
+              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+                <DownloadSimple className="h-4 w-4 text-muted-foreground" />
               </div>
-              <Switch
-                checked={linkEnabled}
-                disabled={settings.isLoading || settings.isError || updateLink.isPending}
-                onCheckedChange={handleLinkToggle}
-                aria-label={t("sharing:dialog.linkAccess")}
-              />
+              <div className="min-w-0">
+                <h3 className="text-sm font-medium">
+                  {t("canvas:shortcutsMenus.exportCanvasJson")}
+                </h3>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {t("canvas:shortcutsMenus.exportCanvasJsonDescription")}
+                </p>
+              </div>
             </div>
-
-            <div className="mt-3 rounded-lg bg-muted/45 px-3 py-2.5 text-xs text-muted-foreground">
-              <p>
-                {t(linkEnabled ? "sharing:dialog.publicHelp" : "sharing:dialog.restrictedHelp")}
-              </p>
-              <p className="mt-1">
-                {t(linkEnabled ? "sharing:dialog.publicWarning" : "sharing:dialog.reopenHelp")}
-              </p>
-            </div>
-
-            <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-              {linkEnabled ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={updateLink.isPending}
-                  onClick={handleResetLink}
-                >
-                  <Repeat className="h-4 w-4" />
-                  {t("sharing:dialog.resetLink")}
-                </Button>
-              ) : (
-                <span />
-              )}
-              <Button
-                type="button"
-                disabled={
-                  settings.isLoading || settings.isError || (linkEnabled && !settings.data?.token)
-                }
-                onClick={handleCopyLink}
-              >
-                <LinkSimple className="h-4 w-4" />
-                {t("sharing:dialog.copyLink")}
-              </Button>
-            </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="shrink-0"
+              disabled={!editor}
+              onClick={handleExportCanvasJson}
+            >
+              <DownloadSimple className="h-4 w-4" />
+              .berryon.json
+            </Button>
           </div>
 
           {onPublishToExplore ? (

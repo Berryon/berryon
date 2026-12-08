@@ -1,10 +1,12 @@
-import { ImageIcon, VideoCameraIcon } from "@phosphor-icons/react";
+import { ImageIcon, SparkleIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import type { TLShapeId } from "tldraw";
 import { useEditor, useReadonly, useValue } from "tldraw";
+import { requestComposerReference } from "@/lib/canvas-events";
 import { isComposingKey } from "@/lib/ime-keyboard";
 import { getModelDisplayName } from "@/lib/model-display";
-import { getModelIcon } from "@/lib/model-icons";
+import { useAgentStore } from "@/stores/use-agent-store";
 
 interface MediaLabelProps {
   shapeId: TLShapeId;
@@ -12,27 +14,40 @@ interface MediaLabelProps {
   type: "image" | "video";
   modelId?: string | null;
   modelName?: string | null;
+  /** Natural pixel size of the media, shown top-right while hovered or selected. */
+  naturalWidth?: number | null;
+  naturalHeight?: number | null;
   onRename?: (newName: string) => void;
 }
 
 // Zoom-invariant CSS dimensions driven by `--canvas-inv-zoom` on the canvas container so
 // panning and zooming trigger ZERO React re-renders across all media shapes.
 const ICON_SIZE = "calc(12px * var(--canvas-inv-zoom, 1))";
-const MODEL_ICON_SIZE = "calc(10px * var(--canvas-inv-zoom, 1))";
 const FONT_SIZE = "calc(12px * var(--canvas-inv-zoom, 1))";
 const SPACING = "calc(4px * var(--canvas-inv-zoom, 1))";
 const DOUBLE_SPACING = "calc(8px * var(--canvas-inv-zoom, 1))";
 const PADDING_X = "calc(2px * var(--canvas-inv-zoom, 1))";
 const PADDING_TOP = "calc(2px * var(--canvas-inv-zoom, 1))";
 const PADDING_BOTTOM = "calc(4px * var(--canvas-inv-zoom, 1))";
-const MODEL_PADDING = "calc(2px * var(--canvas-inv-zoom, 1)) calc(6px * var(--canvas-inv-zoom, 1))";
+const CHAT_BUTTON_SIZE = "calc(24px * var(--canvas-inv-zoom, 1))";
+const CHAT_BUTTON_INSET = "calc(8px * var(--canvas-inv-zoom, 1))";
 const RADIUS = "calc(6px * var(--canvas-inv-zoom, 1))";
 
-function MediaLabelImpl({ shapeId, name, type, modelId, modelName, onRename }: MediaLabelProps) {
+function MediaLabelImpl({
+  shapeId,
+  name,
+  type,
+  modelId,
+  modelName,
+  naturalWidth,
+  naturalHeight,
+  onRename,
+}: MediaLabelProps) {
   const normalizedModelId = modelId?.trim();
+  // The model is context, not chrome: it lives in the tooltip instead of a permanent badge.
   const modelLabel = normalizedModelId ? getModelDisplayName(normalizedModelId) : modelName?.trim();
-  const ModelIcon = normalizedModelId ? getModelIcon(normalizedModelId).Mono : null;
 
+  const { t } = useTranslation("canvas");
   const editor = useEditor();
   const isReadonly = useReadonly();
   const Icon = type === "video" ? VideoCameraIcon : ImageIcon;
@@ -44,7 +59,18 @@ function MediaLabelImpl({ shapeId, name, type, modelId, modelName, onRename }: M
     () => editor.getSelectedShapeIds().includes(shapeId),
     [editor, shapeId],
   );
+  const isHovered = useValue("label hovered", () => editor.getHoveredShapeId() === shapeId, [
+    editor,
+    shapeId,
+  ]);
+  const isOnlySelected = useValue("label only selected", () => {
+    const ids = editor.getSelectedShapeIds();
+    return ids.length === 1 && ids[0] === shapeId;
+  }, [editor, shapeId]);
+  const showDetails = isSelected || isHovered;
   const labelColor = isSelected ? "rgba(255,255,255,0.96)" : "var(--color-text-3)";
+  const dimensions = naturalWidth && naturalHeight ? `${naturalWidth} × ${naturalHeight}` : null;
+  const showAddToChat = type === "image" && isOnlySelected && !isReadonly;
 
   // Sync external name changes
   useEffect(() => {
@@ -141,7 +167,7 @@ function MediaLabelImpl({ shapeId, name, type, modelId, modelName, onRename }: M
 
   return (
     <div
-      className="flex w-full items-center justify-between"
+      className="relative flex w-full items-center justify-between"
       style={{ pointerEvents: isReadonly ? "none" : "all", gap: DOUBLE_SPACING }}
       data-media-label=""
       onPointerDownCapture={stopPointerToCanvas}
@@ -150,6 +176,7 @@ function MediaLabelImpl({ shapeId, name, type, modelId, modelName, onRename }: M
     >
       <div
         className="flex min-w-0 items-center"
+        title={modelLabel || undefined}
         style={{
           gap: SPACING,
           paddingLeft: PADDING_X,
@@ -157,7 +184,6 @@ function MediaLabelImpl({ shapeId, name, type, modelId, modelName, onRename }: M
           paddingTop: PADDING_TOP,
           paddingBottom: PADDING_BOTTOM,
           borderRadius: RADIUS,
-          background: modelLabel ? "hsl(var(--background) / 0.72)" : undefined,
         }}
       >
         <Icon
@@ -171,33 +197,49 @@ function MediaLabelImpl({ shapeId, name, type, modelId, modelName, onRename }: M
           {name}
         </span>
       </div>
-      {modelLabel ? (
+      {showDetails && dimensions ? (
         <span
-          className="flex shrink-0 items-center truncate leading-tight"
+          className="shrink-0 leading-tight tabular-nums"
+          data-media-label-dimensions=""
           style={{
-            maxWidth: "62%",
-            gap: SPACING,
-            padding: MODEL_PADDING,
-            borderRadius: RADIUS,
-            background: "hsl(var(--background) / 0.86)",
-            border: modelLabel ? "1px solid hsl(var(--border) / 0.32)" : undefined,
-            color: labelColor,
             fontSize: FONT_SIZE,
-            position: "relative",
-            zIndex: 2,
+            color: labelColor,
+            paddingRight: PADDING_X,
+            paddingBottom: PADDING_BOTTOM,
+            paddingTop: PADDING_TOP,
           }}
         >
-          {ModelIcon ? (
-            <span
-              aria-hidden="true"
-              className="flex shrink-0 items-center"
-              style={{ width: MODEL_ICON_SIZE, height: MODEL_ICON_SIZE }}
-            >
-              <ModelIcon className="h-full w-full shrink-0 opacity-80" />
-            </span>
-          ) : null}
-          <span className="min-w-0 truncate">{modelLabel}</span>
+          {dimensions}
         </span>
+      ) : null}
+      {showAddToChat ? (
+        <button
+          type="button"
+          data-media-label-add-to-chat=""
+          aria-label={t("imageTools.addToChat")}
+          title={t("imageTools.addToChat")}
+          className="absolute flex items-center justify-center rounded-full border border-white/15 bg-black/55 text-white backdrop-blur-md transition-colors hover:bg-black/75"
+          style={{
+            top: `calc(100% + ${CHAT_BUTTON_INSET})`,
+            right: CHAT_BUTTON_INSET,
+            height: CHAT_BUTTON_SIZE,
+            minWidth: CHAT_BUTTON_SIZE,
+            padding: `0 ${SPACING}`,
+            gap: "calc(1px * var(--canvas-inv-zoom, 1))",
+            fontSize: FONT_SIZE,
+            zIndex: 2,
+          }}
+          onClick={(event) => {
+            event.stopPropagation();
+            requestComposerReference(shapeId);
+            useAgentStore.getState().openPanel();
+          }}
+        >
+          <SparkleIcon style={{ width: ICON_SIZE, height: ICON_SIZE }} weight="fill" />
+          <span aria-hidden="true" className="leading-none">
+            +
+          </span>
+        </button>
       ) : null}
     </div>
   );

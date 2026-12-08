@@ -37,8 +37,13 @@ import { hasPendingGenerationDraft } from "@/lib/pending-generation-draft-storag
 import { DEFAULT_VIDEO_PLACEHOLDER_BASE_SIZE } from "@/lib/placeholder-layout";
 import { StickyNoteTool } from "@/lib/shapes/sticky-note/sticky-note-tool";
 import { useTheme } from "@/providers/theme-provider";
-import { useAgentStore } from "@/stores/use-agent-store";
+import { AGENT_PANEL_MAXIMIZED_MAX_WIDTH, useAgentStore } from "@/stores/use-agent-store";
 import { selectUploadingCount, useAIStore } from "@/stores/use-ai-store";
+import {
+  LEFT_RESOURCE_DRAWER_WIDTH,
+  RIGHT_DRAWER_WIDTH,
+  useCanvasRailStore,
+} from "@/stores/use-canvas-rail-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { AgentQuestionCanvasPicker } from "./agent-question-canvas-picker";
 import { BrandKitChip } from "./brand-kit-pill";
@@ -56,6 +61,9 @@ import { CanvasMediaPreviewHost } from "./canvas-media-preview-host";
 import { CanvasNavigationPanel } from "./canvas-navigation-panel";
 import { CanvasProjectMenu } from "./canvas-project-menu";
 import { CanvasRailToolbar } from "./canvas-rail-toolbar";
+import { CanvasResourceDrawer } from "./canvas-resource-drawer";
+import { CanvasRightDrawer } from "./canvas-right-drawer";
+import { CanvasShortcutsModal } from "./canvas-shortcuts-modal";
 import { CanvasStarterCaseSeeder } from "./canvas-starter-case-seeder";
 import { CanvasTopBar } from "./canvas-top-bar";
 import { getDefaultCanvasUserPreferences } from "./canvas-user-preferences";
@@ -319,6 +327,12 @@ function InFrontOfTheCanvas() {
       <AgentQuestionCanvasPicker />
       <UploadingOverlay />
       <CanvasAssetDialog />
+      <CanvasResourceDrawer
+        projectId={props?.projectId ?? ""}
+        brandBrief={props?.brandBrief ?? null}
+      />
+      <CanvasRightDrawer projectId={props?.projectId ?? ""} />
+      <CanvasShortcutsModal />
       <CanvasTopBar
         projectId={props?.projectId ?? ""}
         projectName={props?.projectName ?? ""}
@@ -948,13 +962,31 @@ export function TldrawCanvas({
     setStarterSeedReadyKey(starterSeedKey);
   }, [starterSeedKey]);
 
+  const [viewportWidth, setViewportWidth] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth : 1440,
+  );
+  useEffect(() => {
+    const handleResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
   const isAgentPanelOpen = useAgentStore((s) => s.isOpen);
   const agentPanelWidth = useAgentStore((s) => s.agentPanelWidth);
+  const agentPanelSide = useAgentStore((s) => s.agentPanelSide);
+  const isAgentMaximized = useAgentStore((s) => s.isMaximized);
+  const leftDrawer = useCanvasRailStore((s) => s.leftDrawer);
+  const rightDrawer = useCanvasRailStore((s) => s.rightDrawer);
+  const effectiveAgentWidth = isAgentMaximized
+    ? Math.min(AGENT_PANEL_MAXIMIZED_MAX_WIDTH, Math.max(0, viewportWidth - 24))
+    : agentPanelWidth;
   const canvasBackgroundStyle = {
     "--canvas-background": canvasBackgroundTheme.background,
     "--canvas-dot": canvasBackgroundTheme.dot,
-    // Left edge free of the docked Agent panel; canvas chrome on the left offsets by it.
-    "--agent-dock-inset": `${isAgentPanelOpen ? agentPanelWidth : 0}px`,
+    "--agent-dock-inset": `${isAgentPanelOpen && agentPanelSide === "left" ? effectiveAgentWidth : 0}px`,
+    "--agent-right-dock-inset": `${isAgentPanelOpen && agentPanelSide === "right" ? effectiveAgentWidth : 0}px`,
+    "--left-resource-inset": `${leftDrawer ? LEFT_RESOURCE_DRAWER_WIDTH : 0}px`,
+    "--right-drawer-inset": `${rightDrawer ? RIGHT_DRAWER_WIDTH : 0}px`,
   } as CSSProperties;
 
   return (

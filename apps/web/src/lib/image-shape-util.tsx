@@ -5,7 +5,7 @@
  */
 
 import { type EditableLayer, layerMetadataSchema, roundedRectPath } from "@repo/shared";
-import { memo, useCallback, useRef } from "react";
+import { memo, type ReactNode, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { SvgExportContext, TLImageShape } from "tldraw";
 import {
@@ -25,6 +25,13 @@ import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { buildCdnImageUrl } from "./cdn-transform";
 import { readGenerationBinding, sanitizeSerializableMeta } from "./generation-binding";
+import {
+  buildImageAdjustmentFilterCss,
+  buildImageTransformCss,
+  isDefaultImageAdjustments,
+  parseImageAdjustments,
+  readImageFlipState,
+} from "./image-adjustments";
 import type { ImageMeta } from "./image-assets";
 import { PLACEHOLDER_IMAGE } from "./image-assets-helpers";
 import { imageDisplayState, usesNativeImageRenderer } from "./image-display-state";
@@ -65,6 +72,37 @@ function imageFrameBorder(
       strokeLinejoin="miter"
       strokeWidth={width}
     />
+  );
+}
+
+/** Non-destructive Adjust + Flip live in `meta`; null when the image is untouched. */
+function readImageEffects(meta: TLImageShape["meta"]) {
+  const adjustments = parseImageAdjustments(meta.adjustments);
+  const { flipX, flipY } = readImageFlipState(meta);
+  if (isDefaultImageAdjustments(adjustments) && !flipX && !flipY) return null;
+  return {
+    filter: buildImageAdjustmentFilterCss(adjustments),
+    transform: buildImageTransformCss({ flipX, flipY }),
+  };
+}
+
+function withImageEffects(shape: TLImageShape, children: ReactNode): React.JSX.Element {
+  const effects = readImageEffects(shape.meta);
+  if (!effects) return <>{children}</>;
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: 0,
+        top: 0,
+        width: shape.props.w,
+        height: shape.props.h,
+        filter: effects.filter,
+        transform: effects.transform,
+      }}
+    >
+      {children}
+    </div>
   );
 }
 
@@ -119,7 +157,7 @@ export class BerryonImageShapeUtil extends ImageShapeUtil {
           }}
         >
           <div style={{ position: "absolute", left: content.x, top: content.y }}>
-            {super.component(content.shape)}
+            {withImageEffects(shape, super.component(content.shape))}
           </div>
           {border && (
             <svg
@@ -135,7 +173,7 @@ export class BerryonImageShapeUtil extends ImageShapeUtil {
       );
     }
     // Decomposed assets use native crop geometry so image-fit survives editing and export.
-    if (usesNativeImageEditing(shape.meta)) return super.component(shape);
+    if (usesNativeImageEditing(shape.meta)) return withImageEffects(shape, super.component(shape));
     const meta = shape.meta as ImageMeta;
     const name = meta?.name || "";
 
@@ -143,7 +181,7 @@ export class BerryonImageShapeUtil extends ImageShapeUtil {
     if (usesNativeImageRenderer(name, meta.source, readGenerationBinding(meta)?.status)) {
       return (
         <CanvasMediaSurface shapeId={shape.id} kind="image">
-          {super.component(shape)}
+          {withImageEffects(shape, super.component(shape))}
         </CanvasMediaSurface>
       );
     }
@@ -183,6 +221,16 @@ const BerryonImageComponent = memo(function BerryonImageComponent({
   });
 
   const imageUrl = url === PLACEHOLDER_IMAGE ? null : url;
+  const asset = shape.props.assetId ? editor.getAsset(shape.props.assetId) : undefined;
+  // Draft/generating cards hold a 1×1 placeholder asset; they have no pixel size to show yet.
+  const isPlaceholder = asset?.type === "image" && asset.props.src === PLACEHOLDER_IMAGE;
+  const naturalWidth = isPlaceholder
+    ? 0
+    : (asset?.type === "image" ? asset.props.w : 0) || meta?.originalWidth || shape.props.w;
+  const naturalHeight = isPlaceholder
+    ? 0
+    : (asset?.type === "image" ? asset.props.h : 0) || meta?.originalHeight || shape.props.h;
+  const effects = readImageEffects(shape.meta);
 
   const handleRename = useCallback(
     (newName: string) => {
@@ -203,13 +251,24 @@ const BerryonImageComponent = memo(function BerryonImageComponent({
         <MediaLabel
           shapeId={shape.id}
           name={name}
-          type="image"
+          type={isPlaceholder && meta?.mediaType === "video" ? "video" : "image"}
           modelId={meta?.modelId}
           modelName={meta?.modelName}
+          naturalWidth={Math.round(naturalWidth)}
+          naturalHeight={Math.round(naturalHeight)}
           onRename={isReadonly ? undefined : handleRename}
         />
       </div>
-      <CanvasImageBytes key={imageUrl} shape={shape} url={imageUrl} />
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          filter: effects?.filter,
+          transform: effects?.transform,
+        }}
+      >
+        <CanvasImageBytes key={imageUrl} shape={shape} url={imageUrl} />
+      </div>
     </div>
   );
 });

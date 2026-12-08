@@ -18,6 +18,7 @@ function setup({
   refs = [] as string[],
   videoInputMode = "reference",
   gate = async (_userId: string) => true,
+  mask = (async () => ({})) as () => Promise<unknown>,
 }: {
   mode?: string;
   prompt?: string;
@@ -26,13 +27,16 @@ function setup({
   refs?: string[];
   videoInputMode?: string;
   gate?: (userId: string) => Promise<boolean>;
+  mask?: () => Promise<unknown>;
 } = {}) {
   const events: string[] = [];
+  const inpaintCalls: unknown[][] = [];
   const aiState = {
     projectId: "project",
     inpaintTarget: { shapeId: "shape", imageData: "image" },
-    inpaintImage: async () => {
+    inpaintImage: async (...args: unknown[]) => {
       events.push("inpaint");
+      inpaintCalls.push(args);
       return { id: "task" };
     },
     exitInpaintMode: () => events.push("exit-inpaint"),
@@ -47,7 +51,19 @@ function setup({
     submitVideoTask: submit,
   };
   const globals = {
-    useEditor: () => ({ selectNone: () => events.push("select-none") }),
+    useEditor: () => ({
+      selectNone: () => events.push("select-none"),
+      getShape: () => ({ x: 0, y: 0, props: { w: 10, h: 10 }, meta: {} }),
+      updateShape: () => events.push("update-shape"),
+    }),
+    DEFAULT_INPAINT_REMOVAL_PROMPT: "default-removal-prompt",
+    DEFAULT_MAX_IMAGE_SIZE: 100,
+    enhanceInpaintPrompt: (text: string) => `inpaint:${text}`,
+    createInpaintPlaceholder: () => {
+      events.push("inpaint-placeholder");
+      return "inpaint-shape";
+    },
+    writeGenerationBinding: (meta: unknown) => meta,
     useSession: () => ({
       data: userId ? { user: { id: userId } } : null,
       isPending: pending,
@@ -88,7 +104,7 @@ function setup({
       dismiss() {},
     },
     console: { error() {} },
-    window: { __exportInpaintMask: async () => ({}) },
+    window: { __exportInpaintMask: mask },
   };
   const hook = runInNewContext(
     `${hookSource}; useGenerationHandlers`,
@@ -106,7 +122,7 @@ function setup({
       videoInputMode,
     },
   });
-  return { hook, events, aiState };
+  return { hook, events, aiState, inpaintCalls };
 }
 
 test("first-use image/video prompts preserve drafts and create no tasks or placeholders", async () => {
@@ -206,4 +222,36 @@ test("inpaint first-use prompt preserves its mask and edit mode without uploadin
   hook.handleInpaint();
   await new Promise(setImmediate);
   assert.deepEqual(events, ["gate:user", "gate:user"]);
+});
+
+test("1-click eraser submits a painted mask with the default removal prompt when the prompt is empty", async () => {
+  const { hook, events, inpaintCalls } = setup({ prompt: "  ", gate: async () => false });
+  hook.handleInpaint();
+  await new Promise(setImmediate);
+  assert.deepEqual(events, [
+    "gate:user",
+    "inpaint",
+    "inpaint-placeholder",
+    "update-shape",
+    "bind",
+    "save",
+    "clear-prompt",
+    "exit-inpaint",
+    "select-none",
+  ]);
+  assert.equal(inpaintCalls[0][2], "inpaint:default-removal-prompt");
+});
+
+test("a typed inpaint instruction still wins over the default removal prompt", async () => {
+  const { hook, inpaintCalls } = setup({ prompt: " make it a lake ", gate: async () => false });
+  hook.handleInpaint();
+  await new Promise(setImmediate);
+  assert.equal(inpaintCalls[0][2], "inpaint:make it a lake");
+});
+
+test("eraser without any painted strokes reports a missing mask and spends nothing", async () => {
+  const { hook, events } = setup({ prompt: "", gate: async () => false, mask: async () => null });
+  hook.handleInpaint();
+  await new Promise(setImmediate);
+  assert.deepEqual(events, ["error"]);
 });

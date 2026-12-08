@@ -8,7 +8,7 @@ import {
   LockOpenIcon,
   StackIcon,
 } from "@phosphor-icons/react";
-import type { MouseEvent } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import type { LayerItem } from "./layer-item-utils";
@@ -37,7 +37,33 @@ export function LayerRow({
   const { t } = useTranslation("canvas");
   const hidden = item.isHidden || item.ancestorHidden;
   const locked = item.isLocked || item.ancestorLocked;
-  const drag = useDraggable({ id: item.id, disabled: locked });
+  const [renaming, setRenaming] = useState(false);
+  const [draft, setDraft] = useState(item.name);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const rowRef = useRef<HTMLDivElement | null>(null);
+  const drag = useDraggable({ id: item.id, disabled: locked || renaming });
+  useEffect(() => {
+    if (!renaming) return;
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }, [renaming]);
+  const startRename = () => {
+    if (locked) return;
+    setDraft(item.name);
+    setRenaming(true);
+  };
+  const finishRename = (commit: boolean) => {
+    if (!renaming) return;
+    setRenaming(false);
+    const next = draft.trim();
+    if (commit && next && next !== item.name) onRename(next);
+    rowRef.current?.focus();
+  };
+  // Controls stay visible while they carry state (hidden/locked) so the row reads at a glance.
+  const controlVisibility = (pinned: boolean) =>
+    pinned
+      ? "opacity-100"
+      : "opacity-0 group-hover/layer:opacity-100 group-focus-within/layer:opacity-100 focus-visible:opacity-100";
   const target = useDroppable({ id: item.id });
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: keyboard actions use capture to precede tldraw's native listener
@@ -49,6 +75,7 @@ export function LayerRow({
       tabIndex={0}
       data-layer-id={item.id}
       ref={(node) => {
+        rowRef.current = node;
         drag.setNodeRef(node);
         target.setNodeRef(node);
       }}
@@ -64,8 +91,7 @@ export function LayerRow({
         if (e.key === "F2") {
           e.preventDefault();
           e.stopPropagation();
-          const name = window.prompt(t("layers.rename"), item.name);
-          if (name !== null) onRename(name);
+          startRename();
         }
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
@@ -93,7 +119,11 @@ export function LayerRow({
       <button
         type="button"
         className="flex h-7 w-4 shrink-0 items-center justify-center text-muted-foreground"
-        aria-label={t(collapsed ? "layers.expand" : "layers.collapse")}
+        aria-label={
+          item.type === "group" ? t(collapsed ? "layers.expand" : "layers.collapse") : undefined
+        }
+        aria-hidden={item.type === "group" ? undefined : true}
+        tabIndex={item.type === "group" ? undefined : -1}
         onClick={(e) => {
           e.stopPropagation();
           onToggle();
@@ -119,21 +149,44 @@ export function LayerRow({
           )}
         </span>
       )}
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: F2 on the tree row provides keyboard renaming */}
-      <span
-        className={`min-w-0 flex-1 truncate ${hidden ? "text-muted-foreground" : "text-foreground"} ${item.type === "group" || active ? "font-medium" : ""}`}
-        title={item.name}
-        onDoubleClick={(e) => {
-          e.stopPropagation();
-          const name = window.prompt(t("layers.rename"), item.name);
-          if (name !== null) onRename(name);
-        }}
-      >
-        {item.name}
-      </span>
+      {renaming ? (
+        <input
+          ref={inputRef}
+          value={draft}
+          aria-label={t("workspaceDrawers.layers.rename")}
+          maxLength={120}
+          onChange={(e) => setDraft(e.target.value)}
+          onClick={(e) => e.stopPropagation()}
+          onBlur={() => finishRename(true)}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === "Enter") {
+              e.preventDefault();
+              finishRename(true);
+            }
+            if (e.key === "Escape") {
+              e.preventDefault();
+              finishRename(false);
+            }
+          }}
+          className="h-6 min-w-0 flex-1 rounded-[4px] border border-ring/60 bg-background/70 px-1.5 text-xs text-foreground outline-hidden"
+        />
+      ) : (
+        // biome-ignore lint/a11y/noStaticElementInteractions: F2 on the tree row provides keyboard renaming
+        <span
+          className={`min-w-0 flex-1 truncate ${hidden ? "text-muted-foreground" : "text-foreground"} ${item.type === "group" || active ? "font-medium" : ""}`}
+          title={item.name}
+          onDoubleClick={(e) => {
+            e.stopPropagation();
+            startRename();
+          }}
+        >
+          {item.name}
+        </span>
+      )}
       <button
         type="button"
-        className="flex h-7 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-background/60 hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-35"
+        className={`flex h-7 w-6 shrink-0 items-center justify-center rounded text-muted-foreground transition-opacity hover:bg-background/60 hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-35 ${controlVisibility(hidden)}`}
         disabled={item.ancestorLocked || item.ancestorHidden}
         title={t(item.ancestorHidden ? "layers.hiddenByGroup" : "layers.visibility")}
         aria-label={t(hidden ? "layers.show" : "layers.hide")}
@@ -146,7 +199,7 @@ export function LayerRow({
       </button>
       <button
         type="button"
-        className="flex h-7 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-background/60 hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-35"
+        className={`flex h-7 w-6 shrink-0 items-center justify-center rounded text-muted-foreground transition-opacity hover:bg-background/60 hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-35 ${controlVisibility(locked)}`}
         disabled={item.ancestorLocked}
         title={t(item.ancestorLocked ? "layers.lockedByGroup" : "layers.lock")}
         aria-label={t(locked ? "layers.unlock" : "layers.lock")}

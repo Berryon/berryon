@@ -160,6 +160,11 @@ export function getLayerDisplayName(shape: TLShape, type: LayerType, t: TFunctio
   if (typeof shape.meta?.name === "string" && shape.meta.name.trim()) {
     return normalizeDisplayName(shape.meta.name);
   }
+  // Frames (including Sketch boards) keep their visible title in `props.name`.
+  const propsName = (shape.props as { name?: unknown }).name;
+  if (typeof propsName === "string" && propsName.trim()) {
+    return normalizeDisplayName(propsName);
+  }
   if (type === "image" || type === "video") {
     const meta = (shape.meta ?? {}) as ImageMeta;
     raw = typeof meta.name === "string" ? meta.name : "";

@@ -29,3 +29,46 @@ export function focusReviewAnchor(editor: Editor, anchor: ReviewAnchor) {
   editor.setCurrentPage(point.pageId as TLPageId);
   editor.centerOnPoint(point);
 }
+
+/**
+ * Anchor a box or lasso mark. The comment pins to the region's center and attaches to the
+ * top-most shape under that center, or else to the shape the region overlaps most, so it
+ * follows that object when it moves.
+ */
+export function createReviewAnchorForRegion(
+  editor: Editor,
+  points: ReadonlyArray<{ x: number; y: number }>,
+): ReviewAnchor {
+  if (points.length === 0) return createReviewAnchor(editor, editor.getViewportPageBounds().center);
+  const xs = points.map((point) => point.x);
+  const ys = points.map((point) => point.y);
+  const region = {
+    minX: Math.min(...xs),
+    minY: Math.min(...ys),
+    maxX: Math.max(...xs),
+    maxY: Math.max(...ys),
+  };
+  const center = { x: (region.minX + region.maxX) / 2, y: (region.minY + region.maxY) / 2 };
+  if (editor.getShapeAtPoint(center, { hitInside: true }))
+    return createReviewAnchor(editor, center);
+  let best: { id: TLShapeId; overlap: number } | null = null;
+  for (const shape of editor.getCurrentPageShapesSorted()) {
+    const bounds = editor.getShapePageBounds(shape);
+    if (!bounds) continue;
+    const overlap =
+      Math.max(0, Math.min(bounds.maxX, region.maxX) - Math.max(bounds.minX, region.minX)) *
+      Math.max(0, Math.min(bounds.maxY, region.maxY) - Math.max(bounds.minY, region.minY));
+    if (overlap > 0 && (!best || overlap >= best.overlap)) best = { id: shape.id, overlap };
+  }
+  const shape = best ? editor.getShape(best.id) : undefined;
+  if (!shape) return createReviewAnchor(editor, center);
+  const local = editor.getPointInShapeSpace(shape, center);
+  return {
+    pageId: editor.getCurrentPageId(),
+    x: center.x,
+    y: center.y,
+    shapeId: shape.id,
+    localX: local.x,
+    localY: local.y,
+  };
+}

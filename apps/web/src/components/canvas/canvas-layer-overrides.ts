@@ -29,6 +29,11 @@ export const canvasLayerOverrides: TLUiOverrides = {
       },
     };
     actions.ungroup = { ...actions.ungroup, onSelect: () => ungroupLayers(editor) };
+    // ⌘/ toggles the Agent panel. tldraw binds it to dark mode and prevents default first,
+    // which both flips the canvas theme and stops our shortcut handler from seeing the key.
+    if (actions["toggle-dark-mode"]) {
+      actions["toggle-dark-mode"] = { ...actions["toggle-dark-mode"], kbd: undefined };
+    }
     return actions;
   },
 };

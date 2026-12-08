@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { deriveCanvasDotColor, normalizeHexColor } from "@/lib/canvas-color-utils";
 
 export const CANVAS_BACKGROUND_THEMES = [
   {
@@ -24,31 +25,68 @@ export const CANVAS_BACKGROUND_THEMES = [
 ] as const;
 
 export type CanvasBackgroundThemeId = (typeof CANVAS_BACKGROUND_THEMES)[number]["id"];
+export const CUSTOM_CANVAS_BACKGROUND_ID = "custom";
+export type CanvasBackgroundSelection =
+  | CanvasBackgroundThemeId
+  | typeof CUSTOM_CANVAS_BACKGROUND_ID;
+export interface CanvasBackgroundTheme {
+  id: CanvasBackgroundSelection;
+  background: string;
+  dot: string;
+}
 
 export const DEFAULT_CANVAS_BACKGROUND_THEME_ID: CanvasBackgroundThemeId = "obsidian";
+export const DEFAULT_CUSTOM_CANVAS_BACKGROUND_HEX = "#1E1E24";
 
 const CANVAS_BACKGROUND_THEME_STORAGE_KEY = "berryon:canvas-background-theme";
+const CANVAS_CUSTOM_BACKGROUND_STORAGE_KEY = "berryon:canvas-custom-bg-hex";
 const listeners = new Set<() => void>();
-let currentThemeId: CanvasBackgroundThemeId | null = null;
+let currentSelection: CanvasBackgroundSelection | null = null;
+let currentCustomHex: string | null = null;
 
 export function isCanvasBackgroundThemeId(value: unknown): value is CanvasBackgroundThemeId {
   return CANVAS_BACKGROUND_THEMES.some((theme) => theme.id === value);
 }
 
-function readStoredThemeId(): CanvasBackgroundThemeId {
-  if (currentThemeId) return currentThemeId;
-  if (typeof window === "undefined") return DEFAULT_CANVAS_BACKGROUND_THEME_ID;
-
+function readStorage(key: string) {
   try {
-    const storedThemeId = window.localStorage.getItem(CANVAS_BACKGROUND_THEME_STORAGE_KEY);
-    currentThemeId = isCanvasBackgroundThemeId(storedThemeId)
-      ? storedThemeId
-      : DEFAULT_CANVAS_BACKGROUND_THEME_ID;
+    return window.localStorage.getItem(key);
   } catch {
-    currentThemeId = DEFAULT_CANVAS_BACKGROUND_THEME_ID;
+    return null;
   }
+}
 
-  return currentThemeId;
+function writeStorage(key: string, value: string) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Keep the selection for this session when storage is unavailable.
+  }
+}
+
+function readSelection(): CanvasBackgroundSelection {
+  if (currentSelection) return currentSelection;
+  if (typeof window === "undefined") return DEFAULT_CANVAS_BACKGROUND_THEME_ID;
+  const stored = readStorage(CANVAS_BACKGROUND_THEME_STORAGE_KEY);
+  currentSelection =
+    stored === CUSTOM_CANVAS_BACKGROUND_ID || isCanvasBackgroundThemeId(stored)
+      ? stored
+      : DEFAULT_CANVAS_BACKGROUND_THEME_ID;
+  return currentSelection;
+}
+
+function readCustomHex(): string {
+  if (currentCustomHex) return currentCustomHex;
+  if (typeof window === "undefined") return DEFAULT_CUSTOM_CANVAS_BACKGROUND_HEX;
+  currentCustomHex =
+    normalizeHexColor(readStorage(CANVAS_CUSTOM_BACKGROUND_STORAGE_KEY) ?? "") ??
+    DEFAULT_CUSTOM_CANVAS_BACKGROUND_HEX;
+  return currentCustomHex;
+}
+
+// One string snapshot keeps useSyncExternalStore stable across both values.
+function readSnapshot() {
+  return `${readSelection()}|${readCustomHex()}`;
 }
 
 function subscribe(listener: () => void) {
@@ -56,28 +94,56 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-export function setCanvasBackgroundTheme(themeId: CanvasBackgroundThemeId) {
-  if (readStoredThemeId() === themeId) return;
-  currentThemeId = themeId;
-
-  try {
-    window.localStorage.setItem(CANVAS_BACKGROUND_THEME_STORAGE_KEY, themeId);
-  } catch {
-    // Keep the selection for this session when storage is unavailable.
-  }
-
+function emit() {
   for (const listener of listeners) listener();
 }
 
-export function useCanvasBackgroundTheme() {
-  const themeId = useSyncExternalStore(
-    subscribe,
-    readStoredThemeId,
-    () => DEFAULT_CANVAS_BACKGROUND_THEME_ID,
-  );
-  const theme =
-    CANVAS_BACKGROUND_THEMES.find((candidate) => candidate.id === themeId) ??
-    CANVAS_BACKGROUND_THEMES[0];
+export function setCanvasBackgroundTheme(themeId: CanvasBackgroundSelection) {
+  if (readSelection() === themeId) return;
+  currentSelection = themeId;
+  writeStorage(CANVAS_BACKGROUND_THEME_STORAGE_KEY, themeId);
+  emit();
+}
 
-  return { theme, themeId, setThemeId: setCanvasBackgroundTheme };
+/** Persists a custom canvas color and switches the canvas to it. Invalid hex input is ignored. */
+export function setCustomCanvasBackgroundHex(hex: string) {
+  const normalized = normalizeHexColor(hex);
+  if (!normalized) return;
+  if (readCustomHex() === normalized && readSelection() === CUSTOM_CANVAS_BACKGROUND_ID) return;
+  currentCustomHex = normalized;
+  currentSelection = CUSTOM_CANVAS_BACKGROUND_ID;
+  writeStorage(CANVAS_CUSTOM_BACKGROUND_STORAGE_KEY, normalized);
+  writeStorage(CANVAS_BACKGROUND_THEME_STORAGE_KEY, CUSTOM_CANVAS_BACKGROUND_ID);
+  emit();
+}
+
+export function resolveCanvasBackgroundTheme(
+  selection: CanvasBackgroundSelection,
+  customHex: string,
+): CanvasBackgroundTheme {
+  if (selection === CUSTOM_CANVAS_BACKGROUND_ID) {
+    return { id: selection, background: customHex, dot: deriveCanvasDotColor(customHex) };
+  }
+  return (
+    CANVAS_BACKGROUND_THEMES.find((candidate) => candidate.id === selection) ??
+    CANVAS_BACKGROUND_THEMES[0]
+  );
+}
+
+export function useCanvasBackgroundTheme() {
+  const snapshot = useSyncExternalStore(
+    subscribe,
+    readSnapshot,
+    () => `${DEFAULT_CANVAS_BACKGROUND_THEME_ID}|${DEFAULT_CUSTOM_CANVAS_BACKGROUND_HEX}`,
+  );
+  const [themeId, customHex] = snapshot.split("|") as [CanvasBackgroundSelection, string];
+  const theme = resolveCanvasBackgroundTheme(themeId, customHex);
+
+  return {
+    theme,
+    themeId,
+    customHex,
+    setThemeId: setCanvasBackgroundTheme,
+    setCustomHex: setCustomCanvasBackgroundHex,
+  };
 }

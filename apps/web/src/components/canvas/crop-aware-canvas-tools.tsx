@@ -8,9 +8,11 @@ import { useCanvasMediaPreview } from "./canvas-media-preview";
 import { FloatingActionBar } from "./floating-action-bar";
 import { getSelectionKey } from "./floating-action-bar-utils";
 import { FloatingToolbar } from "./floating-toolbar";
+import { ImageAdjustPopover } from "./image-adjust-popover";
 import { ImageAnnotationEditOverlay } from "./image-annotation-edit-overlay";
 import { ImageCompressDialog } from "./image-compress-dialog";
 import { ImageCropOverlay } from "./image-crop-overlay";
+import { ImageEditTextPopover } from "./image-edit-text-popover";
 import { ImageExpandOverlay } from "./image-expand-overlay";
 import { ImagePinModeBar } from "./image-pin-mode-bar";
 import { convertImageShapeToMockup } from "./mockup/mockup-actions";
@@ -42,11 +44,31 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
   } | null>(null);
   const [videoEditShapeId, setVideoEditShapeId] = useState<TLShapeId | null>(null);
   const [compressShapeId, setCompressShapeId] = useState<TLShapeId | null>(null);
+  const [editTextShapeId, setEditTextShapeId] = useState<TLShapeId | null>(null);
+  const [adjustShapeId, setAdjustShapeId] = useState<TLShapeId | null>(null);
 
   useEffect(() => {
     if (selection.type === "single-video" && selection.shapeId === videoEditShapeId) return;
     setVideoEditShapeId(null);
   }, [selection, videoEditShapeId]);
+
+  // Edit text and Adjust belong to one selected image; close them when the selection moves on.
+  useEffect(() => {
+    const selectedImageId = selection.type === "single-image" ? selection.shapeId : null;
+    setEditTextShapeId((current) => (current === selectedImageId ? current : null));
+    setAdjustShapeId((current) => (current === selectedImageId ? current : null));
+  }, [selection]);
+
+  const startEditText = useCallback((shapeId: TLShapeId) => {
+    setAdjustShapeId(null);
+    setEditTextShapeId(shapeId);
+  }, []);
+  const closeEditText = useCallback(() => setEditTextShapeId(null), []);
+  const startAdjust = useCallback((shapeId: TLShapeId) => {
+    setEditTextShapeId(null);
+    setAdjustShapeId(shapeId);
+  }, []);
+  const closeAdjust = useCallback(() => setAdjustShapeId(null), []);
 
   const startImageCrop = useCallback(
     (shapeId: TLShapeId) => {
@@ -189,8 +211,10 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
           isDragging={isDragging}
           onStartCrop={startImageCrop}
           onStartExpand={startImageExpand}
-          remixStatus={remixSession.status}
-          onActivateRemix={remixSession.activate}
+          quickEditMode={remixSession.quickEditMode}
+          onActivateQuickEdit={remixSession.activateQuickEdit}
+          onStartEditText={startEditText}
+          onStartAdjust={startAdjust}
           onStartAnnotationEdit={startAnnotationEdit}
           onStartPinMode={startPinMode}
           onStartMockup={startMockup}
@@ -230,6 +254,16 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
           shapeId={annotationEditMode.shapeId}
           onClose={closeAnnotationEdit}
         />
+      ) : null}
+      {!isEditingImage && editTextShapeId ? (
+        <ImageEditTextPopover
+          key={editTextShapeId}
+          shapeId={editTextShapeId}
+          onClose={closeEditText}
+        />
+      ) : null}
+      {!isEditingImage && adjustShapeId ? (
+        <ImageAdjustPopover key={adjustShapeId} shapeId={adjustShapeId} onClose={closeAdjust} />
       ) : null}
       {pinModeShapeId ? <ImagePinModeBar /> : null}
       {projectId && compressShapeId ? (

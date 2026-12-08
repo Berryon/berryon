@@ -162,3 +162,77 @@ export function getRecentTaskSummary(
 
   return null;
 }
+
+export interface GeneratedFileItem {
+  id: string;
+  url: string;
+  mediaType: "image" | "video";
+  coverUrl: string | null;
+  title: string | null;
+  createdAt: string;
+  taskId: string | null;
+}
+
+export interface ProjectMediaRecord {
+  id: string;
+  r2Url: string;
+  mediaType: string;
+  coverR2Url?: string | null;
+  prompt?: string | null;
+  source?: string | null;
+  createdAt: string | Date;
+}
+
+/** Tasks that still need attention in the Generated files drawer. */
+export function isGenerationTaskPending(status: GenerationTaskSummary["status"]) {
+  return status === "queued" || status === "running" || status === "failed";
+}
+
+/**
+ * Flatten finished task outputs and the project's stored media into one newest-first list.
+ * Task outputs win on duplicate media ids since they carry the prompt the user just ran;
+ * plain uploads stay out because this list is about generated media.
+ */
+export function mergeGeneratedFiles(
+  tasks: ReadonlyArray<
+    Pick<
+      GenerationTaskSummary,
+      "id" | "status" | "type" | "requestPayload" | "results" | "finishedAt" | "updatedAt"
+    >
+  >,
+  projectMedia: ReadonlyArray<ProjectMediaRecord>,
+): GeneratedFileItem[] {
+  const items = new Map<string, GeneratedFileItem>();
+  for (const task of tasks) {
+    if (task.status !== "succeeded") continue;
+    const title = getGenerationTaskRawPrompt(task);
+    for (const result of task.results ?? []) {
+      if (items.has(result.mediaId)) continue;
+      items.set(result.mediaId, {
+        id: result.mediaId,
+        url: result.url,
+        mediaType: result.mediaType,
+        coverUrl: result.coverUrl ?? null,
+        title,
+        createdAt: task.finishedAt ?? task.updatedAt,
+        taskId: task.id,
+      });
+    }
+  }
+  for (const media of projectMedia) {
+    if (items.has(media.id) || media.source === "upload") continue;
+    items.set(media.id, {
+      id: media.id,
+      url: media.r2Url,
+      mediaType: media.mediaType === "video" ? "video" : "image",
+      coverUrl: media.coverR2Url ?? null,
+      title: media.prompt?.trim() || null,
+      createdAt:
+        media.createdAt instanceof Date ? media.createdAt.toISOString() : String(media.createdAt),
+      taskId: null,
+    });
+  }
+  return [...items.values()].sort(
+    (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || a.id.localeCompare(b.id),
+  );
+}

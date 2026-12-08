@@ -1,8 +1,36 @@
-import { DownloadIcon, StackIcon } from "@phosphor-icons/react";
+import {
+  AlignBottomIcon,
+  AlignCenterHorizontalIcon,
+  AlignCenterVerticalIcon,
+  AlignLeftIcon,
+  AlignRightIcon,
+  AlignTopIcon,
+  ArrowsHorizontalIcon,
+  ArrowsVerticalIcon,
+  CaretDownIcon,
+  DownloadIcon,
+  SquaresFourIcon,
+  StackIcon,
+} from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Editor, TLImageShape, TLVideoShape } from "tldraw";
 import { BerryOrbit } from "@/components/common/berryon-loader";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  type AlignDirection,
+  applyAlignToSelectedShapes,
+  applyAutoLayoutToSelectedShapes,
+  applyDistributeToSelectedShapes,
+  type DistributeDirection,
+} from "@/lib/canvas-auto-layout";
 import { downloadFilesAsZip, type FileToDownload } from "@/lib/download-utils";
 import { runFlattenShapes } from "@/lib/flatten-shapes-handler";
 import type { ImageMeta } from "@/lib/image-assets";
@@ -13,13 +41,41 @@ import { SelectionLayerMenu } from "./selection-layer-menu";
 
 type MediaShape = TLImageShape | TLVideoShape;
 
+const ALIGN_OPTIONS: {
+  direction: AlignDirection;
+  labelKey: string;
+  icon: typeof AlignLeftIcon;
+}[] = [
+  { direction: "left", labelKey: "left", icon: AlignLeftIcon },
+  { direction: "center-horizontal", labelKey: "centerHorizontal", icon: AlignCenterHorizontalIcon },
+  { direction: "right", labelKey: "right", icon: AlignRightIcon },
+  { direction: "top", labelKey: "top", icon: AlignTopIcon },
+  { direction: "center-vertical", labelKey: "centerVertical", icon: AlignCenterVerticalIcon },
+  { direction: "bottom", labelKey: "bottom", icon: AlignBottomIcon },
+];
+
+const DISTRIBUTE_OPTIONS: {
+  direction: DistributeDirection;
+  icon: typeof ArrowsHorizontalIcon;
+}[] = [
+  { direction: "horizontal", icon: ArrowsHorizontalIcon },
+  { direction: "vertical", icon: ArrowsVerticalIcon },
+];
+
 interface MultiSelectToolbarProps {
   editor: Editor;
   shapes: MediaShape[];
   position: { x: number; y: number };
+  /** Screen area not covered by docked panels/drawers; defaults to the whole canvas viewport. */
+  safeViewport?: { x: number; y: number; w: number; h: number };
 }
 
-export function MultiSelectToolbar({ editor, shapes, position }: MultiSelectToolbarProps) {
+export function MultiSelectToolbar({
+  editor,
+  shapes,
+  position,
+  safeViewport,
+}: MultiSelectToolbarProps) {
   const { t } = useTranslation("canvas");
   const projectId = useAIStore((s) => s.projectId);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -122,8 +178,17 @@ export function MultiSelectToolbar({ editor, shapes, position }: MultiSelectTool
     }
   };
 
-  const viewport = editor.getViewportScreenBounds();
-  const maxWidth = Math.min(600, viewport.w - 16);
+  const canvasViewport = editor.getViewportScreenBounds();
+  const viewport = safeViewport
+    ? {
+        x: safeViewport.x,
+        y: safeViewport.y,
+        w: safeViewport.w,
+        maxX: safeViewport.x + safeViewport.w,
+        maxY: safeViewport.y + safeViewport.h,
+      }
+    : canvasViewport;
+  const maxWidth = Math.min(760, viewport.w - 16);
   return (
     <div
       role="toolbar"
@@ -150,6 +215,59 @@ export function MultiSelectToolbar({ editor, shapes, position }: MultiSelectTool
       </span>
 
       <SelectionLayerMenu />
+
+      <button
+        type="button"
+        onClick={() => applyAutoLayoutToSelectedShapes(editor)}
+        className={toolbarButtonClassName}
+        title={t("imageTools.autoLayout")}
+      >
+        <SquaresFourIcon className="h-4 w-4" />
+        <span>{t("imageTools.autoLayout")}</span>
+      </button>
+
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            className={toolbarButtonClassName}
+            aria-label={t("imageTools.alignDistribute")}
+          >
+            <AlignLeftIcon className="h-4 w-4" />
+            <span>{t("imageTools.alignDistribute")}</span>
+            <CaretDownIcon className="h-3 w-3" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" collisionPadding={8} className="z-[300] w-60">
+          <DropdownMenuLabel className="text-xs text-muted-foreground">
+            {t("imageTools.align")}
+          </DropdownMenuLabel>
+          {ALIGN_OPTIONS.map(({ direction, labelKey, icon: OptionIcon }) => (
+            <DropdownMenuItem
+              key={direction}
+              onSelect={() => applyAlignToSelectedShapes(editor, direction)}
+            >
+              <OptionIcon />
+              {t(`imageTools.alignOptions.${labelKey}`)}
+            </DropdownMenuItem>
+          ))}
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel className="text-xs text-muted-foreground">
+            {t("imageTools.distribute")}
+          </DropdownMenuLabel>
+          {DISTRIBUTE_OPTIONS.map(({ direction, icon: OptionIcon }) => (
+            <DropdownMenuItem
+              key={direction}
+              disabled={shapes.length < 3}
+              title={shapes.length < 3 ? t("imageTools.distributeNeedsThree") : undefined}
+              onSelect={() => applyDistributeToSelectedShapes(editor, direction)}
+            >
+              <OptionIcon />
+              {t(`imageTools.distributeOptions.${direction}`)}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       {/* Merge (flatten) — only for 2+ image shapes, no videos / placeholders */}
       {canMerge && (

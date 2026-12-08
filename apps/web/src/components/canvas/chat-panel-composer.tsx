@@ -13,13 +13,16 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { useValue } from "tldraw";
+import { type TLShapeId, useValue } from "tldraw";
 import { agentEventKeys } from "@/hooks/use-agent-events";
+import { useAssetList } from "@/hooks/use-assets";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import { useAgentAppendCoordinator } from "@/lib/agent/use-agent-append-coordinator";
 import { useSession } from "@/lib/auth-client";
 import { onComposerReferenceRequest } from "@/lib/canvas-events";
 import { promptFirstPurchase } from "@/lib/first-purchase";
+import { readGenerationBinding } from "@/lib/generation-binding";
+import type { ImageMeta } from "@/lib/image-assets";
 import { normalizeImageFile } from "@/lib/image-upload-file";
 import {
   discardPendingGenerationDraft,
@@ -54,6 +57,7 @@ import {
 } from "./chat-composer-references";
 import { extractGenerationPrompt } from "./chat-generation-prompt";
 import { getChatModePlaceholderKey } from "./chat-mode-content";
+import type { CategorizedMentionItem } from "./mention-list";
 import type { RefImage } from "./reference-image-row";
 import { createUploadingReferenceImage, uploadReferenceImageFile } from "./reference-image-upload";
 import { resolveSketchComposerReferences } from "./sketch-composer-references";
@@ -122,6 +126,7 @@ export function ChatPanelComposer({
   const lastPendingSelectionKeyRef = useRef<string | null>(null);
   const [pendingReferences, setPendingReferences] = useState<RefImage[]>([]);
   const [isReferenceDragActive, setIsReferenceDragActive] = useState(false);
+  const [skillPickerOpen, setSkillPickerOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const draftRevisionRef = useRef(0);
@@ -163,7 +168,13 @@ export function ChatPanelComposer({
       reference.name,
     ]),
   );
-  const mentionItems = useMemo(() => {
+  const composerDisabled =
+    disabled || (chatComposerMode !== "agent" && (isWorking || isSubmitting)) || !canvasEditor;
+  const { data: savedAssetsData } = useAssetList({
+    type: "image",
+    enabled: !composerDisabled && Boolean(projectId),
+  });
+  const mentionItems = useMemo((): CategorizedMentionItem[] => {
     if (document.references.length >= referenceLimit) return [];
     const attached = document.references
       .filter((reference) => reference.uploadState === "ready")
@@ -175,11 +186,53 @@ export function ChatPanelComposer({
         locked: false,
         status: "ready" as const,
       }));
-    return deriveMentionItemsFromRefs(
-      addReferenceImages(canvasReferenceImages, attached, Number.POSITIVE_INFINITY),
-      t,
+    const mergedCanvasAndAttached = addReferenceImages(
+      canvasReferenceImages,
+      attached,
+      Number.POSITIVE_INFINITY,
     );
-  }, [canvasReferenceImages, document.references, referenceLimit, t]);
+    const baseCanvasItems = deriveMentionItemsFromRefs(mergedCanvasAndAttached, t);
+    const categorizedCanvasItems: CategorizedMentionItem[] = baseCanvasItems.map((item) => {
+      if (item.id.startsWith("canvas-") && canvasEditor) {
+        const shapeId = item.id.slice("canvas-".length) as TLShapeId;
+        const shape = canvasEditor.getShape(shapeId);
+        const meta = shape?.meta as Partial<ImageMeta> | undefined;
+        const isGenerated = Boolean(
+          shape &&
+            (readGenerationBinding(shape.meta) !== null ||
+              meta?.source === "ai-generated" ||
+              meta?.source === "decomposed-layer"),
+        );
+        return { ...item, category: isGenerated ? "project" : "reference" };
+      }
+      return { ...item, category: "reference" };
+    });
+
+    const seenUrls = new Set(categorizedCanvasItems.map((item) => item.thumbnailUrl));
+    const savedAssetItems: CategorizedMentionItem[] = [];
+    for (const asset of savedAssetsData?.items ?? []) {
+      if (asset.type !== "image" || !asset.r2Url) continue;
+      if (seenUrls.has(asset.r2Url)) continue;
+      seenUrls.add(asset.r2Url);
+      savedAssetItems.push({
+        id: `asset-${asset.id}`,
+        name: asset.title,
+        type: "image",
+        thumbnailUrl: asset.thumbnailR2Url || asset.r2Url,
+        sourceUrl: asset.r2Url,
+        category: "assets",
+      });
+    }
+
+    return [...categorizedCanvasItems, ...savedAssetItems];
+  }, [
+    canvasEditor,
+    canvasReferenceImages,
+    document.references,
+    referenceLimit,
+    savedAssetsData?.items,
+    t,
+  ]);
   // Canvas selection is a preview, never an edit to the user's draft.
   const visiblePendingReferences = getPendingCanvasReferences(
     pendingReferences,
@@ -192,8 +245,6 @@ export function ChatPanelComposer({
     setPendingReferences([]);
   }, [pendingReferences]);
   const canUseSelectedCanvasImages = selectedCanvasReferences.length > 0;
-  const composerDisabled =
-    disabled || (chatComposerMode !== "agent" && (isWorking || isSubmitting)) || !canvasEditor;
   const canSend =
     !composerDisabled &&
     !isSubmitting &&
@@ -689,6 +740,11 @@ export function ChatPanelComposer({
               lastPendingSelectionKeyRef.current = null;
             }}
             onFocus={commitCanvasReferences}
+            onSlashTrigger={() => {
+              if (chatComposerMode === "agent") {
+                setSkillPickerOpen(true);
+              }
+            }}
             onSubmit={(intent) => void handleSend(intent)}
           />
         </div>
@@ -703,17 +759,9 @@ export function ChatPanelComposer({
             )}
           </p>
         )}
-        <div className="flex min-w-0 items-center gap-1 px-3 pb-1">
-          <SkillPicker
-            disabled={composerDisabled}
-            committedSkillId={document.skill?.skillId ?? null}
-            onSelect={(skill) => {
-              useAgentStore.getState().setChatComposerMode("agent", projectId);
-              composerEditorRef.current?.insertSkill(skill);
-            }}
-          />
-          {accessory}
-        </div>
+        {accessory ? (
+          <div className="flex min-w-0 items-center gap-1 px-3 pb-1">{accessory}</div>
+        ) : null}
         <ComposerControlRow
           currentPrompt={document.text}
           hasReferenceImages={document.references.length > 0 || visiblePendingReferences.length > 0}
@@ -721,12 +769,28 @@ export function ChatPanelComposer({
           referenceDisabled={
             composerDisabled || !projectId || document.references.length >= referenceLimit
           }
+          skillsDisabled={composerDisabled}
           canUseSelectedCanvasImages={canUseSelectedCanvasImages}
           onInsertMentionTrigger={() => composerEditorRef.current?.insertMentionTrigger()}
           onInsertPrompt={(prompt) => composerEditorRef.current?.insertText(prompt)}
+          onOpenSkills={() => setSkillPickerOpen(true)}
           onUploadReference={() => referenceInputRef.current?.click()}
           onPickReferenceFromCanvas={handlePickReferenceFromCanvas}
           onUseSelectedCanvasReferences={handleUseSelectedCanvasReferences}
+          skillPickerSlot={
+            <SkillPicker
+              hideTrigger
+              open={skillPickerOpen}
+              onOpenChange={setSkillPickerOpen}
+              disabled={composerDisabled}
+              committedSkillId={document.skill?.skillId ?? null}
+              onSelect={(skill) => {
+                useAgentStore.getState().setChatComposerMode("agent", projectId);
+                composerEditorRef.current?.consumeSlashTrigger();
+                composerEditorRef.current?.insertSkill(skill);
+              }}
+            />
+          }
           isWorking={isWorking}
           isSubmitting={isSubmitting}
           canSend={canSend}

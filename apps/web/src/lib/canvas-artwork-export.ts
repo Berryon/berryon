@@ -17,6 +17,13 @@ import {
   getImageExportFileName,
   type ImageExportFormat,
 } from "./download-utils";
+import {
+  buildImageAdjustmentFilterCss,
+  type ImageAdjustments,
+  isDefaultImageAdjustments,
+  parseImageAdjustments,
+  readImageFlipState,
+} from "./image-adjustments";
 import { getTextLayout } from "./shapes/text/text-layout";
 
 const supported = new Set(["group", "image", "text", "vector-box", "geo", "draw", "line", "arrow"]);
@@ -144,6 +151,70 @@ export async function renderArtwork(
   };
 }
 
+export function normalizeExportRotation(rotation: number | undefined): number {
+  if (typeof rotation !== "number" || !Number.isFinite(rotation)) return 0;
+  const normalized = ((rotation % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  return Math.min(normalized, Math.PI * 2 - normalized) > 1e-4 ? normalized : 0;
+}
+
+export function getRotatedExportDimensions(
+  width: number,
+  height: number,
+  rotation: number,
+): { width: number; height: number } {
+  const cos = Math.abs(Math.cos(rotation));
+  const sin = Math.abs(Math.sin(rotation));
+  return {
+    width: Math.max(1, Math.round(width * cos + height * sin)),
+    height: Math.max(1, Math.round(width * sin + height * cos)),
+  };
+}
+
+/**
+ * Draws `src` onto an offscreen canvas with the non-destructive Adjust filter,
+ * Flip transform, and shape rotation applied, so exported files match what the canvas shows.
+ */
+async function bakeImageEffects(
+  src: string,
+  adjustments: ImageAdjustments,
+  flipX: boolean,
+  flipY: boolean,
+  displayWidth: number,
+  rotation = 0,
+): Promise<Blob> {
+  const image = loadCdnImage(src);
+  await image.decode();
+  const width = image.naturalWidth;
+  const height = image.naturalHeight;
+  if (!width || !height) throw new Error("image-decode-failed");
+  const { width: outWidth, height: outHeight } = getRotatedExportDimensions(
+    width,
+    height,
+    rotation,
+  );
+  const canvas = document.createElement("canvas");
+  canvas.width = outWidth;
+  canvas.height = outHeight;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("canvas-context-failed");
+  // CSS blur is measured in on-canvas pixels; scale it up to the exported resolution.
+  const resolutionScale = displayWidth > 0 ? width / displayWidth : 1;
+  context.filter = buildImageAdjustmentFilterCss({
+    ...adjustments,
+    blur: adjustments.blur * resolutionScale,
+  });
+  context.translate(outWidth / 2, outHeight / 2);
+  if (rotation) context.rotate(rotation);
+  if (flipX || flipY) context.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+  context.drawImage(image, -width / 2, -height / 2, width, height);
+  return new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error("canvas-encode-failed"))),
+      "image/png",
+    ),
+  );
+}
+
 export async function exportCanvasImage(
   editor: Editor,
   shapeId: TLShapeId,
@@ -153,14 +224,41 @@ export async function exportCanvasImage(
 ): Promise<boolean> {
   const shape = editor.getShape(shapeId);
   if (shape?.type !== "image") return false;
-  if (!shape.meta.imageStyle && !(shape as TLImageShape).props.crop)
+  const imageShape = shape as TLImageShape;
+  const styled = Boolean(imageShape.meta.imageStyle) || Boolean(imageShape.props.crop);
+  const adjustments = parseImageAdjustments(imageShape.meta.adjustments);
+  const { flipX, flipY } = readImageFlipState(imageShape.meta);
+  const rotationToBake = styled ? 0 : normalizeExportRotation(imageShape.rotation);
+  const hasEffects =
+    !isDefaultImageAdjustments(adjustments) || flipX || flipY || rotationToBake !== 0;
+  if (!styled && !hasEffects)
     return (await exportImageAsFormatWithFallback(url, fileName, format)).success;
+  let objectUrl: string | null = null;
   try {
-    const { blob } = await renderArtwork(editor, [shapeId]);
+    let blob: Blob | null = null;
+    if (styled) blob = (await renderArtwork(editor, [shapeId])).blob;
+    if (hasEffects) {
+      let source = url;
+      if (blob) {
+        objectUrl = URL.createObjectURL(blob);
+        source = objectUrl;
+      }
+      blob = await bakeImageEffects(
+        source,
+        adjustments,
+        flipX,
+        flipY,
+        imageShape.props.w,
+        rotationToBake,
+      );
+    }
+    if (!blob) return false;
     const encoded = format === "png" ? blob : await encodeImageBlob(blob, format);
     downloadBlob(encoded, getImageExportFileName(fileName, format));
     return true;
   } catch {
     return false;
+  } finally {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
   }
 }

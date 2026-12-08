@@ -35,7 +35,12 @@ export function OwnerReviewControls({
         viewerId={viewerId}
         connectionId={review.connectionId}
       />
-      <ReviewCommentControls projectId={projectId} review={review} editor={editor} />
+      <ReviewCommentControls
+        projectId={projectId}
+        review={review}
+        editor={editor}
+        canvasCommentTool
+      />
       <Button
         size="sm"
         className="h-10 rounded-full px-3"

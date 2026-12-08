@@ -32,10 +32,12 @@ import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-
 import { useAIStore } from "@/stores/use-ai-store";
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
 import {
+  createCanvasQuickEditParams,
   createCanvasRemixParams,
   createCanvasRemixReferenceImages,
   getCanvasImageQuoteReferenceCount,
   getCanvasImageRequestContext,
+  getCanvasQuickEditPrompt,
   getCanvasRemixPromptFocusKey,
 } from "./canvas-remix";
 import { syncSelectedImagePlaceholderDimensions } from "./floating-action-bar-dimensions";
@@ -117,7 +119,14 @@ export function FloatingActionBar({
   const isVideo = mediaMode === "video";
   const isRemixMode = remixSession.status === "active" && remixSession.draft !== null;
   const activeRemixDraft = isRemixMode ? remixSession.draft : null;
-  const isVisible = shouldShowFloatingActionBar(selection, isDragging, editMode, isRemixMode);
+  const quickEditMode = isRemixMode ? null : remixSession.quickEditMode;
+  const isQuickEditMode = quickEditMode !== null;
+  const isVisible = shouldShowFloatingActionBar(
+    selection,
+    isDragging,
+    editMode,
+    isRemixMode || isQuickEditMode,
+  );
   const quoteMoodboardId =
     currentModel.id === "nano-banana-2.1" && !isVideo && !isRemixMode ? activeMoodboardId : null;
   const quoteMoodboard = useMoodboardDetail(quoteMoodboardId);
@@ -293,6 +302,23 @@ export function FloatingActionBar({
   const barRef = useRef<HTMLDivElement>(null);
   const normalStateRef = useRef<FloatingActionBarSnapshot | null>(null);
   const wasRemixModeRef = useRef(false);
+  const hydratedQuickEditKeyRef = useRef(0);
+  const quickEditDraftRef = useRef(remixSession.draft);
+  quickEditDraftRef.current = remixSession.draft;
+  const promptRef = useRef(prompt);
+  promptRef.current = prompt;
+
+  // Quick edit / Motion: switch media mode, hydrate a task recipe when the image has one, and
+  // refocus the prompt. The selected image is already attached by the selection reference row.
+  const quickEditRequestKey = remixSession.quickEditRequestKey;
+  useEffect(() => {
+    if (!quickEditMode || quickEditRequestKey === hydratedQuickEditKeyRef.current) return;
+    hydratedQuickEditKeyRef.current = quickEditRequestKey;
+    const draft = quickEditDraftRef.current;
+    setParams((current) => createCanvasQuickEditParams(current, quickEditMode, draft));
+    setPrompt(getCanvasQuickEditPrompt(promptRef.current, quickEditMode, draft));
+    setShowSettings(false);
+  }, [quickEditMode, quickEditRequestKey]);
 
   useEffect(() => {
     if (!isVisible) return;
@@ -650,10 +676,14 @@ export function FloatingActionBar({
         isRemixMode={isRemixMode}
         remixReferenceCount={inheritedRefImages.length}
         onExitRemix={remixSession.exit}
+        quickEditMode={quickEditMode}
+        onExitQuickEdit={remixSession.exit}
         promptFocusRequestKey={
           selection.type === "single-placeholder" && selection.meta?.source === "draft"
             ? selection.shapeId
-            : getCanvasRemixPromptFocusKey(isRemixMode, remixSession.focusRequestKey)
+            : isQuickEditMode
+              ? `quick-edit:${quickEditRequestKey}`
+              : getCanvasRemixPromptFocusKey(isRemixMode, remixSession.focusRequestKey)
         }
       />
     </div>
