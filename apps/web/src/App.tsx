@@ -109,6 +109,9 @@ const EditTextLabPage = areDevLabsEnabled
 const PdpBoardLabPage = areDevLabsEnabled
   ? lazy(() => import("./pages/dev/pdp-board-lab").then((m) => ({ default: m.PdpBoardLabPage })))
   : null;
+const HomeDemoLabPage = areDevLabsEnabled
+  ? lazy(() => import("./pages/dev/home-demo-lab").then((m) => ({ default: m.HomeDemoLabPage })))
+  : null;
 
 function ExternalRedirect({ to }: { to: string }) {
   useEffect(() => {
@@ -188,6 +191,7 @@ const routeElements = {
   layerAgentLab: LayerAgentLabPage ? loadingPage(<LayerAgentLabPage />) : null,
   editTextLab: EditTextLabPage ? loadingPage(<EditTextLabPage />) : null,
   pdpBoardLab: PdpBoardLabPage ? loadingPage(<PdpBoardLabPage />) : null,
+  homeDemoLab: HomeDemoLabPage ? loadingPage(<HomeDemoLabPage />) : null,
   canvasLayout: <CanvasLayout />,
   canvasNew: loadingPage(<CanvasNewPage />),
   flowNew: loadingPage(<NodeFlowNewPage />),

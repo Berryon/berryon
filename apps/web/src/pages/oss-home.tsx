@@ -13,6 +13,7 @@ import { PublicFooter } from "@/components/layout/public-footer";
 import { PublicHeader } from "@/components/layout/public-header";
 import { getLocalizedPublicPath, getPublicLocale } from "@/lib/public-locale";
 import { createPublicPageMeta } from "@/lib/public-page-meta";
+import { HomeDemo } from "../../marketing/components/marketing/home-demo/HomeDemo";
 
 // Standalone OSS homepage. It deliberately imports nothing from `pages/public/`, which is
 // excluded from the OSS export.
@@ -36,7 +37,8 @@ interface OssHomeCopy {
   seoTitle: string;
   seoDescription: string;
   badge: string;
-  title: string;
+  /** Rendered as two lines; the second is set in italic. */
+  title: readonly [string, string];
   lead: readonly LeadSegment[];
   openCanvas: string;
   comparePricing: string;
@@ -47,6 +49,9 @@ interface OssHomeCopy {
   quickstartBody: string;
   quickstartLines: readonly string[];
   quickstartCta: string;
+  demoLabel: string;
+  /** Text alternative for the scripted product demo, which is hidden from assistive tech. */
+  demoDescription: string;
 }
 
 const ossHomeCopy: Record<OssLocale, OssHomeCopy> = {
@@ -55,19 +60,20 @@ const ossHomeCopy: Record<OssLocale, OssHomeCopy> = {
     seoDescription:
       "Berryon is an AGPL-3.0 open-source alternative to Lovart + Libtv: an infinite AI canvas, a multi-turn design agent, and NodeFlow pipelines you can self-host with Docker using your own APIMart or fal.ai key.",
     badge: "AGPL-3.0 Open Source · Self-Host Ready",
-    title: "Your AI design canvas, running on your own server.",
+    title: ["The open-source", "Lovart alternative"],
     lead: [
-      { text: "The " },
-      { text: "Open-Source", highlight: true },
-      { text: " " },
-      { text: "Alternative to Lovart + Libtv", highlight: true },
-      { text: ". " },
-      { text: "Bring Your Own Key: APIMart or fal.ai · $0 Platform Fee", highlight: true },
-      { text: ". Your data and keys stay with you." },
+      { text: "Brief the Agent once. The whole launch kit lands on one canvas. " },
+      { text: "Self-host it with Docker", highlight: true },
+      { text: " and " },
+      { text: "bring your own APIMart or fal.ai key", highlight: true },
+      { text: ", with no platform fee." },
     ],
     openCanvas: "Open Canvas",
     comparePricing: "Compare Pricing",
     starOnGithub: "Star on GitHub",
+    demoLabel: "Product demo",
+    demoDescription:
+      "A MONO Air headphone launch in Berryon: the Agent compares three image models, builds lookbook shots and a desk scene, splits the scene into layers and turns the key visual into a launch film, all on one canvas.",
     capabilitiesTitle: "What the open-source build includes",
     capabilities: [
       {
@@ -106,19 +112,20 @@ const ossHomeCopy: Record<OssLocale, OssHomeCopy> = {
     seoDescription:
       "Berryon 是 AGPL-3.0 开源的 Lovart + Libtv 替代方案：无限 AI 画布、多轮设计 Agent 与 NodeFlow 可视化流水线，用你自己的 APIMart 或 fal.ai 密钥，通过 Docker 自托管。",
     badge: "AGPL-3.0 开源 · 支持自托管",
-    title: "把 AI 设计画布，跑在你自己的服务器上。",
+    title: ["开源版", "Lovart"],
     lead: [
-      { text: "" },
-      { text: "开源", highlight: true },
-      { text: "的 " },
-      { text: "Lovart + Libtv 替代方案", highlight: true },
-      { text: "。" },
-      { text: "自带密钥（BYOK）：APIMart 或 fal.ai · 平台零加价", highlight: true },
-      { text: "，数据与密钥都留在你手里。" },
+      { text: "跟 Agent 说一次需求，整套上新物料落在同一张画布上。" },
+      { text: "用 Docker 自部署", highlight: true },
+      { text: "，" },
+      { text: "接你自己的 APIMart 或 fal.ai Key", highlight: true },
+      { text: "，平台不加价。" },
     ],
     openCanvas: "打开画布",
     comparePricing: "价格对比",
     starOnGithub: "在 GitHub 点 Star",
+    demoLabel: "产品演示",
+    demoDescription:
+      "在 Berryon 里做一次 MONO Air 耳机上新：Agent 用三个图像模型对比主视觉，铺开 lookbook 和桌面场景，把场景拆成图层，再把主视觉做成发布短片，全部在同一张画布上。",
     capabilitiesTitle: "开源版包含的功能",
     capabilities: [
       {
@@ -213,8 +220,9 @@ export default function OssHomePage() {
             <GithubLogo aria-hidden className="size-3.5" weight="fill" />
             {copy.badge}
           </p>
-          <h1 className="mt-6 text-balance font-serif text-4xl leading-[1.1] sm:text-5xl md:text-[3.5rem]">
-            {copy.title}
+          <h1 className="mt-6 text-balance font-serif text-5xl leading-[1.05] sm:text-6xl md:text-[4.5rem]">
+            <span className="block">{copy.title[0]}</span>
+            <em className="block">{copy.title[1]}</em>
           </h1>
           <p
             className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-8 text-muted-foreground md:text-lg"
@@ -260,6 +268,14 @@ export default function OssHomePage() {
               {copy.starOnGithub}
             </a>
           </div>
+        </section>
+
+        <section
+          aria-label={copy.demoLabel}
+          className="mx-auto w-full max-w-6xl px-4 pb-20 md:px-6"
+        >
+          <HomeDemo locale={locale} />
+          <p className="sr-only">{copy.demoDescription}</p>
         </section>
 
         <section
