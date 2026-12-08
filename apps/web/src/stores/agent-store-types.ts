@@ -22,6 +22,7 @@ import type {
   VideoResolution,
 } from "@repo/shared";
 import type { Editor } from "tldraw";
+import type { AgentPanelSide } from "./agent-panel-layout";
 import type { MediaMode } from "./ai-store-constants";
 
 export type MessageSegment = AgentMessageSegment;
@@ -61,6 +62,8 @@ export interface AgentState {
   isOpen: boolean;
   isWorking: boolean;
   agentPanelWidth: number;
+  agentPanelSide: AgentPanelSide;
+  isMaximized: boolean;
   chatHistory: ChatMessage[];
   composerDraft: string;
   selectedSkillId: string | null;
@@ -141,6 +144,10 @@ export interface AgentState {
   openPanel: () => void;
   closePanel: () => void;
   setAgentPanelWidth: (width: number) => void;
+  setAgentPanelSide: (side: AgentPanelSide) => void;
+  toggleAgentPanelSide: () => void;
+  setMaximized: (maximized: boolean) => void;
+  toggleMaximized: () => void;
   setComposerDraft: (draft: string) => void;
   setSelectedSkillId: (skillId: string | null) => void;
   requestComposerSkill: (skill: { skillId: string; title: string } | null) => void;

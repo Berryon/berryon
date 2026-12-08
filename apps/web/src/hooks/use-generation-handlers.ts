@@ -9,6 +9,7 @@ import {
   shouldRestoreCanvasRemixPrompt,
 } from "@/components/canvas/canvas-remix";
 import {
+  DEFAULT_INPAINT_REMOVAL_PROMPT,
   getSelectedImageIds,
   getSelectedImageUrls,
 } from "@/components/canvas/floating-action-bar-utils";
@@ -485,10 +486,11 @@ export function useGenerationHandlers({
 
   const handleInpaintAsync = async () => {
     if (isSessionPending || !userId) return;
-    if (!prompt.trim() || !inpaintTarget || isInpainting || inpaintSubmittingRef.current) return;
+    if (!inpaintTarget || isInpainting || inpaintSubmittingRef.current) return;
     inpaintSubmittingRef.current = true;
 
-    const currentPrompt = prompt.trim();
+    // 1-click Eraser: a painted mask alone is enough, so an empty prompt means "remove it".
+    const currentPrompt = prompt.trim() || DEFAULT_INPAINT_REMOVAL_PROMPT;
 
     try {
       const exportMask = (window as unknown as { __exportInpaintMask?: () => Promise<Blob | null> })

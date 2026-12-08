@@ -15,8 +15,13 @@ import {
 } from "@/stores/ai-store-constants";
 import {
   clampImageParamsForModel,
+  computeSideCardPosition,
+  DEFAULT_INPAINT_REMOVAL_PROMPT,
   deriveInitialParams,
   getSelectionKey,
+  getToolbarSafeViewport,
+  QUICK_EDIT_CHIP_KEYS,
+  shouldShowFloatingActionBar,
 } from "./floating-action-bar-utils";
 
 // Typed constructors keep scenarios readable while keeping the union tight.
@@ -481,6 +486,67 @@ test("clampImageParamsForModel: non-gpt model returns undefined quality", () => 
     quality: "high",
   });
   assert.equal(clamped.quality, undefined);
+});
+
+test("shouldShowFloatingActionBar keeps a bare image selection clean until quick edit or inpaint", () => {
+  const image = makeSingleImage("shape:a", { source: "uploaded" } as ImageMeta);
+  assert.equal(shouldShowFloatingActionBar(image, false, "normal", false), false);
+  assert.equal(shouldShowFloatingActionBar(image, false, "normal", true), true);
+  assert.equal(shouldShowFloatingActionBar(image, true, "normal", true), false);
+  assert.equal(shouldShowFloatingActionBar(image, false, "inpaint", false), true);
+  assert.equal(
+    shouldShowFloatingActionBar(makeMultiImage(["a", "b"]), false, "normal", true),
+    false,
+  );
+});
+
+test("quick edit exposes three prompt chips and a non-empty default removal prompt", () => {
+  assert.equal(QUICK_EDIT_CHIP_KEYS.length, 3);
+  assert.equal(new Set(QUICK_EDIT_CHIP_KEYS).size, 3);
+  assert.match(DEFAULT_INPAINT_REMOVAL_PROMPT, /remove the masked object/i);
+});
+
+test("getToolbarSafeViewport subtracts docked agent panel and drawers on the right sides", () => {
+  const canvas = { x: 0, y: 0, w: 1600, h: 900 };
+  const base = {
+    agentOpen: true,
+    agentWidth: 400,
+    agentSide: "left" as const,
+    leftDrawerWidth: 320,
+    rightDrawerWidth: 280,
+  };
+  assert.deepEqual(getToolbarSafeViewport(canvas, base), { x: 720, y: 0, w: 600, h: 900 });
+  assert.deepEqual(getToolbarSafeViewport(canvas, { ...base, agentSide: "right" }), {
+    x: 320,
+    y: 0,
+    w: 600,
+    h: 900,
+  });
+  assert.deepEqual(
+    getToolbarSafeViewport(canvas, { ...base, agentOpen: false, leftDrawerWidth: 0 }),
+    { x: 0, y: 0, w: 1320, h: 900 },
+  );
+});
+
+test("computeSideCardPosition prefers the right, flips left, then sits inside the image", () => {
+  const viewport = { x: 0, y: 0, w: 1000, h: 800 };
+  const card = { width: 300, height: 200 };
+  assert.deepEqual(
+    computeSideCardPosition({ left: 100, top: 100, right: 300, bottom: 400 }, card, viewport),
+    { left: 316, top: 100 },
+  );
+  assert.deepEqual(
+    computeSideCardPosition({ left: 600, top: 100, right: 900, bottom: 400 }, card, viewport),
+    { left: 284, top: 100 },
+  );
+  // Neither side fits: card sits inside the image's right edge and stays on screen.
+  const tight = computeSideCardPosition(
+    { left: 20, top: 700, right: 990, bottom: 790 },
+    card,
+    viewport,
+  );
+  assert.equal(tight.left, 674);
+  assert.equal(tight.top, 592);
 });
 
 // gpt-image-2 tests live in floating-action-bar-utils.gpt2.test.ts (file-line limit split).

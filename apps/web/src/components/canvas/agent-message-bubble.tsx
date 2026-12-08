@@ -3,6 +3,7 @@ import {
   CaretRightIcon,
   CheckCircleIcon,
   CopyIcon,
+  CrosshairIcon,
   DownloadSimpleIcon,
   ImageIcon,
   PuzzlePieceIcon,
@@ -31,7 +32,7 @@ import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
 import { getAgentActionFailureCta } from "./agent-action-failure";
-import { getToolLabel } from "./agent-event-cards";
+import { getToolLabel, locateMediaOnCanvas } from "./agent-event-cards";
 import { AgentGenerationLimitNotice } from "./agent-generation-limit-notice";
 import {
   getAgentTaskFallbackAspectRatio,
@@ -438,6 +439,7 @@ export function resolveGenerationTaskSegmentError(
 
 function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskSegment }) {
   const { t } = useTranslation("canvas");
+  const editor = useAgentStore((state) => state.editorRef);
   const [previewMediaId, setPreviewMediaId] = useState<string | null>(null);
   const isVideo = task.mediaType === "video";
   const isSubmittingRetry = useGenerationTaskStore((state) =>
@@ -566,6 +568,29 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
                 />
               )}
               <div className="absolute right-1.5 top-1.5 z-10 flex gap-1 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                {editor ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="icon"
+                    title={t("shortcutsMenus.locateOnCanvas")}
+                    aria-label={t("shortcutsMenus.locateOnCanvas")}
+                    className="h-8 w-8 rounded-lg border border-border/70 bg-background/85 text-foreground shadow-md backdrop-blur-sm hover:bg-accent"
+                    onClick={() => {
+                      const found = locateMediaOnCanvas(editor, {
+                        url: result.url,
+                        taskId: task.taskId,
+                        mediaId: result.mediaId,
+                        outputIndex: index,
+                      });
+                      if (!found) {
+                        toast.info(t("shortcutsMenus.locateNotFound"));
+                      }
+                    }}
+                  >
+                    <CrosshairIcon className="h-4 w-4" />
+                  </Button>
+                ) : null}
                 <Button
                   type="button"
                   variant="secondary"

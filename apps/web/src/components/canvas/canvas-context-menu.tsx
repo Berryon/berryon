@@ -6,6 +6,7 @@ import {
   VideoCameraIcon,
 } from "@phosphor-icons/react";
 import { useLayoutEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
   DefaultContextMenu,
@@ -25,8 +26,18 @@ import {
   useEditor,
   useValue,
 } from "tldraw";
+import { useSaveFromCanvas } from "@/hooks/use-assets";
+import {
+  flipSelectedImageShapes,
+  mergeSelectedShapes,
+  toggleSelectedLayersHidden,
+  toggleSelectedLayersLocked,
+} from "@/hooks/use-keyboard-shortcuts";
 import { i18n } from "@/i18n";
 import { exportCanvasImage } from "@/lib/canvas-artwork-export";
+import { applyAutoLayoutToSelectedShapes } from "@/lib/canvas-auto-layout";
+import { duplicateShapesWithOffset } from "@/lib/canvas-duplicate";
+import { requestComposerReference } from "@/lib/canvas-events";
 import {
   activateCanvasTextTool,
   editableSiblings,
@@ -38,8 +49,11 @@ import type { ImageMeta } from "@/lib/image-assets";
 import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import { STICKY_NOTE_SHAPE_TYPE } from "@/lib/shapes/sticky-note/sticky-note-types";
 import { STORYBOARD_TABLE_TYPE } from "@/lib/shapes/storyboard-table/storyboard-table-types";
+import { useAgentStore } from "@/stores/use-agent-store";
+import { useAIStore } from "@/stores/use-ai-store";
 import { useCanvasRailStore } from "@/stores/use-canvas-rail-store";
 import { createDraftMediaCard, openCanvasUploadPicker } from "./canvas-media-card";
+import { getCanvasReferenceImage } from "./chat-composer-references";
 
 type ContextTargetKind =
   | "canvas"
@@ -206,6 +220,7 @@ function LayerMenu() {
         <TldrawUiMenuItem
           id="berryon-layer-front"
           label={i18n.t(inGroup ? "canvas:layers.frontInGroup" : "canvas:contextMenu.bringToFront")}
+          kbd="]"
           disabled={!hasSelection}
           onSelect={() => {
             reorderLayers(editor, "front", selectedShapeIds);
@@ -214,6 +229,7 @@ function LayerMenu() {
         <TldrawUiMenuItem
           id="berryon-layer-forward"
           label={i18n.t("canvas:contextMenu.bringForward")}
+          kbd="$]"
           disabled={!hasSelection}
           onSelect={() => {
             reorderLayers(editor, "forward", selectedShapeIds);
@@ -222,6 +238,7 @@ function LayerMenu() {
         <TldrawUiMenuItem
           id="berryon-layer-backward"
           label={i18n.t("canvas:contextMenu.sendBackward")}
+          kbd="$["
           disabled={!hasSelection}
           onSelect={() => {
             reorderLayers(editor, "backward", selectedShapeIds);
@@ -230,6 +247,7 @@ function LayerMenu() {
         <TldrawUiMenuItem
           id="berryon-layer-back"
           label={i18n.t(inGroup ? "canvas:layers.backInGroup" : "canvas:contextMenu.sendToBack")}
+          kbd="["
           disabled={!hasSelection}
           onSelect={() => {
             reorderLayers(editor, "back", selectedShapeIds);
@@ -242,6 +260,9 @@ function LayerMenu() {
 
 function BerryonContextMenuContent() {
   const editor = useEditor();
+  const { t } = useTranslation("canvas");
+  const saveFromCanvas = useSaveFromCanvas();
+  const projectId = useAIStore((s) => s.projectId);
   const selectToolActive = useValue(
     "berryon-context-menu-select-tool",
     () => editor.getCurrentToolId() === "select",
@@ -253,6 +274,13 @@ function BerryonContextMenuContent() {
     setReady(true);
   }, [editor]);
   const target = useValue("berryon-context-target", () => getContextTarget(editor), [editor]);
+  const selectedShapes = useValue(
+    "berryon-context-selected-shapes",
+    () => editor.getSelectedShapes(),
+    [editor],
+  );
+  const isReadonly = useValue("berryon-context-readonly", () => editor.getIsReadonly(), [editor]);
+
   if (!ready) return null;
   if (!selectToolActive) return null;
 
@@ -317,43 +345,140 @@ function BerryonContextMenuContent() {
     );
   }
 
-  if (target.kind === "image" || target.kind === "video") {
-    return (
-      <>
-        <TldrawUiMenuGroup id="berryon-shape-export">
-          <ExportMenuItem shape={target.shape} />
-          <TldrawUiMenuActionItem actionId="copy" />
-          <LayerMenu />
-        </TldrawUiMenuGroup>
-        <TldrawUiMenuGroup id="berryon-shape-group">
-          <GroupMenuItem />
-          <UngroupMenuItem />
-        </TldrawUiMenuGroup>
-        <TldrawUiMenuGroup id="berryon-shape-snap">
-          <ToggleSnapModeItem />
-        </TldrawUiMenuGroup>
-        <TldrawUiMenuGroup id="berryon-shape-delete">
-          <TldrawUiMenuActionItem actionId="delete" />
-        </TldrawUiMenuGroup>
-      </>
+  const selectedShapeIds = selectedShapes.map((shape) => shape.id);
+  const hasUnlockedSelection =
+    !isReadonly && selectedShapes.some((shape) => !editor.isShapeOrAncestorLocked(shape));
+  const canAddToChat = Boolean(target.shape && getCanvasReferenceImage(editor, target.shape.id));
+  const targetMeta = target.shape?.meta as Partial<ImageMeta> | undefined;
+  const saveableImageId =
+    target.shape?.type === "image" && typeof targetMeta?.imageId === "string"
+      ? targetMeta.imageId
+      : null;
+  const canAutoLayout = !isReadonly && selectedShapes.length >= 2;
+  const canMerge = !isReadonly && Boolean(projectId) && selectedShapes.length >= 2;
+  const allHidden =
+    selectedShapes.length > 0 && selectedShapes.every((shape) => shape.opacity === 0);
+  const allLocked = selectedShapes.length > 0 && selectedShapes.every((shape) => shape.isLocked);
+  const canFlipImages =
+    !isReadonly &&
+    selectedShapes.some(
+      (shape) => shape.type === "image" && !editor.isShapeOrAncestorLocked(shape),
     );
-  }
+
+  const handleAddToChat = () => {
+    if (!target.shape) return;
+    const shapeId = target.shape.id;
+    const wasOpen = useAgentStore.getState().isOpen;
+    useAgentStore.getState().openPanel();
+    if (wasOpen) {
+      requestComposerReference(shapeId);
+    } else {
+      window.setTimeout(() => requestComposerReference(shapeId), 50);
+    }
+  };
 
   return (
     <>
-      <TldrawUiMenuGroup id="berryon-generic-shape">
-        <TldrawUiMenuActionItem actionId="copy" />
-        <LayerMenu />
+      <TldrawUiMenuGroup id="berryon-shape-actions">
+        {target.kind === "image" || target.kind === "video" ? (
+          <ExportMenuItem shape={target.shape} />
+        ) : null}
+        <TldrawUiMenuItem
+          id="berryon-add-to-chat"
+          label={t("shortcutsMenus.addToChat")}
+          disabled={!canAddToChat}
+          readonlyOk
+          onSelect={handleAddToChat}
+        />
+        <TldrawUiMenuItem
+          id="berryon-save-to-assets"
+          label={t("shortcutsMenus.saveToAssets")}
+          disabled={!saveableImageId || saveFromCanvas.isPending}
+          readonlyOk
+          onSelect={() => {
+            if (!saveableImageId) return;
+            saveFromCanvas.mutate({
+              aiImageId: saveableImageId,
+              title: targetMeta?.name?.trim() || undefined,
+            });
+          }}
+        />
       </TldrawUiMenuGroup>
-      <TldrawUiMenuGroup id="berryon-generic-group">
+
+      <TldrawUiMenuGroup id="berryon-shape-clipboard">
+        <TldrawUiMenuActionItem actionId="cut" disabled={!hasUnlockedSelection} />
+        <TldrawUiMenuActionItem actionId="copy" />
+        <PasteMenuItem />
+        <TldrawUiMenuItem
+          id="berryon-duplicate"
+          label={t("shortcutsMenus.duplicate")}
+          kbd="$d"
+          disabled={!hasUnlockedSelection}
+          onSelect={() => duplicateShapesWithOffset(editor, selectedShapeIds)}
+        />
+      </TldrawUiMenuGroup>
+
+      <TldrawUiMenuGroup id="berryon-shape-layer">
+        <LayerMenu />
         <GroupMenuItem />
         <UngroupMenuItem />
+        <TldrawUiMenuItem
+          id="berryon-auto-layout"
+          label={t("shortcutsMenus.autoLayout")}
+          kbd="!a"
+          disabled={!canAutoLayout}
+          onSelect={() => {
+            applyAutoLayoutToSelectedShapes(editor);
+          }}
+        />
+        <TldrawUiMenuItem
+          id="berryon-merge-layers"
+          label={t("shortcutsMenus.mergeLayers")}
+          kbd="$e"
+          disabled={!canMerge}
+          onSelect={() => {
+            mergeSelectedShapes(editor);
+          }}
+        />
       </TldrawUiMenuGroup>
-      <TldrawUiMenuGroup id="berryon-generic-snap">
+
+      <TldrawUiMenuGroup id="berryon-shape-transform">
+        <TldrawUiMenuItem
+          id="berryon-toggle-visibility"
+          label={t(allHidden ? "shortcutsMenus.showLayer" : "shortcutsMenus.hideLayer")}
+          kbd="$!h"
+          disabled={selectedShapeIds.length === 0 || isReadonly}
+          onSelect={() => toggleSelectedLayersHidden(editor)}
+        />
+        <TldrawUiMenuItem
+          id="berryon-toggle-lock"
+          label={t(allLocked ? "shortcutsMenus.unlockLayer" : "shortcutsMenus.lockLayer")}
+          kbd="$!l"
+          disabled={selectedShapeIds.length === 0 || isReadonly}
+          onSelect={() => toggleSelectedLayersLocked(editor)}
+        />
+        <TldrawUiMenuItem
+          id="berryon-flip-horizontal"
+          label={t("shortcutsMenus.flipHorizontal")}
+          kbd="!h"
+          disabled={!canFlipImages}
+          onSelect={() => flipSelectedImageShapes(editor, "flipX")}
+        />
+        <TldrawUiMenuItem
+          id="berryon-flip-vertical"
+          label={t("shortcutsMenus.flipVertical")}
+          kbd="!v"
+          disabled={!canFlipImages}
+          onSelect={() => flipSelectedImageShapes(editor, "flipY")}
+        />
+      </TldrawUiMenuGroup>
+
+      <TldrawUiMenuGroup id="berryon-shape-snap">
         <ToggleSnapModeItem />
       </TldrawUiMenuGroup>
-      <TldrawUiMenuGroup id="berryon-generic-delete">
-        <TldrawUiMenuActionItem actionId="delete" />
+
+      <TldrawUiMenuGroup id="berryon-shape-delete">
+        <TldrawUiMenuActionItem actionId="delete" disabled={!hasUnlockedSelection} />
       </TldrawUiMenuGroup>
     </>
   );

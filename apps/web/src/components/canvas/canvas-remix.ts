@@ -14,7 +14,11 @@ import {
 } from "@repo/shared";
 import type { SelectionState } from "@/hooks/use-selection-state";
 import { readGenerationBinding } from "@/lib/generation-binding";
-import { DEFAULT_MIDJOURNEY_OPTIONS, type GenerationParams } from "@/lib/generation-params";
+import {
+  clampVideoInputModeForModel,
+  DEFAULT_MIDJOURNEY_OPTIONS,
+  type GenerationParams,
+} from "@/lib/generation-params";
 import { IMAGE_MODELS } from "@/stores/ai-store-constants";
 import type { GenerationTaskStoreUpdate } from "@/stores/generation-task-store-utils";
 import { getSelectedImageUrls } from "./floating-action-bar-utils";
@@ -272,6 +276,49 @@ export function createCanvasRemixReferenceImages(draft: CanvasRemixDraft): RefIm
     src,
     locked: true,
   }));
+}
+
+export type CanvasQuickEditMode = "image" | "video";
+
+/** Quick edit / Motion work on every settled single image, whether or not it has a task recipe. */
+export function isCanvasQuickEditEligible(selection: SelectionState): boolean {
+  if (selection.type !== "single-image") return false;
+  const source = selection.image.meta?.source;
+  return (
+    source !== "uploading" &&
+    source !== "generating" &&
+    source !== "decomposing" &&
+    source !== "draft"
+  );
+}
+
+/**
+ * Params the bar switches to when Quick edit (`image`) or Motion (`video`) opens.
+ * Images with a recipe inherit its settings; everything else keeps the bar's own params.
+ */
+export function createCanvasQuickEditParams(
+  current: GenerationParams,
+  mode: CanvasQuickEditMode,
+  draft?: CanvasRemixDraft | null,
+): GenerationParams {
+  if (mode === "video") {
+    return {
+      ...current,
+      mediaMode: "video",
+      videoInputMode: clampVideoInputModeForModel(current.currentVideoModel, "first-frame"),
+    };
+  }
+  return draft ? createCanvasRemixParams(current, draft) : { ...current, mediaMode: "image" };
+}
+
+/** Recipe prompt hydrates an empty bar; anything the user already typed wins. */
+export function getCanvasQuickEditPrompt(
+  currentPrompt: string,
+  mode: CanvasQuickEditMode,
+  draft?: CanvasRemixDraft | null,
+): string {
+  if (mode === "video" || !draft || currentPrompt.trim()) return currentPrompt;
+  return draft.prompt;
 }
 
 export function getCanvasRemixPromptFocusKey(

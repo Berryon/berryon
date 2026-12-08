@@ -1,65 +1,78 @@
 import {
-  ArrowFatDownIcon,
-  ArrowFatLeftIcon,
-  ArrowFatRightIcon,
-  ArrowFatUpIcon,
-  CheckSquareIcon,
+  BoundingBoxIcon,
+  CaretDownIcon,
+  ChatCircleIcon,
   CircleIcon,
-  CloudIcon,
-  DiamondIcon,
+  CursorIcon,
   EraserIcon,
   FrameCornersIcon,
-  HeartIcon,
-  HexagonIcon,
-  ImagesIcon,
+  HandIcon,
+  ImageIcon,
+  LassoIcon,
   LineSegmentIcon,
-  ListChecksIcon,
-  NoteIcon,
-  OctagonIcon,
-  ParallelogramIcon,
   PencilSimpleIcon,
-  PentagonIcon,
-  PlusIcon,
+  type Icon as PhosphorIcon,
+  PushPinIcon,
   ShapesIcon,
   SquareIcon,
-  StackSimpleIcon,
   StarIcon,
   TextTIcon,
   TriangleIcon,
   VectorThreeIcon,
-  XSquareIcon,
 } from "@phosphor-icons/react";
-import type { ComponentProps, ComponentType } from "react";
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  DefaultColorStyle,
   DefaultSizeStyle,
+  type Editor,
   GeoShapeGeoStyle,
+  getDefaultColorTheme,
+  type TLDefaultColorStyle,
   type TLDefaultSizeStyle,
   type TLGeoShapeGeoStyle,
   useEditor,
   useValue,
 } from "tldraw";
-import { useShallow } from "zustand/react/shallow";
-import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { activateCanvasTextTool } from "@/lib/canvas-layer-actions";
 import { createSketchBoard } from "@/lib/sketch-board";
 import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
-import { useAssetStore } from "@/stores/use-asset-store";
-import { type CanvasRailPanel, useCanvasRailStore } from "@/stores/use-canvas-rail-store";
-import {
-  selectActiveGenerationCount,
-  selectGenerationTasks,
-  useGenerationTaskStore,
-} from "@/stores/use-generation-task-store";
+import { type CommentMarkMode, useCanvasRailStore } from "@/stores/use-canvas-rail-store";
 import { CanvasAddPanel } from "./canvas-add-panel";
 import { createDraftMediaCard, openCanvasUploadPicker } from "./canvas-media-card";
-import { GenerationTaskPanel } from "./generation-task-panel";
-import { LayersPanel } from "./layers-panel/layers-panel";
-import { PanelHeader, PanelPlaceholder } from "./rail-panel-chrome";
 
-type PanelKey = CanvasRailPanel | null;
+type MenuKey = "pointer" | "sketch" | "add" | null;
+type SketchToolKey =
+  | "frame"
+  | "draw"
+  | "text"
+  | "rectangle"
+  | "line"
+  | "arrow"
+  | "ellipse"
+  | "triangle"
+  | "star";
+
+const SKETCH_TOOL_IDS = new Set(["frame", "draw", "text", "geo", "line", "arrow", "eraser"]);
+const STROKE_COLORS: TLDefaultColorStyle[] = [
+  "black",
+  "white",
+  "red",
+  "orange",
+  "yellow",
+  "green",
+  "blue",
+  "violet",
+];
+const STROKE_SIZES: Array<{ size: TLDefaultSizeStyle; key: string; dot: number }> = [
+  { size: "s", key: "widthS", dot: 4 },
+  { size: "m", key: "widthM", dot: 6 },
+  { size: "l", key: "widthL", dot: 9 },
+  { size: "xl", key: "widthXl", dot: 12 },
+];
 
 function getTextSizeForZoom(zoom: number): TLDefaultSizeStyle {
   if (zoom < 0.45) return "xl";
@@ -68,379 +81,591 @@ function getTextSizeForZoom(zoom: number): TLDefaultSizeStyle {
   return "m";
 }
 
-function RailButton({
+function BarButton({
   label,
   active,
+  className,
   children,
   ...props
-}: ComponentProps<"button"> & {
-  label: string;
-  active?: boolean;
-}) {
+}: ComponentProps<"button"> & { label: string; active?: boolean }) {
   return (
     <button
       type="button"
       aria-label={label}
+      title={label}
       {...props}
       className={cn(
-        "flex h-14 w-13 flex-col items-center justify-center gap-1 rounded-xl transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-        active
-          ? "bg-accent text-foreground"
-          : "text-muted-foreground hover:bg-accent/80 hover:text-foreground",
+        "flex h-9 items-center justify-center rounded-full text-muted-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+        active ? "bg-accent text-foreground" : "hover:bg-accent/70 hover:text-foreground",
+        className,
       )}
     >
       {children}
-      <span className="text-[10px] font-medium leading-3">{label}</span>
     </button>
   );
 }
 
-function PanelToolButton({
+function SplitSegment({
+  main,
+  chevronLabel,
+  open,
+  onOpenChange,
+  active,
+  menu,
+  menuClassName,
+}: {
+  main: ReactNode;
+  chevronLabel: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  active?: boolean;
+  menu: ReactNode;
+  menuClassName?: string;
+}) {
+  return (
+    <div className={cn("flex items-center rounded-full", active && "bg-accent")}>
+      {main}
+      <Popover open={open} onOpenChange={onOpenChange}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            aria-label={chevronLabel}
+            title={chevronLabel}
+            className={cn(
+              "-ml-1 flex h-9 w-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+              open && "text-foreground",
+            )}
+          >
+            <CaretDownIcon className="h-3 w-3" weight="bold" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          side="top"
+          align="center"
+          sideOffset={12}
+          collisionPadding={8}
+          className={cn(
+            "z-270 rounded-[14px] border-border/80 bg-popover/95 p-1.5 shadow-xl backdrop-blur-xl",
+            menuClassName,
+          )}
+        >
+          {menu}
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
+
+function MenuRow({
   icon: Icon,
-  title,
+  label,
+  shortcut,
+  active,
   onClick,
 }: {
-  icon: ComponentType<{ className?: string }>;
-  title: string;
+  icon: PhosphorIcon;
+  label: string;
+  shortcut?: string;
+  active?: boolean;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
-      title={title}
-      aria-label={title}
+      role="menuitemradio"
+      aria-checked={active}
       onClick={onClick}
-      className="group relative flex h-12 items-center justify-center rounded-[10px] bg-muted/35 px-2 transition-colors hover:bg-accent/70 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+      className={cn(
+        "flex h-8 w-full items-center gap-2.5 rounded-[8px] px-2 text-left text-[13px] transition-colors focus-visible:bg-accent/70 focus-visible:outline-hidden",
+        active ? "bg-accent text-foreground" : "text-foreground/90 hover:bg-accent/70",
+      )}
     >
-      <Icon className="h-5 w-5 text-foreground" />
-      <span className="pointer-events-none absolute left-1/2 top-full z-10 mt-2 -translate-x-1/2 whitespace-nowrap rounded-[8px] border border-border/80 bg-popover/95 px-2 py-1 text-[11px] font-medium leading-none text-foreground opacity-0 shadow-[0_10px_24px_rgba(0,0,0,0.28)] transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
-        {title}
-      </span>
+      <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {shortcut ? (
+        <kbd className="shrink-0 font-sans text-[11px] text-muted-foreground">{shortcut}</kbd>
+      ) : null}
     </button>
   );
 }
 
+function useActiveSketchTool(editor: Editor): SketchToolKey | "eraser" | null {
+  return useValue("active sketch tool", () => {
+    const tool = editor.getCurrentToolId();
+    if (tool === "geo") {
+      const geo = editor.getStyleForNextShape(GeoShapeGeoStyle);
+      if (geo === "ellipse" || geo === "triangle" || geo === "star") return geo;
+      return "rectangle";
+    }
+    if (SKETCH_TOOL_IDS.has(tool)) return tool as SketchToolKey | "eraser";
+    return null;
+  }, [editor]);
+}
+
+function StrokeSettingsPill({ editor }: { editor: Editor }) {
+  const { t } = useTranslation("canvas");
+  const color = useValue("stroke color", () => editor.getStyleForNextShape(DefaultColorStyle), [
+    editor,
+  ]);
+  const size = useValue("stroke size", () => editor.getStyleForNextShape(DefaultSizeStyle), [
+    editor,
+  ]);
+  const isEraser = useValue("eraser active", () => editor.getCurrentToolId() === "eraser", [
+    editor,
+  ]);
+  const isDarkMode = useValue("dark mode", () => editor.user.getIsDarkMode(), [editor]);
+  const theme = getDefaultColorTheme({ isDarkMode });
+
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset would bring form semantics to a toolbar pill
+    <div
+      role="group"
+      aria-label={t("workspaceDrawers.stroke.label")}
+      className="pointer-events-auto flex h-10 items-center gap-1 rounded-full border border-border/80 bg-popover/90 px-2 shadow-lg backdrop-blur-xl"
+    >
+      <div role="radiogroup" aria-label={t("workspaceDrawers.stroke.color")} className="flex">
+        {STROKE_COLORS.map((swatch) => (
+          // biome-ignore lint/a11y/useSemanticElements: compact swatch radio buttons
+          <button
+            key={swatch}
+            type="button"
+            role="radio"
+            aria-checked={color === swatch}
+            aria-label={swatch}
+            title={swatch}
+            onClick={() => {
+              editor.setStyleForNextShapes(DefaultColorStyle, swatch);
+              if (isEraser) editor.setCurrentTool("draw");
+            }}
+            className="flex h-7 w-6 items-center justify-center rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span
+              className={cn(
+                "h-4 w-4 rounded-full border border-border/60",
+                color === swatch && "ring-2 ring-foreground/70 ring-offset-1 ring-offset-popover",
+              )}
+              style={{ backgroundColor: theme[swatch].solid }}
+            />
+          </button>
+        ))}
+      </div>
+      <span aria-hidden="true" className="mx-1 h-5 w-px bg-border/70" />
+      <div role="radiogroup" aria-label={t("workspaceDrawers.stroke.width")} className="flex">
+        {STROKE_SIZES.map((option) => (
+          // biome-ignore lint/a11y/useSemanticElements: compact stroke width radio buttons
+          <button
+            key={option.size}
+            type="button"
+            role="radio"
+            aria-checked={size === option.size}
+            aria-label={t(`workspaceDrawers.stroke.${option.key}`)}
+            title={t(`workspaceDrawers.stroke.${option.key}`)}
+            onClick={() => {
+              editor.setStyleForNextShapes(DefaultSizeStyle, option.size);
+              if (isEraser) editor.setCurrentTool("draw");
+            }}
+            className={cn(
+              "flex h-7 w-7 items-center justify-center rounded-full transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+              size === option.size ? "bg-accent" : "hover:bg-accent/70",
+            )}
+          >
+            <span
+              className="rounded-full bg-foreground"
+              style={{ width: option.dot, height: option.dot }}
+            />
+          </button>
+        ))}
+      </div>
+      <span aria-hidden="true" className="mx-1 h-5 w-px bg-border/70" />
+      <BarButton
+        label={t("workspaceDrawers.stroke.pencil")}
+        active={!isEraser}
+        aria-pressed={!isEraser}
+        className="w-8"
+        onClick={() => editor.setCurrentTool("draw")}
+      >
+        <PencilSimpleIcon className="h-4 w-4" />
+      </BarButton>
+      <BarButton
+        label={t("workspaceDrawers.stroke.eraser")}
+        active={isEraser}
+        aria-pressed={isEraser}
+        className="w-8"
+        onClick={() => editor.setCurrentTool(isEraser ? "draw" : "eraser")}
+      >
+        <EraserIcon className="h-4 w-4" />
+      </BarButton>
+    </div>
+  );
+}
+
+function CommentModePill({ onAllComments }: { onAllComments: () => void }) {
+  const { t } = useTranslation("canvas");
+  const mode = useCanvasRailStore((state) => state.commentMarkMode);
+  const setMode = useCanvasRailStore((state) => state.setCommentMarkMode);
+  const modes: Array<{ key: CommentMarkMode; icon: PhosphorIcon }> = [
+    { key: "pin", icon: PushPinIcon },
+    { key: "lasso", icon: LassoIcon },
+    { key: "box", icon: BoundingBoxIcon },
+  ];
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset would bring form semantics to a toolbar pill
+    <div
+      role="group"
+      aria-label={t("workspaceDrawers.commentModes.label")}
+      className="pointer-events-auto flex h-9 items-center gap-0.5 rounded-full border border-border/80 bg-popover/90 px-1 shadow-lg backdrop-blur-xl"
+    >
+      {modes.map(({ key, icon: Icon }) => (
+        <BarButton
+          key={key}
+          label={t(`workspaceDrawers.commentModes.${key}`)}
+          active={mode === key}
+          aria-pressed={mode === key}
+          className="h-7 gap-1.5 px-2.5 text-[12px]"
+          onClick={() => setMode(key)}
+        >
+          <Icon className="h-3.5 w-3.5" />
+          <span>{t(`workspaceDrawers.commentModes.${key}`)}</span>
+        </BarButton>
+      ))}
+      <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-border/70" />
+      <BarButton
+        label={t("workspaceDrawers.commentModes.allComments")}
+        className="h-7 px-2.5 text-[12px]"
+        onClick={onAllComments}
+      >
+        {t("workspaceDrawers.commentModes.allComments")}
+      </BarButton>
+    </div>
+  );
+}
+
+/**
+ * Bottom-center creation bar: pointer modes, comment marking, sketch primitives and media
+ * generation. It centers on the canvas area left between the docked side panels.
+ */
 export function CanvasRailToolbar() {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const generationTasks = useGenerationTaskStore(useShallow(selectGenerationTasks));
-  const activeGenerationCount = useGenerationTaskStore(selectActiveGenerationCount);
   const requestedPanel = useCanvasRailStore((state) => state.requestedPanel);
   const clearPanelRequest = useCanvasRailStore((state) => state.clearRequest);
-  const [activePanel, setActivePanel] = useState<PanelKey>(null);
+  const commentToolActive = useCanvasRailStore((state) => state.commentToolActive);
+  const setCommentToolActive = useCanvasRailStore((state) => state.setCommentToolActive);
+  const setRightDrawer = useCanvasRailStore((state) => state.setRightDrawer);
+  const setLeftDrawer = useCanvasRailStore((state) => state.setLeftDrawer);
   const isAgentPanelOpen = useAgentStore((state) => state.isOpen);
-  useEffect(() => {
-    if (activePanel && window.matchMedia("(max-width: 767px)").matches)
-      useAgentStore.getState().closePanel();
-  }, [activePanel]);
-  const rootRef = useRef<HTMLDivElement | null>(null);
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const restoreFocus = useRef(true);
-  const panelId = useId();
-  const [isMobile, setIsMobile] = useState(() => window.matchMedia("(max-width: 767px)").matches);
-  useEffect(() => {
-    const media = window.matchMedia("(max-width: 767px)");
-    const update = () => setIsMobile(media.matches);
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
+  const [openMenu, setOpenMenu] = useState<MenuKey>(null);
+  const currentTool = useValue("current tool", () => editor.getCurrentToolId(), [editor]);
   const isPlacingText = useValue("placing text", () => editor.isIn("text.idle"), [editor]);
-
-  const navItems = useMemo(
-    () =>
-      [
-        { key: "add", label: t("rail.addCard"), icon: PlusIcon, groupEnd: false },
-        { key: "shapes", label: t("rail.shapes"), icon: ShapesIcon, groupEnd: true },
-        { key: "tasks", label: t("rail.tasks"), icon: ListChecksIcon, groupEnd: false },
-        { key: "layers", label: t("rail.layers"), icon: StackSimpleIcon, groupEnd: false },
-      ] satisfies Array<{
-        key: Exclude<PanelKey, null>;
-        label: string;
-        icon: ComponentType<{ className?: string }>;
-        groupEnd: boolean;
-      }>,
-    [t],
-  );
+  const activeSketchTool = useActiveSketchTool(editor);
+  const isHandMode = currentTool === "hand";
+  const showStrokePill = !commentToolActive && (currentTool === "draw" || currentTool === "eraser");
 
   useEffect(() => {
     if (!requestedPanel) return;
-    setActivePanel(requestedPanel);
+    if (requestedPanel === "add") setOpenMenu("add");
+    if (requestedPanel === "shapes") setOpenMenu("sketch");
     clearPanelRequest();
   }, [clearPanelRequest, requestedPanel]);
 
-  const dismissPanel = useCallback(() => {
-    restoreFocus.current = false;
-    setActivePanel(null);
-  }, []);
+  // Any canvas tool other than select ends comment marking, so the two never fight over clicks.
+  useEffect(() => {
+    if (commentToolActive && currentTool !== "select") setCommentToolActive(false);
+  }, [commentToolActive, currentTool, setCommentToolActive]);
 
-  const openAssets = () => {
-    dismissPanel();
-    useAssetStore.getState().openDialog();
+  const closeMenu = () => setOpenMenu(null);
+
+  const focusCanvas = () => editor.getContainer().focus();
+
+  const selectPointerTool = (tool: "select" | "hand") => {
+    setCommentToolActive(false);
+    editor.setCurrentTool(tool);
+    focusCanvas();
+    closeMenu();
   };
 
-  const openPromptForMode = (mode: "image" | "video") => {
-    createDraftMediaCard(editor, mode);
-    dismissPanel();
-  };
-
-  const handleUploadClick = () => {
-    dismissPanel();
-    openCanvasUploadPicker(editor);
+  const toggleComment = () => {
+    const next = !useCanvasRailStore.getState().commentToolActive;
+    if (next) {
+      editor.setCurrentTool("select");
+      editor.selectNone();
+    }
+    setCommentToolActive(next);
+    closeMenu();
   };
 
   const selectTextTool = () => {
+    setCommentToolActive(false);
     editor.setStyleForNextShapes(DefaultSizeStyle, getTextSizeForZoom(editor.getZoomLevel()));
     activateCanvasTextTool(editor);
-    dismissPanel();
+    closeMenu();
   };
 
-  const selectTool = (tool: Parameters<typeof editor.setCurrentTool>[0]) => {
+  const selectTool = (tool: "frame" | "draw" | "line" | "arrow") => {
+    setCommentToolActive(false);
     editor.setCurrentTool(tool);
-    editor.getContainer().focus();
-    dismissPanel();
+    focusCanvas();
+    closeMenu();
   };
 
   const selectGeoTool = (geo: TLGeoShapeGeoStyle) => {
+    setCommentToolActive(false);
     editor.run(() => {
       editor.setStyleForNextShapes(GeoShapeGeoStyle, geo);
       editor.setCurrentTool("geo");
-      editor.getContainer().focus();
     });
-    dismissPanel();
+    focusCanvas();
+    closeMenu();
   };
 
-  const drawingTools = [
-    { key: "text", icon: TextTIcon, title: t("rail.shapeTools.text"), onClick: selectTextTool },
+  const createMediaCard = (mode: "image" | "video") => {
+    setCommentToolActive(false);
+    createDraftMediaCard(editor, mode);
+    closeMenu();
+  };
+
+  const sketchTools: Array<
+    | {
+        key: SketchToolKey;
+        icon: PhosphorIcon;
+        label: string;
+        shortcut?: string;
+        onClick: () => void;
+      }
+    | "divider"
+  > = [
+    {
+      key: "frame",
+      icon: FrameCornersIcon,
+      label: t("workspaceDrawers.sketch.frame"),
+      shortcut: "F",
+      onClick: () => selectTool("frame"),
+    },
     {
       key: "draw",
       icon: PencilSimpleIcon,
-      title: t("rail.shapeTools.draw"),
+      label: t("workspaceDrawers.sketch.pencil"),
+      shortcut: "P",
       onClick: () => selectTool("draw"),
+    },
+    {
+      key: "text",
+      icon: TextTIcon,
+      label: t("workspaceDrawers.sketch.text"),
+      shortcut: "T",
+      onClick: selectTextTool,
+    },
+    "divider",
+    {
+      key: "rectangle",
+      icon: SquareIcon,
+      label: t("workspaceDrawers.sketch.rectangle"),
+      shortcut: "R",
+      onClick: () => selectGeoTool("rectangle"),
     },
     {
       key: "line",
       icon: LineSegmentIcon,
-      title: t("rail.shapeTools.line"),
+      label: t("workspaceDrawers.sketch.line"),
+      shortcut: "L",
       onClick: () => selectTool("line"),
     },
     {
       key: "arrow",
       icon: VectorThreeIcon,
-      title: t("rail.shapeTools.arrow"),
+      label: t("workspaceDrawers.sketch.arrow"),
+      shortcut: "⇧L",
       onClick: () => selectTool("arrow"),
     },
     {
-      key: "frame",
-      icon: FrameCornersIcon,
-      title: t("rail.shapeTools.frame"),
-      onClick: () => selectTool("frame"),
+      key: "ellipse",
+      icon: CircleIcon,
+      label: t("workspaceDrawers.sketch.ellipse"),
+      shortcut: "O",
+      onClick: () => selectGeoTool("ellipse"),
     },
     {
-      key: "stickyNote",
-      icon: NoteIcon,
-      title: t("rail.shapeTools.stickyNote"),
-      onClick: () => selectTool("sticky-note"),
+      key: "triangle",
+      icon: TriangleIcon,
+      label: t("workspaceDrawers.sketch.polygon"),
+      onClick: () => selectGeoTool("triangle"),
     },
     {
-      key: "eraser",
-      icon: EraserIcon,
-      title: t("rail.shapeTools.eraser"),
-      onClick: () => selectTool("eraser"),
+      key: "star",
+      icon: StarIcon,
+      label: t("workspaceDrawers.sketch.star"),
+      onClick: () => selectGeoTool("star"),
     },
   ];
-
-  const geoShapeTools: Array<{
-    key: TLGeoShapeGeoStyle;
-    icon: ComponentType<{ className?: string }>;
-    title: string;
-  }> = [
-    { key: "rectangle", icon: SquareIcon, title: t("rail.shapeTools.rectangle") },
-    { key: "ellipse", icon: CircleIcon, title: t("rail.shapeTools.ellipse") },
-    { key: "triangle", icon: TriangleIcon, title: t("rail.shapeTools.triangle") },
-    { key: "diamond", icon: DiamondIcon, title: t("rail.shapeTools.diamond") },
-    { key: "star", icon: StarIcon, title: t("rail.shapeTools.star") },
-    { key: "pentagon", icon: PentagonIcon, title: t("rail.shapeTools.pentagon") },
-    { key: "hexagon", icon: HexagonIcon, title: t("rail.shapeTools.hexagon") },
-    { key: "octagon", icon: OctagonIcon, title: t("rail.shapeTools.octagon") },
-    { key: "rhombus", icon: DiamondIcon, title: t("rail.shapeTools.rhombus") },
-    { key: "rhombus-2", icon: ParallelogramIcon, title: t("rail.shapeTools.rhombus2") },
-    { key: "oval", icon: CircleIcon, title: t("rail.shapeTools.oval") },
-    { key: "trapezoid", icon: ParallelogramIcon, title: t("rail.shapeTools.trapezoid") },
-    { key: "arrow-left", icon: ArrowFatLeftIcon, title: t("rail.shapeTools.arrowLeft") },
-    { key: "arrow-up", icon: ArrowFatUpIcon, title: t("rail.shapeTools.arrowUp") },
-    { key: "arrow-down", icon: ArrowFatDownIcon, title: t("rail.shapeTools.arrowDown") },
-    { key: "arrow-right", icon: ArrowFatRightIcon, title: t("rail.shapeTools.arrowRight") },
-    { key: "cloud", icon: CloudIcon, title: t("rail.shapeTools.cloud") },
-    { key: "x-box", icon: XSquareIcon, title: t("rail.shapeTools.xBox") },
-    { key: "check-box", icon: CheckSquareIcon, title: t("rail.shapeTools.checkBox") },
-    { key: "heart", icon: HeartIcon, title: t("rail.shapeTools.heart") },
-  ];
+  const activeSketchEntry = sketchTools.find(
+    (tool) => tool !== "divider" && tool.key === activeSketchTool,
+  );
+  const SketchIcon =
+    activeSketchTool === "eraser"
+      ? EraserIcon
+      : activeSketchEntry && activeSketchEntry !== "divider"
+        ? activeSketchEntry.icon
+        : ShapesIcon;
+  const pointerActive = !commentToolActive && (currentTool === "select" || isHandMode);
 
   return (
     <>
       {isPlacingText && (
         <div
           role="status"
-          className="pointer-events-none fixed top-24 left-1/2 z-260 -translate-x-1/2 whitespace-nowrap rounded-xl border border-border bg-popover px-4 py-2 text-sm text-foreground shadow-lg"
+          className="pointer-events-none absolute top-24 left-1/2 z-260 -translate-x-1/2 whitespace-nowrap rounded-xl border border-border bg-popover px-4 py-2 text-sm text-foreground shadow-lg"
         >
-          {t("rail.copy.textHint")}
+          {t("workspaceDrawers.toolbar.textHint")}
         </div>
       )}
-      <div
+      <nav
+        aria-label={t("workspaceDrawers.toolbar.label")}
         className={cn(
-          "pointer-events-none fixed bottom-16 left-2 z-260 flex items-center md:inset-y-0 md:bottom-0 md:left-[calc(var(--agent-dock-inset,0px)+0.5rem)]",
+          "pointer-events-none absolute bottom-3 z-200 flex -translate-x-1/2 flex-col items-center gap-2 transition-[left] duration-200 ease-out max-sm:bottom-16",
           isAgentPanelOpen && "max-md:hidden",
         )}
+        style={{
+          left: "calc((100% + var(--agent-dock-inset, 0px) + var(--left-resource-inset, 0px) - var(--right-drawer-inset, 0px) - var(--agent-right-dock-inset, 0px)) / 2)",
+        }}
       >
-        <Popover
-          open={activePanel !== null && activePanel !== "layers"}
-          onOpenChange={(open) => {
-            if (!open) setActivePanel(null);
-          }}
-        >
-          <PopoverAnchor asChild>
-            <div ref={rootRef} className="pointer-events-auto relative flex items-center gap-4">
-              <div className="flex items-center gap-1 rounded-2xl border border-border/80 bg-popover/95 p-1.5 shadow-lg md:flex-col">
-                {navItems.map(({ key, label, icon: Icon, groupEnd }) => (
-                  <div key={key} className="contents">
-                    <div className="relative">
-                      <RailButton
-                        label={label}
-                        active={activePanel === key}
-                        aria-expanded={activePanel === key}
-                        aria-controls={activePanel === key ? panelId : undefined}
-                        aria-haspopup={key === "layers" ? undefined : "dialog"}
-                        onClick={(event) => {
-                          triggerRef.current = event.currentTarget;
-                          restoreFocus.current = true;
-                          setActivePanel((prev) => (prev === key ? null : key));
-                        }}
-                      >
-                        <Icon className="h-5 w-5" />
-                      </RailButton>
-                      {key === "tasks" && activeGenerationCount > 0 && (
-                        <span className="pointer-events-none absolute top-0 right-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground">
-                          {activeGenerationCount}
-                        </span>
-                      )}
-                    </div>
-                    {groupEnd && (
-                      <>
-                        <span
-                          aria-hidden="true"
-                          className="mx-1 h-6 w-px bg-border/70 md:my-1 md:h-px md:w-6"
-                        />
-                        <RailButton label={t("rail.assets")} onClick={openAssets}>
-                          <ImagesIcon className="h-5 w-5" />
-                        </RailButton>
-                      </>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </PopoverAnchor>
-          <PopoverContent
-            id={panelId}
-            aria-label={
-              activePanel === "add"
-                ? t("rail.copy.title")
-                : navItems.find((item) => item.key === activePanel)?.label
+        {commentToolActive ? (
+          <CommentModePill
+            onAllComments={() => {
+              setRightDrawer("comments");
+            }}
+          />
+        ) : null}
+        {showStrokePill ? <StrokeSettingsPill editor={editor} /> : null}
+        <div className="pointer-events-auto flex h-11 items-center gap-1 rounded-full border border-border/80 bg-popover/90 px-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.32)] backdrop-blur-xl">
+          <SplitSegment
+            active={pointerActive}
+            open={openMenu === "pointer"}
+            onOpenChange={(open) => setOpenMenu(open ? "pointer" : null)}
+            chevronLabel={t("workspaceDrawers.toolbar.pointerModes")}
+            menuClassName="w-[200px]"
+            main={
+              <BarButton
+                label={t(
+                  isHandMode
+                    ? "workspaceDrawers.toolbar.handShortcut"
+                    : "workspaceDrawers.toolbar.selectShortcut",
+                )}
+                aria-pressed={pointerActive}
+                className="w-9"
+                onClick={() => selectPointerTool("select")}
+              >
+                {isHandMode ? (
+                  <HandIcon className="h-[18px] w-[18px]" />
+                ) : (
+                  <CursorIcon className="h-[18px] w-[18px]" />
+                )}
+              </BarButton>
             }
-            side={isMobile ? "top" : "right"}
-            align={isMobile ? "start" : "center"}
-            sideOffset={12}
-            collisionPadding={8}
-            onInteractOutside={(event) => {
-              if (event.target instanceof Node && rootRef.current?.contains(event.target)) {
-                event.preventDefault();
-              } else {
-                restoreFocus.current = false;
-              }
-            }}
-            onCloseAutoFocus={(event) => {
-              event.preventDefault();
-              if (restoreFocus.current) triggerRef.current?.focus();
-            }}
-            className="z-270 max-h-[min(640px,var(--radix-popover-content-available-height))] w-[344px] max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain rounded-2xl border-border/80 bg-popover p-3 shadow-xl"
+            menu={
+              <div role="menu" aria-label={t("workspaceDrawers.toolbar.pointerModes")}>
+                <MenuRow
+                  icon={CursorIcon}
+                  label={t("workspaceDrawers.toolbar.select")}
+                  shortcut="V"
+                  active={currentTool === "select"}
+                  onClick={() => selectPointerTool("select")}
+                />
+                <MenuRow
+                  icon={HandIcon}
+                  label={t("workspaceDrawers.toolbar.hand")}
+                  shortcut="H"
+                  active={isHandMode}
+                  onClick={() => selectPointerTool("hand")}
+                />
+              </div>
+            }
+          />
+          <BarButton
+            label={t("workspaceDrawers.toolbar.comment")}
+            active={commentToolActive}
+            aria-pressed={commentToolActive}
+            className="w-9"
+            onClick={toggleComment}
           >
-            {activePanel === "add" && (
+            <ChatCircleIcon className="h-[18px] w-[18px]" />
+          </BarButton>
+          <Popover
+            open={openMenu === "sketch"}
+            onOpenChange={(open) => setOpenMenu(open ? "sketch" : null)}
+          >
+            <PopoverTrigger asChild>
+              <BarButton
+                label={t("workspaceDrawers.toolbar.sketch")}
+                active={!commentToolActive && activeSketchTool !== null}
+                aria-haspopup="menu"
+                className="w-9"
+              >
+                <SketchIcon className="h-[18px] w-[18px]" />
+              </BarButton>
+            </PopoverTrigger>
+            <PopoverContent
+              side="top"
+              align="center"
+              sideOffset={12}
+              collisionPadding={8}
+              className="z-270 w-[208px] rounded-[14px] border-border/80 bg-popover/95 p-1.5 shadow-xl backdrop-blur-xl"
+            >
+              <div role="menu" aria-label={t("workspaceDrawers.sketch.label")}>
+                {sketchTools.map((tool, index) =>
+                  tool === "divider" ? (
+                    <hr
+                      // biome-ignore lint/suspicious/noArrayIndexKey: one static divider
+                      key={`divider-${index}`}
+                      className="mx-1 my-1 h-px border-0 bg-border/70"
+                    />
+                  ) : (
+                    <MenuRow
+                      key={tool.key}
+                      icon={tool.icon}
+                      label={tool.label}
+                      shortcut={tool.shortcut}
+                      active={activeSketchTool === tool.key}
+                      onClick={tool.onClick}
+                    />
+                  ),
+                )}
+              </div>
+            </PopoverContent>
+          </Popover>
+          <span aria-hidden="true" className="mx-0.5 h-5 w-px bg-border/70" />
+          <SplitSegment
+            open={openMenu === "add"}
+            onOpenChange={(open) => setOpenMenu(open ? "add" : null)}
+            chevronLabel={t("workspaceDrawers.toolbar.moreCreate")}
+            menuClassName="w-[284px]"
+            main={
+              <BarButton
+                label={`${t("workspaceDrawers.toolbar.imageGen")} (A)`}
+                className="gap-1.5 pr-2.5 pl-3 text-[13px] font-medium text-foreground"
+                onClick={() => createMediaCard("image")}
+              >
+                <ImageIcon className="h-[18px] w-[18px]" />
+                <span className="max-sm:hidden">{t("workspaceDrawers.toolbar.imageGen")}</span>
+              </BarButton>
+            }
+            menu={
               <CanvasAddPanel
-                onClose={() => setActivePanel(null)}
-                onImage={() => openPromptForMode("image")}
-                onVideo={() => openPromptForMode("video")}
+                onClose={closeMenu}
+                onImage={() => createMediaCard("image")}
+                onVideo={() => createMediaCard("video")}
                 onSketch={() => {
+                  setCommentToolActive(false);
                   useAgentStore.getState().closePanel();
                   createSketchBoard(editor);
-                  dismissPanel();
                 }}
                 onText={selectTextTool}
-                onUpload={handleUploadClick}
-                onAssets={openAssets}
+                onUpload={() => openCanvasUploadPicker(editor)}
+                onAssets={() => setLeftDrawer("assets")}
               />
-            )}
-            {activePanel === "tasks" ? (
-              <>
-                <PanelHeader title={t("rail.tasks")} onClose={() => setActivePanel(null)} />
-                {generationTasks.length === 0 ? (
-                  <PanelPlaceholder
-                    title={t("rail.placeholders.todo")}
-                    description={t("rail.placeholders.tasks")}
-                  />
-                ) : (
-                  <GenerationTaskPanel tasks={generationTasks} />
-                )}
-              </>
-            ) : null}
-
-            {activePanel === "shapes" ? (
-              <>
-                <PanelHeader title={t("rail.shapes")} onClose={() => setActivePanel(null)} />
-                <div className="space-y-3">
-                  <div>
-                    <div className="mb-1.5 px-1 text-[11px] font-semibold text-muted-foreground">
-                      {t("rail.shapeSections.tools")}
-                    </div>
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {drawingTools.map((tool) => (
-                        <PanelToolButton
-                          key={tool.key}
-                          icon={tool.icon}
-                          title={tool.title}
-                          onClick={tool.onClick}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="mb-1.5 px-1 text-[11px] font-semibold text-muted-foreground">
-                      {t("rail.shapeSections.shapes")}
-                    </div>
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {geoShapeTools.map((tool) => (
-                        <PanelToolButton
-                          key={tool.key}
-                          icon={tool.icon}
-                          title={tool.title}
-                          onClick={() => selectGeoTool(tool.key)}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </>
-            ) : null}
-          </PopoverContent>
-        </Popover>
-        {activePanel === "layers" && (
-          <div
-            id={panelId}
-            className="pointer-events-auto absolute bottom-20 left-0 max-h-[calc(100dvh-180px)] w-[calc(100vw-16px)] max-w-[380px] overflow-y-auto overscroll-contain rounded-xl border border-border/80 bg-popover p-3 md:fixed md:top-24 md:bottom-auto md:left-[calc(var(--agent-dock-inset,0px)+86px)] md:w-[332px]"
-          >
-            <LayersPanel onClose={dismissPanel} />
-          </div>
-        )}
-      </div>
+            }
+          />
+        </div>
+      </nav>
     </>
   );
 }

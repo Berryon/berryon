@@ -15,6 +15,7 @@ import { launcherCopy, summarizeLatestRound } from "./canvas-agent-launcher-stat
 export function CanvasAgentLauncher() {
   const { t } = useTranslation("canvas");
   const openPanel = useAgentStore((state) => state.openPanel);
+  const agentPanelSide = useAgentStore((state) => state.agentPanelSide);
   const isWorking = useAgentStore((state) => state.isWorking);
   const history = useAgentStore((state) => state.chatHistory);
   const editor = useAgentStore((state) => state.editorRef);
@@ -62,7 +63,16 @@ export function CanvasAgentLauncher() {
   return (
     <div
       data-agent-launcher={state}
-      className="pointer-events-auto fixed bottom-36 left-4 z-200 flex h-10 items-center rounded-full border border-border/70 bg-popover/85 text-foreground shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04),0_14px_34px_-14px_rgba(0,0,0,0.7)] backdrop-blur-md transition-colors hover:border-border md:bottom-3 md:left-3"
+      data-agent-launcher-side={agentPanelSide}
+      className={cn(
+        "pointer-events-auto fixed bottom-36 z-200 flex h-10 items-center rounded-full border border-border/70 bg-popover/85 text-foreground shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04),0_14px_34px_-14px_rgba(0,0,0,0.7)] backdrop-blur-md transition-[left,right,bottom,border-color] duration-200 ease-out hover:border-border",
+        agentPanelSide === "right" ? "md:bottom-15" : "md:bottom-3",
+      )}
+      style={
+        agentPanelSide === "right"
+          ? { right: "calc(var(--right-drawer-inset, 0px) + 12px)" }
+          : { left: "calc(var(--left-resource-inset, 0px) + 12px)" }
+      }
     >
       <button
         type="button"

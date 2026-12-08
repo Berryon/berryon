@@ -28,6 +28,7 @@ import type { RefImage } from "./reference-image-row";
 export interface ChatComposerEditorHandle extends ComposerPinCommands {
   clear: () => void;
   confirmPending: () => SerializedComposerDocument | null;
+  consumeSlashTrigger: () => void;
   focus: (position?: "start" | "end") => void;
   getDocument: () => SerializedComposerDocument | null;
   insertMentionTrigger: () => void;
@@ -45,6 +46,7 @@ interface ChatComposerEditorProps {
   onBlur: () => void;
   onChange: (document: SerializedComposerDocument) => void;
   onFocus: () => void;
+  onSlashTrigger?: () => void;
   onSubmit: (intent: ComposerSubmitIntent) => void;
   onCancel?: () => void;
   initialDocument?: JSONContent;
@@ -63,6 +65,7 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
       onBlur,
       onChange,
       onFocus,
+      onSlashTrigger,
       onSubmit,
       onCancel,
       initialDocument,
@@ -80,10 +83,19 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
       onBlur,
       onChange,
       onFocus,
+      onSlashTrigger,
       onSubmit,
       onCancel,
     });
-    callbacksRef.current = { getReferenceLabel, onBlur, onChange, onFocus, onSubmit, onCancel };
+    callbacksRef.current = {
+      getReferenceLabel,
+      onBlur,
+      onChange,
+      onFocus,
+      onSlashTrigger,
+      onSubmit,
+      onCancel,
+    };
     mentionItemsRef.current = mentionItems;
     const suggestionStateRef = useRef<SuggestionState>({ isOpen: false });
     const mentionExtension = useRef(
@@ -91,13 +103,17 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
         getItems: () => mentionItemsRef.current,
         suggestionState: suggestionStateRef.current,
         onSelect: ({ editor: currentEditor, item, range }) => {
+          const resolvedUrl =
+            "sourceUrl" in item && typeof item.sourceUrl === "string" && item.sourceUrl
+              ? item.sourceUrl
+              : item.thumbnailUrl;
           const attrs = buildReferenceAttrs(
             currentEditor.state.doc,
             [
               {
                 id: item.id,
-                src: item.thumbnailUrl,
-                uploadedSrc: item.thumbnailUrl,
+                src: resolvedUrl,
+                uploadedSrc: resolvedUrl,
                 name: item.name,
                 locked: false,
                 status: "ready",
@@ -172,6 +188,20 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
             ? "min-h-7 max-h-32 w-full overflow-y-auto border-none bg-transparent text-xs leading-7 text-foreground outline-hidden [&_button]:hidden"
             : "min-h-[96px] max-h-40 w-full overflow-y-auto border-none bg-transparent text-sm leading-relaxed text-foreground outline-hidden",
         },
+        handleTextInput: (view, from, _to, text) => {
+          if (
+            text === "/" &&
+            !suggestionStateRef.current.isOpen &&
+            callbacksRef.current.onSlashTrigger
+          ) {
+            const $from = view.state.doc.resolve(from);
+            const textBefore = $from.parent.textBetween(0, $from.parentOffset, undefined, "\ufffc");
+            if (textBefore.length === 0 || /\s$/.test(textBefore)) {
+              queueMicrotask(() => callbacksRef.current.onSlashTrigger?.());
+            }
+          }
+          return false;
+        },
         handleKeyDown: (_view, event) => {
           if (
             event.key === "Escape" &&
@@ -232,6 +262,23 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
           if (!editor) return null;
           confirmPendingNodes(editor);
           return serializeComposerDocument(editor.getJSON());
+        },
+        consumeSlashTrigger() {
+          if (!editor) return;
+          const { from, to } = editor.state.selection;
+          if (from !== to || from <= 0) return;
+          const $from = editor.state.selection.$from;
+          const blockStart = $from.start();
+          if (from - 1 < blockStart) return;
+          const prevChar = editor.state.doc.textBetween(from - 1, from, undefined, "\ufffc");
+          if (prevChar !== "/") return;
+          const beforeSlash =
+            from - 2 >= blockStart
+              ? editor.state.doc.textBetween(from - 2, from - 1, undefined, "\ufffc")
+              : "";
+          if (beforeSlash === "" || /\s/.test(beforeSlash)) {
+            editor.view.dispatch(editor.state.tr.delete(from - 1, from));
+          }
         },
         focus(position) {
           if (editor) focusComposerEditor(editor, position);

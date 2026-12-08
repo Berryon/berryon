@@ -209,10 +209,23 @@ test("canvas departure rerenders save once, use the latest target, and cancel st
     },
     "@/stores/use-generation-task-store": { useGenerationTaskStore: () => noop },
     "@/stores/use-agent-store": {
+      AGENT_PANEL_MAXIMIZED_MAX_WIDTH: 960,
       useAgentStore: Object.assign(
-        (select: (state: object) => unknown) => select({ isOpen: true, agentPanelWidth: 400 }),
+        (select: (state: object) => unknown) =>
+          select({
+            isOpen: true,
+            agentPanelWidth: 400,
+            agentPanelSide: "left",
+            isMaximized: false,
+          }),
         { getState: () => ({ openPanel: noop, setEditor: noop }) },
       ),
+    },
+    "@/stores/use-canvas-rail-store": {
+      LEFT_RESOURCE_DRAWER_WIDTH: 320,
+      RIGHT_DRAWER_WIDTH: 280,
+      useCanvasRailStore: (select: (state: object) => unknown) =>
+        select({ leftDrawer: null, rightDrawer: null }),
     },
     "@/providers/theme-provider": { useTheme: () => ({ resolvedTheme: "dark" }) },
     "@/lib/pending-generation-draft-storage": { hasPendingGenerationDraft: () => false },
@@ -230,7 +243,7 @@ test("canvas departure rerenders save once, use the latest target, and cancel st
     {
       module,
       require: (name: string) => dependencies[name] ?? {},
-      window: { addEventListener: noop, removeEventListener: noop },
+      window: { addEventListener: noop, removeEventListener: noop, innerWidth: 1440 },
       setTimeout: () => 1,
       clearTimeout: noop,
     },
@@ -339,10 +352,23 @@ test("save requests during cache revalidation never mark dirty and settle waiter
     },
     "@/stores/use-generation-task-store": { useGenerationTaskStore: () => noop },
     "@/stores/use-agent-store": {
+      AGENT_PANEL_MAXIMIZED_MAX_WIDTH: 960,
       useAgentStore: Object.assign(
-        (select: (state: object) => unknown) => select({ isOpen: true, agentPanelWidth: 400 }),
+        (select: (state: object) => unknown) =>
+          select({
+            isOpen: true,
+            agentPanelWidth: 400,
+            agentPanelSide: "left",
+            isMaximized: false,
+          }),
         { getState: () => ({ openPanel: noop, setEditor: noop }) },
       ),
+    },
+    "@/stores/use-canvas-rail-store": {
+      LEFT_RESOURCE_DRAWER_WIDTH: 320,
+      RIGHT_DRAWER_WIDTH: 280,
+      useCanvasRailStore: (select: (state: object) => unknown) =>
+        select({ leftDrawer: null, rightDrawer: null }),
     },
     "@/providers/theme-provider": { useTheme: () => ({ resolvedTheme: "dark" }) },
     "@/lib/pending-generation-draft-storage": { hasPendingGenerationDraft: () => false },
@@ -367,7 +393,7 @@ test("save requests during cache revalidation never mark dirty and settle waiter
     {
       module,
       require: (name: string) => dependencies[name] ?? {},
-      window: { addEventListener: noop, removeEventListener: noop },
+      window: { addEventListener: noop, removeEventListener: noop, innerWidth: 1440 },
       setTimeout: () => 1,
       clearTimeout: noop,
     },
@@ -549,10 +575,23 @@ function mountTldrawCanvasForSaveTests(options: {
     },
     "@/stores/use-generation-task-store": { useGenerationTaskStore: () => noop },
     "@/stores/use-agent-store": {
+      AGENT_PANEL_MAXIMIZED_MAX_WIDTH: 960,
       useAgentStore: Object.assign(
-        (select: (state: object) => unknown) => select({ isOpen: true, agentPanelWidth: 400 }),
+        (select: (state: object) => unknown) =>
+          select({
+            isOpen: true,
+            agentPanelWidth: 400,
+            agentPanelSide: "left",
+            isMaximized: false,
+          }),
         { getState: () => ({ openPanel: noop, setEditor: noop }) },
       ),
+    },
+    "@/stores/use-canvas-rail-store": {
+      LEFT_RESOURCE_DRAWER_WIDTH: 320,
+      RIGHT_DRAWER_WIDTH: 280,
+      useCanvasRailStore: (select: (state: object) => unknown) =>
+        select({ leftDrawer: null, rightDrawer: null }),
     },
     "@/providers/theme-provider": { useTheme: () => ({ resolvedTheme: "dark" }) },
     "@/lib/pending-generation-draft-storage": { hasPendingGenerationDraft: () => false },
@@ -579,7 +618,7 @@ function mountTldrawCanvasForSaveTests(options: {
     {
       module,
       require: (name: string) => dependencies[name] ?? {},
-      window: { addEventListener: noop, removeEventListener: noop },
+      window: { addEventListener: noop, removeEventListener: noop, innerWidth: 1440 },
       setTimeout: () => 1,
       clearTimeout: noop,
       requestAnimationFrame: () => 1,

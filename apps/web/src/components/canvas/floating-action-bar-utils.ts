@@ -25,16 +25,29 @@ export function getSelectedImageUrls(selection: SelectionState): string[] {
   return [];
 }
 
+/** Prompt used when a mask is painted but no inpaint instruction is typed (1-click eraser). */
+export const DEFAULT_INPAINT_REMOVAL_PROMPT =
+  "Seamlessly remove the masked object or blemish and reconstruct the surrounding background with matching texture, color, and lighting.";
+
+/** Keys under `imageTools.quickEditChips` rendered as one-tap prompt suggestions. */
+export const QUICK_EDIT_CHIP_KEYS = ["brighten", "background", "style"] as const;
+export type QuickEditChipKey = (typeof QUICK_EDIT_CHIP_KEYS)[number];
+
+/**
+ * `isQuickEditMode` covers both the legacy remix session and the universal
+ * Quick edit / Motion session: either one opens the bar below a single image.
+ * A bare image selection stays clean until one of them (or inpaint) is active.
+ */
 export function shouldShowFloatingActionBar(
   selection: SelectionState,
   isDragging: boolean,
   editMode: EditMode,
-  isRemixMode: boolean,
+  isQuickEditMode: boolean,
 ): boolean {
   if (isDragging) return false;
   if (editMode === "inpaint") return selection.type === "single-image";
   if (editMode !== "normal") return false;
-  if (isRemixMode) return selection.type === "single-image";
+  if (isQuickEditMode) return selection.type === "single-image";
   return selection.type === "single-placeholder" && selection.meta?.source === "draft";
 }
 
@@ -324,4 +337,65 @@ export function deriveInitialParams(selection: SelectionState): DerivedParams {
     default:
       return HARDCODED_DEFAULTS;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Viewport-safe geometry for floating image tools
+// ---------------------------------------------------------------------------
+
+export interface ScreenRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface DockInsets {
+  agentOpen: boolean;
+  agentWidth: number;
+  agentSide: "left" | "right";
+  /** Width of the left resource drawer when open, else 0. */
+  leftDrawerWidth: number;
+  /** Width of the right drawer when open, else 0. */
+  rightDrawerWidth: number;
+}
+
+/**
+ * Shrinks the canvas viewport by every docked surface (Agent panel on either
+ * side, left resource drawer, right drawer) so floating tools never sit under them.
+ */
+export function getToolbarSafeViewport(canvas: ScreenRect, insets: DockInsets): ScreenRect {
+  const agentInset = insets.agentOpen ? Math.min(Math.max(insets.agentWidth, 0), canvas.w) : 0;
+  const left = (insets.agentSide === "left" ? agentInset : 0) + Math.max(insets.leftDrawerWidth, 0);
+  const right =
+    (insets.agentSide === "right" ? agentInset : 0) + Math.max(insets.rightDrawerWidth, 0);
+  const width = Math.max(0, canvas.w - left - right);
+  return { x: canvas.x + left, y: canvas.y, w: width, h: canvas.h };
+}
+
+/**
+ * Places a fixed-width card 16px to the right of an image's screen bounds.
+ * Flips to the left when the right side is tight, and falls back to sitting
+ * inside the image's right edge; the result is always clamped to `viewport`.
+ */
+export function computeSideCardPosition(
+  image: { left: number; top: number; right: number; bottom: number },
+  card: { width: number; height: number },
+  viewport: ScreenRect,
+  gap = 16,
+  edge = 8,
+): { left: number; top: number } {
+  const minLeft = viewport.x + edge;
+  const maxLeft = viewport.x + viewport.w - edge - card.width;
+  let left = image.right + gap;
+  if (left > maxLeft) {
+    const flipped = image.left - gap - card.width;
+    left = flipped >= minLeft ? flipped : image.right - card.width - gap;
+  }
+  left = maxLeft < minLeft ? minLeft : Math.max(minLeft, Math.min(left, maxLeft));
+
+  const minTop = viewport.y + edge;
+  const maxTop = viewport.y + viewport.h - edge - card.height;
+  const top = maxTop < minTop ? minTop : Math.max(minTop, Math.min(image.top, maxTop));
+  return { left, top };
 }

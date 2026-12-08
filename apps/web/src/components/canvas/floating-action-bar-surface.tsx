@@ -2,7 +2,9 @@ import {
   ArrowRightIcon,
   ArrowsClockwiseIcon,
   CaretUpIcon,
+  FilmStripIcon,
   LightningIcon,
+  MagicWandIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import type {
@@ -24,6 +26,8 @@ import type { MentionItem } from "@/hooks/use-mention-items";
 import type { SelectionState } from "@/hooks/use-selection-state";
 import { useCostLabel } from "@/lib/billing-display";
 import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
+import type { CanvasQuickEditMode } from "./canvas-remix";
+import { QUICK_EDIT_CHIP_KEYS } from "./floating-action-bar-utils";
 import { ModelSelect } from "./model-select";
 import { PromptEditor } from "./prompt-editor";
 import { PromptLibraryPopover } from "./prompt-library-popover";
@@ -101,6 +105,9 @@ interface FloatingActionBarSurfaceProps {
   isRemixMode: boolean;
   remixReferenceCount: number;
   onExitRemix: () => void;
+  /** Universal Quick edit (`image`) / Motion (`video`); null when the bar is in a plain mode. */
+  quickEditMode?: CanvasQuickEditMode | null;
+  onExitQuickEdit?: () => void;
   promptFocusRequestKey?: number | string;
   longImage?: {
     skill: KlingLongImageSkill;
@@ -179,6 +186,8 @@ export function FloatingActionBarSurface({
   isRemixMode,
   remixReferenceCount,
   onExitRemix,
+  quickEditMode = null,
+  onExitQuickEdit,
   promptFocusRequestKey,
   longImage,
 }: FloatingActionBarSurfaceProps) {
@@ -192,6 +201,9 @@ export function FloatingActionBarSurface({
   const showStartEndFrames = isVideo && videoInputMode === "start-end";
   const showReferenceImageRow = !showStartEndFrames && !(isRemixMode && refImages.length === 0);
   const generateTitle = isVideo ? t("actionBar.generateVideo") : t("actionBar.generateImage");
+  const isQuickEditMode = quickEditMode !== null && !isRemixMode;
+  const QuickEditIcon = isVideo ? FilmStripIcon : MagicWandIcon;
+  const showQuickEditChips = isQuickEditMode && !isInpaintMode && !isVideo && !prompt.trim();
 
   return (
     <div className={`relative overflow-visible rounded-[16px] border ${controlSurfaceClass}`}>
@@ -219,6 +231,29 @@ export function FloatingActionBarSurface({
             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground"
             title={t("actionBar.exitRemix")}
             aria-label={t("actionBar.exitRemix")}
+          >
+            <XIcon className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {isQuickEditMode && !isInpaintMode && (
+        <div className="relative flex items-center justify-between border-b border-border/70 px-3.5 py-2">
+          <div className="flex min-w-0 items-center gap-2 text-xs text-foreground">
+            <QuickEditIcon className="h-3.5 w-3.5 shrink-0" />
+            <span className="font-medium">
+              {t(isVideo ? "imageTools.motion" : "imageTools.quickEdit")}
+            </span>
+            <span className="truncate text-muted-foreground">
+              {t(isVideo ? "imageTools.motionHint" : "imageTools.quickEditHint")}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onExitQuickEdit}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground"
+            title={t("imageTools.exitMode")}
+            aria-label={t("imageTools.exitMode")}
           >
             <XIcon className="h-3.5 w-3.5" />
           </button>
@@ -290,6 +325,24 @@ export function FloatingActionBarSurface({
           </div>
         </div>
       </div>
+
+      {showQuickEditChips && (
+        <div className="flex flex-wrap gap-1.5 px-3.5 pb-1">
+          {QUICK_EDIT_CHIP_KEYS.map((key) => {
+            const text = t(`imageTools.quickEditChips.${key}`);
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setPrompt(text)}
+                className="max-w-full truncate rounded-full border border-border/70 bg-muted/50 px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent/85 hover:text-foreground"
+              >
+                {text}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Controls row */}
       <div className="relative flex items-center justify-between whitespace-nowrap px-3 py-1.5 max-md:flex-wrap max-md:gap-1">
@@ -388,7 +441,7 @@ export function FloatingActionBarSurface({
               type="button"
               onClick={handleInpaint}
               aria-busy={isInpainting}
-              disabled={!prompt.trim() || isInpainting}
+              disabled={isInpainting}
               className="flex h-8 items-center gap-1.5 rounded-full bg-accent/80 px-3 text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
             >
               {isInpainting ? <BerryOrbit /> : <ArrowRightIcon className="size-4" />}

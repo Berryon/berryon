@@ -16,7 +16,9 @@ import { isOfficialSkillId } from "@repo/shared";
 import { create } from "zustand";
 import {
   clampAgentPanelWidth,
+  persistAgentPanelSide,
   persistAgentPanelWidth,
+  readPersistedAgentPanelSide,
   readPersistedAgentPanelWidth,
 } from "./agent-panel-layout";
 import { createAgentPreferenceState } from "./agent-store-preferences";
@@ -25,7 +27,9 @@ import type { AgentState, ChatMessage, ChatMessageMode } from "./agent-store-typ
 export {
   AGENT_PANEL_DEFAULT_WIDTH,
   AGENT_PANEL_MAX_WIDTH,
+  AGENT_PANEL_MAXIMIZED_MAX_WIDTH,
   AGENT_PANEL_MIN_WIDTH,
+  type AgentPanelSide,
   clampAgentPanelWidth,
   getAgentPanelInset,
 } from "./agent-panel-layout";
@@ -158,6 +162,8 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   isOpen: false,
   isWorking: false,
   agentPanelWidth: readPersistedAgentPanelWidth(),
+  agentPanelSide: readPersistedAgentPanelSide(),
+  isMaximized: false,
   chatHistory: [],
   composerDraft: "",
   selectedSkillId: null,
@@ -208,6 +214,17 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     persistAgentPanelWidth(nextWidth);
     set({ agentPanelWidth: nextWidth });
   },
+  setAgentPanelSide: (side) => {
+    persistAgentPanelSide(side);
+    set({ agentPanelSide: side });
+  },
+  toggleAgentPanelSide: () => {
+    const nextSide = get().agentPanelSide === "left" ? "right" : "left";
+    persistAgentPanelSide(nextSide);
+    set({ agentPanelSide: nextSide });
+  },
+  setMaximized: (isMaximized) => set({ isMaximized }),
+  toggleMaximized: () => set((s) => ({ isMaximized: !s.isMaximized })),
   setComposerDraft: (draft) => set({ composerDraft: draft }),
   setSelectedSkillId: (skillId) =>
     set({ selectedSkillId: isOfficialSkillId(skillId) ? skillId : null }),

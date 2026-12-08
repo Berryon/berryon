@@ -64,6 +64,7 @@ export * from "./schemas/deliverable-execution";
 export * from "./schemas/deliverable-render";
 // Development-only schemas
 export * from "./schemas/dev";
+export * from "./schemas/edit-text";
 export * from "./schemas/edit-text-lab";
 export * from "./schemas/edit-video";
 export * from "./schemas/editable-layer";

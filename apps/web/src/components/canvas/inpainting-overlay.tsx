@@ -216,14 +216,18 @@ export function InpaintingOverlay() {
 
     const imageData = originalCtx.getImageData(0, 0, canvas.width, canvas.height);
     const maskData = tempCtx.createImageData(canvas.width, canvas.height);
+    let hasPaint = false;
     for (let i = 0; i < imageData.data.length; i += 4) {
       if (imageData.data[i + 3] > 0) {
+        hasPaint = true;
         maskData.data[i] = 255; // R
         maskData.data[i + 1] = 255; // G
         maskData.data[i + 2] = 255; // B
         maskData.data[i + 3] = 255; // A
       }
     }
+    // No strokes yet: report "no mask" so a 1-click eraser never submits an empty edit.
+    if (!hasPaint) return null;
     tempCtx.putImageData(maskData, 0, 0);
 
     // Draw scaled to original dimensions

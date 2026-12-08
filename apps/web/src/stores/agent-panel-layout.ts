@@ -1,9 +1,13 @@
 export const AGENT_PANEL_DEFAULT_WIDTH = 400;
 export const AGENT_PANEL_MIN_WIDTH = 320;
 export const AGENT_PANEL_MAX_WIDTH = 720;
+export const AGENT_PANEL_MAXIMIZED_MAX_WIDTH = 960;
 export const AGENT_PANEL_MIN_CANVAS_WIDTH = 320;
 
+export type AgentPanelSide = "left" | "right";
+
 const AGENT_PANEL_WIDTH_STORAGE_KEY = "berryon-agent-panel-width";
+const AGENT_PANEL_SIDE_STORAGE_KEY = "berryon-agent-panel-side";
 
 function getViewportWidth(): number | undefined {
   if (typeof window === "undefined") return undefined;
@@ -47,7 +51,25 @@ export function persistAgentPanelWidth(width: number): void {
   }
 }
 
-/** Width the left-docked Agent panel covers on a viewport of `viewportWidth` pixels. */
+export function readPersistedAgentPanelSide(): AgentPanelSide {
+  if (typeof window === "undefined") return "left";
+  try {
+    return window.localStorage.getItem(AGENT_PANEL_SIDE_STORAGE_KEY) === "right" ? "right" : "left";
+  } catch {
+    return "left";
+  }
+}
+
+export function persistAgentPanelSide(side: AgentPanelSide): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(AGENT_PANEL_SIDE_STORAGE_KEY, side);
+  } catch {
+    // Storage failure should not block dock switching for this session.
+  }
+}
+
+/** Width the docked Agent panel covers on a viewport of `viewportWidth` pixels. */
 export function getAgentPanelInset(isOpen: boolean, width: number, viewportWidth: number): number {
   return isOpen ? Math.min(width, viewportWidth) : 0;
 }

@@ -1,5 +1,6 @@
 import {
   CheckCircleIcon,
+  CrosshairIcon,
   CursorClickIcon,
   ImageIcon,
   SparkleIcon,
@@ -14,10 +15,14 @@ import type {
   AgentToolStatusEvent,
 } from "@repo/shared";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import type { Editor, TLShape } from "tldraw";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
 import { isActiveGenerationLimitError } from "@/lib/active-generation-limit";
+import { readGenerationBinding } from "@/lib/generation-binding";
 import { resolveGenerationErrorMessage } from "@/lib/generation-preparation-error";
+import { useAgentStore } from "@/stores/use-agent-store";
 import { type AgentEventDisplayItem, getAgentEventDisplayItems } from "./agent-event-display";
 import { AgentGenerationLimitNotice } from "./agent-generation-limit-notice";
 
@@ -188,6 +193,82 @@ function formatGroupedTitle(
   return t("agentEvents.groupCount", { label: title, count });
 }
 
+function normalizeMediaUrl(url: string | null | undefined): string | undefined {
+  return url ? url.split("?")[0] : undefined;
+}
+
+export function findCanvasShapeForMedia(
+  editor: Editor,
+  opts: { url?: string; taskId?: string; mediaId?: string; outputIndex?: number },
+): TLShape | null {
+  const shapes = editor.getCurrentPageShapes();
+  const targetUrl = normalizeMediaUrl(opts.url);
+
+  if (opts.taskId) {
+    for (const shape of shapes) {
+      const binding = readGenerationBinding(shape.meta);
+      if (
+        binding?.taskId === opts.taskId &&
+        ((opts.mediaId && binding.mediaId === opts.mediaId) ||
+          (binding.mediaId === undefined &&
+            opts.outputIndex !== undefined &&
+            binding.outputIndex === opts.outputIndex))
+      ) {
+        return shape;
+      }
+      const meta = shape.meta as Record<string, unknown> | undefined;
+      if (meta?.taskId === opts.taskId && (!opts.mediaId || meta.imageId === opts.mediaId)) {
+        return shape;
+      }
+    }
+  }
+
+  if (targetUrl) {
+    for (const shape of shapes) {
+      if (shape.type !== "image" && shape.type !== "video") continue;
+      const meta = shape.meta as Record<string, unknown> | undefined;
+      const assetId = (shape.props as { assetId?: string }).assetId;
+      const asset = assetId ? editor.getAsset(assetId as Parameters<Editor["getAsset"]>[0]) : null;
+      const assetSrc =
+        asset?.props && "src" in asset.props && typeof asset.props.src === "string"
+          ? asset.props.src
+          : undefined;
+      const candidates = [
+        assetSrc,
+        typeof meta?.videoUrl === "string" ? meta.videoUrl : undefined,
+        typeof meta?.localPreviewUrl === "string" ? meta.localPreviewUrl : undefined,
+      ];
+      if (candidates.some((candidate) => normalizeMediaUrl(candidate) === targetUrl)) {
+        return shape;
+      }
+    }
+  }
+
+  if (opts.taskId) {
+    for (const shape of shapes) {
+      const binding = readGenerationBinding(shape.meta);
+      const meta = shape.meta as Record<string, unknown> | undefined;
+      if (binding?.taskId === opts.taskId || meta?.taskId === opts.taskId) {
+        return shape;
+      }
+    }
+  }
+
+  return null;
+}
+
+export function locateMediaOnCanvas(
+  editor: Editor | null,
+  opts: { url?: string; taskId?: string; mediaId?: string; outputIndex?: number },
+): boolean {
+  if (!editor) return false;
+  const shape = findCanvasShapeForMedia(editor, opts);
+  if (!shape) return false;
+  editor.select(shape.id);
+  editor.zoomToSelection({ animation: { duration: 220 } });
+  return true;
+}
+
 function MediaResultCard({
   event,
   onAddMediaToCanvas,
@@ -196,7 +277,19 @@ function MediaResultCard({
   onAddMediaToCanvas?: (event: AgentMediaResultEvent) => void;
 }) {
   const { t } = useTranslation("canvas");
+  const editor = useAgentStore((state) => state.editorRef);
   const isVideo = event.payload.mediaType === "video";
+
+  const handleLocate = () => {
+    const found = locateMediaOnCanvas(editor, {
+      url: event.payload.url,
+      taskId: event.payload.taskId,
+      mediaId: event.payload.mediaId,
+    });
+    if (!found) {
+      toast.info(t("shortcutsMenus.locateNotFound"));
+    }
+  };
 
   return (
     <EventCard
@@ -209,7 +302,7 @@ function MediaResultCard({
       }
       title={t(isVideo ? "agentEvents.media.videoTitle" : "agentEvents.media.imageTitle")}
     >
-      <div className="overflow-hidden rounded-[10px] border border-border/60 bg-background/70">
+      <div className="group relative overflow-hidden rounded-[10px] border border-border/60 bg-background/70">
         {isVideo ? (
           <video
             controls
@@ -226,6 +319,19 @@ function MediaResultCard({
             className="aspect-video w-full bg-background object-cover"
           />
         )}
+        {editor ? (
+          <div className="absolute right-1.5 top-1.5 z-10 flex gap-1 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+            <button
+              type="button"
+              onClick={handleLocate}
+              aria-label={t("shortcutsMenus.locateOnCanvas")}
+              title={t("shortcutsMenus.locateOnCanvas")}
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-border/70 bg-background/85 text-foreground shadow-md backdrop-blur-sm transition-colors hover:bg-accent"
+            >
+              <CrosshairIcon className="h-4 w-4" />
+            </button>
+          </div>
+        ) : null}
       </div>
       {event.payload.prompt ? <p className="mt-2 line-clamp-2">{event.payload.prompt}</p> : null}
       {onAddMediaToCanvas ? (

@@ -1,36 +1,56 @@
 import {
   ArrowsOutSimpleIcon,
-  CropIcon,
   MapPinIcon,
   PencilSimpleIcon,
   PlayPauseIcon,
-  TShirtIcon,
+  SelectionForegroundIcon,
 } from "@phosphor-icons/react";
+import { quoteFixedOperationMicroUsd } from "@repo/shared";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { type TLImageShape, type TLShapeId, type TLVideoShape, useEditor, useValue } from "tldraw";
+import {
+  type Editor,
+  type TLImageShape,
+  type TLShapeId,
+  type TLVideoShape,
+  useEditor,
+  useValue,
+} from "tldraw";
+import { BerryOrbit } from "@/components/common/berryon-loader";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useSaveFromCanvas } from "@/hooks/use-assets";
 import { useSession } from "@/lib/auth-client";
+import { useCostLabel } from "@/lib/billing-display";
 import { duplicateShapesWithOffset } from "@/lib/canvas-duplicate";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { promptFirstPurchase } from "@/lib/first-purchase";
+import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import type { ImageMeta } from "@/lib/image-assets";
 import { getSelectionTools } from "@/lib/selection-tools";
-import { getAgentPanelInset, useAgentStore } from "@/stores/use-agent-store";
+import { AGENT_PANEL_MAXIMIZED_MAX_WIDTH, useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
+import {
+  LEFT_RESOURCE_DRAWER_WIDTH,
+  RIGHT_DRAWER_WIDTH,
+  useCanvasRailStore,
+} from "@/stores/use-canvas-rail-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { useCanvasMediaPreview } from "./canvas-media-preview";
 import { getCanvasMediaTarget } from "./canvas-media-target";
+import type { CanvasQuickEditMode } from "./canvas-remix";
+import { getToolbarSafeViewport } from "./floating-action-bar-utils";
 import { runDecompose } from "./floating-toolbar-handlers";
-import { FloatingToolbarMoreMenu } from "./floating-toolbar-more-menu";
+import {
+  FloatingToolbarMoreMenu,
+  FloatingToolbarSplitLayersButton,
+  FloatingToolbarUpscaleButton,
+} from "./floating-toolbar-more-menu";
 import { FloatingToolbarRemixButton } from "./floating-toolbar-remix-button";
 import { FloatingToolbarVideoEditButton } from "./floating-toolbar-video-edit-button";
-import { getImageToolbarPosition } from "./image-toolbar-position";
+import { getImageToolbarPosition, MEDIA_LABEL_HEIGHT } from "./image-toolbar-position";
 import { MediaExportButton } from "./media-export-button";
 import { MultiSelectToolbar } from "./multi-select-toolbar";
-import type { CanvasRemixStatus } from "./use-canvas-remix-session";
 import { useToolbarRemoveBackground } from "./use-toolbar-remove-background";
 import { useToolbarUpscale } from "./use-toolbar-upscale";
 
@@ -39,13 +59,42 @@ interface FloatingToolbarProps {
   isDragging: boolean;
   onStartCrop?: (shapeId: TLShapeId) => void;
   onStartExpand?: (shapeId: TLShapeId) => void;
-  remixStatus: CanvasRemixStatus;
-  onActivateRemix: () => void;
+  quickEditMode: CanvasQuickEditMode | null;
+  onActivateQuickEdit: (mode?: CanvasQuickEditMode) => void;
+  onStartEditText?: (shapeId: TLShapeId) => void;
+  onStartAdjust?: (shapeId: TLShapeId) => void;
   onStartAnnotationEdit?: (shapeId: TLShapeId) => void;
   onStartPinMode?: (shapeId: TLShapeId) => void;
   onStartMockup?: (shapeId: TLShapeId) => void;
   onStartCompress?: (shapeId: TLShapeId) => void;
   onStartVideoEdit?: (shapeId: TLShapeId) => void;
+}
+
+/**
+ * Canvas viewport minus the docked Agent panel (either side), the left resource drawer and
+ * the right drawer, mirroring `--agent-dock-inset`, `--agent-right-dock-inset`,
+ * `--left-resource-inset` and `--right-drawer-inset`.
+ */
+export function useDockSafeViewport(editor: Editor) {
+  const agentOpen = useAgentStore((s) => s.isOpen);
+  const agentWidth = useAgentStore((s) => s.agentPanelWidth);
+  const agentSide = useAgentStore((s) => s.agentPanelSide);
+  const agentMaximized = useAgentStore((s) => s.isMaximized);
+  const leftDrawer = useCanvasRailStore((s) => s.leftDrawer);
+  const rightDrawer = useCanvasRailStore((s) => s.rightDrawer);
+  const canvas = useValue("dock safe canvas viewport", () => {
+    const bounds = editor.getViewportScreenBounds();
+    return { x: bounds.x, y: bounds.y, w: bounds.w, h: bounds.h };
+  }, [editor]);
+  return getToolbarSafeViewport(canvas, {
+    agentOpen,
+    agentWidth: agentMaximized
+      ? Math.min(AGENT_PANEL_MAXIMIZED_MAX_WIDTH, Math.max(0, canvas.w - 24))
+      : agentWidth,
+    agentSide,
+    leftDrawerWidth: leftDrawer ? LEFT_RESOURCE_DRAWER_WIDTH : 0,
+    rightDrawerWidth: rightDrawer ? RIGHT_DRAWER_WIDTH : 0,
+  });
 }
 
 export function FloatingToolbar(props: FloatingToolbarProps) {
@@ -56,8 +105,10 @@ function FloatingToolbarActions({
   isDragging,
   onStartCrop,
   onStartExpand,
-  remixStatus,
-  onActivateRemix,
+  quickEditMode,
+  onActivateQuickEdit,
+  onStartEditText,
+  onStartAdjust,
   onStartAnnotationEdit,
   onStartPinMode,
   onStartMockup,
@@ -69,9 +120,8 @@ function FloatingToolbarActions({
   const { data: session, isPending: isSessionPending } = useSession();
   const decomposeSubmittingRef = useRef(false);
   const { t } = useTranslation("canvas");
+  const costLabel = useCostLabel();
   const editMode = useAIStore((s) => s.editMode);
-  const chatOpen = useAgentStore((s) => s.isOpen);
-  const chatWidth = useAgentStore((s) => s.agentPanelWidth);
   const infoShapeId = useAIStore((s) => s.infoShapeId);
   const projectId = useAIStore((s) => s.projectId);
   const decomposeContext = useGenerationTaskStore((s) => s.decomposeContext);
@@ -80,6 +130,8 @@ function FloatingToolbarActions({
   const [selectedMediaShapes, setSelectedMediaShapes] = useState<ToolbarShape[]>([]);
   const [toolbarPosition, setToolbarPosition] = useState<{ x: number; y: number } | null>(null);
   const toolbarObserverRef = useRef<ResizeObserver | null>(null);
+  // Side drawers and the docked Agent panel overlay the canvas; keep the toolbar clear of all of them.
+  const dockSafeViewport = useDockSafeViewport(editor);
   const [toolbarSize, setToolbarSize] = useState({ width: 380, height: 40 });
   const [topBarBottom, setTopBarBottom] = useState(0);
   // Subscribe only to the boolean threshold (< 0.5) so continuous zooming never re-renders the toolbar.
@@ -362,11 +414,63 @@ function FloatingToolbarActions({
   };
 
   const handleVideoEdit = () => onStartVideoEdit?.(selectedImageId as TLShapeId);
-  const handleVideoPreview = () => {
+  const handleMediaPreview = (opener?: HTMLElement | null) => {
     const shape = getSelectedShape();
-    if (shape?.type !== "video") return;
-    const target = getCanvasMediaTarget(editor, shape.id);
-    if (target) mediaPreview?.openPreview(target);
+    const target = shape && getCanvasMediaTarget(editor, shape.id);
+    if (target) mediaPreview?.openPreview(target, opener);
+  };
+
+  /** Selected image that has settled; toasts the matching wait message otherwise. */
+  const getReadyImageShape = (): TLImageShape | null => {
+    const shape = getSelectedShape();
+    if (shape?.type !== "image") return null;
+    const meta = getSelectedImageMeta();
+    if (meta?.source === "generating" || meta?.source === "decomposing") {
+      toast.error(t("floatingToolbar.annotationEditUnavailableGenerating"));
+      return null;
+    }
+    if (meta?.source === "uploading") {
+      toast.error(t("floatingToolbar.annotationEditUnavailableUploading"));
+      return null;
+    }
+    return shape;
+  };
+
+  const handleEraser = () => {
+    const shape = getReadyImageShape();
+    const assetUrl = getSelectedAssetUrl();
+    if (!shape || !assetUrl) return;
+    useAIStore.getState().enterInpaintMode(shape.id, assetUrl);
+  };
+
+  const handleEditText = () => {
+    const shape = getReadyImageShape();
+    if (shape) onStartEditText?.(shape.id);
+  };
+
+  const handleAdjust = () => {
+    const shape = getReadyImageShape();
+    if (shape) onStartAdjust?.(shape.id);
+  };
+
+  const handleFlip = (axis: "flipX" | "flipY") => {
+    const shape = getReadyImageShape();
+    if (!shape) return;
+    editor.markHistoryStoppingPoint();
+    editor.updateShape({
+      id: shape.id,
+      type: shape.type,
+      meta: sanitizeSerializableMeta({ ...shape.meta, [axis]: shape.meta[axis] !== true }),
+    });
+    requestCanvasSave();
+  };
+
+  const handleRotate90 = () => {
+    const shape = getReadyImageShape();
+    if (!shape) return;
+    editor.markHistoryStoppingPoint();
+    editor.rotateShapesBy([shape.id], Math.PI / 2);
+    requestCanvasSave();
   };
   const handleSaveToAssets = () => {
     const meta = getSelectedImageMeta();
@@ -394,14 +498,8 @@ function FloatingToolbarActions({
   const currentMeta = getSelectedImageMeta();
   const isUploading = currentMeta?.source === "uploading";
   const isVideo = getSelectedShape()?.type === "video";
-  const canvasViewport = editor.getViewportScreenBounds();
-  const chatInset = getAgentPanelInset(chatOpen, chatWidth, canvasViewport.w);
-  const viewport = {
-    ...canvasViewport,
-    x: canvasViewport.x + chatInset,
-    w: Math.max(0, canvasViewport.w - chatInset),
-  };
-  const compact = viewport.w < 600 || isZoomCompact;
+  const viewport = dockSafeViewport;
+  const compact = viewport.w < (isVideo ? 600 : 920) || isZoomCompact;
   const selectedBounds = selectedImageId
     ? editor.getShapePageBounds(selectedImageId as TLShapeId)
     : null;
@@ -426,6 +524,7 @@ function FloatingToolbarActions({
           viewport,
           toolbarSize,
           topBarBottom,
+          currentMeta?.name ? MEDIA_LABEL_HEIGHT : 0,
         )
       : null;
 
@@ -465,9 +564,38 @@ function FloatingToolbarActions({
     return null;
   }
 
+  const renderMoreMenu = () => (
+    <FloatingToolbarMoreMenu
+      isVideo={isVideo}
+      compact={compact}
+      buttonClassName={toolbarButtonClassName}
+      isSaving={saveFromCanvas.isPending}
+      canSaveToAssets={Boolean(currentMeta?.imageId)}
+      onExpand={handleExpand}
+      onEraser={handleEraser}
+      onEditText={handleEditText}
+      onCrop={handleCrop}
+      onAdjust={handleAdjust}
+      onMotion={() => onActivateQuickEdit("video")}
+      onFlipHorizontal={() => handleFlip("flipX")}
+      onFlipVertical={() => handleFlip("flipY")}
+      onRotate90={handleRotate90}
+      onMockup={handleMockup}
+      onCompress={handleCompress}
+      onPreview={() => handleMediaPreview()}
+      onCopy={handleCopy}
+      onSaveToAssets={handleSaveToAssets}
+    />
+  );
+
   if (isMultiSelect) {
     return (
-      <MultiSelectToolbar editor={editor} shapes={selectedMediaShapes} position={toolbarPosition} />
+      <MultiSelectToolbar
+        editor={editor}
+        shapes={selectedMediaShapes}
+        position={toolbarPosition}
+        safeViewport={viewport}
+      />
     );
   }
   if (!singlePosition || viewport.w < 160) return null;
@@ -497,7 +625,7 @@ function FloatingToolbarActions({
               <TooltipTrigger asChild>
                 <button
                   type="button"
-                  onClick={handleVideoPreview}
+                  onClick={() => handleMediaPreview()}
                   className={toolbarButtonClassName}
                   aria-label={t("videoPreview.open")}
                 >
@@ -522,33 +650,54 @@ function FloatingToolbarActions({
               {!compact && <span>{t("videoPreview.togglePlayback")}</span>}
             </button>
             <FloatingToolbarVideoEditButton onActivate={handleVideoEdit} compact={compact} />
+            <MediaExportButton
+              isVideo
+              compact={compact}
+              buttonClassName={toolbarButtonClassName}
+              getSource={getSelectedExportSource}
+            />
+            {renderMoreMenu()}
           </>
         ) : (
           <>
+            <FloatingToolbarRemixButton
+              active={quickEditMode === "image"}
+              onActivate={() => onActivateQuickEdit("image")}
+              compact={compact}
+            />
+            <FloatingToolbarUpscaleButton
+              compact={compact}
+              buttonClassName={toolbarButtonClassName}
+              options={getUpscaleOptions()}
+              onUpscale={handleUpscale}
+            />
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
                   type="button"
-                  onClick={(event) => {
-                    const shape = getSelectedShape();
-                    const target = shape && getCanvasMediaTarget(editor, shape.id);
-                    if (!target) return;
-                    event.currentTarget.focus();
-                    mediaPreview?.openPreview(target, event.currentTarget);
-                  }}
+                  onClick={handleRemoveBackground}
+                  disabled={isRemovingBackground}
+                  aria-busy={isRemovingBackground}
                   className={toolbarButtonClassName}
-                  aria-label={t("imagePreview.open")}
+                  aria-label={t("floatingToolbar.removeBackground")}
                 >
-                  <ArrowsOutSimpleIcon className="h-4 w-4" />
-                  {!compact && <span>{t("imagePreview.open")}</span>}
+                  {isRemovingBackground ? (
+                    <BerryOrbit />
+                  ) : (
+                    <SelectionForegroundIcon className="h-4 w-4" />
+                  )}
+                  {!compact && <span>{t("floatingToolbar.removeBackground")}</span>}
                 </button>
               </TooltipTrigger>
-              {compact && <TooltipContent side="top">{t("imagePreview.open")}</TooltipContent>}
+              <TooltipContent side="top">
+                {`${t("floatingToolbar.removeBackground")} · ${costLabel(quoteFixedOperationMicroUsd("background-remove").microUsd)}`}
+              </TooltipContent>
             </Tooltip>
-            <FloatingToolbarRemixButton
-              status={remixStatus}
-              onActivate={onActivateRemix}
+            <FloatingToolbarSplitLayersButton
               compact={compact}
+              buttonClassName={toolbarButtonClassName}
+              isDecomposing={isDecomposing}
+              onDecompose={handleDecompose}
             />
             {onStartPinMode ? (
               <Tooltip>
@@ -567,23 +716,6 @@ function FloatingToolbarActions({
                 <TooltipContent side="top">{t("floatingToolbar.pinToChatHelp")}</TooltipContent>
               </Tooltip>
             ) : null}
-            {onStartMockup ? (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={handleMockup}
-                    className={toolbarButtonClassName}
-                    aria-label={t("floatingToolbar.mockup")}
-                    data-image-mockup-entry
-                  >
-                    <TShirtIcon className="h-4 w-4" />
-                    {!compact && <span>{t("floatingToolbar.mockup")}</span>}
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="top">{t("floatingToolbar.mockupHelp")}</TooltipContent>
-              </Tooltip>
-            ) : null}
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
@@ -600,45 +732,15 @@ function FloatingToolbarActions({
                 <TooltipContent side="top">{t("floatingToolbar.drawToEditHelp")}</TooltipContent>
               )}
             </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  onClick={handleCrop}
-                  className={toolbarButtonClassName}
-                  aria-label={t("floatingToolbar.crop")}
-                >
-                  <CropIcon className="h-4 w-4" />
-                  {!compact && <span>{t("floatingToolbar.crop")}</span>}
-                </button>
-              </TooltipTrigger>
-              {compact && <TooltipContent side="top">{t("floatingToolbar.crop")}</TooltipContent>}
-            </Tooltip>
+            {renderMoreMenu()}
+            <MediaExportButton
+              isVideo={false}
+              compact={compact}
+              buttonClassName={toolbarButtonClassName}
+              getSource={getSelectedExportSource}
+            />
           </>
         )}
-        <MediaExportButton
-          isVideo={isVideo}
-          compact={compact}
-          buttonClassName={toolbarButtonClassName}
-          getSource={getSelectedExportSource}
-        />
-        <FloatingToolbarMoreMenu
-          isVideo={isVideo}
-          compact={compact}
-          buttonClassName={toolbarButtonClassName}
-          upscaleOptions={getUpscaleOptions()}
-          isDecomposing={isDecomposing}
-          isRemovingBackground={isRemovingBackground}
-          isSaving={saveFromCanvas.isPending}
-          canSaveToAssets={Boolean(currentMeta?.imageId)}
-          onExpand={handleExpand}
-          onUpscale={handleUpscale}
-          onRemoveBackground={handleRemoveBackground}
-          onDecompose={handleDecompose}
-          onCompress={handleCompress}
-          onCopy={handleCopy}
-          onSaveToAssets={handleSaveToAssets}
-        />
       </div>
     </TooltipProvider>
   );

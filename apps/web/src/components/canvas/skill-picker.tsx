@@ -1,10 +1,15 @@
-import { CaretDownIcon, CheckIcon, PuzzlePieceIcon } from "@phosphor-icons/react";
+import {
+  CaretDownIcon,
+  CheckIcon,
+  MagnifyingGlassIcon,
+  PuzzlePieceIcon,
+} from "@phosphor-icons/react";
 import { type AgentSkillCatalogEntry, isOfficialSkillId, styleSkillInputs } from "@repo/shared";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { api, unwrap } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { styleCollection } from "../../../marketing/data/style-collection";
@@ -27,17 +32,32 @@ const SKILL_ROW_CLASS: Record<SkillPickerRowTone, string> = {
 export function SkillPicker({
   committedSkillId = null,
   disabled = false,
+  open: controlledOpen,
+  onOpenChange,
+  hideTrigger = false,
   onSelect,
 }: {
   committedSkillId?: string | null;
   disabled?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
   onSelect: (skill: ComposerSkillAttrs) => void;
 }) {
   const { t } = useTranslation("canvas");
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : internalOpen;
+  const setOpen = (nextOpen: boolean) => {
+    if (!isControlled) setInternalOpen(nextOpen);
+    onOpenChange?.(nextOpen);
+  };
+
   const [skills, setSkills] = useState<AgentSkillCatalogEntry[]>([]);
   const [previewSkillId, setPreviewSkillId] = useState<string>();
   const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!open || skills.length > 0) return;
@@ -49,38 +69,84 @@ export function SkillPicker({
   }, [open, skills.length]);
 
   useEffect(() => {
+    if (!open) {
+      setSearch("");
+    }
+  }, [open]);
+
+  // The search box only mounts once the catalog loads, so the first open (e.g. typing "/")
+  // cannot focus it from onOpenAutoFocus; focus it as soon as it appears.
+  const searchReady = open && !loading && skills.length > 0;
+  useEffect(() => {
+    if (searchReady) searchInputRef.current?.focus();
+  }, [searchReady]);
+
+  const filteredSkills = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return skills;
+    return skills.filter((skill) => {
+      const title = t(`agent.skills.${skill.id}`, { defaultValue: skill.title });
+      const description = t(`agent.skills.${skill.id}Description`, {
+        defaultValue: skill.description,
+      });
+      return (
+        title.toLowerCase().includes(query) ||
+        skill.title.toLowerCase().includes(query) ||
+        skill.id.toLowerCase().includes(query) ||
+        description.toLowerCase().includes(query)
+      );
+    });
+  }, [search, skills, t]);
+
+  useEffect(() => {
     if (!open) return;
     setPreviewSkillId((current) =>
       initialPreviewSkillId(
-        skills.map((skill) => skill.id),
+        filteredSkills.map((skill) => skill.id),
         committedSkillId,
         current,
       ),
     );
-  }, [committedSkillId, open, skills]);
+  }, [committedSkillId, filteredSkills, open]);
 
-  const shownSkill = skillShownInPreview(skills, previewSkillId);
+  const shownSkill = skillShownInPreview(filteredSkills, previewSkillId);
+
+  const confirmSkill = (skill: AgentSkillCatalogEntry) => {
+    const title = t(`agent.skills.${skill.id}`, { defaultValue: skill.title });
+    onSelect({ skillId: skill.id, title, version: skill.version });
+    setOpen(false);
+  };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          disabled={disabled}
-          aria-label={t("chat.skills.title")}
-          className="h-8 gap-1.5 rounded-lg px-2 text-xs text-muted-foreground"
-        >
-          <PuzzlePieceIcon className="h-3.5 w-3.5" />
-          {t("chat.skills.title")}
-          <CaretDownIcon className="h-3 w-3" />
-        </Button>
-      </PopoverTrigger>
+      {hideTrigger ? (
+        <PopoverAnchor asChild>
+          <span aria-hidden="true" className="pointer-events-none h-0 w-0 shrink-0" />
+        </PopoverAnchor>
+      ) : (
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={disabled}
+            aria-label={t("chat.skills.title")}
+            className="h-8 gap-1.5 rounded-lg px-2 text-xs text-muted-foreground"
+          >
+            <PuzzlePieceIcon className="h-3.5 w-3.5" />
+            {t("chat.skills.title")}
+            <CaretDownIcon className="h-3 w-3" />
+          </Button>
+        </PopoverTrigger>
+      )}
       <PopoverContent
         side="top"
         align="start"
         collisionPadding={12}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          searchInputRef.current?.focus();
+        }}
         onCloseAutoFocus={(event) => event.preventDefault()}
         className="z-330 flex w-[min(90vw,680px)] max-h-[min(70dvh,var(--radix-popover-content-available-height,70dvh))] flex-col overflow-hidden p-0"
       >
@@ -90,46 +156,98 @@ export function SkillPicker({
         {!loading && skills.length === 0 ? (
           <p className="px-2.5 py-2 text-xs text-muted-foreground">{t("chat.skills.empty")}</p>
         ) : null}
-        {!loading && shownSkill ? (
-          <div className="grid h-[min(70dvh,480px)] max-h-[min(70dvh,var(--radix-popover-content-available-height,70dvh))] grid-rows-[minmax(0,10rem)_minmax(0,1fr)] overflow-hidden md:grid-cols-[minmax(150px,0.7fr)_minmax(280px,1.3fr)] md:grid-rows-1">
-            <div className="min-h-0 overflow-y-auto overscroll-contain border-border md:border-r">
-              {skills.map((skill) => {
-                const title = t(`agent.skills.${skill.id}`, { defaultValue: skill.title });
-                const tone = skillPickerRowTone(skill.id, shownSkill.id, committedSkillId);
-                const committed = tone === "selected" || tone === "selected-preview";
-                return (
-                  <button
-                    type="button"
-                    key={skill.id}
-                    onClick={() => setPreviewSkillId(previewSkill(previewSkillId, skill.id))}
-                    onFocus={() => setPreviewSkillId(previewSkill(previewSkillId, skill.id))}
-                    onMouseEnter={() => setPreviewSkillId(previewSkill(previewSkillId, skill.id))}
-                    aria-pressed={committed}
-                    className={cn(
-                      "flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs transition-colors",
-                      SKILL_ROW_CLASS[tone],
-                    )}
-                  >
-                    <span className="min-w-0 flex-1 truncate">{title}</span>
-                    {committed ? (
-                      <CheckIcon
-                        className="h-3.5 w-3.5 shrink-0"
-                        weight="bold"
-                        aria-hidden="true"
-                      />
-                    ) : null}
-                  </button>
-                );
-              })}
+        {!loading && skills.length > 0 ? (
+          <div className="grid h-[min(70dvh,480px)] max-h-[min(70dvh,var(--radix-popover-content-available-height,70dvh))] grid-rows-[minmax(0,12rem)_minmax(0,1fr)] overflow-hidden md:grid-cols-[minmax(170px,0.75fr)_minmax(280px,1.25fr)] md:grid-rows-1">
+            <div className="flex min-h-0 flex-col border-border md:border-r">
+              <div className="border-b border-border/70 p-2">
+                <div className="flex items-center gap-1.5 rounded-md border border-input bg-background px-2 py-1">
+                  <MagnifyingGlassIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (filteredSkills.length === 0) return;
+                      const currentIdx = Math.max(
+                        0,
+                        filteredSkills.findIndex((item) => item.id === shownSkill?.id),
+                      );
+                      if (event.key === "ArrowDown") {
+                        event.preventDefault();
+                        const next = filteredSkills[(currentIdx + 1) % filteredSkills.length];
+                        if (next) setPreviewSkillId(next.id);
+                      } else if (event.key === "ArrowUp") {
+                        event.preventDefault();
+                        const prev =
+                          filteredSkills[
+                            (currentIdx + filteredSkills.length - 1) % filteredSkills.length
+                          ];
+                        if (prev) setPreviewSkillId(prev.id);
+                      } else if (event.key === "Enter" && shownSkill) {
+                        event.preventDefault();
+                        confirmSkill(shownSkill);
+                      }
+                    }}
+                    placeholder={t("shortcutsMenus.searchSkills")}
+                    aria-label={t("shortcutsMenus.searchSkills")}
+                    className="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-hidden placeholder:text-muted-foreground"
+                  />
+                </div>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                {filteredSkills.length === 0 ? (
+                  <p className="px-3 py-4 text-xs text-muted-foreground">
+                    {t("shortcutsMenus.noMatchingSkills")}
+                  </p>
+                ) : (
+                  filteredSkills.map((skill) => {
+                    const title = t(`agent.skills.${skill.id}`, { defaultValue: skill.title });
+                    const tone = skillPickerRowTone(skill.id, shownSkill?.id, committedSkillId);
+                    const committed = tone === "selected" || tone === "selected-preview";
+                    return (
+                      <button
+                        type="button"
+                        key={skill.id}
+                        onClick={() => setPreviewSkillId(previewSkill(previewSkillId, skill.id))}
+                        onFocus={() => setPreviewSkillId(previewSkill(previewSkillId, skill.id))}
+                        onMouseEnter={() =>
+                          setPreviewSkillId(previewSkill(previewSkillId, skill.id))
+                        }
+                        aria-pressed={committed}
+                        className={cn(
+                          "flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs transition-colors",
+                          SKILL_ROW_CLASS[tone],
+                        )}
+                      >
+                        <span className="min-w-0 flex-1 truncate">{title}</span>
+                        {committed ? (
+                          <CheckIcon
+                            className="h-3.5 w-3.5 shrink-0"
+                            weight="bold"
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
             </div>
-            <SkillPreview
-              skill={shownSkill}
-              onSelect={(skill) => {
-                onSelect(skill);
-                setOpen(false);
-              }}
-              t={t}
-            />
+            {shownSkill ? (
+              <SkillPreview
+                skill={shownSkill}
+                onSelect={(skill) => {
+                  onSelect(skill);
+                  setOpen(false);
+                }}
+                t={t}
+              />
+            ) : (
+              <div className="flex items-center justify-center p-4 text-xs text-muted-foreground">
+                {t("shortcutsMenus.noMatchingSkills")}
+              </div>
+            )}
           </div>
         ) : null}
       </PopoverContent>

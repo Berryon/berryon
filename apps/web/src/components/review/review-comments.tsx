@@ -1,9 +1,11 @@
-import { ChatCircleIcon, MapPinIcon } from "@phosphor-icons/react";
+import { ChatCircleIcon, MapPinIcon, XIcon } from "@phosphor-icons/react";
 import type { ReviewAnchor, ReviewComment, ReviewThread } from "@repo/shared";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import type { Editor } from "tldraw";
+import { create } from "zustand";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -16,7 +18,12 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import type { ProjectReview } from "@/hooks/use-project-review";
 import { useSession } from "@/lib/auth-client";
-import { createReviewAnchor, focusReviewAnchor, resolveReviewAnchor } from "@/lib/review-anchors";
+import {
+  createReviewAnchor,
+  createReviewAnchorForRegion,
+  focusReviewAnchor,
+  resolveReviewAnchor,
+} from "@/lib/review-anchors";
 import {
   clearReviewDraft,
   type ReviewDraft,
@@ -25,7 +32,34 @@ import {
   writeReviewDraft,
 } from "@/lib/review-drafts";
 import { ROUTES } from "@/lib/routes";
+import { useCanvasRailStore } from "@/stores/use-canvas-rail-store";
 import { ReviewAnchors } from "./review-presence";
+
+/**
+ * The owner canvas keeps one review connection (in OwnerReviewControls); the Comments drawer
+ * reads it from here instead of opening a second one.
+ */
+interface CanvasReviewState {
+  projectId: string | null;
+  review: ProjectReview | null;
+  editor: Editor | null;
+  selectedThread: string | undefined;
+  publish: (projectId: string, review: ProjectReview, editor: Editor | null) => void;
+  clear: (projectId: string) => void;
+  selectThread: (id: string | undefined) => void;
+}
+
+const useCanvasReviewStore = create<CanvasReviewState>()((set, get) => ({
+  projectId: null,
+  review: null,
+  editor: null,
+  selectedThread: undefined,
+  publish: (projectId, review, editor) => set({ projectId, review, editor }),
+  clear: (projectId) => {
+    if (get().projectId === projectId) set({ projectId: null, review: null, editor: null });
+  },
+  selectThread: (selectedThread) => set({ selectedThread }),
+}));
 
 function useDraft(key: string, initialBody = "", anonymousKey?: string) {
   const [state, setState] = useState(() => ({
@@ -410,7 +444,7 @@ export function ReviewComments({
   );
 }
 
-export function ReviewCommentControls({
+function SheetReviewCommentControls({
   projectId,
   review,
   editor,
@@ -541,5 +575,418 @@ export function ReviewCommentControls({
         </>
       )}
     </>
+  );
+}
+
+/**
+ * Comment entry point in canvas chrome. Review pages keep the Sheet flow; the owner canvas
+ * (`canvasCommentTool`) browses threads in the right Comments drawer and marks the canvas
+ * with the bottom-bar Comment tool instead.
+ */
+export function ReviewCommentControls({
+  projectId,
+  review,
+  editor,
+  onLocate,
+  canvasCommentTool = false,
+}: {
+  projectId: string;
+  review: ProjectReview;
+  editor: Editor | null;
+  onLocate?: () => void;
+  canvasCommentTool?: boolean;
+}) {
+  if (!canvasCommentTool) {
+    return (
+      <SheetReviewCommentControls
+        projectId={projectId}
+        review={review}
+        editor={editor}
+        onLocate={onLocate}
+      />
+    );
+  }
+  return <CanvasReviewCommentControls projectId={projectId} review={review} editor={editor} />;
+}
+
+function CanvasReviewCommentControls({
+  projectId,
+  review,
+  editor,
+}: {
+  projectId: string;
+  review: ProjectReview;
+  editor: Editor | null;
+}) {
+  const { t } = useTranslation("review");
+  const commentsOpen = useCanvasRailStore((state) => state.rightDrawer === "comments");
+  useEffect(() => {
+    useCanvasReviewStore.getState().publish(projectId, review, editor);
+  });
+  useEffect(() => () => useCanvasReviewStore.getState().clear(projectId), [projectId]);
+  const count = review.data?.threads.filter((thread) => !thread.resolved).length ?? 0;
+  const openThread = (thread: ReviewThread) => {
+    if (editor) focusReviewAnchor(editor, thread.anchor);
+    useCanvasReviewStore.getState().selectThread(thread.id);
+    useCanvasRailStore.getState().setRightDrawer("comments");
+  };
+  return (
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        className="h-10 rounded-full bg-popover/75 px-3 backdrop-blur-md"
+        title={t("comments")}
+        aria-label={t("commentsCount", { count })}
+        aria-pressed={commentsOpen}
+        onClick={() => useCanvasRailStore.getState().toggleRightDrawer("comments")}
+      >
+        <ChatCircleIcon />
+        {count > 0 && count}
+      </Button>
+      <ReviewAnchors
+        editor={review.connection === "ended" ? null : editor}
+        threads={review.data?.threads ?? []}
+        onSelect={openThread}
+      />
+      {editor ? <CanvasCommentTool review={review} editor={editor} /> : null}
+    </>
+  );
+}
+
+type CanvasMark =
+  | { kind: "pin"; screen: { x: number; y: number } }
+  | {
+      kind: "box" | "lasso";
+      screen: Array<{ x: number; y: number }>;
+    };
+
+const MIN_REGION_PX = 6;
+
+/**
+ * Comment marking on the owner canvas. Pin drops a comment where you click; Box and Lasso
+ * mark an area by dragging. Either way a small composer opens at the mark and posts the
+ * thread straight away, so the Comments drawer picks it up from the shared review data.
+ */
+function CanvasCommentTool({ review, editor }: { review: ProjectReview; editor: Editor }) {
+  const { t } = useTranslation("canvas");
+  const active = useCanvasRailStore((state) => state.commentToolActive);
+  const mode = useCanvasRailStore((state) => state.commentMarkMode);
+  const [mark, setMark] = useState<CanvasMark | null>(null);
+  const [composer, setComposer] = useState<{
+    anchor: ReviewAnchor;
+    screen: { x: number; y: number };
+  } | null>(null);
+  const [frame, setFrame] = useState<DOMRect | null>(null);
+  const dragging = useRef(false);
+
+  useEffect(() => {
+    if (!active) {
+      setMark(null);
+      setComposer(null);
+      return;
+    }
+    const measure = () => setFrame(editor.getContainer().getBoundingClientRect());
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [active, editor]);
+
+  if (!active || review.connection !== "connected" || !frame) return null;
+
+  const toPage = (point: { x: number; y: number }) => editor.screenToPage(point);
+
+  const finish = (current: CanvasMark) => {
+    setMark(null);
+    if (current.kind === "pin") {
+      setComposer({
+        anchor: createReviewAnchor(editor, toPage(current.screen)),
+        screen: current.screen,
+      });
+      return;
+    }
+    const xs = current.screen.map((point) => point.x);
+    const ys = current.screen.map((point) => point.y);
+    const width = Math.max(...xs) - Math.min(...xs);
+    const height = Math.max(...ys) - Math.min(...ys);
+    const center = { x: Math.min(...xs) + width / 2, y: Math.min(...ys) + height / 2 };
+    const anchor =
+      width < MIN_REGION_PX && height < MIN_REGION_PX
+        ? createReviewAnchor(editor, toPage(center))
+        : createReviewAnchorForRegion(editor, current.screen.map(toPage));
+    setComposer({ anchor, screen: center });
+  };
+
+  const boxPoints = (points: Array<{ x: number; y: number }>) => {
+    const [start, end] = [points[0], points[points.length - 1]];
+    return [start, { x: end.x, y: start.y }, end, { x: start.x, y: end.y }];
+  };
+
+  // Portal to <body>: the Comments button lives in the z-300 top bar, which would lift this
+  // z-150 surface above the bottom creation bar and hide the Pin/Lasso/Box switcher.
+  return createPortal(
+    <>
+      <div
+        data-canvas-comment-surface
+        className="fixed z-150 cursor-crosshair touch-none"
+        style={{ left: frame.left, top: frame.top, width: frame.width, height: frame.height }}
+        onPointerDown={(event) => {
+          if (event.button !== 0) return;
+          event.preventDefault();
+          event.stopPropagation();
+          setComposer(null);
+          const point = { x: event.clientX, y: event.clientY };
+          if (mode === "pin") {
+            finish({ kind: "pin", screen: point });
+            return;
+          }
+          dragging.current = true;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          setMark({ kind: mode, screen: [point] });
+        }}
+        onPointerMove={(event) => {
+          if (!dragging.current) return;
+          const point = { x: event.clientX, y: event.clientY };
+          setMark((current) => {
+            if (!current || current.kind === "pin") return current;
+            const screen =
+              current.kind === "box" ? [current.screen[0], point] : [...current.screen, point];
+            return { ...current, screen };
+          });
+        }}
+        onPointerUp={() => {
+          if (!dragging.current) return;
+          dragging.current = false;
+          if (mark && mark.kind !== "pin") finish(mark);
+        }}
+        onWheel={(event) => {
+          // Keep panning and zooming the canvas while marking.
+          const { x, y, z } = editor.getCamera();
+          if (event.ctrlKey || event.metaKey) {
+            const next = Math.max(0.1, Math.min(8, z * (event.deltaY < 0 ? 1.08 : 1 / 1.08)));
+            const page = editor.screenToPage({ x: event.clientX, y: event.clientY });
+            editor.setCamera({
+              x: (event.clientX - frame.left) / next - page.x,
+              y: (event.clientY - frame.top) / next - page.y,
+              z: next,
+            });
+          } else {
+            editor.setCamera({ x: x - event.deltaX / z, y: y - event.deltaY / z, z });
+          }
+          setComposer(null);
+        }}
+      >
+        {mark && mark.kind !== "pin" && mark.screen.length > 1 ? (
+          <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full">
+            <polygon
+              points={(mark.kind === "box" ? boxPoints(mark.screen) : mark.screen)
+                .map((point) => `${point.x - frame.left},${point.y - frame.top}`)
+                .join(" ")}
+              className="fill-primary/10 stroke-primary"
+              strokeWidth={1.5}
+              strokeDasharray={mark.kind === "lasso" ? "4 3" : undefined}
+            />
+          </svg>
+        ) : null}
+        <p className="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 rounded-full border border-border/80 bg-popover/90 px-3 py-1.5 text-[12px] text-foreground shadow-lg backdrop-blur-xl">
+          {mode === "pin"
+            ? t("workspaceDrawers.commentModes.pinHint")
+            : t("workspaceDrawers.commentModes.areaHint")}
+        </p>
+      </div>
+      {composer ? (
+        <InlineCommentComposer
+          key={`${composer.anchor.x}:${composer.anchor.y}`}
+          review={review}
+          anchor={composer.anchor}
+          screen={composer.screen}
+          onClose={() => setComposer(null)}
+        />
+      ) : null}
+    </>,
+    document.body,
+  );
+}
+
+function InlineCommentComposer({
+  review,
+  anchor,
+  screen,
+  onClose,
+}: {
+  review: ProjectReview;
+  anchor: ReviewAnchor;
+  screen: { x: number; y: number };
+  onClose: () => void;
+}) {
+  const { t } = useTranslation("canvas");
+  const [body, setBody] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const canSend = Boolean(review.data?.viewer.canComment) && review.connection === "connected";
+  const width = 272;
+  const left = Math.max(8, Math.min(screen.x + 14, window.innerWidth - width - 8));
+  const top = Math.max(8, Math.min(screen.y - 18, window.innerHeight - 180));
+
+  const send = async () => {
+    if (!canSend || busy || !body.trim()) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      await review.addComment({ body: body.trim(), clientMutationId: crypto.randomUUID(), anchor });
+      onClose();
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none fixed z-151 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background bg-primary shadow"
+        style={{ left: screen.x, top: screen.y }}
+      />
+      <form
+        aria-label={t("workspaceDrawers.comments.composerLabel")}
+        className="fixed z-151 space-y-2 rounded-[14px] border border-border/80 bg-popover/95 p-2.5 shadow-2xl backdrop-blur-xl"
+        style={{ left, top, width }}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void send();
+        }}
+        onPointerDown={(event) => event.stopPropagation()}
+      >
+        <Textarea
+          autoFocus
+          aria-label={t("workspaceDrawers.comments.composerLabel")}
+          maxLength={5000}
+          value={body}
+          readOnly={busy}
+          placeholder={t("workspaceDrawers.comments.composerPlaceholder")}
+          className="min-h-16 resize-none text-[13px]"
+          onChange={(event) => setBody(event.target.value)}
+          onKeyDown={(event) => {
+            event.stopPropagation();
+            if (event.key === "Escape") onClose();
+            if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void send();
+          }}
+        />
+        {failed ? (
+          <p role="alert" className="text-[11px] text-destructive">
+            {t("workspaceDrawers.comments.sendFailed")}
+          </p>
+        ) : null}
+        <div className="flex justify-end gap-1.5">
+          <Button type="button" size="sm" variant="ghost" onClick={onClose}>
+            {t("workspaceDrawers.comments.cancel")}
+          </Button>
+          <Button type="submit" size="sm" disabled={!canSend || busy || !body.trim()}>
+            {t("workspaceDrawers.comments.send")}
+          </Button>
+        </div>
+      </form>
+    </>
+  );
+}
+
+/** Thread browser for the right Comments drawer; reads the owner canvas review connection. */
+export function ReviewCommentsDrawerPanel({
+  projectId,
+  onClose,
+}: {
+  projectId: string;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation("review");
+  const { t: tc } = useTranslation("canvas");
+  const review = useCanvasReviewStore((state) =>
+    state.projectId === projectId ? state.review : null,
+  );
+  const editor = useCanvasReviewStore((state) => state.editor);
+  const selectedThread = useCanvasReviewStore((state) => state.selectedThread);
+  const selectThread = useCanvasReviewStore((state) => state.selectThread);
+  const commentToolActive = useCanvasRailStore((state) => state.commentToolActive);
+  const [tab, setTab] = useState("open");
+  const threads = (review?.data?.threads ?? []).filter(
+    (thread) => thread.resolved === (tab === "resolved"),
+  );
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex h-12 shrink-0 items-center justify-between border-b border-border/60 pr-2 pl-4">
+        <h2 className="text-[13px] font-semibold text-foreground">
+          {tc("workspaceDrawers.comments.title")}
+        </h2>
+        <button
+          type="button"
+          aria-label={tc("workspaceDrawers.comments.close")}
+          title={tc("workspaceDrawers.comments.close")}
+          onClick={onClose}
+          className="flex h-8 w-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+        >
+          <XIcon className="h-3.5 w-3.5" weight="bold" />
+        </button>
+      </div>
+      {!review ? (
+        <p className="px-4 py-6 text-[12px] text-muted-foreground">
+          {tc("workspaceDrawers.comments.unavailable")}
+        </p>
+      ) : review.connection === "ended" ? (
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+          <RetainedDrafts projectId={projectId} />
+        </div>
+      ) : (
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3">
+          {review.connection === "disconnected" && (
+            <p role="status" className="text-xs text-muted-foreground">
+              {t("disconnected")}
+            </p>
+          )}
+          <div className="flex items-center justify-between gap-2">
+            <Tabs value={tab} onValueChange={setTab}>
+              <TabsList>
+                <TabsTrigger value="open">{t("unresolved")}</TabsTrigger>
+                <TabsTrigger value="resolved">{t("resolved")}</TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <Button
+              variant={commentToolActive ? "secondary" : "outline"}
+              size="sm"
+              disabled={review.connection !== "connected"}
+              aria-pressed={commentToolActive}
+              onClick={() => {
+                editor?.setCurrentTool("select");
+                useCanvasRailStore.getState().setCommentToolActive(!commentToolActive);
+              }}
+            >
+              <ChatCircleIcon />
+              {t("newComment")}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">{t("commentVisibility")}</p>
+          {threads.length === 0 && (
+            <p className="text-sm text-muted-foreground">{t("noComments")}</p>
+          )}
+          {threads.map((thread) => (
+            <ThreadItem
+              key={thread.id}
+              thread={thread}
+              review={review}
+              projectId={projectId}
+              objectDeleted={Boolean(editor && resolveReviewAnchor(editor, thread.anchor).deleted)}
+              selected={thread.id === selectedThread}
+              onSelect={() => selectThread(thread.id)}
+              onLocate={() => {
+                if (editor) focusReviewAnchor(editor, thread.anchor);
+                selectThread(thread.id);
+              }}
+            />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

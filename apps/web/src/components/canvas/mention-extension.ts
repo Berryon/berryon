@@ -41,8 +41,13 @@ export function createMentionExtension({
     render: () => {
       let component: ReactRenderer<MentionListRef> | null = null;
       let popup: HTMLDivElement | null = null;
+      let latestClientRect: (() => DOMRect | null) | null | undefined = null;
+      // The list renders (and loads assets) after the first measure; re-place it whenever its
+      // size changes so `flip` can open it upward instead of running past the viewport bottom.
+      let resizeObserver: ResizeObserver | null = null;
 
       function positionPopup(clientRect: (() => DOMRect | null) | null | undefined) {
+        latestClientRect = clientRect;
         if (!popup || !clientRect) return;
         const rect = clientRect();
         if (!rect) return;
@@ -80,6 +85,10 @@ export function createMentionExtension({
           popup.style.visibility = "hidden";
           popup.appendChild(component.element);
           document.body.appendChild(popup);
+          if (typeof ResizeObserver !== "undefined") {
+            resizeObserver = new ResizeObserver(() => positionPopup(latestClientRect));
+            resizeObserver.observe(popup);
+          }
 
           positionPopup(props.clientRect);
         },
@@ -113,6 +122,8 @@ export function createMentionExtension({
 
       function cleanup() {
         suggestionState.isOpen = false;
+        resizeObserver?.disconnect();
+        resizeObserver = null;
         if (popup) {
           popup.remove();
           popup = null;

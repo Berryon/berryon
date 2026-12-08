@@ -130,6 +130,11 @@ test("getLayerDisplayName: video uses meta.name when set", () => {
   assert.equal(getLayerDisplayName(shape, "video", mockT), "Scene 1");
 });
 
+test("getLayerDisplayName: frame uses its props.name title", () => {
+  const shape = makeShape({ id: "shape:frame", type: "frame", props: { name: "Sketch board" } });
+  assert.equal(getLayerDisplayName(shape, "shape", mockT), "Sketch board");
+});
+
 test("getLayerDisplayName: image with missing meta.name falls back to i18n key", () => {
   const shape = makeShape({ id: "shape:3", type: "image", meta: { source: "uploaded" } });
   assert.equal(getLayerDisplayName(shape, "image", mockT), "layers.untitled.image");

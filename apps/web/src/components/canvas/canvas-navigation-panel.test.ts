@@ -100,10 +100,33 @@ function zoomHarness() {
           useAgentStore: (select: (state: { isOpen: boolean }) => unknown) =>
             select({ isOpen: false }),
         };
+      if (name === "@/stores/use-canvas-rail-store")
+        return {
+          useCanvasRailStore: (
+            select: (state: { rightDrawer: null; toggleRightDrawer: () => void }) => unknown,
+          ) => select({ rightDrawer: null, toggleRightDrawer: () => {} }),
+        };
+      if (name === "@/stores/use-generation-task-store")
+        return {
+          selectActiveGenerationCount: () => 0,
+          useGenerationTaskStore: (select: (state: unknown) => unknown) => select({}),
+        };
+      if (name === "@/lib/canvas-color-utils")
+        return {
+          hexToHsv: () => ({ h: 0, s: 0, v: 0 }),
+          hsvToHex: () => "#000000",
+          normalizeHexColor: (value: string) => value,
+        };
       if (name === "./canvas-background-themes")
         return {
-          useCanvasBackgroundTheme: () => ({ themeId: "default" }),
+          useCanvasBackgroundTheme: () => ({
+            themeId: "default",
+            customHex: "#000000",
+            setThemeId: () => {},
+            setCustomHex: () => {},
+          }),
           CANVAS_BACKGROUND_THEMES: [],
+          CUSTOM_CANVAS_BACKGROUND_ID: "custom",
         };
       if (name === "@/lib/utils") return { cn: () => "" };
       return {};

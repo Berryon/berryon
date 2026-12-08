@@ -8,7 +8,9 @@ import {
   getGenerationTaskStatusKey,
   getGenerationTaskStatusLabel,
   getRecentTaskSummary,
+  isGenerationTaskPending,
   isGenerationTaskSubmissionUnknown,
+  mergeGeneratedFiles,
 } from "./generation-task-panel-utils";
 
 function createTask(id: string, overrides: Partial<GenerationTaskSummary>): GenerationTaskSummary {
@@ -224,4 +226,58 @@ test("preparation failure reports the cause in the selected canvas language", as
       expected,
     );
   }
+});
+
+test("isGenerationTaskPending keeps in-flight and failed tasks at the top of the drawer", () => {
+  assert.equal(isGenerationTaskPending("queued"), true);
+  assert.equal(isGenerationTaskPending("running"), true);
+  assert.equal(isGenerationTaskPending("failed"), true);
+  assert.equal(isGenerationTaskPending("succeeded"), false);
+  assert.equal(isGenerationTaskPending("cancelled"), false);
+  assert.equal(isGenerationTaskPending("awaiting_submission"), false);
+});
+
+test("mergeGeneratedFiles dedupes task outputs against project media and sorts newest first", () => {
+  const mediaA = "11111111-1111-4111-8111-111111111111";
+  const mediaB = "22222222-2222-4222-8222-222222222222";
+  const task = createTask("done", {
+    status: "succeeded",
+    finishedAt: "2026-03-22T16:00:00.000Z",
+    results: [{ mediaId: mediaA, url: "https://cdn.example.com/a.png", mediaType: "image" }],
+  });
+  const files = mergeGeneratedFiles(
+    [task, createTask("queued", { status: "queued" })],
+    [
+      {
+        id: mediaA,
+        r2Url: "https://cdn.example.com/a-stale.png",
+        mediaType: "image",
+        prompt: "stale",
+        createdAt: "2026-03-22T15:30:00.000Z",
+      },
+      {
+        id: mediaB,
+        r2Url: "https://cdn.example.com/b.mp4",
+        mediaType: "video",
+        coverR2Url: "https://cdn.example.com/b.webp",
+        prompt: "  waves  ",
+        createdAt: new Date("2026-03-22T17:00:00.000Z"),
+      },
+      {
+        id: "33333333-3333-4333-8333-333333333333",
+        r2Url: "https://cdn.example.com/upload.png",
+        mediaType: "image",
+        source: "upload",
+        createdAt: "2026-03-22T18:00:00.000Z",
+      },
+    ],
+  );
+  assert.deepEqual(
+    files.map((file) => [file.id, file.url, file.mediaType, file.title, file.taskId]),
+    [
+      [mediaB, "https://cdn.example.com/b.mp4", "video", "waves", null],
+      [mediaA, "https://cdn.example.com/a.png", "image", "prompt-done", "done"],
+    ],
+  );
+  assert.equal(files[0].coverUrl, "https://cdn.example.com/b.webp");
 });

@@ -315,6 +315,8 @@ function swapAssetSrc(
         source: "uploaded",
         mediaType: "image",
         imageId: task.imageId,
+        // Name uploads after their file so the media label and Layers show a readable title.
+        name: prevMeta?.name || prevMeta?.originalFileName?.replace(/\.[^./]+$/, "") || undefined,
         originalFileName: prevMeta?.originalFileName,
         originalWidth: prevMeta?.originalWidth,
         originalHeight: prevMeta?.originalHeight,

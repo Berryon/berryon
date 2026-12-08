@@ -975,6 +975,39 @@
   background-color: transparent;
 }
 
+/* The tldraw license watermark must stay visible and unobscured. Lift it above the
+   bottom-right canvas controls and follow them when a right drawer or the Agent dock opens. */
+.berryon-workflow-canvas .tl-watermark_SEE-LICENSE:not([data-mobile="true"]) {
+  bottom: 60px;
+  right: calc(var(--right-drawer-inset, 0px) + var(--agent-right-dock-inset, 0px) + 12px);
+  transition:
+    right 200ms ease-out,
+    bottom 200ms ease-out;
+}
+
+/* Bottom-right stack, lowest first: canvas controls, mini map (when open), the collapsed
+   right-docked Agent launcher, then the watermark. Keep each clear of the one below. */
+@media (min-width: 768px) {
+  body:has([data-agent-launcher-side="right"])
+    .berryon-workflow-canvas
+    .tl-watermark_SEE-LICENSE:not([data-mobile="true"]) {
+    bottom: 112px;
+  }
+  body:has(.tlui-minimap) [data-agent-launcher-side="right"] {
+    bottom: 198px;
+  }
+  body:has(.tlui-minimap)
+    .berryon-workflow-canvas
+    .tl-watermark_SEE-LICENSE:not([data-mobile="true"]) {
+    bottom: 198px;
+  }
+  body:has(.tlui-minimap):has([data-agent-launcher-side="right"])
+    .berryon-workflow-canvas
+    .tl-watermark_SEE-LICENSE:not([data-mobile="true"]) {
+    bottom: 250px;
+  }
+}
+
 .berryon-workflow-canvas .tl-grid {
   opacity: 0.2;
 }

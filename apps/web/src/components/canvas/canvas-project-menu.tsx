@@ -1,11 +1,17 @@
 import {
+  ArrowClockwiseIcon,
+  ArrowCounterClockwiseIcon,
   ArrowLeftIcon,
   CaretDownIcon,
   CheckIcon,
   FloppyDiskIcon,
+  FrameCornersIcon,
   GearSixIcon,
+  KeyboardIcon,
+  KeyIcon,
   LightningIcon,
   PencilSimpleIcon,
+  UploadSimpleIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { formatBalanceUsd } from "@repo/shared";
@@ -29,6 +35,9 @@ import { api } from "@/lib/api";
 import { isComposingKey } from "@/lib/ime-keyboard";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { useAgentStore } from "@/stores/use-agent-store";
+import { useCanvasRailStore } from "@/stores/use-canvas-rail-store";
+import { openCanvasUploadPicker } from "./canvas-media-card";
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
 
@@ -43,8 +52,10 @@ export interface CanvasProjectMenuProps {
   saveStatus: SaveStatus;
 }
 
-const SAVE_SHORTCUT =
-  typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘S" : "Ctrl+S";
+const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+const SAVE_SHORTCUT = IS_MAC ? "⌘S" : "Ctrl+S";
+const UNDO_SHORTCUT = IS_MAC ? "⌘Z" : "Ctrl+Z";
+const REDO_SHORTCUT = IS_MAC ? "⌘⇧Z" : "Ctrl+Shift+Z";
 
 function SaveStatusText({
   isSaving,
@@ -160,6 +171,22 @@ function BalanceReadout({ balanceMicroUsd }: { balanceMicroUsd: number | null | 
   );
 }
 
+function ByokKeysTrigger() {
+  const { t } = useTranslation("canvas");
+  return (
+    <button
+      type="button"
+      onClick={() => openSettingsModal("byok")}
+      title={t("shortcutsMenus.byokTooltip")}
+      aria-label={t("shortcutsMenus.byokKeys")}
+      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/85 hover:text-foreground"
+    >
+      <KeyIcon aria-hidden="true" className="h-3.5 w-3.5 text-primary" />
+      <span className="hidden sm:inline">{t("shortcutsMenus.byokKeys")}</span>
+    </button>
+  );
+}
+
 type ProjectMenuVariant = "floating" | "embedded";
 
 const VARIANT_CLASS: Record<ProjectMenuVariant, string> = {
@@ -182,11 +209,14 @@ export function CanvasProjectMenu({
   trailing,
 }: CanvasProjectMenuProps & { variant?: ProjectMenuVariant; trailing?: ReactNode }) {
   const { t } = useTranslation("canvas");
+  const editor = useAgentStore((s) => s.editorRef);
   const [isRenaming, setIsRenaming] = useState(false);
+  const [undoState, setUndoState] = useState({ canUndo: false, canRedo: false });
   const renameRequestedRef = useRef(false);
   const { data: user } = useCurrentUser();
   const balanceMicroUsd = user?.balanceMicroUsd;
-  const billingEnabled = !env.VITE_SELF_HOST_MODE;
+  const isSelfHost = env.VITE_SELF_HOST_MODE;
+  const billingEnabled = !isSelfHost;
 
   useEffect(() => {
     if (!user?.isAdmin || !env.VITE_TURNSTILE_SITE_KEY) return;
@@ -211,7 +241,17 @@ export function CanvasProjectMenu({
           onDone={() => setIsRenaming(false)}
         />
       ) : (
-        <DropdownMenu modal={false}>
+        <DropdownMenu
+          modal={false}
+          onOpenChange={(open) => {
+            if (open && editor) {
+              setUndoState({
+                canUndo: editor.getCanUndo(),
+                canRedo: editor.getCanRedo(),
+              });
+            }
+          }}
+        >
           <DropdownMenuTrigger asChild>
             <button
               type="button"
@@ -246,8 +286,54 @@ export function CanvasProjectMenu({
               {t("topBar.saveNow")}
               <DropdownMenuShortcut>{SAVE_SHORTCUT}</DropdownMenuShortcut>
             </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={!editor}
+              onSelect={() => {
+                if (editor) openCanvasUploadPicker(editor);
+              }}
+            >
+              <UploadSimpleIcon />
+              {t("shortcutsMenus.importImages")}
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
-            {billingEnabled ? (
+            <DropdownMenuItem
+              disabled={!editor || !undoState.canUndo}
+              onSelect={() => editor?.undo()}
+            >
+              <ArrowCounterClockwiseIcon />
+              {t("shortcutsMenus.undo")}
+              <DropdownMenuShortcut>{UNDO_SHORTCUT}</DropdownMenuShortcut>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={!editor || !undoState.canRedo}
+              onSelect={() => editor?.redo()}
+            >
+              <ArrowClockwiseIcon />
+              {t("shortcutsMenus.redo")}
+              <DropdownMenuShortcut>{REDO_SHORTCUT}</DropdownMenuShortcut>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={!editor}
+              onSelect={() => editor?.zoomToFit({ animation: { duration: 200 } })}
+            >
+              <FrameCornersIcon />
+              {t("shortcutsMenus.zoomToFit")}
+              <DropdownMenuShortcut>⇧1</DropdownMenuShortcut>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => useCanvasRailStore.getState().setShortcutsModalOpen(true)}
+            >
+              <KeyboardIcon />
+              {t("shortcutsMenus.shortcuts")}
+              <DropdownMenuShortcut>?</DropdownMenuShortcut>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            {isSelfHost ? (
+              <DropdownMenuItem onSelect={() => openSettingsModal("byok")}>
+                <KeyIcon className="text-primary" />
+                {t("shortcutsMenus.byokKeys")}
+              </DropdownMenuItem>
+            ) : billingEnabled ? (
               <DropdownMenuItem onSelect={() => openSettingsModal("billing")}>
                 <LightningIcon weight="fill" className="text-primary" />
                 <span className="flex-1">{t("topBar.balance")}</span>
@@ -266,7 +352,11 @@ export function CanvasProjectMenu({
       )}
       <SaveStatusText isSaving={isSaving} saveStatus={saveStatus} onSave={onSave} />
       <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-border" />
-      {billingEnabled ? <BalanceReadout balanceMicroUsd={balanceMicroUsd} /> : null}
+      {isSelfHost ? (
+        <ByokKeysTrigger />
+      ) : billingEnabled ? (
+        <BalanceReadout balanceMicroUsd={balanceMicroUsd} />
+      ) : null}
       {trailing}
     </div>
   );

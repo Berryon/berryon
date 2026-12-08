@@ -9,13 +9,16 @@ import { canvasDefaults } from "./canvas-defaults";
 import { delivery } from "./canvas-delivery";
 import { canvasErrors } from "./canvas-errors";
 import { floatingToolbar } from "./canvas-floating-toolbar";
+import { imageTools } from "./canvas-image-tools";
 import { modelDescriptions } from "./canvas-model-descriptions";
 import { canvasPublish } from "./canvas-publish";
+import { shortcutsMenus } from "./canvas-shortcuts-menus";
 import { sketchBoard } from "./canvas-sketch-board";
 import { storyboardTable } from "./canvas-storyboard";
 import { taskCenter } from "./canvas-task-center";
 import { taskDetail } from "./canvas-task-detail";
 import { canvasTopBarMenu } from "./canvas-top-bar-menu";
+import { workspaceDrawers } from "./canvas-workspace-drawers";
 
 export const canvas = {
   delivery,
@@ -831,4 +834,7 @@ export const canvas = {
     revert: "Revert to original image",
   },
   defaults: canvasDefaults,
+  imageTools,
+  shortcutsMenus,
+  workspaceDrawers,
 } as const;
