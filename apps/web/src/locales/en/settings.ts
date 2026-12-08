@@ -112,6 +112,8 @@ export const settings = {
       video_refund: "Video Generation (Refund)",
       manual_grant: "Balance Grant",
       credit_conversion: "Credits converted to USD",
+      agent_run: "Agent conversation",
+      brand_manual_extraction: "Brand manual extraction",
       referral: "Referral Reward",
       daily_grant: "Daily Grant",
       daily_expire: "Daily Credits Expired",
@@ -119,6 +121,13 @@ export const settings = {
       subscription_expire: "Subscription Credits Expired",
     },
     legacyCredits: "Legacy credits, shown at $0.01 each",
+    agentRunDetails: {
+      modelCalls_one: "{{count}} model call",
+      modelCalls_other: "{{count}} model calls",
+      webRequests_one: "{{count}} web request",
+      webRequests_other: "{{count}} web requests",
+      followUp: "work after the reply",
+    },
     decomposeDetails: {
       reserved: "Price of the maximum layer count, reserved before processing",
       returned: "{{count}} layers created: {{charged}} charged and {{refunded}} returned",

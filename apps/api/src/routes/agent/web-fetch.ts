@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { env } from "../../env";
+import { recordAgentRunUsage } from "../../lib/agent-run-usage";
 import { buildAssistantActionSegments } from "./assistant-action-segments";
 import type { AgentToolHandler, ToolExecutionStatus } from "./tool-execution";
 import { includeAgentWebResearch, isPublicWebUrl, readWebResponseJson } from "./web-research";
@@ -123,6 +124,8 @@ export const handleWebFetch: AgentToolHandler = async (tool, stream, ctx) => {
         ];
         fail(code, message);
       } else {
+        // DeepSeek bills every successful request, whatever the body holds.
+        await recordAgentRunUsage({ runId: ctx.runId, source: "web_fetch", requests: 1 });
         const data = fetchResponseSchema.parse(await readWebResponseJson(response));
         if (signal.aborted) throw new Error("Aborted page fetch");
         if (!data.content.trim()) {

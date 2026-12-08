@@ -72,6 +72,8 @@ export interface AgentModelUsage {
   reasoningTokens?: number;
   /** Calls the provider ran server-side, such as DeepSeek search and fetch. */
   serverToolUse?: { toolSearch?: number; toolFetch?: number };
+  /** When the call finished (ISO), so billing prices it at the rates in force then. */
+  calledAt?: string;
 }
 
 export interface AgentModelCompletion {

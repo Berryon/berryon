@@ -48,7 +48,7 @@ export const publicMessages = {
       standardImage: "Nano Banana 2 · 1K 图片",
       premiumImage: "Nano Banana Pro · 2K 图片",
       video: "Seedance 2.0 · 5 秒 720p 视频",
-      note: "生成前会显示准确价格。",
+      note: "生成前会显示准确价格。Agent 对话按 DeepSeek 的 token 公开价，每轮对话结束后扣费。",
     },
     final: {
       title: "注册即送 {{amount}}",

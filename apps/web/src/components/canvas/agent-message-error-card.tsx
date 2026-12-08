@@ -1,7 +1,8 @@
-import { ArrowClockwiseIcon, WarningIcon } from "@phosphor-icons/react";
-import type { AgentMessageErrorSegment } from "@repo/shared";
+import { ArrowClockwiseIcon, WalletIcon, WarningIcon } from "@phosphor-icons/react";
+import { type AgentMessageErrorSegment, isPaywallError } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { useAgentStore } from "@/stores/use-agent-store";
+import { openRechargeDialog } from "@/stores/use-recharge-store";
 
 const ERROR_KIND_KEYS: Record<string, string> = {
   AGENT_PROTOCOL_VIOLATION: "protocol",
@@ -12,6 +13,7 @@ const ERROR_KIND_KEYS: Record<string, string> = {
   AGENT_MAX_TOKENS: "limit",
   AGENT_MAX_TURNS: "limit",
   AGENT_REQUEST_FAILED: "request",
+  INSUFFICIENT_BALANCE: "balance",
 };
 
 export function AgentMessageErrorCard({
@@ -40,6 +42,16 @@ export function AgentMessageErrorCard({
       <p className="mt-2 wrap-break-word text-xs leading-5 text-muted-foreground">
         {error.message}
       </p>
+      {isPaywallError(error.code) ? (
+        <button
+          type="button"
+          onClick={() => openRechargeDialog("insufficient_balance")}
+          className="mt-3 mr-2 inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-3 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+        >
+          <WalletIcon className="h-3.5 w-3.5" />
+          {t("chat.actionFailure.recharge")}
+        </button>
+      ) : null}
       {error.retryable && onRetry ? (
         <button
           type="button"

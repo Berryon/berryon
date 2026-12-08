@@ -12,6 +12,7 @@ import {
 import type { Attempt, Pack } from "../../../db/schema-deliverables";
 import { env } from "../../../env";
 import { designEvalModelFetch } from "../../../lib/agent-model/design-eval-limits";
+import { AgentRunUsageMeter } from "../../../lib/agent-model/usage-meter";
 import {
   GenerationTaskSubmissionError,
   submitGenerationTask,
@@ -154,10 +155,14 @@ async function nativeTurn(
   execute: (input: unknown, callId: string) => Promise<void>,
   progress: PackProgress,
 ) {
-  const { model, identity } = createMastraModel(DEFAULT_AGENT_V2_MODEL, env, {
-    fetchModel: designEvalModelFetch(pack.userId),
-  });
-  await runSlotTurn(pack, slotKey, execute, { model, identity }, progress);
+  // A deliverable is an Agent run, so its slot turns bill to that run.
+  const config = new AgentRunUsageMeter(pack.id).model(
+    createMastraModel(DEFAULT_AGENT_V2_MODEL, env, {
+      fetchModel: designEvalModelFetch(pack.userId),
+    }),
+    "deliverable_turn",
+  );
+  await runSlotTurn(pack, slotKey, execute, config, progress);
 }
 export async function consumeDeliverable(turn: Turn = nativeTurn, submit: typeof admit = admit) {
   const job = await leaseOne();

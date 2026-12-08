@@ -141,6 +141,10 @@ export const CONCURRENT_INDEXES: readonly ConcurrentIndexSpec[] = [
     createSql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS "agent_runs_project_running_idx" ON "agent_runs" USING btree ("project_id","updated_at") WHERE "status" = 'running'`,
   },
   {
+    name: "agent_runs_billing_pending_idx",
+    createSql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS "agent_runs_billing_pending_idx" ON "agent_runs" USING btree ("updated_at") WHERE "billing_status" = 'pending'`,
+  },
+  {
     name: "agent_events_run_sequence_idx",
     createSql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS "agent_events_run_sequence_idx" ON "agent_events" USING btree ("run_id","sequence")`,
   },

@@ -108,6 +108,8 @@ export const settings = {
       video_refund: "视频生成（退还）",
       manual_grant: "手动赠送",
       credit_conversion: "算力转换为美元",
+      agent_run: "Agent 对话",
+      brand_manual_extraction: "品牌手册识别",
       referral: "邀请奖励",
       daily_grant: "每日赠送",
       daily_expire: "每日算力过期",
@@ -115,6 +117,11 @@ export const settings = {
       subscription_expire: "会员算力过期",
     },
     legacyCredits: "旧版算力，按每点 $0.01 显示",
+    agentRunDetails: {
+      modelCalls_other: "{{count}} 次模型调用",
+      webRequests_other: "{{count}} 次联网请求",
+      followUp: "回复后的后台处理",
+    },
     decomposeDetails: {
       reserved: "处理前按最多图层数预扣",
       returned: "实际生成 {{count}} 个图层，扣费 {{charged}}，已退回 {{refunded}}",

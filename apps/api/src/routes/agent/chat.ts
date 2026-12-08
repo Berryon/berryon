@@ -14,6 +14,7 @@ import {
   agentGenerationOverridesSchema,
   agentRunDoneSchema,
   deliverableBindingsSchema,
+  ERROR_CODES,
   MAX_AGENT_COMPOSER_REFERENCES,
   mediaReferenceSchema,
 } from "@repo/shared";
@@ -29,6 +30,8 @@ import { resolveAgentImageDataUrl } from "../../lib/agent-image-resolver";
 import { designEvalModelFetch } from "../../lib/agent-model/design-eval-limits";
 import { createAgentModelAdapter } from "../../lib/agent-model/factory";
 import type { AgentModelAdapter } from "../../lib/agent-model/types";
+import { AgentRunUsageMeter } from "../../lib/agent-model/usage-meter";
+import { isAgentRunBalanceBlocked, settleAgentRunChargeSafely } from "../../lib/agent-run-billing";
 import { buildBrandContextForAgent, readBrandBrief } from "../../lib/brand-brief-store";
 import { getByokOverridesForUser } from "../../lib/byok-store";
 import { agentClearanceSessionId } from "../../lib/generation-clearance-policy";
@@ -253,6 +256,10 @@ chatRoute.post("/", async (c) => {
     if (acceptedSteer) return ok(c, { runId: acceptedSteer.runId, duplicate: true });
   }
 
+  if (await isAgentRunBalanceBlocked(session.user.id)) {
+    return err(c, 402, "Insufficient balance", ERROR_CODES.INSUFFICIENT_BALANCE);
+  }
+
   const limit = await agentChatRateLimit(session.user.id);
   if (limit) return limit.response(c);
 
@@ -466,6 +473,8 @@ chatRoute.post("/", async (c) => {
   }
   const runtimeIdentity = mastraModel?.identity ?? adapter?.identity;
   if (!runtimeIdentity) return errors.serviceUnavailable(c, "AI agent is not configured");
+  // Usage before the run row exists is held, then written once the run starts.
+  const usageMeter = new AgentRunUsageMeter();
 
   const [
     preparedMemory,
@@ -484,7 +493,9 @@ chatRoute.post("/", async (c) => {
       userId: session.user.id,
       // Mastra compacts after the turn (see compactMastraMemoryAfterTurn) so the user never
       // waits on it; this read only loads the current memory.
-      ...(adapter && !mastraModel ? { adapter } : {}),
+      ...(adapter && !mastraModel
+        ? { adapter: usageMeter.adapter(adapter, "project_memory") }
+        : {}),
     }).catch((error) => {
       chatLogger.warn(
         { err: error, projectId: body.projectId },
@@ -676,6 +687,7 @@ chatRoute.post("/", async (c) => {
   if (started.duplicate) return ok(c, { runId: started.runId, duplicate: true });
   const { userMessageId } = started;
   c.header("X-Agent-Run-Id", runId);
+  await usageMeter.bindRun(runId);
 
   // A user can stop during preflight, before an SSE abort listener exists.
   if (requestSignal.aborted) {
@@ -686,6 +698,7 @@ chatRoute.post("/", async (c) => {
       status: "cancelled",
       assistantSegments: [],
     });
+    await settleAgentRunChargeSafely(runId);
     return new Response(null, { status: 499 });
   }
 
@@ -728,17 +741,20 @@ chatRoute.post("/", async (c) => {
   };
   return streamSSE(c, (stream) => {
     if (mastraModel && runtimeSelection.engine === "mastra") {
+      // The run is billed once its background memory compaction has been metered too.
       const compactMastraMemoryAfterTurn = () => {
         void prepareProjectMemory({
           projectId: body.projectId,
           userId: session.user.id,
-          mastraModel,
-        }).catch((error) =>
-          chatLogger.warn(
-            { err: error, projectId: body.projectId },
-            "background project memory compaction failed",
-          ),
-        );
+          mastraModel: usageMeter.model(mastraModel, "project_memory"),
+        })
+          .catch((error) =>
+            chatLogger.warn(
+              { err: error, projectId: body.projectId },
+              "background project memory compaction failed",
+            ),
+          )
+          .finally(() => settleAgentRunChargeSafely(runId));
       };
       return runMastraAgentRuntime({
         ...runtimeInput,
@@ -763,7 +779,7 @@ chatRoute.post("/", async (c) => {
       ...runtimeInput,
       stream,
       adapter,
-    });
+    }).finally(() => settleAgentRunChargeSafely(runId));
   });
 });
 

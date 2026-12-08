@@ -248,7 +248,9 @@ export const chat = {
   agentError: {
     title: "Agent 未完成",
     retry: "重试本轮",
+    insufficientBalance: "Agent 对话从余额扣费。充值后即可继续。",
     kind: {
+      balance: "余额不足",
       protocol: "响应协议异常",
       timeout: "请求超时",
       reference: "参考图读取失败",

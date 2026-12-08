@@ -3,6 +3,7 @@ import { zValidator } from "@hono/zod-validator";
 import {
   agentQuestionAnswerRequestSchema,
   agentQuestionScopeSchema,
+  ERROR_CODES,
   validateAgentQuestionAnswer,
 } from "@repo/shared";
 import { eq } from "drizzle-orm";
@@ -12,9 +13,10 @@ import { z } from "zod";
 import { db } from "../../db";
 import { projects } from "../../db/schema";
 import { AgentChatRateLimitError } from "../../lib/agent-chat-rate-limit";
+import { isAgentRunBalanceBlocked } from "../../lib/agent-run-billing";
 import { agentClearanceSessionId } from "../../lib/generation-clearance-policy";
 import { getSessionOrMock } from "../../lib/mock-session";
-import { errors, ok } from "../../lib/response";
+import { err, errors, ok } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import {
   AgentQuestionConflict,
@@ -186,6 +188,11 @@ questions.post("/answer", zValidator("json", agentQuestionAnswerRequestSchema), 
     return question.kind === "image"
       ? errors.conflict(c, "That image choice is no longer available.")
       : errors.badRequest(c, "Choose a valid answer to this question.");
+  }
+
+  // Answering continues the run, which needs a positive balance like starting one.
+  if (await isAgentRunBalanceBlocked(userId)) {
+    return err(c, 402, "Insufficient balance", ERROR_CODES.INSUFFICIENT_BALANCE);
   }
 
   const latest = await loadQuestionCanvasContext(scope.projectId, userId, canvasContext);

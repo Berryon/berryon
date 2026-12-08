@@ -8,6 +8,7 @@ import { auth } from "./auth";
 import { initializeAuthAdminUserIds } from "./auth-admin-ids";
 import { checkDatabaseHealth, closeDatabase } from "./db";
 import { env } from "./env";
+import { sweepAgentRunCharges } from "./lib/agent-run-billing";
 import { appLogger, getApiLogFilePath } from "./lib/logger";
 import { cleanupAbandonedMediaUploads } from "./lib/media-upload-cleanup";
 import { getSessionOrMock, isMockSessionEnabled } from "./lib/mock-session";
@@ -313,6 +314,8 @@ const deliverableTimer =
     : undefined;
 let questionRecovery: Promise<void> | undefined;
 let questionRecoveryTimer: ReturnType<typeof setInterval> | undefined;
+let agentBillingSweep: Promise<void> | undefined;
+let agentBillingTimer: ReturnType<typeof setInterval> | undefined;
 if (process.env.NODE_ENV !== "test") {
   questionRecoveryTimer = setInterval(() => {
     if (!questionRecovery) {
@@ -324,6 +327,16 @@ if (process.env.NODE_ENV !== "test") {
     }
   }, 30_000);
   questionRecoveryTimer.unref();
+  agentBillingTimer = setInterval(() => {
+    if (agentBillingSweep) return;
+    agentBillingSweep = sweepAgentRunCharges()
+      .then(() => undefined)
+      .catch((err) => appLogger.error({ err }, "Agent run billing sweep failed"))
+      .finally(() => {
+        agentBillingSweep = undefined;
+      });
+  }, 60_000);
+  agentBillingTimer.unref();
   securityCleanupTimer = setInterval(
     () => {
       if (securityCleanup) return;
@@ -372,6 +385,8 @@ async function gracefulShutdown(signal: string) {
   clearInterval(questionRecoveryTimer);
   clearInterval(deliverableTimer);
   await questionRecovery;
+  clearInterval(agentBillingTimer);
+  await agentBillingSweep;
   clearInterval(securityCleanupTimer);
   await securityCleanup;
   clearInterval(uploadCleanupTimer);

@@ -87,6 +87,30 @@ export function readStepUsage(usage: StepUsageSource | undefined): AgentModelUsa
   };
 }
 
+/** The usage `generateText` returns, as far as billing needs it. */
+export interface GenerateTextUsageSource {
+  inputTokens?: number;
+  outputTokens?: number;
+  inputTokenDetails?: { cacheReadTokens?: number; cacheWriteTokens?: number };
+  outputTokenDetails?: { reasoningTokens?: number };
+  raw?: unknown;
+}
+
+/** Reads token counts from a `generateText` result's `usage`; `raw` holds the provider JSON. */
+export function readGenerateTextUsage(
+  usage: GenerateTextUsageSource | undefined,
+): AgentModelUsage | null {
+  if (!usage) return null;
+  return readStepUsage({
+    inputTokens: usage.inputTokens,
+    outputTokens: usage.outputTokens,
+    reasoningTokens: usage.outputTokenDetails?.reasoningTokens,
+    cachedInputTokens: usage.inputTokenDetails?.cacheReadTokens,
+    cacheCreationInputTokens: usage.inputTokenDetails?.cacheWriteTokens,
+    raw: usage.raw,
+  });
+}
+
 /**
  * The OpenAI provider's response schemas drop unknown usage keys, so a DeepSeek chat or
  * responses payload would lose `prompt_cache_hit_tokens` before the SDK maps cache reads.

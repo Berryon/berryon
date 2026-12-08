@@ -11,6 +11,7 @@ import type {
   AgentModelSessionRequest,
   AgentModelToolResult,
 } from "../../lib/agent-model/types";
+import { AgentRunUsageMeter } from "../../lib/agent-model/usage-meter";
 import { appLogger } from "../../lib/logger";
 import { createTurnLog, type TurnLog, writeSessionLog } from "./agent-logger";
 import { failAgentRun, finalizeAgentRun } from "./agent-run-persistence";
@@ -104,6 +105,7 @@ export async function runAgentRuntime({
   const startedAt = new Date().toISOString();
   const sessionStart = performance.now();
   const logCtx = { sessionId, runId, projectId };
+  const usageMeter = new AgentRunUsageMeter(runId);
   const turnLogs: TurnLog[] = [];
   const allMessageTexts: string[] = [];
   const assistantSegments: AgentMessageSegment[] = [];
@@ -150,9 +152,15 @@ export async function runAgentRuntime({
       responseLanguage: request.responseLanguage,
       trustedUserText: userMessage,
       copySources,
-      verifyCopy: verifyCopyWithAdapter(adapter, clientAbort.signal),
+      verifyCopy: verifyCopyWithAdapter(
+        usageMeter.adapter(adapter, "copy_verifier"),
+        clientAbort.signal,
+      ),
       documentReceipts: new DocumentReviewReceipts(),
-      reviewOutput: reviewWithAdapter(adapter, clientAbort.signal),
+      reviewOutput: reviewWithAdapter(
+        usageMeter.adapter(adapter, "output_review"),
+        clientAbort.signal,
+      ),
       selectedSkill: request.selectedSkill,
       toolResultTexts: [],
       abortSignal: clientAbort.signal,

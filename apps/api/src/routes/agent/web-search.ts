@@ -1,6 +1,7 @@
 import { agentWebSearchSourceSchema } from "@repo/shared";
 import { z } from "zod";
 import { env } from "../../env";
+import { recordAgentRunUsage } from "../../lib/agent-run-usage";
 import { buildAssistantActionSegments } from "./assistant-action-segments";
 import type { AgentToolHandler, ToolExecutionStatus } from "./tool-execution";
 import { includeAgentWebResearch, readWebResponseJson } from "./web-research";
@@ -149,6 +150,8 @@ export const handleWebSearch: AgentToolHandler = async (tool, stream, ctx) => {
         ];
         fail(code, message);
       } else {
+        // DeepSeek bills every successful request, whatever the body holds.
+        await recordAgentRunUsage({ runId: ctx.runId, source: "web_search", requests: 1 });
         const data = searchResponseSchema.parse(await readWebResponseJson(response));
         const seen = new Set<string>();
         const results: Array<{ title: string; url: string; content: string }> = [];

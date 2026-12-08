@@ -114,6 +114,23 @@ describe("Agent Chat Route", () => {
   });
 
   describe("POST /chat", () => {
+    it("refuses to start a run when the balance is zero or negative", async () => {
+      for (const balance of [0, -5_000]) {
+        await getDb().execute(
+          sql`update "user" set balance_micro_usd = ${balance} where id = ${testUser.id}`,
+        );
+        const response = await postChat(createTestApp(), validRequestBody);
+        expect(response.status).toBe(402);
+        const body = (await response.json()) as { error: { code: string } };
+        expect(body.error.code).toBe("INSUFFICIENT_BALANCE");
+      }
+      const [{ count }] = (await getDb().execute(
+        sql`select count(*)::int as count from agent_runs where user_id = ${testUser.id}`,
+      )) as unknown as Array<{ count: number }>;
+      expect(count).toBe(0);
+      expect(mockMessagesStream).not.toHaveBeenCalled();
+    });
+
     it("returns the hourly DB limit across projects and serializes competing run admissions", async () => {
       const other = await createTestProject(testUser.id);
       await getDb().execute(sql`insert into agent_runs (user_id, project_id, created_at)
