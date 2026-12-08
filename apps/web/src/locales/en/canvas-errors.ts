@@ -18,7 +18,6 @@ export const canvasErrors = {
   uploadFailed: "Upload failed, please try again",
   uploadUnsupportedType: "Unsupported file type",
   localReferenceUploadRequired: "Local reference images must upload before generation.",
-  generateStoryboardFailed: "Failed to generate storyboard table",
   generation: {
     generation_input_preparation_failed: "Image preparation failed.",
     generation_attempt_preparation_failed: "Generation could not be prepared.",

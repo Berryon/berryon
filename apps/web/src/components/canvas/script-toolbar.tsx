@@ -6,8 +6,6 @@ import {
   ListNumbersIcon,
   MinusIcon,
   ParagraphIcon,
-  PenNibIcon,
-  TableIcon,
   TextBIcon,
   TextHOneIcon,
   TextHThreeIcon,
@@ -20,9 +18,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type TLShapeId, useEditor } from "tldraw";
 import { BerryOrbit } from "@/components/common/berryon-loader";
-import { useExpandScript } from "@/lib/agent/use-expand-script";
 import { useGenerateAssets } from "@/lib/agent/use-generate-assets";
-import { useGenerateStoryboardTable } from "@/lib/agent/use-generate-storyboard-table";
 import { SCRIPT_SHAPE_TYPE, type TLScriptShape } from "@/lib/shapes/script/script-types";
 import { useAIStore } from "@/stores/use-ai-store";
 import { PendingActionLabel } from "./pending-action-label";
@@ -196,8 +192,6 @@ function StyleSelect() {
 export function ScriptToolbar() {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const { expandScript, isExpanding } = useExpandScript();
-  const { generate: generateTable, isGenerating: isGeneratingTable } = useGenerateStoryboardTable();
   const { generate: generateAssets, isGenerating: isGeneratingAssets } = useGenerateAssets();
   const [selectedScriptId, setSelectedScriptId] = useState<TLShapeId | null>(null);
   const [toolbarPosition, setToolbarPosition] = useState<{ x: number; y: number } | null>(null);
@@ -272,11 +266,6 @@ export function ScriptToolbar() {
     };
   }, [editor, selectedScriptId]);
 
-  const handleGenerateTable = useCallback(async () => {
-    const params = getScriptParams();
-    if (params) await generateTable(params);
-  }, [getScriptParams, generateTable]);
-
   const handleGenerateAssets = useCallback(async () => {
     const params = getScriptParams();
     if (params) await generateAssets(params);
@@ -295,24 +284,6 @@ export function ScriptToolbar() {
     >
       {tiptapEditor && <FormatButtons tiptap={tiptapEditor} />}
       {tiptapEditor && <Separator />}
-      <button
-        type="button"
-        onPointerDown={(e) => {
-          e.preventDefault();
-          if (selectedScriptId && !isExpanding) expandScript(selectedScriptId);
-        }}
-        aria-busy={isExpanding}
-        disabled={isExpanding}
-        className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {isExpanding ? <BerryOrbit className="size-3.5" /> : <PenNibIcon className="h-3.5 w-3.5" />}
-        <PendingActionLabel
-          pending={isExpanding}
-          label={t("scriptToolbar.polishExpand")}
-          pendingLabel={t("scriptToolbar.polishing")}
-        />
-      </button>
-      <Separator />
       <StyleSelect />
       <button
         type="button"
@@ -329,25 +300,6 @@ export function ScriptToolbar() {
         <PendingActionLabel
           pending={isGeneratingAssets}
           label={t("scriptToolbar.generateAssets")}
-          pendingLabel={t("scriptToolbar.generating")}
-        />
-      </button>
-      <Separator />
-      <button
-        type="button"
-        onClick={handleGenerateTable}
-        aria-busy={isGeneratingTable}
-        disabled={isGeneratingTable}
-        className="flex items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {isGeneratingTable ? (
-          <BerryOrbit className="size-3.5" />
-        ) : (
-          <TableIcon className="h-3.5 w-3.5" />
-        )}
-        <PendingActionLabel
-          pending={isGeneratingTable}
-          label={t("scriptToolbar.generateStoryboard")}
           pendingLabel={t("scriptToolbar.generating")}
         />
       </button>

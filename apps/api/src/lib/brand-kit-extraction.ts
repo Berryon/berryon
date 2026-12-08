@@ -296,7 +296,7 @@ export function parseBrandKitSelection(
   const avoid = selectedGuidelines(selection.avoidGuidelines, input, warnings);
   const guidelines = guidelineText(preferred, avoid, locale);
   if (Array.from(guidelines).length > 2_000) {
-    throw new Error("MiniMax returned guidelineText over 2,000 characters");
+    throw new Error("Model returned guidelineText over 2,000 characters");
   }
 
   return {

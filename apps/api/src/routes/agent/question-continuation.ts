@@ -31,7 +31,7 @@ import { failAgentRun } from "./agent-run-persistence";
 import { createAgentSteeringController } from "./agent-steering-controller";
 import { currentImageQuestionCandidates, revalidateImageQuestionAnswer } from "./image-edit-target";
 import { ImagePinError } from "./image-pins";
-import { createMastraModel } from "./mastra-model";
+import { createMastraModel, normalizeAgentV2Model } from "./mastra-model";
 import { readMastraQuestionCheckpoint } from "./mastra-question";
 import { getMastraQuestionStorage } from "./mastra-question-storage";
 import { runMastraAgentRuntime } from "./mastra-runtime";
@@ -187,14 +187,19 @@ export async function continueAgentQuestion(
         return;
       }
     }
+    // Rows saved before a model choice was retired keep its id and identity; they resume on the
+    // current default instead of the stored model.
+    const storedIdentity = context.identity;
     const model = createMastraModel(
-      context.modelChoice,
+      normalizeAgentV2Model(context.modelChoice),
       {
         ...env,
-        DEEPSEEK_MODEL: context.identity.model,
-        ANTHROPIC_MODEL: context.identity.model,
+        ...(storedIdentity.provider === "deepseek" ? { DEEPSEEK_MODEL: storedIdentity.model } : {}),
+        ...(storedIdentity.protocol === "anthropic-messages"
+          ? { ANTHROPIC_MODEL: storedIdentity.model }
+          : {}),
         AGENT_V2_DEEPSEEK_PROTOCOL:
-          context.identity.protocol === "openai-responses"
+          storedIdentity.protocol === "openai-responses"
             ? "openai-responses"
             : "openai-chat-completions",
       },
@@ -215,15 +220,16 @@ export async function continueAgentQuestion(
       .select({ last: max(agentSteps.turnIndex) })
       .from(agentSteps)
       .where(eq(agentSteps.runId, scope.runId));
+    const resumeRuntime = { ...runtime, identity: model.identity };
     await runMastraAgentRuntime({
-      ...runtime,
+      ...resumeRuntime,
       model: resumedModel,
       stream,
       aiService,
       steering: createAgentSteeringController(scope),
       ensureGenerationClearance: questionClearance(scope.userId, context.clearanceSessionId),
       questions: {
-        ...createAgentQuestionLifecycle(runtime, sendQuestion),
+        ...createAgentQuestionLifecycle(resumeRuntime, sendQuestion),
         resume: {
           begin: () => beginResume(clearanceSessionId),
           toolCallId: question.toolCallId,

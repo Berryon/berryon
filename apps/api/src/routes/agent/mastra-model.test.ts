@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createMastraModel,
   getDeepSeekOptions,
+  normalizeAgentV2Model,
   resolveAgentRuntimeSelection,
 } from "./mastra-model";
 
@@ -23,6 +24,15 @@ const BASE_ENV = {
   DEEPSEEK_MODEL: "deepseek-flash",
 };
 
+function createSelfHostAnthropicOnly(overrides: Partial<typeof BASE_ENV> = {}) {
+  vi.stubEnv("SELF_HOST_MODE", "true");
+  return createMastraModel("deepseek-v4-flash-vision", {
+    ...BASE_ENV,
+    DEEPSEEK_API_KEY: undefined,
+    ...overrides,
+  });
+}
+
 describe("createMastraModel", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -35,7 +45,7 @@ describe("createMastraModel", () => {
       const fixture = await pinnedModelInput("pin-owner");
       const model =
         protocol === "anthropic-messages"
-          ? createMastraModel("minimax-m3", BASE_ENV)
+          ? createSelfHostAnthropicOnly()
           : createMastraModel("deepseek-v4-flash-vision", {
               ...BASE_ENV,
               AGENT_V2_DEEPSEEK_PROTOCOL: protocol,
@@ -93,21 +103,53 @@ describe("createMastraModel", () => {
     },
   );
 
-  it("keeps MiniMax identity separate from its Anthropic-compatible protocol", () => {
-    const config = createMastraModel("minimax-m3", BASE_ENV);
-
-    expect(config.identity).toEqual({
-      provider: "minimax",
+  it("self-host with only an Anthropic-compatible key uses it and labels it by endpoint", () => {
+    const compatible = createSelfHostAnthropicOnly();
+    expect(compatible.identity).toEqual({
+      provider: "anthropic-compatible",
       protocol: "anthropic-messages",
       model: "MiniMax-M3",
     });
-    expect(config.model.provider).toBe("minimax");
-    expect(config.model.modelId).toBe("MiniMax-M3");
-    expect(config.model.supportedUrls).toEqual({
+    expect(compatible.model.modelId).toBe("MiniMax-M3");
+    expect(compatible.model.supportedUrls).toEqual({
       "image/*": [expect.any(RegExp)],
       "application/pdf": [expect.any(RegExp)],
     });
+
+    const official = createSelfHostAnthropicOnly({
+      ANTHROPIC_BASE_URL: undefined,
+      ANTHROPIC_MODEL: "",
+    } as Partial<typeof BASE_ENV>);
+    expect(official.identity).toEqual({
+      provider: "anthropic",
+      protocol: "anthropic-messages",
+      model: "claude-sonnet-4-6",
+    });
   });
+
+  it("never routes Cloud to Anthropic-compatible endpoints", () => {
+    vi.stubEnv("SELF_HOST_MODE", "false");
+    expect(() =>
+      createMastraModel("deepseek-v4-flash-vision", { ...BASE_ENV, DEEPSEEK_API_KEY: undefined }),
+    ).toThrow("DeepSeek requires a non-blank DEEPSEEK_API_KEY");
+    expect(createMastraModel("deepseek-v4-flash-vision", BASE_ENV).identity.provider).toBe(
+      "deepseek",
+    );
+  });
+
+  it("prefers DeepSeek over Anthropic in self-host when both keys are set", () => {
+    vi.stubEnv("SELF_HOST_MODE", "true");
+    expect(createMastraModel("deepseek-v4-flash-vision", BASE_ENV).identity.provider).toBe(
+      "deepseek",
+    );
+  });
+
+  it.each(["minimax-m3", "unknown", undefined, null])(
+    "falls back to the default model for retired or missing choice %j",
+    (value) => {
+      expect(normalizeAgentV2Model(value)).toBe("deepseek-v4-flash-vision");
+    },
+  );
 
   it("keeps DeepSeek identity separate from its OpenAI-compatible protocol", () => {
     const config = createMastraModel("deepseek-v4-flash-vision", BASE_ENV);
@@ -305,16 +347,13 @@ describe("createMastraModel", () => {
       const fetchMock = vi.fn();
       vi.stubGlobal("fetch", fetchMock);
       const env = { ...BASE_ENV, DEEPSEEK_API_KEY: apiKey };
-      const inputs = [{}, { agentV2Model: "deepseek-v4-flash-vision" as const }];
-
-      for (const input of inputs) {
-        const selection = resolveAgentRuntimeSelection(input);
-        expect(selection).toEqual({ engine: "mastra", model: "deepseek-v4-flash-vision" });
-        if (selection.engine !== "mastra") throw new Error("Expected Mastra selection");
-        expect(() => createMastraModel(selection.model, env)).toThrow(
-          "DeepSeek requires a non-blank DEEPSEEK_API_KEY",
-        );
-      }
+      vi.stubEnv("SELF_HOST_MODE", "false");
+      const selection = resolveAgentRuntimeSelection({});
+      expect(selection).toEqual({ engine: "mastra", model: "deepseek-v4-flash-vision" });
+      if (selection.engine !== "mastra") throw new Error("Expected Mastra selection");
+      expect(() => createMastraModel(selection.model, env)).toThrow(
+        "DeepSeek requires a non-blank DEEPSEEK_API_KEY",
+      );
       expect(fetchMock).not.toHaveBeenCalled();
     },
   );
@@ -350,28 +389,12 @@ describe("createMastraModel", () => {
     },
   );
 
-  it("preserves explicit MiniMax selection without requiring DeepSeek credentials", () => {
-    const selection = resolveAgentRuntimeSelection({ agentV2Model: "minimax-m3" });
-    expect(selection).toEqual({
-      engine: "mastra",
-      model: "minimax-m3",
+  it("keeps the explicit legacy engine selection", () => {
+    expect(resolveAgentRuntimeSelection({ agentEngine: "legacy" })).toEqual({
+      engine: "legacy",
+      model: null,
     });
-    if (selection.engine !== "mastra") throw new Error("Expected Mastra selection");
-    expect(
-      createMastraModel(selection.model, { ...BASE_ENV, DEEPSEEK_API_KEY: undefined }).identity
-        .provider,
-    ).toBe("minimax");
   });
-
-  it.each([undefined, "minimax-m3" as const, "deepseek-v4-flash-vision" as const])(
-    "preserves explicit legacy selection with Agent V2 model %j",
-    (agentV2Model) => {
-      expect(resolveAgentRuntimeSelection({ agentEngine: "legacy", agentV2Model })).toEqual({
-        engine: "legacy",
-        model: null,
-      });
-    },
-  );
 
   it("routes OPENAI_API_KEY + OPENAI_BASE_URL='https://api.deepseek.com' + OPENAI_MODEL='deepseek-chat' via /v1/chat/completions", async () => {
     const fetchMock = vi.fn().mockResolvedValue(

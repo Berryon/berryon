@@ -67,6 +67,11 @@ export interface AgentModelUsage {
   outputTokens?: number;
   cacheReadInputTokens?: number;
   cacheWriteInputTokens?: number;
+  /** Prompt tokens the provider billed at the uncached rate. */
+  cacheMissInputTokens?: number;
+  reasoningTokens?: number;
+  /** Calls the provider ran server-side, such as DeepSeek search and fetch. */
+  serverToolUse?: { toolSearch?: number; toolFetch?: number };
 }
 
 export interface AgentModelCompletion {
