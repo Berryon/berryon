@@ -8,7 +8,7 @@ export const projectDirectories = {
   memory: "/memory/project.md — project facts, decisions, constraints and open loops",
   canvas:
     "/canvas/index.md — saved shapes and selection. /canvas/references.md — image IDs, revision lineage and upload times",
-  tasks: "/tasks/index.md — generation history and individual credit receipts",
+  tasks: "/tasks/index.md — generation history and individual charge receipts",
 };
 export type Area = keyof typeof projectDirectories;
 export type FileEntry = { name: string; summary: string; content: string };

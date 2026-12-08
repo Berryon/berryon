@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { readGenerationExecutionSpec } from "@repo/generation-core";
-import { extractImageTaskPayload, LAYERIZE_USER_CREDIT_CAP } from "@repo/shared";
+import { extractImageTaskPayload } from "@repo/shared";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../db";
 import { agentMessages, generationDispatchOutbox, generationTasks } from "../db/schema";
@@ -17,7 +17,7 @@ import { attachGenerationExecutionSpec } from "./generation-execution-spec";
 import { assertRetryMediaModerated } from "./generation-media-moderation";
 import { GENERATION_PROMPT_POLICY_VERSION } from "./generation-prompt-policy";
 import { dispatchGenerationTask } from "./generation-runtime-dispatch";
-import { getCreditRecordTypeForTaskType } from "./generation-task-pricing";
+import { getLedgerTypeForTaskType } from "./generation-task-pricing";
 import { addQueueMetadata } from "./generation-task-queue-metadata";
 import { prepareStoredGenerationTaskSubmission } from "./generation-task-resubmission";
 import {
@@ -27,18 +27,15 @@ import {
   assertImageGenerationParameters,
   assertMidjourneyPromptLength,
   assertProjectAccessTx,
+  BACKEND_ACTIVE_TASK_LIMIT,
   createActiveGenerationLimitError,
   GenerationTaskSubmissionError,
   getActiveTaskCountTx,
-  getGenerationPlanEntitlementsTx,
-  reserveCreditsForTaskTx,
+  lockUserForGenerationTx,
+  reserveTaskChargeTx,
 } from "./generation-task-service-helpers";
 import type { ProviderAvailabilityService } from "./image-provider-routing";
-import {
-  markComplimentaryReservationTx,
-  resolveLayerizeBillingForSubmissionTx,
-  withLayerizeBillingMetadata,
-} from "./layerize-billing";
+import { withoutLegacyLayerizeBilling } from "./layerize-billing";
 import { runWithUserMediaByok } from "./media-byok-context";
 import { assertMediaResourceAccess, readVerifiedImageDimensions } from "./media-resource-access";
 import { recordSecurityEvent } from "./security-audit";
@@ -227,7 +224,7 @@ async function retryGenerationTasksInternal(input: {
     : undefined;
 
   const insertedTasks = await db.transaction(async (tx) => {
-    const plan = await getGenerationPlanEntitlementsTx(tx, input.userId);
+    await lockUserForGenerationTx(tx, input.userId);
     const tasksToRetry = await tx
       .select()
       .from(generationTasks)
@@ -325,12 +322,11 @@ async function retryGenerationTasksInternal(input: {
 
     const activeTaskCount = await getActiveTaskCountTx(tx, input.userId);
     await assertGenerationSubmissionRateLimitTx(tx, input.userId, newTaskCount);
-    const activeTaskLimit = plan.entitlements.maxActiveGenerationTasks;
+    const activeTaskLimit = BACKEND_ACTIVE_TASK_LIMIT;
     if (activeTaskCount + newTaskCount > activeTaskLimit) {
       throw createActiveGenerationLimitError({
         limit: activeTaskLimit,
         activeCount: activeTaskCount,
-        upgradeAvailable: plan.effectiveTier !== "studio",
         requestedCount: newTaskCount,
       });
     }
@@ -379,7 +375,6 @@ async function retryGenerationTasksInternal(input: {
         prepareStoredGenerationTaskSubmission({
           task,
           aiService: input.aiService,
-          effectiveTier: plan.effectiveTier,
           providerOverride,
         }),
       );
@@ -387,20 +382,10 @@ async function retryGenerationTasksInternal(input: {
       const taggedImagePayload =
         task.type === "image_generate" ? extractImageTaskPayload(task.requestPayload) : null;
       const isDecompose = taggedImagePayload?.operation === "decompose";
-      const isSeedreamLayerize = isDecompose && task.providerModel === "seedream-5-pro";
-      const layerizeBilling = isSeedreamLayerize
-        ? await resolveLayerizeBillingForSubmissionTx(tx, input.userId)
-        : null;
-      const creditsToReserve = layerizeBilling
-        ? layerizeBilling.complimentary
-          ? 0
-          : LAYERIZE_USER_CREDIT_CAP
-        : prepared.creditsToReserve;
-      const requestPayloadWithBilling =
-        layerizeBilling && "operation" in task.requestPayload
-          ? withLayerizeBillingMetadata(task.requestPayload, layerizeBilling)
-          : task.requestPayload;
-      const requestPayload = preserveExecutionSpec(task.requestPayload, requestPayloadWithBilling);
+      const requestPayload = preserveExecutionSpec(
+        task.requestPayload,
+        isDecompose ? withoutLegacyLayerizeBilling(task.requestPayload) : task.requestPayload,
+      );
       const taskId = randomUUID();
       const [insertedTask] = await tx
         .insert(generationTasks)
@@ -411,7 +396,7 @@ async function retryGenerationTasksInternal(input: {
           type: task.type,
           source: task.source,
           status: "queued",
-          priority: plan.entitlements.queuePriority,
+          priority: 0,
           requestPayload,
           provider,
           providerModel: task.providerModel,
@@ -422,33 +407,18 @@ async function retryGenerationTasksInternal(input: {
         })
         .returning();
 
-      try {
-        if (creditsToReserve === 0 && layerizeBilling?.complimentary) {
-          await markComplimentaryReservationTx(tx, taskId);
-        } else {
-          await reserveCreditsForTaskTx(tx, {
-            userId: input.userId,
-            taskId,
-            amount: creditsToReserve,
-            type: isDecompose ? "decompose" : getCreditRecordTypeForTaskType(task.type),
-            metadata: {
-              ...(task.projectId ? { projectId: task.projectId } : {}),
-              taskType: task.type,
-              provider,
-              providerModel: task.providerModel,
-            },
-          });
-        }
-      } catch (error) {
-        if (error instanceof Error && error.message === "Insufficient credits") {
-          throw new GenerationTaskSubmissionError(
-            "Insufficient credits to submit generation task",
-            402,
-            "INSUFFICIENT_CREDITS",
-          );
-        }
-        throw error;
-      }
+      await reserveTaskChargeTx(tx, {
+        userId: input.userId,
+        taskId,
+        amountMicroUsd: prepared.microUsdToReserve,
+        type: isDecompose ? "decompose" : getLedgerTypeForTaskType(task.type),
+        metadata: {
+          ...(task.projectId ? { projectId: task.projectId } : {}),
+          taskType: task.type,
+          provider,
+          providerModel: task.providerModel,
+        },
+      });
 
       if (executionEngine === "cloudflare_workflow") {
         await tx.insert(generationDispatchOutbox).values({

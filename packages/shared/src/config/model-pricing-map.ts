@@ -3,19 +3,17 @@ import type { PricingProfileId } from "./pricing-profiles";
 
 export interface ModelPricingBinding {
   profileId: PricingProfileId;
-  creditsOverride?: number;
+  microUsdOverride?: number;
 }
 
-// All user-facing pricing formulas live in pricing-profiles.ts. This
-// file only maps modelId → profileId. The shared cost-to-credits usage
-// rate is applied inside pricing profiles, so creditsOverride is rarely
-// needed — each model either has its own profile (video) or shares a flat
-// profile (cheap image models).
+// All user-facing prices live in pricing-profiles.ts. This file only maps
+// modelId → profileId. microUsdOverride is rarely needed: each model either
+// has its own profile (video) or shares a flat profile (cheap image models).
 export const IMAGE_MODEL_PRICING_MAP: Record<AIModel, ModelPricingBinding> = {
-  // Historical Nano Banana 2 credit profile: 0.5K/1K/2K/3K/4K tiers.
+  // Nano Banana 2: 0.5K/1K/2K/3K/4K tiers.
   "nano-banana-2": { profileId: "image-basic" },
   "nano-banana-2.1": { profileId: "image-nano21" },
-  // Historical Nano Banana Pro credit profile: 1K/2K/3K/4K tiers.
+  // Nano Banana Pro: 1K/2K/3K/4K tiers.
   "nano-banana-pro": { profileId: "image-premium" },
   // Stable flat-rate image profile for lower-cost image models.
   "seedream-4.5": { profileId: "image-flat" },
@@ -45,20 +43,17 @@ export const IMAGE_MODEL_PRICING_MAP: Record<AIModel, ModelPricingBinding> = {
 };
 
 export const VIDEO_MODEL_PRICING_MAP: Record<VideoModel, ModelPricingBinding> = {
-  // Historical Veo fast credit profile: $0.10/s (audio off).
+  // Veo 3.1 Fast: $0.10/s (audio off).
   "veo-3.1-fast-generate-preview": { profileId: "video-fast" },
-  // Historical Veo full credit profile: $0.20/s (audio off).
+  // Veo 3.1: $0.20/s (audio off).
   "veo-3.1-generate-preview": { profileId: "video-veo" },
-  // Historical Kling v3 Pro credit profile: $0.112/s (audio off).
+  // Kling v3 Pro: $0.112/s (audio off).
   "kling-v3-pro": { profileId: "video-kling" },
-  // Historical Seedance 1.5 Pro credit profile: ~$0.052/s.
+  // Seedance 1.5 Pro: $0.052/s.
   "seedance-v1.5-pro": { profileId: "video-seedance" },
-  // Historical Seedance 2.0 credit profile: 720p T2V $0.3034/s.
   "seedance-2.0": { profileId: "video-seedance-2" },
   "seedance-2.5": { profileId: "video-seedance-2-5" },
-  // APIMart Gold list quote. See the profile comment for the unmeasured cost.
   "seedance-2-5-flash": { profileId: "video-seedance-2-5-flash" },
-  // Historical Seedance 2.0 Fast credit profile: 720p $0.2419/s.
   "seedance-2.0-fast": { profileId: "video-seedance-2-fast" },
   "happy-horse": { profileId: "video-happy-horse" },
   "minimax-h3": { profileId: "video-minimax-h3" },

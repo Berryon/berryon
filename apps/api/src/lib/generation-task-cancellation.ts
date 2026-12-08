@@ -3,8 +3,8 @@ import { and, asc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db } from "../db";
 import { generationAttempts, generationTasks } from "../db/schema";
 import { reconcileAgentGenerationTaskOutcomeTx } from "./agent-generation-task-outcome";
-import { refundCredits } from "./credits-service";
-import { getRefundCreditRecordTypeForTaskType } from "./generation-task-pricing";
+import { refundTaskReservation } from "./balance-service";
+import { getRefundLedgerTypeForTaskType } from "./generation-task-pricing";
 import { toSummary } from "./generation-task-queue-metadata";
 
 type GenerationTask = typeof generationTasks.$inferSelect;
@@ -26,14 +26,14 @@ function refundTypeForTask(task: GenerationTask) {
       // Malformed legacy payloads retain the task-type refund fallback.
     }
   }
-  return getRefundCreditRecordTypeForTaskType(task.type);
+  return getRefundLedgerTypeForTaskType(task.type);
 }
 
 async function refundWorkflowReservation(tx: DbTransaction, task: GenerationTask) {
-  if (task.creditsReservationStatus !== "reserved") return false;
+  if (task.reservationStatus !== "reserved") return false;
 
-  // Keep the reserved -> refunded transition in the existing idempotent refund service.
-  await refundCredits(
+  // Keep the reserved -> refunded transition in the idempotent refund service.
+  await refundTaskReservation(
     {
       taskId: task.id,
       refundType: refundTypeForTask(task),
@@ -71,7 +71,9 @@ async function cancelWorkflowTask(
     if (!updatedTask) return null;
     const wasReserved = await refundWorkflowReservation(tx, updatedTask);
     return {
-      task: wasReserved ? { ...updatedTask, creditsReservationStatus: "refunded" } : updatedTask,
+      task: wasReserved
+        ? { ...updatedTask, reservationStatus: "refunded" as const, chargedMicroUsd: 0 }
+        : updatedTask,
       terminal: true,
     };
   }
@@ -120,7 +122,9 @@ async function cancelWorkflowTask(
       );
     const wasReserved = await refundWorkflowReservation(tx, updatedTask);
     return {
-      task: wasReserved ? { ...updatedTask, creditsReservationStatus: "refunded" } : updatedTask,
+      task: wasReserved
+        ? { ...updatedTask, reservationStatus: "refunded" as const, chargedMicroUsd: 0 }
+        : updatedTask,
       terminal: true,
     };
   }
@@ -181,25 +185,17 @@ async function cancelLegacyTask(
     .returning();
 
   if (!updatedTask) return null;
-  if (updatedTask.creditsReservationStatus !== "reserved") return updatedTask;
+  if (updatedTask.reservationStatus !== "reserved") return updatedTask;
 
-  if (updatedTask.creditsReserved > 0) {
-    await refundCredits(
-      {
-        taskId: updatedTask.id,
-        refundType: refundTypeForTask(updatedTask),
-        refundReason: "task_cancelled",
-      },
-      tx,
-    );
-    return { ...updatedTask, creditsReservationStatus: "refunded" };
-  }
-
-  await tx
-    .update(generationTasks)
-    .set({ creditsReservationStatus: "refunded" })
-    .where(eq(generationTasks.id, updatedTask.id));
-  return { ...updatedTask, creditsReservationStatus: "refunded" };
+  await refundTaskReservation(
+    {
+      taskId: updatedTask.id,
+      refundType: refundTypeForTask(updatedTask),
+      refundReason: "task_cancelled",
+    },
+    tx,
+  );
+  return { ...updatedTask, reservationStatus: "refunded", chargedMicroUsd: 0 };
 }
 
 export async function cancelGenerationTasks(input: { userId: string; taskIds: string[] }) {

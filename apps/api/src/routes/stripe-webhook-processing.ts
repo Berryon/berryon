@@ -1,5 +1,4 @@
 import {
-  getPlanEntitlements,
   isPaidPlanTier,
   type SubscriptionBillingInterval,
   type SubscriptionStatus,
@@ -8,8 +7,7 @@ import { eq } from "drizzle-orm";
 import type Stripe from "stripe";
 import { db } from "../db";
 import { user } from "../db/schema";
-import type { CreditExecutor } from "../lib/credits-service";
-import { ensureSubscriptionAllowance } from "../lib/credits-service";
+import type { BalanceExecutor } from "../lib/balance-service";
 import {
   enqueueStripePaymentNotification,
   type PaymentNotificationAfterCommit,
@@ -121,7 +119,7 @@ function getPlanFromSubscription(subscription: Stripe.Subscription) {
 }
 
 async function syncStripeSubscription(
-  executor: CreditExecutor,
+  executor: BalanceExecutor,
   subscription: Stripe.Subscription,
 ): Promise<SubscriptionProcessResult> {
   const stripeSubscriptionId = subscription.id;
@@ -190,10 +188,6 @@ async function syncStripeSubscription(
       updatedAt: new Date(),
     })
     .where(eq(user.id, userId));
-
-  if (!keepsEntitlement) {
-    await ensureSubscriptionAllowance(executor, userId);
-  }
 
   return { status: "updated", userId, stripeSubscriptionId };
 }
@@ -323,8 +317,6 @@ export async function processPaidSubscriptionEntitlement(
       })
       .where(eq(user.id, subscriptionResult.userId));
 
-    await ensureSubscriptionAllowance(tx, subscriptionResult.userId);
-
     if (notificationContext) {
       const notificationKind =
         notificationContext.invoice.billing_reason === "subscription_create"
@@ -340,7 +332,6 @@ export async function processPaidSubscriptionEntitlement(
           currency: notificationContext.invoice.currency,
           planTier: plan.tier,
           billingInterval: plan.interval,
-          credits: getPlanEntitlements(plan.tier).monthlyCredits,
           stripeInvoiceId: notificationContext.invoice.id,
           stripeSubscriptionId,
         },
@@ -407,7 +398,6 @@ export async function processSubscriptionPaymentProblem(
           currency: invoice.currency,
           planTier: paidPlanTier,
           billingInterval: account?.billingInterval ?? null,
-          credits: paidPlanTier ? getPlanEntitlements(paidPlanTier).monthlyCredits : null,
           stripeInvoiceId: invoice.id,
           stripeSubscriptionId,
         },

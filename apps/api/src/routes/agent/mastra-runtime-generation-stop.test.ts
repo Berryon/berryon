@@ -33,7 +33,10 @@ describe("Mastra asynchronous generation boundary", () => {
 
   beforeEach(async () => {
     mockSubmitGenerationTask.mockClear();
-    const user = await createTestUser({ id: "agent-v2-generation-user", credits: 1000 });
+    const user = await createTestUser({
+      id: "agent-v2-generation-user",
+      balanceMicroUsd: 10_000_000,
+    });
     projectId = (await createTestProject(user.id)).id;
   });
 

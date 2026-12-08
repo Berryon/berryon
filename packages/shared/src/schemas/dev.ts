@@ -1,13 +1,9 @@
 import { z } from "zod";
-import { PLAN_TIERS } from "../config/plans";
+import { isWholeCentsUsd } from "../config/billing";
 
-export const devPlanStateSchema = z.object({
-  tier: z.enum(PLAN_TIERS),
-  scenario: z.enum(["active", "canceling", "past_due"]).default("active"),
-  balancePreset: z.enum(["empty", "half", "full"]).default("full"),
-  billingInterval: z.enum(["monthly", "annual"]).default("monthly"),
+/** Development-only: set the signed-in account's balance to test paywalls and costs. */
+export const devBalanceStateSchema = z.object({
+  balanceUsd: z.number().min(0).max(1000).refine(isWholeCentsUsd, "Balance must be whole cents"),
 });
 
-export type DevPlanStateInput = z.infer<typeof devPlanStateSchema>;
-export type DevPlanScenario = DevPlanStateInput["scenario"];
-export type DevPlanBalancePreset = DevPlanStateInput["balancePreset"];
+export type DevBalanceStateInput = z.infer<typeof devBalanceStateSchema>;

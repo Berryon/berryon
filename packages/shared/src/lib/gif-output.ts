@@ -17,8 +17,8 @@ export const GIF_MAX_FRAME_DURATION_MS = 2000;
 export const GIF_FRAME_DURATION_STEP_MS = 10;
 export const GIF_DEFAULT_FRAME_COUNT = 16;
 export const GIF_DEFAULT_FRAME_DURATION_MS = 100;
-/** APIMart's default frame count; also the per-block size of the GIF credit rule. */
-export const GIF_CREDITS_FRAME_BLOCK = 9;
+/** APIMart's default frame count; also the per-block size of the GIF pricing rule. */
+export const GIF_PRICE_FRAME_BLOCK = 9;
 export const GIF_MAX_FRAME_SIDE = 960;
 export const GIF_TOTAL_PIXELS_MIN = 655_360;
 export const GIF_TOTAL_PIXELS_MAX = 8_294_400;
@@ -71,11 +71,11 @@ export function validateGifAnimationBudget(input: {
 }
 
 /**
- * GIF credits: one block of per-image credits per 9 frames (fal's default frame
+ * GIF pricing: one per-image price block per 9 frames (fal's default frame
  * count). 16 frames => 2 blocks. Kept as a pure rule so pricing stays reviewable.
  */
-export function gifCreditsMultiplier(frameCount: number | undefined): number {
-  const frames = frameCount ?? GIF_CREDITS_FRAME_BLOCK;
+export function gifPriceMultiplier(frameCount: number | undefined): number {
+  const frames = frameCount ?? GIF_PRICE_FRAME_BLOCK;
   if (!Number.isInteger(frames) || frames < GIF_MIN_FRAME_COUNT) {
     throw new Error(
       `frameCount must be an integer between ${GIF_MIN_FRAME_COUNT} and ${GIF_MAX_FRAME_COUNT}`,
@@ -86,5 +86,5 @@ export function gifCreditsMultiplier(frameCount: number | undefined): number {
       `frameCount must be an integer between ${GIF_MIN_FRAME_COUNT} and ${GIF_MAX_FRAME_COUNT}`,
     );
   }
-  return Math.ceil(frames / GIF_CREDITS_FRAME_BLOCK);
+  return Math.ceil(frames / GIF_PRICE_FRAME_BLOCK);
 }

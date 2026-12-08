@@ -1,4 +1,4 @@
-import { type ApiFailure, BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES } from "@repo/shared";
+import { type ApiFailure, BERRYON_ACCOUNT_LIMITS } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,7 +10,7 @@ import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices, MockR2Service } from "../../test/mocks";
 import { createTestProject, createTestUser } from "../../test/setup";
 
-const FREE_WORKSPACE_LIMIT = BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.free;
+const FREE_WORKSPACE_LIMIT = BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes;
 
 vi.mock("../../lib/mock-session", () => ({
   getSessionOrMock: vi.fn().mockResolvedValue({

@@ -4,21 +4,18 @@ import {
   type EditVideo,
   extractImageTaskPayload,
   extractVideoTaskPayload,
-  LAYERIZE_USER_CREDIT_CAP,
-  type PlanTier,
-  quoteExpandCredits,
-  quoteFixedOperationCredits,
-  quoteImageCredits,
-  quoteLayerizeCredits,
-  quoteUpscaleCredits,
-  quoteVideoCredits,
-  quoteVideoEditCredits,
+  quoteExpandMicroUsd,
+  quoteFixedOperationMicroUsd,
+  quoteImageMicroUsd,
+  quoteLayerizeMicroUsd,
+  quoteUpscaleMicroUsd,
+  quoteVideoEditMicroUsd,
+  quoteVideoMicroUsd,
 } from "@repo/shared";
 import type { generationTasks } from "../db/schema";
 import { probeImageDimensions } from "./generation-task-pricing";
 import {
   assertCanExecuteGenerationTaskProvider,
-  assertCanUseGenerationTaskModel,
   assertImageGenerationParameters,
   assertMidjourneyPromptLength,
   assertVideoGenerationParameters,
@@ -36,7 +33,6 @@ type StoredGenerationTask = Pick<
 export async function prepareStoredGenerationTaskSubmission(input: {
   task: StoredGenerationTask;
   aiService: ProviderAvailabilityService;
-  effectiveTier: PlanTier;
   providerOverride?: AIProvider;
 }) {
   const { task } = input;
@@ -67,38 +63,34 @@ export async function prepareStoredGenerationTaskSubmission(input: {
     registeredProvider: routed.registeredProvider,
     providerModel: task.providerModel,
   });
-  assertCanUseGenerationTaskModel({
-    effectiveTier: input.effectiveTier,
-    providerModel: task.providerModel,
-  });
 
   return {
     provider,
-    creditsToReserve: await quoteStoredGenerationTaskCredits(task),
+    microUsdToReserve: await quoteStoredGenerationTaskMicroUsd(task),
   };
 }
 
-async function quoteStoredGenerationTaskCredits(task: StoredGenerationTask) {
+async function quoteStoredGenerationTaskMicroUsd(task: StoredGenerationTask) {
   if (task.type === "video_generate") {
     const request = extractVideoTaskPayload(task.requestPayload).payload;
-    return quoteVideoCredits({
+    return quoteVideoMicroUsd({
       modelId: request.model,
       duration: request.duration,
       resolution: request.resolution,
-    }).finalCredits;
+    }).microUsd;
   }
 
   if (task.type === "video_edit") {
     const request = task.requestPayload as EditVideo;
-    return quoteVideoEditCredits({
+    return quoteVideoEditMicroUsd({
       duration: request.inputDuration,
       resolution: request.resolution,
-    }).finalCredits;
+    }).microUsd;
   }
 
   const tagged = extractImageTaskPayload(task.requestPayload);
   if (tagged.operation === "generate") {
-    return quoteImageCredits({
+    return quoteImageMicroUsd({
       modelId: tagged.payload.model,
       imageSize: tagged.payload.imageSize,
       numberOfImages: tagged.payload.numberOfImages,
@@ -110,34 +102,29 @@ async function quoteStoredGenerationTaskCredits(task: StoredGenerationTask) {
       outputFormat: tagged.payload.outputFormat,
       frameCount: tagged.payload.frameCount,
       longImage: tagged.payload.longImage,
-    }).finalCredits;
+    }).microUsd;
   }
   if (tagged.operation === "upscale") {
     const dimensions = await probeImageDimensions(tagged.payload.imageData);
-    return quoteUpscaleCredits({
+    return quoteUpscaleMicroUsd({
       inputWidth: dimensions.width,
       inputHeight: dimensions.height,
       factor: tagged.payload.upscaleFactor,
-    }).finalCredits;
+    }).microUsd;
   }
   if (tagged.operation === "decompose") {
     if (task.providerModel === "bria-ad-delayer") {
-      return quoteFixedOperationCredits("image-bria-delayer").finalCredits;
+      return quoteFixedOperationMicroUsd("image-bria-delayer").microUsd;
     }
-    return tagged.metadata?.layerizeBilling?.complimentary
-      ? 0
-      : Math.min(
-          quoteLayerizeCredits({ mode: tagged.payload.mode }).finalCredits,
-          LAYERIZE_USER_CREDIT_CAP,
-        );
+    return quoteLayerizeMicroUsd({ mode: tagged.payload.mode }).microUsd;
   }
   if (tagged.operation === "expand") {
-    return quoteExpandCredits({
+    return quoteExpandMicroUsd({
       targetWidth: tagged.payload.targetWidth,
       targetHeight: tagged.payload.targetHeight,
-    }).finalCredits;
+    }).microUsd;
   }
-  return quoteFixedOperationCredits(
+  return quoteFixedOperationMicroUsd(
     tagged.operation === "inpaint" ? "image-edit" : "background-remove",
-  ).finalCredits;
+  ).microUsd;
 }

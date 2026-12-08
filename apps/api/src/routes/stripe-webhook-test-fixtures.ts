@@ -9,15 +9,28 @@ export function checkoutSession(
     object: "checkout.session",
     mode: "payment",
     payment_status: "paid",
-    amount_total: 900,
+    // $10 top-up: $10 + 5.5% + $0.40
+    amount_total: 1095,
     currency: "usd",
     metadata: {
       userId: "test-user-id",
-      packageId: "starter",
-      credits: "1000",
+      packageId: "balance_topup",
+      balanceMicroUsd: "10000000",
     },
     ...overrides,
   } as Stripe.Checkout.Session;
+}
+
+/** A credit-pack session created before the USD switch and paid after it. */
+export function legacyCreditPackCheckoutSession(
+  overrides: Partial<Stripe.Checkout.Session> = {},
+): Stripe.Checkout.Session {
+  return checkoutSession({
+    id: "cs_test_legacy_pack",
+    amount_total: 960,
+    metadata: { userId: "test-user-id", packageId: "starter", credits: "1000" },
+    ...overrides,
+  });
 }
 
 export function subscriptionCheckoutSession(

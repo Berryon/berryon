@@ -3,12 +3,12 @@
  */
 
 import { randomUUID } from "node:crypto";
-import { getPlanEntitlements, quoteImageCredits } from "@repo/shared";
+import { BERRYON_ACCOUNT_LIMITS, quoteImageMicroUsd } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
-import { creditRecords, generationTasks, user } from "../../db/schema";
+import { balanceLedger, generationTasks, user } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices, type MockAIService, type MockR2Service } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
@@ -74,8 +74,8 @@ async function seedActiveTasks(projectId: string, userId: string, count: number)
       requestPayload: { prompt: `queued-${index}` },
       provider: "fal",
       providerModel: "nano-banana-2",
-      creditsReserved: 50,
-      creditsReservationStatus: "reserved" as const,
+      reservedMicroUsd: 50,
+      reservationStatus: "reserved" as const,
       attemptCount: 0,
     })),
   );
@@ -93,15 +93,14 @@ async function activateProPlan(userId: string) {
 }
 
 describe("AI Image Generation Route", () => {
-  let testUser: { id: string; credits: number };
+  let testUser: { id: string; balanceMicroUsd: number };
   let testProject: { id: string };
 
   beforeEach(async () => {
     currentSessionUserId = `generate-test-user-${randomUUID()}`;
     testUser = await createTestUser({
       id: currentSessionUserId,
-      credits: 1000,
-      dailyGrantedAt: TODAY_LOCAL,
+      balanceMicroUsd: 10_000_000,
     });
     testProject = await createTestProject(testUser.id);
   });
@@ -124,7 +123,7 @@ describe("AI Image Generation Route", () => {
           error: { code: "GENERATION_CONTENT_BLOCKED", message: "Not allowed" },
         });
         expect(await getDb().select().from(generationTasks)).toHaveLength(0);
-        expect(await getDb().select().from(creditRecords)).toHaveLength(0);
+        expect(await getDb().select().from(balanceLedger)).toHaveLength(0);
       },
     );
 
@@ -149,8 +148,8 @@ describe("AI Image Generation Route", () => {
         status: "queued",
         provider: "apimart",
         providerModel: "nano-banana-2",
-        creditsReserved: 2,
-        creditsReservationStatus: "reserved",
+        reservedMicroUsd: 15_000,
+        reservationStatus: "reserved",
         results: null,
       });
 
@@ -166,12 +165,12 @@ describe("AI Image Generation Route", () => {
       expect(tasks[0].status).toBe("queued");
     });
 
-    it("reserves credits when the image task is submitted", async () => {
+    it("reserves the list price when the image task is submitted", async () => {
       const { app } = createTestApp();
 
       const res = await requestGenerate(app, {
         projectId: testProject.id,
-        prompt: "reserve credits for image",
+        prompt: "reserve the price for image",
         model: "nano-banana-2",
         imageSize: "1K",
       });
@@ -180,31 +179,29 @@ describe("AI Image Generation Route", () => {
 
       const db = getDb();
       const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-      expect(updatedUser.credits).toBe(998);
+      expect(updatedUser.balanceMicroUsd).toBe(9_985_000);
 
       const records = await db
         .select()
-        .from(creditRecords)
-        .where(eq(creditRecords.userId, testUser.id));
+        .from(balanceLedger)
+        .where(eq(balanceLedger.userId, testUser.id));
       expect(records).toHaveLength(1);
-      expect(records[0].amount).toBe(-2);
+      expect(records[0].amountMicroUsd).toBe(-15_000);
       expect(records[0].type).toBe("generation");
 
       const json: any = await res.json();
       expect(records[0].metadata).toMatchObject({
         taskId: json.data.task.id,
-        creditsReservationStatus: "reserved",
       });
     });
 
-    it("maps insufficient credits to a rejected submission without a task or reservation", async () => {
+    it("maps an insufficient balance to a rejected submission without a task or reservation", async () => {
       await cleanupDatabase();
       currentSessionUserId = `generate-test-user-${randomUUID()}`;
-      // nano-banana-2 @ 1K costs 2 credits — give user 1 so reservation fails.
+      // nano-banana-2 @ 1K costs $0.015; a $0.01 balance makes the reservation fail.
       testUser = await createTestUser({
         id: currentSessionUserId,
-        credits: 1,
-        dailyGrantedAt: TODAY_LOCAL,
+        balanceMicroUsd: 10_000,
       });
       testProject = await createTestProject(testUser.id);
       const { app } = createTestApp();
@@ -219,7 +216,7 @@ describe("AI Image Generation Route", () => {
 
       const json: any = await res.json();
       expect(json.success).toBe(false);
-      expect(json.error.code).toBe("INSUFFICIENT_CREDITS");
+      expect(json.error.code).toBe("INSUFFICIENT_BALANCE");
 
       const db = getDb();
       const tasks = await db
@@ -230,8 +227,8 @@ describe("AI Image Generation Route", () => {
 
       const records = await db
         .select()
-        .from(creditRecords)
-        .where(eq(creditRecords.userId, testUser.id));
+        .from(balanceLedger)
+        .where(eq(balanceLedger.userId, testUser.id));
       expect(records).toHaveLength(0);
     });
 
@@ -262,13 +259,13 @@ describe("AI Image Generation Route", () => {
 
       const records = await db
         .select()
-        .from(creditRecords)
-        .where(eq(creditRecords.userId, testUser.id));
+        .from(balanceLedger)
+        .where(eq(balanceLedger.userId, testUser.id));
       expect(records).toHaveLength(0);
     });
 
     it("rejects submissions when the user is already at the backend active task limit", async () => {
-      const freeActiveTaskLimit = getPlanEntitlements("free").maxActiveGenerationTasks;
+      const freeActiveTaskLimit = BERRYON_ACCOUNT_LIMITS.maxActiveGenerationTasks;
       await seedActiveTasks(testProject.id, testUser.id, freeActiveTaskLimit);
       const { app } = createTestApp();
 
@@ -286,7 +283,6 @@ describe("AI Image Generation Route", () => {
       expect(json.error.details).toEqual({
         limit: freeActiveTaskLimit,
         activeCount: freeActiveTaskLimit,
-        upgradeAvailable: true,
       });
       expect(json.error.message).toContain("Queued and running generations both count");
 
@@ -298,13 +294,13 @@ describe("AI Image Generation Route", () => {
       expect(tasks).toHaveLength(freeActiveTaskLimit);
 
       const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-      expect(updatedUser.credits).toBe(1000);
+      expect(updatedUser.balanceMicroUsd).toBe(10_000_000);
     });
 
     it.each(["nano-banana-pro", "flux-2-pro"] as const)(
-      "lets a free user queue %s and reserves the quoted credits",
+      "lets any user queue %s and reserves the quoted price",
       async (model) => {
-        const quote = quoteImageCredits({
+        const quote = quoteImageMicroUsd({
           modelId: model,
           aspectRatio: "1:1",
           imageSize: "1K",
@@ -325,19 +321,19 @@ describe("AI Image Generation Route", () => {
         expect(json.error).toBeUndefined();
         expect(json.data.task).toMatchObject({
           providerModel: model,
-          creditsReserved: quote.finalCredits,
-          creditsReservationStatus: "reserved",
+          reservedMicroUsd: quote.microUsd,
+          reservationStatus: "reserved",
         });
 
         const db = getDb();
         const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-        expect(updatedUser.credits).toBe(1000 - quote.finalCredits);
+        expect(updatedUser.balanceMicroUsd).toBe(10_000_000 - quote.microUsd);
         const records = await db
           .select()
-          .from(creditRecords)
-          .where(eq(creditRecords.userId, testUser.id));
+          .from(balanceLedger)
+          .where(eq(balanceLedger.userId, testUser.id));
         expect(records).toHaveLength(1);
-        expect(records[0].amount).toBe(-quote.finalCredits);
+        expect(records[0].amountMicroUsd).toBe(-quote.microUsd);
         expect(records[0].type).toBe("generation");
       },
     );
@@ -417,7 +413,7 @@ describe("AI Image Generation Route", () => {
       expect(res.status).toBe(400);
     });
 
-    it("reserves matrix credits for gpt-image-1.5 high@3:2 × 2 = 40", async () => {
+    it("reserves the gpt-image-1.5 high@3:2 price for two images", async () => {
       await activateProPlan(testUser.id);
       const { app } = createTestApp();
 
@@ -433,7 +429,7 @@ describe("AI Image Generation Route", () => {
 
       expect(res.status).toBe(201);
       const json: any = await res.json();
-      expect(json.data.task.creditsReserved).toBe(40); // high@3:2 = 20, × 2 = 40
+      expect(json.data.task.reservedMicroUsd).toBe(398_000); // high@3:2 = $0.199, × 2
       expect(json.data.task.provider).toBe("apimart");
       expect(json.data.task.providerModel).toBe("gpt-image-1.5");
     });
@@ -456,7 +452,7 @@ describe("AI Image Generation Route", () => {
   });
 
   describe("POST /generate — animated GIF", () => {
-    it("queues an animated GIF task with its frame options and GIF credits", async () => {
+    it("queues an animated GIF task with its frame options and GIF price", async () => {
       const { app } = createTestApp();
       const res = await requestGenerate(app, {
         projectId: testProject.id,
@@ -481,8 +477,8 @@ describe("AI Image Generation Route", () => {
         width: 640,
         height: 640,
       });
-      // medium 640x640 = 4 credits x ceil(16/9) = 8
-      expect(json.data.task.creditsReserved).toBe(8);
+      // medium 640x640 = $0.0349 × ceil(16/9) blocks
+      expect(json.data.task.reservedMicroUsd).toBe(69_800);
     });
 
     it("rejects GIF edits and GIF on non-gif models", async () => {
@@ -603,7 +599,7 @@ describe("AI Image Generation Route", () => {
       expect(res.status).toBe(201);
       const json: any = await res.json();
       expect(json.data.task.provider).toBe("apimart");
-      expect(json.data.task.creditsReserved).toBe(24); // high @ 864×1536 rounds to 1,572,864 px bucket
+      expect(json.data.task.reservedMicroUsd).toBe(170_000); // high @ 864×1536 rounds to 1,572,864 px bucket
       expect(json.data.task.requestPayload.payload).toMatchObject({ aspectRatio: "9:16" });
     });
   });

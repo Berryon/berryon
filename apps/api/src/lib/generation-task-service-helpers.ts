@@ -1,27 +1,27 @@
 import type { GenerationExecutionSpec } from "@repo/generation-core";
 import {
   assertMagi2Generation,
-  type CreditRecordType,
-  canUseModelWithPlan,
+  type BalanceLedgerType,
+  BERRYON_ACCOUNT_LIMITS,
   ERROR_CODES,
   type GenerateImage,
   type GenerateVideoTaskRequest,
-  getEffectivePlanTier,
   getImageModelConfig,
-  getPlanEntitlements,
-  getRequiredPlanTierForModel,
   getVideoModelConfig,
   MAGI_2_MODEL_ID,
   Magi2RequestError,
-  type PlanTier,
-  type SubscriptionStatus,
 } from "@repo/shared";
 import { and, count, eq, gt, inArray, isNull } from "drizzle-orm";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { db } from "../db";
 import { generationTasks, projects, user } from "../db/schema";
 import { buildApimartMidjourneyBody } from "./apimart-midjourney-adapter";
-import { type CreditExecutor, reserveCredits } from "./credits-service";
+import {
+  type BalanceExecutor,
+  isInsufficientBalanceError,
+  markZeroReservation,
+  reserveForTask,
+} from "./balance-service";
 import {
   isPromptModerationEnabled,
   logModerationUnavailable,
@@ -40,13 +40,14 @@ import {
   type ProviderAvailabilityService,
 } from "./image-provider-routing";
 import { AI_GENERATION_LIMIT } from "./rate-limit";
+import { isSelfHostMode } from "./self-host-mode";
 
 const ACTIVE_TASK_STATUSES: Array<(typeof generationTasks.$inferSelect)["status"]> = [
   "queued",
   "running",
 ];
 
-export const BACKEND_ACTIVE_TASK_LIMIT = getPlanEntitlements("free").maxActiveGenerationTasks;
+export const BACKEND_ACTIVE_TASK_LIMIT = BERRYON_ACCOUNT_LIMITS.maxActiveGenerationTasks;
 
 type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type ProviderAvailabilityParams = Parameters<typeof canExecuteGenerationTaskProvider>[1];
@@ -317,18 +318,16 @@ export function assertVideoGenerationParameters(
 export function createActiveGenerationLimitError(input: {
   limit: number;
   activeCount: number;
-  upgradeAvailable: boolean;
   requestedCount?: number;
 }) {
   const label = input.limit === 1 ? "task" : "tasks";
   return new GenerationTaskSubmissionError(
-    `Your plan allows ${input.limit} active generation ${label}. Queued and running generations both count. Wait for one to finish or upgrade your plan.`,
+    `You can have ${input.limit} active generation ${label}. Queued and running generations both count. Wait for one to finish.`,
     429,
     ERROR_CODES.ACTIVE_GENERATION_LIMIT_REACHED,
     {
       limit: input.limit,
       activeCount: input.activeCount,
-      upgradeAvailable: input.upgradeAvailable,
       ...(input.requestedCount !== undefined ? { requestedCount: input.requestedCount } : {}),
     },
   );
@@ -400,67 +399,55 @@ export async function assertGenerationSubmissionRateLimitTx(
   }
 }
 
-export async function getGenerationPlanEntitlementsTx(tx: DbTransaction, userId: string) {
+/**
+ * Locks the submitting user's row so concurrent submissions serialize on the
+ * active-task check and the balance reservation.
+ */
+export async function lockUserForGenerationTx(tx: DbTransaction, userId: string) {
   const [row] = await tx
-    .select({
-      planTier: user.planTier,
-      subscriptionStatus: user.subscriptionStatus,
-    })
+    .select({ id: user.id })
     .from(user)
     .where(eq(user.id, userId))
     .for("update");
-
   if (!row) {
     throw new GenerationTaskSubmissionError("User not found", 404, "NOT_FOUND");
   }
-
-  const tier = row.planTier as PlanTier;
-  const status = row.subscriptionStatus as SubscriptionStatus;
-  const effectiveTier = getEffectivePlanTier({ tier, status });
-
-  return {
-    tier,
-    status,
-    effectiveTier,
-    entitlements: getPlanEntitlements(effectiveTier),
-  };
 }
 
-export function assertCanUseGenerationTaskModel(params: {
-  effectiveTier: PlanTier;
-  providerModel: string;
-}) {
-  if (canUseModelWithPlan(params.effectiveTier, params.providerModel)) return;
-
-  const requiredTier = getRequiredPlanTierForModel(params.providerModel);
-  throw new GenerationTaskSubmissionError(
-    `Model ${params.providerModel} requires the ${requiredTier} plan`,
-    402,
-    "SUBSCRIPTION_REQUIRED",
-    { modelId: params.providerModel, requiredTier },
-  );
-}
-
-export async function reserveCreditsForTaskTx(
-  tx: CreditExecutor,
+/**
+ * Debits the task's quote from the balance. Self-host mode has no balance, so
+ * the task is marked reserved at $0 and runs without a charge.
+ */
+export async function reserveTaskChargeTx(
+  tx: BalanceExecutor,
   params: {
     userId: string;
     taskId: string;
-    amount: number;
-    type: CreditRecordType;
+    amountMicroUsd: number;
+    type: BalanceLedgerType;
     metadata?: Record<string, unknown>;
   },
 ) {
-  await reserveCredits(
-    {
-      userId: params.userId,
-      amount: params.amount,
-      type: params.type,
-      taskId: params.taskId,
-      metadata: params.metadata,
-    },
-    tx,
-  );
+  if (isSelfHostMode() || params.amountMicroUsd === 0) {
+    await markZeroReservation(tx, params.taskId);
+    return;
+  }
+  try {
+    await reserveForTask(params, tx);
+  } catch (error) {
+    if (isInsufficientBalanceError(error)) {
+      throw new GenerationTaskSubmissionError(
+        "Insufficient balance to submit generation task",
+        402,
+        ERROR_CODES.INSUFFICIENT_BALANCE,
+        {
+          requiredMicroUsd: error.requiredMicroUsd,
+          balanceMicroUsd: error.balanceMicroUsd,
+        },
+      );
+    }
+    throw error;
+  }
 }
 
 export function assertCanExecuteGenerationTaskProvider(

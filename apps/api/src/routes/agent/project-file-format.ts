@@ -1,8 +1,9 @@
-import type {
-  AgentContextShape,
-  BrandKitContent,
-  GenerationTaskResult,
-  TaskCreditReceipt,
+import {
+  type AgentContextShape,
+  type BrandKitContent,
+  formatCostUsd,
+  type GenerationTaskResult,
+  type TaskChargeReceipt,
 } from "@repo/shared";
 import type { ProjectAgentMemoryContent } from "../../db/schema-project-agent-memories";
 import type { ImageRevision } from "./image-revisions";
@@ -84,7 +85,7 @@ export type FileTask = {
   requestPayload: unknown;
   results: GenerationTaskResult[] | null;
   legacyResultCount: number;
-  creditReceipt: TaskCreditReceipt;
+  chargeReceipt: TaskChargeReceipt;
 };
 
 export function taskInputUrls(requestPayload: unknown) {
@@ -124,7 +125,7 @@ export function renderTask(task: FileTask, reference: (url: string) => string | 
   const ref = (url: unknown) =>
     typeof url === "string" ? fileText(reference(url)) || "unverified" : undefined;
   const urls = taskInputUrls(task.requestPayload);
-  const receipt = task.creditReceipt;
+  const receipt = task.chargeReceipt;
   const outputs = task.results?.length
     ? task.results.map(
         (r, i) =>
@@ -147,7 +148,7 @@ export function renderTask(task: FileTask, reference: (url: string) => string | 
       : []),
     `outputs: ${outputs.join(", ") || "none recorded"}`,
     `error code: ${fileText(task.errorCode) || "none"}`,
-    `credit receipt: ${receipt.netCharged == null ? "unverified" : `reserved ${receipt.reserved}, refunded ${receipt.refunded}, net ${receipt.netCharged}`}`,
+    `charge receipt: ${receipt.chargedMicroUsd == null || receipt.reservedMicroUsd == null || receipt.refundedMicroUsd == null ? "unverified" : `reserved ${formatCostUsd(receipt.reservedMicroUsd)}, refunded ${formatCostUsd(receipt.refundedMicroUsd)}, charged ${formatCostUsd(receipt.chargedMicroUsd)}`}`,
     `intent: ${fileText(artifact.intent)}`,
     `prompt: ${fileText(payload.prompt)}`,
   ];

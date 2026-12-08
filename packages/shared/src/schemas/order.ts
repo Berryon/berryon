@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { PAID_PLAN_TIERS, SUBSCRIPTION_BILLING_INTERVALS } from "../config/plans";
+import {
+  BERRYON_MAX_TOPUP_USD,
+  BERRYON_MIN_TOPUP_USD,
+  isValidTopUpAmountUsd,
+} from "../config/pricing";
 
 /**
  * Order status enum
@@ -8,32 +12,25 @@ export const orderStatusEnum = z.enum(["pending", "completed", "failed"]);
 export type OrderStatus = z.infer<typeof orderStatusEnum>;
 
 /**
- * Schema for creating a checkout session
+ * Schema for creating a pay-as-you-go top-up checkout session.
+ * `amountUsd` is the amount added to the balance; fees are added on top.
  */
 export const createCheckoutSchema = z.object({
-  packageId: z.string().min(1, "Package ID is required"),
+  amountUsd: z
+    .number()
+    .min(BERRYON_MIN_TOPUP_USD)
+    .max(BERRYON_MAX_TOPUP_USD)
+    .refine(isValidTopUpAmountUsd, "Top-up amount must be whole cents"),
   returnPath: z.string().max(200).startsWith("/").optional(),
 });
 
 export type CreateCheckout = z.infer<typeof createCheckoutSchema>;
 
-export const paidPlanTierSchema = z.enum(PAID_PLAN_TIERS);
-
-export const subscriptionBillingIntervalSchema = z.enum(SUBSCRIPTION_BILLING_INTERVALS);
-
-export const createSubscriptionCheckoutSchema = z.object({
-  tier: paidPlanTierSchema,
-  interval: subscriptionBillingIntervalSchema,
-  returnPath: z.string().max(200).startsWith("/").optional(),
-});
-
-export type CreateSubscriptionCheckout = z.infer<typeof createSubscriptionCheckoutSchema>;
-
-export const confirmSubscriptionCheckoutSchema = z.object({
+export const confirmCheckoutSchema = z.object({
   sessionId: z.string().min(1, "Session ID is required").max(255),
 });
 
-export type ConfirmSubscriptionCheckout = z.infer<typeof confirmSubscriptionCheckoutSchema>;
+export type ConfirmCheckout = z.infer<typeof confirmCheckoutSchema>;
 
 /**
  * Order entity schema
@@ -42,9 +39,10 @@ export const orderSchema = z.object({
   id: z.guid(),
   userId: z.string(),
   packageId: z.string(),
-  amount: z.number().int().positive(), // Amount in cents
+  amount: z.number().int().positive(), // Amount charged, in cents
   currency: z.string(),
-  credits: z.number().int().positive(),
+  /** Balance granted, in micro-USD. Null for legacy credit-pack orders. */
+  balanceMicroUsdGranted: z.number().int().nonnegative().nullable(),
   status: orderStatusEnum,
   stripeSessionId: z.string(),
   createdAt: z.date(),

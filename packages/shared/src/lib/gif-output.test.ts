@@ -3,7 +3,7 @@ import {
   GIF_MAX_FRAME_COUNT,
   GIF_TOTAL_PIXELS_MAX,
   GIF_TOTAL_PIXELS_MIN,
-  gifCreditsMultiplier,
+  gifPriceMultiplier,
   isValidGifFrameDuration,
   validateGifAnimationBudget,
   validateGifFrameDimensions,
@@ -36,12 +36,12 @@ describe("animated GIF contract", () => {
   });
 
   it("charges one credit block per nine frames", () => {
-    expect(gifCreditsMultiplier(2)).toBe(1);
-    expect(gifCreditsMultiplier(9)).toBe(1);
-    expect(gifCreditsMultiplier(10)).toBe(2);
-    expect(gifCreditsMultiplier(16)).toBe(2);
-    expect(gifCreditsMultiplier(GIF_MAX_FRAME_COUNT)).toBe(2);
-    expect(gifCreditsMultiplier(undefined)).toBe(1);
-    for (const value of [0, 1, 65]) expect(() => gifCreditsMultiplier(value)).toThrow();
+    expect(gifPriceMultiplier(2)).toBe(1);
+    expect(gifPriceMultiplier(9)).toBe(1);
+    expect(gifPriceMultiplier(10)).toBe(2);
+    expect(gifPriceMultiplier(16)).toBe(2);
+    expect(gifPriceMultiplier(GIF_MAX_FRAME_COUNT)).toBe(2);
+    expect(gifPriceMultiplier(undefined)).toBe(1);
+    for (const value of [0, 1, 65]) expect(() => gifPriceMultiplier(value)).toThrow();
   });
 });

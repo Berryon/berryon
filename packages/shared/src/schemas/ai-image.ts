@@ -82,7 +82,7 @@ export type ImageSize = z.infer<typeof imageSizeSchema>;
 
 /**
  * Image generation quality tier. Currently used only by gpt-image-1.5.
- * Each tier maps to a different per-image credit cost.
+ * Each tier maps to a different per-image price.
  */
 export const imageQualitySchema = z.enum(["low", "medium", "high"]);
 

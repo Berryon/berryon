@@ -1,9 +1,5 @@
 import { randomUUID } from "node:crypto";
-import {
-  type ApiSuccess,
-  BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES,
-  type CopyFolder,
-} from "@repo/shared";
+import { type ApiSuccess, BERRYON_ACCOUNT_LIMITS, type CopyFolder } from "@repo/shared";
 import { eq, inArray } from "drizzle-orm";
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -354,7 +350,7 @@ describe("POST /assets/folders/copy", () => {
       .where(inArray(assetFolders.id, [f.source.id, f.child.id, f.target.id]));
     await db
       .update(userStorageUsage)
-      .set({ totalBytes: BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.free })
+      .set({ totalBytes: BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes })
       .where(eq(userStorageUsage.userId, f.owner.id));
     vi.spyOn(f.services.r2Service, "isConfigured").mockReturnValue(false);
     const response = await f.copy();
@@ -502,7 +498,7 @@ describe("POST /assets/folders/copy", () => {
 
   it("rejects insufficient quota before making physical copies", async () => {
     const f = await fixture();
-    const limit = BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.free;
+    const limit = BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes;
     await db.insert(userStorageUsage).values({ userId: f.owner.id, totalBytes: limit - 40 });
     expect((await f.copy()).status).toBe(402);
     expect(f.copies).not.toHaveBeenCalled();
@@ -513,7 +509,7 @@ describe("POST /assets/folders/copy", () => {
 
   it("rechecks actual sizes against quota and cleans the whole failed attempt", async () => {
     const f = await fixture();
-    const limit = BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.free;
+    const limit = BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes;
     await db.insert(userStorageUsage).values({ userId: f.owner.id, totalBytes: limit - 71 });
     f.services.r2Service.setHeadSize(f.image.r2Key!, 100);
     expect((await f.copy()).status).toBe(402);
@@ -641,7 +637,7 @@ describe("POST /assets/folders/copy", () => {
 
   it("serializes distinct copies when remaining quota admits only one tree", async () => {
     const f = await fixture();
-    const limit = BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.free;
+    const limit = BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes;
     await db.insert(userStorageUsage).values({ userId: f.owner.id, totalBytes: limit - 71 });
     together(f);
     const responses = await Promise.all([f.copy(), f.copy({ ...f.input, copyId: randomUUID() })]);

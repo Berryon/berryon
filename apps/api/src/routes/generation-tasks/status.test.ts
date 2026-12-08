@@ -33,8 +33,11 @@ describe("generation-tasks status route", () => {
   it("returns only requested task ids owned by the current user", async () => {
     const db = getDb();
     currentSessionUserId = `generation-status-test-user-${randomUUID()}`;
-    const testUser = await createTestUser({ id: currentSessionUserId, credits: 1000 });
-    const otherUser = await createTestUser({ credits: 1000 });
+    const testUser = await createTestUser({
+      id: currentSessionUserId,
+      balanceMicroUsd: 10_000_000,
+    });
+    const otherUser = await createTestUser({ balanceMicroUsd: 10_000_000 });
     const testProject = await createTestProject(testUser.id);
     const otherProject = await createTestProject(otherUser.id);
 
@@ -60,8 +63,8 @@ describe("generation-tasks status route", () => {
         },
         provider: "fal",
         providerModel: "veo-3.1-fast-generate-preview",
-        creditsReserved: 200,
-        creditsReservationStatus: "reserved",
+        reservedMicroUsd: 200,
+        reservationStatus: "reserved",
         attemptCount: 0,
         createdAt: new Date("2026-03-21T23:59:59.000Z"),
         updatedAt: new Date("2026-03-21T23:59:59.000Z"),
@@ -76,8 +79,8 @@ describe("generation-tasks status route", () => {
         requestPayload: { prompt: "ahead", model: "nano-banana-2", projectId: testProject.id },
         provider: "fal",
         providerModel: "nano-banana-2",
-        creditsReserved: 50,
-        creditsReservationStatus: "reserved",
+        reservedMicroUsd: 50,
+        reservationStatus: "reserved",
         attemptCount: 0,
         createdAt: new Date("2026-03-22T00:00:00.000Z"),
         updatedAt: new Date("2026-03-22T00:00:00.000Z"),
@@ -101,8 +104,8 @@ describe("generation-tasks status route", () => {
         },
         provider: "fal",
         providerModel: "nano-banana-2",
-        creditsReserved: 50,
-        creditsReservationStatus: "reserved",
+        reservedMicroUsd: 50,
+        reservationStatus: "reserved",
         attemptCount: 0,
         createdAt: new Date("2026-03-22T00:00:01.000Z"),
         updatedAt: new Date("2026-03-22T00:00:01.000Z"),
@@ -121,8 +124,8 @@ describe("generation-tasks status route", () => {
         },
         provider: "fal",
         providerModel: "veo-3.1-fast-generate-preview",
-        creditsReserved: 200,
-        creditsReservationStatus: "consumed",
+        reservedMicroUsd: 200,
+        reservationStatus: "consumed",
         attemptCount: 1,
         finishedAt: new Date("2026-03-22T00:00:02.000Z"),
         createdAt: new Date("2026-03-22T00:00:02.000Z"),
@@ -142,8 +145,8 @@ describe("generation-tasks status route", () => {
         },
         provider: "fal",
         providerModel: "nano-banana-2",
-        creditsReserved: 50,
-        creditsReservationStatus: "reserved",
+        reservedMicroUsd: 50,
+        reservationStatus: "reserved",
         attemptCount: 0,
         createdAt: new Date("2026-03-22T00:00:03.000Z"),
         updatedAt: new Date("2026-03-22T00:00:03.000Z"),
@@ -158,8 +161,8 @@ describe("generation-tasks status route", () => {
         requestPayload: { prompt: "foreign", model: "nano-banana-2", projectId: otherProject.id },
         provider: "fal",
         providerModel: "nano-banana-2",
-        creditsReserved: 50,
-        creditsReservationStatus: "reserved",
+        reservedMicroUsd: 50,
+        reservationStatus: "reserved",
         attemptCount: 0,
         createdAt: new Date("2026-03-22T00:00:04.000Z"),
         updatedAt: new Date("2026-03-22T00:00:04.000Z"),
@@ -242,7 +245,10 @@ describe("generation-tasks status route", () => {
   it("omits invalid legacy zero dimensions from completed task results", async () => {
     const db = getDb();
     currentSessionUserId = `generation-status-test-user-${randomUUID()}`;
-    const testUser = await createTestUser({ id: currentSessionUserId, credits: 1000 });
+    const testUser = await createTestUser({
+      id: currentSessionUserId,
+      balanceMicroUsd: 10_000_000,
+    });
     const testProject = await createTestProject(testUser.id);
     const taskId = randomUUID();
 
@@ -263,8 +269,8 @@ describe("generation-tasks status route", () => {
       },
       provider: "fal",
       providerModel: "fal-ai/seedvr/upscale/image",
-      creditsReserved: 5,
-      creditsReservationStatus: "consumed",
+      reservedMicroUsd: 5,
+      reservationStatus: "consumed",
       attemptCount: 1,
       results: [
         {
@@ -302,7 +308,10 @@ describe("generation-tasks status route", () => {
   it("returns lifecycle fields from lightweight status but omits payload and the cancel marker", async () => {
     const db = getDb();
     currentSessionUserId = `generation-status-contract-${randomUUID()}`;
-    const testUser = await createTestUser({ id: currentSessionUserId, credits: 1000 });
+    const testUser = await createTestUser({
+      id: currentSessionUserId,
+      balanceMicroUsd: 10_000_000,
+    });
     const project = await createTestProject(testUser.id);
     const failedId = randomUUID();
     const cancellingId = randomUUID();
@@ -325,8 +334,8 @@ describe("generation-tasks status route", () => {
         },
         provider: "fal",
         providerModel: "nano-banana-2",
-        creditsReserved: 50,
-        creditsReservationStatus: "refunded",
+        reservedMicroUsd: 50,
+        reservationStatus: "refunded",
         attemptCount: 1,
         errorCode: "PROVIDER_EXECUTION_FAILED",
         errorMessage: "provider exploded",
@@ -353,8 +362,8 @@ describe("generation-tasks status route", () => {
         },
         provider: "fal",
         providerModel: "nano-banana-2",
-        creditsReserved: 50,
-        creditsReservationStatus: "reserved",
+        reservedMicroUsd: 50,
+        reservationStatus: "reserved",
         attemptCount: 1,
         executionEngine: "cloudflare_workflow",
         idempotencyKey: `lifecycle-status:${cancellingId}`,
@@ -386,7 +395,7 @@ describe("generation-tasks status route", () => {
       errorCode: "PROVIDER_EXECUTION_FAILED",
       errorMessage: "provider exploded",
       results: null,
-      creditsReservationStatus: "refunded",
+      reservationStatus: "refunded",
       executionEngine: "cloudflare_workflow",
       executionPhase: null,
       stateVersion: 2,

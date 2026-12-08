@@ -1,0 +1,366 @@
+import { usdToMicroUsd } from "../config/billing";
+import { IMAGE_MODEL_PRICING_MAP, VIDEO_MODEL_PRICING_MAP } from "../config/model-pricing-map";
+import {
+  getPricingProfile,
+  type PricingProfileId,
+  VIDEO_1080P_TO_720P_PIXEL_RATIO,
+} from "../config/pricing-profiles";
+import type {
+  AIModel,
+  AspectRatio,
+  ImageQuality,
+  ImageSize,
+  VideoModel,
+  VideoResolution,
+} from "../schemas/ai-image";
+import { DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION } from "../schemas/ai-image";
+import type { DecomposeProcessingMode } from "../schemas/decompose-image";
+import { gifPriceMultiplier } from "./gif-output";
+import type { KlingLongImageOptions } from "./kling-long-image";
+import { klingLongImageSupplierUsd } from "./kling-long-image";
+
+export type FixedOperationPricingId =
+  | "image-edit"
+  | "image-layerize"
+  | "image-bria-delayer"
+  | "image-expand"
+  | "image-upscale"
+  | "background-remove";
+
+/** A generation quote in integer micro-USD. */
+export interface PriceQuote {
+  microUsd: number;
+  profileId: PricingProfileId;
+  breakdown: {
+    baseMicroUsd: number;
+    multiplier: number;
+    quantity: number;
+  };
+}
+
+function pickSizeQualityBucket(
+  buckets: Array<{ maxPixels: number; microUsd: Record<ImageQuality, number> }>,
+  maxPixels: number,
+) {
+  return buckets.find((bucket) => maxPixels <= bucket.maxPixels) ?? buckets[buckets.length - 1];
+}
+
+function buildQuote(params: {
+  profileId: PricingProfileId;
+  baseMicroUsd: number;
+  multiplier?: number;
+  quantity?: number;
+  microUsdOverride?: number;
+}): PriceQuote {
+  const multiplier = params.multiplier ?? 1;
+  const quantity = params.quantity ?? 1;
+  const baseMicroUsd = params.microUsdOverride ?? params.baseMicroUsd;
+
+  return {
+    microUsd: Math.max(0, Math.round(baseMicroUsd * multiplier * quantity)),
+    profileId: params.profileId,
+    breakdown: { baseMicroUsd, multiplier, quantity },
+  };
+}
+
+export function quoteImageMicroUsd(input: {
+  modelId: AIModel;
+  imageSize?: ImageSize;
+  numberOfImages?: number;
+  quality?: ImageQuality;
+  aspectRatio?: AspectRatio;
+  width?: number;
+  height?: number;
+  referenceImageCount?: number;
+  /** Animated GIF output: one per-image price block per GIF_PRICE_FRAME_BLOCK frames. */
+  outputFormat?: "png" | "gif";
+  frameCount?: number;
+  /** Kling Image 4.0 Long Image mode. Defaults to ecommerce medium when omitted. */
+  longImage?: Pick<KlingLongImageOptions, "skill" | "length">;
+}): PriceQuote {
+  const binding = IMAGE_MODEL_PRICING_MAP[input.modelId];
+  const profile = getPricingProfile(binding.profileId);
+  const numberOfImages = input.numberOfImages ?? 1;
+  const referenceImageCount = input.referenceImageCount ?? 0;
+  const gifMultiplier = input.outputFormat === "gif" ? gifPriceMultiplier(input.frameCount) : 1;
+  if (profile.longImageUsd) {
+    const skill = input.longImage?.skill ?? "ecommerce";
+    const length = skill === "ecommerce" ? (input.longImage?.length ?? "medium") : undefined;
+    if (!Number.isInteger(referenceImageCount) || referenceImageCount < 0) {
+      throw new Error("referenceImageCount must be a non-negative integer");
+    }
+    return buildQuote({
+      profileId: binding.profileId,
+      baseMicroUsd: usdToMicroUsd(
+        klingLongImageSupplierUsd({
+          skill,
+          length,
+          imageSize: input.imageSize,
+          referenceImageCount,
+        }),
+      ),
+    });
+  }
+  if (
+    profile.referenceImageMicroUsd !== undefined &&
+    (!Number.isInteger(referenceImageCount) || referenceImageCount < 0 || referenceImageCount > 14)
+  ) {
+    throw new Error("referenceImageCount must be an integer between 0 and 14");
+  }
+
+  // gpt-image-2: (size bucket, quality) matrix. User's W×H rounds UP to
+  // the nearest documented bucket by total pixel count.
+  if (profile.sizeQualityMatrix) {
+    const quality = input.quality ?? "medium";
+    const pixels =
+      input.aspectRatio === "auto"
+        ? (profile.sizeQualityMatrix.autoMaxPixels ?? 1024 * 1024)
+        : (input.width ?? 1024) * (input.height ?? 1024);
+    const bucket = pickSizeQualityBucket(profile.sizeQualityMatrix.buckets, pixels);
+    return buildQuote({
+      profileId: binding.profileId,
+      baseMicroUsd: bucket.microUsd[quality],
+      multiplier: gifMultiplier,
+      quantity: numberOfImages,
+      microUsdOverride: binding.microUsdOverride,
+    });
+  }
+
+  // gpt-image-1.5: (quality, aspectRatio) matrix. A missing combination falls
+  // back to the 1:1 price for that quality so payload drift never bills $0.
+  if (profile.qualityAspectMatrix) {
+    const quality = input.quality ?? "medium";
+    const ratio = input.aspectRatio ?? "1:1";
+    const row = profile.qualityAspectMatrix[quality];
+    const perImage = row?.[ratio] ?? row?.["1:1"] ?? profile.baseMicroUsd;
+    return buildQuote({
+      profileId: binding.profileId,
+      baseMicroUsd: perImage,
+      multiplier: gifMultiplier,
+      quantity: numberOfImages,
+      microUsdOverride: binding.microUsdOverride,
+    });
+  }
+
+  // Per-size price table. Falls back to baseMicroUsd when the size isn't in the matrix.
+  if (profile.sizeMicroUsdMatrix) {
+    const imageSize = input.imageSize ?? "1K";
+    const perImage =
+      (profile.sizeMicroUsdMatrix[imageSize] ?? profile.baseMicroUsd) +
+      referenceImageCount * (profile.referenceImageMicroUsd ?? 0);
+    return buildQuote({
+      profileId: binding.profileId,
+      baseMicroUsd: perImage,
+      multiplier: gifMultiplier,
+      quantity: numberOfImages,
+      microUsdOverride: binding.microUsdOverride,
+    });
+  }
+
+  return buildQuote({
+    profileId: binding.profileId,
+    baseMicroUsd: profile.baseMicroUsd,
+    multiplier: gifMultiplier,
+    quantity: numberOfImages,
+    microUsdOverride: binding.microUsdOverride,
+  });
+}
+
+export function quoteVideoMicroUsd(input: {
+  modelId: VideoModel;
+  duration?: number;
+  resolution?: VideoResolution;
+}): PriceQuote {
+  const binding = VIDEO_MODEL_PRICING_MAP[input.modelId];
+  const profile = getPricingProfile(binding.profileId);
+  const duration = input.duration ?? 5;
+
+  if (profile.resolutionDurationMicroUsdMatrix) {
+    const resolution =
+      input.resolution ??
+      (profile.id === "video-minimax-h3" ? "2k" : DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION);
+    const perCall =
+      profile.resolutionDurationMicroUsdMatrix[resolution]?.[duration] ??
+      getResolutionPerSecondFallback(profile.id, resolution, profile.baseMicroUsd) * duration;
+    return buildQuote({
+      profileId: binding.profileId,
+      baseMicroUsd: perCall,
+      microUsdOverride: binding.microUsdOverride,
+    });
+  }
+
+  // Per-duration table. Falls back to the per-second base × duration so
+  // custom durations are still charged.
+  if (profile.durationMicroUsdMatrix) {
+    const perCall = profile.durationMicroUsdMatrix[duration] ?? profile.baseMicroUsd * duration;
+    return buildQuote({
+      profileId: binding.profileId,
+      baseMicroUsd: perCall,
+      microUsdOverride: binding.microUsdOverride,
+    });
+  }
+
+  return buildQuote({
+    profileId: binding.profileId,
+    baseMicroUsd: profile.baseMicroUsd,
+    microUsdOverride: binding.microUsdOverride,
+  });
+}
+
+const RESOLUTION_PER_SECOND_LIST_USD: Partial<
+  Record<PricingProfileId, Record<VideoResolution, number>>
+> = {
+  "video-happy-horse": {
+    "480p": 0.14,
+    "720p": 0.14,
+    "768p": 0.14,
+    "1080p": 0.28,
+    "2k": 0.28,
+  },
+  "video-edit-happy-horse": {
+    "480p": 0.28,
+    "720p": 0.28,
+    "768p": 0.28,
+    "1080p": 0.56,
+    "2k": 0.56,
+  },
+  "video-seedance-2": {
+    "480p": 0.066,
+    "720p": 0.142,
+    "768p": 0.142,
+    "1080p": 0.142 * VIDEO_1080P_TO_720P_PIXEL_RATIO,
+    "2k": 0.142 * VIDEO_1080P_TO_720P_PIXEL_RATIO,
+  },
+  "video-seedance-2-5": {
+    "480p": 0.0968,
+    "720p": 0.216,
+    "768p": 0.216,
+    "1080p": 0.5346,
+    "2k": 0.5346,
+  },
+  "video-seedance-2-fast": {
+    "480p": 0.055,
+    "720p": 0.12,
+    "768p": 0.12,
+    "1080p": 0.12,
+    "2k": 0.12,
+  },
+  "video-minimax-h3": {
+    "480p": 0.09144,
+    "720p": 0.09144,
+    "768p": 0.05712,
+    "1080p": 0.09144,
+    "2k": 0.09144,
+  },
+  "video-grok-imagine-1-5": {
+    "480p": 0.064,
+    "720p": 0.112,
+    "768p": 0.112,
+    "1080p": 0.2,
+    "2k": 0.2,
+  },
+};
+
+function getResolutionPerSecondFallback(
+  profileId: PricingProfileId,
+  resolution: VideoResolution,
+  baseMicroUsd: number,
+): number {
+  const rate = RESOLUTION_PER_SECOND_LIST_USD[profileId]?.[resolution];
+  return rate === undefined ? baseMicroUsd : usdToMicroUsd(rate);
+}
+
+export function quoteVideoEditMicroUsd(input: {
+  duration?: number;
+  resolution?: VideoResolution;
+}): PriceQuote {
+  const profile = getPricingProfile("video-edit-happy-horse");
+  const duration = input.duration ?? 5;
+  const resolution = input.resolution ?? DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION;
+  const perCall =
+    profile.resolutionDurationMicroUsdMatrix?.[resolution]?.[duration] ??
+    getResolutionPerSecondFallback(profile.id, resolution, profile.baseMicroUsd) * duration;
+
+  return buildQuote({ profileId: profile.id, baseMicroUsd: perCall });
+}
+
+export function quoteFixedOperationMicroUsd(operation: FixedOperationPricingId): PriceQuote {
+  const profile = getPricingProfile(operation);
+  return buildQuote({ profileId: profile.id, baseMicroUsd: profile.baseMicroUsd });
+}
+
+const SEEDREAM_LAYERIZE_1K_LIST_USD_PER_LAYER = 0.03375;
+const SEEDREAM_LAYERIZE_2K_LIST_USD_PER_LAYER = 0.0675;
+export const SEEDREAM_LAYERIZE_MAX_LAYERS = 17;
+
+/**
+ * Layerize bills per returned layer. Submission reserves the price of the
+ * 17-layer maximum; finalization settles to the returned layer count.
+ */
+export function quoteLayerizeMicroUsd(input: {
+  layerCount?: number;
+  mode?: DecomposeProcessingMode;
+}): PriceQuote {
+  const profile = getPricingProfile("image-layerize");
+  const layerCount = Math.max(
+    1,
+    Math.min(SEEDREAM_LAYERIZE_MAX_LAYERS, input.layerCount ?? SEEDREAM_LAYERIZE_MAX_LAYERS),
+  );
+  const perLayer = usdToMicroUsd(
+    input.mode === "quality"
+      ? SEEDREAM_LAYERIZE_2K_LIST_USD_PER_LAYER
+      : SEEDREAM_LAYERIZE_1K_LIST_USD_PER_LAYER,
+  );
+
+  return buildQuote({ profileId: profile.id, baseMicroUsd: perLayer, quantity: layerCount });
+}
+
+// Flux 2 Pro Outpaint list price (fal-ai/flux-2-pro/outpaint): $0.03 for the
+// first output megapixel, then $0.015 per additional output megapixel, with
+// output resolution rounded up by 1024×1024 megapixel units.
+const FLUX_OUTPAINT_PIXELS_PER_MEGAPIXEL = 1024 * 1024;
+const FLUX_OUTPAINT_FIRST_MEGAPIXEL_USD = 0.03;
+const FLUX_OUTPAINT_ADDITIONAL_MEGAPIXEL_USD = 0.015;
+
+export function quoteExpandMicroUsd(input: {
+  targetWidth: number;
+  targetHeight: number;
+}): PriceQuote {
+  const profile = getPricingProfile("image-expand");
+  const outputPixels = Math.max(0, input.targetWidth * input.targetHeight);
+  const billableOutputMegapixels = Math.max(
+    1,
+    Math.ceil(outputPixels / FLUX_OUTPAINT_PIXELS_PER_MEGAPIXEL),
+  );
+  const microUsd =
+    usdToMicroUsd(FLUX_OUTPAINT_FIRST_MEGAPIXEL_USD) +
+    (billableOutputMegapixels - 1) * usdToMicroUsd(FLUX_OUTPAINT_ADDITIONAL_MEGAPIXEL_USD);
+
+  return {
+    microUsd,
+    profileId: profile.id,
+    breakdown: {
+      baseMicroUsd: microUsd / billableOutputMegapixels,
+      multiplier: billableOutputMegapixels,
+      quantity: 1,
+    },
+  };
+}
+
+// Upscale list price (fal-ai/seedvr/upscale/image): $0.001 per output megapixel.
+export function quoteUpscaleMicroUsd(input: {
+  inputWidth: number;
+  inputHeight: number;
+  factor: "x2" | "x4";
+}): PriceQuote {
+  const profile = getPricingProfile("image-upscale");
+  const multiplier = input.factor === "x4" ? 16 : 4; // factor²
+  const inputMegapixels = Math.max(0, (input.inputWidth * input.inputHeight) / 1_000_000);
+
+  return buildQuote({
+    profileId: profile.id,
+    baseMicroUsd: profile.baseMicroUsd,
+    multiplier,
+    quantity: inputMegapixels,
+  });
+}

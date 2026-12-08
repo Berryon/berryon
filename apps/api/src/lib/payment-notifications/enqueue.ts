@@ -22,7 +22,7 @@ export type PaymentNotificationDetails = {
   packageId?: string | null;
   planTier?: PaidPlanTier | null;
   billingInterval?: SubscriptionBillingInterval | null;
-  credits?: number | null;
+  balanceMicroUsd?: number | null;
   stripeSessionId?: string | null;
   stripeInvoiceId?: string | null;
   stripeSubscriptionId?: string | null;
@@ -62,7 +62,8 @@ export async function enqueueStripePaymentNotification(
     packageId: details.packageId ?? null,
     planTier: details.planTier ?? null,
     billingInterval: details.billingInterval ?? null,
-    credits: details.credits ?? null,
+    credits: null,
+    balanceMicroUsd: details.balanceMicroUsd ?? null,
     occurredAt: context.occurredAt.toISOString(),
     stripeEventId: context.stripeEventId,
     stripeSessionId: details.stripeSessionId ?? null,

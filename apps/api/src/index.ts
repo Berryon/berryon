@@ -51,7 +51,6 @@ import profilesRoute from "./routes/profiles";
 import { projectFoldersRoute } from "./routes/project-folders";
 import projectReviewRoute from "./routes/project-review";
 import projectsRoute from "./routes/projects";
-import referralRoute from "./routes/referral";
 import registrationAttributionRoute from "./routes/registration-attribution";
 import signupRewardsRoute from "./routes/signup-rewards";
 import { subjectsRoute } from "./routes/subjects";
@@ -265,7 +264,6 @@ const app = baseApp
   .route("/api/feedback", feedbackRoute)
   .route("/api/profiles", profilesRoute)
   .route("/api/explore", exploreRoute)
-  .route("/api/referral", referralRoute)
   .route("/api/registration-attribution", registrationAttributionRoute)
   .route("/api/signup-rewards", signupRewardsRoute)
   .route("/api/admin/showcase", adminShowcaseRoute)

@@ -30,7 +30,7 @@ type CountRow = {
   missing_result_assets: number;
   duplicate_result_assets: number;
   duplicate_provider_request_ids: number;
-  duplicate_credit_effects: number;
+  duplicate_charge_effects: number;
   active_payment_notifications: number;
   failed_payment_notifications: number;
 };
@@ -109,7 +109,7 @@ function toCounts(row: CountRow): GenerationCutoverCounts {
     missingResultAssets: row.missing_result_assets,
     duplicateResultAssets: row.duplicate_result_assets,
     duplicateProviderRequestIds: row.duplicate_provider_request_ids,
-    duplicateCreditEffects: row.duplicate_credit_effects,
+    duplicateChargeEffects: row.duplicate_charge_effects,
     activePaymentNotifications: row.active_payment_notifications,
     failedPaymentNotifications: row.failed_payment_notifications,
   };
@@ -197,19 +197,23 @@ async function collectAuditReport(sql: postgres.Sql, args: AuditArguments, now: 
       ) duplicates)
         AS duplicate_provider_request_ids,
       (SELECT count(*)::int FROM (
-        SELECT cr.metadata->>'taskId' AS task_id, cr.type
-        FROM credit_records cr
-        JOIN generation_tasks t ON t.id::text = cr.metadata->>'taskId'
+        SELECT effects.task_id, effects.type
+        FROM (
+          SELECT bl.metadata->>'taskId' AS task_id, bl.type FROM balance_ledger bl
+          UNION ALL
+          SELECT cr.metadata->>'taskId' AS task_id, cr.type FROM credit_records cr
+        ) effects
+        JOIN generation_tasks t ON t.id::text = effects.task_id
         WHERE t.created_at >= ${args.windowStart}
           AND t.execution_engine = 'cloudflare_workflow'
-          AND cr.type IN (
+          AND effects.type IN (
             'generation', 'video', 'decompose',
             'generation_refund', 'video_refund', 'decompose_refund'
           )
-        GROUP BY cr.metadata->>'taskId', cr.type
+        GROUP BY effects.task_id, effects.type
         HAVING count(*) > 1
       ) duplicates)
-        AS duplicate_credit_effects,
+        AS duplicate_charge_effects,
       (SELECT count(*)::int FROM payment_notifications WHERE status IN ('pending', 'processing'))
         AS active_payment_notifications,
       (SELECT count(*)::int FROM payment_notifications WHERE status = 'failed')

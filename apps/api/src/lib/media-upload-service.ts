@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
-  getEffectivePlanTier,
-  getPlanEntitlements,
+  BERRYON_ACCOUNT_LIMITS,
   MAX_UPLOAD_SIZE,
   magi2ReferenceMediaByteLimit,
   referenceMediaMatchesDeclaredType,
@@ -204,13 +203,9 @@ export async function confirmMediaUpload(
       .select()
       .from(userStorageUsage)
       .where(eq(userStorageUsage.userId, input.userId));
-    const tier = getEffectivePlanTier({
-      tier: account.planTier,
-      status: account.subscriptionStatus,
-    });
     if (
       (usage?.totalBytes ?? 0) + (usage?.canvasUploadBytes ?? 0) + fileSize >
-      getPlanEntitlements(tier).workspaceStorageLimitBytes
+      BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes
     ) {
       throw new MediaUploadError("Workspace storage limit reached", 402);
     }
@@ -228,7 +223,7 @@ export async function confirmMediaUpload(
         fileSize,
         mimeType,
         status: "completed",
-        creditsUsed: 0,
+        costMicroUsd: 0,
       });
     const [row] = await tx
       .update(mediaUploads)

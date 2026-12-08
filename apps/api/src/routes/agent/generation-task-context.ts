@@ -3,7 +3,7 @@ import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "../../db";
 import { generationTasks } from "../../db/schema";
 import { normalizeGenerationTaskResults } from "../../lib/generation-task-result-compat";
-import { withTaskCreditReceipts } from "../../lib/task-credit-receipt";
+import { withTaskChargeReceipts } from "../../lib/task-charge-receipt";
 
 const RECENT_GENERATION_TASK_LIMIT = 10;
 
@@ -47,8 +47,9 @@ export async function loadRecentGenerationTaskContext(projectId: string, userId:
       requestPayload: generationTasks.requestPayload,
       providerModel: generationTasks.providerModel,
       results: generationTasks.results,
-      creditsReserved: generationTasks.creditsReserved,
-      creditsReservationStatus: generationTasks.creditsReservationStatus,
+      reservedMicroUsd: generationTasks.reservedMicroUsd,
+      chargedMicroUsd: generationTasks.chargedMicroUsd,
+      reservationStatus: generationTasks.reservationStatus,
       errorCode: generationTasks.errorCode,
       updatedAt: generationTasks.updatedAt,
     })
@@ -63,7 +64,7 @@ export async function loadRecentGenerationTaskContext(projectId: string, userId:
     .orderBy(desc(generationTasks.updatedAt), desc(generationTasks.id))
     .limit(RECENT_GENERATION_TASK_LIMIT);
 
-  const tasks = await withTaskCreditReceipts(userId, rows);
+  const tasks = withTaskChargeReceipts(rows);
   return {
     summaries: tasks.map((row) => ({
       id: row.id,
@@ -75,7 +76,7 @@ export async function loadRecentGenerationTaskContext(projectId: string, userId:
       artifactIntent: readTaskArtifactIntent(row.requestPayload),
       model: row.providerModel,
       errorCode: row.errorCode ?? undefined,
-      creditReceipt: row.creditReceipt,
+      chargeReceipt: row.chargeReceipt,
       resultCount: row.results?.length ?? 0,
       updatedAt: row.updatedAt.toISOString(),
     })),

@@ -219,7 +219,6 @@ const uploadRoute = new Hono().post("/", zValidator("form", uploadImageSchema), 
           height: dimensions.height,
           fileSize: uploadResult.size,
           mimeType: file.type,
-          creditsUsed: 0,
           status: "completed",
         })
         .returning();

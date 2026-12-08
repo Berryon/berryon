@@ -2,29 +2,32 @@ import { randomUUID } from "node:crypto";
 import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { db } from "../../db";
-import { creditRecords, generationTasks, user } from "../../db/schema";
+import { balanceLedger, generationTasks, user } from "../../db/schema";
 import { createTestUser } from "../../test/setup";
 
 const {
-  addPermanentCredits,
-  consumeReservation,
-  refundCredits,
-  reserveCredits,
-  settleReservation,
-  spendCreditsDirect,
-} = await import("../credits-service");
+  addBalance,
+  consumeTaskReservation,
+  InsufficientBalanceError,
+  refundTaskReservation,
+  reserveForTask,
+  settleTaskReservation,
+  spendBalanceDirect,
+} = await import("../balance-service");
 
 /**
- * Property test for the credit ledger: random interleavings of reserve / consume / refund /
- * settle / direct spend / top-up, including duplicate and out-of-order settlement calls, must keep
- * balance, pools, ledger, and task holds consistent after every step.
+ * Property test for the micro-USD balance ledger: random interleavings of reserve / consume /
+ * refund / settle / direct spend / top-up, including duplicate and out-of-order settlement calls,
+ * must keep the balance, the ledger, and task holds consistent after every step.
  *
- * Seeds are fixed so failures reproduce; set CREDITS_PROPERTY_RUNS to explore more sequences.
+ * Seeds are fixed so failures reproduce; set BALANCE_PROPERTY_RUNS to explore more sequences.
  */
 
-const RUNS = Number(process.env.CREDITS_PROPERTY_RUNS ?? 12);
+const RUNS = Number(process.env.BALANCE_PROPERTY_RUNS ?? 12);
 const STEPS = 20;
 const TASKS = 3;
+// Amounts span sub-cent prices (e.g. $0.0175) up to multi-dollar video runs.
+const MAX_AMOUNT_MICRO_USD = 2_000_000;
 
 function mulberry32(seed: number) {
   let state = seed >>> 0;
@@ -55,13 +58,17 @@ function randomOp(next: () => number, reserved: number[]): Op {
   const live = reserved.length > 0 ? reserved[int(reserved.length)] : int(TASKS);
   const roll = int(10);
   if (roll < 2 && unreserved.length > 0) {
-    return { kind: "reserve", task: unreserved[int(unreserved.length)], amount: 1 + int(60) };
+    return {
+      kind: "reserve",
+      task: unreserved[int(unreserved.length)],
+      amount: 1 + int(MAX_AMOUNT_MICRO_USD),
+    };
   }
   if (roll < 4) return { kind: "consume", task: live };
   if (roll < 6) return { kind: "refund", task: live };
-  if (roll < 8) return { kind: "settle", task: live, actual: int(70) };
-  if (roll < 9) return { kind: "spend", amount: 1 + int(40) };
-  return { kind: "topup", amount: 1 + int(50) };
+  if (roll < 8) return { kind: "settle", task: live, actual: int(MAX_AMOUNT_MICRO_USD + 200_000) };
+  if (roll < 9) return { kind: "spend", amount: 1 + int(MAX_AMOUNT_MICRO_USD / 2) };
+  return { kind: "topup", amount: 1 + int(MAX_AMOUNT_MICRO_USD) };
 }
 
 async function insertTask(userId: string): Promise<string> {
@@ -82,25 +89,18 @@ async function insertTask(userId: string): Promise<string> {
 
 async function snapshot(userId: string, taskIds: string[]) {
   const [account] = await db.select().from(user).where(eq(user.id, userId));
-  const records = await db.select().from(creditRecords).where(eq(creditRecords.userId, userId));
+  const entries = await db.select().from(balanceLedger).where(eq(balanceLedger.userId, userId));
   const tasks = await db.select().from(generationTasks).where(inArray(generationTasks.id, taskIds));
-  return { account, records, tasks };
+  return { account, entries, tasks };
 }
 
-describe("credit ledger properties", () => {
+describe("balance ledger properties", () => {
   it.each(Array.from({ length: RUNS }, (_, index) => 1000 + index))(
-    "seed %i keeps balance, pools, ledger, and holds consistent",
+    "seed %i keeps balance, ledger, and holds consistent",
     async (seed) => {
       const next = mulberry32(seed);
-      const today = new Date().toISOString().slice(0, 10);
-      const dailyBalance = Math.floor(next() * 40);
-      const permanentBalance = Math.floor(next() * 120);
-      const account = await createTestUser({
-        dailyBalance,
-        permanentBalance,
-        dailyGrantedAt: today,
-      });
-      const initial = dailyBalance + permanentBalance;
+      const initial = Math.floor(next() * 3_000_000);
+      const account = await createTestUser({ balanceMicroUsd: initial });
       const taskIds = await Promise.all(
         Array.from({ length: TASKS }, () => insertTask(account.id)),
       );
@@ -119,14 +119,14 @@ describe("credit ledger properties", () => {
           case "reserve": {
             // Product code reserves a task once, at submission.
             if (reservedOnce.has(op.task)) continue;
-            const call = reserveCredits({
+            const call = reserveForTask({
               userId: account.id,
-              amount: op.amount,
+              amountMicroUsd: op.amount,
               type: "generation",
               taskId: taskIds[op.task],
             });
-            if (before.account.credits < op.amount) {
-              await expect(call, context).rejects.toThrow("Insufficient credits");
+            if (before.account.balanceMicroUsd < op.amount) {
+              await expect(call, context).rejects.toBeInstanceOf(InsufficientBalanceError);
             } else {
               await call;
               reservedOnce.add(op.task);
@@ -134,26 +134,29 @@ describe("credit ledger properties", () => {
             break;
           }
           case "consume":
-            await consumeReservation(taskIds[op.task]);
+            await consumeTaskReservation(taskIds[op.task]);
             break;
           case "refund":
-            await refundCredits({ taskId: taskIds[op.task], refundType: "generation_refund" });
+            await refundTaskReservation({
+              taskId: taskIds[op.task],
+              refundType: "generation_refund",
+            });
             break;
           case "settle":
-            await settleReservation({
+            await settleTaskReservation({
               taskId: taskIds[op.task],
-              actualAmount: op.actual,
+              actualMicroUsd: op.actual,
               refundType: "generation_refund",
             });
             break;
           case "spend": {
-            const call = spendCreditsDirect({
+            const call = spendBalanceDirect({
               userId: account.id,
-              amount: op.amount,
+              amountMicroUsd: op.amount,
               type: "inpaint",
             });
-            if (before.account.credits < op.amount) {
-              await expect(call, context).rejects.toThrow("Insufficient credits");
+            if (before.account.balanceMicroUsd < op.amount) {
+              await expect(call, context).rejects.toBeInstanceOf(InsufficientBalanceError);
             } else {
               await call;
               directSpent += op.amount;
@@ -161,43 +164,47 @@ describe("credit ledger properties", () => {
             break;
           }
           case "topup":
-            await addPermanentCredits(account.id, op.amount, "purchase");
+            await addBalance({ userId: account.id, amountMicroUsd: op.amount, type: "purchase" });
             toppedUp += op.amount;
             break;
         }
 
         const after = await snapshot(account.id, taskIds);
-        const { account: a } = after;
-        // Pools are never negative and always sum to the displayed balance.
-        expect(
-          Math.min(a.dailyBalance, a.subscriptionBalance, a.permanentBalance),
-          context,
-        ).toBeGreaterThanOrEqual(0);
-        expect(a.dailyBalance + a.subscriptionBalance + a.permanentBalance, context).toBe(
-          a.credits,
-        );
-        // The ledger explains every balance movement.
-        const ledgerSum = after.records.reduce((sum, record) => sum + record.amount, 0);
-        expect(initial + ledgerSum, context).toBe(a.credits);
-        // Credits that left the balance are held by reserved/consumed tasks or spent directly.
-        const held = after.tasks
-          .filter((task) => ["reserved", "consumed"].includes(task.creditsReservationStatus ?? ""))
-          .reduce((sum, task) => sum + task.creditsReserved, 0);
-        expect(initial + toppedUp - directSpent - held, context).toBe(a.credits);
-        // A task's pool split always adds up to its hold.
+        const balance = after.account.balanceMicroUsd;
+        // The balance never goes negative and stays an integer number of micro-USD.
+        expect(balance, context).toBeGreaterThanOrEqual(0);
+        expect(Number.isSafeInteger(balance), context).toBe(true);
+        // The ledger explains every balance movement, and each entry chains to the next.
+        const ledgerSum = after.entries.reduce((sum, entry) => sum + entry.amountMicroUsd, 0);
+        expect(initial + ledgerSum, context).toBe(balance);
+        for (const entry of after.entries) {
+          expect(entry.balanceBeforeMicroUsd + entry.amountMicroUsd, context).toBe(
+            entry.balanceAfterMicroUsd,
+          );
+        }
+        // Money that left the balance is held by reserved tasks, charged by settled tasks, or
+        // spent directly.
+        const held = after.tasks.reduce((sum, task) => {
+          if (task.reservationStatus === "reserved") return sum + task.reservedMicroUsd;
+          if (task.reservationStatus === "consumed") return sum + (task.chargedMicroUsd ?? 0);
+          return sum;
+        }, 0);
+        expect(initial + toppedUp - directSpent - held, context).toBe(balance);
+        // A settled task never charges more than it reserved; a refunded one charges nothing.
         for (const task of after.tasks) {
-          expect(
-            task.creditsFromDaily + task.creditsFromSubscription + task.creditsFromPermanent,
-            context,
-          ).toBe(task.creditsReserved);
+          if (task.reservationStatus === "consumed") {
+            expect(task.chargedMicroUsd ?? -1, context).toBeGreaterThanOrEqual(0);
+            expect(task.chargedMicroUsd ?? 0, context).toBeLessThanOrEqual(task.reservedMicroUsd);
+          }
+          if (task.reservationStatus === "refunded") expect(task.chargedMicroUsd, context).toBe(0);
         }
         // Settlement calls on a task that is no longer reserved change nothing.
         if (["consume", "refund", "settle"].includes(op.kind)) {
           const index = (op as { task: number }).task;
           const previous = before.tasks.find((task) => task.id === taskIds[index]);
-          if (previous?.creditsReservationStatus !== "reserved") {
-            expect(a.credits, context).toBe(before.account.credits);
-            expect(after.records.length, context).toBe(before.records.length);
+          if (previous?.reservationStatus !== "reserved") {
+            expect(balance, context).toBe(before.account.balanceMicroUsd);
+            expect(after.entries.length, context).toBe(before.entries.length);
           }
         }
       }

@@ -10,7 +10,7 @@ import { reconcileAgentGenerationTaskOutcomeTx } from "./agent-generation-task-o
 describe("agent generation task outcome reconciliation", () => {
   it("serializes crossing task and Agent-event transactions so neither side misses the outcome", async () => {
     const db = getDb();
-    const account = await createTestUser({ credits: 100 });
+    const account = await createTestUser({ balanceMicroUsd: 1_000_000 });
     const project = await createTestProject(account.id);
     const { runId } = await startAgentRun({
       projectId: project.id,
@@ -110,7 +110,7 @@ describe("agent generation task outcome reconciliation", () => {
 
   it("reconciles the terminal outcome after a fast worker beats Agent event persistence", async () => {
     const db = getDb();
-    const account = await createTestUser({ credits: 100 });
+    const account = await createTestUser({ balanceMicroUsd: 1_000_000 });
     const project = await createTestProject(account.id);
     const { runId } = await startAgentRun({
       projectId: project.id,
@@ -201,7 +201,7 @@ describe("agent generation task outcome reconciliation", () => {
 
   it("records failed Agent tasks with their persisted business error", async () => {
     const db = getDb();
-    const account = await createTestUser({ credits: 100 });
+    const account = await createTestUser({ balanceMicroUsd: 1_000_000 });
     const project = await createTestProject(account.id);
     const { runId } = await startAgentRun({
       projectId: project.id,

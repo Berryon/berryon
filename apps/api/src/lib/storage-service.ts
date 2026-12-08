@@ -1,12 +1,7 @@
-import {
-  ASSET_TYPES,
-  type AssetType,
-  getEffectivePlanTier,
-  getPlanEntitlements,
-} from "@repo/shared";
+import { ASSET_TYPES, type AssetType, BERRYON_ACCOUNT_LIMITS } from "@repo/shared";
 import { eq, sql } from "drizzle-orm";
 import { getDb } from "../db";
-import { user, userStorageUsage } from "../db/schema";
+import { userStorageUsage } from "../db/schema";
 
 /**
  * Single source of truth for asset types that occupy metered workspace storage.
@@ -54,26 +49,6 @@ const EMPTY_STORAGE_COUNTERS: StorageCounters = {
   canvasUploadCount: 0,
 };
 
-async function getWorkspaceStorageLimit(
-  userId: string,
-  db: Pick<ReturnType<typeof getDb>, "select">,
-): Promise<number> {
-  const [account] = await db
-    .select({
-      planTier: user.planTier,
-      subscriptionStatus: user.subscriptionStatus,
-    })
-    .from(user)
-    .where(eq(user.id, userId))
-    .limit(1);
-
-  const tier = getEffectivePlanTier({
-    tier: account?.planTier ?? "free",
-    status: account?.subscriptionStatus ?? "inactive",
-  });
-  return getPlanEntitlements(tier).workspaceStorageLimitBytes;
-}
-
 async function getStorageCounters(
   userId: string,
   db: Pick<ReturnType<typeof getDb>, "select">,
@@ -98,10 +73,8 @@ export async function getWorkspaceStorageUsage(
   userId: string,
   db: Pick<ReturnType<typeof getDb>, "select"> = getDb(),
 ): Promise<WorkspaceStorageUsage> {
-  const [counters, workspaceStorageLimitBytes] = await Promise.all([
-    getStorageCounters(userId, db),
-    getWorkspaceStorageLimit(userId, db),
-  ]);
+  const counters = await getStorageCounters(userId, db);
+  const workspaceStorageLimitBytes = BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes;
   const workspaceStorageBytes = counters.totalBytes + counters.canvasUploadBytes;
   return {
     ...counters,

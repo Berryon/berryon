@@ -6,9 +6,9 @@
 import type { AIModel, ImageSize, VideoModel } from "@repo/shared";
 import {
   findProviderForModel,
-  quoteFixedOperationCredits,
-  quoteImageCredits,
-  quoteVideoCredits,
+  quoteFixedOperationMicroUsd,
+  quoteImageMicroUsd,
+  quoteVideoMicroUsd,
 } from "@repo/shared";
 import {
   editFalVideo,
@@ -80,33 +80,33 @@ export class FalAIService implements IAIService {
     return upscaleFalImage(params);
   }
 
-  estimateCredits(params: GenerateImageParams): number {
-    return quoteImageCredits({
+  estimateMicroUsd(params: GenerateImageParams): number {
+    return quoteImageMicroUsd({
       modelId: (params.model || "nano-banana-2") as AIModel,
       imageSize: (params.imageSize || "1K") as ImageSize,
       numberOfImages: params.numberOfImages || 1,
       referenceImageCount: params.referenceImages?.length ?? 0,
       outputFormat: params.outputFormat,
       frameCount: params.frameCount,
-    }).finalCredits;
+    }).microUsd;
   }
 
-  estimateInpaintCredits(): number {
-    return quoteFixedOperationCredits("image-edit").finalCredits;
+  estimateInpaintMicroUsd(): number {
+    return quoteFixedOperationMicroUsd("image-edit").microUsd;
   }
 
-  estimateUpscaleCredits(): number {
+  estimateUpscaleMicroUsd(): number {
     // Dynamic pricing lives on the route (depends on input size + factor).
     // This fallback returns the minimum bill to keep the interface contract.
-    return quoteFixedOperationCredits("image-upscale").finalCredits;
+    return quoteFixedOperationMicroUsd("image-upscale").microUsd;
   }
 
   async removeBackground(params: RemoveBackgroundParams): Promise<RemoveBackgroundResult> {
     return removeFalBackground(params);
   }
 
-  estimateRemoveBackgroundCredits(): number {
-    return quoteFixedOperationCredits("background-remove").finalCredits;
+  estimateRemoveBackgroundMicroUsd(): number {
+    return quoteFixedOperationMicroUsd("background-remove").microUsd;
   }
 
   async generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
@@ -117,12 +117,12 @@ export class FalAIService implements IAIService {
     return editFalVideo(params);
   }
 
-  estimateVideoCredits(params: GenerateVideoParams): number {
-    return quoteVideoCredits({
+  estimateVideoMicroUsd(params: GenerateVideoParams): number {
+    return quoteVideoMicroUsd({
       modelId: (params.model || "kling-v3-pro") as VideoModel,
       duration: params.duration,
       resolution: params.resolution,
-    }).finalCredits;
+    }).microUsd;
   }
 
   isConfigured(): boolean {

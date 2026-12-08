@@ -126,7 +126,7 @@ export class MockAIService implements IAIService {
     };
   }
 
-  estimateCredits(params: GenerateImageParams): number {
+  estimateMicroUsd(params: GenerateImageParams): number {
     const model = params.model || "nano-banana-2";
     const numberOfImages = params.numberOfImages || 1;
     const costPerImage = model.includes("pro") ? 100 : 50;
@@ -173,15 +173,15 @@ export class MockAIService implements IAIService {
     };
   }
 
-  estimateRemoveBackgroundCredits(): number {
+  estimateRemoveBackgroundMicroUsd(): number {
     return 2;
   }
 
-  estimateInpaintCredits(): number {
+  estimateInpaintMicroUsd(): number {
     return 120;
   }
 
-  estimateUpscaleCredits(): number {
+  estimateUpscaleMicroUsd(): number {
     return 30;
   }
 
@@ -244,7 +244,7 @@ export class MockAIService implements IAIService {
     };
   }
 
-  estimateVideoCredits(params: GenerateVideoParams): number {
+  estimateVideoMicroUsd(params: GenerateVideoParams): number {
     const model = params.model || "veo-3.1-fast-generate-preview";
     return model === "veo-3.1-generate-preview" ? 400 : 200;
   }

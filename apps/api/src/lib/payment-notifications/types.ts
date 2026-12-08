@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const PAYMENT_NOTIFICATION_KINDS = [
+  // Balance top-up. The name predates the USD switch and is kept for the receiver's contract.
   "credit_purchase_succeeded",
   "subscription_started",
   "subscription_renewed",
@@ -22,7 +23,10 @@ export const paymentNotificationPayloadSchema = z.object({
   packageId: z.string().min(1).nullable(),
   planTier: z.enum(["starter", "creator", "pro", "studio"]).nullable(),
   billingInterval: z.enum(["monthly", "annual"]).nullable(),
+  /** Legacy credit amount. Always null since the USD switch. */
   credits: z.number().int().nonnegative().nullable(),
+  /** Balance added by a top-up, in micro-USD. */
+  balanceMicroUsd: z.number().int().nonnegative().nullable().optional(),
   occurredAt: z.string().datetime(),
   stripeEventId: z.string().min(1),
   stripeSessionId: z.string().min(1).nullable(),

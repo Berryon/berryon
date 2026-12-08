@@ -5,7 +5,7 @@ import { mediaReferenceSchema } from "./media-reference";
  * Operation-tagged request payloads for generation tasks.
  *
  * Rationale: upscale and background-remove piggyback on the image_generate
- * task type so they share the worker queue, credits reservation, and finalize
+ * task type so they share the worker queue, balance reservation, and finalize
  * path. To distinguish them at runtime we wrap the original request in
  * `{ operation, payload }` before writing to `requestPayload`.
  *
@@ -105,6 +105,7 @@ export const generationTaskAgentArtifactSchema = z.object({
 });
 export type GenerationTaskAgentArtifact = z.infer<typeof generationTaskAgentArtifactSchema>;
 
+/** Legacy: written by earlier code for the free first Layerize run. Read-only. */
 export const generationTaskLayerizeBillingSchema = z.object({
   complimentary: z.boolean(),
   userChargeCap: z.number().int().nonnegative(),

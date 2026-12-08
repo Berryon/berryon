@@ -151,7 +151,7 @@ async function ensureMockUser(): Promise<void> {
         name: MOCK_USER.name,
         email: MOCK_USER.email,
         emailVerified: true,
-        credits: 10000, // Give dev user plenty of credits
+        balanceMicroUsd: 100_000_000, // $100 so local runs are not blocked by the paywall
       });
       console.log("🔧 Created mock user for development");
     } catch (error) {

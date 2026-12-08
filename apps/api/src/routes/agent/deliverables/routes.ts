@@ -34,11 +34,11 @@ export const deliverableRoutes = new Hono()
   .post("/skills/quote", zValidator("json", deliverableQuoteRequestSchema), async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) return errors.unauthorized(c);
-    const { quote, eligible, availableCredits } = await prepareQuote(
+    const { quote, eligible, availableMicroUsd } = await prepareQuote(
       session.user.id,
       c.req.valid("json"),
     );
-    return ok(c, { ...quote, eligible, availableCredits });
+    return ok(c, { ...quote, eligible, availableMicroUsd });
   })
   .post(
     "/deliverables/status",

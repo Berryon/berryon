@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "../db";
-import { creditRecords, generationDispatchOutbox, generationTasks } from "../db/schema";
+import { balanceLedger, generationDispatchOutbox, generationTasks } from "../db/schema";
 import { createTestUser } from "../test/setup";
 
 vi.mock("./generation-execution-engine", () => ({
@@ -39,7 +39,7 @@ function submission(userId: string) {
 
 describe("Cloudflare Workflow generation submission", () => {
   it("requires a stable idempotency key", async () => {
-    const account = await createTestUser({ credits: 450 });
+    const account = await createTestUser({ balanceMicroUsd: 4_500_000 });
 
     await expect(submitGenerationTask(submission(account.id))).rejects.toMatchObject({
       status: 400,
@@ -48,7 +48,7 @@ describe("Cloudflare Workflow generation submission", () => {
   });
 
   it("rejects inline media before creating a task or reserving credits", async () => {
-    const account = await createTestUser({ credits: 450 });
+    const account = await createTestUser({ balanceMicroUsd: 4_500_000 });
     await expect(
       submitGenerationTask(
         {
@@ -65,12 +65,12 @@ describe("Cloudflare Workflow generation submission", () => {
       await getDb().select().from(generationTasks).where(eq(generationTasks.userId, account.id)),
     ).toHaveLength(0);
     expect(
-      await getDb().select().from(creditRecords).where(eq(creditRecords.userId, account.id)),
+      await getDb().select().from(balanceLedger).where(eq(balanceLedger.userId, account.id)),
     ).toHaveLength(0);
   });
 
   it("rejects a fresh keyed Midjourney v8.2 prompt before creating a task or reservation", async () => {
-    const account = await createTestUser({ credits: 450 });
+    const account = await createTestUser({ balanceMicroUsd: 4_500_000 });
     vi.stubEnv("APIMART_API_KEY", "test-moderation-key");
     vi.stubEnv("GENERATION_PROMPT_MODERATION_IN_TEST", "1");
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
@@ -102,17 +102,16 @@ describe("Cloudflare Workflow generation submission", () => {
       await getDb().select().from(generationTasks).where(eq(generationTasks.userId, account.id)),
     ).toHaveLength(0);
     expect(
-      await getDb().select().from(creditRecords).where(eq(creditRecords.userId, account.id)),
+      await getDb().select().from(balanceLedger).where(eq(balanceLedger.userId, account.id)),
     ).toHaveLength(0);
   });
 
   it("replays one task, credit reservation, and dispatch outbox row", async () => {
     const db = getDb();
     const account = await createTestUser({
-      credits: 450,
+      balanceMicroUsd: 4_500_000,
       planTier: "pro",
       subscriptionStatus: "active",
-      subscriptionGrantedAt: `${new Date().toISOString().slice(0, 7)}-01`,
     });
     const idempotencyKey = crypto.randomUUID();
 
@@ -137,8 +136,8 @@ describe("Cloudflare Workflow generation submission", () => {
       .where(eq(generationDispatchOutbox.taskId, first.id));
     const reservations = await db
       .select()
-      .from(creditRecords)
-      .where(eq(creditRecords.userId, account.id));
+      .from(balanceLedger)
+      .where(eq(balanceLedger.userId, account.id));
 
     expect(tasks).toHaveLength(1);
     expect(tasks[0]).toMatchObject({
@@ -168,10 +167,9 @@ describe("Cloudflare Workflow generation submission", () => {
 
   it("rejects reusing a key for a different command", async () => {
     const account = await createTestUser({
-      credits: 450,
+      balanceMicroUsd: 4_500_000,
       planTier: "pro",
       subscriptionStatus: "active",
-      subscriptionGrantedAt: `${new Date().toISOString().slice(0, 7)}-01`,
     });
     const idempotencyKey = crypto.randomUUID();
 
@@ -194,10 +192,9 @@ describe("Cloudflare Workflow generation submission", () => {
   it("replays an explicit retry as one new Workflow task", async () => {
     const db = getDb();
     const account = await createTestUser({
-      credits: 450,
+      balanceMicroUsd: 4_500_000,
       planTier: "pro",
       subscriptionStatus: "active",
-      subscriptionGrantedAt: `${new Date().toISOString().slice(0, 7)}-01`,
     });
     const originalTaskId = crypto.randomUUID();
     await db.insert(generationTasks).values({
@@ -217,7 +214,7 @@ describe("Cloudflare Workflow generation submission", () => {
       },
       provider: "fal",
       providerModel: "nano-banana-2",
-      creditsReservationStatus: "refunded",
+      reservationStatus: "refunded",
     });
     const retryRequestId = crypto.randomUUID();
     const retryInput = {
@@ -238,8 +235,8 @@ describe("Cloudflare Workflow generation submission", () => {
     const outbox = await db.select().from(generationDispatchOutbox);
     const reservations = await db
       .select()
-      .from(creditRecords)
-      .where(eq(creditRecords.userId, account.id));
+      .from(balanceLedger)
+      .where(eq(balanceLedger.userId, account.id));
     expect(tasks).toHaveLength(2);
     expect(outbox).toHaveLength(1);
     expect(
@@ -255,7 +252,7 @@ describe("Cloudflare Workflow generation submission", () => {
 
   it("rejects retrying a stored oversized Midjourney prompt without a new task or reservation", async () => {
     const db = getDb();
-    const account = await createTestUser({ credits: 450 });
+    const account = await createTestUser({ balanceMicroUsd: 4_500_000 });
     const originalTaskId = crypto.randomUUID();
     await db.insert(generationTasks).values({
       id: originalTaskId,
@@ -274,7 +271,7 @@ describe("Cloudflare Workflow generation submission", () => {
       },
       provider: "apimart",
       providerModel: "midjourney-v8.2",
-      creditsReservationStatus: "refunded",
+      reservationStatus: "refunded",
     });
     await expect(
       retryGenerationTasks({
@@ -288,7 +285,7 @@ describe("Cloudflare Workflow generation submission", () => {
       await db.select().from(generationTasks).where(eq(generationTasks.userId, account.id)),
     ).toHaveLength(1);
     expect(
-      await db.select().from(creditRecords).where(eq(creditRecords.userId, account.id)),
+      await db.select().from(balanceLedger).where(eq(balanceLedger.userId, account.id)),
     ).toHaveLength(0);
   });
 });

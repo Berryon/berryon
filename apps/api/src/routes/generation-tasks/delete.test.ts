@@ -56,9 +56,8 @@ function taskValues(input: {
     },
     provider: "fal",
     providerModel: "nano-banana-2",
-    creditsReserved: 50,
-    creditsReservationStatus:
-      input.status === "succeeded" ? ("consumed" as const) : ("refunded" as const),
+    reservedMicroUsd: 50,
+    reservationStatus: input.status === "succeeded" ? ("consumed" as const) : ("refunded" as const),
     attemptCount: input.status === "queued" ? 0 : 1,
     deletedAt: input.deletedAt ?? null,
   };
@@ -68,8 +67,11 @@ describe("generation-tasks delete route", () => {
   it("soft deletes only completed tasks owned by the current user", async () => {
     const db = getDb();
     currentSessionUserId = `generation-delete-test-user-${randomUUID()}`;
-    const testUser = await createTestUser({ id: currentSessionUserId, credits: 1000 });
-    const otherUser = await createTestUser({ credits: 1000 });
+    const testUser = await createTestUser({
+      id: currentSessionUserId,
+      balanceMicroUsd: 10_000_000,
+    });
+    const otherUser = await createTestUser({ balanceMicroUsd: 10_000_000 });
     const testProject = await createTestProject(testUser.id);
     const otherProject = await createTestProject(otherUser.id);
 

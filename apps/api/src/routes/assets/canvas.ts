@@ -261,7 +261,6 @@ export const canvasRoute = new Hono()
             fileSize,
             mimeType: asset.mimeType ?? (asset.type === "video" ? "video/mp4" : "image/png"),
             duration: asset.duration ?? null,
-            creditsUsed: 0,
             status: "completed",
           })
           .returning();

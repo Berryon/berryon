@@ -42,7 +42,7 @@ export const deliverableSlotStatusSchema = z.strictObject({
   attempt: z.int().nonnegative(),
   taskId: z.guid().nullable(),
   failureReason: z.string().nullable(),
-  credits: z.int().nonnegative(),
+  microUsd: z.int().nonnegative(),
   artifact: deliverableArtifactSchema.nullable(),
   composition: z.literal("campaign-source-and-type").optional(),
   dependsOn: z.array(slotInstanceKeySchema),

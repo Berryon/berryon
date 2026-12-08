@@ -315,7 +315,7 @@ ${unavailableOutputs
       `[${task.id}] ${task.type}`,
       `status=${task.status}`,
       task.executionPhase ? `phase=${task.executionPhase}` : "",
-      task.creditReceipt ? `credits=${JSON.stringify(task.creditReceipt)}` : "",
+      task.chargeReceipt ? `charge=${JSON.stringify(task.chargeReceipt)}` : "",
       task.source ? `source=${task.source}` : "",
       task.model ? `model=${task.model}` : "",
       typeof task.resultCount === "number" ? `results=${task.resultCount}` : "",
@@ -323,7 +323,7 @@ ${unavailableOutputs
     return `- ${parts.join(" ")}`;
   });
   return `\n## Recent Generation Tasks (server verified)
-These are previous server records for continuity only. Never repeat or invent a task ID or status to claim that a new task was created. New generation work must use the appropriate tool. Report task charges from the credit receipt. If netCharged is null or the receipt is missing, say you cannot verify the charge yet. Only describe a full refund when a positive reservation was returned in full.
+These are previous server records for continuity only. Never repeat or invent a task ID or status to claim that a new task was created. New generation work must use the appropriate tool. Report task charges from the charge receipt; its amounts are micro-USD (1,000,000 = $1), so state them in dollars. If chargedMicroUsd is null or the receipt is missing, say you cannot verify the charge yet. Only describe a full refund when a positive reservation was returned in full.
 ${lines.join("\n")}${unavailableOutputSection}`;
 }
 

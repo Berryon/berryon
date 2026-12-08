@@ -190,7 +190,6 @@ describe("APIMart Midjourney prompt preflight", () => {
           },
         },
         aiService,
-        effectiveTier: "pro",
       }),
     ).rejects.toMatchObject({ code: "MIDJOURNEY_PROMPT_TOO_LONG", status: 400 });
     expect(accessDatabase).not.toHaveBeenCalled();
@@ -325,8 +324,8 @@ describe("Seedream Pro ordinary image contract", () => {
       providerModel: "seedream-5-pro",
       providerTaskId: null,
       providerRequestId: null,
-      creditsReserved: 6,
-      creditsReservationStatus: "refunded",
+      reservedMicroUsd: 6,
+      reservationStatus: "refunded",
       errorCode: "provider_rejected",
       errorMessage: "provider rejected the submission",
       attemptCount: 1,
@@ -444,7 +443,6 @@ describe("Seedream Pro ordinary image contract", () => {
             },
           },
           aiService,
-          effectiveTier: "pro",
         }),
       ).rejects.toMatchObject({
         status: 400,
@@ -468,7 +466,6 @@ describe("Seedream Pro ordinary image contract", () => {
           },
         },
         aiService,
-        effectiveTier: "pro",
       }),
     ).resolves.toMatchObject({ provider: "apimart" });
   });
@@ -703,7 +700,6 @@ describe("video generation model contract", () => {
           requestPayload: { ...request, duration: 5 },
         },
         aiService,
-        effectiveTier: "pro",
       }),
     ).rejects.toMatchObject({ code: "INVALID_VIDEO_PARAMETERS", details: { field: "duration" } });
     expect(accessDatabase).not.toHaveBeenCalled();

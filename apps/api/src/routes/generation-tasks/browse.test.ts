@@ -9,7 +9,7 @@ import { createTestProject, createTestUser } from "../../test/setup";
 describe("generation task history browsing", () => {
   it("pages direct UI generations by creation time and excludes Agent and edit tasks", async () => {
     const db = getDb();
-    const user = await createTestUser({ credits: 1000 });
+    const user = await createTestUser({ balanceMicroUsd: 10_000_000 });
     const project = await createTestProject(user.id);
     const imageId = randomUUID();
     const videoId = randomUUID();
@@ -19,8 +19,8 @@ describe("generation task history browsing", () => {
       status: "succeeded" as const,
       priority: 0,
       provider: "fal",
-      creditsReserved: 1,
-      creditsReservationStatus: "consumed" as const,
+      reservedMicroUsd: 1,
+      reservationStatus: "consumed" as const,
       attemptCount: 1,
     };
 
@@ -110,7 +110,7 @@ describe("generation task history browsing", () => {
       status: "succeeded" as const,
       provider: "apimart",
       providerModel: "seedream-5-pro",
-      creditsReserved: 1,
+      reservedMicroUsd: 1,
       idempotencyKey: `agent:${run.id}:${toolCallId}`,
       requestPayload: {
         operation: "decompose" as const,

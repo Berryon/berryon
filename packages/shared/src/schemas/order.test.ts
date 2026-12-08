@@ -1,20 +1,17 @@
-import { describe, expect, expectTypeOf, it } from "vitest";
-import type { PaidPlanTier } from "../config/plans";
-import { createSubscriptionCheckoutSchema, paidPlanTierSchema } from "./order";
+import { describe, expect, it } from "vitest";
+import { createCheckoutSchema } from "./order";
 
-describe("subscription checkout schemas", () => {
-  it("accepts every paid plan tier including Creator", () => {
-    expectTypeOf(paidPlanTierSchema.parse("creator")).toEqualTypeOf<PaidPlanTier>();
-    expect(paidPlanTierSchema.options).toEqual(["starter", "creator", "pro", "studio"]);
-
-    for (const tier of paidPlanTierSchema.options) {
-      expect(createSubscriptionCheckoutSchema.parse({ tier, interval: "monthly" }).tier).toBe(tier);
+describe("top-up checkout schema", () => {
+  it("accepts whole-cent amounts between $10 and $5,000", () => {
+    for (const amountUsd of [10, 10.5, 25, 5000]) {
+      expect(createCheckoutSchema.safeParse({ amountUsd }).success).toBe(true);
     }
   });
 
-  it("rejects the Free tier for subscription checkout", () => {
-    expect(
-      createSubscriptionCheckoutSchema.safeParse({ tier: "free", interval: "monthly" }).success,
-    ).toBe(false);
+  it("rejects amounts below the minimum, above the maximum, or with fractions of a cent", () => {
+    for (const amountUsd of [9.99, 0, -10, 10.001, 5000.01]) {
+      expect(createCheckoutSchema.safeParse({ amountUsd }).success).toBe(false);
+    }
+    expect(createCheckoutSchema.safeParse({ packageId: "starter" }).success).toBe(false);
   });
 });

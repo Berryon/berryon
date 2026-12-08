@@ -130,7 +130,7 @@ export const WEBHOOK_LIMIT: RateLimitConfig = {
 
 /**
  * AI generation burst guard per user.
- * Cost and queue pressure are primarily controlled by credits + active task
+ * Cost and queue pressure are primarily controlled by balance + active task
  * limits; this only stops runaway request loops and accidental rapid-fire
  * submits.
  */

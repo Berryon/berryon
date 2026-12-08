@@ -136,24 +136,24 @@ export class CompositeAIService implements IAIService {
     return this.apimart.decomposeImage(params);
   }
 
-  estimateCredits(params: GenerateImageParams): number {
-    return this.resolveForImageRequest(params).estimateCredits(params);
+  estimateMicroUsd(params: GenerateImageParams): number {
+    return this.resolveForImageRequest(params).estimateMicroUsd(params);
   }
 
-  estimateInpaintCredits(): number {
-    return this.resolveForModel(INPAINT_TOOL_MODEL_ID).estimateInpaintCredits();
+  estimateInpaintMicroUsd(): number {
+    return this.resolveForModel(INPAINT_TOOL_MODEL_ID).estimateInpaintMicroUsd();
   }
 
-  estimateUpscaleCredits(): number {
-    return this.resolveForModel(UPSCALE_TOOL_MODEL_ID).estimateUpscaleCredits();
+  estimateUpscaleMicroUsd(): number {
+    return this.resolveForModel(UPSCALE_TOOL_MODEL_ID).estimateUpscaleMicroUsd();
   }
 
   async removeBackground(params: RemoveBackgroundParams): Promise<RemoveBackgroundResult> {
     return this.resolveForModel(BG_REMOVE_TOOL_MODEL_ID).removeBackground(params);
   }
 
-  estimateRemoveBackgroundCredits(): number {
-    return this.resolveForModel(BG_REMOVE_TOOL_MODEL_ID).estimateRemoveBackgroundCredits();
+  estimateRemoveBackgroundMicroUsd(): number {
+    return this.resolveForModel(BG_REMOVE_TOOL_MODEL_ID).estimateRemoveBackgroundMicroUsd();
   }
 
   async generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
@@ -164,8 +164,8 @@ export class CompositeAIService implements IAIService {
     return this.resolveForModel(params.model ?? DEFAULT_VIDEO_EDIT_MODEL).editVideo(params);
   }
 
-  estimateVideoCredits(params: GenerateVideoParams): number {
-    return this.resolveForModel(params.model ?? DEFAULT_VIDEO_MODEL).estimateVideoCredits(params);
+  estimateVideoMicroUsd(params: GenerateVideoParams): number {
+    return this.resolveForModel(params.model ?? DEFAULT_VIDEO_MODEL).estimateVideoMicroUsd(params);
   }
 
   isConfigured(): boolean {

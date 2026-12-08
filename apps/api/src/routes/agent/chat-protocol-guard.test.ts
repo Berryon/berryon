@@ -63,7 +63,7 @@ describe("Agent chat protocol guard", () => {
   let projectId: string;
 
   beforeEach(async () => {
-    const user = await createTestUser({ id: "test-user-id", credits: 1000 });
+    const user = await createTestUser({ id: "test-user-id", balanceMicroUsd: 10_000_000 });
     projectId = (await createTestProject(user.id)).id;
     process.env.ANTHROPIC_API_KEY = "test-api-key";
     mockMessagesStream.mockReset();

@@ -5,7 +5,7 @@ import { getGenerationTaskStatuses } from "../../lib/generation-task-service";
 import { getGenerationTaskStatusUpdates } from "../../lib/generation-task-status-service";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { errors, ok } from "../../lib/response";
-import { withTaskCreditReceipts } from "../../lib/task-credit-receipt";
+import { withTaskChargeReceipts } from "../../lib/task-charge-receipt";
 
 const statusRoute = new Hono().post(
   "/",
@@ -28,7 +28,7 @@ const statusRoute = new Hono().post(
           taskIds,
         });
 
-    return ok(c, { tasks: await withTaskCreditReceipts(session.user.id, tasks) });
+    return ok(c, { tasks: withTaskChargeReceipts(tasks) });
   },
 );
 

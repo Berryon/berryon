@@ -44,8 +44,8 @@ export async function createSucceededMarketingImage(userId: string) {
     },
     provider: "fal",
     providerModel: "gpt-image-2",
-    creditsReserved: 50,
-    creditsReservationStatus: "consumed",
+    reservedMicroUsd: 50,
+    reservationStatus: "consumed",
     results: [
       {
         mediaId,

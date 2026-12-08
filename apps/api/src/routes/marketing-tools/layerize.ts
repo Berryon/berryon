@@ -5,7 +5,6 @@ import {
   GenerationTaskSubmissionError,
   submitGenerationTask,
 } from "../../lib/generation-task-service";
-import { getLayerizeBillingOfferStatus } from "../../lib/layerize-billing";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
@@ -16,14 +15,10 @@ function resolveLayerizeModel(toolSlug: string) {
   return toolSlug === "bria-ad-delayer" ? "bria-ad-delayer" : "seedream-5-pro";
 }
 
-const layerizeMarketingToolRoute = new Hono()
-  .get("/offer", async (c) => {
-    const session = await getSessionOrMock(c);
-    if (!session) return errors.unauthorized(c);
-
-    return ok(c, await getLayerizeBillingOfferStatus(session.user.id));
-  })
-  .post("/", zValidator("json", marketingLayerizeRequestSchema), async (c) => {
+const layerizeMarketingToolRoute = new Hono().post(
+  "/",
+  zValidator("json", marketingLayerizeRequestSchema),
+  async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) return errors.unauthorized(c);
 
@@ -86,6 +81,7 @@ const layerizeMarketingToolRoute = new Hono()
         error instanceof Error ? error.message : "Failed to submit layer separation task";
       return errors.internal(c, message);
     }
-  });
+  },
+);
 
 export default layerizeMarketingToolRoute;

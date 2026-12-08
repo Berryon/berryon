@@ -15,7 +15,7 @@ import { mediaResourceKey } from "./media-resource-access";
 import { mediaCdnUrl } from "./media-url";
 import { deleteFromR2, isR2Configured } from "./r2";
 
-// Reference-image gate, run at submission time before a task is created or credits are reserved.
+// Reference-image gate, run at submission time before a task is created or its price is reserved.
 //
 // Why here rather than in the generation runtime: the uploaded material lives in our storage and this
 // is where the deletion facility exists, so a hit can remove the material instead of leaving it

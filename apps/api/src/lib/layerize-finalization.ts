@@ -1,16 +1,14 @@
-import { quoteLayerizeCredits, type TaggedImageTaskPayload } from "@repo/shared";
+import { quoteLayerizeMicroUsd, type TaggedImageTaskPayload } from "@repo/shared";
 import type { generationTasks } from "../db/schema";
-import type { CreditExecutor } from "./credit-allowance-service";
-import { consumeReservation, settleReservation } from "./credits-service";
+import { type BalanceExecutor, settleTaskReservation } from "./balance-service";
 import type { ClaimedTaskExecutionPayload } from "./generation-task-repository";
-import {
-  annotateLayerizeSettlementTx,
-  getLayerizeBillingFromPayload,
-  recordComplimentaryLayerizeSuccessTx,
-} from "./layerize-billing";
 
+/**
+ * Layerize reserves the price of the maximum layer count and settles to the
+ * returned layer count. Returns the final charge in micro-USD.
+ */
 export async function settleLayerizeSuccessTx(
-  tx: CreditExecutor,
+  tx: BalanceExecutor,
   params: {
     task: ClaimedTaskExecutionPayload;
     tagged: TaggedImageTaskPayload;
@@ -18,53 +16,24 @@ export async function settleLayerizeSuccessTx(
   },
 ): Promise<number> {
   const { task, tagged, layerCount } = params;
-  const providerCostCredits = quoteLayerizeCredits({
+  const listMicroUsd = quoteLayerizeMicroUsd({
     layerCount,
     mode: tagged.operation === "decompose" ? tagged.payload.mode : undefined,
-  }).finalCredits;
-  const layerizeBilling = getLayerizeBillingFromPayload(task.requestPayload);
-  const actualCredits = layerizeBilling?.complimentary
-    ? 0
-    : Math.min(task.creditsReserved, providerCostCredits);
+  }).microUsd;
 
-  if (layerizeBilling?.complimentary) {
-    await consumeReservation(task.id, tx);
-    await recordComplimentaryLayerizeSuccessTx(tx, {
-      userId: task.userId,
-      taskId: task.id,
-      projectId: task.projectId,
-      providerModel: task.providerModel,
-      actualLayerCount: layerCount,
-      providerCostCredits,
-    });
-    return actualCredits;
-  }
-
-  const settlement = await settleReservation(
+  const settlement = await settleTaskReservation(
     {
       taskId: task.id,
-      actualAmount: actualCredits,
+      actualMicroUsd: listMicroUsd,
       refundType: "decompose_refund",
       metadata: {
-        projectId: task.projectId,
         providerModel: task.providerModel,
         actualLayerCount: layerCount,
-        providerCostCredits,
-        sponsoredCredits: Math.max(0, providerCostCredits - actualCredits),
       },
     },
     tx,
   );
-  if (settlement?.refundedAmount === 0) {
-    await annotateLayerizeSettlementTx(tx, {
-      userId: task.userId,
-      taskId: task.id,
-      actualLayerCount: layerCount,
-      actualAmount: actualCredits,
-      providerCostCredits,
-    });
-  }
-  return actualCredits;
+  return settlement?.chargedMicroUsd ?? Math.min(task.reservedMicroUsd, listMicroUsd);
 }
 
 export function isAutomaticLayerize(

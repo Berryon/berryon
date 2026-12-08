@@ -9,11 +9,7 @@ import type {
   ConfirmVideoUploadResponse,
   PresignVideoUploadResponse,
 } from "@repo/shared";
-import {
-  BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES,
-  MAX_VIDEO_UPLOAD_SIZE,
-  PRESIGN_RATE_LIMIT,
-} from "@repo/shared";
+import { BERRYON_ACCOUNT_LIMITS, MAX_VIDEO_UPLOAD_SIZE, PRESIGN_RATE_LIMIT } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -26,7 +22,7 @@ import { createTestProject, createTestUser } from "../../test/setup";
 
 type PresignResponse = ApiSuccess<PresignVideoUploadResponse> | ApiFailure;
 type ConfirmResponse = ApiSuccess<ConfirmVideoUploadResponse> | ApiFailure;
-const FREE_WORKSPACE_LIMIT = BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.free;
+const FREE_WORKSPACE_LIMIT = BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes;
 
 vi.mock("../../lib/mock-session", () => ({
   getSessionOrMock: vi.fn().mockResolvedValue({
@@ -68,7 +64,7 @@ function confirmBody(projectId: string, key: string, overrides?: Record<string, 
 }
 
 describe("Presigned Video Upload Routes", () => {
-  let testUser: { id: string; name: string; email: string; credits: number };
+  let testUser: { id: string; name: string; email: string; balanceMicroUsd: number };
   let testProject: { id: string; name: string; userId: string };
 
   beforeEach(async () => {

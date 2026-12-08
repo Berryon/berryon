@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decideTaskFinalization, splitCreditsAcrossOutputs } from "./finalization";
+import { decideTaskFinalization, splitChargeAcrossOutputs } from "./finalization";
 
 describe("generation finalization decisions", () => {
   it("lets a committed cancellation request win the success race", () => {
@@ -33,8 +33,8 @@ describe("generation finalization decisions", () => {
     ).toEqual({ kind: "already_terminal", status: "succeeded" });
   });
 
-  it("splits reserved credits deterministically across outputs", () => {
-    expect(splitCreditsAcrossOutputs(10, 3)).toEqual([4, 3, 3]);
-    expect(splitCreditsAcrossOutputs(0, 2)).toEqual([0, 0]);
+  it("splits the reserved charge deterministically across outputs", () => {
+    expect(splitChargeAcrossOutputs(10, 3)).toEqual([4, 3, 3]);
+    expect(splitChargeAcrossOutputs(0, 2)).toEqual([0, 0]);
   });
 });

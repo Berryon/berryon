@@ -1,103 +1,60 @@
 /**
- * Credit package pricing configuration
- * Hardcoded for simplicity - change here and redeploy to update pricing
+ * Pay-as-you-go top-up pricing.
+ *
+ * The user picks an amount of at least $10 and pays the amount plus a 5.5%
+ * fee and a fixed $0.40. The balance grows by exactly the amount.
  */
 
-import { applyEarlyBirdDiscountCents } from "./plans";
+import { isWholeCentsUsd, MICRO_USD_PER_USD } from "./billing";
 
-// Dual-parity credit pricing model:
-// - Usage & PAYG non-expiring top-up parity: 1 credit = $0.01 USD (100 credits per $1.00 USD),
-//   with a +5.5% platform/processing fee + $0.40 fixed Stripe fee ($10.00 minimum top-up).
-// - Legacy credit packages (Starter / Standard / Power): sold in USD cents with early-bird
-//   discount (`bonusPercent` is the rounded reduction in list-price cost per credit vs. Starter):
-//     Starter:  1000 credits  / $12 = $0.01200/credit (baseline)
-//     Standard: 3200 credits  / $36 = $0.01125/credit (+6% value)
-//     Power:   10000 credits  / $99 = $0.00990/credit (+18% value)
-export const CREDIT_PACKAGES = [
-  {
-    id: "starter",
-    name: "Starter Pack",
-    description: "Low-friction first purchase for trying the platform",
-    credits: 1000,
-    listPrice: 1200,
-    price: applyEarlyBirdDiscountCents(1200),
-    currency: "usd",
-    popular: false,
-    bonusPercent: 0,
-  },
-  {
-    id: "professional",
-    name: "Standard Pack",
-    description: "Balanced pack for repeat usage",
-    credits: 3200,
-    listPrice: 3600,
-    price: applyEarlyBirdDiscountCents(3600),
-    currency: "usd",
-    popular: true,
-    bonusPercent: 6,
-  },
-  {
-    id: "enterprise",
-    name: "Power Pack",
-    description: "High-volume pack for power users",
-    credits: 10000,
-    listPrice: 9900,
-    price: applyEarlyBirdDiscountCents(9900),
-    currency: "usd",
-    popular: false,
-    bonusPercent: 18,
-  },
-] as const;
-
-export type CreditPackage = (typeof CREDIT_PACKAGES)[number];
-
-/**
- * Helper to find package by ID
- */
-export function getCreditPackage(packageId: string): CreditPackage | undefined {
-  return CREDIT_PACKAGES.find((pkg) => pkg.id === packageId);
-}
-
-/**
- * OpenRouter-style pay-as-you-go non-expiring top-up pricing
- * 1 credit = $0.01 USD (matching upstream supplier public list prices).
- */
 export const BERRYON_TOPUP_FEE_RATE = 0.055;
 export const BERRYON_TOPUP_FIXED_FEE_USD = 0.4;
 export const BERRYON_MIN_TOPUP_USD = 10;
-export const BERRYON_CREDIT_PARITY_USD = 0.01;
+export const BERRYON_MAX_TOPUP_USD = 5_000;
 
 export interface TopUpChargeBreakdown {
-  creditBalanceUsd: number;
+  /** Amount added to the balance, in USD. */
+  balanceUsd: number;
   platformFeeUsd: number;
   fixedFeeUsd: number;
+  /** Amount charged by Stripe, in USD. */
   totalChargeUsd: number;
-  creditsGranted: number;
-  expires: false;
+  /** Amount added to the balance, in micro-USD. */
+  balanceMicroUsd: number;
+  /** Amount charged by Stripe, in cents. */
+  totalChargeCents: number;
+}
+
+export function isValidTopUpAmountUsd(amountUsd: number): boolean {
+  return (
+    isWholeCentsUsd(amountUsd) &&
+    amountUsd >= BERRYON_MIN_TOPUP_USD &&
+    amountUsd <= BERRYON_MAX_TOPUP_USD
+  );
 }
 
 /**
- * Computes the Stripe charge breakdown and granted credits for a pay-as-you-go top-up.
+ * Computes the Stripe charge and balance grant for a top-up. Amounts are whole
+ * cents between the minimum and maximum top-up.
  */
-export function calculateTopUpChargeUsd(creditBalanceUsd: number): TopUpChargeBreakdown {
-  if (!Number.isFinite(creditBalanceUsd) || creditBalanceUsd < BERRYON_MIN_TOPUP_USD) {
+export function calculateTopUpChargeUsd(amountUsd: number): TopUpChargeBreakdown {
+  if (!isValidTopUpAmountUsd(amountUsd)) {
     throw new Error(
-      `Top-up amount must be a finite number of at least $${BERRYON_MIN_TOPUP_USD.toFixed(2)}`,
+      `Top-up amount must be whole cents between $${BERRYON_MIN_TOPUP_USD.toFixed(2)} and $${BERRYON_MAX_TOPUP_USD.toFixed(2)}`,
     );
   }
 
-  const creditBalanceCents = Math.round(creditBalanceUsd * 100);
-  const platformFeeCents = Math.round(creditBalanceCents * BERRYON_TOPUP_FEE_RATE);
+  const balanceCents = Math.round(amountUsd * 100);
+  const platformFeeCents = Math.round(balanceCents * BERRYON_TOPUP_FEE_RATE);
   const fixedFeeCents = Math.round(BERRYON_TOPUP_FIXED_FEE_USD * 100);
-  const totalChargeCents = creditBalanceCents + platformFeeCents + fixedFeeCents;
-  const creditsGranted = Math.round(creditBalanceUsd / BERRYON_CREDIT_PARITY_USD);
+  const totalChargeCents = balanceCents + platformFeeCents + fixedFeeCents;
 
   return {
-    creditBalanceUsd: creditBalanceCents / 100,
+    balanceUsd: balanceCents / 100,
     platformFeeUsd: platformFeeCents / 100,
     fixedFeeUsd: fixedFeeCents / 100,
     totalChargeUsd: totalChargeCents / 100,
-    creditsGranted,
-    expires: false as const,
+    balanceMicroUsd: balanceCents * (MICRO_USD_PER_USD / 100),
+    totalChargeCents,
   };
 }

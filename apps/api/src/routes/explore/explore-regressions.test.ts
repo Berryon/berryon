@@ -31,7 +31,7 @@ describe("explore route regressions", () => {
   });
 
   it("strips hidden reference fields from public detail request payloads", async () => {
-    const user = await createTestUser({ credits: 1000 });
+    const user = await createTestUser({ balanceMicroUsd: 10_000_000 });
     const project = await createTestProject(user.id);
     const seeded = await seedExploreWork({
       userId: user.id,
@@ -78,7 +78,7 @@ describe("explore route regressions", () => {
   });
 
   it("strips hidden reference fields from tagged nested request payloads", async () => {
-    const user = await createTestUser({ credits: 1000 });
+    const user = await createTestUser({ balanceMicroUsd: 10_000_000 });
     const project = await createTestProject(user.id);
     const seeded = await seedExploreWork({
       userId: user.id,
@@ -125,7 +125,7 @@ describe("explore route regressions", () => {
   });
 
   it("strips hidden moodboard reference snapshots from tagged metadata", async () => {
-    const user = await createTestUser({ credits: 1000 });
+    const user = await createTestUser({ balanceMicroUsd: 10_000_000 });
     const project = await createTestProject(user.id);
     const seeded = await seedExploreWork({
       userId: user.id,
@@ -176,7 +176,7 @@ describe("explore route regressions", () => {
   });
 
   it("strips hidden snake case reference fields from tagged nested request payloads", async () => {
-    const user = await createTestUser({ credits: 1000 });
+    const user = await createTestUser({ balanceMicroUsd: 10_000_000 });
     const project = await createTestProject(user.id);
     const seeded = await seedExploreWork({
       userId: user.id,
@@ -224,7 +224,7 @@ describe("explore route regressions", () => {
   });
 
   it("strips hidden source data fields from tagged nested request payloads", async () => {
-    const user = await createTestUser({ credits: 1000 });
+    const user = await createTestUser({ balanceMicroUsd: 10_000_000 });
     const project = await createTestProject(user.id);
     const seeded = await seedExploreWork({
       userId: user.id,
@@ -267,7 +267,7 @@ describe("explore route regressions", () => {
   });
 
   it("returns public reference media even when the prompt is hidden", async () => {
-    const user = await createTestUser({ credits: 1000 });
+    const user = await createTestUser({ balanceMicroUsd: 10_000_000 });
     const project = await createTestProject(user.id);
     const seeded = await seedExploreWork({
       userId: user.id,
@@ -365,7 +365,7 @@ describe("explore route regressions", () => {
   });
 
   it("uses the last returned work for the next cursor", async () => {
-    const user = await createTestUser({ credits: 1000 });
+    const user = await createTestUser({ balanceMicroUsd: 10_000_000 });
     const project = await createTestProject(user.id);
     const first = await seedExploreWork({ userId: user.id, projectId: project.id, title: "First" });
     const second = await seedExploreWork({

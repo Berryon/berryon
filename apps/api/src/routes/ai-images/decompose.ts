@@ -15,21 +15,15 @@ import {
   GenerationTaskSubmissionError,
   submitGenerationTask,
 } from "../../lib/generation-task-service";
-import { getLayerizeBillingOfferStatus } from "../../lib/layerize-billing";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
 import { checkAIRateLimit, getGenerationIdempotencyKey } from "./helpers";
 
-const decomposeRoute = new Hono()
-  .get("/offer", async (c) => {
-    const session = await getSessionOrMock(c);
-    if (!session) {
-      return errors.unauthorized(c);
-    }
-    return ok(c, await getLayerizeBillingOfferStatus(session.user.id));
-  })
-  .post("/", zValidator("json", decomposeImageRequestSchema), async (c) => {
+const decomposeRoute = new Hono().post(
+  "/",
+  zValidator("json", decomposeImageRequestSchema),
+  async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) {
       return errors.unauthorized(c);
@@ -73,6 +67,7 @@ const decomposeRoute = new Hono()
       const message = error instanceof Error ? error.message : "Failed to submit decompose task";
       return errors.internal(c, message);
     }
-  });
+  },
+);
 
 export default decomposeRoute;

@@ -1,4 +1,5 @@
 import type {
+  BalanceLedgerType,
   ChatComposerMode,
   PlanTier,
   ReferenceCard,
@@ -58,6 +59,9 @@ export const user = pgTable(
     handle: text("handle").unique(),
     bio: text("bio"),
     website: text("website"),
+    /** Account balance in micro-USD (1 USD = 1,000,000). The only spendable balance. */
+    balanceMicroUsd: bigint("balance_micro_usd", { mode: "number" }).notNull().default(0),
+    // Legacy credit pools. Unused since the USD switch; dropped in a later migration.
     credits: integer("credits").notNull().default(0),
     dailyBalance: integer("daily_balance").notNull().default(0),
     subscriptionBalance: integer("subscription_balance").notNull().default(0),
@@ -97,7 +101,8 @@ export const user = pgTable(
       mode: "date",
       withTimezone: true,
     }),
-    hasPurchasedCredits: boolean("has_purchased_credits").notNull().default(false),
+    // Column name predates the USD switch; true once the user has paid for any top-up.
+    hasPurchased: boolean("has_purchased_credits").notNull().default(false),
     assetLibraryInitializedAt: timestamp("asset_library_initialized_at", {
       mode: "date",
       withTimezone: true,
@@ -201,7 +206,7 @@ export const verification = pgTable(
   },
   (table) => [index("verification_identifier_idx").on(table.identifier)],
 );
-// Orders table — credit purchase transactions
+// Orders table — balance top-up transactions
 export const orders = pgTable(
   "orders",
   {
@@ -212,7 +217,10 @@ export const orders = pgTable(
     packageId: text("package_id").notNull(),
     amount: integer("amount").notNull(),
     currency: text("currency").notNull().default("usd"),
-    credits: integer("credits").notNull(),
+    // Legacy credit-pack grant. New orders write 0 and use balanceMicroUsdGranted.
+    credits: integer("credits").notNull().default(0),
+    /** Balance granted by this order, in micro-USD. Null for legacy credit-pack orders. */
+    balanceMicroUsdGranted: bigint("balance_micro_usd_granted", { mode: "number" }),
     status: text("status").notNull().default("pending"),
     stripeSessionId: text("stripe_session_id").notNull().unique(),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
@@ -336,7 +344,10 @@ export const aiImages = pgTable(
     fileSize: integer("file_size").notNull(),
     mimeType: text("mime_type").notNull().default("image/png"),
     duration: integer("duration"),
+    // Legacy credit charge. Unused since the USD switch.
     creditsUsed: integer("credits_used").notNull().default(0),
+    /** Share of the generation charge attributed to this asset, in micro-USD. */
+    costMicroUsd: bigint("cost_micro_usd", { mode: "number" }),
     inputTokens: integer("input_tokens"),
     outputTokens: integer("output_tokens"),
     status: text("status").notNull().default("completed"),
@@ -359,7 +370,7 @@ const generationTaskSchema = createGenerationTaskSchema({ aiImages, projects, us
 export const {
   generationTaskTypeEnum,
   generationTaskStatusEnum,
-  generationTaskCreditsReservationStatusEnum,
+  generationTaskReservationStatusEnum,
   generationTasks,
   generationAttempts,
   generationDispatchOutbox,
@@ -380,7 +391,9 @@ export const aiUsageHistory = pgTable(
     provider: text("provider").notNull().default("unknown"),
     inputTokens: integer("input_tokens"),
     outputTokens: integer("output_tokens"),
-    creditsCharged: integer("credits_charged").notNull(),
+    // Legacy credit charge. Unused since the USD switch.
+    creditsCharged: integer("credits_charged").notNull().default(0),
+    chargedMicroUsd: bigint("charged_micro_usd", { mode: "number" }),
     durationMs: integer("duration_ms"),
     success: boolean("success").notNull(),
     errorCode: text("error_code"),
@@ -390,6 +403,7 @@ export const aiUsageHistory = pgTable(
   (table) => [index("ai_usage_history_user_created_idx").on(table.userId, table.createdAt.desc())],
 );
 
+// Legacy credit ledger. Read-only since the USD switch; see balanceLedger.
 export const creditRecords = pgTable(
   "credit_records",
   {
@@ -411,6 +425,33 @@ export const creditRecords = pgTable(
     index("credit_records_user_created_idx").on(table.userId, table.createdAt.desc()),
     index("credit_records_user_type_idx").on(table.userId, table.type),
     index("credit_records_user_task_idx").on(table.userId, sql`(${table.metadata}->>'taskId')`),
+  ],
+);
+
+/**
+ * Balance ledger in micro-USD. Every balance change writes one row with the
+ * balance before and after it.
+ */
+export const balanceLedger = pgTable(
+  "balance_ledger",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    type: text("type").$type<BalanceLedgerType>().notNull(),
+    // Positive for additions, negative for deductions
+    amountMicroUsd: bigint("amount_micro_usd", { mode: "number" }).notNull(),
+    balanceBeforeMicroUsd: bigint("balance_before_micro_usd", { mode: "number" }).notNull(),
+    balanceAfterMicroUsd: bigint("balance_after_micro_usd", { mode: "number" }).notNull(),
+    // Optional metadata (e.g. orderId, projectId, taskId, model, reason)
+    metadata: jsonb("metadata").$type<Record<string, unknown>>(),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("balance_ledger_user_created_idx").on(table.userId, table.createdAt.desc()),
+    index("balance_ledger_user_type_idx").on(table.userId, table.type),
+    index("balance_ledger_user_task_idx").on(table.userId, sql`(${table.metadata}->>'taskId')`),
   ],
 );
 
@@ -466,6 +507,7 @@ export const userRelations = relations(user, ({ many }) => ({
   aiImages: many(aiImages),
   aiUsageHistory: many(aiUsageHistory),
   creditRecords: many(creditRecords),
+  balanceLedger: many(balanceLedger),
   feedback: many(feedback),
   agentMessages: many(agentMessages),
   assets: many(assets),
@@ -519,6 +561,12 @@ export const aiImagesRelations = relations(aiImages, ({ one, many }) => ({
 export const creditRecordsRelations = relations(creditRecords, ({ one }) => ({
   user: one(user, {
     fields: [creditRecords.userId],
+    references: [user.id],
+  }),
+}));
+export const balanceLedgerRelations = relations(balanceLedger, ({ one }) => ({
+  user: one(user, {
+    fields: [balanceLedger.userId],
     references: [user.id],
   }),
 }));

@@ -1,7 +1,7 @@
 /**
  * Model capability registry.
  * This file is the single source of truth for what each model can do.
- * It does not define user-facing credit prices.
+ * It does not define user-facing prices.
  */
 
 import type {

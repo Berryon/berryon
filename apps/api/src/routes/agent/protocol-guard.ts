@@ -391,7 +391,7 @@ export function buildAgentProtocolCorrectionText(
   requiredToolName?: string,
 ): string {
   if (violation === "UNVERIFIED_TASK_STATE")
-    return "Report only task status and credit amounts supported by the matching server receipt. Omit any unverified status or amount.";
+    return "Report only task status and charge amounts supported by the matching server receipt. Omit any unverified status or amount.";
   if (violation === "OUTPUT_REVIEW_UNAVAILABLE")
     return "The output could not be verified. Retry the step using the current tool and task records.";
   if (violation === "RESPONSE_LANGUAGE_MISMATCH")

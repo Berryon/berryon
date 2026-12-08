@@ -3,6 +3,7 @@ import type { GenerationTaskRequestPayload, GenerationTaskResult } from "@repo/s
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
+  bigint,
   boolean,
   check,
   index,
@@ -63,10 +64,13 @@ export function createGenerationTaskSchema({
     "cancelled",
   ]);
 
-  const generationTaskCreditsReservationStatusEnum = pgEnum(
-    "generation_task_credits_reservation_status",
-    ["pending", "reserved", "consumed", "refunded", "failed"],
-  );
+  const generationTaskReservationStatusEnum = pgEnum("generation_task_credits_reservation_status", [
+    "pending",
+    "reserved",
+    "consumed",
+    "refunded",
+    "failed",
+  ]);
 
   const generationTasks = pgTable(
     "generation_tasks",
@@ -83,13 +87,17 @@ export function createGenerationTaskSchema({
       requestPayload: jsonb("request_payload").$type<GenerationTaskRequestPayload>().notNull(),
       provider: text("provider").notNull(),
       providerModel: text("provider_model").notNull(),
+      // Legacy credit reservation columns. Unused since the USD switch.
       creditsReserved: integer("credits_reserved").notNull().default(0),
       creditsFromDaily: integer("credits_from_daily").notNull().default(0),
       creditsFromSubscription: integer("credits_from_subscription").notNull().default(0),
       creditsFromPermanent: integer("credits_from_permanent").notNull().default(0),
-      creditsReservationStatus: generationTaskCreditsReservationStatusEnum(
-        "credits_reservation_status",
-      )
+      /** Amount debited from the balance at submission, in micro-USD. */
+      reservedMicroUsd: bigint("reserved_micro_usd", { mode: "number" }).notNull().default(0),
+      /** Final charge once settled (0 when refunded), in micro-USD. Null until settled. */
+      chargedMicroUsd: bigint("charged_micro_usd", { mode: "number" }),
+      // Column name predates the USD switch; the status applies to reservedMicroUsd.
+      reservationStatus: generationTaskReservationStatusEnum("credits_reservation_status")
         .notNull()
         .default("pending"),
       providerTaskId: text("provider_task_id"),
@@ -318,7 +326,7 @@ export function createGenerationTaskSchema({
   return {
     generationTaskTypeEnum,
     generationTaskStatusEnum,
-    generationTaskCreditsReservationStatusEnum,
+    generationTaskReservationStatusEnum,
     generationTasks,
     generationAttempts,
     generationDispatchOutbox,

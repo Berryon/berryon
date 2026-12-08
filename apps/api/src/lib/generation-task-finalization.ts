@@ -1,5 +1,5 @@
 import type {
-  CreditRecordType,
+  BalanceLedgerType,
   EditVideo,
   GenerationTaskResult,
   LayerMetadata,
@@ -10,10 +10,9 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { aiImages, aiUsageHistory, generationTasks } from "../db/schema";
 import { reconcileAgentGenerationTaskOutcomeTx } from "./agent-generation-task-outcome";
-import { consumeReservation, refundCredits } from "./credits-service";
+import { consumeTaskReservation, refundTaskReservation } from "./balance-service";
 import type { ClaimedTaskExecutionPayload, TaskClaimFence } from "./generation-task-repository";
 import { isAutomaticLayerize, settleLayerizeSuccessTx } from "./layerize-finalization";
-import { grantQualifiedReferralRewardsForUser } from "./referral-service";
 
 interface UploadedImageAsset {
   compositionBaseUrl?: string;
@@ -42,9 +41,9 @@ interface UploadedVideoAsset {
   resolution: string | null;
 }
 
-function getRefundCreditRecordTypeForTask(
+function getRefundLedgerTypeForTask(
   task: Pick<typeof generationTasks.$inferSelect, "requestPayload" | "type">,
-): CreditRecordType {
+): BalanceLedgerType {
   if (task.type !== "image_generate") return "video_refund";
   const tagged = extractImageTaskPayload(task.requestPayload);
   return tagged.operation === "decompose" ? "decompose_refund" : "generation_refund";
@@ -109,11 +108,11 @@ function getAiImageLabels(
   };
 }
 
-function splitCreditsAcrossAssets(totalCredits: number, assetCount: number): number[] {
+function splitChargeAcrossAssets(totalMicroUsd: number, assetCount: number): number[] {
   if (assetCount <= 0) return [];
 
-  const base = Math.floor(totalCredits / assetCount);
-  const remainder = totalCredits % assetCount;
+  const base = Math.floor(totalMicroUsd / assetCount);
+  const remainder = totalMicroUsd % assetCount;
 
   return Array.from({ length: assetCount }, (_, index) => base + (index < remainder ? 1 : 0));
 }
@@ -148,15 +147,15 @@ export async function finalizeGenerationTaskSuccess(
         tagged.operation === "generate" ? (tagged.payload.aspectRatio ?? null) : null;
       const imageSize = tagged.operation === "generate" ? (tagged.payload.imageSize ?? null) : null;
       const automaticLayerize = isAutomaticLayerize(task, tagged);
-      const actualCredits = automaticLayerize
+      const chargedMicroUsd = automaticLayerize
         ? await settleLayerizeSuccessTx(tx, {
             task,
             tagged,
             layerCount: input.images.length,
           })
-        : task.creditsReserved;
+        : task.reservedMicroUsd;
 
-      const creditsByImage = splitCreditsAcrossAssets(actualCredits, input.images.length);
+      const chargeByImage = splitChargeAcrossAssets(chargedMicroUsd, input.images.length);
       const insertedImages = await tx
         .insert(aiImages)
         .values(
@@ -176,7 +175,7 @@ export async function finalizeGenerationTaskSuccess(
             height: image.height,
             fileSize: image.fileSize,
             mimeType: image.mimeType,
-            creditsUsed: creditsByImage[index] ?? 0,
+            costMicroUsd: chargeByImage[index] ?? 0,
             status: "completed",
           })),
         )
@@ -223,9 +222,8 @@ export async function finalizeGenerationTaskSuccess(
       }
 
       if (!automaticLayerize) {
-        await consumeReservation(task.id, tx);
+        await consumeTaskReservation(task.id, tx);
       }
-      await grantQualifiedReferralRewardsForUser(task.userId, tx);
 
       await tx.insert(aiUsageHistory).values({
         userId: task.userId,
@@ -234,7 +232,7 @@ export async function finalizeGenerationTaskSuccess(
         operation: getOperationLabel(task.type, tagged),
         model: task.providerModel,
         provider: task.provider,
-        creditsCharged: actualCredits,
+        chargedMicroUsd,
         durationMs: input.durationMs,
         success: true,
       });
@@ -298,7 +296,7 @@ export async function finalizeGenerationTaskSuccess(
         fileSize: input.video.fileSize,
         mimeType: input.video.mimeType,
         duration: input.video.duration,
-        creditsUsed: task.creditsReserved,
+        costMicroUsd: task.reservedMicroUsd,
         status: "completed",
       })
       .returning({ id: aiImages.id });
@@ -339,8 +337,7 @@ export async function finalizeGenerationTaskSuccess(
       throw new Error(`Task ${task.id} claim was lost before success finalization`);
     }
 
-    await consumeReservation(task.id, tx);
-    await grantQualifiedReferralRewardsForUser(task.userId, tx);
+    await consumeTaskReservation(task.id, tx);
 
     await tx.insert(aiUsageHistory).values({
       userId: task.userId,
@@ -349,7 +346,7 @@ export async function finalizeGenerationTaskSuccess(
       operation: getOperationLabel(task.type, null),
       model: task.providerModel,
       provider: task.provider,
-      creditsCharged: task.creditsReserved,
+      chargedMicroUsd: task.reservedMicroUsd,
       durationMs: input.durationMs,
       success: true,
     });
@@ -410,22 +407,16 @@ export async function finalizeGenerationTaskFailure(
       return null;
     }
 
-    if (task.creditsReservationStatus === "reserved" && task.creditsReserved > 0) {
-      // refundCredits owns the status flip from 'reserved' → 'refunded'.
-      await refundCredits(
+    if (task.reservationStatus === "reserved") {
+      // refundTaskReservation owns the status flip from 'reserved' → 'refunded'.
+      await refundTaskReservation(
         {
           taskId: task.id,
-          refundType: getRefundCreditRecordTypeForTask(task),
+          refundType: getRefundLedgerTypeForTask(task),
           refundReason: "task_failed",
         },
         tx,
       );
-    }
-    if (task.creditsReservationStatus === "reserved" && task.creditsReserved === 0) {
-      await tx
-        .update(generationTasks)
-        .set({ creditsReservationStatus: "refunded" })
-        .where(eq(generationTasks.id, task.id));
     }
 
     // On failure we don't have requestPayload in scope (claim is pre-join);
@@ -437,7 +428,7 @@ export async function finalizeGenerationTaskFailure(
       operation: getOperationLabel(claim.type, null),
       model: claim.providerModel,
       provider: claim.provider,
-      creditsCharged: 0,
+      chargedMicroUsd: 0,
       durationMs: input.durationMs,
       success: false,
       errorCode: input.errorCode,

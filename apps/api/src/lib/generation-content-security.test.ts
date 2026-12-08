@@ -47,10 +47,9 @@ function submission(userId: string, prompt = "A clothed portrait") {
 }
 async function account() {
   const owner = await createTestUser({
-    credits: 5000,
+    balanceMicroUsd: 50_000_000,
     planTier: "studio",
     subscriptionStatus: "active",
-    subscriptionGrantedAt: `${new Date().toISOString().slice(0, 7)}-01`,
   });
   await createTestSession(owner.id);
   return owner;
@@ -77,7 +76,7 @@ async function storedTask(
       provider: "apimart",
       providerModel: input.request.model,
       requestPayload: { operation: "generate", payload: input.request },
-      creditsReservationStatus: "refunded",
+      reservationStatus: "refunded",
       ...overrides,
     })
     .returning();

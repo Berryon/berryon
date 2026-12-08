@@ -11,12 +11,12 @@ vi.mock("../../lib/media-resource-access", async (original) => ({
  */
 
 import { randomUUID } from "node:crypto";
-import { quoteVideoCredits } from "@repo/shared";
+import { quoteVideoMicroUsd } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
-import { creditRecords, generationTasks, user } from "../../db/schema";
+import { balanceLedger, generationTasks, user } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices, type MockAIService, type MockR2Service } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
@@ -40,8 +40,6 @@ vi.mock("../../lib/mock-session", () => ({
 import videoRoute from "./video";
 
 const BACKEND_ACTIVE_TASK_LIMIT = 8;
-const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
-const CURRENT_MONTH_START = `${TODAY_LOCAL.slice(0, 7)}-01`;
 
 function createTestApp(overrides?: { aiService?: MockAIService; r2Service?: MockR2Service }) {
   const { aiService, r2Service } = createMockServices();
@@ -84,26 +82,24 @@ async function seedActiveTasks(projectId: string, userId: string, count: number)
       requestPayload: { prompt: `queued-${index}` },
       provider: "apimart",
       providerModel: "veo-3.1-fast-generate-preview",
-      creditsReserved: 200,
-      creditsReservationStatus: "reserved" as const,
+      reservedMicroUsd: 200,
+      reservationStatus: "reserved" as const,
       attemptCount: 0,
     })),
   );
 }
 
 describe("AI Video Generation Route", () => {
-  let testUser: { id: string; credits: number };
+  let testUser: { id: string; balanceMicroUsd: number };
   let testProject: { id: string };
 
   beforeEach(async () => {
     currentSessionUserId = `video-test-user-${randomUUID()}`;
     testUser = await createTestUser({
       id: currentSessionUserId,
-      credits: 1000,
-      dailyGrantedAt: TODAY_LOCAL,
+      balanceMicroUsd: 10_000_000,
       planTier: "pro",
       subscriptionStatus: "active",
-      subscriptionGrantedAt: CURRENT_MONTH_START,
     });
     testProject = await createTestProject(testUser.id);
   });
@@ -131,8 +127,8 @@ describe("AI Video Generation Route", () => {
         status: "queued",
         provider: "apimart",
         providerModel: "veo-3.1-fast-generate-preview",
-        creditsReserved: 40,
-        creditsReservationStatus: "reserved",
+        reservedMicroUsd: 400_000,
+        reservationStatus: "reserved",
         results: null,
       });
 
@@ -148,12 +144,12 @@ describe("AI Video Generation Route", () => {
       expect(tasks[0].status).toBe("queued");
     });
 
-    it("reserves credits when the video task is submitted", async () => {
+    it("reserves the list price when the video task is submitted", async () => {
       const { app } = createTestApp();
 
       const res = await requestVideo(app, {
         projectId: testProject.id,
-        prompt: "reserve credits for video",
+        prompt: "reserve the price for video",
         model: "veo-3.1-fast-generate-preview",
         aspectRatio: "16:9",
         duration: 4,
@@ -163,15 +159,15 @@ describe("AI Video Generation Route", () => {
 
       const db = getDb();
       const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-      // veo-3.1-fast @ 4s: 40 credits (video-fast profile)
-      expect(updatedUser.credits).toBe(960);
+      // veo-3.1-fast @ 4s: $0.10/s list price
+      expect(updatedUser.balanceMicroUsd).toBe(9_600_000);
 
       const records = await db
         .select()
-        .from(creditRecords)
-        .where(eq(creditRecords.userId, testUser.id));
+        .from(balanceLedger)
+        .where(eq(balanceLedger.userId, testUser.id));
       expect(records).toHaveLength(1);
-      expect(records[0].amount).toBe(-40);
+      expect(records[0].amountMicroUsd).toBe(-400_000);
       expect(records[0].type).toBe("video");
     });
 
@@ -199,8 +195,8 @@ describe("AI Video Generation Route", () => {
         status: "queued",
         provider: "apimart",
         providerModel: "happy-horse",
-        creditsReserved: 70,
-        creditsReservationStatus: "reserved",
+        reservedMicroUsd: 700_000,
+        reservationStatus: "reserved",
       });
 
       expect(aiService.getVideoCalls()).toHaveLength(0);
@@ -221,14 +217,14 @@ describe("AI Video Generation Route", () => {
       });
 
       const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-      expect(updatedUser.credits).toBe(930);
+      expect(updatedUser.balanceMicroUsd).toBe(9_300_000);
 
       const records = await db
         .select()
-        .from(creditRecords)
-        .where(eq(creditRecords.userId, testUser.id));
+        .from(balanceLedger)
+        .where(eq(balanceLedger.userId, testUser.id));
       expect(records).toHaveLength(1);
-      expect(records[0].amount).toBe(-70);
+      expect(records[0].amountMicroUsd).toBe(-700_000);
       expect(records[0].type).toBe("video");
     });
 
@@ -308,17 +304,15 @@ describe("AI Video Generation Route", () => {
       expect(tasks).toHaveLength(0);
     });
 
-    it("maps insufficient credits to a rejected video submission without a task or reservation", async () => {
+    it("maps an insufficient balance to a rejected video submission without a task or reservation", async () => {
       await cleanupDatabase();
       currentSessionUserId = `video-test-user-${randomUUID()}`;
-      // veo-3.1-fast @ 4s costs 40 credits — give 20 so reservation fails.
+      // veo-3.1-fast @ 4s costs $0.40; a $0.20 balance makes the reservation fail.
       testUser = await createTestUser({
         id: currentSessionUserId,
-        credits: 20,
-        dailyGrantedAt: TODAY_LOCAL,
+        balanceMicroUsd: 200_000,
         planTier: "pro",
         subscriptionStatus: "active",
-        subscriptionGrantedAt: CURRENT_MONTH_START,
       });
       testProject = await createTestProject(testUser.id);
       const { app } = createTestApp();
@@ -335,7 +329,7 @@ describe("AI Video Generation Route", () => {
 
       const json: any = await res.json();
       expect(json.success).toBe(false);
-      expect(json.error.code).toBe("INSUFFICIENT_CREDITS");
+      expect(json.error.code).toBe("INSUFFICIENT_BALANCE");
 
       const db = getDb();
       const tasks = await db
@@ -346,20 +340,20 @@ describe("AI Video Generation Route", () => {
 
       const records = await db
         .select()
-        .from(creditRecords)
-        .where(eq(creditRecords.userId, testUser.id));
+        .from(balanceLedger)
+        .where(eq(balanceLedger.userId, testUser.id));
       expect(records).toHaveLength(0);
     });
 
     it.each(["veo-3.1-generate-preview", "seedance-2.0", "seedance-2.5", "kling-v3-pro"] as const)(
-      "lets a free user queue %s and reserves the quoted credits",
+      "lets any user queue %s and reserves the quoted price",
       async (model) => {
         const db = getDb();
         await db
           .update(user)
-          .set({ planTier: "free", subscriptionStatus: "inactive", credits: 1000 })
+          .set({ planTier: "free", subscriptionStatus: "inactive", balanceMicroUsd: 10_000_000 })
           .where(eq(user.id, testUser.id));
-        const quote = quoteVideoCredits({ modelId: model, duration: 4 });
+        const quote = quoteVideoMicroUsd({ modelId: model, duration: 4 });
         const { app } = createTestApp();
 
         const res = await requestVideo(app, {
@@ -376,27 +370,27 @@ describe("AI Video Generation Route", () => {
         expect(json.error).toBeUndefined();
         expect(json.data.task).toMatchObject({
           providerModel: model,
-          creditsReserved: quote.finalCredits,
-          creditsReservationStatus: "reserved",
+          reservedMicroUsd: quote.microUsd,
+          reservationStatus: "reserved",
         });
 
         const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-        expect(updatedUser.credits).toBe(1000 - quote.finalCredits);
+        expect(updatedUser.balanceMicroUsd).toBe(10_000_000 - quote.microUsd);
         const records = await db
           .select()
-          .from(creditRecords)
-          .where(eq(creditRecords.userId, testUser.id));
+          .from(balanceLedger)
+          .where(eq(balanceLedger.userId, testUser.id));
         expect(records).toHaveLength(1);
-        expect(records[0].amount).toBe(-quote.finalCredits);
+        expect(records[0].amountMicroUsd).toBe(-quote.microUsd);
         expect(records[0].type).toBe("video");
       },
     );
 
-    it("still rejects Seedance 2.5 when a free user does not have enough credits", async () => {
+    it("still rejects Seedance 2.5 when the balance is too low", async () => {
       const db = getDb();
       await db
         .update(user)
-        .set({ planTier: "free", subscriptionStatus: "inactive", credits: 1 })
+        .set({ planTier: "free", subscriptionStatus: "inactive", balanceMicroUsd: 1 })
         .where(eq(user.id, testUser.id));
       const { app } = createTestApp();
 
@@ -412,7 +406,7 @@ describe("AI Video Generation Route", () => {
       expect(res.status).toBe(402);
       const json: any = await res.json();
       expect(json.success).toBe(false);
-      expect(json.error.code).toBe("INSUFFICIENT_CREDITS");
+      expect(json.error.code).toBe("INSUFFICIENT_BALANCE");
 
       const tasks = await db
         .select()
@@ -421,11 +415,11 @@ describe("AI Video Generation Route", () => {
       expect(tasks).toHaveLength(0);
       const records = await db
         .select()
-        .from(creditRecords)
-        .where(eq(creditRecords.userId, testUser.id));
+        .from(balanceLedger)
+        .where(eq(balanceLedger.userId, testUser.id));
       expect(records).toHaveLength(0);
       const [unchangedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-      expect(unchangedUser.credits).toBe(1);
+      expect(unchangedUser.balanceMicroUsd).toBe(1);
     });
 
     it.each(["seedance-2.0-fast", "veo-3.1-fast-generate-preview"] as const)(
@@ -480,8 +474,8 @@ describe("AI Video Generation Route", () => {
 
       const records = await db
         .select()
-        .from(creditRecords)
-        .where(eq(creditRecords.userId, testUser.id));
+        .from(balanceLedger)
+        .where(eq(balanceLedger.userId, testUser.id));
       expect(records).toHaveLength(0);
     });
 
@@ -505,7 +499,6 @@ describe("AI Video Generation Route", () => {
       expect(json.error.details).toEqual({
         limit: BACKEND_ACTIVE_TASK_LIMIT,
         activeCount: BACKEND_ACTIVE_TASK_LIMIT,
-        upgradeAvailable: true,
       });
       expect(json.error.message).toContain("Queued and running generations both count");
 
@@ -518,8 +511,8 @@ describe("AI Video Generation Route", () => {
 
       const records = await db
         .select()
-        .from(creditRecords)
-        .where(eq(creditRecords.userId, testUser.id));
+        .from(balanceLedger)
+        .where(eq(balanceLedger.userId, testUser.id));
       expect(records).toHaveLength(0);
     });
 

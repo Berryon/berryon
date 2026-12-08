@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { type DeliverableStatus, deliverableToolInputSchema } from "@repo/shared";
+import {
+  type DeliverableStatus,
+  deliverableToolInputSchema,
+  legacyCreditsToMicroUsd,
+} from "@repo/shared";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "../../../db";
 import {
@@ -14,10 +18,15 @@ import {
 } from "../../../db/schema";
 import type { Attempt, ExpectedSlot, Pack } from "../../../db/schema-deliverables";
 import type { AgentModelSessionRequest } from "../../../lib/agent-model/types";
-import { getCreditsToReserve } from "../../../lib/generation-task-pricing";
+import { getMicroUsdToReserve } from "../../../lib/generation-task-pricing";
 import { fingerprint, quoteSignature, reject, requireEnabled, verifyBindings } from "./plan";
 import { describeProgress, progressInstructions, progressMessage } from "./progress";
 import { describeSlot, nextEligible, type Predecessor, quotePredecessors } from "./slot-plan";
+
+/** A slot's approved price. Slots quoted before the USD switch carry legacy credits. */
+export function slotMicroUsd(slot: Pick<ExpectedSlot, "microUsd" | "credits">): number {
+  return slot.microUsd ?? legacyCreditsToMicroUsd(slot.credits ?? 0);
+}
 
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export type Scope = { deliverableId: string; userId: string; projectId: string };
@@ -154,7 +163,7 @@ export async function claimTool(scope: Scope, lease: string, input: unknown, too
         fingerprint: fingerprint({ request, render, lineage }),
         request,
         lineage,
-        credits: slot.credits,
+        microUsd: slotMicroUsd(slot),
         metadata: {
           agent: { runId: pack.id, toolCallId, toolName: "generate_image" },
           deliverable: { id: pack.id, slotKey: slot.key, render },
@@ -237,7 +246,7 @@ export async function statusTx(tx: Tx, pack: Pack): Promise<DeliverableStatus> {
       attempt: s.attempt,
       taskId: attempts.find((a) => a.slotKey === s.key && a.number === s.attempt)?.id ?? null,
       failureReason: s.failureReason,
-      credits: s.credits,
+      microUsd: slotMicroUsd(s),
       dependsOn: s.dependsOn,
       artifact,
     });
@@ -405,7 +414,7 @@ export async function redo(scope: Scope, slotKey: string, token?: string) {
     if (!slot) reject("Unknown slot");
     if (token && slot.retryToken === token)
       return {
-        credits: slot.credits,
+        microUsd: slotMicroUsd(slot),
         quoteToken: token,
         expiresAt: new Date(Number(token.split(".")[0])).toISOString(),
       };
@@ -417,14 +426,14 @@ export async function redo(scope: Scope, slotKey: string, token?: string) {
     await verifyBindings(pack.userId, pack.snapshot, pack.bindings, pack.projectId, tx);
     const deps = await predecessors(tx, pack, slot);
     const { request } = describeSlot(pack.snapshot, pack.bindings, pack.direction, slot, deps);
-    const credits = await getCreditsToReserve(request);
+    const microUsd = await getMicroUsdToReserve(request);
     const quote = quoteSignature(
       {
         scope,
         slotKey,
         version: pack.snapshot.version,
         attempt: slot.attempt + 1,
-        credits,
+        microUsd,
         lineage: deps.map((d) => d.assetId),
       },
       token,
@@ -436,7 +445,7 @@ export async function redo(scope: Scope, slotKey: string, token?: string) {
       slot.retryToken = token;
       slot.attempt++;
       slot.state = "pending";
-      slot.credits = credits;
+      slot.microUsd = microUsd;
       slot.failureReason = null;
       await tx
         .update(deliverables)
@@ -444,7 +453,7 @@ export async function redo(scope: Scope, slotKey: string, token?: string) {
         .where(eq(deliverables.id, pack.id));
       await publishProgress(tx, pack);
     }
-    return { credits, ...quote };
+    return { microUsd, ...quote };
   });
 }
 
@@ -470,9 +479,9 @@ export async function resumeRemaining(scope: Scope, token?: string) {
         slot,
         quotePredecessors(slot),
       );
-      breakdown.push({ slotKey: slot.key, credits: await getCreditsToReserve(request) });
+      breakdown.push({ slotKey: slot.key, microUsd: await getMicroUsdToReserve(request) });
     }
-    const total = breakdown.reduce((sum, s) => sum + s.credits, 0);
+    const total = breakdown.reduce((sum, s) => sum + s.microUsd, 0);
     const signature = quoteSignature(
       {
         scope,
@@ -485,7 +494,7 @@ export async function resumeRemaining(scope: Scope, token?: string) {
     const quote = { ...signature, breakdown, total };
     if (token) {
       for (const [index, slot] of remaining.entries()) {
-        slot.credits = breakdown[index]!.credits;
+        slot.microUsd = breakdown[index]!.microUsd;
         if (slot.state === "paused") {
           slot.attempt++;
           slot.failureReason = null;

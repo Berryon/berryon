@@ -57,7 +57,7 @@ describe("Agent Events Route", () => {
   let testProject: { id: string };
 
   beforeEach(async () => {
-    testUser = await createTestUser({ id: "test-user-id", credits: 1000 });
+    testUser = await createTestUser({ id: "test-user-id", balanceMicroUsd: 10_000_000 });
     testProject = await createTestProject(testUser.id);
   });
 

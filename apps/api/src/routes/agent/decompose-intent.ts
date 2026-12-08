@@ -1,7 +1,8 @@
 import {
   type AgentQuestionPrompt,
-  LAYERIZE_USER_CREDIT_CAP,
-  quoteFixedOperationCredits,
+  formatCostUsd,
+  quoteFixedOperationMicroUsd,
+  quoteLayerizeMicroUsd,
 } from "@repo/shared";
 import { usesChineseCopy } from "./response-language";
 import type { EmitActionContext } from "./tool-execution";
@@ -60,7 +61,11 @@ export function decompositionOutcome(ctx: ModeInput, input: Record<string, unkno
 }
 
 function briaPrice() {
-  return quoteFixedOperationCredits("image-bria-delayer").finalCredits;
+  return formatCostUsd(quoteFixedOperationMicroUsd("image-bria-delayer").microUsd);
+}
+
+function layerPrice() {
+  return formatCostUsd(quoteLayerizeMicroUsd({ layerCount: 1 }).microUsd);
 }
 export function briaDecompositionQuestion(
   ctx: ModeInput,
@@ -68,12 +73,12 @@ export function briaDecompositionQuestion(
   return isChinese(ctx)
     ? {
         kind: "single",
-        prompt: `支持 Bria AD Delayer。要用它重新拆分并提取可编辑文字吗？这会新建一个 ${briaPrice()} 积分的任务。`,
+        prompt: `支持 Bria AD Delayer。要用它重新拆分并提取可编辑文字吗？这会新建一个 ${briaPrice()} 的任务。`,
         options: ["用 Bria 拆成可编辑文字图层", "保留当前结果"],
       }
     : {
         kind: "single",
-        prompt: `Bria AD Delayer can extract editable text. Run it again as a new task for ${briaPrice()} credits?`,
+        prompt: `Bria AD Delayer can extract editable text. Run it again as a new task for ${briaPrice()}?`,
         options: ["Use Bria to extract editable text layers", "Keep the current result"],
       };
 }
@@ -99,8 +104,8 @@ export function briaDecompositionInformation(ctx: ModeInput) {
   if (ctx.confirmedBriaChoice === "keep")
     return isChinese(ctx) ? "已保留当前结果。" : "Your current result has been kept.";
   return isChinese(ctx)
-    ? `Berryon 支持 Bria AD Delayer，它可以把识别到的文字提取为可编辑文本。每次运行需 ${briaPrice()} 积分。默认的 Seedream 拆层按实际图层数结算，最多 ${LAYERIZE_USER_CREDIT_CAP} 积分。`
-    : `Berryon supports Bria AD Delayer, which can extract recognized text as editable text layers. It costs ${briaPrice()} credits per run. Default Seedream layer separation is billed by the resulting layer count, up to ${LAYERIZE_USER_CREDIT_CAP} credits.`;
+    ? `Berryon 支持 Bria AD Delayer，它可以把识别到的文字提取为可编辑文本。每次运行 ${briaPrice()}。默认的 Seedream 拆层按实际图层数结算，每层 ${layerPrice()}。`
+    : `Berryon supports Bria AD Delayer, which can extract recognized text as editable text layers. It costs ${briaPrice()} per run. Default Seedream layer separation is billed by the resulting layer count at ${layerPrice()} per layer.`;
 }
 
 function isChinese(ctx: ModeInput) {

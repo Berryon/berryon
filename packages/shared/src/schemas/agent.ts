@@ -6,7 +6,7 @@ import { agentQuestionReceiptSchema, agentQuestionSchema } from "./agent-questio
 import { agentSkillMetadataSchema } from "./agent-skills";
 import { aiModelSchema, videoModelSchema } from "./ai-image";
 import {
-  generationTaskCreditsReservationStatusSchema,
+  generationTaskReservationStatusSchema,
   generationTaskResultSchema,
   generationTaskStatusSchema,
 } from "./generation-task";
@@ -460,8 +460,8 @@ export const agentToolStatusEventSchema = agentEventBaseSchema.extend({
     attempt: z.number().int().positive().optional(),
     taskId: z.string().optional(),
     taskStatus: generationTaskStatusSchema.optional(),
-    creditsReserved: z.number().int().nonnegative().optional(),
-    creditsReservationStatus: generationTaskCreditsReservationStatusSchema.optional(),
+    reservedMicroUsd: z.number().int().nonnegative().optional(),
+    reservationStatus: generationTaskReservationStatusSchema.optional(),
     mutatesCanvas: z.boolean().optional(),
     costsCredits: z.boolean().optional(),
     canvasContext: agentContextSchema.optional(),
