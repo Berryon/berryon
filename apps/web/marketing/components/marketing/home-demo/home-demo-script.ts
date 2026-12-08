@@ -320,8 +320,9 @@ export const SHAPE = {
 } as const;
 
 export const CURSOR_KEYS: CursorKey[] = [
-  { at: 0, target: { kind: "stage", x: 90, y: 690 } },
-  { at: T.dragStart, target: { kind: "stage", x: 90, y: 690 } },
+  // The file arrives from off-screen, the way a file dragged from the desktop would.
+  { at: 0, target: { kind: "stage", x: 1520, y: 980 } },
+  { at: T.dragStart, target: { kind: "stage", x: 1520, y: 980 } },
   {
     at: T.drop,
     target: { kind: "page", x: LAYOUT.tile / 2, y: LAYOUT.tile / 2 },

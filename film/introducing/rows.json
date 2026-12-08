@@ -1,0 +1,26 @@
+{
+  "rows": [
+    {
+      "name": "introducing-en",
+      "footage": "assets/footage/app-en.mp4",
+      "font-display": "Inter"
+    },
+    {
+      "name": "introducing-zh-CN",
+      "footage": "assets/footage/app-zh-CN.mp4",
+      "font-display": "Noto Sans SC",
+      "t-hook": "全部来自一张产品图",
+      "t-board": "全部在一张画布上",
+      "t-drop": "从一张产品图开始",
+      "t-models": "选好模型",
+      "t-brief": "跟 Agent 说一次需求",
+      "t-compare": "三个模型，并排比",
+      "t-pick": "挑最干净的一版",
+      "t-kit": "整套上新物料",
+      "t-layers": "每一层都拆得开",
+      "t-film": "再让它动起来",
+      "t-selfhost": "跑在你自己的服务器上",
+      "t-claim": "开源版 Lovart"
+    }
+  ]
+}

@@ -1,10 +1,25 @@
+import { SidebarSimpleIcon } from "@phosphor-icons/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { JSONContent } from "@tiptap/core";
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
-import { type Editor, Tldraw } from "tldraw";
+import { type Editor, type TLUiComponents, Tldraw } from "tldraw";
 import "tldraw/tldraw.css";
 import { MessageBubble } from "@/components/canvas/agent-message-bubble";
+import { useCanvasBackgroundTheme } from "@/components/canvas/canvas-background-themes";
+import { CanvasMediaProvider } from "@/components/canvas/canvas-media-preview";
+import { CanvasNavigationPanel } from "@/components/canvas/canvas-navigation-panel";
+import { CanvasProjectMenu } from "@/components/canvas/canvas-project-menu";
+import { CanvasRailToolbar } from "@/components/canvas/canvas-rail-toolbar";
 import { getDefaultCanvasUserPreferences } from "@/components/canvas/canvas-user-preferences";
 import { ComposerControlRow } from "@/components/canvas/chat-composer-controls";
 import {
@@ -21,6 +36,8 @@ import { canvasAssetUrls, canvasShapeUtils } from "@/components/canvas/tldraw-co
 import { BetaBadge } from "@/components/common/beta-badge";
 import { LoadingScreen } from "@/components/loading-screen";
 import { PopoverPortalContainerContext } from "@/components/ui/popover";
+import { buildCdnImageUrl } from "@/lib/cdn-transform";
+import { AGENT_PANEL_DEFAULT_WIDTH } from "@/stores/agent-panel-layout";
 import type { ChatMessage } from "@/stores/agent-store-types";
 import { IMAGE_MODELS, VIDEO_MODELS } from "@/stores/ai-store-constants";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -30,6 +47,7 @@ import { applyDemoCanvasAt, findDemoVideoShape } from "./home-demo-canvas";
 import {
   type ComposerState,
   composerAt,
+  DEMO_MEDIA,
   DEMO_VIDEO_MODEL,
   isWorkingAt,
   messagesAt,
@@ -38,11 +56,45 @@ import {
   T,
 } from "./home-demo-script";
 
-export const STAGE_SIZE = { width: 1280, height: 760 } as const;
+export const STAGE_SIZE = { width: 1440, height: 900 } as const;
 
-// Stable identity: a fresh object on every render remounts the tldraw editor.
-const tldrawComponents = { LoadingScreen };
+// The canvas page's own chrome: tldraw's menus hidden, Berryon's navigation bar and rail in
+// front. Stable identity: a fresh object on every render remounts the tldraw editor.
+// biome-ignore format: compact null panel config, as in tldraw-canvas.tsx
+const hiddenPanels = { StylePanel: null, MainMenu: null, PageMenu: null, ActionsMenu: null, HelpMenu: null, QuickActions: null, HelperButtons: null, DebugMenu: null, DebugPanel: null, MenuPanel: null, TopPanel: null, SharePanel: null, ImageToolbar: null, VideoToolbar: null, Toolbar: null, ContextMenu: null } satisfies Partial<TLUiComponents>;
+function DemoCanvasChrome() {
+  return <CanvasRailToolbar />;
+}
+const tldrawComponents = {
+  ...hiddenPanels,
+  LoadingScreen,
+  NavigationPanel: CanvasNavigationPanel,
+  InFrontOfTheCanvas: DemoCanvasChrome,
+};
 const noop = () => undefined;
+
+async function preloadDemoMedia() {
+  const sources = [
+    DEMO_MEDIA.product,
+    ...DEMO_MEDIA.compare,
+    ...DEMO_MEDIA.looks,
+    DEMO_MEDIA.scene,
+    ...Object.values(DEMO_MEDIA.layers),
+  ];
+  const urls = sources.flatMap((src) => [
+    src,
+    buildCdnImageUrl(src, { preset: "preview" }),
+    buildCdnImageUrl(src, { preset: "previewCard" }),
+  ]);
+  await Promise.all(
+    urls.map((src) => {
+      const image = new Image();
+      image.crossOrigin = "anonymous";
+      image.src = src;
+      return image.decode().catch(() => undefined);
+    }),
+  );
+}
 
 /** Fixture data so the real composer controls render signed-out without touching the API. */
 function createDemoQueryClient() {
@@ -57,7 +109,10 @@ function createDemoQueryClient() {
       },
     },
   });
-  client.setQueryData(["user", "me"], { plan: { effectiveTier: "pro" } });
+  client.setQueryData(["user", "me"], {
+    plan: { effectiveTier: "pro" },
+    balanceMicroUsd: 18_420_000,
+  });
   return client;
 }
 
@@ -69,7 +124,9 @@ function useIsolatedAgentStore() {
   useLayoutEffect(() => {
     const { chatAutoModel, chatImageModels, chatVideoModels, chatComposerMode, isWorking } =
       useAgentStore.getState();
-    useAgentStore.setState({ chatComposerMode: "agent" });
+    const { isOpen } = useAgentStore.getState();
+    // The rail and navigation bar lay out around an open Agent panel.
+    useAgentStore.setState({ chatComposerMode: "agent", isOpen: true });
     return () => {
       useAgentStore.setState({
         chatAutoModel,
@@ -77,6 +134,7 @@ function useIsolatedAgentStore() {
         chatVideoModels,
         chatComposerMode,
         isWorking,
+        isOpen,
       });
     };
   }, []);
@@ -272,6 +330,8 @@ export interface HomeDemoStageProps {
   t: number;
   /** A poster moment: no cursor and no video playback. */
   still?: boolean;
+  /** Cursor size multiplier; film footage uses a large cursor so it reads at 1080p. */
+  cursorScale?: number;
   onReady?: () => void;
 }
 
@@ -279,9 +339,15 @@ export interface HomeDemoStageProps {
  * The product demo: Berryon's real canvas, Agent message bubbles and composer, rendered with
  * fixture data and driven by `home-demo-script.ts`. It never calls the API.
  */
-export default function HomeDemoStage({ copy, t, still = false, onReady }: HomeDemoStageProps) {
+export default function HomeDemoStage({
+  copy,
+  t,
+  still = false,
+  cursorScale = 1,
+  onReady,
+}: HomeDemoStageProps) {
   // Image shapes and chat bubbles read the canvas namespace; load it before the editor mounts.
-  const { ready: i18nReady } = useTranslation("canvas");
+  const { t: translate, ready: i18nReady } = useTranslation("canvas");
   const rootRef = useRef<HTMLDivElement>(null);
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
   const [editor, setEditor] = useState<Editor | null>(null);
@@ -297,7 +363,16 @@ export default function HomeDemoStage({ copy, t, still = false, onReady }: HomeD
   }, []);
 
   useEffect(() => {
-    if (editor) onReady?.();
+    if (!editor) return;
+    let cancelled = false;
+    // Decode every image the story shows, at every size the canvas may ask the CDN for, so a
+    // result never lands as an empty frame first.
+    void preloadDemoMedia().then(() => {
+      if (!cancelled) onReady?.();
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [editor, onReady]);
 
   useLayoutEffect(() => {
@@ -309,6 +384,12 @@ export default function HomeDemoStage({ copy, t, still = false, onReady }: HomeD
   }, [copy, editor, still, t]);
 
   const messages = useStableMessages(messagesAt(copy, t));
+  const { theme } = useCanvasBackgroundTheme();
+  const canvasStyle = {
+    "--canvas-background": theme.background,
+    "--canvas-dot": theme.dot,
+    "--agent-dock-inset": `${AGENT_PANEL_DEFAULT_WIDTH}px`,
+  } as CSSProperties;
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -319,18 +400,15 @@ export default function HomeDemoStage({ copy, t, still = false, onReady }: HomeD
             setRoot(node);
           }}
           data-home-demo-stage
-          className="dark relative isolate flex flex-col overflow-hidden rounded-[18px] border border-white/10 bg-background text-foreground"
+          className="dark relative isolate overflow-hidden bg-background text-foreground"
           style={{ width: STAGE_SIZE.width, height: STAGE_SIZE.height }}
         >
-          <div className="flex h-11 shrink-0 items-center gap-2 border-border/70 border-b px-4 text-[13px]">
-            <span className="size-3 rounded-full bg-white/14" />
-            <span className="size-3 rounded-full bg-white/14" />
-            <span className="size-3 rounded-full bg-white/14" />
-            <span className="ml-3 font-medium text-foreground/85">{copy.projectName}</span>
-          </div>
-          <div className="flex min-h-0 flex-1">
-            {/* The script owns the canvas; visitors watch it rather than edit it. */}
-            <div className="pointer-events-none relative min-w-0 flex-1">
+          {/* Same structure as the canvas page: full-bleed tldraw, the Agent docked on the left. */}
+          <CanvasMediaProvider projectKey="home-demo">
+            <div
+              className="berryon-workflow-canvas pointer-events-none absolute inset-0"
+              style={canvasStyle}
+            >
               {i18nReady ? (
                 <Tldraw
                   assetUrls={canvasAssetUrls}
@@ -338,20 +416,36 @@ export default function HomeDemoStage({ copy, t, still = false, onReady }: HomeD
                   components={tldrawComponents}
                   onMount={handleMount}
                   autoFocus={false}
-                  hideUi
                 />
               ) : null}
             </div>
-            <aside className="flex w-[400px] shrink-0 flex-col border-border/70 border-l bg-background">
-              <div className="flex h-12 shrink-0 items-center gap-2 border-border/70 border-b px-4">
-                <span className="font-medium text-sm">Berryon Agent</span>
-                <BetaBadge label="Beta" className="shrink-0" />
+          </CanvasMediaProvider>
+          <aside
+            className="absolute inset-y-0 left-0 z-200 flex flex-col border-border/80 border-r bg-popover/82 shadow-[18px_0_48px_hsl(var(--background)/0.28)] backdrop-blur-md"
+            style={{ width: AGENT_PANEL_DEFAULT_WIDTH }}
+          >
+            <div className="flex items-center gap-1 border-border/60 border-b py-1.5 pr-2 pl-1.5">
+              <div className="flex min-w-0 flex-1 items-center">
+                <CanvasProjectMenu
+                  variant="embedded"
+                  projectName={copy.projectName}
+                  isSaving={false}
+                  saveStatus="saved"
+                />
               </div>
-              <ChatList messages={messages} />
+              <BetaBadge label={translate("chat.betaLabel")} className="shrink-0" />
+              <span className="shrink-0 rounded-[10px] p-1.5 text-muted-foreground">
+                <SidebarSimpleIcon className="h-4 w-4" />
+              </span>
+            </div>
+            <ChatList messages={messages} />
+            <div className="relative border-t border-border/80 bg-[linear-gradient(180deg,hsl(var(--popover)/0.96),hsl(var(--popover)/0.9))]">
               <DemoComposer copy={copy} t={t} />
-            </aside>
-          </div>
-          {editor && root && !still ? <HomeDemoCursor root={root} editor={editor} t={t} /> : null}
+            </div>
+          </aside>
+          {editor && root && !still ? (
+            <HomeDemoCursor root={root} editor={editor} t={t} scale={cursorScale} />
+          ) : null}
         </div>
       </PopoverPortalContainerContext.Provider>
     </QueryClientProvider>

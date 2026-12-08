@@ -1,0 +1,7 @@
+# Large binaries are fetched or recorded, not committed: see fetch-assets.sh and
+# apps/web/scripts/home-demo/record-footage.mjs.
+assets/footage/
+assets/media/
+assets/fonts/
+renders/
+.hyperframes/
