@@ -10,18 +10,13 @@ import {
 } from "@repo/shared";
 import OpenAI from "openai";
 import { env } from "../../env";
+import {
+  LLM_NOT_CONFIGURED_MESSAGE,
+  type LlmByokCredentials,
+  resolveLlmProvider,
+} from "../../lib/agent-model/llm-provider";
 
-export interface FlowLlmCredentials {
-  anthropicApiKey?: string;
-  anthropicBaseUrl?: string;
-  anthropicModel?: string;
-  deepseekApiKey?: string;
-  deepseekBaseUrl?: string;
-  deepseekModel?: string;
-  openaiApiKey?: string;
-  openaiBaseUrl?: string;
-  openaiModel?: string;
-}
+export type FlowLlmCredentials = LlmByokCredentials;
 
 export interface FlowAiExecutor {
   generateText(
@@ -35,9 +30,7 @@ export interface FlowAiExecutor {
 }
 
 export class FlowLlmNotConfiguredError extends Error {
-  constructor(
-    message = "No LLM provider key is configured. Add DEEPSEEK_API_KEY, ANTHROPIC_API_KEY, or OPENAI_API_KEY (or set your BYOK key in Settings).",
-  ) {
+  constructor(message = LLM_NOT_CONFIGURED_MESSAGE) {
     super(message);
     this.name = "FlowLlmNotConfiguredError";
   }
@@ -254,75 +247,23 @@ type ResolvedTransport =
   | { kind: "anthropic"; apiKey: string; baseURL: string; model: string };
 
 export function resolveFlowLlmTransport(overrides?: FlowLlmCredentials): ResolvedTransport | null {
-  // User-supplied BYOK keys must never inherit server proxy base URLs or proxy-specific models.
-  if (overrides?.deepseekApiKey?.trim()) {
-    return {
-      kind: "openai",
-      apiKey: overrides.deepseekApiKey.trim(),
-      baseURL: overrides.deepseekBaseUrl?.trim() || OFFICIAL_ENDPOINTS.deepseek.baseURL,
-      model: overrides.deepseekModel?.trim() || OFFICIAL_ENDPOINTS.deepseek.model,
-    };
-  }
-  if (overrides?.anthropicApiKey?.trim()) {
+  const choice = resolveLlmProvider(env, overrides);
+  if (!choice) return null;
+  if (choice.protocol === "anthropic") {
     return {
       kind: "anthropic",
-      apiKey: overrides.anthropicApiKey.trim(),
-      baseURL: overrides.anthropicBaseUrl?.trim() || OFFICIAL_ENDPOINTS.anthropic.baseURL,
-      model: overrides.anthropicModel?.trim() || OFFICIAL_ENDPOINTS.anthropic.model,
+      apiKey: choice.apiKey,
+      baseURL: choice.baseURL || OFFICIAL_ENDPOINTS.anthropic.baseURL,
+      model: choice.model || OFFICIAL_ENDPOINTS.anthropic.model,
     };
   }
-  if (overrides?.openaiApiKey?.trim()) {
-    return {
-      kind: "openai",
-      apiKey: overrides.openaiApiKey.trim(),
-      baseURL: overrides.openaiBaseUrl?.trim() || OFFICIAL_ENDPOINTS.openai.baseURL,
-      model: overrides.openaiModel?.trim() || OFFICIAL_ENDPOINTS.openai.model,
-    };
-  }
-
-  const openaiKey = env.OPENAI_API_KEY?.trim() || process.env.OPENAI_API_KEY?.trim();
-  const deepseekKey = env.DEEPSEEK_API_KEY?.trim();
-  const anthropicKey = env.ANTHROPIC_API_KEY?.trim();
-
-  if (env.AGENT_MODEL_PROTOCOL === "anthropic-messages" && anthropicKey) {
-    return {
-      kind: "anthropic",
-      apiKey: anthropicKey,
-      baseURL: env.ANTHROPIC_BASE_URL || OFFICIAL_ENDPOINTS.anthropic.baseURL,
-      model: env.ANTHROPIC_MODEL || OFFICIAL_ENDPOINTS.anthropic.model,
-    };
-  }
-
-  if (deepseekKey) {
-    return {
-      kind: "openai",
-      apiKey: deepseekKey,
-      baseURL: env.DEEPSEEK_BASE_URL || OFFICIAL_ENDPOINTS.deepseek.baseURL,
-      model: env.DEEPSEEK_MODEL || OFFICIAL_ENDPOINTS.deepseek.model,
-    };
-  }
-
-  if (anthropicKey) {
-    return {
-      kind: "anthropic",
-      apiKey: anthropicKey,
-      baseURL: env.ANTHROPIC_BASE_URL || OFFICIAL_ENDPOINTS.anthropic.baseURL,
-      model: env.ANTHROPIC_MODEL || OFFICIAL_ENDPOINTS.anthropic.model,
-    };
-  }
-
-  if (openaiKey) {
-    return {
-      kind: "openai",
-      apiKey: openaiKey,
-      baseURL:
-        env.OPENAI_BASE_URL || process.env.OPENAI_BASE_URL || OFFICIAL_ENDPOINTS.openai.baseURL,
-      model:
-        process.env.OPENAI_MODEL?.trim() || env.OPENAI_MODEL || OFFICIAL_ENDPOINTS.openai.model,
-    };
-  }
-
-  return null;
+  const vendor = choice.vendor === "deepseek" ? "deepseek" : "openai";
+  return {
+    kind: "openai",
+    apiKey: choice.apiKey,
+    baseURL: choice.baseURL || OFFICIAL_ENDPOINTS[vendor].baseURL,
+    model: choice.model || OFFICIAL_ENDPOINTS[vendor].model,
+  };
 }
 
 function isUpstreamAuthFailure(error: unknown): boolean {

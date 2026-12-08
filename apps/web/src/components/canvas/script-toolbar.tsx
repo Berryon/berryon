@@ -1,7 +1,4 @@
 import {
-  CaretDownIcon,
-  CheckIcon,
-  ImagesIcon,
   ListBulletsIcon,
   ListNumbersIcon,
   MinusIcon,
@@ -12,16 +9,11 @@ import {
   TextHTwoIcon,
   TextItalicIcon,
 } from "@phosphor-icons/react";
-import { ASSET_STYLES } from "@repo/shared";
 import type { Editor } from "@tiptap/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type TLShapeId, useEditor } from "tldraw";
-import { BerryOrbit } from "@/components/common/berryon-loader";
-import { useGenerateAssets } from "@/lib/agent/use-generate-assets";
-import { SCRIPT_SHAPE_TYPE, type TLScriptShape } from "@/lib/shapes/script/script-types";
-import { useAIStore } from "@/stores/use-ai-store";
-import { PendingActionLabel } from "./pending-action-label";
+import { SCRIPT_SHAPE_TYPE } from "@/lib/shapes/script/script-types";
 import { scriptEditorMap } from "./script-editor/script-editor-store";
 
 function ToolbarButton({
@@ -136,63 +128,8 @@ function FormatButtons({ tiptap }: { tiptap: Editor }) {
   );
 }
 
-function StyleSelect() {
-  const assetStyleId = useAIStore((s) => s.assetStyleId);
-  const setAssetStyleId = useAIStore((s) => s.setAssetStyleId);
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  const activeStyle = ASSET_STYLES.find((s) => s.id === assetStyleId) ?? ASSET_STYLES[0];
-
-  useEffect(() => {
-    if (!open) return;
-    const handleClick = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", handleClick);
-    return () => document.removeEventListener("pointerdown", handleClick);
-  }, [open]);
-
-  return (
-    <div ref={ref} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        className="flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground"
-      >
-        <span>{activeStyle.name}</span>
-        <CaretDownIcon className="h-3 w-3" />
-      </button>
-      {open && (
-        <div className="absolute bottom-full left-0 z-50 mb-2 min-w-[140px] rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-1">
-          {ASSET_STYLES.map((style) => (
-            <button
-              key={style.id}
-              type="button"
-              onClick={() => {
-                setAssetStyleId(style.id);
-                setOpen(false);
-              }}
-              className={`flex w-full items-center gap-2 rounded-[8px] px-2.5 py-1.5 text-xs transition-colors ${
-                style.id === assetStyleId
-                  ? "bg-accent text-foreground"
-                  : "text-muted-foreground hover:bg-accent/80 hover:text-foreground"
-              }`}
-            >
-              <span className="flex-1 text-left">{style.name}</span>
-              {style.id === assetStyleId && <CheckIcon className="h-3 w-3" />}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function ScriptToolbar() {
   const editor = useEditor();
-  const { t } = useTranslation("canvas");
-  const { generate: generateAssets, isGenerating: isGeneratingAssets } = useGenerateAssets();
   const [selectedScriptId, setSelectedScriptId] = useState<TLShapeId | null>(null);
   const [toolbarPosition, setToolbarPosition] = useState<{ x: number; y: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -255,23 +192,7 @@ export function ScriptToolbar() {
     };
   }, [tiptapEditor]);
 
-  const getScriptParams = useCallback(() => {
-    if (!selectedScriptId) return null;
-    const shape = editor.getShape<TLScriptShape>(selectedScriptId);
-    if (!shape) return null;
-    return {
-      scriptShapeId: selectedScriptId,
-      scriptContent: shape.props.content,
-      scriptTitle: shape.props.title,
-    };
-  }, [editor, selectedScriptId]);
-
-  const handleGenerateAssets = useCallback(async () => {
-    const params = getScriptParams();
-    if (params) await generateAssets(params);
-  }, [getScriptParams, generateAssets]);
-
-  if (!selectedScriptId || !toolbarPosition || isDragging) return null;
+  if (!selectedScriptId || !toolbarPosition || isDragging || !tiptapEditor) return null;
 
   return (
     <div
@@ -282,27 +203,7 @@ export function ScriptToolbar() {
         transform: "translateX(-50%)",
       }}
     >
-      {tiptapEditor && <FormatButtons tiptap={tiptapEditor} />}
-      {tiptapEditor && <Separator />}
-      <StyleSelect />
-      <button
-        type="button"
-        onClick={handleGenerateAssets}
-        aria-busy={isGeneratingAssets}
-        disabled={isGeneratingAssets}
-        className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {isGeneratingAssets ? (
-          <BerryOrbit className="size-3.5" />
-        ) : (
-          <ImagesIcon className="h-3.5 w-3.5" />
-        )}
-        <PendingActionLabel
-          pending={isGeneratingAssets}
-          label={t("scriptToolbar.generateAssets")}
-          pendingLabel={t("scriptToolbar.generating")}
-        />
-      </button>
+      <FormatButtons tiptap={tiptapEditor} />
     </div>
   );
 }

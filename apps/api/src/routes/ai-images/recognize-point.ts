@@ -12,6 +12,7 @@ import { MAX_UPLOAD_SIZE, recognizePointResponseSchema, recognizePointSchema } f
 import { Hono } from "hono";
 import { env } from "../../env";
 import { createAgentModelAdapter } from "../../lib/agent-model/factory";
+import { resolveLlmProvider } from "../../lib/agent-model/llm-provider";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { assertMediaResourceAccess, mediaResourceKey } from "../../lib/media-resource-access";
 import { getSessionOrMock } from "../../lib/mock-session";
@@ -68,18 +69,6 @@ const REPORT_OBJECTS_TOOL = {
   },
 };
 
-function resolveVisionProtocol(): "openai-responses" | "anthropic-messages" | null {
-  const configured = env.AGENT_MODEL_PROTOCOL ?? "openai-responses";
-  if (configured === "openai-responses") {
-    if (env.DEEPSEEK_API_KEY) return "openai-responses";
-    if (env.ANTHROPIC_API_KEY) return "anthropic-messages";
-    return null;
-  }
-  if (env.ANTHROPIC_API_KEY) return "anthropic-messages";
-  if (env.DEEPSEEK_API_KEY) return "openai-responses";
-  return null;
-}
-
 const recognizePointRoute = new Hono().post(
   "/",
   zValidator("json", recognizePointSchema),
@@ -103,8 +92,7 @@ const recognizePointRoute = new Hono().post(
       return errors.forbidden(c, "Media resource is not accessible");
     }
 
-    const visionProtocol = resolveVisionProtocol();
-    if (!visionProtocol) {
+    if (!resolveLlmProvider(env)) {
       return ok(
         c,
         recognizePointResponseSchema.parse({
@@ -130,14 +118,7 @@ const recognizePointRoute = new Hono().post(
         ? `The designer selected a box from (${(data.area.x1 * 100).toFixed(1)}%, ${(data.area.y1 * 100).toFixed(1)}%) to (${(data.area.x2 * 100).toFixed(1)}%, ${(data.area.y2 * 100).toFixed(1)}%).`
         : `The designer clicked point (${(data.x * 100).toFixed(1)}%, ${(data.y * 100).toFixed(1)}%).`;
 
-      const adapter = createAgentModelAdapter({
-        AGENT_MODEL_PROTOCOL: visionProtocol,
-        AGENT_MODEL_PROVIDER: env.AGENT_MODEL_PROVIDER,
-        ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY,
-        ANTHROPIC_BASE_URL: env.ANTHROPIC_BASE_URL,
-        ANTHROPIC_MODEL: env.ANTHROPIC_MODEL,
-        DEEPSEEK_API_KEY: env.DEEPSEEK_API_KEY,
-      });
+      const adapter = createAgentModelAdapter(env);
 
       const modelSession = adapter.createSession({
         system: [

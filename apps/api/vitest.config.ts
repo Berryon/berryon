@@ -153,7 +153,6 @@ export default defineConfig({
       DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:1/berryon_test",
       BETTER_AUTH_SECRET: "test-secret-key-at-least-32-characters-long",
       BETTER_AUTH_URL: "http://localhost:3000",
-      AGENT_MODEL_PROTOCOL: "anthropic-messages",
       ANTHROPIC_API_KEY: "test-api-key",
       NODE_ENV: "test",
     },

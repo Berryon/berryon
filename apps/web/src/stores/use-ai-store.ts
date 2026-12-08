@@ -64,7 +64,6 @@ interface AIStoreCore {
   pickTargetTableId: string | null;
   pickRefImageTarget: "storyboard" | "generation" | "composer" | null;
   onPickRefForGeneration: ((shapeId: string, src: string) => void) | null;
-  assetStyleId: string;
   // Shape id whose info panel is currently open in view-mode. When set, the
   // floating toolbar and action bar hide so the info panel owns the screen.
   infoShapeId: string | null;
@@ -76,7 +75,6 @@ interface AIStoreCore {
   // Actions
   setProjectId: (projectId: string) => void;
   setCurrentPrompt: (prompt: string) => void;
-  setAssetStyleId: (id: string) => void;
   startGenerating: (
     taskId: string,
     shapeId: string,
@@ -116,7 +114,6 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   pickTargetTableId: null,
   pickRefImageTarget: null,
   onPickRefForGeneration: null,
-  assetStyleId: "cinematic",
   infoShapeId: null,
 
   // Computed
@@ -134,7 +131,6 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
       return { projectId };
     }),
   setCurrentPrompt: (prompt: string) => set({ currentPrompt: prompt }),
-  setAssetStyleId: (id: string) => set({ assetStyleId: id }),
   startGenerating: (
     taskId: string,
     shapeId: string,
