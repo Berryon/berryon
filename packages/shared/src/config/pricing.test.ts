@@ -85,6 +85,17 @@ describe("supplier pricing transparency catalog", () => {
     }
   });
 
+  it("states the clip length of every video row so pages can quote a per-second price", () => {
+    for (const row of SUPPLIER_TRANSPARENCY_CATALOG) {
+      if (row.category === "video") {
+        expect(row.durationSeconds).toBeGreaterThan(0);
+        expect(row.spec).toContain(`${row.durationSeconds}s`);
+      } else {
+        expect(row.durationSeconds).toBeUndefined();
+      }
+    }
+  });
+
   it("explicitly discloses competitor annual advantages on heavy video models", () => {
     for (const modelName of ["Seedance 2.0", "Seedance 2.5", "MAGI-2"]) {
       const rows = SUPPLIER_TRANSPARENCY_CATALOG.filter((row) => row.modelName === modelName);

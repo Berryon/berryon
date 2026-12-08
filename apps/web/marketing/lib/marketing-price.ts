@@ -1,7 +1,6 @@
 import {
   type AIModel,
   type AspectRatio,
-  BERRYON_TOPUP_FEE_RATE,
   getDefaultGptImage2Dimensions,
   type ImageQuality,
   type ImageSize,
@@ -11,7 +10,6 @@ import {
   quoteLayerizeMicroUsd,
   quoteUpscaleMicroUsd,
   quoteVideoMicroUsd,
-  SUPPLIER_TRANSPARENCY_CATALOG,
   type VideoModel,
   type VideoResolution,
 } from "@repo/shared";
@@ -141,21 +139,3 @@ export const MARKETING_PRICES = {
   magi2Clip5s: videoRunPrice(MAGI_2_MODEL_ID, 5, "1080p"),
   magi2Clip30s: videoRunPrice(MAGI_2_MODEL_ID, 30, "1080p"),
 } as const;
-
-/**
- * How many times higher the published standard rates of Lovart and Renoise are than
- * Berryon's billed price (supplier list price plus the 5.5% top-up fee, without the
- * $0.40 per top-up), over the Nano Banana rows that have a published competitor rate.
- */
-export function nanoBananaAdvantageRange(): string {
-  const ratios: number[] = [];
-  for (const row of SUPPLIER_TRANSPARENCY_CATALOG) {
-    if (!row.modelName.startsWith("Nano Banana")) continue;
-    const billed = row.supplierListUsd * (1 + BERRYON_TOPUP_FEE_RATE);
-    for (const rate of [row.lovartStandardUsd, row.renoiseStandardUsd]) {
-      if (rate !== null) ratios.push(rate / billed);
-    }
-  }
-  if (ratios.length === 0) throw new Error("No Nano Banana competitor rates in the catalog");
-  return `${Math.min(...ratios).toFixed(1)}x–${Math.max(...ratios).toFixed(1)}x`;
-}
