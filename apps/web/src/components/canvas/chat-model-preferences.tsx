@@ -1,5 +1,6 @@
 import {
   CaretDownIcon,
+  CheckIcon,
   ImageIcon,
   LockSimpleIcon,
   SparkleIcon,
@@ -19,6 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
 import { getModelDescriptionKey } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
+import { cn } from "@/lib/utils";
 import { IMAGE_MODELS, VIDEO_MODELS } from "@/stores/ai-store-constants";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -110,7 +112,9 @@ export function ChatModelPreferences() {
               <ModelPreferenceRow
                 key={model.id}
                 model={model}
-                checked={!chatAutoModel && chatImageModels.some((item) => item.id === model.id)}
+                checked={chatAutoModel || chatImageModels.some((item) => item.id === model.id)}
+                disabled={chatAutoModel}
+                isLastChecked={chatImageModels.length <= 1}
                 planTier={planTier}
                 onCheckedChange={(checked) => setChatImageModelEnabled(model, checked, projectId)}
               />
@@ -121,7 +125,9 @@ export function ChatModelPreferences() {
               <ModelPreferenceRow
                 key={model.id}
                 model={model}
-                checked={!chatAutoModel && chatVideoModels.some((item) => item.id === model.id)}
+                checked={chatAutoModel || chatVideoModels.some((item) => item.id === model.id)}
+                disabled={chatAutoModel}
+                isLastChecked={chatVideoModels.length <= 1}
                 planTier={planTier}
                 onCheckedChange={(checked) => setChatVideoModelEnabled(model, checked, projectId)}
               />
@@ -136,11 +142,15 @@ export function ChatModelPreferences() {
 function ModelPreferenceRow({
   model,
   checked,
+  disabled,
+  isLastChecked,
   planTier,
   onCheckedChange,
 }: {
   model: ModelConfig;
   checked: boolean;
+  disabled: boolean;
+  isLastChecked: boolean;
   planTier: PlanTier;
   onCheckedChange: (checked: boolean) => void;
 }) {
@@ -175,15 +185,37 @@ function ModelPreferenceRow({
     );
   }
 
+  // With Auto on every model is available, so rows are read-only. With Auto off,
+  // the last checked model in a tab cannot be unchecked.
+  const blocked = disabled || (checked && isLastChecked);
   return (
-    <div className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 transition-colors hover:bg-accent/70">
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      aria-label={model.name}
+      aria-disabled={blocked}
+      onClick={() => {
+        if (blocked) return;
+        onCheckedChange(!checked);
+      }}
+      className={cn(
+        "flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left transition-colors",
+        disabled ? "cursor-default" : "hover:bg-accent/70",
+        !disabled && blocked && "cursor-not-allowed",
+      )}
+    >
       {content}
-      <Switch
-        checked={checked}
-        onCheckedChange={onCheckedChange}
-        aria-label={model.name}
-        className="shrink-0"
-      />
-    </div>
+      <span
+        aria-hidden
+        className={cn(
+          "flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] border",
+          checked ? "border-border bg-muted text-muted-foreground" : "border-border/70",
+          checked && !disabled && "text-foreground",
+        )}
+      >
+        {checked ? <CheckIcon className="h-3 w-3" weight="bold" /> : null}
+      </span>
+    </button>
   );
 }

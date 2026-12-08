@@ -362,24 +362,46 @@ test("useAgentStore closePanel keeps the current request running", () => {
   assert.equal(abortController.signal.aborted, false);
 });
 
-test("useAgentStore keeps Auto mutually exclusive with model preferences", () => {
+test("useAgentStore seeds one model when Auto turns off and never unchecks the last one", () => {
   resetAgentStore();
-  const secondImageModel = IMAGE_MODELS[1];
-  assert.ok(secondImageModel);
+  const [firstImageModel, secondImageModel] = IMAGE_MODELS;
+  assert.ok(firstImageModel && secondImageModel);
 
+  // Auto on: individual edits are ignored and Auto stays on.
   useAgentStore.getState().setChatImageModelEnabled(secondImageModel, true, null);
   let state = useAgentStore.getState();
+  assert.equal(state.chatAutoModel, true);
+  assert.equal(state.getChatGenerationOverrides(), undefined);
+
+  // Auto off: exactly the current model is checked.
+  state.setChatAutoModel(false, null);
+  state = useAgentStore.getState();
+  assert.equal(state.chatAutoModel, false);
+  assert.equal(state.chatImageModels.length, 1);
+  const seeded = state.chatImageModels[0];
+  assert.ok(seeded);
+
+  // The last checked model cannot be unchecked and Auto does not flip back on.
+  state.setChatImageModelEnabled(seeded, false, null);
+  state = useAgentStore.getState();
   assert.equal(state.chatAutoModel, false);
   assert.deepEqual(
     state.chatImageModels.map((model) => model.id),
-    [secondImageModel.id],
+    [seeded.id],
   );
-  assert.deepEqual(state.getChatGenerationOverrides()?.imageModelIds, [secondImageModel.id]);
 
-  state.setChatAutoModel(true, null);
+  // Checking another model allows unchecking the first.
+  const other = seeded.id === secondImageModel.id ? firstImageModel : secondImageModel;
+  state.setChatImageModelEnabled(other, true, null);
   state = useAgentStore.getState();
-  assert.equal(state.chatAutoModel, true);
-  assert.equal(state.getChatGenerationOverrides(), undefined);
+  assert.deepEqual(state.getChatGenerationOverrides()?.imageModelIds, [seeded.id, other.id]);
+  state.setChatImageModelEnabled(seeded, false, null);
+  assert.deepEqual(useAgentStore.getState().getChatGenerationOverrides()?.imageModelIds, [
+    other.id,
+  ]);
+
+  useAgentStore.getState().setChatAutoModel(true, null);
+  assert.equal(useAgentStore.getState().getChatGenerationOverrides(), undefined);
 });
 
 test("useAgentStore keeps generation task state inside the assistant message that submitted it", () => {

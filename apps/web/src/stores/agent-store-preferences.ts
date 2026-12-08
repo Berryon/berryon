@@ -112,14 +112,17 @@ export function createAgentPreferenceState(
       projectId: string | null,
     ) => {
       set((state) => {
-        const current = state.chatAutoModel ? [] : state.chatImageModels;
+        // Auto means every model is available; individual edits only apply once Auto is off.
+        if (state.chatAutoModel) return state;
+        const current = state.chatImageModels;
         const next = enabled
           ? [...current.filter((item) => item.id !== model.id), model]
           : current.filter((item) => item.id !== model.id);
+        // Keep at least one model checked; turn Auto back on with the Auto switch.
+        if (next.length === 0) return state;
         return {
           chatImageModels: next,
           chatImageModel: next[0] ?? state.chatImageModel,
-          chatAutoModel: next.length === 0,
         };
       });
       persistAgentModelPreferences(projectId, get());
@@ -130,14 +133,17 @@ export function createAgentPreferenceState(
       projectId: string | null,
     ) => {
       set((state) => {
-        const current = state.chatAutoModel ? [] : state.chatVideoModels;
+        // Auto means every model is available; individual edits only apply once Auto is off.
+        if (state.chatAutoModel) return state;
+        const current = state.chatVideoModels;
         const next = enabled
           ? [...current.filter((item) => item.id !== model.id), model]
           : current.filter((item) => item.id !== model.id);
+        // Keep at least one model checked; turn Auto back on with the Auto switch.
+        if (next.length === 0) return state;
         return {
           chatVideoModels: next,
           chatVideoModel: next[0] ?? state.chatVideoModel,
-          chatAutoModel: next.length === 0,
         };
       });
       persistAgentModelPreferences(projectId, get());
