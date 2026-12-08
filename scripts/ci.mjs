@@ -362,6 +362,8 @@ async function runStaticSlice(files, scope, workspace) {
             ]),
         ]);
       });
+    } else if (pkgPath === "apps/generation-runtime") {
+      fastTasks.push(() => runCommand(`${pkg.dir}:build`, ["--filter", pkg.name, "build"]));
     } else {
       fastTasks.push(() =>
         runCommand(`${pkg.dir}:tsc`, ["--filter", pkg.name, "exec", "tsc", "--noEmit"]),
