@@ -1,3 +1,5 @@
+import { MARKETING_BILLING } from "../../lib/format-usd";
+import { MARKETING_PRICES as PRICES } from "../../lib/marketing-price";
 import type { MarketingToolPage } from "../schemas";
 
 type ToolPageCopy = Pick<MarketingToolPage, "description" | "faqs" | "primaryKeyword" | "title"> & {
@@ -22,15 +24,15 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
           "아닙니다. 창작용 이미지 편집이며 미래 예측, 신원 확인, 법의학적 복원이 아닙니다. 얼굴, 머리, 옷, 배경이 달라질 수 있으므로 결과를 확인하세요.",
       },
       {
-        question: "로그인이나 크레딧이 필요한가요?",
+        question: "로그인이나 잔액이 필요한가요?",
         answer:
-          "필요합니다. 업로드 미리보기는 로컬에서 처리되지만 생성에는 로그인과 Berryon 크레딧이 사용됩니다. 소유하거나 편집 허가를 받은 성인 사진만 사용하세요.",
+          "필요합니다. 업로드 미리보기는 로컬에서 처리되지만 생성에는 로그인과 잔액이 사용됩니다. 소유하거나 편집 허가를 받은 성인 사진만 사용하세요.",
       },
     ],
     seo: {
       title: "AI 나이 필터 – 성인 인물 사진을 더 젊게 또는 나이 들어 보이게 | Berryon",
       description:
-        "성인 인물 사진을 올리고 원하는 나이 변화를 자유롭게 설명해 창작용 이미지를 생성하세요. 편집 가능한 프롬프트와 예시 제공. 로그인과 크레딧이 필요합니다.",
+        "성인 인물 사진을 올리고 원하는 나이 변화를 자유롭게 설명해 창작용 이미지를 생성하세요. 편집 가능한 프롬프트와 예시 제공. 로그인과 잔액이 필요합니다.",
     },
   },
   "bald-filter": {
@@ -55,9 +57,9 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
           "성인 인물 사진이면 시도할 수 있지만 결과는 다릅니다. 짧거나 가는 머리는 두피가 더 깔끔하게 나오고, 길거나 곱슬한 머리는 잔머리, 얼룩, 다른 헤어라인이 남을 수 있습니다.",
       },
       {
-        question: "로그인이나 크레딧이 필요한가요?",
+        question: "로그인이나 잔액이 필요한가요?",
         answer:
-          "필요합니다. 업로드 미리보기는 로컬에서 처리되지만 생성에는 로그인과 Berryon 크레딧이 사용됩니다. 소유하거나 편집 허가를 받은 사진만 사용하세요.",
+          "필요합니다. 업로드 미리보기는 로컬에서 처리되지만 생성에는 로그인과 잔액이 사용됩니다. 소유하거나 편집 허가를 받은 사진만 사용하세요.",
       },
       {
         question: "다른 사람의 사진을 올릴 수 있나요?",
@@ -72,7 +74,7 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
     seo: {
       title: "대머리 필터 – 내 대머리 모습 미리보기 | Berryon",
       description:
-        "성인 인물 사진을 올리고 같은 인물, 옷, 배경을 유지한 채 대머리 모습을 미리 보세요. 편집 가능한 프롬프트와 예시. 생성에는 로그인과 크레딧이 필요합니다.",
+        "성인 인물 사진을 올리고 같은 인물, 옷, 배경을 유지한 채 대머리 모습을 미리 보세요. 편집 가능한 프롬프트와 예시. 생성에는 로그인과 잔액이 필요합니다.",
     },
   },
   "ai-hair-color-changer": {
@@ -102,9 +104,9 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
           "시도할 수 있지만 결과는 달라집니다. 매우 어두운 머리를 여러 단계 밝게 하거나 강한 하이라이트 머리를 어둡게 하면 가닥 질감이 사라지고 평평해 보일 수 있습니다. 참고하기 전에 결과를 확인하세요.",
       },
       {
-        question: "계정과 크레딧이 필요한가요?",
+        question: "계정과 잔액이 필요한가요?",
         answer:
-          "필요합니다. 업로드 미리보기는 로컬에서 처리되지만 이미지 생성에는 로그인과 Berryon 크레딧이 필요합니다. 소유했거나 편집 허가를 받은 사진만 사용하세요.",
+          "필요합니다. 업로드 미리보기는 로컬에서 처리되지만 이미지 생성에는 로그인과 잔액이 필요합니다. 소유했거나 편집 허가를 받은 사진만 사용하세요.",
       },
       {
         question: "다른 사람 사진을 올려도 되나요?",
@@ -115,7 +117,7 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
     seo: {
       title: "AI 헤어 컬러 체인저 – 내 사진으로 새 머리색 시험 | Berryon",
       description:
-        "성인 인물 사진을 올리고 같은 얼굴, 헤어스타일, 옷, 배경을 유지한 채 새 머리색을 미리 봅니다. 편집 가능한 프롬프트와 실제 예시, 생성에는 크레딧이 필요합니다.",
+        "성인 인물 사진을 올리고 같은 얼굴, 헤어스타일, 옷, 배경을 유지한 채 새 머리색을 미리 봅니다. 편집 가능한 프롬프트와 실제 예시, 생성에는 잔액이 필요합니다.",
     },
   },
   "buzz-cut-filter": {
@@ -145,9 +147,9 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
           "시도할 수 있지만 긴 머리나 곱슬머리는 더 어렵습니다. 얼룩, 잔머리, 다른 헤어라인이 남을 수 있습니다. 실제로 자르기 전 참고 자료로 쓰기 전에 결과를 확인하세요.",
       },
       {
-        question: "로그인이나 크레딧이 필요한가요?",
+        question: "로그인이나 잔액이 필요한가요?",
         answer:
-          "필요합니다. 업로드 미리보기는 로컬에서 처리되지만 생성에는 로그인과 Berryon 크레딧이 사용됩니다. 소유하거나 편집 허가를 받은 사진만 사용하세요.",
+          "필요합니다. 업로드 미리보기는 로컬에서 처리되지만 생성에는 로그인과 잔액이 사용됩니다. 소유하거나 편집 허가를 받은 사진만 사용하세요.",
       },
       {
         question: "다른 사람의 사진을 올릴 수 있나요?",
@@ -158,13 +160,12 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
     seo: {
       title: "버즈컷 필터 – 내 버즈컷 모습 미리보기 | Berryon",
       description:
-        "성인 인물 사진을 올리고 같은 인물, 옷, 배경을 유지한 채 3–5mm 버즈컷을 미리 보세요. 편집 가능한 프롬프트와 예시. 생성에는 로그인과 크레딧이 필요합니다.",
+        "성인 인물 사진을 올리고 같은 인물, 옷, 배경을 유지한 채 3–5mm 버즈컷을 미리 보세요. 편집 가능한 프롬프트와 예시. 생성에는 로그인과 잔액이 필요합니다.",
     },
   },
   "ai-background-remover": {
     title: "AI 배경 제거: 머리카락, 털, 유리의 투명 PNG",
-    description:
-      "20MB 이하의 JPG, PNG, WebP 한 장을 올리세요. 머리카락, 털, 유리를 확대해서 확인한 뒤 Berryon 캔버스에서 이어서 고칩니다. 실행에는 로그인과 크레딧이 필요합니다.",
+    description: `20MB 이하의 JPG, PNG, WebP 한 장을 올리세요. 머리카락, 털, 유리를 확대해서 확인한 뒤 Berryon 캔버스에서 이어서 고칩니다. 실행에는 로그인이 필요하며 한 장에 ${PRICES.removeBackground}입니다.`,
     primaryKeyword: "AI 배경 제거",
     faqs: [
       {
@@ -173,9 +174,8 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
           "20MB 이하의 JPG, PNG, WebP 한 장입니다. 소유했거나 편집 권한이 있는 이미지를 선택하세요.",
       },
       {
-        question: "배경 제거에 로그인이나 크레딧이 필요한가요?",
-        answer:
-          "필요합니다. 파일을 고르면 로컬 미리보기만 만들고, 실행에는 로그인과 Berryon 크레딧이 필요합니다.",
+        question: "배경 제거에 로그인이나 잔액이 필요한가요?",
+        answer: `필요합니다. 파일을 고르면 로컬 미리보기만 만들고, 실행에는 로그인과 잔액이 필요하며 한 장에 ${PRICES.removeBackground}입니다.`,
       },
       {
         question: "결과는 투명 배경인가요?",
@@ -203,14 +203,12 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
     ],
     seo: {
       title: "AI 배경 제거 – 머리카락·털·유리 투명 PNG | Berryon",
-      description:
-        "머리카락, 털, 유리를 투명 PNG로 자르고 어려운 가장자리를 확인한 뒤 Berryon 캔버스에서 이어서 편집하세요. 로그인과 크레딧이 필요합니다.",
+      description: `머리카락, 털, 유리를 투명 PNG로 자르고 어려운 가장자리를 확인한 뒤 Berryon 캔버스에서 이어서 편집하세요. 로그인이 필요하며 한 장에 ${PRICES.removeBackground}입니다.`,
     },
   },
   "ai-image-upscaler": {
     title: "AI 이미지 업스케일",
-    description:
-      "사진 한 장으로 AI 이미지 업스케일을 실행합니다. 이 AI 업스케일러는 Berryon에서 이미지 고화질 복원이라고도 합니다. 픽셀만 늘리지 않고 가장자리와 질감을 추정합니다. 새 계정은 100크레딧입니다. 2배는 5크레딧부터이며, 큰 이미지는 더 듭니다.",
+    description: `사진 한 장으로 AI 이미지 업스케일을 실행합니다. 이 AI 업스케일러는 Berryon에서 이미지 고화질 복원이라고도 합니다. 픽셀만 늘리지 않고 가장자리와 질감을 추정합니다. 100만 화소 사진을 2배로 만들면 ${PRICES.upscaleOneMegapixel}이고, 큰 이미지는 더 듭니다.`,
     primaryKeyword: "AI 이미지 업스케일러",
     faqs: [
       {
@@ -220,8 +218,7 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
       },
       {
         question: "AI 업스케일러는 리사이즈와 같나요?",
-        answer:
-          "아닙니다. 브라우저 리사이즈는 픽셀 크기만 바꾸고 기기 안에 남습니다. 이 AI 업스케일러는 로그인이 필요합니다. 2배는 5크레딧부터입니다. 새 계정은 100크레딧을 한 번 받으며, 큰 이미지는 더 듭니다.",
+        answer: `아닙니다. 브라우저 리사이즈는 픽셀 크기만 바꾸고 기기 안에 남습니다. 이 AI 업스케일러는 로그인이 필요합니다. 출력 100만 화소당 ${PRICES.upscalePerMegapixel}이며, 100만 화소 사진을 2배로 만들면 ${PRICES.upscaleOneMegapixel}입니다. 큰 이미지는 더 듭니다.`,
       },
       {
         question: "키운 뒤에서 무엇을 확인하나요?",
@@ -231,8 +228,7 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
     ],
     seo: {
       title: "AI 이미지 업스케일 | AI 업스케일러 | Berryon",
-      description:
-        "Berryon의 AI 이미지 업스케일입니다. AI 이미지 업스케일러로 사진을 2배로 만든 뒤 얼굴, 글자, 질감을 확인하세요. 5크레딧부터.",
+      description: `Berryon의 AI 이미지 업스케일입니다. AI 이미지 업스케일러로 사진을 2배로 만든 뒤 얼굴, 글자, 질감을 확인하세요. 100만 화소 사진을 2배로 만들면 ${PRICES.upscaleOneMegapixel}.`,
     },
   },
   "ai-watermark-remover": {
@@ -259,15 +255,13 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
     },
   },
   "ai-logo-generator": {
-    title: "AI 로고 생성기: 무료로 체험",
-    description:
-      "무료로 체험할 수 있습니다. 새 계정은 100크레딧을 한 번 받습니다. 정사각 로고는 GPT Image 2.5에서 6크레딧, GPT Image 2에서 8크레딧입니다. 조각적인 이니셜, 유쾌한 글자, 기억에 남는 심볼을 만든 뒤 캔버스에서 이미지를 계속 다듬으세요.",
+    title: "AI 로고 생성기",
+    description: `정사각 로고는 GPT Image 2.6 Flare에서 ${PRICES.logo}, Nano Banana 2.1에서 ${PRICES.logoAlt}입니다. 조각적인 이니셜, 유쾌한 글자, 기억에 남는 심볼을 만든 뒤 캔버스에서 이미지를 계속 다듬으세요.`,
     primaryKeyword: "AI 로고 생성기",
     faqs: [
       {
-        question: "이 AI 로고 생성기는 무료인가요?",
-        answer:
-          "무료로 체험할 수 있습니다. 새 계정은 100크레딧을 한 번 받습니다. 매일 지급은 없습니다. 기본 정사각 로고는 GPT Image 2.5에서 6크레딧, GPT Image 2에서는 8크레딧입니다. 그다음은 크레딧 팩을 사용합니다.",
+        question: "이 AI 로고 생성기는 얼마인가요?",
+        answer: `기본 정사각 로고는 GPT Image 2.6 Flare에서 ${PRICES.logo}, Nano Banana 2.1에서는 ${PRICES.logoAlt}입니다. 새 계정은 가입 시 ${MARKETING_BILLING.signupBalance} 잔액을 받습니다.`,
       },
       {
         question: "이 페이지에서 로고를 바로 만들 수 있나요?",
@@ -281,9 +275,8 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
       },
     ],
     seo: {
-      title: "AI 로고 생성기: 무료로 체험 | Berryon",
-      description:
-        "AI 로고 생성기는 무료로 체험할 수 있습니다. 새 계정은 100크레딧. 정사각 로고는 GPT Image 2.5에서 6, GPT Image 2에서 8크레딧입니다.",
+      title: "AI 로고 생성기 | Berryon",
+      description: `AI 로고 생성기. 정사각 로고는 GPT Image 2.6 Flare에서 ${PRICES.logo}, Nano Banana 2.1에서 ${PRICES.logoAlt}입니다.`,
     },
   },
   "ai-character-sheet-generator": {
@@ -304,8 +297,7 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
       },
       {
         question: "Berryon에서 캐릭터 시트 만들기는 어떻게 하나요?",
-        answer:
-          "쓸 수 있는 캐릭터가 잘 보이는 이미지를 올리고 로그인한 뒤 생성합니다. 다각도 방향은 이미 정해져 있어 프롬프트를 쓰지 않습니다. 시트 한 장은 8크레딧입니다. 새 계정은 100크레딧을 받으며, 그 한 장에 충분합니다.",
+        answer: `쓸 수 있는 캐릭터가 잘 보이는 이미지를 올리고 로그인한 뒤 생성합니다. 다각도 방향은 이미 정해져 있어 프롬프트를 쓰지 않습니다. 시트 한 장은 ${PRICES.characterSheet}입니다. 새 계정은 가입 시 ${MARKETING_BILLING.signupBalance} 잔액을 받습니다.`,
       },
       {
         question: "각 뷰에서 캐릭터를 어떻게 맞추나요?",
@@ -315,8 +307,7 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
     ],
     seo: {
       title: "AI 캐릭터 시트 생성기 · 캐릭터 턴어라운드 | Berryon",
-      description:
-        "캐릭터를 올려 다각도 캐릭터 턴어라운드와 레퍼런스 시트를 만드세요. 정면, 측면, 후면, 표정, 팔레트. 새 계정은 무료 크레딧 100개로 이 페이지의 시트를 만들 수 있습니다.",
+      description: `캐릭터를 올려 다각도 캐릭터 턴어라운드와 레퍼런스 시트를 만드세요. 정면, 측면, 후면, 표정, 팔레트. 시트 한 장은 ${PRICES.characterSheet}입니다.`,
     },
   },
   "photo-to-cartoon": {
@@ -712,7 +703,7 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
       {
         question: "내 사진을 사용할 수 있나요?",
         answer:
-          "네. 소유했거나 편집 권한이 있는 이미지만 사용하세요. 생성에는 로그인과 Berryon 크레딧이 필요합니다.",
+          "네. 소유했거나 편집 권한이 있는 이미지만 사용하세요. 생성에는 로그인과 잔액이 필요합니다.",
       },
     ],
     seo: {
@@ -738,9 +729,9 @@ export const koToolPageCopy: Record<string, ToolPageCopy> = {
           "네. 기본 지시로 깔끔한 스튜디오 컷을 만들고, 프롬프트에서 트래버틴 스톤이나 자연광 배경만 바꾸면 같은 상품으로 연출 컷까지 제작할 수 있습니다.",
       },
       {
-        question: "로그인과 크레딧이 필요한가요?",
+        question: "로그인과 잔액이 필요한가요?",
         answer:
-          "사진 업로드는 로컬 미리보기가 무료입니다. AI 생성에는 로그인과 Berryon 크레딧이 필요하며 실행 전 예상 크레딧이 표시됩니다.",
+          "사진 업로드는 로컬 미리보기가 무료입니다. AI 생성에는 로그인과 잔액이 필요하며 실행 전 비용이 표시됩니다.",
       },
     ],
     seo: {

@@ -4,7 +4,7 @@ import {
   type VideoModel,
   type VideoResolution,
 } from "@repo/shared";
-import { toLegacyCreditUnits } from "../lib/legacy-credit-units";
+import { formatQuoteUsd } from "../lib/format-usd";
 import { grokImagineVideoProof } from "./grok-imagine-video";
 import { seedanceComparisons } from "./seedance-comparison";
 
@@ -334,9 +334,9 @@ export function videoIntentDefaultClip(page: VideoIntentPage): VideoIntentClip {
   return clip;
 }
 
-export function videoIntentSampleQuote(page: VideoIntentPage): number {
+export function videoIntentSampleQuote(page: VideoIntentPage): string {
   const clip = videoIntentDefaultClip(page);
-  return toLegacyCreditUnits(
+  return formatQuoteUsd(
     quoteVideoMicroUsd({
       modelId: clip.modelId,
       duration: clip.duration,
@@ -345,10 +345,10 @@ export function videoIntentSampleQuote(page: VideoIntentPage): number {
   );
 }
 
-export function videoIntentOpeningQuote(page: VideoIntentPage): number {
+export function videoIntentOpeningQuote(page: VideoIntentPage): string {
   const opening = page.formDefault;
   if (!opening) return videoIntentSampleQuote(page);
-  return toLegacyCreditUnits(
+  return formatQuoteUsd(
     quoteVideoMicroUsd({
       modelId: opening.modelId,
       duration: opening.duration,

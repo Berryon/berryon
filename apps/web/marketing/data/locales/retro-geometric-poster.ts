@@ -84,7 +84,7 @@ export const retroPosterCopy = {
       ],
       [
         "Generate your poster",
-        "Sign in and review the credit estimate. The preset returns one portrait illustration with its title and swatches already set.",
+        "Sign in and check the price. The preset returns one portrait illustration with its title and swatches already set.",
       ],
       [
         "Review the print details",
@@ -203,7 +203,7 @@ export const retroPosterCopy = {
       ],
       [
         "生成竖版海报",
-        "登录后查看积分预估，再点击生成。预设会直接输出一张竖版插画，标题和色样已经排好。",
+        "登录后查看价格，再点击生成。预设会直接输出一张竖版插画，标题和色样已经排好。",
       ],
       ["查看印刷细节", "读一遍两行英文标题，把五个色样和原照比一下，然后下载完整海报。"],
     ],
@@ -319,7 +319,7 @@ export const retroPosterCopy = {
       ],
       [
         "ポスターを生成する",
-        "ログイン後に必要なクレジットを確認して生成します。見出しと色見本を組んだ縦型イラストが一枚出力されます。",
+        "ログイン後に料金を確認して生成します。見出しと色見本を組んだ縦型イラストが一枚出力されます。",
       ],
       [
         "仕上がりを確認する",
@@ -438,7 +438,7 @@ export const retroPosterCopy = {
       ],
       [
         "포스터 생성하기",
-        "로그인한 뒤 예상 크레딧을 확인하고 생성하세요. 제목과 색 견본이 배치된 세로 일러스트 한 장이 나옵니다.",
+        "로그인한 뒤 가격을 확인하고 생성하세요. 제목과 색 견본이 배치된 세로 일러스트 한 장이 나옵니다.",
       ],
       [
         "인쇄 디테일 살펴보기",

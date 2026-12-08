@@ -1,4 +1,5 @@
 import type { MarketingLocale } from "../../lib/i18n";
+import { MARKETING_PRICES as PRICES } from "../../lib/marketing-price";
 import type { Seedream5ProShowcaseId } from "../seedream-5-pro-assets";
 
 type GalleryItem = {
@@ -135,8 +136,7 @@ const en: Seedream5ProPageCopy = {
   tryTitle: "Try one image",
   tryBody:
     "Describe a subject and pick a look. Upload a marked photo on the canvas when the change has to land in a specific place.",
-  tryBoundary:
-    "This tryout uses the registered ratios and 1K or 2K, one image per run. Sign in to generate. Each run uses credits.",
+  tryBoundary: `This tryout uses the registered ratios and 1K or 2K, one image per run. Sign in to generate. An image costs ${PRICES.seedream5Pro1K} at 1K and ${PRICES.seedream5Pro2K} at 2K.`,
   faqTitle: "Questions the pictures do not answer",
   sourcesEyebrow: "SOURCE",
   sourcesTitle: "Read the capability list at the source.",
@@ -227,8 +227,7 @@ const zh: Seedream5ProPageCopy = {
   tryEyebrow: "在本页",
   tryTitle: "试一张",
   tryBody: "写下主体，选一个样子。改动必须落在特定位置时，把标好的照片上传到画布。",
-  tryBoundary:
-    "本页试玩使用已登记的画幅，以及 1K 或 2K，每次一张。生成需要登录。每次生成消耗积分。",
+  tryBoundary: `本页试玩使用已登记的画幅，以及 1K 或 2K，每次一张。生成需要登录。1K 每张 ${PRICES.seedream5Pro1K}，2K 每张 ${PRICES.seedream5Pro2K}。`,
   faqTitle: "图里看不出来的几件事",
   sourcesEyebrow: "出处",
   sourcesTitle: "能力名单以官方页面为准。",
@@ -321,8 +320,7 @@ const ja: Seedream5ProPageCopy = {
   tryTitle: "1枚試す",
   tryBody:
     "題材を書いて見た目を選ぶ。変更を特定の位置に置くときは、印を付けた写真をキャンバスに上げます。",
-  tryBoundary:
-    "この試用は登録済みの比率と 1K または 2K、1回につき1枚です。生成にはサインインが必要です。1回ごとにクレジットを使います。",
+  tryBoundary: `この試用は登録済みの比率と 1K または 2K、1回につき1枚です。生成にはサインインが必要です。1K は 1 枚 ${PRICES.seedream5Pro1K}、2K は ${PRICES.seedream5Pro2K} です。`,
   faqTitle: "絵だけでは分からないこと",
   sourcesEyebrow: "出典",
   sourcesTitle: "能力の一覧は公式ページで。",
@@ -416,8 +414,7 @@ const ko: Seedream5ProPageCopy = {
   tryTitle: "한 장 시험",
   tryBody:
     "주제를 적고 모습을 고릅니다. 특정 위치에 변화를 넣으려면 표시한 사진을 캔버스에 올립니다.",
-  tryBoundary:
-    "이 체험은 등록된 화면 비율과 1K 또는 2K, 요청당 한 장입니다. 생성하려면 로그인해야 합니다. 실행마다 크레딧을 씁니다.",
+  tryBoundary: `이 체험은 등록된 화면 비율과 1K 또는 2K, 요청당 한 장입니다. 생성하려면 로그인해야 합니다. 1K는 한 장에 ${PRICES.seedream5Pro1K}, 2K는 ${PRICES.seedream5Pro2K}입니다.`,
   faqTitle: "그림만으로는 알 수 없는 것",
   sourcesEyebrow: "출처",
   sourcesTitle: "능력 목록은 공식 페이지에서.",

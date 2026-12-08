@@ -19,12 +19,11 @@ type Copy = {
   primaryCta: string;
   secondaryCta: string;
   canvasCta: string;
-  plansCta: string;
   videoTitle: string;
   videoBody: string;
   stillTitle: string;
   stillBody: string;
-  creditsNote: string;
+  billingNote: string;
   stepsTitle: string;
   steps: Array<{ title: string; body: string }>;
   tables: ComparisonTable[];
@@ -38,11 +37,11 @@ type Copy = {
 const en: Copy = {
   title: "AI Chinese Megastructure Video: Fly Through 中式巨构 | Berryon",
   description:
-    "Make 5–15s AI video of Chinese megastructures on Seedance or Kling: cliff-palace flybys, temple-city crane-ups, jade-bridge glides. Sign-in and credits.",
+    "Make 5–15s AI video of Chinese megastructures on Seedance or Kling: cliff-palace flybys, temple-city crane-ups, jade-bridge glides. Sign-in and a balance.",
   h1: "AI Chinese megastructure video: fly through 中式巨构",
   eyebrow: "AI video · 中式巨构 fly-through · canvas",
-  lede: "Berryon makes short AI video of Chinese megastructures: flybys over cliff palaces, crane-ups through mountain temple cities, and glides across jade bridges. Sign in on the canvas and spend credits on Seedance 2.5 or Kling 3.0, using a Seedream still as the first frame.",
-  facts: "Video via Seedance / Kling · Stills via Seedream · Sign-in + credits",
+  lede: "Berryon makes short AI video of Chinese megastructures: flybys over cliff palaces, crane-ups through mountain temple cities, and glides across jade bridges. Sign in on the canvas and run Seedance 2.5 or Kling 3.0, using a Seedream still as the first frame.",
+  facts: "Video via Seedance / Kling · Stills via Seedream · Sign-in + balance",
   galleryTitle: "Which frames can open a Chinese megastructure video?",
   galleryNote:
     "Same Seedream 中式巨构 proofs as /megastructure. Reuse them as poster frames until video demos publish.",
@@ -57,15 +56,14 @@ const en: Copy = {
   primaryCta: "Open canvas for AI video",
   secondaryCta: "Seedance 2.5 video",
   canvasCta: "Berryon canvas",
-  plansCta: "Credits & plans",
   videoTitle: "Which models render the fly-through?",
   videoBody:
-    "Seedance 2.5 and Kling 3.0 run on the Berryon canvas. Sign in and spend credits. Name one camera move and keep the clip to 5–15 seconds.",
+    "Seedance 2.5 and Kling 3.0 run on the Berryon canvas. Sign in and run them. Name one camera move and keep the clip to 5–15 seconds.",
   stillTitle: "Where do you get the poster still?",
   stillBody:
     "Use the six Seedream frames on /megastructure, or generate a matching frame on the canvas before you animate.",
-  creditsNote:
-    "Generation needs a Berryon account and enough credits. Credits are reserved on submit and released if a run fails. Each render costs credits.",
+  billingNote:
+    "Generation needs a Berryon account and enough balance. The price is reserved on submit and returned if a run fails. Each render is charged at the supplier list price.",
   stepsTitle: "How do you ship a 5–15 second clip?",
   steps: [
     {
@@ -105,14 +103,14 @@ const en: Copy = {
   faqs: [
     [
       "How do I generate the video?",
-      "Open the Berryon canvas, sign in, and run Seedance 2.5 or Kling 3.0. Credits reserve on submit.",
+      "Open the Berryon canvas, sign in, and run Seedance 2.5 or Kling 3.0. The price is reserved on submit.",
     ],
     [
       "How is this page different from the stills page?",
       "/megastructure leads with the still. This page leads with the camera move, the duration, and the video model.",
     ],
     ["How long should the clip be?", "5–15 seconds, with one move: flyby, crane-up, or glide."],
-    ["What if the run fails?", "Berryon releases the reserved credits."],
+    ["What if the run fails?", "Berryon returns the reserved amount."],
   ],
   relatedTitle: "Related",
   related: [
@@ -129,11 +127,11 @@ const en: Copy = {
 const zh: Copy = {
   title: "中式巨构 AI 视频生成：飞掠飞檐楼阁与山水庙城 | Berryon",
   description:
-    "Berryon 生成 5–15 秒中式巨构 AI 视频：悬崖宫殿飞掠、山水庙城升起、云中玉桥滑行。画布上跑 Seedance 或 Kling，需登录与积分。",
+    "Berryon 生成 5–15 秒中式巨构 AI 视频：悬崖宫殿飞掠、山水庙城升起、云中玉桥滑行。画布上跑 Seedance 或 Kling，需要登录。",
   h1: "中式巨构 AI 视频：飞掠飞檐楼阁与山水庙城",
   eyebrow: "AI 视频 · 中式巨构飞掠 · 画布",
-  lede: "Berryon 用来做中式巨构短视频：悬崖宫殿飞掠、山水庙城升起、云中玉桥滑行。打开画布并登录，用积分跑 Seedance 2.5 或 Kling 3.0。需要画面一致时，用 Seedream 静帧当首帧。",
-  facts: "视频 Seedance / Kling · 静帧 Seedream · 登录 + 积分",
+  lede: "Berryon 用来做中式巨构短视频：悬崖宫殿飞掠、山水庙城升起、云中玉桥滑行。打开画布并登录，跑 Seedance 2.5 或 Kling 3.0。需要画面一致时，用 Seedream 静帧当首帧。",
+  facts: "视频 Seedance / Kling · 静帧 Seedream · 登录 + 余额",
   galleryTitle: "哪些静帧可以开一条中式巨构视频？",
   galleryNote: "与 /megastructure 共用 Seedream 中式巨构样张，视频样片发布前可作封面帧。",
   captions: {
@@ -147,14 +145,13 @@ const zh: Copy = {
   primaryCta: "打开画布做 AI 视频",
   secondaryCta: "Seedance 2.5 视频",
   canvasCta: "Berryon 画布",
-  plansCta: "积分与套餐",
   videoTitle: "飞掠视频用哪些模型？",
   videoBody:
-    "Berryon 画布上跑 Seedance 2.5 与 Kling 3.0。登录后扣积分。只写一个机位，时长控制在 5–15 秒。",
+    "Berryon 画布上跑 Seedance 2.5 与 Kling 3.0。登录后运行。只写一个机位，时长控制在 5–15 秒。",
   stillTitle: "封面静帧去哪取？",
   stillBody: "用 /megastructure 上的六张 Seedream 中式巨构静帧，或在画布先生成匹配帧再动画。",
-  creditsNote:
-    "生成需要 Berryon 账号和足够积分。提交时预扣，失败会退回。本页不会假装无限免费出片。",
+  billingNote:
+    "生成需要 Berryon 账号和足够的余额。提交时预留价格，失败会退回；每次生成按供应商公开标价计费。",
   stepsTitle: "怎样交出一条 5–15 秒短片？",
   steps: [
     {
@@ -192,10 +189,10 @@ const zh: Copy = {
   ],
   faqTitle: "生成前还要核对什么？",
   faqs: [
-    ["视频怎么生成？", "打开 Berryon 画布，登录后跑 Seedance 2.5 或 Kling 3.0。提交时预扣积分。"],
+    ["视频怎么生成？", "打开 Berryon 画布，登录后跑 Seedance 2.5 或 Kling 3.0。提交时预留价格。"],
     ["和静帧页有何不同？", "/megastructure 以静帧开头。本页以机位、时长和视频模型开头。"],
     ["短片做多长？", "5–15 秒，只保留一个运动：飞掠、升起或滑行。"],
-    ["运行失败会怎样？", "Berryon 会退回预扣的积分。"],
+    ["运行失败会怎样？", "Berryon 会退回预留的金额。"],
   ],
   relatedTitle: "相关",
   related: [
@@ -213,11 +210,11 @@ const ja: Copy = {
   ...en,
   title: "中華風メガストラクチャー AI動画：中式巨构フライスルー | Berryon",
   description:
-    "Berryon で中式巨构の 5–15 秒 AI 動画を生成。崖の宮殿のフライバイ、山岳寺院のクレーン、玉橋の滑走。Seedance / Kling。サインインとクレジットが必要です。",
+    "Berryon で中式巨构の 5–15 秒 AI 動画を生成。崖の宮殿のフライバイ、山岳寺院のクレーン、玉橋の滑走。Seedance / Kling。サインインと残高が必要です。",
   h1: "中華風メガストラクチャーAI動画：中式巨构を飛び抜ける",
   eyebrow: "AI動画 · 中式巨构フライスルー · キャンバス",
-  lede: "Berryon は中式巨构の短い AI 動画を作ります。崖の宮殿のフライバイ、山岳寺院都市のクレーンアップ、玉橋の滑走。キャンバスでサインインし、Seedance 2.5 または Kling 3.0 にクレジットを使います。絵を揃えるなら Seedream の静止画を先頭フレームに。",
-  facts: "動画 Seedance / Kling · 静止画 Seedream · サインイン + クレジット",
+  lede: "Berryon は中式巨构の短い AI 動画を作ります。崖の宮殿のフライバイ、山岳寺院都市のクレーンアップ、玉橋の滑走。キャンバスでサインインし、Seedance 2.5 または Kling 3.0 を実行します。絵を揃えるなら Seedream の静止画を先頭フレームに。",
+  facts: "動画 Seedance / Kling · 静止画 Seedream · サインイン + 残高",
   galleryTitle: "どのフレームから中式巨构の動画を始めますか？",
   galleryNote: "/megastructure と同じ Seedream 中式巨构証明をポスターに再利用。",
   captions: {
@@ -231,13 +228,13 @@ const ja: Copy = {
   primaryCta: "キャンバスでAI動画",
   secondaryCta: "Seedance 2.5 動画",
   canvasCta: "Berryonキャンバス",
-  plansCta: "クレジットとプラン",
   videoTitle: "フライスルーはどのモデルですか？",
   videoBody:
-    "Berryon キャンバスで Seedance 2.5 と Kling 3.0 を実行します。サインインしてクレジットを使い、動きは一つ、長さは 5–15 秒。",
+    "Berryon キャンバスで Seedance 2.5 と Kling 3.0 を実行します。サインインして実行し、動きは一つ、長さは 5–15 秒。",
   stillTitle: "ポスター静止画はどこで取りますか？",
   stillBody: "/megastructure の6点を使うか、動画化する前にキャンバスで合うフレームを生成します。",
-  creditsNote: "生成にはアカウントと十分なクレジットが必要です。失敗時は予約クレジットが戻ります。",
+  billingNote:
+    "生成にはアカウントと十分な残高が必要です。送信時に料金を予約し、失敗すると戻ります。料金は提供元の公開価格です。",
   stepsTitle: "5–15秒のクリップはどう出しますか？",
   steps: [
     {
@@ -277,14 +274,14 @@ const ja: Copy = {
   faqs: [
     [
       "動画はどう生成しますか？",
-      "Berryon キャンバスを開き、サインインして Seedance 2.5 または Kling 3.0 を実行します。送信時にクレジットを予約します。",
+      "Berryon キャンバスを開き、サインインして Seedance 2.5 または Kling 3.0 を実行します。送信時に料金を予約します。",
     ],
     [
       "静止画ページとの違いは？",
       "/megastructure は静止画から始まります。このページはカメラワーク、長さ、動画モデルから始まります。",
     ],
     ["長さは？", "5–15秒。動きはフライバイ、クレーン、グライドのいずれか一つ。"],
-    ["失敗したら？", "予約したクレジットは戻ります。"],
+    ["失敗したら？", "予約した金額は戻ります。"],
   ],
   relatedTitle: "関連",
   deferredVideo:
@@ -295,11 +292,11 @@ const ko: Copy = {
   ...en,
   title: "중국풍 메가스트럭처 AI 영상: 중식거구 플라이스루 | Berryon",
   description:
-    "Berryon에서 중식거구 5–15초 AI 영상을 생성합니다. 절벽 궁전 플라이바이, 사원 도시 크레인업, 옥교 활공. Seedance / Kling. 로그인과 크레딧이 필요합니다.",
+    "Berryon에서 중식거구 5–15초 AI 영상을 생성합니다. 절벽 궁전 플라이바이, 사원 도시 크레인업, 옥교 활공. Seedance / Kling. 로그인과 잔액이 필요합니다.",
   h1: "중국풍 메가스트럭처 AI 영상: 중식거구를 날아다니기",
   eyebrow: "AI 영상 · 중식거구 플라이스루 · 캔버스",
-  lede: "Berryon은 중식거구 짧은 AI 영상을 만듭니다. 절벽 궁전 플라이바이, 산악 사원 도시 크레인업, 옥교 활공. 캔버스에 로그인해 Seedance 2.5 또는 Kling 3.0에 크레딧을 쓰세요. 화면을 맞추려면 Seedream 스틸을 첫 프레임으로 씁니다.",
-  facts: "영상 Seedance / Kling · 스틸 Seedream · 로그인 + 크레딧",
+  lede: "Berryon은 중식거구 짧은 AI 영상을 만듭니다. 절벽 궁전 플라이바이, 산악 사원 도시 크레인업, 옥교 활공. 캔버스에 로그인해 Seedance 2.5 또는 Kling 3.0을 실행하세요. 화면을 맞추려면 Seedream 스틸을 첫 프레임으로 씁니다.",
+  facts: "영상 Seedance / Kling · 스틸 Seedream · 로그인 + 잔액",
   galleryTitle: "어떤 프레임으로 중식거구 영상을 시작하나요?",
   galleryNote: "/megastructure와 같은 Seedream 중식거구 증명을 포스터로 재사용합니다.",
   captions: {
@@ -313,13 +310,13 @@ const ko: Copy = {
   primaryCta: "캔버스에서 AI 영상",
   secondaryCta: "Seedance 2.5 영상",
   canvasCta: "Berryon 캔버스",
-  plansCta: "크레딧과 플랜",
   videoTitle: "플라이스루는 어떤 모델인가요?",
   videoBody:
-    "Berryon 캔버스에서 Seedance 2.5와 Kling 3.0을 실행합니다. 로그인 후 크레딧을 쓰고, 움직임은 하나, 길이는 5–15초로 둡니다.",
+    "Berryon 캔버스에서 Seedance 2.5와 Kling 3.0을 실행합니다. 로그인 후 실행하고, 움직임은 하나, 길이는 5–15초로 둡니다.",
   stillTitle: "포스터 스틸은 어디서 가져오나요?",
   stillBody: "/megastructure의 6장을 쓰거나, 움직이기 전에 캔버스에서 맞는 프레임을 생성합니다.",
-  creditsNote: "생성에는 계정과 충분한 크레딧이 필요합니다. 실패 시 예약 크레딧이 반환됩니다.",
+  billingNote:
+    "생성에는 계정과 충분한 잔액이 필요합니다. 제출 때 가격을 예약하고 실패하면 돌려줍니다. 가격은 공급사의 공개 가격입니다.",
   stepsTitle: "5–15초 클립은 어떻게 내나요?",
   steps: [
     {
@@ -359,14 +356,14 @@ const ko: Copy = {
   faqs: [
     [
       "영상은 어떻게 생성하나요?",
-      "Berryon 캔버스를 열고 로그인한 뒤 Seedance 2.5 또는 Kling 3.0을 실행합니다. 제출 때 크레딧이 예약됩니다.",
+      "Berryon 캔버스를 열고 로그인한 뒤 Seedance 2.5 또는 Kling 3.0을 실행합니다. 제출 때 가격이 예약됩니다.",
     ],
     [
       "스틸 페이지와 차이는?",
       "/megastructure는 스틸로 시작합니다. 이 페이지는 카메라 움직임, 길이, 영상 모델로 시작합니다.",
     ],
     ["길이는?", "5–15초. 움직임은 플라이바이, 크레인업, 활공 중 하나."],
-    ["실패하면?", "예약한 크레딧이 돌아옵니다."],
+    ["실패하면?", "예약한 금액이 돌아옵니다."],
   ],
   relatedTitle: "관련",
   deferredVideo:

@@ -1,7 +1,8 @@
 import { ArrowRightIcon } from "@phosphor-icons/react";
 import type { MarketingPrompt, PromptCategory } from "../../data/schemas";
+import { formatQuoteUsd } from "../../lib/format-usd";
 import { DEFAULT_LOCALE, getLocalizedPath, type MarketingLocale } from "../../lib/i18n";
-import { estimateMarketingToolCredits } from "../../lib/marketing-tools-api";
+import { estimateMarketingToolMicroUsd } from "../../lib/marketing-tools-api";
 import { getMarketingModelName, getMarketingModelRoute } from "./marketing-model-routing";
 
 type RunSettingsCopy = {
@@ -10,8 +11,7 @@ type RunSettingsCopy = {
   canvasDepthBody: string;
   categoryFit: Record<PromptCategory, string>;
   compatible: string;
-  creditsEstimate: string;
-  creditsSuffix: string;
+  costEstimate: string;
   currentRun: string;
   currentRunValue: string;
   eyebrow: string;
@@ -45,7 +45,7 @@ export function MarketingToolRunSettings({
   const aspectRatio = getStringParam(prompt.suggestedParams.aspectRatio) ?? prompt.aspectRatio;
   const outputCount = getNumberParam(prompt.suggestedParams.outputs) ?? 1;
   const primaryCategory = prompt.category[0];
-  const estimatedCredits = estimateMarketingToolCredits(prompt, { referenceImageCount });
+  const estimatedMicroUsd = estimateMarketingToolMicroUsd(prompt, { referenceImageCount });
   const compatibleModels = prompt.compatibleModels
     .filter((modelId) => modelId !== prompt.recommendedModel)
     .map(getMarketingModelName);
@@ -65,9 +65,9 @@ export function MarketingToolRunSettings({
         <span className="rounded-full bg-background/70 px-3 py-2 text-muted-foreground">
           {outputCount} {copy.variants}
         </span>
-        {estimatedCredits === null ? null : (
+        {estimatedMicroUsd === null ? null : (
           <span className="rounded-full bg-background/70 px-3 py-2 text-muted-foreground">
-            {estimatedCredits} {copy.creditsSuffix}
+            {formatQuoteUsd(estimatedMicroUsd)}
           </span>
         )}
         {modelHref ? (
@@ -111,12 +111,10 @@ export function MarketingToolRunSettings({
           <dt className="text-muted-foreground text-xs">{copy.currentRun}</dt>
           <dd className="mt-1 font-medium text-sm">{copy.currentRunValue}</dd>
         </div>
-        {estimatedCredits === null ? null : (
+        {estimatedMicroUsd === null ? null : (
           <div>
-            <dt className="text-muted-foreground text-xs">{copy.creditsEstimate}</dt>
-            <dd className="mt-1 font-medium text-sm">
-              {estimatedCredits} {copy.creditsSuffix}
-            </dd>
+            <dt className="text-muted-foreground text-xs">{copy.costEstimate}</dt>
+            <dd className="mt-1 font-medium text-sm">{formatQuoteUsd(estimatedMicroUsd)}</dd>
           </div>
         )}
       </dl>

@@ -29,9 +29,9 @@ import { componentCopy } from "../../data/locales/components";
 import { futureArtRunnerCopy } from "../../data/locales/future-art";
 import { thumbnailCopy } from "../../data/locales/thumbnail";
 import { retroPosterSlug } from "../../data/retro-geometric-poster";
+import { formatQuoteUsd } from "../../lib/format-usd";
 import { DEFAULT_LOCALE, getLocalizedPath, type MarketingLocale } from "../../lib/i18n";
 import { buildLaunchIntentUrl } from "../../lib/launch-intent";
-import { toLegacyCreditUnits } from "../../lib/legacy-credit-units";
 import { trackFirstCreationEvent } from "../../lib/marketing-analytics";
 import {
   ACTIVE_TASK_STATUSES,
@@ -118,8 +118,6 @@ export function MarketingToolRunner({
     "gpt-image-2.6-flare",
     thumbnailRatio,
   );
-  const thumbnailCredits =
-    thumbnailMicroUsd === null ? null : toLegacyCreditUnits(thumbnailMicroUsd);
   const [logoModel, setLogoModel] = useState<AIModel>(LOGO_MODELS[0]);
   const isAutomaticWatermarkTool = page.slug === "ai-watermark-remover";
   const isFixedStyleTool = isFixedStyleMarketingTool(page.slug);
@@ -217,7 +215,7 @@ export function MarketingToolRunner({
   const activeTaskId = task && !TERMINAL_TASK_STATUSES.has(task.status) ? task.id : signedOutTaskId;
   const needsReferenceImage = page.requiresReferenceImage;
   const draftReady =
-    (!isThumbnail || (prompt.trim().length <= 1000 && thumbnailCredits !== null)) &&
+    (!isThumbnail || (prompt.trim().length <= 1000 && thumbnailMicroUsd !== null)) &&
     (isInternalPromptTool || prompt.trim().length > 0 || hasFutureArtReference) &&
     (!isBackgroundChanger || isBackgroundDirection(prompt)) &&
     (!isFutureArt || prompt.trim().length <= 6000) &&
@@ -704,16 +702,16 @@ export function MarketingToolRunner({
           isThumbnail ? (
             <div className="max-w-xl text-sm">
               <p className="font-medium">
-                {thumbnailCredits === null
+                {thumbnailMicroUsd === null
                   ? thumbnailCopy[locale].costUnavailable
-                  : `${thumbnailCopy[locale].cost} ${thumbnailCredits}`}
+                  : `${thumbnailCopy[locale].cost} ${formatQuoteUsd(thumbnailMicroUsd)}`}
               </p>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
                 {thumbnailCopy[locale].paymentNote}
               </p>
               <a
                 className="mt-2 inline-block text-xs underline underline-offset-4"
-                href={`${getLocalizedPath("/pricing", locale)}?tab=credits`}
+                href={`${getLocalizedPath("/pricing", locale)}`}
               >
                 {accountCopy[locale].addBalance}
               </a>

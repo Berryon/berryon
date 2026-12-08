@@ -1,3 +1,5 @@
+import { MARKETING_BILLING } from "../../lib/format-usd";
+import { MARKETING_PRICES as PRICES } from "../../lib/marketing-price";
 import type { MarketingToolPage } from "../schemas";
 
 type ToolPageCopy = Pick<MarketingToolPage, "description" | "faqs" | "primaryKeyword" | "title"> & {
@@ -22,15 +24,15 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
           "不能。这是创意图片编辑，不是真实预测、身份验证或法医复原。五官、发型、衣服和背景可能产生偏差，需要人工检查。",
       },
       {
-        question: "生成需要登录或积分吗？",
+        question: "生成需要登录或余额吗？",
         answer:
-          "需要。上传预览只在本地完成，生成年龄变化图片则需要登录并消耗 Berryon 积分。请仅使用自己拥有或获准编辑的成年人肖像。",
+          "需要。上传预览只在本地完成，生成年龄变化图片则需要登录并使用账户余额。请仅使用自己拥有或获准编辑的成年人肖像。",
       },
     ],
     seo: {
       title: "AI 年龄滤镜 – 成人肖像变年轻或变老 | Berryon",
       description:
-        "上传成年人肖像，自由描述年轻或年长效果，生成创意年龄变化图片。提供可编辑提示词和可视示例；生成需要登录和积分。",
+        "上传成年人肖像，自由描述年轻或年长效果，生成创意年龄变化图片。提供可编辑提示词和可视示例；生成需要登录和余额。",
     },
   },
   "bald-filter": {
@@ -55,9 +57,9 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
           "任何成年人肖像都可以尝试，但效果会不同。短发或细软发通常更干净；长发或卷发可能留下发茬、斑块或不同的发际线。",
       },
       {
-        question: "生成需要登录或积分吗？",
+        question: "生成需要登录或余额吗？",
         answer:
-          "需要。上传预览只在本地完成，生成编辑图需要登录并消耗 Berryon 积分。请只使用自己拥有或获准编辑的照片。",
+          "需要。上传预览只在本地完成，生成编辑图需要登录并使用账户余额。请只使用自己拥有或获准编辑的照片。",
       },
       {
         question: "可以上传别人的照片吗？",
@@ -72,7 +74,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     seo: {
       title: "光头滤镜 – 预览自己光头的样子 | Berryon",
       description:
-        "在线 AI 光头滤镜：上传成年人肖像即可预览光头造型，尽量保留原本五官、服装、构图与背景。提供真实前后示例与可编辑提示词，生成需登录与积分。",
+        "在线 AI 光头滤镜：上传成年人肖像即可预览光头造型，尽量保留原本五官、服装、构图与背景。提供真实前后示例与可编辑提示词，生成需要登录并有余额。",
     },
   },
   "ai-hair-color-changer": {
@@ -102,9 +104,9 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
           "可以尝试，但效果会有差异。很深的头发染浅好几个色阶，或重度挑染染深，可能丢失发丝细节或显得偏平。作为参考前请先检查结果。",
       },
       {
-        question: "需要账号和算力吗？",
+        question: "需要账号和余额吗？",
         answer:
-          "需要。上传预览是本地行为，但生成图片需要登录并使用 Berryon 算力。请只使用你拥有或获准编辑的照片。",
+          "需要。上传预览是本地行为，但生成图片需要登录并使用账户余额。请只使用你拥有或获准编辑的照片。",
       },
       {
         question: "可以上传别人的照片吗？",
@@ -115,7 +117,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     seo: {
       title: "AI 换发色：用自己的照片试新发色 | Berryon",
       description:
-        "上传成年人肖像照片，在线预览不同新发色，同时保留同一张脸、发型、服装与背景。支持编辑提示词，含真实前后示例，生成需消耗积分。",
+        "上传成年人肖像照片，在线预览不同新发色，同时保留同一张脸、发型、服装与背景。支持编辑提示词，含真实前后示例，生成需使用账户余额。",
     },
   },
   "buzz-cut-filter": {
@@ -144,9 +146,9 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
           "可以尝试，但长发或卷发更难。结果可能留下斑块、发茬或不同的发际线。作为真实剪发参考前请先检查。",
       },
       {
-        question: "生成需要登录或积分吗？",
+        question: "生成需要登录或余额吗？",
         answer:
-          "需要。上传预览只在本地完成，生成编辑图需要登录并消耗 Berryon 积分。请只使用自己拥有或获准编辑的照片。",
+          "需要。上传预览只在本地完成，生成编辑图需要登录并使用账户余额。请只使用自己拥有或获准编辑的照片。",
       },
       {
         question: "可以上传别人的照片吗？",
@@ -157,13 +159,12 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     seo: {
       title: "寸头滤镜 – 预览自己剪寸头的样子 | Berryon",
       description:
-        "上传成年人肖像，预览 3–5 毫米寸头或短发效果，保留同一个人和场景。可编辑提示词、真实示例，生成需要登录和积分。",
+        "上传成年人肖像，预览 3–5 毫米寸头或短发效果，保留同一个人和场景。可编辑提示词、真实示例，生成需要登录和余额。",
     },
   },
   "ai-background-remover": {
     title: "AI 抠图：头发、毛发、玻璃的透明 PNG",
-    description:
-      "上传一张不超过 20 MB 的 JPG、PNG 或 WebP。放大检查头发、毛发和玻璃，再在 Berryon 画布里接着修。运行需要登录和积分。",
+    description: `上传一张不超过 20 MB 的 JPG、PNG 或 WebP。放大检查头发、毛发和玻璃，再在 Berryon 画布里接着修。运行需要登录，每张 ${PRICES.removeBackground}。`,
     primaryKeyword: "AI 抠图",
     faqs: [
       {
@@ -171,8 +172,8 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
         answer: "一张不超过 20 MB 的 JPG、PNG 或 WebP。请使用自己拥有或获准编辑的图片。",
       },
       {
-        question: "抠图需要登录或积分吗？",
-        answer: "需要。选择文件只在本地预览，真正运行需要登录并消耗 Berryon 积分。",
+        question: "抠图需要登录或余额吗？",
+        answer: `需要。选择文件只在本地预览，真正运行需要登录并使用账户余额，每张 ${PRICES.removeBackground}。`,
       },
       {
         question: "结果是透明背景吗？",
@@ -199,20 +200,17 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     ],
     seo: {
       title: "AI 抠图 / 背景移除 – 头发、毛发、玻璃的透明 PNG | Berryon",
-      description:
-        "在线 AI 抠图与去背景工具：精准处理发丝、宠物毛发与透明玻璃边缘并输出透明 PNG，支持放大核对边缘并在 Berryon 画布继续精修，运行需登录与积分。",
+      description: `在线 AI 抠图与去背景工具：精准处理发丝、宠物毛发与透明玻璃边缘并输出透明 PNG，支持放大核对边缘并在 Berryon 画布继续精修，运行需要登录，每张 ${PRICES.removeBackground}。`,
     },
   },
   "ai-image-upscaler": {
     title: "图片高清修复：AI 图片放大与 AI 图片放大器",
-    description:
-      "上传一张照片，做一次图片高清修复。这个 AI 图片放大器会推断边缘和纹理，输出 2 倍的 AI 放大图，和单纯拉大像素不同。新账户有 100 积分。2 倍从 5 积分起，大图会更高。",
+    description: `上传一张照片，做一次图片高清修复。这个 AI 图片放大器会推断边缘和纹理，输出 2 倍的 AI 放大图，和单纯拉大像素不同。100 万像素的照片放大 2 倍是 ${PRICES.upscaleOneMegapixel}，大图会更高。`,
     primaryKeyword: "AI 图片放大器",
     faqs: [
       {
         question: "图片高清修复和照片高清修复一样吗？",
-        answer:
-          "一样。上传一张照片就能做照片高清修复，也就是这一页的高清修复：Berryon 会推断边缘和纹理，做成 2 倍图，和浏览器缩放不同。应用里的名称是图片高清修复。2 倍从 5 积分起。新账户有 100 积分，大图会更高。完成后核对人脸、产品标签、小字和重复纹理。",
+        answer: `一样。上传一张照片就能做照片高清修复，也就是这一页的高清修复：Berryon 会推断边缘和纹理，做成 2 倍图，和浏览器缩放不同。应用里的名称是图片高清修复。100 万像素的照片放大 2 倍是 ${PRICES.upscaleOneMegapixel}，大图会更高。完成后核对人脸、产品标签、小字和重复纹理。`,
       },
       {
         question: "这里的 AI 图片放大会做什么？",
@@ -221,8 +219,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
       },
       {
         question: "AI 图片放大器只是把图拉大吗？",
-        answer:
-          "不是。浏览器缩放只改像素尺寸，而且留在本机。这个 AI 图片放大器需要登录。2 倍从 5 积分起。新账户一次性有 100 积分，大图会更高。",
+        answer: `不是。浏览器缩放只改像素尺寸，而且留在本机。这个 AI 图片放大器需要登录。按输出每百万像素 ${PRICES.upscalePerMegapixel} 计价，所以 100 万像素的照片放大 2 倍是 ${PRICES.upscaleOneMegapixel}，大图会更高。`,
       },
       {
         question: "放大后要检查什么？",
@@ -231,8 +228,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     ],
     seo: {
       title: "图片高清修复 | AI 图片放大 | AI 图片放大器 | Berryon",
-      description:
-        "图片高清修复：上传照片做 AI 图片放大。这个 AI 图片放大器会推断边缘和纹理，做成 2 倍图，不是浏览器拉大。从 5 积分起，新账户 100 积分，大图会更高。",
+      description: `图片高清修复：上传照片做 AI 图片放大。这个 AI 图片放大器会推断边缘和纹理，做成 2 倍图，不是浏览器拉大。100 万像素的照片放大 2 倍是 ${PRICES.upscaleOneMegapixel}，大图会更高。`,
     },
   },
   "ai-watermark-remover": {
@@ -258,15 +254,13 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     },
   },
   "ai-logo-generator": {
-    title: "AI Logo 生成器：免费试用",
-    description:
-      "可以免费试用。新账户一次性有 100 积分。方形标志在 GPT Image 2.5 上是 6 积分，GPT Image 2 上是 8 积分。雕塑感字母、趣味字标、让人记住的符号，再把图片带进画布继续改。",
+    title: "AI Logo 生成器",
+    description: `方形标志在 GPT Image 2.6 Flare 上是 ${PRICES.logo}，在 Nano Banana 2.1 上是 ${PRICES.logoAlt}。雕塑感字母、趣味字标、让人记住的符号，再把图片带进画布继续改。`,
     primaryKeyword: "AI Logo 生成器",
     faqs: [
       {
-        question: "这个 AI Logo 生成器免费吗？",
-        answer:
-          "可以免费试用。新账户一次性获得 100 积分，没有每日赠送。默认的方形标志在 GPT Image 2.5 上是 6 积分，换成 GPT Image 2 是 8 积分。用完之后，再生成就要购买积分包。",
+        question: "这个 AI Logo 生成器要多少钱？",
+        answer: `默认的方形标志在 GPT Image 2.6 Flare 上是 ${PRICES.logo}，换成 Nano Banana 2.1 是 ${PRICES.logoAlt}。新账户注册时有 ${MARKETING_BILLING.signupBalance} 余额。`,
       },
       {
         question: "我可以在这个页面直接生成 logo 吗？",
@@ -278,9 +272,8 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
       },
     ],
     seo: {
-      title: "AI Logo 生成器：免费试用 | Berryon",
-      description:
-        "AI Logo 生成器可以免费试用。新账户有 100 积分。方形标志在 GPT Image 2.5 上是 6 积分，GPT Image 2 上是 8 积分。",
+      title: "AI Logo 生成器 | Berryon",
+      description: `AI Logo 生成器：方形标志在 GPT Image 2.6 Flare 上是 ${PRICES.logo}，在 Nano Banana 2.1 上是 ${PRICES.logoAlt}。`,
     },
   },
   "ai-character-sheet-generator": {
@@ -300,8 +293,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
       },
       {
         question: "Berryon 的 AI 角色设定表生成器怎么用？",
-        answer:
-          "上传一张你拥有或可以使用的清晰角色图，登录后生成。多视图方向已经设好，不用写提示词。一张 8 积分。新注册赠送 100 积分，足够生成这一张。",
+        answer: `上传一张你拥有或可以使用的清晰角色图，登录后生成。多视图方向已经设好，不用写提示词。一张 ${PRICES.characterSheet}。新账户注册时有 ${MARKETING_BILLING.signupBalance} 余额。`,
       },
       {
         question: "怎样让各视图里的角色保持一致？",
@@ -311,8 +303,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
     ],
     seo: {
       title: "AI 角色设定表生成器：转面与参考表 | Berryon",
-      description:
-        "上传角色图，得到多角度转面和设定参考表：正面、侧面、背面、表情与配色。新注册赠送 100 个免费积分，足够在本页生成一张。",
+      description: `上传角色图，得到多角度转面和设定参考表：正面、侧面、背面、表情与配色。一张 ${PRICES.characterSheet}。`,
     },
   },
   "photo-to-cartoon": {
@@ -682,7 +673,7 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
       },
       {
         question: "可以上传自己的照片吗？",
-        answer: "可以。请只上传你拥有或有权编辑的图片；生成需要登录并消耗 Berryon 点数。",
+        answer: "可以。请只上传你拥有或有权编辑的图片；生成需要登录并使用账户余额。",
       },
     ],
     seo: {
@@ -712,9 +703,8 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
         answer: "光线均匀、正面包装字样清晰可读、没有手部或杂物遮挡商品边缘的手机实拍图效果最稳。",
       },
       {
-        question: "需要登录或积分吗？",
-        answer:
-          "上传原图本地预览免费；运行 AI 商拍需要登录并消耗 Berryon 积分，新账户自带注册积分，提交前会显示准确预估。",
+        question: "需要登录或余额吗？",
+        answer: `上传原图本地预览免费；运行 AI 商拍需要登录并使用账户余额，新账户注册时有 ${MARKETING_BILLING.signupBalance} 余额，提交前会显示价格。`,
       },
     ],
     seo: {
@@ -745,8 +735,8 @@ export const zhToolPageCopy: Record<string, ToolPageCopy> = {
           "可以。先在这里清理折痕与模糊，再下载成图传到 Berryon 的「老照片动起来」（/animate-old-photos），即可生成 4 秒自然动态短片。",
       },
       {
-        question: "需要登录或积分吗？",
-        answer: "本地预览免费；AI 修复需要登录并使用 Berryon 积分，生成前会明确展示消耗估算。",
+        question: "需要登录或余额吗？",
+        answer: "本地预览免费；AI 修复需要登录并使用账户余额，生成前会显示价格。",
       },
     ],
     seo: {

@@ -1,3 +1,4 @@
+import { MARKETING_PRICES as PRICES } from "../../lib/marketing-price";
 export const koImageLayerSeparatorCopy = {
   seoTitle: "AI 레이어 분리: 평면 이미지를 편집 가능한 레이어로 | Berryon",
   seoDescription:
@@ -52,8 +53,7 @@ export const koImageLayerSeparatorCopy = {
   ],
   workflowEyebrow: "캔버스 워크플로",
   workflowTitle: "생성하고, 비교하고, 분리한 뒤 넘깁니다.",
-  workflowBody:
-    "모델을 선택하고 이미지를 올려 반환된 레이어를 확인한 뒤 다운로드하거나 캔버스에서 편집하세요. 대상 계정의 첫 Seedream 분리 성공은 무료이며 Bria는 성공 1회당 40크레딧입니다. 재구성된 레이어는 원본 Photoshop 파일이 아닙니다.",
+  workflowBody: `모델을 선택하고 이미지를 올려 반환된 레이어를 확인한 뒤 다운로드하거나 캔버스에서 편집하세요. Seedream은 생성된 레이어 한 장당 ${PRICES.layerizePerLayer}, Bria는 성공 1회당 ${PRICES.briaDelayer}입니다. 재구성된 레이어는 원본 Photoshop 파일이 아닙니다.`,
   workflowSteps: [
     [
       "스틸을 보드에 놓기",
@@ -86,7 +86,7 @@ export const koImageLayerSeparatorCopy = {
     { href: "/seedream-5-pro-layerize", label: "공개된 네 건의 테스트" },
     { href: "/seedance-2-0", label: "Seedance 2.0 모션 테스트" },
     { href: "/prompts", label: "제품 스틸 프롬프트" },
-    { href: "/pricing?tab=credits", label: "크레딧과 가격" },
+    { href: "/pricing", label: "가격" },
   ],
   modelEyebrow: "용도에 맞는 분리 모델",
   modelTitle: "장면에는 Seedream, 광고에는 Bria.",
@@ -125,9 +125,8 @@ export const koImageLayerSeparatorCopy = {
         "네. 투명 PNG 개별 다운로드, 레이어 매니페스트가 있는 ZIP, 캔버스 객체 배치가 가능합니다.",
     },
     {
-      question: "첫 분리는 무료인가요?",
-      answer:
-        "대상 계정의 첫 Seedream 분리 성공은 무료입니다. 이후 최대 32크레딧을 예약하고 생성된 레이어 수만큼 과금하며 미사용분을 반환합니다. Bria는 성공 1회당 40크레딧이며 첫 무료 혜택이 없습니다.",
+      question: "한 번 분리하는 데 얼마인가요?",
+      answer: `Seedream은 생성된 레이어 한 장당 ${PRICES.layerizePerLayer}입니다. 한 번 실행할 때 최대 ${PRICES.layerizeReserve}를 예약하고 미사용분은 반환합니다. Bria는 성공 1회당 ${PRICES.briaDelayer}입니다.`,
     },
     {
       question: "이 페이지에서 온라인으로 분리할 수 있나요?",
@@ -169,7 +168,7 @@ export const koSeedreamLayerizeCopy = {
   ledeLinkLabel: "AI 레이어 분리",
   ledeAfter:
     "를 여세요. 즉몽(Jimeng)은 ByteDance 소비자용 앱입니다. 여기서 실행하는 것은 Seedream Layerize입니다.",
-  primaryCta: "이미지 레이어 분리 열기 · 첫 성공 분리는 무료",
+  primaryCta: "이미지 레이어 분리 열기",
   secondaryCta: "모든 실제 테스트 보기 ↓",
   heroSourceLabel: "원본 평면 이미지",
   heroLayersLabel: "편집 가능한 레이어",
@@ -182,7 +181,7 @@ export const koSeedreamLayerizeCopy = {
   factDetails: [
     ["≤17", "API 호출당 총 레이어 (바탕 포함)", "APIMart: 바탕 1장 + 투명 PNG 레이어 최대 16장"],
     ["tested", "라이브 테스트 레이어", "성공한 입력 기준"],
-    ["첫 회 무료", "Berryon 성공 분리", "이후 생성 레이어로 과금"],
+    [`${PRICES.layerizePerLayer}`, "Berryon에서 생성된 레이어당", "생성된 레이어로 과금"],
   ],
   exampleNotes: {
     "watch-still-life":
@@ -230,8 +229,7 @@ export const koSeedreamLayerizeCopy = {
     "에서 실행했고, 평면 이미지를 재구성 배경과 투명한 편집 레이어로 나눴습니다. 손목시계 정물은 2026년 10월 22일입니다. 카메라 작업대, 가나가와 파도, 아폴로 11호는 2026년 8월 14일 테스트입니다.",
   limitsEyebrow: "제한",
   limitsTitle: "편집용 레이어입니다. 원본 파일은 복원되지 않습니다.",
-  limitsBody:
-    "손목시계 정물: 2026년 10월 22일. 카메라 작업대, 가나가와 파도, 아폴로 11호: 2026년 8월 14일. 미리보기는 1K 모드와 투명 PNG의 WebP 사본입니다. 생성된 레이어 수로 과금됩니다. 자격 있는 계정의 첫 성공 분리는 무료이고, 이후 유료 실행은 최대 32크레딧을 예약하며 쓰지 않은 분은 반환됩니다.",
+  limitsBody: `손목시계 정물: 2026년 10월 22일. 카메라 작업대, 가나가와 파도, 아폴로 11호: 2026년 8월 14일. 미리보기는 1K 모드와 투명 PNG의 WebP 사본입니다. 생성된 레이어 수로 과금되며 레이어당 ${PRICES.layerizePerLayer}입니다. 한 번 실행할 때 최대 ${PRICES.layerizeReserve}를 예약하고 쓰지 않은 분은 반환됩니다.`,
   limits: [
     {
       title: "출력 해상도는 달라질 수 있습니다",
@@ -289,9 +287,8 @@ export const koSeedreamLayerizeCopy = {
         "네. 이미지 레이어 분리 도구에서 각 레이어를 PNG로 받거나, 매니페스트가 있는 ZIP으로 전체를 받을 수 있습니다.",
     },
     {
-      question: "첫 분리는 무료인가요?",
-      answer:
-        "대상 계정의 첫 성공 분리는 무료입니다. 이후 유료 실행은 최대 32크레딧을 예약하고 생성된 레이어 수만큼 과금합니다. 시작하기 전에 이미지 레이어 분리 도구의 최신 안내를 확인하세요.",
+      question: "한 번 분리하는 데 얼마인가요?",
+      answer: `Seedream은 생성된 레이어 한 장당 ${PRICES.layerizePerLayer}입니다. 한 번 실행할 때 최대 ${PRICES.layerizeReserve}를 예약하고 생성된 레이어 수만큼 과금합니다. 시작하기 전에 이미지 레이어 분리 도구에서 가격을 확인할 수 있습니다.`,
     },
     {
       question: "분리 레이어는 픽셀 퍼펙트 복제인가요?",
@@ -304,7 +301,7 @@ export const koSeedreamLayerizeCopy = {
         "아니요. 제공자 검증에 거절되거나 쓸모없는 분해가 나오는 이미지가 있습니다. 피사체가 분명하고, 오브젝트가 나뉘며, 그래픽 패널과 강한 경계가 있는 입력이 모호하거나 강하게 섞인 구도보다 낫습니다.",
     },
   ],
-  closeEyebrow: "대상 계정의 첫 성공 분리는 무료",
+  closeEyebrow: "생성된 레이어 수로 과금",
   closeTitle: "평면 이미지를 올리고 레이어를 편집하세요.",
   closeBody:
     "이미지 레이어 분리에서 Seedream 5.0 Pro Layerize를 선택한 뒤 평면 이미지를 올리세요. 투명 레이어를 따로 받거나 전체 결과를 ZIP으로 저장하세요.",

@@ -1,3 +1,4 @@
+import { MARKETING_PRICES as PRICES } from "../../lib/marketing-price";
 import type { ModelProfile } from "./types";
 
 export const falNewImageProfiles: ModelProfile[] = [
@@ -65,9 +66,8 @@ export const falNewImageProfiles: ModelProfile[] = [
         ],
         faqs: [
           {
-            question: "How do quality settings affect credits?",
-            answer:
-              "Berryon charges 4, 8 or 30 credits per image for low, medium or high quality. In the canvas, a multi-output request scales with the number of images.",
+            question: "How do quality settings affect the price?",
+            answer: `Berryon charges ${PRICES.ideogramLow}, ${PRICES.ideogramMedium} or ${PRICES.ideogramHigh} per image for low, medium or high quality. In the canvas, a multi-output request scales with the number of images.`,
           },
           {
             question: "Can I upload a reference on this page?",
@@ -127,9 +127,8 @@ export const falNewImageProfiles: ModelProfile[] = [
         ],
         faqs: [
           {
-            question: "不同质量档需要多少积分？",
-            answer:
-              "Berryon 的低、中、高质量分别为每张 4、8、30 积分；画布中的多张输出按张数计费。",
+            question: "不同质量档要多少钱？",
+            answer: `Berryon 的低、中、高质量分别为每张 ${PRICES.ideogramLow}、${PRICES.ideogramMedium}、${PRICES.ideogramHigh}；画布中的多张输出按张数计费。`,
           },
           {
             question: "可以在此页上传参考图吗？",
@@ -188,9 +187,8 @@ export const falNewImageProfiles: ModelProfile[] = [
         ],
         faqs: [
           {
-            question: "品質によってクレジットは変わりますか？",
-            answer:
-              "Berryon の低・中・高品質は 1 枚あたり 4・8・30 クレジットです。キャンバスで複数枚を出力する場合は枚数に応じて増えます。",
+            question: "品質によって料金は変わりますか？",
+            answer: `Berryon の低・中・高品質は 1 枚あたり ${PRICES.ideogramLow}・${PRICES.ideogramMedium}・${PRICES.ideogramHigh} です。キャンバスで複数枚を出力する場合は枚数に応じて増えます。`,
           },
           {
             question: "このページで参考画像をアップロードできますか？",
@@ -250,9 +248,8 @@ export const falNewImageProfiles: ModelProfile[] = [
         ],
         faqs: [
           {
-            question: "품질별 크레딧은 얼마인가요?",
-            answer:
-              "Berryon의 낮음·중간·높음 품질은 이미지당 각각 4·8·30 크레딧이며 캔버스에서 여러 장을 출력하면 장수만큼 늘어납니다.",
+            question: "품질별 가격은 얼마인가요?",
+            answer: `Berryon의 낮음·중간·높음 품질은 이미지당 각각 ${PRICES.ideogramLow}·${PRICES.ideogramMedium}·${PRICES.ideogramHigh}이며 캔버스에서 여러 장을 출력하면 장수만큼 늘어납니다.`,
           },
           {
             question: "이 페이지에 참조 이미지를 올릴 수 있나요?",
@@ -288,33 +285,29 @@ export const falNewImageProfiles: ModelProfile[] = [
       en: {
         h1: "FLUX.3 Image AI image generator",
         headline: "FLUX.3 Image AI image generator",
-        summary:
-          "Text-to-image with FLUX.3 Image at 1K. Each request returns one image for 8 credits. The lead stills are Berryon outputs: a gallery wall, a stone-hall coat, a rain courtyard, and a woven chair. Only the gallery wall reads berryon.ai.",
-        seoDescription:
-          "Text-to-image with FLUX.3 Image at 1K, one image per request for 8 credits. Explore real Berryon outputs and open the canvas for reference-guided edits.",
+        summary: `Text-to-image with FLUX.3 Image at 1K. Each request returns one image for ${PRICES.flux3Image}. The lead stills are Berryon outputs: a gallery wall, a stone-hall coat, a rain courtyard, and a woven chair. Only the gallery wall reads berryon.ai.`,
+        seoDescription: `Text-to-image with FLUX.3 Image at 1K, one image per request for ${PRICES.flux3Image}. Explore real Berryon outputs and open the canvas for reference-guided edits.`,
         capabilities: [
           {
             title: "Campaign stills",
             body: "The lead set is three 16:9 frames and one 9:16 frame, each a 1K FLUX.3 Image output.",
           },
           {
-            title: "One image, 8 credits",
-            body: "This page generates one 1K image from a text prompt for 8 credits.",
+            title: `One image, ${PRICES.flux3Image}`,
+            body: `This page generates one 1K image from a text prompt for ${PRICES.flux3Image}.`,
           },
           {
             title: "Canvas for edits",
             body: "Reference uploads and image edits stay on the Berryon canvas, with up to ten inputs.",
           },
         ],
-        limits:
-          "This page is text-to-image. FLUX.3 Image returns one 1K image per request for 8 credits. Reference-image edits stay on the Berryon canvas, with up to ten inputs.",
+        limits: `This page is text-to-image. FLUX.3 Image returns one 1K image per request for ${PRICES.flux3Image}. Reference-image edits stay on the Berryon canvas, with up to ten inputs.`,
         useCases: [],
         workflow: [],
         faqs: [
           {
             question: "Is this page a FLUX.3 Image generator?",
-            answer:
-              "Yes. It runs FLUX.3 Image as text-to-image: one 1K image per request, for 8 credits.",
+            answer: `Yes. It runs FLUX.3 Image as text-to-image: one 1K image per request, for ${PRICES.flux3Image}.`,
           },
           {
             question: "Which lead still shows berryon.ai?",
@@ -331,24 +324,25 @@ export const falNewImageProfiles: ModelProfile[] = [
       "zh-CN": {
         h1: "FLUX.3 Image AI 图片生成器",
         headline: "FLUX.3 Image AI 图片生成器",
-        summary:
-          "用 FLUX.3 Image 做文生图，1K，每次一张，8 积分。前面四张是 Berryon 成片：展厅字标、石厅大衣、雨中庭院和编织皮椅。只有展厅墙面写着 berryon.ai。",
+        summary: `用 FLUX.3 Image 做文生图，1K，每次一张，${PRICES.flux3Image}。前面四张是 Berryon 成片：展厅字标、石厅大衣、雨中庭院和编织皮椅。只有展厅墙面写着 berryon.ai。`,
         capabilities: [
           {
             title: "广告成片",
             body: "前面是三张 16:9 和一张 9:16，都是 1K 的 FLUX.3 Image 输出。",
           },
-          { title: "一张，8 积分", body: "此页根据文字提示生成一张 1K 图片，消耗 8 积分。" },
+          {
+            title: `一张，${PRICES.flux3Image}`,
+            body: `此页根据文字提示生成一张 1K 图片，${PRICES.flux3Image}。`,
+          },
           { title: "改图在画布", body: "参考图上传和改图在 Berryon 画布完成，最多十张输入。" },
         ],
-        limits:
-          "此页只做文生图。FLUX.3 Image 每次返回一张 1K 图片，消耗 8 积分。参考图编辑请到 Berryon 画布，最多十张输入。",
+        limits: `此页只做文生图。FLUX.3 Image 每次返回一张 1K 图片，${PRICES.flux3Image}。参考图编辑请到 Berryon 画布，最多十张输入。`,
         useCases: [],
         workflow: [],
         faqs: [
           {
             question: "这个页面是 FLUX.3 Image 图片生成器吗？",
-            answer: "是。这里用 FLUX.3 Image 做文生图，每次一张 1K，8 积分。",
+            answer: `是。这里用 FLUX.3 Image 做文生图，每次一张 1K，${PRICES.flux3Image}。`,
           },
           {
             question: "哪张成片有 berryon.ai？",
@@ -363,31 +357,28 @@ export const falNewImageProfiles: ModelProfile[] = [
       ja: {
         h1: "FLUX.3 Image AI画像生成",
         headline: "FLUX.3 Image AI画像生成",
-        summary:
-          "FLUX.3 Image のテキストから画像。1K、1回につき1枚、8クレジット。先頭の四枚は Berryon の出力で、ギャラリーの文字、石のホールのコート、雨の中庭、編み皮の椅子。berryon.ai と読めるのはギャラリーの壁だけ。",
+        summary: `FLUX.3 Image のテキストから画像。1K、1回につき1枚、${PRICES.flux3Image}。先頭の四枚は Berryon の出力で、ギャラリーの文字、石のホールのコート、雨の中庭、編み皮の椅子。berryon.ai と読めるのはギャラリーの壁だけ。`,
         capabilities: [
           {
             title: "キャンペーン静止画",
             body: "先頭は 16:9 が三枚、9:16 が一枚。いずれも 1K の FLUX.3 Image 出力です。",
           },
           {
-            title: "1枚、8クレジット",
-            body: "このページはテキストから 1K の画像を 1 枚生成し、8 クレジットです。",
+            title: `1枚、${PRICES.flux3Image}`,
+            body: `このページはテキストから 1K の画像を 1 枚生成し、${PRICES.flux3Image} です。`,
           },
           {
             title: "編集はキャンバス",
             body: "参照画像と編集は Berryon キャンバスで行い、入力は最大 10 枚です。",
           },
         ],
-        limits:
-          "このページはテキストからの画像生成です。FLUX.3 Image は 1 回につき 1K を 1 枚、8 クレジット。参照画像の編集は Berryon キャンバスで、入力は最大 10 枚。",
+        limits: `このページはテキストからの画像生成です。FLUX.3 Image は 1 回につき 1K を 1 枚、${PRICES.flux3Image}。参照画像の編集は Berryon キャンバスで、入力は最大 10 枚。`,
         useCases: [],
         workflow: [],
         faqs: [
           {
             question: "このページは FLUX.3 Image の画像生成ですか？",
-            answer:
-              "はい。FLUX.3 Image でテキストから画像を生成し、1 回につき 1K を 1 枚、8 クレジットです。",
+            answer: `はい。FLUX.3 Image でテキストから画像を生成し、1 回につき 1K を 1 枚、${PRICES.flux3Image} です。`,
           },
           {
             question: "どの画像に berryon.ai がありますか？",
@@ -403,30 +394,28 @@ export const falNewImageProfiles: ModelProfile[] = [
       ko: {
         h1: "FLUX.3 Image AI 이미지 생성기",
         headline: "FLUX.3 Image AI 이미지 생성기",
-        summary:
-          "FLUX.3 Image 텍스트 투 이미지. 1K, 요청당 1장, 8크레딧. 앞의 네 장은 Berryon 결과로, 갤러리 사인, 돌 홀의 코트, 비 오는 안뜰, 우븐 가죽 의자. berryon.ai가 읽히는 것은 갤러리 벽뿐이다.",
+        summary: `FLUX.3 Image 텍스트 투 이미지. 1K, 요청당 1장, ${PRICES.flux3Image}. 앞의 네 장은 Berryon 결과로, 갤러리 사인, 돌 홀의 코트, 비 오는 안뜰, 우븐 가죽 의자. berryon.ai가 읽히는 것은 갤러리 벽뿐이다.`,
         capabilities: [
           {
             title: "캠페인 스틸",
             body: "앞의 세트는 16:9 세 장과 9:16 한 장이며, 모두 1K FLUX.3 Image 출력입니다.",
           },
           {
-            title: "한 장, 8크레딧",
-            body: "이 페이지는 텍스트로 1K 이미지 한 장을 만들며 8크레딧입니다.",
+            title: `한 장, ${PRICES.flux3Image}`,
+            body: `이 페이지는 텍스트로 1K 이미지 한 장을 만들며 ${PRICES.flux3Image}입니다.`,
           },
           {
             title: "편집은 캔버스",
             body: "참고 이미지와 편집은 Berryon 캔버스에서 하며 입력은 최대 10장입니다.",
           },
         ],
-        limits:
-          "이 페이지는 텍스트 투 이미지입니다. FLUX.3 Image는 요청당 1K 한 장, 8크레딧. 참조 이미지 편집은 Berryon 캔버스에서 하며 입력은 최대 10장입니다.",
+        limits: `이 페이지는 텍스트 투 이미지입니다. FLUX.3 Image는 요청당 1K 한 장, ${PRICES.flux3Image}. 참조 이미지 편집은 Berryon 캔버스에서 하며 입력은 최대 10장입니다.`,
         useCases: [],
         workflow: [],
         faqs: [
           {
             question: "이 페이지는 FLUX.3 Image 이미지 생성기인가요?",
-            answer: "예. FLUX.3 Image로 텍스트 투 이미지를 만들며 요청당 1K 한 장, 8크레딧입니다.",
+            answer: `예. FLUX.3 Image로 텍스트 투 이미지를 만들며 요청당 1K 한 장, ${PRICES.flux3Image}입니다.`,
           },
           {
             question: "어떤 스틸에 berryon.ai가 있나요?",

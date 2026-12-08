@@ -27,54 +27,6 @@ export const koPageCopy = {
       },
     ],
   },
-  pricing: {
-    seo: {
-      title: "Berryon 가격 | 구독 플랜과 AI 크리에이티브 크레딧",
-      description:
-        "이미지, 영상, 크리에이티브 캔버스 작업을 위한 Berryon Starter, Pro 구독과 종량제 크레딧을 비교하세요.",
-    },
-    jsonLdName: "Berryon 플랜과 크레딧",
-    jsonLdDescription:
-      "AI 이미지, 영상, 크리에이티브 캔버스 작업을 위한 Berryon 구독과 종량제 크레딧.",
-    eyebrow: "플랜 및 크레딧",
-    title: "가격",
-    body: "꾸준한 제작에는 월간 구독을, 추가 용량이 필요할 때는 만료 없는 크레딧을 선택하세요. 결제는 Berryon 앱 안에서 진행합니다.",
-    subscriptionTitle: "구독 플랜",
-    subscriptionDescription:
-      "Starter는 낮은 부담으로 시작하고, Pro는 월간 크레딧과 저장 공간, 동시 작업을 세 단계로 확장합니다.",
-    subscriptionCta: "앱에서 플랜 선택",
-    monthlyCredits: "월간 크레딧",
-    monthlyBilling: "월간 결제",
-    annualBilling: "연간 결제",
-    perMonth: "/월",
-    enterpriseName: "Enterprise",
-    enterpriseDescription: "제작 팀을 위한 맞춤 크레딧, 온보딩 및 지원.",
-    enterpriseCta: "문의하기",
-    creditTitle: "종량제 크레딧",
-    creditDescription:
-      "추가 용량이 필요할 때 사용하는 만료 없는 충전입니다. 구독 혜택은 변경되지 않습니다.",
-    buyCta: "앱에서 크레딧 구매",
-    openCanvas: "캔버스 열기",
-    popular: "인기",
-    earlyBird: "베타 얼리버드 · 20% 할인",
-    credits: "크레딧",
-    bonus: "보너스",
-    baseline: "기준",
-    expiry: "만료",
-    neverExpires: "만료 없음",
-    packages: {
-      starter: { name: "Starter Pack", description: "플랫폼을 가볍게 시험하기 좋은 첫 구매" },
-      professional: { name: "Standard Pack", description: "반복 사용에 균형 잡힌 팩" },
-      enterprise: { name: "Power Pack", description: "많이 사용하는 크리에이터를 위한 대용량 팩" },
-    },
-    howEyebrow: "하나의 가격 데이터",
-    howTitle: "여기서 비교하고 앱에서 결제하세요.",
-    notes: [
-      "가격과 크레딧 수량은 앱과 동일한 공유 설정에서 표시됩니다.",
-      "구독과 크레딧 결제는 제품 앱 안에서만 처리됩니다.",
-      "생성 작업 전에 앱에서 모델별 비용을 확인할 수 있습니다.",
-    ],
-  },
   changelog: {
     seo: {
       title: "Berryon 업데이트 | 제품 개선과 모델 출시",

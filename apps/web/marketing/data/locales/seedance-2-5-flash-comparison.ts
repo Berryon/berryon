@@ -45,7 +45,7 @@ const en = {
   ],
   priceTitle: "Official prices for the same 5-second clip",
   priceNote:
-    "BytePlus ModelArk list prices checked 2026-11-17. Providers differ: APIMart and fal are not the same. Berryon credits are quoted in the generator.",
+    "BytePlus ModelArk list prices checked 2026-11-17. Providers differ: APIMart and fal are not the same. Berryon prices are shown in the generator.",
   priceHead: ["Resolution", "Flash", "2.5"],
   priceRows: [
     ["480p", "$0.34 / $0.07 per second", "$0.514 / $0.103 per second"],
@@ -108,7 +108,7 @@ const en = {
   testSource: "Read the public prompt-by-prompt test ↗",
   costTitle: "Cost examples",
   costNote:
-    "BytePlus list prices; actual Berryon credits are quoted in the generator. Rerolls are not included.",
+    "BytePlus list prices; actual Berryon prices are shown in the generator. Rerolls are not included.",
   costHead: ["Clip", "Flash", "2.5"],
   costRows: [
     ["5s 480p", "$0.34", "$0.514"],
@@ -183,7 +183,7 @@ const zh: typeof en = {
   ],
   priceTitle: "同样 5 秒视频的官方价格",
   priceNote:
-    "BytePlus ModelArk 目录价，2026-11-17 核对。不同 provider 价格不同：APIMart 和 fal 并不一样。Berryon 积分以生成器报价为准。",
+    "BytePlus ModelArk 目录价，2026-11-17 核对。不同 provider 价格不同：APIMart 和 fal 并不一样。Berryon 价格以生成器显示为准。",
   priceHead: ["分辨率", "Flash", "2.5"],
   priceRows: [
     ["480p", "$0.34 / 每秒 $0.07", "$0.514 / 每秒 $0.103"],
@@ -239,7 +239,7 @@ const zh: typeof en = {
   testNote: "每格只跑一次。速度和质量的数字只作参考；正式使用前请用自己的 prompt 复测。",
   testSource: "查看公开的逐 prompt 测试 ↗",
   costTitle: "成本示例",
-  costNote: "BytePlus 目录价；Berryon 实际积分以生成器报价为准，不含失败重 roll。",
+  costNote: "BytePlus 目录价；Berryon 实际价格以生成器显示为准，不含失败重 roll。",
   costHead: ["片段", "Flash", "2.5"],
   costRows: [
     ["5 秒 480p", "$0.34", "$0.514"],

@@ -1,3 +1,4 @@
+import { MARKETING_PRICES as PRICES } from "../../lib/marketing-price";
 export const jaImageLayerSeparatorCopy = {
   seoTitle: "AI レイヤー分離：平面画像を編集可能なレイヤーに | Berryon",
   seoDescription:
@@ -52,8 +53,7 @@ export const jaImageLayerSeparatorCopy = {
   ],
   workflowEyebrow: "キャンバスワークフロー",
   workflowTitle: "生成、比較、分割、そして受け渡し。",
-  workflowBody:
-    "モデルを選び、画像をアップロードしてレイヤーを確認し、保存またはキャンバスで編集を続けます。対象アカウントは Seedream の初回成功分離が無料。Bria は成功 1 回につき 40 クレジットです。再構成したレイヤーは元の Photoshop ファイルではありません。",
+  workflowBody: `モデルを選び、画像をアップロードしてレイヤーを確認し、保存またはキャンバスで編集を続けます。Seedream は作成したレイヤー 1 枚につき ${PRICES.layerizePerLayer}、Bria は成功 1 回につき ${PRICES.briaDelayer} です。再構成したレイヤーは元の Photoshop ファイルではありません。`,
   workflowSteps: [
     [
       "静止画をボードに置く",
@@ -86,7 +86,7 @@ export const jaImageLayerSeparatorCopy = {
     { href: "/seedream-5-pro-layerize", label: "公開済み 4 件のテスト" },
     { href: "/seedance-2-0", label: "Seedance 2.0 でモーションテスト" },
     { href: "/prompts", label: "商品静止画プロンプト" },
-    { href: "/pricing?tab=credits", label: "クレジットと料金" },
+    { href: "/pricing", label: "料金" },
   ],
   modelEyebrow: "用途に合う分離モデル",
   modelTitle: "シーンには Seedream。広告には Bria。",
@@ -125,9 +125,8 @@ export const jaImageLayerSeparatorCopy = {
         "できます。透明 PNG の個別ダウンロード、レイヤーマニフェスト付き ZIP、キャンバス上のオブジェクト配置ができます。",
     },
     {
-      question: "初回の分割は無料ですか？",
-      answer:
-        "対象アカウントの Seedream 初回成功分離は無料です。以降は最大 32 クレジットを予約し、生成レイヤー数で課金して未使用分を返却します。Bria は成功 1 回につき 40 クレジットで、初回無料は適用されません。",
+      question: "1 回の分離はいくらですか？",
+      answer: `Seedream は作成したレイヤー 1 枚につき ${PRICES.layerizePerLayer} です。1 回の実行で最大 ${PRICES.layerizeReserve} を予約し、未使用分は返却されます。Bria は成功 1 回につき ${PRICES.briaDelayer} です。`,
     },
     {
       question: "このページでオンライン分割できますか？",
@@ -168,7 +167,7 @@ export const jaSeedreamLayerizeCopy = {
   ledeLinkLabel: "AI レイヤー分離",
   ledeAfter:
     "を開いてください。即夢（Jimeng）は ByteDance の消費者向けアプリです。ここで動いているのは Seedream Layerize です。",
-  primaryCta: "画像レイヤー分離を開く · 初回成功は無料",
+  primaryCta: "画像レイヤー分離を開く",
   secondaryCta: "すべての実テストを見る ↓",
   heroSourceLabel: "元の平面画像",
   heroLayersLabel: "編集できるレイヤー",
@@ -185,7 +184,7 @@ export const jaSeedreamLayerizeCopy = {
       "APIMart: ベース 1 枚 + 透明 PNG レイヤー最大 16 枚",
     ],
     ["tested", "ライブテストのレイヤー", "成功した入力から"],
-    ["初回無料", "Berryon での成功分割", "以降は生成レイヤーで課金"],
+    [`${PRICES.layerizePerLayer}`, "Berryon で作成した 1 レイヤーあたり", "生成レイヤー数で課金"],
   ],
   exampleNotes: {
     "watch-still-life":
@@ -233,8 +232,7 @@ export const jaSeedreamLayerizeCopy = {
     "で実行し、平面画像を再構築背景と透明で編集できるレイヤーに分けました。腕時計の静物は 2026 年 10 月 22 日。カメラ机、神奈川沖浪裏、アポロ 11 号は 2026 年 8 月 14 日のテストです。",
   limitsEyebrow: "制限",
   limitsTitle: "編集向けのレイヤー。元ファイルの復元はできません。",
-  limitsBody:
-    "腕時計の静物: 2026 年 10 月 22 日。カメラ机、神奈川沖浪裏、アポロ 11 号: 2026 年 8 月 14 日。プレビューは 1K モードと、透明 PNG の WebP コピーです。生成レイヤー数で課金されます。対象アカウントの初回成功は無料、その後の有料実行は最大 32 クレジットを予約し、未使用分は返却されます。",
+  limitsBody: `腕時計の静物: 2026 年 10 月 22 日。カメラ机、神奈川沖浪裏、アポロ 11 号: 2026 年 8 月 14 日。プレビューは 1K モードと、透明 PNG の WebP コピーです。生成レイヤー数で課金され、1 レイヤーあたり ${PRICES.layerizePerLayer} です。1 回の実行で最大 ${PRICES.layerizeReserve} を予約し、未使用分は返却されます。`,
   limits: [
     {
       title: "出力解像度は変わりうる",
@@ -291,9 +289,8 @@ export const jaSeedreamLayerizeCopy = {
         "できます。画像レイヤー分離ツールで各レイヤーを PNG 保存するか、マニフェスト付き ZIP で一式保存できます。",
     },
     {
-      question: "初回の分割は無料ですか？",
-      answer:
-        "対象アカウントの初回成功分割は無料です。以降の有料実行は最大 32 クレジットを予約し、生成レイヤー数で課金します。開始前に画像レイヤー分離ツールの最新表示を確認してください。",
+      question: "1 回の分離はいくらですか？",
+      answer: `Seedream は作成したレイヤー 1 枚につき ${PRICES.layerizePerLayer} です。1 回の実行で最大 ${PRICES.layerizeReserve} を予約し、生成レイヤー数で課金します。開始前に画像レイヤー分離ツールで料金を確認できます。`,
     },
     {
       question: "分離レイヤーはピクセルパーフェクトな複製ですか？",
@@ -306,7 +303,7 @@ export const jaSeedreamLayerizeCopy = {
         "いいえ。プロバイダー検証で拒否される画像や、役に立たない分解になる画像もあります。被写体が明確で、オブジェクトが分離でき、グラフィックパネルや強い境界がある入力の方が、曖昧で強く混ざった構図より向きです。",
     },
   ],
-  closeEyebrow: "対象アカウントの初回成功分割は無料",
+  closeEyebrow: "生成レイヤー数で課金",
   closeTitle: "平面画像をアップロードして、レイヤーを編集する。",
   closeBody:
     "画像レイヤー分離で Seedream 5.0 Pro Layerize を選んで開きます。平面画像をアップロードし、透明レイヤーを個別に受け取るか、一式を ZIP で保存します。",

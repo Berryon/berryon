@@ -1,3 +1,4 @@
+import { MARKETING_BILLING } from "../lib/format-usd";
 import type { MarketingToolPage } from "./schemas";
 
 export const commercialToolPages: MarketingToolPage[] = [
@@ -30,9 +31,8 @@ export const commercialToolPages: MarketingToolPage[] = [
           "A sharp, well-lit phone photo where the entire product and front label are clearly visible and unobstructed. Avoid holding the bottle in front of the label or cropping off the cap or base.",
       },
       {
-        question: "Do I need an account or credits?",
-        answer:
-          "Previewing your uploaded photo is local and free. Generating studio product images requires sign-in and Berryon credits; new accounts receive signup credits, and the exact estimate appears before you submit.",
+        question: "Do I need an account or a balance?",
+        answer: `Previewing your uploaded photo is local and free. Generating studio product images requires sign-in and a balance. New accounts start with ${MARKETING_BILLING.signupBalance}, and the price appears before you submit.`,
       },
       {
         question: "Can I use these product photos for Shopify, Amazon, or paid ads?",
@@ -85,9 +85,9 @@ export const commercialToolPages: MarketingToolPage[] = [
           "A flatbed scan at 300–600 DPI gives the cleanest detail. If you use a phone camera, shoot straight down near soft window light without flash so glossy glare does not hide faces.",
       },
       {
-        question: "Do I need an account or credits?",
+        question: "Do I need an account or a balance?",
         answer:
-          "Local upload preview is free. Running AI restoration requires sign-in and Berryon credits, and the credit estimate appears before you generate.",
+          "Local upload preview is free. Running AI restoration requires sign-in and a balance, and the price appears before you generate.",
       },
       {
         question: "Can it restore severely torn photos with large missing sections?",

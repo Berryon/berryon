@@ -237,11 +237,11 @@ export const utilityBrowserImageToolPages: readonly BrowserImageToolPage[] = [
     shortTitle: "Sprite sheet maker",
     eyebrow: "FRAMES TO ATLAS",
     description:
-      "Pack PNG, JPG, or WebP frames into one PNG atlas and a JSON coordinate file. Free, in your browser, with no upload and no credits.",
+      "Pack PNG, JPG, or WebP frames into one PNG atlas and a JSON coordinate file. Free, in your browser, with no upload and no charge.",
     seo: {
       title: "Sprite Sheet Maker | Free Online PNG Atlas + JSON",
       description:
-        "Pack PNG, JPG, or WebP frames into a PNG atlas and JSON. Free online sprite sheet maker that runs in your browser, with no upload and no credits.",
+        "Pack PNG, JPG, or WebP frames into a PNG atlas and JSON. Free online sprite sheet maker that runs in your browser, with no upload and no charge.",
     },
     inputHint: "Choose two or more PNG, JPG, or WebP frames. Their order is the animation order.",
     primaryAction: "Build sprite sheet",
@@ -269,7 +269,7 @@ export const utilityBrowserImageToolPages: readonly BrowserImageToolPage[] = [
       {
         question: "Is this sprite sheet maker free and online?",
         answer:
-          "Yes. Open the page and pack frames in your browser. It needs no account, credits, or file upload.",
+          "Yes. Open the page and pack frames in your browser. It needs no account, payment, or file upload.",
       },
       {
         question: "Do my frames stay on this device?",

@@ -19,12 +19,11 @@ type Copy = {
   primaryCta: string;
   secondaryCta: string;
   canvasCta: string;
-  plansCta: string;
   stillTitle: string;
   stillBody: string;
   triggerTitle: string;
   triggerBody: string;
-  creditsNote: string;
+  billingNote: string;
   stepsTitle: string;
   steps: Array<{ title: string; body: string }>;
   tables: ComparisonTable[];
@@ -37,11 +36,11 @@ type Copy = {
 const en: Copy = {
   title: "Megalophobia Pictures – Generate Vast-Scale Trigger Stills | Berryon",
   description:
-    "Generate megalophobia pictures on Berryon: endless naves, crater-rim cities, deep shafts, and monolith fields with Seedream on canvas. Credits required.",
+    "Generate megalophobia pictures on Berryon: endless naves, crater-rim cities, deep shafts, and monolith fields with Seedream on canvas. A balance is required.",
   h1: "Generate megalophobia pictures: vast-scale trigger stills",
   eyebrow: "Image · vast-scale stills · canvas",
-  lede: "Berryon generates megalophobia pictures as stills you can use right away: an endless nave, a crater-rim megacity, an orbital interior, a desert monolith field, a mine shaft looking up, or a submerged amphitheater. Sign in on the canvas, spend credits, and run Seedream for the trigger image.",
-  facts: "Stills via Seedream · Sign-in + credits · Visual gallery first",
+  lede: "Berryon generates megalophobia pictures as stills you can use right away: an endless nave, a crater-rim megacity, an orbital interior, a desert monolith field, a mine shaft looking up, or a submerged amphitheater. Sign in on the canvas and run Seedream for the trigger image.",
+  facts: "Stills via Seedream · Sign-in + balance · Visual gallery first",
   galleryTitle: "Which stills read as megalophobia pictures?",
   galleryNote:
     "Real Seedream 5.0 Pro runs for this page. The compositions aim at vast scale and differ from the /megastructure set.",
@@ -56,15 +55,14 @@ const en: Copy = {
   primaryCta: "Open canvas to generate stills",
   secondaryCta: "Megastructure stills",
   canvasCta: "Berryon canvas",
-  plansCta: "Credits & plans",
   stillTitle: "How do you generate a vast-scale trigger still?",
   stillBody:
     "Name the space, the vanishing point, the haze, and a tiny human marker. Sign in on the Berryon canvas and run Seedream.",
   triggerTitle: "What should the prompt specify?",
   triggerBody:
     "Specify the room or landscape and the scale cue: endless nave, crater rim, shaft looking up, monolith field. The still is the image you drop into a moodboard.",
-  creditsNote:
-    "Generation needs a Berryon account and enough credits. Credits are reserved on submit and released if a run fails. Each render costs credits.",
+  billingNote:
+    "Generation needs a Berryon account and enough balance. The price is reserved on submit and returned if a run fails. Each render is charged at the supplier list price.",
   stepsTitle: "What are the steps to a trigger still?",
   steps: [
     {
@@ -108,7 +106,7 @@ const en: Copy = {
   faqs: [
     [
       "Where do I generate megalophobia pictures?",
-      "On the Berryon canvas. Sign in, spend credits, and run Seedream. The gallery is published Seedream 5.0 Pro output.",
+      "On the Berryon canvas. Sign in and run Seedream. The gallery is published Seedream 5.0 Pro output.",
     ],
     [
       "What makes the scale read?",
@@ -120,7 +118,7 @@ const en: Copy = {
     ],
     [
       "Do I need an account?",
-      "Yes. Proofs are visible here. A new still reserves credits and releases them if the run fails.",
+      "Yes. Proofs are visible here. A new still reserves its price on submit and returns it if the run fails.",
     ],
   ],
   relatedTitle: "Related",
@@ -135,11 +133,11 @@ const en: Copy = {
 const zh: Copy = {
   title: "巨物恐惧症图片 / 巨大空间 AI 静图生成器 | Berryon",
   description:
-    "Berryon 生成巨物恐惧症图片：无尽中殿、陨石坑巨城边缘、深矿井、巨碑田。画布上用 Seedream 出静帧。需登录与积分。",
+    "Berryon 生成巨物恐惧症图片：无尽中殿、陨石坑巨城边缘、深矿井、巨碑田。画布上用 Seedream 出静帧。需要登录。",
   h1: "生成巨物恐惧症图片：巨大空间触发静图",
   eyebrow: "图片 · 巨大空间静图 · 画布",
-  lede: "Berryon 用来直接生成巨物恐惧症图片：无尽中殿、陨石坑巨城、轨道栖息地内部、沙漠巨碑田、深矿井仰视、水下圆形剧场。打开画布，登录后用积分跑 Seedream，拿到可当触发图的静帧。",
-  facts: "静帧 Seedream · 登录 + 积分 · 先看图库",
+  lede: "Berryon 用来直接生成巨物恐惧症图片：无尽中殿、陨石坑巨城、轨道栖息地内部、沙漠巨碑田、深矿井仰视、水下圆形剧场。打开画布，登录后跑 Seedream，拿到可当触发图的静帧。",
+  facts: "静帧 Seedream · 登录 + 余额 · 先看图库",
   galleryTitle: "哪些静图会读成巨物触发图？",
   galleryNote: "本页为 Seedream 5.0 Pro 实跑样张，构图侧重巨大尺度，与 /megastructure 套图不同。",
   captions: {
@@ -153,14 +151,13 @@ const zh: Copy = {
   primaryCta: "打开画布生成静图",
   secondaryCta: "巨构静帧",
   canvasCta: "Berryon 画布",
-  plansCta: "积分与套餐",
   stillTitle: "怎样生成一张巨大空间触发静图？",
   stillBody: "写清空间、消失点、雾气和一个微小人物标记。在 Berryon 画布登录后跑 Seedream。",
   triggerTitle: "提示词要写清什么？",
   triggerBody:
     "写清空间和尺度参照：无尽中殿、陨石坑边缘、仰视深井、巨碑田。成品是可以放进情绪板的静帧。",
-  creditsNote:
-    "生成需要 Berryon 账号和足够积分。提交时预扣，失败会退回。本页不会假装无限免费出片。",
+  billingNote:
+    "生成需要 Berryon 账号和足够的余额。提交时预留价格，失败会退回；每次生成按供应商公开标价计费。",
   stepsTitle: "做一张触发静图要哪几步？",
   steps: [
     {
@@ -200,14 +197,14 @@ const zh: Copy = {
   faqs: [
     [
       "巨物恐惧症图片在哪生成？",
-      "在 Berryon 画布。登录、扣积分、跑 Seedream。上方图库是已发布的 Seedream 5.0 Pro 样张。",
+      "在 Berryon 画布。登录后跑 Seedream。上方图库是已发布的 Seedream 5.0 Pro 样张。",
     ],
     ["尺度怎样才读得出来？", "消失点、雾气，以及被空间压得很小的人物标记。"],
     [
       "静帧之后能做成视频吗？",
       "可以。Seedance 或 Kling 能推动同一场景。中式巨构短片在 /ai-megastructure-video。",
     ],
-    ["需要账号吗？", "需要。本页展示样张。新静帧提交时预扣积分，失败会退回。"],
+    ["需要账号吗？", "需要。本页展示样张。新静帧提交时预留价格，失败会退回。"],
   ],
   relatedTitle: "相关",
   related: [
@@ -222,11 +219,11 @@ const ja: Copy = {
   ...en,
   title: "巨物恐怖症の画像 – 広大スケール静止画AIジェネレーター | Berryon",
   description:
-    "Berryon で巨物恐怖症の画像を生成：終わりのない身廊、クレーター縁、深い立坑、モノリス群。キャンバスで Seedream。サインインとクレジットが必要です。",
+    "Berryon で巨物恐怖症の画像を生成：終わりのない身廊、クレーター縁、深い立坑、モノリス群。キャンバスで Seedream。サインインと残高が必要です。",
   h1: "巨物恐怖症の画像を生成：広大スケールの静止画",
   eyebrow: "画像 · 広大スケール静止画 · キャンバス",
-  lede: "Berryon はすぐ使える巨物恐怖症の画像を生成します。無限の身廊、クレーター縁の都市、軌道居住区、砂漠のモノリス、立坑の見上げ、水中円形劇場。キャンバスでサインインし、クレジットを使って Seedream でトリガー画像を出します。",
-  facts: "静止画 Seedream · サインイン + クレジット · ギャラリー先行",
+  lede: "Berryon はすぐ使える巨物恐怖症の画像を生成します。無限の身廊、クレーター縁の都市、軌道居住区、砂漠のモノリス、立坑の見上げ、水中円形劇場。キャンバスでサインインし、Seedream でトリガー画像を出します。",
+  facts: "静止画 Seedream · サインイン + 残高 · ギャラリー先行",
   galleryTitle: "どの静止画が巨物のトリガー画像になりますか？",
   galleryNote: "このページ用 Seedream 5.0 Pro 実生成。/megastructure セットとは別構図。",
   captions: {
@@ -240,14 +237,14 @@ const ja: Copy = {
   primaryCta: "キャンバスで静止画を生成",
   secondaryCta: "メガストラクチャー静止画",
   canvasCta: "Berryonキャンバス",
-  plansCta: "クレジットとプラン",
   stillTitle: "広大スケールのトリガー静止画はどう生成しますか？",
   stillBody:
     "空間、消失点、霞、小さな人物マーカーを書きます。Berryon キャンバスでサインインし Seedream を実行します。",
   triggerTitle: "プロンプトには何を書きますか？",
   triggerBody:
     "空間とスケールの手がかり：無限の身廊、クレーター縁、立坑の見上げ、モノリス群。成果物はムードボードに置ける静止画です。",
-  creditsNote: "生成にはアカウントと十分なクレジットが必要です。失敗時は予約クレジットが戻ります。",
+  billingNote:
+    "生成にはアカウントと十分な残高が必要です。送信時に料金を予約し、失敗すると戻ります。料金は提供元の公開価格です。",
   stepsTitle: "トリガー静止画までの手順は？",
   steps: [
     { title: "広大さの手がかりを決める", body: "無限のホール、クレーター縁、立坑、モノリス群。" },
@@ -278,7 +275,7 @@ const ja: Copy = {
   faqs: [
     [
       "巨物恐怖症の画像はどこで生成しますか？",
-      "Berryon キャンバスです。サインインし、クレジットを使い、Seedream を実行します。ギャラリーは公開済みの Seedream 5.0 Pro です。",
+      "Berryon キャンバスです。サインインして Seedream を実行します。ギャラリーは公開済みの Seedream 5.0 Pro です。",
     ],
     ["スケールはどう読めますか？", "消失点、霞、空間に対して小さい人物マーカー。"],
     [
@@ -287,7 +284,7 @@ const ja: Copy = {
     ],
     [
       "アカウントは必要？",
-      "必要です。ここにあるのは証明画像です。新しい静止画は送信時にクレジットを予約し、失敗すると戻します。",
+      "必要です。ここにあるのは証明画像です。新しい静止画は送信時に料金を予約し、失敗すると戻します。",
     ],
   ],
   relatedTitle: "関連",
@@ -303,11 +300,11 @@ const ko: Copy = {
   ...en,
   title: "거대공포증 이미지 – 광대한 스케일 스틸 AI 생성기 | Berryon",
   description:
-    "Berryon에서 거대공포증 이미지를 생성합니다. 끝없는 신랑, 운석 구덩이 가장자리, 깊은 갱도, 모노리스 밭. 캔버스의 Seedream 스틸. 로그인과 크레딧이 필요합니다.",
+    "Berryon에서 거대공포증 이미지를 생성합니다. 끝없는 신랑, 운석 구덩이 가장자리, 깊은 갱도, 모노리스 밭. 캔버스의 Seedream 스틸. 로그인과 잔액이 필요합니다.",
   h1: "거대공포증 이미지 생성: 광대한 스케일 스틸",
   eyebrow: "이미지 · 광대 스케일 스틸 · 캔버스",
-  lede: "Berryon은 바로 쓸 수 있는 거대공포증 이미지를 생성합니다. 끝없는 신랑, 운석 구덩이 메가시티, 궤도 서식지, 사막 모노리스 밭, 갱도를 올려다본 장면, 수중 원형 극장. 캔버스에 로그인해 크레딧으로 Seedream 트리거 스틸을 만드세요.",
-  facts: "스틸 Seedream · 로그인 + 크레딧 · 갤러리 우선",
+  lede: "Berryon은 바로 쓸 수 있는 거대공포증 이미지를 생성합니다. 끝없는 신랑, 운석 구덩이 메가시티, 궤도 서식지, 사막 모노리스 밭, 갱도를 올려다본 장면, 수중 원형 극장. 캔버스에 로그인해 Seedream 트리거 스틸을 만드세요.",
+  facts: "스틸 Seedream · 로그인 + 잔액 · 갤러리 우선",
   galleryTitle: "어떤 스틸이 거대 트리거 이미지로 읽히나요?",
   galleryNote: "이 랜딩용 Seedream 5.0 Pro 실생성. /megastructure 세트와 다른 구도.",
   captions: {
@@ -321,14 +318,14 @@ const ko: Copy = {
   primaryCta: "캔버스에서 스틸 생성",
   secondaryCta: "메가스트럭처 스틸",
   canvasCta: "Berryon 캔버스",
-  plansCta: "크레딧과 플랜",
   stillTitle: "광대한 스케일 트리거 스틸은 어떻게 생성하나요?",
   stillBody:
     "공간, 소실점, 안개, 작은 사람 표시를 적으세요. Berryon 캔버스에 로그인해 Seedream을 실행합니다.",
   triggerTitle: "프롬프트에는 무엇을 적나요?",
   triggerBody:
     "공간과 스케일 단서: 끝없는 신랑, 운석 구덩이 가장자리, 올려다본 갱도, 모노리스 밭. 결과물은 무드보드에 넣는 스틸입니다.",
-  creditsNote: "생성에는 계정과 충분한 크레딧이 필요합니다. 실패 시 예약 크레딧이 반환됩니다.",
+  billingNote:
+    "생성에는 계정과 충분한 잔액이 필요합니다. 제출 때 가격을 예약하고 실패하면 돌려줍니다. 가격은 공급사의 공개 가격입니다.",
   stepsTitle: "트리거 스틸까지 단계는?",
   steps: [
     {
@@ -362,7 +359,7 @@ const ko: Copy = {
   faqs: [
     [
       "거대공포증 이미지는 어디서 생성하나요?",
-      "Berryon 캔버스입니다. 로그인하고 크레딧을 쓴 뒤 Seedream을 실행합니다. 갤러리는 공개된 Seedream 5.0 Pro 결과입니다.",
+      "Berryon 캔버스입니다. 로그인한 뒤 Seedream을 실행합니다. 갤러리는 공개된 Seedream 5.0 Pro 결과입니다.",
     ],
     ["스케일은 어떻게 읽히나요?", "소실점, 안개, 공간에 비해 작은 사람 표시."],
     [
@@ -371,7 +368,7 @@ const ko: Copy = {
     ],
     [
       "계정이 필요한가요?",
-      "필요합니다. 여기 있는 것은 증명 스틸입니다. 새 스틸은 제출 때 크레딧을 예약하고 실패하면 돌려줍니다.",
+      "필요합니다. 여기 있는 것은 증명 스틸입니다. 새 스틸은 제출 때 가격을 예약하고 실패하면 돌려줍니다.",
     ],
   ],
   relatedTitle: "관련",

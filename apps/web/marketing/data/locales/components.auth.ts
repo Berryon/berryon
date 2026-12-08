@@ -1,8 +1,9 @@
+import { MARKETING_BILLING } from "../../lib/format-usd";
 export const marketingAuthCopy = {
   en: {
     closeLogin: "Close login",
     title: "Sign in to generate",
-    body: "New accounts receive 100 starter credits. Sign in, buy credits as needed, and continue here.",
+    body: `New accounts start with ${MARKETING_BILLING.signupBalance} of balance. Sign in, top up as needed, and continue here.`,
     continueWithGoogle: "Continue with Google",
     continueWithDiscord: "Continue with Discord",
     connectingGoogle: "Connecting to Google…",
@@ -35,7 +36,7 @@ export const marketingAuthCopy = {
   "zh-CN": {
     closeLogin: "关闭登录",
     title: "登录后生成",
-    body: "注册赠送 100 算力。登录后按需购买算力，在当前工具页继续创作。",
+    body: `新账户注册时有 ${MARKETING_BILLING.signupBalance} 余额。登录后按需充值，在当前工具页继续创作。`,
     continueWithGoogle: "使用 Google 继续",
     continueWithDiscord: "使用 Discord 继续",
     connectingGoogle: "正在连接 Google…",

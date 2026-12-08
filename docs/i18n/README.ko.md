@@ -29,7 +29,7 @@ AI 크리에이티브 팀은 클로즈드 SaaS 도구 두 개를 따로 구독�
 | **무한 디자인 Agent 캔버스** | 분리된 상용 제품 | **기본 포함** (`/canvas/:id`: tldraw + AI 디자인 Agent, Brand Kits, 무드보드, Skill 팩) |
 | **Node Flow & 스토리보드** | 별도 유료 구독 | **기본 포함** (`/flows/:id`: 비주얼 DAG + Flow Agent 워크플로 플래너, 스토리보드, 배치 큐, 타임라인) |
 | **배포 및 데이터 소유권** | 벤더 클라우드 전용 | **Docker Compose 셀프호스팅** (PostgreSQL + RustFS S3 호환 오브젝트 스토리지) |
-| **API 키 및 과금 방식** | 월간 좌석 과금 + 크레딧 소멸 | **BYOK (플랫폼 수수료 $0)** 또는 클라우드 PAYG 종량제 (`1 크레딧 = $0.01 USD`, 무기한) |
+| **API 키 및 과금 방식** | 월간 좌석 과금 + 크레딧 소멸 | **BYOK (플랫폼 수수료 $0)** 또는 클라우드 선불 달러 잔액 (공급사 공개 가격, 무기한) |
 | **소스 코드 및 확장성** | 비공개 소스 | **AGPL-3.0-only** + 비공개 상용 포크를 위한 기업용 라이선스 제공 |
 
 ---
@@ -58,7 +58,7 @@ AI 크리에이티브 팀은 클로즈드 SaaS 도구 두 개를 따로 구독�
 
 ### 4. 투명한 가격 공개
 
-공급사 정가와 Berryon 클라우드 종량제(`1 크레딧 = $0.01 USD + 5.5% + $0.40/충전`, 만료 없음)를 나란히 비교할 수 있습니다. Nano Banana 2 및 Pro에서 클라우드 청구 비용은 공개 연간 플랜보다 **3.6x–8.4x** 낮습니다. Docker + BYOK 셀프호스팅은 **$0.00 플랫폼 수수료**로 이용할 수 있습니다.
+공급사 정가와 Berryon 클라우드(공급사 공개 가격, 충전할 때마다 `5.5% + $0.40` 추가, 잔액 만료 없음)를 나란히 비교할 수 있습니다. Nano Banana 2 및 Pro에서 클라우드 청구 비용(5.5% 충전 수수료 포함, 충전당 $0.40 제외)은 Lovart와 Renoise의 공개 가격보다 **4.8x–10.1x** 낮습니다. Docker + BYOK 셀프호스팅은 **$0.00 플랫폼 수수료**로 이용할 수 있습니다.
 
 ![로컬 Docker의 투명한 가격 비교 페이지](../assets/oss/transparent-pricing.png)
 
@@ -85,7 +85,7 @@ Berryon은 **pnpm workspaces**와 **Turborepo** 기반 TypeScript 모노레포�
 ┌──────────────────┐    ┌────────┴─────────┐
 │ postgres (PG 16) │◄───│  worker (Node)   │
 └──────────────────┘    └──────────────────┘
-   작업, 크레딧, 암호화 BYOK  APIMart / fal.ai 폴링 및 미디어 저장
+   작업, 잔액, 암호화 BYOK  APIMart / fal.ai 폴링 및 미디어 저장
 ```
 
 | 패키지 / 앱 | 주요 역할 |
@@ -93,7 +93,7 @@ Berryon은 **pnpm workspaces**와 **Turborepo** 기반 TypeScript 모노레포�
 | `apps/web` | React 19 + React Router v8 UI, tldraw 무한 캔버스, Node Flow 및 스토리보드 UI, BYOK 설정 |
 | `apps/api` | Hono REST/SSE API, Drizzle ORM, Better Auth 인증, AES-256-GCM BYOK 저장소, Agent/Flow 플래너 |
 | `apps/worker` | 셀프호스팅 생성 작업 큐 워커 및 RustFS / S3 미디어 저장 처리 |
-| `packages/shared` | 공통 Zod 스키마, 크레딧/가격 계산 로직, 모델 카탈로그 |
+| `packages/shared` | 공통 Zod 스키마, 잔액/가격 계산 로직, 모델 카탈로그 |
 | `packages/generation-core` | APIMart 및 fal.ai 공통 요청/정산 인터페이스 |
 
 ---
@@ -157,7 +157,7 @@ DB 마이그레이션 및 헬스 체크(약 20~40초) 완료 후 브라우저에
 👉 **[http://localhost:8080](http://localhost:8080)**
 
 1. **Sign In**을 누르고 아무 이메일이나 입력한 뒤, `docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs api --tail 30`에서 6자리 OTP 코드를 확인해 로그인합니다.
-2. 셀프호스팅 계정은 Stripe 페이월 없이 **10,000 로컬 영구 크레딧**을 자동 지급받습니다.
+2. 셀프호스팅에는 잔액도 페이월도 없습니다. 자신의 공급사 키를 사용하며 공급사가 직접 청구합니다.
 3. **프로필 메뉴 → Settings → API Keys (BYOK)**에서 사용자별 암호화 API 키를 등록·교체할 수 있습니다.
 
 ---

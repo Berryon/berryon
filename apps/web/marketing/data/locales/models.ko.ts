@@ -1,3 +1,5 @@
+import { MARKETING_BILLING } from "../../lib/format-usd";
+import { MARKETING_PRICES as PRICES } from "../../lib/marketing-price";
 import type { MarketingModelPage } from "../schemas";
 
 type ModelPageCopy = Pick<MarketingModelPage, "bestFor" | "description" | "title"> & {
@@ -44,8 +46,8 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
         body: "인물, 옷, 작은 표식은 생성마다 바뀝니다. 매번 비교합니다.",
       },
       {
-        title: "고품질도 가입 크레딧 안에서 가능하다",
-        body: "이 페이지의 low는 2 크레딧, medium은 8 크레딧입니다. 이 비율의 high는 24에서 30 크레딧입니다. 신규 계정은 100 무료 크레딧을 받으며, 어느 품질이든 가능합니다.",
+        title: "품질에 따라 가격이 달라진다",
+        body: `이 페이지의 low는 ${PRICES.gptImage2Low}, medium은 ${PRICES.gptImage2Medium}, high는 ${PRICES.gptImage2High}이며 화면 비율에 따라 다릅니다. 가격은 공급사의 공개 가격이며 실행 전에 표시됩니다.`,
       },
       {
         title: "정확한 치수는 다른 도구",
@@ -54,9 +56,8 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
     ],
     faqs: [
       {
-        question: "GPT Image 2를 무료로 시험할 수 있나요?",
-        answer:
-          "신규 계정은 100 무료 크레딧을 받습니다. 계정에 남고, 매일 지급은 없습니다. 이 페이지의 medium은 8 크레딧, low는 2 크레딧, high는 24에서 30 크레딧이라 가입 분으로 high 한 장도 만들 수 있습니다.",
+        question: "GPT Image 2 한 장은 얼마인가요?",
+        answer: `low는 ${PRICES.gptImage2Low}, medium은 ${PRICES.gptImage2Medium}, high는 ${PRICES.gptImage2High}이며 화면 비율에 따라 다릅니다. 새 계정은 가입 시 ${MARKETING_BILLING.signupBalance} 잔액을 받습니다.`,
       },
       {
         question: "GPT Image 2 프롬프트에는 무엇을 쓰나요?",
@@ -75,8 +76,7 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
     ],
     seo: {
       title: "GPT Image 2: 캠페인 스틸 생성 | Berryon",
-      description:
-        "Berryon에서 GPT Image 2로 사실적인 캠페인 스틸을 생성합니다. 신규 100 무료 크레딧으로 이 페이지의 high 한 장도 만들 수 있습니다.",
+      description: `Berryon에서 GPT Image 2로 사실적인 캠페인 스틸을 생성합니다. medium 한 장은 ${PRICES.gptImage2Medium}입니다.`,
     },
   },
   "nano-banana-2": {
@@ -193,8 +193,7 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
     faqs: [
       {
         question: "Berryon의 Seedream 5.0 Lite에서 무엇을 지정할 수 있나요?",
-        answer:
-          "2K와 3K, 요청당 최대 네 장. 화면 비율은 1:1, 3:2, 2:3, 3:4, 4:3, 9:16, 16:9, 21:9입니다. 로그인이 필요하고 실행마다 크레딧을 씁니다. 실시간 웹 검색은 없습니다.",
+        answer: `2K와 3K, 요청당 최대 네 장. 화면 비율은 1:1, 3:2, 2:3, 3:4, 4:3, 9:16, 16:9, 21:9입니다. 로그인이 필요하며 한 장에 ${PRICES.seedream5Lite}입니다. 실시간 웹 검색은 없습니다.`,
       },
       {
         question: "이 페이지의 그림은 Berryon 결과인가요?",
@@ -212,8 +211,7 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
     ],
     seo: {
       title: "Seedream 5.0 Lite: 레이아웃, 다국어 텍스트, 스케치 편집 | Berryon",
-      description:
-        "Berryon 캔버스의 Seedream 5.0 Lite: 레이아웃, 다국어 텍스트, 스케치 편집. 2K 또는 3K, 최대 네 장. 스틸은 Berryon 결과입니다. 로그인이 필요하고 크레딧을 씁니다.",
+      description: `Berryon 캔버스의 Seedream 5.0 Lite: 레이아웃, 다국어 텍스트, 스케치 편집. 2K 또는 3K, 최대 네 장. 스틸은 Berryon 결과입니다. 한 장에 ${PRICES.seedream5Lite}입니다.`,
     },
   },
   "seedream-5-pro": {
@@ -258,8 +256,7 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
     faqs: [
       {
         question: "Berryon의 Seedream 5.0 Pro에서 무엇을 지정할 수 있나요?",
-        answer:
-          "1K와 2K, 요청당 한 장, 참조 이미지 최대 10장. 화면 비율은 1:1, 3:2, 2:3, 3:4, 4:3, 9:16, 16:9, 21:9입니다. 로그인이 필요하고 실행마다 크레딧을 씁니다.",
+        answer: `1K와 2K, 요청당 한 장, 참조 이미지 최대 10장. 화면 비율은 1:1, 3:2, 2:3, 3:4, 4:3, 9:16, 16:9, 21:9입니다. 로그인이 필요하며 1K는 한 장에 ${PRICES.seedream5Pro1K}, 2K는 ${PRICES.seedream5Pro2K}입니다.`,
       },
       {
         question: "생성 결과가 레이어인가요?",
@@ -278,8 +275,7 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
     ],
     seo: {
       title: "Seedream 5.0 Pro: 인포그래픽, 다국어 포스터, 스케치 편집 | Berryon",
-      description:
-        "Berryon 캔버스에서 Seedream 5.0 Pro 이미지 생성과 편집: 인포그래픽, 다국어 포스터, 초상, 스케치 편집. 로그인해야 하며 크레딧을 씁니다.",
+      description: `Berryon 캔버스에서 Seedream 5.0 Pro 이미지 생성과 편집: 인포그래픽, 다국어 포스터, 초상, 스케치 편집. 1K는 한 장에 ${PRICES.seedream5Pro1K}, 2K는 ${PRICES.seedream5Pro2K}입니다.`,
     },
   },
   "seedream-5-5": {
@@ -341,8 +337,7 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
     faqs: [
       {
         question: "Berryon 의 Seedream 5.5 에서 무엇을 설정할 수 있나요?",
-        answer:
-          "1K 와 2K, 요청당 1장, 참조 이미지 최대 10장. 비율은 1:1, 3:2, 2:3, 3:4, 4:3, 9:16, 16:9, 21:9 입니다. 로그인해야 하며 생성마다 크레딧을 씁니다.",
+        answer: `1K 와 2K, 요청당 1장, 참조 이미지 최대 10장. 비율은 1:1, 3:2, 2:3, 3:4, 4:3, 9:16, 16:9, 21:9 입니다. 로그인해야 하며 1K는 한 장에 ${PRICES.seedream55Price1K}, 2K는 ${PRICES.seedream55Price2K}입니다.`,
       },
       {
         question: "정말 100 라운드 편집이 되나요?",
@@ -405,8 +400,7 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
     ],
     seo: {
       title: "Seedream 5.5: 안정적인 다중 편집과 선명한 작은 글자 | Berryon",
-      description:
-        "Berryon 캔버스에서 Seedream 5.5 사용: 편집을 반복해도 손대지 않은 영역을 유지하고 빽빽한 작은 글자와 사실감을 높였습니다. 1K 또는 2K, 참조 이미지 최대 10장. 로그인해야 하며 크레딧을 씁니다.",
+      description: `Berryon 캔버스에서 Seedream 5.5 사용: 편집을 반복해도 손대지 않은 영역을 유지하고 빽빽한 작은 글자와 사실감을 높였습니다. 1K 또는 2K, 참조 이미지 최대 10장. 1K는 한 장에 ${PRICES.seedream55Price1K}, 2K는 ${PRICES.seedream55Price2K}입니다.`,
     },
   },
   "kling-image-4-0": {
@@ -436,7 +430,7 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
     limits: [
       {
         title: "여기서는 2K 와 4K",
-        body: "APIMart 는 8K 도 제공하지만 Berryon 은 2K 와 4K 만 엽니다. 둘 다 장당 8 크레딧입니다.",
+        body: `APIMart 는 8K 도 제공하지만 Berryon 은 2K 와 4K 만 엽니다. 둘 다 장당 ${PRICES.klingImage}입니다.`,
       },
       {
         title: "정지 이미지 전용",
@@ -455,8 +449,7 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
     faqs: [
       {
         question: "Berryon 의 Kling Image 4.0 에서 무엇을 설정할 수 있나요?",
-        answer:
-          "2K 와 4K, 요청당 1~4장, 참조 이미지 최대 10장, 비율은 auto, 16:9, 9:16, 1:1, 4:3, 3:4, 3:2, 2:3, 21:9 입니다. 로그인해야 하며 생성마다 크레딧을 씁니다.",
+        answer: `2K 와 4K, 요청당 1~4장, 참조 이미지 최대 10장, 비율은 auto, 16:9, 9:16, 1:1, 4:3, 3:4, 3:2, 2:3, 21:9 입니다. 로그인해야 하며 한 장에 ${PRICES.klingImage}입니다.`,
       },
       {
         question: "Kling 비디오와 같은 모델인가요?",
@@ -465,8 +458,7 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
       },
       {
         question: "8K 는 왜 없나요?",
-        answer:
-          "APIMart 는 2K/4K/8K 를 제공하지만 Berryon 은 2K 와 4K 를 엽니다. 둘 다 8 크레딧입니다.",
+        answer: `APIMart 는 2K/4K/8K 를 제공하지만 Berryon 은 2K 와 4K 를 엽니다. 둘 다 장당 ${PRICES.klingImage}입니다.`,
       },
       {
         question: "관련 이미지 세트가 나오나요?",
@@ -493,8 +485,7 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
     ],
     seo: {
       title: "Kling Image 4.0: 제품 디테일, 빽빽한 글자, 21:9 | Berryon",
-      description:
-        "Berryon 캔버스에서 Kling Image 4.0 사용: 2K 또는 4K 정지 이미지, 참조 이미지 최대 10장, 빽빽한 작은 글자와 21:9. 로그인해야 하며 크레딧을 씁니다.",
+      description: `Berryon 캔버스에서 Kling Image 4.0 사용: 2K 또는 4K 정지 이미지, 참조 이미지 최대 10장, 빽빽한 작은 글자와 21:9. 한 장에 ${PRICES.klingImage}입니다.`,
     },
   },
   "seedance-2-0": {

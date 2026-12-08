@@ -1,5 +1,5 @@
+import { MARKETING_BILLING } from "../../lib/format-usd";
 import type { MarketingLocale } from "../../lib/i18n";
-import { SIGNUP_BALANCE_LEGACY_CREDIT_UNITS as SIGNUP_BONUS_CREDITS } from "../../lib/legacy-credit-units";
 import {
   type SoraAlternativeAudio,
   type soraAlternativeModels,
@@ -17,7 +17,7 @@ type SoraAlternativeCopy = {
   lede: string;
   generateCta: string;
   canvasCta: string;
-  creditsCta: string;
+  pricingCta: string;
   comparisonTitle: string;
   comparisonIntro: string;
   comparisonNote: string;
@@ -40,8 +40,6 @@ type SoraAlternativeCopy = {
   realism: Record<ModelId, string>;
   quoteSetting: Record<ModelId, string>;
   audio: Record<SoraAlternativeAudio, string>;
-  planAny: string;
-  planStarter: string;
   tableNote: string;
   alsoLive: string;
   faqTitle: string;
@@ -62,7 +60,7 @@ const en: SoraAlternativeCopy = {
   lede: "OpenAI shut down sora-2, sora-2-pro, and the Videos API on September 24, 2026, and lists no replacement API. The clips below are Berryon outputs from models this product can run today.",
   generateCta: "Generate this prompt",
   canvasCta: "Open Seedance 2.5 on the canvas",
-  creditsCta: "Credit packs",
+  pricingCta: "Pricing",
   comparisonTitle: "Same prompt: Seedance 2.0 and 2.5",
   comparisonIntro:
     "One 15-second indoor volleyball brief, 720p, 16:9, audio requested, no reference images. Both clips were generated on Berryon on September 16, 2026.",
@@ -96,9 +94,9 @@ const en: SoraAlternativeCopy = {
     },
   },
   generatorTitle: "Run the volleyball prompt",
-  generatorNote: `The form submits a real Berryon job. It opens on Seedance 2.5 at 15 seconds and 720p, the same brief as the pair above. That quote is ${soraAlternativeSampleQuote} credits. A new account receives ${SIGNUP_BONUS_CREDITS} permanent credits once, so this sample needs a credit pack. Switching models keeps the prompt and resets duration to a value that model allows. Veo 3.1 only offers 4, 6, or 8 seconds. Kling 3.0 Pro stops at 15 seconds and does not receive an audio flag.`,
+  generatorNote: `The form submits a real Berryon job. It opens on Seedance 2.5 at 15 seconds and 720p, the same brief as the pair above. That run is ${soraAlternativeSampleQuote}. New accounts start with ${MARKETING_BILLING.signupBalance} of balance. Switching models keeps the prompt and resets duration to a value that model allows. Veo 3.1 only offers 4, 6, or 8 seconds. Kling 3.0 Pro stops at 15 seconds and does not receive an audio flag.`,
   tableTitle: "What Berryon can run today",
-  tableHead: ["Model", "Duration", "Audio", "Realism", "Plan", "Credits"],
+  tableHead: ["Model", "Duration", "Audio", "Realism", "Price"],
   modelName: {
     "seedance-2.5": "Seedance 2.5",
     "seedance-2.0": "Seedance 2.0",
@@ -119,7 +117,7 @@ const en: SoraAlternativeCopy = {
     "seedance-2.5":
       "Longest single take here, with audio requested. Closest duration to a Sora 2 brief, which reached 20 seconds.",
     "seedance-2.0":
-      "Same volleyball prompt as 2.5. Shorter cap. Reference images stay on the canvas. Starter plan.",
+      "Same volleyball prompt as 2.5. Shorter cap. Reference images stay on the canvas.",
     "kling-v3-pro":
       "Motion studies up to 15 seconds. No published take of the volleyball prompt. Kling 4.0 is not live.",
     "veo-3.1-generate-preview":
@@ -141,10 +139,8 @@ const en: SoraAlternativeCopy = {
     "not-requested": "Not requested. Berryon sends no audio flag.",
     "native-on-proof": "Audio is on the published clip. No separate audio flag is sent.",
   },
-  planAny: "Any plan",
-  planStarter: "Starter plan",
   tableNote:
-    "Credits are the Berryon quote for the setting in that row. They are not a per-second list price.",
+    "Prices are the supplier list price for the setting in that row, not a per-second rate.",
   alsoLive:
     "Veo Fast, Seedance 2.0 Fast, Seedance 1.5 Pro, and Happy Horse also run on Berryon. They are not in this comparison.",
   faqTitle: "Sora alternative FAQ",
@@ -155,11 +151,11 @@ const en: SoraAlternativeCopy = {
     ],
     [
       "Which live model is closest to the Sora 2 look?",
-      "Berryon does not run Sora 2. For length and sound together, Seedance 2.5 is the closest model that runs here: 4–30 seconds, with an audio flag on the request. Sora 2 generations reached 20 seconds. The published pair is 15 seconds at 720p. Kling 4.0 is not in the Berryon registry. Kling 3.0 Pro runs at 3–15 seconds, without an audio flag, on a Starter plan.",
+      "Berryon does not run Sora 2. For length and sound together, Seedance 2.5 is the closest model that runs here: 4–30 seconds, with an audio flag on the request. Sora 2 generations reached 20 seconds. The published pair is 15 seconds at 720p. Kling 4.0 is not in the Berryon registry. Kling 3.0 Pro runs at 3–15 seconds, without an audio flag.",
     ],
     [
-      "Do I get free credits?",
-      `A new account receives ${SIGNUP_BONUS_CREDITS} permanent credits once. Daily rewards are off. The 15-second 720p Seedance 2.5 sample quotes ${soraAlternativeSampleQuote} credits, so that run needs a one-time credit pack. The generator shows the quote before you submit.`,
+      "How much does a new account start with?",
+      `A new account starts with ${MARKETING_BILLING.signupBalance} of balance. The 15-second 720p Seedance 2.5 sample costs ${soraAlternativeSampleQuote}, the supplier list price. The generator shows the price before you submit.`,
     ],
     [
       "Is Kling 4.0 on Berryon?",
@@ -199,7 +195,7 @@ const zh: SoraAlternativeCopy = {
   lede: "OpenAI 已于 2026 年 9 月 24 日关闭 sora-2、sora-2-pro 和 Videos API，且没有列出替代 API。下面的成片都来自 Berryon 今天可以运行的模型。",
   generateCta: "用这条提示词生成",
   canvasCta: "在画布打开 Seedance 2.5",
-  creditsCta: "积分包",
+  pricingCta: "价格",
   comparisonTitle: "同一提示词：Seedance 2.0 与 2.5",
   comparisonIntro:
     "一条 15 秒的室内排球简报，720p，16:9，请求开启声音，没有参考图。两段都于 2026 年 9 月 16 日在 Berryon 生成。",
@@ -233,9 +229,9 @@ const zh: SoraAlternativeCopy = {
     },
   },
   generatorTitle: "跑这条排球提示词",
-  generatorNote: `这个表单会提交一次真实的 Berryon 任务。默认是 Seedance 2.5、15 秒、720p，和上面那对成片同一条简报。报价是 ${soraAlternativeSampleQuote} 积分。新账户一次性获得 ${SIGNUP_BONUS_CREDITS} 永久积分，所以这条样例需要积分包。切换模型会保留提示词，并把时长改到该模型允许的值。Veo 3.1 只有 4、6 或 8 秒。Kling 3.0 Pro 最长 15 秒，且不会收到声音开关。`,
+  generatorNote: `这个表单会提交一次真实的 Berryon 任务。默认是 Seedance 2.5、15 秒、720p，和上面那对成片同一条简报。价格是 ${soraAlternativeSampleQuote}。新账户注册时有 ${MARKETING_BILLING.signupBalance} 余额。切换模型会保留提示词，并把时长改到该模型允许的值。Veo 3.1 只有 4、6 或 8 秒。Kling 3.0 Pro 最长 15 秒，且不会收到声音开关。`,
   tableTitle: "Berryon 今天能跑的模型",
-  tableHead: ["模型", "时长", "声音", "画面", "方案", "积分"],
+  tableHead: ["模型", "时长", "声音", "画面", "价格"],
   modelName: en.modelName,
   duration: {
     "seedance-2.5": "4–30 秒",
@@ -247,8 +243,7 @@ const zh: SoraAlternativeCopy = {
   },
   realism: {
     "seedance-2.5": "这里最长的单条成片，并且会请求声音。时长最接近 Sora 2，后者最长到 20 秒。",
-    "seedance-2.0":
-      "与 2.5 使用同一条排球提示词。时长更短。参考图在画布里使用。需要 Starter 方案。",
+    "seedance-2.0": "与 2.5 使用同一条排球提示词。时长更短。参考图在画布里使用。",
     "kling-v3-pro": "偏动作的 3–15 秒成片。没有这条排球提示词的已发布成片。Kling 4.0 尚未上线。",
     "veo-3.1-generate-preview": "短电影感成片。海岸样例是 8 秒。没有分辨率控件，也不发送声音开关。",
     "grok-imagine-video-1.5": "短片。杯子样例为 6 秒 720p，文件本身带声音。",
@@ -267,9 +262,7 @@ const zh: SoraAlternativeCopy = {
     "not-requested": "未请求。Berryon 不发送声音开关。",
     "native-on-proof": "已发布成片带声音。请求不另发声音开关。",
   },
-  planAny: "任意方案",
-  planStarter: "Starter 方案",
-  tableNote: "积分是该行设置下的 Berryon 报价，不是按秒标价。",
+  tableNote: "价格是该行设置对应的供应商公开标价，不是按秒计价。",
   alsoLive:
     "Veo Fast、Seedance 2.0 Fast、Seedance 1.5 Pro 和 Happy Horse 也能在 Berryon 上运行。它们不在这张表里。",
   faqTitle: "Sora 替代常见问题",
@@ -280,11 +273,11 @@ const zh: SoraAlternativeCopy = {
     ],
     [
       "哪个在线模型最接近 Sora 2 的成片？",
-      "Berryon 不运行 Sora 2。若同时看重时长和声音，目前最接近的是 Seedance 2.5：4–30 秒，请求会打开声音。Sora 2 的生成最长到 20 秒。本页已发布的对照是 15 秒、720p。Kling 4.0 不在 Berryon 的模型注册表里。Kling 3.0 Pro 可以生成 3–15 秒，不发送声音开关，且需要 Starter 方案。",
+      "Berryon 不运行 Sora 2。若同时看重时长和声音，目前最接近的是 Seedance 2.5：4–30 秒，请求会打开声音。Sora 2 的生成最长到 20 秒。本页已发布的对照是 15 秒、720p。Kling 4.0 不在 Berryon 的模型注册表里。Kling 3.0 Pro 可以生成 3–15 秒，不发送声音开关。",
     ],
     [
-      "新用户有免费积分吗？",
-      `新账户一次性获得 ${SIGNUP_BONUS_CREDITS} 永久积分。每日奖励已关闭。15 秒、720p 的 Seedance 2.5 样例报价是 ${soraAlternativeSampleQuote} 积分，高于注册赠送，所以这条样例需要一次性积分包。提交前，生成器会显示报价。`,
+      "新账户注册时有多少余额？",
+      `新账户注册时有 ${MARKETING_BILLING.signupBalance} 余额。15 秒、720p 的 Seedance 2.5 样例是 ${soraAlternativeSampleQuote}，即供应商的公开标价。提交前，生成器会显示价格。`,
     ],
     [
       "Berryon 上有 Kling 4.0 吗？",

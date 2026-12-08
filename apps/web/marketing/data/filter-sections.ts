@@ -27,7 +27,7 @@ const baldEn: ToolPageStandardSections = {
     },
     {
       title: "Generate and inspect",
-      body: "Sign in, check the credit estimate, and compare the face, head shape, hairline shadow, ears, clothing, and background in the result.",
+      body: "Sign in, check the price, and compare the face, head shape, hairline shadow, ears, clothing, and background in the result.",
     },
   ],
   limits: [
@@ -72,7 +72,7 @@ const baldZh: ToolPageStandardSections = {
     },
     {
       title: "生成并检查",
-      body: "登录、确认预计积分，再检查生成结果中的五官、头型、发际线阴影、耳朵、衣服和背景。",
+      body: "登录、确认价格，再检查生成结果中的五官、头型、发际线阴影、耳朵、衣服和背景。",
     },
   ],
   limits: [
@@ -117,7 +117,7 @@ const buzzCutEn: ToolPageStandardSections = {
     },
     {
       title: "Generate and inspect",
-      body: "Sign in, check the credit estimate, and compare the hairline, head shape, ears, face, clothing, and background.",
+      body: "Sign in, check the price, and compare the hairline, head shape, ears, face, clothing, and background.",
     },
   ],
   limits: [
@@ -162,7 +162,7 @@ const buzzCutZh: ToolPageStandardSections = {
     },
     {
       title: "生成并检查",
-      body: "登录、确认预计积分，再检查发际线、头型、耳朵、五官、衣服和背景。",
+      body: "登录、确认价格，再检查发际线、头型、耳朵、五官、衣服和背景。",
     },
   ],
   limits: [
@@ -221,7 +221,7 @@ const hairColorEn: ToolPageStandardSections = {
     },
     {
       title: "Generate and inspect",
-      body: "Sign in, check the credit estimate, and compare the hairline, strand highlights, eyebrow color, skin tone, and background in the result.",
+      body: "Sign in, check the price, and compare the hairline, strand highlights, eyebrow color, skin tone, and background in the result.",
     },
   ],
   limits: [
@@ -266,7 +266,7 @@ const hairColorZh: ToolPageStandardSections = {
     },
     {
       title: "生成并检查",
-      body: "登录后查看预估点数，生成后重点检查发际线、发丝高光、眉毛颜色、肤色和背景。",
+      body: "登录后查看价格，生成后重点检查发际线、发丝高光、眉毛颜色、肤色和背景。",
     },
   ],
   limits: [

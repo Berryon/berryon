@@ -1,3 +1,4 @@
+import { MARKETING_BILLING } from "../../lib/format-usd";
 export const jaComponentCopy = {
   costSavings: {
     eyebrow: "制作レイヤー 02",
@@ -27,9 +28,9 @@ export const jaComponentCopy = {
   },
   faq: {
     eyebrow: "FAQ",
-    title: "クレジット、出力、プライバシーに関する回答。",
-    body: "チームがキャンバスを開く前に、クレジット、出力、プライバシー、生成タスクの適性を確認できます。",
-    chips: ["透明なクレジット利用", "制作向けワークスペース", "ビジュアル反復のために設計"],
+    title: "料金、出力、プライバシーに関する回答。",
+    body: "チームがキャンバスを開く前に、料金、出力、プライバシー、生成タスクの適性を確認できます。",
+    chips: ["透明な料金体系", "制作向けワークスペース", "ビジュアル反復のために設計"],
   },
   homeGallery: {
     eyebrow: "画像ギャラリー",
@@ -218,8 +219,7 @@ export const jaComponentCopy = {
       format: "フォーマット",
       currentRun: "このページの初回生成",
       currentRunValue: "1枚 · 中品質",
-      creditsEstimate: "推定クレジット",
-      creditsSuffix: "クレジット",
+      costEstimate: "推定費用",
       canvasBranch: "キャンバス分岐",
       variants: "バリエーション",
       compatible: "互換",
@@ -268,7 +268,7 @@ export const jaComponentCopy = {
     auth: {
       closeLogin: "ログインを閉じる",
       title: "ログインして生成",
-      body: "新規登録で100クレジットを付与。ログイン後、必要に応じてクレジットを購入し、このページで続けられます。",
+      body: `新規登録で ${MARKETING_BILLING.signupBalance} の残高が付きます。ログイン後、必要に応じてチャージし、このページで続けられます。`,
       continueWithGoogle: "Google で続ける",
       continueWithDiscord: "Discord で続ける",
       connectingGoogle: "Googleに接続しています…",

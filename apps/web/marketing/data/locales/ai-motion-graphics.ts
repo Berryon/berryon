@@ -11,7 +11,6 @@ export type MotionGraphicsCopy = {
   primaryCta: string;
   secondaryCta: string;
   canvasCta: string;
-  plansCta: string;
   word: string;
   demos: readonly { kicker: string; title: string; caption: string }[];
   stepsTitle: string;
@@ -42,7 +41,6 @@ const en: MotionGraphicsCopy = {
   primaryCta: "Generate a clip in Seedance 2.5",
   secondaryCta: "Open Kling 3.0",
   canvasCta: "Open the canvas",
-  plansCta: "See subscription plans",
   word: "MOVE",
   demos: [
     {
@@ -128,7 +126,6 @@ const zh: MotionGraphicsCopy = {
   primaryCta: "用 Seedance 2.5 生成短片",
   secondaryCta: "打开 Kling 3.0",
   canvasCta: "打开画布",
-  plansCta: "查看订阅方案",
   word: "开场",
   demos: [
     {
@@ -212,7 +209,6 @@ const ja: MotionGraphicsCopy = {
   primaryCta: "Kling 3.0 でクリップを生成",
   secondaryCta: "Seedance 2.5 を開く",
   canvasCta: "キャンバスを開く",
-  plansCta: "サブスクリプションを見る",
   word: "動く",
   demos: [
     {
@@ -298,7 +294,6 @@ const ko: MotionGraphicsCopy = {
   primaryCta: "Kling 3.0으로 클립 생성",
   secondaryCta: "Seedance 2.5 열기",
   canvasCta: "캔버스 열기",
-  plansCta: "구독 플랜 보기",
   word: "모션",
   demos: [
     {

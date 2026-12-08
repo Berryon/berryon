@@ -79,7 +79,6 @@ type UiCopy = {
   localNote: string;
   nextTitle: string;
   aiLink: string;
-  pricingLink: string;
   styles: string;
 };
 
@@ -119,7 +118,6 @@ export const designToolCopy: Record<
       localNote: "Free, private and made in your browser. Your image is not uploaded.",
       nextTitle: "Want to take it further?",
       aiLink: "Explore Dreamcore AI",
-      pricingLink: "View subscription plans",
       styles: "Styles",
     },
     pages: {
@@ -201,7 +199,6 @@ export const designToolCopy: Record<
       localNote: "免费、私密，在浏览器中完成；图片不会上传。",
       nextTitle: "想继续探索？",
       aiLink: "探索 Dreamcore AI",
-      pricingLink: "查看订阅方案",
       styles: "风格",
     },
     pages: {
@@ -279,7 +276,6 @@ export const designToolCopy: Record<
       localNote: "無料・非公開。画像はアップロードされず、ブラウザ内で処理されます。",
       nextTitle: "さらに作ってみますか？",
       aiLink: "Dreamcore AI を見る",
-      pricingLink: "サブスクリプションを見る",
       styles: "スタイル",
     },
     pages: {
@@ -360,7 +356,6 @@ export const designToolCopy: Record<
       localNote: "무료이며 비공개입니다. 이미지는 업로드되지 않고 브라우저에서 처리됩니다.",
       nextTitle: "더 만들어 볼까요?",
       aiLink: "Dreamcore AI 살펴보기",
-      pricingLink: "구독 요금제 보기",
       styles: "스타일",
     },
     pages: {

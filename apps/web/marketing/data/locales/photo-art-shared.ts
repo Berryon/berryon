@@ -13,7 +13,7 @@ export const photoArtShared = {
     ],
     generate: [
       "Generate the artwork",
-      "Sign in, review the credit estimate, and generate. The style is applied automatically; there is no preset menu or prompt to write.",
+      "Sign in, check the price, and generate. The style is applied automatically; there is no preset menu or prompt to write.",
     ],
     review: [
       "Review and continue",
@@ -21,7 +21,7 @@ export const photoArtShared = {
     ],
     cost: [
       "Is this photo converter free?",
-      "Local file preview is free. AI generation requires sign-in and Berryon credits; the estimated cost is shown before you generate.",
+      "Local file preview is free. AI generation requires sign-in and a balance; the price is shown before you generate.",
     ],
     identity: [
       "Will every detail stay unchanged?",
@@ -42,14 +42,11 @@ export const photoArtShared = {
       "上传一张照片",
       "使用你拥有或获准编辑的 JPG、PNG 或 WebP，主体与光线清晰的照片更合适。",
     ],
-    generate: [
-      "生成画作",
-      "登录并查看预计积分后生成。系统自动应用画风，无需选择预设或填写提示词。",
-    ],
+    generate: ["生成画作", "登录并查看价格后生成。系统自动应用画风，无需选择预设或填写提示词。"],
     review: ["检查并继续编辑", "检查身份特征、构图与细节，再下载结果或进入画布继续编辑。"],
     cost: [
       "照片转换是免费的吗？",
-      "本地选图预览免费。AI 生成需要登录并消耗 Berryon 积分，开始前会显示预计费用。",
+      "本地选图预览免费。AI 生成需要登录并使用账户余额，开始前会显示价格。",
     ],
     identity: [
       "所有细节都会保持不变吗？",
@@ -72,7 +69,7 @@ export const photoArtShared = {
     ],
     generate: [
       "作品を生成",
-      "ログインし、必要なクレジットを確認して生成します。画風は自動適用され、プリセットやプロンプトの入力は不要です。",
+      "ログインし、料金を確認して生成します。画風は自動適用され、プリセットやプロンプトの入力は不要です。",
     ],
     review: [
       "確認して編集を続ける",
@@ -80,7 +77,7 @@ export const photoArtShared = {
     ],
     cost: [
       "変換は無料ですか？",
-      "ローカルでの写真プレビューは無料です。AI生成にはログインとBerryonクレジットが必要で、生成前に見積もりが表示されます。",
+      "ローカルでの写真プレビューは無料です。AI生成にはログインと残高が必要で、生成前に料金が表示されます。",
     ],
     identity: [
       "すべての細部が保持されますか？",
@@ -103,7 +100,7 @@ export const photoArtShared = {
     ],
     generate: [
       "작품 생성",
-      "로그인하고 예상 크레딧을 확인한 후 생성하세요. 화풍이 자동 적용되므로 프리셋이나 프롬프트 입력이 필요 없어요.",
+      "로그인하고 가격을 확인한 후 생성하세요. 화풍이 자동 적용되므로 프리셋이나 프롬프트 입력이 필요 없어요.",
     ],
     review: [
       "확인 후 계속 편집",
@@ -111,7 +108,7 @@ export const photoArtShared = {
     ],
     cost: [
       "사진 변환은 무료인가요?",
-      "로컬 사진 미리보기는 무료입니다. AI 생성은 로그인과 Berryon 크레딧이 필요하며 생성 전에 예상 비용이 표시됩니다.",
+      "로컬 사진 미리보기는 무료입니다. AI 생성은 로그인과 잔액이 필요하며 생성 전에 비용이 표시됩니다.",
     ],
     identity: [
       "모든 디테일이 그대로 유지되나요?",

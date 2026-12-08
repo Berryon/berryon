@@ -29,7 +29,7 @@ AI 视觉与视频团队常常要同时订阅两个闭源 SaaS 工具：一个�
 | **无限设计 Agent 画布** | 闭源独立产品 | **原生内置**（`/canvas/:id`：tldraw + AI 设计 Agent、Brand Kits、情绪板、Skill 技能包） |
 | **Node Flow 与分镜管线** | 需另购订阅 | **原生内置**（`/flows/:id`：可视化 DAG + Flow Agent 自动规划器、故事板、批量队列、时间轴） |
 | **部署与数据主权** | 仅限官方云 | **Docker Compose 自托管**（PostgreSQL + RustFS S3 兼容对象存储） |
-| **API 密钥与计费** | 席位订阅 + 积分月底清零 | **BYOK（$0 平台费）** 或云端 PAYG 按量付费（`1 积分 = $0.01 USD`，永不过期） |
+| **API 密钥与计费** | 席位订阅 + 积分月底清零 | **BYOK（$0 平台费）** 或云端预付美元余额（供应商公开标价，永不过期） |
 | **源码与二开扩展** | 闭源不可改 | **AGPL-3.0-only 开源** + 支持商业化闭源授权 |
 
 ---
@@ -58,7 +58,7 @@ AI 视觉与视频团队常常要同时订阅两个闭源 SaaS 工具：一个�
 
 ### 4. 透明成本定价
 
-对比上游模型商原价与云端按量付费公式（`1 积分 = $0.01 USD + 5.5% + $0.40/次充值`，永不过期）。在 Nano Banana 2 与 Pro 上，云端实付成本比公开年费订阅方案低 **3.6x–8.4x**。也可以通过 Docker + BYOK 自托管，**平台附加费为 $0.00**。
+对比上游模型商原价与云端价格（供应商公开标价，每次充值加收 `5.5% + $0.40`，余额永不过期）。在 Nano Banana 2 与 Pro 上，云端实付成本（含 5.5% 充值费，不含每次充值的 $0.40）比 Lovart 和 Renoise 公布的价格低 **4.8x–10.1x**。也可以通过 Docker + BYOK 自托管，**平台附加费为 $0.00**。
 
 ![本地 Docker 开源版中的透明定价对比页](../assets/oss/transparent-pricing.png)
 
@@ -85,7 +85,7 @@ Berryon 基于 **pnpm workspaces** 与 **Turborepo** 构建，Docker Compose 自
 ┌──────────────────┐    ┌────────┴─────────┐
 │ postgres (PG 16) │◄───│  worker (Node)   │
 └──────────────────┘    └──────────────────┘
-   任务、积分、加密 BYOK    APIMart / fal.ai 异步轮询与媒体落盘
+   任务、余额、加密 BYOK    APIMart / fal.ai 异步轮询与媒体落盘
 ```
 
 | 模块 / 应用 | 职责说明 |
@@ -93,7 +93,7 @@ Berryon 基于 **pnpm workspaces** 与 **Turborepo** 构建，Docker Compose 自
 | `apps/web` | React 19 + React Router v8 UI、tldraw 无限画布、Node Flow 与故事板界面、BYOK 设置页 |
 | `apps/api` | Hono REST/SSE API、Drizzle ORM、Better Auth 认证、AES-256-GCM BYOK 存储、Agent 与 Flow 规划引擎 |
 | `apps/worker` | 自托管生成任务队列消费者与媒体转存器，直接写入 RustFS / S3 |
-| `packages/shared` | 共享 Zod Schema、积分与定价模型、模型能力目录 |
+| `packages/shared` | 共享 Zod Schema、余额与定价模型、模型能力目录 |
 | `packages/generation-core` | 面向 APIMart 与 fal.ai 的统一生成请求与结算契约 |
 
 ---
@@ -157,7 +157,7 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost up -d --b
 👉 **[http://localhost:8080](http://localhost:8080)**
 
 1. 点击 **Sign In**，输入任意邮箱，通过 `docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs api --tail 30` 读取 6 位登录验证码。
-2. 自托管账户默认自动获得 **10,000 永久本地积分**，并已关闭 Stripe 首充付费墙拦截。
+2. 自托管版本没有余额，也没有付费墙。使用你自己的供应商 Key，由供应商直接向你计费。
 3. 前往 **头像菜单 → Settings → API Keys (BYOK)** 为每个账号配置独立的加密 API Key。
 
 ---

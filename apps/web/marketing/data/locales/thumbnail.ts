@@ -36,11 +36,10 @@ export const thumbnailCopy = {
     },
     formatNote:
       "Composition presets, not platform-certified exports. Check the current crop, pixel dimensions and file limit before publishing. No automatic posting.",
-    cost: "Estimated credits for one image:",
+    cost: "Estimated cost for one image:",
     costUnavailable: "Quote unavailable. Please try again later.",
     paymentNote:
       "Selecting a style or format is free. Each Generate click submits one paid image task, including adaptations.",
-    plans: "View subscription plans",
     adapt: "Use this cover for another format",
     adapting: "Adapting your selected cover",
     adaptNote:
@@ -74,10 +73,9 @@ export const thumbnailCopy = {
     },
     formatNote:
       "这里提供构图预设，并非平台认证导出。发布前请核对平台当前的裁切、像素尺寸与文件大小限制；不会自动发布。",
-    cost: "生成一张预计消耗积分：",
+    cost: "生成一张预计费用：",
     costUnavailable: "暂时无法获取报价，请稍后重试。",
     paymentNote: "选择风格和版式免费。每次点击生成会提交一张付费图片任务，尺寸适配也单独计费。",
-    plans: "查看订阅方案",
     adapt: "用这张封面适配其他版式",
     adapting: "正在适配你选中的主封面",
     adaptNote:
@@ -112,11 +110,10 @@ export const thumbnailCopy = {
     },
     formatNote:
       "構図のプリセットであり、各サービス認証済みの書き出しではありません。投稿前に現在のトリミング・寸法・容量制限を確認してください。自動投稿はしません。",
-    cost: "画像1枚の推定クレジット：",
+    cost: "画像1枚の推定料金：",
     costUnavailable: "見積もりを取得できません。後でもう一度お試しください。",
     paymentNote:
       "スタイルと形式の選択は無料です。生成ボタンを押すたび、再構成も含めて画像1枚分の有料タスクを送信します。",
-    plans: "サブスクリプションを見る",
     adapt: "このカバーを別の形式にする",
     adapting: "選択したカバーを再構成",
     adaptNote:
@@ -152,11 +149,10 @@ export const thumbnailCopy = {
     },
     formatNote:
       "구도 프리셋이며 플랫폼 인증 내보내기가 아니에요. 게시 전 현재 자르기 영역, 픽셀 크기와 파일 용량 제한을 확인하세요. 자동 게시하지 않아요.",
-    cost: "이미지 한 장의 예상 크레딧:",
+    cost: "이미지 한 장의 예상 비용:",
     costUnavailable: "견적을 불러올 수 없어요. 잠시 후 다시 시도하세요.",
     paymentNote:
       "스타일과 형식 선택은 무료예요. 생성 버튼을 누를 때마다 비율 변경을 포함한 이미지 한 장의 유료 작업이 제출돼요.",
-    plans: "구독 요금제 보기",
     adapt: "이 커버를 다른 형식으로 만들기",
     adapting: "선택한 커버 재구성 중",
     adaptNote:

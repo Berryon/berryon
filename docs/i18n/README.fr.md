@@ -29,7 +29,7 @@ Les équipes créatives IA paient souvent deux outils SaaS propriétaires et clo
 | **Canevas Infini & Agent Design** | Produit propriétaire séparé | **Inclus** (`/canvas/:id` : tldraw + Agent Design IA, Brand Kits, Moodboards, Skill Packs) |
 | **Node Flow & Storyboard** | Abonnement distinct | **Inclus** (`/flows/:id` : DAG visuel + planificateur Flow Agent, Storyboard, File par lots, Timeline) |
 | **Déploiement & Souveraineté** | Cloud fournisseur uniquement | **Auto-hébergement Docker Compose** (PostgreSQL + stockage objet compatible S3 RustFS) |
-| **Clés API & Facturation** | Abonnement fixe + crédits expirants | **BYOK (0 $ de frais)** ou Cloud PAYG (`1 crédit = 0,01 $ USD`, sans expiration) |
+| **Clés API & Facturation** | Abonnement fixe + crédits expirants | **BYOK (0 $ de frais)** ou Cloud avec solde prépayé en USD (prix catalogue du fournisseur, sans expiration) |
 | **Code Source & Extensibilité** | Code fermé | **AGPL-3.0-only** + Licences Commerciales pour forks propriétaires |
 
 ---
@@ -58,7 +58,7 @@ Les Paramètres proposent 4 cartes pour vos clés personnelles : **OpenAI-Compat
 
 ### 4. Transparence Tarifaire Totale
 
-Comparez les tarifs publics des fournisseurs amont avec Berryon Cloud PAYG (`1 crédit = 0,01 $ USD + 5,5 % + 0,40 $/recharge`, sans expiration). Sur Nano Banana 2 et Pro, le coût facturé sur Cloud est **3,6x à 8,4x** inférieur aux forfaits annuels publiés. Vous pouvez aussi auto-héberger via Docker + BYOK avec **0,00 $ de frais de plateforme**.
+Comparez les tarifs publics des fournisseurs amont avec Berryon Cloud (prix catalogue du fournisseur, `5,5 % + 0,40 $` par recharge, solde sans expiration). Sur Nano Banana 2 et Pro, le coût facturé sur Cloud (5,5 % de frais de recharge inclus, hors 0,40 $ par recharge) est **4,8x à 10,1x** inférieur aux tarifs publiés par Lovart et Renoise. Vous pouvez aussi auto-héberger via Docker + BYOK avec **0,00 $ de frais de plateforme**.
 
 ![Tarification transparente sous Docker local](../assets/oss/transparent-pricing.png)
 
@@ -85,7 +85,7 @@ Navigateur (:8080)
 ┌──────────────────┐    ┌────────┴─────────┐
 │ postgres (PG 16) │◄───│  worker (Node)   │
 └──────────────────┘    └──────────────────┘
-   Tâches, crédits, BYOK   Suivi APIMart / fal.ai & stockage
+   Tâches, solde, BYOK   Suivi APIMart / fal.ai & stockage
 ```
 
 | Paquet / Application | Rôle |
@@ -93,7 +93,7 @@ Navigateur (:8080)
 | `apps/web` | Interface React 19 + React Router v8, Canevas Infini tldraw, Node Flow & Storyboard, Paramètres BYOK |
 | `apps/api` | API REST/SSE Hono, Drizzle ORM, Better Auth, coffre BYOK AES-256-GCM, planificateurs Agent & Flow |
 | `apps/worker` | Consommateur local des tâches de génération et matérialisation directe vers RustFS / S3 |
-| `packages/shared` | Schémas Zod partagés, calculs de crédits et tarifs, catalogues de capacités modèles |
+| `packages/shared` | Schémas Zod partagés, calculs de solde et tarifs, catalogues de capacités modèles |
 | `packages/generation-core` | Contrats unifiés d'exécution et règlement pour APIMart et fal.ai |
 
 ---
@@ -157,7 +157,7 @@ Patientez ~20–40 secondes le temps des migrations et vérifications de santé,
 👉 **[http://localhost:8080](http://localhost:8080)**
 
 1. Cliquez sur **Sign In**, saisissez n'importe quelle adresse e-mail et récupérez le code OTP à 6 chiffres via `docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs api --tail 30`.
-2. Les comptes auto-hébergés reçoivent **10 000 crédits permanents locaux** sans paywall Stripe.
+2. L’auto-hébergement n’a ni solde ni paywall. Vous utilisez vos propres clés de fournisseur et les fournisseurs vous facturent directement.
 3. Ouvrez **Menu Profil → Settings → API Keys (BYOK)** pour enregistrer vos clés chiffrées en AES-256-GCM.
 
 ---

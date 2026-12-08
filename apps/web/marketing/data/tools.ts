@@ -1,4 +1,6 @@
+import { MARKETING_BILLING } from "../lib/format-usd";
 import { DEFAULT_LOCALE, type MarketingLocale } from "../lib/i18n";
+import { MARKETING_PRICES } from "../lib/marketing-price";
 import { bigHeadPhotoSlug, getBigHeadPhotoPage } from "./big-head-photo";
 import { getCartoonStyleToolPageBySlug } from "./cartoon-style-pages";
 import { commercialToolPages } from "./commercial-tools";
@@ -12,6 +14,14 @@ import { getPhotoArtPage, photoArtSlugs } from "./photo-art-tools";
 import { getRetroPosterPage, retroPosterSlug } from "./retro-geometric-poster";
 import { toolPageSchema } from "./schemas";
 import { eightiesToolPage } from "./tool-page-eighties";
+
+const removeBackgroundPrice = MARKETING_PRICES.removeBackground;
+const upscaleOneMpPrice = MARKETING_PRICES.upscaleOneMegapixel;
+const upscaleMpPrice = MARKETING_PRICES.upscalePerMegapixel;
+const logoPrice = MARKETING_PRICES.logo;
+const logoAltPrice = MARKETING_PRICES.logoAlt;
+const characterSheetPrice = MARKETING_PRICES.characterSheet;
+const signupBalance = MARKETING_BILLING.signupBalance;
 
 export const inlineMarketingToolSlugs = [
   ...photoArtSlugs,
@@ -54,8 +64,7 @@ const rawToolPages = [
     slug: "ai-background-remover",
     route: "/ai-background-remover",
     title: "AI Background Remover: transparent PNG for hair, fur, and glass",
-    description:
-      "Upload one JPG, PNG, or WebP up to 20 MB. Check hair, fur, and glass, then continue the cutout in the Berryon canvas. Sign-in and credits required.",
+    description: `Upload one JPG, PNG, or WebP up to 20 MB. Check hair, fur, and glass, then continue the cutout in the Berryon canvas. Sign-in required, ${removeBackgroundPrice} per image.`,
     heroMode: "operation-upload",
     primaryKeyword: "AI background remover",
     relatedTools: ["ai-watermark-remover", "ai-image-upscaler", "ai-age-filter"],
@@ -67,9 +76,8 @@ const rawToolPages = [
           "Use one JPG, PNG, or WebP image up to 20 MB. Choose an image you own or have permission to edit.",
       },
       {
-        question: "Does background removal require an account or credits?",
-        answer:
-          "Yes. You can preview the selected file locally, but running the task requires sign-in and Berryon credits.",
+        question: "Does background removal require an account or a balance?",
+        answer: `Yes. You can preview the selected file locally, but running the task requires sign-in and a balance. Each image costs ${removeBackgroundPrice}.`,
       },
       {
         question: "Will the result have a transparent background?",
@@ -99,8 +107,7 @@ const rawToolPages = [
     ],
     seo: {
       title: "AI Background Remover – Transparent PNG Cutouts for Hair, Fur & Glass | Berryon",
-      description:
-        "Make a transparent PNG and keep hair, fur, and glass edges. Continue the cutout in the Berryon canvas. Sign-in and credits required.",
+      description: `Make a transparent PNG and keep hair, fur, and glass edges. Continue the cutout in the Berryon canvas. Sign-in required, ${removeBackgroundPrice} per image.`,
       canonicalPath: "/ai-background-remover",
     },
   },
@@ -138,8 +145,7 @@ const rawToolPages = [
     slug: "ai-image-upscaler",
     route: "/ai-image-upscaler",
     title: "AI image upscale",
-    description:
-      "Upload one photo for an AI image upscale. Berryon's AI upscaler, labeled HD Restore in the app, infers edges and texture instead of stretching pixels. New accounts get 100 credits. A 2× run starts at 5 credits, and a large image costs more.",
+    description: `Upload one photo for an AI image upscale. Berryon's AI upscaler, labeled HD Restore in the app, infers edges and texture instead of stretching pixels. A 2× run on a 1-megapixel photo costs ${upscaleOneMpPrice}, and a large image costs more.`,
     heroMode: "operation-upload",
     primaryKeyword: "AI image upscaler",
     relatedTools: ["ai-background-remover", "ai-watermark-remover", "ai-age-filter"],
@@ -152,8 +158,7 @@ const rawToolPages = [
       },
       {
         question: "How is an AI upscaler different from a resizer?",
-        answer:
-          "A browser resize changes pixel dimensions only and stays on your device. This AI upscaler needs a sign-in. A 2× run starts at 5 credits. New accounts get 100 credits once, and a large image costs more.",
+        answer: `A browser resize changes pixel dimensions only and stays on your device. This AI upscaler needs a sign-in. It costs ${upscaleMpPrice} per megapixel of output, so a 2× run on a 1-megapixel photo is ${upscaleOneMpPrice} and a large image costs more.`,
       },
       {
         question: "What should I check in the upscaled image?",
@@ -163,26 +168,23 @@ const rawToolPages = [
     ],
     seo: {
       title: "AI Image Upscale | AI Upscaler | Berryon",
-      description:
-        "AI image upscale with an AI image upscaler on Berryon. Upload a photo, get a 2× result, and check faces, type, and texture. A run starts at 5 credits.",
+      description: `AI image upscale with an AI image upscaler on Berryon. Upload a photo, get a 2× result, and check faces, type, and texture. A 2× run on a 1-megapixel photo costs ${upscaleOneMpPrice}.`,
       canonicalPath: "/ai-image-upscaler",
     },
   },
   {
     slug: "ai-logo-generator",
     route: "/ai-logo-generator",
-    title: "AI Logo Generator: Free to Try",
-    description:
-      "Free to try. New accounts get 100 credits once. A square logo is 6 credits on GPT Image 2.5, or 8 on GPT Image 2. Try sculptural initials, playful lettering, or a symbol, then keep editing the image in the canvas.",
+    title: "AI Logo Generator",
+    description: `A square logo costs ${logoPrice} on GPT Image 2.6 Flare or ${logoAltPrice} on Nano Banana 2.1. Try sculptural initials, playful lettering, or a symbol, then keep editing the image in the canvas.`,
     heroMode: "prompt-composer",
     primaryKeyword: "AI logo generator",
     relatedTools: ["photo-to-anime", "ai-image-upscaler", "ai-background-remover"],
     promptPresetIds: [],
     faqs: [
       {
-        question: "Is the AI logo generator free?",
-        answer:
-          "Free to try. A new account gets 100 credits once. Daily credit rewards are off. A square logo is 6 credits on GPT Image 2.5, the default, or 8 credits on GPT Image 2. After that, a run uses a credit pack.",
+        question: "How much does the AI logo generator cost?",
+        answer: `A square logo costs ${logoPrice} on GPT Image 2.6 Flare, the default, or ${logoAltPrice} on Nano Banana 2.1. New accounts start with ${signupBalance} of balance.`,
       },
       {
         question: "Can I generate a logo directly on this page?",
@@ -196,9 +198,8 @@ const rawToolPages = [
       },
     ],
     seo: {
-      title: "AI Logo Generator: Free to Try | Berryon",
-      description:
-        "AI logo generator free to try on Berryon. New accounts get 100 credits. A square logo is 6 credits on GPT Image 2.5, or 8 on GPT Image 2.",
+      title: "AI Logo Generator | Berryon",
+      description: `AI logo generator on Berryon. A square logo costs ${logoPrice} on GPT Image 2.6 Flare or ${logoAltPrice} on Nano Banana 2.1.`,
       canonicalPath: "/ai-logo-generator",
     },
   },
@@ -226,8 +227,7 @@ const rawToolPages = [
       },
       {
         question: "How does the AI character sheet generator work on Berryon?",
-        answer:
-          "Upload a clear image of a character you own or can use, sign in, and generate. The multi-view direction is already set. One sheet costs 8 credits. New accounts receive 100 credits, enough for that sheet.",
+        answer: `Upload a clear image of a character you own or can use, sign in, and generate. The multi-view direction is already set. One sheet costs ${characterSheetPrice}. New accounts start with ${signupBalance} of balance.`,
       },
       {
         question: "What upload keeps the character consistent?",
@@ -237,8 +237,7 @@ const rawToolPages = [
     ],
     seo: {
       title: "AI Character Sheet Generator: Consistent Turnaround | Berryon",
-      description:
-        "Keep the same face, outfit, and colors across front, side, and back views. One turnaround reference sheet with expressions and a palette. 100 free credits.",
+      description: `Keep the same face, outfit, and colors across front, side, and back views. One turnaround reference sheet with expressions and a palette. One sheet costs ${characterSheetPrice}.`,
       canonicalPath: "/ai-character-sheet-generator",
     },
   },
@@ -265,15 +264,15 @@ const rawToolPages = [
           "No. This is a creative image edit. It does not predict aging, check identity, or reconstruct a face forensically. Facial features, hair, clothing, and background can drift and need review.",
       },
       {
-        question: "Does the AI age filter require an account or credits?",
+        question: "Does the AI age filter require an account or a balance?",
         answer:
-          "Yes. Upload preview is local, but generating an age-edited image requires sign-in and Berryon credits. Use only adult portraits you own or have permission to edit.",
+          "Yes. Upload preview is local, but generating an age-edited image requires sign-in and a balance. Use only adult portraits you own or have permission to edit.",
       },
     ],
     seo: {
       title: "AI Age Filter – Edit Adult Portraits Younger or Older | Berryon",
       description:
-        "Upload an adult portrait, describe a younger or older look, and generate a creative age edit. Editable prompt, visual examples, and sign-in with credits.",
+        "Upload an adult portrait, describe a younger or older look, and generate a creative age edit. Editable prompt, visual examples. Sign-in and a balance required.",
       canonicalPath: "/ai-age-filter",
     },
   },
@@ -727,7 +726,7 @@ const rawToolPages = [
       {
         question: "Can I use my own photo?",
         answer:
-          "Yes. Upload an image you own or have permission to edit. Generation requires sign-in and Berryon credits.",
+          "Yes. Upload an image you own or have permission to edit. Generation requires sign-in and a balance.",
       },
     ],
     seo: {

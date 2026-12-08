@@ -38,7 +38,7 @@ export const bigHeadPhotoCopy = {
       ],
       [
         "Generate the result",
-        "Sign in and review the credit estimate. The preset keeps your framing and aspect ratio while it rebuilds the bodies.",
+        "Sign in and check the price. The preset keeps your framing and aspect ratio while it rebuilds the bodies.",
       ],
       [
         "Check faces and edges",
@@ -157,7 +157,7 @@ export const bigHeadPhotoCopy = {
         "选择一张照片",
         "上传 JPG、PNG 或 WebP，画面里要有全身或四分之三身的人物，最好站在容易辨认的背景前。",
       ],
-      ["生成结果", "登录后查看积分预估再生成。预设会保留你的构图和画幅比例，只重建身体。"],
+      ["生成结果", "登录后查看价格再生成。预设会保留你的构图和画幅比例，只重建身体。"],
       ["检查五官与边缘", "下载前放大检查每张脸、手、脚以及脚下的地面。"],
     ],
     useCases: [
@@ -274,7 +274,7 @@ export const bigHeadPhotoCopy = {
       ],
       [
         "結果を生成する",
-        "ログインしてクレジットを確認してから生成します。構図と縦横比は保たれ、体だけが作り直されます。",
+        "ログインして料金を確認してから生成します。構図と縦横比は保たれ、体だけが作り直されます。",
       ],
       ["顔と輪郭を確認する", "ダウンロード前に、顔、手、足、足元の地面を等倍で確認します。"],
     ],
@@ -392,7 +392,7 @@ export const bigHeadPhotoCopy = {
       ],
       [
         "결과 생성하기",
-        "로그인 후 예상 크레딧을 확인하고 생성하세요. 구도와 화면 비율은 유지하고 몸만 다시 그립니다.",
+        "로그인 후 가격을 확인하고 생성하세요. 구도와 화면 비율은 유지하고 몸만 다시 그립니다.",
       ],
       ["얼굴과 경계 확인", "다운로드 전에 얼굴, 손, 발, 발밑 바닥을 원본 크기로 확인하세요."],
     ],

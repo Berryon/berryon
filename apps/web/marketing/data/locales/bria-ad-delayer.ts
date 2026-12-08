@@ -1,4 +1,5 @@
 import type { MarketingLocale } from "../../lib/i18n";
+import { MARKETING_PRICES as PRICES } from "../../lib/marketing-price";
 
 type BriaCopy = {
   seoTitle: string;
@@ -85,8 +86,7 @@ export const briaAdDelayerCopy: Record<MarketingLocale, BriaCopy> = {
       "Small text, logos, transparency, and overlapping elements need inspection. Editable fonts can differ from the original lettering.",
       "The working image may be resized by the model. Check small extracted elements before using them in high-resolution delivery.",
     ],
-    price:
-      "40 credits per successful Bria split. The Seedream first-split offer does not apply to Bria.",
+    price: `${PRICES.briaDelayer} per successful Bria split.`,
     faqTitle: "Before you split an ad",
     faqs: [
       {
@@ -159,7 +159,7 @@ export const briaAdDelayerCopy: Record<MarketingLocale, BriaCopy> = {
       "小字、标志、透明区域和重叠元素需要检查。可编辑字体可能和原图字形不同。",
       "模型可能缩小工作图片。用于高分辨率交付前，请检查小元素的实际像素。",
     ],
-    price: "Bria 每次成功拆层 40 点数，不适用 Seedream 首次拆层优惠。",
+    price: `Bria 每次成功拆层 ${PRICES.briaDelayer}。`,
     faqTitle: "拆广告之前",
     faqs: [
       {
@@ -241,8 +241,7 @@ export const briaAdDelayerCopy: Record<MarketingLocale, BriaCopy> = {
       "小さな文字、ロゴ、透明部分、重なった要素は確認が必要です。編集用フォントは元の字形と異なる場合があります。",
       "モデルが作業画像を縮小する場合があります。高解像度で使う前に小さな要素の画素数を確認してください。",
     ],
-    price:
-      "Bria の分解成功 1 回につき 40 クレジット。Seedream の初回無料特典は Bria には適用されません。",
+    price: `Bria の分解成功 1 回につき ${PRICES.briaDelayer}。`,
     faqTitle: "広告を分解する前に",
     faqs: [
       {
@@ -321,8 +320,7 @@ export const briaAdDelayerCopy: Record<MarketingLocale, BriaCopy> = {
       "작은 글자, 로고, 투명 영역과 겹친 요소를 확인하세요. 편집용 글꼴이 원래 글자 모양과 다를 수 있습니다.",
       "모델이 작업 이미지를 축소할 수 있습니다. 고해상도로 사용하기 전에 작은 요소의 실제 픽셀 수를 확인하세요.",
     ],
-    price:
-      "Bria 분리 성공 1회당 40크레딧. Seedream의 첫 분리 무료 혜택은 Bria에 적용되지 않습니다.",
+    price: `Bria 분리 성공 1회당 ${PRICES.briaDelayer}.`,
     faqTitle: "광고를 분리하기 전에",
     faqs: [
       {

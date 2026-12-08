@@ -4,7 +4,7 @@ import {
   type VideoModel,
   type VideoResolution,
 } from "@repo/shared";
-import { toLegacyCreditUnits } from "../lib/legacy-credit-units";
+import { formatQuoteUsd } from "../lib/format-usd";
 import { grokImagineVideoProof } from "./grok-imagine-video";
 import { minimaxH3Proof } from "./minimax-h3";
 import { modelProfileExamples } from "./model-profiles/examples";
@@ -140,7 +140,7 @@ export const soraAlternativeModels = [
 
 export const soraAlternativeGeneratorModelIds = soraAlternativeModels.map((model) => model.modelId);
 
-export const soraAlternativeSampleQuote = toLegacyCreditUnits(
+export const soraAlternativeSampleQuote = formatQuoteUsd(
   quoteVideoMicroUsd({
     modelId: soraAlternativeGenerator.modelId,
     duration: soraAlternativeGenerator.duration,
@@ -151,7 +151,7 @@ export const soraAlternativeSampleQuote = toLegacyCreditUnits(
 export function getSoraAlternativeModelFacts() {
   return soraAlternativeModels.map((model) => ({
     ...model,
-    credits: toLegacyCreditUnits(
+    price: formatQuoteUsd(
       quoteVideoMicroUsd({
         modelId: model.modelId,
         duration: model.quote.duration,

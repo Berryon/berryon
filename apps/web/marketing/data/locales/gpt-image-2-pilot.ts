@@ -28,7 +28,6 @@ export type GptImage2EditorialCopy = {
   tryTitle: string;
   tryBody: string;
   tryBoundary: string;
-  freeTitle: string;
   overviewTitle: string;
   overviewBody: string;
   limitsTitle: string;
@@ -239,7 +238,6 @@ export const gptImage2EditorialCopy = {
       "Keep your own idea. Hover a style to preview it, then generate. The selected look is applied to your prompt.",
     tryBoundary:
       "This page runs one image at a time, at the quality you pick, across six common aspect ratios. The default is medium. Image edits, up to four outputs, and valid custom dimensions are on the canvas.",
-    freeTitle: "Try GPT Image 2 free",
     overviewTitle: "What GPT Image 2 is good at",
     overviewBody:
       "OpenAI documents GPT Image 2 as text plus image in, image out, for builds where photorealism, compositing, or rendered type matter. These frames are campaign stills you can judge.",
@@ -268,7 +266,6 @@ export const gptImage2EditorialCopy = {
     tryBody: "用你自己的想法。悬停风格看预览，再生成。所选风格会套到你的提示词上。",
     tryBoundary:
       "本页每次生成一张，质量由你选择，开放六个常用画幅。默认是中等质量。参考图编辑、最多四张输出和符合规则的自定义尺寸在画布里。",
-    freeTitle: "免费试 GPT Image 2",
     overviewTitle: "GPT Image 2 擅长什么",
     overviewBody:
       "OpenAI 把 GPT Image 2 写成文字加图片输入、输出图片，适合写实、合成和画面里的文字。这些是可以判断的广告静帧，不是一支自动定稿的设计团队。",
@@ -314,7 +311,6 @@ export const gptImage2EditorialCopy = {
       "自分のアイデアのまま。スタイルにホバーしてプレビューし、生成します。選んだ見た目がプロンプトに足されます。",
     tryBoundary:
       "このページは 1 回に 1 枚、選んだ品質、6 つの一般的な比率です。初期値は medium。参照画像の編集、最大 4 枚、規則内のカスタムサイズはキャンバスにあります。",
-    freeTitle: "GPT Image 2 を無料で試す",
     overviewTitle: "GPT Image 2 が得意なこと",
     overviewBody:
       "OpenAI は GPT Image 2 を、テキストと画像を入力して画像を返すモデルとして記載しています。写実、合成、画像内の文字が重要なときに向きます。これらは判断できるキャンペーン静止画であり、完成したデザイン部門ではありません。",
@@ -360,7 +356,6 @@ export const gptImage2EditorialCopy = {
       "자기 아이디어를 유지하세요. 스타일에 마우스를 올려 미리 본 뒤 생성합니다. 고른 느낌이 프롬프트에 적용됩니다.",
     tryBoundary:
       "이 페이지는 한 번에 한 장, 선택한 품질, 여섯 가지 흔한 비율입니다. 기본값은 medium입니다. 참조 이미지 편집, 최대 네 장, 규칙에 맞는 사용자 크기는 캔버스에 있습니다.",
-    freeTitle: "GPT Image 2 무료로 시험",
     overviewTitle: "GPT Image 2가 잘하는 일",
     overviewBody:
       "OpenAI는 GPT Image 2를 텍스트와 이미지를 넣어 이미지를 돌려주는 모델로 적습니다. 사실감, 합성, 화면 속 글자가 중요할 때 맞습니다. 이 프레임은 판단할 수 있는 캠페인 스틸이며, 완성된 디자인 부서가 아닙니다.",

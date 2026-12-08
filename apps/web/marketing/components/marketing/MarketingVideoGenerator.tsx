@@ -38,8 +38,8 @@ import {
 } from "@/lib/marketing-tool-client";
 import { componentCopy } from "../../data/locales/components";
 import { layerizeUploadCopy } from "../../data/locales/layerize-upload";
+import { formatQuoteUsd } from "../../lib/format-usd";
 import type { MarketingLocale } from "../../lib/i18n";
-import { toLegacyCreditUnits } from "../../lib/legacy-credit-units";
 import { readStorage, removeStorage, writeStorage } from "../../lib/marketing-tools-api";
 import {
   type MarketingVideoPreview,
@@ -336,7 +336,7 @@ export function MarketingVideoGenerator({
         videos: uploadedRefVideos,
       });
 
-  const credits = toLegacyCreditUnits(
+  const price = formatQuoteUsd(
     quoteVideoMicroUsd({
       duration,
       modelId: model,
@@ -1011,11 +1011,7 @@ export function MarketingVideoGenerator({
       }
       statusMessage={active ? copy.busy : null}
       statusTestId={`${slug}-status`}
-      submitBadge={
-        <>
-          <strong>{credits}</strong> {mediaCopy.creditsUnit}
-        </>
-      }
+      submitBadge={<strong>{price}</strong>}
       submitDisabled={submitDisabled}
       submitLabel={buttonText}
       title={resolvedTitle}
