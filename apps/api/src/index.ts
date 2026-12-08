@@ -16,6 +16,8 @@ import { closeRealtimeBus } from "./lib/realtime-bus";
 import { err, ok } from "./lib/response";
 import { ensureSelfHostS3Bucket } from "./lib/s3-init";
 import { cleanupSecurityEvents } from "./lib/security-audit";
+import { getStripe } from "./lib/stripe";
+import { startStripeWebhookHealthMonitor } from "./lib/stripe-webhook-health";
 import { createAuthAdminGuard } from "./middleware/auth-admin";
 import { createCorsMiddleware } from "./middleware/cors";
 import { requireGenerationClearance } from "./middleware/generation-clearance";
@@ -353,6 +355,9 @@ if (process.env.NODE_ENV !== "test") {
     60 * 60 * 1000,
   );
   uploadCleanupTimer.unref();
+  if (process.env.NODE_ENV === "production" && process.env.STRIPE_SECRET_KEY) {
+    startStripeWebhookHealthMonitor(getStripe);
+  }
   void startServer().catch((error) => {
     appLogger.fatal({ error }, "server startup failed");
     process.exit(1);
