@@ -218,6 +218,11 @@ async function constructStripeWebhookEvent(
     return stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
   } catch (error) {
     console.error("Webhook signature verification failed:", error);
+    // A signing-secret mismatch after a deploy rejects every real Stripe delivery; surface it.
+    Sentry.captureException(error, {
+      fingerprint: ["stripe-webhook-signature", c.req.path],
+      tags: { payment_action: "verify_webhook_signature", webhook_path: c.req.path },
+    });
     return errors.badRequest(c, "Invalid signature");
   }
 }
