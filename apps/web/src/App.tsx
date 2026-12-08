@@ -113,10 +113,6 @@ const HomeDemoLabPage = areDevLabsEnabled
   ? lazy(() => import("./pages/dev/home-demo-lab").then((m) => ({ default: m.HomeDemoLabPage })))
   : null;
 
-const HomeFilmLabPage = areDevLabsEnabled
-  ? lazy(() => import("./pages/dev/home-film-lab").then((m) => ({ default: m.HomeFilmLabPage })))
-  : null;
-
 function ExternalRedirect({ to }: { to: string }) {
   useEffect(() => {
     window.location.replace(to);
@@ -196,7 +192,6 @@ const routeElements = {
   editTextLab: EditTextLabPage ? loadingPage(<EditTextLabPage />) : null,
   pdpBoardLab: PdpBoardLabPage ? loadingPage(<PdpBoardLabPage />) : null,
   homeDemoLab: HomeDemoLabPage ? loadingPage(<HomeDemoLabPage />) : null,
-  homeFilmLab: HomeFilmLabPage ? loadingPage(<HomeFilmLabPage />) : null,
   canvasLayout: <CanvasLayout />,
   canvasNew: loadingPage(<CanvasNewPage />),
   flowNew: loadingPage(<NodeFlowNewPage />),

@@ -13,6 +13,10 @@ import { PublicFooter } from "@/components/layout/public-footer";
 import { PublicHeader } from "@/components/layout/public-header";
 import { getLocalizedPublicPath, getPublicLocale } from "@/lib/public-locale";
 import { createPublicPageMeta } from "@/lib/public-page-meta";
+import {
+  HomeFilmSection,
+  type HomeFilmSectionCopy,
+} from "../../marketing/components/marketing/home-demo/film/HomeFilmSection";
 import { HomeDemo } from "../../marketing/components/marketing/home-demo/HomeDemo";
 
 // Standalone OSS homepage. It deliberately imports nothing from `pages/public/`, which is
@@ -52,6 +56,7 @@ interface OssHomeCopy {
   demoLabel: string;
   /** Text alternative for the scripted product demo, which is hidden from assistive tech. */
   demoDescription: string;
+  film: HomeFilmSectionCopy;
 }
 
 const ossHomeCopy: Record<OssLocale, OssHomeCopy> = {
@@ -71,6 +76,13 @@ const ossHomeCopy: Record<OssLocale, OssHomeCopy> = {
     openCanvas: "Open Canvas",
     comparePricing: "Compare Pricing",
     starOnGithub: "Star on GitHub",
+    film: {
+      eyebrow: "The film",
+      title: "Introducing Berryon",
+      body: "One product photo, one brief, a whole launch kit on one canvas, and a server you run yourself.",
+      watch: "Watch the film",
+      duration: "0:44",
+    },
     demoLabel: "Product demo",
     demoDescription:
       "A MONO Air headphone launch in Berryon: the Agent compares three image models, builds lookbook shots and a desk scene, splits the scene into layers and turns the key visual into a launch film, all on one canvas.",
@@ -123,6 +135,13 @@ const ossHomeCopy: Record<OssLocale, OssHomeCopy> = {
     openCanvas: "打开画布",
     comparePricing: "价格对比",
     starOnGithub: "在 GitHub 点 Star",
+    film: {
+      eyebrow: "影片",
+      title: "认识 Berryon",
+      body: "一张产品图，一句需求，整套上新物料落在同一张画布上，服务器由你自己掌握。",
+      watch: "观看影片",
+      duration: "0:44",
+    },
     demoLabel: "产品演示",
     demoDescription:
       "在 Berryon 里做一次 MONO Air 耳机上新：Agent 用三个图像模型对比主视觉，铺开 lookbook 和桌面场景，把场景拆成图层，再把主视觉做成发布短片，全部在同一张画布上。",
@@ -277,6 +296,8 @@ export default function OssHomePage() {
           <HomeDemo locale={locale} />
           <p className="sr-only">{copy.demoDescription}</p>
         </section>
+
+        <HomeFilmSection locale={locale} copy={copy.film} />
 
         <section
           aria-labelledby="oss-home-capabilities"

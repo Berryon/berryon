@@ -35,6 +35,8 @@ import {
  */
 
 const id = (value: string) => value as TLShapeId;
+/** Canvas area hidden by the docked Agent panel (400), the rail and the navigation bar. */
+const VISIBLE_INSET = { left: 400 + 96, right: 40, top: 40, bottom: 80 } as const;
 const column = (index: number) => (index + 1) * (LAYOUT.tile + LAYOUT.gap);
 const lookX = (index: number) => column(0) + index * (LAYOUT.look.w + 32);
 const SCENE_X = lookX(3);
@@ -374,14 +376,25 @@ export function applyDemoCanvasAt(editor: Editor, copy: HomeDemoCopy, t: number)
     { history: "ignore" },
   );
 
-  const viewport = editor.getViewportScreenBounds();
-  if (viewport.w > 0 && viewport.h > 0) {
+  // Frame the script's rectangle inside the canvas area the Agent panel and rail leave free.
+  // Use the container's own CSS size: screen bounds would include any outer transform (the
+  // homepage scales the stage), and tldraw only refreshes them on resize.
+  const container = editor.getContainer();
+  const width = container.offsetWidth;
+  const height = container.offsetHeight;
+  if (width > 0 && height > 0) {
+    const free = {
+      x: VISIBLE_INSET.left,
+      y: VISIBLE_INSET.top,
+      w: width - VISIBLE_INSET.left - VISIBLE_INSET.right,
+      h: height - VISIBLE_INSET.top - VISIBLE_INSET.bottom,
+    };
     const rect = cameraRectAt(t);
-    const z = Math.min(viewport.w / rect.w, viewport.h / rect.h);
+    const z = Math.min(free.w / rect.w, free.h / rect.h);
     editor.setCamera(
       {
-        x: -(rect.x + rect.w / 2) + viewport.w / 2 / z,
-        y: -(rect.y + rect.h / 2) + viewport.h / 2 / z,
+        x: -(rect.x + rect.w / 2) + (free.x + free.w / 2) / z,
+        y: -(rect.y + rect.h / 2) + (free.y + free.h / 2) / z,
         z,
       },
       { force: true },

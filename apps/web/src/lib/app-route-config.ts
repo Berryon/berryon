@@ -55,7 +55,6 @@ export const APP_ROUTE_CONFIG = [
   { id: "editTextLab", path: "/dev/edit-text-lab", developmentOnly: true },
   { id: "pdpBoardLab", path: "/dev/pdp-board-lab", developmentOnly: true },
   { id: "homeDemoLab", path: "/dev/home-demo", developmentOnly: true },
-  { id: "homeFilmLab", path: "/dev/home-film", developmentOnly: true },
   {
     id: "canvasLayout",
     children: [

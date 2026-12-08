@@ -5,7 +5,10 @@ import {
   type CursorTarget,
   DEMO_MEDIA,
   easeInOut,
+  easeOut,
   progress,
+  SHAPE,
+  T,
 } from "./home-demo-script";
 
 interface Point {
@@ -13,18 +16,23 @@ interface Point {
   y: number;
 }
 
-/** Resolve a cursor target to stage-local CSS pixels (unscaled). */
+/** How long the dragged file takes to settle into the dropped image. */
+const DROP_HANDOFF = 320;
+const THUMB = 104;
+
+/**
+ * Resolve a cursor target to stage-local CSS pixels. Canvas points go through tldraw's
+ * viewport space (relative to the canvas container, which fills the stage), so an outer
+ * transform such as the homepage's scale-to-fit never skews them.
+ */
 function resolve(root: HTMLElement, editor: Editor, target: CursorTarget): Point | null {
-  const rootRect = root.getBoundingClientRect();
-  const scale = rootRect.width / root.offsetWidth || 1;
   if (target.kind === "stage") return { x: target.x, y: target.y };
-  if (target.kind === "page") {
-    const screen = editor.pageToScreen({ x: target.x, y: target.y });
-    return { x: (screen.x - rootRect.left) / scale, y: (screen.y - rootRect.top) / scale };
-  }
+  if (target.kind === "page") return editor.pageToViewport({ x: target.x, y: target.y });
   if (target.kind === "dom") {
     const element = root.querySelector(target.selector);
     if (!element) return null;
+    const rootRect = root.getBoundingClientRect();
+    const scale = rootRect.width / root.offsetWidth || 1;
     const rect = element.getBoundingClientRect();
     return {
       x:
@@ -35,11 +43,10 @@ function resolve(root: HTMLElement, editor: Editor, target: CursorTarget): Point
   }
   const bounds = editor.getShapePageBounds(target.id as TLShapeId);
   if (!bounds) return null;
-  const screen = editor.pageToScreen({
+  return editor.pageToViewport({
     x: bounds.x + bounds.w * (target.fx ?? 0.5),
     y: bounds.y + bounds.h * (target.fy ?? 0.5),
   });
-  return { x: (screen.x - rootRect.left) / scale, y: (screen.y - rootRect.top) / scale };
 }
 
 const lastPoints = new WeakMap<CursorKey, Point>();
@@ -51,14 +58,25 @@ function pointFor(root: HTMLElement, editor: Editor, key: CursorKey): Point {
   return point ?? lastPoints.get(key) ?? { x: 0, y: 0 };
 }
 
+/** The dropped product image's box in stage pixels, once it exists. */
+function productBox(editor: Editor) {
+  const bounds = editor.getShapePageBounds(SHAPE.product as TLShapeId);
+  if (!bounds) return null;
+  const topLeft = editor.pageToViewport({ x: bounds.x, y: bounds.y });
+  const zoom = editor.getZoomLevel();
+  return { x: topLeft.x, y: topLeft.y, w: bounds.w * zoom, h: bounds.h * zoom };
+}
+
 export function HomeDemoCursor({
   root,
   editor,
   t,
+  scale = 1,
 }: {
   root: HTMLElement;
   editor: Editor;
   t: number;
+  scale?: number;
 }) {
   let index = 0;
   while (
@@ -81,57 +99,63 @@ export function HomeDemoCursor({
     dragging = current.dragging === "product";
   }
 
-  const clickAge = current.click && t >= current.at ? t - current.at : Number.POSITIVE_INFINITY;
-  const pressed = clickAge < 160;
-  const ripple = clickAge < 450 ? clickAge / 450 : null;
+  // The click causes the UI change on the same frame; the cursor only dips.
+  const pressed = current.click && t >= current.at && t - current.at < 140;
 
+  // The dragged file: follows the cursor, then on drop grows into the image it becomes.
+  let thumb: { x: number; y: number; w: number; h: number; opacity: number } | null = null;
+  if (dragging) {
+    thumb = { x: point.x + 12 * scale, y: point.y + 16 * scale, w: THUMB, h: THUMB, opacity: 0.94 };
+  } else if (t >= T.drop && t < T.drop + DROP_HANDOFF) {
+    const box = productBox(editor);
+    if (box) {
+      const k = easeOut(progress(t, T.drop, T.drop + DROP_HANDOFF));
+      const from = { x: point.x + 12 * scale, y: point.y + 16 * scale, w: THUMB, h: THUMB };
+      thumb = {
+        x: from.x + (box.x - from.x) * k,
+        y: from.y + (box.y - from.y) * k,
+        w: from.w + (box.w - from.w) * k,
+        h: from.h + (box.h - from.h) * k,
+        opacity: 0.94 * (1 - k),
+      };
+    }
+  }
+
+  const size = 22 * scale;
   return (
     <div className="pointer-events-none absolute inset-0 z-[400]" aria-hidden>
-      <div
-        className="absolute top-0 left-0"
-        style={{ transform: `translate(${point.x}px, ${point.y}px)` }}
-      >
-        {ripple !== null ? (
-          <span
-            className="absolute rounded-full border-2 border-primary"
-            style={{
-              left: -18,
-              top: -18,
-              width: 36,
-              height: 36,
-              opacity: 1 - ripple,
-              transform: `scale(${0.4 + ripple * 0.9})`,
-            }}
-          />
-        ) : null}
-        {dragging ? (
-          <img
-            src={DEMO_MEDIA.product}
-            alt=""
-            className="absolute max-w-none rounded-lg border border-white/20 shadow-2xl"
-            style={{ left: 10, top: 14, width: 96, height: 96, opacity: 0.92 }}
-          />
-        ) : null}
-        <svg
-          aria-hidden
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          className="drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)]"
+      {thumb ? (
+        <img
+          src={DEMO_MEDIA.product}
+          alt=""
+          className="absolute top-0 left-0 max-w-none rounded-lg border border-white/20 object-cover shadow-2xl"
           style={{
-            transform: `translate(-3px, -2px) scale(${pressed ? 0.86 : 1})`,
-            transformOrigin: "3px 2px",
+            width: thumb.w,
+            height: thumb.h,
+            opacity: thumb.opacity,
+            transform: `translate(${thumb.x}px, ${thumb.y}px)`,
           }}
-        >
-          <path
-            d="M4 2.5v16.2l4.3-4.1 2.7 6.3 2.6-1.1-2.7-6.2h6z"
-            fill="white"
-            stroke="black"
-            strokeWidth="1.4"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </div>
+        />
+      ) : null}
+      <svg
+        aria-hidden
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        className="absolute top-0 left-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)]"
+        style={{
+          transform: `translate(${point.x - 3 * scale}px, ${point.y - 2 * scale}px) scale(${pressed ? 0.88 : 1})`,
+          transformOrigin: "3px 2px",
+        }}
+      >
+        <path
+          d="M4 2.5v16.2l4.3-4.1 2.7 6.3 2.6-1.1-2.7-6.2h6z"
+          fill="white"
+          stroke="black"
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+        />
+      </svg>
     </div>
   );
 }

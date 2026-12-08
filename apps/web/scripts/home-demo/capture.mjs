@@ -11,15 +11,18 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { launchChrome } from "./chrome.mjs";
 
-const [url, outDir, seconds = "10", fps = "30"] = process.argv.slice(2);
+const [url, outDir, seconds = "10", fps = "30", viewportArg = "1920x1080@1"] =
+  process.argv.slice(2);
 if (!url || !outDir) {
-  console.error("usage: capture.mjs <url> <outDir> [seconds] [fps]");
+  console.error("usage: capture.mjs <url> <outDir> [seconds] [fps] [WxH@scale]");
   process.exit(1);
 }
+const [, vw, vh, vs] = viewportArg.match(/^(\d+)x(\d+)@([\d.]+)$/) ?? [];
+const viewport = { width: Number(vw), height: Number(vh), scale: Number(vs) };
 const here = dirname(fileURLToPath(import.meta.url));
 const shim = await readFile(join(here, "virtual-time.js"), "utf8");
 
-const chrome = await launchChrome({ width: 1920, height: 1080 });
+const chrome = await launchChrome(viewport);
 try {
   await chrome.send("Page.addScriptToEvaluateOnNewDocument", { source: shim });
   await chrome.send("Page.navigate", { url });

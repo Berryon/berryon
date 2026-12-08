@@ -5,7 +5,8 @@ import { DEMO_DURATION, DEMO_STILLS } from "./home-demo-timing";
 
 const HomeDemoStage = lazy(() => import("./HomeDemoStage"));
 
-const STAGE = { width: 1280, height: 760 } as const;
+/** Mirrors HomeDemoStage's STAGE_SIZE without importing the heavy stage module. */
+const STAGE = { width: 1440, height: 900 } as const;
 const FADE_OUT = 700;
 const FADE_IN = 450;
 
@@ -112,8 +113,13 @@ export interface HomeDemoProps {
   at?: number;
   /** Render a poster moment: frozen, no cursor, no playback. Used by stills.mjs. */
   still?: keyof typeof DEMO_STILLS;
+  /** Film footage: the bare app at 1:1, no frame or shadow, with a large cursor. */
+  footage?: boolean;
   className?: string;
 }
+
+/** Cursor size for film footage: about 5% of a 1080p frame once the app is placed in it. */
+const FOOTAGE_CURSOR_SCALE = 2.2;
 
 /** Below this frame width the live demo is too small to read; show the finished board. */
 const MIN_LIVE_WIDTH = 640;
@@ -123,7 +129,14 @@ const MIN_LIVE_WIDTH = 640;
  * Agent components on the client and plays the scripted MONO Air launch over it. Phones and
  * reduced-motion visitors get a still of the finished board instead of the live demo.
  */
-export function HomeDemo({ locale, film = false, at, still, className }: HomeDemoProps) {
+export function HomeDemo({
+  locale,
+  film = false,
+  at,
+  still,
+  footage = false,
+  className,
+}: HomeDemoProps) {
   const copy = homeDemoCopy[locale];
   const frameRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState<number | null>(null);
@@ -141,7 +154,7 @@ export function HomeDemo({ locale, film = false, at, still, className }: HomeDem
     return () => observer.disconnect();
   }, []);
 
-  const scale = width === null ? 1 : Math.min(1, width / STAGE.width);
+  const scale = footage || width === null ? 1 : Math.min(1, width / STAGE.width);
   const review = film || at !== undefined || still !== undefined;
   const boardOnly = !review && (reducedMotion || (width !== null && width < MIN_LIVE_WIDTH));
 
@@ -171,7 +184,13 @@ export function HomeDemo({ locale, film = false, at, still, className }: HomeDem
       className={className}
       style={{ width: "100%", aspectRatio: `${STAGE.width} / ${STAGE.height}` }}
     >
-      <div className="relative size-full overflow-hidden rounded-[18px] bg-[hsl(240_8%_8%)] shadow-[0_40px_120px_rgba(20,16,8,0.32)]">
+      <div
+        className={
+          footage
+            ? "relative size-full overflow-hidden bg-[hsl(240_8%_8%)]"
+            : "relative size-full overflow-hidden rounded-[18px] bg-[hsl(240_8%_8%)] shadow-[0_40px_120px_rgba(20,16,8,0.32)]"
+        }
+      >
         {review ? null : (
           <img
             src={poster}
@@ -201,6 +220,7 @@ export function HomeDemo({ locale, film = false, at, still, className }: HomeDem
                   copy={copy}
                   t={t}
                   still={still !== undefined}
+                  cursorScale={footage ? FOOTAGE_CURSOR_SCALE : 1}
                   onReady={handleReady}
                 />
               </Suspense>
