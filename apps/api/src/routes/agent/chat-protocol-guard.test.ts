@@ -63,6 +63,8 @@ describe("Agent chat protocol guard", () => {
   let projectId: string;
 
   beforeEach(async () => {
+    // These legacy-engine tests model a self-host deployment configured with only an Anthropic key.
+    vi.stubEnv("SELF_HOST_MODE", "true");
     const user = await createTestUser({ id: "test-user-id", balanceMicroUsd: 10_000_000 });
     projectId = (await createTestProject(user.id)).id;
     process.env.ANTHROPIC_API_KEY = "test-api-key";

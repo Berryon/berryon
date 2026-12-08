@@ -103,6 +103,8 @@ describe("Agent Chat moodboard context", () => {
   let testProject: { id: string };
 
   beforeEach(async () => {
+    // These legacy-engine tests model a self-host deployment configured with only an Anthropic key.
+    vi.stubEnv("SELF_HOST_MODE", "true");
     testUser = await createTestUser({ id: "test-user-id", balanceMicroUsd: 10_000_000 });
     await grantGenerationClearance({ userId: "test-user-id", sessionId: "test-session-id" });
     testProject = await createTestProject(testUser.id);

@@ -14,7 +14,6 @@ import { pinnedModelInput } from "./pin-model-views.test-helpers";
 vi.mock("../../db", () => ({ db: {} }));
 
 const BASE_ENV = {
-  AGENT_MODEL_PROTOCOL: "anthropic-messages" as const,
   AGENT_V2_DEEPSEEK_PROTOCOL: "openai-chat-completions" as const,
   ANTHROPIC_API_KEY: "minimax-key",
   ANTHROPIC_BASE_URL: "https://api.minimaxi.example/anthropic",
@@ -131,7 +130,7 @@ describe("createMastraModel", () => {
     vi.stubEnv("SELF_HOST_MODE", "false");
     expect(() =>
       createMastraModel("deepseek-v4-flash-vision", { ...BASE_ENV, DEEPSEEK_API_KEY: undefined }),
-    ).toThrow("DeepSeek requires a non-blank DEEPSEEK_API_KEY");
+    ).toThrow("No LLM provider is configured");
     expect(createMastraModel("deepseek-v4-flash-vision", BASE_ENV).identity.provider).toBe(
       "deepseek",
     );
@@ -352,7 +351,7 @@ describe("createMastraModel", () => {
       expect(selection).toEqual({ engine: "mastra", model: "deepseek-v4-flash-vision" });
       if (selection.engine !== "mastra") throw new Error("Expected Mastra selection");
       expect(() => createMastraModel(selection.model, env)).toThrow(
-        "DeepSeek requires a non-blank DEEPSEEK_API_KEY",
+        "No LLM provider is configured",
       );
       expect(fetchMock).not.toHaveBeenCalled();
     },
@@ -367,12 +366,8 @@ describe("createMastraModel", () => {
     expect(config.model.provider).toBe("deepseek.chat");
   });
 
-  it("defaults Agent V2 DeepSeek to Responses without changing the legacy protocol", () => {
-    const {
-      AGENT_MODEL_PROTOCOL: _legacyProtocol,
-      AGENT_V2_DEEPSEEK_PROTOCOL: _v2Protocol,
-      ...env
-    } = BASE_ENV;
+  it("defaults Agent V2 DeepSeek to Responses", () => {
+    const { AGENT_V2_DEEPSEEK_PROTOCOL: _v2Protocol, ...env } = BASE_ENV;
     const config = createMastraModel("deepseek-v4-flash-vision", env);
 
     expect(config.identity.protocol).toBe("openai-responses");

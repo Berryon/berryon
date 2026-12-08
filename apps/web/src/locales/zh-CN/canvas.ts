@@ -610,8 +610,6 @@ export const canvas = {
     bulletList: "无序列表",
     orderedList: "有序列表",
     divider: "分隔线",
-    generating: "生成中...",
-    generateAssets: "生成素材",
   },
   contextMenu: {
     export: "导出",

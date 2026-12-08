@@ -2,7 +2,12 @@ import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
 import { wrapLanguageModel } from "ai";
 import { appLogger } from "../logger";
-import { isSelfHostMode } from "../self-host-mode";
+import {
+  LLM_NOT_CONFIGURED_MESSAGE,
+  type LlmByokCredentials,
+  type LlmProviderChoice,
+  resolveLlmProvider,
+} from "./llm-provider";
 import {
   type AgentImageResolver,
   buildRemoteImageRetryBody,
@@ -51,6 +56,8 @@ export interface MastraModelConfig {
 }
 
 interface MastraModelOptions {
+  /** Per-user self-host keys; they take precedence over the server env keys. */
+  byok?: LlmByokCredentials;
   fetchModel?: typeof fetch;
   resolveImageDataUrl?: AgentImageResolver;
   requestId?: string;
@@ -84,37 +91,30 @@ export function resolveAgentRuntimeSelection(input: {
 }
 
 /**
- * Cloud always runs DeepSeek. Self-host picks the endpoint from the configured keys:
- * an OpenAI-compatible key wins, then DeepSeek, then an Anthropic-compatible key.
+ * Provider and protocol come from `resolveLlmProvider`, the same rule every LLM feature uses:
+ * Cloud runs DeepSeek; self-host runs whichever of its OpenAI-compatible or Anthropic-compatible
+ * key is configured.
  */
 export function createMastraModel(
   _modelChoice: AgentV2Model,
   env: MastraModelEnv,
   options: MastraModelOptions = {},
 ): MastraModelConfig {
-  const hasDeepSeek = Boolean(env.DEEPSEEK_API_KEY?.trim());
-  if (env.OPENAI_API_KEY?.trim() && (isSelfHostMode() || !hasDeepSeek)) {
-    return createOpenAICompatibleModel(env, options);
-  }
-  if (isSelfHostMode() && !hasDeepSeek && env.ANTHROPIC_API_KEY?.trim()) {
-    return createSelfHostAnthropicModel(env, options);
-  }
-  return createDeepSeekModel(env, options);
+  const choice = resolveLlmProvider(env, options.byok);
+  if (!choice) throw new Error(`[Agent V2] ${LLM_NOT_CONFIGURED_MESSAGE}`);
+  if (choice.vendor === "anthropic") return createAnthropicCompatibleModel(choice, options);
+  if (choice.vendor === "openai") return createOpenAICompatibleModel(choice, options);
+  return createDeepSeekModel(choice, env, options);
 }
 
-function createSelfHostAnthropicModel(
-  env: MastraModelEnv,
+function createAnthropicCompatibleModel(
+  choice: LlmProviderChoice,
   options: MastraModelOptions,
 ): MastraModelConfig {
-  const apiKey = env.ANTHROPIC_API_KEY?.trim();
-  if (!apiKey) {
-    throw new Error(
-      "[Agent V2] Anthropic-compatible endpoint requires a non-blank ANTHROPIC_API_KEY",
-    );
-  }
-  const rawBaseUrl = env.ANTHROPIC_BASE_URL?.trim() || "https://api.anthropic.com";
+  const apiKey = choice.apiKey;
+  const rawBaseUrl = choice.baseURL || "https://api.anthropic.com";
   const isOfficialAnthropic = rawBaseUrl.includes("api.anthropic.com");
-  const modelName = env.ANTHROPIC_MODEL?.trim() || "claude-sonnet-4-6";
+  const modelName = choice.model || "claude-sonnet-4-6";
   const providerName = isOfficialAnthropic ? "anthropic" : "anthropic-compatible";
   const provider = createAnthropic({
     apiKey,
@@ -134,15 +134,12 @@ function createSelfHostAnthropicModel(
 }
 
 function createOpenAICompatibleModel(
-  env: MastraModelEnv,
+  choice: LlmProviderChoice,
   options: MastraModelOptions,
 ): MastraModelConfig {
-  const apiKey = env.OPENAI_API_KEY?.trim();
-  if (!apiKey) {
-    throw new Error("[Agent V2] OpenAI-compatible endpoint requires a non-blank OPENAI_API_KEY");
-  }
-  const baseURL = normalizeOpenAICompatibleBaseURL(env.OPENAI_BASE_URL);
-  const modelName = env.OPENAI_MODEL?.trim() || "gpt-4o";
+  const apiKey = choice.apiKey;
+  const baseURL = normalizeOpenAICompatibleBaseURL(choice.baseURL);
+  const modelName = choice.model || "gpt-4o";
   const providerName = resolveOpenAICompatibleProviderName(baseURL);
   const provider = createOpenAI({
     apiKey,
@@ -188,29 +185,29 @@ function resolveOpenAICompatibleProviderName(baseURL: string): string {
   return "openai-compatible";
 }
 
-function createDeepSeekModel(env: MastraModelEnv, options: MastraModelOptions): MastraModelConfig {
-  if (!env.DEEPSEEK_API_KEY?.trim()) {
-    throw new Error("[Agent V2] DeepSeek requires a non-blank DEEPSEEK_API_KEY");
-  }
+function createDeepSeekModel(
+  choice: LlmProviderChoice,
+  env: MastraModelEnv,
+  options: MastraModelOptions,
+): MastraModelConfig {
+  const modelName = choice.model ?? env.DEEPSEEK_MODEL;
   const protocol =
     env.AGENT_V2_DEEPSEEK_PROTOCOL === "openai-chat-completions"
       ? ("openai-chat-completions" as const)
       : ("openai-responses" as const);
   const provider = createOpenAI({
-    apiKey: env.DEEPSEEK_API_KEY,
-    baseURL: normalizeDeepSeekBaseURL(env.DEEPSEEK_BASE_URL, protocol),
+    apiKey: choice.apiKey,
+    baseURL: normalizeDeepSeekBaseURL(choice.baseURL, protocol),
     fetch: (input, init) => deepSeekFetch(input, init, options),
     name: "deepseek",
   });
   const model =
-    protocol === "openai-responses"
-      ? provider.responses(env.DEEPSEEK_MODEL)
-      : provider.chat(env.DEEPSEEK_MODEL);
+    protocol === "openai-responses" ? provider.responses(modelName) : provider.chat(modelName);
   return {
     identity: {
       provider: "deepseek",
       protocol,
-      model: env.DEEPSEEK_MODEL,
+      model: modelName,
     },
     model: options.resolveImageDataUrl
       ? wrapLanguageModel({ model, middleware: inlineImageErrorMiddleware })

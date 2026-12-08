@@ -46,13 +46,13 @@ vi.mock("./openai-responses-adapter", () => ({
 import { createAgentModelAdapter, formatAgentModelBaseURLForLogs } from "./factory";
 
 const BASE_ENV = {
-  AGENT_MODEL_PROTOCOL: "anthropic-messages" as const,
   ANTHROPIC_API_KEY: "test-key",
   ANTHROPIC_MODEL: "claude-test",
 };
 
 describe("createAgentModelAdapter", () => {
   beforeEach(() => {
+    vi.stubEnv("SELF_HOST_MODE", "true");
     createAnthropicMessagesAdapterMock.mockClear();
     createOpenAIResponsesAdapterMock.mockClear();
   });
@@ -83,7 +83,6 @@ describe("createAgentModelAdapter", () => {
   it("creates the exact DeepSeek vision model through the Responses transport", () => {
     const adapter = createAgentModelAdapter({
       ...BASE_ENV,
-      AGENT_MODEL_PROTOCOL: "openai-responses",
       DEEPSEEK_API_KEY: "deepseek-test-key",
     });
 
@@ -185,25 +184,38 @@ describe("createAgentModelAdapter", () => {
     expect(adapter.identity.provider).toBe("minimax");
   });
 
-  it("requires an Anthropic API key for the current protocol transport", () => {
-    expect(() =>
-      createAgentModelAdapter({
-        AGENT_MODEL_PROTOCOL: "anthropic-messages",
-        ANTHROPIC_API_KEY: undefined,
-        ANTHROPIC_MODEL: "claude-test",
-      }),
-    ).toThrow("[Agent Model] ANTHROPIC_API_KEY is required");
+  it("throws when no LLM provider is configured", () => {
+    expect(() => createAgentModelAdapter({ ANTHROPIC_MODEL: "claude-test" })).toThrow(
+      "[Agent Model] No LLM provider is configured",
+    );
+    expect(createAnthropicMessagesAdapterMock).not.toHaveBeenCalled();
+    expect(createOpenAIResponsesAdapterMock).not.toHaveBeenCalled();
+  });
+
+  it("uses the OpenAI-compatible Responses transport for OPENAI_API_KEY alone", () => {
+    const adapter = createAgentModelAdapter({
+      OPENAI_API_KEY: "sk-test",
+      OPENAI_BASE_URL: "https://openrouter.ai/api/v1/",
+      OPENAI_MODEL: "openai/gpt-4o",
+    });
+
+    expect(adapter.identity.protocol).toBe("openai-responses");
+    const { client, model, provider } = createOpenAIResponsesAdapterMock.mock.calls[0][0];
+    expect(client.apiKey).toBe("sk-test");
+    expect(client.baseURL).toBe("https://openrouter.ai/api/v1");
+    expect(model).toBe("openai/gpt-4o");
+    expect(provider).toBe("openai-compatible");
     expect(createAnthropicMessagesAdapterMock).not.toHaveBeenCalled();
   });
 
-  it("requires a DeepSeek key for the Responses transport", () => {
-    expect(() =>
-      createAgentModelAdapter({
-        ...BASE_ENV,
-        AGENT_MODEL_PROTOCOL: "openai-responses",
-        DEEPSEEK_API_KEY: undefined,
-      }),
-    ).toThrow("[Agent Model] DEEPSEEK_API_KEY is required");
+  it("prefers per-user BYOK Anthropic over server keys", () => {
+    const adapter = createAgentModelAdapter(
+      { OPENAI_API_KEY: "sk-server" },
+      { anthropicApiKey: "sk-ant-user", anthropicModel: "claude-user" },
+    );
+
+    expect(adapter.identity.protocol).toBe("anthropic-messages");
+    expect(createAnthropicMessagesAdapterMock.mock.calls[0][0].model).toBe("claude-user");
     expect(createOpenAIResponsesAdapterMock).not.toHaveBeenCalled();
   });
 

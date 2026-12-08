@@ -94,6 +94,8 @@ describe("Agent Chat Route", () => {
   let testProject: { id: string };
 
   beforeEach(async () => {
+    // These legacy-engine tests model a self-host deployment configured with only an Anthropic key.
+    vi.stubEnv("SELF_HOST_MODE", "true");
     testUser = await createTestUser({ id: "test-user-id", balanceMicroUsd: 10_000_000 });
     await grantGenerationClearance({ userId: "test-user-id", sessionId: "test-session-id" });
     testProject = await createTestProject(testUser.id);
@@ -115,6 +117,8 @@ describe("Agent Chat Route", () => {
 
   describe("POST /chat", () => {
     it("refuses to start a run when the balance is zero or negative", async () => {
+      // Balance gating only applies on Cloud.
+      vi.stubEnv("SELF_HOST_MODE", "false");
       for (const balance of [0, -5_000]) {
         await getDb().execute(
           sql`update "user" set balance_micro_usd = ${balance} where id = ${testUser.id}`,

@@ -9,7 +9,6 @@ import { ok } from "../../lib/response";
 import actionsRoute from "./actions";
 import chatRoute from "./chat";
 import eventsRoute from "./events";
-import extractAssetsRoute from "./extract-assets";
 import flowAiRoute from "./flow-ai";
 import messagesRoute from "./messages";
 import questionsRoute from "./questions";
@@ -25,7 +24,6 @@ const agentRoute = new Hono()
   .route("/actions", actionsRoute)
   .route("/events", eventsRoute)
   .route("/messages", messagesRoute)
-  .route("/flow", flowAiRoute)
-  .route("/extract-assets", extractAssetsRoute);
+  .route("/flow", flowAiRoute);
 
 export default agentRoute;

@@ -421,36 +421,10 @@ chatRoute.post("/", async (c) => {
   let mastraModel: MastraModelConfig | null = null;
   const runtimeSelection = resolveAgentRuntimeSelection(body);
   const byok = await getByokOverridesForUser(session.user.id).catch(() => undefined);
-  const byokDeepseekKey = byok?.deepseekApiKey?.trim();
-  const byokAnthropicKey = byok?.anthropicApiKey?.trim();
-  const byokOpenaiKey = byok?.openaiApiKey?.trim();
-  const effectiveModelEnv = {
-    ...env,
-    ...(byokDeepseekKey
-      ? {
-          DEEPSEEK_API_KEY: byokDeepseekKey,
-          DEEPSEEK_BASE_URL: byok?.deepseekBaseUrl?.trim() || "https://api.deepseek.com",
-          DEEPSEEK_MODEL: byok?.deepseekModel?.trim() || "deepseek-chat",
-        }
-      : {}),
-    ...(byokAnthropicKey
-      ? {
-          ANTHROPIC_API_KEY: byokAnthropicKey,
-          ANTHROPIC_BASE_URL: byok?.anthropicBaseUrl?.trim() || "https://api.anthropic.com",
-          ANTHROPIC_MODEL: byok?.anthropicModel?.trim() || "claude-sonnet-4-6",
-        }
-      : {}),
-    ...(byokOpenaiKey
-      ? {
-          OPENAI_API_KEY: byokOpenaiKey,
-          OPENAI_BASE_URL: byok?.openaiBaseUrl?.trim() || "https://api.openai.com/v1",
-          OPENAI_MODEL: byok?.openaiModel?.trim() || "gpt-4o",
-        }
-      : {}),
-  };
   if (runtimeSelection.engine === "mastra") {
     try {
-      mastraModel = createMastraModel(runtimeSelection.model, effectiveModelEnv, {
+      mastraModel = createMastraModel(runtimeSelection.model, env, {
+        byok,
         requestId: c.var.requestId,
         fetchModel: designEvalModelFetch(session.user.id),
         resolveImageDataUrl: (url, signal) =>
@@ -465,7 +439,7 @@ chatRoute.post("/", async (c) => {
     }
   } else {
     try {
-      adapter = createAgentModelAdapter(effectiveModelEnv);
+      adapter = createAgentModelAdapter(env, byok);
     } catch (error) {
       chatLogger.warn({ err: error }, "agent model is not configured");
       return errors.serviceUnavailable(c, "AI agent is not configured");

@@ -63,6 +63,8 @@ const history = [
 
 describe("Agent reference continuity", () => {
   beforeEach(async () => {
+    // These legacy-engine tests model a self-host deployment configured with only an Anthropic key.
+    vi.stubEnv("SELF_HOST_MODE", "true");
     await createTestUser({ id: "test-user-id", balanceMicroUsd: 10_000_000 });
     await grantGenerationClearance({ userId: "test-user-id", sessionId: "test-session-id" });
     mockMessagesStream.mockReset();
