@@ -95,7 +95,7 @@ export const chat = {
       disconnected: "Paused after disconnecting",
       reloaded: "Restored queue · paused",
       switched: "Paused after switching projects",
-      gated: "Waiting for purchase or credits check",
+      gated: "Waiting for purchase or balance check",
       uncertain: "Confirm delivery before continuing",
     },
   },
@@ -255,7 +255,7 @@ export const chat = {
   errorStateLabel: "Failed:",
   retryAction: "Retry",
   actionFailure: {
-    recharge: "Add credits",
+    recharge: "Add balance",
   },
   agentError: {
     title: "Agent did not finish",
@@ -283,14 +283,12 @@ export const chat = {
   generationLimit: {
     title: "Generation task not submitted",
     description:
-      "Your plan includes {{limit}} concurrent task slots, and {{activeCount}} tasks are currently queued or running. Wait for one to finish, or upgrade for more slots.",
-    fallback: "All available task slots are in use. Wait for one to finish, or upgrade your plan.",
+      "You can run {{limit}} tasks at once, and {{activeCount}} are queued or running. Wait for one to finish.",
+    fallback: "All task slots are in use. Wait for one to finish.",
     viewTasks: "View tasks",
-    upgrade: "Upgrade plan",
   },
   generationTask: {
-    creditReceipt:
-      "Reserved {{reserved}} credits · Refunded {{refunded}} · Net charge {{netCharged}}",
+    chargeReceipt: "Reserved {{reserved}} · Refunded {{refunded}} · Charged {{charged}}",
     chargeUnverified: "Cannot verify the charge yet.",
     retrying: "Retrying…",
     imageTitle: "Image generation",

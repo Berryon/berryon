@@ -6,7 +6,7 @@ import {
   type NodeFlowGroup,
   type NodeFlowNode,
   type NodeFlowRunRecord,
-  quoteVideoCredits,
+  quoteVideoMicroUsd,
 } from "@repo/shared";
 import { createNodeFlowNode, createNodeFlowRun } from "./node-flow.ts";
 import {
@@ -75,26 +75,26 @@ function makeRun(nodeId: string, status: NodeFlowRunRecord["status"]): NodeFlowR
   return { ...base, id: crypto.randomUUID(), nodeId, status };
 }
 
-function imageCredits(node: NodeFlowNode, incomingEdges: number): number {
-  return resolveNodeFlowImageGeneration(node, incomingEdges).credits;
+function imageMicroUsd(node: NodeFlowNode, incomingEdges: number): number {
+  return resolveNodeFlowImageGeneration(node, incomingEdges).microUsd;
 }
 
-function videoCredits(node: NodeFlowNode): number {
+function videoMicroUsd(node: NodeFlowNode): number {
   const { input } = resolveNodeFlowVideoGeneration(node, []);
-  return quoteVideoCredits({
+  return quoteVideoMicroUsd({
     modelId: input.model,
     duration: input.duration,
     resolution: input.resolution,
-  }).finalCredits;
+  }).microUsd;
 }
 
-function videoSettingsCredits(node: NodeFlowNode): number {
+function videoSettingsMicroUsd(node: NodeFlowNode): number {
   const settings = getNodeFlowVideoDraftSettings(node);
-  return quoteVideoCredits({
+  return quoteVideoMicroUsd({
     modelId: settings.model,
     duration: settings.duration,
     resolution: settings.resolution,
-  }).finalCredits;
+  }).microUsd;
 }
 
 test("returns null when the group does not exist", () => {
@@ -179,7 +179,7 @@ test("reports cycles and falls back to the group member order", () => {
     plan.steps.map((step) => step.nodeId),
     ["b", "a"],
   );
-  assert.equal(typeof plan.totalCredits, "number");
+  assert.equal(typeof plan.totalMicroUsd, "number");
 });
 
 test("reports empty groups", () => {
@@ -191,11 +191,11 @@ test("reports empty groups", () => {
   assert.ok(plan);
   assert.deepEqual(plan.steps, []);
   assert.deepEqual(plan.reasons, ["empty"]);
-  assert.equal(plan.totalCredits, 0);
+  assert.equal(plan.totalMicroUsd, 0);
   assert.equal(plan.canRun, false);
 });
 
-test("lists unsupported text members without credits and blocks the run", () => {
+test("lists unsupported text members without a cost and blocks the run", () => {
   const document = makeDocument({
     nodes: [imageNode("img"), textNode("txt", "Write copy")],
     groups: [group("g", ["img", "txt"])],
@@ -203,9 +203,9 @@ test("lists unsupported text members without credits and blocks the run", () => 
   const plan = planNodeFlowGroupExecution(document, "g");
   assert.ok(plan);
   assert.deepEqual(
-    plan.steps.map((step) => [step.nodeId, step.type, step.credits, step.runStatus]),
+    plan.steps.map((step) => [step.nodeId, step.type, step.microUsd, step.runStatus]),
     [
-      ["img", "image", imageCredits(imageNode("img"), 0), "idle"],
+      ["img", "image", imageMicroUsd(imageNode("img"), 0), "idle"],
       ["txt", "text", null, "idle"],
     ],
   );
@@ -290,7 +290,7 @@ test("unknown runs stay visible and block the group", () => {
   assert.equal(plan.canRun, false);
 });
 
-test("quotes image credits from the incoming edge count and sums them", () => {
+test("quotes image costs from the incoming edge count and sums them", () => {
   const target = imageNode("target");
   const document = makeDocument({
     nodes: [imageNode("a"), imageNode("b"), target],
@@ -302,23 +302,23 @@ test("quotes image credits from the incoming edge count and sums them", () => {
   });
   const plan = planNodeFlowGroupExecution(document, "g");
   assert.ok(plan);
-  const expectedA = imageCredits(imageNode("a"), 0);
-  const expectedB = imageCredits(imageNode("b"), 0);
-  const expectedTarget = imageCredits(target, 2);
+  const expectedA = imageMicroUsd(imageNode("a"), 0);
+  const expectedB = imageMicroUsd(imageNode("b"), 0);
+  const expectedTarget = imageMicroUsd(target, 2);
   assert.deepEqual(
-    plan.steps.map((step) => [step.nodeId, step.credits]),
+    plan.steps.map((step) => [step.nodeId, step.microUsd]),
     [
       ["a", expectedA],
       ["b", expectedB],
       ["target", expectedTarget],
     ],
   );
-  assert.equal(plan.totalCredits, expectedA + expectedB + expectedTarget);
+  assert.equal(plan.totalMicroUsd, expectedA + expectedB + expectedTarget);
   assert.deepEqual(plan.reasons, []);
   assert.equal(plan.canRun, true);
 });
 
-test("quotes image credits from effective references after URL dedupe", () => {
+test("quotes image costs from effective references after URL dedupe", () => {
   const sources = Array.from({ length: 14 }, (_, index) => {
     const source = imageNode(`src-${index}`, "", `Source ${index}`);
     source.media = {
@@ -355,11 +355,11 @@ test("quotes image credits from effective references after URL dedupe", () => {
   const targetStep = plan.steps.find((step) => step.nodeId === "target");
   // The duplicate asset URL is already supplied by an edge, so the effective reference count is
   // 14 (not 15) and the model's reference limit is not exceeded.
-  assert.equal(targetStep?.credits, imageCredits(target, 14));
-  assert.notEqual(targetStep?.credits, null);
+  assert.equal(targetStep?.microUsd, imageMicroUsd(target, 14));
+  assert.notEqual(targetStep?.microUsd, null);
 });
 
-test("quotes video credits through the shared video pricing", () => {
+test("quotes video costs through the shared video pricing", () => {
   const video = videoNode("video");
   const document = makeDocument({
     nodes: [imageNode("img"), video],
@@ -368,12 +368,12 @@ test("quotes video credits through the shared video pricing", () => {
   const plan = planNodeFlowGroupExecution(document, "g");
   assert.ok(plan);
   assert.equal(plan.steps[1]?.nodeId, "video");
-  assert.equal(plan.steps[1]?.credits, videoCredits(video));
-  assert.equal(plan.totalCredits, imageCredits(imageNode("img"), 0) + videoCredits(video));
+  assert.equal(plan.steps[1]?.microUsd, videoMicroUsd(video));
+  assert.equal(plan.totalMicroUsd, imageMicroUsd(imageNode("img"), 0) + videoMicroUsd(video));
   assert.equal(plan.canRun, true);
 });
 
-test("invalid drafts block the confirmed run through unknownCredits", () => {
+test("invalid drafts block the confirmed run through unknownCost", () => {
   const invalidImage = imageNode("bad-image");
   invalidImage.draft.image = { model: "not-a-model" } as never;
   const firstFrameVideo = createNodeFlowNode(
@@ -392,37 +392,37 @@ test("invalid drafts block the confirmed run through unknownCredits", () => {
   const plan = planNodeFlowGroupExecution(document, "g");
   assert.ok(plan);
   assert.deepEqual(
-    plan.steps.map((step) => step.credits),
-    [null, videoSettingsCredits(firstFrameVideo)],
+    plan.steps.map((step) => step.microUsd),
+    [null, videoSettingsMicroUsd(firstFrameVideo)],
   );
-  assert.equal(plan.totalCredits, null);
-  // Unknown credits are a blocker: a plan must not be confirmable without a known total.
-  assert.deepEqual(plan.reasons, ["missingReference", "unknownCredits"]);
+  assert.equal(plan.totalMicroUsd, null);
+  // An unknown cost is a blocker: a plan must not be confirmable without a known total.
+  assert.deepEqual(plan.reasons, ["missingReference", "unknownCost"]);
   assert.equal(plan.canRun, false);
-  // A finite balance cannot trigger insufficientCredits while the total is unknown.
-  const insufficient = planNodeFlowGroupExecution(document, "g", { availableCredits: 0 });
-  assert.equal(insufficient?.reasons.includes("insufficientCredits"), false);
+  // A finite balance cannot trigger insufficientBalance while the total is unknown.
+  const insufficient = planNodeFlowGroupExecution(document, "g", { availableMicroUsd: 0 });
+  assert.equal(insufficient?.reasons.includes("insufficientBalance"), false);
 });
 
-test("flags insufficient credits against a known total", () => {
+test("flags insufficient balance against a known total", () => {
   const document = makeDocument({
     nodes: [imageNode("a"), imageNode("b")],
     groups: [group("g", ["a", "b"])],
   });
-  const total = imageCredits(imageNode("a"), 0) + imageCredits(imageNode("b"), 0);
-  const plan = planNodeFlowGroupExecution(document, "g", { availableCredits: total });
+  const total = imageMicroUsd(imageNode("a"), 0) + imageMicroUsd(imageNode("b"), 0);
+  const plan = planNodeFlowGroupExecution(document, "g", { availableMicroUsd: total });
   assert.ok(plan);
-  assert.equal(plan.totalCredits, total);
+  assert.equal(plan.totalMicroUsd, total);
   assert.deepEqual(plan.reasons, []);
   assert.equal(plan.canRun, true);
 
-  const short = planNodeFlowGroupExecution(document, "g", { availableCredits: total - 1 });
-  assert.deepEqual(short?.reasons, ["insufficientCredits"]);
+  const short = planNodeFlowGroupExecution(document, "g", { availableMicroUsd: total - 1 });
+  assert.deepEqual(short?.reasons, ["insufficientBalance"]);
   assert.equal(short?.canRun, false);
 
-  for (const availableCredits of [Number.NaN, Number.POSITIVE_INFINITY]) {
-    const planWithInvalidBalance = planNodeFlowGroupExecution(document, "g", { availableCredits });
-    assert.equal(planWithInvalidBalance?.reasons.includes("insufficientCredits"), false);
+  for (const availableMicroUsd of [Number.NaN, Number.POSITIVE_INFINITY]) {
+    const planWithInvalidBalance = planNodeFlowGroupExecution(document, "g", { availableMicroUsd });
+    assert.equal(planWithInvalidBalance?.reasons.includes("insufficientBalance"), false);
   }
 });
 
@@ -490,7 +490,7 @@ test("quotes only the pending members because a group run skips succeeded ones",
     ],
   );
   // "a" is skipped, so the confirmed total is only b's quote (with its incoming edge).
-  assert.equal(plan.totalCredits, imageCredits(b, 1));
+  assert.equal(plan.totalMicroUsd, imageMicroUsd(b, 1));
   assert.deepEqual(plan.reasons, []);
   assert.equal(plan.canRun, true);
 });
@@ -503,12 +503,12 @@ test("blocks a fully succeeded group with nothingToRun instead of a no-op run", 
   });
   const plan = planNodeFlowGroupExecution(document, "g");
   assert.ok(plan);
-  assert.equal(plan.totalCredits, 0);
+  assert.equal(plan.totalMicroUsd, 0);
   assert.deepEqual(plan.reasons, ["nothingToRun"]);
   assert.equal(plan.canRun, false);
 });
 
-test("a skipped succeeded member cannot poison the pending total with unknown credits", () => {
+test("a skipped succeeded member cannot poison the pending total with an unknown cost", () => {
   const invalid = imageNode("bad-image");
   invalid.draft.image = { model: "not-a-model" } as never;
   const document = makeDocument({
@@ -518,8 +518,8 @@ test("a skipped succeeded member cannot poison the pending total with unknown cr
   });
   const plan = planNodeFlowGroupExecution(document, "g");
   assert.ok(plan);
-  assert.equal(plan.steps[0]?.credits, null);
-  assert.equal(plan.totalCredits, imageCredits(imageNode("b"), 0));
+  assert.equal(plan.steps[0]?.microUsd, null);
+  assert.equal(plan.totalMicroUsd, imageMicroUsd(imageNode("b"), 0));
   assert.equal(plan.canRun, true);
 });
 
@@ -567,8 +567,8 @@ test("quotes default first-frame video settings and allows an image-to-video dep
   );
   // Video pricing depends on settings only, so the default first-frame draft is quotable even
   // though its input media does not exist yet.
-  assert.equal(plan.steps[1]?.credits, videoSettingsCredits(video));
-  assert.equal(plan.totalCredits, imageCredits(image, 0) + videoSettingsCredits(video));
+  assert.equal(plan.steps[1]?.microUsd, videoSettingsMicroUsd(video));
+  assert.equal(plan.totalMicroUsd, imageMicroUsd(image, 0) + videoSettingsMicroUsd(video));
   assert.deepEqual(plan.reasons, []);
   assert.equal(plan.canRun, true);
 });
@@ -675,7 +675,7 @@ test("blocks more than two start-end frames as an unsupported input type", () =>
   assert.ok(plan);
   assert.equal(plan.canRun, false);
   assert.deepEqual(plan.reasons, ["unsupportedInputType"]);
-  assert.equal(plan.reasons.includes("unknownCredits"), false);
+  assert.equal(plan.reasons.includes("unknownCost"), false);
 });
 
 test("blocks an over-long prompt before confirmation", () => {
@@ -691,7 +691,7 @@ test("blocks an over-long prompt before confirmation", () => {
   assert.equal(plan.canRun, false);
 });
 
-test("blocks confirmation while a pending member's credits are unknown", () => {
+test("blocks confirmation while a pending member cost is unknown", () => {
   const invalid = imageNode("bad-image");
   invalid.draft.image = { model: "not-a-model" } as never;
   const document = makeDocument({
@@ -700,8 +700,8 @@ test("blocks confirmation while a pending member's credits are unknown", () => {
   });
   const plan = planNodeFlowGroupExecution(document, "g");
   assert.ok(plan);
-  assert.equal(plan.totalCredits, null);
-  assert.deepEqual(plan.reasons, ["unknownCredits"]);
+  assert.equal(plan.totalMicroUsd, null);
+  assert.deepEqual(plan.reasons, ["unknownCost"]);
   assert.equal(plan.canRun, false);
 });
 
@@ -720,7 +720,7 @@ test("a skipped succeeded member cannot block a resumed run with its own bad sta
   assert.ok(plan);
   assert.deepEqual(plan.reasons, []);
   assert.equal(plan.canRun, true);
-  assert.equal(plan.totalCredits, imageCredits(imageNode("next"), 0));
+  assert.equal(plan.totalMicroUsd, imageMicroUsd(imageNode("next"), 0));
 });
 
 test("blocks the group while another canvas node still has an unfinished run", () => {

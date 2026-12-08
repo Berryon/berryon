@@ -22,10 +22,10 @@ function makePlan(
       nodeId,
       title: `Node ${nodeId}`,
       type: types[nodeId] ?? "image",
-      credits: 8,
+      microUsd: 8,
       runStatus: "idle",
     })),
-    totalCredits: nodeIds.length * 8,
+    totalMicroUsd: nodeIds.length * 8,
     reasons: [],
     canRun: true,
   };

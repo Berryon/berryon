@@ -8,6 +8,7 @@ import {
   PencilSimpleIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
+import { formatBalanceUsd } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -24,7 +25,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { env } from "@/env";
-import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { isComposingKey } from "@/lib/ime-keyboard";
 import { ROUTES } from "@/lib/routes";
@@ -32,8 +32,8 @@ import { cn } from "@/lib/utils";
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
 
-/** Below this balance the credits readout turns into a top-up prompt. */
-const LOW_CREDIT_THRESHOLD = 50;
+/** Below $0.50 the balance readout turns into a top-up prompt. */
+const LOW_BALANCE_MICRO_USD = 500_000;
 
 export interface CanvasProjectMenuProps {
   projectName: string;
@@ -141,22 +141,21 @@ function useCurrentUser() {
   });
 }
 
-function CreditsReadout({ credits }: { credits: number | null | undefined }) {
-  const { t, i18n } = useTranslation("canvas");
-  const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
-  const isLow = credits != null && credits < LOW_CREDIT_THRESHOLD;
+function BalanceReadout({ balanceMicroUsd }: { balanceMicroUsd: number | null | undefined }) {
+  const { t } = useTranslation("canvas");
+  const isLow = balanceMicroUsd != null && balanceMicroUsd < LOW_BALANCE_MICRO_USD;
   return (
     <button
       type="button"
       onClick={() => openSettingsModal("billing")}
-      title={t(isLow ? "topBar.buyCredits" : "topBar.openBilling")}
+      title={t(isLow ? "topBar.addBalance" : "topBar.openBilling")}
       className={cn(
         "inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs tabular-nums transition-colors hover:bg-accent/85",
         isLow ? "font-semibold text-primary" : "text-muted-foreground hover:text-foreground",
       )}
     >
       <LightningIcon aria-hidden="true" className="h-3.5 w-3.5 text-primary" weight="fill" />
-      {credits == null ? "…" : formatCount(credits, language)}
+      {balanceMicroUsd == null ? "…" : formatBalanceUsd(balanceMicroUsd)}
     </button>
   );
 }
@@ -170,7 +169,7 @@ const VARIANT_CLASS: Record<ProjectMenuVariant, string> = {
 
 /**
  * Project identity and its rarely used actions: back to projects, name (menu trigger), save
- * state and credits. Floats over the canvas when the Agent panel is closed and becomes the
+ * state and balance. Floats over the canvas when the Agent panel is closed and becomes the
  * panel's header when it is open.
  */
 export function CanvasProjectMenu({
@@ -182,12 +181,12 @@ export function CanvasProjectMenu({
   variant = "floating",
   trailing,
 }: CanvasProjectMenuProps & { variant?: ProjectMenuVariant; trailing?: ReactNode }) {
-  const { t, i18n } = useTranslation("canvas");
-  const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
+  const { t } = useTranslation("canvas");
   const [isRenaming, setIsRenaming] = useState(false);
   const renameRequestedRef = useRef(false);
   const { data: user } = useCurrentUser();
-  const credits = user?.credits;
+  const balanceMicroUsd = user?.balanceMicroUsd;
+  const billingEnabled = !env.VITE_SELF_HOST_MODE;
 
   useEffect(() => {
     if (!user?.isAdmin || !env.VITE_TURNSTILE_SITE_KEY) return;
@@ -248,14 +247,16 @@ export function CanvasProjectMenu({
               <DropdownMenuShortcut>{SAVE_SHORTCUT}</DropdownMenuShortcut>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => openSettingsModal("billing")}>
-              <LightningIcon weight="fill" className="text-primary" />
-              <span className="flex-1">{t("topBar.credits")}</span>
-              <span className="tabular-nums text-muted-foreground">
-                {credits == null ? "…" : formatCount(credits, language)}
-              </span>
-              <span className="text-xs font-medium text-primary">{t("topBar.topUp")}</span>
-            </DropdownMenuItem>
+            {billingEnabled ? (
+              <DropdownMenuItem onSelect={() => openSettingsModal("billing")}>
+                <LightningIcon weight="fill" className="text-primary" />
+                <span className="flex-1">{t("topBar.balance")}</span>
+                <span className="tabular-nums text-muted-foreground">
+                  {balanceMicroUsd == null ? "…" : formatBalanceUsd(balanceMicroUsd)}
+                </span>
+                <span className="text-xs font-medium text-primary">{t("topBar.topUp")}</span>
+              </DropdownMenuItem>
+            ) : null}
             <DropdownMenuItem onSelect={() => openSettingsModal()}>
               <GearSixIcon />
               {t("topBar.settings")}
@@ -265,7 +266,7 @@ export function CanvasProjectMenu({
       )}
       <SaveStatusText isSaving={isSaving} saveStatus={saveStatus} onSave={onSave} />
       <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-border" />
-      <CreditsReadout credits={credits} />
+      {billingEnabled ? <BalanceReadout balanceMicroUsd={balanceMicroUsd} /> : null}
       {trailing}
     </div>
   );

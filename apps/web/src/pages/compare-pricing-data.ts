@@ -1,5 +1,4 @@
 import {
-  BERRYON_CREDIT_PARITY_USD,
   BERRYON_MIN_TOPUP_USD,
   BERRYON_TOPUP_FEE_RATE,
   BERRYON_TOPUP_FIXED_FEE_USD,
@@ -20,9 +19,8 @@ export interface SupplierTransparencyRow {
   supplier: UpstreamSupplier;
   upstreamModelId: string;
   supplierListUsd: number;
-  berryonCredits: number;
+  /** List price plus the top-up fee paid when the balance was added. */
   berryonCloudUsd: number;
-  berryonBilledUsd: number;
   berryonSelfHostFeeUsd: 0;
   lovartSummary?: string;
   lovartRatio?: string;
@@ -34,8 +32,6 @@ export interface SupplierTransparencyRow {
 export const CLOUD_TOPUP_FEE_RATE = BERRYON_TOPUP_FEE_RATE;
 export const CLOUD_TOPUP_FIXED_FEE_USD = BERRYON_TOPUP_FIXED_FEE_USD;
 export const CLOUD_TOPUP_MIN_USD = BERRYON_MIN_TOPUP_USD;
-export const USD_PER_CREDIT = BERRYON_CREDIT_PARITY_USD;
-export const CREDITS_PER_USD = Math.round(1 / BERRYON_CREDIT_PARITY_USD);
 export const TOPUP_SIMULATOR_PRESETS = [20, 50, 100] as const;
 
 export const AVAILABLE_UPSTREAM_SUPPLIERS: readonly UpstreamSupplier[] = [
@@ -43,26 +39,24 @@ export const AVAILABLE_UPSTREAM_SUPPLIERS: readonly UpstreamSupplier[] = [
 ];
 
 export interface TopUpSimulation {
-  creditValueUsd: number;
+  balanceUsd: number;
   percentageFeeUsd: number;
   fixedFeeUsd: number;
   totalChargeUsd: number;
-  creditsGranted: number;
-  effectiveUsdPerCredit: number;
+  /** Dollars paid per dollar of balance, e.g. 1.075. */
+  effectiveRate: number;
 }
 
-export function simulateTopUp(creditValueUsd: number): TopUpSimulation {
-  const safeUsd = Math.max(CLOUD_TOPUP_MIN_USD, Math.round(creditValueUsd * 100) / 100);
+export function simulateTopUp(balanceUsd: number): TopUpSimulation {
+  const safeUsd = Math.max(CLOUD_TOPUP_MIN_USD, Math.round(balanceUsd * 100) / 100);
   const breakdown = calculateTopUpChargeUsd(safeUsd);
-  const effectiveUsdPerCredit = breakdown.totalChargeUsd / breakdown.creditsGranted;
 
   return {
-    creditValueUsd: breakdown.creditBalanceUsd,
+    balanceUsd: breakdown.balanceUsd,
     percentageFeeUsd: breakdown.platformFeeUsd,
     fixedFeeUsd: breakdown.fixedFeeUsd,
     totalChargeUsd: breakdown.totalChargeUsd,
-    creditsGranted: breakdown.creditsGranted,
-    effectiveUsdPerCredit,
+    effectiveRate: breakdown.totalChargeUsd / breakdown.balanceUsd,
   };
 }
 
@@ -126,9 +120,7 @@ function toDisplayRow(
     supplier: row.supplier,
     upstreamModelId: row.upstreamModelId,
     supplierListUsd: row.supplierListUsd,
-    berryonCredits: row.berryonCredits,
     berryonCloudUsd: row.berryonCloudEffectiveUsd,
-    berryonBilledUsd: row.berryonBilledUsd,
     berryonSelfHostFeeUsd: row.berryonSelfHostPlatformFeeUsd,
     ...(lovartSummary ? { lovartSummary, lovartRatio } : {}),
     ...(renoiseSummary ? { renoiseSummary, renoiseRatio } : {}),
@@ -190,7 +182,7 @@ const BENCHMARK_COPY: Record<
     lovart: string;
     renoise: string;
     heavyAnnual: string;
-    credits: (count: number) => string;
+    charged: (usd: string) => string;
     listSuffix: string;
     ofList: string;
     lower: (range: string) => string;
@@ -209,7 +201,7 @@ const BENCHMARK_COPY: Record<
     lovart: "Lovart",
     renoise: "Renoise",
     heavyAnnual: "Heavy Annual bundle (full quota)",
-    credits: (count) => `${count} ${count === 1 ? "credit" : "credits"}`,
+    charged: (usd) => `${usd} from balance`,
     listSuffix: "supplier list",
     ofList: "of list",
     lower: (range) => `Up to ${range} lower`,
@@ -235,7 +227,7 @@ const BENCHMARK_COPY: Record<
     lovart: "Lovart",
     renoise: "Renoise",
     heavyAnnual: "重度年付套餐（用满额度）",
-    credits: (count) => `${count} 积分`,
+    charged: (usd) => `余额扣 ${usd}`,
     listSuffix: "上游公开价",
     ofList: "上游价",
     lower: (range) => `最高低 ${range}`,
@@ -304,9 +296,9 @@ function cloudBar(
   return {
     id: `${row.id}-cloud`,
     label,
-    valueUsd: row.berryonBilledUsd,
-    valueLabel: `~${formatUsd(row.berryonBilledUsd)}`,
-    detail: copy.credits(row.berryonCredits),
+    valueUsd: row.berryonCloudEffectiveUsd,
+    valueLabel: `~${formatUsd(row.berryonCloudEffectiveUsd)}`,
+    detail: copy.charged(formatUsd(row.supplierListUsd)),
     tone: "cloud",
   };
 }
@@ -328,7 +320,7 @@ function competitorBars(
   ] as const;
   for (const entry of entries) {
     if (entry.usd === null) continue;
-    ratios.push(entry.usd / row.berryonBilledUsd);
+    ratios.push(entry.usd / row.berryonCloudEffectiveUsd);
     bars.push({
       id: `${row.id}-${entry.key}`,
       label: entry.label,
@@ -394,7 +386,7 @@ function buildGptImageCard(locale: ComparePricingLocale): ComparePricingBenchmar
     label: copy.tier[tier],
     valueUsd: row.supplierListUsd,
     valueLabel: formatUsd(row.supplierListUsd),
-    detail: copy.credits(row.berryonCredits),
+    detail: copy.charged(formatUsd(row.supplierListUsd)),
     tone: "reference",
   });
   return {

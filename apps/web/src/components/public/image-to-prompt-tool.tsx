@@ -60,7 +60,7 @@ export function ImageToPromptTool({
   }, []);
   const [authOpen, setAuthOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [paymentRequired, setPaymentRequired] = useState<false | "credits" | "subscription">(false);
+  const [paymentRequired, setPaymentRequired] = useState(false);
   const [image, setImage] = useState<ReferenceImageState | null>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [prompt, setPrompt] = useState("");
@@ -120,17 +120,9 @@ export function ImageToPromptTool({
       if (attempt !== currentAttempt.current) return;
       if (submitError instanceof ApiError && submitError.code === "UNAUTHORIZED") {
         setAuthOpen(true);
-      } else if (
-        submitError instanceof ApiError &&
-        ["INSUFFICIENT_CREDITS", "LIMIT_REACHED", "SUBSCRIPTION_REQUIRED"].includes(
-          submitError.code ?? "",
-        )
-      ) {
+      } else if (submitError instanceof ApiError && submitError.code === "INSUFFICIENT_BALANCE") {
         setError(copy.insufficientCredits);
-        const requiresSubscription = ["LIMIT_REACHED", "SUBSCRIPTION_REQUIRED"].includes(
-          submitError.code ?? "",
-        );
-        setPaymentRequired(requiresSubscription ? "subscription" : "credits");
+        setPaymentRequired(true);
       } else {
         setError(submitError instanceof Error ? submitError.message : copy.uploadRequired);
       }
@@ -253,11 +245,9 @@ export function ImageToPromptTool({
                 {paymentRequired ? (
                   <a
                     className="underline underline-offset-2"
-                    href={getLocalizedPublicPath(`/pricing?tab=${paymentRequired}`, locale)}
+                    href={getLocalizedPublicPath("/pricing", locale)}
                   >
-                    {paymentRequired === "subscription"
-                      ? copy.subscription
-                      : accountCopy[locale].buyCredits}
+                    {accountCopy[locale].addBalance}
                   </a>
                 ) : null}
               </p>

@@ -5,8 +5,6 @@ export const projects = {
       quoting: "Getting price…",
       quoteFailed: "Price unavailable",
       quoteExpired: "Quote expired",
-      planRequired: "Your plan doesn’t include this pack",
-      lowBalance: "Insufficient credits. {{count}} available.",
       expiresAt: "Valid until {{time}}",
       requoteHome: "This quote changed or expired. Open the skill on Home to review a fresh quote.",
       editBrief: "Edit task wording",
@@ -32,7 +30,6 @@ export const projects = {
       incomplete: "Needs input",
       reference: "Image {{index}}",
       viewAll: "View all",
-      credits: "{{count}} credits",
       notes: "Additional direction…",
       changed: "The skill has changed. Select it again.",
       preview: {

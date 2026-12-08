@@ -59,11 +59,7 @@ export function trackNewAccountSignUp(identity: SignUpIdentity | null | undefine
   return sent;
 }
 
-export type PaywallReason =
-  | "first_creation"
-  | "insufficient_credits"
-  | "subscription_required"
-  | "generation_limit";
+export type PaywallReason = "first_creation" | "insufficient_balance" | "generation_limit";
 
 export type GenerationCompletionParams = {
   task: GenerationTaskSummary;
@@ -78,7 +74,7 @@ export function trackGenerationCompleted({ task, operation }: GenerationCompleti
     model: task.providerModel,
     operation,
     result_count: task.results?.length ?? 0,
-    credits_reserved: task.creditsReserved,
+    reserved_micro_usd: task.reservedMicroUsd,
   });
 }
 

@@ -32,7 +32,7 @@ import { accountCopy } from "../../data/locales/account";
 import { componentCopy } from "../../data/locales/components";
 import { getFooterNavigation } from "../../data/navigation";
 import { getLocalizedPath, type MarketingLocale } from "../../lib/i18n";
-import { formatHistoryCredits, isHistoryQueueDelayed } from "../../lib/marketing-history";
+import { formatHistoryCharge, isHistoryQueueDelayed } from "../../lib/marketing-history";
 import {
   ACTIVE_TASK_STATUSES,
   getTaskMarketingToolMetadata,
@@ -288,7 +288,7 @@ export function MarketingToolHistory({
                       : ""}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {formatHistoryCredits(task, locale)}
+                    {formatHistoryCharge(task, locale)}
                   </p>
                 </div>
                 <span className="mt-1 inline-flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs">

@@ -1,9 +1,9 @@
-import { CaretDown, ClockCounterClockwise, Coins, GearSix, SignOut } from "@phosphor-icons/react";
+import { CaretDown, ClockCounterClockwise, GearSix, SignOut, Wallet } from "@phosphor-icons/react";
+import { formatBalanceUsd } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import { lazy, type ReactElement, type ReactNode, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { CdnImage } from "@/components/common/cdn-image";
-import { PlanBadge } from "@/components/layout/plan-badge";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -88,7 +88,7 @@ export function PublicAccountMenu({
   const { data: session, isPending, refetch } = useSession();
   const [hydrated, setHydrated] = useState(false);
   const [mobile, setMobile] = useState(false);
-  const [panel, setPanel] = useState<"account" | "credits" | null>(null);
+  const [panel, setPanel] = useState<"account" | "balance" | null>(null);
   const [loginOpen, setLoginOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -111,10 +111,9 @@ export function PublicAccountMenu({
     queryClient,
   );
   const user = account.data?.id === session?.user.id ? account.data : undefined;
-  const tier = user?.plan.effectiveTier;
   const pricingPath = getLocalizedPath(ROUTES.PRICING, locale);
-  const number = (value?: number) =>
-    value == null ? "—" : new Intl.NumberFormat(locale).format(value);
+  const billingEnabled = user?.billingEnabled !== false;
+  const balance = user?.balanceMicroUsd == null ? "—" : formatBalanceUsd(user.balanceMicroUsd);
 
   async function signOut() {
     setSigningOut(true);
@@ -192,11 +191,6 @@ export function PublicAccountMenu({
           />
         ) : null}
       </span>
-      {tier ? (
-        <span className="hidden md:inline-flex">
-          <PlanBadge tier={tier} />
-        </span>
-      ) : null}
       <CaretDown aria-hidden className="hidden size-3 text-muted-foreground md:block" />
     </button>
   );
@@ -204,62 +198,37 @@ export function PublicAccountMenu({
   return (
     <div className="flex items-center gap-2">
       <div className="hidden md:block">{languageSelect}</div>
-      <AccountPanel
-        title={copy.available}
-        mobile={mobile}
-        open={panel === "credits"}
-        onOpenChange={(open) => setPanel(open ? "credits" : null)}
-        trigger={
-          <Button
-            variant="outline"
-            className="h-10 gap-1.5 rounded-full px-3 tabular-nums"
-            aria-label={`${copy.available}: ${number(user?.credits)}`}
-          >
-            <Coins aria-hidden className="size-4" />
-            <span>{number(user?.credits)}</span>
-            <span className="hidden lg:inline">{copy.credits}</span>
+      {billingEnabled ? (
+        <AccountPanel
+          title={copy.available}
+          mobile={mobile}
+          open={panel === "balance"}
+          onOpenChange={(open) => setPanel(open ? "balance" : null)}
+          trigger={
+            <Button
+              variant="outline"
+              className="h-10 gap-1.5 rounded-full px-3 tabular-nums"
+              aria-label={`${copy.available}: ${balance}`}
+            >
+              <Wallet aria-hidden className="size-4" />
+              <span>{balance}</span>
+              <span className="hidden lg:inline">{copy.balance}</span>
+            </Button>
+          }
+        >
+          <p className="text-sm text-muted-foreground">{copy.available}</p>
+          <p className="mt-1 mb-4 text-3xl font-medium tracking-tight tabular-nums">{balance}</p>
+          {accountError}
+          <p className="my-4 border-t border-border pt-4 text-xs leading-5 text-muted-foreground">
+            {copy.balanceNote}
+          </p>
+          <Button asChild className="w-full rounded-full">
+            <Link onClick={closePanel} to={pricingPath}>
+              {copy.addBalance}
+            </Link>
           </Button>
-        }
-      >
-        <p className="text-sm text-muted-foreground">{copy.available}</p>
-        <p className="mt-1 mb-4 text-3xl font-medium tracking-tight tabular-nums">
-          {number(user?.credits)}
-        </p>
-        {accountError}
-        <dl className="space-y-3 text-sm">
-          {(
-            [
-              [copy.subscription, user?.subscriptionBalance],
-              [copy.permanent, user?.permanentBalance],
-            ] as const
-          ).map(([label, balance]) => (
-            <div key={label} className="flex justify-between gap-4">
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd className="font-medium tabular-nums">{number(balance)}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="my-4 space-y-2 border-t border-border pt-4 text-xs leading-5 text-muted-foreground">
-          {user?.plan.nextRefreshAt ? (
-            <p>
-              {copy.refresh}{" "}
-              {new Intl.DateTimeFormat(locale, {
-                dateStyle: "medium",
-                timeZone: user.timezone,
-              }).format(new Date(user.plan.nextRefreshAt))}
-            </p>
-          ) : null}
-          <p>{copy.permanentNote}</p>
-        </div>
-        <Button asChild className="w-full rounded-full">
-          <Link
-            onClick={closePanel}
-            to={`${pricingPath}?tab=${tier === "free" ? "credits" : "subscription"}`}
-          >
-            {tier === "free" ? copy.buyCredits : copy.plans}
-          </Link>
-        </Button>
-      </AccountPanel>
+        </AccountPanel>
+      ) : null}
       <AccountPanel
         title={copy.account}
         mobile={mobile}
@@ -270,7 +239,6 @@ export function PublicAccountMenu({
         <div className="mb-4 min-w-0 border-b border-border pb-4">
           <div className="flex items-center gap-2">
             <p className="truncate font-medium">{session.user.name}</p>
-            {tier ? <PlanBadge tier={tier} /> : null}
           </div>
           <p className="mt-1 truncate text-xs text-muted-foreground">{session.user.email}</p>
         </div>
@@ -293,20 +261,17 @@ export function PublicAccountMenu({
               {copy.settings}
             </Link>
           </Button>
-          {tier && tier !== "free" ? (
+          {billingEnabled && user?.hasPurchased ? (
             <Button variant="ghost" asChild className="justify-start">
               <Link onClick={closePanel} to={`${ROUTES.HOME}?tab=billing`}>
                 {copy.manage}
               </Link>
             </Button>
           ) : null}
-          {tier && tier !== "pro" ? (
+          {billingEnabled ? (
             <Button asChild className="my-2 rounded-full">
-              <Link
-                onClick={closePanel}
-                to={`${pricingPath}?tab=${tier === "free" ? "credits" : "subscription"}`}
-              >
-                {tier === "free" ? copy.buyCredits : copy.upgrade}
+              <Link onClick={closePanel} to={pricingPath}>
+                {copy.addBalance}
               </Link>
             </Button>
           ) : null}

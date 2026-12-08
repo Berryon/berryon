@@ -3,7 +3,7 @@ import {
   type NodeFlowImageDraft,
   type NodeFlowNode,
   nodeFlowImageDraftSchema,
-  quoteImageCredits,
+  quoteImageMicroUsd,
   resolveImageOutputCount,
   validateGptImage2Dimensions,
 } from "@repo/shared";
@@ -109,7 +109,7 @@ export function resolveNodeFlowImageGeneration(
     throw invalid();
 
   const input = { ...settings, numberOfImages };
-  const credits = quoteImageCredits({
+  const microUsd = quoteImageMicroUsd({
     modelId: input.model,
     imageSize: input.imageSize,
     numberOfImages: input.numberOfImages,
@@ -118,6 +118,6 @@ export function resolveNodeFlowImageGeneration(
     width: input.width,
     height: input.height,
     referenceImageCount,
-  }).finalCredits;
-  return { input, credits, maxReferenceImages };
+  }).microUsd;
+  return { input, microUsd, maxReferenceImages };
 }

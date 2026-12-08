@@ -24,8 +24,8 @@ type NodeFlowController = Pick<
 export interface NodeFlowGroupExecutionArgs {
   flow: NodeFlowController;
   groupId: string | null;
-  /** Live credit balance from the page's user query; the planner blocks an unaffordable group. */
-  availableCredits?: number;
+  /** Live balance from the page's user query; the planner blocks an unaffordable group. */
+  availableMicroUsd?: number;
 }
 
 export interface NodeFlowGroupExecutionController {
@@ -43,7 +43,7 @@ const IDLE_VIEW: NodeFlowGroupExecutionView = {
   phase: "idle",
   activeNodeId: null,
   failedNodeId: null,
-  confirmedTotalCredits: null,
+  confirmedTotalMicroUsd: null,
 };
 
 /**
@@ -57,7 +57,7 @@ const IDLE_VIEW: NodeFlowGroupExecutionView = {
 export function useNodeFlowGroupExecution({
   flow,
   groupId,
-  availableCredits,
+  availableMicroUsd,
 }: NodeFlowGroupExecutionArgs): NodeFlowGroupExecutionController {
   const { t } = useTranslation("nodeFlow");
   const queryClient = useQueryClient();
@@ -65,12 +65,12 @@ export function useNodeFlowGroupExecution({
   const running = useRef(false);
   const cancelRequested = useRef(false);
   const activeNodeId = useRef<string | null>(null);
-  const confirmedTotalCredits = useRef<number | null>(null);
+  const confirmedTotalMicroUsd = useRef<number | null>(null);
 
   const plan = useMemo(
     () =>
-      groupId ? planNodeFlowGroupExecution(flow.document, groupId, { availableCredits }) : null,
-    [availableCredits, flow.document, groupId],
+      groupId ? planNodeFlowGroupExecution(flow.document, groupId, { availableMicroUsd }) : null,
+    [availableMicroUsd, flow.document, groupId],
   );
 
   const applyResult = useCallback(
@@ -80,7 +80,7 @@ export function useNodeFlowGroupExecution({
         phase: result.outcome,
         activeNodeId: null,
         failedNodeId: result.retryNodeId,
-        confirmedTotalCredits: confirmedTotalCredits.current,
+        confirmedTotalMicroUsd: confirmedTotalMicroUsd.current,
       });
       if (result.outcome === "completed") toast.success(t("groupExecution.done"));
       else if (result.outcome === "cancelled") toast.info(t("groupExecution.cancelled"));
@@ -108,17 +108,17 @@ export function useNodeFlowGroupExecution({
     if (running.current || !groupId) return;
     // Re-plan against the freshly applied document so a stale preflight cannot start a run that
     // just became blocked (or revive a member that finished while the dialog was open).
-    const current = planNodeFlowGroupExecution(flow.readDocument(), groupId, { availableCredits });
-    if (!current?.canRun || current.totalCredits === null) return;
+    const current = planNodeFlowGroupExecution(flow.readDocument(), groupId, { availableMicroUsd });
+    if (!current?.canRun || current.totalMicroUsd === null) return;
     running.current = true;
     cancelRequested.current = false;
     activeNodeId.current = null;
-    confirmedTotalCredits.current = current.totalCredits;
+    confirmedTotalMicroUsd.current = current.totalMicroUsd;
     setView({
       phase: "running",
       activeNodeId: null,
       failedNodeId: null,
-      confirmedTotalCredits: current.totalCredits,
+      confirmedTotalMicroUsd: current.totalMicroUsd,
     });
     try {
       applyResult(await runNodeFlowGroupExecution(current, createDeps()));
@@ -126,12 +126,12 @@ export function useNodeFlowGroupExecution({
       running.current = false;
       void queryClient.invalidateQueries({ queryKey: ["user", "me"] });
     }
-  }, [applyResult, availableCredits, createDeps, flow, groupId, queryClient]);
+  }, [applyResult, availableMicroUsd, createDeps, flow, groupId, queryClient]);
 
   const retry = useCallback(async () => {
     const failedNodeId = view.failedNodeId;
     if (running.current || !groupId || !failedNodeId) return;
-    const current = planNodeFlowGroupExecution(flow.readDocument(), groupId, { availableCredits });
+    const current = planNodeFlowGroupExecution(flow.readDocument(), groupId, { availableMicroUsd });
     if (!current) return;
     running.current = true;
     cancelRequested.current = false;
@@ -139,7 +139,7 @@ export function useNodeFlowGroupExecution({
       phase: "running",
       activeNodeId: failedNodeId,
       failedNodeId,
-      confirmedTotalCredits: confirmedTotalCredits.current,
+      confirmedTotalMicroUsd: confirmedTotalMicroUsd.current,
     });
     try {
       const retried = await retryNodeFlowGroupExecutionStep(current, failedNodeId, createDeps());
@@ -154,7 +154,7 @@ export function useNodeFlowGroupExecution({
       running.current = false;
       void queryClient.invalidateQueries({ queryKey: ["user", "me"] });
     }
-  }, [applyResult, availableCredits, createDeps, flow, groupId, queryClient, view.failedNodeId]);
+  }, [applyResult, availableMicroUsd, createDeps, flow, groupId, queryClient, view.failedNodeId]);
 
   const cancel = useCallback(async () => {
     if (!running.current) return;
@@ -167,7 +167,7 @@ export function useNodeFlowGroupExecution({
     if (running.current) return;
     cancelRequested.current = false;
     activeNodeId.current = null;
-    confirmedTotalCredits.current = null;
+    confirmedTotalMicroUsd.current = null;
     setView(IDLE_VIEW);
   }, []);
 

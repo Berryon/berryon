@@ -22,6 +22,7 @@ import { BerryOrbit } from "@/components/common/berryon-loader";
 import { MoodboardPicker } from "@/components/moodboards/moodboard-picker";
 import type { MentionItem } from "@/hooks/use-mention-items";
 import type { SelectionState } from "@/hooks/use-selection-state";
+import { useCostLabel } from "@/lib/billing-display";
 import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
 import { ModelSelect } from "./model-select";
 import { PromptEditor } from "./prompt-editor";
@@ -84,7 +85,8 @@ interface FloatingActionBarSurfaceProps {
   handleVideoAspectRatioChange: (value: VideoAspectRatio) => void;
   isVideo: boolean;
   isInpainting: boolean;
-  credits: number;
+  /** Quote for the current settings, in micro-USD. */
+  microUsd: number;
   quoteUnavailable?: boolean;
   handleGenerate: () => void;
   handleInpaint: () => void;
@@ -162,7 +164,7 @@ export function FloatingActionBarSurface({
   handleVideoAspectRatioChange,
   isVideo,
   isInpainting,
-  credits,
+  microUsd,
   quoteUnavailable = false,
   handleGenerate,
   handleInpaint,
@@ -181,6 +183,7 @@ export function FloatingActionBarSurface({
   longImage,
 }: FloatingActionBarSurfaceProps) {
   const { t } = useTranslation("canvas");
+  const costLabel = useCostLabel();
   const isInpaintMode = editMode === "inpaint";
   const controlSurfaceClass = "border-border/80 bg-popover/75 backdrop-blur-md";
   const controlButtonClass =
@@ -401,7 +404,9 @@ export function FloatingActionBarSurface({
             >
               <span className="flex items-center gap-1.5 px-4">
                 <LightningIcon className="h-3.5 w-3.5 text-yellow-400" weight="fill" />
-                <span className="text-xs font-medium">{quoteUnavailable ? "—" : credits}</span>
+                <span className="text-xs font-medium tabular-nums">
+                  {quoteUnavailable ? "—" : costLabel(microUsd)}
+                </span>
                 <span className="text-xs font-semibold">{t("actionBar.generate")}</span>
                 <ArrowRightIcon className="h-3.5 w-3.5" />
               </span>

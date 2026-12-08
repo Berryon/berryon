@@ -1,10 +1,10 @@
 import {
-  getRequiredPlanTierForModel,
-  quoteVideoCredits,
+  quoteVideoMicroUsd,
   type VideoAspectRatio,
   type VideoModel,
   type VideoResolution,
 } from "@repo/shared";
+import { toLegacyCreditUnits } from "../lib/legacy-credit-units";
 import { grokImagineVideoProof } from "./grok-imagine-video";
 import { minimaxH3Proof } from "./minimax-h3";
 import { modelProfileExamples } from "./model-profiles/examples";
@@ -140,22 +140,25 @@ export const soraAlternativeModels = [
 
 export const soraAlternativeGeneratorModelIds = soraAlternativeModels.map((model) => model.modelId);
 
-export const soraAlternativeSampleQuote = quoteVideoCredits({
-  modelId: soraAlternativeGenerator.modelId,
-  duration: soraAlternativeGenerator.duration,
-  resolution: soraAlternativeGenerator.resolution,
-}).finalCredits;
+export const soraAlternativeSampleQuote = toLegacyCreditUnits(
+  quoteVideoMicroUsd({
+    modelId: soraAlternativeGenerator.modelId,
+    duration: soraAlternativeGenerator.duration,
+    resolution: soraAlternativeGenerator.resolution,
+  }).microUsd,
+);
 
 export function getSoraAlternativeModelFacts() {
   return soraAlternativeModels.map((model) => ({
     ...model,
-    credits: quoteVideoCredits({
-      modelId: model.modelId,
-      duration: model.quote.duration,
-      resolution: "resolution" in model.quote ? model.quote.resolution : undefined,
-    }).finalCredits,
+    credits: toLegacyCreditUnits(
+      quoteVideoMicroUsd({
+        modelId: model.modelId,
+        duration: model.quote.duration,
+        resolution: "resolution" in model.quote ? model.quote.resolution : undefined,
+      }).microUsd,
+    ),
     page: modelPageRoutes[model.modelId],
-    plan: getRequiredPlanTierForModel(model.modelId),
   }));
 }
 

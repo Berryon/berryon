@@ -2,29 +2,20 @@ import {
   CaretDownIcon,
   CheckIcon,
   ImageIcon,
-  LockSimpleIcon,
   SparkleIcon,
   VideoCameraIcon,
 } from "@phosphor-icons/react";
-import {
-  canUseModelWithPlan,
-  type ImageModelConfig,
-  type PlanTier,
-  type VideoModelConfig,
-} from "@repo/shared";
-import { useQuery } from "@tanstack/react-query";
+import type { ImageModelConfig, VideoModelConfig } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { api } from "@/lib/api";
 import { getModelDescriptionKey } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
 import { cn } from "@/lib/utils";
 import { IMAGE_MODELS, VIDEO_MODELS } from "@/stores/ai-store-constants";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
-import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 
 type ModelConfig = ImageModelConfig | VideoModelConfig;
 
@@ -39,16 +30,6 @@ export function ChatModelPreferences() {
   const setChatImageModelEnabled = useAgentStore((state) => state.setChatImageModelEnabled);
   const setChatVideoModelEnabled = useAgentStore((state) => state.setChatVideoModelEnabled);
   const { t } = useTranslation("canvas");
-  const { data: userData } = useQuery({
-    queryKey: ["user", "me"],
-    queryFn: async () => {
-      const response = await api.api.user.me.$get();
-      const json = await response.json();
-      if (!json.success) throw new Error(json.error?.message || "Failed to fetch user data");
-      return json.data;
-    },
-  });
-  const planTier = (userData?.plan?.effectiveTier ?? "free") as PlanTier;
   const selectedCount = chatImageModels.length + chatVideoModels.length;
   const triggerLabel = chatAutoModel
     ? t("chat.autoModel")
@@ -115,7 +96,6 @@ export function ChatModelPreferences() {
                 checked={chatAutoModel || chatImageModels.some((item) => item.id === model.id)}
                 disabled={chatAutoModel}
                 isLastChecked={chatImageModels.length <= 1}
-                planTier={planTier}
                 onCheckedChange={(checked) => setChatImageModelEnabled(model, checked, projectId)}
               />
             ))}
@@ -128,7 +108,6 @@ export function ChatModelPreferences() {
                 checked={chatAutoModel || chatVideoModels.some((item) => item.id === model.id)}
                 disabled={chatAutoModel}
                 isLastChecked={chatVideoModels.length <= 1}
-                planTier={planTier}
                 onCheckedChange={(checked) => setChatVideoModelEnabled(model, checked, projectId)}
               />
             ))}
@@ -144,18 +123,15 @@ function ModelPreferenceRow({
   checked,
   disabled,
   isLastChecked,
-  planTier,
   onCheckedChange,
 }: {
   model: ModelConfig;
   checked: boolean;
   disabled: boolean;
   isLastChecked: boolean;
-  planTier: PlanTier;
   onCheckedChange: (checked: boolean) => void;
 }) {
   const { t } = useTranslation("canvas");
-  const locked = !canUseModelWithPlan(planTier, model.id);
   const descriptionKey = getModelDescriptionKey(model);
   const Icon = getModelIcon(model.id, model.provider).Color;
   const content = (
@@ -171,19 +147,6 @@ function ModelPreferenceRow({
       </span>
     </>
   );
-
-  if (locked) {
-    return (
-      <button
-        type="button"
-        onClick={() => openSubscriptionDialog()}
-        className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left opacity-70 transition-colors hover:bg-accent/70"
-      >
-        {content}
-        <LockSimpleIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-      </button>
-    );
-  }
 
   // With Auto on every model is available, so rows are read-only. With Auto off,
   // the last checked model in a tab cannot be unchecked.

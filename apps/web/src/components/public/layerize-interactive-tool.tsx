@@ -1,5 +1,10 @@
-import { CheckCircle, Question, Sparkle } from "@phosphor-icons/react";
-import type { DecomposeModel, DecomposeTextMode } from "@repo/shared";
+import { Question, Sparkle } from "@phosphor-icons/react";
+import {
+  type DecomposeModel,
+  type DecomposeTextMode,
+  quoteFixedOperationMicroUsd,
+  quoteLayerizeMicroUsd,
+} from "@repo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BerryonLoader } from "@/components/common/berryon-loader";
 import {
@@ -25,7 +30,6 @@ import {
 import {
   cancelMarketingToolTask,
   continueMarketingToolTask,
-  getMarketingLayerizeOffer,
   getMarketingLayerResults,
   getMarketingToolTask,
   runMarketingLayerize,
@@ -45,6 +49,7 @@ import { useMarketingToolAnalytics } from "../../../marketing/components/marketi
 import { componentCopy } from "../../../marketing/data/locales/components";
 import { layerizeInteractiveCopy } from "../../../marketing/data/locales/layerize-interactive";
 import type { MarketingLocale } from "../../../marketing/lib/i18n";
+import { toLegacyCreditUnits } from "../../../marketing/lib/legacy-credit-units";
 import type { MarketingToolTaskSummary } from "../../../marketing/lib/marketing-tools-api";
 
 // Keep the existing browser key so previously opened tasks still resume.
@@ -52,7 +57,11 @@ const LAST_TASK_KEYS: Record<DecomposeModel, string> = {
   "seedream-5-pro": "berryon-marketing-tool:seedream-5-pro-layerize:last-task-id",
   "bria-ad-delayer": "berryon-marketing-tool:bria-ad-delayer:last-task-id",
 };
-const DEFAULT_CREDIT_CAP = 32;
+// Marketing copy still speaks in $0.01 units until it moves to USD.
+const SEEDREAM_RESERVE_CREDITS = toLegacyCreditUnits(quoteLayerizeMicroUsd({}).microUsd);
+const BRIA_CREDITS = toLegacyCreditUnits(
+  quoteFixedOperationMicroUsd("image-bria-delayer").microUsd,
+);
 function initialModel(): DecomposeModel {
   if (typeof window !== "undefined") {
     const value = new URLSearchParams(window.location.search).get("model");
@@ -110,9 +119,6 @@ export function LayerizeInteractiveTool({
   const [status, setStatus] = useState<LayerizeToolStatus>("idle");
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [offer, setOffer] = useState<Awaited<ReturnType<typeof getMarketingLayerizeOffer>> | null>(
-    null,
-  );
   const isSignedIn = Boolean(session);
   const active = task?.status === "queued" || task?.status === "running";
   const cancellableTask = task ? (task as Parameters<typeof useTaskCancellable>[0]) : undefined;
@@ -124,7 +130,7 @@ export function LayerizeInteractiveTool({
   const activeDraft = draft?.taskId === task?.id ? draft : null;
   const layers = applyLayerizeDraft(sourceLayers, activeDraft);
   const toolCopy = layerizeInteractiveCopy[locale];
-  const creditCap = model === "bria-ad-delayer" ? 40 : (offer?.userChargeCap ?? DEFAULT_CREDIT_CAP);
+  const creditCap = model === "bria-ad-delayer" ? BRIA_CREDITS : SEEDREAM_RESERVE_CREDITS;
   const { trackMarketingToolEvent, trackResultReady } = useMarketingToolAnalytics({
     creditsEstimate: creditCap,
     isSignedIn,
@@ -147,16 +153,6 @@ export function LayerizeInteractiveTool({
       operationRef.current += 1;
     };
   }, []);
-
-  const refreshOffer = useCallback(async () => {
-    if (!isSignedIn) return;
-    try {
-      const nextOffer = await getMarketingLayerizeOffer();
-      if (mountedRef.current) setOffer(nextOffer);
-    } catch {
-      // Billing remains enforced by the API.
-    }
-  }, [isSignedIn]);
 
   const applyTask = useCallback(
     (nextTask: MarketingToolTaskSummary) => {
@@ -183,10 +179,6 @@ export function LayerizeInteractiveTool({
     },
     [toolCopy],
   );
-
-  useEffect(() => {
-    void refreshOffer();
-  }, [refreshOffer]);
 
   useEffect(() => {
     setDraft(activeTaskId ? readLayerizeDraft(activeTaskId) : null);
@@ -238,14 +230,13 @@ export function LayerizeInteractiveTool({
         setError(null);
         applyTask(nextTask);
         trackResultReady(nextTask, "poll");
-        if (nextTask.status === "succeeded") void refreshOffer();
       },
       (pollError) => {
         setError(pollError instanceof Error ? pollError.message : toolCopy.refreshFailed);
       },
       2500,
     );
-  }, [applyTask, refreshOffer, task, toolCopy.refreshFailed, trackResultReady]);
+  }, [applyTask, task, toolCopy.refreshFailed, trackResultReady]);
 
   useEffect(
     () => () => {
@@ -313,12 +304,10 @@ export function LayerizeInteractiveTool({
       setTask(null);
       trackMarketingToolEvent("marketing_tool_generate_submit", { source: "layerize_tool" });
       try {
-        const freshOffer = model === "seedream-5-pro" ? await getMarketingLayerizeOffer() : null;
         if (getCurrentUserId() !== userId) {
           throw new ApiError("Unauthorized", "UNAUTHORIZED", undefined, 401);
         }
-        const isComplimentary = freshOffer?.complimentaryAvailable === true;
-        if (!isComplimentary && (await promptFirstPurchase(userId))) {
+        if (await promptFirstPurchase(userId)) {
           submittingRef.current = false;
           if (mountedRef.current && operation === operationRef.current) setStatus("idle");
           return;
@@ -336,7 +325,6 @@ export function LayerizeInteractiveTool({
           taskStatus: data.task.status,
         });
         trackResultReady(data.task, "submit");
-        if (data.task.status === "succeeded") void refreshOffer();
       } catch (submitError) {
         if (!mountedRef.current || operation !== operationRef.current) return;
         submittingRef.current = false;
@@ -357,7 +345,6 @@ export function LayerizeInteractiveTool({
       applyTask,
       session?.user.id,
       model,
-      refreshOffer,
       requestAuth,
       textMode,
       toolCopy.startFailed,
@@ -386,7 +373,6 @@ export function LayerizeInteractiveTool({
       if (cancelledTask.status === "cancelled") {
         writeLastTask(model, null);
         restoredTaskRef.current = null;
-        void refreshOffer();
       }
     } catch (cancelError) {
       if (!mountedRef.current) return;
@@ -395,7 +381,7 @@ export function LayerizeInteractiveTool({
       cancellingRef.current = false;
       if (mountedRef.current) setCancelling(false);
     }
-  }, [applyTask, cancellableTask, model, refreshOffer, task?.id, toolCopy.cancelFailed]);
+  }, [applyTask, cancellableTask, model, task?.id, toolCopy.cancelFailed]);
 
   useEffect(() => {
     const intent = pendingRef.current;
@@ -416,8 +402,7 @@ export function LayerizeInteractiveTool({
   const changeModel = (nextModel: DecomposeModel) => {
     if (nextModel === model || busy) return;
     trackMarketingToolEvent("marketing_tool_model_select", {
-      creditsEstimate:
-        nextModel === "bria-ad-delayer" ? 40 : (offer?.userChargeCap ?? DEFAULT_CREDIT_CAP),
+      creditsEstimate: nextModel === "bria-ad-delayer" ? BRIA_CREDITS : SEEDREAM_RESERVE_CREDITS,
       modelId: nextModel,
       source: "layerize_tool",
     });
@@ -473,16 +458,10 @@ export function LayerizeInteractiveTool({
     }
   };
 
-  let OfferIcon = Question;
+  const OfferIcon = Question;
   let offerTitle: string = toolCopy.seedreamBilling;
   if (model === "bria-ad-delayer") offerTitle = toolCopy.briaBilling;
-  else if (isSignedIn && !offer) offerTitle = toolCopy.checkingOffer;
-  else if (offer?.complimentaryAvailable) {
-    OfferIcon = CheckCircle;
-    offerTitle = toolCopy.firstFree;
-  } else if (offer) {
-    offerTitle = toolCopy.layersCharged;
-  }
+  else if (isSignedIn) offerTitle = toolCopy.layersCharged;
 
   let submitLabel: string = isSignedIn ? toolCopy.split : toolCopy.signIn;
   if (status === "submitting") submitLabel = toolCopy.uploading;

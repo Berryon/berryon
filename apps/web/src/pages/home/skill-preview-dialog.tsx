@@ -1,5 +1,5 @@
 import { CaretLeft, CaretRight, GameController } from "@phosphor-icons/react";
-import { type AgentSkillCatalogEntry, publicMediaAssets } from "@repo/shared";
+import { type AgentSkillCatalogEntry, formatCostUsd, publicMediaAssets } from "@repo/shared";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -325,13 +325,13 @@ function SkillPreviewBody({
   skill,
   title,
   locale,
-  estimatedCredits,
+  estimatedMicroUsd,
   onUse,
 }: {
   skill: AgentSkillCatalogEntry;
   title: string;
   locale: AppLanguage;
-  estimatedCredits?: number;
+  estimatedMicroUsd?: number;
   onUse: (skill: AgentSkillCatalogEntry, title: string) => void;
 }) {
   const { t } = useTranslation("projects");
@@ -390,13 +390,13 @@ function SkillPreviewBody({
               {t("home.catalog.preview.resultCount", { count: outputCount })}
             </dd>
           </div>
-          {estimatedCredits !== undefined ? (
+          {estimatedMicroUsd !== undefined ? (
             <div className="flex items-baseline justify-between gap-3">
               <dt className="shrink-0 text-muted-foreground">
                 {t("home.catalog.preview.estimatedCost")}
               </dt>
               <dd className="text-right font-medium text-foreground tabular-nums">
-                {t("home.catalog.credits", { count: estimatedCredits })}
+                {formatCostUsd(estimatedMicroUsd)}
               </dd>
             </div>
           ) : null}
@@ -463,7 +463,7 @@ export function SkillPreviewDialog({
   skill,
   title,
   locale,
-  estimatedCredits,
+  estimatedMicroUsd,
   onOpenChange,
   onUse,
   onRestoreFocus,
@@ -471,7 +471,7 @@ export function SkillPreviewDialog({
   skill: AgentSkillCatalogEntry | null;
   title: string;
   locale: AppLanguage;
-  estimatedCredits?: number;
+  estimatedMicroUsd?: number;
   onOpenChange: (open: boolean) => void;
   onUse: (skill: AgentSkillCatalogEntry, title: string) => void;
   onRestoreFocus: () => void;
@@ -495,7 +495,7 @@ export function SkillPreviewDialog({
             skill={skill}
             title={title}
             locale={locale}
-            estimatedCredits={estimatedCredits}
+            estimatedMicroUsd={estimatedMicroUsd}
             onUse={onUse}
           />
         ) : null}

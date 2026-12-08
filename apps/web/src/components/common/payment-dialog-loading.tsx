@@ -5,7 +5,6 @@ import type { AppLanguage } from "@/i18n/config";
 import { common } from "@/locales/en/common";
 import { common as zhCommon } from "@/locales/zh-CN/common";
 import { useRechargeStore } from "@/stores/use-recharge-store";
-import { useSubscriptionStore } from "@/stores/use-subscription-store";
 
 // Public routes can use a different language from the signed-in workspace.
 const messages = { en: common, "zh-CN": zhCommon };
@@ -13,17 +12,12 @@ const messages = { en: common, "zh-CN": zhCommon };
 export function PaymentDialogLoading({ language }: { language?: AppLanguage }) {
   const copy = language && messages[language];
   const recharge = useRechargeStore((state) => state.isOpen);
-  const subscription = useSubscriptionStore((state) => state.isOpen);
   const { t } = useTranslation("common", { useSuspense: false });
 
   // Checkout returns also load the public payment chunk in the background.
-  if (!recharge && !subscription) return null;
-  const close = subscription
-    ? useSubscriptionStore.getState().close
-    : useRechargeStore.getState().close;
-  const title = subscription
-    ? (copy?.subscription.title ?? t("subscription.title"))
-    : (copy?.recharge.title ?? t("recharge.title"));
+  if (!recharge) return null;
+  const close = useRechargeStore.getState().close;
+  const title = copy?.recharge.title ?? t("recharge.title");
   return (
     <Dialog open onOpenChange={(open) => !open && close()}>
       <DialogContent

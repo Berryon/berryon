@@ -1,11 +1,4 @@
-import {
-  canUseModelWithPlan,
-  getRequiredPlanTierForModel,
-  getVideoModelConfig,
-  type NodeFlowVideoDraft,
-  type PlanTier,
-  VIDEO_MODEL_LIST,
-} from "@repo/shared";
+import { getVideoModelConfig, type NodeFlowVideoDraft, VIDEO_MODEL_LIST } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -27,12 +20,10 @@ import { nodeFlowWheelGuard } from "./wheel-guard";
 export function NodeFlowVideoControls({
   settings,
   disabled,
-  planTier,
   onChange,
 }: {
   settings: NodeFlowVideoDraft;
   disabled: boolean;
-  planTier: PlanTier | undefined;
   onChange: (settings: NodeFlowVideoDraft) => void;
 }) {
   const { t } = useTranslation("nodeFlow");
@@ -62,20 +53,11 @@ export function NodeFlowVideoControls({
           <SelectValue />
         </SelectTrigger>
         <SelectContent ref={nodeFlowWheelGuard} className="nodrag nopan nowheel">
-          {VIDEO_MODEL_LIST.map((option) => {
-            const required = getRequiredPlanTierForModel(option.id);
-            const checking = required !== "free" && planTier === undefined;
-            const unavailable = !!planTier && !canUseModelWithPlan(planTier, option.id);
-            let reason = "";
-            if (checking) reason = t("modelMenu.checkingAccess");
-            else if (unavailable) reason = t("modelMenu.planUnavailable");
-            return (
-              <SelectItem key={option.id} value={option.id} disabled={checking || unavailable}>
-                {option.name}
-                {reason && ` · ${reason}`}
-              </SelectItem>
-            );
-          })}
+          {VIDEO_MODEL_LIST.map((option) => (
+            <SelectItem key={option.id} value={option.id}>
+              {option.name}
+            </SelectItem>
+          ))}
         </SelectContent>
       </Select>
       <span className="nf-tool-divider" />

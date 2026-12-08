@@ -4,7 +4,7 @@ export const appendLab = {
   description: "紧凑待发送条与当前轮次内插话的交互原型。",
   languageEn: "English",
   languageZh: "中文",
-  simulation: "本地原型 · 无真实任务、持久化或算力消耗",
+  simulation: "本地原型 · 无真实任务、持久化或扣费",
   examplesHint: "引用、上传和 Skill 只添加本地示例标签。",
   reloadHint: "模拟刷新会暂停本次队列；真正刷新会重置原型。",
   scenarioLabel: "场景",

@@ -2,8 +2,7 @@ export const layerizeInteractiveCopy = {
   en: {
     model: "Layer model",
     seedream: "Seedream 5 Pro",
-    seedreamBilling:
-      "Eligible accounts get the first successful split free. Paid runs are charged by the layers created.",
+    seedreamBilling: "Runs are charged by the layers created.",
     bria: "Bria AD Delayer",
     briaBilling:
       "40 credits per request. Bria runs are not included in the complimentary first split.",
@@ -45,7 +44,7 @@ export const layerizeInteractiveCopy = {
   "zh-CN": {
     model: "图层模型",
     seedream: "Seedream 5 Pro",
-    seedreamBilling: "符合条件的账户首次成功拆分免费；付费任务按实际生成图层数计费。",
+    seedreamBilling: "按实际生成图层数计费。",
     bria: "Bria AD Delayer",
     briaBilling: "每次 40 积分；Bria 不参与首次拆分免费优惠。",
     textMode: "文字呈现",
@@ -83,8 +82,7 @@ export const layerizeInteractiveCopy = {
   ja: {
     model: "レイヤーモデル",
     seedream: "Seedream 5 Pro",
-    seedreamBilling:
-      "対象アカウントは最初の成功した分割が無料です。以後は作成されたレイヤー数で課金されます。",
+    seedreamBilling: "作成されたレイヤー数で課金されます。",
     bria: "Bria AD Delayer",
     briaBilling: "1回40クレジット。Bria は初回無料分割の対象外です。",
     textMode: "テキスト表現",
@@ -126,8 +124,7 @@ export const layerizeInteractiveCopy = {
   ko: {
     model: "레이어 모델",
     seedream: "Seedream 5 Pro",
-    seedreamBilling:
-      "대상 계정은 첫 성공 분리가 무료이며, 이후에는 생성된 레이어 수만큼 과금됩니다.",
+    seedreamBilling: "생성된 레이어 수만큼 과금됩니다.",
     bria: "Bria AD Delayer",
     briaBilling: "요청당 40크레딧입니다. Bria는 첫 무료 분리에 포함되지 않습니다.",
     textMode: "텍스트 표현",

@@ -1,19 +1,22 @@
+import { formatCostUsd } from "@repo/shared";
 import { accountCopy } from "../data/locales/account";
 import type { MarketingLocale } from "./i18n";
 import type { MarketingToolTaskSummary } from "./marketing-tools-api";
 
-type CreditSummary = Pick<
+type ChargeSummary = Pick<
   MarketingToolTaskSummary,
-  "creditsReserved" | "creditsReservationStatus" | "status"
+  "reservedMicroUsd" | "chargedMicroUsd" | "reservationStatus" | "status"
 >;
 
-export function formatHistoryCredits(task: CreditSummary, locale: MarketingLocale) {
+export function formatHistoryCharge(task: ChargeSummary, locale: MarketingLocale) {
   const copy = accountCopy[locale];
   let template: string;
-  switch (task.creditsReservationStatus) {
+  let amount = task.reservedMicroUsd;
+  switch (task.reservationStatus) {
     case "consumed":
-      // Both engines replace the reservation amount with the final charge when settling variable-cost tasks.
+      // Settled tasks record the final charge, which can be below the reservation.
       template = copy.consumedCredits;
+      amount = task.chargedMicroUsd ?? task.reservedMicroUsd;
       break;
     case "refunded":
       template = copy.refundedCredits;
@@ -26,7 +29,7 @@ export function formatHistoryCredits(task: CreditSummary, locale: MarketingLocal
     default:
       return copy.pendingCredits;
   }
-  return template.replace("{count}", new Intl.NumberFormat(locale).format(task.creditsReserved));
+  return template.replace("{count}", formatCostUsd(amount));
 }
 
 export function isHistoryQueueDelayed(

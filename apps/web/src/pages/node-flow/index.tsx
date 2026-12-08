@@ -37,6 +37,7 @@ import { useSaveFromCanvas } from "@/hooks/use-assets";
 import { useProject, useProjects } from "@/hooks/use-projects";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
+import { billingEnabled } from "@/lib/billing-display";
 import { canConnectNodeFlow, getNodeFlowNodeSize, isNodeFlowNodeLocked } from "@/lib/node-flow";
 import { resolveNodeFlowBranchSourceIds } from "@/lib/node-flow-branch";
 import { insertNodeFlowCapturedFrame } from "@/lib/node-flow-frame-insert";
@@ -157,7 +158,7 @@ function NodeFlowEditor({
   const groupExecution = useNodeFlowGroupExecution({
     flow,
     groupId: executionGroupId,
-    availableCredits: account?.credits,
+    availableMicroUsd: billingEnabled ? account?.balanceMicroUsd : undefined,
   });
   const [saveDialog, setSaveDialog] = useState<{
     id: string;
@@ -401,7 +402,6 @@ function NodeFlowEditor({
         disabled: locked,
         busy: flow.busy,
         pollingError: flow.pollingError,
-        planTier: account?.plan.effectiveTier,
         imageDisplayZoom,
         onImageLoad: editor.loadImage,
         onUpdateNode: editor.updateNode,
@@ -665,7 +665,7 @@ function NodeFlowEditor({
           }}
           templatesOpen={templatesOpen}
           {...agentPanel.workbenchProps}
-          credits={account?.credits}
+          balanceMicroUsd={billingEnabled ? account?.balanceMicroUsd : undefined}
           addMenuOpen={editor.menu?.variant === "rail"}
           snapToGrid={editor.snapToGrid}
           onToggleSnap={() => editor.setSnapToGrid(!editor.snapToGrid)}
@@ -744,7 +744,7 @@ function NodeFlowEditor({
           }}
           groupId={executionGroupId}
           document={flow.document}
-          availableCredits={account?.credits}
+          availableMicroUsd={billingEnabled ? account?.balanceMicroUsd : undefined}
           execution={groupExecution.view}
           disabled={locked}
           onConfirm={() => void groupExecution.start()}

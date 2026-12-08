@@ -1,4 +1,5 @@
 import * as Popover from "@radix-ui/react-popover";
+import { formatBalanceUsd } from "@repo/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
@@ -46,7 +47,8 @@ export interface NodeFlowWorkbenchProps {
   templatesOpen?: boolean;
   onOpenFlowAgent?: () => void;
   flowAgentOpen?: boolean;
-  credits?: number;
+  /** Balance in micro-USD; undefined hides the readout (self-host mode). */
+  balanceMicroUsd?: number;
   addMenuOpen?: boolean;
   snapToGrid: boolean;
   onToggleSnap: () => void;
@@ -327,10 +329,15 @@ export function NodeFlowWorkbench(props: NodeFlowWorkbenchProps) {
             <span>{t("workbench.flowAgent")}</span>
           </button>
         )}
-        <span className="nf-workbench-credits" title={t("credits", { count: props.credits ?? 0 })}>
-          <FlowIcon name="credits" />
-          {props.credits ?? "—"}
-        </span>
+        {props.balanceMicroUsd === undefined ? null : (
+          <span
+            className="nf-workbench-credits"
+            title={t("balance", { amount: formatBalanceUsd(props.balanceMicroUsd) })}
+          >
+            <FlowIcon name="credits" />
+            {formatBalanceUsd(props.balanceMicroUsd)}
+          </span>
+        )}
       </div>
       {props.empty && (
         <div className="nf-workbench-empty">

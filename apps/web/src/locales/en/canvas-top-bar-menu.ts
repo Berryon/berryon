@@ -3,7 +3,7 @@ export const canvasTopBarMenu = {
   projectMenu: "Project menu",
   rename: "Rename",
   saveNow: "Save now",
-  credits: "Credits",
+  balance: "Balance",
   topUp: "Top up",
   settings: "Settings",
 };

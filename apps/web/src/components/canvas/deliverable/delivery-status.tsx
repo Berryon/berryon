@@ -12,6 +12,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { useCostLabel } from "@/lib/billing-display";
 import { triggerBlobDownload } from "@/lib/download-utils";
 import { buildDeliveryZip, fetchSlotFile } from "./delivery-export";
 import {
@@ -38,6 +39,7 @@ export function DeliveryStatus({
   removed: boolean;
 }) {
   const { t, i18n } = useTranslation("canvas");
+  const costLabel = useCostLabel();
   const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<"zip" | "file" | "redo" | null>(null);
@@ -136,7 +138,7 @@ export function DeliveryStatus({
                     }
                   >
                     <ArrowClockwise />
-                    {t("delivery.price", { count: offer.listedCredits })}
+                    {t("delivery.price", { cost: costLabel(offer.listedMicroUsd) })}
                   </Button>
                 )}
               </li>
@@ -168,7 +170,7 @@ export function DeliveryStatus({
               })}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {t("delivery.confirmPrice", { count: quote?.credits ?? 0 })}
+              {t("delivery.confirmPrice", { cost: costLabel(quote?.microUsd ?? 0) })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -7,6 +7,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import type { GenerationTaskSummary } from "@repo/shared";
+import { formatCostUsd } from "@repo/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -173,13 +174,15 @@ function TaskRow({ task, onDetail }: { task: CanvasGenerationTask; onDetail: () 
           <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
             <span className="truncate">{getGenerationTaskModelDisplay(task)}</span>
             <TaskStatusIndicator task={task} />
-            {task.creditsReservationStatus === "consumed" && task.creditsReserved > 0 ? (
+            {task.reservationStatus === "consumed" && task.reservedMicroUsd > 0 ? (
               <span
                 className="ml-auto flex items-center gap-0.5 text-[10px] font-medium text-muted-foreground"
-                title={t("rail.taskCredits", { count: task.creditsReserved })}
+                title={t("rail.taskCharge", {
+                  cost: formatCostUsd(task.chargedMicroUsd ?? task.reservedMicroUsd),
+                })}
               >
                 <LightningIcon className="h-3 w-3 text-yellow-500" weight="fill" />
-                {task.creditsReserved}
+                {formatCostUsd(task.chargedMicroUsd ?? task.reservedMicroUsd)}
               </span>
             ) : null}
           </div>

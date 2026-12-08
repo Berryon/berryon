@@ -2,7 +2,6 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { parseActiveGenerationLimitDetails } from "@/lib/active-generation-limit";
 import { openGenerationTasksPanel } from "@/stores/use-canvas-rail-store";
-import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 
 interface AgentGenerationLimitNoticeProps {
   details?: Record<string, unknown>;
@@ -14,7 +13,7 @@ export function AgentGenerationLimitNotice({
   showTitle = true,
 }: AgentGenerationLimitNoticeProps) {
   const { t } = useTranslation("canvas");
-  const { limit, activeCount, upgradeAvailable } = parseActiveGenerationLimitDetails(details);
+  const { limit, activeCount } = parseActiveGenerationLimitDetails(details);
   const hasCounts = limit !== null && activeCount !== null;
 
   return (
@@ -40,16 +39,6 @@ export function AgentGenerationLimitNotice({
         >
           {t("chat.generationLimit.viewTasks")}
         </Button>
-        {upgradeAvailable ? (
-          <Button
-            type="button"
-            size="sm"
-            className="h-7 rounded-full px-3 text-[11px]"
-            onClick={() => openSubscriptionDialog()}
-          >
-            {t("chat.generationLimit.upgrade")}
-          </Button>
-        ) : null}
       </div>
     </div>
   );

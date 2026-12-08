@@ -64,8 +64,8 @@ export function slotLabel(pack: Delivery, slot: DeliverySlot, languages: readonl
 export function quoteSlotRedo(delivery: Delivery, slot: DeliverySlot): SlotRedo | null {
   if (
     delivery.slots.some((other) => other.state === "running") ||
-    !Number.isSafeInteger(slot.credits) ||
-    slot.credits < 0 ||
+    !Number.isSafeInteger(slot.microUsd) ||
+    slot.microUsd < 0 ||
     !["ready", "failed", "paused"].includes(slot.state)
   )
     return null;
@@ -74,7 +74,7 @@ export function quoteSlotRedo(delivery: Delivery, slot: DeliverySlot): SlotRedo 
     deliverableId: delivery.deliverableId,
     slotKey: slot.slotKey,
     expectedAttempt: slot.attempt,
-    listedCredits: slot.credits,
+    listedMicroUsd: slot.microUsd,
   };
 }
 
@@ -83,7 +83,7 @@ export function isCurrentQuote(delivery: Delivery, quote: SlotRedo) {
   const current = slot && quoteSlotRedo(delivery, slot);
   return (
     current?.expectedAttempt === quote.expectedAttempt &&
-    current.listedCredits === quote.listedCredits &&
+    current.listedMicroUsd === quote.listedMicroUsd &&
     current.projectId === quote.projectId &&
     current.deliverableId === quote.deliverableId
   );
@@ -93,8 +93,8 @@ export function canConfirmRedo(delivery: Delivery, quote: RedoQuote, now: number
   return (
     isCurrentQuote(delivery, quote) &&
     Boolean(quote.quoteToken) &&
-    Number.isSafeInteger(quote.credits) &&
-    quote.credits >= 0 &&
+    Number.isSafeInteger(quote.microUsd) &&
+    quote.microUsd >= 0 &&
     Date.parse(quote.expiresAt) > now
   );
 }

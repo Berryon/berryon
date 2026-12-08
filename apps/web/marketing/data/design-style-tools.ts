@@ -1,18 +1,25 @@
-import { DAILY_GRANT_CREDITS, quoteImageCredits, SIGNUP_BONUS_CREDITS } from "@repo/shared";
+import { quoteImageMicroUsd } from "@repo/shared";
 import type { MarketingLocale } from "../lib/i18n";
+import {
+  DAILY_GRANT_LEGACY_CREDIT_UNITS as DAILY_GRANT_CREDITS,
+  SIGNUP_BALANCE_LEGACY_CREDIT_UNITS as SIGNUP_BONUS_CREDITS,
+  toLegacyCreditUnits,
+} from "../lib/legacy-credit-units";
 import { dreamcoreExamples } from "./dreamcore-examples";
 import type { MarketingToolPage } from "./schemas";
 import type { ToolPageExampleSection } from "./tool-page-examples";
 import type { ToolPageStandardSections } from "./tool-page-standard-sections";
 
 // Same quote the page shows: GPT Image 2.5, 1K, medium, auto, one image.
-const dreamcoreImageCredits = quoteImageCredits({
-  modelId: "gpt-image-2.6-flare",
-  aspectRatio: "auto",
-  imageSize: "1K",
-  numberOfImages: 1,
-  quality: "medium",
-}).finalCredits;
+const dreamcoreImageCredits = toLegacyCreditUnits(
+  quoteImageMicroUsd({
+    modelId: "gpt-image-2.6-flare",
+    aspectRatio: "auto",
+    imageSize: "1K",
+    numberOfImages: 1,
+    quality: "medium",
+  }).microUsd,
+);
 const dreamcoreSheetsFromSignup = Math.floor(SIGNUP_BONUS_CREDITS / dreamcoreImageCredits);
 
 function dreamcoreDailyNote(locale: "ja" | "ko") {

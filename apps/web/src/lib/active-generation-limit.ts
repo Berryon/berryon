@@ -3,7 +3,6 @@ import { ERROR_CODES } from "@repo/shared";
 export interface ActiveGenerationLimitDetails {
   limit: number | null;
   activeCount: number | null;
-  upgradeAvailable: boolean;
 }
 
 function readCount(value: unknown): number | null {
@@ -22,6 +21,5 @@ export function parseActiveGenerationLimitDetails(
   return {
     limit: readCount(details?.limit),
     activeCount: readCount(details?.activeCount),
-    upgradeAvailable: details?.upgradeAvailable !== false,
   };
 }

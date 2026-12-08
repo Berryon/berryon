@@ -54,7 +54,7 @@ test("refunded recovery checks are slower and late success is not claimed to be 
   assert.equal(generationTaskSyncUtils.getGenerationTaskPollDelayMs(0, false), 30_000);
   const recovered = createTask(TASK_DONE, {
     status: "succeeded",
-    creditsReservationStatus: "refunded",
+    reservationStatus: "refunded",
   });
   assert.deepEqual(
     getGenerationTaskResolutionToasts([recovered], new Map([[TASK_DONE, "failed"]]), copy),
@@ -80,8 +80,8 @@ function createTask(
     providerModel: "nano-banana-2",
     providerTaskId: null,
     providerRequestId: null,
-    creditsReserved: 50,
-    creditsReservationStatus: "reserved",
+    reservedMicroUsd: 50,
+    reservationStatus: "reserved",
     errorCode: null,
     errorMessage: null,
     attemptCount: 0,

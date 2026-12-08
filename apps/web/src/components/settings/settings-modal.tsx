@@ -1,12 +1,4 @@
-import {
-  ClockCounterClockwise,
-  CreditCard,
-  Gift,
-  HardDrives,
-  Key,
-  User,
-  X,
-} from "@phosphor-icons/react";
+import { ClockCounterClockwise, CreditCard, HardDrives, Key, User, X } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { env } from "@/env";
@@ -14,11 +6,10 @@ import { cn } from "@/lib/utils";
 import { ByokSettingsPanel } from "./byok-settings-panel";
 import { AccountTab } from "./tabs/account-tab";
 import { BillingTab } from "./tabs/billing-tab";
-import { ReferralTab } from "./tabs/referral-tab";
 import { StorageTab } from "./tabs/storage-tab";
 import { UsageTab } from "./tabs/usage-tab";
 
-export type SettingsTab = "account" | "billing" | "usage" | "storage" | "referral" | "byok";
+export type SettingsTab = "account" | "billing" | "usage" | "storage" | "byok";
 
 interface SettingsModalProps {
   open: boolean;
@@ -39,14 +30,19 @@ export function SettingsModal({
 
   const tabConfig = [
     { id: "account" as const, label: t("page.tabs.account"), icon: User },
-    { id: "billing" as const, label: t("page.tabs.billing"), icon: CreditCard },
+    // Self-host mode has no balance, so there is nothing to bill.
+    ...(selfHostMode
+      ? []
+      : [{ id: "billing" as const, label: t("page.tabs.billing"), icon: CreditCard }]),
     { id: "usage" as const, label: t("page.tabs.usage"), icon: ClockCounterClockwise },
     { id: "storage" as const, label: t("page.tabs.storage"), icon: HardDrives },
-    { id: "referral" as const, label: t("page.tabs.referral"), icon: Gift },
     ...(selfHostMode ? [{ id: "byok" as const, label: t("page.tabs.byok"), icon: Key }] : []),
   ];
 
-  const effectiveTab: SettingsTab = !selfHostMode && activeTab === "byok" ? "account" : activeTab;
+  const effectiveTab: SettingsTab =
+    (!selfHostMode && activeTab === "byok") || (selfHostMode && activeTab === "billing")
+      ? "account"
+      : activeTab;
   const activeLabel = tabConfig.find((tab) => tab.id === effectiveTab)?.label ?? "";
 
   return (
@@ -129,11 +125,6 @@ export function SettingsModal({
               {effectiveTab === "storage" && (
                 <div className="h-full overflow-y-auto px-6 py-6">
                   <StorageTab />
-                </div>
-              )}
-              {effectiveTab === "referral" && (
-                <div className="h-full overflow-y-auto px-6 py-6">
-                  <ReferralTab />
                 </div>
               )}
               {selfHostMode && effectiveTab === "byok" && (

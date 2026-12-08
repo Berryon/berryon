@@ -41,9 +41,7 @@ export const agentEvents = {
     cancelled: "Conversation turn stopped",
     interrupted: "Connection interrupted; result unconfirmed",
     limitReached: "This turn reached its processing limit",
-    blocked: "A plan upgrade is required to continue",
-    subscriptionTitle: "Upgrade your plan to use this model",
-    upgrade: "Upgrade plan",
+    blocked: "This model is not available for this run",
   },
   role: {
     user: "You",

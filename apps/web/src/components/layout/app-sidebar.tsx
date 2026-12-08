@@ -20,7 +20,6 @@ import { SidebarAccountMenu } from "@/components/layout/sidebar-account-menu";
 import type { SidebarNavItem } from "@/components/layout/sidebar-admin-navigation";
 import { buildAdminSidebarNavItems } from "@/components/layout/sidebar-admin-navigation";
 import { SidebarCommerceCard } from "@/components/layout/sidebar-commerce-card";
-import { SidebarInviteCta } from "@/components/layout/sidebar-invite-cta";
 import { useSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -65,8 +64,7 @@ export function AppSidebar({
   const [internalExpanded, setInternalExpanded] = useState(true);
   const isExpanded = mobile || (expanded ?? internalExpanded);
   const setIsExpanded = onExpandedChange ?? setInternalExpanded;
-  const { t, i18n } = useTranslation(["app", "common"]);
-  const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
+  const { t } = useTranslation(["app", "common"]);
   const { openSettingsModal } = useSettingsModal();
   const navigationState = mobile ? MOBILE_SIDEBAR_NAVIGATION_STATE : undefined;
 
@@ -79,11 +77,6 @@ export function AppSidebar({
     onBeforeModalAction?.();
     onRequestClose?.();
     openSettingsModal("billing");
-  };
-  const handleOpenReferral = () => {
-    onBeforeModalAction?.();
-    onRequestClose?.();
-    openSettingsModal("referral");
   };
   const handleCollapse = () => {
     setIsExpanded(false);
@@ -106,8 +99,6 @@ export function AppSidebar({
       .join("")
       .toUpperCase()
       .slice(0, 2) || "U";
-  const planTier = userData?.plan?.effectiveTier;
-  const badgeTier = planTier ?? "free";
   const navItems: SidebarNavItem[] = [
     { title: t("sidebar.home"), href: ROUTES.HOME, icon: House },
     { title: t("sidebar.projects"), href: ROUTES.PROJECTS, icon: Kanban },
@@ -320,21 +311,19 @@ export function AppSidebar({
             mobile && "px-2",
           )}
         >
-          <SidebarInviteCta expanded={isExpanded} onOpen={handleOpenReferral} />
-          <SidebarCommerceCard
-            expanded={isExpanded}
-            planTier={planTier}
-            credits={userData?.credits}
-            language={language}
-            onOpen={handleOpenBilling}
-          />
+          {selfHostMode ? null : (
+            <SidebarCommerceCard
+              expanded={isExpanded}
+              balanceMicroUsd={userData?.balanceMicroUsd}
+              onOpen={handleOpenBilling}
+            />
+          )}
           <SidebarAccountMenu
             expanded={isExpanded}
             mobile={mobile}
             userInitials={userInitials}
             userName={session?.user.name}
             userEmail={session?.user.email}
-            planTier={badgeTier}
             onBeforeAction={mobile ? onRequestClose : undefined}
             onBeforeModalAction={mobile ? onBeforeModalAction : undefined}
             onCollapse={handleCollapse}

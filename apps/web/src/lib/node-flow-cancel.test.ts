@@ -28,8 +28,8 @@ function task(
     providerModel: "gpt-image-2.5-flare",
     providerTaskId: null,
     providerRequestId: null,
-    creditsReserved: 8,
-    creditsReservationStatus: "reserved",
+    reservedMicroUsd: 8,
+    reservationStatus: "reserved",
     errorCode: null,
     errorMessage: null,
     attemptCount: 1,
@@ -61,10 +61,7 @@ test("a response without the requested task reports unavailable and ignores othe
 
 test("a server-terminal cancelled task reports cancelled", () => {
   assert.equal(interpret([task("cancelled")]), "cancelled");
-  assert.equal(
-    interpret([task("cancelled", { creditsReservationStatus: "refunded" })]),
-    "cancelled",
-  );
+  assert.equal(interpret([task("cancelled", { reservationStatus: "refunded" })]), "cancelled");
 });
 
 test("in-flight statuses report requested, including a prior cancellation request", () => {

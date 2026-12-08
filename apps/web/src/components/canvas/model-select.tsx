@@ -1,32 +1,22 @@
+import { CaretDownIcon, ImageIcon, SparkleIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import {
-  CaretDownIcon,
-  ImageIcon,
-  LockSimpleIcon,
-  SparkleIcon,
-  VideoCameraIcon,
-} from "@phosphor-icons/react";
-import {
-  canUseModelWithPlan,
   type ImageModelConfig,
-  type PlanTier,
-  quoteImageCredits,
-  quoteVideoCredits,
+  quoteImageMicroUsd,
+  quoteVideoMicroUsd,
   resolveImageOutputCount,
   type VideoModelConfig,
 } from "@repo/shared";
-import { useQuery } from "@tanstack/react-query";
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { useActiveReleaseCampaigns } from "@/hooks/use-release-campaign-launch";
-import { api } from "@/lib/api";
+import { useCostLabel } from "@/lib/billing-display";
 import { getModelDescriptionKey } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
 import { getLaunchModelIds } from "@/lib/release-campaign";
 import { cn } from "@/lib/utils";
 import { IMAGE_MODELS, type MediaMode, VIDEO_MODELS } from "@/stores/ai-store-constants";
-import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 
 const MENU_WIDTH = 320;
 const MENU_GAP = 10;
@@ -42,15 +32,6 @@ function modelMenuName(
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
-}
-
-type SelectableModelConfig = ImageModelConfig | VideoModelConfig;
-
-function getFirstAllowedModel<T extends SelectableModelConfig>(
-  models: readonly T[],
-  planTier: PlanTier,
-) {
-  return models.find((model) => canUseModelWithPlan(planTier, model.id));
 }
 
 /**
@@ -96,17 +77,7 @@ export function ModelSelect({
   const [menuStyle, setMenuStyle] = useState<CSSProperties | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const { data: userData } = useQuery({
-    queryKey: ["user", "me"],
-    queryFn: async () => {
-      const response = await api.api.user.me.$get();
-      const json = await response.json();
-      if (!json.success) {
-        throw new Error(json.error?.message || "Failed to fetch user data");
-      }
-      return json.data;
-    },
-  });
+  const costLabel = useCostLabel();
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -172,13 +143,6 @@ export function ModelSelect({
   const isIconTrigger = triggerVariant === "icon";
   const models = isVideo ? VIDEO_MODELS : IMAGE_MODELS;
   const activeModel = isVideo ? currentVideoModel : currentModel;
-  const effectiveTier = userData?.plan?.effectiveTier ?? "free";
-  const hasLoadedPlanTier = userData?.plan?.effectiveTier != null;
-  const activeModelLocked = !canUseModelWithPlan(effectiveTier, activeModel.id);
-  const firstAllowedImageModel = getFirstAllowedModel(IMAGE_MODELS, effectiveTier);
-  const firstAllowedVideoModel = getFirstAllowedModel(VIDEO_MODELS, effectiveTier);
-  const memberOnlyLabel = t("modelSelect.memberOnly");
-  const premiumLabel = t("modelSelect.premiumLabel");
   const activeIcon = getModelIcon(activeModel.id, activeModel.provider);
   const ActiveIcon = activeIcon.Color;
   const menuSurfaceClass =
@@ -192,29 +156,6 @@ export function ModelSelect({
   ];
 
   const showMediaTabs = !hideMediaTabs;
-
-  useEffect(() => {
-    if (!hasLoadedPlanTier) return;
-    if (isVideo) {
-      if (!canUseModelWithPlan(effectiveTier, currentVideoModel.id) && firstAllowedVideoModel) {
-        setCurrentVideoModel(firstAllowedVideoModel);
-      }
-      return;
-    }
-    if (!canUseModelWithPlan(effectiveTier, currentModel.id) && firstAllowedImageModel) {
-      setCurrentModel(firstAllowedImageModel);
-    }
-  }, [
-    currentModel.id,
-    currentVideoModel.id,
-    effectiveTier,
-    firstAllowedImageModel,
-    firstAllowedVideoModel,
-    hasLoadedPlanTier,
-    isVideo,
-    setCurrentModel,
-    setCurrentVideoModel,
-  ]);
 
   // Mark every launch model, not just the window the announcement bar rotates through.
   const launchModelIds = getLaunchModelIds(useActiveReleaseCampaigns(Number.POSITIVE_INFINITY));
@@ -270,36 +211,25 @@ export function ModelSelect({
           ) : null}
           {models.map((model) => {
             const isActive = model.id === activeModel.id;
-            const isLocked = !canUseModelWithPlan(effectiveTier, model.id);
             const icon = getModelIcon(model.id, model.provider);
             const Icon = icon.Color;
             const descriptionKey = getModelDescriptionKey(model);
-            const credits = isVideo
-              ? quoteVideoCredits({
+            const microUsd = isVideo
+              ? quoteVideoMicroUsd({
                   modelId: (model as VideoModelConfig).id,
                   duration: (model as VideoModelConfig).supportedDurations[0],
-                }).finalCredits
-              : quoteImageCredits({
+                }).microUsd
+              : quoteImageMicroUsd({
                   modelId: (model as ImageModelConfig).id,
                   imageSize: "1K",
                   numberOfImages: resolveImageOutputCount(model as ImageModelConfig, 1),
-                }).finalCredits;
-            const modelButton = (
+                }).microUsd;
+            return (
               <button
                 type="button"
-                key={isLocked ? undefined : model.id}
-                aria-label={
-                  isLocked
-                    ? `${modelMenuName(model, t)} · ${memberOnlyLabel}`
-                    : modelMenuName(model, t)
-                }
-                title={isLocked ? memberOnlyLabel : undefined}
+                key={model.id}
+                aria-label={modelMenuName(model, t)}
                 onClick={() => {
-                  if (isLocked) {
-                    openSubscriptionDialog();
-                    setOpen(false);
-                    return;
-                  }
                   if (isVideo) {
                     setCurrentVideoModel(model as (typeof VIDEO_MODELS)[number]);
                   } else {
@@ -312,9 +242,7 @@ export function ModelSelect({
                   isActive
                     ? "bg-accent font-medium text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.85)]"
                     : "text-muted-foreground",
-                  isLocked
-                    ? "cursor-pointer opacity-80 hover:bg-accent/70 hover:text-foreground active:bg-accent/90"
-                    : "hover:bg-accent/85 hover:text-foreground",
+                  "hover:bg-accent/85 hover:text-foreground",
                 )}
               >
                 <Icon size={16} className="shrink-0" />
@@ -335,29 +263,10 @@ export function ModelSelect({
                     </div>
                   )}
                 </div>
-                <span className="ml-2 flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[10px] text-muted-foreground">
-                  <span>
-                    {credits} {t("settings.creditsSuffix")}
-                  </span>
-                  {isLocked ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/8 px-1.5 py-0.5 font-semibold text-[9px] text-primary uppercase tracking-[0.08em]">
-                      <LockSimpleIcon className="h-2.5 w-2.5" weight="bold" aria-hidden />
-                      {premiumLabel}
-                    </span>
-                  ) : null}
+                <span className="ml-2 flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[10px] tabular-nums text-muted-foreground">
+                  {costLabel(microUsd)}
                 </span>
               </button>
-            );
-
-            if (!isLocked) return modelButton;
-
-            return (
-              <Tooltip key={model.id}>
-                <TooltipTrigger asChild>{modelButton}</TooltipTrigger>
-                <TooltipContent side="right" sideOffset={8} className="z-280">
-                  {memberOnlyLabel}
-                </TooltipContent>
-              </Tooltip>
             );
           })}
         </div>
@@ -371,11 +280,7 @@ export function ModelSelect({
           type="button"
           onClick={() => setOpen(!open)}
           aria-label={modelMenuName(activeModel, t)}
-          title={
-            activeModelLocked
-              ? `${modelMenuName(activeModel, t)} · ${memberOnlyLabel}`
-              : modelMenuName(activeModel, t)
-          }
+          title={modelMenuName(activeModel, t)}
           className={cn(
             `flex h-8 min-w-0 items-center overflow-hidden rounded-[9px] text-xs transition-colors ${
               open
@@ -394,13 +299,6 @@ export function ModelSelect({
               <span className="min-w-0 flex-1 truncate whitespace-nowrap text-left font-medium leading-none">
                 {modelMenuName(activeModel, t)}
               </span>
-              {activeModelLocked ? (
-                <LockSimpleIcon
-                  className="h-3 w-3 shrink-0 text-muted-foreground"
-                  weight="bold"
-                  aria-label={memberOnlyLabel}
-                />
-              ) : null}
               <CaretDownIcon className="h-3 w-3 shrink-0" />
             </>
           )}

@@ -513,8 +513,8 @@ test("copied media keeps both source snapshots while image request and quote use
   assert.deepEqual(run.request.input.referenceImages, [source.media!.url]);
   const unique = uniqueNodeFlowImageReferenceUrls(run.inputs.map((input) => input.media.url));
   const preview = resolveNodeFlowImageGeneration(doc.nodes[1], unique.length);
-  assert.equal(preview.credits, resolveNodeFlowImageGeneration(doc.nodes[1], 1).credits);
-  assert.equal(preview.credits, 10);
+  assert.equal(preview.microUsd, resolveNodeFlowImageGeneration(doc.nodes[1], 1).microUsd);
+  assert.equal(preview.microUsd, 80_000);
 
   // Persisted paid attempts may predate URL deduplication; restore must retain their exact request.
   run.request.input.referenceImages = [source.media!.url, source.media!.url];

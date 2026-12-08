@@ -8,6 +8,7 @@ import {
   SignIn,
   Warning,
 } from "@phosphor-icons/react";
+import { formatBalanceUsd } from "@repo/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -70,10 +71,10 @@ export function UsersPanel() {
 
   const grantMutation = useMutation({
     mutationFn: async () => {
-      const res = await api.api.admin.credits.grant.$post({
+      const res = await api.api.admin.balance.grant.$post({
         json: {
           userId: grantUserId,
-          amount: Number(grantAmount),
+          amountUsd: Number(grantAmount),
           reason: grantReason || t("admin:users.grantDefaultReason"),
         },
       });
@@ -147,9 +148,8 @@ export function UsersPanel() {
                     {t("admin:users.table.email")}
                   </th>
                   <th className="px-4 py-3 text-right font-medium">
-                    {t("admin:users.table.credits")}
+                    {t("admin:users.table.balance")}
                   </th>
-                  <th className="px-4 py-3 text-left font-medium">{t("admin:users.table.tier")}</th>
                   <th className="px-4 py-3 text-left font-medium">
                     {t("admin:users.table.joined")}
                   </th>
@@ -159,13 +159,13 @@ export function UsersPanel() {
               <tbody>
                 {isLoading ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
+                    <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
                       {t("admin:users.loading")}
                     </td>
                   </tr>
                 ) : data?.users.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
+                    <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
                       {t("admin:users.empty")}
                     </td>
                   </tr>
@@ -182,22 +182,7 @@ export function UsersPanel() {
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">{u.email}</td>
                       <td className="px-4 py-3 text-right font-mono">
-                        {formatCount(u.credits, language)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-col items-start gap-1">
-                          <Badge variant={u.planTier === "free" ? "outline" : "secondary"}>
-                            {u.planTier.toUpperCase()}
-                          </Badge>
-                          <span className="text-xs text-muted-foreground">
-                            {t(`admin:users.plan.status.${u.subscriptionStatus}`)}
-                            {u.subscriptionBillingInterval
-                              ? ` · ${t(
-                                  `admin:users.plan.interval.${u.subscriptionBillingInterval}`,
-                                )}`
-                              : ""}
-                          </span>
-                        </div>
+                        {formatBalanceUsd(u.balanceMicroUsd)}
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">
                         {formatDate(u.createdAt, language)}
@@ -293,7 +278,7 @@ export function UsersPanel() {
         </div>
       )}
 
-      {/* Grant Credits Dialog */}
+      {/* Grant Balance Dialog */}
       <Dialog open={grantDialogOpen} onOpenChange={setGrantDialogOpen}>
         <DialogContent>
           <form
@@ -316,10 +301,13 @@ export function UsersPanel() {
                 <Input
                   autoFocus
                   type="number"
+                  inputMode="decimal"
+                  step="0.01"
                   value={grantAmount}
                   onChange={(e) => setGrantAmount(e.target.value)}
                   placeholder={t("admin:users.placeholders.amount")}
-                  min={1}
+                  min={0.01}
+                  max={1000}
                 />
               </div>
               <div className="space-y-2">

@@ -5,7 +5,7 @@ import {
   LightningIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { quoteExpandCredits } from "@repo/shared";
+import { quoteExpandMicroUsd } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useCostLabel } from "@/lib/billing-display";
 import type { ImageMeta } from "@/lib/image-assets";
 import { cn } from "@/lib/utils";
 import {
@@ -149,17 +150,18 @@ function RatioGlyph({ ratio }: { ratio: ExpandRatioPreset }) {
 export function ImageExpandOverlay({ projectId, shapeId, onClose }: ImageExpandOverlayProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
+  const costLabel = useCostLabel();
   const [scale, setScale] = useState<ExpandScale>("1");
   const [ratio, setRatio] = useState<ExpandRatioPreset>(() => getInitialRatio(editor, shapeId));
   const [overlayState, setOverlayState] = useState<ExpandOverlayState | null>(() =>
     getOverlayState(editor, shapeId, ratio, scale),
   );
-  const credits = overlayState
-    ? quoteExpandCredits({
+  const microUsd = overlayState
+    ? quoteExpandMicroUsd({
         targetWidth: overlayState.geometry.targetWidth,
         targetHeight: overlayState.geometry.targetHeight,
-      }).finalCredits
-    : quoteExpandCredits({ targetWidth: 1024, targetHeight: 1024 }).finalCredits;
+      }).microUsd
+    : quoteExpandMicroUsd({ targetWidth: 1024, targetHeight: 1024 }).microUsd;
   const { submitExpand, isSubmitting } = useSubmitImageExpand({ editor, t });
 
   const refreshOverlay = useCallback(() => {
@@ -397,7 +399,7 @@ export function ImageExpandOverlay({ projectId, shapeId, onClose }: ImageExpandO
               pendingLabel={t("floatingToolbar.expandGenerating")}
             />
             <span className={isSubmitting ? "invisible" : "text-primary-foreground/70"}>
-              {credits}
+              {costLabel(microUsd)}
             </span>
           </button>
         </div>

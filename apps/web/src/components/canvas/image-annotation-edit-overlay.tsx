@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type TLImageShape, type TLShapeId, useEditor } from "tldraw";
 import { BerryOrbit } from "@/components/common/berryon-loader";
+import { useCostLabel } from "@/lib/billing-display";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import { cn } from "@/lib/utils";
@@ -37,7 +38,7 @@ import {
   type AnnotationEditModelId,
   createImageAnnotation,
   DEFAULT_ANNOTATION_EDIT_MODEL_ID,
-  getAnnotationEditCredits,
+  getAnnotationEditMicroUsd,
   hasAnnotationEditInstructions,
   moveImageAnnotation,
   normalizeDragRect,
@@ -106,7 +107,8 @@ export function ImageAnnotationEditOverlay({
     asset?.type === "image" && asset.props.w ? asset.props.w : sourceShape?.props.w;
   const sourceHeight =
     asset?.type === "image" && asset.props.h ? asset.props.h : sourceShape?.props.h;
-  const credits = getAnnotationEditCredits(modelId, sourceWidth ?? 1, sourceHeight ?? 1);
+  const microUsd = getAnnotationEditMicroUsd(modelId, sourceWidth ?? 1, sourceHeight ?? 1);
+  const costLabel = useCostLabel();
 
   useEffect(() => {
     const current = editor.getShape(shapeId);
@@ -697,7 +699,7 @@ export function ImageAnnotationEditOverlay({
               ) : (
                 <LightningIcon className="h-3.5 w-3.5 text-yellow-400" weight="fill" />
               )}
-              <span className="text-xs font-medium">{credits}</span>
+              <span className="text-xs font-medium tabular-nums">{costLabel(microUsd)}</span>
               <span className="text-sm font-semibold">
                 <PendingActionLabel
                   pending={isSubmitting}

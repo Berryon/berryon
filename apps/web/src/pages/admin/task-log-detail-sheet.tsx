@@ -1,5 +1,6 @@
 import { ArrowSquareOut, CopySimple, FilmStrip } from "@phosphor-icons/react";
 import type { AdminGenerationTaskDetail } from "@repo/shared";
+import { formatCostUsd } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -22,7 +23,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatCount } from "@/i18n/format";
 import { adminQueryKeys } from "@/lib/admin-query-cache";
 import { api, unwrap } from "@/lib/api";
 import { formatTaskDateTime, formatTaskDuration, getTaskStatusVariant } from "./task-log-format";
@@ -194,15 +194,13 @@ function DetailBody({ detail }: { detail: AdminGenerationTaskDetail }) {
           <Fact label={t("taskLogs.detail.duration")}>
             {formatTaskDuration(task.startedAt, task.finishedAt)}
           </Fact>
-          <Fact label={t("taskLogs.detail.credits")}>
-            {formatCount(task.creditsReserved, language)} · {task.creditsReservationStatus}
-            <p className="mt-1 text-xs text-muted-foreground">
-              {t("taskLogs.detail.creditSources", {
-                daily: task.creditsFromDaily,
-                subscription: task.creditsFromSubscription,
-                permanent: task.creditsFromPermanent,
-              })}
-            </p>
+          <Fact label={t("taskLogs.detail.charge")}>
+            {formatCostUsd(task.reservedMicroUsd)} · {task.reservationStatus}
+            {task.chargedMicroUsd != null ? (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t("taskLogs.detail.charged", { cost: formatCostUsd(task.chargedMicroUsd) })}
+              </p>
+            ) : null}
           </Fact>
           <Fact label={t("taskLogs.detail.execution")}>
             <span className="font-mono text-xs">{task.executionEngine}</span>

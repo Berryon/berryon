@@ -1,4 +1,4 @@
-import { type NodeFlowDocument, type NodeFlowNode, quoteVideoCredits } from "@repo/shared";
+import { type NodeFlowDocument, type NodeFlowNode, quoteVideoMicroUsd } from "@repo/shared";
 import { getNodeFlowRun, isNodeFlowRunActive, resolveNodeFlowRunInput } from "./node-flow";
 import { resolveNodeFlowImageGeneration } from "./node-flow-image-settings";
 import { getNodeFlowReferences, projectNodeFlowImagePrompt } from "./node-flow-references";
@@ -16,8 +16,8 @@ export type NodeFlowGroupExecutionReason =
   | "nodeUnknown"
   | "cycle"
   | "nothingToRun"
-  | "unknownCredits"
-  | "insufficientCredits";
+  | "unknownCost"
+  | "insufficientBalance";
 
 export type NodeFlowGroupExecutionRunStatus =
   | "idle"
@@ -30,7 +30,8 @@ export interface NodeFlowGroupExecutionStep {
   nodeId: string;
   title: string;
   type: NodeFlowNode["type"];
-  credits: number | null;
+  /** List price in micro-USD; null when the node cannot be priced. */
+  microUsd: number | null;
   runStatus: NodeFlowGroupExecutionRunStatus;
 }
 
@@ -38,14 +39,14 @@ export interface NodeFlowGroupExecutionPlan {
   groupId: string;
   title: string;
   steps: NodeFlowGroupExecutionStep[];
-  /** Credits this confirmed run will actually spend, i.e. the pending members only. */
-  totalCredits: number | null;
+  /** Cost this confirmed run will actually spend, i.e. the pending members only. */
+  totalMicroUsd: number | null;
   reasons: NodeFlowGroupExecutionReason[];
   canRun: boolean;
 }
 
 export interface NodeFlowGroupExecutionOptions {
-  availableCredits?: number;
+  availableMicroUsd?: number;
 }
 
 /** Reason order is stable so the preflight always lists blockers in the same priority. */
@@ -61,8 +62,8 @@ const REASON_ORDER: readonly NodeFlowGroupExecutionReason[] = [
   "nodeUnknown",
   "cycle",
   "nothingToRun",
-  "unknownCredits",
-  "insufficientCredits",
+  "unknownCost",
+  "insufficientBalance",
 ];
 
 /** Maps the shared run-input validator's reason keys onto preflight reasons. */
@@ -80,21 +81,21 @@ const RUN_INPUT_REASON: Record<string, NodeFlowGroupExecutionReason> = {
   // reference. Keep mapping it onto the existing `unsupportedInputType` reason: the dialog copy
   // path (`REASON_KEYS` in group-execution-dialog.tsx + locales) is outside this lib change, and
   // its generic "unsupported input type" message is the closest truthful blocker. Without this
-  // entry the resolver key would fall through to `unknownCredits` and mislabel a content error.
+  // entry the resolver key would fall through to `unknownCost` and mislabel a content error.
   videoTooManyFrames: "unsupportedInputType",
-  invalidVideoParameters: "unknownCredits",
+  invalidVideoParameters: "unknownCost",
 };
 
 /**
  * Plans one-shot execution of a node group (matrix OR06).
  *
- * Pure and read-only: it never submits generation tasks, spends credits or mutates the document.
+ * Pure and read-only: it never submits generation tasks, spends balance or mutates the document.
  * Group members are ordered by the intra-group edge topology (sources first, same layer by the
  * group's own member order) and blocked with explicit reasons so a preflight dialog can explain
  * why a run is not possible.
  *
  * The plan models resumable group runs: members that already succeeded are skipped, so
- * `totalCredits` is the exact amount the confirmed run will spend. All content/status reasons are
+ * `totalMicroUsd` is the exact amount the confirmed run will spend. All content/status reasons are
  * evaluated against pending members only, because a skipped member's state cannot affect this run.
  * Run-input feasibility reuses `resolveNodeFlowRunInput` (the paid run path's validator) with the
  * pending group members allowed to provide their media later in the same run, so a confirmed plan
@@ -125,10 +126,10 @@ export function planNodeFlowGroupExecution(
   const { orderedIds, cycle } = orderGroupMembers(document, members);
   const orderIndex = new Map(orderedIds.map((nodeId, index) => [nodeId, index]));
 
-  const creditsByNode = new Map<string, number | null>();
+  const microUsdByNode = new Map<string, number | null>();
   const runStatusByNode = new Map<string, NodeFlowGroupExecutionRunStatus>();
   for (const node of members) {
-    creditsByNode.set(node.id, quoteNodeCredits(document, node));
+    microUsdByNode.set(node.id, quoteNodeMicroUsd(document, node));
     runStatusByNode.set(node.id, readNodeFlowGroupExecutionRunStatus(document, node.id));
   }
 
@@ -138,14 +139,14 @@ export function planNodeFlowGroupExecution(
       nodeId: node.id,
       title: node.title,
       type: node.type,
-      credits: creditsByNode.get(node.id) ?? null,
+      microUsd: microUsdByNode.get(node.id) ?? null,
       runStatus: runStatusByNode.get(node.id) ?? "idle",
     };
   });
 
   const executable = members.filter((node) => node.type === "image" || node.type === "video");
   const pending = executable.filter((node) => runStatusByNode.get(node.id) !== "succeeded");
-  const totalCredits = sumExecutableCredits(pending, creditsByNode);
+  const totalMicroUsd = sumExecutableMicroUsd(pending, microUsdByNode);
 
   const reasons: NodeFlowGroupExecutionReason[] = [];
   const addReason = (reason: NodeFlowGroupExecutionReason) => {
@@ -186,23 +187,23 @@ export function planNodeFlowGroupExecution(
   if (steps.some((step) => step.runStatus === "unknown")) addReason("nodeUnknown");
   if (cycle) addReason("cycle");
   if (executable.length > 0 && pending.length === 0) addReason("nothingToRun");
-  if (pending.length > 0 && totalCredits === null) addReason("unknownCredits");
+  if (pending.length > 0 && totalMicroUsd === null) addReason("unknownCost");
 
-  const availableCredits = options.availableCredits;
+  const availableMicroUsd = options.availableMicroUsd;
   if (
-    availableCredits !== undefined &&
-    Number.isFinite(availableCredits) &&
-    totalCredits !== null &&
-    totalCredits > availableCredits
+    availableMicroUsd !== undefined &&
+    Number.isFinite(availableMicroUsd) &&
+    totalMicroUsd !== null &&
+    totalMicroUsd > availableMicroUsd
   ) {
-    addReason("insufficientCredits");
+    addReason("insufficientBalance");
   }
 
   return {
     groupId: group.id,
     title: group.title,
     steps,
-    totalCredits,
+    totalMicroUsd,
     reasons,
     canRun: reasons.length === 0 && steps.length > 0,
   };
@@ -233,7 +234,7 @@ function readRunInputIssue(
     return null;
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    return RUN_INPUT_REASON[message] ?? "unknownCredits";
+    return RUN_INPUT_REASON[message] ?? "unknownCost";
   }
 }
 
@@ -293,7 +294,7 @@ function orderGroupMembers(
   return { orderedIds, cycle: false };
 }
 
-function quoteNodeCredits(document: NodeFlowDocument, node: NodeFlowNode): number | null {
+function quoteNodeMicroUsd(document: NodeFlowDocument, node: NodeFlowNode): number | null {
   if (node.type === "image") {
     // RF10: count exactly the effective reference images the run would receive (ordered edge
     // inputs plus prompt assets after URL dedupe). The count only feeds the model's reference
@@ -301,7 +302,7 @@ function quoteNodeCredits(document: NodeFlowDocument, node: NodeFlowNode): numbe
     try {
       const references = getNodeFlowReferences(document, node.id);
       const { referenceImages } = projectNodeFlowImagePrompt(node.draft, references);
-      return resolveNodeFlowImageGeneration(node, referenceImages.length).credits;
+      return resolveNodeFlowImageGeneration(node, referenceImages.length).microUsd;
     } catch {
       return null;
     }
@@ -310,11 +311,11 @@ function quoteNodeCredits(document: NodeFlowDocument, node: NodeFlowNode): numbe
     try {
       // Video pricing only depends on settings (model/duration/resolution), never on the inputs.
       const settings = resolveNodeFlowVideoSettings(node);
-      return quoteVideoCredits({
+      return quoteVideoMicroUsd({
         modelId: settings.model,
         duration: settings.duration,
         resolution: settings.resolution,
-      }).finalCredits;
+      }).microUsd;
     } catch {
       return null;
     }
@@ -322,16 +323,16 @@ function quoteNodeCredits(document: NodeFlowDocument, node: NodeFlowNode): numbe
   return null;
 }
 
-function sumExecutableCredits(
+function sumExecutableMicroUsd(
   executable: readonly NodeFlowNode[],
-  creditsByNode: ReadonlyMap<string, number | null>,
+  microUsdByNode: ReadonlyMap<string, number | null>,
 ): number | null {
   if (executable.length === 0) return 0;
   let total = 0;
   for (const node of executable) {
-    const credits = creditsByNode.get(node.id);
-    if (credits === null || credits === undefined) return null;
-    total += credits;
+    const microUsd = microUsdByNode.get(node.id);
+    if (microUsd === null || microUsd === undefined) return null;
+    total += microUsd;
   }
   return total;
 }

@@ -1,12 +1,13 @@
 import { CaretDownIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import type { VideoAspectRatio, VideoModel } from "@repo/shared";
-import { quoteVideoCredits, VIDEO_MODELS, type VideoModelConfig } from "@repo/shared";
+import { quoteVideoMicroUsd, VIDEO_MODELS, type VideoModelConfig } from "@repo/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useEditor } from "tldraw";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 import { useSession } from "@/lib/auth-client";
+import { useCostLabel } from "@/lib/billing-display";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import { createPlaceholderShape, getVideoPlaceholderDimensions } from "@/lib/image-assets";
@@ -99,6 +100,7 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
   const generatingRef = useRef(false);
   const projectId = useAIStore((s) => s.projectId);
   const { t } = useTranslation("canvas");
+  const costLabel = useCostLabel();
   const [isGenerating, setIsGenerating] = useState(false);
 
   // VideoIcon params -- local state
@@ -249,12 +251,11 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
                         <div className="text-[10px] text-muted-foreground">{t(descriptionKey)}</div>
                       )}
                     </div>
-                    <span className="text-[10px] text-muted-foreground">
-                      {
-                        quoteVideoCredits({ modelId: m.id, duration: m.supportedDurations[0] })
-                          .finalCredits
-                      }
-                      c
+                    <span className="text-[10px] tabular-nums text-muted-foreground">
+                      {costLabel(
+                        quoteVideoMicroUsd({ modelId: m.id, duration: m.supportedDurations[0] })
+                          .microUsd,
+                      )}
                     </span>
                   </button>
                 );

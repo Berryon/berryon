@@ -9,7 +9,11 @@ import {
   SelectionForegroundIcon,
   StackSimpleIcon,
 } from "@phosphor-icons/react";
-import { LAYERIZE_USER_CREDIT_CAP, quoteFixedOperationCredits } from "@repo/shared";
+import {
+  quoteFixedOperationMicroUsd,
+  quoteLayerizeMicroUsd,
+  SEEDREAM_LAYERIZE_MAX_LAYERS,
+} from "@repo/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMenuIsOpen } from "tldraw";
@@ -27,7 +31,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { useLayerizeOffer } from "./decompose-cost-help";
+import { useCostLabel } from "@/lib/billing-display";
 import type { DropdownOption } from "./toolbar-dropdown-button";
 
 interface FloatingToolbarMoreMenuProps {
@@ -68,14 +72,7 @@ export function FloatingToolbarMoreMenu({
   onSaveToAssets,
 }: FloatingToolbarMoreMenuProps) {
   const { t } = useTranslation("canvas");
-  const {
-    data: layerizeOffer,
-    isPending: isOfferPending,
-    isError: isOfferError,
-    refetch: refetchOffer,
-  } = useLayerizeOffer();
-  const offer = isOfferError ? undefined : layerizeOffer;
-  const complimentaryAvailable = offer?.complimentaryAvailable === true;
+  const costLabel = useCostLabel();
   const moreLabel = t("floatingToolbar.more");
   const [isNarrow, setIsNarrow] = useState(false);
   const [detailView, setDetailView] = useState<DetailView | null>(null);
@@ -129,49 +126,18 @@ export function FloatingToolbarMoreMenu({
   ));
   const decomposeItems = (
     <>
-      {!offer && (
-        <div className="px-2 py-1 text-xs text-muted-foreground">
-          {t(
-            isOfferError ? "floatingToolbar.billingUnavailable" : "floatingToolbar.billingLoading",
-          )}
-        </div>
-      )}
-      {complimentaryAvailable && (
-        <div className="px-2 py-1 text-xs text-muted-foreground">
-          <p className="font-medium text-foreground">
-            {t("floatingToolbar.decomposeBillingFreeTitle")}
-          </p>
-          <p className="mt-1">{t("floatingToolbar.decomposeBillingFreeDescription")}</p>
-        </div>
-      )}
-      {offer && (
-        <div className="px-2 py-1 text-xs text-muted-foreground">
-          <p className="font-medium text-foreground">
-            {t(
-              complimentaryAvailable
-                ? "floatingToolbar.decomposeBillingLaterTitle"
-                : "floatingToolbar.decomposeBillingTitle",
-            )}
-          </p>
-          <p className="mt-1">
-            {t("floatingToolbar.decomposeBillingDescription", {
-              count: LAYERIZE_USER_CREDIT_CAP,
-            })}
-          </p>
-        </div>
-      )}
+      <div className="px-2 py-1 text-xs text-muted-foreground">
+        <p className="font-medium text-foreground">{t("floatingToolbar.decomposeBillingTitle")}</p>
+        <p className="mt-1">
+          {t("floatingToolbar.decomposeBillingDescription", {
+            perLayer: costLabel(quoteLayerizeMicroUsd({ layerCount: 1 }).microUsd),
+            reserved: costLabel(quoteLayerizeMicroUsd({}).microUsd),
+            maxLayers: SEEDREAM_LAYERIZE_MAX_LAYERS,
+          })}
+        </p>
+      </div>
       <DropdownMenuSeparator />
-      {isOfferError && (
-        <DropdownMenuItem
-          onSelect={(event) => {
-            event.preventDefault();
-            void refetchOffer();
-          }}
-        >
-          {t("floatingToolbar.retryBilling")}
-        </DropdownMenuItem>
-      )}
-      <DropdownMenuItem disabled={isDecomposing || !offer} onSelect={onDecompose}>
+      <DropdownMenuItem disabled={isDecomposing} onSelect={onDecompose}>
         <StackSimpleIcon />
         {t("floatingToolbar.startDecompose")}
       </DropdownMenuItem>
@@ -181,18 +147,9 @@ export function FloatingToolbarMoreMenu({
     <>
       {isDecomposing ? <BerryOrbit /> : <StackSimpleIcon />}
       <span className="flex-1">{t("floatingToolbar.decompose")}</span>
-      {offer && (
-        <span className="text-xs text-muted-foreground">
-          {t(
-            complimentaryAvailable
-              ? "floatingToolbar.decomposeFreeLabel"
-              : "floatingToolbar.decomposePaidLabel",
-          )}
-        </span>
-      )}
-      {!offer && isOfferPending && (
-        <span className="text-xs text-muted-foreground">{t("floatingToolbar.billingLoading")}</span>
-      )}
+      <span className="text-xs text-muted-foreground">
+        {t("floatingToolbar.decomposePaidLabel")}
+      </span>
     </>
   );
   const trigger = (
@@ -292,9 +249,7 @@ export function FloatingToolbarMoreMenu({
                   {isRemovingBackground ? <BerryOrbit /> : <SelectionForegroundIcon />}
                   <span className="flex-1">{t("floatingToolbar.removeBackground")}</span>
                   <span className="text-xs text-muted-foreground">
-                    {t("floatingToolbar.removeBackgroundCost", {
-                      count: quoteFixedOperationCredits("background-remove").finalCredits,
-                    })}
+                    {costLabel(quoteFixedOperationMicroUsd("background-remove").microUsd)}
                   </span>
                 </DropdownMenuItem>
                 {isNarrow ? (

@@ -10,8 +10,8 @@ export const publicMessages = {
     imageTitle: "Berryon canvas workflow",
   },
   header: {
-    pricing: "Upgrade plan",
-    membershipComingSoon: "Upgrade plan",
+    pricing: "Pricing",
+    membershipComingSoon: "Pricing",
     imageTools: "Image Tools",
     discord: "Discord",
     community: "Community",
@@ -28,126 +28,33 @@ export const publicMessages = {
     copyright: "© {{year}} DUMBOTECH LTD. All rights reserved.",
   },
   pricingPage: {
+    eyebrow: "Pricing",
     hero: {
-      title: "Create more. Pay once.",
+      title: "Pay for what you generate.",
       description:
-        "Buy permanent credits from $9.60 without a subscription. They never expire. Subscribe if you want monthly credits and member benefits. You can use both together.",
-      creditsCta: "Buy credits",
-      subscriptionCta: "See subscription plans",
+        "Add balance from {{min}} and spend it on any model at the supplier's public list price. A top-up adds a {{feePercent}}% fee and {{fixedFee}} for payment processing. There is no subscription.",
     },
     trust: {
-      freeCredits: "{{count}} free credits on signup",
-      neverExpire: "Credits never expire",
+      signupBalance: "{{amount}} free on signup",
+      neverExpire: "Balance never expires",
       failedRefund: "Failed generations are refunded",
       secure: "Stripe secure checkout",
     },
-    credits: {
-      title: "Credit packs",
-      description:
-        "One-time purchase, no renewal. Credits land in your balance immediately and stay until you spend them.",
-      note: "Credits add to your balance only; plan benefits stay the same.",
-      unit: "credits",
-      unitPrice: "{{price}} per 100 credits",
-      imagesEstimate: "≈ {{standard}} standard or {{premium}} premium images",
-      gifEstimate: "or ≈ {{count}} animated GIFs",
-      buy: "Buy {{name}}",
-      opening: "Opening checkout…",
-      wantMonthly: "Want monthly credits instead? See subscription plans →",
-      features: {
-        permanent: "Permanent, never expires",
-        anyModel: "Works with every image and video model",
-        noRenewal: "No subscription or auto-renewal",
-      },
+    topUp: {
+      title: "Add balance",
     },
-    plans: {
-      title: "Subscription plans",
-      description:
-        "Monthly credits, more storage, and higher concurrency. Renews automatically; cancel anytime.",
-      monthly: "Monthly",
-      annual: "Annual",
-      saveBadge: "Save {{percent}}%",
-      perMonth: "/mo",
-      billedMonthly: "Billed monthly",
-      billedAnnually: "Billed {{price}} yearly",
-      saveYear: "Save {{price}} a year",
-      creditsPerMonth: "{{count}} credits every month",
-      imagesPerMonth: "≈ {{count}} standard images monthly",
-      storage: "{{count}} GB workspace storage",
-      concurrency: "{{count}} concurrent tasks",
-      premiumModels: "All models, paid with credits",
-      topUps: "Top-ups allowed",
-      featured: "Most popular",
-      cta: "Subscribe",
-      note: "Credit packs only add permanent credits; they do not change plan benefits.",
-      wantCredits: "Only need a one-time top-up? See credit packs →",
-      taglines: {
-        starter: "For testing the workflow",
-        creator: "For steady content production",
-        pro: "For production teams",
-        studio: "For high-volume studios",
-      },
-    },
-    outcomes: {
-      title: "What 1,000 credits buys",
-      description:
-        "A starter pack is enough for a real batch of work. The numbers use current credit prices.",
-      standard: "standard images",
-      premium: "premium images",
-      gif: "16-frame animated GIFs",
-      note: "Estimates at current credit prices; video costs more per second.",
-    },
-    faq: {
-      title: "Questions, answered",
-      creditsGroup: "Credits",
-      plansGroup: "Subscriptions",
+    examples: {
+      title: "What a run costs",
+      description: "Every run is charged the supplier's list price. A few examples:",
+      standardImage: "Nano Banana 2 · 1K image",
+      premiumImage: "Nano Banana Pro · 2K image",
+      video: "Seedance 2.0 · 5s 720p video",
+      note: "The exact price is shown before you generate.",
     },
     final: {
-      title: "Start with {{count}} free credits",
-      description:
-        "No card required to try. Buy credits only when you need more, or subscribe when creating becomes routine.",
+      title: "Start with {{amount}} free",
+      description: "No card required to try. Add balance only when you need more.",
       cta: "Open Berryon",
-    },
-    eyebrow: "Plans & Credits",
-    modeLabel: "Purchase mode",
-    title: "Choose how to buy",
-    description:
-      "Start creating with a one-time purchase of permanent credits, without a subscription. For regular monthly work, you can also choose a subscription. Both can be used together.",
-    tabs: {
-      subscription: "Subscription plans",
-      credits: "Buy credits",
-    },
-    subscriptionSection: {
-      title: "Subscription plans",
-      description: "Monthly credits, higher concurrency, and more workspace storage.",
-      monthlyCredits: "{{count}} credits monthly",
-      storage: "{{count}} GB workspace storage",
-    },
-    creditSection: {
-      title: "Credit packs",
-      description: "One-time purchase, never expires, best for top-ups or occasional usage.",
-      cta: "Buy Credits",
-    },
-    subscriptionCta: "Upgrade plan",
-    subscriptionSecondaryCta: "Plan monthly usage",
-    creditsLabel: "{{count}} credits",
-    badges: {
-      mostPopular: "Most Popular",
-      bonus: "+{{percent}}% bonus",
-      earlyBird: "Beta early-bird · {{percent}}% off",
-    },
-    creditPackExtras: {
-      neverExpires: "Never expires",
-      securePayment: "Secure payment",
-    },
-    creditPackNames: {
-      starter: "Starter Pack",
-      professional: "Standard Pack",
-      enterprise: "Power Pack",
-    },
-    creditPackDescriptions: {
-      starter: "Low-friction first purchase for trying the platform",
-      professional: "Balanced pack for repeat usage",
-      enterprise: "High-volume pack for power users",
     },
   },
   characterSheet: {
@@ -349,9 +256,9 @@ export const publicMessages = {
           "Use one JPG, PNG, or WebP image up to 20 MB that you own or have permission to edit.",
       },
       credits: {
-        question: "Does background removal require an account or credits?",
+        question: "Does background removal require an account or balance?",
         answer:
-          "Yes. Local preview is free, but the AI background-removal task requires sign-in and Berryon credits.",
+          "Yes. Local preview is free, but the AI background-removal task requires sign-in and is charged to your Berryon balance.",
       },
       transparent: {
         question: "Will the result have a transparent background?",
@@ -401,7 +308,7 @@ export const publicMessages = {
     workflow: {
       upload: {
         title: "Upload the selected image",
-        body: "Enhance the strongest candidate instead of spending credits on every rough frame.",
+        body: "Enhance the strongest candidate instead of paying for every rough frame.",
       },
       enhance: {
         title: "Run AI enhancement",
@@ -422,7 +329,7 @@ export const publicMessages = {
       resizer: {
         question: "Is this the same as browser resize?",
         answer:
-          "No. Browser resize changes pixel dimensions locally. AI image enhancement infers detail, requires credits, and should be reviewed carefully.",
+          "No. Browser resize changes pixel dimensions locally. AI image enhancement infers detail, is charged to your balance, and should be reviewed carefully.",
       },
     },
   },
@@ -644,7 +551,7 @@ export const publicMessages = {
       rights: {
         question: "Can I use my own photo?",
         answer:
-          "Yes. Upload an image you own or have permission to edit. Generation requires sign-in and Berryon credits.",
+          "Yes. Upload an image you own or have permission to edit. Generation requires sign-in and is charged to your Berryon balance.",
       },
     },
   },

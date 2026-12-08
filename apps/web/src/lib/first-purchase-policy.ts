@@ -24,8 +24,8 @@ export function acknowledgeFirstPurchase(userId: string) {
 }
 
 export function shouldPromptFirstPurchase(profile: {
-  hasPurchasedCredits?: boolean;
-  plan?: { effectiveTier?: string };
+  hasPurchased?: boolean;
+  billingEnabled?: boolean;
 }): boolean {
-  return profile.plan?.effectiveTier === "free" && profile.hasPurchasedCredits === false;
+  return profile.billingEnabled !== false && profile.hasPurchased === false;
 }

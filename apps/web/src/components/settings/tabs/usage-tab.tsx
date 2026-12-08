@@ -1,5 +1,5 @@
 import { CaretLeft, CaretRight, ClockCounterClockwise } from "@phosphor-icons/react";
-import type { CreditRecordType } from "@repo/shared";
+import { formatBalanceUsd, formatCostUsd } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,6 +17,19 @@ import {
 import { formatCount, formatDateTime } from "@/i18n/format";
 import { api } from "@/lib/api";
 
+/** Balance top-ups and grants are whole cents; per-run charges and refunds show $0.001. */
+const BALANCE_ENTRY_TYPES = new Set([
+  "signup_bonus",
+  "purchase",
+  "manual_grant",
+  "credit_conversion",
+  "referral",
+  "daily_grant",
+  "daily_expire",
+  "subscription_grant",
+  "subscription_expire",
+]);
+
 const PAGE_SIZE = 15;
 const SKELETON_KEYS = ["s1", "s2", "s3", "s4", "s5"];
 
@@ -26,9 +39,9 @@ export function UsageTab() {
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
 
   const { data, isLoading } = useQuery({
-    queryKey: ["credits", "history", page],
+    queryKey: ["balance", "history", page],
     queryFn: async () => {
-      const response = await api.api.user.credits.history.$get({
+      const response = await api.api.user.balance.history.$get({
         query: { page: String(page), limit: String(PAGE_SIZE) },
       });
       const json = await response.json();
@@ -81,7 +94,7 @@ export function UsageTab() {
                   </TableCell>
                 </TableRow>
               ))
-            ) : data?.records.length === 0 ? (
+            ) : data?.entries.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={4}>
                   <div className="flex flex-col items-center gap-3 py-12 text-center text-muted-foreground">
@@ -94,49 +107,36 @@ export function UsageTab() {
                 </TableCell>
               </TableRow>
             ) : (
-              data?.records.map((record) => {
-                const recordType = record.type as CreditRecordType;
-                const isPositive = record.amount > 0;
-                const isBenefit = isPositive || recordType === "decompose_free";
-                const label = t(`usage.recordTypes.${recordType}`, {
+              data?.entries.map((record) => {
+                const isPositive = record.amountMicroUsd > 0;
+                const isLegacy = record.source === "legacy_credits";
+                const label = t(`usage.recordTypes.${record.type}`, {
                   defaultValue: record.type,
                 });
-                const projectName = (record as typeof record & { projectName?: string | null })
-                  .projectName;
-                const metadata = record.metadata as Record<string, unknown> | null;
+                const projectName = record.projectName;
+                const metadata = record.metadata;
                 const actualLayerCount =
                   typeof metadata?.actualLayerCount === "number" ? metadata.actualLayerCount : null;
-                const actualAmount =
-                  typeof metadata?.actualAmount === "number" ? metadata.actualAmount : null;
-                const refundedAmount =
-                  typeof metadata?.refundedAmount === "number" ? metadata.refundedAmount : null;
+                const chargedMicroUsd =
+                  typeof metadata?.chargedMicroUsd === "number" ? metadata.chargedMicroUsd : null;
                 const refundReason =
                   typeof metadata?.refundReason === "string" ? metadata.refundReason : null;
                 let detail: string | null = null;
-                if (recordType === "decompose_free") {
-                  detail =
-                    actualLayerCount === null
-                      ? t("usage.decomposeDetails.freeFallback")
-                      : t("usage.decomposeDetails.free", { count: actualLayerCount });
-                } else if (recordType === "decompose") {
-                  detail =
-                    actualLayerCount === null || actualAmount === null
-                      ? t("usage.decomposeDetails.reserved")
-                      : t("usage.decomposeDetails.settled", {
-                          actual: actualAmount,
-                          count: actualLayerCount,
-                        });
-                } else if (recordType === "decompose_refund") {
+                if (isLegacy) {
+                  detail = t("usage.legacyCredits");
+                } else if (record.type === "decompose") {
+                  detail = t("usage.decomposeDetails.reserved");
+                } else if (record.type === "decompose_refund") {
                   if (refundReason === "task_failed") {
                     detail = t("usage.decomposeDetails.failed");
                   } else {
                     detail =
-                      actualLayerCount === null || actualAmount === null || refundedAmount === null
+                      actualLayerCount === null || chargedMicroUsd === null
                         ? t("usage.decomposeDetails.returnedFallback")
                         : t("usage.decomposeDetails.returned", {
-                            actual: actualAmount,
+                            charged: formatCostUsd(chargedMicroUsd),
                             count: actualLayerCount,
-                            refunded: refundedAmount,
+                            refunded: formatCostUsd(record.amountMicroUsd),
                           });
                   }
                 }
@@ -145,7 +145,7 @@ export function UsageTab() {
                   <TableRow key={record.id}>
                     <TableCell>
                       <div className="space-y-1">
-                        <Badge variant={isBenefit ? "default" : "secondary"} className="text-xs">
+                        <Badge variant={isPositive ? "default" : "secondary"} className="text-xs">
                           {label}
                         </Badge>
                         {detail && (
@@ -160,11 +160,13 @@ export function UsageTab() {
                     </TableCell>
                     <TableCell
                       className={`text-right font-mono text-sm font-medium ${
-                        isBenefit ? "text-[#22C55E]" : "text-foreground"
+                        isPositive ? "text-[#22C55E]" : "text-foreground"
                       }`}
                     >
                       {isPositive ? "+" : ""}
-                      {record.amount}
+                      {BALANCE_ENTRY_TYPES.has(record.type)
+                        ? formatBalanceUsd(record.amountMicroUsd)
+                        : formatCostUsd(record.amountMicroUsd)}
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
                       {formatDateTime(record.createdAt, language)}

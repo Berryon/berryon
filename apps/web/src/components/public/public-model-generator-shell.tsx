@@ -6,7 +6,7 @@ import { accountCopy } from "../../../marketing/data/locales/account";
 import { componentCopy } from "../../../marketing/data/locales/components";
 import { getLocalizedPath, type MarketingLocale } from "../../../marketing/lib/i18n";
 
-export type PublicModelGeneratorPaywall = false | "credits" | "subscription";
+export type PublicModelGeneratorPaywall = boolean;
 
 export type PublicModelGeneratorModeTabs = {
   disabled?: boolean;
@@ -35,7 +35,6 @@ type Props = {
   onAuthOpenChange: (open: boolean) => void;
   onSubmit: () => void | Promise<void>;
   paywall?: PublicModelGeneratorPaywall;
-  paywallPlansLabel?: string;
   previewPanel: ReactNode;
   sectionRef?: RefObject<HTMLElement | null>;
   showSubmitIcon?: boolean;
@@ -72,7 +71,6 @@ export function PublicModelGeneratorShell({
   onAuthOpenChange,
   onSubmit,
   paywall = false,
-  paywallPlansLabel,
   previewPanel,
   sectionRef,
   showSubmitIcon = false,
@@ -172,13 +170,8 @@ export function PublicModelGeneratorShell({
           </p>
         ) : null}
         {paywall ? (
-          <a
-            className="mt-2 text-sm underline"
-            href={getLocalizedPath(`/pricing?tab=${paywall}`, locale)}
-          >
-            {paywall === "subscription"
-              ? (paywallPlansLabel ?? accountCopy[locale].buyCredits)
-              : accountCopy[locale].buyCredits}
+          <a className="mt-2 text-sm underline" href={getLocalizedPath("/pricing", locale)}>
+            {accountCopy[locale].addBalance}
           </a>
         ) : null}
       </div>

@@ -42,7 +42,7 @@ test("confirmed purchase is deduplicated by transaction and never guessed from r
     const payment = {
       confirmed: true as const,
       transactionId: "order:confirmed",
-      kind: "credits" as const,
+      kind: "balance" as const,
       amount: 1500,
       currency: "usd",
     };
@@ -57,7 +57,7 @@ test("confirmed purchase is deduplicated by transaction and never guessed from r
       {
         tool_slug: "ai-logo-generator",
         transaction_id: "order:confirmed",
-        checkout_kind: "credits",
+        checkout_kind: "balance",
         currency: "USD",
         value: 15,
         page_path: "/app",

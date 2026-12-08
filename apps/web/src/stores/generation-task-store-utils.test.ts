@@ -28,8 +28,8 @@ function makeTask(overrides: Partial<GenerationTaskSummary> = {}): CanvasGenerat
     providerModel: "nano-banana-2",
     providerTaskId: null,
     providerRequestId: null,
-    creditsReserved: 50,
-    creditsReservationStatus: "reserved",
+    reservedMicroUsd: 50,
+    reservationStatus: "reserved",
     errorCode: null,
     errorMessage: null,
     attemptCount: 0,
@@ -60,8 +60,8 @@ test("mergeTask preserves fields and identity for lightweight status updates", (
     providerModel: existing.providerModel,
     providerTaskId: "fal-task-1",
     providerRequestId: "fal-request-1",
-    creditsReserved: existing.creditsReserved,
-    creditsReservationStatus: "consumed",
+    reservedMicroUsd: existing.reservedMicroUsd,
+    reservationStatus: "consumed",
     errorCode: null,
     errorMessage: null,
     attemptCount: 1,
@@ -99,7 +99,7 @@ test("polling stops for ordinary terminal tasks and bounds timeout recovery from
     createdAt,
     status: "failed",
     errorCode: "generation_delivery_timeout",
-    creditsReservationStatus: "refunded",
+    reservationStatus: "refunded",
   });
   assert.equal(shouldPollGenerationTask(makeTask({ status: "running" }), now), true);
   assert.equal(shouldPollGenerationTask(timedOut, now), true);
@@ -118,7 +118,7 @@ test("late success replaces a refunded timeout but stale polling cannot roll it 
   const failed = makeTask({
     status: "failed",
     errorCode: "generation_delivery_timeout",
-    creditsReservationStatus: "refunded",
+    reservationStatus: "refunded",
     stateVersion: 4,
     updatedAt: "2026-06-25T00:05:00.000Z",
   });
@@ -134,7 +134,7 @@ test("late success replaces a refunded timeout but stale polling cannot roll it 
   });
   assert.ok(succeeded);
   assert.equal(succeeded.status, "succeeded");
-  assert.equal(succeeded.creditsReservationStatus, "refunded");
+  assert.equal(succeeded.reservationStatus, "refunded");
   assert.equal(mergeTask(succeeded, failed), succeeded);
   assert.equal(mergeTask(succeeded, { ...failed, stateVersion: undefined }), succeeded);
   assert.equal(

@@ -2,7 +2,7 @@ import {
   type AIModel,
   type GenerateImage,
   getImageModelConfig,
-  quoteImageCredits,
+  quoteImageMicroUsd,
 } from "@repo/shared";
 import { clampImageParamsForModel } from "@/lib/generation-params";
 import type {
@@ -257,13 +257,13 @@ export function getAnnotationEditGenerationParams(
   });
 }
 
-export function getAnnotationEditCredits(
+export function getAnnotationEditMicroUsd(
   modelId: AnnotationEditModelId,
   sourceWidth: number,
   sourceHeight: number,
 ) {
   const params = getAnnotationEditGenerationParams(modelId, sourceWidth, sourceHeight);
-  return quoteImageCredits({
+  return quoteImageMicroUsd({
     modelId,
     referenceImageCount: 2,
     imageSize: params.imageSize,
@@ -272,7 +272,7 @@ export function getAnnotationEditCredits(
     aspectRatio: params.aspectRatio,
     width: params.width,
     height: params.height,
-  }).finalCredits;
+  }).microUsd;
 }
 
 export function compileAnnotationEditPrompt(

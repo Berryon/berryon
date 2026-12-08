@@ -227,7 +227,7 @@ export function getGenerationTaskResolutionToasts(
     if (
       previousStatus === "failed" &&
       task.status === "succeeded" &&
-      task.creditsReservationStatus === "refunded" &&
+      task.reservationStatus === "refunded" &&
       copy.recoveredResult
     ) {
       toasts.push({ taskId: task.id, status: "succeeded", message: copy.recoveredResult });

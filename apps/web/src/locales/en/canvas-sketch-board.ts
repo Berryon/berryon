@@ -18,7 +18,7 @@ export const sketchBoard = {
   prompt: "Describe the finished image",
   placeholder: "A terracotta table lamp, photographed in soft studio light…",
   submitting: "Submitting…",
-  generate: "Generate · {{credits}} credits",
+  generate: "Generate · {{cost}}",
   empty: "Draw or add an image inside the board first.",
   failed: "Could not generate from this sketch.",
 };

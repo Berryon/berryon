@@ -5,7 +5,7 @@ import {
   type NodeFlowNode,
   type NodeFlowVideoDraft,
   nodeFlowNodeSchema,
-  quoteVideoCredits,
+  quoteVideoMicroUsd,
   VIDEO_MODEL_LIST,
 } from "@repo/shared";
 import {
@@ -328,11 +328,11 @@ test("resolution is explicit for selectable models and drives the existing credi
   const low = resolveNodeFlowVideoGeneration(node({ ...settings, resolution: "720p" }), []).input;
   const high = resolveNodeFlowVideoGeneration(node({ ...settings, resolution: "1080p" }), []).input;
   const quote = (input: typeof low) =>
-    quoteVideoCredits({
+    quoteVideoMicroUsd({
       modelId: input.model,
       duration: input.duration,
       resolution: input.resolution,
-    }).finalCredits;
+    }).microUsd;
   assert.ok(quote(high) > quote(low));
   assert.equal(
     resolveNodeFlowVideoGeneration(node({ ...settings, resolution: undefined }), []).input

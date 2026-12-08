@@ -4,7 +4,7 @@ export const taskDetail = {
     error: "Error",
     prompt: "Prompt",
     params: "Parameters",
-    credits: "Credits",
+    credits: "Cost",
   },
   param: {
     model: "Model",
@@ -26,6 +26,7 @@ export const taskDetail = {
   },
   credits: {
     reserved: "Reserved",
+    charged: "Charged",
     status: "Status",
     state: {
       pending: "Pending",
@@ -51,5 +52,5 @@ export const taskDetail = {
     untitled: "Untitled task",
   },
   a11yTitle: "Task details",
-  a11yDescription: "View prompt, parameters, and credits cost for this generation task.",
+  a11yDescription: "View prompt, parameters, and cost for this generation task.",
 } as const;

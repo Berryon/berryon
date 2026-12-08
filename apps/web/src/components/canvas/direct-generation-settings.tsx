@@ -7,9 +7,10 @@ import type {
   VideoAspectRatio,
   VideoResolution,
 } from "@repo/shared";
-import { quoteImageCredits } from "@repo/shared";
+import { quoteImageMicroUsd } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useCostLabel } from "@/lib/billing-display";
 import type { MediaMode } from "@/stores/ai-store-constants";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -34,6 +35,7 @@ export function DirectGenerationSettings({
   referenceCount?: number;
 }) {
   const { t } = useTranslation("canvas");
+  const costLabel = useCostLabel();
   const projectId = useAIStore((s) => s.projectId);
 
   const directImageModel = useAgentStore((s) => s.directImageModel);
@@ -74,7 +76,7 @@ export function DirectGenerationSettings({
       .filter(Boolean)
       .join(" · ");
   } else if (directImageModel.longImage) {
-    const credits = quoteImageCredits({
+    const microUsd = quoteImageMicroUsd({
       modelId: directImageModel.id,
       imageSize: directImageSize,
       numberOfImages: 1,
@@ -83,7 +85,7 @@ export function DirectGenerationSettings({
         skill: directLongImageSkill,
         ...(directLongImageSkill === "ecommerce" ? { length: directLongImageLength } : {}),
       },
-    }).finalCredits;
+    }).microUsd;
     const modeLabel = t(
       directLongImageSkill === "webpage"
         ? "settings.longImage.webpage"
@@ -93,7 +95,7 @@ export function DirectGenerationSettings({
       directLongImageSkill === "ecommerce"
         ? ` · ${t(`settings.longImage.lengthOption.${directLongImageLength}`)}`
         : "";
-    summary = `${modeLabel}${lengthLabel} · ${directImageSize} · ${credits}`;
+    summary = `${modeLabel}${lengthLabel} · ${directImageSize} · ${costLabel(microUsd)}`;
   } else if (hasReferenceImages && directImageModel.preservesReferenceDimensions) {
     summary = t("settings.referenceDimensionsSummary");
   } else {

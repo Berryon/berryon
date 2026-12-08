@@ -74,7 +74,7 @@ function makeFlow(initialStatuses: Record<string, Status> = {}) {
 function renderExecution(
   flow: ReturnType<typeof makeFlow>,
   groupId: string | null,
-  availableCredits = 1000,
+  availableMicroUsd = 10_000_000,
 ) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return renderHook(
@@ -82,7 +82,7 @@ function renderExecution(
       useNodeFlowGroupExecution({
         flow: flow.flow as never,
         groupId,
-        availableCredits,
+        availableMicroUsd,
       }),
     {
       wrapper: ({ children }: { children: React.ReactNode }) =>
@@ -113,8 +113,8 @@ test("start runs the pending members in planner order and reports completion", a
   assert.equal(result.current.view.phase, "completed");
   assert.equal(result.current.view.failedNodeId, null);
   assert.equal(
-    result.current.view.confirmedTotalCredits,
-    result.current.plan?.totalCredits ?? null,
+    result.current.view.confirmedTotalMicroUsd,
+    result.current.plan?.totalMicroUsd ?? null,
   );
 });
 

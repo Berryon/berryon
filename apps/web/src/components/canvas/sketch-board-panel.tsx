@@ -7,7 +7,7 @@ import {
   PaletteIcon,
   PencilSimpleIcon,
 } from "@phosphor-icons/react";
-import { getImageModelConfig, quoteImageCredits } from "@repo/shared";
+import { getImageModelConfig, quoteImageMicroUsd } from "@repo/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useSession } from "@/lib/auth-client";
+import { useCostLabel } from "@/lib/billing-display";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
 import { promptFirstPurchase } from "@/lib/first-purchase";
@@ -59,6 +60,7 @@ export function SketchBoardPanel({
   const { data: session } = useSession();
   const editor = useEditor();
   const { t } = useTranslation("canvas");
+  const costLabel = useCostLabel();
   const { board, screenBounds, editing, startEditing, finishEditing } =
     useSketchEditSession(onEditingChange);
   const [busy, setBusy] = useState(false);
@@ -83,12 +85,12 @@ export function SketchBoardPanel({
   const prompt = typeof board.meta.sketchPrompt === "string" ? board.meta.sketchPrompt : "";
   const model = SKETCH_MODELS.find((id) => id === board.meta.sketchModel) ?? SKETCH_MODELS[0];
   const dimensions = getSketchDimensions(board.props.w, board.props.h);
-  const credits = quoteImageCredits({
+  const microUsd = quoteImageMicroUsd({
     modelId: model,
     referenceImageCount: 1,
     quality: "medium",
     ...dimensions,
-  }).finalCredits;
+  }).microUsd;
 
   const updateMeta = (patch: Record<string, string>) => {
     editor.updateShape({
@@ -335,7 +337,9 @@ export function SketchBoardPanel({
               disabled={busy || !prompt.trim() || shapeCount < 1}
               onClick={() => void submit()}
             >
-              {busy ? t("sketchBoard.submitting") : t("sketchBoard.generate", { credits })}
+              {busy
+                ? t("sketchBoard.submitting")
+                : t("sketchBoard.generate", { cost: costLabel(microUsd) })}
             </Button>
           </div>
         </div>
