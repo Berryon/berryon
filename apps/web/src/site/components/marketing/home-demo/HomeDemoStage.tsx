@@ -47,6 +47,7 @@ import { applyDemoCanvasAt, findDemoVideoShape } from "./home-demo-canvas";
 import {
   type ComposerState,
   composerAt,
+  DEMO_LAYERS,
   DEMO_MEDIA,
   DEMO_VIDEO_MODEL,
   isWorkingAt,
@@ -77,9 +78,12 @@ async function preloadDemoMedia() {
   const sources = [
     DEMO_MEDIA.product,
     ...DEMO_MEDIA.compare,
-    ...DEMO_MEDIA.looks,
+    DEMO_MEDIA.poster.en,
+    DEMO_MEDIA.poster.zh,
+    DEMO_MEDIA.story,
+    ...DEMO_MEDIA.lifestyle,
     DEMO_MEDIA.scene,
-    ...Object.values(DEMO_MEDIA.layers),
+    ...DEMO_LAYERS.map((_, index) => DEMO_MEDIA.layer(index)),
   ];
   const urls = sources.flatMap((src) => [
     src,
@@ -122,8 +126,14 @@ function createDemoQueryClient() {
  */
 function useIsolatedAgentStore() {
   useLayoutEffect(() => {
-    const { chatAutoModel, chatImageModels, chatVideoModels, chatComposerMode, isWorking } =
-      useAgentStore.getState();
+    const {
+      chatAutoModel,
+      chatImageModels,
+      chatVideoModels,
+      chatComposerMode,
+      chatMediaMode,
+      isWorking,
+    } = useAgentStore.getState();
     const { isOpen } = useAgentStore.getState();
     // The rail and navigation bar lay out around an open Agent panel.
     useAgentStore.setState({ chatComposerMode: "agent", isOpen: true });
@@ -133,6 +143,7 @@ function useIsolatedAgentStore() {
         chatImageModels,
         chatVideoModels,
         chatComposerMode,
+        chatMediaMode,
         isWorking,
         isOpen,
       });
@@ -152,14 +163,15 @@ function syncAgentStore(t: number) {
   const videoModels = VIDEO_MODELS.filter((model) => model.id === DEMO_VIDEO_MODEL.id);
   if (
     state.chatAutoModel !== prefs.auto ||
+    state.chatMediaMode !== prefs.mediaMode ||
     !sameModels ||
     state.isWorking !== isWorking ||
     state.chatVideoModels[0]?.id !== DEMO_VIDEO_MODEL.id
   ) {
     useAgentStore.setState({
       chatAutoModel: prefs.auto,
+      chatMediaMode: prefs.mediaMode,
       chatImageModels: imageModels,
-      // The launch film later in the story uses Seedance 2.0, so it is the video pick.
       chatVideoModels: videoModels,
       isWorking,
     });
@@ -284,27 +296,22 @@ function DemoComposer({ copy, t }: { copy: HomeDemoCopy; t: number }) {
 }
 
 /** Open or close the real model-preferences popover by clicking its real trigger. */
-function syncModelPopover(root: HTMLElement, t: number) {
+function syncModelPopover(root: HTMLElement, t: number, retry = true) {
   const prefs = modelPreferencesAt(t);
   const trigger = root.querySelector<HTMLButtonElement>(SEL.modelTrigger);
   if (!trigger) return;
   const open = trigger.getAttribute("aria-expanded") === "true";
   if (open !== prefs.open) trigger.click();
   const popover = root.querySelector<HTMLElement>("[data-radix-popper-content-wrapper]");
-  if (!popover) return;
+  if (!popover) {
+    // The popover mounts after the click is processed; finish syncing on the next frame.
+    if (prefs.open && retry) requestAnimationFrame(() => syncModelPopover(root, t, false));
+    return;
+  }
   popover.setAttribute("data-home-demo-popover", "");
   const list = popover.querySelector<HTMLElement>('[role="tabpanel"][data-state="active"]');
   if (!list) return;
-  const rows = [...list.querySelectorAll<HTMLElement>("[role=checkbox]")];
-  const top = (name: string) =>
-    rows.find((row) => row.getAttribute("aria-label") === name)?.offsetTop ?? 0;
-  const stops = [0, top("Nano Banana 2") - 120, top("Flux 2 Pro") - 120].map((y) => Math.max(0, y));
-  const step = Math.min(1, prefs.scroll);
-  const y =
-    prefs.scroll <= 1
-      ? stops[0] + (stops[1] - stops[0]) * step
-      : stops[1] + (stops[2] - stops[1]) * (prefs.scroll - 1);
-  list.scrollTop = y;
+  list.scrollTop = prefs.scroll * Math.max(0, list.scrollHeight - list.clientHeight);
 }
 
 /** Mute, then press the real play button on the finished video card. */

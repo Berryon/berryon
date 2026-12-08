@@ -3,23 +3,26 @@
     {
       "name": "introducing-en",
       "footage": "assets/footage/app-en.mp4",
+      "subway": "assets/media/film-subway.mp4",
       "font-display": "Inter"
     },
     {
       "name": "introducing-zh-CN",
       "footage": "assets/footage/app-zh-CN.mp4",
+      "subway": "assets/media/film-subway-zh.mp4",
       "font-display": "Noto Sans SC",
-      "t-hook": "全部来自一张产品图",
-      "t-board": "全部在一张画布上",
+      "t-intro": "隆重介绍",
       "t-drop": "从一张产品图开始",
-      "t-models": "选好模型",
-      "t-brief": "跟 Agent 说一次需求",
-      "t-compare": "三个模型，并排比",
-      "t-pick": "挑最干净的一版",
+      "t-models": "主流模型，自动调度",
+      "t-brief": "跟 Agent 说你要什么",
+      "t-compare": "三个模型，并排出图",
+      "t-pick": "挑最满意的一版",
       "t-kit": "整套上新物料",
       "t-layers": "每一层都拆得开",
       "t-film": "再让它动起来",
+      "t-world": "从一句需求，到街头",
       "t-selfhost": "跑在你自己的服务器上",
+      "t-deployed": "部署成功",
       "t-claim": "开源版 Lovart"
     }
   ]
