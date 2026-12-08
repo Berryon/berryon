@@ -1,5 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
-import { ordersQuerySchema } from "@repo/shared";
+import { legacyCreditsToMicroUsd, ordersQuerySchema } from "@repo/shared";
 import { and, count, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
@@ -37,7 +37,11 @@ const ordersRoute = new Hono()
     ]);
 
     return ok(c, {
-      orders: userOrders,
+      // Credit-pack orders from before the USD switch report their grant at $0.01 per credit.
+      orders: userOrders.map(({ credits, ...order }) => ({
+        ...order,
+        balanceMicroUsdGranted: order.balanceMicroUsdGranted ?? legacyCreditsToMicroUsd(credits),
+      })),
       pagination: {
         page,
         limit,
