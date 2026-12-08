@@ -8250,5 +8250,17 @@
     "contentType": "image/webp",
     "width": 1200,
     "height": 675
+  },
+  "/home-demo/introducing-en.mp4": {
+    "url": "https://img.berryon.ai/marketing/seo/c4adc1d4ecc717cb/home-demo/introducing-en.mp4",
+    "sha256": "c4adc1d4ecc717cbe474b738b2f22b115a9e0858a021cb0ed99df8891d74419b",
+    "bytes": 8209762,
+    "contentType": "video/mp4"
+  },
+  "/home-demo/introducing-zh-CN.mp4": {
+    "url": "https://img.berryon.ai/marketing/seo/e5c3efedcc19de35/home-demo/introducing-zh-CN.mp4",
+    "sha256": "e5c3efedcc19de351de76b0a239c62c34f5e4cb6a41952c06098f9e855539d4b",
+    "bytes": 8039574,
+    "contentType": "video/mp4"
   }
 }
