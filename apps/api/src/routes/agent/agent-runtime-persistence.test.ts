@@ -149,7 +149,14 @@ describe("agent runtime event persistence", () => {
         {
           turnIndex: 0,
           requestHash: "a".repeat(64),
-          usage: { inputTokens: 250, outputTokens: 35, cacheReadInputTokens: 100 },
+          usage: {
+            inputTokens: 250,
+            outputTokens: 35,
+            cacheReadInputTokens: 100,
+            cacheMissInputTokens: 150,
+            reasoningTokens: 12,
+            serverToolUse: { toolSearch: 1, toolFetch: 2 },
+          },
           processorCorrections: ["IMAGE_OUTPUT_COUNT_MISMATCH"],
         },
         {
@@ -170,6 +177,9 @@ describe("agent runtime event persistence", () => {
         inputTokens: 250,
         outputTokens: 35,
         cacheReadInputTokens: 100,
+        cacheMissInputTokens: 150,
+        reasoningTokens: 12,
+        serverToolUse: { toolSearch: 1, toolFetch: 2 },
         estimatedContextTokens: 120,
         preflightMs: 42,
       },

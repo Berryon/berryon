@@ -48,8 +48,8 @@ async function createRun() {
   const scope = { userId, projectId, runId };
   const context: AgentQuestionRuntimeContext = {
     ...scope,
-    modelChoice: "minimax-m3",
-    identity: { model: "minimax", protocol: "anthropic", provider: "minimax" },
+    modelChoice: "deepseek-v4-flash-vision",
+    identity: { model: "deepseek-flash", protocol: "openai-responses", provider: "deepseek" },
     clearanceSessionId: null,
     request: {
       tools: [],

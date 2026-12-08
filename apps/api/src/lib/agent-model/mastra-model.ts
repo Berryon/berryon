@@ -10,10 +10,16 @@ import {
   redactInlineImageError,
 } from "./remote-image-retry";
 import type { AgentModelIdentity } from "./types";
+import { withCacheHitUsage } from "./usage";
 
-export const AGENT_V2_MODELS = ["minimax-m3", "deepseek-v4-flash-vision"] as const;
+const AGENT_V2_MODELS = ["deepseek-v4-flash-vision"] as const;
 export type AgentV2Model = (typeof AGENT_V2_MODELS)[number];
 export const DEFAULT_AGENT_V2_MODEL: AgentV2Model = "deepseek-v4-flash-vision";
+
+/** Maps a persisted or client-supplied choice that is no longer offered to the default. */
+export function normalizeAgentV2Model(value: unknown): AgentV2Model {
+  return AGENT_V2_MODELS.find((model) => model === value) ?? DEFAULT_AGENT_V2_MODEL;
+}
 const DEFAULT_DEEPSEEK_BASE_URL = "https://api.deepseek.com";
 const DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1";
 const modelLogger = appLogger.child({ component: "agent-model" });
@@ -71,35 +77,45 @@ export function deepSeekStep(identity: AgentModelIdentity, requiredToolName?: st
 
 export function resolveAgentRuntimeSelection(input: {
   agentEngine?: "legacy" | "mastra";
-  agentV2Model?: AgentV2Model;
 }): { engine: "legacy"; model: null } | { engine: "mastra"; model: AgentV2Model } {
   const engine = input.agentEngine ?? "mastra";
   if (engine === "legacy") return { engine, model: null };
-  return { engine, model: input.agentV2Model ?? DEFAULT_AGENT_V2_MODEL };
+  return { engine, model: DEFAULT_AGENT_V2_MODEL };
 }
 
+/**
+ * Cloud always runs DeepSeek. Self-host picks the endpoint from the configured keys:
+ * an OpenAI-compatible key wins, then DeepSeek, then an Anthropic-compatible key.
+ */
 export function createMastraModel(
-  modelChoice: AgentV2Model,
+  _modelChoice: AgentV2Model,
   env: MastraModelEnv,
   options: MastraModelOptions = {},
 ): MastraModelConfig {
-  if (modelChoice === "minimax-m3") return createMiniMaxModel(env, options);
-  if (env.OPENAI_API_KEY?.trim() && (isSelfHostMode() || !env.DEEPSEEK_API_KEY?.trim())) {
+  const hasDeepSeek = Boolean(env.DEEPSEEK_API_KEY?.trim());
+  if (env.OPENAI_API_KEY?.trim() && (isSelfHostMode() || !hasDeepSeek)) {
     return createOpenAICompatibleModel(env, options);
+  }
+  if (isSelfHostMode() && !hasDeepSeek && env.ANTHROPIC_API_KEY?.trim()) {
+    return createSelfHostAnthropicModel(env, options);
   }
   return createDeepSeekModel(env, options);
 }
 
-function createMiniMaxModel(env: MastraModelEnv, options: MastraModelOptions): MastraModelConfig {
+function createSelfHostAnthropicModel(
+  env: MastraModelEnv,
+  options: MastraModelOptions,
+): MastraModelConfig {
   const apiKey = env.ANTHROPIC_API_KEY?.trim();
   if (!apiKey) {
-    throw new Error("[Agent V2] MiniMax Anthropic-compatible endpoint is not configured");
+    throw new Error(
+      "[Agent V2] Anthropic-compatible endpoint requires a non-blank ANTHROPIC_API_KEY",
+    );
   }
   const rawBaseUrl = env.ANTHROPIC_BASE_URL?.trim() || "https://api.anthropic.com";
   const isOfficialAnthropic = rawBaseUrl.includes("api.anthropic.com");
-  const modelName =
-    env.ANTHROPIC_MODEL?.trim() || (isOfficialAnthropic ? "claude-sonnet-4-6" : "MiniMax-M3");
-  const providerName = isOfficialAnthropic ? "anthropic" : "minimax";
+  const modelName = env.ANTHROPIC_MODEL?.trim() || "claude-sonnet-4-6";
+  const providerName = isOfficialAnthropic ? "anthropic" : "anthropic-compatible";
   const provider = createAnthropic({
     apiKey,
     authToken: undefined,
@@ -224,7 +240,8 @@ async function deepSeekFetch(
   ) => {
     const startedAt = performance.now();
     try {
-      const response = await transport(input, request);
+      const rawResponse = await transport(input, request);
+      const response = await withCacheHitUsage(rawResponse);
       const traceId = response.headers.get("x-ds-trace-id");
       modelLogger[response.ok ? "info" : "warn"](
         {

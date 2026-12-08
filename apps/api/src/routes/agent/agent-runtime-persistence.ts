@@ -274,6 +274,13 @@ function buildStepUsage(
     ...(typeof modelUsage?.cacheWriteInputTokens === "number"
       ? { cacheWriteInputTokens: modelUsage.cacheWriteInputTokens }
       : {}),
+    ...(typeof modelUsage?.cacheMissInputTokens === "number"
+      ? { cacheMissInputTokens: modelUsage.cacheMissInputTokens }
+      : {}),
+    ...(typeof modelUsage?.reasoningTokens === "number"
+      ? { reasoningTokens: modelUsage.reasoningTokens }
+      : {}),
+    ...(modelUsage?.serverToolUse ? { serverToolUse: modelUsage.serverToolUse } : {}),
     ...(contextBudget
       ? {
           estimatedContextTokens: contextBudget.estimatedInputTokens,

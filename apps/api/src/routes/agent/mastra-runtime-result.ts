@@ -9,6 +9,7 @@ import type {
   AgentModelSessionRequest,
   AgentModelUsage,
 } from "../../lib/agent-model/types";
+import { readStepUsage, type StepUsageSource } from "../../lib/agent-model/usage";
 import type { AgentVisibleTextBoundary } from "./agent-visible-text";
 import { isInventoryReply } from "./deliverables/progress";
 import { MODEL_TOOL_INPUT_INVALID, type ToolExecutionStatus } from "./emit-action";
@@ -519,22 +520,8 @@ async function parseStepText(text: string): Promise<AgentTextStreamResult> {
   return parser.finish();
 }
 
-export function normalizeUsage(
-  usage:
-    | {
-        inputTokens?: number;
-        outputTokens?: number;
-        inputDetails?: { cacheRead?: number; cacheWrite?: number };
-      }
-    | undefined,
-): AgentModelUsage | null {
-  if (!usage) return null;
-  return {
-    inputTokens: usage.inputTokens,
-    outputTokens: usage.outputTokens,
-    cacheReadInputTokens: usage.inputDetails?.cacheRead,
-    cacheWriteInputTokens: usage.inputDetails?.cacheWrite,
-  };
+export function normalizeUsage(usage: StepUsageSource | undefined): AgentModelUsage | null {
+  return readStepUsage(usage);
 }
 
 export function hashRequest(body: unknown): string {

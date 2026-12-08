@@ -629,11 +629,8 @@ export const canvas = {
     bulletList: "Bullet list",
     orderedList: "Ordered list",
     divider: "Divider",
-    polishing: "Polishing...",
-    polishExpand: "Polish & expand",
     generating: "Generating...",
     generateAssets: "Generate assets",
-    generateStoryboard: "Generate storyboard",
   },
   contextMenu: {
     export: "Export",

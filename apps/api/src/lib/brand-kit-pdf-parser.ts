@@ -1,8 +1,14 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import Anthropic from "@anthropic-ai/sdk";
 import { Model, PaddleOCRClient } from "@paddleocr/api-sdk";
+import { generateText, jsonSchema, tool } from "ai";
+import { env } from "../env";
+import {
+  createMastraModel,
+  DEFAULT_AGENT_V2_MODEL,
+  deepSeekStep,
+} from "./agent-model/mastra-model";
 import {
   type BrandKitParseResult,
   createRecognizedPage,
@@ -42,8 +48,9 @@ const guidelineSelectionInputSchema = {
   required: ["text", "evidenceIds"],
 };
 
-const extractionToolInputSchema: Anthropic.Tool.InputSchema = {
-  type: "object",
+const extractionToolInputSchema = {
+  // Plain JSON Schema; the extraction result is validated by parseBrandKitSelection.
+  type: "object" as const,
   additionalProperties: false,
   properties: {
     brandName: {
@@ -164,36 +171,32 @@ export async function extractBrandKitFromPages(
   // ponytail: one whole-document call; add chunking only when a real manual crosses this ceiling.
   if (recognizedChars > MAX_RECOGNIZED_CHARS) throw new Error("Recognized document is too large");
 
-  const miniMax = new Anthropic({
-    apiKey: requiredEnv("ANTHROPIC_API_KEY"),
-    baseURL: requiredEnv("ANTHROPIC_BASE_URL"),
-    timeout: 600_000,
-  });
-  const response = await miniMax.messages.create({
-    model: requiredEnv("ANTHROPIC_MODEL"),
-    max_tokens: 16_384,
-    temperature: 0.1,
+  // Same provider routing as the Agent: DeepSeek on Cloud; self-host follows its configured key.
+  const { model, identity } = createMastraModel(DEFAULT_AGENT_V2_MODEL, env);
+  const result = await generateText({
+    model,
     system: "You are a deterministic extraction engine. Use only supplied IDs and call the tool.",
-    tools: [
-      {
-        name: EXTRACTION_TOOL_NAME,
+    prompt: extractionPrompt(extractionInput, locale),
+    tools: {
+      [EXTRACTION_TOOL_NAME]: tool({
         description: "Submit the grounded Brand Kit fields selected from OCR evidence.",
-        input_schema: extractionToolInputSchema,
-      },
-    ],
-    tool_choice: { type: "tool", name: EXTRACTION_TOOL_NAME },
-    messages: [{ role: "user", content: extractionPrompt(extractionInput, locale) }],
+        inputSchema: jsonSchema(extractionToolInputSchema),
+      }),
+    },
+    toolChoice: { type: "tool", toolName: EXTRACTION_TOOL_NAME },
+    ...deepSeekStep(identity, EXTRACTION_TOOL_NAME),
+    maxOutputTokens: 16_384,
+    temperature: 0.1,
+    maxRetries: 0,
+    abortSignal: AbortSignal.timeout(600_000),
   });
-  const toolUse = response.content.find(
-    (block): block is Anthropic.ToolUseBlock =>
-      block.type === "tool_use" && block.name === EXTRACTION_TOOL_NAME,
-  );
-  if (!toolUse) {
+  const toolCall = result.toolCalls.find((call) => call.toolName === EXTRACTION_TOOL_NAME);
+  if (!toolCall) {
     throw new Error(
-      `MiniMax returned no extraction tool call (stop_reason=${response.stop_reason}, output_tokens=${response.usage.output_tokens})`,
+      `Brand extraction returned no tool call (finish_reason=${result.finishReason}, output_tokens=${result.usage.outputTokens})`,
     );
   }
-  return parseBrandKitSelection(toolUse.input, extractionInput, locale);
+  return parseBrandKitSelection(toolCall.input, extractionInput, locale);
 }
 
 export async function parseBrandManualBytes(

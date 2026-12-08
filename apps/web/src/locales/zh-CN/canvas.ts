@@ -615,11 +615,8 @@ export const canvas = {
     bulletList: "无序列表",
     orderedList: "有序列表",
     divider: "分隔线",
-    polishing: "润色中...",
-    polishExpand: "润色扩写",
     generating: "生成中...",
     generateAssets: "生成素材",
-    generateStoryboard: "生成分镜表",
   },
   contextMenu: {
     export: "导出",

@@ -59,7 +59,6 @@ import { loadRecentGenerationTaskContext } from "./generation-task-context";
 import { projectImageUploads } from "./image-edit-uploads";
 import { ImagePinError, prepareMessagePins } from "./image-pins";
 import {
-  AGENT_V2_MODELS,
   createMastraModel,
   type MastraModelConfig,
   resolveAgentRuntimeSelection,
@@ -100,14 +99,10 @@ const chatRequestSchema = z
     referenceImages: z.array(mediaReferenceSchema).max(MAX_AGENT_COMPOSER_REFERENCES).optional(),
     moodboardId: z.guid().optional(),
     agentEngine: z.enum(["legacy", "mastra"]).optional(),
-    agentV2Model: z.enum(AGENT_V2_MODELS).optional(),
     uiLocale: z.string().trim().min(2).max(35).optional(),
   })
   .refine((value) => Boolean(value.message?.trim() || value.content), {
     message: "Message or ordered content is required",
-  })
-  .refine((value) => !value.agentV2Model || value.agentEngine === "mastra", {
-    message: "agentV2Model requires the Mastra engine",
   });
 
 type ParsedChatRequest = z.infer<typeof chatRequestSchema>;
@@ -447,18 +442,8 @@ chatRoute.post("/", async (c) => {
       : {}),
   };
   if (runtimeSelection.engine === "mastra") {
-    let modelChoice = runtimeSelection.model;
-    const hasOpenAIProtocol = Boolean(
-      effectiveModelEnv.OPENAI_API_KEY?.trim() || effectiveModelEnv.DEEPSEEK_API_KEY?.trim(),
-    );
-    const hasAnthropic = Boolean(effectiveModelEnv.ANTHROPIC_API_KEY?.trim());
-    if (modelChoice === "deepseek-v4-flash-vision" && !hasOpenAIProtocol && hasAnthropic) {
-      modelChoice = "minimax-m3";
-    } else if (modelChoice === "minimax-m3" && !hasAnthropic && hasOpenAIProtocol) {
-      modelChoice = "deepseek-v4-flash-vision";
-    }
     try {
-      mastraModel = createMastraModel(modelChoice, effectiveModelEnv, {
+      mastraModel = createMastraModel(runtimeSelection.model, effectiveModelEnv, {
         requestId: c.var.requestId,
         fetchModel: designEvalModelFetch(session.user.id),
         resolveImageDataUrl: (url, signal) =>
@@ -468,9 +453,7 @@ chatRoute.post("/", async (c) => {
       chatLogger.warn({ err: error }, "Agent V2 model is not configured");
       return errors.serviceUnavailable(
         c,
-        modelChoice === "deepseek-v4-flash-vision"
-          ? "Agent LLM is not configured: set OPENAI_API_KEY, DEEPSEEK_API_KEY, or ANTHROPIC_API_KEY"
-          : "Selected Agent V2 model is not configured",
+        "Agent LLM is not configured: set OPENAI_API_KEY, DEEPSEEK_API_KEY, or ANTHROPIC_API_KEY",
       );
     }
   } else {
