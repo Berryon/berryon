@@ -109,6 +109,8 @@ export function recordRejectedToolInputs(
 export interface IterationSnapshot extends IterationCompleteContext {
   durationMs: number;
   startedAt?: number;
+  /** Wall-clock time the model call finished, in epoch ms. Prices the step. */
+  completedAt?: number;
 }
 
 const CONTENT_STREAM_CHUNK_TYPES = new Set([
@@ -227,7 +229,7 @@ export async function buildTurnResult(input: {
       name: tool.name,
       input: tool.args,
     })),
-    usage: normalizeUsage(input.step?.usage),
+    usage: withCallTime(normalizeUsage(input.step?.usage), input.iteration.completedAt),
     requestHash: hashRequest(input.step?.request?.body),
     timing: {
       firstChunkMs: input.firstChunkMs,
@@ -518,6 +520,12 @@ async function parseStepText(text: string): Promise<AgentTextStreamResult> {
   const parser = new AgentTextStreamParser({ writeSSE: () => Promise.resolve() });
   if (text) await parser.push(text);
   return parser.finish();
+}
+
+function withCallTime(usage: AgentModelUsage | null, completedAt: number | undefined) {
+  return usage && completedAt !== undefined
+    ? { ...usage, calledAt: new Date(completedAt).toISOString() }
+    : usage;
 }
 
 export function normalizeUsage(usage: StepUsageSource | undefined): AgentModelUsage | null {

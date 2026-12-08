@@ -10,6 +10,7 @@ import { agentSteps, generationTasks } from "../../db/schema";
 import { env } from "../../env";
 import { resolveAgentImageDataUrl } from "../../lib/agent-image-resolver";
 import { designEvalModelFetch } from "../../lib/agent-model/design-eval-limits";
+import { settleAgentRunChargeSafely } from "../../lib/agent-run-billing";
 import { appLogger } from "../../lib/logger";
 import { getDefaultAIService } from "../../middleware/services";
 import { createAgentQuestionLifecycle, questionClearance } from "./agent-question-context";
@@ -240,6 +241,8 @@ export async function continueAgentQuestion(
         },
       },
     });
+    // A run that asks another question stays unbilled until it ends.
+    await settleAgentRunChargeSafely(scope.runId);
   });
 }
 

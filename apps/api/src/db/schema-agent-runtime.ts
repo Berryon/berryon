@@ -13,6 +13,7 @@ import type {
 } from "@repo/shared";
 import { relations, sql } from "drizzle-orm";
 import {
+  bigint,
   bigserial,
   boolean,
   check,
@@ -62,6 +63,9 @@ export const agentRuns = pgTable(
     requestSnapshot: jsonb("request_snapshot").$type<
       Record<string, unknown> | { r2Key: string; size: number } | null
     >(),
+    // Null for runs from before Agent billing; see lib/agent-run-billing.ts.
+    billingStatus: text("billing_status").$type<AgentRunBillingStatus>().default("pending"),
+    chargedMicroUsd: bigint("charged_micro_usd", { mode: "number" }),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
@@ -83,8 +87,49 @@ export const agentRuns = pgTable(
       table.projectId,
       table.clientSubmissionId,
     ),
+    index("agent_runs_billing_pending_idx")
+      .on(table.updatedAt)
+      .where(sql`${table.billingStatus} = 'pending'`),
   ],
 );
+
+export type AgentRunBillingStatus = "pending" | "charged" | "exempt";
+
+/**
+ * Billable supplier usage of an Agent run outside its main model steps
+ * (`agent_steps`): auxiliary model calls and standalone web tool requests.
+ */
+export const agentRunUsage = pgTable(
+  "agent_run_usage",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    runId: uuid("run_id")
+      .notNull()
+      .references(() => agentRuns.id, { onDelete: "cascade" }),
+    source: text("source").$type<AgentRunUsageSource>().notNull(),
+    provider: text("provider"),
+    model: text("model"),
+    usage: jsonb("usage").$type<Record<string, unknown> | null>(),
+    requests: integer("requests").notNull().default(0),
+    settledAt: timestamp("settled_at", { mode: "date", withTimezone: true }),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("agent_run_usage_run_idx").on(table.runId),
+    index("agent_run_usage_unsettled_idx")
+      .on(table.createdAt)
+      .where(sql`${table.settledAt} IS NULL`),
+  ],
+);
+
+export type AgentRunUsageSource =
+  | "output_review"
+  | "copy_verifier"
+  | "image_output_count"
+  | "project_memory"
+  | "deliverable_turn"
+  | "web_search"
+  | "web_fetch";
 
 export const agentRunQuestions = pgTable(
   "agent_run_questions",

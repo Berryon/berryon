@@ -3,6 +3,7 @@ import {
   bindBrandKitSchema,
   createBrandKitSchema,
   deleteBrandKitSchema,
+  ERROR_CODES,
   getBrandBriefSchema,
   getBrandKitSchema,
   listBrandKitsSchema,
@@ -13,6 +14,7 @@ import {
 } from "@repo/shared";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { chargeBrandManualExtraction, isAgentRunBalanceBlocked } from "../lib/agent-run-billing";
 import {
   BrandKitNotFoundError,
   bindBrandKit,
@@ -183,13 +185,34 @@ const brandBriefsRoute = new Hono()
       }
 
       if (!(file instanceof File)) return errors.badRequest(c, "PDF file is required");
+      if (await isAgentRunBalanceBlocked(session.user.id)) {
+        return err(c, 402, "Insufficient balance", ERROR_CODES.INSUFFICIENT_BALANCE);
+      }
       if (file.size > MAX_BRAND_MANUAL_BYTES) {
         return errors.badRequest(c, "PDF exceeds the 50 MiB limit");
       }
 
       try {
         // ponytail: synchronous for the private-beta smoke; move to a durable job before public use.
-        return ok(c, await parseBrandManualBytes(new Uint8Array(await file.arrayBuffer()), locale));
+        // The extraction model call is billed as soon as it returns, even if parsing then fails.
+        // PaddleOCR is not billed: it has no authoritative public list price.
+        const result = await parseBrandManualBytes(
+          new Uint8Array(await file.arrayBuffer()),
+          locale,
+          async (identity, usage) => {
+            try {
+              await chargeBrandManualExtraction({
+                userId: session.user.id,
+                identity,
+                usage,
+                projectId,
+              });
+            } catch (chargeError) {
+              console.error("[Brand Kit] Could not charge the extraction", chargeError);
+            }
+          },
+        );
+        return ok(c, result);
       } catch (parseError) {
         if (parseError instanceof Error && parseError.message === "Input is not a PDF") {
           return errors.badRequest(c, parseError.message);

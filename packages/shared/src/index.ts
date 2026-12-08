@@ -1,6 +1,7 @@
 // Common schemas and types
 
 // Billing config (micro-USD)
+export * from "./config/agent-pricing";
 export * from "./config/billing";
 export * from "./config/brand-fonts";
 // Generation timeout windows (shared by API worker and web cancel UI)

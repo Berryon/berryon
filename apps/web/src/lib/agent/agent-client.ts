@@ -11,7 +11,7 @@ import type {
   AgentMessageSegment,
   AgentRunState,
 } from "@repo/shared";
-import { isAgentEffectSkillId, isOfficialSkillId } from "@repo/shared";
+import { isAgentEffectSkillId, isOfficialSkillId, isPaywallError } from "@repo/shared";
 import type { Editor } from "tldraw";
 import { ensureGenerationTurnstileClearance } from "@/components/auth/turnstile-widget";
 import { trimComposerContent } from "@/components/canvas/chat-composer-document";
@@ -19,9 +19,11 @@ import { env } from "@/env";
 import { i18n } from "@/i18n";
 import { getCurrentUserId } from "@/lib/auth-client";
 import { ensureAppGenerationClearance } from "@/lib/generation-command-headers";
+import { trackPaywallShown } from "@/lib/product-analytics";
 import { queryClient } from "@/lib/query-client";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
+import { openRechargeDialog } from "@/stores/use-recharge-store";
 import { executeAction } from "./action-executor";
 import { postCanvasActionAck } from "./agent-action-ack";
 import { type AgentStreamRequest, processSSEEvent } from "./agent-sse-events";
@@ -53,6 +55,16 @@ export interface AgentSendResult {
   accepted: boolean;
   status: AgentRunState["status"] | "interrupted" | null;
   runId?: string;
+}
+
+class AgentRequestError extends Error {
+  constructor(
+    message: string,
+    readonly code: string | undefined,
+  ) {
+    super(message);
+    this.name = "AgentRequestError";
+  }
 }
 
 class AgentGenerationClearanceError extends Error {
@@ -186,16 +198,23 @@ export async function sendAgentMessageDetailed({
     if (!response.ok) {
       const errorText = await response.text();
       let errorMessage = `HTTP ${response.status}`;
+      let errorCode: string | undefined;
       try {
         const errorJson = JSON.parse(errorText);
         errorMessage = errorJson.error?.message || errorMessage;
-        if (homeSubmission?.quoteToken && errorJson.error?.code === "QUOTE_CHANGED") {
+        errorCode = errorJson.error?.code;
+        if (homeSubmission?.quoteToken && errorCode === "QUOTE_CHANGED") {
           errorMessage = i18n.t("projects:home.catalog.requoteHome");
         }
       } catch {
         // Use default error message
       }
-      throw new Error(errorMessage);
+      if (isPaywallError(errorCode)) {
+        trackPaywallShown("insufficient_balance", { error_code: errorCode });
+        openRechargeDialog("insufficient_balance");
+        errorMessage = i18n.t("canvas:chat.agentError.insufficientBalance");
+      }
+      throw new AgentRequestError(errorMessage, errorCode);
     }
 
     if (response.headers.get("Content-Type")?.includes("application/json")) {
@@ -288,7 +307,10 @@ export async function sendAgentMessageDetailed({
     store.addErrorToLastAssistant({
       type: "error",
       message: errorMessage,
-      code: "AGENT_REQUEST_FAILED",
+      code:
+        err instanceof AgentRequestError && isPaywallError(err.code)
+          ? err.code
+          : "AGENT_REQUEST_FAILED",
       retryable: true,
     });
     return result(responseStarted ? "interrupted" : "failed");

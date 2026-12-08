@@ -5,14 +5,18 @@ import {
   agentQuestionScopeSchema,
   agentRunStateSchema,
   agentRunStatusSchema,
+  isPaywallError,
 } from "@repo/shared";
 import type { Editor } from "tldraw";
 import { z } from "zod";
 import { env } from "@/env";
+import { i18n } from "@/i18n";
 import { getCurrentUserId } from "@/lib/auth-client";
 import { requestCanvasSaveAndWait } from "@/lib/canvas-events";
+import { trackPaywallShown } from "@/lib/product-analytics";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
+import { openRechargeDialog } from "@/stores/use-recharge-store";
 import { parseSSEStream } from "./agent-client";
 import type { AgentStreamRequest } from "./agent-sse-events";
 import { buildCanvasContext } from "./serialize-shapes";
@@ -83,6 +87,15 @@ async function postQuestion(
   });
   if (!response.ok) {
     const result = await response.json().catch(() => null);
+    const code: string | undefined = result?.error?.code;
+    if (isPaywallError(code)) {
+      trackPaywallShown("insufficient_balance", { error_code: code });
+      openRechargeDialog("insufficient_balance");
+      throw new AgentQuestionError(
+        response.status,
+        i18n.t("canvas:chat.agentError.insufficientBalance"),
+      );
+    }
     throw new AgentQuestionError(response.status, result?.error?.message);
   }
   return response;

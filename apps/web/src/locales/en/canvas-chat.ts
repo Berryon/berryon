@@ -260,7 +260,9 @@ export const chat = {
   agentError: {
     title: "Agent did not finish",
     retry: "Retry this turn",
+    insufficientBalance: "Agent conversations are paid from your balance. Add balance to continue.",
     kind: {
+      balance: "Balance needed",
       protocol: "Response protocol error",
       timeout: "Request timed out",
       reference: "Reference image unavailable",

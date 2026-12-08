@@ -281,6 +281,7 @@ function buildStepUsage(
       ? { reasoningTokens: modelUsage.reasoningTokens }
       : {}),
     ...(modelUsage?.serverToolUse ? { serverToolUse: modelUsage.serverToolUse } : {}),
+    ...(modelUsage?.calledAt ? { calledAt: modelUsage.calledAt } : {}),
     ...(contextBudget
       ? {
           estimatedContextTokens: contextBudget.estimatedInputTokens,

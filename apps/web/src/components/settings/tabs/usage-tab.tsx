@@ -30,6 +30,28 @@ const BALANCE_ENTRY_TYPES = new Set([
   "subscription_expire",
 ]);
 
+function countOf(value: unknown) {
+  return Array.isArray(value) ? value.length : 0;
+}
+
+function numberOf(value: unknown) {
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
+/** "4 model calls · 1 web request" from an Agent run's ledger breakdown. */
+function describeAgentRun(
+  metadata: Record<string, unknown>,
+  t: (key: string, options?: Record<string, unknown>) => string,
+) {
+  const web = (metadata.webRequests ?? {}) as Record<string, unknown>;
+  const modelCalls = countOf(metadata.steps) + countOf(metadata.modelCalls);
+  const webRequests = numberOf(web.search) + numberOf(web.fetch);
+  const parts = [t("usage.agentRunDetails.modelCalls", { count: modelCalls })];
+  if (webRequests > 0) parts.push(t("usage.agentRunDetails.webRequests", { count: webRequests }));
+  if (metadata.followUp === true) parts.push(t("usage.agentRunDetails.followUp"));
+  return parts.join(" · ");
+}
+
 const PAGE_SIZE = 15;
 const SKELETON_KEYS = ["s1", "s2", "s3", "s4", "s5"];
 
@@ -122,7 +144,9 @@ export function UsageTab() {
                 const refundReason =
                   typeof metadata?.refundReason === "string" ? metadata.refundReason : null;
                 let detail: string | null = null;
-                if (isLegacy) {
+                if (record.type === "agent_run" && metadata) {
+                  detail = describeAgentRun(metadata, t);
+                } else if (isLegacy) {
                   detail = t("usage.legacyCredits");
                 } else if (record.type === "decompose") {
                   detail = t("usage.decomposeDetails.reserved");

@@ -9,6 +9,8 @@ import {
   DEFAULT_AGENT_V2_MODEL,
   deepSeekStep,
 } from "./agent-model/mastra-model";
+import type { AgentModelIdentity, AgentModelUsage } from "./agent-model/types";
+import { readGenerateTextUsage } from "./agent-model/usage";
 import {
   type BrandKitParseResult,
   createRecognizedPage,
@@ -159,9 +161,16 @@ export async function recognizeBrandManual(pdfPath: string): Promise<RecognizedP
   );
 }
 
+/** Receives the extraction model call's usage so the caller can bill it. */
+export type BrandManualUsageListener = (
+  identity: AgentModelIdentity,
+  usage: AgentModelUsage | null,
+) => Promise<void>;
+
 export async function extractBrandKitFromPages(
   pages: RecognizedPage[],
   locale: OutputLocale,
+  onModelUsage?: BrandManualUsageListener,
 ): Promise<BrandKitParseResult> {
   const extractionInput = prepareExtractionInput(pages);
   const recognizedChars = extractionInput.evidenceBlocks.reduce(
@@ -190,6 +199,7 @@ export async function extractBrandKitFromPages(
     maxRetries: 0,
     abortSignal: AbortSignal.timeout(600_000),
   });
+  await onModelUsage?.(identity, readGenerateTextUsage(result.usage));
   const toolCall = result.toolCalls.find((call) => call.toolName === EXTRACTION_TOOL_NAME);
   if (!toolCall) {
     throw new Error(
@@ -202,13 +212,18 @@ export async function extractBrandKitFromPages(
 export async function parseBrandManualBytes(
   bytes: Uint8Array,
   locale: OutputLocale,
+  onModelUsage?: BrandManualUsageListener,
 ): Promise<BrandKitParseResult> {
   assertBrandManualPdf(bytes);
   const tempDir = await mkdtemp(join(tmpdir(), "berryon-brand-manual-"));
   const pdfPath = join(tempDir, "manual.pdf");
   try {
     await writeFile(pdfPath, bytes, { mode: 0o600 });
-    return await extractBrandKitFromPages(await recognizeBrandManual(pdfPath), locale);
+    return await extractBrandKitFromPages(
+      await recognizeBrandManual(pdfPath),
+      locale,
+      onModelUsage,
+    );
   } finally {
     await rm(tempDir, { recursive: true, force: true });
   }

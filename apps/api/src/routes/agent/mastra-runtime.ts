@@ -7,6 +7,7 @@ import {
   type AgentSubscriptionRequired,
   agentRunDoneSchema,
 } from "@repo/shared";
+import { AgentRunUsageMeter } from "../../lib/agent-model/usage-meter";
 import { appLogger } from "../../lib/logger";
 import { createTurnLog, type TurnLog, writeSessionLog } from "./agent-logger";
 import { failAgentRun, finalizeAgentRun } from "./agent-run-persistence";
@@ -146,6 +147,7 @@ export async function runMastraAgentRuntime({
   };
   const batch = { questionStep: questionState?.questionStep ?? false };
   let suspendedCallId: string | undefined;
+  const usageMeter = new AgentRunUsageMeter(runId);
   const allMessageTexts: string[] = [];
   const toolRecords: ToolRecord[] = [];
   const iterations: IterationSnapshot[] = [];
@@ -348,7 +350,10 @@ export async function runMastraAgentRuntime({
       ...(resume && resume.question.kind !== "image" ? [resume.answer].flat() : []),
       ...(copySources ?? [userMessage]),
     ],
-    verifyCopy: verifyCopyWithModel({ model, identity }, abort.signal),
+    verifyCopy: verifyCopyWithModel(
+      usageMeter.model({ model, identity }, "copy_verifier"),
+      abort.signal,
+    ),
     selectedSkill: request.selectedSkill,
     toolResultTexts: [],
     abortSignal: abort.signal,
@@ -460,7 +465,10 @@ export async function runMastraAgentRuntime({
       request.deliverableLedger && progressInstructions(request.deliverableLedger);
     const documentReceipts = new DocumentReviewReceipts();
     emitCtx.documentReceipts = documentReceipts;
-    emitCtx.reviewOutput = reviewWithModel({ model, identity }, abort.signal);
+    emitCtx.reviewOutput = reviewWithModel(
+      usageMeter.model({ model, identity }, "output_review"),
+      abort.signal,
+    );
     const toolHistory = new ReviewToolHistory();
     for (const segment of assistantSegments) {
       if (segment.type === "action") toolHistory.record(segment.action.type);
@@ -524,7 +532,11 @@ export async function runMastraAgentRuntime({
         ),
       readCounts: async (message) => {
         try {
-          return await readImageOutputCounts({ model, identity }, message, abort.signal);
+          return await readImageOutputCounts(
+            usageMeter.model({ model, identity }, "image_output_count"),
+            message,
+            abort.signal,
+          );
         } catch {
           abort.signal.throwIfAborted();
           runtimeLogger.warn(logCtx, "Image count review unavailable");
@@ -681,6 +693,7 @@ export async function runMastraAgentRuntime({
           ...iteration,
           startedAt: stepStartedAt,
           durationMs: now - stepStartedAt,
+          completedAt: Date.now(),
         });
         previousIterationAt = now;
         const iterationCallIds = new Set(iteration.toolCalls.map((call) => call.id));

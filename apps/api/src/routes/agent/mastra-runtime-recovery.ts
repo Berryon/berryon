@@ -108,6 +108,7 @@ export async function recoverMastraRuntimeOutput(input: {
             ...iteration,
             startedAt: previousIterationAt,
             durationMs: now - previousIterationAt,
+            completedAt: Date.now(),
           });
           previousIterationAt = now;
           if (input.stopAfterIteration()) return { continue: false };
@@ -192,6 +193,7 @@ export async function recoverMastraRuntimeOutput(input: {
         ...iteration,
         startedAt: previousIterationAt,
         durationMs: now - previousIterationAt,
+        completedAt: Date.now(),
       });
       previousIterationAt = now;
     },

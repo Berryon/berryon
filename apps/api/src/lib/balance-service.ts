@@ -340,6 +340,38 @@ export function spendBalanceDirect(
   });
 }
 
+/**
+ * Debits the balance for usage that already happened, such as an Agent run's
+ * supplier tokens. The supplier has charged us either way, so this never
+ * refuses: the balance may go negative and blocks the next run instead.
+ * Callers own idempotency.
+ */
+export function chargeUsageAllowingNegative(
+  params: {
+    userId: string;
+    amountMicroUsd: number;
+    type: BalanceLedgerType;
+    metadata?: Record<string, unknown>;
+  },
+  tx?: BalanceExecutor,
+): Promise<BalanceResult> {
+  return inTransaction(tx, async (executor) => {
+    assertWholeMicroUsd(params.amountMicroUsd, "amountMicroUsd");
+    const balanceBeforeMicroUsd = await getLockedBalanceMicroUsd(executor, params.userId);
+    const balanceAfterMicroUsd = balanceBeforeMicroUsd - params.amountMicroUsd;
+    await setBalance(executor, params.userId, balanceAfterMicroUsd);
+    await writeLedgerEntry(executor, {
+      userId: params.userId,
+      type: params.type,
+      amountMicroUsd: -params.amountMicroUsd,
+      balanceBeforeMicroUsd,
+      balanceAfterMicroUsd,
+      metadata: params.metadata,
+    });
+    return { balanceBeforeMicroUsd, balanceAfterMicroUsd };
+  });
+}
+
 export async function getBalanceMicroUsd(userId: string): Promise<number> {
   const [row] = await db
     .select({ balanceMicroUsd: user.balanceMicroUsd })

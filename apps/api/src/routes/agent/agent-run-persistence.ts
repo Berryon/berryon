@@ -9,6 +9,7 @@ import {
   agentRuns,
 } from "../../db/schema";
 import { admitAgentTurn, lockAgentChatQuota } from "../../lib/agent-chat-rate-limit";
+import { initialAgentRunBillingStatus } from "../../lib/agent-run-billing";
 import { publishRealtimeEvent } from "../../lib/realtime-bus";
 import { supersedeProjectPendingQuestionsTx } from "./agent-question-persistence";
 import { deleteMastraQuestionCheckpoint } from "./mastra-question-storage";
@@ -205,6 +206,7 @@ export async function startAgentRun(input: StartAgentRunInput) {
         clientSubmissionId: input.clientSubmissionId,
         model: input.model,
         requestId: input.requestId,
+        billingStatus: initialAgentRunBillingStatus(),
         ...(input.requestSnapshot ? { requestSnapshot: input.requestSnapshot } : {}),
       })
       .returning({ id: agentRuns.id });

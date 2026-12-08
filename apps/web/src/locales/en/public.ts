@@ -49,7 +49,7 @@ export const publicMessages = {
       standardImage: "Nano Banana 2 · 1K image",
       premiumImage: "Nano Banana Pro · 2K image",
       video: "Seedance 2.0 · 5s 720p video",
-      note: "The exact price is shown before you generate.",
+      note: "The exact price is shown before you generate. Agent conversations are charged at DeepSeek's per-token list price when each turn ends.",
     },
     final: {
       title: "Start with {{amount}} free",
