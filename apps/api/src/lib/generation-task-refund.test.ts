@@ -9,13 +9,11 @@ import { randomUUID } from "node:crypto";
 import { asc, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "../db";
-import { creditRecords, generationTasks, user } from "../db/schema";
+import { balanceLedger, generationTasks, user } from "../db/schema";
 import { createMockServices } from "../test/mocks";
 import { createTestProject, createTestUser } from "../test/setup";
 import { finalizeGenerationTaskFailure } from "./generation-task-finalization";
 import { submitGenerationTask } from "./generation-task-service";
-
-const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
 
 describe("generation task refund lifecycle", () => {
   async function expectFailedTaskRefunds(input: {
@@ -23,11 +21,11 @@ describe("generation task refund lifecycle", () => {
     accountId: string;
     projectId: string;
     providerModel: string;
-    reservedCredits?: number;
+    reservedMicroUsd: number;
     refundType?: "generation_refund" | "decompose_refund";
   }) {
     const db = getDb();
-    const reservedCredits = input.reservedCredits ?? 2;
+    const { reservedMicroUsd } = input;
 
     await db
       .update(generationTasks)
@@ -57,22 +55,25 @@ describe("generation task refund lifecycle", () => {
     );
 
     const [storedUser] = await db.select().from(user).where(eq(user.id, input.accountId));
-    expect(storedUser.credits).toBe(1000);
+    expect(storedUser.balanceMicroUsd).toBe(10_000_000);
 
     const [storedTask] = await db
       .select()
       .from(generationTasks)
       .where(eq(generationTasks.id, input.taskId));
-    expect(storedTask.creditsReservationStatus).toBe("refunded");
-    expect(storedTask.creditsFromPermanent).toBe(reservedCredits);
+    expect(storedTask.reservationStatus).toBe("refunded");
+    expect(storedTask.chargedMicroUsd).toBe(0);
 
     const records = await db
       .select()
-      .from(creditRecords)
-      .where(eq(creditRecords.userId, input.accountId))
-      .orderBy(asc(creditRecords.createdAt));
+      .from(balanceLedger)
+      .where(eq(balanceLedger.userId, input.accountId))
+      .orderBy(asc(balanceLedger.createdAt));
     expect(records).toHaveLength(2);
-    expect(records.map((record) => record.amount)).toEqual([-reservedCredits, reservedCredits]);
+    expect(records.map((record) => record.amountMicroUsd)).toEqual([
+      -reservedMicroUsd,
+      reservedMicroUsd,
+    ]);
     expect(records[1]?.type).toBe(input.refundType ?? "generation_refund");
     expect(records[1]?.metadata).toMatchObject({
       projectId: input.projectId,
@@ -80,8 +81,8 @@ describe("generation task refund lifecycle", () => {
     });
   }
 
-  it("refunds reserved credits after fal image generation failure", async () => {
-    const account = await createTestUser({ credits: 1000, dailyGrantedAt: TODAY_LOCAL });
+  it("refunds the reservation after fal image generation failure", async () => {
+    const account = await createTestUser({ balanceMicroUsd: 10_000_000 });
     const project = await createTestProject(account.id);
     const { aiService } = createMockServices();
     const taskId = randomUUID();
@@ -104,18 +105,19 @@ describe("generation task refund lifecycle", () => {
       { taskId },
     );
 
-    expect(task.creditsReserved).toBe(2);
+    expect(task.reservedMicroUsd).toBe(15_000);
 
     await expectFailedTaskRefunds({
       taskId,
       accountId: account.id,
       projectId: project.id,
       providerModel: "nano-banana-2",
+      reservedMicroUsd: 15_000,
     });
   });
 
-  it("refunds reserved credits after layer decomposition failure", async () => {
-    const account = await createTestUser({ credits: 1000, dailyGrantedAt: TODAY_LOCAL });
+  it("refunds the full Layerize reservation after decomposition failure and charges retries normally", async () => {
+    const account = await createTestUser({ balanceMicroUsd: 10_000_000 });
     const project = await createTestProject(account.id);
     const { aiService } = createMockServices();
     const taskId = randomUUID();
@@ -134,7 +136,8 @@ describe("generation task refund lifecycle", () => {
       { taskId },
     );
 
-    expect(task.creditsReserved).toBe(0);
+    // No complimentary first run: Layerize reserves the 17-layer list price.
+    expect(task.reservedMicroUsd).toBe(573_750);
 
     const db = getDb();
     await db
@@ -168,13 +171,20 @@ describe("generation task refund lifecycle", () => {
       .select()
       .from(generationTasks)
       .where(eq(generationTasks.id, taskId));
-    expect(storedTask.creditsReservationStatus).toBe("refunded");
+    expect(storedTask.reservationStatus).toBe("refunded");
 
     const records = await db
       .select()
-      .from(creditRecords)
-      .where(eq(creditRecords.userId, account.id));
-    expect(records).toHaveLength(0);
+      .from(balanceLedger)
+      .where(eq(balanceLedger.userId, account.id));
+    expect(records.map((record) => [record.type, record.amountMicroUsd])).toEqual(
+      expect.arrayContaining([
+        ["decompose", -573_750],
+        ["decompose_refund", 573_750],
+      ]),
+    );
+    const [refundedUser] = await db.select().from(user).where(eq(user.id, account.id));
+    expect(refundedUser.balanceMicroUsd).toBe(10_000_000);
 
     const retry = await submitGenerationTask({
       type: "image_decompose",
@@ -186,6 +196,6 @@ describe("generation task refund lifecycle", () => {
         imageUrl: "https://img.berryon.ai/projects/p/images/orig.png",
       },
     });
-    expect(retry.creditsReserved).toBe(0);
+    expect(retry.reservedMicroUsd).toBe(573_750);
   });
 });

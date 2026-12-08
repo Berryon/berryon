@@ -8,7 +8,7 @@ import {
 import { getSessionOrMock } from "../../lib/mock-session";
 import { publishRealtimeEvent } from "../../lib/realtime-bus";
 import { err, errors, ok } from "../../lib/response";
-import { withTaskCreditReceipts } from "../../lib/task-credit-receipt";
+import { withTaskChargeReceipts } from "../../lib/task-charge-receipt";
 
 const retryRoute = new Hono().post(
   "/",
@@ -45,7 +45,7 @@ const retryRoute = new Hono().post(
         }
       }
 
-      return ok(c, { tasks: await withTaskCreditReceipts(session.user.id, tasks) }, 201);
+      return ok(c, { tasks: withTaskChargeReceipts(tasks) }, 201);
     } catch (error) {
       if (error instanceof GenerationTaskSubmissionError) {
         return err(c, error.status, error.message, error.code, undefined, error.details);

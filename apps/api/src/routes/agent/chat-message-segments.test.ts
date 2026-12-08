@@ -63,7 +63,7 @@ describe("Agent chat message segments", () => {
   let testProject: { id: string };
 
   beforeEach(async () => {
-    const testUser = await createTestUser({ id: "test-user-id", credits: 1000 });
+    const testUser = await createTestUser({ id: "test-user-id", balanceMicroUsd: 10_000_000 });
     await grantGenerationClearance({ userId: "test-user-id", sessionId: "test-session-id" });
     testProject = await createTestProject(testUser.id);
     mockMessagesStream.mockReset();

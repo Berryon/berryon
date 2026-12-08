@@ -24,7 +24,8 @@ const DOMAIN_ERROR_KEY_BY_CODE: Readonly<Record<string, GenerationErrorKey>> = {
   decompose_failed: "decomposeFailed",
   invalid_image_url: "invalidImageUrl",
   active_generation_limit_reached: "activeLimit",
-  insufficient_credits: "insufficientCredits",
+  insufficient_credits: "insufficientBalance",
+  insufficient_balance: "insufficientBalance",
   rate_limited: "rateLimited",
   service_unavailable: "serviceUnavailable",
   generation_output_moderation_unavailable: "serviceUnavailable",
@@ -46,7 +47,8 @@ const NODE_FLOW_ERROR_SUBKEY_BY_CODE: Readonly<Record<string, NodeFlowErrorSubKe
   generation_output_moderation_unavailable: "serviceUnavailable",
   output_moderation_unavailable: "serviceUnavailable",
   generation_lane_admission_failed: "serviceUnavailable",
-  insufficient_credits: "insufficientCredits",
+  insufficient_credits: "insufficientBalance",
+  insufficient_balance: "insufficientBalance",
   active_generation_limit_reached: "activeLimit",
 };
 

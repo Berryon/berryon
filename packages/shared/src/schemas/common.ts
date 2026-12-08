@@ -80,8 +80,8 @@ export const ERROR_CODES = {
   INSUFFICIENT_STORAGE: "INSUFFICIENT_STORAGE",
   UPLOAD_SIZE_MISMATCH: "UPLOAD_SIZE_MISMATCH",
 
-  // Payment/Credits errors (paywall errors - special handling in frontend)
-  INSUFFICIENT_CREDITS: "INSUFFICIENT_CREDITS",
+  // Payment errors (paywall errors - special handling in frontend)
+  INSUFFICIENT_BALANCE: "INSUFFICIENT_BALANCE",
   PAYMENT_REQUIRED: "PAYMENT_REQUIRED",
   SUBSCRIPTION_REQUIRED: "SUBSCRIPTION_REQUIRED",
   LIMIT_REACHED: "LIMIT_REACHED",
@@ -112,10 +112,10 @@ export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
 
 /**
  * Error codes that should trigger paywall modal instead of toast
- * These errors indicate the user needs to purchase credits or upgrade
+ * These errors indicate the user needs to add balance
  */
 export const PAYWALL_ERROR_CODES: ErrorCode[] = [
-  ERROR_CODES.INSUFFICIENT_CREDITS,
+  ERROR_CODES.INSUFFICIENT_BALANCE,
   ERROR_CODES.PAYMENT_REQUIRED,
   ERROR_CODES.SUBSCRIPTION_REQUIRED,
   ERROR_CODES.LIMIT_REACHED,

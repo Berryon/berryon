@@ -7,11 +7,7 @@ import { mediaUploads } from "../../db/schema";
  */
 
 import type { ApiFailure, ApiSuccess, PresignUploadResponse } from "@repo/shared";
-import {
-  BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES,
-  MAX_UPLOAD_SIZE,
-  PRESIGN_RATE_LIMIT,
-} from "@repo/shared";
+import { BERRYON_ACCOUNT_LIMITS, MAX_UPLOAD_SIZE, PRESIGN_RATE_LIMIT } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -24,7 +20,7 @@ import { createMockServices, MockR2Service } from "../../test/mocks";
 import { createTestProject, createTestUser } from "../../test/setup";
 
 type PresignResponse = ApiSuccess<PresignUploadResponse> | ApiFailure;
-const FREE_WORKSPACE_LIMIT = BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.free;
+const FREE_WORKSPACE_LIMIT = BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes;
 
 // Mock the mock-session module to return test user
 vi.mock("../../lib/mock-session", () => ({
@@ -56,7 +52,7 @@ function createTestApp(mockR2?: MockR2Service) {
 }
 
 describe("Presigned Upload Routes", () => {
-  let testUser: { id: string; name: string; email: string; credits: number };
+  let testUser: { id: string; name: string; email: string; balanceMicroUsd: number };
   let testProject: { id: string; name: string; userId: string };
 
   beforeEach(async () => {

@@ -18,7 +18,7 @@ export type GenerationCutoverCounts = {
   missingResultAssets: number;
   duplicateResultAssets: number;
   duplicateProviderRequestIds: number;
-  duplicateCreditEffects: number;
+  duplicateChargeEffects: number;
   activePaymentNotifications: number;
   failedPaymentNotifications: number;
 };
@@ -71,7 +71,7 @@ const COMMON_ZERO_RULES: CountRule[] = [
   {
     field: "unsettledTerminalTasks",
     code: "UNSETTLED_TERMINAL_TASKS",
-    message: "Terminal generation tasks still hold reserved credits.",
+    message: "Terminal generation tasks still hold a balance reservation.",
   },
   {
     field: "submissionUnknownAttempts",
@@ -119,9 +119,9 @@ const COMMON_ZERO_RULES: CountRule[] = [
     message: "A provider request identity is attached to multiple attempts.",
   },
   {
-    field: "duplicateCreditEffects",
-    code: "DUPLICATE_CREDIT_EFFECTS",
-    message: "A generation task has duplicate charge or refund credit records.",
+    field: "duplicateChargeEffects",
+    code: "DUPLICATE_CHARGE_EFFECTS",
+    message: "A generation task has duplicate charge or refund ledger entries.",
   },
 ];
 

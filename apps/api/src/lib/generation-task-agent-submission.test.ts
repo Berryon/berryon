@@ -7,13 +7,10 @@ import { submitGenerationTask } from "./generation-task-service";
 
 it("queues Agent generation immediately and reserves credits", async () => {
   const db = getDb();
-  const today = new Date().toISOString().slice(0, 10);
   const account = await createTestUser({
-    credits: 450,
-    dailyGrantedAt: today,
+    balanceMicroUsd: 4_500_000,
     planTier: "pro",
     subscriptionStatus: "active",
-    subscriptionGrantedAt: `${today.slice(0, 7)}-01`,
   });
 
   const task = await submitGenerationTask({
@@ -40,7 +37,7 @@ it("queues Agent generation immediately and reserves credits", async () => {
   expect(storedTask).toMatchObject({
     source: "agent",
     status: "queued",
-    creditsReservationStatus: "reserved",
+    reservationStatus: "reserved",
   });
-  expect(storedTask?.creditsReserved).toBeGreaterThan(0);
+  expect(storedTask?.reservedMicroUsd).toBeGreaterThan(0);
 });

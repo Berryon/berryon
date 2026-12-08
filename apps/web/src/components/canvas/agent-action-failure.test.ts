@@ -4,16 +4,16 @@ import { ERROR_CODES } from "@repo/shared";
 import { getAgentActionFailureCta } from "./agent-action-failure";
 
 test("insufficient credits offers a recharge CTA instead of a dead retry", () => {
-  assert.deepEqual(getAgentActionFailureCta(ERROR_CODES.INSUFFICIENT_CREDITS), {
+  assert.deepEqual(getAgentActionFailureCta(ERROR_CODES.INSUFFICIENT_BALANCE), {
     kind: "recharge",
   });
   assert.deepEqual(getAgentActionFailureCta(ERROR_CODES.PAYMENT_REQUIRED), { kind: "recharge" });
 });
 
-test("limit and subscription failures offer an upgrade CTA", () => {
-  assert.deepEqual(getAgentActionFailureCta(ERROR_CODES.LIMIT_REACHED), { kind: "upgrade" });
+test("legacy limit and subscription failures offer no upgrade CTA", () => {
+  assert.deepEqual(getAgentActionFailureCta(ERROR_CODES.LIMIT_REACHED), { kind: "none" });
   assert.deepEqual(getAgentActionFailureCta(ERROR_CODES.SUBSCRIPTION_REQUIRED), {
-    kind: "upgrade",
+    kind: "none",
   });
 });
 

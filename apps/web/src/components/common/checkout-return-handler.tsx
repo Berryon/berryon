@@ -15,23 +15,16 @@ import {
 } from "@/lib/checkout-return";
 import { showCheckoutSuccessToast } from "@/lib/checkout-success-feedback";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
-import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 
 const USER_ME_QUERY_KEY = ["user", "me"] as const;
 const ORDERS_QUERY_KEY = ["orders"] as const;
 const CHECKOUT_REFRESH_DELAYS_MS = [0, 700, 1400, 2600, 4200] as const;
 
-interface UserMeCacheData {
-  plan?: {
-    effectiveTier?: string;
-  };
-}
-
 function wait(ms: number) {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
-async function refreshCheckoutQueries(queryClient: QueryClient, expectSubscription: boolean) {
+async function refreshCheckoutQueries(queryClient: QueryClient) {
   for (const delayMs of CHECKOUT_REFRESH_DELAYS_MS) {
     if (delayMs > 0) {
       await wait(delayMs);
@@ -40,13 +33,7 @@ async function refreshCheckoutQueries(queryClient: QueryClient, expectSubscripti
     await queryClient.invalidateQueries({ queryKey: USER_ME_QUERY_KEY });
     await queryClient.invalidateQueries({ queryKey: ORDERS_QUERY_KEY });
     await queryClient.refetchQueries({ queryKey: USER_ME_QUERY_KEY });
-
-    if (!expectSubscription) return;
-
-    const userData = queryClient.getQueryData<UserMeCacheData>(USER_ME_QUERY_KEY);
-    if (userData?.plan?.effectiveTier && userData.plan.effectiveTier !== "free") {
-      return;
-    }
+    return;
   }
 }
 
@@ -125,7 +112,7 @@ export function CheckoutReturnHandler() {
         const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         if (!prefersReducedMotion) runCheckoutConfettiFireworks(confetti);
         try {
-          await refreshCheckoutQueries(queryClient, returnState === "subscription_success");
+          await refreshCheckoutQueries(queryClient);
         } catch (error) {
           console.error("Failed to refresh confirmed checkout", error);
         }
@@ -134,7 +121,7 @@ export function CheckoutReturnHandler() {
       };
       void confirmPayment();
     } else if (returnState === "subscription_cancelled") {
-      openSubscriptionDialog();
+      // Legacy subscription checkouts can still return here; there is nothing to reopen.
       finishCheckoutReturn();
     } else {
       openRechargeDialog();

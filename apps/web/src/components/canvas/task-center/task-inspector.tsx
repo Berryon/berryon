@@ -9,6 +9,7 @@ import {
   WarningCircleIcon,
   XIcon,
 } from "@phosphor-icons/react";
+import { formatCostUsd } from "@repo/shared";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -469,11 +470,17 @@ export function TaskInspector({
             <dl className="mt-2 space-y-1.5">
               <DetailRow
                 label={t("rail.taskDetail.credits.reserved")}
-                value={task.creditsReserved}
+                value={formatCostUsd(task.reservedMicroUsd)}
               />
+              {task.chargedMicroUsd != null ? (
+                <DetailRow
+                  label={t("rail.taskDetail.credits.charged")}
+                  value={formatCostUsd(task.chargedMicroUsd)}
+                />
+              ) : null}
               <DetailRow
                 label={t("rail.taskDetail.credits.status")}
-                value={t(`rail.taskDetail.credits.state.${task.creditsReservationStatus}`)}
+                value={t(`rail.taskDetail.credits.state.${task.reservationStatus}`)}
               />
             </dl>
           </section>

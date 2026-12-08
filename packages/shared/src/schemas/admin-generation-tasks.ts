@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { PLAN_TIERS, SUBSCRIPTION_STATUSES } from "../config/plans";
 import {
-  generationTaskCreditsReservationStatusSchema,
+  generationTaskReservationStatusSchema,
   generationTaskResultSchema,
   generationTaskSourceSchema,
   generationTaskStatusSchema,
@@ -69,8 +69,9 @@ export const adminGenerationTaskSummarySchema = z.object({
   providerModel: z.string().min(1),
   providerTaskId: z.string().nullable(),
   providerRequestIds: z.array(z.string().min(1)),
-  creditsReserved: z.number().int().nonnegative(),
-  creditsReservationStatus: generationTaskCreditsReservationStatusSchema,
+  reservedMicroUsd: z.number().int().nonnegative(),
+  chargedMicroUsd: z.number().int().nonnegative().nullable(),
+  reservationStatus: generationTaskReservationStatusSchema,
   inputPreview: z.string().nullable(),
   results: z.array(generationTaskResultSchema),
   errorMessage: z.string().nullable(),
@@ -102,9 +103,6 @@ export const adminGenerationTaskListResponseSchema = z.object({
 export const adminGenerationTaskDetailSchema = z.object({
   task: adminGenerationTaskSummarySchema.extend({
     requestPayload: requiredUnknownSchema,
-    creditsFromDaily: z.number().int().nonnegative(),
-    creditsFromSubscription: z.number().int().nonnegative(),
-    creditsFromPermanent: z.number().int().nonnegative(),
     errorCode: z.string().nullable(),
     executionEngine: z.enum(["legacy_worker", "cloudflare_workflow"]),
     executionPhase: z.string().nullable(),

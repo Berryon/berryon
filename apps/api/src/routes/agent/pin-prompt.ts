@@ -65,7 +65,7 @@ function pinLine(pin: AgentMessagePin) {
 const PIN_RULES = [
   "Each pin's instruction applies only at its own point; never move one pin's instruction to another pin or another object.",
   "Markers exist only in the locator and close-up copies. The clean original is the artwork; never ask a generator to draw pins, numbers or rings unless the designer asks for a mark there.",
-  "Before any credit-spending tool, decide what object each pin is on from the close-up. If a pin sits between objects, on an edge, or on background or empty surface, and neither its instruction nor the message names the target, ask exactly one ask_user question with kind=text, so the designer can answer in their own words, that names the nearby candidates, including the empty surface, and wait. Do not guess.",
+  "Before any paid tool, decide what object each pin is on from the close-up. If a pin sits between objects, on an edge, or on background or empty surface, and neither its instruction nor the message names the target, ask exactly one ask_user question with kind=text, so the designer can answer in their own words, that names the nearby candidates, including the empty surface, and wait. Do not guess.",
   "For each requested edit, put that edit's pinned base first in referenceIds and set preserveReferenceId to its exact ID. Group changes on one base into the same edit. Use separate edits for separate pinned images when requested. Describe locations by position and object and keep other content unchanged unless the current message asks otherwise.",
 ].join("\n");
 

@@ -6,13 +6,13 @@ import adminSecurityEventsRoute from "./admin-security-events";
  */
 
 import { zValidator } from "@hono/zod-validator";
-import type { PlanTier, SubscriptionBillingInterval, SubscriptionStatus } from "@repo/shared";
+import { isWholeCentsUsd, usdToMicroUsd } from "@repo/shared";
 import { count, desc, eq, ilike, or } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../db";
 import { feedback, user } from "../db/schema";
-import { addPermanentCredits } from "../lib/credits-service";
+import { addBalance } from "../lib/balance-service";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
 import { isAdminEmail, requireAdmin } from "../middleware/admin";
@@ -34,10 +34,7 @@ export async function getUsers(
     id: string;
     name: string;
     email: string;
-    credits: number;
-    planTier: PlanTier;
-    subscriptionStatus: SubscriptionStatus;
-    subscriptionBillingInterval: SubscriptionBillingInterval | null;
+    balanceMicroUsd: number;
     banned: boolean | null;
     createdAt: Date;
   }[];
@@ -55,10 +52,7 @@ export async function getUsers(
         id: user.id,
         name: user.name,
         email: user.email,
-        credits: user.credits,
-        planTier: user.planTier,
-        subscriptionStatus: user.subscriptionStatus,
-        subscriptionBillingInterval: user.subscriptionBillingInterval,
+        balanceMicroUsd: user.balanceMicroUsd,
         banned: user.banned,
         createdAt: user.createdAt,
       })
@@ -74,9 +68,13 @@ export async function getUsers(
 }
 
 /**
- * Grant credits to a user (admin action).
+ * Add balance to a user (admin action). `amountMicroUsd` is micro-USD.
  */
-export async function grantCredits(userId: string, amount: number, reason: string): Promise<void> {
+export async function grantBalance(
+  userId: string,
+  amountMicroUsd: number,
+  reason: string,
+): Promise<void> {
   // Verify user exists
   const [existing] = await db.select({ id: user.id }).from(user).where(eq(user.id, userId));
 
@@ -84,7 +82,7 @@ export async function grantCredits(userId: string, amount: number, reason: strin
     throw new Error("User not found");
   }
 
-  await addPermanentCredits(userId, amount, "manual_grant", { reason });
+  await addBalance({ userId, amountMicroUsd, type: "manual_grant", metadata: { reason } });
 }
 
 /**
@@ -197,25 +195,29 @@ const adminRoute = new Hono()
   })
 
   /**
-   * POST /admin/credits/grant
-   * Grant credits to a user
+   * POST /admin/balance/grant
+   * Add balance to a user, in USD (whole cents, up to $1,000)
    */
   .post(
-    "/credits/grant",
+    "/balance/grant",
     requireAdmin,
     zValidator(
       "json",
       z.object({
         userId: z.string().min(1),
-        amount: z.number().int().positive(),
+        amountUsd: z
+          .number()
+          .positive()
+          .max(1000)
+          .refine(isWholeCentsUsd, "Amount must be whole cents"),
         reason: z.string().default("Admin grant"),
       }),
     ),
     async (c) => {
-      const { userId, amount, reason } = c.req.valid("json");
+      const { userId, amountUsd, reason } = c.req.valid("json");
 
       try {
-        await grantCredits(userId, amount, reason);
+        await grantBalance(userId, usdToMicroUsd(amountUsd), reason);
         return ok(c, { granted: true });
       } catch (error) {
         if (error instanceof Error && error.message === "User not found") {

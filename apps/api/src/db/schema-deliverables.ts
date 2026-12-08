@@ -6,6 +6,7 @@ import type {
 } from "@repo/shared";
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   foreignKey,
   index,
   integer,
@@ -32,7 +33,10 @@ export type ExpectedSlot = {
   role: string;
   index: number;
   dependsOn: string[];
-  credits: number;
+  /** Approved slot price in micro-USD. Missing on deliverables quoted before the USD switch. */
+  microUsd: number;
+  /** Legacy approved price in credits. */
+  credits?: number;
   state: "pending" | "running" | "ready" | "failed" | "paused";
   attempt: number;
   acceptedAssetId: string | null;
@@ -40,7 +44,8 @@ export type ExpectedSlot = {
 };
 export type ApprovedQuote = {
   remaining?: Omit<ApprovedQuote, "remaining">;
-  breakdown: { slotKey: string; credits: number }[];
+  breakdown: { slotKey: string; microUsd: number }[];
+  /** Total in micro-USD. */
   total: number;
   expiresAt: string;
   quoteToken: string;
@@ -87,7 +92,10 @@ export const deliverableAttempts = pgTable(
     fingerprint: text("fingerprint").notNull(),
     request: jsonb("request").$type<SlotRequest>().notNull(),
     lineage: jsonb("lineage").$type<Record<string, string>>().notNull(),
-    credits: integer("credits").notNull(),
+    // Legacy approved price in credits. New attempts write 0 and use microUsd.
+    credits: integer("credits").notNull().default(0),
+    /** Approved slot price in micro-USD. Null on attempts created before the USD switch. */
+    microUsd: bigint("micro_usd", { mode: "number" }),
     metadata: jsonb("metadata").$type<GenerationTaskMetadata>().notNull(),
     resultAssetId: uuid("result_asset_id").references(() => aiImages.id, { onDelete: "set null" }),
     failureReason: text("failure_reason"),

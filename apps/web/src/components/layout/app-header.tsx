@@ -8,12 +8,12 @@ import {
   LockKey,
   SignOut,
 } from "@phosphor-icons/react";
+import { formatBalanceUsd } from "@repo/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { LanguageSwitcher } from "@/components/common/language-switcher";
-import { PlanBadge } from "@/components/layout/plan-badge";
 import { useSettingsModal } from "@/components/settings/settings-context";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -33,7 +33,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatCount } from "@/i18n/format";
+import { env } from "@/env";
 import { clearAdminQueryCache } from "@/lib/admin-query-cache";
 import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
@@ -58,8 +58,7 @@ export function AppHeader({ onOpenFeedback }: AppHeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuTriggerRef = useRef<HTMLButtonElement>(null);
   const sidebarFocusHandoffRef = useRef(false);
-  const { t, i18n } = useTranslation(["common", "app", "public"]);
-  const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
+  const { t } = useTranslation(["common", "app", "public"]);
 
   const { data: userData } = useQuery({
     queryKey: ["user", "me"],
@@ -125,7 +124,9 @@ export function AppHeader({ onOpenFeedback }: AppHeaderProps) {
       .join("")
       .toUpperCase()
       .slice(0, 2) || "U";
-  const effectiveTier = userData?.plan?.effectiveTier ?? "free";
+  const billingEnabled = !env.VITE_SELF_HOST_MODE;
+  const balanceLabel =
+    userData?.balanceMicroUsd == null ? "..." : formatBalanceUsd(userData.balanceMicroUsd);
 
   return (
     <header className="sticky top-0 z-40 lg:hidden">
@@ -163,35 +164,24 @@ export function AppHeader({ onOpenFeedback }: AppHeaderProps) {
         <div className="flex-1" />
 
         <div className="flex items-center gap-2 sm:gap-2.5">
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  onClick={() => openRechargeDialog()}
-                  aria-label={t("app:sidebar.buyCredits")}
-                  className="hidden items-center gap-1.5 rounded-full bg-secondary/70 px-3 py-2 text-sm transition-colors hover:bg-accent sm:flex"
-                >
-                  <Lightning className="h-4 w-4 text-primary" />
-                  <span className="font-medium">
-                    {userData?.credits == null ? "..." : formatCount(userData.credits, language)}
-                  </span>
-                </button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <div>
-                  {t("app:header.subscriptionRemaining", {
-                    n: formatCount(userData?.subscriptionBalance ?? 0, language),
-                  })}
-                </div>
-                <div>
-                  {t("app:header.permanentRemaining", {
-                    n: formatCount(userData?.permanentBalance ?? 0, language),
-                  })}
-                </div>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          {billingEnabled ? (
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={() => openRechargeDialog()}
+                    aria-label={t("app:sidebar.addBalance")}
+                    className="hidden items-center gap-1.5 rounded-full bg-secondary/70 px-3 py-2 text-sm transition-colors hover:bg-accent sm:flex"
+                  >
+                    <Lightning className="h-4 w-4 text-primary" />
+                    <span className="font-medium tabular-nums">{balanceLabel}</span>
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>{t("app:header.balanceHint")}</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          ) : null}
 
           <LanguageSwitcher />
           <Button
@@ -223,36 +213,24 @@ export function AppHeader({ onOpenFeedback }: AppHeaderProps) {
                 <div className="flex flex-col space-y-1">
                   <div className="flex min-w-0 items-center gap-1.5">
                     <p className="truncate text-sm font-medium">{session?.user.name}</p>
-                    <PlanBadge tier={effectiveTier} className="shrink-0" />
                   </div>
                   <p className="text-xs text-muted-foreground">{session?.user.email}</p>
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
 
-              {/* Credits - Mobile */}
-              <div className="flex flex-col gap-0.5 px-2 py-1.5 sm:hidden">
-                <div className="flex items-center gap-2">
-                  <Lightning className="h-4 w-4 text-primary" />
-                  <span className="text-sm font-medium">
-                    {userData?.credits == null
-                      ? "..."
-                      : t("app:header.credits", {
-                          count: formatCount(userData.credits, language),
-                        })}
-                  </span>
-                </div>
-                <div className="pl-6 text-xs text-muted-foreground">
-                  {t("app:header.subscriptionRemaining", {
-                    n: formatCount(userData?.subscriptionBalance ?? 0, language),
-                  })}
-                  {" · "}
-                  {t("app:header.permanentRemaining", {
-                    n: formatCount(userData?.permanentBalance ?? 0, language),
-                  })}
-                </div>
-              </div>
-              <DropdownMenuSeparator className="sm:hidden" />
+              {/* Balance - Mobile */}
+              {billingEnabled ? (
+                <>
+                  <div className="flex items-center gap-2 px-2 py-1.5 sm:hidden">
+                    <Lightning className="h-4 w-4 text-primary" />
+                    <span className="text-sm font-medium tabular-nums">
+                      {t("app:header.balance", { amount: balanceLabel })}
+                    </span>
+                  </div>
+                  <DropdownMenuSeparator className="sm:hidden" />
+                </>
+              ) : null}
 
               <DropdownMenuItem onClick={() => openSettingsModal()}>
                 <GearSix className="mr-2 h-4 w-4" />

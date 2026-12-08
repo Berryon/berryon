@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getDb } from "../db";
 import { createTestUser } from "../test/setup";
-import { getAllFeedback, getUsers, grantCredits, updateFeedbackStatus } from "./admin";
+import { getAllFeedback, getUsers, grantBalance, updateFeedbackStatus } from "./admin";
 
 describe("admin", () => {
   describe("getUsers", () => {
@@ -37,13 +37,11 @@ describe("admin", () => {
       expect(result.users[0].name).toBe("Bob");
     });
 
-    it("should include exact plan, effective access, and ban state", async () => {
+    it("should include the balance and ban state", async () => {
       const testUser = await createTestUser({
         name: "Past Due Creator",
         email: "creator@test.com",
-        planTier: "creator",
-        subscriptionStatus: "past_due",
-        subscriptionBillingInterval: "annual",
+        balanceMicroUsd: 12_345_678,
       });
       const db = getDb();
       await db.execute(sql`
@@ -54,28 +52,34 @@ describe("admin", () => {
 
       const result = await getUsers(1, 10, "creator@test.com");
 
-      expect(result.users[0]).toMatchObject({
-        planTier: "creator",
-        subscriptionStatus: "past_due",
-        subscriptionBillingInterval: "annual",
-        banned: true,
-      });
+      expect(result.users[0]).toMatchObject({ balanceMicroUsd: 12_345_678, banned: true });
+      expect(result.users[0]).not.toHaveProperty("credits");
     });
   });
 
-  describe("grantCredits", () => {
-    it("should add credits to a user", async () => {
-      const testUser = await createTestUser({ credits: 100 });
+  describe("grantBalance", () => {
+    it("should add micro-USD to a user's balance with a manual grant ledger entry", async () => {
+      const testUser = await createTestUser({ balanceMicroUsd: 1_000_000 });
 
-      await grantCredits(testUser.id, 200, "Admin test grant");
+      await grantBalance(testUser.id, 2_000_000, "Admin test grant");
 
       const db = getDb();
-      const [updated] = await db.execute(sql`SELECT credits FROM "user" WHERE id = ${testUser.id}`);
-      expect((updated as { credits: number }).credits).toBe(300);
+      const [updated] = await db.execute(
+        sql`SELECT balance_micro_usd FROM "user" WHERE id = ${testUser.id}`,
+      );
+      expect(Number((updated as { balance_micro_usd: string }).balance_micro_usd)).toBe(3_000_000);
+      const [entry] = await db.execute(
+        sql`SELECT type, amount_micro_usd, metadata FROM balance_ledger WHERE user_id = ${testUser.id}`,
+      );
+      expect(entry).toMatchObject({
+        type: "manual_grant",
+        metadata: { reason: "Admin test grant" },
+      });
+      expect(Number((entry as { amount_micro_usd: string }).amount_micro_usd)).toBe(2_000_000);
     });
 
     it("should throw for non-existent user", async () => {
-      await expect(grantCredits("non-existent-id", 100, "test")).rejects.toThrow();
+      await expect(grantBalance("non-existent-id", 100, "test")).rejects.toThrow();
     });
   });
 

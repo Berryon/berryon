@@ -14,7 +14,7 @@ export const audio = {
   error: "配音生成失败，请重试。",
   previewTitle: "试听",
   clearVoice: "清除配音",
-  hint: "生成会调用外部 TTS 服务；不扣 credits，费用由平台承担。",
+  hint: "生成会调用外部 TTS 服务；不向你扣费，费用由平台承担。",
   noShots: "暂无视频镜头。",
   lockedHint: "画布已锁定。",
   libraryTitle: "音频素材库",
@@ -31,7 +31,7 @@ export const audio = {
 };
 
 export const audioNode = {
-  hint: "生成会调用外部 TTS 服务；不扣 credits，由平台承担费用。",
+  hint: "生成会调用外部 TTS 服务；不向你扣费，由平台承担费用。",
   title: "音频节点",
   empty: "暂无音频",
   generate: "生成音频",

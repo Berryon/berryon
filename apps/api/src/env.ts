@@ -53,13 +53,8 @@ const envSchema = z
     STRIPE_SECRET_KEY: z.string().optional(),
     STRIPE_WEBHOOK_SECRET: z.string().optional(),
     STRIPE_SUBSCRIPTION_WEBHOOK_SECRET: z.string().optional(),
-    // Stripe Price IDs per credit pack. Use Test-mode IDs in dev / staging
-    // and Live-mode IDs in production. When unset, checkout falls back to
-    // dynamic `price_data` (still works, but the order is not linked to a
-    // persistent Stripe Product on the dashboard).
-    STRIPE_PRICE_STARTER: z.string().optional(),
-    STRIPE_PRICE_PROFESSIONAL: z.string().optional(),
-    STRIPE_PRICE_ENTERPRISE: z.string().optional(),
+    // Price IDs of the remaining legacy subscriptions. Webhooks map them back
+    // to a plan; no new subscriptions are sold.
     STRIPE_SUBSCRIPTION_PRICE_STARTER_MONTHLY: z.string().optional(),
     STRIPE_SUBSCRIPTION_PRICE_STARTER_ANNUAL: z.string().optional(),
     STRIPE_SUBSCRIPTION_PRICE_CREATOR_MONTHLY: z.string().optional(),
@@ -68,8 +63,6 @@ const envSchema = z
     STRIPE_SUBSCRIPTION_PRICE_PRO_ANNUAL: z.string().optional(),
     STRIPE_SUBSCRIPTION_PRICE_STUDIO_MONTHLY: z.string().optional(),
     STRIPE_SUBSCRIPTION_PRICE_STUDIO_ANNUAL: z.string().optional(),
-    // Shared by subscription and one-time credit-pack checkout.
-    STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID: z.string().optional(),
     // Mock session bypass (active only when NODE_ENV=development or SELF_HOST_MODE=true; keep false on networked hosts)
     DEV_MOCK_SESSION: z
       .string()

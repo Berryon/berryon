@@ -33,7 +33,7 @@ test("all enabled catalogue defaults satisfy the actual generation contract", ()
     assert.ok(image);
     const result = resolveNodeFlowImageGeneration({ draft: { prompt: "", count: 1, image } }, 0);
     assert.equal(result.input.model, entry.model);
-    assert.ok(result.credits > 0);
+    assert.ok(result.microUsd > 0);
     enabled++;
   }
   assert.equal(enabled, 10);

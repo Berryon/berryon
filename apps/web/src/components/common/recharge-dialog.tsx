@@ -1,7 +1,13 @@
 import { LockKeyIcon } from "@phosphor-icons/react";
-import { CREDIT_PACKAGES, type CreditPackage } from "@repo/shared";
+import {
+  BERRYON_MAX_TOPUP_USD,
+  BERRYON_MIN_TOPUP_USD,
+  calculateTopUpChargeUsd,
+  formatBalanceUsd,
+  isValidTopUpAmountUsd,
+} from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -13,42 +19,34 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { formatCount } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { getCurrentUserId, useSession } from "@/lib/auth-client";
 import { getCheckoutReturnPath } from "@/lib/checkout-return";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useRechargeStore } from "@/stores/use-recharge-store";
-import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import {
   type FirstCreationDialogAction,
   trackCheckoutEvent,
   trackFirstCreationEvent,
 } from "../../../marketing/lib/marketing-analytics";
-import { PackageCard } from "./recharge-package-card";
 
-const FAQ_KEYS = [
-  "paymentMethods",
-  "refund",
-  "expire",
-  "failure",
-  "delivery",
-  "tierDiff",
-  "membershipBenefits",
-  "imageCost",
-  "videoCost",
-  "editCost",
-] as const;
+const FAQ_KEYS = ["paymentMethods", "refund", "expire", "failure", "delivery", "pricing"] as const;
+
+export const TOPUP_PRESETS_USD = [10, 25, 50, 100] as const;
 
 function getRechargeCopy(reason?: string) {
   if (reason === "first_creation") {
     return { title: "recharge.titleFirstPurchase", subtitle: "recharge.subtitleFirstPurchase" };
   }
-  if (reason === "insufficient_credits") {
+  if (reason === "insufficient_balance") {
     return { title: "recharge.titleInsufficient", subtitle: "recharge.subtitleInsufficient" };
   }
   return { title: "recharge.title", subtitle: "recharge.subtitle" };
+}
+
+function formatUsd(value: number) {
+  return `$${value.toFixed(2)}`;
 }
 
 export function RechargeDialog() {
@@ -65,11 +63,6 @@ export function RechargeDialog() {
     trackAction("dismiss");
     close();
   };
-  const handleOpenSubscription = () => {
-    trackAction("subscription");
-    close();
-    openSubscriptionDialog();
-  };
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && handleDismiss()}>
@@ -77,7 +70,7 @@ export function RechargeDialog() {
         onOpenAutoFocus={() => trackAction("shown")}
         style={{ zIndex: 600 }}
         className={cn(
-          "max-h-[92vh] overflow-y-auto border-border/60 bg-card p-0 sm:max-w-4xl",
+          "max-h-[92vh] overflow-y-auto border-border/60 bg-card p-0 sm:max-w-3xl",
           "[background:radial-gradient(120%_60%_at_50%_-10%,hsl(var(--primary)/0.04),transparent_70%),hsl(var(--card))]",
         )}
         srTitle={t(copy.title)}
@@ -86,8 +79,7 @@ export function RechargeDialog() {
         <RechargePricingContent
           reason={reason}
           onBeforeNavigate={close}
-          onPackageChoice={() => trackAction("credits")}
-          onOpenSubscription={handleOpenSubscription}
+          onTopUpChoice={() => trackAction("credits")}
         />
       </DialogContent>
     </Dialog>
@@ -98,25 +90,27 @@ type RechargePricingContentProps = {
   isActive?: boolean;
   reason?: string;
   onBeforeNavigate?: () => void;
-  onPackageChoice?: () => void;
-  onOpenSubscription: () => void;
+  onTopUpChoice?: () => void;
 };
 
 export function RechargePricingContent({
   isActive = true,
   reason,
   onBeforeNavigate,
-  onPackageChoice,
-  onOpenSubscription,
+  onTopUpChoice,
 }: RechargePricingContentProps) {
-  const { t, i18n } = useTranslation(["common", "public"]);
-  const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
+  const { t } = useTranslation(["common", "public"]);
   const { data: session } = useSession();
   const location = useLocation();
   const navigate = useNavigate();
-  const [checkoutPackageId, setCheckoutPackageId] = useState<string | null>(null);
+  const amountInputId = useId();
+  const [amountText, setAmountText] = useState(String(TOPUP_PRESETS_USD[1]));
+  const [isCheckingOut, setIsCheckingOut] = useState(false);
   const isAuthenticated = Boolean(session);
   const copy = getRechargeCopy(reason);
+  const amountUsd = Number(amountText);
+  const amountValid = amountText.trim() !== "" && isValidTopUpAmountUsd(amountUsd);
+  const charge = amountValid ? calculateTopUpChargeUsd(amountUsd) : null;
 
   const { data: userData, isPending: balancePending } = useQuery({
     queryKey: ["user", "me", session?.user.id],
@@ -130,12 +124,12 @@ export function RechargePricingContent({
   });
 
   useEffect(() => {
-    if (!isActive) setCheckoutPackageId(null);
+    if (!isActive) setIsCheckingOut(false);
   }, [isActive]);
 
-  const handlePurchasePackage = async (pkg: CreditPackage) => {
-    if (checkoutPackageId) return;
-    onPackageChoice?.();
+  const handleCheckout = async () => {
+    if (isCheckingOut || !charge) return;
+    onTopUpChoice?.();
 
     if (!session) {
       const loginReturnLocation =
@@ -147,11 +141,11 @@ export function RechargePricingContent({
       return;
     }
 
-    setCheckoutPackageId(pkg.id);
+    setIsCheckingOut(true);
     try {
       const response = await api.api.checkout.$post({
         json: {
-          packageId: pkg.id,
+          amountUsd: charge.balanceUsd,
           returnPath: getCheckoutReturnPath(window.location),
         },
       });
@@ -159,10 +153,14 @@ export function RechargePricingContent({
       if (!json.success) {
         throw new Error(json.error?.message || t("common:errors.checkoutFailed"));
       }
-      trackCheckoutEvent("checkout_started", { checkout_kind: "credits", item_id: pkg.id });
+      trackCheckoutEvent("checkout_started", {
+        checkout_kind: "balance_topup",
+        item_id: "balance_topup",
+        value: charge.balanceUsd,
+      });
       window.location.assign(json.data.checkoutUrl);
     } catch (error) {
-      setCheckoutPackageId(null);
+      setIsCheckingOut(false);
       toast.error(error instanceof Error ? error.message : t("common:errors.checkoutFailed"));
     }
   };
@@ -199,43 +197,103 @@ export function RechargePricingContent({
                   />
                 )}
                 {!balancePending &&
-                  (userData?.credits == null ? "—" : formatCount(userData.credits, language))}
-              </p>
-              <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                {t("common:recharge.balanceUnit")}
+                  (userData?.balanceMicroUsd == null
+                    ? "—"
+                    : formatBalanceUsd(userData.balanceMicroUsd))}
               </p>
             </div>
           )}
         </div>
       </header>
 
-      <section className="px-7 pt-6 sm:px-8">
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold text-foreground/85">
-              {t("common:recharge.packagesTitle")}
-            </h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {t("common:recharge.packagesDescription")}
-            </p>
-          </div>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {CREDIT_PACKAGES.map((pkg) => (
-            <PackageCard
-              key={pkg.id}
-              pkg={pkg}
-              language={language}
-              checkoutPackageId={checkoutPackageId}
-              onPurchase={handlePurchasePackage}
-            />
+      <section className="px-7 pt-2 sm:px-8">
+        <h2 className="text-sm font-semibold text-foreground/85">
+          {t("common:recharge.amountTitle")}
+        </h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {t("common:recharge.amountDescription", {
+            min: formatUsd(BERRYON_MIN_TOPUP_USD),
+          })}
+        </p>
+        <fieldset
+          className="m-0 mt-3 flex min-w-0 flex-wrap gap-2 border-0 p-0"
+          aria-label={t("common:recharge.presetsLabel")}
+        >
+          {TOPUP_PRESETS_USD.map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              aria-pressed={amountUsd === preset}
+              onClick={() => setAmountText(String(preset))}
+              className={cn(
+                "h-10 min-w-20 rounded-lg border px-4 text-sm font-semibold tabular-nums transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                amountUsd === preset
+                  ? "border-primary bg-primary/10 text-foreground"
+                  : "border-border text-foreground/80 hover:bg-muted",
+              )}
+            >
+              {formatUsd(preset)}
+            </button>
           ))}
-        </div>
-      </section>
+          <label htmlFor={amountInputId} className="sr-only">
+            {t("common:recharge.customAmountLabel")}
+          </label>
+          <div className="relative">
+            <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground">
+              $
+            </span>
+            <input
+              id={amountInputId}
+              type="number"
+              inputMode="decimal"
+              min={BERRYON_MIN_TOPUP_USD}
+              max={BERRYON_MAX_TOPUP_USD}
+              step="0.01"
+              value={amountText}
+              onChange={(event) => setAmountText(event.target.value)}
+              aria-invalid={!amountValid}
+              className="h-10 w-32 rounded-lg border border-border bg-background pr-3 pl-7 text-sm tabular-nums focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive"
+            />
+          </div>
+        </fieldset>
+        {!amountValid ? (
+          <p className="mt-2 text-xs text-destructive" role="alert">
+            {t("common:recharge.amountInvalid", {
+              min: formatUsd(BERRYON_MIN_TOPUP_USD),
+              max: formatUsd(BERRYON_MAX_TOPUP_USD),
+            })}
+          </p>
+        ) : null}
 
-      <div className="mt-5">
-        <SubscriptionRecommendation onClick={onOpenSubscription} />
-      </div>
+        <dl className="mt-4 grid gap-1.5 rounded-xl border border-border bg-muted/25 px-5 py-4 text-sm">
+          <ChargeRow label={t("common:recharge.breakdown.balance")} value={charge?.balanceUsd} />
+          <ChargeRow
+            label={t("common:recharge.breakdown.platformFee")}
+            value={charge?.platformFeeUsd}
+          />
+          <ChargeRow label={t("common:recharge.breakdown.fixedFee")} value={charge?.fixedFeeUsd} />
+          <div className="mt-1 border-t border-border pt-2">
+            <ChargeRow
+              label={t("common:recharge.breakdown.total")}
+              value={charge?.totalChargeUsd}
+              strong
+            />
+          </div>
+        </dl>
+
+        <button
+          type="button"
+          onClick={() => void handleCheckout()}
+          disabled={!charge || isCheckingOut}
+          className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {isCheckingOut
+            ? t("common:recharge.redirecting")
+            : charge
+              ? t("common:recharge.payCta", { total: formatUsd(charge.totalChargeUsd) })
+              : t("common:recharge.payCtaDisabled")}
+        </button>
+      </section>
 
       <RechargeTrustStrip />
 
@@ -271,25 +329,24 @@ export function RechargePricingContent({
   );
 }
 
-function SubscriptionRecommendation({ onClick }: { onClick: () => void }) {
-  const { t } = useTranslation("common");
-
+function ChargeRow({
+  label,
+  value,
+  strong = false,
+}: {
+  label: string;
+  value: number | undefined;
+  strong?: boolean;
+}) {
   return (
-    <aside className="mx-7 flex flex-col gap-3 rounded-xl border border-primary/20 bg-primary/4.5 px-5 py-4 sm:mx-8 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <p className="text-sm font-semibold text-foreground">{t("recharge.subscriptionTitle")}</p>
-        <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">
-          {t("recharge.subscriptionPrompt")}
-        </p>
-      </div>
-      <button
-        type="button"
-        onClick={onClick}
-        className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-border px-4 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        {t("recharge.subscriptionCta")}
-      </button>
-    </aside>
+    <div className="flex items-center justify-between gap-4">
+      <dt className={strong ? "font-semibold text-foreground" : "text-muted-foreground"}>
+        {label}
+      </dt>
+      <dd className={cn("tabular-nums", strong ? "font-semibold text-foreground" : "")}>
+        {value == null ? "—" : formatUsd(value)}
+      </dd>
+    </div>
   );
 }
 
@@ -301,10 +358,10 @@ function RechargeTrustStrip() {
       <div className="grid gap-0 sm:grid-cols-[minmax(0,1fr)_280px]">
         <div className="min-w-0 border-b border-border px-5 py-4 sm:border-r sm:border-b-0">
           <p className="text-[11px] font-medium text-foreground">
-            {t("common:recharge.creditScopeLabel")}
+            {t("common:recharge.scopeLabel")}
           </p>
           <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-            {t("common:recharge.creditScopeText")}
+            {t("common:recharge.scopeText")}
           </p>
         </div>
 

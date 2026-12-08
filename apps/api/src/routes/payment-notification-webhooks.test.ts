@@ -21,12 +21,12 @@ function checkoutSession(
     object: "checkout.session",
     mode: "payment",
     payment_status: "paid",
-    amount_total: 900,
+    amount_total: 1095,
     currency: "usd",
     metadata: {
       userId: "payment-notification-user",
-      packageId: "starter",
-      credits: "1000",
+      packageId: "balance_topup",
+      balanceMicroUsd: "10000000",
     },
     ...overrides,
   } as Stripe.Checkout.Session;
@@ -132,8 +132,7 @@ async function createAccount() {
   return createTestUser({
     id: "payment-notification-user",
     email: "buyer@example.com",
-    credits: 0,
-    permanentBalance: 0,
+    balanceMicroUsd: 0,
   });
 }
 
@@ -143,7 +142,7 @@ describe("Stripe payment notification outbox", () => {
     vi.restoreAllMocks();
   });
 
-  it("queues one TEST notification after a paid credit checkout", async () => {
+  it("queues one TEST notification after a paid top-up checkout", async () => {
     await createAccount();
     const event = stripeEvent("checkout.session.completed", checkoutSession());
 
@@ -159,9 +158,10 @@ describe("Stripe payment notification outbox", () => {
         kind: "credit_purchase_succeeded",
         livemode: false,
         userEmail: "buyer@example.com",
-        amount: 900,
+        amount: 1095,
         currency: "usd",
-        credits: 1000,
+        credits: null,
+        balanceMicroUsd: 10_000_000,
         occurredAt: "2026-07-18T00:00:00.000Z",
         stripeSessionId: "cs_test_paid",
       },
@@ -219,7 +219,7 @@ describe("Stripe payment notification outbox", () => {
         currency: "usd",
         planTier: "pro",
         billingInterval: "monthly",
-        credits: 10_000,
+        credits: null,
         stripeInvoiceId: "in_payment_notification",
         stripeSubscriptionId: "sub_payment_notification",
       },
@@ -311,7 +311,7 @@ describe("Stripe payment notification outbox", () => {
 
     expect(await db.select().from(orders)).toHaveLength(0);
     const [storedUser] = await db.select().from(user).where(eq(user.id, account.id));
-    expect(storedUser.credits).toBe(0);
+    expect(storedUser.balanceMicroUsd).toBe(0);
     expect(await db.select().from(paymentNotifications)).toHaveLength(0);
   });
 

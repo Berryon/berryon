@@ -200,12 +200,12 @@ describe("CompositeAIService", () => {
   it("estimates Seedream 4.5 credits through the same fal.ai routing decision", () => {
     const fal = new MockAIService();
     const apimart = new MockAIService();
-    fal.estimateCredits = () => 321;
-    apimart.estimateCredits = () => 654;
+    fal.estimateMicroUsd = () => 321;
+    apimart.estimateMicroUsd = () => 654;
     const service = new CompositeAIService(fal, apimart);
 
     expect(
-      service.estimateCredits({
+      service.estimateMicroUsd({
         prompt: "Three product angles",
         model: "seedream-4.5",
         aspectRatio: "1:1",

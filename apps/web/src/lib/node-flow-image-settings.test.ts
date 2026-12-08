@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { type NodeFlowImageDraft, type NodeFlowNode, quoteImageCredits } from "@repo/shared";
+import { type NodeFlowImageDraft, type NodeFlowNode, quoteImageMicroUsd } from "@repo/shared";
 import {
   resolveNodeFlowImageGeneration,
   uniqueNodeFlowImageReferenceUrls,
@@ -33,8 +33,8 @@ function assertQuote(
 ) {
   const { model, ...input } = result.input;
   assert.equal(
-    result.credits,
-    quoteImageCredits({ ...input, modelId: model, referenceImageCount }).finalCredits,
+    result.microUsd,
+    quoteImageMicroUsd({ ...input, modelId: model, referenceImageCount }).microUsd,
   );
 }
 
@@ -52,7 +52,7 @@ test("Seedream uses its real 2K and 3K tiers without needing a prompt", () => {
   for (const imageSize of ["2K", "3K"] as const) {
     const result = resolveNodeFlowImageGeneration(node({ ...seedream, imageSize }, 3), 2);
     assert.equal(result.input.imageSize, imageSize);
-    assert.equal(result.credits, 12);
+    assert.equal(result.microUsd, 105_000);
     assert.equal(result.input.numberOfImages, 3);
     assert.equal("prompt" in result.input, false);
     assert.equal("projectId" in result.input, false);
@@ -76,7 +76,7 @@ test("single-image models reject batches and fixed-output Midjourney requests an
   for (const count of [1, 2, 3, 4] as const) {
     const result = resolveNodeFlowImageGeneration(node(mj, count), 0);
     assert.equal(result.input.numberOfImages, 4);
-    assert.equal(result.credits, 8);
+    assert.equal(result.microUsd, 68_800);
     assertQuote(result);
   }
 });
@@ -87,7 +87,7 @@ test("GPT accepts valid custom dimensions and auto with exactly matching pricing
     4,
   );
   assertQuote(large, 4);
-  assert.ok(large.credits > resolveNodeFlowImageGeneration(node(gpt, 2), 4).credits);
+  assert.ok(large.microUsd > resolveNodeFlowImageGeneration(node(gpt, 2), 4).microUsd);
   const auto = resolveNodeFlowImageGeneration(
     node({ model: "gpt-image-2", imageSize: "1K", aspectRatio: "auto", quality: "low" }, 2),
     0,
@@ -151,8 +151,8 @@ test("reference surcharges use the real input count and model caps are enforced"
   };
   const none = resolveNodeFlowImageGeneration(node(banana), 0);
   const fourteen = resolveNodeFlowImageGeneration(node(banana), 14);
-  assert.equal(none.credits, 12);
-  assert.equal(fourteen.credits, 40);
+  assert.equal(none.microUsd, 80_000);
+  assert.equal(fourteen.microUsd, 360_000);
   assertQuote(fourteen, 14);
   assert.throws(() => resolveNodeFlowImageGeneration(node(banana), 15), /tooManyInputs/);
   for (const [model, limit] of [
@@ -191,8 +191,11 @@ test("reference URLs deduplicate exact matches in first-seen order for quote and
     node(banana),
     uniqueNodeFlowImageReferenceUrls(duplicateMedia).length,
   );
-  assert.equal(deduplicatedQuote.credits, resolveNodeFlowImageGeneration(node(banana), 1).credits);
-  assert.equal(deduplicatedQuote.credits, 10);
+  assert.equal(
+    deduplicatedQuote.microUsd,
+    resolveNodeFlowImageGeneration(node(banana), 1).microUsd,
+  );
+  assert.equal(deduplicatedQuote.microUsd, 80_000);
   assert.deepEqual(duplicateMedia, [urls[0], urls[0]]);
 });
 

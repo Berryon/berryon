@@ -1,10 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
-import {
-  BERRYON_EARLY_BIRD_DISCOUNT_PERCENT,
-  createCheckoutSchema,
-  createSubscriptionCheckoutSchema,
-  getCreditPackage,
-} from "@repo/shared";
+import { calculateTopUpChargeUsd, createCheckoutSchema } from "@repo/shared";
 import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import type Stripe from "stripe";
@@ -14,15 +9,12 @@ import { env } from "../env";
 import { getRequestFrontendOrigin } from "../lib/allowed-origins";
 import { getSessionOrMock } from "../lib/mock-session";
 import { CHECKOUT_LIMIT, checkRateLimit, getCheckoutRateLimitKey } from "../lib/rate-limit";
-import { err, errors, ok } from "../lib/response";
+import { errors, ok } from "../lib/response";
 import { getStripe } from "../lib/stripe";
 import { getCheckoutSessionCustomerId } from "../lib/stripe-customer";
-import { getStripePriceId } from "../lib/stripe-prices";
-import { getStripeSubscriptionPriceId } from "../lib/stripe-subscription-prices";
-import { getOrCreateSubscriptionCheckout } from "../lib/subscription-checkout";
 import { Sentry } from "../sentry";
 import checkoutConfirmRoute from "./checkout-confirm";
-import subscriptionCheckoutConfirmRoute from "./checkout-subscription-confirm";
+import { BALANCE_TOPUP_PACKAGE_ID } from "./stripe-checkout-processing";
 
 function isSafeReturnPath(returnPath: string | undefined): returnPath is string {
   return Boolean(
@@ -36,15 +28,6 @@ function appendCheckoutQuery(path: string, query: string): string {
   const hash = hashIndex >= 0 ? path.slice(hashIndex) : "";
   const separator = pathBeforeHash.includes("?") ? "&" : "?";
   return `${pathBeforeHash}${separator}${query}${hash}`;
-}
-
-function configuredStripeValue(value: string | undefined): string | undefined {
-  if (!value || value === "undefined" || value === "null") return undefined;
-  return value;
-}
-
-function getEarlyBirdCouponId(): string | undefined {
-  return configuredStripeValue(process.env.STRIPE_SUBSCRIPTION_EARLY_BIRD_COUPON_ID);
 }
 
 function isMissingStripeCustomerError(error: unknown): boolean {
@@ -99,25 +82,8 @@ export function buildCheckoutCancelUrl(frontendUrl: string, returnPath?: string)
   return `${baseUrl}${appendCheckoutQuery(path, "recharge=cancelled")}`;
 }
 
-export function buildSubscriptionCheckoutSuccessUrl(
-  frontendUrl: string,
-  returnPath?: string,
-): string {
-  const baseUrl = frontendUrl.replace(/\/$/, "");
-  const path = isSafeReturnPath(returnPath) ? returnPath : "/app";
-  return `${baseUrl}${appendCheckoutQuery(
-    path,
-    "subscription=success&session_id={CHECKOUT_SESSION_ID}",
-  )}`;
-}
-
-export function buildSubscriptionCheckoutCancelUrl(
-  frontendUrl: string,
-  returnPath?: string,
-): string {
-  const baseUrl = frontendUrl.replace(/\/$/, "");
-  const path = isSafeReturnPath(returnPath) ? returnPath : "/app";
-  return `${baseUrl}${appendCheckoutQuery(path, "subscription=cancelled")}`;
+function formatUsd(value: number) {
+  return `$${value.toFixed(2)}`;
 }
 
 async function resolveStripeCustomerIdForPortal(
@@ -156,14 +122,10 @@ async function resolveStripeCustomerIdForPortal(
 const checkoutRoute = new Hono()
   /**
    * POST /checkout
-   * Create a Stripe Checkout session for purchasing credits (one-time)
+   * Create a Stripe Checkout session for a pay-as-you-go balance top-up.
+   * The user pays the amount plus fees; the balance grows by exactly the amount.
    */
   .post("/", zValidator("json", createCheckoutSchema), async (c) => {
-    // Beta mode: disable purchases
-    if (process.env.BETA_MODE === "true") {
-      return errors.badRequest(c, "Purchases are disabled during beta. Use your free credits.");
-    }
-
     if (!process.env.STRIPE_SECRET_KEY) {
       return errors.serviceUnavailable(
         c,
@@ -184,16 +146,8 @@ const checkoutRoute = new Hono()
       return errors.tooManyRequests(c);
     }
 
-    const { packageId, returnPath } = c.req.valid("json");
-
-    const creditPackage = getCreditPackage(packageId);
-    if (!creditPackage) {
-      return errors.badRequest(c, "Invalid package ID");
-    }
-    const earlyBirdCouponId = getEarlyBirdCouponId();
-    if (!earlyBirdCouponId) {
-      return errors.serviceUnavailable(c, "Stripe early bird coupon is not configured.");
-    }
+    const { amountUsd, returnPath } = c.req.valid("json");
+    const charge = calculateTopUpChargeUsd(amountUsd);
 
     try {
       const stripe = getStripe();
@@ -204,41 +158,37 @@ const checkoutRoute = new Hono()
         .from(user)
         .where(eq(user.id, session.user.id));
 
-      // Prefer a pre-created Stripe Price (linked to a persistent Product on
-      // the dashboard) when STRIPE_PRICE_* env vars are configured. Falls
-      // back to dynamic `price_data` so local dev works without setup.
-      const priceId = getStripePriceId(creditPackage.id);
-      const lineItem = priceId
-        ? { price: priceId, quantity: 1 }
-        : {
-            price_data: {
-              currency: creditPackage.currency,
-              product_data: {
-                name: creditPackage.name,
-                description: `${creditPackage.credits} credits`,
-              },
-              unit_amount: creditPackage.listPrice,
-            },
-            quantity: 1,
-          };
-
       const checkoutSession = await createCheckoutSessionWithCustomerFallback(stripe, {
         userId: session.user.id,
         stripeCustomerId: userData?.stripeCustomerId,
         buildParams: (stripeCustomerId) => ({
-          line_items: [lineItem],
+          line_items: [
+            {
+              price_data: {
+                currency: "usd",
+                product_data: {
+                  name: "Berryon balance top-up",
+                  description: [
+                    `${formatUsd(charge.balanceUsd)} balance`,
+                    `${formatUsd(charge.platformFeeUsd)} fee`,
+                    `${formatUsd(charge.fixedFeeUsd)} processing`,
+                  ].join(" + "),
+                },
+                unit_amount: charge.totalChargeCents,
+              },
+              quantity: 1,
+            },
+          ],
           mode: "payment",
           success_url: buildCheckoutSuccessUrl(FRONTEND_URL, returnPath),
           cancel_url: buildCheckoutCancelUrl(FRONTEND_URL, returnPath),
           customer: stripeCustomerId,
           customer_creation: stripeCustomerId ? undefined : "always",
-          discounts: [{ coupon: earlyBirdCouponId }],
           client_reference_id: session.user.id,
           metadata: {
             userId: session.user.id,
-            packageId: creditPackage.id,
-            credits: creditPackage.credits.toString(),
-            earlyBirdDiscountPercent: String(BERRYON_EARLY_BIRD_DISCOUNT_PERCENT),
+            packageId: BALANCE_TOPUP_PACKAGE_ID,
+            balanceMicroUsd: String(charge.balanceMicroUsd),
           },
         }),
       });
@@ -249,10 +199,10 @@ const checkoutRoute = new Hono()
 
       await db.insert(orders).values({
         userId: session.user.id,
-        packageId: creditPackage.id,
-        amount: checkoutSession.amount_total ?? creditPackage.price,
-        currency: checkoutSession.currency ?? creditPackage.currency,
-        credits: creditPackage.credits,
+        packageId: BALANCE_TOPUP_PACKAGE_ID,
+        amount: checkoutSession.amount_total ?? charge.totalChargeCents,
+        currency: checkoutSession.currency ?? "usd",
+        balanceMicroUsdGranted: charge.balanceMicroUsd,
         status: "pending",
         stripeSessionId: checkoutSession.id,
       });
@@ -263,95 +213,11 @@ const checkoutRoute = new Hono()
       });
     } catch (error) {
       console.error("Stripe checkout error:", error);
-      Sentry.captureException(error, { tags: { payment_action: "create_credit_checkout" } });
+      Sentry.captureException(error, { tags: { payment_action: "create_topup_checkout" } });
       return errors.internal(c, "Failed to create checkout session");
     }
   })
 
-  /**
-   * POST /checkout/subscription
-   * Create a Stripe Checkout session for a plan subscription.
-   */
-  .post("/subscription", zValidator("json", createSubscriptionCheckoutSchema), async (c) => {
-    if (!process.env.STRIPE_SECRET_KEY) {
-      return errors.serviceUnavailable(c, "Stripe is not configured.");
-    }
-
-    const session = await getSessionOrMock(c);
-    if (!session) {
-      return errors.unauthorized(c);
-    }
-
-    const limit = checkRateLimit(getCheckoutRateLimitKey(session.user.id), CHECKOUT_LIMIT);
-    if (limit.limited) {
-      c.header("Retry-After", Math.ceil(limit.resetMs / 1000).toString());
-      return errors.tooManyRequests(c);
-    }
-
-    const { tier, interval, returnPath } = c.req.valid("json");
-    const priceId = getStripeSubscriptionPriceId(tier, interval);
-    if (!priceId) {
-      return errors.serviceUnavailable(
-        c,
-        `Stripe price is not configured for ${tier} ${interval}.`,
-      );
-    }
-    const earlyBirdCouponId = getEarlyBirdCouponId();
-    if (!earlyBirdCouponId) {
-      return errors.serviceUnavailable(c, "Stripe early bird coupon is not configured.");
-    }
-
-    try {
-      const stripe = getStripe();
-      const FRONTEND_URL = getRequestFrontendOrigin(c.req.raw, env);
-      if (!FRONTEND_URL) return errors.forbidden(c, "Untrusted return origin");
-      const checkoutSession = await getOrCreateSubscriptionCheckout(stripe, session.user.id, {
-        line_items: [{ price: priceId, quantity: 1 }],
-        mode: "subscription",
-        success_url: buildSubscriptionCheckoutSuccessUrl(FRONTEND_URL, returnPath),
-        cancel_url: buildSubscriptionCheckoutCancelUrl(FRONTEND_URL, returnPath),
-        discounts: [{ coupon: earlyBirdCouponId }],
-        client_reference_id: session.user.id,
-        metadata: {
-          userId: session.user.id,
-          planTier: tier,
-          billingInterval: interval,
-          earlyBirdDiscountPercent: String(BERRYON_EARLY_BIRD_DISCOUNT_PERCENT),
-        },
-        subscription_data: {
-          metadata: {
-            userId: session.user.id,
-            planTier: tier,
-            billingInterval: interval,
-            earlyBirdDiscountPercent: String(BERRYON_EARLY_BIRD_DISCOUNT_PERCENT),
-          },
-        },
-      });
-
-      if (!checkoutSession) {
-        return err(
-          c,
-          409,
-          "You already have a subscription. Manage it from billing settings.",
-          "SUBSCRIPTION_ALREADY_EXISTS",
-        );
-      }
-      if (!checkoutSession.url) {
-        return errors.internal(c, "Failed to create subscription checkout session");
-      }
-
-      return ok(c, {
-        checkoutUrl: checkoutSession.url,
-        sessionId: checkoutSession.id,
-      });
-    } catch (error) {
-      console.error("Stripe subscription checkout error:", error);
-      Sentry.captureException(error, { tags: { payment_action: "create_subscription_checkout" } });
-      return errors.internal(c, "Failed to create subscription checkout session");
-    }
-  })
-
-  .route("/subscription/confirm", subscriptionCheckoutConfirmRoute)
   .route("/confirm", checkoutConfirmRoute)
 
   /**

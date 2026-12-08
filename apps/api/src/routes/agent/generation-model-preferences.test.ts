@@ -1,8 +1,4 @@
-import {
-  type AgentGenerationOverrides,
-  canUseModelWithPlan,
-  getVideoModelConfig,
-} from "@repo/shared";
+import { type AgentGenerationOverrides, getVideoModelConfig } from "@repo/shared";
 import { describe, expect, it } from "vitest";
 import {
   formatAgentModelPreferences,
@@ -56,7 +52,6 @@ describe("agent generation model preferences", () => {
     const model = resolveAgentVideoModel(undefined);
     expect(model).toBe("seedance-2.0-fast");
     expect(getVideoModelConfig(model).supportedDurations).toContain(5);
-    expect(canUseModelWithPlan("free", model)).toBe(true);
     expect(
       resolveAgentVideoModel(undefined, { videoModelIds: ["veo-3.1-fast-generate-preview"] }),
     ).toBe("veo-3.1-fast-generate-preview");

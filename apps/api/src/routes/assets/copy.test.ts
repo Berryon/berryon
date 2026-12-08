@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { ApiSuccess, CopyAsset } from "@repo/shared";
-import { BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES } from "@repo/shared";
+import { BERRYON_ACCOUNT_LIMITS } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -391,7 +391,7 @@ describe("POST /assets/copy", () => {
 
   it("returns a concurrent matching receipt when it fills quota after the initial lookup misses", async () => {
     const f = await fixture();
-    const limit = BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.free;
+    const limit = BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes;
     await db.insert(userStorageUsage).values({ userId: f.owner.id, totalBytes: limit - 1024 });
     const checkQuota = storageService.checkWorkspaceStorageQuota;
     let winnerId: string | undefined;
@@ -418,7 +418,7 @@ describe("POST /assets/copy", () => {
 
   it("serializes distinct copy receipts when quota permits only one", async () => {
     const f = await fixture();
-    const limit = BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.free;
+    const limit = BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes;
     await db.insert(userStorageUsage).values({ userId: f.owner.id, totalBytes: limit - 1024 });
     twoCopiesTogether(f);
     const responses = await Promise.all([f.copy(), f.copy({ ...f.input, copyId: randomUUID() })]);

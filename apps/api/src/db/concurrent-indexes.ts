@@ -43,7 +43,7 @@ export const CONCURRENT_INDEXES: readonly ConcurrentIndexSpec[] = [
     createSql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS "user_stripe_customer_id_idx" ON "user" USING btree ("stripe_customer_id") WHERE "stripe_customer_id" IS NOT NULL`,
   },
 
-  // Credits, orders, referrals, rewards
+  // Legacy credits, orders, referrals, rewards
   {
     name: "credit_records_user_created_idx",
     createSql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS "credit_records_user_created_idx" ON "credit_records" USING btree ("user_id","created_at" DESC NULLS LAST)`,

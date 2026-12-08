@@ -39,6 +39,17 @@ describe("orders route", () => {
         credits: 1500,
         status: "completed",
         stripeSessionId: "cs_test_completed",
+        createdAt: new Date("2026-12-01T00:00:00Z"),
+      },
+      {
+        userId: account.id,
+        packageId: "balance_topup",
+        amount: 2678,
+        currency: "usd",
+        balanceMicroUsdGranted: 25_000_000,
+        status: "completed",
+        stripeSessionId: "cs_test_topup",
+        createdAt: new Date("2026-12-09T00:00:00Z"),
       },
     ]);
 
@@ -50,12 +61,19 @@ describe("orders route", () => {
     expect(res.status).toBe(200);
     const json: any = await res.json();
     expect(json.success).toBe(true);
-    expect(json.data.orders).toHaveLength(1);
+    expect(json.data.orders).toHaveLength(2);
     expect(json.data.orders[0]).toMatchObject({
+      packageId: "balance_topup",
+      balanceMicroUsdGranted: 25_000_000,
+    });
+    // Legacy credit packs report their grant converted at $0.01 per credit.
+    expect(json.data.orders[1]).toMatchObject({
       packageId: "professional",
       status: "completed",
       stripeSessionId: "cs_test_completed",
+      balanceMicroUsdGranted: 15_000_000,
     });
-    expect(json.data.pagination.total).toBe(1);
+    expect(json.data.orders[1]).not.toHaveProperty("credits");
+    expect(json.data.pagination.total).toBe(2);
   });
 });

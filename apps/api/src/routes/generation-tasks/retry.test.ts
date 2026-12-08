@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { getPlanEntitlements } from "@repo/shared";
+import { BERRYON_ACCOUNT_LIMITS } from "@repo/shared";
 import { desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
-import { agentMessages, creditRecords, generationTasks, user } from "../../db/schema";
+import { agentMessages, balanceLedger, generationTasks, user } from "../../db/schema";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices, type MockAIService, type MockR2Service } from "../../test/mocks";
 import { createTestProject, createTestUser } from "../../test/setup";
@@ -27,9 +27,6 @@ vi.mock("../../lib/mock-session", () => ({
 
 import retryRoute from "./retry";
 
-const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
-const CURRENT_MONTH_START = `${TODAY_LOCAL.slice(0, 7)}-01`;
-
 function createTestApp(overrides?: { aiService?: MockAIService; r2Service?: MockR2Service }) {
   const { aiService, r2Service } = createMockServices();
   const app = new Hono();
@@ -47,18 +44,16 @@ function createTestApp(overrides?: { aiService?: MockAIService; r2Service?: Mock
 }
 
 describe("generation-tasks retry route", () => {
-  it("clones a failed task into a fresh queued task after credit checks", async () => {
+  it("clones a failed task into a fresh queued task after balance checks", async () => {
     const db = getDb();
     currentSessionUserId = `generation-retry-test-user-${randomUUID()}`;
     const testUser = await createTestUser({
       id: currentSessionUserId,
-      credits: 1000,
-      dailyGrantedAt: TODAY_LOCAL,
+      balanceMicroUsd: 10_000_000,
       planTier: "starter",
       subscriptionStatus: "active",
-      subscriptionGrantedAt: CURRENT_MONTH_START,
     });
-    const otherUser = await createTestUser({ credits: 1000, dailyGrantedAt: TODAY_LOCAL });
+    const otherUser = await createTestUser({ balanceMicroUsd: 10_000_000 });
     const testProject = await createTestProject(testUser.id);
     const otherProject = await createTestProject(otherUser.id);
 
@@ -94,8 +89,8 @@ describe("generation-tasks retry route", () => {
         },
         provider: "fal",
         providerModel: "veo-3.1-fast-generate-preview",
-        creditsReserved: 200,
-        creditsReservationStatus: "reserved",
+        reservedMicroUsd: 200,
+        reservationStatus: "reserved",
         attemptCount: 0,
         createdAt: new Date("2026-03-21T23:59:59.000Z"),
         updatedAt: new Date("2026-03-21T23:59:59.000Z"),
@@ -110,8 +105,8 @@ describe("generation-tasks retry route", () => {
         requestPayload: failedRequestPayload,
         provider: "fal",
         providerModel: "nano-banana-2",
-        creditsReserved: 50,
-        creditsReservationStatus: "refunded",
+        reservedMicroUsd: 50,
+        reservationStatus: "refunded",
         attemptCount: 2,
         errorCode: "PROVIDER_TIMEOUT",
         errorMessage: "provider timeout",
@@ -134,8 +129,8 @@ describe("generation-tasks retry route", () => {
         },
         provider: "fal",
         providerModel: "nano-banana-2",
-        creditsReserved: 50,
-        creditsReservationStatus: "reserved",
+        reservedMicroUsd: 50,
+        reservationStatus: "reserved",
         attemptCount: 0,
       },
       {
@@ -155,8 +150,8 @@ describe("generation-tasks retry route", () => {
         },
         provider: "fal",
         providerModel: "nano-banana-2",
-        creditsReserved: 50,
-        creditsReservationStatus: "refunded",
+        reservedMicroUsd: 50,
+        reservationStatus: "refunded",
         attemptCount: 1,
         errorCode: "FOREIGN",
         errorMessage: "foreign failure",
@@ -207,8 +202,8 @@ describe("generation-tasks retry route", () => {
       requestPayload: failedRequestPayload,
       provider: "apimart",
       providerModel: "nano-banana-2",
-      creditsReserved: 2,
-      creditsReservationStatus: "reserved",
+      reservedMicroUsd: 15_000,
+      reservationStatus: "reserved",
       attemptCount: 0,
       results: null,
       errorCode: null,
@@ -247,33 +242,28 @@ describe("generation-tasks retry route", () => {
     });
 
     const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-    expect(updatedUser.credits).toBe(998);
+    expect(updatedUser.balanceMicroUsd).toBe(9_985_000);
 
     const [reservationRecord] = await db
       .select()
-      .from(creditRecords)
-      .where(eq(creditRecords.userId, testUser.id))
-      .orderBy(desc(creditRecords.createdAt))
+      .from(balanceLedger)
+      .where(eq(balanceLedger.userId, testUser.id))
+      .orderBy(desc(balanceLedger.createdAt))
       .limit(1);
-    expect(reservationRecord.amount).toBe(-2);
-    expect(reservationRecord.metadata).toMatchObject({
-      taskId: retriedTask.id,
-      creditsReservationStatus: "reserved",
-    });
+    expect(reservationRecord.amountMicroUsd).toBe(-15_000);
+    expect(reservationRecord.metadata).toMatchObject({ taskId: retriedTask.id });
   });
 
-  it("fails atomically when a later retry in the batch would exceed credits", async () => {
+  it("fails atomically when a later retry in the batch would exceed the balance", async () => {
     const db = getDb();
     currentSessionUserId = `generation-retry-test-user-${randomUUID()}`;
     // Retry needs 8 (image @ 1K) + 32 (veo-3.1-fast @ 4s) = 40;
     // give 20 so reservation fails.
     const testUser = await createTestUser({
       id: currentSessionUserId,
-      credits: 20,
-      dailyGrantedAt: TODAY_LOCAL,
+      balanceMicroUsd: 200_000,
       planTier: "pro",
       subscriptionStatus: "active",
-      subscriptionGrantedAt: CURRENT_MONTH_START,
     });
     const testProject = await createTestProject(testUser.id);
 
@@ -298,8 +288,8 @@ describe("generation-tasks retry route", () => {
         },
         provider: "fal",
         providerModel: "nano-banana-2",
-        creditsReserved: 50,
-        creditsReservationStatus: "refunded",
+        reservedMicroUsd: 50,
+        reservationStatus: "refunded",
         attemptCount: 1,
         errorCode: "IMAGE_FAIL",
         errorMessage: "image failed",
@@ -321,8 +311,8 @@ describe("generation-tasks retry route", () => {
         },
         provider: "fal",
         providerModel: "veo-3.1-fast-generate-preview",
-        creditsReserved: 200,
-        creditsReservationStatus: "refunded",
+        reservedMicroUsd: 200,
+        reservationStatus: "refunded",
         attemptCount: 1,
         errorCode: "VIDEO_FAIL",
         errorMessage: "video failed",
@@ -343,7 +333,7 @@ describe("generation-tasks retry route", () => {
 
     const json: any = await res.json();
     expect(json.success).toBe(false);
-    expect(json.error.code).toBe("INSUFFICIENT_CREDITS");
+    expect(json.error.code).toBe("INSUFFICIENT_BALANCE");
 
     const tasks = await db
       .select()
@@ -353,12 +343,12 @@ describe("generation-tasks retry route", () => {
     expect(tasks.every((task) => task.status === "failed")).toBe(true);
 
     const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-    expect(updatedUser.credits).toBe(20);
+    expect(updatedUser.balanceMicroUsd).toBe(200_000);
 
     const records = await db
       .select()
-      .from(creditRecords)
-      .where(eq(creditRecords.userId, testUser.id));
+      .from(balanceLedger)
+      .where(eq(balanceLedger.userId, testUser.id));
     expect(records).toHaveLength(0);
   });
 
@@ -367,11 +357,11 @@ describe("generation-tasks retry route", () => {
     currentSessionUserId = `generation-retry-test-user-${randomUUID()}`;
     const testUser = await createTestUser({
       id: currentSessionUserId,
-      credits: 1000,
-      dailyGrantedAt: TODAY_LOCAL,
+      balanceMicroUsd: 10_000_000,
     });
     const testProject = await createTestProject(testUser.id);
-    const activeTaskId = randomUUID();
+    const limit = BERRYON_ACCOUNT_LIMITS.maxActiveGenerationTasks;
+    const activeTaskIds = Array.from({ length: limit - 1 }, () => randomUUID());
     const failedTaskIds = [randomUUID(), randomUUID()];
     const requestPayload = {
       projectId: testProject.id,
@@ -383,16 +373,16 @@ describe("generation-tasks retry route", () => {
     };
 
     await db.insert(generationTasks).values([
-      {
-        id: activeTaskId,
+      ...activeTaskIds.map((id) => ({
+        id,
         projectId: testProject.id,
         userId: testUser.id,
-        type: "image_generate",
-        status: "queued",
+        type: "image_generate" as const,
+        status: "queued" as const,
         requestPayload,
         provider: "fal",
         providerModel: "nano-banana-2",
-      },
+      })),
       ...failedTaskIds.map((id) => ({
         id,
         projectId: testProject.id,
@@ -402,7 +392,7 @@ describe("generation-tasks retry route", () => {
         requestPayload,
         provider: "fal",
         providerModel: "nano-banana-2",
-        creditsReservationStatus: "refunded" as const,
+        reservationStatus: "refunded" as const,
         errorCode: "PROVIDER_FAILED",
         errorMessage: "provider failed",
         finishedAt: new Date(),
@@ -418,25 +408,20 @@ describe("generation-tasks retry route", () => {
 
     expect(res.status, await res.clone().text()).toBe(429);
     const json: any = await res.json();
-    const freeLimit = getPlanEntitlements("free").maxActiveGenerationTasks;
     expect(json.error).toMatchObject({
       code: "ACTIVE_GENERATION_LIMIT_REACHED",
-      details: {
-        limit: freeLimit,
-        activeCount: 1,
-        requestedCount: 2,
-        upgradeAvailable: true,
-      },
+      details: { limit, activeCount: limit - 1, requestedCount: 2 },
     });
+    expect(json.error.details).not.toHaveProperty("upgradeAvailable");
 
     const tasks = await db
       .select()
       .from(generationTasks)
       .where(eq(generationTasks.userId, testUser.id));
-    expect(tasks).toHaveLength(3);
-    expect(tasks.filter((task) => task.status === "queued")).toHaveLength(1);
+    expect(tasks).toHaveLength(limit + 1);
+    expect(tasks.filter((task) => task.status === "queued")).toHaveLength(limit - 1);
 
     const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-    expect(updatedUser.credits).toBe(1000);
+    expect(updatedUser.balanceMicroUsd).toBe(10_000_000);
   });
 });

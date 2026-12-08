@@ -22,7 +22,7 @@ describe("Agent canvas action acknowledgement", () => {
   let runId: string;
 
   beforeEach(async () => {
-    const user = await createTestUser({ id: "test-user-id", credits: 1000 });
+    const user = await createTestUser({ id: "test-user-id", balanceMicroUsd: 10_000_000 });
     const project = await createTestProject(user.id);
     projectId = project.id;
     const [run] = await db
@@ -382,7 +382,7 @@ describe("Agent canvas action acknowledgement", () => {
       status: "succeeded",
       provider: "apimart",
       providerModel: "seedream-5-pro",
-      creditsReserved: 1,
+      reservedMicroUsd: 1,
       idempotencyKey: `agent:${runId}:${toolCallId}`,
       requestPayload: {
         operation: "decompose",

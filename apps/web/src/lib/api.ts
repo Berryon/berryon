@@ -5,7 +5,6 @@ import { env } from "../env";
 import { i18n } from "../i18n";
 import { openGenerationTasksPanel } from "../stores/use-canvas-rail-store";
 import { openRechargeDialog } from "../stores/use-recharge-store";
-import { openSubscriptionDialog } from "../stores/use-subscription-store";
 import {
   isActiveGenerationLimitError,
   parseActiveGenerationLimitDetails,
@@ -65,8 +64,7 @@ async function apiFetch(
       // If parsing fails, use default message
     }
 
-    // Credit paywall errors open the recharge dialog. Plan entitlement errors
-    // open the subscription dialog.
+    // Balance paywall errors open the top-up dialog.
     // 401/UNAUTHORIZED is silently thrown — route guards (AppLayout/CanvasLayout)
     // detect the missing session and redirect to /login, so a toast would be redundant.
     // Other errors show a toast.
@@ -90,26 +88,14 @@ async function apiFetch(
       errorMessage = `${title}. ${description}`;
       toast.warning(title, {
         description,
-        action: details.upgradeAvailable
-          ? {
-              label: i18n.t("canvas:chat.generationLimit.upgrade"),
-              onClick: () => openSubscriptionDialog(),
-            }
-          : {
-              label: i18n.t("canvas:chat.generationLimit.viewTasks"),
-              onClick: openGenerationTasksPanel,
-            },
+        action: {
+          label: i18n.t("canvas:chat.generationLimit.viewTasks"),
+          onClick: openGenerationTasksPanel,
+        },
       });
-    } else if (
-      errorCode === "SUBSCRIPTION_REQUIRED" ||
-      errorCode === "LIMIT_REACHED" ||
-      errorCode === "INSUFFICIENT_STORAGE"
-    ) {
-      trackPaywallShown("subscription_required", { error_code: errorCode });
-      openSubscriptionDialog();
     } else if (isPaywallError(errorCode)) {
-      trackPaywallShown("insufficient_credits", { error_code: errorCode });
-      openRechargeDialog("insufficient_credits");
+      trackPaywallShown("insufficient_balance", { error_code: errorCode });
+      openRechargeDialog("insufficient_balance");
     } else if (
       response.status !== 401 &&
       errorCode !== "UNAUTHORIZED" &&

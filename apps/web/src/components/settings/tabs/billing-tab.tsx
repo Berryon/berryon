@@ -6,22 +6,21 @@ import {
   Lightning,
   XCircle,
 } from "@phosphor-icons/react";
+import { formatBalanceUsd } from "@repo/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { BerryonLoader, Skeleton } from "@/components/common/berryon-loader";
-import { PlanBadge } from "@/components/layout/plan-badge";
-import { DevPlanStatePanel } from "@/components/settings/dev-plan-state-panel";
+import { DevBalanceStatePanel } from "@/components/settings/dev-balance-state-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatCount, formatCurrency, formatDate, formatDateOnly } from "@/i18n/format";
+import { formatCurrency, formatDate } from "@/i18n/format";
 import { api } from "@/lib/api";
 import { queryContentState } from "@/lib/query-content-state";
 import { cn } from "@/lib/utils";
 import { useRechargeStore } from "@/stores/use-recharge-store";
-import { useSubscriptionStore } from "@/stores/use-subscription-store";
 
 const MIN_REFRESH_FEEDBACK_MS = 650;
 const REFRESH_DONE_FEEDBACK_MS = 1400;
@@ -30,7 +29,6 @@ export function BillingTab() {
   const { t, i18n } = useTranslation(["public", "settings", "common"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const openRecharge = useRechargeStore((s) => s.open);
-  const openSubscription = useSubscriptionStore((s) => s.open);
   const queryClient = useQueryClient();
   const [refreshState, setRefreshState] = useState<"idle" | "refreshing" | "done">("idle");
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
@@ -67,22 +65,11 @@ export function BillingTab() {
     },
   });
 
-  const subscriptionBalance = userData?.subscriptionBalance;
-  const permanentBalance = userData?.permanentBalance;
-  const totalAvailable = userData?.credits;
-  const isFreePlan = userData?.plan?.effectiveTier === "free";
-  const planTier = userData?.plan?.tier;
-  const planState = queryContentState(planTier, userError || Boolean(userData));
-  const subscriptionStatus = userData?.plan?.subscriptionStatus ?? "inactive";
-  const subscriptionNextRefreshAt = userData?.plan?.nextRefreshAt ?? null;
-  const hasSubscriptionBillingAccount = planTier != null && planTier !== "free";
-  const exactPlanName = planTier && t(`common:subscription.plans.${planTier}.name`);
-  const currentPlanLabel = t("settings:billing.activePlan", { tier: exactPlanName });
-  const subscriptionStatusLabel = hasSubscriptionBillingAccount
-    ? t(`settings:billing.subscriptionStatuses.${subscriptionStatus}`)
-    : t("settings:billing.defaultMode");
+  const balanceMicroUsd = userData?.balanceMicroUsd;
+  const balanceState = queryContentState(balanceMicroUsd, userError || Boolean(userData));
   const hasOrders = (ordersData?.orders.length ?? 0) > 0;
-  const canOpenBillingPortal = hasOrders || hasSubscriptionBillingAccount;
+  // Stripe's portal also lets the remaining legacy subscribers manage or cancel.
+  const canOpenBillingPortal = hasOrders;
   const loadingField = (className: string) => (
     <Skeleton
       as="span"
@@ -94,7 +81,7 @@ export function BillingTab() {
     />
   );
   const balanceField = (amount: number | undefined, size: string) => {
-    if (amount != null) return formatCount(amount, language);
+    if (amount != null) return formatBalanceUsd(amount);
     if (userError || userData) return "—";
     return loadingField(size);
   };
@@ -194,12 +181,12 @@ export function BillingTab() {
             </div>
             <div className="flex items-baseline gap-3">
               <span className="text-5xl font-semibold tracking-tight tabular-nums">
-                {balanceField(totalAvailable, "h-12 w-24")}
-              </span>
-              <span className="text-sm text-muted-foreground">
-                {t("settings:billing.totalAvailableHint")}
+                {balanceField(balanceMicroUsd, "h-12 w-24")}
               </span>
             </div>
+            <p className="max-w-md text-xs text-muted-foreground">
+              {t("settings:billing.totalAvailableHint")}
+            </p>
           </div>
           <div className="flex items-start gap-2">
             <TooltipProvider delayDuration={200}>
@@ -224,28 +211,16 @@ export function BillingTab() {
                 <TooltipContent>{t("settings:billing.refreshBalance")}</TooltipContent>
               </Tooltip>
             </TooltipProvider>
-            <div className="flex flex-col items-end gap-1">
-              <Button
-                type="button"
-                disabled={planState !== "ready"}
-                onClick={() => (isFreePlan ? openRecharge() : openSubscription())}
-                size="default"
-                className="gap-2"
-              >
-                <Lightning className="h-4 w-4" weight="fill" />
-                {t(isFreePlan ? "settings:billing.buyCredits" : "settings:billing.viewPlans")}
-              </Button>
-              <Button
-                type="button"
-                variant="link"
-                size="sm"
-                disabled={planState !== "ready"}
-                onClick={() => (isFreePlan ? openSubscription() : openRecharge())}
-                className="h-8 px-1 text-xs text-blue-400 underline decoration-blue-400/55 underline-offset-4 hover:text-blue-300"
-              >
-                {t(isFreePlan ? "settings:billing.upgradeToPro" : "settings:billing.buyCredits")}
-              </Button>
-            </div>
+            <Button
+              type="button"
+              disabled={balanceState !== "ready"}
+              onClick={() => openRecharge()}
+              size="default"
+              className="gap-2"
+            >
+              <Lightning className="h-4 w-4" weight="fill" />
+              {t("settings:billing.addBalance")}
+            </Button>
           </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -254,78 +229,9 @@ export function BillingTab() {
             {refreshStatusText}
           </p>
         </div>
-
-        {/* Breakdown */}
-        <div className="mt-6 grid grid-cols-1 gap-4 border-t border-border/50 pt-5 sm:grid-cols-3">
-          <div className="space-y-1">
-            <div className="text-xs uppercase tracking-wider text-muted-foreground">
-              {t("settings:billing.currentPlan")}
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {planState === "loading" && loadingField("h-5 w-32")}
-              {planState === "error" && (
-                <span className="text-sm text-muted-foreground">
-                  {t("settings:billing.userDataFailed")}
-                </span>
-              )}
-              {planState === "ready" && (
-                <>
-                  {hasSubscriptionBillingAccount ? (
-                    <PlanBadge tier={planTier} className="shrink-0" />
-                  ) : null}
-                  <span className="text-sm font-medium">{currentPlanLabel}</span>
-                  <Badge
-                    variant="outline"
-                    className="whitespace-nowrap border-border/60 px-1.5 py-0 text-[10px] font-normal"
-                  >
-                    {subscriptionStatusLabel}
-                  </Badge>
-                </>
-              )}
-            </div>
-            {hasSubscriptionBillingAccount && userData?.plan?.currentPeriodEnd ? (
-              <p className="text-xs text-muted-foreground">
-                {t(
-                  userData.plan.cancelAtPeriodEnd
-                    ? "settings:billing.endsOn"
-                    : "settings:billing.renewsOn",
-                  {
-                    date: formatDate(userData.plan.currentPeriodEnd, language),
-                  },
-                )}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="space-y-1">
-            <div className="text-xs uppercase tracking-wider text-[#e8cf79]/70">
-              {t("settings:billing.subscriptionTitle")}
-            </div>
-            <div className="text-sm font-semibold text-[#f2dc98] tabular-nums">
-              {balanceField(subscriptionBalance, "h-5 w-14")}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {subscriptionNextRefreshAt
-                ? t("settings:billing.nextRefreshOn", {
-                    date: formatDateOnly(subscriptionNextRefreshAt, language),
-                  })
-                : t("settings:billing.subscriptionHint")}
-            </p>
-          </div>
-
-          <div className="space-y-1">
-            <div className="text-xs uppercase tracking-wider text-blue-300/70">
-              {t("settings:billing.permanentTitle")}
-            </div>
-            <div className="text-sm font-medium text-blue-200 tabular-nums">
-              {balanceField(permanentBalance, "h-5 w-14")}
-            </div>
-            <p className="text-xs text-muted-foreground">{t("settings:billing.permanentHint")}</p>
-          </div>
-        </div>
       </div>
 
-      <DevPlanStatePanel userData={userData} language={language} />
+      <DevBalanceStatePanel />
 
       {/* Order history */}
       <div>
@@ -376,8 +282,8 @@ export function BillingTab() {
                   <p className="flex items-center gap-2 text-sm font-medium">
                     <Lightning className="h-3.5 w-3.5 text-yellow-500" weight="fill" />
                     <span className="tabular-nums">
-                      {t("settings:billing.orderCredits", {
-                        count: formatCount(order.credits, language),
+                      {t("settings:billing.orderBalance", {
+                        amount: formatBalanceUsd(order.balanceMicroUsdGranted),
                       })}
                     </span>
                   </p>

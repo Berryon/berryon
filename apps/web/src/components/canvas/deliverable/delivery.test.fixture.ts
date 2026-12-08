@@ -31,7 +31,7 @@ export function deliveryFixture(
               }
             : null,
         failureReason: state === "failed" ? "Render failed" : null,
-        credits: 4,
+        microUsd: 4,
         dependsOn: [],
       };
     },

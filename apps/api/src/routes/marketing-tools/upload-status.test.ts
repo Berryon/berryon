@@ -48,7 +48,7 @@ function createTestApp() {
 
 async function createSignedInUser() {
   currentSessionUserId = `marketing-tool-upload-test-user-${randomUUID()}`;
-  return createTestUser({ id: currentSessionUserId, credits: 1000 });
+  return createTestUser({ id: currentSessionUserId, balanceMicroUsd: 10_000_000 });
 }
 
 function post(app: Hono, path: string, body: Record<string, unknown>) {
@@ -80,8 +80,8 @@ async function createQueuedMarketingTask(userId: string) {
     },
     provider: "fal",
     providerModel: "gpt-image-2",
-    creditsReserved: 50,
-    creditsReservationStatus: "reserved",
+    reservedMicroUsd: 50,
+    reservationStatus: "reserved",
     attemptCount: 0,
   } as any);
 

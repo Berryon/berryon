@@ -40,15 +40,15 @@ export function decideTaskFinalization(input: {
   };
 }
 
-export function splitCreditsAcrossOutputs(totalCredits: number, outputCount: number): number[] {
-  if (!Number.isInteger(totalCredits) || totalCredits < 0) {
-    throw new Error("totalCredits must be a non-negative integer");
+export function splitChargeAcrossOutputs(totalMicroUsd: number, outputCount: number): number[] {
+  if (!Number.isInteger(totalMicroUsd) || totalMicroUsd < 0) {
+    throw new Error("totalMicroUsd must be a non-negative integer");
   }
   if (!Number.isInteger(outputCount) || outputCount < 1) {
     throw new Error("outputCount must be a positive integer");
   }
 
-  const base = Math.floor(totalCredits / outputCount);
-  const remainder = totalCredits % outputCount;
+  const base = Math.floor(totalMicroUsd / outputCount);
+  const remainder = totalMicroUsd % outputCount;
   return Array.from({ length: outputCount }, (_, index) => base + (index < remainder ? 1 : 0));
 }

@@ -21,12 +21,7 @@ export async function promptFirstPurchase(
     throw new ApiError("Unauthorized", "UNAUTHORIZED", undefined, 401);
   }
   if (!shouldPromptFirstPurchase(profile)) {
-    if (
-      profile.hasPurchasedCredits === true ||
-      profile.plan?.effectiveTier === "starter" ||
-      profile.plan?.effectiveTier === "pro"
-    )
-      acknowledgeFirstPurchase(userId);
+    if (profile.hasPurchased === true) acknowledgeFirstPurchase(userId);
     return false;
   }
   if (hasAcknowledgedFirstPurchase(userId)) return false;

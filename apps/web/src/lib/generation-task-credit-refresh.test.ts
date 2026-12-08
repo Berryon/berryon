@@ -22,8 +22,8 @@ function makeTask(overrides: Partial<GenerationTaskSummary> = {}): GenerationTas
     providerModel: "gpt-image-2",
     providerTaskId: null,
     providerRequestId: null,
-    creditsReserved: 8,
-    creditsReservationStatus: "reserved",
+    reservedMicroUsd: 8,
+    reservationStatus: "reserved",
     errorCode: null,
     errorMessage: null,
     attemptCount: 0,
@@ -45,12 +45,12 @@ test("shouldRefreshUserCreditsForTaskUpdate refreshes when a new reserved task a
 
 test("shouldRefreshUserCreditsForTaskUpdate refreshes when agent placeholder becomes reserved", () => {
   const pendingTask = makeTask({
-    creditsReserved: 0,
-    creditsReservationStatus: "pending",
+    reservedMicroUsd: 0,
+    reservationStatus: "pending",
   });
   const reservedTask = makeTask({
-    creditsReserved: 8,
-    creditsReservationStatus: "reserved",
+    reservedMicroUsd: 8,
+    reservationStatus: "reserved",
   });
 
   assert.equal(shouldRefreshUserCreditsForTaskUpdate(pendingTask, reservedTask), true);
@@ -60,7 +60,7 @@ test("shouldRefreshUserCreditsForTaskUpdate refreshes when reserved credits are 
   const reservedTask = makeTask();
   const refundedTask = makeTask({
     status: "failed",
-    creditsReservationStatus: "refunded",
+    reservationStatus: "refunded",
   });
 
   assert.equal(shouldRefreshUserCreditsForTaskUpdate(reservedTask, refundedTask), true);
@@ -72,7 +72,7 @@ test("shouldRefreshUserCreditsForTaskUpdate does not refresh when reservation is
   });
   const consumedTask = makeTask({
     status: "succeeded",
-    creditsReservationStatus: "consumed",
+    reservationStatus: "consumed",
   });
 
   assert.equal(shouldRefreshUserCreditsForTaskUpdate(reservedTask, consumedTask), false);

@@ -59,19 +59,19 @@ test("one-slot confirmation binds scope, price and attempt; running redo retains
     deliverableId: pack.deliverableId,
     slotKey: slot.slotKey,
     expectedAttempt: 1,
-    listedCredits: 4,
+    listedMicroUsd: 4,
   });
   assert.ok(isCurrentQuote(pack, quote));
   const signed = {
     ...quote,
     quoteToken: "one-slot",
-    credits: 6,
+    microUsd: 6,
     expiresAt: new Date(10_000).toISOString(),
   };
   assert.ok(canConfirmRedo(pack, signed, 9_999));
   assert.equal(canConfirmRedo(pack, signed, 10_000), false);
   assert.equal(canConfirmRedo(pack, { ...signed, quoteToken: "" }, 1), false);
-  for (const update of [{ credits: 5 }, { attempt: 2 }, { state: "running" as const }]) {
+  for (const update of [{ microUsd: 5 }, { attempt: 2 }, { state: "running" as const }]) {
     assert.equal(
       isCurrentQuote(
         { ...pack, slots: [...pack.slots.slice(0, 4), { ...slot, ...update }] },

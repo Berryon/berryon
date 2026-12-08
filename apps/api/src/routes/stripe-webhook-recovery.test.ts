@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db";
-import { creditRecords, orders, stripeWebhookEvents, user } from "../db/schema";
+import { balanceLedger, orders, stripeWebhookEvents, user } from "../db/schema";
 import { createTestUser } from "../test/setup";
 import { reserveStripeWebhookEvent } from "./stripe-webhook-events";
 import {
@@ -24,19 +24,19 @@ vi.mock("../lib/stripe", () => ({
 afterEach(() => vi.unstubAllEnvs());
 
 describe("Stripe event recovery", () => {
-  it("immediately retries a failed payment and grants credits exactly once", async () => {
+  it("immediately retries a failed payment and adds the balance exactly once", async () => {
     const event = stripeEvent("checkout.session.completed", checkoutSession());
     await expect(processStripeCreditWebhookEvent(event)).rejects.toThrow();
     expect((await db.select().from(stripeWebhookEvents))[0].processingStatus).toBe("failed");
-    await createTestUser({ id: "test-user-id", credits: 0, permanentBalance: 0 });
+    await createTestUser({ id: "test-user-id", balanceMicroUsd: 0 });
     expect((await processStripeCreditWebhookEvent(event)).status).toBe("processed");
     expect((await processStripeCreditWebhookEvent(event)).status).toBe("already_processed");
-    expect((await db.select().from(user))[0].credits).toBe(1000);
-    expect(await db.select().from(creditRecords)).toHaveLength(1);
+    expect((await db.select().from(user))[0].balanceMicroUsd).toBe(10_000_000);
+    expect(await db.select().from(balanceLedger)).toHaveLength(1);
   });
 
   it("does not replace the stable billing customer when an older recharge completes", async () => {
-    await createTestUser({ id: "test-user-id", credits: 0, permanentBalance: 0 });
+    await createTestUser({ id: "test-user-id", balanceMicroUsd: 0 });
     await db
       .update(user)
       .set({ stripeCustomerId: "cus_stable_subscription" })
@@ -46,22 +46,22 @@ describe("Stripe event recovery", () => {
     );
     expect((await db.select().from(user))[0]).toMatchObject({
       stripeCustomerId: "cus_stable_subscription",
-      credits: 1000,
+      balanceMicroUsd: 10_000_000,
     });
   });
 
   it("grants a pending recharge once across distinct concurrent Stripe events", async () => {
-    await createTestUser({ id: "test-user-id", credits: 0, permanentBalance: 0 });
+    await createTestUser({ id: "test-user-id", balanceMicroUsd: 0 });
     await db
       .update(user)
       .set({ stripeCustomerId: "cus_stable" })
       .where(eq(user.id, "test-user-id"));
     await db.insert(orders).values({
       userId: "test-user-id",
-      packageId: "starter",
-      amount: 900,
+      packageId: "balance_topup",
+      amount: 1095,
       currency: "usd",
-      credits: 1000,
+      balanceMicroUsdGranted: 10_000_000,
       status: "pending",
       stripeSessionId: "cs_test_paid",
     });
@@ -76,8 +76,8 @@ describe("Stripe event recovery", () => {
         ),
       ),
     ]);
-    expect((await db.select().from(user))[0].credits).toBe(1000);
-    expect(await db.select().from(creditRecords)).toHaveLength(1);
+    expect((await db.select().from(user))[0].balanceMicroUsd).toBe(10_000_000);
+    expect(await db.select().from(balanceLedger)).toHaveLength(1);
   });
 
   it("allows only one concurrent claimant of a failed event", async () => {
@@ -107,10 +107,10 @@ describe("Stripe event recovery", () => {
     expect(response.status).toBe(503);
   });
 
-  it("preserves paid credits when an older failed invoice arrives after payment", async () => {
+  it("keeps the subscription active when an older failed invoice arrives after payment", async () => {
     await createTestUser({
+      balanceMicroUsd: 0,
       id: "test-user-id",
-      permanentBalance: 0,
       stripeSubscriptionId: "sub_test_subscription",
     });
     const stripe = subscriptionRetriever(stripeSubscription());
@@ -123,22 +123,17 @@ describe("Stripe event recovery", () => {
       stripe,
     );
     const [account] = await db.select().from(user).where(eq(user.id, "test-user-id"));
-    expect(account).toMatchObject({ subscriptionStatus: "active", subscriptionBalance: 10000 });
-    expect(
-      (await db.select().from(creditRecords)).filter(
-        (record) => record.type === "subscription_expire",
-      ),
-    ).toHaveLength(0);
+    expect(account).toMatchObject({ subscriptionStatus: "active", balanceMicroUsd: 0 });
+    expect(await db.select().from(balanceLedger)).toHaveLength(0);
   });
 
   it("ignores an old subscription deletion after a new subscription becomes active", async () => {
     await createTestUser({
+      balanceMicroUsd: 6_000_000,
       id: "test-user-id",
       planTier: "pro",
       subscriptionStatus: "active",
       stripeSubscriptionId: "sub_new",
-      subscriptionBalance: 500,
-      permanentBalance: 100,
     });
     const oldSubscription = stripeSubscription({ id: "sub_old", status: "canceled" });
     await processStripeSubscriptionWebhookEvent(
@@ -148,19 +143,17 @@ describe("Stripe event recovery", () => {
     expect((await db.select().from(user))[0]).toMatchObject({
       stripeSubscriptionId: "sub_new",
       subscriptionStatus: "active",
-      subscriptionBalance: 500,
-      credits: 600,
+      balanceMicroUsd: 6_000_000,
     });
   });
 
   it("uses live status instead of a stale subscription update payload", async () => {
     await createTestUser({
+      balanceMicroUsd: 6_000_000,
       id: "test-user-id",
       planTier: "pro",
       subscriptionStatus: "active",
       stripeSubscriptionId: "sub_test_subscription",
-      subscriptionBalance: 500,
-      permanentBalance: 100,
     });
     const live = stripeSubscription();
     await db
@@ -173,7 +166,7 @@ describe("Stripe event recovery", () => {
     );
     expect((await db.select().from(user))[0]).toMatchObject({
       subscriptionStatus: "active",
-      subscriptionBalance: 500,
+      balanceMicroUsd: 6_000_000,
     });
   });
 });

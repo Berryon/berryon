@@ -6,7 +6,6 @@
 export const toolbarExtras = {
   // Split Layers (decompose)
   decompose: "Split Layers",
-  decomposeFreeLabel: "First free",
   decomposePaidLabel: "Per-layer billing",
   decomposing: "Splitting...",
   decomposeUnavailableGenerating: "Please wait until generation completes",
@@ -14,13 +13,9 @@ export const toolbarExtras = {
   decomposeFailed: "Split layers failed, please retry",
   decomposeNoSubject: "No distinct subjects found in this image, please try a different one",
   decomposeBillingAria: "How Split Layers billing works",
-  decomposeBillingFreeTitle: "This successful split is free",
-  decomposeBillingFreeDescription:
-    "No credits are reserved when you start. The first-free benefit is used only after layers are successfully created; a failed or cancelled attempt remains free to retry.",
-  decomposeBillingLaterTitle: "How later splits are charged",
   decomposeBillingTitle: "Charged by the number of layers created",
   decomposeBillingDescription:
-    "{{count}} credits are temporarily reserved when a split starts. After completion, the charge is calculated from the number of layers created: any amount below {{count}} is returned automatically, Berryon covers any amount above {{count}}, and the full reservation is returned if the split fails or is cancelled.",
+    "Each layer costs {{perLayer}}. Starting a split reserves {{reserved}}, the price of {{maxLayers}} layers. After it finishes you are charged for the layers created and the rest is returned. A failed or cancelled split is refunded in full.",
   // Merge (flatten selected layers)
   merge: "Merge",
   merging: "Merging...",

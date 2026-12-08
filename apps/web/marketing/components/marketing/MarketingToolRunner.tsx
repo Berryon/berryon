@@ -17,7 +17,7 @@ import { promptFirstPurchase } from "@/lib/first-purchase";
 import { ensureAppGenerationClearance } from "@/lib/generation-command-headers";
 import {
   continueMarketingToolTask,
-  estimateMarketingToolImageCredits,
+  estimateMarketingToolImageMicroUsd,
   generateMarketingToolImage,
   uploadMarketingToolImage,
 } from "@/lib/marketing-tool-client";
@@ -31,6 +31,7 @@ import { thumbnailCopy } from "../../data/locales/thumbnail";
 import { retroPosterSlug } from "../../data/retro-geometric-poster";
 import { DEFAULT_LOCALE, getLocalizedPath, type MarketingLocale } from "../../lib/i18n";
 import { buildLaunchIntentUrl } from "../../lib/launch-intent";
+import { toLegacyCreditUnits } from "../../lib/legacy-credit-units";
 import { trackFirstCreationEvent } from "../../lib/marketing-analytics";
 import {
   ACTIVE_TASK_STATUSES,
@@ -113,7 +114,12 @@ export function MarketingToolRunner({
   });
   const [futureArtRatio, setFutureArtRatio] = useState<FutureArtTextRatio>("1:1");
   const [thumbnailRatio, setThumbnailRatio] = useState<ThumbnailRatio>("16:9");
-  const thumbnailCredits = estimateMarketingToolImageCredits("gpt-image-2.6-flare", thumbnailRatio);
+  const thumbnailMicroUsd = estimateMarketingToolImageMicroUsd(
+    "gpt-image-2.6-flare",
+    thumbnailRatio,
+  );
+  const thumbnailCredits =
+    thumbnailMicroUsd === null ? null : toLegacyCreditUnits(thumbnailMicroUsd);
   const [logoModel, setLogoModel] = useState<AIModel>(LOGO_MODELS[0]);
   const isAutomaticWatermarkTool = page.slug === "ai-watermark-remover";
   const isFixedStyleTool = isFixedStyleMarketingTool(page.slug);
@@ -709,7 +715,7 @@ export function MarketingToolRunner({
                 className="mt-2 inline-block text-xs underline underline-offset-4"
                 href={`${getLocalizedPath("/pricing", locale)}?tab=credits`}
               >
-                {accountCopy[locale].buyCredits}
+                {accountCopy[locale].addBalance}
               </a>
             </div>
           ) : undefined

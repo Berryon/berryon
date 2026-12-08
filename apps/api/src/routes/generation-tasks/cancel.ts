@@ -5,7 +5,7 @@ import { cancelGenerationTasks } from "../../lib/generation-task-service";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { publishRealtimeEvent } from "../../lib/realtime-bus";
 import { errors, ok } from "../../lib/response";
-import { withTaskCreditReceipts } from "../../lib/task-credit-receipt";
+import { withTaskChargeReceipts } from "../../lib/task-charge-receipt";
 
 const cancelRoute = new Hono().post(
   "/",
@@ -33,7 +33,7 @@ const cancelRoute = new Hono().post(
       }
     }
 
-    return ok(c, { tasks: await withTaskCreditReceipts(session.user.id, tasks) });
+    return ok(c, { tasks: withTaskChargeReceipts(tasks) });
   },
 );
 

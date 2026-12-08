@@ -78,9 +78,9 @@ async function seedTask(input: {
       provider: "apimart",
       providerModel: "seedream",
       providerRequestId: input.providerRequestId,
-      creditsReserved: 40,
-      creditsFromDaily: 40,
-      creditsReservationStatus: "consumed",
+      reservedMicroUsd: 400_000,
+
+      reservationStatus: "consumed",
       results: [
         {
           mediaId,

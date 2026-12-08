@@ -1,4 +1,4 @@
-import { BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES } from "@repo/shared";
+import { BERRYON_ACCOUNT_LIMITS } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,7 +18,7 @@ vi.mock("../../lib/mock-session", () => ({
   ),
 }));
 
-const LIMIT = BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.free;
+const LIMIT = BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes;
 async function fixture() {
   const owner = await createTestUser();
   const project = await createTestProject(owner.id);

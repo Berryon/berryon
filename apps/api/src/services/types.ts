@@ -35,10 +35,10 @@ export interface IAIService {
   expandImage(params: ExpandImageParams): Promise<GenerateImageResult>;
   upscaleImage(params: UpscaleImageParams): Promise<UpscaleImageResult>;
   removeBackground(params: RemoveBackgroundParams): Promise<RemoveBackgroundResult>;
-  estimateCredits(params: GenerateImageParams): number;
-  estimateInpaintCredits(): number;
-  estimateUpscaleCredits(): number;
-  estimateRemoveBackgroundCredits(): number;
+  estimateMicroUsd(params: GenerateImageParams): number;
+  estimateInpaintMicroUsd(): number;
+  estimateUpscaleMicroUsd(): number;
+  estimateRemoveBackgroundMicroUsd(): number;
   decomposeImage(params: {
     imageUrl: string;
     numLayers?: number;
@@ -70,7 +70,7 @@ export interface IAIService {
   }>;
   generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult>;
   editVideo(params: EditVideoParams): Promise<GenerateVideoResult>;
-  estimateVideoCredits(params: GenerateVideoParams): number;
+  estimateVideoMicroUsd(params: GenerateVideoParams): number;
   isConfigured(): boolean;
   canExecuteModel(modelId: string): boolean;
 }

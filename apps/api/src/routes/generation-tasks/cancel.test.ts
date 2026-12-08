@@ -3,7 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
-import { creditRecords, generationDispatchOutbox, generationTasks, user } from "../../db/schema";
+import { balanceLedger, generationDispatchOutbox, generationTasks, user } from "../../db/schema";
 import { createTestProject, createTestUser } from "../../test/setup";
 
 let currentSessionUserId = `generation-cancel-test-user-${randomUUID()}`;
@@ -24,8 +24,6 @@ vi.mock("../../lib/mock-session", () => ({
 
 import cancelRoute from "./cancel";
 
-const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
-
 function createTestApp() {
   const app = new Hono();
   app.route("/cancel", cancelRoute);
@@ -38,10 +36,9 @@ describe("generation-tasks cancel route", () => {
     currentSessionUserId = `generation-cancel-test-user-${randomUUID()}`;
     const testUser = await createTestUser({
       id: currentSessionUserId,
-      credits: 890,
-      dailyGrantedAt: TODAY_LOCAL,
+      balanceMicroUsd: 8_900_000,
     });
-    const otherUser = await createTestUser({ credits: 930, dailyGrantedAt: TODAY_LOCAL });
+    const otherUser = await createTestUser({ balanceMicroUsd: 9_300_000 });
     const testProject = await createTestProject(testUser.id);
     const otherProject = await createTestProject(otherUser.id);
 
@@ -61,9 +58,8 @@ describe("generation-tasks cancel route", () => {
         requestPayload: { prompt: "cancel-me", model: "nano-banana-2", projectId: testProject.id },
         provider: "fal",
         providerModel: "nano-banana-2",
-        creditsReserved: 50,
-        creditsFromPermanent: 50,
-        creditsReservationStatus: "reserved",
+        reservedMicroUsd: 500_000,
+        reservationStatus: "reserved",
         attemptCount: 0,
       },
       {
@@ -80,9 +76,8 @@ describe("generation-tasks cancel route", () => {
         },
         provider: "fal",
         providerModel: "veo-3.1-fast-generate-preview",
-        creditsReserved: 60,
-        creditsFromPermanent: 60,
-        creditsReservationStatus: "reserved",
+        reservedMicroUsd: 600_000,
+        reservationStatus: "reserved",
         attemptCount: 1,
         startedAt: new Date(Date.now() - 60 * 60 * 1000),
       },
@@ -100,9 +95,8 @@ describe("generation-tasks cancel route", () => {
         },
         provider: "fal",
         providerModel: "nano-banana-2",
-        creditsReserved: 40,
-        creditsFromPermanent: 40,
-        creditsReservationStatus: "reserved",
+        reservedMicroUsd: 400_000,
+        reservationStatus: "reserved",
         attemptCount: 1,
         startedAt: new Date(Date.now() - 60 * 1000),
       },
@@ -120,9 +114,8 @@ describe("generation-tasks cancel route", () => {
         },
         provider: "fal",
         providerModel: "nano-banana-2",
-        creditsReserved: 70,
-        creditsFromPermanent: 70,
-        creditsReservationStatus: "reserved",
+        reservedMicroUsd: 700_000,
+        reservationStatus: "reserved",
         attemptCount: 0,
       },
     ]);
@@ -144,12 +137,12 @@ describe("generation-tasks cancel route", () => {
     expect(json.data.tasks[0]).toMatchObject({
       id: queuedTaskId,
       status: "cancelled",
-      creditsReservationStatus: "refunded",
+      reservationStatus: "refunded",
     });
     expect(json.data.tasks[1]).toMatchObject({
       id: staleRunningTaskId,
       status: "cancelled",
-      creditsReservationStatus: "refunded",
+      reservationStatus: "refunded",
     });
 
     const [cancelledTask] = await db
@@ -157,7 +150,7 @@ describe("generation-tasks cancel route", () => {
       .from(generationTasks)
       .where(eq(generationTasks.id, queuedTaskId));
     expect(cancelledTask.status).toBe("cancelled");
-    expect(cancelledTask.creditsReservationStatus).toBe("refunded");
+    expect(cancelledTask.reservationStatus).toBe("refunded");
     expect(cancelledTask.finishedAt).not.toBeNull();
 
     const [staleRunningTask] = await db
@@ -165,7 +158,7 @@ describe("generation-tasks cancel route", () => {
       .from(generationTasks)
       .where(eq(generationTasks.id, staleRunningTaskId));
     expect(staleRunningTask.status).toBe("cancelled");
-    expect(staleRunningTask.creditsReservationStatus).toBe("refunded");
+    expect(staleRunningTask.reservationStatus).toBe("refunded");
     expect(staleRunningTask.finishedAt).not.toBeNull();
 
     // A running task inside the 3-minute window must not be cancelled server-side.
@@ -174,7 +167,7 @@ describe("generation-tasks cancel route", () => {
       .from(generationTasks)
       .where(eq(generationTasks.id, freshRunningTaskId));
     expect(freshRunningTask.status).toBe("running");
-    expect(freshRunningTask.creditsReservationStatus).toBe("reserved");
+    expect(freshRunningTask.reservationStatus).toBe("reserved");
     expect(freshRunningTask.finishedAt).toBeNull();
 
     const [foreignTask] = await db
@@ -184,16 +177,18 @@ describe("generation-tasks cancel route", () => {
     expect(foreignTask.status).toBe("queued");
 
     const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-    expect(updatedUser.credits).toBe(1000);
+    expect(updatedUser.balanceMicroUsd).toBe(10_000_000);
 
     const refundRecords = await db
       .select()
-      .from(creditRecords)
-      .where(eq(creditRecords.userId, testUser.id))
-      .orderBy(desc(creditRecords.createdAt))
+      .from(balanceLedger)
+      .where(eq(balanceLedger.userId, testUser.id))
+      .orderBy(desc(balanceLedger.createdAt))
       .limit(2);
-    const refundAmounts = refundRecords.map((record) => record.amount).sort((a, b) => a - b);
-    expect(refundAmounts).toEqual([50, 60]);
+    const refundAmounts = refundRecords
+      .map((record) => record.amountMicroUsd)
+      .sort((a, b) => a - b);
+    expect(refundAmounts).toEqual([500_000, 600_000]);
     expect(refundRecords).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ metadata: expect.objectContaining({ taskId: queuedTaskId }) }),
@@ -209,8 +204,7 @@ describe("generation-tasks cancel route", () => {
     currentSessionUserId = `generation-cancel-workflow-queued-${randomUUID()}`;
     const account = await createTestUser({
       id: currentSessionUserId,
-      credits: 950,
-      dailyGrantedAt: TODAY_LOCAL,
+      balanceMicroUsd: 9_500_000,
     });
     const project = await createTestProject(account.id);
     const taskId = randomUUID();
@@ -225,9 +219,8 @@ describe("generation-tasks cancel route", () => {
       requestPayload: { prompt: "workflow-cancel", model: "nano-banana-2" },
       provider: "fal",
       providerModel: "nano-banana-2",
-      creditsReserved: 50,
-      creditsFromPermanent: 50,
-      creditsReservationStatus: "reserved",
+      reservedMicroUsd: 500_000,
+      reservationStatus: "reserved",
       executionEngine: "cloudflare_workflow",
       idempotencyKey: `cancel:${taskId}`,
       workflowInstanceId: taskId,
@@ -252,7 +245,7 @@ describe("generation-tasks cancel route", () => {
     expect(json.data.tasks[0]).toMatchObject({
       id: taskId,
       status: "cancelled",
-      creditsReservationStatus: "refunded",
+      reservationStatus: "refunded",
       stateVersion: 5,
     });
 
@@ -263,7 +256,7 @@ describe("generation-tasks cancel route", () => {
     expect(cancelledTask.status).toBe("cancelled");
     expect(cancelledTask.finishedAt).not.toBeNull();
     expect(cancelledTask.stateVersion).toBe(5);
-    expect(cancelledTask.creditsReservationStatus).toBe("refunded");
+    expect(cancelledTask.reservationStatus).toBe("refunded");
 
     const [outbox] = await db
       .select()
@@ -272,9 +265,9 @@ describe("generation-tasks cancel route", () => {
     expect(outbox.status).toBe("pending");
 
     const [updatedUser] = await db.select().from(user).where(eq(user.id, account.id));
-    expect(updatedUser.credits).toBe(1000);
+    expect(updatedUser.balanceMicroUsd).toBe(10_000_000);
     expect(
-      await db.select().from(creditRecords).where(eq(creditRecords.userId, account.id)),
+      await db.select().from(balanceLedger).where(eq(balanceLedger.userId, account.id)),
     ).toHaveLength(1);
 
     const repeatedResponse = await app.request("/cancel", {
@@ -286,17 +279,16 @@ describe("generation-tasks cancel route", () => {
     expect(repeatedResponse.status).toBe(200);
     expect(repeatedJson.data.tasks).toHaveLength(0);
     expect(
-      await db.select().from(creditRecords).where(eq(creditRecords.userId, account.id)),
+      await db.select().from(balanceLedger).where(eq(balanceLedger.userId, account.id)),
     ).toHaveLength(1);
   });
 
-  it("cancels a queued Workflow task without moving credits when no reservation is held", async () => {
+  it("cancels a queued Workflow task without moving the balance when no reservation is held", async () => {
     const db = getDb();
     currentSessionUserId = `generation-cancel-workflow-unreserved-${randomUUID()}`;
     const account = await createTestUser({
       id: currentSessionUserId,
-      credits: 950,
-      dailyGrantedAt: TODAY_LOCAL,
+      balanceMicroUsd: 9_500_000,
     });
     const project = await createTestProject(account.id);
     const taskId = randomUUID();
@@ -311,8 +303,8 @@ describe("generation-tasks cancel route", () => {
       requestPayload: { prompt: "workflow-cancel-unreserved", model: "nano-banana-2" },
       provider: "fal",
       providerModel: "nano-banana-2",
-      creditsReserved: 0,
-      creditsReservationStatus: "pending",
+      reservedMicroUsd: 0,
+      reservationStatus: "pending",
       executionEngine: "cloudflare_workflow",
       idempotencyKey: `cancel-unreserved:${taskId}`,
       workflowInstanceId: taskId,
@@ -332,7 +324,7 @@ describe("generation-tasks cancel route", () => {
     expect(json.data.tasks[0]).toMatchObject({
       id: taskId,
       status: "cancelled",
-      creditsReservationStatus: "pending",
+      reservationStatus: "pending",
       stateVersion: 3,
       cancellationRequestedAt: null,
     });
@@ -343,25 +335,24 @@ describe("generation-tasks cancel route", () => {
       .where(eq(generationTasks.id, taskId));
     expect(storedTask).toMatchObject({
       status: "cancelled",
-      creditsReservationStatus: "pending",
+      reservationStatus: "pending",
     });
     expect(storedTask.finishedAt).not.toBeNull();
 
     // Nothing was reserved, so cancellation must not write a refund record or move the balance.
     const [storedUser] = await db.select().from(user).where(eq(user.id, account.id));
-    expect(storedUser.credits).toBe(950);
+    expect(storedUser.balanceMicroUsd).toBe(9_500_000);
     expect(
-      await db.select().from(creditRecords).where(eq(creditRecords.userId, account.id)),
+      await db.select().from(balanceLedger).where(eq(balanceLedger.userId, account.id)),
     ).toHaveLength(0);
   });
 
-  it("refunds exactly 40 credits when a queued Bria decomposition is cancelled", async () => {
+  it("refunds the full Bria reservation when a queued Bria decomposition is cancelled", async () => {
     const db = getDb();
     currentSessionUserId = `generation-cancel-bria-${randomUUID()}`;
     const account = await createTestUser({
       id: currentSessionUserId,
-      credits: 960,
-      dailyGrantedAt: TODAY_LOCAL,
+      balanceMicroUsd: 9_600_000,
     });
     const project = await createTestProject(account.id);
     const taskId = randomUUID();
@@ -385,9 +376,8 @@ describe("generation-tasks cancel route", () => {
       },
       provider: "fal",
       providerModel: "bria-ad-delayer",
-      creditsReserved: 40,
-      creditsFromPermanent: 40,
-      creditsReservationStatus: "reserved",
+      reservedMicroUsd: 400_000,
+      reservationStatus: "reserved",
       executionEngine: "cloudflare_workflow",
       idempotencyKey: `cancel-bria:${taskId}`,
       workflowInstanceId: taskId,
@@ -408,21 +398,21 @@ describe("generation-tasks cancel route", () => {
       .where(eq(generationTasks.id, taskId));
     expect(storedTask).toMatchObject({
       status: "cancelled",
-      creditsReserved: 40,
-      creditsReservationStatus: "refunded",
+      reservedMicroUsd: 400_000,
+      reservationStatus: "refunded",
     });
 
     const [storedUser] = await db.select().from(user).where(eq(user.id, account.id));
-    expect(storedUser.credits).toBe(1000);
+    expect(storedUser.balanceMicroUsd).toBe(10_000_000);
     const [refund] = await db
       .select()
-      .from(creditRecords)
-      .where(eq(creditRecords.userId, account.id));
+      .from(balanceLedger)
+      .where(eq(balanceLedger.userId, account.id));
     expect(refund).toMatchObject({
       type: "decompose_refund",
-      amount: 40,
-      balanceBefore: 960,
-      balanceAfter: 1000,
+      amountMicroUsd: 400_000,
+      balanceBeforeMicroUsd: 9_600_000,
+      balanceAfterMicroUsd: 10_000_000,
       metadata: expect.objectContaining({ taskId }),
     });
   });
@@ -432,8 +422,7 @@ describe("generation-tasks cancel route", () => {
     currentSessionUserId = `generation-cancel-workflow-running-${randomUUID()}`;
     const account = await createTestUser({
       id: currentSessionUserId,
-      credits: 950,
-      dailyGrantedAt: TODAY_LOCAL,
+      balanceMicroUsd: 9_500_000,
     });
     const project = await createTestProject(account.id);
     const taskId = randomUUID();
@@ -448,9 +437,8 @@ describe("generation-tasks cancel route", () => {
       requestPayload: { prompt: "workflow-running-cancel", model: "nano-banana-2" },
       provider: "fal",
       providerModel: "nano-banana-2",
-      creditsReserved: 50,
-      creditsFromPermanent: 50,
-      creditsReservationStatus: "reserved",
+      reservedMicroUsd: 500_000,
+      reservationStatus: "reserved",
       executionEngine: "cloudflare_workflow",
       idempotencyKey: `cancel:${taskId}`,
       workflowInstanceId: taskId,
@@ -474,7 +462,7 @@ describe("generation-tasks cancel route", () => {
     expect(firstJson.data.tasks[0]).toMatchObject({
       id: taskId,
       status: "running",
-      creditsReservationStatus: "reserved",
+      reservationStatus: "reserved",
       stateVersion: 8,
     });
     expect(firstJson.data.tasks[0].cancellationRequestedAt).toEqual(expect.any(String));
@@ -486,7 +474,7 @@ describe("generation-tasks cancel route", () => {
     expect(secondJson.data.tasks[0]).toMatchObject({
       id: taskId,
       status: "running",
-      creditsReservationStatus: "reserved",
+      reservationStatus: "reserved",
       stateVersion: 8,
       cancellationRequestedAt: firstJson.data.tasks[0].cancellationRequestedAt,
     });
@@ -498,12 +486,12 @@ describe("generation-tasks cancel route", () => {
     expect(storedTask.status).toBe("running");
     expect(storedTask.finishedAt).toBeNull();
     expect(storedTask.stateVersion).toBe(8);
-    expect(storedTask.creditsReservationStatus).toBe("reserved");
+    expect(storedTask.reservationStatus).toBe("reserved");
     expect(storedTask.cancellationRequestedAt).not.toBeNull();
     const [updatedUser] = await db.select().from(user).where(eq(user.id, account.id));
-    expect(updatedUser.credits).toBe(950);
+    expect(updatedUser.balanceMicroUsd).toBe(9_500_000);
     expect(
-      await db.select().from(creditRecords).where(eq(creditRecords.userId, account.id)),
+      await db.select().from(balanceLedger).where(eq(balanceLedger.userId, account.id)),
     ).toHaveLength(0);
   });
 
@@ -512,8 +500,7 @@ describe("generation-tasks cancel route", () => {
     currentSessionUserId = `generation-cancel-workflow-unknown-${randomUUID()}`;
     const account = await createTestUser({
       id: currentSessionUserId,
-      credits: 950,
-      dailyGrantedAt: TODAY_LOCAL,
+      balanceMicroUsd: 9_500_000,
     });
     const project = await createTestProject(account.id);
     const taskId = randomUUID();
@@ -528,9 +515,8 @@ describe("generation-tasks cancel route", () => {
       requestPayload: { prompt: "unknown submission", model: "gpt-image-2" },
       provider: "apimart",
       providerModel: "gpt-image-2",
-      creditsReserved: 50,
-      creditsFromPermanent: 50,
-      creditsReservationStatus: "reserved",
+      reservedMicroUsd: 500_000,
+      reservationStatus: "reserved",
       executionEngine: "cloudflare_workflow",
       idempotencyKey: `cancel:${taskId}`,
       workflowInstanceId: taskId,
@@ -553,19 +539,19 @@ describe("generation-tasks cancel route", () => {
       id: taskId,
       status: "cancelled",
       executionPhase: null,
-      creditsReservationStatus: "refunded",
+      reservationStatus: "refunded",
       stateVersion: 4,
     });
     expect((await request()).status).toBe(200);
     expect(
-      await db.select().from(creditRecords).where(eq(creditRecords.userId, account.id)),
+      await db.select().from(balanceLedger).where(eq(balanceLedger.userId, account.id)),
     ).toHaveLength(1);
   });
 
   it("leaves every terminal task immutable", async () => {
     const db = getDb();
     currentSessionUserId = `generation-cancel-terminal-${randomUUID()}`;
-    const account = await createTestUser({ id: currentSessionUserId, dailyGrantedAt: TODAY_LOCAL });
+    const account = await createTestUser({ id: currentSessionUserId });
     const project = await createTestProject(account.id);
     const terminalTasks = [
       { id: randomUUID(), status: "succeeded" as const, stateVersion: 3 },
@@ -585,7 +571,7 @@ describe("generation-tasks cancel route", () => {
         requestPayload: { prompt: task.status, model: "nano-banana-2" },
         provider: "fal",
         providerModel: "nano-banana-2",
-        creditsReservationStatus: "refunded" as const,
+        reservationStatus: "refunded" as const,
         executionEngine: "cloudflare_workflow" as const,
         idempotencyKey: `cancel:${task.id}`,
         workflowInstanceId: task.id,
@@ -616,7 +602,7 @@ describe("generation-tasks cancel route", () => {
         id: task.id,
         status: task.status,
         stateVersion: task.stateVersion,
-        creditsReservationStatus: "refunded",
+        reservationStatus: "refunded",
         cancellationRequestedAt: null,
       });
       expect(stored?.finishedAt?.toISOString()).toBe(finishedAt.toISOString());

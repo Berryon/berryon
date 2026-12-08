@@ -18,7 +18,7 @@ export const sketchBoard = {
   prompt: "描述最终画面",
   placeholder: "一盏陶土色台灯，柔和摄影棚光线，真实产品摄影……",
   submitting: "提交中…",
-  generate: "生成 · {{credits}} 积分",
+  generate: "生成 · {{cost}}",
   empty: "请先在画板内绘制或添加图片。",
   failed: "草图生成失败，请重试。",
 };

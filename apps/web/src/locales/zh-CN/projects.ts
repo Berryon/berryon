@@ -5,8 +5,6 @@ export const projects = {
       quoting: "正在获取报价…",
       quoteFailed: "暂时无法获取报价",
       quoteExpired: "报价已过期",
-      planRequired: "当前套餐不支持此技能包",
-      lowBalance: "积分不足，当前可用 {{count}} 积分。",
       expiresAt: "有效期至 {{time}}",
       requoteHome: "报价已变更或过期。请回到首页打开该技能，确认新报价。",
       editBrief: "编辑任务描述",
@@ -32,7 +30,6 @@ export const projects = {
       incomplete: "待填写",
       reference: "图片 {{index}}",
       viewAll: "查看全部",
-      credits: "{{count}} 积分",
       notes: "补充创作要求…",
       changed: "技能已更新，请重新选择。",
       preview: {

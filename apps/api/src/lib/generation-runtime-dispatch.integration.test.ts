@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { BERRYON_ACCOUNT_LIMITS } from "@repo/shared";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../db";
@@ -30,8 +31,6 @@ const aiService = {
   canExecuteProvider: () => true,
 };
 
-const CURRENT_MONTH_START = `${new Date().toISOString().slice(0, 7)}-01`;
-
 function imageSubmission(userId: string, source: "ui" | "agent" = "ui") {
   return {
     type: "image_generate" as const,
@@ -57,10 +56,9 @@ describe("generation runtime dispatch integration", () => {
   it("dispatches a directly submitted Workflow task after the transaction returns", async () => {
     const db = getDb();
     const account = await createTestUser({
-      credits: 450,
+      balanceMicroUsd: 4_500_000,
       planTier: "pro",
       subscriptionStatus: "active",
-      subscriptionGrantedAt: CURRENT_MONTH_START,
     });
 
     const task = await submitGenerationTask(imageSubmission(account.id), {
@@ -85,8 +83,11 @@ describe("generation runtime dispatch integration", () => {
 
   it("rejects an Agent task immediately when all concurrent slots are occupied", async () => {
     const db = getDb();
-    const account = await createTestUser({ credits: 450 });
-    const activeTaskIds = [randomUUID(), randomUUID()];
+    const account = await createTestUser({ balanceMicroUsd: 4_500_000 });
+    const activeTaskIds = Array.from(
+      { length: BERRYON_ACCOUNT_LIMITS.maxActiveGenerationTasks },
+      () => randomUUID(),
+    );
 
     await db.insert(generationTasks).values(
       activeTaskIds.map((id) => ({
@@ -121,10 +122,9 @@ describe("generation runtime dispatch integration", () => {
   it("dispatches an explicit Workflow retry after its clone transaction returns", async () => {
     const db = getDb();
     const account = await createTestUser({
-      credits: 450,
+      balanceMicroUsd: 4_500_000,
       planTier: "pro",
       subscriptionStatus: "active",
-      subscriptionGrantedAt: CURRENT_MONTH_START,
     });
     const sourceTaskId = randomUUID();
 
@@ -145,7 +145,7 @@ describe("generation runtime dispatch integration", () => {
       },
       provider: "apimart",
       providerModel: "nano-banana-2",
-      creditsReservationStatus: "refunded",
+      reservationStatus: "refunded",
     });
 
     const retryRequestId = randomUUID();

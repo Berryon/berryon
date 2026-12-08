@@ -269,7 +269,7 @@ function formatDeliverableSkillInstructions(skill: ProductSkillDefinition): stri
     "Slots and inputs below are conceptual guidance, NOT a pre-filled form. First inspect everything the user already provided across their message, attached reference images, canvas shapes, and Brand Kit.",
     conceptualInputs,
     "## Handling Missing Context via ask_user",
-    "If any needed conceptual input above is still missing or ambiguous (for example: no product/artwork photo provided yet, missing copy or event date, or unclear merch items/direction), do NOT fail and do NOT invent critical brand facts. Call `ask_user` (one concise call per independent decision; use `image` when choosing between attached/canvas images, `single`/`multiple` for clear choices, or `text` for open details) to ask ONLY for what is genuinely missing, and wait for the user's reply before spending credits.",
+    "If any needed conceptual input above is still missing or ambiguous (for example: no product/artwork photo provided yet, missing copy or event date, or unclear merch items/direction), do NOT fail and do NOT invent critical brand facts. Call `ask_user` (one concise call per independent decision; use `image` when choosing between attached/canvas images, `single`/`multiple` for clear choices, or `text` for open details) to ask ONLY for what is genuinely missing, and wait for the user's reply before spending their balance.",
     "## Target Deliverable Set",
     "Once the needed context is clear (either provided upfront or answered via `ask_user`), generate the coordinated deliverable set directly on the canvas using `generate_image` while keeping visual consistency across every output:",
     plannedOutputs,

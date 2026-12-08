@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { type GenerationTaskSummary, quoteImageCredits } from "@repo/shared";
+import { type GenerationTaskSummary, quoteImageMicroUsd } from "@repo/shared";
 import type { SelectionState } from "@/hooks/use-selection-state";
 import { createDefaultGenerationParams } from "@/lib/generation-params";
 import {
@@ -25,13 +25,16 @@ const REFERENCE_URL = "https://img.berryon.ai/references/source.png";
 
 test("reference quotes include moodboards, deduplicate inputs and tolerate oversized selections", () => {
   const quote = (refs: string[], moodboardRefs: string[] = []) =>
-    quoteImageCredits({
+    quoteImageMicroUsd({
       modelId: "nano-banana-2.1",
       referenceImageCount: getCanvasImageQuoteReferenceCount(refs, moodboardRefs),
-    }).finalCredits;
-  assert.equal(quote([], [REFERENCE_URL]), 10);
-  assert.equal(quote([REFERENCE_URL], [REFERENCE_URL, RESULT_URL]), 12);
-  assert.equal(quote(Array.from({ length: 15 }, (_, i) => `https://img.berryon.ai/${i}.png`)), 36);
+    }).microUsd;
+  assert.equal(quote([], [REFERENCE_URL]), 80_000);
+  assert.equal(quote([REFERENCE_URL], [REFERENCE_URL, RESULT_URL]), 100_000);
+  assert.equal(
+    quote(Array.from({ length: 15 }, (_, i) => `https://img.berryon.ai/${i}.png`)),
+    340_000,
+  );
 });
 
 test("reference quotes retain pending and failed uploads while generation rejects them", () => {
@@ -96,8 +99,8 @@ function makeTask(overrides: Partial<GenerationTaskSummary> = {}): GenerationTas
     providerModel: "gpt-image-2",
     providerTaskId: null,
     providerRequestId: null,
-    creditsReserved: 12,
-    creditsReservationStatus: "consumed",
+    reservedMicroUsd: 12,
+    reservationStatus: "consumed",
     errorCode: null,
     errorMessage: null,
     attemptCount: 0,

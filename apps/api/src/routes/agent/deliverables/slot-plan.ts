@@ -29,7 +29,7 @@ export function expandPlan(definition: DeliverableSkillDefinition): ExpectedSlot
         role: s.key,
         index,
         dependsOn: [...new Set(dependsOn)],
-        credits: 0,
+        microUsd: 0,
         attempt: 1,
         state: "pending" as const,
         acceptedAssetId: null,

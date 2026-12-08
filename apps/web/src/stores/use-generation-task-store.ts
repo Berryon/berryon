@@ -35,7 +35,6 @@ import {
   finalizeDecomposeTask,
   finalizeFailedDecomposeTask,
 } from "./generation-task-finalize";
-import { refreshLayerizeOfferForTask } from "./generation-task-layerize-offer";
 import {
   type CanvasGenerationTask,
   type GenerationTaskStoreUpdate,
@@ -322,7 +321,6 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
         const op = getTaskOperation(task);
         if (op === "decompose") {
           if (!getAgentDecomposition(task)) finalizeDecomposeTask(task, store);
-          refreshLayerizeOfferForTask(task);
         }
       }
     }
@@ -335,7 +333,6 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
         // browseProjectTasks on page reload don't re-fire the toast.
         if (op === "decompose" && store.decomposeContext.has(task.id)) {
           finalizeFailedDecomposeTask(task, store);
-          refreshLayerizeOfferForTask(task);
         }
       }
     }
@@ -397,7 +394,6 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
     try {
       const task = await submitDecomposeTask(input);
       get().upsertTasks([task]);
-      refreshLayerizeOfferForTask(task);
       return task;
     } catch (error) {
       throw new Error(toErrorMessage(error, i18n.t("canvas:floatingToolbar.decomposeFailed")));
@@ -470,7 +466,6 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
 
       const tasks = json.data.tasks;
       get().upsertTasks(tasks);
-      tasks.forEach(refreshLayerizeOfferForTask);
       return tasks;
     } catch (error) {
       throw new Error(toErrorMessage(error, i18n.t("canvas:rail.taskActions.cancelFailed")));
@@ -549,7 +544,6 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
           toast.error(i18n.t("canvas:errors.generationCanvasFailed"));
         }
       }
-      tasks.forEach(refreshLayerizeOfferForTask);
       return tasks;
     } catch (error) {
       throw new Error(toErrorMessage(error, i18n.t("canvas:rail.taskActions.retryFailed")));

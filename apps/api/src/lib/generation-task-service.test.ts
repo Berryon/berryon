@@ -12,7 +12,7 @@ import { getDb } from "../db";
 import {
   aiImages,
   aiUsageHistory,
-  creditRecords,
+  balanceLedger,
   generationTasks,
   securityEvents,
   user,
@@ -48,14 +48,10 @@ function createTaskAiService(configuredProviders: { fal: boolean; apimart: boole
 }
 
 describe("generation-task-service submission", () => {
-  const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
-  const CURRENT_MONTH_START = `${TODAY_LOCAL.slice(0, 7)}-01`;
-
   it("rejects Seedream 4.5 text-only multi-image tasks when fal.ai is unavailable", async () => {
     const db = getDb();
     const account = await createTestUser({
-      credits: 450,
-      dailyGrantedAt: TODAY_LOCAL,
+      balanceMicroUsd: 4_500_000,
     });
 
     await expect(
@@ -84,11 +80,9 @@ describe("generation-task-service submission", () => {
   it("stores fal provider for Seedream 4.5 text-only multi-image tasks when fal.ai is available", async () => {
     const db = getDb();
     const account = await createTestUser({
-      credits: 450,
-      dailyGrantedAt: TODAY_LOCAL,
+      balanceMicroUsd: 4_500_000,
       planTier: "pro",
       subscriptionStatus: "active",
-      subscriptionGrantedAt: CURRENT_MONTH_START,
     });
 
     const task = await submitGenerationTask({
@@ -122,8 +116,8 @@ describe("generation-task-service submission", () => {
 
     const [creditRecord] = await db
       .select()
-      .from(creditRecords)
-      .where(eq(creditRecords.type, "generation"));
+      .from(balanceLedger)
+      .where(eq(balanceLedger.type, "generation"));
     expect(creditRecord?.metadata).toMatchObject({
       provider: "fal",
       providerModel: "seedream-4.5",
@@ -133,11 +127,9 @@ describe("generation-task-service submission", () => {
   it("stores fal provider for Seedream 4.5 reference-image multi-image tasks", async () => {
     const db = getDb();
     const account = await createTestUser({
-      credits: 450,
-      dailyGrantedAt: TODAY_LOCAL,
+      balanceMicroUsd: 4_500_000,
       planTier: "pro",
       subscriptionStatus: "active",
-      subscriptionGrantedAt: CURRENT_MONTH_START,
     });
 
     const task = await submitGenerationTask({
@@ -164,17 +156,12 @@ describe("generation-task-service submission", () => {
 });
 
 describe("generation-task-service retry", () => {
-  const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
-  const CURRENT_MONTH_START = `${TODAY_LOCAL.slice(0, 7)}-01`;
-
   it("retries a cancelled Seedream 4.5 text-only multi-image task with fal routing", async () => {
     const db = getDb();
     const account = await createTestUser({
-      credits: 450,
-      dailyGrantedAt: TODAY_LOCAL,
+      balanceMicroUsd: 4_500_000,
       planTier: "pro",
       subscriptionStatus: "active",
-      subscriptionGrantedAt: CURRENT_MONTH_START,
     });
     const originalTaskId = randomUUID();
 
@@ -197,8 +184,8 @@ describe("generation-task-service retry", () => {
       },
       provider: "apimart",
       providerModel: "seedream-4.5",
-      creditsReserved: 200,
-      creditsReservationStatus: "refunded",
+      reservedMicroUsd: 200,
+      reservationStatus: "refunded",
       attemptCount: 1,
       errorCode: "PROVIDER_EXECUTION_FAILED",
       errorMessage: "previous provider failed",
@@ -215,8 +202,8 @@ describe("generation-task-service retry", () => {
 
     const [creditRecord] = await db
       .select()
-      .from(creditRecords)
-      .where(eq(creditRecords.type, "generation"));
+      .from(balanceLedger)
+      .where(eq(balanceLedger.type, "generation"));
     expect(creditRecord?.metadata).toMatchObject({
       provider: "fal",
       providerModel: "seedream-4.5",
@@ -225,7 +212,7 @@ describe("generation-task-service retry", () => {
 
   it("rejects retrying Seedream 4.5 text-only multi-image tasks when fal.ai is unavailable", async () => {
     const db = getDb();
-    const account = await createTestUser({ credits: 450, dailyGrantedAt: TODAY_LOCAL });
+    const account = await createTestUser({ balanceMicroUsd: 4_500_000 });
     const originalTaskId = randomUUID();
 
     await db.insert(generationTasks).values({
@@ -247,8 +234,8 @@ describe("generation-task-service retry", () => {
       },
       provider: "apimart",
       providerModel: "seedream-4.5",
-      creditsReserved: 200,
-      creditsReservationStatus: "refunded",
+      reservedMicroUsd: 200,
+      reservationStatus: "refunded",
       attemptCount: 1,
       errorCode: "PROVIDER_EXECUTION_FAILED",
       errorMessage: "previous provider failed",
@@ -271,11 +258,9 @@ describe("generation-task-service retry", () => {
 });
 
 describe("generation-task-service finalization", () => {
-  const TODAY_LOCAL = new Date().toISOString().slice(0, 10);
-
   it("marks a running image task succeeded, links the first result, and consumes the reservation", async () => {
     const db = getDb();
-    const account = await createTestUser({ credits: 450, dailyGrantedAt: TODAY_LOCAL });
+    const account = await createTestUser({ balanceMicroUsd: 4_500_000 });
     const project = await createTestProject(account.id);
     const taskId = randomUUID();
 
@@ -296,8 +281,8 @@ describe("generation-task-service finalization", () => {
       },
       provider: "fal",
       providerModel: "nano-banana-2",
-      creditsReserved: 50,
-      creditsReservationStatus: "reserved",
+      reservedMicroUsd: 50,
+      reservationStatus: "reserved",
       attemptCount: 1,
       startedAt: new Date("2026-03-22T00:00:00.000Z"),
       heartbeatAt: new Date("2026-03-22T00:00:00.000Z"),
@@ -313,7 +298,7 @@ describe("generation-task-service finalization", () => {
         provider: "fal",
         providerModel: "nano-banana-2",
         providerTaskId: null,
-        creditsReserved: 50,
+        reservedMicroUsd: 50,
         requestPayload: {
           projectId: project.id,
           prompt: "ship it",
@@ -356,7 +341,7 @@ describe("generation-task-service finalization", () => {
       where: eq(generationTasks.id, taskId),
     });
     expect(storedTask?.status).toBe("succeeded");
-    expect(storedTask?.creditsReservationStatus).toBe("consumed");
+    expect(storedTask?.reservationStatus).toBe("consumed");
 
     // Verify results contain all result image IDs and URLs
     expect(storedTask?.results).toHaveLength(2);
@@ -370,18 +355,18 @@ describe("generation-task-service finalization", () => {
     const storedImages = await db.select().from(aiImages).where(eq(aiImages.projectId, project.id));
     expect(storedImages).toHaveLength(2);
     expect(storedImages[0]?.prompt).toBe("ship it");
-    expect(storedImages[0]?.creditsUsed).toBe(25);
-    expect(storedImages[1]?.creditsUsed).toBe(25);
+    expect(storedImages[0]?.costMicroUsd).toBe(25);
+    expect(storedImages[1]?.costMicroUsd).toBe(25);
 
     const usage = await db.select().from(aiUsageHistory);
     expect(usage).toHaveLength(1);
     expect(usage[0]?.success).toBe(true);
-    expect(usage[0]?.creditsCharged).toBe(50);
+    expect(usage[0]?.chargedMicroUsd).toBe(50);
   });
 
-  it("writes reserved credits into completed video assets on success", async () => {
+  it("writes the reserved charge into completed video assets on success", async () => {
     const db = getDb();
-    const account = await createTestUser({ credits: 450, dailyGrantedAt: TODAY_LOCAL });
+    const account = await createTestUser({ balanceMicroUsd: 4_500_000 });
     const project = await createTestProject(account.id);
     const taskId = randomUUID();
 
@@ -401,9 +386,8 @@ describe("generation-task-service finalization", () => {
       },
       provider: "fal",
       providerModel: "kling-v3-pro",
-      creditsReserved: 300,
-      creditsFromPermanent: 300,
-      creditsReservationStatus: "reserved",
+      reservedMicroUsd: 300,
+      reservationStatus: "reserved",
       attemptCount: 1,
       startedAt: new Date("2026-03-22T00:00:00.000Z"),
       heartbeatAt: new Date("2026-03-22T00:00:00.000Z"),
@@ -419,7 +403,7 @@ describe("generation-task-service finalization", () => {
         provider: "fal",
         providerModel: "kling-v3-pro",
         providerTaskId: null,
-        creditsReserved: 300,
+        reservedMicroUsd: 300,
         requestPayload: {
           projectId: project.id,
           prompt: "ship video",
@@ -446,7 +430,7 @@ describe("generation-task-service finalization", () => {
 
     const storedVideos = await db.select().from(aiImages).where(eq(aiImages.projectId, project.id));
     expect(storedVideos).toHaveLength(1);
-    expect(storedVideos[0]?.creditsUsed).toBe(300);
+    expect(storedVideos[0]?.costMicroUsd).toBe(300);
 
     const storedTask = await db.query.generationTasks.findFirst({
       where: eq(generationTasks.id, taskId),
@@ -454,9 +438,9 @@ describe("generation-task-service finalization", () => {
     expect(storedTask?.results?.[0]).toMatchObject({ width: 1280, height: 720 });
   });
 
-  it("marks a running task failed and refunds reserved credits exactly once", async () => {
+  it("marks a running task failed and refunds the reservation exactly once", async () => {
     const db = getDb();
-    const account = await createTestUser({ credits: 450, dailyGrantedAt: TODAY_LOCAL });
+    const account = await createTestUser({ balanceMicroUsd: 4_500_000 });
     const project = await createTestProject(account.id);
     const taskId = randomUUID();
 
@@ -476,9 +460,8 @@ describe("generation-task-service finalization", () => {
       },
       provider: "fal",
       providerModel: "kling-v3-pro",
-      creditsReserved: 300,
-      creditsFromPermanent: 300,
-      creditsReservationStatus: "reserved",
+      reservedMicroUsd: 300,
+      reservationStatus: "reserved",
       attemptCount: 2,
       startedAt: new Date("2026-03-22T00:00:00.000Z"),
       heartbeatAt: new Date("2026-03-22T00:00:00.000Z"),
@@ -505,14 +488,14 @@ describe("generation-task-service finalization", () => {
       where: eq(generationTasks.id, taskId),
     });
     expect(storedTask?.status).toBe("failed");
-    expect(storedTask?.creditsReservationStatus).toBe("refunded");
+    expect(storedTask?.reservationStatus).toBe("refunded");
 
     const [storedUser] = await db.select().from(user).where(eq(user.id, account.id));
-    expect(storedUser?.credits).toBe(750);
+    expect(storedUser?.balanceMicroUsd).toBe(4_500_300);
 
-    const credits = await db.select().from(creditRecords);
-    expect(credits).toHaveLength(1);
-    expect(credits[0]?.amount).toBe(300);
+    const entries = await db.select().from(balanceLedger);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.amountMicroUsd).toBe(300);
 
     const usage = await db.select().from(aiUsageHistory);
     expect(usage).toHaveLength(1);

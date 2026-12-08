@@ -3,7 +3,7 @@ import { trackCheckoutEvent } from "../../marketing/lib/marketing-analytics";
 export type ConfirmedCheckout = {
   confirmed: true;
   transactionId: string;
-  kind: "credits" | "subscription";
+  kind: "balance" | "subscription";
   amount: number | null;
   currency: string | null;
 };

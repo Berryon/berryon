@@ -199,7 +199,6 @@ const presignRoute = new Hono()
           fileSize: head.size,
           mimeType: contentType,
           duration: Math.round(duration),
-          creditsUsed: 0,
           status: "completed",
         })
         .returning();

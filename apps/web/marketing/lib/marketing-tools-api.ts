@@ -4,9 +4,10 @@ import {
   type AspectRatio,
   getDefaultGptImage2Dimensions,
   getImageModelConfig,
-  quoteImageCredits,
+  quoteImageMicroUsd,
 } from "@repo/shared";
 import type { MarketingPrompt } from "../data";
+import { toLegacyCreditUnits } from "./legacy-credit-units";
 
 export type MarketingToolTaskSummary = Omit<GenerationTaskSummary, "requestPayload"> & {
   requestPayload?: GenerationTaskSummary["requestPayload"];
@@ -235,15 +236,17 @@ export function estimateMarketingToolCredits(
   if (!aspectRatio) return null;
 
   try {
-    return quoteImageCredits({
-      modelId: request.model as AIModel,
-      imageSize: request.imageSize,
-      numberOfImages: request.numberOfImages,
-      referenceImageCount: options.referenceImageCount ?? 0,
-      quality: request.quality,
-      aspectRatio,
-      ...getMarketingToolDimensions(request.model, aspectRatio),
-    }).finalCredits;
+    return toLegacyCreditUnits(
+      quoteImageMicroUsd({
+        modelId: request.model as AIModel,
+        imageSize: request.imageSize,
+        numberOfImages: request.numberOfImages,
+        referenceImageCount: options.referenceImageCount ?? 0,
+        quality: request.quality,
+        aspectRatio,
+        ...getMarketingToolDimensions(request.model, aspectRatio),
+      }).microUsd,
+    );
   } catch {
     return null;
   }

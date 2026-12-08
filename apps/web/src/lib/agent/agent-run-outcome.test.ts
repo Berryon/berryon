@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getActiveSubscriptionBlock } from "@/components/canvas/agent-subscription-notice";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { processSSEEvent } from "./agent-sse-events";
 
@@ -58,26 +57,4 @@ test("stop is message-owned and stale events cannot overwrite it or a newer requ
     useAgentStore.getState().chatHistory.map((message) => message.run?.status),
     ["cancelled", "running"],
   );
-});
-
-test("paywall survives history hydration but never leaks into another mode, turn or project", () => {
-  const store = start();
-  store.finishRequest("request");
-  store.hydrateMessages("project", [
-    {
-      id: "persisted",
-      role: "assistant",
-      content: [],
-      createdAt: new Date().toISOString(),
-      run: { runId, status: "blocked", reason },
-    },
-  ]);
-  assert.equal(useAgentStore.getState().chatHistory.length, 1);
-  assert.deepEqual(getActiveSubscriptionBlock(useAgentStore.getState(), "project"), reason);
-  assert.equal(getActiveSubscriptionBlock(useAgentStore.getState(), "other"), null);
-  useAgentStore.setState({ chatComposerMode: "generate-image" });
-  assert.equal(getActiveSubscriptionBlock(useAgentStore.getState(), "project"), null);
-  useAgentStore.setState({ chatComposerMode: "agent" });
-  store.addMessage("user", "A new request");
-  assert.equal(getActiveSubscriptionBlock(useAgentStore.getState(), "project"), null);
 });

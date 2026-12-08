@@ -33,24 +33,23 @@ export const generationExecutionPhaseSchema = z.enum([
 ]);
 export type GenerationExecutionPhase = z.infer<typeof generationExecutionPhaseSchema>;
 
-export const generationTaskCreditsReservationStatusSchema = z.enum([
+export const generationTaskReservationStatusSchema = z.enum([
   "pending",
   "reserved",
   "consumed",
   "refunded",
   "failed",
 ]);
-export type GenerationTaskCreditsReservationStatus = z.infer<
-  typeof generationTaskCreditsReservationStatusSchema
->;
+export type GenerationTaskReservationStatus = z.infer<typeof generationTaskReservationStatusSchema>;
 
-export const taskCreditReceiptSchema = z.object({
-  reservationStatus: generationTaskCreditsReservationStatusSchema,
-  reserved: z.number().int().nonnegative().nullable(),
-  refunded: z.number().int().nonnegative().nullable(),
-  netCharged: z.number().int().nonnegative().nullable(),
+/** What a task reserved, returned and finally charged, in micro-USD. Null when unverified. */
+export const taskChargeReceiptSchema = z.object({
+  reservationStatus: generationTaskReservationStatusSchema,
+  reservedMicroUsd: z.number().int().nonnegative().nullable(),
+  refundedMicroUsd: z.number().int().nonnegative().nullable(),
+  chargedMicroUsd: z.number().int().nonnegative().nullable(),
 });
-export type TaskCreditReceipt = z.infer<typeof taskCreditReceiptSchema>;
+export type TaskChargeReceipt = z.infer<typeof taskChargeReceiptSchema>;
 
 export type GenerationTaskRequestPayload = z.infer<typeof generationTaskRequestPayloadSchema>;
 
@@ -199,9 +198,10 @@ export const generationTaskSummarySchema = z.object({
   providerModel: z.string().min(1),
   providerTaskId: z.string().min(1).nullable(),
   providerRequestId: z.string().min(1).nullable(),
-  creditReceipt: taskCreditReceiptSchema.optional(),
-  creditsReserved: z.number().int(),
-  creditsReservationStatus: generationTaskCreditsReservationStatusSchema,
+  chargeReceipt: taskChargeReceiptSchema.optional(),
+  reservedMicroUsd: z.number().int(),
+  chargedMicroUsd: z.number().int().nullable().optional(),
+  reservationStatus: generationTaskReservationStatusSchema,
   errorCode: z.string().min(1).nullable(),
   errorMessage: z.string().min(1).nullable(),
   attemptCount: z.number().int().nonnegative(),

@@ -5,6 +5,7 @@ import type {
   GenerationTaskSource,
   GenerationTaskStatus,
 } from "@repo/shared";
+import { formatCostUsd } from "@repo/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -223,7 +224,7 @@ function TaskRows({
           <ResultPreview task={task} />
         </TableCell>
         <TableCell className="whitespace-nowrap text-right align-top font-mono text-xs">
-          {formatCount(task.creditsReserved, language)}
+          {formatCostUsd(task.chargedMicroUsd ?? task.reservedMicroUsd)}
         </TableCell>
         <TableCell className="align-top">
           <div className="flex items-center justify-end gap-2">

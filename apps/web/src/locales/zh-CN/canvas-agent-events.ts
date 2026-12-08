@@ -36,9 +36,7 @@ export const agentEvents = {
     cancelled: "已停止本轮对话",
     interrupted: "连接已中断，结果尚未确认",
     limitReached: "已达到本轮处理上限",
-    blocked: "需要升级会员才能继续",
-    subscriptionTitle: "使用该模型需要升级会员",
-    upgrade: "升级会员",
+    blocked: "此次运行无法使用该模型",
   },
   role: {
     user: "你",

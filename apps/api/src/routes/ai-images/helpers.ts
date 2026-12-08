@@ -6,13 +6,13 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { Context } from "hono";
 import { db } from "../../db";
-import { aiUsageHistory, projects, user } from "../../db/schema";
+import { aiUsageHistory, projects } from "../../db/schema";
 import {
   AI_GENERATION_LIMIT,
   checkRateLimit,
   getAIGenerationRateLimitKey,
 } from "../../lib/rate-limit";
-import { err, errors } from "../../lib/response";
+import { errors } from "../../lib/response";
 
 export const DEFAULT_MODEL = "nano-banana-2";
 export const DEFAULT_VIDEO_MODEL = "seedance-2.0-fast";
@@ -65,41 +65,6 @@ export async function verifyProjectAccess(c: Context, projectId: string, userId:
 }
 
 /**
- * Check if user has enough credits
- * Returns error response if insufficient, null otherwise with user record
- */
-export async function checkUserCredits(
-  c: Context,
-  userId: string,
-  creditsRequired: number,
-  operationType:
-    | "generate"
-    | "inpaint"
-    | "upscale"
-    | "remove-background"
-    | "decompose" = "generate",
-) {
-  const userRecord = await db.query.user.findFirst({
-    where: eq(user.id, userId),
-    columns: { credits: true },
-  });
-
-  if (!userRecord || userRecord.credits < creditsRequired) {
-    const messages: Record<string, string> = {
-      inpaint: "Insufficient credits to inpaint image",
-      upscale: "Insufficient credits to upscale image",
-      "remove-background": "Insufficient credits to remove background",
-      decompose: "Insufficient credits to decompose image",
-      generate: "Insufficient credits to generate image",
-    };
-    const message = messages[operationType] || messages.generate;
-    return { error: err(c, 402, message, "INSUFFICIENT_CREDITS"), userRecord: null };
-  }
-
-  return { error: null, userRecord };
-}
-
-/**
  * Generate a unique R2 key for a video file
  */
 export function generateVideoKey(projectId: string): string {
@@ -126,7 +91,7 @@ export async function logUsageFailure(params: {
     operation: params.operation,
     model: params.model,
     provider: params.provider || "unknown",
-    creditsCharged: 0,
+    chargedMicroUsd: 0,
     durationMs: params.durationMs,
     success: false,
     errorMessage: params.errorMessage,

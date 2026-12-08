@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES } from "@repo/shared";
+import { BERRYON_ACCOUNT_LIMITS } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -18,7 +18,7 @@ vi.mock("../../lib/mock-session", () => ({
   getSessionOrMock: vi.fn(async () => ({ user: { id: session.userId } })),
 }));
 const size = 1024;
-const limit = BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.free;
+const limit = BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes;
 const modes = ["save-from-canvas", "copy-to-canvas"] as const;
 
 function deferred() {

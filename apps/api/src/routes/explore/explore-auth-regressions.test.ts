@@ -56,7 +56,7 @@ describe("explore authenticated route regressions", () => {
 
   it("rejects remix when prompt visibility is hidden", async () => {
     currentSessionUserId = `explore-remix-hidden-prompt-${randomUUID()}`;
-    const user = await createTestUser({ id: currentSessionUserId, credits: 1000 });
+    const user = await createTestUser({ id: currentSessionUserId, balanceMicroUsd: 10_000_000 });
     const project = await createTestProject(user.id);
     const seeded = await seedExploreWork({
       userId: user.id,
@@ -78,7 +78,7 @@ describe("explore authenticated route regressions", () => {
 
   it("strips hidden references from remix payloads", async () => {
     currentSessionUserId = `explore-remix-hidden-refs-${randomUUID()}`;
-    const user = await createTestUser({ id: currentSessionUserId, credits: 1000 });
+    const user = await createTestUser({ id: currentSessionUserId, balanceMicroUsd: 10_000_000 });
     const project = await createTestProject(user.id);
     const seeded = await seedExploreWork({
       userId: user.id,
@@ -122,7 +122,7 @@ describe("explore authenticated route regressions", () => {
 
   it("publishes prompt snapshots from tagged task payloads", async () => {
     currentSessionUserId = `explore-publish-tagged-${randomUUID()}`;
-    const user = await createTestUser({ id: currentSessionUserId, credits: 1000 });
+    const user = await createTestUser({ id: currentSessionUserId, balanceMicroUsd: 10_000_000 });
     const project = await createTestProject(user.id);
     const seeded = await seedImageTask({ userId: user.id, projectId: project.id });
     const taggedPayload = {
@@ -159,7 +159,7 @@ describe("explore authenticated route regressions", () => {
 
   it("rejects saving an asset that does not belong to the public work", async () => {
     currentSessionUserId = `explore-save-asset-${randomUUID()}`;
-    const user = await createTestUser({ id: currentSessionUserId, credits: 1000 });
+    const user = await createTestUser({ id: currentSessionUserId, balanceMicroUsd: 10_000_000 });
     const project = await createTestProject(user.id);
     const first = await seedExploreWork({ userId: user.id, projectId: project.id, title: "First" });
     const second = await seedExploreWork({

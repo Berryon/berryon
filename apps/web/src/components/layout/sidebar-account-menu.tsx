@@ -8,9 +8,7 @@ import {
   SignOut,
   UsersThree,
 } from "@phosphor-icons/react";
-import type { PlanTier } from "@repo/shared";
 import { useTranslation } from "react-i18next";
-import { PlanBadge } from "@/components/layout/plan-badge";
 import { useSettingsModal } from "@/components/settings/settings-context";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -38,7 +36,6 @@ interface SidebarAccountMenuProps {
   userInitials: string;
   userName?: string | null;
   userEmail?: string | null;
-  planTier: PlanTier;
   onBeforeAction?: () => void;
   onBeforeModalAction?: () => void;
   onCollapse: () => void;
@@ -52,7 +49,6 @@ export function SidebarAccountMenu({
   userInitials,
   userName,
   userEmail,
-  planTier,
   onBeforeAction,
   onBeforeModalAction,
   onCollapse,
@@ -112,7 +108,6 @@ export function SidebarAccountMenu({
               <span className="truncate text-[12.5px] font-medium text-foreground">
                 {userName ?? "Berryon"}
               </span>
-              {planTier !== "free" ? <PlanBadge tier={planTier} className="shrink-0" /> : null}
             </span>
             <DotsThree
               size={16}
@@ -149,7 +144,6 @@ export function SidebarAccountMenu({
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex min-w-0 items-center gap-1.5">
               <span className="truncate text-sm font-medium">{userName ?? "Berryon"}</span>
-              <PlanBadge tier={planTier} className="shrink-0" />
             </div>
             <span className="truncate text-xs text-muted-foreground">{userEmail}</span>
           </div>

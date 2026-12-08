@@ -19,7 +19,10 @@ describe("Mastra protocol recovery", () => {
   let projectId = "";
 
   beforeEach(async () => {
-    const user = await createTestUser({ id: "agent-v2-protocol-user", credits: 1000 });
+    const user = await createTestUser({
+      id: "agent-v2-protocol-user",
+      balanceMicroUsd: 10_000_000,
+    });
     projectId = (await createTestProject(user.id)).id;
   });
 

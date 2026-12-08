@@ -11,7 +11,7 @@ import {
   type KlingLongImageOptions,
   type MarketingToolHistory,
   magi2ReferenceMediaByteLimit,
-  quoteImageCredits,
+  quoteImageMicroUsd,
   type ThumbnailOptions,
 } from "@repo/shared";
 import { ApiError, api, unwrap } from "@/lib/api";
@@ -178,7 +178,7 @@ export function generateMarketingToolImage(
   return sendMarketingToolImageBody(buildMarketingToolImageBody(input));
 }
 
-export function estimateMarketingToolImageCredits(
+export function estimateMarketingToolImageMicroUsd(
   model: AIModel,
   aspectRatio: AspectRatio,
   imageSize: ImageSize = "1K",
@@ -187,7 +187,7 @@ export function estimateMarketingToolImageCredits(
   longImage?: Pick<KlingLongImageOptions, "skill" | "length">,
 ) {
   try {
-    return quoteImageCredits({
+    return quoteImageMicroUsd({
       aspectRatio,
       imageSize,
       modelId: model,
@@ -198,7 +198,7 @@ export function estimateMarketingToolImageCredits(
       ...(getImageModelConfig(model).supportsCustomDimensions
         ? (getDefaultGptImage2Dimensions(aspectRatio) ?? {})
         : {}),
-    }).finalCredits;
+    }).microUsd;
   } catch {
     return null;
   }
@@ -279,10 +279,6 @@ export async function continueMarketingToolTask(taskId: string, mediaId?: string
       json: { taskId, ...(mediaId ? { mediaId } : {}) },
     }),
   );
-}
-
-export async function getMarketingLayerizeOffer() {
-  return unwrap(api.api["marketing-tools"].layerize.offer.$get());
 }
 
 export function buildMarketingLayerizeRequest(

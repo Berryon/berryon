@@ -17,7 +17,7 @@ export type ClaimedTaskExecutionPayload = Pick<
   | "provider"
   | "providerModel"
   | "providerTaskId"
-  | "creditsReserved"
+  | "reservedMicroUsd"
   | "requestPayload"
   | "attemptCount"
 > & { providerRequestId?: string | null };

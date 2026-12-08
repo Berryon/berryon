@@ -4,7 +4,7 @@
  */
 
 import type { ApiFailure, ApiSuccess } from "@repo/shared";
-import { ERROR_CODES, getPlanEntitlements, MAX_UPLOAD_SIZE } from "@repo/shared";
+import { BERRYON_ACCOUNT_LIMITS, ERROR_CODES, MAX_UPLOAD_SIZE } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -149,7 +149,7 @@ function createMockJpegFile(sizeInBytes = 1000): File {
 }
 
 describe("Image Upload Route", () => {
-  let testUser: { id: string; name: string; email: string; credits: number };
+  let testUser: { id: string; name: string; email: string; balanceMicroUsd: number };
   let testProject: { id: string; name: string; userId: string };
 
   beforeEach(async () => {
@@ -187,7 +187,7 @@ describe("Image Upload Route", () => {
 
     it("rejects uploads beyond the shared workspace quota before contacting R2", async () => {
       const { app, r2Service } = createTestApp();
-      const limit = getPlanEntitlements("free").workspaceStorageLimitBytes;
+      const limit = BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes;
       await incrementCanvasUpload(testUser.id, limit - 500);
 
       const res = await uploadFile(app, testProject.id, createMockPngFile(1000));
@@ -202,7 +202,7 @@ describe("Image Upload Route", () => {
     it("serializes final quota checks for simultaneous multipart uploads", async () => {
       const mockR2 = new MockR2Service();
       const { app } = createTestApp(mockR2);
-      const limit = getPlanEntitlements("free").workspaceStorageLimitBytes;
+      const limit = BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes;
       await incrementCanvasUpload(testUser.id, limit - 1500);
       const upload = mockR2.upload.bind(mockR2);
       let arrived = 0;
@@ -234,7 +234,7 @@ describe("Image Upload Route", () => {
     it("checks actual stored size under the lock and cleans only the rejected new object", async () => {
       const mockR2 = new MockR2Service();
       const { app } = createTestApp(mockR2);
-      const limit = getPlanEntitlements("free").workspaceStorageLimitBytes;
+      const limit = BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes;
       await incrementCanvasUpload(testUser.id, limit - 1500);
       const upload = mockR2.upload.bind(mockR2);
       vi.spyOn(mockR2, "upload").mockImplementation(async (options) => ({
@@ -301,7 +301,7 @@ describe("Image Upload Route", () => {
     it("keeps the quota rejection and uploaded object if its cleanup lookup is unavailable", async () => {
       const mockR2 = new MockR2Service();
       const { app } = createTestApp(mockR2);
-      const limit = getPlanEntitlements("free").workspaceStorageLimitBytes;
+      const limit = BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes;
       await incrementCanvasUpload(testUser.id, limit - 1500);
       const upload = mockR2.upload.bind(mockR2);
       vi.spyOn(mockR2, "upload").mockImplementation(async (options) => ({

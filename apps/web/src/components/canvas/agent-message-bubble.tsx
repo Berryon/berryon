@@ -9,11 +9,12 @@ import {
   VideoCameraIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
-import type {
-  ActionStatus,
-  AgentMessageGenerationTaskSegment,
-  AgentMessageSegment,
-  AgentQuestion,
+import {
+  type ActionStatus,
+  type AgentMessageGenerationTaskSegment,
+  type AgentMessageSegment,
+  type AgentQuestion,
+  formatCostUsd,
 } from "@repo/shared";
 import { memo, type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -29,7 +30,6 @@ import { cn } from "@/lib/utils";
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
-import { openSubscriptionDialog } from "@/stores/use-subscription-store";
 import { getAgentActionFailureCta } from "./agent-action-failure";
 import { getToolLabel } from "./agent-event-cards";
 import { AgentGenerationLimitNotice } from "./agent-generation-limit-notice";
@@ -333,14 +333,9 @@ function ActionStatusCard({ action, onRetry }: { action: ActionStatus; onRetry?:
           {failureCta.kind === "recharge" ? (
             <ActionStatusChip
               variant="primary"
-              onClick={() => openRechargeDialog("insufficient_credits")}
+              onClick={() => openRechargeDialog("insufficient_balance")}
             >
               {t("chat.actionFailure.recharge")}
-            </ActionStatusChip>
-          ) : null}
-          {failureCta.kind === "upgrade" ? (
-            <ActionStatusChip variant="primary" onClick={() => openSubscriptionDialog()}>
-              {t("chat.generationLimit.upgrade")}
             </ActionStatusChip>
           ) : null}
           {failureCta.kind !== "none" && onRetry ? (
@@ -457,7 +452,7 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
   const queuePosition = useGenerationTaskStore(
     (state) => state.tasks.get(task.taskId)?.queuePosition,
   );
-  const receipt = useGenerationTaskStore((state) => state.tasks.get(task.taskId)?.creditReceipt);
+  const receipt = useGenerationTaskStore((state) => state.tasks.get(task.taskId)?.chargeReceipt);
   const isActive = isSubmittingRetry || task.status === "queued" || task.status === "running";
   const isSubmissionUnknown =
     !isSubmittingRetry &&
@@ -475,11 +470,18 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
   }
   // Only failed cards carry a receipt line; successful generations follow the normal
   // per-generation price and need no per-card accounting.
-  let creditLabel: string | undefined;
+  let chargeLabel: string | undefined;
   if (!isSubmittingRetry && task.status === "failed") {
-    creditLabel =
-      receipt && receipt.netCharged !== null
-        ? t("chat.generationTask.creditReceipt", receipt)
+    chargeLabel =
+      receipt &&
+      receipt.chargedMicroUsd !== null &&
+      receipt.reservedMicroUsd !== null &&
+      receipt.refundedMicroUsd !== null
+        ? t("chat.generationTask.chargeReceipt", {
+            reserved: formatCostUsd(receipt.reservedMicroUsd),
+            refunded: formatCostUsd(receipt.refundedMicroUsd),
+            charged: formatCostUsd(receipt.chargedMicroUsd),
+          })
         : t("chat.generationTask.chargeUnverified");
   }
   const results = task.results ?? [];
@@ -598,8 +600,8 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
         </p>
       ) : null}
 
-      {creditLabel ? (
-        <p className="mt-2 text-xs leading-5 text-muted-foreground">{creditLabel}</p>
+      {chargeLabel ? (
+        <p className="mt-2 text-xs leading-5 text-muted-foreground">{chargeLabel}</p>
       ) : null}
 
       {canRetry ? <GenerationTaskRetryButton taskId={task.taskId} /> : null}

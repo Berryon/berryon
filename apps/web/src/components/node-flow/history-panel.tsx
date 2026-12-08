@@ -1,5 +1,6 @@
 import { CaretDownIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import type { GenerationTaskResult, GenerationTaskSummary } from "@repo/shared";
+import { formatCostUsd } from "@repo/shared";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
@@ -189,8 +190,12 @@ export function NodeFlowHistoryPanel(props: NodeFlowHistoryPanelProps) {
         </p>
         <p className="nf-history-meta">
           <span>{t("history.resultCount", { count: results.length })}</span>
-          {task.creditsReservationStatus === "consumed" && task.creditsReserved > 0 && (
-            <span>{t("history.creditsUsed", { count: task.creditsReserved })}</span>
+          {task.reservationStatus === "consumed" && task.reservedMicroUsd > 0 && (
+            <span>
+              {t("history.charged", {
+                cost: formatCostUsd(task.chargedMicroUsd ?? task.reservedMicroUsd),
+              })}
+            </span>
           )}
           {task.status !== "succeeded" && (
             <span className="nf-history-state" data-status={task.status}>

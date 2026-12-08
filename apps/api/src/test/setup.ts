@@ -52,6 +52,7 @@ const CLEANUP_TABLES = [
   "feedback",
   "reward_events",
   "credit_records",
+  "balance_ledger",
   "ai_usage_history",
   "ai_images",
   "media_uploads",
@@ -121,13 +122,9 @@ export async function createTestUser(overrides?: {
   name?: string;
   email?: string;
   emailVerified?: boolean;
-  credits?: number;
-  dailyBalance?: number;
-  subscriptionBalance?: number;
-  permanentBalance?: number;
+  /** Balance in micro-USD. Defaults to $10. */
+  balanceMicroUsd?: number;
   timezone?: string;
-  dailyGrantedAt?: string | null; // YYYY-MM-DD
-  subscriptionGrantedAt?: string | null; // YYYY-MM-DD
   planTier?: PlanTier;
   subscriptionStatus?: SubscriptionStatus;
   subscriptionBillingInterval?: SubscriptionBillingInterval | null;
@@ -136,52 +133,30 @@ export async function createTestUser(overrides?: {
   id: string;
   name: string;
   email: string;
-  credits: number;
-  dailyBalance: number;
-  subscriptionBalance: number;
-  permanentBalance: number;
+  balanceMicroUsd: number;
   timezone: string;
 }> {
   const db = getDb();
   const id = overrides?.id ?? `test-user-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const name = overrides?.name ?? "Test User";
   const email = overrides?.email ?? `test-${id}@example.com`;
-  // Back-compat: if `credits` is given but not the split fields, treat it as permanent.
-  const dailyBalance = overrides?.dailyBalance ?? 0;
-  const subscriptionBalance = overrides?.subscriptionBalance ?? 0;
-  const permanentBalance =
-    overrides?.permanentBalance ??
-    (overrides?.credits ?? 1000) - dailyBalance - subscriptionBalance;
-  const credits = dailyBalance + subscriptionBalance + permanentBalance;
+  const balanceMicroUsd = overrides?.balanceMicroUsd ?? 10_000_000;
   const timezone = overrides?.timezone ?? "UTC";
-  const dailyGrantedAt = overrides?.dailyGrantedAt ?? null;
-  const subscriptionGrantedAt = overrides?.subscriptionGrantedAt ?? null;
   const planTier = overrides?.planTier ?? "free";
   const subscriptionStatus = overrides?.subscriptionStatus ?? "inactive";
   const subscriptionBillingInterval = overrides?.subscriptionBillingInterval ?? null;
   const stripeSubscriptionId = overrides?.stripeSubscriptionId ?? null;
 
   await db.execute(sql`
-    INSERT INTO "user" (id, name, email, email_verified, credits, daily_balance, subscription_balance,
-                        permanent_balance, timezone, daily_granted_at, subscription_granted_at,
+    INSERT INTO "user" (id, name, email, email_verified, balance_micro_usd, timezone,
                         plan_tier, subscription_status, subscription_billing_interval,
                         stripe_subscription_id, created_at, updated_at)
-    VALUES (${id}, ${name}, ${email}, ${overrides?.emailVerified ?? false}, ${credits}, ${dailyBalance}, ${subscriptionBalance},
-            ${permanentBalance}, ${timezone}, ${dailyGrantedAt}, ${subscriptionGrantedAt},
-            ${planTier}, ${subscriptionStatus}, ${subscriptionBillingInterval},
+    VALUES (${id}, ${name}, ${email}, ${overrides?.emailVerified ?? false}, ${balanceMicroUsd},
+            ${timezone}, ${planTier}, ${subscriptionStatus}, ${subscriptionBillingInterval},
             ${stripeSubscriptionId}, NOW(), NOW())
   `);
 
-  return {
-    id,
-    name,
-    email,
-    credits,
-    dailyBalance,
-    subscriptionBalance,
-    permanentBalance,
-    timezone,
-  };
+  return { id, name, email, balanceMicroUsd, timezone };
 }
 
 /**

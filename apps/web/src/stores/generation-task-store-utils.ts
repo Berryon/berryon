@@ -12,7 +12,7 @@ export function shouldPollGenerationTask(task: GenerationTaskSummary, now = Date
   return (
     task.status === "failed" &&
     task.errorCode === "generation_delivery_timeout" &&
-    task.creditsReservationStatus === "refunded" &&
+    task.reservationStatus === "refunded" &&
     !task.cancellationRequestedAt &&
     now < Date.parse(task.createdAt) + 24 * 60 * 60 * 1000
   );
@@ -22,7 +22,7 @@ function hasSameTaskValues(existing: CanvasGenerationTask, next: CanvasGeneratio
   return (Object.keys(next) as Array<keyof CanvasGenerationTask>).every((key) => {
     if (Object.is(existing[key], next[key])) return true;
     return (
-      (key === "results" || key === "creditReceipt") &&
+      (key === "results" || key === "chargeReceipt") &&
       JSON.stringify(existing[key]) === JSON.stringify(next[key])
     );
   });

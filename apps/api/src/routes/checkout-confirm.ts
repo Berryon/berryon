@@ -1,5 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
-import { confirmSubscriptionCheckoutSchema } from "@repo/shared";
+import { confirmCheckoutSchema } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../db";
@@ -15,7 +15,7 @@ import {
 
 const checkoutConfirmRoute = new Hono().post(
   "/",
-  zValidator("json", confirmSubscriptionCheckoutSchema),
+  zValidator("json", confirmCheckoutSchema),
   async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) return errors.unauthorized(c);
@@ -31,7 +31,7 @@ const checkoutConfirmRoute = new Hono().post(
         return err(c, 409, "Checkout session is not complete yet.", "CHECKOUT_NOT_COMPLETE");
       }
       let transactionId = checkout.id;
-      let kind: "credits" | "subscription";
+      let kind: "balance" | "subscription";
       if (checkout.mode === "payment") {
         const result = await processPaidCheckoutSession(checkout);
         if (result.status === "skipped")
@@ -43,7 +43,7 @@ const checkoutConfirmRoute = new Hono().post(
           return err(c, 409, "Payment is not fulfilled yet.", "CHECKOUT_NOT_COMPLETE");
         }
         transactionId = order.id;
-        kind = "credits";
+        kind = "balance";
       } else if (checkout.mode === "subscription") {
         if (
           checkout.payment_status !== "paid" &&

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createCheckoutSchema, createSubscriptionCheckoutSchema } from "@repo/shared";
+import { createCheckoutSchema } from "@repo/shared";
 import {
   cleanCheckoutReturnSearch,
   getCheckoutReturnPath,
@@ -16,18 +16,7 @@ test("checkout return path preserves a valid pathname, search, and hash", () => 
   });
 
   assert.equal(returnPath, "/canvas/project-1?utm_source=newsletter#shape-2");
-  assert.equal(
-    createCheckoutSchema.safeParse({ packageId: "credits-100", returnPath }).success,
-    true,
-  );
-  assert.equal(
-    createSubscriptionCheckoutSchema.safeParse({
-      tier: "pro",
-      interval: "monthly",
-      returnPath,
-    }).success,
-    true,
-  );
+  assert.equal(createCheckoutSchema.safeParse({ amountUsd: 10, returnPath }).success, true);
 
   const maxLengthPath = getCheckoutReturnPath({
     pathname: "/canvas",
@@ -55,18 +44,7 @@ test("checkout return path falls back to pathname when query or hash is too long
   assert.equal(longHashResult, pathname);
 
   for (const returnPath of [longQueryResult, longHashResult]) {
-    assert.equal(
-      createCheckoutSchema.safeParse({ packageId: "credits-100", returnPath }).success,
-      true,
-    );
-    assert.equal(
-      createSubscriptionCheckoutSchema.safeParse({
-        tier: "pro",
-        interval: "monthly",
-        returnPath,
-      }).success,
-      true,
-    );
+    assert.equal(createCheckoutSchema.safeParse({ amountUsd: 10, returnPath }).success, true);
   }
 });
 
@@ -79,11 +57,7 @@ test("checkout return path omits invalid or oversized pathnames", () => {
     getCheckoutReturnPath({ pathname: `/${"x".repeat(200)}`, search: "", hash: "" }),
     undefined,
   );
-  assert.equal(createCheckoutSchema.safeParse({ packageId: "credits-100" }).success, true);
-  assert.equal(
-    createSubscriptionCheckoutSchema.safeParse({ tier: "pro", interval: "monthly" }).success,
-    true,
-  );
+  assert.equal(createCheckoutSchema.safeParse({ amountUsd: 10 }).success, true);
 });
 
 test("checkout return state detects successful and cancelled redirects", () => {

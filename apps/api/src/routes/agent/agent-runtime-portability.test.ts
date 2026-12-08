@@ -18,7 +18,7 @@ describe("agent runtime model portability", () => {
   let projectId = "";
 
   beforeEach(async () => {
-    const user = await createTestUser({ id: "test-user-id", credits: 1000 });
+    const user = await createTestUser({ id: "test-user-id", balanceMicroUsd: 10_000_000 });
     projectId = (await createTestProject(user.id)).id;
   });
 

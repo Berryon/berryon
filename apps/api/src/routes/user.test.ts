@@ -1,17 +1,17 @@
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { db } from "../db";
-import { account, aiImages, creditRecords, orders, projects, session, user } from "../db/schema";
-import { addPermanentCredits } from "../lib/credits-service";
+import { balanceLedger, projects, session, user } from "../db/schema";
+import { addBalance } from "../lib/balance-service";
 import { createTestProject, createTestSession, createTestUser } from "../test/setup";
 import { deleteUser } from "./user";
 
 describe("deleteUser", () => {
   it("should delete user and all associated data", async () => {
-    const testUser = await createTestUser({ credits: 100 });
+    const testUser = await createTestUser({ balanceMicroUsd: 1_000_000 });
     await createTestSession(testUser.id);
     await createTestProject(testUser.id);
-    await addPermanentCredits(testUser.id, 50, "signup_bonus");
+    await addBalance({ userId: testUser.id, amountMicroUsd: 500_000, type: "signup_bonus" });
 
     await deleteUser(testUser.id);
 
@@ -19,7 +19,7 @@ describe("deleteUser", () => {
     const [found] = await db.select().from(user).where(eq(user.id, testUser.id));
     expect(found).toBeUndefined();
 
-    // Verify cascade: sessions, projects, credit records all gone
+    // Verify cascade: sessions, projects, ledger entries all gone
     const sessions = await db.select().from(session).where(eq(session.userId, testUser.id));
     expect(sessions).toHaveLength(0);
 
@@ -28,8 +28,8 @@ describe("deleteUser", () => {
 
     const records = await db
       .select()
-      .from(creditRecords)
-      .where(eq(creditRecords.userId, testUser.id));
+      .from(balanceLedger)
+      .where(eq(balanceLedger.userId, testUser.id));
     expect(records).toHaveLength(0);
   });
 

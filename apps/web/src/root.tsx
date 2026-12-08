@@ -30,7 +30,6 @@ import { isReviewUrl } from "./lib/review-url-privacy";
 import { common } from "./locales/en/common";
 import { ThemeProvider } from "./providers/theme-provider";
 import { useRechargeStore } from "./stores/use-recharge-store";
-import { useSubscriptionStore } from "./stores/use-subscription-store";
 
 const PublicPaymentDialogs = lazy(() =>
   import("./components/common/public-payment-dialogs").then((module) => ({
@@ -157,14 +156,12 @@ export default function Root() {
   const matches = useMatches();
   const location = useLocation();
   const rechargeOpen = useRechargeStore((state) => state.isOpen);
-  const subscriptionOpen = useSubscriptionStore((state) => state.isOpen);
   const isMarketing = matches.some((match) => {
     const handle = match.handle as { indexable?: boolean; marketing?: boolean } | undefined;
     return handle?.indexable || handle?.marketing;
   });
   const showPaymentDialogs =
-    isMarketing &&
-    (rechargeOpen || subscriptionOpen || Boolean(getCheckoutReturnState(location.search)));
+    isMarketing && (rechargeOpen || Boolean(getCheckoutReturnState(location.search)));
   return (
     <ThemeProvider>
       <Toaster position="top-right" richColors closeButton />

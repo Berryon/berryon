@@ -55,7 +55,7 @@ export const library = {
   previewFailed: "Preview failed to load.",
   retryPreview: "Retry preview",
   copyFailed: "Copy was not confirmed and nothing was inserted. Retrying may create another copy.",
-  storageFull: "Storage is full. Free up space or upgrade your plan, then try again.",
+  storageFull: "Storage is full. Free up space, then try again.",
   copyRejected:
     "This asset could not be used. Refresh the library and check canvas access, then try again.",
   insertRejected:

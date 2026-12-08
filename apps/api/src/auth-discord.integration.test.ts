@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "./db";
-import { account, creditRecords, rewardEvents, user } from "./db/schema";
+import { account, balanceLedger, rewardEvents, user } from "./db/schema";
 import { hashRewardIdentifier } from "./lib/reward-event-service";
 import { ensureSignupBonusEvaluated } from "./lib/signup-bonus-service";
 import { createTestUser } from "./test/setup";
@@ -146,7 +146,7 @@ describe("Discord sign-in", () => {
       const owner = await db.query.user.findFirst({ where: eq(user.email, email) });
       expect(owner).toMatchObject({
         emailVerified: true,
-        credits: 0,
+        balanceMicroUsd: 0,
         signupAttribution: { version: 1, method: "discord_oauth" },
       });
       if (!owner) throw new Error("Missing signup");
@@ -154,10 +154,10 @@ describe("Discord sign-in", () => {
       const granted = n <= 3;
       expect(await db.query.user.findFirst({ where: eq(user.id, owner.id) })).toMatchObject({
         emailVerified: true,
-        credits: granted ? 100 : 0,
+        balanceMicroUsd: granted ? 1_000_000 : 0,
       });
       expect(
-        await db.query.creditRecords.findMany({ where: eq(creditRecords.userId, owner.id) }),
+        await db.query.balanceLedger.findMany({ where: eq(balanceLedger.userId, owner.id) }),
       ).toHaveLength(granted ? 1 : 0);
       expect(
         await db.query.rewardEvents.findMany({ where: eq(rewardEvents.userId, owner.id) }),

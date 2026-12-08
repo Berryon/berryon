@@ -1,7 +1,7 @@
 import {
   marketingVideoGenerateSchema,
   type PublicVideoInputTab,
-  quoteVideoCredits,
+  quoteVideoMicroUsd,
   resolvePublicVideoInputTabs,
   resolvePublicVideoMaxReferenceImages,
   resolveVideoAspectRatiosForMode,
@@ -39,6 +39,7 @@ import {
 import { componentCopy } from "../../data/locales/components";
 import { layerizeUploadCopy } from "../../data/locales/layerize-upload";
 import type { MarketingLocale } from "../../lib/i18n";
+import { toLegacyCreditUnits } from "../../lib/legacy-credit-units";
 import { readStorage, removeStorage, writeStorage } from "../../lib/marketing-tools-api";
 import {
   type MarketingVideoPreview,
@@ -335,13 +336,15 @@ export function MarketingVideoGenerator({
         videos: uploadedRefVideos,
       });
 
-  const credits = quoteVideoCredits({
-    duration,
-    modelId: model,
-    resolution: config.supportedResolutions?.length
-      ? (resolution ?? config.supportedResolutions[0])
-      : undefined,
-  }).finalCredits;
+  const credits = toLegacyCreditUnits(
+    quoteVideoMicroUsd({
+      duration,
+      modelId: model,
+      resolution: config.supportedResolutions?.length
+        ? (resolution ?? config.supportedResolutions[0])
+        : undefined,
+    }).microUsd,
+  );
   const locked = taskLocked || Boolean(pending) || referenceUploading;
   const result =
     task?.status === "succeeded"
@@ -989,7 +992,6 @@ export function MarketingVideoGenerator({
       onAuthOpenChange={setAuthOpen}
       onSubmit={generate}
       paywall={paywall}
-      paywallPlansLabel={copy.plans}
       previewPanel={
         <MarketingVideoPreviewPanel
           active={active}
@@ -1191,14 +1193,18 @@ const DEFINITIVE_VIDEO_ERROR_CODES = new Set([
   "BAD_REQUEST",
   "INVALID_VIDEO_PARAMETERS",
   "UNAUTHORIZED",
+  "INSUFFICIENT_BALANCE",
   "INSUFFICIENT_CREDITS",
   "PAYMENT_REQUIRED",
-  "SUBSCRIPTION_REQUIRED",
   "ACTIVE_GENERATION_LIMIT_REACHED",
   "GENERATION_CONTENT_BLOCKED",
 ]);
 
-const MARKETING_VIDEO_CREDIT_ERROR_CODES = new Set(["INSUFFICIENT_CREDITS", "PAYMENT_REQUIRED"]);
+const MARKETING_VIDEO_BALANCE_ERROR_CODES = new Set([
+  "INSUFFICIENT_BALANCE",
+  "INSUFFICIENT_CREDITS",
+  "PAYMENT_REQUIRED",
+]);
 
 export function resolveMarketingVideoSubmissionError(input: {
   code?: string;
@@ -1207,15 +1213,11 @@ export function resolveMarketingVideoSubmissionError(input: {
     paywall: string;
     queueFull: string;
     rejected: string;
-    subscriptionRequired: string;
   };
   definitive: boolean;
-}): { message: string; paywall: false | "credits" | "subscription" } {
-  if (input.code === "SUBSCRIPTION_REQUIRED") {
-    return { message: input.copy.subscriptionRequired, paywall: "subscription" };
-  }
-  if (input.code && MARKETING_VIDEO_CREDIT_ERROR_CODES.has(input.code)) {
-    return { message: input.copy.paywall, paywall: "credits" };
+}): { message: string; paywall: boolean } {
+  if (input.code && MARKETING_VIDEO_BALANCE_ERROR_CODES.has(input.code)) {
+    return { message: input.copy.paywall, paywall: true };
   }
   if (input.code === "ACTIVE_GENERATION_LIMIT_REACHED") {
     return { message: input.copy.queueFull, paywall: false };

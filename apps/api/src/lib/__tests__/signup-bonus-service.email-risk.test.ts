@@ -1,11 +1,10 @@
-import { SIGNUP_BONUS_CREDITS } from "@repo/shared";
+import { SIGNUP_BONUS_MICRO_USD } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { db } from "../../db";
-import { rewardEvents, user } from "../../db/schema";
+import { creditRecords, rewardEvents, user } from "../../db/schema";
 import { createTestUser } from "../../test/setup";
-import { addPermanentCredits } from "../credits-service";
 import { canonicalizeEmailForReward } from "../email-risk";
 import { hashRewardIdentifier, SIGNUP_REWARD_EVENT_COOKIE } from "../reward-event-service";
 import { ensureSignupBonusEvaluated } from "../signup-bonus-service";
@@ -40,31 +39,32 @@ async function evaluate(userId: string, email: string, eventId: string, ip: stri
   });
 }
 
-async function getCredits(userId: string) {
-  const [row] = await db.select({ credits: user.credits }).from(user).where(eq(user.id, userId));
-  return row?.credits;
+async function getBalance(userId: string) {
+  const [row] = await db
+    .select({ balanceMicroUsd: user.balanceMicroUsd })
+    .from(user)
+    .where(eq(user.id, userId));
+  return row?.balanceMicroUsd;
 }
 
 describe("signup bonus email risk", () => {
   it("blocks a second reward claimed through a Gmail alias", async () => {
     const first = await createTestUser({
       email: "john.smith+first@gmail.com",
-      dailyBalance: 0,
-      permanentBalance: 0,
+      balanceMicroUsd: 0,
     });
     const firstEvent = await createPendingEvent(first.email, "203.0.113.41");
     await evaluate(first.id, first.email, firstEvent.id, "203.0.113.41");
 
     const alias = await createTestUser({
       email: "j.o.h.n.s.m.i.t.h+second@googlemail.com",
-      dailyBalance: 0,
-      permanentBalance: 0,
+      balanceMicroUsd: 0,
     });
     const aliasEvent = await createPendingEvent(alias.email, "203.0.113.42");
     await evaluate(alias.id, alias.email, aliasEvent.id, "203.0.113.42");
 
-    expect(await getCredits(first.id)).toBe(SIGNUP_BONUS_CREDITS);
-    expect(await getCredits(alias.id)).toBe(0);
+    expect(await getBalance(first.id)).toBe(SIGNUP_BONUS_MICRO_USD);
+    expect(await getBalance(alias.id)).toBe(0);
     const [event] = await db.select().from(rewardEvents).where(eq(rewardEvents.id, aliasEvent.id));
     expect(event).toMatchObject({
       status: "blocked",
@@ -75,8 +75,7 @@ describe("signup bonus email risk", () => {
   it("blocks a prepared event carrying an email eligibility reason", async () => {
     const testUser = await createTestUser({
       email: "creator@unknown-company.example",
-      dailyBalance: 0,
-      permanentBalance: 0,
+      balanceMicroUsd: 0,
     });
     const event = await createPendingEvent(testUser.email, "203.0.113.43");
     await db
@@ -86,7 +85,7 @@ describe("signup bonus email risk", () => {
 
     await evaluate(testUser.id, testUser.email, event.id, "203.0.113.43");
 
-    expect(await getCredits(testUser.id)).toBe(0);
+    expect(await getBalance(testUser.id)).toBe(0);
     const [updated] = await db.select().from(rewardEvents).where(eq(rewardEvents.id, event.id));
     expect(updated).toMatchObject({ status: "blocked", reason: "untrusted_email_domain" });
   });
@@ -94,14 +93,13 @@ describe("signup bonus email risk", () => {
   it("rechecks email eligibility when an OAuth preparation has no email hash", async () => {
     const testUser = await createTestUser({
       email: "creator@unknown-company.example",
-      dailyBalance: 0,
-      permanentBalance: 0,
+      balanceMicroUsd: 0,
     });
     const event = await createPendingEvent(undefined, "203.0.113.44");
 
     await evaluate(testUser.id, testUser.email, event.id, "203.0.113.44");
 
-    expect(await getCredits(testUser.id)).toBe(0);
+    expect(await getBalance(testUser.id)).toBe(0);
     const [updated] = await db.select().from(rewardEvents).where(eq(rewardEvents.id, event.id));
     expect(updated).toMatchObject({
       status: "blocked",
@@ -113,20 +111,25 @@ describe("signup bonus email risk", () => {
   it("blocks a Gmail alias of a historical signup credit without a reward event", async () => {
     const historical = await createTestUser({
       email: "legacy.user+old@gmail.com",
-      dailyBalance: 0,
-      permanentBalance: 0,
+      balanceMicroUsd: 0,
     });
-    await addPermanentCredits(historical.id, SIGNUP_BONUS_CREDITS, "signup_bonus");
+    // A legacy credit-era signup bonus still blocks aliases.
+    await db.insert(creditRecords).values({
+      userId: historical.id,
+      type: "signup_bonus",
+      amount: 100,
+      balanceBefore: 0,
+      balanceAfter: 100,
+    });
 
     const alias = await createTestUser({
       email: "l.e.g.a.c.y.u.s.e.r+new@googlemail.com",
-      dailyBalance: 0,
-      permanentBalance: 0,
+      balanceMicroUsd: 0,
     });
     const event = await createPendingEvent(alias.email, "203.0.113.45");
     await evaluate(alias.id, alias.email, event.id, "203.0.113.45");
 
-    expect(await getCredits(alias.id)).toBe(0);
+    expect(await getBalance(alias.id)).toBe(0);
     const [updated] = await db.select().from(rewardEvents).where(eq(rewardEvents.id, event.id));
     expect(updated).toMatchObject({
       status: "blocked",

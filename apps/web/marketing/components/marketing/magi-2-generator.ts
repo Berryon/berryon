@@ -8,9 +8,10 @@ import {
   MAGI_2_PROMPT_MAX_LENGTH,
   type Magi2Mode,
   magi2AspectRatios,
-  quoteVideoCredits,
+  quoteVideoMicroUsd,
   type VideoAspectRatio,
 } from "@repo/shared";
+import { toLegacyCreditUnits } from "../../lib/legacy-credit-units";
 
 export type Magi2Clip = { seconds: number; url: string };
 
@@ -29,11 +30,13 @@ export type Magi2GeneratorState = {
 };
 
 export function magi2GeneratorCredits(duration: number): number {
-  return quoteVideoCredits({
-    modelId: MAGI_2_MODEL_ID,
-    duration,
-    resolution: "1080p",
-  }).finalCredits;
+  return toLegacyCreditUnits(
+    quoteVideoMicroUsd({
+      modelId: MAGI_2_MODEL_ID,
+      duration,
+      resolution: "1080p",
+    }).microUsd,
+  );
 }
 
 /** Null when the form can submit. The reason is a stable id for tests and copy. */

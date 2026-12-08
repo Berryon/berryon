@@ -4,7 +4,6 @@ import type {
   NodeFlowImageDraft,
   NodeFlowMedia,
   NodeFlowNode,
-  PlanTier,
 } from "@repo/shared";
 import { createContext, useContext } from "react";
 import type {
@@ -23,7 +22,6 @@ export interface NodeFlowUIContextValue {
   disabled: boolean;
   busy: boolean;
   pollingError: string | null;
-  planTier: PlanTier | undefined;
   imageDisplayZoom: number;
   onImageLoad: (
     nodeId: string,

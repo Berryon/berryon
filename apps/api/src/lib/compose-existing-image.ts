@@ -79,7 +79,7 @@ export async function composeExistingImage(input: {
           status: "succeeded",
           provider: "berryon",
           providerModel: "logo-composite",
-          creditsReservationStatus: "consumed",
+          reservationStatus: "consumed",
           requestPayload: {
             operation: "generate",
             metadata: input.metadata,
@@ -104,7 +104,6 @@ export async function composeExistingImage(input: {
           height: info.height,
           fileSize: info.size,
           mimeType,
-          creditsUsed: 0,
         })
         .returning({ id: aiImages.id });
       const results = [

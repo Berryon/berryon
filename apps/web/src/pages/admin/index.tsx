@@ -1,12 +1,4 @@
-import {
-  Bug,
-  Calculator,
-  Chat,
-  ListBullets,
-  Robot,
-  ShieldCheck,
-  Users,
-} from "@phosphor-icons/react";
+import { Bug, Chat, ListBullets, Robot, ShieldCheck, Users } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router";
@@ -20,7 +12,6 @@ import { ROUTES } from "@/lib/routes";
 import { captureException } from "@/lib/sentry";
 import { AgentConversationsPanel } from "./agent-conversations-panel";
 import { FeedbackPanel } from "./feedback-panel";
-import { PricingPanel } from "./pricing-panel";
 import { SecurityEventsPanel } from "./security-events-panel";
 import { TaskLogsPanel } from "./task-logs-panel";
 import { UsersPanel } from "./users-panel";
@@ -100,10 +91,6 @@ export function AdminPage() {
             <Chat className="h-4 w-4" />
             {t("page.tabs.feedback")}
           </TabsTrigger>
-          <TabsTrigger value="pricing" className="gap-2">
-            <Calculator className="h-4 w-4" />
-            {t("page.tabs.pricing")}
-          </TabsTrigger>
           <TabsTrigger value="agent-conversations" className="gap-2">
             <Robot className="h-4 w-4" />
             {t("page.tabs.agentConversations")}
@@ -120,10 +107,6 @@ export function AdminPage() {
 
         <TabsContent value="feedback" className="mt-6">
           <FeedbackPanel />
-        </TabsContent>
-
-        <TabsContent value="pricing" className="mt-6">
-          <PricingPanel />
         </TabsContent>
 
         <TabsContent value="agent-conversations" className="mt-6">

@@ -9,6 +9,8 @@ export const rewardEvents = pgTable(
     userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
     emailHash: text("email_hash"),
     type: text("type").notNull(),
+    // Legacy credit amount. Grants since the USD switch write 0 here and record
+    // metadata.amountMicroUsd instead.
     amount: integer("amount").notNull().default(0),
     status: text("status").notNull(),
     reason: text("reason"),

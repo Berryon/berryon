@@ -13,7 +13,6 @@ import { ContentSuspense } from "./components/routing/content-suspense";
 import { ExternalReplaceRedirect } from "./components/routing/external-replace-redirect";
 import { SettingsProvider } from "./components/settings/settings-context";
 import { useCanvasGestureGuard } from "./hooks/use-canvas-gesture-guard";
-import { useCaptureInviteCode } from "./hooks/use-capture-invite-code";
 // Layouts
 import { AppLayout } from "./layouts/app-layout";
 import { CanvasLayout } from "./layouts/canvas-layout";
@@ -26,7 +25,6 @@ import { ROUTES } from "./lib/routes";
 import { ExploreDetailRoute } from "./pages/explore/explore-detail-route";
 import { HomePage } from "./pages/home";
 import { useRechargeStore } from "./stores/use-recharge-store";
-import { useSubscriptionStore } from "./stores/use-subscription-store";
 
 const LoginPage = lazy(() => import("./pages/login").then((m) => ({ default: m.LoginPage })));
 const NotFoundPage = lazy(() =>
@@ -85,11 +83,6 @@ const ProfileRoute = lazy(() =>
 const RechargeDialog = lazy(() =>
   import("./components/common/recharge-dialog").then((m) => ({ default: m.RechargeDialog })),
 );
-const SubscriptionDialog = lazy(() =>
-  import("./components/common/subscription-dialog").then((m) => ({
-    default: m.SubscriptionDialog,
-  })),
-);
 
 const MARKETING_HOME_URL = siteUrl("/");
 const MARKETING_CHANGELOG_URL = siteUrl("/changelog");
@@ -136,14 +129,12 @@ function LegacySettingsRedirect() {
 
 function GlobalPaymentDialogs() {
   const isRechargeOpen = useRechargeStore((state) => state.isOpen);
-  const isSubscriptionOpen = useSubscriptionStore((state) => state.isOpen);
 
-  if (!isRechargeOpen && !isSubscriptionOpen) return null;
+  if (!isRechargeOpen) return null;
 
   return (
     <Suspense fallback={<PaymentDialogLoading />}>
-      {isRechargeOpen ? <RechargeDialog /> : null}
-      {isSubscriptionOpen ? <SubscriptionDialog /> : null}
+      <RechargeDialog />
     </Suspense>
   );
 }
@@ -226,7 +217,6 @@ function renderRoutes(
 
 function App() {
   useCanvasGestureGuard();
-  useCaptureInviteCode();
   const location = useLocation();
   const locationState = location.state as { backgroundLocation?: Location } | null;
   const backgroundLocation = locationState?.backgroundLocation;

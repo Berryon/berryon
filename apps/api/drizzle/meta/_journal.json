@@ -456,6 +456,13 @@
       "when": 1796534983660,
       "tag": "0064_project_agent_files",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796719407538,
+      "tag": "0065_usd_balance",
+      "breakpoints": true
     }
   ]
 }

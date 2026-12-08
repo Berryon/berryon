@@ -92,7 +92,7 @@ export const chat = {
       disconnected: "断线后已暂停",
       reloaded: "队列已恢复，等待继续",
       switched: "切换项目后已暂停",
-      gated: "等待购买或算力检查",
+      gated: "等待购买或余额检查",
       uncertain: "确认投递后继续",
     },
   },
@@ -271,13 +271,12 @@ export const chat = {
   generationLimit: {
     title: "生成任务尚未提交",
     description:
-      "你的方案包含 {{limit}} 个同时任务名额，目前有 {{activeCount}} 个任务正在排队或生成。等待一个任务完成后可继续，或升级方案以增加名额。",
-    fallback: "当前任务名额已用完。等待一个任务完成后可继续，或升级方案。",
+      "最多可同时运行 {{limit}} 个任务，目前有 {{activeCount}} 个正在排队或生成。请等待一个任务完成。",
+    fallback: "任务名额已用完，请等待一个任务完成。",
     viewTasks: "查看任务",
-    upgrade: "升级方案",
   },
   generationTask: {
-    creditReceipt: "预留 {{reserved}} 积分 · 退回 {{refunded}} · 实扣 {{netCharged}}",
+    chargeReceipt: "预扣 {{reserved}} · 退回 {{refunded}} · 实扣 {{charged}}",
     chargeUnverified: "暂时无法核实本次扣费。",
     retrying: "重试中…",
     imageTitle: "生成图片",

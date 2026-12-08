@@ -1,12 +1,10 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import {
-  canUseModelWithPlan,
   type DeliverableBindings,
   type DeliverableQuoteRequest,
   type DeliverableSkillDefinition,
   generateImageTaskSchema,
   getDefaultGptImage2Dimensions,
-  getEffectivePlanTier,
   getImageModelConfig,
   MAX_UPLOAD_SIZE,
   publicMediaAssets,
@@ -21,13 +19,14 @@ import {
   DeliverableInputError,
   shapeDeliverableText,
 } from "../../../lib/deliverable-inputs";
-import { getCreditsToReserve, getProviderModel } from "../../../lib/generation-task-pricing";
+import { getMicroUsdToReserve, getProviderModel } from "../../../lib/generation-task-pricing";
 import {
   assertImageGenerationParameters,
   GenerationTaskSubmissionError,
 } from "../../../lib/generation-task-service-helpers";
 import { assertMediaResourceAccess, mediaResourceKey } from "../../../lib/media-resource-access";
 import { readR2Bytes } from "../../../lib/r2";
+import { isSelfHostMode } from "../../../lib/self-host-mode";
 import { getReferenceImageSizing } from "../image-reference-sizing";
 import { getProductSkillDefinition } from "../skill-registry";
 import { describeSlot, expandPlan, quotePredecessors } from "./slot-plan";
@@ -245,14 +244,14 @@ export async function pricePlan(
       if (!generateImageTaskSchema.safeParse(request.request).success)
         reject("Unsupported generation request");
     }
-    slot.credits = await getCreditsToReserve(request);
+    slot.microUsd = await getMicroUsdToReserve(request);
     models.push(getProviderModel(request));
   }
   return {
     slots,
     models,
-    breakdown: slots.map((s) => ({ slotKey: s.key, credits: s.credits })),
-    total: slots.reduce((n, s) => n + s.credits, 0),
+    breakdown: slots.map((s) => ({ slotKey: s.key, microUsd: s.microUsd })),
+    total: slots.reduce((n, s) => n + s.microUsd, 0),
   };
 }
 export async function prepareQuote(
@@ -266,7 +265,7 @@ export async function prepareQuote(
   if (!snapshot || snapshot.category === "style" || snapshot.version !== input.version)
     reject("Skill version unavailable", "QUOTE_CHANGED", 409);
   const sizes = await verifyBindings(userId, snapshot, input.roleBindings, projectId);
-  const { slots, models, breakdown, total } = await pricePlan(snapshot, input, sizes);
+  const { slots, breakdown, total } = await pricePlan(snapshot, input, sizes);
   const signature = quoteSignature(
     {
       userId,
@@ -278,20 +277,18 @@ export async function prepareQuote(
     prior,
   );
   const [account] = await db
-    .select({ tier: user.planTier, status: user.subscriptionStatus, balance: user.credits })
+    .select({ balanceMicroUsd: user.balanceMicroUsd })
     .from(user)
     .where(eq(user.id, userId));
   if (!account) reject("Account unavailable", "NOT_FOUND", 404);
-  const eligible = models.every((model) =>
-    canUseModelWithPlan(getEffectivePlanTier(account), model),
-  );
-  if (prior && !eligible) reject("Subscription required", "SUBSCRIPTION_REQUIRED", 402);
-  if (prior && account.balance < total) reject("Insufficient credits", "INSUFFICIENT_CREDITS", 402);
+  const billingEnabled = !isSelfHostMode();
+  if (prior && billingEnabled && account.balanceMicroUsd < total)
+    reject("Insufficient balance", "INSUFFICIENT_BALANCE", 402);
   return {
     snapshot,
     slots,
     quote: { breakdown, total, ...signature },
-    eligible,
-    availableCredits: account.balance,
+    eligible: true,
+    availableMicroUsd: billingEnabled ? account.balanceMicroUsd : null,
   };
 }

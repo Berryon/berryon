@@ -5,12 +5,8 @@ export const delivery = {
   retryZip: "Retry ZIP",
   downloadSlot: "Download {{name}}",
   redoSlot: "Redo {{name}}",
-  price_one: "{{count}} credit",
-  price_other: "{{count}} credits",
-  confirmPrice_one:
-    "Generate this slot again for {{count}} credit. Your current files stay available.",
-  confirmPrice_other:
-    "Generate this slot again for {{count}} credits. Your current files stay available.",
+  price: "{{cost}}",
+  confirmPrice: "Generate this slot again for {{cost}}. Your current files stay available.",
   confirm: "Confirm redo",
   restore: "Restore to canvas",
   retryCanvas: "Canvas update failed. Retry",

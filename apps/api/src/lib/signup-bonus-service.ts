@@ -1,10 +1,10 @@
-import { SIGNUP_BONUS_CREDITS } from "@repo/shared";
+import { SIGNUP_BONUS_MICRO_USD } from "@repo/shared";
 import { and, count, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Context } from "hono";
 import { deleteCookie, getCookie } from "hono/cookie";
 import { db } from "../db";
-import { creditRecords, rewardEvents, user } from "../db/schema";
-import { addPermanentCredits, type CreditExecutor } from "./credits-service";
+import { balanceLedger, creditRecords, rewardEvents, user } from "../db/schema";
+import { addBalance, type BalanceExecutor } from "./balance-service";
 import {
   canonicalizeEmailForReward,
   getEmailDomain,
@@ -22,20 +22,23 @@ function getCurrentUtcDayStart(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 }
 
-async function hasSignupBonusCreditRecord(
-  executor: CreditExecutor,
-  userId: string,
-): Promise<boolean> {
-  const [record] = await executor
-    .select({ value: count() })
-    .from(creditRecords)
-    .where(and(eq(creditRecords.userId, userId), eq(creditRecords.type, "signup_bonus")));
+async function hasSignupBonusRecord(executor: BalanceExecutor, userId: string): Promise<boolean> {
+  const [[legacy], [ledger]] = await Promise.all([
+    executor
+      .select({ value: count() })
+      .from(creditRecords)
+      .where(and(eq(creditRecords.userId, userId), eq(creditRecords.type, "signup_bonus"))),
+    executor
+      .select({ value: count() })
+      .from(balanceLedger)
+      .where(and(eq(balanceLedger.userId, userId), eq(balanceLedger.type, "signup_bonus"))),
+  ]);
 
-  return (record?.value ?? 0) > 0;
+  return (legacy?.value ?? 0) > 0 || (ledger?.value ?? 0) > 0;
 }
 
 async function hasEvaluatedSignupBonusEvent(
-  executor: CreditExecutor,
+  executor: BalanceExecutor,
   userId: string,
 ): Promise<boolean> {
   const [event] = await executor
@@ -53,7 +56,7 @@ async function hasEvaluatedSignupBonusEvent(
 }
 
 async function lockUserForSignupBonusEvaluation(
-  executor: CreditExecutor,
+  executor: BalanceExecutor,
   userId: string,
 ): Promise<{ createdAt: Date; signupBonusEvaluatedAt: Date | null }> {
   const result = await executor.execute(sql`
@@ -77,7 +80,7 @@ async function lockUserForSignupBonusEvaluation(
   return { createdAt, signupBonusEvaluatedAt };
 }
 
-async function markSignupBonusEvaluated(executor: CreditExecutor, userId: string): Promise<void> {
+async function markSignupBonusEvaluated(executor: BalanceExecutor, userId: string): Promise<void> {
   await executor
     .update(user)
     .set({ signupBonusEvaluatedAt: new Date() })
@@ -88,7 +91,7 @@ export function hasSignupRewardEventCookie(c: Context): boolean {
   return Boolean(getCookie(c, SIGNUP_REWARD_EVENT_COOKIE));
 }
 
-async function lockSignupBonusIpCaps(executor: CreditExecutor, ipHash: string): Promise<void> {
+async function lockSignupBonusIpCaps(executor: BalanceExecutor, ipHash: string): Promise<void> {
   const lockKey = `signup_bonus_ip:${ipHash}`;
   await executor.execute(sql`
     SELECT pg_advisory_xact_lock(hashtext(${lockKey})::bigint)
@@ -96,7 +99,7 @@ async function lockSignupBonusIpCaps(executor: CreditExecutor, ipHash: string): 
 }
 
 async function lockSignupBonusEmailIdentity(
-  executor: CreditExecutor,
+  executor: BalanceExecutor,
   emailHash: string,
 ): Promise<void> {
   const lockKey = `signup_bonus_email:${emailHash}`;
@@ -106,7 +109,7 @@ async function lockSignupBonusEmailIdentity(
 }
 
 async function findPendingSignupRewardEvent(input: {
-  executor: CreditExecutor;
+  executor: BalanceExecutor;
   cookieEventId?: string;
   emailHash: string;
 }) {
@@ -158,7 +161,7 @@ async function findPendingSignupRewardEvent(input: {
 }
 
 async function findGrantedSignupBonusForEmail(
-  executor: CreditExecutor,
+  executor: BalanceExecutor,
   emailHash: string,
 ): Promise<{ userId: string | null } | null> {
   const [event] = await executor
@@ -177,29 +180,36 @@ async function findGrantedSignupBonusForEmail(
 }
 
 async function findHistoricalSignupBonusForEmail(
-  executor: CreditExecutor,
+  executor: BalanceExecutor,
   canonicalEmail: string,
 ): Promise<{ userId: string } | null> {
   const domain = getEmailDomain(canonicalEmail);
   if (!domain) return null;
 
   const domains = domain === "gmail.com" ? ["gmail.com", "googlemail.com"] : [domain];
-  const rows = await executor
-    .select({ userId: user.id, email: user.email })
-    .from(creditRecords)
-    .innerJoin(user, eq(user.id, creditRecords.userId))
-    .where(
-      and(
-        eq(creditRecords.type, "signup_bonus"),
-        inArray(sql<string>`lower(split_part(${user.email}, '@', 2))`, domains),
-      ),
-    );
+  const domainMatch = inArray(sql<string>`lower(split_part(${user.email}, '@', 2))`, domains);
+  const [legacyRows, ledgerRows] = await Promise.all([
+    executor
+      .select({ userId: user.id, email: user.email })
+      .from(creditRecords)
+      .innerJoin(user, eq(user.id, creditRecords.userId))
+      .where(and(eq(creditRecords.type, "signup_bonus"), domainMatch)),
+    executor
+      .select({ userId: user.id, email: user.email })
+      .from(balanceLedger)
+      .innerJoin(user, eq(user.id, balanceLedger.userId))
+      .where(and(eq(balanceLedger.type, "signup_bonus"), domainMatch)),
+  ]);
 
-  return rows.find((row) => canonicalizeEmailForReward(row.email) === canonicalEmail) ?? null;
+  return (
+    [...legacyRows, ...ledgerRows].find(
+      (row) => canonicalizeEmailForReward(row.email) === canonicalEmail,
+    ) ?? null
+  );
 }
 
 async function countGrantedSignupBonusesForIp(
-  executor: CreditExecutor,
+  executor: BalanceExecutor,
   ipHash: string,
   since: Date,
 ): Promise<number> {
@@ -219,7 +229,7 @@ async function countGrantedSignupBonusesForIp(
 }
 
 async function blockSignupRewardEvent(input: {
-  executor: CreditExecutor;
+  executor: BalanceExecutor;
   eventId: string;
   userId: string;
   ipHash: string;
@@ -259,7 +269,7 @@ export async function ensureSignupBonusEvaluated(
         await lockUserForSignupBonusEvaluation(tx, userId);
       const alreadyEvaluated =
         signupBonusEvaluatedAt !== null ||
-        (await hasSignupBonusCreditRecord(tx, userId)) ||
+        (await hasSignupBonusRecord(tx, userId)) ||
         (await hasEvaluatedSignupBonusEvent(tx, userId));
 
       let event = await findPendingSignupRewardEvent({
@@ -372,11 +382,13 @@ export async function ensureSignupBonusEvaluated(
 
       const grantTime = new Date();
 
-      await addPermanentCredits(
-        userId,
-        SIGNUP_BONUS_CREDITS,
-        "signup_bonus",
-        { rewardEventId: event.id, ipHash: eventIpHash },
+      await addBalance(
+        {
+          userId,
+          amountMicroUsd: SIGNUP_BONUS_MICRO_USD,
+          type: "signup_bonus",
+          metadata: { rewardEventId: event.id, ipHash: eventIpHash },
+        },
         tx,
       );
 
@@ -385,7 +397,8 @@ export async function ensureSignupBonusEvaluated(
         .set({
           status: "granted",
           userId,
-          amount: SIGNUP_BONUS_CREDITS,
+          amount: 0,
+          metadata: { amountMicroUsd: SIGNUP_BONUS_MICRO_USD },
           emailHash,
           ipHash: eventIpHash,
           qualifiedAt: grantTime,

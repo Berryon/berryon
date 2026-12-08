@@ -54,7 +54,7 @@ export const library = {
   previewFailed: "预览加载失败。",
   retryPreview: "重试预览",
   copyFailed: "复制结果未确认，未插入画布。重试可能创建额外副本。",
-  storageFull: "存储空间不足。请清理素材或升级套餐后重试。",
+  storageFull: "存储空间不足。请清理素材后重试。",
   copyRejected: "无法使用此素材。请刷新素材库并检查画布权限后重试。",
   insertRejected: "素材已复制，但画布拒绝插入。副本仍占用存储空间。",
   invalidCopy: "素材已复制，但返回的媒体信息不可用，未插入画布。",

@@ -7,7 +7,7 @@ import type {
   VideoInputMode,
   VideoResolution,
 } from "@repo/shared";
-import { quoteImageCredits, quoteVideoCredits } from "@repo/shared";
+import { quoteImageMicroUsd, quoteVideoMicroUsd } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEditor } from "tldraw";
@@ -493,13 +493,13 @@ export function FloatingActionBar({
     activeMoodboardId,
     remixDraft: activeRemixDraft,
   });
-  const credits = isVideo
-    ? quoteVideoCredits({
+  const microUsd = isVideo
+    ? quoteVideoMicroUsd({
         modelId: currentVideoModel.id,
         duration: videoDuration,
         resolution: videoQuoteResolution,
-      }).finalCredits
-    : quoteImageCredits({
+      }).microUsd
+    : quoteImageMicroUsd({
         modelId: currentModel.id,
         imageSize,
         numberOfImages,
@@ -520,7 +520,7 @@ export function FloatingActionBar({
               ...(longImageSkill === "ecommerce" ? { length: longImageLength } : {}),
             }
           : undefined,
-      }).finalCredits;
+      }).microUsd;
 
   const gifFrameBudgetError =
     !isVideo && animatedGif
@@ -621,7 +621,7 @@ export function FloatingActionBar({
         handleVideoAspectRatioChange={handleVideoAspectRatioChange}
         isVideo={isVideo}
         isInpainting={isInpainting}
-        credits={credits}
+        microUsd={microUsd}
         quoteUnavailable={quoteUnavailable}
         handleGenerate={() => {
           if (!quoteUnavailable) void handleGenerate();

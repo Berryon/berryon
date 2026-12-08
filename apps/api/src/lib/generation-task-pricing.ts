@@ -7,7 +7,7 @@
  */
 
 import type {
-  CreditRecordType,
+  BalanceLedgerType,
   DecomposeImageRequest,
   DecomposeImageTaskPayload,
   EditVideo,
@@ -23,14 +23,13 @@ import type {
 } from "@repo/shared";
 import {
   getImageModelConfig,
-  LAYERIZE_USER_CREDIT_CAP,
-  quoteExpandCredits,
-  quoteFixedOperationCredits,
-  quoteImageCredits,
-  quoteLayerizeCredits,
-  quoteUpscaleCredits,
-  quoteVideoCredits,
-  quoteVideoEditCredits,
+  quoteExpandMicroUsd,
+  quoteFixedOperationMicroUsd,
+  quoteImageMicroUsd,
+  quoteLayerizeMicroUsd,
+  quoteUpscaleMicroUsd,
+  quoteVideoEditMicroUsd,
+  quoteVideoMicroUsd,
   resolveImageOutputCount,
 } from "@repo/shared";
 import type { generationTasks } from "../db/schema";
@@ -81,33 +80,34 @@ export type SubmitGenerationRequest =
       metadata?: GenerationTaskMetadata;
     };
 
-export function getCreditRecordType(type: SubmitGenerationTaskType): CreditRecordType {
+export function getLedgerTypeForSubmission(type: SubmitGenerationTaskType): BalanceLedgerType {
   if (type === "image_decompose") return "decompose";
   if (type === "image_inpaint") return "inpaint";
   return type === "video_generate" || type === "video_edit" ? "video" : "generation";
 }
 
-export function getCreditRecordTypeForTaskType(
+export function getLedgerTypeForTaskType(
   type: (typeof generationTasks.$inferSelect)["type"],
-): CreditRecordType {
+): BalanceLedgerType {
   return type === "image_generate" ? "generation" : "video";
 }
 
-export function getRefundCreditRecordTypeForTaskType(
+export function getRefundLedgerTypeForTaskType(
   type: (typeof generationTasks.$inferSelect)["type"],
-): CreditRecordType {
+): BalanceLedgerType {
   return type === "image_generate" ? "generation_refund" : "video_refund";
 }
 
 export const probeImageDimensions = readVerifiedImageDimensions;
 
-export async function getCreditsToReserve(input: SubmitGenerationRequest): Promise<number> {
+/** Supplier list price of a submission, in micro-USD. */
+export async function getMicroUsdToReserve(input: SubmitGenerationRequest): Promise<number> {
   if (input.type === "image_generate") {
     const outputCount = resolveImageOutputCount(
       getImageModelConfig(input.request.model),
       input.request.numberOfImages,
     );
-    return quoteImageCredits({
+    return quoteImageMicroUsd({
       modelId: input.request.model,
       imageSize: input.request.imageSize,
       numberOfImages: outputCount,
@@ -119,53 +119,50 @@ export async function getCreditsToReserve(input: SubmitGenerationRequest): Promi
       outputFormat: input.request.outputFormat,
       frameCount: input.request.frameCount,
       longImage: input.request.longImage,
-    }).finalCredits;
+    }).microUsd;
   }
 
   if (input.type === "video_generate") {
-    return quoteVideoCredits({
+    return quoteVideoMicroUsd({
       modelId: input.request.model,
       duration: input.request.duration,
       resolution: input.request.resolution,
-    }).finalCredits;
+    }).microUsd;
   }
 
   if (input.type === "video_edit") {
-    return quoteVideoEditCredits({
+    return quoteVideoEditMicroUsd({
       duration: input.request.inputDuration,
       resolution: input.request.resolution,
-    }).finalCredits;
+    }).microUsd;
   }
 
   if (input.type === "image_upscale") {
     const dims = await probeImageDimensions(input.request.imageData);
-    return quoteUpscaleCredits({
+    return quoteUpscaleMicroUsd({
       inputWidth: dims.width,
       inputHeight: dims.height,
       factor: input.request.upscaleFactor,
-    }).finalCredits;
+    }).microUsd;
   }
 
   if (input.type === "image_decompose") {
     if (input.request.model === BRIA_DECOMPOSE_PROVIDER_MODEL) {
-      return quoteFixedOperationCredits("image-bria-delayer").finalCredits;
+      return quoteFixedOperationMicroUsd("image-bria-delayer").microUsd;
     }
-    return Math.min(
-      quoteLayerizeCredits({ mode: input.request.mode }).finalCredits,
-      LAYERIZE_USER_CREDIT_CAP,
-    );
+    return quoteLayerizeMicroUsd({ mode: input.request.mode }).microUsd;
   }
 
   if (input.type === "image_expand") {
-    return quoteExpandCredits({
+    return quoteExpandMicroUsd({
       targetWidth: input.request.targetWidth,
       targetHeight: input.request.targetHeight,
-    }).finalCredits;
+    }).microUsd;
   }
 
-  return quoteFixedOperationCredits(
+  return quoteFixedOperationMicroUsd(
     input.type === "image_inpaint" ? "image-edit" : "background-remove",
-  ).finalCredits;
+  ).microUsd;
 }
 
 export function getProviderModel(input: SubmitGenerationRequest): string {

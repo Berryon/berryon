@@ -192,11 +192,11 @@ it("checks claimed amounts and task status against the matching server record", 
     [
       {
         ...submitted,
-        creditReceipt: {
+        chargeReceipt: {
           reservationStatus: "reserved",
-          reserved: 40,
-          netCharged: null,
-          refunded: null,
+          reservedMicroUsd: 400_000,
+          chargedMicroUsd: null,
+          refundedMicroUsd: null,
         },
       },
     ],
@@ -207,11 +207,16 @@ it("checks claimed amounts and task status against the matching server record", 
       claims: [claim],
     }));
   const task = { action: "image_generate", evidenceId: "task:proof" };
-  expect(await check({ ...task, kind: "credits", field: "reserved", amount: 40 })).toBeNull();
-  expect(await check({ ...task, kind: "credits", field: "netCharged", amount: 40 })).toBe(
+  expect(await check({ ...task, kind: "charge", field: "reserved", amountUsd: 0.4 })).toBeNull();
+  // Replies round to the cent; half a cent either way still matches.
+  expect(await check({ ...task, kind: "charge", field: "reserved", amountUsd: 0.404 })).toBeNull();
+  expect(await check({ ...task, kind: "charge", field: "reserved", amountUsd: 0.41 })).toBe(
     "UNVERIFIED_TASK_STATE",
   );
-  expect(await check({ ...task, kind: "credits", field: "refunded", amount: 0 })).toBe(
+  expect(await check({ ...task, kind: "charge", field: "charged", amountUsd: 0.4 })).toBe(
+    "UNVERIFIED_TASK_STATE",
+  );
+  expect(await check({ ...task, kind: "charge", field: "refunded", amountUsd: 0 })).toBe(
     "UNVERIFIED_TASK_STATE",
   );
   expect(await check({ ...task, kind: "taskStatus", status: "queued" })).toBeNull();

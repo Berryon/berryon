@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildRequestPayload,
-  getCreditsToReserve,
+  getMicroUsdToReserve,
   getProviderModel,
   type SubmitGenerationRequest,
 } from "./generation-task-pricing";
@@ -33,10 +33,10 @@ describe("getProviderModel — image expand", () => {
     expect(getProviderModel(expandRequest)).toBe("fal-ai/flux-2-pro/outpaint");
   });
 
-  it("reserves Flux 2 Pro Outpaint credits from output size", async () => {
-    await expect(getCreditsToReserve(expandRequest)).resolves.toBe(4);
+  it("reserves the Flux 2 Pro Outpaint list price from output size", async () => {
+    await expect(getMicroUsdToReserve(expandRequest)).resolves.toBe(30_000);
     await expect(
-      getCreditsToReserve({
+      getMicroUsdToReserve({
         ...expandRequest,
         request: {
           ...expandRequest.request,
@@ -44,7 +44,7 @@ describe("getProviderModel — image expand", () => {
           targetHeight: 1080,
         },
       }),
-    ).resolves.toBe(6);
+    ).resolves.toBe(45_000);
   });
 });
 

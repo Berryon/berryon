@@ -63,7 +63,7 @@ const history = [
 
 describe("Agent reference continuity", () => {
   beforeEach(async () => {
-    await createTestUser({ id: "test-user-id", credits: 1000 });
+    await createTestUser({ id: "test-user-id", balanceMicroUsd: 10_000_000 });
     await grantGenerationClearance({ userId: "test-user-id", sessionId: "test-session-id" });
     mockMessagesStream.mockReset();
     mockSubmitGenerationTask.mockReset();

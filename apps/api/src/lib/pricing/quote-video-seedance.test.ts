@@ -1,104 +1,104 @@
-import { quoteVideoCredits, SIGNUP_BONUS_CREDITS } from "@repo/shared";
+import { quoteVideoMicroUsd, SIGNUP_BONUS_MICRO_USD } from "@repo/shared";
 import { describe, expect, it } from "vitest";
 
-describe("quoteVideoCredits — Seedance", () => {
-  it("seedance-v1.5-pro: 5s=26", () => {
+describe("quoteVideoMicroUsd — Seedance", () => {
+  it("seedance-v1.5-pro is charged per second at the list rate", () => {
     expect(
-      quoteVideoCredits({
+      quoteVideoMicroUsd({
         modelId: "seedance-v1.5-pro",
         duration: 5,
-      }).finalCredits,
-    ).toBe(26);
+      }).microUsd,
+    ).toBe(260_000);
   });
 
   it("seedance-2.0 prices by duration and resolution", () => {
     expect(
-      quoteVideoCredits({
+      quoteVideoMicroUsd({
         modelId: "seedance-2.0",
         duration: 5,
         resolution: "480p",
-      }).finalCredits,
-    ).toBe(33);
+      }).microUsd,
+    ).toBe(330_000);
     expect(
-      quoteVideoCredits({
+      quoteVideoMicroUsd({
         modelId: "seedance-2.0",
         duration: 5,
         resolution: "720p",
-      }).finalCredits,
-    ).toBe(71);
+      }).microUsd,
+    ).toBe(710_000);
     expect(
-      quoteVideoCredits({
+      quoteVideoMicroUsd({
         modelId: "seedance-2.0",
         duration: 5,
         resolution: "1080p",
-      }).finalCredits,
-    ).toBe(160);
+      }).microUsd,
+    ).toBe(1_597_500);
   });
 
   it("seedance-2-5-flash uses the 480p and 720p list prices and stays inside the signup grant at 5s 720p", () => {
     expect(
-      quoteVideoCredits({
+      quoteVideoMicroUsd({
         modelId: "seedance-2-5-flash",
         duration: 4,
         resolution: "480p",
-      }).finalCredits,
-    ).toBe(26);
+      }).microUsd,
+    ).toBe(252_480);
     expect(
-      quoteVideoCredits({
+      quoteVideoMicroUsd({
         modelId: "seedance-2-5-flash",
         duration: 5,
         resolution: "480p",
-      }).finalCredits,
-    ).toBe(32);
+      }).microUsd,
+    ).toBe(315_600);
     expect(
-      quoteVideoCredits({
+      quoteVideoMicroUsd({
         modelId: "seedance-2-5-flash",
         duration: 4,
         resolution: "720p",
-      }).finalCredits,
-    ).toBe(57);
-    const defaultQuote = quoteVideoCredits({
+      }).microUsd,
+    ).toBe(567_680);
+    const defaultQuote = quoteVideoMicroUsd({
       modelId: "seedance-2-5-flash",
       duration: 5,
       resolution: "720p",
-    }).finalCredits;
-    expect(defaultQuote).toBe(71);
-    expect(defaultQuote).toBeLessThanOrEqual(SIGNUP_BONUS_CREDITS);
+    }).microUsd;
+    expect(defaultQuote).toBe(709_600);
+    expect(defaultQuote).toBeLessThanOrEqual(SIGNUP_BONUS_MICRO_USD);
     expect(
-      quoteVideoCredits({
+      quoteVideoMicroUsd({
         modelId: "seedance-2-5-flash",
         duration: 8,
         resolution: "720p",
-      }).finalCredits,
-    ).toBeGreaterThan(SIGNUP_BONUS_CREDITS);
+      }).microUsd,
+    ).toBeGreaterThan(SIGNUP_BONUS_MICRO_USD);
   });
 
   it("seedance-2.0-fast supports lower 480p and 720p pricing and stays cheaper than seedance-2.0", () => {
-    const fast480 = quoteVideoCredits({
+    const fast480 = quoteVideoMicroUsd({
       modelId: "seedance-2.0-fast",
       duration: 5,
       resolution: "480p",
-    }).finalCredits;
-    const fast720 = quoteVideoCredits({
+    }).microUsd;
+    const fast720 = quoteVideoMicroUsd({
       modelId: "seedance-2.0-fast",
       duration: 5,
       resolution: "720p",
-    }).finalCredits;
-    expect(fast480).toBe(28);
-    expect(fast720).toBe(60);
+    }).microUsd;
+    expect(fast480).toBe(275_000);
+    expect(fast720).toBe(600_000);
     expect(fast720).toBeLessThan(
-      quoteVideoCredits({
+      quoteVideoMicroUsd({
         modelId: "seedance-2.0",
         duration: 5,
         resolution: "720p",
-      }).finalCredits,
+      }).microUsd,
     );
     expect(
-      quoteVideoCredits({
+      quoteVideoMicroUsd({
         modelId: "seedance-2.0-fast",
         duration: 15,
         resolution: "720p",
-      }).finalCredits,
-    ).toBe(180);
+      }).microUsd,
+    ).toBe(1_800_000);
   });
 });

@@ -12,11 +12,7 @@ const code = transformSync(readFileSync(new URL("./first-purchase.ts", import.me
   format: "cjs",
 }).code;
 
-function harness(profile: {
-  id: string;
-  hasPurchasedCredits?: boolean;
-  plan?: { effectiveTier?: string };
-}) {
+function harness(profile: { id: string; hasPurchased?: boolean; billingEnabled?: boolean }) {
   let reads = 0;
   let opened = 0;
   let openedContext: FirstCreationAnalyticsContext | undefined;
@@ -121,8 +117,8 @@ function harness(profile: {
 test("first use prompts once, stops the current submission, and permits an explicit retry after dismissal", async () => {
   const h = harness({
     id: "new-user",
-    hasPurchasedCredits: false,
-    plan: { effectiveTier: "free" },
+    hasPurchased: false,
+    billingEnabled: true,
   });
   assert.equal(await h.prompt("new-user"), true);
   assert.equal(h.opened, 1);
@@ -139,8 +135,8 @@ test("first use prompts once, stops the current submission, and permits an expli
 test("only a newly opened first-use dialog receives the optional Runner context", async () => {
   const h = harness({
     id: "measured-owner",
-    hasPurchasedCredits: false,
-    plan: { effectiveTier: "free" },
+    hasPurchased: false,
+    billingEnabled: true,
   });
   const context = { toolSlug: "photo-to-crayon", source: "tool_runner" } as const;
   assert.equal(await h.prompt("measured-owner", context), true);
@@ -155,22 +151,17 @@ test("only a newly opened first-use dialog receives the optional Runner context"
   assert.equal(h.opened, 0);
 });
 
-test("purchased users, effective subscribers, and unknown payment state bypass the promotion", async () => {
+test("purchased users, self-host, and unknown payment state bypass the promotion", async () => {
   for (const profile of [
-    { hasPurchasedCredits: true, plan: { effectiveTier: "free" } },
-    { hasPurchasedCredits: false, plan: { effectiveTier: "starter" } },
-    { hasPurchasedCredits: false, plan: { effectiveTier: "pro" } },
-    { hasPurchasedCredits: false },
-    { plan: { effectiveTier: "free" } },
+    { hasPurchased: true, billingEnabled: true },
+    { hasPurchased: false, billingEnabled: false },
+    { billingEnabled: true },
     {},
   ]) {
     const h = harness({ id: "existing-user", ...profile });
     assert.equal(await h.prompt("existing-user"), false);
     assert.equal(h.opened, 0);
-    const knownPaid =
-      profile.hasPurchasedCredits === true ||
-      profile.plan?.effectiveTier === "starter" ||
-      profile.plan?.effectiveTier === "pro";
+    const knownPaid = profile.hasPurchased === true;
     await h.prompt("existing-user");
     assert.equal(h.reads, knownPaid ? 1 : 2, "unknown states must be checked again");
   }
@@ -179,8 +170,8 @@ test("purchased users, effective subscribers, and unknown payment state bypass t
 test("concurrent first-use attempts both stop and open only one dialog", async () => {
   const h = harness({
     id: "parallel-user",
-    hasPurchasedCredits: false,
-    plan: { effectiveTier: "free" },
+    hasPurchased: false,
+    billingEnabled: true,
   });
   const outcomes = await Promise.all([h.prompt("parallel-user"), h.prompt("parallel-user")]);
   assert.deepEqual(outcomes, [true, true]);
@@ -190,8 +181,8 @@ test("concurrent first-use attempts both stop and open only one dialog", async (
 test("profile errors and an account switch propagate without opening a purchase dialog", async () => {
   const h = harness({
     id: "different-user",
-    hasPurchasedCredits: false,
-    plan: { effectiveTier: "free" },
+    hasPurchased: false,
+    billingEnabled: true,
   });
   await assert.rejects(h.prompt("original-user"));
   const offline = new Error("offline");
@@ -201,7 +192,7 @@ test("profile errors and an account switch propagate without opening a purchase 
 });
 
 test("a paid user's delayed profile cannot permit uploading after another user signs in", async () => {
-  const h = harness({ id: "payer-a", hasPurchasedCredits: true, plan: { effectiveTier: "pro" } });
+  const h = harness({ id: "payer-a", hasPurchased: true, billingEnabled: true });
   let releaseProfile!: () => void;
   h.waitForProfile(
     new Promise<void>((resolve) => {

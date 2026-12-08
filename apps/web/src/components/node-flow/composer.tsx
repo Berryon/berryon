@@ -4,12 +4,13 @@ import {
   getVideoModelConfig,
   type NodeFlowNode,
   type NodeFlowVideoDraft,
-  quoteVideoCredits,
+  quoteVideoMicroUsd,
 } from "@repo/shared";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { useCostLabel } from "@/lib/billing-display";
 import {
   FLOW_IMAGE_MODEL,
   getNodeFlowInputs,
@@ -125,6 +126,7 @@ function videoFramePlanPreview(
 
 function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean }) {
   const { t } = useTranslation("nodeFlow");
+  const costLabel = useCostLabel();
   const batchResultMode = useNodeFlowBatchResultMode();
   const ui = useNodeFlowUI();
   const lifecycle = getNodeFlowRunLifecycle(ui.document, node.id);
@@ -211,13 +213,13 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
     hasMissingInput ||
     (isImage ? !!imagePreview?.error : !!videoPreview?.error);
   const videoQuoteInput = frozenVideo ?? videoPreview?.value?.input;
-  let credits = isImage ? (imagePreview?.value?.credits ?? null) : null;
+  let microUsd = isImage ? (imagePreview?.value?.microUsd ?? null) : null;
   if (!isImage && videoQuoteInput)
-    credits = quoteVideoCredits({
+    microUsd = quoteVideoMicroUsd({
       modelId: videoQuoteInput.model,
       duration: videoQuoteInput.duration,
       resolution: videoQuoteInput.resolution,
-    }).finalCredits;
+    }).microUsd;
   const cancellable = lifecycle.canCancel;
   const runDisabled =
     ui.disabled ||
@@ -234,7 +236,8 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
   const unavailableQuote = isImage
     ? t("invalidImageParameters")
     : (hint ?? t("invalidVideoParameters"));
-  const estimate = credits === null ? unavailableQuote : t("composer.estimate", { count: credits });
+  const estimate =
+    microUsd === null ? unavailableQuote : t("composer.estimate", { cost: costLabel(microUsd) });
   const submitIcon = recovering ? (
     <ArrowClockwiseIcon aria-hidden />
   ) : (
@@ -254,7 +257,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
       ) : (
         <>
           <FlowIcon name="run-credits" />
-          <span>{credits ?? "—"}</span>
+          <span>{microUsd === null ? "—" : costLabel(microUsd)}</span>
           <span className="nf-composer-submit">{submitIcon}</span>
         </>
       )}
@@ -361,7 +364,6 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
               <NodeFlowVideoControls
                 settings={videoSettings}
                 disabled={locked}
-                planTier={ui.planTier}
                 onChange={(settings) =>
                   ui.onUpdateNode(node.id, { draft: { ...node.draft, video: settings } })
                 }
@@ -434,7 +436,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
                 <div className="nf-image-run-control">
                   <span className="nf-image-run-quote" title={estimate}>
                     <FlowIcon name="run-credits" />
-                    <span>{credits ?? "—"}</span>
+                    <span>{microUsd === null ? "—" : costLabel(microUsd)}</span>
                   </span>
                   {submit}
                 </div>

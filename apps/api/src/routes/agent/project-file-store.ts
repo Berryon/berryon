@@ -13,7 +13,7 @@ import {
   generationTasks as tasks,
 } from "../../db/schema";
 import { resolveMediaKeys } from "../../lib/media-storage-normalize";
-import { withTaskCreditReceipts } from "../../lib/task-credit-receipt";
+import { withTaskChargeReceipts } from "../../lib/task-charge-receipt";
 import { loadConversationImageRevisions } from "./conversation-image-revisions";
 import { resolveGenerationPlaceholders } from "./generation-placeholders";
 import {
@@ -76,15 +76,16 @@ export async function openProjectFileView(
           sql<number>`greatest(cardinality(${tasks.resultUrls}), cardinality(${tasks.resultImageIds}), case when coalesce(${tasks.resultImageId},${tasks.resultVideoId}) is null then 0 else 1 end)`.mapWith(
             Number,
           ),
-        creditsReserved: tasks.creditsReserved,
-        creditsReservationStatus: tasks.creditsReservationStatus,
+        reservedMicroUsd: tasks.reservedMicroUsd,
+        chargedMicroUsd: tasks.chargedMicroUsd,
+        reservationStatus: tasks.reservationStatus,
       })
       .from(tasks)
       .where(and(taskScope, ids && inArray(tasks.id, ids)))
       .orderBy(desc(tasks.createdAt), desc(tasks.id))
       .limit(limit)
       .offset(offset);
-    return withTaskCreditReceipts(userId, rows, reader);
+    return withTaskChargeReceipts(rows);
   }
   async function loadCanvas() {
     const [row] = await reader

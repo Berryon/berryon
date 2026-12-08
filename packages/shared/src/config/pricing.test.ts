@@ -1,126 +1,71 @@
 import { describe, expect, it } from "vitest";
-import { quoteImageCredits, quoteVideoCredits } from "../lib/quote-credits";
+import { quoteImageMicroUsd, quoteVideoMicroUsd } from "../lib/quote";
+import { usdToMicroUsd } from "./billing";
 import {
-  applyEarlyBirdDiscountCents,
-  BERRYON_SUBSCRIPTION_PLANS,
-  getSubscriptionMonthlyPriceUsd,
-} from "./plans";
-import {
-  BERRYON_CREDIT_PARITY_USD,
+  BERRYON_MAX_TOPUP_USD,
   BERRYON_MIN_TOPUP_USD,
   BERRYON_TOPUP_FEE_RATE,
   BERRYON_TOPUP_FIXED_FEE_USD,
-  CREDIT_PACKAGES,
   calculateTopUpChargeUsd,
+  isValidTopUpAmountUsd,
 } from "./pricing";
 import { SUPPLIER_TRANSPARENCY_CATALOG } from "./supplier-pricing-catalog";
 
-describe("credit package pricing", () => {
-  it("uses the USD pay-as-you-go packages", () => {
-    expect(CREDIT_PACKAGES).toMatchObject([
-      {
-        id: "starter",
-        credits: 1000,
-        listPrice: 1200,
-        price: 960,
-        currency: "usd",
-        bonusPercent: 0,
-      },
-      {
-        id: "professional",
-        credits: 3200,
-        listPrice: 3600,
-        price: 2880,
-        currency: "usd",
-        bonusPercent: 6,
-      },
-      {
-        id: "enterprise",
-        credits: 10000,
-        listPrice: 9900,
-        price: 7920,
-        currency: "usd",
-        bonusPercent: 18,
-      },
-    ]);
-  });
-
-  it("derives every beta price from the shared early-bird discount", () => {
-    for (const pkg of CREDIT_PACKAGES) {
-      expect(pkg.price).toBe(applyEarlyBirdDiscountCents(pkg.listPrice));
-    }
-  });
-
-  it("keeps a monthly Pro subscription cheaper than the same credits in the Power Pack", () => {
-    const proPlan = BERRYON_SUBSCRIPTION_PLANS.find((plan) => plan.id === "pro");
-    const powerPack = CREDIT_PACKAGES.find((pkg) => pkg.id === "enterprise");
-
-    expect(proPlan).toBeDefined();
-    expect(powerPack).toBeDefined();
-    expect(proPlan?.monthlyCredits).toBe(powerPack?.credits);
-    expect(getSubscriptionMonthlyPriceUsd(proPlan!, "monthly") * 100).toBeLessThan(
-      powerPack!.price,
-    );
-  });
-
-  it("only sells credits in multiples of 100", () => {
-    for (const creditPackage of CREDIT_PACKAGES) {
-      expect(creditPackage.credits % 100).toBe(0);
-    }
-  });
-
-  it("keeps every package priced in positive cent amounts", () => {
-    for (const pkg of CREDIT_PACKAGES) {
-      expect(pkg).toHaveProperty("listPrice");
-      const listPrice = "listPrice" in pkg ? pkg.listPrice : 0;
-      expect(listPrice).toBeGreaterThan(0);
-      expect(pkg.price).toBeGreaterThan(0);
-      expect(Number.isInteger(listPrice)).toBe(true);
-      expect(Number.isInteger(pkg.price)).toBe(true);
-    }
-  });
-});
-
-describe("OpenRouter-style pay-as-you-go top-up pricing", () => {
-  it("exposes parity, fee rate, fixed fee, and minimum top-up constants", () => {
+describe("pay-as-you-go top-up pricing", () => {
+  it("exposes fee rate, fixed fee, and top-up bounds", () => {
     expect(BERRYON_TOPUP_FEE_RATE).toBe(0.055);
     expect(BERRYON_TOPUP_FIXED_FEE_USD).toBe(0.4);
     expect(BERRYON_MIN_TOPUP_USD).toBe(10);
-    expect(BERRYON_CREDIT_PARITY_USD).toBe(0.01);
+    expect(BERRYON_MAX_TOPUP_USD).toBe(5000);
   });
 
-  it("calculates non-expiring credit grants and Stripe pass-through fees", () => {
+  it("adds exactly the amount to the balance and charges fees on top", () => {
     expect(calculateTopUpChargeUsd(10)).toEqual({
-      creditBalanceUsd: 10,
+      balanceUsd: 10,
       platformFeeUsd: 0.55,
       fixedFeeUsd: 0.4,
       totalChargeUsd: 10.95,
-      creditsGranted: 1000,
-      expires: false,
+      balanceMicroUsd: 10_000_000,
+      totalChargeCents: 1095,
     });
 
     expect(calculateTopUpChargeUsd(25)).toEqual({
-      creditBalanceUsd: 25,
+      balanceUsd: 25,
       platformFeeUsd: 1.38,
       fixedFeeUsd: 0.4,
       totalChargeUsd: 26.78,
-      creditsGranted: 2500,
-      expires: false,
+      balanceMicroUsd: 25_000_000,
+      totalChargeCents: 2678,
     });
 
     expect(calculateTopUpChargeUsd(100)).toEqual({
-      creditBalanceUsd: 100,
+      balanceUsd: 100,
       platformFeeUsd: 5.5,
       fixedFeeUsd: 0.4,
       totalChargeUsd: 105.9,
-      creditsGranted: 10000,
-      expires: false,
+      balanceMicroUsd: 100_000_000,
+      totalChargeCents: 10590,
     });
+
+    expect(calculateTopUpChargeUsd(10.1).balanceMicroUsd).toBe(10_100_000);
   });
 
-  it("rejects non-finite or below-minimum top-up amounts", () => {
-    for (const invalidAmount of [9.99, 0, -10, Number.NaN, Number.POSITIVE_INFINITY, -Infinity]) {
+  it("rejects amounts outside the bounds or with fractions of a cent", () => {
+    for (const invalidAmount of [
+      9.99,
+      0,
+      -10,
+      10.005,
+      5000.01,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      -Infinity,
+    ]) {
+      expect(isValidTopUpAmountUsd(invalidAmount)).toBe(false);
       expect(() => calculateTopUpChargeUsd(invalidAmount)).toThrow();
+    }
+    for (const validAmount of [10, 10.1, 19.99, 5000]) {
+      expect(isValidTopUpAmountUsd(validAmount)).toBe(true);
     }
   });
 });
@@ -137,13 +82,6 @@ describe("supplier pricing transparency catalog", () => {
       expect(row.berryonCloudEffectiveUsd).toBe(
         Number((row.supplierListUsd * (1 + BERRYON_TOPUP_FEE_RATE)).toFixed(4)),
       );
-      expect(row.berryonBilledUsd).toBe(
-        Number(
-          (row.berryonCredits * BERRYON_CREDIT_PARITY_USD * (1 + BERRYON_TOPUP_FEE_RATE)).toFixed(
-            4,
-          ),
-        ),
-      );
     }
   });
 
@@ -157,99 +95,97 @@ describe("supplier pricing transparency catalog", () => {
     }
   });
 
-  it("matches live credit quotes across every cataloged model spec", () => {
+  it("charges exactly the supplier list price for every cataloged model spec", () => {
     const expectedQuotes: Record<string, number> = {
-      "nano-banana-2-1k": quoteImageCredits({ modelId: "nano-banana-2", imageSize: "1K" })
-        .finalCredits,
-      "nano-banana-2-2k": quoteImageCredits({ modelId: "nano-banana-2", imageSize: "2K" })
-        .finalCredits,
-      "nano-banana-2-4k": quoteImageCredits({ modelId: "nano-banana-2", imageSize: "4K" })
-        .finalCredits,
-      "nano-banana-pro-1k": quoteImageCredits({ modelId: "nano-banana-pro", imageSize: "1K" })
-        .finalCredits,
-      "nano-banana-pro-2k": quoteImageCredits({ modelId: "nano-banana-pro", imageSize: "2K" })
-        .finalCredits,
-      "nano-banana-pro-4k": quoteImageCredits({ modelId: "nano-banana-pro", imageSize: "4K" })
-        .finalCredits,
-      "gpt-image-2.6-flare-low-1k": quoteImageCredits({
+      "nano-banana-2-1k": quoteImageMicroUsd({ modelId: "nano-banana-2", imageSize: "1K" })
+        .microUsd,
+      "nano-banana-2-2k": quoteImageMicroUsd({ modelId: "nano-banana-2", imageSize: "2K" })
+        .microUsd,
+      "nano-banana-2-4k": quoteImageMicroUsd({ modelId: "nano-banana-2", imageSize: "4K" })
+        .microUsd,
+      "nano-banana-pro-1k": quoteImageMicroUsd({ modelId: "nano-banana-pro", imageSize: "1K" })
+        .microUsd,
+      "nano-banana-pro-2k": quoteImageMicroUsd({ modelId: "nano-banana-pro", imageSize: "2K" })
+        .microUsd,
+      "nano-banana-pro-4k": quoteImageMicroUsd({ modelId: "nano-banana-pro", imageSize: "4K" })
+        .microUsd,
+      "gpt-image-2.6-flare-low-1k": quoteImageMicroUsd({
         modelId: "gpt-image-2.6-flare",
         quality: "low",
         width: 1024,
         height: 1024,
-      }).finalCredits,
-      "gpt-image-2.6-flare-med-1k": quoteImageCredits({
+      }).microUsd,
+      "gpt-image-2.6-flare-med-1k": quoteImageMicroUsd({
         modelId: "gpt-image-2.6-flare",
         quality: "medium",
         width: 1024,
         height: 1024,
-      }).finalCredits,
-      "gpt-image-2.6-flare-high-1k": quoteImageCredits({
+      }).microUsd,
+      "gpt-image-2.6-flare-high-1k": quoteImageMicroUsd({
         modelId: "gpt-image-2.6-flare",
         quality: "high",
         width: 1024,
         height: 1024,
-      }).finalCredits,
-      "seedream-5-pro-1k": quoteImageCredits({ modelId: "seedream-5-pro", imageSize: "1K" })
-        .finalCredits,
-      "seedream-5-pro-2k": quoteImageCredits({ modelId: "seedream-5-pro", imageSize: "2K" })
-        .finalCredits,
-      "seedream-5.5-1k": quoteImageCredits({ modelId: "seedream-5.5", imageSize: "1K" })
-        .finalCredits,
-      "seedream-5.5-2k": quoteImageCredits({ modelId: "seedream-5.5", imageSize: "2K" })
-        .finalCredits,
-      "seedream-5-lite-2k": quoteImageCredits({ modelId: "seedream-5-lite", imageSize: "2K" })
-        .finalCredits,
-      "midjourney-4-grid": quoteImageCredits({
+      }).microUsd,
+      "seedream-5-pro-1k": quoteImageMicroUsd({ modelId: "seedream-5-pro", imageSize: "1K" })
+        .microUsd,
+      "seedream-5-pro-2k": quoteImageMicroUsd({ modelId: "seedream-5-pro", imageSize: "2K" })
+        .microUsd,
+      "seedream-5.5-1k": quoteImageMicroUsd({ modelId: "seedream-5.5", imageSize: "1K" }).microUsd,
+      "seedream-5.5-2k": quoteImageMicroUsd({ modelId: "seedream-5.5", imageSize: "2K" }).microUsd,
+      "seedream-5-lite-2k": quoteImageMicroUsd({ modelId: "seedream-5-lite", imageSize: "2K" })
+        .microUsd,
+      "midjourney-4-grid": quoteImageMicroUsd({
         modelId: "midjourney-v8.2",
         imageSize: "1K",
         numberOfImages: 4,
-      }).finalCredits,
-      "seedance-2.0-480p-5s": quoteVideoCredits({
+      }).microUsd,
+      "seedance-2.0-480p-5s": quoteVideoMicroUsd({
         modelId: "seedance-2.0",
         resolution: "480p",
         duration: 5,
-      }).finalCredits,
-      "seedance-2.0-720p-5s": quoteVideoCredits({
+      }).microUsd,
+      "seedance-2.0-720p-5s": quoteVideoMicroUsd({
         modelId: "seedance-2.0",
         resolution: "720p",
         duration: 5,
-      }).finalCredits,
-      "seedance-2.5-480p-5s": quoteVideoCredits({
+      }).microUsd,
+      "seedance-2.5-480p-5s": quoteVideoMicroUsd({
         modelId: "seedance-2.5",
         resolution: "480p",
         duration: 5,
-      }).finalCredits,
-      "seedance-2.5-720p-5s": quoteVideoCredits({
+      }).microUsd,
+      "seedance-2.5-720p-5s": quoteVideoMicroUsd({
         modelId: "seedance-2.5",
         resolution: "720p",
         duration: 5,
-      }).finalCredits,
-      "seedance-2.5-1080p-5s": quoteVideoCredits({
+      }).microUsd,
+      "seedance-2.5-1080p-5s": quoteVideoMicroUsd({
         modelId: "seedance-2.5",
         resolution: "1080p",
         duration: 5,
-      }).finalCredits,
-      "kling-v3-pro-5s": quoteVideoCredits({ modelId: "kling-v3-pro", duration: 5 }).finalCredits,
-      "veo-3.1-fast-4s": quoteVideoCredits({
+      }).microUsd,
+      "kling-v3-pro-5s": quoteVideoMicroUsd({ modelId: "kling-v3-pro", duration: 5 }).microUsd,
+      "veo-3.1-fast-4s": quoteVideoMicroUsd({
         modelId: "veo-3.1-fast-generate-preview",
         duration: 4,
-      }).finalCredits,
-      "veo-3.1-4s": quoteVideoCredits({ modelId: "veo-3.1-generate-preview", duration: 4 })
-        .finalCredits,
-      "magi-2-1080p-5s": quoteVideoCredits({
+      }).microUsd,
+      "veo-3.1-4s": quoteVideoMicroUsd({ modelId: "veo-3.1-generate-preview", duration: 4 })
+        .microUsd,
+      "magi-2-1080p-5s": quoteVideoMicroUsd({
         modelId: "magi-2",
         resolution: "1080p",
         duration: 5,
-      }).finalCredits,
-      "minimax-h3-768p-5s": quoteVideoCredits({
+      }).microUsd,
+      "minimax-h3-768p-5s": quoteVideoMicroUsd({
         modelId: "minimax-h3",
         resolution: "768p",
         duration: 5,
-      }).finalCredits,
+      }).microUsd,
     };
 
     for (const row of SUPPLIER_TRANSPARENCY_CATALOG) {
-      expect(row.berryonCredits).toBe(expectedQuotes[row.id]);
+      expect(expectedQuotes[row.id]).toBe(usdToMicroUsd(row.supplierListUsd));
     }
   });
 });

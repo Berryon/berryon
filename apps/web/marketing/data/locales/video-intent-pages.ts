@@ -1,5 +1,5 @@
-import { SIGNUP_BONUS_CREDITS } from "@repo/shared";
 import type { MarketingLocale } from "../../lib/i18n";
+import { SIGNUP_BALANCE_LEGACY_CREDIT_UNITS as SIGNUP_BONUS_CREDITS } from "../../lib/legacy-credit-units";
 import {
   aiFilmGenerator,
   aiMovieTrailerGenerator,

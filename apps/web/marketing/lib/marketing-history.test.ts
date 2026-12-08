@@ -1,44 +1,34 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { MARKETING_LOCALES } from "./i18n";
-import { formatHistoryCredits, isHistoryQueueDelayed } from "./marketing-history";
+import { formatHistoryCharge, isHistoryQueueDelayed } from "./marketing-history";
 
 test("history distinguishes settled charges, holds, refunds, and unsettled terminal tasks", () => {
   const task = {
-    creditsReserved: 24,
-    creditsReservationStatus: "consumed",
+    reservedMicroUsd: 573_750,
+    chargedMicroUsd: 303_750,
+    reservationStatus: "consumed",
     status: "succeeded",
   } as const;
-  assert.equal(formatHistoryCredits(task, "zh-CN"), "本次消耗 24 积分");
-  assert.equal(formatHistoryCredits({ ...task, creditsReserved: 0 }, "zh-CN"), "本次消耗 0 积分");
+  // Settled tasks report the final charge, not the reservation.
+  assert.equal(formatHistoryCharge(task, "zh-CN"), "本次扣费 $0.304");
+  assert.equal(formatHistoryCharge({ ...task, chargedMicroUsd: null }, "zh-CN"), "本次扣费 $0.574");
   assert.equal(
-    formatHistoryCredits(
-      { ...task, status: "queued", creditsReservationStatus: "reserved" },
-      "zh-CN",
-    ),
-    "预留 24 积分",
+    formatHistoryCharge({ ...task, status: "queued", reservationStatus: "reserved" }, "zh-CN"),
+    "预扣 $0.574",
   );
   assert.equal(
-    formatHistoryCredits(
-      { ...task, status: "cancelled", creditsReservationStatus: "refunded" },
-      "zh-CN",
-    ),
-    "已退回 24 积分",
+    formatHistoryCharge({ ...task, status: "cancelled", reservationStatus: "refunded" }, "zh-CN"),
+    "已退回 $0.574",
   );
   assert.equal(
-    formatHistoryCredits(
-      { ...task, status: "failed", creditsReservationStatus: "reserved" },
-      "zh-CN",
-    ),
-    "24 积分待结算",
+    formatHistoryCharge({ ...task, status: "failed", reservationStatus: "reserved" }, "zh-CN"),
+    "$0.574 待结算",
   );
-  assert.equal(
-    formatHistoryCredits({ ...task, creditsReservationStatus: "pending" }, "zh-CN"),
-    "积分尚未预留",
-  );
+  assert.equal(formatHistoryCharge({ ...task, reservationStatus: "pending" }, "zh-CN"), "尚未扣费");
   for (const locale of MARKETING_LOCALES) {
-    assert.ok(formatHistoryCredits(task, locale).includes("24"));
-    assert.ok(!formatHistoryCredits(task, locale).includes("{count}"));
+    assert.ok(formatHistoryCharge(task, locale).includes("$0.304"));
+    assert.ok(!formatHistoryCharge(task, locale).includes("{count}"));
   }
 });
 

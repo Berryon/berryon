@@ -1,4 +1,4 @@
-import { ASSET_TYPES, BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES } from "@repo/shared";
+import { ASSET_TYPES, BERRYON_ACCOUNT_LIMITS } from "@repo/shared";
 import { describe, expect, it } from "vitest";
 import { createTestUser } from "../test/setup";
 import {
@@ -11,7 +11,7 @@ import {
   isMeteredAssetType,
 } from "./storage-service";
 
-const FREE_WORKSPACE_LIMIT = BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.free;
+const FREE_WORKSPACE_LIMIT = BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes;
 
 describe("storage-service", () => {
   describe("isMeteredAssetType", () => {
@@ -50,13 +50,13 @@ describe("storage-service", () => {
       });
 
       await expect(getWorkspaceStorageUsage(pro.id)).resolves.toMatchObject({
-        workspaceStorageLimitBytes: BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.pro,
+        workspaceStorageLimitBytes: BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes,
       });
       await expect(getWorkspaceStorageUsage(pastDuePro.id)).resolves.toMatchObject({
-        workspaceStorageLimitBytes: BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.free,
+        workspaceStorageLimitBytes: BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes,
       });
       await expect(getWorkspaceStorageUsage(studio.id)).resolves.toMatchObject({
-        workspaceStorageLimitBytes: BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.studio,
+        workspaceStorageLimitBytes: BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes,
       });
     });
   });
@@ -152,7 +152,7 @@ describe("storage-service", () => {
       const threeGiB = 3 * 1024 * 1024 * 1024;
       const result = await checkWorkspaceStorageQuota(user.id, threeGiB);
       expect(result.allowed).toBe(true);
-      expect(result.limitBytes).toBe(BERRYON_WORKSPACE_STORAGE_LIMITS_BYTES.starter);
+      expect(result.limitBytes).toBe(BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes);
     });
   });
 });

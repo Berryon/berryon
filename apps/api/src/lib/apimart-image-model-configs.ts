@@ -6,7 +6,7 @@
  * APIMart gains or drops an image model, the drift check reports it before users hit a 400.
  *
  * Supplier cost context lives in docs/pricing/2026-05-24-apimart-generation-supplier-costs.md.
- * Keep user-facing credits stable unless we deliberately reprice consumption.
+ * User-facing prices live in shared pricing profiles, not here.
  * GPT uses APIMart's official routes here because the cheaper generic GPT routes do not expose
  * the same quality/custom-dimension surface we need to preserve.
  */

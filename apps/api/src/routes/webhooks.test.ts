@@ -2,10 +2,11 @@ import { eq } from "drizzle-orm";
 import type Stripe from "stripe";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db";
-import { creditRecords, orders, stripeWebhookEvents, user } from "../db/schema";
+import { balanceLedger, orders, stripeWebhookEvents, user } from "../db/schema";
 import { createTestUser } from "../test/setup";
 import {
   checkoutSession,
+  legacyCreditPackCheckoutSession,
   paidSubscriptionInvoice,
   stripeEvent,
   stripeSubscription,
@@ -28,12 +29,10 @@ describe("Stripe webhook processing", () => {
     vi.restoreAllMocks();
   });
 
-  it("creates a completed order and credits the user idempotently", async () => {
+  it("creates a completed top-up order and adds exactly the amount once", async () => {
     const account = await createTestUser({
       id: "test-user-id",
-      credits: 25,
-      dailyBalance: 0,
-      permanentBalance: 25,
+      balanceMicroUsd: 250_000,
     });
 
     await processPaidCheckoutSession(checkoutSession({ customer: "cus_test_paid" }));
@@ -42,46 +41,46 @@ describe("Stripe webhook processing", () => {
     const storedOrders = await db.select().from(orders).where(eq(orders.userId, account.id));
     expect(storedOrders).toHaveLength(1);
     expect(storedOrders[0]).toMatchObject({
-      packageId: "starter",
-      amount: 900,
+      packageId: "balance_topup",
+      amount: 1095,
       currency: "usd",
-      credits: 1000,
+      credits: 0,
+      balanceMicroUsdGranted: 10_000_000,
       status: "completed",
       stripeSessionId: "cs_test_paid",
     });
 
     const [updatedUser] = await db.select().from(user).where(eq(user.id, account.id));
-    expect(updatedUser.credits).toBe(1025);
-    expect(updatedUser.permanentBalance).toBe(1025);
+    expect(updatedUser.balanceMicroUsd).toBe(10_250_000);
+    expect(updatedUser.credits).toBe(0);
     expect(updatedUser.stripeCustomerId).toBe("cus_test_paid");
+    expect(updatedUser.hasPurchased).toBe(true);
 
     const records = await db
       .select()
-      .from(creditRecords)
-      .where(eq(creditRecords.userId, account.id));
+      .from(balanceLedger)
+      .where(eq(balanceLedger.userId, account.id));
     expect(records).toHaveLength(1);
     expect(records[0]).toMatchObject({
       type: "purchase",
-      amount: 1000,
-      balanceBefore: 25,
-      balanceAfter: 1025,
+      amountMicroUsd: 10_000_000,
+      balanceBeforeMicroUsd: 250_000,
+      balanceAfterMicroUsd: 10_250_000,
     });
   });
 
-  it("completes a pending checkout order and credits the user once", async () => {
+  it("completes a pending top-up order and adds the balance once", async () => {
     const account = await createTestUser({
       id: "test-user-id",
-      credits: 10,
-      dailyBalance: 0,
-      permanentBalance: 10,
+      balanceMicroUsd: 100_000,
     });
 
     await db.insert(orders).values({
       userId: account.id,
-      packageId: "starter",
-      amount: 900,
+      packageId: "balance_topup",
+      amount: 1095,
       currency: "usd",
-      credits: 1000,
+      balanceMicroUsdGranted: 10_000_000,
       status: "pending",
       stripeSessionId: "cs_test_paid",
     });
@@ -93,20 +92,53 @@ describe("Stripe webhook processing", () => {
     expect(storedOrder.status).toBe("completed");
 
     const [updatedUser] = await db.select().from(user).where(eq(user.id, account.id));
-    expect(updatedUser.credits).toBe(1010);
+    expect(updatedUser.balanceMicroUsd).toBe(10_100_000);
 
     const records = await db
       .select()
-      .from(creditRecords)
-      .where(eq(creditRecords.userId, account.id));
+      .from(balanceLedger)
+      .where(eq(balanceLedger.userId, account.id));
     expect(records).toHaveLength(1);
+  });
+
+  it("converts a legacy credit-pack checkout paid after the switch at $0.01 per credit", async () => {
+    const account = await createTestUser({ id: "test-user-id", balanceMicroUsd: 0 });
+
+    await processPaidCheckoutSession(legacyCreditPackCheckoutSession());
+
+    const [updatedUser] = await db.select().from(user).where(eq(user.id, account.id));
+    expect(updatedUser.balanceMicroUsd).toBe(10_000_000);
+    const [order] = await db.select().from(orders).where(eq(orders.userId, account.id));
+    expect(order).toMatchObject({ packageId: "starter", balanceMicroUsdGranted: 10_000_000 });
+    const [record] = await db
+      .select()
+      .from(balanceLedger)
+      .where(eq(balanceLedger.userId, account.id));
+    expect(record).toMatchObject({
+      type: "purchase",
+      amountMicroUsd: 10_000_000,
+      metadata: { legacyCredits: 1000 },
+    });
+  });
+
+  it("skips a paid session without a usable balance amount", async () => {
+    await createTestUser({ id: "test-user-id", balanceMicroUsd: 0 });
+    for (const metadata of [
+      { userId: "test-user-id", packageId: "balance_topup" } as Stripe.Metadata,
+      { userId: "test-user-id", packageId: "balance_topup", balanceMicroUsd: "-5" },
+      { userId: "test-user-id", packageId: "balance_topup", balanceMicroUsd: "1.5" },
+    ]) {
+      await expect(
+        processPaidCheckoutSession(checkoutSession({ metadata })),
+      ).resolves.toMatchObject({ status: "skipped", reason: "missing_metadata" });
+    }
+    expect(await db.select().from(balanceLedger)).toHaveLength(0);
   });
 
   it("records subscription checkout without activating the plan", async () => {
     const account = await createTestUser({
       id: "test-user-id",
-      credits: 0,
-      permanentBalance: 0,
+      balanceMicroUsd: 0,
     });
 
     await processSubscriptionCheckoutSession(subscriptionCheckoutSession());
@@ -118,18 +150,17 @@ describe("Stripe webhook processing", () => {
       planTier: "pro",
       subscriptionStatus: "inactive",
       subscriptionBillingInterval: "monthly",
-      subscriptionBalance: 0,
-      credits: 0,
+      balanceMicroUsd: 0,
     });
 
     const records = await db
       .select()
-      .from(creditRecords)
-      .where(eq(creditRecords.userId, account.id));
+      .from(balanceLedger)
+      .where(eq(balanceLedger.userId, account.id));
     expect(records).toHaveLength(0);
   });
 
-  it("keeps credit webhook idempotency separate from subscription checkout events", async () => {
+  it("keeps top-up webhook idempotency separate from subscription checkout events", async () => {
     const result = await processStripeCreditWebhookEvent(
       stripeEvent(
         "checkout.session.completed",
@@ -148,7 +179,7 @@ describe("Stripe webhook processing", () => {
     expect(webhookEvents).toHaveLength(0);
   });
 
-  it("keeps subscription webhook idempotency separate from credit checkout events", async () => {
+  it("keeps subscription webhook idempotency separate from top-up checkout events", async () => {
     const result = await processStripeSubscriptionWebhookEvent(
       stripeEvent(
         "checkout.session.completed",
@@ -167,16 +198,15 @@ describe("Stripe webhook processing", () => {
     expect(webhookEvents).toHaveLength(0);
   });
 
-  it("keeps paid annual subscription credits when renewal is canceled at period end", async () => {
+  it("keeps the balance when an annual subscription is canceled at period end", async () => {
     const periodStart = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const periodEnd = new Date(Date.now() + 300 * 24 * 60 * 60 * 1000);
     const account = await createTestUser({
+      balanceMicroUsd: 6_000_000,
       id: "test-user-id",
       planTier: "pro",
       subscriptionStatus: "active",
       subscriptionBillingInterval: "annual",
-      subscriptionBalance: 500,
-      permanentBalance: 100,
       stripeSubscriptionId: "sub_test_subscription",
     });
     await db
@@ -220,25 +250,22 @@ describe("Stripe webhook processing", () => {
     expect(updatedUser.subscriptionStatus).toBe("active");
     expect(updatedUser.subscriptionBillingInterval).toBe("annual");
     expect(updatedUser.subscriptionCancelAtPeriodEnd).toBe(true);
-    expect(updatedUser.subscriptionBalance).toBe(500);
-    expect(updatedUser.permanentBalance).toBe(100);
-    expect(updatedUser.credits).toBe(600);
+    expect(updatedUser.balanceMicroUsd).toBe(6_000_000);
 
     const records = await db
       .select()
-      .from(creditRecords)
-      .where(eq(creditRecords.userId, account.id));
+      .from(balanceLedger)
+      .where(eq(balanceLedger.userId, account.id));
     expect(records).toHaveLength(0);
   });
 
-  it("expires subscription credits with an audit record when the subscription is terminated", async () => {
+  it("downgrades a terminated subscription without touching the balance", async () => {
     vi.stubEnv("STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY", "price_pro_monthly");
     const account = await createTestUser({
+      balanceMicroUsd: 6_000_000,
       id: "test-user-id",
       planTier: "pro",
       subscriptionStatus: "active",
-      subscriptionBalance: 500,
-      permanentBalance: 100,
       stripeSubscriptionId: "sub_test_subscription",
     });
 
@@ -247,32 +274,22 @@ describe("Stripe webhook processing", () => {
     const [updatedUser] = await db.select().from(user).where(eq(user.id, account.id));
     expect(updatedUser.planTier).toBe("pro");
     expect(updatedUser.subscriptionStatus).toBe("canceled");
-    expect(updatedUser.subscriptionBalance).toBe(0);
-    expect(updatedUser.permanentBalance).toBe(100);
-    expect(updatedUser.credits).toBe(100);
+    expect(updatedUser.balanceMicroUsd).toBe(6_000_000);
     expect(updatedUser.subscriptionCurrentPeriodStart).toBeInstanceOf(Date);
     expect(updatedUser.subscriptionCurrentPeriodEnd).toBeInstanceOf(Date);
 
     const records = await db
       .select()
-      .from(creditRecords)
-      .where(eq(creditRecords.userId, account.id));
-    expect(records).toHaveLength(1);
-    expect(records[0]).toMatchObject({
-      type: "subscription_expire",
-      amount: -500,
-      balanceBefore: 600,
-      balanceAfter: 100,
-      metadata: { reason: "subscription_inactive" },
-    });
+      .from(balanceLedger)
+      .where(eq(balanceLedger.userId, account.id));
+    expect(records).toHaveLength(0);
   });
 
-  it("grants subscription credits on a paid invoice once", async () => {
+  it("updates subscription status on a paid invoice without granting a monthly allowance", async () => {
     vi.stubEnv("STRIPE_SUBSCRIPTION_PRICE_PRO_MONTHLY", "price_pro_monthly");
     const account = await createTestUser({
       id: "test-user-id",
-      credits: 0,
-      permanentBalance: 0,
+      balanceMicroUsd: 0,
       stripeSubscriptionId: "sub_test_subscription",
     });
     const stripe = subscriptionRetriever(
@@ -291,23 +308,17 @@ describe("Stripe webhook processing", () => {
       planTier: "pro",
       subscriptionStatus: "active",
       subscriptionBillingInterval: "monthly",
-      subscriptionBalance: 10000,
-      credits: 10000,
+      balanceMicroUsd: 0,
+      credits: 0,
     });
     expect(updatedUser.subscriptionCurrentPeriodStart).toBeInstanceOf(Date);
     expect(updatedUser.subscriptionCurrentPeriodEnd).toBeInstanceOf(Date);
 
     const records = await db
       .select()
-      .from(creditRecords)
-      .where(eq(creditRecords.userId, account.id));
-    expect(records).toHaveLength(1);
-    expect(records[0]).toMatchObject({
-      type: "subscription_grant",
-      amount: 10000,
-      balanceBefore: 0,
-      balanceAfter: 10000,
-    });
+      .from(balanceLedger)
+      .where(eq(balanceLedger.userId, account.id));
+    expect(records).toHaveLength(0);
 
     const webhookEvents = await db.select().from(stripeWebhookEvents);
     expect(webhookEvents).toHaveLength(1);
@@ -320,12 +331,11 @@ describe("Stripe webhook processing", () => {
     expect(stripe.subscriptions.retrieve).toHaveBeenCalledTimes(2);
   });
 
-  it("activates Creator and grants 6,000 subscription credits once", async () => {
+  it("activates a Creator subscription without granting a monthly allowance", async () => {
     vi.stubEnv("STRIPE_SUBSCRIPTION_PRICE_CREATOR_MONTHLY", "price_creator_monthly");
     const account = await createTestUser({
       id: "test-creator-invoice-user",
-      credits: 0,
-      permanentBalance: 0,
+      balanceMicroUsd: 0,
       stripeSubscriptionId: "sub_test_creator",
     });
     const creatorSubscription = stripeSubscription({
@@ -351,18 +361,16 @@ describe("Stripe webhook processing", () => {
       planTier: "creator",
       subscriptionStatus: "active",
       subscriptionBillingInterval: "monthly",
-      subscriptionBalance: 6000,
-      credits: 6000,
+      balanceMicroUsd: 0,
     });
   });
 
-  it("marks subscription past due and expires subscription credits after payment problems", async () => {
+  it("marks a subscription past due after payment problems without touching the balance", async () => {
     const account = await createTestUser({
+      balanceMicroUsd: 6_000_000,
       id: "test-user-id",
       planTier: "pro",
       subscriptionStatus: "active",
-      subscriptionBalance: 500,
-      permanentBalance: 100,
       stripeSubscriptionId: "sub_test_subscription",
     });
 
@@ -373,21 +381,12 @@ describe("Stripe webhook processing", () => {
 
     const [updatedUser] = await db.select().from(user).where(eq(user.id, account.id));
     expect(updatedUser.subscriptionStatus).toBe("past_due");
-    expect(updatedUser.subscriptionBalance).toBe(0);
-    expect(updatedUser.permanentBalance).toBe(100);
-    expect(updatedUser.credits).toBe(100);
+    expect(updatedUser.balanceMicroUsd).toBe(6_000_000);
 
     const records = await db
       .select()
-      .from(creditRecords)
-      .where(eq(creditRecords.userId, account.id));
-    expect(records).toHaveLength(1);
-    expect(records[0]).toMatchObject({
-      type: "subscription_expire",
-      amount: -500,
-      balanceBefore: 600,
-      balanceAfter: 100,
-      metadata: { reason: "subscription_inactive" },
-    });
+      .from(balanceLedger)
+      .where(eq(balanceLedger.userId, account.id));
+    expect(records).toHaveLength(0);
   });
 });

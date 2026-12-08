@@ -1,9 +1,13 @@
-import { isPaidPlanTier, type SubscriptionBillingInterval } from "@repo/shared";
+import {
+  isPaidPlanTier,
+  legacyCreditsToMicroUsd,
+  type SubscriptionBillingInterval,
+} from "@repo/shared";
 import { and, eq, isNull } from "drizzle-orm";
 import type Stripe from "stripe";
 import { db } from "../db";
 import { orders, user } from "../db/schema";
-import { addPermanentCredits } from "../lib/credits-service";
+import { addBalance } from "../lib/balance-service";
 import {
   enqueueStripePaymentNotification,
   type PaymentNotificationAfterCommit,
@@ -12,7 +16,7 @@ import {
 import { getCheckoutSessionCustomerId } from "../lib/stripe-customer";
 
 type CheckoutProcessResult =
-  | { status: "created"; userId: string; credits: number; stripeSessionId: string }
+  | { status: "created"; userId: string; balanceMicroUsd: number; stripeSessionId: string }
   | { status: "already_processed"; stripeSessionId: string }
   | { status: "skipped"; reason: string; stripeSessionId: string };
 
@@ -33,6 +37,31 @@ function hasSubscriptionEntitlement(status: string) {
   return status === "active" || status === "trialing";
 }
 
+export const BALANCE_TOPUP_PACKAGE_ID = "balance_topup";
+
+/**
+ * Reads the balance a paid checkout grants, in micro-USD. Top-ups carry
+ * `balanceMicroUsd`; credit-pack sessions created before the USD switch carry
+ * `credits`, converted at $0.01 per credit.
+ */
+function getCheckoutGrant(
+  metadata: Stripe.Metadata | null,
+): { packageId: string; balanceMicroUsd: number; legacyCredits: number | null } | null {
+  const packageId = metadata?.packageId;
+  if (!packageId) return null;
+  if (metadata?.balanceMicroUsd) {
+    const balanceMicroUsd = Number(metadata.balanceMicroUsd);
+    if (!Number.isSafeInteger(balanceMicroUsd) || balanceMicroUsd <= 0) return null;
+    return { packageId, balanceMicroUsd, legacyCredits: null };
+  }
+  if (metadata?.credits) {
+    const credits = Number.parseInt(metadata.credits, 10);
+    if (!Number.isSafeInteger(credits) || credits <= 0) return null;
+    return { packageId, balanceMicroUsd: legacyCreditsToMicroUsd(credits), legacyCredits: credits };
+  }
+  return null;
+}
+
 export async function processPaidCheckoutSession(
   session: Stripe.Checkout.Session,
   notificationContext?: StripePaymentNotificationContext,
@@ -45,17 +74,12 @@ export async function processPaidCheckoutSession(
   }
 
   const userId = session.metadata?.userId;
-  const packageId = session.metadata?.packageId;
-  const creditsStr = session.metadata?.credits;
-  if (!userId || !packageId || !creditsStr) {
+  const grant = getCheckoutGrant(session.metadata);
+  if (!userId || !grant) {
     console.error("Missing required metadata in webhook:", session.metadata);
     return { status: "skipped", reason: "missing_metadata", stripeSessionId: session.id };
   }
-
-  const credits = Number.parseInt(creditsStr, 10);
-  if (Number.isNaN(credits)) {
-    return { status: "skipped", reason: "invalid_credits", stripeSessionId: session.id };
-  }
+  const { packageId, balanceMicroUsd } = grant;
 
   const stripeCustomerId = getCheckoutSessionCustomerId(session);
   let dispatchNotification: PaymentNotificationAfterCommit | undefined;
@@ -84,7 +108,7 @@ export async function processPaidCheckoutSession(
           packageId,
           amount: session.amount_total ?? existingOrder.amount,
           currency: session.currency ?? existingOrder.currency,
-          credits,
+          balanceMicroUsdGranted: balanceMicroUsd,
           status: "completed",
           updatedAt: new Date(),
         })
@@ -95,7 +119,7 @@ export async function processPaidCheckoutSession(
         packageId,
         amount: session.amount_total ?? 0,
         currency: session.currency ?? "usd",
-        credits,
+        balanceMicroUsdGranted: balanceMicroUsd,
         status: "completed",
         stripeSessionId: session.id,
       });
@@ -105,19 +129,22 @@ export async function processPaidCheckoutSession(
     if (paidAmount > 0) {
       await tx
         .update(user)
-        .set({ hasPurchasedCredits: true, updatedAt: new Date() })
-        .where(and(eq(user.id, userId), eq(user.hasPurchasedCredits, false)));
+        .set({ hasPurchased: true, updatedAt: new Date() })
+        .where(and(eq(user.id, userId), eq(user.hasPurchased, false)));
     }
 
-    await addPermanentCredits(
-      userId,
-      credits,
-      "purchase",
+    await addBalance(
       {
-        packageId,
-        stripeSessionId: session.id,
-        amount: session.amount_total,
-        currency: session.currency,
+        userId,
+        amountMicroUsd: balanceMicroUsd,
+        type: "purchase",
+        metadata: {
+          packageId,
+          stripeSessionId: session.id,
+          amount: session.amount_total,
+          currency: session.currency,
+          ...(grant.legacyCredits !== null ? { legacyCredits: grant.legacyCredits } : {}),
+        },
       },
       tx,
     );
@@ -128,15 +155,15 @@ export async function processPaidCheckoutSession(
         amount: session.amount_total,
         currency: session.currency,
         packageId,
-        credits,
+        balanceMicroUsd,
         stripeSessionId: session.id,
       });
       dispatchNotification = enqueued.afterCommit;
     }
 
     const prefix = existingOrder ? "Pending order completed" : "Order completed";
-    console.log(`${prefix}: ${credits} credits added to user ${userId}`);
-    return { status: "created", userId, credits, stripeSessionId: session.id };
+    console.log(`${prefix}: ${balanceMicroUsd} micro-USD added to user ${userId}`);
+    return { status: "created", userId, balanceMicroUsd, stripeSessionId: session.id };
   });
   await dispatchNotification?.();
   return result;

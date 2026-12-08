@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { legacyCreditsToMicroUsd } from "@repo/shared";
 import { and, asc, eq, isNull, lte, or, sql } from "drizzle-orm";
 import { db } from "../../../db";
 import {
@@ -96,7 +97,7 @@ async function admit(pack: Pack, attempt: Attempt, lease: string) {
     {
       taskId: attempt.id,
       idempotencyKey: attempt.idempotencyKey,
-      approvedCredits: attempt.credits,
+      approvedMicroUsd: attempt.microUsd ?? legacyCreditsToMicroUsd(attempt.credits),
       beforeReserve: async (tx) => {
         requireEnabled();
         const current = await lockPack(tx, scopeOf(pack));

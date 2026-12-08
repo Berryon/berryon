@@ -4,9 +4,9 @@ import {
   findProviderForModel,
   getImageModelConfig,
   type ImageSize,
-  quoteFixedOperationCredits,
-  quoteImageCredits,
-  quoteVideoCredits,
+  quoteFixedOperationMicroUsd,
+  quoteImageMicroUsd,
+  quoteVideoMicroUsd,
   resolveImageOutputCount,
   type VideoModel,
   type VideoResolution,
@@ -104,13 +104,13 @@ export class ApimartAIService implements IAIService {
     return this.getVideoAdapter().editVideo(params);
   }
 
-  estimateCredits(params: GenerateImageParams): number {
+  estimateMicroUsd(params: GenerateImageParams): number {
     const modelId = (params.model || "nano-banana-2") as AIModel;
     const outputCount = resolveImageOutputCount(
       getImageModelConfig(modelId),
       params.numberOfImages || 1,
     );
-    return quoteImageCredits({
+    return quoteImageMicroUsd({
       modelId,
       imageSize: (params.imageSize || "1K") as ImageSize,
       numberOfImages: outputCount,
@@ -122,27 +122,27 @@ export class ApimartAIService implements IAIService {
       outputFormat: params.outputFormat,
       frameCount: params.frameCount,
       longImage: params.longImage,
-    }).finalCredits;
+    }).microUsd;
   }
 
-  estimateInpaintCredits(): number {
-    return quoteFixedOperationCredits("image-edit").finalCredits;
+  estimateInpaintMicroUsd(): number {
+    return quoteFixedOperationMicroUsd("image-edit").microUsd;
   }
 
-  estimateUpscaleCredits(): number {
-    return quoteFixedOperationCredits("image-upscale").finalCredits;
+  estimateUpscaleMicroUsd(): number {
+    return quoteFixedOperationMicroUsd("image-upscale").microUsd;
   }
 
-  estimateRemoveBackgroundCredits(): number {
-    return quoteFixedOperationCredits("background-remove").finalCredits;
+  estimateRemoveBackgroundMicroUsd(): number {
+    return quoteFixedOperationMicroUsd("background-remove").microUsd;
   }
 
-  estimateVideoCredits(params: GenerateVideoParams): number {
-    return quoteVideoCredits({
+  estimateVideoMicroUsd(params: GenerateVideoParams): number {
+    return quoteVideoMicroUsd({
       modelId: (params.model || "veo-3.1-fast-generate-preview") as VideoModel,
       duration: params.duration || 5,
       resolution: params.resolution as VideoResolution | undefined,
-    }).finalCredits;
+    }).microUsd;
   }
 
   isConfigured(): boolean {

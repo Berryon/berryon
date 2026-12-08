@@ -15,7 +15,7 @@ import { useSession } from "@/lib/auth-client";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import {
   continueMarketingToolTask,
-  estimateMarketingToolImageCredits,
+  estimateMarketingToolImageMicroUsd,
   generateMarketingToolImage,
   getMarketingToolTask,
   type MarketingToolTask,
@@ -28,6 +28,7 @@ import { useMarketingToolPrompts } from "../../../marketing/components/marketing
 import { componentCopy } from "../../../marketing/data/locales/components";
 import type { MarketingModelPage, MarketingPrompt } from "../../../marketing/data/schemas";
 import type { MarketingLocale } from "../../../marketing/lib/i18n";
+import { toLegacyCreditUnits } from "../../../marketing/lib/legacy-credit-units";
 import {
   consumePendingMarketingGeneration,
   getPrimaryImageResult,
@@ -251,8 +252,8 @@ export function ModelGenerator({
     skill: longImageSkill,
     ...(longImageSkill === "ecommerce" ? { length: longImageLength } : {}),
   };
-  const credits = isLongImage
-    ? estimateMarketingToolImageCredits(
+  const quotedMicroUsd = isLongImage
+    ? estimateMarketingToolImageMicroUsd(
         model,
         "1:1",
         imageSize === "2K" ? "2K" : "1K",
@@ -260,13 +261,15 @@ export function ModelGenerator({
         longImageReferences.length,
         longImageQuote,
       )
-    : estimateMarketingToolImageCredits(
+    : estimateMarketingToolImageMicroUsd(
         model,
         aspectRatio as AspectRatio,
         imageSize,
         quality,
         imageReferences.length,
       );
+  // Public copy still says "credits" until the marketing pass; show $0.01 units.
+  const credits = quotedMicroUsd === null ? null : toLegacyCreditUnits(quotedMicroUsd);
   const mediaCopy = publicMediaUiCopy[locale];
   const creditsBadge =
     typeof credits === "number" ? (

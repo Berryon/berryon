@@ -10,7 +10,7 @@ describe("generation-task-repository", () => {
   it("claims queued work atomically in priority, createdAt, id order", async () => {
     const db = getDb();
     const repository = new GenerationTaskRepository(db);
-    const user = await createTestUser({ credits: 1000 });
+    const user = await createTestUser({ balanceMicroUsd: 10_000_000 });
     const project = await createTestProject(user.id);
 
     const earliestId = "00000000-0000-0000-0000-000000000001";
@@ -28,8 +28,8 @@ describe("generation-task-repository", () => {
         requestPayload: { prompt: "second", model: "nano-banana-2", projectId: project.id },
         provider: "fal",
         providerModel: "nano-banana-2",
-        creditsReserved: 50,
-        creditsReservationStatus: "reserved",
+        reservedMicroUsd: 50,
+        reservationStatus: "reserved",
         attemptCount: 0,
         createdAt: new Date("2026-03-22T00:00:01.000Z"),
         updatedAt: new Date("2026-03-22T00:00:01.000Z"),
@@ -44,8 +44,8 @@ describe("generation-task-repository", () => {
         requestPayload: { prompt: "first", model: "nano-banana-2", projectId: project.id },
         provider: "fal",
         providerModel: "nano-banana-2",
-        creditsReserved: 50,
-        creditsReservationStatus: "reserved",
+        reservedMicroUsd: 50,
+        reservationStatus: "reserved",
         attemptCount: 0,
         createdAt: new Date("2026-03-22T00:00:00.000Z"),
         updatedAt: new Date("2026-03-22T00:00:00.000Z"),
@@ -64,8 +64,8 @@ describe("generation-task-repository", () => {
         },
         provider: "fal",
         providerModel: "veo-3.1-fast-generate-preview",
-        creditsReserved: 200,
-        creditsReservationStatus: "reserved",
+        reservedMicroUsd: 200,
+        reservationStatus: "reserved",
         attemptCount: 0,
         createdAt: new Date("2026-03-22T00:00:02.000Z"),
         updatedAt: new Date("2026-03-22T00:00:02.000Z"),
@@ -106,7 +106,7 @@ describe("generation-task-repository", () => {
   it("does not claim retry-delayed queued tasks until nextAttemptAt", async () => {
     const db = getDb();
     const repository = new GenerationTaskRepository(db);
-    const user = await createTestUser({ credits: 1000 });
+    const user = await createTestUser({ balanceMicroUsd: 10_000_000 });
     const project = await createTestProject(user.id);
     const delayedTaskId = randomUUID();
     const readyTaskId = randomUUID();
@@ -122,8 +122,8 @@ describe("generation-task-repository", () => {
         requestPayload: { prompt: "delayed", model: "nano-banana-2", projectId: project.id },
         provider: "apimart",
         providerModel: "nano-banana-2",
-        creditsReserved: 50,
-        creditsReservationStatus: "reserved",
+        reservedMicroUsd: 50,
+        reservationStatus: "reserved",
         attemptCount: 1,
         nextAttemptAt: new Date("2026-03-22T00:05:00.000Z"),
         createdAt: new Date("2026-03-22T00:00:00.000Z"),
@@ -139,8 +139,8 @@ describe("generation-task-repository", () => {
         requestPayload: { prompt: "ready", model: "nano-banana-2", projectId: project.id },
         provider: "apimart",
         providerModel: "nano-banana-2",
-        creditsReserved: 50,
-        creditsReservationStatus: "reserved",
+        reservedMicroUsd: 50,
+        reservationStatus: "reserved",
         attemptCount: 0,
         createdAt: new Date("2026-03-22T00:01:00.000Z"),
         updatedAt: new Date("2026-03-22T00:01:00.000Z"),
@@ -164,7 +164,7 @@ describe("generation-task-repository", () => {
   it("isolates legacy claims from queued and stale workflow tasks", async () => {
     const db = getDb();
     const repository = new GenerationTaskRepository(db);
-    const user = await createTestUser({ credits: 1000 });
+    const user = await createTestUser({ balanceMicroUsd: 10_000_000 });
     const project = await createTestProject(user.id);
     const queuedLegacyId = randomUUID();
     const queuedWorkflowId = randomUUID();
@@ -180,8 +180,8 @@ describe("generation-task-repository", () => {
       requestPayload: { prompt: "boundary", model: "nano-banana-2", projectId: project.id },
       provider: "fal",
       providerModel: "nano-banana-2",
-      creditsReserved: 50,
-      creditsReservationStatus: "reserved" as const,
+      reservedMicroUsd: 50,
+      reservationStatus: "reserved" as const,
     };
 
     await db.insert(generationTasks).values([
@@ -247,7 +247,7 @@ describe("generation-task-repository", () => {
   it("reclaims stale running tasks but leaves healthy running tasks alone", async () => {
     const db = getDb();
     const repository = new GenerationTaskRepository(db);
-    const user = await createTestUser({ credits: 1000 });
+    const user = await createTestUser({ balanceMicroUsd: 10_000_000 });
     const project = await createTestProject(user.id);
 
     const staleTaskId = randomUUID();
@@ -264,8 +264,8 @@ describe("generation-task-repository", () => {
         requestPayload: { prompt: "stale", model: "nano-banana-2", projectId: project.id },
         provider: "fal",
         providerModel: "nano-banana-2",
-        creditsReserved: 50,
-        creditsReservationStatus: "reserved",
+        reservedMicroUsd: 50,
+        reservationStatus: "reserved",
         attemptCount: 1,
         startedAt: new Date("2026-03-22T00:00:00.000Z"),
         heartbeatAt: new Date("2026-03-22T00:00:05.000Z"),
@@ -282,8 +282,8 @@ describe("generation-task-repository", () => {
         requestPayload: { prompt: "healthy", model: "nano-banana-2", projectId: project.id },
         provider: "fal",
         providerModel: "nano-banana-2",
-        creditsReserved: 50,
-        creditsReservationStatus: "reserved",
+        reservedMicroUsd: 50,
+        reservationStatus: "reserved",
         attemptCount: 1,
         startedAt: new Date("2026-03-22T00:00:10.000Z"),
         heartbeatAt: new Date("2026-03-22T00:04:59.000Z"),
@@ -312,7 +312,7 @@ describe("generation-task-repository", () => {
   it("fences stale reclaimed tasks so old workers cannot mutate them anymore", async () => {
     const db = getDb();
     const repository = new GenerationTaskRepository(db);
-    const user = await createTestUser({ credits: 1000 });
+    const user = await createTestUser({ balanceMicroUsd: 10_000_000 });
     const project = await createTestProject(user.id);
     const taskId = randomUUID();
 
@@ -327,8 +327,8 @@ describe("generation-task-repository", () => {
       provider: "fal",
       providerModel: "nano-banana-2",
       providerTaskId: "provider-original",
-      creditsReserved: 50,
-      creditsReservationStatus: "reserved",
+      reservedMicroUsd: 50,
+      reservationStatus: "reserved",
       attemptCount: 1,
       startedAt: new Date("2026-03-22T00:00:00.000Z"),
       heartbeatAt: new Date("2026-03-22T00:00:05.000Z"),
@@ -374,7 +374,7 @@ describe("generation-task-repository", () => {
   it("never returns the same task to concurrent claimers", async () => {
     const db = getDb();
     const repository = new GenerationTaskRepository(db);
-    const user = await createTestUser({ credits: 1000 });
+    const user = await createTestUser({ balanceMicroUsd: 10_000_000 });
     const project = await createTestProject(user.id);
     const taskId = randomUUID();
 
@@ -388,8 +388,8 @@ describe("generation-task-repository", () => {
       requestPayload: { prompt: "single", model: "nano-banana-2", projectId: project.id },
       provider: "fal",
       providerModel: "nano-banana-2",
-      creditsReserved: 50,
-      creditsReservationStatus: "reserved",
+      reservedMicroUsd: 50,
+      reservationStatus: "reserved",
       attemptCount: 0,
     });
 
@@ -413,7 +413,7 @@ describe("generation-task-repository", () => {
   it("updates heartbeat and requeue lifecycle transitions", async () => {
     const db = getDb();
     const repository = new GenerationTaskRepository(db);
-    const user = await createTestUser({ credits: 1000 });
+    const user = await createTestUser({ balanceMicroUsd: 10_000_000 });
     const project = await createTestProject(user.id);
     const runningTaskId = randomUUID();
 
@@ -431,8 +431,8 @@ describe("generation-task-repository", () => {
       },
       provider: "fal",
       providerModel: "veo-3.1-fast-generate-preview",
-      creditsReserved: 200,
-      creditsReservationStatus: "reserved",
+      reservedMicroUsd: 200,
+      reservationStatus: "reserved",
       attemptCount: 1,
       startedAt: new Date("2026-03-22T00:00:00.000Z"),
       heartbeatAt: new Date("2026-03-22T00:00:00.000Z"),
@@ -460,8 +460,8 @@ describe("generation-task-repository", () => {
       requestPayload: { prompt: "retry", model: "nano-banana-2", projectId: project.id },
       provider: "fal",
       providerModel: "nano-banana-2",
-      creditsReserved: 50,
-      creditsReservationStatus: "reserved",
+      reservedMicroUsd: 50,
+      reservationStatus: "reserved",
       attemptCount: 2,
       startedAt: new Date("2026-03-22T00:03:10.000Z"),
       heartbeatAt: new Date("2026-03-22T00:03:10.000Z"),

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildRequestPayload,
-  getCreditsToReserve,
+  getMicroUsdToReserve,
   getProviderModel,
 } from "./generation-task-pricing";
 import { prepareStoredGenerationTaskSubmission } from "./generation-task-resubmission";
@@ -16,7 +16,7 @@ describe("generation task pricing payload helpers", () => {
       numberOfImages: 1,
       referenceImages: ["https://img.berryon.ai/source.webp", "https://img.berryon.ai/detail.webp"],
     };
-    await expect(getCreditsToReserve({ type: "image_generate", request })).resolves.toBe(16);
+    await expect(getMicroUsdToReserve({ type: "image_generate", request })).resolves.toBe(120_000);
     expect(buildRequestPayload({ type: "image_generate", request })).toMatchObject({
       operation: "generate",
       payload: { referenceImages: request.referenceImages },
@@ -29,11 +29,10 @@ describe("generation task pricing payload helpers", () => {
           requestPayload: buildRequestPayload({ type: "image_generate", request }),
         },
         aiService: { canExecuteModel: () => true },
-        effectiveTier: "pro",
       }),
-    ).resolves.toEqual({ provider: "fal", creditsToReserve: 16 });
+    ).resolves.toEqual({ provider: "fal", microUsdToReserve: 120_000 });
   });
-  it("reserves animated GIF credits and persists the GIF output options", async () => {
+  it("reserves the animated GIF price and persists the GIF output options", async () => {
     const request = {
       prompt: "a looping paper boat",
       model: "gpt-image-2.6-flare" as const,
@@ -47,7 +46,7 @@ describe("generation task pricing payload helpers", () => {
       frameCount: 16,
       frameDurationMs: 100,
     };
-    await expect(getCreditsToReserve({ type: "image_generate", request })).resolves.toBe(8);
+    await expect(getMicroUsdToReserve({ type: "image_generate", request })).resolves.toBe(69_800);
     const requestPayload = buildRequestPayload({ type: "image_generate", request });
     expect(requestPayload).toMatchObject({
       operation: "generate",
@@ -61,9 +60,8 @@ describe("generation task pricing payload helpers", () => {
           requestPayload,
         },
         aiService: { canExecuteModel: () => true },
-        effectiveTier: "pro",
       }),
-    ).resolves.toEqual({ provider: "apimart", creditsToReserve: 8 });
+    ).resolves.toEqual({ provider: "apimart", microUsdToReserve: 69_800 });
   });
 
   it.each(["jpg", "png", "webp"])(
@@ -89,16 +87,16 @@ describe("generation task pricing payload helpers", () => {
       });
     },
   );
-  it("caps the user reservation for automatic layerize at 32 credits", async () => {
+  it("reserves the 17-layer list price for automatic layerize", async () => {
     await expect(
-      getCreditsToReserve({
+      getMicroUsdToReserve({
         type: "image_decompose",
         request: {
           projectId: "11111111-1111-4111-8111-111111111111",
           imageUrl: "https://img.berryon.ai/source.png",
         },
       }),
-    ).resolves.toBe(32);
+    ).resolves.toBe(573_750);
   });
 
   it("prices Bria per request and persists the selected decompose model", async () => {
@@ -111,7 +109,7 @@ describe("generation task pricing payload helpers", () => {
       },
     };
 
-    await expect(getCreditsToReserve(input)).resolves.toBe(40);
+    await expect(getMicroUsdToReserve(input)).resolves.toBe(300_000);
     expect(getProviderModel(input)).toBe("bria-ad-delayer");
     expect(buildRequestPayload(input)).toMatchObject({
       operation: "decompose",
@@ -134,7 +132,7 @@ describe("generation task pricing payload helpers", () => {
 
   it("reserves one fixed four-image Midjourney task even when the client requests one", async () => {
     await expect(
-      getCreditsToReserve({
+      getMicroUsdToReserve({
         type: "image_generate",
         request: {
           prompt: "fashion campaign",
@@ -144,7 +142,7 @@ describe("generation task pricing payload helpers", () => {
           numberOfImages: 1,
         },
       }),
-    ).resolves.toBe(8);
+    ).resolves.toBe(68_800);
   });
 
   it("stores the provider output count for fixed-output Midjourney requests", () => {

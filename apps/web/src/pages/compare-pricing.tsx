@@ -24,7 +24,6 @@ import {
 } from "./compare-pricing-data";
 
 const PATH = "/compare-pricing";
-const NUMBER_FORMAT = new Intl.NumberFormat("en-US");
 
 const BAR_TONE_CLASS: Record<BenchmarkBarTone, string> = {
   selfHost: "bg-[#E64B22]",
@@ -316,13 +315,7 @@ export default function ComparePricingPage() {
               <div>
                 <dt className="text-[#2B2B2B]/60 text-xs">{copy.simulator.creditValueLabel}</dt>
                 <dd className="mt-1 font-semibold text-lg tabular-nums">
-                  ${simulation.creditValueUsd.toFixed(2)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[#2B2B2B]/60 text-xs">{copy.simulator.creditsGrantedLabel}</dt>
-                <dd className="mt-1 font-semibold text-lg tabular-nums">
-                  {NUMBER_FORMAT.format(simulation.creditsGranted)}
+                  ${simulation.balanceUsd.toFixed(2)}
                 </dd>
               </div>
               <div>
@@ -346,7 +339,7 @@ export default function ComparePricingPage() {
               <div className="border-[#D6D4CF] border-t pt-3">
                 <dt className="text-[#2B2B2B]/60 text-xs">{copy.simulator.effectiveRateLabel}</dt>
                 <dd className="mt-1 font-medium text-sm tabular-nums">
-                  ${simulation.effectiveUsdPerCredit.toFixed(5)} {copy.simulator.perCreditSuffix}
+                  {simulation.effectiveRate.toFixed(3)}×
                 </dd>
               </div>
               <div className="border-[#D6D4CF] border-t pt-3 sm:col-span-2">
@@ -436,13 +429,8 @@ export default function ComparePricingPage() {
                       {formatUsd(row.supplierListUsd)}
                     </td>
                     <td className="px-4 py-3.5 font-mono text-xs tabular-nums">
-                      <div className="font-semibold">{formatUsd(row.berryonBilledUsd)}</div>
-                      <div className="text-[#2B2B2B]/60">
-                        {NUMBER_FORMAT.format(row.berryonCredits)}{" "}
-                        {row.berryonCredits === 1
-                          ? copy.table.creditSingular
-                          : copy.table.creditPlural}
-                      </div>
+                      <div className="font-semibold">{formatUsd(row.berryonCloudUsd)}</div>
+                      <div className="text-[#2B2B2B]/60">{formatUsd(row.supplierListUsd)}</div>
                     </td>
                     <td className="px-4 py-3.5 font-medium text-[#E64B22] text-xs">
                       {copy.table.selfHostValue}

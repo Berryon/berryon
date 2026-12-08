@@ -13,7 +13,7 @@ import type {
  *
  * Semantics:
  * - Steps run in the planner's dependency order; members that already succeeded are skipped, which
- *   keeps the preflight credit total equal to what is actually spent.
+ *   keeps the preflight cost total equal to what is actually spent.
  * - A step that fails, stays unknown, or times out stops the group; later steps do not start so a
  *   partial failure never escalates spending. `retryNodeId` names the single step a retry action
  *   should rerun (see {@link retryNodeFlowGroupExecutionStep}).
@@ -60,10 +60,10 @@ export interface NodeFlowGroupExecutionView {
   /** Step that stopped the group and can be retried on its own. */
   failedNodeId: string | null;
   /**
-   * Credit total frozen when the user confirmed. The live plan total shrinks as steps succeed, so
+   * Cost total frozen when the user confirmed. The live plan total shrinks as steps succeed, so
    * the dialog keeps showing the confirmed amount for the rest of the run.
    */
-  confirmedTotalCredits: number | null;
+  confirmedTotalMicroUsd: number | null;
 }
 
 export type NodeFlowGroupExecutionStepUpdate = NodeFlowGroupExecutionStepOutcome;

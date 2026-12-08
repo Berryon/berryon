@@ -28,7 +28,6 @@ const unitTests = [
   "apimart-video-adapter",
   "byok-crypto",
   "byok-store",
-  "credit-history-filter",
   "deepseek-prompt-moderation",
   "email-risk",
   "fal-ai-utils",
@@ -53,8 +52,8 @@ const unitTests = [
   "media-cover",
   "media-storage-normalize",
   "media-url",
-  "pricing/quote-credits",
-  "pricing/quote-credits-gpt2-auto",
+  "pricing/quote",
+  "pricing/quote-gpt2-auto",
   "pricing/quote-video-seedance",
   "prompt-policy/nudity",
   "provider-errors",
@@ -63,7 +62,7 @@ const unitTests = [
   "rate-limit",
   "s3-init",
   "stripe-subscription-prices",
-  "task-credit-receipt",
+  "task-charge-receipt",
   "upload-video-cover",
 ].map((name) => `src/lib/${name}.test.ts`);
 

@@ -1,11 +1,11 @@
-import { SIGNUP_BONUS_CREDITS } from "@repo/shared";
+import { SIGNUP_BONUS_MICRO_USD } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { db } from "../../db";
-import { account, creditRecords, rewardEvents, user } from "../../db/schema";
+import { account, balanceLedger, rewardEvents, user } from "../../db/schema";
 import { createTestUser as createBaseTestUser } from "../../test/setup";
-import { addPermanentCredits, ensureDailyGranted } from "../credits-service";
+import { addBalance } from "../balance-service";
 import { canonicalizeEmailForReward } from "../email-risk";
 import { hashRewardIdentifier, SIGNUP_REWARD_EVENT_COOKIE } from "../reward-event-service";
 import { ensureSignupBonusEvaluated } from "../signup-bonus-service";
@@ -57,7 +57,7 @@ async function createGrantedSignupRewardEvent(input: {
   await db.insert(rewardEvents).values({
     type: "signup_bonus",
     status: "granted",
-    amount: SIGNUP_BONUS_CREDITS,
+    amount: 0,
     userId: input.userId,
     ipHash: input.ipHash,
     qualifiedAt,
@@ -66,29 +66,20 @@ async function createGrantedSignupRewardEvent(input: {
   });
 }
 
-async function getUserCredits(userId: string) {
+async function getUserBalance(userId: string) {
   const [row] = await db.select().from(user).where(eq(user.id, userId));
-  return row?.credits;
-}
-
-async function getUserBalances(userId: string) {
-  const [row] = await db.select().from(user).where(eq(user.id, userId));
-  return {
-    credits: row?.credits,
-    permanentBalance: row?.permanentBalance,
-  };
+  return row?.balanceMicroUsd;
 }
 
 async function getSignupBonusRecords(userId: string) {
-  return db.select().from(creditRecords).where(eq(creditRecords.userId, userId));
+  return db.select().from(balanceLedger).where(eq(balanceLedger.userId, userId));
 }
 
 describe("ensureSignupBonusEvaluated", () => {
   it("grants a Google signup once across parallel requests and a later login without prepare", async () => {
     const testUser = await createTestUser({
       email: "new-direct@gmail.com",
-      dailyBalance: 0,
-      permanentBalance: 0,
+      balanceMicroUsd: 0,
     });
 
     await db.insert(account).values({
@@ -102,10 +93,7 @@ describe("ensureSignupBonusEvaluated", () => {
       app.request("/evaluate", { headers: { "cf-connecting-ip": "203.0.113.9" } }),
       app.request("/evaluate", { headers: { "cf-connecting-ip": "203.0.113.9" } }),
     ]);
-    expect(await getUserBalances(testUser.id)).toEqual({
-      credits: SIGNUP_BONUS_CREDITS,
-      permanentBalance: SIGNUP_BONUS_CREDITS,
-    });
+    expect(await getUserBalance(testUser.id)).toBe(SIGNUP_BONUS_MICRO_USD);
     expect(await getSignupBonusRecords(testUser.id)).toHaveLength(1);
     const [event] = await db
       .select()
@@ -113,18 +101,17 @@ describe("ensureSignupBonusEvaluated", () => {
       .where(eq(rewardEvents.userId, testUser.id));
     expect(event).toMatchObject({ status: "granted", reason: null });
     await app.request("/evaluate", { headers: { "cf-connecting-ip": "203.0.113.91" } });
-    await db.transaction((tx) => ensureDailyGranted(tx, testUser.id));
-    expect(await getUserCredits(testUser.id)).toBe(SIGNUP_BONUS_CREDITS);
+    expect(await getUserBalance(testUser.id)).toBe(SIGNUP_BONUS_MICRO_USD);
     expect(await getSignupBonusRecords(testUser.id)).toHaveLength(1);
   });
 
   it("does not backfill historical accounts or previously blocked signup rewards", async () => {
-    const old = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+    const old = await createTestUser({ balanceMicroUsd: 0 });
     await db
       .update(user)
       .set({ createdAt: new Date(Date.now() - 86400000) })
       .where(eq(user.id, old.id));
-    const blocked = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+    const blocked = await createTestUser({ balanceMicroUsd: 0 });
     await db.insert(rewardEvents).values({
       userId: blocked.id,
       type: "signup_bonus",
@@ -133,7 +120,7 @@ describe("ensureSignupBonusEvaluated", () => {
     });
     for (const account of [old, blocked]) {
       await createTestApp(account.id, account.email).request("/evaluate");
-      expect(await getUserCredits(account.id)).toBe(0);
+      expect(await getUserBalance(account.id)).toBe(0);
       expect(await getSignupBonusRecords(account.id)).toHaveLength(0);
     }
   });
@@ -141,8 +128,7 @@ describe("ensureSignupBonusEvaluated", () => {
   it("grants signup bonus immediately when a valid pending reward event exists", async () => {
     const testUser = await createTestUser({
       email: "creator@gmail.com",
-      dailyBalance: 0,
-      permanentBalance: 0,
+      balanceMicroUsd: 0,
     });
     const event = await createPendingSignupRewardEvent({
       email: testUser.email,
@@ -157,15 +143,15 @@ describe("ensureSignupBonusEvaluated", () => {
     });
 
     expect(res.status).toBe(200);
-    expect(await getUserCredits(testUser.id)).toBe(SIGNUP_BONUS_CREDITS);
+    expect(await getUserBalance(testUser.id)).toBe(SIGNUP_BONUS_MICRO_USD);
 
     const records = await getSignupBonusRecords(testUser.id);
     expect(records).toHaveLength(1);
     expect(records[0]).toMatchObject({
       type: "signup_bonus",
-      amount: SIGNUP_BONUS_CREDITS,
-      balanceBefore: 0,
-      balanceAfter: SIGNUP_BONUS_CREDITS,
+      amountMicroUsd: SIGNUP_BONUS_MICRO_USD,
+      balanceBeforeMicroUsd: 0,
+      balanceAfterMicroUsd: SIGNUP_BONUS_MICRO_USD,
     });
     expect(records[0]?.metadata).toMatchObject({
       rewardEventId: event.id,
@@ -179,7 +165,8 @@ describe("ensureSignupBonusEvaluated", () => {
     expect(updatedEvent).toMatchObject({
       status: "granted",
       userId: testUser.id,
-      amount: SIGNUP_BONUS_CREDITS,
+      amount: 0,
+      metadata: { amountMicroUsd: SIGNUP_BONUS_MICRO_USD },
       ipHash: hashRewardIdentifier("203.0.113.10"),
     });
     expect(res.headers.get("set-cookie")).toContain(`${SIGNUP_REWARD_EVENT_COOKIE}=`);
@@ -193,7 +180,7 @@ describe("ensureSignupBonusEvaluated", () => {
       const existing = await createTestUser();
       await createGrantedSignupRewardEvent({ userId: existing.id, ipHash });
     }
-    const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+    const testUser = await createTestUser({ balanceMicroUsd: 0 });
 
     await createTestApp(testUser.id, testUser.email).request("/evaluate", {
       headers: {
@@ -201,7 +188,7 @@ describe("ensureSignupBonusEvaluated", () => {
       },
     });
 
-    expect(await getUserCredits(testUser.id)).toBe(0);
+    expect(await getUserBalance(testUser.id)).toBe(0);
     const [updatedEvent] = await db
       .select()
       .from(rewardEvents)
@@ -224,13 +211,11 @@ describe("ensureSignupBonusEvaluated", () => {
 
     const firstUser = await createTestUser({
       email: "first-ip-cap@gmail.com",
-      dailyBalance: 0,
-      permanentBalance: 0,
+      balanceMicroUsd: 0,
     });
     const secondUser = await createTestUser({
       email: "second-ip-cap@gmail.com",
-      dailyBalance: 0,
-      permanentBalance: 0,
+      balanceMicroUsd: 0,
     });
     await createPendingSignupRewardEvent({ email: firstUser.email, ip });
     await createPendingSignupRewardEvent({ email: secondUser.email, ip });
@@ -244,14 +229,10 @@ describe("ensureSignupBonusEvaluated", () => {
       }),
     ]);
 
-    const balances = [
-      await getUserBalances(firstUser.id),
-      await getUserBalances(secondUser.id),
-    ].sort((a, b) => (a.credits ?? 0) - (b.credits ?? 0));
-    expect(balances).toEqual([
-      { credits: 0, permanentBalance: 0 },
-      { credits: SIGNUP_BONUS_CREDITS, permanentBalance: SIGNUP_BONUS_CREDITS },
-    ]);
+    const balances = [await getUserBalance(firstUser.id), await getUserBalance(secondUser.id)].sort(
+      (a, b) => (a ?? 0) - (b ?? 0),
+    );
+    expect(balances).toEqual([0, SIGNUP_BONUS_MICRO_USD]);
 
     const events = await db.select().from(rewardEvents).where(eq(rewardEvents.ipHash, ipHash));
     expect(events.filter((event) => event.status === "granted")).toHaveLength(3);
@@ -273,7 +254,7 @@ describe("ensureSignupBonusEvaluated", () => {
         qualifiedAt: grantTime,
       });
     }
-    const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+    const testUser = await createTestUser({ balanceMicroUsd: 0 });
     const event = await createPendingSignupRewardEvent({ email: testUser.email, ip });
 
     await createTestApp(testUser.id, testUser.email).request("/evaluate", {
@@ -283,7 +264,7 @@ describe("ensureSignupBonusEvaluated", () => {
       },
     });
 
-    expect(await getUserCredits(testUser.id)).toBe(0);
+    expect(await getUserBalance(testUser.id)).toBe(0);
     const [updatedEvent] = await db
       .select()
       .from(rewardEvents)
@@ -304,7 +285,7 @@ describe("ensureSignupBonusEvaluated", () => {
       const existing = await createTestUser();
       await createGrantedSignupRewardEvent({ userId: existing.id, ipHash, createdAt: yesterday });
     }
-    const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+    const testUser = await createTestUser({ balanceMicroUsd: 0 });
     const event = await createPendingSignupRewardEvent({ email: testUser.email, ip });
 
     await createTestApp(testUser.id, testUser.email).request("/evaluate", {
@@ -314,7 +295,7 @@ describe("ensureSignupBonusEvaluated", () => {
       },
     });
 
-    expect(await getUserCredits(testUser.id)).toBe(0);
+    expect(await getUserBalance(testUser.id)).toBe(0);
     const [updatedEvent] = await db
       .select()
       .from(rewardEvents)
@@ -328,7 +309,7 @@ describe("ensureSignupBonusEvaluated", () => {
   });
 
   it("grants signup bonus when cookie is stale but email matches a pending event", async () => {
-    const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+    const testUser = await createTestUser({ balanceMicroUsd: 0 });
     const event = await createPendingSignupRewardEvent({ email: testUser.email });
 
     await createTestApp(testUser.id, testUser.email).request("/evaluate", {
@@ -338,7 +319,7 @@ describe("ensureSignupBonusEvaluated", () => {
       },
     });
 
-    expect(await getUserCredits(testUser.id)).toBe(SIGNUP_BONUS_CREDITS);
+    expect(await getUserBalance(testUser.id)).toBe(SIGNUP_BONUS_MICRO_USD);
     const records = await getSignupBonusRecords(testUser.id);
     expect(records.filter((record) => record.type === "signup_bonus")).toHaveLength(1);
     const [updatedEvent] = await db
@@ -348,13 +329,14 @@ describe("ensureSignupBonusEvaluated", () => {
     expect(updatedEvent).toMatchObject({
       status: "granted",
       userId: testUser.id,
-      amount: SIGNUP_BONUS_CREDITS,
+      amount: 0,
+      metadata: { amountMicroUsd: SIGNUP_BONUS_MICRO_USD },
       ipHash: hashRewardIdentifier("203.0.113.10"),
     });
   });
 
   it("grants email fallback signup bonus once under concurrent evaluation", async () => {
-    const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+    const testUser = await createTestUser({ balanceMicroUsd: 0 });
     const event = await createPendingSignupRewardEvent({ email: testUser.email });
     const app = createTestApp(testUser.id, testUser.email);
 
@@ -367,7 +349,7 @@ describe("ensureSignupBonusEvaluated", () => {
       }),
     ]);
 
-    expect(await getUserCredits(testUser.id)).toBe(SIGNUP_BONUS_CREDITS);
+    expect(await getUserBalance(testUser.id)).toBe(SIGNUP_BONUS_MICRO_USD);
     const records = await getSignupBonusRecords(testUser.id);
     expect(records.filter((record) => record.type === "signup_bonus")).toHaveLength(1);
     const [updatedEvent] = await db
@@ -377,12 +359,13 @@ describe("ensureSignupBonusEvaluated", () => {
     expect(updatedEvent).toMatchObject({
       status: "granted",
       userId: testUser.id,
-      amount: SIGNUP_BONUS_CREDITS,
+      amount: 0,
+      metadata: { amountMicroUsd: SIGNUP_BONUS_MICRO_USD },
     });
   });
 
   it("blocks a second claimed email fallback event when signup bonus was already granted", async () => {
-    const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+    const testUser = await createTestUser({ balanceMicroUsd: 0 });
     const firstEvent = await createPendingSignupRewardEvent({ email: testUser.email });
     const secondEvent = await createPendingSignupRewardEvent({ email: testUser.email });
     const app = createTestApp(testUser.id, testUser.email);
@@ -396,14 +379,11 @@ describe("ensureSignupBonusEvaluated", () => {
       }),
     ]);
 
-    expect(await getUserBalances(testUser.id)).toEqual({
-      credits: SIGNUP_BONUS_CREDITS,
-      permanentBalance: SIGNUP_BONUS_CREDITS,
-    });
+    expect(await getUserBalance(testUser.id)).toBe(SIGNUP_BONUS_MICRO_USD);
     const records = await getSignupBonusRecords(testUser.id);
     const signupBonusRecords = records.filter((record) => record.type === "signup_bonus");
     expect(signupBonusRecords).toHaveLength(1);
-    expect(signupBonusRecords[0]?.amount).toBe(SIGNUP_BONUS_CREDITS);
+    expect(signupBonusRecords[0]?.amountMicroUsd).toBe(SIGNUP_BONUS_MICRO_USD);
 
     const events = await db
       .select()
@@ -419,7 +399,7 @@ describe("ensureSignupBonusEvaluated", () => {
   });
 
   it("creates its own reward when an unrelated pending event exists", async () => {
-    const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+    const testUser = await createTestUser({ balanceMicroUsd: 0 });
     const event = await createPendingSignupRewardEvent({ email: "other@example.com" });
 
     await createTestApp(testUser.id, testUser.email).request("/evaluate", {
@@ -428,7 +408,7 @@ describe("ensureSignupBonusEvaluated", () => {
       },
     });
 
-    expect(await getUserCredits(testUser.id)).toBe(SIGNUP_BONUS_CREDITS);
+    expect(await getUserBalance(testUser.id)).toBe(SIGNUP_BONUS_MICRO_USD);
     const [updatedEvent] = await db
       .select()
       .from(rewardEvents)
@@ -440,8 +420,12 @@ describe("ensureSignupBonusEvaluated", () => {
   });
 
   it("is idempotent when user already has a signup bonus credit record", async () => {
-    const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
-    await addPermanentCredits(testUser.id, SIGNUP_BONUS_CREDITS, "signup_bonus");
+    const testUser = await createTestUser({ balanceMicroUsd: 0 });
+    await addBalance({
+      userId: testUser.id,
+      amountMicroUsd: SIGNUP_BONUS_MICRO_USD,
+      type: "signup_bonus",
+    });
     const event = await createPendingSignupRewardEvent({ email: testUser.email });
 
     await createTestApp(testUser.id, testUser.email).request("/evaluate", {
@@ -451,7 +435,7 @@ describe("ensureSignupBonusEvaluated", () => {
       },
     });
 
-    expect(await getUserCredits(testUser.id)).toBe(SIGNUP_BONUS_CREDITS);
+    expect(await getUserBalance(testUser.id)).toBe(SIGNUP_BONUS_MICRO_USD);
     const records = await getSignupBonusRecords(testUser.id);
     expect(records.filter((record) => record.type === "signup_bonus")).toHaveLength(1);
     const [updatedEvent] = await db
@@ -466,7 +450,7 @@ describe("ensureSignupBonusEvaluated", () => {
   });
 
   it("is idempotent when user already has an evaluated signup bonus reward event", async () => {
-    const testUser = await createTestUser({ dailyBalance: 0, permanentBalance: 0 });
+    const testUser = await createTestUser({ balanceMicroUsd: 0 });
     const event = await createPendingSignupRewardEvent({ email: testUser.email });
     await db.insert(rewardEvents).values({
       type: "signup_bonus",
@@ -484,7 +468,7 @@ describe("ensureSignupBonusEvaluated", () => {
       },
     });
 
-    expect(await getUserCredits(testUser.id)).toBe(0);
+    expect(await getUserBalance(testUser.id)).toBe(0);
     const records = await getSignupBonusRecords(testUser.id);
     expect(records).toHaveLength(0);
     const [updatedEvent] = await db

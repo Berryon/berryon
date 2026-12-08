@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db";
-import { creditRecords, orders, user } from "../db/schema";
+import { balanceLedger, orders, user } from "../db/schema";
 import { createTestUser } from "../test/setup";
 import checkoutConfirmRoute from "./checkout-confirm";
 import {
@@ -40,7 +40,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe("checkout payment confirmation", () => {
   it("returns a stable real order ID and Stripe amount only after fulfillment", async () => {
-    await createTestUser({ id: "test-user-id", credits: 0, permanentBalance: 0 });
+    await createTestUser({ id: "test-user-id", balanceMicroUsd: 0 });
     mocks.retrieve.mockResolvedValue(
       checkoutSession({ status: "complete", customer: "cus_test_paid" }),
     );
@@ -52,13 +52,13 @@ describe("checkout payment confirmation", () => {
     const expected = {
       confirmed: true,
       transactionId: order.id,
-      kind: "credits",
-      amount: 900,
+      kind: "balance",
+      amount: 1095,
       currency: "usd",
     };
     expect(((await first.json()) as { data: unknown }).data).toEqual(expected);
     expect(((await second.json()) as { data: unknown }).data).toEqual(expected);
-    expect(await db.select().from(creditRecords)).toHaveLength(1);
+    expect(await db.select().from(balanceLedger)).toHaveLength(1);
   });
 
   it.each(["open", "complete"] as const)(
@@ -74,11 +74,11 @@ describe("checkout payment confirmation", () => {
     mocks.getSessionOrMock.mockResolvedValue({ user: { id: "other-user" } });
     mocks.retrieve.mockResolvedValue(checkoutSession({ status: "complete" }));
     expect((await confirm()).status).toBe(403);
-    expect(await db.select().from(creditRecords)).toHaveLength(0);
+    expect(await db.select().from(balanceLedger)).toHaveLength(0);
   });
 
-  it("confirms subscription access and credits using the live subscription", async () => {
-    await createTestUser({ id: "test-user-id", credits: 0, permanentBalance: 0 });
+  it("confirms a legacy subscription checkout using the live subscription without a grant", async () => {
+    await createTestUser({ id: "test-user-id", balanceMicroUsd: 0 });
     mocks.retrieve.mockResolvedValue(
       subscriptionCheckoutSession({
         status: "complete",
@@ -98,8 +98,9 @@ describe("checkout payment confirmation", () => {
     });
     expect((await db.select().from(user))[0]).toMatchObject({
       subscriptionStatus: "active",
-      subscriptionBalance: 10000,
+      balanceMicroUsd: 0,
     });
+    expect(await db.select().from(balanceLedger)).toHaveLength(0);
   });
 
   it("does not report a canceled subscription as successfully confirmed", async () => {

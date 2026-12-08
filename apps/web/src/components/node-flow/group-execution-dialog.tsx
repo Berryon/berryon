@@ -9,6 +9,7 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useCostLabel } from "@/lib/billing-display";
 import {
   type NodeFlowGroupExecutionPlan,
   type NodeFlowGroupExecutionReason,
@@ -32,8 +33,8 @@ const REASON_KEYS: Record<NodeFlowGroupExecutionReason, string> = {
   nodeUnknown: "groupExecution.nodeUnknown",
   cycle: "groupExecution.cycle",
   nothingToRun: "groupExecution.nothingToRun",
-  unknownCredits: "groupExecution.unknownCreditsReason",
-  insufficientCredits: "groupExecution.insufficientCredits",
+  unknownCost: "groupExecution.unknownCostReason",
+  insufficientBalance: "groupExecution.insufficientBalance",
 };
 
 const STATUS_KEYS: Record<NodeFlowGroupExecutionRunStatus, string | null> = {
@@ -55,7 +56,7 @@ const IDLE_STATE: NodeFlowGroupExecutionView = {
   phase: "idle",
   activeNodeId: null,
   failedNodeId: null,
-  confirmedTotalCredits: null,
+  confirmedTotalMicroUsd: null,
 };
 
 interface NodeFlowGroupExecutionDialogProps {
@@ -64,7 +65,7 @@ interface NodeFlowGroupExecutionDialogProps {
   groupId: string | null;
   document: NodeFlowDocument;
   /** Live balance used for the preflight affordability reason; omitted while still loading. */
-  availableCredits?: number;
+  availableMicroUsd?: number;
   /** Runner phase handed over by the page hook. */
   execution?: NodeFlowGroupExecutionView;
   onConfirm?: () => void;
@@ -83,7 +84,7 @@ export function NodeFlowGroupExecutionDialog({
   onOpenChange,
   groupId,
   document,
-  availableCredits,
+  availableMicroUsd,
   execution = IDLE_STATE,
   onConfirm,
   onRetry,
@@ -91,9 +92,10 @@ export function NodeFlowGroupExecutionDialog({
   disabled = false,
 }: NodeFlowGroupExecutionDialogProps) {
   const { t } = useTranslation("nodeFlow");
+  const costLabel = useCostLabel();
   const plan = useMemo(
-    () => (groupId ? planNodeFlowGroupExecution(document, groupId, { availableCredits }) : null),
-    [availableCredits, document, groupId],
+    () => (groupId ? planNodeFlowGroupExecution(document, groupId, { availableMicroUsd }) : null),
+    [availableMicroUsd, document, groupId],
   );
   const phase = execution.phase;
   const running = phase === "running";
@@ -106,7 +108,7 @@ export function NodeFlowGroupExecutionDialog({
   const canConfirm =
     !!plan &&
     plan.canRun &&
-    plan.totalCredits !== null &&
+    plan.totalMicroUsd !== null &&
     !!onConfirm &&
     !disabled &&
     phase === "idle";
@@ -114,14 +116,14 @@ export function NodeFlowGroupExecutionDialog({
     (phase === "failed" || phase === "timedOut") && !!execution.failedNodeId && !!onRetry;
   const phaseCopy = PHASE_KEYS[phase];
   // Once confirmed, keep showing the amount the user approved instead of the shrinking remainder.
-  const totalCredits =
-    phase === "idle" ? (plan?.totalCredits ?? null) : (execution.confirmedTotalCredits ?? null);
+  const totalMicroUsd =
+    phase === "idle" ? (plan?.totalMicroUsd ?? null) : (execution.confirmedTotalMicroUsd ?? null);
 
   const stepTrailingCopy = (step: NodeFlowGroupExecutionPlan["steps"][number]) => {
     const statusKey = STATUS_KEYS[step.runStatus];
     if (statusKey) return t(statusKey);
-    if (step.credits === null) return t("groupExecution.unknownCredits");
-    return t("groupExecution.credits", { credits: step.credits });
+    if (step.microUsd === null) return t("groupExecution.unknownCost");
+    return t("groupExecution.cost", { cost: costLabel(step.microUsd) });
   };
   const stepClassName = (step: NodeFlowGroupExecutionPlan["steps"][number]) => {
     const active = execution.activeNodeId === step.nodeId || step.runStatus === "active";
@@ -157,9 +159,9 @@ export function NodeFlowGroupExecutionDialog({
             <div className="flex items-center justify-between gap-2 text-sm">
               <span className="truncate font-medium">{plan.title}</span>
               <span className="shrink-0 text-muted-foreground">
-                {totalCredits === null
-                  ? t("groupExecution.unknownCredits")
-                  : t("groupExecution.total", { credits: totalCredits })}
+                {totalMicroUsd === null
+                  ? t("groupExecution.unknownCost")
+                  : t("groupExecution.total", { cost: costLabel(totalMicroUsd) })}
               </span>
             </div>
             <div>

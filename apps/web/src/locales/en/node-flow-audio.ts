@@ -14,7 +14,7 @@ export const audio = {
   error: "Could not generate the voiceover. Try again.",
   previewTitle: "Preview",
   clearVoice: "Clear voiceover",
-  hint: "Generation calls an external TTS service. No credits are charged; the platform covers the cost.",
+  hint: "Generation calls an external TTS service. You are not charged; the platform covers the cost.",
   noShots: "No video shots yet.",
   lockedHint: "The canvas is locked.",
   libraryTitle: "Audio library",
@@ -31,7 +31,7 @@ export const audio = {
 };
 
 export const audioNode = {
-  hint: "Generation calls an external TTS service. No credits are charged; the platform covers the cost.",
+  hint: "Generation calls an external TTS service. You are not charged; the platform covers the cost.",
   title: "Audio node",
   empty: "No audio yet",
   generate: "Generate audio",

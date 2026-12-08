@@ -1,5 +1,5 @@
 import { ArrowRightIcon, LightningIcon, XIcon } from "@phosphor-icons/react";
-import { getVideoModelConfig, quoteVideoEditCredits, type VideoResolution } from "@repo/shared";
+import { getVideoModelConfig, quoteVideoEditMicroUsd, type VideoResolution } from "@repo/shared";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -8,6 +8,7 @@ import { BerryOrbit } from "@/components/common/berryon-loader";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import type { SelectionScreenPosition, SelectionState } from "@/hooks/use-selection-state";
 import { useSession } from "@/lib/auth-client";
+import { useCostLabel } from "@/lib/billing-display";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { generateNameFromPrompt } from "@/lib/card-name-utils";
 import { promptFirstPurchase } from "@/lib/first-purchase";
@@ -40,6 +41,7 @@ export function VideoEditBar({ selection, screenPosition, onClose }: VideoEditBa
   const { data: session } = useSession();
   const editor = useEditor();
   const { t } = useTranslation("canvas");
+  const costLabel = useCostLabel();
   const projectId = useAIStore((state) => state.projectId);
   const enterPickRefImageModeForGeneration = useAIStore(
     (state) => state.enterPickRefImageModeForGeneration,
@@ -61,12 +63,12 @@ export function VideoEditBar({ selection, screenPosition, onClose }: VideoEditBa
     }
     return Math.round(duration);
   }, [selection.video.duration]);
-  const credits = useMemo(
+  const microUsd = useMemo(
     () =>
-      quoteVideoEditCredits({
+      quoteVideoEditMicroUsd({
         duration: quoteDuration,
         resolution,
-      }).finalCredits,
+      }).microUsd,
     [quoteDuration, resolution],
   );
 
@@ -318,7 +320,7 @@ export function VideoEditBar({ selection, screenPosition, onClose }: VideoEditBa
               ) : (
                 <LightningIcon className="h-3.5 w-3.5 text-yellow-400" weight="fill" />
               )}
-              <span className="text-xs font-medium">{credits}</span>
+              <span className="text-xs font-medium tabular-nums">{costLabel(microUsd)}</span>
               <span className="text-xs font-semibold">{t("actionBar.videoEdit.submit")}</span>
               <ArrowRightIcon className="h-3.5 w-3.5" />
             </span>

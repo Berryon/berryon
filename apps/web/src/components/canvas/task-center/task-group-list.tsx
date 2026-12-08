@@ -5,6 +5,7 @@ import {
   VideoCameraIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
+import { formatCostUsd } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 import { cn } from "@/lib/utils";
@@ -72,14 +73,14 @@ function TaskMetaLine({ task }: { task: CanvasGenerationTask }) {
       {results.length > 0 ? (
         <span>{t("rail.taskCenter.resultCount", { count: results.length })}</span>
       ) : null}
-      {task.creditsReserved > 0 ? (
+      {task.reservedMicroUsd > 0 ? (
         <span className="inline-flex items-center gap-0.5">
-          {task.creditsReservationStatus === "refunded" ? (
+          {task.reservationStatus === "refunded" ? (
             t("rail.taskDetail.credits.state.refunded")
           ) : (
             <>
               <LightningIcon className="h-3 w-3 text-yellow-500" weight="fill" />
-              {task.creditsReserved}
+              {formatCostUsd(task.chargedMicroUsd ?? task.reservedMicroUsd)}
             </>
           )}
         </span>

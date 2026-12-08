@@ -1,54 +1,25 @@
 import { zValidator } from "@hono/zod-validator";
 import {
-  DAILY_GRANT_CREDITS,
-  getEffectivePlanTier,
-  getPlanEntitlements,
+  BERRYON_ACCOUNT_LIMITS,
   paginationSchema,
   updateUserSchema,
   updateUserTimezoneSchema,
 } from "@repo/shared";
-import { and, count, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
-import { type Context, Hono } from "hono";
-import { deleteCookie } from "hono/cookie";
+import { eq, inArray, sql } from "drizzle-orm";
+import { Hono } from "hono";
 import { db } from "../db";
-import { creditRecords, projects, user } from "../db/schema";
+import { projects, user } from "../db/schema";
 import { env } from "../env";
-import {
-  getSubscriptionNextRefreshDate,
-  needsDailyAllowanceRefresh,
-  needsSubscriptionAllowanceRefresh,
-} from "../lib/credit-allowance-service";
-import { DEFAULT_HIDDEN_CREDIT_RECORD_TYPES } from "../lib/credit-history-filter";
-import { ensureAllCreditAllowances } from "../lib/credits-service";
+import { getBalanceHistory } from "../lib/balance-history";
 import { getSessionOrMock } from "../lib/mock-session";
-import {
-  getClearLegacyReferralAttributionCookieOptions,
-  getClearReferralAttributionCookieOptions,
-  REFERRAL_ATTRIBUTION_COOKIE,
-  readReferralAttributionCookie,
-} from "../lib/referral-attribution";
-import { applyReferral, grantQualifiedReferralRewardsForUser } from "../lib/referral-service";
 import { errors, ok } from "../lib/response";
+import { isSelfHostMode } from "../lib/self-host-mode";
 import { invalidateSessionCacheForUser } from "../lib/session-cache";
 import {
   ensureSignupBonusEvaluated,
   hasSignupRewardEventCookie,
 } from "../lib/signup-bonus-service";
 import { isAdminEmail } from "../middleware/admin";
-
-async function applySignupReferralAttribution(c: Context, userId: string) {
-  const referralCode = readReferralAttributionCookie(c.req.raw.headers);
-  if (!referralCode) return;
-
-  try {
-    await applyReferral(userId, referralCode);
-  } catch (error) {
-    console.error(`Failed to apply referral attribution for ${userId}:`, error);
-  } finally {
-    deleteCookie(c, REFERRAL_ATTRIBUTION_COOKIE, getClearReferralAttributionCookieOptions());
-    deleteCookie(c, REFERRAL_ATTRIBUTION_COOKIE, getClearLegacyReferralAttributionCookieOptions());
-  }
-}
 
 /**
  * Delete a user and all associated data.
@@ -98,33 +69,17 @@ async function fetchUserProfileSnapshot(userId: string) {
       handle: true,
       bio: true,
       website: true,
-      credits: true,
-      dailyBalance: true,
-      subscriptionBalance: true,
-      permanentBalance: true,
+      balanceMicroUsd: true,
       timezone: true,
-      dailyGrantedAt: true,
-      subscriptionGrantedAt: true,
-      planTier: true,
-      subscriptionStatus: true,
-      subscriptionBillingInterval: true,
-      subscriptionCurrentPeriodStart: true,
-      subscriptionCurrentPeriodEnd: true,
-      subscriptionCancelAtPeriodEnd: true,
       signupBonusEvaluatedAt: true,
     },
     extras: {
-      hasPurchasedCredits: sql<boolean>`(${user.hasPurchasedCredits} OR EXISTS (
+      hasPurchased: sql<boolean>`(${user.hasPurchased} OR EXISTS (
         SELECT 1 FROM "orders"
         WHERE "orders"."user_id" = ${userId}
           AND "orders"."status" = 'completed'
           AND "orders"."amount" > 0
-      ))`.as("has_purchased_credits_computed"),
-      hasPendingReferral: sql<boolean>`EXISTS (
-        SELECT 1 FROM "referrals"
-        WHERE "referrals"."referred_id" = ${userId}
-          AND "referrals"."referrer_reward_status" = 'pending'
-      )`.as("has_pending_referral"),
+      ))`.as("has_purchased_computed"),
     },
   });
   return row ?? null;
@@ -133,7 +88,7 @@ async function fetchUserProfileSnapshot(userId: string) {
 const userRoute = new Hono()
   /**
    * GET /user/me
-   * Get current user's profile including credits.
+   * Get current user's profile including the balance in micro-USD.
    * Steady-state fast path: 1 indexed SELECT, 0 write transactions, 0 row locks.
    */
   .get("/me", async (c) => {
@@ -149,39 +104,8 @@ const userRoute = new Hono()
 
     let mutated = false;
     const hasSignupCookie = hasSignupRewardEventCookie(c);
-    if (snapshot.signupBonusEvaluatedAt === null || hasSignupCookie) {
+    if (!isSelfHostMode() && (snapshot.signupBonusEvaluatedAt === null || hasSignupCookie)) {
       await ensureSignupBonusEvaluated(c, session.user.id, session.user.email);
-      mutated = true;
-    }
-
-    if (readReferralAttributionCookie(c.req.raw.headers)) {
-      await applySignupReferralAttribution(c, session.user.id);
-      mutated = true;
-    }
-
-    const allowanceRow = {
-      daily_balance: snapshot.dailyBalance,
-      daily_granted_at: snapshot.dailyGrantedAt,
-      subscription_balance: snapshot.subscriptionBalance,
-      subscription_granted_at: snapshot.subscriptionGrantedAt,
-      timezone: snapshot.timezone,
-      plan_tier: snapshot.planTier,
-      subscription_status: snapshot.subscriptionStatus,
-      subscription_billing_interval: snapshot.subscriptionBillingInterval,
-      subscription_current_period_start: snapshot.subscriptionCurrentPeriodStart,
-      subscription_current_period_end: snapshot.subscriptionCurrentPeriodEnd,
-    };
-
-    if (
-      needsDailyAllowanceRefresh(allowanceRow) ||
-      needsSubscriptionAllowanceRefresh(allowanceRow)
-    ) {
-      await db.transaction((tx) => ensureAllCreditAllowances(tx, session.user.id));
-      mutated = true;
-    }
-
-    if (snapshot.hasPendingReferral) {
-      await grantQualifiedReferralRewardsForUser(session.user.id);
       mutated = true;
     }
 
@@ -192,44 +116,15 @@ const userRoute = new Hono()
       }
     }
 
-    const {
-      dailyGrantedAt: _dailyGrantedAt,
-      subscriptionGrantedAt: _subscriptionGrantedAt,
-      signupBonusEvaluatedAt: _signupBonusEvaluatedAt,
-      hasPendingReferral: _hasPendingReferral,
-      hasPurchasedCredits,
-      ...userData
-    } = snapshot;
-
-    const effectiveTier = getEffectivePlanTier({
-      tier: userData.planTier,
-      status: userData.subscriptionStatus,
-    });
-    const subscriptionNextRefreshAt =
-      effectiveTier === "free"
-        ? null
-        : getSubscriptionNextRefreshDate({
-            timezone: userData.timezone,
-            subscription_billing_interval: userData.subscriptionBillingInterval,
-            subscription_current_period_start: userData.subscriptionCurrentPeriodStart,
-            subscription_current_period_end: userData.subscriptionCurrentPeriodEnd,
-          });
+    const { signupBonusEvaluatedAt: _signupBonusEvaluatedAt, hasPurchased, ...userData } = snapshot;
 
     return ok(c, {
       ...userData,
-      hasPurchasedCredits: Boolean(hasPurchasedCredits) || env.SELF_HOST_MODE,
+      hasPurchased: Boolean(hasPurchased) || env.SELF_HOST_MODE,
+      /** Self-host mode has no balance; the UI shows estimated costs only. */
+      billingEnabled: !isSelfHostMode(),
       isAdmin: isAdminEmail(session.user.email),
-      dailyGrantAmount: DAILY_GRANT_CREDITS,
-      plan: {
-        tier: userData.planTier,
-        effectiveTier,
-        subscriptionStatus: userData.subscriptionStatus,
-        billingInterval: userData.subscriptionBillingInterval,
-        currentPeriodEnd: userData.subscriptionCurrentPeriodEnd,
-        nextRefreshAt: subscriptionNextRefreshAt,
-        cancelAtPeriodEnd: userData.subscriptionCancelAtPeriodEnd,
-      },
-      entitlements: getPlanEntitlements(effectiveTier),
+      limits: BERRYON_ACCOUNT_LIMITS,
     });
   })
 
@@ -256,10 +151,7 @@ const userRoute = new Hono()
         handle: user.handle,
         bio: user.bio,
         website: user.website,
-        credits: user.credits,
-        dailyBalance: user.dailyBalance,
-        subscriptionBalance: user.subscriptionBalance,
-        permanentBalance: user.permanentBalance,
+        balanceMicroUsd: user.balanceMicroUsd,
         timezone: user.timezone,
       });
 
@@ -297,37 +189,24 @@ const userRoute = new Hono()
   })
 
   /**
-   * GET /user/credits/history
-   * Get paginated credit change history for current user
+   * GET /user/balance/history
+   * Paginated balance history, newest first. Includes read-only entries from
+   * the legacy credit ledger, converted at $0.01 per credit.
    */
-  .get("/credits/history", zValidator("query", paginationSchema), async (c) => {
+  .get("/balance/history", zValidator("query", paginationSchema), async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) {
       return errors.unauthorized(c);
     }
 
     const { page, limit } = c.req.valid("query");
-    const offset = (page - 1) * limit;
-    const visibleCreditRecords = and(
-      eq(creditRecords.userId, session.user.id),
-      notInArray(creditRecords.type, [...DEFAULT_HIDDEN_CREDIT_RECORD_TYPES]),
-    );
-
-    const [records, countResult] = await Promise.all([
-      db.query.creditRecords.findMany({
-        where: visibleCreditRecords,
-        orderBy: [desc(creditRecords.createdAt)],
-        limit,
-        offset,
-      }),
-      db.select({ total: count() }).from(creditRecords).where(visibleCreditRecords),
-    ]);
+    const { entries, total } = await getBalanceHistory(session.user.id, page, limit);
 
     // Resolve project names from metadata.projectId
     const projectIds = [
       ...new Set(
-        records
-          .map((r) => (r.metadata as Record<string, unknown> | null)?.projectId)
+        entries
+          .map((entry) => entry.metadata?.projectId)
           .filter((id): id is string => typeof id === "string"),
       ),
     ];
@@ -343,22 +222,17 @@ const userRoute = new Hono()
       }
     }
 
-    const recordsWithProject = records.map((r) => {
-      const meta = r.metadata as Record<string, unknown> | null;
-      const projectId = typeof meta?.projectId === "string" ? meta.projectId : null;
+    const entriesWithProject = entries.map((entry) => {
+      const projectId = entry.metadata?.projectId;
       return {
-        ...r,
-        projectName: projectId ? (projectMap.get(projectId) ?? null) : null,
+        ...entry,
+        projectName: typeof projectId === "string" ? (projectMap.get(projectId) ?? null) : null,
       };
     });
 
     return ok(c, {
-      records: recordsWithProject,
-      pagination: {
-        page,
-        limit,
-        total: countResult[0]?.total ?? 0,
-      },
+      entries: entriesWithProject,
+      pagination: { page, limit, total },
     });
   })
 

@@ -2,7 +2,7 @@ import type { GenerationTaskStatusUpdate, GenerationTaskSummary } from "@repo/sh
 
 type GenerationTaskCreditUpdate = GenerationTaskSummary | GenerationTaskStatusUpdate;
 
-const CREDIT_CHANGING_STATUSES = new Set<GenerationTaskSummary["creditsReservationStatus"]>([
+const CREDIT_CHANGING_STATUSES = new Set<GenerationTaskSummary["reservationStatus"]>([
   "reserved",
   "refunded",
 ]);
@@ -11,13 +11,13 @@ export function shouldRefreshUserCreditsForTaskUpdate(
   prev: GenerationTaskSummary | undefined,
   next: GenerationTaskCreditUpdate,
 ): boolean {
-  if (next.creditsReserved <= 0) {
+  if (next.reservedMicroUsd <= 0) {
     return false;
   }
 
-  if (!CREDIT_CHANGING_STATUSES.has(next.creditsReservationStatus)) {
+  if (!CREDIT_CHANGING_STATUSES.has(next.reservationStatus)) {
     return false;
   }
 
-  return prev?.creditsReservationStatus !== next.creditsReservationStatus;
+  return prev?.reservationStatus !== next.reservationStatus;
 }

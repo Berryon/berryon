@@ -2,9 +2,10 @@ import {
   type AgentToolDefinition,
   agentToolDefinitionSchema,
   committedConstraintsSchema,
+  formatCostUsd,
   imageSizeSchema,
-  LAYERIZE_USER_CREDIT_CAP,
-  quoteFixedOperationCredits,
+  quoteFixedOperationMicroUsd,
+  quoteLayerizeMicroUsd,
   saveReferenceCardSchema,
 } from "@repo/shared";
 import { z } from "zod";
@@ -212,7 +213,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
   }),
   defineAgentTool({
     name: "decompose_image",
-    description: `Separate an existing image into semantic layers. Ordinary layers are billed by resulting layer count up to ${LAYERIZE_USER_CREDIT_CAP} credits. Editable text uses Bria AD Delayer at ${quoteFixedOperationCredits("image-bria-delayer").finalCredits} credits per run. Choose layers for ordinary separation or editable_text for independently editable text. Use information for pricing and capabilities, grid for Quick Split directions, and confirm_editable_text for a proposed paid switch. Omit mode to clarify an ambiguous split. Ask about an uncertain source before submitting.`,
+    description: `Separate an existing image into semantic layers. Ordinary layers are billed by resulting layer count at ${formatCostUsd(quoteLayerizeMicroUsd({ layerCount: 1 }).microUsd)} per layer. Editable text uses Bria AD Delayer at ${formatCostUsd(quoteFixedOperationMicroUsd("image-bria-delayer").microUsd)} per run. Choose layers for ordinary separation or editable_text for independently editable text. Use information for pricing and capabilities, grid for Quick Split directions, and confirm_editable_text for a proposed paid switch. Omit mode to clarify an ambiguous split. Ask about an uncertain source before submitting.`,
     inputSchema: z.strictObject({
       mode: z
         .enum(["layers", "editable_text", "confirm_editable_text", "grid", "information"])

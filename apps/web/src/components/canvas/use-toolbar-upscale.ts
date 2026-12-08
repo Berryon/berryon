@@ -1,8 +1,9 @@
-import { quoteUpscaleCredits } from "@repo/shared";
+import { quoteUpscaleMicroUsd } from "@repo/shared";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
 import type { Editor, TLImageShape, TLVideoShape } from "tldraw";
 import { useSession } from "@/lib/auth-client";
+import { useCostLabel } from "@/lib/billing-display";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
 import { promptFirstPurchase } from "@/lib/first-purchase";
@@ -46,6 +47,7 @@ export function useToolbarUpscale({
   const projectId = useAIStore((s) => s.projectId);
   const submitUpscaleTask = useGenerationTaskStore((s) => s.submitUpscaleTask);
   const bindTask = useGenerationTaskStore((s) => s.bindTask);
+  const costLabel = useCostLabel();
 
   // Build upscale dropdown options with estimated output resolution and 17MP validation
   const getUpscaleOptions = (): DropdownOption<"x2" | "x4">[] => {
@@ -71,16 +73,16 @@ export function useToolbarUpscale({
       const outH = dims.height * multiplier;
       const outMP = (outW * outH) / 1_000_000;
       const exceedsLimit = outMP > MAX_OUTPUT_MEGAPIXELS;
-      const credits = quoteUpscaleCredits({
+      const microUsd = quoteUpscaleMicroUsd({
         inputWidth: dims.width,
         inputHeight: dims.height,
         factor: value,
-      }).finalCredits;
+      }).microUsd;
 
       return {
         value,
         label,
-        sublabel: t("floatingToolbar.upscaleCost", { count: credits }),
+        sublabel: costLabel(microUsd),
         description: t("floatingToolbar.upscaleDescription", {
           width: dims.width,
           height: dims.height,

@@ -1,8 +1,8 @@
 // Common schemas and types
 
+// Billing config (micro-USD)
+export * from "./config/billing";
 export * from "./config/brand-fonts";
-// Credits config
-export * from "./config/credits";
 // Generation timeout windows (shared by API worker and web cancel UI)
 export * from "./config/generation-timeouts";
 export {
@@ -21,8 +21,6 @@ export * from "./config/plans";
 export * from "./config/pricing";
 export * from "./config/pricing-profiles";
 export * from "./config/public-media-assets";
-// Referral config
-export * from "./config/referrals";
 // Style config
 export * from "./config/styles";
 export * from "./config/supplier-pricing-catalog";
@@ -36,7 +34,7 @@ export * from "./lib/gpt-image-2-validation";
 // Shared pricing helpers
 export * from "./lib/kling-long-image";
 export * from "./lib/magi-2";
-export * from "./lib/quote-credits";
+export * from "./lib/quote";
 export * from "./media-location";
 export * from "./schemas/admin-agent-conversations";
 export * from "./schemas/admin-generation-tasks";

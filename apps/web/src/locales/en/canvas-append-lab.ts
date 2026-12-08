@@ -4,7 +4,7 @@ export const appendLab = {
   description: "Compact pending-message dock and steering within the current run.",
   languageEn: "English",
   languageZh: "中文",
-  simulation: "Local prototype · no real tasks, persistence or credits used",
+  simulation: "Local prototype · no real tasks, persistence or charges",
   examplesHint: "Reference, upload and Skill attach local example chips only.",
   reloadHint: "Simulated reload pauses this queue; a real reload resets the prototype.",
   scenarioLabel: "Scenario",

@@ -1,10 +1,4 @@
-import {
-  canUseModelWithPlan,
-  getImageModelConfig,
-  getRequiredPlanTierForModel,
-  type NodeFlowImageDraft,
-  type NodeFlowNode,
-} from "@repo/shared";
+import { getImageModelConfig, type NodeFlowImageDraft, type NodeFlowNode } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { NODE_FLOW_IMAGE_CATALOG } from "@/lib/node-flow-image-models";
 import { resolveNodeFlowImageGeneration } from "@/lib/node-flow-image-settings";
@@ -29,20 +23,13 @@ export function NodeFlowImageModelSelector({
     if (!("model" in entry)) unavailableReason = t("modelMenu.unavailable");
     else if ("pending" in entry) unavailableReason = t("modelMenu.parametersPending");
     else {
-      const required = getRequiredPlanTierForModel(entry.model);
-      if (required !== "free" && ui.planTier === undefined)
-        unavailableReason = t("modelMenu.checkingAccess");
-      else if (ui.planTier && !canUseModelWithPlan(ui.planTier, entry.model))
-        unavailableReason = t("modelMenu.planUnavailable");
+      const candidate = ui.getImageModelDraft(entry.model, count);
+      if (!candidate) unavailableReason = t("modelMenu.parametersPending");
       else {
-        const candidate = ui.getImageModelDraft(entry.model, count);
-        if (!candidate) unavailableReason = t("modelMenu.parametersPending");
-        else {
-          try {
-            resolveNodeFlowImageGeneration({ draft: { prompt: "", ...candidate } }, 0);
-          } catch {
-            unavailableReason = t("modelMenu.singleOnly");
-          }
+        try {
+          resolveNodeFlowImageGeneration({ draft: { prompt: "", ...candidate } }, 0);
+        } catch {
+          unavailableReason = t("modelMenu.singleOnly");
         }
       }
     }

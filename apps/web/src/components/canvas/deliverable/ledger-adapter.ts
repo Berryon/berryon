@@ -15,12 +15,12 @@ export interface SlotRedo {
   deliverableId: string;
   slotKey: string;
   expectedAttempt: number;
-  listedCredits: number;
+  listedMicroUsd: number;
 }
 
 export interface RedoQuote extends SlotRedo {
   quoteToken: string;
-  credits: number;
+  microUsd: number;
   expiresAt: string;
 }
 

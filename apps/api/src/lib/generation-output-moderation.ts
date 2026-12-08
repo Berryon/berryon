@@ -25,10 +25,10 @@ export { normalizeForModeration };
 // 768px is still far more detail than the classifier's own internal resolution, and the sharp resize
 // costs ~60ms. Images are moderated in parallel, so the delay is per submission, not per image.
 
-// Reported on the task so the user sees the localized content-policy message and the credits refund.
+// Reported on the task so the user sees the localized content-policy message and the refund.
 export const OUTPUT_BLOCKED_ERROR_CODE = "GENERATION_OUTPUT_BLOCKED";
 export const OUTPUT_BLOCKED_ERROR_MESSAGE =
-  "The generated result did not meet the content policy and was withheld. No credits were consumed.";
+  "The generated result did not meet the content policy and was withheld. You were not charged.";
 
 export type GeneratedImageLike = {
   imageData: Buffer | Uint8Array;
@@ -114,7 +114,7 @@ export async function resolveOutputModerationFailure(
       return {
         errorCode: "GENERATION_OUTPUT_MODERATION_UNAVAILABLE",
         errorMessage:
-          "The generated image could not be reviewed. Please try again. No credits were consumed.",
+          "The generated image could not be reviewed. Please try again. You were not charged.",
       };
     if (!shouldOutputFailClosed()) return null;
   }

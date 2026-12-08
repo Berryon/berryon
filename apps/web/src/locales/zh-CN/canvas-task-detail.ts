@@ -4,7 +4,7 @@ export const taskDetail = {
     error: "错误",
     prompt: "Prompt",
     params: "参数",
-    credits: "算力",
+    credits: "费用",
   },
   param: {
     model: "模型",
@@ -25,7 +25,8 @@ export const taskDetail = {
     moodboardPartiallyApplied: "已部分应用",
   },
   credits: {
-    reserved: "预留",
+    reserved: "预扣",
+    charged: "实扣",
     status: "状态",
     state: {
       pending: "待处理",
@@ -51,5 +52,5 @@ export const taskDetail = {
     untitled: "未命名任务",
   },
   a11yTitle: "任务详情",
-  a11yDescription: "查看该生成任务的 Prompt、参数和算力消耗。",
+  a11yDescription: "查看该生成任务的 Prompt、参数和费用。",
 } as const;
