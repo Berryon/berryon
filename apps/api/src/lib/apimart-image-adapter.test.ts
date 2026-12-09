@@ -415,6 +415,43 @@ describe("APIMart image adapter", () => {
     expect(result.images[0].imageData).toEqual(downloadedImage);
   });
 
+  it("keeps the failed task's structured error so it can be classified by reason", async () => {
+    const taskError = {
+      code: "task_failed",
+      type: "task_failed",
+      reason: "content_policy_violation",
+      message: "生成的图片可能涉及版权内容，请调整提示词或参考图后重试。",
+      param: "",
+    };
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === "https://api.apimart.ai/v1/images/generations") {
+        return Response.json({ code: 200, data: [{ status: "submitted", task_id: "task_bad" }] });
+      }
+      if (url === "https://api.apimart.ai/v1/tasks/task_bad?language=zh") {
+        return Response.json({
+          code: 200,
+          data: { id: "task_bad", status: "failed", progress: 100, error: taskError },
+        });
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    });
+    const adapter = new ApimartImageGenerationAdapter({
+      apiKey: "test-key",
+      fetch: fetchMock,
+      pollIntervalMs: 0,
+    });
+
+    await expect(
+      adapter.generateImages({
+        model: "nano-banana-2",
+        prompt: "a neon city",
+        aspectRatio: "16:9",
+        imageSize: "2K",
+        numberOfImages: 1,
+      }),
+    ).rejects.toMatchObject({ name: "ApimartApiError", taskError });
+  });
+
   it("submits Seedream 5 Lite text-only batches with native APIMart n", async () => {
     const sizes = [
       { width: 3, height: 2 },

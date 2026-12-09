@@ -31,48 +31,45 @@ describe("provider error normalization", () => {
     });
   });
 
-  it("maps APIMart safety refusals and structured policy errors to PROVIDER_CONTENT_POLICY", () => {
-    const legacyMessage = "你的请求未通过内容安全审核，请调整提示词或输入素材后重试。";
-    const billingDisclaimerMessage =
-      "你的请求未通过内容安全审核，请调整提示词或输入素材后重试。（上游收取已审核输入费用、本次仅收输入费不收输出费）";
+  it("classifies failed APIMart tasks by the structured error reason", () => {
+    const message =
+      "你的请求未通过内容安全审核，请调整提示词或输入素材后重试。本次未生成图片，但模型提供方仍会对已审核的输入收费，因此本任务只收取输入部分费用，不收输出费用。";
+    const taskFailure = (reason: string, text = message) =>
+      new ApimartApiError(text, undefined, undefined, "task_failed", undefined, {
+        code: "task_failed",
+        type: "task_failed",
+        reason,
+        message: text,
+      });
 
     expect(
-      getProviderTaskFailure(new ApimartApiError(legacyMessage), { retryable: false }),
+      getProviderTaskFailure(taskFailure("content_policy_violation"), { retryable: false }),
     ).toEqual({
       errorCode: "PROVIDER_CONTENT_POLICY",
-      errorMessage: "errors.provider.contentPolicy",
+      errorMessage: `APIMart task failed (content_policy_violation): ${message}`,
     });
     expect(
-      getProviderTaskFailure(new ApimartApiError(billingDisclaimerMessage), { retryable: false }),
-    ).toEqual({
-      errorCode: "PROVIDER_CONTENT_POLICY",
-      errorMessage: "errors.provider.contentPolicy",
-    });
-    expect(
-      getProviderTaskFailure(
-        new ApimartApiError("Your request failed.", 422, 422, "content_policy_violation"),
-        { retryable: false },
-      ),
-    ).toEqual({
-      errorCode: "PROVIDER_CONTENT_POLICY",
-      errorMessage: "errors.provider.contentPolicy",
-    });
-    expect(getProviderTaskFailure(new Error(legacyMessage), { retryable: false })).toEqual({
-      errorCode: "PROVIDER_EXECUTION_FAILED",
-      errorMessage: legacyMessage,
-    });
-    expect(getProviderTaskFailure(new ApimartApiError("quota"), { retryable: false })).toEqual({
-      errorCode: "PROVIDER_EXECUTION_FAILED",
-      errorMessage: "quota",
-    });
-    expect(
-      getProviderTaskFailure(new ApimartTimeoutError(billingDisclaimerMessage), {
+      getProviderTaskFailure(taskFailure("invalid_parameter", "提示词格式错误，请重试"), {
         retryable: false,
-      }),
-    ).toEqual({
-      errorCode: "TIMEOUT",
-      errorMessage: billingDisclaimerMessage,
+      }).errorCode,
+    ).toBe("PROVIDER_INVALID_REQUEST");
+    expect(
+      getProviderTaskFailure(taskFailure("media_unreachable"), { retryable: false }).errorCode,
+    ).toBe("INVALID_IMAGE_URL");
+    expect(
+      getProviderTaskFailure(taskFailure("undocumented_reason", "quota"), { retryable: false }),
+    ).toEqual({ errorCode: "PROVIDER_EXECUTION_FAILED", errorMessage: "quota" });
+  });
+
+  it("does not classify an APIMart refusal from its message text", () => {
+    const refusal = "你的请求未通过内容安全审核，请调整提示词或输入素材后重试。";
+    expect(getProviderTaskFailure(new ApimartApiError(refusal), { retryable: false })).toEqual({
+      errorCode: "PROVIDER_EXECUTION_FAILED",
+      errorMessage: refusal,
     });
+    expect(
+      getProviderTaskFailure(new ApimartTimeoutError("timed out"), { retryable: false }),
+    ).toEqual({ errorCode: "TIMEOUT", errorMessage: "timed out" });
   });
 
   it("preserves unknown provider error messages for debugging", () => {

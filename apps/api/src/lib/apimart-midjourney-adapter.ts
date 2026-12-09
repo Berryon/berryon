@@ -215,6 +215,8 @@ export class ApimartMidjourneyAdapter {
           undefined,
           task.error?.code,
           task.error?.type,
+          undefined,
+          task.error,
         );
       }
       if (task.status === "cancelled") {

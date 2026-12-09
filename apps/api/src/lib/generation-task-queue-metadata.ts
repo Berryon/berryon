@@ -37,7 +37,8 @@ export function toSummary(
     chargedMicroUsd: task.chargedMicroUsd,
     reservationStatus: task.reservationStatus,
     errorCode: task.errorCode,
-    errorMessage: task.errorMessage,
+    // Diagnostic text can quote a provider; clients render errorCode with their own copy.
+    errorMessage: null,
     attemptCount: task.attemptCount,
     executionEngine: task.executionEngine,
     executionPhase: task.executionPhase,

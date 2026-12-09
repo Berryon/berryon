@@ -253,6 +253,8 @@ export const componentCopy = {
         verificationTimedOut:
           "Security verification timed out. Generation has not started. Please try again.",
         generationFailed: "Generation failed",
+        generationContentPolicy:
+          "This request didn't pass the model's content review. Adjust the description or image and try again.",
         refreshFailed: "Failed to refresh generation status",
         openCanvasFailed: "Failed to open canvas",
         referenceReadFailed: "Failed to read the source image",
@@ -522,6 +524,7 @@ export const componentCopy = {
         startFailed: "启动生成失败",
         verificationTimedOut: "安全验证超时，尚未开始生成。请重试。",
         generationFailed: "生成失败",
+        generationContentPolicy: "该请求未通过模型的内容审核，请调整描述或图片后重试。",
         refreshFailed: "刷新生成状态失败",
         openCanvasFailed: "打开画布失败",
         referenceReadFailed: "读取源图片失败",

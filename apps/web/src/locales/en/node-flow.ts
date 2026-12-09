@@ -533,6 +533,8 @@ export const nodeFlow = {
     cancelled: "The generation task was cancelled.",
     rateLimited: "Too many requests at once. Please try again in a moment.",
     serviceUnavailable: "Generation service is temporarily unavailable. Please try again later.",
+    invalidRequest:
+      "This model can't process part of the request. Adjust the prompt or settings and try again.",
     insufficientBalance: "Not enough balance to start this generation.",
     activeLimit: "You have reached your active generation task limit.",
     failed: "Generation failed. Please try again later.",

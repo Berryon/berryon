@@ -33,6 +33,7 @@ export const canvasErrors = {
     decomposeNoSubject: "未能在这张图片中检测到可分离的主体。",
     decomposeFailed: "图层拆分未能完成，请稍后重试。",
     invalidImageUrl: "无法加载源图片，请检查图片后重试。",
+    invalidRequest: "该模型无法处理请求中的部分内容，请调整提示词或参数后重试。",
     activeLimit: "当前进行中的生成任务已达上限。",
     insufficientBalance: "余额不足，无法开始本次生成。",
     rateLimited: "请求过于频繁，请稍后再试。",

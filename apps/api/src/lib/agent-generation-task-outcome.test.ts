@@ -199,7 +199,7 @@ describe("agent generation task outcome reconciliation", () => {
     });
   });
 
-  it("records failed Agent tasks with their persisted business error", async () => {
+  it("records failed Agent tasks with their error code and no diagnostic text", async () => {
     const db = getDb();
     const account = await createTestUser({ balanceMicroUsd: 1_000_000 });
     const project = await createTestProject(account.id);
@@ -254,14 +254,14 @@ describe("agent generation task outcome reconciliation", () => {
       .select({ payload: agentEvents.payload })
       .from(agentEvents)
       .where(eq(agentEvents.runId, runId));
-    expect(events.map((event) => event.payload)).toContainEqual(
-      expect.objectContaining({
-        status: "error",
-        taskId,
-        taskStatus: "failed",
-        error: "fetch failed after retries",
-        errorCode: "PROVIDER_EXECUTION_FAILED",
-      }),
-    );
+    const outcome = events.map((event) => event.payload).find((payload) => "taskStatus" in payload);
+    expect(outcome).toMatchObject({
+      status: "error",
+      taskId,
+      taskStatus: "failed",
+      errorCode: "PROVIDER_EXECUTION_FAILED",
+    });
+    // Agent events reach the chat and model context; the diagnostic text stays server-side.
+    expect(JSON.stringify(outcome)).not.toContain("fetch failed after retries");
   });
 });

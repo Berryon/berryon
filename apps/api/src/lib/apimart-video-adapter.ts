@@ -269,7 +269,14 @@ export class ApimartVideoGenerationAdapter {
       if (status === "completed") return task;
       if (status === "failed") {
         const message = task.error?.message || `APIMart task ${taskId} failed`;
-        throw new ApimartApiError(message, undefined, task.error?.code, task.error?.type);
+        throw new ApimartApiError(
+          message,
+          undefined,
+          task.error?.code,
+          task.error?.type,
+          undefined,
+          task.error,
+        );
       }
       if (status === "cancelled") {
         throw new ApimartApiError(`APIMart task ${taskId} was cancelled`);
