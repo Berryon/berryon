@@ -10,7 +10,6 @@ import { env } from "../../env";
 import { createAgentModelAdapter } from "../../lib/agent-model/factory";
 import { type LlmByokCredentials, resolveLlmProvider } from "../../lib/agent-model/llm-provider";
 import { getByokOverridesForUser } from "../../lib/byok-store";
-import { recognizeEditTextLabImage } from "../../lib/edit-text-lab/ocr";
 import { isFalConfigured } from "../../lib/fal-ai";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { getFalClient, runWithUserMediaByok } from "../../lib/media-byok-context";
@@ -22,6 +21,7 @@ import { isSelfHostMode } from "../../lib/self-host-mode";
 import { checkAIRateLimit } from "./helpers";
 
 const toolName = "report_extracted_text_lines";
+const FLORENCE_OCR_ENDPOINT = "fal-ai/florence-2-large/ocr-with-region";
 const manual: ExtractImageTextResponse = { lines: [], source: "fallback" };
 
 function normalizeLines(values: unknown[]) {
@@ -88,6 +88,23 @@ async function extractWithVision(user: LlmByokCredentials | undefined, image: Bu
   return normalizeLines(input.lines);
 }
 
+async function extractWithFlorenceOcr(imageUrl: string): Promise<string[]> {
+  const response = (await getFalClient().subscribe(FLORENCE_OCR_ENDPOINT, {
+    input: { image_url: imageUrl },
+  })) as { data?: { results?: { quad_boxes?: Array<{ label?: unknown }> } } };
+  const quadBoxes = response?.data?.results?.quad_boxes;
+  if (!Array.isArray(quadBoxes)) {
+    throw new Error("Florence OCR response is missing quad_boxes");
+  }
+  const rawLabels: string[] = [];
+  for (const box of quadBoxes) {
+    if (typeof box?.label !== "string") continue;
+    const cleaned = box.label.normalize("NFC").replace(/^(?:<\/s>)+/u, "");
+    if (cleaned.trim()) rawLabels.push(cleaned);
+  }
+  return normalizeLines(rawLabels);
+}
+
 const extractTextRoute = new Hono().post(
   "/",
   zValidator("json", extractImageTextSchema),
@@ -109,25 +126,16 @@ const extractTextRoute = new Hono().post(
     const result = await runWithUserMediaByok(user, async (): Promise<ExtractImageTextResponse> => {
       const hasVision = Boolean(resolveLlmProvider(env, user));
       if (!hasVision && !isFalConfigured()) return manual;
-      const image = await readR2Bytes(mediaResourceKey(imageUrl), MAX_UPLOAD_SIZE);
       if (hasVision) {
         try {
+          const image = await readR2Bytes(mediaResourceKey(imageUrl), MAX_UPLOAD_SIZE);
           return { source: "vision", lines: await extractWithVision(user, image) };
         } catch {
           /* Continue with OCR when the model or tool call is unavailable. */
         }
       }
       if (!isFalConfigured()) return manual;
-      // Florence receives the original URL, so normalize its boxes against the original image.
-      const { width, height } = await sharp(image).metadata();
-      const result = await recognizeEditTextLabImage(
-        imageUrl,
-        { width, height },
-        {
-          subscribe: (endpoint, options) => getFalClient().subscribe(endpoint, options),
-        },
-      );
-      return { source: "ocr", lines: normalizeLines(result.regions.map((region) => region.text)) };
+      return { source: "ocr", lines: await extractWithFlorenceOcr(imageUrl) };
     }).catch(() => manual);
     return ok(c, result);
   },

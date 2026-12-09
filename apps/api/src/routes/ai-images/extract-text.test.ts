@@ -18,7 +18,6 @@ const m = vi.hoisted(() => ({
   createSession: vi.fn(),
   stream: vi.fn(),
   final: vi.fn(),
-  ocr: vi.fn(),
   subscribe: vi.fn(),
 }));
 vi.mock("../../env", () => ({ env: m.env }));
@@ -32,7 +31,6 @@ vi.mock("../../lib/r2", () => ({ readR2Bytes: m.read }));
 vi.mock("../../lib/byok-store", () => ({ getByokOverridesForUser: m.byok }));
 vi.mock("../../lib/self-host-mode", () => ({ isSelfHostMode: m.self }));
 vi.mock("../../lib/agent-model/factory", () => ({ createAgentModelAdapter: m.adapter }));
-vi.mock("../../lib/edit-text-lab/ocr", () => ({ recognizeEditTextLabImage: m.ocr }));
 vi.mock("../../lib/media-byok-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/media-byok-context")>()),
   getFalClient: vi.fn(() => ({ subscribe: m.subscribe })),
@@ -204,26 +202,32 @@ it("keeps a server key paired with the server endpoint when only a user endpoint
     model: undefined,
   });
 });
-it("falls back to the user's scoped OCR client with original-size dimensions", async () => {
+it("falls back to the user's scoped OCR client and normalizes Florence labels", async () => {
   m.self.mockReturnValue(true);
   m.byok.mockResolvedValue({ falApiKey: "user-fal", anthropicApiKey: "user-vision" });
   m.final.mockRejectedValue(new Error("vision unavailable"));
-  m.ocr.mockImplementation(async (imageUrl, dimensions, deps) => {
-    expect(imageUrl).toBe(url);
-    expect(dimensions).toEqual({ width: 1800, height: 100 });
+  m.subscribe.mockImplementation(async (endpoint, options) => {
     expect(getActiveFalApiKey()).toBe("user-fal");
-    await deps.subscribe("endpoint", { input: { image_url: url } });
-    return { regions: [{ text: " 标题 " }, { text: "标题" }] };
+    expect(endpoint).toBe("fal-ai/florence-2-large/ocr-with-region");
+    expect(options).toEqual({ input: { image_url: url } });
+    return {
+      data: {
+        results: {
+          quad_boxes: [{ label: "</s> 标题 " }, { label: "标题" }, { label: "   " }],
+        },
+      },
+    };
   });
   expect(await responseData()).toEqual({ source: "ocr", lines: ["标题"] });
   expect(getFalClient).toHaveBeenCalled();
-  expect(m.subscribe).toHaveBeenCalledWith("endpoint", { input: { image_url: url } });
+  expect(m.subscribe).toHaveBeenCalledOnce();
 });
 it("uses server OCR directly and allows manual input on failure", async () => {
   m.env.FAL_KEY = "server";
-  m.ocr.mockRejectedValue(new Error("OCR unavailable"));
+  m.subscribe.mockRejectedValueOnce(new Error("OCR unavailable"));
   expect(await responseData()).toEqual({ source: "fallback", lines: [] });
-  expect(m.ocr).toHaveBeenCalledOnce();
+  expect(m.subscribe).toHaveBeenCalledOnce();
+  expect(m.read).not.toHaveBeenCalled();
   expect(m.adapter).not.toHaveBeenCalled();
 });
 it("distinguishes a valid empty transcription from a missing tool report", async () => {

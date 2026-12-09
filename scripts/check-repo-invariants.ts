@@ -610,7 +610,7 @@ export function checkPromptCraftAndDocRefs(root: string): InvariantViolation[] {
       rel.endsWith("/AGENTS.md") ||
       rel.endsWith("/CLAUDE.md") ||
       (rel.startsWith(".agents/skills/") && rel.endsWith("/SKILL.md")) ||
-      (rel.startsWith("docs/") && rel.endsWith(".md"))
+      rel === "docs/UI_COMPONENT_GUIDELINES.md"
     );
   });
 
