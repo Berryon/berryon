@@ -1,10 +1,8 @@
 # syntax=docker/dockerfile:1
 #
-# Runtime image for the Berryon API.
-#
-# The API runs from TypeScript sources through tsx because the workspace packages
-# (@repo/shared, @repo/generation-core) export raw .ts files. That matches the
-# current production start command, so no separate compile step is required.
+# Slim runtime image for the Berryon API.
+# Copies only the workspace packages required by @repo/api (excluding apps/web, docs, and tests)
+# so unrelated frontend/doc edits never invalidate the API Docker layer.
 
 FROM node:24-bookworm-slim
 
@@ -35,17 +33,27 @@ WORKDIR /app
 # Workspace manifests first so the dependency layer survives source changes.
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY patches ./patches
-COPY --parents packages/*/package.json apps/*/package.json ./
+COPY packages/shared/package.json ./packages/shared/package.json
+COPY packages/generation-core/package.json ./packages/generation-core/package.json
+COPY apps/api/package.json ./apps/api/package.json
 
-# Only the API and its workspace dependencies; sharp builds from prebuilt binaries.
-RUN pnpm install --frozen-lockfile --filter "@repo/api..."
+# Only production dependencies for @repo/api and its workspace packages.
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm config set store-dir /pnpm/store && \
+    pnpm install --frozen-lockfile --prod --filter "@repo/api..."
 
-COPY . .
+# Copy only runtime sources needed by @repo/api (no apps/web, docs, or tests).
+COPY packages/shared/src ./packages/shared/src
+COPY packages/shared/tsconfig.json ./packages/shared/tsconfig.json
+COPY packages/generation-core/src ./packages/generation-core/src
+COPY packages/generation-core/tsconfig.json ./packages/generation-core/tsconfig.json
+COPY apps/api/src ./apps/api/src
+COPY apps/api/drizzle ./apps/api/drizzle
+COPY apps/api/tsconfig.json ./apps/api/tsconfig.json
 
 ARG SENTRY_RELEASE=""
 ARG GIT_COMMIT_SHA=""
-ARG ZEABUR_GIT_COMMIT_SHA=""
-ENV SENTRY_RELEASE=${SENTRY_RELEASE:-${GIT_COMMIT_SHA:-${ZEABUR_GIT_COMMIT_SHA}}}
+ENV SENTRY_RELEASE=${SENTRY_RELEASE:-${GIT_COMMIT_SHA}}
 
 EXPOSE 3000
 

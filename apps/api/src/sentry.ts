@@ -5,12 +5,7 @@ const DEFAULT_TRACES_SAMPLE_RATE = 0;
 type SentryReleaseEnv = Record<string, string | undefined>;
 
 export function resolveSentryRelease(env: SentryReleaseEnv = process.env): string | undefined {
-  for (const candidate of [
-    env.SENTRY_RELEASE,
-    env.ZEABUR_GIT_COMMIT_SHA,
-    env.RAILWAY_GIT_COMMIT_SHA,
-    env.GITHUB_SHA,
-  ]) {
+  for (const candidate of [env.SENTRY_RELEASE, env.RAILWAY_GIT_COMMIT_SHA, env.GITHUB_SHA]) {
     const trimmed = candidate?.trim();
     if (trimmed) return trimmed;
   }
