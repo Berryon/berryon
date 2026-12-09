@@ -1,4 +1,4 @@
-import { BERRYON_TOPUP_FEE_RATE } from "./pricing";
+import { applyUsageMarkupUsd } from "./pricing";
 
 /** Date (YYYY-MM-DD) the competitor rates below were last read from their public pricing pages. */
 export const COMPETITOR_RATES_CHECKED_AT = "2026-12-04";
@@ -10,13 +10,13 @@ export interface SupplierTransparencyRow {
   spec: string;
   supplier: "APIMart" | "fal.ai";
   upstreamModelId: string;
-  /** Supplier public list price. Berryon charges exactly this from the balance. */
+  /** Supplier public list price. Berryon charges this plus the usage margin. */
   supplierListUsd: number;
   /** Seconds of video one run at this price returns. Video rows only. */
   durationSeconds?: number;
   /** Images one run at this price returns when it is more than one (a Midjourney grid). */
   imagesPerRun?: number;
-  /** List price including the top-up fee paid when the balance was added. */
+  /** What Berryon Cloud charges from the balance: list price plus the usage margin. */
   berryonCloudEffectiveUsd: number;
   berryonSelfHostPlatformFeeUsd: 0;
   lovartStandardUsd: number | null;
@@ -52,9 +52,7 @@ function createSupplierRow(input: SupplierTransparencyRowInput): SupplierTranspa
     supplierListUsd: input.supplierListUsd,
     ...(input.durationSeconds !== undefined ? { durationSeconds: input.durationSeconds } : {}),
     ...(input.imagesPerRun !== undefined ? { imagesPerRun: input.imagesPerRun } : {}),
-    berryonCloudEffectiveUsd: Number(
-      (input.supplierListUsd * (1 + BERRYON_TOPUP_FEE_RATE)).toFixed(4),
-    ),
+    berryonCloudEffectiveUsd: Number(applyUsageMarkupUsd(input.supplierListUsd).toFixed(4)),
     berryonSelfHostPlatformFeeUsd: 0,
     lovartStandardUsd: input.lovartStandardUsd ?? null,
     lovartProAnnualUsd: input.lovartProAnnualUsd ?? null,
@@ -67,7 +65,7 @@ function createSupplierRow(input: SupplierTransparencyRowInput): SupplierTranspa
 }
 
 const HEAVY_VIDEO_COMPETITOR_NOTE =
-  "Lovart Pro Annual (~0.55x-0.90x heavy annual rate) or Renoise Advanced Annual (~0.46x-0.85x) can be cheaper than Berryon Cloud on heavy video with an annual commitment.";
+  "Lovart Pro Annual (~0.48x-0.79x heavy annual rate) or Renoise Advanced Annual (~0.40x-0.75x) can be cheaper than Berryon Cloud on heavy video with an annual commitment.";
 
 export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] = [
   // Images

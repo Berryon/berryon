@@ -62,7 +62,7 @@ const en: Copy = {
   videoBody:
     "Run Seedance 2.5 or Kling 3.0 on the same account. Use the still as the first frame, or brief a 5–15 second flyby, crane-up, or glide. The clip is charged separately from the still.",
   billingNote:
-    "Generation needs a Berryon account and enough balance. The price is reserved on submit and returned if a run fails. Each render is charged at the supplier list price.",
+    "Generation needs a Berryon account and enough balance. The price is reserved on submit and returned if a run fails. The price is shown before you submit.",
   stepsTitle: "What are the steps from still to clip?",
   steps: [
     {
@@ -159,8 +159,7 @@ const zh: Copy = {
   videoTitle: "怎样把静帧做成中式巨构短片？",
   videoBody:
     "同一账号跑 Seedance 2.5 或 Kling 3.0。用静帧当首帧，或写成 5–15 秒飞掠、升起、滑行。短片与静帧分别计费。",
-  billingNote:
-    "生成需要 Berryon 账号和足够的余额。提交时预留价格，失败会退回；每次生成按供应商公开标价计费。",
+  billingNote: "生成需要 Berryon 账号和足够的余额。提交时预留价格，失败会退回；提交前会显示价格。",
   stepsTitle: "从静帧到短片要哪几步？",
   steps: [
     {
@@ -252,7 +251,7 @@ const ja: Copy = {
   videoBody:
     "同じアカウントで Seedance 2.5 または Kling 3.0 を実行します。静止画を先頭フレームにするか、5–15秒のフライバイ、クレーン、グライドを書きます。",
   billingNote:
-    "生成にはアカウントと十分な残高が必要です。送信時に料金を予約し、失敗すると戻ります。料金は提供元の公開価格です。",
+    "生成にはアカウントと十分な残高が必要です。送信時に料金を予約し、失敗すると戻ります。料金は送信前に表示されます。",
   stepsTitle: "静止画からクリップまでの手順は？",
   steps: [
     {
@@ -335,7 +334,7 @@ const ko: Copy = {
   videoBody:
     "같은 계정에서 Seedance 2.5 또는 Kling 3.0을 실행하세요. 스틸을 첫 프레임으로 쓰거나 5–15초 플라이바이, 크레인업, 활공을 적습니다.",
   billingNote:
-    "생성에는 계정과 충분한 잔액이 필요합니다. 제출 때 가격을 예약하고 실패하면 돌려줍니다. 가격은 공급사의 공개 가격입니다.",
+    "생성에는 계정과 충분한 잔액이 필요합니다. 제출 때 가격을 예약하고 실패하면 돌려줍니다. 가격은 제출 전에 표시됩니다.",
   stepsTitle: "스틸에서 클립까지 단계는?",
   steps: [
     {

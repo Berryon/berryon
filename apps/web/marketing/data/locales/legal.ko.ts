@@ -155,7 +155,7 @@ export const koLegalDocuments = {
         title: "8. 잔액, 결제, 환불",
         bullets: [
           "Berryon 잔액은 Berryon에서 생성 비용을 결제하는 데 쓰는 미국 달러 선불 금액입니다. 은행 계좌나 예금이 아니고 이자가 붙지 않으며, 당사가 명시적으로 허용하지 않는 한 현금화, 양도, 판매할 수 없습니다. 잔액은 만료되지 않습니다.",
-          `충전하면 체크아웃에 표시된 가격, 통화, 결제 조건에 동의하는 것입니다. 충전 금액은 ${MARKETING_BILLING.minTopUp}에서 ${MARKETING_BILLING.maxTopUp} 사이의 임의 금액이며, 체크아웃에서 ${MARKETING_BILLING.topUpFee}가 더해지고 잔액은 선택한 금액만큼 늘어납니다. 결제는 제3자 결제 처리업체가 처리합니다.`,
+          `충전하면 체크아웃에 표시된 가격, 통화, 결제 조건에 동의하는 것입니다. 충전 금액은 ${MARKETING_BILLING.minTopUp}에서 ${MARKETING_BILLING.maxTopUp} 사이의 임의 금액이며, 충전 수수료는 없으며 잔액은 결제한 금액만큼 늘어납니다. 각 생성과 Agent 대화는 실행 전에 표시되는 가격으로 잔액에서 차감되며, 이 가격은 모델 제공업체의 가격에 ${MARKETING_BILLING.usageMarkup} 플랫폼 수수료를 더한 금액입니다. 결제는 제3자 결제 처리업체가 처리합니다.`,
           "법률상 요구되거나 당사가 명시적으로 승인한 경우를 제외하고 충전은 일반적으로 환불되지 않습니다.",
         ],
       },

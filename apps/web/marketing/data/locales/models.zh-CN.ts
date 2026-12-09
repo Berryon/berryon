@@ -46,7 +46,7 @@ export const zhModelPageCopy: Record<string, ModelPageCopy> = {
       },
       {
         title: "画质决定价格",
-        body: `本页低质量一张是 ${PRICES.gptImage2Low}，中等质量是 ${PRICES.gptImage2Medium}，高质量是 ${PRICES.gptImage2High}，随画幅而定。价格是供应商的公开标价，运行前会显示。`,
+        body: `本页低质量一张是 ${PRICES.gptImage2Low}，中等质量是 ${PRICES.gptImage2Medium}，高质量是 ${PRICES.gptImage2High}，随画幅而定。价格会在运行前显示。`,
       },
       {
         title: "精确几何交给别的工具",

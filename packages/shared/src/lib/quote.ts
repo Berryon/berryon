@@ -1,5 +1,6 @@
 import { usdToMicroUsd } from "../config/billing";
 import { IMAGE_MODEL_PRICING_MAP, VIDEO_MODEL_PRICING_MAP } from "../config/model-pricing-map";
+import { applyUsageMarkupMicroUsd } from "../config/pricing";
 import {
   getPricingProfile,
   type PricingProfileId,
@@ -29,7 +30,10 @@ export type FixedOperationPricingId =
 
 /** A generation quote in integer micro-USD. */
 export interface PriceQuote {
+  /** What the balance is charged: the supplier cost plus the usage margin. */
   microUsd: number;
+  /** The supplier's public list price for the same request. */
+  supplierMicroUsd: number;
   profileId: PricingProfileId;
   breakdown: {
     baseMicroUsd: number;
@@ -56,8 +60,10 @@ function buildQuote(params: {
   const quantity = params.quantity ?? 1;
   const baseMicroUsd = params.microUsdOverride ?? params.baseMicroUsd;
 
+  const supplierMicroUsd = Math.max(0, Math.round(baseMicroUsd * multiplier * quantity));
   return {
-    microUsd: Math.max(0, Math.round(baseMicroUsd * multiplier * quantity)),
+    microUsd: applyUsageMarkupMicroUsd(supplierMicroUsd),
+    supplierMicroUsd,
     profileId: params.profileId,
     breakdown: { baseMicroUsd, multiplier, quantity },
   };
@@ -332,15 +338,16 @@ export function quoteExpandMicroUsd(input: {
     1,
     Math.ceil(outputPixels / FLUX_OUTPAINT_PIXELS_PER_MEGAPIXEL),
   );
-  const microUsd =
+  const supplierMicroUsd =
     usdToMicroUsd(FLUX_OUTPAINT_FIRST_MEGAPIXEL_USD) +
     (billableOutputMegapixels - 1) * usdToMicroUsd(FLUX_OUTPAINT_ADDITIONAL_MEGAPIXEL_USD);
 
   return {
-    microUsd,
+    microUsd: applyUsageMarkupMicroUsd(supplierMicroUsd),
+    supplierMicroUsd,
     profileId: profile.id,
     breakdown: {
-      baseMicroUsd: microUsd / billableOutputMegapixels,
+      baseMicroUsd: supplierMicroUsd / billableOutputMegapixels,
       multiplier: billableOutputMegapixels,
       quantity: 1,
     },

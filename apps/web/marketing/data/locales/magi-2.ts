@@ -52,7 +52,7 @@ const limits = {
     "Duration is a whole number from 4 to 30 seconds. The default is 5. Output is 1080p only.",
     "Text and reference modes use 16:9, 9:16, 1:1, 4:3, 3:4, or 21:9. Image-to-video drops 21:9; auto follows the first frame.",
     "Sound is on by default and can be turned off. The price does not change.",
-    `Gold list price is ${PRICES.magi2PerSecond} per output second. A 5 second clip is ${PRICES.magi2Clip5s}. References do not add a fee.`,
+    `Berryon charges ${PRICES.magi2PerSecond} per output second. A 5 second clip is ${PRICES.magi2Clip5s}. References do not add a fee.`,
   ],
   "zh-CN": [
     "文生视频、首帧加可选尾帧，或参考模式。",
@@ -60,7 +60,7 @@ const limits = {
     "时长为 4–30 的整数秒，默认 5 秒。输出只有 1080p。",
     "文生和参考模式支持 16:9、9:16、1:1、4:3、3:4、21:9。图生视频不支持 21:9，选 auto 会跟随首帧。",
     "声音默认打开，可以关掉，价格不变。",
-    `Gold 牌价为每输出秒 ${PRICES.magi2PerSecond}。5 秒成片是 ${PRICES.magi2Clip5s}。参考素材不加价。`,
+    `Berryon 每输出秒 ${PRICES.magi2PerSecond}。5 秒成片是 ${PRICES.magi2Clip5s}。参考素材不加价。`,
   ],
   ja: [
     "テキスト、最初のフレームと任意の最後のフレーム、または参照モード。",
@@ -68,7 +68,7 @@ const limits = {
     "長さは 4–30 秒の整数。初期値は 5 秒。出力は 1080p のみ。",
     "テキストと参照は 16:9、9:16、1:1、4:3、3:4、21:9。画像から動画は 21:9 不可。auto は最初のフレームに従う。",
     "音声は初期状態でオン。オフにしても料金は同じ。",
-    `Gold 価格は出力 1 秒 ${PRICES.magi2PerSecond}。5 秒は ${PRICES.magi2Clip5s}。参照の追加料金はない。`,
+    `Berryon では出力 1 秒 ${PRICES.magi2PerSecond}。5 秒は ${PRICES.magi2Clip5s}。参照の追加料金はない。`,
   ],
   ko: [
     "텍스트, 첫 프레임과 선택적 마지막 프레임, 또는 레퍼런스 모드.",
@@ -76,7 +76,7 @@ const limits = {
     "길이는 4–30초의 정수. 기본값은 5초. 출력은 1080p만.",
     "텍스트와 레퍼런스는 16:9, 9:16, 1:1, 4:3, 3:4, 21:9. 이미지-투-비디오는 21:9가 없고 auto는 첫 프레임을 따른다.",
     "소리는 기본으로 켜져 있고 꺼도 가격은 같다.",
-    `Gold 가격은 출력 1초 ${PRICES.magi2PerSecond}. 5초는 ${PRICES.magi2Clip5s}. 레퍼런스 추가는 없다.`,
+    `Berryon에서는 출력 1초 ${PRICES.magi2PerSecond}. 5초는 ${PRICES.magi2Clip5s}. 레퍼런스 추가는 없다.`,
   ],
 } as const;
 
@@ -138,7 +138,7 @@ const en = page("en", {
     ],
     [
       "How much does a clip cost?",
-      `Berryon charges the Gold list price of ${PRICES.magi2PerSecond} per output second. A 5 second clip is ${PRICES.magi2Clip5s} and a 30 second clip is ${PRICES.magi2Clip30s}. References and the audio toggle do not add a surcharge. Rejected submissions are not charged. Failed tasks are fully refunded.`,
+      `Berryon charges ${PRICES.magi2PerSecond} per output second. A 5 second clip is ${PRICES.magi2Clip5s} and a 30 second clip is ${PRICES.magi2Clip30s}. References and the audio toggle do not add a surcharge. Rejected submissions are not charged. Failed tasks are fully refunded.`,
     ],
     [
       "How long should I wait?",
@@ -208,7 +208,7 @@ const zh = page("zh-CN", {
     ],
     [
       "怎么计价？",
-      `Berryon 按 Gold 牌价每输出秒 ${PRICES.magi2PerSecond} 收费。5 秒的成片是 ${PRICES.magi2Clip5s}，30 秒是 ${PRICES.magi2Clip30s}。参考和音频开关都不加价。被拒绝的提交不扣费。失败任务全额退还。`,
+      `Berryon 每输出秒收费 ${PRICES.magi2PerSecond}。5 秒的成片是 ${PRICES.magi2Clip5s}，30 秒是 ${PRICES.magi2Clip30s}。参考和音频开关都不加价。被拒绝的提交不扣费。失败任务全额退还。`,
     ],
     [
       "要等多久？",
@@ -278,7 +278,7 @@ const ja = page("ja", {
     ],
     [
       "料金は？",
-      `Berryon は Gold 価格の出力 1 秒 ${PRICES.magi2PerSecond} で課金します。5 秒のクリップは ${PRICES.magi2Clip5s}、30 秒は ${PRICES.magi2Clip30s} です。参照と音声スイッチに追加料金はありません。拒否された送信は課金されず、失敗したタスクは全額返金されます。`,
+      `Berryon は出力 1 秒 ${PRICES.magi2PerSecond} で課金します。5 秒のクリップは ${PRICES.magi2Clip5s}、30 秒は ${PRICES.magi2Clip30s} です。参照と音声スイッチに追加料金はありません。拒否された送信は課金されず、失敗したタスクは全額返金されます。`,
     ],
     [
       "どれくらい待てばよいですか？",
@@ -348,7 +348,7 @@ const ko = page("ko", {
     ],
     [
       "가격은?",
-      `Berryon은 Gold 가격인 출력 1초 ${PRICES.magi2PerSecond}로 청구합니다. 5초 클립은 ${PRICES.magi2Clip5s}, 30초는 ${PRICES.magi2Clip30s}입니다. 레퍼런스와 오디오 스위치는 추가 요금이 없습니다. 거절된 제출은 청구되지 않고, 실패한 작업은 전액 환불됩니다.`,
+      `Berryon은 출력 1초 ${PRICES.magi2PerSecond}로 청구합니다. 5초 클립은 ${PRICES.magi2Clip5s}, 30초는 ${PRICES.magi2Clip30s}입니다. 레퍼런스와 오디오 스위치는 추가 요금이 없습니다. 거절된 제출은 청구되지 않고, 실패한 작업은 전액 환불됩니다.`,
     ],
     [
       "얼마나 기다려야 하나요?",

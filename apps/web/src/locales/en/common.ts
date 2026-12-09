@@ -99,8 +99,7 @@ export const common = {
       "Your account starts with $1.00. Add balance whenever you need more. There is no subscription.",
     titleInsufficient: "Not enough balance",
     eyebrow: "Top-up · USD",
-    subtitle:
-      "Pick an amount. Your balance never expires and each run is charged its supplier list price.",
+    subtitle: "Pick an amount. There is no top-up fee, and your balance never expires.",
     subtitleInsufficient: "This run costs more than your balance. Add balance to continue.",
     balanceLabel: "Balance",
     amountTitle: "Top-up amount",
@@ -108,12 +107,7 @@ export const common = {
     presetsLabel: "Suggested amounts",
     customAmountLabel: "Custom amount in US dollars",
     amountInvalid: "Enter an amount between {{min}} and {{max}}, in whole cents.",
-    breakdown: {
-      balance: "Added to your balance",
-      platformFee: "Platform fee (5.5%)",
-      fixedFee: "Payment processing",
-      total: "Total charged",
-    },
+    noFeeNote: "No top-up fee. You pay {{total}} and your balance grows by {{total}}.",
     payCta: "Pay {{total}}",
     payCtaDisabled: "Enter an amount",
     redirecting: "Opening checkout…",
@@ -124,7 +118,7 @@ export const common = {
     paymentSuccess: "Payment succeeded. Your balance usually updates within a few seconds.",
     scopeLabel: "For all image and video models",
     scopeText:
-      "Your balance works with every image and video model. Each run is charged the supplier's public list price, shown before you generate.",
+      "Your balance works with every image and video model. Every run shows its price before you generate.",
     securePaymentLabel: "Secure checkout",
     securePaymentText: "Stripe processes your payment details over an encrypted checkout session.",
     faq: {
@@ -143,7 +137,7 @@ export const common = {
         "Once Stripe confirms payment, your balance usually updates within a few seconds. If it has not, refresh your balance in the billing panel.",
       pricingQ: "How much does a generation cost?",
       pricingA:
-        "Each run is charged the supplier's public list price with no markup. For example, a Nano Banana 2 1K image is $0.015 and a 5-second 720p Seedance 2.0 video is $0.71. The price is shown before you generate.",
+        "Each run costs the model provider's price plus a 20% platform fee, which covers payment processing, hosting and storage. For example, a Nano Banana 2 1K image is $0.018 and a 5-second 720p Seedance 2.0 video is $0.852. The price is shown before you generate.",
     },
   },
 } as const;

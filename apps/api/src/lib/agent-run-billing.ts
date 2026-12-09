@@ -20,8 +20,8 @@
 import {
   type AgentRunStatus,
   type AgentRunTerminalStatus,
+  chargedMicroUsdFromSupplierNanoUsd,
   type DeepSeekCallPrice,
-  nanoUsdToMicroUsd,
   priceDeepSeekCall,
   priceDeepSeekWebRequests,
 } from "@repo/shared";
@@ -179,7 +179,7 @@ export async function settleAgentRunCharge(runId: string): Promise<AgentRunSettl
       callLines.push({ source: row.source, ...breakdownLine(price, row.model, row.usage) });
     }
     totalNanoUsd += webNanoUsd;
-    const chargedMicroUsd = nanoUsdToMicroUsd(totalNanoUsd);
+    const chargedMicroUsd = chargedMicroUsdFromSupplierNanoUsd(totalNanoUsd);
 
     await tx
       .update(agentRuns)
@@ -318,7 +318,7 @@ export async function chargeBrandManualExtraction(input: {
     at: input.at ?? new Date(),
     usage: input.usage,
   });
-  const chargedMicroUsd = nanoUsdToMicroUsd(price.nanoUsd);
+  const chargedMicroUsd = chargedMicroUsdFromSupplierNanoUsd(price.nanoUsd);
   if (!price.pricedModel) {
     Sentry.captureMessage(
       `Brand manual extraction billed an unpriced model at the highest rate: ${input.identity.model}`,

@@ -34,7 +34,7 @@ describe("getProviderModel — image expand", () => {
   });
 
   it("reserves the Flux 2 Pro Outpaint list price from output size", async () => {
-    await expect(getMicroUsdToReserve(expandRequest)).resolves.toBe(30_000);
+    await expect(getMicroUsdToReserve(expandRequest)).resolves.toBe(36_000);
     await expect(
       getMicroUsdToReserve({
         ...expandRequest,
@@ -44,7 +44,7 @@ describe("getProviderModel — image expand", () => {
           targetHeight: 1080,
         },
       }),
-    ).resolves.toBe(45_000);
+    ).resolves.toBe(54_000);
   });
 });
 

@@ -1,8 +1,7 @@
 import { Check, CreditCard, Lightning, Sparkle } from "@phosphor-icons/react";
 import {
   BERRYON_MIN_TOPUP_USD,
-  BERRYON_TOPUP_FEE_RATE,
-  BERRYON_TOPUP_FIXED_FEE_USD,
+  BERRYON_USAGE_MARKUP_RATE,
   formatBalanceUsd,
   formatCostUsd,
   quoteImageMicroUsd,
@@ -35,7 +34,7 @@ const EXAMPLE_PRICES = [
   },
 ] as const;
 
-/** Public pricing: one pay-as-you-go top-up, charged at supplier list prices. */
+/** Public pricing: one fee-free pay-as-you-go top-up; runs cost supplier price plus the usage margin. */
 export function PricingPage() {
   const { t } = useTranslation(["public", "common"]);
 
@@ -51,8 +50,6 @@ export function PricingPage() {
         <p className="mx-auto mt-5 max-w-2xl text-balance text-muted-foreground leading-7">
           {t("public:pricingPage.hero.description", {
             min: `$${BERRYON_MIN_TOPUP_USD}`,
-            feePercent: (BERRYON_TOPUP_FEE_RATE * 100).toFixed(1),
-            fixedFee: `$${BERRYON_TOPUP_FIXED_FEE_USD.toFixed(2)}`,
           })}
         </p>
         <ul className="mx-auto mt-8 flex max-w-4xl flex-wrap items-center justify-center gap-x-7 gap-y-2 text-muted-foreground text-sm">
@@ -99,7 +96,9 @@ function ExamplesSection({ t }: { t: T }) {
         {t("public:pricingPage.examples.title")}
       </h2>
       <p className="mt-3 max-w-2xl text-muted-foreground leading-7">
-        {t("public:pricingPage.examples.description")}
+        {t("public:pricingPage.examples.description", {
+          markupPercent: Math.round(BERRYON_USAGE_MARKUP_RATE * 100),
+        })}
       </p>
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
         {EXAMPLE_PRICES.map((example) => {

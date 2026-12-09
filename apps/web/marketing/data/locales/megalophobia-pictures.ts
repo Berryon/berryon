@@ -62,7 +62,7 @@ const en: Copy = {
   triggerBody:
     "Specify the room or landscape and the scale cue: endless nave, crater rim, shaft looking up, monolith field. The still is the image you drop into a moodboard.",
   billingNote:
-    "Generation needs a Berryon account and enough balance. The price is reserved on submit and returned if a run fails. Each render is charged at the supplier list price.",
+    "Generation needs a Berryon account and enough balance. The price is reserved on submit and returned if a run fails. The price is shown before you submit.",
   stepsTitle: "What are the steps to a trigger still?",
   steps: [
     {
@@ -156,8 +156,7 @@ const zh: Copy = {
   triggerTitle: "提示词要写清什么？",
   triggerBody:
     "写清空间和尺度参照：无尽中殿、陨石坑边缘、仰视深井、巨碑田。成品是可以放进情绪板的静帧。",
-  billingNote:
-    "生成需要 Berryon 账号和足够的余额。提交时预留价格，失败会退回；每次生成按供应商公开标价计费。",
+  billingNote: "生成需要 Berryon 账号和足够的余额。提交时预留价格，失败会退回；提交前会显示价格。",
   stepsTitle: "做一张触发静图要哪几步？",
   steps: [
     {
@@ -244,7 +243,7 @@ const ja: Copy = {
   triggerBody:
     "空間とスケールの手がかり：無限の身廊、クレーター縁、立坑の見上げ、モノリス群。成果物はムードボードに置ける静止画です。",
   billingNote:
-    "生成にはアカウントと十分な残高が必要です。送信時に料金を予約し、失敗すると戻ります。料金は提供元の公開価格です。",
+    "生成にはアカウントと十分な残高が必要です。送信時に料金を予約し、失敗すると戻ります。料金は送信前に表示されます。",
   stepsTitle: "トリガー静止画までの手順は？",
   steps: [
     { title: "広大さの手がかりを決める", body: "無限のホール、クレーター縁、立坑、モノリス群。" },
@@ -325,7 +324,7 @@ const ko: Copy = {
   triggerBody:
     "공간과 스케일 단서: 끝없는 신랑, 운석 구덩이 가장자리, 올려다본 갱도, 모노리스 밭. 결과물은 무드보드에 넣는 스틸입니다.",
   billingNote:
-    "생성에는 계정과 충분한 잔액이 필요합니다. 제출 때 가격을 예약하고 실패하면 돌려줍니다. 가격은 공급사의 공개 가격입니다.",
+    "생성에는 계정과 충분한 잔액이 필요합니다. 제출 때 가격을 예약하고 실패하면 돌려줍니다. 가격은 제출 전에 표시됩니다.",
   stepsTitle: "트리거 스틸까지 단계는?",
   steps: [
     {

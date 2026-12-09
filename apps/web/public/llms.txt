@@ -8,9 +8,9 @@
 - **Built-in AI Agent**: Context-aware canvas assistant that reads spatial context, manages character sheets/brand kits, and orchestrates image and video generation tasks.
 
 ## Pricing & Deployment
-- **Berryon Cloud**: Every generation is charged at the upstream supplier's public list price, with no markup and no rounding. You prepay a USD balance that never expires. A top-up is any amount from $10 to $5,000, and checkout adds 5.5% + $0.40. New accounts get $1.00 of balance. Agent conversations are charged at the LLM supplier's list price (DeepSeek tokens), typically under $0.01 per turn. Every account has the same limits: 8 concurrent generations and 20 GB of storage.
+- **Berryon Cloud**: Every generation is charged at the upstream supplier's public list price plus a 20% platform fee, shown before it runs. You prepay a USD balance that never expires. A top-up is any amount from $10 to $5,000 with no top-up fee. New accounts get $1.00 of balance. Agent conversations are charged at the LLM supplier's list price (DeepSeek tokens) plus the same 20%, typically about $0.01 per turn. Every account has the same limits: 8 concurrent generations and 20 GB of storage.
 - **Self-Host BYOK**: `$0` platform fee and no balance. You pay your providers directly. Run locally or in a private VPC via Docker Compose (`docker-compose.selfhost.yml`, `.env.selfhost`) with PostgreSQL and RustFS (S3-compatible) storage (`http://localhost:8080`). Project records and generated assets remain in your own PostgreSQL and S3/RustFS storage without passing through Berryon Cloud servers, while model inference prompts go directly to your configured APIMart, fal.ai, or Anthropic API endpoints.
-- **Comparison Notes**: On heavy monthly video quotas, annual subscription bundles such as Lovart Pro Annual or Renoise Advanced Annual can reach `0.46x–0.95x` of upstream supplier public list price on Seedance 2.0, Seedance 2.5, and MAGI-2 when quotas are fully utilized. Berryon has no annual lock-in, its balance never expires, and billed Berryon Cloud prices on Nano Banana 2 and Nano Banana Pro are `4.8x–10.1x` lower per image at 1K (supplier list price + 5.5%: `$0.0158` and `$0.0264` vs. Lovart `$0.076–$0.133` and Renoise `$0.267`, without the $0.40 per top-up; `5.1x–10.7x` lower relative to raw upstream supplier public list price / Self-Host BYOK).
+- **Comparison Notes**: On heavy monthly video quotas, annual subscription bundles such as Lovart Pro Annual or Renoise Advanced Annual can reach `0.46x–0.95x` of upstream supplier public list price on Seedance 2.0, Seedance 2.5, and MAGI-2 when quotas are fully utilized. Berryon has no annual lock-in, its balance never expires, and billed Berryon Cloud prices on Nano Banana 2 and Nano Banana Pro are `4.2x–8.9x` lower per image at 1K (supplier list price + 20%: `$0.018` and `$0.03` vs. Lovart `$0.076–$0.133` and Renoise `$0.267`; `5.1x–10.7x` lower relative to raw upstream supplier public list price / Self-Host BYOK).
 
 ## Licensing
 - **Open Source**: GNU Affero General Public License v3.0 only (`AGPL-3.0-only`) (`LICENSE`).
@@ -18,6 +18,6 @@
 
 ## Key Links
 - [Pricing Transparency Comparison](https://berryon.ai/compare-pricing): Line-by-line upstream supplier list prices vs. Berryon Cloud, Self-Host BYOK, Lovart, and Renoise.
-- [Cloud Pricing](https://berryon.ai/pricing): Top-up amounts, supplier list prices, and the 5.5% + $0.40 top-up fee.
+- [Cloud Pricing](https://berryon.ai/pricing): Top-up amounts, example prices, and the 20% platform fee on supplier prices.
 - [Enterprise & Commercial Licensing](https://berryon.ai/enterprise): AGPL-3.0 commercial exemption, VPC deployment, and procurement brief builder.
 - [Canvas Guide](https://berryon.ai/guides/canvas): Walkthrough of the Berryon infinite canvas workflow.

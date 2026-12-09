@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BERRYON_TOPUP_FEE_RATE, SUPPLIER_TRANSPARENCY_CATALOG } from "@repo/shared";
+import { applyUsageMarkupUsd, SUPPLIER_TRANSPARENCY_CATALOG } from "@repo/shared";
 import { formatUnitUsd, getComparePricingGroups } from "./compare-pricing-data";
 
-test("every catalog row becomes one group with Berryon at list price plus the top-up fee", () => {
+test("every catalog row becomes one group with Berryon at list price plus the usage margin", () => {
   const groups = getComparePricingGroups("en");
   assert.equal(groups.length, SUPPLIER_TRANSPARENCY_CATALOG.length);
   for (const row of SUPPLIER_TRANSPARENCY_CATALOG) {
@@ -12,10 +12,7 @@ test("every catalog row becomes one group with Berryon at list price plus the to
     const berryon = group.rows.find((price) => price.provider === "berryon");
     const units = row.category === "video" ? (row.durationSeconds ?? Number.NaN) : 1;
     assert.ok(berryon);
-    assert.ok(
-      Math.abs(berryon.unitUsd - (row.supplierListUsd * (1 + BERRYON_TOPUP_FEE_RATE)) / units) <
-        1e-12,
-    );
+    assert.ok(Math.abs(berryon.unitUsd - applyUsageMarkupUsd(row.supplierListUsd) / units) < 1e-12);
     assert.equal(
       group.unit,
       row.category === "video" ? "second" : row.imagesPerRun ? "grid" : "image",

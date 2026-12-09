@@ -126,7 +126,7 @@ describe("generation task retry routing", () => {
         task,
         aiService: { canExecuteModel: (model) => model === "bria-ad-delayer" },
       }),
-    ).resolves.toEqual({ provider: "fal", microUsdToReserve: 300_000 });
+    ).resolves.toEqual({ provider: "fal", microUsdToReserve: 360_000 });
   });
 });
 
@@ -154,6 +154,6 @@ it("retries native Inpaint on APIMart using the stored alpha mask and the same r
       task,
       aiService: { canExecuteModel: (model) => model === "gpt-image-2-official" },
     }),
-  ).toEqual({ provider: "apimart", microUsdToReserve: 80_000 });
+  ).toEqual({ provider: "apimart", microUsdToReserve: 96_000 });
   expect(task.requestPayload.payload.maskData).toBe("https://img.berryon.ai/alpha.png");
 });

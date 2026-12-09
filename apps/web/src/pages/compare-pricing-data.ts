@@ -1,5 +1,5 @@
 import {
-  BERRYON_TOPUP_FEE_RATE,
+  applyUsageMarkupUsd,
   SUPPLIER_TRANSPARENCY_CATALOG,
   type SupplierTransparencyRow,
 } from "@repo/shared";
@@ -51,7 +51,7 @@ function unitsPerRun(row: SupplierTransparencyRow): number {
 function toGroup(row: SupplierTransparencyRow, locale: ComparePricingLocale): CompareGroup {
   const units = unitsPerRun(row);
   const prices: Omit<CompareRow, "widthPct">[] = [
-    { provider: "berryon", unitUsd: (row.supplierListUsd * (1 + BERRYON_TOPUP_FEE_RATE)) / units },
+    { provider: "berryon", unitUsd: applyUsageMarkupUsd(row.supplierListUsd) / units },
   ];
   if (row.lovartStandardUsd !== null) {
     prices.push({ provider: "lovart", unitUsd: row.lovartStandardUsd / units });

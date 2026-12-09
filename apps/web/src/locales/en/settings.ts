@@ -60,8 +60,7 @@ export const settings = {
       failed: "Failed",
     },
     totalAvailable: "Balance",
-    totalAvailableHint:
-      "Never expires. Each run is charged the supplier's public list price, shown before you generate.",
+    totalAvailableHint: "Never expires. Every run shows its price before you generate.",
     addBalance: "Add balance",
     refreshBalance: "Refresh balance",
     refreshHint:

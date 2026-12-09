@@ -47,7 +47,7 @@ export const koModelPageCopy: Record<string, ModelPageCopy> = {
       },
       {
         title: "품질에 따라 가격이 달라진다",
-        body: `이 페이지의 low는 ${PRICES.gptImage2Low}, medium은 ${PRICES.gptImage2Medium}, high는 ${PRICES.gptImage2High}이며 화면 비율에 따라 다릅니다. 가격은 공급사의 공개 가격이며 실행 전에 표시됩니다.`,
+        body: `이 페이지의 low는 ${PRICES.gptImage2Low}, medium은 ${PRICES.gptImage2Medium}, high는 ${PRICES.gptImage2High}이며 화면 비율에 따라 다릅니다. 가격은 실행 전에 표시됩니다.`,
       },
       {
         title: "정확한 치수는 다른 도구",

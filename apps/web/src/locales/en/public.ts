@@ -32,7 +32,7 @@ export const publicMessages = {
     hero: {
       title: "Pay for what you generate.",
       description:
-        "Add balance from {{min}} and spend it on any model at the supplier's public list price. A top-up adds a {{feePercent}}% fee and {{fixedFee}} for payment processing. There is no subscription.",
+        "Most popular models cost a fraction of what other AI design tools charge. Add balance from {{min}} with no top-up fee, no subscription, and a balance that never expires.",
     },
     trust: {
       signupBalance: "{{amount}} free on signup",
@@ -45,11 +45,12 @@ export const publicMessages = {
     },
     examples: {
       title: "What a run costs",
-      description: "Every run is charged the supplier's list price. A few examples:",
+      description:
+        "Every run costs the model provider's price plus a {{markupPercent}}% platform fee. A few examples:",
       standardImage: "Nano Banana 2 · 1K image",
       premiumImage: "Nano Banana Pro · 2K image",
       video: "Seedance 2.0 · 5s 720p video",
-      note: "The exact price is shown before you generate. Agent conversations are charged at DeepSeek's per-token list price when each turn ends.",
+      note: "The exact price is shown before you generate. Agent conversations are charged at DeepSeek's per-token price plus the same platform fee when each turn ends.",
     },
     final: {
       title: "Start with {{amount}} free",

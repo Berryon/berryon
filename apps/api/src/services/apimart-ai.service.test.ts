@@ -32,7 +32,7 @@ describe("ApimartAIService Midjourney routing", () => {
     expect(midjourneyGenerate).toHaveBeenCalledOnce();
     expect(genericGenerate).not.toHaveBeenCalled();
     expect(service.canExecuteModel("midjourney-v8.2")).toBe(true);
-    expect(service.estimateMicroUsd({ model: "midjourney-v8.2", prompt: "campaign" })).toBe(68_800);
+    expect(service.estimateMicroUsd({ model: "midjourney-v8.2", prompt: "campaign" })).toBe(82_560);
   });
 
   it("keeps generic APIMart image models on the existing adapter", async () => {
