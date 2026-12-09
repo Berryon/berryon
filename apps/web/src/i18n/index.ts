@@ -21,7 +21,6 @@ const ALL_NAMESPACES = [
   "nodeFlow",
   "brandKits",
   "assets",
-  "editTextLab",
   "review",
   "sharing",
 ] as const;
@@ -67,7 +66,6 @@ const namespaceLoaders: Record<AppLanguage, Record<AppNamespace, NamespaceLoader
     nodeFlow: () => import("../locales/en/node-flow").then((m) => m.nodeFlow),
     brandKits: () => import("../locales/en/brand-kits").then((m) => m.brandKits),
     assets: () => import("../locales/en/assets").then((m) => m.assets),
-    editTextLab: () => import("../locales/en/edit-text-lab").then((m) => m.editTextLab),
     review: () => import("../locales/en/review").then((m) => m.review),
     sharing: () => import("../locales/en/sharing").then((m) => m.sharing),
   },
@@ -84,7 +82,6 @@ const namespaceLoaders: Record<AppLanguage, Record<AppNamespace, NamespaceLoader
     nodeFlow: () => import("../locales/zh-CN/node-flow").then((m) => m.nodeFlow),
     brandKits: () => import("../locales/zh-CN/brand-kits").then((m) => m.brandKits),
     assets: () => import("../locales/zh-CN/assets").then((m) => m.assets),
-    editTextLab: () => import("../locales/zh-CN/edit-text-lab").then((m) => m.editTextLab),
     review: () => import("../locales/zh-CN/review").then((m) => m.review),
     sharing: () => import("../locales/zh-CN/sharing").then((m) => m.sharing),
   },
