@@ -57,7 +57,7 @@ export function MarketingToolReferenceUpload({
     <div className={`min-w-0 ${containerClass}`}>
       <label className={labelClass} htmlFor={inputId}>
         {previewUrl ? (
-          <img alt={copy.previewAlt} className={previewClass} src={previewUrl} />
+          <img alt={copy.previewAlt} className={previewClass} src={previewUrl} /> // cdn-image-ok: local blob URL from the user's upload
         ) : (
           <span>
             <span className="block font-medium text-sm">{copy.title}</span>

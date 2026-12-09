@@ -7,9 +7,9 @@ import {
   MARKETING_LOCALES,
   type MarketingLocale,
   stripLocaleFromPath,
-} from "../../marketing/lib/i18n";
-import { getMarketingRoutePaths } from "../../marketing/lib/marketing-routes";
-import { SITE_BASE_URL as SITE_URL } from "../../marketing/lib/routes";
+} from "@/site/lib/i18n";
+import { getMarketingRoutePaths } from "@/site/lib/marketing-routes";
+import { SITE_BASE_URL as SITE_URL } from "@/site/lib/routes";
 
 const localizedPublicRoutes = new Set(getMarketingRoutePaths());
 const englishOnlyPublicRoutes = new Set(["/guides/skincare-packaging-design"]);

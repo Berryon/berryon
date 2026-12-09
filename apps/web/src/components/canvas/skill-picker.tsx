@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { api, unwrap } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { styleCollection } from "../../../marketing/data/style-collection";
+import { styleCollection } from "@/site/data/style-collection";
 import type { ComposerSkillAttrs } from "./chat-composer-skill-node";
 import {
   initialPreviewSkillId,

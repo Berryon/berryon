@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { i18n } from "@/i18n";
-import { HomeDemo } from "../../../marketing/components/marketing/home-demo/HomeDemo";
+import { HomeDemo } from "@/site/components/marketing/home-demo/HomeDemo";
 
 /**
  * Dev preview and film/still capture target for the homepage demo.

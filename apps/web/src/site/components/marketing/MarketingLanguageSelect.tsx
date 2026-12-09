@@ -1,6 +1,6 @@
 import { CaretUpDownIcon, CheckIcon, GlobeHemisphereWestIcon } from "@phosphor-icons/react";
 import * as SelectPrimitive from "@radix-ui/react-select";
-import { persistLocalePreference } from "../../../src/lib/locale-preference";
+import { persistLocalePreference } from "@/lib/locale-preference";
 import type { MarketingLocale } from "../../lib/i18n";
 
 type LanguageOption = {

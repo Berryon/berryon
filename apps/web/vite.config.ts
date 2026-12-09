@@ -116,11 +116,11 @@ export default defineConfig(({ command, mode }) => {
         apply: "build",
         enforce: "pre",
         load: {
-          filter: { id: /\/marketing\/lib\/marketing-asset-hashes\.ts$/ },
+          filter: { id: /\/site\/lib\/marketing-asset-hashes\.ts$/ },
           async handler() {
             // Compute the index in Node to keep the original metadata out of the image component.
             const { marketingAssetHashes } = await import(
-              "./marketing/lib/marketing-asset-hashes.ts"
+              "./src/site/lib/marketing-asset-hashes.ts"
             );
             return `export const marketingAssetHashes = ${JSON.stringify(marketingAssetHashes)};`;
           },
@@ -131,7 +131,7 @@ export default defineConfig(({ command, mode }) => {
         apply: "build",
         enforce: "pre",
         load: {
-          filter: { id: /\/marketing\/data\/home-tool-discovery\.ts$/ },
+          filter: { id: /\/site\/data\/home-tool-discovery\.ts$/ },
           handler() {
             // Precompute the 18 homepage discovery cards via tsx (handles workspace .ts imports)
             // so `/` never bundles the 470+ KB full tool/example catalog.
@@ -141,7 +141,7 @@ export default defineConfig(({ command, mode }) => {
                 "--import",
                 "tsx",
                 "-e",
-                'import { homeToolDiscoveryData } from "./marketing/data/home-tool-discovery.ts"; process.stdout.write(JSON.stringify(homeToolDiscoveryData));',
+                'import { homeToolDiscoveryData } from "./src/site/data/home-tool-discovery.ts"; process.stdout.write(JSON.stringify(homeToolDiscoveryData));',
               ],
               { cwd: import.meta.dirname, encoding: "utf-8", maxBuffer: 4 * 1024 * 1024 },
             );

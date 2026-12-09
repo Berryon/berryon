@@ -25,7 +25,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { env } from "@/env";
 import { getCommunityLink } from "@/lib/community-link";
 import { cn } from "@/lib/utils";
-import { siteUrl } from "../../../marketing/lib/routes";
+import { siteUrl } from "@/site/lib/routes";
 
 const MARKETING_PRIVACY_URL = siteUrl("/privacy");
 const MARKETING_TERMS_URL = siteUrl("/terms");

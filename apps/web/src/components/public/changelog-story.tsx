@@ -1,9 +1,6 @@
 import { CdnImage } from "@/components/common/cdn-image";
 import { ImageComparisonSlider } from "@/components/public/image-comparison-slider";
-import type {
-  ChangelogStory as ChangelogStoryData,
-  StoryImage,
-} from "../../../marketing/data/changelog-story";
+import type { ChangelogStory as ChangelogStoryData, StoryImage } from "@/site/data/changelog-story";
 
 function imageProps(image: StoryImage) {
   return {

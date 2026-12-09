@@ -39,8 +39,8 @@ import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { siteUrl } from "@/site/lib/routes";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
-import { siteUrl } from "../../../marketing/lib/routes";
 import { AppSidebar } from "./app-sidebar";
 
 const MARKETING_PRIVACY_URL = siteUrl("/privacy");

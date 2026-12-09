@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import type { AppLanguage } from "@/i18n/config";
 import { cn } from "@/lib/utils";
-import { getToolPageExampleSection } from "../../../marketing/data/tool-page-examples";
+import { getToolPageExampleSection } from "@/site/data/tool-page-examples";
 import { homeSkills } from "./home-skills";
 
 const DEFAULT_COMPARE_SPLIT = 35;

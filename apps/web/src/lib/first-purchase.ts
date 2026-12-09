@@ -1,5 +1,5 @@
+import type { FirstCreationAnalyticsContext } from "@/site/lib/marketing-analytics";
 import { openRechargeDialog, useRechargeStore } from "@/stores/use-recharge-store";
-import type { FirstCreationAnalyticsContext } from "../../marketing/lib/marketing-analytics";
 import { ApiError, api, unwrap } from "./api";
 import { getCurrentUserId } from "./auth-client";
 import {

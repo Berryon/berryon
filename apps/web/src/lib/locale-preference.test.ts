@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  LOCALE_PREFERENCE_COOKIE_NAME,
-  LOCALE_PREFERENCE_STORAGE_KEY,
-} from "../../marketing/lib/i18n";
+import { LOCALE_PREFERENCE_COOKIE_NAME, LOCALE_PREFERENCE_STORAGE_KEY } from "@/site/lib/i18n";
 import { LANGUAGE_STORAGE_KEY } from "../i18n/config";
 import { detectInitialLanguage, persistLanguage } from "../i18n/language";
 import { persistLocalePreference, readLocalePreference } from "./locale-preference";

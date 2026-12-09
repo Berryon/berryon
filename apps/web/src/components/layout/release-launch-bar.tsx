@@ -10,8 +10,8 @@ import { getDocumentLanguage, getLocalizedPublicPath } from "@/lib/public-locale
 import { OPEN_RELEASE_CAMPAIGN_EVENT, type ReleaseCampaign } from "@/lib/release-campaign";
 import { captureException } from "@/lib/sentry";
 import { cn } from "@/lib/utils";
-import { releaseCampaignLaunchCopy } from "../../../marketing/data/locales/release-campaign";
-import type { MarketingLocale } from "../../../marketing/lib/i18n";
+import { releaseCampaignLaunchCopy } from "@/site/data/locales/release-campaign";
+import type { MarketingLocale } from "@/site/lib/i18n";
 
 type ModelIconComponent = ComponentType<{ size?: number | string; className?: string }>;
 type CampaignIconState = { Icon: ModelIconComponent } | null;

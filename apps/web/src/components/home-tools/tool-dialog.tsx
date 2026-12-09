@@ -6,14 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { normalizeLanguage } from "@/i18n/language";
 import { cn } from "@/lib/utils";
-import { BeforeAfterMaker } from "../../../marketing/components/marketing/BeforeAfterMaker";
-import { FixedImageOperationTool } from "../../../marketing/components/marketing/FixedImageOperationTool";
-import { MarketingToolRunner } from "../../../marketing/components/marketing/MarketingToolRunner";
-import { SocialImagePacks } from "../../../marketing/components/marketing/SocialImagePacks";
-import { getInternalToolPrompts } from "../../../marketing/data/internal-tool-prompts";
-import { accountCopy } from "../../../marketing/data/locales/account";
-import { beforeAfterCopy } from "../../../marketing/data/locales/before-after";
-import { getLocalizedToolPages } from "../../../marketing/data/tools";
+import { BeforeAfterMaker } from "@/site/components/marketing/BeforeAfterMaker";
+import { FixedImageOperationTool } from "@/site/components/marketing/FixedImageOperationTool";
+import { MarketingToolRunner } from "@/site/components/marketing/MarketingToolRunner";
+import { SocialImagePacks } from "@/site/components/marketing/SocialImagePacks";
+import { getInternalToolPrompts } from "@/site/data/internal-tool-prompts";
+import { accountCopy } from "@/site/data/locales/account";
+import { beforeAfterCopy } from "@/site/data/locales/before-after";
+import { getLocalizedToolPages } from "@/site/data/tools";
 import { GenerationsDialog } from "./generations-dialog";
 import {
   getHomeToolBySlug,

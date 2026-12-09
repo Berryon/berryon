@@ -1,12 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
-import { SITE_BASE_URL as SITE_URL } from "../marketing/lib/routes.ts";
+import { SITE_BASE_URL as SITE_URL } from "../src/site/lib/routes.ts";
 import {
   decodeHtmlEntities,
   escapeXml,
   pageLastModified,
   withSectionLastModified,
-} from "../marketing/lib/sitemap-xml.ts";
+} from "../src/site/lib/sitemap-xml.ts";
 
 const outputDirectory = path.resolve(import.meta.dirname, "../build/client");
 

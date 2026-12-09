@@ -17,9 +17,9 @@ import { api, unwrap } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { queryClient } from "@/lib/query-client";
 import { ROUTES } from "@/lib/routes";
-import { accountCopy } from "../../../marketing/data/locales/account";
-import { componentCopy } from "../../../marketing/data/locales/components";
-import { getLocalizedPath, type MarketingLocale } from "../../../marketing/lib/i18n";
+import { accountCopy } from "@/site/data/locales/account";
+import { componentCopy } from "@/site/data/locales/components";
+import { getLocalizedPath, type MarketingLocale } from "@/site/lib/i18n";
 
 // Keep modal/history dialogs out of every public marketing page's critical bundle.
 const GenerationsDialog = lazy(() =>
@@ -28,7 +28,7 @@ const GenerationsDialog = lazy(() =>
   })),
 );
 const MarketingAuthModal = lazy(() =>
-  import("../../../marketing/components/marketing/MarketingAuthModal").then((m) => ({
+  import("@/site/components/marketing/MarketingAuthModal").then((m) => ({
     default: m.MarketingAuthModal,
   })),
 );

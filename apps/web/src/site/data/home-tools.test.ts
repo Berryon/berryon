@@ -53,7 +53,7 @@ test("the directory preserves published tools while homepage choices stay curate
       const sources = [card.afterSrc, card.beforeSrc].filter((src): src is string => !!src);
       for (const src of sources) {
         assert.ok(
-          marketingAssets[src] || existsSync(new URL(`../../public${src}`, import.meta.url)),
+          marketingAssets[src] || existsSync(new URL(`../../../public${src}`, import.meta.url)),
           `Missing published asset: ${src}`,
         );
       }

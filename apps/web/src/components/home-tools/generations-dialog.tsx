@@ -7,9 +7,9 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { MarketingToolHistory } from "../../../marketing/components/marketing/MarketingToolHistory";
-import { accountCopy } from "../../../marketing/data/locales/account";
-import type { MarketingLocale } from "../../../marketing/lib/i18n";
+import { MarketingToolHistory } from "@/site/components/marketing/MarketingToolHistory";
+import { accountCopy } from "@/site/data/locales/account";
+import type { MarketingLocale } from "@/site/lib/i18n";
 
 export function GenerationsDialog({
   locale,

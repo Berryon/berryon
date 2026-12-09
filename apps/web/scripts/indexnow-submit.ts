@@ -12,7 +12,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { SITE_BASE_URL } from "../marketing/lib/routes.ts";
+import { SITE_BASE_URL } from "../src/site/lib/routes.ts";
 
 const site = new URL(SITE_BASE_URL);
 export const INDEXNOW_HOST = site.host;

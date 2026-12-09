@@ -4,7 +4,7 @@ import {
   sendMarketingToolImageBody,
   uploadMarketingToolImage,
 } from "@/lib/marketing-tool-client";
-import { writeStorage } from "../../../marketing/lib/marketing-tools-api";
+import { writeStorage } from "@/site/lib/marketing-tools-api";
 
 function rememberCompactSource(storageKey: string, taskId: string, url: string) {
   writeStorage(`${storageKey}:source`, `${taskId}\n${url}`);

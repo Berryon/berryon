@@ -8,9 +8,9 @@ import { PublicHeader } from "@/components/layout/public-header";
 import { ChangelogStory } from "@/components/public/changelog-story";
 import { getPublicLocale } from "@/lib/public-locale";
 import { createPublicPageMeta } from "@/lib/public-page-meta";
-import { getChangelogContent } from "../../marketing/data/changelog-loader";
-import { ossReleaseEntries } from "../../marketing/data/oss-releases";
-import { localeDateFormat } from "../../marketing/lib/i18n";
+import { getChangelogContent } from "@/site/data/changelog-loader";
+import { ossReleaseEntries } from "@/site/data/oss-releases";
+import { localeDateFormat } from "@/site/lib/i18n";
 
 const canonicalPath = "/releases";
 const GITHUB_RELEASES_URL = "https://github.com/Berryon/berryon/releases";

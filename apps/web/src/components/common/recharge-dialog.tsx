@@ -24,12 +24,12 @@ import { getCurrentUserId, useSession } from "@/lib/auth-client";
 import { getCheckoutReturnPath } from "@/lib/checkout-return";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { useRechargeStore } from "@/stores/use-recharge-store";
 import {
   type FirstCreationDialogAction,
   trackCheckoutEvent,
   trackFirstCreationEvent,
-} from "../../../marketing/lib/marketing-analytics";
+} from "@/site/lib/marketing-analytics";
+import { useRechargeStore } from "@/stores/use-recharge-store";
 
 const FAQ_KEYS = ["paymentMethods", "refund", "expire", "failure", "delivery", "pricing"] as const;
 

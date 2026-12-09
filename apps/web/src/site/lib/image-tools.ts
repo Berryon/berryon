@@ -134,7 +134,7 @@ export function calculateSlices(input: SliceInput) {
 
 export async function loadImageFile(file: File): Promise<LoadedImageFile> {
   const objectUrl = URL.createObjectURL(file);
-  const image = new Image(); // local blob URL from user upload
+  const image = new Image(); // cdn-image-ok: local blob URL from user upload
 
   try {
     await new Promise<void>((resolve, reject) => {

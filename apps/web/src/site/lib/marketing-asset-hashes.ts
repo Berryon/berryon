@@ -1,4 +1,4 @@
-import manifest from "../../../../packages/shared/src/config/public-media-assets.json" with {
+import manifest from "../../../../../packages/shared/src/config/public-media-assets.json" with {
   type: "json",
 };
 

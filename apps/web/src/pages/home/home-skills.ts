@@ -1,5 +1,5 @@
 import { isAgentEffectSkillId } from "@repo/shared";
-import { styleCollection } from "../../../marketing/data/style-cards";
+import { styleCollection } from "@/site/data/style-cards";
 
 const gameCameraHomeSkill = {
   id: "game-camera",

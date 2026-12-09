@@ -3,7 +3,7 @@ import { acknowledgeFirstPurchase } from "@/lib/first-purchase-policy";
 import type {
   FirstCreationAnalyticsContext,
   FirstCreationDialogAction,
-} from "../../marketing/lib/marketing-analytics";
+} from "@/site/lib/marketing-analytics";
 
 interface RechargeState {
   isOpen: boolean;

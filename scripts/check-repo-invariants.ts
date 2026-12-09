@@ -42,6 +42,7 @@ const LEGACY_TIMESTAMP_EXEMPTIONS = new Map<string, Set<string>>([
 
 const ALLOWED_MARKETING_TOKEN_PREFIXES = [
   "apps/web/marketing/",
+  "apps/web/src/site/",
   "apps/web/src/pages/public/",
   "apps/web/src/components/public/",
 ];
@@ -57,14 +58,14 @@ const ALLOWED_MARKETING_TOKEN_FILES = new Set([
 ]);
 
 const LEGACY_MIDCENTURY_TRANSLATION_ALLOWLIST = new Set([
-  "apps/web/marketing/data/locales/tools.zh-CN.ts",
-  "apps/web/marketing/data/tool-page-cyanotype-sections.ts",
-  "apps/web/marketing/data/tool-page-etching-sections.ts",
-  "apps/web/marketing/data/tool-page-linocut-sections.ts",
-  "apps/web/marketing/data/tool-page-silkscreen-sections.ts",
-  "apps/web/marketing/data/tool-page-standard-sections.ts",
-  "apps/web/marketing/data/tool-page-stipple-sections.ts",
-  "apps/web/marketing/data/tool-page-woodcut-sections.ts",
+  "apps/web/src/site/data/locales/tools.zh-CN.ts",
+  "apps/web/src/site/data/tool-page-cyanotype-sections.ts",
+  "apps/web/src/site/data/tool-page-etching-sections.ts",
+  "apps/web/src/site/data/tool-page-linocut-sections.ts",
+  "apps/web/src/site/data/tool-page-silkscreen-sections.ts",
+  "apps/web/src/site/data/tool-page-standard-sections.ts",
+  "apps/web/src/site/data/tool-page-stipple-sections.ts",
+  "apps/web/src/site/data/tool-page-woodcut-sections.ts",
 ]);
 
 function walkFiles(root: string, dir: string, predicate: (relPath: string) => boolean): string[] {
@@ -494,6 +495,11 @@ export function checkPublicMainLandmarks(root: string): InvariantViolation[] {
       "apps/web/marketing",
       (rel) => rel.endsWith(".tsx") && !rel.includes(".test."),
     ),
+    ...walkFiles(
+      root,
+      "apps/web/src/site",
+      (rel) => rel.endsWith(".tsx") && !rel.includes(".test."),
+    ),
   ];
   for (const file of files) {
     if (file.endsWith("PublicHeader.tsx")) continue;
@@ -556,14 +562,16 @@ export function checkPromptCraftAndDocRefs(root: string): InvariantViolation[] {
     }
   }
 
-  const marketingDataFiles = walkFiles(
-    root,
-    "apps/web/marketing/data",
-    (rel) =>
-      /\.(?:ts|tsx)$/.test(rel) &&
-      !rel.includes(".test.") &&
-      rel !== "apps/web/marketing/data/archive-prompts.generated.ts" &&
-      !LEGACY_MIDCENTURY_TRANSLATION_ALLOWLIST.has(rel),
+  const marketingDataFiles = ["apps/web/marketing/data", "apps/web/src/site/data"].flatMap((dir) =>
+    walkFiles(
+      root,
+      dir,
+      (rel) =>
+        /\.(?:ts|tsx)$/.test(rel) &&
+        !rel.includes(".test.") &&
+        rel !== "apps/web/src/site/data/archive-prompts.generated.ts" &&
+        !LEGACY_MIDCENTURY_TRANSLATION_ALLOWLIST.has(rel),
+    ),
   );
   for (const file of marketingDataFiles) {
     const content = readRel(root, file);
@@ -804,7 +812,8 @@ export function addedFilesSinceBase(root: string): string[] {
     const base = ciBase || git(["merge-base", "origin/main", "HEAD"]).trim();
     if (!base || /^0+$/.test(base)) return [];
     const range = ciBase ? [base, "HEAD"] : ["--cached", base];
-    const added = git(["diff", "--name-only", "--no-renames", "--diff-filter=A", "-z", ...range]);
+    // A moved file is not new source, so detect renames instead of listing them as additions.
+    const added = git(["diff", "--name-only", "--find-renames", "--diff-filter=A", "-z", ...range]);
     return added.split("\0").filter(Boolean);
   } catch {
     // No comparison base (shallow clone without origin/main): nothing is known to be new.

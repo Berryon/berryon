@@ -47,8 +47,8 @@
       "!**/.cindy-worktrees",
       "!**/apps/web/public/animations",
       "!**/public/animations",
-      "!**/marketing/data/archive-prompts.generated.ts",
-      "!**/apps/web/marketing/data/archive-prompts.generated.ts",
+      "!**/site/data/archive-prompts.generated.ts",
+      "!**/apps/web/src/site/data/archive-prompts.generated.ts",
       "!**/worker-configuration.d.ts"
     ]
   },

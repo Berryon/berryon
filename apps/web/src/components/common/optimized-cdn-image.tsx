@@ -4,7 +4,7 @@ import {
   CDN_IMAGE_TRANSFORM_PRESETS,
   type CdnImageTransformPresetName,
 } from "@/lib/cdn-transform";
-import { marketingAssetUrl } from "../../../marketing/lib/marketing-assets";
+import { marketingAssetUrl } from "@/site/lib/marketing-assets";
 import { CdnImage, type CdnImageProps } from "./cdn-image";
 
 type OptimizedCdnImageProps = CdnImageProps & {

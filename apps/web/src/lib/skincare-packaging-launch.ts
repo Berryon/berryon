@@ -1,5 +1,5 @@
-import { skincarePackagingCase } from "../../marketing/data/locales/skincare-packaging-design";
-import { marketingAssetUrl } from "../../marketing/lib/marketing-assets";
+import { skincarePackagingCase } from "@/site/data/locales/skincare-packaging-design";
+import { marketingAssetUrl } from "@/site/lib/marketing-assets";
 import { createDefaultGenerationParams, createPendingGenerationDraft } from "./generation-params";
 
 export function createSkincarePackagingTrialDraft() {

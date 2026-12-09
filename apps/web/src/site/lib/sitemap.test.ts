@@ -10,12 +10,12 @@ test("sitemap keeps canonical pages but excludes English-only locale copies and 
   try {
     mkdirSync(path.join(directory, "scripts"));
     const script = path.join(directory, "scripts/generate-sitemap.mjs");
-    copyFileSync(new URL("../../scripts/generate-sitemap.mjs", import.meta.url), script);
-    mkdirSync(path.join(directory, "marketing/lib"), { recursive: true });
+    copyFileSync(new URL("../../../scripts/generate-sitemap.mjs", import.meta.url), script);
+    mkdirSync(path.join(directory, "src/site/lib"), { recursive: true });
     for (const file of ["routes.ts", "sitemap-xml.ts"]) {
       copyFileSync(
         new URL(`./${file}`, import.meta.url),
-        path.join(directory, "marketing/lib", file),
+        path.join(directory, "src/site/lib", file),
       );
     }
     const output = path.join(directory, "build/client");
@@ -74,7 +74,7 @@ test("sitemap keeps canonical pages but excludes English-only locale copies and 
     const sitemap = readFileSync(path.join(output, "sitemap-0.xml"), "utf8");
     const sitemapIndex = readFileSync(path.join(output, "sitemap-index.xml"), "utf8");
     assert.match(sitemapIndex, /<loc>https:\/\/berryon\.ai\/sitemap-0\.xml<\/loc>/);
-    const robots = readFileSync(new URL("../../public/robots.txt", import.meta.url), "utf8");
+    const robots = readFileSync(new URL("../../../public/robots.txt", import.meta.url), "utf8");
     assert.match(robots, /Sitemap: https:\/\/berryon\.ai\/sitemap-index\.xml/);
     assert.deepEqual(
       [...sitemap.matchAll(/<url><loc>(.*?)<\/loc>/g)].map((match) => match[1]),

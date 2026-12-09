@@ -1,4 +1,4 @@
-import { marketingAssetUrl } from "../../marketing/lib/marketing-assets";
+import { marketingAssetUrl } from "@/site/lib/marketing-assets";
 
 // Imperative counterpart to <CdnImage>. Use when loading an image outside React
 // (measuring dimensions, drawing to canvas, etc.) and the src may be a CDN URL.

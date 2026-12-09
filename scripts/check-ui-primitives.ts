@@ -20,6 +20,7 @@ const GUARD_TEST = "scripts/check-ui-primitives.test.ts";
 const PRIMITIVE = "apps/web/src/components/ui/select.tsx";
 const SURFACE_DIRS = [
   "apps/web/marketing/components",
+  "apps/web/src/site/components",
   "apps/web/src/components/public",
   "apps/web/src/pages/public",
 ];

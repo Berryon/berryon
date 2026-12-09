@@ -1,5 +1,5 @@
 import type { GenerationTaskSummary } from "@repo/shared";
-import { trackAnalyticsEvent } from "../../marketing/lib/marketing-analytics";
+import { trackAnalyticsEvent } from "@/site/lib/marketing-analytics";
 
 /**
  * Product events for the app. `GoogleAnalytics` already reports page views;

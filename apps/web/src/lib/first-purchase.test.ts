@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { transformSync } from "esbuild";
-import type { FirstCreationAnalyticsContext } from "../../marketing/lib/marketing-analytics";
+import type { FirstCreationAnalyticsContext } from "@/site/lib/marketing-analytics";
 import { useRechargeStore } from "../stores/use-recharge-store";
 import { hasAcknowledgedFirstPurchase, shouldPromptFirstPurchase } from "./first-purchase-policy";
 

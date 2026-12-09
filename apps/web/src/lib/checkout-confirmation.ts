@@ -1,4 +1,4 @@
-import { trackCheckoutEvent } from "../../marketing/lib/marketing-analytics";
+import { trackCheckoutEvent } from "@/site/lib/marketing-analytics";
 
 export type ConfirmedCheckout = {
   confirmed: true;
