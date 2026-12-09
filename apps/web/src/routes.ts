@@ -7,13 +7,10 @@ for (const entry of publicRouteEntries) {
   const entryPath = entry.path || "/";
   publicRoutes.push(route(entryPath, entry.module, { id: `public-${entry.id}` }));
 
-  const entryLocales: readonly string[] =
-    entry.locales ?? LOCALIZED_PUBLIC_LOCALES;
+  const entryLocales: readonly string[] = entry.locales ?? LOCALIZED_PUBLIC_LOCALES;
   for (const locale of entryLocales) {
     const localizedPath = entry.path ? `${locale}/${entry.path}` : locale;
-    publicRoutes.push(
-      route(localizedPath, entry.module, { id: `public-${locale}-${entry.id}` }),
-    );
+    publicRoutes.push(route(localizedPath, entry.module, { id: `public-${locale}-${entry.id}` }));
   }
 }
 

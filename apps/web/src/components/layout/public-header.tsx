@@ -19,20 +19,20 @@ import {
   getPublicRouteLocales,
 } from "@/lib/public-locale";
 import { ROUTES } from "@/lib/routes";
-import { MarketingLanguageSelect } from "../../../marketing/components/marketing/MarketingLanguageSelect";
-import { commonCopy } from "../../../marketing/data/locales/common";
+import { MarketingLanguageSelect } from "@/site/components/marketing/MarketingLanguageSelect";
+import { commonCopy } from "@/site/data/locales/common";
 import {
   getMainNavigation,
   type MainNavigationItem as NavigationItem,
-} from "../../../marketing/data/navigation";
+} from "@/site/data/navigation";
 import {
   getLocalizedPath,
   localeLabels,
   type MarketingLocale,
   resolveLocaleFromLanguageTags,
   stripLocaleFromPath,
-} from "../../../marketing/lib/i18n";
-import { siteUrl } from "../../../marketing/lib/routes";
+} from "@/site/lib/i18n";
+import { siteUrl } from "@/site/lib/routes";
 import { ReleaseLaunchBar } from "./release-launch-bar";
 
 const IS_SELF_HOST = import.meta.env?.VITE_SELF_HOST_MODE === "true";

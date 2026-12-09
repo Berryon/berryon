@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { lazy, type ReactNode, Suspense, useEffect } from "react";
 import { type Location, Navigate, Route, Routes, useLocation } from "react-router";
-import { siteUrl } from "../marketing/lib/routes";
+import { siteUrl } from "@/site/lib/routes";
 import { CheckoutReturnHandler } from "./components/common/checkout-return-handler";
 import { DialogsProvider } from "./components/common/dialogs";
 import { PaymentDialogLoading } from "./components/common/payment-dialog-loading";

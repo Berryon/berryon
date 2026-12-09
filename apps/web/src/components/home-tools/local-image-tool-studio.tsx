@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import {
   BROWSER_IMAGE_FORMAT_LABELS,
   type BrowserImageFormat,
-} from "../../../marketing/data/browser-image-tools";
+} from "@/site/data/browser-image-tools";
 import {
   type BrowserImageInput,
   type BrowserImageOutput,
@@ -28,9 +28,9 @@ import {
   resizeImage,
   revokeBrowserImageInput,
   revokeBrowserImageOutput,
-} from "../../../marketing/lib/browser-image-tools";
-import { downloadBlob, formatImageToolBytes } from "../../../marketing/lib/image-tools";
-import { marketingAssetUrl } from "../../../marketing/lib/marketing-assets";
+} from "@/site/lib/browser-image-tools";
+import { downloadBlob, formatImageToolBytes } from "@/site/lib/image-tools";
+import { marketingAssetUrl } from "@/site/lib/marketing-assets";
 import { getHomeToolBySlug, type LocalBrowserToolSlug } from "./home-tool-catalog";
 
 const FORMAT_OPTIONS: readonly BrowserImageFormat[] = ["image/webp", "image/jpeg", "image/png"];

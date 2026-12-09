@@ -3,7 +3,7 @@ import {
   LOCALE_PREFERENCE_COOKIE_NAME,
   LOCALE_PREFERENCE_STORAGE_KEY,
   type MarketingLocale,
-} from "../../marketing/lib/i18n";
+} from "@/site/lib/i18n";
 import { LANGUAGE_STORAGE_KEY } from "../i18n/config";
 
 export function readLocalePreference(): MarketingLocale | undefined {

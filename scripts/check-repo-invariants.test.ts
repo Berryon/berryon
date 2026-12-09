@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import {
+  addedFilesSinceBase,
   checkAllRepoInvariants,
   checkCanvasPersistentChromeRoles,
   checkDrizzleJournalParity,
@@ -252,6 +254,35 @@ test("checkNewSourcesHaveFocusedTests requires a same-stem spec for new logic fi
   );
   assert.match(violations[0]?.message ?? "", /nudity\.test\.ts/);
   assert.deepEqual(checkNewSourcesHaveFocusedTests(root, []), []);
+});
+
+test("addedFilesSinceBase lists new files but not moved ones", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "invariants-added-"));
+  // CI sets CI_BASE_SHA to a commit this scratch repository does not have.
+  const ciBase = process.env.CI_BASE_SHA;
+  delete process.env.CI_BASE_SHA;
+  t.after(() => {
+    if (ciBase !== undefined) process.env.CI_BASE_SHA = ciBase;
+    rmSync(root, { recursive: true, force: true });
+  });
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  git("init", "-q", "-b", "main");
+  git("config", "user.email", "test@example.com");
+  git("config", "user.name", "Test");
+  writeFixture(
+    root,
+    "apps/web/marketing/lib/routes.ts",
+    "export const a = 1;\nexport const b = 2;\n",
+  );
+  git("add", ".");
+  git("commit", "-q", "-m", "base");
+  git("update-ref", "refs/remotes/origin/main", "HEAD");
+  mkdirSync(join(root, "apps/web/src/site/lib"), { recursive: true });
+  git("mv", "apps/web/marketing/lib/routes.ts", "apps/web/src/site/lib/routes.ts");
+  writeFixture(root, "apps/web/src/lib/new-logic.ts", "export const c = 3;\n");
+  git("add", ".");
+  assert.deepEqual(addedFilesSinceBase(root), ["apps/web/src/lib/new-logic.ts"]);
 });
 
 test("checkPrimaryForegroundContrast flags text-white paired directly with bg-primary", (t) => {

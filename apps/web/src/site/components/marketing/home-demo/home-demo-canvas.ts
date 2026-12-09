@@ -8,6 +8,7 @@ import {
 import { createDecomposePlaceholder } from "@/lib/decompose-canvas-task";
 import { createDecomposedLayerShape } from "@/lib/decompose-client";
 import { createPlaceholderShape } from "@/lib/image-assets/placeholder";
+import { sanitizeMeta } from "@/lib/image-assets/sanitize";
 import {
   updatePlaceholderWithImage,
   updatePlaceholderWithVideo,
@@ -79,7 +80,7 @@ function addUploadedImage(editor: Editor, copy: HomeDemoCopy) {
     x: 0,
     y: 0,
     props: { assetId, w: LAYOUT.tile, h: LAYOUT.tile },
-    meta: { source: "uploaded", name: copy.productFile },
+    meta: sanitizeMeta({ source: "uploaded", name: copy.productFile }),
   });
 }
 
@@ -260,7 +261,7 @@ function buildBeats(): Beat[] {
         parentId: pageId,
         x: pos.x,
         y: pos.y,
-        meta: { name: copy.sceneName, decompositionSourceId: SHAPE.scene },
+        meta: sanitizeMeta({ name: copy.sceneName, decompositionSourceId: SHAPE.scene }),
       });
       editor.reparentShapes(ids, id(SHAPE.layerGroup));
       editor.select(id(SHAPE.layerGroup));

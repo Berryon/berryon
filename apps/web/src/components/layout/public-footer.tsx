@@ -1,10 +1,10 @@
 import { Link, useLocation } from "react-router";
 import type { AppLanguage } from "@/i18n/config";
 import { getLocalizedPublicPath, getPublicLocale } from "@/lib/public-locale";
-import { commonCopy } from "../../../marketing/data/locales/common";
-import { getFooterNavigation } from "../../../marketing/data/navigation";
-import { getLocalizedPath, type MarketingLocale } from "../../../marketing/lib/i18n";
-import { siteUrl } from "../../../marketing/lib/routes";
+import { commonCopy } from "@/site/data/locales/common";
+import { getFooterNavigation } from "@/site/data/navigation";
+import { getLocalizedPath, type MarketingLocale } from "@/site/lib/i18n";
+import { siteUrl } from "@/site/lib/routes";
 
 const IS_SELF_HOST = import.meta.env?.VITE_SELF_HOST_MODE === "true";
 const GITHUB_REPO_URL = "https://github.com/Berryon/berryon";

@@ -1,4 +1,4 @@
-import type { MarketingLocale } from "../../marketing/lib/i18n";
+import type { MarketingLocale } from "@/site/lib/i18n";
 
 export const OPEN_RELEASE_CAMPAIGN_EVENT = "berryon:open-release-campaign";
 

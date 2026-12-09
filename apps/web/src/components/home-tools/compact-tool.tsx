@@ -19,16 +19,16 @@ import {
 } from "@/lib/download-utils";
 import { queryClient } from "@/lib/query-client";
 import { cn } from "@/lib/utils";
-import type { ReferenceImageState } from "../../../marketing/components/marketing/marketing-tool-reference-image";
-import { accountCopy } from "../../../marketing/data/locales/account";
-import { componentCopy } from "../../../marketing/data/locales/components";
-import type { MarketingLocale } from "../../../marketing/lib/i18n";
-import { marketingAssetUrl } from "../../../marketing/lib/marketing-assets";
+import type { ReferenceImageState } from "@/site/components/marketing/marketing-tool-reference-image";
+import { accountCopy } from "@/site/data/locales/account";
+import { componentCopy } from "@/site/data/locales/components";
+import type { MarketingLocale } from "@/site/lib/i18n";
+import { marketingAssetUrl } from "@/site/lib/marketing-assets";
 import {
   getPrimaryImageResult,
   type MarketingToolTaskSummary,
   readStorage,
-} from "../../../marketing/lib/marketing-tools-api";
+} from "@/site/lib/marketing-tools-api";
 import { getHomeToolBySlug, type HomeToolExampleItem } from "./home-tool-catalog";
 import { type CompareBackdrop, ToolCompareStage } from "./tool-compare-stage";
 

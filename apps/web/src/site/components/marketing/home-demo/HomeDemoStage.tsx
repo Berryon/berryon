@@ -88,7 +88,7 @@ async function preloadDemoMedia() {
   ]);
   await Promise.all(
     urls.map((src) => {
-      const image = new Image();
+      const image = new Image(); // cdn-image-ok: warms the CDN URLs CdnImage requests next
       image.crossOrigin = "anonymous";
       image.src = src;
       return image.decode().catch(() => undefined);

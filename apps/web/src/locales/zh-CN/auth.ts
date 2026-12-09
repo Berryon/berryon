@@ -1,4 +1,4 @@
-import { marketingAuthCopy } from "../../../marketing/data/locales/components.auth";
+import { marketingAuthCopy } from "@/site/data/locales/components.auth";
 
 const copy = marketingAuthCopy["zh-CN"];
 

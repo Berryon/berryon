@@ -1,4 +1,4 @@
-import type { BrowserImageToolId } from "../../../marketing/data/browser-image-tools";
+import type { BrowserImageToolId } from "@/site/data/browser-image-tools";
 
 export type HomeToolSlug =
   | "ai-background-remover"

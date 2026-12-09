@@ -18,7 +18,7 @@ import {
 } from "@/hooks/use-brand-brief";
 import { applyBrandKitExtraction } from "@/lib/brand-brief";
 import { getBrandKitRoute, getCanvasRoute, ROUTES } from "@/lib/routes";
-import { SITE_BASE_URL } from "../../../marketing/lib/routes";
+import { SITE_BASE_URL } from "@/site/lib/routes";
 import {
   BRAND_KIT_EXAMPLE_ID,
   createBrandKitEditorBrief,

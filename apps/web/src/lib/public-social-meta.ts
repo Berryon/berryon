@@ -1,7 +1,7 @@
 import type { MetaDescriptor } from "react-router";
-import { commonCopy } from "../../marketing/data/locales/common";
-import type { MarketingLocale } from "../../marketing/lib/i18n";
-import { siteUrl } from "../../marketing/lib/routes";
+import { commonCopy } from "@/site/data/locales/common";
+import type { MarketingLocale } from "@/site/lib/i18n";
+import { siteUrl } from "@/site/lib/routes";
 
 export function getDefaultSocialImageMeta(locale: MarketingLocale = "en"): MetaDescriptor[] {
   const image = siteUrl(`/assets/og/canvas-agent-v3-${locale}.png`);

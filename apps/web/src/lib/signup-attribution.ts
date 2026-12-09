@@ -5,7 +5,7 @@ import {
   type SignupFirstTouch,
   signupFirstTouchSchema,
 } from "@repo/shared";
-import { stripLocaleFromPath } from "../../marketing/lib/i18n";
+import { stripLocaleFromPath } from "@/site/lib/i18n";
 
 const STORAGE_KEY = "berryon:signup-first-touch";
 const MAX_AGE_MS = SIGNUP_ATTRIBUTION_MAX_AGE_SECONDS * 1000;

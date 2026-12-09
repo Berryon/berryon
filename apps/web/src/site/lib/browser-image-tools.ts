@@ -371,7 +371,7 @@ export async function createSpriteSheet(
 
 function loadBrowserImageFile(file: File): Promise<BrowserImageInput> {
   const objectUrl = URL.createObjectURL(file);
-  const image = new Image();
+  const image = new Image(); // cdn-image-ok: local blob URL from user upload
 
   return new Promise((resolve, reject) => {
     image.onload = () => {

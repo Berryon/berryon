@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, globSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { marketingAssets } from "../apps/web/marketing/lib/marketing-assets";
+import { marketingAssets } from "../apps/web/src/site/lib/marketing-assets";
 
 export function checkMarketingAssets(root: string): void {
   const client = path.join(root, "apps/web/build/client");

@@ -30,7 +30,7 @@ import { authClient, useSession } from "@/lib/auth-client";
 import { getFeatureGuideUrl } from "@/lib/feature-guide";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { siteUrl } from "../../../marketing/lib/routes";
+import { siteUrl } from "@/site/lib/routes";
 import { SidebarRecents } from "./sidebar-recents";
 
 const MARKETING_CHANGELOG_URL = siteUrl("/changelog");

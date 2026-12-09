@@ -10,7 +10,7 @@ import {
   useMatches,
 } from "react-router";
 import { Toaster } from "sonner";
-import { siteUrl } from "../marketing/lib/routes";
+import { siteUrl } from "@/site/lib/routes";
 import interFontUrl from "./assets/fonts/inter-variable.woff2?url";
 import { AccountSignUpAnalytics } from "./components/analytics/account-signup-analytics";
 import { GoogleAnalytics } from "./components/analytics/google-analytics";
@@ -20,7 +20,7 @@ import { PaymentDialogLoading } from "./components/common/payment-dialog-loading
 import { LoadingScreen } from "./components/loading-screen";
 import "./index.css";
 import "./marketing.css";
-import { productListingMeta } from "../marketing/data/locales/listing-meta";
+import { productListingMeta } from "@/site/data/locales/listing-meta";
 import { i18n, i18nReady } from "./i18n";
 import { normalizeLanguage } from "./i18n/language";
 import { getCheckoutReturnState } from "./lib/checkout-return";

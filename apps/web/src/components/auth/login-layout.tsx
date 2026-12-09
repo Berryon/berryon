@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { normalizeLanguage } from "@/i18n/language";
-import { getLocalizedPath } from "../../../marketing/lib/i18n";
+import { getLocalizedPath } from "@/site/lib/i18n";
 import { Logo } from "../common/logo";
 
 import { LoginShowcase } from "./login-showcase";

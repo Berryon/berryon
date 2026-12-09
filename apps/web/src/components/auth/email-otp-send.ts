@@ -1,6 +1,6 @@
 import { env } from "@/env";
 import { authClient } from "@/lib/auth-client";
-import { trackAnalyticsEvent } from "../../../marketing/lib/marketing-analytics";
+import { trackAnalyticsEvent } from "@/site/lib/marketing-analytics";
 import type { TurnstileWidgetHandle } from "./turnstile-widget";
 
 type Entry = "login" | "marketing_modal";

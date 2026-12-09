@@ -1,5 +1,5 @@
 import { forwardRef, type ImgHTMLAttributes } from "react";
-import { marketingAssetSrcSet, marketingAssetUrl } from "../../../marketing/lib/marketing-assets";
+import { marketingAssetSrcSet, marketingAssetUrl } from "@/site/lib/marketing-assets";
 
 export type CdnImageProps = Omit<ImgHTMLAttributes<HTMLImageElement>, "crossOrigin">;
 

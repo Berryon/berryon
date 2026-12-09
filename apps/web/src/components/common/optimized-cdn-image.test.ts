@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { marketingAssets, marketingAssetUrl } from "../../../marketing/lib/marketing-assets";
+import { marketingAssets, marketingAssetUrl } from "@/site/lib/marketing-assets";
 import { CdnImage } from "./cdn-image";
 import { OptimizedCdnImage } from "./optimized-cdn-image";
 
