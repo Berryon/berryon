@@ -38,6 +38,7 @@ import {
   isKlingLongImageModel,
 } from "./kling-long-image-references";
 import { assertMediaResourceAccess } from "./media-resource-access";
+import { evaluateTaskReferenceImages } from "./reference-image-preparation";
 import { recordSecurityEvent } from "./security-audit";
 
 export { cancelGenerationTasks } from "./generation-task-cancellation";
@@ -291,6 +292,9 @@ async function submitGenerationTaskInternal(
   ) {
     await assertKlingLongImageReferenceFiles(input.request.referenceImages ?? []);
   }
+  const preparedInputUrls = await evaluateTaskReferenceImages(input);
+  const effectiveMetadata =
+    preparedInputUrls.length > 0 ? { ...input.metadata, preparedInputUrls } : input.metadata;
   const microUsdToReserve = await getMicroUsdToReserve(input);
   const initialMediaInputs = getWorkflowMediaInputs(input);
   const capabilityProvider =
@@ -322,7 +326,8 @@ async function submitGenerationTaskInternal(
     return routed;
   });
 
-  const preparedInput = input;
+  const preparedInput =
+    effectiveMetadata === input.metadata ? input : { ...input, metadata: effectiveMetadata };
 
   if (
     preparedInput.type === "image_generate" &&
@@ -378,7 +383,9 @@ async function submitGenerationTaskInternal(
     executionEngine === "cloudflare_workflow" && migratedProvider
       ? migratedProvider
       : routedProvider.provider;
-  const baseRequestPayload = buildRequestPayload(preparedInput);
+  const baseRequestPayload = buildRequestPayload(preparedInput, {
+    needsInputPreparation: preparedInputUrls.length > 0,
+  });
   let executionSpec: GenerationExecutionSpec | null = null;
   if (executionEngine === "cloudflare_workflow") {
     try {

@@ -18,6 +18,7 @@ import type {
   InpaintImage,
   RemoveBackgroundTaskPayload,
   TaggedImageTaskPayload,
+  TaggedVideoEditPayload,
   TaggedVideoGeneratePayload,
   UpscaleImageTaskPayload,
 } from "@repo/shared";
@@ -198,7 +199,14 @@ export function getDbTaskType(
 /** Build the operation-tagged requestPayload written to DB. */
 export function buildRequestPayload(
   input: SubmitGenerationRequest,
-): TaggedImageTaskPayload | TaggedVideoGeneratePayload | GenerateVideoTaskRequest | EditVideo {
+  options?: { needsInputPreparation?: boolean },
+):
+  | TaggedImageTaskPayload
+  | TaggedVideoGeneratePayload
+  | TaggedVideoEditPayload
+  | GenerateVideoTaskRequest
+  | EditVideo {
+  const needsPrep = options?.needsInputPreparation === true;
   if (input.type === "image_generate") {
     const request = {
       ...input.request,
@@ -209,6 +217,7 @@ export function buildRequestPayload(
     };
     return {
       operation: "generate",
+      ...(needsPrep ? { inputPreparation: "media-v1" as const } : {}),
       ...(input.metadata ? { metadata: input.metadata } : {}),
       payload: request,
     };
@@ -254,10 +263,20 @@ export function buildRequestPayload(
       payload: input.request,
     };
   }
-  if (input.type === "video_generate" && input.metadata) {
+  if (input.type === "video_generate" && (input.metadata || needsPrep)) {
     return {
       operation: "video_generate",
-      metadata: input.metadata,
+      ...(needsPrep ? { inputPreparation: "media-v1" as const } : {}),
+      ...(input.metadata ? { metadata: input.metadata } : {}),
+      payload: input.request,
+    };
+  }
+
+  if (input.type === "video_edit" && (input.metadata || needsPrep)) {
+    return {
+      operation: "video_edit",
+      ...(needsPrep ? { inputPreparation: "media-v1" as const } : {}),
+      ...(input.metadata ? { metadata: input.metadata } : {}),
       payload: input.request,
     };
   }

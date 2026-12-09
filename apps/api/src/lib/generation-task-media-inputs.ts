@@ -1,4 +1,8 @@
-import { type EditVideo, extractImageTaskPayload, extractVideoTaskPayload } from "@repo/shared";
+import {
+  extractImageTaskPayload,
+  extractVideoEditTaskPayload,
+  extractVideoTaskPayload,
+} from "@repo/shared";
 import type { generationTasks } from "../db/schema";
 
 export type TaskMediaInputSource = Pick<
@@ -27,7 +31,7 @@ export function getRetryCapability(task: TaskMediaInputSource): {
     };
   }
   if (task.type === "video_edit") {
-    const request = task.requestPayload as EditVideo;
+    const request = extractVideoEditTaskPayload(task.requestPayload).payload;
     return {
       taskType: "video_edit",
       mediaInputs: [request.videoUrl, ...(request.referenceImages ?? [])],

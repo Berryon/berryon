@@ -127,6 +127,7 @@ export const generationTaskMetadataSchema = z.object({
   agentArtifact: generationTaskAgentArtifactSchema.optional(),
   exactLogo: logoPlacementSchema.extend({ logoUrl: mediaReferenceSchema }).optional(),
   layerizeBilling: generationTaskLayerizeBillingSchema.optional(),
+  preparedInputUrls: z.array(mediaReferenceSchema).min(1).max(32).optional(),
 });
 export type GenerationTaskMetadata = z.infer<typeof generationTaskMetadataSchema>;
 
@@ -164,10 +165,19 @@ export type TaggedDecomposePayload = z.infer<typeof taggedDecomposePayloadSchema
 
 export const taggedVideoGeneratePayloadSchema = z.object({
   operation: z.literal("video_generate"),
+  inputPreparation: z.literal("media-v1").optional(),
   metadata: generationTaskMetadataSchema.optional(),
   payload: generationVideoTaskPayloadSchema,
 });
 export type TaggedVideoGeneratePayload = z.infer<typeof taggedVideoGeneratePayloadSchema>;
+
+export const taggedVideoEditPayloadSchema = z.object({
+  operation: z.literal("video_edit"),
+  inputPreparation: z.literal("media-v1").optional(),
+  metadata: generationTaskMetadataSchema.optional(),
+  payload: editVideoSchema,
+});
+export type TaggedVideoEditPayload = z.infer<typeof taggedVideoEditPayloadSchema>;
 
 export const taggedExpandPayloadSchema = z.object({
   operation: z.literal("expand"),
@@ -199,6 +209,7 @@ export type TaggedImageTaskPayload = z.infer<typeof taggedImageTaskPayloadSchema
 export const generationTaskRequestPayloadSchema = z.union([
   taggedImageTaskPayloadSchema,
   taggedVideoGeneratePayloadSchema,
+  taggedVideoEditPayloadSchema,
   editVideoSchema,
   generationImageTaskPayloadSchema,
   generationVideoTaskPayloadSchema,
@@ -287,8 +298,10 @@ export function extractVideoTaskPayload(raw: unknown): TaggedVideoGeneratePayloa
     if (!isPlainObject(payload)) {
       throw new Error("video generation task payload.payload missing");
     }
+    const inputPreparation = raw.inputPreparation === "media-v1" ? "media-v1" : undefined;
     return {
       operation: "video_generate",
+      ...(inputPreparation ? { inputPreparation } : {}),
       metadata: isPlainObject(raw.metadata)
         ? (raw.metadata as TaggedVideoGeneratePayload["metadata"])
         : undefined,
@@ -299,6 +312,33 @@ export function extractVideoTaskPayload(raw: unknown): TaggedVideoGeneratePayloa
   return {
     operation: "video_generate",
     payload: raw as TaggedVideoGeneratePayload["payload"],
+  };
+}
+
+export function extractVideoEditTaskPayload(raw: unknown): TaggedVideoEditPayload {
+  if (!isPlainObject(raw)) {
+    throw new Error("video edit task payload is not an object");
+  }
+
+  if (raw.operation === "video_edit") {
+    const payload = raw.payload;
+    if (!isPlainObject(payload)) {
+      throw new Error("video edit task payload.payload missing");
+    }
+    const inputPreparation = raw.inputPreparation === "media-v1" ? "media-v1" : undefined;
+    return {
+      operation: "video_edit",
+      ...(inputPreparation ? { inputPreparation } : {}),
+      metadata: isPlainObject(raw.metadata)
+        ? (raw.metadata as TaggedVideoEditPayload["metadata"])
+        : undefined,
+      payload: payload as TaggedVideoEditPayload["payload"],
+    };
+  }
+
+  return {
+    operation: "video_edit",
+    payload: raw as TaggedVideoEditPayload["payload"],
   };
 }
 
