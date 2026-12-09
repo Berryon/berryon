@@ -31,7 +31,7 @@ export const publicMessages = {
     hero: {
       title: "生成多少，付多少。",
       description:
-        "主流模型的价格只有同类 AI 设计平台的几分之一。最低充值 {{min}}，不收充值手续费，不用订阅，余额永不过期。",
+        "主流图片模型的价格只有同类 AI 设计平台的几分之一。最低充值 {{min}}，不收充值手续费，不用订阅，余额永不过期。",
     },
     trust: {
       signupBalance: "注册赠送 {{amount}}",

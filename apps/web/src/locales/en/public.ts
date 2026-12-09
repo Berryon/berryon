@@ -32,7 +32,7 @@ export const publicMessages = {
     hero: {
       title: "Pay for what you generate.",
       description:
-        "Most popular models cost a fraction of what other AI design tools charge. Add balance from {{min}} with no top-up fee, no subscription, and a balance that never expires.",
+        "Popular image models cost a fraction of what other AI design tools charge. Add balance from {{min}} with no top-up fee, no subscription, and a balance that never expires.",
     },
     trust: {
       signupBalance: "{{amount}} free on signup",
