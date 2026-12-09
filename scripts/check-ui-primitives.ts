@@ -1,90 +1,113 @@
 /**
  * Repo-level guard for the shared UI primitives contract.
  *
- * `apps/web/src/components/ui/public-select-usage.test.ts` covers the same rules inside the web
- * test suite, but a stale worktree commit can delete that test together with the primitives. This
- * check runs from `scripts/ci-check.mjs` for every Web change and from `pnpm quality`, so the
- * component contract and the guard test itself have two independent failure signals.
+ * Covers both marketing/component directories and open-source top-level public route modules
+ * (`oss-home.tsx`, `oss-releases.tsx`, `pricing.tsx`, `compare-pricing.tsx`, `enterprise.tsx`)
+ * as well as `apps/web/src/pages/public` when present. Runs from `scripts/ci.mjs` for every
+ * Web change and from `pnpm quality`.
  *
  * Rules:
- * - `MarketingSelect` and its guard test must exist.
+ * - `MarketingSelect` and `scripts/check-ui-primitives.test.ts` must exist.
  * - Public/marketing surfaces must not use a raw `<select>`.
- * - The shared `SelectTrigger` must keep the 16px caret inset and a non-shrinking icon.
+ * - The shared `SelectTrigger` must keep the 16px caret inset (`pl-3 pr-4`) and `shrink-0`.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const repoRoot = resolve(import.meta.dirname, "..");
-const sharedSelect = "apps/web/src/components/ui/marketing-select.tsx";
-const guardTest = "apps/web/src/components/ui/public-select-usage.test.ts";
-const primitive = "apps/web/src/components/ui/select.tsx";
-const surfaces = [
+const SHARED_SELECT = "apps/web/src/components/ui/marketing-select.tsx";
+const GUARD_TEST = "scripts/check-ui-primitives.test.ts";
+const PRIMITIVE = "apps/web/src/components/ui/select.tsx";
+const SURFACE_DIRS = [
   "apps/web/marketing/components",
   "apps/web/src/components/public",
   "apps/web/src/pages/public",
 ];
+const PUBLIC_PAGE_FILES = [
+  "apps/web/src/pages/oss-home.tsx",
+  "apps/web/src/pages/oss-releases.tsx",
+  "apps/web/src/pages/pricing.tsx",
+  "apps/web/src/pages/compare-pricing.tsx",
+  "apps/web/src/pages/enterprise.tsx",
+];
 
-const errors: string[] = [];
-
-function requireFile(path: string): string | null {
-  const full = join(repoRoot, path);
-  if (!existsSync(full)) {
-    errors.push(`missing required file: ${path}`);
-    return null;
-  }
-  return readFileSync(full, "utf8");
-}
-
-function collectTsx(directory: string): string[] {
-  const full = join(repoRoot, directory);
+function collectTsx(root: string, directory: string): string[] {
+  const full = join(root, directory);
   if (!existsSync(full)) return [];
   const files: string[] = [];
   for (const entry of readdirSync(full, { withFileTypes: true })) {
     const child = join(full, entry.name);
-    if (entry.isDirectory()) files.push(...collectTsx(relative(repoRoot, child)));
+    if (entry.isDirectory()) files.push(...collectTsx(root, relative(root, child)));
     else if (entry.isFile() && entry.name.endsWith(".tsx") && !entry.name.includes(".test."))
       files.push(child);
   }
   return files;
 }
 
-const marketingSelect = requireFile(sharedSelect);
-if (marketingSelect) {
-  for (const token of ["h-11", "rounded-xl", "px-4"]) {
-    if (!marketingSelect.includes(token)) {
-      errors.push(`${sharedSelect} must keep ${token} in the public trigger token set`);
+export function checkUiPrimitives(root: string): string[] {
+  const errors: string[] = [];
+  const requireFile = (relPath: string): string | null => {
+    const full = join(root, relPath);
+    if (!existsSync(full)) {
+      errors.push(`missing required file: ${relPath}`);
+      return null;
+    }
+    return readFileSync(full, "utf8");
+  };
+
+  const marketingSelect = requireFile(SHARED_SELECT);
+  if (marketingSelect) {
+    for (const token of ["h-11", "rounded-xl", "px-4"]) {
+      if (!marketingSelect.includes(token)) {
+        errors.push(`${SHARED_SELECT} must keep ${token} in the public trigger token set`);
+      }
     }
   }
-}
 
-if (existsSync(join(repoRoot, "apps/web/src/pages/public"))) {
-  requireFile(guardTest);
-}
+  requireFile(GUARD_TEST);
 
-const primitiveSource = requireFile(primitive);
-if (primitiveSource) {
-  if (!primitiveSource.includes("pl-3 pr-4")) {
-    errors.push(`${primitive} must reserve a 16px caret inset (pl-3 pr-4)`);
+  const primitiveSource = requireFile(PRIMITIVE);
+  if (primitiveSource) {
+    if (!primitiveSource.includes("pl-3 pr-4")) {
+      errors.push(`${PRIMITIVE} must reserve a 16px caret inset (pl-3 pr-4)`);
+    }
+    if (!primitiveSource.includes("shrink-0")) {
+      errors.push(`${PRIMITIVE} caret icon must not shrink (shrink-0)`);
+    }
   }
-  if (!primitiveSource.includes("shrink-0")) {
-    errors.push(`${primitive} caret icon must not shrink (shrink-0)`);
-  }
-}
 
-for (const surface of surfaces) {
-  for (const file of collectTsx(surface)) {
+  const tsxFiles = new Set<string>();
+  for (const surface of SURFACE_DIRS) {
+    for (const file of collectTsx(root, surface)) tsxFiles.add(file);
+  }
+  for (const relPath of PUBLIC_PAGE_FILES) {
+    const full = join(root, relPath);
+    if (existsSync(full)) tsxFiles.add(full);
+  }
+
+  for (const file of [...tsxFiles].sort()) {
     if (/<select\b/.test(readFileSync(file, "utf8"))) {
       errors.push(
-        `raw <select> on a public surface: ${relative(repoRoot, file)} — use MarketingSelect`,
+        `raw <select> on a public surface: ${relative(root, file)} — use MarketingSelect`,
       );
     }
   }
+
+  return errors;
 }
 
-if (errors.length > 0) {
-  console.error("check-ui-primitives: FAILED");
-  for (const error of errors) console.error(`  - ${error}`);
-  process.exitCode = 1;
-} else {
+function main(): number {
+  const repoRoot = resolve(import.meta.dirname, "..");
+  const errors = checkUiPrimitives(repoRoot);
+  if (errors.length > 0) {
+    console.error("check-ui-primitives: FAILED");
+    for (const error of errors) console.error(`  - ${error}`);
+    return 1;
+  }
   console.log("✅ check-ui-primitives: shared select contract intact");
+  return 0;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exitCode = main();
 }
