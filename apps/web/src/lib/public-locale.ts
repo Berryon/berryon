@@ -29,9 +29,9 @@ const chineseOnlyRoutes = new Set([
   "/enterprise",
 ]);
 
-// Self-host (OSS) builds only mount the home, compare-pricing, and enterprise pages in en + zh-CN.
+// Self-host (OSS) builds mount no marketing pages; only the root redirect is localized.
 const IS_SELF_HOST = import.meta.env?.VITE_SELF_HOST_MODE === "true";
-const SELF_HOST_LOCALIZED_ROUTES = new Set(["/", "/compare-pricing", "/enterprise"]);
+const SELF_HOST_LOCALIZED_ROUTES = new Set(["/"]);
 const SELF_HOST_LOCALES: readonly MarketingLocale[] = ["en", "zh-CN"];
 
 export function getPublicRouteLocales(pathname: string): readonly MarketingLocale[] {

@@ -54,7 +54,6 @@ const ALLOWED_MARKETING_TOKEN_FILES = new Set([
   "apps/web/src/pages/pricing.tsx",
   "apps/web/src/pages/compare-pricing.tsx",
   "apps/web/src/pages/enterprise.tsx",
-  "apps/web/src/pages/oss-home.tsx",
 ]);
 
 const LEGACY_MIDCENTURY_TRANSLATION_ALLOWLIST = new Set([

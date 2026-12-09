@@ -41,7 +41,7 @@ test("checkUiPrimitives flags raw <select> across marketing and OSS public pages
   seedValidUiPrimitives(root);
   writeFixture(
     root,
-    "apps/web/src/pages/oss-home.tsx",
+    "apps/web/src/pages/oss-releases.tsx",
     "export default function Page() { return <select><option>a</option></select>; }",
   );
   writeFixture(
@@ -52,7 +52,7 @@ test("checkUiPrimitives flags raw <select> across marketing and OSS public pages
   const errors = checkUiPrimitives(root);
   assert.equal(errors.length, 2);
   assert.match(errors[0] ?? "", /picker\.tsx/);
-  assert.match(errors[1] ?? "", /oss-home\.tsx/);
+  assert.match(errors[1] ?? "", /oss-releases\.tsx/);
 });
 
 test("checkUiPrimitives flags missing SelectTrigger caret inset", (t) => {
