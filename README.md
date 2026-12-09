@@ -58,7 +58,7 @@ Settings has 4 provider cards for personal keys: **OpenAI-Compatible** (OpenAI, 
 
 ### 4. Open Pricing Transparency
 
-Compare upstream supplier list prices side by side with Berryon Cloud (supplier list price, `5.5% + $0.40` per top-up, balance never expires), or self-host via Docker BYOK with **$0.00 platform fee**.
+Compare upstream supplier list prices side by side with Berryon Cloud (supplier list price plus a 20% platform fee, no top-up fee, balance never expires), or self-host via Docker BYOK with **$0.00 platform fee**.
 
 ![Transparent Pricing in local Docker](docs/assets/oss/transparent-pricing.png)
 

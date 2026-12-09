@@ -148,7 +148,7 @@ describe("AI Image Generation Route", () => {
         status: "queued",
         provider: "apimart",
         providerModel: "nano-banana-2",
-        reservedMicroUsd: 15_000,
+        reservedMicroUsd: 18_000,
         reservationStatus: "reserved",
         results: null,
       });
@@ -165,7 +165,7 @@ describe("AI Image Generation Route", () => {
       expect(tasks[0].status).toBe("queued");
     });
 
-    it("reserves the list price when the image task is submitted", async () => {
+    it("reserves the list price plus the usage margin when the image task is submitted", async () => {
       const { app } = createTestApp();
 
       const res = await requestGenerate(app, {
@@ -179,14 +179,14 @@ describe("AI Image Generation Route", () => {
 
       const db = getDb();
       const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-      expect(updatedUser.balanceMicroUsd).toBe(9_985_000);
+      expect(updatedUser.balanceMicroUsd).toBe(9_982_000);
 
       const records = await db
         .select()
         .from(balanceLedger)
         .where(eq(balanceLedger.userId, testUser.id));
       expect(records).toHaveLength(1);
-      expect(records[0].amountMicroUsd).toBe(-15_000);
+      expect(records[0].amountMicroUsd).toBe(-18_000);
       expect(records[0].type).toBe("generation");
 
       const json: any = await res.json();
@@ -429,7 +429,7 @@ describe("AI Image Generation Route", () => {
 
       expect(res.status).toBe(201);
       const json: any = await res.json();
-      expect(json.data.task.reservedMicroUsd).toBe(398_000); // high@3:2 = $0.199, × 2
+      expect(json.data.task.reservedMicroUsd).toBe(477_600); // high@3:2 = $0.199, × 2, + 20%
       expect(json.data.task.provider).toBe("apimart");
       expect(json.data.task.providerModel).toBe("gpt-image-1.5");
     });
@@ -478,7 +478,7 @@ describe("AI Image Generation Route", () => {
         height: 640,
       });
       // medium 640x640 = $0.0349 × ceil(16/9) blocks
-      expect(json.data.task.reservedMicroUsd).toBe(69_800);
+      expect(json.data.task.reservedMicroUsd).toBe(83_760);
     });
 
     it("rejects GIF edits and GIF on non-gif models", async () => {
@@ -599,7 +599,7 @@ describe("AI Image Generation Route", () => {
       expect(res.status).toBe(201);
       const json: any = await res.json();
       expect(json.data.task.provider).toBe("apimart");
-      expect(json.data.task.reservedMicroUsd).toBe(170_000); // high @ 864×1536 rounds to 1,572,864 px bucket
+      expect(json.data.task.reservedMicroUsd).toBe(204_000); // + 20%; high @ 864×1536 rounds to 1,572,864 px bucket
       expect(json.data.task.requestPayload.payload).toMatchObject({ aspectRatio: "9:16" });
     });
   });

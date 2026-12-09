@@ -139,8 +139,7 @@ const en: SoraAlternativeCopy = {
     "not-requested": "Not requested. Berryon sends no audio flag.",
     "native-on-proof": "Audio is on the published clip. No separate audio flag is sent.",
   },
-  tableNote:
-    "Prices are the supplier list price for the setting in that row, not a per-second rate.",
+  tableNote: "Prices are the Berryon price for the setting in that row, not a per-second rate.",
   alsoLive:
     "Veo Fast, Seedance 2.0 Fast, Seedance 1.5 Pro, and Happy Horse also run on Berryon. They are not in this comparison.",
   faqTitle: "Sora alternative FAQ",
@@ -155,7 +154,7 @@ const en: SoraAlternativeCopy = {
     ],
     [
       "How much does a new account start with?",
-      `A new account starts with ${MARKETING_BILLING.signupBalance} of balance. The 15-second 720p Seedance 2.5 sample costs ${soraAlternativeSampleQuote}, the supplier list price. The generator shows the price before you submit.`,
+      `A new account starts with ${MARKETING_BILLING.signupBalance} of balance. The 15-second 720p Seedance 2.5 sample costs ${soraAlternativeSampleQuote}. The generator shows the price before you submit.`,
     ],
     [
       "Is Kling 4.0 on Berryon?",
@@ -262,7 +261,7 @@ const zh: SoraAlternativeCopy = {
     "not-requested": "未请求。Berryon 不发送声音开关。",
     "native-on-proof": "已发布成片带声音。请求不另发声音开关。",
   },
-  tableNote: "价格是该行设置对应的供应商公开标价，不是按秒计价。",
+  tableNote: "价格是该行设置在 Berryon 上的价格，不是按秒计价。",
   alsoLive:
     "Veo Fast、Seedance 2.0 Fast、Seedance 1.5 Pro 和 Happy Horse 也能在 Berryon 上运行。它们不在这张表里。",
   faqTitle: "Sora 替代常见问题",
@@ -277,7 +276,7 @@ const zh: SoraAlternativeCopy = {
     ],
     [
       "新账户注册时有多少余额？",
-      `新账户注册时有 ${MARKETING_BILLING.signupBalance} 余额。15 秒、720p 的 Seedance 2.5 样例是 ${soraAlternativeSampleQuote}，即供应商的公开标价。提交前，生成器会显示价格。`,
+      `新账户注册时有 ${MARKETING_BILLING.signupBalance} 余额。15 秒、720p 的 Seedance 2.5 样例是 ${soraAlternativeSampleQuote}。提交前，生成器会显示价格。`,
     ],
     [
       "Berryon 上有 Kling 4.0 吗？",

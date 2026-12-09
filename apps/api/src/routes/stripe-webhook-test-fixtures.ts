@@ -9,7 +9,7 @@ export function checkoutSession(
     object: "checkout.session",
     mode: "payment",
     payment_status: "paid",
-    // $10 top-up: $10 + 5.5% + $0.40
+    // A $10 top-up from before top-ups became fee-free: $10 + 5.5% + $0.40
     amount_total: 1095,
     currency: "usd",
     metadata: {

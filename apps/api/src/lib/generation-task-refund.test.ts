@@ -105,14 +105,14 @@ describe("generation task refund lifecycle", () => {
       { taskId },
     );
 
-    expect(task.reservedMicroUsd).toBe(15_000);
+    expect(task.reservedMicroUsd).toBe(18_000);
 
     await expectFailedTaskRefunds({
       taskId,
       accountId: account.id,
       projectId: project.id,
       providerModel: "nano-banana-2",
-      reservedMicroUsd: 15_000,
+      reservedMicroUsd: 18_000,
     });
   });
 
@@ -137,7 +137,7 @@ describe("generation task refund lifecycle", () => {
     );
 
     // No complimentary first run: Layerize reserves the 17-layer list price.
-    expect(task.reservedMicroUsd).toBe(573_750);
+    expect(task.reservedMicroUsd).toBe(688_500);
 
     const db = getDb();
     await db
@@ -179,8 +179,8 @@ describe("generation task refund lifecycle", () => {
       .where(eq(balanceLedger.userId, account.id));
     expect(records.map((record) => [record.type, record.amountMicroUsd])).toEqual(
       expect.arrayContaining([
-        ["decompose", -573_750],
-        ["decompose_refund", 573_750],
+        ["decompose", -688_500],
+        ["decompose_refund", 688_500],
       ]),
     );
     const [refundedUser] = await db.select().from(user).where(eq(user.id, account.id));
@@ -196,6 +196,6 @@ describe("generation task refund lifecycle", () => {
         imageUrl: "https://img.berryon.ai/projects/p/images/orig.png",
       },
     });
-    expect(retry.reservedMicroUsd).toBe(573_750);
+    expect(retry.reservedMicroUsd).toBe(688_500);
   });
 });

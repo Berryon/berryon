@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CHINA_PUBLIC_HOLIDAYS,
+  chargedMicroUsdFromSupplierNanoUsd,
   deepSeekBillableTokens,
   isDeepSeekPeakTime,
   nanoUsdToMicroUsd,
@@ -157,5 +158,14 @@ describe("helpers", () => {
       outputTokens: 0,
     });
     expect(deepSeekBillableTokens(null).outputTokens).toBe(0);
+  });
+});
+
+describe("Agent usage margin", () => {
+  it("charges the DeepSeek cost plus 20%, rounded once to whole micro-USD", () => {
+    expect(chargedMicroUsdFromSupplierNanoUsd(1_000_000)).toBe(1_200);
+    expect(chargedMicroUsdFromSupplierNanoUsd(1_249)).toBe(1);
+    expect(chargedMicroUsdFromSupplierNanoUsd(1_250)).toBe(2);
+    expect(chargedMicroUsdFromSupplierNanoUsd(0)).toBe(0);
   });
 });

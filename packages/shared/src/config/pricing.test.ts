@@ -2,52 +2,46 @@ import { describe, expect, it } from "vitest";
 import { quoteImageMicroUsd, quoteVideoMicroUsd } from "../lib/quote";
 import { usdToMicroUsd } from "./billing";
 import {
+  applyUsageMarkupMicroUsd,
+  applyUsageMarkupUsd,
   BERRYON_MAX_TOPUP_USD,
   BERRYON_MIN_TOPUP_USD,
-  BERRYON_TOPUP_FEE_RATE,
-  BERRYON_TOPUP_FIXED_FEE_USD,
+  BERRYON_USAGE_MARKUP_RATE,
   calculateTopUpChargeUsd,
   isValidTopUpAmountUsd,
+  supplierMicroUsdFromCharge,
 } from "./pricing";
 import { SUPPLIER_TRANSPARENCY_CATALOG } from "./supplier-pricing-catalog";
 
 describe("pay-as-you-go top-up pricing", () => {
-  it("exposes fee rate, fixed fee, and top-up bounds", () => {
-    expect(BERRYON_TOPUP_FEE_RATE).toBe(0.055);
-    expect(BERRYON_TOPUP_FIXED_FEE_USD).toBe(0.4);
+  it("exposes the usage margin and top-up bounds", () => {
+    expect(BERRYON_USAGE_MARKUP_RATE).toBe(0.2);
     expect(BERRYON_MIN_TOPUP_USD).toBe(10);
     expect(BERRYON_MAX_TOPUP_USD).toBe(5000);
   });
 
-  it("adds exactly the amount to the balance and charges fees on top", () => {
+  it("charges exactly the top-up amount and adds exactly that amount to the balance", () => {
     expect(calculateTopUpChargeUsd(10)).toEqual({
       balanceUsd: 10,
-      platformFeeUsd: 0.55,
-      fixedFeeUsd: 0.4,
-      totalChargeUsd: 10.95,
+      totalChargeUsd: 10,
       balanceMicroUsd: 10_000_000,
-      totalChargeCents: 1095,
+      totalChargeCents: 1000,
     });
-
-    expect(calculateTopUpChargeUsd(25)).toEqual({
-      balanceUsd: 25,
-      platformFeeUsd: 1.38,
-      fixedFeeUsd: 0.4,
-      totalChargeUsd: 26.78,
-      balanceMicroUsd: 25_000_000,
-      totalChargeCents: 2678,
-    });
-
-    expect(calculateTopUpChargeUsd(100)).toEqual({
-      balanceUsd: 100,
-      platformFeeUsd: 5.5,
-      fixedFeeUsd: 0.4,
-      totalChargeUsd: 105.9,
-      balanceMicroUsd: 100_000_000,
-      totalChargeCents: 10590,
-    });
-
+    expect(calculateTopUpChargeUsd(100).totalChargeCents).toBe(10_000);
     expect(calculateTopUpChargeUsd(10.1).balanceMicroUsd).toBe(10_100_000);
+  });
+
+  it("adds the usage margin to a supplier cost and rounds to whole micro-USD", () => {
+    expect(applyUsageMarkupMicroUsd(15_000)).toBe(18_000);
+    expect(applyUsageMarkupMicroUsd(1)).toBe(1);
+    expect(applyUsageMarkupMicroUsd(0)).toBe(0);
+    expect(applyUsageMarkupMicroUsd(-5)).toBe(0);
+  });
+
+  it("recovers the exact supplier cost from any marked-up charge", () => {
+    for (let supplier = 0; supplier <= 50_000; supplier += 7) {
+      expect(supplierMicroUsdFromCharge(applyUsageMarkupMicroUsd(supplier))).toBe(supplier);
+    }
   });
 
   it("rejects amounts outside the bounds or with fractions of a cent", () => {
@@ -80,7 +74,7 @@ describe("supplier pricing transparency catalog", () => {
       ids.add(row.id);
       expect(row.berryonSelfHostPlatformFeeUsd).toBe(0);
       expect(row.berryonCloudEffectiveUsd).toBe(
-        Number((row.supplierListUsd * (1 + BERRYON_TOPUP_FEE_RATE)).toFixed(4)),
+        Number(applyUsageMarkupUsd(row.supplierListUsd).toFixed(4)),
       );
     }
   });
@@ -196,7 +190,9 @@ describe("supplier pricing transparency catalog", () => {
     };
 
     for (const row of SUPPLIER_TRANSPARENCY_CATALOG) {
-      expect(expectedQuotes[row.id]).toBe(usdToMicroUsd(row.supplierListUsd));
+      expect(expectedQuotes[row.id]).toBe(
+        applyUsageMarkupMicroUsd(usdToMicroUsd(row.supplierListUsd)),
+      );
     }
   });
 });

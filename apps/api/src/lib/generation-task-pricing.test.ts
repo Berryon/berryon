@@ -16,7 +16,7 @@ describe("generation task pricing payload helpers", () => {
       numberOfImages: 1,
       referenceImages: ["https://img.berryon.ai/source.webp", "https://img.berryon.ai/detail.webp"],
     };
-    await expect(getMicroUsdToReserve({ type: "image_generate", request })).resolves.toBe(120_000);
+    await expect(getMicroUsdToReserve({ type: "image_generate", request })).resolves.toBe(144_000);
     expect(buildRequestPayload({ type: "image_generate", request })).toMatchObject({
       operation: "generate",
       payload: { referenceImages: request.referenceImages },
@@ -30,7 +30,7 @@ describe("generation task pricing payload helpers", () => {
         },
         aiService: { canExecuteModel: () => true },
       }),
-    ).resolves.toEqual({ provider: "fal", microUsdToReserve: 120_000 });
+    ).resolves.toEqual({ provider: "fal", microUsdToReserve: 144_000 });
   });
   it("reserves the animated GIF price and persists the GIF output options", async () => {
     const request = {
@@ -46,7 +46,7 @@ describe("generation task pricing payload helpers", () => {
       frameCount: 16,
       frameDurationMs: 100,
     };
-    await expect(getMicroUsdToReserve({ type: "image_generate", request })).resolves.toBe(69_800);
+    await expect(getMicroUsdToReserve({ type: "image_generate", request })).resolves.toBe(83_760);
     const requestPayload = buildRequestPayload({ type: "image_generate", request });
     expect(requestPayload).toMatchObject({
       operation: "generate",
@@ -61,7 +61,7 @@ describe("generation task pricing payload helpers", () => {
         },
         aiService: { canExecuteModel: () => true },
       }),
-    ).resolves.toEqual({ provider: "apimart", microUsdToReserve: 69_800 });
+    ).resolves.toEqual({ provider: "apimart", microUsdToReserve: 83_760 });
   });
 
   it.each(["jpg", "png", "webp"])(
@@ -96,7 +96,7 @@ describe("generation task pricing payload helpers", () => {
           imageUrl: "https://img.berryon.ai/source.png",
         },
       }),
-    ).resolves.toBe(573_750);
+    ).resolves.toBe(688_500);
   });
 
   it("prices Bria per request and persists the selected decompose model", async () => {
@@ -109,7 +109,7 @@ describe("generation task pricing payload helpers", () => {
       },
     };
 
-    await expect(getMicroUsdToReserve(input)).resolves.toBe(300_000);
+    await expect(getMicroUsdToReserve(input)).resolves.toBe(360_000);
     expect(getProviderModel(input)).toBe("bria-ad-delayer");
     expect(buildRequestPayload(input)).toMatchObject({
       operation: "decompose",
@@ -142,7 +142,7 @@ describe("generation task pricing payload helpers", () => {
           numberOfImages: 1,
         },
       }),
-    ).resolves.toBe(68_800);
+    ).resolves.toBe(82_560);
   });
 
   it("stores the provider output count for fixed-output Midjourney requests", () => {

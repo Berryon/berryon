@@ -59,7 +59,7 @@ export const settings = {
       failed: "失败",
     },
     totalAvailable: "余额",
-    totalAvailableHint: "永不过期。每次生成按供应商公开价扣费，生成前会显示价格。",
+    totalAvailableHint: "永不过期。每次生成前都会显示价格。",
     addBalance: "充值",
     refreshBalance: "刷新余额",
     refreshHint: "付款后余额通常几秒内到账。如果还没更新，请刷新。",

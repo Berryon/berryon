@@ -14,14 +14,14 @@ test("marketing quotes use the same default dimensions as generation for GPT Ima
   for (const modelId of ["gpt-image-2.5-flare", "gpt-image-2.5-sunburst"]) {
     assert.equal(
       estimateMarketingToolMicroUsd(undefined, { modelId, aspectRatio: "auto" }),
-      34_900,
+      41_880,
     );
-    assert.equal(estimateMarketingToolMicroUsd(undefined, { modelId, aspectRatio: "1:1" }), 34_900);
-    assert.equal(estimateMarketingToolMicroUsd(undefined, { modelId, aspectRatio: "4:5" }), 50_000);
+    assert.equal(estimateMarketingToolMicroUsd(undefined, { modelId, aspectRatio: "1:1" }), 41_880);
+    assert.equal(estimateMarketingToolMicroUsd(undefined, { modelId, aspectRatio: "4:5" }), 60_000);
   }
   assert.equal(
     estimateMarketingToolMicroUsd(undefined, { modelId: "gpt-image-2", aspectRatio: "auto" }),
-    50_000,
+    60_000,
   );
 });
 

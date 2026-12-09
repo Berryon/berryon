@@ -55,7 +55,7 @@ const rawModelPages = [
       },
       {
         title: "Quality sets the price",
-        body: `A low-quality still on this page costs ${gptImage2LowPrice}, a medium still costs ${gptImage2MediumPrice}, and high quality costs ${gptImage2HighPrice}, depending on the aspect ratio. Each price is the supplier list price and shows before you run.`,
+        body: `A low-quality still on this page costs ${gptImage2LowPrice}, a medium still costs ${gptImage2MediumPrice}, and high quality costs ${gptImage2HighPrice}, depending on the aspect ratio. Each price shows before you run.`,
       },
       {
         title: "Exact geometry belongs in another tool",

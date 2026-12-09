@@ -124,12 +124,12 @@ describe("checkout route", () => {
     });
   });
 
-  it("creates a top-up checkout that charges the amount plus fees and grants the amount", async () => {
+  it("creates a top-up checkout that charges exactly the amount and grants the amount", async () => {
     const account = await signIn("test-user-topup");
     mocks.checkoutSessionsCreate.mockResolvedValue({
       id: "cs_test_topup",
       url: "https://checkout.stripe.test/topup",
-      amount_total: 2678,
+      amount_total: 2500,
       currency: "usd",
     });
 
@@ -153,9 +153,8 @@ describe("checkout route", () => {
     expect(params.line_items[0]).toMatchObject({
       price_data: {
         currency: "usd",
-        // $25 + 5.5% ($1.38) + $0.40
-        unit_amount: 2678,
-        product_data: { description: "$25.00 balance + $1.38 fee + $0.40 processing" },
+        unit_amount: 2500,
+        product_data: { description: "$25.00 balance" },
       },
       quantity: 1,
     });
@@ -166,7 +165,7 @@ describe("checkout route", () => {
       .where(eq(orders.stripeSessionId, "cs_test_topup"));
     expect(order).toMatchObject({
       packageId: "balance_topup",
-      amount: 2678,
+      amount: 2500,
       balanceMicroUsdGranted: 25_000_000,
       credits: 0,
       status: "pending",

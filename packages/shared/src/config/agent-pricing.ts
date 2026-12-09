@@ -1,11 +1,14 @@
 /**
  * DeepSeek list prices for Agent conversations.
  *
- * Agent runs are charged what DeepSeek charges at its public list price, with
- * no markup. Rates are stored in thousandths of a US dollar per 1M tokens,
- * which is exactly nano-USD per token, so every cost is an integer number of
- * nano-USD. Only a run's total is rounded, to the nearest micro-USD.
+ * Agent runs are charged DeepSeek's public list price plus the usage margin
+ * (see `chargedMicroUsdFromSupplierNanoUsd`). Rates are stored in thousandths
+ * of a US dollar per 1M tokens, which is exactly nano-USD per token, so every
+ * cost is an integer number of nano-USD. Only a run's total is rounded, to the
+ * nearest micro-USD.
  */
+
+import { BERRYON_USAGE_MARKUP_RATE } from "./pricing";
 
 /** Rates in milli-USD per 1M tokens, which equals nano-USD per token. */
 export interface DeepSeekTokenRates {
@@ -249,4 +252,15 @@ export function priceDeepSeekWebRequests(requests: number, at: Date): number {
 /** Rounds a nano-USD total to the nearest whole micro-USD for the ledger. */
 export function nanoUsdToMicroUsd(nanoUsd: number): number {
   return Math.round(nanoUsd / NANO_USD_PER_MICRO_USD);
+}
+
+/**
+ * The balance charge for a supplier cost in nano-USD: the cost plus the usage
+ * margin, rounded once to the nearest whole micro-USD.
+ */
+export function chargedMicroUsdFromSupplierNanoUsd(nanoUsd: number): number {
+  return Math.max(
+    0,
+    Math.round((nanoUsd * (1 + BERRYON_USAGE_MARKUP_RATE)) / NANO_USD_PER_MICRO_USD),
+  );
 }

@@ -63,7 +63,7 @@ const en: Copy = {
   stillBody:
     "Use the six Seedream frames on /megastructure, or generate a matching frame on the canvas before you animate.",
   billingNote:
-    "Generation needs a Berryon account and enough balance. The price is reserved on submit and returned if a run fails. Each render is charged at the supplier list price.",
+    "Generation needs a Berryon account and enough balance. The price is reserved on submit and returned if a run fails. The price is shown before you submit.",
   stepsTitle: "How do you ship a 5–15 second clip?",
   steps: [
     {
@@ -150,8 +150,7 @@ const zh: Copy = {
     "Berryon 画布上跑 Seedance 2.5 与 Kling 3.0。登录后运行。只写一个机位，时长控制在 5–15 秒。",
   stillTitle: "封面静帧去哪取？",
   stillBody: "用 /megastructure 上的六张 Seedream 中式巨构静帧，或在画布先生成匹配帧再动画。",
-  billingNote:
-    "生成需要 Berryon 账号和足够的余额。提交时预留价格，失败会退回；每次生成按供应商公开标价计费。",
+  billingNote: "生成需要 Berryon 账号和足够的余额。提交时预留价格，失败会退回；提交前会显示价格。",
   stepsTitle: "怎样交出一条 5–15 秒短片？",
   steps: [
     {
@@ -234,7 +233,7 @@ const ja: Copy = {
   stillTitle: "ポスター静止画はどこで取りますか？",
   stillBody: "/megastructure の6点を使うか、動画化する前にキャンバスで合うフレームを生成します。",
   billingNote:
-    "生成にはアカウントと十分な残高が必要です。送信時に料金を予約し、失敗すると戻ります。料金は提供元の公開価格です。",
+    "生成にはアカウントと十分な残高が必要です。送信時に料金を予約し、失敗すると戻ります。料金は送信前に表示されます。",
   stepsTitle: "5–15秒のクリップはどう出しますか？",
   steps: [
     {
@@ -316,7 +315,7 @@ const ko: Copy = {
   stillTitle: "포스터 스틸은 어디서 가져오나요?",
   stillBody: "/megastructure의 6장을 쓰거나, 움직이기 전에 캔버스에서 맞는 프레임을 생성합니다.",
   billingNote:
-    "생성에는 계정과 충분한 잔액이 필요합니다. 제출 때 가격을 예약하고 실패하면 돌려줍니다. 가격은 공급사의 공개 가격입니다.",
+    "생성에는 계정과 충분한 잔액이 필요합니다. 제출 때 가격을 예약하고 실패하면 돌려줍니다. 가격은 제출 전에 표시됩니다.",
   stepsTitle: "5–15초 클립은 어떻게 내나요?",
   steps: [
     {

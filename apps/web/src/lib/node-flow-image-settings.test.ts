@@ -52,7 +52,7 @@ test("Seedream uses its real 2K and 3K tiers without needing a prompt", () => {
   for (const imageSize of ["2K", "3K"] as const) {
     const result = resolveNodeFlowImageGeneration(node({ ...seedream, imageSize }, 3), 2);
     assert.equal(result.input.imageSize, imageSize);
-    assert.equal(result.microUsd, 105_000);
+    assert.equal(result.microUsd, 126_000);
     assert.equal(result.input.numberOfImages, 3);
     assert.equal("prompt" in result.input, false);
     assert.equal("projectId" in result.input, false);
@@ -76,7 +76,7 @@ test("single-image models reject batches and fixed-output Midjourney requests an
   for (const count of [1, 2, 3, 4] as const) {
     const result = resolveNodeFlowImageGeneration(node(mj, count), 0);
     assert.equal(result.input.numberOfImages, 4);
-    assert.equal(result.microUsd, 68_800);
+    assert.equal(result.microUsd, 82_560);
     assertQuote(result);
   }
 });
@@ -151,8 +151,8 @@ test("reference surcharges use the real input count and model caps are enforced"
   };
   const none = resolveNodeFlowImageGeneration(node(banana), 0);
   const fourteen = resolveNodeFlowImageGeneration(node(banana), 14);
-  assert.equal(none.microUsd, 80_000);
-  assert.equal(fourteen.microUsd, 360_000);
+  assert.equal(none.microUsd, 96_000);
+  assert.equal(fourteen.microUsd, 432_000);
   assertQuote(fourteen, 14);
   assert.throws(() => resolveNodeFlowImageGeneration(node(banana), 15), /tooManyInputs/);
   for (const [model, limit] of [
@@ -195,7 +195,7 @@ test("reference URLs deduplicate exact matches in first-seen order for quote and
     deduplicatedQuote.microUsd,
     resolveNodeFlowImageGeneration(node(banana), 1).microUsd,
   );
-  assert.equal(deduplicatedQuote.microUsd, 80_000);
+  assert.equal(deduplicatedQuote.microUsd, 96_000);
   assert.deepEqual(duplicateMedia, [urls[0], urls[0]]);
 });
 

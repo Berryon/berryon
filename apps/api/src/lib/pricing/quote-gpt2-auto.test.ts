@@ -8,7 +8,7 @@ describe("quoteImageMicroUsd — gpt-image-2 auto size", () => {
         modelId: "gpt-image-2",
         aspectRatio: "auto",
         quality: "medium",
-      }).microUsd,
+      }).supplierMicroUsd,
     ).toBe(50_000);
   });
 
@@ -18,7 +18,7 @@ describe("quoteImageMicroUsd — gpt-image-2 auto size", () => {
         modelId: "gpt-image-2",
         aspectRatio: "auto",
         quality: "high",
-      }).microUsd,
+      }).supplierMicroUsd,
     ).toBe(170_000);
   });
 
@@ -27,7 +27,7 @@ describe("quoteImageMicroUsd — gpt-image-2 auto size", () => {
       quoteImageMicroUsd({
         modelId: "gpt-image-2",
         quality: "high",
-      }).microUsd,
+      }).supplierMicroUsd,
     ).toBe(220_000);
   });
 });

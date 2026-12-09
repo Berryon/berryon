@@ -7,7 +7,7 @@ describe("quoteVideoMicroUsd — Seedance", () => {
       quoteVideoMicroUsd({
         modelId: "seedance-v1.5-pro",
         duration: 5,
-      }).microUsd,
+      }).supplierMicroUsd,
     ).toBe(260_000);
   });
 
@@ -17,21 +17,21 @@ describe("quoteVideoMicroUsd — Seedance", () => {
         modelId: "seedance-2.0",
         duration: 5,
         resolution: "480p",
-      }).microUsd,
+      }).supplierMicroUsd,
     ).toBe(330_000);
     expect(
       quoteVideoMicroUsd({
         modelId: "seedance-2.0",
         duration: 5,
         resolution: "720p",
-      }).microUsd,
+      }).supplierMicroUsd,
     ).toBe(710_000);
     expect(
       quoteVideoMicroUsd({
         modelId: "seedance-2.0",
         duration: 5,
         resolution: "1080p",
-      }).microUsd,
+      }).supplierMicroUsd,
     ).toBe(1_597_500);
   });
 
@@ -41,29 +41,30 @@ describe("quoteVideoMicroUsd — Seedance", () => {
         modelId: "seedance-2-5-flash",
         duration: 4,
         resolution: "480p",
-      }).microUsd,
+      }).supplierMicroUsd,
     ).toBe(252_480);
     expect(
       quoteVideoMicroUsd({
         modelId: "seedance-2-5-flash",
         duration: 5,
         resolution: "480p",
-      }).microUsd,
+      }).supplierMicroUsd,
     ).toBe(315_600);
     expect(
       quoteVideoMicroUsd({
         modelId: "seedance-2-5-flash",
         duration: 4,
         resolution: "720p",
-      }).microUsd,
+      }).supplierMicroUsd,
     ).toBe(567_680);
     const defaultQuote = quoteVideoMicroUsd({
       modelId: "seedance-2-5-flash",
       duration: 5,
       resolution: "720p",
-    }).microUsd;
-    expect(defaultQuote).toBe(709_600);
-    expect(defaultQuote).toBeLessThanOrEqual(SIGNUP_BONUS_MICRO_USD);
+    });
+    expect(defaultQuote.supplierMicroUsd).toBe(709_600);
+    // The signup grant covers what the balance is actually charged, margin included.
+    expect(defaultQuote.microUsd).toBeLessThanOrEqual(SIGNUP_BONUS_MICRO_USD);
     expect(
       quoteVideoMicroUsd({
         modelId: "seedance-2-5-flash",
@@ -78,12 +79,12 @@ describe("quoteVideoMicroUsd — Seedance", () => {
       modelId: "seedance-2.0-fast",
       duration: 5,
       resolution: "480p",
-    }).microUsd;
+    }).supplierMicroUsd;
     const fast720 = quoteVideoMicroUsd({
       modelId: "seedance-2.0-fast",
       duration: 5,
       resolution: "720p",
-    }).microUsd;
+    }).supplierMicroUsd;
     expect(fast480).toBe(275_000);
     expect(fast720).toBe(600_000);
     expect(fast720).toBeLessThan(
@@ -91,14 +92,14 @@ describe("quoteVideoMicroUsd — Seedance", () => {
         modelId: "seedance-2.0",
         duration: 5,
         resolution: "720p",
-      }).microUsd,
+      }).supplierMicroUsd,
     );
     expect(
       quoteVideoMicroUsd({
         modelId: "seedance-2.0-fast",
         duration: 15,
         resolution: "720p",
-      }).microUsd,
+      }).supplierMicroUsd,
     ).toBe(1_800_000);
   });
 });

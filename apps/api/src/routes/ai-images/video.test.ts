@@ -127,7 +127,7 @@ describe("AI Video Generation Route", () => {
         status: "queued",
         provider: "apimart",
         providerModel: "veo-3.1-fast-generate-preview",
-        reservedMicroUsd: 400_000,
+        reservedMicroUsd: 480_000,
         reservationStatus: "reserved",
         results: null,
       });
@@ -144,7 +144,7 @@ describe("AI Video Generation Route", () => {
       expect(tasks[0].status).toBe("queued");
     });
 
-    it("reserves the list price when the video task is submitted", async () => {
+    it("reserves the list price plus the usage margin when the video task is submitted", async () => {
       const { app } = createTestApp();
 
       const res = await requestVideo(app, {
@@ -160,14 +160,14 @@ describe("AI Video Generation Route", () => {
       const db = getDb();
       const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
       // veo-3.1-fast @ 4s: $0.10/s list price
-      expect(updatedUser.balanceMicroUsd).toBe(9_600_000);
+      expect(updatedUser.balanceMicroUsd).toBe(9_520_000);
 
       const records = await db
         .select()
         .from(balanceLedger)
         .where(eq(balanceLedger.userId, testUser.id));
       expect(records).toHaveLength(1);
-      expect(records[0].amountMicroUsd).toBe(-400_000);
+      expect(records[0].amountMicroUsd).toBe(-480_000);
       expect(records[0].type).toBe("video");
     });
 
@@ -195,7 +195,7 @@ describe("AI Video Generation Route", () => {
         status: "queued",
         provider: "apimart",
         providerModel: "happy-horse",
-        reservedMicroUsd: 700_000,
+        reservedMicroUsd: 840_000,
         reservationStatus: "reserved",
       });
 
@@ -217,14 +217,14 @@ describe("AI Video Generation Route", () => {
       });
 
       const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-      expect(updatedUser.balanceMicroUsd).toBe(9_300_000);
+      expect(updatedUser.balanceMicroUsd).toBe(9_160_000);
 
       const records = await db
         .select()
         .from(balanceLedger)
         .where(eq(balanceLedger.userId, testUser.id));
       expect(records).toHaveLength(1);
-      expect(records[0].amountMicroUsd).toBe(-700_000);
+      expect(records[0].amountMicroUsd).toBe(-840_000);
       expect(records[0].type).toBe("video");
     });
 

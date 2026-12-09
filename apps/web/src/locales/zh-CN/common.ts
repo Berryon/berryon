@@ -95,7 +95,7 @@ export const common = {
     subtitleFirstPurchase: "注册赠送 $1.00。需要时再充值，没有订阅。",
     titleInsufficient: "余额不足",
     eyebrow: "充值 · 美元",
-    subtitle: "选择金额。余额永不过期，每次生成按供应商公开价扣费。",
+    subtitle: "选择金额。充值不收手续费，余额永不过期。",
     subtitleInsufficient: "这次生成的费用超过了你的余额，充值后即可继续。",
     balanceLabel: "余额",
     amountTitle: "充值金额",
@@ -103,12 +103,7 @@ export const common = {
     presetsLabel: "推荐金额",
     customAmountLabel: "自定义金额（美元）",
     amountInvalid: "请输入 {{min}} 到 {{max}} 之间的金额，精确到分。",
-    breakdown: {
-      balance: "到账余额",
-      platformFee: "平台费（5.5%）",
-      fixedFee: "支付手续费",
-      total: "实付金额",
-    },
+    noFeeNote: "充值不收手续费：实付 {{total}}，余额到账 {{total}}。",
     payCta: "支付 {{total}}",
     payCtaDisabled: "请输入金额",
     redirecting: "正在打开支付页…",
@@ -118,7 +113,7 @@ export const common = {
     retryConfirmation: "重新查询付款",
     paymentSuccess: "付款成功，余额通常几秒内到账。",
     scopeLabel: "适用于全部图片和视频模型",
-    scopeText: "余额可用于所有图片和视频模型。每次生成按供应商公开价扣费，生成前会显示价格。",
+    scopeText: "余额可用于所有图片和视频模型。每次生成前都会显示价格。",
     securePaymentLabel: "安全支付",
     securePaymentText: "Stripe 通过加密的结账会话处理你的支付信息。",
     faq: {
@@ -136,7 +131,7 @@ export const common = {
       deliveryA: "Stripe 确认付款后，余额通常几秒内到账。如果还没看到，请在账单面板刷新余额。",
       pricingQ: "生成一次要多少钱？",
       pricingA:
-        "每次生成按供应商公开价扣费，不加价。例如 Nano Banana 2 的 1K 图片为 $0.015，Seedance 2.0 的 5 秒 720p 视频为 $0.71。生成前会显示价格。",
+        "每次生成按模型供应商的价格加 20% 平台服务费扣费，服务费用于支付处理、服务器和存储。例如 Nano Banana 2 的 1K 图片为 $0.018，Seedance 2.0 的 5 秒 720p 视频为 $0.852。生成前会显示价格。",
     },
   },
 } as const;

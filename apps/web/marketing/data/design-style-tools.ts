@@ -238,7 +238,7 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
       ],
       cost: [
         "ドリームコア画像の生成はいくらかかりますか？",
-        `1枚につき${dreamcoreImagePrice}で、提供元の公開価格と同額です。${dreamcoreSignupCoverage("ja")}送信前にページの見積もりを確認できます。写真のプレビューだけでは料金はかかりません。`,
+        `1枚につき${dreamcoreImagePrice}です。${dreamcoreSignupCoverage("ja")}送信前にページの見積もりを確認できます。写真のプレビューだけでは料金はかかりません。`,
       ],
       difference: [
         "ぼかしやパステルのフィルターですか？",
@@ -323,7 +323,7 @@ const copy: Record<MarketingLocale, Record<DesignStyleSlug, Copy>> = {
       ],
       cost: [
         "드림코어 이미지 한 장은 얼마인가요?",
-        `한 장에 ${dreamcoreImagePrice}이며, 공급사의 공개 가격과 같습니다. ${dreamcoreSignupCoverage("ko")} 제출 전에 예상 비용이 표시되고, 사진 미리보기만으로는 비용이 들지 않습니다.`,
+        `한 장에 ${dreamcoreImagePrice}입니다. ${dreamcoreSignupCoverage("ko")} 제출 전에 예상 비용이 표시되고, 사진 미리보기만으로는 비용이 들지 않습니다.`,
       ],
       difference: [
         "흐림 효과나 파스텔 필터인가요?",

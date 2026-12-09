@@ -76,8 +76,9 @@ export interface PricingProfile {
 }
 
 /**
- * Every quote is the upstream supplier's public list price converted to
- * micro-USD, with no rounding to cents and no markup.
+ * Every profile stores the upstream supplier's public list price converted to
+ * micro-USD, with no rounding to cents. Quotes add the usage margin on top
+ * (see `applyUsageMarkupMicroUsd`).
  */
 const listUsd = usdToMicroUsd;
 

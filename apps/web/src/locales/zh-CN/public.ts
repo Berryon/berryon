@@ -31,7 +31,7 @@ export const publicMessages = {
     hero: {
       title: "生成多少，付多少。",
       description:
-        "最低充值 {{min}}，余额可用于任意模型，按供应商公开价扣费。充值时另收 {{feePercent}}% 平台费和 {{fixedFee}} 支付手续费。没有订阅。",
+        "主流图片模型的价格只有同类 AI 设计平台的几分之一。最低充值 {{min}}，不收充值手续费，不用订阅，余额永不过期。",
     },
     trust: {
       signupBalance: "注册赠送 {{amount}}",
@@ -44,11 +44,11 @@ export const publicMessages = {
     },
     examples: {
       title: "生成一次要多少钱",
-      description: "每次生成按供应商公开价扣费。几个例子：",
+      description: "每次生成按模型供应商的价格加 {{markupPercent}}% 平台服务费扣费。几个例子：",
       standardImage: "Nano Banana 2 · 1K 图片",
       premiumImage: "Nano Banana Pro · 2K 图片",
       video: "Seedance 2.0 · 5 秒 720p 视频",
-      note: "生成前会显示准确价格。Agent 对话按 DeepSeek 的 token 公开价，每轮对话结束后扣费。",
+      note: "生成前会显示准确价格。Agent 对话按 DeepSeek 的 token 价格加同样的平台服务费，每轮对话结束后扣费。",
     },
     final: {
       title: "注册即送 {{amount}}",

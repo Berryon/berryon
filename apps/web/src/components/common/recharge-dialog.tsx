@@ -265,21 +265,11 @@ export function RechargePricingContent({
           </p>
         ) : null}
 
-        <dl className="mt-4 grid gap-1.5 rounded-xl border border-border bg-muted/25 px-5 py-4 text-sm">
-          <ChargeRow label={t("common:recharge.breakdown.balance")} value={charge?.balanceUsd} />
-          <ChargeRow
-            label={t("common:recharge.breakdown.platformFee")}
-            value={charge?.platformFeeUsd}
-          />
-          <ChargeRow label={t("common:recharge.breakdown.fixedFee")} value={charge?.fixedFeeUsd} />
-          <div className="mt-1 border-t border-border pt-2">
-            <ChargeRow
-              label={t("common:recharge.breakdown.total")}
-              value={charge?.totalChargeUsd}
-              strong
-            />
-          </div>
-        </dl>
+        {charge ? (
+          <p className="mt-4 rounded-xl border border-border bg-muted/25 px-5 py-3 text-sm text-muted-foreground">
+            {t("common:recharge.noFeeNote", { total: formatUsd(charge.totalChargeUsd) })}
+          </p>
+        ) : null}
 
         <button
           type="button"
@@ -325,27 +315,6 @@ export function RechargePricingContent({
           </Accordion>
         </div>
       </section>
-    </div>
-  );
-}
-
-function ChargeRow({
-  label,
-  value,
-  strong = false,
-}: {
-  label: string;
-  value: number | undefined;
-  strong?: boolean;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <dt className={strong ? "font-semibold text-foreground" : "text-muted-foreground"}>
-        {label}
-      </dt>
-      <dd className={cn("tabular-nums", strong ? "font-semibold text-foreground" : "")}>
-        {value == null ? "—" : formatUsd(value)}
-      </dd>
     </div>
   );
 }

@@ -87,7 +87,7 @@ const en: KlingLongImageCopy = {
     "Design one English webpage image for a small ceramic studio. Include a hero, a short collection, a materials note, and a footer. Keep the type large enough to read and the palette limited to clay, linen, and warm white.",
   priceTitle: "What a run costs",
   priceBody:
-    "The price is the same number the form shows before you submit. It includes the mode, the length when product details need one, the 1K or 2K tier, and every reference image. Each reference image adds its own supplier list price.",
+    "The price is the same number the form shows before you submit. It includes the mode, the length when product details need one, the 1K or 2K tier, and every reference image. Each reference image adds its own price.",
   priceHeaders: ["Run", "References", "Price"],
   priceLabels: [
     "Product details · short · 1K",
@@ -183,7 +183,7 @@ const zh: KlingLongImageCopy = {
     "为一个小型陶瓷工作室做一张英文网页长图。包含主视觉、一组器皿、一段材料说明和页脚。文字要大到能读，颜色限于陶土、亚麻和暖白。",
   priceTitle: "一次生成要多少钱",
   priceBody:
-    "表里的数字和提交前表单上的报价是同一条计价。它包含模式、商品详情的长度、1K 或 2K，以及每一张参考图。每张参考图会按供应商公开标价另计。",
+    "表里的数字和提交前表单上的报价是同一条计价。它包含模式、商品详情的长度、1K 或 2K，以及每一张参考图。每张参考图另外计价。",
   priceHeaders: ["这一次", "参考图", "价格"],
   priceLabels: [
     "商品详情 · 短 · 1K",

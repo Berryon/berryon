@@ -123,7 +123,7 @@ const checkoutRoute = new Hono()
   /**
    * POST /checkout
    * Create a Stripe Checkout session for a pay-as-you-go balance top-up.
-   * The user pays the amount plus fees; the balance grows by exactly the amount.
+   * The user pays exactly the amount, and the balance grows by exactly the amount.
    */
   .post("/", zValidator("json", createCheckoutSchema), async (c) => {
     if (!process.env.STRIPE_SECRET_KEY) {
@@ -168,11 +168,7 @@ const checkoutRoute = new Hono()
                 currency: "usd",
                 product_data: {
                   name: "Berryon balance top-up",
-                  description: [
-                    `${formatUsd(charge.balanceUsd)} balance`,
-                    `${formatUsd(charge.platformFeeUsd)} fee`,
-                    `${formatUsd(charge.fixedFeeUsd)} processing`,
-                  ].join(" + "),
+                  description: `${formatUsd(charge.balanceUsd)} balance`,
                 },
                 unit_amount: charge.totalChargeCents,
               },

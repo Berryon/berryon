@@ -31,7 +31,7 @@ test("reference quotes include moodboards, deduplicate inputs and tolerate overs
     quoteImageMicroUsd({
       modelId: "nano-banana-2.1",
       referenceImageCount: getCanvasImageQuoteReferenceCount(refs, moodboardRefs),
-    }).microUsd;
+    }).supplierMicroUsd;
   assert.equal(quote([], [REFERENCE_URL]), 80_000);
   assert.equal(quote([REFERENCE_URL], [REFERENCE_URL, RESULT_URL]), 100_000);
   assert.equal(

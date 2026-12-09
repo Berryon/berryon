@@ -47,7 +47,7 @@ export const jaModelPageCopy: Record<string, ModelPageCopy> = {
       },
       {
         title: "品質で価格が変わります",
-        body: `このページの low は ${PRICES.gptImage2Low}、medium は ${PRICES.gptImage2Medium}、high は ${PRICES.gptImage2High} で、比率によって変わります。価格は提供元の公開価格で、実行前に表示されます。`,
+        body: `このページの low は ${PRICES.gptImage2Low}、medium は ${PRICES.gptImage2Medium}、high は ${PRICES.gptImage2High} で、比率によって変わります。価格は実行前に表示されます。`,
       },
       {
         title: "正確な寸法は別のツール",

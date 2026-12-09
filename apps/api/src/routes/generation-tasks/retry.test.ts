@@ -202,7 +202,7 @@ describe("generation-tasks retry route", () => {
       requestPayload: failedRequestPayload,
       provider: "apimart",
       providerModel: "nano-banana-2",
-      reservedMicroUsd: 15_000,
+      reservedMicroUsd: 18_000,
       reservationStatus: "reserved",
       attemptCount: 0,
       results: null,
@@ -242,7 +242,7 @@ describe("generation-tasks retry route", () => {
     });
 
     const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-    expect(updatedUser.balanceMicroUsd).toBe(9_985_000);
+    expect(updatedUser.balanceMicroUsd).toBe(9_982_000);
 
     const [reservationRecord] = await db
       .select()
@@ -250,7 +250,7 @@ describe("generation-tasks retry route", () => {
       .where(eq(balanceLedger.userId, testUser.id))
       .orderBy(desc(balanceLedger.createdAt))
       .limit(1);
-    expect(reservationRecord.amountMicroUsd).toBe(-15_000);
+    expect(reservationRecord.amountMicroUsd).toBe(-18_000);
     expect(reservationRecord.metadata).toMatchObject({ taskId: retriedTask.id });
   });
 

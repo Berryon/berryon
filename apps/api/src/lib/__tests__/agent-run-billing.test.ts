@@ -114,7 +114,8 @@ describe("settleAgentRunCharge", () => {
     const metadata = entry.metadata as Record<string, any>;
     const reviewCost = metadata.modelCalls[0].costMicroUsd as number;
     expect([150, 300]).toContain(reviewCost);
-    const expected = 3_630 + 1_200 + reviewCost + 1_500;
+    // The balance is charged the DeepSeek list cost plus the 20% usage margin.
+    const expected = Math.round((3_630 + 1_200 + reviewCost + 1_500) * 1.2);
     expect(result).toEqual({ chargedMicroUsd: expected, followUp: false });
     expect(entry).toMatchObject({
       type: "agent_run",
@@ -158,10 +159,10 @@ describe("settleAgentRunCharge", () => {
       settleAgentRunCharge(runId),
       settleAgentRunCharge(runId),
     ]);
-    expect(results.filter(Boolean)).toEqual([{ chargedMicroUsd: 15_000, followUp: false }]);
+    expect(results.filter(Boolean)).toEqual([{ chargedMicroUsd: 18_000, followUp: false }]);
     expect(await settleAgentRunCharge(runId)).toBeNull();
     expect(await ledgerOf(userId)).toHaveLength(1);
-    expect(await balanceOf(userId)).toBe(985_000);
+    expect(await balanceOf(userId)).toBe(982_000);
   });
 
   it("lets a run take the balance negative", async () => {
@@ -170,7 +171,7 @@ describe("settleAgentRunCharge", () => {
 
     await settleAgentRunCharge(runId);
 
-    expect(await balanceOf(userId)).toBe(-14_000);
+    expect(await balanceOf(userId)).toBe(-17_000);
     expect(await isAgentRunBalanceBlocked(userId)).toBe(true);
   });
 
@@ -178,7 +179,7 @@ describe("settleAgentRunCharge", () => {
     for (const status of ["failed", "cancelled"] as const) {
       const { runId } = await createRun({ status });
       await addStep(runId, 0, { inputTokens: 1_000, outputTokens: 0, calledAt: OFF_PEAK });
-      expect(await settleAgentRunCharge(runId)).toEqual({ chargedMicroUsd: 150, followUp: false });
+      expect(await settleAgentRunCharge(runId)).toEqual({ chargedMicroUsd: 180, followUp: false });
     }
     for (const status of ["running", "awaiting_input"] as const) {
       const { runId, userId } = await createRun({ status });
@@ -210,7 +211,7 @@ describe("settleAgentRunCharge", () => {
     // Highest known rate is deepseek-v4-pro at peak: 1,000 × 1.32 µ$
     await addStep(runId, 0, { inputTokens: 1_000, outputTokens: 0, calledAt: OFF_PEAK }, "mystery");
 
-    expect(await settleAgentRunCharge(runId)).toEqual({ chargedMicroUsd: 1_320, followUp: false });
+    expect(await settleAgentRunCharge(runId)).toEqual({ chargedMicroUsd: 1_584, followUp: false });
     const [entry] = await ledgerOf(userId);
     expect(entry.metadata).toMatchObject({ unknownModels: ["deepseek/mystery"] });
     expect(Sentry.captureMessage).toHaveBeenCalledWith(
@@ -225,11 +226,11 @@ describe("settleAgentRunCharge", () => {
     await settleAgentRunCharge(runId);
     await recordAgentRunUsage({ runId, source: "web_search", requests: 2 });
 
-    expect(await settleAgentRunCharge(runId)).toEqual({ chargedMicroUsd: 1_500, followUp: true });
+    expect(await settleAgentRunCharge(runId)).toEqual({ chargedMicroUsd: 1_800, followUp: true });
     expect(await settleAgentRunCharge(runId)).toBeNull();
     const entries = await ledgerOf(userId);
-    expect(entries.map((entry) => entry.amountMicroUsd).sort()).toEqual([-150, -1_500]);
-    expect((await runRow(runId)).chargedMicroUsd).toBe(1_650);
+    expect(entries.map((entry) => entry.amountMicroUsd).sort()).toEqual([-180, -1_800]);
+    expect((await runRow(runId)).chargedMicroUsd).toBe(1_980);
   });
 
   it("does nothing in self-host mode", async () => {
@@ -256,7 +257,7 @@ describe("sweepAgentRunCharges", () => {
       .where(eq(agentRuns.id, runId));
 
     expect(await sweepAgentRunCharges()).toBeGreaterThanOrEqual(1);
-    expect((await ledgerOf(userId))[0]?.amountMicroUsd).toBe(-150);
+    expect((await ledgerOf(userId))[0]?.amountMicroUsd).toBe(-180);
     expect((await runRow(fresh.runId)).billingStatus).toBe("pending");
   });
 });
@@ -273,7 +274,7 @@ describe("isAgentRunBalanceBlocked", () => {
 });
 
 describe("chargeBrandManualExtraction", () => {
-  it("writes its own ledger entry at list price", async () => {
+  it("writes its own ledger entry at list price plus the usage margin", async () => {
     const owner = await createTestUser({ balanceMicroUsd: 1_000_000 });
     const charged = await chargeBrandManualExtraction({
       userId: owner.id,
@@ -281,9 +282,9 @@ describe("chargeBrandManualExtraction", () => {
       usage: { inputTokens: 10_000, outputTokens: 1_000 },
       at: new Date(OFF_PEAK),
     });
-    // 10,000 × 0.15 + 1,000 × 0.6
-    expect(charged).toBe(2_100);
+    // (10,000 × 0.15 + 1,000 × 0.6) × 1.2
+    expect(charged).toBe(2_520);
     const [entry] = await ledgerOf(owner.id);
-    expect(entry).toMatchObject({ type: "brand_manual_extraction", amountMicroUsd: -2_100 });
+    expect(entry).toMatchObject({ type: "brand_manual_extraction", amountMicroUsd: -2_520 });
   });
 });
