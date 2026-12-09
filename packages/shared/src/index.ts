@@ -65,7 +65,6 @@ export * from "./schemas/deliverable-render";
 // Development-only schemas
 export * from "./schemas/dev";
 export * from "./schemas/edit-text";
-export * from "./schemas/edit-text-lab";
 export * from "./schemas/edit-video";
 export * from "./schemas/editable-layer";
 export * from "./schemas/exact-logo";
@@ -88,8 +87,9 @@ export * from "./schemas/node-flow-ai";
 // Order schemas
 export * from "./schemas/order";
 // PDP pack schemas
+export const FLORENCE_OCR_ENDPOINT = "fal-ai/florence-2-large/ocr-with-region";
+
 export * from "./schemas/pdp-board";
-export * from "./schemas/pdp-pack";
 // Project schemas
 export * from "./schemas/project";
 export * from "./schemas/project-folder";

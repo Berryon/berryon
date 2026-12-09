@@ -6,7 +6,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { Context } from "hono";
 import { db } from "../../db";
-import { aiUsageHistory, projects } from "../../db/schema";
+import { projects } from "../../db/schema";
 import {
   AI_GENERATION_LIMIT,
   checkRateLimit,
@@ -14,7 +14,6 @@ import {
 } from "../../lib/rate-limit";
 import { errors } from "../../lib/response";
 
-export const DEFAULT_MODEL = "nano-banana-2";
 export const DEFAULT_VIDEO_MODEL = "seedance-2.0-fast";
 
 export interface SessionUser {
@@ -71,29 +70,4 @@ export function generateVideoKey(projectId: string): string {
   const timestamp = Date.now();
   const random = Math.random().toString(36).substring(2, 8);
   return `projects/${projectId}/videos/${timestamp}-${random}.mp4`;
-}
-
-/**
- * Log AI usage to database (for failures)
- */
-export async function logUsageFailure(params: {
-  userId: string;
-  projectId: string;
-  operation: string;
-  model: string;
-  provider?: string;
-  durationMs: number;
-  errorMessage: string;
-}) {
-  await db.insert(aiUsageHistory).values({
-    userId: params.userId,
-    projectId: params.projectId,
-    operation: params.operation,
-    model: params.model,
-    provider: params.provider || "unknown",
-    chargedMicroUsd: 0,
-    durationMs: params.durationMs,
-    success: false,
-    errorMessage: params.errorMessage,
-  });
 }

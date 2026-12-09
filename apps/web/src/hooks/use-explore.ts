@@ -4,8 +4,6 @@ import type {
   ListExploreProjectMedia,
   ListExploreWorks,
   PublishExploreWork,
-  RemixExploreAsset,
-  SaveExploreWork,
   UpdateExploreAssets,
   UpdateExploreWork,
 } from "@repo/shared";
@@ -41,18 +39,6 @@ export function useExploreCategories() {
       mockExploreEnabled
         ? getMockExploreCategoriesWithDelay()
         : unwrap(api.api.explore.categories.$post()),
-  });
-}
-
-export function useExploreWorks(params: ListExploreWorks) {
-  const mockExploreEnabled = shouldUseMockExplore();
-
-  return useQuery({
-    queryKey: mockExploreEnabled ? [...exploreKeys.list(params), "mock"] : exploreKeys.list(params),
-    queryFn: () =>
-      mockExploreEnabled
-        ? listMockExploreWorksWithDelay(params)
-        : unwrap(api.api.explore.list.$post({ json: params })),
   });
 }
 
@@ -156,24 +142,5 @@ export function useUpdateExploreAssets() {
       queryClient.invalidateQueries({ queryKey: exploreKeys.projectMediaLists() });
       invalidateProfileQueries(queryClient);
     },
-  });
-}
-
-export function useSaveExploreWork() {
-  return useMutation({
-    mutationFn: (data: SaveExploreWork) => unwrap(api.api.explore.save.$post({ json: data })),
-  });
-}
-
-export function useRemixExploreAsset() {
-  return useMutation({
-    mutationFn: (data: RemixExploreAsset) => unwrap(api.api.explore.remix.$post({ json: data })),
-  });
-}
-
-export function useOpenExploreAsCanvas() {
-  return useMutation({
-    mutationFn: (data: GetExploreWorkDetail) =>
-      unwrap(api.api.explore["open-as-canvas"].$post({ json: data })),
   });
 }

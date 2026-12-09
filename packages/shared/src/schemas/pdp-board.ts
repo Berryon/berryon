@@ -1,5 +1,42 @@
 import { z } from "zod";
-import { pdpStyleLockSchema } from "./pdp-pack";
+
+const hexColorSchema = z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Must be a 6-digit hex color");
+
+export const pdpStyleLockSchema = z.object({
+  name: z.string().min(1),
+  /** Named, ordered palette. `background` and `ink` drive both prompts and text layers. */
+  palette: z.object({
+    background: hexColorSchema,
+    surface: hexColorSchema,
+    ink: hexColorSchema,
+    accent: hexColorSchema,
+    secondary: hexColorSchema,
+  }),
+  temperature: z.enum(["warm", "neutral", "cool"]),
+  /** Font families are referenced by id so the board can resolve them to real webfonts. */
+  typePair: z.object({
+    headlineFont: z.string().min(1),
+    bodyFont: z.string().min(1),
+    headlineWeight: z.number().int().min(300).max(900),
+    tracking: z.enum(["tight", "normal", "wide"]),
+  }),
+  background: z.object({
+    kind: z.enum(["seamless", "paper", "wood", "stone", "studio-gradient"]),
+    note: z.string().min(1),
+  }),
+  light: z.object({
+    direction: z.enum(["left", "right", "top", "front"]),
+    quality: z.enum(["soft", "hard", "diffused"]),
+    note: z.string().min(1),
+  }),
+  radius: z.object({
+    cardPx: z.number().int().min(0),
+    imagePx: z.number().int().min(0),
+  }),
+  iconStroke: z.number().min(0),
+});
+
+export type PdpStyleLock = z.infer<typeof pdpStyleLockSchema>;
 
 /**
  * Board document for a PDP pack.

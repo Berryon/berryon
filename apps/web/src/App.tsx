@@ -95,20 +95,6 @@ const AgentPanelLabPage = areDevLabsEnabled
       import("./pages/dev/agent-panel-lab").then((m) => ({ default: m.AgentPanelLabPage })),
     )
   : null;
-const DecomposeLabPage = areDevLabsEnabled
-  ? lazy(() => import("./pages/dev/decompose-lab").then((m) => ({ default: m.DecomposeLabPage })))
-  : null;
-const LayerAgentLabPage = areDevLabsEnabled
-  ? lazy(() =>
-      import("./pages/dev/layer-agent-lab").then((m) => ({ default: m.LayerAgentLabPage })),
-    )
-  : null;
-const EditTextLabPage = areDevLabsEnabled
-  ? lazy(() => import("./pages/dev/edit-text-lab").then((m) => ({ default: m.EditTextLabPage })))
-  : null;
-const PdpBoardLabPage = areDevLabsEnabled
-  ? lazy(() => import("./pages/dev/pdp-board-lab").then((m) => ({ default: m.PdpBoardLabPage })))
-  : null;
 const HomeDemoLabPage = areDevLabsEnabled
   ? lazy(() => import("./pages/dev/home-demo-lab").then((m) => ({ default: m.HomeDemoLabPage })))
   : null;
@@ -187,10 +173,6 @@ const routeElements = {
   legacyExplore: <Navigate to={ROUTES.EXPLORE} replace />,
   legacyProfile: <Navigate to={ROUTES.HOME} replace />,
   agentPanelLab: AgentPanelLabPage ? loadingPage(<AgentPanelLabPage />) : null,
-  decomposeLab: DecomposeLabPage ? loadingPage(<DecomposeLabPage />) : null,
-  layerAgentLab: LayerAgentLabPage ? loadingPage(<LayerAgentLabPage />) : null,
-  editTextLab: EditTextLabPage ? loadingPage(<EditTextLabPage />) : null,
-  pdpBoardLab: PdpBoardLabPage ? loadingPage(<PdpBoardLabPage />) : null,
   homeDemoLab: HomeDemoLabPage ? loadingPage(<HomeDemoLabPage />) : null,
   canvasLayout: <CanvasLayout />,
   canvasNew: loadingPage(<CanvasNewPage />),
