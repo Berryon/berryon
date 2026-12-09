@@ -2,7 +2,7 @@
  * Repo-level guard for the shared UI primitives contract.
  *
  * Covers both marketing/component directories and open-source top-level public route modules
- * (`oss-home.tsx`, `oss-releases.tsx`, `pricing.tsx`, `compare-pricing.tsx`, `enterprise.tsx`)
+ * (`oss-releases.tsx`, plus `pricing.tsx`, `compare-pricing.tsx` and `enterprise.tsx` in Cloud)
  * as well as `apps/web/src/pages/public` when present. Runs from `scripts/ci.mjs` for every
  * Web change and from `pnpm quality`.
  *
@@ -24,7 +24,6 @@ const SURFACE_DIRS = [
   "apps/web/src/pages/public",
 ];
 const PUBLIC_PAGE_FILES = [
-  "apps/web/src/pages/oss-home.tsx",
   "apps/web/src/pages/oss-releases.tsx",
   "apps/web/src/pages/pricing.tsx",
   "apps/web/src/pages/compare-pricing.tsx",

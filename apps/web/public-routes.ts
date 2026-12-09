@@ -11,19 +11,7 @@ export const publicRouteEntries: ReadonlyArray<{
   module: string;
   locales?: readonly string[];
 }> = [
-  { id: "home", path: "", module: "pages/oss-home.tsx" },
-  {
-    id: "compare-pricing",
-    path: "compare-pricing",
-    module: "pages/compare-pricing.tsx",
-    locales: ["zh-CN"],
-  },
-  {
-    id: "enterprise",
-    path: "enterprise",
-    module: "pages/enterprise.tsx",
-    locales: ["zh-CN"],
-  },
+  { id: "home", path: "", module: "pages/root-redirect.tsx" },
   {
     id: "releases",
     path: "releases",

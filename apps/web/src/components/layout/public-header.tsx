@@ -32,6 +32,7 @@ import {
   resolveLocaleFromLanguageTags,
   stripLocaleFromPath,
 } from "../../../marketing/lib/i18n";
+import { siteUrl } from "../../../marketing/lib/routes";
 import { ReleaseLaunchBar } from "./release-launch-bar";
 
 const IS_SELF_HOST = import.meta.env?.VITE_SELF_HOST_MODE === "true";
@@ -53,9 +54,9 @@ const ossNavigationLabels: Record<
 function getOssNavigation(locale: MarketingLocale): readonly NavigationItem[] {
   const labels = ossNavigationLabels[locale === "zh-CN" ? "zh-CN" : "en"];
   return [
-    { label: labels.home, href: "/" },
-    { label: labels.comparePricing, href: "/compare-pricing" },
-    { label: labels.enterprise, href: "/enterprise" },
+    { label: labels.home, href: "/app" },
+    { label: labels.comparePricing, href: siteUrl("/compare-pricing") },
+    { label: labels.enterprise, href: siteUrl("/enterprise") },
     { label: labels.github, href: GITHUB_REPO_URL },
   ];
 }

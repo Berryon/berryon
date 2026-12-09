@@ -4,6 +4,7 @@ import { getLocalizedPublicPath, getPublicLocale } from "@/lib/public-locale";
 import { commonCopy } from "../../../marketing/data/locales/common";
 import { getFooterNavigation } from "../../../marketing/data/navigation";
 import { getLocalizedPath, type MarketingLocale } from "../../../marketing/lib/i18n";
+import { siteUrl } from "../../../marketing/lib/routes";
 
 const IS_SELF_HOST = import.meta.env?.VITE_SELF_HOST_MODE === "true";
 const GITHUB_REPO_URL = "https://github.com/Berryon/berryon";
@@ -37,8 +38,8 @@ function getOssFooterNavigation(locale: MarketingLocale) {
       title: labels.title,
       links: [
         { label: labels.studio, href: "/app" },
-        { label: labels.comparePricing, href: "/compare-pricing" },
-        { label: labels.enterprise, href: "/enterprise" },
+        { label: labels.comparePricing, href: siteUrl("/compare-pricing") },
+        { label: labels.enterprise, href: siteUrl("/enterprise") },
         { label: labels.github, href: GITHUB_REPO_URL },
         { label: labels.license, href: `${GITHUB_REPO_URL}/blob/main/LICENSE` },
       ],
