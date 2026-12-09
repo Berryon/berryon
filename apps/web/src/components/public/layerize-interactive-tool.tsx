@@ -50,6 +50,7 @@ import { componentCopy } from "../../../marketing/data/locales/components";
 import { layerizeInteractiveCopy } from "../../../marketing/data/locales/layerize-interactive";
 import type { MarketingLocale } from "../../../marketing/lib/i18n";
 import { toLegacyCreditUnits } from "../../../marketing/lib/legacy-credit-units";
+import { marketingTaskErrorMessage } from "../../../marketing/lib/marketing-task-error";
 import type { MarketingToolTaskSummary } from "../../../marketing/lib/marketing-tools-api";
 
 // Keep the existing browser key so previously opened tasks still resume.
@@ -169,10 +170,11 @@ export function LayerizeInteractiveTool({
       setStatus(nextStatus);
       let failureMessage: string | null = null;
       if (nextStatus === "failed") {
-        failureMessage = nextTask.errorMessage || toolCopy.taskFailed;
-        if (nextTask.status === "cancelled" && !nextTask.errorMessage) {
-          failureMessage = toolCopy.taskCancelled;
-        }
+        failureMessage = marketingTaskErrorMessage(nextTask, {
+          failed: toolCopy.taskFailed,
+          contentPolicy: toolCopy.taskContentPolicy,
+          cancelled: toolCopy.taskCancelled,
+        });
       }
       setError(failureMessage);
       return true;

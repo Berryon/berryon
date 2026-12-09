@@ -18,6 +18,7 @@ export const layerizeInteractiveCopy = {
     referenceTypeUnsupported: "Please use a PNG, JPG, or WebP image.",
     taskCreateFailed: "The task could not be created.",
     taskFailed: "The layer separation did not finish.",
+    taskContentPolicy: "This image didn't pass the model's content review. Try a different image.",
     taskCancelled: "The task was cancelled.",
     refreshFailed: "Could not refresh the task.",
     startFailed: "We could not start the layer separation.",
@@ -55,6 +56,7 @@ export const layerizeInteractiveCopy = {
     referenceTypeUnsupported: "请使用 PNG、JPG 或 WebP 图片。",
     taskCreateFailed: "无法创建任务。",
     taskFailed: "图层拆分未完成。",
+    taskContentPolicy: "这张图片未通过模型的内容审核，请换一张图片再试。",
     taskCancelled: "任务已取消。",
     refreshFailed: "无法刷新任务。",
     startFailed: "无法开始图层拆分。",
@@ -92,6 +94,8 @@ export const layerizeInteractiveCopy = {
     referenceTypeUnsupported: "PNG、JPG、WebP を使用してください。",
     taskCreateFailed: "タスクを作成できませんでした。",
     taskFailed: "レイヤー分離が完了しませんでした。",
+    taskContentPolicy:
+      "この画像はモデルのコンテンツ審査を通過しませんでした。別の画像でお試しください。",
     taskCancelled: "タスクをキャンセルしました。",
     refreshFailed: "タスクを更新できませんでした。",
     startFailed: "レイヤー分離を開始できませんでした。",
@@ -131,6 +135,8 @@ export const layerizeInteractiveCopy = {
     referenceTypeUnsupported: "PNG, JPG 또는 WebP 이미지를 사용해 주세요.",
     taskCreateFailed: "작업을 만들 수 없습니다.",
     taskFailed: "레이어 분리를 완료하지 못했습니다.",
+    taskContentPolicy:
+      "이 이미지는 모델의 콘텐츠 검토를 통과하지 못했습니다. 다른 이미지로 시도해 주세요.",
     taskCancelled: "작업이 취소되었습니다.",
     refreshFailed: "작업을 새로고침할 수 없습니다.",
     startFailed: "레이어 분리를 시작할 수 없습니다.",

@@ -33,6 +33,7 @@ import { componentCopy } from "../../data/locales/components";
 import { getFooterNavigation } from "../../data/navigation";
 import { getLocalizedPath, type MarketingLocale } from "../../lib/i18n";
 import { formatHistoryCharge, isHistoryQueueDelayed } from "../../lib/marketing-history";
+import { marketingTaskErrorMessage } from "../../lib/marketing-task-error";
 import {
   ACTIVE_TASK_STATUSES,
   getTaskMarketingToolMetadata,
@@ -364,9 +365,12 @@ export function MarketingToolHistory({
                   {active ? runnerCopy.generating : copy.noResults}
                 </p>
               )}
-              {task.errorMessage ? (
+              {task.status === "failed" ? (
                 <p className="mt-2 line-clamp-3 break-words text-sm text-destructive">
-                  {task.errorMessage}
+                  {marketingTaskErrorMessage(task, {
+                    failed: runnerCopy.errors.generationFailed,
+                    contentPolicy: runnerCopy.errors.generationContentPolicy,
+                  })}
                 </p>
               ) : null}
               <div className="mt-1 flex min-h-11 flex-wrap items-center gap-2 text-xs text-muted-foreground">

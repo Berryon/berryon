@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { generationTaskAgentOriginSchema } from "@repo/shared";
+import { ERROR_CODES, generationTaskAgentOriginSchema } from "@repo/shared";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { db } from "../db";
@@ -32,7 +32,6 @@ export async function reconcileAgentGenerationTaskOutcomeTx(
       status: generationTasks.status,
       requestPayload: generationTasks.requestPayload,
       errorCode: generationTasks.errorCode,
-      errorMessage: generationTasks.errorMessage,
     })
     .from(generationTasks)
     .where(eq(generationTasks.id, taskId))
@@ -87,8 +86,8 @@ export async function reconcileAgentGenerationTaskOutcomeTx(
         status: task.status === "succeeded" ? "success" : "error",
         taskId: task.id,
         taskStatus: task.status,
-        error: task.errorMessage ?? undefined,
-        ...(task.errorCode ? { errorCode: task.errorCode } : {}),
+        // Agent events reach the chat and later model context; carry only the error code.
+        ...(task.status === "succeeded" ? {} : { errorCode: outcomeErrorCode(task) }),
         costsCredits: true,
       },
     })
@@ -96,6 +95,11 @@ export async function reconcileAgentGenerationTaskOutcomeTx(
     .returning({ id: agentEvents.id });
 
   return inserted.length > 0 ? "inserted" : "already_recorded";
+}
+
+function outcomeErrorCode(task: { status: string; errorCode: string | null }) {
+  if (task.errorCode) return task.errorCode;
+  return task.status === "cancelled" ? "task_cancelled" : ERROR_CODES.PROVIDER_EXECUTION_FAILED;
 }
 
 function readAgentOrigin(requestPayload: unknown) {

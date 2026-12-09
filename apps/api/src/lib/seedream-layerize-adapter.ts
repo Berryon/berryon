@@ -239,7 +239,7 @@ async function pollTask(
         isRecord(task.error) && typeof task.error.message === "string"
           ? task.error.message
           : `APIMart task ${taskId} ${status}`;
-      throw new ApimartApiError(message);
+      throw new ApimartApiError(message, undefined, undefined, undefined, undefined, task.error);
     }
     if (
       typeof status === "string" &&

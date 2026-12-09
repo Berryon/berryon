@@ -33,6 +33,7 @@ import { formatQuoteUsd } from "../../lib/format-usd";
 import { DEFAULT_LOCALE, getLocalizedPath, type MarketingLocale } from "../../lib/i18n";
 import { buildLaunchIntentUrl } from "../../lib/launch-intent";
 import { trackFirstCreationEvent } from "../../lib/marketing-analytics";
+import { marketingTaskErrorMessage } from "../../lib/marketing-task-error";
 import {
   ACTIVE_TASK_STATUSES,
   canReplaceMarketingToolReference,
@@ -350,7 +351,12 @@ export function MarketingToolRunner({
       setTask(data.task);
       if (data.task.status === "failed" || data.task.status === "cancelled") {
         setStatus("failed");
-        setError(data.task.errorMessage || copy.errors.generationFailed);
+        setError(
+          marketingTaskErrorMessage(data.task, {
+            failed: copy.errors.generationFailed,
+            contentPolicy: copy.errors.generationContentPolicy,
+          }),
+        );
       } else {
         setStatus(data.task.status === "succeeded" ? "succeeded" : "polling");
       }
@@ -391,6 +397,7 @@ export function MarketingToolRunner({
     recovery,
     owner,
     copy.errors.generationFailed,
+    copy.errors.generationContentPolicy,
     copy.errors.startFailed,
     copy.errors.verificationTimedOut,
     isInternalPromptTool,
@@ -503,7 +510,12 @@ export function MarketingToolRunner({
         });
       } else if (restoredTask.status === "failed" || restoredTask.status === "cancelled") {
         setStatus("failed");
-        setError(restoredTask.errorMessage || copy.errors.generationFailed);
+        setError(
+          marketingTaskErrorMessage(restoredTask, {
+            failed: copy.errors.generationFailed,
+            contentPolicy: copy.errors.generationContentPolicy,
+          }),
+        );
       } else setStatus("polling");
     },
   });
@@ -519,7 +531,12 @@ export function MarketingToolRunner({
       if (nextTask.status === "succeeded") setStatus("succeeded");
       else if (nextTask.status === "failed" || nextTask.status === "cancelled") {
         setStatus("failed");
-        setError(nextTask.errorMessage || copy.errors.generationFailed);
+        setError(
+          marketingTaskErrorMessage(nextTask, {
+            failed: copy.errors.generationFailed,
+            contentPolicy: copy.errors.generationContentPolicy,
+          }),
+        );
       } else setStatus("polling");
     },
   });

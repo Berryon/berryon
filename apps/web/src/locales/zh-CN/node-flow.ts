@@ -521,6 +521,7 @@ export const nodeFlow = {
     cancelled: "生成任务已取消。",
     rateLimited: "请求过于频繁，请稍后再试。",
     serviceUnavailable: "生成服务暂时不可用，请稍后重试。",
+    invalidRequest: "该模型无法处理请求中的部分内容，请调整提示词或参数后重试。",
     insufficientBalance: "余额不足，无法开始本次生成。",
     activeLimit: "当前进行中的生成任务已达上限。",
     failed: "生成失败，请稍后重试。",

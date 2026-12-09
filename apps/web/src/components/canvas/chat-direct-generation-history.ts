@@ -134,7 +134,7 @@ export function toDirectGenerationMessages(
           prompt: providerPrompt,
           aspectRatio: details.aspectRatio,
           results: task.results ?? undefined,
-          error: task.errorMessage ?? undefined,
+          ...(task.errorCode ? { errorCode: task.errorCode } : {}),
         },
       ],
       createdAt: assistantCreatedAt,

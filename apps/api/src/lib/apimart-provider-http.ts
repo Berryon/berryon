@@ -7,6 +7,8 @@ export class ApimartApiError extends Error {
     public readonly code?: number,
     public readonly type?: string,
     public readonly retryAfterMs?: number,
+    /** APIMart `data.error` of a failed task; classify it with `getApimartFailureErrorCode`. */
+    public readonly taskError?: unknown,
   ) {
     super(message);
     this.name = "ApimartApiError";

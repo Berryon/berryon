@@ -1,4 +1,4 @@
-import { ERROR_CODES, isApimartContentPolicyError } from "@repo/shared";
+import { ERROR_CODES, getApimartFailureErrorCode, getApimartFailureReason } from "@repo/shared";
 import { ApimartApiError } from "./apimart-provider-http";
 
 export interface ProviderTaskFailure {
@@ -65,24 +65,10 @@ export function isProviderContentPolicyError(error: unknown): boolean {
   return getFalValidationDetails(error).some(isContentPolicyDetail);
 }
 
-function isApimartContentPolicyApiError(error: ApimartApiError): boolean {
-  if (
-    isApimartContentPolicyError({
-      code: error.code,
-      type: error.type,
-      message: error.message,
-    })
-  ) {
-    return true;
-  }
-
-  const body = (error as ApimartApiError & { body?: unknown }).body;
-  if (isApimartContentPolicyError(body)) {
-    return true;
-  }
-  return isRecord(body) && isApimartContentPolicyError(body.error);
-}
-
+/**
+ * Server-side failure record. `errorMessage` is a diagnostic for operators and may quote the
+ * provider; user-facing responses never include it and render `errorCode` instead.
+ */
 export function getProviderTaskFailure(
   error: unknown,
   options: ProviderTaskFailureOptions,
@@ -94,14 +80,19 @@ export function getProviderTaskFailure(
     };
   }
 
-  if (
-    isProviderContentPolicyError(error) ||
-    (error instanceof ApimartApiError && isApimartContentPolicyApiError(error))
-  ) {
+  if (isProviderContentPolicyError(error)) {
     return {
       errorCode: ERROR_CODES.PROVIDER_CONTENT_POLICY,
       errorMessage: CONTENT_POLICY_MESSAGE_KEY,
     };
+  }
+
+  if (error instanceof ApimartApiError && error.taskError !== undefined) {
+    const reason = getApimartFailureReason(error.taskError);
+    const errorCode = getApimartFailureErrorCode(error.taskError);
+    if (errorCode) {
+      return { errorCode, errorMessage: `APIMart task failed (${reason}): ${error.message}` };
+    }
   }
 
   const errorMessage = error instanceof Error ? error.message : "Provider execution failed";

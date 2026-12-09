@@ -259,6 +259,8 @@ export const koComponentCopy = {
       verificationTimedOut:
         "보안 인증 시간이 초과되었습니다. 생성은 아직 시작되지 않았습니다. 다시 시도해 주세요.",
       generationFailed: "생성에 실패했습니다",
+      generationContentPolicy:
+        "이 요청은 모델의 콘텐츠 검토를 통과하지 못했습니다. 설명이나 이미지를 수정한 뒤 다시 시도해 주세요.",
       refreshFailed: "생성 상태를 새로고침하지 못했습니다",
       openCanvasFailed: "캔버스를 열지 못했습니다",
       referenceReadFailed: "원본 이미지를 읽지 못했습니다",

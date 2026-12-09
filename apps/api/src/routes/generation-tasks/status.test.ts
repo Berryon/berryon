@@ -393,7 +393,8 @@ describe("generation-tasks status route", () => {
     expect(failed).toMatchObject({
       status: "failed",
       errorCode: "PROVIDER_EXECUTION_FAILED",
-      errorMessage: "provider exploded",
+      // Diagnostic text can quote a provider; the client renders errorCode instead.
+      errorMessage: null,
       results: null,
       reservationStatus: "refunded",
       executionEngine: "cloudflare_workflow",

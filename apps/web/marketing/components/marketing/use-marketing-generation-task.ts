@@ -3,6 +3,7 @@ import { promptFirstPurchase } from "@/lib/first-purchase";
 import { submitGenerationCommand } from "@/lib/generation-command-headers";
 import { getMarketingToolTask } from "@/lib/marketing-tool-client";
 import { pollTask } from "@/lib/poll-task";
+import { marketingTaskErrorMessage } from "../../lib/marketing-task-error";
 import {
   ACTIVE_TASK_STATUSES,
   type MarketingToolTaskSummary,
@@ -72,7 +73,7 @@ export function useMarketingGenerationTask({
         setTask(next);
         if (next.status === "failed" || next.status === "cancelled") {
           removeStorage(storageKey);
-          setError(next.errorMessage || failedMessage);
+          setError(marketingTaskErrorMessage(next, { failed: failedMessage }));
           return;
         }
         setError(null);
@@ -129,7 +130,7 @@ export function useMarketingGenerationTask({
         setTaskId(response.task.id);
         if (response.task.status === "failed" || response.task.status === "cancelled") {
           removeStorage(storageKey);
-          setError(response.task.errorMessage || failedMessage);
+          setError(marketingTaskErrorMessage(response.task, { failed: failedMessage }));
         }
         return response.task;
       } catch (submissionError) {

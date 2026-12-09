@@ -259,6 +259,8 @@ export const jaComponentCopy = {
       verificationTimedOut:
         "セキュリティ認証がタイムアウトしました。生成はまだ開始されていません。もう一度お試しください。",
       generationFailed: "生成に失敗しました",
+      generationContentPolicy:
+        "このリクエストはモデルのコンテンツ審査を通過しませんでした。説明や画像を調整して、もう一度お試しください。",
       refreshFailed: "生成ステータスを更新できませんでした",
       openCanvasFailed: "キャンバスを開けませんでした",
       referenceReadFailed: "元画像を読み込めませんでした",

@@ -29,6 +29,7 @@ import { componentCopy } from "../../../marketing/data/locales/components";
 import type { MarketingModelPage, MarketingPrompt } from "../../../marketing/data/schemas";
 import type { MarketingLocale } from "../../../marketing/lib/i18n";
 import { toLegacyCreditUnits } from "../../../marketing/lib/legacy-credit-units";
+import { marketingTaskErrorMessage } from "../../../marketing/lib/marketing-task-error";
 import {
   consumePendingMarketingGeneration,
   getPrimaryImageResult,
@@ -392,7 +393,12 @@ export function ModelGenerator({
       if (data.task.status === "succeeded") setStatus("succeeded");
       else if (data.task.status === "failed" || data.task.status === "cancelled") {
         setStatus("failed");
-        setError(data.task.errorMessage || runnerCopy.errors.generationFailed);
+        setError(
+          marketingTaskErrorMessage(data.task, {
+            failed: runnerCopy.errors.generationFailed,
+            contentPolicy: runnerCopy.errors.generationContentPolicy,
+          }),
+        );
       } else setStatus("polling");
       removeStorage(pendingGenerateKey);
       trackMarketingToolEvent("marketing_tool_generate_accepted", {
@@ -443,6 +449,7 @@ export function ModelGenerator({
     sessionPending,
     session?.user.id,
     runnerCopy.errors.generationFailed,
+    runnerCopy.errors.generationContentPolicy,
     runnerCopy.errors.startFailed,
     selectedPrompt?.prompt,
     selectedPrompt?.slug,
@@ -511,7 +518,12 @@ export function ModelGenerator({
           trackResultReady(restoredTask, "restore");
         } else if (restoredTask.status === "failed" || restoredTask.status === "cancelled") {
           setStatus("failed");
-          setError(restoredTask.errorMessage || runnerCopy.errors.generationFailed);
+          setError(
+            marketingTaskErrorMessage(restoredTask, {
+              failed: runnerCopy.errors.generationFailed,
+              contentPolicy: runnerCopy.errors.generationContentPolicy,
+            }),
+          );
         } else setStatus("polling");
       })
       .catch(() => {
@@ -526,6 +538,7 @@ export function ModelGenerator({
     lastTaskKey,
     pendingGenerateKey,
     runnerCopy.errors.generationFailed,
+    runnerCopy.errors.generationContentPolicy,
     sessionPending,
     status,
     task,
@@ -544,7 +557,12 @@ export function ModelGenerator({
           setStatus("succeeded");
         } else if (nextTask.status === "failed" || nextTask.status === "cancelled") {
           setStatus("failed");
-          setError(nextTask.errorMessage || runnerCopy.errors.generationFailed);
+          setError(
+            marketingTaskErrorMessage(nextTask, {
+              failed: runnerCopy.errors.generationFailed,
+              contentPolicy: runnerCopy.errors.generationContentPolicy,
+            }),
+          );
         } else setStatus("polling");
       },
       (pollError) => {
@@ -556,6 +574,7 @@ export function ModelGenerator({
   }, [
     activeTaskId,
     runnerCopy.errors.generationFailed,
+    runnerCopy.errors.generationContentPolicy,
     runnerCopy.errors.refreshFailed,
     trackResultReady,
   ]);

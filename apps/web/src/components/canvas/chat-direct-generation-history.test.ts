@@ -62,7 +62,6 @@ test("restores the provider prompt on the direct generation task card", () => {
     prompt: "compiled prompt",
     aspectRatio: "1:1",
     results: [],
-    error: undefined,
   });
 });
 

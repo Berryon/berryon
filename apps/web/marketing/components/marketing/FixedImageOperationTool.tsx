@@ -19,6 +19,7 @@ import { componentCopy } from "../../data/locales/components";
 import { getToolPageExampleSection } from "../../data/tool-page-examples";
 import { DEFAULT_LOCALE, getLocalizedPath, type MarketingLocale } from "../../lib/i18n";
 import { buildLaunchIntentUrl } from "../../lib/launch-intent";
+import { marketingTaskErrorMessage } from "../../lib/marketing-task-error";
 import {
   ACTIVE_TASK_STATUSES,
   canReplaceMarketingToolReference,
@@ -172,7 +173,7 @@ export function FixedImageOperationTool({
       setTask(nextTask);
       if (nextTask.status === "failed" || nextTask.status === "cancelled") {
         setStatus("failed");
-        setError(nextTask.errorMessage || copy.errors.generationFailed);
+        setError(marketingTaskErrorMessage(nextTask, { failed: copy.errors.generationFailed }));
       } else {
         setStatus(nextTask.status === "succeeded" ? "succeeded" : "polling");
       }
@@ -283,7 +284,9 @@ export function FixedImageOperationTool({
           setStatus("succeeded");
         } else if (taskSummary.status === "failed" || taskSummary.status === "cancelled") {
           setStatus("failed");
-          setError(taskSummary.errorMessage || copy.errors.generationFailed);
+          setError(
+            marketingTaskErrorMessage(taskSummary, { failed: copy.errors.generationFailed }),
+          );
         } else {
           setStatus("polling");
         }
@@ -315,7 +318,7 @@ export function FixedImageOperationTool({
         });
       } else if (taskSummary.status === "failed" || taskSummary.status === "cancelled") {
         setStatus("failed");
-        setError(taskSummary.errorMessage || copy.errors.generationFailed);
+        setError(marketingTaskErrorMessage(taskSummary, { failed: copy.errors.generationFailed }));
       } else {
         setStatus("polling");
       }

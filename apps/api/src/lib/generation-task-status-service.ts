@@ -22,7 +22,6 @@ export async function getGenerationTaskStatusUpdates(input: { userId: string; ta
       chargedMicroUsd: generationTasks.chargedMicroUsd,
       reservationStatus: generationTasks.reservationStatus,
       errorCode: generationTasks.errorCode,
-      errorMessage: generationTasks.errorMessage,
       attemptCount: generationTasks.attemptCount,
       executionEngine: generationTasks.executionEngine,
       executionPhase: generationTasks.executionPhase,
@@ -51,6 +50,8 @@ export async function getGenerationTaskStatusUpdates(input: { userId: string; ta
   return tasks.map((task) =>
     generationTaskStatusUpdateSchema.parse({
       ...task,
+      // Diagnostic text can quote a provider; clients render errorCode with their own copy.
+      errorMessage: null,
       results: normalizeGenerationTaskResults(task.results),
       queuePosition: null,
       etaSeconds: null,
