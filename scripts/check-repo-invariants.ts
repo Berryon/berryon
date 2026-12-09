@@ -204,7 +204,7 @@ export function checkDrizzleJournalParity(root: string): InvariantViolation[] {
   return violations;
 }
 
-/** 3. Production routes must never mutate `user` credit balances directly outside domain services. */
+/** 3. Production routes must never mutate `user` balance fields directly outside domain services. */
 export function checkRouteCreditMutations(root: string): InvariantViolation[] {
   const violations: InvariantViolation[] = [];
   const files = walkFiles(root, "apps/api/src/routes", isNonTestCodeFile);
@@ -217,13 +217,17 @@ export function checkRouteCreditMutations(root: string): InvariantViolation[] {
       const closeParen = findMatchingParen(content, openParen);
       if (closeParen < 0) continue;
       const setArgs = content.slice(openParen + 1, closeParen);
-      if (/\b(?:credits|dailyBalance|subscriptionBalance|permanentBalance)\b/.test(setArgs)) {
+      if (
+        /\b(?:balanceMicroUsd|credits|dailyBalance|subscriptionBalance|permanentBalance)\b/.test(
+          setArgs,
+        )
+      ) {
         violations.push({
           rule: "no-route-credit-mutations",
           file,
           line: lineNumberAt(content, start),
           message:
-            "Routes must not mutate user credit balances directly; use credits-service / credit-allowance-service",
+            "Routes must not mutate user balance fields directly; use apps/api/src/lib/balance-service.ts",
         });
       }
     }
@@ -599,13 +603,14 @@ export function checkPromptCraftAndDocRefs(root: string): InvariantViolation[] {
   };
 
   const agentDocFiles = walkFiles(root, "", (rel) => {
-    if (rel.startsWith("docs/archive/")) return false;
+    if (rel.startsWith("docs/archive/") || rel.startsWith("docs/i18n/")) return false;
     return (
       rel === "AGENTS.md" ||
       rel === "CLAUDE.md" ||
       rel.endsWith("/AGENTS.md") ||
       rel.endsWith("/CLAUDE.md") ||
-      (rel.startsWith(".agents/skills/") && rel.endsWith("/SKILL.md"))
+      (rel.startsWith(".agents/skills/") && rel.endsWith("/SKILL.md")) ||
+      (rel.startsWith("docs/") && rel.endsWith(".md"))
     );
   });
 
@@ -638,15 +643,29 @@ export function checkPromptCraftAndDocRefs(root: string): InvariantViolation[] {
         }
       }
     }
+    for (const match of content.matchAll(/`((?:apps|packages|scripts)\/[A-Za-z0-9_./-]+)`/g)) {
+      const candidate = match[1].replace(/\/+$/, "");
+      if (!candidate || candidate.includes("*") || candidate.includes("...")) continue;
+      if (!existsSync(join(root, candidate))) {
+        violations.push({
+          rule: "agent-doc-missing-path",
+          file,
+          line: lineNumberAt(content, match.index ?? 0),
+          message: `Referenced repo path \`${match[1]}\` does not exist`,
+        });
+      }
+    }
   }
 
   return violations;
 }
 
 const PAYWALL_ERROR_STATUS: Record<string, number> = {
+  INSUFFICIENT_BALANCE: 402,
   INSUFFICIENT_CREDITS: 402,
   PAYMENT_REQUIRED: 402,
   SUBSCRIPTION_REQUIRED: 402,
+  LIMIT_REACHED: 402,
 };
 
 /** 16. Paywall error codes keep the HTTP status the web paywall flow expects. */
@@ -681,19 +700,11 @@ export function checkPaywallErrorStatus(root: string): InvariantViolation[] {
 }
 
 /**
- * Product copy calls credits "算力" in zh-CN. Existing "积分" strings are a ratcheted baseline:
- * a file may lose occurrences but never gain them, and new locale files start at zero.
+ * Legacy "积分" terminology has been removed from all zh-CN locales; forbid reintroduction.
  */
-const ZH_CREDITS_LEGACY_BASELINE = new Map<string, number>([
-  ["apps/web/src/locales/zh-CN/canvas-chat.ts", 1],
-  ["apps/web/src/locales/zh-CN/canvas-delivery.ts", 2],
-  ["apps/web/src/locales/zh-CN/canvas-floating-toolbar.ts", 1],
-  ["apps/web/src/locales/zh-CN/canvas-sketch-board.ts", 1],
-  ["apps/web/src/locales/zh-CN/node-flow.ts", 8],
-  ["apps/web/src/locales/zh-CN/projects.ts", 3],
-]);
+const ZH_CREDITS_LEGACY_BASELINE = new Map<string, number>();
 
-/** 17. zh-CN locale copy uses the product term 算力, not 积分. */
+/** 17. zh-CN locale copy must not use legacy 积分 terminology. */
 export function checkZhCreditsTerminology(root: string): InvariantViolation[] {
   const violations: InvariantViolation[] = [];
   for (const file of walkFiles(root, "apps/web/src/locales/zh-CN", (rel) => /\.ts$/.test(rel))) {
@@ -705,7 +716,7 @@ export function checkZhCreditsTerminology(root: string): InvariantViolation[] {
         rule: "zh-credits-terminology",
         file,
         line: lineNumberAt(content, matches[allowed]?.index ?? 0),
-        message: `zh-CN copy calls credits "算力"; found ${matches.length} "积分" (baseline ${allowed})`,
+        message: `Do not use legacy "积分" terminology in zh-CN copy; found ${matches.length} "积分"`,
       });
     }
   }
@@ -802,6 +813,93 @@ export function addedFilesSinceBase(root: string): string[] {
   }
 }
 
+const PERSISTENT_CANVAS_CHROME_FILES = [
+  "apps/web/src/components/canvas/canvas-rail-toolbar.tsx",
+  "apps/web/src/components/canvas/canvas-navigation-panel.tsx",
+  "apps/web/src/components/canvas/canvas-top-bar.tsx",
+  "apps/web/src/components/canvas/canvas-page-tabs.tsx",
+  "apps/web/src/components/canvas/canvas-right-drawer.tsx",
+  "apps/web/src/components/canvas/canvas-resource-drawer.tsx",
+  "apps/web/src/components/canvas/canvas-project-menu.tsx",
+  "apps/web/src/components/canvas/chat-panel.tsx",
+];
+
+/** 19. Primary buttons (`bg-primary`) must pair with `text-primary-foreground`, never `text-white`. */
+export function checkPrimaryForegroundContrast(root: string): InvariantViolation[] {
+  const violations: InvariantViolation[] = [];
+  const files = walkFiles(root, "apps/web/src", isNonTestCodeFile);
+  for (const file of files) {
+    const lines = readRel(root, file).split("\n");
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i];
+      if (
+        /(?:^|[\s"'`])bg-primary(?:\/[0-9]+)?(?=[\s"'`]|$)/.test(line) &&
+        /(?:^|[\s"'`])text-white(?:\/[0-9]+)?(?=[\s"'`]|$)/.test(line)
+      ) {
+        violations.push({
+          rule: "primary-foreground-contrast",
+          file,
+          line: i + 1,
+          message:
+            "Use `text-primary-foreground`, not `text-white`, on `bg-primary` (brand yellow Void theme)",
+        });
+      }
+    }
+  }
+  return violations;
+}
+
+/** 20. Persistent canvas workspace chrome must not expose `role="toolbar"`. */
+export function checkCanvasPersistentChromeRoles(root: string): InvariantViolation[] {
+  const violations: InvariantViolation[] = [];
+  for (const file of PERSISTENT_CANVAS_CHROME_FILES) {
+    if (!existsSync(join(root, file))) continue;
+    const code = stripComments(readRel(root, file));
+    const match = code.match(/\brole\s*=\s*["']toolbar["']/);
+    if (match) {
+      violations.push({
+        rule: "canvas-persistent-chrome-role",
+        file,
+        line: lineNumberAt(code, match.index ?? 0),
+        message:
+          'Persistent canvas chrome must use `<nav>` or `role="region"`, reserving `role="toolbar"` for transient selection toolbars',
+      });
+    }
+  }
+  return violations;
+}
+
+/** 21. Never pair `Shimmer` with a spinner in the same workspace component. */
+export function checkNoSpinnerWithShimmer(root: string): InvariantViolation[] {
+  const violations: InvariantViolation[] = [];
+  const files = walkFiles(
+    root,
+    "apps/web/src",
+    (rel) =>
+      rel.endsWith(".tsx") &&
+      !rel.includes(".test.") &&
+      !rel.includes(".spec.") &&
+      rel !== "apps/web/src/components/ui/shimmer.tsx",
+  );
+  const spinnerPattern = /\b(?:BerryOrbit|animate-spin|CircleNotch(?:Icon)?|Spinner(?:Icon)?)\b/;
+  for (const file of files) {
+    const code = stripComments(readRel(root, file));
+    const shimmerMatch = code.match(/<Shimmer\b/);
+    if (!shimmerMatch) continue;
+    const spinnerMatch = code.match(spinnerPattern);
+    if (spinnerMatch) {
+      violations.push({
+        rule: "no-spinner-with-shimmer",
+        file,
+        line: lineNumberAt(code, spinnerMatch.index ?? 0),
+        message:
+          "Do not pair Shimmer with a spinner (BerryOrbit / animate-spin / Spinner) in the same component",
+      });
+    }
+  }
+  return violations;
+}
+
 export function checkAllRepoInvariants(
   root = process.cwd(),
   addedFiles: readonly string[] = [],
@@ -825,6 +923,9 @@ export function checkAllRepoInvariants(
     ...checkPaywallErrorStatus(root),
     ...checkZhCreditsTerminology(root),
     ...checkNewSourcesHaveFocusedTests(root, addedFiles),
+    ...checkPrimaryForegroundContrast(root),
+    ...checkCanvasPersistentChromeRoles(root),
+    ...checkNoSpinnerWithShimmer(root),
   ];
 }
 
@@ -832,7 +933,7 @@ function main(): number {
   const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
   const violations = checkAllRepoInvariants(root, addedFilesSinceBase(root));
   if (violations.length === 0) {
-    console.log("✅ check-repo-invariants: all 18 structural and hygiene checks passed");
+    console.log("✅ check-repo-invariants: all 21 structural and hygiene checks passed");
     return 0;
   }
   console.error(`❌ check-repo-invariants: ${violations.length} violation(s) found:`);

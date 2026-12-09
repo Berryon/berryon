@@ -5,6 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import {
   checkAllRepoInvariants,
+  checkCanvasPersistentChromeRoles,
   checkDrizzleJournalParity,
   checkDrizzleTimestamps,
   checkGenerationCorePurity,
@@ -13,9 +14,11 @@ import {
   checkMediaProcessorImageBoundary,
   checkNewSourcesHaveFocusedTests,
   checkNoJsonRepair,
+  checkNoSpinnerWithShimmer,
   checkNoVertexAi,
   checkPaywallErrorStatus,
   checkPortlessDevScripts,
+  checkPrimaryForegroundContrast,
   checkPromptCraftAndDocRefs,
   checkPublicMainLandmarks,
   checkRouteCreditMutations,
@@ -37,7 +40,7 @@ function writeFixture(root: string, relPath: string, content: string): void {
   writeFileSync(full, content, "utf8");
 }
 
-test("current repository passes all 18 invariant checks", () => {
+test("current repository passes all 21 invariant checks", () => {
   const repoRoot = join(import.meta.dirname, "..");
   assert.deepEqual(checkAllRepoInvariants(repoRoot), []);
 });
@@ -77,7 +80,11 @@ test("checkDrizzleJournalParity detects SQL/journal mismatches", (t) => {
 
 test("route credit mutations and Hono AppType chain checks catch violations", (t) => {
   const root = makeTempRepo(t);
-  writeFixture(root, "apps/api/src/routes/bad.ts", "await db.update(user).set({ credits: 99 });");
+  writeFixture(
+    root,
+    "apps/api/src/routes/bad.ts",
+    "await db.update(user).set({ balanceMicroUsd: 99 });",
+  );
   writeFixture(root, "apps/api/src/routes/ok.ts", 'await db.update(user).set({ name: "Alice" });');
   writeFixture(root, "apps/api/src/index.ts", 'const app = new Hono();\napp.route("/x", bad);\n');
   const creditViolations = checkRouteCreditMutations(root);
@@ -151,12 +158,12 @@ test("checkPaywallErrorStatus flags paywall codes sent with the wrong HTTP statu
     "apps/api/src/routes/bad-paywall.ts",
     [
       'return err(c, 403, "4x upscale requires a paid plan", "SUBSCRIPTION_REQUIRED");',
-      'throw new GenerationTaskSubmissionError("Not enough", 400, "INSUFFICIENT_CREDITS");',
+      'throw new GenerationTaskSubmissionError("Not enough", 400, "INSUFFICIENT_BALANCE");',
       "return err(",
       "  c,",
       "  403,",
-      '  "4x needs a plan",',
-      "  ERROR_CODES.SUBSCRIPTION_REQUIRED,",
+      '  "Limit reached",',
+      "  ERROR_CODES.LIMIT_REACHED,",
       ");",
     ].join("\n"),
   );
@@ -185,7 +192,7 @@ test("checkPaywallErrorStatus flags paywall codes sent with the wrong HTTP statu
   );
 });
 
-test("checkZhCreditsTerminology ratchets 积分 per zh-CN locale file", (t) => {
+test("checkZhCreditsTerminology rejects 积分 in every zh-CN locale file", (t) => {
   const root = makeTempRepo(t);
   writeFixture(
     root,
@@ -196,12 +203,14 @@ test("checkZhCreditsTerminology ratchets 积分 per zh-CN locale file", (t) => {
   writeFixture(
     root,
     "apps/web/src/locales/zh-CN/projects.ts",
-    'export default { a: "积分", b: "积分", c: "积分" };',
+    'export default { a: "积分", b: "积分" };',
   );
   writeFixture(root, "apps/web/src/locales/en/new-feature.ts", 'export default { cost: "积分" };');
   assert.deepEqual(
-    checkZhCreditsTerminology(root).map((v) => v.file),
-    ["apps/web/src/locales/zh-CN/new-feature.ts"],
+    checkZhCreditsTerminology(root)
+      .map((v) => v.file)
+      .sort(),
+    ["apps/web/src/locales/zh-CN/new-feature.ts", "apps/web/src/locales/zh-CN/projects.ts"],
   );
 });
 
@@ -243,4 +252,76 @@ test("checkNewSourcesHaveFocusedTests requires a same-stem spec for new logic fi
   );
   assert.match(violations[0]?.message ?? "", /nudity\.test\.ts/);
   assert.deepEqual(checkNewSourcesHaveFocusedTests(root, []), []);
+});
+
+test("checkPrimaryForegroundContrast flags text-white paired directly with bg-primary", (t) => {
+  const root = makeTempRepo(t);
+  writeFixture(
+    root,
+    "apps/web/src/components/bad-btn.tsx",
+    '<button className="rounded-lg bg-primary text-white">Retry</button>',
+  );
+  writeFixture(
+    root,
+    "apps/web/src/components/good-btn.tsx",
+    [
+      '<button className="rounded-lg bg-primary text-primary-foreground">Retry</button>',
+      '<button className="bg-black/60 text-white hover:bg-primary hover:text-primary-foreground" />',
+    ].join("\n"),
+  );
+  assert.deepEqual(
+    checkPrimaryForegroundContrast(root).map((v) => [v.rule, v.file]),
+    [["primary-foreground-contrast", "apps/web/src/components/bad-btn.tsx"]],
+  );
+});
+
+test("checkCanvasPersistentChromeRoles forbids role=toolbar on persistent canvas chrome", (t) => {
+  const root = makeTempRepo(t);
+  writeFixture(
+    root,
+    "apps/web/src/components/canvas/canvas-rail-toolbar.tsx",
+    '<div role="toolbar" aria-label="tools" />',
+  );
+  writeFixture(
+    root,
+    "apps/web/src/components/canvas/canvas-navigation-panel.tsx",
+    '<div role="region" aria-label="nav" />',
+  );
+  assert.deepEqual(
+    checkCanvasPersistentChromeRoles(root).map((v) => [v.rule, v.file]),
+    [["canvas-persistent-chrome-role", "apps/web/src/components/canvas/canvas-rail-toolbar.tsx"]],
+  );
+});
+
+test("checkPromptCraftAndDocRefs checks surviving docs/*.md paths and skips docs/i18n", (t) => {
+  const root = makeTempRepo(t);
+  writeFixture(root, "apps/web/src/components/ui/shimmer.tsx", "export function Shimmer() {}");
+  writeFixture(
+    root,
+    "docs/UI_COMPONENT_GUIDELINES.md",
+    "Use `apps/web/src/components/ui/shimmer.tsx` and never `apps/web/src/missing.tsx`.",
+  );
+  writeFixture(root, "docs/i18n/README.zh-CN.md", "Ignore legacy `apps/web/src/missing.tsx` here.");
+  assert.deepEqual(
+    checkPromptCraftAndDocRefs(root).map((v) => [v.rule, v.file]),
+    [["agent-doc-missing-path", "docs/UI_COMPONENT_GUIDELINES.md"]],
+  );
+});
+
+test("checkNoSpinnerWithShimmer forbids pairing BerryOrbit or animate-spin with Shimmer", (t) => {
+  const root = makeTempRepo(t);
+  writeFixture(
+    root,
+    "apps/web/src/components/canvas/bad-status.tsx",
+    "export function Bad() { return <><BerryOrbit /><Shimmer>Working</Shimmer></>; }",
+  );
+  writeFixture(
+    root,
+    "apps/web/src/components/canvas/good-status.tsx",
+    "export function Good() { return <Shimmer active={true}>Working</Shimmer>; }",
+  );
+  assert.deepEqual(
+    checkNoSpinnerWithShimmer(root).map((v) => [v.rule, v.file]),
+    [["no-spinner-with-shimmer", "apps/web/src/components/canvas/bad-status.tsx"]],
+  );
 });
