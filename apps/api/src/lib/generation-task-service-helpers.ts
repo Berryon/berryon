@@ -15,7 +15,10 @@ import { and, count, eq, gt, inArray, isNull } from "drizzle-orm";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { db } from "../db";
 import { generationTasks, projects, user } from "../db/schema";
-import { buildApimartMidjourneyBody } from "./apimart-midjourney-adapter";
+import {
+  buildApimartMidjourneyBody,
+  canApimartMidjourneyExecuteModel,
+} from "./apimart-midjourney-adapter";
 import {
   type BalanceExecutor,
   isInsufficientBalanceError,
@@ -116,7 +119,7 @@ function assertNudityFloor(request: unknown, intentText: string | undefined): vo
 }
 
 export function assertMidjourneyPromptLength(request: GenerateImageParams): void {
-  if (request.model !== "midjourney-v8.2") return;
+  if (!request.model || !canApimartMidjourneyExecuteModel(request.model)) return;
   let body: ReturnType<typeof buildApimartMidjourneyBody>;
   try {
     body = buildApimartMidjourneyBody(request);
@@ -127,6 +130,7 @@ export function assertMidjourneyPromptLength(request: GenerateImageParams): void
       "GENERATION_INPUT_STAGING_FAILED",
     );
   }
+  if (request.model !== "midjourney-v8.2") return;
   // APIMart reports a below-1024-character limit. Version and size become native flags;
   // count optional controls conservatively too. Reference URLs remain separate fields.
   const prompt = [
