@@ -9,6 +9,7 @@ import {
   BERRYON_USAGE_MARKUP_RATE,
   calculateTopUpChargeUsd,
   isValidTopUpAmountUsd,
+  supplierMicroUsdFromCharge,
 } from "./pricing";
 import { SUPPLIER_TRANSPARENCY_CATALOG } from "./supplier-pricing-catalog";
 
@@ -35,6 +36,12 @@ describe("pay-as-you-go top-up pricing", () => {
     expect(applyUsageMarkupMicroUsd(1)).toBe(1);
     expect(applyUsageMarkupMicroUsd(0)).toBe(0);
     expect(applyUsageMarkupMicroUsd(-5)).toBe(0);
+  });
+
+  it("recovers the exact supplier cost from any marked-up charge", () => {
+    for (let supplier = 0; supplier <= 50_000; supplier += 7) {
+      expect(supplierMicroUsdFromCharge(applyUsageMarkupMicroUsd(supplier))).toBe(supplier);
+    }
   });
 
   it("rejects amounts outside the bounds or with fractions of a cent", () => {

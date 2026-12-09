@@ -21,6 +21,14 @@ export function applyUsageMarkupMicroUsd(supplierMicroUsd: number): number {
   return Math.max(0, Math.round(supplierMicroUsd * (1 + BERRYON_USAGE_MARKUP_RATE)));
 }
 
+/**
+ * The supplier cost behind a marked-up charge. Exact for any charge produced by
+ * `applyUsageMarkupMicroUsd`, because its rounding error is under half a unit.
+ */
+export function supplierMicroUsdFromCharge(chargedMicroUsd: number): number {
+  return Math.max(0, Math.round(chargedMicroUsd / (1 + BERRYON_USAGE_MARKUP_RATE)));
+}
+
 /** The price charged from the balance for a supplier cost in USD. Not rounded. */
 export function applyUsageMarkupUsd(supplierUsd: number): number {
   return supplierUsd * (1 + BERRYON_USAGE_MARKUP_RATE);
