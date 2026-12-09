@@ -7,6 +7,11 @@
 # The Web image serves the release build output that the CI job produced.
 !apps/web/build/client
 **/coverage
+**/*.test.ts
+**/*.test.tsx
+**/*.test.mjs
+**/*.test-helpers.ts
+**/*.test-support.ts
 **/.env
 **/.env.*
 !.env.example
@@ -14,7 +19,6 @@
 **/baryon-*.json
 **/logs
 **/*.jsonl
-docs/marketing
-docs/superpowers
+docs/
 .agents
 .claude

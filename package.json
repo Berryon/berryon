@@ -35,7 +35,7 @@
     "db:migrate": "corepack pnpm@12.5.1 --filter @repo/api db:migrate",
     "db:push": "turbo run db:push",
     "db:studio": "turbo run db:studio",
-    "prepare": "husky"
+    "prepare": "husky || true"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.12",
