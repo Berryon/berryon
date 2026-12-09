@@ -46,6 +46,12 @@ export const imageOutputSchema = z
     sourceUrl: sourceUrl.optional(),
     layerRender: layerRenderSchema.optional(),
     resizeMaxDimension: z.number().int().min(1).max(4096).optional(),
+    maxBytes: z
+      .number()
+      .int()
+      .positive()
+      .max(20 * 1024 * 1024)
+      .optional(),
     imageFormat: z.enum(["preserve", "jpeg-or-png", "logo-png"]).optional(),
     exactLogo: exactLogoSchema.optional(),
     render: deliverableRenderSchema.optional(),

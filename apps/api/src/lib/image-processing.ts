@@ -17,9 +17,16 @@ function passthroughMimeType(format: string | undefined) {
     : undefined;
 }
 
+const JPEG_BYTE_LIMIT_QUALITIES = [90, 82, 72, 60] as const;
+const MAX_BYTE_LIMIT_SCALE_PASSES = 3;
+
 export async function prepareImage(
   bytes: Buffer,
-  options: { format?: "preserve" | "jpeg-or-png"; resizeMaxDimension?: number } = {},
+  options: {
+    format?: "preserve" | "jpeg-or-png";
+    resizeMaxDimension?: number;
+    maxBytes?: number;
+  } = {},
 ) {
   const image = sharp(bytes, { limitInputPixels: LONG_IMAGE_INPUT_PIXELS, failOn: "warning" });
   const metadata = await image.metadata();
@@ -36,10 +43,17 @@ export async function prepareImage(
   const needsResize =
     options.resizeMaxDimension !== undefined &&
     Math.max(width, height) > options.resizeMaxDimension;
+  const needsByteLimit = options.maxBytes !== undefined && bytes.length > options.maxBytes;
+  const needsStandardColorspace =
+    options.format === "jpeg-or-png" &&
+    ((metadata.space !== undefined && metadata.space !== "srgb") ||
+      (metadata.depth !== undefined && metadata.depth !== "uchar"));
   if (
     canPassthrough &&
     passthroughMime !== undefined &&
     !needsResize &&
+    !needsByteLimit &&
+    !needsStandardColorspace &&
     // Animated GIFs are multi-page; preserve them byte-for-byte instead of
     // collapsing to the first frame.
     (sourceFormat === "gif" || !metadata.pages || metadata.pages === 1) &&
@@ -51,13 +65,6 @@ export async function prepareImage(
       mimeType: passthroughMime,
     };
   }
-  let transformed = image.rotate();
-  if (needsResize) {
-    transformed = transformed.resize(options.resizeMaxDimension, options.resizeMaxDimension, {
-      fit: "inside",
-      withoutEnlargement: true,
-    });
-  }
   let format: "jpeg" | "png" | "webp" = stats.isOpaque ? "jpeg" : "png";
   // GIF is a passthrough-only format here: converting it would drop frames, so a
   // resize/format request falls back to png instead of re-encoding to GIF.
@@ -68,9 +75,54 @@ export async function prepareImage(
   ) {
     format = sourceFormat;
   }
-  const result = await transformed
-    .toFormat(format, { quality: 90, compressionLevel: 9 })
-    .toBuffer({ resolveWithObject: true });
+  // When targeting a strict byte ceiling, opaque PNG/WebP inputs compress much better as JPEG.
+  if (options.maxBytes !== undefined && options.format === "jpeg-or-png" && stats.isOpaque) {
+    format = "jpeg";
+  }
+
+  const encode = async (targetMaxDimension: number | undefined, quality: number) => {
+    let transformed = sharp(bytes, {
+      limitInputPixels: LONG_IMAGE_INPUT_PIXELS,
+      failOn: "warning",
+    }).rotate();
+    if (options.format === "jpeg-or-png") {
+      transformed = transformed.toColorspace("srgb");
+    }
+    if (targetMaxDimension !== undefined) {
+      transformed = transformed.resize(targetMaxDimension, targetMaxDimension, {
+        fit: "inside",
+        withoutEnlargement: true,
+      });
+    }
+    return transformed
+      .toFormat(format, { quality, compressionLevel: 9 })
+      .toBuffer({ resolveWithObject: true });
+  };
+
+  let currentMaxDimension = needsResize ? options.resizeMaxDimension : undefined;
+  let result = await encode(currentMaxDimension, 90);
+
+  if (options.maxBytes !== undefined && result.info.size > options.maxBytes) {
+    if (format === "jpeg") {
+      for (const quality of JPEG_BYTE_LIMIT_QUALITIES.slice(1)) {
+        result = await encode(currentMaxDimension, quality);
+        if (result.info.size <= options.maxBytes) break;
+      }
+    }
+    let scalePass = 0;
+    while (result.info.size > options.maxBytes && scalePass < MAX_BYTE_LIMIT_SCALE_PASSES) {
+      scalePass += 1;
+      const longest = Math.max(result.info.width, result.info.height);
+      const nextDimension = Math.max(512, Math.floor(longest * 0.8));
+      if (nextDimension >= longest) break;
+      currentMaxDimension = nextDimension;
+      result = await encode(currentMaxDimension, format === "jpeg" ? 72 : 90);
+    }
+    if (result.info.size > options.maxBytes) {
+      throw new Error("normalized image exceeds requested byte limit");
+    }
+  }
+
   return { ...result, mimeType: imageMimeTypes[format] };
 }
 

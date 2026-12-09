@@ -35,6 +35,7 @@ export * from "./lib/gpt-image-2-validation";
 export * from "./lib/kling-long-image";
 export * from "./lib/magi-2";
 export * from "./lib/quote";
+export * from "./lib/reference-image-policy";
 export * from "./media-location";
 export * from "./schemas/admin-agent-conversations";
 export * from "./schemas/admin-generation-tasks";

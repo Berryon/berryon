@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
-import type { AIProvider, EditVideo } from "@repo/shared";
-import { extractImageTaskPayload, extractVideoTaskPayload } from "@repo/shared";
+import type { AIProvider } from "@repo/shared";
+import {
+  extractImageTaskPayload,
+  extractVideoEditTaskPayload,
+  extractVideoTaskPayload,
+} from "@repo/shared";
 import sharp from "sharp";
 import { generateVideoKey } from "../routes/ai-images/helpers";
 import type { IAIService, IR2Service } from "../services/types";
@@ -27,6 +31,10 @@ import { runWithUserMediaByok } from "./media-byok-context";
 import { getProviderTaskFailure } from "./provider-errors";
 import { createProviderRequestIdRecorder } from "./provider-request-id-recorder";
 import { getProviderRetryDelayMs, isRetryableProviderError } from "./provider-retry";
+import {
+  prepareLegacyReferenceImageUrls,
+  replaceReferenceUrlsInArray,
+} from "./reference-image-preparation";
 import { isSelfHostMode } from "./self-host-mode";
 
 class ConcurrencyGate {
@@ -290,8 +298,25 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
             }
 
             logImageGenerationProviderRequest(task, tagged, logger);
+            const preparedUrls =
+              tagged.inputPreparation === "media-v1" && tagged.metadata?.preparedInputUrls?.length
+                ? await prepareLegacyReferenceImageUrls(
+                    task.id,
+                    tagged.metadata.preparedInputUrls,
+                    "image",
+                    options.r2Service,
+                  )
+                : new Map<string, string>();
             const result = await options.aiService.generateImages({
               ...tagged.payload,
+              ...(tagged.payload.referenceImages
+                ? {
+                    referenceImages: replaceReferenceUrlsInArray(
+                      tagged.payload.referenceImages,
+                      preparedUrls,
+                    ),
+                  }
+                : {}),
               onProviderRequestId: providerRequest.record,
             });
             providerRequest.record(result.providerRequestId);
@@ -386,16 +411,35 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       }
 
       if (task.type === "video_edit") {
-        const request = task.requestPayload as EditVideo;
+        const taggedEdit = extractVideoEditTaskPayload(task.requestPayload);
+        const request = taggedEdit.payload;
         let generation: GenerateVideoResult;
 
         try {
-          generation = await runProviderTask(task, () =>
-            options.aiService.editVideo({
+          generation = await runProviderTask(task, async () => {
+            const preparedUrls =
+              taggedEdit.inputPreparation === "media-v1" &&
+              taggedEdit.metadata?.preparedInputUrls?.length
+                ? await prepareLegacyReferenceImageUrls(
+                    task.id,
+                    taggedEdit.metadata.preparedInputUrls,
+                    "video",
+                    options.r2Service,
+                  )
+                : new Map<string, string>();
+            return options.aiService.editVideo({
               ...request,
+              ...(request.referenceImages
+                ? {
+                    referenceImages: replaceReferenceUrlsInArray(
+                      request.referenceImages,
+                      preparedUrls,
+                    ),
+                  }
+                : {}),
               onProviderRequestId: providerRequest.record,
-            }),
-          );
+            });
+          });
           providerRequest.record(generation.providerRequestId);
         } catch (error) {
           await providerRequest.flush();
@@ -450,16 +494,41 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
         return { status: "succeeded" };
       }
 
-      const request = extractVideoTaskPayload(task.requestPayload).payload;
+      const taggedVideo = extractVideoTaskPayload(task.requestPayload);
+      const request = taggedVideo.payload;
       let generation: GenerateVideoResult;
 
       try {
-        generation = await runProviderTask(task, () =>
-          options.aiService.generateVideo({
+        generation = await runProviderTask(task, async () => {
+          const preparedUrls =
+            taggedVideo.inputPreparation === "media-v1" &&
+            taggedVideo.metadata?.preparedInputUrls?.length
+              ? await prepareLegacyReferenceImageUrls(
+                  task.id,
+                  taggedVideo.metadata.preparedInputUrls,
+                  "video",
+                  options.r2Service,
+                )
+              : new Map<string, string>();
+          return options.aiService.generateVideo({
             ...request,
+            ...(request.referenceImages
+              ? {
+                  referenceImages: replaceReferenceUrlsInArray(
+                    request.referenceImages,
+                    preparedUrls,
+                  ),
+                }
+              : {}),
+            ...(request.startImage
+              ? { startImage: preparedUrls.get(request.startImage) ?? request.startImage }
+              : {}),
+            ...(request.endImage
+              ? { endImage: preparedUrls.get(request.endImage) ?? request.endImage }
+              : {}),
             onProviderRequestId: providerRequest.record,
-          }),
-        );
+          });
+        });
         providerRequest.record(generation.providerRequestId);
       } catch (error) {
         await providerRequest.flush();

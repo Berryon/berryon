@@ -495,6 +495,7 @@ async function materializeImageOutput(
       processed = await prepareImage(sourceBytes, {
         format: output.imageFormat,
         resizeMaxDimension: output.resizeMaxDimension,
+        maxBytes: output.maxBytes,
       });
     }
   }
