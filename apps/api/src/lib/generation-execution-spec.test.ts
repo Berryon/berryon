@@ -391,4 +391,41 @@ describe("compileGenerationExecutionSpec", () => {
       ),
     ).toMatchObject({ executionSpec, metadata: { layerizeBilling: { userChargeCap: 32 } } });
   });
+
+  it("normalizes Midjourney prompt prefixes, malformed weights, and conflicting flags before APIMart submission", () => {
+    expect(
+      compileGenerationExecutionSpec(
+        {
+          type: "image_generate",
+          request: {
+            prompt:
+              "/imagine prompt: Moody neon street --::2 --niji 6 --style raw --ar 2:3 --iw 0.8 --oref character --ow 150 --s 250 --v 7 --no watermark",
+            negativePrompt: "blurry",
+            model: "midjourney-v8.2",
+            aspectRatio: "16:9",
+            imageSize: "2K",
+            numberOfImages: 4,
+            referenceImages: ["https://img.berryon.ai/ref.webp"],
+            midjourneyOptions: { hd: true, raw: false, referenceStrength: 1 },
+          },
+        },
+        "apimart",
+      ),
+    ).toEqual({
+      version: 1,
+      adapterKind: "apimart-midjourney",
+      endpoint: "v1/midjourney/generations",
+      input: {
+        prompt: "Moody neon street::2 --s 250",
+        negative_prompt: "blurry, watermark",
+        size: "16:9",
+        version: "8.2",
+        speed: "fast",
+        image_urls: ["https://img.berryon.ai/ref.webp"],
+        iw: 1,
+        hd: true,
+        raw: true,
+      },
+    });
+  });
 });

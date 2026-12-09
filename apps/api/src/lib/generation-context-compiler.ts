@@ -1,3 +1,4 @@
+import { compileMidjourneyPromptParts, midjourneyVersionFromModel } from "@repo/generation-core";
 import {
   type BrandContext,
   buildBrandFontPrompt,
@@ -104,33 +105,12 @@ export function compileGenerationContext(
 
   return {
     prompt: input.model?.startsWith("midjourney-")
-      ? compileMidjourneyPrompt(promptParts)
+      ? compileMidjourneyPromptParts(promptParts, midjourneyVersionFromModel(input.model))
       : promptParts.join("\n\n"),
     negativePrompt: negativePromptParts.length > 0 ? negativePromptParts.join("\n\n") : undefined,
     referenceImages: compiledReferences.length > 0 ? compiledReferences : undefined,
     metadata,
   };
-}
-
-function compileMidjourneyPrompt(parts: string[]): string {
-  const prose: string[] = [];
-  const parameters: string[] = [];
-  for (const part of parts) {
-    const lines = part
-      .replace(/--style\s+raw(?=\s|$)/gi, "--style raw")
-      .split("\n")
-      .map((line) => {
-        const firstParameter = /(?:^|\s)--[a-z][\w-]*(?=\s|$)/i.exec(line);
-        if (!firstParameter) return line;
-        const start = firstParameter.index + (firstParameter[0].startsWith("--") ? 0 : 1);
-        parameters.push(line.slice(start).trim());
-        return line.slice(0, start).trimEnd();
-      });
-    const text = lines.join("\n").trim();
-    if (text) prose.push(text);
-  }
-  const prompt = prose.join("\n\n");
-  return parameters.length ? `${prompt}${prompt ? " " : ""}${parameters.join(" ")}` : prompt;
 }
 
 function getBrandReferenceImages(brandContext: BrandContext | undefined): string[] {

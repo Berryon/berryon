@@ -1,3 +1,4 @@
+import { normalizeApimartMidjourneyPrompt } from "@repo/generation-core";
 import {
   APIMART_IMAGE_GENERATION_TIMEOUT_MS,
   APIMART_REQUEST_TIMEOUT_MS,
@@ -89,21 +90,22 @@ export function canApimartMidjourneyExecuteModel(modelId: string): modelId is Mi
 
 export function buildApimartMidjourneyBody(params: GenerateImageParams): ApimartMidjourneyBody {
   const version = getVersion(params.model);
-  const promptWithoutRaw = params.prompt.replace(/(?:^|\s)--(?:style\s+raw|raw)(?=\s|$)/gi, "");
-  const rawInPrompt = promptWithoutRaw !== params.prompt;
-  if (rawInPrompt && !promptWithoutRaw.trim()) {
-    throw new Error("Midjourney prompt must include a description besides Raw parameters");
-  }
+  const references = params.referenceImages?.filter(Boolean);
+  const normalized = normalizeApimartMidjourneyPrompt({
+    prompt: params.prompt,
+    version,
+    negativePrompt: params.negativePrompt,
+    hasReferenceImages: Boolean(references?.length),
+  });
   const body: ApimartMidjourneyBody = {
-    prompt: rawInPrompt ? promptWithoutRaw.trim() : params.prompt,
+    prompt: normalized.prompt,
     size: params.aspectRatio && params.aspectRatio !== "auto" ? params.aspectRatio : "1:1",
     version,
     speed: "fast",
   };
-  if (params.negativePrompt) {
-    body.negative_prompt = params.negativePrompt;
+  if (normalized.negativePrompt) {
+    body.negative_prompt = normalized.negativePrompt;
   }
-  const references = params.referenceImages?.filter(Boolean);
   if (references?.length) {
     body.image_urls = references.map(normalizeReference);
     body.iw = params.midjourneyOptions?.referenceStrength ?? 1;
@@ -111,7 +113,7 @@ export function buildApimartMidjourneyBody(params: GenerateImageParams): Apimart
   if (version !== "7" && params.imageSize === "2K" && params.midjourneyOptions?.hd) {
     body.hd = true;
   }
-  if (params.midjourneyOptions?.raw || rawInPrompt) {
+  if (params.midjourneyOptions?.raw || normalized.rawFromPrompt) {
     body.raw = true;
   }
   return body;
