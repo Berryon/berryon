@@ -1,4 +1,8 @@
-export function createMockStreamWithImageTool(taskPrompt: string, aspectRatio = "1:1") {
+export function createMockStreamWithImageTool(
+  taskPrompt: string,
+  aspectRatio = "1:1",
+  model?: string,
+) {
   return {
     [Symbol.asyncIterator]: async function* () {
       yield {
@@ -19,7 +23,11 @@ export function createMockStreamWithImageTool(taskPrompt: string, aspectRatio = 
         index: 1,
         delta: {
           type: "input_json_delta" as const,
-          partial_json: JSON.stringify({ prompt: taskPrompt, aspectRatio }),
+          partial_json: JSON.stringify({
+            prompt: taskPrompt,
+            aspectRatio,
+            ...(model ? { modelId: model } : {}),
+          }),
         },
       };
       yield { type: "content_block_stop" as const, index: 1 };
