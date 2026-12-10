@@ -43,6 +43,7 @@ export function useChatDirectGenerationSend({
   const imageSize = useAgentStore((state) => state.directImageSize);
   const imageCount = useAgentStore((state) => state.directImageCount);
   const imageQuality = useAgentStore((state) => state.directImageQuality);
+  const imageBackground = useAgentStore((state) => state.directImageBackground);
   const imageWidth = useAgentStore((state) => state.directImageWidth);
   const imageHeight = useAgentStore((state) => state.directImageHeight);
   const midjourneyOptions = useAgentStore((state) => state.directMidjourneyOptions);
@@ -124,6 +125,7 @@ export function useChatDirectGenerationSend({
         imageSize,
         numberOfImages: imageCount,
         quality: imageQuality,
+        background: imageBackground,
         width: imageWidth,
         height: imageHeight,
         midjourneyOptions,
@@ -169,6 +171,10 @@ export function useChatDirectGenerationSend({
             imageSize: clamped.imageSize,
             numberOfImages: clamped.numberOfImages,
             quality: clamped.quality,
+            background:
+              imageModel.supportsBackground && clamped.background && clamped.background !== "auto"
+                ? clamped.background
+                : undefined,
             width: clamped.width,
             height: clamped.height,
             midjourneyOptions: clamped.midjourneyOptions,
@@ -262,6 +268,7 @@ export function useChatDirectGenerationSend({
       bindTask,
       editor,
       imageAspectRatio,
+      imageBackground,
       imageCount,
       imageHeight,
       imageModel,

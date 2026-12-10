@@ -7,6 +7,68 @@ import {
 } from "./apimart-video-adapter";
 
 describe("APIMart video adapter", () => {
+  it("builds HappyWan Standard and Prime requests for frames and omni-references", () => {
+    expect(
+      buildApimartVideoGenerationBody(
+        {
+          prompt: "Animate from first to last frame",
+          model: "happywan",
+          duration: 15,
+          aspectRatio: "auto",
+          resolution: "720p",
+          videoInputMode: "start-end",
+          generateAudio: true,
+        },
+        {
+          startImageUrl: "https://img.example/start.png",
+          endImageUrl: "https://img.example/end.png",
+        },
+      ),
+    ).toEqual({
+      model: "happywan",
+      prompt: "Animate from first to last frame",
+      duration: 15,
+      resolution: "720P",
+      aspect_ratio: "adaptive",
+      audio: true,
+      generation_type: "frame",
+      image_urls: ["https://img.example/start.png", "https://img.example/end.png"],
+    });
+
+    expect(
+      buildApimartVideoGenerationBody(
+        {
+          prompt: "Use 图1 with 视频1 and 音频1",
+          model: "happywan-prime",
+          duration: 45,
+          aspectRatio: "21:9",
+          resolution: "1080p",
+          videoInputMode: "reference",
+          referenceVideos: ["https://img.example/ref.mp4"],
+          referenceVideoSeconds: [5],
+          referenceAudios: ["https://img.example/bgm.mp3"],
+          referenceAudioSeconds: [5],
+        },
+        { referenceImageUrls: ["https://img.example/char.png"] },
+      ),
+    ).toEqual({
+      model: "happywan-prime",
+      prompt: "Use 图1 with 视频1 and 音频1",
+      duration: 45,
+      resolution: "1080P",
+      aspect_ratio: "21:9",
+      audio: true,
+      omni_reference_task_type: "reference",
+      generation_type: "reference",
+      image_urls: ["https://img.example/char.png"],
+      video_urls: ["https://img.example/ref.mp4"],
+      audio_urls: ["https://img.example/bgm.mp3"],
+    });
+
+    expect(canApimartExecuteVideoModel("happywan")).toBe(true);
+    expect(canApimartExecuteVideoModel("happywan-prime")).toBe(true);
+  });
+
   it("builds MAGI-2 frames without an edit payload", () => {
     expect(
       buildApimartVideoGenerationBody(

@@ -1,5 +1,6 @@
 import type {
   AspectRatio,
+  ImageBackground,
   ImageModelConfig,
   ImageQuality,
   ImageSize,
@@ -16,6 +17,8 @@ import {
   MAGI_2_MODEL_ID,
   magi2AspectRatios,
   magi2CanvasMode,
+  NANO_BANANA_3_MODEL_ID,
+  nanoBanana3MaxImagesForSize,
   type VideoInputMode,
   validateGifAnimationBudget,
 } from "@repo/shared";
@@ -96,6 +99,9 @@ export interface ImageSettingsProps {
   setNumberOfImages: (num: number) => void;
   quality: ImageQuality | undefined;
   setQuality: (q: ImageQuality | undefined) => void;
+  /** Native RGBA background mode (auto/transparent/opaque) for supportsBackground models. */
+  background?: ImageBackground;
+  setBackground?: (background: ImageBackground) => void;
   /** Custom dimensions for models with supportsCustomDimensions (e.g. gpt-image-2). */
   width: number | undefined;
   height: number | undefined;
@@ -129,6 +135,8 @@ export function ImageSettings({
   setNumberOfImages,
   quality,
   setQuality,
+  background,
+  setBackground,
   width,
   height,
   setDimensions,
@@ -147,10 +155,17 @@ export function ImageSettings({
     hasReferenceImages && currentModel.preservesReferenceDimensions === true;
   const showResolution =
     supportedSizes.length > 1 && !currentModel.supportsHd && !preservesReferenceDimensions;
-  const showImageCount = currentModel.supportsN && currentModel.maxImages > 1;
+  const maxImagesForSize =
+    currentModel.id === NANO_BANANA_3_MODEL_ID
+      ? nanoBanana3MaxImagesForSize(imageSize)
+      : currentModel.maxImages;
+  const showImageCount = currentModel.supportsN && maxImagesForSize > 1;
   const showQuality = currentModel.supportsQuality === true;
   const qualityValue: ImageQuality = quality ?? "medium";
   const qualityOptions = ["low", "medium", "high"] as const;
+  const showBackground = currentModel.supportsBackground === true && setBackground !== undefined;
+  const backgroundValue: ImageBackground = background ?? "auto";
+  const backgroundOptions = ["auto", "transparent", "opaque"] as const;
   const showGif = currentModel.supportsGif === true && gifSettings !== undefined;
   const gifDisabled = hasReferenceImages;
   const gifBudgetError =
@@ -163,8 +178,8 @@ export function ImageSettings({
       : null;
 
   const imageCountOptions = useMemo(
-    () => Array.from({ length: currentModel.maxImages }, (_, i) => i + 1),
-    [currentModel.maxImages],
+    () => Array.from({ length: maxImagesForSize }, (_, i) => i + 1),
+    [maxImagesForSize],
   );
 
   if (currentModel.longImage && longImage) {
@@ -281,6 +296,19 @@ export function ImageSettings({
             </div>
           </>
         ))}
+
+      {/* Background transparency mode (e.g. Nano Banana 3) */}
+      {showBackground && setBackground && (
+        <div className="border-t border-border/80 px-3.5 py-3.5">
+          <SectionLabel>{t("settings.background")}</SectionLabel>
+          <PillGroup
+            options={backgroundOptions}
+            value={backgroundValue}
+            onChange={setBackground}
+            renderLabel={(value) => t(`settings.backgroundOption.${value}`)}
+          />
+        </div>
+      )}
 
       {/* Animated GIF (gif-capable models only; text-to-image only) */}
       {showGif && gifSettings && (

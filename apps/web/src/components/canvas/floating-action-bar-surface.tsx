@@ -9,6 +9,7 @@ import {
 } from "@phosphor-icons/react";
 import type {
   AspectRatio,
+  ImageBackground,
   ImageQuality,
   ImageSize,
   KlingLongImageLength,
@@ -55,6 +56,8 @@ interface FloatingActionBarSurfaceProps {
   setNumberOfImages: (num: number) => void;
   quality: ImageQuality | undefined;
   setQuality: (q: ImageQuality | undefined) => void;
+  background?: ImageBackground;
+  setBackground?: (background: ImageBackground) => void;
   width: number | undefined;
   height: number | undefined;
   setDimensions: (w: number | undefined, h: number | undefined) => void;
@@ -137,6 +140,8 @@ export function FloatingActionBarSurface({
   setNumberOfImages,
   quality,
   setQuality,
+  background,
+  setBackground,
   width,
   height,
   setDimensions,
@@ -379,6 +384,8 @@ export function FloatingActionBarSurface({
                     setNumberOfImages,
                     quality,
                     setQuality,
+                    background,
+                    setBackground,
                     width,
                     height,
                     setDimensions,

@@ -194,6 +194,7 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
           width: requestWidth,
           height: requestHeight,
           outputFormat: data.outputFormat,
+          background: modelConfig.supportsBackground ? data.background : undefined,
           frameCount: data.frameCount,
           frameDurationMs: data.frameDurationMs,
           midjourneyOptions:

@@ -3,7 +3,9 @@ import {
   aspectRatioSchema,
   getDefaultGptImage2Dimensions,
   getImageModelConfig,
+  imageBackgroundSchema,
   imageSizeSchema,
+  NANO_BANANA_3_MODEL_ID,
   validateGptImage2Dimensions,
 } from "@repo/shared";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
@@ -66,6 +68,26 @@ export function resolveAgentImageParameters(model: AIModel, input: Record<string
       "MODEL_IMAGE_SIZE_UNSUPPORTED",
     );
   }
+  if (model === NANO_BANANA_3_MODEL_ID && size.data === "8K" && requestedCount > 1) {
+    throw invalid(
+      "Nano Banana 3 8K supports one image per call. Request 1 image at 8K or use 1K-4K for batches.",
+      "MODEL_IMAGE_COUNT_UNSUPPORTED",
+    );
+  }
+  let background: "auto" | "transparent" | "opaque" | undefined;
+  if (input.background !== undefined) {
+    if (!config.supportsBackground) {
+      throw invalid(
+        `Model ${model} does not support background transparency mode. Omit background or switch to nano-banana-3.`,
+        "MODEL_BACKGROUND_UNSUPPORTED",
+      );
+    }
+    const parsedBackground = imageBackgroundSchema.safeParse(input.background);
+    if (!parsedBackground.success) {
+      throw invalid("background must be auto, transparent, or opaque.", "MODEL_BACKGROUND_INVALID");
+    }
+    background = parsedBackground.data;
+  }
   const ratio = aspectRatioSchema.safeParse(input.aspectRatio ?? "1:1");
   if (
     !ratio.success ||
@@ -123,6 +145,7 @@ export function resolveAgentImageParameters(model: AIModel, input: Record<string
   return {
     ...defaults,
     imageSize: size.data,
+    ...(background ? { background } : {}),
     ...(hasDimensions ? { width: input.width as number, height: input.height as number } : {}),
   };
 }

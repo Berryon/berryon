@@ -98,6 +98,7 @@ export function useGenerationHandlers({
     videoResolution,
     imageSize,
     quality,
+    background,
     width,
     height,
     midjourneyOptions,
@@ -195,6 +196,10 @@ export function useGenerationHandlers({
         longImage: longImageFields?.ok ? longImageFields.longImage : undefined,
         moodboardId: currentModel.longImage ? undefined : requestContext.moodboardId,
         quality: currentQuality,
+        background:
+          currentModel.supportsBackground && background && background !== "auto"
+            ? background
+            : undefined,
         width: currentWidth,
         height: currentHeight,
         midjourneyOptions,

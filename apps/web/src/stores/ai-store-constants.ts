@@ -13,7 +13,7 @@ export type VideoModelOption = VideoModelConfig;
 
 export const IMAGE_MODELS = IMAGE_MODEL_LIST;
 export const VIDEO_MODELS = VIDEO_MODEL_LIST;
-export const DEFAULT_MODEL = getImageModelConfig("gpt-image-2.6-flare");
+export const DEFAULT_MODEL = getImageModelConfig("nano-banana-3");
 export const DEFAULT_VIDEO_MODEL = VIDEO_MODELS[0];
 
 export const ASPECT_RATIOS: readonly { value: AspectRatio; label: string; description: string }[] =
@@ -42,6 +42,7 @@ export const IMAGE_SIZES: readonly { value: ImageSize; label: string; descriptio
   { value: "1K", label: "1K", description: "1024px standard" },
   { value: "2K", label: "2K", description: "2048px high resolution" },
   { value: "4K", label: "4K", description: "4096px ultra resolution" },
+  { value: "8K", label: "8K", description: "8192px native 8K" },
 ];
 
 export const DEFAULT_IMAGE_SIZE: ImageSize = "1K";

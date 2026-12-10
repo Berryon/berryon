@@ -17,6 +17,12 @@ import type {
 import { DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION } from "../schemas/ai-image";
 import type { DecomposeProcessingMode } from "../schemas/decompose-image";
 import { gifPriceMultiplier } from "./gif-output";
+import {
+  HAPPYWAN_DEFAULT_RESOLUTION,
+  HAPPYWAN_PRIME_INPUT_USD_PER_SECOND,
+  HAPPYWAN_PRIME_USD_PER_SECOND,
+  HAPPYWAN_STANDARD_USD_PER_SECOND,
+} from "./happywan";
 import type { KlingLongImageOptions } from "./kling-long-image";
 import { klingLongImageSupplierUsd } from "./kling-long-image";
 
@@ -176,18 +182,37 @@ export function quoteVideoMicroUsd(input: {
   modelId: VideoModel;
   duration?: number;
   resolution?: VideoResolution;
+  /** Optional input reference video clip durations (seconds); billed by HappyWan / HappyWan Prime. */
+  referenceVideoSeconds?: readonly number[];
 }): PriceQuote {
   const binding = VIDEO_MODEL_PRICING_MAP[input.modelId];
   const profile = getPricingProfile(binding.profileId);
   const duration = input.duration ?? 5;
 
   if (profile.resolutionDurationMicroUsdMatrix) {
-    const resolution =
-      input.resolution ??
-      (profile.id === "video-minimax-h3" ? "2k" : DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION);
-    const perCall =
+    const defaultResolution =
+      profile.id === "video-minimax-h3"
+        ? "2k"
+        : profile.id === "video-happywan" || profile.id === "video-happywan-prime"
+          ? HAPPYWAN_DEFAULT_RESOLUTION
+          : DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION;
+    const resolution = input.resolution ?? defaultResolution;
+    const outputMicroUsd =
       profile.resolutionDurationMicroUsdMatrix[resolution]?.[duration] ??
       getResolutionPerSecondFallback(profile.id, resolution, profile.baseMicroUsd) * duration;
+    const inputVideoSeconds = (input.referenceVideoSeconds ?? []).reduce(
+      (sum, value) => sum + (Number.isFinite(value) && value > 0 ? value : 0),
+      0,
+    );
+    const inputVideoMicroUsd =
+      inputVideoSeconds > 0 &&
+      (profile.id === "video-happywan" || profile.id === "video-happywan-prime")
+        ? Math.round(
+            getHappyWanInputPerSecondMicroUsd(profile.id, resolution) *
+              Math.ceil(inputVideoSeconds),
+          )
+        : 0;
+    const perCall = outputMicroUsd + inputVideoMicroUsd;
     return buildQuote({
       profileId: binding.profileId,
       baseMicroUsd: perCall,
@@ -265,7 +290,33 @@ const RESOLUTION_PER_SECOND_LIST_USD: Partial<
     "1080p": 0.2,
     "2k": 0.2,
   },
+  "video-happywan": {
+    "480p": HAPPYWAN_STANDARD_USD_PER_SECOND["480p"],
+    "720p": HAPPYWAN_STANDARD_USD_PER_SECOND["720p"],
+    "768p": HAPPYWAN_STANDARD_USD_PER_SECOND["720p"],
+    "1080p": HAPPYWAN_STANDARD_USD_PER_SECOND["1080p"],
+    "2k": HAPPYWAN_STANDARD_USD_PER_SECOND["1080p"],
+  },
+  "video-happywan-prime": {
+    "480p": HAPPYWAN_PRIME_USD_PER_SECOND["480p"],
+    "720p": HAPPYWAN_PRIME_USD_PER_SECOND["720p"],
+    "768p": HAPPYWAN_PRIME_USD_PER_SECOND["720p"],
+    "1080p": HAPPYWAN_PRIME_USD_PER_SECOND["1080p"],
+    "2k": HAPPYWAN_PRIME_USD_PER_SECOND["1080p"],
+  },
 };
+
+function getHappyWanInputPerSecondMicroUsd(
+  profileId: "video-happywan" | "video-happywan-prime",
+  resolution: VideoResolution,
+): number {
+  const tier = resolution === "480p" || resolution === "720p" ? resolution : "1080p";
+  const rate =
+    profileId === "video-happywan-prime"
+      ? HAPPYWAN_PRIME_INPUT_USD_PER_SECOND[tier]
+      : HAPPYWAN_STANDARD_USD_PER_SECOND[tier];
+  return usdToMicroUsd(rate);
+}
 
 function getResolutionPerSecondFallback(
   profileId: PricingProfileId,

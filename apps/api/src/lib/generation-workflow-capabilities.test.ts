@@ -18,10 +18,13 @@ const TASK_TYPE_BY_OPERATION: Record<string, string> = {
 
 describe("Workflow capability registry", () => {
   it("contains one stable key for every reviewed operation/provider/model combination", () => {
-    expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(42);
+    expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(45);
+    expect(WORKFLOW_CAPABILITY_KEYS).toContain("generate:apimart:nano-banana-3");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("generate:apimart:kling-v4-long-image");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:seedance-2-5-flash");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:magi-2");
+    expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:happywan");
+    expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:happywan-prime");
     expect(new Set(WORKFLOW_CAPABILITY_KEYS).size).toBe(WORKFLOW_CAPABILITY_KEYS.length);
   });
 

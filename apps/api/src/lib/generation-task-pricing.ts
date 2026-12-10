@@ -128,6 +128,7 @@ export async function getMicroUsdToReserve(input: SubmitGenerationRequest): Prom
       modelId: input.request.model,
       duration: input.request.duration,
       resolution: input.request.resolution,
+      referenceVideoSeconds: input.request.referenceVideoSeconds,
     }).microUsd;
   }
 

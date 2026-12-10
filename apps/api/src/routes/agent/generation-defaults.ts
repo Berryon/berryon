@@ -10,7 +10,7 @@ import {
   resolveImageOutputCount,
 } from "@repo/shared";
 
-export const AGENT_AUTO_IMAGE_MODEL: AIModel = "gpt-image-2.6-flare";
+export const AGENT_AUTO_IMAGE_MODEL: AIModel = "nano-banana-3";
 export const AGENT_AUTO_IMAGE_QUALITY: ImageQuality = "medium";
 
 interface AgentImageRequestDefaults {

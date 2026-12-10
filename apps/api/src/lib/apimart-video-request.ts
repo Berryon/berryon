@@ -1,5 +1,7 @@
 import {
+  buildHappyWanApimartBody,
   buildMagi2ApimartBody,
+  isHappyWanModel,
   MAGI_2_MODEL_ID,
   type VideoModel,
   type VideoResolution,
@@ -103,6 +105,24 @@ const APIMART_VIDEO_MODEL_CONFIGS: Record<VideoModel, ApimartVideoModelConfig> =
     defaultDuration: 5,
     audioField: "generate_audio",
   },
+  happywan: {
+    model: "happywan",
+    aspectRatioField: "aspect_ratio",
+    autoAspectRatioValue: "adaptive",
+    defaultResolution: "1080p",
+    defaultDuration: 5,
+    upperCaseResolution: true,
+    audioField: "audio",
+  },
+  "happywan-prime": {
+    model: "happywan-prime",
+    aspectRatioField: "aspect_ratio",
+    autoAspectRatioValue: "adaptive",
+    defaultResolution: "1080p",
+    defaultDuration: 5,
+    upperCaseResolution: true,
+    audioField: "audio",
+  },
 };
 
 export interface ApimartVideoGenerationBody {
@@ -115,8 +135,9 @@ export interface ApimartVideoGenerationBody {
   mode?: string;
   audio?: boolean;
   generate_audio?: boolean;
+  generation_type?: "frame" | "reference";
   image_urls?: string[];
-  image_with_roles?: Array<{ url: string; role: "first_frame" | "last_frame" }>;
+  image_with_roles?: Array<{ url: string; role: "first_frame" | "last_frame" | "reference_image" }>;
   first_frame_image?: string;
   last_frame_image?: string;
   video_urls?: string[];
@@ -164,6 +185,14 @@ export function buildApimartVideoGenerationBody(
 ): ApimartVideoGenerationBody {
   if (params.model === MAGI_2_MODEL_ID) {
     return buildMagi2ApimartBody({
+      ...params,
+      referenceImages: media.referenceImageUrls ?? params.referenceImages,
+      startImage: media.startImageUrl ?? params.startImage,
+      endImage: media.endImageUrl ?? params.endImage,
+    });
+  }
+  if (isHappyWanModel(params.model)) {
+    return buildHappyWanApimartBody({
       ...params,
       referenceImages: media.referenceImageUrls ?? params.referenceImages,
       startImage: media.startImageUrl ?? params.startImage,

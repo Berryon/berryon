@@ -77,6 +77,7 @@ async function quoteStoredGenerationTaskMicroUsd(task: StoredGenerationTask) {
       modelId: request.model,
       duration: request.duration,
       resolution: request.resolution,
+      referenceVideoSeconds: request.referenceVideoSeconds,
     }).microUsd;
   }
 

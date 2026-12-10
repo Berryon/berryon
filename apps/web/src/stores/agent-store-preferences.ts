@@ -41,6 +41,7 @@ function persistDirectGenerationPreferences(projectId: string | null, state: Age
       imageSize: state.directImageSize,
       numberOfImages: state.directImageCount,
       quality: state.directImageQuality,
+      background: state.directImageBackground,
       width: state.directImageWidth,
       height: state.directImageHeight,
       midjourneyOptions: state.directMidjourneyOptions,
@@ -68,6 +69,7 @@ function getDefaultDirectGenerationState() {
     directImageSize: imageDefaults.imageSize,
     directImageCount: imageDefaults.numberOfImages,
     directImageQuality: imageDefaults.quality,
+    directImageBackground: imageDefaults.background,
     directImageWidth: imageDefaults.width,
     directImageHeight: imageDefaults.height,
     directMidjourneyOptions: imageDefaults.midjourneyOptions,
@@ -233,6 +235,7 @@ export function createAgentPreferenceState(
         imageSize: state.directImageSize,
         numberOfImages: state.directImageCount,
         quality: state.directImageQuality,
+        background: state.directImageBackground,
         width: state.directImageWidth,
         height: state.directImageHeight,
         midjourneyOptions: state.directMidjourneyOptions,
@@ -243,6 +246,7 @@ export function createAgentPreferenceState(
         directImageSize: clamped.imageSize,
         directImageCount: clamped.numberOfImages,
         directImageQuality: clamped.quality,
+        directImageBackground: clamped.background,
         directImageWidth: clamped.width,
         directImageHeight: clamped.height,
         directMidjourneyOptions: clamped.midjourneyOptions,
@@ -288,7 +292,18 @@ export function createAgentPreferenceState(
       persistDirectGenerationPreferences(projectId, get());
     },
     setDirectImageSize: (size: AgentState["directImageSize"], projectId: string | null) => {
-      set({ directImageSize: size });
+      const state = get();
+      const clamped = clampImageParamsForModel(state.directImageModel, {
+        aspectRatio: state.directImageAspectRatio,
+        imageSize: size,
+        numberOfImages: state.directImageCount,
+        quality: state.directImageQuality,
+        background: state.directImageBackground,
+        width: state.directImageWidth,
+        height: state.directImageHeight,
+        midjourneyOptions: state.directMidjourneyOptions,
+      });
+      set({ directImageSize: clamped.imageSize, directImageCount: clamped.numberOfImages });
       persistDirectGenerationPreferences(projectId, get());
     },
     setDirectImageCount: (count: number, projectId: string | null) => {
@@ -300,6 +315,13 @@ export function createAgentPreferenceState(
       projectId: string | null,
     ) => {
       set({ directImageQuality: quality });
+      persistDirectGenerationPreferences(projectId, get());
+    },
+    setDirectImageBackground: (
+      background: AgentState["directImageBackground"],
+      projectId: string | null,
+    ) => {
+      set({ directImageBackground: background });
       persistDirectGenerationPreferences(projectId, get());
     },
     setDirectImageDimensions: (
@@ -382,6 +404,7 @@ export function createAgentPreferenceState(
         directImageSize: imageClamped.imageSize,
         directImageCount: imageClamped.numberOfImages,
         directImageQuality: imageClamped.quality,
+        directImageBackground: imageClamped.background,
         directImageWidth: imageClamped.width,
         directImageHeight: imageClamped.height,
         directMidjourneyOptions: imageClamped.midjourneyOptions,

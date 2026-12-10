@@ -1,6 +1,7 @@
 import type {
   AIModel,
   AspectRatio,
+  ImageBackground,
   ImageQuality,
   ImageSize,
   MidjourneyOptions,
@@ -27,6 +28,7 @@ export interface PersistedImagePreferences {
   imageSize: ImageSize;
   numberOfImages: number;
   quality?: ImageQuality;
+  background?: ImageBackground;
   width?: number;
   height?: number;
   midjourneyOptions?: MidjourneyOptions;
@@ -77,7 +79,11 @@ function isAspectRatio(value: unknown): value is AspectRatio {
 }
 
 function isImageSize(value: unknown): value is ImageSize {
-  return typeof value === "string" && ["0.5K", "1K", "2K", "3K", "4K"].includes(value);
+  return typeof value === "string" && ["0.5K", "1K", "2K", "3K", "4K", "8K"].includes(value);
+}
+
+function isImageBackground(value: unknown): value is ImageBackground {
+  return typeof value === "string" && ["auto", "transparent", "opaque"].includes(value);
 }
 
 function isVideoAspectRatio(value: unknown): value is VideoAspectRatio {
@@ -125,6 +131,7 @@ function parseImagePreferences(raw: unknown): PersistedImagePreferences | null {
     imageSize: value.imageSize,
     numberOfImages: Math.floor(value.numberOfImages),
     quality: isImageQuality(value.quality) ? value.quality : undefined,
+    ...(isImageBackground(value.background) ? { background: value.background } : {}),
     width: isPositiveNumber(value.width) ? Math.floor(value.width) : undefined,
     height: isPositiveNumber(value.height) ? Math.floor(value.height) : undefined,
     midjourneyOptions: isMidjourneyOptions(value.midjourneyOptions)

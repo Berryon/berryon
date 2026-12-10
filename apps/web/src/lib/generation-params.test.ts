@@ -70,6 +70,7 @@ test("clampImageParamsForModel clears stale HD when the selected size is not HD"
 test("getGenerationSettingsSummary describes image custom dimensions and count", () => {
   const params = {
     ...createDefaultGenerationParams(),
+    currentModel: getImageModelConfig("gpt-image-2.6-flare"),
     width: 1536,
     height: 1024,
     numberOfImages: 2,
@@ -81,6 +82,7 @@ test("getGenerationSettingsSummary describes image custom dimensions and count",
 test("getGenerationSettingsSummary describes gpt-image-2 auto size and count", () => {
   const params = {
     ...createDefaultGenerationParams(),
+    currentModel: getImageModelConfig("gpt-image-2.6-flare"),
     aspectRatio: "auto" as const,
     width: undefined,
     height: undefined,
@@ -403,6 +405,7 @@ test("GIF frame and dimension helpers keep provider bounds", () => {
 test("settings summary shows the animated GIF frame count", () => {
   const params = {
     ...createDefaultGenerationParams(),
+    currentModel: getImageModelConfig("gpt-image-2.6-flare"),
     animatedGif: true,
     gifFrameCount: 16,
     height: 720,
@@ -410,4 +413,18 @@ test("settings summary shows the animated GIF frame count", () => {
   };
 
   assert.match(getGenerationSettingsSummary(params), /GIF 16f/);
+});
+
+test("clampImageParamsForModel clamps Nano Banana 3 8K to one image and preserves transparent background", () => {
+  const nb3 = getImageModelConfig("nano-banana-3");
+  const clamped = clampImageParamsForModel(nb3, {
+    aspectRatio: "8:1",
+    imageSize: "8K",
+    numberOfImages: 4,
+    background: "transparent",
+  });
+  assert.equal(clamped.aspectRatio, "8:1");
+  assert.equal(clamped.imageSize, "8K");
+  assert.equal(clamped.numberOfImages, 1);
+  assert.equal(clamped.background, "transparent");
 });

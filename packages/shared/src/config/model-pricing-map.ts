@@ -10,6 +10,8 @@ export interface ModelPricingBinding {
 // modelId → profileId. microUsdOverride is rarely needed: each model either
 // has its own profile (video) or shares a flat profile (cheap image models).
 export const IMAGE_MODEL_PRICING_MAP: Record<AIModel, ModelPricingBinding> = {
+  // Nano Banana 3: 1K/2K/4K/8K tiers on APIMart.
+  "nano-banana-3": { profileId: "image-nano3" },
   // Nano Banana 2: 0.5K/1K/2K/3K/4K tiers.
   "nano-banana-2": { profileId: "image-basic" },
   "nano-banana-2.1": { profileId: "image-nano21" },
@@ -60,4 +62,8 @@ export const VIDEO_MODEL_PRICING_MAP: Record<VideoModel, ModelPricingBinding> = 
   "grok-imagine-video-1.5": { profileId: "video-grok-imagine-1-5" },
   // APIMart Gold list. References and generate_audio do not change the rate.
   "magi-2": { profileId: "video-magi-2" },
+  // APIMart HappyWan Standard: 480p $0.05/s, 720p $0.10/s, 1080p $0.20/s (output + input video s).
+  happywan: { profileId: "video-happywan" },
+  // APIMart HappyWan Prime: 480p $0.068/s, 720p $0.14/s, 1080p $0.28/s (+ 0.6x input video s).
+  "happywan-prime": { profileId: "video-happywan-prime" },
 };

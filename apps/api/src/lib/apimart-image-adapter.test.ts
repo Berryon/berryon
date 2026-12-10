@@ -115,6 +115,37 @@ describe("APIMart image adapter", () => {
     ).toThrow(/one animation/);
   });
 
+  it("maps Nano Banana 3 resolutions, extreme ratios, and native transparent background", () => {
+    expect(
+      buildApimartImageGenerationBody({
+        model: "nano-banana-3",
+        prompt: "A single red apple on a transparent background",
+        aspectRatio: "8:1",
+        imageSize: "8K",
+        numberOfImages: 1,
+        background: "transparent",
+      }),
+    ).toEqual({
+      model: "gemini-nano-banana-3",
+      prompt: "A single red apple on a transparent background",
+      size: "8:1",
+      resolution: "8K",
+      n: 1,
+      background: "transparent",
+      output_format: "png",
+    });
+
+    expect(() =>
+      buildApimartImageGenerationBody({
+        model: "nano-banana-3",
+        prompt: "Batch 8K is not allowed",
+        aspectRatio: "1:1",
+        imageSize: "8K",
+        numberOfImages: 2,
+      }),
+    ).toThrow(/8K supports one image/);
+  });
+
   it("maps Berryon image params to APIMart generation body", () => {
     const body = buildApimartImageGenerationBody({
       model: "nano-banana-2",

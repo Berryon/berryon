@@ -44,7 +44,7 @@ export type NodeFlowImageDraft = z.infer<typeof nodeFlowImageDraftSchema>;
 export const nodeFlowVideoDraftSchema = z.strictObject({
   model: videoModelSchema,
   mode: z.enum(["text", "first-frame", "start-end", "reference"]),
-  duration: z.number().int().min(1).max(30),
+  duration: z.number().int().min(1).max(45),
   aspectRatio: videoAspectRatioSchema,
   resolution: videoResolutionSchema.optional(),
   /** VI05: only meaningful for models whose provider exposes an audio toggle. */

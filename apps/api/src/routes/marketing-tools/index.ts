@@ -8,11 +8,13 @@ import {
   getDefaultGptImage2Dimensions,
   getImageModelConfig,
   type ImageQuality,
+  imageBackgroundSchema,
   imageQualitySchema,
   imageSizeSchema,
   klingLongImageOptionsSchema,
   marketingToolHistorySchema,
   midjourneyOptionsSchema,
+  nanoBanana3RequestIssue,
   thumbnailOptionsSchema,
   upscaleFactorSchema,
   validateGptImage2Dimensions,
@@ -75,6 +77,7 @@ const generateMarketingToolSchema = z
     height: z.number().int().positive().optional(),
     midjourneyOptions: midjourneyOptionsSchema.optional(),
     longImage: klingLongImageOptionsSchema.optional(),
+    background: imageBackgroundSchema.optional(),
   })
   .transform((data) => ({
     ...data,
@@ -203,6 +206,22 @@ function normalizeImageRequest(
   const quality: ImageQuality | undefined = modelConfig.supportsQuality
     ? (data.quality ?? "medium")
     : undefined;
+  if (data.background !== undefined && !modelConfig.supportsBackground) {
+    throw new GenerationTaskSubmissionError(
+      `Model ${modelConfig.name} does not support background transparency mode`,
+      400,
+      "BAD_REQUEST",
+    );
+  }
+  const nanoBanana3Issue = nanoBanana3RequestIssue({
+    model: data.model,
+    imageSize: data.imageSize,
+    numberOfImages: imageCount,
+    background: data.background,
+  });
+  if (nanoBanana3Issue) {
+    throw new GenerationTaskSubmissionError(nanoBanana3Issue.message, 400, "BAD_REQUEST");
+  }
   const finalized = finalizeMarketingImageRequest({
     prompt: data.prompt,
     aspectRatio,
@@ -213,6 +232,7 @@ function normalizeImageRequest(
     quality,
     width,
     height,
+    background: modelConfig.supportsBackground ? data.background : undefined,
     midjourneyOptions: data.midjourneyOptions,
     longImage: data.longImage,
   });

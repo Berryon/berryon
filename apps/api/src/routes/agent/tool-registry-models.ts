@@ -1,4 +1,4 @@
-import { IMAGE_MODEL_LIST, MAGI_2_MODEL_ID, VIDEO_MODEL_LIST } from "@repo/shared";
+import { IMAGE_MODEL_LIST, isHappyWanModel, MAGI_2_MODEL_ID, VIDEO_MODEL_LIST } from "@repo/shared";
 
 function collectImageAspectRatios(): string[] {
   const set = new Set<string>();
@@ -28,6 +28,7 @@ export function buildImageDescription(): string {
     "Reference images are opt-in: choose exact catalog IDs or current canvas image shape IDs only when the user intends to use them; omit referenceIds for an independent image.",
     "This is a paid asynchronous submission and is not safe to retry automatically after an uncertain result.",
     "kling-v4-long-image is Kling Image 4.0 Long Image, a single tall product-detail or webpage image, not Kling video. It requires longImageSkill ecommerce or webpage, imageSize 1K or 2K, numberOfImages 1, and no aspect ratio, width, height, or watermark. Ecommerce requires 1-3 referenceIds and longImageLength short, medium, or long. Webpage omits length; zero references, or at most two with the first as style and the second as subject unless longImageWebpageRole selects the single reference role.",
+    "nano-banana-3 supports 1K, 2K, 4K, and 8K output, all 14 aspect ratios including 1:4, 4:1, 1:8, and 8:1, up to 14 referenceIds, and native RGBA transparency via background: transparent (numberOfImages must be 1 at 8K).",
     `Supported image model IDs: ${IMAGE_MODEL_LIST.map((model) => model.id).join(", ")}.`,
   ].join(" ");
 }
@@ -43,7 +44,9 @@ export function buildVideoDescription(): string {
     ...VIDEO_MODEL_LIST.map((model) =>
       model.id === MAGI_2_MODEL_ID
         ? `${model.id}: durations ${model.supportedDurations.join("/")} seconds; text and reference aspect ratios 16:9, 9:16, 1:1, 4:3, 3:4, 21:9; image-to-video uses auto or those ratios except 21:9; 1080p only; max 10 reference images, 5 reference videos, and 5 reference audio clips; audio can be turned off at the same price. Do not offer video editing, extension, or intermediate keyframes.`
-        : `${model.id}: durations ${model.supportedDurations.join("/")} seconds; aspect ratios ${model.supportedAspectRatios.join(", ")}; max ${model.maxReferenceImages ?? 1} reference images.`,
+        : isHappyWanModel(model.id)
+          ? `${model.id}: durations ${model.supportedDurations.join("/")} seconds; aspect ratios auto (adaptive), 16:9, 9:16, 1:1, 4:3, 3:4, 21:9; resolutions 480p, 720p, 1080p; native audio toggle; supports first/last frames and multimodal references (up to 50 images, 10 videos, 10 audio clips).`
+          : `${model.id}: durations ${model.supportedDurations.join("/")} seconds; aspect ratios ${model.supportedAspectRatios.join(", ")}; max ${model.maxReferenceImages ?? 1} reference images.`,
     ),
   ].join(" ");
 }
