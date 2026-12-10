@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { NANO_BANANA_3_INPAINT_MAX_PIXELS } from "@repo/shared";
 import {
   buildObjectExtractPrompt,
   buildObjectRecolorPrompt,
@@ -8,11 +9,19 @@ import {
   computeAnchoredPillPosition,
   drawBoxesOnMaskContext,
   getEffectiveTextEdits,
+  getExportMaskCanvasDimensions,
+  getStudioMaskCapability,
   hasPaintedMaskStrokes,
+  mapAssetRectToDisplay,
+  mapDisplayPointToAsset,
+  mapDisplayRectToAsset,
+  mapDisplayStrokesToAsset,
   normalizeHexColor,
   padObjectBboxForShadow,
   padTextBbox,
   renderMaskStrokesToContext,
+  resolvePromptObjectLabel,
+  type StudioImageCrop,
   type StudioMaskStroke,
   type StudioTextRow,
 } from "./studio-mask-utils";
@@ -45,15 +54,81 @@ test("normalizeHexColor validates 6-digit hex codes with or without #", () => {
   assert.equal(normalizeHexColor("#GGGGGG"), null);
 });
 
-test("buildObjectRecolorPrompt and buildObjectExtractPrompt produce clear instructions", () => {
+test("prompt helpers use canonical English fallback and include exact normalized bbox in extract prompt", () => {
+  assert.equal(resolvePromptObjectLabel(""), "the selected foreground object");
+  assert.equal(resolvePromptObjectLabel("选中区域"), "the selected foreground object");
+  assert.equal(resolvePromptObjectLabel("ceramic mug"), "ceramic mug");
+
   const recolor = buildObjectRecolorPrompt("leather handbag", "#2563EB");
   assert.match(recolor, /leather handbag/);
   assert.match(recolor, /#2563EB/);
   assert.match(recolor, /preserving original material/i);
 
-  const extract = buildObjectExtractPrompt("ceramic mug");
-  assert.match(extract, /Isolate and extract only ceramic mug/);
-  assert.match(extract, /transparent background/i);
+  const extractFallback = buildObjectExtractPrompt("选中区域", {
+    x: 0.1,
+    y: 0.2,
+    width: 0.3,
+    height: 0.4,
+  });
+  assert.doesNotMatch(extractFallback, /选中区域/);
+  assert.match(extractFallback, /the selected foreground object/);
+  assert.match(extractFallback, /\[0\.100, 0\.200, 0\.400, 0\.600\]/);
+  assert.match(extractFallback, /transparent background/i);
+});
+
+test("crop coordinate mapping transforms display <-> asset coordinates accurately", () => {
+  const crop: StudioImageCrop = {
+    topLeft: { x: 0.2, y: 0.25 },
+    bottomRight: { x: 0.7, y: 0.75 },
+  };
+
+  const mappedPt = mapDisplayPointToAsset({ x: 0.5, y: 0.5 }, crop);
+  assert.ok(Math.abs(mappedPt.x - 0.45) < 1e-6);
+  assert.ok(Math.abs(mappedPt.y - 0.5) < 1e-6);
+
+  const mappedRect = mapDisplayRectToAsset({ x: 0.2, y: 0.2, w: 0.4, h: 0.4 }, crop);
+  assert.ok(Math.abs(mappedRect.x - 0.3) < 1e-6);
+  assert.ok(Math.abs(mappedRect.y - 0.35) < 1e-6);
+  assert.ok(Math.abs(mappedRect.w - 0.2) < 1e-6);
+  assert.ok(Math.abs(mappedRect.h - 0.2) < 1e-6);
+
+  // Round-trip back to display space
+  const backToDisplay = mapAssetRectToDisplay(mappedRect, crop);
+  assert.ok(backToDisplay);
+  assert.ok(Math.abs(backToDisplay.x - 0.2) < 1e-6);
+  assert.ok(Math.abs(backToDisplay.y - 0.2) < 1e-6);
+  assert.ok(Math.abs(backToDisplay.w - 0.4) < 1e-6);
+  assert.ok(Math.abs(backToDisplay.h - 0.4) < 1e-6);
+
+  // Rect completely outside crop returns null
+  assert.equal(mapAssetRectToDisplay({ x: 0.8, y: 0.8, w: 0.1, h: 0.1 }, crop), null);
+
+  // Strokes remap points and scale brush size proportionally
+  const strokes = mapDisplayStrokesToAsset(
+    [{ mode: "paint", sizeNormalized: 0.1, points: [{ x: 0.5, y: 0.5 }] }],
+    crop,
+  );
+  assert.ok(Math.abs(strokes[0].sizeNormalized - 0.05) < 1e-6);
+  assert.ok(Math.abs(strokes[0].points[0].x - 0.45) < 1e-6);
+});
+
+test("mask export canvas dimensions clamp 4K/8K inputs to <= 4.19MP and report capability flags", () => {
+  const clamped8k = getExportMaskCanvasDimensions(7680, 4320);
+  assert.ok(clamped8k.width * clamped8k.height <= NANO_BANANA_3_INPAINT_MAX_PIXELS);
+  assert.ok(Math.abs(clamped8k.width / clamped8k.height - 16 / 9) < 0.02);
+
+  const okCap = getStudioMaskCapability(1920, 1080);
+  assert.equal(okCap.aspectRatioValid, true);
+  assert.equal(okCap.isDownscaledTo2k, false);
+
+  const bigCap = getStudioMaskCapability(4096, 4096);
+  assert.equal(bigCap.aspectRatioValid, true);
+  assert.equal(bigCap.isDownscaledTo2k, true);
+  assert.equal(bigCap.clampedDimensions.width, 2048);
+  assert.equal(bigCap.clampedDimensions.height, 2048);
+
+  const extremeCap = getStudioMaskCapability(2000, 100);
+  assert.equal(extremeCap.aspectRatioValid, false);
 });
 
 test("canUseMaskedTextEdit requires all modified/deleted lines to have valid bboxes and no new lines", () => {
@@ -168,7 +243,7 @@ test("renderMaskStrokesToContext draws normalized strokes in export and preview 
   calls.length = 0;
   renderMaskStrokesToContext(makeCtx(), strokes, 1000, 500, "preview");
   assert.ok(calls.includes("clearRect"));
-  assert.ok(calls.includes("stroke:rgba(0, 0, 0, 1):destination-out:25"));
+  assert.ok(calls.includes("stroke:#000000:destination-out:25"));
 });
 
 test("computeAnchoredPillPosition clamps inside editing viewport", () => {

@@ -76,6 +76,34 @@ test("buildUpscaleOptionSections enables NB3 8K strictly above 2,097,152 pixels 
   assert.equal(aboveBoundary[1].options[1].disabled, true);
 });
 
+test("buildUpscaleOptionSections disables NB3 tiers when image is already at or above target resolution", () => {
+  const already2k = buildUpscaleOptionSections({
+    dims: { width: 2048, height: 2048 },
+    costLabel,
+    t,
+  });
+  assert.equal(already2k[0].options[0].disabled, true);
+  assert.equal(
+    already2k[0].options[0].disabledReason,
+    "floatingToolbar.upscaleAlreadyAtResolution",
+  );
+  assert.equal(already2k[0].options[1].disabled, false);
+  assert.equal(already2k[0].options[2].disabled, false);
+
+  const already4k = buildUpscaleOptionSections({
+    dims: { width: 4096, height: 4096 },
+    costLabel,
+    t,
+  });
+  assert.equal(already4k[0].options[0].disabled, true);
+  assert.equal(already4k[0].options[1].disabled, true);
+  assert.equal(
+    already4k[0].options[1].disabledReason,
+    "floatingToolbar.upscaleAlreadyAtResolution",
+  );
+  assert.equal(already4k[0].options[2].disabled, false);
+});
+
 test("buildUpscaleSubmissionSpec maps NB3 and SeedVR choices to backend payloads and placeholders", () => {
   const nb3 = buildUpscaleSubmissionSpec("nb3-4K", {
     projectId: "proj-1",

@@ -1,12 +1,35 @@
+import {
+  ArrowCounterClockwiseIcon,
+  EraserIcon,
+  MapPinIcon,
+  PencilSimpleIcon,
+  RectangleDashedIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
+import type { MutableRefObject } from "react";
 import { useTranslation } from "react-i18next";
+import { cn } from "@/lib/utils";
+import { AnnotationEditModelSelect } from "./annotation-edit-model-select";
 import { type AnnotationScreenBounds, AREA_HANDLES } from "./annotation-edit-overlay-layout";
 import type {
   AnnotationDrag,
   AnnotationKind,
+  AnnotationPromptNode,
   ImageAnnotation,
   NormalizedPoint,
   NormalizedRect,
 } from "./annotation-edit-types";
+import type { AnnotationEditModelId } from "./annotation-edit-utils";
+import {
+  AnnotationPromptEditor,
+  type AnnotationPromptEditorHandle,
+} from "./annotation-prompt-editor";
+import {
+  StudioBottomBar,
+  StudioSubmitButton,
+  StudioToolRail,
+  type StudioViewport,
+} from "./studio-shared-ui";
 
 interface StudioAnnotateCanvasLayerProps {
   screenBounds: AnnotationScreenBounds;
@@ -179,5 +202,154 @@ export function StudioAnnotateCanvasLayer({
         />
       ) : null}
     </div>
+  );
+}
+
+interface StudioAnnotateToolRailProps {
+  viewport: StudioViewport;
+  screenBounds: AnnotationScreenBounds;
+  tool: AnnotationKind | "erase";
+  onSelectTool: (tool: AnnotationKind | "erase") => void;
+  canUndo: boolean;
+  canDelete: boolean;
+  isSubmitting: boolean;
+  onUndo: () => void;
+  onDelete: () => void;
+}
+
+export function StudioAnnotateToolRail({
+  viewport,
+  screenBounds,
+  tool,
+  onSelectTool,
+  canUndo,
+  canDelete,
+  isSubmitting,
+  onUndo,
+  onDelete,
+}: StudioAnnotateToolRailProps) {
+  const { t } = useTranslation("canvas");
+  return (
+    <StudioToolRail
+      viewport={viewport}
+      screenBounds={screenBounds}
+      offset={62}
+      className="gap-1 p-1.5"
+    >
+      {(
+        [
+          { id: "stroke", icon: PencilSimpleIcon, title: t("annotationEdit.drawTool") },
+          { id: "erase", icon: EraserIcon, title: t("annotationEdit.eraseTool") },
+          { id: "area", icon: RectangleDashedIcon, title: t("annotationEdit.areaTool") },
+          { id: "point", icon: MapPinIcon, title: t("annotationEdit.pointTool") },
+        ] as const
+      ).map(({ id, icon: Icon, title }) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={tool === id}
+          title={title}
+          onClick={() => onSelectTool(id)}
+          className={cn(
+            "flex h-8 w-8 items-center justify-center rounded-lg transition-colors",
+            tool === id
+              ? "bg-primary text-primary-foreground"
+              : "text-muted-foreground hover:bg-accent hover:text-foreground",
+          )}
+        >
+          <Icon className="h-4 w-4" />
+        </button>
+      ))}
+      <div className="my-0.5 h-px w-6 bg-border" />
+      <button
+        type="button"
+        disabled={!canUndo || isSubmitting}
+        title={t("annotationEdit.undo")}
+        onClick={onUndo}
+        className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-35"
+      >
+        <ArrowCounterClockwiseIcon className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        disabled={!canDelete || isSubmitting}
+        title={t("annotationEdit.delete")}
+        onClick={onDelete}
+        className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-35"
+      >
+        <TrashIcon className="h-4 w-4" />
+      </button>
+    </StudioToolRail>
+  );
+}
+
+interface StudioAnnotateBottomBarProps {
+  viewport: StudioViewport;
+  promptEditorRef: MutableRefObject<AnnotationPromptEditorHandle | null>;
+  initialContent?: AnnotationPromptNode;
+  annotationCount: number;
+  modelId: AnnotationEditModelId;
+  onModelChange: (modelId: AnnotationEditModelId) => void;
+  onPromptChange: (doc: AnnotationPromptNode, text: string) => void;
+  onSelectAnnotation: (id: string) => void;
+  canSubmit: boolean;
+  isSubmitting: boolean;
+  showCost: boolean;
+  costText: string;
+  onSubmit: () => void;
+}
+
+export function StudioAnnotateBottomBar({
+  viewport,
+  promptEditorRef,
+  initialContent,
+  annotationCount,
+  modelId,
+  onModelChange,
+  onPromptChange,
+  onSelectAnnotation,
+  canSubmit,
+  isSubmitting,
+  showCost,
+  costText,
+  onSubmit,
+}: StudioAnnotateBottomBarProps) {
+  const { t } = useTranslation("canvas");
+  return (
+    <StudioBottomBar viewport={viewport}>
+      <div className="rounded-[10px] bg-muted/60 px-3.5 py-2.5 shadow-[inset_0_0_0_1px_hsl(var(--border)/0.7)]">
+        <AnnotationPromptEditor
+          ref={promptEditorRef}
+          initialContent={initialContent}
+          placeholder={t("annotationEdit.placeholder")}
+          onChange={onPromptChange}
+          onSelectAnnotation={onSelectAnnotation}
+          onSubmit={onSubmit}
+        />
+      </div>
+      <div className="mt-2 flex items-center justify-between gap-3 pl-1 pr-1">
+        <span className="truncate text-xs text-muted-foreground">
+          {annotationCount > 0
+            ? t("annotationEdit.annotationCount", { count: annotationCount })
+            : t("annotationEdit.emptyHint")}
+        </span>
+        <div className="flex shrink-0 items-center gap-2">
+          <AnnotationEditModelSelect
+            value={modelId}
+            disabled={isSubmitting}
+            onChange={onModelChange}
+          />
+          <StudioSubmitButton
+            disabled={!canSubmit}
+            isSubmitting={isSubmitting}
+            showCost={showCost}
+            costText={costText}
+            label={t("annotationEdit.submit")}
+            pendingLabel={t("annotationEdit.submitting")}
+            onClick={onSubmit}
+          />
+        </div>
+      </div>
+    </StudioBottomBar>
   );
 }

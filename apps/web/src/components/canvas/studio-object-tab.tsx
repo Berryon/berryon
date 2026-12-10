@@ -17,38 +17,56 @@ import { type AnnotationScreenBounds, getEditingViewport } from "./annotation-ed
 import type { NormalizedRect } from "./annotation-edit-types";
 import { normalizeDragRect, normalizeImagePoint } from "./annotation-edit-utils";
 import { DEFAULT_INPAINT_REMOVAL_PROMPT } from "./floating-action-bar-utils";
+import { uploadReferenceImageFile } from "./reference-image-upload";
 import {
   buildObjectExtractPrompt,
   buildObjectRecolorPrompt,
   computeAnchoredPillPosition,
+  mapAssetRectToDisplay,
+  mapDisplayPointToAsset,
+  mapDisplayRectToAsset,
   normalizeHexColor,
   OBJECT_RECOLOR_SWATCHES,
   padAndRenderBboxMaskToPngFile,
+  renderObjectCropReferenceFile,
+  resolvePromptObjectLabel,
+  type StudioImageCrop,
   toRecognizePointBbox,
 } from "./studio-mask-utils";
 import { type StudioObjectActionPanel, StudioObjectActionPill } from "./studio-object-action-pill";
+import { StudioCapabilityNotice } from "./studio-shared-ui";
 import { renderCandidateThumb } from "./touch-edit-recognition";
 import { useStudioTaskSubmission } from "./use-studio-task-submission";
 
 interface StudioObjectTabProps {
+  isActive: boolean;
   projectId: string;
   shapeId: TLShapeId;
   sourceShape: TLImageShape;
   originalImageUrl: string;
   naturalWidth: number;
   naturalHeight: number;
+  crop: StudioImageCrop;
+  aspectRatioValid: boolean;
+  isDownscaledTo2k: boolean;
+  clampedDimensions: { width: number; height: number };
   screenBounds: AnnotationScreenBounds;
   onClose: (options?: { restoreView?: boolean }) => void;
   onSendToAgent?: (shapeId: TLShapeId) => void;
 }
 
 export function StudioObjectTab({
+  isActive,
   projectId,
   shapeId,
   sourceShape,
   originalImageUrl,
   naturalWidth,
   naturalHeight,
+  crop,
+  aspectRatioValid,
+  isDownscaledTo2k,
+  clampedDimensions,
   screenBounds,
   onClose,
   onSendToAgent,
@@ -70,12 +88,21 @@ export function StudioObjectTab({
 
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const requestSeqRef = useRef(0);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const selectedCandidate = candidates[selectedIndex];
   const activeBbox = selectedCandidate?.bbox ?? fallbackBbox;
-  const activeLabel = selectedCandidate?.label ?? t("studio.object.selectedFallback");
+  const detectedLabel = selectedCandidate?.label ?? null;
+  const displayLabel = detectedLabel ?? t("studio.object.selectedFallback");
+  const maskErrors = useMemo(
+    () => ({
+      encodeFailed: t("studio.mask.encodeFailed"),
+      contextFailed: t("studio.mask.canvasContextFailed"),
+    }),
+    [t],
+  );
 
   useEffect(() => {
     if (candidates.length <= 1) {
@@ -102,20 +129,24 @@ export function StudioObjectTab({
   }, [candidates, originalImageUrl]);
 
   const recognizeSelection = useCallback(
-    async (x: number, y: number, rect?: NormalizedRect) => {
+    async (assetX: number, assetY: number, assetRect?: NormalizedRect) => {
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
+      const seq = ++requestSeqRef.current;
+
       setIsDetecting(true);
+      setCandidates([]);
+      setSelectedIndex(0);
       setActionPanel("none");
 
-      const defaultBox: RecognizePointBbox = rect
-        ? toRecognizePointBbox(rect)
+      const defaultBox: RecognizePointBbox = assetRect
+        ? toRecognizePointBbox(assetRect)
         : {
-            x: Math.max(0, x - 0.1),
-            y: Math.max(0, y - 0.1),
-            width: Math.min(0.2, 1 - Math.max(0, x - 0.1)),
-            height: Math.min(0.2, 1 - Math.max(0, y - 0.1)),
+            x: Math.max(0, assetX - 0.1),
+            y: Math.max(0, assetY - 0.1),
+            width: Math.min(0.2, 1 - Math.max(0, assetX - 0.1)),
+            height: Math.min(0.2, 1 - Math.max(0, assetY - 0.1)),
           };
       setFallbackBbox(defaultBox);
 
@@ -124,22 +155,36 @@ export function StudioObjectTab({
           {
             json: {
               imageUrl: originalImageUrl,
-              x,
-              y,
-              ...(rect
-                ? { area: { x1: rect.x, y1: rect.y, x2: rect.x + rect.w, y2: rect.y + rect.h } }
+              x: assetX,
+              y: assetY,
+              ...(assetRect
+                ? {
+                    area: {
+                      x1: assetRect.x,
+                      y1: assetRect.y,
+                      x2: assetRect.x + assetRect.w,
+                      y2: assetRect.y + assetRect.h,
+                    },
+                  }
                 : {}),
               locale: i18n.language,
             },
           },
           { init: { signal: controller.signal } },
         );
-        if (controller.signal.aborted || !response.ok) return;
+        if (requestSeqRef.current !== seq || controller.signal.aborted || !response.ok) return;
         const payload = (await response.json()) as {
           success?: boolean;
           data?: { objectLabel: string | null; candidates: RecognizePointCandidate[] };
         };
-        if (!payload.success || !payload.data || controller.signal.aborted) return;
+        if (
+          requestSeqRef.current !== seq ||
+          !payload.success ||
+          !payload.data ||
+          controller.signal.aborted
+        ) {
+          return;
+        }
 
         if (payload.data.candidates.length > 0) {
           setCandidates(payload.data.candidates);
@@ -147,21 +192,18 @@ export function StudioObjectTab({
         } else if (payload.data.objectLabel) {
           setCandidates([{ label: payload.data.objectLabel, bbox: defaultBox }]);
           setSelectedIndex(0);
-        } else {
-          setCandidates([]);
-          setSelectedIndex(0);
         }
       } catch {
         // Fallback box remains usable even if recognition fails or is cancelled.
       } finally {
-        if (abortRef.current === controller) setIsDetecting(false);
+        if (requestSeqRef.current === seq) setIsDetecting(false);
       }
     },
     [i18n.language, originalImageUrl],
   );
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (isSubmitting || event.button !== 0) return;
+    if (!isActive || isSubmitting || event.button !== 0) return;
     event.preventDefault();
     pointerStartRef.current = { x: event.clientX, y: event.clientY };
     setDraftRect(null);
@@ -183,26 +225,37 @@ export function StudioObjectTab({
     setDraftRect(null);
 
     if (distance >= 6) {
-      const rect = normalizeDragRect(start, { x: event.clientX, y: event.clientY }, screenBounds);
-      if (rect.w >= 0.02 && rect.h >= 0.02) {
-        void recognizeSelection(rect.x + rect.w / 2, rect.y + rect.h / 2, rect);
+      const displayRect = normalizeDragRect(
+        start,
+        { x: event.clientX, y: event.clientY },
+        screenBounds,
+      );
+      if (displayRect.w >= 0.02 && displayRect.h >= 0.02) {
+        const assetRect = mapDisplayRectToAsset(displayRect, crop);
+        void recognizeSelection(
+          assetRect.x + assetRect.w / 2,
+          assetRect.y + assetRect.h / 2,
+          assetRect,
+        );
       }
       return;
     }
 
-    const pt = normalizeImagePoint({ x: event.clientX, y: event.clientY }, screenBounds);
-    void recognizeSelection(pt.x, pt.y);
+    const displayPt = normalizeImagePoint({ x: event.clientX, y: event.clientY }, screenBounds);
+    const assetPt = mapDisplayPointToAsset(displayPt, crop);
+    void recognizeSelection(assetPt.x, assetPt.y);
   };
 
   const runMaskedObjectAction = async (prompt: string, displayPrompt?: string) => {
-    if (!activeBbox || isSubmitting) return;
+    if (!activeBbox || !aspectRatioValid || isDetecting || isSubmitting) return;
+    const targetBox = activeBbox;
     try {
-      const maskFile = await padAndRenderBboxMaskToPngFile(activeBbox, naturalWidth, naturalHeight);
       const submitted = await submitStudioInpaint({
         projectId,
         sourceShape,
         originalImageUrl,
-        maskBlob: maskFile,
+        buildMask: () =>
+          padAndRenderBboxMaskToPngFile(targetBox, naturalWidth, naturalHeight, maskErrors),
         prompt,
         displayPrompt,
       });
@@ -218,8 +271,9 @@ export function StudioObjectTab({
   const handleEditSubmit = async () => {
     const trimmed = editPrompt.trim();
     if (!trimmed) return;
+    const promptSubject = resolvePromptObjectLabel(detectedLabel);
     await runMaskedObjectAction(
-      `Edit only the selected ${activeLabel}: ${trimmed}. Keep all unmasked surroundings, lighting, and perspective natural and consistent.`,
+      `Edit only ${promptSubject}: ${trimmed}. Keep all unmasked surroundings, lighting, and perspective natural and consistent.`,
       trimmed,
     );
   };
@@ -231,22 +285,29 @@ export function StudioObjectTab({
       return;
     }
     await runMaskedObjectAction(
-      buildObjectRecolorPrompt(activeLabel, normalized),
-      `${t("studio.object.actions.recolor")}: ${activeLabel} (${normalized})`,
+      buildObjectRecolorPrompt(detectedLabel, normalized),
+      `${t("studio.object.actions.recolor")}: ${displayLabel} (${normalized})`,
     );
   };
 
   const handleExtract = async () => {
-    if (isSubmitting) return;
+    if (!activeBbox || isDetecting || isSubmitting) return;
+    const targetBox = activeBbox;
     try {
       const submitted = await submitStudioImage({
         projectId,
         sourceShape,
         originalImageUrl,
-        prompt: buildObjectExtractPrompt(activeLabel),
+        prompt: buildObjectExtractPrompt(detectedLabel, targetBox),
         background: "transparent",
         imageSize: "2K",
-        displayPrompt: `${t("studio.object.actions.extract")}: ${activeLabel}`,
+        prepareReferenceImages: async () => {
+          const cropFile = await renderObjectCropReferenceFile(originalImageUrl, targetBox);
+          if (!cropFile) return [];
+          const uploaded = await uploadReferenceImageFile({ projectId, file: cropFile });
+          return [uploaded.r2Url];
+        },
+        displayPrompt: `${t("studio.object.actions.extract")}: ${displayLabel}`,
       });
       if (submitted) {
         toast.success(t("studio.object.submitted"));
@@ -271,16 +332,25 @@ export function StudioObjectTab({
         modelId: NANO_BANANA_3_MODEL_ID,
         imageSize: "2K",
         numberOfImages: 1,
-        referenceImageCount: 1,
+        referenceImageCount: 2,
       }).microUsd,
     [],
   );
 
+  const displayBox = useMemo(() => {
+    if (!activeBbox) return null;
+    const mapped = mapAssetRectToDisplay(
+      { x: activeBbox.x, y: activeBbox.y, w: activeBbox.width, h: activeBbox.height },
+      crop,
+    );
+    return mapped ? toRecognizePointBbox(mapped) : null;
+  }, [activeBbox, crop]);
+
   const viewport = getEditingViewport(editor);
   const pillWidth = Math.min(390, Math.max(260, viewport.w - 24));
   const pillHeight = actionPanel === "none" ? 64 : 156;
-  const pillPos = activeBbox
-    ? computeAnchoredPillPosition(activeBbox, screenBounds, viewport, {
+  const pillPos = displayBox
+    ? computeAnchoredPillPosition(displayBox, screenBounds, viewport, {
         width: pillWidth,
         height: pillHeight,
       })
@@ -304,19 +374,19 @@ export function StudioObjectTab({
           setDraftRect(null);
         }}
       >
-        {activeBbox && !draftRect ? (
+        {displayBox && !draftRect ? (
           <div
             data-studio-object-bbox
             className="pointer-events-none absolute rounded-lg border-2 border-primary bg-primary/12 shadow-[0_0_0_3px_hsl(var(--primary)/0.25),0_0_24px_hsl(var(--primary)/0.35)] transition-all duration-150"
             style={{
-              left: `${activeBbox.x * 100}%`,
-              top: `${activeBbox.y * 100}%`,
-              width: `${activeBbox.width * 100}%`,
-              height: `${activeBbox.height * 100}%`,
+              left: `${displayBox.x * 100}%`,
+              top: `${displayBox.y * 100}%`,
+              width: `${displayBox.width * 100}%`,
+              height: `${displayBox.height * 100}%`,
             }}
           >
             <span className="absolute -top-6 left-0 max-w-[200px] truncate rounded-md bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground shadow-sm">
-              {isDetecting ? t("studio.object.detecting") : activeLabel}
+              {isDetecting ? t("studio.object.detecting") : displayLabel}
             </span>
           </div>
         ) : null}
@@ -343,7 +413,7 @@ export function StudioObjectTab({
           selectedIndex={selectedIndex}
           onSelectCandidate={setSelectedIndex}
           thumbs={thumbs}
-          activeLabel={activeLabel}
+          activeLabel={displayLabel}
           actionPanel={actionPanel}
           onToggleActionPanel={(panel) =>
             setActionPanel((prev) => (prev === panel ? "none" : panel))
@@ -358,10 +428,12 @@ export function StudioObjectTab({
           onRemove={() =>
             void runMaskedObjectAction(
               DEFAULT_INPAINT_REMOVAL_PROMPT,
-              `${t("studio.object.actions.remove")}: ${activeLabel}`,
+              `${t("studio.object.actions.remove")}: ${displayLabel}`,
             )
           }
+          isDetecting={isDetecting}
           isSubmitting={isSubmitting}
+          aspectRatioValid={aspectRatioValid}
           showCost={!env.VITE_SELF_HOST_MODE}
           inpaintCostLabel={costLabel(inpaintCostMicroUsd)}
           extractCostLabel={costLabel(extractCostMicroUsd)}
@@ -369,29 +441,36 @@ export function StudioObjectTab({
       ) : null}
 
       <div
-        className="pointer-events-auto absolute bottom-6 flex -translate-x-1/2 items-center justify-between gap-3 rounded-full border border-border/80 bg-popover/95 px-4 py-2 text-xs text-muted-foreground shadow-lg backdrop-blur-xl"
+        className="pointer-events-auto absolute bottom-6 flex -translate-x-1/2 flex-col items-center gap-1.5"
         style={{
           left: viewport.x + viewport.w / 2,
-          maxWidth: Math.min(560, viewport.w - 24),
+          maxWidth: Math.min(560, Math.max(240, viewport.w - 24)),
         }}
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <span className="truncate">
-          {isDetecting ? t("studio.object.detecting") : t("studio.object.emptyHint")}
-        </span>
-        {onSendToAgent ? (
-          <button
-            type="button"
-            onClick={() => {
-              onClose({ restoreView: false });
-              onSendToAgent(shapeId);
-            }}
-            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted/80 px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            <SparkleIcon className="h-3.5 w-3.5" />
-            <span>{t("studio.sendToAgent")}</span>
-          </button>
-        ) : null}
+        <StudioCapabilityNotice
+          aspectRatioValid={aspectRatioValid}
+          isDownscaledTo2k={isDownscaledTo2k}
+          clampedDimensions={clampedDimensions}
+        />
+        <div className="flex w-full items-center justify-between gap-3 rounded-full border border-border/80 bg-popover/95 px-4 py-2 text-xs text-muted-foreground shadow-lg backdrop-blur-xl">
+          <span className="truncate">
+            {isDetecting ? t("studio.object.detecting") : t("studio.object.emptyHint")}
+          </span>
+          {onSendToAgent ? (
+            <button
+              type="button"
+              onClick={() => {
+                onClose({ restoreView: false });
+                onSendToAgent(shapeId);
+              }}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted/80 px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+            >
+              <SparkleIcon className="h-3.5 w-3.5" />
+              <span>{t("studio.sendToAgent")}</span>
+            </button>
+          ) : null}
+        </div>
       </div>
     </>
   );

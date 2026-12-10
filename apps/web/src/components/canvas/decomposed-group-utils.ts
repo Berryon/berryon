@@ -1,10 +1,15 @@
 import type { AspectRatio } from "@repo/shared";
-import type { Editor, TLImageShape, TLShape, TLShapeId } from "tldraw";
+import type { TLAssetId, TLImageShape, TLShape, TLShapeId } from "tldraw";
 import { getClosestSeedreamAspectRatio } from "./annotation-edit-utils";
 
 interface ShapeHierarchyReader {
   getShape: (id: TLShapeId) => TLShape | undefined;
   getSortedChildIdsForParent: (id: TLShapeId) => TLShapeId[];
+}
+
+interface OriginalAssetReader {
+  getShape: (id: TLShapeId) => TLShape | undefined;
+  getAsset: (id: TLAssetId) => { type: string; props: { src?: string | null } } | undefined;
 }
 
 /**
@@ -30,7 +35,7 @@ export function isDecomposedGroupShape(
  * shape is still present on the canvas and backed by an uploaded/CDN URL.
  */
 export function resolveDecomposedGroupOriginalUrl(
-  editor: Pick<Editor, "getShape" | "getAsset">,
+  editor: OriginalAssetReader,
   group: TLShape,
 ): string | null {
   const sourceId = (group.meta as Record<string, unknown> | undefined)?.decompositionSourceId;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type TLShapeId, useEditor } from "tldraw";
 import { useSelectionState } from "@/hooks/use-selection-state";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -155,14 +155,28 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
     [startStudioEdit],
   );
 
+  const annotationEditModeRef = useRef(annotationEditMode);
+  annotationEditModeRef.current = annotationEditMode;
+
   const closeAnnotationEdit = useCallback(
-    (options?: { restoreView?: boolean }) => {
-      if (options?.restoreView && annotationEditMode) {
-        editor.zoomToBounds(annotationEditMode.restoreBounds, { animation: { duration: 180 } });
+    (closingShapeId: TLShapeId, options?: { restoreView?: boolean }) => {
+      const current = annotationEditModeRef.current;
+      if (current?.shapeId !== closingShapeId) return;
+      if (options?.restoreView) {
+        editor.zoomToBounds(current.restoreBounds, { animation: { duration: 180 } });
       }
-      setAnnotationEditMode(null);
+      setAnnotationEditMode((prev) => (prev?.shapeId === closingShapeId ? null : prev));
     },
-    [annotationEditMode, editor],
+    [editor],
+  );
+
+  const activeAnnotationShapeId = annotationEditMode?.shapeId ?? null;
+  const closeActiveAnnotationEdit = useCallback(
+    (options?: { restoreView?: boolean }) => {
+      if (!activeAnnotationShapeId) return;
+      closeAnnotationEdit(activeAnnotationShapeId, options);
+    },
+    [activeAnnotationShapeId, closeAnnotationEdit],
   );
 
   const startImageCompress = useCallback(
@@ -265,7 +279,7 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
           projectId={projectId}
           shapeId={annotationEditMode.shapeId}
           initialTab={annotationEditMode.initialTab}
-          onClose={closeAnnotationEdit}
+          onClose={closeActiveAnnotationEdit}
           onSendToAgent={startPinMode}
         />
       ) : null}

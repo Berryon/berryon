@@ -20,8 +20,8 @@ export const decomposeImageTaskPayloadSchema = z.object({
   textMode: decomposeTextModeSchema.optional(),
   prompt: z.string().trim().min(1).max(2000).optional(),
   /**
-   * Fast is the product default: automatic semantic layer planning at 1K
-   * with fast prompt enhancement. Quality requests the provider's 2K tier.
+   * Processing resolution tier: `"fast"` = 1K, `"quality"` = 2K.
+   * Nano Banana 3 defaults to `"quality"` (2K), while Seedream defaults to `"fast"` (1K).
    */
   mode: decomposeProcessingModeSchema.optional(),
 });

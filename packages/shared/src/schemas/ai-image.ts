@@ -676,7 +676,7 @@ export const nanoBanana3UpscaleResolutionSchema = z.enum(NANO_BANANA_3_UPSCALE_R
  * Supports fal SeedVR (default when `engine` is omitted or "seedvr") and
  * APIMart Nano Banana 3 (`engine: "nano-banana-3"` with `targetResolution`).
  */
-export const upscaleImagePayloadSchema = z.object({
+const upscaleImagePayloadBaseSchema = z.object({
   // Original uploaded image URL
   imageData: mediaReferenceSchema,
   // Upscale factor (default x2, used by SeedVR)
@@ -687,15 +687,36 @@ export const upscaleImagePayloadSchema = z.object({
   targetResolution: nanoBanana3UpscaleResolutionSchema.optional(),
 });
 
-export const upscaleImageSchema = upscaleImagePayloadSchema.extend({
-  projectId: z.guid(),
-});
+function validateUpscaleImagePayload(
+  value: z.infer<typeof upscaleImagePayloadBaseSchema>,
+  ctx: z.RefinementCtx,
+) {
+  if (value.targetResolution !== undefined && (value.engine ?? "seedvr") !== "nano-banana-3") {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["targetResolution"],
+      message: "targetResolution is only supported when engine is nano-banana-3",
+    });
+  }
+}
+
+export const upscaleImagePayloadSchema = upscaleImagePayloadBaseSchema.superRefine(
+  validateUpscaleImagePayload,
+);
+
+export const upscaleImageSchema = upscaleImagePayloadBaseSchema
+  .extend({
+    projectId: z.guid(),
+  })
+  .superRefine(validateUpscaleImagePayload);
 
 export type UpscaleImage = z.infer<typeof upscaleImageSchema>;
 
-export const upscaleImageTaskPayloadSchema = upscaleImagePayloadSchema.extend({
-  projectId: z.guid().optional(),
-});
+export const upscaleImageTaskPayloadSchema = upscaleImagePayloadBaseSchema
+  .extend({
+    projectId: z.guid().optional(),
+  })
+  .superRefine(validateUpscaleImagePayload);
 
 export type UpscaleImageTaskPayload = z.infer<typeof upscaleImageTaskPayloadSchema>;
 

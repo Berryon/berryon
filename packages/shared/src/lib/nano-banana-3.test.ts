@@ -11,6 +11,7 @@ import {
   clampNanoBanana3InpaintDimensions,
   DEFAULT_NANO_BANANA_3_DECOMPOSE_PROMPT,
   estimateNanoBanana3UpscaleDimensions,
+  isValidNanoBanana3MaskAspectRatio,
   NANO_BANANA_3_DECOMPOSE_MAX_LAYERS,
   NANO_BANANA_3_INPAINT_1K_MAX_PIXELS,
   NANO_BANANA_3_INPAINT_MAX_PIXELS,
@@ -96,7 +97,19 @@ describe("Nano Banana 3 contract", () => {
     expect(DEFAULT_NANO_BANANA_3_DECOMPOSE_PROMPT).toContain("reconstructed opaque background");
   });
 
-  it("clamps inpaint dimensions into [250_000, 4_194_304] and 1:8..8:1 safely", () => {
+  it("validates Nano Banana 3 masked aspect ratios strictly within 1:8..8:1", () => {
+    expect(isValidNanoBanana3MaskAspectRatio(1024, 1024)).toBe(true);
+    expect(isValidNanoBanana3MaskAspectRatio(800, 100)).toBe(true);
+    expect(isValidNanoBanana3MaskAspectRatio(100, 800)).toBe(true);
+    expect(isValidNanoBanana3MaskAspectRatio(801, 100)).toBe(false);
+    expect(isValidNanoBanana3MaskAspectRatio(100, 801)).toBe(false);
+    expect(isValidNanoBanana3MaskAspectRatio(0, 100)).toBe(false);
+    expect(isValidNanoBanana3MaskAspectRatio(100, -10)).toBe(false);
+    expect(isValidNanoBanana3MaskAspectRatio(Number.NaN, 100)).toBe(false);
+    expect(isValidNanoBanana3MaskAspectRatio(Number.POSITIVE_INFINITY, 100)).toBe(false);
+  });
+
+  it("clamps inpaint dimensions into [250_000, 4_194_304] proportionally without distorting aspect ratio", () => {
     expect(clampNanoBanana3InpaintDimensions(1024, 768)).toEqual({ width: 1024, height: 768 });
 
     const upscaled = clampNanoBanana3InpaintDimensions(200, 100);
@@ -111,8 +124,9 @@ describe("Nano Banana 3 contract", () => {
     );
     expect(downscaled.width / downscaled.height).toBeCloseTo(2, 1);
 
+    // Preserves aspect ratio proportionally even for extreme dimensions (rejected earlier by validator)
     const extremeWide = clampNanoBanana3InpaintDimensions(10_000, 100);
-    expect(extremeWide.width / extremeWide.height).toBeLessThanOrEqual(8);
+    expect(extremeWide.width / extremeWide.height).toBeCloseTo(100, 0);
     expect(extremeWide.width * extremeWide.height).toBeGreaterThanOrEqual(
       NANO_BANANA_3_INPAINT_MIN_PIXELS,
     );
@@ -121,7 +135,7 @@ describe("Nano Banana 3 contract", () => {
     );
 
     const extremeTall = clampNanoBanana3InpaintDimensions(50, 2000);
-    expect(extremeTall.height / extremeTall.width).toBeLessThanOrEqual(8);
+    expect(extremeTall.height / extremeTall.width).toBeCloseTo(40, 0);
     expect(extremeTall.width * extremeTall.height).toBeGreaterThanOrEqual(
       NANO_BANANA_3_INPAINT_MIN_PIXELS,
     );
@@ -186,6 +200,22 @@ describe("Nano Banana 3 contract", () => {
     });
     expect(upscale.engine).toBe("nano-banana-3");
     expect(upscale.targetResolution).toBe("4K");
+
+    expect(
+      upscaleImageSchema.safeParse({
+        projectId: PROJECT_ID,
+        imageData: "https://cdn.example.com/base.png",
+        engine: "seedvr",
+        targetResolution: "4K",
+      }).success,
+    ).toBe(false);
+    expect(
+      upscaleImageSchema.safeParse({
+        projectId: PROJECT_ID,
+        imageData: "https://cdn.example.com/base.png",
+        targetResolution: "2K",
+      }).success,
+    ).toBe(false);
 
     const taggedUpscale = taggedUpscalePayloadSchema.parse({
       operation: "upscale",

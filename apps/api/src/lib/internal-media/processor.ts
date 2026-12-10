@@ -273,9 +273,16 @@ function artifactFromHead(object: R2HeadObjectResult, key: string): MaterializeA
         ? Number.NaN
         : Number(rawDuration);
   const rawTrimmedBbox = custom["trimmed-bbox"];
+  const rawEmptyAlpha = custom["empty-alpha"];
   try {
     const trimmedBbox =
       rawTrimmedBbox === undefined ? undefined : (JSON.parse(rawTrimmedBbox) as unknown);
+    let emptyAlpha: boolean | undefined;
+    if (rawEmptyAlpha !== undefined) {
+      if (rawEmptyAlpha === "true") emptyAlpha = true;
+      else if (rawEmptyAlpha === "false") emptyAlpha = false;
+      else throw new Error("invalid empty-alpha metadata");
+    }
     const metadata = materializeMetadataSchema.parse({
       mediaType: custom["media-type"],
       mimeType: canonicalContentType(object.contentType),
@@ -283,6 +290,7 @@ function artifactFromHead(object: R2HeadObjectResult, key: string): MaterializeA
       height: Number(custom.height),
       ...(duration === undefined ? {} : { duration }),
       ...(trimmedBbox === undefined ? {} : { trimmedBbox }),
+      ...(emptyAlpha === undefined ? {} : { emptyAlpha }),
     });
     return materializeArtifactSchema.parse({
       ...metadata,
@@ -308,6 +316,7 @@ function metadataMatches(existing: MaterializeArtifact, requested: MaterializeMe
   }
   if (requested.mediaType === "image") {
     if (existing.mediaType !== "image") return false;
+    if (existing.emptyAlpha !== requested.emptyAlpha) return false;
     if (requested.trimmedBbox === undefined && existing.trimmedBbox === undefined) return true;
     if (!requested.trimmedBbox || !existing.trimmedBbox) return false;
     return (
@@ -335,6 +344,9 @@ function customMetadataFromMetadata(metadata: MaterializeMetadata): Record<strin
   }
   if (metadata.mediaType === "image" && metadata.trimmedBbox !== undefined) {
     custom["trimmed-bbox"] = JSON.stringify(metadata.trimmedBbox);
+  }
+  if (metadata.mediaType === "image" && metadata.emptyAlpha !== undefined) {
+    custom["empty-alpha"] = metadata.emptyAlpha ? "true" : "false";
   }
   return custom;
 }
@@ -478,6 +490,7 @@ async function materializeImageOutput(
 
   let processed: Awaited<ReturnType<typeof prepareImage>>;
   let trimmedBbox: { x: number; y: number; w: number; h: number } | undefined;
+  let emptyAlpha: boolean | undefined;
   if (output.layerRender) {
     processed = { ...(await renderLayerToPng(output.layerRender)), mimeType: "image/png" };
   } else {
@@ -516,6 +529,7 @@ async function materializeImageOutput(
       const trimmed = await trimTransparentSubjectPng(sourceBytes);
       processed = trimmed;
       trimmedBbox = trimmed.trimmedBbox;
+      emptyAlpha = trimmed.emptyAlpha;
     } else if (output.imageFormat === undefined) {
       processed = {
         ...(await normalizeImageToPng(sourceBytes, output.resizeMaxDimension)),
@@ -543,6 +557,7 @@ async function materializeImageOutput(
     width,
     height,
     ...(trimmedBbox ? { trimmedBbox } : {}),
+    ...(emptyAlpha !== undefined ? { emptyAlpha } : {}),
   };
   await putConditionalVerified(options.r2, r2Key, processed.data, metadata, output.reviewedSha256);
 
@@ -554,6 +569,7 @@ async function materializeImageOutput(
     height,
     fileSize: processed.info.size,
     ...(trimmedBbox ? { trimmedBbox } : {}),
+    ...(emptyAlpha !== undefined ? { emptyAlpha } : {}),
   });
 }
 

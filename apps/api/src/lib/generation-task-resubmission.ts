@@ -4,6 +4,7 @@ import {
   type EditVideo,
   extractImageTaskPayload,
   extractVideoTaskPayload,
+  isValidNanoBanana3MaskAspectRatio,
   NANO_BANANA_3_MODEL_ID,
   quoteExpandMicroUsd,
   quoteFixedOperationMicroUsd,
@@ -23,6 +24,7 @@ import {
   assertImageGenerationParameters,
   assertMidjourneyPromptLength,
   assertVideoGenerationParameters,
+  GenerationTaskSubmissionError,
 } from "./generation-task-service-helpers";
 import {
   getGenerationTaskProvider,
@@ -143,6 +145,13 @@ async function quoteStoredGenerationTaskMicroUsd(task: StoredGenerationTask) {
   if (tagged.operation === "inpaint") {
     if (task.providerModel === NANO_BANANA_3_MODEL_ID) {
       const dimensions = await probeImageDimensions(tagged.payload.imageData);
+      if (!isValidNanoBanana3MaskAspectRatio(dimensions.width, dimensions.height)) {
+        throw new GenerationTaskSubmissionError(
+          "Nano Banana 3 masked editing supports aspect ratios between 1:8 and 8:1",
+          400,
+          "INVALID_INPAINT_DIMENSIONS",
+        );
+      }
       return quoteNanoBanana3InpaintMicroUsd({
         inputWidth: dimensions.width,
         inputHeight: dimensions.height,

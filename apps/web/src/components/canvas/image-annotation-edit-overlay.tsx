@@ -5,7 +5,7 @@ import {
   PencilSimpleIcon,
   TextAaIcon,
 } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type TLImageShape, type TLShapeId, useEditor } from "tldraw";
 import { cn } from "@/lib/utils";
@@ -14,10 +14,15 @@ import {
   getAnnotationScreenBounds,
   getEditingViewport,
 } from "./annotation-edit-overlay-layout";
-import { StudioAnnotateTab } from "./studio-annotate-tab";
+import { StudioAnnotateTab, type StudioAnnotateTabActions } from "./studio-annotate-tab";
 import { StudioMaskTab } from "./studio-mask-tab";
-import type { StudioTab } from "./studio-mask-utils";
+import {
+  getStudioMaskCapability,
+  resolveShapeNaturalDimensions,
+  type StudioTab,
+} from "./studio-mask-utils";
 import { StudioObjectTab } from "./studio-object-tab";
+import { isEditableKeyboardTarget } from "./studio-shared-ui";
 import { StudioTextTab } from "./studio-text-tab";
 import { useResponsiveAnnotationFocus } from "./use-responsive-annotation-focus";
 
@@ -51,6 +56,10 @@ export function ImageAnnotationEditOverlay({
   const [screenBounds, setScreenBounds] = useState<AnnotationScreenBounds | null>(() =>
     getAnnotationScreenBounds(editor, shapeId),
   );
+  const activeTabRef = useRef<StudioTab>(activeTab);
+  activeTabRef.current = activeTab;
+  const maskUndoRef = useRef<(() => void) | null>(null);
+  const annotateActionsRef = useRef<StudioAnnotateTabActions | null>(null);
 
   useEffect(() => {
     setActiveTab(initialTab);
@@ -81,32 +90,50 @@ export function ImageAnnotationEditOverlay({
         event.preventDefault();
         event.stopPropagation();
         onClose({ restoreView: true });
+        return;
+      }
+      if (isEditableKeyboardTarget(target)) return;
+
+      const lower = event.key.toLowerCase();
+      if (event.key === "Backspace" || event.key === "Delete") {
+        event.preventDefault();
+        event.stopPropagation();
+        if (activeTabRef.current === "annotate") {
+          annotateActionsRef.current?.deleteSelected();
+        }
+        return;
+      }
+
+      if ((event.metaKey || event.ctrlKey) && (lower === "z" || lower === "y")) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (lower === "z" && !event.shiftKey) {
+          if (activeTabRef.current === "mask") {
+            maskUndoRef.current?.();
+          } else if (activeTabRef.current === "annotate") {
+            annotateActionsRef.current?.undo();
+          }
+        }
       }
     };
-    window.addEventListener("keydown", handleKeyDown, true);
-    return () => window.removeEventListener("keydown", handleKeyDown, true);
+    window.addEventListener("keydown", handleKeyDown, { capture: true });
+    return () => window.removeEventListener("keydown", handleKeyDown, { capture: true });
   }, [onClose]);
 
   const shape = editor.getShape(shapeId);
   const sourceShape = shape?.type === "image" ? (shape as TLImageShape) : null;
   const asset = sourceShape?.props.assetId ? editor.getAsset(sourceShape.props.assetId) : null;
   const originalImageUrl = asset?.type === "image" ? asset.props.src : null;
-  const naturalWidth = Math.max(
-    1,
-    Math.round(
-      asset?.type === "image" && asset.props.w ? asset.props.w : (sourceShape?.props.w ?? 1024),
-    ),
+  const { width: naturalWidth, height: naturalHeight } = resolveShapeNaturalDimensions(
+    editor,
+    sourceShape,
   );
-  const naturalHeight = Math.max(
-    1,
-    Math.round(
-      asset?.type === "image" && asset.props.h ? asset.props.h : (sourceShape?.props.h ?? 1024),
-    ),
-  );
+  const capability = getStudioMaskCapability(naturalWidth, naturalHeight);
 
   if (!screenBounds || !sourceShape || !originalImageUrl) return null;
 
   const viewport = getEditingViewport(editor);
+  const crop = sourceShape.props.crop;
 
   return (
     <div
@@ -148,11 +175,11 @@ export function ImageAnnotationEditOverlay({
       <div
         role="tablist"
         aria-label={t("studio.title")}
-        className="pointer-events-auto absolute flex -translate-x-1/2 items-center gap-1 rounded-full border border-border/80 bg-popover/95 p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.38)] backdrop-blur-xl"
+        className="pointer-events-auto absolute flex max-w-[calc(100vw-16px)] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded-full border border-border/80 bg-popover/95 p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.38)] backdrop-blur-xl"
         style={{
           top: Math.max(12, screenBounds.y - 56),
           left: viewport.x + viewport.w / 2,
-          maxWidth: Math.max(240, viewport.w - 24),
+          maxWidth: Math.max(240, viewport.w - 16),
         }}
       >
         {STUDIO_TABS.map(({ id, icon: TabIcon }) => {
@@ -178,11 +205,11 @@ export function ImageAnnotationEditOverlay({
           );
         })}
 
-        <div className="mx-1 h-5 w-px bg-border" />
+        <div className="mx-1 h-5 w-px shrink-0 bg-border" />
 
         <button
           type="button"
-          title={t("annotationEdit.cancel")}
+          title={t("studio.done")}
           aria-label={t("studio.done")}
           onClick={() => onClose({ restoreView: true })}
           className="flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
@@ -192,35 +219,56 @@ export function ImageAnnotationEditOverlay({
         </button>
       </div>
 
-      {/* Active Studio Tab */}
-      {activeTab === "object" ? (
+      {/* Keep tabs mounted (hidden + inert when inactive) so strokes, candidates, and OCR cache survive tab switches */}
+      <div
+        className={activeTab === "object" ? undefined : "hidden"}
+        inert={activeTab === "object" ? undefined : true}
+      >
         <StudioObjectTab
+          isActive={activeTab === "object"}
           projectId={projectId}
           shapeId={shapeId}
           sourceShape={sourceShape}
           originalImageUrl={originalImageUrl}
           naturalWidth={naturalWidth}
           naturalHeight={naturalHeight}
+          crop={crop}
+          aspectRatioValid={capability.aspectRatioValid}
+          isDownscaledTo2k={capability.isDownscaledTo2k}
+          clampedDimensions={capability.clampedDimensions}
           screenBounds={screenBounds}
           onClose={onClose}
           onSendToAgent={onSendToAgent}
         />
-      ) : null}
+      </div>
 
-      {activeTab === "mask" ? (
+      <div
+        className={activeTab === "mask" ? undefined : "hidden"}
+        inert={activeTab === "mask" ? undefined : true}
+      >
         <StudioMaskTab
+          isActive={activeTab === "mask"}
           projectId={projectId}
           sourceShape={sourceShape}
           originalImageUrl={originalImageUrl}
           naturalWidth={naturalWidth}
           naturalHeight={naturalHeight}
+          crop={crop}
+          aspectRatioValid={capability.aspectRatioValid}
+          isDownscaledTo2k={capability.isDownscaledTo2k}
+          clampedDimensions={capability.clampedDimensions}
           screenBounds={screenBounds}
+          undoRef={maskUndoRef}
           onClose={onClose}
         />
-      ) : null}
+      </div>
 
-      {activeTab === "annotate" ? (
+      <div
+        className={activeTab === "annotate" ? undefined : "hidden"}
+        inert={activeTab === "annotate" ? undefined : true}
+      >
         <StudioAnnotateTab
+          isActive={activeTab === "annotate"}
           projectId={projectId}
           shapeId={shapeId}
           sourceShape={sourceShape}
@@ -228,23 +276,30 @@ export function ImageAnnotationEditOverlay({
           naturalWidth={naturalWidth}
           naturalHeight={naturalHeight}
           screenBounds={screenBounds}
+          actionsRef={annotateActionsRef}
           onClose={onClose}
         />
-      ) : null}
+      </div>
 
-      {activeTab === "text" ? (
+      <div
+        className={activeTab === "text" ? undefined : "hidden"}
+        inert={activeTab === "text" ? undefined : true}
+      >
         <StudioTextTab
+          isActive={activeTab === "text"}
           projectId={projectId}
           sourceShape={sourceShape}
           originalImageUrl={originalImageUrl}
           naturalWidth={naturalWidth}
           naturalHeight={naturalHeight}
+          crop={crop}
+          aspectRatioValid={capability.aspectRatioValid}
+          isDownscaledTo2k={capability.isDownscaledTo2k}
+          clampedDimensions={capability.clampedDimensions}
           screenBounds={screenBounds}
           onClose={onClose}
         />
-      ) : null}
+      </div>
     </div>
   );
 }
-
-export const ImageStudioOverlay = ImageAnnotationEditOverlay;

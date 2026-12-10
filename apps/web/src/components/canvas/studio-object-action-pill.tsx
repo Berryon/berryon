@@ -33,7 +33,9 @@ interface StudioObjectActionPillProps {
   onRecolorSubmit: () => void;
   onExtract: () => void;
   onRemove: () => void;
+  isDetecting: boolean;
   isSubmitting: boolean;
+  aspectRatioValid: boolean;
   showCost: boolean;
   inpaintCostLabel: string;
   extractCostLabel: string;
@@ -58,12 +60,17 @@ export function StudioObjectActionPill({
   onRecolorSubmit,
   onExtract,
   onRemove,
+  isDetecting,
   isSubmitting,
+  aspectRatioValid,
   showCost,
   inpaintCostLabel,
   extractCostLabel,
 }: StudioObjectActionPillProps) {
   const { t } = useTranslation("canvas");
+  const isLocked = isDetecting || isSubmitting;
+  const maskedDisabled = isLocked || !aspectRatioValid;
+  const aspectTooltip = aspectRatioValid ? undefined : t("studio.aspectRatioUnsupported");
 
   return (
     <div
@@ -81,10 +88,11 @@ export function StudioObjectActionPill({
                 // biome-ignore lint/suspicious/noArrayIndexKey: Candidate order comes directly from vision response.
                 key={`${candidate.label}-${index}`}
                 type="button"
+                disabled={isLocked}
                 onClick={() => onSelectCandidate(index)}
                 title={candidate.label}
                 className={cn(
-                  "flex shrink-0 items-center gap-1.5 rounded-lg border p-1 pr-2 text-xs transition-colors",
+                  "flex shrink-0 items-center gap-1.5 rounded-lg border p-1 pr-2 text-xs transition-colors disabled:opacity-50",
                   isSelected
                     ? "border-primary bg-primary/15 text-foreground"
                     : "border-border/70 bg-muted/40 text-muted-foreground hover:bg-accent",
@@ -112,10 +120,11 @@ export function StudioObjectActionPill({
         <div className="flex flex-wrap items-center gap-1">
           <button
             type="button"
-            disabled={isSubmitting}
+            disabled={maskedDisabled}
+            title={aspectTooltip}
             onClick={() => onToggleActionPanel("edit")}
             className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors",
+              "inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
               actionPanel === "edit"
                 ? "bg-primary text-primary-foreground"
                 : "bg-muted/70 text-foreground hover:bg-accent",
@@ -126,10 +135,11 @@ export function StudioObjectActionPill({
           </button>
           <button
             type="button"
-            disabled={isSubmitting}
+            disabled={maskedDisabled}
+            title={aspectTooltip}
             onClick={() => onToggleActionPanel("recolor")}
             className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors",
+              "inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
               actionPanel === "recolor"
                 ? "bg-primary text-primary-foreground"
                 : "bg-muted/70 text-foreground hover:bg-accent",
@@ -140,20 +150,20 @@ export function StudioObjectActionPill({
           </button>
           <button
             type="button"
-            disabled={isSubmitting}
+            disabled={isLocked}
             title={`${t("studio.object.extractTooltip", { label: activeLabel })}${showCost ? ` · ${extractCostLabel}` : ""}`}
             onClick={onExtract}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full bg-muted/70 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-50"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full bg-muted/70 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
           >
             <SelectionForegroundIcon className="h-3.5 w-3.5" />
             {t("studio.object.actions.extract")}
           </button>
           <button
             type="button"
-            disabled={isSubmitting}
-            title={t("studio.object.removeTooltip", { label: activeLabel })}
+            disabled={maskedDisabled}
+            title={aspectTooltip ?? t("studio.object.removeTooltip", { label: activeLabel })}
             onClick={onRemove}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full bg-muted/70 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-50"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full bg-muted/70 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isSubmitting ? (
               <BerryOrbit className="size-3.5" />
@@ -171,22 +181,25 @@ export function StudioObjectActionPill({
         ) : null}
       </div>
 
-      {actionPanel === "edit" ? (
+      {actionPanel === "edit" && aspectRatioValid ? (
         <div className="flex items-center gap-1.5 pt-0.5">
           <input
             type="text"
+            disabled={isLocked}
             value={editPrompt}
             onChange={(event) => onEditPromptChange(event.target.value)}
             onKeyDown={(event) => {
               event.stopPropagation();
-              if (event.key === "Enter" && !event.nativeEvent.isComposing) onEditSubmit();
+              if (event.key === "Enter" && !event.nativeEvent.isComposing && !isLocked) {
+                onEditSubmit();
+              }
             }}
             placeholder={t("studio.object.editPlaceholder", { label: activeLabel })}
             className="h-8 flex-1 rounded-lg border border-border/80 bg-muted/50 px-2.5 text-xs text-foreground outline-none placeholder:text-muted-foreground focus:border-primary"
           />
           <button
             type="button"
-            disabled={!editPrompt.trim() || isSubmitting}
+            disabled={!editPrompt.trim() || isLocked}
             onClick={onEditSubmit}
             className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
           >
@@ -200,17 +213,18 @@ export function StudioObjectActionPill({
         </div>
       ) : null}
 
-      {actionPanel === "recolor" ? (
+      {actionPanel === "recolor" && aspectRatioValid ? (
         <div className="flex flex-col gap-2 pt-0.5">
           <div className="flex flex-wrap items-center gap-1.5">
             {OBJECT_RECOLOR_SWATCHES.map((swatch) => (
               <button
                 key={swatch}
                 type="button"
+                disabled={isLocked}
                 aria-label={swatch}
                 onClick={() => onRecolorHexChange(swatch)}
                 className={cn(
-                  "h-6 w-6 rounded-full border transition-transform hover:scale-110",
+                  "h-6 w-6 rounded-full border transition-transform hover:scale-110 disabled:opacity-50",
                   recolorHex.toUpperCase() === swatch
                     ? "border-foreground ring-2 ring-primary ring-offset-1 ring-offset-popover"
                     : "border-border/80",
@@ -222,18 +236,21 @@ export function StudioObjectActionPill({
           <div className="flex items-center gap-1.5">
             <input
               type="text"
+              disabled={isLocked}
               value={recolorHex}
               onChange={(event) => onRecolorHexChange(event.target.value)}
               onKeyDown={(event) => {
                 event.stopPropagation();
-                if (event.key === "Enter" && !event.nativeEvent.isComposing) onRecolorSubmit();
+                if (event.key === "Enter" && !event.nativeEvent.isComposing && !isLocked) {
+                  onRecolorSubmit();
+                }
               }}
               placeholder={t("studio.object.recolorHexPlaceholder")}
               className="h-8 w-28 rounded-lg border border-border/80 bg-muted/50 px-2.5 font-mono text-xs text-foreground outline-none focus:border-primary"
             />
             <button
               type="button"
-              disabled={!normalizeHexColor(recolorHex) || isSubmitting}
+              disabled={!normalizeHexColor(recolorHex) || isLocked}
               onClick={onRecolorSubmit}
               className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
             >

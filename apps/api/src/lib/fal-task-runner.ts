@@ -230,9 +230,26 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
                       task.providerModel,
                     )
                   : tagged.payload;
+              const preparedRefUrls =
+                tagged.inputPreparation === "media-v1" && tagged.metadata?.preparedInputUrls?.length
+                  ? await prepareLegacyReferenceImageUrls(
+                      task.id,
+                      tagged.metadata.preparedInputUrls,
+                      "image",
+                      options.r2Service,
+                    )
+                  : new Map<string, string>();
               const result = await options.aiService.inpaintImage({
                 ...tagged.payload,
                 ...prepared,
+                ...(tagged.payload.referenceImages
+                  ? {
+                      referenceImages: replaceReferenceUrlsInArray(
+                        tagged.payload.referenceImages,
+                        preparedRefUrls,
+                      ),
+                    }
+                  : {}),
                 providerModel:
                   task.providerModel === "gpt-image-2-official"
                     ? "gpt-image-2-official"
@@ -299,7 +316,9 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
                       layerIndex: layer.index,
                       bbox: layer.bbox,
                       decompositionStrategy: pipeline.strategy ?? "seedream-layerize",
-                      processingMode: tagged.payload.mode ?? "fast",
+                      processingMode:
+                        tagged.payload.mode ??
+                        (pipeline.strategy === "nano-banana-3" ? "quality" : "fast"),
                       ...(layer.quality ? { quality: layer.quality } : {}),
                       ...(layer.name ? { name: layer.name } : {}),
                       ...(layer.description ? { description: layer.description } : {}),

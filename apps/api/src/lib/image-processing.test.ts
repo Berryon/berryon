@@ -99,6 +99,18 @@ describe("prepareNanoBanana3InpaintBase", () => {
     expect(prepared.info.width * prepared.info.height).toBeLessThanOrEqual(4_194_304);
     expect(prepared.info.width / prepared.info.height).toBeCloseTo(1.5, 2);
   });
+
+  it("rejects aspect ratios outside 1:8..8:1 without stretching", async () => {
+    const extremeBanner = await sharp({
+      create: { width: 1800, height: 200, channels: 3, background: { r: 100, g: 100, b: 100 } },
+    })
+      .png()
+      .toBuffer();
+
+    await expect(prepareNanoBanana3InpaintBase(extremeBanner)).rejects.toThrow(
+      /aspect ratios between 1:8 and 8:1/i,
+    );
+  });
 });
 
 describe("convertBinaryInpaintMask", () => {
@@ -126,10 +138,34 @@ describe("convertBinaryInpaintMask", () => {
     expect(meta.hasAlpha).toBe(false);
 
     const pixels = await sharp(converted.data).raw().toBuffer();
+    // Every pixel must be strictly binary (0 or 255)
+    for (let i = 0; i < pixels.length; i += 1) {
+      expect(pixels[i] === 0 || pixels[i] === 255).toBe(true);
+    }
     // Top-left (x=10, y=10) remains WHITE (edit)
-    expect(pixels[10 * 200 + 10]).toBeGreaterThan(240);
+    expect(pixels[10 * 200 + 10]).toBe(255);
     // Top-right (x=180, y=10) remains BLACK (preserve)
-    expect(pixels[10 * 200 + 180]).toBeLessThan(16);
+    expect(pixels[10 * 200 + 180]).toBe(0);
+  });
+
+  it("thresholds anti-aliased grey masks to strict binary and rejects sub-threshold masks", async () => {
+    const dimGrey = await sharp({
+      create: { width: 100, height: 100, channels: 3, background: { r: 64, g: 64, b: 64 } },
+    })
+      .png()
+      .toBuffer();
+    await expect(convertBinaryInpaintMask(dimGrey, { width: 100, height: 100 })).rejects.toThrow(
+      "Inpaint mask selects no pixels",
+    );
+
+    const midBright = await sharp({
+      create: { width: 100, height: 100, channels: 3, background: { r: 180, g: 180, b: 180 } },
+    })
+      .png()
+      .toBuffer();
+    const converted = await convertBinaryInpaintMask(midBright, { width: 100, height: 100 });
+    const pixels = await sharp(converted.data).raw().toBuffer();
+    expect(pixels.every((v) => v === 255)).toBe(true);
   });
 
   it("rejects mismatched aspect ratios beyond 2% and all-black masks", async () => {
@@ -170,6 +206,7 @@ describe("trimTransparentSubjectPng", () => {
 
     const trimmed = await trimTransparentSubjectPng(png);
     expect(trimmed.mimeType).toBe("image/png");
+    expect(trimmed.emptyAlpha).toBe(false);
     expect(trimmed.info.width).toBe(30);
     expect(trimmed.info.height).toBe(40);
     expect(trimmed.trimmedBbox).toEqual({
@@ -180,7 +217,7 @@ describe("trimTransparentSubjectPng", () => {
     });
   });
 
-  it("returns a 1x1 transparent PNG with valid clamped bbox when layer is empty", async () => {
+  it("returns emptyAlpha=true with a 1x1 transparent PNG when layer is empty", async () => {
     const emptyPng = await sharp({
       create: { width: 100, height: 100, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
     })
@@ -188,6 +225,7 @@ describe("trimTransparentSubjectPng", () => {
       .toBuffer();
 
     const trimmed = await trimTransparentSubjectPng(emptyPng);
+    expect(trimmed.emptyAlpha).toBe(true);
     expect(trimmed.info.width).toBe(1);
     expect(trimmed.info.height).toBe(1);
     expect(trimmed.trimmedBbox.x).toBeGreaterThanOrEqual(0);

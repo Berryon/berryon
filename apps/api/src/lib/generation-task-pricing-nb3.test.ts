@@ -79,6 +79,44 @@ describe("Nano Banana 3 pricing & finalization rules", () => {
     ).resolves.toBe(68_640);
   });
 
+  it("rejects NB3 inpaint when aspect ratio is outside 1:8..8:1 before reserving balance", async () => {
+    readVerifiedImageDimensionsMock.mockResolvedValueOnce({ width: 2000, height: 200 });
+    await expect(
+      getMicroUsdToReserve({
+        type: "image_inpaint",
+        request: {
+          projectId: PROJECT_ID,
+          prompt: "replace cup",
+          imageData: "https://img.berryon.ai/banner.png",
+          maskData: "https://img.berryon.ai/mask.png",
+        },
+      }),
+    ).rejects.toSatisfy(
+      (err: unknown) =>
+        err instanceof GenerationTaskSubmissionError &&
+        err.status === 400 &&
+        err.code === "INVALID_INPAINT_DIMENSIONS",
+    );
+
+    readVerifiedImageDimensionsMock.mockResolvedValueOnce({ width: 200, height: 2000 });
+    await expect(
+      getMicroUsdToReserve({
+        type: "image_inpaint",
+        request: {
+          projectId: PROJECT_ID,
+          prompt: "replace cup",
+          imageData: "https://img.berryon.ai/tall.png",
+          maskData: "https://img.berryon.ai/mask.png",
+        },
+      }),
+    ).rejects.toSatisfy(
+      (err: unknown) =>
+        err instanceof GenerationTaskSubmissionError &&
+        err.status === 400 &&
+        err.code === "INVALID_INPAINT_DIMENSIONS",
+    );
+  });
+
   it("treats both nano-banana-3 and seedream-5-pro as automatic layerize models", () => {
     const tagged = {
       operation: "decompose" as const,

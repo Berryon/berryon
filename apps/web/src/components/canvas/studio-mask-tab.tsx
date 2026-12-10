@@ -1,15 +1,21 @@
 import {
   ArrowCounterClockwiseIcon,
-  ArrowRightIcon,
   EraserIcon,
   ImageIcon,
-  LightningIcon,
   PaintBrushIcon,
   TrashIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { quoteNanoBanana3InpaintMicroUsd } from "@repo/shared";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  type MutableRefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type TLImageShape, useEditor } from "tldraw";
@@ -21,23 +27,37 @@ import { cn } from "@/lib/utils";
 import { type AnnotationScreenBounds, getEditingViewport } from "./annotation-edit-overlay-layout";
 import { normalizeImagePoint } from "./annotation-edit-utils";
 import { DEFAULT_INPAINT_REMOVAL_PROMPT } from "./floating-action-bar-utils";
-import { PendingActionLabel } from "./pending-action-label";
 import { uploadReferenceImageFile } from "./reference-image-upload";
 import {
   hasPaintedMaskStrokes,
+  mapDisplayStrokesToAsset,
   renderMaskStrokesToContext,
   renderMaskStrokesToPngBlob,
+  type StudioImageCrop,
   type StudioMaskStroke,
 } from "./studio-mask-utils";
+import {
+  isEditableKeyboardTarget,
+  StudioBottomBar,
+  StudioCapabilityNotice,
+  StudioSubmitButton,
+  StudioToolRail,
+} from "./studio-shared-ui";
 import { useStudioTaskSubmission } from "./use-studio-task-submission";
 
 interface StudioMaskTabProps {
+  isActive: boolean;
   projectId: string;
   sourceShape: TLImageShape;
   originalImageUrl: string;
   naturalWidth: number;
   naturalHeight: number;
+  crop: StudioImageCrop;
+  aspectRatioValid: boolean;
+  isDownscaledTo2k: boolean;
+  clampedDimensions: { width: number; height: number };
   screenBounds: AnnotationScreenBounds;
+  undoRef: MutableRefObject<(() => void) | null>;
   onClose: (options?: { restoreView?: boolean }) => void;
 }
 
@@ -52,12 +72,18 @@ interface ExtraReference {
 }
 
 export function StudioMaskTab({
+  isActive,
   projectId,
   sourceShape,
   originalImageUrl,
   naturalWidth,
   naturalHeight,
+  crop,
+  aspectRatioValid,
+  isDownscaledTo2k,
+  clampedDimensions,
   screenBounds,
+  undoRef,
   onClose,
 }: StudioMaskTabProps) {
   const editor = useEditor();
@@ -68,6 +94,7 @@ export function StudioMaskTab({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const activeStrokeRef = useRef<StudioMaskStroke | null>(null);
+  const activePointerIdRef = useRef<number | null>(null);
 
   const [strokes, setStrokes] = useState<StudioMaskStroke[]>([]);
   const [activeStroke, setActiveStroke] = useState<StudioMaskStroke | null>(null);
@@ -77,24 +104,37 @@ export function StudioMaskTab({
   const [extraRefs, setExtraRefs] = useState<ExtraReference[]>([]);
   const [uploadingRef, setUploadingRef] = useState(false);
 
+  const maskErrors = useMemo(
+    () => ({
+      encodeFailed: t("studio.mask.encodeFailed"),
+      contextFailed: t("studio.mask.canvasContextFailed"),
+    }),
+    [t],
+  );
+
   const redrawCanvas = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const width = Math.max(1, Math.round(screenBounds.w));
-    const height = Math.max(1, Math.round(screenBounds.h));
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const cssWidth = Math.max(1, Math.round(screenBounds.w));
+    const cssHeight = Math.max(1, Math.round(screenBounds.h));
+    const pixelWidth = Math.round(cssWidth * dpr);
+    const pixelHeight = Math.round(cssHeight * dpr);
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
     }
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const allStrokes = activeStroke ? [...strokes, activeStroke] : strokes;
-    renderMaskStrokesToContext(ctx, allStrokes, width, height, "preview");
+    renderMaskStrokesToContext(ctx, allStrokes, cssWidth, cssHeight, "preview");
   }, [activeStroke, screenBounds.h, screenBounds.w, strokes]);
 
   useLayoutEffect(() => {
+    if (!isActive) return;
     redrawCanvas();
-  }, [redrawCanvas]);
+  }, [isActive, redrawCanvas]);
 
   const undoStroke = useCallback(() => {
     if (isSubmitting) return;
@@ -102,9 +142,16 @@ export function StudioMaskTab({
   }, [isSubmitting]);
 
   useEffect(() => {
+    undoRef.current = undoStroke;
+    return () => {
+      if (undoRef.current === undoStroke) undoRef.current = null;
+    };
+  }, [undoRef, undoStroke]);
+
+  useEffect(() => {
+    if (!isActive) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (target?.tagName === "INPUT" || target?.tagName === "TEXTAREA") return;
+      if (isEditableKeyboardTarget(event.target)) return;
       if (event.key === "[") {
         event.preventDefault();
         setBrushSizeNormalized((s) =>
@@ -115,22 +162,15 @@ export function StudioMaskTab({
         setBrushSizeNormalized((s) =>
           Math.min(MAX_BRUSH_NORMALIZED, Number((s + 0.015).toFixed(3))),
         );
-      } else if (
-        (event.metaKey || event.ctrlKey) &&
-        event.key.toLowerCase() === "z" &&
-        !event.shiftKey
-      ) {
-        event.preventDefault();
-        event.stopPropagation();
-        undoStroke();
       }
     };
-    window.addEventListener("keydown", handleKeyDown, true);
-    return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [undoStroke]);
+    window.addEventListener("keydown", handleKeyDown, { capture: true });
+    return () => window.removeEventListener("keydown", handleKeyDown, { capture: true });
+  }, [isActive]);
 
   const handlePointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    if (isSubmitting || event.button !== 0) return;
+    if (!isActive || !aspectRatioValid || isSubmitting || event.button !== 0) return;
+    if (activePointerIdRef.current !== null) return;
     event.preventDefault();
     const point = normalizeImagePoint({ x: event.clientX, y: event.clientY }, screenBounds);
     const stroke: StudioMaskStroke = {
@@ -138,12 +178,14 @@ export function StudioMaskTab({
       sizeNormalized: brushSizeNormalized,
       points: [point],
     };
+    activePointerIdRef.current = event.pointerId;
     activeStrokeRef.current = stroke;
     setActiveStroke(stroke);
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (activePointerIdRef.current !== event.pointerId) return;
     const current = activeStrokeRef.current;
     if (!current) return;
     const point = normalizeImagePoint({ x: event.clientX, y: event.clientY }, screenBounds);
@@ -159,18 +201,26 @@ export function StudioMaskTab({
     setActiveStroke(updated);
   };
 
-  const finishStroke = () => {
+  const finishStroke = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (activePointerIdRef.current !== event.pointerId) return;
     const current = activeStrokeRef.current;
-    if (!current) return;
+    activePointerIdRef.current = null;
     activeStrokeRef.current = null;
     setActiveStroke(null);
-    setStrokes((prev) => [...prev, current]);
+    if (current) setStrokes((prev) => [...prev, current]);
+  };
+
+  const cancelStroke = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (activePointerIdRef.current !== event.pointerId) return;
+    activePointerIdRef.current = null;
+    activeStrokeRef.current = null;
+    setActiveStroke(null);
   };
 
   const handleUploadReference = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file || uploadingRef) return;
+    if (!file || uploadingRef || !aspectRatioValid) return;
     setUploadingRef(true);
     try {
       const uploaded = await uploadReferenceImageFile({ projectId, file });
@@ -186,26 +236,32 @@ export function StudioMaskTab({
   };
 
   const handleSubmit = async () => {
-    if (isSubmitting) return;
+    if (!aspectRatioValid || isSubmitting) return;
     if (!hasPaintedMaskStrokes(strokes)) {
       toast.error(t("studio.mask.missingMask"));
       return;
     }
+    const snapshotStrokes = mapDisplayStrokesToAsset(strokes, crop);
+    const trimmed = prompt.trim();
+    const refUrls = extraRefs.map((item) => item.url);
     try {
-      const maskBlob = await renderMaskStrokesToPngBlob(strokes, naturalWidth, naturalHeight);
-      if (!maskBlob) {
-        toast.error(t("studio.mask.missingMask"));
-        return;
-      }
-      const trimmed = prompt.trim();
       const submitted = await submitStudioInpaint({
         projectId,
         sourceShape,
         originalImageUrl,
-        maskBlob,
+        buildMask: async () => {
+          const blob = await renderMaskStrokesToPngBlob(
+            snapshotStrokes,
+            naturalWidth,
+            naturalHeight,
+            maskErrors,
+          );
+          if (!blob) toast.error(t("studio.mask.missingMask"));
+          return blob;
+        },
         prompt: trimmed || DEFAULT_INPAINT_REMOVAL_PROMPT,
         displayPrompt: trimmed || t("studio.mask.submitRemove"),
-        referenceImages: extraRefs.map((item) => item.url),
+        referenceImages: refUrls,
       });
       if (submitted) onClose({ restoreView: false });
     } catch (error) {
@@ -240,27 +296,31 @@ export function StudioMaskTab({
         <canvas
           ref={canvasRef}
           data-studio-mask-canvas
-          className="h-full w-full cursor-crosshair touch-none"
+          className={cn(
+            "h-full w-full touch-none",
+            aspectRatioValid ? "cursor-crosshair" : "cursor-not-allowed opacity-60",
+          )}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={finishStroke}
-          onPointerCancel={finishStroke}
+          onPointerCancel={cancelStroke}
         />
       </div>
 
-      {/* Left floating brush toolbar */}
-      <div
-        className="pointer-events-auto absolute top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-2 rounded-2xl border border-border/80 bg-popover/95 p-2 shadow-lg backdrop-blur-xl"
-        style={{ left: Math.max(viewport.x + 12, screenBounds.x - 68) }}
-        onPointerDown={(event) => event.stopPropagation()}
+      <StudioToolRail
+        viewport={viewport}
+        screenBounds={screenBounds}
+        offset={68}
+        className="gap-2 p-2"
       >
         <button
           type="button"
+          disabled={!aspectRatioValid}
           aria-pressed={brushMode === "paint"}
           title={t("studio.mask.paint")}
           onClick={() => setBrushMode("paint")}
           className={cn(
-            "flex h-8 w-8 items-center justify-center rounded-lg transition-colors",
+            "flex h-8 w-8 items-center justify-center rounded-lg transition-colors disabled:opacity-35",
             brushMode === "paint"
               ? "bg-primary text-primary-foreground"
               : "text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -270,11 +330,12 @@ export function StudioMaskTab({
         </button>
         <button
           type="button"
+          disabled={!aspectRatioValid}
           aria-pressed={brushMode === "erase"}
           title={t("studio.mask.erase")}
           onClick={() => setBrushMode("erase")}
           className={cn(
-            "flex h-8 w-8 items-center justify-center rounded-lg transition-colors",
+            "flex h-8 w-8 items-center justify-center rounded-lg transition-colors disabled:opacity-35",
             brushMode === "erase"
               ? "bg-primary text-primary-foreground"
               : "text-muted-foreground hover:bg-accent hover:text-foreground",
@@ -287,12 +348,13 @@ export function StudioMaskTab({
           <span className="sr-only">{t("studio.mask.brushSize")}</span>
           <input
             type="range"
+            disabled={!aspectRatioValid}
             min={MIN_BRUSH_NORMALIZED}
             max={MAX_BRUSH_NORMALIZED}
             step={0.005}
             value={brushSizeNormalized}
             onChange={(event) => setBrushSizeNormalized(Number(event.target.value))}
-            className="h-20 w-2 cursor-pointer appearance-none rounded-full bg-muted accent-primary [writing-mode:vertical-lr] [direction:rtl]"
+            className="h-20 w-2 cursor-pointer appearance-none rounded-full bg-muted accent-primary [writing-mode:vertical-lr] [direction:rtl] disabled:opacity-35"
           />
           <span className="text-[10px] tabular-nums text-muted-foreground">
             {Math.round(brushSizeNormalized * 100)}%
@@ -301,7 +363,7 @@ export function StudioMaskTab({
         <div className="h-px w-6 bg-border" />
         <button
           type="button"
-          disabled={strokes.length === 0 || isSubmitting}
+          disabled={strokes.length === 0 || isSubmitting || !aspectRatioValid}
           title={t("studio.mask.undo")}
           onClick={undoStroke}
           className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-35"
@@ -310,24 +372,16 @@ export function StudioMaskTab({
         </button>
         <button
           type="button"
-          disabled={strokes.length === 0 || isSubmitting}
+          disabled={strokes.length === 0 || isSubmitting || !aspectRatioValid}
           title={t("studio.mask.clear")}
           onClick={() => setStrokes([])}
           className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-35"
         >
           <TrashIcon className="h-4 w-4" />
         </button>
-      </div>
+      </StudioToolRail>
 
-      {/* Bottom Studio mask bar */}
-      <div
-        className="pointer-events-auto absolute bottom-6 -translate-x-1/2 rounded-2xl border border-border/80 bg-popover/95 p-2.5 shadow-[0_18px_48px_rgba(0,0,0,0.42)] backdrop-blur-xl"
-        style={{
-          left: viewport.x + viewport.w / 2,
-          width: Math.min(640, viewport.w - 24),
-        }}
-        onPointerDown={(event) => event.stopPropagation()}
-      >
+      <StudioBottomBar viewport={viewport}>
         {extraRefs.length > 0 ? (
           <div className="mb-2 flex flex-wrap items-center gap-1.5 px-1">
             {extraRefs.map((ref) => (
@@ -359,7 +413,7 @@ export function StudioMaskTab({
           />
           <button
             type="button"
-            disabled={uploadingRef || isSubmitting || extraRefs.length >= 13}
+            disabled={!aspectRatioValid || uploadingRef || isSubmitting || extraRefs.length >= 13}
             title={t("studio.mask.addReference")}
             onClick={() => fileInputRef.current?.click()}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/80 bg-muted/60 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
@@ -369,6 +423,7 @@ export function StudioMaskTab({
 
           <input
             type="text"
+            disabled={!aspectRatioValid}
             value={prompt}
             onChange={(event) => setPrompt(event.target.value)}
             onKeyDown={(event) => {
@@ -378,38 +433,29 @@ export function StudioMaskTab({
               }
             }}
             placeholder={t("studio.mask.promptPlaceholder")}
-            className="h-9 flex-1 rounded-full border border-border/70 bg-muted/60 px-3.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary"
+            className="h-9 flex-1 rounded-full border border-border/70 bg-muted/60 px-3.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary disabled:opacity-50"
           />
 
-          <button
-            type="button"
-            disabled={!hasMask || isSubmitting}
-            aria-busy={isSubmitting}
+          <StudioSubmitButton
+            disabled={!aspectRatioValid || !hasMask || isSubmitting}
+            isSubmitting={isSubmitting}
+            showCost={showCost}
+            costText={costLabel(microUsd)}
+            label={prompt.trim() ? t("studio.mask.submit") : t("studio.mask.submitRemove")}
+            pendingLabel={t("studio.mask.submitting")}
             onClick={() => void handleSubmit()}
-            className="flex h-9 shrink-0 items-center gap-2 rounded-full bg-primary px-4 text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
-          >
-            {isSubmitting ? (
-              <BerryOrbit className="size-3.5" />
-            ) : showCost ? (
-              <LightningIcon className="h-3.5 w-3.5 text-yellow-400" weight="fill" />
-            ) : null}
-            {showCost ? (
-              <span className="text-xs font-medium tabular-nums">{costLabel(microUsd)}</span>
-            ) : null}
-            <span className="text-sm font-semibold">
-              <PendingActionLabel
-                pending={isSubmitting}
-                label={prompt.trim() ? t("studio.mask.submit") : t("studio.mask.submitRemove")}
-                pendingLabel={t("studio.mask.submitting")}
-              />
-            </span>
-            <ArrowRightIcon className={cn("size-4", isSubmitting && "invisible")} />
-          </button>
+          />
         </div>
-        <p className="mt-1.5 px-1 text-[11px] text-muted-foreground">
-          {t("studio.mask.emptyHint")}
-        </p>
-      </div>
+
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 px-1">
+          <p className="text-[11px] text-muted-foreground">{t("studio.mask.emptyHint")}</p>
+          <StudioCapabilityNotice
+            aspectRatioValid={aspectRatioValid}
+            isDownscaledTo2k={isDownscaledTo2k}
+            clampedDimensions={clampedDimensions}
+          />
+        </div>
+      </StudioBottomBar>
     </>
   );
 }

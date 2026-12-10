@@ -80,12 +80,13 @@ export function DecomposedGroupToolbar({ groupId }: DecomposedGroupToolbarProps)
     setIsRecomposing(true);
     try {
       if (await promptFirstPurchase(userId)) return;
-      if (useAIStore.getState().projectId !== projectId) return;
+      if (useAIStore.getState().projectId !== projectId || !editor.getShape(group.id)) return;
 
       const rendered = await renderArtwork(editor, [group.id], "png", "original");
+      if (useAIStore.getState().projectId !== projectId || !editor.getShape(group.id)) return;
       const draftFile = new File([rendered.blob], "recompose-draft.png", { type: "image/png" });
       const uploaded = await uploadReferenceImageFile({ projectId, file: draftFile });
-      if (useAIStore.getState().projectId !== projectId) return;
+      if (useAIStore.getState().projectId !== projectId || !editor.getShape(group.id)) return;
 
       const aspectRatio = getDecomposedGroupAspectRatio(rendered.width, rendered.height);
       const prompt = buildLayerRecomposePrompt(Boolean(originalUrl));
@@ -100,6 +101,7 @@ export function DecomposedGroupToolbar({ groupId }: DecomposedGroupToolbarProps)
         referenceImages,
         prompt,
       });
+      if (useAIStore.getState().projectId !== projectId || !editor.getShape(group.id)) return;
 
       const model = getImageModelConfig(NANO_BANANA_3_MODEL_ID);
       const placeholderId = createPlaceholderShape(editor, {
@@ -171,7 +173,7 @@ export function DecomposedGroupToolbar({ groupId }: DecomposedGroupToolbarProps)
         role="toolbar"
         aria-label={t("studio.decomposedGroup.toolbarLabel")}
         data-testid="decomposed-group-toolbar"
-        className="flex min-w-0 items-center justify-between gap-1 whitespace-nowrap"
+        className="flex min-w-0 max-w-[calc(100vw-16px)] items-center justify-between gap-1 overflow-x-auto whitespace-nowrap"
       >
         <Tooltip>
           <TooltipTrigger asChild>

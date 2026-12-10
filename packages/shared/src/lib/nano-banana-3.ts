@@ -78,8 +78,21 @@ export function nanoBanana3RequestIssue(
 const NANO_BANANA_3_MAX_ASPECT_RATIO = 8;
 
 /**
+ * Returns true when `width` and `height` are finite positive dimensions within
+ * Nano Banana 3 masked editing's supported aspect ratio bounds (1:8 .. 8:1).
+ */
+export function isValidNanoBanana3MaskAspectRatio(width: number, height: number): boolean {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return false;
+  }
+  const ratio = width / height;
+  return ratio >= 1 / NANO_BANANA_3_MAX_ASPECT_RATIO && ratio <= NANO_BANANA_3_MAX_ASPECT_RATIO;
+}
+
+/**
  * Proportionally clamps inpaint base dimensions into Nano Banana 3's valid
- * pixel budget ([250_000, 4_194_304]) while keeping aspect ratio inside 1:8..8:1.
+ * pixel budget ([250_000, 4_194_304]) while preserving the input aspect ratio
+ * without distortion or stretching.
  */
 export function clampNanoBanana3InpaintDimensions(
   width: number,
@@ -89,48 +102,29 @@ export function clampNanoBanana3InpaintDimensions(
     return { width: 1024, height: 1024 };
   }
 
-  let w = width;
-  let h = height;
-  const rawRatio = w / h;
-  if (rawRatio > NANO_BANANA_3_MAX_ASPECT_RATIO || rawRatio < 1 / NANO_BANANA_3_MAX_ASPECT_RATIO) {
-    const clampedRatio = Math.min(
-      NANO_BANANA_3_MAX_ASPECT_RATIO,
-      Math.max(1 / NANO_BANANA_3_MAX_ASPECT_RATIO, rawRatio),
-    );
-    const area = w * h;
-    w = Math.sqrt(area * clampedRatio);
-    h = Math.sqrt(area / clampedRatio);
-  }
-
-  const pixels = w * h;
+  const pixels = width * height;
   let outW: number;
   let outH: number;
 
   if (pixels < NANO_BANANA_3_INPAINT_MIN_PIXELS) {
     const scale = Math.sqrt(NANO_BANANA_3_INPAINT_MIN_PIXELS / pixels);
-    outW = Math.max(1, Math.round(w * scale));
-    outH = Math.max(1, Math.round(h * scale));
+    outW = Math.max(1, Math.round(width * scale));
+    outH = Math.max(1, Math.round(height * scale));
     if (outW * outH < NANO_BANANA_3_INPAINT_MIN_PIXELS) {
-      outW = Math.max(1, Math.ceil(w * scale));
-      outH = Math.max(1, Math.ceil(h * scale));
+      outW = Math.max(1, Math.ceil(width * scale));
+      outH = Math.max(1, Math.ceil(height * scale));
     }
   } else if (pixels > NANO_BANANA_3_INPAINT_MAX_PIXELS) {
     const scale = Math.sqrt(NANO_BANANA_3_INPAINT_MAX_PIXELS / pixels);
-    outW = Math.max(1, Math.round(w * scale));
-    outH = Math.max(1, Math.round(h * scale));
+    outW = Math.max(1, Math.round(width * scale));
+    outH = Math.max(1, Math.round(height * scale));
     if (outW * outH > NANO_BANANA_3_INPAINT_MAX_PIXELS) {
-      outW = Math.max(1, Math.floor(w * scale));
-      outH = Math.max(1, Math.floor(h * scale));
+      outW = Math.max(1, Math.floor(width * scale));
+      outH = Math.max(1, Math.floor(height * scale));
     }
   } else {
-    outW = Math.max(1, Math.round(w));
-    outH = Math.max(1, Math.round(h));
-  }
-
-  if (outW > outH * NANO_BANANA_3_MAX_ASPECT_RATIO) {
-    outW = outH * NANO_BANANA_3_MAX_ASPECT_RATIO;
-  } else if (outH > outW * NANO_BANANA_3_MAX_ASPECT_RATIO) {
-    outH = outW * NANO_BANANA_3_MAX_ASPECT_RATIO;
+    outW = Math.max(1, Math.round(width));
+    outH = Math.max(1, Math.round(height));
   }
 
   return { width: outW, height: outH };

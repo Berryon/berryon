@@ -88,6 +88,20 @@ export const imageOutputSchema = z
   .refine(
     (output) => Boolean(output.sourceUrl) !== Boolean(output.layerRender),
     "Image output requires exactly one source URL or layer render",
+  )
+  .refine(
+    (output) => !output.maskConvention || Boolean(output.maskDimensions),
+    "maskConvention requires maskDimensions",
+  )
+  .refine(
+    (output) =>
+      !output.trimAlphaSubject ||
+      (!output.maskDimensions &&
+        !output.layerRender &&
+        !output.exactLogo &&
+        !output.render &&
+        output.imageFormat !== "nb3-inpaint-base"),
+    "trimAlphaSubject cannot be combined with mask, layer render, logo, or nb3-inpaint-base transforms",
   );
 
 export const videoOutputSchema = z.object({
@@ -117,6 +131,7 @@ export const imageArtifactSchema = z.object({
   fileSize: positiveInteger,
   mimeType: imageMimeTypeSchema,
   trimmedBbox: trimmedBboxSchema.optional(),
+  emptyAlpha: z.boolean().optional(),
 });
 
 export const videoCoverArtifactSchema = z.object({
@@ -156,6 +171,7 @@ const imageMetadataSchema = z
     width: positiveInteger,
     height: positiveInteger,
     trimmedBbox: trimmedBboxSchema.optional(),
+    emptyAlpha: z.boolean().optional(),
   })
   .strict();
 

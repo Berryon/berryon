@@ -88,7 +88,7 @@ describe("generation task pricing payload helpers", () => {
     },
   );
   it("reserves the 7-layer Nano Banana 3 price by default and keeps Seedream explicit", async () => {
-    // NB3 2K default: 7 * ($0.0504 + $0.0017) * 1.2 = 437_640 micro-USD
+    // NB3 2K default: 7 * ($0.0504 + $0.0036) * 1.2 = 453_600 micro-USD
     await expect(
       getMicroUsdToReserve({
         type: "image_decompose",
@@ -97,9 +97,9 @@ describe("generation task pricing payload helpers", () => {
           imageUrl: "https://img.berryon.ai/source.png",
         },
       }),
-    ).resolves.toBe(437_640);
+    ).resolves.toBe(453_600);
 
-    // NB3 fast (1K): 7 * ($0.0336 + $0.0017) * 1.2 = 296_520 micro-USD
+    // NB3 fast (1K): 7 * ($0.0336 + $0.0036) * 1.2 = 312_480 micro-USD
     await expect(
       getMicroUsdToReserve({
         type: "image_decompose",
@@ -109,7 +109,7 @@ describe("generation task pricing payload helpers", () => {
           mode: "fast",
         },
       }),
-    ).resolves.toBe(296_520);
+    ).resolves.toBe(312_480);
 
     // Explicit Seedream 5 Pro preserves its 17-layer quote
     await expect(

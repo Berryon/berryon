@@ -220,7 +220,79 @@ describe("internal-media processor", () => {
       width: 50,
       height: 50,
       trimmedBbox: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 },
+      emptyAlpha: false,
     });
     expect(secondTrim.artifacts).toEqual(firstTrim.artifacts);
+
+    // 3. Fully transparent subject persists and replays emptyAlpha=true via R2 custom metadata
+    const emptySubjectBytes = await sharp({
+      create: { width: 100, height: 100, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+    })
+      .png()
+      .toBuffer();
+    const emptyTrimReq = {
+      purpose: "result" as const,
+      taskId: "task_nb3_decomp_empty",
+      attemptId: "att_1",
+      outputs: [
+        {
+          mediaType: "image" as const,
+          index: 1,
+          sourceUrl: "https://cdn.berryon.ai/empty-subject.png",
+          trimAlphaSubject: true,
+        },
+      ],
+    };
+    const emptyDeps = {
+      r2,
+      fetchImpl: async () =>
+        new Response(new Uint8Array(emptySubjectBytes), {
+          status: 200,
+          headers: { "content-type": "image/png" },
+        }),
+    };
+    const firstEmpty = await processMaterializeRequest(emptyTrimReq, emptyDeps);
+    const secondEmpty = await processMaterializeRequest(emptyTrimReq, emptyDeps);
+    expect(firstEmpty.artifacts[0]).toMatchObject({
+      width: 1,
+      height: 1,
+      emptyAlpha: true,
+    });
+    expect(secondEmpty.artifacts).toEqual(firstEmpty.artifacts);
+  });
+
+  it("rejects conflicting imageOutputSchema flag combinations", async () => {
+    await expect(
+      processMaterializeRequest({
+        purpose: "input",
+        taskId: "task_conflict_1",
+        attemptId: "att_1",
+        outputs: [
+          {
+            mediaType: "image",
+            index: 0,
+            sourceUrl: "https://cdn.berryon.ai/mask.png",
+            maskConvention: "binary-white-on-black",
+          },
+        ],
+      }),
+    ).rejects.toThrow(/maskConvention requires maskDimensions/i);
+
+    await expect(
+      processMaterializeRequest({
+        purpose: "input",
+        taskId: "task_conflict_2",
+        attemptId: "att_1",
+        outputs: [
+          {
+            mediaType: "image",
+            index: 0,
+            sourceUrl: "https://cdn.berryon.ai/base.png",
+            imageFormat: "nb3-inpaint-base",
+            trimAlphaSubject: true,
+          },
+        ],
+      }),
+    ).rejects.toThrow(/trimAlphaSubject cannot be combined/i);
   });
 });

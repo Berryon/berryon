@@ -1,4 +1,8 @@
-import { clampNanoBanana3InpaintDimensions } from "@repo/shared";
+import {
+  clampNanoBanana3InpaintDimensions,
+  isValidNanoBanana3MaskAspectRatio,
+  NANO_BANANA_3_INPAINT_MIN_PIXELS,
+} from "@repo/shared";
 import sharp, { type Metadata, type OutputInfo } from "sharp";
 
 // A documented 2K long image was 2048×46615, about 95.5 megapixels. Keep headroom
@@ -175,12 +179,16 @@ function orientedDimensions(meta: Metadata): { width: number; height: number } {
 
 /**
  * Prepares the base image for Nano Banana 3 inpainting:
- * EXIF-rotates, converts to sRGB, flattens alpha onto white (NB3 rejects transparent
- * base pixels when `mask_url` is set), and clamps pixel count into [250_000, 4_194_304].
+ * validates 1:8..8:1 aspect ratio, EXIF-rotates, converts to sRGB, flattens alpha
+ * onto white (NB3 rejects transparent base pixels when `mask_url` is set), and
+ * proportionally resizes into [250_000, 4_194_304] without aspect distortion.
  */
 export async function prepareNanoBanana3InpaintBase(bytes: Buffer) {
   const source = sharp(bytes, { limitInputPixels: LONG_IMAGE_INPUT_PIXELS, failOn: "warning" });
   const rotated = orientedDimensions(await source.metadata());
+  if (!isValidNanoBanana3MaskAspectRatio(rotated.width, rotated.height)) {
+    throw new Error("Nano Banana 3 masked editing supports aspect ratios between 1:8 and 8:1");
+  }
   const target = clampNanoBanana3InpaintDimensions(rotated.width, rotated.height);
 
   let pipeline = sharp(bytes, { limitInputPixels: LONG_IMAGE_INPUT_PIXELS, failOn: "warning" })
@@ -189,7 +197,10 @@ export async function prepareNanoBanana3InpaintBase(bytes: Buffer) {
     .flatten({ background: "#ffffff" });
 
   if (target.width !== rotated.width || target.height !== rotated.height) {
-    pipeline = pipeline.resize(target.width, target.height, { fit: "fill" });
+    const isUpscale = rotated.width * rotated.height < NANO_BANANA_3_INPAINT_MIN_PIXELS;
+    pipeline = pipeline.resize(target.width, target.height, {
+      fit: isUpscale ? "outside" : "inside",
+    });
   }
 
   const result = await pipeline.png({ compressionLevel: 9 }).toBuffer({ resolveWithObject: true });
@@ -198,8 +209,9 @@ export async function prepareNanoBanana3InpaintBase(bytes: Buffer) {
 
 /**
  * Normalizes a white-on-black binary inpaint mask for Nano Banana 3.
- * Preserves WHITE = edit / BLACK = preserve (no negation or alpha inversion).
- * Resizes with nearest-neighbor when aspect ratios match within 2%, otherwise throws.
+ * Preserves WHITE = edit / BLACK = preserve (no negation or alpha inversion),
+ * thresholds strictly to binary (0 / 255), and resizes with nearest-neighbor
+ * when aspect ratios match within 2%, otherwise throws.
  */
 export async function convertBinaryInpaintMask(
   bytes: Buffer,
@@ -219,10 +231,15 @@ export async function convertBinaryInpaintMask(
     pipeline = pipeline.resize(width, height, { fit: "fill", kernel: "nearest" });
   }
 
-  const grey = await pipeline.flatten({ background: "black" }).greyscale().raw().toBuffer();
+  const grey = await pipeline
+    .flatten({ background: "black" })
+    .greyscale()
+    .threshold(128)
+    .raw()
+    .toBuffer();
   let hasEditablePixel = false;
   for (let i = 0; i < grey.length; i += 1) {
-    if (grey[i]! > 16) {
+    if (grey[i] === 255) {
       hasEditablePixel = true;
       break;
     }
@@ -242,14 +259,14 @@ export async function convertBinaryInpaintMask(
 /**
  * Scans the alpha channel (alpha > 16), crops a transparent subject layer to its tight
  * visible bounding box as PNG, and returns normalized [0, 1] coordinates relative to
- * the full image. Empty transparent layers return a 1x1 transparent PNG with a valid
- * clamped bbox so contiguous layer indexing never breaks.
+ * the full image plus `emptyAlpha` so callers can drop fully empty layers before billing.
  */
 export async function trimTransparentSubjectPng(bytes: Buffer): Promise<{
   data: Buffer;
   info: OutputInfo;
   mimeType: "image/png";
   trimmedBbox: { x: number; y: number; w: number; h: number };
+  emptyAlpha: boolean;
 }> {
   const { data: raw, info: rawInfo } = await sharp(bytes, {
     limitInputPixels: LONG_IMAGE_INPUT_PIXELS,
@@ -304,6 +321,7 @@ export async function trimTransparentSubjectPng(bytes: Buffer): Promise<{
         w: clamp01(1 / width),
         h: clamp01(1 / height),
       },
+      emptyAlpha: true,
     };
   }
 
@@ -325,5 +343,6 @@ export async function trimTransparentSubjectPng(bytes: Buffer): Promise<{
       w: clamp01(cropW / width),
       h: clamp01(cropH / height),
     },
+    emptyAlpha: false,
   };
 }

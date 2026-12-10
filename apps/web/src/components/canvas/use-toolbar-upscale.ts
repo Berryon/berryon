@@ -1,3 +1,4 @@
+import { NANO_BANANA_3_UPSCALE_8K_MIN_PIXELS } from "@repo/shared";
 import type { TFunction } from "i18next";
 import { toast } from "sonner";
 import type { Editor, TLImageShape, TLVideoShape } from "tldraw";
@@ -10,11 +11,13 @@ import type { ImageMeta } from "@/lib/image-assets";
 import { createPlaceholderShape } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
+import { resolveShapeNaturalDimensions } from "./studio-mask-utils";
 import {
   buildUpscaleOptionSections,
   buildUpscaleSubmissionSpec,
   type UpscaleChoice,
   type UpscaleDropdownSection,
+  type UpscaleLocaleKey,
 } from "./use-toolbar-upscale-utils";
 
 export type { UpscaleChoice, UpscaleDropdownSection } from "./use-toolbar-upscale-utils";
@@ -36,6 +39,20 @@ interface UseToolbarUpscaleResult {
   isUpscaling: boolean;
 }
 
+function getSelectedImageDimensions(
+  editor: Editor,
+  shape: ToolbarShape | null,
+  meta: ImageMeta | null,
+): { width: number; height: number } | null {
+  if (meta?.originalWidth && meta?.originalHeight) {
+    return { width: meta.originalWidth, height: meta.originalHeight };
+  }
+  if (shape?.type === "image") {
+    return resolveShapeNaturalDimensions(editor, shape);
+  }
+  return null;
+}
+
 /**
  * Submits a Nano Banana 3 Studio HD or SeedVR Fast upscale task to the generation queue
  * and drops a placeholder shape bound to the task.
@@ -54,24 +71,15 @@ export function useToolbarUpscale({
   const bindTask = useGenerationTaskStore((s) => s.bindTask);
   const costLabel = useCostLabel();
 
+  const translateUpscale = (key: UpscaleLocaleKey, opts?: Record<string, unknown>): string =>
+    t(key, opts);
+
   const getUpscaleSections = (): UpscaleDropdownSection[] => {
-    const sourceMeta = getSelectedImageMeta();
-    const sourceShape = getSelectedShape();
-    let dims: { width: number; height: number } | null = null;
-    if (sourceMeta?.originalWidth && sourceMeta?.originalHeight) {
-      dims = { width: sourceMeta.originalWidth, height: sourceMeta.originalHeight };
-    } else if (sourceShape && sourceShape.type === "image") {
-      const asset = sourceShape.props.assetId ? editor.getAsset(sourceShape.props.assetId) : null;
-      if (asset?.type === "image" && asset.props.w && asset.props.h) {
-        dims = { width: asset.props.w, height: asset.props.h };
-      } else {
-        dims = { width: sourceShape.props.w, height: sourceShape.props.h };
-      }
-    }
+    const dims = getSelectedImageDimensions(editor, getSelectedShape(), getSelectedImageMeta());
     return buildUpscaleOptionSections({
       dims,
       costLabel,
-      t: (key, opts) => String(t(key as never, opts as never)),
+      t: translateUpscale,
     });
   };
 
@@ -92,14 +100,26 @@ export function useToolbarUpscale({
     const shape = getSelectedShape();
     if (shape?.type !== "image") return;
 
+    const dims = getSelectedImageDimensions(editor, shape, meta);
+    if (
+      choice === "nb3-8K" &&
+      dims &&
+      dims.width * dims.height <= NANO_BANANA_3_UPSCALE_8K_MIN_PIXELS
+    ) {
+      toast.error(t("floatingToolbar.upscaleNb38kMinPixels"));
+      return;
+    }
+
     try {
       if (await promptFirstPurchase(session.user.id)) return;
-      if (useAIStore.getState().projectId !== projectId) return;
+      if (useAIStore.getState().projectId !== projectId || !editor.getShape(shape.id)) return;
 
       const spec = buildUpscaleSubmissionSpec(choice, { projectId, imageData });
       const task = await submitUpscaleTask(spec.request);
+      if (useAIStore.getState().projectId !== projectId || !editor.getShape(shape.id)) return;
 
-      const aspectRatio = `${shape.props.w}:${shape.props.h}`;
+      const naturalDims = dims ?? resolveShapeNaturalDimensions(editor, shape);
+      const aspectRatio = `${naturalDims.width}:${naturalDims.height}`;
       const shapeId = createPlaceholderShape(editor, {
         taskId: task.id,
         outputIndex: 0,

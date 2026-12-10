@@ -28,17 +28,25 @@ import {
   canUseMaskedTextEdit,
   collectChangedTextBboxes,
   getEffectiveTextEdits,
-  renderBoxesToMaskPngBlob,
+  mapAssetRectToDisplay,
+  renderTextRegionsMaskToPngBlob,
+  type StudioImageCrop,
   type StudioTextRow,
 } from "./studio-mask-utils";
+import { StudioCapabilityNotice } from "./studio-shared-ui";
 import { useStudioTaskSubmission } from "./use-studio-task-submission";
 
 interface StudioTextTabProps {
+  isActive: boolean;
   projectId: string;
   sourceShape: TLImageShape;
   originalImageUrl: string;
   naturalWidth: number;
   naturalHeight: number;
+  crop: StudioImageCrop;
+  aspectRatioValid: boolean;
+  isDownscaledTo2k: boolean;
+  clampedDimensions: { width: number; height: number };
   screenBounds: AnnotationScreenBounds;
   onClose: (options?: { restoreView?: boolean }) => void;
 }
@@ -61,11 +69,16 @@ function createRow(region?: ExtractedTextRegion | string): StudioTextRow {
 }
 
 export function StudioTextTab({
+  isActive,
   projectId,
   sourceShape,
   originalImageUrl,
   naturalWidth,
   naturalHeight,
+  crop,
+  aspectRatioValid,
+  isDownscaledTo2k,
+  clampedDimensions,
   screenBounds,
   onClose,
 }: StudioTextTabProps) {
@@ -77,10 +90,24 @@ export function StudioTextTab({
   const [rows, setRows] = useState<StudioTextRow[] | null>(null);
   const [extractFailed, setExtractFailed] = useState(false);
   const [activeRowId, setActiveRowId] = useState<string | null>(null);
+  const fetchedKeyRef = useRef<string | null>(null);
   const focusRowIdRef = useRef<string | null>(null);
   const inputRefs = useRef(new Map<string, HTMLInputElement>());
 
+  const maskErrors = useMemo(
+    () => ({
+      encodeFailed: t("studio.mask.encodeFailed"),
+      contextFailed: t("studio.mask.canvasContextFailed"),
+    }),
+    [t],
+  );
+
   useEffect(() => {
+    if (!isActive) return;
+    const fetchKey = `${originalImageUrl}::${i18n.language}`;
+    if (fetchedKeyRef.current === fetchKey) return;
+    fetchedKeyRef.current = fetchKey;
+
     let cancelled = false;
     setRows(null);
     setExtractFailed(false);
@@ -96,16 +123,20 @@ export function StudioTextTab({
         );
         const json = await response.json();
         if (!json.success) throw new Error("extract-text-failed");
-        const regions = json.data.regions;
-        if (Array.isArray(regions) && regions.length > 0) {
-          seeded = regions.map((region) => createRow(region));
-        } else if (json.data.lines.length > 0) {
-          seeded = json.data.lines.map((line) => createRow(line));
-        }
+        const regions = Array.isArray(json.data.regions) ? json.data.regions : [];
+        const regionTexts = new Set(regions.map((region) => region.text));
+        const unlocatedLines = (json.data.lines ?? []).filter((line) => !regionTexts.has(line));
+        seeded = [
+          ...regions.map((region) => createRow(region)),
+          ...unlocatedLines.map((line) => createRow(line)),
+        ];
       } catch {
         failed = true;
       }
-      if (cancelled) return;
+      if (cancelled) {
+        if (fetchedKeyRef.current === fetchKey) fetchedKeyRef.current = null;
+        return;
+      }
       if (seeded.length === 0) {
         const blank = createRow();
         seeded = [blank];
@@ -117,20 +148,21 @@ export function StudioTextTab({
     return () => {
       cancelled = true;
     };
-  }, [i18n.language, originalImageUrl]);
+  }, [i18n.language, isActive, originalImageUrl]);
 
   useEffect(() => {
     const id = focusRowIdRef.current;
-    if (!id || !rows) return;
+    if (!id || !rows || !isActive) return;
     focusRowIdRef.current = null;
     inputRefs.current.get(id)?.focus();
-  }, [rows]);
+  }, [isActive, rows]);
 
   const instruction = useMemo(
     () => buildEditTextInstructionPrompt(getEffectiveTextEdits(rows ?? [])),
     [rows],
   );
-  const useMasked = useMemo(() => canUseMaskedTextEdit(rows ?? []), [rows]);
+  const maskedEligible = useMemo(() => canUseMaskedTextEdit(rows ?? []), [rows]);
+  const useMasked = aspectRatioValid && maskedEligible;
 
   const microUsd = useMemo(() => {
     if (useMasked) {
@@ -171,12 +203,12 @@ export function StudioTextTab({
       let submitted = false;
       if (useMasked) {
         const boxes = collectChangedTextBboxes(rows);
-        const maskBlob = await renderBoxesToMaskPngBlob(boxes, naturalWidth, naturalHeight);
         submitted = await submitStudioInpaint({
           projectId,
           sourceShape,
           originalImageUrl,
-          maskBlob,
+          buildMask: () =>
+            renderTextRegionsMaskToPngBlob(boxes, naturalWidth, naturalHeight, maskErrors),
           prompt: instruction,
           displayPrompt: t("imageTools.editText.title"),
         });
@@ -211,7 +243,6 @@ export function StudioTextTab({
 
   return (
     <>
-      {/* Interactive highlight boxes aligned to screenBounds */}
       <div
         className="pointer-events-auto absolute overflow-hidden rounded-xl border border-border/80 shadow-[0_24px_70px_rgba(0,0,0,0.45)]"
         style={{
@@ -223,7 +254,9 @@ export function StudioTextTab({
       >
         {(rows ?? []).map((row) => {
           if (!row.bbox) return null;
-          const isActive = activeRowId === row.id;
+          const displayBox = mapAssetRectToDisplay(row.bbox, crop);
+          if (!displayBox) return null;
+          const isActiveRow = activeRowId === row.id;
           const isModified = row.deleted || row.value.trim() !== row.original.trim();
           return (
             <button
@@ -241,17 +274,17 @@ export function StudioTextTab({
                 "absolute rounded-md border transition-all duration-150",
                 row.deleted
                   ? "border-destructive/80 bg-destructive/20"
-                  : isActive
+                  : isActiveRow
                     ? "border-primary bg-primary/20 shadow-[0_0_0_2px_hsl(var(--primary)/0.35)]"
                     : isModified
                       ? "border-primary/80 bg-primary/12"
                       : "border-primary/45 bg-primary/8 hover:border-primary hover:bg-primary/15",
               )}
               style={{
-                left: `${row.bbox.x * 100}%`,
-                top: `${row.bbox.y * 100}%`,
-                width: `${row.bbox.w * 100}%`,
-                height: `${row.bbox.h * 100}%`,
+                left: `${displayBox.x * 100}%`,
+                top: `${displayBox.y * 100}%`,
+                width: `${displayBox.w * 100}%`,
+                height: `${displayBox.h * 100}%`,
               }}
             />
           );
@@ -282,13 +315,24 @@ export function StudioTextTab({
         >
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">{t("imageTools.editText.title")}</h2>
-            <span className="truncate rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+            <span
+              title={!aspectRatioValid ? t("studio.aspectRatioUnsupported") : undefined}
+              className="truncate rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+            >
               {useMasked ? t("studio.text.maskedBadge") : t("studio.text.fullImageBadge")}
             </span>
           </div>
 
+          {!aspectRatioValid || (useMasked && isDownscaledTo2k) ? (
+            <StudioCapabilityNotice
+              aspectRatioValid={aspectRatioValid}
+              isDownscaledTo2k={useMasked && isDownscaledTo2k}
+              clampedDimensions={clampedDimensions}
+            />
+          ) : null}
+
           {extractFailed ? (
-            <p className="text-xs text-amber-500">{t("imageTools.editText.failed")}</p>
+            <p className="text-xs text-destructive">{t("imageTools.editText.failed")}</p>
           ) : rows.length === 1 && !rows[0].original ? (
             <p className="text-xs text-muted-foreground">{t("imageTools.editText.emptyHint")}</p>
           ) : (
@@ -297,7 +341,7 @@ export function StudioTextTab({
 
           <div className="flex max-h-[260px] flex-col gap-2 overflow-y-auto overscroll-contain pr-0.5">
             {rows.map((row) => {
-              const isActive = activeRowId === row.id;
+              const isActiveRow = activeRowId === row.id;
               return (
                 <div
                   key={row.id}
@@ -305,7 +349,7 @@ export function StudioTextTab({
                   onPointerLeave={() => setActiveRowId((curr) => (curr === row.id ? null : curr))}
                   className={cn(
                     "flex items-center gap-1.5 rounded-lg border px-1.5 py-1 transition-colors",
-                    isActive ? "border-primary bg-accent/50" : "border-border/80 bg-muted/40",
+                    isActiveRow ? "border-primary bg-accent/50" : "border-border/80 bg-muted/40",
                   )}
                 >
                   <input
@@ -326,8 +370,13 @@ export function StudioTextTab({
                     onChange={(event) => updateRow(row.id, event.target.value)}
                     onKeyDown={(event) => {
                       event.stopPropagation();
-                      if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                      if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                      if (event.metaKey || event.ctrlKey) {
+                        event.preventDefault();
                         void handleSubmit();
+                      } else {
+                        event.preventDefault();
+                        event.currentTarget.blur();
                       }
                     }}
                     className={cn(

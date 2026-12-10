@@ -295,7 +295,7 @@ export async function decomposeImageViaNanoBanana3(params: {
       }
 
       const postprocessStartedAt = Date.now();
-      const layers = await Promise.all(
+      const processed = await Promise.all(
         generated.images.map(async (image, index) => {
           if (index === 0) {
             return {
@@ -307,6 +307,9 @@ export async function decomposeImageViaNanoBanana3(params: {
             };
           }
           const trimmed = await trimTransparentSubjectPng(image.imageData);
+          if (trimmed.emptyAlpha) {
+            return null;
+          }
           return {
             type: "subject" as const,
             imageData: trimmed.data,
@@ -316,6 +319,12 @@ export async function decomposeImageViaNanoBanana3(params: {
           };
         }),
       );
+      const layers = processed
+        .filter((layer): layer is NonNullable<typeof layer> => layer !== null)
+        .map((layer, contiguousIndex) => ({
+          ...layer,
+          index: contiguousIndex,
+        }));
       const postprocessMs = Date.now() - postprocessStartedAt;
 
       return {

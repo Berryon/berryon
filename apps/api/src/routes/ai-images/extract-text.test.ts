@@ -309,3 +309,35 @@ it("extracts normalized regions from Florence-2 OCR quad_boxes using Sharp image
     ],
   });
 });
+
+it("keeps repeated text regions at distinct locations while still deduplicating identical lines and exact duplicates", async () => {
+  Object.assign(m.env, {
+    OPENAI_API_KEY: "openai",
+    OPENAI_BASE_URL: "https://example.com/v1",
+    OPENAI_MODEL: "vision",
+  });
+  m.final.mockResolvedValueOnce({
+    toolCalls: [
+      {
+        name: "report_extracted_text_lines",
+        input: {
+          lines: ["SALE", "SALE"],
+          regions: [
+            { text: "SALE", bbox: { x: 0.1, y: 0.1, w: 0.2, h: 0.1 } },
+            { text: "SALE", bbox: { x: 0.1, y: 0.1, w: 0.2, h: 0.1 } },
+            { text: "SALE", bbox: { x: 0.6, y: 0.7, w: 0.2, h: 0.1 } },
+          ],
+        },
+      },
+    ],
+  });
+  const data = await responseData();
+  expect(data).toEqual({
+    source: "vision",
+    lines: ["SALE"],
+    regions: [
+      { text: "SALE", bbox: { x: 0.1, y: 0.1, w: 0.2, h: 0.1 } },
+      { text: "SALE", bbox: { x: 0.6, y: 0.7, w: 0.2, h: 0.1 } },
+    ],
+  });
+});

@@ -24,6 +24,7 @@ import type {
 } from "@repo/shared";
 import {
   getImageModelConfig,
+  isValidNanoBanana3MaskAspectRatio,
   NANO_BANANA_3_MODEL_ID,
   NANO_BANANA_3_UPSCALE_8K_MIN_PIXELS,
   quoteExpandMicroUsd,
@@ -189,6 +190,13 @@ export async function getMicroUsdToReserve(input: SubmitGenerationRequest): Prom
 
   if (input.type === "image_inpaint") {
     const dims = await probeImageDimensions(input.request.imageData);
+    if (!isValidNanoBanana3MaskAspectRatio(dims.width, dims.height)) {
+      throw new GenerationTaskSubmissionError(
+        "Nano Banana 3 masked editing supports aspect ratios between 1:8 and 8:1",
+        400,
+        "INVALID_INPAINT_DIMENSIONS",
+      );
+    }
     return quoteNanoBanana3InpaintMicroUsd({
       inputWidth: dims.width,
       inputHeight: dims.height,

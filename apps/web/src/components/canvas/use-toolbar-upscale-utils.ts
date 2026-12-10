@@ -18,12 +18,23 @@ export interface UpscaleDropdownSection {
   options: DropdownOption<UpscaleChoice>[];
 }
 
+export type UpscaleLocaleKey =
+  | "floatingToolbar.upscaleNb3Tier"
+  | "floatingToolbar.upscaleDescription"
+  | "floatingToolbar.upscaleNb38kMinPixels"
+  | "floatingToolbar.upscaleAlreadyAtResolution"
+  | "floatingToolbar.upscale2x"
+  | "floatingToolbar.upscale4x"
+  | "floatingToolbar.upscaleDisabledReason"
+  | "floatingToolbar.upscaleSectionNb3"
+  | "floatingToolbar.upscaleSectionSeedvr";
+
 const SEEDVR_MAX_OUTPUT_MEGAPIXELS = 17;
 
 export function buildUpscaleOptionSections(input: {
   dims: { width: number; height: number } | null;
   costLabel: (microUsd: number) => string;
-  t: (key: string, options?: Record<string, unknown>) => string;
+  t: (key: UpscaleLocaleKey, options?: Record<string, unknown>) => string;
 }): UpscaleDropdownSection[] {
   const { dims, costLabel, t } = input;
   const inputPixels = dims ? dims.width * dims.height : null;
@@ -45,6 +56,14 @@ export function buildUpscaleOptionSections(input: {
       }
 
       const out = estimateNanoBanana3UpscaleDimensions(dims.width, dims.height, tier);
+      const alreadyAtResolution = out.width * out.height <= dims.width * dims.height;
+      const disabled = disabledFor8k || alreadyAtResolution;
+      const disabledReason = disabledFor8k
+        ? t("floatingToolbar.upscaleNb38kMinPixels")
+        : alreadyAtResolution
+          ? t("floatingToolbar.upscaleAlreadyAtResolution")
+          : undefined;
+
       return {
         value,
         label,
@@ -55,8 +74,8 @@ export function buildUpscaleOptionSections(input: {
           outWidth: out.width,
           outHeight: out.height,
         }),
-        disabled: disabledFor8k,
-        disabledReason: disabledFor8k ? t("floatingToolbar.upscaleNb38kMinPixels") : undefined,
+        disabled,
+        disabledReason,
       };
     },
   );

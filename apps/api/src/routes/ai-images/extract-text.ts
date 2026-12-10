@@ -75,6 +75,11 @@ function normalizeBbox(raw: unknown): LayerBoundingBox | undefined {
   };
 }
 
+function regionDedupeKey(text: string, bbox?: LayerBoundingBox): string {
+  if (!bbox) return `${text}\0none`;
+  return `${text}\0${bbox.x.toFixed(4)},${bbox.y.toFixed(4)},${bbox.w.toFixed(4)},${bbox.h.toFixed(4)}`;
+}
+
 function normalizeRegions(values: unknown[]): ExtractedTextRegion[] {
   const seen = new Set<string>();
   const regions: ExtractedTextRegion[] = [];
@@ -82,9 +87,11 @@ function normalizeRegions(values: unknown[]): ExtractedTextRegion[] {
     if (!item || typeof item !== "object" || Array.isArray(item)) continue;
     const record = item as Record<string, unknown>;
     const text = cleanLine(record.text);
-    if (!text || seen.has(text)) continue;
-    seen.add(text);
+    if (!text) continue;
     const bbox = normalizeBbox(record.bbox);
+    const key = regionDedupeKey(text, bbox);
+    if (seen.has(key)) continue;
+    seen.add(key);
     regions.push(bbox ? { text, bbox } : { text });
     if (regions.length === 24) break;
   }
@@ -312,8 +319,6 @@ async function extractWithFlorenceOcr(
   const seen = new Set<string>();
   const regions: ExtractedTextRegion[] = [];
   for (const entry of entries) {
-    if (seen.has(entry.text)) continue;
-    seen.add(entry.text);
     const bbox = entry.bounds
       ? normalizeBbox({
           x: entry.bounds.minX / dims.width,
@@ -322,6 +327,9 @@ async function extractWithFlorenceOcr(
           h: (entry.bounds.maxY - entry.bounds.minY) / dims.height,
         })
       : undefined;
+    const key = regionDedupeKey(entry.text, bbox);
+    if (seen.has(key)) continue;
+    seen.add(key);
     regions.push(bbox ? { text: entry.text, bbox } : { text: entry.text });
     if (regions.length === 24) break;
   }

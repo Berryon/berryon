@@ -64,15 +64,24 @@ describe("tool quotes", () => {
       }).supplierMicroUsd,
     ).toBe(59_100);
 
-    // Decompose: default/quality is 2K ($0.0504 + $0.0017 = $0.0521/layer), clamped 1..7
-    expect(quoteNanoBanana3DecomposeMicroUsd({}).supplierMicroUsd).toBe(7 * 52_100);
-    expect(quoteNanoBanana3DecomposeMicroUsd({ mode: "fast" }).supplierMicroUsd).toBe(7 * 35_300);
+    // Standard NB3 generation keeps maxReferenceImages = 14
+    expect(() =>
+      quoteImageMicroUsd({
+        modelId: "nano-banana-3",
+        imageSize: "1K",
+        referenceImageCount: 15,
+      }),
+    ).toThrow("referenceImageCount must be an integer between 0 and 14");
+
+    // Decompose: default/quality is 2K ($0.0504 + $0.0036 reasoning/input = $0.054/layer), clamped 1..7
+    expect(quoteNanoBanana3DecomposeMicroUsd({}).supplierMicroUsd).toBe(7 * 54_000);
+    expect(quoteNanoBanana3DecomposeMicroUsd({ mode: "fast" }).supplierMicroUsd).toBe(7 * 37_200);
     expect(
       quoteNanoBanana3DecomposeMicroUsd({ layerCount: 3, mode: "quality" }).supplierMicroUsd,
-    ).toBe(3 * 52_100);
+    ).toBe(3 * 54_000);
     expect(
       quoteNanoBanana3DecomposeMicroUsd({ layerCount: 20, mode: "fast" }).supplierMicroUsd,
-    ).toBe(7 * 35_300);
+    ).toBe(7 * 37_200);
 
     // Upscale: 1 output at tier + 1 input ref
     expect(quoteNanoBanana3UpscaleMicroUsd({ targetResolution: "2K" }).supplierMicroUsd).toBe(

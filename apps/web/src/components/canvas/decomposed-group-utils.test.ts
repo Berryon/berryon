@@ -90,7 +90,7 @@ test("resolveDecomposedGroupOriginalUrl resolves https asset url and ignores dat
     { "asset:1": { type: "image", props: { src: "https://cdn.berryon.ai/orig.png" } } },
   );
   assert.equal(
-    resolveDecomposedGroupOriginalUrl(validEditor as never, group),
+    resolveDecomposedGroupOriginalUrl(validEditor, group),
     "https://cdn.berryon.ai/orig.png",
   );
 
@@ -99,7 +99,7 @@ test("resolveDecomposedGroupOriginalUrl resolves https asset url and ignores dat
     {},
     { "asset:1": { type: "image", props: { src: "data:image/png;base64,AAA" } } },
   );
-  assert.equal(resolveDecomposedGroupOriginalUrl(dataUrlEditor as never, group), null);
+  assert.equal(resolveDecomposedGroupOriginalUrl(dataUrlEditor, group), null);
 });
 
 test("buildLayerRecomposePrompt preserves layout and harmonizes lighting/shadows with optional original ref", () => {
