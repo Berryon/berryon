@@ -1,8 +1,13 @@
-import { buildApimartInpaintBody } from "@repo/generation-core";
+import {
+  buildApimartInpaintBody,
+  buildApimartNanoBanana3DecomposeBody,
+  buildApimartNanoBanana3UpscaleBody,
+} from "@repo/generation-core";
 import {
   APIMART_IMAGE_GENERATION_TIMEOUT_MS,
   APIMART_REQUEST_TIMEOUT_MS,
   buildKlingLongImageProviderBody,
+  type DecomposeProcessingMode,
   GIF_DEFAULT_FRAME_COUNT,
   GIF_MAX_FRAME_COUNT,
   GIF_MIN_FRAME_COUNT,
@@ -36,6 +41,8 @@ import type {
   GenerateImageResult,
   GenerateMultipleImagesResult,
   InpaintImageParams,
+  UpscaleImageParams,
+  UpscaleImageResult,
 } from "./generation-types";
 import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry";
 import { resolveUpstreamImageUrl } from "./resolve-upstream-media-url";
@@ -47,7 +54,9 @@ const DEFAULT_REQUEST_TIMEOUT_MS = APIMART_REQUEST_TIMEOUT_MS;
 
 export interface ApimartImageGenerationBody {
   model: string;
-  prompt: string;
+  prompt?: string;
+  task?: "upscale";
+  layer_decomposition?: boolean;
   size?: string;
   resolution?: string;
   n?: number;
@@ -349,20 +358,77 @@ export class ApimartImageGenerationAdapter {
   }
 
   async inpaintImage(params: InpaintImageParams): Promise<GenerateImageResult> {
-    const [imageData, maskData] = await Promise.all([
+    const [imageData, maskData, referenceImages] = await Promise.all([
       resolveUpstreamImageUrl(params.imageData),
       resolveUpstreamImageUrl(params.maskData),
+      params.referenceImages?.length
+        ? Promise.all(params.referenceImages.map(resolveUpstreamImageUrl))
+        : Promise.resolve(undefined),
     ]);
+    const providerModel = params.providerModel ?? NANO_BANANA_3_MODEL_ID;
     const result = await this.generateSingleRequest(
       {
         prompt: params.prompt,
+        model: providerModel === NANO_BANANA_3_MODEL_ID ? NANO_BANANA_3_MODEL_ID : undefined,
         aspectRatio: "auto",
         onProviderRequestId: params.onProviderRequestId,
       },
       Date.now(),
-      buildApimartInpaintBody({ ...params, imageData, maskData }),
+      buildApimartInpaintBody(
+        { ...params, imageData, maskData, referenceImages },
+        { providerModel },
+      ),
     );
     return result.images[0];
+  }
+
+  async upscaleImage(params: UpscaleImageParams): Promise<UpscaleImageResult> {
+    const startTime = Date.now();
+    const targetResolution = params.targetResolution ?? "4K";
+    const imageData = await resolveUpstreamImageUrl(params.imageData);
+    const result = await this.generateSingleRequest(
+      {
+        prompt: "",
+        model: NANO_BANANA_3_MODEL_ID,
+        imageSize: targetResolution,
+        aspectRatio: "auto",
+        onProviderRequestId: params.onProviderRequestId,
+      },
+      startTime,
+      buildApimartNanoBanana3UpscaleBody({ imageData, targetResolution }),
+    );
+    const image = result.images[0];
+    return {
+      imageData: image.imageData,
+      mimeType: image.mimeType,
+      durationMs: result.totalDurationMs,
+      providerRequestId: result.providerRequestId,
+    };
+  }
+
+  async decomposeImage(params: {
+    imageUrl: string;
+    prompt?: string;
+    mode?: DecomposeProcessingMode;
+    onProviderRequestId?: (requestId: string) => void;
+  }): Promise<GenerateMultipleImagesResult> {
+    const startTime = Date.now();
+    const imageUrl = await resolveUpstreamImageUrl(params.imageUrl);
+    return this.generateSingleRequest(
+      {
+        prompt: params.prompt ?? "",
+        model: NANO_BANANA_3_MODEL_ID,
+        imageSize: params.mode === "fast" ? "1K" : "2K",
+        aspectRatio: "auto",
+        onProviderRequestId: params.onProviderRequestId,
+      },
+      startTime,
+      buildApimartNanoBanana3DecomposeBody({
+        imageUrl,
+        prompt: params.prompt,
+        mode: params.mode,
+      }),
+    );
   }
 
   private async generateSingleRequest(

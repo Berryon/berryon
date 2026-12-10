@@ -89,4 +89,138 @@ describe("internal-media processor", () => {
     expect(first.artifacts).toEqual(second.artifacts);
     expect(first.artifacts[0]?.r2Key).toBe("generation-results/task_proc/att_1/0");
   });
+
+  it("supports nb3-inpaint-base, binary-white-on-black masks, and trimAlphaSubject with idempotent trimmedBbox", async () => {
+    const store = new Map<
+      string,
+      { size: number; contentType?: string; metadata: Record<string, string> }
+    >();
+    const r2 = {
+      async head(key: string) {
+        return store.get(key) ?? null;
+      },
+      async upload(options: {
+        key: string;
+        data: Buffer;
+        contentType: string;
+        metadata?: Record<string, string>;
+      }) {
+        const existed = store.has(options.key);
+        if (!existed) {
+          store.set(options.key, {
+            size: options.data.byteLength,
+            contentType: options.contentType,
+            metadata: options.metadata ?? {},
+          });
+        }
+        return {
+          key: options.key,
+          url: `https://cdn.berryon.ai/${options.key}`,
+          size: options.data.byteLength,
+          created: !existed,
+        };
+      },
+    };
+
+    // Build a 100x100 transparent subject PNG with opaque square at (25..74, 25..74)
+    const rawSubject = Buffer.alloc(100 * 100 * 4, 0);
+    for (let y = 25; y < 75; y += 1) {
+      for (let x = 25; x < 75; x += 1) {
+        const idx = (y * 100 + x) * 4;
+        rawSubject[idx] = 255;
+        rawSubject[idx + 1] = 255;
+        rawSubject[idx + 2] = 255;
+        rawSubject[idx + 3] = 255;
+      }
+    }
+    const subjectBytes = await sharp(rawSubject, {
+      raw: { width: 100, height: 100, channels: 4 },
+    })
+      .png()
+      .toBuffer();
+
+    // Build a 200x200 mask with a white stripe
+    const rawMask = Buffer.alloc(200 * 200 * 3, 0);
+    for (let y = 50; y < 150; y += 1) {
+      for (let x = 50; x < 150; x += 1) {
+        const idx = (y * 200 + x) * 3;
+        rawMask[idx] = 255;
+        rawMask[idx + 1] = 255;
+        rawMask[idx + 2] = 255;
+      }
+    }
+    const maskBytes = await sharp(rawMask, { raw: { width: 200, height: 200, channels: 3 } })
+      .png()
+      .toBuffer();
+
+    const tinyBase = await pngBytes(200, 200);
+
+    const deps = {
+      r2,
+      fetchImpl: async (input: string | URL | Request) => {
+        const url = String(input);
+        const body = url.includes("mask")
+          ? maskBytes
+          : url.includes("subject")
+            ? subjectBytes
+            : tinyBase;
+        return new Response(new Uint8Array(body), {
+          status: 200,
+          headers: { "content-type": "image/png" },
+        });
+      },
+    };
+
+    // 1. nb3-inpaint-base + binary mask input materialization
+    const inputRes = await processMaterializeRequest(
+      {
+        purpose: "input",
+        taskId: "task_nb3",
+        attemptId: "att_1",
+        outputs: [
+          {
+            mediaType: "image",
+            index: 0,
+            sourceUrl: "https://cdn.berryon.ai/base.png",
+            imageFormat: "nb3-inpaint-base",
+          },
+          {
+            mediaType: "image",
+            index: 1,
+            sourceUrl: "https://cdn.berryon.ai/mask.png",
+            maskDimensions: { width: 500, height: 500 },
+            maskConvention: "binary-white-on-black",
+          },
+        ],
+      },
+      deps,
+    );
+    expect(inputRes.artifacts[0]?.width).toBe(500);
+    expect(inputRes.artifacts[0]?.height).toBe(500);
+    expect(inputRes.artifacts[1]?.width).toBe(500);
+    expect(inputRes.artifacts[1]?.height).toBe(500);
+
+    // 2. trimAlphaSubject result materialization + idempotent retry preserves trimmedBbox
+    const trimReq = {
+      purpose: "result" as const,
+      taskId: "task_nb3_decomp",
+      attemptId: "att_1",
+      outputs: [
+        {
+          mediaType: "image" as const,
+          index: 1,
+          sourceUrl: "https://cdn.berryon.ai/subject.png",
+          trimAlphaSubject: true,
+        },
+      ],
+    };
+    const firstTrim = await processMaterializeRequest(trimReq, deps);
+    const secondTrim = await processMaterializeRequest(trimReq, deps);
+    expect(firstTrim.artifacts[0]).toMatchObject({
+      width: 50,
+      height: 50,
+      trimmedBbox: { x: 0.25, y: 0.25, w: 0.5, h: 0.5 },
+    });
+    expect(secondTrim.artifacts).toEqual(firstTrim.artifacts);
+  });
 });

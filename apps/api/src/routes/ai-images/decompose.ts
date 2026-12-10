@@ -36,12 +36,12 @@ const decomposeRoute = new Hono().post(
     }
 
     const data = c.req.valid("json");
-    const model = data.model ?? "seedream-5-pro";
-    if (model === "seedream-5-pro" && data.textMode !== undefined) {
+    const model = data.model ?? "nano-banana-3";
+    if (model !== "bria-ad-delayer" && data.textMode !== undefined) {
       return errors.badRequest(c, "textMode is supported only by Bria AD Delayer");
     }
     if (model === "bria-ad-delayer" && data.mode !== undefined) {
-      return errors.badRequest(c, "mode is supported only by Seedream Layerize");
+      return errors.badRequest(c, "mode is supported only by Nano Banana 3 and Seedream Layerize");
     }
 
     const rateLimitError = checkAIRateLimit(c, session.user.id);

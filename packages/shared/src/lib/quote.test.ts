@@ -4,6 +4,9 @@ import {
   quoteFixedOperationMicroUsd,
   quoteImageMicroUsd,
   quoteLayerizeMicroUsd,
+  quoteNanoBanana3DecomposeMicroUsd,
+  quoteNanoBanana3InpaintMicroUsd,
+  quoteNanoBanana3UpscaleMicroUsd,
   quoteUpscaleMicroUsd,
 } from "./quote";
 
@@ -37,6 +40,50 @@ describe("tool quotes", () => {
     expect(
       quoteUpscaleMicroUsd({ inputWidth: 1000, inputHeight: 1000, factor: "x4" }).supplierMicroUsd,
     ).toBe(16_000);
+  });
+
+  it("charges Nano Banana 3 inpaint, decompose, and upscale via NB3 list pricing", () => {
+    // 1024x1024 -> 1K ($0.0336) + 2 refs ($0.0034) = $0.037
+    expect(
+      quoteNanoBanana3InpaintMicroUsd({ inputWidth: 1024, inputHeight: 1024 }).supplierMicroUsd,
+    ).toBe(37_000);
+    // 1500x1500 -> 2K ($0.0504) + 4 refs (base + mask + 2 extra = $0.0068) = $0.0572
+    expect(
+      quoteNanoBanana3InpaintMicroUsd({
+        inputWidth: 1500,
+        inputHeight: 1500,
+        extraReferenceCount: 2,
+      }).supplierMicroUsd,
+    ).toBe(57_200);
+    // 13 extra refs -> 15 total input images
+    expect(
+      quoteNanoBanana3InpaintMicroUsd({
+        inputWidth: 1024,
+        inputHeight: 1024,
+        extraReferenceCount: 13,
+      }).supplierMicroUsd,
+    ).toBe(59_100);
+
+    // Decompose: default/quality is 2K ($0.0504 + $0.0017 = $0.0521/layer), clamped 1..7
+    expect(quoteNanoBanana3DecomposeMicroUsd({}).supplierMicroUsd).toBe(7 * 52_100);
+    expect(quoteNanoBanana3DecomposeMicroUsd({ mode: "fast" }).supplierMicroUsd).toBe(7 * 35_300);
+    expect(
+      quoteNanoBanana3DecomposeMicroUsd({ layerCount: 3, mode: "quality" }).supplierMicroUsd,
+    ).toBe(3 * 52_100);
+    expect(
+      quoteNanoBanana3DecomposeMicroUsd({ layerCount: 20, mode: "fast" }).supplierMicroUsd,
+    ).toBe(7 * 35_300);
+
+    // Upscale: 1 output at tier + 1 input ref
+    expect(quoteNanoBanana3UpscaleMicroUsd({ targetResolution: "2K" }).supplierMicroUsd).toBe(
+      52_100,
+    );
+    expect(quoteNanoBanana3UpscaleMicroUsd({ targetResolution: "4K" }).supplierMicroUsd).toBe(
+      115_100,
+    );
+    expect(quoteNanoBanana3UpscaleMicroUsd({ targetResolution: "8K" }).supplierMicroUsd).toBe(
+      341_900,
+    );
   });
 });
 

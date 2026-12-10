@@ -136,8 +136,8 @@ describe("generation task refund lifecycle", () => {
       { taskId },
     );
 
-    // No complimentary first run: Layerize reserves the 17-layer list price.
-    expect(task.reservedMicroUsd).toBe(688_500);
+    // No complimentary first run: Nano Banana 3 reserves the 7-layer 2K list price.
+    expect(task.reservedMicroUsd).toBe(437_640);
 
     const db = getDb();
     await db
@@ -156,8 +156,8 @@ describe("generation task refund lifecycle", () => {
         projectId: project.id,
         userId: account.id,
         type: "image_generate",
-        provider: "fal",
-        providerModel: "seedream-5-pro",
+        provider: "apimart",
+        providerModel: "nano-banana-3",
         attemptCount: 1,
       },
       {
@@ -179,8 +179,8 @@ describe("generation task refund lifecycle", () => {
       .where(eq(balanceLedger.userId, account.id));
     expect(records.map((record) => [record.type, record.amountMicroUsd])).toEqual(
       expect.arrayContaining([
-        ["decompose", -688_500],
-        ["decompose_refund", 688_500],
+        ["decompose", -437_640],
+        ["decompose_refund", 437_640],
       ]),
     );
     const [refundedUser] = await db.select().from(user).where(eq(user.id, account.id));
@@ -196,6 +196,6 @@ describe("generation task refund lifecycle", () => {
         imageUrl: "https://img.berryon.ai/projects/p/images/orig.png",
       },
     });
-    expect(retry.reservedMicroUsd).toBe(688_500);
+    expect(retry.reservedMicroUsd).toBe(437_640);
   });
 });

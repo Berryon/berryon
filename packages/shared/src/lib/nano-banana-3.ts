@@ -6,6 +6,17 @@ export const NANO_BANANA_3_PROVIDER_MODEL = "gemini-nano-banana-3" as const;
 export const NANO_BANANA_3_DELIVERY_MS = 10 * 60 * 1000;
 export const NANO_BANANA_3_MAX_REFERENCE_IMAGES = 14;
 export const NANO_BANANA_3_MAX_IMAGES = 4;
+export const NANO_BANANA_3_DECOMPOSE_MAX_LAYERS = 7;
+export const NANO_BANANA_3_INPAINT_MIN_PIXELS = 250_000;
+export const NANO_BANANA_3_INPAINT_MAX_PIXELS = 4_194_304;
+export const NANO_BANANA_3_INPAINT_1K_MAX_PIXELS = 1024 * 1024;
+export const NANO_BANANA_3_UPSCALE_8K_MIN_PIXELS = 2_097_152;
+
+export const NANO_BANANA_3_UPSCALE_RESOLUTIONS = ["2K", "4K", "8K"] as const;
+export type NanoBanana3UpscaleResolution = (typeof NANO_BANANA_3_UPSCALE_RESOLUTIONS)[number];
+
+export const DEFAULT_NANO_BANANA_3_DECOMPOSE_PROMPT =
+  "Decompose this image into a clean reconstructed opaque background and separate pixel-aligned transparent foreground layers for each distinct subject and foreground element.";
 
 export const NANO_BANANA_3_SUPPORTED_SIZES: readonly ImageSize[] = ["1K", "2K", "4K", "8K"];
 
@@ -62,4 +73,99 @@ export function nanoBanana3RequestIssue(
     };
   }
   return null;
+}
+
+const NANO_BANANA_3_MAX_ASPECT_RATIO = 8;
+
+/**
+ * Proportionally clamps inpaint base dimensions into Nano Banana 3's valid
+ * pixel budget ([250_000, 4_194_304]) while keeping aspect ratio inside 1:8..8:1.
+ */
+export function clampNanoBanana3InpaintDimensions(
+  width: number,
+  height: number,
+): { width: number; height: number } {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return { width: 1024, height: 1024 };
+  }
+
+  let w = width;
+  let h = height;
+  const rawRatio = w / h;
+  if (rawRatio > NANO_BANANA_3_MAX_ASPECT_RATIO || rawRatio < 1 / NANO_BANANA_3_MAX_ASPECT_RATIO) {
+    const clampedRatio = Math.min(
+      NANO_BANANA_3_MAX_ASPECT_RATIO,
+      Math.max(1 / NANO_BANANA_3_MAX_ASPECT_RATIO, rawRatio),
+    );
+    const area = w * h;
+    w = Math.sqrt(area * clampedRatio);
+    h = Math.sqrt(area / clampedRatio);
+  }
+
+  const pixels = w * h;
+  let outW: number;
+  let outH: number;
+
+  if (pixels < NANO_BANANA_3_INPAINT_MIN_PIXELS) {
+    const scale = Math.sqrt(NANO_BANANA_3_INPAINT_MIN_PIXELS / pixels);
+    outW = Math.max(1, Math.round(w * scale));
+    outH = Math.max(1, Math.round(h * scale));
+    if (outW * outH < NANO_BANANA_3_INPAINT_MIN_PIXELS) {
+      outW = Math.max(1, Math.ceil(w * scale));
+      outH = Math.max(1, Math.ceil(h * scale));
+    }
+  } else if (pixels > NANO_BANANA_3_INPAINT_MAX_PIXELS) {
+    const scale = Math.sqrt(NANO_BANANA_3_INPAINT_MAX_PIXELS / pixels);
+    outW = Math.max(1, Math.round(w * scale));
+    outH = Math.max(1, Math.round(h * scale));
+    if (outW * outH > NANO_BANANA_3_INPAINT_MAX_PIXELS) {
+      outW = Math.max(1, Math.floor(w * scale));
+      outH = Math.max(1, Math.floor(h * scale));
+    }
+  } else {
+    outW = Math.max(1, Math.round(w));
+    outH = Math.max(1, Math.round(h));
+  }
+
+  if (outW > outH * NANO_BANANA_3_MAX_ASPECT_RATIO) {
+    outW = outH * NANO_BANANA_3_MAX_ASPECT_RATIO;
+  } else if (outH > outW * NANO_BANANA_3_MAX_ASPECT_RATIO) {
+    outH = outW * NANO_BANANA_3_MAX_ASPECT_RATIO;
+  }
+
+  return { width: outW, height: outH };
+}
+
+const NANO_BANANA_3_UPSCALE_SPECS: Record<
+  NanoBanana3UpscaleResolution,
+  { maxFactor: number; maxPixels: number; defaultSide: number }
+> = {
+  "2K": { maxFactor: 2, maxPixels: 2048 * 2048, defaultSide: 2048 },
+  "4K": { maxFactor: 4, maxPixels: 4096 * 4096, defaultSide: 4096 },
+  "8K": { maxFactor: 4, maxPixels: 8192 * 8192, defaultSide: 8192 },
+};
+
+/**
+ * Estimates output pixel dimensions for Nano Banana 3 upscale:
+ * max 2x per side for 2K, 4x for 4K/8K, capped to the tier pixel budget while preserving aspect ratio.
+ */
+export function estimateNanoBanana3UpscaleDimensions(
+  width: number,
+  height: number,
+  tier: NanoBanana3UpscaleResolution,
+): { width: number; height: number } {
+  const spec = NANO_BANANA_3_UPSCALE_SPECS[tier];
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return { width: spec.defaultSide, height: spec.defaultSide };
+  }
+
+  const inputPixels = width * height;
+  const scale = Math.min(spec.maxFactor, Math.sqrt(spec.maxPixels / inputPixels));
+  let outW = Math.max(1, Math.round(width * scale));
+  let outH = Math.max(1, Math.round(height * scale));
+  if (outW * outH > spec.maxPixels) {
+    outW = Math.max(1, Math.floor(width * scale));
+    outH = Math.max(1, Math.floor(height * scale));
+  }
+  return { width: outW, height: outH };
 }

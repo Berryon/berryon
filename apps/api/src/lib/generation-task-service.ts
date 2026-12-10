@@ -121,7 +121,13 @@ type SubmitGenerationTaskOptions = {
 };
 function getWorkflowMediaInputs(input: SubmitGenerationTaskInput): readonly string[] | undefined {
   if (input.type === "image_generate") return input.request.referenceImages;
-  if (input.type === "image_inpaint") return [input.request.imageData, input.request.maskData];
+  if (input.type === "image_inpaint") {
+    return [
+      input.request.imageData,
+      input.request.maskData,
+      ...(input.request.referenceImages ?? []),
+    ];
+  }
 
   if (input.type === "video_generate") {
     return [

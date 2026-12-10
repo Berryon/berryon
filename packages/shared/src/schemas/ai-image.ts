@@ -22,7 +22,7 @@ import {
   MAGI_2_REFERENCE_VIDEO_TYPES,
   magi2ReferenceMediaByteLimit,
 } from "../lib/magi-2";
-import { nanoBanana3RequestIssue } from "../lib/nano-banana-3";
+import { NANO_BANANA_3_UPSCALE_RESOLUTIONS, nanoBanana3RequestIssue } from "../lib/nano-banana-3";
 import { aiModelSchema, videoModelSchema } from "./generation-model";
 import { mediaReferenceSchema } from "./media-reference";
 
@@ -272,6 +272,8 @@ export const inpaintImageSchema = z.object({
   imageData: mediaReferenceSchema,
   // Uploaded mask URL - white pixels indicate areas to regenerate
   maskData: mediaReferenceSchema,
+  // Optional extra reference images (max 13 so base + references <= 14)
+  referenceImages: z.array(mediaReferenceSchema).max(13).optional(),
 });
 
 export type InpaintImage = z.infer<typeof inpaintImageSchema>;
@@ -663,15 +665,26 @@ export const upscaleFactorSchema = z.enum(["x2", "x4"]);
 
 export type UpscaleFactor = z.infer<typeof upscaleFactorSchema>;
 
+export const upscaleEngineSchema = z.enum(["seedvr", "nano-banana-3"]);
+
+export type UpscaleEngine = z.infer<typeof upscaleEngineSchema>;
+
+export const nanoBanana3UpscaleResolutionSchema = z.enum(NANO_BANANA_3_UPSCALE_RESOLUTIONS);
+
 /**
- * Schema for upscaling an image
- * Uses Imagen 4.0 Upscale API to increase image resolution
+ * Schema for upscaling an image.
+ * Supports fal SeedVR (default when `engine` is omitted or "seedvr") and
+ * APIMart Nano Banana 3 (`engine: "nano-banana-3"` with `targetResolution`).
  */
-const upscaleImagePayloadSchema = z.object({
+export const upscaleImagePayloadSchema = z.object({
   // Original uploaded image URL
   imageData: mediaReferenceSchema,
-  // Upscale factor (default x2)
+  // Upscale factor (default x2, used by SeedVR)
   upscaleFactor: upscaleFactorSchema.default("x2"),
+  // Upscale engine (omitted means "seedvr")
+  engine: upscaleEngineSchema.optional(),
+  // Target resolution tier for Nano Banana 3 upscale ("2K" | "4K" | "8K"; defaults to "4K" at execution)
+  targetResolution: nanoBanana3UpscaleResolutionSchema.optional(),
 });
 
 export const upscaleImageSchema = upscaleImagePayloadSchema.extend({

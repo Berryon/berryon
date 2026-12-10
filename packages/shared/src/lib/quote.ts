@@ -25,6 +25,13 @@ import {
 } from "./happywan";
 import type { KlingLongImageOptions } from "./kling-long-image";
 import { klingLongImageSupplierUsd } from "./kling-long-image";
+import {
+  clampNanoBanana3InpaintDimensions,
+  NANO_BANANA_3_DECOMPOSE_MAX_LAYERS,
+  NANO_BANANA_3_INPAINT_1K_MAX_PIXELS,
+  NANO_BANANA_3_MODEL_ID,
+  type NanoBanana3UpscaleResolution,
+} from "./nano-banana-3";
 
 export type FixedOperationPricingId =
   | "image-edit"
@@ -113,11 +120,14 @@ export function quoteImageMicroUsd(input: {
       ),
     });
   }
+  const maxReferenceImages = input.modelId === NANO_BANANA_3_MODEL_ID ? 15 : 14;
   if (
     profile.referenceImageMicroUsd !== undefined &&
-    (!Number.isInteger(referenceImageCount) || referenceImageCount < 0 || referenceImageCount > 14)
+    (!Number.isInteger(referenceImageCount) ||
+      referenceImageCount < 0 ||
+      referenceImageCount > maxReferenceImages)
   ) {
-    throw new Error("referenceImageCount must be an integer between 0 and 14");
+    throw new Error(`referenceImageCount must be an integer between 0 and ${maxReferenceImages}`);
   }
 
   // gpt-image-2: (size bucket, quality) matrix. User's W×H rounds UP to
@@ -420,5 +430,60 @@ export function quoteUpscaleMicroUsd(input: {
     baseMicroUsd: profile.baseMicroUsd,
     multiplier,
     quantity: inputMegapixels,
+  });
+}
+
+/**
+ * Nano Banana 3 masked inpaint quote: clamps input dimensions into NB3's valid
+ * pixel budget, selects 1K (<= 1024x1024) or 2K tier, and bills the base image,
+ * mask image, plus any extra reference images.
+ */
+export function quoteNanoBanana3InpaintMicroUsd(input: {
+  inputWidth: number;
+  inputHeight: number;
+  extraReferenceCount?: number;
+}): PriceQuote {
+  const clamped = clampNanoBanana3InpaintDimensions(input.inputWidth, input.inputHeight);
+  const tier = clamped.width * clamped.height <= NANO_BANANA_3_INPAINT_1K_MAX_PIXELS ? "1K" : "2K";
+  const extraReferences = Math.max(0, Math.min(13, Math.trunc(input.extraReferenceCount ?? 0)));
+  return quoteImageMicroUsd({
+    modelId: NANO_BANANA_3_MODEL_ID,
+    imageSize: tier,
+    numberOfImages: 1,
+    referenceImageCount: 2 + extraReferences,
+  });
+}
+
+/**
+ * Nano Banana 3 layer decomposition quote: bills per returned layer (clamped to 1..7)
+ * at 1K for fast mode or 2K for quality/default mode, with 1 source reference image.
+ */
+export function quoteNanoBanana3DecomposeMicroUsd(input: {
+  layerCount?: number;
+  mode?: DecomposeProcessingMode;
+}): PriceQuote {
+  const tier = input.mode === "fast" ? "1K" : "2K";
+  const rawCount = input.layerCount ?? NANO_BANANA_3_DECOMPOSE_MAX_LAYERS;
+  const count = Math.max(1, Math.min(NANO_BANANA_3_DECOMPOSE_MAX_LAYERS, Math.trunc(rawCount)));
+  return quoteImageMicroUsd({
+    modelId: NANO_BANANA_3_MODEL_ID,
+    imageSize: tier,
+    numberOfImages: count,
+    referenceImageCount: 1,
+  });
+}
+
+/**
+ * Nano Banana 3 upscale quote: bills 1 output at targetResolution (2K/4K/8K)
+ * plus 1 input reference image.
+ */
+export function quoteNanoBanana3UpscaleMicroUsd(input: {
+  targetResolution: NanoBanana3UpscaleResolution;
+}): PriceQuote {
+  return quoteImageMicroUsd({
+    modelId: NANO_BANANA_3_MODEL_ID,
+    imageSize: input.targetResolution,
+    numberOfImages: 1,
+    referenceImageCount: 1,
   });
 }

@@ -6,6 +6,8 @@ import type {
   KlingLongImageOptions,
   LayerMetadata,
   MidjourneyOptions,
+  NanoBanana3UpscaleResolution,
+  UpscaleEngine,
   VideoResolution,
 } from "@repo/shared";
 
@@ -44,11 +46,13 @@ export interface GenerateMultipleImagesResult {
   providerRequestId?: string;
 }
 
-/** Provider-ready URLs: maskData is the staged GPT alpha mask, not the browser brush mask. */
+/** Provider-ready URLs for image inpainting. */
 export interface InpaintImageParams {
   prompt: string;
   imageData: string;
   maskData: string;
+  referenceImages?: string[];
+  providerModel?: "nano-banana-3" | "gpt-image-2-official";
   onProviderRequestId?: (requestId: string) => void;
 }
 
@@ -116,6 +120,8 @@ export type EditVideoParams = EditVideo & {
 export interface UpscaleImageParams {
   imageData: string;
   upscaleFactor: "x2" | "x4";
+  engine?: UpscaleEngine;
+  targetResolution?: NanoBanana3UpscaleResolution;
   onProviderRequestId?: (requestId: string) => void;
 }
 

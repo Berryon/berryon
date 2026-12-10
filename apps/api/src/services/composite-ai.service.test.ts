@@ -300,6 +300,30 @@ it("routes Inpaint to APIMart without fal and never falls back when APIMart is a
   expect(fal.getInpaintCalls()).toEqual([]);
 });
 
+it("routes Nano Banana 3 upscale to APIMart while keeping SeedVR upscale on fal", async () => {
+  const fal = new MockAIService();
+  const apimart = new MockAIService();
+  const service = new CompositeAIService(fal, apimart);
+
+  await service.upscaleImage({
+    imageData: "https://img.berryon.ai/source.png",
+    upscaleFactor: "x2",
+  });
+  await service.upscaleImage({
+    imageData: "https://img.berryon.ai/source.png",
+    upscaleFactor: "x2",
+    engine: "nano-banana-3",
+    targetResolution: "4K",
+  });
+
+  expect(fal.getUpscaleCalls()).toHaveLength(1);
+  expect(apimart.getUpscaleCalls()).toHaveLength(1);
+  expect(apimart.getUpscaleCalls()[0]).toMatchObject({
+    engine: "nano-banana-3",
+    targetResolution: "4K",
+  });
+});
+
 describe("CompositeAIService Self-Host routing", () => {
   const apimartCapableModels = new Set([
     "nano-banana-2",

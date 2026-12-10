@@ -1,9 +1,12 @@
 import { createHash } from "node:crypto";
 import {
+  convertBinaryInpaintMask,
   convertInpaintMask,
   normalizeForModeration,
   normalizeImageToPng,
   prepareImage,
+  prepareNanoBanana3InpaintBase,
+  trimTransparentSubjectPng,
 } from "../image-processing";
 import { compositeLogo } from "../logo-composition";
 import {
@@ -269,13 +272,17 @@ function artifactFromHead(object: R2HeadObjectResult, key: string): MaterializeA
       : rawDuration.trim() === ""
         ? Number.NaN
         : Number(rawDuration);
+  const rawTrimmedBbox = custom["trimmed-bbox"];
   try {
+    const trimmedBbox =
+      rawTrimmedBbox === undefined ? undefined : (JSON.parse(rawTrimmedBbox) as unknown);
     const metadata = materializeMetadataSchema.parse({
       mediaType: custom["media-type"],
       mimeType: canonicalContentType(object.contentType),
       width: Number(custom.width),
       height: Number(custom.height),
       ...(duration === undefined ? {} : { duration }),
+      ...(trimmedBbox === undefined ? {} : { trimmedBbox }),
     });
     return materializeArtifactSchema.parse({
       ...metadata,
@@ -299,8 +306,18 @@ function metadataMatches(existing: MaterializeArtifact, requested: MaterializeMe
   ) {
     return false;
   }
+  if (requested.mediaType === "image") {
+    if (existing.mediaType !== "image") return false;
+    if (requested.trimmedBbox === undefined && existing.trimmedBbox === undefined) return true;
+    if (!requested.trimmedBbox || !existing.trimmedBbox) return false;
+    return (
+      existing.trimmedBbox.x === requested.trimmedBbox.x &&
+      existing.trimmedBbox.y === requested.trimmedBbox.y &&
+      existing.trimmedBbox.w === requested.trimmedBbox.w &&
+      existing.trimmedBbox.h === requested.trimmedBbox.h
+    );
+  }
   return (
-    requested.mediaType !== "video" ||
     requested.duration === undefined ||
     (existing.mediaType === "video" && existing.duration === requested.duration)
   );
@@ -315,6 +332,9 @@ function customMetadataFromMetadata(metadata: MaterializeMetadata): Record<strin
   };
   if (metadata.mediaType === "video" && metadata.duration !== undefined) {
     custom.duration = String(metadata.duration);
+  }
+  if (metadata.mediaType === "image" && metadata.trimmedBbox !== undefined) {
+    custom["trimmed-bbox"] = JSON.stringify(metadata.trimmedBbox);
   }
   return custom;
 }
@@ -457,6 +477,7 @@ async function materializeImageOutput(
   remainingTime(options.deadlineAt);
 
   let processed: Awaited<ReturnType<typeof prepareImage>>;
+  let trimmedBbox: { x: number; y: number; w: number; h: number } | undefined;
   if (output.layerRender) {
     processed = { ...(await renderLayerToPng(output.layerRender)), mimeType: "image/png" };
   } else {
@@ -482,10 +503,19 @@ async function materializeImageOutput(
         throw new InternalMediaError("composed image changed after moderation", 409);
       }
     } else if (output.maskDimensions) {
-      processed = {
-        ...(await convertInpaintMask(sourceBytes, output.maskDimensions)),
-        mimeType: "image/png",
-      };
+      processed =
+        output.maskConvention === "binary-white-on-black"
+          ? await convertBinaryInpaintMask(sourceBytes, output.maskDimensions)
+          : {
+              ...(await convertInpaintMask(sourceBytes, output.maskDimensions)),
+              mimeType: "image/png",
+            };
+    } else if (output.imageFormat === "nb3-inpaint-base") {
+      processed = await prepareNanoBanana3InpaintBase(sourceBytes);
+    } else if (output.trimAlphaSubject) {
+      const trimmed = await trimTransparentSubjectPng(sourceBytes);
+      processed = trimmed;
+      trimmedBbox = trimmed.trimmedBbox;
     } else if (output.imageFormat === undefined) {
       processed = {
         ...(await normalizeImageToPng(sourceBytes, output.resizeMaxDimension)),
@@ -512,6 +542,7 @@ async function materializeImageOutput(
     mimeType: processed.mimeType,
     width,
     height,
+    ...(trimmedBbox ? { trimmedBbox } : {}),
   };
   await putConditionalVerified(options.r2, r2Key, processed.data, metadata, output.reviewedSha256);
 
@@ -522,6 +553,7 @@ async function materializeImageOutput(
     width,
     height,
     fileSize: processed.info.size,
+    ...(trimmedBbox ? { trimmedBbox } : {}),
   });
 }
 

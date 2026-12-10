@@ -57,7 +57,14 @@ export const layerMetadataSchema = z.object({
   layerType: z.enum(["background", "subject"]),
   layerIndex: z.number().int().min(0),
   decompositionStrategy: z
-    .enum(["seedream-layerize", "qwen-layered", "layerd", "gpt-reconstruction", "bria-ad-delayer"])
+    .enum([
+      "nano-banana-3",
+      "seedream-layerize",
+      "qwen-layered",
+      "layerd",
+      "gpt-reconstruction",
+      "bria-ad-delayer",
+    ])
     .optional(),
   processingMode: decomposeProcessingModeSchema.optional(),
   name: z.string().optional(),

@@ -4,7 +4,7 @@ import { mediaReferenceSchema } from "./media-reference";
 export const decomposeProcessingModeSchema = z.enum(["fast", "quality"]);
 export type DecomposeProcessingMode = z.infer<typeof decomposeProcessingModeSchema>;
 
-export const decomposeModelSchema = z.enum(["seedream-5-pro", "bria-ad-delayer"]);
+export const decomposeModelSchema = z.enum(["nano-banana-3", "seedream-5-pro", "bria-ad-delayer"]);
 export type DecomposeModel = z.infer<typeof decomposeModelSchema>;
 export const decomposeTextModeSchema = z.enum(["svg", "font"]);
 export type DecomposeTextMode = z.infer<typeof decomposeTextModeSchema>;
@@ -18,6 +18,7 @@ export const decomposeImageTaskPayloadSchema = z.object({
   imageUrl: mediaReferenceSchema,
   model: decomposeModelSchema.optional(),
   textMode: decomposeTextModeSchema.optional(),
+  prompt: z.string().trim().min(1).max(2000).optional(),
   /**
    * Fast is the product default: automatic semantic layer planning at 1K
    * with fast prompt enhancement. Quality requests the provider's 2K tier.

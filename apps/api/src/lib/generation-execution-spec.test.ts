@@ -183,13 +183,21 @@ describe("compileGenerationExecutionSpec", () => {
             prompt: "replace the sky",
             imageData: "https://img.berryon.ai/input.webp",
             maskData: "https://img.berryon.ai/mask.png",
+            referenceImages: ["https://img.berryon.ai/ref.png"],
           },
         },
         "apimart",
       ),
-    ).toMatchObject({
+    ).toEqual({
+      version: 1,
       adapterKind: "apimart-image",
-      input: { mask_url: expect.any(String), output_format: "webp" },
+      endpoint: "v1/images/generations",
+      input: {
+        model: "gemini-nano-banana-3",
+        prompt: "replace the sky",
+        image_urls: ["https://img.berryon.ai/input.webp", "https://img.berryon.ai/ref.png"],
+        mask_url: "https://img.berryon.ai/mask.png",
+      },
     });
 
     expect(
@@ -272,6 +280,30 @@ describe("compileGenerationExecutionSpec", () => {
     expect(
       compileGenerationExecutionSpec(
         {
+          type: "image_upscale",
+          request: {
+            imageData: "https://img.berryon.ai/input.webp",
+            upscaleFactor: "x2",
+            engine: "nano-banana-3",
+            targetResolution: "4K",
+          },
+        },
+        "apimart",
+      ),
+    ).toEqual({
+      version: 1,
+      adapterKind: "apimart-image",
+      endpoint: "v1/images/generations",
+      input: {
+        model: "gemini-nano-banana-3",
+        task: "upscale",
+        image_urls: ["https://img.berryon.ai/input.webp"],
+        resolution: "4K",
+      },
+    });
+    expect(
+      compileGenerationExecutionSpec(
+        {
           type: "image_background_remove",
           request: { imageData: "https://img.berryon.ai/input.png" },
         },
@@ -282,7 +314,36 @@ describe("compileGenerationExecutionSpec", () => {
       compileGenerationExecutionSpec(
         {
           type: "image_decompose",
-          request: { imageUrl: "https://img.berryon.ai/input.webp", mode: "quality" },
+          request: {
+            imageUrl: "https://img.berryon.ai/input.webp",
+            mode: "quality",
+            prompt: "Split foreground bottle and studio backdrop",
+          },
+        },
+        "apimart",
+      ),
+    ).toEqual({
+      version: 1,
+      adapterKind: "apimart-decompose",
+      endpoint: "v1/images/generations",
+      input: {
+        model: "gemini-nano-banana-3",
+        prompt: "Split foreground bottle and studio backdrop",
+        image_urls: ["https://img.berryon.ai/input.webp"],
+        layer_decomposition: true,
+        resolution: "2K",
+        output_format: "png",
+      },
+    });
+    expect(
+      compileGenerationExecutionSpec(
+        {
+          type: "image_decompose",
+          request: {
+            imageUrl: "https://img.berryon.ai/input.webp",
+            model: "seedream-5-pro",
+            mode: "quality",
+          },
         },
         "apimart",
       ),

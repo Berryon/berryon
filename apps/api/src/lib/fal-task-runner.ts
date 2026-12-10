@@ -177,6 +177,8 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
               const result = await options.aiService.upscaleImage({
                 imageData: tagged.payload.imageData,
                 upscaleFactor: tagged.payload.upscaleFactor,
+                engine: tagged.payload.engine,
+                targetResolution: tagged.payload.targetResolution,
                 onProviderRequestId: providerRequest.record,
               });
               providerRequest.record(result.providerRequestId);
@@ -225,11 +227,16 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
                       tagged.payload.imageData,
                       tagged.payload.maskData,
                       task.id,
+                      task.providerModel,
                     )
                   : tagged.payload;
               const result = await options.aiService.inpaintImage({
                 ...tagged.payload,
                 ...prepared,
+                providerModel:
+                  task.providerModel === "gpt-image-2-official"
+                    ? "gpt-image-2-official"
+                    : "nano-banana-3",
                 onProviderRequestId: providerRequest.record,
               });
               return { images: [result], totalDurationMs: result.durationMs };
@@ -248,9 +255,18 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
             }
 
             if (tagged.operation === "decompose") {
+              const decomposeModel =
+                tagged.payload.model ??
+                (task.providerModel === "seedream-5-pro" ||
+                task.providerModel === "bria-ad-delayer" ||
+                task.providerModel === "nano-banana-3"
+                  ? task.providerModel
+                  : "nano-banana-3");
               const pipeline = await options.aiService.decomposeImage({
                 imageUrl: tagged.payload.imageUrl,
-                mode: tagged.payload.mode ?? "fast",
+                model: decomposeModel,
+                prompt: tagged.payload.prompt,
+                mode: tagged.payload.mode,
                 onProviderRequestId: providerRequest.record,
               });
               providerRequest.record(pipeline.providerRequestId);

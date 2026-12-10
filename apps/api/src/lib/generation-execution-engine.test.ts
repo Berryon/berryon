@@ -117,6 +117,31 @@ describe("generation execution engine", () => {
     expect(
       getMigratedWorkflowProvider({
         taskType: "image_decompose",
+        providerModel: "nano-banana-3",
+        mediaInputs: ["https://img.berryon.ai/source.webp"],
+      }),
+    ).toBe("apimart");
+    expect(
+      getMigratedWorkflowProvider({
+        taskType: "image_upscale",
+        providerModel: "nano-banana-3",
+        mediaInputs: ["https://img.berryon.ai/source.webp"],
+      }),
+    ).toBe("apimart");
+    expect(
+      getMigratedWorkflowProvider({
+        taskType: "image_inpaint",
+        providerModel: "nano-banana-3",
+        mediaInputs: [
+          "https://img.berryon.ai/base.png",
+          "https://img.berryon.ai/mask.png",
+          "https://img.berryon.ai/ref-1.png",
+        ],
+      }),
+    ).toBe("apimart");
+    expect(
+      getMigratedWorkflowProvider({
+        taskType: "image_decompose",
         providerModel: "seedream-5-pro",
         mediaInputs: ["https://img.berryon.ai/source.webp"],
       }),

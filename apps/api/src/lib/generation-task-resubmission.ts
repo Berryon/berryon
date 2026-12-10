@@ -4,10 +4,14 @@ import {
   type EditVideo,
   extractImageTaskPayload,
   extractVideoTaskPayload,
+  NANO_BANANA_3_MODEL_ID,
   quoteExpandMicroUsd,
   quoteFixedOperationMicroUsd,
   quoteImageMicroUsd,
   quoteLayerizeMicroUsd,
+  quoteNanoBanana3DecomposeMicroUsd,
+  quoteNanoBanana3InpaintMicroUsd,
+  quoteNanoBanana3UpscaleMicroUsd,
   quoteUpscaleMicroUsd,
   quoteVideoEditMicroUsd,
   quoteVideoMicroUsd,
@@ -106,6 +110,14 @@ async function quoteStoredGenerationTaskMicroUsd(task: StoredGenerationTask) {
     }).microUsd;
   }
   if (tagged.operation === "upscale") {
+    if (
+      tagged.payload.engine === NANO_BANANA_3_MODEL_ID ||
+      task.providerModel === NANO_BANANA_3_MODEL_ID
+    ) {
+      return quoteNanoBanana3UpscaleMicroUsd({
+        targetResolution: tagged.payload.targetResolution ?? "4K",
+      }).microUsd;
+    }
     const dimensions = await probeImageDimensions(tagged.payload.imageData);
     return quoteUpscaleMicroUsd({
       inputWidth: dimensions.width,
@@ -117,6 +129,9 @@ async function quoteStoredGenerationTaskMicroUsd(task: StoredGenerationTask) {
     if (task.providerModel === "bria-ad-delayer") {
       return quoteFixedOperationMicroUsd("image-bria-delayer").microUsd;
     }
+    if (task.providerModel === NANO_BANANA_3_MODEL_ID) {
+      return quoteNanoBanana3DecomposeMicroUsd({ mode: tagged.payload.mode }).microUsd;
+    }
     return quoteLayerizeMicroUsd({ mode: tagged.payload.mode }).microUsd;
   }
   if (tagged.operation === "expand") {
@@ -125,7 +140,16 @@ async function quoteStoredGenerationTaskMicroUsd(task: StoredGenerationTask) {
       targetHeight: tagged.payload.targetHeight,
     }).microUsd;
   }
-  return quoteFixedOperationMicroUsd(
-    tagged.operation === "inpaint" ? "image-edit" : "background-remove",
-  ).microUsd;
+  if (tagged.operation === "inpaint") {
+    if (task.providerModel === NANO_BANANA_3_MODEL_ID) {
+      const dimensions = await probeImageDimensions(tagged.payload.imageData);
+      return quoteNanoBanana3InpaintMicroUsd({
+        inputWidth: dimensions.width,
+        inputHeight: dimensions.height,
+        extraReferenceCount: tagged.payload.referenceImages?.length ?? 0,
+      }).microUsd;
+    }
+    return quoteFixedOperationMicroUsd("image-edit").microUsd;
+  }
+  return quoteFixedOperationMicroUsd("background-remove").microUsd;
 }

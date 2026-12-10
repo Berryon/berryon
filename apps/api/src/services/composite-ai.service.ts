@@ -30,7 +30,7 @@ import type { IAIService } from "./types";
 // "what runs bg_remove?" is answered in exactly one place.
 const UPSCALE_TOOL_MODEL_ID = "fal-ai/seedvr/upscale/image";
 const BG_REMOVE_TOOL_MODEL_ID = "bria-rmbg-2.0";
-const INPAINT_TOOL_MODEL_ID = "gpt-image-2-official";
+const INPAINT_TOOL_MODEL_ID = "nano-banana-3";
 
 // Default models used when a caller omits the `model` field on image/video
 // params. Matches the legacy defaults inside generation-types.ts / fal-ai.ts so
@@ -103,7 +103,8 @@ export class CompositeAIService implements IAIService {
   }
 
   async inpaintImage(params: InpaintImageParams): Promise<GenerateImageResult> {
-    return this.resolveForModel(INPAINT_TOOL_MODEL_ID).inpaintImage(params);
+    const modelId = params.providerModel ?? INPAINT_TOOL_MODEL_ID;
+    return this.resolveForModel(modelId).inpaintImage(params);
   }
 
   async expandImage(params: ExpandImageParams): Promise<GenerateImageResult> {
@@ -112,14 +113,17 @@ export class CompositeAIService implements IAIService {
   }
 
   async upscaleImage(params: UpscaleImageParams): Promise<UpscaleImageResult> {
-    return this.resolveForModel(UPSCALE_TOOL_MODEL_ID).upscaleImage(params);
+    const modelId = params.engine === "nano-banana-3" ? "nano-banana-3" : UPSCALE_TOOL_MODEL_ID;
+    return this.resolveForModel(modelId).upscaleImage(params);
   }
 
   async decomposeImage(params: {
     imageUrl: string;
     numLayers?: number;
     mode?: import("@repo/shared").DecomposeProcessingMode;
-    strategy?: "seedream-layerize" | "qwen-layered";
+    model?: import("@repo/shared").DecomposeModel;
+    prompt?: string;
+    strategy?: "nano-banana-3" | "seedream-layerize" | "qwen-layered";
     onProviderRequestId?: (requestId: string) => void;
   }) {
     if (params.strategy === "qwen-layered") {
@@ -130,7 +134,7 @@ export class CompositeAIService implements IAIService {
     }
     if (!this.apimart?.isConfigured()) {
       throw new Error(
-        "Seedream layer decomposition requires APIMart, but APIMART_API_KEY is not configured",
+        "Layer decomposition requires APIMart, but APIMART_API_KEY is not configured",
       );
     }
     return this.apimart.decomposeImage(params);

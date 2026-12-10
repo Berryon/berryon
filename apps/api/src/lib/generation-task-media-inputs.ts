@@ -49,7 +49,11 @@ export function getRetryCapability(task: TaskMediaInputSource): {
   if (tagged.operation === "inpaint") {
     return {
       taskType: "image_inpaint",
-      mediaInputs: [tagged.payload.imageData, tagged.payload.maskData],
+      mediaInputs: [
+        tagged.payload.imageData,
+        tagged.payload.maskData,
+        ...(tagged.payload.referenceImages ?? []),
+      ],
     };
   }
   if (tagged.operation === "upscale") {

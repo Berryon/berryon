@@ -41,6 +41,17 @@ export const reviewPreviewRequestSchema = z.object({
   deadlineAt: z.number().int().positive(),
 });
 
+const normalizedUnit = z.number().min(0).max(1);
+
+export const trimmedBboxSchema = z.object({
+  x: normalizedUnit,
+  y: normalizedUnit,
+  w: normalizedUnit,
+  h: normalizedUnit,
+});
+
+export type TrimmedBbox = z.infer<typeof trimmedBboxSchema>;
+
 export const imageOutputSchema = z
   .object({
     sourceUrl: sourceUrl.optional(),
@@ -52,13 +63,15 @@ export const imageOutputSchema = z
       .positive()
       .max(20 * 1024 * 1024)
       .optional(),
-    imageFormat: z.enum(["preserve", "jpeg-or-png", "logo-png"]).optional(),
+    imageFormat: z.enum(["preserve", "jpeg-or-png", "logo-png", "nb3-inpaint-base"]).optional(),
     exactLogo: exactLogoSchema.optional(),
     render: deliverableRenderSchema.optional(),
     reviewedSha256: imageDigest.optional(),
     mediaType: z.literal("image"),
     index: z.number().int().min(0).max(9999),
     maskDimensions: z.object({ width: positiveInteger, height: positiveInteger }).optional(),
+    maskConvention: z.enum(["gpt-alpha", "binary-white-on-black"]).optional(),
+    trimAlphaSubject: z.boolean().optional(),
   })
   .refine(
     (o) =>
@@ -103,6 +116,7 @@ export const imageArtifactSchema = z.object({
   height: positiveInteger,
   fileSize: positiveInteger,
   mimeType: imageMimeTypeSchema,
+  trimmedBbox: trimmedBboxSchema.optional(),
 });
 
 export const videoCoverArtifactSchema = z.object({
@@ -141,6 +155,7 @@ const imageMetadataSchema = z
     mimeType: imageMimeTypeSchema,
     width: positiveInteger,
     height: positiveInteger,
+    trimmedBbox: trimmedBboxSchema.optional(),
   })
   .strict();
 

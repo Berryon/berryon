@@ -87,13 +87,38 @@ describe("generation task pricing payload helpers", () => {
       });
     },
   );
-  it("reserves the 17-layer list price for automatic layerize", async () => {
+  it("reserves the 7-layer Nano Banana 3 price by default and keeps Seedream explicit", async () => {
+    // NB3 2K default: 7 * ($0.0504 + $0.0017) * 1.2 = 437_640 micro-USD
     await expect(
       getMicroUsdToReserve({
         type: "image_decompose",
         request: {
           projectId: "11111111-1111-4111-8111-111111111111",
           imageUrl: "https://img.berryon.ai/source.png",
+        },
+      }),
+    ).resolves.toBe(437_640);
+
+    // NB3 fast (1K): 7 * ($0.0336 + $0.0017) * 1.2 = 296_520 micro-USD
+    await expect(
+      getMicroUsdToReserve({
+        type: "image_decompose",
+        request: {
+          projectId: "11111111-1111-4111-8111-111111111111",
+          imageUrl: "https://img.berryon.ai/source.png",
+          mode: "fast",
+        },
+      }),
+    ).resolves.toBe(296_520);
+
+    // Explicit Seedream 5 Pro preserves its 17-layer quote
+    await expect(
+      getMicroUsdToReserve({
+        type: "image_decompose",
+        request: {
+          projectId: "11111111-1111-4111-8111-111111111111",
+          imageUrl: "https://img.berryon.ai/source.png",
+          model: "seedream-5-pro",
         },
       }),
     ).resolves.toBe(688_500);
@@ -118,16 +143,47 @@ describe("generation task pricing payload helpers", () => {
     });
   });
 
-  it("keeps missing decompose models backward-compatible with Seedream", () => {
+  it("defaults omitted decompose models to Nano Banana 3", () => {
     const input = {
       type: "image_decompose" as const,
       request: { imageUrl: "https://img.berryon.ai/source.png" },
     };
 
-    expect(getProviderModel(input)).toBe("seedream-5-pro");
+    expect(getProviderModel(input)).toBe("nano-banana-3");
     expect(buildRequestPayload(input)).toMatchObject({
-      payload: { model: "seedream-5-pro" },
+      payload: { model: "nano-banana-3" },
     });
+  });
+
+  it("prices and configures Nano Banana 3 upscale while keeping SeedVR default", async () => {
+    const nb3Input = {
+      type: "image_upscale" as const,
+      request: {
+        imageData: "https://img.berryon.ai/source.png",
+        upscaleFactor: "x2" as const,
+        engine: "nano-banana-3" as const,
+        targetResolution: "4K" as const,
+      },
+    };
+
+    expect(getProviderModel(nb3Input)).toBe("nano-banana-3");
+    // 4K ($0.1134) + 1 ref ($0.0017) = $0.1151 * 1.2 = 138_120 micro-USD
+    await expect(getMicroUsdToReserve(nb3Input)).resolves.toBe(138_120);
+    expect(buildRequestPayload(nb3Input)).toMatchObject({
+      operation: "upscale",
+      inputPreparation: "media-v1",
+      payload: { engine: "nano-banana-3", targetResolution: "4K" },
+    });
+
+    expect(
+      getProviderModel({
+        type: "image_upscale",
+        request: {
+          imageData: "https://img.berryon.ai/source.png",
+          upscaleFactor: "x2",
+        },
+      }),
+    ).toBe("fal-ai/seedvr/upscale/image");
   });
 
   it("reserves one fixed four-image Midjourney task even when the client requests one", async () => {

@@ -2,7 +2,7 @@ import {
   type AgentQuestionPrompt,
   formatCostUsd,
   quoteFixedOperationMicroUsd,
-  quoteLayerizeMicroUsd,
+  quoteNanoBanana3DecomposeMicroUsd,
 } from "@repo/shared";
 import { usesChineseCopy } from "./response-language";
 import type { EmitActionContext } from "./tool-execution";
@@ -56,7 +56,7 @@ export function decompositionOutcome(ctx: ModeInput, input: Record<string, unkno
     return "confirmation_required";
   if (input.mode === "editable_text") return "bria-ad-delayer";
   if (ctx.confirmedDecompositionMode === "layers" || input.mode === "layers")
-    return "seedream-5-pro";
+    return "nano-banana-3";
   return "mode_required";
 }
 
@@ -65,7 +65,7 @@ function briaPrice() {
 }
 
 function layerPrice() {
-  return formatCostUsd(quoteLayerizeMicroUsd({ layerCount: 1 }).microUsd);
+  return formatCostUsd(quoteNanoBanana3DecomposeMicroUsd({ layerCount: 1 }).microUsd);
 }
 export function briaDecompositionQuestion(
   ctx: ModeInput,
@@ -104,8 +104,8 @@ export function briaDecompositionInformation(ctx: ModeInput) {
   if (ctx.confirmedBriaChoice === "keep")
     return isChinese(ctx) ? "已保留当前结果。" : "Your current result has been kept.";
   return isChinese(ctx)
-    ? `Berryon 支持 Bria AD Delayer，它可以把识别到的文字提取为可编辑文本。每次运行 ${briaPrice()}。默认的 Seedream 拆层按实际图层数结算，每层 ${layerPrice()}。`
-    : `Berryon supports Bria AD Delayer, which can extract recognized text as editable text layers. It costs ${briaPrice()} per run. Default Seedream layer separation is billed by the resulting layer count at ${layerPrice()} per layer.`;
+    ? `Berryon 支持 Bria AD Delayer，它可以把识别到的文字提取为可编辑文本。每次运行 ${briaPrice()}。默认的 Nano Banana 3 拆层按实际图层数结算，每层 ${layerPrice()}。`
+    : `Berryon supports Bria AD Delayer, which can extract recognized text as editable text layers. It costs ${briaPrice()} per run. Default Nano Banana 3 layer separation is billed by the resulting layer count at ${layerPrice()} per layer.`;
 }
 
 function isChinese(ctx: ModeInput) {
