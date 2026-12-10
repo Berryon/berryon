@@ -51,6 +51,7 @@ import { FloatingToolbarVideoEditButton } from "./floating-toolbar-video-edit-bu
 import { getImageToolbarPosition, MEDIA_LABEL_HEIGHT } from "./image-toolbar-position";
 import { MediaExportButton } from "./media-export-button";
 import { MultiSelectToolbar } from "./multi-select-toolbar";
+import type { StudioTab } from "./studio-mask-utils";
 import { useToolbarRemoveBackground } from "./use-toolbar-remove-background";
 import { useToolbarUpscale } from "./use-toolbar-upscale";
 
@@ -64,6 +65,7 @@ interface FloatingToolbarProps {
   onStartEditText?: (shapeId: TLShapeId) => void;
   onStartAdjust?: (shapeId: TLShapeId) => void;
   onStartAnnotationEdit?: (shapeId: TLShapeId) => void;
+  onStartStudioEdit?: (shapeId: TLShapeId, initialTab?: StudioTab) => void;
   onStartPinMode?: (shapeId: TLShapeId) => void;
   onStartMockup?: (shapeId: TLShapeId) => void;
   onStartCompress?: (shapeId: TLShapeId) => void;
@@ -110,6 +112,7 @@ function FloatingToolbarActions({
   onStartEditText,
   onStartAdjust,
   onStartAnnotationEdit,
+  onStartStudioEdit,
   onStartPinMode,
   onStartMockup,
   onStartCompress,
@@ -305,7 +308,11 @@ function FloatingToolbarActions({
     }
     const shape = getSelectedShape();
     if (shape?.type !== "image") return;
-    onStartAnnotationEdit?.(shape.id);
+    if (onStartStudioEdit) {
+      onStartStudioEdit(shape.id, "object");
+    } else {
+      onStartAnnotationEdit?.(shape.id);
+    }
   };
 
   const handlePinMode = () => {
@@ -440,12 +447,21 @@ function FloatingToolbarActions({
     const shape = getReadyImageShape();
     const assetUrl = getSelectedAssetUrl();
     if (!shape || !assetUrl) return;
-    useAIStore.getState().enterInpaintMode(shape.id, assetUrl);
+    if (onStartStudioEdit) {
+      onStartStudioEdit(shape.id, "mask");
+    } else {
+      useAIStore.getState().enterInpaintMode(shape.id, assetUrl);
+    }
   };
 
   const handleEditText = () => {
     const shape = getReadyImageShape();
-    if (shape) onStartEditText?.(shape.id);
+    if (!shape) return;
+    if (onStartStudioEdit) {
+      onStartStudioEdit(shape.id, "text");
+    } else {
+      onStartEditText?.(shape.id);
+    }
   };
 
   const handleAdjust = () => {
@@ -478,7 +494,7 @@ function FloatingToolbarActions({
     saveFromCanvas.mutate({ aiImageId: meta.imageId });
   };
 
-  const { handleUpscale, getUpscaleOptions } = useToolbarUpscale({
+  const { handleUpscale, getUpscaleSections } = useToolbarUpscale({
     editor,
     t,
     getSelectedShape,
@@ -668,7 +684,7 @@ function FloatingToolbarActions({
             <FloatingToolbarUpscaleButton
               compact={compact}
               buttonClassName={toolbarButtonClassName}
-              options={getUpscaleOptions()}
+              sections={getUpscaleSections()}
               onUpscale={handleUpscale}
             />
             <Tooltip>
@@ -722,15 +738,13 @@ function FloatingToolbarActions({
                   type="button"
                   onClick={handleAnnotationEdit}
                   className={toolbarButtonClassName}
-                  aria-label={t("floatingToolbar.annotationEdit")}
+                  aria-label={t("floatingToolbar.studioEdit")}
                 >
                   <PencilSimpleIcon className="h-4 w-4" />
-                  {!compact && <span>{t("floatingToolbar.annotationEdit")}</span>}
+                  {!compact && <span>{t("floatingToolbar.studioEdit")}</span>}
                 </button>
               </TooltipTrigger>
-              {compact && (
-                <TooltipContent side="top">{t("floatingToolbar.drawToEditHelp")}</TooltipContent>
-              )}
+              <TooltipContent side="top">{t("floatingToolbar.studioEditHelp")}</TooltipContent>
             </Tooltip>
             {renderMoreMenu()}
             <MediaExportButton

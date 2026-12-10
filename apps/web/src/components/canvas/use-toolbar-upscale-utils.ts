@@ -1,0 +1,170 @@
+import {
+  estimateNanoBanana3UpscaleDimensions,
+  NANO_BANANA_3_MODEL_ID,
+  NANO_BANANA_3_UPSCALE_8K_MIN_PIXELS,
+  NANO_BANANA_3_UPSCALE_RESOLUTIONS,
+  type NanoBanana3UpscaleResolution,
+  quoteNanoBanana3UpscaleMicroUsd,
+  quoteUpscaleMicroUsd,
+  type UpscaleImage,
+} from "@repo/shared";
+import type { DropdownOption } from "./toolbar-dropdown-button";
+
+export type UpscaleChoice = "nb3-2K" | "nb3-4K" | "nb3-8K" | "seedvr-x2" | "seedvr-x4";
+
+export interface UpscaleDropdownSection {
+  id: "nb3" | "seedvr";
+  label: string;
+  options: DropdownOption<UpscaleChoice>[];
+}
+
+const SEEDVR_MAX_OUTPUT_MEGAPIXELS = 17;
+
+export function buildUpscaleOptionSections(input: {
+  dims: { width: number; height: number } | null;
+  costLabel: (microUsd: number) => string;
+  t: (key: string, options?: Record<string, unknown>) => string;
+}): UpscaleDropdownSection[] {
+  const { dims, costLabel, t } = input;
+  const inputPixels = dims ? dims.width * dims.height : null;
+
+  const nb3Options: DropdownOption<UpscaleChoice>[] = NANO_BANANA_3_UPSCALE_RESOLUTIONS.map(
+    (tier: NanoBanana3UpscaleResolution) => {
+      const value = `nb3-${tier}` as UpscaleChoice;
+      const label = t("floatingToolbar.upscaleNb3Tier", { tier });
+      const microUsd = quoteNanoBanana3UpscaleMicroUsd({ targetResolution: tier }).microUsd;
+      const disabledFor8k =
+        tier === "8K" && inputPixels !== null && inputPixels <= NANO_BANANA_3_UPSCALE_8K_MIN_PIXELS;
+
+      if (!dims) {
+        return {
+          value,
+          label,
+          sublabel: costLabel(microUsd),
+        };
+      }
+
+      const out = estimateNanoBanana3UpscaleDimensions(dims.width, dims.height, tier);
+      return {
+        value,
+        label,
+        sublabel: costLabel(microUsd),
+        description: t("floatingToolbar.upscaleDescription", {
+          width: Math.round(dims.width),
+          height: Math.round(dims.height),
+          outWidth: out.width,
+          outHeight: out.height,
+        }),
+        disabled: disabledFor8k,
+        disabledReason: disabledFor8k ? t("floatingToolbar.upscaleNb38kMinPixels") : undefined,
+      };
+    },
+  );
+
+  const seedvrFactors: Array<{
+    value: "seedvr-x2" | "seedvr-x4";
+    factor: "x2" | "x4";
+    multiplier: number;
+    label: string;
+  }> = [
+    { value: "seedvr-x2", factor: "x2", multiplier: 2, label: t("floatingToolbar.upscale2x") },
+    { value: "seedvr-x4", factor: "x4", multiplier: 4, label: t("floatingToolbar.upscale4x") },
+  ];
+
+  const seedvrOptions: DropdownOption<UpscaleChoice>[] = seedvrFactors.map(
+    ({ value, factor, multiplier, label }) => {
+      if (!dims) {
+        return { value, label };
+      }
+      const outW = Math.round(dims.width * multiplier);
+      const outH = Math.round(dims.height * multiplier);
+      const outMP = (outW * outH) / 1_000_000;
+      const exceedsLimit = outMP > SEEDVR_MAX_OUTPUT_MEGAPIXELS;
+      const microUsd = quoteUpscaleMicroUsd({
+        inputWidth: dims.width,
+        inputHeight: dims.height,
+        factor,
+      }).microUsd;
+
+      return {
+        value,
+        label,
+        sublabel: costLabel(microUsd),
+        description: t("floatingToolbar.upscaleDescription", {
+          width: Math.round(dims.width),
+          height: Math.round(dims.height),
+          outWidth: outW,
+          outHeight: outH,
+        }),
+        disabled: exceedsLimit,
+        disabledReason: exceedsLimit
+          ? t("floatingToolbar.upscaleDisabledReason", {
+              megapixels: outMP.toFixed(1),
+              limit: SEEDVR_MAX_OUTPUT_MEGAPIXELS,
+            })
+          : undefined,
+      };
+    },
+  );
+
+  return [
+    {
+      id: "nb3",
+      label: t("floatingToolbar.upscaleSectionNb3"),
+      options: nb3Options,
+    },
+    {
+      id: "seedvr",
+      label: t("floatingToolbar.upscaleSectionSeedvr"),
+      options: seedvrOptions,
+    },
+  ];
+}
+
+export function buildUpscaleSubmissionSpec(
+  choice: UpscaleChoice,
+  input: { projectId: string; imageData: string },
+): {
+  request: UpscaleImage;
+  placeholder: {
+    modelId: string;
+    modelName: string;
+    prompt: string;
+    imageSize: string;
+  };
+} {
+  if (choice.startsWith("nb3-")) {
+    const targetResolution = choice.slice(4) as NanoBanana3UpscaleResolution;
+    return {
+      request: {
+        projectId: input.projectId,
+        imageData: input.imageData,
+        upscaleFactor: "x2",
+        engine: "nano-banana-3",
+        targetResolution,
+      },
+      placeholder: {
+        modelId: NANO_BANANA_3_MODEL_ID,
+        modelName: `Nano Banana 3 Upscale (${targetResolution})`,
+        prompt: `Upscale ${targetResolution}`,
+        imageSize: targetResolution,
+      },
+    };
+  }
+
+  const upscaleFactor = choice === "seedvr-x4" ? "x4" : "x2";
+  return {
+    request: {
+      projectId: input.projectId,
+      imageData: input.imageData,
+      engine: "seedvr",
+      upscaleFactor,
+    },
+    placeholder: {
+      modelId: "fal-ai/seedvr/upscale/image",
+      modelName: `SeedVR2 Upscale (${upscaleFactor})`,
+      prompt: `Upscale ${upscaleFactor}`,
+      imageSize: "1K",
+    },
+  };
+}

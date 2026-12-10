@@ -18,7 +18,10 @@ import {
   TextAaIcon,
   TShirtIcon,
 } from "@phosphor-icons/react";
-import { quoteLayerizeMicroUsd, SEEDREAM_LAYERIZE_MAX_LAYERS } from "@repo/shared";
+import {
+  NANO_BANANA_3_DECOMPOSE_MAX_LAYERS,
+  quoteNanoBanana3DecomposeMicroUsd,
+} from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { useMenuIsOpen } from "tldraw";
 import { BerryOrbit } from "@/components/common/berryon-loader";
@@ -33,7 +36,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { env } from "@/env";
 import { useCostLabel } from "@/lib/billing-display";
-import type { DropdownOption } from "./toolbar-dropdown-button";
+import type { UpscaleChoice, UpscaleDropdownSection } from "./use-toolbar-upscale-utils";
 
 interface ToolbarButtonBaseProps {
   compact: boolean;
@@ -41,15 +44,15 @@ interface ToolbarButtonBaseProps {
 }
 
 interface FloatingToolbarUpscaleButtonProps extends ToolbarButtonBaseProps {
-  options: DropdownOption<"x2" | "x4">[];
-  onUpscale: (factor: "x2" | "x4") => void;
+  sections: UpscaleDropdownSection[];
+  onUpscale: (choice: UpscaleChoice) => void;
 }
 
-/** Primary `Upscale` control: a 2× / 4× dropdown whose rows carry the credit quote. */
+/** Primary `Upscale` control: grouped Nano Banana 3 Studio HD & SeedVR dropdown with live quotes. */
 export function FloatingToolbarUpscaleButton({
   compact,
   buttonClassName,
-  options,
+  sections,
   onUpscale,
 }: FloatingToolbarUpscaleButtonProps) {
   const { t } = useTranslation("canvas");
@@ -80,25 +83,35 @@ export function FloatingToolbarUpscaleButton({
         collisionPadding={8}
         className="z-[300] w-72 max-w-[calc(100vw-16px)] overscroll-contain"
       >
-        {options.map((option) => (
-          <DropdownMenuItem
-            key={option.value}
-            disabled={option.disabled}
-            onSelect={() => onUpscale(option.value)}
-            className="flex-col items-stretch gap-0.5"
-          >
-            <span className="flex w-full justify-between gap-3">
-              <span>{option.label}</span>
-              {option.sublabel && (
-                <span className="text-xs text-muted-foreground">{option.sublabel}</span>
-              )}
-            </span>
-            {(option.disabledReason || option.description) && (
-              <span className="text-xs text-muted-foreground">
-                {option.disabledReason || option.description}
-              </span>
-            )}
-          </DropdownMenuItem>
+        {sections.map((section, sectionIndex) => (
+          <div key={section.id}>
+            {sectionIndex > 0 ? <DropdownMenuSeparator /> : null}
+            <DropdownMenuLabel className="text-xs text-muted-foreground">
+              {section.label}
+            </DropdownMenuLabel>
+            {section.options.map((option) => (
+              <DropdownMenuItem
+                key={option.value}
+                disabled={option.disabled}
+                onSelect={() => onUpscale(option.value)}
+                className="flex-col items-stretch gap-0.5"
+              >
+                <span className="flex w-full justify-between gap-3">
+                  <span>{option.label}</span>
+                  {option.sublabel && (
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {option.sublabel}
+                    </span>
+                  )}
+                </span>
+                {(option.disabledReason || option.description) && (
+                  <span className="text-xs text-muted-foreground">
+                    {option.disabledReason || option.description}
+                  </span>
+                )}
+              </DropdownMenuItem>
+            ))}
+          </div>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
@@ -200,9 +213,9 @@ function SplitLayersOfferMenu({
           </p>
           <p className="mt-1">
             {t("floatingToolbar.decomposeBillingDescription", {
-              perLayer: costLabel(quoteLayerizeMicroUsd({ layerCount: 1 }).microUsd),
-              reserved: costLabel(quoteLayerizeMicroUsd({}).microUsd),
-              maxLayers: SEEDREAM_LAYERIZE_MAX_LAYERS,
+              perLayer: costLabel(quoteNanoBanana3DecomposeMicroUsd({ layerCount: 1 }).microUsd),
+              reserved: costLabel(quoteNanoBanana3DecomposeMicroUsd({}).microUsd),
+              maxLayers: NANO_BANANA_3_DECOMPOSE_MAX_LAYERS,
             })}
           </p>
         </div>

@@ -1,0 +1,185 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  buildObjectExtractPrompt,
+  buildObjectRecolorPrompt,
+  canUseMaskedTextEdit,
+  collectChangedTextBboxes,
+  computeAnchoredPillPosition,
+  drawBoxesOnMaskContext,
+  getEffectiveTextEdits,
+  hasPaintedMaskStrokes,
+  normalizeHexColor,
+  padObjectBboxForShadow,
+  padTextBbox,
+  renderMaskStrokesToContext,
+  type StudioMaskStroke,
+  type StudioTextRow,
+} from "./studio-mask-utils";
+
+test("padObjectBboxForShadow expands ~12% horizontal/top and ~18% downward clamped to [0,1]", () => {
+  const padded = padObjectBboxForShadow({ x: 0.2, y: 0.3, width: 0.4, height: 0.2 });
+  assert.ok(Math.abs(padded.x - (0.2 - 0.048)) < 1e-6);
+  assert.ok(Math.abs(padded.y - (0.3 - 0.024)) < 1e-6);
+  assert.ok(Math.abs(padded.w - (0.4 + 0.096)) < 1e-6);
+  assert.ok(Math.abs(padded.h - (0.2 + 0.024 + 0.036)) < 1e-6);
+
+  const clamped = padObjectBboxForShadow({ x: 0.01, y: 0.9, width: 0.98, height: 0.09 });
+  assert.equal(clamped.x, 0);
+  assert.ok(clamped.x + clamped.w <= 1);
+  assert.ok(clamped.y + clamped.h <= 1);
+});
+
+test("padTextBbox pads symmetrically and clamps inside unit bounds", () => {
+  const padded = padTextBbox({ x: 0.1, y: 0.2, w: 0.5, h: 0.1 });
+  assert.ok(padded.x < 0.1);
+  assert.ok(padded.y < 0.2);
+  assert.ok(padded.w > 0.5);
+  assert.ok(padded.h > 0.1);
+});
+
+test("normalizeHexColor validates 6-digit hex codes with or without #", () => {
+  assert.equal(normalizeHexColor("#2563eb"), "#2563EB");
+  assert.equal(normalizeHexColor("a1b2c3"), "#A1B2C3");
+  assert.equal(normalizeHexColor(" #fff "), null);
+  assert.equal(normalizeHexColor("#GGGGGG"), null);
+});
+
+test("buildObjectRecolorPrompt and buildObjectExtractPrompt produce clear instructions", () => {
+  const recolor = buildObjectRecolorPrompt("leather handbag", "#2563EB");
+  assert.match(recolor, /leather handbag/);
+  assert.match(recolor, /#2563EB/);
+  assert.match(recolor, /preserving original material/i);
+
+  const extract = buildObjectExtractPrompt("ceramic mug");
+  assert.match(extract, /Isolate and extract only ceramic mug/);
+  assert.match(extract, /transparent background/i);
+});
+
+test("canUseMaskedTextEdit requires all modified/deleted lines to have valid bboxes and no new lines", () => {
+  const locatedRows: StudioTextRow[] = [
+    { id: "1", original: "SALE", value: "NEW", bbox: { x: 0.1, y: 0.1, w: 0.3, h: 0.1 } },
+    { id: "2", original: "50% OFF", value: "50% OFF", bbox: { x: 0.1, y: 0.3, w: 0.3, h: 0.1 } },
+  ];
+  assert.equal(canUseMaskedTextEdit(locatedRows), true);
+  assert.equal(collectChangedTextBboxes(locatedRows).length, 1);
+
+  const deletedRow: StudioTextRow[] = [
+    {
+      id: "1",
+      original: "SALE",
+      value: "SALE",
+      deleted: true,
+      bbox: { x: 0.1, y: 0.1, w: 0.3, h: 0.1 },
+    },
+  ];
+  assert.equal(canUseMaskedTextEdit(deletedRow), true);
+  assert.deepEqual(getEffectiveTextEdits(deletedRow), [{ original: "SALE", replacement: "" }]);
+
+  const addedLine: StudioTextRow[] = [
+    ...locatedRows,
+    { id: "3", original: "", value: "LIMITED TIME" },
+  ];
+  assert.equal(canUseMaskedTextEdit(addedLine), false);
+
+  const missingBbox: StudioTextRow[] = [{ id: "1", original: "SALE", value: "NEW" }];
+  assert.equal(canUseMaskedTextEdit(missingBbox), false);
+
+  const unchanged: StudioTextRow[] = [
+    { id: "1", original: "SALE", value: "SALE", bbox: { x: 0.1, y: 0.1, w: 0.3, h: 0.1 } },
+  ];
+  assert.equal(canUseMaskedTextEdit(unchanged), false);
+});
+
+test("drawBoxesOnMaskContext fills black background and white padded rectangles", () => {
+  const ops: Array<{ fillStyle: string; rect: number[] }> = [];
+  const ctx = {
+    fillStyle: "",
+    fillRect(x: number, y: number, w: number, h: number) {
+      ops.push({ fillStyle: this.fillStyle, rect: [x, y, w, h] });
+    },
+  };
+  drawBoxesOnMaskContext(ctx, [{ x: 0.25, y: 0.5, w: 0.5, h: 0.25 }], 1000, 800);
+  assert.deepEqual(ops, [
+    { fillStyle: "#000000", rect: [0, 0, 1000, 800] },
+    { fillStyle: "#ffffff", rect: [250, 400, 500, 200] },
+  ]);
+});
+
+test("renderMaskStrokesToContext draws normalized strokes in export and preview modes", () => {
+  const strokes: StudioMaskStroke[] = [
+    { mode: "paint", sizeNormalized: 0.1, points: [{ x: 0.5, y: 0.5 }] },
+    {
+      mode: "erase",
+      sizeNormalized: 0.05,
+      points: [
+        { x: 0.2, y: 0.2 },
+        { x: 0.8, y: 0.8 },
+      ],
+    },
+  ];
+  assert.equal(hasPaintedMaskStrokes(strokes), true);
+  assert.equal(hasPaintedMaskStrokes([strokes[1]]), false);
+
+  const calls: string[] = [];
+  const makeCtx = () => ({
+    fillStyle: "",
+    strokeStyle: "",
+    lineWidth: 0,
+    lineCap: "butt" as CanvasLineCap,
+    lineJoin: "miter" as CanvasLineJoin,
+    globalCompositeOperation: "source-over" as GlobalCompositeOperation,
+    save() {
+      calls.push("save");
+    },
+    restore() {
+      calls.push("restore");
+    },
+    clearRect() {
+      calls.push("clearRect");
+    },
+    fillRect() {
+      calls.push(`fillRect:${this.fillStyle}`);
+    },
+    beginPath() {},
+    moveTo(x: number, y: number) {
+      calls.push(`moveTo:${x},${y}`);
+    },
+    lineTo(x: number, y: number) {
+      calls.push(`lineTo:${x},${y}`);
+    },
+    stroke() {
+      calls.push(`stroke:${this.strokeStyle}:${this.globalCompositeOperation}:${this.lineWidth}`);
+    },
+    arc(x: number, y: number, r: number) {
+      calls.push(`arc:${x},${y},${r}`);
+    },
+    fill() {
+      calls.push(`fill:${this.fillStyle}:${this.globalCompositeOperation}`);
+    },
+  });
+
+  renderMaskStrokesToContext(makeCtx(), strokes, 1000, 500, "export");
+  assert.ok(calls.includes("fillRect:#000000"));
+  assert.ok(calls.includes("arc:500,250,25"));
+  assert.ok(calls.includes("fill:#ffffff:source-over"));
+  assert.ok(calls.includes("stroke:#000000:source-over:25"));
+
+  calls.length = 0;
+  renderMaskStrokesToContext(makeCtx(), strokes, 1000, 500, "preview");
+  assert.ok(calls.includes("clearRect"));
+  assert.ok(calls.includes("stroke:rgba(0, 0, 0, 1):destination-out:25"));
+});
+
+test("computeAnchoredPillPosition clamps inside editing viewport", () => {
+  const pos = computeAnchoredPillPosition(
+    { x: 0.8, y: 0.85, width: 0.15, height: 0.1 },
+    { x: 100, y: 100, w: 600, h: 400 },
+    { x: 0, y: 0, w: 800, h: 600 },
+    { width: 320, height: 48 },
+  );
+  assert.ok(pos.left >= 12);
+  assert.ok(pos.left + 320 <= 800 - 12);
+  assert.ok(pos.top >= 64);
+  assert.ok(pos.top + 48 <= 600 - 12);
+});

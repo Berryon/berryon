@@ -15,6 +15,7 @@ import { canvasPublish } from "./canvas-publish";
 import { shortcutsMenus } from "./canvas-shortcuts-menus";
 import { sketchBoard } from "./canvas-sketch-board";
 import { storyboardTable } from "./canvas-storyboard";
+import { studio } from "./canvas-studio";
 import { taskCenter } from "./canvas-task-center";
 import { taskDetail } from "./canvas-task-detail";
 import { canvasTopBarMenu } from "./canvas-top-bar-menu";
@@ -824,6 +825,7 @@ export const canvas = {
   },
   defaults: canvasDefaults,
   imageTools,
+  studio,
   shortcutsMenus,
   workspaceDrawers,
 } as const;

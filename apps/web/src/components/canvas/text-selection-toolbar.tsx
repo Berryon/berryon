@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { getSelectionTools } from "@/lib/selection-tools";
 import { useAIStore } from "@/stores/use-ai-store";
+import { DecomposedGroupToolbar, isDecomposedGroupShape } from "./decomposed-group-toolbar";
 import { SelectionLayerMenu } from "./selection-layer-menu";
 import { TextLayoutPanel } from "./text-layout-panel";
 
@@ -30,10 +31,16 @@ export function TextSelectionToolbar() {
     const viewport = editor.getViewportScreenBounds();
     const point = editor.pageToScreen({ x: bounds.midX, y: bounds.y });
     const bottom = editor.pageToScreen({ x: bounds.midX, y: bounds.maxY });
-    const width = Math.min(shapes.length === 1 ? 304 : 360, viewport.w - 16);
+    const decomposedGroupId =
+      shapes.length === 1 && isDecomposedGroupShape(editor, shapes[0]) ? shapes[0].id : null;
+    const width = Math.min(
+      decomposedGroupId ? 540 : shapes.length === 1 ? 304 : 360,
+      viewport.w - 16,
+    );
     const top = point.y - 52 >= viewport.y + 72 ? point.y - 52 : bottom.y + 12;
     return {
       allText,
+      decomposedGroupId,
       single: shapes.length === 1,
       count: shapes.length,
       key: shapes
@@ -66,7 +73,9 @@ export function TextSelectionToolbar() {
         e.stopPropagation();
       }}
     >
-      {selection.single && selection.allText ? (
+      {selection.decomposedGroupId ? (
+        <DecomposedGroupToolbar groupId={selection.decomposedGroupId} />
+      ) : selection.single && selection.allText ? (
         <TextLayoutPanel compact />
       ) : (
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-1">

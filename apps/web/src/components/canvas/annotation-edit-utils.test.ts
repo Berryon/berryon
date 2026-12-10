@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { quoteImageMicroUsd } from "@repo/shared";
 import {
   ANNOTATION_EDIT_MODEL_IDS,
   buildAnnotationEditRequest,
   compileAnnotationEditPrompt,
   createImageAnnotation,
   DEFAULT_ANNOTATION_EDIT_MODEL_ID,
+  getAnnotationEditMicroUsd,
   getAnnotationUserPrompt,
   getClosestSeedreamAspectRatio,
   getReferencedAnnotationIds,
@@ -196,8 +198,9 @@ test("builds valid requests for the supported annotation edit models", () => {
     ],
   };
 
-  assert.equal(DEFAULT_ANNOTATION_EDIT_MODEL_ID, "seedream-5-pro");
+  assert.equal(DEFAULT_ANNOTATION_EDIT_MODEL_ID, "nano-banana-3");
   assert.deepEqual(ANNOTATION_EDIT_MODEL_IDS, [
+    "nano-banana-3",
     "seedream-5-pro",
     "gpt-image-2",
     "gpt-image-2.5-flare",
@@ -238,6 +241,14 @@ test("builds valid requests for the supported annotation edit models", () => {
     })),
     [
       {
+        model: "nano-banana-3",
+        aspectRatio: "16:9",
+        imageSize: "2K",
+        quality: undefined,
+        width: undefined,
+        height: undefined,
+      },
+      {
         model: "seedream-5-pro",
         aspectRatio: "16:9",
         imageSize: "2K",
@@ -270,6 +281,17 @@ test("builds valid requests for the supported annotation edit models", () => {
         height: undefined,
       },
     ],
+  );
+
+  assert.equal(
+    getAnnotationEditMicroUsd("nano-banana-3", 1600, 900),
+    quoteImageMicroUsd({
+      modelId: "nano-banana-3",
+      imageSize: "2K",
+      numberOfImages: 1,
+      referenceImageCount: 2,
+      aspectRatio: "16:9",
+    }).microUsd,
   );
 });
 
