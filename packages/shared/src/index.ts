@@ -32,8 +32,10 @@ export * from "./lib/apimart-task-failure";
 export * from "./lib/gif-output";
 export * from "./lib/gpt-image-2-validation";
 // Shared pricing helpers
+export * from "./lib/happywan";
 export * from "./lib/kling-long-image";
 export * from "./lib/magi-2";
+export * from "./lib/nano-banana-3";
 export * from "./lib/quote";
 export * from "./lib/reference-image-policy";
 export * from "./media-location";

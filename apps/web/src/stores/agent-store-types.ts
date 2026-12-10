@@ -10,6 +10,7 @@ import type {
   AgentQuestionReceipt,
   AgentRunState,
   AspectRatio,
+  ImageBackground,
   ImageModelConfig,
   ImageQuality,
   ImageSize,
@@ -92,6 +93,7 @@ export interface AgentState {
   directImageSize: ImageSize;
   directImageCount: number;
   directImageQuality: ImageQuality | undefined;
+  directImageBackground: ImageBackground | undefined;
   directImageWidth: number | undefined;
   directImageHeight: number | undefined;
   directMidjourneyOptions: MidjourneyOptions;
@@ -127,6 +129,10 @@ export interface AgentState {
   setDirectImageSize: (size: ImageSize, projectId: string | null) => void;
   setDirectImageCount: (count: number, projectId: string | null) => void;
   setDirectImageQuality: (quality: ImageQuality | undefined, projectId: string | null) => void;
+  setDirectImageBackground: (
+    background: ImageBackground | undefined,
+    projectId: string | null,
+  ) => void;
   setDirectImageDimensions: (
     width: number | undefined,
     height: number | undefined,

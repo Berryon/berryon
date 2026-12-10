@@ -10,6 +10,8 @@ import {
   KLING_V4_LONG_IMAGE_DELIVERY_MS,
   KLING_V4_LONG_IMAGE_MODEL_ID,
   mediaReferenceSchema,
+  NANO_BANANA_3_DELIVERY_MS,
+  NANO_BANANA_3_MODEL_ID,
   validateGifAnimationBudget,
   validateGifFrameDimensions,
 } from "@repo/shared";
@@ -53,6 +55,7 @@ export interface ApimartImageGenerationBody {
   quality?: string;
   mask_url?: string;
   output_format?: string;
+  background?: "auto" | "transparent" | "opaque";
   frame_count?: number;
   frame_duration_ms?: number;
   skill?: "ecommerce" | "webpage";
@@ -164,6 +167,14 @@ export function buildApimartImageGenerationBody(
     return { ...body, ...buildApimartGifOutput(params, config) };
   }
 
+  if (
+    params.model === NANO_BANANA_3_MODEL_ID &&
+    params.imageSize === "8K" &&
+    (params.numberOfImages ?? 1) > 1
+  ) {
+    throw new ApimartApiError("Nano Banana 3 8K supports one image per request");
+  }
+
   const resolution = getApimartResolution(params, config);
   if (resolution) {
     body.resolution = resolution;
@@ -172,6 +183,13 @@ export function buildApimartImageGenerationBody(
   const size = getApimartSize(params, config);
   if (size) {
     body.size = size;
+  }
+
+  if (config.supportsBackground && params.background) {
+    body.background = params.background;
+    if (params.background === "transparent") {
+      body.output_format = "png";
+    }
   }
 
   if (params.referenceImages?.length) {
@@ -353,11 +371,15 @@ export class ApimartImageGenerationAdapter {
     requestBody = buildApimartImageGenerationBody(params),
   ): Promise<GenerateMultipleImagesResult> {
     const longImage = params.model === KLING_V4_LONG_IMAGE_MODEL_ID;
+    const nanoBanana3 = params.model === NANO_BANANA_3_MODEL_ID;
     const timeoutMs = longImage
       ? Math.max(this.timeoutMs, KLING_V4_LONG_IMAGE_DELIVERY_MS)
-      : this.timeoutMs;
+      : nanoBanana3
+        ? Math.max(this.timeoutMs, NANO_BANANA_3_DELIVERY_MS)
+        : this.timeoutMs;
     const deadlineMs = startTime + timeoutMs;
-    const downloadTimeoutMs = longImage ? 120_000 : this.requestTimeoutMs;
+    const downloadTimeoutMs =
+      longImage || (nanoBanana3 && params.imageSize === "8K") ? 120_000 : this.requestTimeoutMs;
     const taskId = await this.submitGeneration(requestBody, deadlineMs);
     params.onProviderRequestId?.(taskId);
 

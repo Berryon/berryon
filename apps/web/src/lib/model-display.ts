@@ -13,6 +13,9 @@ type ModelDisplay = {
 };
 
 export const IMAGE_MODEL_DISPLAY = {
+  "nano-banana-3": {
+    descriptionKey: "modelDescriptions.image.nano_banana_3",
+  },
   "gpt-image-2.5-flare": { descriptionKey: "modelDescriptions.image.gpt_image_25_flare" },
   "gpt-image-2.5-sunburst": { descriptionKey: "modelDescriptions.image.gpt_image_25_sunburst" },
   "gpt-image-2.6-flare": { descriptionKey: "modelDescriptions.image.gpt_image_26_flare" },
@@ -105,6 +108,12 @@ export const VIDEO_MODEL_DISPLAY = {
   },
   "magi-2": {
     descriptionKey: "modelDescriptions.video.magi_2",
+  },
+  happywan: {
+    descriptionKey: "modelDescriptions.video.happywan",
+  },
+  "happywan-prime": {
+    descriptionKey: "modelDescriptions.video.happywan_prime",
   },
 } satisfies Record<VideoModel, ModelDisplay>;
 

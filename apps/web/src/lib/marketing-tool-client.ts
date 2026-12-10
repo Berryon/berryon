@@ -6,6 +6,7 @@ import {
   type GenerationTaskResult,
   getDefaultGptImage2Dimensions,
   getImageModelConfig,
+  type ImageBackground,
   type ImageQuality,
   type ImageSize,
   type KlingLongImageOptions,
@@ -118,6 +119,7 @@ export async function uploadMarketingReferenceMedia(file: File) {
 
 export function buildMarketingToolImageBody({
   aspectRatio = "4:5",
+  background,
   model = "gpt-image-2.6-flare",
   imageSize = "1K",
   quality = "medium",
@@ -130,6 +132,7 @@ export function buildMarketingToolImageBody({
   thumbnail,
 }: {
   aspectRatio?: AspectRatio;
+  background?: ImageBackground;
   model?: AIModel;
   imageSize?: ImageSize;
   quality?: ImageQuality;
@@ -153,6 +156,7 @@ export function buildMarketingToolImageBody({
     aspectRatio,
     imageSize,
     numberOfImages: 1,
+    ...(background && background !== "auto" ? { background } : {}),
     ...(longImage ? { longImage } : { quality }),
     ...(referenceImages ? { referenceImages } : {}),
   };

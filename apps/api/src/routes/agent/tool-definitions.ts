@@ -3,6 +3,7 @@ import {
   agentToolDefinitionSchema,
   committedConstraintsSchema,
   formatCostUsd,
+  imageBackgroundSchema,
   imageSizeSchema,
   quoteFixedOperationMicroUsd,
   quoteLayerizeMicroUsd,
@@ -129,6 +130,11 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         .optional()
         .describe(
           "Output resolution tier. The server calculates legal output dimensions for preserveReferenceId at this tier. Omit for the model default.",
+        ),
+      background: imageBackgroundSchema
+        .optional()
+        .describe(
+          "Optional background transparency mode for supportsBackground models (nano-banana-3): auto, transparent (native RGBA PNG), or opaque. Omit for models that do not support it.",
         ),
       numberOfImages: z
         .number()

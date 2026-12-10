@@ -77,6 +77,14 @@ export const NODE_FLOW_IMAGE_CATALOG = [
     model: "gpt-image-2",
   },
   {
+    id: "nano-banana-3",
+    name: "nanoBanana3",
+    icon: "banana",
+    resolution: "8K",
+    tag: "new",
+    model: "nano-banana-3",
+  },
+  {
     id: "nano-banana-2.1",
     name: "nanoBanana21",
     icon: "banana",
@@ -181,6 +189,7 @@ export function getNodeFlowImageModelDefaults(model: ImageModel): NodeFlowImageD
         quality: "low",
         ...getDefaultGptImage2Dimensions("1:1"),
       };
+    case "nano-banana-3":
     case "nano-banana-2":
     case "nano-banana-2.1":
       return { model, aspectRatio: "auto", imageSize: "1K" };

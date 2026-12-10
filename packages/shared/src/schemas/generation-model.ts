@@ -2,6 +2,7 @@ import { z } from "zod";
 
 /** Product model IDs validated by the API before a generation task is created. */
 export const aiModelSchema = z.enum([
+  "nano-banana-3",
   "nano-banana-2",
   "nano-banana-2.1",
   "nano-banana-pro",
@@ -41,6 +42,8 @@ export const videoModelSchema = z.enum([
   "minimax-h3",
   "grok-imagine-video-1.5",
   "magi-2",
+  "happywan",
+  "happywan-prime",
 ]);
 
 export type VideoModel = z.infer<typeof videoModelSchema>;

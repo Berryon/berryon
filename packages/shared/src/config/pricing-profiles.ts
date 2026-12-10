@@ -1,14 +1,21 @@
+import {
+  HAPPYWAN_DURATIONS,
+  HAPPYWAN_PRIME_USD_PER_SECOND,
+  HAPPYWAN_STANDARD_USD_PER_SECOND,
+} from "../lib/happywan";
 import type { KlingLongImageLength } from "../lib/kling-long-image";
 import {
   KLING_LONG_IMAGE_OUTPUT_USD,
   KLING_LONG_IMAGE_REFERENCE_USD,
 } from "../lib/kling-long-image";
+import { NANO_BANANA_3_LIST_USD, NANO_BANANA_3_REFERENCE_LIST_USD } from "../lib/nano-banana-3";
 import type { AspectRatio, ImageQuality, ImageSize, VideoResolution } from "../schemas/ai-image";
 import { usdToMicroUsd } from "./billing";
 
 export type PricingProfileId =
   | "image-basic"
   | "image-nano21"
+  | "image-nano3"
   | "image-premium"
   | "image-flat"
   | "image-flux3"
@@ -36,6 +43,8 @@ export type PricingProfileId =
   | "video-minimax-h3"
   | "video-grok-imagine-1-5"
   | "video-magi-2"
+  | "video-happywan"
+  | "video-happywan-prime"
   | "image-edit"
   | "image-layerize"
   | "image-bria-delayer"
@@ -139,6 +148,19 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       "1K": listUsd(0.06),
       "2K": listUsd(0.08),
       "4K": listUsd(0.16),
+    },
+  },
+  // APIMart `gemini-nano-banana-3` published list prices (2026-12-09 catalog):
+  // 1K $0.0336, 2K $0.0504, 4K $0.1134, 8K $0.3402, plus $0.0017/reference image (1120 tokens @ $1.50/1M).
+  "image-nano3": {
+    id: "image-nano3",
+    baseMicroUsd: listUsd(NANO_BANANA_3_LIST_USD["1K"]),
+    referenceImageMicroUsd: listUsd(NANO_BANANA_3_REFERENCE_LIST_USD),
+    sizeMicroUsdMatrix: {
+      "1K": listUsd(NANO_BANANA_3_LIST_USD["1K"]),
+      "2K": listUsd(NANO_BANANA_3_LIST_USD["2K"]),
+      "4K": listUsd(NANO_BANANA_3_LIST_USD["4K"]),
+      "8K": listUsd(NANO_BANANA_3_LIST_USD["8K"]),
     },
   },
   "image-bria-delayer": {
@@ -495,6 +517,35 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     id: "video-magi-2",
     baseMicroUsd: listUsd(MAGI_2_USD_PER_SECOND),
     durationMicroUsdMatrix: durationMicroUsdFromList(MAGI_2_USD_PER_SECOND, MAGI_2_DURATIONS),
+  },
+  // APIMart `happywan` public list (2026-12-09): 480P $0.05/s, 720P $0.10/s, 1080P $0.20/s.
+  "video-happywan": {
+    id: "video-happywan",
+    baseMicroUsd: listUsd(HAPPYWAN_STANDARD_USD_PER_SECOND["1080p"]),
+    resolutionDurationMicroUsdMatrix: {
+      "480p": durationMicroUsdFromList(
+        HAPPYWAN_STANDARD_USD_PER_SECOND["480p"],
+        HAPPYWAN_DURATIONS,
+      ),
+      "720p": durationMicroUsdFromList(
+        HAPPYWAN_STANDARD_USD_PER_SECOND["720p"],
+        HAPPYWAN_DURATIONS,
+      ),
+      "1080p": durationMicroUsdFromList(
+        HAPPYWAN_STANDARD_USD_PER_SECOND["1080p"],
+        HAPPYWAN_DURATIONS,
+      ),
+    },
+  },
+  // APIMart `happywan-prime` public list (2026-12-09): 480P $0.068/s, 720P $0.14/s, 1080P $0.28/s.
+  "video-happywan-prime": {
+    id: "video-happywan-prime",
+    baseMicroUsd: listUsd(HAPPYWAN_PRIME_USD_PER_SECOND["1080p"]),
+    resolutionDurationMicroUsdMatrix: {
+      "480p": durationMicroUsdFromList(HAPPYWAN_PRIME_USD_PER_SECOND["480p"], HAPPYWAN_DURATIONS),
+      "720p": durationMicroUsdFromList(HAPPYWAN_PRIME_USD_PER_SECOND["720p"], HAPPYWAN_DURATIONS),
+      "1080p": durationMicroUsdFromList(HAPPYWAN_PRIME_USD_PER_SECOND["1080p"], HAPPYWAN_DURATIONS),
+    },
   },
   // APIMart grok-imagine-video-1.5 Gold list:
   // 480p $0.064/s, 720p $0.112/s, 1080p $0.20/s.

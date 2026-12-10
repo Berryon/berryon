@@ -550,6 +550,12 @@ export const canvas = {
       "2k": "2K",
     },
     quality: "质量",
+    background: "背景",
+    backgroundOption: {
+      auto: "自动",
+      transparent: "透明底",
+      opaque: "不透明",
+    },
     gifOutput: "输出",
     gifModeStill: "静态图",
     gifModeGif: "动图 GIF",

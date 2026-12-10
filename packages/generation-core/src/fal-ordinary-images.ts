@@ -13,6 +13,19 @@ type FalOrdinaryImageConfig = {
 };
 
 export const FAL_ORDINARY_IMAGE_MODEL_CONFIGS = {
+  "nano-banana-3": {
+    endpoint: "google/nano-banana-3",
+    editEndpoint: "google/nano-banana-3/edit",
+    sizeMode: "resolution-string",
+    supportsNumImages: true,
+    maxReferenceImages: 14,
+    defaults: {
+      output_format: "png",
+      thinking_level: "medium",
+      enable_web_search: false,
+      limit_generations: true,
+    },
+  },
   "nano-banana-2": {
     endpoint: "fal-ai/nano-banana-2",
     editEndpoint: "fal-ai/nano-banana-2/edit",

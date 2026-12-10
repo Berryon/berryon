@@ -150,16 +150,15 @@ describe("Agent chat message segments", () => {
       projectId: testProject.id,
       mediaType: "image",
       prompt,
-      aspectRatio: "1024:1024",
+      aspectRatio: "1:1",
       outputCount: 1,
     });
     expect(mockSubmitGenerationTask).toHaveBeenCalledWith(
       expect.objectContaining({
         request: expect.objectContaining({
-          model: "gpt-image-2.6-flare",
-          quality: "medium",
-          width: 1024,
-          height: 1024,
+          model: "nano-banana-3",
+          imageSize: "1K",
+          aspectRatio: "1:1",
         }),
         source: "agent",
       }),
@@ -181,7 +180,7 @@ describe("Agent chat message segments", () => {
         mediaType: "image",
         status: "queued",
         prompt,
-        aspectRatio: "1024:1024",
+        aspectRatio: "1:1",
       },
       {
         type: "action",
@@ -331,7 +330,9 @@ describe("Agent chat message segments", () => {
     const taskId = "77777777-7777-4777-8777-777777777777";
     const prompt = "Wide cinematic sunscreen campaign";
     mockSubmitGenerationTask.mockResolvedValueOnce({ id: taskId, status: "queued" });
-    mockMessagesStream.mockImplementationOnce(() => createMockStreamWithImageTool(prompt, "16:9"));
+    mockMessagesStream.mockImplementationOnce(() =>
+      createMockStreamWithImageTool(prompt, "16:9", "gpt-image-2.6-flare"),
+    );
 
     const res = await createTestApp().request("/chat", {
       method: "POST",
@@ -412,7 +413,7 @@ describe("Agent chat message segments", () => {
       mediaType: "image",
       status: "queued",
       prompt,
-      aspectRatio: "1024:1024",
+      aspectRatio: "1:1",
     });
     for (const segment of rows[0].content) {
       expect(() => agentMessageSegmentSchema.parse(segment)).not.toThrow();
@@ -530,7 +531,7 @@ describe("Agent chat message segments", () => {
       mediaType: "image",
       status: "queued",
       prompt,
-      aspectRatio: "1024:1024",
+      aspectRatio: "1:1",
     });
     for (const segment of rows[0].content) {
       expect(() => agentMessageSegmentSchema.parse(segment)).not.toThrow();

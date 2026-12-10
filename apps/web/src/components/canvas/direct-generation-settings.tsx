@@ -1,6 +1,7 @@
 import { CaretDownIcon, SlidersIcon } from "@phosphor-icons/react";
 import type {
   AspectRatio,
+  ImageBackground,
   ImageQuality,
   ImageSize,
   MidjourneyOptions,
@@ -44,6 +45,7 @@ export function DirectGenerationSettings({
   const directImageSize = useAgentStore((s) => s.directImageSize);
   const directImageCount = useAgentStore((s) => s.directImageCount);
   const directImageQuality = useAgentStore((s) => s.directImageQuality);
+  const directImageBackground = useAgentStore((s) => s.directImageBackground);
   const directImageWidth = useAgentStore((s) => s.directImageWidth);
   const directImageHeight = useAgentStore((s) => s.directImageHeight);
   const directMidjourneyOptions = useAgentStore((s) => s.directMidjourneyOptions);
@@ -61,6 +63,7 @@ export function DirectGenerationSettings({
   const setDirectImageSize = useAgentStore((s) => s.setDirectImageSize);
   const setDirectImageCount = useAgentStore((s) => s.setDirectImageCount);
   const setDirectImageQuality = useAgentStore((s) => s.setDirectImageQuality);
+  const setDirectImageBackground = useAgentStore((s) => s.setDirectImageBackground);
   const setDirectImageDimensions = useAgentStore((s) => s.setDirectImageDimensions);
   const setDirectMidjourneyOptions = useAgentStore((s) => s.setDirectMidjourneyOptions);
   const setDirectLongImageSkill = useAgentStore((s) => s.setDirectLongImageSkill);
@@ -161,6 +164,9 @@ export function DirectGenerationSettings({
             quality: directImageQuality,
             setQuality: (quality: ImageQuality | undefined) =>
               setDirectImageQuality(quality, projectId),
+            background: directImageBackground,
+            setBackground: (background: ImageBackground) =>
+              setDirectImageBackground(background, projectId),
             width: directImageWidth,
             height: directImageHeight,
             setDimensions: (width, height) => setDirectImageDimensions(width, height, projectId),

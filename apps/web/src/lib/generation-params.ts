@@ -1,5 +1,6 @@
 import type {
   AspectRatio,
+  ImageBackground,
   ImageQuality,
   ImageSize,
   KlingLongImageLength,
@@ -23,6 +24,8 @@ import {
   GIF_TOTAL_PIXELS_MIN,
   MAGI_2_MODEL_ID,
   magi2CanvasMode,
+  NANO_BANANA_3_MODEL_ID,
+  nanoBanana3MaxImagesForSize,
   resolveImageOutputCount,
   resolveVideoDuration,
   validateGifAnimationBudget,
@@ -30,6 +33,7 @@ import {
   validateGptImage2Dimensions,
 } from "@repo/shared";
 import {
+  DEFAULT_ASPECT_RATIO,
   DEFAULT_GPT2_HEIGHT,
   DEFAULT_GPT2_WIDTH,
   DEFAULT_MODEL,
@@ -66,6 +70,7 @@ export interface GenerationParams {
   videoDuration: number;
   videoResolution: VideoResolution | undefined;
   quality?: ImageQuality;
+  background?: ImageBackground;
   width?: number;
   height?: number;
   midjourneyOptions: MidjourneyOptions;
@@ -110,6 +115,7 @@ export interface ImageParamsWish {
   imageSize?: ImageSize;
   numberOfImages?: number;
   quality?: ImageQuality;
+  background?: ImageBackground;
   width?: number;
   height?: number;
   midjourneyOptions?: MidjourneyOptions;
@@ -260,6 +266,7 @@ export function clampImageParamsForModel(
   imageSize: ImageSize;
   numberOfImages: number;
   quality: ImageQuality | undefined;
+  background: ImageBackground | undefined;
   width: number | undefined;
   height: number | undefined;
   midjourneyOptions: MidjourneyOptions;
@@ -285,10 +292,15 @@ export function clampImageParamsForModel(
       : (model.supportedSizes[0] as ImageSize);
 
   const rawN = wish.numberOfImages ?? DEFAULT_NUMBER_OF_IMAGES;
-  const variableOutputCount = model.supportsN ? Math.max(1, Math.min(rawN, model.maxImages)) : 1;
+  const maxImagesForSize =
+    model.id === NANO_BANANA_3_MODEL_ID ? nanoBanana3MaxImagesForSize(imageSize) : model.maxImages;
+  const variableOutputCount = model.supportsN ? Math.max(1, Math.min(rawN, maxImagesForSize)) : 1;
   const numberOfImages = resolveImageOutputCount(model, variableOutputCount);
   const quality: ImageQuality | undefined = model.supportsQuality
     ? (wish.quality ?? "medium")
+    : undefined;
+  const background: ImageBackground | undefined = model.supportsBackground
+    ? (wish.background ?? "auto")
     : undefined;
 
   // GIF is text-to-image only, so reference/remix flows force the still path.
@@ -329,6 +341,7 @@ export function clampImageParamsForModel(
     imageSize,
     numberOfImages: animatedGif ? 1 : numberOfImages,
     quality,
+    background,
     width,
     height,
     midjourneyOptions,
@@ -432,7 +445,10 @@ export function getVideoRequestResolution(
 }
 
 export function createDefaultGenerationParams(): GenerationParams {
-  const imageDefaults = clampImageParamsForModel(DEFAULT_MODEL, {});
+  const { quality, background, width, height, ...requiredImageDefaults } = clampImageParamsForModel(
+    DEFAULT_MODEL,
+    { aspectRatio: DEFAULT_ASPECT_RATIO },
+  );
 
   return {
     currentModel: DEFAULT_MODEL,
@@ -442,7 +458,11 @@ export function createDefaultGenerationParams(): GenerationParams {
     videoInputMode: "first-frame",
     videoDuration: DEFAULT_VIDEO_DURATION,
     videoResolution: DEFAULT_VIDEO_RESOLUTION,
-    ...imageDefaults,
+    ...requiredImageDefaults,
+    ...(quality !== undefined ? { quality } : {}),
+    ...(background !== undefined ? { background } : {}),
+    ...(width !== undefined ? { width } : {}),
+    ...(height !== undefined ? { height } : {}),
   };
 }
 

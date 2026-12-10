@@ -74,7 +74,7 @@ test("deriveInitialParams: gpt-image-2 requested dimensions win over original di
   assert.equal(params.height, 864);
 });
 
-test("deriveInitialParams: uploaded image without modelId uses original dimensions", () => {
+test("deriveInitialParams: uploaded image without modelId derives nearest aspect ratio for default model", () => {
   const meta: ImageMeta = {
     source: "uploaded",
     mediaType: "image",
@@ -83,9 +83,9 @@ test("deriveInitialParams: uploaded image without modelId uses original dimensio
   };
   const params = deriveInitialParams(makeSingleImage("shape-1", meta));
   assert.equal(params.currentModel.id, DEFAULT_MODEL.id);
-  assert.equal(params.width, 1024);
-  assert.equal(params.height, 1536);
   assert.equal(params.aspectRatio, "2:3");
+  assert.equal(params.width, undefined);
+  assert.equal(params.height, undefined);
 });
 
 test("deriveInitialParams: nano-banana-2 without aspectRatio derives nearest ratio", () => {
@@ -263,7 +263,7 @@ test("clampImageParamsForModel: non-gpt-image-2 model returns undefined width/he
 // both supportsQuality and supportsCustomDimensions.
 // ---------------------------------------------------------------------------
 
-test("deriveInitialParams: placeholder without meta carries quality + W/H for the default model", () => {
+test("deriveInitialParams: placeholder without meta carries valid defaults for the default model", () => {
   const selection: SelectionState = {
     type: "single-placeholder",
     shapeId: "shape-1",
@@ -271,23 +271,23 @@ test("deriveInitialParams: placeholder without meta carries quality + W/H for th
   };
   const params = deriveInitialParams(selection);
   assert.equal(params.currentModel.id, DEFAULT_MODEL.id);
-  assert.equal(params.quality, "medium");
-  assert.equal(params.width, 1024);
-  assert.equal(params.height, 1024);
+  assert.equal(params.aspectRatio, "1:1");
+  assert.equal(params.imageSize, "1K");
+  assert.equal(params.background, "auto");
 });
 
-test("deriveInitialParams: single-image without meta carries quality + W/H for the default model", () => {
+test("deriveInitialParams: single-image without meta carries valid defaults for the default model", () => {
   const params = deriveInitialParams(makeSingleImage("shape-1"));
   assert.equal(params.currentModel.id, DEFAULT_MODEL.id);
-  assert.equal(params.quality, "medium");
-  assert.equal(params.width, 1024);
-  assert.equal(params.height, 1024);
+  assert.equal(params.aspectRatio, "1:1");
+  assert.equal(params.imageSize, "1K");
+  assert.equal(params.background, "auto");
 });
 
-test("deriveInitialParams: none selection carries quality + W/H for the default model", () => {
+test("deriveInitialParams: none selection carries valid defaults for the default model", () => {
   const params = deriveInitialParams({ type: "none" });
   assert.equal(params.currentModel.id, DEFAULT_MODEL.id);
-  assert.equal(params.quality, "medium");
-  assert.equal(params.width, 1024);
-  assert.equal(params.height, 1024);
+  assert.equal(params.aspectRatio, "1:1");
+  assert.equal(params.imageSize, "1K");
+  assert.equal(params.background, "auto");
 });

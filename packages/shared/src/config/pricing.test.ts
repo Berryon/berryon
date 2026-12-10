@@ -187,6 +187,34 @@ describe("supplier pricing transparency catalog", () => {
         resolution: "768p",
         duration: 5,
       }).microUsd,
+      "nano-banana-3-1k": quoteImageMicroUsd({ modelId: "nano-banana-3", imageSize: "1K" })
+        .microUsd,
+      "nano-banana-3-2k": quoteImageMicroUsd({ modelId: "nano-banana-3", imageSize: "2K" })
+        .microUsd,
+      "nano-banana-3-4k": quoteImageMicroUsd({ modelId: "nano-banana-3", imageSize: "4K" })
+        .microUsd,
+      "nano-banana-3-8k": quoteImageMicroUsd({ modelId: "nano-banana-3", imageSize: "8K" })
+        .microUsd,
+      "happywan-720p-5s": quoteVideoMicroUsd({
+        modelId: "happywan",
+        resolution: "720p",
+        duration: 5,
+      }).microUsd,
+      "happywan-1080p-5s": quoteVideoMicroUsd({
+        modelId: "happywan",
+        resolution: "1080p",
+        duration: 5,
+      }).microUsd,
+      "happywan-prime-720p-5s": quoteVideoMicroUsd({
+        modelId: "happywan-prime",
+        resolution: "720p",
+        duration: 5,
+      }).microUsd,
+      "happywan-prime-1080p-5s": quoteVideoMicroUsd({
+        modelId: "happywan-prime",
+        resolution: "1080p",
+        duration: 5,
+      }).microUsd,
     };
 
     for (const row of SUPPLIER_TRANSPARENCY_CATALOG) {

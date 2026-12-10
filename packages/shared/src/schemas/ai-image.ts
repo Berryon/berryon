@@ -22,6 +22,7 @@ import {
   MAGI_2_REFERENCE_VIDEO_TYPES,
   magi2ReferenceMediaByteLimit,
 } from "../lib/magi-2";
+import { nanoBanana3RequestIssue } from "../lib/nano-banana-3";
 import { aiModelSchema, videoModelSchema } from "./generation-model";
 import { mediaReferenceSchema } from "./media-reference";
 
@@ -76,9 +77,14 @@ export type AspectRatio = z.infer<typeof aspectRatioSchema>;
  * - 2K: 2048px - High quality content
  * - 4K: 4096px - Professional design, printing (higher cost)
  */
-export const imageSizeSchema = z.enum(["0.5K", "1K", "2K", "3K", "4K"]);
+export const imageSizeSchema = z.enum(["0.5K", "1K", "2K", "3K", "4K", "8K"]);
 
 export type ImageSize = z.infer<typeof imageSizeSchema>;
+
+/** Background transparency mode for models with supportsBackground (e.g. Nano Banana 3). */
+export const imageBackgroundSchema = z.enum(["auto", "transparent", "opaque"]);
+
+export type ImageBackground = z.infer<typeof imageBackgroundSchema>;
 
 /**
  * Image generation quality tier. Currently used only by gpt-image-1.5.
@@ -140,6 +146,8 @@ const generateImageObjectSchema = z.object({
   moodboardId: z.guid().optional(),
   /** Kling Image 4.0 Long Image mode. Required for that model and rejected for others. */
   longImage: klingLongImageOptionsSchema.optional(),
+  /** Background transparency mode (auto/transparent/opaque). Only for supportsBackground models. */
+  background: imageBackgroundSchema.optional(),
 });
 
 type GenerateImageObject = z.infer<typeof generateImageObjectSchema>;
@@ -204,6 +212,22 @@ function validateGenerateImageRequest(
   ctx: z.RefinementCtx,
 ) {
   validateGifImageRequest(value, ctx);
+  const model = IMAGE_MODEL_REGISTRY[value.model];
+  if (value.background !== undefined && !model.supportsBackground) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: `Model ${model.name} does not support background transparency mode`,
+      path: ["background"],
+    });
+  }
+  const nanoBanana3Issue = nanoBanana3RequestIssue(value);
+  if (nanoBanana3Issue) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: nanoBanana3Issue.message,
+      path: nanoBanana3Issue.path,
+    });
+  }
   const longImageIssue = klingLongImageRequestIssue(value);
   if (!longImageIssue) return;
   ctx.addIssue({
@@ -315,16 +339,16 @@ const generateVideoObjectSchema = z.object({
   prompt: z.string().min(1, "Prompt is required"),
   aspectRatio: videoAspectRatioSchema.default("16:9"),
   model: videoModelSchema.default("veo-3.1-fast-generate-preview"),
-  duration: z.coerce.number().int().min(1).max(30).default(5),
+  duration: z.coerce.number().int().min(1).max(45).default(5),
   // Reference images for image-to-video generation (uploaded URLs)
   referenceImages: z
     .array(mediaReferenceSchema)
-    .max(10, "Maximum 10 reference images allowed")
+    .max(50, "Maximum 50 reference images allowed")
     .optional(),
-  referenceVideos: z.array(mediaReferenceSchema).max(5).optional(),
-  referenceAudios: z.array(mediaReferenceSchema).max(5).optional(),
-  referenceVideoSeconds: z.array(z.number()).max(5).optional(),
-  referenceAudioSeconds: z.array(z.number()).max(5).optional(),
+  referenceVideos: z.array(mediaReferenceSchema).max(10).optional(),
+  referenceAudios: z.array(mediaReferenceSchema).max(10).optional(),
+  referenceVideoSeconds: z.array(z.number()).max(10).optional(),
+  referenceAudioSeconds: z.array(z.number()).max(10).optional(),
   videoInputMode: videoInputModeSchema.optional(),
   generateAudio: z.boolean().optional(),
   startImage: mediaReferenceSchema.optional(),
@@ -399,16 +423,16 @@ export type MarketingPrivateAvatarVideoGenerate = z.infer<
 
 export const marketingVideoGenerateSchema = z
   .object({
-    prompt: z.string().trim().min(1).max(15_000),
+    prompt: z.string().trim().min(1).max(20_000),
     model: videoModelSchema,
-    duration: z.coerce.number().int().min(1).max(30),
+    duration: z.coerce.number().int().min(1).max(45),
     resolution: videoResolutionSchema.optional(),
     aspectRatio: videoAspectRatioSchema,
-    referenceImages: z.array(mediaReferenceSchema).max(10).optional(),
-    referenceVideos: z.array(mediaReferenceSchema).max(5).optional(),
-    referenceAudios: z.array(mediaReferenceSchema).max(5).optional(),
-    referenceVideoSeconds: z.array(z.number()).max(5).optional(),
-    referenceAudioSeconds: z.array(z.number()).max(5).optional(),
+    referenceImages: z.array(mediaReferenceSchema).max(50).optional(),
+    referenceVideos: z.array(mediaReferenceSchema).max(10).optional(),
+    referenceAudios: z.array(mediaReferenceSchema).max(10).optional(),
+    referenceVideoSeconds: z.array(z.number()).max(10).optional(),
+    referenceAudioSeconds: z.array(z.number()).max(10).optional(),
     startImage: mediaReferenceSchema.optional(),
     endImage: mediaReferenceSchema.optional(),
     videoInputMode: videoInputModeSchema.optional(),

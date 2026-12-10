@@ -106,6 +106,7 @@ export function FloatingActionBar({
     videoDuration,
     videoResolution,
     quality,
+    background,
     width,
     height,
     midjourneyOptions,
@@ -143,6 +144,7 @@ export function FloatingActionBar({
         imageSize: prev.imageSize,
         numberOfImages: prev.numberOfImages,
         quality: prev.quality,
+        background: prev.background,
         width: prev.width,
         height: prev.height,
         midjourneyOptions: prev.midjourneyOptions,
@@ -165,6 +167,7 @@ export function FloatingActionBar({
         imageSize: prev.imageSize,
         numberOfImages: prev.numberOfImages,
         quality: prev.quality,
+        background: prev.background,
         width: prev.width,
         height: prev.height,
         midjourneyOptions: prev.midjourneyOptions,
@@ -187,6 +190,7 @@ export function FloatingActionBar({
         imageSize: prev.imageSize,
         numberOfImages: prev.numberOfImages,
         quality: prev.quality,
+        background: prev.background,
         width: prev.width,
         height: prev.height,
         midjourneyOptions: prev.midjourneyOptions,
@@ -229,7 +233,29 @@ export function FloatingActionBar({
     setParams((prev) => ({ ...prev, aspectRatio: ratio }));
   }, []);
   const setImageSize = useCallback((size: ImageSize) => {
-    setParams((prev) => ({ ...prev, imageSize: size }));
+    setParams((prev) => {
+      const clamped = clampImageParams(prev.currentModel, {
+        aspectRatio: prev.aspectRatio,
+        imageSize: size,
+        numberOfImages: prev.numberOfImages,
+        quality: prev.quality,
+        background: prev.background,
+        width: prev.width,
+        height: prev.height,
+        midjourneyOptions: prev.midjourneyOptions,
+        animatedGif: prev.animatedGif,
+        gifFrameCount: prev.gifFrameCount,
+        gifFrameDurationMs: prev.gifFrameDurationMs,
+        hasReferenceImages: hasReferenceImagesRef.current,
+        longImageSkill: prev.longImageSkill,
+        longImageLength: prev.longImageLength,
+        webpageSingleRole: prev.webpageSingleRole,
+      });
+      return { ...prev, imageSize: clamped.imageSize, numberOfImages: clamped.numberOfImages };
+    });
+  }, []);
+  const setBackground = useCallback((nextBackground: GenerationParams["background"]) => {
+    setParams((prev) => ({ ...prev, background: nextBackground }));
   }, []);
   const setLongImageSkill = useCallback((skill: GenerationParams["longImageSkill"]) => {
     setParams((prev) => ({ ...prev, longImageSkill: skill }));
@@ -613,6 +639,8 @@ export function FloatingActionBar({
         setNumberOfImages={setNumberOfImages}
         quality={quality}
         setQuality={setQuality}
+        background={background}
+        setBackground={setBackground}
         width={width}
         height={height}
         setDimensions={setDimensions}

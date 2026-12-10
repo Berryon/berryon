@@ -23,6 +23,7 @@ export const IMAGE_GENERATION_MARKETING_TOOL_SLUGS = [
   "gpt-image-2-5",
   "model-generator",
   "sketch-to-image",
+  "nano-banana-3",
   "nano-banana-2",
   "clumsy-scribble-generator",
   "ai-background-changer",

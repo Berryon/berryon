@@ -1,5 +1,6 @@
 import type { GenerationExecutionSpec } from "@repo/generation-core";
 import {
+  assertHappyWanGeneration,
   assertMagi2Generation,
   type BalanceLedgerType,
   BERRYON_ACCOUNT_LIMITS,
@@ -8,8 +9,11 @@ import {
   type GenerateVideoTaskRequest,
   getImageModelConfig,
   getVideoModelConfig,
+  HappyWanRequestError,
+  isHappyWanModel,
   MAGI_2_MODEL_ID,
   Magi2RequestError,
+  NANO_BANANA_3_MODEL_ID,
 } from "@repo/shared";
 import { and, count, eq, gt, inArray, isNull } from "drizzle-orm";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
@@ -156,7 +160,7 @@ export function assertMidjourneyPromptLength(request: GenerateImageParams): void
 }
 
 export function assertImageGenerationParameters(
-  request: Pick<GenerateImage, "model" | "referenceImages" | "numberOfImages">,
+  request: Pick<GenerateImage, "model" | "referenceImages" | "numberOfImages" | "imageSize">,
   executionSpec?: GenerationExecutionSpec | null,
 ): void {
   const model = getImageModelConfig(request.model);
@@ -175,7 +179,12 @@ export function assertImageGenerationParameters(
       { model: request.model, field: "referenceImages", count, limit },
     );
   }
-  const imageLimit = model.supportsN ? model.maxImages : 1;
+  const imageLimit =
+    request.model === NANO_BANANA_3_MODEL_ID && request.imageSize === "8K"
+      ? 1
+      : model.supportsN
+        ? model.maxImages
+        : 1;
   if (
     [request.numberOfImages ?? 1, compiledInput?.n ?? 1].some(
       (count) =>
@@ -244,6 +253,13 @@ export function assertVideoGenerationParameters(
       if (!(error instanceof Magi2RequestError)) throw error;
       reject(error.field, error.message);
     }
+  } else if (isHappyWanModel(request.model)) {
+    try {
+      assertHappyWanGeneration(request);
+    } catch (error) {
+      if (!(error instanceof HappyWanRequestError)) throw error;
+      reject(error.field, error.message);
+    }
   } else if (
     request.referenceVideos?.length ||
     request.referenceAudios?.length ||
@@ -303,7 +319,9 @@ export function assertVideoGenerationParameters(
   ) {
     reject("videoInputMode", "This model currently supports text-to-video only");
   }
-  const usesStartEndFrames = request.videoInputMode === "start-end" || Boolean(request.endImage);
+  const usesStartEndFrames =
+    request.videoInputMode === "start-end" ||
+    (Boolean(request.endImage) && !isHappyWanModel(request.model));
   if (usesStartEndFrames && !model.supportsStartEndFrames) {
     reject("videoInputMode", `Model ${model.name} does not support start/end frame generation`);
   }

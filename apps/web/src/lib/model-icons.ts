@@ -54,6 +54,7 @@ function MagiMark({ className, size = 24 }: { className?: string; size?: number 
 
 // Model-specific overrides (when a model's icon differs from its provider)
 const MODEL_ICONS: Record<string, IconSet> = {
+  "nano-banana-3": { Mono: NanoBanana, Color: NanoBanana.Color },
   "nano-banana-2.1": { Mono: NanoBanana, Color: NanoBanana.Color },
   "nano-banana-2": { Mono: NanoBanana, Color: NanoBanana.Color },
   "nano-banana-pro": { Mono: NanoBanana, Color: NanoBanana.Color },
@@ -77,6 +78,8 @@ const MODEL_ICONS: Record<string, IconSet> = {
   "veo-3.1-fast-generate-preview": { Mono: Google, Color: Google.Color },
   "veo-3.1-generate-preview": { Mono: Google, Color: Google.Color },
   "happy-horse": { Mono: Alibaba, Color: Alibaba.Color },
+  happywan: { Mono: Alibaba, Color: Alibaba.Color },
+  "happywan-prime": { Mono: Alibaba, Color: Alibaba.Color },
   "minimax-h3": { Mono: Minimax, Color: Minimax.Color },
   "grok-imagine-video-1.5": { Mono: Grok, Color: Grok },
   "magi-2": { Mono: MagiMark, Color: MagiMark },

@@ -44,6 +44,8 @@ export interface ImageModelConfig {
   preservesReferenceDimensions?: boolean;
   /** Provider supports animated GIF output (text-to-image only). */
   supportsGif?: boolean;
+  /** Provider supports native background transparency mode (auto / transparent / opaque). */
+  supportsBackground?: boolean;
   /**
    * Kling Image 4.0 Long Image. One tall ecommerce or webpage image.
    * The UI must not offer aspect ratio, batch count, watermark, or 4K.
@@ -79,6 +81,33 @@ export interface VideoModelConfig {
 }
 
 export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
+  "nano-banana-3": {
+    id: "nano-banana-3",
+    name: "Nano Banana 3",
+    provider: "apimart",
+    maxImages: 4,
+    supportsN: true,
+    maxReferenceImages: 14,
+    supportsBackground: true,
+    supportedSizes: ["1K", "2K", "4K", "8K"],
+    supportedAspectRatios: [
+      "auto",
+      "1:1",
+      "3:2",
+      "2:3",
+      "3:4",
+      "4:3",
+      "4:5",
+      "5:4",
+      "9:16",
+      "16:9",
+      "21:9",
+      "1:4",
+      "4:1",
+      "1:8",
+      "8:1",
+    ],
+  },
   "gpt-image-2": {
     id: "gpt-image-2",
     name: "GPT-Image-2",
@@ -577,6 +606,46 @@ export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {
     minReferenceClipSeconds: 2,
     maxReferenceClipSeconds: 30,
     promptMaxLength: 15_000,
+  },
+  // APIMart `happywan`: Alibaba HappyWan Standard (480p/720p/1080p, 2-45s, audio, frames & omni-references).
+  happywan: {
+    id: "happywan",
+    name: "HappyWan",
+    provider: "apimart",
+    supportedDurations: Array.from({ length: 44 }, (_, index) => index + 2),
+    defaultDuration: 5,
+    supportedAspectRatios: ["auto", "16:9", "9:16", "1:1", "4:3", "3:4", "21:9"],
+    supportedResolutions: ["480p", "720p", "1080p"],
+    supportsStartEndFrames: true,
+    supportsAudio: true,
+    maxReferenceImages: 50,
+    publicMaxReferenceImages: 10,
+    maxReferenceVideos: 10,
+    maxReferenceAudios: 10,
+    maxReferenceTotalSeconds: 45,
+    minReferenceClipSeconds: 2,
+    maxReferenceClipSeconds: 45,
+    promptMaxLength: 20_000,
+  },
+  // APIMart `happywan-prime`: Faster HappyWan tier with the same capabilities and parameters.
+  "happywan-prime": {
+    id: "happywan-prime",
+    name: "HappyWan Prime",
+    provider: "apimart",
+    supportedDurations: Array.from({ length: 44 }, (_, index) => index + 2),
+    defaultDuration: 5,
+    supportedAspectRatios: ["auto", "16:9", "9:16", "1:1", "4:3", "3:4", "21:9"],
+    supportedResolutions: ["480p", "720p", "1080p"],
+    supportsStartEndFrames: true,
+    supportsAudio: true,
+    maxReferenceImages: 50,
+    publicMaxReferenceImages: 10,
+    maxReferenceVideos: 10,
+    maxReferenceAudios: 10,
+    maxReferenceTotalSeconds: 45,
+    minReferenceClipSeconds: 2,
+    maxReferenceClipSeconds: 45,
+    promptMaxLength: 20_000,
   },
 };
 

@@ -15,16 +15,24 @@ export interface ApimartModelConfig {
   supportsQuality?: boolean;
   /** Text-to-image GIF output through `output_format: "gif"`. */
   supportsGif?: boolean;
+  /** Native RGBA background transparency mode (`auto` | `transparent` | `opaque`). */
+  supportsBackground?: boolean;
   omitResolution?: boolean;
   lowerCaseResolution?: boolean;
   useCustomDimensions?: boolean;
   sendAutoSize?: boolean;
 }
 
+const APIMART_NANO_BANANA_3_MODEL = "gemini-nano-banana-3";
 const APIMART_NANO_BANANA_2_MODEL = "gemini-3.1-flash-image-preview";
 const APIMART_NANO_BANANA_PRO_MODEL = "gemini-3-pro-image-preview";
 
 export const APIMART_IMAGE_MODEL_CONFIGS: Record<string, ApimartModelConfig> = {
+  "nano-banana-3": {
+    model: APIMART_NANO_BANANA_3_MODEL,
+    supportsBackground: true,
+    sendAutoSize: true,
+  },
   "nano-banana-2": { model: APIMART_NANO_BANANA_2_MODEL },
   "nano-banana-pro": { model: APIMART_NANO_BANANA_PRO_MODEL },
   "seedream-5-lite": { model: "doubao-seedream-5-0-lite" },

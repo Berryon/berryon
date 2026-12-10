@@ -1,6 +1,8 @@
 import type {
   EditVideo,
+  ImageBackground,
   ImageQuality,
+  ImageSize,
   KlingLongImageOptions,
   LayerMetadata,
   MidjourneyOptions,
@@ -12,13 +14,14 @@ export interface GenerateImageParams {
   negativePrompt?: string;
   model?: string;
   aspectRatio?: string;
-  imageSize?: "0.5K" | "1K" | "2K" | "3K" | "4K";
+  imageSize?: ImageSize;
   numberOfImages?: number;
   referenceImages?: string[];
   quality?: ImageQuality;
   width?: number;
   height?: number;
   outputFormat?: "png" | "gif";
+  background?: ImageBackground;
   frameCount?: number;
   frameDurationMs?: number;
   midjourneyOptions?: MidjourneyOptions;

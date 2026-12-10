@@ -3,6 +3,7 @@ import {
   getImageModelConfig,
   type KlingLongImageOptions,
   klingLongImageRequestIssue,
+  NANO_BANANA_3_MODEL_ID,
 } from "@repo/shared";
 import type { GenerateImageTaskRequest } from "../../lib/generation-task-pricing";
 
@@ -12,8 +13,16 @@ export function finalizeMarketingImageRequest(
   const modelConfig = getImageModelConfig(request.model as AIModel);
   const referenceCount = request.referenceImages?.length ?? 0;
   if (!modelConfig.longImage) {
-    if (referenceCount > 1) {
-      return { ok: false, message: "This marketing tool accepts one reference image" };
+    const maxRefs =
+      request.model === NANO_BANANA_3_MODEL_ID ? (modelConfig.maxReferenceImages ?? 14) : 1;
+    if (referenceCount > maxRefs) {
+      return {
+        ok: false,
+        message:
+          maxRefs === 1
+            ? "This marketing tool accepts one reference image"
+            : `This marketing tool accepts at most ${maxRefs} reference images`,
+      };
     }
     if (request.longImage) {
       return {

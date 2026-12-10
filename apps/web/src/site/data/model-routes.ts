@@ -6,6 +6,7 @@ export const modelPageRoutes: Record<string, string> = {
   "gpt-image-2.5-sunburst": "/gpt-image-2-5",
   "gpt-image-2": "/gpt-image-2",
   "gpt-image-1.5": "/gpt-image-1-5",
+  "nano-banana-3": "/nano-banana-3",
   "nano-banana-2.1": "/nano-banana-2-1",
   "nano-banana-2": "/nano-banana-2",
   "nano-banana-pro": "/nano-banana-pro",
@@ -33,6 +34,8 @@ export const modelPageRoutes: Record<string, string> = {
   "minimax-h3": "/minimax-h3",
   "grok-imagine-video-1.5": "/grok-imagine-video",
   "magi-2": "/magi-2",
+  happywan: "/happywan",
+  "happywan-prime": "/happywan",
 };
 
 export const modelFamilyNames: Record<string, string> = {
@@ -42,6 +45,7 @@ export const modelFamilyNames: Record<string, string> = {
   "/veo-3-1": "Veo 3.1",
   "/seedance-2-0": "Seedance 2.0",
   "/grok-imagine-video": "Grok Imagine Video",
+  "/happywan": "HappyWan",
 };
 
 export const newModelPageSlugs = [

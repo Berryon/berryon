@@ -1,6 +1,8 @@
 import {
   APIMART_REQUEST_TIMEOUT_MS,
   APIMART_VIDEO_GENERATION_TIMEOUT_MS,
+  HAPPYWAN_DELIVERY_MS,
+  isHappyWanModel,
   MAGI_2_DELIVERY_MS,
   MAGI_2_MODEL_ID,
   mediaReferenceSchema,
@@ -127,7 +129,12 @@ export class ApimartVideoGenerationAdapter {
   }
   async generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
     const startTime = Date.now();
-    const budgetMs = params.model === MAGI_2_MODEL_ID ? MAGI_2_DELIVERY_MS : this.timeoutMs;
+    const budgetMs =
+      params.model === MAGI_2_MODEL_ID
+        ? MAGI_2_DELIVERY_MS
+        : isHappyWanModel(params.model)
+          ? HAPPYWAN_DELIVERY_MS
+          : this.timeoutMs;
     const deadlineMs = startTime + budgetMs;
     const media = await this.resolveGenerationMedia(params, deadlineMs);
     const requestBody = buildApimartVideoGenerationBody(params, media);

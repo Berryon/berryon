@@ -563,6 +563,12 @@ export const canvas = {
       "2k": "2K",
     },
     quality: "Quality",
+    background: "Background",
+    backgroundOption: {
+      auto: "Auto",
+      transparent: "Transparent",
+      opaque: "Opaque",
+    },
     gifOutput: "Output",
     gifModeStill: "Still image",
     gifModeGif: "Animated GIF",

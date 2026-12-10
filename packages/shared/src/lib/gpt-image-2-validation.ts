@@ -38,12 +38,15 @@ const TARGET_PIXELS_BY_SIZE: Record<ImageSize, number> = {
   "2K": 2048 ** 2,
   "3K": 3072 ** 2,
   "4K": 4096 ** 2,
+  "8K": 8192 ** 2,
 };
 
 // Stay below both the requested billing bucket and the provider resolution tier.
 function getPixelBand(imageSize: ImageSize): { min: number; max: number } {
   if (imageSize === "2K") return { min: 2_100_001, max: 2048 ** 2 };
-  if (imageSize === "3K" || imageSize === "4K") return { min: 5_300_001, max: 8_294_400 };
+  if (imageSize === "3K" || imageSize === "4K" || imageSize === "8K") {
+    return { min: 5_300_001, max: 8_294_400 };
+  }
   return { min: 655_360, max: 1024 ** 2 };
 }
 

@@ -1,6 +1,7 @@
 import type { AIProvider, VideoModel } from "@repo/shared";
 
 const APIMART_IMAGE_MODELS = [
+  "nano-banana-3",
   "nano-banana-2",
   "nano-banana-pro",
   "seedream-5-lite",
@@ -36,6 +37,8 @@ const APIMART_VIDEO_MODELS = [
   "minimax-h3",
   "grok-imagine-video-1.5",
   "magi-2",
+  "happywan",
+  "happywan-prime",
 ] as const satisfies readonly VideoModel[];
 
 const APIMART_VIDEO_EDIT_MODELS = ["happy-horse"] as const satisfies readonly VideoModel[];

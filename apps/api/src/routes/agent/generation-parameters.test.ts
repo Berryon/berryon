@@ -45,3 +45,48 @@ it("preserves implicit provider defaults and rejects an explicitly incompatible 
     /at most 1/,
   );
 });
+
+describe("agent image parameters for Nano Banana 3", () => {
+  it("accepts 8K single-image requests, transparent backgrounds, and 1..4 batches below 8K", () => {
+    expect(
+      resolveAgentImageParameters("nano-banana-3", {
+        imageSize: "8K",
+        aspectRatio: "4:1",
+        background: "transparent",
+        numberOfImages: 1,
+      }),
+    ).toEqual({
+      aspectRatio: "4:1",
+      numberOfImages: 1,
+      imageSize: "8K",
+      background: "transparent",
+    });
+
+    expect(
+      resolveAgentImageParameters("nano-banana-3", {
+        imageSize: "2K",
+        aspectRatio: "16:9",
+        numberOfImages: 4,
+      }),
+    ).toEqual({
+      aspectRatio: "16:9",
+      numberOfImages: 4,
+      imageSize: "2K",
+    });
+  });
+
+  it("rejects 8K multi-image batches and rejects background on unsupported models", () => {
+    expect(() =>
+      resolveAgentImageParameters("nano-banana-3", {
+        imageSize: "8K",
+        numberOfImages: 2,
+      }),
+    ).toThrow(/8K|one image/i);
+
+    expect(() =>
+      resolveAgentImageParameters("nano-banana-2", {
+        background: "transparent",
+      }),
+    ).toThrow(/background/i);
+  });
+});

@@ -1,5 +1,6 @@
 export const modelDescriptions = {
   image: {
+    nano_banana_3: "1K–8K precision edits, 14 aspect ratios, and native transparent PNGs",
     gpt_image_25_flare: "Fast sketch rendering and reference-led image creation",
     gpt_image_25_sunburst: "Precise image editing and detailed refinements",
     gpt_image_26_flare: "Newest GPT Image generation with reference edits",
@@ -36,5 +37,7 @@ export const modelDescriptions = {
     minimax_h3: "4–15s clips with audio, at 768P or 2K",
     grok_imagine_video_1_5: "1–15s clips with audio, up to 1080p",
     magi_2: "1080p clips with sound, 4–30 seconds",
+    happywan: "2–45s video with native audio, frames, and multimodal references",
+    happywan_prime: "Faster 2–45s HappyWan tier with native audio and multimodal references",
   },
 } as const;
