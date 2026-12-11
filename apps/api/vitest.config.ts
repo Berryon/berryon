@@ -70,6 +70,7 @@ unitTests.push(
   "src/middleware/cors.test.ts",
   "src/middleware/turnstile.test.ts",
   "src/routes/admin-agent-conversation-sanitizer.test.ts",
+  "src/routes/admin-agent-conversation-sanitizer.property.test.ts",
   "src/routes/agent/context-budget.test.ts",
   "src/routes/agent/deliverables/plan.test.ts",
   "src/routes/agent/emit-action.test.ts",

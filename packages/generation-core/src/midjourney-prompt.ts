@@ -131,12 +131,16 @@ function stripDiscordCommandPrefix(value: string): string {
 }
 
 function normalizeMalformedDoubleColons(value: string): string {
-  return value
-    .replace(/:{3,}/g, "::")
-    .replace(/(^|\n)\s*--::(?:-?\d+(?:\.\d+)?)?(?=\s|$|[,.;:!?])/g, "$1")
-    .replace(/(\S)\s*--::(-?\d+(?:\.\d+)?)?/g, (_match, prev: string, weight?: string) =>
-      weight ? `${prev}::${weight}` : `${prev}::`,
-    );
+  return (
+    value
+      .replace(/:{3,}/g, "::")
+      .replace(/(^|\n)\s*--::(?:-?\d+(?:\.\d+)?)?(?=\s|$|[,.;:!?])/g, "$1")
+      .replace(/(\S)\s*--::(-?\d+(?:\.\d+)?)?/g, (_match, prev: string, weight?: string) =>
+        weight ? `${prev}::${weight}` : `${prev}::`,
+      )
+      // Joining `--::` onto a word that ends in a colon (`prompt: --::`) can form `:::` again.
+      .replace(/:{3,}/g, "::")
+  );
 }
 
 function normalizeSmartDashFlags(value: string): string {
@@ -210,6 +214,11 @@ function isStrongProfileCode(cleaned: string): boolean {
   return (
     PROFILE_CODE_WEIGHTED_PATTERN.test(cleaned) || PROFILE_CODE_WITH_DIGIT_PATTERN.test(cleaned)
   );
+}
+
+function isProfileCodeShape(token: string): boolean {
+  const cleaned = stripTrailingPunctuation(token);
+  return isStrongProfileCode(cleaned) || PROFILE_CODE_ALPHA_END_PATTERN.test(cleaned);
 }
 
 function isProfileCodeToken(token: string, nextToken: string | undefined): boolean {
@@ -454,6 +463,22 @@ function parseLine(line: string, state: ParsedMidjourneyState, version: Midjourn
       case "p":
       case "profile": {
         let cursor = index + 1;
+        // A run of code-shaped tokens that reaches the next flag or the end of the line is all
+        // codes, as Midjourney reads it. This keeps emitted `--p abc123 random portrait` stable
+        // when the output is normalized again.
+        let runEnd = cursor;
+        while (
+          runEnd < tokens.length &&
+          !tokens[runEnd]!.startsWith("--") &&
+          isProfileCodeShape(tokens[runEnd]!)
+        ) {
+          runEnd += 1;
+        }
+        if (runEnd > cursor && (runEnd === tokens.length || tokens[runEnd]!.startsWith("--"))) {
+          for (; cursor < runEnd; cursor += 1) {
+            pushUnique(state.profileCodes, stripTrailingPunctuation(tokens[cursor]!));
+          }
+        }
         while (
           cursor < tokens.length &&
           !tokens[cursor]!.startsWith("--") &&
@@ -510,8 +535,9 @@ function parseParts(parts: string[], version: MidjourneyVersion) {
       normalizeMalformedDoubleColons(stripDiscordCommandPrefix(normalizeControlChars(rawPart))),
     );
     const cleanedLines = precleaned.split("\n").map((line) => parseLine(line, state, version));
-    const joined = cleanedLines
-      .join("\n")
+    // Flags parsed out of the line can leave a Discord prefix at the start of the prose
+    // (`--s 100 /imagine cat`); strip it here too so the output is stable.
+    const joined = stripDiscordCommandPrefix(cleanedLines.join("\n"))
       .replace(/\n{3,}/g, "\n\n")
       .trim();
     if (joined) proseParts.push(joined);
@@ -568,7 +594,8 @@ function sanitizeNegativePrompt(value: string | undefined): string | undefined {
     .replace(/\n+/g, ", ")
     .replace(/(?:^|,\s*)--no\b\s*/gi, "")
     .replace(/(?:^|\s)--+\S*/g, "")
-    .replace(/\s*,\s*,+/g, ", ")
+    // Collapse a whole run of empty segments at once, so a second pass has nothing left to do.
+    .replace(/\s*,(?:\s*,)+/g, ", ")
     .replace(/^[\s,]+|[\s,]+$/g, "")
     .replace(/\s+/g, " ")
     .trim();

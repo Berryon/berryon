@@ -72,6 +72,26 @@ export function usdToMicroUsd(usd: number): number {
   return Math.round(usd * MICRO_USD_PER_USD);
 }
 
+/**
+ * Splits a task reservation into the final charge and the refund when the
+ * actual price is known only after completion. The charge is rounded to whole
+ * micro-USD and clamped to [0, reserved], so charge + refund = reserved.
+ * Throws on a non-finite actual price instead of writing NaN to the ledger.
+ */
+export function splitReservationMicroUsd(
+  reservedMicroUsd: number,
+  actualMicroUsd: number,
+): { chargedMicroUsd: number; refundedMicroUsd: number } {
+  if (!Number.isSafeInteger(reservedMicroUsd) || reservedMicroUsd < 0) {
+    throw new Error("reservedMicroUsd must be a non-negative integer number of micro-USD");
+  }
+  if (!Number.isFinite(actualMicroUsd)) {
+    throw new Error("actualMicroUsd must be a finite number of micro-USD");
+  }
+  const chargedMicroUsd = Math.max(0, Math.min(reservedMicroUsd, Math.round(actualMicroUsd)));
+  return { chargedMicroUsd, refundedMicroUsd: reservedMicroUsd - chargedMicroUsd };
+}
+
 /** True when a USD amount is a whole number of cents. */
 export function isWholeCentsUsd(usd: number): boolean {
   return Number.isFinite(usd) && Math.abs(Math.round(usd * 100) - usd * 100) < 1e-6;

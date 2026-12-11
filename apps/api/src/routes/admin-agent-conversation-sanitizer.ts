@@ -52,7 +52,8 @@ function normalizeQueryKey(key: string): string {
 }
 
 function sanitizeSensitiveQueryValues(value: string): string {
-  const queryPair = /[?&]([^=?&#\s"'<>`]+)=/g;
+  // Fragments carry parameters too (OAuth implicit flow: #access_token=...).
+  const queryPair = /[?&#]([^=?&#\s"'<>`]+)=/g;
   let sanitized = "";
   let cursor = 0;
   let nextFragment = value.indexOf("#");

@@ -10,7 +10,7 @@
  * transition only fires from `reserved`, so retries are idempotent.
  */
 
-import type { BalanceLedgerType } from "@repo/shared";
+import { type BalanceLedgerType, splitReservationMicroUsd } from "@repo/shared";
 import { and, count, desc, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { balanceLedger, generationTasks, user } from "../db/schema";
@@ -272,11 +272,10 @@ export function settleTaskReservation(
     const task = await lockReservedTask(executor, params.taskId);
     if (task.reservationStatus !== "reserved") return null;
 
-    const chargedMicroUsd = Math.max(
-      0,
-      Math.min(task.reservedMicroUsd, Math.round(params.actualMicroUsd)),
+    const { chargedMicroUsd, refundedMicroUsd } = splitReservationMicroUsd(
+      task.reservedMicroUsd,
+      params.actualMicroUsd,
     );
-    const refundedMicroUsd = task.reservedMicroUsd - chargedMicroUsd;
 
     await executor
       .update(generationTasks)
