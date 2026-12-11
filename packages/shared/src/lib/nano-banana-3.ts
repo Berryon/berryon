@@ -127,6 +127,22 @@ export function clampNanoBanana3InpaintDimensions(
     outH = Math.max(1, Math.round(height));
   }
 
+  if (isValidNanoBanana3MaskAspectRatio(width, height)) {
+    if (outW > outH * NANO_BANANA_3_MAX_ASPECT_RATIO) {
+      outW = outH * NANO_BANANA_3_MAX_ASPECT_RATIO;
+      if (outW * outH < NANO_BANANA_3_INPAINT_MIN_PIXELS) {
+        outH += 1;
+        outW = outH * NANO_BANANA_3_MAX_ASPECT_RATIO;
+      }
+    } else if (outH > outW * NANO_BANANA_3_MAX_ASPECT_RATIO) {
+      outH = outW * NANO_BANANA_3_MAX_ASPECT_RATIO;
+      if (outW * outH < NANO_BANANA_3_INPAINT_MIN_PIXELS) {
+        outW += 1;
+        outH = outW * NANO_BANANA_3_MAX_ASPECT_RATIO;
+      }
+    }
+  }
+
   return { width: outW, height: outH };
 }
 

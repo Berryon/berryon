@@ -183,12 +183,15 @@ export async function runStudioImageSubmission(
 
 /** Synchronous mutex controller shared across inpaint and image submissions (prevents double-Enter races). */
 export function createStudioSubmissionMutex(
-  editor: Editor,
+  editorOrGetter: Editor | (() => Editor),
   getUserId: () => string | undefined,
-  deps: StudioSubmissionDeps = defaultDeps,
+  depsOrGetter: StudioSubmissionDeps | (() => StudioSubmissionDeps) = defaultDeps,
   onSubmittingChange?: (submitting: boolean) => void,
 ) {
   let inFlight = false;
+  const resolveEditor = () =>
+    typeof editorOrGetter === "function" ? editorOrGetter() : editorOrGetter;
+  const resolveDeps = () => (typeof depsOrGetter === "function" ? depsOrGetter() : depsOrGetter);
 
   const submitStudioInpaint = async (input: SubmitStudioInpaintInput): Promise<boolean> => {
     const userId = getUserId();
@@ -196,7 +199,7 @@ export function createStudioSubmissionMutex(
     inFlight = true;
     onSubmittingChange?.(true);
     try {
-      return await runStudioInpaintSubmission(editor, userId, input, deps);
+      return await runStudioInpaintSubmission(resolveEditor(), userId, input, resolveDeps());
     } finally {
       inFlight = false;
       onSubmittingChange?.(false);
@@ -209,7 +212,7 @@ export function createStudioSubmissionMutex(
     inFlight = true;
     onSubmittingChange?.(true);
     try {
-      return await runStudioImageSubmission(editor, userId, input, deps);
+      return await runStudioImageSubmission(resolveEditor(), userId, input, resolveDeps());
     } finally {
       inFlight = false;
       onSubmittingChange?.(false);
@@ -222,38 +225,26 @@ export function createStudioSubmissionMutex(
 export function useStudioTaskSubmission(editor: Editor, deps: StudioSubmissionDeps = defaultDeps) {
   const { data: session } = useSession();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const inFlightRef = useRef(false);
+  const latestRef = useRef({ editor, userId: session?.user.id, deps });
+  latestRef.current = { editor, userId: session?.user.id, deps };
+
+  const mutexRef = useRef<ReturnType<typeof createStudioSubmissionMutex> | null>(null);
+  if (!mutexRef.current) {
+    mutexRef.current = createStudioSubmissionMutex(
+      () => latestRef.current.editor,
+      () => latestRef.current.userId,
+      () => latestRef.current.deps,
+      setIsSubmitting,
+    );
+  }
 
   const submitStudioInpaint = useCallback(
-    async (input: SubmitStudioInpaintInput): Promise<boolean> => {
-      const userId = session?.user.id;
-      if (!userId || inFlightRef.current) return false;
-      inFlightRef.current = true;
-      setIsSubmitting(true);
-      try {
-        return await runStudioInpaintSubmission(editor, userId, input, deps);
-      } finally {
-        inFlightRef.current = false;
-        setIsSubmitting(false);
-      }
-    },
-    [deps, editor, session?.user.id],
+    (input: SubmitStudioInpaintInput) => mutexRef.current!.submitStudioInpaint(input),
+    [],
   );
-
   const submitStudioImage = useCallback(
-    async (input: SubmitStudioImageInput): Promise<boolean> => {
-      const userId = session?.user.id;
-      if (!userId || inFlightRef.current) return false;
-      inFlightRef.current = true;
-      setIsSubmitting(true);
-      try {
-        return await runStudioImageSubmission(editor, userId, input, deps);
-      } finally {
-        inFlightRef.current = false;
-        setIsSubmitting(false);
-      }
-    },
-    [deps, editor, session?.user.id],
+    (input: SubmitStudioImageInput) => mutexRef.current!.submitStudioImage(input),
+    [],
   );
 
   return { submitStudioInpaint, submitStudioImage, isSubmitting };

@@ -157,12 +157,19 @@ export function mapAssetRectToDisplay(
 export function mapDisplayStrokesToAsset(
   strokes: readonly StudioMaskStroke[],
   crop?: StudioImageCrop,
+  assetDims?: { width: number; height: number },
 ): StudioMaskStroke[] {
   if (!crop) return [...strokes];
-  const scale = Math.max(
-    1e-6,
-    Math.min(crop.bottomRight.x - crop.topLeft.x, crop.bottomRight.y - crop.topLeft.y),
-  );
+  const cropW = crop.bottomRight.x - crop.topLeft.x;
+  const cropH = crop.bottomRight.y - crop.topLeft.y;
+  const scale =
+    assetDims && assetDims.width > 0 && assetDims.height > 0
+      ? Math.max(
+          1e-6,
+          Math.min(assetDims.width * cropW, assetDims.height * cropH) /
+            Math.max(1e-6, Math.min(assetDims.width, assetDims.height)),
+        )
+      : Math.max(1e-6, Math.min(cropW, cropH));
   return strokes.map((stroke) => ({
     ...stroke,
     sizeNormalized: stroke.sizeNormalized * scale,

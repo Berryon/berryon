@@ -90,8 +90,10 @@ export const imageOutputSchema = z
     "Image output requires exactly one source URL or layer render",
   )
   .refine(
-    (output) => !output.maskConvention || Boolean(output.maskDimensions),
-    "maskConvention requires maskDimensions",
+    (output) =>
+      (!output.maskConvention || Boolean(output.maskDimensions)) &&
+      (!output.maskDimensions || output.imageFormat !== "nb3-inpaint-base"),
+    "maskConvention requires maskDimensions and cannot be combined with nb3-inpaint-base",
   )
   .refine(
     (output) =>
@@ -100,8 +102,8 @@ export const imageOutputSchema = z
         !output.layerRender &&
         !output.exactLogo &&
         !output.render &&
-        output.imageFormat !== "nb3-inpaint-base"),
-    "trimAlphaSubject cannot be combined with mask, layer render, logo, or nb3-inpaint-base transforms",
+        (output.imageFormat === undefined || output.imageFormat === "preserve")),
+    "trimAlphaSubject cannot be combined with mask, layer render, logo, or non-preserve image formats",
   );
 
 export const videoOutputSchema = z.object({

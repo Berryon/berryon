@@ -294,5 +294,39 @@ describe("internal-media processor", () => {
         ],
       }),
     ).rejects.toThrow(/trimAlphaSubject cannot be combined/i);
+
+    await expect(
+      processMaterializeRequest({
+        purpose: "result",
+        taskId: "task_conflict_3",
+        attemptId: "att_1",
+        outputs: [
+          {
+            mediaType: "image",
+            index: 0,
+            sourceUrl: "https://cdn.berryon.ai/subject.png",
+            imageFormat: "jpeg-or-png",
+            trimAlphaSubject: true,
+          },
+        ],
+      }),
+    ).rejects.toThrow(/trimAlphaSubject cannot be combined/i);
+
+    await expect(
+      processMaterializeRequest({
+        purpose: "input",
+        taskId: "task_conflict_4",
+        attemptId: "att_1",
+        outputs: [
+          {
+            mediaType: "image",
+            index: 0,
+            sourceUrl: "https://cdn.berryon.ai/mask.png",
+            imageFormat: "nb3-inpaint-base",
+            maskDimensions: { width: 512, height: 512 },
+          },
+        ],
+      }),
+    ).rejects.toThrow(/cannot be combined with nb3-inpaint-base/i);
   });
 });

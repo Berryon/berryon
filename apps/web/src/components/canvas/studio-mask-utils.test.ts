@@ -110,6 +110,18 @@ test("crop coordinate mapping transforms display <-> asset coordinates accuratel
   );
   assert.ok(Math.abs(strokes[0].sizeNormalized - 0.05) < 1e-6);
   assert.ok(Math.abs(strokes[0].points[0].x - 0.45) < 1e-6);
+
+  // Non-square 1600x900 cropped to centered 900x900 square keeps identical pixel width (1.0x)
+  const widescreenToSquareCrop: StudioImageCrop = {
+    topLeft: { x: 0.21875, y: 0 },
+    bottomRight: { x: 0.78125, y: 1 },
+  };
+  const wideStrokes = mapDisplayStrokesToAsset(
+    [{ mode: "paint", sizeNormalized: 0.06, points: [{ x: 0.5, y: 0.5 }] }],
+    widescreenToSquareCrop,
+    { width: 1600, height: 900 },
+  );
+  assert.ok(Math.abs(wideStrokes[0].sizeNormalized - 0.06) < 1e-6);
 });
 
 test("mask export canvas dimensions clamp 4K/8K inputs to <= 4.19MP and report capability flags", () => {

@@ -124,6 +124,13 @@ describe("Nano Banana 3 contract", () => {
     );
     expect(downscaled.width / downscaled.height).toBeCloseTo(2, 1);
 
+    const downscaled8to1 = clampNanoBanana3InpaintDimensions(11_264, 1408);
+    expect(downscaled8to1).toEqual({ width: 5792, height: 724 });
+    expect(downscaled8to1.width / downscaled8to1.height).toBeLessThanOrEqual(8);
+    expect(downscaled8to1.width * downscaled8to1.height).toBeLessThanOrEqual(
+      NANO_BANANA_3_INPAINT_MAX_PIXELS,
+    );
+
     // Preserves aspect ratio proportionally even for extreme dimensions (rejected earlier by validator)
     const extremeWide = clampNanoBanana3InpaintDimensions(10_000, 100);
     expect(extremeWide.width / extremeWide.height).toBeCloseTo(100, 0);

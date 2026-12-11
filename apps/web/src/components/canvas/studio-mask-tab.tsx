@@ -241,7 +241,10 @@ export function StudioMaskTab({
       toast.error(t("studio.mask.missingMask"));
       return;
     }
-    const snapshotStrokes = mapDisplayStrokesToAsset(strokes, crop);
+    const snapshotStrokes = mapDisplayStrokesToAsset(strokes, crop, {
+      width: naturalWidth,
+      height: naturalHeight,
+    });
     const trimmed = prompt.trim();
     const refUrls = extraRefs.map((item) => item.url);
     try {
