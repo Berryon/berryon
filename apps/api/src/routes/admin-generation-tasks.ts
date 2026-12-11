@@ -53,8 +53,6 @@ const taskSelection = {
     id: user.id,
     name: user.name,
     email: user.email,
-    planTier: user.planTier,
-    subscriptionStatus: user.subscriptionStatus,
     banned: user.banned,
     createdAt: user.createdAt,
     latestLoginIp: sql<string | null>`(

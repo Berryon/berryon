@@ -11,6 +11,7 @@ export const admin = {
     impersonationStopped: "Account access stopped",
     childSafetyAutoBan: "Auto-banned: child safety",
     childSafetyFlagged: "Child safety flagged",
+    sexualContentFlagged: "Adult sexual content flagged",
     userAgent: "User-Agent",
 
     title: "Investigation",

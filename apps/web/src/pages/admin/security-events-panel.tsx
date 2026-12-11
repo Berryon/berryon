@@ -56,6 +56,7 @@ export function SecurityEventsPanel() {
     admin_impersonation_stopped: t("security.impersonationStopped"),
     generation_child_safety_auto_ban: t("security.childSafetyAutoBan"),
     generation_child_safety_flagged: t("security.childSafetyFlagged"),
+    generation_sexual_content_flagged: t("security.sexualContentFlagged"),
   };
   const date = (value: string | null) => (value ? formatTaskDateTime(value, language) : "—");
   return (

@@ -154,9 +154,6 @@ function TaskRows({
               {task.user.email}
             </button>
             <div className="mt-1 flex flex-wrap items-center gap-1">
-              <Badge variant={task.user.planTier === "free" ? "outline" : "secondary"}>
-                {task.user.planTier.toUpperCase()}
-              </Badge>
               {task.user.banned ? (
                 <Badge variant="destructive">{t("taskLogs.banned")}</Badge>
               ) : null}

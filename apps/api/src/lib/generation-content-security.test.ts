@@ -216,7 +216,11 @@ describe("generation content and durable admission", () => {
       .select()
       .from(securityEvents)
       .where(eq(securityEvents.userId, other.id));
-    const escalated = events.filter((event) => event.event.startsWith("generation_child_safety"));
+    const escalated = events.filter(
+      (event) =>
+        event.event.startsWith("generation_child_safety") ||
+        event.event === "generation_sexual_content_flagged",
+    );
     expect(escalated).toHaveLength(0);
   });
 
@@ -238,7 +242,11 @@ describe("generation content and durable admission", () => {
         .from(securityEvents)
         .where(eq(securityEvents.userId, owner.id));
       expect(events).toHaveLength(3);
-      expect(events.every((event) => event.event === "generation_child_safety_flagged")).toBe(true);
+      const expectedEvent =
+        category === "moderation_sexual"
+          ? "generation_sexual_content_flagged"
+          : "generation_child_safety_flagged";
+      expect(events.every((event) => event.event === expectedEvent)).toBe(true);
       expect(
         events.every((event) => event.reason === `GENERATION_CONTENT_BLOCKED:${category}`),
       ).toBe(true);

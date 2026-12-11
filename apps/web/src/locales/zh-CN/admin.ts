@@ -11,6 +11,7 @@ export const admin = {
     impersonationStopped: "管理员退出账号",
     childSafetyAutoBan: "儿童安全自动封禁",
     childSafetyFlagged: "儿童安全命中",
+    sexualContentFlagged: "成人内容命中",
     userAgent: "浏览器标识（User-Agent）",
 
     title: "调查记录",
