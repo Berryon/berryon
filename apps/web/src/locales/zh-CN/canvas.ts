@@ -389,7 +389,7 @@ export const canvas = {
       cancelled: "任务已取消",
       imageFailed: "图片任务失败",
       videoFailed: "视频任务失败",
-      recovered: "延迟的结果已找回，可在任务历史中查看，已退还的金额不变。",
+      recovered: "延迟的结果已送达并添加到画布，已退还的金额不变。",
     },
     taskQueuePosition: "前方 {{count}} 个",
     taskCharge: "扣费 {{cost}}",

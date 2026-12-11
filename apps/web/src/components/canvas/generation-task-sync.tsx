@@ -4,10 +4,15 @@ import { toast } from "sonner";
 import { type TLShapeId, useEditor } from "tldraw";
 import { useShallow } from "zustand/react/shallow";
 import { postCanvasActionAck } from "@/lib/agent/agent-action-ack";
-import { requestCanvasSaveAndWait } from "@/lib/canvas-events";
+import { requestCanvasSave, requestCanvasSaveAndWait } from "@/lib/canvas-events";
 import { getAgentDecomposition } from "@/lib/decompose-canvas-task";
 import { collectDecomposeRecovery } from "@/lib/decompose-recovery";
 import { buildCanvasMetaFromTaskResult } from "@/lib/generation-task-canvas-meta";
+import {
+  type RemovedPlaceholderGeometry,
+  readPlaceholderGeometry,
+  restoreLateResultToCanvas,
+} from "@/lib/generation-task-retry-canvas";
 import type { ImageMeta } from "@/lib/image-assets";
 import {
   removePlaceholderShape,
@@ -34,6 +39,7 @@ import {
   getGenerationTaskPollDelayMs,
   getGenerationTaskResolutionToasts,
   getResultForBinding,
+  isLateRecoveredTask,
 } from "./generation-task-sync-utils";
 import { useAgentDecompositionRecovery } from "./use-agent-decomposition-recovery";
 
@@ -50,6 +56,10 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
   const previousTaskStatusesRef = useRef(new Map<string, (typeof tasks)[number]["status"]>());
   const consecutiveFailuresRef = useRef(0);
   const resolvingTaskIdsRef = useRef(new Set<string>());
+  // Where each timed-out placeholder sat, so a late result can return to the same slot.
+  const removedPlaceholdersRef = useRef(new Map<string, Map<number, RemovedPlaceholderGeometry>>());
+  // Late results we put back on the canvas; announced (and not re-acked) once they are saved.
+  const lateRecoveredMessagesRef = useRef(new Map<string, string>());
   useAgentDecompositionRecovery(editor, projectId);
   const chatTaskIds = useAgentStore(
     useShallow((state) => [
@@ -213,7 +223,33 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
       recoveredResult: t("rail.taskResults.recovered"),
     });
 
+    // A timed-out task that later succeeded: put its results back on the canvas as normal
+    // outputs. This runs before the resolve pass below, which fills the restored placeholders.
+    const lateRecoveredTaskIds = new Set<string>();
+    for (const task of tasks) {
+      if (task.projectId !== projectId) continue;
+      if (!isLateRecoveredTask(task, previousTaskStatusesRef.current.get(task.id))) continue;
+      lateRecoveredTaskIds.add(task.id);
+      try {
+        const restored = restoreLateResultToCanvas(
+          editor,
+          task,
+          removedPlaceholdersRef.current.get(task.id),
+        );
+        if (restored.length > 0) {
+          lateRecoveredMessagesRef.current.set(task.id, t("rail.taskResults.recovered"));
+          requestCanvasSave();
+        }
+      } catch (error) {
+        console.error("Failed to restore late generation result", error);
+        toast.error(t("errors.generationCanvasFailed"), { id: `generation-canvas:${task.id}` });
+      }
+      removedPlaceholdersRef.current.delete(task.id);
+    }
+
     for (const item of toasts) {
+      // Late results are announced after they are saved on the canvas.
+      if (lateRecoveredTaskIds.has(item.taskId)) continue;
       if (item.status === "failed") {
         toast.error(item.message);
         continue;
@@ -262,7 +298,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
     }
 
     previousTaskStatusesRef.current = new Map(tasks.map((task) => [task.id, task.status]));
-  }, [chatHistoryLength, t, tasks]);
+  }, [chatHistoryLength, editor, projectId, t, tasks]);
 
   useEffect(() => {
     const ownedTaskIds = new Set<string>();
@@ -295,6 +331,14 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
         if (task.status === "failed" || task.status === "cancelled") {
           resolvingTaskIdsRef.current.add(task.id);
           ownedTaskIds.add(task.id);
+          if (task.status === "failed") {
+            const geometry = new Map<number, RemovedPlaceholderGeometry>();
+            for (const binding of bindings) {
+              const bounds = readPlaceholderGeometry(editor, binding.shapeId);
+              if (bounds) geometry.set(binding.outputIndex, bounds);
+            }
+            if (geometry.size > 0) removedPlaceholdersRef.current.set(task.id, geometry);
+          }
           for (const binding of bindings) {
             removePlaceholderShape(editor, binding.shapeId);
           }
@@ -385,11 +429,12 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
       for (const change of canvasChanges) {
         if (change.action === "update") {
           toast.success(
-            t(
-              change.task.type === "image_generate"
-                ? "rail.taskResults.imageReady"
-                : "rail.taskResults.videoReady",
-            ),
+            lateRecoveredMessagesRef.current.get(change.task.id) ??
+              t(
+                change.task.type === "image_generate"
+                  ? "rail.taskResults.imageReady"
+                  : "rail.taskResults.videoReady",
+              ),
             {
               id: `generation-canvas:${change.task.id}`,
             },
@@ -401,6 +446,8 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
       }
 
       for (const change of canvasChanges) {
+        // The Agent run is long over; its tool call was already acknowledged when the task failed.
+        if (lateRecoveredMessagesRef.current.has(change.task.id)) continue;
         const origin = getGenerationTaskAgentOrigin(change.task);
         if (!origin) continue;
 
@@ -416,6 +463,7 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
           },
         });
       }
+      for (const change of canvasChanges) lateRecoveredMessagesRef.current.delete(change.task.id);
     };
 
     void resolveTasks()

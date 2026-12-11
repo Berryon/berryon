@@ -401,7 +401,7 @@ export const canvas = {
       cancelled: "Task cancelled",
       imageFailed: "Image task failed",
       videoFailed: "Video task failed",
-      recovered: "A delayed result is now available in task history. Your refund is unchanged.",
+      recovered: "A delayed result arrived and was added to your canvas. Your refund is unchanged.",
     },
     taskQueuePosition: "{{count}} ahead",
     taskCharge: "Charged {{cost}}",

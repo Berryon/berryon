@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { GenerationTaskSummary } from "@repo/shared";
+import type { TLImageShape } from "tldraw";
+import { readGenerationBinding } from "@/lib/generation-binding";
+import {
+  type RemovedPlaceholderGeometry,
+  readPlaceholderGeometry,
+  restoreLateResultToCanvas,
+} from "@/lib/generation-task-retry-canvas";
+import { removePlaceholderShape } from "@/lib/image-assets";
 import * as generationTaskSyncUtils from "./generation-task-sync-utils";
 import {
   collectPendingGenerationBindings,
@@ -9,6 +17,7 @@ import {
   getGenerationTaskAgentOrigin,
   getGenerationTaskResolutionToasts,
   getResultForBinding,
+  isLateRecoveredTask,
 } from "./generation-task-sync-utils";
 
 const copy = {
@@ -20,7 +29,7 @@ const copy = {
   contentPolicy: "The model service declined this request.",
   outputPolicy: "The generated result was withheld after platform review.",
   deliveryTimeout: "Delivery timed out; refunded.",
-  recoveredResult: "Delayed result recovered in task history, with no new charge.",
+  recoveredResult: "Delayed result added to the canvas, with no new charge.",
 };
 
 // Stable UUIDs for test data
@@ -493,4 +502,155 @@ test("canvas completion recognizes applied results and legacy succeeded bindings
       undefined,
     );
   }
+});
+
+function lateCanvas() {
+  const shapes = new Map<string, TLImageShape>();
+  return {
+    shapes,
+    editor: {
+      getCurrentPageShapes: () => [...shapes.values()],
+      getZoomLevel: () => 1,
+      getViewportPageBounds: () => ({ x: 0, y: 0, w: 2000, h: 1000 }),
+      getShapePageBounds: (id: string) => {
+        const shape = shapes.get(id);
+        return shape && { x: shape.x, y: shape.y, w: shape.props.w, h: shape.props.h };
+      },
+      getShape: (id: string) => shapes.get(id),
+      createAssets: () => {},
+      createShape: (shape: TLImageShape) => shapes.set(shape.id, shape),
+      deleteShape: (id: string) => shapes.delete(id),
+    },
+  };
+}
+
+const lateResult = (index: number) => ({
+  mediaType: "image" as const,
+  mediaId: `media-${index}`,
+  url: `https://example.com/${index}.png`,
+  width: 1024,
+  height: 1024,
+});
+
+const lateUiTask = createTask(TASK_DONE, {
+  status: "succeeded",
+  reservationStatus: "refunded",
+  requestPayload: {
+    operation: "generate",
+    payload: { prompt: "blueberry cake", model: "nano-banana-2", aspectRatio: "1:1" },
+  },
+  results: [lateResult(0), lateResult(1), lateResult(2), lateResult(3)],
+});
+
+test("isLateRecoveredTask only matches failed → succeeded with results", () => {
+  assert.equal(isLateRecoveredTask(lateUiTask, "failed"), true);
+  assert.equal(isLateRecoveredTask(lateUiTask, "running"), false);
+  assert.equal(isLateRecoveredTask(lateUiTask, undefined), false);
+  assert.equal(isLateRecoveredTask({ ...lateUiTask, status: "failed" }, "failed"), false);
+  assert.equal(isLateRecoveredTask({ ...lateUiTask, results: [] }, "failed"), false);
+  assert.equal(
+    isLateRecoveredTask(
+      { ...lateUiTask, requestPayload: { operation: "decompose", payload: {} } },
+      "failed",
+    ),
+    false,
+  );
+});
+
+test("failed then succeeded places every result once at the removed placeholder slots", async () => {
+  const { editor, shapes } = lateCanvas();
+  const removed = new Map<number, RemovedPlaceholderGeometry>(
+    [0, 1, 2, 3].map((index) => [index, { x: 100 + index * 340, y: 50, width: 320, height: 320 }]),
+  );
+
+  const ids = restoreLateResultToCanvas(editor as never, lateUiTask, removed);
+  assert.equal(ids.length, 4);
+  assert.deepEqual(
+    collectPendingGenerationBindings([...shapes.values()]).map((b) => b.outputIndex),
+    [0, 1, 2, 3],
+  );
+  for (const [index, id] of ids.entries()) {
+    assert.deepEqual(readPlaceholderGeometry(editor as never, id), removed.get(index));
+  }
+
+  // The resolve pass fills each placeholder; a second restore (e.g. another effect run) adds nothing.
+  for (const binding of collectPendingGenerationBindings([...shapes.values()])) {
+    const result = getResultForBinding(lateUiTask, binding);
+    assert.ok(result);
+    // updatePlaceholderWithImage needs a DOM image loader; the binding is what matters here.
+    shapes.get(binding.shapeId)!.meta = {
+      generation: {
+        version: 1,
+        taskId: lateUiTask.id,
+        outputIndex: binding.outputIndex,
+        status: "applied",
+        mediaType: "image",
+        mediaId: result.mediaId,
+      },
+    };
+  }
+  assert.deepEqual(restoreLateResultToCanvas(editor as never, lateUiTask, removed), []);
+  assert.equal(shapes.size, 4);
+});
+
+test("a result already on the canvas after a reload or another tab is not duplicated", () => {
+  const { editor, shapes } = lateCanvas();
+  const [first] = restoreLateResultToCanvas(editor as never, lateUiTask);
+  // Another tab placed output 0 already; only the missing outputs are created.
+  const ids = restoreLateResultToCanvas(editor as never, lateUiTask);
+  assert.equal(shapes.size, 4);
+  assert.deepEqual(ids, []);
+  assert.ok(shapes.has(first));
+});
+
+test("without a remembered slot the late result gets normal non-overlapping placement", () => {
+  const { editor, shapes } = lateCanvas();
+  const ids = restoreLateResultToCanvas(editor as never, lateUiTask);
+  assert.equal(ids.length, 4);
+  const boxes = ids.map((id) => readPlaceholderGeometry(editor as never, id));
+  assert.equal(new Set(boxes.map((box) => `${box?.x},${box?.y}`)).size, 4);
+  assert.equal(shapes.size, 4);
+});
+
+test("Agent tasks restore the same way, even when the payload cannot be parsed", () => {
+  const { editor, shapes } = lateCanvas();
+  const agentTask = createTask(TASK_BATCH, {
+    source: "agent",
+    status: "succeeded",
+    reservationStatus: "refunded",
+    requestPayload: {},
+    providerModel: "",
+    results: [lateResult(0)],
+  });
+  assert.equal(isLateRecoveredTask(agentTask, "failed"), true);
+  const removed = new Map([[0, { x: 10, y: 20, width: 400, height: 300 }]]);
+  const ids = restoreLateResultToCanvas(editor as never, agentTask, removed);
+  assert.equal(ids.length, 1);
+  assert.deepEqual(readPlaceholderGeometry(editor as never, ids[0]), removed.get(0));
+  assert.deepEqual(readGenerationBinding(shapes.get(ids[0])?.meta), {
+    version: 1,
+    taskId: agentTask.id,
+    outputIndex: 0,
+    status: "pending",
+    mediaType: "image",
+  });
+  assert.deepEqual(restoreLateResultToCanvas(editor as never, agentTask, removed), []);
+});
+
+test("a removed placeholder's geometry can be read back before deletion", () => {
+  const { editor, shapes } = lateCanvas();
+  const [id] = restoreLateResultToCanvas(
+    editor as never,
+    { ...lateUiTask, results: [lateResult(0)] },
+    new Map([[0, { x: 5, y: 6, width: 200, height: 100 }]]),
+  );
+  assert.deepEqual(readPlaceholderGeometry(editor as never, id), {
+    x: 5,
+    y: 6,
+    width: 200,
+    height: 100,
+  });
+  removePlaceholderShape(editor as never, id);
+  assert.equal(shapes.size, 0);
+  assert.equal(readPlaceholderGeometry(editor as never, id), undefined);
 });
