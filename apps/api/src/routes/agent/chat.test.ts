@@ -216,6 +216,63 @@ describe("Agent Chat Route", () => {
       expect(rows).toHaveLength(1);
     });
 
+    describe("submission idempotency", () => {
+      const countRuns = async () => {
+        const rows = await getDb().execute(
+          sql`SELECT id FROM agent_runs WHERE project_id = ${testProject.id}`,
+        );
+        return rows.length;
+      };
+
+      it("creates one run and one paid model call for concurrent posts with the same clientSubmissionId", async () => {
+        const body = { ...validRequestBody, clientSubmissionId: randomUUID() };
+        const app = createTestApp();
+        const responses = await Promise.all([postChat(app, body), postChat(app, body)]);
+        const texts = await Promise.all(responses.map((response) => response.text()));
+        expect(responses.map((response) => response.status)).toEqual([200, 200]);
+        expect(await countRuns()).toBe(1);
+        expect(mockMessagesStream).toHaveBeenCalledTimes(1);
+        // The loser is told about the existing run instead of starting new paid work.
+        expect(texts.filter((text) => text.includes('"duplicate":true'))).toHaveLength(1);
+      });
+
+      it("returns the same run, with its status, when a disconnected client retries the same id", async () => {
+        const body = { ...validRequestBody, clientSubmissionId: randomUUID() };
+        const app = createTestApp();
+        await (await postChat(app, body)).text();
+        const [run] = (await getDb().execute(
+          sql`SELECT id FROM agent_runs WHERE project_id = ${testProject.id}`,
+        )) as unknown as Array<{ id: string }>;
+        mockMessagesStream.mockClear();
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const retry = await postChat(app, body);
+          expect(retry.status).toBe(200);
+          expect(await retry.json()).toMatchObject({
+            success: true,
+            data: { runId: run.id, duplicate: true, status: expect.any(String) },
+          });
+        }
+        expect(await countRuns()).toBe(1);
+        expect(mockMessagesStream).not.toHaveBeenCalled();
+      });
+
+      it("starts a new run when the user sends new text with a new submission id", async () => {
+        const app = createTestApp();
+        await (
+          await postChat(app, { ...validRequestBody, clientSubmissionId: randomUUID() })
+        ).text();
+        await (
+          await postChat(app, {
+            ...validRequestBody,
+            message: "Make it warmer",
+            content: [{ type: "text", content: "Make it warmer" }],
+            clientSubmissionId: randomUUID(),
+          })
+        ).text();
+        expect(await countRuns()).toBe(2);
+      });
+    });
+
     it("finalizes a request stopped during preflight without calling the model", async () => {
       const abort = new AbortController();
       abort.abort();
