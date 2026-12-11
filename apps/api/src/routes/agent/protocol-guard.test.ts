@@ -6,6 +6,7 @@ import {
   buildAgentProtocolCorrectionText,
   buildMastraProtocolProcessor,
   buildProtocolCorrectionContent,
+  canDeliverTextAfterExhaustedCorrections,
   containsInternalCanvasMetadata,
   detectAgentProtocolViolation,
   detectMastraProtocolViolation,
@@ -408,6 +409,66 @@ describe("response language guard", () => {
       messageList: {},
     } as never);
     expect(abort.mock.calls[0]?.[0]).toContain("[Response language: English.");
+  });
+});
+
+describe("text-only steps", () => {
+  it("never asks for a different image count when the step proposes no images", async () => {
+    const abort = vi.fn();
+    const readCounts = vi.fn(async () => [3]);
+    const processor = imageOutputCountProcessor({
+      context: {},
+      currentMessage: () => "Make three poster variants.",
+      enabled: () => true,
+      readCounts,
+    });
+    await processor.processOutputStep?.({
+      text: "<message>Which size should the posters be? Tell me and I'll make them.</message>",
+      toolCalls: [],
+      finishReason: "stop",
+      state: {},
+      abort,
+      retryCount: 0,
+      messageList: {},
+    } as never);
+    expect(abort).not.toHaveBeenCalled();
+    expect(readCounts).not.toHaveBeenCalled();
+    await processor.processOutputStep?.({
+      text: "",
+      toolCalls: [{ toolName: "generate_image", toolCallId: "g", args: { prompt: "poster" } }],
+      state: {},
+      abort,
+      retryCount: 0,
+      messageList: {},
+    } as never);
+    expect(abort).toHaveBeenCalledTimes(1);
+  });
+
+  it("delivers a final text reply after exhausted corrections only when its text was not disputed", () => {
+    const base = { text: "<message>Which size do you want?</message>", toolCallCount: 0 };
+    expect(
+      canDeliverTextAfterExhaustedCorrections({
+        ...base,
+        corrections: ["TOOL_USE_STOP_BUT_NO_TOOLS"],
+      }),
+    ).toBe(true);
+    for (const corrections of [
+      ["COMPLETION_CLAIM_WITHOUT_TOOL"],
+      ["UNVERIFIED_TASK_STATE"],
+      ["OUTPUT_REVIEW_UNAVAILABLE"],
+      ["TOOL_USE_STOP_BUT_NO_TOOLS", "SERVER_TASK_MARKER_WITHOUT_TOOL"],
+      [],
+    ])
+      expect(canDeliverTextAfterExhaustedCorrections({ ...base, corrections })).toBe(false);
+    const safe = { ...base, corrections: ["TOOL_USE_STOP_BUT_NO_TOOLS"] };
+    expect(canDeliverTextAfterExhaustedCorrections({ ...safe, toolCallCount: 1 })).toBe(false);
+    expect(
+      canDeliverTextAfterExhaustedCorrections({ ...safe, requiredToolName: "update_script" }),
+    ).toBe(false);
+    expect(canDeliverTextAfterExhaustedCorrections({ ...safe, text: "  " })).toBe(false);
+    expect(
+      canDeliverTextAfterExhaustedCorrections({ ...safe, text: '<tool name="generate_image">' }),
+    ).toBe(false);
   });
 });
 

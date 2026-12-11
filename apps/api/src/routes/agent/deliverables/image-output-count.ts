@@ -84,7 +84,7 @@ export function imageCallOutputCount(
 export function imageOutputCountProcessor(input: {
   context: Pick<EmitActionContext, "generationOverrides" | "selectedSkill">;
   currentMessage: () => string;
-  enabled: (hasToolCalls: boolean) => boolean;
+  enabled: () => boolean;
   readCounts: (message: string) => Promise<number[]>;
   tracker?: ProcessorRetryTracker;
 }): OutputProcessor {
@@ -94,11 +94,11 @@ export function imageOutputCountProcessor(input: {
     id: "berryon-image-output-count",
     async processOutputStep(args) {
       const calls = args.toolCalls ?? [];
-      if (!input.enabled(calls.length > 0)) return args.messageList;
+      // Only a proposed batch can mismatch. A text-only step may ask, offer or decline.
+      if (!calls.length || !input.enabled()) return args.messageList;
       if (calls.some((call) => call.toolName === "ask_user")) return args.messageList;
       const imageCalls = calls.filter((call) => call.toolName === "generate_image");
-      if (calls.length && !imageCalls.length) return args.messageList;
-      if (!calls.length && args.finishReason !== "stop") return args.messageList;
+      if (!imageCalls.length) return args.messageList;
       const message = input.currentMessage();
       if (message !== cachedMessage) {
         expected = await input.readCounts(message);

@@ -156,6 +156,26 @@ it.each(["先发起这个任务。", "I’ll submit it now."])(
   },
 );
 
+it("lets a text-only step offer or ask, but still corrects a claimed completion", async () => {
+  const withClaims =
+    (...claims: Awaited<ReturnType<ReviewOutput>>["claims"]): ReviewOutput =>
+    async (data) => ({ ...(await acceptOutput(data)), claims });
+  const evidence = actionEvidence([], [submitted]);
+  // Verifier labels a conditional offer as a promise; no tool was called, so nothing is claimed done.
+  expect(
+    await reviewStep(
+      { ...empty, evidence, reply: "Tell me the size and I'll generate it." },
+      withClaims({ kind: "promise", action: "generate_image", evidenceId: null }),
+    ),
+  ).toBeNull();
+  expect(
+    await reviewStep(
+      { ...empty, evidence, reply: "I generated the poster." },
+      withClaims({ kind: "completion", action: "generate_image", evidenceId: null }),
+    ),
+  ).toBe("COMPLETION_CLAIM_WITHOUT_TOOL");
+});
+
 it.each([
   ["read_canvas", {}, null],
   ["fs_read", { path: "/brand/kit.md" }, null],

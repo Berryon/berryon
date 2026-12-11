@@ -56,6 +56,7 @@ async function addStep(
   turnIndex: number,
   usage: Record<string, unknown>,
   model = "deepseek-flash",
+  responseContent: Record<string, unknown> = {},
 ) {
   await db.insert(agentSteps).values({
     runId,
@@ -63,7 +64,10 @@ async function addStep(
     provider: "deepseek",
     model,
     usage,
-    responseContent: { modelToolUseBlocks: [{ toolCallId: "a" }, { toolCallId: "b" }] },
+    responseContent: {
+      modelToolUseBlocks: [{ toolCallId: "a" }, { toolCallId: "b" }],
+      ...responseContent,
+    },
   });
 }
 
@@ -163,6 +167,81 @@ describe("settleAgentRunCharge", () => {
     expect(await settleAgentRunCharge(runId)).toBeNull();
     expect(await ledgerOf(userId)).toHaveLength(1);
     expect(await balanceOf(userId)).toBe(982_000);
+  });
+
+  it("excludes steps rejected by output checks from the charge and lists them for audit", async () => {
+    const { runId, userId } = await createRun({ status: "completed" });
+    // A Mastra processor retry persisted before the discarded flag existed.
+    await addStep(
+      runId,
+      0,
+      { inputTokens: 100_000, outputTokens: 0, calledAt: OFF_PEAK },
+      undefined,
+      {
+        providerFinishReason: "retry",
+      },
+    );
+    // The final rejected step of a run whose corrections ran out.
+    await addStep(
+      runId,
+      1,
+      { inputTokens: 50_000, outputTokens: 0, calledAt: OFF_PEAK },
+      undefined,
+      {
+        providerFinishReason: "tripwire",
+        discarded: true,
+      },
+    );
+    // A rejected step whose text was still delivered is charged.
+    await addStep(
+      runId,
+      2,
+      { inputTokens: 10_000, outputTokens: 0, calledAt: OFF_PEAK },
+      undefined,
+      {
+        providerFinishReason: "tripwire",
+        discarded: false,
+      },
+    );
+
+    // Only step 2 is charged: 10,000 × 0.15 µ$ list price plus the 20% usage margin.
+    expect(await settleAgentRunCharge(runId)).toEqual({ chargedMicroUsd: 1_800, followUp: false });
+    const [entry] = await ledgerOf(userId);
+    const metadata = entry.metadata as Record<string, any>;
+    expect(metadata.steps).toEqual([
+      expect.objectContaining({ turnIndex: 2, costMicroUsd: 1_500 }),
+    ]);
+    expect(metadata.excludedSteps).toEqual([
+      expect.objectContaining({
+        turnIndex: 0,
+        cacheMissInputTokens: 100_000,
+        costMicroUsd: 15_000,
+      }),
+      expect.objectContaining({ turnIndex: 1, cacheMissInputTokens: 50_000, costMicroUsd: 7_500 }),
+    ]);
+    expect(await balanceOf(userId)).toBe(1_000_000 - 1_800);
+    // Usage stays on the step rows for observability.
+    const rows = await db
+      .select({ usage: agentSteps.usage })
+      .from(agentSteps)
+      .where(eq(agentSteps.runId, runId));
+    expect(rows).toHaveLength(3);
+    expect(rows.every((row) => row.usage !== null)).toBe(true);
+  });
+
+  it("does not charge a failed run whose only step was rejected", async () => {
+    const { runId, userId } = await createRun({ status: "failed" });
+    await addStep(
+      runId,
+      0,
+      { inputTokens: 1_000, outputTokens: 0, calledAt: OFF_PEAK },
+      undefined,
+      {
+        discarded: true,
+      },
+    );
+    expect(await settleAgentRunCharge(runId)).toEqual({ chargedMicroUsd: 0, followUp: false });
+    expect(await ledgerOf(userId)).toHaveLength(0);
   });
 
   it("lets a run take the balance negative", async () => {

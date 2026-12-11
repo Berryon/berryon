@@ -81,6 +81,7 @@ import { actionEvidence, ReviewToolHistory, reviewWithModel } from "./output-rev
 import { ProcessorRetryTracker } from "./processor-retry-tracker";
 import {
   buildMastraProtocolProcessor,
+  canDeliverTextAfterExhaustedCorrections,
   detectMastraProtocolViolation,
   extractCommittedConstraintAnchors,
   MAX_AGENT_PROTOCOL_CORRECTIONS,
@@ -172,6 +173,8 @@ export async function runMastraAgentRuntime({
   let pendingRepairNotice: string | undefined;
   const stopRequested = () => stopAfterIteration || stopAfterSubmission;
   let finalToolGuidance: string | undefined;
+  // The final step was rejected after the correction budget, but its text is shown.
+  let exhaustedTextDelivered = false;
   const referenceFailure = (code: ImageReferenceCorrectionError["code"]) =>
     new ImageReferenceCorrectionError(
       code,
@@ -250,7 +253,10 @@ export async function runMastraAgentRuntime({
       });
       // Interrupted steps retain raw model text in the trace, but never streamed a visible reply.
       if (interrupted) turnResult.messageTexts = [];
-      else if (
+      else if (index === snapshots.length - 1 && exhaustedTextDelivered) {
+        turnResult.messageTexts = [...allMessageTexts];
+        turnResult.discarded = false;
+      } else if (
         index === snapshots.length - 1 &&
         request.deliverableLedger &&
         (isInventoryReply(snapshot.text) || snapshot.finishReason === "tripwire")
@@ -518,8 +524,7 @@ export async function runMastraAgentRuntime({
         );
         return JSON.stringify({ current, answers, previousMessages });
       },
-      enabled: (hasToolCalls) =>
-        (hasToolCalls || Boolean(toolHistory.scope)) &&
+      enabled: () =>
         !assistantSegments.some((segment) => segment.type === "generation_task") &&
         !requiredToolName &&
         !siblingRepair.attempted &&
@@ -858,14 +863,34 @@ export async function runMastraAgentRuntime({
       request.deliverableLedger &&
       !requiredToolName &&
       tracker.lastCode() === "UNGROUNDED_DELIVERABLE_CLAIM";
-    if (
+    const lastIteration = iterations.at(-1);
+    // Spent corrections end the run, but a final reply that only asks, offers or declines is shown.
+    exhaustedTextDelivered = Boolean(
+      !blockedReason &&
+        fullOutput.finishReason === "tripwire" &&
+        !useInventoryAfterCorrection() &&
+        lastIteration?.finishReason === "tripwire" &&
+        canDeliverTextAfterExhaustedCorrections({
+          text: lastIteration.text,
+          toolCallCount: lastIteration.toolCalls.length,
+          corrections: tracker.codesForStep(iterations.length - 1),
+          requiredToolName,
+          deliverableLedger: request.deliverableLedger,
+        }),
+    );
+    if (exhaustedTextDelivered) {
+      runtimeLogger.warn(
+        { ...logCtx, protocolViolations },
+        "Processor corrections exhausted; delivering the final text reply",
+      );
+    } else if (
       !blockedReason &&
       fullOutput.finishReason === "tripwire" &&
       !useInventoryAfterCorrection()
     ) {
       throw new Error("Agent V2 protocol violation: processor correction budget exhausted");
     }
-    let finalText = iterations.at(-1)?.text || fullOutput.text;
+    let finalText = lastIteration?.text || fullOutput.text;
     if (useInventoryAfterCorrection()) finalText = progressMarker;
     let finalViolation = detectMastraProtocolViolation({
       deliverableLedger: request.deliverableLedger,
@@ -914,7 +939,11 @@ export async function runMastraAgentRuntime({
       if (useInventoryAfterCorrection()) {
         finalText = progressMarker;
         finalViolation = null;
-      } else if (!blockedReason && fullOutput.finishReason === "tripwire") {
+      } else if (
+        !blockedReason &&
+        fullOutput.finishReason === "tripwire" &&
+        !exhaustedTextDelivered
+      ) {
         throw new Error("Agent V2 protocol violation: processor correction budget exhausted");
       }
       if (!blockedReason && finalViolation) {

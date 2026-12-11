@@ -29,9 +29,10 @@ describe("reviewed narration", () => {
         { id: "target", action: "image", source: "task" as const, status },
       ];
       const value = await reviewStep({ ...input, reply, evidence }, review);
+      // A text-only step reports nothing as done, so a promise in it is not corrected.
       expect(value).toBe(
         kind === "promise"
-          ? "ACTION_CLAIM_WITHOUT_TOOL"
+          ? null
           : kind === "deniedCompletion"
             ? status === "succeeded"
               ? "SUCCESSFUL_ACTION_DENIED"

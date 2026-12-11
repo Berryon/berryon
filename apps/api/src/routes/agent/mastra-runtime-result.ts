@@ -306,6 +306,9 @@ export async function buildTurnResult(input: {
     toolUseBlocks: records.map((record) => record.tool),
     toolStatuses: records.map((record) => record.status),
     protocolViolation: null,
+    // Output processors rejected this step. It is kept for observability, never billed.
+    discarded:
+      input.iteration.finishReason === "retry" || input.iteration.finishReason === "tripwire",
     processorCorrections: input.processorCorrections,
     completion,
     turnLogData,
