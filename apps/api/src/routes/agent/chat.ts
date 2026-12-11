@@ -231,7 +231,7 @@ chatRoute.post("/", async (c) => {
   if (body.clientSubmissionId) {
     const [[existing], [acceptedSteer]] = await Promise.all([
       db
-        .select({ runId: agentRuns.id })
+        .select({ runId: agentRuns.id, status: agentRuns.status })
         .from(agentRuns)
         .where(
           and(
@@ -241,8 +241,9 @@ chatRoute.post("/", async (c) => {
           ),
         ),
       db
-        .select({ runId: agentRunInputs.runId })
+        .select({ runId: agentRunInputs.runId, status: agentRuns.status })
         .from(agentRunInputs)
+        .innerJoin(agentRuns, eq(agentRuns.id, agentRunInputs.runId))
         .where(
           and(
             eq(agentRunInputs.userId, session.user.id),
@@ -252,8 +253,9 @@ chatRoute.post("/", async (c) => {
         ),
     ]);
     if (existing && body.quoteToken) return recoverChat(c, body, session.user.id, existing.runId);
-    if (existing) return ok(c, { runId: existing.runId, duplicate: true });
-    if (acceptedSteer) return ok(c, { runId: acceptedSteer.runId, duplicate: true });
+    if (existing) return ok(c, { runId: existing.runId, duplicate: true, status: existing.status });
+    if (acceptedSteer)
+      return ok(c, { runId: acceptedSteer.runId, duplicate: true, status: acceptedSteer.status });
   }
 
   if (await isAgentRunBalanceBlocked(session.user.id)) {
@@ -373,7 +375,8 @@ chatRoute.post("/", async (c) => {
         content: [{ type: "text", content: text }],
       },
     });
-    if (started.duplicate) return ok(c, { runId: started.runId, duplicate: true });
+    if (started.duplicate)
+      return ok(c, { runId: started.runId, duplicate: true, status: started.status });
     const { runId, userMessageId } = started;
     c.header("X-Agent-Run-Id", runId);
     writeSessionLog({
@@ -658,7 +661,8 @@ chatRoute.post("/", async (c) => {
       .catch(() => undefined);
   }
 
-  if (started.duplicate) return ok(c, { runId: started.runId, duplicate: true });
+  if (started.duplicate)
+    return ok(c, { runId: started.runId, duplicate: true, status: started.status });
   const { userMessageId } = started;
   c.header("X-Agent-Run-Id", runId);
   await usageMeter.bindRun(runId);

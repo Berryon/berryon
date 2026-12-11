@@ -86,6 +86,17 @@ async function requestAgentGenerationClearance() {
   }
 }
 
+// One in-flight HTTP submission per (project, clientSubmissionId). A double click or double Enter
+// must not start a second request: beginRequest would abort the first one and the retry would race
+// the server's accepted run.
+const inFlightSubmissions = new Set<string>();
+
+// A run in one of these states is settled, so the next send of the same text is a deliberate new turn.
+// "running" and "interrupted" are uncertain: the server may still own the run.
+function isSettledRunStatus(status: string | null | undefined) {
+  return Boolean(status) && status !== "running" && status !== "interrupted";
+}
+
 export async function sendAgentMessage(options: SendMessageOptions): Promise<boolean> {
   return (await sendAgentMessageDetailed(options)).accepted;
 }
@@ -128,7 +139,12 @@ export async function sendAgentMessageDetailed({
     );
   if (expectedUserId && getCurrentUserId() !== expectedUserId)
     return { accepted: false, status: "interrupted" };
+  const inFlightKey = `${projectId}:${clientSubmissionId}`;
+  if (inFlightSubmissions.has(inFlightKey)) return { accepted: false, status: "interrupted" };
+  inFlightSubmissions.add(inFlightKey);
   let accepted = false;
+  // Set once the server has definitively settled this submission (terminal run or 4xx rejection).
+  let settled = false;
   let runId: string | undefined;
   const result = (status: AgentSendResult["status"] = null): AgentSendResult => ({
     accepted,
@@ -196,6 +212,8 @@ export async function sendAgentMessageDetailed({
     });
 
     if (!response.ok) {
+      // A 4xx is raised before any run exists, so the same draft may safely get a new identity.
+      settled = response.status >= 400 && response.status < 500 && response.status !== 408;
       const errorText = await response.text();
       let errorMessage = `HTTP ${response.status}`;
       let errorCode: string | undefined;
@@ -223,6 +241,7 @@ export async function sendAgentMessageDetailed({
         throw new Error("Invalid Agent response");
       if (!store.isActiveRequest(projectId, requestId)) return result("interrupted");
       runId = json.data.runId;
+      settled = isSettledRunStatus(json.data.status);
       store.setActiveRunId(json.data.runId);
       accepted = true;
       onAccepted?.(json.data.runId);
@@ -315,13 +334,21 @@ export async function sendAgentMessageDetailed({
     });
     return result(responseStarted ? "interrupted" : "failed");
   } finally {
+    inFlightSubmissions.delete(inFlightKey);
+    if (accepted && !settled)
+      settled = isSettledRunStatus(
+        useAgentStore.getState().chatHistory.find((message) => message.requestId === requestId)?.run
+          ?.status,
+      );
+    // Keep the identity through disconnects, interrupted streams and uncertain outcomes so a retry
+    // or reconnect replays the same submission instead of paying for a second run.
+    if (!explicitSubmissionId && settled) clearAgentSubmission(projectId);
     if (accepted) {
       if (homeSubmission?.quoteToken) {
         const queryKey = ["deliverables", projectId];
         await queryClient.cancelQueries({ queryKey });
         void queryClient.invalidateQueries({ queryKey });
       }
-      if (!explicitSubmissionId) clearAgentSubmission(projectId);
       if (
         store.isActiveRequest(projectId, requestId) &&
         useAgentStore.getState().selectedSkillId === selectedSkillId

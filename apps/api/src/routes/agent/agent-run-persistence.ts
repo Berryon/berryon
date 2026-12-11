@@ -82,8 +82,13 @@ export async function startAgentRun(input: StartAgentRunInput) {
         sql`SELECT pg_advisory_xact_lock(hashtextextended(${`${input.userId}:${input.projectId}:${input.clientSubmissionId}`}, 0))`,
       );
       const [steered] = await tx
-        .select({ runId: agentRunInputs.runId, userMessageId: agentRunInputs.userMessageId })
+        .select({
+          runId: agentRunInputs.runId,
+          userMessageId: agentRunInputs.userMessageId,
+          status: agentRuns.status,
+        })
         .from(agentRunInputs)
+        .innerJoin(agentRuns, eq(agentRuns.id, agentRunInputs.runId))
         .where(
           and(
             eq(agentRunInputs.userId, input.userId),
@@ -97,11 +102,16 @@ export async function startAgentRun(input: StartAgentRunInput) {
             runId: steered.runId,
             userMessageId: steered.userMessageId ?? "",
             duplicate: true as const,
+            status: steered.status,
           },
           supersededQuestions: [],
         };
       const [existing] = await tx
-        .select({ runId: agentRuns.id, userMessageId: agentRuns.userMessageId })
+        .select({
+          runId: agentRuns.id,
+          userMessageId: agentRuns.userMessageId,
+          status: agentRuns.status,
+        })
         .from(agentRuns)
         .where(
           and(
@@ -116,6 +126,7 @@ export async function startAgentRun(input: StartAgentRunInput) {
             runId: existing.runId,
             userMessageId: existing.userMessageId ?? "",
             duplicate: true as const,
+            status: existing.status,
           },
           supersededQuestions: [],
         };
@@ -236,7 +247,12 @@ export async function startAgentRun(input: StartAgentRunInput) {
     ]);
 
     return {
-      result: { runId: agentRun.id, userMessageId: userMessage.id, duplicate: false as const },
+      result: {
+        runId: agentRun.id,
+        userMessageId: userMessage.id,
+        duplicate: false as const,
+        status: null,
+      },
       supersededQuestions,
     };
   });
