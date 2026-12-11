@@ -59,7 +59,7 @@ describe("agent run status schema", () => {
     expect(agentRunStatusSchema.options).toEqual(AGENT_RUN_STATUSES);
     expect(agentRunStatusSchema.safeParse("queued").success).toBe(false);
   });
-  it("validates terminal results and requires a structured paywall reason", () => {
+  it("validates terminal results and requires a structured balance reason", () => {
     const runId = "00000000-0000-4000-8000-000000000001";
     expect(agentRunDoneSchema.safeParse({ runId, status: "running" }).success).toBe(false);
     expect(agentRunDoneSchema.safeParse({ runId, status: "awaiting_input" }).success).toBe(false);
@@ -69,9 +69,9 @@ describe("agent run status schema", () => {
         runId,
         status: "blocked",
         reason: {
-          code: "SUBSCRIPTION_REQUIRED",
-          modelId: "midjourney-v8.2",
-          requiredTier: "pro",
+          code: "INSUFFICIENT_BALANCE",
+          requiredMicroUsd: 1_500_000,
+          balanceMicroUsd: 250_000,
         },
       }).success,
     ).toBe(true);

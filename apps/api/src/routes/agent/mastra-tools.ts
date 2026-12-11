@@ -1,12 +1,12 @@
 import { createTool } from "@mastra/core/tools";
 import {
   type AgentContextInput,
+  type AgentInsufficientBalance,
   type AgentQuestionCandidate,
   type AgentQuestionPrompt,
-  type AgentSubscriptionRequired,
+  agentInsufficientBalanceSchema,
   agentQuestionAnswerSchema,
   agentQuestionPromptSchema,
-  agentSubscriptionRequiredSchema,
 } from "@repo/shared";
 import type { AgentModelSessionRequest } from "../../lib/agent-model/types";
 import { buildAssistantActionSegments } from "./assistant-action-segments";
@@ -73,7 +73,7 @@ export function buildMastraTools(input: {
   /** Tracks already-submitted tasks and repair budget across sibling repair and question resumes. */
   siblingRepair?: GenerationSiblingRepair;
   finishWithMessage?: (message: string) => void;
-  block?: (reason: AgentSubscriptionRequired) => void;
+  block?: (reason: AgentInsufficientBalance) => void;
   clearRequiredTool: (toolName: string) => void;
   requireDecomposition?: () => void;
   clearRequiredObservationTool: (toolName: string) => void;
@@ -415,19 +415,23 @@ export function buildMastraTools(input: {
               }
               record.status = status;
               record.resultText = resultText;
-              if (status.errorCode === "SUBSCRIPTION_REQUIRED") {
-                const reason = agentSubscriptionRequiredSchema.parse({
+              if (status.errorCode === "INSUFFICIENT_BALANCE") {
+                // A balance failure repeats for every later paid call; stop the run here and
+                // hand the top-up decision to the user.
+                const reason = agentInsufficientBalanceSchema.safeParse({
                   ...status.errorDetails,
                   code: status.errorCode,
                 });
                 blockedMessage =
-                  "Run blocked: subscription required. No further tools were executed.";
-                input.block?.(reason);
+                  "Run blocked: insufficient balance. No further tools were executed.";
+                input.block?.(
+                  reason.success ? reason.data : { code: "INSUFFICIENT_BALANCE" as const },
+                );
                 input.stop();
               }
               if (
                 decompose &&
-                status.errorCode !== "SUBSCRIPTION_REQUIRED" &&
+                status.errorCode !== "INSUFFICIENT_BALANCE" &&
                 status.resultSummary?.submissionFailed === true
               ) {
                 const reason = status.error || resultText;

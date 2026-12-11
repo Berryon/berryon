@@ -64,7 +64,8 @@ export function buildAgentProcessTrace(
   const steps: AgentProcessStep[] = actions.map((action, index) => {
     let status: AgentProcessStep["status"] = "pending";
     if (action.status === "success") status = "complete";
-    else if (action.errorCode === "SUBSCRIPTION_REQUIRED") status = "blocked";
+    else if (action.errorCode === "INSUFFICIENT_BALANCE" && run?.status === "blocked")
+      status = "blocked";
     else if (action.status === "error") status = "error";
     else if (working) status = "active";
     let description = t(`agentEvents.toolStatus.${action.status}`, { tool: "" }).trim();

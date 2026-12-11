@@ -450,7 +450,7 @@ export async function runAgentRuntime({
             (status) =>
               status.status === "pending" ||
               status.status === "dispatched" ||
-              status.errorCode === "SUBSCRIPTION_REQUIRED",
+              status.errorCode === "INSUFFICIENT_BALANCE",
           );
         if (
           clientAbort.signal.aborted ||

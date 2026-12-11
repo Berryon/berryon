@@ -245,6 +245,9 @@ export const chat = {
   actionFailure: {
     recharge: "充值",
   },
+  balanceBlock: {
+    title: "充值后即可继续这次请求。",
+  },
   agentError: {
     title: "Agent 未完成",
     retry: "重试本轮",

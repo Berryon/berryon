@@ -5,9 +5,9 @@ import { processSSEEvent } from "./agent-sse-events";
 
 const runId = "00000000-0000-4000-8000-000000000001";
 const reason = {
-  code: "SUBSCRIPTION_REQUIRED" as const,
-  modelId: "nano-banana-pro",
-  requiredTier: "starter" as const,
+  code: "INSUFFICIENT_BALANCE" as const,
+  requiredMicroUsd: 1_500_000,
+  balanceMicroUsd: 250_000,
 };
 const editor = {} as Parameters<typeof processSSEEvent>[1];
 function start() {

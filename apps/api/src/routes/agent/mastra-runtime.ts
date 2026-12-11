@@ -2,9 +2,9 @@ import { Agent, type AgentExecutionOptionsBase } from "@mastra/core/agent";
 import { Mastra } from "@mastra/core/mastra";
 import type { FullOutput } from "@mastra/core/stream";
 import {
+  type AgentInsufficientBalance,
   type AgentMessageSegment,
   type AgentRunTerminalStatus,
-  type AgentSubscriptionRequired,
   agentRunDoneSchema,
 } from "@repo/shared";
 import { AgentRunUsageMeter } from "../../lib/agent-model/usage-meter";
@@ -53,6 +53,7 @@ import {
 } from "./mastra-runtime-recovery";
 import {
   buildAgentVisibleTextBoundary,
+  buildInsufficientBalanceMessage,
   buildIterationSnapshots,
   buildMastraFallbackMessage,
   buildTurnResult,
@@ -184,7 +185,7 @@ export async function runMastraAgentRuntime({
   let previousIterationAt = performance.now();
   let firstChunkAt: number | null = null;
   let finalRunStatus: AgentRunTerminalStatus = "completed";
-  let blockedReason: AgentSubscriptionRequired | undefined;
+  let blockedReason: AgentInsufficientBalance | undefined;
   let limitReason: "max_tokens" | "max_turns" | null = null;
   let sessionError: string | undefined;
   let requiredToolName = request.requiredToolName;
@@ -927,8 +928,8 @@ export async function runMastraAgentRuntime({
     }
     if (blockedReason) {
       finalRunStatus = "blocked";
-      // Do not present pre-tool promises as a result, or ask the model to repair a paywall.
-      finalText = "";
+      // Do not present pre-tool promises as a result, or ask the model to repair the block.
+      finalText = `<message>${buildInsufficientBalanceMessage(blockedReason, request.responseLanguage ?? userMessage)}</message>`;
     }
     const finalFinishReason = normalizeFinishReason(
       fullOutput.finishReason,

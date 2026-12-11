@@ -257,6 +257,9 @@ export const chat = {
   actionFailure: {
     recharge: "Add balance",
   },
+  balanceBlock: {
+    title: "Add balance to continue this request.",
+  },
   agentError: {
     title: "Agent did not finish",
     retry: "Retry this turn",
