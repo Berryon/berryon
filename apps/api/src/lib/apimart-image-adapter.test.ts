@@ -606,14 +606,11 @@ it("submits a staged PNG mask and preserves WebP output, request identity and di
   });
   expect(result).toMatchObject({ width: 3, height: 2, mimeType: "image/webp", imageData: webp });
   expect(onProviderRequestId).toHaveBeenCalledWith("inpaint-1");
-  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({
-    model: "gpt-image-2-official",
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+    model: "gemini-nano-banana-3",
+    prompt: "red hat",
     image_urls: ["https://img.berryon.ai/source.jpg"],
     mask_url: "https://img.berryon.ai/alpha.png",
-    quality: "medium",
-    resolution: "1k",
-    output_format: "webp",
-    n: 1,
   });
   expect(fetchMock).toHaveBeenCalledTimes(3);
 });

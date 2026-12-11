@@ -15,6 +15,7 @@ import type {
 } from "./annotation-edit-types";
 
 export const ANNOTATION_EDIT_MODEL_IDS = [
+  "nano-banana-3",
   "seedream-5-pro",
   "gpt-image-2",
   "gpt-image-2.5-flare",
@@ -22,7 +23,7 @@ export const ANNOTATION_EDIT_MODEL_IDS = [
   "nano-banana-2",
 ] as const satisfies readonly AIModel[];
 export type AnnotationEditModelId = (typeof ANNOTATION_EDIT_MODEL_IDS)[number];
-export const DEFAULT_ANNOTATION_EDIT_MODEL_ID: AnnotationEditModelId = "seedream-5-pro";
+export const DEFAULT_ANNOTATION_EDIT_MODEL_ID: AnnotationEditModelId = "nano-banana-3";
 
 interface ScreenPoint {
   x: number;

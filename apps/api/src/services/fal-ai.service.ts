@@ -66,7 +66,9 @@ export class FalAIService implements IAIService {
     imageUrl: string;
     numLayers?: number;
     mode?: import("@repo/shared").DecomposeProcessingMode;
-    strategy?: "seedream-layerize" | "qwen-layered";
+    model?: import("@repo/shared").DecomposeModel;
+    prompt?: string;
+    strategy?: "nano-banana-3" | "seedream-layerize" | "qwen-layered";
     onProviderRequestId?: (requestId: string) => void;
   }): ReturnType<IAIService["decomposeImage"]> {
     if (params.strategy !== "qwen-layered") {

@@ -18,7 +18,11 @@ export function getGenerationMediaReferences(input: SubmitGenerationRequest): st
       references = [input.request.videoUrl, ...(input.request.referenceImages ?? [])];
       break;
     case "image_inpaint":
-      references = [input.request.imageData, input.request.maskData];
+      references = [
+        input.request.imageData,
+        input.request.maskData,
+        ...(input.request.referenceImages ?? []),
+      ];
       break;
     case "image_decompose":
       references = [input.request.imageUrl];

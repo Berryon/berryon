@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { layerBoundingBoxSchema } from "./decompose-image";
 import { mediaReferenceSchema } from "./media-reference";
 
 export const extractImageTextSchema = z.strictObject({
@@ -6,8 +7,16 @@ export const extractImageTextSchema = z.strictObject({
   locale: z.string().trim().max(32).optional(),
 });
 
+export const extractedTextRegionSchema = z.strictObject({
+  text: z.string().trim().min(1).max(200),
+  bbox: layerBoundingBoxSchema.optional(),
+});
+
+export type ExtractedTextRegion = z.infer<typeof extractedTextRegionSchema>;
+
 export const extractImageTextResponseSchema = z.strictObject({
   lines: z.array(z.string().trim().min(1).max(200)).max(24),
+  regions: z.array(extractedTextRegionSchema).max(24).optional(),
   source: z.enum(["vision", "ocr", "fallback"]),
 });
 

@@ -42,7 +42,9 @@ export class MockAIService implements IAIService {
     imageUrl: string;
     numLayers?: number;
     mode?: DecomposeProcessingMode;
-    strategy?: "seedream-layerize" | "qwen-layered";
+    model?: import("@repo/shared").DecomposeModel;
+    prompt?: string;
+    strategy?: "nano-banana-3" | "seedream-layerize" | "qwen-layered";
   }> = [];
   private _providerRequestId: string | null = null;
   private _decomposeResult: Awaited<ReturnType<IAIService["decomposeImage"]>> =
@@ -189,7 +191,9 @@ export class MockAIService implements IAIService {
     imageUrl: string;
     numLayers?: number;
     mode?: DecomposeProcessingMode;
-    strategy?: "seedream-layerize" | "qwen-layered";
+    model?: import("@repo/shared").DecomposeModel;
+    prompt?: string;
+    strategy?: "nano-banana-3" | "seedream-layerize" | "qwen-layered";
     onProviderRequestId?: (requestId: string) => void;
   }) {
     const { onProviderRequestId: _onProviderRequestId, ...trackedParams } = params;

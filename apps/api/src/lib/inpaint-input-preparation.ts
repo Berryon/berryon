@@ -1,7 +1,12 @@
 import { createHash } from "node:crypto";
 import { MAX_UPLOAD_SIZE } from "@repo/shared";
 import { resolveImageToBuffer } from "./image-buffer";
-import { convertInpaintMask, prepareImage } from "./image-processing";
+import {
+  convertBinaryInpaintMask,
+  convertInpaintMask,
+  prepareImage,
+  prepareNanoBanana3InpaintBase,
+} from "./image-processing";
 import { uploadToR2 } from "./r2";
 
 async function persistPreparedImage(buffer: Buffer, taskId: string, mimeType: string) {
@@ -16,13 +21,23 @@ async function persistPreparedImage(buffer: Buffer, taskId: string, mimeType: st
 }
 
 // Legacy canary tasks still execute here; Workflow calls /internal/media.
-export async function prepareInpaintInputs(imageData: string, maskData: string, taskId: string) {
+export async function prepareInpaintInputs(
+  imageData: string,
+  maskData: string,
+  taskId: string,
+  providerModel?: string,
+) {
   const [image, mask] = await Promise.all([
     resolveImageToBuffer(imageData),
     resolveImageToBuffer(maskData),
   ]);
-  const source = await prepareImage(image);
-  const convertedMask = await convertInpaintMask(mask, source.info);
+  const isLegacyGpt = providerModel === "gpt-image-2-official";
+  const source = isLegacyGpt
+    ? await prepareImage(image)
+    : await prepareNanoBanana3InpaintBase(image);
+  const convertedMask = isLegacyGpt
+    ? await convertInpaintMask(mask, source.info)
+    : await convertBinaryInpaintMask(mask, source.info);
   return {
     imageData: source.data.equals(image)
       ? imageData

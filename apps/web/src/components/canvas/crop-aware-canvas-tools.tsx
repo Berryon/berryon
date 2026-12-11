@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type TLShapeId, useEditor } from "tldraw";
 import { useSelectionState } from "@/hooks/use-selection-state";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -9,7 +9,7 @@ import { FloatingActionBar } from "./floating-action-bar";
 import { getSelectionKey } from "./floating-action-bar-utils";
 import { FloatingToolbar } from "./floating-toolbar";
 import { ImageAdjustPopover } from "./image-adjust-popover";
-import { ImageAnnotationEditOverlay } from "./image-annotation-edit-overlay";
+import { ImageAnnotationEditOverlay, type StudioTab } from "./image-annotation-edit-overlay";
 import { ImageCompressDialog } from "./image-compress-dialog";
 import { ImageCropOverlay } from "./image-crop-overlay";
 import { ImageEditTextPopover } from "./image-edit-text-popover";
@@ -40,6 +40,7 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
   } | null>(null);
   const [annotationEditMode, setAnnotationEditMode] = useState<{
     shapeId: TLShapeId;
+    initialTab: StudioTab;
     restoreBounds: { x: number; y: number; w: number; h: number };
   } | null>(null);
   const [videoEditShapeId, setVideoEditShapeId] = useState<TLShapeId | null>(null);
@@ -129,13 +130,16 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
     [editor, expandMode],
   );
 
-  const startAnnotationEdit = useCallback(
-    (shapeId: TLShapeId) => {
+  const startStudioEdit = useCallback(
+    (shapeId: TLShapeId, initialTab: StudioTab = "object") => {
       const bounds = editor.getShapePageBounds(shapeId);
       if (!bounds) return;
       const viewport = editor.getViewportPageBounds();
+      setEditTextShapeId(null);
+      setAdjustShapeId(null);
       setAnnotationEditMode({
         shapeId,
+        initialTab,
         restoreBounds: { x: viewport.x, y: viewport.y, w: viewport.w, h: viewport.h },
       });
       editor.select(shapeId);
@@ -144,14 +148,35 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
     [editor],
   );
 
-  const closeAnnotationEdit = useCallback(
-    (options?: { restoreView?: boolean }) => {
-      if (options?.restoreView && annotationEditMode) {
-        editor.zoomToBounds(annotationEditMode.restoreBounds, { animation: { duration: 180 } });
-      }
-      setAnnotationEditMode(null);
+  const startAnnotationEdit = useCallback(
+    (shapeId: TLShapeId) => {
+      startStudioEdit(shapeId, "object");
     },
-    [annotationEditMode, editor],
+    [startStudioEdit],
+  );
+
+  const annotationEditModeRef = useRef(annotationEditMode);
+  annotationEditModeRef.current = annotationEditMode;
+
+  const closeAnnotationEdit = useCallback(
+    (closingShapeId: TLShapeId, options?: { restoreView?: boolean }) => {
+      const current = annotationEditModeRef.current;
+      if (current?.shapeId !== closingShapeId) return;
+      if (options?.restoreView) {
+        editor.zoomToBounds(current.restoreBounds, { animation: { duration: 180 } });
+      }
+      setAnnotationEditMode((prev) => (prev?.shapeId === closingShapeId ? null : prev));
+    },
+    [editor],
+  );
+
+  const activeAnnotationShapeId = annotationEditMode?.shapeId ?? null;
+  const closeActiveAnnotationEdit = useCallback(
+    (options?: { restoreView?: boolean }) => {
+      if (!activeAnnotationShapeId) return;
+      closeAnnotationEdit(activeAnnotationShapeId, options);
+    },
+    [activeAnnotationShapeId, closeAnnotationEdit],
   );
 
   const startImageCompress = useCallback(
@@ -216,6 +241,7 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
           onStartEditText={startEditText}
           onStartAdjust={startAdjust}
           onStartAnnotationEdit={startAnnotationEdit}
+          onStartStudioEdit={startStudioEdit}
           onStartPinMode={startPinMode}
           onStartMockup={startMockup}
           onStartCompress={startImageCompress}
@@ -252,7 +278,9 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
           key={annotationEditMode.shapeId}
           projectId={projectId}
           shapeId={annotationEditMode.shapeId}
-          onClose={closeAnnotationEdit}
+          initialTab={annotationEditMode.initialTab}
+          onClose={closeActiveAnnotationEdit}
+          onSendToAgent={startPinMode}
         />
       ) : null}
       {!isEditingImage && editTextShapeId ? (

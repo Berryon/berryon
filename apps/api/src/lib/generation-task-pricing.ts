@@ -24,10 +24,16 @@ import type {
 } from "@repo/shared";
 import {
   getImageModelConfig,
+  isValidNanoBanana3MaskAspectRatio,
+  NANO_BANANA_3_MODEL_ID,
+  NANO_BANANA_3_UPSCALE_8K_MIN_PIXELS,
   quoteExpandMicroUsd,
   quoteFixedOperationMicroUsd,
   quoteImageMicroUsd,
   quoteLayerizeMicroUsd,
+  quoteNanoBanana3DecomposeMicroUsd,
+  quoteNanoBanana3InpaintMicroUsd,
+  quoteNanoBanana3UpscaleMicroUsd,
   quoteUpscaleMicroUsd,
   quoteVideoEditMicroUsd,
   quoteVideoMicroUsd,
@@ -35,14 +41,16 @@ import {
 } from "@repo/shared";
 import type { generationTasks } from "../db/schema";
 import { getDefaultExpandModelId } from "./expand-model";
+import { GenerationTaskSubmissionError } from "./generation-task-service-helpers";
 import { readVerifiedImageDimensions } from "./media-resource-access";
 
-// Provider model IDs for upscale / bg-remove / decompose. These don't come from
-// the user's request — the route has no choice — so they're hard-coded here.
+// Provider model IDs for upscale / bg-remove / decompose / inpaint.
 export const UPSCALE_PROVIDER_MODEL = "fal-ai/seedvr/upscale/image";
-export const INPAINT_PROVIDER_MODEL = "gpt-image-2-official";
+export const NANO_BANANA_3_UPSCALE_PROVIDER_MODEL = NANO_BANANA_3_MODEL_ID;
+export const INPAINT_PROVIDER_MODEL = NANO_BANANA_3_MODEL_ID;
 export const BG_REMOVE_PROVIDER_MODEL = "bria-rmbg-2.0";
-export const DEFAULT_DECOMPOSE_PROVIDER_MODEL = "seedream-5-pro";
+export const DEFAULT_DECOMPOSE_PROVIDER_MODEL = NANO_BANANA_3_MODEL_ID;
+export const SEEDREAM_DECOMPOSE_PROVIDER_MODEL = "seedream-5-pro";
 export const BRIA_DECOMPOSE_PROVIDER_MODEL = "bria-ad-delayer";
 export const EXPAND_MODEL_ID = getDefaultExpandModelId();
 
@@ -140,6 +148,20 @@ export async function getMicroUsdToReserve(input: SubmitGenerationRequest): Prom
   }
 
   if (input.type === "image_upscale") {
+    if (input.request.engine === NANO_BANANA_3_MODEL_ID) {
+      const targetResolution = input.request.targetResolution ?? "4K";
+      if (targetResolution === "8K") {
+        const dims = await probeImageDimensions(input.request.imageData);
+        if (dims.width * dims.height <= NANO_BANANA_3_UPSCALE_8K_MIN_PIXELS) {
+          throw new GenerationTaskSubmissionError(
+            "Nano Banana 3 8K upscale requires an input image larger than 2,097,152 pixels",
+            400,
+            "INVALID_UPSCALE_DIMENSIONS",
+          );
+        }
+      }
+      return quoteNanoBanana3UpscaleMicroUsd({ targetResolution }).microUsd;
+    }
     const dims = await probeImageDimensions(input.request.imageData);
     return quoteUpscaleMicroUsd({
       inputWidth: dims.width,
@@ -149,10 +171,14 @@ export async function getMicroUsdToReserve(input: SubmitGenerationRequest): Prom
   }
 
   if (input.type === "image_decompose") {
-    if (input.request.model === BRIA_DECOMPOSE_PROVIDER_MODEL) {
+    const model = input.request.model ?? DEFAULT_DECOMPOSE_PROVIDER_MODEL;
+    if (model === BRIA_DECOMPOSE_PROVIDER_MODEL) {
       return quoteFixedOperationMicroUsd("image-bria-delayer").microUsd;
     }
-    return quoteLayerizeMicroUsd({ mode: input.request.mode }).microUsd;
+    if (model === SEEDREAM_DECOMPOSE_PROVIDER_MODEL) {
+      return quoteLayerizeMicroUsd({ mode: input.request.mode }).microUsd;
+    }
+    return quoteNanoBanana3DecomposeMicroUsd({ mode: input.request.mode }).microUsd;
   }
 
   if (input.type === "image_expand") {
@@ -162,9 +188,23 @@ export async function getMicroUsdToReserve(input: SubmitGenerationRequest): Prom
     }).microUsd;
   }
 
-  return quoteFixedOperationMicroUsd(
-    input.type === "image_inpaint" ? "image-edit" : "background-remove",
-  ).microUsd;
+  if (input.type === "image_inpaint") {
+    const dims = await probeImageDimensions(input.request.imageData);
+    if (!isValidNanoBanana3MaskAspectRatio(dims.width, dims.height)) {
+      throw new GenerationTaskSubmissionError(
+        "Nano Banana 3 masked editing supports aspect ratios between 1:8 and 8:1",
+        400,
+        "INVALID_INPAINT_DIMENSIONS",
+      );
+    }
+    return quoteNanoBanana3InpaintMicroUsd({
+      inputWidth: dims.width,
+      inputHeight: dims.height,
+      extraReferenceCount: input.request.referenceImages?.length ?? 0,
+    }).microUsd;
+  }
+
+  return quoteFixedOperationMicroUsd("background-remove").microUsd;
 }
 
 export function getProviderModel(input: SubmitGenerationRequest): string {
@@ -176,7 +216,9 @@ export function getProviderModel(input: SubmitGenerationRequest): string {
     return input.request.model;
   }
   if (input.type === "image_upscale") {
-    return UPSCALE_PROVIDER_MODEL;
+    return input.request.engine === NANO_BANANA_3_MODEL_ID
+      ? NANO_BANANA_3_UPSCALE_PROVIDER_MODEL
+      : UPSCALE_PROVIDER_MODEL;
   }
   if (input.type === "image_decompose") {
     return input.request.model ?? DEFAULT_DECOMPOSE_PROVIDER_MODEL;
@@ -232,10 +274,18 @@ export function buildRequestPayload(
     };
   }
   if (input.type === "image_upscale") {
+    const isNb3 = input.request.engine === NANO_BANANA_3_MODEL_ID;
     return {
       operation: "upscale",
+      ...(isNb3 ? { inputPreparation: "media-v1" as const } : {}),
       ...(input.metadata ? { metadata: input.metadata } : {}),
-      payload: input.request,
+      payload: isNb3
+        ? {
+            ...input.request,
+            engine: NANO_BANANA_3_MODEL_ID,
+            targetResolution: input.request.targetResolution ?? "4K",
+          }
+        : input.request,
     };
   }
   if (input.type === "image_background_remove") {

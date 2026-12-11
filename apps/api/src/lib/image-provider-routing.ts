@@ -36,7 +36,7 @@ export function getGenerationTaskProvider(params: ProviderRoutingParams): {
   registeredProvider: AIProvider;
 } {
   const registeredProvider =
-    params.taskType === "image_upscale" ||
+    (params.taskType === "image_upscale" && params.providerModel !== "nano-banana-3") ||
     params.taskType === "image_background_remove" ||
     params.taskType === "image_expand"
       ? "fal"
@@ -51,7 +51,7 @@ export function getGenerationTaskProvider(params: ProviderRoutingParams): {
   }
 
   if (
-    params.taskType === "image_upscale" ||
+    (params.taskType === "image_upscale" && params.providerModel !== "nano-banana-3") ||
     params.taskType === "image_background_remove" ||
     params.taskType === "image_expand"
   ) {

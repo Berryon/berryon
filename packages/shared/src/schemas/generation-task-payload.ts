@@ -143,6 +143,7 @@ export type TaggedGeneratePayload = z.infer<typeof taggedGeneratePayloadSchema>;
 
 export const taggedUpscalePayloadSchema = z.object({
   operation: z.literal("upscale"),
+  inputPreparation: z.literal("media-v1").optional(),
   metadata: generationTaskMetadataSchema.optional(),
   payload: upscaleImageTaskPayloadSchema,
 });
@@ -272,6 +273,7 @@ export function extractImageTaskPayload(raw: unknown): TaggedImageTaskPayload {
     const inputPreparation =
       raw.inputPreparation === "media-v1" &&
       (raw.operation === "generate" ||
+        raw.operation === "upscale" ||
         raw.operation === "inpaint" ||
         raw.operation === "decompose" ||
         raw.operation === "expand")

@@ -49,7 +49,7 @@ describe("getProviderModel — image expand", () => {
 });
 
 describe("getProviderModel — image decompose", () => {
-  it("uses the APIMart-owned Seedream model identity", () => {
+  it("uses the APIMart-owned Nano Banana 3 model identity by default", () => {
     expect(
       getProviderModel({
         type: "image_decompose",
@@ -59,6 +59,6 @@ describe("getProviderModel — image decompose", () => {
           mode: "fast",
         },
       }),
-    ).toBe("seedream-5-pro");
+    ).toBe("nano-banana-3");
   });
 });

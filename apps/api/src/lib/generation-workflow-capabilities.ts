@@ -61,9 +61,12 @@ export const WORKFLOW_CAPABILITY_KEYS = [
   ...APIMART_IMAGE_MODELS.map((model) => capabilityKey("generate", "apimart", model)),
   ...APIMART_MIDJOURNEY_MODELS.map((model) => capabilityKey("generate", "apimart", model)),
   capabilityKey("upscale", "fal", "fal-ai/seedvr/upscale/image"),
+  capabilityKey("upscale", "apimart", "nano-banana-3"),
   capabilityKey("bg_remove", "fal", "bria-rmbg-2.0"),
+  capabilityKey("inpaint", "apimart", "nano-banana-3"),
   capabilityKey("inpaint", "apimart", "gpt-image-2-official"),
   capabilityKey("expand", "fal", "fal-ai/flux-2-pro/outpaint"),
+  capabilityKey("decompose", "apimart", "nano-banana-3"),
   capabilityKey("decompose", "apimart", "seedream-5-pro"),
   capabilityKey("decompose", "fal", "bria-ad-delayer"),
   ...APIMART_VIDEO_MODELS.map((model) => capabilityKey("video_generate", "apimart", model)),
@@ -76,13 +79,20 @@ export function getWorkflowCapabilityProvider(input: {
   mediaInputCount?: number;
 }): AIProvider | null {
   if (input.taskType === "image_inpaint") {
-    return input.providerModel === "gpt-image-2-official" ? "apimart" : null;
+    return input.providerModel === "nano-banana-3" || input.providerModel === "gpt-image-2-official"
+      ? "apimart"
+      : null;
   }
   if (input.taskType === "image_decompose") {
-    if (input.providerModel === "seedream-5-pro") return "apimart";
+    if (input.providerModel === "nano-banana-3" || input.providerModel === "seedream-5-pro") {
+      return "apimart";
+    }
     return input.providerModel === "bria-ad-delayer" ? "fal" : null;
   }
-  if (input.taskType === "image_upscale" || input.taskType === "image_background_remove") {
+  if (input.taskType === "image_upscale") {
+    return input.providerModel === "nano-banana-3" ? "apimart" : "fal";
+  }
+  if (input.taskType === "image_background_remove") {
     return "fal";
   }
   if (input.taskType === "image_expand") {

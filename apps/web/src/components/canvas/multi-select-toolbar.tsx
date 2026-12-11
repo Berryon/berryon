@@ -14,6 +14,7 @@ import {
 } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import type { Editor, TLImageShape, TLVideoShape } from "tldraw";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 import {
@@ -115,7 +116,7 @@ export function MultiSelectToolbar({
       await runFlattenShapes({ editor, shapes: imageShapes, projectId });
     } catch (error) {
       const message = error instanceof Error ? error.message : t("floatingToolbar.mergeFailed");
-      alert(message);
+      toast.error(message);
     } finally {
       setIsMerging(false);
     }

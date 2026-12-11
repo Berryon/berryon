@@ -3,7 +3,7 @@
  * These interfaces allow for easy mocking in tests
  */
 
-import type { DecomposeProcessingMode } from "@repo/shared";
+import type { DecomposeModel, DecomposeProcessingMode } from "@repo/shared";
 import type {
   EditVideoParams,
   ExpandImageParams,
@@ -43,7 +43,9 @@ export interface IAIService {
     imageUrl: string;
     numLayers?: number;
     mode?: DecomposeProcessingMode;
-    strategy?: "seedream-layerize" | "qwen-layered";
+    model?: DecomposeModel;
+    prompt?: string;
+    strategy?: "nano-banana-3" | "seedream-layerize" | "qwen-layered";
     onProviderRequestId?: (requestId: string) => void;
   }): Promise<{
     layers: Array<{
@@ -61,7 +63,7 @@ export interface IAIService {
     }>;
     totalDurationMs: number;
     providerRequestId?: string;
-    strategy?: "seedream-layerize" | "qwen-layered";
+    strategy?: "nano-banana-3" | "seedream-layerize" | "qwen-layered";
     timings?: {
       decompositionMs: number;
       postprocessMs: number;

@@ -41,6 +41,11 @@ export function getTaskReferenceImageSpec(input: SubmitGenerationRequest): {
         : {}),
     };
   }
+  if (input.type === "image_inpaint") {
+    const urls = [...new Set(input.request.referenceImages ?? [])];
+    if (urls.length === 0) return null;
+    return { kind: "image", urls };
+  }
   if (input.type === "video_generate") {
     const urls = [
       ...new Set([

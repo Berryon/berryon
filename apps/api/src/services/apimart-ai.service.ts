@@ -74,7 +74,10 @@ export class ApimartAIService implements IAIService {
     throw new Error("Image expand is not supported by the APIMart provider");
   }
 
-  async upscaleImage(_params: UpscaleImageParams): Promise<UpscaleImageResult> {
+  async upscaleImage(params: UpscaleImageParams): Promise<UpscaleImageResult> {
+    if (params.engine === "nano-banana-3") {
+      return this.getAdapter().upscaleImage(params);
+    }
     throw new Error("Upscaling is not supported by the APIMart provider");
   }
 
@@ -86,14 +89,20 @@ export class ApimartAIService implements IAIService {
     imageUrl: string;
     numLayers?: number;
     mode?: import("@repo/shared").DecomposeProcessingMode;
-    strategy?: "seedream-layerize" | "qwen-layered";
+    model?: import("@repo/shared").DecomposeModel;
+    prompt?: string;
+    strategy?: "nano-banana-3" | "seedream-layerize" | "qwen-layered";
     onProviderRequestId?: (requestId: string) => void;
   }): ReturnType<IAIService["decomposeImage"]> {
     if (params.strategy === "qwen-layered") {
       throw new Error("Qwen layer decomposition is not supported by the APIMart provider");
     }
-    const { decomposeImageViaApimart } = await import("../lib/decompose");
-    return decomposeImageViaApimart(params);
+    if (params.model === "seedream-5-pro" || params.strategy === "seedream-layerize") {
+      const { decomposeImageViaApimart } = await import("../lib/decompose");
+      return decomposeImageViaApimart(params);
+    }
+    const { decomposeImageViaNanoBanana3 } = await import("../lib/decompose");
+    return decomposeImageViaNanoBanana3(params);
   }
 
   async generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {

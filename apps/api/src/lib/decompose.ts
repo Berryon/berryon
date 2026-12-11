@@ -19,7 +19,9 @@
 
 import type { DecomposeProcessingMode } from "@repo/shared";
 import sharp from "sharp";
-import { getFalClient } from "./media-byok-context";
+import { ApimartImageGenerationAdapter } from "./apimart-image-adapter";
+import { trimTransparentSubjectPng } from "./image-processing";
+import { getActiveApimartCredentials, getFalClient } from "./media-byok-context";
 import { DEFAULT_NUM_LAYERS, runQwenLayered } from "./replicate-decompose-adapter";
 import { runSeedreamLayerize } from "./seedream-layerize-adapter";
 
@@ -60,7 +62,7 @@ export interface DecomposePipelineResult {
   }>;
   totalDurationMs: number;
   providerRequestId?: string;
-  strategy: "seedream-layerize" | "qwen-layered";
+  strategy: "nano-banana-3" | "seedream-layerize" | "qwen-layered";
   timings: {
     decompositionMs: number;
     postprocessMs: number;
@@ -259,6 +261,87 @@ function normalizedSeedreamBbox(
   const bottomEdge = clamp(bottom);
   if (rightEdge <= x || bottomEdge <= y) return null;
   return { x, y, w: rightEdge - x, h: bottomEdge - y };
+}
+
+/**
+ * Nano Banana 3 layer decomposition via APIMart (`layer_decomposition: true`).
+ * Index 0 is the reconstructed opaque background; indices 1..N are transparent
+ * foreground layers trimmed tightly around their visible alpha bounds.
+ */
+export async function decomposeImageViaNanoBanana3(params: {
+  imageUrl: string;
+  prompt?: string;
+  mode?: DecomposeProcessingMode;
+  onProviderRequestId?: (requestId: string) => void;
+}): Promise<DecomposePipelineResult> {
+  const start = Date.now();
+  return withTimeout(
+    (async () => {
+      const { apiKey, baseUrl } = getActiveApimartCredentials();
+      if (!apiKey) {
+        throw new Error("APIMart is not configured. Please set APIMART_API_KEY.");
+      }
+      const adapter = new ApimartImageGenerationAdapter({ apiKey, baseUrl });
+      const decompositionStartedAt = Date.now();
+      let generated: Awaited<ReturnType<ApimartImageGenerationAdapter["decomposeImage"]>>;
+      try {
+        generated = await adapter.decomposeImage(params);
+      } catch (error) {
+        throw new DecomposeInpaintError(error);
+      }
+      const decompositionMs = Date.now() - decompositionStartedAt;
+      if (generated.images.length === 0) {
+        throw new DecomposeNoSubjectError("Nano Banana 3");
+      }
+
+      const postprocessStartedAt = Date.now();
+      const processed = await Promise.all(
+        generated.images.map(async (image, index) => {
+          if (index === 0) {
+            return {
+              type: "background" as const,
+              imageData: image.imageData,
+              mimeType: image.mimeType,
+              index: 0,
+              bbox: { x: 0, y: 0, w: 1, h: 1 },
+            };
+          }
+          const trimmed = await trimTransparentSubjectPng(image.imageData);
+          if (trimmed.emptyAlpha) {
+            return null;
+          }
+          return {
+            type: "subject" as const,
+            imageData: trimmed.data,
+            mimeType: trimmed.mimeType,
+            index,
+            bbox: trimmed.trimmedBbox,
+          };
+        }),
+      );
+      const layers = processed
+        .filter((layer): layer is NonNullable<typeof layer> => layer !== null)
+        .map((layer, contiguousIndex) => ({
+          ...layer,
+          index: contiguousIndex,
+        }));
+      const postprocessMs = Date.now() - postprocessStartedAt;
+
+      return {
+        layers,
+        strategy: "nano-banana-3",
+        totalDurationMs: Date.now() - start,
+        providerRequestId: generated.providerRequestId,
+        timings: {
+          decompositionMs,
+          postprocessMs,
+          backgroundUpscaleMs: 0,
+        },
+      };
+    })(),
+    PIPELINE_TIMEOUT_MS,
+    "Nano Banana 3 layer decomposition pipeline",
+  );
 }
 
 /**

@@ -417,7 +417,7 @@ export const DECOMPOSITION_MODE_REQUIRED = "DECOMPOSITION_MODE_REQUIRED";
 export function resolveDecompositionSubmission(
   ctx: EmitActionContext,
   input: Record<string, unknown>,
-): { model: "seedream-5-pro" | "bria-ad-delayer" } | { guidance: string } {
+): { model: "nano-banana-3" | "bria-ad-delayer" } | { guidance: string } {
   const provider = decompositionOutcome(ctx, input);
   if (provider === "grid") return { guidance: gridSplitDirections(ctx) };
   if (provider === "confirmation_required")

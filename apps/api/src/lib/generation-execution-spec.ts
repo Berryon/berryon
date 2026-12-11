@@ -1,9 +1,11 @@
 import {
   buildApimartInpaintBody,
+  buildApimartNanoBanana3DecomposeBody,
+  buildApimartNanoBanana3UpscaleBody,
   buildFalOrdinaryImageSubmission,
   type GenerationExecutionSpec,
 } from "@repo/generation-core";
-import type { AIProvider } from "@repo/shared";
+import { type AIProvider, NANO_BANANA_3_MODEL_ID } from "@repo/shared";
 import { buildApimartImageGenerationBody } from "./apimart-image-adapter";
 import {
   buildApimartMidjourneyBody,
@@ -109,13 +111,25 @@ export function compileGenerationExecutionSpec(
     );
   }
 
-  if (request.type === "image_upscale" && provider === "fal") {
-    return spec("fal-tool-image", "fal-ai/seedvr/upscale/image", {
-      image_url: request.request.imageData,
-      upscale_mode: "factor",
-      upscale_factor: request.request.upscaleFactor === "x4" ? 4 : 2,
-      output_format: "png",
-    });
+  if (request.type === "image_upscale") {
+    if (provider === "apimart" && request.request.engine === "nano-banana-3") {
+      return spec(
+        "apimart-image",
+        "v1/images/generations",
+        buildApimartNanoBanana3UpscaleBody({
+          imageData: request.request.imageData,
+          targetResolution: request.request.targetResolution ?? "4K",
+        }),
+      );
+    }
+    if (provider === "fal" && request.request.engine !== "nano-banana-3") {
+      return spec("fal-tool-image", "fal-ai/seedvr/upscale/image", {
+        image_url: request.request.imageData,
+        upscale_mode: "factor",
+        upscale_factor: request.request.upscaleFactor === "x4" ? 4 : 2,
+        output_format: "png",
+      });
+    }
   }
 
   if (request.type === "image_background_remove" && provider === "fal") {
@@ -125,14 +139,26 @@ export function compileGenerationExecutionSpec(
   }
 
   if (request.type === "image_decompose") {
-    if (provider === "apimart" && request.request.model !== "bria-ad-delayer") {
+    const model = request.request.model ?? NANO_BANANA_3_MODEL_ID;
+    if (provider === "apimart" && model === "nano-banana-3") {
+      return spec(
+        "apimart-decompose",
+        "v1/images/generations",
+        buildApimartNanoBanana3DecomposeBody({
+          imageUrl: request.request.imageUrl,
+          prompt: request.request.prompt,
+          mode: request.request.mode,
+        }),
+      );
+    }
+    if (provider === "apimart" && model === "seedream-5-pro") {
       return spec(
         "apimart-decompose",
         "v1/images/generations",
         buildSeedreamLayerizeBody(request.request),
       );
     }
-    if (provider === "fal" && request.request.model === "bria-ad-delayer") {
+    if (provider === "fal" && model === "bria-ad-delayer") {
       return spec("fal-decompose", "bria/ad-delayer", {
         image_url: request.request.imageUrl,
         text_mode: request.request.textMode ?? "svg",

@@ -238,3 +238,106 @@ it("distinguishes a valid empty transcription from a missing tool report", async
   m.final.mockResolvedValue({ toolCalls: [] });
   expect((await responseData()).source).toBe("fallback");
 });
+
+it("returns normalized regions alongside lines from the vision tool", async () => {
+  Object.assign(m.env, {
+    OPENAI_API_KEY: "openai",
+    OPENAI_BASE_URL: "https://example.com/v1",
+    OPENAI_MODEL: "vision",
+  });
+  m.final.mockResolvedValueOnce({
+    toolCalls: [
+      {
+        name: "report_extracted_text_lines",
+        input: {
+          lines: ["SUMMER SALE", "50% OFF"],
+          regions: [
+            { text: "SUMMER SALE", bbox: { x: 0.1, y: 0.2, w: 0.5, h: 0.15 } },
+            { text: "50% OFF", bbox: { x: 0.2, y: 0.45, w: 0.3, h: 0.1 } },
+          ],
+        },
+      },
+    ],
+  });
+  const data = await responseData();
+  expect(data).toEqual({
+    source: "vision",
+    lines: ["SUMMER SALE", "50% OFF"],
+    regions: [
+      { text: "SUMMER SALE", bbox: { x: 0.1, y: 0.2, w: 0.5, h: 0.15 } },
+      { text: "50% OFF", bbox: { x: 0.2, y: 0.45, w: 0.3, h: 0.1 } },
+    ],
+  });
+});
+
+it("extracts normalized regions from Florence-2 OCR quad_boxes using Sharp image dimensions", async () => {
+  m.env.FAL_KEY = "server";
+  m.read.mockResolvedValueOnce(
+    await sharp({ create: { width: 1000, height: 500, channels: 3, background: "white" } })
+      .png()
+      .toBuffer(),
+  );
+  m.subscribe.mockResolvedValueOnce({
+    data: {
+      results: {
+        quad_boxes: [
+          {
+            label: "</s>HEADLINE",
+            quad_box: [
+              [100, 50],
+              [500, 50],
+              [500, 150],
+              [100, 150],
+            ],
+          },
+          {
+            label: "SUBHEAD",
+            quad_box: [200, 250, 700, 250, 700, 350, 200, 350],
+          },
+        ],
+      },
+    },
+  });
+
+  const data = await responseData();
+  expect(data).toEqual({
+    source: "ocr",
+    lines: ["HEADLINE", "SUBHEAD"],
+    regions: [
+      { text: "HEADLINE", bbox: { x: 0.1, y: 0.1, w: 0.4, h: 0.2 } },
+      { text: "SUBHEAD", bbox: { x: 0.2, y: 0.5, w: 0.5, h: 0.2 } },
+    ],
+  });
+});
+
+it("keeps repeated text regions at distinct locations while still deduplicating identical lines and exact duplicates", async () => {
+  Object.assign(m.env, {
+    OPENAI_API_KEY: "openai",
+    OPENAI_BASE_URL: "https://example.com/v1",
+    OPENAI_MODEL: "vision",
+  });
+  m.final.mockResolvedValueOnce({
+    toolCalls: [
+      {
+        name: "report_extracted_text_lines",
+        input: {
+          lines: ["SALE", "SALE"],
+          regions: [
+            { text: "SALE", bbox: { x: 0.1, y: 0.1, w: 0.2, h: 0.1 } },
+            { text: "SALE", bbox: { x: 0.1, y: 0.1, w: 0.2, h: 0.1 } },
+            { text: "SALE", bbox: { x: 0.6, y: 0.7, w: 0.2, h: 0.1 } },
+          ],
+        },
+      },
+    ],
+  });
+  const data = await responseData();
+  expect(data).toEqual({
+    source: "vision",
+    lines: ["SALE"],
+    regions: [
+      { text: "SALE", bbox: { x: 0.1, y: 0.1, w: 0.2, h: 0.1 } },
+      { text: "SALE", bbox: { x: 0.6, y: 0.7, w: 0.2, h: 0.1 } },
+    ],
+  });
+});

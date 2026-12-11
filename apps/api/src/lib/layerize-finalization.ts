@@ -1,4 +1,8 @@
-import { quoteLayerizeMicroUsd, type TaggedImageTaskPayload } from "@repo/shared";
+import {
+  quoteLayerizeMicroUsd,
+  quoteNanoBanana3DecomposeMicroUsd,
+  type TaggedImageTaskPayload,
+} from "@repo/shared";
 import type { generationTasks } from "../db/schema";
 import { type BalanceExecutor, settleTaskReservation } from "./balance-service";
 import type { ClaimedTaskExecutionPayload } from "./generation-task-repository";
@@ -16,10 +20,11 @@ export async function settleLayerizeSuccessTx(
   },
 ): Promise<number> {
   const { task, tagged, layerCount } = params;
-  const listMicroUsd = quoteLayerizeMicroUsd({
-    layerCount,
-    mode: tagged.operation === "decompose" ? tagged.payload.mode : undefined,
-  }).microUsd;
+  const mode = tagged.operation === "decompose" ? tagged.payload.mode : undefined;
+  const listMicroUsd =
+    task.providerModel === "nano-banana-3"
+      ? quoteNanoBanana3DecomposeMicroUsd({ layerCount, mode }).microUsd
+      : quoteLayerizeMicroUsd({ layerCount, mode }).microUsd;
 
   const settlement = await settleTaskReservation(
     {
@@ -40,5 +45,8 @@ export function isAutomaticLayerize(
   task: Pick<typeof generationTasks.$inferSelect, "providerModel">,
   tagged: TaggedImageTaskPayload,
 ) {
-  return tagged.operation === "decompose" && task.providerModel === "seedream-5-pro";
+  return (
+    tagged.operation === "decompose" &&
+    (task.providerModel === "nano-banana-3" || task.providerModel === "seedream-5-pro")
+  );
 }
