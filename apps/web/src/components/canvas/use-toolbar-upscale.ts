@@ -120,12 +120,15 @@ export function useToolbarUpscale({
 
       const naturalDims = dims ?? resolveShapeNaturalDimensions(editor, shape);
       const aspectRatio = `${naturalDims.width}:${naturalDims.height}`;
+      const modelName = choice.startsWith("nb3-")
+        ? t("floatingToolbar.upscaleNb3Tier", { tier: spec.placeholder.imageSize })
+        : t(choice === "seedvr-x4" ? "floatingToolbar.upscale4x" : "floatingToolbar.upscale2x");
       const shapeId = createPlaceholderShape(editor, {
         taskId: task.id,
         outputIndex: 0,
         aspectRatio,
         modelId: spec.placeholder.modelId,
-        modelName: spec.placeholder.modelName,
+        modelName,
         prompt: spec.placeholder.prompt,
         imageSize: spec.placeholder.imageSize,
         mediaType: "image",

@@ -1,4 +1,3 @@
-import { getImageModelConfig } from "@repo/shared";
 import {
   AssetRecordType,
   createShapeId,
@@ -7,6 +6,7 @@ import {
   type TLImageShape,
   type TLShapeId,
 } from "tldraw";
+import { i18n } from "@/i18n";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
@@ -290,7 +290,9 @@ export async function submitMockupAiPolish(input: {
     outputIndex: 0,
     aspectRatio,
     modelId,
-    modelName: getImageModelConfig(modelId).name,
+    modelName: i18n.isInitialized
+      ? i18n.t("canvas:mockup.aiPolish", { defaultValue: "AI Polish" })
+      : "AI Polish",
     prompt: `Mockup Polish · ${shape.props.name || "Mockup"}`,
     imageSize: "2K",
     mediaType: "image",

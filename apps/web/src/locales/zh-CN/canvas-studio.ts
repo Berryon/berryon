@@ -9,7 +9,7 @@ export const studio = {
   done: "完成",
   sendToAgent: "转给 Agent 处理",
   aspectRatioUnsupported: "局部蒙版编辑仅支持 1:8 至 8:1 的图片比例",
-  downscaledNotice: "局部编辑将输出 {{width}}×{{height}}（2K），完成后可放大至 4K/8K。",
+  downscaledNotice: "精修输出 {{width}}×{{height}}（2K），完成后可高清修复至 4K/8K",
   object: {
     emptyHint: "点击画面中的任意物体，或框选目标区域",
     detecting: "正在识别物体…",
@@ -39,7 +39,7 @@ export const studio = {
     addReference: "添加参考图",
     removeReference: "移除参考图",
     promptPlaceholder: "描述要重绘的内容（留空将自动无痕消除）…",
-    emptyHint: "在图片上涂抹需要修改或消除的区域，按 [ / ] 调整笔刷大小。",
+    emptyHint: "涂抹目标区域 · [ / ] 调笔刷",
     submit: "应用重绘",
     submitRemove: "无痕消除",
     submitting: "提交中…",
@@ -50,8 +50,8 @@ export const studio = {
   },
   text: {
     hint: "点击图片上的文字高亮框，或在卡片中直接修改对应行",
-    maskedBadge: "局部蒙版 · 非文字区域零改动",
-    fullImageBadge: "NB3 全图文字编辑",
+    maskedBadge: "局部精修",
+    fullImageBadge: "全图重排",
     clearLine: "删除此文字",
     restoreLine: "恢复原文字",
     deletedPlaceholder: "已标记为消除",
@@ -61,7 +61,7 @@ export const studio = {
   decomposedGroup: {
     toolbarLabel: "拆分图层组操作",
     recompose: "光影重融合",
-    recomposeHelp: "保留当前图层排版与位置，使用 Nano Banana 3 重新融合光照、接触阴影与边缘",
+    recomposeHelp: "固定当前排版，自然融合图层光影与边缘",
     recomposeSubmitted: "已提交光影重融合任务",
     recomposeFailed: "光影重融合失败，请重试",
     merge: "合并图层",

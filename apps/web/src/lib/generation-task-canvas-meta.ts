@@ -95,7 +95,7 @@ function getTaskCanvasDetails(task: GenerationTaskSummary): TaskCanvasDetails {
     return {
       mediaType: "video",
       modelId,
-      modelName: getModelName(modelId),
+      modelName: "Video edit",
       prompt: typeof payload.prompt === "string" ? payload.prompt : "",
       aspectRatio,
       imageSize: "1K",
@@ -134,10 +134,14 @@ function getTaskCanvasDetails(task: GenerationTaskSummary): TaskCanvasDetails {
 
   if (tagged.operation === "upscale") {
     const modelId = task.providerModel;
+    const modelName =
+      tagged.payload.engine === "nano-banana-3"
+        ? `Quality HD · ${tagged.payload.targetResolution ?? "2K"}`
+        : `Fast HD · ${tagged.payload.upscaleFactor === "x4" ? "4×" : "2×"}`;
     return {
       mediaType: "image",
       modelId,
-      modelName: getModelName(modelId),
+      modelName,
       prompt: `Upscale ${tagged.payload.upscaleFactor}`,
       aspectRatio: "1:1",
       imageSize: "1K",
@@ -149,7 +153,7 @@ function getTaskCanvasDetails(task: GenerationTaskSummary): TaskCanvasDetails {
     return {
       mediaType: "image",
       modelId: task.providerModel,
-      modelName: getModelName(task.providerModel),
+      modelName: "Studio edit",
       prompt: tagged.payload.prompt,
       aspectRatio: "1:1",
       imageSize: "1K",
@@ -162,7 +166,7 @@ function getTaskCanvasDetails(task: GenerationTaskSummary): TaskCanvasDetails {
     return {
       mediaType: "image",
       modelId,
-      modelName: getModelName(modelId),
+      modelName: "Remove background",
       prompt: "Remove background",
       aspectRatio: "1:1",
       imageSize: "1K",
@@ -176,7 +180,7 @@ function getTaskCanvasDetails(task: GenerationTaskSummary): TaskCanvasDetails {
     return {
       mediaType: "image",
       modelId,
-      modelName: getModelName(modelId),
+      modelName: "Expand",
       prompt: payload.prompt || "Expand image",
       aspectRatio: normalizeAspectRatio(`${payload.targetWidth}:${payload.targetHeight}`),
       imageSize: "1K",
@@ -190,7 +194,7 @@ function getTaskCanvasDetails(task: GenerationTaskSummary): TaskCanvasDetails {
   return {
     mediaType: "image",
     modelId,
-    modelName: getModelName(modelId),
+    modelName: "Split layers",
     prompt: "Decompose image",
     aspectRatio: "1:1",
     imageSize: "1K",

@@ -31,7 +31,7 @@ export async function runDecompose(
   try {
     placeholderId = createDecomposePlaceholder(editor, {
       sourceShapeId: shapeId,
-      modelName: "Nano Banana 3",
+      modelName: t("imageTools.splitLayers"),
       width: shapeW,
       height: shapeH,
     });
@@ -43,7 +43,7 @@ export async function runDecompose(
       type: "image",
       meta: sanitizeSerializableMeta({
         source: "decomposing",
-        modelName: "Nano Banana 3",
+        modelName: t("imageTools.splitLayers"),
         decompose: { taskId: task.id, sourceShapeId: shapeId },
       }),
     });

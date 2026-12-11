@@ -177,7 +177,7 @@ export function VideoEditBar({ selection, screenPosition, onClose }: VideoEditBa
         outputIndex: 0,
         aspectRatio,
         modelId: "happy-horse",
-        modelName: model.name,
+        modelName: t("actionBar.videoEdit.title"),
         prompt: currentPrompt,
         imageSize: "1K",
         mediaType: "video",
@@ -215,7 +215,6 @@ export function VideoEditBar({ selection, screenPosition, onClose }: VideoEditBa
     resolution,
     session,
     selection,
-    model.name,
     submitVideoEditTask,
     t,
   ]);

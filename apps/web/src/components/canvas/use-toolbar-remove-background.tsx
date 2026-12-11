@@ -65,7 +65,7 @@ export function useToolbarRemoveBackground({
         outputIndex: 0,
         aspectRatio,
         modelId: "bria-rmbg-2.0",
-        modelName: "Remove Background",
+        modelName: t("floatingToolbar.removeBackground"),
         prompt: "Remove background",
         imageSize: "1K",
         mediaType: "image",

@@ -44,8 +44,9 @@ function MediaLabelImpl({
   onRename,
 }: MediaLabelProps) {
   const normalizedModelId = modelId?.trim();
-  // The model is context, not chrome: it lives in the tooltip instead of a permanent badge.
-  const modelLabel = normalizedModelId ? getModelDisplayName(normalizedModelId) : modelName?.trim();
+  // Prefer explicit tool/capability labels on `modelName`; fall back to model display names.
+  const modelLabel =
+    modelName?.trim() || (normalizedModelId ? getModelDisplayName(normalizedModelId) : undefined);
 
   const { t } = useTranslation("canvas");
   const editor = useEditor();

@@ -9,7 +9,6 @@ import {
 import type { MutableRefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
-import { AnnotationEditModelSelect } from "./annotation-edit-model-select";
 import { type AnnotationScreenBounds, AREA_HANDLES } from "./annotation-edit-overlay-layout";
 import type {
   AnnotationDrag,
@@ -19,7 +18,6 @@ import type {
   NormalizedPoint,
   NormalizedRect,
 } from "./annotation-edit-types";
-import type { AnnotationEditModelId } from "./annotation-edit-utils";
 import {
   AnnotationPromptEditor,
   type AnnotationPromptEditorHandle,
@@ -288,8 +286,6 @@ interface StudioAnnotateBottomBarProps {
   promptEditorRef: MutableRefObject<AnnotationPromptEditorHandle | null>;
   initialContent?: AnnotationPromptNode;
   annotationCount: number;
-  modelId: AnnotationEditModelId;
-  onModelChange: (modelId: AnnotationEditModelId) => void;
   onPromptChange: (doc: AnnotationPromptNode, text: string) => void;
   onSelectAnnotation: (id: string) => void;
   canSubmit: boolean;
@@ -304,8 +300,6 @@ export function StudioAnnotateBottomBar({
   promptEditorRef,
   initialContent,
   annotationCount,
-  modelId,
-  onModelChange,
   onPromptChange,
   onSelectAnnotation,
   canSubmit,
@@ -333,22 +327,15 @@ export function StudioAnnotateBottomBar({
             ? t("annotationEdit.annotationCount", { count: annotationCount })
             : t("annotationEdit.emptyHint")}
         </span>
-        <div className="flex shrink-0 items-center gap-2">
-          <AnnotationEditModelSelect
-            value={modelId}
-            disabled={isSubmitting}
-            onChange={onModelChange}
-          />
-          <StudioSubmitButton
-            disabled={!canSubmit}
-            isSubmitting={isSubmitting}
-            showCost={showCost}
-            costText={costText}
-            label={t("annotationEdit.submit")}
-            pendingLabel={t("annotationEdit.submitting")}
-            onClick={onSubmit}
-          />
-        </div>
+        <StudioSubmitButton
+          disabled={!canSubmit}
+          isSubmitting={isSubmitting}
+          showCost={showCost}
+          costText={costText}
+          label={t("annotationEdit.submit")}
+          pendingLabel={t("annotationEdit.submitting")}
+          onClick={onSubmit}
+        />
       </div>
     </StudioBottomBar>
   );

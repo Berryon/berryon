@@ -10,7 +10,7 @@ import { submitExpandTask } from "@/lib/generation-task-submissions";
 import { createPlaceholderShape } from "@/lib/image-assets";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import { EXPAND_MODEL_ID, type ExpandGeometry, getExpandModelName } from "./image-expand-utils";
+import { EXPAND_MODEL_ID, type ExpandGeometry } from "./image-expand-utils";
 
 interface SubmitImageExpandParams {
   projectId: string;
@@ -50,7 +50,7 @@ export function useSubmitImageExpand({ editor, t }: UseSubmitImageExpandParams) 
         outputIndex: 0,
         aspectRatio,
         modelId: task.providerModel ?? EXPAND_MODEL_ID,
-        modelName: getExpandModelName(task.providerModel),
+        modelName: t("floatingToolbar.expand"),
         prompt: t("floatingToolbar.expand"),
         imageSize: "1K",
         mediaType: "image",

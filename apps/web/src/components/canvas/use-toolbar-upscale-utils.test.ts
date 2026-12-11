@@ -112,7 +112,7 @@ test("buildUpscaleSubmissionSpec maps NB3 and SeedVR choices to backend payloads
   assert.equal(nb3.request.engine, "nano-banana-3");
   assert.equal(nb3.request.targetResolution, "4K");
   assert.equal(nb3.placeholder.modelId, "nano-banana-3");
-  assert.equal(nb3.placeholder.modelName, "Nano Banana 3 Upscale (4K)");
+  assert.equal(nb3.placeholder.modelName, "Quality HD · 4K");
 
   const seedvr = buildUpscaleSubmissionSpec("seedvr-x4", {
     projectId: "proj-1",
@@ -121,5 +121,5 @@ test("buildUpscaleSubmissionSpec maps NB3 and SeedVR choices to backend payloads
   assert.equal(seedvr.request.engine, "seedvr");
   assert.equal(seedvr.request.upscaleFactor, "x4");
   assert.equal(seedvr.placeholder.modelId, "fal-ai/seedvr/upscale/image");
-  assert.equal(seedvr.placeholder.modelName, "SeedVR2 Upscale (x4)");
+  assert.equal(seedvr.placeholder.modelName, "Fast HD · 4×");
 });

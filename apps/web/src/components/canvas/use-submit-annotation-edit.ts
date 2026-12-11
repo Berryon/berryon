@@ -1,6 +1,6 @@
-import { getImageModelConfig } from "@repo/shared";
 import { useCallback, useState } from "react";
 import type { Editor, TLImageShape } from "tldraw";
+import { i18n } from "@/i18n";
 import { useSession } from "@/lib/auth-client";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
@@ -74,7 +74,9 @@ export function useSubmitAnnotationEdit(editor: Editor) {
           outputIndex: 0,
           aspectRatio: request.aspectRatio,
           modelId: request.model,
-          modelName: getImageModelConfig(request.model).name,
+          modelName: i18n.isInitialized
+            ? i18n.t("canvas:studio.title", { defaultValue: "Studio edit" })
+            : "Studio edit",
           prompt: getAnnotationUserPrompt(input.promptDoc, input.annotations),
           imageSize: request.imageSize,
           mediaType: "image",

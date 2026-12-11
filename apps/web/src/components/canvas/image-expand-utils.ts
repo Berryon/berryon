@@ -43,17 +43,10 @@ export interface ExpandPreviewRects {
 
 export const MAX_EXPAND_PIXELS = 17_000_000;
 export const EXPAND_MODEL_ID = "fal-ai/flux-2-pro/outpaint";
-export const EXPAND_MODEL_NAME = "Flux 2 Pro Outpaint";
+export const EXPAND_MODEL_NAME = "Expand";
 
-export function getExpandModelName(modelId: string | null | undefined): string {
-  switch (modelId) {
-    case "fal-ai/nano-banana-2/edit":
-      return "Nano Banana 2 Edit";
-    case "fal-ai/flux-2-pro/outpaint":
-      return "Flux 2 Pro Outpaint";
-    default:
-      return EXPAND_MODEL_NAME;
-  }
+export function getExpandModelName(_modelId: string | null | undefined): string {
+  return EXPAND_MODEL_NAME;
 }
 
 export const EXPAND_SCALE_OPTIONS: ExpandScale[] = ["1", "1.25", "1.5", "2"];

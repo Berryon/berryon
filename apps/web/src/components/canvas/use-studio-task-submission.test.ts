@@ -35,6 +35,7 @@ test("runStudioInpaintSubmission builds mask, uploads, submits NB3 inpaint, and 
   const events: string[] = [];
   const inpaintPayloads: InpaintImage[] = [];
   const placeholderAspectRatios: string[] = [];
+  const placeholderModelNames: string[] = [];
   const deps: StudioSubmissionDeps = {
     promptFirstPurchase: async () => false,
     getActiveProjectId: () => "proj-1",
@@ -52,6 +53,7 @@ test("runStudioInpaintSubmission builds mask, uploads, submits NB3 inpaint, and 
     bindTask: (_task, shapeId) => events.push(`bind:${shapeId}`),
     createPlaceholder: (_editor, params) => {
       placeholderAspectRatios.push(params.aspectRatio);
+      placeholderModelNames.push(params.modelName);
       events.push("placeholder");
       return "shape:placeholder";
     },
@@ -76,6 +78,7 @@ test("runStudioInpaintSubmission builds mask, uploads, submits NB3 inpaint, and 
   assert.equal(ok, true);
   // Uses natural asset dimensions (1600:1200) rather than display props (400:400)
   assert.deepEqual(placeholderAspectRatios, ["1600:1200"]);
+  assert.deepEqual(placeholderModelNames, ["Studio edit"]);
   assert.deepEqual(events, [
     "upload-mask",
     "submit-inpaint",
@@ -216,6 +219,7 @@ test("post-await guard skips placeholder creation if project changed or source s
 test("runStudioImageSubmission submits Nano Banana 3 transparent extraction with prepared reference crop", async () => {
   const events: string[] = [];
   const imagePayloads: GenerateImage[] = [];
+  const placeholderModelNames: string[] = [];
   const deps: StudioSubmissionDeps = {
     promptFirstPurchase: async () => false,
     getActiveProjectId: () => "proj-1",
@@ -228,7 +232,8 @@ test("runStudioImageSubmission submits Nano Banana 3 transparent extraction with
     },
     upsertTask: () => events.push("upsert"),
     bindTask: (_task, shapeId) => events.push(`bind:${shapeId}`),
-    createPlaceholder: () => {
+    createPlaceholder: (_editor, params) => {
+      placeholderModelNames.push(params.modelName);
       events.push("placeholder");
       return "shape:extract";
     },
@@ -251,6 +256,7 @@ test("runStudioImageSubmission submits Nano Banana 3 transparent extraction with
   );
 
   assert.equal(ok, true);
+  assert.deepEqual(placeholderModelNames, ["Studio edit"]);
   assert.equal(imagePayloads[0].model, "nano-banana-3");
   assert.equal(imagePayloads[0].background, "transparent");
   assert.equal(imagePayloads[0].aspectRatio, "4:3");

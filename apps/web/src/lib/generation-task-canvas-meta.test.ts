@@ -253,7 +253,97 @@ test("Inpaint restores its task binding and prompt from the saved task after ref
   assert.equal(restored.taskId, TASK_ID);
   assert.equal(restored.prompt, "red hat");
   assert.equal(restored.modelId, "fal-ai/nano-banana-2/edit");
+  assert.equal(restored.modelName, "Studio edit");
   assert.equal(restored.mediaType, "image");
+});
+
+test("functional tool tasks emit capability labels instead of underlying vendor model names", () => {
+  const nb3Upscale = buildPlaceholderOptionsFromTask(
+    makeTask({
+      providerModel: "nano-banana-3",
+      requestPayload: {
+        operation: "upscale",
+        payload: {
+          projectId: PROJECT_ID,
+          imageData: "https://img.berryon.ai/orig.png",
+          engine: "nano-banana-3",
+          targetResolution: "4K",
+          upscaleFactor: "x2",
+        },
+      },
+    }),
+    0,
+  );
+  assert.equal(nb3Upscale.modelName, "Quality HD · 4K");
+
+  const fastUpscale = buildPlaceholderOptionsFromTask(
+    makeTask({
+      providerModel: "fal-ai/seedvr/upscale/image",
+      requestPayload: {
+        operation: "upscale",
+        payload: {
+          projectId: PROJECT_ID,
+          imageData: "https://img.berryon.ai/orig.png",
+          engine: "seedvr",
+          upscaleFactor: "x2",
+        },
+      },
+    }),
+    0,
+  );
+  assert.equal(fastUpscale.modelName, "Fast HD · 2×");
+
+  const bgRemove = buildPlaceholderOptionsFromTask(
+    makeTask({
+      providerModel: "bria-rmbg-2.0",
+      requestPayload: {
+        operation: "bg_remove",
+        payload: { projectId: PROJECT_ID, imageData: "https://img.berryon.ai/orig.png" },
+      },
+    }),
+    0,
+  );
+  assert.equal(bgRemove.modelName, "Remove background");
+
+  const expand = buildPlaceholderOptionsFromTask(
+    makeTask({
+      providerModel: "fal-ai/flux-2-pro/outpaint",
+      requestPayload: {
+        operation: "expand",
+        payload: {
+          projectId: PROJECT_ID,
+          imageData: "https://img.berryon.ai/orig.png",
+          sourceWidth: 1000,
+          sourceHeight: 1000,
+          targetWidth: 1250,
+          targetHeight: 1250,
+          offsetX: 125,
+          offsetY: 125,
+        },
+      },
+    }),
+    0,
+  );
+  assert.equal(expand.modelName, "Expand");
+
+  const videoEdit = buildPlaceholderOptionsFromTask(
+    makeTask({
+      type: "video_edit",
+      providerModel: "happy-horse",
+      requestPayload: {
+        projectId: PROJECT_ID,
+        prompt: "Change lighting to dusk",
+        videoUrl: "https://img.berryon.ai/clip.mp4",
+        inputDuration: 5,
+        inputWidth: 1280,
+        inputHeight: 720,
+        resolution: "720p",
+        model: "happy-horse",
+      },
+    }),
+    0,
+  );
+  assert.equal(videoEdit.modelName, "Video edit");
 });
 
 test("keeps the user's canvas prompt when applying a task with provider instructions", () => {
