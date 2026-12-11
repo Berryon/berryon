@@ -6,6 +6,7 @@
 export const toolbarExtras = {
   // 拆分图层
   decompose: "拆分图层",
+  decomposePerLayerUnit: "/层",
   decomposePaidLabel: "按图层计费",
   decomposing: "拆分中...",
   decomposeUnavailableGenerating: "请等待图片生成完成",
@@ -15,7 +16,7 @@ export const toolbarExtras = {
   decomposeBillingAria: "了解图层拆分的计费方式",
   decomposeBillingTitle: "按实际生成的图层数结算",
   decomposeBillingDescription:
-    "每个图层 {{perLayer}}。开始拆分时预扣 {{reserved}}，即 {{maxLayers}} 个图层的价格。完成后按实际生成的图层数扣费，其余自动退回；如果失败或取消，预扣金额全部退回。",
+    "按实际拆出图层计费（{{perLayer}}/层，最多 {{maxLayers}} 层），未用预留自动退回。",
   // 合并图层
   merge: "合并",
   merging: "合并中...",

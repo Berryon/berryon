@@ -9,7 +9,7 @@ export const studio = {
   done: "Done",
   sendToAgent: "Send to Agent",
   aspectRatioUnsupported: "Masked edits require an aspect ratio between 1:8 and 8:1",
-  downscaledNotice: "Masked output: {{width}}×{{height}} (2K). Upscale to 4K/8K afterwards.",
+  downscaledNotice: "Outputs {{width}}×{{height}} (2K). Use HD Restore for 4K/8K afterwards",
   object: {
     emptyHint: "Click any object or drag a box to select it",
     detecting: "Detecting object…",
@@ -39,7 +39,7 @@ export const studio = {
     addReference: "Add reference",
     removeReference: "Remove reference",
     promptPlaceholder: "Describe what to fill in (leave empty to remove cleanly)…",
-    emptyHint: "Paint over the region to edit or remove. Use [ / ] to resize brush.",
+    emptyHint: "Paint target area · [ / ] brush size",
     submit: "Apply",
     submitRemove: "Remove",
     submitting: "Submitting…",
@@ -50,8 +50,8 @@ export const studio = {
   },
   text: {
     hint: "Click a highlighted text box or edit any line below",
-    maskedBadge: "Masked · surrounding pixels preserved",
-    fullImageBadge: "Full-image NB3 text edit",
+    maskedBadge: "Region edit",
+    fullImageBadge: "Full-image edit",
     clearLine: "Remove text",
     restoreLine: "Restore text",
     deletedPlaceholder: "Marked for removal",
@@ -61,8 +61,7 @@ export const studio = {
   decomposedGroup: {
     toolbarLabel: "Decomposed artwork actions",
     recompose: "Recompose",
-    recomposeHelp:
-      "Harmonize lighting, contact shadows, and edges across your arranged layers with Nano Banana 3",
+    recomposeHelp: "Keep layout and blend lighting, shadows, and edges",
     recomposeSubmitted: "Recompose started",
     recomposeFailed: "Recompose failed, please try again",
     merge: "Merge layers",

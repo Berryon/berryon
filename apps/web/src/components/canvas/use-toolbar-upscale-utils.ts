@@ -164,7 +164,7 @@ export function buildUpscaleSubmissionSpec(
       },
       placeholder: {
         modelId: NANO_BANANA_3_MODEL_ID,
-        modelName: `Nano Banana 3 Upscale (${targetResolution})`,
+        modelName: `Quality HD · ${targetResolution}`,
         prompt: `Upscale ${targetResolution}`,
         imageSize: targetResolution,
       },
@@ -181,7 +181,7 @@ export function buildUpscaleSubmissionSpec(
     },
     placeholder: {
       modelId: "fal-ai/seedvr/upscale/image",
-      modelName: `SeedVR2 Upscale (${upscaleFactor})`,
+      modelName: `Fast HD · ${upscaleFactor === "x4" ? "4×" : "2×"}`,
       prompt: `Upscale ${upscaleFactor}`,
       imageSize: "1K",
     },

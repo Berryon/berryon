@@ -1,7 +1,8 @@
-import { ArrowRightIcon, LightningIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, LightningIcon, QuestionIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { BerryOrbit } from "@/components/common/berryon-loader";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import type { AnnotationScreenBounds } from "./annotation-edit-overlay-layout";
 import { PendingActionLabel } from "./pending-action-label";
@@ -109,19 +110,36 @@ export function StudioCapabilityNotice({
     );
   }
   if (!isDownscaledTo2k) return null;
+  const notice = t("studio.downscaledNotice", {
+    width: clampedDimensions.width,
+    height: clampedDimensions.height,
+  });
   return (
-    <p
-      data-studio-downscale-notice
-      className={cn(
-        "inline-flex items-center rounded-full bg-muted/80 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground",
-        className,
-      )}
-    >
-      {t("studio.downscaledNotice", {
-        width: clampedDimensions.width,
-        height: clampedDimensions.height,
-      })}
-    </p>
+    <TooltipProvider delayDuration={120}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            data-studio-downscale-notice
+            aria-label={notice}
+            className={cn(
+              "inline-flex h-6 shrink-0 items-center gap-1 rounded-full border border-border/70 bg-muted/70 px-2 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
+              className,
+            )}
+          >
+            <span>2K</span>
+            <QuestionIcon className="h-3 w-3" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent
+          side="top"
+          collisionPadding={8}
+          className="z-[300] max-w-64 whitespace-normal text-xs leading-relaxed"
+        >
+          {notice}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 

@@ -5,7 +5,7 @@ import {
   StackIcon,
   UniteSquareIcon,
 } from "@phosphor-icons/react";
-import { getImageModelConfig, NANO_BANANA_3_MODEL_ID, quoteImageMicroUsd } from "@repo/shared";
+import { NANO_BANANA_3_MODEL_ID, quoteImageMicroUsd } from "@repo/shared";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -103,13 +103,12 @@ export function DecomposedGroupToolbar({ groupId }: DecomposedGroupToolbarProps)
       });
       if (useAIStore.getState().projectId !== projectId || !editor.getShape(group.id)) return;
 
-      const model = getImageModelConfig(NANO_BANANA_3_MODEL_ID);
       const placeholderId = createPlaceholderShape(editor, {
         taskId: task.id,
         outputIndex: 0,
         aspectRatio,
-        modelId: model.id,
-        modelName: model.name,
+        modelId: NANO_BANANA_3_MODEL_ID,
+        modelName: t("studio.decomposedGroup.recompose"),
         prompt: t("studio.decomposedGroup.recompose"),
         imageSize: "2K",
         mediaType: "image",

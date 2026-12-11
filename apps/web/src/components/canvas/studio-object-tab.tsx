@@ -448,27 +448,40 @@ export function StudioObjectTab({
         }}
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <StudioCapabilityNotice
-          aspectRatioValid={aspectRatioValid}
-          isDownscaledTo2k={isDownscaledTo2k}
-          clampedDimensions={clampedDimensions}
-        />
+        {!aspectRatioValid ? (
+          <StudioCapabilityNotice
+            aspectRatioValid={false}
+            isDownscaledTo2k={false}
+            clampedDimensions={clampedDimensions}
+          />
+        ) : null}
         <div className="flex w-full items-center justify-between gap-3 rounded-full border border-border/80 bg-popover/95 px-4 py-2 text-xs text-muted-foreground shadow-lg backdrop-blur-xl">
           <span className="truncate">
             {isDetecting ? t("studio.object.detecting") : t("studio.object.emptyHint")}
           </span>
-          {onSendToAgent ? (
-            <button
-              type="button"
-              onClick={() => {
-                onClose({ restoreView: false });
-                onSendToAgent(shapeId);
-              }}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted/80 px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent"
-            >
-              <SparkleIcon className="h-3.5 w-3.5" />
-              <span>{t("studio.sendToAgent")}</span>
-            </button>
+          {onSendToAgent || (aspectRatioValid && isDownscaledTo2k) ? (
+            <div className="flex shrink-0 items-center gap-1.5">
+              {aspectRatioValid && isDownscaledTo2k ? (
+                <StudioCapabilityNotice
+                  aspectRatioValid={aspectRatioValid}
+                  isDownscaledTo2k={isDownscaledTo2k}
+                  clampedDimensions={clampedDimensions}
+                />
+              ) : null}
+              {onSendToAgent ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose({ restoreView: false });
+                    onSendToAgent(shapeId);
+                  }}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted/80 px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-accent"
+                >
+                  <SparkleIcon className="h-3.5 w-3.5" />
+                  <span>{t("studio.sendToAgent")}</span>
+                </button>
+              ) : null}
+            </div>
           ) : null}
         </div>
       </div>

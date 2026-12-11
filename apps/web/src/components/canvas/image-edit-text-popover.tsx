@@ -196,7 +196,7 @@ export function ImageEditTextPopover({ shapeId, onClose }: ImageEditTextPopoverP
         outputIndex: 0,
         aspectRatio,
         modelId: model.id,
-        modelName: model.name,
+        modelName: t("imageTools.editText.title"),
         prompt: instruction,
         imageSize: params.imageSize,
         mediaType: "image",

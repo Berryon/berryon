@@ -13,6 +13,7 @@ import {
   FlipVerticalIcon,
   FloppyDiskIcon,
   FrameCornersIcon,
+  QuestionIcon,
   SlidersHorizontalIcon,
   StackSimpleIcon,
   TextAaIcon,
@@ -124,14 +125,14 @@ interface FloatingToolbarSplitLayersButtonProps extends ToolbarButtonBaseProps {
 }
 
 /**
- * Primary `Split layers` control. Self-host has no complimentary offer or credit
- * ledger, so it runs the decompose in one click; cloud shows the billing note first.
+ * Primary `Split layers` control. Runs decompose in a single click; cloud mode
+ * attaches a subtle `?` hover tooltip with the concise per-layer billing note.
  */
 export function FloatingToolbarSplitLayersButton(props: FloatingToolbarSplitLayersButtonProps) {
   return env.VITE_SELF_HOST_MODE ? (
     <SplitLayersDirectButton {...props} />
   ) : (
-    <SplitLayersOfferMenu {...props} />
+    <SplitLayersOneClickButton {...props} />
   );
 }
 
@@ -166,7 +167,7 @@ function SplitLayersDirectButton({
   );
 }
 
-function SplitLayersOfferMenu({
+function SplitLayersOneClickButton({
   compact,
   buttonClassName,
   isDecomposing,
@@ -174,58 +175,51 @@ function SplitLayersOfferMenu({
 }: FloatingToolbarSplitLayersButtonProps) {
   const { t } = useTranslation("canvas");
   const costLabel = useCostLabel();
-  const [open, onOpenChange] = useMenuIsOpen("berryon-media-split-layers");
   const label = t("imageTools.splitLayers");
-  const trigger = (
-    <DropdownMenuTrigger asChild>
-      <button
-        type="button"
-        className={buttonClassName}
-        aria-label={label}
-        aria-busy={isDecomposing}
-        disabled={isDecomposing}
-      >
-        {isDecomposing ? <BerryOrbit /> : <StackSimpleIcon className="h-4 w-4" />}
-        {!compact && <span>{label}</span>}
-        {!compact && !isDecomposing && <CaretDownIcon className="h-3 w-3" />}
-      </button>
-    </DropdownMenuTrigger>
-  );
+  const perLayerCost = costLabel(quoteNanoBanana3DecomposeMicroUsd({ layerCount: 1 }).microUsd);
   return (
-    <DropdownMenu modal={false} open={open} onOpenChange={onOpenChange}>
-      {compact ? (
-        <Tooltip>
-          <TooltipTrigger asChild>{trigger}</TooltipTrigger>
-          <TooltipContent side="top">{label}</TooltipContent>
-        </Tooltip>
-      ) : (
-        trigger
-      )}
-      <DropdownMenuContent
-        align="start"
-        side="bottom"
-        collisionPadding={8}
-        className="z-[300] w-80 max-w-[calc(100vw-16px)] overscroll-contain p-2"
-      >
-        <div className="px-2 py-1 text-xs text-muted-foreground">
-          <p className="font-medium text-foreground">
-            {t("floatingToolbar.decomposeBillingTitle")}
-          </p>
-          <p className="mt-1">
-            {t("floatingToolbar.decomposeBillingDescription", {
-              perLayer: costLabel(quoteNanoBanana3DecomposeMicroUsd({ layerCount: 1 }).microUsd),
-              reserved: costLabel(quoteNanoBanana3DecomposeMicroUsd({}).microUsd),
-              maxLayers: NANO_BANANA_3_DECOMPOSE_MAX_LAYERS,
-            })}
-          </p>
-        </div>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem disabled={isDecomposing} onSelect={onDecompose}>
-          <StackSimpleIcon />
-          {t("floatingToolbar.startDecompose")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <div className="inline-flex items-center">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            className={buttonClassName}
+            aria-label={label}
+            aria-busy={isDecomposing}
+            disabled={isDecomposing}
+            onClick={onDecompose}
+          >
+            {isDecomposing ? <BerryOrbit /> : <StackSimpleIcon className="h-4 w-4" />}
+            {!compact && <span>{label}</span>}
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="top">
+          {`${label} · ${perLayerCost}${t("floatingToolbar.decomposePerLayerUnit")}`}
+        </TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            data-split-layers-billing-help
+            aria-label={t("floatingToolbar.decomposeBillingAria")}
+            className="-ml-1.5 mr-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground/75 transition-colors hover:bg-accent/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <QuestionIcon className="h-3.5 w-3.5" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent
+          side="bottom"
+          collisionPadding={8}
+          className="z-[300] max-w-64 whitespace-normal text-xs leading-relaxed"
+        >
+          {t("floatingToolbar.decomposeBillingDescription", {
+            perLayer: perLayerCost,
+            maxLayers: NANO_BANANA_3_DECOMPOSE_MAX_LAYERS,
+          })}
+        </TooltipContent>
+      </Tooltip>
+    </div>
   );
 }
 

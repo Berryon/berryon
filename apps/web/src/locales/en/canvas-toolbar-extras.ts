@@ -6,6 +6,7 @@
 export const toolbarExtras = {
   // Split Layers (decompose)
   decompose: "Split Layers",
+  decomposePerLayerUnit: "/layer",
   decomposePaidLabel: "Per-layer billing",
   decomposing: "Splitting...",
   decomposeUnavailableGenerating: "Please wait until generation completes",
@@ -15,7 +16,7 @@ export const toolbarExtras = {
   decomposeBillingAria: "How Split Layers billing works",
   decomposeBillingTitle: "Charged by the number of layers created",
   decomposeBillingDescription:
-    "Each layer costs {{perLayer}}. Starting a split reserves {{reserved}}, the price of {{maxLayers}} layers. After it finishes you are charged for the layers created and the rest is returned. A failed or cancelled split is refunded in full.",
+    "Billed per layer created ({{perLayer}}/layer, max {{maxLayers}}). Unused reserve is refunded automatically.",
   // Merge (flatten selected layers)
   merge: "Merge",
   merging: "Merging...",

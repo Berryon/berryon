@@ -283,6 +283,7 @@ export function StudioMaskTab({
   );
   const viewport = getEditingViewport(editor);
   const hasMask = hasPaintedMaskStrokes(strokes);
+  const hasPainted = hasMask || Boolean(activeStroke);
   const showCost = !env.VITE_SELF_HOST_MODE;
 
   return (
@@ -436,8 +437,16 @@ export function StudioMaskTab({
               }
             }}
             placeholder={t("studio.mask.promptPlaceholder")}
-            className="h-9 flex-1 rounded-full border border-border/70 bg-muted/60 px-3.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary disabled:opacity-50"
+            className="h-9 min-w-0 flex-1 rounded-full border border-border/70 bg-muted/60 px-3.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary disabled:opacity-50"
           />
+
+          {aspectRatioValid && isDownscaledTo2k ? (
+            <StudioCapabilityNotice
+              aspectRatioValid={aspectRatioValid}
+              isDownscaledTo2k={isDownscaledTo2k}
+              clampedDimensions={clampedDimensions}
+            />
+          ) : null}
 
           <StudioSubmitButton
             disabled={!aspectRatioValid || !hasMask || isSubmitting}
@@ -450,14 +459,19 @@ export function StudioMaskTab({
           />
         </div>
 
-        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 px-1">
-          <p className="text-[11px] text-muted-foreground">{t("studio.mask.emptyHint")}</p>
-          <StudioCapabilityNotice
-            aspectRatioValid={aspectRatioValid}
-            isDownscaledTo2k={isDownscaledTo2k}
-            clampedDimensions={clampedDimensions}
-          />
-        </div>
+        {!aspectRatioValid ? (
+          <div className="mt-1.5 px-1">
+            <StudioCapabilityNotice
+              aspectRatioValid={false}
+              isDownscaledTo2k={false}
+              clampedDimensions={clampedDimensions}
+            />
+          </div>
+        ) : !hasPainted ? (
+          <p data-studio-mask-empty-hint className="mt-1.5 px-1 text-[11px] text-muted-foreground">
+            {t("studio.mask.emptyHint")}
+          </p>
+        ) : null}
       </StudioBottomBar>
     </>
   );

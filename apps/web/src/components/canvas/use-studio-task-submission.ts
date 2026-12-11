@@ -2,7 +2,6 @@ import {
   type AspectRatio,
   type GenerateImage,
   type GenerationTaskSummary,
-  getImageModelConfig,
   type ImageBackground,
   type ImageSize,
   type InpaintImage,
@@ -10,6 +9,7 @@ import {
 } from "@repo/shared";
 import { useCallback, useRef, useState } from "react";
 import type { Editor, TLImageShape } from "tldraw";
+import { i18n } from "@/i18n";
 import { useSession } from "@/lib/auth-client";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
@@ -29,6 +29,7 @@ export interface SubmitStudioInpaintInput {
   prompt: string;
   referenceImages?: string[];
   displayPrompt?: string;
+  toolName?: string;
 }
 
 export interface SubmitStudioImageInput {
@@ -42,6 +43,7 @@ export interface SubmitStudioImageInput {
   referenceImages?: string[];
   prepareReferenceImages?: () => Promise<string[]>;
   displayPrompt?: string;
+  toolName?: string;
 }
 
 export interface StudioSubmissionDeps {
@@ -71,6 +73,13 @@ const defaultDeps: StudioSubmissionDeps = {
 };
 
 export const getShapeNaturalDimensions = resolveShapeNaturalDimensions;
+
+function resolveStudioToolLabel(toolName?: string): string {
+  if (toolName) return toolName;
+  return i18n.isInitialized
+    ? i18n.t("canvas:studio.title", { defaultValue: "Studio edit" })
+    : "Studio edit";
+}
 
 function isTargetStillActive(
   editor: Editor,
@@ -110,13 +119,12 @@ export async function runStudioInpaintSubmission(
 
   const dims = resolveShapeNaturalDimensions(editor, input.sourceShape);
   const aspectRatio = `${dims.width}:${dims.height}`;
-  const model = getImageModelConfig(NANO_BANANA_3_MODEL_ID);
   const shapeId = deps.createPlaceholder(editor, {
     taskId: task.id,
     outputIndex: 0,
     aspectRatio,
-    modelId: model.id,
-    modelName: model.name,
+    modelId: NANO_BANANA_3_MODEL_ID,
+    modelName: resolveStudioToolLabel(input.toolName),
     prompt: input.displayPrompt ?? input.prompt,
     imageSize: "2K",
     mediaType: "image",
@@ -147,7 +155,6 @@ export async function runStudioImageSubmission(
   const dims = resolveShapeNaturalDimensions(editor, input.sourceShape);
   const aspectRatio = input.aspectRatio ?? getClosestSeedreamAspectRatio(dims.width, dims.height);
   const imageSize = input.imageSize ?? "2K";
-  const model = getImageModelConfig(NANO_BANANA_3_MODEL_ID);
 
   const task = await deps.submitImage({
     projectId: input.projectId,
@@ -166,8 +173,8 @@ export async function runStudioImageSubmission(
     taskId: task.id,
     outputIndex: 0,
     aspectRatio,
-    modelId: model.id,
-    modelName: model.name,
+    modelId: NANO_BANANA_3_MODEL_ID,
+    modelName: resolveStudioToolLabel(input.toolName),
     prompt: input.displayPrompt ?? input.prompt,
     imageSize,
     mediaType: "image",

@@ -315,18 +315,27 @@ export function StudioTextTab({
         >
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">{t("imageTools.editText.title")}</h2>
-            <span
-              title={!aspectRatioValid ? t("studio.aspectRatioUnsupported") : undefined}
-              className="truncate rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
-            >
-              {useMasked ? t("studio.text.maskedBadge") : t("studio.text.fullImageBadge")}
-            </span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {aspectRatioValid && useMasked && isDownscaledTo2k ? (
+                <StudioCapabilityNotice
+                  aspectRatioValid={aspectRatioValid}
+                  isDownscaledTo2k={isDownscaledTo2k}
+                  clampedDimensions={clampedDimensions}
+                />
+              ) : null}
+              <span
+                title={!aspectRatioValid ? t("studio.aspectRatioUnsupported") : undefined}
+                className="truncate rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+              >
+                {useMasked ? t("studio.text.maskedBadge") : t("studio.text.fullImageBadge")}
+              </span>
+            </div>
           </div>
 
-          {!aspectRatioValid || (useMasked && isDownscaledTo2k) ? (
+          {!aspectRatioValid ? (
             <StudioCapabilityNotice
-              aspectRatioValid={aspectRatioValid}
-              isDownscaledTo2k={useMasked && isDownscaledTo2k}
+              aspectRatioValid={false}
+              isDownscaledTo2k={false}
               clampedDimensions={clampedDimensions}
             />
           ) : null}

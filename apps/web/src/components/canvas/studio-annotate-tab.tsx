@@ -14,7 +14,6 @@ import type {
   ImageAnnotation,
 } from "./annotation-edit-types";
 import {
-  type AnnotationEditModelId,
   DEFAULT_ANNOTATION_EDIT_MODEL_ID,
   getAnnotationEditMicroUsd,
   hasAnnotationEditInstructions,
@@ -77,9 +76,7 @@ export function StudioAnnotateTab({
     initialDraft?.promptDoc ?? EMPTY_DOC,
   );
   const [promptText, setPromptText] = useState("");
-  const [modelId, setModelId] = useState<AnnotationEditModelId>(
-    initialDraft?.modelId ?? DEFAULT_ANNOTATION_EDIT_MODEL_ID,
-  );
+  const modelId = DEFAULT_ANNOTATION_EDIT_MODEL_ID;
 
   const promptEditorRef = useRef<AnnotationPromptEditorHandle>(null);
   const { submitAnnotationEdit, isSubmitting } = useSubmitAnnotationEdit(editor);
@@ -109,7 +106,7 @@ export function StudioAnnotateTab({
       }),
     });
     requestCanvasSave();
-  }, [editor, shapeId, annotations, promptDoc, modelId]);
+  }, [editor, shapeId, annotations, promptDoc]);
 
   const removeAnnotation = useCallback((annotation: ImageAnnotation | undefined) => {
     if (!annotation) return;
@@ -219,8 +216,6 @@ export function StudioAnnotateTab({
         promptEditorRef={promptEditorRef}
         initialContent={initialDraft?.promptDoc}
         annotationCount={annotations.length}
-        modelId={modelId}
-        onModelChange={setModelId}
         onPromptChange={(doc, text) => {
           setPromptDoc(doc);
           setPromptText(text);
