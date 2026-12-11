@@ -192,6 +192,19 @@ export function getAgentMediaResultEventsForTask(
   });
 }
 
+/** A task treated as failed (e.g. delivery timeout, refunded) later delivered real results. */
+export function isLateRecoveredTask(
+  task: GenerationTaskSummary,
+  previousStatus: GenerationTaskSummary["status"] | undefined,
+): boolean {
+  return (
+    previousStatus === "failed" &&
+    task.status === "succeeded" &&
+    (task.results?.length ?? 0) > 0 &&
+    getTaskOperation(task) !== "decompose"
+  );
+}
+
 export function getGenerationTaskResolutionToasts(
   tasks: GenerationTaskSummary[],
   previousStatuses: Map<string, GenerationTaskSummary["status"]>,
@@ -223,7 +236,7 @@ export function getGenerationTaskResolutionToasts(
       continue;
     }
 
-    // A timed-out placeholder has already been removed; the recovered result lives in history.
+    // A timed-out placeholder was removed; the client places the late result back on the canvas.
     if (
       previousStatus === "failed" &&
       task.status === "succeeded" &&
