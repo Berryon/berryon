@@ -14,7 +14,10 @@ import {
   validateGptImage2Dimensions,
 } from "@repo/shared";
 import { Hono } from "hono";
-import { compileGenerationContext } from "../../lib/generation-context-compiler";
+import {
+  compileGenerationContext,
+  stripEmbeddedImageData,
+} from "../../lib/generation-context-compiler";
 import {
   GenerationTaskSubmissionError,
   submitGenerationTask,
@@ -165,6 +168,7 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
     return errors.notFound(c, "Moodboard not found");
   }
 
+  const displayPrompt = stripEmbeddedImageData(prompt).trim();
   const compiled = compileGenerationContext({
     model,
     prompt,
@@ -173,6 +177,10 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
     moodboardContext,
     referenceLimit,
   });
+  const metadata = {
+    ...compiled.metadata,
+    ...(displayPrompt ? { displayPrompt } : {}),
+  };
 
   try {
     const task = await submitGenerationTask(
@@ -209,7 +217,7 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
               : undefined,
           longImage: data.longImage,
         },
-        metadata: compiled.metadata,
+        metadata: Object.keys(metadata).length > 0 ? metadata : undefined,
       },
       { idempotencyKey: getGenerationIdempotencyKey(c) },
     );

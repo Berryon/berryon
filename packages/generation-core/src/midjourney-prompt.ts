@@ -23,7 +23,6 @@ interface ParsedMidjourneyState {
   stop?: number;
   seed?: number;
   tile: boolean;
-  personalize: boolean;
   profileCodes: string[];
   sref: string[];
   sw?: number;
@@ -90,6 +89,7 @@ const SMART_DASH_FLAG_PATTERN =
   /(^|\s)[\u2013\u2014\u2015\u2212\uFF0D]{1,2}([a-z][a-z0-9-]*)(\d[\d.:]*)?(?=\s|$|[,.;:!?])/gi;
 
 const TRAILING_PUNCTUATION_PATTERN = /[,.;:!?]+$/;
+const PROFILE_CODE_WEIGHTED_PATTERN = /^[a-z0-9_-]{5,32}::-?\d+(?:\.\d+)?$/i;
 const PROFILE_CODE_WITH_DIGIT_PATTERN = /^(?=.*\d)[a-z0-9_-]{5,32}$/i;
 const PROFILE_CODE_ALPHA_END_PATTERN = /^[a-z0-9]{6,12}$/i;
 const NUMERIC_STYLE_CODE_PATTERN = /^\d+(?:::-?\d+(?:\.\d+)?)?$/;
@@ -206,13 +206,18 @@ function parseSrefToken(raw: string): string | null {
   return parseHttpUrlToken(cleaned);
 }
 
+function isStrongProfileCode(cleaned: string): boolean {
+  return (
+    PROFILE_CODE_WEIGHTED_PATTERN.test(cleaned) || PROFILE_CODE_WITH_DIGIT_PATTERN.test(cleaned)
+  );
+}
+
 function isProfileCodeToken(token: string, nextToken: string | undefined): boolean {
   const cleaned = stripTrailingPunctuation(token);
-  if (PROFILE_CODE_WITH_DIGIT_PATTERN.test(cleaned)) return true;
-  if (!nextToken || nextToken.startsWith("--")) {
-    return PROFILE_CODE_ALPHA_END_PATTERN.test(cleaned);
-  }
-  return false;
+  if (isStrongProfileCode(cleaned)) return true;
+  if (!PROFILE_CODE_ALPHA_END_PATTERN.test(cleaned)) return false;
+  if (!nextToken || nextToken.startsWith("--")) return true;
+  return isStrongProfileCode(stripTrailingPunctuation(nextToken));
 }
 
 function pushUnique(list: string[], value: string): void {
@@ -448,7 +453,6 @@ function parseLine(line: string, state: ParsedMidjourneyState, version: Midjourn
 
       case "p":
       case "profile": {
-        state.personalize = true;
         let cursor = index + 1;
         while (
           cursor < tokens.length &&
@@ -490,7 +494,6 @@ function createEmptyState(): ParsedMidjourneyState {
   return {
     rawFromPrompt: false,
     tile: false,
-    personalize: false,
     profileCodes: [],
     sref: [],
     oref: [],
@@ -537,8 +540,8 @@ function formatParameters(
   if (state.stop !== undefined) params.push(`--stop ${state.stop}`);
   if (state.seed !== undefined) params.push(`--seed ${state.seed}`);
   if (state.tile && !options.hasReferenceImages) params.push("--tile");
-  if (state.personalize) {
-    params.push(state.profileCodes.length ? `--p ${state.profileCodes.join(" ")}` : "--p");
+  if (state.profileCodes.length > 0) {
+    params.push(`--p ${state.profileCodes.join(" ")}`);
   }
   if (state.sref.length > 0) {
     params.push(`--sref ${state.sref.join(" ")}`);

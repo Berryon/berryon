@@ -601,6 +601,40 @@ describe("AI Image Generation Route", () => {
       expect(json.data.task.provider).toBe("apimart");
       expect(json.data.task.reservedMicroUsd).toBe(204_000); // + 20%; high @ 864×1536 rounds to 1,572,864 px bucket
       expect(json.data.task.requestPayload.payload).toMatchObject({ aspectRatio: "9:16" });
+      expect(json.data.task.requestPayload.metadata).toMatchObject({ displayPrompt: "a cat" });
+    });
+
+    it("preserves raw user prompt in metadata.displayPrompt when compiling Midjourney prompts", async () => {
+      await activateProPlan(testUser.id);
+      const { app } = createTestApp();
+      const rawPrompt =
+        "/imagine prompt: Gothic courtyard --p 1ncd8ze::1 26kqxbj::1 --s 300 --ar 2:3";
+      const res = await requestGenerate(app, {
+        projectId: testProject.id,
+        prompt: rawPrompt,
+        model: "midjourney-v8.2",
+        aspectRatio: "16:9",
+        imageSize: "1K",
+        numberOfImages: 4,
+      });
+
+      expect(res.status).toBe(201);
+      const json: any = await res.json();
+      expect(json.data.task.requestPayload.metadata).toMatchObject({ displayPrompt: rawPrompt });
+      // API response projects displayPrompt onto payload.prompt for UI display.
+      expect(json.data.task.requestPayload.payload.prompt).toBe(rawPrompt);
+
+      // The stored DB row keeps both raw displayPrompt and compiled execution prompt.
+      const db = getDb();
+      const [stored] = await db
+        .select({ requestPayload: generationTasks.requestPayload })
+        .from(generationTasks)
+        .where(eq(generationTasks.id, json.data.task.id));
+      const storedPayload = stored?.requestPayload as any;
+      expect(storedPayload.metadata).toMatchObject({ displayPrompt: rawPrompt });
+      expect(storedPayload.payload.prompt).toBe(
+        "Gothic courtyard --s 300 --p 1ncd8ze::1 26kqxbj::1",
+      );
     });
   });
 });

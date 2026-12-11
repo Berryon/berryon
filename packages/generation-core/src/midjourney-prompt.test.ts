@@ -163,7 +163,7 @@ describe("normalizeApimartMidjourneyPrompt", () => {
     });
   });
 
-  it("respects structured stylize, clamps numeric bounds, and handles --p and --tile", () => {
+  it("respects structured stylize, clamps numeric bounds, handles weighted --p codes, and drops bare --p", () => {
     expect(
       normalizeApimartMidjourneyPrompt({
         prompt: "Botanical wallpaper --s 5000 --c 200 --w 4000 --p abc1234 --tile",
@@ -183,8 +183,58 @@ describe("normalizeApimartMidjourneyPrompt", () => {
         hasReferenceImages: false,
       }),
     ).toEqual({
-      prompt: "Botanical wallpaper --tile --p",
+      prompt: "Botanical wallpaper --tile",
       rawFromPrompt: false,
+    });
+
+    expect(
+      normalizeApimartMidjourneyPrompt({
+        prompt: "Cinematic courtyard --p 1ncd8ze::1 26kqxbj::1 --s 300 --raw",
+        version: "8.2",
+        hasReferenceImages: true,
+      }),
+    ).toEqual({
+      prompt: "Cinematic courtyard --s 300 --p 1ncd8ze::1 26kqxbj::1",
+      rawFromPrompt: true,
+    });
+
+    expect(
+      normalizeApimartMidjourneyPrompt({
+        prompt: "Cinematic courtyard --p abcdefg::2 1ncd8ze::0.5 --p abcdefg 26kqxbj",
+        version: "8.2",
+      }),
+    ).toEqual({
+      prompt: "Cinematic courtyard --p abcdefg::2 1ncd8ze::0.5 abcdefg 26kqxbj",
+      rawFromPrompt: false,
+    });
+  });
+
+  it("keeps weighted --p codes after appended moodboard guidance without leaking into prose", () => {
+    const compiled = compileMidjourneyPromptParts(
+      [
+        "Gothic courtyard at midnight, 35mm Kodak Vision3 500T --p 1ncd8ze::1 26kqxbj::1 --s 300 --raw",
+        "Selected moodboard: Dark Film\nUse the selected moodboard reference image(s) as the primary visual style reference.",
+      ],
+      "8.2",
+    );
+    expect(compiled).toBe(
+      [
+        "Gothic courtyard at midnight, 35mm Kodak Vision3 500T",
+        "Selected moodboard: Dark Film\nUse the selected moodboard reference image(s) as the primary visual style reference. --s 300 --p 1ncd8ze::1 26kqxbj::1 --raw",
+      ].join("\n\n"),
+    );
+
+    const normalized = normalizeApimartMidjourneyPrompt({
+      prompt: compiled,
+      version: "8.2",
+      hasReferenceImages: true,
+    });
+    expect(normalized).toEqual({
+      prompt: [
+        "Gothic courtyard at midnight, 35mm Kodak Vision3 500T",
+        "Selected moodboard: Dark Film\nUse the selected moodboard reference image(s) as the primary visual style reference. --s 300 --p 1ncd8ze::1 26kqxbj::1",
+      ].join("\n\n"),
+      rawFromPrompt: true,
     });
   });
 
@@ -243,5 +293,165 @@ describe("compileMidjourneyPromptParts", () => {
         rawFromPrompt: false,
       },
     );
+  });
+});
+
+describe("Midjourney corpus and output invariants", () => {
+  const DISALLOWED_OUTPUT_FLAGS = new Set([
+    "v",
+    "version",
+    "niji",
+    "ar",
+    "aspect",
+    "iw",
+    "hd",
+    "raw",
+    "style",
+    "fast",
+    "relax",
+    "turbo",
+    "draft",
+    "q",
+    "quality",
+    "r",
+    "repeat",
+    "cref",
+    "cw",
+    "sameseed",
+    "stealth",
+    "public",
+    "video",
+  ]);
+  const ALLOWED_OUTPUT_FLAGS = new Set([
+    "s",
+    "c",
+    "w",
+    "exp",
+    "stop",
+    "seed",
+    "tile",
+    "p",
+    "sref",
+    "sw",
+    "sv",
+    "oref",
+    "ow",
+    "no",
+  ]);
+
+  const corpus: Array<{
+    name: string;
+    parts: string[];
+    version: "7" | "8.1" | "8.2";
+    negativePrompt?: string;
+    hasReferenceImages?: boolean;
+    stylize?: number;
+  }> = [
+    {
+      name: "Discord copy with weighted personalization codes and moodboard",
+      parts: [
+        "/imagine prompt: Moody film still --p 1ncd8ze::1 26kqxbj::1 --ar 16:9 --v 7 --style raw --s 300 --no text",
+        "Selected moodboard: Noir\nMatch lighting and palette.",
+      ],
+      version: "8.2",
+      hasReferenceImages: true,
+    },
+    {
+      name: "bare --p with conflicting niji and aspect ratio",
+      parts: ["Studio portrait --niji 6 --p --ar 2:3 --style raw --s 50 --no watermark"],
+      version: "8.2",
+    },
+    {
+      name: "v8.2 with non-URL oref, orphan ow, duplicate iw and v7",
+      parts: ["赛博朋克海报 --ar 3:4 --iw 0.8 --oref hero --ow 150 --s 250 --v 7 --no logo"],
+      version: "8.2",
+      hasReferenceImages: true,
+    },
+    {
+      name: "v7 with valid oref URL, ow, sref random and weighted sref",
+      parts: [
+        "Product render --oref https://img.berryon.ai/a.webp::2 --ow 120 --sref random 123456::1.5 --sw 300 --sv 4",
+      ],
+      version: "7",
+    },
+    {
+      name: "multiline malformed --::weight tokens and stray dashes",
+      parts: [
+        "rainy alley --::2\nwet asphalt --::3 -- dramatic reflections --1024 --unknownflag --::1.5",
+      ],
+      version: "8.2",
+    },
+    {
+      name: "smart dashes, attached numeric flags, and structured stylize + negativePrompt",
+      parts: ["2020–2025 editorial — quiet light —ar16:9 –v8.1 —s250 --c15 --no blur, text"],
+      version: "8.1",
+      stylize: 200,
+      negativePrompt: "--no watermark\ndistorted",
+    },
+    {
+      name: "legacy v5/v6 flags, mid-sentence flags, empty --no, and orphan --sw/--ow",
+      parts: [
+        "Minimalist watch --cref https://img.berryon.ai/c.png --cw 80 --sw 100 --ow 50 on stone --q 2 --fast --hd --r 4 --style cute --no",
+      ],
+      version: "8.2",
+    },
+  ];
+
+  it.each(corpus)("satisfies all structural and idempotency invariants: $name", (entry) => {
+    const compiled = compileMidjourneyPromptParts(entry.parts, entry.version);
+    const first = normalizeApimartMidjourneyPrompt({
+      prompt: compiled,
+      version: entry.version,
+      negativePrompt: entry.negativePrompt,
+      hasReferenceImages: entry.hasReferenceImages,
+      stylize: entry.stylize,
+    });
+
+    // 1. Never starts with Discord command or contains malformed --:: syntax.
+    expect(first.prompt).not.toMatch(/^\s*\/imagine/i);
+    expect(first.prompt).not.toContain("--::");
+
+    // 2. Inspect every `--` token in the final prompt.
+    const tokens = first.prompt.split(/\s+/);
+    const seenFlags = new Set<string>();
+    for (let i = 0; i < tokens.length; i += 1) {
+      const tok = tokens[i]!;
+      if (!tok.startsWith("--")) continue;
+      const flag = tok.slice(2);
+      expect(DISALLOWED_OUTPUT_FLAGS.has(flag)).toBe(false);
+      expect(ALLOWED_OUTPUT_FLAGS.has(flag)).toBe(true);
+      expect(seenFlags.has(flag)).toBe(false);
+      seenFlags.add(flag);
+
+      // Value-bearing flags must never be bare/empty.
+      if (flag !== "tile") {
+        const next = tokens[i + 1];
+        expect(next).toBeDefined();
+        expect(next!.startsWith("--")).toBe(false);
+      }
+      if (flag === "oref" || flag === "ow") {
+        expect(entry.version).toBe("7");
+      }
+      if (flag === "s") {
+        expect(entry.stylize).toBeUndefined();
+      }
+      if (flag === "no") {
+        expect(first.negativePrompt).toBeUndefined();
+      }
+    }
+
+    // 3. Strictly idempotent on second normalization pass.
+    const second = normalizeApimartMidjourneyPrompt({
+      prompt: first.prompt,
+      version: entry.version,
+      negativePrompt: first.negativePrompt,
+      hasReferenceImages: entry.hasReferenceImages,
+      stylize: entry.stylize,
+    });
+    expect(second).toEqual({
+      prompt: first.prompt,
+      ...(first.negativePrompt ? { negativePrompt: first.negativePrompt } : {}),
+      rawFromPrompt: false,
+    });
   });
 });
