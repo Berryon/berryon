@@ -74,6 +74,41 @@ export type AgentProtocolViolation =
   | "TEXTUAL_TOOL_CALL"
   | "MALFORMED_MESSAGE_ENVELOPE";
 
+// Corrections about how a step was produced, not about anything its text asserts.
+const TEXT_SAFE_CORRECTIONS = new Set([
+  "TOOL_USE_STOP_BUT_NO_TOOLS",
+  "ACTION_CLAIM_WITHOUT_TOOL",
+  "IMAGE_OUTPUT_COUNT_MISMATCH",
+  "RESPONSE_LANGUAGE_MISMATCH",
+]);
+
+/**
+ * After the correction budget is spent, a final text-only reply is still worth showing
+ * when no correction disputed what it says. A step with tool calls, a required tool,
+ * or text that fails the structural checks is never shown.
+ */
+export function canDeliverTextAfterExhaustedCorrections(input: {
+  text: string;
+  toolCallCount: number;
+  corrections: string[];
+  requiredToolName?: string;
+  deliverableLedger?: PackProgress[];
+}): boolean {
+  return (
+    input.toolCallCount === 0 &&
+    !input.requiredToolName &&
+    input.text.trim().length > 0 &&
+    input.corrections.length > 0 &&
+    input.corrections.every((code) => TEXT_SAFE_CORRECTIONS.has(code)) &&
+    detectMastraProtocolViolation({
+      deliverableLedger: input.deliverableLedger,
+      rawText: input.text,
+      stopReason: "stop",
+      toolNames: [],
+    }) === null
+  );
+}
+
 export function getAgentProtocolCorrectionLimit(violation: AgentProtocolViolation): number {
   return violation === "REQUIRED_TOOL_MISSING"
     ? MAX_REQUIRED_TOOL_CORRECTIONS

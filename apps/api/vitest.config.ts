@@ -87,6 +87,7 @@ unitTests.push(
   "src/routes/agent/protocol-guard-post-action.test.ts",
   "src/routes/agent/protocol-guard.test.ts",
   "src/routes/agent/runtime-steering.test.ts",
+  "src/routes/agent/text-only-step.property.test.ts",
   "src/routes/agent/tool-registry.test.ts",
   "src/routes/agent/trusted-tool-grounding.test.ts",
   "src/routes/agent/web-research.test.ts",

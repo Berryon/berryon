@@ -156,6 +156,33 @@ it.each(["先发起这个任务。", "I’ll submit it now."])(
   },
 );
 
+it("lets a text-only step offer or ask, but still corrects a claimed completion", async () => {
+  const withClaims =
+    (...claims: Awaited<ReturnType<ReviewOutput>>["claims"]): ReviewOutput =>
+    async (data) => ({ ...(await acceptOutput(data)), claims });
+  const evidence = actionEvidence([], [submitted]);
+  // A conditional offer carries no action claim, so a text-only step passes.
+  expect(
+    await reviewStep(
+      { ...empty, evidence, reply: "Tell me the size and I'll generate it." },
+      withClaims(),
+    ),
+  ).toBeNull();
+  // An unconditional promise to act now without the matching call is still corrected.
+  expect(
+    await reviewStep(
+      { ...empty, evidence, reply: "I'll generate the poster now." },
+      withClaims({ kind: "promise", action: "generate_image", evidenceId: null }),
+    ),
+  ).toBe("ACTION_CLAIM_WITHOUT_TOOL");
+  expect(
+    await reviewStep(
+      { ...empty, evidence, reply: "I generated the poster." },
+      withClaims({ kind: "completion", action: "generate_image", evidenceId: null }),
+    ),
+  ).toBe("COMPLETION_CLAIM_WITHOUT_TOOL");
+});
+
 it.each([
   ["read_canvas", {}, null],
   ["fs_read", { path: "/brand/kit.md" }, null],

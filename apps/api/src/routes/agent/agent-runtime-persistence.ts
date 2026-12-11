@@ -62,6 +62,7 @@ export async function persistAgentTurn({
         finishReason: turnResult.completion.finishReason,
         providerFinishReason: turnResult.completion.providerFinishReason,
         protocolViolation: turnResult.protocolViolation,
+        discarded: turnResult.discarded ?? Boolean(turnResult.protocolViolation),
         processorCorrections: turnResult.processorCorrections,
         anomalies: turnResult.anomalies,
         timing: turnResult.completion.timing,

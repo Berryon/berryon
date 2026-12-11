@@ -121,6 +121,8 @@ export interface TurnResult {
   toolUseBlocks: ToolUseAction[];
   toolStatuses: ToolExecutionStatus[];
   protocolViolation?: AgentProtocolViolation | null;
+  /** Rejected by protocol checks or output processors: recorded, never billed. */
+  discarded?: boolean;
   processorCorrections?: string[];
   completion: AgentTurnCompletion;
   turnLogData: Omit<TurnLog, "sessionId" | "turnIndex" | "timestamp" | "anomalies">;

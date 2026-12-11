@@ -6,6 +6,10 @@
  * every standalone web search or fetch request (`agent_run_usage`). Each call
  * is priced at the rates in force when it ran.
  *
+ * A step that Berryon's own output checks rejected (`response_content.discarded`,
+ * or a Mastra processor retry) is not charged. Its usage stays on the step and
+ * is listed in the ledger metadata as `excludedSteps` for audit.
+ *
  * Settlement happens once, when the run reaches a terminal status, and writes
  * one `agent_run` ledger entry with a per-step breakdown. A run that pauses
  * for a question is still non-terminal, so it is billed once when it finally
@@ -129,6 +133,8 @@ export async function settleAgentRunCharge(runId: string): Promise<AgentRunSettl
             usage: agentSteps.usage,
             createdAt: agentSteps.createdAt,
             toolCalls: sql<number>`CASE WHEN jsonb_typeof(${agentSteps.responseContent}->'modelToolUseBlocks') = 'array' THEN jsonb_array_length(${agentSteps.responseContent}->'modelToolUseBlocks') ELSE 0 END`,
+            // Steps persisted before the flag existed are recognised by their retry finish reason.
+            discarded: sql<boolean>`coalesce(${agentSteps.responseContent}->>'discarded' = 'true' OR ${agentSteps.responseContent}->>'providerFinishReason' = 'retry', false)`,
           })
           .from(agentSteps)
           .where(eq(agentSteps.runId, runId))
@@ -141,21 +147,28 @@ export async function settleAgentRunCharge(runId: string): Promise<AgentRunSettl
     if (followUp && usageRows.length === 0) return null;
 
     let totalNanoUsd = 0;
-    const stepLines = steps.map((step) => {
+    const stepLines = [];
+    const excludedSteps = [];
+    for (const step of steps) {
       const price = priceDeepSeekCall({
         provider: step.provider,
         model: step.model,
         at: callTime(step.usage, step.createdAt),
         usage: step.usage,
       });
-      if (!price.pricedModel) unknownModels.add(`${step.provider}/${step.model ?? "unknown"}`);
-      totalNanoUsd += price.nanoUsd;
-      return {
+      const line = {
         turnIndex: step.turnIndex,
         ...breakdownLine(price, step.model, step.usage),
         toolCalls: Number(step.toolCalls) || 0,
       };
-    });
+      if (step.discarded) {
+        excludedSteps.push(line);
+        continue;
+      }
+      if (!price.pricedModel) unknownModels.add(`${step.provider}/${step.model ?? "unknown"}`);
+      totalNanoUsd += price.nanoUsd;
+      stepLines.push(line);
+    }
 
     const callLines = [];
     const webRequests = { search: 0, fetch: 0 };
@@ -211,6 +224,7 @@ export async function settleAgentRunCharge(runId: string): Promise<AgentRunSettl
             runStatus: run.status,
             ...(followUp ? { followUp: true } : {}),
             steps: stepLines,
+            ...(excludedSteps.length > 0 ? { excludedSteps } : {}),
             modelCalls: callLines,
             webRequests: { ...webRequests, costMicroUsd: webNanoUsd / 1_000 },
             ...(unknownModels.size > 0 ? { unknownModels: [...unknownModels] } : {}),
