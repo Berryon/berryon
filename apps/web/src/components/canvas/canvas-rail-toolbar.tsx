@@ -40,6 +40,7 @@ import { activateCanvasTextTool } from "@/lib/canvas-layer-actions";
 import { createSketchBoard } from "@/lib/sketch-board";
 import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
+import { useAIStore } from "@/stores/use-ai-store";
 import { type CommentMarkMode, useCanvasRailStore } from "@/stores/use-canvas-rail-store";
 import { CanvasAddPanel } from "./canvas-add-panel";
 import { createDraftMediaCard, openCanvasUploadPicker } from "./canvas-media-card";
@@ -354,6 +355,7 @@ export function CanvasRailToolbar() {
   const setRightDrawer = useCanvasRailStore((state) => state.setRightDrawer);
   const setLeftDrawer = useCanvasRailStore((state) => state.setLeftDrawer);
   const isAgentPanelOpen = useAgentStore((state) => state.isOpen);
+  const editMode = useAIStore((state) => state.editMode);
   const [openMenu, setOpenMenu] = useState<MenuKey>(null);
   const currentTool = useValue("current tool", () => editor.getCurrentToolId(), [editor]);
   const isPlacingText = useValue("placing text", () => editor.isIn("text.idle"), [editor]);
@@ -507,6 +509,8 @@ export function CanvasRailToolbar() {
         ? activeSketchEntry.icon
         : ShapesIcon;
   const pointerActive = !commentToolActive && (currentTool === "select" || isHandMode);
+
+  if (editMode !== "normal") return null;
 
   return (
     <>

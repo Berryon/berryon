@@ -140,7 +140,7 @@ export function ImageAnnotationEditOverlay({
       data-studio-focus-overlay
       style={{ overscrollBehavior: "contain" }}
       onPointerDown={(event) => event.stopPropagation()}
-      className="pointer-events-none fixed inset-0 z-120 overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-250 overflow-hidden"
       onWheel={(event) => {
         if (Math.abs(event.deltaX) > 0) event.preventDefault();
       }}
