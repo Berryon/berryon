@@ -24,6 +24,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../../db";
 import { aiImages, generationTasks } from "../../db/schema";
+import { stripEmbeddedImageData } from "../../lib/generation-context-compiler";
 import type { GenerateImageTaskRequest } from "../../lib/generation-task-pricing";
 import {
   GenerationTaskSubmissionError,
@@ -242,8 +243,14 @@ function normalizeImageRequest(
   return finalized.request;
 }
 
-function getMarketingTaskMetadata(data: { toolSlug: string; promptSlug?: string }) {
+function getMarketingTaskMetadata(data: {
+  toolSlug: string;
+  promptSlug?: string;
+  rawPrompt?: string;
+}) {
+  const displayPrompt = data.rawPrompt ? stripEmbeddedImageData(data.rawPrompt).trim() : "";
   return {
+    ...(displayPrompt ? { displayPrompt } : {}),
     marketingTool: {
       toolSlug: data.toolSlug,
       ...(data.promptSlug ? { promptSlug: data.promptSlug } : {}),
@@ -411,7 +418,7 @@ const marketingToolsRoute = new Hono()
           projectId: null,
           aiService,
           source: "marketing_tool",
-          metadata: getMarketingTaskMetadata(generationData),
+          metadata: getMarketingTaskMetadata({ ...generationData, rawPrompt: data.prompt }),
           request: normalizeImageRequest(generationData),
         },
         { idempotencyKey: c.req.header("idempotency-key") },
