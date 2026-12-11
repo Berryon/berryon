@@ -1,4 +1,4 @@
-import { type AgentRunState, agentSubscriptionRequiredSchema } from "@repo/shared";
+import { type AgentRunState, agentInsufficientBalanceSchema } from "@repo/shared";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { agentMessages, agentRuns } from "../../db/schema";
@@ -138,7 +138,7 @@ export async function loadAgentMessagePage(
       (message) => {
         const block = message.content.flatMap((segment) => {
           if (segment.type !== "action") return [];
-          const reason = agentSubscriptionRequiredSchema.safeParse({
+          const reason = agentInsufficientBalanceSchema.safeParse({
             ...segment.action.errorDetails,
             code: segment.action.errorCode,
           });

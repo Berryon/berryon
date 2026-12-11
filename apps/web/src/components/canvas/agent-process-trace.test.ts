@@ -127,3 +127,23 @@ test("project file tools show their own labels and count as observation", () => 
     ],
   );
 });
+
+test("a balance failure is shown as blocked only when the run was stopped for it", () => {
+  const action = {
+    type: "generate_image",
+    label: "Generate",
+    toolCallId: "gen-1",
+    status: "error" as const,
+    errorCode: "INSUFFICIENT_BALANCE",
+  };
+  const reason = { code: "INSUFFICIENT_BALANCE" as const, requiredMicroUsd: 2, balanceMicroUsd: 1 };
+  const blocked = buildAgentProcessTrace([action], false, false, t, {
+    status: "blocked",
+    reason,
+  })!;
+  assert.equal(blocked.status, "blocked");
+  assert.equal(blocked.steps[0].status, "blocked");
+  assert.equal(blocked.steps[0].description, "agentEvents.process.blocked");
+  const failed = buildAgentProcessTrace([action], false, false, t, { status: "completed" })!;
+  assert.equal(failed.steps[0].status, "error");
+});

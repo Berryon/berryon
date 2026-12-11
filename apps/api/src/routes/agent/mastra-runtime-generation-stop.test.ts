@@ -13,6 +13,7 @@ import { startAgentRun } from "./agent-run-persistence";
 import * as persistence from "./agent-runtime-persistence";
 import type { MastraAgentLanguageModel } from "./mastra-model";
 import { runMastraAgentRuntime } from "./mastra-runtime";
+import { buildInsufficientBalanceMessage } from "./mastra-runtime-result";
 import { loadAgentMessagePage } from "./message-history";
 import { buildAgentTools } from "./tools";
 
@@ -41,16 +42,21 @@ describe("Mastra asynchronous generation boundary", () => {
   });
 
   it.each([false, true])(
-    "ends the Agent turn after submission or paywall (blocked=%s)",
+    "ends the Agent turn after submission or an insufficient balance (blocked=%s)",
     async (blocked) => {
       const reason = {
-        code: "SUBSCRIPTION_REQUIRED",
-        modelId: "midjourney-v8.2",
-        requiredTier: "pro",
+        code: "INSUFFICIENT_BALANCE",
+        requiredMicroUsd: 1_500_000,
+        balanceMicroUsd: 250_000,
       };
       if (blocked)
         mockSubmitGenerationTask.mockRejectedValueOnce(
-          new GenerationTaskSubmissionError("Model requires pro", 402, reason.code, reason),
+          new GenerationTaskSubmissionError(
+            "Insufficient balance to submit generation task",
+            402,
+            reason.code,
+            { requiredMicroUsd: reason.requiredMicroUsd, balanceMicroUsd: reason.balanceMicroUsd },
+          ),
         );
       const { aiService } = createMockServices();
       const tools = (await buildAgentTools({ includeV2CanvasTools: true })).filter(
@@ -150,7 +156,15 @@ describe("Mastra asynchronous generation boundary", () => {
           data: JSON.stringify({ runId, status: "blocked", reason, limitReason: null }),
         });
         expect(assistant.content.some((segment) => segment.type === "generation_task")).toBe(false);
-        expect(assistant.content.some((segment) => segment.type === "text")).toBe(false);
+        expect(assistant.content).toContainEqual({
+          type: "text",
+          content:
+            "Your balance isn't enough for this request: it needs $1.50 and $0.25 is available. Add balance to continue.",
+        });
+        const blockedAction = assistant.content.find(
+          (segment) => segment.type === "action" && segment.action.errorCode === reason.code,
+        );
+        expect(blockedAction).toBeDefined();
         const history = await loadAgentMessagePage(projectId, { direction: "older" });
         expect(history.messages.find((message) => message.role === "assistant")?.run).toEqual({
           runId,
@@ -564,3 +578,17 @@ function toolBatch(calls: Array<[string, string, object]>) {
     },
   ]);
 }
+
+describe("insufficient balance message", () => {
+  it("answers in the user's language and only quotes amounts it has", () => {
+    expect(
+      buildInsufficientBalanceMessage(
+        { code: "INSUFFICIENT_BALANCE", requiredMicroUsd: 1_500_000, balanceMicroUsd: 250_000 },
+        "帮我生成一张苹果图片",
+      ),
+    ).toBe("余额不足，无法完成这次请求：需要 $1.50，当前可用 $0.25。充值后可继续。");
+    expect(
+      buildInsufficientBalanceMessage({ code: "INSUFFICIENT_BALANCE" }, "Generate an apple"),
+    ).toBe("Your balance isn't enough for this request. Add balance to continue.");
+  });
+});

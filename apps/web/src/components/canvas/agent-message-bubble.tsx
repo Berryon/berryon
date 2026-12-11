@@ -15,6 +15,7 @@ import {
   type AgentMessageGenerationTaskSegment,
   type AgentMessageSegment,
   type AgentQuestion,
+  ERROR_CODES,
   formatCostUsd,
 } from "@repo/shared";
 import { memo, type ReactNode, useMemo, useState } from "react";
@@ -32,6 +33,7 @@ import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
 import { getAgentActionFailureCta } from "./agent-action-failure";
+import { AgentBalanceBlock, isBalanceBlockedRun } from "./agent-balance-block";
 import { getToolLabel, locateMediaOnCanvas } from "./agent-event-cards";
 import { AgentGenerationLimitNotice } from "./agent-generation-limit-notice";
 import {
@@ -747,6 +749,7 @@ export const MessageBubble = memo(function MessageBubble({
     t,
     message.run,
   );
+  const balanceBlocked = isBalanceBlockedRun(message.run);
   const hasWebToolAction = message.segments.some(
     (segment) =>
       segment.type === "action" &&
@@ -764,7 +767,13 @@ export const MessageBubble = memo(function MessageBubble({
         </Shimmer>
       ) : null}
       {visibleSegments.map((seg, i) => {
-        if (seg.type === "action" && seg.action.errorCode === "SUBSCRIPTION_REQUIRED") return null;
+        // The balance block below stands in for the failed call and carries its own action.
+        if (
+          balanceBlocked &&
+          seg.type === "action" &&
+          seg.action.errorCode === ERROR_CODES.INSUFFICIENT_BALANCE
+        )
+          return null;
         const segKey = `${message.id}-seg-${i}`;
         if (seg.type === "action" && seg.action.toolCallId && seg.action.status !== "error")
           return null;
@@ -826,6 +835,7 @@ export const MessageBubble = memo(function MessageBubble({
 
         return <ActionStatusCard key={segKey} action={seg.action} onRetry={onRetry} />;
       })}
+      {balanceBlocked ? <AgentBalanceBlock /> : null}
       {brandKitSegment ? (
         <div
           data-brand-kit-message-meta

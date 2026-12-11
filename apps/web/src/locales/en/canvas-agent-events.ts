@@ -41,7 +41,7 @@ export const agentEvents = {
     cancelled: "Conversation turn stopped",
     interrupted: "Connection interrupted; result unconfirmed",
     limitReached: "This turn reached its processing limit",
-    blocked: "This model is not available for this run",
+    blocked: "Balance isn't enough for this request",
   },
   role: {
     user: "You",

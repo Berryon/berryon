@@ -36,7 +36,7 @@ export const agentEvents = {
     cancelled: "已停止本轮对话",
     interrupted: "连接已中断，结果尚未确认",
     limitReached: "已达到本轮处理上限",
-    blocked: "此次运行无法使用该模型",
+    blocked: "余额不足，无法完成这次请求",
   },
   role: {
     user: "你",

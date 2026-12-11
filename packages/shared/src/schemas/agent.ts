@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { PAID_PLAN_TIERS } from "../config/plans";
 import { agentContextSchema } from "./agent-context";
 import { agentComposerPinsSegmentSchema, agentMessagePinsSegmentSchema } from "./agent-pins";
 import { agentQuestionReceiptSchema, agentQuestionSchema } from "./agent-question";
@@ -24,17 +23,19 @@ export const AGENT_RUN_STATUSES = [
 
 export const agentRunStatusSchema = z.enum(AGENT_RUN_STATUSES);
 
-export const agentSubscriptionRequiredSchema = z.object({
-  code: z.literal("SUBSCRIPTION_REQUIRED"),
-  modelId: z.string().min(1),
-  requiredTier: z.enum(PAID_PLAN_TIERS),
+// A paid tool call that the prepaid USD balance cannot cover stops the run. The amounts come
+// from the submission error and are absent when the failure did not carry them.
+export const agentInsufficientBalanceSchema = z.object({
+  code: z.literal("INSUFFICIENT_BALANCE"),
+  requiredMicroUsd: z.number().int().nonnegative().optional(),
+  balanceMicroUsd: z.number().int().nonnegative().optional(),
 });
 
 // Run completion is separate from tool success and asynchronous media delivery.
 export const agentRunStateSchema = z.object({
   runId: z.guid(),
   status: agentRunStatusSchema,
-  reason: agentSubscriptionRequiredSchema.optional(),
+  reason: agentInsufficientBalanceSchema.optional(),
 });
 export const agentRunDoneSchema = agentRunStateSchema.refine(
   (run) =>
@@ -44,7 +45,7 @@ export const agentRunDoneSchema = agentRunStateSchema.refine(
   { message: "A terminal run result is required; blocked runs must include a reason" },
 );
 export type AgentRunState = z.infer<typeof agentRunStateSchema>;
-export type AgentSubscriptionRequired = z.infer<typeof agentSubscriptionRequiredSchema>;
+export type AgentInsufficientBalance = z.infer<typeof agentInsufficientBalanceSchema>;
 
 // --- Individual action schemas (LLM-outputtable) ---
 

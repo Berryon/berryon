@@ -55,9 +55,9 @@ function finish(stream: Stream, status: Exclude<AgentRunStatus, "running">) {
     ...(status === "blocked"
       ? {
           reason: {
-            code: "SUBSCRIPTION_REQUIRED",
-            modelId: "nano-banana-pro",
-            requiredTier: "starter",
+            code: "INSUFFICIENT_BALANCE",
+            requiredMicroUsd: 1_500_000,
+            balanceMicroUsd: 250_000,
           },
         }
       : {}),

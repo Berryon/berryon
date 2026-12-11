@@ -1,7 +1,11 @@
 import { createHash } from "node:crypto";
 import type { Agent, IterationCompleteContext } from "@mastra/core/agent";
 import { isValidationError } from "@mastra/core/tools";
-import type { AgentContextInput } from "@repo/shared";
+import {
+  type AgentContextInput,
+  type AgentInsufficientBalance,
+  formatBalanceUsd,
+} from "@repo/shared";
 import type { ModelMessage } from "ai";
 import type {
   AgentModelFinishReason,
@@ -190,6 +194,23 @@ export function buildMastraFallbackMessage(
     userMessage,
     toolRecords.every((record) => record.status.status === "success"),
   );
+}
+
+/** The closing message of a run stopped by a paid tool call the balance cannot cover. */
+export function buildInsufficientBalanceMessage(
+  reason: AgentInsufficientBalance,
+  userMessage: CopyLanguageHint,
+) {
+  const { requiredMicroUsd, balanceMicroUsd } = reason;
+  const amounts = requiredMicroUsd !== undefined && balanceMicroUsd !== undefined;
+  if (chineseCopyFor(userMessage)) {
+    return amounts
+      ? `余额不足，无法完成这次请求：需要 ${formatBalanceUsd(requiredMicroUsd)}，当前可用 ${formatBalanceUsd(balanceMicroUsd)}。充值后可继续。`
+      : "余额不足，无法完成这次请求。充值后可继续。";
+  }
+  return amounts
+    ? `Your balance isn't enough for this request: it needs ${formatBalanceUsd(requiredMicroUsd)} and ${formatBalanceUsd(balanceMicroUsd)} is available. Add balance to continue.`
+    : "Your balance isn't enough for this request. Add balance to continue.";
 }
 
 type MastraStep = Awaited<ReturnType<Agent["generate"]>>["steps"][number];
