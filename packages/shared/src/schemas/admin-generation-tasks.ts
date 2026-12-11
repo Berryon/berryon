@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { PLAN_TIERS, SUBSCRIPTION_STATUSES } from "../config/plans";
 import {
   generationTaskReservationStatusSchema,
   generationTaskResultSchema,
@@ -52,8 +51,6 @@ const adminGenerationTaskUserSchema = z.object({
   id: z.string().min(1),
   name: z.string(),
   email: z.string().email(),
-  planTier: z.enum(PLAN_TIERS),
-  subscriptionStatus: z.enum(SUBSCRIPTION_STATUSES),
   banned: z.boolean(),
   createdAt: isoDateTimeSchema,
   latestLoginIp: z.string().nullable(),

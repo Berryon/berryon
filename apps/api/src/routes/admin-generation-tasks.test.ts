@@ -201,8 +201,6 @@ describe("POST /api/admin/generation-tasks/list", () => {
     ]);
     expect(data.tasks.find((task) => task.id === firstTask.id)?.user).toMatchObject({
       email: "first@example.com",
-      planTier: "creator",
-      subscriptionStatus: "active",
       latestLoginIp: "203.0.113.42",
       latestLoginIpBlocked: true,
     });

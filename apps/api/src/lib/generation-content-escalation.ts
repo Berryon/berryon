@@ -32,6 +32,17 @@ export function parseChildSafetyBlockReason(
   return verdict === "csam_term" || verdict === "minor_sexualized" ? verdict : null;
 }
 
+export type EscalatedEventName =
+  | "generation_child_safety_flagged"
+  | "generation_sexual_content_flagged";
+
+/** Only minor-related verdicts are child-safety events; adult nudity and adult sexual content are not. */
+export function escalationEventName(verdict: EscalatedBlockVerdict): EscalatedEventName {
+  return verdict === "nudity" || verdict === "moderation_sexual"
+    ? "generation_sexual_content_flagged"
+    : "generation_child_safety_flagged";
+}
+
 /**
  * Records and alerts on recognized content blocks without changing account or session state.
  */
@@ -42,10 +53,12 @@ export async function escalateChildSafetyBlock(input: {
 }): Promise<void> {
   const verdict = parseChildSafetyBlockReason(input.reason);
   if (!verdict) return;
+  const event = escalationEventName(verdict);
+  const childSafety = event === "generation_child_safety_flagged";
 
   try {
     await recordSecurityEvent({
-      event: "generation_child_safety_flagged",
+      event,
       outcome: "blocked",
       userId: input.userId,
       reason: input.reason,
@@ -55,13 +68,15 @@ export async function escalateChildSafetyBlock(input: {
     // Alert path: pino warn/error/fatal reaches Sentry. Only the category is logged, never the prompt.
     appLogger.error(
       {
-        event: "child_safety_block",
+        event: childSafety ? "child_safety_block" : "sexual_content_block",
         userId: input.userId,
         verdict,
         outcome: "flagged",
         policyVersion: input.policyVersion,
       },
-      "generation prompt blocked for child safety",
+      childSafety
+        ? "generation prompt blocked for child safety"
+        : "generation prompt blocked for adult sexual content",
     );
   } catch (error) {
     // Escalation must never change what the caller sees: the prompt is already blocked and audited,
