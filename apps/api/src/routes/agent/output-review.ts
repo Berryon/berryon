@@ -185,9 +185,7 @@ export async function reviewStep(
         if (result?.source !== "task" || result.status !== claim.status)
           return "UNVERIFIED_TASK_STATE";
       } else if (claim.kind === "promise") {
-        // A step without tool calls can only offer, ask or decline; it reports nothing as done.
         if (
-          input.calls.length > 0 &&
           !input.calls.some(
             (call) => call.toolCallId === claim.evidenceId && call.toolName === claim.action,
           )

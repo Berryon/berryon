@@ -36,7 +36,17 @@ function claiming(claims: Awaited<ReturnType<ReviewOutput>>["claims"]): ReviewOu
 }
 
 describe("text-only steps", () => {
-  it("never corrects a promise when the step called no tool", async () => {
+  it("never corrects a text-only step that makes no action claim", async () => {
+    await fc.assert(
+      fc.asyncProperty(reply, evidence, async (text, records) => {
+        expect(
+          await reviewStep({ ...base, reply: text, evidence: records }, claiming([])),
+        ).toBeNull();
+      }),
+    );
+  });
+
+  it("still corrects an unconditional promise the step did not act on", async () => {
     await fc.assert(
       fc.asyncProperty(
         reply,
@@ -48,7 +58,7 @@ describe("text-only steps", () => {
         async (text, records, claims) => {
           expect(
             await reviewStep({ ...base, reply: text, evidence: records }, claiming(claims)),
-          ).toBeNull();
+          ).toBe("ACTION_CLAIM_WITHOUT_TOOL");
         },
       ),
     );

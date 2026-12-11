@@ -39,8 +39,8 @@ describe("Mastra text-only steps", () => {
   });
 
   it("completes a conditional offer with no tool calls as text", async () => {
-    // The verifier reads "and I'll generate it" as a promise to act.
-    classifyStep.mockImplementation(withClaims({ kind: "promise", action: "generate_image" }));
+    // The verifier reads a conditional offer as no action claim.
+    classifyStep.mockImplementation(withClaims());
     const result = await run([{ text: OFFER }]);
 
     expect(result.modelCalls).toBe(1);
@@ -199,10 +199,10 @@ describe("Mastra text-only steps", () => {
   }
 });
 
-function withClaims(claim: { kind: "promise" | "completion"; action: string }): ReviewOutput {
+function withClaims(claim?: { kind: "promise" | "completion"; action: string }): ReviewOutput {
   return async (input) => ({
     ...(await acceptOutput(input)),
-    claims: [{ ...claim, evidenceId: null }],
+    claims: claim ? [{ ...claim, evidenceId: null }] : [],
   });
 }
 
