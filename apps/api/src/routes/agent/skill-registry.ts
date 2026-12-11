@@ -8,6 +8,7 @@ import {
   type AgentSkillSnapshot,
   agentSkillCatalogEntrySchema,
   agentSkillMetadataSchema,
+  DELIVERABLE_PACK_SKILLS_ENABLED,
   type StyleSkillDefinition,
   styleSkillInputs,
 } from "@repo/shared";
@@ -168,7 +169,10 @@ const registeredSkills = registerSkillDefinitions(
   Number(process.env.AGENT_SKILL_MAX_OUTPUTS ?? 5),
 );
 export function skillIsEnabled(skill: ProductSkillDefinition) {
-  return skill.category === "style" || process.env.AGENT_DELIVERABLE_SKILLS_ENABLED !== "false";
+  if (skill.category === "style") return true;
+  return (
+    DELIVERABLE_PACK_SKILLS_ENABLED && process.env.AGENT_DELIVERABLE_SKILLS_ENABLED !== "false"
+  );
 }
 // During a rolling reader-first deployment, advertise legacy versions until all readers are ready.
 export const productSkillRegistry = registeredSkills.filter(skillIsEnabled).map((skill) => {

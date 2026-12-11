@@ -66,6 +66,12 @@ export const AGENT_DELIVERABLE_SKILL_IDS = [
   "brand-merch-mockups",
   "launch-campaign-pack",
 ] as const;
+/**
+ * Master switch for the four deliverable-pack skills (launch campaign, merch mockups,
+ * product listing, social carousel). Disabled until paid pack calls go through the
+ * `/skills/quote` flow. A code constant, not an env var, so deployment config cannot enable it.
+ */
+export const DELIVERABLE_PACK_SKILLS_ENABLED = false;
 export type AgentEffectSkillId = (typeof AGENT_EFFECT_SKILL_IDS)[number];
 export type OfficialSkillId = AgentEffectSkillId | (typeof AGENT_DELIVERABLE_SKILL_IDS)[number];
 const officialIds: ReadonlySet<string> = new Set([
