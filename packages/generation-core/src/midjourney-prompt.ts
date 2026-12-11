@@ -212,6 +212,11 @@ function isStrongProfileCode(cleaned: string): boolean {
   );
 }
 
+function isProfileCodeShape(token: string): boolean {
+  const cleaned = stripTrailingPunctuation(token);
+  return isStrongProfileCode(cleaned) || PROFILE_CODE_ALPHA_END_PATTERN.test(cleaned);
+}
+
 function isProfileCodeToken(token: string, nextToken: string | undefined): boolean {
   const cleaned = stripTrailingPunctuation(token);
   if (isStrongProfileCode(cleaned)) return true;
@@ -454,6 +459,22 @@ function parseLine(line: string, state: ParsedMidjourneyState, version: Midjourn
       case "p":
       case "profile": {
         let cursor = index + 1;
+        // A run of code-shaped tokens that reaches the next flag or the end of the line is all
+        // codes, as Midjourney reads it. This keeps emitted `--p abc123 random portrait` stable
+        // when the output is normalized again.
+        let runEnd = cursor;
+        while (
+          runEnd < tokens.length &&
+          !tokens[runEnd]!.startsWith("--") &&
+          isProfileCodeShape(tokens[runEnd]!)
+        ) {
+          runEnd += 1;
+        }
+        if (runEnd > cursor && (runEnd === tokens.length || tokens[runEnd]!.startsWith("--"))) {
+          for (; cursor < runEnd; cursor += 1) {
+            pushUnique(state.profileCodes, stripTrailingPunctuation(tokens[cursor]!));
+          }
+        }
         while (
           cursor < tokens.length &&
           !tokens[cursor]!.startsWith("--") &&

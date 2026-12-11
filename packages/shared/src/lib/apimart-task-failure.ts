@@ -37,7 +37,10 @@ export function getApimartFailureReason(error: unknown): string | null {
  */
 export function getApimartFailureErrorCode(error: unknown): ErrorCode | null {
   const reason = getApimartFailureReason(error);
-  return reason ? (APIMART_REASON_ERROR_CODES[reason] ?? null) : null;
+  // Own keys only: a reason such as "constructor" must not resolve through Object.prototype.
+  return reason && Object.hasOwn(APIMART_REASON_ERROR_CODES, reason)
+    ? APIMART_REASON_ERROR_CODES[reason]
+    : null;
 }
 
 export function isApimartContentPolicyError(error: unknown): boolean {
