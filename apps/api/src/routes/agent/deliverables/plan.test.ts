@@ -65,7 +65,7 @@ it("reports the overflowing carousel point even when its recipe length is allowe
 });
 
 it.each(["false", "true"])(
-  "requires an explicit pack selection with the feature set to %s",
+  "never starts a pack while packs are disabled, with the env flag set to %s",
   (enabled) => {
     vi.stubEnv("AGENT_DELIVERABLE_SKILLS_ENABLED", enabled);
     try {
@@ -76,7 +76,8 @@ it.each(["false", "true"])(
       ]) {
         expect(routeProductSkill({ message, skills }).kind).toBe("none");
         expect(routeProductSkill({ message, skills, selectedSkillId: carousel.id }).kind).toBe(
-          enabled === "true" ? "explicit" : "needs_choice",
+          // DELIVERABLE_PACK_SKILLS_ENABLED is false, so no env value can enable a pack.
+          "needs_choice",
         );
       }
     } finally {
@@ -84,3 +85,13 @@ it.each(["false", "true"])(
     }
   },
 );
+
+it("hides every deliverable pack from the catalog and rejects them as selected skills", async () => {
+  const { getProductSkillCatalog, getProductSkillDefinition } = await import("../skill-registry");
+  const { AGENT_DELIVERABLE_SKILL_IDS } = await import("@repo/shared");
+  const ids = getProductSkillCatalog().map((skill) => skill.id);
+  for (const id of AGENT_DELIVERABLE_SKILL_IDS) {
+    expect(ids).not.toContain(id);
+    expect(getProductSkillDefinition(id)).toBeUndefined();
+  }
+});

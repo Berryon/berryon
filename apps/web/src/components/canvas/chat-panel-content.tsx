@@ -330,81 +330,83 @@ export function ChatPanelContent({
           </div>
 
           {/* 2x2 Visual Cover Gallery */}
-          <div className="mt-5 grid grid-cols-2 gap-2.5">
-            {modeContent.starterPromptKeys.map((promptKey) => {
-              const badge = t(
-                `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.badge`,
-              );
-              const title = t(
-                `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.title`,
-              );
-              const hint = t(
-                `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.hint`,
-              );
-              const prompt = t(
-                `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.prompt`,
-              );
-              const coverSrc = modeContent.starterCovers[promptKey];
-              const skillId = modeContent.starterSkillIds?.[promptKey];
-              const skillTitle = skillId
-                ? t(`agent.skills.${skillId}`, { defaultValue: title })
-                : undefined;
+          {modeContent.starterPromptKeys.length > 0 ? (
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              {modeContent.starterPromptKeys.map((promptKey) => {
+                const badge = t(
+                  `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.badge`,
+                );
+                const title = t(
+                  `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.title`,
+                );
+                const hint = t(
+                  `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.hint`,
+                );
+                const prompt = t(
+                  `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.prompt`,
+                );
+                const coverSrc = modeContent.starterCovers[promptKey];
+                const skillId = modeContent.starterSkillIds?.[promptKey];
+                const skillTitle = skillId
+                  ? t(`agent.skills.${skillId}`, { defaultValue: title })
+                  : undefined;
 
-              return (
-                <button
-                  type="button"
-                  key={promptKey}
-                  disabled={isWorking || !editorRef}
-                  onClick={() =>
-                    handleStarterSelect(
-                      prompt,
-                      skillId && skillTitle ? { skillId, title: skillTitle } : undefined,
-                    )
-                  }
-                  className="group relative aspect-[4/4.35] w-full cursor-pointer overflow-hidden rounded-xl border border-border/75 bg-card text-left transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-primary/55 hover:shadow-[0_14px_30px_rgba(0,0,0,0.45)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 motion-reduce:transform-none motion-reduce:transition-none"
-                >
-                  {coverSrc ? (
-                    <CdnImage
-                      src={coverSrc}
-                      alt={title}
-                      loading="lazy"
-                      decoding="async"
-                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.07] motion-reduce:transform-none motion-reduce:transition-none"
-                    />
-                  ) : null}
+                return (
+                  <button
+                    type="button"
+                    key={promptKey}
+                    disabled={isWorking || !editorRef}
+                    onClick={() =>
+                      handleStarterSelect(
+                        prompt,
+                        skillId && skillTitle ? { skillId, title: skillTitle } : undefined,
+                      )
+                    }
+                    className="group relative aspect-[4/4.35] w-full cursor-pointer overflow-hidden rounded-xl border border-border/75 bg-card text-left transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-primary/55 hover:shadow-[0_14px_30px_rgba(0,0,0,0.45)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 motion-reduce:transform-none motion-reduce:transition-none"
+                  >
+                    {coverSrc ? (
+                      <CdnImage
+                        src={coverSrc}
+                        alt={title}
+                        loading="lazy"
+                        decoding="async"
+                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.07] motion-reduce:transform-none motion-reduce:transition-none"
+                      />
+                    ) : null}
 
-                  {/* Multi-stop dark editorial scrim for guaranteed high-contrast legibility */}
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-background/95 via-background/35 to-background/10"
-                  />
-
-                  {/* Top metadata row: frosted category pill + hover action cue */}
-                  <div className="absolute inset-x-2 top-2 flex items-center justify-between gap-1">
-                    <span className="inline-flex max-w-[78%] truncate rounded-full border border-foreground/15 bg-background/65 px-2 py-0.5 text-[10px] font-medium text-foreground backdrop-blur-md">
-                      {badge}
-                    </span>
-                    <span
+                    {/* Multi-stop dark editorial scrim for guaranteed high-contrast legibility */}
+                    <div
                       aria-hidden="true"
-                      className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground opacity-0 shadow-sm transition-[opacity,transform] duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100 motion-reduce:transform-none motion-reduce:transition-none"
-                    >
-                      <ArrowUpRightIcon className="h-3 w-3" weight="bold" />
-                    </span>
-                  </div>
+                      className="absolute inset-0 bg-gradient-to-t from-background/95 via-background/35 to-background/10"
+                    />
 
-                  {/* Bottom editorial cover caption */}
-                  <div className="absolute inset-x-2.5 bottom-2.5">
-                    <span className="block truncate text-xs font-semibold leading-tight text-foreground">
-                      {title}
-                    </span>
-                    <span className="mt-0.5 block truncate text-[10.5px] leading-tight text-foreground/75">
-                      {hint}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+                    {/* Top metadata row: frosted category pill + hover action cue */}
+                    <div className="absolute inset-x-2 top-2 flex items-center justify-between gap-1">
+                      <span className="inline-flex max-w-[78%] truncate rounded-full border border-foreground/15 bg-background/65 px-2 py-0.5 text-[10px] font-medium text-foreground backdrop-blur-md">
+                        {badge}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground opacity-0 shadow-sm transition-[opacity,transform] duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100 motion-reduce:transform-none motion-reduce:transition-none"
+                      >
+                        <ArrowUpRightIcon className="h-3 w-3" weight="bold" />
+                      </span>
+                    </div>
+
+                    {/* Bottom editorial cover caption */}
+                    <div className="absolute inset-x-2.5 bottom-2.5">
+                      <span className="block truncate text-xs font-semibold leading-tight text-foreground">
+                        {title}
+                      </span>
+                      <span className="mt-0.5 block truncate text-[10.5px] leading-tight text-foreground/75">
+                        {hint}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
       </div>
     );
