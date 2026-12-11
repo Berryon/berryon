@@ -131,12 +131,16 @@ function stripDiscordCommandPrefix(value: string): string {
 }
 
 function normalizeMalformedDoubleColons(value: string): string {
-  return value
-    .replace(/:{3,}/g, "::")
-    .replace(/(^|\n)\s*--::(?:-?\d+(?:\.\d+)?)?(?=\s|$|[,.;:!?])/g, "$1")
-    .replace(/(\S)\s*--::(-?\d+(?:\.\d+)?)?/g, (_match, prev: string, weight?: string) =>
-      weight ? `${prev}::${weight}` : `${prev}::`,
-    );
+  return (
+    value
+      .replace(/:{3,}/g, "::")
+      .replace(/(^|\n)\s*--::(?:-?\d+(?:\.\d+)?)?(?=\s|$|[,.;:!?])/g, "$1")
+      .replace(/(\S)\s*--::(-?\d+(?:\.\d+)?)?/g, (_match, prev: string, weight?: string) =>
+        weight ? `${prev}::${weight}` : `${prev}::`,
+      )
+      // Joining `--::` onto a word that ends in a colon (`prompt: --::`) can form `:::` again.
+      .replace(/:{3,}/g, "::")
+  );
 }
 
 function normalizeSmartDashFlags(value: string): string {
@@ -531,8 +535,9 @@ function parseParts(parts: string[], version: MidjourneyVersion) {
       normalizeMalformedDoubleColons(stripDiscordCommandPrefix(normalizeControlChars(rawPart))),
     );
     const cleanedLines = precleaned.split("\n").map((line) => parseLine(line, state, version));
-    const joined = cleanedLines
-      .join("\n")
+    // Flags parsed out of the line can leave a Discord prefix at the start of the prose
+    // (`--s 100 /imagine cat`); strip it here too so the output is stable.
+    const joined = stripDiscordCommandPrefix(cleanedLines.join("\n"))
       .replace(/\n{3,}/g, "\n\n")
       .trim();
     if (joined) proseParts.push(joined);
@@ -589,7 +594,8 @@ function sanitizeNegativePrompt(value: string | undefined): string | undefined {
     .replace(/\n+/g, ", ")
     .replace(/(?:^|,\s*)--no\b\s*/gi, "")
     .replace(/(?:^|\s)--+\S*/g, "")
-    .replace(/\s*,\s*,+/g, ", ")
+    // Collapse a whole run of empty segments at once, so a second pass has nothing left to do.
+    .replace(/\s*,(?:\s*,)+/g, ", ")
     .replace(/^[\s,]+|[\s,]+$/g, "")
     .replace(/\s+/g, " ")
     .trim();

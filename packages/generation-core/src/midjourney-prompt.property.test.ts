@@ -57,6 +57,9 @@ const word = fc.constantFrom(
   "abc123::2",
   "portrait",
   "sunsetx",
+  // A Discord prefix that flags parsed ahead of it can leave at the start of the prose.
+  "/imagine",
+  "/imagine prompt:",
 );
 const number = fc.constantFrom("0", "1", "7", "16:9", "2.5", "100", "-3", "5000", "abc", "1e3");
 const flagName = fc.constantFrom(
@@ -113,7 +116,15 @@ const prompt = fc
 const version = fc.constantFrom<MidjourneyVersion>("7", "8.1", "8.2");
 const negativePrompt = fc.option(
   fc.oneof(
-    fc.constantFrom("blur", "text, watermark", "--no hands", "low quality --ar 1:1", " , "),
+    fc.constantFrom(
+      "blur",
+      "text, watermark",
+      "--no hands",
+      "low quality --ar 1:1",
+      " , ",
+      "a, , , b",
+      ", ,, x,",
+    ),
     line,
   ),
   { nil: undefined },

@@ -2,8 +2,8 @@
  * Bug class: a settlement that charges more than the reservation, refunds money that was never
  * reserved, or writes a fractional or NaN amount to the ledger.
  * Guards: b4c70ce40 (refund pre-submission failures), 841533d79 (settle in micro-USD),
- * 076f076b7 (settle preparation failures). Both settlement paths, `apps/api` balance-service and
- * the generation-runtime Workflow adapter, use `splitReservationMicroUsd`.
+ * 076f076b7 (settle preparation failures). Settlement code splits a reservation through
+ * `splitReservationMicroUsd`, so this property covers every caller.
  *
  * Properties: for any reservation and any finite actual price, the charge is a whole number of
  * micro-USD in [0, reserved], charge + refund = reserved, and the charge equals the rounded
@@ -69,7 +69,7 @@ describe("reservation settlement properties", () => {
     );
   });
 
-  it("never charges more when the actual price is higher", () => {
+  it("never charges less when the actual price is higher", () => {
     fc.assert(
       fc.property(reserved, finiteActual, finiteActual, (reservedMicroUsd, a, b) => {
         const [low, high] = a <= b ? [a, b] : [b, a];

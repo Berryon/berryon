@@ -9,7 +9,8 @@
  * plus tags, letter case, googlemail.com, untrusted domains), a few shared IPs, optional pending
  * reward events with or without the cookie, and repeated evaluations fired concurrently in random
  * order. Afterwards each user holds at most one bonus, each person (canonical email) at most
- * one, each IP at most the daily cap, and no eligible person was refused while an IP had room.
+ * one, each IP recorded on a reward event at most the daily cap, and no eligible person was
+ * refused while that IP had room.
  */
 import { SIGNUP_BONUS_MICRO_USD } from "@repo/shared";
 import { and, eq, inArray } from "drizzle-orm";
@@ -72,6 +73,7 @@ describe("signup bonus properties", () => {
         }),
         fc.integer({ min: 0, max: 2 ** 31 }),
         async (specs, shuffleSeed) => {
+          const startUtcDay = new Date().toISOString().slice(0, 10);
           const nonce = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
           const ips = [`198.51.100.${nonce}`, `203.0.113.${nonce}`];
           const accounts: Array<Spec & { id: string; email: string; cookie?: string }> = [];
@@ -161,22 +163,79 @@ describe("signup bonus properties", () => {
           for (const a of accounts) {
             if (getRegistrationEmailBlockReason(a.email)) expect(isGranted(a), context).toBe(false);
           }
-          // Each IP stays within the daily cap.
-          const grantsPerIp = [0, 1].map(
-            (ip) => accounts.filter((a) => a.ip === ip && isGranted(a)).length,
-          );
-          for (const count of grantsPerIp) expect(count, context).toBeLessThanOrEqual(DAILY_IP_CAP);
-          // Liveness: an eligible person goes without only when every IP they used is full.
+          // The daily cap resets at UTC midnight; a run that straddles it has two days of grants.
+          if (new Date().toISOString().slice(0, 10) !== startUtcDay) return;
+          // Each IP stays within the daily cap. The cap applies to the IP recorded on the reward
+          // event, which is where signup started: an alias can claim a sibling's pending event
+          // through the email fallback, so the request IP is not the one that counts.
+          const grantsPerIpHash = new Map<string, number>();
+          for (const event of granted) {
+            expect(event.ipHash, context).not.toBeNull();
+            const ipHash = event.ipHash as string;
+            grantsPerIpHash.set(ipHash, (grantsPerIpHash.get(ipHash) ?? 0) + 1);
+          }
+          for (const count of grantsPerIpHash.values()) {
+            expect(count, context).toBeLessThanOrEqual(DAILY_IP_CAP);
+          }
+          // Liveness: an eligible person goes without only when each of their accounts was
+          // refused because the IP recorded for that evaluation was already full.
+          const blocked = await db
+            .select()
+            .from(rewardEvents)
+            .where(
+              and(
+                inArray(rewardEvents.userId, ids),
+                eq(rewardEvents.type, "signup_bonus"),
+                eq(rewardEvents.status, "blocked"),
+              ),
+            );
           for (const person of new Set(accounts.map((a) => a.person))) {
             const eligible = accounts.filter(
               (a) => a.person === person && !getRegistrationEmailBlockReason(a.email),
             );
             if (eligible.length === 0 || eligible.some(isGranted)) continue;
-            for (const a of eligible) expect(grantsPerIp[a.ip], context).toBe(DAILY_IP_CAP);
+            for (const a of eligible) {
+              const refusals = blocked.filter(
+                (event) => event.userId === a.id && event.reason === "ip_daily_limit",
+              );
+              expect(
+                refusals.length,
+                `no IP-cap refusal for ${a.email}: ${context}`,
+              ).toBeGreaterThan(0);
+              for (const refusal of refusals) {
+                expect(grantsPerIpHash.get(refusal.ipHash ?? ""), context).toBe(DAILY_IP_CAP);
+              }
+            }
           }
         },
       ),
-      { numRuns: RUNS },
+      {
+        numRuns: RUNS,
+        // Always run the cross-IP cases where one alias claims a sibling's pending event through
+        // the email fallback, so the cap counts the event's IP rather than the request's.
+        examples: [
+          [
+            [
+              { person: 0, alias: "plain", ip: 1, pending: "none", evaluations: 1 },
+              { person: 1, alias: "plain", ip: 1, pending: "none", evaluations: 1 },
+              { person: 2, alias: "plain", ip: 1, pending: "none", evaluations: 1 },
+              { person: 3, alias: "plain", ip: 1, pending: "none", evaluations: 1 },
+              { person: 3, alias: "dots", ip: 0, pending: "emailFallback", evaluations: 1 },
+            ],
+            0,
+          ],
+          [
+            [
+              { person: 0, alias: "plain", ip: 0, pending: "none", evaluations: 1 },
+              { person: 1, alias: "plain", ip: 0, pending: "none", evaluations: 1 },
+              { person: 2, alias: "plain", ip: 0, pending: "none", evaluations: 1 },
+              { person: 3, alias: "plain", ip: 1, pending: "none", evaluations: 2 },
+              { person: 3, alias: "dots", ip: 0, pending: "cookie", evaluations: 1 },
+            ],
+            7,
+          ],
+        ],
+      },
     );
   }, 120_000);
 });
