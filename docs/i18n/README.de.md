@@ -58,7 +58,7 @@ Die Einstellungen bieten 4 Karten für persönliche Keys: **OpenAI-Kompatibel** 
 
 ### 4. Volle Preistransparenz
 
-Vergleichen Sie Hersteller-Listenpreise direkt mit Berryon Cloud (Herstellerlistenpreis, `5,5 % + 0,40 $` pro Aufladung, Guthaben ohne Verfall). Bei Nano Banana 2 & Pro liegen die Cloud-Kosten (mit 5,5 % Aufladegebühr, ohne die 0,40 $ je Aufladung) **4,8x–10,1x** unter den veröffentlichten Preisen von Lovart und Renoise. Alternativ betreiben Sie Berryon per Docker + BYOK mit **0,00 $ Plattformgebühr**.
+Vergleichen Sie Hersteller-Listenpreise direkt mit Berryon Cloud (Herstellerlistenpreis plus 20 % Plattformgebühr, keine Aufladegebühr, Guthaben ohne Verfall). Bei Nano Banana 2 & Pro liegen die Cloud-Kosten (mit 20 % Plattformgebühr) **4,2x–4,4x** unter den veröffentlichten Preisen von Lovart. Alternativ betreiben Sie Berryon per Docker + BYOK mit **0,00 $ Plattformgebühr**.
 
 ![Transparente Preise im lokalen Docker-Betrieb](../assets/oss/transparent-pricing.png)
 

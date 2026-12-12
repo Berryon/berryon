@@ -19,7 +19,7 @@ Berryon is an open-source, self-hostable Dual Canvas AI creative studio (an open
 ### Verified Upstream Supplier List Benchmarks
 - **Image Models**:
   - Nano Banana 2 (`APIMart`): 1K `$0.015`, 2K `$0.0175`, 4K `$0.0225` (Berryon Cloud billed at list + 20% = `$0.018 / $0.021 / $0.027`; Lovart 1K `~$0.076`, `~4.2x` vs. Berryon Cloud billed / `~5.1x` vs. supplier public list)
-  - Nano Banana Pro (`APIMart`): 1K `$0.025`, 2K `$0.025`, 4K `$0.0375` (Berryon Cloud billed at list + 20% = `$0.03 / $0.03 / $0.045`; Lovart 1K `~$0.133`, `~4.4x` vs. Berryon Cloud billed / `~5.3x` vs. supplier public list; Renoise 1K `~$0.267`, `~8.9x` vs. Berryon Cloud billed / `~10.7x` vs. supplier public list)
+  - Nano Banana Pro (`APIMart`): 1K `$0.025`, 2K `$0.025`, 4K `$0.0375` (Berryon Cloud billed at list + 20% = `$0.03 / $0.03 / $0.045`; Lovart 1K `~$0.133`, `~4.4x` vs. Berryon Cloud billed / `~5.3x` vs. supplier public list)
   - GPT Image 2.6 Flare (`APIMart`, 1K): Low `$0.0199`, Medium `$0.0349`, High `$0.1199`
   - Seedream 5 Pro (`APIMart`): 1K `$0.045`, 2K `$0.090`
   - Seedream 5.5 (`APIMart`): 1K `$0.020`, 2K `$0.035`
@@ -35,7 +35,7 @@ Berryon is an open-source, self-hostable Dual Canvas AI creative studio (an open
   - MiniMax H3 (`APIMart`): 768p 5s `$0.2856`
 
 ### Comparison Notes: High-Volume Annual Video Quotas
-On heavy annual subscriptions (Lovart Pro Annual, Renoise Advanced Annual), effective per-second rates on video models such as Seedance 2.0, Seedance 2.5, and MAGI-2 (`0.46x–0.95x` of upstream supplier public list price) can be lower than pay-as-you-go rates when monthly quotas are fully utilized. Berryon is built for teams that want zero annual lock-in, a USD balance that never expires, `4.2x–8.9x` lower per-image billed rates on Berryon Cloud for Nano Banana 2 and Nano Banana Pro (and `5.1x–10.7x` at 1K relative to raw upstream supplier public list price), or `$0` platform fees via Self-Host BYOK.
+On heavy annual subscriptions (Lovart Pro Annual), effective per-second rates on video models such as Seedance 2.0, Seedance 2.5, and MAGI-2 (`0.46x–0.95x` of upstream supplier public list price) can be lower than pay-as-you-go rates when monthly quotas are fully utilized. Berryon is built for teams that want zero annual lock-in, a USD balance that never expires, `4.2x–4.4x` lower per-image billed rates on Berryon Cloud than Lovart for Nano Banana 2 and Nano Banana Pro (and `5.1x–5.3x` at 1K relative to raw upstream supplier public list price), or `$0` platform fees via Self-Host BYOK.
 
 ## 3. Self-Hosting Quick Start & Data Residency
 - Stack: Docker Compose (`docker-compose.selfhost.yml`), PostgreSQL 16, RustFS 1.0.7 (Apache 2.0, S3-compatible object storage), Node 24, pnpm `12.5.1`.
