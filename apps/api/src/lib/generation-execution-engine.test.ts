@@ -330,9 +330,17 @@ describe("generation execution engine", () => {
   });
 
   it("admits image tools to fal only when their source image is an HTTP(S) URL", () => {
-    for (const taskType of ["image_upscale", "image_background_remove"] as const) {
+    for (const taskType of [
+      "image_upscale",
+      "image_background_remove",
+      "image_vectorize",
+    ] as const) {
       const providerModel =
-        taskType === "image_upscale" ? "fal-ai/seedvr/upscale/image" : "bria-rmbg-2.0";
+        taskType === "image_upscale"
+          ? "fal-ai/seedvr/upscale/image"
+          : taskType === "image_vectorize"
+            ? "fal-ai/recraft/vectorize"
+            : "bria-rmbg-2.0";
 
       expect(
         getMigratedWorkflowProvider({

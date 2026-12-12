@@ -489,4 +489,21 @@ describe("compileGenerationExecutionSpec", () => {
       },
     });
   });
+
+  it("compiles image_vectorize to fal Recraft vectorize tool spec", () => {
+    expect(
+      compileGenerationExecutionSpec(
+        {
+          type: "image_vectorize",
+          request: { imageData: "https://img.berryon.ai/badge.png" },
+        },
+        "fal",
+      ),
+    ).toEqual({
+      version: 1,
+      adapterKind: "fal-tool-image",
+      endpoint: "fal-ai/recraft/vectorize",
+      input: { image_url: "https://img.berryon.ai/badge.png" },
+    });
+  });
 });

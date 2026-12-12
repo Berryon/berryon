@@ -21,6 +21,7 @@ import type {
   TaggedVideoEditPayload,
   TaggedVideoGeneratePayload,
   UpscaleImageTaskPayload,
+  VectorizeImageTaskPayload,
 } from "@repo/shared";
 import {
   getImageModelConfig,
@@ -49,6 +50,7 @@ export const UPSCALE_PROVIDER_MODEL = "fal-ai/seedvr/upscale/image";
 export const NANO_BANANA_3_UPSCALE_PROVIDER_MODEL = NANO_BANANA_3_MODEL_ID;
 export const INPAINT_PROVIDER_MODEL = NANO_BANANA_3_MODEL_ID;
 export const BG_REMOVE_PROVIDER_MODEL = "bria-rmbg-2.0";
+export const VECTORIZE_PROVIDER_MODEL = "fal-ai/recraft/vectorize";
 export const DEFAULT_DECOMPOSE_PROVIDER_MODEL = NANO_BANANA_3_MODEL_ID;
 export const SEEDREAM_DECOMPOSE_PROVIDER_MODEL = "seedream-5-pro";
 export const BRIA_DECOMPOSE_PROVIDER_MODEL = "bria-ad-delayer";
@@ -60,6 +62,7 @@ export type SubmitGenerationTaskType =
   | "video_generate"
   | "image_upscale"
   | "image_background_remove"
+  | "image_vectorize"
   | "image_decompose"
   | "image_expand"
   | "image_inpaint";
@@ -69,6 +72,7 @@ export type GenerateImageTaskRequest = Omit<GenerateImage, "projectId"> & {
 };
 export type UpscaleImageTaskRequest = UpscaleImageTaskPayload;
 export type RemoveBackgroundTaskRequest = RemoveBackgroundTaskPayload;
+export type VectorizeImageTaskRequest = VectorizeImageTaskPayload;
 export type ExpandImageTaskRequest = ExpandImageTaskPayload;
 
 export type SubmitGenerationRequest =
@@ -80,6 +84,11 @@ export type SubmitGenerationRequest =
   | {
       type: "image_background_remove";
       request: RemoveBackgroundTaskRequest;
+      metadata?: GenerationTaskMetadata;
+    }
+  | {
+      type: "image_vectorize";
+      request: VectorizeImageTaskRequest;
       metadata?: GenerationTaskMetadata;
     }
   | { type: "image_expand"; request: ExpandImageTaskRequest; metadata?: GenerationTaskMetadata }
@@ -127,6 +136,7 @@ export async function getMicroUsdToReserve(input: SubmitGenerationRequest): Prom
       height: input.request.height,
       outputFormat: input.request.outputFormat,
       frameCount: input.request.frameCount,
+      editableSvg: input.request.editableSvg,
       longImage: input.request.longImage,
     }).microUsd;
   }
@@ -204,6 +214,10 @@ export async function getMicroUsdToReserve(input: SubmitGenerationRequest): Prom
     }).microUsd;
   }
 
+  if (input.type === "image_vectorize") {
+    return quoteFixedOperationMicroUsd("image-vectorize").microUsd;
+  }
+
   return quoteFixedOperationMicroUsd("background-remove").microUsd;
 }
 
@@ -227,6 +241,7 @@ export function getProviderModel(input: SubmitGenerationRequest): string {
     return EXPAND_MODEL_ID;
   }
   if (input.type === "image_inpaint") return INPAINT_PROVIDER_MODEL;
+  if (input.type === "image_vectorize") return VECTORIZE_PROVIDER_MODEL;
   return BG_REMOVE_PROVIDER_MODEL;
 }
 
@@ -291,6 +306,13 @@ export function buildRequestPayload(
   if (input.type === "image_background_remove") {
     return {
       operation: "bg_remove",
+      ...(input.metadata ? { metadata: input.metadata } : {}),
+      payload: input.request,
+    };
+  }
+  if (input.type === "image_vectorize") {
+    return {
+      operation: "vectorize",
       ...(input.metadata ? { metadata: input.metadata } : {}),
       payload: input.request,
     };

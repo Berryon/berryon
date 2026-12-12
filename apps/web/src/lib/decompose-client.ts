@@ -9,7 +9,9 @@ import {
   toRichText,
 } from "tldraw";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
+import { SVG_SHAPE_TYPE } from "@/lib/shapes/svg/svg-shape-util";
 import { defaultTextLayout, supportedWeight } from "@/lib/shapes/text/text-layout";
+import { sanitizeSvgDocument } from "@/lib/svg/svg-sanitize";
 
 export { pickTopSubjectLayer, sortLayersForCreation } from "./decompose-layer-utils";
 
@@ -144,6 +146,27 @@ export function createDecomposedLayerShape(
       }),
     });
     return layerShapeId;
+  }
+  if (editable?.kind === "svg") {
+    const sanitized = sanitizeSvgDocument(editable.svgText);
+    if (sanitized) {
+      editor.createShape({
+        ...placement,
+        type: SVG_SHAPE_TYPE,
+        props: {
+          w: layerW,
+          h: layerH,
+          svgText: sanitized.svgText,
+          name: metadata?.name || "Vector Layer",
+        },
+        meta: sanitizeSerializableMeta({
+          ...meta,
+          naturalWidth: sanitized.width,
+          naturalHeight: sanitized.height,
+        }),
+      });
+      return layerShapeId;
+    }
   }
   const mimeType = "image/png";
   const ext = "png";

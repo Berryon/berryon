@@ -48,6 +48,7 @@ export const taskDetail = {
   labels: {
     upscale: "图片高清修复 {{factor}}",
     bgRemove: "移除背景",
+    vectorize: "转矢量",
     expand: "扩图",
     untitled: "未命名任务",
   },

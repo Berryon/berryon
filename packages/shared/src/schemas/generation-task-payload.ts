@@ -22,6 +22,7 @@ import {
   inpaintImageSchema,
   removeBackgroundTaskPayloadSchema,
   upscaleImageTaskPayloadSchema,
+  vectorizeImageTaskPayloadSchema,
 } from "./ai-image";
 import { decomposeImageTaskPayloadSchema } from "./decompose-image";
 import { editVideoSchema } from "./edit-video";
@@ -30,6 +31,7 @@ export const generationTaskOperationSchema = z.enum([
   "generate",
   "upscale",
   "bg_remove",
+  "vectorize",
   "inpaint",
   "decompose",
   "expand",
@@ -156,6 +158,13 @@ export const taggedBgRemovePayloadSchema = z.object({
 });
 export type TaggedBgRemovePayload = z.infer<typeof taggedBgRemovePayloadSchema>;
 
+export const taggedVectorizePayloadSchema = z.object({
+  operation: z.literal("vectorize"),
+  metadata: generationTaskMetadataSchema.optional(),
+  payload: vectorizeImageTaskPayloadSchema,
+});
+export type TaggedVectorizePayload = z.infer<typeof taggedVectorizePayloadSchema>;
+
 export const taggedDecomposePayloadSchema = z.object({
   operation: z.literal("decompose"),
   inputPreparation: z.literal("media-v1").optional(),
@@ -201,6 +210,7 @@ export const taggedImageTaskPayloadSchema = z.discriminatedUnion("operation", [
   taggedGeneratePayloadSchema,
   taggedUpscalePayloadSchema,
   taggedBgRemovePayloadSchema,
+  taggedVectorizePayloadSchema,
   taggedInpaintPayloadSchema,
   taggedDecomposePayloadSchema,
   taggedExpandPayloadSchema,
@@ -259,6 +269,7 @@ export function extractImageTaskPayload(raw: unknown): TaggedImageTaskPayload {
     raw.operation === "generate" ||
     raw.operation === "upscale" ||
     raw.operation === "bg_remove" ||
+    raw.operation === "vectorize" ||
     raw.operation === "inpaint" ||
     raw.operation === "decompose" ||
     raw.operation === "expand"

@@ -262,4 +262,23 @@ describe("written-policy review of generated images", () => {
       kind: "blocked",
     });
   });
+
+  it("skips Sharp raster decoding for pure vector SVGs and text carriers", async () => {
+    const bodies = stubModeration([false]);
+    const result = await moderateGeneratedImages([
+      {
+        imageData: Buffer.from(
+          '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>',
+        ),
+        mimeType: "image/svg+xml",
+      },
+      {
+        imageData: await image(4),
+        mimeType: "image/png",
+        layerMetadata: { editable: { kind: "text" } },
+      },
+    ]);
+    expect(result).toEqual({ kind: "clear" });
+    expect(bodies).toHaveLength(0);
+  });
 });

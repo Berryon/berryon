@@ -58,6 +58,7 @@ function getOperationLabel(
   if (!tagged) return "text-to-image";
   if (tagged.operation === "upscale") return "upscale";
   if (tagged.operation === "bg_remove") return "remove-background";
+  if (tagged.operation === "vectorize") return "vectorize";
   if (tagged.operation === "decompose") return "decompose";
   if (tagged.operation === "expand") return "expand";
   if (tagged.operation === "inpaint") return "inpaint";
@@ -97,6 +98,13 @@ function getAiImageLabels(
   if (tagged.operation === "expand" || tagged.operation === "inpaint") {
     return {
       prompt: tagged.payload.prompt || "Expand image",
+      negativePrompt: null,
+      model: providerModel,
+    };
+  }
+  if (tagged.operation === "vectorize") {
+    return {
+      prompt: "Vectorize image",
       negativePrompt: null,
       model: providerModel,
     };
@@ -194,6 +202,7 @@ export async function finalizeGenerationTaskSuccess(
               url: img.r2Url,
               ...(img.compositionBaseUrl ? { compositionBaseUrl: img.compositionBaseUrl } : {}),
               mediaType: "image",
+              ...(img.mimeType ? { mimeType: img.mimeType } : {}),
               width: img.width,
               height: img.height,
               ...(img.layerMetadata ? { layerMetadata: img.layerMetadata } : {}),

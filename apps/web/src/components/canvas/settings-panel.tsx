@@ -122,6 +122,7 @@ export interface ImageSettingsProps {
     setSingleRole: (role: KlingLongImageRole) => void;
     referenceCount: number;
   };
+  editableSvg?: boolean;
 }
 
 export function ImageSettings({
@@ -147,6 +148,7 @@ export function ImageSettings({
   hasReferenceImages,
   gifSettings,
   longImage,
+  editableSvg = false,
 }: ImageSettingsProps) {
   const { t } = useTranslation("canvas");
 
@@ -159,11 +161,13 @@ export function ImageSettings({
     currentModel.id === NANO_BANANA_3_MODEL_ID
       ? nanoBanana3MaxImagesForSize(imageSize)
       : currentModel.maxImages;
-  const showImageCount = currentModel.supportsN && maxImagesForSize > 1;
+  const isNb3EditableSvg = currentModel.id === NANO_BANANA_3_MODEL_ID && editableSvg;
+  const showImageCount = currentModel.supportsN && maxImagesForSize > 1 && !isNb3EditableSvg;
   const showQuality = currentModel.supportsQuality === true;
   const qualityValue: ImageQuality = quality ?? "medium";
   const qualityOptions = ["low", "medium", "high"] as const;
-  const showBackground = currentModel.supportsBackground === true && setBackground !== undefined;
+  const showBackground =
+    currentModel.supportsBackground === true && setBackground !== undefined && !isNb3EditableSvg;
   const backgroundValue: ImageBackground = background ?? "auto";
   const backgroundOptions = ["auto", "transparent", "opaque"] as const;
   const showGif = currentModel.supportsGif === true && gifSettings !== undefined;

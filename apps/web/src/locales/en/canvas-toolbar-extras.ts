@@ -21,4 +21,9 @@ export const toolbarExtras = {
   merge: "Merge",
   merging: "Merging...",
   mergeFailed: "Merge failed, please retry",
+  // Vectorize (Recraft)
+  vectorize: "Vectorize",
+  vectorizeFailed: "Vectorize failed, please retry",
+  vectorizeUnavailableGenerating: "Please wait until generation completes",
+  vectorizeUnavailableUploading: "Please wait until upload completes",
 } as const;

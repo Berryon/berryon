@@ -20,6 +20,7 @@ import {
   updatePlaceholderWithVideo,
 } from "@/lib/image-assets";
 import { isProjectRealtimeConnected, subscribeProjectRealtime } from "@/lib/project-realtime";
+import { updatePlaceholderWithSvg } from "@/lib/svg/materialize-svg-placeholder";
 import {
   finalizeDecomposeTask,
   finalizeFailedDecomposeTask,
@@ -384,14 +385,27 @@ export function GenerationTaskSync({ projectId }: { projectId: string }) {
               taskResult?.width && taskResult.height
                 ? { width: taskResult.width, height: taskResult.height }
                 : undefined;
-            await updatePlaceholderWithImage(
-              editor,
-              binding.shapeId,
-              result.resultUrl,
-              result.mediaId,
-              resolvedMeta,
-              knownDimensions,
-            );
+            const isSvgResult =
+              taskResult?.mimeType === "image/svg+xml" || /\.svg(?:$|[?#])/i.test(result.resultUrl);
+            if (isSvgResult) {
+              await updatePlaceholderWithSvg(
+                editor,
+                binding.shapeId,
+                result.resultUrl,
+                result.mediaId,
+                resolvedMeta,
+                knownDimensions,
+              );
+            } else {
+              await updatePlaceholderWithImage(
+                editor,
+                binding.shapeId,
+                result.resultUrl,
+                result.mediaId,
+                resolvedMeta,
+                knownDimensions,
+              );
+            }
           } else {
             const videoDimensions =
               taskResult?.width && taskResult?.height

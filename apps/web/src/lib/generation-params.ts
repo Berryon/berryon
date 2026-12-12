@@ -82,6 +82,8 @@ export interface GenerationParams {
   longImageSkill: KlingLongImageSkill;
   longImageLength: KlingLongImageLength;
   webpageSingleRole: KlingLongImageRole;
+  /** Nano Banana 3 structured editable artwork (SVG) output mode. */
+  editableSvg?: boolean;
 }
 
 export interface PendingGenerationDraft {
@@ -127,6 +129,7 @@ export interface ImageParamsWish {
   longImageSkill?: KlingLongImageSkill;
   longImageLength?: KlingLongImageLength;
   webpageSingleRole?: KlingLongImageRole;
+  editableSvg?: boolean;
 }
 
 export interface VideoParamsWish {
@@ -276,6 +279,7 @@ export function clampImageParamsForModel(
   longImageSkill: KlingLongImageSkill;
   longImageLength: KlingLongImageLength;
   webpageSingleRole: KlingLongImageRole;
+  editableSvg: boolean;
 } {
   let aspectRatio: AspectRatio;
   if (model.supportsCustomDimensions && wish.aspectRatio) {
@@ -336,12 +340,15 @@ export function clampImageParamsForModel(
       : "medium";
   const webpageSingleRole = wish.webpageSingleRole === "subject" ? "subject" : "style";
 
+  const editableSvg =
+    model.id === NANO_BANANA_3_MODEL_ID && wish.editableSvg === true && !animatedGif;
+
   return {
     aspectRatio,
     imageSize,
-    numberOfImages: animatedGif ? 1 : numberOfImages,
+    numberOfImages: animatedGif || editableSvg ? 1 : numberOfImages,
     quality,
-    background,
+    background: editableSvg ? (model.supportsBackground ? "auto" : undefined) : background,
     width,
     height,
     midjourneyOptions,
@@ -351,6 +358,7 @@ export function clampImageParamsForModel(
     longImageSkill,
     longImageLength,
     webpageSingleRole,
+    editableSvg,
   };
 }
 

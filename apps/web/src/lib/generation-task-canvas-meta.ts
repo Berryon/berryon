@@ -174,6 +174,19 @@ function getTaskCanvasDetails(task: GenerationTaskSummary): TaskCanvasDetails {
     };
   }
 
+  if (tagged.operation === "vectorize") {
+    const modelId = task.providerModel;
+    return {
+      mediaType: "image",
+      modelId,
+      modelName: getModelName(modelId),
+      prompt: "Vectorize image",
+      aspectRatio: "1:1",
+      imageSize: "1K",
+      outputCount: 1,
+    };
+  }
+
   if (tagged.operation === "expand") {
     const payload = tagged.payload;
     const modelId = task.providerModel;

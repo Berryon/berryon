@@ -95,7 +95,9 @@ interface CreateTaskRunnerOptions {
     | "expandImage"
     | "inpaintImage"
     | "decomposeImage"
-  >;
+  > & {
+    vectorizeImage?: IAIService["vectorizeImage"];
+  };
   r2Service: Pick<
     IR2Service,
     "upload" | "generateImageKey" | "generateProjectlessImageKey" | "delete" | "readBytes"
@@ -202,6 +204,29 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
 
             if (tagged.operation === "bg_remove") {
               const result = await options.aiService.removeBackground({
+                imageData: tagged.payload.imageData,
+                onProviderRequestId: providerRequest.record,
+              });
+              providerRequest.record(result.providerRequestId);
+              return {
+                images: [
+                  {
+                    imageData: result.imageData,
+                    width: result.width,
+                    height: result.height,
+                    mimeType: result.mimeType,
+                    durationMs: result.durationMs,
+                  } satisfies GenerateImageResult,
+                ],
+                totalDurationMs: result.durationMs,
+              };
+            }
+
+            if (tagged.operation === "vectorize") {
+              if (!options.aiService.vectorizeImage) {
+                throw new Error("Vectorize service is not configured");
+              }
+              const result = await options.aiService.vectorizeImage({
                 imageData: tagged.payload.imageData,
                 onProviderRequestId: providerRequest.record,
               });

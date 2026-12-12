@@ -116,6 +116,7 @@ export function FloatingActionBar({
     longImageSkill,
     longImageLength,
     webpageSingleRole,
+    editableSvg = false,
   } = params;
   const isVideo = mediaMode === "video";
   const isRemixMode = remixSession.status === "active" && remixSession.draft !== null;
@@ -256,6 +257,29 @@ export function FloatingActionBar({
   }, []);
   const setBackground = useCallback((nextBackground: GenerationParams["background"]) => {
     setParams((prev) => ({ ...prev, background: nextBackground }));
+  }, []);
+  const setEditableSvg = useCallback((enabled: boolean) => {
+    setParams((prev) => ({
+      ...prev,
+      ...clampImageParams(prev.currentModel, {
+        aspectRatio: prev.aspectRatio,
+        imageSize: prev.imageSize,
+        numberOfImages: enabled ? 1 : prev.numberOfImages,
+        quality: prev.quality,
+        background: enabled ? "auto" : prev.background,
+        width: prev.width,
+        height: prev.height,
+        midjourneyOptions: prev.midjourneyOptions,
+        animatedGif: enabled ? false : prev.animatedGif,
+        gifFrameCount: prev.gifFrameCount,
+        gifFrameDurationMs: prev.gifFrameDurationMs,
+        hasReferenceImages: hasReferenceImagesRef.current,
+        longImageSkill: prev.longImageSkill,
+        longImageLength: prev.longImageLength,
+        webpageSingleRole: prev.webpageSingleRole,
+        editableSvg: enabled,
+      }),
+    }));
   }, []);
   const setLongImageSkill = useCallback((skill: GenerationParams["longImageSkill"]) => {
     setParams((prev) => ({ ...prev, longImageSkill: skill }));
@@ -566,6 +590,7 @@ export function FloatingActionBar({
         height,
         outputFormat: animatedGif && displayedRefImages.length === 0 ? "gif" : undefined,
         frameCount: animatedGif ? gifFrameCount : undefined,
+        editableSvg: editableSvg && currentModel.id === "nano-banana-3" ? true : undefined,
         longImage: currentModel.longImage
           ? {
               skill: longImageSkill,
@@ -666,7 +691,16 @@ export function FloatingActionBar({
         prompt={prompt}
         setPrompt={setPrompt}
         handleSubmit={handleSubmit}
-        getPlaceholder={() => getFloatingActionBarPlaceholder(selection, editMode, isVideo, t)}
+        getPlaceholder={() =>
+          !isVideo &&
+          currentEditMode !== "inpaint" &&
+          editableSvg &&
+          currentModel.id === "nano-banana-3"
+            ? t("settings.outputModePlaceholder")
+            : getFloatingActionBarPlaceholder(selection, editMode, isVideo, t)
+        }
+        editableSvg={editableSvg}
+        onEditableSvgChange={setEditableSvg}
         settingsSummary={settingsSummary}
         showSettings={showSettings}
         setShowSettings={setShowSettings}

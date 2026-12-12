@@ -21,7 +21,7 @@ import { useSession } from "@/lib/auth-client";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { generateNameFromPrompt } from "@/lib/card-name-utils";
 import { promptFirstPurchase } from "@/lib/first-purchase";
-import { writeGenerationBinding } from "@/lib/generation-binding";
+import { sanitizeSerializableMeta, writeGenerationBinding } from "@/lib/generation-binding";
 import {
   clampCanvasVideoAspectRatio,
   type GenerationParams,
@@ -113,11 +113,14 @@ export function useGenerationHandlers({
 
   const handleGenerateImage = async (): Promise<boolean> => {
     if (!prompt.trim() || !projectId || !userId) return false;
+    const isEditableSvg = Boolean(
+      generationParams.editableSvg && currentModel.id === "nano-banana-3",
+    );
 
     const currentPrompt = prompt.trim();
     const requestToken = ++imageGenerationRequestTokenRef.current;
     const currentAspectRatio = aspectRatio;
-    const currentNumberOfImages = numberOfImages;
+    const currentNumberOfImages = isEditableSvg ? 1 : numberOfImages;
     const currentQuality = quality;
     const currentWidth = width;
     const currentHeight = height;
@@ -197,19 +200,22 @@ export function useGenerationHandlers({
         moodboardId: currentModel.longImage ? undefined : requestContext.moodboardId,
         quality: currentQuality,
         background:
-          currentModel.supportsBackground && background && background !== "auto"
+          !isEditableSvg && currentModel.supportsBackground && background && background !== "auto"
             ? background
             : undefined,
+        editableSvg: isEditableSvg ? true : undefined,
         width: currentWidth,
         height: currentHeight,
         midjourneyOptions,
-        ...getGifRequestParams({
-          animatedGif,
-          frameCount: gifFrameCount,
-          frameDurationMs: gifFrameDurationMs,
-          hasReferenceImages: referenceImages.length > 0,
-          modelSupportsGif: currentModel.supportsGif,
-        }),
+        ...(isEditableSvg
+          ? {}
+          : getGifRequestParams({
+              animatedGif,
+              frameCount: gifFrameCount,
+              frameDurationMs: gifFrameDurationMs,
+              hasReferenceImages: referenceImages.length > 0,
+              modelSupportsGif: currentModel.supportsGif,
+            })),
       });
 
       submitted = true;
@@ -231,34 +237,50 @@ export function useGenerationHandlers({
             mediaType: "image",
           });
           const draftMeta = draftStillExists.meta as ImageMeta | undefined;
-          editor.updateShape({
-            id: draftStillExists.id,
-            type: "image",
-            meta: writeGenerationBinding(
-              {
+          const nextDraftMeta = isEditableSvg
+            ? sanitizeSerializableMeta({
                 ...draftMeta,
-                source: "generating",
+                source: "decomposing",
                 taskId: task.id,
                 prompt: currentPrompt,
                 modelId: currentModel.id,
                 modelName: currentModel.name,
                 aspectRatio: geomAspectRatio,
                 imageSize,
-                quality: currentQuality,
-                requestedWidth: currentWidth,
-                requestedHeight: currentHeight,
-                midjourneyOptions,
                 mediaType: "image",
                 name: generateNameFromPrompt(currentPrompt, t("actionBar.imageCardName")),
-              },
-              {
-                version: 1,
-                taskId: task.id,
-                outputIndex: i,
-                status: "pending",
-                mediaType: "image",
-              },
-            ),
+                decompose: { taskId: task.id },
+                generation: undefined,
+              })
+            : writeGenerationBinding(
+                {
+                  ...draftMeta,
+                  source: "generating",
+                  taskId: task.id,
+                  prompt: currentPrompt,
+                  modelId: currentModel.id,
+                  modelName: currentModel.name,
+                  aspectRatio: geomAspectRatio,
+                  imageSize,
+                  quality: currentQuality,
+                  requestedWidth: currentWidth,
+                  requestedHeight: currentHeight,
+                  midjourneyOptions,
+                  mediaType: "image",
+                  name: generateNameFromPrompt(currentPrompt, t("actionBar.imageCardName")),
+                },
+                {
+                  version: 1,
+                  taskId: task.id,
+                  outputIndex: i,
+                  status: "pending",
+                  mediaType: "image",
+                },
+              );
+          editor.updateShape({
+            id: draftStillExists.id,
+            type: "image",
+            meta: nextDraftMeta,
           });
         } else {
           shapeId = createPlaceholderShape(editor, {
@@ -279,12 +301,36 @@ export function useGenerationHandlers({
             midjourneyOptions,
             outputIndex: i,
             mediaType: "image",
-            source: "generating",
+            source: isEditableSvg ? "draft" : "generating",
             position,
           });
+          if (isEditableSvg) {
+            editor.updateShape({
+              id: shapeId as TLShapeId,
+              type: "image",
+              meta: sanitizeSerializableMeta({
+                source: "decomposing",
+                taskId: task.id,
+                prompt: currentPrompt,
+                modelId: currentModel.id,
+                modelName: currentModel.name,
+                aspectRatio: geomAspectRatio,
+                imageSize,
+                mediaType: "image",
+                name: generateNameFromPrompt(currentPrompt, t("actionBar.imageCardName")),
+                decompose: { taskId: task.id },
+              }),
+            });
+          }
         }
 
-        bindTask(task, shapeId);
+        if (isEditableSvg) {
+          useGenerationTaskStore
+            .getState()
+            .setDecomposeContext(task.id, { placeholderShapeId: shapeId });
+        } else {
+          bindTask(task, shapeId);
+        }
       }
       requestCanvasSave();
 

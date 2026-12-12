@@ -138,6 +138,12 @@ export function compileGenerationExecutionSpec(
     });
   }
 
+  if (request.type === "image_vectorize" && provider === "fal") {
+    return spec("fal-tool-image", "fal-ai/recraft/vectorize", {
+      image_url: request.request.imageData,
+    });
+  }
+
   if (request.type === "image_decompose") {
     const model = request.request.model ?? NANO_BANANA_3_MODEL_ID;
     if (provider === "apimart" && model === "nano-banana-3") {

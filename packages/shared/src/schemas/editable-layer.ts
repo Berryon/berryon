@@ -55,9 +55,15 @@ export const editableVectorLayerSchema = z.object({
     .optional(),
 });
 
+export const editableSvgLayerSchema = z.object({
+  kind: z.literal("svg"),
+  svgText: z.string().min(1).max(500_000),
+});
+
 export const editableLayerSchema = z.discriminatedUnion("kind", [
   editableTextLayerSchema,
   editableVectorLayerSchema,
+  editableSvgLayerSchema,
 ]);
 export type EditableLayer = z.infer<typeof editableLayerSchema>;
 

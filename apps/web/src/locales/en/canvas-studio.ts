@@ -66,6 +66,7 @@ export const studio = {
     recomposeFailed: "Recompose failed, please try again",
     merge: "Merge layers",
     ungroup: "Ungroup",
+    copySvg: "Copy SVG",
     exportPng: "Export PNG",
     exportFailed: "Export PNG failed",
   },

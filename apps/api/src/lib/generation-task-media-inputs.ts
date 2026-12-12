@@ -62,6 +62,9 @@ export function getRetryCapability(task: TaskMediaInputSource): {
   if (tagged.operation === "bg_remove") {
     return { taskType: "image_background_remove", mediaInputs: [tagged.payload.imageData] };
   }
+  if (tagged.operation === "vectorize") {
+    return { taskType: "image_vectorize", mediaInputs: [tagged.payload.imageData] };
+  }
   if (tagged.operation === "decompose") {
     return { taskType: "image_decompose", mediaInputs: [tagged.payload.imageUrl] };
   }

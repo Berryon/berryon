@@ -59,6 +59,7 @@ export const layerMetadataSchema = z.object({
   decompositionStrategy: z
     .enum([
       "nano-banana-3",
+      "nb3-editable-svg",
       "seedream-layerize",
       "qwen-layered",
       "layerd",
@@ -117,6 +118,7 @@ export const generationTaskResultSchema = z.object({
   mediaId: z.guid(),
   url: z.string().url(),
   mediaType: z.enum(["image", "video"]),
+  mimeType: z.string().min(1).max(120).optional(),
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
   // Still image for thumbnails. Images reuse `url`; videos only set it once a cover exists.

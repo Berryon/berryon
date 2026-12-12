@@ -63,6 +63,7 @@ export const WORKFLOW_CAPABILITY_KEYS = [
   capabilityKey("upscale", "fal", "fal-ai/seedvr/upscale/image"),
   capabilityKey("upscale", "apimart", "nano-banana-3"),
   capabilityKey("bg_remove", "fal", "bria-rmbg-2.0"),
+  capabilityKey("vectorize", "fal", "fal-ai/recraft/vectorize"),
   capabilityKey("inpaint", "apimart", "nano-banana-3"),
   capabilityKey("inpaint", "apimart", "gpt-image-2-official"),
   capabilityKey("expand", "fal", "fal-ai/flux-2-pro/outpaint"),
@@ -94,6 +95,9 @@ export function getWorkflowCapabilityProvider(input: {
   }
   if (input.taskType === "image_background_remove") {
     return "fal";
+  }
+  if (input.taskType === "image_vectorize") {
+    return input.providerModel === "fal-ai/recraft/vectorize" ? "fal" : null;
   }
   if (input.taskType === "image_expand") {
     return input.providerModel === "fal-ai/flux-2-pro/outpaint" ? "fal" : null;

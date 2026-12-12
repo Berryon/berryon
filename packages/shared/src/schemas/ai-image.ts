@@ -148,6 +148,8 @@ const generateImageObjectSchema = z.object({
   longImage: klingLongImageOptionsSchema.optional(),
   /** Background transparency mode (auto/transparent/opaque). Only for supportsBackground models. */
   background: imageBackgroundSchema.optional(),
+  /** Request editable layered SVG output (Nano Banana 3 only). */
+  editableSvg: z.boolean().optional(),
 });
 
 type GenerateImageObject = z.infer<typeof generateImageObjectSchema>;
@@ -157,6 +159,13 @@ function validateGifImageRequest(
   ctx: z.RefinementCtx,
 ) {
   if (value.outputFormat !== "gif") return;
+  if (value.editableSvg) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Editable SVG mode cannot be combined with animated GIF output",
+      path: ["editableSvg"],
+    });
+  }
   const model = IMAGE_MODEL_REGISTRY[value.model];
   if (!model.supportsGif) {
     ctx.addIssue({
@@ -740,6 +749,26 @@ export const removeBackgroundTaskPayloadSchema = removeBackgroundPayloadSchema.e
 });
 
 export type RemoveBackgroundTaskPayload = z.infer<typeof removeBackgroundTaskPayloadSchema>;
+
+/**
+ * Schema for vectorizing a raster image into a native SVG.
+ * Uses fal-ai/recraft/vectorize.
+ */
+const vectorizeImagePayloadSchema = z.object({
+  imageData: mediaReferenceSchema,
+});
+
+export const vectorizeImageSchema = vectorizeImagePayloadSchema.extend({
+  projectId: z.guid(),
+});
+
+export type VectorizeImage = z.infer<typeof vectorizeImageSchema>;
+
+export const vectorizeImageTaskPayloadSchema = vectorizeImagePayloadSchema.extend({
+  projectId: z.guid().optional(),
+});
+
+export type VectorizeImageTaskPayload = z.infer<typeof vectorizeImageTaskPayloadSchema>;
 
 // Task inputs use the same upload protocol without creating a gallery image.
 export const marketingToolUploadSchema = presignUploadSchema.omit({

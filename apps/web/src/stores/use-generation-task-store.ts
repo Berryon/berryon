@@ -6,6 +6,7 @@ import type {
   GenerationTaskSummary,
   RemoveBackgroundImage,
   UpscaleImage,
+  VectorizeImage,
 } from "@repo/shared";
 import { toast } from "sonner";
 import { create } from "zustand";
@@ -25,6 +26,7 @@ import {
   submitDecomposeTask,
   submitImageTask,
   submitUpscaleTask,
+  submitVectorizeTask,
   submitVideoEditTask,
   submitVideoTask,
 } from "@/lib/generation-task-submissions";
@@ -78,6 +80,7 @@ interface GenerationTaskStore {
   submitVideoEditTask: (input: EditVideo) => Promise<GenerationTaskSummary>;
   submitUpscaleTask: (input: UpscaleImage) => Promise<GenerationTaskSummary>;
   submitBgRemoveTask: (input: RemoveBackgroundImage) => Promise<GenerationTaskSummary>;
+  submitVectorizeTask: (input: VectorizeImage) => Promise<GenerationTaskSummary>;
   submitDecomposeTask: (input: DecomposeImageRequest) => Promise<GenerationTaskSummary>;
   browseProjectTasks: (
     projectId: string,
@@ -319,7 +322,7 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
       const store = get();
       for (const task of newlySucceeded) {
         const op = getTaskOperation(task);
-        if (op === "decompose") {
+        if (op === "decompose" || store.decomposeContext.has(task.id)) {
           if (!getAgentDecomposition(task)) finalizeDecomposeTask(task, store);
         }
       }
@@ -328,10 +331,9 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
     if (newlyFailed.length > 0) {
       const store = get();
       for (const task of newlyFailed) {
-        const op = getTaskOperation(task);
         // Gate on context presence so historical failures replayed by
         // browseProjectTasks on page reload don't re-fire the toast.
-        if (op === "decompose" && store.decomposeContext.has(task.id)) {
+        if (store.decomposeContext.has(task.id)) {
           finalizeFailedDecomposeTask(task, store);
         }
       }
@@ -387,6 +389,16 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
       throw new Error(
         toErrorMessage(error, i18n.t("canvas:floatingToolbar.removeBackgroundFailed")),
       );
+    }
+  },
+
+  submitVectorizeTask: async (input) => {
+    try {
+      const task = await submitVectorizeTask(input);
+      get().upsertTasks([task]);
+      return task;
+    } catch (error) {
+      throw new Error(toErrorMessage(error, i18n.t("canvas:floatingToolbar.vectorizeFailed")));
     }
   },
 

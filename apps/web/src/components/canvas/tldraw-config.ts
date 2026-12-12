@@ -5,12 +5,14 @@ import { MockupShapeUtil } from "@/lib/shapes/mockup/mockup-util";
 import { ScriptShapeUtil } from "@/lib/shapes/script/script-util";
 import { StickyNoteShapeUtil } from "@/lib/shapes/sticky-note/sticky-note-util";
 import { StoryboardTableShapeUtil } from "@/lib/shapes/storyboard-table/storyboard-table-util";
+import { SvgShapeUtil } from "@/lib/shapes/svg/svg-shape-util";
 import { BerryonTextShapeUtil } from "@/lib/shapes/text/berryon-text-util";
 import { VectorBoxShapeUtil } from "@/lib/shapes/vector-box";
 import { BerryonVideoShapeUtil } from "@/lib/video-shape-util";
 
 export const canvasShapeUtils = [
   VectorBoxShapeUtil,
+  SvgShapeUtil,
   BerryonFrameShapeUtil,
   BerryonTextShapeUtil,
   BerryonImageShapeUtil,

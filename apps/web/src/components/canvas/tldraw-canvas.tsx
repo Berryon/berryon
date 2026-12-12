@@ -81,6 +81,7 @@ import { ScriptToolbar } from "./script-toolbar";
 import { ShapeStyleToolbar } from "./shape-style-toolbar";
 import { StickyNoteToolbar } from "./sticky-note/sticky-note-toolbar";
 import { StoryboardTableFloatingBar } from "./storyboard-table-floating-bar";
+import { SvgToolbar } from "./svg-toolbar";
 import { TextSelectionToolbar } from "./text-selection-toolbar";
 import { canvasAssetUrls, canvasShapeUtils } from "./tldraw-config";
 import { tldrawErrorComponents } from "./tldraw-error-fallbacks";
@@ -315,6 +316,7 @@ function InFrontOfTheCanvas() {
       <CanvasRailToolbar />
       <ShapeStyleToolbar />
       <TextSelectionToolbar />
+      <SvgToolbar />
       <CropAwareCanvasTools projectId={props?.projectId} />
       <MockupDragDropBridge />
       <MockupToolbar projectId={props?.projectId} />

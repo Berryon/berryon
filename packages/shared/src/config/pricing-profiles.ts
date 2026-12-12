@@ -50,6 +50,7 @@ export type PricingProfileId =
   | "image-bria-delayer"
   | "image-expand"
   | "image-upscale"
+  | "image-vectorize"
   | "background-remove";
 
 export interface PricingProfile {
@@ -581,6 +582,11 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
   "image-upscale": {
     id: "image-upscale",
     baseMicroUsd: listUsd(0.001),
+  },
+  // Vectorize via fal-ai/recraft/vectorize: $0.01 per SVG conversion.
+  "image-vectorize": {
+    id: "image-vectorize",
+    baseMicroUsd: listUsd(0.01),
   },
   // Background removal (fal Bria RMBG 2.0, $0.018).
   "background-remove": {

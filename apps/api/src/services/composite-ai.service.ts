@@ -21,6 +21,8 @@ import type {
   RemoveBackgroundResult,
   UpscaleImageParams,
   UpscaleImageResult,
+  VectorizeImageParams,
+  VectorizeImageResult,
 } from "../lib/generation-types";
 import { shouldUseFalForSeedream45 } from "../lib/image-provider-routing";
 import { isSelfHostMode } from "../lib/self-host-mode";
@@ -30,6 +32,7 @@ import type { IAIService } from "./types";
 // "what runs bg_remove?" is answered in exactly one place.
 const UPSCALE_TOOL_MODEL_ID = "fal-ai/seedvr/upscale/image";
 const BG_REMOVE_TOOL_MODEL_ID = "bria-rmbg-2.0";
+const VECTORIZE_TOOL_MODEL_ID = "fal-ai/recraft/vectorize";
 const INPAINT_TOOL_MODEL_ID = "nano-banana-3";
 
 // Default models used when a caller omits the `model` field on image/video
@@ -154,6 +157,10 @@ export class CompositeAIService implements IAIService {
 
   async removeBackground(params: RemoveBackgroundParams): Promise<RemoveBackgroundResult> {
     return this.resolveForModel(BG_REMOVE_TOOL_MODEL_ID).removeBackground(params);
+  }
+
+  async vectorizeImage(params: VectorizeImageParams): Promise<VectorizeImageResult> {
+    return this.resolveForModel(VECTORIZE_TOOL_MODEL_ID).vectorizeImage(params);
   }
 
   estimateRemoveBackgroundMicroUsd(): number {

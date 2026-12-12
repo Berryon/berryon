@@ -17,6 +17,8 @@ import type {
   RemoveBackgroundResult,
   UpscaleImageParams,
   UpscaleImageResult,
+  VectorizeImageParams,
+  VectorizeImageResult,
 } from "../lib/generation-types";
 import type {
   PresignedUploadResult,
@@ -35,6 +37,7 @@ export interface IAIService {
   expandImage(params: ExpandImageParams): Promise<GenerateImageResult>;
   upscaleImage(params: UpscaleImageParams): Promise<UpscaleImageResult>;
   removeBackground(params: RemoveBackgroundParams): Promise<RemoveBackgroundResult>;
+  vectorizeImage(params: VectorizeImageParams): Promise<VectorizeImageResult>;
   estimateMicroUsd(params: GenerateImageParams): number;
   estimateInpaintMicroUsd(): number;
   estimateUpscaleMicroUsd(): number;

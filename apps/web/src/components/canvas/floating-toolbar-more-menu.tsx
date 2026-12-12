@@ -2,6 +2,7 @@ import {
   ArrowClockwiseIcon,
   ArrowsInSimpleIcon,
   ArrowsOutSimpleIcon,
+  BezierCurveIcon,
   CaretDownIcon,
   CopyIcon,
   CornersOutIcon,
@@ -21,6 +22,7 @@ import {
 } from "@phosphor-icons/react";
 import {
   NANO_BANANA_3_DECOMPOSE_MAX_LAYERS,
+  quoteFixedOperationMicroUsd,
   quoteNanoBanana3DecomposeMicroUsd,
 } from "@repo/shared";
 import { useTranslation } from "react-i18next";
@@ -226,10 +228,12 @@ function SplitLayersOneClickButton({
 interface FloatingToolbarMoreMenuProps extends ToolbarButtonBaseProps {
   isVideo: boolean;
   isSaving: boolean;
+  isVectorizing?: boolean;
   canSaveToAssets: boolean;
   onExpand: () => void;
   onEraser: () => void;
   onEditText: () => void;
+  onVectorize: () => void;
   onCrop: () => void;
   onAdjust: () => void;
   onMotion: () => void;
@@ -248,10 +252,12 @@ export function FloatingToolbarMoreMenu({
   compact,
   buttonClassName,
   isSaving,
+  isVectorizing,
   canSaveToAssets,
   onExpand,
   onEraser,
   onEditText,
+  onVectorize,
   onCrop,
   onAdjust,
   onMotion,
@@ -265,6 +271,7 @@ export function FloatingToolbarMoreMenu({
   onSaveToAssets,
 }: FloatingToolbarMoreMenuProps) {
   const { t } = useTranslation("canvas");
+  const costLabel = useCostLabel();
   const moreLabel = t("floatingToolbar.more");
   const [menuOpen, onMenuOpenChange] = useMenuIsOpen("berryon-media-more");
   const trigger = (
@@ -325,6 +332,19 @@ export function FloatingToolbarMoreMenu({
             <DropdownMenuItem onSelect={onMockup}>
               <TShirtIcon />
               {t("floatingToolbar.mockup")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              data-testid="more-menu-vectorize"
+              disabled={isVectorizing}
+              onSelect={onVectorize}
+            >
+              {isVectorizing ? <BerryOrbit /> : <BezierCurveIcon />}
+              <span className="flex-1">{t("floatingToolbar.vectorize")}</span>
+              {!env.VITE_SELF_HOST_MODE && (
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {costLabel(quoteFixedOperationMicroUsd("image-vectorize").microUsd)}
+                </span>
+              )}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={onCrop}>
