@@ -25,7 +25,6 @@ import {
   ApimartVideoGenerationAdapter,
   canApimartExecuteVideoModel,
 } from "../lib/apimart-video-adapter";
-import { isFalConfigured, removeFalBackground } from "../lib/fal-ai";
 import type {
   EditVideoParams,
   ExpandImageParams,
@@ -42,7 +41,7 @@ import type {
   VectorizeImageParams,
   VectorizeImageResult,
 } from "../lib/generation-types";
-import { getActiveApimartCredentials } from "../lib/media-byok-context";
+import { getActiveApimartCredentials, getActiveFalApiKey } from "../lib/media-byok-context";
 import { unpackNanoBanana3EditableSvg } from "../lib/nb3-svg-unpack";
 import { isSelfHostMode } from "../lib/self-host-mode";
 import type { IAIService } from "./types";
@@ -72,8 +71,9 @@ export class ApimartAIService implements IAIService {
       const startedAt = Date.now();
       const svgResult = await this.getAdapter().generateSvgArtwork(params);
       const unpacked = await unpackNanoBanana3EditableSvg(svgResult.svgText, {
-        cutoutSubject: isFalConfigured()
+        cutoutSubject: getActiveFalApiKey()
           ? async (pngBytes) => {
+              const { removeFalBackground } = await import("../lib/fal-ai");
               const cutout = await removeFalBackground({
                 imageData: `data:image/png;base64,${pngBytes.toString("base64")}`,
               });

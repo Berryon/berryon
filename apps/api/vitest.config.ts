@@ -52,6 +52,7 @@ const unitTests = [
   "media-cover",
   "media-storage-normalize",
   "media-url",
+  "nb3-svg-unpack",
   "pricing/quote",
   "pricing/quote-gpt2-auto",
   "pricing/quote-video-seedance",
