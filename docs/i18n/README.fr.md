@@ -58,7 +58,7 @@ Les Paramètres proposent 4 cartes pour vos clés personnelles : **OpenAI-Compat
 
 ### 4. Transparence Tarifaire Totale
 
-Comparez les tarifs publics des fournisseurs amont avec Berryon Cloud (prix catalogue du fournisseur, `5,5 % + 0,40 $` par recharge, solde sans expiration). Sur Nano Banana 2 et Pro, le coût facturé sur Cloud (5,5 % de frais de recharge inclus, hors 0,40 $ par recharge) est **4,8x à 10,1x** inférieur aux tarifs publiés par Lovart et Renoise. Vous pouvez aussi auto-héberger via Docker + BYOK avec **0,00 $ de frais de plateforme**.
+Comparez les tarifs publics des fournisseurs amont avec Berryon Cloud (prix catalogue du fournisseur plus 20 % de frais de plateforme, sans frais de recharge, solde sans expiration). Sur Nano Banana 2 et Pro, le coût facturé sur Cloud (frais de 20 % inclus) est **4,2x à 4,4x** inférieur aux tarifs publiés par Lovart. Vous pouvez aussi auto-héberger via Docker + BYOK avec **0,00 $ de frais de plateforme**.
 
 ![Tarification transparente sous Docker local](../assets/oss/transparent-pricing.png)
 

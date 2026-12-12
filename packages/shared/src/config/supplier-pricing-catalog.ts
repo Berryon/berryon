@@ -21,8 +21,6 @@ export interface SupplierTransparencyRow {
   berryonSelfHostPlatformFeeUsd: 0;
   lovartStandardUsd: number | null;
   lovartProAnnualUsd: number | null;
-  renoiseStandardUsd: number | null;
-  renoiseAdvancedAnnualUsd: number | null;
   competitorAdvantageNote?: string;
 }
 
@@ -32,13 +30,9 @@ type SupplierTransparencyRowInput = Omit<
   | "berryonSelfHostPlatformFeeUsd"
   | "lovartStandardUsd"
   | "lovartProAnnualUsd"
-  | "renoiseStandardUsd"
-  | "renoiseAdvancedAnnualUsd"
 > & {
   lovartStandardUsd?: number | null;
   lovartProAnnualUsd?: number | null;
-  renoiseStandardUsd?: number | null;
-  renoiseAdvancedAnnualUsd?: number | null;
 };
 
 function createSupplierRow(input: SupplierTransparencyRowInput): SupplierTransparencyRow {
@@ -56,8 +50,6 @@ function createSupplierRow(input: SupplierTransparencyRowInput): SupplierTranspa
     berryonSelfHostPlatformFeeUsd: 0,
     lovartStandardUsd: input.lovartStandardUsd ?? null,
     lovartProAnnualUsd: input.lovartProAnnualUsd ?? null,
-    renoiseStandardUsd: input.renoiseStandardUsd ?? null,
-    renoiseAdvancedAnnualUsd: input.renoiseAdvancedAnnualUsd ?? null,
     ...(input.competitorAdvantageNote !== undefined
       ? { competitorAdvantageNote: input.competitorAdvantageNote }
       : {}),
@@ -65,19 +57,14 @@ function createSupplierRow(input: SupplierTransparencyRowInput): SupplierTranspa
 }
 
 /**
- * Competitor prices are their cheapest monthly plan's price per credit times the credits
- * their own pricing pages list for the same request: lovart.ai/pricing (model usage table)
- * and the renoise.ai/models/* pages, read on COMPETITOR_RATES_CHECKED_AT.
+ * Competitor prices are the cheapest monthly plan's price per credit times the credits the
+ * competitor's own pricing page lists for the same request: lovart.ai/pricing (model usage
+ * table), read on COMPETITOR_RATES_CHECKED_AT.
  */
 const LOVART_USD_PER_CREDIT = 19 / 2_000; // Starter, monthly: $19 for 2,000 credits
-const RENOISE_USD_PER_CREDIT = 20 / 1_200; // Starter, monthly: $20 for 1,200 credits
 
 function lovartUsd(credits: number): number {
   return Number((credits * LOVART_USD_PER_CREDIT).toFixed(4));
-}
-
-function renoiseUsd(credits: number): number {
-  return Number((credits * RENOISE_USD_PER_CREDIT).toFixed(4));
 }
 
 const HEAVY_VIDEO_COMPETITOR_NOTE =
@@ -140,7 +127,6 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     upstreamModelId: "gemini-3.1-flash-image-preview",
     supplierListUsd: 0.0175,
     lovartStandardUsd: lovartUsd(12),
-    renoiseStandardUsd: renoiseUsd(12),
   }),
   createSupplierRow({
     id: "nano-banana-2-4k",
@@ -151,7 +137,6 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     upstreamModelId: "gemini-3.1-flash-image-preview",
     supplierListUsd: 0.0225,
     lovartStandardUsd: lovartUsd(18),
-    renoiseStandardUsd: renoiseUsd(18),
   }),
   createSupplierRow({
     id: "nano-banana-pro-1k",
@@ -162,7 +147,6 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     upstreamModelId: "gemini-3-pro-image-preview",
     supplierListUsd: 0.025,
     lovartStandardUsd: lovartUsd(14),
-    renoiseStandardUsd: renoiseUsd(16),
   }),
   createSupplierRow({
     id: "nano-banana-pro-2k",
@@ -173,7 +157,6 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     upstreamModelId: "gemini-3-pro-image-preview",
     supplierListUsd: 0.025,
     lovartStandardUsd: lovartUsd(14),
-    renoiseStandardUsd: renoiseUsd(16),
   }),
   createSupplierRow({
     id: "nano-banana-pro-4k",
@@ -184,7 +167,6 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     upstreamModelId: "gemini-3-pro-image-preview",
     supplierListUsd: 0.0375,
     lovartStandardUsd: lovartUsd(24),
-    renoiseStandardUsd: renoiseUsd(28),
   }),
   createSupplierRow({
     id: "gpt-image-2.6-flare-low-1k",
@@ -224,7 +206,6 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     upstreamModelId: "doubao-seedream-5-0-pro",
     supplierListUsd: 0.045,
     lovartStandardUsd: lovartUsd(8),
-    renoiseStandardUsd: renoiseUsd(6),
   }),
   createSupplierRow({
     id: "seedream-5-pro-2k",
@@ -235,7 +216,6 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     upstreamModelId: "doubao-seedream-5-0-pro",
     supplierListUsd: 0.09,
     lovartStandardUsd: lovartUsd(16),
-    renoiseStandardUsd: renoiseUsd(6),
   }),
   createSupplierRow({
     id: "seedream-5.5-1k",
@@ -245,7 +225,6 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     supplier: "APIMart",
     upstreamModelId: "seedream-5-5",
     supplierListUsd: 0.02,
-    renoiseStandardUsd: renoiseUsd(7),
   }),
   createSupplierRow({
     id: "seedream-5.5-2k",
@@ -255,7 +234,6 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     supplier: "APIMart",
     upstreamModelId: "seedream-5-5",
     supplierListUsd: 0.035,
-    renoiseStandardUsd: renoiseUsd(10),
   }),
   createSupplierRow({
     id: "seedream-5-lite-2k",
@@ -274,7 +252,6 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     supplier: "APIMart",
     upstreamModelId: "midjourney",
     supplierListUsd: 0.0688,
-    renoiseStandardUsd: renoiseUsd(6),
     imagesPerRun: 4,
   }),
 
@@ -300,7 +277,6 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     upstreamModelId: "seedance-2.0",
     supplierListUsd: 0.71,
     lovartStandardUsd: lovartUsd(90),
-    renoiseStandardUsd: renoiseUsd(100),
     durationSeconds: 5,
     competitorAdvantageNote: HEAVY_VIDEO_COMPETITOR_NOTE,
   }),
@@ -325,7 +301,6 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     upstreamModelId: "seedance-2.5",
     supplierListUsd: 1.08,
     lovartStandardUsd: lovartUsd(175),
-    renoiseStandardUsd: renoiseUsd(160),
     durationSeconds: 5,
     competitorAdvantageNote: HEAVY_VIDEO_COMPETITOR_NOTE,
   }),
@@ -338,7 +313,6 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     upstreamModelId: "seedance-2.5",
     supplierListUsd: 2.673,
     lovartStandardUsd: lovartUsd(425),
-    renoiseStandardUsd: renoiseUsd(360),
     durationSeconds: 5,
     competitorAdvantageNote: HEAVY_VIDEO_COMPETITOR_NOTE,
   }),
@@ -383,10 +357,9 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     supplier: "APIMart",
     upstreamModelId: "magi-2",
     supplierListUsd: 0.4,
-    renoiseStandardUsd: renoiseUsd(55),
     durationSeconds: 5,
     competitorAdvantageNote:
-      "Heavy annual competitor plans (Lovart Pro Annual or Renoise Advanced Annual) can be lower per-second with an annual commitment.",
+      "Heavy annual competitor plans (Lovart Pro Annual) can be lower per-second with an annual commitment.",
   }),
   createSupplierRow({
     id: "minimax-h3-768p-5s",
@@ -396,7 +369,6 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
     supplier: "APIMart",
     upstreamModelId: "minimax-h3",
     supplierListUsd: 0.2856,
-    renoiseStandardUsd: renoiseUsd(60),
     durationSeconds: 5,
   }),
   createSupplierRow({
