@@ -17,6 +17,7 @@ import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
 import { isAdminEmail, requireAdmin } from "../middleware/admin";
 import adminAgentConversationsRoute from "./admin-agent-conversations";
+import adminAgentHealthRoute from "./admin-agent-health";
 import adminGenerationTasksRoute from "./admin-generation-tasks";
 import adminIpBlocksRoute from "./admin-ip-blocks";
 
@@ -274,6 +275,7 @@ const adminRoute = new Hono()
       }
     },
   )
+  .route("/agent-health", adminAgentHealthRoute)
   .route("/agent-conversations", adminAgentConversationsRoute)
   .route("/generation-tasks", adminGenerationTasksRoute)
   .route("/security-events", adminSecurityEventsRoute)

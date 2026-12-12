@@ -46,6 +46,7 @@ export * from "./schemas/admin-ip-blocks";
 export * from "./schemas/agent";
 export * from "./schemas/agent-context";
 export * from "./schemas/agent-display-fixtures";
+export * from "./schemas/agent-health";
 export * from "./schemas/agent-pins";
 export * from "./schemas/agent-question";
 export * from "./schemas/agent-skill-inputs";
