@@ -107,6 +107,10 @@ export const CONCURRENT_INDEXES: readonly ConcurrentIndexSpec[] = [
 
   // Generation pipeline & media history (partial indexes keep write overhead minimal)
   {
+    name: "generation_tasks_agent_updated_idx",
+    createSql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS "generation_tasks_agent_updated_idx" ON "generation_tasks" USING btree ("updated_at") WHERE "source" = 'agent'`,
+  },
+  {
     name: "generation_tasks_user_active_idx",
     createSql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS "generation_tasks_user_active_idx" ON "generation_tasks" USING btree ("user_id") WHERE "status" IN ('queued', 'running') AND "deleted_at" IS NULL`,
   },
@@ -136,6 +140,10 @@ export const CONCURRENT_INDEXES: readonly ConcurrentIndexSpec[] = [
   },
 
   // Agent runtime
+  {
+    name: "agent_runs_updated_idx",
+    createSql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS "agent_runs_updated_idx" ON "agent_runs" USING btree ("updated_at")`,
+  },
   {
     name: "agent_runs_project_running_idx",
     createSql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS "agent_runs_project_running_idx" ON "agent_runs" USING btree ("project_id","updated_at") WHERE "status" = 'running'`,

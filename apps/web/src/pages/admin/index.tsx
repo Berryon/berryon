@@ -1,4 +1,4 @@
-import { Bug, Chat, ListBullets, Robot, ShieldCheck, Users } from "@phosphor-icons/react";
+import { Bug, Chat, ListBullets, Pulse, Robot, ShieldCheck, Users } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router";
@@ -11,6 +11,7 @@ import { useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { captureException } from "@/lib/sentry";
 import { AgentConversationsPanel } from "./agent-conversations-panel";
+import { AgentHealthPanel } from "./agent-health-panel";
 import { FeedbackPanel } from "./feedback-panel";
 import { SecurityEventsPanel } from "./security-events-panel";
 import { TaskLogsPanel } from "./task-logs-panel";
@@ -64,7 +65,7 @@ export function AdminPage() {
     );
   }
 
-  if (!data?.isAdmin) {
+  if (!userId || !data?.isAdmin) {
     return <Navigate to={ROUTES.HOME} replace />;
   }
 
@@ -95,6 +96,10 @@ export function AdminPage() {
             <Robot className="h-4 w-4" />
             {t("page.tabs.agentConversations")}
           </TabsTrigger>
+          <TabsTrigger value="agent-health" className="gap-2">
+            <Pulse className="size-4" />
+            {t("page.tabs.agentHealth")}
+          </TabsTrigger>
           <TabsTrigger value="task-logs" className="gap-2">
             <ListBullets className="h-4 w-4" />
             {t("page.tabs.taskLogs")}
@@ -113,6 +118,9 @@ export function AdminPage() {
           <AgentConversationsPanel />
         </TabsContent>
 
+        <TabsContent value="agent-health" className="mt-6">
+          <AgentHealthPanel key={userId} userId={userId} />
+        </TabsContent>
         <TabsContent value="task-logs" className="mt-6">
           <Tabs defaultValue="tasks">
             <TabsList>

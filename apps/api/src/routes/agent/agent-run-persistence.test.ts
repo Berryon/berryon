@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { agentEvents, agentMessages, agentRuns } from "../../db/schema";
 import { createTestProject, createTestUser } from "../../test/setup";
@@ -91,6 +91,24 @@ describe("startAgentRun", () => {
 
   afterEach(async () => {
     await removePersistenceFailureTriggers();
+  });
+
+  it("records the deployed SHA, skipping malformed release metadata", async () => {
+    vi.stubEnv("SENTRY_RELEASE", "invalid release");
+    vi.stubEnv("RAILWAY_GIT_COMMIT_SHA", "ABCDEF0");
+    try {
+      const { runId } = await startAgentRun({
+        projectId,
+        userId,
+        model: "test",
+        selectedSkillId: null,
+        userMessage: { text: "test", content: [{ type: "text", content: "test" }] },
+      });
+      const [run] = await getDb().select().from(agentRuns).where(eq(agentRuns.id, runId));
+      expect(run.releaseVersion).toBe("abcdef0");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("rolls back the user message when run creation fails", async () => {

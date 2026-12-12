@@ -143,6 +143,7 @@ export function createGenerationTaskSchema({
       index("generation_tasks_dequeue_idx")
         .on(t.priority, t.nextAttemptAt, t.createdAt)
         .where(sql`${t.status} = 'queued'`),
+      index("generation_tasks_agent_updated_idx").on(t.updatedAt).where(sql`${t.source} = 'agent'`),
       index("generation_tasks_user_active_idx")
         .on(t.userId)
         .where(sql`${t.status} IN ('queued', 'running') AND ${t.deletedAt} IS NULL`),

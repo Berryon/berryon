@@ -470,6 +470,13 @@
       "when": 1796724967683,
       "tag": "0066_agent_run_billing",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797068662254,
+      "tag": "0067_agent_health_monitoring",
+      "breakpoints": true
     }
   ]
 }

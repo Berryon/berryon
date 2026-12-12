@@ -32,6 +32,7 @@ import { startDeliverableSweep } from "./routes/agent/deliverables/continuation"
 import agentRoute from "./routes/agent/index";
 import { closeMastraQuestionStorage } from "./routes/agent/mastra-question-storage";
 import { recoverAgentQuestions } from "./routes/agent/question-continuation";
+import { scanAgentHealth } from "./routes/agent-health-scan";
 import aiImagesRoute from "./routes/ai-images/index";
 import aiVideosRoute from "./routes/ai-videos/index";
 import { assetsRoute } from "./routes/assets";
@@ -315,9 +316,25 @@ const deliverableTimer =
     : undefined;
 let questionRecovery: Promise<void> | undefined;
 let questionRecoveryTimer: ReturnType<typeof setInterval> | undefined;
+let healthSweep: Promise<void> | undefined;
+let healthTimer: ReturnType<typeof setInterval> | undefined;
 let agentBillingSweep: Promise<void> | undefined;
 let agentBillingTimer: ReturnType<typeof setInterval> | undefined;
 if (process.env.NODE_ENV !== "test") {
+  healthTimer = setInterval(
+    () => {
+      if (healthSweep) return;
+      healthSweep = scanAgentHealth()
+        .catch(() =>
+          appLogger.error({ event: "agent_health_scan_failed" }, "Agent health scan failed"),
+        )
+        .finally(() => {
+          healthSweep = undefined;
+        });
+    },
+    5 * 60 * 1000,
+  );
+  healthTimer.unref();
   questionRecoveryTimer = setInterval(() => {
     if (!questionRecovery) {
       questionRecovery = recoverAgentQuestions()
@@ -383,6 +400,8 @@ if (process.env.NODE_ENV !== "test") {
 async function gracefulShutdown(signal: string) {
   appLogger.info({ signal }, "graceful shutdown started");
   isShuttingDown = true;
+  clearInterval(healthTimer);
+  await healthSweep;
   clearInterval(questionRecoveryTimer);
   clearInterval(deliverableTimer);
   await questionRecovery;
