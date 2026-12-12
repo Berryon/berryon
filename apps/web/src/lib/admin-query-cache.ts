@@ -2,6 +2,8 @@ import type {
   AdminAgentConversationListInput,
   AdminAgentConversationProjectListInput,
   AdminGenerationTaskListInput,
+  HealthIssueInput,
+  HealthOverviewInput,
 } from "@repo/shared";
 import type { QueryClient } from "@tanstack/react-query";
 
@@ -27,6 +29,11 @@ export const adminQueryKeys = {
     [...identityRoot(userId), "generation-tasks", "list", input] as const,
   generationTaskDetail: (userId: AdminIdentity, taskId: string | null) =>
     [...identityRoot(userId), "generation-tasks", "detail", taskId] as const,
+  agentHealthRoot: (userId: AdminIdentity) => [...identityRoot(userId), "agent-health"] as const,
+  agentHealthOverview: (userId: AdminIdentity, input: HealthOverviewInput) =>
+    [...identityRoot(userId), "agent-health", "overview", input] as const,
+  agentHealthIssue: (userId: AdminIdentity, input: HealthIssueInput) =>
+    [...identityRoot(userId), "agent-health", "issue", input] as const,
   agentConversationsRoot: (userId: AdminIdentity) =>
     [...identityRoot(userId), "agent-conversations"] as const,
   agentConversationListsRoot: (userId: AdminIdentity) =>

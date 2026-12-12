@@ -21,6 +21,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -54,6 +55,7 @@ export const agentRuns = pgTable(
     clientSubmissionId: uuid("client_submission_id"),
     model: text("model"),
     requestId: text("request_id"),
+    releaseVersion: text("release_version"),
     stagedQuestion: jsonb("staged_question").$type<{
       toolCallId: string;
       question?: AgentQuestionPrompt;
@@ -70,6 +72,7 @@ export const agentRuns = pgTable(
     updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    index("agent_runs_updated_idx").on(table.updatedAt),
     index("agent_runs_project_created_idx").on(table.projectId, table.createdAt),
     index("agent_runs_project_running_idx")
       .on(table.projectId, table.updatedAt)
@@ -94,6 +97,57 @@ export const agentRuns = pgTable(
 );
 
 export type AgentRunBillingStatus = "pending" | "charged" | "exempt";
+
+export const agentIssues = pgTable("agent_issues", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  fingerprint: text("fingerprint").notNull().unique(),
+  signal: text("signal").notNull(),
+  status: text("status").notNull().default("open"),
+  revision: integer("revision").notNull().default(1),
+  pr: integer("pr"),
+  fixVersion: text("fix_version"),
+  deployedAt: timestamp("deployed_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const agentIssueOccurrences = pgTable(
+  "agent_issue_occurrences",
+  {
+    issueId: uuid("issue_id")
+      .notNull()
+      .references(() => agentIssues.id, { onDelete: "cascade" }),
+    runId: uuid("run_id")
+      .notNull()
+      .references(() => agentRuns.id, { onDelete: "cascade" }),
+    verdict: text("verdict").notNull(),
+    source: text("source").notNull(),
+    code: text("code"),
+    firstChunkMs: integer("first_chunk_ms"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.issueId, table.runId] }),
+    index("agent_issue_occurrences_run_id_idx").on(table.runId),
+  ],
+);
+
+export const agentIssueHistory = pgTable("agent_issue_history", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  issueId: uuid("issue_id")
+    .notNull()
+    .references(() => agentIssues.id, { onDelete: "cascade" }),
+  runId: uuid("run_id").references(() => agentRuns.id, { onDelete: "set null" }),
+  actorId: text("actor_id"),
+  action: text("action").notNull(),
+  fromStatus: text("from_status"),
+  toStatus: text("to_status"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const agentHealthCursor = pgTable("agent_health_cursor", {
+  id: text("id").primaryKey(),
+  scannedAt: timestamp("scanned_at", { withTimezone: true }).notNull(),
+});
 
 /**
  * Billable supplier usage of an Agent run outside its main model steps

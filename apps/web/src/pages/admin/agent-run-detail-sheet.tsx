@@ -1,11 +1,17 @@
-import { Copy, DownloadSimple } from "@phosphor-icons/react";
+import { Copy, DownloadSimple, Flag } from "@phosphor-icons/react";
 import type { AdminAgentConversationDetail } from "@repo/shared";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Sheet,
   SheetContent,
@@ -27,12 +33,15 @@ import {
   serializeSanitizedAgentConversationDetail,
 } from "./agent-conversation-format";
 import { AgentConversationMessageContent } from "./agent-conversation-message-content";
+import { HealthWriteError } from "./agent-health-ui";
 import { AgentRunProcessView } from "./agent-run-process-view";
 
 type Language = "en" | "zh-CN";
 
 type AgentRunDetailSheetProps = {
   runId: string | null;
+  context?: ReactNode;
+  review?: (run: AdminAgentConversationDetail["run"]) => ReactNode;
   userId: string | undefined;
   onOpenChange: (open: boolean) => void;
 };
@@ -156,6 +165,12 @@ function RunSummary({
           <dt className="text-muted-foreground">{t("agentConversations.detail.duration")}</dt>
           <dd className="font-mono font-medium">{formatAgentDuration(detail.run.durationMs)}</dd>
         </div>
+        {detail.run.version && (
+          <div className="sm:col-span-2">
+            <dt className="text-muted-foreground">{t("agentHealth.runVersion")}</dt>
+            <dd className="break-all font-mono select-all">{detail.run.version}</dd>
+          </div>
+        )}
         {detail.run.requestId ? (
           <div>
             <dt className="text-muted-foreground">{t("agentConversations.detail.requestId")}</dt>
@@ -174,17 +189,72 @@ function RunSummary({
   );
 }
 
-export function AgentRunDetailSheet({ runId, userId, onOpenChange }: AgentRunDetailSheetProps) {
+function RunActions({ runId, userId }: { runId: string; userId: string }) {
+  const { t } = useTranslation("admin");
+  const client = useQueryClient();
+  const flag = useMutation({
+    mutationFn: (signal: "delivery" | "repeat") =>
+      unwrap(api.api.admin["agent-health"].flag.$post({ json: { runId, signal } })),
+    onSuccess: async () => {
+      toast.success(t("agentHealth.flaggedRun"));
+      await client.invalidateQueries({ queryKey: adminQueryKeys.agentHealthRoot(userId) });
+    },
+  });
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(runId);
+      toast.success(t("agentHealth.copied"));
+    } catch {
+      toast.error(t("agentHealth.copyFailed"));
+    }
+  }
+  return (
+    <div>
+      <div className="flex flex-wrap gap-1">
+        <Button type="button" size="sm" variant="ghost" title={runId} onClick={copy}>
+          <Copy />
+          {t("agentHealth.copy")}
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" size="sm" variant="outline" disabled={flag.isPending}>
+              <Flag />
+              {t("agentHealth.flag")}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            {(["delivery", "repeat"] as const).map((signal) => (
+              <DropdownMenuItem key={signal} onSelect={() => flag.mutate(signal)}>
+                {t(`agentHealth.signals.${signal}`)}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <HealthWriteError error={flag.error} />
+    </div>
+  );
+}
+
+export function AgentRunDetailSheet({
+  runId,
+  userId,
+  onOpenChange,
+  context,
+  review,
+}: AgentRunDetailSheetProps) {
   const { t, i18n } = useTranslation("admin");
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const {
     data: detail,
     isLoading,
+    isFetching,
     isError,
     refetch,
   } = useQuery({
     queryKey: adminQueryKeys.agentConversationDetail(userId, runId),
     enabled: Boolean(runId && userId),
+    ...(review ? { staleTime: 0, refetchOnWindowFocus: false } : {}),
     queryFn: () => {
       if (!runId) throw new Error("Run ID is required");
       return unwrap(api.api.admin["agent-conversations"].detail.$post({ json: { runId } }));
@@ -235,7 +305,7 @@ export function AgentRunDetailSheet({ runId, userId, onOpenChange }: AgentRunDet
   };
 
   let sheetBody: ReactNode = null;
-  if (isLoading) {
+  if (isLoading || (review && isFetching)) {
     sheetBody = (
       <p
         className="flex flex-1 items-center justify-center text-sm text-muted-foreground"
@@ -244,7 +314,7 @@ export function AgentRunDetailSheet({ runId, userId, onOpenChange }: AgentRunDet
         {t("agentConversations.detail.loading")}
       </p>
     );
-  } else if (isError) {
+  } else if (isError || (detail && detail.run.id !== runId)) {
     sheetBody = (
       <div className="flex flex-1 flex-col items-center justify-center gap-3">
         <p className="text-sm text-destructive">{t("agentConversations.detail.fetchFailed")}</p>
@@ -256,7 +326,10 @@ export function AgentRunDetailSheet({ runId, userId, onOpenChange }: AgentRunDet
   } else if (detail) {
     sheetBody = (
       <>
-        <RunSummary detail={detail} language={language} />
+        <div className="max-h-[40dvh] shrink-0 overflow-y-auto">
+          {context}
+          <RunSummary detail={detail} language={language} />
+        </div>
         <Tabs defaultValue="overview" className="flex min-h-0 flex-1 flex-col">
           <div className="border-b border-border px-5 py-3">
             <TabsList className="h-auto max-w-full justify-start overflow-x-auto">
@@ -326,6 +399,7 @@ export function AgentRunDetailSheet({ runId, userId, onOpenChange }: AgentRunDet
             <ReadonlyJson value={detail} />
           </TabsContent>
         </Tabs>
+        {review?.(detail.run)}
       </>
     );
   }
@@ -334,7 +408,12 @@ export function AgentRunDetailSheet({ runId, userId, onOpenChange }: AgentRunDet
     <Sheet open={Boolean(runId)} onOpenChange={onOpenChange}>
       <SheetContent className="flex w-[96vw] max-w-none flex-col gap-0 overflow-hidden p-0 sm:max-w-[min(96vw,72rem)]">
         <SheetHeader className="px-5 pb-3 pt-5 text-left">
-          <SheetTitle>{t("agentConversations.detail.title")}</SheetTitle>
+          <div className="flex flex-wrap items-center justify-between gap-2 pr-7">
+            <SheetTitle>{t("agentConversations.detail.title")}</SheetTitle>
+            {!review && detail && detail.run.id === runId && userId && (
+              <RunActions key={detail.run.id} runId={detail.run.id} userId={userId} />
+            )}
+          </div>
           <SheetDescription className="text-xs">
             {runId
               ? t("agentConversations.detail.description", { id: runId.slice(0, 8) })

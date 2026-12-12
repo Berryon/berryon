@@ -68,6 +68,7 @@ export const adminAgentConversationTokenUsageSchema = z.object({
 });
 
 export const adminAgentConversationSummarySchema = z.object({
+  version: z.string().nullable().optional(),
   id: z.guid(),
   status: agentRunStatusSchema,
   model: z.string().nullable(),

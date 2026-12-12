@@ -72,6 +72,17 @@ export type FailAgentRunResult =
   | { status: "deleted" };
 const AGENT_RUN_STALE_AFTER_MS = 120_000;
 
+function resolveAgentRunReleaseVersion(): string | null {
+  const { SENTRY_RELEASE, RAILWAY_GIT_COMMIT_SHA, GITHUB_SHA } = process.env;
+  for (const value of [SENTRY_RELEASE, RAILWAY_GIT_COMMIT_SHA, GITHUB_SHA]) {
+    const candidate = value?.trim();
+    if (candidate && /^[a-f\d]{7,64}$/i.test(candidate)) {
+      return candidate.toLowerCase();
+    }
+  }
+  return null;
+}
+
 export async function startAgentRun(input: StartAgentRunInput) {
   const userMessageCreatedAt = new Date();
   const assistantMessageCreatedAt = new Date(userMessageCreatedAt.getTime() + 1);
@@ -217,6 +228,7 @@ export async function startAgentRun(input: StartAgentRunInput) {
         clientSubmissionId: input.clientSubmissionId,
         model: input.model,
         requestId: input.requestId,
+        releaseVersion: resolveAgentRunReleaseVersion(),
         billingStatus: initialAgentRunBillingStatus(),
         ...(input.requestSnapshot ? { requestSnapshot: input.requestSnapshot } : {}),
       })
