@@ -188,6 +188,7 @@ const appGenerationClearanceRoutes = [
   "/api/ai-images/recognize-point",
   "/api/ai-images/remove-background",
   "/api/ai-images/upscale",
+  "/api/ai-images/vectorize",
   "/api/ai-images/video",
   "/api/generation-tasks/retry",
 ] as const;

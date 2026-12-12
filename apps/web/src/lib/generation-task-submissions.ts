@@ -10,6 +10,7 @@ import type {
   InpaintImage,
   RemoveBackgroundImage,
   UpscaleImage,
+  VectorizeImage,
 } from "@repo/shared";
 import { i18n } from "@/i18n";
 import { api } from "@/lib/api";
@@ -89,6 +90,15 @@ export async function submitBackgroundRemovalTask(input: RemoveBackgroundImage) 
       api.api["ai-images"]["remove-background"].$post({ json: input }, { headers }),
     ),
     i18n.t("canvas:floatingToolbar.removeBackgroundFailed"),
+  );
+}
+
+export async function submitVectorizeTask(input: VectorizeImage) {
+  return readTask(
+    await submitGenerationCommand((headers) =>
+      api.api["ai-images"].vectorize.$post({ json: input }, { headers }),
+    ),
+    i18n.t("canvas:floatingToolbar.vectorizeFailed"),
   );
 }
 

@@ -108,6 +108,7 @@ async function quoteStoredGenerationTaskMicroUsd(task: StoredGenerationTask) {
       height: tagged.payload.height,
       outputFormat: tagged.payload.outputFormat,
       frameCount: tagged.payload.frameCount,
+      editableSvg: tagged.payload.editableSvg,
       longImage: tagged.payload.longImage,
     }).microUsd;
   }
@@ -159,6 +160,9 @@ async function quoteStoredGenerationTaskMicroUsd(task: StoredGenerationTask) {
       }).microUsd;
     }
     return quoteFixedOperationMicroUsd("image-edit").microUsd;
+  }
+  if (tagged.operation === "vectorize") {
+    return quoteFixedOperationMicroUsd("image-vectorize").microUsd;
   }
   return quoteFixedOperationMicroUsd("background-remove").microUsd;
 }

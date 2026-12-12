@@ -7,18 +7,19 @@ import {
   MagicWandIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import type {
-  AspectRatio,
-  ImageBackground,
-  ImageQuality,
-  ImageSize,
-  KlingLongImageLength,
-  KlingLongImageRole,
-  KlingLongImageSkill,
-  MidjourneyOptions,
-  VideoAspectRatio,
-  VideoInputMode,
-  VideoResolution,
+import {
+  type AspectRatio,
+  type ImageBackground,
+  type ImageQuality,
+  type ImageSize,
+  type KlingLongImageLength,
+  type KlingLongImageRole,
+  type KlingLongImageSkill,
+  type MidjourneyOptions,
+  NANO_BANANA_3_MODEL_ID,
+  type VideoAspectRatio,
+  type VideoInputMode,
+  type VideoResolution,
 } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { BerryOrbit } from "@/components/common/berryon-loader";
@@ -30,6 +31,7 @@ import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-
 import type { CanvasQuickEditMode } from "./canvas-remix";
 import { QUICK_EDIT_CHIP_KEYS } from "./floating-action-bar-utils";
 import { ModelSelect } from "./model-select";
+import { Nb3EditableLayersPill } from "./nb3-output-mode-section";
 import { PromptEditor } from "./prompt-editor";
 import { PromptLibraryPopover } from "./prompt-library-popover";
 import { ReferenceImageRow, type RefImage } from "./reference-image-row";
@@ -120,6 +122,8 @@ interface FloatingActionBarSurfaceProps {
     singleRole: KlingLongImageRole;
     setSingleRole: (role: KlingLongImageRole) => void;
   };
+  editableSvg?: boolean;
+  onEditableSvgChange?: (enabled: boolean) => void;
 }
 
 export function FloatingActionBarSurface({
@@ -195,6 +199,8 @@ export function FloatingActionBarSurface({
   onExitQuickEdit,
   promptFocusRequestKey,
   longImage,
+  editableSvg,
+  onEditableSvgChange,
 }: FloatingActionBarSurfaceProps) {
   const { t } = useTranslation("canvas");
   const costLabel = useCostLabel();
@@ -408,6 +414,7 @@ export function FloatingActionBarSurface({
                     longImage: longImage
                       ? { ...longImage, referenceCount: refImages.length }
                       : undefined,
+                    editableSvg,
                   }}
                   videoSettingsProps={{
                     currentVideoModel,
@@ -424,6 +431,16 @@ export function FloatingActionBarSurface({
               )}
             </div>
           )}
+          {!isVideo &&
+            editMode !== "inpaint" &&
+            !isRemixMode &&
+            currentModel.id === NANO_BANANA_3_MODEL_ID &&
+            onEditableSvgChange && (
+              <Nb3EditableLayersPill
+                active={Boolean(editableSvg)}
+                onToggle={() => onEditableSvgChange(!editableSvg)}
+              />
+            )}
           {editMode !== "inpaint" && !isRemixMode && <MoodboardPicker projectId={projectId} />}
         </div>
 

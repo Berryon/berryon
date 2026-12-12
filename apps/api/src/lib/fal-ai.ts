@@ -1,3 +1,4 @@
+import { FAL_RECRAFT_VECTORIZE_ENDPOINT } from "@repo/generation-core";
 import {
   buildFalInput,
   buildFalVideoEditRequest,
@@ -22,8 +23,11 @@ import type {
   RemoveBackgroundResult,
   UpscaleImageParams,
   UpscaleImageResult,
+  VectorizeImageParams,
+  VectorizeImageResult,
 } from "./generation-types";
 import { getActiveFalApiKey, getFalClient } from "./media-byok-context";
+import { sanitizeServerSvgDocument } from "./nb3-svg-unpack";
 
 export { expandFalImage } from "./fal-expand-image";
 
@@ -236,6 +240,53 @@ export async function removeFalBackground(
     width: data.image.width ?? 0,
     height: data.image.height ?? 0,
     durationMs,
+    providerRequestId: result.requestId,
+  };
+}
+
+const VECTORIZE_TIMEOUT_MS = 120_000;
+
+export async function vectorizeFalImage(
+  params: VectorizeImageParams,
+): Promise<VectorizeImageResult> {
+  ensureFalInitialized();
+
+  const startTime = Date.now();
+  const imageUrl = await resolveToUrl(params.imageData);
+
+  const fal = getFalClient();
+  const result = await withRetry(
+    () =>
+      fal.subscribe(FAL_RECRAFT_VECTORIZE_ENDPOINT, {
+        input: { image_url: imageUrl },
+        timeout: VECTORIZE_TIMEOUT_MS,
+        onEnqueue: params.onProviderRequestId,
+      }),
+    "vectorizeImage",
+  );
+  notifyProviderRequestId(params.onProviderRequestId, result.requestId);
+
+  const data = result.data as {
+    image?: { url: string; content_type?: string };
+  };
+
+  if (!data.image?.url) {
+    throw new Error("No SVG returned from fal.ai vectorize");
+  }
+
+  const response = await downloadFalFile(data.image.url, "vectorize");
+  if (!response.ok) {
+    throw new Error(`Failed to download fal.ai vectorized SVG: ${response.status}`);
+  }
+  const rawSvg = await response.text();
+  const sanitized = sanitizeServerSvgDocument(rawSvg);
+
+  return {
+    imageData: Buffer.from(sanitized.svgText, "utf8"),
+    mimeType: "image/svg+xml",
+    width: sanitized.width,
+    height: sanitized.height,
+    durationMs: Date.now() - startTime,
     providerRequestId: result.requestId,
   };
 }

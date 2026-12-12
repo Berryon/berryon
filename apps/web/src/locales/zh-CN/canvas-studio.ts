@@ -66,6 +66,7 @@ export const studio = {
     recomposeFailed: "光影重融合失败，请重试",
     merge: "合并图层",
     ungroup: "解组",
+    copySvg: "复制 SVG",
     exportPng: "导出 PNG",
     exportFailed: "导出 PNG 失败",
   },

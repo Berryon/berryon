@@ -13,6 +13,7 @@ import {
   estimateNanoBanana3UpscaleDimensions,
   isValidNanoBanana3MaskAspectRatio,
   NANO_BANANA_3_DECOMPOSE_MAX_LAYERS,
+  NANO_BANANA_3_EDITABLE_SVG_MULTIPLIER,
   NANO_BANANA_3_INPAINT_1K_MAX_PIXELS,
   NANO_BANANA_3_INPAINT_MAX_PIXELS,
   NANO_BANANA_3_INPAINT_MIN_PIXELS,
@@ -262,5 +263,48 @@ describe("Nano Banana 3 contract", () => {
       source: "vision",
     });
     expect(extracted.regions?.[0]?.bbox?.w).toBe(0.4);
+  });
+
+  it("validates Nano Banana 3 editableSvg artwork contract and 3x multiplier", () => {
+    expect(NANO_BANANA_3_EDITABLE_SVG_MULTIPLIER).toBe(3);
+
+    const parsed = generateImageSchema.parse({
+      projectId: PROJECT_ID,
+      prompt: "Editorial botanical serum poster with live typography",
+      model: "nano-banana-3",
+      imageSize: "1K",
+      aspectRatio: "3:4",
+      editableSvg: true,
+    });
+    expect(parsed.editableSvg).toBe(true);
+
+    expect(
+      generateImageSchema.safeParse({
+        projectId: PROJECT_ID,
+        prompt: "Vector poster",
+        model: "nano-banana-2",
+        editableSvg: true,
+      }).success,
+    ).toBe(false);
+
+    expect(
+      generateImageSchema.safeParse({
+        projectId: PROJECT_ID,
+        prompt: "Vector poster",
+        model: "nano-banana-3",
+        numberOfImages: 2,
+        editableSvg: true,
+      }).success,
+    ).toBe(false);
+
+    expect(
+      generateImageSchema.safeParse({
+        projectId: PROJECT_ID,
+        prompt: "Vector poster",
+        model: "nano-banana-3",
+        background: "transparent",
+        editableSvg: true,
+      }).success,
+    ).toBe(false);
   });
 });

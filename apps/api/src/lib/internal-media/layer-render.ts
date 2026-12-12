@@ -5,6 +5,7 @@ import {
   roundedRectPath,
 } from "@repo/shared/editable-layer";
 import sharp from "sharp";
+import { sanitizeServerSvgDocument } from "../nb3-svg-unpack";
 
 function escapeXml(value: string): string {
   return value.replace(
@@ -72,6 +73,13 @@ export async function renderLayerToPng(input: LayerRender, requireFullText = fal
   const { width, height, content } = request;
   if (content.kind === "vector") {
     return sharp(vectorSvg(request, content)).png().toBuffer({ resolveWithObject: true });
+  }
+  if (content.kind === "svg") {
+    const sanitized = sanitizeServerSvgDocument(content.svgText);
+    return sharp(Buffer.from(sanitized.svgText, "utf8"))
+      .resize(width, height, { fit: "fill" })
+      .png()
+      .toBuffer({ resolveWithObject: true });
   }
   const canvas = sharp({ create: { width, height, channels: 4, background: "#00000000" } });
   if (!content.text.trim()) return canvas.png().toBuffer({ resolveWithObject: true });

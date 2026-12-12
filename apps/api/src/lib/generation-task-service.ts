@@ -59,6 +59,7 @@ import {
   getProviderModel,
   type RemoveBackgroundTaskRequest,
   type UpscaleImageTaskRequest,
+  type VectorizeImageTaskRequest,
 } from "./generation-task-pricing";
 import { addQueueMetadata, toSummary } from "./generation-task-queue-metadata";
 import {
@@ -107,6 +108,7 @@ type SubmitGenerationTaskInput =
   | SubmitTaskCommon<"video_generate", GenerateVideoTaskRequest>
   | SubmitTaskCommon<"image_upscale", UpscaleImageTaskRequest>
   | SubmitTaskCommon<"image_background_remove", RemoveBackgroundTaskRequest>
+  | SubmitTaskCommon<"image_vectorize", VectorizeImageTaskRequest>
   | SubmitTaskCommon<"image_expand", ExpandImageTaskRequest>
   | SubmitTaskCommon<"image_decompose", DecomposeImageRequest | DecomposeImageTaskPayload>;
 
@@ -146,6 +148,7 @@ function getWorkflowMediaInputs(input: SubmitGenerationTaskInput): readonly stri
   if (
     input.type === "image_upscale" ||
     input.type === "image_background_remove" ||
+    input.type === "image_vectorize" ||
     input.type === "image_expand"
   ) {
     return [input.request.imageData];
@@ -267,7 +270,11 @@ async function submitGenerationTaskInternal(
   const dbTaskType = getDbTaskType(input.type);
   const taskId = options?.taskId ?? randomUUID();
   const fault = usesDesignEvalFault(input.userId);
-  const desiredExecutionEngine = getGenerationExecutionEngine(input.userId);
+  const requiresNodeSvgUnpack =
+    input.type === "image_generate" && input.request.editableSvg === true;
+  const desiredExecutionEngine = requiresNodeSvgUnpack
+    ? "legacy_worker"
+    : getGenerationExecutionEngine(input.userId);
   const source = input.source ?? "ui";
   const replayIdentity = {
     projectId: input.projectId,

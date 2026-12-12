@@ -54,6 +54,7 @@ import { MultiSelectToolbar } from "./multi-select-toolbar";
 import type { StudioTab } from "./studio-mask-utils";
 import { useToolbarRemoveBackground } from "./use-toolbar-remove-background";
 import { useToolbarUpscale } from "./use-toolbar-upscale";
+import { useToolbarVectorize } from "./use-toolbar-vectorize";
 
 type ToolbarShape = TLImageShape | TLVideoShape;
 interface FloatingToolbarProps {
@@ -494,6 +495,15 @@ function FloatingToolbarActions({
     saveFromCanvas.mutate({ aiImageId: meta.imageId });
   };
 
+  const { handleVectorize, isVectorizing } = useToolbarVectorize({
+    editor,
+    t,
+    getSelectedShape,
+    getSelectedAssetUrl,
+    getSelectedImageMeta,
+    selectedImageId,
+  });
+
   const { handleUpscale, getUpscaleSections } = useToolbarUpscale({
     editor,
     t,
@@ -586,10 +596,12 @@ function FloatingToolbarActions({
       compact={compact}
       buttonClassName={toolbarButtonClassName}
       isSaving={saveFromCanvas.isPending}
+      isVectorizing={isVectorizing}
       canSaveToAssets={Boolean(currentMeta?.imageId)}
       onExpand={handleExpand}
       onEraser={handleEraser}
       onEditText={handleEditText}
+      onVectorize={handleVectorize}
       onCrop={handleCrop}
       onAdjust={handleAdjust}
       onMotion={() => onActivateQuickEdit("video")}

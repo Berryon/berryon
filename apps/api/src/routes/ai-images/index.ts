@@ -17,6 +17,7 @@ import recognizePointRoute from "./recognize-point";
 import removeBackgroundRoute from "./remove-background";
 import uploadRoute from "./upload";
 import upscaleRoute from "./upscale";
+import vectorizeRoute from "./vectorize";
 import videoRoute from "./video";
 
 const aiImagesRoute = new Hono()
@@ -26,6 +27,7 @@ const aiImagesRoute = new Hono()
   .route("/expand", expandRoute)
   .route("/decompose", decomposeRoute)
   .route("/remove-background", removeBackgroundRoute)
+  .route("/vectorize", vectorizeRoute)
   .route("/recognize-point", recognizePointRoute)
   .route("/extract-text", extractTextRoute)
   .route("/mockup-surface", mockupSurfaceRoute)

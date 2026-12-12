@@ -3,6 +3,8 @@ import {
   buildApimartInpaintBody,
   buildApimartNanoBanana3DecomposeBody,
   buildApimartNanoBanana3UpscaleBody,
+  buildFalVectorizeSubmission,
+  FAL_RECRAFT_VECTORIZE_ENDPOINT,
 } from "./apimart-inpaint";
 
 describe("buildApimartInpaintBody", () => {
@@ -118,5 +120,18 @@ describe("buildApimartNanoBanana3DecomposeBody", () => {
       resolution: "1K",
       output_format: "png",
     });
+  });
+});
+
+describe("buildFalVectorizeSubmission", () => {
+  it("targets fal-ai/recraft/vectorize with staged HTTPS image_url", () => {
+    expect(FAL_RECRAFT_VECTORIZE_ENDPOINT).toBe("fal-ai/recraft/vectorize");
+    expect(buildFalVectorizeSubmission({ imageData: "https://cdn.example.com/logo.png" })).toEqual({
+      endpoint: "fal-ai/recraft/vectorize",
+      input: { image_url: "https://cdn.example.com/logo.png" },
+    });
+    expect(() =>
+      buildFalVectorizeSubmission({ imageData: "http://cdn.example.com/logo.png" }),
+    ).toThrow("HTTPS");
   });
 });

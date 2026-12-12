@@ -1,9 +1,11 @@
-import { TextTIcon } from "@phosphor-icons/react";
+import { CopyIcon, TextTIcon } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { useEditor, useValue } from "tldraw";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { getSelectionTools } from "@/lib/selection-tools";
+import { copySvgToClipboard, serializeShapesToEditableSvg } from "@/lib/svg/canvas-svg-export";
 import { useAIStore } from "@/stores/use-ai-store";
 import { DecomposedGroupToolbar, isDecomposedGroupShape } from "./decomposed-group-toolbar";
 import { SelectionLayerMenu } from "./selection-layer-menu";
@@ -17,7 +19,7 @@ export function TextSelectionToolbar() {
   const selection = useValue("text and object tools", () => {
     const shapes = editor.getSelectedShapes();
     const tools = getSelectionTools(shapes);
-    if (!tools || tools === "media") return null;
+    if (!tools || tools === "media" || tools === "svg") return null;
     const allText = tools === "text";
     if (
       editor.isIn("select.brushing") ||
@@ -33,13 +35,17 @@ export function TextSelectionToolbar() {
     const bottom = editor.pageToScreen({ x: bounds.midX, y: bounds.maxY });
     const decomposedGroupId =
       shapes.length === 1 && isDecomposedGroupShape(editor, shapes[0]) ? shapes[0].id : null;
+    const canCopyEditableSvg = shapes.some(
+      (s) => s.type === "svg" || s.type === "text" || s.type === "group",
+    );
     const width = Math.min(
-      decomposedGroupId ? 540 : shapes.length === 1 ? 304 : 360,
+      decomposedGroupId ? 640 : shapes.length === 1 ? 304 : 380,
       viewport.w - 16,
     );
     const top = point.y - 52 >= viewport.y + 72 ? point.y - 52 : bottom.y + 12;
     return {
       allText,
+      canCopyEditableSvg,
       decomposedGroupId,
       single: shapes.length === 1,
       count: shapes.length,
@@ -83,6 +89,24 @@ export function TextSelectionToolbar() {
             {t("floatingToolbar.selectedCount", { count: selection.count })}
           </span>
           <SelectionLayerMenu />
+          {selection.canCopyEditableSvg && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 rounded-[6px] px-2 text-xs"
+              onClick={() => {
+                const svg = serializeShapesToEditableSvg(editor, editor.getSelectedShapes());
+                if (!svg) return;
+                void copySvgToClipboard(svg).then(
+                  () => toast.success(t("svgToolbar.copiedSvg")),
+                  () => toast.error(t("svgToolbar.copyFailed")),
+                );
+              }}
+            >
+              <CopyIcon />
+              {t("svgToolbar.copySvg")}
+            </Button>
+          )}
           {selection.allText && (
             <Popover>
               <PopoverTrigger asChild>

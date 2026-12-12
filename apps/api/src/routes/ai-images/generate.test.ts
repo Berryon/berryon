@@ -636,5 +636,31 @@ describe("AI Image Generation Route", () => {
         "Gothic courtyard --s 300 --p 1ncd8ze::1 26kqxbj::1",
       );
     });
+
+    it("reserves the 3x quote and persists editableSvg for Nano Banana 3 editable artwork mode", async () => {
+      const { app } = createTestApp();
+      const res = await requestGenerate(app, {
+        projectId: testProject.id,
+        prompt: "Minimalist ceramic vase poster",
+        model: "nano-banana-3",
+        aspectRatio: "3:4",
+        imageSize: "1K",
+        numberOfImages: 1,
+        editableSvg: true,
+      });
+
+      expect(res.status).toBe(201);
+      const json: any = await res.json();
+      expect(json.data.task).toMatchObject({
+        provider: "apimart",
+        providerModel: "nano-banana-3",
+        reservedMicroUsd: 120_960,
+        executionEngine: "legacy_worker",
+      });
+      expect(json.data.task.requestPayload.payload).toMatchObject({
+        model: "nano-banana-3",
+        editableSvg: true,
+      });
+    });
   });
 });

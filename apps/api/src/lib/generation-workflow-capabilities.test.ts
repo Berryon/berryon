@@ -10,6 +10,7 @@ const TASK_TYPE_BY_OPERATION: Record<string, string> = {
   inpaint: "image_inpaint",
   upscale: "image_upscale",
   bg_remove: "image_background_remove",
+  vectorize: "image_vectorize",
   expand: "image_expand",
   decompose: "image_decompose",
   video_generate: "video_generate",
@@ -18,7 +19,8 @@ const TASK_TYPE_BY_OPERATION: Record<string, string> = {
 
 describe("Workflow capability registry", () => {
   it("contains one stable key for every reviewed operation/provider/model combination", () => {
-    expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(48);
+    expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(49);
+    expect(WORKFLOW_CAPABILITY_KEYS).toContain("vectorize:fal:fal-ai/recraft/vectorize");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("generate:apimart:nano-banana-3");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("inpaint:apimart:nano-banana-3");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("upscale:apimart:nano-banana-3");

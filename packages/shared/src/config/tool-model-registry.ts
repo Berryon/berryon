@@ -12,12 +12,19 @@
 
 import type { AIProvider } from "./model-registry";
 
-export type ToolModelCategory = "upscale" | "bg_remove" | "decompose" | "inpaint" | "expand";
+export type ToolModelCategory =
+  | "upscale"
+  | "bg_remove"
+  | "vectorize"
+  | "decompose"
+  | "inpaint"
+  | "expand";
 
 export type ToolModelId =
   | "bria-ad-delayer"
   | "fal-ai/seedvr/upscale/image"
   | "bria-rmbg-2.0"
+  | "fal-ai/recraft/vectorize"
   | "qwen-image-layered"
   | "gpt-image-2-official"
   | "fal-ai/flux-2-pro/outpaint";
@@ -48,6 +55,12 @@ export const TOOL_MODEL_REGISTRY: Record<ToolModelId, ToolModelEntry> = {
     provider: "fal",
     category: "bg_remove",
     displayName: "Remove Background",
+  },
+  "fal-ai/recraft/vectorize": {
+    id: "fal-ai/recraft/vectorize",
+    provider: "fal",
+    category: "vectorize",
+    displayName: "Recraft Vectorize",
   },
   // Retained as an explicit experimental fallback.
   "qwen-image-layered": {

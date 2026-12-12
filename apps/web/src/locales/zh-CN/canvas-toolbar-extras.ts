@@ -21,4 +21,9 @@ export const toolbarExtras = {
   merge: "合并",
   merging: "合并中...",
   mergeFailed: "合并失败,请重试",
+  // 转矢量（Recraft）
+  vectorize: "转矢量",
+  vectorizeFailed: "转矢量失败，请重试",
+  vectorizeUnavailableGenerating: "请等待图片生成完成",
+  vectorizeUnavailableUploading: "请等待图片上传完成",
 } as const;

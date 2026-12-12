@@ -86,6 +86,18 @@ export function buildApimartNanoBanana3UpscaleBody(request: {
   };
 }
 
+export const FAL_RECRAFT_VECTORIZE_ENDPOINT = "fal-ai/recraft/vectorize" as const;
+
+export function buildFalVectorizeSubmission(request: { imageData: string }) {
+  assertStagedImageUrl(request.imageData, "Vectorize input");
+  return {
+    endpoint: FAL_RECRAFT_VECTORIZE_ENDPOINT,
+    input: {
+      image_url: request.imageData,
+    },
+  };
+}
+
 /**
  * Builds an APIMart Nano Banana 3 layer decomposition request body.
  */

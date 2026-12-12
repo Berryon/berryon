@@ -22,6 +22,8 @@ import { type Dimensions, fitPlacedSize } from "@/lib/canvas-placement-size";
 import { ALLOWED_VIDEO_MIME, handleCanvasVideoUpload } from "@/lib/canvas-video-upload";
 import { DEFAULT_MAX_IMAGE_SIZE, type ImageMeta, sanitizeMeta } from "@/lib/image-assets";
 import { normalizeImageFile } from "@/lib/image-upload-file";
+import { SVG_SHAPE_TYPE } from "@/lib/shapes/svg/svg-shape-util";
+import { sanitizeSvgDocument } from "@/lib/svg/svg-sanitize";
 import type { UploadTask } from "@/stores/upload-slice";
 import { MAX_CONCURRENT_UPLOADS } from "@/stores/upload-slice";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -340,8 +342,13 @@ export async function handleExternalFiles(
 ): Promise<void> {
   const images: File[] = [];
   const videos: File[] = [];
+  const svgs: File[] = [];
   const others: File[] = [];
   for (const f of files) {
+    if (f.type === "image/svg+xml" || f.name.toLowerCase().endsWith(".svg")) {
+      svgs.push(f);
+      continue;
+    }
     const image = await normalizeImageFile(f);
     if (image) images.push(image);
     else if (ALLOWED_IMAGE_MIME.has(f.type)) images.push(f);
@@ -352,8 +359,45 @@ export async function handleExternalFiles(
   const basePoint = point ?? editor.getViewportPageBounds().center;
   const stride = 32; // stagger multiple items so they don't stack exactly
 
-  for (let i = 0; i < images.length; i++) {
+  for (let i = 0; i < svgs.length; i++) {
+    const file = svgs[i];
     const offset = { x: basePoint.x + i * stride, y: basePoint.y + i * stride };
+    try {
+      const sanitized = sanitizeSvgDocument(await file.text());
+      if (!sanitized) throw new Error(i18n.t("canvas:errors.uploadUnsupportedType"));
+      const placed = fitPlacedSize({ width: sanitized.width, height: sanitized.height }, 420);
+      const shapeId = createShapeId();
+      const baseName = file.name.replace(/\.svg$/i, "").trim() || "Vector SVG";
+      editor.createShape({
+        id: shapeId,
+        type: SVG_SHAPE_TYPE,
+        x: offset.x - placed.width / 2,
+        y: offset.y - placed.height / 2,
+        props: {
+          w: placed.width,
+          h: placed.height,
+          svgText: sanitized.svgText,
+          name: baseName,
+        },
+        meta: sanitizeMeta({
+          source: "uploaded",
+          naturalWidth: sanitized.width,
+          naturalHeight: sanitized.height,
+        }),
+      });
+      editor.select(shapeId);
+      requestCanvasSave();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : i18n.t("canvas:errors.uploadFailed");
+      toast.error(msg);
+    }
+  }
+
+  for (let i = 0; i < images.length; i++) {
+    const offset = {
+      x: basePoint.x + (svgs.length + i) * stride,
+      y: basePoint.y + (svgs.length + i) * stride,
+    };
     try {
       await handleCanvasImageUpload(editor, images[i], offset);
     } catch (err) {
@@ -364,8 +408,8 @@ export async function handleExternalFiles(
 
   for (let i = 0; i < videos.length; i++) {
     const offset = {
-      x: basePoint.x + (images.length + i) * stride,
-      y: basePoint.y + (images.length + i) * stride,
+      x: basePoint.x + (svgs.length + images.length + i) * stride,
+      y: basePoint.y + (svgs.length + images.length + i) * stride,
     };
     try {
       await handleCanvasVideoUpload(editor, videos[i], offset);

@@ -12,6 +12,8 @@ import type {
   RemoveBackgroundResult,
   UpscaleImageParams,
   UpscaleImageResult,
+  VectorizeImageParams,
+  VectorizeImageResult,
 } from "../lib/generation-types";
 import {
   generateImageKey,
@@ -36,6 +38,7 @@ export class MockAIService implements IAIService {
   private _expandCalls: ExpandImageParams[] = [];
   private _upscaleCalls: UpscaleImageParams[] = [];
   private _removeBgCalls: RemoveBackgroundParams[] = [];
+  private _vectorizeCalls: VectorizeImageParams[] = [];
   private _videoCalls: GenerateVideoParams[] = [];
   private _editVideoCalls: EditVideoParams[] = [];
   private _decomposeCalls: Array<{
@@ -183,6 +186,30 @@ export class MockAIService implements IAIService {
     return 120;
   }
 
+  async vectorizeImage(params: VectorizeImageParams): Promise<VectorizeImageResult> {
+    const { onProviderRequestId: _onProviderRequestId, ...trackedParams } = params;
+    this._vectorizeCalls.push(trackedParams);
+
+    if (this._shouldFail) {
+      throw new Error(this._failMessage);
+    }
+    if (this._providerRequestId) {
+      params.onProviderRequestId?.(this._providerRequestId);
+    }
+
+    return {
+      imageData: Buffer.from(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120"><rect width="120" height="120" fill="#10b981"/></svg>',
+        "utf8",
+      ),
+      mimeType: "image/svg+xml",
+      width: 120,
+      height: 120,
+      durationMs: 600,
+      ...(this._providerRequestId ? { providerRequestId: this._providerRequestId } : {}),
+    };
+  }
+
   estimateUpscaleMicroUsd(): number {
     return 30;
   }
@@ -304,6 +331,9 @@ export class MockAIService implements IAIService {
   getRemoveBackgroundCalls(): RemoveBackgroundParams[] {
     return this._removeBgCalls;
   }
+  getVectorizeCalls(): VectorizeImageParams[] {
+    return this._vectorizeCalls;
+  }
   getVideoCalls(): GenerateVideoParams[] {
     return this._videoCalls;
   }
@@ -334,6 +364,7 @@ export class MockAIService implements IAIService {
     this._expandCalls = [];
     this._upscaleCalls = [];
     this._removeBgCalls = [];
+    this._vectorizeCalls = [];
     this._videoCalls = [];
     this._editVideoCalls = [];
     this._decomposeCalls = [];

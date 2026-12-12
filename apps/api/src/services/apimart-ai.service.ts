@@ -4,6 +4,7 @@ import {
   findProviderForModel,
   getImageModelConfig,
   type ImageSize,
+  NANO_BANANA_3_MODEL_ID,
   quoteFixedOperationMicroUsd,
   quoteImageMicroUsd,
   quoteVideoMicroUsd,
@@ -37,8 +38,11 @@ import type {
   RemoveBackgroundResult,
   UpscaleImageParams,
   UpscaleImageResult,
+  VectorizeImageParams,
+  VectorizeImageResult,
 } from "../lib/generation-types";
-import { getActiveApimartCredentials } from "../lib/media-byok-context";
+import { getActiveApimartCredentials, getActiveFalApiKey } from "../lib/media-byok-context";
+import { unpackNanoBanana3EditableSvg } from "../lib/nb3-svg-unpack";
 import { isSelfHostMode } from "../lib/self-host-mode";
 import type { IAIService } from "./types";
 
@@ -63,6 +67,27 @@ export class ApimartAIService implements IAIService {
     if (params.model && canApimartMidjourneyExecuteModel(params.model)) {
       return this.getMidjourneyAdapter().generateImages(params);
     }
+    if (params.editableSvg && params.model === NANO_BANANA_3_MODEL_ID) {
+      const startedAt = Date.now();
+      const svgResult = await this.getAdapter().generateSvgArtwork(params);
+      const unpacked = await unpackNanoBanana3EditableSvg(svgResult.svgText, {
+        cutoutSubject: getActiveFalApiKey()
+          ? async (pngBytes) => {
+              const { removeFalBackground } = await import("../lib/fal-ai");
+              const cutout = await removeFalBackground({
+                imageData: `data:image/png;base64,${pngBytes.toString("base64")}`,
+              });
+              return cutout.imageData;
+            }
+          : undefined,
+      });
+      const totalDurationMs = Date.now() - startedAt;
+      return {
+        images: unpacked.layers.map((layer) => ({ ...layer, durationMs: totalDurationMs })),
+        totalDurationMs,
+        providerRequestId: svgResult.providerRequestId,
+      };
+    }
     return this.getAdapter().generateImages(params);
   }
 
@@ -83,6 +108,10 @@ export class ApimartAIService implements IAIService {
 
   async removeBackground(_params: RemoveBackgroundParams): Promise<RemoveBackgroundResult> {
     throw new Error("Background removal is not supported by the APIMart provider");
+  }
+
+  async vectorizeImage(_params: VectorizeImageParams): Promise<VectorizeImageResult> {
+    throw new Error("Image vectorization is not supported by the APIMart provider");
   }
 
   async decomposeImage(params: {
@@ -130,6 +159,7 @@ export class ApimartAIService implements IAIService {
       height: params.height,
       outputFormat: params.outputFormat,
       frameCount: params.frameCount,
+      editableSvg: params.editableSvg,
       longImage: params.longImage,
     }).microUsd;
   }

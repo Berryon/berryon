@@ -19,6 +19,7 @@ function setup({
   videoInputMode = "reference",
   gate = async (_userId: string) => true,
   mask = (async () => ({})) as () => Promise<unknown>,
+  generationParams = {},
 }: {
   mode?: string;
   prompt?: string;
@@ -28,6 +29,7 @@ function setup({
   videoInputMode?: string;
   gate?: (userId: string) => Promise<boolean>;
   mask?: () => Promise<unknown>;
+  generationParams?: Record<string, unknown>;
 } = {}) {
   const events: string[] = [];
   const inpaintCalls: unknown[][] = [];
@@ -47,6 +49,7 @@ function setup({
   };
   const taskStore = {
     bindTask: () => events.push("bind"),
+    setDecomposeContext: () => events.push("set-decompose-context"),
     submitImageTask: submit,
     submitVideoTask: submit,
   };
@@ -64,6 +67,8 @@ function setup({
       return "inpaint-shape";
     },
     writeGenerationBinding: (meta: unknown) => meta,
+    sanitizeSerializableMeta: (meta: unknown) => meta,
+    generateNameFromPrompt: (text: string, fallback: string) => text || fallback,
     useSession: () => ({
       data: userId ? { user: { id: userId } } : null,
       isPending: pending,
@@ -73,7 +78,10 @@ function setup({
       (select?: (store: typeof aiState) => unknown) => (select ? select(aiState) : aiState),
       { getState: () => aiState },
     ),
-    useGenerationTaskStore: (select: (store: typeof taskStore) => unknown) => select(taskStore),
+    useGenerationTaskStore: Object.assign(
+      (select: (store: typeof taskStore) => unknown) => select(taskStore),
+      { getState: () => taskStore },
+    ),
     useRef: (current: unknown) => ({ current }),
     promptFirstPurchase: async (id: string) => {
       events.push(`gate:${id}`);
@@ -120,6 +128,7 @@ function setup({
       mediaMode: mode,
       numberOfImages: 1,
       videoInputMode,
+      ...generationParams,
     },
   });
   return { hook, events, aiState, inpaintCalls };
@@ -254,4 +263,26 @@ test("eraser without any painted strokes reports a missing mask and spends nothi
   hook.handleInpaint();
   await new Promise(setImmediate);
   assert.deepEqual(events, ["error"]);
+});
+
+test("Nano Banana 3 editableSvg submits decompose context instead of regular image binding", async () => {
+  const { hook, events } = setup({
+    gate: async () => false,
+    generationParams: {
+      currentModel: { id: "nano-banana-3", name: "Nano Banana 3", maxReferenceImages: 14 },
+      editableSvg: true,
+      numberOfImages: 4,
+    },
+  });
+  assert.equal(await hook.handleGenerate(), true);
+  assert.deepEqual(events, [
+    "gate:user",
+    "clear-prompt",
+    "submit",
+    "placeholder",
+    "update-shape",
+    "set-decompose-context",
+    "save",
+    "select-none",
+  ]);
 });

@@ -32,6 +32,8 @@ export const OUTPUT_BLOCKED_ERROR_MESSAGE =
 
 export type GeneratedImageLike = {
   imageData: Buffer | Uint8Array;
+  mimeType?: string;
+  layerMetadata?: { editable?: { kind?: string } };
 };
 
 export type OutputModerationVerdict =
@@ -53,12 +55,24 @@ export function shouldOutputFailClosed(): boolean {
 }
 
 /** One call per image, issued in parallel: the endpoint accepts exactly one image per request. */
+function shouldSkipRasterModeration(image: GeneratedImageLike): boolean {
+  if (image.layerMetadata?.editable?.kind === "text") return true;
+  if (image.mimeType === "image/svg+xml") {
+    const text = Buffer.from(image.imageData).toString("utf8");
+    return !/<image\b/i.test(text);
+  }
+  return false;
+}
+
 export async function moderateGeneratedImages(
   images: readonly GeneratedImageLike[],
 ): Promise<OutputModerationVerdict> {
   if (images.length === 0) return { kind: "clear" };
   const calls = await Promise.all(
     images.map(async (image) => {
+      if (shouldSkipRasterModeration(image)) {
+        return { kind: "ok" as const, payload: {} };
+      }
       let normalized: Buffer;
       try {
         normalized = await normalizeForModeration(image.imageData);

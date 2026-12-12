@@ -55,7 +55,7 @@ const DEFAULT_REQUEST_TIMEOUT_MS = APIMART_REQUEST_TIMEOUT_MS;
 export interface ApimartImageGenerationBody {
   model: string;
   prompt?: string;
-  task?: "upscale";
+  task?: "upscale" | "svg";
   layer_decomposition?: boolean;
   size?: string;
   resolution?: string;
@@ -184,6 +184,18 @@ export function buildApimartImageGenerationBody(
     throw new ApimartApiError("Nano Banana 3 8K supports one image per request");
   }
 
+  if (params.editableSvg) {
+    if (params.model !== NANO_BANANA_3_MODEL_ID) {
+      throw new ApimartApiError(
+        `APIMart model ${params.model} does not support editable SVG output`,
+      );
+    }
+    if ((params.numberOfImages ?? 1) > 1) {
+      throw new ApimartApiError("Nano Banana 3 editable SVG mode supports one artwork per request");
+    }
+    body.task = "svg";
+  }
+
   const resolution = getApimartResolution(params, config);
   if (resolution) {
     body.resolution = resolution;
@@ -194,7 +206,7 @@ export function buildApimartImageGenerationBody(
     body.size = size;
   }
 
-  if (config.supportsBackground && params.background) {
+  if (config.supportsBackground && params.background && !params.editableSvg) {
     body.background = params.background;
     if (params.background === "transparent") {
       body.output_format = "png";
@@ -355,6 +367,73 @@ export class ApimartImageGenerationAdapter {
       ? await Promise.all(params.referenceImages.map(resolveUpstreamImageUrl))
       : params.referenceImages;
     return this.generateSingleRequest({ ...params, referenceImages }, startTime);
+  }
+
+  async generateSvgArtwork(params: GenerateImageParams): Promise<{
+    svgText: string;
+    totalDurationMs: number;
+    providerRequestId: string;
+  }> {
+    const startTime = Date.now();
+    const referenceImages = params.referenceImages?.length
+      ? await Promise.all(params.referenceImages.map(resolveUpstreamImageUrl))
+      : params.referenceImages;
+    const requestBody = buildApimartImageGenerationBody({
+      ...params,
+      model: NANO_BANANA_3_MODEL_ID,
+      numberOfImages: 1,
+      editableSvg: true,
+      referenceImages,
+    });
+    const timeoutMs = Math.max(this.timeoutMs, NANO_BANANA_3_DELIVERY_MS);
+    const deadlineMs = startTime + timeoutMs;
+    const taskId = await this.submitGeneration(requestBody, deadlineMs);
+    params.onProviderRequestId?.(taskId);
+
+    const task = await this.pollTask(taskId, deadlineMs);
+    const urls = extractCompletedImageUrls(task);
+    const svgUrl = urls.find((url) => /\.svg(?:$|[?#])/i.test(url)) ?? urls[0];
+    if (!svgUrl) {
+      throw new ApimartApiError(`APIMart task ${taskId} completed without SVG URL`);
+    }
+
+    const downloadTimeoutMs = Math.max(this.requestTimeoutMs, 120_000);
+    const timed = await fetchWithTimeout(
+      this.fetch,
+      svgUrl,
+      {
+        method: "GET",
+        headers: {
+          "User-Agent": "Berryon/1.0 (+apimart-download)",
+          Accept: "image/svg+xml,text/plain,*/*",
+        },
+      },
+      {
+        requestTimeoutMs: downloadTimeoutMs,
+        deadlineMs,
+        label: "APIMart SVG download",
+      },
+    );
+    const response = timed.response;
+    if (!response.ok) {
+      timed.abort();
+      throw new ApimartApiError(`Failed to download APIMart SVG: ${response.status}`);
+    }
+    const buffer = await readTimedResponseBody(timed, {
+      requestTimeoutMs: downloadTimeoutMs,
+      deadlineMs,
+      label: "APIMart SVG download",
+    });
+    const svgText = Buffer.from(buffer).toString("utf8");
+    if (!/<svg\b/i.test(svgText)) {
+      throw new ApimartApiError(`APIMart task ${taskId} did not return a valid SVG document`);
+    }
+
+    return {
+      svgText,
+      totalDurationMs: Date.now() - startTime,
+      providerRequestId: taskId,
+    };
   }
 
   async inpaintImage(params: InpaintImageParams): Promise<GenerateImageResult> {

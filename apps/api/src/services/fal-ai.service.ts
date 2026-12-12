@@ -18,6 +18,7 @@ import {
   isFalConfigured,
   removeFalBackground,
   upscaleFalImage,
+  vectorizeFalImage,
 } from "../lib/fal-ai";
 import { canFalExecuteImageModel, canFalExecuteVideoModel } from "../lib/fal-ai-utils";
 import type {
@@ -33,6 +34,8 @@ import type {
   RemoveBackgroundResult,
   UpscaleImageParams,
   UpscaleImageResult,
+  VectorizeImageParams,
+  VectorizeImageResult,
 } from "../lib/generation-types";
 import { isSelfHostMode } from "../lib/self-host-mode";
 import type { IAIService } from "./types";
@@ -90,6 +93,7 @@ export class FalAIService implements IAIService {
       referenceImageCount: params.referenceImages?.length ?? 0,
       outputFormat: params.outputFormat,
       frameCount: params.frameCount,
+      editableSvg: params.editableSvg,
     }).microUsd;
   }
 
@@ -105,6 +109,10 @@ export class FalAIService implements IAIService {
 
   async removeBackground(params: RemoveBackgroundParams): Promise<RemoveBackgroundResult> {
     return removeFalBackground(params);
+  }
+
+  async vectorizeImage(params: VectorizeImageParams): Promise<VectorizeImageResult> {
+    return vectorizeFalImage(params);
   }
 
   estimateRemoveBackgroundMicroUsd(): number {

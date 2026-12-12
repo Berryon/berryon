@@ -28,6 +28,7 @@ import { klingLongImageSupplierUsd } from "./kling-long-image";
 import {
   clampNanoBanana3InpaintDimensions,
   NANO_BANANA_3_DECOMPOSE_MAX_LAYERS,
+  NANO_BANANA_3_EDITABLE_SVG_MULTIPLIER,
   NANO_BANANA_3_INPAINT_1K_MAX_PIXELS,
   NANO_BANANA_3_MODEL_ID,
   type NanoBanana3UpscaleResolution,
@@ -39,6 +40,7 @@ export type FixedOperationPricingId =
   | "image-bria-delayer"
   | "image-expand"
   | "image-upscale"
+  | "image-vectorize"
   | "background-remove";
 
 /** A generation quote in integer micro-USD. */
@@ -94,6 +96,8 @@ export function quoteImageMicroUsd(input: {
   /** Animated GIF output: one per-image price block per GIF_PRICE_FRAME_BLOCK frames. */
   outputFormat?: "png" | "gif";
   frameCount?: number;
+  /** Editable layered SVG artwork (Nano Banana 3 only). */
+  editableSvg?: boolean;
   /** Kling Image 4.0 Long Image mode. Defaults to ecommerce medium when omitted. */
   longImage?: Pick<KlingLongImageOptions, "skill" | "length">;
 }): PriceQuote {
@@ -102,6 +106,11 @@ export function quoteImageMicroUsd(input: {
   const numberOfImages = input.numberOfImages ?? 1;
   const referenceImageCount = input.referenceImageCount ?? 0;
   const gifMultiplier = input.outputFormat === "gif" ? gifPriceMultiplier(input.frameCount) : 1;
+  const editableSvgMultiplier =
+    input.editableSvg && input.modelId === NANO_BANANA_3_MODEL_ID
+      ? NANO_BANANA_3_EDITABLE_SVG_MULTIPLIER
+      : 1;
+  const multiplier = gifMultiplier * editableSvgMultiplier;
   if (profile.longImageUsd) {
     const skill = input.longImage?.skill ?? "ecommerce";
     const length = skill === "ecommerce" ? (input.longImage?.length ?? "medium") : undefined;
@@ -142,7 +151,7 @@ export function quoteImageMicroUsd(input: {
     return buildQuote({
       profileId: binding.profileId,
       baseMicroUsd: bucket.microUsd[quality],
-      multiplier: gifMultiplier,
+      multiplier,
       quantity: numberOfImages,
       microUsdOverride: binding.microUsdOverride,
     });
@@ -158,7 +167,7 @@ export function quoteImageMicroUsd(input: {
     return buildQuote({
       profileId: binding.profileId,
       baseMicroUsd: perImage,
-      multiplier: gifMultiplier,
+      multiplier,
       quantity: numberOfImages,
       microUsdOverride: binding.microUsdOverride,
     });
@@ -173,7 +182,7 @@ export function quoteImageMicroUsd(input: {
     return buildQuote({
       profileId: binding.profileId,
       baseMicroUsd: perImage,
-      multiplier: gifMultiplier,
+      multiplier,
       quantity: numberOfImages,
       microUsdOverride: binding.microUsdOverride,
     });
@@ -182,7 +191,7 @@ export function quoteImageMicroUsd(input: {
   return buildQuote({
     profileId: binding.profileId,
     baseMicroUsd: profile.baseMicroUsd,
-    multiplier: gifMultiplier,
+    multiplier,
     quantity: numberOfImages,
     microUsdOverride: binding.microUsdOverride,
   });

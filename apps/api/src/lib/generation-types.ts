@@ -24,6 +24,7 @@ export interface GenerateImageParams {
   height?: number;
   outputFormat?: "png" | "gif";
   background?: ImageBackground;
+  editableSvg?: boolean;
   frameCount?: number;
   frameDurationMs?: number;
   midjourneyOptions?: MidjourneyOptions;
@@ -77,6 +78,20 @@ export interface RemoveBackgroundParams {
 export interface RemoveBackgroundResult {
   imageData: Buffer;
   mimeType: "image/png";
+  width: number;
+  height: number;
+  durationMs: number;
+  providerRequestId?: string;
+}
+
+export interface VectorizeImageParams {
+  imageData: string;
+  onProviderRequestId?: (requestId: string) => void;
+}
+
+export interface VectorizeImageResult {
+  imageData: Buffer;
+  mimeType: "image/svg+xml";
   width: number;
   height: number;
   durationMs: number;

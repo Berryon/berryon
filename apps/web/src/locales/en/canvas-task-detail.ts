@@ -48,6 +48,7 @@ export const taskDetail = {
   labels: {
     upscale: "HD Restore {{factor}}",
     bgRemove: "Remove background",
+    vectorize: "Vectorize",
     expand: "Expand image",
     untitled: "Untitled task",
   },

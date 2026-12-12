@@ -8,7 +8,7 @@ vi.mock("./media-resource-access", () => ({
   readVerifiedImageDimensions: readVerifiedImageDimensionsMock,
 }));
 
-import { getMicroUsdToReserve } from "./generation-task-pricing";
+import { buildRequestPayload, getMicroUsdToReserve } from "./generation-task-pricing";
 
 const PROJECT_ID = "00000000-0000-4000-8000-000000000001";
 
@@ -125,5 +125,38 @@ describe("Nano Banana 3 pricing & finalization rules", () => {
     expect(isAutomaticLayerize({ providerModel: "nano-banana-3" }, tagged)).toBe(true);
     expect(isAutomaticLayerize({ providerModel: "seedream-5-pro" }, tagged)).toBe(true);
     expect(isAutomaticLayerize({ providerModel: "bria-ad-delayer" }, tagged)).toBe(false);
+  });
+
+  it("reserves 3x quote for NB3 editableSvg and quotes fixed fee for vectorize", async () => {
+    await expect(
+      getMicroUsdToReserve({
+        type: "image_generate",
+        request: {
+          prompt: "Editorial poster",
+          model: "nano-banana-3",
+          imageSize: "1K",
+          aspectRatio: "3:4",
+          numberOfImages: 1,
+          editableSvg: true,
+        },
+      }),
+    ).resolves.toBe(120_960);
+
+    await expect(
+      getMicroUsdToReserve({
+        type: "image_vectorize",
+        request: { imageData: "https://img.berryon.ai/logo.png" },
+      }),
+    ).resolves.toBe(12_000);
+
+    expect(
+      buildRequestPayload({
+        type: "image_vectorize",
+        request: { imageData: "https://img.berryon.ai/logo.png" },
+      }),
+    ).toEqual({
+      operation: "vectorize",
+      payload: { imageData: "https://img.berryon.ai/logo.png" },
+    });
   });
 });

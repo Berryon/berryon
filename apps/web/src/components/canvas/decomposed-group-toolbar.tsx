@@ -1,4 +1,5 @@
 import {
+  CopyIcon,
   DownloadSimpleIcon,
   LightningIcon,
   SparkleIcon,
@@ -22,6 +23,7 @@ import { downloadBlob } from "@/lib/download-utils";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import { runFlattenShapes } from "@/lib/flatten-shapes-handler";
 import { createPlaceholderShape } from "@/lib/image-assets";
+import { copySvgToClipboard, serializeShapesToEditableSvg } from "@/lib/svg/canvas-svg-export";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import {
@@ -166,6 +168,20 @@ export function DecomposedGroupToolbar({ groupId }: DecomposedGroupToolbarProps)
     }
   };
 
+  const handleCopySvg = async () => {
+    const svg = serializeShapesToEditableSvg(editor, [group]);
+    if (!svg) {
+      toast.error(t("svgToolbar.copyFailed"));
+      return;
+    }
+    try {
+      await copySvgToClipboard(svg);
+      toast.success(t("svgToolbar.copiedSvg"));
+    } catch {
+      toast.error(t("svgToolbar.copyFailed"));
+    }
+  };
+
   return (
     <TooltipProvider delayDuration={150}>
       <div
@@ -218,6 +234,16 @@ export function DecomposedGroupToolbar({ groupId }: DecomposedGroupToolbarProps)
         <button type="button" onClick={handleUngroup} className={buttonClassName}>
           <UniteSquareIcon className="h-4 w-4" />
           <span>{t("studio.decomposedGroup.ungroup")}</span>
+        </button>
+
+        <button
+          type="button"
+          data-testid="decomposed-group-copy-svg"
+          onClick={() => void handleCopySvg()}
+          className={buttonClassName}
+        >
+          <CopyIcon className="h-4 w-4" />
+          <span>{t("studio.decomposedGroup.copySvg")}</span>
         </button>
 
         <button

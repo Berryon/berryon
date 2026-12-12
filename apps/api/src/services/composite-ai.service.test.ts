@@ -479,4 +479,15 @@ describe("CompositeAIService Self-Host routing", () => {
       }),
     ).rejects.toThrow('Unknown model ID "unknown-model"');
   });
+
+  it("routes Recraft vectorizeImage to fal.ai", async () => {
+    const fal = new MockAIService();
+    const apimart = new MockAIService();
+    const service = new CompositeAIService(fal, apimart);
+
+    const res = await service.vectorizeImage({ imageData: "https://img.berryon.ai/logo.png" });
+    expect(res.mimeType).toBe("image/svg+xml");
+    expect(fal.getVectorizeCalls()).toEqual([{ imageData: "https://img.berryon.ai/logo.png" }]);
+    expect(apimart.getVectorizeCalls()).toEqual([]);
+  });
 });

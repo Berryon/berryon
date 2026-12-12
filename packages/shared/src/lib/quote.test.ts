@@ -13,6 +13,7 @@ import {
 describe("tool quotes", () => {
   it("charges fixed tools their list price", () => {
     expect(quoteFixedOperationMicroUsd("background-remove").supplierMicroUsd).toBe(18_000);
+    expect(quoteFixedOperationMicroUsd("image-vectorize").supplierMicroUsd).toBe(10_000);
     expect(quoteFixedOperationMicroUsd("image-bria-delayer").supplierMicroUsd).toBe(300_000);
     expect(quoteFixedOperationMicroUsd("image-edit").supplierMicroUsd).toBe(80_000);
   });
@@ -114,7 +115,29 @@ describe("quote shape", () => {
 
   it("charges the supplier list price plus the 20% usage margin", () => {
     expect(quoteFixedOperationMicroUsd("background-remove").microUsd).toBe(21_600);
+    expect(quoteFixedOperationMicroUsd("image-vectorize").microUsd).toBe(12_000);
     expect(quoteExpandMicroUsd({ targetWidth: 1024, targetHeight: 1024 }).microUsd).toBe(36_000);
     expect(quoteImageMicroUsd({ modelId: "nano-banana-2", imageSize: "1K" }).microUsd).toBe(18_000);
+  });
+
+  it("applies the 3x all-in multiplier only for Nano Banana 3 editableSvg", () => {
+    const nb3Editable = quoteImageMicroUsd({
+      modelId: "nano-banana-3",
+      imageSize: "1K",
+      editableSvg: true,
+    });
+    expect(nb3Editable).toEqual({
+      microUsd: 120_960,
+      supplierMicroUsd: 100_800,
+      profileId: "image-nano3",
+      breakdown: { baseMicroUsd: 33_600, multiplier: 3, quantity: 1 },
+    });
+
+    const nb2Ignored = quoteImageMicroUsd({
+      modelId: "nano-banana-2",
+      imageSize: "1K",
+      editableSvg: true,
+    });
+    expect(nb2Ignored.supplierMicroUsd).toBe(15_000);
   });
 });

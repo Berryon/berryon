@@ -764,3 +764,71 @@ describe("Kling Image 4.0 Long Image APIMart body", () => {
     ).toThrow(/length/);
   });
 });
+
+describe("Nano Banana 3 editableSvg adapter support", () => {
+  it("sets task: svg and omits background on buildApimartImageGenerationBody", () => {
+    expect(
+      buildApimartImageGenerationBody({
+        model: "nano-banana-3",
+        prompt: "Botanical serum poster",
+        aspectRatio: "3:4",
+        imageSize: "1K",
+        numberOfImages: 1,
+        background: "auto",
+        editableSvg: true,
+      }),
+    ).toEqual({
+      model: "gemini-nano-banana-3",
+      prompt: "Botanical serum poster",
+      task: "svg",
+      size: "3:4",
+      resolution: "1K",
+      n: 1,
+    });
+  });
+
+  it("downloads raw SVG XML without rasterizing when APIMart returns [svgUrl, pngPreviewUrl]", async () => {
+    const rawSvg =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text x="50" y="50">Hi</text></svg>';
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: [{ task_id: "nb3-svg-1" }] })))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            data: {
+              status: "completed",
+              result: {
+                images: [
+                  {
+                    url: [
+                      "https://cdn.apimart.ai/output/asset.svg",
+                      "https://cdn.apimart.ai/output/preview.png",
+                    ],
+                  },
+                ],
+              },
+            },
+          }),
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(rawSvg, { headers: { "content-type": "image/svg+xml" } }),
+      );
+
+    const adapter = new ApimartImageGenerationAdapter({ apiKey: "test", fetch: fetchMock });
+    const result = await adapter.generateSvgArtwork({
+      model: "nano-banana-3",
+      prompt: "Vector emblem",
+      aspectRatio: "1:1",
+      imageSize: "1K",
+    });
+
+    expect(result.providerRequestId).toBe("nb3-svg-1");
+    expect(result.svgText).toBe(rawSvg);
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "https://cdn.apimart.ai/output/asset.svg",
+      expect.anything(),
+    );
+  });
+});
