@@ -8252,15 +8252,201 @@
     "height": 675
   },
   "/home-demo/introducing-en.mp4": {
-    "url": "https://img.berryon.ai/marketing/seo/6ac9a8f123c74084/home-demo/introducing-en.mp4",
-    "sha256": "6ac9a8f123c74084a1b261f39822b8d38c74728003f3c819a76836dc49899f37",
-    "bytes": 12482139,
+    "url": "https://img.berryon.ai/marketing/seo/06a2a82861f468a0/home-demo/introducing-en.mp4",
+    "sha256": "06a2a82861f468a0e369a04313091023fb1fa2e09f76415484775df3c560bf8c",
+    "bytes": 12601894,
     "contentType": "video/mp4"
   },
   "/home-demo/introducing-zh-CN.mp4": {
-    "url": "https://img.berryon.ai/marketing/seo/0d0a826f79116f07/home-demo/introducing-zh-CN.mp4",
-    "sha256": "0d0a826f79116f0725c8a03b3e1e028fe962c4f30ef83c6116621c74c7035b9b",
-    "bytes": 12373818,
+    "url": "https://img.berryon.ai/marketing/seo/d1ef4317ec538268/home-demo/introducing-zh-CN.mp4",
+    "sha256": "d1ef4317ec53826834aee0fe54acfb9d849d331ce165a99573e99e8b91425482",
+    "bytes": 12365247,
     "contentType": "video/mp4"
+  },
+  "/home-demo/film/film-billboard.mp4": {
+    "url": "https://img.berryon.ai/marketing/seo/e9fea40e3b429c7a/home-demo/film/film-billboard.mp4",
+    "sha256": "e9fea40e3b429c7a82ef4cf2d5ddf67055c8c5ee0e04470eb83d720a8bda592f",
+    "bytes": 10147288,
+    "contentType": "video/mp4"
+  },
+  "/home-demo/film/film-hero.mp4": {
+    "url": "https://img.berryon.ai/marketing/seo/f7e1621a1f5708ae/home-demo/film/film-hero.mp4",
+    "sha256": "f7e1621a1f5708ae481a877882ef0f7857c6e4aa72596f087fb10ae3279ba3be",
+    "bytes": 11967986,
+    "contentType": "video/mp4"
+  },
+  "/home-demo/film/film-phone.mp4": {
+    "url": "https://img.berryon.ai/marketing/seo/cd1ef1a27c87aeae/home-demo/film/film-phone.mp4",
+    "sha256": "cd1ef1a27c87aeae28308449af328c17e72e26e9930e17ac4b9bd5180be0aea7",
+    "bytes": 8933489,
+    "contentType": "video/mp4"
+  },
+  "/home-demo/film/film-rooftop.mp4": {
+    "url": "https://img.berryon.ai/marketing/seo/e78a2e2a40d52bad/home-demo/film/film-rooftop.mp4",
+    "sha256": "e78a2e2a40d52bad4cf3d767c56b7ee46f5a4db8f174156344badda74425cb75",
+    "bytes": 4149945,
+    "contentType": "video/mp4"
+  },
+  "/home-demo/film/film-subway-zh.mp4": {
+    "url": "https://img.berryon.ai/marketing/seo/967cceb9f568f3d8/home-demo/film/film-subway-zh.mp4",
+    "sha256": "967cceb9f568f3d8e571b4a40bfae9ecee55c6b5eff177bc0ddf1b595655720a",
+    "bytes": 6597831,
+    "contentType": "video/mp4"
+  },
+  "/home-demo/film/film-subway.mp4": {
+    "url": "https://img.berryon.ai/marketing/seo/210b5f9f91a35a9a/home-demo/film/film-subway.mp4",
+    "sha256": "210b5f9f91a35a9a7a41683c8b0db5bae57c471ffb36a6dc32ab4d4ed482cafc",
+    "bytes": 7837610,
+    "contentType": "video/mp4"
+  },
+  "/home-demo/pulp/film.mp4": {
+    "url": "https://img.berryon.ai/marketing/seo/7721a295d2b54820/home-demo/pulp/film.mp4",
+    "sha256": "7721a295d2b54820e08f096d263243409e59bc7f3fac86fbdf89d69cb60975ff",
+    "bytes": 1706369,
+    "contentType": "video/mp4"
+  },
+  "/home-demo/pulp/kv-gpt-image.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/caed41684f2cb797/home-demo/pulp/kv-gpt-image.webp",
+    "sha256": "caed41684f2cb797c3ee9eb9d44580dc4a89f624b6a848546a92c2cce73fdf1a",
+    "bytes": 180048,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 1200
+  },
+  "/home-demo/pulp/kv-nano-banana.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/93368b27548a52a4/home-demo/pulp/kv-nano-banana.webp",
+    "sha256": "93368b27548a52a42c559c70bb7646f243d7118529a8811da95bf3b61962eda9",
+    "bytes": 113976,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 1206
+  },
+  "/home-demo/pulp/kv-seedream.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/b6f30949565fe4b8/home-demo/pulp/kv-seedream.webp",
+    "sha256": "b6f30949565fe4b8c610c09c333c7c9ab4b9ad3a43da40453d700e64e13fc495",
+    "bytes": 79408,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 1200
+  },
+  "/home-demo/pulp/layer-0.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/f0814cb7b0ccd8b1/home-demo/pulp/layer-0.webp",
+    "sha256": "f0814cb7b0ccd8b1dff578f031b975ca499d6b3aab3fdcc7d381d51fd0332d73",
+    "bytes": 132416,
+    "contentType": "image/webp",
+    "width": 1920,
+    "height": 1080
+  },
+  "/home-demo/pulp/layer-1.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/0484eb132acfdf28/home-demo/pulp/layer-1.webp",
+    "sha256": "0484eb132acfdf285923f77969bbd5b99e1c4e170f4611038671d5e8799e0099",
+    "bytes": 29878,
+    "contentType": "image/webp",
+    "width": 524,
+    "height": 457
+  },
+  "/home-demo/pulp/layer-2.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/39583464848e5b76/home-demo/pulp/layer-2.webp",
+    "sha256": "39583464848e5b7617c0a3d3f3224ac112eec611df4e68c81f8ea9743e5e143d",
+    "bytes": 34320,
+    "contentType": "image/webp",
+    "width": 551,
+    "height": 500
+  },
+  "/home-demo/pulp/layer-3.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/2b92466f82f9804b/home-demo/pulp/layer-3.webp",
+    "sha256": "2b92466f82f9804be332fc25aeff789bc61894c592d7f08b3a6a683ee727c097",
+    "bytes": 57430,
+    "contentType": "image/webp",
+    "width": 1133,
+    "height": 474
+  },
+  "/home-demo/pulp/layer-4.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/2658770814ad1bbf/home-demo/pulp/layer-4.webp",
+    "sha256": "2658770814ad1bbf8c64d66837783693a43b4d6b6badb24e1a54df03fb9210f9",
+    "bytes": 126582,
+    "contentType": "image/webp",
+    "width": 825,
+    "height": 735
+  },
+  "/home-demo/pulp/layer-5.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/84ddce4f0382c185/home-demo/pulp/layer-5.webp",
+    "sha256": "84ddce4f0382c185f23c18d7625317076c431c7d2e8e2bd3cab32bf68b377583",
+    "bytes": 200946,
+    "contentType": "image/webp",
+    "width": 489,
+    "height": 1233
+  },
+  "/home-demo/pulp/layer-6.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/be7c07f1a101a1c1/home-demo/pulp/layer-6.webp",
+    "sha256": "be7c07f1a101a1c1682af707a4fffd61f1dbee10ef9d34a5a03715f540078b81",
+    "bytes": 112734,
+    "contentType": "image/webp",
+    "width": 426,
+    "height": 1037
+  },
+  "/home-demo/pulp/layer-7.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/70fc47667389e37e/home-demo/pulp/layer-7.webp",
+    "sha256": "70fc47667389e37e4ddd7bc8c2db8649e273a4d191d8a4e6cec13267e06d6eeb",
+    "bytes": 121220,
+    "contentType": "image/webp",
+    "width": 820,
+    "height": 676
+  },
+  "/home-demo/pulp/life-court.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/db58f5015d7b540c/home-demo/pulp/life-court.webp",
+    "sha256": "db58f5015d7b540cbab09498212e38aaccdafa9a5d7657139ead5c495ec5dbef",
+    "bytes": 115802,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 1200
+  },
+  "/home-demo/pulp/life-rooftop.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/74c7d16ea0042787/home-demo/pulp/life-rooftop.webp",
+    "sha256": "74c7d16ea00427874080ac95c6da989eaf6dc3c4332da985644ffcb698211001",
+    "bytes": 94262,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 1200
+  },
+  "/home-demo/pulp/packshot.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/d1c3e6007f4a6c6d/home-demo/pulp/packshot.webp",
+    "sha256": "d1c3e6007f4a6c6de2a221470cab2b8479770f7862a27207386ab1d3cf1b08f5",
+    "bytes": 60486,
+    "contentType": "image/webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "/home-demo/pulp/poster-en.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/39c45040d560e5ae/home-demo/pulp/poster-en.webp",
+    "sha256": "39c45040d560e5aecdba51d1e00575ee0819baeb0db76d93dac6d5045864b59c",
+    "bytes": 208794,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 1200
+  },
+  "/home-demo/pulp/poster-zh.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/791dab5bb172061f/home-demo/pulp/poster-zh.webp",
+    "sha256": "791dab5bb172061f86db1625a9eaa794b5c37e226fa63f4ed1af6f65eca20288",
+    "bytes": 219544,
+    "contentType": "image/webp",
+    "width": 900,
+    "height": 1200
+  },
+  "/home-demo/pulp/scene.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/3556fd4233a20eab/home-demo/pulp/scene.webp",
+    "sha256": "3556fd4233a20eab4cab6185bb80b7e50c1450867a4206889878fd0d61228037",
+    "bytes": 286374,
+    "contentType": "image/webp",
+    "width": 1920,
+    "height": 1080
+  },
+  "/home-demo/pulp/story.webp": {
+    "url": "https://img.berryon.ai/marketing/seo/25fcfb63930d634a/home-demo/pulp/story.webp",
+    "sha256": "25fcfb63930d634a34d29e8dddae1c535f2ec22280f85cf648c2480e1e0adc2f",
+    "bytes": 201652,
+    "contentType": "image/webp",
+    "width": 675,
+    "height": 1200
   }
 }

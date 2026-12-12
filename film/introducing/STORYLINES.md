@@ -1,33 +1,25 @@
-# Introducing Berryon: storylines
+# Storylines: Introducing Berryon (third cut)
 
-The one thing: brief the Agent once and a whole launch kit lands on one canvas, and you can run
-it yourself. One viewer, one task: a brand designer launching the MONO Air headphones. The data
-that travels: one product photo, `MONO_Air.png`.
+The second cut was flat: a borrowed launch film as the hook, MONO assets nobody would share, one
+command line for self-hosting. This cut carries one invented brand, PULP Blood Orange sparkling
+water, from a product shot to the street. Every PULP image and clip was made with the models
+Berryon runs (GPT Image 2.6, SeedDream 5.5, Nano Banana 2, Seedance 2.5, the layerize model).
 
-**Built: A.** No stops were asked for, so the recommendation was taken.
+## Chosen: "One brief to the street"
 
-## A. The result first (recommended)
+Berryon is named first. Then the whole product, Agent and canvas together, does the launch: the
+can is dropped in, the model list scrolls past on Auto, one brief runs on three models, the
+viewer keeps the one they like, the kit floods the canvas on the first drop, the scene splits into
+layers, and the Agent makes the film, which the camera follows through its player to full frame.
+On the second drop the campaign is out in the world (billboard, subway, phone, a rooftop), then
+the same stack comes up on your own server, with fireworks, and the end card.
 
-The finished launch film reads as the payoff before the viewer knows where it came from.
-- **Device / form:** result first, then a pull-back into the product and a rewind through the real task, object to object.
-- **Sees and feels:** a polished headphone film plays full frame, then shrinks into a video card on a Berryon canvas full of the launch kit. Then it all rewinds to one photo being dropped in.
-- **First 2 s:** the MONO launch film full frame, "Made from one product photo" lands word by word.
-- **Beats:** result → pull back to the board → Berryon named → drop the photo → pick models → brief → three versions → keep one → the kit → layers → the film → back to the board → runs on your server → end card.
-- **Look:** brand yellow ground `#FDF69B`, the real dark app window, Inter 900 type in `#131316`.
-- **Sound:** a confident mid-tempo bed (~110 bpm) entering at the pull-back; clicks on real clicks, one whoosh per world change, a riser into the end card.
+Sound: one HeyGen catalog track, 128 bpm electronic, drops at 15 s and 30 s. The kit lands on the
+first drop, the street on the second. No effects: the music carries every cut.
 
-## B. Friday, 18:40
+## Not chosen
 
-- **Device / form:** a moment in someone's day; one continuous take.
-- **Sees and feels:** a message lands ("MONO Air launches Monday. Need the kit"), and the same evening the designer does it on one canvas.
-- **First 2 s:** a phone notification over a desk at dusk, then the clock.
-- **Look:** warm dusk desk world, then the app.
-- **Sound:** quiet room tone opening into a bed when the canvas appears.
-
-## C. One file all the way (bold)
-
-- **Device / form:** one object across apps, as an endless zoom.
-- **Sees and feels:** `MONO_Air.png` is dragged from Finder. Each result the Agent makes becomes the world the camera dives into next, ending on a phone playing the film.
-- **First 2 s:** a Finder window, the file icon lifted by the cursor.
-- **Look:** macOS chrome, then the app at extreme zooms.
-- **Sound:** a pulse that speeds up with each dive.
+- **"The Agent alone":** chat only, the canvas seen through the Agent's replies. Rejected: the
+  user asked for the Agent and the canvas as one product.
+- **"Billboard first":** open on the billboard, then rewind to the brief. Rejected: the user wants
+  the product name and logo, or the Agent, first.

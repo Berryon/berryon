@@ -5,3 +5,6 @@ assets/media/
 assets/fonts/
 renders/
 .hyperframes/
+assets/audio/
+.media/
+.thumbnails/
