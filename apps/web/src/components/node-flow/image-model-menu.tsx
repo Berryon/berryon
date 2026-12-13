@@ -76,7 +76,7 @@ export function NodeFlowImageModelMenu({
         </Button>
       </PopoverTrigger>
       <PopoverContent
-        side="top"
+        side="bottom"
         align="start"
         sideOffset={8}
         aria-label={label}

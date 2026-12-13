@@ -88,6 +88,7 @@ const RUN_INPUT_REASON: Record<string, NodeFlowGroupExecutionReason> = {
   // entry the resolver key would fall through to `unknownCost` and mislabel a content error.
   videoTooManyFrames: "unsupportedInputType",
   videoUnsupportedMediaRef: "unsupportedInputType",
+  videoInvalidClipDuration: "unsupportedInputType",
   invalidVideoParameters: "unknownCost",
 };
 

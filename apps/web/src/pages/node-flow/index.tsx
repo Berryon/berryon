@@ -471,7 +471,10 @@ function NodeFlowEditor({
       }}
     >
       <div className="node-flow-canvas" data-reference-picking={picking || undefined}>
-        <NodeFlowClipMetadata document={flow.document} edit={flow.edit} />
+        <NodeFlowClipMetadata
+          document={flow.document}
+          hydrateClipDuration={flow.hydrateClipDuration}
+        />
         <ReactFlow
           {...drop.dropZoneProps}
           onClick={() => setOpenResultsNodeId(null)}

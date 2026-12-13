@@ -89,7 +89,7 @@ const icons = {
   "audio-node": spec(WaveformIcon),
   timeline: spec(FilmStripIcon),
   upload: spec(UploadSimpleIcon),
-  "image-title": spec(TextTIcon),
+  "image-title": spec(ImageIcon),
   "image-placeholder": spec(ImageIcon),
   "connection-plus-left": spec(PlusIcon),
   "connection-plus-right": spec(PlusIcon),

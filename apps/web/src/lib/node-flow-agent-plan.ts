@@ -3,6 +3,7 @@ import {
   type FlowAgentNodeSummary,
   type FlowAgentOperation,
   MAX_NODE_FLOW_PROMPT_LENGTH,
+  mediaReferenceSchema,
   type NodeFlowDocument,
   type NodeFlowNode,
 } from "@repo/shared";
@@ -433,6 +434,54 @@ export function collectUpstreamNodeTexts(
   }
 
   return texts;
+}
+
+/**
+ * Traverses incoming edges backwards from `nodeId` (breadth-first, cycle-safe) and collects
+ * deduplicated valid image media references from upstream `image` nodes, capped at `maxItems`.
+ */
+export function collectUpstreamNodeImages(
+  document: Pick<NodeFlowDocument, "nodes" | "edges">,
+  nodeId: string,
+  maxItems = 4,
+): string[] {
+  if (maxItems <= 0) return [];
+  const nodesById = new Map(document.nodes.map((node) => [node.id, node]));
+  const incomingByTarget = new Map<string, NodeFlowEdge[]>();
+  for (const edge of document.edges) {
+    const list = incomingByTarget.get(edge.target);
+    if (list) list.push(edge);
+    else incomingByTarget.set(edge.target, [edge]);
+  }
+  for (const list of incomingByTarget.values()) {
+    list.sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity));
+  }
+
+  const visited = new Set<string>([nodeId]);
+  const queue: string[] = [nodeId];
+  const seenUrls = new Set<string>();
+  const images: string[] = [];
+
+  while (queue.length > 0 && images.length < maxItems) {
+    const currentId = queue.shift()!;
+    const incoming = incomingByTarget.get(currentId) ?? [];
+    for (const edge of incoming) {
+      if (visited.has(edge.source)) continue;
+      visited.add(edge.source);
+      queue.push(edge.source);
+
+      const sourceNode = nodesById.get(edge.source);
+      if (sourceNode?.type !== "image") continue;
+      const url = sourceNode.media?.url;
+      if (!url || seenUrls.has(url)) continue;
+      if (!mediaReferenceSchema.safeParse(url).success) continue;
+      seenUrls.add(url);
+      images.push(url);
+      if (images.length >= maxItems) break;
+    }
+  }
+
+  return images;
 }
 
 /**

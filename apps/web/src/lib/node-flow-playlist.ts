@@ -469,10 +469,12 @@ export function addNodeFlowPlaylistClips(
   playlistId: string,
   nodeIds: readonly string[],
 ): NodeFlowDocument {
-  const playlistNode = playlistNodeOf(document, playlistId);
-  if (!playlistNode) return document;
+  const index = document.nodes.findIndex((entry) => entry.id === playlistId);
+  const playlistNode = index === -1 ? null : document.nodes[index];
+  if (playlistNode?.type !== "playlist") return document;
+  const existingClips = playlistNode.playlist?.clips ?? [];
   const durations = sourceDurations(document);
-  const present = new Set(playlistNode.playlist.clips.map((clip) => clip.nodeId));
+  const present = new Set(existingClips.map((clip) => clip.nodeId));
   const seen = new Set<string>();
   const appended: NodeFlowPlaylistClip[] = [];
   for (const nodeId of nodeIds) {
@@ -488,7 +490,9 @@ export function addNodeFlowPlaylistClips(
     });
   }
   if (appended.length === 0) return document;
-  return replacePlaylistClips(document, playlistId, [...playlistNode.playlist.clips, ...appended]);
+  const nodes = [...document.nodes];
+  nodes[index] = { ...playlistNode, playlist: { clips: [...existingClips, ...appended] } };
+  return { ...document, nodes };
 }
 
 /**

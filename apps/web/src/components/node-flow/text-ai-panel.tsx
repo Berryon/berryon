@@ -23,6 +23,7 @@ import { env } from "@/env";
 import { isComposingKey } from "@/lib/ime-keyboard";
 import { getNodeFlowNodeSize, isNodeFlowNodeLocked } from "@/lib/node-flow";
 import {
+  collectUpstreamNodeImages,
   collectUpstreamNodeTexts,
   type FlowAgentApplicableOperation,
 } from "@/lib/node-flow-agent-plan";
@@ -126,6 +127,10 @@ export function NodeFlowTextAiPanel({
     () => collectUpstreamNodeTexts(ui.document, node.id),
     [ui.document, node.id],
   );
+  const upstreamImages = useMemo(
+    () => collectUpstreamNodeImages(ui.document, node.id),
+    [ui.document, node.id],
+  );
 
   const currentText = node.text ?? "";
   const liveTextRef = useRef(currentText);
@@ -149,6 +154,7 @@ export function NodeFlowTextAiPanel({
         mode: targetMode,
         ...(startingText.trim() ? { currentText: startingText } : {}),
         upstreamTexts,
+        upstreamImages,
         ...(targetMode === "storyboard" ? { shotCount } : {}),
       });
       if (liveTextRef.current === startingText) {
@@ -172,7 +178,7 @@ export function NodeFlowTextAiPanel({
     const quickInstruction = t(`textAi.quickPrompts.${key}`);
     setMode(nextMode);
     setInstruction(quickInstruction);
-    if (currentText.trim() || upstreamTexts.length > 0) {
+    if (currentText.trim() || upstreamTexts.length > 0 || upstreamImages.length > 0) {
       void runGenerate(nextMode, quickInstruction);
     }
   };

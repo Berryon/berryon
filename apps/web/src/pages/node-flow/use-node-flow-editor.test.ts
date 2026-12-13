@@ -39,6 +39,7 @@ import {
   isNodeFlowImageGenerationValid,
 } from "../../lib/node-flow-image-settings.ts";
 import { NODE_FLOW_LAYOUT_DEFAULT_GAP } from "../../lib/node-flow-layout-types.ts";
+import { addNodeFlowPlaylistClips } from "../../lib/node-flow-playlist.ts";
 import { prepareNodeFlowResultApplication } from "../../lib/node-flow-result-apply.ts";
 import {
   captureNodeFlowResultPreview,
@@ -199,6 +200,7 @@ function setup(count: number, initial?: NodeFlowDocument) {
     canConnectNodeFlow,
     createNodeFlowNode,
     editIdleNodeFlow,
+    addNodeFlowPlaylistClips,
     syncNodeFlowVideoEdges,
     moveNodeFlowNodes,
     resizeNodeFlowNodes,
@@ -786,4 +788,57 @@ test("layout keeps the old behavior for an all-unlocked selection", () => {
     before.nodes.map((node) => at(node.position)),
   );
   assert.equal(harness.render().canUndo, false);
+});
+
+test("port-created playlist and upstream video nodes populate playlist.clips", () => {
+  const initial = createNodeFlowDocument();
+  initial.nodes = [
+    createNodeFlowNode(
+      "video",
+      { x: 0, y: 0 },
+      {
+        id: "vid-1",
+        title: "Clip 1",
+        media: { id: "m1", url: "https://img.berryon.ai/clip1.mp4", duration: 6 },
+      },
+    ),
+    createNodeFlowNode(
+      "video",
+      { x: 0, y: 300 },
+      {
+        id: "vid-2",
+        title: "Clip 2",
+        media: { id: "m2", url: "https://img.berryon.ai/clip2.mp4", duration: 4 },
+      },
+    ),
+  ];
+  const harness = setup(0, initial);
+  const playlist = harness
+    .render()
+    .addNode("playlist", { x: 550, y: 0 }, ["vid-1", "vid-2"], undefined, "Playlist", "output");
+  assert.ok(playlist);
+  const savedPlaylist = harness.flow.document.nodes.find((node) => node.id === playlist.id);
+  assert.deepEqual(savedPlaylist?.playlist?.clips, [
+    { nodeId: "vid-1", trimStart: 0, trimEnd: 6 },
+    { nodeId: "vid-2", trimStart: 0, trimEnd: 4 },
+  ]);
+
+  // Creating a video node with ready media from the playlist's input port also appends to clips
+  const addedVideo = harness
+    .render()
+    .addNode(
+      "video",
+      { x: 0, y: 600 },
+      [playlist.id],
+      { id: "m3", url: "https://img.berryon.ai/clip3.mp4", duration: 8 },
+      "Clip 3",
+      "input",
+    );
+  assert.ok(addedVideo);
+  const updatedPlaylist = harness.flow.document.nodes.find((node) => node.id === playlist.id);
+  assert.deepEqual(updatedPlaylist?.playlist?.clips, [
+    { nodeId: "vid-1", trimStart: 0, trimEnd: 6 },
+    { nodeId: "vid-2", trimStart: 0, trimEnd: 4 },
+    { nodeId: addedVideo.id, trimStart: 0, trimEnd: 8 },
+  ]);
 });

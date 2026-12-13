@@ -130,26 +130,68 @@ export function resolveNodeFlowVideoSettings(
 export function effectiveNodeFlowVideoDraft(
   node: Pick<NodeFlowNode, "draft">,
   imageCount: number,
-  { hasClips = false, hasAssets = false, edgesChanged = false } = {},
+  {
+    hasClips = false,
+    hasAssets = false,
+    edgesChanged = false,
+    previousImages,
+    previousClips,
+  }: {
+    hasClips?: boolean;
+    hasAssets?: boolean;
+    edgesChanged?: boolean;
+    previousImages?: number;
+    previousClips?: number;
+  } = {},
 ): NodeFlowVideoDraft {
   const current = getNodeFlowVideoDraftSettings(node, imageCount);
   if (!edgesChanged && !hasAssets && !hasClips) return current;
   const modes = getNodeFlowVideoModes(current.model);
   let mode = current.mode;
-  if (hasClips && modes.includes("reference")) mode = "reference";
-  else if (imageCount === 0) mode = "text";
-  else if (mode !== "reference") {
+  if (hasClips && modes.includes("reference")) {
+    mode = "reference";
+  } else if (edgesChanged && !hasClips) {
+    if (imageCount === 0) {
+      mode = "text";
+    } else if (
+      (previousClips ?? 0) > 0 ||
+      (previousImages !== undefined && imageCount < previousImages)
+    ) {
+      if (imageCount === 1 && modes.includes("first-frame")) mode = "first-frame";
+      else if (imageCount === 2 && modes.includes("start-end")) mode = "start-end";
+      else if (imageCount > 1 && modes.includes("reference")) mode = "reference";
+    } else if (mode !== "reference") {
+      if (imageCount === 2 && modes.includes("start-end")) mode = "start-end";
+      else if (imageCount > 1 && modes.includes("reference")) mode = "reference";
+      else if (mode === "text" && modes.includes("first-frame")) mode = "first-frame";
+    }
+  } else if (imageCount === 0) {
+    mode = "text";
+  } else if (mode !== "reference") {
     if (imageCount === 2 && modes.includes("start-end")) mode = "start-end";
     else if (imageCount > 1 && modes.includes("reference")) mode = "reference";
     else if (mode === "text" && modes.includes("first-frame")) mode = "first-frame";
   }
-  return mode === current.mode
+  const aspectRatio = clampNodeFlowAspectRatio(current.model, mode, current.aspectRatio);
+  return mode === current.mode && aspectRatio === current.aspectRatio
     ? current
     : {
         ...current,
         mode,
-        aspectRatio: clampNodeFlowAspectRatio(current.model, mode, current.aspectRatio),
+        aspectRatio,
       };
+}
+
+function isSameVideoDraft(a: NodeFlowVideoDraft, b: NodeFlowVideoDraft | undefined): boolean {
+  return (
+    b !== undefined &&
+    a.model === b.model &&
+    a.mode === b.mode &&
+    a.duration === b.duration &&
+    a.aspectRatio === b.aspectRatio &&
+    a.resolution === b.resolution &&
+    a.audio === b.audio
+  );
 }
 
 export function syncNodeFlowVideoEdges(
@@ -159,14 +201,15 @@ export function syncNodeFlowVideoEdges(
   if (previous.edges === next.edges) return next;
   const counts = (doc: NodeFlowDocument) => {
     const types = new Map(doc.nodes.map((node) => [node.id, node.type]));
-    const result = new Map<string, { images: number; clips: number }>();
+    const result = new Map<string, { images: number; videos: number; audios: number }>();
     for (const edge of doc.edges) {
       if (types.get(edge.target) !== "video") continue;
       const type = types.get(edge.source);
       if (type !== "image" && type !== "video" && type !== "audio") continue;
-      const count = result.get(edge.target) ?? { images: 0, clips: 0 };
+      const count = result.get(edge.target) ?? { images: 0, videos: 0, audios: 0 };
       if (type === "image") count.images++;
-      else count.clips++;
+      else if (type === "video") count.videos++;
+      else count.audios++;
       result.set(edge.target, count);
     }
     return result;
@@ -177,12 +220,34 @@ export function syncNodeFlowVideoEdges(
     if (node.type !== "video") return node;
     const old = before.get(node.id);
     const count = after.get(node.id);
-    if (old?.images === count?.images && old?.clips === count?.clips) return node;
-    const video = effectiveNodeFlowVideoDraft(node, count?.images ?? 0, {
+    if (
+      old?.images === count?.images &&
+      old?.videos === count?.videos &&
+      old?.audios === count?.audios
+    )
+      return node;
+    let candidate = node;
+    if ((count?.videos ?? 0) > (old?.videos ?? 0) || (count?.audios ?? 0) > (old?.audios ?? 0)) {
+      const current = getNodeFlowVideoDraftSettings(node, count?.images ?? 0);
+      const modelConfig = getVideoModelConfig(current.model);
+      if (
+        ((count?.videos ?? 0) > 0 && (modelConfig.maxReferenceVideos ?? 0) === 0) ||
+        ((count?.audios ?? 0) > 0 && (modelConfig.maxReferenceAudios ?? 0) === 0)
+      ) {
+        const switched = clampNodeFlowVideoSettings("happywan", {
+          ...current,
+          mode: "reference",
+        });
+        candidate = { ...node, draft: { ...node.draft, video: switched } };
+      }
+    }
+    const video = effectiveNodeFlowVideoDraft(candidate, count?.images ?? 0, {
       edgesChanged: true,
-      hasClips: !!count?.clips,
+      hasClips: (count?.videos ?? 0) + (count?.audios ?? 0) > 0,
+      previousImages: old?.images ?? 0,
+      previousClips: (old?.videos ?? 0) + (old?.audios ?? 0),
     });
-    if (video.mode === node.draft.video?.mode) return node;
+    if (isSameVideoDraft(video, node.draft.video)) return node;
     return { ...node, draft: { ...node.draft, video } };
   });
   return nodes.some((node, i) => node !== next.nodes[i]) ? { ...next, nodes } : next;
@@ -210,6 +275,29 @@ export function validateNodeFlowVideoInputCount(
     throw new Error("videoReferenceLimit");
   if (videoCount > (model.maxReferenceVideos ?? 0)) throw new Error("videoUnsupportedMediaRef");
   if (audioCount > (model.maxReferenceAudios ?? 0)) throw new Error("videoUnsupportedMediaRef");
+}
+
+export function validateNodeFlowVideoClipDurations(
+  modelId: VideoModel,
+  videoDurations: readonly (number | undefined)[],
+  audioDurations: readonly (number | undefined)[],
+): { videoSeconds: number[]; audioSeconds: number[] } {
+  const magi = modelId === MAGI_2_MODEL_ID;
+  const min = magi ? MAGI_2_MIN_REFERENCE_CLIP_SECONDS : HAPPYWAN_MIN_REFERENCE_CLIP_SECONDS;
+  const max = magi ? MAGI_2_MAX_REFERENCE_TOTAL_SECONDS : HAPPYWAN_MAX_REFERENCE_TOTAL_SECONDS;
+  const check = (durations: readonly (number | undefined)[]) => {
+    let total = 0;
+    return durations.map((seconds) => {
+      if (!seconds || !Number.isFinite(seconds) || seconds < min || total + seconds > max)
+        throw new Error("videoInvalidClipDuration");
+      total += seconds;
+      return seconds;
+    });
+  };
+  return {
+    videoSeconds: check(videoDurations),
+    audioSeconds: check(audioDurations),
+  };
 }
 
 export function resolveNodeFlowVideoGeneration(
@@ -265,26 +353,18 @@ export function resolveNodeFlowVideoGeneration(
     );
   if (mode === "reference")
     Object.assign(input, { videoInputMode: mode, referenceImages: rawImageUrls });
-  const clipSeconds = (clips: typeof videoInputs) => {
-    const magi = model.id === MAGI_2_MODEL_ID;
-    const min = magi ? MAGI_2_MIN_REFERENCE_CLIP_SECONDS : HAPPYWAN_MIN_REFERENCE_CLIP_SECONDS;
-    const max = magi ? MAGI_2_MAX_REFERENCE_TOTAL_SECONDS : HAPPYWAN_MAX_REFERENCE_TOTAL_SECONDS;
-    let total = 0;
-    return clips.map(({ media }) => {
-      const seconds = media.duration;
-      if (!seconds || !Number.isFinite(seconds) || seconds < min || total + seconds > max)
-        throw new Error("videoInvalidClipDuration");
-      total += seconds;
-      return seconds;
-    });
-  };
+  const { videoSeconds, audioSeconds } = validateNodeFlowVideoClipDurations(
+    settings.model,
+    videoInputs.map((item) => item.media.duration),
+    audioInputs.map((item) => item.media.duration),
+  );
   if (videoInputs.length) {
     input.referenceVideos = videoInputs.map((item) => item.media.url);
-    input.referenceVideoSeconds = clipSeconds(videoInputs);
+    input.referenceVideoSeconds = videoSeconds;
   }
   if (audioInputs.length) {
     input.referenceAudios = audioInputs.map((item) => item.media.url);
-    input.referenceAudioSeconds = clipSeconds(audioInputs);
+    input.referenceAudioSeconds = audioSeconds;
   }
   return { input };
 }

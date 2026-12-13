@@ -2,7 +2,9 @@ import { zValidator } from "@hono/zod-validator";
 import { flowAgentPlanRequestSchema, flowTextGenerateRequestSchema } from "@repo/shared";
 import { type Context, Hono } from "hono";
 import { getByokOverridesForUser } from "../../lib/byok-store";
+import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { appLogger } from "../../lib/logger";
+import { assertMediaResourceAccess } from "../../lib/media-resource-access";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
@@ -18,6 +20,7 @@ import {
 export interface FlowAiRouteOptions {
   executor?: FlowAiExecutor;
   resolveCredentials?: (userId: string) => Promise<FlowLlmCredentials | undefined>;
+  verifyMedia?: (userId: string, urls: readonly string[]) => Promise<void>;
   verifyAccess?: (
     c: Parameters<typeof verifyProjectAccess>[0],
     projectId: string,
@@ -64,6 +67,7 @@ function handleFlowAiError(
 export function createFlowAiRoute(options: FlowAiRouteOptions = {}) {
   const executor = options.executor ?? createDefaultFlowAiExecutor();
   const verifyAccess = options.verifyAccess ?? verifyProjectAccess;
+  const verifyMedia = options.verifyMedia ?? assertMediaResourceAccess;
   const getSession = options.getSession ?? getSessionOrMock;
 
   return new Hono()
@@ -74,6 +78,17 @@ export function createFlowAiRoute(options: FlowAiRouteOptions = {}) {
       const body = c.req.valid("json");
       const { error } = await verifyAccess(c, body.projectId, session.user.id);
       if (error) return error;
+
+      if (body.upstreamImages.length > 0) {
+        try {
+          await verifyMedia(session.user.id, body.upstreamImages);
+        } catch (caught) {
+          if (caught instanceof GenerationTaskSubmissionError) {
+            return err(c, caught.status, caught.message, caught.code);
+          }
+          return errors.forbidden(c, "Media resource is not accessible");
+        }
+      }
 
       try {
         const credentials = options.resolveCredentials

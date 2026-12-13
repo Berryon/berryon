@@ -18,6 +18,7 @@ import {
   resolveNodeFlowVideoGeneration,
   resolveNodeFlowVideoSettings,
   syncNodeFlowVideoEdges,
+  validateNodeFlowVideoClipDurations,
   validateNodeFlowVideoInputCount,
 } from "./node-flow-video-settings.ts";
 
@@ -466,4 +467,148 @@ test("completed videos feed downstream reference requests with a duration", () =
   if (downstream.request.kind !== "video") throw new Error("expected video");
   assert.equal(downstream.request.input.videoInputMode, "reference");
   assert.deepEqual(downstream.request.input.referenceVideoSeconds, [6]);
+});
+
+test("syncNodeFlowVideoEdges steps modes up 0->1->2->3 and down 3->2->1->0", () => {
+  const doc = createNodeFlowDocument();
+  const target = node(clampNodeFlowVideoSettings("happywan", { mode: "text" }));
+  const imageNodes = inputs(3).map(({ nodeId, media }) => ({
+    ...node(),
+    type: "image" as const,
+    id: nodeId,
+    media,
+  }));
+  doc.nodes = [target, ...imageNodes];
+  const edges = inputs(3).map(({ nodeId }) => ({
+    id: `e-${nodeId}`,
+    source: nodeId,
+    target: target.id,
+  }));
+
+  const step1 = syncNodeFlowVideoEdges(doc, { ...doc, edges: edges.slice(0, 1) });
+  assert.equal(step1.nodes[0].draft.video?.mode, "first-frame");
+
+  const step2 = syncNodeFlowVideoEdges(step1, { ...step1, edges: edges.slice(0, 2) });
+  assert.equal(step2.nodes[0].draft.video?.mode, "start-end");
+
+  const step3 = syncNodeFlowVideoEdges(step2, { ...step2, edges });
+  assert.equal(step3.nodes[0].draft.video?.mode, "reference");
+
+  const down2 = syncNodeFlowVideoEdges(step3, { ...step3, edges: edges.slice(0, 2) });
+  assert.equal(down2.nodes[0].draft.video?.mode, "start-end");
+
+  const down1 = syncNodeFlowVideoEdges(down2, { ...down2, edges: edges.slice(0, 1) });
+  assert.equal(down1.nodes[0].draft.video?.mode, "first-frame");
+
+  const down0 = syncNodeFlowVideoEdges(down1, { ...down1, edges: [] });
+  assert.equal(down0.nodes[0].draft.video?.mode, "text");
+});
+
+test("connecting video or audio to a non-multimodal video node auto-switches to happywan reference and disconnects cleanly", () => {
+  for (const clipType of ["video", "audio"] as const) {
+    const doc = createNodeFlowDocument();
+    const target = node(); // Default Veo (no reference video/audio support)
+    const clipSource: NodeFlowNode = {
+      ...node(),
+      id: "clip-src",
+      type: clipType,
+      media: {
+        id: "clip-1",
+        url:
+          clipType === "video"
+            ? "https://img.berryon.ai/clip.mp4"
+            : "https://img.berryon.ai/clip.mp3",
+        duration: 5,
+      },
+    };
+    const imgSource: NodeFlowNode = {
+      ...node(),
+      id: "img-src",
+      type: "image",
+      media: { id: "img-1", url: "https://img.berryon.ai/frame.png" },
+    };
+    doc.nodes = [target, clipSource, imgSource];
+
+    const connected = syncNodeFlowVideoEdges(doc, {
+      ...doc,
+      edges: [{ id: "e-clip", source: clipSource.id, target: target.id }],
+    });
+    assert.equal(connected.nodes[0].draft.video?.model, "happywan");
+    assert.equal(connected.nodes[0].draft.video?.mode, "reference");
+    assert.equal(connected.nodes[0].draft.video?.resolution, "720p");
+    assert.equal(connected.nodes[0].draft.video?.audio, true);
+
+    // Adding an image while clip is attached stays in reference mode
+    const withImage = syncNodeFlowVideoEdges(connected, {
+      ...connected,
+      edges: [...connected.edges, { id: "e-img", source: imgSource.id, target: target.id }],
+    });
+    assert.equal(withImage.nodes[0].draft.video?.mode, "reference");
+
+    // Removing the clip while 1 image remains steps down to first-frame
+    const imageOnly = syncNodeFlowVideoEdges(withImage, {
+      ...withImage,
+      edges: [{ id: "e-img", source: imgSource.id, target: target.id }],
+    });
+    assert.equal(imageOnly.nodes[0].draft.video?.model, "happywan");
+    assert.equal(imageOnly.nodes[0].draft.video?.mode, "first-frame");
+
+    // Removing the remaining image steps down to text
+    const disconnected = syncNodeFlowVideoEdges(imageOnly, {
+      ...imageOnly,
+      edges: [],
+    });
+    assert.equal(disconnected.nodes[0].draft.video?.mode, "text");
+  }
+});
+
+test("mode transitions clamp incompatible magi-2 aspect ratios and validateNodeFlowVideoClipDurations enforces bounds", () => {
+  const doc = createNodeFlowDocument();
+  const magiImageMode = clampNodeFlowVideoSettings("magi-2", {
+    mode: "first-frame",
+    aspectRatio: "auto",
+  });
+  assert.equal(magiImageMode.aspectRatio, "auto");
+
+  const target = node(magiImageMode);
+  const imgNodes = inputs(3).map(({ nodeId, media }) => ({
+    ...node(),
+    type: "image" as const,
+    id: nodeId,
+    media,
+  }));
+  const edges = inputs(3).map(({ nodeId }) => ({
+    id: `e-${nodeId}`,
+    source: nodeId,
+    target: target.id,
+  }));
+  const withOne = { ...doc, nodes: [target, ...imgNodes], edges: edges.slice(0, 1) };
+
+  // Stepping down 1 -> 0 switches first-frame -> text and clamps "auto" -> "16:9"
+  const toText = syncNodeFlowVideoEdges(withOne, { ...withOne, edges: [] });
+  assert.equal(toText.nodes[0].draft.video?.mode, "text");
+  assert.equal(toText.nodes[0].draft.video?.aspectRatio, "16:9");
+
+  // Upgrading 1 -> 3 switches first-frame -> reference and clamps "auto" -> "16:9"
+  const toRef = syncNodeFlowVideoEdges(withOne, { ...withOne, edges });
+  assert.equal(toRef.nodes[0].draft.video?.mode, "reference");
+  assert.equal(toRef.nodes[0].draft.video?.aspectRatio, "16:9");
+
+  assert.deepEqual(validateNodeFlowVideoClipDurations("magi-2", [10, 20], [15, 15]), {
+    videoSeconds: [10, 20],
+    audioSeconds: [15, 15],
+  });
+  assert.throws(
+    () => validateNodeFlowVideoClipDurations("magi-2", [1.5], []),
+    /videoInvalidClipDuration/,
+  );
+  assert.throws(
+    () => validateNodeFlowVideoClipDurations("magi-2", [16, 15], []),
+    /videoInvalidClipDuration/,
+  );
+  assert.doesNotThrow(() => validateNodeFlowVideoClipDurations("happywan", [20, 25], [45]));
+  assert.throws(
+    () => validateNodeFlowVideoClipDurations("happywan", [20, 26], []),
+    /videoInvalidClipDuration/,
+  );
 });

@@ -1,0 +1,140 @@
+import assert from "node:assert/strict";
+import test, { after, afterEach } from "node:test";
+import {
+  createNodeFlowDocument,
+  type FlowTextGenerateRequest,
+  type NodeFlowDocument,
+  type NodeFlowNode,
+} from "@repo/shared";
+import { installDomTestGlobals } from "@/lib/dom-test-setup";
+import { createNodeFlowNode } from "@/lib/node-flow";
+
+const dom = installDomTestGlobals();
+const { cleanup, render, fireEvent, waitFor } = await import("@testing-library/react");
+const { I18nextProvider } = await import("react-i18next");
+const i18n = (await import("i18next")).createInstance();
+const { NodeFlowUIProvider } = await import("./context");
+const { NodeFlowTextAiPanel } = await import("./text-ai-panel");
+await i18n.init({ lng: "en", resources: {} });
+
+afterEach(cleanup);
+after(() => dom.restore());
+
+const PROJECT_ID = "00000000-0000-4000-8000-000000000001";
+
+function renderPanel(options: {
+  document: NodeFlowDocument;
+  textNode: NodeFlowNode;
+  requests: FlowTextGenerateRequest[];
+  updates: Array<{ nodeId: string; text?: string }>;
+}) {
+  return render(
+    <I18nextProvider i18n={i18n}>
+      <NodeFlowUIProvider
+        value={{
+          projectId: PROJECT_ID,
+          document: options.document,
+          disabled: false,
+          busy: false,
+          pollingError: null,
+          imageDisplayZoom: 1,
+          onImageLoad: () => false,
+          onUpdateNode: (nodeId, update) => {
+            options.updates.push({ nodeId, text: update.text });
+            return true;
+          },
+          onUpdateImageDraft: () => {},
+          onSelectImageModel: () => {},
+          getImageModelDraft: () => null,
+          onBranch: () => {},
+          onOpenCreateMenu: () => {},
+          onUploadMedia: () => {},
+          onResizeNode: () => {},
+          onLayoutNodes: () => false,
+          onChooseAsset: () => {},
+          onDuplicate: () => {},
+          onDelete: () => {},
+          onDeleteEdge: () => {},
+          referencePickTarget: null,
+          onPickReference: () => {},
+          onReorderReferences: () => {},
+          onUncommittedDraftChange: () => {},
+          onRun: () => {},
+          onCancel: () => {},
+          onSaveResult: () => {},
+          onSaveNodes: () => {},
+          openResultsNodeId: null,
+          onOpenResults: () => {},
+          onSelectResult: () => false,
+          onApplyResult: () => false,
+          onPreviewResult: () => false,
+          onRestoreResultPreview: () => false,
+        }}
+      >
+        <NodeFlowTextAiPanel
+          node={options.textNode}
+          selfHostMode={false}
+          generateText={async (input) => {
+            options.requests.push(input);
+            return { text: "Generated caption from image", mode: input.mode };
+          }}
+        />
+      </NodeFlowUIProvider>
+    </I18nextProvider>,
+  );
+}
+
+test("forwards connected upstreamImages to generateText and runs quick actions even when text is empty", async () => {
+  const doc = createNodeFlowDocument();
+  const imageNode = createNodeFlowNode(
+    "image",
+    { x: 0, y: 0 },
+    {
+      id: "img-1",
+      media: { id: "m1", url: "https://img.berryon.ai/hero.png" },
+    },
+  );
+  const textNode = createNodeFlowNode("text", { x: 350, y: 0 }, { id: "txt-1", text: "" });
+  doc.nodes = [imageNode, textNode];
+  doc.edges = [{ id: "e-img-txt", source: "img-1", target: "txt-1" }];
+
+  const requests: FlowTextGenerateRequest[] = [];
+  const updates: Array<{ nodeId: string; text?: string }> = [];
+  const { container } = renderPanel({ document: doc, textNode, requests, updates });
+
+  // Clicking the first quick action chip ("expand") triggers generation immediately despite empty text
+  const quickActionChip = container.querySelector<HTMLButtonElement>(".nf-text-ai-chip")!;
+  fireEvent.click(quickActionChip);
+
+  await waitFor(() => {
+    assert.equal(requests.length, 1);
+  });
+  assert.deepEqual(requests[0]?.upstreamImages, ["https://img.berryon.ai/hero.png"]);
+  assert.equal(requests[0]?.mode, "expand");
+  assert.deepEqual(updates, [{ nodeId: "txt-1", text: "Generated caption from image" }]);
+
+  // Manual form submission also forwards upstreamImages
+  const textarea = container.querySelector("textarea")!;
+  fireEvent.change(textarea, { target: { value: "Describe camera and lighting" } });
+  fireEvent.submit(container.querySelector("form")!);
+
+  await waitFor(() => {
+    assert.equal(requests.length, 2);
+  });
+  assert.equal(requests[1]?.instruction, "Describe camera and lighting");
+  assert.deepEqual(requests[1]?.upstreamImages, ["https://img.berryon.ai/hero.png"]);
+});
+
+test("sends empty upstreamImages when no image node is connected and skips quick action auto-run when empty", () => {
+  const doc = createNodeFlowDocument();
+  const textNode = createNodeFlowNode("text", { x: 0, y: 0 }, { id: "txt-solo", text: "" });
+  doc.nodes = [textNode];
+
+  const requests: FlowTextGenerateRequest[] = [];
+  const updates: Array<{ nodeId: string; text?: string }> = [];
+  const { container } = renderPanel({ document: doc, textNode, requests, updates });
+
+  const quickActionChip = container.querySelector<HTMLButtonElement>(".nf-text-ai-chip")!;
+  fireEvent.click(quickActionChip);
+  assert.equal(requests.length, 0);
+});

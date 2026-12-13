@@ -80,7 +80,7 @@ export function NodeFlowVideoControls({
         </PopoverTrigger>
         <PopoverContent
           ref={nodeFlowWheelGuard}
-          side="top"
+          side="bottom"
           sideOffset={8}
           className="nodrag nopan nowheel space-y-3 bg-popover"
           aria-label={t("video.parameters")}

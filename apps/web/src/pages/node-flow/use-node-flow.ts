@@ -133,6 +133,21 @@ export function useNodeFlow(
     setDocument(next);
   }, []);
 
+  const hydrateClipDuration = useCallback((nodeId: string, mediaUrl: string, duration: number) => {
+    if (!mounted.current || conflictRef.current) return;
+    if (!Number.isFinite(duration) || duration <= 0 || duration > 100_000) return;
+    const doc = current.current;
+    const source = doc.nodes.find((node) => node.id === nodeId);
+    if (!source?.media || source.media.duration || source.media.url !== mediaUrl) return;
+    const updated = { ...source, media: { ...source.media, duration } };
+    const next = {
+      ...doc,
+      nodes: doc.nodes.map((node) => (node.id === nodeId ? updated : node)),
+    };
+    current.current = next;
+    setDocument(next);
+  }, []);
+
   // Reads the freshly applied document even before React re-renders it; group execution and other
   // sequential flows must not act on a stale render snapshot between steps.
   const readDocument = useCallback(() => current.current, []);
@@ -777,6 +792,7 @@ export function useNodeFlow(
     },
     change,
     updateViewport,
+    hydrateClipDuration,
     edit,
     save,
     saving,

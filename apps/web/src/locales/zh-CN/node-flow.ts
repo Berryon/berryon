@@ -454,6 +454,7 @@ export const nodeFlow = {
     imagePlaceholder: "描述想要的画面，或参考图需要的变化…",
     videoPlaceholder: "描述运动、镜头与氛围…",
     replace: "更换图片",
+    replaceVideo: "更换视频",
     references: "已连接的参考图",
     waitingForInput: "连接的图片尚未就绪。",
     textToImage: "文生图 · 可连接图片作为参考",

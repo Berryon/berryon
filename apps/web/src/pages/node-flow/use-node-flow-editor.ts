@@ -54,6 +54,7 @@ import {
   isNodeFlowImageGenerationValid,
 } from "@/lib/node-flow-image-settings";
 import type { NodeFlowAutoLayoutMode } from "@/lib/node-flow-layout-types";
+import { addNodeFlowPlaylistClips } from "@/lib/node-flow-playlist";
 import { syncNodeFlowVideoEdges } from "@/lib/node-flow-video-settings";
 import {
   createNodeFlowPasteSequence,
@@ -339,6 +340,21 @@ export function useNodeFlowEditor(flow: FlowController) {
             ...next,
             edges: [...next.edges, { id: crypto.randomUUID(), ...connection }],
           };
+        }
+        if (node.type === "playlist" && direction === "output") {
+          const videoSourceIds = sources
+            .filter((source) => source.type === "video")
+            .map((source) => source.id);
+          if (videoSourceIds.length > 0) {
+            next = addNodeFlowPlaylistClips(next, node.id, videoSourceIds);
+          }
+        }
+        if (node.type === "video" && direction === "input") {
+          for (const target of sources) {
+            if (target.type === "playlist") {
+              next = addNodeFlowPlaylistClips(next, target.id, [node.id]);
+            }
+          }
         }
         if (selection === "new") pendingSelection.current = new Set([node.id]);
         return next;

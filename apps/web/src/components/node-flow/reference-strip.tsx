@@ -46,8 +46,10 @@ export function NodeFlowReferenceStrip({
   );
   const label = (reference: NodeFlowReference) =>
     reference.title || t("p2.referenceLabel", { number: reference.number });
-  const find = (id: string | number) => references.find((reference) => reference.edgeId === id);
-  const imageCount = references.filter((reference) => reference.type === "image").length;
+  const mediaReferences = references.filter((reference) => reference.type !== "text");
+  const find = (id: string | number) =>
+    mediaReferences.find((reference) => reference.edgeId === id);
+  const imageCount = mediaReferences.filter((reference) => reference.type === "image").length;
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     if (disabled || !over || active.id === over.id) return;
     const source = find(active.id);
@@ -77,7 +79,7 @@ export function NodeFlowReferenceStrip({
       }}
     >
       <div className="nf-reference-strip-main">
-        {references.length > 0 && (
+        {mediaReferences.length > 0 && (
           <div className="nf-reference-strip-window">
             <DndContext
               sensors={sensors}
@@ -104,11 +106,11 @@ export function NodeFlowReferenceStrip({
               }}
             >
               <SortableContext
-                items={references.map((reference) => reference.edgeId)}
+                items={mediaReferences.map((reference) => reference.edgeId)}
                 strategy={horizontalListSortingStrategy}
               >
                 <div className="nf-reference-strip-thumbnails">
-                  {references.map((reference) => (
+                  {mediaReferences.map((reference) => (
                     <ReferenceThumbnail
                       key={reference.edgeId}
                       reference={reference}
@@ -191,7 +193,22 @@ function ReferenceThumbnail({
         {reference.type === "image" && reference.media ? (
           <CdnImage src={reference.media.url} alt="" draggable={false} />
         ) : (
-          <FlowIcon name="composer-add-reference" />
+          <span
+            className="nf-reference-strip-placeholder"
+            data-reference-type={
+              reference.type === "video" || reference.type === "audio" ? reference.type : "image"
+            }
+          >
+            <FlowIcon
+              name={
+                reference.type === "video"
+                  ? "node-video"
+                  : reference.type === "audio"
+                    ? "node-audio"
+                    : "node-image"
+              }
+            />
+          </span>
         )}
       </Button>
       <Button
