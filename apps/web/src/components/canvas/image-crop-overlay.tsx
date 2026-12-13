@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { type TLImageShape, type TLShapeId, useEditor, useValue } from "tldraw";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
+import { buildImageTransformCss } from "@/lib/image-adjustments";
 import type { ImageMeta } from "@/lib/image-assets";
 import { applyImageCrop } from "@/lib/image-crop-handler";
 import {
@@ -12,8 +13,10 @@ import {
   type CropHandle,
   clampCropRect,
   DEFAULT_CROP_RECT,
+  getImageEditRegion,
   type NormalizedCropRect,
 } from "@/lib/image-crop-utils";
+import { shouldDeferImageToolKey } from "@/lib/interaction-keys";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { focusAnnotationShape, getEditingViewport } from "./annotation-edit-overlay-layout";
 import { PendingActionLabel } from "./pending-action-label";
@@ -107,6 +110,7 @@ export function ImageCropOverlay({ projectId, shapeId, onClose }: ImageCropOverl
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (shouldDeferImageToolKey(event)) return;
       if (event.key === "Escape" && !isProcessing) {
         onClose({ restoreView: true });
       }
@@ -156,7 +160,7 @@ export function ImageCropOverlay({ projectId, shapeId, onClose }: ImageCropOverl
 
   const handleConfirm = async () => {
     const shape = editor.getShape(shapeId);
-    if (!shape || shape.type !== "image") return;
+    if (shape?.type !== "image") return;
     const imageShape = shape as TLImageShape;
     const asset = imageShape.props.assetId ? editor.getAsset(imageShape.props.assetId) : null;
     const imageUrl = asset?.type === "image" ? asset.props.src : null;
@@ -171,7 +175,10 @@ export function ImageCropOverlay({ projectId, shapeId, onClose }: ImageCropOverl
         imageUrl,
         crop: clampCropRect(crop),
       });
-      if (!resultId) return;
+      if (!resultId) {
+        onClose();
+        return;
+      }
       focusAnnotationShape(editor, resultId, 180);
       toast.success(t("crop.success"));
       onClose({ restoreView: false });
@@ -189,7 +196,11 @@ export function ImageCropOverlay({ projectId, shapeId, onClose }: ImageCropOverl
   const imageUrl = asset?.type === "image" ? asset.props.src : null;
   const title = meta?.name || t("crop.title");
 
-  if (!screenBounds || !imageUrl) return null;
+  if (!screenBounds || !imageUrl || !imageShape) return null;
+
+  const { topLeft, bottomRight, flipX = false, flipY = false } = getImageEditRegion(imageShape);
+  const regionWidth = Math.max(1e-6, bottomRight.x - topLeft.x);
+  const regionHeight = Math.max(1e-6, bottomRight.y - topLeft.y);
 
   const frame = cropToStyle(crop, screenBounds);
   const imageMaskStyle = {
@@ -206,13 +217,23 @@ export function ImageCropOverlay({ projectId, shapeId, onClose }: ImageCropOverl
         className="absolute rounded-xl border border-border/70 shadow-[0_28px_60px_rgba(0,0,0,0.38)]"
         style={imageMaskStyle}
       />
-      <CdnImage
-        src={imageUrl}
-        alt=""
-        className="absolute rounded-xl object-fill"
-        style={imageMaskStyle}
-        draggable={false}
-      />
+      <div
+        className="absolute overflow-hidden rounded-xl"
+        style={{ ...imageMaskStyle, transform: buildImageTransformCss({ flipX, flipY }) }}
+      >
+        <CdnImage
+          src={imageUrl}
+          alt=""
+          className="absolute max-w-none object-fill"
+          style={{
+            left: `${(-100 * topLeft.x) / regionWidth}%`,
+            top: `${(-100 * topLeft.y) / regionHeight}%`,
+            width: `${100 / regionWidth}%`,
+            height: `${100 / regionHeight}%`,
+          }}
+          draggable={false}
+        />
+      </div>
       <div
         className="absolute bg-background/62"
         style={{

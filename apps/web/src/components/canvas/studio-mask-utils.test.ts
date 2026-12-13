@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { NANO_BANANA_3_INPAINT_MAX_PIXELS } from "@repo/shared";
+import type { TLImageShape } from "tldraw";
+import { getImageEditRegion } from "@/lib/image-crop-utils";
+import { normalizeImagePoint } from "./annotation-edit-utils";
 import {
   buildObjectExtractPrompt,
   buildObjectRecolorPrompt,
@@ -269,4 +272,76 @@ test("computeAnchoredPillPosition clamps inside editing viewport", () => {
   assert.ok(pos.left + 320 <= 800 - 12);
   assert.ok(pos.top >= 64);
   assert.ok(pos.top + 48 <= 600 - 12);
+});
+
+test("mask export finds the same source feature after menu flips and an asymmetric crop", () => {
+  const dims = { width: 400, height: 200 };
+  const output = getExportMaskCanvasDimensions(dims.width, dims.height);
+  const crop = { topLeft: { x: 0.05, y: 0.1 }, bottomRight: { x: 0.55, y: 0.6 } };
+  for (const [flipX, flipY] of [
+    [true, false],
+    [false, true],
+    [true, true],
+    [false, false],
+  ]) {
+    for (const cropped of [false, true]) {
+      const region = getImageEditRegion({
+        props: { crop: cropped ? crop : null },
+        meta: { flipX, flipY },
+      } as unknown as TLImageShape);
+      const bounds = { x: 55, y: 70, w: cropped ? 200 : 400, h: cropped ? 100 : 200 };
+      // Source pixel (45, 35) is at (25, 15) within the cropped viewport.
+      const x = cropped ? 25 : 45;
+      const y = cropped ? 15 : 35;
+      const click = normalizeImagePoint(
+        {
+          x: bounds.x + (flipX ? bounds.w - x : x),
+          y: bounds.y + (flipY ? bounds.h - y : y),
+        },
+        bounds,
+      );
+      const strokes = mapDisplayStrokesToAsset(
+        [
+          { mode: "paint", sizeNormalized: 0.06, points: [click] },
+          { mode: "erase", sizeNormalized: 0.03, points: [click] },
+        ],
+        region,
+        dims,
+      );
+      const draw: unknown[] = [];
+      const ctx = {
+        fillStyle: "",
+        save() {},
+        restore() {},
+        beginPath() {},
+        fill() {},
+        fillRect() {},
+        arc(x: number, y: number, r: number) {
+          draw.push([
+            this.fillStyle,
+            Math.round((x * dims.width) / output.width),
+            Math.round((y * dims.height) / output.height),
+            Number(((r * dims.height) / output.height).toFixed(4)),
+          ]);
+        },
+      };
+      renderMaskStrokesToContext(
+        ctx as unknown as CanvasRenderingContext2D,
+        strokes,
+        output.width,
+        output.height,
+        "export",
+      );
+      assert.deepEqual(draw, [
+        ["#ffffff", 45, 35, cropped ? 3 : 6],
+        ["#000000", 45, 35, cropped ? 1.5 : 3],
+      ]);
+      const rect = { x: 0.2, y: 0.1, w: 0.3, h: 0.4 };
+      const projected = mapAssetRectToDisplay(mapDisplayRectToAsset(rect, region), region);
+      assert.ok(projected);
+      for (const key of ["x", "y", "w", "h"] as const) {
+        assert.ok(Math.abs(projected[key] - rect[key]) < 1e-6);
+      }
+    }
+  }
 });

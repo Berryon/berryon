@@ -8,8 +8,8 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type TLImageShape, type TLShapeId, useEditor } from "tldraw";
-import { isComposingKey } from "@/lib/ime-keyboard";
-import { hasOpenRadixOverlay } from "@/lib/overlay-keyboard";
+import { getImageEditRegion } from "@/lib/image-crop-utils";
+import { shouldDeferImageToolKey } from "@/lib/interaction-keys";
 import { cn } from "@/lib/utils";
 import {
   type AnnotationScreenBounds,
@@ -86,17 +86,8 @@ export function ImageAnnotationEditOverlay({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || isComposingKey(event)) return;
+      if (shouldDeferImageToolKey(event)) return;
       const target = event.target as HTMLElement | null;
-      const activeElement = typeof document !== "undefined" ? document.activeElement : null;
-      if (
-        target?.closest("[data-radix-popper-content-wrapper]") ||
-        (activeElement instanceof Element &&
-          Boolean(activeElement.closest("[data-radix-popper-content-wrapper]"))) ||
-        hasOpenRadixOverlay()
-      ) {
-        return;
-      }
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
@@ -144,7 +135,7 @@ export function ImageAnnotationEditOverlay({
   if (!screenBounds || !sourceShape || !originalImageUrl) return null;
 
   const viewport = getEditingViewport(editor);
-  const crop = sourceShape.props.crop;
+  const crop = getImageEditRegion(sourceShape);
 
   return (
     <div

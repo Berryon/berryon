@@ -64,3 +64,20 @@ test("checkUiPrimitives flags missing SelectTrigger caret inset", (t) => {
   assert.match(errors[0] ?? "", /pl-3 pr-4/);
   assert.match(errors[1] ?? "", /shrink-0/);
 });
+
+test("workspace features inherit portal layering through shared primitives", (t) => {
+  const root = makeTempRepo(t);
+  seedValidUiPrimitives(root);
+  const raw = 'import * as Menu from "@radix-ui/react-dropdown-menu";';
+  writeFixture(root, "apps/web/src/components/ui/dropdown-menu.tsx", raw);
+  writeFixture(
+    root,
+    "apps/web/src/pages/settings.tsx",
+    'import { Dialog } from "@/components/ui/dialog";',
+  );
+  assert.deepEqual(checkUiPrimitives(root), []);
+  writeFixture(root, "apps/web/src/components/canvas/bad.tsx", raw);
+  const errors = checkUiPrimitives(root);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0] ?? "", /canvas\/bad\.tsx/);
+});

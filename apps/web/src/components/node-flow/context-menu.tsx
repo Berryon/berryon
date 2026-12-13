@@ -2,11 +2,14 @@ import * as Menu from "@radix-ui/react-dropdown-menu";
 import { NODE_FLOW_PIN_COLORS, type NodeFlowNodePin, type NodeFlowPinColor } from "@repo/shared";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { nextNodeFlowContextMenuIndex } from "@/lib/node-flow-context-menu";
 import {
   isNodeFlowContextMenuRowAvailable,
   type NodeFlowContextMenuAvailabilityState,
 } from "@/lib/node-flow-context-menu-availability";
+import { isNodeFlowShortcutTarget, nodeFlowMenuShortcut } from "@/lib/node-flow-keys";
+import { useFlowMenuPosition } from "./create-menu-position";
 import "./workbench.css";
 import "./context-menu.css";
 import "./pin-badge.css";
@@ -38,6 +41,7 @@ export interface NodeFlowContextMenuProps {
   point: { x: number; y: number };
   nodeId?: string;
   nodeType?: "image" | "video" | "audio" | "text";
+  canDelete?: boolean;
   canPaste: boolean;
   canUndo: boolean;
   canRedo: boolean;
@@ -59,6 +63,7 @@ export function NodeFlowContextMenu({
   point,
   nodeId,
   nodeType,
+  canDelete = true,
   canPaste,
   canUndo,
   canRedo,
@@ -78,23 +83,13 @@ export function NodeFlowContextMenu({
   });
   const canvasFocus = useRef<Element | null>(null);
   const restoreOpeningFocus = useRef(false);
-  const [viewport, setViewport] = useState({ width: 0, height: 0 });
-  useLayoutEffect(() => {
-    const updateViewport = () =>
-      setViewport({ width: window.innerWidth, height: window.innerHeight });
-    updateViewport();
-    window.addEventListener("resize", updateViewport);
-    return () => window.removeEventListener("resize", updateViewport);
-  }, []);
+  const [content, setContent] = useState<HTMLDivElement | null>(null);
+  const position = useFlowMenuPosition(point, open ? content : null);
   useLayoutEffect(() => {
     restoreOpeningFocus.current = open;
     if (open) canvasFocus.current = document.activeElement;
   }, [open]);
   const scope = nodeId ? "node" : "pane";
-  const flipX = point.x + 240 > viewport.width;
-  // The node menu gained the pin group and group/ungroup rows; keep it on screen by estimating
-  // its full height (two 44px rows added to the previous 660/500 estimates).
-  const flipY = point.y + (nodeId ? (hasMedia ? 748 : 588) : 300) > viewport.height;
   const highlight = (action: NodeFlowContextAction) =>
     setHighlighted((current) =>
       current[scope] === action ? current : { ...current, [scope]: action },
@@ -136,22 +131,26 @@ export function NodeFlowContextMenu({
   const pinColorLabel = (color: NodeFlowPinColor) =>
     t(`pin.color${color[0].toUpperCase()}${color.slice(1)}`);
   useEffect(() => {
-    if (!open) return;
+    if (!open || !content) return;
     // Focus is restored to the canvas, so Radix's own menu keyboard handling never sees these
     // keys; the capture listener drives the same highlight state the pointer handlers use.
     const handler = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
+      if (
+        event.defaultPrevented ||
+        isComposingKey(event) ||
+        !isNodeFlowShortcutTarget(event.target, content)
+      )
+        return;
       const key = event.key;
-      if (key !== "ArrowDown" && key !== "ArrowUp" && key !== "Enter" && key !== "Escape") return;
+      const shortcut = nodeFlowMenuShortcut(event);
+      if (!shortcut && !["ArrowDown", "ArrowUp", "Enter", "Escape"].includes(key)) return;
       const items = Array.from(
-        document.querySelectorAll<HTMLElement>(
-          '.nf-menu-context [role="menuitem"][data-context-action]',
-        ),
+        content.querySelectorAll<HTMLElement>('[role="menuitem"][data-context-action]'),
       );
       const actions = items.map(
         (item) => item.dataset.contextAction as NodeFlowContextAction | undefined,
       );
-      const currentIndex = actions.indexOf(highlighted[scope]);
+      const currentIndex = actions.indexOf(shortcut ?? highlighted[scope]);
       const index = currentIndex === -1 ? null : currentIndex;
       if (key === "Escape") {
         event.preventDefault();
@@ -159,14 +158,15 @@ export function NodeFlowContextMenu({
         onClose();
         return;
       }
-      if (key === "Enter") {
+      if (shortcut || key === "Enter") {
         if (index === null) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.repeat) return;
         const item = items[index];
         if (!item || item.getAttribute("aria-disabled") === "true") return;
         const action = actions[index];
         if (!action) return;
-        event.preventDefault();
-        event.stopPropagation();
         onAction(action);
         onClose();
         return;
@@ -184,11 +184,12 @@ export function NodeFlowContextMenu({
       if (!action) return;
       event.preventDefault();
       event.stopPropagation();
+      items[next]?.scrollIntoView({ block: "nearest" });
       setHighlighted((current) => ({ ...current, [scope]: action }));
     };
     window.addEventListener("keydown", handler, true);
     return () => window.removeEventListener("keydown", handler, true);
-  }, [highlighted, onAction, onClose, open, scope]);
+  }, [content, highlighted, onAction, onClose, open, scope]);
   const availabilityState: NodeFlowContextMenuAvailabilityState = {
     nodeId,
     nodeType,
@@ -212,7 +213,9 @@ export function NodeFlowContextMenu({
       aria-disabled={!available}
       data-context-action={action}
       data-context-highlighted={highlighted[scope] === action || undefined}
-      data-unavailable={(!available && ["paste", "undo", "redo"].includes(action)) || undefined}
+      data-unavailable={
+        (!available && ["delete", "paste", "undo", "redo"].includes(action)) || undefined
+      }
       onPointerMove={(event) => {
         // Reference context menus retain canvas focus and remember the hovered command.
         event.preventDefault();
@@ -239,17 +242,21 @@ export function NodeFlowContextMenu({
       }}
     >
       <Menu.Trigger
+        key={position ? `${position.x}:${position.y}` : undefined}
         className="nf-menu-point"
         tabIndex={-1}
-        style={{ left: point.x, top: point.y }}
+        style={{ left: position?.x ?? point.x, top: position?.y ?? point.y }}
         aria-label={t("selectionActions")}
       />
       <Menu.Content
         className="nf-menu nf-menu-context nodrag nowheel"
-        data-flip-x={flipX || undefined}
-        data-flip-y={flipY || undefined}
-        align={flipX ? "end" : "start"}
-        side={flipY ? "top" : "bottom"}
+        ref={setContent}
+        style={{
+          visibility: position ? "visible" : "hidden",
+          transformOrigin: position?.transformOrigin,
+        }}
+        align="start"
+        side="bottom"
         avoidCollisions={false}
         sideOffset={0}
         onFocusCapture={(event) => {
@@ -302,7 +309,7 @@ export function NodeFlowContextMenu({
               </div>
               {pinRow("pin-clear", t("pin.clear"))}
               <Menu.Separator className="nf-menu-separator" />
-              {row("delete", "⌫,del")}
+              {row("delete", "⌫,del", canDelete)}
               {(nodeType === "image" || canCopyMedia) && (
                 <>
                   <Menu.Separator className="nf-menu-separator" />

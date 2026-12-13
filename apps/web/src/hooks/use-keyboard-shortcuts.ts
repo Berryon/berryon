@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { type Editor, GeoShapeGeoStyle } from "tldraw";
+import { toggleCanvasCommentTool } from "@/components/canvas/canvas-comment-tool";
 import { createDraftMediaCard } from "@/components/canvas/canvas-media-card";
 import { i18n } from "@/i18n";
 import {
@@ -353,19 +354,16 @@ export function handleCanvasKeyDown(editor: Editor, e: KeyboardEvent) {
       setCanvasTool(editor, "draw");
       return;
     case "a":
-      e.preventDefault();
-      useCanvasRailStore.getState().setCommentToolActive(false);
-      createDraftMediaCard(editor, "image");
-      return;
     case "s":
       e.preventDefault();
-      useCanvasRailStore.getState().setCommentToolActive(false);
-      createDraftMediaCard(editor, "video");
+      if (!e.repeat) {
+        useCanvasRailStore.getState().setCommentToolActive(false);
+        createDraftMediaCard(editor, keyLower === "a" ? "image" : "video");
+      }
       return;
     case "c": {
       e.preventDefault();
-      const rail = useCanvasRailStore.getState();
-      rail.setCommentToolActive(!rail.commentToolActive);
+      if (!e.repeat) toggleCanvasCommentTool(editor);
       return;
     }
     default:

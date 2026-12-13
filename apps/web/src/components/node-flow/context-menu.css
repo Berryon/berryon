@@ -1,23 +1,15 @@
 .node-flow-canvas .nf-menu-context {
-  --nf-context-shift-x: 0px;
-  --nf-context-shift-y: 0px;
   display: block;
   backdrop-filter: blur(24px);
   width: 240px;
-  max-height: calc(100vh - 20px);
-  max-width: calc(100vw - 20px);
+  max-height: calc(100vh - 24px);
+  max-width: calc(100vw - 24px);
   padding: 4px;
   overflow-y: auto;
   border: 1px solid rgb(255 255 255 / 0.1);
   border-radius: 16px;
   background: oklab(0.239291 0.0000108778 0.00000478327 / 0.85);
   transform-origin: top left;
-}
-.node-flow-canvas .nf-menu-context[data-flip-x] {
-  --nf-context-shift-x: 100%;
-}
-.node-flow-canvas .nf-menu-context[data-flip-y] {
-  --nf-context-shift-y: 100%;
 }
 .node-flow-canvas .nf-menu-context[data-state="open"] {
   animation: nf-menu-context-enter 150ms linear;
@@ -27,8 +19,7 @@
     animation-timing-function: ease;
     filter: blur(0px);
     opacity: 0;
-    transform: translate3d(var(--nf-context-shift-x), var(--nf-context-shift-y), 0) scale3d(0, 0, 0)
-      rotate(0deg);
+    transform: scale(0);
   }
   to {
     animation-timing-function: ease;
@@ -75,6 +66,7 @@ body:has(.node-flow-canvas .nf-menu-context[data-state="open"]):not(
 .node-flow-canvas .nf-menu-context-content {
   max-height: 500px;
   overflow-x: hidden;
+  overflow-y: auto;
 }
 .node-flow-canvas .nf-menu-context-group {
   display: flex;

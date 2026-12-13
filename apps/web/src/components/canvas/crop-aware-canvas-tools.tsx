@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { type TLShapeId, useEditor } from "tldraw";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { type TLShapeId, useEditor, useValue } from "tldraw";
 import { useSelectionState } from "@/hooks/use-selection-state";
+import { getImageEditTargetStatus, type ImageEditTarget } from "@/lib/image-edit-target";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useComposerPins } from "@/stores/use-composer-pins";
 import { focusAnnotationShape } from "./annotation-edit-overlay-layout";
@@ -20,29 +23,38 @@ import { ShapeInfoButton } from "./shape-info-button";
 import { SketchBoardPanel } from "./sketch-board-panel";
 import { useCanvasRemixSession } from "./use-canvas-remix-session";
 
+interface ImageEditMode extends ImageEditTarget {
+  tool: "crop" | "expand" | "studio";
+  initialTab?: StudioTab;
+  restoreBounds: { x: number; y: number; w: number; h: number };
+}
+
 interface CropAwareCanvasToolsProps {
   projectId?: string;
 }
 
 export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
   const editor = useEditor();
+  const { t } = useTranslation("canvas");
   const [sketchEditing, setSketchEditing] = useState(false);
   const { selection, screenPosition, isDragging } = useSelectionState();
   const selectionKey = getSelectionKey(selection);
   const remixSession = useCanvasRemixSession(selection, selectionKey);
-  const [cropMode, setCropMode] = useState<{
-    shapeId: TLShapeId;
-    restoreBounds: { x: number; y: number; w: number; h: number };
-  } | null>(null);
-  const [expandMode, setExpandMode] = useState<{
-    shapeId: TLShapeId;
-    restoreBounds: { x: number; y: number; w: number; h: number };
-  } | null>(null);
-  const [annotationEditMode, setAnnotationEditMode] = useState<{
-    shapeId: TLShapeId;
-    initialTab: StudioTab;
-    restoreBounds: { x: number; y: number; w: number; h: number };
-  } | null>(null);
+  const [editMode, setEditMode] = useState<ImageEditMode | null>(null);
+  const targetStatus = useValue(
+    "image edit target",
+    () => (editMode ? getImageEditTargetStatus(editor, editMode) : "inactive"),
+    [editor, editMode],
+  );
+  const targetActive = targetStatus === "active";
+  useLayoutEffect(() => {
+    if (!editMode || targetStatus === "active") return;
+    if (targetStatus === "rotated") toast.error(t("imageTools.rotationUnsupported"));
+    setEditMode(null);
+  }, [editMode, targetStatus, t]);
+  const cropMode = targetActive && editMode?.tool === "crop" ? editMode : null;
+  const expandMode = targetActive && editMode?.tool === "expand" ? editMode : null;
+  const annotationEditMode = targetActive && editMode?.tool === "studio" ? editMode : null;
   const [videoEditShapeId, setVideoEditShapeId] = useState<TLShapeId | null>(null);
   const [compressShapeId, setCompressShapeId] = useState<TLShapeId | null>(null);
   const [editTextShapeId, setEditTextShapeId] = useState<TLShapeId | null>(null);
@@ -71,41 +83,28 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
   }, []);
   const closeAdjust = useCallback(() => setAdjustShapeId(null), []);
 
-  const startImageCrop = useCallback(
-    (shapeId: TLShapeId) => {
+  const startImageEdit = useCallback(
+    (shapeId: TLShapeId, tool: ImageEditMode["tool"], initialTab?: StudioTab) => {
+      const target = { shapeId, pageId: editor.getCurrentPageId() };
+      const status = getImageEditTargetStatus(editor, target);
+      if (status === "rotated") toast.error(t("imageTools.rotationUnsupported"));
+      if (status !== "active") return;
       const bounds = editor.getShapePageBounds(shapeId);
       if (!bounds) return;
       const viewport = editor.getViewportPageBounds();
-      setCropMode({
-        shapeId,
+      setEditTextShapeId(null);
+      setAdjustShapeId(null);
+      setEditMode({
+        ...target,
+        tool,
+        initialTab,
         restoreBounds: { x: viewport.x, y: viewport.y, w: viewport.w, h: viewport.h },
       });
       editor.select(shapeId);
-      focusAnnotationShape(editor, shapeId, 220);
-    },
-    [editor],
-  );
-
-  const closeImageCrop = useCallback(
-    (options?: { restoreView?: boolean }) => {
-      if (options?.restoreView && cropMode) {
-        editor.zoomToBounds(cropMode.restoreBounds, { animation: { duration: 180 } });
+      if (tool !== "expand") {
+        focusAnnotationShape(editor, shapeId, 220);
+        return;
       }
-      setCropMode(null);
-    },
-    [cropMode, editor],
-  );
-
-  const startImageExpand = useCallback(
-    (shapeId: TLShapeId) => {
-      const bounds = editor.getShapePageBounds(shapeId);
-      if (!bounds) return;
-      const viewport = editor.getViewportPageBounds();
-      setExpandMode({
-        shapeId,
-        restoreBounds: { x: viewport.x, y: viewport.y, w: viewport.w, h: viewport.h },
-      });
-      editor.select(shapeId);
       const margin = Math.max(bounds.w, bounds.h) * 0.42;
       editor.zoomToBounds(
         {
@@ -117,66 +116,40 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
         { animation: { duration: 220 } },
       );
     },
-    [editor],
+    [editor, t],
   );
 
-  const closeImageExpand = useCallback(
-    (options?: { restoreView?: boolean }) => {
-      if (options?.restoreView && expandMode) {
-        editor.zoomToBounds(expandMode.restoreBounds, { animation: { duration: 180 } });
-      }
-      setExpandMode(null);
-    },
-    [editor, expandMode],
+  const startImageCrop = useCallback(
+    (shapeId: TLShapeId) => startImageEdit(shapeId, "crop"),
+    [startImageEdit],
   );
-
+  const startImageExpand = useCallback(
+    (shapeId: TLShapeId) => startImageEdit(shapeId, "expand"),
+    [startImageEdit],
+  );
   const startStudioEdit = useCallback(
-    (shapeId: TLShapeId, initialTab: StudioTab = "object") => {
-      const bounds = editor.getShapePageBounds(shapeId);
-      if (!bounds) return;
-      const viewport = editor.getViewportPageBounds();
-      setEditTextShapeId(null);
-      setAdjustShapeId(null);
-      setAnnotationEditMode({
-        shapeId,
-        initialTab,
-        restoreBounds: { x: viewport.x, y: viewport.y, w: viewport.w, h: viewport.h },
-      });
-      editor.select(shapeId);
-      focusAnnotationShape(editor, shapeId, 220);
-    },
-    [editor],
+    (shapeId: TLShapeId, initialTab: StudioTab = "object") =>
+      startImageEdit(shapeId, "studio", initialTab),
+    [startImageEdit],
   );
-
   const startAnnotationEdit = useCallback(
-    (shapeId: TLShapeId) => {
-      startStudioEdit(shapeId, "object");
-    },
+    (shapeId: TLShapeId) => startStudioEdit(shapeId, "object"),
     [startStudioEdit],
   );
 
-  const annotationEditModeRef = useRef(annotationEditMode);
-  annotationEditModeRef.current = annotationEditMode;
-
-  const closeAnnotationEdit = useCallback(
-    (closingShapeId: TLShapeId, options?: { restoreView?: boolean }) => {
-      const current = annotationEditModeRef.current;
-      if (current?.shapeId !== closingShapeId) return;
-      if (options?.restoreView) {
-        editor.zoomToBounds(current.restoreBounds, { animation: { duration: 180 } });
-      }
-      setAnnotationEditMode((prev) => (prev?.shapeId === closingShapeId ? null : prev));
-    },
-    [editor],
-  );
-
-  const activeAnnotationShapeId = annotationEditMode?.shapeId ?? null;
-  const closeActiveAnnotationEdit = useCallback(
+  const closeImageEdit = useCallback(
     (options?: { restoreView?: boolean }) => {
-      if (!activeAnnotationShapeId) return;
-      closeAnnotationEdit(activeAnnotationShapeId, options);
+      if (
+        options?.restoreView &&
+        editMode &&
+        getImageEditTargetStatus(editor, editMode) === "active"
+      ) {
+        editor.zoomToBounds(editMode.restoreBounds, { animation: { duration: 180 } });
+      }
+      // A delayed completion cannot dismiss a newer editing session.
+      setEditMode((current) => (current === editMode ? null : current));
     },
-    [activeAnnotationShapeId, closeAnnotationEdit],
+    [editor, editMode],
   );
 
   const startImageCompress = useCallback(
@@ -263,14 +236,14 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
         <ImageCropOverlay
           projectId={projectId}
           shapeId={cropMode.shapeId}
-          onClose={closeImageCrop}
+          onClose={closeImageEdit}
         />
       ) : null}
       {projectId && expandMode ? (
         <ImageExpandOverlay
           projectId={projectId}
           shapeId={expandMode.shapeId}
-          onClose={closeImageExpand}
+          onClose={closeImageEdit}
         />
       ) : null}
       {projectId && annotationEditMode ? (
@@ -279,7 +252,7 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
           projectId={projectId}
           shapeId={annotationEditMode.shapeId}
           initialTab={annotationEditMode.initialTab}
-          onClose={closeActiveAnnotationEdit}
+          onClose={closeImageEdit}
           onSendToAgent={startPinMode}
         />
       ) : null}

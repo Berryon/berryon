@@ -10,6 +10,8 @@ import {
 export const canvasLayerOverrides: TLUiOverrides = {
   tools(editor, tools) {
     tools.text = { ...tools.text, onSelect: () => activateCanvasTextTool(editor) };
+    // The body listener in tldraw runs before our window listener. A creates an image card.
+    if (tools.arrow) tools.arrow = { ...tools.arrow, kbd: undefined };
     return tools;
   },
   actions(editor, actions) {
@@ -29,10 +31,9 @@ export const canvasLayerOverrides: TLUiOverrides = {
       },
     };
     actions.ungroup = { ...actions.ungroup, onSelect: () => ungroupLayers(editor) };
-    // ⌘/ toggles the Agent panel. tldraw binds it to dark mode and prevents default first,
-    // which both flips the canvas theme and stops our shortcut handler from seeing the key.
-    if (actions["toggle-dark-mode"]) {
-      actions["toggle-dark-mode"] = { ...actions["toggle-dark-mode"], kbd: undefined };
+    // Berryon owns ⇧L (arrow) and ⌘/ (Agent panel). Keep the actions available to menus.
+    for (const id of ["toggle-lock", "toggle-dark-mode"]) {
+      if (actions[id]) actions[id] = { ...actions[id], kbd: undefined };
     }
     return actions;
   },

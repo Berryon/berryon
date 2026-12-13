@@ -31,6 +31,7 @@ export const imageTools = {
   flipHorizontal: "水平翻转",
   flipVertical: "垂直翻转",
   rotate90: "旋转 90°",
+  rotationUnsupported: "此工具暂不支持旋转后的图片。请将图片或所在分组转回 0° 后再试。",
   addToChat: "添加到对话",
   autoLayout: "自动排版",
   align: "对齐",

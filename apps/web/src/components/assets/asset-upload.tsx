@@ -125,16 +125,19 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
     progress: Readonly<{ completed: number; total: number }>;
   } | null>(null);
   const [uploadFailures, setUploadFailures] = useState(createEmptyUploadFailures);
+  const retryAccept = useRef<string | undefined>(undefined);
   useEffect(() => {
     guard.mount();
     return () => guard.unmount();
   }, [guard]);
 
   const uploadFiles = useCallback(
-    async (files: File[]) => {
+    async (files: File[], batchAccept?: string) => {
       const batch = guard.start(options?.scopeKey, files.length);
       if (!batch) return;
+      retryAccept.current = batchAccept;
       const uploadApi = options?.scopeKey === undefined ? api : quietApi;
+      let attemptedUpload = false;
       setUploadState({ batch, progress: { completed: 0, total: batch.total } });
       // Every round starts clean; only this round's catch failures are retryable afterwards.
       setUploadFailures(clearUploadFailures());
@@ -149,7 +152,11 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
             if (!image && !file.type.startsWith("video/") && !file.type.startsWith("audio/")) {
               throw new Error(i18n.t("canvas:errors.uploadUnsupportedType"));
             }
-            if (!fileMatchesAccept(file, options?.accept)) {
+            // A replacement target may narrow the surface allowlist for this batch only.
+            if (
+              !fileMatchesAccept(file, options?.accept) ||
+              (batchAccept && !fileMatchesAccept(file, batchAccept))
+            ) {
               toast.error(`${file.name}: ${i18n.t("canvas:errors.uploadUnsupportedType")}`);
               continue;
             }
@@ -174,6 +181,7 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
             // Missing hashes only skip duplicate reuse; the upload itself still proceeds.
             const contentHash = await hashAssetContent(file);
             if (!guard.isCurrent(batch)) return;
+            attemptedUpload = true;
             const presignRes = await uploadApi.api.assets.presign.$post({
               json: {
                 ...(options?.teamId ? { teamId: options.teamId } : {}),
@@ -285,8 +293,10 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
         }
 
         if (!guard.isCurrent(batch)) return;
-        qc.invalidateQueries({ queryKey: ["assets"] });
-        qc.invalidateQueries({ queryKey: ["asset-usage"] });
+        if (attemptedUpload) {
+          qc.invalidateQueries({ queryKey: ["assets"] });
+          qc.invalidateQueries({ queryKey: ["asset-usage"] });
+        }
         setUploadFailures(
           failures.reduce(
             (state, file) => addUploadFailure(state, file),
@@ -304,7 +314,7 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
   );
 
   const handleFiles = useCallback(
-    async (files: FileList) => uploadFiles(Array.from(files)),
+    async (files: FileList, batchAccept?: string) => uploadFiles(Array.from(files), batchAccept),
     [uploadFiles],
   );
 
@@ -318,7 +328,7 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
   const retryFailed = useCallback(() => {
     const files = selectRetryableUploadFailures(uploadFailures, isUploading);
     if (files.length === 0) return;
-    void uploadFiles(files);
+    void uploadFiles(files, retryAccept.current);
   }, [uploadFailures, isUploading, uploadFiles]);
   return {
     handleFiles,

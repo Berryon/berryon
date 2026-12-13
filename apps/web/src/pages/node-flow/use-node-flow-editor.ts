@@ -18,6 +18,7 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import {
   canConnectNodeFlow,
   createNodeFlowNode,
@@ -53,6 +54,7 @@ import {
   getNodeFlowImageDraftSettings,
   isNodeFlowImageGenerationValid,
 } from "@/lib/node-flow-image-settings";
+import { isNodeFlowShortcutTarget } from "@/lib/node-flow-keys";
 import type { NodeFlowAutoLayoutMode } from "@/lib/node-flow-layout-types";
 import { addNodeFlowPlaylistClips } from "@/lib/node-flow-playlist";
 import { syncNodeFlowVideoEdges } from "@/lib/node-flow-video-settings";
@@ -87,15 +89,6 @@ export type CreateMenu = {
   variant?: "rail" | "canvas" | "output" | "input";
   direction?: "input" | "output";
 };
-
-function isTextInput(target: EventTarget | null) {
-  return (
-    target instanceof HTMLElement &&
-    !!target.closest(
-      'input, textarea, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="dialog"], [role="menu"]',
-    )
-  );
-}
 
 export function useNodeFlowEditor(flow: FlowController) {
   const { t } = useTranslation("nodeFlow");
@@ -689,8 +682,11 @@ export function useNodeFlowEditor(flow: FlowController) {
   }, [flow.edit, flow.conflict, history]);
 
   useEffect(() => {
+    // The context menu restores canvas focus but still owns its commands until dismissed.
+    const blocked = (event: Event) =>
+      event.defaultPrevented || flow.conflict || !!menu || !isNodeFlowShortcutTarget(event.target);
     const keydown = (event: KeyboardEvent) => {
-      if (isTextInput(event.target) || flow.conflict) return;
+      if (blocked(event) || isComposingKey(event)) return;
       const modifier = event.metaKey || event.ctrlKey;
       const key = event.key.toLowerCase();
       if (modifier && key === "z") {
@@ -714,17 +710,14 @@ export function useNodeFlowEditor(flow: FlowController) {
         (selectedIds.length || selectedEdges.length)
       ) {
         event.preventDefault();
-        remove(selectedIds, selectedEdges);
+        if (!event.repeat) remove(selectedIds, selectedEdges);
       } else if (key === "escape") {
-        if (menu) setMenu(null);
-        else {
-          setNodes((previous) => previous.map((node) => ({ ...node, selected: false })));
-          setEdges((previous) => previous.map((edge) => ({ ...edge, selected: false })));
-        }
+        setNodes((previous) => previous.map((node) => ({ ...node, selected: false })));
+        setEdges((previous) => previous.map((edge) => ({ ...edge, selected: false })));
       }
     };
     const copyEvent = (event: ClipboardEvent) => {
-      if (isTextInput(event.target) || !selectedIds.length || flow.conflict) return;
+      if (blocked(event) || !selectedIds.length) return;
       const text = serializeNodeFlowClipboard(current.current, selectedIds);
       if (!text || !event.clipboardData) return;
       event.preventDefault();
@@ -733,7 +726,7 @@ export function useNodeFlowEditor(flow: FlowController) {
       event.clipboardData.setData("text/plain", text);
     };
     const pasteEvent = (event: ClipboardEvent) => {
-      if (isTextInput(event.target) || flow.conflict) return;
+      if (blocked(event)) return;
       const text = event.clipboardData?.getData("text/plain");
       if (!text || !parseNodeFlowClipboard(text)) return;
       event.preventDefault();
@@ -760,7 +753,6 @@ export function useNodeFlowEditor(flow: FlowController) {
     selectedEdges,
     setEdges,
     setNodes,
-    setMenu,
     undo,
   ]);
 

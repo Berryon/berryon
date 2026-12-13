@@ -32,7 +32,7 @@
 
 /* The pin group grows the node context menu; let it use the viewport instead of scrolling early. */
 .node-flow-canvas .nf-menu-context .nf-menu-context-content {
-  max-height: min(calc(100vh - 28px), 660px);
+  max-height: min(calc(100vh - 34px), 660px);
 }
 
 /* Pin rows in the node context menu: compact two-column color swatches + clear row. */

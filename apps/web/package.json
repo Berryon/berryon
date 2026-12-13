@@ -12,6 +12,7 @@
     "indexnow:submit": "node --import tsx scripts/indexnow-submit.ts",
     "test": "corepack pnpm@12.5.1 test:run",
     "test:run": "node scripts/run-tests.mjs",
+    "test:interactions": "node scripts/check-interactions.mjs",
     "build:bundle": "react-router build && node scripts/postbuild.mjs"
   },
   "dependencies": {
@@ -88,6 +89,7 @@
     "fast-check": "^4.11.0",
     "happy-dom": "^21.0.4",
     "oxc-parser": "0.148.0",
+    "playwright-core": "^1.65.1",
     "tailwindcss": "^4.3.3",
     "typescript": "7.0.2",
     "vite": "^8.2.2"

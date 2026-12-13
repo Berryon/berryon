@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { ImageAnnotation } from "./annotation-edit-types";
+import { mapDisplayAnnotationsToAsset } from "./annotation-edit-utils";
 import {
   buildAnnotationGuideCommands,
   renderAnnotationGuideFile,
@@ -47,6 +48,55 @@ test("builds guide commands in original image pixel coordinates", () => {
       lineWidth: 8,
     },
   ]);
+});
+
+test("the guide maps a flipped crop back to source pixels without changing the display draft", () => {
+  const draft: ImageAnnotation[] = [
+    ...annotations,
+    {
+      id: "sketch-1",
+      label: "Sketch 1",
+      kind: "stroke",
+      color: "#f59e0b",
+      colorName: "amber",
+      paths: [
+        [
+          { x: 0, y: 0 },
+          { x: 0.5, y: 0.25 },
+        ],
+        [
+          { x: 0.8, y: 0.2 },
+          { x: 1, y: 1 },
+        ],
+      ],
+    },
+  ];
+  const before = structuredClone(draft);
+  const mapped = mapDisplayAnnotationsToAsset(draft, {
+    topLeft: { x: 0.1, y: 0.2 },
+    bottomRight: { x: 0.6, y: 0.7 },
+    flipX: true,
+    flipY: true,
+  });
+  const [area, point, sketch] = buildAnnotationGuideCommands(mapped, 2000, 1000);
+  assert.ok(area.kind === "area" && point.kind === "point" && sketch.kind === "stroke");
+  assert.deepEqual([area.x, area.y, area.w, area.h], [800, 400, 300, 200]);
+  assert.deepEqual([point.x, point.y], [450, 450]);
+  assert.deepEqual(sketch.paths, [
+    [
+      { x: 1200, y: 700 },
+      { x: 700, y: 575 },
+    ],
+    [
+      { x: 400, y: 600 },
+      { x: 200, y: 200 },
+    ],
+  ]);
+  assert.deepEqual(
+    mapped.map((item) => item.id),
+    draft.map((item) => item.id),
+  );
+  assert.deepEqual(draft, before);
 });
 
 test("renders the untouched image before guide marks and returns a q90 WebP file", async () => {

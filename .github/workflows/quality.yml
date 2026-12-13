@@ -164,6 +164,15 @@ jobs:
           git cat-file -e "$CI_BASE_SHA" || git fetch --depth=1 origin "$CI_BASE_SHA"
           node scripts/ci.mjs run --slice web
 
+      - name: Preserve browser trace on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: interaction-trace
+          path: artifacts/interactions/trace.zip
+          if-no-files-found: ignore
+          retention-days: 5
+
   quality-gate:
     needs: [plan, static, database, web]
     if: always() && github.event.pull_request.state == 'open' && !github.event.pull_request.draft

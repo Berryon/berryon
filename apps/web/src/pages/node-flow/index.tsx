@@ -53,7 +53,12 @@ import {
   NODE_FLOW_MIN_ZOOM,
 } from "./node-flow-menu-create";
 import { selectNodeFlowNodes } from "./node-flow-selection";
-import { createNodeFlowUploadBatch } from "./node-flow-upload-batch";
+import {
+  createNodeFlowUploadBatch,
+  NODE_FLOW_UPLOAD_ACCEPT,
+  nodeFlowUploadAccept,
+  nodeFlowUploadType,
+} from "./node-flow-upload-batch";
 import { createRailAddMenuHover } from "./rail-add-menu-hover";
 import { useNodeFlow } from "./use-node-flow";
 import { useNodeFlowAgentPanel } from "./use-node-flow-agent-panel";
@@ -267,7 +272,7 @@ function NodeFlowEditor({
     openFilePicker,
     isUploading,
   } = useAssetUpload({
-    accept: "image/*,video/*,audio/*",
+    accept: NODE_FLOW_UPLOAD_ACCEPT,
     scopeKey: ownerId && !locked ? `${ownerId}:${projectId}` : null,
     onUploaded: (asset) => {
       const live = uploadLive.current;
@@ -282,7 +287,7 @@ function NodeFlowEditor({
         )
       )
         throw new Error(t("assets.uploadNotApplied"));
-      const type = asset.type === "video" || asset.type === "audio" ? asset.type : "image";
+      const type = nodeFlowUploadType(asset.type, existing);
       const media = {
         id: asset.id,
         url: asset.r2Url,
@@ -290,7 +295,7 @@ function NodeFlowEditor({
         height: asset.height ?? undefined,
         ...(asset.duration && asset.duration > 0 && { duration: asset.duration }),
       };
-      if (existing && existing.type !== type) {
+      if (!type) {
         throw new Error(t("canvas:errors.uploadUnsupportedType"));
       }
       if (existing) {
@@ -326,7 +331,7 @@ function NodeFlowEditor({
     });
     if (!batch) return;
     try {
-      await uploadFiles(files);
+      await uploadFiles(files, nodeFlowUploadAccept(batch.target));
     } finally {
       uploadBatch.finish(batch);
     }
@@ -336,7 +341,7 @@ function NodeFlowEditor({
     if (locked || isUploading || uploadBatch.current()) return;
     const target = flow.document.nodes.find((node) => node.id === nodeId);
     if (inputRef.current) {
-      inputRef.current.accept = target ? `${target.type}/*` : "image/*,video/*,audio/*";
+      inputRef.current.accept = nodeFlowUploadAccept(target);
       inputRef.current.multiple = !target;
     }
     uploadIntent.current = {

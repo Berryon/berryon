@@ -180,7 +180,11 @@ export function SkillPicker({
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     onKeyDown={(event) => {
-                      if (isComposingKey(event.nativeEvent) || filteredSkills.length === 0) return;
+                      if (isComposingKey(event.nativeEvent)) {
+                        event.stopPropagation();
+                        return;
+                      }
+                      if (filteredSkills.length === 0) return;
                       const currentIdx = Math.max(
                         0,
                         filteredSkills.findIndex((item) => item.id === shownSkill?.id),

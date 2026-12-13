@@ -8,10 +8,12 @@ import {
 } from "@repo/shared";
 import type { Editor, TLImageShape } from "tldraw";
 import { loadCdnImage } from "@/lib/cdn-image";
+import { type ImageEditRegion, mapDisplayPointToAsset } from "@/lib/image-crop-utils";
 import type { NormalizedPoint } from "./annotation-edit-types";
 
 export type StudioTab = "object" | "mask" | "annotate" | "text";
-export type StudioImageCrop = TLImageShape["props"]["crop"];
+export type StudioImageCrop = ImageEditRegion | null;
+export { mapDisplayPointToAsset, mapDisplayRectToAsset } from "@/lib/image-crop-utils";
 
 export interface NormalizedBox {
   x: number;
@@ -109,29 +111,6 @@ export function getExportMaskCanvasDimensions(
   );
 }
 
-/** Maps a normalized point in cropped display `[0..1]` space into full-asset `[0..1]` space. */
-export function mapDisplayPointToAsset(
-  pt: NormalizedPoint,
-  crop?: StudioImageCrop,
-): NormalizedPoint {
-  const px = clampUnit(pt.x);
-  const py = clampUnit(pt.y);
-  if (!crop) return { x: px, y: py };
-  const cropW = Math.max(1e-6, crop.bottomRight.x - crop.topLeft.x);
-  const cropH = Math.max(1e-6, crop.bottomRight.y - crop.topLeft.y);
-  return {
-    x: clampUnit(crop.topLeft.x + px * cropW),
-    y: clampUnit(crop.topLeft.y + py * cropH),
-  };
-}
-
-/** Maps a normalized rect in cropped display `[0..1]` space into full-asset `[0..1]` space. */
-export function mapDisplayRectToAsset(rect: NormalizedBox, crop?: StudioImageCrop): NormalizedBox {
-  const tl = mapDisplayPointToAsset({ x: rect.x, y: rect.y }, crop);
-  const br = mapDisplayPointToAsset({ x: rect.x + rect.w, y: rect.y + rect.h }, crop);
-  return clampBox(tl.x, tl.y, br.x, br.y);
-}
-
 /**
  * Projects a normalized full-asset `[0..1]` rect into cropped display `[0..1]` space.
  * Returns `null` if the rect lies completely outside the visible crop region.
@@ -149,7 +128,12 @@ export function mapAssetRectToDisplay(
   const x2 = (rect.x + rect.w - crop.topLeft.x) / cropW;
   const y2 = (rect.y + rect.h - crop.topLeft.y) / cropH;
   if (x2 <= 0 || y2 <= 0 || x1 >= 1 || y1 >= 1) return null;
-  const mapped = clampBox(x1, y1, x2, y2);
+  const mapped = clampBox(
+    crop.flipX ? 1 - x1 : x1,
+    crop.flipY ? 1 - y1 : y1,
+    crop.flipX ? 1 - x2 : x2,
+    crop.flipY ? 1 - y2 : y2,
+  );
   return mapped.w > 0 && mapped.h > 0 ? mapped : null;
 }
 

@@ -1,5 +1,16 @@
 import type { NodeFlowNode } from "@repo/shared";
 
+export const NODE_FLOW_UPLOAD_ACCEPT = "image/*,video/*,audio/*";
+
+export function nodeFlowUploadAccept(target?: Pick<NodeFlowNode, "type"> | null) {
+  return target ? `${target.type}/*` : NODE_FLOW_UPLOAD_ACCEPT;
+}
+
+export function nodeFlowUploadType(type: string, target?: NodeFlowNode) {
+  if (type !== "image" && type !== "video" && type !== "audio") return null;
+  return target && target.type !== type ? null : type;
+}
+
 interface UploadBatch {
   ownerId: string;
   projectId: string;

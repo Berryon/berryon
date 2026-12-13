@@ -5,6 +5,11 @@ import {
   quoteImageMicroUsd,
 } from "@repo/shared";
 import { clampImageParamsForModel } from "@/lib/generation-params";
+import {
+  type ImageEditRegion,
+  mapDisplayPointToAsset,
+  mapDisplayRectToAsset,
+} from "@/lib/image-crop-utils";
 import type {
   AnnotationKind,
   AnnotationPromptNode,
@@ -66,6 +71,27 @@ export function normalizeDragRect(
     w: Math.abs(first.x - second.x),
     h: Math.abs(first.y - second.y),
   };
+}
+
+/** The draft stays in display coordinates. Only the guide uses the full source image. */
+export function mapDisplayAnnotationsToAsset(
+  annotations: readonly ImageAnnotation[],
+  region: ImageEditRegion,
+): ImageAnnotation[] {
+  return annotations.map((annotation) => {
+    if (annotation.kind === "point") {
+      return { ...annotation, point: mapDisplayPointToAsset(annotation.point, region) };
+    }
+    if (annotation.kind === "area") {
+      return { ...annotation, rect: mapDisplayRectToAsset(annotation.rect, region) };
+    }
+    return {
+      ...annotation,
+      paths: annotation.paths.map((path) =>
+        path.map((point) => mapDisplayPointToAsset(point, region)),
+      ),
+    };
+  });
 }
 
 export function moveImageAnnotation(

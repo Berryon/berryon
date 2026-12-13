@@ -43,6 +43,7 @@ import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { type CommentMarkMode, useCanvasRailStore } from "@/stores/use-canvas-rail-store";
 import { CanvasAddPanel } from "./canvas-add-panel";
+import { toggleCanvasCommentTool } from "./canvas-comment-tool";
 import { createDraftMediaCard, openCanvasUploadPicker } from "./canvas-media-card";
 
 type MenuKey = "pointer" | "sketch" | "add" | null;
@@ -387,12 +388,7 @@ export function CanvasRailToolbar() {
   };
 
   const toggleComment = () => {
-    const next = !useCanvasRailStore.getState().commentToolActive;
-    if (next) {
-      editor.setCurrentTool("select");
-      editor.selectNone();
-    }
-    setCommentToolActive(next);
+    toggleCanvasCommentTool(editor);
     closeMenu();
   };
 

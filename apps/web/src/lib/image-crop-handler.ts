@@ -13,12 +13,15 @@ import { placeNextToShape } from "@/lib/canvas-placement";
 import { loadCdnImage } from "@/lib/cdn-image";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import type { ImageMeta } from "@/lib/image-assets";
+import { createImageEditGuard } from "@/lib/image-edit-target";
 import { uploadErrorMessage } from "@/lib/upload-error-message";
 import { useAIStore } from "@/stores/use-ai-store";
 import {
   getCropOutputSize,
   getCroppedShapeBounds,
   getCropSourceRect,
+  getImageEditRegion,
+  type ImageEditRegion,
   type NormalizedCropRect,
 } from "./image-crop-utils";
 
@@ -46,15 +49,18 @@ export async function exportImageCrop(options: {
   src: string;
   crop: NormalizedCropRect;
   shape: { width: number; height: number };
+  region?: ImageEditRegion;
 }): Promise<{ blob: Blob; width: number; height: number }> {
   const image = await waitForImage(loadCdnImage(options.src));
   const source = { width: image.naturalWidth, height: image.naturalHeight };
-  const sourceRect = getCropSourceRect(options.crop, source);
-  const outputSize = getCropOutputSize({
-    crop: options.crop,
-    source,
-    shape: options.shape,
-  });
+  const sourceRect = getCropSourceRect(options.crop, source, options.region);
+  const outputSize = options.region
+    ? { width: sourceRect.sw, height: sourceRect.sh }
+    : getCropOutputSize({
+        crop: options.crop,
+        source,
+        shape: options.shape,
+      });
 
   const canvas = document.createElement("canvas");
   canvas.width = outputSize.width;
@@ -62,6 +68,11 @@ export async function exportImageCrop(options: {
 
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Failed to prepare crop canvas");
+  const { flipX, flipY } = options.region ?? {};
+  if (flipX || flipY) {
+    ctx.translate(flipX ? canvas.width : 0, flipY ? canvas.height : 0);
+    ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+  }
   ctx.drawImage(
     image,
     sourceRect.sx,
@@ -137,12 +148,21 @@ export async function applyImageCrop(options: {
   imageUrl: string;
   crop: NormalizedCropRect;
 }): Promise<TLShapeId | null> {
+  const isActive = createImageEditGuard(
+    options.editor,
+    options.shape.id,
+    options.projectId,
+    () => useAIStore.getState().projectId,
+  );
+  if (!isActive()) return null;
   const fileName = `crop-${Date.now()}.png`;
   const exported = await exportImageCrop({
     src: options.imageUrl,
+    region: getImageEditRegion(options.shape),
     crop: options.crop,
     shape: { width: options.shape.props.w, height: options.shape.props.h },
   });
+  if (!isActive()) return null;
   const confirmed = await uploadCroppedImage({
     blob: exported.blob,
     projectId: options.projectId,
@@ -151,8 +171,7 @@ export async function applyImageCrop(options: {
     height: exported.height,
   });
 
-  if (options.editor.isDisposed || useAIStore.getState().projectId !== options.projectId)
-    return null;
+  if (!isActive()) return null;
 
   const assetId = AssetRecordType.createId();
   const shapeId = createShapeId();

@@ -8,6 +8,7 @@
  *
  * Rules:
  * - `MarketingSelect` and `scripts/check-ui-primitives.test.ts` must exist.
+ * - Workspace overlays use shared primitives to retain portal layering and focus.
  * - Public/marketing surfaces must not use a raw `<select>`.
  * - The shared `SelectTrigger` must keep the 16px caret inset (`pl-3 pr-4`) and `shrink-0`.
  */
@@ -93,6 +94,22 @@ export function checkUiPrimitives(root: string): string[] {
     }
   }
 
+  // Flow owns a separate overlay stack. Guard workspace features that use our shared UI.
+  for (const directory of ["apps/web/src/components", "apps/web/src/pages"]) {
+    for (const file of collectTsx(root, directory)) {
+      const path = relative(root, file).replaceAll("\\", "/");
+      if (/^apps\/web\/src\/components\/(?:ui|node-flow)\//.test(path)) continue;
+      if (
+        /\bfrom\s*["']@radix-ui\/react-(?:alert-dialog|dialog|dropdown-menu|popover|select|tooltip)["']/.test(
+          readFileSync(file, "utf8"),
+        )
+      ) {
+        errors.push(
+          `direct Radix overlay import in ${path} — use @/components/ui so nested portals inherit their layer`,
+        );
+      }
+    }
+  }
   return errors;
 }
 
@@ -104,7 +121,7 @@ function main(): number {
     for (const error of errors) console.error(`  - ${error}`);
     return 1;
   }
-  console.log("✅ check-ui-primitives: shared select contract intact");
+  console.log("✅ check-ui-primitives: shared select and portal contracts intact");
   return 0;
 }
 

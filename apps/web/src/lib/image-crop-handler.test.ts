@@ -27,7 +27,11 @@ test("crop uploads new pixels and creates an independent reference beside an unc
   ] as TLAsset[];
   let selected: string | undefined;
   let saved = 0;
+  let pageId = "page:one";
   const editor = {
+    getShapePageTransform: () => ({ rotation: () => 0 }),
+    getCurrentPageId: () => pageId,
+    getAncestorPageId: () => "page:one",
     getShape: (id: string) => shapes.find((shape) => shape.id === id),
     getAsset: (id: string) => assets.find((asset) => asset.id === id),
     getShapePageBounds: () => ({ x: 100, y: 200, w: 800, h: 600 }),
@@ -63,7 +67,11 @@ test("crop uploads new pixels and creates an independent reference beside an unc
     },
     document: {
       createElement: () => ({
-        getContext: () => ({ drawImage: (...args: unknown[]) => drawCalls.push(args) }),
+        getContext: () => ({
+          drawImage: (...args: unknown[]) => drawCalls.push(args),
+          translate: (...args: number[]) => drawCalls.push(["translate", ...args]),
+          scale: (...args: number[]) => drawCalls.push(["scale", ...args]),
+        }),
         toBlob: (callback: (blob: Blob) => void) =>
           callback(new Blob(["cropped-pixels"], { type: "image/png" })),
       }),
@@ -75,6 +83,7 @@ test("crop uploads new pixels and creates an independent reference beside an unc
     },
   });
   const requests: string[] = [];
+  let switchOnConfirm = false;
   globalThis.fetch = async (input, init) => {
     const url = String(input);
     requests.push(url);
@@ -86,6 +95,7 @@ test("crop uploads new pixels and creates an independent reference beside an unc
     const body = JSON.parse(String(init?.body));
     assert.equal(body.width, 800);
     assert.equal(body.height, 600);
+    if (switchOnConfirm && url.endsWith("/confirm")) pageId = "page:two";
     return Response.json({
       success: true,
       data: url.endsWith("/confirm")
@@ -121,5 +131,31 @@ test("crop uploads new pixels and creates an independent reference beside an unc
   assert.equal(
     getCanvasReferenceImage(editor, original.id)?.uploadedSrc,
     "https://cdn.example.com/original.png",
+  );
+
+  await t.test(
+    "page switch during upload prevents all canvas writes for a flipped crop",
+    async () => {
+      switchOnConfirm = true;
+      selected = undefined;
+      const flipped = { ...original, meta: { ...original.meta, flipX: true, flipY: true } };
+      shapes[0] = flipped;
+      const id = await applyImageCrop({
+        editor,
+        projectId: "crop-project",
+        shape: flipped,
+        imageUrl: "https://cdn.example.com/original.png",
+        crop: { x: 0.1, y: 0.2, w: 0.5, h: 0.5 },
+      });
+      assert.equal(pageId, "page:two");
+      assert.equal(id, null);
+      assert.deepEqual(drawCalls[1], ["translate", 800, 600]);
+      assert.deepEqual(drawCalls[2], ["scale", -1, -1]);
+      assert.deepEqual(drawCalls[3].slice(1), [640, 360, 800, 600, 0, 0, 800, 600]);
+      assert.equal(shapes.length, 2);
+      assert.equal(assets.length, 2);
+      assert.equal(saved, 1);
+      assert.equal(selected, undefined);
+    },
   );
 });

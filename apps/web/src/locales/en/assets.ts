@@ -205,6 +205,8 @@ export const assets = {
       assetDialogTitle: "Choose images from assets",
       assetDialogDesc: "Select one or more saved image assets for this moodboard.",
       assetDialogSearch: "Search image assets",
+      assetDialogLoadMore: "Load more",
+      assetDialogLimit: "You can add up to {{limit}} images at a time.",
       assetDialogAddCount: "Add {{count}}",
       assetDialogNoMatches: "No matching image assets.",
       assetAddFailed: "Failed to add selected assets",

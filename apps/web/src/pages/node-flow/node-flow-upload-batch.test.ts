@@ -1,7 +1,29 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { fileMatchesAccept } from "../../components/assets/asset-upload";
 import { createNodeFlowNode } from "../../lib/node-flow.ts";
-import { createNodeFlowUploadBatch } from "./node-flow-upload-batch.ts";
+import {
+  createNodeFlowUploadBatch,
+  NODE_FLOW_UPLOAD_ACCEPT,
+  nodeFlowUploadAccept,
+  nodeFlowUploadType,
+} from "./node-flow-upload-batch.ts";
+
+test("a valid MP3 passes picker validation and maps to audio without allowing a mismatched target", () => {
+  const audio = createNodeFlowNode("audio", { x: 0, y: 0 }, { id: "audio" });
+  const mp3 = { name: "voice.mp3", type: "audio/mpeg" };
+  assert.equal(nodeFlowUploadAccept(null), NODE_FLOW_UPLOAD_ACCEPT);
+  assert.ok(fileMatchesAccept(mp3, nodeFlowUploadAccept(audio)));
+  assert.equal(fileMatchesAccept(mp3, nodeFlowUploadAccept({ type: "video" })), false);
+  assert.equal(nodeFlowUploadType("audio", audio), "audio");
+  assert.equal(nodeFlowUploadType("image", audio), null);
+  assert.equal(nodeFlowUploadType("video", audio), null);
+  assert.equal(nodeFlowUploadType("prompt"), null);
+  assert.equal(
+    fileMatchesAccept({ ...mp3, type: "audio/unknown" }, NODE_FLOW_UPLOAD_ACCEPT),
+    false,
+  );
+});
 
 test("uploads retain the accepted target and position, reject overlap and never replace changed targets", () => {
   const uploads = createNodeFlowUploadBatch();

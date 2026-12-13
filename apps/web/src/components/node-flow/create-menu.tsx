@@ -1,16 +1,8 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import {
-  Fragment,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { Fragment, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getPortMenuItems, type NodeFlowMenuNodeType } from "./create-menu-items";
-import { getCreateMenuPosition } from "./create-menu-position";
+import { useFlowMenuPosition } from "./create-menu-position";
 import { FlowIcon, type FlowIconName } from "./flow-icons";
 import "./workbench.css";
 import "./create-menu.css";
@@ -129,32 +121,7 @@ export function NodeFlowAddMenu({
     if (!element && !exitState.current.open && exitState.current.variant === "rail")
       exitState.current.onExitComplete?.();
   }, []);
-  const [canvasPosition, setCanvasPosition] = useState<ReturnType<typeof getCreateMenuPosition>>();
-  useLayoutEffect(() => {
-    if (!open || variant === "rail" || !content) return;
-    const element = content;
-    const updatePosition = () => {
-      const next = getCreateMenuPosition({ x: point.x, y: point.y }, element, {
-        width: window.innerWidth,
-        height: window.innerHeight,
-      });
-      setCanvasPosition((current) =>
-        current?.x === next.x &&
-        current.y === next.y &&
-        current.transformOrigin === next.transformOrigin
-          ? current
-          : next,
-      );
-    };
-    updatePosition();
-    const observer = new ResizeObserver(updatePosition);
-    observer.observe(element);
-    window.addEventListener("resize", updatePosition);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", updatePosition);
-    };
-  }, [content, open, variant, point.x, point.y]);
+  const canvasPosition = useFlowMenuPosition(point, open && variant !== "rail" ? content : null);
   const ready = variant === "rail" || !!canvasPosition;
   // biome-ignore lint/correctness/useExhaustiveDependencies: Focus the new first row when a non-hover menu opens.
   useEffect(() => {

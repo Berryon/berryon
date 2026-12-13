@@ -1,3 +1,69 @@
+import type { TLImageShape } from "tldraw";
+import { usesNativeImageEditing } from "@/components/canvas/media-interaction-policy";
+import { readGenerationBinding } from "./generation-binding";
+import { readImageFlipState } from "./image-adjustments";
+import type { ImageMeta } from "./image-assets";
+import { usesNativeImageRenderer } from "./image-display-state";
+
+export type ImageEditRegion = NonNullable<TLImageShape["props"]["crop"]> & {
+  flipX?: boolean;
+  flipY?: boolean;
+};
+
+/** tldraw flips the source inside its crop. Berryon's menu flips the visible frame. */
+export function getImageEditRegion(shape: TLImageShape): ImageEditRegion {
+  const meta = shape.meta as ImageMeta;
+  // CanvasImageBytes renders only the outer menu flips, even after a negative resize.
+  const native =
+    usesNativeImageEditing(shape.meta) ||
+    usesNativeImageRenderer(meta.name || "", meta.source, readGenerationBinding(meta)?.status);
+  const { crop } = shape.props;
+  const flipX = native && shape.props.flipX;
+  const flipY = native && shape.props.flipY;
+  const { topLeft, bottomRight } = crop ?? {
+    topLeft: { x: 0, y: 0 },
+    bottomRight: { x: 1, y: 1 },
+  };
+  const frame = readImageFlipState(shape.meta);
+  return {
+    topLeft: {
+      x: flipX ? 1 - bottomRight.x : topLeft.x,
+      y: flipY ? 1 - bottomRight.y : topLeft.y,
+    },
+    bottomRight: {
+      x: flipX ? 1 - topLeft.x : bottomRight.x,
+      y: flipY ? 1 - topLeft.y : bottomRight.y,
+    },
+    flipX: frame.flipX !== Boolean(flipX),
+    flipY: frame.flipY !== Boolean(flipY),
+  };
+}
+
+export function mapDisplayPointToAsset(
+  point: { x: number; y: number },
+  region?: ImageEditRegion | null,
+) {
+  const x = clamp(Number.isFinite(point.x) ? point.x : 0, 0, 1);
+  const y = clamp(Number.isFinite(point.y) ? point.y : 0, 0, 1);
+  if (!region) return { x, y };
+  const { topLeft, bottomRight, flipX, flipY } = region;
+  return {
+    x: clamp(topLeft.x + (flipX ? 1 - x : x) * (bottomRight.x - topLeft.x), 0, 1),
+    y: clamp(topLeft.y + (flipY ? 1 - y : y) * (bottomRight.y - topLeft.y), 0, 1),
+  };
+}
+
+export function mapDisplayRectToAsset(rect: NormalizedCropRect, region?: ImageEditRegion | null) {
+  const a = mapDisplayPointToAsset(rect, region);
+  const b = mapDisplayPointToAsset({ x: rect.x + rect.w, y: rect.y + rect.h }, region);
+  return {
+    x: Math.min(a.x, b.x),
+    y: Math.min(a.y, b.y),
+    w: Math.abs(b.x - a.x),
+    h: Math.abs(b.y - a.y),
+  };
+}
+
 export interface NormalizedCropRect {
   x: number;
   y: number;
@@ -87,8 +153,14 @@ export function applyCropHandleDrag(
   return clampCropRect({ x, y, w, h }, minSize);
 }
 
-export function getCropSourceRect(crop: NormalizedCropRect, source: PixelSize): SourceCropRect {
-  const normalized = clampCropRect(crop);
+export function getCropSourceRect(
+  crop: NormalizedCropRect,
+  source: PixelSize,
+  region?: ImageEditRegion,
+): SourceCropRect {
+  // Apply the minimum size in the visible frame, before composing an existing crop.
+  const frame = clampCropRect(crop);
+  const normalized = region ? mapDisplayRectToAsset(frame, region) : frame;
   const sx = Math.round(normalized.x * source.width);
   const sy = Math.round(normalized.y * source.height);
   const sw = Math.max(1, Math.round(normalized.w * source.width));

@@ -8,6 +8,7 @@ import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import { submitExpandTask } from "@/lib/generation-task-submissions";
 import { createPlaceholderShape } from "@/lib/image-assets";
+import { createImageEditGuard } from "@/lib/image-edit-target";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { EXPAND_MODEL_ID, type ExpandGeometry } from "./image-expand-utils";
@@ -40,10 +41,17 @@ export function useSubmitImageExpand({ editor, t }: UseSubmitImageExpandParams) 
     setIsSubmitting(true);
 
     try {
-      if (await promptFirstPurchase(session.user.id)) return false;
-      if (useAIStore.getState().projectId !== projectId) return false;
+      const isActive = createImageEditGuard(
+        editor,
+        shape.id,
+        projectId,
+        () => useAIStore.getState().projectId,
+      );
+      if (!isActive() || (await promptFirstPurchase(session.user.id))) return false;
+      if (!isActive()) return false;
       const task = await submitExpandTask({ projectId, imageData, ...geometry });
       upsertTasks([task]);
+      if (!isActive()) return false;
       const aspectRatio = `${geometry.targetWidth}:${geometry.targetHeight}`;
       const shapeId = createPlaceholderShape(editor, {
         taskId: task.id,

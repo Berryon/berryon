@@ -6,6 +6,8 @@ import { requestCanvasSave } from "@/lib/canvas-events";
 import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import { createPlaceholderShape } from "@/lib/image-assets";
+import { getImageEditRegion } from "@/lib/image-crop-utils";
+import { createImageEditGuard } from "@/lib/image-edit-target";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
@@ -14,6 +16,7 @@ import {
   type AnnotationEditModelId,
   buildAnnotationEditRequest,
   getAnnotationUserPrompt,
+  mapDisplayAnnotationsToAsset,
 } from "./annotation-edit-utils";
 import { renderAnnotationGuideFile } from "./annotation-guide-renderer";
 import { toDirectGenerationMessages } from "./chat-direct-generation-history";
@@ -47,16 +50,28 @@ export function useSubmitAnnotationEdit(editor: Editor) {
       if (!session || isSubmitting) return false;
       setIsSubmitting(true);
       try {
-        if (await promptFirstPurchase(session.user.id)) return false;
-        if (useAIStore.getState().projectId !== input.projectId) return false;
+        const isActive = createImageEditGuard(
+          editor,
+          input.sourceShape.id,
+          input.projectId,
+          () => useAIStore.getState().projectId,
+        );
+        if (!isActive() || (await promptFirstPurchase(session.user.id))) return false;
+        if (!isActive()) return false;
+        const annotations = mapDisplayAnnotationsToAsset(
+          input.annotations,
+          getImageEditRegion(input.sourceShape),
+        );
         const guideFile = await renderAnnotationGuideFile({
           imageSrc: input.originalImageUrl,
-          annotations: input.annotations,
+          annotations,
         });
+        if (!isActive()) return false;
         const uploadedGuide = await uploadReferenceImageFile({
           projectId: input.projectId,
           file: guideFile,
         });
+        if (!isActive()) return false;
         const source = getSourceDimensions(editor, input.sourceShape);
         const request = buildAnnotationEditRequest({
           projectId: input.projectId,
@@ -66,9 +81,10 @@ export function useSubmitAnnotationEdit(editor: Editor) {
           sourceWidth: source.width,
           sourceHeight: source.height,
           doc: input.promptDoc,
-          annotations: input.annotations,
+          annotations,
         });
         const task = await submitImageTask(request);
+        if (!isActive()) return false;
         const shapeId = createPlaceholderShape(editor, {
           taskId: task.id,
           outputIndex: 0,

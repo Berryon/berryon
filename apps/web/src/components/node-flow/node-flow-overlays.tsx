@@ -33,6 +33,7 @@ import { NodeFlowTimeline } from "@/components/node-flow/timeline";
 import { NodeFlowVideoTrimDialog } from "@/components/node-flow/video-trim-dialog";
 import type { FlowRailPanel } from "@/hooks/use-flow-history";
 import { downloadFile, encodeImageBlob } from "@/lib/download-utils";
+import { isNodeFlowNodeLocked } from "@/lib/node-flow";
 import type {
   ApplyFlowAgentOperationsResult,
   FlowAgentApplicableOperation,
@@ -48,6 +49,7 @@ import {
   useNodeFlowSubjectCreateIntent,
 } from "@/lib/node-flow-subject-create-intent";
 import type { NodeFlowVideoSegment } from "@/lib/node-flow-video-cut";
+import { NODE_FLOW_UPLOAD_ACCEPT } from "@/pages/node-flow/node-flow-upload-batch";
 import type { CreateMenu, useNodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
 
 type NodeFlowEditor = ReturnType<typeof useNodeFlowEditor>;
@@ -247,6 +249,8 @@ export function NodeFlowOverlays({
     }
   };
   const contextAction = (action: NodeFlowContextAction) => {
+    // A removed menu target must never fall back to a different selection.
+    if (locked || (editor.menu?.nodeId && !menuNode)) return;
     const ids = menuNode ? [menuNode.id] : editor.selectedIds;
     const pinColor = PIN_ACTION_COLORS[action];
     if (pinColor) {
@@ -318,7 +322,11 @@ export function NodeFlowOverlays({
   return (
     <>
       <AssetDropOverlay visible={dropVisible} label={t("dropImages")} />
-      <AssetUploadInput inputRef={inputRef} handleFiles={handleFiles} accept="image/*,video/*" />
+      <AssetUploadInput
+        inputRef={inputRef}
+        handleFiles={handleFiles}
+        accept={NODE_FLOW_UPLOAD_ACCEPT}
+      />
       <NodeFlowGroupFrames />
       <NodeFlowStackCards showEdges={showEdges} />
       <NodeFlowAddMenuPresence
@@ -346,6 +354,7 @@ export function NodeFlowOverlays({
         nodeId={editor.menu?.nodeId}
         nodeType={menuNode && menuNode.type !== "playlist" ? menuNode.type : undefined}
         hasMedia={!!menuNode?.media}
+        canDelete={!!menuNode && !locked && !isNodeFlowNodeLocked(document, menuNode.id)}
         canPaste={editor.canPaste}
         canUndo={editor.canUndo}
         canRedo={editor.canRedo}

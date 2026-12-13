@@ -55,7 +55,7 @@ export function AssetDialog({
         onEscapeKeyDown={(event) => {
           if (useAssetStore.getState().selectionMode) {
             event.preventDefault();
-            useAssetStore.getState().exitSelectionMode();
+            if (!event.repeat) useAssetStore.getState().exitSelectionMode();
           }
         }}
       >

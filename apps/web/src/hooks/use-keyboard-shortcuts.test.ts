@@ -167,6 +167,7 @@ function makeKeyboardEvent(init: {
   shiftKey?: boolean;
   altKey?: boolean;
   isComposing?: boolean;
+  keyCode?: number;
   repeat?: boolean;
   defaultPrevented?: boolean;
   target?: EventTarget | null;
@@ -180,6 +181,7 @@ function makeKeyboardEvent(init: {
     shiftKey: Boolean(init.shiftKey),
     altKey: Boolean(init.altKey),
     isComposing: Boolean(init.isComposing),
+    keyCode: init.keyCode ?? 0,
     repeat: Boolean(init.repeat),
     target: init.target ?? document.body,
     get defaultPrevented() {
@@ -211,6 +213,7 @@ test("guards block non-global shortcuts when input, IME, shape editing, menu, or
 
   // IME composing
   handleCanvasKeyDown(editor, makeKeyboardEvent({ key: "r", isComposing: true }));
+  handleCanvasKeyDown(editor, makeKeyboardEvent({ key: "a", keyCode: 229 }));
   assert.equal(calls.length, 0);
 
   // Editing shape
@@ -235,6 +238,10 @@ test("guards block non-global shortcuts when input, IME, shape editing, menu, or
       handleCanvasKeyDown(editor, makeKeyboardEvent({ key, target: btn }));
       assert.equal(calls.length, 0, `${role} must own ${key}`);
     }
+    handleCanvasKeyDown(editor, makeKeyboardEvent({ key: "a", target: btn }));
+    handleCanvasKeyDown(editor, makeKeyboardEvent({ key: "L", shiftKey: true, target: btn }));
+    handleCanvasKeyDown(editor, makeKeyboardEvent({ key: "/", metaKey: true, target: btn }));
+    assert.equal(useAgentStore.getState().isOpen, true);
     assert.equal(calls.length, 0);
     container.dataset.state = "open";
     handleCanvasKeyDown(editor, makeKeyboardEvent({ key: "Delete" }));
@@ -244,6 +251,38 @@ test("guards block non-global shortcuts when input, IME, shape editing, menu, or
   }
   handleCanvasKeyDown(editor, makeKeyboardEvent({ key: "Delete" }));
   assert.equal(calls.at(-1)?.method, "deleteShapes");
+});
+
+test("C switches from hand or draw to select before turning on comment marking", () => {
+  useCanvasRailStore.setState({ commentToolActive: false });
+  const shape = makeShape("a");
+  const { editor, setSelectedIds } = createEditorStub([shape]);
+  for (const key of ["h", "p"]) {
+    handleCanvasKeyDown(editor, makeKeyboardEvent({ key }));
+    setSelectedIds([shape.id]);
+    handleCanvasKeyDown(editor, makeKeyboardEvent({ key: "c" }));
+    assert.equal(editor.getCurrentToolId(), "select");
+    assert.deepEqual(editor.getSelectedShapeIds(), []);
+    assert.equal(useCanvasRailStore.getState().commentToolActive, true);
+    handleCanvasKeyDown(editor, makeKeyboardEvent({ key: "c", repeat: true }));
+    assert.equal(useCanvasRailStore.getState().commentToolActive, true);
+    handleCanvasKeyDown(editor, makeKeyboardEvent({ key: "c" }));
+    assert.equal(useCanvasRailStore.getState().commentToolActive, false);
+  }
+});
+
+test("holding A or S creates only the initial draft card", () => {
+  for (const [key, mediaType] of [
+    ["a", "image"],
+    ["s", "video"],
+  ]) {
+    const { editor, calls } = createEditorStub();
+    for (const repeat of [false, true, true]) {
+      handleCanvasKeyDown(editor, makeKeyboardEvent({ key, repeat }));
+    }
+    assert.equal(calls.filter((call) => call.method === "createShape").length, 1);
+    assert.equal(editor.getOnlySelectedShape()?.meta.mediaType, mediaType);
+  }
 });
 
 test("tool shortcuts switch tools, create draft cards, toggle comment and shortcuts modal", () => {

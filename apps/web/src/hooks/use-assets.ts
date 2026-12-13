@@ -1,5 +1,6 @@
 import type { AssetType, SaveFromCanvas } from "@repo/shared";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { api, quietApi, unwrap } from "@/lib/api";
@@ -7,6 +8,39 @@ import { api, quietApi, unwrap } from "@/lib/api";
 const ASSETS_KEY = "assets";
 const FOLDERS_KEY = "asset-folders";
 const USAGE_KEY = "asset-usage";
+
+// Keep the visible input and its pending request scoped to this library opening.
+export function useAssetSearch(enabled: boolean) {
+  const [search, setSearch] = useState("");
+  const [settled, setSettled] = useState("");
+  const query = search.trim();
+  useEffect(() => {
+    if (!enabled) setSearch("");
+    if (!enabled || !query) {
+      setSettled("");
+      return;
+    }
+    const timer = setTimeout(() => setSettled(query), 300);
+    return () => clearTimeout(timer);
+  }, [enabled, query]);
+  return { search, setSearch, query: query ? settled : "", waiting: !!query && query !== settled };
+}
+
+export function useMoodboardAssetPages(query: string, enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: [ASSETS_KEY, "moodboard-images", query],
+    enabled,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam, signal }) =>
+      unwrap(
+        quietApi.api.assets.list.$post(
+          { json: { type: "image", search: query || undefined, cursor: pageParam } },
+          { init: { signal } },
+        ),
+      ),
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+  });
+}
 
 export function useAssetList(params: {
   folderId?: string | null;
