@@ -14,9 +14,7 @@ export {
   INKVEC_VENDOR_BASE_URL,
   type InkvecPresetId,
   type InkvecRequest,
-  type InkvecRestoreMode,
   isAnimatedImageBytes,
-  resolveDenoiserPolicy,
 } from "./inkvec-options";
 
 export function inspectVectorizedSvg(svgText: string) {

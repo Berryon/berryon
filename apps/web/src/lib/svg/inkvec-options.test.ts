@@ -6,16 +6,13 @@ import {
   INKVEC_ASSETS,
   INKVEC_VENDOR_BASE_URL,
   isAnimatedImageBytes,
-  resolveDenoiserPolicy,
 } from "./inkvec-options";
 
-test("Inkvec 0.3.1 assets have pinned lengths and SHA-256 digests", () => {
+test("Inkvec 0.3.1 tracer asset has pinned length and SHA-256 digest", () => {
   assert.equal(INKVEC_VENDOR_BASE_URL, "https://img.berryon.ai/vendor/inkvec-0.3.1");
-  assert.deepEqual(
-    Object.values(INKVEC_ASSETS).map((a) => a.bytes),
-    [3462765, 66349, 53057, 26781914, 79943513],
-  );
-  for (const asset of Object.values(INKVEC_ASSETS)) assert.match(asset.sha256, /^[a-f0-9]{64}$/);
+  assert.deepEqual(Object.keys(INKVEC_ASSETS), ["inkvec_wasm_bg.wasm"]);
+  assert.equal(INKVEC_ASSETS["inkvec_wasm_bg.wasm"].bytes, 3462765);
+  assert.match(INKVEC_ASSETS["inkvec_wasm_bg.wasm"].sha256, /^[a-f0-9]{64}$/);
 });
 
 test("only schema options for the selected preset reach prepare", () => {
@@ -49,25 +46,6 @@ test("only schema options for the selected preset reach prepare", () => {
     buildInkvecOptions({ preset: "color", transparentBackground: false }).no_background,
     false,
   );
-});
-
-test("only lossy formats need a smart residual probe", () => {
-  for (const mimeType of [
-    "image/jpg",
-    "image/jpeg",
-    "image/webp",
-    "IMAGE/JPEG; charset=binary",
-    "image/png",
-    "image/bmp",
-    "",
-  ]) {
-    assert.equal(
-      resolveDenoiserPolicy({ restoreMode: "smart", mimeType }),
-      /jpeg|jpg|webp/i.test(mimeType) ? "if-residual" : "never",
-    );
-    assert.equal(resolveDenoiserPolicy({ restoreMode: "on", mimeType }), "always");
-    assert.equal(resolveDenoiserPolicy({ restoreMode: "off", mimeType }), "never");
-  }
 });
 
 test("enforceMonochromeSvg maps colored gradient stops and attributes strictly to #000000 and #ffffff", () => {

@@ -7,22 +7,6 @@ export const INKVEC_ASSETS = {
     bytes: 3462765,
     sha256: "1944185b2bbb5e4cb25cac1a941851c71356e134a4355ac9671b4b6bdd9437a4",
   },
-  "ort.webgpu.min.mjs": {
-    bytes: 66349,
-    sha256: "3dffff71811bc13a3a3d9591c57ca5ee5735b8f5f3eaf789510b02bb040ae3a0",
-  },
-  "ort-wasm-simd-threaded.asyncify.mjs": {
-    bytes: 53057,
-    sha256: "3d1c85995364bb643302fc6fd877a0c3ba5ae72401815e0f24828a53d9191e28",
-  },
-  "ort-wasm-simd-threaded.asyncify.wasm": {
-    bytes: 26781914,
-    sha256: "39f9f0894d478800487ed9f7dbe92618498db320cf55c8e3d89adff8dce658da",
-  },
-  "restorer.onnx": {
-    bytes: 79943513,
-    sha256: "bdc2762157632f6f74dd91474f0598e591d49ded47e0a87642c89416b0809d6d",
-  },
 } as const;
 
 const presets = {
@@ -32,14 +16,11 @@ const presets = {
   compact: { colors: 24, merge: 0.065, min_area: 4, content_units: true, editability: true },
 };
 export type InkvecPresetId = keyof typeof presets;
-export type InkvecRestoreMode = "smart" | "on" | "off";
 
 export interface InkvecRequest {
   blob: Blob;
-  mimeType: string;
   preset: InkvecPresetId;
   transparentBackground: boolean;
-  restoreMode: InkvecRestoreMode;
 }
 
 export function buildInkvecOptions({
@@ -47,15 +28,6 @@ export function buildInkvecOptions({
   transparentBackground,
 }: Pick<InkvecRequest, "preset" | "transparentBackground">) {
   return { ...presets[preset], max_dim: 1536, no_background: transparentBackground };
-}
-
-export function resolveDenoiserPolicy({
-  restoreMode,
-  mimeType,
-}: Pick<InkvecRequest, "restoreMode" | "mimeType">) {
-  if (restoreMode === "off") return "never";
-  if (restoreMode === "on") return "always";
-  return /^image\/(?:jpe?g|webp)$/i.test(mimeType.split(";")[0].trim()) ? "if-residual" : "never";
 }
 
 function readAscii(bytes: Uint8Array, start: number, end: number) {

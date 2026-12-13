@@ -4,23 +4,16 @@ import {
   INKVEC_ASSETS,
   INKVEC_VENDOR_BASE_URL,
   type InkvecRequest,
-  resolveDenoiserPolicy,
 } from "./inkvec-options";
 import * as inkvec from "./vendor/inkvec_wasm.js";
 
 type AssetName = keyof typeof INKVEC_ASSETS;
 type Manifest = Record<AssetName, { bytes: number; sha256: string }>;
 export type InkvecProgress =
-  | {
-      stage: "downloading-tracer" | "downloading-denoiser";
-      receivedBytes: number;
-      totalBytes: number;
-    }
-  | { stage: "tracing" | "restoring" | "checking" };
+  | { stage: "downloading-tracer"; receivedBytes: number; totalBytes: number }
+  | { stage: "tracing" };
 export interface InkvecTrace {
   svgText: string;
-  denoiseOutcome: "skipped-clean" | "off" | "restored";
-  residual: number | undefined;
   durationMs: number;
 }
 export type InkvecMessage =
@@ -28,39 +21,8 @@ export type InkvecMessage =
   | { type: "result"; result: InkvecTrace }
   | { type: "error" };
 type Report = (progress: InkvecProgress) => void;
-type Intake = Pick<
-  inkvec.Intake,
-  | "trace"
-  | "traceOnce"
-  | "residual"
-  | "free"
-  | "denoiser_input_size"
-  | "denoiser_input"
-  | "take_denoiser_output"
->;
+type Intake = Pick<inkvec.Intake, "traceOnce" | "free">;
 
-interface Tensor {
-  data: Float32Array;
-  dispose?: () => void;
-}
-interface Session {
-  inputNames: string[];
-  outputNames: string[];
-  run(feeds: Record<string, Tensor>): Promise<Record<string, Tensor>>;
-}
-interface Ort {
-  env: {
-    wasm: {
-      wasmBinary?: ArrayBuffer;
-      wasmPaths?: { mjs: string; wasm: string };
-      numThreads?: number;
-    };
-  };
-  InferenceSession: {
-    create(model: Uint8Array, options: { executionProviders: string[] }): Promise<Session>;
-  };
-  Tensor: new (type: "float32", data: Float32Array, dims: number[]) => Tensor;
-}
 interface Dependencies {
   assets?: Manifest;
   fetch?: typeof fetch;
@@ -68,10 +30,7 @@ interface Dependencies {
   wasm?: {
     initSync: (options: { module: ArrayBuffer }) => void;
     prepare: (bytes: Uint8Array, options: string) => Intake;
-    denoiser_threshold: () => number;
   };
-  importOrt?: (url: string) => Promise<Ort>;
-  hasWebGpu?: boolean;
 }
 
 const assetUrl = (name: AssetName) => `${INKVEC_VENDOR_BASE_URL}/${name}`;
@@ -155,54 +114,6 @@ async function fetchWithCacheAndProgress(
   return bytes.buffer;
 }
 
-const denoiserFiles = [
-  "ort.webgpu.min.mjs",
-  "ort-wasm-simd-threaded.asyncify.mjs",
-  "ort-wasm-simd-threaded.asyncify.wasm",
-  "restorer.onnx",
-] as const;
-const moduleUrl = (bytes: ArrayBuffer) =>
-  URL.createObjectURL(new Blob([bytes], { type: "text/javascript" }));
-
-async function loadRestorer(deps: Dependencies, report: Report) {
-  const assets = deps.assets ?? INKVEC_ASSETS;
-  const totalBytes = denoiserFiles.reduce((sum, name) => sum + assets[name].bytes, 0);
-  let completed = 0;
-  const progress = (loaded: number) =>
-    report({ stage: "downloading-denoiser", receivedBytes: completed + loaded, totalBytes });
-  progress(0);
-  const files: ArrayBuffer[] = [];
-  for (const name of denoiserFiles) {
-    files.push(await fetchWithCacheAndProgress(name, deps, progress));
-    completed += assets[name].bytes;
-  }
-  const [entry, glue, wasmBinary, model] = files;
-  // Import the exact verified bytes. Importing the CDN URL again would bypass the hash check.
-  const entryUrl = moduleUrl(entry);
-  const glueUrl = moduleUrl(glue);
-  try {
-    report({ stage: "restoring" });
-    const ort: Ort = await (deps.importOrt?.(entryUrl) ?? import(/* @vite-ignore */ entryUrl));
-    const config = ort.env.wasm;
-    config.numThreads = 1;
-    config.wasmBinary = wasmBinary;
-    config.wasmPaths = { mjs: glueUrl, wasm: assetUrl(denoiserFiles[2]) };
-    const create = (executionProviders: string[]) =>
-      ort.InferenceSession.create(new Uint8Array(model), { executionProviders });
-    const gpu = deps.hasWebGpu ?? Boolean(globalThis.navigator && "gpu" in navigator);
-    const session = await (gpu
-      ? create(["webgpu", "wasm"]).catch(() => create(["wasm"]))
-      : create(["wasm"]));
-    return { session, Tensor: ort.Tensor };
-  } catch (error) {
-    // Keep glueUrl alive across worker runs when init succeeds; revoke only on error.
-    URL.revokeObjectURL(glueUrl);
-    throw error;
-  } finally {
-    URL.revokeObjectURL(entryUrl);
-  }
-}
-
 async function binarizeBlobForMonochrome(blob: Blob): Promise<Blob> {
   if (typeof createImageBitmap !== "function" || typeof OffscreenCanvas === "undefined") {
     return blob;
@@ -266,26 +177,9 @@ async function binarizeBlobForMonochrome(blob: Blob): Promise<Blob> {
   }
 }
 
-async function restore(
-  intake: Intake,
-  { session, Tensor }: Awaited<ReturnType<typeof loadRestorer>>,
-) {
-  const [w, h] = intake.denoiser_input_size;
-  const input = new Tensor("float32", intake.denoiser_input(), [1, 3, h, w]);
-  let outputs: Record<string, Tensor> | undefined;
-  try {
-    outputs = await session.run({ [session.inputNames[0]]: input });
-    intake.take_denoiser_output(outputs[session.outputNames[0]].data);
-  } finally {
-    input.dispose?.();
-    if (outputs) for (const tensor of Object.values(outputs)) tensor.dispose?.();
-  }
-}
-
 export function createInkvecWorkerRunner(deps: Dependencies = {}) {
   const wasm = deps.wasm ?? inkvec;
   let initialized = false;
-  let restorer: Awaited<ReturnType<typeof loadRestorer>> | undefined;
   return async (request: InkvecRequest, report: Report = () => {}): Promise<InkvecTrace> => {
     const start = performance.now();
     if (!initialized) {
@@ -298,10 +192,9 @@ export function createInkvecWorkerRunner(deps: Dependencies = {}) {
       wasm.initSync({ module });
       initialized = true;
     }
-    const policy = resolveDenoiserPolicy(request);
-    report({ stage: policy === "if-residual" ? "checking" : "tracing" });
+    report({ stage: "tracing" });
     const inputBlob =
-      request.preset === "monochrome" && policy === "never"
+      request.preset === "monochrome"
         ? await binarizeBlobForMonochrome(request.blob)
         : request.blob;
     const intake = wasm.prepare(
@@ -309,32 +202,14 @@ export function createInkvecWorkerRunner(deps: Dependencies = {}) {
       JSON.stringify(buildInkvecOptions(request)),
     );
     let consumed = false;
-    let residual: number | undefined;
-    const result = (svgText: string, denoiseOutcome: InkvecTrace["denoiseOutcome"]) => ({
-      svgText: request.preset === "monochrome" ? enforceMonochromeSvg(svgText) : svgText,
-      denoiseOutcome,
-      residual,
-      durationMs: performance.now() - start,
-    });
     try {
-      if (policy === "if-residual") {
-        const probe = intake.trace();
-        residual = intake.residual(probe);
-        if (!(typeof residual === "number" && residual > wasm.denoiser_threshold()))
-          return result(probe, "skipped-clean");
-      }
-      if (policy !== "never") {
-        if (!restorer) restorer = await loadRestorer(deps, report);
-        else report({ stage: "restoring" });
-        await restore(intake, restorer);
-        report({ stage: "tracing" });
-      }
       // traceOnce moves ownership into Rust even if the trace itself throws.
       consumed = true;
-      return result(
-        intake.traceOnce(),
-        policy !== "never" ? "restored" : request.restoreMode === "smart" ? "skipped-clean" : "off",
-      );
+      const svgText = intake.traceOnce();
+      return {
+        svgText: request.preset === "monochrome" ? enforceMonochromeSvg(svgText) : svgText,
+        durationMs: performance.now() - start,
+      };
     } finally {
       if (!consumed) intake.free();
     }

@@ -14,7 +14,6 @@ import type { InkvecProgress } from "@/lib/svg/inkvec.worker";
 import { InkvecClient, type InkvecResult } from "@/lib/svg/inkvec-client";
 import {
   type InkvecPresetId,
-  type InkvecRestoreMode,
   isAnimatedImageBytes,
   placeVectorizedSvgOnCanvas,
 } from "@/lib/svg/inkvec-presets";
@@ -210,7 +209,6 @@ export function ImageVectorizeDialog({ projectId, shapeId, onClose, client: prov
   const [reload, setReload] = useState(0);
   const [retry, setRetry] = useState(0);
   const [preset, setPreset] = useState<InkvecPresetId>("color");
-  const [restoreMode, setRestoreMode] = useState<InkvecRestoreMode>("smart");
   const [transparentBackground, setTransparent] = useState(false);
   const [progress, setProgress] = useState<InkvecProgress | null>(null);
   const [result, setResult] = useState<InkvecResult | null>(null);
@@ -264,9 +262,9 @@ export function ImageVectorizeDialog({ projectId, shapeId, onClose, client: prov
     if (source.status !== "ready") return;
     let current = true;
     setProgress({ stage: "tracing" });
-    const { blob, mimeType } = source;
+    const { blob } = source;
     client
-      .trace({ blob, mimeType, preset, transparentBackground, restoreMode }, (p) => {
+      .trace({ blob, preset, transparentBackground }, (p) => {
         if (current) setProgress(p);
       })
       .then((output) => {
@@ -281,7 +279,7 @@ export function ImageVectorizeDialog({ projectId, shapeId, onClose, client: prov
     return () => {
       current = false;
     };
-  }, [client, source, preset, transparentBackground, restoreMode, retry]);
+  }, [client, source, preset, transparentBackground, retry]);
 
   function place() {
     if (!result || source.status !== "ready") return;
@@ -297,15 +295,6 @@ export function ImageVectorizeDialog({ projectId, shapeId, onClose, client: prov
       setPlaceError(true);
     }
   }
-
-  const caption =
-    restoreMode === "off"
-      ? "vectorizeDenoiseOff"
-      : result?.denoiseOutcome === "skipped-clean"
-        ? "vectorizeDenoiseSkippedClean"
-        : result?.denoiseOutcome === "restored"
-          ? "vectorizeDenoiseApplied"
-          : "vectorizeDenoiseHint";
 
   return (
     <Dialog
@@ -370,19 +359,6 @@ export function ImageVectorizeDialog({ projectId, shapeId, onClose, client: prov
                   onCheckedChange={setTransparent}
                 />
               </label>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="text-sm font-medium">{t("floatingToolbar.vectorizeDenoiser")}</span>
-              <Choices<InkvecRestoreMode>
-                label={t("floatingToolbar.vectorizeDenoiser")}
-                values={["smart", "on", "off"]}
-                selected={restoreMode}
-                onChange={setRestoreMode}
-                display={(id) => t(`floatingToolbar.vectorize_${id}`)}
-              />
-              <span className="text-xs text-muted-foreground">
-                {t(`floatingToolbar.${caption}`)}
-              </span>
             </div>
             {placeError && (
               <p role="alert" className="text-sm text-destructive">

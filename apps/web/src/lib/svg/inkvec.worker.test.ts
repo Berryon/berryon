@@ -7,10 +7,8 @@ import { INKVEC_ASSETS, type InkvecRequest } from "./inkvec-options";
 type Deps = NonNullable<Parameters<typeof createInkvecWorkerRunner>[0]>;
 const request: InkvecRequest = {
   blob: new Blob(["png"]),
-  mimeType: "image/png",
   preset: "color",
   transparentBackground: true,
-  restoreMode: "smart",
 };
 const bytes = "test";
 const assets = Object.fromEntries(
@@ -20,34 +18,19 @@ const assets = Object.fromEntries(
   ]),
 ) as Deps["assets"];
 
-function setup(residual: number | undefined, overrides: Deps = {}) {
+function setup(overrides: Deps = {}) {
   const calls: string[] = [];
   const progress: InkvecProgress[] = [];
   const cache = new Map<string, Response>();
   const intake = {
-    trace: () => {
-      calls.push("probe");
-      return "probe-svg";
-    },
-    residual: (svg: string) => {
-      assert.equal(svg, "probe-svg");
-      return residual;
-    },
     free: () => calls.push("free"),
     traceOnce: () => {
       calls.push("consume");
       return "final-svg";
     },
-    denoiser_input_size: new Uint32Array([16, 32]),
-    denoiser_input: () => new Float32Array([3]),
-    take_denoiser_output: (data: Float32Array) => {
-      assert.deepEqual(data, new Float32Array([4]));
-      calls.push("take");
-    },
   };
   const deps: Deps = {
     assets,
-    hasWebGpu: true,
     openCache: async () => ({
       match: async (url) => cache.get(String(url))?.clone(),
       put: async (url, response) => {
@@ -70,56 +53,6 @@ function setup(residual: number | undefined, overrides: Deps = {}) {
         assert.equal(parsed.no_background, true);
         return intake;
       },
-      denoiser_threshold: () => 0.5,
-    },
-    importOrt: async (url) => {
-      assert.match(url, /^blob:/);
-      const wasm: {
-        numThreads?: number;
-        wasmBinary?: ArrayBuffer;
-        wasmPaths?: { mjs: string; wasm: string };
-      } = {};
-      return {
-        env: { wasm },
-        Tensor: class {
-          constructor(
-            type: string,
-            public data: Float32Array,
-            dims: number[],
-          ) {
-            assert.equal(type, "float32");
-            assert.deepEqual(dims, [1, 3, 32, 16]);
-          }
-          dispose() {
-            calls.push("release-input");
-          }
-        },
-        InferenceSession: {
-          create: async (model, { executionProviders }) => {
-            assert.equal(new TextDecoder().decode(model), bytes);
-            assert.equal(wasm.numThreads, 1);
-            assert.equal(new TextDecoder().decode(wasm.wasmBinary), bytes);
-            assert.match(wasm.wasmPaths!.mjs, /^blob:/);
-            calls.push(executionProviders.join(","));
-            if (executionProviders[0] === "webgpu") throw new Error("GPU");
-            return {
-              inputNames: ["x"],
-              outputNames: ["y"],
-              run: async (feeds) => {
-                assert.equal(feeds.x.data[0], 3);
-                return {
-                  y: {
-                    data: new Float32Array([4]),
-                    dispose: () => {
-                      calls.push("release-output");
-                    },
-                  },
-                };
-              },
-            };
-          },
-        },
-      };
     },
     ...overrides,
   };
@@ -135,61 +68,26 @@ function setup(residual: number | undefined, overrides: Deps = {}) {
   };
 }
 
-test("smart PNG and disabled JPEG never load the restorer or probe; reuse initialized WASM", async () => {
-  const { calls, run } = setup(1);
-  assert.equal((await run()).denoiseOutcome, "skipped-clean");
-  assert.equal((await run({ mimeType: "image/jpeg", restoreMode: "off" })).denoiseOutcome, "off");
+test("fetches and caches only inkvec WASM once across traces and streams bounded progress", async () => {
+  const { calls, cache, progress, run } = setup();
+  const first = await run();
+  assert.equal(first.svgText, "final-svg");
+  assert.equal(cache.size, 1);
+  assert.ok(progress.some((p) => p.stage === "downloading-tracer" && p.receivedBytes === 4));
+  for (const p of progress) if ("receivedBytes" in p) assert.ok(p.receivedBytes <= p.totalBytes);
+  await run({ preset: "detail" });
   assert.deepEqual(calls, ["inkvec_wasm_bg.wasm", "init", "consume", "consume"]);
 });
 
-test("a clean, threshold or unavailable residual keeps the probe and frees intake", async () => {
-  for (const residual of [0.1, 0.5, undefined, Number.NaN]) {
-    const { calls, run } = setup(residual);
-    const result = await run({ mimeType: "image/webp" });
-    assert.equal(result.svgText, "probe-svg");
-    assert.equal(result.denoiseOutcome, "skipped-clean");
-    assert.deepEqual(calls, ["inkvec_wasm_bg.wasm", "init", "probe", "free"]);
-  }
-});
-
-test("damaged JPEG restores with GPU fallback, streams bounded progress, and reuses the session", async () => {
-  const { calls, run, cache, progress } = setup(0.7);
-  const result = await run({ mimeType: "image/jpeg" });
-  assert.equal(result.svgText, "final-svg");
-  assert.equal(result.residual, 0.7);
-  assert.equal(result.denoiseOutcome, "restored");
-  assert.equal(cache.size, 5);
-  assert.deepEqual(calls.slice(-6), [
-    "webgpu,wasm",
-    "wasm",
-    "take",
-    "release-input",
-    "release-output",
-    "consume",
-  ]);
-  assert.ok(progress.some((p) => p.stage === "downloading-denoiser" && p.receivedBytes === 16));
-  for (const p of progress) if ("receivedBytes" in p) assert.ok(p.receivedBytes <= p.totalBytes);
-  calls.length = 0;
-  await run({ restoreMode: "on" });
-  assert.deepEqual(calls, ["take", "release-input", "release-output", "consume"]);
-});
-
-test("forced PNG skips the probe and selects only WASM without WebGPU", async () => {
-  const { calls, run } = setup(0, { hasWebGpu: false });
-  assert.equal((await run({ restoreMode: "on" })).denoiseOutcome, "restored");
-  assert.ok(!calls.includes("probe") && !calls.includes("webgpu,wasm"));
-  assert.ok(calls.includes("take"));
-});
-
 test("bad digest cannot initialize WASM or populate cache", async () => {
-  const { run, calls, cache } = setup(0, { fetch: async () => new Response("evil") });
+  const { run, calls, cache } = setup({ fetch: async () => new Response("evil") });
   await assert.rejects(run(), /SHA-256/);
   assert.deepEqual(calls, []);
   assert.equal(cache.size, 0);
 });
 
 test("revalidates cached bytes and replaces corrupt entries", async () => {
-  const { run, deps, cache, calls } = setup(0);
+  const { run, deps, cache, calls } = setup();
   await run();
   calls.length = 0;
   await createInkvecWorkerRunner(deps)(request);
@@ -202,7 +100,7 @@ test("revalidates cached bytes and replaces corrupt entries", async () => {
 test("retries a partial response using Range with storage blocked, even if server ignores it", async () => {
   for (const status of [200, 206]) {
     let attempts = 0;
-    const { run } = setup(0, {
+    const { run } = setup({
       openCache: async () => {
         throw new Error("private");
       },
@@ -218,31 +116,26 @@ test("retries a partial response using Range with storage blocked, even if serve
   }
 });
 
-test("tampered ORT script cannot be executed or cached; failed restore releases intake", async () => {
-  const { calls, run, cache } = setup(1, {
-    fetch: async (url) => new Response(String(url).endsWith(".mjs") ? "evil" : bytes),
+test("traceOnce consumes intake on error without double-freeing", async () => {
+  const { intake, calls, run } = setup({
+    wasm: {
+      initSync: () => calls.push("init"),
+      prepare: () => {
+        calls.push("prepare");
+        return intake;
+      },
+    },
   });
-  await assert.rejects(run({ restoreMode: "on" }), /SHA-256/);
-  assert.equal(cache.size, 1);
-  assert.deepEqual(calls, ["init", "free"]);
-});
-
-test("errors free only unconsumed intakes", async () => {
-  const { intake, calls, run } = setup(1);
-  intake.trace = () => {
-    throw new Error("probe");
-  };
-  await assert.rejects(run({ mimeType: "image/jpeg" }), /probe/);
   intake.traceOnce = () => {
     throw new Error("consume");
   };
   await assert.rejects(run(), /consume/);
-  assert.deepEqual(calls, ["inkvec_wasm_bg.wasm", "init", "free"]);
+  assert.deepEqual(calls, ["inkvec_wasm_bg.wasm", "init", "prepare"]);
 });
 
 test("bad resumed 206 without Content-Range falls back to a clean full download on attempt 3", async () => {
   let attempts = 0;
-  const { run } = setup(0, {
+  const { run } = setup({
     fetch: async (_, init) => {
       attempts++;
       const range = new Headers(init?.headers).get("Range");
@@ -264,7 +157,7 @@ test("bad resumed 206 without Content-Range falls back to a clean full download 
 });
 
 test("monochrome preset snaps gradient stops strictly to #000000 and #ffffff", async () => {
-  const { intake, run } = setup(0);
+  const { intake, run } = setup();
   intake.traceOnce = () =>
     '<svg><defs><linearGradient id="g0"><stop stop-color="#023232"/><stop stop-color="#fc3232"/></linearGradient></defs><path fill="url(#g0)"/></svg>';
   const result = await run({ preset: "monochrome" });

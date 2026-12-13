@@ -9,9 +9,7 @@ after(() => dom.restore());
 const { InkvecClient } = await import("./inkvec-client");
 const request: InkvecRequest = {
   blob: new Blob(),
-  mimeType: "image/png",
   preset: "color",
-  restoreMode: "smart",
   transparentBackground: false,
 };
 class FakeWorker {
@@ -27,7 +25,7 @@ class FakeWorker {
     this.onmessage?.({
       data: {
         type: "result",
-        result: { svgText, durationMs: 42, denoiseOutcome: "off", residual: undefined },
+        result: { svgText, durationMs: 42 },
       },
     });
   }

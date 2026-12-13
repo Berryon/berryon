@@ -43,9 +43,7 @@ const output: InkvecResult = {
   svgText: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 32"><path d="M0 0"/></svg>',
   byteSize: 80,
   pathCount: 1,
-  denoiseOutcome: "skipped-clean",
   durationMs: 1,
-  residual: undefined,
 };
 function setup({
   mimeType = "image/png",
@@ -93,15 +91,7 @@ function setup({
     trace: ((request, onProgress) => {
       requests.push(request);
       if (trace) return trace(request, onProgress);
-      return Promise.resolve({
-        ...output,
-        denoiseOutcome:
-          request.restoreMode === "on"
-            ? "restored"
-            : request.restoreMode === "off"
-              ? "off"
-              : "skipped-clean",
-      });
+      return Promise.resolve(output);
     }) as InkvecClient["trace"],
     dispose: () => {
       disposed = true;
@@ -119,8 +109,7 @@ function setup({
 
 test("dialog controls retrace, preview options stay local and placement creates a native SVG", async () => {
   const { ui, editor, id, requests, closed, disposed } = setup();
-  await ui.findByText(en.vectorizeDenoiseSkippedClean);
-  assert.ok(ui.getByText(/1 path ·/));
+  await ui.findByText(/1 path ·/);
   const button = (name: string) => ui.getByRole("button", { name });
   for (const label of [
     en.vectorize_color,
@@ -129,6 +118,7 @@ test("dialog controls retrace, preview options stay local and placement creates 
     en.vectorize_compact,
   ])
     assert.ok(button(label));
+  assert.equal(ui.queryByText(/ai denoiser/i), null);
   assert.match(
     ui.getByAltText(en.vectorize_vector).getAttribute("src") ?? "",
     /^data:image\/svg\+xml/,
@@ -142,11 +132,9 @@ test("dialog controls retrace, preview options stay local and placement creates 
   assert.equal(requests.length, 1);
   fireEvent.click(button(en.vectorize_detail));
   fireEvent.click(ui.getByRole("switch"));
-  fireEvent.click(button(en.vectorize_on));
-  await ui.findByText(en.vectorizeDenoiseApplied);
+  await waitFor(() => assert.equal(requests.length, 3));
   assert.equal(requests.at(-1)?.transparentBackground, true);
   assert.equal(requests.at(-1)?.preset, "detail");
-  assert.equal(requests.at(-1)?.restoreMode, "on");
   fireEvent.click(button(en.vectorizePlace));
   assert.equal(closed(), 1);
   assert.equal(editor.getShape(id)?.type, "image");
@@ -172,21 +160,21 @@ test("download progress leaves controls enabled and stale traces cannot replace 
   let finish!: (result: InkvecResult) => void;
   const { ui } = setup({
     trace: async (req, progress) => {
-      if (req.restoreMode === "off") return { ...output, denoiseOutcome: "off" };
-      progress?.({ stage: "downloading-denoiser", receivedBytes: 10, totalBytes: 100 });
+      if (req.preset === "detail") return { ...output, pathCount: 7 };
+      progress?.({ stage: "downloading-tracer", receivedBytes: 10, totalBytes: 100 });
       return new Promise((resolve) => {
         finish = resolve;
       });
     },
   });
-  await ui.findByText(en["vectorize_downloading-denoiser"]);
+  await ui.findByText(en["vectorize_downloading-tracer"]);
   assert.equal(ui.getByRole("progressbar").getAttribute("value"), "10");
   assert.ok(ui.getByText(en.vectorizePlace).hasAttribute("disabled"));
-  fireEvent.click(ui.getByText(en.vectorize_off));
+  fireEvent.click(ui.getByRole("button", { name: en.vectorize_detail }));
   await waitFor(() => assert.ok(!ui.getByText(en.vectorizePlace).hasAttribute("disabled")));
-  await act(async () => finish({ ...output, denoiseOutcome: "restored", pathCount: 99 }));
+  await act(async () => finish({ ...output, pathCount: 99 }));
   assert.equal(ui.queryByText(/99 paths/), null);
-  assert.ok(ui.getByText(en.vectorizeDenoiseOff));
+  assert.ok(ui.getByText(/7 paths ·/));
 });
 
 test("trace retry and SVG download preserve the original file stem", async (t) => {
@@ -202,7 +190,7 @@ test("trace retry and SVG download preserve the original file stem", async (t) =
   });
   await ui.findByText(en.vectorizeFailed);
   fireEvent.click(ui.getByText(en.vectorizeRetry));
-  await ui.findByText(en.vectorizeDenoiseSkippedClean);
+  await ui.findByText(/1 path ·/);
   let filename = "";
   t.mock.method(HTMLAnchorElement.prototype, "click", function (this: HTMLAnchorElement) {
     filename = this.download;
@@ -296,7 +284,7 @@ test("preset switch keeps previous vector preview visible while disabling place 
       });
     },
   });
-  await ui.findByText(en.vectorizeDenoiseSkippedClean);
+  await ui.findByText(/1 path ·/);
   fireEvent.click(ui.getByRole("button", { name: en.vectorize_detail }));
   await ui.findByText(en.vectorize_tracing);
   assert.ok(ui.getByAltText(en.vectorize_vector));
