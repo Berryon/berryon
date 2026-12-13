@@ -1,5 +1,5 @@
 import { UploadSimpleIcon } from "@phosphor-icons/react";
-import { styleSkillInputs } from "@repo/shared";
+import { isAgentEffectSkillId, styleSkillInputs } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   type ChangeEvent,
@@ -748,17 +748,22 @@ export function ChatPanelComposer({
             onSubmit={(intent) => void handleSend(intent)}
           />
         </div>
-        {document.skill && document.references.length === 0 && (
-          <p className="px-4 pb-2 text-xs text-muted-foreground" role="status">
-            {t(
-              styleSkillInputs(document.skill.skillId).some(
-                (role) => role.kind === "image" && role.min > 0,
-              )
-                ? "chat.skills.requiredPhoto"
-                : "chat.skills.optionalReference",
-            )}
-          </p>
-        )}
+        {document.skill &&
+          document.references.length === 0 &&
+          (isAgentEffectSkillId(document.skill.skillId) ||
+            !document.content.some((part) => part.type === "text" && part.content.trim())) && (
+            <p className="px-4 pb-2 text-xs text-muted-foreground" role="status">
+              {isAgentEffectSkillId(document.skill.skillId)
+                ? t(
+                    styleSkillInputs(document.skill.skillId).some(
+                      (role) => role.kind === "image" && role.min > 0,
+                    )
+                      ? "chat.skills.requiredPhoto"
+                      : "chat.skills.optionalReference",
+                  )
+                : t(`agent.skills.${document.skill.skillId}Description`)}
+            </p>
+          )}
         {accessory ? (
           <div className="flex min-w-0 items-center gap-1 px-3 pb-1">{accessory}</div>
         ) : null}
@@ -786,8 +791,7 @@ export function ChatPanelComposer({
               committedSkillId={document.skill?.skillId ?? null}
               onSelect={(skill) => {
                 useAgentStore.getState().setChatComposerMode("agent", projectId);
-                composerEditorRef.current?.consumeSlashTrigger();
-                composerEditorRef.current?.insertSkill(skill);
+                composerEditorRef.current?.insertSkill(skill, true);
               }}
             />
           }

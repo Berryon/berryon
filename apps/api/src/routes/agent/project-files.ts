@@ -3,7 +3,7 @@ import { z } from "zod";
 
 export const projectDirectories = {
   references:
-    "/references/ — read image roles before choosing edit targets and supporting references. Prefer confirming an inferred role with the user when a paid action depends on it.",
+    "/references/ — use fs_list to find reference cards, then fs_read the returned .md paths for image roles before choosing edit targets and supporting references. Prefer confirming an inferred role with the user when a paid action depends on it.",
   brand: "/brand/kit.md — brand names, colors, fonts and logo usage",
   memory: "/memory/project.md — project facts, decisions, constraints and open loops",
   canvas:
@@ -111,7 +111,9 @@ export async function queryProjectFiles(
   const header = `# ${path} | canvas revision ${view.revision} | generated ${view.generatedAt}\n`;
   const indexed = area === "canvas" || area === "tasks";
   const rowLimit = Math.min(input.limit ?? 40, 80);
-  if (tool === "fs_list") {
+  // An agent can open the advertised reference directory directly. Return the
+  // same bounded paths as fs_list, including an empty page on a new canvas.
+  if (tool === "fs_list" || (tool === "fs_read" && area === "references" && !name)) {
     if (name) throw new Error("Expected a project directory");
     if (!area)
       return {

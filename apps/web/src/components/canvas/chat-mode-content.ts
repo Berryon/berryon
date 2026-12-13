@@ -1,4 +1,4 @@
-import { DELIVERABLE_PACK_SKILLS_ENABLED, type OfficialSkillId } from "@repo/shared";
+import type { OfficialSkillId } from "@repo/shared";
 import type { ChatComposerMode } from "@/stores/use-agent-store";
 
 type ChatModeContentKey = "agent" | "image" | "video";
@@ -34,10 +34,7 @@ const STUDIO_COVERS = {
 export const CHAT_MODE_CONTENT: Record<ChatComposerMode, ChatModeContent> = {
   agent: {
     contentKey: "agent",
-    // Deliverable-pack starters stay hidden until DELIVERABLE_PACK_SKILLS_ENABLED is rebuilt on.
-    starterPromptKeys: DELIVERABLE_PACK_SKILLS_ENABLED
-      ? ["campaign", "mockup", "listing", "carousel"]
-      : [],
+    starterPromptKeys: ["campaign", "mockup", "listing", "carousel"],
     starterSkillIds: {
       campaign: "launch-campaign-pack",
       mockup: "brand-merch-mockups",

@@ -51,6 +51,7 @@ export function recordNativeSkillResults(
   iteration: IterationCompleteContext,
   records: ToolRecord[],
 ) {
+  let activatedSkill: string | undefined;
   for (const result of iteration.toolResults) {
     if (
       !isNativeSkillTool(result.name) ||
@@ -59,6 +60,9 @@ export function recordNativeSkillResults(
       continue;
     const call = iteration.toolCalls.find((tool) => tool.id === result.id);
     if (!call) continue;
+    if (call.name === "skill" && !result.error && typeof call.args?.name === "string") {
+      activatedSkill = call.args.name;
+    }
     records.push({
       tool: { toolUseId: call.id, name: call.name, input: call.args },
       status: {
@@ -73,6 +77,7 @@ export function recordNativeSkillResults(
         typeof result.result === "string" ? result.result : JSON.stringify(result.result ?? null),
     });
   }
+  return activatedSkill;
 }
 
 // Mastra rejects schema-invalid input before the business-tool adapter runs, so record it here.
@@ -176,6 +181,38 @@ export function resolveStepFirstChunkMs(input: {
   return input.index === 0 && input.stepFirstChunks.length === 0 && input.firstChunkAt !== null
     ? Math.max(0, input.firstChunkAt - input.sessionStart)
     : null;
+}
+
+// An output processor can reject narration after Mastra has dispatched the batch.
+// Never replay it or publish the rejected text. Only acknowledge matching server receipts.
+export function submittedGenerationNotice(
+  calls: IterationSnapshot["toolCalls"],
+  records: ToolRecord[],
+  language: CopyLanguageHint,
+) {
+  if (!calls.length) return;
+  const taskIds = new Set<string>();
+  for (const call of calls) {
+    if (call.name !== "generate_image" && call.name !== "generate_video") return;
+    const receipt = records.find(
+      ({ tool }) => tool.toolUseId === call.id && tool.name === call.name,
+    )?.status;
+    const task = receipt?.generationTask;
+    if (
+      !task?.taskId ||
+      receipt?.taskId !== task.taskId ||
+      (receipt.status !== "pending" && receipt.status !== "success") ||
+      task.operation ||
+      call.name !== `generate_${task.mediaType}` ||
+      !["queued", "running", "succeeded"].includes(task.status) ||
+      taskIds.has(task.taskId)
+    )
+      return;
+    taskIds.add(task.taskId);
+  }
+  return chineseCopyFor(language)
+    ? "生成任务已提交，请在画布上查看进度。"
+    : "Generation submitted. Check the canvas for progress.";
 }
 
 export function buildMastraFallbackMessage(

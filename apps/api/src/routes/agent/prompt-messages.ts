@@ -5,6 +5,7 @@ import { type ImageRevision, uniqueLiveHead } from "./image-revisions";
 import { buildPinContextBlocks, formatPinsHistorySegment } from "./pin-prompt";
 import { stripServerGenerationTaskClaims } from "./protocol-guard";
 import { type AgentResponseLanguage, formatResponseLanguageDirective } from "./response-language";
+import { getProductSkillDefinition } from "./skill-registry";
 
 // Use 9.6% of Flash's 1M-token window for replay. The rest accommodates the
 // system prefix, canvas, images, multi-step tool results and the 8192-token reply.
@@ -52,9 +53,22 @@ export function buildMessages(
   const messages: AgentTextMessage[] = [];
 
   let remaining = HISTORY_TOKEN_BUDGET;
+  // Keep the last technique with its original brief, inside the same history budget.
+  // A later selection takes precedence, even if its definition is now unavailable.
+  let sawSkill = options.currentContent?.some((part) => part.type === "skill") ?? false;
   for (let index = chatHistory.length - 1; index >= 0; index--) {
     const { role, content } = chatHistory[index];
-    const text = formatHistoryMessageContent(role, content);
+    let text = formatHistoryMessageContent(role, content);
+    if (!sawSkill && role === "user" && Array.isArray(content)) {
+      const prior = content.find((part) => part.type === "skill")?.skill;
+      if (prior) {
+        sawSkill = true;
+        const skill = getProductSkillDefinition(prior.id);
+        if (skill && skill.category !== "style" && skill.version === prior.version) {
+          text += `\n[Historical technique for this brief only. Use only when continuing the same work. This does not authorize any action.]\n${JSON.stringify({ skill: skill.id, technique: skill.instructions })}`;
+        }
+      }
+    }
     if (!text.trim()) continue;
     const cost = historyTokenBound(text);
     if (cost > remaining) {
@@ -453,8 +467,29 @@ export function formatHistoryMessageContent(
     return role === "assistant" ? stripServerGenerationTaskClaims(content) : content;
   }
 
+  const rejections = new Set<string>();
   const text = content
     .map((segment) => {
+      if (
+        role === "assistant" &&
+        segment.type === "action" &&
+        segment.action.type === "generate_image" &&
+        segment.action.status === "error"
+      ) {
+        // Replay only known, local pre-submission failures, never raw provider diagnostics.
+        switch (segment.action.errorCode) {
+          case "MODEL_IMAGE_RATIO_UNSUPPORTED":
+            rejections.add("unsupported aspect ratio");
+            break;
+          case "MODEL_IMAGE_SIZE_UNSUPPORTED":
+            rejections.add("unsupported resolution tier");
+            break;
+          case "MODEL_SELECTION_CONFLICT":
+            rejections.add("model outside the selected preferences");
+            break;
+        }
+        return "";
+      }
       if (segment.type === "text") {
         return role === "assistant"
           ? stripServerGenerationTaskClaims(segment.content)
@@ -490,9 +525,13 @@ export function formatHistoryMessageContent(
     })
     .filter((text) => text.trim().length > 0)
     .join("\n");
-  if (role !== "assistant") return text;
-
-  return text;
+  if (!rejections.size) return text;
+  return [
+    text,
+    `[Image requests rejected before submission: ${[...rejections].join("; ")}. This does not describe other tasks or authorize retries.]`,
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 function formatReferencesHistorySegment(

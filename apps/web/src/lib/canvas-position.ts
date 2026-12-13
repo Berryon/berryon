@@ -87,17 +87,15 @@ const getCandidatePosition = (
 // Strategy:
 // 1. Convert the screen-pixel `gap` option to page units via current zoom, so
 //    spacing stays visually consistent across zoom levels.
-// 2. Only consider existing shapes that intersect the current viewport.
-//    Distant shapes don't matter; ignoring them makes both the math and the
-//    performance sensible on large canvases.
+// 2. Check the whole page for collisions. In a batch, earlier placeholders
+//    can already be just outside the viewport.
 // 3. If no anchor is given, use the viewport center as a zero-size anchor and
 //    first try the plain centered candidate — this matches the intuitive
 //    "drop in the middle" behavior.
 // 4. Otherwise, spiral-search from the anchor: 4 cardinals at radius 1, then
 //    4 diagonals at radius 1, then radius 2, etc., up to radius 5.
 // 5. If the spiral fails (canvas is saturated near the anchor), fall back to
-//    placing just past the rightmost existing shape, with a safety loop that
-//    checks for overlap and walks right if necessary.
+//    placing just past the visible shapes and walking right past any blockers.
 export const findNonOverlappingPosition = (
   editor: Editor,
   anchorShapeIds: string[],
@@ -113,13 +111,10 @@ export const findNonOverlappingPosition = (
 
   const excludeIds = new Set(options?.excludeShapeIds ?? []);
 
-  // Viewport box in page coordinates (used both as a culling window and as
-  // the fallback virtual anchor).
+  // The viewport sets the default anchor and starting point for fallback.
   const vp = editor.getViewportPageBounds();
   const viewportBox: BoundingBox = { x: vp.x, y: vp.y, width: vp.w, height: vp.h };
 
-  // Gather existing shape bounding boxes that intersect the viewport.
-  // Distant shapes are irrelevant to placing something near the current view.
   const existingBoxes: BoundingBox[] = editor
     .getCurrentPageShapes()
     .filter((shape) => !excludeIds.has(shape.id) && !anchorShapeIds.includes(shape.id))
@@ -128,7 +123,7 @@ export const findNonOverlappingPosition = (
       if (!bounds) return null;
       return { x: bounds.x, y: bounds.y, width: bounds.w, height: bounds.h };
     })
-    .filter((box): box is BoundingBox => box !== null && boxesOverlap(box, viewportBox, 0));
+    .filter((box): box is BoundingBox => box !== null);
 
   // Compute the anchor box. Real anchors combine the bounds of every anchor
   // shape id; if no anchor is provided, we use a zero-size anchor centered in
@@ -195,32 +190,21 @@ export const findNonOverlappingPosition = (
     }
   }
 
-  // Checked fallback: jump past the rightmost existing shape, then walk right
-  // if that position still overlaps something. Bounded by SAFETY_STEPS so we
-  // never loop indefinitely.
+  // Start beside the visible cluster, so a distant shape cannot pull the
+  // batch across the page. Sweep once in x order, skipping occupied spans.
   const rightmost = existingBoxes.reduce(
-    (max, b) => Math.max(max, b.x + b.width),
+    (max, box) => (boxesOverlap(box, viewportBox) ? Math.max(max, box.x + box.width) : max),
     anchorBox.x + anchorBox.width,
   );
-  let fallbackX = rightmost + pageGap;
-  const fallbackY = anchorBox.y + anchorBox.height / 2 - newHeight / 2;
-
-  const SAFETY_STEPS = 20;
-  for (let i = 0; i < SAFETY_STEPS; i++) {
-    const candidate: BoundingBox = {
-      x: fallbackX,
-      y: fallbackY,
-      width: newWidth,
-      height: newHeight,
-    };
-    if (!overlapsAny(candidate, existingBoxes, pageGap)) {
-      return { x: fallbackX, y: fallbackY };
-    }
-    fallbackX += newWidth + pageGap;
+  const fallback = {
+    x: rightmost + pageGap,
+    y: anchorBox.y + anchorBox.height / 2 - newHeight / 2,
+    width: newWidth,
+    height: newHeight,
+  };
+  for (const box of existingBoxes.sort((a, b) => a.x - b.x)) {
+    if (box.x >= fallback.x + newWidth + pageGap) break;
+    if (boxesOverlap(fallback, box, pageGap)) fallback.x = box.x + box.width + pageGap;
   }
-
-  // Pathological saturation: return the last attempted position even if it
-  // overlaps. In practice this is unreachable — SAFETY_STEPS * (newWidth+gap)
-  // will have walked far past any reasonable shape cluster.
-  return { x: fallbackX, y: fallbackY };
+  return { x: fallback.x, y: fallback.y };
 };

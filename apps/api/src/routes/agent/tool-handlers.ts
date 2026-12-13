@@ -42,7 +42,7 @@ import { appendPinnedEditLocations, pinsForEdit } from "./pin-prompt";
 import { availableImageReferences, resolveSelectedReferenceImages } from "./prompt-messages";
 import { usesChineseCopy } from "./response-language";
 import { recordAgentSkillUsage } from "./skill-history";
-import { getProductSkillDefinition } from "./skill-registry";
+import { resolveImageEffect } from "./skill-registry";
 import type { AgentToolHandler, EmitActionContext, SSEStream } from "./tool-execution";
 import { emitActionStatus, emitCanvasAction } from "./tool-handler-events";
 
@@ -137,13 +137,8 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
       "图片生成失败",
     );
   }
-  const effectId = tool.input.effectSkillId ?? ctx.selectedSkill?.id;
-  let definition = ctx.selectedSkill;
-  if (!definition && typeof effectId === "string") {
-    definition = getProductSkillDefinition(effectId);
-  }
-  const effect = definition?.category === "style" ? definition : undefined;
-  if (effectId !== undefined && (!effect || effect.id !== effectId)) {
+  const effect = resolveImageEffect(ctx.selectedSkill, tool.input.effectSkillId);
+  if (effect === null) {
     const error = "Choose a valid effect Skill before generating.";
     ctx.toolResultTexts.push({
       toolCallId: tool.toolUseId,

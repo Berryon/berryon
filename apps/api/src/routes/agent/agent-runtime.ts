@@ -2,7 +2,6 @@ import {
   type AgentContextInput,
   type AgentMessageBrandKitSegment,
   type AgentMessageSegment,
-  type AgentRunStatus,
   type AgentRunTerminalStatus,
   agentRunDoneSchema,
 } from "@repo/shared";
@@ -35,6 +34,7 @@ import {
 } from "./protocol-guard";
 import { usesChineseCopy } from "./response-language";
 import { applyPendingSteering, selectLatestCanvasContext } from "./runtime-steering";
+import { failedSkillSubmission } from "./skill-runtime";
 import {
   buildToolActionSignature,
   type SSEStream,
@@ -110,7 +110,7 @@ export async function runAgentRuntime({
   const allMessageTexts: string[] = [];
   const assistantSegments: AgentMessageSegment[] = [];
   let sessionError: string | undefined;
-  let finalRunStatus: Extract<AgentRunStatus, "completed" | "limit_reached"> = "completed";
+  let finalRunStatus: AgentRunTerminalStatus = "completed";
   let limitReason: "max_tokens" | "max_turns" | null = null;
   let consecutiveProtocolCorrections = 0;
   const clientAbort = new AbortController();
@@ -160,6 +160,7 @@ export async function runAgentRuntime({
       reviewOutput: reviewWithAdapter(
         usageMeter.adapter(adapter, "output_review"),
         clientAbort.signal,
+        request.initialMessages,
       ),
       selectedSkill: request.selectedSkill,
       toolResultTexts: [],
@@ -495,6 +496,11 @@ export async function runAgentRuntime({
       });
     }
     await steering?.close();
+    if (
+      finalRunStatus === "completed" &&
+      failedSkillSubmission(emitCtx.selectedSkill, assistantSegments)
+    )
+      finalRunStatus = "failed";
     const finalization = await finalizeAgentRun({
       runId,
       projectId,

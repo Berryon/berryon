@@ -124,6 +124,16 @@ export const canvas = {
   chat,
   agent: {
     skills: {
+      "product-listing-pack": "电商上架套图",
+      "product-listing-packDescription":
+        "提供一张产品照和两个卖点，制作白底主图、两张场景图和两张卖点图。",
+      "social-carousel-pack": "社媒轮播套图",
+      "social-carousel-packDescription": "告诉我主题、三个要点、品牌色和结尾文案，制作五页轮播图。",
+      "brand-merch-mockups": "品牌周边样机",
+      "brand-merch-mockupsDescription": "提供透明背景的 PNG 标志，制作帆布包、马克杯和包装盒样机。",
+      "launch-campaign-pack": "发布活动视觉包",
+      "launch-campaign-packDescription":
+        "提供主视觉、活动文案和日期，制作海报、首页横幅和竖版故事图。",
       "ai-future-art-generator": "未来技术风",
       "ai-future-art-generatorDescription":
         "根据文字或参考照片，制作未来感产品广告、演出海报或概念插画。",

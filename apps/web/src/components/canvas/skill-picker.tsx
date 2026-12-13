@@ -4,15 +4,17 @@ import {
   MagnifyingGlassIcon,
   PuzzlePieceIcon,
 } from "@phosphor-icons/react";
-import { type AgentSkillCatalogEntry, isOfficialSkillId, styleSkillInputs } from "@repo/shared";
+import type { AgentSkillCatalogEntry } from "@repo/shared";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { api, unwrap } from "@/lib/api";
+import { useSkillCatalog } from "@/hooks/use-skill-catalog";
+import { normalizeLanguage } from "@/i18n/language";
+import { skillPreviewMedia } from "@/lib/skill-preview-media";
 import { cn } from "@/lib/utils";
-import { styleCollection } from "@/site/data/style-collection";
+import { homeSkills } from "@/pages/home/home-skills";
 import type { ComposerSkillAttrs } from "./chat-composer-skill-node";
 import {
   initialPreviewSkillId,
@@ -21,6 +23,8 @@ import {
   skillPickerRowTone,
   skillShownInPreview,
 } from "./skill-picker-state";
+
+const EMPTY_SKILLS: AgentSkillCatalogEntry[] = [];
 
 const SKILL_ROW_CLASS: Record<SkillPickerRowTone, string> = {
   idle: "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
@@ -53,20 +57,10 @@ export function SkillPicker({
     onOpenChange?.(nextOpen);
   };
 
-  const [skills, setSkills] = useState<AgentSkillCatalogEntry[]>([]);
+  const { data: skills = EMPTY_SKILLS, isLoading: loading } = useSkillCatalog(open);
   const [previewSkillId, setPreviewSkillId] = useState<string>();
-  const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!open || skills.length > 0) return;
-    setLoading(true);
-    void unwrap(api.api.agent.skills.list.$post({}))
-      .then((data) => setSkills(data.skills.filter((skill) => isOfficialSkillId(skill.id))))
-      .catch(() => setSkills([]))
-      .finally(() => setLoading(false));
-  }, [open, skills.length]);
 
   useEffect(() => {
     if (!open) {
@@ -110,6 +104,12 @@ export function SkillPicker({
   }, [committedSkillId, filteredSkills, open]);
 
   const shownSkill = skillShownInPreview(filteredSkills, previewSkillId);
+  const activeRowRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (open && shownSkill && document.activeElement === searchInputRef.current) {
+      activeRowRef.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [open, shownSkill]);
 
   const confirmSkill = (skill: AgentSkillCatalogEntry) => {
     const title = t(`agent.skills.${skill.id}`, { defaultValue: skill.title });
@@ -168,7 +168,7 @@ export function SkillPicker({
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     onKeyDown={(event) => {
-                      if (filteredSkills.length === 0) return;
+                      if (event.nativeEvent.isComposing || filteredSkills.length === 0) return;
                       const currentIdx = Math.max(
                         0,
                         filteredSkills.findIndex((item) => item.id === shownSkill?.id),
@@ -209,9 +209,10 @@ export function SkillPicker({
                       <button
                         type="button"
                         key={skill.id}
+                        ref={shownSkill?.id === skill.id ? activeRowRef : undefined}
                         onClick={() => setPreviewSkillId(previewSkill(previewSkillId, skill.id))}
                         onFocus={() => setPreviewSkillId(previewSkill(previewSkillId, skill.id))}
-                        onMouseEnter={() =>
+                        onMouseMove={() =>
                           setPreviewSkillId(previewSkill(previewSkillId, skill.id))
                         }
                         aria-pressed={committed}
@@ -236,6 +237,7 @@ export function SkillPicker({
             </div>
             {shownSkill ? (
               <SkillPreview
+                key={shownSkill.id}
                 skill={shownSkill}
                 onSelect={(skill) => {
                   onSelect(skill);
@@ -265,10 +267,8 @@ function SkillPreview({
   t: ReturnType<typeof useTranslation<"canvas">>["t"];
 }) {
   const title = t(`agent.skills.${skill.id}`, { defaultValue: skill.title });
-  const style = styleCollection.find((item) => item.route === `/${skill.id}`);
-  const requiresPhoto = (skill.inputs ?? styleSkillInputs(skill.id)).some(
-    (role) => role.kind === "image" && role.min > 0,
-  );
+  const style = homeSkills.find((item) => item.route === `/${skill.id}`);
+  const requiresPhoto = skill.inputs.some((role) => role.kind === "image" && role.min > 0);
   const description = t(`agent.skills.${skill.id}Description`, {
     defaultValue: style?.copy.en[1] ?? skill.description,
   });
@@ -282,9 +282,11 @@ function SkillPreview({
         <div>
           <p className="text-sm font-semibold text-foreground">{title}</p>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p>
-          <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground/80">
-            {t(requiresPhoto ? "chat.skills.requiredPhoto" : "chat.skills.optionalReference")}
-          </p>
+          {skill.category === "style" && (
+            <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground/80">
+              {t(requiresPhoto ? "chat.skills.requiredPhoto" : "chat.skills.optionalReference")}
+            </p>
+          )}
         </div>
         {style ? (
           <div className="grid grid-cols-2 gap-2">
@@ -299,7 +301,9 @@ function SkillPreview({
               label={t("chat.skills.resultLabel")}
             />
           </div>
-        ) : null}
+        ) : (
+          <SkillExamples skill={skill} />
+        )}
       </div>
       <div data-skill-picker-confirm className="shrink-0 border-t border-border bg-popover p-3">
         <Button
@@ -312,6 +316,74 @@ function SkillPreview({
           {t("chat.skills.useSkill")}
         </Button>
       </div>
+    </div>
+  );
+}
+
+function SkillExamples({ skill }: { skill: AgentSkillCatalogEntry }) {
+  const { t, i18n } = useTranslation("canvas");
+  const language = normalizeLanguage(i18n.resolvedLanguage ?? i18n.language);
+  const [selected, setSelected] = useState<string>();
+  const [failed, setFailed] = useState<string[]>([]);
+  const samples = skillPreviewMedia(skill).filter((sample) => !failed.includes(sample.src));
+  const active = samples.find((sample) => sample.src === selected) ?? samples[0];
+  const count = skill.slots.reduce((sum, slot) => sum + slot.count, 0);
+  const markFailed = (src: string) =>
+    setFailed((prev) => (prev.includes(src) ? prev : [...prev, src]));
+  if (!active) {
+    return (
+      <div className="rounded-lg bg-muted/60 p-3 text-xs">
+        <p className="font-medium">{t("chat.skills.deliverables")}</p>
+        {skill.slots.map((slot) => (
+          <p key={slot.key} className="mt-2 text-muted-foreground">
+            {slot.name[language]} × {slot.count}
+          </p>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div className="flex min-h-52 flex-1 flex-col gap-2">
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span className="font-medium">
+          {active.kind === "output"
+            ? t("chat.skills.outputs", { count })
+            : t(active.kind === "input" ? "chat.skills.originalLabel" : "chat.skills.previewLabel")}
+        </span>
+        <span className="truncate text-muted-foreground" aria-live="polite">
+          {active.alt[language]}
+        </span>
+      </div>
+      <div className="relative min-h-28 flex-1 overflow-hidden rounded-lg bg-muted/60">
+        <CdnImage
+          key={active.src}
+          src={active.src}
+          alt={active.alt[language]}
+          className="absolute inset-0 size-full object-contain"
+          onError={() => markFailed(active.src)}
+        />
+      </div>
+      {samples.length > 1 && (
+        <div className="flex shrink-0 gap-1.5 overflow-x-auto py-0.5">
+          {samples.map((sample) => (
+            <button
+              key={sample.src}
+              type="button"
+              aria-label={sample.alt[language]}
+              aria-pressed={active.src === sample.src}
+              onClick={() => setSelected(sample.src)}
+              className="h-14 min-w-12 flex-1 overflow-hidden rounded-md border-2 border-transparent p-0.5 opacity-75 hover:opacity-100 focus-visible:outline-offset-[-2px] aria-pressed:border-primary aria-pressed:opacity-100"
+            >
+              <CdnImage
+                src={sample.src}
+                alt=""
+                className="size-full rounded-sm bg-muted/60 object-contain"
+                onError={() => markFailed(sample.src)}
+              />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

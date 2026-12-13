@@ -64,20 +64,21 @@ it("reports the overflowing carousel point even when its recipe length is allowe
   await expect(quote(carousel, bindings)).resolves.toHaveProperty("slots.length", 5);
 });
 
-it.each(["false", "true"])(
-  "never starts a pack while packs are disabled, with the env flag set to %s",
-  (enabled) => {
+it.each([undefined, "true", "false"])(
+  "routes only explicitly selected sets with the switch at %s",
+  async (enabled) => {
     vi.stubEnv("AGENT_DELIVERABLE_SKILLS_ENABLED", enabled);
     try {
-      const skills = [{ ...carousel, version: "fixture", snapshotVersion: 2 as const }];
-      for (const message of [
-        "Design one card with three sections.",
-        "做一张包含五个要点的社交海报",
-      ]) {
-        expect(routeProductSkill({ message, skills }).kind).toBe("none");
-        expect(routeProductSkill({ message, skills, selectedSkillId: carousel.id }).kind).toBe(
-          // DELIVERABLE_PACK_SKILLS_ENABLED is false, so no env value can enable a pack.
-          "needs_choice",
+      const { getProductSkillCatalog } = await import("../skill-registry");
+      const { AGENT_DELIVERABLE_SKILL_IDS } = await import("@repo/shared");
+      const ids = getProductSkillCatalog().map((skill) => skill.id);
+      const message = "Design one card with three sections.";
+      expect(routeProductSkill({ message }).kind).toBe("none");
+      expect(ids).toContain("photo-to-crayon");
+      for (const selectedSkillId of AGENT_DELIVERABLE_SKILL_IDS) {
+        expect(ids.includes(selectedSkillId)).toBe(enabled !== "false");
+        expect(routeProductSkill({ message, selectedSkillId }).kind).toBe(
+          enabled === "false" ? "needs_choice" : "explicit",
         );
       }
     } finally {
@@ -85,13 +86,3 @@ it.each(["false", "true"])(
     }
   },
 );
-
-it("hides every deliverable pack from the catalog and rejects them as selected skills", async () => {
-  const { getProductSkillCatalog, getProductSkillDefinition } = await import("../skill-registry");
-  const { AGENT_DELIVERABLE_SKILL_IDS } = await import("@repo/shared");
-  const ids = getProductSkillCatalog().map((skill) => skill.id);
-  for (const id of AGENT_DELIVERABLE_SKILL_IDS) {
-    expect(ids).not.toContain(id);
-    expect(getProductSkillDefinition(id)).toBeUndefined();
-  }
-});

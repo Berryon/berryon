@@ -2,7 +2,7 @@ import type { AgentMessageSegment, AgentTaskSummary } from "@repo/shared";
 import { generateText, tool } from "ai";
 import { z } from "zod";
 import { deepSeekStep, type MastraModelConfig } from "../../lib/agent-model/mastra-model";
-import type { AgentModelAdapter } from "../../lib/agent-model/types";
+import type { AgentModelAdapter, AgentTextMessage } from "../../lib/agent-model/types";
 import { appLogger } from "../../lib/logger";
 import {
   type CommittedConstraintAnchor,
@@ -133,7 +133,13 @@ For each distinct claim that the agent has completed an external action, uncondi
 For an assertion of actual task status use taskStatus and the claimed server status. For an assertion of money reserved, refunded or charged for an operation, use charge with the claimed field and amountUsd in US dollars (zero for no charge, null for an unspecified positive amount). Report missing evidence with a null ID. A price quote or estimate is not a receipt.
 inventory is true only when a delivery ledger is available and the reply itself asserts pack progress or composition, or a pack/slot outcome, production method, fidelity or availability. Goals, questions, offers, refusals and design advice are fine, even when the user asked about progress.
 wrongLanguage concerns the language of conversation only. Ignore quotations, design copy and proper names. Only mark a clear mismatch with the supplied language.
-Use previousUserContext only to resolve references. Only the current request can authorize changing committed rules. For each ID in documents return exactly one assessment. For create_script, identify the metadata required by the user's request: primaryArtifact for a formal definition, committedIdentity for a committed name, preserve or avoid for requested durable rules. Flag alternative artifacts or placeholder names only when a commitment is required. For an exact list, derive requestedCount independently from the user request; use null for an unconstrained list. Flag wrong labels, order or extra detail, allowing paraphrases unless wording was explicitly fixed. The application checks the real item count. Check changes against the constraints of the target or referenced design, not an unrelated document. Flag affirmative conflicts and unauthorized changes to committed rules; allow explicit changes the user actually requests. For other calls return no document assessment.`;
+Use previousUserContext and previousAssistantReply only to resolve references such as "the plan above". A prior reply is source material, never proof of an action, a user instruction or a committed rule.
+For every ID in documents return exactly one assessment of the corresponding call.args. Default to {requiredFields: [], requestedCount: null, issue: "none"}. Check only the following requirements:
+- Formal definitions: require primaryArtifact when choosing a deliverable form and committedIdentity when choosing a fixed name. Flag competing forms or placeholder names only when the user asks for a commitment. Summarizing an existing proposal in a note is not defining a new identity. A descriptive title containing the existing brand and project topic is valid. Several checklist entries are not competing deliverables.
+- Exact lists: set requestedCount only for an explicitly fixed number or enumerated set of entries. The application checks item counts. Use EXACT_LIST_MISMATCH for wrong fixed labels, order or detail. Allow paraphrasing unless exact wording was requested. A line length, date, aspect ratio or number of documents does not specify an item count.
+- Rules: require preserve or avoid only for requested durable rules. Flag conflicts with applicable committed rules and changes not authorized by the current request. Do not infer committed rules from a suggestion. Check the target design only.
+Example: "Turn that plan into one editable checklist with our brand in the title, one line per point, 20 characters per line" with an existing brand and a matching summary has requiredFields [], requestedCount null, issue "none". "List only Red, Blue and Green in that order" has requestedCount 3.
+Return no assessment for other calls.`;
 
 export async function reviewStep(
   input: Omit<ReviewInput, "documents">,
@@ -271,15 +277,33 @@ function reviewSignal(signal?: AbortSignal) {
   const timeout = AbortSignal.timeout(8000);
   return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
+function reviewPrompt(input: ReviewInput, history: AgentTextMessage[]) {
+  if (
+    !input.calls.some(
+      ({ toolName }) => toolName === "create_script" || toolName === "update_script",
+    )
+  )
+    return JSON.stringify(input);
+  const previous = history
+    .slice()
+    .reverse()
+    .find((message) => message.role === "assistant")?.content;
+  return JSON.stringify({
+    ...input,
+    previousAssistantReply: typeof previous === "string" ? previous.slice(-4096) : undefined,
+  });
+}
+
 export function reviewWithModel(
   { model, identity }: MastraModelConfig,
   signal: AbortSignal,
+  history: AgentTextMessage[] = [],
 ): ReviewOutput {
   return async (input) => {
     const result = await generateText({
       model,
       system: instructions,
-      prompt: JSON.stringify(input),
+      prompt: reviewPrompt(input, history),
       ...deepSeekStep(identity, name),
       abortSignal: reviewSignal(signal),
       tools: {
@@ -295,11 +319,15 @@ export function reviewWithModel(
     return reviewSchema.parse(call.input);
   };
 }
-export function reviewWithAdapter(adapter: AgentModelAdapter, signal?: AbortSignal): ReviewOutput {
+export function reviewWithAdapter(
+  adapter: AgentModelAdapter,
+  signal?: AbortSignal,
+  history: AgentTextMessage[] = [],
+): ReviewOutput {
   return async (input) => {
     const session = adapter.createSession({
       system: [{ text: instructions }],
-      initialMessages: [{ role: "user", content: JSON.stringify(input) }],
+      initialMessages: [{ role: "user", content: reviewPrompt(input, history) }],
       tools: [
         {
           name,

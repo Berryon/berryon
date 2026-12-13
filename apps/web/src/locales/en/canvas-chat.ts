@@ -128,13 +128,13 @@ export const chat = {
         mockup: {
           badge: "Skill · 3 outputs",
           title: "Brand merch mockups",
-          hint: "Tote · Mug · Hoodie",
+          hint: "Tote · Mug · Box",
           prompt: "Create coordinated studio merch mockups for our brand mark.",
         },
         listing: {
-          badge: "Skill · 4 outputs",
+          badge: "Skill · 5 outputs",
           title: "Product listing pack",
-          hint: "Hero · Detail · Lifestyle",
+          hint: "Hero · 2 scenes · 2 claims",
           prompt: "Create a coordinated e-commerce product listing pack.",
         },
         carousel: {
@@ -319,6 +319,10 @@ export const chat = {
     empty: "No skills available",
     originalLabel: "Original",
     resultLabel: "Example result",
+    outputs_one: "Example · {{count}} image",
+    outputs_other: "Examples · {{count}} images",
+    previewLabel: "Preview",
+    deliverables: "What you get",
     requiredPhoto: "Choose exactly one source photo.",
     optionalReference:
       "Reference images are optional; describe a scene to create a new image in this style.",

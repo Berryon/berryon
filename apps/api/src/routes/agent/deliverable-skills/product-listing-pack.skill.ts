@@ -27,13 +27,45 @@ export default {
   category: "ecommerce",
   title: "Product listing pack",
   description:
-    "Five square listing images made from one product photo and two approved selling points.",
+    "Use for a coordinated ecommerce product listing set with a hero, lifestyle scenes and selling-point graphics.",
   recommended: true,
   order: -4,
   cover: photo,
-  samples: [{ ...photo, kind: "input", slot: "hero" }],
+  samples: [
+    {
+      kind: "output",
+      slot: "hero",
+      assetKey: "/skill-samples/hero.webp",
+      alt: { en: "Product hero", "zh-CN": "商品主图" },
+    },
+    {
+      kind: "output",
+      slot: "daylight",
+      assetKey: "/skill-samples/bath.webp",
+      alt: { en: "Window light", "zh-CN": "窗边场景" },
+    },
+    {
+      kind: "output",
+      slot: "stone",
+      assetKey: "/skill-samples/travel.webp",
+      alt: { en: "Travel kit", "zh-CN": "旅行场景" },
+    },
+    {
+      kind: "output",
+      slot: "claim",
+      assetKey: "/skill-samples/solid.webp",
+      alt: { en: "Balm texture", "zh-CN": "膏体质地" },
+    },
+    {
+      kind: "output",
+      slot: "claim",
+      assetKey: "/skill-samples/lid.webp",
+      alt: { en: "Screw cap", "zh-CN": "旋盖设计" },
+    },
+    { ...photo, kind: "input", slot: "hero" },
+  ],
   instructions:
-    "Use one opaque product photo. Extract the actual product once. Reuse its saved cutout for each setting and claim. Keep both selling points verbatim and in order.",
+    "Default to five square images: a white hero, two lifestyle scenes and two selling-point graphics. Use the same product photo in referenceIds on every call. Explicitly describe the count, arrangement, open/closed state, shape, material and original label of all products in EVERY prompt, including both graphics. Preserve the entire set even when emphasizing one detail. Distinguish complete products from detached parts and accessories when counting units. Repeat the same grid, font weight, type size, color, placement and lighting in both graphics. Put only the respective approved phrase in visibleCopy, in order. Do not add claims.",
   references: {},
   inputs: [
     {

@@ -260,7 +260,10 @@ export async function prepareQuote(
   prior?: string,
   projectId?: string,
 ) {
-  requireEnabled();
+  // New quoted jobs need the background consumer. Conversational skills
+  // can run independently even when the legacy sweep is not configured.
+  if (process.env.AGENT_DELIVERABLE_SKILLS_ENABLED !== "true")
+    reject("Quoted deliverables unavailable", "NOT_FOUND", 404);
   const snapshot = getProductSkillDefinition(input.skillId);
   if (!snapshot || snapshot.category === "style" || snapshot.version !== input.version)
     reject("Skill version unavailable", "QUOTE_CHANGED", 409);
