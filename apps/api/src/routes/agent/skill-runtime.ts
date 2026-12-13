@@ -1,5 +1,9 @@
 import { formatSkillActivation } from "@mastra/core/workspace";
-import { type AgentSkillMetadata, skillSubmissionIssues } from "@repo/shared";
+import {
+  type AgentMessageSegment,
+  type AgentSkillMetadata,
+  skillSubmissionIssues,
+} from "@repo/shared";
 import type { AgentSystemBlock } from "../../lib/agent-model/types";
 import { type CopyLanguageHint, chineseCopyFor } from "./response-language";
 import {
@@ -108,4 +112,23 @@ function toMetadata(skill: ProductSkillDefinition): AgentSkillMetadata {
   const metadata = getProductSkillMetadata([skill])[0];
   if (!metadata) throw new Error(`Missing Product Skill metadata for ${skill.id}`);
   return metadata;
+}
+
+// A successful conversation can end without an image. An attempted set with
+// only failed generation actions cannot. Count recovered submissions first.
+export function failedSkillSubmission(
+  skill: ProductSkillDefinition | undefined,
+  segments: AgentMessageSegment[],
+) {
+  return Boolean(
+    skill &&
+      skill.category !== "style" &&
+      !segments.some((segment) => segment.type === "generation_task") &&
+      segments.some(
+        (segment) =>
+          segment.type === "action" &&
+          segment.action.type === "generate_image" &&
+          segment.action.status === "error",
+      ),
+  );
 }

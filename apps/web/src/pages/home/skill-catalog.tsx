@@ -1,29 +1,16 @@
 import { GameController } from "@phosphor-icons/react";
-import { type AgentSkillCatalogEntry, isOfficialSkillId, publicMediaAssets } from "@repo/shared";
-import { useQuery } from "@tanstack/react-query";
+import type { AgentSkillCatalogEntry } from "@repo/shared";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
 import { HomeToolsRow } from "@/components/home-tools/home-tools-row";
 import { Button } from "@/components/ui/button";
+import type { useSkillCatalog } from "@/hooks/use-skill-catalog";
 import type { AppLanguage } from "@/i18n/config";
-import { api, unwrap } from "@/lib/api";
+import { skillPreviewMedia } from "@/lib/skill-preview-media";
 import { cn } from "@/lib/utils";
 import { homeSkills } from "./home-skills";
 import { SkillPreviewDialog } from "./skill-preview-dialog";
-
-export function useHomeCatalog(enabled: boolean) {
-  return useQuery({
-    queryKey: ["home", "official-skills"],
-    enabled,
-    queryFn: async ({ signal }) => {
-      const { skills } = await unwrap(api.api.agent.skills.list.$post({}, { init: { signal } }));
-      return skills
-        .filter((skill) => isOfficialSkillId(skill.id))
-        .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
-    },
-  });
-}
 
 function cardMedia(skill: AgentSkillCatalogEntry, locale: AppLanguage) {
   const style = homeSkills.find((item) => item.route === `/${skill.id}`);
@@ -35,11 +22,11 @@ function cardMedia(skill: AgentSkillCatalogEntry, locale: AppLanguage) {
       fit: "cover" as const,
     };
   }
-  const cover = skill.cover && "assetKey" in skill.cover ? skill.cover : skill.samples[0];
+  const cover = skillPreviewMedia(skill)[0];
   const position = cover?.focalPoint?.map((n) => `${n * 100}%`).join(" ");
   return {
     title: skill.title,
-    src: cover && publicMediaAssets[cover.assetKey]?.url,
+    src: cover?.src,
     position,
     fit: cover?.crop ?? "cover",
   };
@@ -51,7 +38,7 @@ export function SkillCatalog({
   selected,
   onUse,
 }: {
-  catalog: ReturnType<typeof useHomeCatalog>;
+  catalog: ReturnType<typeof useSkillCatalog>;
   locale: AppLanguage;
   selected?: string;
   onUse: (skill: AgentSkillCatalogEntry, title: string) => void;

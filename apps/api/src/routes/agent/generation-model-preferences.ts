@@ -1,4 +1,10 @@
-import { type AIModel, aiModelSchema, type VideoModel, videoModelSchema } from "@repo/shared";
+import {
+  type AIModel,
+  aiModelSchema,
+  getImageModelConfig,
+  type VideoModel,
+  videoModelSchema,
+} from "@repo/shared";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { DEFAULT_VIDEO_MODEL } from "../ai-images/helpers";
 import { AGENT_AUTO_IMAGE_MODEL } from "./generation-defaults";
@@ -47,6 +53,24 @@ export function formatAgentModelPreferences(preferences?: GenerationOverrides): 
   ];
   appendMediaPreferences(lines, "image", preferences?.imageModelIds, preferences?.imageModelId);
   appendMediaPreferences(lines, "video", preferences?.videoModelIds, preferences?.videoModelId);
+  const images = preferences?.imageModelIds?.length
+    ? preferences.imageModelIds
+    : preferences?.imageModelId
+      ? [preferences.imageModelId]
+      : [];
+  for (const id of images) {
+    const parsed = aiModelSchema.safeParse(id);
+    if (!parsed.success) continue;
+    const model = getImageModelConfig(parsed.data);
+    if (model.longImage) lines.push(`- ${id}: omit aspectRatio for long images.`);
+    else if (!model.supportsCustomDimensions)
+      lines.push(`- ${id} aspect ratios: ${model.supportedAspectRatios.join(", ")}.`);
+  }
+  if (images.length) {
+    lines.push(
+      "Check all formats before submitting a set. Use a compatible allowed model. If none supports an explicit user requirement, explain the conflict and ask before changing it. If only a Skill default conflicts, use the nearest supported framing and state your choice.",
+    );
+  }
 
   if (preferences?.imageModelIds?.length || preferences?.videoModelIds?.length) {
     lines.push("", "Model selection rules:");

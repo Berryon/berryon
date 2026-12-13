@@ -68,6 +68,7 @@ export async function openProjectFileView(
         id: tasks.id,
         type: tasks.type,
         createdAt: tasks.createdAt,
+        finishedAt: tasks.finishedAt,
         status: tasks.status,
         errorCode: tasks.errorCode,
         requestPayload: tasks.requestPayload,
@@ -228,6 +229,7 @@ export async function openProjectFileView(
             .select({
               id: tasks.id,
               createdAt: tasks.createdAt,
+              finishedAt: tasks.finishedAt,
               status: tasks.status,
               type: tasks.type,
               operation: sql<string | null>`${tasks.requestPayload} ->> 'operation'`,

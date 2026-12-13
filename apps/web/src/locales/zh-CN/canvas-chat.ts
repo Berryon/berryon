@@ -124,13 +124,13 @@ export const chat = {
         mockup: {
           badge: "Skill · 3 张",
           title: "品牌周边样机",
-          hint: "帆布包 · 马克杯 · 卫衣",
+          hint: "帆布包 · 马克杯 · 包装盒",
           prompt: "帮我把品牌标志做成一套棚拍周边样机。",
         },
         listing: {
-          badge: "Skill · 4 张",
+          badge: "Skill · 5 张",
           title: "电商上架套图",
-          hint: "主图 · 细节 · 场景 · 对比",
+          hint: "主图 · 2 场景 · 2 卖点",
           prompt: "帮我做一套电商上架产品套图。",
         },
         carousel: {
@@ -307,6 +307,9 @@ export const chat = {
     empty: "暂无可用技能",
     originalLabel: "原图",
     resultLabel: "效果示例",
+    outputs: "成品示例 · {{count}} 张",
+    previewLabel: "预览",
+    deliverables: "默认产出",
     requiredPhoto: "请选择一张照片作为原图。",
     optionalReference: "参考图可选，描述画面即可创作这个风格的新图。",
     useSkill: "使用此技能",

@@ -80,6 +80,7 @@ export type FileTask = {
   id: string;
   type: string;
   createdAt: Date;
+  finishedAt: Date | null;
   status: string;
   errorCode: string | null;
   requestPayload: unknown;
@@ -107,12 +108,13 @@ export function taskInputUrls(requestPayload: unknown) {
 }
 
 export function taskSummary(
-  row: Pick<FileTask, "id" | "createdAt" | "status" | "type">,
+  row: Pick<FileTask, "id" | "createdAt" | "finishedAt" | "status" | "type">,
   operation: unknown,
 ) {
   return [
     row.id,
-    row.createdAt.toISOString(),
+    `createdAt=${row.createdAt.toISOString()}`,
+    ...(row.finishedAt ? [`finishedAt=${row.finishedAt.toISOString()}`] : []),
     row.status,
     fileText(operation).slice(0, 80) || (row.type === "image_generate" ? "generate" : row.type),
   ].join(" | ");

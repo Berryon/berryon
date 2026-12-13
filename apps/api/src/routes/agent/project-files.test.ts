@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+import { taskSummary } from "./project-file-format";
 import {
   fileName,
   type ProjectFileView,
@@ -6,6 +7,19 @@ import {
   projectFileSchemas,
   queryProjectFiles,
 } from "./project-files";
+
+vi.mock("./question-canvas-context", () => ({ projectSavedImage: vi.fn() }));
+
+it("distinguishes submission from completion in the Agent task index", () => {
+  const createdAt = new Date("2026-01-01T00:00:00Z");
+  const finishedAt = new Date("2026-01-01T00:01:00Z");
+  const row = { id: "t", type: "image_generate", status: "running", createdAt, finishedAt: null };
+  expect(taskSummary(row, null)).toContain(`createdAt=${createdAt.toISOString()}`);
+  expect(taskSummary(row, null)).not.toContain("finishedAt");
+  expect(taskSummary({ ...row, status: "succeeded", finishedAt }, null)).toContain(
+    `finishedAt=${finishedAt.toISOString()}`,
+  );
+});
 
 const rows = Array.from({ length: 150 }, (_, i) => ({
   name: `shape:s${i}`,
@@ -102,3 +116,23 @@ it("maps each stable image ID to one reference filename", () => {
   });
   expect(parseProjectPath(`/references/${fileName("https://example.com/x")}.md`)).toBeNull();
 });
+
+it.each(["/references/", "/references"])(
+  "reads %s as a paged reference directory",
+  async (path) => {
+    const empty = await queryProjectFiles(view, "fs_read", { path });
+    expect(empty).toMatchObject({ content: "", nextOffset: null });
+    const cards: ProjectFileView = {
+      ...view,
+      entries: async (area, offset, limit) =>
+        area === "references" ? rows.slice(offset, offset + limit) : [],
+    };
+    expect(await queryProjectFiles(cards, "fs_read", { path, offset: 1, limit: 1 })).toMatchObject({
+      content: "/references/shape:s1.md",
+      nextOffset: 2,
+    });
+    await expect(
+      queryProjectFiles(view, "fs_read", { path: "/references/shape:absent.md" }),
+    ).rejects.toThrow("Project file unavailable");
+  },
+);

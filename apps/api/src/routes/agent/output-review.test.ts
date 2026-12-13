@@ -59,6 +59,11 @@ it("consumes a forced native tool result and verifies the actual task state", as
       identity: { model: "fixture", protocol: "test", provider: "test" },
     },
     new AbortController().signal,
+    [
+      { role: "assistant", content: "Older unrelated idea" },
+      { role: "assistant", content: "Plan for 山野茶社: hero, two scenes, two benefits" },
+      { role: "user", content: "Make a checklist from that plan" },
+    ],
   );
   const evidence = actionEvidence(
     [
@@ -89,6 +94,16 @@ it("consumes a forced native tool result and verifies the actual task state", as
       review,
     ),
   ).toBeNull();
+  expect(JSON.stringify(model.doGenerateCalls[0]?.prompt)).not.toContain("山野茶社");
+  await review({
+    ...empty,
+    reply: "",
+    documents: ["note"],
+    calls: [{ toolName: "create_script", toolCallId: "note", args: {} }],
+  });
+  const prompt = JSON.stringify(model.doGenerateCalls.at(-1)?.prompt);
+  expect(prompt).toContain("Plan for 山野茶社");
+  expect(prompt).not.toContain("Older unrelated idea");
 });
 
 it("requires a task record even for a legacy successful submission without its task ID", () => {

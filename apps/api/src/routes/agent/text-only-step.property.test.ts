@@ -13,9 +13,62 @@ import { describe, expect, it, vi } from "vitest";
 import { imageOutputCountProcessor } from "./deliverables/image-output-count";
 import { type ReviewOutput, reviewStep } from "./output-review";
 import { acceptOutput } from "./output-review.test-helpers";
+import { formatHistoryMessageContent } from "./prompt-messages";
 import { canDeliverTextAfterExhaustedCorrections } from "./protocol-guard";
 
 vi.mock("../../db", () => ({ db: {} }));
+
+it("rejects an unsupported slide before dispatching any part of the batch", async () => {
+  const validRatios = fc.array(fc.constantFrom("3:4", "16:9", "1:1"), { maxLength: 4 });
+  await fc.assert(
+    fc.asyncProperty(validRatios, validRatios, async (before, after) => {
+      const supported = [...before, "3:4", ...after];
+      const abort = vi.fn();
+      const readCounts = vi.fn(async () => supported.map(() => 1));
+      const processor = imageOutputCountProcessor({
+        context: { generationOverrides: { imageModelIds: ["seedream-5-lite"] } },
+        currentMessage: () => "Create a set of slides",
+        enabled: () => true,
+        readCounts,
+      });
+      const run = (ratios: string[]) =>
+        processor.processOutputStep?.({
+          toolCalls: ratios.map((aspectRatio) => ({
+            toolName: "generate_image",
+            args: { aspectRatio },
+          })),
+          abort,
+          retryCount: 0,
+          messageList: {},
+        } as never);
+      await run([...before, "4:5", ...after]);
+      expect(abort).toHaveBeenCalledWith(expect.stringContaining("cannot produce 4:5"), {
+        retry: true,
+      });
+      expect(readCounts).not.toHaveBeenCalled();
+      await run(supported);
+      expect(abort).toHaveBeenCalledTimes(1);
+      expect(readCounts).toHaveBeenCalledOnce();
+    }),
+  );
+});
+
+it("explains repeated local failures once without replaying arbitrary error text", () => {
+  const action = {
+    type: "action" as const,
+    action: {
+      type: "generate_image",
+      label: "Image",
+      status: "error" as const,
+      errorCode: "MODEL_IMAGE_RATIO_UNSUPPORTED",
+      error: "private diagnostic",
+    },
+  };
+  const content = formatHistoryMessageContent("assistant", [action, action]);
+  expect(content.match(/unsupported aspect ratio/g)).toHaveLength(1);
+  expect(content).not.toContain("private diagnostic");
+  expect(formatHistoryMessageContent("user", [action])).toBe("");
+});
 
 const reply = fc.string({ minLength: 1, maxLength: 120 }).filter((text) => text.trim() !== "");
 const action = fc.constantFrom("generate_image", "generate_video", "move_shape", "update_script");

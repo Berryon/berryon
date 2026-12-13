@@ -28,12 +28,11 @@ import type { RefImage } from "./reference-image-row";
 export interface ChatComposerEditorHandle extends ComposerPinCommands {
   clear: () => void;
   confirmPending: () => SerializedComposerDocument | null;
-  consumeSlashTrigger: () => void;
   focus: (position?: "start" | "end") => void;
   getDocument: () => SerializedComposerDocument | null;
   insertMentionTrigger: () => void;
   insertReferences: (refs: RefImage[], focus?: boolean) => void;
-  insertSkill: (skill: ComposerSkillAttrs | null) => void;
+  insertSkill: (skill: ComposerSkillAttrs | null, fromPicker?: boolean) => void;
   insertText: (text: string) => void;
   restore: (document: SerializedComposerDocument) => void;
   updateReference: (id: string, patch: Partial<ComposerReferenceAttrs>) => void;
@@ -263,23 +262,6 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
           confirmPendingNodes(editor);
           return serializeComposerDocument(editor.getJSON());
         },
-        consumeSlashTrigger() {
-          if (!editor) return;
-          const { from, to } = editor.state.selection;
-          if (from !== to || from <= 0) return;
-          const $from = editor.state.selection.$from;
-          const blockStart = $from.start();
-          if (from - 1 < blockStart) return;
-          const prevChar = editor.state.doc.textBetween(from - 1, from, undefined, "\ufffc");
-          if (prevChar !== "/") return;
-          const beforeSlash =
-            from - 2 >= blockStart
-              ? editor.state.doc.textBetween(from - 2, from - 1, undefined, "\ufffc")
-              : "";
-          if (beforeSlash === "" || /\s/.test(beforeSlash)) {
-            editor.view.dispatch(editor.state.tr.delete(from - 1, from));
-          }
-        },
         focus(position) {
           if (editor) focusComposerEditor(editor, position);
         },
@@ -303,9 +285,16 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
           editor.commands.insertContent(buildComposerReferenceContent(attrs));
           if (focus) focusComposerEditor(editor);
         },
-        insertSkill(skill) {
+        insertSkill(skill, fromPicker = false) {
           if (!editor) return;
           const transaction = editor.state.tr;
+          // Replace the trigger and the old chip atomically. Publishing an empty
+          // draft between these edits can leave React out of sync with TipTap.
+          if (fromPicker && transaction.selection.empty) {
+            const { $from } = transaction.selection;
+            const prefix = $from.parent.textBetween(0, $from.parentOffset, undefined, "\ufffc");
+            if (/(?:^|\s)\/$/.test(prefix)) transaction.delete($from.pos - 1, $from.pos);
+          }
           const ranges: Array<{ from: number; to: number }> = [];
           transaction.doc.descendants((node, position) => {
             if (node.type.name === "composerSkill") {
@@ -319,7 +308,9 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
             transaction.insert(position, node);
           }
           editor.view.dispatch(transaction);
-          focusComposerEditor(editor);
+          // The picker unmounts its focused button before the next frame.
+          if (fromPicker) editor.view.focus();
+          else focusComposerEditor(editor);
         },
         insertText(text) {
           if (!editor || !text) return;

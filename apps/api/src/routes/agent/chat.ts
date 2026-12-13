@@ -305,8 +305,7 @@ chatRoute.post("/", async (c) => {
   }
 
   if (body.quoteToken) return submitQuotedChat(c, body, session.user.id, session.session.id);
-  if (body.roleBindings && !body.selectedSkillId)
-    return errors.badRequest(c, "Choose a skill for the bound inputs");
+  if (body.roleBindings) return errors.badRequest(c, "Approve a quote for the bound inputs");
 
   const retrySkill =
     body.selectedSkillVersion && body.selectedSkillId
@@ -555,7 +554,6 @@ chatRoute.post("/", async (c) => {
     ],
     revisions,
   );
-  const isDeliverableSkill = Boolean(skillRoute.skill && skillRoute.skill.category !== "style");
   const skillSystemBlock = buildProductSkillSystemBlock(skillRoute);
   const sessionRequest = buildAgentSessionRequest({
     chatHistory,
@@ -575,7 +573,7 @@ chatRoute.post("/", async (c) => {
       projectId: body.projectId,
     }),
     projectMemory: preparedMemory.memory?.content,
-    deliverableLedger: packs.length || isDeliverableSkill ? packs.map(describeProgress) : undefined,
+    deliverableLedger: packs.length ? packs.map(describeProgress) : undefined,
     additionalSystemBlocks: skillSystemBlock ? [skillSystemBlock] : undefined,
     enableCanvasVision: Boolean(mastraModel),
     enableCanvasHarness: Boolean(mastraModel),

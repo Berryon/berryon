@@ -1,4 +1,3 @@
-import "./output-review.test-support";
 import { MastraLanguageModelV2Mock } from "@mastra/core/test-utils/llm-mock";
 import { publicMediaAssets } from "@repo/shared";
 import { asc, eq } from "drizzle-orm";
@@ -13,8 +12,13 @@ import { startAgentRun } from "./agent-run-persistence";
 import * as persistence from "./agent-runtime-persistence";
 import type { MastraAgentLanguageModel } from "./mastra-model";
 import { runMastraAgentRuntime } from "./mastra-runtime";
-import { buildInsufficientBalanceMessage } from "./mastra-runtime-result";
+import {
+  buildInsufficientBalanceMessage,
+  submittedGenerationNotice,
+  type ToolRecord,
+} from "./mastra-runtime-result";
 import { loadAgentMessagePage } from "./message-history";
+import { classifyStep } from "./output-review.test-support";
 import { buildAgentTools } from "./tools";
 
 const postcardUrl = publicMediaAssets["/background-remover/portrait-original.webp"]!.url;
@@ -29,6 +33,40 @@ vi.mock("../../lib/generation-task-service", async () => ({
   submitGenerationTask: (...args: unknown[]) => mockSubmitGenerationTask(...args),
 }));
 
+it("only acknowledges complete, distinct and matching server receipts across media", () => {
+  const calls = [
+    { id: "a", name: "generate_image", args: {} },
+    { id: "b", name: "generate_video", args: {} },
+  ];
+  const records: ToolRecord[] = calls.map(({ id, name }) => ({
+    tool: { toolUseId: id, name, input: {} },
+    status: {
+      toolCallId: id,
+      toolName: name,
+      status: "pending",
+      taskId: id,
+      generationTask: {
+        taskId: id,
+        mediaType: name === "generate_image" ? "image" : "video",
+        status: "queued",
+      },
+    },
+    resultText: "",
+  }));
+  const notice = () => submittedGenerationNotice(calls, records, "继续制作");
+  expect(notice()).toBe("生成任务已提交，请在画布上查看进度。");
+  expect(submittedGenerationNotice(calls, records.slice(1), "continue")).toBeUndefined();
+  const second = records[1].status;
+  const task = second.generationTask!;
+  second.generationTask = { ...task, mediaType: "image" };
+  expect(notice()).toBeUndefined();
+  second.generationTask = { ...task, status: "failed" };
+  expect(notice()).toBeUndefined();
+  second.generationTask = { ...task, taskId: "a" };
+  second.taskId = "a";
+  expect(notice()).toBeUndefined();
+});
+
 describe("Mastra asynchronous generation boundary", () => {
   let projectId = "";
 
@@ -41,9 +79,12 @@ describe("Mastra asynchronous generation boundary", () => {
     projectId = (await createTestProject(user.id)).id;
   });
 
-  it.each([false, true])(
-    "ends the Agent turn after submission or an insufficient balance (blocked=%s)",
-    async (blocked) => {
+  it.each(["submitted", "blocked", "review unavailable"])(
+    "ends the Agent turn after generation (%s)",
+    async (scenario) => {
+      const blocked = scenario === "blocked";
+      if (scenario === "review unavailable")
+        classifyStep.mockRejectedValueOnce(new Error("review timed out"));
       const reason = {
         code: "INSUFFICIENT_BALANCE",
         requiredMicroUsd: 1_500_000,
@@ -176,6 +217,12 @@ describe("Mastra asynchronous generation boundary", () => {
       expect(assistant.content).toContainEqual(
         expect.objectContaining({ type: "generation_task", taskId: "task-agent-v2-image" }),
       );
+      if (scenario === "review unavailable") {
+        expect(assistant.content.filter((s) => s.type === "text")).toEqual([
+          { type: "text", content: "Generation submitted. Check the canvas for progress." },
+        ]);
+        expect(JSON.stringify(writeSSE.mock.calls)).not.toContain("I'll generate");
+      }
     },
   );
   it.each([

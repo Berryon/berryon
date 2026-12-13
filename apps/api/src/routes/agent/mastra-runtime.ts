@@ -67,6 +67,7 @@ import {
   recordStreamStepChunk,
   resolveStepFirstChunkMs,
   streamFinalText,
+  submittedGenerationNotice,
   type ToolRecord,
   toMastraMessages,
   writeTextSegment,
@@ -92,7 +93,8 @@ import {
   selectedSkillBlock,
   toMastraSteeringMessages,
 } from "./runtime-steering";
-import { getNativeSkills } from "./skill-registry";
+import { getNativeSkills, getProductSkillDefinition } from "./skill-registry";
+import { failedSkillSubmission } from "./skill-runtime";
 
 const NATIVE_TOOL_INSTRUCTION =
   "Use native tools for actions. Wrap conversational text in <message> tags; tool calls belong in native tool-call fields.";
@@ -475,6 +477,7 @@ export async function runMastraAgentRuntime({
     emitCtx.reviewOutput = reviewWithModel(
       usageMeter.model({ model, identity }, "output_review"),
       abort.signal,
+      request.initialMessages,
     );
     const toolHistory = new ReviewToolHistory();
     for (const segment of assistantSegments) {
@@ -693,7 +696,11 @@ export async function runMastraAgentRuntime({
       onIterationComplete: async (iteration) => {
         const now = performance.now();
         const stepStartedAt = previousIterationAt;
-        recordNativeSkillResults(iteration, toolRecords);
+        const activated = recordNativeSkillResults(iteration, toolRecords);
+        if (activated && !emitCtx.selectedSkill) {
+          const skill = getProductSkillDefinition(activated);
+          if (skill && skill.category !== "style") emitCtx.selectedSkill = skill;
+        }
         recordRejectedToolInputs(iteration, toolRecords);
         iterations.push({
           ...iteration,
@@ -849,7 +856,9 @@ export async function runMastraAgentRuntime({
     if (emitCtx.referenceRecovery?.exhausted)
       throw referenceFailure(emitCtx.referenceRecovery.exhausted);
     const missing = (siblingRepair.unrepairable ?? 0) + (siblingRepair.remainingSlots ?? 0);
-    if (!blockedReason && missing > 0) {
+    if (toolRecords.some(({ status }) => status.errorCode === "ACTIVE_GENERATION_LIMIT_REACHED")) {
+      finalRunStatus = "failed";
+    } else if (!blockedReason && missing > 0) {
       finalRunStatus = "failed";
       finalToolGuidance = usesChineseCopy({
         responseLanguage: request.responseLanguage,
@@ -864,6 +873,20 @@ export async function runMastraAgentRuntime({
       !requiredToolName &&
       tracker.lastCode() === "UNGROUNDED_DELIVERABLE_CLAIM";
     const lastIteration = iterations.at(-1);
+    const submissionNotice =
+      !blockedReason &&
+      !requiredToolName &&
+      !finalToolGuidance &&
+      finalRunStatus === "completed" &&
+      fullOutput.finishReason === "tripwire" &&
+      lastIteration?.finishReason === "tripwire" &&
+      tracker.lastCode() === "OUTPUT_REVIEW_UNAVAILABLE"
+        ? submittedGenerationNotice(
+            lastIteration.toolCalls,
+            toolRecords,
+            request.responseLanguage ?? userMessage,
+          )
+        : undefined;
     // Spent corrections end the run, but a final reply that only asks, offers or declines is shown.
     exhaustedTextDelivered = Boolean(
       !blockedReason &&
@@ -878,7 +901,10 @@ export async function runMastraAgentRuntime({
           deliverableLedger: request.deliverableLedger,
         }),
     );
-    if (exhaustedTextDelivered) {
+    if (submissionNotice) {
+      finalToolGuidance = submissionNotice;
+      runtimeLogger.warn({ ...logCtx, protocolViolations }, "Using verified generation receipts");
+    } else if (exhaustedTextDelivered) {
       runtimeLogger.warn(
         { ...logCtx, protocolViolations },
         "Processor corrections exhausted; delivering the final text reply",
@@ -1025,6 +1051,11 @@ export async function runMastraAgentRuntime({
     }
     abort.signal.throwIfAborted();
     await steering?.close();
+    if (
+      finalRunStatus === "completed" &&
+      failedSkillSubmission(emitCtx.selectedSkill, assistantSegments)
+    )
+      finalRunStatus = "failed";
     const finalization = await finalizeAgentRun({
       runId,
       projectId,

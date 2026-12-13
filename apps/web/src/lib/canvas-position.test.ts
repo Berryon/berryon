@@ -132,7 +132,18 @@ test("findNonOverlappingPosition: saturated viewport triggers checked fallback a
   assert.ok(result.x >= 1470, `fallback x should be >= rightmost + gap (1470), got ${result.x}`);
 });
 
-test("findNonOverlappingPosition: shapes outside viewport are ignored", () => {
+test("a batch of eleven portrait outputs never reuses an offscreen position", () => {
+  const shapes: MockShape[] = [];
+  const editor = createMockEditor(shapes, { x: 0, y: 0, w: 1440, h: 920 });
+  for (let i = 0; i < 11; i++) {
+    const position = findNonOverlappingPosition(editor, [], 480, 640, { gap: 24 });
+    const next = { ...position, id: String(i), w: 480, h: 640 };
+    assert.ok(!shapes.some((s) => overlaps(next, s, 24)), `overlap at output ${i + 1}`);
+    shapes.push(next);
+  }
+});
+
+test("findNonOverlappingPosition: distant shapes do not displace the centered candidate", () => {
   // Place a shape far outside the viewport; it should not influence placement.
   const editor = createMockEditor([{ id: "far", x: 5000, y: 5000, w: 320, h: 200 }]);
   const { x, y } = findNonOverlappingPosition(editor, [], 320, 200);

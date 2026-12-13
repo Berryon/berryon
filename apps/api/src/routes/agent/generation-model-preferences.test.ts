@@ -7,6 +7,13 @@ import {
 } from "./generation-model-preferences";
 
 describe("agent generation model preferences", () => {
+  it("lists actual ratio limits before planning a batch", () => {
+    const prompt = formatAgentModelPreferences({ imageModelIds: ["seedream-5-lite"] });
+    expect(prompt).toContain("seedream-5-lite aspect ratios:");
+    expect(prompt).toContain("3:4");
+    expect(prompt).not.toContain("4:5");
+    expect(prompt).toContain("ask before changing");
+  });
   it("accepts only requested models from the ordered allowlist", () => {
     const preferences: AgentGenerationOverrides = {
       imageModelId: "nano-banana-2",

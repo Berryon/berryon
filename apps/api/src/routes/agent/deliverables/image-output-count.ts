@@ -1,5 +1,5 @@
 import type { OutputProcessor } from "@mastra/core/processors";
-import { getImageModelConfig, resolveImageOutputCount } from "@repo/shared";
+import { aspectRatioSchema, getImageModelConfig, resolveImageOutputCount } from "@repo/shared";
 import { generateText, tool } from "ai";
 import { z } from "zod";
 import type { EmitActionContext } from "../emit-action";
@@ -7,7 +7,7 @@ import { resolveAgentImageModel } from "../generation-model-preferences";
 import { deepSeekStep, type MastraModelConfig } from "../mastra-model";
 import type { ProcessorRetryTracker } from "../processor-retry-tracker";
 import { MAX_AGENT_PROTOCOL_CORRECTIONS, MAX_RUN_PROTOCOL_CORRECTIONS } from "../protocol-guard";
-import { getProductSkillDefinition } from "../skill-registry";
+import { resolveImageEffect } from "../skill-registry";
 
 const name = "count_requested_images";
 const schema = z.strictObject({
@@ -63,12 +63,7 @@ export function imageCallOutputCount(
 ) {
   const input = (args ?? {}) as Record<string, unknown>;
   const count = typeof input.numberOfImages === "number" ? input.numberOfImages : 1;
-  const skill =
-    ctx.selectedSkill ??
-    (typeof input.effectSkillId === "string"
-      ? getProductSkillDefinition(input.effectSkillId)
-      : undefined);
-  const slot = skill?.category === "style" ? skill.slots[0] : undefined;
+  const slot = resolveImageEffect(ctx.selectedSkill, input.effectSkillId)?.slots[0];
   try {
     const model =
       slot?.generation.model ?? resolveAgentImageModel(input.modelId, ctx.generationOverrides);
@@ -79,6 +74,30 @@ export function imageCallOutputCount(
   } catch {
     return count;
   }
+}
+
+// Catch incompatible formats before a partially valid set can reserve any money.
+function framingConflict(
+  args: unknown,
+  ctx: Pick<EmitActionContext, "generationOverrides" | "selectedSkill">,
+) {
+  const input = (args ?? {}) as Record<string, unknown>;
+  const ratio = aspectRatioSchema.safeParse(input.aspectRatio);
+  if (!ratio.success || resolveImageEffect(ctx.selectedSkill, input.effectSkillId)) return;
+  let model: ReturnType<typeof resolveAgentImageModel>;
+  try {
+    model = resolveAgentImageModel(input.modelId, ctx.generationOverrides);
+  } catch {
+    return; // Invalid model selections retain their normal handler diagnosis.
+  }
+  const config = getImageModelConfig(model);
+  if (
+    config.longImage ||
+    config.supportsCustomDimensions ||
+    config.supportedAspectRatios.includes(ratio.data)
+  )
+    return;
+  return `${model} cannot produce ${ratio.data}. Supported ratios: ${config.supportedAspectRatios.join(", ")}.`;
 }
 
 export function imageOutputCountProcessor(input: {
@@ -99,6 +118,23 @@ export function imageOutputCountProcessor(input: {
       if (calls.some((call) => call.toolName === "ask_user")) return args.messageList;
       const imageCalls = calls.filter((call) => call.toolName === "generate_image");
       if (!imageCalls.length) return args.messageList;
+      const correct = (code: string, reason: string) => {
+        input.tracker?.record("image_output_count", code);
+        const withinRunBudget =
+          !input.tracker || input.tracker.totalCount <= MAX_RUN_PROTOCOL_CORRECTIONS;
+        args.abort(reason, {
+          retry: args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS && withinRunBudget,
+        });
+      };
+      for (const call of imageCalls) {
+        const conflict = framingConflict(call.args, input.context);
+        if (!conflict) continue;
+        correct(
+          "IMAGE_FRAMING_CONFLICT",
+          `${conflict} No calls in this step were submitted. Use a compatible allowed model for the whole request. If the user specified an unavailable ratio, explain and ask before changing it. Only adapt defaults that the user did not specify.`,
+        );
+        return args.messageList;
+      }
       const message = input.currentMessage();
       if (message !== cachedMessage) {
         expected = await input.readCounts(message);
@@ -107,13 +143,9 @@ export function imageOutputCountProcessor(input: {
       if (!expected.length) return args.messageList;
       const counts = imageCalls.map((call) => imageCallOutputCount(call.args, input.context));
       if (!matchesBatch(expected, counts)) {
-        input.tracker?.record("image_output_count", "IMAGE_OUTPUT_COUNT_MISMATCH");
-        const withinRunBudget = input.tracker
-          ? input.tracker.totalCount <= MAX_RUN_PROTOCOL_CORRECTIONS
-          : true;
-        args.abort(
+        correct(
+          "IMAGE_OUTPUT_COUNT_MISMATCH",
           `Check the current request. Expected image outputs per distinct piece in user order: ${JSON.stringify(expected)}. This step proposed ${JSON.stringify(counts)}. Reissue the complete ordered batch in one step, using separate prompts for distinct files and one prompt for a composite layout. Honor selected models. If a fixed batch size conflicts with an explicit quantity, explain the conflict or ask which constraint to change. Read or inspect first if needed. Use ask_user only for a consequential unresolved choice.`,
-          { retry: args.retryCount < MAX_AGENT_PROTOCOL_CORRECTIONS && withinRunBudget },
         );
       }
       return args.messageList;

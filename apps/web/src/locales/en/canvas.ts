@@ -129,6 +129,18 @@ export const canvas = {
   chat,
   agent: {
     skills: {
+      "product-listing-pack": "Product listing pack",
+      "product-listing-packDescription":
+        "Use one product photo and two selling points to make a white-background hero, two scenes and two selling-point graphics.",
+      "social-carousel-pack": "Social carousel",
+      "social-carousel-packDescription":
+        "Share a topic, three points, a brand color and a call to action for a five-slide carousel.",
+      "brand-merch-mockups": "Brand merch mockups",
+      "brand-merch-mockupsDescription":
+        "Use a transparent PNG logo to mock up a tote, a mug and a packaging box.",
+      "launch-campaign-pack": "Launch campaign",
+      "launch-campaign-packDescription":
+        "Use a key visual, campaign copy and date to make a poster, a homepage banner and a vertical story.",
       "ai-future-art-generator": "Future Art",
       "ai-future-art-generatorDescription":
         "Create a futuristic product campaign, concert poster or concept illustration from a brief or a reference photo.",

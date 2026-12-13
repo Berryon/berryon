@@ -275,10 +275,9 @@ export async function prepareImageEditTarget(
       );
   }
   if (declaredBase === null && !confirmed) {
-    if (
-      tool.input.preserveReferenceId !== undefined ||
-      (Array.isArray(tool.input.supersedesShapeIds) && tool.input.supersedesShapeIds.length)
-    )
+    // A new layout can replace a prior draft without editing its pixels.
+    // supersedesShapeIds is provenance only and is checked against the canvas by prepareToolAction.
+    if (tool.input.preserveReferenceId !== undefined)
       return { error: "A new composition cannot also declare an edit source." };
     const samples = submitted.map(findChoice).filter((choice) => choice !== undefined);
     const accessible = await permittedChoices(ctx, samples);

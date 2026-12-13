@@ -21,16 +21,27 @@ export const scriptContent = z
 
 export const documentAssessment = z.strictObject({
   callId: z.string(),
-  requiredFields: z.array(z.enum(["primaryArtifact", "committedIdentity", "preserve", "avoid"])),
-  requestedCount: z.number().int().nonnegative().nullable(),
-  issue: z.enum([
-    "none",
-    "AMBIGUOUS_PRIMARY_ARTIFACT",
-    "NON_COMMITTED_DEFINITION_IDENTITY",
-    "EXACT_LIST_MISMATCH",
-    "COMMITTED_CONSTRAINT_CONFLICT",
-    "UNAUTHORIZED_COMMITTED_CONSTRAINT_CHANGE",
-  ]),
+  requiredFields: z
+    .array(z.enum(["primaryArtifact", "committedIdentity", "preserve", "avoid"]))
+    .describe("Only metadata the user requires for a formal definition. Empty for ordinary notes."),
+  requestedCount: z
+    .number()
+    .int()
+    .nonnegative()
+    .nullable()
+    .describe("Number of explicitly prescribed list entries, otherwise null."),
+  issue: z
+    .enum([
+      "none",
+      "AMBIGUOUS_PRIMARY_ARTIFACT",
+      "NON_COMMITTED_DEFINITION_IDENTITY",
+      "EXACT_LIST_MISMATCH",
+      "COMMITTED_CONSTRAINT_CONFLICT",
+      "UNAUTHORIZED_COMMITTED_CONSTRAINT_CHANGE",
+    ])
+    .describe(
+      "Use none unless a specific requirement is violated. Optional metadata may be absent.",
+    ),
 });
 type Assessment = z.infer<typeof documentAssessment>;
 

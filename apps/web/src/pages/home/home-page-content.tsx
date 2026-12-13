@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { MAX_VISIBLE_REFERENCE_STACK_ITEMS } from "@/components/canvas/reference-image-stack";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCreateProject } from "@/hooks/use-projects";
+import { useSkillCatalog } from "@/hooks/use-skill-catalog";
 import { createPendingGenerationDraft, type GenerationParams } from "@/lib/generation-params";
 import { readHomeAgentDraft, resolveHomeLaunch, saveHomeAgentDraft } from "@/lib/home-agent-draft";
 import { normalizeImageFile } from "@/lib/image-upload-file";
@@ -19,7 +20,7 @@ import { HomePromptPanel } from "./home-prompt-panel";
 import { uploadHomeReferenceFile } from "./home-reference-upload";
 import { homeSkills } from "./home-skills";
 import { HomeSkillsSection } from "./home-skills-section";
-import { SkillCatalog, useHomeCatalog } from "./skill-catalog";
+import { SkillCatalog } from "./skill-catalog";
 
 interface HomePageContentProps {
   isAuthenticated: boolean;
@@ -51,7 +52,7 @@ export function HomePageContent({
 }: HomePageContentProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const catalog = useHomeCatalog(isAuthenticated);
+  const catalog = useSkillCatalog(isAuthenticated);
   const createProject = useCreateProject();
   const submittingRef = useRef(false);
   const [isPreparing, setIsPreparing] = useState(false);

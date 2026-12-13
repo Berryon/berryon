@@ -21,16 +21,47 @@ export default {
   category: "social",
   title: "Social carousel",
   description:
-    "A five-slide carousel with a cover, three ordered points and a closing call to action.",
+    "Use for a multi-slide social carousel with a cover, ordered content cards and a closing call to action.",
   recommended: true,
   order: -3,
   cover: {
     assetKey: "/seedream-layerize/examples/creative-workspace/source.webp",
     alt: { en: "Creative workspace reference", "zh-CN": "创作桌面参考图" },
   },
-  samples: [],
+  samples: [
+    {
+      kind: "output",
+      slot: "cover",
+      assetKey: "/skill-samples/cover.webp",
+      alt: { en: "Cover", "zh-CN": "封面" },
+    },
+    {
+      kind: "output",
+      slot: "content",
+      assetKey: "/skill-samples/remove.webp",
+      alt: { en: "Clear the desk", "zh-CN": "移走闲置物" },
+    },
+    {
+      kind: "output",
+      slot: "content",
+      assetKey: "/skill-samples/sort.webp",
+      alt: { en: "Group by purpose", "zh-CN": "按用途分区" },
+    },
+    {
+      kind: "output",
+      slot: "content",
+      assetKey: "/skill-samples/space.webp",
+      alt: { en: "Make space", "zh-CN": "每天留白" },
+    },
+    {
+      kind: "output",
+      slot: "cta",
+      assetKey: "/skill-samples/save.webp",
+      alt: { en: "Closing slide", "zh-CN": "收藏引导" },
+    },
+  ],
   instructions:
-    "Use the cover as palette and layout reference. Give each approved point its own card, retain the exact brand swatch and typeset the approved CTA. Suggest Save for later (收藏备用) when drafting the CTA.",
+    "Default to five portrait 4:5 slides. Write one shared art direction and repeat it verbatim in EVERY prompt: same title position with numeric margins, high contrast type with a fixed weight and size relative to the canvas, illustration style, paper color and a flat brand HEX accent in the same shape, size and position. Keep texture off solid color areas. Vary the central illustration to show each point clearly. Use visibleCopy for the topic on the cover, one approved point per content card in order, and the approved CTA on the final slide. Suggest Save for later (收藏备用) if needed. No source image is required. Verify visual consistency before claiming a precise color match.",
   references: {},
   inputs: [
     {

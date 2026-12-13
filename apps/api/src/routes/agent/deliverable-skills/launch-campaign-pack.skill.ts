@@ -25,13 +25,33 @@ export default {
   category: "campaign",
   title: "Launch campaign pack",
   description:
-    "A launch poster, homepage banner and vertical story using the same approved visual, copy and event date.",
+    "Use to adapt one launch campaign across a poster, homepage banner and vertical story with shared visuals, copy and date.",
   recommended: true,
   order: -1,
   cover: visual,
-  samples: [{ ...visual, kind: "input", slot: "poster" }],
+  samples: [
+    {
+      kind: "output",
+      slot: "poster",
+      assetKey: "/skill-samples/poster.webp",
+      alt: { en: "Exhibition poster", "zh-CN": "展览海报" },
+    },
+    {
+      kind: "output",
+      slot: "banner",
+      assetKey: "/skill-samples/banner.webp",
+      alt: { en: "Website banner", "zh-CN": "官网横幅" },
+    },
+    {
+      kind: "output",
+      slot: "story",
+      assetKey: "/skill-samples/story.webp",
+      alt: { en: "Vertical story", "zh-CN": "竖版故事图" },
+    },
+    { ...visual, kind: "input", slot: "poster" },
+  ],
   instructions:
-    "Make a coordinated set across three formats. Fit the entire supplied visual into each composition. Typeset approved copy and the date exactly as entered, including punctuation and localized date characters.",
+    "Use the same key visual referenceId in referenceIds for every format. Recompose the full visual for a 3:4 poster, a 16:9 homepage banner and a 9:16 story. Put the identical approved copy and display date in visibleCopy on each, keeping all text inside safe margins. Treat an explicit list of the only allowed copy as final. Omit all other wording and do not ask about optional additions. Repeat placement and typography constraints in every prompt.",
   references: {},
   inputs: [
     {

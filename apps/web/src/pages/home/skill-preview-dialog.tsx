@@ -1,5 +1,5 @@
 import { CaretLeft, CaretRight, GameController } from "@phosphor-icons/react";
-import { type AgentSkillCatalogEntry, formatCostUsd, publicMediaAssets } from "@repo/shared";
+import { type AgentSkillCatalogEntry, formatCostUsd } from "@repo/shared";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { AppLanguage } from "@/i18n/config";
+import { skillPreviewMedia } from "@/lib/skill-preview-media";
 import { cn } from "@/lib/utils";
 import { getToolPageExampleSection } from "@/site/data/tool-page-examples";
 import { homeSkills } from "./home-skills";
@@ -77,42 +78,16 @@ export function resolveSkillPreviewSamples(
     return [primary, ...extras];
   }
 
-  const samples: SkillPreviewSample[] = [];
-  for (const sample of skill.samples) {
-    const src = publicMediaAssets[sample.assetKey]?.url;
-    if (!src) continue;
-    const position = sample.focalPoint?.map((n) => `${n * 100}%`).join(" ");
-    const caption =
-      skill.slots.find((slot) => slot.key === sample.slot)?.name[locale] ?? sample.alt[locale];
-    samples.push({
-      kind: "single",
-      key: `${sample.assetKey}-${sample.slot}`,
-      src,
-      alt: sample.alt[locale],
-      thumbSrc: src,
-      caption,
-      position,
-      fit: "contain",
-    });
-  }
-
-  if (samples.length === 0 && skill.cover && "assetKey" in skill.cover) {
-    const src = publicMediaAssets[skill.cover.assetKey]?.url;
-    if (src) {
-      const position = skill.cover.focalPoint?.map((n) => `${n * 100}%`).join(" ");
-      samples.push({
-        kind: "single",
-        key: skill.cover.assetKey,
-        src,
-        alt: skill.cover.alt[locale],
-        thumbSrc: src,
-        position,
-        fit: "contain",
-      });
-    }
-  }
-
-  return samples.slice(0, MAX_PREVIEW_SAMPLES);
+  return skillPreviewMedia(skill).map((sample) => ({
+    kind: "single",
+    key: sample.assetKey,
+    src: sample.src,
+    alt: sample.alt[locale],
+    thumbSrc: sample.src,
+    caption: sample.alt[locale],
+    position: sample.focalPoint?.map((n) => `${n * 100}%`).join(" "),
+    fit: "contain",
+  }));
 }
 
 export function formatSkillRequirements(
@@ -120,7 +95,11 @@ export function formatSkillRequirements(
   locale: AppLanguage,
   t: TFunction<"projects">,
 ): string {
-  if (skill.inputs.length === 1 && skill.inputs[0]?.kind === "image") {
+  if (
+    skill.category === "style" &&
+    skill.inputs.length === 1 &&
+    skill.inputs[0]?.kind === "image"
+  ) {
     const role = skill.inputs[0];
     if (role.min === 0) return t("home.catalog.preview.optionalPhoto");
     if (role.min === 1 && role.max === 1) return t("home.catalog.preview.requiredPhoto");

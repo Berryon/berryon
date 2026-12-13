@@ -34,6 +34,7 @@ import { REFERENCE_NOT_FOUND } from "./image-reference-recovery";
 import { buildAskUserTool } from "./mastra-question";
 import type { ToolRecord } from "./mastra-runtime-result";
 import type { RunMastraAgentRuntimeParams, SiblingRepairState } from "./mastra-runtime-types";
+import { usesChineseCopy } from "./response-language";
 import { selectLatestCanvasContext } from "./runtime-steering";
 import { buildToolActionSignature, type SSEStream } from "./stream-turn";
 import { agentToolRegistry } from "./tool-registry";
@@ -415,6 +416,19 @@ export function buildMastraTools(input: {
               }
               record.status = status;
               record.resultText = resultText;
+              if (status.errorCode === "ACTIVE_GENERATION_LIMIT_REACHED") {
+                // The remaining serial calls share this account's full queue. Retrying them
+                // cannot free capacity and would obscure the original actionable failure.
+                blockedMessage = usesChineseCopy({
+                  responseLanguage: input.request.responseLanguage,
+                  text: input.emitCtx.userMessage,
+                })
+                  ? "生成队列已满，本轮已停止提交。请等队列有空位后，只重试未提交的部分。"
+                  : "The generation queue is full. Submission stopped. When space opens, retry only the pieces that were not submitted.";
+                input.finishWithMessage?.(blockedMessage);
+                input.stop();
+                return blockedMessage;
+              }
               if (status.errorCode === "INSUFFICIENT_BALANCE") {
                 // A balance failure repeats for every later paid call; stop the run here and
                 // hand the top-up decision to the user.

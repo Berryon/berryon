@@ -8,7 +8,6 @@ import {
   type AgentSkillSnapshot,
   agentSkillCatalogEntrySchema,
   agentSkillMetadataSchema,
-  DELIVERABLE_PACK_SKILLS_ENABLED,
   type StyleSkillDefinition,
   styleSkillInputs,
 } from "@repo/shared";
@@ -169,10 +168,7 @@ const registeredSkills = registerSkillDefinitions(
   Number(process.env.AGENT_SKILL_MAX_OUTPUTS ?? 5),
 );
 export function skillIsEnabled(skill: ProductSkillDefinition) {
-  if (skill.category === "style") return true;
-  return (
-    DELIVERABLE_PACK_SKILLS_ENABLED && process.env.AGENT_DELIVERABLE_SKILLS_ENABLED !== "false"
-  );
+  return skill.category === "style" || process.env.AGENT_DELIVERABLE_SKILLS_ENABLED !== "false";
 }
 // During a rolling reader-first deployment, advertise legacy versions until all readers are ready.
 export const productSkillRegistry = registeredSkills.filter(skillIsEnabled).map((skill) => {
@@ -248,36 +244,32 @@ export function getProductSkillCatalog(
 function formatDeliverableSkillInstructions(skill: ProductSkillDefinition): string {
   if (skill.category === "style") return skill.instructions;
 
-  const conceptualInputs = skill.inputs
-    .map((role) => {
-      const requirement = role.min > 0 ? "needed before generating" : "optional";
-      const quantity = role.max > 1 ? ` (up to ${role.max})` : "";
-      return `- ${role.label.en} / ${role.label["zh-CN"]} [${role.kind}, ${requirement}${quantity}]`;
-    })
-    .join("\n");
-
-  const plannedOutputs = skill.slots
-    .map((slot) => {
-      const ratio =
-        "aspectRatio" in slot.generation ? (slot.generation.aspectRatio ?? "auto") : "auto";
-      const count = slot.count > 1 ? ` × ${slot.count}` : "";
-      return `- ${slot.name.en} / ${slot.name["zh-CN"]}${count} (${ratio}): ${slot.promptTemplate}`;
-    })
-    .join("\n");
-
+  const inputs = skill.inputs.map(
+    (role) =>
+      `- ${role.label.en} / ${role.label["zh-CN"]}: ${role.min === role.max ? role.min : `${role.min}–${role.max}`} ${role.kind}`,
+  );
+  // Quoted recipes generate intermediate artwork for a separate compositor. Chat
+  // sends finished images straight to the canvas, so never expose plate prompts here.
+  const outputs = skill.slots.flatMap((slot) =>
+    Array.from(
+      { length: slot.count },
+      (_, index) =>
+        `- ${slot.name.en}${slot.count > 1 ? ` ${index + 1}` : ""} / ${slot.name["zh-CN"]}`,
+    ),
+  );
   return [
     `# ${skill.title}`,
     skill.description,
+    "For discussion, planning or layout changes, do not generate. Follow the user's requested scope, including requests for only one piece or a revision. A Skill chip alone does not authorize spending.",
+    "Use the conversation, attached images, canvas and Brand Kit first. The inputs below guide the default set. Adapt the set and its inputs to the user's brief. Resolve routine creative choices yourself, including delegated choices. Never invent brand facts, claims or reference IDs.",
+    "Only ask for an unresolved decision needed for the requested pieces. If ask_user is available, use it for text or to choose between existing images. For a missing upload, ask the user to attach it in chat. Wait for the answer before submitting. Continue with the provided context without asking again.",
+    ...inputs,
+    `Default set: ${outputs.length} separate finished images, in order:`,
+    ...outputs,
     skill.instructions,
-    "## Conceptual Inputs (Conversational — Never Expect a Form)",
-    "Slots and inputs below are conceptual guidance, NOT a pre-filled form. First inspect everything the user already provided across their message, attached reference images, canvas shapes, and Brand Kit.",
-    conceptualInputs,
-    "## Handling Missing Context via ask_user",
-    "If any needed conceptual input above is still missing or ambiguous (for example: no product/artwork photo provided yet, missing copy or event date, or unclear merch items/direction), do NOT fail and do NOT invent critical brand facts. Call `ask_user` (one concise call per independent decision; use `image` when choosing between attached/canvas images, `single`/`multiple` for clear choices, or `text` for open details) to ask ONLY for what is genuinely missing, and wait for the user's reply before spending their balance.",
-    "## Target Deliverable Set",
-    "Once the needed context is clear (either provided upfront or answered via `ask_user`), generate the coordinated deliverable set directly on the canvas using `generate_image` while keeping visual consistency across every output:",
-    plannedOutputs,
-  ].join("\n\n");
+    "When the user requests creation and the brief is ready, submit all requested pieces in ONE step. Call generate_image separately for each piece with a distinct prompt and artifactIntent, numberOfImages: 1, and consistent art direction. For new compositions set baseReferenceId to null. Omit effectSkillId on both generate_image and inspect_image. Put approved lettering in visibleCopy. Do not combine the set into one sheet.",
+    "These are ordinary asynchronous canvas tasks. Report only confirmed submissions, never promise finished files, exact fidelity or a ZIP. Do not resubmit pending tasks.",
+  ].join("\n");
 }
 
 export function toNativeSkill(skill: ProductSkillDefinition) {
@@ -305,6 +297,22 @@ export function getProductSkillMetadata(
     .map(({ id, title, description, version }) =>
       agentSkillMetadataSchema.parse({ id, title, description, version }),
     );
+}
+
+// An explicitly selected style pins its recipe. A conversational set uses the
+// normal image model and does not implicitly select a single-image effect.
+export function resolveImageEffect(
+  selected: ProductSkillDefinition | undefined,
+  explicitId: unknown,
+) {
+  // Some models echo the activated Skill name into the effect field.
+  if (selected && selected.category !== "style" && selected.id === explicitId) return undefined;
+  const definition =
+    selected ??
+    (typeof explicitId === "string" ? getProductSkillDefinition(explicitId) : undefined);
+  const effect = definition?.category === "style" ? definition : undefined;
+  if (explicitId !== undefined && (!effect || effect.id !== explicitId)) return null;
+  return effect;
 }
 
 export function getProductSkillDefinition(id: AgentEffectSkillId): StyleSkillDefinition | undefined;

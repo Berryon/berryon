@@ -9,9 +9,11 @@ import { CdnImage } from "@/components/common/cdn-image";
 import { agentEventKeys } from "@/hooks/use-agent-events";
 import { agentMessageKeys } from "@/hooks/use-agent-messages";
 import { useAgentQuestions } from "@/hooks/use-agent-questions";
+import { useSkillCatalog } from "@/hooks/use-skill-catalog";
 import { sendAgentMessage } from "@/lib/agent/agent-client";
 import { useSession } from "@/lib/auth-client";
 import { promptFirstPurchase } from "@/lib/first-purchase";
+import { skillPreviewMedia } from "@/lib/skill-preview-media";
 import { hasUnresolvedAppendInput } from "@/stores/agent-append-queue";
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { AgentEventCards } from "./agent-event-cards";
@@ -125,6 +127,12 @@ export function ChatPanelContent({
   const visibleAgentEvents = getVisibleAgentEvents(agentEvents, chatHistory.length > 0);
   const modeContent = CHAT_MODE_CONTENT[chatComposerMode];
   const hasChatContent = chatHistory.length > 0 || visibleAgentEvents.length > 0;
+
+  const catalog = useSkillCatalog(!hasChatContent && chatComposerMode === "agent");
+  const starterKeys = modeContent.starterPromptKeys.filter((key) => {
+    const id = modeContent.starterSkillIds?.[key];
+    return !id || catalog.data?.some((skill) => skill.id === id);
+  });
 
   const ledgerByRunId = useMemo(() => {
     const map = new Map<string, NonNullable<typeof ledger.data>[number]>();
@@ -330,9 +338,9 @@ export function ChatPanelContent({
           </div>
 
           {/* 2x2 Visual Cover Gallery */}
-          {modeContent.starterPromptKeys.length > 0 ? (
+          {starterKeys.length > 0 ? (
             <div className="mt-5 grid grid-cols-2 gap-2.5">
-              {modeContent.starterPromptKeys.map((promptKey) => {
+              {starterKeys.map((promptKey) => {
                 const badge = t(
                   `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.badge`,
                 );
@@ -345,8 +353,11 @@ export function ChatPanelContent({
                 const prompt = t(
                   `chat.modeContent.${modeContent.contentKey}.starterPrompts.${promptKey}.prompt`,
                 );
-                const coverSrc = modeContent.starterCovers[promptKey];
                 const skillId = modeContent.starterSkillIds?.[promptKey];
+                const skill = skillId && catalog.data?.find((item) => item.id === skillId);
+                const coverSrc =
+                  (skill && skillPreviewMedia(skill)[0]?.src) ??
+                  modeContent.starterCovers[promptKey];
                 const skillTitle = skillId
                   ? t(`agent.skills.${skillId}`, { defaultValue: title })
                   : undefined;

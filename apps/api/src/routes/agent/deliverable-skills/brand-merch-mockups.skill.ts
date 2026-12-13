@@ -21,16 +21,36 @@ export default {
   id: "brand-merch-mockups",
   category: "brand",
   title: "Brand merch mockups",
-  description: "Three front-facing mockups printed with the original transparent logo.",
+  description:
+    "Use for branded merchandise mockups from a logo, such as a tote, mug and packaging box.",
   recommended: true,
   order: -2,
   cover: {
     assetKey: "/logo-generator/knot.webp",
     alt: { en: "Logo design reference", "zh-CN": "标志设计参考图" },
   },
-  samples: [],
+  samples: [
+    {
+      kind: "output",
+      slot: "tote",
+      assetKey: "/skill-samples/tote.webp",
+      alt: { en: "Canvas tote", "zh-CN": "帆布包" },
+    },
+    {
+      kind: "output",
+      slot: "mug",
+      assetKey: "/skill-samples/mug.webp",
+      alt: { en: "Ceramic mug", "zh-CN": "马克杯" },
+    },
+    {
+      kind: "output",
+      slot: "box",
+      assetKey: "/skill-samples/box.webp",
+      alt: { en: "Packaging box", "zh-CN": "包装盒" },
+    },
+  ],
   instructions:
-    "Use the original transparent PNG independently on each of the three blank surfaces. Preserve the entire mark, orientation, aspect ratio and colors.",
+    "Default to three square studio mockups. The original logo is composited at the IMAGE center after generation. Use exactLogo with the same transparent logo referenceId, anchor center, marginFraction 0, choose widthFraction relative to the full frame so the entire mark, including its height, fits the printable area with breathing room. Start near 0.17 for roughly square marks and reduce for tall marks or narrow surfaces. Omit the logo from referenceIds. Describe only the plain unprinted object. Repeat this framing in every prompt: tightly framed straight-on eye-level catalog photograph, broad flat blank front surface fills the central third of the frame, edges and seams well outside that area, consistent soft light. Tote: short handles folded back behind the bag, front fabric centered. Mug: center the body, right handle to one side. Box: upright closed carton, wide front face parallel to the camera, no overhead or three-quarter view, lid seam near the top. Check placement before calling it print-ready.",
   references: {},
   inputs: [
     {
