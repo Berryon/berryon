@@ -134,7 +134,8 @@ export function MoodboardPicker({ projectId, className, menuControl }: Moodboard
         onEscapeKeyDown={() => menuControl?.anchorRef.current?.focus()}
         align="start"
         sideOffset={8}
-        className="z-320 w-80 rounded-lg border-border/80 p-2 shadow-lg"
+        style={{ zIndex: 320 }}
+        className="w-80 rounded-lg border-border/80 p-2 shadow-lg"
       >
         <div className="flex items-center justify-between gap-2 px-2 py-1.5">
           <div className="min-w-0">

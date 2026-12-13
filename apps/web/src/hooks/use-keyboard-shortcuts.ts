@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { type Editor, GeoShapeGeoStyle } from "tldraw";
+import { toggleCanvasCommentTool } from "@/components/canvas/canvas-comment-tool";
 import { createDraftMediaCard } from "@/components/canvas/canvas-media-card";
 import { i18n } from "@/i18n";
 import {
@@ -59,21 +60,31 @@ export function toggleSelectedLayersLocked(editor: Editor) {
 
 export function flipSelectedImageShapes(editor: Editor, axis: "flipX" | "flipY") {
   if (editor.getIsReadonly()) return;
-  const images = editor
+  const unlocked = editor
     .getSelectedShapes()
-    .filter((shape) => shape.type === "image" && !editor.isShapeOrAncestorLocked(shape));
-  if (images.length === 0) return;
+    .filter((shape) => !editor.isShapeOrAncestorLocked(shape));
+  if (unlocked.length === 0) return;
+  const images = unlocked.filter((shape) => shape.type === "image");
+  const nonImages = unlocked.filter((shape) => shape.type !== "image");
   editor.markHistoryStoppingPoint();
-  editor.updateShapes(
-    images.map((shape) => ({
-      id: shape.id,
-      type: shape.type,
-      meta: sanitizeSerializableMeta({
-        ...shape.meta,
-        [axis]: shape.meta?.[axis] !== true,
-      }),
-    })),
-  );
+  if (images.length > 0) {
+    editor.updateShapes(
+      images.map((shape) => ({
+        id: shape.id,
+        type: shape.type,
+        meta: sanitizeSerializableMeta({
+          ...shape.meta,
+          [axis]: shape.meta?.[axis] !== true,
+        }),
+      })),
+    );
+  }
+  if (nonImages.length > 0 && typeof editor.flipShapes === "function") {
+    editor.flipShapes(
+      nonImages.map((shape) => shape.id),
+      axis === "flipX" ? "horizontal" : "vertical",
+    );
+  }
   requestCanvasSave();
 }
 
@@ -121,6 +132,8 @@ export function handleCanvasKeyDown(editor: Editor, e: KeyboardEvent) {
     useAgentStore.getState().togglePanel();
     return;
   }
+
+  if (hasOpenOverlaySurface()) return;
 
   const isInputFocused =
     isEditableKeyboardTarget(activeElement) || isEditableKeyboardTarget(e.target);
@@ -353,19 +366,16 @@ export function handleCanvasKeyDown(editor: Editor, e: KeyboardEvent) {
       setCanvasTool(editor, "draw");
       return;
     case "a":
-      e.preventDefault();
-      useCanvasRailStore.getState().setCommentToolActive(false);
-      createDraftMediaCard(editor, "image");
-      return;
     case "s":
       e.preventDefault();
-      useCanvasRailStore.getState().setCommentToolActive(false);
-      createDraftMediaCard(editor, "video");
+      if (!e.repeat) {
+        useCanvasRailStore.getState().setCommentToolActive(false);
+        createDraftMediaCard(editor, keyLower === "a" ? "image" : "video");
+      }
       return;
     case "c": {
       e.preventDefault();
-      const rail = useCanvasRailStore.getState();
-      rail.setCommentToolActive(!rail.commentToolActive);
+      if (!e.repeat) toggleCanvasCommentTool(editor);
       return;
     }
     default:

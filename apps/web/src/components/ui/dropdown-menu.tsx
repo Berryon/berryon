@@ -3,6 +3,7 @@ import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import * as React from "react";
 import { guardCompositionEscape } from "@/lib/ime-keyboard";
 import { cn } from "@/lib/utils";
+import { OverlayLayer, useOverlayLayer } from "./overlay-layer";
 
 /** Defer the next surface until Radix has finished the menu exit animation.
  * Escape and outside dismissal retain native focus behavior without a selection.
@@ -88,42 +89,52 @@ DropdownMenuSubTrigger.displayName = DropdownMenuPrimitive.SubTrigger.displayNam
 const DropdownMenuSubContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.SubContent>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubContent>
->(({ className, ...props }, ref) => (
-  <DropdownMenuPrimitive.SubContent
-    ref={ref}
-    className={cn(
-      "z-50 min-w-32 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
-      className,
-    )}
-    {...props}
-    onEscapeKeyDown={guardCompositionEscape(props.onEscapeKeyDown)}
-  />
-));
+>(({ className, style, ...props }, ref) => {
+  const overlay = useOverlayLayer(style);
+  return (
+    <OverlayLayer.Provider value={overlay.layer}>
+      <DropdownMenuPrimitive.SubContent
+        style={overlay.style}
+        ref={ref}
+        className={cn(
+          "z-50 min-w-32 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+          className,
+        )}
+        {...props}
+        onEscapeKeyDown={guardCompositionEscape(props.onEscapeKeyDown)}
+      />
+    </OverlayLayer.Provider>
+  );
+});
 DropdownMenuSubContent.displayName = DropdownMenuPrimitive.SubContent.displayName;
 
 const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
->(({ className, sideOffset = 4, onCloseAutoFocus, ...props }, ref) => {
+>(({ className, sideOffset = 4, onCloseAutoFocus, style, ...props }, ref) => {
   const handoff = React.useContext(MenuHandoffContext);
+  const overlay = useOverlayLayer(style);
   return (
-    <DropdownMenuPrimitive.Portal>
-      <DropdownMenuPrimitive.Content
-        ref={ref}
-        sideOffset={sideOffset}
-        className={cn(
-          "z-50 min-w-40 overflow-hidden rounded-2xl border border-border/80 bg-popover p-1.5 text-popover-foreground shadow-[0_18px_38px_rgba(0,0,0,0.32)]",
-          "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
-          className,
-        )}
-        {...props}
-        onCloseAutoFocus={(event) => {
-          handoff?.onCloseAutoFocus(event);
-          if (!event.defaultPrevented) onCloseAutoFocus?.(event);
-        }}
-        onEscapeKeyDown={guardCompositionEscape(props.onEscapeKeyDown)}
-      />
-    </DropdownMenuPrimitive.Portal>
+    <OverlayLayer.Provider value={overlay.layer}>
+      <DropdownMenuPrimitive.Portal>
+        <DropdownMenuPrimitive.Content
+          style={overlay.style}
+          ref={ref}
+          sideOffset={sideOffset}
+          className={cn(
+            "z-50 min-w-40 overflow-hidden rounded-2xl border border-border/80 bg-popover p-1.5 text-popover-foreground shadow-[0_18px_38px_rgba(0,0,0,0.32)]",
+            "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+            className,
+          )}
+          {...props}
+          onCloseAutoFocus={(event) => {
+            handoff?.onCloseAutoFocus(event);
+            if (!event.defaultPrevented) onCloseAutoFocus?.(event);
+          }}
+          onEscapeKeyDown={guardCompositionEscape(props.onEscapeKeyDown)}
+        />
+      </DropdownMenuPrimitive.Portal>
+    </OverlayLayer.Provider>
   );
 });
 DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName;

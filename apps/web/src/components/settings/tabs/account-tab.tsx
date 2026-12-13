@@ -20,15 +20,12 @@ import { useUpdateProfile } from "@/hooks/use-profile";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import { isValidProfileWebsiteInput } from "./account-profile-validation";
+import { useAccountDraft } from "./use-account-draft";
 
 export function AccountTab() {
   const { data: session, refetch: refetchSession } = useSession();
   const queryClient = useQueryClient();
   const { t } = useTranslation("settings");
-  const [name, setName] = useState(session?.user.name || "");
-  const [handle, setHandle] = useState("");
-  const [bio, setBio] = useState("");
-  const [website, setWebsite] = useState("");
   const [saveStatus, setSaveStatus] = useState<"idle" | "success" | "error">("idle");
   const updateProfileMutation = useUpdateProfile();
 
@@ -75,19 +72,6 @@ export function AccountTab() {
   const updateTzMutateRef = useRef(updateTz.mutate);
   updateTzMutateRef.current = updateTz.mutate;
 
-  useEffect(() => {
-    if (session?.user.name) {
-      setName(session.user.name);
-    }
-  }, [session?.user.name]);
-
-  useEffect(() => {
-    if (!userData) return;
-    setHandle(userData.handle ?? "");
-    setBio(userData.bio ?? "");
-    setWebsite(userData.website ?? "");
-  }, [userData]);
-
   // Auto-detect browser timezone on first login (when stored tz is still "UTC")
   const storedTimezone = userData?.timezone;
   useEffect(() => {
@@ -110,11 +94,29 @@ export function AccountTab() {
       }
       return json.data;
     },
-    onSuccess: () => {
+    onSuccess: ({ name, handle, bio, website }) => {
+      queryClient.setQueryData<typeof userData>(["user", "me"], (current) =>
+        current ? { ...current, name, handle, bio, website } : current,
+      );
       queryClient.invalidateQueries({ queryKey: ["user", "me"] });
       refetchSession();
     },
   });
+
+  const isSaving = updateNameMutation.isPending || updateProfileMutation.isPending;
+  const {
+    values: { name, handle, bio, website },
+    edit,
+    markSaved,
+  } = useAccountDraft(
+    {
+      name: userData?.name ?? session?.user.name ?? "",
+      handle: userData?.handle ?? "",
+      bio: userData?.bio ?? "",
+      website: userData?.website ?? "",
+    },
+    isSaving,
+  );
 
   const showSaveError = (message: string) => {
     setSaveStatus("error");
@@ -166,11 +168,10 @@ export function AccountTab() {
       return;
     }
 
+    markSaved();
     setSaveStatus("success");
     setTimeout(() => setSaveStatus("idle"), 3000);
   };
-
-  const isSaving = updateNameMutation.isPending || updateProfileMutation.isPending;
 
   return (
     <div className="space-y-6">
@@ -188,7 +189,7 @@ export function AccountTab() {
             <Input
               id="name"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => edit("name", e.target.value)}
               placeholder={t("account.namePlaceholder")}
               className="bg-background"
             />
@@ -205,7 +206,7 @@ export function AccountTab() {
             <Input
               id="profile-handle"
               value={handle}
-              onChange={(e) => setHandle(e.target.value)}
+              onChange={(e) => edit("handle", e.target.value)}
               placeholder={t("account.handlePlaceholder")}
               className="bg-background"
             />
@@ -217,7 +218,7 @@ export function AccountTab() {
             <Textarea
               id="profile-bio"
               value={bio}
-              onChange={(e) => setBio(e.target.value)}
+              onChange={(e) => edit("bio", e.target.value)}
               placeholder={t("account.bioPlaceholder")}
               maxLength={280}
               className="bg-background"
@@ -231,7 +232,7 @@ export function AccountTab() {
               id="profile-website"
               type="url"
               value={website}
-              onChange={(e) => setWebsite(e.target.value)}
+              onChange={(e) => edit("website", e.target.value)}
               placeholder={t("account.websitePlaceholder")}
               className="bg-background"
             />

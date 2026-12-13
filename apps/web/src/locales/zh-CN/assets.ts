@@ -203,6 +203,8 @@ export const assets = {
       assetDialogDesc: "选择一个或多个已保存的图片素材加入这个风格板。",
       assetDialogSearch: "搜索图片素材",
       assetDialogAddCount: "添加 {{count}} 个",
+      assetDialogLoadMore: "加载更多",
+      assetDialogLimit: "每次最多添加 {{limit}} 张图片。",
       assetDialogNoMatches: "没有匹配的图片素材。",
       assetAddFailed: "添加选中的资产失败",
       noAvailableAssets: "没有可添加的图片素材。",

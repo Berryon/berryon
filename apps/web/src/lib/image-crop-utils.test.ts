@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { TLImageShape } from "tldraw";
 import {
   applyCropHandleDrag,
   clampCropRect,
@@ -7,7 +8,23 @@ import {
   getCropOutputSize,
   getCroppedShapeBounds,
   getCropSourceRect,
+  getImageEditRegion,
+  mapDisplayPointToAsset,
 } from "./image-crop-utils";
+
+test("only native image renderers apply tldraw resize flips inside the menu flips", () => {
+  const sourcePoint = (meta: Record<string, unknown>) => {
+    const shape = { props: { flipX: true, flipY: true }, meta } as unknown as TLImageShape;
+    return mapDisplayPointToAsset({ x: 0.25, y: 0.125 }, getImageEditRegion(shape));
+  };
+  assert.deepEqual(sourcePoint({ name: "Upload" }), { x: 0.25, y: 0.125 });
+  assert.deepEqual(sourcePoint({ name: "Upload", flipX: true }), { x: 0.75, y: 0.125 });
+  assert.deepEqual(sourcePoint({ flipX: true }), { x: 0.25, y: 0.875 });
+  assert.deepEqual(sourcePoint({ name: "Layer", source: "decomposed-layer" }), {
+    x: 0.75,
+    y: 0.875,
+  });
+});
 
 test("clampCropRect keeps crop inside normalized bounds", () => {
   assert.deepEqual(clampCropRect({ x: -0.25, y: 0.1, w: 1.4, h: 0.75 }), {
@@ -62,5 +79,16 @@ test("getCroppedShapeBounds maps crop rect back to page shape bounds", () => {
       shape: { x: 100, y: 200, width: 800, height: 600 },
     }),
     { x: 300, y: 260, width: 400, height: 360 },
+  );
+});
+
+test("nested crop mirrors within the visible region without inflating small source rectangles", () => {
+  assert.deepEqual(
+    getCropSourceRect(
+      { x: 0.1, y: 0.2, w: 0.05, h: 0.1 },
+      { width: 2000, height: 1000 },
+      { topLeft: { x: 0.1, y: 0.3 }, bottomRight: { x: 0.5, y: 0.8 }, flipX: true, flipY: true },
+    ),
+    { sx: 880, sy: 650, sw: 40, sh: 50 },
   );
 });

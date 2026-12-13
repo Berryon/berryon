@@ -1,47 +1,28 @@
 import { UploadSimple } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
-import { useShallow } from "zustand/react/shallow";
-import { useAssetList } from "@/hooks/use-assets";
-import { useAssetStore } from "@/stores/use-asset-store";
 import { AssetCard } from "./asset-card";
 import { AssetGridSkeleton } from "./asset-grid-skeleton";
-import type { AddAssetToCanvasHandler, UsePromptAssetHandler } from "./types";
+import type { AddAssetToCanvasHandler, AssetLibraryItem, UsePromptAssetHandler } from "./types";
 
 interface AssetGridProps {
   /** Callback to trigger the file picker for upload */
   onUploadClick?: () => void;
   onAddAssetToCanvas?: AddAssetToCanvasHandler;
   onUsePrompt?: UsePromptAssetHandler;
-  enabled?: boolean;
+  items: AssetLibraryItem[];
+  isLoading: boolean;
+  hasSearchOrFilter: boolean;
 }
 
 export function AssetGrid({
   onUploadClick,
   onAddAssetToCanvas,
   onUsePrompt,
-  enabled = true,
+  items,
+  isLoading,
+  hasSearchOrFilter,
 }: AssetGridProps) {
   const { t } = useTranslation("assets");
-
-  // Subscribe to only the fields used for the query — useShallow prevents re-renders
-  // when other store fields change
-  const { selectedFolder, typeFilter, search } = useAssetStore(
-    useShallow((s) => ({
-      selectedFolder: s.selectedFolder,
-      typeFilter: s.typeFilter,
-      search: s.search,
-    })),
-  );
-
-  const { data, isLoading } = useAssetList({
-    folderId: selectedFolder,
-    type: typeFilter,
-    search,
-    enabled,
-  });
-
-  const items = data?.items ?? [];
-  const hasSearchOrFilter = !!search || typeFilter !== null;
 
   if (isLoading) {
     return <AssetGridSkeleton />;

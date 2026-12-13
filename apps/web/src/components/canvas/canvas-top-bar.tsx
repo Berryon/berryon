@@ -2,6 +2,7 @@ import { ImageIcon, PaletteIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { OwnerReviewControls } from "@/components/review/owner-review-controls";
+import { OverlayLayer } from "@/components/ui/overlay-layer";
 import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { type LeftResourcePanel, useCanvasRailStore } from "@/stores/use-canvas-rail-store";
@@ -60,51 +61,53 @@ export function CanvasTopBar({ projectId, ...menuProps }: CanvasTopBarProps) {
 
   return (
     <>
-      <div
-        data-canvas-top-bar
-        className={cn(
-          "pointer-events-none fixed top-3 z-300 flex min-w-0 max-w-[60vw] items-center gap-2 transition-[left] duration-200 ease-out sm:top-6",
-          "left-[calc(var(--agent-dock-inset,0px)+var(--left-resource-inset,0px)+12px)]",
-          isAgentPanelOpen && "max-md:hidden",
-        )}
-      >
-        {showProjectMenu ? (
-          <div className="pointer-events-auto flex min-w-0 shrink items-center">
-            <CanvasProjectMenu {...menuProps} />
+      <OverlayLayer.Provider value={300}>
+        <div
+          data-canvas-top-bar
+          className={cn(
+            "pointer-events-none fixed top-3 z-300 flex min-w-0 max-w-[60vw] items-center gap-2 transition-[left] duration-200 ease-out sm:top-6",
+            "left-[calc(var(--agent-dock-inset,0px)+var(--left-resource-inset,0px)+12px)]",
+            isAgentPanelOpen && "max-md:hidden",
+          )}
+        >
+          {showProjectMenu ? (
+            <div className="pointer-events-auto flex min-w-0 shrink items-center">
+              <CanvasProjectMenu {...menuProps} />
+            </div>
+          ) : null}
+          <div className="pointer-events-auto flex h-9 shrink-0 items-center gap-0.5 rounded-full border border-border/80 bg-popover/75 px-1 backdrop-blur-md">
+            <ResourceToggle
+              panel="reference"
+              label={t("workspaceDrawers.resources.reference")}
+              icon={ImageIcon}
+            />
+            <ResourceToggle
+              panel="assets"
+              label={t("workspaceDrawers.resources.assets")}
+              icon={PaletteIcon}
+            />
           </div>
-        ) : null}
-        <div className="pointer-events-auto flex h-9 shrink-0 items-center gap-0.5 rounded-full border border-border/80 bg-popover/75 px-1 backdrop-blur-md">
-          <ResourceToggle
-            panel="reference"
-            label={t("workspaceDrawers.resources.reference")}
-            icon={ImageIcon}
-          />
-          <ResourceToggle
-            panel="assets"
-            label={t("workspaceDrawers.resources.assets")}
-            icon={PaletteIcon}
-          />
+          <div className="pointer-events-auto min-w-0 max-md:hidden">
+            <CanvasPageTabs />
+          </div>
         </div>
-        <div className="pointer-events-auto min-w-0 max-md:hidden">
-          <CanvasPageTabs />
+        <div
+          data-canvas-top-bar-actions
+          className={cn(
+            "pointer-events-none fixed top-3 z-300 flex items-center transition-[right] duration-200 ease-out sm:top-6",
+            "right-[calc(var(--right-drawer-inset,0px)+var(--agent-right-dock-inset,0px)+12px)]",
+            "sm:right-[calc(var(--right-drawer-inset,0px)+var(--agent-right-dock-inset,0px)+24px)]",
+            isAgentPanelOpen && "max-md:hidden",
+          )}
+        >
+          <div className="pointer-events-auto flex shrink-0 items-center gap-2">
+            <OwnerReviewControls
+              projectId={projectId}
+              onPublishToExplore={() => setIsPublishOpen(true)}
+            />
+          </div>
         </div>
-      </div>
-      <div
-        data-canvas-top-bar-actions
-        className={cn(
-          "pointer-events-none fixed top-3 z-300 flex items-center transition-[right] duration-200 ease-out sm:top-6",
-          "right-[calc(var(--right-drawer-inset,0px)+var(--agent-right-dock-inset,0px)+12px)]",
-          "sm:right-[calc(var(--right-drawer-inset,0px)+var(--agent-right-dock-inset,0px)+24px)]",
-          isAgentPanelOpen && "max-md:hidden",
-        )}
-      >
-        <div className="pointer-events-auto flex shrink-0 items-center gap-2">
-          <OwnerReviewControls
-            projectId={projectId}
-            onPublishToExplore={() => setIsPublishOpen(true)}
-          />
-        </div>
-      </div>
+      </OverlayLayer.Provider>
       {isAgentPanelOpen ? null : <CanvasAgentLauncher />}
       <PublishModal projectId={projectId} open={isPublishOpen} onOpenChange={setIsPublishOpen} />
     </>

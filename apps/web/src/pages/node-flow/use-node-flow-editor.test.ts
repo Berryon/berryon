@@ -196,7 +196,8 @@ function setup(count: number, initial?: NodeFlowDocument) {
     },
     toast: { error: (message: string) => errors.push(message) },
     createNodeFlowImagePreferences: () => ({ forModel: () => null, forNewNode: () => ({}) }),
-    isTextInput: () => false,
+    isNodeFlowShortcutTarget: () => true,
+    isComposingKey: () => false,
     canConnectNodeFlow,
     createNodeFlowNode,
     editIdleNodeFlow,
@@ -841,4 +842,36 @@ test("port-created playlist and upstream video nodes populate playlist.clips", (
     { nodeId: "vid-2", trimStart: 0, trimEnd: 4 },
     { nodeId: addedVideo.id, trimStart: 0, trimEnd: 8 },
   ]);
+});
+
+test("the canvas yields a prior selection to an open menu and resumes on dismissal", () => {
+  const harness = setup(3);
+  harness.render().onNodesChange([
+    { type: "select", id: "node-0", selected: true },
+    { type: "select", id: "node-1", selected: true },
+  ]);
+  harness
+    .render()
+    .setMenu({ kind: "node", nodeId: "node-2", point: { x: 0, y: 0 }, sourceIds: [] });
+  harness.render();
+  harness.key("Backspace");
+  assert.equal(harness.flow.document.nodes.length, 3);
+  harness.render().setMenu(null);
+  harness.render();
+  harness.key("Backspace");
+  assert.deepEqual(
+    harness.flow.document.nodes.map((node) => node.id),
+    ["node-2"],
+  );
+});
+
+test("duplicate clones every target node when given a multi-node selection", () => {
+  const harness = setup(3);
+  harness.render().onNodesChange([
+    { type: "select", id: "node-0", selected: true },
+    { type: "select", id: "node-1", selected: true },
+  ]);
+  assert.equal(harness.render().duplicate(["node-0", "node-1"]), true);
+  assert.equal(harness.flow.document.nodes.length, 5);
+  assert.deepEqual(harness.render().selectedIds.length, 2);
 });

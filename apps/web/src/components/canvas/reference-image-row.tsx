@@ -194,7 +194,8 @@ export function ReferenceImageRow({
             side="bottom"
             sideOffset={8}
             collisionPadding={16}
-            className="z-300 w-44 rounded-[10px] bg-popover/75 p-1 backdrop-blur-md"
+            style={{ zIndex: 300 }}
+            className="w-44 rounded-[10px] bg-popover/75 p-1 backdrop-blur-md"
           >
             <DropdownMenuItem
               onSelect={onUpload}

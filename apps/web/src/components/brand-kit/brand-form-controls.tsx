@@ -7,10 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
 export function splitLines(value: string) {
-  return value
-    .split("\n")
-    .map((item) => item.trim())
-    .filter(Boolean);
+  // Both forms normalize on save. Preserve spaces and blank lines while editing.
+  return value.split("\n");
 }
 
 export function joinLines(values: string[] | undefined) {

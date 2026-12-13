@@ -117,7 +117,8 @@ export function TextSelectionToolbar() {
               </PopoverTrigger>
               <PopoverContent
                 collisionPadding={8}
-                className="z-[300] w-72 max-w-[calc(100vw-16px)] max-h-[min(65dvh,var(--radix-popover-content-available-height))] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[10px] p-3"
+                style={{ zIndex: 300 }}
+                className="w-72 max-w-[calc(100vw-16px)] max-h-[min(65dvh,var(--radix-popover-content-available-height))] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[10px] p-3"
                 onOpenAutoFocus={(e) => e.preventDefault()}
                 onCloseAutoFocus={(e) => e.preventDefault()}
                 onWheel={(e) => {

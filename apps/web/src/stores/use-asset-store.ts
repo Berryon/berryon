@@ -8,7 +8,6 @@ interface AssetDialogState {
   mode: AssetDialogMode;
   selectedFolder: string | null;
   typeFilter: AssetType | null;
-  search: string;
   selectedAssetIds: Set<string>;
   selectionMode: boolean;
 
@@ -16,7 +15,6 @@ interface AssetDialogState {
   closeDialog: () => void;
   setSelectedFolder: (folderId: string | null) => void;
   setTypeFilter: (type: AssetType | null) => void;
-  setSearch: (search: string) => void;
   toggleAssetSelection: (assetId: string) => void;
   setAssetSelection: (assetId: string) => void;
   clearSelection: () => void;
@@ -29,7 +27,6 @@ export const useAssetStore = create<AssetDialogState>((set) => ({
   mode: "canvas",
   selectedFolder: null,
   typeFilter: null,
-  search: "",
   selectedAssetIds: new Set(),
   selectionMode: false,
 
@@ -38,12 +35,10 @@ export const useAssetStore = create<AssetDialogState>((set) => ({
     set({
       open: false,
       selectedAssetIds: new Set(),
-      search: "",
       selectionMode: false,
     }),
   setSelectedFolder: (folderId) => set({ selectedFolder: folderId, selectedAssetIds: new Set() }),
   setTypeFilter: (type) => set({ typeFilter: type, selectedAssetIds: new Set() }),
-  setSearch: (search) => set({ search }),
   toggleAssetSelection: (assetId) =>
     set((state) => {
       const next = new Set(state.selectedAssetIds);

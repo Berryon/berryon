@@ -177,21 +177,25 @@ export function NodeFlowPlaylistEditor({
     setActiveIndex(clips[0]?.index ?? 0);
   }, [activeIndex, clips]);
 
-  // Seek to the active clip's trim start whenever the preview clip changes.
+  // Panning and autosave rebuild the clip objects. Only seek for a different clip or trim.
+  const trimStart = activeClip?.trimStart;
+  const sourceUrl = activeClip?.url;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Same-source clips and playlist switches also reset the playhead.
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !activeClip) return;
+    if (!video || trimStart === undefined) return;
     try {
-      video.currentTime = activeClip.trimStart;
+      video.currentTime = trimStart;
     } catch {
       // Some browsers reject seeks before metadata; the next user play will position it.
     }
-    setCurrentTime(activeClip.trimStart);
-  }, [activeClip]);
+    setCurrentTime(trimStart);
+  }, [playlistId, activeIndex, activeClip?.nodeId, sourceUrl, trimStart, activeClip?.trimEnd]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Adjacent clips can reuse a source after its playback ended.
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || !activeClip) return;
+    if (!video || !sourceUrl) return;
     try {
       if (playing) {
         const playback = video.play();
@@ -203,7 +207,7 @@ export function NodeFlowPlaylistEditor({
     } catch {
       setPlaying(false);
     }
-  }, [playing, activeClip]);
+  }, [playing, sourceUrl, playlistId, activeIndex]);
 
   // Sequential playback: follow timeupdate until the active clip's trim end, then advance.
   useEffect(() => {

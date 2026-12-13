@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  applyPinFrameFlip,
   getPinImageLayout,
   imagePointToLocal,
   imagePointToScreen,
@@ -185,5 +186,55 @@ describe("image pin geometry", () => {
   it("rejects clicks outside the visible shape", () => {
     assert.equal(localToImagePoint({ x: -1, y: 10 }, poster), null);
     assert.equal(localToImagePoint({ x: 10, y: 501 }, poster), null);
+  });
+
+  it("accounts for outer menu flips on native, contained and cropped images", () => {
+    const flipped = applyPinFrameFlip(poster, { flipX: true, flipY: true });
+    close(localToImagePoint({ x: 100, y: 125 }, flipped), { x: 0.75, y: 0.75 });
+    close(roundTrip({ x: 0.25, y: 0.75 }, upright, flipped, { x: 0, y: 0, z: 1 }), {
+      x: 0.25,
+      y: 0.75,
+    });
+
+    const contained = applyPinFrameFlip(
+      getPinImageLayout({
+        size: { w: 500, h: 500 },
+        natural: { w: 1600, h: 2000 },
+        mode: { kind: "contain", alignX: 0.5, alignY: 0.5 },
+      }),
+      { flipX: true, flipY: false },
+    );
+    assert.equal(localToImagePoint({ x: 25, y: 250 }, contained), null);
+    close(localToImagePoint({ x: 50, y: 0 }, contained), { x: 1, y: 0 });
+    close(localToImagePoint({ x: 450, y: 500 }, contained), { x: 0, y: 1 });
+
+    const croppedFlipped = applyPinFrameFlip(
+      getPinImageLayout({
+        size: { w: 200, h: 100 },
+        natural: { w: 400, h: 200 },
+        crop: { topLeft: { x: 0, y: 0 }, bottomRight: { x: 0.5, y: 1 } },
+        mode: { kind: "native" },
+      }),
+      { flipX: true, flipY: false },
+    );
+    close(localToImagePoint({ x: 0, y: 50 }, croppedFlipped), { x: 0.5, y: 0.5 });
+    close(localToImagePoint({ x: 200, y: 50 }, croppedFlipped), { x: 0, y: 0.5 });
+    close(roundTrip({ x: 0.125, y: 0.25 }, upright, croppedFlipped, { x: 10, y: -5, z: 1.5 }), {
+      x: 0.125,
+      y: 0.25,
+    });
+
+    const doubleFlipped = applyPinFrameFlip(
+      getPinImageLayout({
+        size: { w: 200, h: 100 },
+        natural: { w: 400, h: 200 },
+        crop: { topLeft: { x: 0.5, y: 0 }, bottomRight: { x: 1, y: 1 } },
+        flipX: true,
+        mode: { kind: "native" },
+      }),
+      { flipX: true, flipY: false },
+    );
+    close(localToImagePoint({ x: 0, y: 50 }, doubleFlipped), { x: 0, y: 0.5 });
+    close(localToImagePoint({ x: 200, y: 50 }, doubleFlipped), { x: 0.5, y: 0.5 });
   });
 });

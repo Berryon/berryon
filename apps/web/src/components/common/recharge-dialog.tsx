@@ -30,6 +30,7 @@ import {
   trackFirstCreationEvent,
 } from "@/site/lib/marketing-analytics";
 import { useRechargeStore } from "@/stores/use-recharge-store";
+import { readPricingDraft, rechargeLoginReturn } from "./recharge-login";
 
 const FAQ_KEYS = ["paymentMethods", "refund", "expire", "failure", "delivery", "pricing"] as const;
 
@@ -127,15 +128,25 @@ export function RechargePricingContent({
     if (!isActive) setIsCheckingOut(false);
   }, [isActive]);
 
+  // Pricing is prerendered. Restore only after hydration, then remove the transient
+  // parameter before the user reviews the amount and clicks to start checkout.
+  useEffect(() => {
+    const draft = readPricingDraft(location);
+    if (!draft) return;
+    if (draft.amountText) setAmountText(draft.amountText);
+    navigate(draft.cleanLocation, {
+      replace: true,
+      state: location.state,
+      preventScrollReset: true,
+    });
+  }, [location, navigate]);
+
   const handleCheckout = async () => {
     if (isCheckingOut || !charge) return;
     onTopUpChoice?.();
 
     if (!session) {
-      const loginReturnLocation =
-        location.pathname === ROUTES.LOGIN
-          ? { pathname: ROUTES.HOME, search: "", hash: "" }
-          : location;
+      const loginReturnLocation = rechargeLoginReturn(location, charge.balanceUsd);
       onBeforeNavigate?.();
       navigate(ROUTES.LOGIN, { state: { from: loginReturnLocation } });
       return;

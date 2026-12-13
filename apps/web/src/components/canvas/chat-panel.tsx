@@ -7,6 +7,7 @@ import {
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BetaBadge } from "@/components/common/beta-badge";
+import { OverlayLayer } from "@/components/ui/overlay-layer";
 import { useAgentEvents } from "@/hooks/use-agent-events";
 import {
   type AgentMessagePageCursor,
@@ -465,106 +466,108 @@ function ChatPanelExpanded({
   const collapseTitle = `${t("chat.closePanel")} (${TOGGLE_PANEL_SHORTCUT})`;
 
   return (
-    <div
-      onWheelCapture={preventHorizontalSwipe}
-      onPointerDownCapture={releaseCanvasFocus}
-      onFocusCapture={releaseCanvasFocus}
-      onCopy={stopPanelEventPropagation}
-      onCut={stopPanelEventPropagation}
-      onPaste={stopPanelEventPropagation}
-      onDragStart={stopPanelEventPropagation}
-      className={cn(
-        "pointer-events-auto fixed inset-y-0 z-200 flex w-full max-w-full select-text flex-col border-border/80 bg-popover/82 backdrop-blur-md overscroll-contain md:min-w-[320px]",
-        isRightSide
-          ? "right-0 border-l shadow-[-18px_0_48px_hsl(var(--background)/0.28)]"
-          : "left-0 border-r shadow-[18px_0_48px_hsl(var(--background)/0.28)]",
-        isPickingQuestionImage && "invisible md:visible",
-      )}
-      style={{ width: effectiveWidth }}
-    >
+    <OverlayLayer.Provider value={200}>
       <div
-        role="separator"
-        aria-label={t("chat.resizePanel")}
-        aria-orientation="vertical"
-        aria-valuemin={AGENT_PANEL_MIN_WIDTH}
-        aria-valuemax={AGENT_PANEL_MAX_WIDTH}
-        aria-valuenow={effectiveWidth}
-        tabIndex={0}
-        onPointerDown={handleResizePointerDown}
-        onKeyDown={handleResizeKeyDown}
+        onWheelCapture={preventHorizontalSwipe}
+        onPointerDownCapture={releaseCanvasFocus}
+        onFocusCapture={releaseCanvasFocus}
+        onCopy={stopPanelEventPropagation}
+        onCut={stopPanelEventPropagation}
+        onPaste={stopPanelEventPropagation}
+        onDragStart={stopPanelEventPropagation}
         className={cn(
-          "absolute inset-y-0 z-20 flex w-3 cursor-col-resize justify-center outline-hidden transition-colors before:my-3 before:w-px before:rounded-full before:bg-transparent before:transition-colors hover:bg-foreground/2 hover:before:bg-border focus-visible:before:bg-ring",
-          isRightSide ? "-left-1.5" : "-right-1.5",
-          isResizing && "bg-foreground/3 before:bg-ring",
+          "pointer-events-auto fixed inset-y-0 z-200 flex w-full max-w-full select-text flex-col border-border/80 bg-popover/82 backdrop-blur-md overscroll-contain md:min-w-[320px]",
+          isRightSide
+            ? "right-0 border-l shadow-[-18px_0_48px_hsl(var(--background)/0.28)]"
+            : "left-0 border-r shadow-[18px_0_48px_hsl(var(--background)/0.28)]",
+          isPickingQuestionImage && "invisible md:visible",
         )}
-      />
-      <div className="flex items-center gap-1 border-border/60 border-b py-1.5 pr-2 pl-1.5">
-        <div className="flex min-w-0 flex-1 items-center">{isRightSide ? null : header}</div>
-        <BetaBadge label={t("chat.betaLabel")} className="shrink-0" />
-        <button
-          type="button"
-          onClick={toggleAgentPanelSide}
-          className="shrink-0 rounded-[10px] p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          aria-label={dockTitle}
-          title={dockTitle}
-        >
-          <ArrowsLeftRightIcon className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          onClick={toggleMaximized}
-          className="shrink-0 rounded-[10px] p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          aria-label={maximizeTitle}
-          title={maximizeTitle}
-        >
-          {isMaximized ? (
-            <ArrowsInSimpleIcon className="h-4 w-4" />
-          ) : (
-            <ArrowsOutSimpleIcon className="h-4 w-4" />
+        style={{ width: effectiveWidth }}
+      >
+        <div
+          role="separator"
+          aria-label={t("chat.resizePanel")}
+          aria-orientation="vertical"
+          aria-valuemin={AGENT_PANEL_MIN_WIDTH}
+          aria-valuemax={AGENT_PANEL_MAX_WIDTH}
+          aria-valuenow={effectiveWidth}
+          tabIndex={0}
+          onPointerDown={handleResizePointerDown}
+          onKeyDown={handleResizeKeyDown}
+          className={cn(
+            "absolute inset-y-0 z-20 flex w-3 cursor-col-resize justify-center outline-hidden transition-colors before:my-3 before:w-px before:rounded-full before:bg-transparent before:transition-colors hover:bg-foreground/2 hover:before:bg-border focus-visible:before:bg-ring",
+            isRightSide ? "-left-1.5" : "-right-1.5",
+            isResizing && "bg-foreground/3 before:bg-ring",
           )}
-        </button>
-        <button
-          type="button"
-          onClick={closePanel}
-          className="inline-flex shrink-0 items-center gap-1 rounded-[10px] p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          aria-label={collapseTitle}
-          title={collapseTitle}
-        >
-          <SidebarSimpleIcon className="h-4 w-4" />
-          <kbd className="hidden rounded border border-border/70 bg-muted/60 px-1 py-0.5 font-sans text-[10px] leading-none text-muted-foreground sm:inline-block">
-            {TOGGLE_PANEL_SHORTCUT}
-          </kbd>
-        </button>
-      </div>
-
-      {isActiveOwner ? (
-        <ChatPanelContent
-          hasOlderMessages={hasMoreOlder || hasMoreOlderTasks}
-          hasNewerMessages={hasMoreNewer}
-          isLoadingOlder={isLoadingOlder}
-          isLoadingNewer={isLoadingNewer}
-          onLoadOlder={loadOlderMessages}
-          onLoadNewer={loadNewerMessages}
-          olderMergeCount={olderMergeCount}
         />
-      ) : (
-        <div className="flex-1" />
-      )}
+        <div className="flex items-center gap-1 border-border/60 border-b py-1.5 pr-2 pl-1.5">
+          <div className="flex min-w-0 flex-1 items-center">{isRightSide ? null : header}</div>
+          <BetaBadge label={t("chat.betaLabel")} className="shrink-0" />
+          <button
+            type="button"
+            onClick={toggleAgentPanelSide}
+            className="shrink-0 rounded-[10px] p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            aria-label={dockTitle}
+            title={dockTitle}
+          >
+            <ArrowsLeftRightIcon className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={toggleMaximized}
+            className="shrink-0 rounded-[10px] p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            aria-label={maximizeTitle}
+            title={maximizeTitle}
+          >
+            {isMaximized ? (
+              <ArrowsInSimpleIcon className="h-4 w-4" />
+            ) : (
+              <ArrowsOutSimpleIcon className="h-4 w-4" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={closePanel}
+            className="inline-flex shrink-0 items-center gap-1 rounded-[10px] p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            aria-label={collapseTitle}
+            title={collapseTitle}
+          >
+            <SidebarSimpleIcon className="h-4 w-4" />
+            <kbd className="hidden rounded border border-border/70 bg-muted/60 px-1 py-0.5 font-sans text-[10px] leading-none text-muted-foreground sm:inline-block">
+              {TOGGLE_PANEL_SHORTCUT}
+            </kbd>
+          </button>
+        </div>
 
-      <div className="relative border-t border-border/80 bg-[linear-gradient(180deg,hsl(var(--popover)/0.96),hsl(var(--popover)/0.9))]">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-[linear-gradient(180deg,hsl(var(--background)/0.12),transparent)]" />
-        <div className="relative">
-          {isActiveOwner ? (
-            <ChatPanelComposer
-              key={historyScope}
-              disabled={!isMessageHistoryReady || !canvasReady}
-              onInitialDraftHandled={onInitialDraftHandled}
-              accessory={composerAccessory}
-            />
-          ) : null}
+        {isActiveOwner ? (
+          <ChatPanelContent
+            hasOlderMessages={hasMoreOlder || hasMoreOlderTasks}
+            hasNewerMessages={hasMoreNewer}
+            isLoadingOlder={isLoadingOlder}
+            isLoadingNewer={isLoadingNewer}
+            onLoadOlder={loadOlderMessages}
+            onLoadNewer={loadNewerMessages}
+            olderMergeCount={olderMergeCount}
+          />
+        ) : (
+          <div className="flex-1" />
+        )}
+
+        <div className="relative border-t border-border/80 bg-[linear-gradient(180deg,hsl(var(--popover)/0.96),hsl(var(--popover)/0.9))]">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-8 bg-[linear-gradient(180deg,hsl(var(--background)/0.12),transparent)]" />
+          <div className="relative">
+            {isActiveOwner ? (
+              <ChatPanelComposer
+                key={historyScope}
+                disabled={!isMessageHistoryReady || !canvasReady}
+                onInitialDraftHandled={onInitialDraftHandled}
+                accessory={composerAccessory}
+              />
+            ) : null}
+          </div>
         </div>
       </div>
-    </div>
+    </OverlayLayer.Provider>
   );
 }
 

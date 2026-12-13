@@ -101,7 +101,7 @@ export function LayerSelectionActions({ showAddText = true }: { showAddText?: bo
               <CaretDownIcon />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="z-[310]">
+          <DropdownMenuContent align="end">
             <DropdownMenuItem
               disabled={!canEdit || ids.length < 2}
               onSelect={() =>
@@ -127,7 +127,7 @@ export function LayerSelectionActions({ showAddText = true }: { showAddText?: bo
             {destinations.length > 0 && (
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>{t("layers.moveInto")}</DropdownMenuSubTrigger>
-                <DropdownMenuSubContent className="z-[320] max-w-[min(240px,calc(100vw-32px))]">
+                <DropdownMenuSubContent className="max-w-[min(240px,calc(100vw-32px))]">
                   {destinations.map((s) => (
                     <DropdownMenuItem
                       key={s.id}

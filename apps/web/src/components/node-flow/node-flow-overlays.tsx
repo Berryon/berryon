@@ -33,6 +33,7 @@ import { NodeFlowTimeline } from "@/components/node-flow/timeline";
 import { NodeFlowVideoTrimDialog } from "@/components/node-flow/video-trim-dialog";
 import type { FlowRailPanel } from "@/hooks/use-flow-history";
 import { downloadFile, encodeImageBlob } from "@/lib/download-utils";
+import { isNodeFlowNodeLocked } from "@/lib/node-flow";
 import type {
   ApplyFlowAgentOperationsResult,
   FlowAgentApplicableOperation,
@@ -40,14 +41,16 @@ import type {
 import { uploadNodeFlowAudioAsset } from "@/lib/node-flow-audio-upload";
 import { canGroupNodeFlowSelection, groupableNodeFlowNodeIds } from "@/lib/node-flow-groups";
 import { insertHistoryResult } from "@/lib/node-flow-history-insert";
+import { resolveNodeFlowMenuTargetIds } from "@/lib/node-flow-keys";
 import { getNodeFlowPin } from "@/lib/node-flow-pins";
 import type { NodeFlowPlaylistOriginalMedia } from "@/lib/node-flow-playlist";
-import type { getNodeFlowSaveTargets } from "@/lib/node-flow-save-targets";
+import { getNodeFlowSaveTargets } from "@/lib/node-flow-save-targets";
 import {
   resetNodeFlowSubjectCreate,
   useNodeFlowSubjectCreateIntent,
 } from "@/lib/node-flow-subject-create-intent";
 import type { NodeFlowVideoSegment } from "@/lib/node-flow-video-cut";
+import { NODE_FLOW_UPLOAD_ACCEPT } from "@/pages/node-flow/node-flow-upload-batch";
 import type { CreateMenu, useNodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
 
 type NodeFlowEditor = ReturnType<typeof useNodeFlowEditor>;
@@ -246,8 +249,10 @@ export function NodeFlowOverlays({
       toast.error(t("media.copyFailed"));
     }
   };
+  const targetIds = resolveNodeFlowMenuTargetIds(menuNode?.id, editor.selectedIds);
   const contextAction = (action: NodeFlowContextAction) => {
-    const ids = menuNode ? [menuNode.id] : editor.selectedIds;
+    // A removed menu target must never fall back to a different selection.
+    if (locked || (editor.menu?.nodeId && !menuNode)) return;
     const pinColor = PIN_ACTION_COLORS[action];
     if (pinColor) {
       // Pin colors write the node document through the editor's single-commit action.
@@ -256,19 +261,19 @@ export function NodeFlowOverlays({
     }
     switch (action) {
       case "copy":
-        void editor.copy(ids);
+        void editor.copy(targetIds);
         break;
       case "paste":
         void editor.paste();
         break;
       case "duplicate":
-        if (menuNode) editor.duplicate(menuNode.id);
+        if (targetIds.length > 0) editor.duplicate(targetIds);
         break;
       case "delete":
-        editor.remove(ids);
+        editor.remove(targetIds);
         break;
       case "group": {
-        const groupable = groupableNodeFlowNodeIds(document, editor.selectedIds);
+        const groupable = groupableNodeFlowNodeIds(document, targetIds);
         const grouped = editor.groupSelection(groupable);
         if (grouped) toast.success(t("selection.grouped", { count: groupable.length }));
         else toast.error(t("selection.groupFailed"));
@@ -285,7 +290,7 @@ export function NodeFlowOverlays({
         if (menuNode) editor.setNodePin(menuNode.id, null);
         break;
       case "save":
-        onSaveNodes(ids);
+        onSaveNodes(targetIds);
         break;
       case "copyMedia":
         void copyMedia();
@@ -318,7 +323,11 @@ export function NodeFlowOverlays({
   return (
     <>
       <AssetDropOverlay visible={dropVisible} label={t("dropImages")} />
-      <AssetUploadInput inputRef={inputRef} handleFiles={handleFiles} accept="image/*,video/*" />
+      <AssetUploadInput
+        inputRef={inputRef}
+        handleFiles={handleFiles}
+        accept={NODE_FLOW_UPLOAD_ACCEPT}
+      />
       <NodeFlowGroupFrames />
       <NodeFlowStackCards showEdges={showEdges} />
       <NodeFlowAddMenuPresence
@@ -346,12 +355,18 @@ export function NodeFlowOverlays({
         nodeId={editor.menu?.nodeId}
         nodeType={menuNode && menuNode.type !== "playlist" ? menuNode.type : undefined}
         hasMedia={!!menuNode?.media}
+        canDelete={
+          !!menuNode &&
+          !locked &&
+          targetIds.length > 0 &&
+          targetIds.every((id) => !isNodeFlowNodeLocked(document, id))
+        }
         canPaste={editor.canPaste}
         canUndo={editor.canUndo}
         canRedo={editor.canRedo}
-        canSave={!!menuNode?.media && !!menuNode.origin}
+        canSave={!!menuNode && getNodeFlowSaveTargets(document, targetIds).length > 0}
         canCopyMedia={menuNode?.type === "image" && !!menuNode.media}
-        canGroup={canGroupNodeFlowSelection(document, editor.selectedIds)}
+        canGroup={canGroupNodeFlowSelection(document, targetIds)}
         groupedNodeId={groupIdForNode(editor.menu?.nodeId)}
         nodePin={getNodeFlowPin(menuNode)}
         onAction={contextAction}

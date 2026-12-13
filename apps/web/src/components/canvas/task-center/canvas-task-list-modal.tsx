@@ -280,12 +280,6 @@ export function CanvasTaskListModal({
         hideCloseButton
         srTitle={title}
         srDescription={description}
-        onKeyDownCapture={(event) => {
-          if (event.key !== "Escape") return;
-          event.preventDefault();
-          event.stopPropagation();
-          onOpenChange(false);
-        }}
         style={{ zIndex: 400 }}
         className="flex h-[min(94vh,1180px)] w-[min(98vw,2160px)] flex-col gap-0 overflow-hidden border border-border bg-dialog/95 p-0 text-foreground shadow-[0_28px_70px_hsl(var(--background)/0.7)] backdrop-blur-xl sm:max-w-none"
       >

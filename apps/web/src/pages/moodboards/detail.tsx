@@ -19,7 +19,6 @@ import { Skeleton } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
 import { AppContentShell } from "@/components/layout/app-content-shell";
 import { Button } from "@/components/ui/button";
-import { useAssetList } from "@/hooks/use-assets";
 import {
   useAddMoodboardFromUrl,
   useAddMoodboardItems,
@@ -28,9 +27,8 @@ import {
   useUpdateMoodboard,
 } from "@/hooks/use-moodboards";
 import { isComposingKey } from "@/lib/ime-keyboard";
-import { queryContentState } from "@/lib/query-content-state";
 import { ROUTES } from "@/lib/routes";
-import { AddFromUrlDialog, AssetPickerDialog, type MoodboardAssetOption } from "./detail-dialogs";
+import { AddFromUrlDialog, AssetPickerDialog } from "./detail-dialogs";
 
 const IMAGE_ACCEPT = "image/png,image/jpeg,image/jpg,image/webp,image/gif";
 
@@ -55,7 +53,6 @@ function MoodboardWorkspace({
   const addItems = useAddMoodboardItems();
   const addFromUrl = useAddMoodboardFromUrl();
   const removeItems = useRemoveMoodboardItems();
-  const assetQuery = useAssetList({ type: "image" });
   const [name, setName] = useState("");
   const [assetPickerOpen, setAssetPickerOpen] = useState(false);
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
@@ -80,10 +77,6 @@ function MoodboardWorkspace({
     handleFiles,
     disabled: isUploading || addItems.isPending,
   });
-  const existingAssetIds = new Set(data?.items.map((item) => item.assetId) ?? []);
-  const availableAssets: MoodboardAssetOption[] = (assetQuery.data?.items ?? []).filter(
-    (asset) => asset.type === "image" && !existingAssetIds.has(asset.id),
-  );
 
   const handleSaveName = async () => {
     if (!data) return;
@@ -188,9 +181,7 @@ function MoodboardWorkspace({
         <AssetPickerDialog
           open={assetPickerOpen}
           onClose={() => setAssetPickerOpen(false)}
-          assets={availableAssets}
-          state={queryContentState(assetQuery.data, assetQuery.isError)}
-          onRetry={() => void assetQuery.refetch()}
+          existingAssetIds={new Set(data.items.map((item) => item.assetId))}
           onSubmit={handleAddAssets}
           pending={addItems.isPending}
           t={t}

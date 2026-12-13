@@ -81,7 +81,8 @@ test("web-only source edit runs static + web, skips api db", () => {
   assert.equal(scope.run_static, true);
   assert.equal(scope.run_web, true);
   assert.equal(scope.run_api_db, false);
-  assert.equal(scope.web_build, false);
+  assert.equal(scope.web_build, true);
+  assert.equal(scope.web_interactions, true);
   assert.deepEqual(scope.packages, ["apps/web"]);
 });
 
@@ -127,4 +128,20 @@ test("discoverWorkspace dynamically loads current repository packages", () => {
   assert.ok(ws.byPath.has("packages/shared"));
   assert.ok(ws.byPath.has("apps/api"));
   assert.ok(ws.byPath.has("apps/web"));
+});
+
+test("portal, shortcut, style and smoke changes run built browser interactions", () => {
+  for (const file of [
+    "src/components/ui/select.tsx",
+    "src/hooks/use-keyboard-shortcuts.ts",
+    "src/index.css",
+    "scripts/interaction-fixtures.mjs",
+  ]) {
+    const scope = classifyChanges([`apps/web/${file}`], cloudWorkspace);
+    assert.equal(scope.web_build, true, file);
+    assert.equal(scope.web_interactions, true, file);
+  }
+  const tests = classifyChanges(["apps/web/src/lib/interaction-keys.test.ts"], ossWorkspace);
+  assert.equal(tests.run_web, true);
+  assert.equal(tests.web_interactions, false);
 });

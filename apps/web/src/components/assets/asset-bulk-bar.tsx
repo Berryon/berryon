@@ -50,6 +50,7 @@ export function AssetBulkBar({ canInsertToCanvas, insertableCount, onInsert }: A
             className={iconBtnClass}
             title={t("bulk.moveToFolder")}
             onClick={() => setMoveDialogOpen(true)}
+            disabled={count === 0}
           >
             <FolderSimpleIcon className="h-4 w-4" />
           </button>
@@ -58,7 +59,7 @@ export function AssetBulkBar({ canInsertToCanvas, insertableCount, onInsert }: A
             className={`${iconBtnClass} hover:text-destructive`}
             title={t("bulk.delete")}
             onClick={handleDelete}
-            disabled={deleteAssets.isPending}
+            disabled={count === 0 || deleteAssets.isPending}
           >
             <TrashIcon className="h-4 w-4" />
           </button>

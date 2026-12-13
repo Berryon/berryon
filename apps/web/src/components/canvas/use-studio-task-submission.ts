@@ -16,6 +16,7 @@ import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import { submitInpaintTask, uploadInpaintMask } from "@/lib/generation-task-submissions";
 import { createPlaceholderShape } from "@/lib/image-assets";
+import { createImageEditGuard } from "@/lib/image-edit-target";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { getClosestSeedreamAspectRatio } from "./annotation-edit-utils";
@@ -81,30 +82,27 @@ function resolveStudioToolLabel(toolName?: string): string {
     : "Studio edit";
 }
 
-function isTargetStillActive(
-  editor: Editor,
-  deps: StudioSubmissionDeps,
-  projectId: string,
-  shapeId: TLImageShape["id"],
-): boolean {
-  return deps.getActiveProjectId() === projectId && Boolean(editor.getShape(shapeId));
-}
-
 export async function runStudioInpaintSubmission(
   editor: Editor,
   userId: string,
   input: SubmitStudioInpaintInput,
   deps: StudioSubmissionDeps = defaultDeps,
 ): Promise<boolean> {
-  if (await deps.promptFirstPurchase(userId)) return false;
-  if (!isTargetStillActive(editor, deps, input.projectId, input.sourceShape.id)) return false;
+  const isActive = createImageEditGuard(
+    editor,
+    input.sourceShape.id,
+    input.projectId,
+    deps.getActiveProjectId,
+  );
+  if (!isActive() || (await deps.promptFirstPurchase(userId))) return false;
+  if (!isActive()) return false;
 
   const maskBlob = await input.buildMask();
   if (!maskBlob) return false;
-  if (!isTargetStillActive(editor, deps, input.projectId, input.sourceShape.id)) return false;
+  if (!isActive()) return false;
 
   const maskUrl = await deps.uploadMask(input.projectId, maskBlob);
-  if (!isTargetStillActive(editor, deps, input.projectId, input.sourceShape.id)) return false;
+  if (!isActive()) return false;
 
   const task = await deps.submitInpaint({
     projectId: input.projectId,
@@ -115,7 +113,7 @@ export async function runStudioInpaintSubmission(
   });
   deps.upsertTask(task);
 
-  if (!isTargetStillActive(editor, deps, input.projectId, input.sourceShape.id)) return false;
+  if (!isActive()) return false;
 
   const dims = resolveShapeNaturalDimensions(editor, input.sourceShape);
   const aspectRatio = `${dims.width}:${dims.height}`;
@@ -144,13 +142,19 @@ export async function runStudioImageSubmission(
   input: SubmitStudioImageInput,
   deps: StudioSubmissionDeps = defaultDeps,
 ): Promise<boolean> {
-  if (await deps.promptFirstPurchase(userId)) return false;
-  if (!isTargetStillActive(editor, deps, input.projectId, input.sourceShape.id)) return false;
+  const isActive = createImageEditGuard(
+    editor,
+    input.sourceShape.id,
+    input.projectId,
+    deps.getActiveProjectId,
+  );
+  if (!isActive() || (await deps.promptFirstPurchase(userId))) return false;
+  if (!isActive()) return false;
 
   const extraRefs = input.prepareReferenceImages
     ? await input.prepareReferenceImages()
     : (input.referenceImages ?? []);
-  if (!isTargetStillActive(editor, deps, input.projectId, input.sourceShape.id)) return false;
+  if (!isActive()) return false;
 
   const dims = resolveShapeNaturalDimensions(editor, input.sourceShape);
   const aspectRatio = input.aspectRatio ?? getClosestSeedreamAspectRatio(dims.width, dims.height);
@@ -167,7 +171,7 @@ export async function runStudioImageSubmission(
     ...(input.background ? { background: input.background } : {}),
   });
 
-  if (!isTargetStillActive(editor, deps, input.projectId, input.sourceShape.id)) return false;
+  if (!isActive()) return false;
 
   const shapeId = deps.createPlaceholder(editor, {
     taskId: task.id,

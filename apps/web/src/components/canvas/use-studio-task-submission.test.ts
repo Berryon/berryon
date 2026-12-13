@@ -25,6 +25,9 @@ const fakeShape = {
 
 function createMockEditor(events: string[], shapePresent = true): Editor {
   return {
+    getShapePageTransform: () => ({ rotation: () => 0 }),
+    getCurrentPageId: () => "page:one",
+    getAncestorPageId: () => "page:one",
     getShape: () => (shapePresent ? fakeShape : undefined),
     getAsset: () => ({ type: "image", props: { w: 1600, h: 1200, src: "https://cdn.test/a.png" } }),
     selectNone: () => events.push("select-none"),
@@ -152,11 +155,16 @@ test("rapid concurrent submitStudioInpaint calls while buildMask is pending trig
   assert.equal(submitCalls, 1);
 });
 
-test("post-await guard skips placeholder creation if project changed or source shape was deleted", async () => {
+test("post-await guard skips placeholder creation if project or page changed or source was deleted", async () => {
   const events: string[] = [];
   let activeProject = "proj-1";
   let shapeExists = true;
+  let pageId = "page:one";
+  let switchPage = false;
   const editor = {
+    getShapePageTransform: () => ({ rotation: () => 0 }),
+    getCurrentPageId: () => pageId,
+    getAncestorPageId: () => "page:one",
     getShape: () => (shapeExists ? fakeShape : undefined),
     getAsset: () => ({ type: "image", props: { w: 1600, h: 1200, src: "https://cdn.test/a.png" } }),
     selectNone: () => events.push("select-none"),
@@ -167,7 +175,8 @@ test("post-await guard skips placeholder creation if project changed or source s
     getActiveProjectId: () => activeProject,
     uploadMask: async () => "https://cdn.test/mask.png",
     submitInpaint: async () => {
-      activeProject = "proj-other";
+      if (switchPage) pageId = "page:two";
+      else activeProject = "proj-other";
       return fakeTask;
     },
     submitImage: async () => {
@@ -201,6 +210,23 @@ test("post-await guard skips placeholder creation if project changed or source s
 
   events.length = 0;
   activeProject = "proj-1";
+  switchPage = true;
+  const pageResult = await runStudioInpaintSubmission(
+    editor,
+    "user-1",
+    {
+      projectId: "proj-1",
+      sourceShape: fakeShape,
+      originalImageUrl: "https://cdn.test/a.png",
+      buildMask: async () => new Blob(["png"]),
+      prompt: "Edit",
+    },
+    deps,
+  );
+  assert.equal(pageResult, false);
+  assert.deepEqual(events, ["upsert"]);
+  events.length = 0;
+  pageId = "page:one";
   const imageResult = await runStudioImageSubmission(
     editor,
     "user-1",
@@ -306,4 +332,43 @@ test("submission aborts cleanly when first-purchase prompt intercepts", async ()
   );
   assert.equal(ok, false);
   assert.deepEqual(events, []);
+});
+
+test("a rotation while preparing a mask cancels before upload or paid submission", async () => {
+  const events: string[] = [];
+  const unexpected = () => assert.fail("submission continued after rotation");
+  let rotation = 0;
+  const editor = {
+    ...createMockEditor(events),
+    getShapePageTransform: () => ({ rotation: () => rotation }),
+  } as unknown as Editor;
+  const submitted = await runStudioInpaintSubmission(
+    editor,
+    "user-1",
+    {
+      projectId: "proj-1",
+      sourceShape: fakeShape,
+      originalImageUrl: "https://cdn.test/a.png",
+      prompt: "Erase",
+      buildMask: async () => {
+        events.push("build-mask");
+        rotation = Math.PI / 2;
+        return new Blob(["png"]);
+      },
+    },
+    {
+      getActiveProjectId: () => "proj-1",
+      promptFirstPurchase: async () => false,
+      uploadMask: unexpected,
+      submitInpaint: unexpected,
+      submitImage: unexpected,
+      upsertTask: unexpected,
+      bindTask: unexpected,
+      createPlaceholder: unexpected,
+      placePlaceholder: unexpected,
+      requestSave: unexpected,
+    },
+  );
+  assert.equal(submitted, false);
+  assert.deepEqual(events, ["build-mask"]);
 });

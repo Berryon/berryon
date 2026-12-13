@@ -166,13 +166,14 @@ export function DirectGenerationSettings({
         side="top"
         sideOffset={8}
         collisionPadding={16}
+        style={{ zIndex: 300 }}
         onEscapeKeyDown={(event) => {
           if (view === "model") {
             event.preventDefault();
             setView("settings");
           }
         }}
-        className="z-250 max-h-[min(70vh,34rem)] w-80 max-w-[calc(100vw-24px)] overflow-y-auto rounded-[18px] border-border/80 bg-popover/95 p-0 shadow-[0_24px_60px_rgba(0,0,0,0.45)] backdrop-blur-xl"
+        className="max-h-[min(70vh,34rem)] w-80 max-w-[calc(100vw-24px)] overflow-y-auto rounded-[18px] border-border/80 bg-popover/95 p-0 shadow-[0_24px_60px_rgba(0,0,0,0.45)] backdrop-blur-xl"
       >
         {view === "model" ? (
           <>

@@ -538,6 +538,9 @@ importers:
       oxc-parser:
         specifier: 0.148.0
         version: 0.148.0
+      playwright-core:
+        specifier: ^1.65.1
+        version: 1.65.1
       tailwindcss:
         specifier: ^4.3.3
         version: 4.3.3

@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { useCostLabel } from "@/lib/billing-display";
 import type { ImageMeta } from "@/lib/image-assets";
+import { shouldDeferImageToolKey } from "@/lib/interaction-keys";
 import { cn } from "@/lib/utils";
 import {
   buildExpandGeometry,
@@ -182,6 +183,7 @@ export function ImageExpandOverlay({ projectId, shapeId, onClose }: ImageExpandO
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (shouldDeferImageToolKey(event)) return;
       if (event.key === "Escape" && !isSubmitting) {
         onClose({ restoreView: true });
       }

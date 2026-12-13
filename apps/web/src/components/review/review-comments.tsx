@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import type { Editor } from "tldraw";
 import { create } from "zustand";
+import { toggleCanvasCommentTool } from "@/components/canvas/canvas-comment-tool";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -372,8 +373,9 @@ export function ReviewComments({
   return (
     <Sheet open={open} onOpenChange={onOpenChange} modal={isMobile}>
       <SheetContent
-        className="z-500 flex w-full max-w-full flex-col overflow-y-auto overscroll-contain md:max-w-sm"
-        overlayClassName={isMobile ? "z-499" : "hidden"}
+        className="flex w-full max-w-full flex-col overflow-y-auto overscroll-contain md:max-w-sm"
+        style={{ zIndex: 500 }}
+        overlayClassName={isMobile ? undefined : "hidden"}
         onInteractOutside={(event) => {
           if (!isMobile) event.preventDefault();
         }}
@@ -652,7 +654,7 @@ function CanvasReviewCommentControls({
         threads={review.data?.threads ?? []}
         onSelect={openThread}
       />
-      {editor ? <CanvasCommentTool review={review} editor={editor} /> : null}
+      {editor ? <CanvasCommentTool key={projectId} review={review} editor={editor} /> : null}
     </>
   );
 }
@@ -676,10 +678,7 @@ function CanvasCommentTool({ review, editor }: { review: ProjectReview; editor: 
   const active = useCanvasRailStore((state) => state.commentToolActive);
   const mode = useCanvasRailStore((state) => state.commentMarkMode);
   const [mark, setMark] = useState<CanvasMark | null>(null);
-  const [composer, setComposer] = useState<{
-    anchor: ReviewAnchor;
-    screen: { x: number; y: number };
-  } | null>(null);
+  const [composer, setComposer] = useState<ReviewAnchor | null>(null);
   const [frame, setFrame] = useState<DOMRect | null>(null);
   const startDrag = usePointerDrag(active && review.connection === "connected" ? mode : "inactive");
 
@@ -695,17 +694,16 @@ function CanvasCommentTool({ review, editor }: { review: ProjectReview; editor: 
     return () => window.removeEventListener("resize", measure);
   }, [active, editor]);
 
-  if (!active || review.connection !== "connected" || !frame) return null;
+  const connected = review.connection === "connected";
+  const retainingDraft = review.connection === "disconnected" && composer !== null;
+  if (!active || !frame || (!connected && !retainingDraft)) return null;
 
   const toPage = (point: { x: number; y: number }) => editor.screenToPage(point);
 
   const finish = (current: CanvasMark) => {
     setMark(null);
     if (current.kind === "pin") {
-      setComposer({
-        anchor: createReviewAnchor(editor, toPage(current.screen)),
-        screen: current.screen,
-      });
+      setComposer(createReviewAnchor(editor, toPage(current.screen)));
       return;
     }
     const xs = current.screen.map((point) => point.x);
@@ -717,7 +715,7 @@ function CanvasCommentTool({ review, editor }: { review: ProjectReview; editor: 
       width < MIN_REGION_PX && height < MIN_REGION_PX
         ? createReviewAnchor(editor, toPage(center))
         : createReviewAnchorForRegion(editor, current.screen.map(toPage));
-    setComposer({ anchor, screen: center });
+    setComposer(anchor);
   };
 
   const boxPoints = (points: Array<{ x: number; y: number }>) => {
@@ -734,7 +732,7 @@ function CanvasCommentTool({ review, editor }: { review: ProjectReview; editor: 
         className="fixed z-150 cursor-crosshair touch-none"
         style={{ left: frame.left, top: frame.top, width: frame.width, height: frame.height }}
         onPointerDown={(event) => {
-          if (event.button !== 0 || event.isPrimary === false) return;
+          if (!connected || event.button !== 0 || event.isPrimary === false) return;
           event.preventDefault();
           event.stopPropagation();
           setComposer(null);
@@ -769,7 +767,6 @@ function CanvasCommentTool({ review, editor }: { review: ProjectReview; editor: 
           } else {
             editor.setCamera({ x: x - event.deltaX / z, y: y - event.deltaY / z, z });
           }
-          setComposer(null);
         }}
       >
         {mark && mark.kind !== "pin" && mark.screen.length > 1 ? (
@@ -792,10 +789,10 @@ function CanvasCommentTool({ review, editor }: { review: ProjectReview; editor: 
       </div>
       {composer ? (
         <InlineCommentComposer
-          key={`${composer.anchor.x}:${composer.anchor.y}`}
+          key={`${composer.pageId}:${composer.x}:${composer.y}`}
           review={review}
-          anchor={composer.anchor}
-          screen={composer.screen}
+          anchor={composer}
+          editor={editor}
           onClose={() => setComposer(null)}
         />
       ) : null}
@@ -807,12 +804,12 @@ function CanvasCommentTool({ review, editor }: { review: ProjectReview; editor: 
 function InlineCommentComposer({
   review,
   anchor,
-  screen,
+  editor,
   onClose,
 }: {
   review: ProjectReview;
   anchor: ReviewAnchor;
-  screen: { x: number; y: number };
+  editor: Editor;
   onClose: () => void;
 }) {
   const { t } = useTranslation("canvas");
@@ -820,6 +817,12 @@ function InlineCommentComposer({
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const canSend = Boolean(review.data?.viewer.canComment) && review.connection === "connected";
+  // Keep the draft attached to its page/shape as the camera moves, just like posted comments.
+  const [, update] = useState(0);
+  useEffect(() => editor.store.listen(() => update((value) => value + 1)), [editor]);
+  const point = resolveReviewAnchor(editor, anchor);
+  if (point.pageId !== editor.getCurrentPageId()) return null;
+  const screen = editor.pageToScreen(point);
   const width = 272;
   const left = Math.max(8, Math.min(screen.x + 14, window.innerWidth - width - 8));
   const top = Math.max(8, Math.min(screen.y - 18, window.innerHeight - 180));
@@ -871,7 +874,11 @@ function InlineCommentComposer({
             if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void send();
           }}
         />
-        {failed ? (
+        {review.connection === "disconnected" ? (
+          <p role="status" className="text-xs text-muted-foreground">
+            {t("review:disconnected")}
+          </p>
+        ) : failed ? (
           <p role="alert" className="text-[11px] text-destructive">
             {t("workspaceDrawers.comments.sendFailed")}
           </p>
@@ -952,11 +959,10 @@ export function ReviewCommentsDrawerPanel({
             <Button
               variant={commentToolActive ? "secondary" : "outline"}
               size="sm"
-              disabled={review.connection !== "connected"}
+              disabled={!editor || review.connection !== "connected"}
               aria-pressed={commentToolActive}
               onClick={() => {
-                editor?.setCurrentTool("select");
-                useCanvasRailStore.getState().setCommentToolActive(!commentToolActive);
+                if (editor) toggleCanvasCommentTool(editor);
               }}
             >
               <ChatCircleIcon />

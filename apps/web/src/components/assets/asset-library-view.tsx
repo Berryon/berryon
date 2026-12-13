@@ -1,16 +1,15 @@
 import { CaretDownIcon, TextAaIcon, UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
 import type { AssetType } from "@repo/shared";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { useShallow } from "zustand/react/shallow";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useAssetList } from "@/hooks/use-assets";
+import { useAssetList, useAssetSearch } from "@/hooks/use-assets";
 import { isComposingKey } from "@/lib/ime-keyboard";
 import { hasOpenOverlaySurface, ownsOverlayKeyboard } from "@/lib/overlay-keyboard";
 import { cn } from "@/lib/utils";
@@ -57,7 +56,7 @@ export function AssetLibraryView({
   const typeFilter = useAssetStore((s) => s.typeFilter);
   const setTypeFilter = useAssetStore((s) => s.setTypeFilter);
   const selectedAssetIds = useAssetStore((s) => s.selectedAssetIds);
-  const setSearch = useAssetStore((s) => s.setSearch);
+  const selectedFolder = useAssetStore((s) => s.selectedFolder);
   const selectionMode = useAssetStore((s) => s.selectionMode);
   const enterSelectionMode = useAssetStore((s) => s.enterSelectionMode);
   const exitSelectionMode = useAssetStore((s) => s.exitSelectionMode);
@@ -65,24 +64,14 @@ export function AssetLibraryView({
     mode === "canvas" && Boolean(onAddAssetToCanvas) && Boolean(onInsertAssetsToCanvas);
   const isPage = presentation === "page";
 
-  const {
-    selectedFolder,
-    typeFilter: tf,
-    search,
-  } = useAssetStore(
-    useShallow((s) => ({
-      selectedFolder: s.selectedFolder,
-      typeFilter: s.typeFilter,
-      search: s.search,
-    })),
-  );
-  const { data: listData } = useAssetList({
+  const { search, setSearch, query, waiting } = useAssetSearch(enabled);
+  const { data: listData, isLoading } = useAssetList({
     folderId: selectedFolder,
-    type: tf,
-    search,
-    enabled,
+    type: typeFilter,
+    search: query,
+    enabled: enabled && !waiting,
   });
-  const items = listData?.items ?? [];
+  const items = waiting ? [] : (listData?.items ?? []);
   const insertableCount = items.filter(
     (item) => selectedAssetIds.has(item.id) && (item.type === "image" || item.type === "video"),
   ).length;
@@ -93,23 +82,12 @@ export function AssetLibraryView({
     disabled: !enabled || isUploading,
   });
   const [promptDialogOpen, setPromptDialogOpen] = useState(false);
-  const [searchInput, setSearchInput] = useState("");
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  const handleSearchChange = (value: string) => {
-    setSearchInput(value);
-    clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => setSearch(value), 300);
-  };
-
-  useEffect(() => {
-    return () => clearTimeout(debounceRef.current);
-  }, []);
 
   useEffect(() => {
     if (!enabled || !isPage || !selectionMode) return;
     const handler = (e: KeyboardEvent) => {
       if (
+        e.repeat ||
         e.defaultPrevented ||
         isComposingKey(e) ||
         ownsOverlayKeyboard(e.target) ||
@@ -288,8 +266,9 @@ export function AssetLibraryView({
                 isPage && "h-10 rounded-full px-4",
               )}
               placeholder={t("dialog.search")}
-              value={searchInput}
-              onChange={(e) => handleSearchChange(e.target.value)}
+              maxLength={255}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
             />
             <div
               className={cn(
@@ -323,10 +302,12 @@ export function AssetLibraryView({
               </p>
             )}
             <AssetGrid
+              items={items}
+              isLoading={waiting || isLoading}
+              hasSearchOrFilter={!!query || typeFilter !== null}
               onUploadClick={openFilePicker}
               onAddAssetToCanvas={onAddAssetToCanvas}
               onUsePrompt={onUsePrompt}
-              enabled={enabled}
             />
           </div>
 

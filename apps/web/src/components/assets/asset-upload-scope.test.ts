@@ -4,10 +4,12 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 import {
   ALLOWED_ASSET_MEDIA_TYPES,
+  MAX_ASSET_AUDIO_SIZE,
   MAX_ASSET_IMAGE_SIZE,
   MAX_ASSET_VIDEO_SIZE,
 } from "@repo/shared";
 import { transformSync } from "esbuild";
+import { normalizeImageFile } from "../../lib/image-upload-file";
 import { uploadErrorMessage } from "../../lib/upload-error-message";
 import {
   addUploadFailure,
@@ -15,6 +17,7 @@ import {
   createEmptyUploadFailures,
   selectRetryableUploadFailures,
 } from "../../lib/upload-failures";
+import { fileMatchesAccept } from "./asset-upload";
 import { createAssetUploadGuard } from "./asset-upload-guard";
 
 const source = readFileSync(new URL("./asset-upload.tsx", import.meta.url), "utf8");
@@ -42,7 +45,7 @@ type Options = {
   onUploaded?: (asset: { id: string; width: number; height: number }) => Promise<void>;
 };
 type UploadHook = {
-  handleFiles: (files: FileList) => Promise<void>;
+  handleFiles: (files: FileList, batchAccept?: string) => Promise<void>;
   isUploading: boolean;
   uploadProgress: Readonly<{ completed: number; total: number }> | null;
   openFilePicker: () => void;
@@ -181,12 +184,13 @@ function harness(
     clearUploadFailures,
     selectRetryableUploadFailures,
     normalizeImageFile: async (file: File) => {
-      const result = await stage("normalize", file.type.startsWith("video/") ? null : file);
+      const result = await stage("normalize", await normalizeImageFile(file));
       if (file.name === failedFile) throw new Error("Unsupported file");
       return result;
     },
-    fileMatchesAccept: () => true,
+    fileMatchesAccept,
     ALLOWED_ASSET_MEDIA_TYPES,
+    MAX_ASSET_AUDIO_SIZE,
     MAX_ASSET_IMAGE_SIZE,
     MAX_ASSET_VIDEO_SIZE,
     api: client("api"),
@@ -195,6 +199,7 @@ function harness(
       puts.push(init);
       return stage("put", { ok: true });
     },
+    getAudioDuration: () => stage("audioMetadata", 1),
     getImageDimensions: () => stage("imageMetadata", { width: 640, height: 480 }),
     getVideoMeta: () => stage("videoMetadata", { width: 1280, height: 720, duration: 5 }),
     toast: {
@@ -236,7 +241,8 @@ function harness(
 function files(...values: File[]) {
   return values as unknown as FileList;
 }
-const image = () => new File(["binary-image"], "image.png", { type: "image/png" });
+const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const image = () => new File([png], "image.png", { type: "image/png" });
 const phases = [
   "normalize",
   "presign",
@@ -439,4 +445,32 @@ test("an available content hash is forwarded in the confirm body and absent othe
   await unhashed.render({ scopeKey: "alice" }).handleFiles(files(image()));
   assert.equal("contentHash" in (unhashed.confirmations[0] ?? {}), false);
   assert.deepEqual(unhashed.successes, ["toast.uploaded"]);
+});
+
+test("batch type is checked after normalization, before any network requests", async () => {
+  const h = harness();
+  const uploader = h.render({ scopeKey: "alice", accept: "image/*,video/*,audio/*" });
+  const mislabeled = new File([png], "image.mp3", { type: "audio/mpeg" });
+  const video = new File(["movie"], "movie.mp4", { type: "video/mp4" });
+  await uploader.handleFiles(files(image(), mislabeled, video), "audio/*");
+  assert.deepEqual(h.calls, ["normalize", "normalize", "normalize"]);
+  assert.deepEqual(h.transports, []);
+  assert.deepEqual(h.puts, []);
+  assert.equal(h.confirmations.length, 0);
+  assert.equal(h.errors.length, 3);
+
+  const mp3 = new File(["ID3"], "voice.mp3", { type: "audio/mpeg" });
+  await uploader.handleFiles(files(mp3), "audio/*");
+  assert.deepEqual(h.transports, ["quiet:presign", "quiet:confirm"]);
+  assert.equal(h.confirmations[0]?.contentType, "audio/mpeg");
+  await uploader.handleFiles(files(image()));
+  assert.equal(h.confirmations[1]?.contentType, "image/png");
+});
+
+test("a batch cannot widen the surface's allowed types", async () => {
+  const h = harness();
+  const mp3 = new File(["ID3"], "voice.mp3", { type: "audio/mpeg" });
+  await h.render({ accept: "image/*" }).handleFiles(files(mp3), "audio/*");
+  assert.deepEqual(h.calls, ["normalize"]);
+  assert.equal(h.errors.length, 1);
 });

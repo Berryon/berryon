@@ -16,6 +16,9 @@ const GLOBAL_INPUT_FILE =
 const MIGRATION_FILE =
   /^apps\/api\/(?:drizzle\/|src\/db\/(?:schema(?:-[^/]+)?|migrate)\.ts$|src\/test\/push-schema\.ts$|drizzle\.config\.ts$)/;
 
+const INTERACTION_INPUT =
+  /^apps\/web\/(?:src\/(?!.*\.test\.tsx?$).+\.(?:tsx?|css)|scripts\/(?:check-interactions|interaction-fixtures)\.mjs|package\.json)$/;
+
 const WEB_BUILD_INPUT =
   /^(?:apps\/web\/(?:react-router\.config\.ts|vite\.config\.ts|public-routes\.ts|Caddyfile|public\/(?:_redirects|_headers|robots\.txt)|scripts\/(?:generate|check)-(?:hosting|sitemap)\.mjs|src\/(?:root|routes|catchall)\.tsx?|src\/components\/layout\/public-header\.tsx|src\/layouts\/public-layout\.tsx|src\/components\/public\/(?:fixed-image-operation-page|marketing-tool-page)\.tsx|src\/pages\/public\/(?!.*\.test\.tsx$).+\.tsx|marketing\/components\/marketing\/VideoIntentLander\.tsx)|scripts\/check-(?:domain-artifacts|public-generators)\.ts)$/;
 
@@ -156,9 +159,11 @@ export function classifyChanges(files, workspace = discoverWorkspace()) {
     !docsOnly &&
     (affected.has("apps/api") || affected.has("apps/generation-runtime") || migrations);
   const runWeb = !docsOnly && affected.has("apps/web");
+  const interactions =
+    runWeb && (globalChange || files.some((file) => INTERACTION_INPUT.test(file)));
   const webBuild =
     runWeb &&
-    (globalChange ||
+    (interactions ||
       files.some((file) => WEB_BUILD_INPUT.test(file)) ||
       files.some((file) => WEB_HOSTING_INPUT.test(file)));
   const hostingCheck =
@@ -176,6 +181,7 @@ export function classifyChanges(files, workspace = discoverWorkspace()) {
     run_api_db: runApiDb,
     run_web: runWeb,
     web_build: webBuild,
+    web_interactions: interactions,
     hosting_check: hostingCheck,
   };
 }
@@ -561,6 +567,11 @@ async function runWebSlice(scope, workspace, extraEnv = {}) {
       env: { NODE_ENV: "production" },
     });
     const postBuild = [];
+    if (scope.web_interactions) {
+      postBuild.push(() =>
+        runCommand("web:interactions", ["--filter", "@repo/web", "test:interactions"]),
+      );
+    }
     if (hasRoot("check:domain-artifacts")) {
       postBuild.push(() => runCommand("check:domain-artifacts", ["check:domain-artifacts"]));
     }

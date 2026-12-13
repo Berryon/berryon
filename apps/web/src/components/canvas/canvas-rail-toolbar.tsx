@@ -43,6 +43,7 @@ import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { type CommentMarkMode, useCanvasRailStore } from "@/stores/use-canvas-rail-store";
 import { CanvasAddPanel } from "./canvas-add-panel";
+import { toggleCanvasCommentTool } from "./canvas-comment-tool";
 import { createDraftMediaCard, openCanvasUploadPicker } from "./canvas-media-card";
 
 type MenuKey = "pointer" | "sketch" | "add" | null;
@@ -145,8 +146,9 @@ function SplitSegment({
           align="center"
           sideOffset={12}
           collisionPadding={8}
+          style={{ zIndex: 270 }}
           className={cn(
-            "z-270 rounded-[14px] border-border/80 bg-popover/95 p-1.5 shadow-xl backdrop-blur-xl",
+            "rounded-[14px] border-border/80 bg-popover/95 p-1.5 shadow-xl backdrop-blur-xl",
             menuClassName,
           )}
         >
@@ -387,12 +389,7 @@ export function CanvasRailToolbar() {
   };
 
   const toggleComment = () => {
-    const next = !useCanvasRailStore.getState().commentToolActive;
-    if (next) {
-      editor.setCurrentTool("select");
-      editor.selectNone();
-    }
-    setCommentToolActive(next);
+    toggleCanvasCommentTool(editor);
     closeMenu();
   };
 
@@ -612,7 +609,8 @@ export function CanvasRailToolbar() {
               align="center"
               sideOffset={12}
               collisionPadding={8}
-              className="z-270 w-[208px] rounded-[14px] border-border/80 bg-popover/95 p-1.5 shadow-xl backdrop-blur-xl"
+              style={{ zIndex: 270 }}
+              className="w-[208px] rounded-[14px] border-border/80 bg-popover/95 p-1.5 shadow-xl backdrop-blur-xl"
             >
               <div role="menu" aria-label={t("workspaceDrawers.sketch.label")}>
                 {sketchTools.map((tool, index) =>

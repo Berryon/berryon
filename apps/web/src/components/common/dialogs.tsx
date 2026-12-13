@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { useTranslation } from "react-i18next";
 import {
   AlertDialog,
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -171,13 +172,7 @@ export function DialogsProvider({ children }: { children: React.ReactNode }) {
               ) : null}
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <button
-                type="button"
-                className={cn(buttonVariants({ variant: "outline" }), "mt-2 sm:mt-0")}
-                onClick={close}
-              >
-                {confirmCancelLabel}
-              </button>
+              <AlertDialogCancel>{confirmCancelLabel}</AlertDialogCancel>
               <button type="button" className={confirmButtonClass} onClick={handleConfirmResolve}>
                 {confirmLabel}
               </button>

@@ -173,7 +173,8 @@ export function BrandKitChip({ projectId, brandBrief, brandBindingStatus }: Bran
           side="top"
           align="start"
           sideOffset={8}
-          className="z-320 max-h-[min(420px,var(--radix-dropdown-menu-content-available-height))] w-72 overflow-y-auto"
+          style={{ zIndex: 320 }}
+          className="max-h-[min(420px,var(--radix-dropdown-menu-content-available-height))] w-72 overflow-y-auto"
         >
           <DropdownMenuLabel className="px-3 py-2">
             <span className="block text-xs font-semibold">

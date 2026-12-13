@@ -175,7 +175,7 @@ export function ArtworkExportControls({ shapes }: { shapes: TLShape[] }) {
           if (!open && !busy) setPreview(null);
         }}
       >
-        <DialogContent className="max-w-xl">
+        <DialogContent style={{ zIndex: 400 }} className="max-w-xl">
           <DialogHeader>
             <DialogTitle>{t("layers.exportPreview")}</DialogTitle>
             <DialogDescription>

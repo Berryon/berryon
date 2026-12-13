@@ -160,7 +160,8 @@ export function SkillPicker({
         onCloseAutoFocus={(event) => {
           if (hideTrigger) event.preventDefault();
         }}
-        className="z-330 flex w-[min(90vw,680px)] max-h-[min(70dvh,var(--radix-popover-content-available-height,70dvh))] flex-col overflow-hidden p-0"
+        style={{ zIndex: 330 }}
+        className="flex w-[min(90vw,680px)] max-h-[min(70dvh,var(--radix-popover-content-available-height,70dvh))] flex-col overflow-hidden p-0"
       >
         {loading ? (
           <p className="px-2.5 py-2 text-xs text-muted-foreground">{t("chat.skills.loading")}</p>
@@ -180,7 +181,11 @@ export function SkillPicker({
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     onKeyDown={(event) => {
-                      if (isComposingKey(event.nativeEvent) || filteredSkills.length === 0) return;
+                      if (isComposingKey(event.nativeEvent)) {
+                        event.stopPropagation();
+                        return;
+                      }
+                      if (filteredSkills.length === 0) return;
                       const currentIdx = Math.max(
                         0,
                         filteredSkills.findIndex((item) => item.id === shownSkill?.id),

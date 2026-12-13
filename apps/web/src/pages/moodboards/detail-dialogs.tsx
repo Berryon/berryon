@@ -1,6 +1,6 @@
 import { CheckIcon, ImageSquareIcon, MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
 import type { FormEvent } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AssetGridSkeleton } from "@/components/assets/asset-grid-skeleton";
 import { CdnImage } from "@/components/common/cdn-image";
@@ -15,16 +15,14 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAssetSearch, useMoodboardAssetPages } from "@/hooks/use-assets";
+import { queryContentState } from "@/lib/query-content-state";
 import { cn } from "@/lib/utils";
 
 type TranslationFn = (key: string, options?: Record<string, unknown>) => string;
 
-export interface MoodboardAssetOption {
-  id: string;
-  title: string;
-  r2Url?: string | null;
-  thumbnailR2Url?: string | null;
-}
+// Matches addMoodboardItemsSchema's per-request limit.
+const MAX_SELECTION = 50;
 
 export function AddFromUrlDialog({
   open,
@@ -100,36 +98,33 @@ export function AddFromUrlDialog({
 export function AssetPickerDialog({
   open,
   onClose,
-  assets,
-  state,
-  onRetry,
+  existingAssetIds,
   onSubmit,
   pending,
   t,
 }: {
   open: boolean;
   onClose: () => void;
-  assets: MoodboardAssetOption[];
-  state: "ready" | "error" | "loading";
-  onRetry: () => void;
+  existingAssetIds: ReadonlySet<string>;
   onSubmit: (assetIds: string[]) => Promise<void>;
   pending: boolean;
   t: TranslationFn;
 }) {
-  const [search, setSearch] = useState("");
+  const { search, setSearch, query: searchQuery, waiting } = useAssetSearch(open);
+  const query = useMoodboardAssetPages(searchQuery, open && !waiting);
+  const state = waiting ? "loading" : queryContentState(query.data, query.isError);
   const [selectedAssetIds, setSelectedAssetIds] = useState<Set<string>>(() => new Set());
+  const atLimit = selectedAssetIds.size >= MAX_SELECTION;
 
   useEffect(() => {
     if (!open) return;
-    setSearch("");
     setSelectedAssetIds(new Set());
   }, [open]);
 
-  const filteredAssets = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return assets;
-    return assets.filter((asset) => asset.title.toLowerCase().includes(query));
-  }, [assets, search]);
+  const filteredAssets =
+    query.data?.pages.flatMap((page) =>
+      page.items.filter((asset) => asset.type === "image" && !existingAssetIds.has(asset.id)),
+    ) ?? [];
 
   const toggleAsset = (assetId: string) => {
     setSelectedAssetIds((current) => {
@@ -166,6 +161,7 @@ export function AssetPickerDialog({
             <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               className="h-10 rounded-full bg-background pl-9"
+              maxLength={255}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder={t("moodboards.detail.assetDialogSearch")}
@@ -178,7 +174,7 @@ export function AssetPickerDialog({
           {state === "error" && (
             <div className="space-y-3 py-8 text-center" role="alert">
               <p>{t("common:errors.unexpected")}</p>
-              <Button variant="outline" onClick={onRetry}>
+              <Button variant="outline" onClick={() => void query.refetch()}>
                 {t("common:actions.retry")}
               </Button>
             </div>
@@ -191,6 +187,8 @@ export function AssetPickerDialog({
                   <button
                     key={asset.id}
                     type="button"
+                    aria-pressed={selected}
+                    disabled={pending || (atLimit && !selected)}
                     className={cn(
                       "group overflow-hidden rounded-lg border bg-card text-left transition-colors",
                       selected ? "border-primary" : "border-border hover:border-primary/60",
@@ -224,16 +222,38 @@ export function AssetPickerDialog({
               })}
             </div>
           )}
-          {state === "ready" && filteredAssets.length === 0 && (
+          {state === "ready" && query.hasNextPage && (
+            <div className="mt-4 flex flex-col items-center gap-2">
+              {query.isFetchNextPageError && <p role="alert">{t("common:errors.unexpected")}</p>}
+              <Button
+                type="button"
+                variant="outline"
+                disabled={query.isFetching}
+                onClick={() => void query.fetchNextPage()}
+              >
+                {query.isFetchingNextPage
+                  ? t("common:status.loading")
+                  : query.isFetchNextPageError
+                    ? t("common:actions.retry")
+                    : t("moodboards.detail.assetDialogLoadMore")}
+              </Button>
+            </div>
+          )}
+          {state === "ready" && !query.hasNextPage && filteredAssets.length === 0 && (
             <div className="flex min-h-52 items-center justify-center rounded-lg border border-dashed border-border text-center text-sm text-muted-foreground">
-              {assets.length === 0
-                ? t("moodboards.detail.noAvailableAssets")
-                : t("moodboards.detail.assetDialogNoMatches")}
+              {searchQuery
+                ? t("moodboards.detail.assetDialogNoMatches")
+                : t("moodboards.detail.noAvailableAssets")}
             </div>
           )}
         </div>
 
         <DialogFooter className="border-t border-border px-5 py-3">
+          {atLimit && (
+            <p role="status" className="mr-auto self-center text-sm text-muted-foreground">
+              {t("moodboards.detail.assetDialogLimit", { limit: MAX_SELECTION })}
+            </p>
+          )}
           <Button type="button" variant="ghost" onClick={onClose}>
             {t("moodboards.detail.cancel")}
           </Button>

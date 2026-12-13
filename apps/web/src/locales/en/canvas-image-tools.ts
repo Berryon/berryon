@@ -31,6 +31,8 @@ export const imageTools = {
   flipHorizontal: "Flip horizontal",
   flipVertical: "Flip vertical",
   rotate90: "Rotate 90°",
+  rotationUnsupported:
+    "This tool needs an unrotated image. Rotate the image or its group back to 0° to continue.",
   addToChat: "Add to chat",
   autoLayout: "Auto layout",
   align: "Align",

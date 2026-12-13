@@ -117,7 +117,13 @@ export function ComposerControlRow({
                 <PlusIcon className="h-4 w-4" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" side="top" sideOffset={8} className="z-320 w-56">
+            <DropdownMenuContent
+              align="start"
+              side="top"
+              sideOffset={8}
+              style={{ zIndex: 320 }}
+              className="w-56"
+            >
               <DropdownMenuItem disabled={referenceDisabled} onSelect={onUploadReference}>
                 <UploadSimpleIcon className="h-4 w-4" />
                 {t("chat.uploadReference")}

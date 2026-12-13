@@ -1,5 +1,7 @@
 import { useEditor } from "tldraw";
 import { ReviewCommentsDrawerPanel } from "@/components/review/review-comments";
+import { OverlayLayer } from "@/components/ui/overlay-layer";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { useCanvasRailStore } from "@/stores/use-canvas-rail-store";
 import { GenerationTaskPanel } from "./generation-task-panel";
 import { useCanvasHistoryRecorder } from "./layers-panel/canvas-history-section";
@@ -20,22 +22,30 @@ export function CanvasRightDrawer({ projectId }: { projectId: string }) {
   const close = () => setRightDrawer(null);
 
   return (
-    <aside
-      data-canvas-right-drawer={rightDrawer}
-      className="pointer-events-auto fixed top-0 bottom-0 z-250 flex w-[280px] flex-col border-l border-border bg-popover/95 shadow-[-12px_0_32px_rgba(0,0,0,0.18)] backdrop-blur-xl max-sm:w-full"
-      style={{ right: "var(--agent-right-dock-inset, 0px)" }}
-      onWheel={(event) => event.stopPropagation()}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") close();
-      }}
-    >
-      {rightDrawer === "layers" ? <LayersPanel onClose={close} /> : null}
-      {rightDrawer === "files" ? (
-        <GenerationTaskPanel projectId={projectId} onClose={close} />
-      ) : null}
-      {rightDrawer === "comments" ? (
-        <ReviewCommentsDrawerPanel projectId={projectId} onClose={close} />
-      ) : null}
-    </aside>
+    <OverlayLayer.Provider value={250}>
+      <aside
+        data-canvas-right-drawer={rightDrawer}
+        className="pointer-events-auto fixed top-0 bottom-0 z-250 flex w-[280px] flex-col border-l border-border bg-popover/95 shadow-[-12px_0_32px_rgba(0,0,0,0.18)] backdrop-blur-xl max-sm:w-full"
+        style={{ right: "var(--agent-right-dock-inset, 0px)" }}
+        onWheel={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          if (
+            event.key === "Escape" &&
+            !event.defaultPrevented &&
+            !isComposingKey(event.nativeEvent)
+          ) {
+            close();
+          }
+        }}
+      >
+        {rightDrawer === "layers" ? <LayersPanel onClose={close} /> : null}
+        {rightDrawer === "files" ? (
+          <GenerationTaskPanel projectId={projectId} onClose={close} />
+        ) : null}
+        {rightDrawer === "comments" ? (
+          <ReviewCommentsDrawerPanel projectId={projectId} onClose={close} />
+        ) : null}
+      </aside>
+    </OverlayLayer.Provider>
   );
 }
