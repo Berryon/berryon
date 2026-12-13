@@ -270,11 +270,7 @@ async function submitGenerationTaskInternal(
   const dbTaskType = getDbTaskType(input.type);
   const taskId = options?.taskId ?? randomUUID();
   const fault = usesDesignEvalFault(input.userId);
-  const requiresNodeSvgUnpack =
-    input.type === "image_generate" && input.request.editableSvg === true;
-  const desiredExecutionEngine = requiresNodeSvgUnpack
-    ? "legacy_worker"
-    : getGenerationExecutionEngine(input.userId);
+  const desiredExecutionEngine = getGenerationExecutionEngine(input.userId);
   const source = input.source ?? "ui";
   const replayIdentity = {
     projectId: input.projectId,

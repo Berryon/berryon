@@ -11,6 +11,7 @@ import {
   processMaterializeRequest,
   processReviewPreview,
 } from "../lib/internal-media/processor";
+import { processSvgMaterialization } from "../lib/internal-media/svg";
 import { FFMPEG_BINARY } from "../lib/internal-media/video-cover";
 import { FFPROBE_BINARY } from "../lib/internal-media/video-probe";
 import { appLogger } from "../lib/logger";
@@ -124,6 +125,23 @@ export function createInternalMediaRoute(
         { error: error instanceof Error ? error.message : "logo preview failed" },
         status,
       );
+    }
+  });
+
+  route.post("/materialize-svg", async (c) => {
+    try {
+      return c.json(await processSvgMaterialization(await c.req.json(), resolveDeps()));
+    } catch (error) {
+      const status = internalMediaErrorStatus(error);
+      appLogger.warn(
+        {
+          event: "internal_media_svg_failed",
+          status,
+          errorClass: error instanceof Error ? error.name : "UnknownError",
+        },
+        "SVG materialization failed",
+      );
+      return c.json({ error: "SVG materialization failed" }, status);
     }
   });
 

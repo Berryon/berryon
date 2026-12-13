@@ -46,6 +46,7 @@ const unitTests = [
   "internal-media/layer-render",
   "internal-media/policy",
   "internal-media/processor",
+  "internal-media/svg.property",
   "internal-media/video-cover",
   "internal-media/video-probe",
   "local-date",
@@ -64,6 +65,7 @@ const unitTests = [
   "s3-init",
   "stripe-subscription-prices",
   "task-charge-receipt",
+  "unpack-generated-artwork",
   "upload-video-cover",
 ].map((name) => `src/lib/${name}.test.ts`);
 

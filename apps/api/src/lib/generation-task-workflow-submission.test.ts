@@ -4,13 +4,9 @@ import { getDb } from "../db";
 import { balanceLedger, generationDispatchOutbox, generationTasks } from "../db/schema";
 import { createTestUser } from "../test/setup";
 
-vi.mock("./generation-execution-engine", () => ({
+vi.mock("./generation-execution-engine", async (original) => ({
+  ...(await original<typeof import("./generation-execution-engine")>()),
   getGenerationExecutionEngine: () => "cloudflare_workflow",
-  getMigratedWorkflowProvider: () => "fal",
-  getWorkflowCapabilityProvider: () => "fal",
-  constrainGenerationExecutionEngineToMigratedCapabilities: (input: {
-    engine: "cloudflare_workflow";
-  }) => input.engine,
 }));
 
 import { isPromptModerationEnabled } from "./generation-prompt-moderation";
@@ -38,6 +34,37 @@ function submission(userId: string) {
 }
 
 describe("Cloudflare Workflow generation submission", () => {
+  it("dispatches editable artwork through the configured Workflow exactly once", async () => {
+    const account = await createTestUser({
+      balanceMicroUsd: 4_500_000,
+      planTier: "pro",
+      subscriptionStatus: "active",
+    });
+    const base = submission(account.id);
+    const command = {
+      ...base,
+      request: { ...base.request, model: "nano-banana-3" as const, editableSvg: true },
+    };
+    const options = { idempotencyKey: crypto.randomUUID() };
+    const task = await submitGenerationTask(command, options);
+    expect(task.executionEngine).toBe("cloudflare_workflow");
+    expect((await submitGenerationTask(command, options)).id).toBe(task.id);
+    const db = getDb();
+    const [row] = await db.select().from(generationTasks).where(eq(generationTasks.id, task.id));
+    expect(row?.requestPayload).toMatchObject({
+      executionSpec: { adapterKind: "apimart-image", input: { task: "svg", n: 1 } },
+    });
+    expect(
+      await db
+        .select()
+        .from(generationDispatchOutbox)
+        .where(eq(generationDispatchOutbox.taskId, task.id)),
+    ).toHaveLength(1);
+    expect(
+      await db.select().from(balanceLedger).where(eq(balanceLedger.userId, account.id)),
+    ).toHaveLength(1);
+  });
+
   it("requires a stable idempotency key", async () => {
     const account = await createTestUser({ balanceMicroUsd: 4_500_000 });
 
