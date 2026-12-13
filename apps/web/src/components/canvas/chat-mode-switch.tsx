@@ -59,7 +59,8 @@ export function ChatModeSwitch({ disabled = false }: ChatModeSwitchProps) {
         side="top"
         sideOffset={8}
         collisionPadding={16}
-        className="z-300 w-56 overflow-hidden rounded-[14px] border-border/80 bg-popover/95 p-1 shadow-[0_16px_40px_rgba(0,0,0,0.35)] backdrop-blur-xl"
+        style={{ zIndex: 300 }}
+        className="w-56 overflow-hidden rounded-[14px] border-border/80 bg-popover/95 p-1 shadow-[0_16px_40px_rgba(0,0,0,0.35)] backdrop-blur-xl"
       >
         {MODE_OPTIONS.map((option) => {
           const isActive = chatComposerMode === option.value;

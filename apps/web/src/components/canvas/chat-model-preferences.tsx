@@ -53,7 +53,8 @@ export function ChatModelPreferences() {
         side="top"
         sideOffset={8}
         collisionPadding={16}
-        className="z-300 w-[min(360px,calc(100vw-24px))] overflow-hidden rounded-[18px] border-border/80 bg-popover/95 p-0 shadow-[0_24px_60px_rgba(0,0,0,0.45)] backdrop-blur-xl"
+        style={{ zIndex: 300 }}
+        className="w-[min(360px,calc(100vw-24px))] overflow-hidden rounded-[18px] border-border/80 bg-popover/95 p-0 shadow-[0_24px_60px_rgba(0,0,0,0.45)] backdrop-blur-xl"
       >
         <div className="flex items-center justify-between gap-4 border-b border-border/70 px-4 py-3.5">
           <div>

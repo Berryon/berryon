@@ -84,6 +84,8 @@ function createEditorStub(initialShapes: Array<ReturnType<typeof makeShape>> = [
     deleteShapes: (items: unknown[]) => calls.push({ method: "deleteShapes", args: [items] }),
     duplicateShapes: (ids: TLShapeId[], offset?: unknown) =>
       calls.push({ method: "duplicateShapes", args: [ids, offset] }),
+    flipShapes: (ids: TLShapeId[], direction: "horizontal" | "vertical") =>
+      calls.push({ method: "flipShapes", args: [ids, direction] }),
     createAssets: () => editor,
     createShape: (partial: Record<string, unknown>) => {
       const id = (partial.id as TLShapeId) ?? (`shape:created-${shapes.size}` as TLShapeId);
@@ -480,6 +482,39 @@ test("useKeyboardShortcuts attaches and detaches window keydown listener", () =>
   unmount();
   window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "f", cancelable: true }));
   assert.equal(calls.length, prevLen);
+});
+
+test("open overlay surfaces block canvas shortcuts and Shift+H/V also flips non-image shapes", () => {
+  const { editor, shapes, calls, setSelectedIds } = createEditorStub([
+    makeShape("img", { type: "image", meta: {} }),
+    makeShape("rect", { type: "geo", meta: {} }),
+  ]);
+  setSelectedIds(["shape:img" as TLShapeId, "shape:rect" as TLShapeId]);
+
+  handleCanvasKeyDown(editor, makeKeyboardEvent({ key: "H", code: "KeyH", shiftKey: true }));
+  assert.equal(shapes.get("shape:img")?.meta.flipX, true);
+  assert.deepEqual(calls.at(-1), {
+    method: "flipShapes",
+    args: [["shape:rect"], "horizontal"],
+  });
+
+  const guard = document.createElement("span");
+  guard.setAttribute("data-canvas-shortcuts", "off");
+  document.body.appendChild(guard);
+  try {
+    const before = calls.length;
+    for (const ev of [
+      { key: "Escape" },
+      { key: "Delete" },
+      { key: "a" },
+      { key: "H", code: "KeyH", shiftKey: true },
+    ]) {
+      handleCanvasKeyDown(editor, makeKeyboardEvent(ev));
+    }
+    assert.equal(calls.length, before);
+  } finally {
+    guard.remove();
+  }
 });
 
 test("dom globals cleanup", () => {

@@ -397,7 +397,8 @@ function GenerationPromptPopover({ prompt }: { prompt: string }) {
         align="start"
         sideOffset={8}
         collisionPadding={16}
-        className="z-330 flex max-h-[min(320px,var(--radix-popover-content-available-height))] w-[min(360px,calc(100vw-24px))] flex-col overflow-hidden rounded-[14px] border-border/80 p-0 shadow-[0_18px_38px_rgba(0,0,0,0.32)]"
+        style={{ zIndex: 330 }}
+        className="flex max-h-[min(320px,var(--radix-popover-content-available-height))] w-[min(360px,calc(100vw-24px))] flex-col overflow-hidden rounded-[14px] border-border/80 p-0 shadow-[0_18px_38px_rgba(0,0,0,0.32)]"
       >
         <div className="flex items-center justify-between gap-3 border-b border-border/70 px-3 py-2.5">
           <p className="text-xs font-semibold text-foreground">{t("info.prompt")}</p>

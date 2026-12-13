@@ -864,3 +864,14 @@ test("the canvas yields a prior selection to an open menu and resumes on dismiss
     ["node-2"],
   );
 });
+
+test("duplicate clones every target node when given a multi-node selection", () => {
+  const harness = setup(3);
+  harness.render().onNodesChange([
+    { type: "select", id: "node-0", selected: true },
+    { type: "select", id: "node-1", selected: true },
+  ]);
+  assert.equal(harness.render().duplicate(["node-0", "node-1"]), true);
+  assert.equal(harness.flow.document.nodes.length, 5);
+  assert.deepEqual(harness.render().selectedIds.length, 2);
+});

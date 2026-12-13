@@ -146,8 +146,9 @@ function SplitSegment({
           align="center"
           sideOffset={12}
           collisionPadding={8}
+          style={{ zIndex: 270 }}
           className={cn(
-            "z-270 rounded-[14px] border-border/80 bg-popover/95 p-1.5 shadow-xl backdrop-blur-xl",
+            "rounded-[14px] border-border/80 bg-popover/95 p-1.5 shadow-xl backdrop-blur-xl",
             menuClassName,
           )}
         >
@@ -608,7 +609,8 @@ export function CanvasRailToolbar() {
               align="center"
               sideOffset={12}
               collisionPadding={8}
-              className="z-270 w-[208px] rounded-[14px] border-border/80 bg-popover/95 p-1.5 shadow-xl backdrop-blur-xl"
+              style={{ zIndex: 270 }}
+              className="w-[208px] rounded-[14px] border-border/80 bg-popover/95 p-1.5 shadow-xl backdrop-blur-xl"
             >
               <div role="menu" aria-label={t("workspaceDrawers.sketch.label")}>
                 {sketchTools.map((tool, index) =>

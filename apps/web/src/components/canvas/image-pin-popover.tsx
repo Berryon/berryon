@@ -166,7 +166,8 @@ export function ImagePinPopover({ pin }: ImagePinPopoverProps) {
             side="top"
             align="start"
             sideOffset={6}
-            className="z-[400] w-[216px] rounded-xl border border-border/80 bg-popover/98 p-1.5 shadow-xl backdrop-blur-xl"
+            style={{ zIndex: 400 }}
+            className="w-[216px] rounded-xl border border-border/80 bg-popover/98 p-1.5 shadow-xl backdrop-blur-xl"
             onPointerDown={(event) => event.stopPropagation()}
             onWheel={(event) => {
               if (Math.abs(event.deltaX) > 0) event.preventDefault();

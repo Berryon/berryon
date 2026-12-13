@@ -26,3 +26,20 @@ test("page-level portals without an explicit layer keep their CSS stacking", () 
   }
   renderToStaticMarkup(createElement(Probe));
 });
+
+test("submenus and nested non-modal layers chain increments from their parent layer", () => {
+  function SubmenuProbe() {
+    const submenu = useOverlayLayer();
+    assert.equal(submenu.layer, 402);
+    assert.deepEqual(submenu.style, { zIndex: 402 });
+    return null;
+  }
+  function MenuProbe() {
+    const menu = useOverlayLayer();
+    assert.equal(menu.layer, 401);
+    return createElement(OverlayLayer.Provider, { value: menu.layer }, createElement(SubmenuProbe));
+  }
+  renderToStaticMarkup(
+    createElement(OverlayLayer.Provider, { value: 400 }, createElement(MenuProbe)),
+  );
+});

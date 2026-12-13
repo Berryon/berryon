@@ -15,10 +15,18 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseSync, Visitor } from "oxc-parser";
 
 const SHARED_SELECT = "apps/web/src/components/ui/marketing-select.tsx";
 const GUARD_TEST = "scripts/check-ui-primitives.test.ts";
 const PRIMITIVE = "apps/web/src/components/ui/select.tsx";
+const CONTAINER_OVERLAY_PRIMITIVES = new Set([
+  "DialogContent",
+  "AlertDialogContent",
+  "SheetContent",
+  "PopoverContent",
+]);
+const TAILWIND_Z_INDEX_CLASS = /(?<![\w-])z-(?:\[\d+\]|\d+)(?![\w-])/;
 const SURFACE_DIRS = [
   "apps/web/marketing/components",
   "apps/web/src/site/components",
@@ -95,19 +103,48 @@ export function checkUiPrimitives(root: string): string[] {
   }
 
   // Flow owns a separate overlay stack. Guard workspace features that use our shared UI.
-  for (const directory of ["apps/web/src/components", "apps/web/src/pages"]) {
+  const overlayDirs = [
+    "apps/web/src/components",
+    "apps/web/src/pages",
+    "apps/web/marketing/components",
+  ];
+  for (const directory of overlayDirs) {
     for (const file of collectTsx(root, directory)) {
       const path = relative(root, file).replaceAll("\\", "/");
       if (/^apps\/web\/src\/components\/(?:ui|node-flow)\//.test(path)) continue;
+      const source = readFileSync(file, "utf8");
       if (
+        directory !== "apps/web/marketing/components" &&
         /\bfrom\s*["']@radix-ui\/react-(?:alert-dialog|dialog|dropdown-menu|popover|select|tooltip)["']/.test(
-          readFileSync(file, "utf8"),
+          source,
         )
       ) {
         errors.push(
           `direct Radix overlay import in ${path} — use @/components/ui so nested portals inherit their layer`,
         );
       }
+      if (!/DialogContent|AlertDialogContent|SheetContent|PopoverContent/.test(source)) continue;
+      const parsed = parseSync(file, source);
+      if (parsed.errors.length) {
+        errors.push(`failed to parse ${path}: ${parsed.errors[0].message}`);
+        continue;
+      }
+      new Visitor({
+        JSXOpeningElement(node) {
+          if (
+            node.name.type !== "JSXIdentifier" ||
+            !CONTAINER_OVERLAY_PRIMITIVES.has(node.name.name)
+          ) {
+            return;
+          }
+          const match = source.slice(node.start, node.end).match(TAILWIND_Z_INDEX_CLASS);
+          if (!match) return;
+          const line = source.slice(0, node.start).split("\n").length;
+          errors.push(
+            `Tailwind z-index class "${match[0]}" on <${node.name.name}> in ${path}:${line} — pass numeric style={{ zIndex }} so nested portals inherit the layer`,
+          );
+        },
+      }).visit(parsed.program);
     }
   }
   return errors;

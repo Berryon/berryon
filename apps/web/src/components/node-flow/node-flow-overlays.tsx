@@ -41,9 +41,10 @@ import type {
 import { uploadNodeFlowAudioAsset } from "@/lib/node-flow-audio-upload";
 import { canGroupNodeFlowSelection, groupableNodeFlowNodeIds } from "@/lib/node-flow-groups";
 import { insertHistoryResult } from "@/lib/node-flow-history-insert";
+import { resolveNodeFlowMenuTargetIds } from "@/lib/node-flow-keys";
 import { getNodeFlowPin } from "@/lib/node-flow-pins";
 import type { NodeFlowPlaylistOriginalMedia } from "@/lib/node-flow-playlist";
-import type { getNodeFlowSaveTargets } from "@/lib/node-flow-save-targets";
+import { getNodeFlowSaveTargets } from "@/lib/node-flow-save-targets";
 import {
   resetNodeFlowSubjectCreate,
   useNodeFlowSubjectCreateIntent,
@@ -248,10 +249,10 @@ export function NodeFlowOverlays({
       toast.error(t("media.copyFailed"));
     }
   };
+  const targetIds = resolveNodeFlowMenuTargetIds(menuNode?.id, editor.selectedIds);
   const contextAction = (action: NodeFlowContextAction) => {
     // A removed menu target must never fall back to a different selection.
     if (locked || (editor.menu?.nodeId && !menuNode)) return;
-    const ids = menuNode ? [menuNode.id] : editor.selectedIds;
     const pinColor = PIN_ACTION_COLORS[action];
     if (pinColor) {
       // Pin colors write the node document through the editor's single-commit action.
@@ -260,19 +261,19 @@ export function NodeFlowOverlays({
     }
     switch (action) {
       case "copy":
-        void editor.copy(ids);
+        void editor.copy(targetIds);
         break;
       case "paste":
         void editor.paste();
         break;
       case "duplicate":
-        if (menuNode) editor.duplicate(menuNode.id);
+        if (targetIds.length > 0) editor.duplicate(targetIds);
         break;
       case "delete":
-        editor.remove(ids);
+        editor.remove(targetIds);
         break;
       case "group": {
-        const groupable = groupableNodeFlowNodeIds(document, editor.selectedIds);
+        const groupable = groupableNodeFlowNodeIds(document, targetIds);
         const grouped = editor.groupSelection(groupable);
         if (grouped) toast.success(t("selection.grouped", { count: groupable.length }));
         else toast.error(t("selection.groupFailed"));
@@ -289,7 +290,7 @@ export function NodeFlowOverlays({
         if (menuNode) editor.setNodePin(menuNode.id, null);
         break;
       case "save":
-        onSaveNodes(ids);
+        onSaveNodes(targetIds);
         break;
       case "copyMedia":
         void copyMedia();
@@ -354,13 +355,18 @@ export function NodeFlowOverlays({
         nodeId={editor.menu?.nodeId}
         nodeType={menuNode && menuNode.type !== "playlist" ? menuNode.type : undefined}
         hasMedia={!!menuNode?.media}
-        canDelete={!!menuNode && !locked && !isNodeFlowNodeLocked(document, menuNode.id)}
+        canDelete={
+          !!menuNode &&
+          !locked &&
+          targetIds.length > 0 &&
+          targetIds.every((id) => !isNodeFlowNodeLocked(document, id))
+        }
         canPaste={editor.canPaste}
         canUndo={editor.canUndo}
         canRedo={editor.canRedo}
-        canSave={!!menuNode?.media && !!menuNode.origin}
+        canSave={!!menuNode && getNodeFlowSaveTargets(document, targetIds).length > 0}
         canCopyMedia={menuNode?.type === "image" && !!menuNode.media}
-        canGroup={canGroupNodeFlowSelection(document, editor.selectedIds)}
+        canGroup={canGroupNodeFlowSelection(document, targetIds)}
         groupedNodeId={groupIdForNode(editor.menu?.nodeId)}
         nodePin={getNodeFlowPin(menuNode)}
         onAction={contextAction}

@@ -267,6 +267,9 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
         <ImageAdjustPopover key={adjustShapeId} shapeId={adjustShapeId} onClose={closeAdjust} />
       ) : null}
       {pinModeShapeId ? <ImagePinModeBar /> : null}
+      {Boolean(cropMode || expandMode || annotationEditMode || pinModeShapeId) && (
+        <span hidden data-canvas-shortcuts="off" />
+      )}
       {projectId && compressShapeId ? (
         <ImageCompressDialog
           projectId={projectId}

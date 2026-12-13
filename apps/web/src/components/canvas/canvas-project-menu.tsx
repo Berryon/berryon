@@ -225,7 +225,12 @@ export function CanvasProjectMenu({
               />
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" sideOffset={8} className="z-320 w-60">
+          <DropdownMenuContent
+            align="start"
+            sideOffset={8}
+            style={{ zIndex: 320 }}
+            className="w-60"
+          >
             <DropdownMenuItem onSelectAfterClose={() => setIsRenaming(true)}>
               <PencilSimpleIcon />
               {t("topBar.rename")}

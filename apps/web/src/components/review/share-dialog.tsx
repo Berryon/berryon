@@ -210,7 +210,10 @@ export function ShareDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-h-[min(760px,calc(100dvh-2rem))] w-[calc(100%-1.5rem)] max-w-xl gap-0 overflow-y-auto p-0 sm:w-full">
+      <DialogContent
+        style={{ zIndex: 600 }}
+        className="max-h-[min(760px,calc(100dvh-2rem))] w-[calc(100%-1.5rem)] max-w-xl gap-0 overflow-y-auto p-0 sm:w-full"
+      >
         <DialogHeader className="px-5 pb-4 pt-5 pr-12 sm:px-6 sm:pt-6 sm:pr-12">
           <DialogTitle className="text-xl">{t("sharing:dialog.title")}</DialogTitle>
           <DialogDescription>{t("sharing:dialog.description")}</DialogDescription>
@@ -350,7 +353,7 @@ export function ShareDialog({
                             <DotsThree className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="z-[610]">
+                        <DropdownMenuContent align="end">
                           <DropdownMenuItem
                             className="text-destructive focus:text-destructive"
                             onSelect={() => setRemoveTarget(member)}
@@ -563,7 +566,7 @@ function InvitationRow({
             <DotsThree className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="z-[610]">
+        <DropdownMenuContent align="end">
           <DropdownMenuItem disabled={pending} onSelect={onResend}>
             <Repeat className="mr-2 h-4 w-4" />
             {t(invitation.status === "failed" ? "dialog.retry" : "dialog.resend")}

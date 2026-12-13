@@ -194,7 +194,7 @@ export function TextLayoutPanel({ compact = false }: { compact?: boolean } = {})
             >
               <SelectValue placeholder={t("textLayout.mixed")} />
             </SelectTrigger>
-            <SelectContent className="z-[310]">
+            <SelectContent>
               {BRAND_FONTS.map((font) => (
                 <SelectItem key={font.id} value={font.id}>
                   {font.familyName}
@@ -228,7 +228,8 @@ export function TextLayoutPanel({ compact = false }: { compact?: boolean } = {})
             side="bottom"
             align="end"
             collisionPadding={8}
-            className="z-[300] w-72 max-w-[calc(100vw-16px)] max-h-[min(65dvh,var(--radix-popover-content-available-height))] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[10px] p-3"
+            style={{ zIndex: 300 }}
+            className="w-72 max-w-[calc(100vw-16px)] max-h-[min(65dvh,var(--radix-popover-content-available-height))] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[10px] p-3"
             onOpenAutoFocus={(e) => e.preventDefault()}
             onCloseAutoFocus={(e) => e.preventDefault()}
             onWheel={(e) => {
@@ -271,7 +272,7 @@ export function TextLayoutPanel({ compact = false }: { compact?: boolean } = {})
             >
               <SelectValue placeholder={t("textLayout.mixed")} />
             </SelectTrigger>
-            <SelectContent className="z-[310]">
+            <SelectContent>
               {BRAND_FONTS.map((font) => (
                 <SelectItem key={font.id} value={font.id}>
                   {font.familyName}
@@ -321,7 +322,7 @@ export function TextLayoutPanel({ compact = false }: { compact?: boolean } = {})
             >
               <SelectValue placeholder={t("textLayout.mixed")} />
             </SelectTrigger>
-            <SelectContent className="z-[310]">
+            <SelectContent>
               {(["start", "middle", "end"] as const).map((v) => (
                 <SelectItem key={v} value={v}>
                   {t(`textLayout.${v}`)}
@@ -359,7 +360,7 @@ export function TextLayoutPanel({ compact = false }: { compact?: boolean } = {})
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="z-[310]">
+            <SelectContent>
               <SelectItem value="auto">{t("textLayout.autoWidth")}</SelectItem>
               <SelectItem value="fixed">{t("textLayout.autoHeight")}</SelectItem>
             </SelectContent>
@@ -420,7 +421,7 @@ function NativeTextControls({
         >
           <SelectValue />
         </SelectTrigger>
-        <SelectContent className="z-[310]">
+        <SelectContent>
           <SelectItem value="native" disabled>
             {texts.every((s) => !getTextLayout(s) && s.props.font === texts[0].props.font)
               ? t(`textLayout.nativeFonts.${texts[0].props.font}`)

@@ -379,6 +379,7 @@ export function FloatingActionBarSurface({
                 align="start"
                 sideOffset={12}
                 collisionPadding={12}
+                style={{ zIndex: 260 }}
                 onInteractOutside={(event) => {
                   if (
                     event.target instanceof Element &&
@@ -387,7 +388,7 @@ export function FloatingActionBarSurface({
                     event.preventDefault();
                   }
                 }}
-                className="z-260 max-h-[var(--radix-popover-content-available-height)] w-72 overflow-y-auto rounded-[12px] border-border/80 bg-popover/95 p-0 backdrop-blur-xl"
+                className="max-h-[var(--radix-popover-content-available-height)] w-72 overflow-y-auto rounded-[12px] border-border/80 bg-popover/95 p-0 backdrop-blur-xl"
               >
                 <SettingsPanel
                   embedded

@@ -25,7 +25,8 @@ export function SelectionLayerMenu() {
         data-testid="selection-layer-menu"
         side="bottom"
         collisionPadding={8}
-        className="z-[300] w-64 max-w-[calc(100vw-16px)] max-h-[min(65dvh,var(--radix-popover-content-available-height))] space-y-3 overflow-x-hidden overflow-y-auto overscroll-contain rounded-[10px] p-3"
+        style={{ zIndex: 300 }}
+        className="w-64 max-w-[calc(100vw-16px)] max-h-[min(65dvh,var(--radix-popover-content-available-height))] space-y-3 overflow-x-hidden overflow-y-auto overscroll-contain rounded-[10px] p-3"
         onOpenAutoFocus={(e) => e.preventDefault()}
         onCloseAutoFocus={(e) => e.preventDefault()}
         onWheel={(e) => {

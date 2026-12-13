@@ -1,6 +1,7 @@
 import { CaretDown, CaretUp, CaretUpDown, Check } from "@phosphor-icons/react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import * as React from "react";
+import { guardCompositionEscape } from "@/lib/ime-keyboard";
 import { cn } from "@/lib/utils";
 import { OverlayLayer, useOverlayLayer } from "./overlay-layer";
 
@@ -77,6 +78,7 @@ const SelectContent = React.forwardRef<
           )}
           position={position}
           {...props}
+          onEscapeKeyDown={guardCompositionEscape(props.onEscapeKeyDown)}
         >
           <SelectScrollUpButton />
           <SelectPrimitive.Viewport

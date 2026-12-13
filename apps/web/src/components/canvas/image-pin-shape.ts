@@ -1,6 +1,8 @@
 import type { Editor, TLImageShape, TLShapeId } from "tldraw";
+import { readImageFlipState } from "@/lib/image-adjustments";
 import type { ImageMeta } from "@/lib/image-assets";
 import {
+  applyPinFrameFlip,
   getPinImageLayout,
   type PinImageLayout,
   type ShapePageTransform,
@@ -73,7 +75,7 @@ export function getShapePinGeometry(editor: Editor, shapeId: string): ShapePinGe
   return {
     shape: image,
     transform: { x: page.x, y: page.y, rotation: page.rotation },
-    layout: pinLayout(image, natural),
+    layout: applyPinFrameFlip(pinLayout(image, natural), readImageFlipState(image.meta)),
     imageUrl,
     label:
       [meta?.name, meta?.originalFileName]

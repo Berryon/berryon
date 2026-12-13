@@ -100,7 +100,8 @@ export function ComposerReferenceChip({
               side="top"
               sideOffset={8}
               collisionPadding={8}
-              className="pointer-events-none z-330 rounded-md border border-border/80 bg-popover p-1 shadow-lg"
+              style={{ zIndex: 330 }}
+              className="pointer-events-none rounded-md border border-border/80 bg-popover p-1 shadow-lg"
             >
               <OptimizedCdnImage
                 src={src}

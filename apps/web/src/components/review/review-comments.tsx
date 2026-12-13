@@ -375,7 +375,7 @@ export function ReviewComments({
       <SheetContent
         className="flex w-full max-w-full flex-col overflow-y-auto overscroll-contain md:max-w-sm"
         style={{ zIndex: 500 }}
-        overlayClassName={isMobile ? "z-499" : "hidden"}
+        overlayClassName={isMobile ? undefined : "hidden"}
         onInteractOutside={(event) => {
           if (!isMobile) event.preventDefault();
         }}

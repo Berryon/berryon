@@ -14,10 +14,12 @@ import { type Editor, type TLAssetId, type TLShapeId, useEditor, useValue } from
 import type { AssetLibraryItem } from "@/components/assets/types";
 import { CdnImage } from "@/components/common/cdn-image";
 import { MediaThumbnail } from "@/components/common/media-thumbnail";
+import { OverlayLayer } from "@/components/ui/overlay-layer";
 import { useAssetList, useCopyAssetToCanvas } from "@/hooks/use-assets";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { selectAndFocusCanvasShape } from "@/lib/canvas-shape-focus";
 import { addImageFromUrl, addVideoFromUrl } from "@/lib/image-assets";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { cn } from "@/lib/utils";
 import { type LeftResourcePanel, useCanvasRailStore } from "@/stores/use-canvas-rail-store";
 import { openCanvasUploadPicker } from "./canvas-media-card";
@@ -339,67 +341,75 @@ export function CanvasResourceDrawer({
   ];
 
   return (
-    <aside
-      data-canvas-resource-drawer={leftDrawer}
-      aria-label={t("workspaceDrawers.resources.title")}
-      className="pointer-events-auto fixed top-0 bottom-0 z-250 flex w-[320px] flex-col border-r border-border bg-popover/95 shadow-[12px_0_32px_rgba(0,0,0,0.18)] backdrop-blur-xl max-sm:w-full"
-      style={{ left: "var(--agent-dock-inset, 0px)" }}
-      onWheel={(event) => event.stopPropagation()}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") setLeftDrawer(null);
-      }}
-    >
-      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border/60 pr-2 pl-3">
-        <div role="tablist" className="flex flex-1 items-center gap-1">
-          {tabs.map(({ key, label, icon: Icon }) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={leftDrawer === key}
-              onClick={() => setLeftDrawer(key)}
-              className={cn(
-                "flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring",
-                leftDrawer === key
-                  ? "bg-accent text-foreground"
-                  : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
-              )}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {label}
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          aria-label={t("workspaceDrawers.resources.close")}
-          title={t("workspaceDrawers.resources.close")}
-          onClick={() => setLeftDrawer(null)}
-          className="flex h-8 w-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
-        >
-          <XIcon className="h-3.5 w-3.5" weight="bold" />
-        </button>
-      </div>
-      <div role="tabpanel" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
-        {leftDrawer === "reference" ? (
-          <ReferencePanel editor={editor} />
-        ) : (
-          <div className="space-y-4">
-            <section>
-              <h3 className="mb-1.5 px-1 text-[11px] font-medium text-muted-foreground">
-                {t("workspaceDrawers.resources.brandKit")}
-              </h3>
-              <BrandKitSection brandBrief={brandBrief} />
-            </section>
-            <section>
-              <h3 className="mb-1.5 px-1 text-[11px] font-medium text-muted-foreground">
-                {t("workspaceDrawers.resources.savedAssets")}
-              </h3>
-              <SavedAssetsSection editor={editor} projectId={projectId} />
-            </section>
+    <OverlayLayer.Provider value={250}>
+      <aside
+        data-canvas-resource-drawer={leftDrawer}
+        aria-label={t("workspaceDrawers.resources.title")}
+        className="pointer-events-auto fixed top-0 bottom-0 z-250 flex w-[320px] flex-col border-r border-border bg-popover/95 shadow-[12px_0_32px_rgba(0,0,0,0.18)] backdrop-blur-xl max-sm:w-full"
+        style={{ left: "var(--agent-dock-inset, 0px)" }}
+        onWheel={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          if (
+            event.key === "Escape" &&
+            !event.defaultPrevented &&
+            !isComposingKey(event.nativeEvent)
+          ) {
+            setLeftDrawer(null);
+          }
+        }}
+      >
+        <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border/60 pr-2 pl-3">
+          <div role="tablist" className="flex flex-1 items-center gap-1">
+            {tabs.map(({ key, label, icon: Icon }) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={leftDrawer === key}
+                onClick={() => setLeftDrawer(key)}
+                className={cn(
+                  "flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring",
+                  leftDrawer === key
+                    ? "bg-accent text-foreground"
+                    : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                )}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {label}
+              </button>
+            ))}
           </div>
-        )}
-      </div>
-    </aside>
+          <button
+            type="button"
+            aria-label={t("workspaceDrawers.resources.close")}
+            title={t("workspaceDrawers.resources.close")}
+            onClick={() => setLeftDrawer(null)}
+            className="flex h-8 w-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+          >
+            <XIcon className="h-3.5 w-3.5" weight="bold" />
+          </button>
+        </div>
+        <div role="tabpanel" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
+          {leftDrawer === "reference" ? (
+            <ReferencePanel editor={editor} />
+          ) : (
+            <div className="space-y-4">
+              <section>
+                <h3 className="mb-1.5 px-1 text-[11px] font-medium text-muted-foreground">
+                  {t("workspaceDrawers.resources.brandKit")}
+                </h3>
+                <BrandKitSection brandBrief={brandBrief} />
+              </section>
+              <section>
+                <h3 className="mb-1.5 px-1 text-[11px] font-medium text-muted-foreground">
+                  {t("workspaceDrawers.resources.savedAssets")}
+                </h3>
+                <SavedAssetsSection editor={editor} projectId={projectId} />
+              </section>
+            </div>
+          )}
+        </div>
+      </aside>
+    </OverlayLayer.Provider>
   );
 }

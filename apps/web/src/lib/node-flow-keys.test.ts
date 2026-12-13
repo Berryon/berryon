@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { installDomTestGlobals } from "./dom-test-setup";
-import { isNodeFlowShortcutTarget, nodeFlowMenuShortcut } from "./node-flow-keys";
+import {
+  isNodeFlowShortcutTarget,
+  nodeFlowMenuShortcut,
+  resolveNodeFlowMenuTargetIds,
+} from "./node-flow-keys";
 
 test("Flow allows its own focused menu item and ignores edit fields and other overlays", (t) => {
   const dom = installDomTestGlobals();
@@ -23,4 +27,10 @@ test("Flow allows its own focused menu item and ignores edit fields and other ov
     nodeFlowMenuShortcut(new KeyboardEvent("keydown", { key: "d", altKey: true })),
     null,
   );
+});
+
+test("Flow context menu targets the whole selection when right-clicking inside it, or only the target outside", () => {
+  assert.deepEqual(resolveNodeFlowMenuTargetIds("b", ["a", "b", "c"]), ["a", "b", "c"]);
+  assert.deepEqual(resolveNodeFlowMenuTargetIds("d", ["a", "b"]), ["d"]);
+  assert.deepEqual(resolveNodeFlowMenuTargetIds(undefined, ["a", "b"]), ["a", "b"]);
 });

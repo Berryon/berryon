@@ -333,7 +333,8 @@ function VideoPlayer({
               <PopoverContent
                 container={rootRef.current}
                 side="top"
-                className="z-[510] w-40 p-3"
+                style={{ zIndex: 510 }}
+                className="w-40 p-3"
                 onPointerDown={stop}
                 onKeyDown={stop}
               >

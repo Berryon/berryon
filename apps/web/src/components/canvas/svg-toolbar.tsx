@@ -429,7 +429,8 @@ export function SvgToolbar() {
                       align="start"
                       sideOffset={8}
                       collisionPadding={12}
-                      className="z-[300] w-64 rounded-[12px] border border-border/80 bg-popover/95 p-3 text-foreground shadow-xl backdrop-blur-md"
+                      style={{ zIndex: 300 }}
+                      className="w-64 rounded-[12px] border border-border/80 bg-popover/95 p-3 text-foreground shadow-xl backdrop-blur-md"
                       onPointerDown={(e) => e.stopPropagation()}
                       onWheel={(e) => e.stopPropagation()}
                       onOpenAutoFocus={(e) => e.preventDefault()}
@@ -488,7 +489,8 @@ export function SvgToolbar() {
                     align="start"
                     sideOffset={8}
                     collisionPadding={12}
-                    className="z-[300] w-64 rounded-[12px] border border-border/80 bg-popover/95 p-3 text-foreground shadow-xl backdrop-blur-md"
+                    style={{ zIndex: 300 }}
+                    className="w-64 rounded-[12px] border border-border/80 bg-popover/95 p-3 text-foreground shadow-xl backdrop-blur-md"
                     onPointerDown={(e) => e.stopPropagation()}
                     onWheel={(e) => e.stopPropagation()}
                     onOpenAutoFocus={(e) => e.preventDefault()}

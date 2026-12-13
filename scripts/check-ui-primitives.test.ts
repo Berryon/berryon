@@ -81,3 +81,29 @@ test("workspace features inherit portal layering through shared primitives", (t)
   assert.equal(errors.length, 1);
   assert.match(errors[0] ?? "", /canvas\/bad\.tsx/);
 });
+
+test("container overlays reject Tailwind z-index classes and accept numeric style.zIndex", (t) => {
+  const root = makeTempRepo(t);
+  seedValidUiPrimitives(root);
+  writeFixture(
+    root,
+    "apps/web/src/components/canvas/good.tsx",
+    'export function Good() { return <PopoverContent style={{ zIndex: 300 }} className="w-64" />; }',
+  );
+  assert.deepEqual(checkUiPrimitives(root), []);
+
+  writeFixture(
+    root,
+    "apps/web/src/components/canvas/bad-num.tsx",
+    'export function BadNum() { return <PopoverContent className="z-300 w-64" />; }',
+  );
+  writeFixture(
+    root,
+    "apps/web/src/components/canvas/bad-bracket.tsx",
+    'export function BadBracket() { return <DialogContent className="z-[410] max-w-md" />; }',
+  );
+  const errors = checkUiPrimitives(root);
+  assert.equal(errors.length, 2);
+  assert.match(errors[0] ?? "", /z-\[410\].*bad-bracket\.tsx.*style=\{\{ zIndex \}\}/);
+  assert.match(errors[1] ?? "", /z-300.*bad-num\.tsx.*style=\{\{ zIndex \}\}/);
+});

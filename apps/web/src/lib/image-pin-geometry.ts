@@ -110,6 +110,24 @@ export function getPinImageLayout(input: {
   return { ...base, imageRect: { x: (size.w - w) * alignX, y: (size.h - h) * alignY, w, h } };
 }
 
+/** Apply outer frame flips (`shape.meta.flipX` / `flipY`) over the rendered shape box. */
+export function applyPinFrameFlip(
+  layout: PinImageLayout,
+  frame: { flipX: boolean; flipY: boolean },
+): PinImageLayout {
+  if (!frame.flipX && !frame.flipY) return layout;
+  return {
+    ...layout,
+    imageRect: {
+      ...layout.imageRect,
+      x: frame.flipX ? layout.size.w - layout.imageRect.x - layout.imageRect.w : layout.imageRect.x,
+      y: frame.flipY ? layout.size.h - layout.imageRect.y - layout.imageRect.h : layout.imageRect.y,
+    },
+    flipX: frame.flipX ? !layout.flipX : layout.flipX,
+    flipY: frame.flipY ? !layout.flipY : layout.flipY,
+  };
+}
+
 function isWithinBounds({ x, y }: Point, { w, h }: PinImageLayout["size"]) {
   const epsilon = 1e-9;
   return x >= -epsilon && y >= -epsilon && x <= w + epsilon && y <= h + epsilon;

@@ -25,3 +25,11 @@ export function nodeFlowMenuShortcut(event: KeyboardEvent) {
   if (key === "backspace" || key === "delete") return "delete";
   return null;
 }
+
+export function resolveNodeFlowMenuTargetIds(
+  menuNodeId: string | null | undefined,
+  selectedIds: readonly string[],
+): string[] {
+  if (!menuNodeId) return [...selectedIds];
+  return selectedIds.includes(menuNodeId) ? [...selectedIds] : [menuNodeId];
+}

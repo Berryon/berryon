@@ -590,26 +590,6 @@ export function useNodeFlowEditor(flow: FlowController) {
     [commit],
   );
 
-  const duplicate = useCallback(
-    (nodeId: string) => {
-      const source = current.current;
-      const node = source.nodes.find((item) => item.id === nodeId);
-      if (!node) return false;
-      const selected = nodes.some((item) => item.id === nodeId && item.selected);
-      return commit((document) => {
-        const result = copyNodeFlowSelection(
-          document,
-          source,
-          [nodeId],
-          getNodeFlowDuplicatePosition(node),
-        );
-        pendingSelection.current = new Set(selected ? result.nodeIds : []);
-        return result.document;
-      });
-    },
-    [commit, nodes],
-  );
-
   const selectedIds = nodes.filter((node) => node.selected).map((node) => node.id);
   const selectedEdges = edges.filter((edge) => edge.selected).map((edge) => edge.id);
   const copy = useCallback(
@@ -662,6 +642,36 @@ export function useNodeFlowEditor(flow: FlowController) {
       return accepted;
     },
     [commit, graph, pasteCenter, pasteSequence, snapToGrid],
+  );
+  const duplicate = useCallback(
+    (target: string | readonly string[]) => {
+      const requested = typeof target === "string" ? [target] : target;
+      const source = current.current;
+      const uniqueIds = Array.from(new Set(requested));
+      const ids = uniqueIds.filter((id) => source.nodes.some((item) => item.id === id));
+      if (ids.length === 0) return false;
+      if (ids.length === 1) {
+        const nodeId = ids[0];
+        const node = source.nodes.find((item) => item.id === nodeId);
+        if (!node) return false;
+        const selected = nodes.some((item) => item.id === nodeId && item.selected);
+        return commit((document) => {
+          const result = copyNodeFlowSelection(
+            document,
+            source,
+            [nodeId],
+            getNodeFlowDuplicatePosition(node),
+          );
+          pendingSelection.current = new Set(selected ? result.nodeIds : []);
+          return result.document;
+        });
+      }
+      const text = serializeNodeFlowClipboard(source, ids);
+      if (!text) return false;
+      void copy(ids);
+      return pasteText(text);
+    },
+    [commit, copy, nodes, pasteText],
   );
   const paste = useCallback(async () => {
     if (flow.conflict) return false;

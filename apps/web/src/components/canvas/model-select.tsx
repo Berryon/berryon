@@ -235,9 +235,10 @@ export function ModelSelect({
       align="end"
       sideOffset={10}
       collisionPadding={12}
+      style={{ zIndex: 260 }}
       aria-label={modelMenuName(activeModel, t)}
       className={cn(
-        "z-260 isolate max-h-[var(--radix-popover-content-available-height)] w-80 max-w-[calc(100vw-24px)] overflow-y-auto rounded-[12px] border p-0 text-popover-foreground",
+        "isolate max-h-[var(--radix-popover-content-available-height)] w-80 max-w-[calc(100vw-24px)] overflow-y-auto rounded-[12px] border p-0 text-popover-foreground",
         menuSurfaceClass,
       )}
     >

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useEditor, useValue } from "tldraw";
 import { Button } from "@/components/ui/button";
+import { OverlayLayer } from "@/components/ui/overlay-layer";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import {
   deliveryShapeId,
@@ -71,17 +72,19 @@ export function CanvasDeliveries({ projectId }: { projectId: string }) {
   }, [editor]);
   if (!active) return null;
   return (
-    <div
-      className="pointer-events-auto absolute bottom-16 right-4 z-[300] grid grid-cols-1 max-h-[65%] w-[min(24rem,calc(100%-2rem))] gap-2 overflow-y-auto overscroll-contain text-foreground"
-      onWheel={(e) => {
-        e.stopPropagation();
-        if (e.deltaX > 0) e.preventDefault();
-      }}
-      onPointerDown={(e) => e.stopPropagation()}
-    >
-      {current.map((delivery) => (
-        <DeliveryPanel key={delivery.deliverableId} delivery={delivery} ledger={ledger} />
-      ))}
-    </div>
+    <OverlayLayer.Provider value={300}>
+      <div
+        className="pointer-events-auto absolute bottom-16 right-4 z-[300] grid grid-cols-1 max-h-[65%] w-[min(24rem,calc(100%-2rem))] gap-2 overflow-y-auto overscroll-contain text-foreground"
+        onWheel={(e) => {
+          e.stopPropagation();
+          if (e.deltaX > 0) e.preventDefault();
+        }}
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        {current.map((delivery) => (
+          <DeliveryPanel key={delivery.deliverableId} delivery={delivery} ledger={ledger} />
+        ))}
+      </div>
+    </OverlayLayer.Provider>
   );
 }

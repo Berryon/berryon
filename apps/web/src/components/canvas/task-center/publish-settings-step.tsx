@@ -220,7 +220,7 @@ export function PublishSettingsStep({
             <SelectTrigger id="publish-category" className="h-10 bg-background">
               <SelectValue placeholder={categoryPlaceholder} />
             </SelectTrigger>
-            <SelectContent className="z-500">
+            <SelectContent>
               {categories.map((category) => (
                 <SelectItem key={category.slug} value={category.slug}>
                   {t(getExploreCategoryLabelKey(category.slug))}

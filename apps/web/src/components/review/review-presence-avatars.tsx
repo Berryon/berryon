@@ -41,7 +41,8 @@ export function ReviewPresenceAvatars({
   const memberList = (
     <PopoverContent
       align="end"
-      className="z-400 w-64 max-w-[calc(100vw-2rem)] p-3 overscroll-contain"
+      style={{ zIndex: 400 }}
+      className="w-64 max-w-[calc(100vw-2rem)] p-3 overscroll-contain"
       aria-label={t("online", { count: people.length })}
       onWheel={(event) => {
         if (event.deltaX > 0) event.preventDefault();
