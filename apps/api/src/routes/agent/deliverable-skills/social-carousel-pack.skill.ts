@@ -59,6 +59,12 @@ export default {
       assetKey: "/skill-samples/save.webp",
       alt: { en: "Closing slide", "zh-CN": "收藏引导" },
     },
+    {
+      kind: "output",
+      slot: "cover",
+      assetKey: "/skill-samples/carousel-zh.webp",
+      alt: { en: "Chinese typography example", "zh-CN": "中文排版示例" },
+    },
   ],
   instructions:
     "Default to five portrait 4:5 slides. Write one shared art direction and repeat it verbatim in EVERY prompt: same title position with numeric margins, high contrast type with a fixed weight and size relative to the canvas, illustration style, paper color and a flat brand HEX accent in the same shape, size and position. Keep texture off solid color areas. Vary the central illustration to show each point clearly. Use visibleCopy for the topic on the cover, one approved point per content card in order, and the approved CTA on the final slide. Suggest Save for later (收藏备用) if needed. No source image is required. Verify visual consistency before claiming a precise color match.",

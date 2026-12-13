@@ -62,6 +62,12 @@ export default {
       assetKey: "/skill-samples/lid.webp",
       alt: { en: "Screw cap", "zh-CN": "旋盖设计" },
     },
+    {
+      kind: "output",
+      slot: "claim",
+      assetKey: "/skill-samples/claim-zh.webp",
+      alt: { en: "Chinese callout example", "zh-CN": "中文卖点图示例" },
+    },
     { ...photo, kind: "input", slot: "hero" },
   ],
   instructions:

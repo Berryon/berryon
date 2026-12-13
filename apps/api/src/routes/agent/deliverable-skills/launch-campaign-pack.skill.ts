@@ -48,6 +48,12 @@ export default {
       assetKey: "/skill-samples/story.webp",
       alt: { en: "Vertical story", "zh-CN": "竖版故事图" },
     },
+    {
+      kind: "output",
+      slot: "poster",
+      assetKey: "/skill-samples/poster-zh.webp",
+      alt: { en: "Chinese poster example", "zh-CN": "中文海报示例" },
+    },
     { ...visual, kind: "input", slot: "poster" },
   ],
   instructions:
