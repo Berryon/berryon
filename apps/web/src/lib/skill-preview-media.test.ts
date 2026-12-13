@@ -39,3 +39,28 @@ test("uses the input or cover if results are unavailable, never arbitrary URLs",
   );
   assert.deepEqual(skillPreviewMedia({ samples: invalid, cover: null }), []);
 });
+
+test("appends short skill version to bundled sample URLs while leaving CDN assets untouched", () => {
+  const output = {
+    kind: "output" as const,
+    slot: "cover",
+    assetKey: "/skill-samples/cover.webp",
+    alt,
+  };
+  assert.deepEqual(
+    skillPreviewMedia({
+      version: "a20a5cd94fcf06f4",
+      samples: [input, output],
+      cover: null,
+    }).map((sample) => sample.src),
+    ["/skill-samples/cover.webp?v=a20a5cd9"],
+  );
+  assert.equal(
+    skillPreviewMedia({
+      version: "a20a5cd94fcf06f4",
+      samples: [input],
+      cover: null,
+    })[0]?.src,
+    publicMediaAssets[input.assetKey].url,
+  );
+});

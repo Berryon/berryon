@@ -339,7 +339,8 @@ function SkillExamples({ skill }: { skill: AgentSkillCatalogEntry }) {
   const [failed, setFailed] = useState<string[]>([]);
   const samples = skillPreviewMedia(skill).filter((sample) => !failed.includes(sample.src));
   const active = samples.find((sample) => sample.src === selected) ?? samples[0];
-  const count = skill.slots.reduce((sum, slot) => sum + slot.count, 0);
+  const outputSampleCount = samples.filter((sample) => sample.kind === "output").length;
+  const count = outputSampleCount || skill.slots.reduce((sum, slot) => sum + slot.count, 0);
   const markFailed = (src: string) =>
     setFailed((prev) => (prev.includes(src) ? prev : [...prev, src]));
   if (!active) {
