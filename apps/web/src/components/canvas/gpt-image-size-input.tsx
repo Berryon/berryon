@@ -7,6 +7,7 @@ import {
 } from "@repo/shared";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { AspectRatioIcon } from "./aspect-ratio-icon";
 import {
   GPT2_PRESETS,
@@ -119,7 +120,7 @@ export function GptImageSizeInput({
               onChange={(e) => setWidthRaw(e.target.value)}
               onBlur={commitWidth}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
+                if (!isComposingKey(e.nativeEvent) && e.key === "Enter") {
                   e.preventDefault();
                   (e.target as HTMLInputElement).blur();
                 }
@@ -155,7 +156,7 @@ export function GptImageSizeInput({
               onChange={(e) => setHeightRaw(e.target.value)}
               onBlur={commitHeight}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
+                if (!isComposingKey(e.nativeEvent) && e.key === "Enter") {
                   e.preventDefault();
                   (e.target as HTMLInputElement).blur();
                 }

@@ -7,7 +7,7 @@ import {
   VideoCameraIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { type ReactNode, useEffect } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -43,21 +43,6 @@ export function TaskResultPreviewDialog({
     : -1;
   const ResultIcon = result?.mediaType === "video" ? VideoCameraIcon : ImageIcon;
 
-  useEffect(() => {
-    if (!open) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
-      onOpenChange(false);
-    };
-
-    window.addEventListener("keydown", handleKeyDown, { capture: true });
-    return () => window.removeEventListener("keydown", handleKeyDown, { capture: true });
-  }, [onOpenChange, open]);
-
   const setAdjacent = (direction: "next" | "previous") => {
     if (!result) return;
     const adjacent = getAdjacentTaskResult({ results }, result.mediaId, direction);
@@ -70,16 +55,6 @@ export function TaskResultPreviewDialog({
         hideCloseButton
         srTitle={t("rail.preview.a11yTitle")}
         srDescription={t("rail.preview.a11yDescription")}
-        onKeyDownCapture={(event) => {
-          if (event.key !== "Escape") return;
-          event.preventDefault();
-          event.stopPropagation();
-          onOpenChange(false);
-        }}
-        onEscapeKeyDown={(event) => {
-          event.preventDefault();
-          onOpenChange(false);
-        }}
         style={{ zIndex: 500 }}
         className="left-0 top-0 flex h-dvh w-dvw max-w-none translate-x-0 translate-y-0 items-center justify-center overflow-hidden border-0 bg-transparent p-0 text-foreground shadow-none sm:rounded-none sm:max-w-none"
       >

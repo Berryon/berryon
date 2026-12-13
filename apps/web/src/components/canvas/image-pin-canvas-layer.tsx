@@ -3,6 +3,7 @@ import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { stopEventPropagation, type TLShapeId, useEditor, useValue } from "tldraw";
+import { usePointerDrag } from "@/hooks/use-pointer-drag";
 import {
   imagePointToLocal,
   localToImagePoint,
@@ -548,6 +549,7 @@ function PinOverlayItem({
   const hovered = useComposerPins((state) => state.hoveredPinId === pin.pinId);
   const detecting = useComposerPins((state) => Boolean(state.detectingByPinId[pin.pinId]));
   const lassoPoints = useComposerPins((state) => state.lassoByPinId[pin.pinId]);
+  const startDrag = usePointerDrag(pin.pinId);
   const [dragging, setDragging] = useState(false);
 
   const { layout, transform } = geometry;
@@ -607,17 +609,14 @@ function PinOverlayItem({
       }
     };
 
-    const handleUp = () => {
-      window.removeEventListener("pointermove", handleMove);
-      window.removeEventListener("pointerup", handleUp);
-      setDragging(false);
-      if (!moved) {
-        useComposerPins.getState().setEditingPin(editing ? null : pin.pinId);
-      }
-    };
-
-    window.addEventListener("pointermove", handleMove);
-    window.addEventListener("pointerup", handleUp);
+    startDrag(event, {
+      move: handleMove,
+      cancel: () => setDragging(false),
+      finish: () => {
+        setDragging(false);
+        if (!moved) useComposerPins.getState().setEditingPin(editing ? null : pin.pinId);
+      },
+    });
   };
 
   const handleBoxCornerResize = (corner: "tl" | "br", event: PointerEvent<HTMLButtonElement>) => {
@@ -654,12 +653,7 @@ function PinOverlayItem({
         area: nextArea,
       });
     };
-    const handleUp = () => {
-      window.removeEventListener("pointermove", handleMove);
-      window.removeEventListener("pointerup", handleUp);
-    };
-    window.addEventListener("pointermove", handleMove);
-    window.addEventListener("pointerup", handleUp);
+    startDrag(event, { move: handleMove });
   };
 
   const objectLabel = pin.objectLabel?.trim() ?? "";

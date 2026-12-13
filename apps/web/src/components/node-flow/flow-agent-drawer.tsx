@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { openSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
 import { env } from "@/env";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import {
   type ApplyFlowAgentOperationsResult,
   type FlowAgentApplicableOperation,
@@ -437,6 +438,7 @@ export function NodeFlowAgentDrawer({
             aria-label={t("flowAgent.placeholder")}
             onChange={(event) => setInput(event.target.value)}
             onKeyDown={(event) => {
+              if (isComposingKey(event.nativeEvent)) return;
               if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
                 event.preventDefault();
                 void submitGoal(input);

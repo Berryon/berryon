@@ -68,6 +68,7 @@ export interface AgentState {
   chatHistory: ChatMessage[];
   composerDraft: string;
   selectedSkillId: string | null;
+  pendingComposerReferences: string[];
   pendingComposerSkill: { skillId: string; title: string } | null;
   chatScrollRequest: number;
   activeProjectId: string | null;
@@ -156,6 +157,8 @@ export interface AgentState {
   toggleMaximized: () => void;
   setComposerDraft: (draft: string) => void;
   setSelectedSkillId: (skillId: string | null) => void;
+  requestComposerReference: (shapeId: string) => void;
+  takeComposerReferences: () => string[];
   requestComposerSkill: (skill: { skillId: string; title: string } | null) => void;
   requestChatScrollToBottom: () => void;
   addMessage: (role: "user" | "assistant", content: string, mode?: ChatMessageMode) => string;

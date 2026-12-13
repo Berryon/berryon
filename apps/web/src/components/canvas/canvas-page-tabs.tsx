@@ -1,7 +1,8 @@
 import { PlusIcon, XIcon } from "@phosphor-icons/react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Editor, PageRecordType, type TLPageId, useMaybeEditor, useValue } from "tldraw";
+import { InlineRenameInput } from "@/components/ui/inline-rename-input";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { cn } from "@/lib/utils";
 
@@ -20,37 +21,17 @@ function PageTab({
 }) {
   const { t } = useTranslation("canvas");
   const [renaming, setRenaming] = useState(false);
-  const [draft, setDraft] = useState(name);
-  const inputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    if (!renaming) return;
-    inputRef.current?.focus();
-    inputRef.current?.select();
-  }, [renaming]);
-
-  const commit = (save: boolean) => {
-    setRenaming(false);
-    const next = draft.trim();
-    if (!save || !next || next === name) return;
-    editor.markHistoryStoppingPoint();
-    editor.updatePage({ id: pageId, name: next });
-    requestCanvasSave();
-  };
-
   if (renaming) {
     return (
-      <input
-        ref={inputRef}
-        value={draft}
+      <InlineRenameInput
+        name={name}
+        label={t("workspaceDrawers.pages.rename")}
         maxLength={60}
-        aria-label={t("workspaceDrawers.pages.rename")}
-        onChange={(event) => setDraft(event.target.value)}
-        onBlur={() => commit(true)}
-        onKeyDown={(event) => {
-          event.stopPropagation();
-          if (event.key === "Enter") commit(true);
-          if (event.key === "Escape") commit(false);
+        onDone={() => setRenaming(false)}
+        onRename={(next) => {
+          editor.markHistoryStoppingPoint();
+          editor.updatePage({ id: pageId, name: next });
+          requestCanvasSave();
         }}
         className="h-7 w-28 rounded-full border border-ring/60 bg-background/70 px-3 text-[12px] text-foreground outline-hidden"
       />
@@ -73,13 +54,11 @@ function PageTab({
           if (!active) editor.setCurrentPage(pageId);
         }}
         onDoubleClick={() => {
-          setDraft(name);
           setRenaming(true);
         }}
         onKeyDown={(event) => {
           if (event.key === "F2") {
             event.preventDefault();
-            setDraft(name);
             setRenaming(true);
           }
         }}

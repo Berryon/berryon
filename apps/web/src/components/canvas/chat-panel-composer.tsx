@@ -19,7 +19,6 @@ import { useAssetList } from "@/hooks/use-assets";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import { useAgentAppendCoordinator } from "@/lib/agent/use-agent-append-coordinator";
 import { useSession } from "@/lib/auth-client";
-import { onComposerReferenceRequest } from "@/lib/canvas-events";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import { readGenerationBinding } from "@/lib/generation-binding";
 import type { ImageMeta } from "@/lib/image-assets";
@@ -94,6 +93,7 @@ export function ChatPanelComposer({
   const { data: session, isPending: isSessionPending } = useSession();
   const canvasEditor = useAgentStore((state) => state.editorRef);
   const composerDraft = useAgentStore((state) => state.composerDraft);
+  const pendingReferenceIds = useAgentStore((state) => state.pendingComposerReferences);
   const pendingComposerSkill = useAgentStore((state) => state.pendingComposerSkill);
   const requestComposerSkill = useAgentStore((state) => state.requestComposerSkill);
   const isWorking = useAgentStore((state) => state.isWorking);
@@ -126,6 +126,9 @@ export function ChatPanelComposer({
   const lastPendingSelectionKeyRef = useRef<string | null>(null);
   const [pendingReferences, setPendingReferences] = useState<RefImage[]>([]);
   const [isReferenceDragActive, setIsReferenceDragActive] = useState(false);
+  const skillOpener = useRef<HTMLButtonElement | null>(null);
+  const composerShellRef = useRef<HTMLDivElement | null>(null);
+  const skillAnchorRef = useRef<HTMLElement | null>(null);
   const [skillPickerOpen, setSkillPickerOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
@@ -627,14 +630,6 @@ export function ChatPanelComposer({
   }, [selectedCanvasReferenceKey, selectedCanvasReferences]);
 
   useEffect(() => {
-    if (!canvasEditor) return;
-    return onComposerReferenceRequest((shapeId) => {
-      const reference = getCanvasReferenceImage(canvasEditor, shapeId);
-      if (reference) insertReferences([reference], false);
-    });
-  }, [canvasEditor, insertReferences]);
-
-  useEffect(() => {
     if (disabled || restoredStorageRef.current || !composerEditorRef.current?.getDocument()) return;
     restoredStorageRef.current = true;
     try {
@@ -649,11 +644,35 @@ export function ChatPanelComposer({
       } catch {
         /* Existing drafts were stored as plain text. */
       }
-      setComposerDraft(savedDraft);
+      composerEditorRef.current.restore(
+        serializeComposerDocument({
+          type: "doc",
+          content: savedDraft
+            .split("\n")
+            .map((line) =>
+              line
+                ? { type: "paragraph", content: [{ type: "text", text: line }] }
+                : { type: "paragraph" },
+            ),
+        }),
+      );
     } catch {
       /* Storage can be disabled; editing must remain available. */
     }
-  }, [disabled, draftStorageKey, setComposerDraft]);
+  }, [disabled, draftStorageKey]);
+
+  useEffect(() => {
+    if (disabled || !canvasEditor || !restoredStorageRef.current || !pendingReferenceIds.length)
+      return;
+    const state = useAgentStore.getState();
+    if (state.editorRef !== canvasEditor || state.pendingComposerReferences !== pendingReferenceIds)
+      return;
+    const references = state
+      .takeComposerReferences()
+      .map((id) => getCanvasReferenceImage(canvasEditor, id))
+      .filter((ref) => ref != null);
+    if (references.length) insertReferences(references, false);
+  }, [canvasEditor, disabled, insertReferences, pendingReferenceIds]);
 
   useEffect(() => {
     if (!restoredStorageRef.current || !draftStorageKey || submittingRef.current) return;
@@ -692,6 +711,7 @@ export function ChatPanelComposer({
       />
       <AgentAppendQueueDock coordinator={appendCoordinator} isWorking={isWorking} />
       <div
+        ref={composerShellRef}
         data-agent-composer-shell
         onDragEnter={handleReferenceDragEnter}
         onDragOver={handleReferenceDragOver}
@@ -742,6 +762,8 @@ export function ChatPanelComposer({
             onFocus={commitCanvasReferences}
             onSlashTrigger={() => {
               if (chatComposerMode === "agent") {
+                skillOpener.current = null;
+                skillAnchorRef.current = composerShellRef.current;
                 setSkillPickerOpen(true);
               }
             }}
@@ -778,15 +800,24 @@ export function ChatPanelComposer({
           canUseSelectedCanvasImages={canUseSelectedCanvasImages}
           onInsertMentionTrigger={() => composerEditorRef.current?.insertMentionTrigger()}
           onInsertPrompt={(prompt) => composerEditorRef.current?.insertText(prompt)}
-          onOpenSkills={() => setSkillPickerOpen(true)}
+          onOpenSkills={(trigger) => {
+            skillOpener.current = trigger;
+            skillAnchorRef.current = trigger ?? composerShellRef.current;
+            setSkillPickerOpen(true);
+          }}
           onUploadReference={() => referenceInputRef.current?.click()}
           onPickReferenceFromCanvas={handlePickReferenceFromCanvas}
           onUseSelectedCanvasReferences={handleUseSelectedCanvasReferences}
           skillPickerSlot={
             <SkillPicker
               hideTrigger
+              anchorRef={skillAnchorRef}
               open={skillPickerOpen}
               onOpenChange={setSkillPickerOpen}
+              onEscape={() => {
+                if (skillOpener.current?.isConnected) skillOpener.current.focus();
+                else composerEditorRef.current?.focus();
+              }}
               disabled={composerDisabled}
               committedSkillId={document.skill?.skillId ?? null}
               onSelect={(skill) => {

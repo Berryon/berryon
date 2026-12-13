@@ -1,5 +1,5 @@
 import type React from "react";
-import { createContext, useCallback, useContext, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   AlertDialog,
@@ -18,6 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { cn } from "@/lib/utils";
 
 // ─── Confirm ─────────────────────────────────────────────────────────────────
@@ -54,43 +55,82 @@ interface PromptContextValue {
 
 const PromptContext = createContext<PromptContextValue | null>(null);
 
-interface PendingPrompt extends PromptOptions {
-  id: string;
-}
+type Request =
+  | { kind: "confirm"; options: ConfirmOptions; resolve: (value: boolean) => void }
+  | { kind: "prompt"; options: PromptOptions; resolve: (value: string | null) => void };
 
-// ─── DialogsProvider ─────────────────────────────────────────────────────────
+function cancel(request: Request) {
+  if (request.kind === "confirm") request.resolve(false);
+  else request.resolve(null);
+}
 
 export function DialogsProvider({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation("common");
-
-  // Confirm state
-  const [confirmPending, setConfirmPending] = useState<ConfirmOptions | null>(null);
-  const confirmResolveRef = useRef<((value: boolean) => void) | null>(null);
-
-  const confirm = useCallback((opts: ConfirmOptions): Promise<boolean> => {
-    return new Promise<boolean>((resolve) => {
-      confirmResolveRef.current = resolve;
-      setConfirmPending(opts);
-    });
+  // Retain the head until Radix finishes closing it. A second request can arrive
+  // synchronously, including from the first caller's promise continuation.
+  const queue = useRef<Request[]>([]);
+  const returnFocus = useRef<HTMLElement | null>(null);
+  const [current, setCurrent] = useState<Request | null>(null);
+  const [open, setOpen] = useState(false);
+  const closing = useRef<Request | null>(null);
+  const disposed = useRef(false);
+  useEffect(() => {
+    disposed.current = false;
+    return () => {
+      disposed.current = true;
+      for (const request of queue.current.splice(0))
+        if (request !== closing.current) cancel(request);
+      closing.current = null;
+    };
   }, []);
+  const enqueue = useCallback((request: Request) => {
+    if (disposed.current) return cancel(request);
+    if (queue.current.push(request) !== 1) return;
+    returnFocus.current =
+      (request.kind === "prompt" ? request.options.returnFocusTo : null) ??
+      (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    setCurrent(request);
+    setOpen(true);
+  }, []);
+  const confirm = useCallback(
+    (options: ConfirmOptions) =>
+      new Promise<boolean>((resolve) => enqueue({ kind: "confirm", options, resolve })),
+    [enqueue],
+  );
+  const prompt = useCallback(
+    (options: PromptOptions) =>
+      new Promise<string | null>((resolve) => enqueue({ kind: "prompt", options, resolve })),
+    [enqueue],
+  );
+  const confirmPending = current?.kind === "confirm" ? current.options : null;
+  const promptPending = current?.kind === "prompt" ? current.options : null;
 
-  const handleConfirmResolve = () => {
-    confirmResolveRef.current?.(true);
-    confirmResolveRef.current = null;
-    setConfirmPending(null);
-  };
-
-  const handleConfirmCancel = () => {
-    confirmResolveRef.current?.(false);
-    confirmResolveRef.current = null;
-    setConfirmPending(null);
-  };
-
-  const handleConfirmOpenChange = (open: boolean) => {
-    if (!open) {
-      handleConfirmCancel();
+  function close() {
+    if (current) cancel(current);
+    closing.current = current;
+    setOpen(false);
+  }
+  function onOpenChange(next: boolean) {
+    if (!next) close();
+  }
+  function finishExit(event: Event) {
+    if (!current || closing.current !== current || current !== queue.current[0]) return;
+    closing.current = null;
+    queue.current.shift();
+    const next = queue.current[0];
+    setCurrent(next ?? null);
+    if (next) {
+      event.preventDefault();
+      setOpen(true);
+      return;
     }
-  };
+    const target = promptPending?.returnFocusTo ?? returnFocus.current;
+    returnFocus.current = null;
+    if (target?.isConnected) {
+      event.preventDefault();
+      target.focus({ preventScroll: true });
+    }
+  }
 
   const confirmLabel = confirmPending?.confirmText ?? t("confirm");
   const confirmCancelLabel = confirmPending?.cancelText ?? t("cancel");
@@ -102,48 +142,28 @@ export function DialogsProvider({ children }: { children: React.ReactNode }) {
     confirmButtonClass = buttonVariants({ variant: "default" });
   }
 
-  // Prompt state
-  const [promptPending, setPromptPending] = useState<PendingPrompt | null>(null);
-  const promptReturnFocus = useRef<HTMLElement | null>(null);
-  const promptResolveRef = useRef<((value: string | null) => void) | null>(null);
-
-  const prompt = useCallback((opts: PromptOptions): Promise<string | null> => {
-    return new Promise<string | null>((resolve) => {
-      promptReturnFocus.current =
-        opts.returnFocusTo ??
-        (document.activeElement instanceof HTMLElement ? document.activeElement : null);
-      promptResolveRef.current = resolve;
-      setPromptPending({ ...opts, id: Math.random().toString(36).slice(2) });
-    });
-  }, []);
-
+  const handleConfirmResolve = () => {
+    if (current?.kind === "confirm") current.resolve(true);
+    closing.current = current;
+    setOpen(false);
+  };
   const handlePromptSubmit = (value: string) => {
-    const trimmed = value.trim();
-    promptResolveRef.current?.(trimmed === "" ? null : trimmed);
-    promptResolveRef.current = null;
-    setPromptPending(null);
+    if (current?.kind === "prompt") current.resolve(value.trim() || null);
+    closing.current = current;
+    setOpen(false);
   };
-
-  const handlePromptCancel = () => {
-    promptResolveRef.current?.(null);
-    promptResolveRef.current = null;
-    setPromptPending(null);
-  };
-
-  const handlePromptOpenChange = (open: boolean) => {
-    if (!open) {
-      handlePromptCancel();
-    }
-  };
-
   return (
     <ConfirmContext.Provider value={{ confirm }}>
       <PromptContext.Provider value={{ prompt }}>
         {children}
 
         {/* Confirm dialog */}
-        <AlertDialog open={confirmPending !== null} onOpenChange={handleConfirmOpenChange}>
-          <AlertDialogContent style={{ zIndex: 600 }} className="sm:max-w-md">
+        <AlertDialog open={open && confirmPending !== null} onOpenChange={onOpenChange}>
+          <AlertDialogContent
+            onCloseAutoFocus={finishExit}
+            style={{ zIndex: 600 }}
+            className="sm:max-w-md"
+          >
             <AlertDialogHeader>
               <AlertDialogTitle>{confirmPending?.title}</AlertDialogTitle>
               {confirmPending?.description ? (
@@ -154,7 +174,7 @@ export function DialogsProvider({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 className={cn(buttonVariants({ variant: "outline" }), "mt-2 sm:mt-0")}
-                onClick={handleConfirmCancel}
+                onClick={close}
               >
                 {confirmCancelLabel}
               </button>
@@ -166,27 +186,19 @@ export function DialogsProvider({ children }: { children: React.ReactNode }) {
         </AlertDialog>
 
         {/* Prompt dialog */}
-        <Dialog open={promptPending !== null} onOpenChange={handlePromptOpenChange}>
+        <Dialog open={open && promptPending !== null} onOpenChange={onOpenChange}>
           <DialogContent
             style={{ zIndex: 600 }}
             className="sm:max-w-md"
-            onCloseAutoFocus={(event) => {
-              const target = promptReturnFocus.current;
-              promptReturnFocus.current = null;
-              if (target?.isConnected) {
-                event.preventDefault();
-                target.focus({ preventScroll: true });
-              }
-            }}
+            onCloseAutoFocus={finishExit}
           >
             {promptPending !== null ? (
               <PromptForm
-                key={promptPending.id}
                 pending={promptPending}
                 defaultConfirmText={t("save")}
                 defaultCancelText={t("cancel")}
                 onSubmit={handlePromptSubmit}
-                onCancel={handlePromptCancel}
+                onCancel={close}
               />
             ) : null}
           </DialogContent>
@@ -197,10 +209,10 @@ export function DialogsProvider({ children }: { children: React.ReactNode }) {
 }
 
 // ─── PromptForm ───────────────────────────────────────────────────────────────
-// Separate component so that `key` on it gives each open a fresh useState.
+// Unmounted between requests, so each prompt starts with its own draft.
 
 interface PromptFormProps {
-  pending: PendingPrompt;
+  pending: PromptOptions;
   defaultConfirmText: string;
   defaultCancelText: string;
   onSubmit: (value: string) => void;
@@ -239,6 +251,9 @@ function PromptForm({
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onFocus={(e) => e.target.select()}
+          onKeyDown={(e) => {
+            if (isComposingKey(e.nativeEvent) && e.key === "Enter") e.preventDefault();
+          }}
           placeholder={pending.placeholder}
           className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
         />

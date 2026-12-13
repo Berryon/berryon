@@ -152,7 +152,7 @@ export function BrandKitChip({ projectId, brandBrief, brandBindingStatus }: Bran
 
   return (
     <>
-      <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+      <DropdownMenu open={menuOpen} handoffScope={projectId} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
@@ -203,7 +203,7 @@ export function BrandKitChip({ projectId, brandBrief, brandBindingStatus }: Bran
           <DropdownMenuSeparator />
 
           {brandBrief?.brandKitId ? (
-            <DropdownMenuItem onSelect={() => setDrawerOpen(true)}>
+            <DropdownMenuItem onSelectAfterClose={() => setDrawerOpen(true)}>
               <PencilSimpleIcon />
               {t("brandSetup.projectPicker.edit")}
             </DropdownMenuItem>

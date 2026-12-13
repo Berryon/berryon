@@ -42,7 +42,7 @@ interface ComposerControlRowProps {
   canUseSelectedCanvasImages: boolean;
   onInsertMentionTrigger: () => void;
   onInsertPrompt: (prompt: string) => void;
-  onOpenSkills?: () => void;
+  onOpenSkills?: (trigger: HTMLButtonElement | null) => void;
   onUploadReference: () => void;
   onPickReferenceFromCanvas: () => void;
   onUseSelectedCanvasReferences: () => void;
@@ -89,7 +89,6 @@ export function ComposerControlRow({
   }[chatComposerMode];
   const { t } = useTranslation("canvas");
   const plusRef = useRef<HTMLButtonElement>(null);
-  const pendingPicker = useRef<LibraryPicker | "skills" | null>(null);
   const [activePicker, setActivePicker] = useState<LibraryPicker | null>(null);
 
   function pickerControl(picker: LibraryPicker) {
@@ -105,13 +104,7 @@ export function ComposerControlRow({
       <div className="flex min-w-0 items-center gap-1">
         <ChatModeSwitch disabled={isWorking || isSubmitting} />
         <div className="relative flex items-center">
-          <DropdownMenu
-            modal={false}
-            onOpenChange={(open) => {
-              // Reopening during the exit animation cancels the previous selection.
-              if (open) pendingPicker.current = null;
-            }}
-          >
+          <DropdownMenu modal={false} handoffScope={projectId}>
             <DropdownMenuTrigger asChild>
               <button
                 ref={plusRef}
@@ -124,22 +117,7 @@ export function ComposerControlRow({
                 <PlusIcon className="h-4 w-4" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="start"
-              side="top"
-              sideOffset={8}
-              className="z-320 w-56"
-              onCloseAutoFocus={(event) => {
-                // Radix restores focus after the exit animation. Returning focus to +
-                // while the next popover is open would immediately dismiss it.
-                const picker = pendingPicker.current;
-                if (!picker) return;
-                pendingPicker.current = null;
-                event.preventDefault();
-                if (picker === "skills") onOpenSkills();
-                else setActivePicker(picker);
-              }}
-            >
+            <DropdownMenuContent align="start" side="top" sideOffset={8} className="z-320 w-56">
               <DropdownMenuItem disabled={referenceDisabled} onSelect={onUploadReference}>
                 <UploadSimpleIcon className="h-4 w-4" />
                 {t("chat.uploadReference")}
@@ -158,18 +136,14 @@ export function ComposerControlRow({
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 disabled={skillsDisabled}
-                onSelect={() => {
-                  pendingPicker.current = "skills";
-                }}
+                onSelectAfterClose={() => onOpenSkills(plusRef.current)}
               >
                 <PuzzlePieceIcon className="h-4 w-4" />
                 {t("shortcutsMenus.skillsMenuItem")}
               </DropdownMenuItem>
               <DropdownMenuItem
                 disabled={!projectId}
-                onSelect={() => {
-                  pendingPicker.current = "moodboard";
-                }}
+                onSelectAfterClose={() => setActivePicker("moodboard")}
               >
                 <GridFourIcon className="h-4 w-4" weight={activeMoodboardId ? "fill" : "regular"} />
                 <span className="flex-1">{t("shortcutsMenus.moodboardMenuItem")}</span>
@@ -177,11 +151,7 @@ export function ComposerControlRow({
                   <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-foreground" />
                 ) : null}
               </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() => {
-                  pendingPicker.current = "promptLibrary";
-                }}
-              >
+              <DropdownMenuItem onSelectAfterClose={() => setActivePicker("promptLibrary")}>
                 <TextAaIcon className="h-4 w-4" />
                 {t("shortcutsMenus.promptLibraryMenuItem")}
               </DropdownMenuItem>

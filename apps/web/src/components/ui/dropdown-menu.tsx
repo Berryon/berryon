@@ -1,9 +1,63 @@
 import { CaretRight, Check, Circle } from "@phosphor-icons/react";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import * as React from "react";
+import { guardCompositionEscape } from "@/lib/ime-keyboard";
 import { cn } from "@/lib/utils";
 
-const DropdownMenu = DropdownMenuPrimitive.Root;
+/** Defer the next surface until Radix has finished the menu exit animation.
+ * Escape and outside dismissal retain native focus behavior without a selection.
+ */
+export function useMenuHandoff(scope: unknown) {
+  const pending = React.useRef<(() => void) | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: invalidate a pending selection when its project changes
+  React.useLayoutEffect(() => {
+    return () => {
+      pending.current = null;
+    };
+  }, [scope]);
+  return {
+    onOpenChange(open: boolean) {
+      if (open) pending.current = null;
+    },
+    onCloseAutoFocus(event: Event) {
+      const next = pending.current;
+      pending.current = null;
+      if (!next || event.defaultPrevented) return;
+      event.preventDefault();
+      next();
+    },
+    onSelect(next: () => void) {
+      return () => {
+        pending.current = next;
+      };
+    },
+  };
+}
+
+type MenuHandoffController = ReturnType<typeof useMenuHandoff>;
+
+const MenuHandoffContext = React.createContext<MenuHandoffController | null>(null);
+
+function DropdownMenu({
+  handoffScope,
+  onOpenChange,
+  ...props
+}: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Root> & {
+  handoffScope?: unknown;
+}) {
+  const handoff = useMenuHandoff(handoffScope);
+  return (
+    <MenuHandoffContext.Provider value={handoff}>
+      <DropdownMenuPrimitive.Root
+        {...props}
+        onOpenChange={(open) => {
+          handoff.onOpenChange(open);
+          onOpenChange?.(open);
+        }}
+      />
+    </MenuHandoffContext.Provider>
+  );
+}
 const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
 const DropdownMenuGroup = DropdownMenuPrimitive.Group;
 const DropdownMenuPortal = DropdownMenuPrimitive.Portal;
@@ -42,6 +96,7 @@ const DropdownMenuSubContent = React.forwardRef<
       className,
     )}
     {...props}
+    onEscapeKeyDown={guardCompositionEscape(props.onEscapeKeyDown)}
   />
 ));
 DropdownMenuSubContent.displayName = DropdownMenuPrimitive.SubContent.displayName;
@@ -49,38 +104,56 @@ DropdownMenuSubContent.displayName = DropdownMenuPrimitive.SubContent.displayNam
 const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
->(({ className, sideOffset = 4, ...props }, ref) => (
-  <DropdownMenuPrimitive.Portal>
-    <DropdownMenuPrimitive.Content
-      ref={ref}
-      sideOffset={sideOffset}
-      className={cn(
-        "z-50 min-w-40 overflow-hidden rounded-2xl border border-border/80 bg-popover p-1.5 text-popover-foreground shadow-[0_18px_38px_rgba(0,0,0,0.32)]",
-        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
-        className,
-      )}
-      {...props}
-    />
-  </DropdownMenuPrimitive.Portal>
-));
+>(({ className, sideOffset = 4, onCloseAutoFocus, ...props }, ref) => {
+  const handoff = React.useContext(MenuHandoffContext);
+  return (
+    <DropdownMenuPrimitive.Portal>
+      <DropdownMenuPrimitive.Content
+        ref={ref}
+        sideOffset={sideOffset}
+        className={cn(
+          "z-50 min-w-40 overflow-hidden rounded-2xl border border-border/80 bg-popover p-1.5 text-popover-foreground shadow-[0_18px_38px_rgba(0,0,0,0.32)]",
+          "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+          className,
+        )}
+        {...props}
+        onCloseAutoFocus={(event) => {
+          handoff?.onCloseAutoFocus(event);
+          if (!event.defaultPrevented) onCloseAutoFocus?.(event);
+        }}
+        onEscapeKeyDown={guardCompositionEscape(props.onEscapeKeyDown)}
+      />
+    </DropdownMenuPrimitive.Portal>
+  );
+});
 DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName;
 
 const DropdownMenuItem = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Item>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Item> & {
     inset?: boolean;
+    onSelectAfterClose?: () => void;
   }
->(({ className, inset, ...props }, ref) => (
-  <DropdownMenuPrimitive.Item
-    ref={ref}
-    className={cn(
-      "relative flex cursor-default select-none items-center gap-2 rounded-xl px-3 py-2 text-sm outline-hidden transition-colors focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&>svg]:size-4 [&>svg]:shrink-0",
-      inset && "pl-8",
-      className,
-    )}
-    {...props}
-  />
-));
+>(({ className, inset, onSelect, onSelectAfterClose, ...props }, ref) => {
+  const handoff = React.useContext(MenuHandoffContext);
+  return (
+    <DropdownMenuPrimitive.Item
+      ref={ref}
+      className={cn(
+        "relative flex cursor-default select-none items-center gap-2 rounded-xl px-3 py-2 text-sm outline-hidden transition-colors focus:bg-accent focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&>svg]:size-4 [&>svg]:shrink-0",
+        inset && "pl-8",
+        className,
+      )}
+      {...props}
+      onSelect={(event) => {
+        onSelect?.(event);
+        if (!onSelectAfterClose || event.defaultPrevented) return;
+        if (handoff) handoff.onSelect(onSelectAfterClose)();
+        else onSelectAfterClose();
+      }}
+    />
+  );
+});
 DropdownMenuItem.displayName = DropdownMenuPrimitive.Item.displayName;
 
 const DropdownMenuCheckboxItem = React.forwardRef<

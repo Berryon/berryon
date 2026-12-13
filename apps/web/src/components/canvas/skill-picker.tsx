@@ -5,13 +5,14 @@ import {
   PuzzlePieceIcon,
 } from "@phosphor-icons/react";
 import type { AgentSkillCatalogEntry } from "@repo/shared";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useSkillCatalog } from "@/hooks/use-skill-catalog";
 import { normalizeLanguage } from "@/i18n/language";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { skillPreviewMedia } from "@/lib/skill-preview-media";
 import { cn } from "@/lib/utils";
 import { homeSkills } from "@/pages/home/home-skills";
@@ -38,14 +39,18 @@ export function SkillPicker({
   disabled = false,
   open: controlledOpen,
   onOpenChange,
+  onEscape,
   hideTrigger = false,
+  anchorRef,
   onSelect,
 }: {
   committedSkillId?: string | null;
   disabled?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onEscape?: () => void;
   hideTrigger?: boolean;
+  anchorRef?: RefObject<HTMLElement | null>;
   onSelect: (skill: ComposerSkillAttrs) => void;
 }) {
   const { t } = useTranslation("canvas");
@@ -120,9 +125,13 @@ export function SkillPicker({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       {hideTrigger ? (
-        <PopoverAnchor asChild>
-          <span aria-hidden="true" className="pointer-events-none h-0 w-0 shrink-0" />
-        </PopoverAnchor>
+        anchorRef ? (
+          <PopoverAnchor virtualRef={anchorRef} />
+        ) : (
+          <PopoverAnchor asChild>
+            <span aria-hidden="true" className="pointer-events-none h-0 w-0 shrink-0" />
+          </PopoverAnchor>
+        )
       ) : (
         <PopoverTrigger asChild>
           <Button
@@ -147,7 +156,10 @@ export function SkillPicker({
           event.preventDefault();
           searchInputRef.current?.focus();
         }}
-        onCloseAutoFocus={(event) => event.preventDefault()}
+        onEscapeKeyDown={onEscape}
+        onCloseAutoFocus={(event) => {
+          if (hideTrigger) event.preventDefault();
+        }}
         className="z-330 flex w-[min(90vw,680px)] max-h-[min(70dvh,var(--radix-popover-content-available-height,70dvh))] flex-col overflow-hidden p-0"
       >
         {loading ? (
@@ -168,7 +180,7 @@ export function SkillPicker({
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     onKeyDown={(event) => {
-                      if (event.nativeEvent.isComposing || filteredSkills.length === 0) return;
+                      if (isComposingKey(event.nativeEvent) || filteredSkills.length === 0) return;
                       const currentIdx = Math.max(
                         0,
                         filteredSkills.findIndex((item) => item.id === shownSkill?.id),

@@ -14,6 +14,7 @@ import {
   checkHonoAppTypeChain,
   checkMarketingTokenScope,
   checkMediaProcessorImageBoundary,
+  checkMenuHandoffs,
   checkNewSourcesHaveFocusedTests,
   checkNoJsonRepair,
   checkNoSpinnerWithShimmer,
@@ -42,7 +43,7 @@ function writeFixture(root: string, relPath: string, content: string): void {
   writeFileSync(full, content, "utf8");
 }
 
-test("current repository passes all 21 invariant checks", () => {
+test("current repository passes all 22 invariant checks", () => {
   const repoRoot = join(import.meta.dirname, "..");
   assert.deepEqual(checkAllRepoInvariants(repoRoot), []);
 });
@@ -354,5 +355,54 @@ test("checkNoSpinnerWithShimmer forbids pairing BerryOrbit or animate-spin with 
   assert.deepEqual(
     checkNoSpinnerWithShimmer(root).map((v) => [v.rule, v.file]),
     [["no-spinner-with-shimmer", "apps/web/src/components/canvas/bad-status.tsx"]],
+  );
+});
+
+test("menu handoffs detect timed callbacks, local handler references, synthetic clicks, and unwired useMenuHandoff", (t) => {
+  const root = makeTempRepo(t);
+  const file = "apps/web/src/example.tsx";
+  const example = `import {DropdownMenuItem as Entry, useMenuHandoff} from "@/components/ui/dropdown-menu";
+ import * as Menu from "@radix-ui/react-dropdown-menu";
+ function openLater() { setTimeout(openPicker, 20); }
+ const openViaClick = () => { ref.current?.querySelector("button")?.click(); };
+ const menu=<>
+ <Entry onSelect={() => window.requestAnimationFrame(openPicker)}/>
+ <Menu.Item onClick={() => {setTimeout(openPicker, 30)}}/>
+ <DropdownMenuItem onSelect={() => ref.current?.querySelector("button")?.click()}/>
+ <DropdownMenuItem onSelect={openLater}/>
+ <DropdownMenuItem onClick={openViaClick}/>
+ <DropdownMenuItem onSelect={() => fileInput.current?.click()}/>
+ <DropdownMenuItem onSelect={handoff.onSelect(openPicker)}>setTimeout()</DropdownMenuItem>
+ <button onClick={() => setTimeout(work, 1)}/>
+ </>;`;
+  writeFixture(root, file, example);
+  writeFixture(root, "apps/web/src/example.test.tsx", example);
+  writeFixture(
+    root,
+    "apps/web/src/half-wired.tsx",
+    `import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, useMenuHandoff } from "@/components/ui/dropdown-menu";
+export function BadMenu({ id }: { id: string }) {
+  const handoff = useMenuHandoff(id);
+  return <DropdownMenu><DropdownMenuContent><DropdownMenuItem onSelect={handoff.onSelect(open)} /></DropdownMenuContent></DropdownMenu>;
+}`,
+  );
+  writeFixture(
+    root,
+    "apps/web/src/declarative-good.tsx",
+    `import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
+export function GoodMenu({ id }: { id: string }) {
+  return <DropdownMenu handoffScope={id}><DropdownMenuContent><DropdownMenuItem onSelectAfterClose={open} /></DropdownMenuContent></DropdownMenu>;
+}`,
+  );
+  assert.deepEqual(
+    checkMenuHandoffs(root).map((v) => [v.file, v.line]),
+    [
+      [file, 3],
+      [file, 4],
+      [file, 6],
+      [file, 7],
+      [file, 8],
+      ["apps/web/src/half-wired.tsx", 3],
+    ],
   );
 });

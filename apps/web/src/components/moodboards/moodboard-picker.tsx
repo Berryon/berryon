@@ -6,14 +6,14 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import type { MoodboardSummary } from "@repo/shared";
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { BerryonLoader } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { InlineRenameInput } from "@/components/ui/inline-rename-input";
 import {
   type MenuPopoverControl,
   Popover,
@@ -131,14 +131,7 @@ export function MoodboardPicker({ projectId, className, menuControl }: Moodboard
       )}
 
       <PopoverContent
-        onEscapeKeyDown={(event) => {
-          // Let the rename input cancel before moving focus would save on blur.
-          if (event.target instanceof HTMLInputElement) {
-            event.preventDefault();
-            return;
-          }
-          menuControl?.anchorRef.current?.focus();
-        }}
+        onEscapeKeyDown={() => menuControl?.anchorRef.current?.focus()}
         align="start"
         sideOffset={8}
         className="z-320 w-80 rounded-lg border-border/80 p-2 shadow-lg"
@@ -220,34 +213,18 @@ function MoodboardPickerItem({
 }: MoodboardPickerItemProps) {
   const { t } = useTranslation("canvas");
   const [editing, setEditing] = useState(false);
-  const [name, setName] = useState(moodboard.name);
+  const renameButtonRef = useRef<HTMLButtonElement>(null);
+  const restoreFocusRef = useRef(false);
   const preview = moodboard.coverImage ?? moodboard.previewImages[0] ?? null;
   const subtitle =
     moodboard.styleSummary || t("moodboardPicker.imageCount", { count: moodboard.imageCount });
 
   useEffect(() => {
-    if (!editing) setName(moodboard.name);
-  }, [editing, moodboard.name]);
-
-  const saveRename = async () => {
-    const nextName = name.trim();
-    setEditing(false);
-    if (!nextName || nextName === moodboard.name) {
-      setName(moodboard.name);
-      return;
+    if (!editing && restoreFocusRef.current) {
+      restoreFocusRef.current = false;
+      renameButtonRef.current?.focus();
     }
-    try {
-      await onRename(moodboard, nextName);
-    } catch {
-      setName(moodboard.name);
-      toast.error(t("moodboardPicker.renameFailed"));
-    }
-  };
-
-  const handleRenameSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    void saveRename();
-  };
+  }, [editing]);
 
   return (
     <div
@@ -259,24 +236,23 @@ function MoodboardPickerItem({
       {editing ? (
         <div className="flex min-w-0 flex-1 items-center gap-2 px-2 py-2">
           <MoodboardPickerPreview preview={preview} />
-          <form onSubmit={handleRenameSubmit} className="min-w-0 flex-1">
-            <Input
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              onBlur={() => {
-                void saveRename();
+          <div className="min-w-0 flex-1">
+            <InlineRenameInput
+              name={moodboard.name}
+              label={t("moodboardPicker.rename")}
+              maxLength={80}
+              className="h-7 w-full rounded-md border border-input bg-background px-2 text-xs font-semibold outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+              onRename={(nextName) => {
+                void onRename(moodboard, nextName).catch(() => {
+                  toast.error(t("moodboardPicker.renameFailed"));
+                });
               }}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                  event.preventDefault();
-                  setName(moodboard.name);
-                  setEditing(false);
-                }
+              onDone={(reason) => {
+                restoreFocusRef.current = reason === "keyboard";
+                setEditing(false);
               }}
-              autoFocus
-              className="h-7 rounded-md bg-background px-2 text-xs font-semibold"
             />
-          </form>
+          </div>
         </div>
       ) : (
         <>
@@ -292,6 +268,7 @@ function MoodboardPickerItem({
             </div>
           </button>
           <button
+            ref={renameButtonRef}
             type="button"
             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-background/70 hover:text-foreground group-hover:opacity-100 group-focus-within:opacity-100"
             aria-label={t("moodboardPicker.rename")}

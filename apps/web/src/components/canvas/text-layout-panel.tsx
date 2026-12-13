@@ -17,6 +17,7 @@ import {
 import { loadBrandFont } from "@/lib/brand-fonts";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import {
   defaultTextLayout,
   getTextLayout,
@@ -139,7 +140,7 @@ export function TextLayoutPanel({ compact = false }: { compact?: boolean } = {})
           placeholder={t("textLayout.mixed")}
           onKeyDown={(e) => {
             e.stopPropagation();
-            if (e.key === "Enter") e.currentTarget.blur();
+            if (!isComposingKey(e.nativeEvent) && e.key === "Enter") e.currentTarget.blur();
           }}
           onBlur={(e) => {
             const n = Number(e.currentTarget.value);
@@ -443,7 +444,7 @@ function NativeTextControls({
         placeholder={t("textLayout.mixed")}
         onKeyDown={(e) => {
           e.stopPropagation();
-          if (e.key === "Enter") e.currentTarget.blur();
+          if (!isComposingKey(e.nativeEvent) && e.key === "Enter") e.currentTarget.blur();
         }}
         onBlur={(e) => {
           const n = Number(e.currentTarget.value);

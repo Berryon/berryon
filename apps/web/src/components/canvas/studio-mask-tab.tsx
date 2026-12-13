@@ -23,6 +23,7 @@ import { BerryOrbit } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
 import { env } from "@/env";
 import { useCostLabel } from "@/lib/billing-display";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { cn } from "@/lib/utils";
 import { type AnnotationScreenBounds, getEditingViewport } from "./annotation-edit-overlay-layout";
 import { normalizeImagePoint } from "./annotation-edit-utils";
@@ -432,7 +433,7 @@ export function StudioMaskTab({
             onChange={(event) => setPrompt(event.target.value)}
             onKeyDown={(event) => {
               event.stopPropagation();
-              if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+              if (event.key === "Enter" && !isComposingKey(event.nativeEvent)) {
                 void handleSubmit();
               }
             }}

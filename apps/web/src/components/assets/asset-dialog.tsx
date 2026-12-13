@@ -52,6 +52,12 @@ export function AssetDialog({
         hideCloseButton
         style={{ zIndex: 400 }}
         className="flex h-[min(84vh,880px)] w-[min(94vw,1360px)] max-w-none flex-col gap-0 overflow-hidden p-0"
+        onEscapeKeyDown={(event) => {
+          if (useAssetStore.getState().selectionMode) {
+            event.preventDefault();
+            useAssetStore.getState().exitSelectionMode();
+          }
+        }}
       >
         <DialogTitle className="sr-only">{t("dialog.title")}</DialogTitle>
         <DialogDescription className="sr-only">{t("dialog.title")}</DialogDescription>

@@ -348,7 +348,6 @@ export function FloatingActionBar({
 
   const [prompt, setPrompt] = useState("");
   const [showSettings, setShowSettings] = useState(false);
-  const settingsRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const normalStateRef = useRef<FloatingActionBarSnapshot | null>(null);
   const wasRemixModeRef = useRef(false);
@@ -377,19 +376,6 @@ export function FloatingActionBar({
     setPrompt((prev) => (prev.trim() ? prev : nextPrompt));
     setRestoredPrompt("");
   }, [isVisible, restoredPrompt, setRestoredPrompt]);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (event.target instanceof Element && event.target.closest("[data-canvas-remix-trigger]")) {
-        return;
-      }
-      if (settingsRef.current && !settingsRef.current.contains(event.target as Node)) {
-        setShowSettings(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
 
   const inheritedRefImages = useMemo(
     () => (remixSession.draft ? createCanvasRemixReferenceImages(remixSession.draft) : []),
@@ -704,7 +690,6 @@ export function FloatingActionBar({
         settingsSummary={settingsSummary}
         showSettings={showSettings}
         setShowSettings={setShowSettings}
-        settingsRef={settingsRef}
         handleImageAspectRatioChange={handleImageAspectRatioChange}
         handleVideoAspectRatioChange={handleVideoAspectRatioChange}
         isVideo={isVideo}

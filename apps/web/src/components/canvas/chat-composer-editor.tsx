@@ -6,6 +6,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import type { MentionItem } from "@/hooks/use-mention-items";
 import { focusComposerEditor } from "@/lib/composer-focus";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import type { ComposerPinCommands } from "@/stores/use-composer-pins";
 import {
   buildComposerReferenceContent,
@@ -204,7 +205,7 @@ export const ChatComposerEditor = forwardRef<ChatComposerEditorHandle, ChatCompo
         handleKeyDown: (_view, event) => {
           if (
             event.key === "Escape" &&
-            !event.isComposing &&
+            !isComposingKey(event) &&
             !suggestionStateRef.current.isOpen &&
             callbacksRef.current.onCancel
           ) {

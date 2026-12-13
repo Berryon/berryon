@@ -1,5 +1,6 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import * as React from "react";
+import { guardCompositionEscape } from "@/lib/ime-keyboard";
 import { cn } from "@/lib/utils";
 
 const Popover = PopoverPrimitive.Root;
@@ -39,6 +40,7 @@ const PopoverContent = React.forwardRef<
           className,
         )}
         {...props}
+        onEscapeKeyDown={guardCompositionEscape(props.onEscapeKeyDown)}
       />
     </PopoverPrimitive.Portal>
   );

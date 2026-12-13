@@ -37,7 +37,6 @@ import { i18n } from "@/i18n";
 import { exportCanvasImage } from "@/lib/canvas-artwork-export";
 import { applyAutoLayoutToSelectedShapes } from "@/lib/canvas-auto-layout";
 import { duplicateShapesWithOffset } from "@/lib/canvas-duplicate";
-import { requestComposerReference } from "@/lib/canvas-events";
 import {
   activateCanvasTextTool,
   editableSiblings,
@@ -368,13 +367,7 @@ function BerryonContextMenuContent() {
   const handleAddToChat = () => {
     if (!target.shape) return;
     const shapeId = target.shape.id;
-    const wasOpen = useAgentStore.getState().isOpen;
-    useAgentStore.getState().openPanel();
-    if (wasOpen) {
-      requestComposerReference(shapeId);
-    } else {
-      window.setTimeout(() => requestComposerReference(shapeId), 50);
-    }
+    useAgentStore.getState().requestComposerReference(shapeId);
   };
 
   return (

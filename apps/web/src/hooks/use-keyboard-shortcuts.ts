@@ -18,6 +18,12 @@ import {
 } from "@/lib/canvas-layer-actions";
 import { runFlattenShapes } from "@/lib/flatten-shapes-handler";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
+import { isComposingKey } from "@/lib/ime-keyboard";
+import {
+  hasOpenOverlaySurface,
+  isEditableKeyboardTarget,
+  ownsOverlayKeyboard,
+} from "@/lib/overlay-keyboard";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useCanvasRailStore } from "@/stores/use-canvas-rail-store";
@@ -83,29 +89,6 @@ export function mergeSelectedShapes(editor: Editor) {
   return true;
 }
 
-function isEditableTarget(el: unknown): boolean {
-  if (!el || typeof el !== "object") return false;
-  if (
-    (typeof HTMLInputElement !== "undefined" && el instanceof HTMLInputElement) ||
-    (typeof HTMLTextAreaElement !== "undefined" && el instanceof HTMLTextAreaElement) ||
-    (typeof HTMLSelectElement !== "undefined" && el instanceof HTMLSelectElement)
-  ) {
-    return true;
-  }
-  const element = el as {
-    tagName?: string;
-    isContentEditable?: boolean;
-    getAttribute?: (name: string) => string | null;
-  };
-  const tag = element.tagName?.toUpperCase();
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
-  if (element.isContentEditable) return true;
-  const contentEditable = element.getAttribute?.("contenteditable");
-  return (
-    contentEditable === "true" || contentEditable === "" || contentEditable === "plaintext-only"
-  );
-}
-
 function isMacPlatform(): boolean {
   return typeof navigator !== "undefined" && navigator.platform.toUpperCase().indexOf("MAC") >= 0;
 }
@@ -116,17 +99,15 @@ function setCanvasTool(editor: Editor, tool: Parameters<Editor["setCurrentTool"]
 }
 
 export function handleCanvasKeyDown(editor: Editor, e: KeyboardEvent) {
-  if (e.defaultPrevented || e.isComposing) return;
+  if (e.defaultPrevented || isComposingKey(e)) return;
 
   const isMac = isMacPlatform();
   const modifier = isMac ? e.metaKey : e.ctrlKey;
   const otherModifier = isMac ? e.ctrlKey : e.metaKey;
 
-  const targetElement =
-    typeof Element !== "undefined" && e.target instanceof Element ? e.target : null;
-  const isOverlayTarget = Boolean(
-    targetElement?.closest('[role="menu"], [role="dialog"], [role="listbox"]'),
-  );
+  const activeElement = typeof document !== "undefined" ? document.activeElement : null;
+  // A portal can own the event even while its trigger retains focus.
+  if ([e.target, activeElement].some(ownsOverlayKeyboard)) return;
 
   // Global shortcut: Cmd/Ctrl + / toggles Agent panel even while editing in chat composer.
   if (
@@ -134,23 +115,17 @@ export function handleCanvasKeyDown(editor: Editor, e: KeyboardEvent) {
     !otherModifier &&
     !e.altKey &&
     !e.shiftKey &&
-    (e.key === "/" || e.code === "Slash") &&
-    !isOverlayTarget
+    (e.key === "/" || e.code === "Slash")
   ) {
     e.preventDefault();
     useAgentStore.getState().togglePanel();
     return;
   }
 
-  const activeElement = typeof document !== "undefined" ? document.activeElement : null;
-  const isInputFocused = isEditableTarget(activeElement) || isEditableTarget(e.target);
+  const isInputFocused =
+    isEditableKeyboardTarget(activeElement) || isEditableKeyboardTarget(e.target);
 
-  if (
-    isInputFocused ||
-    editor.getEditingShapeId() !== null ||
-    editor.menus.hasAnyOpenMenus() ||
-    isOverlayTarget
-  ) {
+  if (isInputFocused || editor.getEditingShapeId() !== null || editor.menus.hasAnyOpenMenus()) {
     return;
   }
 
@@ -222,6 +197,8 @@ export function handleCanvasKeyDown(editor: Editor, e: KeyboardEvent) {
 
   // Delete / Escape
   if ((e.key === "Delete" || e.key === "Backspace") && !modifier && !otherModifier && !e.altKey) {
+    // Focus may briefly fall back to body while a portal mounts or an input blurs.
+    if (hasOpenOverlaySurface()) return;
     const selectedShapes = editor.getSelectedShapes();
     if (selectedShapes.length > 0 && !e.repeat) {
       e.preventDefault();

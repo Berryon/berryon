@@ -168,6 +168,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   composerDraft: "",
   selectedSkillId: null,
   pendingComposerSkill: null,
+  pendingComposerReferences: [],
   chatScrollRequest: 0,
   activeProjectId: null,
   activeUserId: null,
@@ -182,7 +183,8 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
 
   ...createAgentPreferenceState(set, get),
 
-  setEditor: (editor) => set({ editorRef: editor }),
+  setEditor: (editor) =>
+    set((s) => (s.editorRef === editor ? s : { editorRef: editor, pendingComposerReferences: [] })),
   setSelectedShapeInfo: (info) =>
     set((state) => {
       const current = state.selectedShapeInfo;
@@ -228,6 +230,17 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   setComposerDraft: (draft) => set({ composerDraft: draft }),
   setSelectedSkillId: (skillId) =>
     set({ selectedSkillId: isOfficialSkillId(skillId) ? skillId : null }),
+  // The panel unmounts when collapsed. Deliver once, after its draft has hydrated.
+  requestComposerReference: (shapeId) =>
+    set(({ pendingComposerReferences: ids }) => ({
+      isOpen: true,
+      pendingComposerReferences: ids.includes(shapeId) ? ids : [...ids, shapeId],
+    })),
+  takeComposerReferences: () => {
+    const ids = get().pendingComposerReferences;
+    if (ids.length) set({ pendingComposerReferences: [] });
+    return ids;
+  },
   requestComposerSkill: (skill) =>
     set({
       pendingComposerSkill: skill && isOfficialSkillId(skill.skillId) ? skill : null,
@@ -327,6 +340,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       composerDraft: "",
       selectedSkillId: null,
       pendingComposerSkill: null,
+      pendingComposerReferences: [],
       agentEventsByRunId: {},
       activeRequestId: null,
       activeRunId: null,
@@ -446,6 +460,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
       composerDraft: "",
       selectedSkillId: null,
       pendingComposerSkill: null,
+      pendingComposerReferences: [],
       activeRunId: null,
       agentEventsByRunId: {},
     }),
