@@ -302,7 +302,7 @@ test("empty or replaced source media retains chips bound to node identity", () =
   assert.equal(resolveNodeFlowPrompt(document, "target"), "{{Image 2}}");
 });
 
-test("unlinked, deleted, text and video references remain explicit errors rather than aliasing another image", () => {
+test("text mentions inline text while unlinked, deleted, and video mentions remain explicit errors", () => {
   const document = graph();
   assert.throws(
     () => serializeNodeFlowPrompt([mention("missing")], getNodeFlowReferences(document, "target")),
@@ -315,33 +315,42 @@ test("unlinked, deleted, text and video references remain explicit errors rather
     () => serializeNodeFlowPrompt([mention("b")], getNodeFlowReferences(deleted, "target")),
     /missingReference/,
   );
-  for (const type of ["text", "video"] as const) {
-    const unsupported = graph();
-    unsupported.nodes.push(node("unsupported", type));
-    unsupported.edges.push({
-      id: "unsupported",
-      source: "unsupported",
-      target: "target",
-      order: 0,
-    });
-    const refs = getNodeFlowReferences(unsupported, "target");
-    assert.equal(
-      refs.some((item) => item.nodeId === "unsupported"),
-      true,
-    );
-    assert.deepEqual(
-      refs.filter((item) => item.type === "image").map((item) => item.number),
-      [1, 2, 3],
-    );
-    assert.throws(
-      () => serializeNodeFlowPrompt([mention("unsupported")], refs),
-      /unsupportedInputType/,
-    );
-    assert.throws(
-      () => reorderNodeFlowReferences(unsupported, "target", "unsupported", "ea"),
-      /unsupportedInputType/,
-    );
-  }
+
+  const withText = graph();
+  withText.nodes.push({ ...node("note", "text"), text: "Crimson silk" });
+  withText.edges.push({ id: "note", source: "note", target: "target", order: 0 });
+  const textRefs = getNodeFlowReferences(withText, "target");
+  assert.equal(serializeNodeFlowPrompt([mention("note")], textRefs), "Crimson silk");
+  assert.throws(
+    () => reorderNodeFlowReferences(withText, "target", "note", "ea"),
+    /unsupportedInputType/,
+  );
+
+  const unsupported = graph();
+  unsupported.nodes.push(node("unsupported", "video"));
+  unsupported.edges.push({
+    id: "unsupported",
+    source: "unsupported",
+    target: "target",
+    order: 0,
+  });
+  const refs = getNodeFlowReferences(unsupported, "target");
+  assert.equal(
+    refs.some((item) => item.nodeId === "unsupported"),
+    true,
+  );
+  assert.deepEqual(
+    refs.filter((item) => item.type === "image").map((item) => item.number),
+    [1, 2, 3],
+  );
+  assert.throws(
+    () => serializeNodeFlowPrompt([mention("unsupported")], refs),
+    /unsupportedInputType/,
+  );
+  assert.throws(
+    () => reorderNodeFlowReferences(unsupported, "target", "unsupported", "ea"),
+    /unsupportedInputType/,
+  );
   assert.throws(
     () => reorderNodeFlowReferences(document, "target", "missing", "ea"),
     /missingReference/,

@@ -99,7 +99,7 @@ test("active and recovering runs display frozen values while finished runs displ
   }
 });
 
-test("asset chips cannot masquerade as the one linked video first frame", () => {
+test("asset chips work as image references for video generation", () => {
   const { node, run } = fixture();
   node.draft.promptParts = [
     {
@@ -109,6 +109,6 @@ test("asset chips cannot masquerade as the one linked video first frame", () => 
       media: { url: "https://img.berryon.ai/unbound.png" },
     },
   ];
-  assert.equal(getNodeFlowVideoPresentation(node).unsupportedAssets, true);
+  assert.equal(getNodeFlowVideoPresentation(node).unsupportedAssets, false);
   assert.equal(getNodeFlowVideoPresentation(node, run).unsupportedAssets, false);
 });

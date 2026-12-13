@@ -23,10 +23,6 @@ const editVideoRoute = new Hono().post("/", zValidator("json", editVideoSchema),
 
   const aiService = c.var.aiService;
 
-  if (!aiService.isConfigured()) {
-    return errors.serviceUnavailable(c, "AI video editing is not configured");
-  }
-
   const data = c.req.valid("json");
   const modelConfig = getVideoModelConfig(data.model);
 

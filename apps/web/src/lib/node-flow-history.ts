@@ -1,49 +1,101 @@
-import type { NodeFlowDocument, NodeFlowGroup, NodeFlowStack } from "@repo/shared";
+import {
+  type NodeFlowDocument,
+  type NodeFlowGroup,
+  type NodeFlowStack,
+  type NodeFlowTimeline,
+  nodeFlowDocumentSchema,
+} from "@repo/shared";
+import { editIdleNodeFlow, isNodeFlowRunActive } from "./node-flow";
 
 type GraphSnapshot = Pick<NodeFlowDocument, "nodes" | "edges"> & {
   groups?: NodeFlowGroup[];
   stacks?: NodeFlowStack[];
+  timeline?: NodeFlowTimeline;
+  runIds: ReadonlySet<string>;
 };
 
-/** History only edits the graph; a paid run change starts a new undo boundary. */
+/**
+ * Undo/redo history over graph & timeline state.
+ *
+ * Background polling (`runs` updates) preserves edit history cleanly instead of clearing `past`/
+ * `future`. When restoring across runs started/completed after a snapshot was taken, newer
+ * generated media/origins on nodes are preserved and candidate documents are validated before
+ * mutating history stacks.
+ */
 export function createNodeFlowHistory() {
   const past: GraphSnapshot[] = [];
   const future: GraphSnapshot[] = [];
-  let runs: NodeFlowDocument["runs"] | undefined;
   let group: string | undefined;
-  const sync = (document: NodeFlowDocument) => {
-    if (runs !== document.runs) {
-      past.length = 0;
-      future.length = 0;
-      group = undefined;
-      runs = document.runs;
-    }
-  };
-  // Optional graph fields stay absent when the document never had them, so an undo/redo restore
-  // does not introduce `groups: undefined` / `stacks: undefined` keys into the document.
-  const snapshot = ({ nodes, edges, groups, stacks }: NodeFlowDocument): GraphSnapshot => ({
+
+  const snapshot = ({
+    nodes,
+    edges,
+    groups,
+    stacks,
+    timeline,
+    runs,
+  }: NodeFlowDocument): GraphSnapshot => ({
     nodes,
     edges,
     ...(groups !== undefined ? { groups } : {}),
     ...(stacks !== undefined ? { stacks } : {}),
+    ...(timeline !== undefined ? { timeline } : {}),
+    runIds: new Set(runs.map((run) => run.id)),
   });
-  // A snapshot that predates groups/stacks must remove them on restore instead of keeping the
-  // current document's arrays (and must not leave explicit undefined keys behind).
-  const restore = (document: NodeFlowDocument, snapshot: GraphSnapshot): NodeFlowDocument => {
-    const next: NodeFlowDocument = { ...document, ...snapshot };
-    if (!("groups" in snapshot)) delete next.groups;
-    if (!("stacks" in snapshot)) delete next.stacks;
-    return next;
+
+  const restore = (document: NodeFlowDocument, target: GraphSnapshot): NodeFlowDocument | null => {
+    const activeRunByNode = new Set(
+      document.runs.filter(isNodeFlowRunActive).map((run) => run.nodeId),
+    );
+    const liveNodesById = new Map(document.nodes.map((node) => [node.id, node]));
+    const targetNodeIds = new Set(target.nodes.map((node) => node.id));
+    // Never drop an owner node that currently owns an active run or newer generated media.
+    for (const activeId of activeRunByNode) {
+      if (!targetNodeIds.has(activeId)) return null;
+    }
+    const mergedNodes = target.nodes.map((node) => {
+      const live = liveNodesById.get(node.id);
+      if (!live) return node;
+      if (activeRunByNode.has(node.id)) return live;
+      const newerGeneratedMedia = live.origin?.runId && !target.runIds.has(live.origin.runId);
+      if (!newerGeneratedMedia) return node;
+      return {
+        ...node,
+        media: live.media,
+        origin: live.origin,
+        ...(live.resultHistory !== undefined ? { resultHistory: live.resultHistory } : {}),
+        ...(live.resultPreview !== undefined ? { resultPreview: live.resultPreview } : {}),
+      };
+    });
+    const next: NodeFlowDocument = {
+      ...document,
+      nodes: mergedNodes,
+      edges: target.edges,
+      ...(target.groups !== undefined ? { groups: target.groups } : {}),
+      ...(target.stacks !== undefined ? { stacks: target.stacks } : {}),
+      ...(target.timeline !== undefined ? { timeline: target.timeline } : {}),
+    };
+    if (!("groups" in target)) delete next.groups;
+    if (!("stacks" in target)) delete next.stacks;
+    if (!("timeline" in target)) delete next.timeline;
+    const idleValidated = editIdleNodeFlow(document, () => next);
+    if (idleValidated === document && JSON.stringify(next) !== JSON.stringify(document)) {
+      return null;
+    }
+    return nodeFlowDocumentSchema.safeParse(idleValidated).success ? idleValidated : null;
   };
+
   return {
-    sync,
+    sync(_document: NodeFlowDocument) {
+      // System-owned run polling updates no longer clear unrelated graph undo/redo history.
+    },
     record(before: NodeFlowDocument, after: NodeFlowDocument, editGroup?: string) {
-      sync(before);
       if (
         before.nodes === after.nodes &&
         before.edges === after.edges &&
         before.groups === after.groups &&
-        before.stacks === after.stacks
+        before.stacks === after.stacks &&
+        before.timeline === after.timeline
       )
         return;
       // Automatic variant calibration must not add Undo steps or discard pending Redo.
@@ -54,20 +106,24 @@ export function createNodeFlowHistory() {
       group = editGroup;
     },
     undo(document: NodeFlowDocument): NodeFlowDocument {
-      sync(document);
-      const previous = past.pop();
+      const previous = past.at(-1);
       if (!previous) return document;
+      const restored = restore(document, previous);
+      if (!restored) return document;
+      past.pop();
       future.push(snapshot(document));
       group = undefined;
-      return restore(document, previous);
+      return restored;
     },
     redo(document: NodeFlowDocument): NodeFlowDocument {
-      sync(document);
-      const next = future.pop();
+      const next = future.at(-1);
       if (!next) return document;
+      const restored = restore(document, next);
+      if (!restored) return document;
+      future.pop();
       past.push(snapshot(document));
       group = undefined;
-      return restore(document, next);
+      return restored;
     },
     canUndo: () => past.length > 0,
     canRedo: () => future.length > 0,

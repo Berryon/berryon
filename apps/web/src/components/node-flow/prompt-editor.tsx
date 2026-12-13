@@ -230,10 +230,12 @@ export interface NodeFlowPromptEditorProps {
   placeholder?: string;
   onChange: (value: { prompt: string; promptParts: NodeFlowPromptPart[] }) => boolean;
   onUncommittedDraftChange?: (dirty: boolean) => void;
+  onVisualEmptyChange?: (empty: boolean) => void;
   onCreateSubject?: (name: string) => void;
 }
 
 interface MentionRange extends PromptMentionRange {
+  query: string;
   rect: DOMRect;
 }
 
@@ -275,6 +277,8 @@ export function NodeFlowPromptEditor(props: NodeFlowPromptEditorProps) {
   );
   const [mention, setMention] = useState<MentionRange | null>(null);
   const pendingMention = useRef<MentionRange | null>(null);
+  const dismissedFrom = useRef<number | null>(null);
+  const pickerActions = useRef<{ onKeyDown: (event: KeyboardEvent) => boolean } | null>(null);
   const reportId = useRef(Symbol(nodeId));
   const updateMention = useCallback((next: MentionRange | null) => {
     pendingMention.current = next;
@@ -290,8 +294,10 @@ export function NodeFlowPromptEditor(props: NodeFlowPromptEditorProps) {
   if (accepted.current.nodeId !== nodeId) {
     accepted.current = { nodeId, document: initialDocument, key: initialKey };
     pendingMention.current = null;
+    dismissedFrom.current = null;
   }
   const [dirty, setDirty] = useState(false);
+  const [composing, setComposing] = useState(false);
   const [empty, setEmpty] = useState(initialDocument.content?.[0]?.content?.length === 0);
   const compositionCommitFrame = useRef<number | null>(null);
   const commitPrompt = useRef((editorInstance: Editor) => {
@@ -346,14 +352,19 @@ export function NodeFlowPromptEditor(props: NodeFlowPromptEditorProps) {
         return [
           createPromptSuggestionPlugin(editor, {
             ready: () => suggestionLifecycle.current.ready,
-            onChange(range) {
-              if (!range || live.current.disabled || live.current.visible === false) {
+            onChange(match) {
+              if (!match || live.current.disabled || live.current.visible === false) {
+                if (!match) dismissedFrom.current = null;
                 updateMention(null);
                 return;
               }
-              const coordinates = editor.view.coordsAtPos(range.from);
+              if (dismissedFrom.current === match.from) {
+                updateMention(null);
+                return;
+              }
+              const coordinates = editor.view.coordsAtPos(match.from);
               updateMention({
-                ...range,
+                ...match,
                 rect: new DOMRect(
                   coordinates.left,
                   coordinates.top,
@@ -361,6 +372,22 @@ export function NodeFlowPromptEditor(props: NodeFlowPromptEditorProps) {
                   coordinates.bottom - coordinates.top,
                 ),
               });
+            },
+            onKeyDown({ event }) {
+              if (!pendingMention.current) return false;
+              if (
+                event.key === "ArrowDown" ||
+                event.key === "ArrowUp" ||
+                event.key === "Enter" ||
+                event.key === "Tab"
+              ) {
+                return pickerActions.current?.onKeyDown(event) ?? false;
+              }
+              return false;
+            },
+            onDismiss(range) {
+              dismissedFrom.current = range.from;
+              updateMention(null);
             },
           }),
         ];
@@ -393,7 +420,12 @@ export function NodeFlowPromptEditor(props: NodeFlowPromptEditorProps) {
           new Plugin({
             props: {
               handleDOMEvents: {
+                compositionstart: () => {
+                  setComposing(true);
+                  return false;
+                },
                 compositionend: () => {
+                  setComposing(false);
                   scheduleCompositionCommit(editor);
                   return false;
                 },
@@ -411,6 +443,7 @@ export function NodeFlowPromptEditor(props: NodeFlowPromptEditorProps) {
         // would persist partial input. The final transaction after compositionend commits.
         if (this.editor.view.composing) {
           setDirty(true);
+          setEmpty(this.editor.isEmpty);
           scheduleCompositionCommit(this.editor);
           next(transaction);
           return;
@@ -525,14 +558,6 @@ export function NodeFlowPromptEditor(props: NodeFlowPromptEditorProps) {
 
   useLayoutEffect(() => {
     if (!editor) return;
-    if (!visible && !disabled) {
-      const cancellation = createPromptMentionCancellation(editor.state, pendingMention.current);
-      if (cancellation) {
-        editor.view.dispatch(cancellation);
-        // The parent may hide this editor even when its requested cancellation was rejected.
-        if (!editor.state.doc.eq(cancellation.doc)) setDirty(true);
-      }
-    }
     editor.setEditable(!disabled && visible, false);
     editor.setOptions({
       editorProps: {
@@ -545,6 +570,8 @@ export function NodeFlowPromptEditor(props: NodeFlowPromptEditorProps) {
       },
     });
     if (disabled || !visible) {
+      dismissedFrom.current = null;
+      setComposing(false);
       updateMention(null);
       setEmpty(editor.isEmpty);
       const focused = document.activeElement;
@@ -577,6 +604,12 @@ export function NodeFlowPromptEditor(props: NodeFlowPromptEditorProps) {
     setDirty(currentKey !== nextKey);
   }, [editor, prompt, promptParts, refreshSlotParse]);
 
+  const visualEmpty = empty && !composing && !dirty;
+
+  useEffect(() => {
+    live.current.onVisualEmptyChange?.(visualEmpty);
+  }, [visualEmpty]);
+
   useEffect(() => {
     if (!onUncommittedDraftChange) return;
     const id = reportId.current;
@@ -589,27 +622,19 @@ export function NodeFlowPromptEditor(props: NodeFlowPromptEditorProps) {
       updateMention(null);
       return;
     }
-    // Source dismissal deletes the active range as a normal persisted history edit.
-    if (!live.current.disabled && (reason === "escape" || reason === "outside")) {
-      const cancellation = createPromptMentionCancellation(editor.state, pendingMention.current);
-      if (cancellation) {
-        editor.view.dispatch(cancellation);
-        if (!editor.state.doc.eq(cancellation.doc)) {
-          setDirty(true);
-          return;
-        }
-      }
-    }
+    dismissedFrom.current = pendingMention.current?.from ?? null;
     updateMention(null);
     setEmpty(editor.isEmpty);
-    if (live.current.visible !== false && !live.current.disabled) editor.commands.focus();
+    if (reason === "escape" && live.current.visible !== false && !live.current.disabled) {
+      editor.commands.focus();
+    }
   };
 
   return (
     <ReferenceContext value={{ references, disabled, visible, slotParseEpoch }}>
       <div className="nf-prompt-editor nodrag nopan nowheel" data-node-id={nodeId}>
         <EditorContent editor={editor} className="nf-prompt-scroll" />
-        {empty && placeholder && (
+        {visualEmpty && placeholder && (
           <div className="nf-prompt-placeholder" aria-hidden="true">
             {placeholder}
           </div>
@@ -617,6 +642,8 @@ export function NodeFlowPromptEditor(props: NodeFlowPromptEditorProps) {
         <NodeFlowMentionPicker
           open={visible && mention !== null}
           anchorRect={mention?.rect ?? null}
+          externalQuery={mention?.query ?? ""}
+          actionsRef={pickerActions}
           references={references}
           disabled={disabled || !visible}
           onClose={closeMention}

@@ -126,9 +126,45 @@ export function resolveNodeFlowVideoSettings(
  * `start-end` accepts either a prefilled first frame (compiled to the first-frame provider
  * contract) or the full first + end frame pair. `first-frame` still requires exactly one input.
  */
+export function syncNodeFlowVideoDraftForImages(
+  node: NodeFlowNode,
+  imageCount: number,
+): NodeFlowNode {
+  if (node.type !== "video") return node;
+  const current = getNodeFlowVideoDraftSettings(node, imageCount);
+  const modes = getNodeFlowVideoModes(current.model);
+  let targetMode = current.mode;
+  if (imageCount === 0) {
+    targetMode = "text";
+  } else if (current.mode === "text") {
+    if (imageCount === 1 && modes.includes("first-frame")) targetMode = "first-frame";
+    else if (imageCount === 2 && modes.includes("start-end")) targetMode = "start-end";
+    else if (modes.includes("reference")) targetMode = "reference";
+    else if (modes.includes("first-frame")) targetMode = "first-frame";
+  } else if (current.mode === "first-frame" && imageCount === 2 && modes.includes("start-end")) {
+    targetMode = "start-end";
+  } else if (
+    (current.mode === "first-frame" || current.mode === "start-end") &&
+    imageCount > 2 &&
+    modes.includes("reference")
+  ) {
+    targetMode = "reference";
+  }
+  if (targetMode === current.mode) return node;
+  const clamped = clampNodeFlowVideoSettings(current.model, { ...current, mode: targetMode });
+  return {
+    ...node,
+    draft: {
+      ...node.draft,
+      video: clamped,
+    },
+  };
+}
+
 export function validateNodeFlowVideoInputCount(
   settings: NodeFlowVideoDraft,
   inputCount: number,
+  options: { videoCount?: number; audioCount?: number } = {},
 ): void {
   const model = getVideoModelConfig(settings.model);
   if (settings.mode === "text" && inputCount > 0) throw new Error("videoTextHasInputs");
@@ -141,35 +177,78 @@ export function validateNodeFlowVideoInputCount(
     (inputCount < 1 || inputCount > (model.maxReferenceImages ?? 1))
   )
     throw new Error("videoReferenceLimit");
+  const videoCount = options.videoCount ?? 0;
+  const audioCount = options.audioCount ?? 0;
+  if (videoCount > (model.maxReferenceVideos ?? 0)) throw new Error("videoUnsupportedMediaRef");
+  if (audioCount > (model.maxReferenceAudios ?? 0)) throw new Error("videoUnsupportedMediaRef");
 }
 
 export function resolveNodeFlowVideoGeneration(
   node: Pick<NodeFlowNode, "draft">,
   orderedInputs: readonly NodeFlowRunRecord["inputs"][number][],
+  options: { assetReferenceUrls?: readonly string[] } = {},
 ): { input: Omit<GenerateVideo, "projectId" | "prompt" | "moodboardId"> } {
-  const settings = resolveNodeFlowVideoSettings(node, orderedInputs.length);
-  if (node.draft.promptParts?.some((part) => part.type === "asset"))
-    throw new Error("unsupportedInputType");
-  const urls = orderedInputs.map((input) => input.media.url);
-  if (urls.some((url) => !mediaReferenceSchema.safeParse(url).success))
+  const imageInputs = orderedInputs.filter(
+    (input) => !input.mediaType || input.mediaType === "image",
+  );
+  const videoInputs = orderedInputs.filter((input) => input.mediaType === "video");
+  const audioInputs = orderedInputs.filter((input) => input.mediaType === "audio");
+  const rawImageUrls = [...imageInputs.map((input) => input.media.url)];
+  const seenImages = new Set(rawImageUrls);
+  for (const url of options.assetReferenceUrls ?? []) {
+    if (!seenImages.has(url)) {
+      seenImages.add(url);
+      rawImageUrls.push(url);
+    }
+  }
+  const settings = resolveNodeFlowVideoSettings(node, rawImageUrls.length);
+  const allMediaUrls = orderedInputs.map((input) => input.media.url);
+  if (
+    allMediaUrls.some((url) => !mediaReferenceSchema.safeParse(url).success) ||
+    rawImageUrls.some((url) => !mediaReferenceSchema.safeParse(url).success)
+  ) {
     throw new Error("missingReference");
-  validateNodeFlowVideoInputCount(settings, urls.length);
+  }
+  validateNodeFlowVideoInputCount(settings, rawImageUrls.length, {
+    videoCount: videoInputs.length,
+    audioCount: audioInputs.length,
+  });
   const model = getVideoModelConfig(settings.model);
   const { mode, audio, ...parameters } = settings;
   const input: Omit<GenerateVideo, "projectId" | "prompt" | "moodboardId"> = {
     ...parameters,
     ...(model.supportsAudio && { audio: audio ?? true }),
   };
-  if (mode === "first-frame") Object.assign(input, { videoInputMode: mode, startImage: urls[0] });
+  if (mode === "first-frame")
+    Object.assign(input, { videoInputMode: mode, startImage: rawImageUrls[0] });
   if (mode === "start-end")
     Object.assign(
       input,
-      urls.length === 2
-        ? { videoInputMode: mode, startImage: urls[0], endImage: urls[1] }
+      rawImageUrls.length === 2
+        ? { videoInputMode: mode, startImage: rawImageUrls[0], endImage: rawImageUrls[1] }
         : // The API/runtime still requires both frames for start-end. A lone prefilled first
           // frame must therefore compile to the existing first-frame provider contract.
-          { videoInputMode: "first-frame" as const, startImage: urls[0] },
+          { videoInputMode: "first-frame" as const, startImage: rawImageUrls[0] },
     );
-  if (mode === "reference") Object.assign(input, { videoInputMode: mode, referenceImages: urls });
+  if (mode === "reference")
+    Object.assign(input, { videoInputMode: mode, referenceImages: rawImageUrls });
+  if (videoInputs.length > 0) {
+    const referenceVideoSeconds = videoInputs
+      .map((item) => item.media.duration)
+      .filter((duration): duration is number => typeof duration === "number" && duration > 0);
+    Object.assign(input, {
+      referenceVideos: videoInputs.map((item) => item.media.url),
+      ...(referenceVideoSeconds.length === videoInputs.length && { referenceVideoSeconds }),
+    });
+  }
+  if (audioInputs.length > 0) {
+    const referenceAudioSeconds = audioInputs
+      .map((item) => item.media.duration)
+      .filter((duration): duration is number => typeof duration === "number" && duration > 0);
+    Object.assign(input, {
+      referenceAudios: audioInputs.map((item) => item.media.url),
+      ...(referenceAudioSeconds.length === audioInputs.length && { referenceAudioSeconds }),
+    });
+  }
   return { input };
 }

@@ -1,19 +1,22 @@
 import type { Editor } from "@tiptap/core";
 import { PluginKey } from "@tiptap/pm/state";
 import Suggestion, { findSuggestionMatch } from "@tiptap/suggestion";
-import {
-  createPromptMentionCancellation,
-  type PromptMentionRange,
-} from "./node-flow-prompt-document";
+import type { PromptMentionRange } from "./node-flow-prompt-document";
 
 export const promptSuggestionKey = new PluginKey("nodeFlowPromptSuggestion");
+
+export interface PromptSuggestionMatch extends PromptMentionRange {
+  query: string;
+}
 
 /** Match source NL: a newly active suggestion requires @ immediately before the caret. */
 export function createPromptSuggestionPlugin(
   editor: Editor,
   options: {
     ready: () => boolean;
-    onChange: (range: PromptMentionRange | null) => void;
+    onChange: (match: PromptSuggestionMatch | null) => void;
+    onKeyDown?: (props: { event: KeyboardEvent; range: PromptMentionRange }) => boolean;
+    onDismiss?: (range: PromptMentionRange) => void;
   },
 ) {
   return Suggestion({
@@ -40,13 +43,14 @@ export function createPromptSuggestionPlugin(
     },
     allow: ({ isActive }) => !!isActive || (options.ready() && editor.isFocused),
     render: () => ({
-      onStart: ({ range }) => options.onChange(range),
-      onUpdate: ({ range }) => options.onChange(range),
+      onStart: ({ range, query }) => options.onChange({ ...range, query }),
+      onUpdate: ({ range, query }) => options.onChange({ ...range, query }),
       onExit: () => options.onChange(null),
       onKeyDown: ({ event, range }) => {
-        if (event.isComposing || event.keyCode === 229 || event.key !== "Escape") return false;
-        const cancellation = createPromptMentionCancellation(editor.state, range);
-        if (cancellation) editor.view.dispatch(cancellation);
+        if (event.isComposing || event.keyCode === 229) return false;
+        if (options.onKeyDown?.({ event, range })) return true;
+        if (event.key !== "Escape") return false;
+        options.onDismiss?.(range);
         return true;
       },
     }),

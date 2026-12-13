@@ -10,7 +10,7 @@ import {
   useConnection,
   useStore,
 } from "@xyflow/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { downloadFileWithFallback } from "@/lib/download-utils";
@@ -330,28 +330,19 @@ function ComposerToolbar({
   visible: boolean;
   zoom: number;
 }) {
-  const [opened, setOpened] = useState(false);
-  useEffect(() => {
-    if (visible) setOpened(true);
-  }, [visible]);
-  if (!opened && !visible) return null;
-  // NodeToolbar's isVisible=false unmounts its portal. Keep visited editors owned by
-  // this node, while display/inert prevent their hidden controls from taking focus.
+  if (!visible) return null;
   return (
     <NodeToolbar
       nodeId={node.id}
       isVisible
       position={Position.Bottom}
-      offset={8 * zoom + 8}
+      offset={Math.round(8 * zoom + 8)}
       className="nodrag nopan nowheel"
-      style={{ display: visible ? undefined : "none" }}
-      inert={!visible}
-      aria-hidden={!visible}
     >
       {node.type === "text" ? (
-        <NodeFlowTextAiPanel node={node} visible={visible} />
+        <NodeFlowTextAiPanel node={node} visible />
       ) : (
-        <NodeFlowComposer node={node} visible={visible} />
+        <NodeFlowComposer node={node} visible />
       )}
     </NodeToolbar>
   );
@@ -584,6 +575,7 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
         isVisible={onlySelected && !locked && !picking && !resultsOpen}
         minWidth={120}
         minHeight={120}
+        keepAspectRatio={node.type === "image" && Boolean(node.media)}
         onResizeEnd={(_event, params) =>
           ui.onResizeNode(
             id,
@@ -597,7 +589,7 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
           nodeId={id}
           isVisible
           position={Position.Top}
-          offset={24 * zoom}
+          offset={Math.round(titleHeight * zoom + 12)}
           className="nodrag nopan nowheel"
         >
           <Button
@@ -617,7 +609,7 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
           nodeId={id}
           isVisible
           position={Position.Top}
-          offset={48}
+          offset={Math.round(titleHeight * zoom + 12)}
           className="nodrag nopan nowheel"
         >
           <MediaTools node={node} onPreview={onPreview} />
@@ -626,13 +618,7 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
       {/* D06 owns the audio node's only editable TTS surface: no second, disabled composer. */}
       <ComposerToolbar
         node={node}
-        visible={
-          onlySelected &&
-          node.type !== "playlist" &&
-          node.type !== "audio" &&
-          !resultsOpen &&
-          (!node.media || Boolean(run) || Boolean(node.origin) || resultCount > 1)
-        }
+        visible={onlySelected && (isMedia || node.type === "text") && !resultsOpen}
         zoom={zoom}
       />
       <NodeFlowMediaPreview

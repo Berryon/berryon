@@ -655,7 +655,52 @@ describe("flow project persistence", () => {
     });
     expect((await patchProject(project.id, { canvasData: document })).status).toBe(400);
     document.runs[0].request.input.projectId = project.id;
-    expect((await patchProject(project.id, { canvasData: document })).status).toBe(200);
+    document.nodes[0].userResized = true;
+    document.runs[0].promptParts = [{ type: "image-slot", number: 50 }];
+    document.runs[0].textInputs = [{ nodeId: "caption", text: "A caption" }];
+    document.runs[0].inputs = Array.from({ length: 70 }, (_, index) => ({
+      nodeId: `ref-${index}`,
+      mediaType: "image" as const,
+      media: { id: `image-${index}`, url: `https://img.berryon.ai/assets/image-${index}.png` },
+    }));
+    const saved = await patchProject(project.id, { canvasData: document });
+    expect(saved.status).toBe(200);
+    expect(await saved.json()).toMatchObject({
+      data: {
+        canvasData: {
+          nodes: expect.arrayContaining([expect.objectContaining({ userResized: true })]),
+          runs: [
+            {
+              textInputs: document.runs[0].textInputs,
+              promptParts: document.runs[0].promptParts,
+              inputs: expect.arrayContaining([
+                expect.objectContaining({ mediaType: "image", nodeId: "ref-69" }),
+              ]),
+            },
+          ],
+        },
+      },
+    });
+  });
+
+  it("keeps a renamed title during autosave and reports the stored flow revision", async () => {
+    const project = await createFlowProject();
+    expect((await patchProject(project.id, { name: "Renamed" })).status).toBe(200);
+    const canvasData = { ...createNodeFlowDocument(), revision: 1 };
+    const saved = await patchProject(project.id, { canvasData });
+    expect(await saved.json()).toMatchObject({ data: { name: "Renamed" } });
+    await db.update(projects).set({ canvasRevision: 12 }).where(eq(projects.id, project.id));
+    const stale = await patchProject(project.id, { canvasData, baseRevision: 12 });
+    expect(stale.status).toBe(409);
+    expect(await stale.json()).toMatchObject({
+      error: {
+        code: "FLOW_REVISION_CONFLICT",
+        details: {
+          reason: "revision_mismatch",
+          currentRevision: 1,
+        },
+      },
+    });
   });
 
   it("atomically accepts one concurrent revision and rejects stale, skipped, and zero revisions", async () => {

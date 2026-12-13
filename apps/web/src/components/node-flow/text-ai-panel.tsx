@@ -126,15 +126,19 @@ export function NodeFlowTextAiPanel({
     [ui.document, node.id],
   );
 
+  const currentText = node.text ?? "";
+  const liveTextRef = useRef(currentText);
+  liveTextRef.current = currentText;
+
   if (node.type !== "text") return null;
 
   const locked = ui.disabled || isNodeFlowNodeLocked(ui.document, node.id);
-  const currentText = node.text ?? "";
   const projectId = ui.projectId ?? "";
 
   const runGenerate = async (targetMode: FlowTextAiMode, targetInstruction: string) => {
     const trimmed = targetInstruction.trim();
     if (!trimmed || loading || locked || !projectId) return;
+    const startingText = currentText;
     setLoading(true);
     setError(null);
     try {
@@ -142,11 +146,13 @@ export function NodeFlowTextAiPanel({
         projectId,
         instruction: trimmed,
         mode: targetMode,
-        ...(currentText.trim() ? { currentText } : {}),
+        ...(startingText.trim() ? { currentText: startingText } : {}),
         upstreamTexts,
         ...(targetMode === "storyboard" ? { shotCount } : {}),
       });
-      ui.onUpdateNode(node.id, { text: result.text });
+      if (liveTextRef.current === startingText) {
+        ui.onUpdateNode(node.id, { text: result.text });
+      }
       setShots(
         (result.shots ?? []).map((shot, idx) => ({
           ...shot,

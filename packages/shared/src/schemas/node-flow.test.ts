@@ -155,7 +155,7 @@ describe("legacy bounded node flow document", () => {
     document.runs = [
       {
         ...runRecord(),
-        assetReferences: Array.from({ length: 15 }, () => assetReference),
+        assetReferences: Array.from({ length: 51 }, () => assetReference),
       },
     ];
     expect(documentV2Schema.safeParse(document).success).toBe(false);

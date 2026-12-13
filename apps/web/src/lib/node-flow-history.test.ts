@@ -47,7 +47,7 @@ test("undo restores deleted content and its connections without changing saved r
   assert.equal(history.redo(restored).nodes.length, 1);
 });
 
-test("a new paid attempt invalidates undo rather than discarding its recovery identity", () => {
+test("active run preserves recovery identity and running node while idle undo remains intact", () => {
   const document = graph();
   const history = createNodeFlowHistory();
   const edited = {
@@ -57,9 +57,14 @@ test("a new paid attempt invalidates undo rather than discarding its recovery id
   history.record(document, edited);
   const run = createNodeFlowRun(edited, "output", "00000000-0000-4000-8000-000000000001");
   const started = beginNodeFlowRun(edited, run);
-  assert.equal(history.undo(started), started);
-  assert.equal(history.canUndo(), false);
-  assert.equal(started.runs[0].id, run.id);
+  history.sync(started);
+  assert.equal(history.canUndo(), true);
+  const undone = history.undo(started);
+  assert.equal(undone.runs[0].id, run.id);
+  // Active running node stays frozen at x: 450 while idle source returns to x: 0.
+  assert.deepEqual(undone.nodes.find((n) => n.id === "source")?.position, { x: 0, y: 0 });
+  assert.deepEqual(undone.nodes.find((n) => n.id === "output")?.position, { x: 450, y: 0 });
+  assert.equal(history.redo(undone).nodes.find((n) => n.id === "source")?.position.x, 50);
 });
 
 test("copying a generated branch keeps media provenance and remaps connections without copying execution ownership", () => {
@@ -526,4 +531,49 @@ test("deleting a timeline shot prunes the timeline so the document stays valid",
   const emptied = removeNodeFlowSelection(remaining, ["shot-b"], []);
   assert.equal(nodeFlowDocumentSchema.safeParse(emptied).success, true);
   assert.equal("timeline" in emptied, false);
+});
+
+test("timeline undo/redo restores shots and preserves newer generated media across runs", () => {
+  const doc = graph();
+  doc.nodes.push(
+    createNodeFlowNode("video", { x: 0, y: 300 }, { id: "shot-1" }),
+    createNodeFlowNode("video", { x: 300, y: 300 }, { id: "shot-2" }),
+  );
+  const withTimeline: typeof doc = {
+    ...doc,
+    timeline: { shots: [{ nodeId: "shot-1" }], transition: "cut" },
+  };
+  const updatedTimeline: typeof doc = {
+    ...withTimeline,
+    timeline: { shots: [{ nodeId: "shot-1" }, { nodeId: "shot-2" }], transition: "fade" },
+  };
+  const history = createNodeFlowHistory();
+  history.record(withTimeline, updatedTimeline);
+
+  // Even after a later run generates media on `output`, undoing timeline restores timeline & preserves output media.
+  const run = createNodeFlowRun(updatedTimeline, "output", "00000000-0000-4000-8000-000000000001");
+  const completed = applyNodeFlowTask(beginNodeFlowRun(updatedTimeline, run), run.id, {
+    id: crypto.randomUUID(),
+    projectId: run.request.input.projectId,
+    status: "succeeded",
+    errorMessage: null,
+    results: [
+      {
+        mediaId: crypto.randomUUID(),
+        mediaType: "image",
+        url: "https://img.berryon.ai/fresh.png",
+        width: 1024,
+        height: 1024,
+      },
+    ],
+  });
+  history.sync(completed);
+  const undone = history.undo(completed);
+  assert.deepEqual(undone.timeline, withTimeline.timeline);
+  assert.equal(
+    undone.nodes.find((n) => n.id === "output")?.media?.url,
+    "https://img.berryon.ai/fresh.png",
+  );
+  const redone = history.redo(undone);
+  assert.deepEqual(redone.timeline, updatedTimeline.timeline);
 });

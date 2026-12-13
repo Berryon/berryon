@@ -3,7 +3,12 @@
  * These interfaces allow for easy mocking in tests
  */
 
-import type { DecomposeModel, DecomposeProcessingMode } from "@repo/shared";
+import type {
+  DecomposeModel,
+  DecomposeProcessingMode,
+  DecomposeTextMode,
+  LayerMetadata,
+} from "@repo/shared";
 import type {
   EditVideoParams,
   ExpandImageParams,
@@ -47,6 +52,7 @@ export interface IAIService {
     numLayers?: number;
     mode?: DecomposeProcessingMode;
     model?: DecomposeModel;
+    textMode?: DecomposeTextMode;
     prompt?: string;
     strategy?: "nano-banana-3" | "seedream-layerize" | "qwen-layered";
     onProviderRequestId?: (requestId: string) => void;
@@ -63,10 +69,14 @@ export interface IAIService {
       };
       name?: string;
       description?: string;
+      metadata?: Pick<
+        LayerMetadata,
+        "editable" | "hidden" | "zOrder" | "pairId" | "canvasSize" | "layoutBounds"
+      >;
     }>;
     totalDurationMs: number;
     providerRequestId?: string;
-    strategy?: "nano-banana-3" | "seedream-layerize" | "qwen-layered";
+    strategy?: "nano-banana-3" | "seedream-layerize" | "qwen-layered" | "bria-ad-delayer";
     timings?: {
       decompositionMs: number;
       postprocessMs: number;

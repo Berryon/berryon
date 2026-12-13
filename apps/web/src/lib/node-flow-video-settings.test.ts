@@ -292,16 +292,45 @@ test("unsupported discrete durations, ratios, resolutions, and modes fail before
   assert.throws(() => resolveNodeFlowVideoGeneration(node(), invalidMedia), /missingReference/);
 });
 
-test("HTTPS media and unbound asset validation survive the shared compiler", () => {
+test("HTTPS media and multimodal/asset inputs validate through the shared compiler", () => {
   const grok = clampNodeFlowVideoSettings("grok-imagine-video-1.5", {});
   const insecure = inputs(1);
   insecure[0].media.url = "http://example.com/image.png";
   assert.throws(() => resolveNodeFlowVideoGeneration(node(grok), insecure), /missingReference/);
-  const asset = node();
-  asset.draft.promptParts = [
-    { type: "asset", assetId: projectId, title: "Asset", media: { url: inputs(1)[0].media.url } },
-  ];
-  assert.throws(() => resolveNodeFlowVideoGeneration(asset, inputs(1)), /unsupportedInputType/);
+
+  const assetUrl = inputs(1)[0].media.url;
+  const withAsset = resolveNodeFlowVideoGeneration(node(), [], { assetReferenceUrls: [assetUrl] });
+  assert.equal(withAsset.input.startImage, assetUrl);
+
+  const happywan = clampNodeFlowVideoSettings("happywan", { mode: "reference" });
+  const multi = resolveNodeFlowVideoGeneration(node(happywan), [
+    ...inputs(1),
+    {
+      nodeId: "vid-ref",
+      mediaType: "video",
+      media: { id: "vid-1", url: "https://img.berryon.ai/clip.mp4", duration: 6 },
+    },
+    {
+      nodeId: "aud-ref",
+      mediaType: "audio",
+      media: { id: "aud-1", url: "https://img.berryon.ai/bgm.mp3", duration: 4 },
+    },
+  ]);
+  assert.deepEqual(multi.input.referenceVideos, ["https://img.berryon.ai/clip.mp4"]);
+  assert.deepEqual(multi.input.referenceAudios, ["https://img.berryon.ai/bgm.mp3"]);
+
+  assert.throws(
+    () =>
+      resolveNodeFlowVideoGeneration(node(), [
+        ...inputs(1),
+        {
+          nodeId: "vid-ref",
+          mediaType: "video",
+          media: { id: "vid-1", url: "https://img.berryon.ai/clip.mp4" },
+        },
+      ]),
+    /videoUnsupportedMediaRef/,
+  );
 });
 
 test("model switches retain legal values and remove incompatible resolution without touching input state", () => {

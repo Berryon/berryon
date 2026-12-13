@@ -1,10 +1,9 @@
-/* OR13 pin overview bar: bottom-right of the canvas, clear of the minimap (bottom-left). */
+/* OR13 pin overview bar: docked above bottom-right actions so it never collides with batch queue trigger or Agent button. */
 .node-flow-canvas .nf-pins {
   position: absolute;
   z-index: 30;
-  /* Keep the overview bar clear of the bottom-right agent shortcut. */
-  right: 96px;
-  bottom: 15px;
+  right: 84px;
+  bottom: 56px;
   display: flex;
   align-items: center;
   gap: 4px;

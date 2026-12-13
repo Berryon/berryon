@@ -134,10 +134,19 @@
 .node-flow-canvas .nf-menu-rail-panel {
   position: relative;
   z-index: 0;
-  overflow: hidden;
+  overflow: visible;
   border: 1px solid oklch(0.37 0.013 285.805);
   border-radius: 12px;
   background: oklch(0.21 0.006 285.885);
+}
+/* Invisible hover bridge across the 14px gap between the left rail '+' button and panel. */
+.node-flow-canvas .nf-menu-rail-panel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -18px;
+  width: 18px;
 }
 .node-flow-canvas .nf-menu-rail-content {
   overflow: hidden;

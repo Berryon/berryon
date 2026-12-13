@@ -156,11 +156,11 @@
 }
 .node-flow-canvas .nf-port-hit {
   position: absolute;
-  top: -37px;
+  top: -11px;
   display: grid;
   place-items: center;
-  width: 80px;
-  height: 80px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -169,10 +169,10 @@
   cursor: crosshair;
 }
 .node-flow-canvas .nf-port-left .nf-port-hit {
-  left: -74px;
+  left: -14px;
 }
 .node-flow-canvas .nf-port-right .nf-port-hit {
-  left: 0;
+  left: -8px;
 }
 .node-flow-canvas .nf-port-plus-motion {
   width: 24px;
@@ -249,7 +249,9 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  width: 400px;
+  width: max-content;
+  min-width: 200px;
+  max-width: calc(100vw - 32px);
   height: 48px;
   padding: 4px;
   border: 1px solid rgb(255 255 255 / 10%);
@@ -259,7 +261,8 @@
   overscroll-behavior: contain;
 }
 .node-flow-canvas .nf-media-tools-compact {
-  width: 134px;
+  width: max-content;
+  min-width: 134px;
 }
 .node-flow-canvas .nf-media-tool-group:empty {
   display: none;
@@ -291,7 +294,8 @@
   color: inherit;
 }
 .node-flow-canvas .nf-media-tool:disabled {
-  opacity: 0.6;
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 .node-flow-canvas .nf-media-tool svg {
   width: 20px;

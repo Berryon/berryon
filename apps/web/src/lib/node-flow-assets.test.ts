@@ -176,8 +176,12 @@ test("copy remaps linked references while preserving independent asset identity 
   assert.deepEqual(copiedParts.at(-1), { type: "reference", nodeId: sourceCopy });
 });
 
-test("video runs reject unimplemented asset slots rather than dropping an input", () => {
+test("video runs resolve @Asset slots into reference frames and preserve provenance", () => {
   const document = assetDocument();
   document.nodes[0].type = "video";
-  assert.throws(() => createNodeFlowRun(document, "target", projectId), /unsupportedInputType/);
+  const run = createNodeFlowRun(document, "target", projectId);
+  assert.equal(run.request.kind, "video");
+  if (run.request.kind !== "video") throw new Error("Expected video request");
+  assert.equal(run.request.input.startImage, imageUrl);
+  assert.equal(run.assetReferences?.length, 1);
 });

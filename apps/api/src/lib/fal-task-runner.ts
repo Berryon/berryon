@@ -9,7 +9,7 @@ import sharp from "sharp";
 import { generateVideoKey } from "../routes/ai-images/helpers";
 import type { IAIService, IR2Service } from "../services/types";
 import type { TaskExecutionResult } from "../worker/execute-task";
-import { getByokOverridesForUser } from "./byok-store";
+import { getByokOverridesForUser, type UserByokCredentials } from "./byok-store";
 import { DecomposeNoSubjectError } from "./decompose";
 import { prepareGeneratedImages, uploadGeneratedImages } from "./generated-image-upload";
 import {
@@ -35,7 +35,6 @@ import {
   prepareLegacyReferenceImageUrls,
   replaceReferenceUrlsInArray,
 } from "./reference-image-preparation";
-import { isSelfHostMode } from "./self-host-mode";
 
 class ConcurrencyGate {
   private activeCount = 0;
@@ -161,9 +160,17 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
   };
 
   return async function runTask(task: ClaimedTaskExecutionPayload): Promise<TaskExecutionResult> {
-    const userByok = isSelfHostMode()
-      ? await getByokOverridesForUser(task.userId).catch(() => undefined)
-      : undefined;
+    let userByok: UserByokCredentials | undefined;
+    try {
+      userByok = await getByokOverridesForUser(task.userId);
+    } catch {
+      const failure = {
+        errorCode: "BYOK_CREDENTIALS_UNAVAILABLE",
+        errorMessage: "Could not load personal API keys. Check Settings and retry.",
+      };
+      await finalizeGenerationTaskFailure(task, { ...failure, durationMs: 0 });
+      return { status: "failed", ...failure };
+    }
 
     return runWithUserMediaByok(userByok, async () => {
       const startedAt = Date.now();
@@ -307,6 +314,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
               const pipeline = await options.aiService.decomposeImage({
                 imageUrl: tagged.payload.imageUrl,
                 model: decomposeModel,
+                textMode: tagged.payload.textMode,
                 prompt: tagged.payload.prompt,
                 mode: tagged.payload.mode,
                 onProviderRequestId: providerRequest.record,
@@ -341,9 +349,14 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
                       layerIndex: layer.index,
                       bbox: layer.bbox,
                       decompositionStrategy: pipeline.strategy ?? "seedream-layerize",
-                      processingMode:
-                        tagged.payload.mode ??
-                        (pipeline.strategy === "nano-banana-3" ? "quality" : "fast"),
+                      ...layer.metadata,
+                      ...(decomposeModel === "bria-ad-delayer"
+                        ? { textMode: tagged.payload.textMode ?? "svg" }
+                        : {
+                            processingMode:
+                              tagged.payload.mode ??
+                              (pipeline.strategy === "nano-banana-3" ? "quality" : "fast"),
+                          }),
                       ...(layer.quality ? { quality: layer.quality } : {}),
                       ...(layer.name ? { name: layer.name } : {}),
                       ...(layer.description ? { description: layer.description } : {}),

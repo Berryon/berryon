@@ -25,9 +25,6 @@ const expandRoute = new Hono().post("/", zValidator("json", expandImageSchema), 
   }
 
   const aiService = c.var.aiService;
-  if (!aiService.isConfigured()) {
-    return errors.serviceUnavailable(c, "AI image expand is not configured");
-  }
 
   const data = c.req.valid("json");
   const rateLimitError = checkAIRateLimit(c, session.user.id);

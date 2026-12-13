@@ -2,7 +2,7 @@
 .node-flow-canvas .nf-audio-trigger {
   position: absolute;
   z-index: 31;
-  left: 16px;
+  left: 82px;
   bottom: 103px;
   display: flex;
   align-items: center;
@@ -34,11 +34,11 @@
 .node-flow-canvas .nf-audio {
   position: absolute;
   z-index: 47;
-  left: 16px;
+  left: 82px;
   bottom: 143px;
   display: flex;
   flex-direction: column;
-  width: min(460px, calc(100vw - 32px));
+  width: min(460px, calc(100vw - 98px));
   max-height: min(64vh, 620px);
   overflow: hidden;
   border: 1px solid hsl(var(--border));

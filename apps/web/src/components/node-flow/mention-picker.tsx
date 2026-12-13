@@ -1,13 +1,19 @@
 import { PlusIcon } from "@phosphor-icons/react";
-import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  Fragment,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { type MentionSubjectPart, normalizeMentionSubjectCreateName } from "@/lib/mention-subject";
-import {
-  getNodeFlowMentionShortcutIndex,
-  NODE_FLOW_MENTION_SHORTCUT_LIMIT,
-} from "@/lib/node-flow-mention-shortcut";
+import { NODE_FLOW_MENTION_SHORTCUT_LIMIT } from "@/lib/node-flow-mention-shortcut";
 import type { NodeFlowReference } from "@/lib/node-flow-references";
 import { FlowIcon } from "./flow-icons";
 import { isComposingKey } from "./ime-keyboard";
@@ -43,6 +49,8 @@ export type NodeFlowMentionSelection = MentionLibrarySelection | NodeFlowMention
 interface MentionPickerProps {
   open: boolean;
   anchorRect: DOMRect | null;
+  externalQuery?: string;
+  actionsRef?: RefObject<{ onKeyDown: (event: KeyboardEvent) => boolean } | null>;
   references: readonly NodeFlowReference[];
   disabled?: boolean;
   onSelect: (selection: NodeFlowMentionSelection) => void;
@@ -82,6 +90,8 @@ function rowKey(row: MentionRow) {
 export function NodeFlowMentionPicker({
   open,
   anchorRect,
+  externalQuery,
+  actionsRef,
   references,
   disabled = false,
   onSelect,
@@ -98,6 +108,7 @@ export function NodeFlowMentionPicker({
   const keyboardSelection = useRef(false);
   const pendingFolder = useRef<string | null | undefined>(undefined);
   const [query, setQuery] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
   const [folder, setFolder] = useState<MentionFolder | null>(null);
   const [expandedLinked, setExpandedLinked] = useState(false);
   const [expandedLibrary, setExpandedLibrary] = useState(false);
@@ -181,7 +192,10 @@ export function NodeFlowMentionPicker({
   }, [open, disabled]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setSearchFocused(false);
+      return;
+    }
     setQuery("");
     setFolder(null);
     setExpandedLinked(false);
@@ -189,6 +203,17 @@ export function NodeFlowMentionPicker({
     setActive(0);
     pendingFolder.current = undefined;
   }, [open]);
+
+  useEffect(() => {
+    if (!open || searchFocused || externalQuery === undefined) return;
+    setQuery(externalQuery);
+    setFolder(null);
+    pendingFolder.current = undefined;
+    setExpandedLinked(false);
+    setExpandedLibrary(false);
+    setActive(0);
+    scroll.current?.scrollTo({ top: 0 });
+  }, [externalQuery, open, searchFocused]);
 
   const updateFades = useCallback(() => {
     const element = scroll.current;
@@ -266,6 +291,27 @@ export function NodeFlowMentionPicker({
     }
   };
 
+  const handleNavigationKey = (event: { key: string; preventDefault: () => void }) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (rows.length === 0) return false;
+      event.preventDefault();
+      keyboardSelection.current = true;
+      const direction = event.key === "ArrowDown" ? 1 : -1;
+      setActive((activeIndex + direction + rows.length) % rows.length);
+      return true;
+    }
+    if (event.key === "Enter" || event.key === "Tab") {
+      if (rows.length === 0 || !rows[activeIndex]) return false;
+      event.preventDefault();
+      selectRow(rows[activeIndex]);
+      return true;
+    }
+    return false;
+  };
+  if (actionsRef) {
+    actionsRef.current = open && !disabled ? { onKeyDown: handleNavigationKey } : null;
+  }
+
   let index = 0;
   return (
     <Popover open={open && !disabled} onOpenChange={(next) => !next && onClose("outside")}>
@@ -278,9 +324,13 @@ export function NodeFlowMentionPicker({
         sideOffset={10}
         collisionPadding={8}
         onKeyDown={(event) => event.stopPropagation()}
+        onInteractOutside={(event) => {
+          if (event.target instanceof Element && event.target.closest(".nf-prompt-editor")) {
+            event.preventDefault();
+          }
+        }}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
-          input.current?.focus();
         }}
         onCloseAutoFocus={(event) => event.preventDefault()}
         onEscapeKeyDown={(event) => {
@@ -307,18 +357,22 @@ export function NodeFlowMentionPicker({
             autoComplete="off"
             spellCheck={false}
             disabled={disabled}
+            onFocus={() => setSearchFocused(true)}
             onBlur={(event) => {
+              setSearchFocused(false);
               if (blurFrame.current !== null) cancelAnimationFrame(blurFrame.current);
               blurFrame.current = null;
               if (!live.current.open || live.current.disabled) return;
-              const panel = event.currentTarget.closest(".nf-mention-picker");
-              const internal =
-                event.relatedTarget instanceof Node && panel?.contains(event.relatedTarget);
+              const related = event.relatedTarget;
+              const inPicker =
+                related instanceof Element && Boolean(related.closest(".nf-mention-picker"));
+              const inEditor =
+                related instanceof Element && Boolean(related.closest(".nf-prompt-editor"));
               blurFrame.current = requestAnimationFrame(() => {
                 blurFrame.current = null;
                 if (!live.current.open || live.current.disabled) return;
-                if (internal) input.current?.focus();
-                else live.current.onClose("outside");
+                if (inPicker) input.current?.focus();
+                else if (!inEditor) live.current.onClose("outside");
               });
             }}
             onChange={(event) => {
@@ -332,26 +386,7 @@ export function NodeFlowMentionPicker({
             }}
             onKeyDown={(event) => {
               if (event.defaultPrevented || isComposingKey(event.nativeEvent)) return;
-              const hasModifier = event.shiftKey || event.ctrlKey || event.metaKey || event.altKey;
-              const shortcutIndex = hasModifier
-                ? null
-                : getNodeFlowMentionShortcutIndex(event.key, rows.length);
-              if (shortcutIndex !== null) {
-                event.preventDefault();
-                keyboardSelection.current = true;
-                setActive(shortcutIndex);
-                selectRow(rows[shortcutIndex]);
-                return;
-              }
-              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                event.preventDefault();
-                keyboardSelection.current = true;
-                const direction = event.key === "ArrowDown" ? 1 : -1;
-                if (rows.length) setActive((activeIndex + direction + rows.length) % rows.length);
-              } else if (event.key === "Enter") {
-                event.preventDefault();
-                selectRow(rows[activeIndex]);
-              }
+              handleNavigationKey(event);
             }}
           />
         </div>

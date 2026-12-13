@@ -6,15 +6,15 @@ import {
   type NodeFlowVideoDraft,
   quoteVideoMicroUsd,
 } from "@repo/shared";
-import { useId } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { useCostLabel } from "@/lib/billing-display";
 import {
   FLOW_IMAGE_MODEL,
   getNodeFlowInputs,
   getNodeFlowRun,
+  isNodeFlowConnectionTypeAllowed,
   isNodeFlowNodeLocked,
   isNodeFlowRunActive,
 } from "@/lib/node-flow";
@@ -24,9 +24,11 @@ import {
   uniqueNodeFlowImageReferenceUrls,
 } from "@/lib/node-flow-image-settings";
 import {
+  getNodeFlowAssetReferences,
   getNodeFlowReferences,
   type NodeFlowReference,
   projectNodeFlowImagePrompt,
+  projectNodeFlowPrompt,
 } from "@/lib/node-flow-references";
 import {
   getNodeFlowRunLifecycle,
@@ -42,9 +44,9 @@ import { useNodeFlowUI } from "./context";
 import { FlowIcon } from "./flow-icons";
 import { NodeFlowImageModelSelector } from "./image-model-selector";
 import {
+  NodeFlowImageParameters,
   NodeFlowImageQuantity,
   NodeFlowNegativePrompt,
-  NodeFlowSeedreamParameters,
 } from "./image-parameters";
 import { getNodeFlowVideoPresentation } from "./node-flow-video-presentation";
 import { NodeFlowPromptEditor } from "./prompt-editor";
@@ -97,9 +99,13 @@ function imageGenerationPreview(
 function videoGenerationPreview(
   node: Pick<NodeFlowNode, "draft">,
   inputs: Parameters<typeof resolveNodeFlowVideoGeneration>[1],
+  assetReferenceUrls: readonly string[] = [],
 ) {
   try {
-    return { value: resolveNodeFlowVideoGeneration(node, inputs), error: null };
+    return {
+      value: resolveNodeFlowVideoGeneration(node, inputs, { assetReferenceUrls }),
+      error: null,
+    };
   } catch (error) {
     return {
       value: null,
@@ -130,7 +136,6 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
   const batchResultMode = useNodeFlowBatchResultMode();
   const ui = useNodeFlowUI();
   const lifecycle = getNodeFlowRunLifecycle(ui.document, node.id);
-  const promptId = useId();
   const run = getNodeFlowRun(ui.document, node.id);
   const active = isNodeFlowRunActive(run);
   const inputs = active && run ? run.inputs : getNodeFlowInputs(ui.document, node.id);
@@ -140,7 +145,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
           edgeId: `frozen-${input.nodeId}`,
           nodeId: input.nodeId,
           title: ui.document.nodes.find((source) => source.id === input.nodeId)?.title ?? "",
-          type: "image",
+          type: input.mediaType ?? "image",
           media: input.media,
           number: index + 1,
         }))
@@ -149,27 +154,9 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
   const recovering = lifecycle.kind === "unknown";
   const cancelling = lifecycle.kind === "cancelling";
   const isImage = node.type === "image";
-  const frozenVideo = active && run?.request.kind === "video" ? run.request.input : null;
-  const video = getNodeFlowVideoPresentation(
-    node,
-    run,
-    references.filter((reference) => reference.type === "image").length,
-  );
-  const videoModel = getVideoModelConfig(video.model);
-  const videoSupportsAudio = videoModel.supportsAudio === true;
-  const videoAudio = video.audio ?? true;
-  const videoSettings = {
-    model: video.model,
-    mode: video.mode,
-    duration: video.duration,
-    aspectRatio: video.aspectRatio,
-    ...(video.resolution && { resolution: video.resolution }),
-    ...(videoSupportsAudio && { audio: videoAudio }),
-  };
-  const framePlan = isImage ? null : videoFramePlanPreview(videoSettings, references);
-  const videoPreview = !isImage && !frozenVideo ? videoGenerationPreview(node, inputs) : null;
   const frozenImage = active && run?.request.kind === "image" ? run.request.input : null;
-  const displayedDraft: NodeFlowNode["draft"] = frozenImage
+  const frozenVideo = active && run?.request.kind === "video" ? run.request.input : null;
+  const draftSource: NodeFlowNode["draft"] = frozenImage
     ? {
         prompt: frozenImage.prompt,
         promptParts: run?.promptParts,
@@ -185,7 +172,41 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
           negativePrompt: frozenImage.negativePrompt,
         },
       }
-    : { ...node.draft, prompt: isImage ? node.draft.prompt : video.prompt };
+    : frozenVideo
+      ? {
+          ...node.draft,
+          prompt: frozenVideo.prompt,
+          promptParts: run?.promptParts,
+        }
+      : node.draft;
+  const assetReferences = getNodeFlowAssetReferences(draftSource, references);
+  const assetReferenceUrls = assetReferences.map((item) => item.media.url);
+  const videoImageCount = uniqueNodeFlowImageReferenceUrls([
+    ...references
+      .filter((reference) => reference.type === "image" && reference.media)
+      .map((reference) => reference.media!.url),
+    ...assetReferenceUrls,
+  ]).length;
+  const video = getNodeFlowVideoPresentation(node, run, videoImageCount);
+  const videoModel = getVideoModelConfig(video.model);
+  const videoSupportsAudio = videoModel.supportsAudio === true;
+  const videoAudio = video.audio ?? true;
+  const videoSettings = {
+    model: video.model,
+    mode: video.mode,
+    duration: video.duration,
+    aspectRatio: video.aspectRatio,
+    ...(video.resolution && { resolution: video.resolution }),
+    ...(videoSupportsAudio && { audio: videoAudio }),
+  };
+  const framePlan = isImage ? null : videoFramePlanPreview(videoSettings, references);
+  const videoPreview =
+    !isImage && !frozenVideo ? videoGenerationPreview(node, inputs, assetReferenceUrls) : null;
+  const displayedDraft: NodeFlowNode["draft"] = frozenImage
+    ? draftSource
+    : { ...draftSource, prompt: isImage ? draftSource.prompt : video.prompt };
+  const [promptVisualEmpty, setPromptVisualEmpty] = useState(() => !displayedDraft.prompt);
+  const projectedPrompt = projectNodeFlowPrompt(displayedDraft, references);
   const imagePreview = isImage
     ? imageGenerationPreview(
         { draft: displayedDraft },
@@ -195,19 +216,16 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
     : null;
   const imageModel = displayedDraft.image?.model ?? FLOW_IMAGE_MODEL;
   const imageModelConfig = getImageModelConfig(imageModel);
-  const seedreamSettings =
-    isImage &&
-    displayedDraft.image &&
-    (imageModel === "seedream-5-lite" ||
-      imageModel === "seedream-5-pro" ||
-      imageModel === "seedream-5.5" ||
-      imageModel === "kling-v4-image")
-      ? displayedDraft.image
-      : null;
-  const hasMissingInput = inputs.length !== references.length;
-  const hasUnsupportedInput =
-    references.some((reference) => reference.type !== "image") ||
-    (!isImage && video.unsupportedAssets);
+  const imageParametersSettings = isImage
+    ? (displayedDraft.image ?? getNodeFlowImageDraftSettings(node))
+    : null;
+  const hasMissingInput = references.some(
+    (reference) => reference.type !== "text" && reference.media === null,
+  );
+  const hasUnsupportedInput = references.some(
+    (reference) =>
+      reference.type !== null && !isNodeFlowConnectionTypeAllowed(reference.type, node.type),
+  );
   const invalidInput =
     hasUnsupportedInput ||
     hasMissingInput ||
@@ -221,9 +239,10 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
       resolution: videoQuoteInput.resolution,
     }).microUsd;
   const cancellable = lifecycle.canCancel;
+  const nodeSubmitting = ui.isNodeSubmitting ? ui.isNodeSubmitting(node.id) : ui.busy;
   const runDisabled =
     ui.disabled ||
-    (!recovering && (ui.busy || active || invalidInput || !node.draft.prompt.trim()));
+    (!recovering && (nodeSubmitting || active || invalidInput || !projectedPrompt.prompt.trim()));
   let runLabel = t("composer.run");
   if (RETRY_RUN_KINDS.has(lifecycle.kind)) runLabel = t("retry");
   if (recovering) runLabel = t("recoverSubmission");
@@ -232,7 +251,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
   else if (hasMissingInput) hint = t("composer.waitingForInput");
   else if (videoPreview?.error) hint = t(videoPreview.error);
   else if (imagePreview?.error) hint = t(imagePreview.error);
-  else if (ui.busy && !active) hint = t("runBusy");
+  else if (nodeSubmitting && !active) hint = t("runBusy");
   const unavailableQuote = isImage
     ? t("invalidImageParameters")
     : (hint ?? t("invalidVideoParameters"));
@@ -302,41 +321,26 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
           />
         )}
       <div className="nf-composer-prompt-wrap">
-        {isImage ? (
-          <NodeFlowPromptEditor
-            nodeId={node.id}
-            prompt={displayedDraft.prompt}
-            promptParts={displayedDraft.promptParts}
-            references={references}
-            disabled={locked}
-            visible={visible}
-            ariaLabel={t("composer.imagePrompt")}
-            onChange={(draft) => ui.onUpdateNode(node.id, { draft: { ...node.draft, ...draft } })}
-            onUncommittedDraftChange={ui.onUncommittedDraftChange}
-            onCreateSubject={ui.onOpenSubjectCreate}
-          />
-        ) : (
-          <Textarea
-            id={promptId}
-            maxLength={12_000}
-            value={displayedDraft.prompt}
-            disabled={locked || !visible}
-            aria-label={t("composer.videoPrompt")}
-            onChange={(event) =>
-              ui.onUpdateNode(node.id, {
-                draft: { ...node.draft, prompt: event.target.value, promptParts: undefined },
-              })
-            }
-            className="nf-composer-prompt nodrag nopan nowheel"
-          />
-        )}
-        {!displayedDraft.prompt && (
+        <NodeFlowPromptEditor
+          nodeId={node.id}
+          prompt={displayedDraft.prompt}
+          promptParts={displayedDraft.promptParts}
+          references={references}
+          disabled={locked}
+          visible={visible}
+          ariaLabel={t(isImage ? "composer.imagePrompt" : "composer.videoPrompt")}
+          onChange={(draft) => ui.onUpdateNode(node.id, { draft: { ...node.draft, ...draft } })}
+          onUncommittedDraftChange={ui.onUncommittedDraftChange}
+          onVisualEmptyChange={setPromptVisualEmpty}
+          onCreateSubject={ui.onOpenSubjectCreate}
+        />
+        {promptVisualEmpty && !displayedDraft.prompt && (
           <span
             className="nf-composer-prompt-placeholder"
-            data-references={(isImage && references.length > 0) || undefined}
+            data-references={references.length > 0 || undefined}
             aria-hidden
           >
-            {isImage && references.length ? (
+            {references.length ? (
               <>
                 <span>{t("p2.referencePromptStart")}</span>
                 <kbd>@</kbd>
@@ -370,19 +374,12 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
               />
             )}
             {isImage && <span className="nf-tool-divider" />}
-            {seedreamSettings ? (
-              <NodeFlowSeedreamParameters
-                settings={seedreamSettings}
+            {imageParametersSettings && (
+              <NodeFlowImageParameters
+                settings={imageParametersSettings}
                 disabled={locked}
                 onChange={(image) => ui.onUpdateImageDraft(node.id, { image })}
               />
-            ) : (
-              isImage && (
-                <span className="nf-composer-parameters">
-                  {displayedDraft.image?.aspectRatio ?? "16:9"}
-                  {isImage && displayedDraft.image && ` · ${displayedDraft.image.imageSize}`}
-                </span>
-              )
             )}
             {isImage && (
               <NodeFlowNegativePrompt

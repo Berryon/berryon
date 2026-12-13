@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolveMediaKeys, storeMediaKeys } from "./media-storage-normalize";
 
+afterEach(() => vi.unstubAllEnvs());
 process.env.R2_CDN_DOMAIN = "img.berryon.ai";
 
 describe("media document normalization", () => {
@@ -71,4 +72,36 @@ describe("media document normalization", () => {
     });
     expect(resolveMediaKeys(storeMediaKeys(document))).toEqual(document);
   });
+});
+
+it("round-trips nested Flow run inputs and timeline tracks across RustFS origins", () => {
+  vi.stubEnv("S3_PUBLIC_URL", "http://localhost:8080/media");
+  vi.stubEnv("S3_FORCE_PATH_STYLE", "true");
+  vi.stubEnv("S3_BUCKET_NAME", "rustfs");
+  const document = (prefix: string) => {
+    const url = `${prefix}assets/demo.png`;
+    return {
+      runs: [
+        {
+          request: {
+            input: {
+              startImage: url,
+              endImage: url,
+              referenceVideos: [url],
+              referenceAudios: [url],
+              imageData: url,
+              maskData: url,
+            },
+          },
+          results: [{ url }],
+          textInputs: [{ text: "assets/demo.png" }],
+        },
+      ],
+      timeline: { shots: [{ voiceoverUrl: url }], audio: { musicUrl: url } },
+    };
+  };
+  const stored = storeMediaKeys(document("http://localhost:8080/media/rustfs/"));
+  expect(stored).toEqual(document(""));
+  vi.stubEnv("S3_PUBLIC_URL", "https://cdn.example");
+  expect(resolveMediaKeys(stored)).toEqual(document("https://cdn.example/rustfs/"));
 });

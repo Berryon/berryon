@@ -188,7 +188,7 @@ async function fetchWithTimeout<T>(
   }
 }
 
-async function fetchSourceBytes(
+export async function fetchSourceBytes(
   sourceUrl: string,
   mediaType: "image" | "video",
   options: {

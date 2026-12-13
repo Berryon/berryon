@@ -21,6 +21,7 @@ export interface NodeFlowUIContextValue {
   document: NodeFlowDocument;
   disabled: boolean;
   busy: boolean;
+  isNodeSubmitting?: (nodeId: string) => boolean;
   pollingError: string | null;
   imageDisplayZoom: number;
   onImageLoad: (

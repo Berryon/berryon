@@ -242,32 +242,69 @@ test("connections support generic graph cycles while duplicate, self and active 
   assert.equal(canConnectNodeFlow(doc, { source: "image", target: "reference" }), true);
   assert.equal(canConnectNodeFlow(doc, { source: "reference", target: "image" }), false);
   assert.equal(canConnectNodeFlow(doc, { source: "image", target: "image" }), false);
-  assert.equal(canConnectNodeFlow(doc, { source: "video", target: "image" }), true);
+  assert.equal(canConnectNodeFlow(doc, { source: "video", target: "image" }), false);
+  assert.equal(canConnectNodeFlow(doc, { source: "image", target: "video" }), true);
   assert.equal(canConnectNodeFlow(doc, { source: "missing", target: "image" }), false);
   doc.edges.push({ id: "image-video", source: "image", target: "video" });
+  const peer = createNodeFlowNode("image", { x: 0, y: 300 }, { id: "peer" });
+  const withPeer = {
+    ...doc,
+    nodes: [...doc.nodes, peer],
+    edges: [...doc.edges, { id: "image-peer", source: "image", target: "peer" }],
+  };
+  assert.equal(canConnectNodeFlow(withPeer, { source: "peer", target: "image" }), true);
   assert.equal(canConnectNodeFlow(doc, { source: "reference", target: "video" }), true);
   const run = createNodeFlowRun(doc, "image", projectId);
   assert.equal(
-    canConnectNodeFlow(beginNodeFlowRun(doc, run), { source: "video", target: "image" }),
+    canConnectNodeFlow(beginNodeFlowRun(doc, run), { source: "peer", target: "image" }),
+    false,
+  );
+  assert.equal(
+    canConnectNodeFlow(beginNodeFlowRun(withPeer, run), { source: "peer", target: "image" }),
     false,
   );
   assert.deepEqual(getNodeFlowInputs(doc, "video"), [], "Unfinished content is not a media input");
   assert.throws(() => createNodeFlowRun(doc, "video", projectId), /missingReference/);
 });
 
-test("text and audio stay graph objects and cannot silently become video generation", () => {
+test("text feeds image/video while non-runnable nodes reject direct execution and illegal connections stay blocked", () => {
   const doc = referenceDocument();
-  for (const type of ["text", "audio"] as const) {
-    const node = createNodeFlowNode(type, { x: 0, y: 500 }, { id: type });
-    assert.equal(node.media, null);
-    assert.equal(node.origin, null);
-    doc.nodes.push(node);
-    assert.equal(canConnectNodeFlow(doc, { source: type, target: "image" }), true);
-    assert.equal(canConnectNodeFlow(doc, { source: "image", target: type }), true);
-    assert.throws(() => createNodeFlowRun(doc, type, projectId), /unsupportedNodeType/);
-  }
-  for (const type of ["text", "audio", "video"] as const) {
-    const linked = { ...doc, edges: [{ id: "input", source: type, target: "image" }] };
+  const txt = createNodeFlowNode(
+    "text",
+    { x: 0, y: 500 },
+    { id: "text", text: "Neon rain street" },
+  );
+  const aud = createNodeFlowNode(
+    "audio",
+    { x: 0, y: 700 },
+    { id: "audio", media: { id: "aud-1", url: "https://img.berryon.ai/bgm.mp3" } },
+  );
+  const vidSource = createNodeFlowNode(
+    "video",
+    { x: 0, y: 900 },
+    { id: "vid-source", media: { id: "vid-1", url: "https://img.berryon.ai/clip.mp4" } },
+  );
+  assert.equal(txt.media, null);
+  assert.equal(txt.origin, null);
+  doc.nodes.push(txt, aud, vidSource);
+
+  assert.equal(canConnectNodeFlow(doc, { source: "text", target: "image" }), true);
+  assert.equal(canConnectNodeFlow(doc, { source: "text", target: "video" }), true);
+  assert.equal(canConnectNodeFlow(doc, { source: "audio", target: "video" }), true);
+  assert.equal(canConnectNodeFlow(doc, { source: "vid-source", target: "video" }), true);
+  assert.equal(canConnectNodeFlow(doc, { source: "audio", target: "image" }), false);
+  assert.equal(canConnectNodeFlow(doc, { source: "vid-source", target: "image" }), false);
+  assert.throws(() => createNodeFlowRun(doc, "text", projectId), /unsupportedNodeType/);
+  assert.throws(() => createNodeFlowRun(doc, "audio", projectId), /unsupportedNodeType/);
+
+  const textToImage = { ...doc, edges: [{ id: "t-img", source: "text", target: "image" }] };
+  const imgRun = createNodeFlowRun(textToImage, "image", projectId);
+  assert.equal(imgRun.request.kind, "image");
+  assert.equal(imgRun.request.input.prompt, "Neon rain street\n\nCreate variations");
+  assert.deepEqual(imgRun.textInputs, [{ nodeId: "text", text: "Neon rain street" }]);
+
+  for (const source of ["audio", "vid-source"] as const) {
+    const linked = { ...doc, edges: [{ id: "bad", source, target: "image" }] };
     assert.throws(() => createNodeFlowRun(linked, "image", projectId), /unsupportedInputType/);
   }
 });
@@ -344,7 +381,7 @@ test("node sizing uses explicit dimensions and fixed empty defaults", () => {
   });
 });
 
-test("fresh batches need no extra result nodes and still refuse to trim full run history", () => {
+test("beginNodeFlowRun prunes finished runs past 80 while active capacity still rejects overflow", () => {
   const doc = referenceDocument();
   for (let i = doc.nodes.length; i < 200; i++)
     doc.nodes.push(createNodeFlowNode("image", { x: 0, y: i * 5 }));
@@ -354,6 +391,15 @@ test("fresh batches need no extra result nodes and still refuse to trim full run
     ...run,
     id: crypto.randomUUID(),
     status: "failed" as const,
+  }));
+  const pruned = beginNodeFlowRun(doc, { ...run, id: crypto.randomUUID() });
+  assert.equal(pruned.runs.length, 81);
+
+  doc.runs = Array.from({ length: 100 }, (_, i) => ({
+    ...run,
+    id: crypto.randomUUID(),
+    nodeId: doc.nodes[i].id,
+    status: "running" as const,
   }));
   assert.throws(() => createNodeFlowRun(doc, "image", projectId), /flowLimitReached/);
 });
@@ -815,4 +861,54 @@ test("GN10: a 3-of-4 success materializes exactly the returned results", () => {
     { runId: run.id, mediaIds: task.results.map((item) => item.mediaId) },
   ]);
   assert.equal(done.nodes.length, doc.nodes.length);
+});
+
+test("Phase 1: stack batch mode, monotonic stateVersion, and text/asset -> video runs work end-to-end", () => {
+  const { task } = completedDocument();
+  const doc = referenceDocument();
+  doc.nodes[1].draft.count = 3;
+  const run = createNodeFlowRun(doc, "image", projectId);
+  const stacked = applyNodeFlowTask(
+    beginNodeFlowRun(doc, run),
+    run.id,
+    {
+      ...task,
+      results: task.results.slice(0, 3),
+      stateVersion: 5,
+    },
+    { batchResultMode: "stack" },
+  );
+  assert.equal(stacked.stacks?.length, 1);
+  assert.equal(stacked.nodes.length, doc.nodes.length + 2);
+  assert.equal(stacked.runs[0]?.stateVersion, 5);
+  assert.equal(
+    applyNodeFlowTask(stacked, run.id, {
+      ...task,
+      status: "running",
+      results: null,
+      stateVersion: 3,
+    }),
+    stacked,
+  );
+
+  const videoDoc = referenceDocument();
+  const textNode = createNodeFlowNode("text", { x: -400, y: 0 }, { id: "txt", text: "Slow pan" });
+  videoDoc.nodes.push(textNode);
+  videoDoc.edges = [{ id: "txt-vid", source: "txt", target: "video" }];
+  const videoNode = videoDoc.nodes.find((node) => node.id === "video")!;
+  videoNode.draft.prompt = "";
+  videoNode.draft.promptParts = [
+    {
+      type: "asset",
+      assetId: crypto.randomUUID(),
+      title: "Hero",
+      media: { url: "https://img.berryon.ai/hero.png" },
+    },
+  ];
+  const vidRun = createNodeFlowRun(videoDoc, "video", projectId);
+  assert.equal(vidRun.request.kind, "video");
+  if (vidRun.request.kind !== "video") throw new Error("Expected video request");
+  assert.equal(vidRun.request.input.startImage, "https://img.berryon.ai/hero.png");
+  assert.match(vidRun.request.input.prompt, /^Slow pan/);
+  assert.deepEqual(vidRun.textInputs, [{ nodeId: "txt", text: "Slow pan" }]);
 });

@@ -68,11 +68,26 @@ function makeDocument({
   return document;
 }
 
-function makeRun(nodeId: string, status: NodeFlowRunRecord["status"]): NodeFlowRunRecord {
+function makeRun(
+  nodeId: string,
+  status: NodeFlowRunRecord["status"],
+  results?: NodeFlowRunRecord["results"],
+): NodeFlowRunRecord {
   const owner = createNodeFlowDocument();
   owner.nodes.push(createNodeFlowNode("image", { x: 0, y: 0 }, { id: "owner", prompt: "Prompt" }));
   const base = createNodeFlowRun(owner, "owner", PROJECT_ID);
-  return { ...base, id: crypto.randomUUID(), nodeId, status };
+  const resolvedResults =
+    results ??
+    (status === "succeeded"
+      ? [
+          {
+            mediaId: `media-${nodeId}`,
+            mediaType: "image",
+            url: `https://img.berryon.ai/${nodeId}.png`,
+          },
+        ]
+      : []);
+  return { ...base, id: crypto.randomUUID(), nodeId, status, results: resolvedResults };
 }
 
 function imageMicroUsd(node: NodeFlowNode, incomingEdges: number): number {
@@ -259,7 +274,7 @@ test("maps run statuses and blocks while a node run is active", () => {
       ["b", "succeeded"],
       ["c", "failed"],
       ["d", "unknown"],
-      ["e", "idle"],
+      ["e", "failed"],
     ],
   );
   assert.ok(plan.reasons.includes("nodeRunning"));
@@ -529,7 +544,7 @@ test("exports the run status mapping the runner and hook share", () => {
     ["succeeded-node", "succeeded", "succeeded"],
     ["failed-node", "failed", "failed"],
     ["unknown-node", "unknown", "unknown"],
-    ["cancelled-node", "cancelled", "idle"],
+    ["cancelled-node", "cancelled", "failed"],
   ];
   const document = makeDocument({
     nodes: [
@@ -575,10 +590,14 @@ test("quotes default first-frame video settings and allows an image-to-video dep
 
 test("blocks member input types that the paid run path rejects", () => {
   const target = imageNode("target");
-  const text = textNode("caption", "Caption");
+  const audio = createNodeFlowNode(
+    "audio",
+    { x: 0, y: 0 },
+    { id: "aud", title: "Audio", media: { id: "aud-1", url: "https://img.berryon.ai/aud.mp3" } },
+  );
   const document = makeDocument({
-    nodes: [target, text],
-    edges: [{ id: "caption-target", source: "caption", target: "target" }],
+    nodes: [target, audio],
+    edges: [{ id: "audio-target", source: "aud", target: "target" }],
     groups: [group("g", ["target"])],
   });
   const plan = planNodeFlowGroupExecution(document, "g");
@@ -733,4 +752,32 @@ test("blocks the group while another canvas node still has an unfinished run", (
   assert.ok(plan);
   assert.deepEqual(plan.reasons, ["otherNodeRunning"]);
   assert.equal(plan.canRun, false);
+});
+
+test("0-result succeeded runs count as failed, retryNodeId scopes unknown retry, and billingEnabled false skips price gates", () => {
+  const emptyDoc = makeDocument({
+    nodes: [imageNode("empty")],
+    groups: [group("g", ["empty"])],
+    runs: [makeRun("empty", "succeeded", [])],
+  });
+  assert.equal(readNodeFlowGroupExecutionRunStatus(emptyDoc, "empty"), "failed");
+
+  const unknownDoc = makeDocument({
+    nodes: [imageNode("a"), imageNode("b")],
+    groups: [group("g", ["a", "b"])],
+    runs: [makeRun("a", "unknown")],
+  });
+  assert.equal(planNodeFlowGroupExecution(unknownDoc, "g")?.reasons.includes("nodeUnknown"), true);
+  assert.equal(planNodeFlowGroupExecution(unknownDoc, "g", { retryNodeId: "a" })?.canRun, true);
+
+  const badModel = imageNode("bad");
+  badModel.draft.image = { model: "not-a-model" } as never;
+  const selfHostDoc = makeDocument({
+    nodes: [badModel],
+    groups: [group("g", ["bad"])],
+  });
+  assert.equal(
+    planNodeFlowGroupExecution(selfHostDoc, "g", { billingEnabled: false })?.canRun,
+    true,
+  );
 });

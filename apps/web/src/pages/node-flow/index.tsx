@@ -41,9 +41,11 @@ import { billingEnabled } from "@/lib/billing-display";
 import { canConnectNodeFlow, getNodeFlowNodeSize, isNodeFlowNodeLocked } from "@/lib/node-flow";
 import { resolveNodeFlowBranchSourceIds } from "@/lib/node-flow-branch";
 import { insertNodeFlowCapturedFrame } from "@/lib/node-flow-frame-insert";
+import { addNodeFlowPlaylistClips } from "@/lib/node-flow-playlist";
 import { reorderNodeFlowReferences } from "@/lib/node-flow-references";
 import { getNodeFlowSaveTargets } from "@/lib/node-flow-save-targets";
 import { requestNodeFlowSubjectCreate } from "@/lib/node-flow-subject-create-intent";
+import { syncNodeFlowVideoDraftForImages } from "@/lib/node-flow-video-settings";
 import { getCanvasRoute, getNodeFlowRoute, ROUTES } from "@/lib/routes";
 import {
   createNodeFlowMenuNode,
@@ -108,7 +110,7 @@ function NodeFlowEditor({
 }) {
   const { t } = useTranslation("nodeFlow");
   const navigate = useNavigate();
-  const flow = useNodeFlow(projectId, initial, name);
+  const flow = useNodeFlow(projectId, initial, name, { billingEnabled });
   const editor = useNodeFlowEditor(flow);
   const playlist = useNodeFlowPlaylist(flow.document, editor, () => setOpenResultsNodeId(null));
   const videoTrim = useNodeFlowVideoTrim(flow.document, editor);
@@ -159,6 +161,7 @@ function NodeFlowEditor({
     flow,
     groupId: executionGroupId,
     availableMicroUsd: billingEnabled ? account?.balanceMicroUsd : undefined,
+    billingEnabled,
   });
   const [saveDialog, setSaveDialog] = useState<{
     id: string;
@@ -173,7 +176,7 @@ function NodeFlowEditor({
     position: { x: number; y: number } | null;
   } | null>(null);
   const [uploadBatch] = useState(createNodeFlowUploadBatch);
-  const locked = flow.busy || flow.conflict;
+  const locked = flow.conflict;
   const canvasDisplay = useNodeFlowCanvasDisplay({
     document: flow.document,
     editor,
@@ -362,17 +365,35 @@ function NodeFlowEditor({
   };
   const connectNodes = (connection: { source: string; target: string }) => {
     if (locked || picking) return false;
-    return editor.commit((document) =>
-      canConnectNodeFlow(document, connection)
-        ? {
-            ...document,
-            edges: [
-              ...document.edges,
-              { id: crypto.randomUUID(), source: connection.source, target: connection.target },
-            ],
-          }
-        : document,
-    );
+    return editor.commit((document) => {
+      if (!canConnectNodeFlow(document, connection)) return document;
+      const edges = [
+        ...document.edges,
+        { id: crypto.randomUUID(), source: connection.source, target: connection.target },
+      ];
+      let nextDocument: NodeFlowDocument = { ...document, edges };
+      const targetNode = nextDocument.nodes.find((node) => node.id === connection.target);
+      const sourceNode = nextDocument.nodes.find((node) => node.id === connection.source);
+      if (targetNode?.type === "video") {
+        const incomingImageIds = new Set(
+          edges
+            .filter((edge) => edge.target === targetNode.id)
+            .map((edge) => nextDocument.nodes.find((node) => node.id === edge.source))
+            .filter((node) => node?.type === "image")
+            .map((node) => node!.id),
+        );
+        const synced = syncNodeFlowVideoDraftForImages(targetNode, incomingImageIds.size);
+        if (synced !== targetNode) {
+          nextDocument = {
+            ...nextDocument,
+            nodes: nextDocument.nodes.map((node) => (node.id === synced.id ? synced : node)),
+          };
+        }
+      } else if (targetNode?.type === "playlist" && sourceNode?.type === "video") {
+        nextDocument = addNodeFlowPlaylistClips(nextDocument, targetNode.id, [sourceNode.id]);
+      }
+      return nextDocument;
+    });
   };
   const fit = () => {
     void editor.graph.fitView({
@@ -401,6 +422,7 @@ function NodeFlowEditor({
         document: flow.document,
         disabled: locked,
         busy: flow.busy,
+        isNodeSubmitting: (nodeId) => flow.submittingNodeIds.includes(nodeId),
         pollingError: flow.pollingError,
         imageDisplayZoom,
         onImageLoad: editor.loadImage,
@@ -503,6 +525,7 @@ function NodeFlowEditor({
           nodesConnectable={!locked && !picking}
           elementsSelectable={!picking}
           edgesReconnectable={false}
+          connectOnClick={false}
           deleteKeyCode={null}
           multiSelectionKeyCode="Shift"
           selectionOnDrag={!picking}
@@ -533,12 +556,24 @@ function NodeFlowEditor({
               .elementFromPoint(pointer.clientX, pointer.clientY)
               ?.closest(".react-flow__node")
               ?.getAttribute("data-id");
-            if (targetId && targetId !== sourceId) {
-              const connection =
-                state.fromHandle.type === "source"
-                  ? { source: sourceId, target: targetId }
-                  : { source: targetId, target: sourceId };
-              if (connectNodes(connection)) return;
+            if (targetId) {
+              if (targetId !== sourceId) {
+                const connection =
+                  state.fromHandle.type === "source"
+                    ? { source: sourceId, target: targetId }
+                    : { source: targetId, target: sourceId };
+                const alreadyConnected = flow.document.edges.some(
+                  (edge) => edge.source === connection.source && edge.target === connection.target,
+                );
+                if (!alreadyConnected) {
+                  if (!canConnectNodeFlow(flow.document, connection)) {
+                    toast.error(t("unsupportedConnection"));
+                  } else {
+                    connectNodes(connection);
+                  }
+                }
+              }
+              return;
             }
             openMenu(
               { x: pointer.clientX, y: pointer.clientY },
@@ -594,16 +629,7 @@ function NodeFlowEditor({
               imageZoomTimer.current = null;
               setImageDisplayZoom(viewport.zoom);
             }, 80);
-            flow.change((document) => {
-              const previous = document.viewport;
-              if (
-                previous.x === viewport.x &&
-                previous.y === viewport.y &&
-                previous.zoom === viewport.zoom
-              )
-                return document;
-              return { ...document, viewport, viewportInitialized: true };
-            });
+            flow.updateViewport({ x: viewport.x, y: viewport.y, zoom: viewport.zoom });
           }}
           defaultViewport={{ x: 0, y: 0, zoom: 1 }}
           onInit={(instance) => {
@@ -648,6 +674,15 @@ function NodeFlowEditor({
             railHover.invalidate();
             if (!locked && editor.menu?.variant !== "rail")
               editor.setMenu({ point, sourceIds: [], kind: "add", variant: "rail" });
+          }}
+          onToggleAdd={(point) => {
+            railHover.invalidate();
+            if (locked) return;
+            if (editor.menu?.variant === "rail") {
+              editor.setMenu(null);
+            } else {
+              editor.setMenu({ point, sourceIds: [], kind: "add", variant: "rail" });
+            }
           }}
           onAddNode={(type) => createNodeFlowStarterNode(editor, type)}
           onAddMenuMouseLeave={railHover.leave}
@@ -725,6 +760,8 @@ function NodeFlowEditor({
           onClosePicker={() => setPicker(null)}
           libraryOpen={libraryOpen}
           onCloseLibrary={() => setLibraryOwner(null)}
+          readDocument={flow.readDocument}
+          conflict={flow.conflict}
           {...agentPanel.overlayProps}
         />
         <NodeFlowTemplatesDialog
@@ -745,6 +782,7 @@ function NodeFlowEditor({
           groupId={executionGroupId}
           document={flow.document}
           availableMicroUsd={billingEnabled ? account?.balanceMicroUsd : undefined}
+          billingEnabled={billingEnabled}
           execution={groupExecution.view}
           disabled={locked}
           onConfirm={() => void groupExecution.start()}

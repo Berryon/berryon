@@ -224,6 +224,15 @@ export function applyNodeFlowTemplate(
     if (copy.draft.promptParts) {
       copy.draft.promptParts = remapPromptParts(copy.draft.promptParts, nodeIdMap);
     }
+    if (copy.playlist) {
+      copy.playlist = {
+        ...copy.playlist,
+        clips: copy.playlist.clips.flatMap((clip) => {
+          const mapped = nodeIdMap.get(clip.nodeId);
+          return mapped ? [{ ...clip, nodeId: mapped }] : [];
+        }),
+      };
+    }
     return copy;
   });
 

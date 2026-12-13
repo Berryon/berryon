@@ -66,28 +66,34 @@ export async function submitVideoTask(input: GenerateVideo, idempotencyKey?: str
   );
 }
 
-export async function submitVideoEditTask(input: EditVideo) {
+export async function submitVideoEditTask(input: EditVideo, idempotencyKey?: string) {
   return readTask(
-    await submitGenerationCommand((headers) =>
-      api.api["ai-images"]["edit-video"].$post({ json: input }, { headers }),
+    await submitGenerationCommand(
+      (headers) => api.api["ai-images"]["edit-video"].$post({ json: input }, { headers }),
+      idempotencyKey,
     ),
     i18n.t("canvas:actionBar.videoEdit.failed"),
   );
 }
 
-export async function submitUpscaleTask(input: UpscaleImage) {
+export async function submitUpscaleTask(input: UpscaleImage, idempotencyKey?: string) {
   return readTask(
-    await submitGenerationCommand((headers) =>
-      api.api["ai-images"].upscale.$post({ json: input }, { headers }),
+    await submitGenerationCommand(
+      (headers) => api.api["ai-images"].upscale.$post({ json: input }, { headers }),
+      idempotencyKey,
     ),
     i18n.t("canvas:floatingToolbar.upscaleFailed"),
   );
 }
 
-export async function submitBackgroundRemovalTask(input: RemoveBackgroundImage) {
+export async function submitBackgroundRemovalTask(
+  input: RemoveBackgroundImage,
+  idempotencyKey?: string,
+) {
   return readTask(
-    await submitGenerationCommand((headers) =>
-      api.api["ai-images"]["remove-background"].$post({ json: input }, { headers }),
+    await submitGenerationCommand(
+      (headers) => api.api["ai-images"]["remove-background"].$post({ json: input }, { headers }),
+      idempotencyKey,
     ),
     i18n.t("canvas:floatingToolbar.removeBackgroundFailed"),
   );
@@ -102,28 +108,31 @@ export async function submitVectorizeTask(input: VectorizeImage) {
   );
 }
 
-export async function submitDecomposeTask(input: DecomposeImageRequest) {
+export async function submitDecomposeTask(input: DecomposeImageRequest, idempotencyKey?: string) {
   return readTask(
-    await submitGenerationCommand((headers) =>
-      api.api["ai-images"].decompose.$post({ json: input }, { headers }),
+    await submitGenerationCommand(
+      (headers) => api.api["ai-images"].decompose.$post({ json: input }, { headers }),
+      idempotencyKey,
     ),
     i18n.t("canvas:floatingToolbar.decomposeFailed"),
   );
 }
 
-export async function submitExpandTask(input: ExpandImage) {
+export async function submitExpandTask(input: ExpandImage, idempotencyKey?: string) {
   return readTask(
-    await submitGenerationCommand((headers) =>
-      api.api["ai-images"].expand.$post({ json: input }, { headers }),
+    await submitGenerationCommand(
+      (headers) => api.api["ai-images"].expand.$post({ json: input }, { headers }),
+      idempotencyKey,
     ),
     i18n.t("canvas:floatingToolbar.expandFailed"),
   );
 }
 
-export async function submitInpaintTask(input: InpaintImage) {
+export async function submitInpaintTask(input: InpaintImage, idempotencyKey?: string) {
   return readTask(
-    await submitGenerationCommand((headers) =>
-      api.api["ai-images"].inpaint.$post({ json: input }, { headers }),
+    await submitGenerationCommand(
+      (headers) => api.api["ai-images"].inpaint.$post({ json: input }, { headers }),
+      idempotencyKey,
     ),
     i18n.t("canvas:actionBar.inpaintFailed"),
   );

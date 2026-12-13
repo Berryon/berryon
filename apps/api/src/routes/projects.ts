@@ -24,7 +24,7 @@ import {
   type SQL,
   sql,
 } from "drizzle-orm";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { etag } from "hono/etag";
 import { streamSSE } from "hono/streaming";
 import { db } from "../db";
@@ -40,6 +40,33 @@ import {
 import { err, errors, ok } from "../lib/response";
 
 const { canvasData: _canvasData, ...projectMetadataColumns } = getTableColumns(projects);
+
+async function flowConflict(c: Context, id: string, version: number) {
+  // Flow clients advance the document revision, which can differ from canvasRevision.
+  const [current] = await db
+    .select({
+      format: sql<string | null>`${projects.canvasData}->>'format'`,
+      version: sql<number | null>`${projects.canvasData}->'version'`,
+      revision: sql<number | null>`${projects.canvasData}->'revision'`,
+    })
+    .from(projects)
+    .where(and(eq(projects.id, id), isNull(projects.deletedAt)));
+  if (!current) return errors.notFound(c, "Project not found");
+  const reason =
+    current.format !== NODE_FLOW_FORMAT
+      ? "editor_mismatch"
+      : version === 1 && current.version !== 1
+        ? "version_mismatch"
+        : "revision_mismatch";
+  return err(
+    c,
+    409,
+    "Project editor or flow revision changed; reload before saving",
+    "FLOW_REVISION_CONFLICT",
+    undefined,
+    { reason, currentRevision: current.format === NODE_FLOW_FORMAT ? current.revision : null },
+  );
+}
 
 const projectSortColumns = {
   updatedAt: projects.updatedAt,
@@ -524,6 +551,7 @@ const projectsRoute = new Hono()
       }
 
       let canvasCondition: SQL | undefined;
+      let flowVersion: number | undefined;
       if (updates.canvasData !== undefined) {
         if (isNodeFlowDocument(updates.canvasData)) {
           const parsed = nodeFlowStoredDocumentSchema.safeParse(updates.canvasData);
@@ -536,9 +564,8 @@ const projectsRoute = new Hono()
           if (runs.some((run) => run && run.request.input.projectId !== id)) {
             return errors.badRequest(c, "Flow generation requests must belong to this project");
           }
-          if (document.revision === 0) {
-            return errors.conflict(c, "Flow revision must advance before saving");
-          }
+          flowVersion = document.version;
+          if (document.revision === 0) return flowConflict(c, id, flowVersion);
           updates.canvasData = document;
           canvasCondition = and(
             sql`${projects.canvasData}->>'format' = ${NODE_FLOW_FORMAT}`,
@@ -579,6 +606,7 @@ const projectsRoute = new Hono()
           : await update.returning();
 
       if (!updatedProject) {
+        if (flowVersion !== undefined) return flowConflict(c, id, flowVersion);
         if (baseRevision !== undefined && updates.canvasData !== undefined) {
           const current = await db.query.projects.findFirst({
             columns: { canvasRevision: true },

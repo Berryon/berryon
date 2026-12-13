@@ -156,9 +156,9 @@ export function NodeFlowAddMenu({
     };
   }, [content, open, variant, point.x, point.y]);
   const ready = variant === "rail" || !!canvasPosition;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Focus the new first row when the menu context changes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Focus the new first row when a non-hover menu opens.
   useEffect(() => {
-    if (content && open && ready) firstRow.current?.focus();
+    if (content && open && ready && variant !== "rail") firstRow.current?.focus();
   }, [content, open, ready, variant, portRows]);
   const row = (
     key: string,

@@ -5,9 +5,12 @@ import {
   isHappyWanModel,
   MAGI_2_DELIVERY_MS,
   MAGI_2_MODEL_ID,
+  MAX_VIDEO_UPLOAD_SIZE,
+  mediaKeyFromUrl,
   mediaReferenceSchema,
   privateAvatarAssetReferenceSchema,
 } from "@repo/shared";
+import { FormData } from "undici";
 import {
   ApimartApiError,
   ApimartTimeoutError,
@@ -28,7 +31,8 @@ import {
 } from "./apimart-video-request";
 import type { EditVideoParams, GenerateVideoParams, GenerateVideoResult } from "./generation-types";
 import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry";
-import { resolveUpstreamImageUrl } from "./resolve-upstream-media-url";
+import { readR2Bytes } from "./r2";
+import { isSelfHostLocalMediaUrl, resolveUpstreamImageUrl } from "./resolve-upstream-media-url";
 
 const APIMART_DEFAULT_BASE_URL = "https://api.apimart.ai";
 const DEFAULT_POLL_INTERVAL_MS = 2_000;
@@ -179,10 +183,39 @@ export class ApimartVideoGenerationAdapter {
     params: EditVideoParams,
     deadlineMs: number,
   ): Promise<ResolvedVideoEditMedia> {
-    const referenceImageUrls = await Promise.all(
-      (params.referenceImages ?? []).map((image) => this.resolveImageUrl(image, deadlineMs)),
+    const [videoUrl, referenceImageUrls] = await Promise.all([
+      this.resolveVideoUrl(params.videoUrl, deadlineMs),
+      Promise.all(
+        (params.referenceImages ?? []).map((image) => this.resolveImageUrl(image, deadlineMs)),
+      ),
+    ]);
+    return { videoUrl, referenceImageUrls };
+  }
+
+  // HappyHorse accepts direct links only. Use the same APIMart account as the edit.
+  private async resolveVideoUrl(value: string, deadlineMs: number): Promise<string> {
+    const url = mediaReferenceSchema.parse(value);
+    if (!isSelfHostLocalMediaUrl(url)) return url;
+    const key = mediaKeyFromUrl(url);
+    if (!key) throw new ApimartApiError("Invalid local video resource");
+    const bytes = await readR2Bytes(key, MAX_VIDEO_UPLOAD_SIZE);
+    const extension = key.toLowerCase().match(/\.(webm|mov)$/)?.[1] ?? "mp4";
+    const type = extension === "mov" ? "video/quicktime" : `video/${extension}`;
+    const form = new FormData();
+    form.append("file", new File([new Uint8Array(bytes)], `source.${extension}`, { type }));
+    const uploaded = await this.requestJson(
+      `${this.baseUrl}/v1/uploads/videos?retention_days=3`,
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${this.options.apiKey}` },
+        body: form,
+      },
+      deadlineMs,
     );
-    return { videoUrl: params.videoUrl, referenceImageUrls };
+    const staged = mediaReferenceSchema.safeParse(isRecord(uploaded) ? uploaded.url : undefined);
+    if (!staged.success || isSelfHostLocalMediaUrl(staged.data))
+      throw new ApimartApiError("APIMart video upload did not return a public URL");
+    return staged.data;
   }
   private async resolveImageUrl(image: string, _deadlineMs: number): Promise<string> {
     const valid = mediaReferenceSchema.parse(image);

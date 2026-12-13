@@ -31,7 +31,25 @@ import { markNodeFlowRunCancelRequested } from "@/lib/node-flow-run-lifecycle";
 import { createNodeFlowSaveRetry, equalNodeFlowSaveSnapshot } from "@/lib/node-flow-save-retry";
 import { CanvasSaveTimeoutError, runWithSaveTimeout } from "@/lib/save-timeout";
 
-export function useNodeFlow(projectId: string, initial: NodeFlowDocument, initialTitle: string) {
+export interface NodeFlowRunOutcome {
+  status: "submitted" | "blocked" | "failed";
+  runId?: string;
+  taskId?: string | null;
+  error?: string;
+  errorCode?: string | null;
+}
+
+export interface UseNodeFlowOptions {
+  billingEnabled?: boolean;
+}
+
+export function useNodeFlow(
+  projectId: string,
+  initial: NodeFlowDocument,
+  initialTitle: string,
+  options: UseNodeFlowOptions = {},
+) {
+  const billingEnabled = options.billingEnabled ?? true;
   const { t } = useTranslation("nodeFlow");
   const { data: session } = useSession();
   const queryClient = useQueryClient();
@@ -47,7 +65,7 @@ export function useNodeFlow(projectId: string, initial: NodeFlowDocument, initia
   const confirmedDocument = useRef(initial);
   type SaveAttempt = {
     snapshot: NodeFlowDocument;
-    name: string;
+    name?: string;
     titleSequence?: number;
     unconfirmed?: boolean;
   };
@@ -70,8 +88,14 @@ export function useNodeFlow(projectId: string, initial: NodeFlowDocument, initia
   const [saveError, setSaveError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
   const conflictRef = useRef(false);
-  const [busy, setBusy] = useState(false);
+  const [submittingNodeIds, setSubmittingNodeIds] = useState<string[]>([]);
+  const submittingNodesRef = useRef(new Set<string>());
+  const admissionQueueRef = useRef<Promise<unknown>>(Promise.resolve());
+  const [cancellingTasks, setCancellingTasks] = useState(0);
+  const cancellingRef = useRef(0);
+  const busy = submittingNodeIds.length > 0 || cancellingTasks > 0;
   const busyRef = useRef(false);
+  busyRef.current = submittingNodesRef.current.size > 0 || cancellingRef.current > 0;
   const uncommittedDraft = useRef(false);
   const mounted = useRef(true);
   const [pollingError, setPollingError] = useState<string | null>(null);
@@ -99,6 +123,15 @@ export function useNodeFlow(projectId: string, initial: NodeFlowDocument, initia
     },
     [queue],
   );
+
+  const updateViewport = useCallback((viewport: NodeFlowDocument["viewport"]) => {
+    if (!mounted.current || conflictRef.current) return;
+    const prev = current.current.viewport;
+    if (prev.x === viewport.x && prev.y === viewport.y && prev.zoom === viewport.zoom) return;
+    const next = { ...current.current, viewport, viewportInitialized: true };
+    current.current = next;
+    setDocument(next);
+  }, []);
 
   // Reads the freshly applied document even before React re-renders it; group execution and other
   // sequential flows must not act on a stale render snapshot between steps.
@@ -139,12 +172,12 @@ export function useNodeFlow(projectId: string, initial: NodeFlowDocument, initia
 
   const acknowledge = useCallback((attempt: SaveAttempt) => {
     confirmedDocument.current = attempt.snapshot;
-    confirmedTitle.current = attempt.name;
+    if (attempt.name !== undefined) confirmedTitle.current = attempt.name;
     revision.current = attempt.snapshot.revision;
     current.current = { ...current.current, revision: revision.current };
     if (!mounted.current) return;
     setDocument(current.current);
-    if (attempt.titleSequence === titleSaveSequence.current) {
+    if (attempt.name !== undefined && attempt.titleSequence === titleSaveSequence.current) {
       currentTitle.current = attempt.name;
       setTitle(attempt.name);
       setTitleSaveOutcome({
@@ -159,9 +192,17 @@ export function useNodeFlow(projectId: string, initial: NodeFlowDocument, initia
   const confirm = useCallback(
     (attempt: SaveAttempt) =>
       confirmUpdate(
-        { id: projectId, data: { canvasData: attempt.snapshot, name: attempt.name } },
+        {
+          id: projectId,
+          data: {
+            canvasData: attempt.snapshot,
+            ...(attempt.name !== undefined && { name: attempt.name }),
+          },
+        },
         (project) =>
-          project.name === attempt.name &&
+          (attempt.name === undefined
+            ? project.name === confirmedTitle.current
+            : project.name === attempt.name) &&
           equalNodeFlowSaveSnapshot(project.canvasData, attempt.snapshot),
       ),
     [confirmUpdate, projectId],
@@ -174,7 +215,10 @@ export function useNodeFlow(projectId: string, initial: NodeFlowDocument, initia
         await runWithSaveTimeout(
           updateProject({
             id: projectId,
-            data: { canvasData: attempt.snapshot, name: attempt.name },
+            data: {
+              canvasData: attempt.snapshot,
+              ...(attempt.name !== undefined && { name: attempt.name }),
+            },
           }),
           SAVE_TIMEOUT_MS,
         );
@@ -227,7 +271,6 @@ export function useNodeFlow(projectId: string, initial: NodeFlowDocument, initia
             ...current.current,
             revision: revision.current + 1,
           }),
-          name: confirmedTitle.current,
         });
       }),
     [queue, settleTitleAttempt, t, write],
@@ -415,47 +458,137 @@ export function useNodeFlow(projectId: string, initial: NodeFlowDocument, initia
     [change],
   );
 
+  const setSubmittingNode = useCallback((nodeId: string, active: boolean) => {
+    if (active) submittingNodesRef.current.add(nodeId);
+    else submittingNodesRef.current.delete(nodeId);
+    busyRef.current = submittingNodesRef.current.size > 0 || cancellingRef.current > 0;
+    if (mounted.current) setSubmittingNodeIds([...submittingNodesRef.current]);
+  }, []);
+
+  const enqueueAdmission = useCallback(<T>(work: () => Promise<T>): Promise<T> => {
+    const next = admissionQueueRef.current.then(work, work);
+    admissionQueueRef.current = next.then(
+      () => undefined,
+      () => undefined,
+    );
+    return next;
+  }, []);
+
   const run = useCallback(
-    async (nodeId: string) => {
-      if (busyRef.current || conflictRef.current) return;
-      const value = current.current;
-      // F3: different nodes generate concurrently. Only this node's own active run blocks a
-      // duplicate submission; the status poller below tracks every active run's task at once.
-      const previous = getNodeFlowRun(value, nodeId);
-      if (previous?.status !== "unknown" && isNodeFlowRunActive(previous)) return;
-      let attempt: NodeFlowRunRecord;
-      try {
-        attempt =
-          previous?.status === "unknown"
-            ? { ...previous, status: "submitting", error: null }
-            : createNodeFlowRun(value, nodeId, projectId);
-      } catch (error) {
-        toast.error(t(error instanceof Error ? error.message : "runFailed"));
-        return;
+    async (nodeId: string): Promise<NodeFlowRunOutcome> => {
+      if (conflictRef.current) {
+        return { status: "blocked", error: t("saveConflict") };
       }
-      busyRef.current = true;
-      setBusy(true);
+      if (submittingNodesRef.current.has(nodeId)) {
+        return { status: "blocked", error: t("runBusy") };
+      }
+      setSubmittingNode(nodeId, true);
+      let attempt: NodeFlowRunRecord | null = null;
+      let previousStatus: NodeFlowRunRecord["status"] | undefined;
       try {
-        if (previous?.status !== "unknown") {
-          if (!session?.user.id || (await promptFirstPurchase(session.user.id))) return;
+        // Serialize only the pre-dispatch admission check + document persist barrier so
+        // same-tick batch/concurrent calls on different nodes never collide on busyRef/save.
+        const admission = await enqueueAdmission(
+          async (): Promise<
+            | { kind: "ready"; attempt: NodeFlowRunRecord; recovering: boolean }
+            | { kind: "blocked"; outcome: NodeFlowRunOutcome }
+          > => {
+            if (conflictRef.current || !mounted.current) {
+              return { kind: "blocked", outcome: { status: "blocked", error: t("saveConflict") } };
+            }
+            const value = current.current;
+            const previous = getNodeFlowRun(value, nodeId);
+            previousStatus = previous?.status;
+            if (previous?.status !== "unknown" && isNodeFlowRunActive(previous)) {
+              return { kind: "blocked", outcome: { status: "blocked", error: t("runBusy") } };
+            }
+            let builtAttempt: NodeFlowRunRecord;
+            try {
+              const latest = current.current;
+              const latestPrev = getNodeFlowRun(latest, nodeId);
+              previousStatus = latestPrev?.status;
+              builtAttempt =
+                latestPrev?.status === "unknown"
+                  ? { ...latestPrev, status: "submitting", error: null }
+                  : createNodeFlowRun(latest, nodeId, projectId);
+            } catch (error) {
+              const message = error instanceof Error ? error.message : "runFailed";
+              toast.error(t(message));
+              return { kind: "blocked", outcome: { status: "failed", error: message } };
+            }
+            if (previousStatus !== "unknown") {
+              if (!session?.user.id) {
+                return { kind: "blocked", outcome: { status: "blocked", error: t("runFailed") } };
+              }
+              if (billingEnabled && (await promptFirstPurchase(session.user.id))) {
+                return { kind: "blocked", outcome: { status: "blocked" } };
+              }
+              if (!mounted.current || conflictRef.current) {
+                return {
+                  kind: "blocked",
+                  outcome: { status: "blocked", error: t("saveConflict") },
+                };
+              }
+              try {
+                const latest = current.current;
+                const latestPrev = getNodeFlowRun(latest, nodeId);
+                previousStatus = latestPrev?.status;
+                builtAttempt =
+                  latestPrev?.status === "unknown"
+                    ? { ...latestPrev, status: "submitting", error: null }
+                    : createNodeFlowRun(latest, nodeId, projectId, builtAttempt.id);
+              } catch (error) {
+                const message = error instanceof Error ? error.message : "runFailed";
+                toast.error(t(message));
+                return { kind: "blocked", outcome: { status: "failed", error: message } };
+              }
+            }
+            change((doc) => beginNodeFlowRun(doc, builtAttempt));
+            // Persist the frozen request and its key before any potentially paid submission.
+            if (!(await save())) {
+              // Keep unconfirmed/failed-to-save runs as "unknown" so retry keeps the sticky id.
+              setRun({ ...builtAttempt, status: "unknown", error: t("saveFailed") });
+              return {
+                kind: "blocked",
+                outcome: {
+                  status: "failed",
+                  runId: builtAttempt.id,
+                  error: t("saveFailed"),
+                },
+              };
+            }
+            return {
+              kind: "ready",
+              attempt: builtAttempt,
+              recovering: previousStatus === "unknown",
+            };
+          },
+        );
+
+        if (admission.kind === "blocked") {
+          return admission.outcome;
         }
-        if (!mounted.current) return;
-        change((doc) => beginNodeFlowRun(doc, attempt));
-        // Persist the frozen request and its key before any potentially paid submission.
-        if (!(await save())) {
-          setRun({ ...attempt, status: "unknown" });
-          return;
+
+        attempt = admission.attempt;
+        if (!mounted.current) {
+          return { status: "blocked", runId: attempt.id };
         }
-        if (!mounted.current) return;
         const task =
           attempt.request.kind === "image"
             ? await submitImageTask(attempt.request.input, attempt.id)
             : await submitVideoTask(attempt.request.input, attempt.id);
         change((doc) =>
-          applyNodeFlowTask(doc, attempt.id, task, {
+          applyNodeFlowTask(doc, attempt!.id, task, {
             batchResultMode: readNodeFlowBatchResultMode(),
           }),
         );
+        return {
+          status: "submitted",
+          runId: attempt.id,
+          taskId: task.id,
+          error: task.errorMessage ?? undefined,
+          errorCode: task.errorCode ?? null,
+        };
       } catch (error) {
         const rejected =
           error instanceof ApiError &&
@@ -463,20 +596,31 @@ export function useNodeFlow(projectId: string, initial: NodeFlowDocument, initia
           error.status < 500 &&
           ![408, 409].includes(error.status);
         const message = error instanceof Error ? error.message.slice(0, 4000) : t("runFailed");
-        if (getNodeFlowRun(current.current, nodeId)?.id === attempt.id) {
-          setRun(
-            failNodeFlowSubmission(attempt, rejected, previous?.status === "unknown", message),
-          );
-        } else toast.error(message);
+        if (attempt && getNodeFlowRun(current.current, nodeId)?.id === attempt.id) {
+          setRun(failNodeFlowSubmission(attempt, rejected, previousStatus === "unknown", message));
+          return { status: "failed", runId: attempt.id, error: message };
+        }
+        toast.error(message);
+        return { status: "failed", runId: attempt?.id, error: message };
       } finally {
-        busyRef.current = false;
+        setSubmittingNode(nodeId, false);
         if (mounted.current) {
-          setBusy(false);
           void saveAutomatically();
         }
       }
     },
-    [change, projectId, save, saveAutomatically, session?.user.id, setRun, t],
+    [
+      billingEnabled,
+      change,
+      enqueueAdmission,
+      projectId,
+      save,
+      saveAutomatically,
+      session?.user.id,
+      setRun,
+      setSubmittingNode,
+      t,
+    ],
   );
 
   const taskKey = document.runs
@@ -529,9 +673,11 @@ export function useNodeFlow(projectId: string, initial: NodeFlowDocument, initia
   const cancel = useCallback(
     async (nodeId: string): Promise<NodeFlowCancelOutcome> => {
       const attempt = getNodeFlowRun(current.current, nodeId);
-      if (busyRef.current || !attempt?.taskId || conflictRef.current) return "unavailable";
-      busyRef.current = true;
-      setBusy(true);
+      if (submittingNodesRef.current.has(nodeId) || !attempt?.taskId || conflictRef.current)
+        return "unavailable";
+      cancellingRef.current += 1;
+      busyRef.current = submittingNodesRef.current.size > 0 || cancellingRef.current > 0;
+      if (mounted.current) setCancellingTasks(cancellingRef.current);
       try {
         const response = await quietApi.api["generation-tasks"].cancel.$post({
           json: { taskIds: [attempt.taskId] },
@@ -572,8 +718,9 @@ export function useNodeFlow(projectId: string, initial: NodeFlowDocument, initia
         toast.error(t("cancelFailed"));
         return "failed";
       } finally {
-        busyRef.current = false;
-        if (mounted.current) setBusy(false);
+        cancellingRef.current = Math.max(0, cancellingRef.current - 1);
+        busyRef.current = submittingNodesRef.current.size > 0 || cancellingRef.current > 0;
+        if (mounted.current) setCancellingTasks(cancellingRef.current);
       }
     },
     [change, queryClient, t],
@@ -581,7 +728,7 @@ export function useNodeFlow(projectId: string, initial: NodeFlowDocument, initia
 
   const edit = useCallback(
     (update: (value: NodeFlowDocument) => NodeFlowDocument) => {
-      if (busyRef.current) return;
+      if (conflictRef.current) return;
       try {
         change((doc) => editIdleNodeFlow(doc, update));
       } catch (error) {
@@ -603,7 +750,7 @@ export function useNodeFlow(projectId: string, initial: NodeFlowDocument, initia
     }, []),
     title,
     updateTitle: (value: string) => {
-      if (conflictRef.current || busyRef.current) return false;
+      if (conflictRef.current) return false;
       if (!value || value !== value.trim() || value.length > 100) return false;
       if (value === currentTitle.current) return true;
       currentTitle.current = value;
@@ -629,6 +776,7 @@ export function useNodeFlow(projectId: string, initial: NodeFlowDocument, initia
       return true;
     },
     change,
+    updateViewport,
     edit,
     save,
     saving,
@@ -640,6 +788,7 @@ export function useNodeFlow(projectId: string, initial: NodeFlowDocument, initia
     saveError,
     conflict,
     busy,
+    submittingNodeIds,
     pollingError,
     run,
     cancel,

@@ -746,3 +746,48 @@ test("summary counts every status and the total", () => {
     total: 6,
   });
 });
+
+test("parseNodeFlowBatchQueueState preserves runId, baselineRunId, and updatedAt and reconciles by attempt runId", () => {
+  const runId = crypto.randomUUID();
+  const baselineRunId = crypto.randomUUID();
+  const parsed = parseNodeFlowBatchQueueState({
+    entries: [
+      {
+        nodeId: "a",
+        title: "a",
+        status: "submitted",
+        attempts: 1,
+        lastError: null,
+        nextAttemptAt: null,
+        taskId: null,
+        runId,
+        baselineRunId,
+        updatedAt: 12_345,
+      },
+    ],
+    running: true,
+    maxConcurrent: 2,
+    retryLimit: 4,
+    lastSubmitAt: 10_000,
+  });
+  assert.equal(parsed?.entries[0]?.runId, runId);
+  assert.equal(parsed?.entries[0]?.baselineRunId, baselineRunId);
+  assert.equal(parsed?.entries[0]?.updatedAt, 12_345);
+
+  const newerRun = videoRun("a", { status: "running", taskId: "task-new" });
+  const doc = documentWith([videoNode("a")], [newerRun]);
+  const wrongRun = reconcileNodeFlowBatchQueue(
+    queueState([entry("a", { status: "submitted", taskId: null, runId })]),
+    doc,
+    20_000,
+  );
+  // Stale entry bound to an older runId waits for timeout instead of adopting another run's task.
+  assert.equal(wrongRun.entries[0]?.taskId, null);
+
+  const matchedRun = reconcileNodeFlowBatchQueue(
+    queueState([entry("a", { status: "submitted", taskId: null, runId: newerRun.id })]),
+    doc,
+    20_000,
+  );
+  assert.equal(matchedRun.entries[0]?.taskId, "task-new");
+});

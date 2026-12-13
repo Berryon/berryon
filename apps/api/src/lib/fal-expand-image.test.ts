@@ -59,6 +59,36 @@ describe("fal expand model input", () => {
     },
   );
 
+  it("uploads even an unchanged local source for direct outpaint", async () => {
+    vi.clearAllMocks();
+    mocks.read.mockResolvedValue(
+      await sharp({ create: { width: 100, height: 50, channels: 3, background: "red" } })
+        .png()
+        .toBuffer(),
+    );
+    mocks.upload.mockResolvedValue("https://fal.media/input.png");
+    mocks.subscribe.mockResolvedValue({
+      requestId: "expand-2",
+      data: { images: [{ url: "https://example.com/result.jpg" }] },
+    });
+    await expandFalImage({
+      imageData: "http://localhost:8080/media/assets/input.png",
+      sourceWidth: 100,
+      sourceHeight: 50,
+      targetWidth: 200,
+      targetHeight: 50,
+      offsetX: 0,
+      offsetY: 0,
+    });
+    expect(mocks.upload).toHaveBeenCalledOnce();
+    expect(mocks.subscribe).toHaveBeenCalledWith(
+      "fal-ai/flux-2-pro/outpaint",
+      expect.objectContaining({
+        input: expect.objectContaining({ image_url: "https://fal.media/input.png" }),
+      }),
+    );
+  });
+
   it("builds flux outpaint input using per-side expansion", () => {
     expect(buildFluxOutpaintInput("https://example.com/source.png", margins)).toEqual({
       image_url: "https://example.com/source.png",

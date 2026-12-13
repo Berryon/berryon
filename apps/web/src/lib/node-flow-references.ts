@@ -12,7 +12,13 @@ export interface NodeFlowReference {
   type: NodeFlowNode["type"] | null;
   title: string;
   media: NodeFlowMedia | null;
+  text?: string;
   number: number;
+}
+
+export interface NodeFlowTextInput {
+  nodeId: string;
+  text: string;
 }
 
 export function getNodeFlowReferences(
@@ -36,6 +42,7 @@ export function getNodeFlowReferences(
         type,
         title: source?.title ?? "",
         media: source?.media ?? null,
+        ...(type === "text" && { text: source?.text ?? "" }),
         number,
       };
     });
@@ -77,10 +84,11 @@ export function getNodeFlowPromptParts(node: Pick<NodeFlowNode, "draft">): NodeF
   return node.draft.promptParts ?? [{ type: "text", text: node.draft.prompt }];
 }
 
-export function projectNodeFlowImagePrompt(
+export function projectNodeFlowPrompt(
   draft: Pick<NodeFlowNode["draft"], "prompt" | "promptParts">,
   references: readonly NodeFlowReference[],
-): { prompt: string; referenceImages: string[] } {
+  options: { checkLength?: boolean } = {},
+): { prompt: string; referenceImages: string[]; textInputs: NodeFlowTextInput[] } {
   const referenceImages: string[] = [];
   const numbers = new Map<string, number>();
   const addImage = (url: string) => {
@@ -91,30 +99,59 @@ export function projectNodeFlowImagePrompt(
   for (const reference of references) {
     if (reference.type === "image" && reference.media) addImage(reference.media.url);
   }
-  if (draft.promptParts === undefined) return { prompt: draft.prompt, referenceImages };
-  for (const part of draft.promptParts) {
-    if (part.type === "asset") addImage(part.media.url);
+  const textInputs: NodeFlowTextInput[] = [];
+  for (const reference of references) {
+    if (reference.type !== "text") continue;
+    const trimmed = reference.text?.trim();
+    if (trimmed) textInputs.push({ nodeId: reference.nodeId, text: trimmed });
   }
   const byNode = new Map(references.map((reference) => [reference.nodeId, reference]));
-  const prompt = draft.promptParts
-    .map((part) => {
-      if (part.type === "text") return part.text;
-      if (part.type === "asset") return `{{Image ${numbers.get(part.media.url)}}}`;
-      if (part.type === "image-slot") {
-        const reference = references.find(
-          (item) => item.type === "image" && item.number === part.number,
-        );
-        const number = reference?.media ? numbers.get(reference.media.url) : part.number;
+  const inlinedTextNodes = new Set<string>();
+  let localPrompt = draft.prompt;
+  if (draft.promptParts !== undefined) {
+    for (const part of draft.promptParts) {
+      if (part.type === "asset") addImage(part.media.url);
+    }
+    localPrompt = draft.promptParts
+      .map((part) => {
+        if (part.type === "text") return part.text;
+        if (part.type === "asset") return `{{Image ${numbers.get(part.media.url)}}}`;
+        if (part.type === "image-slot") {
+          const reference = references.find(
+            (item) => item.type === "image" && item.number === part.number,
+          );
+          const number = reference?.media ? numbers.get(reference.media.url) : part.number;
+          return `{{Image ${number}}}`;
+        }
+        const reference = byNode.get(part.nodeId);
+        if (!reference || reference.type === null) throw new Error("missingReference");
+        if (reference.type === "text") {
+          inlinedTextNodes.add(reference.nodeId);
+          return reference.text ?? "";
+        }
+        if (reference.type !== "image") throw new Error("unsupportedInputType");
+        const number = reference.media ? numbers.get(reference.media.url) : reference.number;
         return `{{Image ${number}}}`;
-      }
-      const reference = byNode.get(part.nodeId);
-      if (!reference || reference.type === null) throw new Error("missingReference");
-      if (reference.type !== "image") throw new Error("unsupportedInputType");
-      const number = reference.media ? numbers.get(reference.media.url) : reference.number;
-      return `{{Image ${number}}}`;
-    })
-    .join("");
-  if (prompt.length > 12_000) throw new Error("promptTooLong");
+      })
+      .join("");
+  }
+  const unreferencedTexts = textInputs
+    .filter((entry) => !inlinedTextNodes.has(entry.nodeId))
+    .map((entry) => entry.text);
+  const combinedPrefix = unreferencedTexts.join("\n\n");
+  const prompt =
+    combinedPrefix && localPrompt.trim()
+      ? `${combinedPrefix}\n\n${localPrompt}`
+      : combinedPrefix || localPrompt;
+  if ((options.checkLength ?? true) && prompt.length > 12_000) throw new Error("promptTooLong");
+  return { prompt, referenceImages, textInputs };
+}
+
+export function projectNodeFlowImagePrompt(
+  draft: Pick<NodeFlowNode["draft"], "prompt" | "promptParts">,
+  references: readonly NodeFlowReference[],
+): { prompt: string; referenceImages: string[] } {
+  const { prompt, referenceImages } = projectNodeFlowPrompt(draft, references);
   return { prompt, referenceImages };
 }
 

@@ -1,7 +1,8 @@
 import { type NodeFlowDocument, type NodeFlowNode, quoteVideoMicroUsd } from "@repo/shared";
-import { getNodeFlowRun, isNodeFlowRunActive, resolveNodeFlowRunInput } from "./node-flow";
+import { isNodeFlowRunActive, resolveNodeFlowRunInput } from "./node-flow";
 import { resolveNodeFlowImageGeneration } from "./node-flow-image-settings";
-import { getNodeFlowReferences, projectNodeFlowImagePrompt } from "./node-flow-references";
+import { getNodeFlowReferences, projectNodeFlowPrompt } from "./node-flow-references";
+import { getNodeFlowRunLifecycle } from "./node-flow-run-lifecycle";
 import { resolveNodeFlowVideoSettings } from "./node-flow-video-settings";
 
 export type NodeFlowGroupExecutionReason =
@@ -47,6 +48,9 @@ export interface NodeFlowGroupExecutionPlan {
 
 export interface NodeFlowGroupExecutionOptions {
   availableMicroUsd?: number;
+  billingEnabled?: boolean;
+  /** When retrying one failed/unknown step, relax only that node's failure/unknown blocker. */
+  retryNodeId?: string;
 }
 
 /** Reason order is stable so the preflight always lists blockers in the same priority. */
@@ -83,6 +87,7 @@ const RUN_INPUT_REASON: Record<string, NodeFlowGroupExecutionReason> = {
   // its generic "unsupported input type" message is the closest truthful blocker. Without this
   // entry the resolver key would fall through to `unknownCost` and mislabel a content error.
   videoTooManyFrames: "unsupportedInputType",
+  videoUnsupportedMediaRef: "unsupportedInputType",
   invalidVideoParameters: "unknownCost",
 };
 
@@ -145,7 +150,13 @@ export function planNodeFlowGroupExecution(
   });
 
   const executable = members.filter((node) => node.type === "image" || node.type === "video");
-  const pending = executable.filter((node) => runStatusByNode.get(node.id) !== "succeeded");
+  const pending = executable.filter(
+    (node) => runStatusByNode.get(node.id) !== "succeeded" || node.id === options.retryNodeId,
+  );
+  const pendingIds = new Set(pending.map((node) => node.id));
+  for (const node of executable) {
+    microUsdByNode.set(node.id, quoteNodeMicroUsd(document, node, pendingIds));
+  }
   const totalMicroUsd = sumExecutableMicroUsd(pending, microUsdByNode);
 
   const reasons: NodeFlowGroupExecutionReason[] = [];
@@ -183,14 +194,17 @@ export function planNodeFlowGroupExecution(
   if (document.runs.some((run) => !groupNodeIds.has(run.nodeId) && isNodeFlowRunActive(run))) {
     addReason("otherNodeRunning");
   }
-  // An unknown submission may already own a paid task; never start the group over it.
-  if (steps.some((step) => step.runStatus === "unknown")) addReason("nodeUnknown");
+  // An unknown submission may already own a paid task; block normal start, allow explicit retry on that node.
+  if (steps.some((step) => step.runStatus === "unknown" && step.nodeId !== options.retryNodeId))
+    addReason("nodeUnknown");
   if (cycle) addReason("cycle");
   if (executable.length > 0 && pending.length === 0) addReason("nothingToRun");
-  if (pending.length > 0 && totalMicroUsd === null) addReason("unknownCost");
+  const billingEnabled = options.billingEnabled ?? true;
+  if (billingEnabled && pending.length > 0 && totalMicroUsd === null) addReason("unknownCost");
 
   const availableMicroUsd = options.availableMicroUsd;
   if (
+    billingEnabled &&
     availableMicroUsd !== undefined &&
     Number.isFinite(availableMicroUsd) &&
     totalMicroUsd !== null &&
@@ -209,19 +223,29 @@ export function planNodeFlowGroupExecution(
   };
 }
 
-/** Maps the newest run of one node onto the preflight/runner status vocabulary. */
+/** Maps the newest run lifecycle onto the preflight/runner status vocabulary (0-result succeeded = failed). */
 export function readNodeFlowGroupExecutionRunStatus(
   document: NodeFlowDocument,
   nodeId: string,
 ): NodeFlowGroupExecutionRunStatus {
-  const run = getNodeFlowRun(document, nodeId);
-  if (!run) return "idle";
-  // An unconfirmed submission stays visibly "unknown" instead of being treated as a plain run.
-  if (run.status === "unknown") return "unknown";
-  if (isNodeFlowRunActive(run)) return "active";
-  if (run.status === "succeeded") return "succeeded";
-  if (run.status === "failed") return "failed";
-  return "idle";
+  const lifecycle = getNodeFlowRunLifecycle(document, nodeId);
+  switch (lifecycle.kind) {
+    case "idle":
+      return "idle";
+    case "unknown":
+      return "unknown";
+    case "submitting":
+    case "queued":
+    case "running":
+    case "cancelling":
+      return "active";
+    case "succeeded":
+    case "partial":
+      return "succeeded";
+    case "failed":
+    case "cancelled":
+      return "failed";
+  }
 }
 
 function readRunInputIssue(
@@ -294,15 +318,22 @@ function orderGroupMembers(
   return { orderedIds, cycle: false };
 }
 
-function quoteNodeMicroUsd(document: NodeFlowDocument, node: NodeFlowNode): number | null {
+function quoteNodeMicroUsd(
+  document: NodeFlowDocument,
+  node: NodeFlowNode,
+  pendingMediaSourceIds?: ReadonlySet<string>,
+): number | null {
   if (node.type === "image") {
-    // RF10: count exactly the effective reference images the run would receive (ordered edge
-    // inputs plus prompt assets after URL dedupe). The count only feeds the model's reference
-    // limit here; image pricing itself is independent of it.
     try {
       const references = getNodeFlowReferences(document, node.id);
-      const { referenceImages } = projectNodeFlowImagePrompt(node.draft, references);
-      return resolveNodeFlowImageGeneration(node, referenceImages.length).microUsd;
+      const { referenceImages } = projectNodeFlowPrompt(node.draft, references, {
+        checkLength: false,
+      });
+      const pendingImageCount = references.filter(
+        (ref) => ref.type === "image" && !ref.media && pendingMediaSourceIds?.has(ref.nodeId),
+      ).length;
+      return resolveNodeFlowImageGeneration(node, referenceImages.length + pendingImageCount)
+        .microUsd;
     } catch {
       return null;
     }

@@ -34,6 +34,7 @@ export interface NodeFlowWorkbenchProps {
   projects?: { id: string; name: string; thumbnailUrl?: string | null }[];
   onSwitch?: (id: string) => void;
   onOpenAdd: (point: { x: number; y: number }) => void;
+  onToggleAdd?: (point: { x: number; y: number }) => void;
   onAddNode: (type: "image" | "video") => void;
   onAddMenuMouseLeave?: () => void;
   onUpload: () => void;
@@ -221,7 +222,7 @@ export function NodeFlowWorkbench(props: NodeFlowWorkbenchProps) {
           portalContainer={portalContainer}
         />
       </div>
-      <div className="nf-workbench-rail" style={props.assetsOpen ? { display: "none" } : undefined}>
+      <div className="nf-workbench-rail">
         <button
           type="button"
           className="nf-workbench-add"
@@ -237,9 +238,8 @@ export function NodeFlowWorkbench(props: NodeFlowWorkbenchProps) {
           onMouseLeave={props.onAddMenuMouseLeave}
           onClick={(event) => {
             event.preventDefault();
-            if (event.detail !== 0) return;
             const rect = event.currentTarget.getBoundingClientRect();
-            props.onOpenAdd({ x: rect.right + 14, y: rect.top });
+            (props.onToggleAdd ?? props.onOpenAdd)({ x: rect.right + 14, y: rect.top });
           }}
         >
           <FlowIcon name="add" />

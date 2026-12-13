@@ -29,7 +29,6 @@ export function getNodeFlowVideoPresentation(
     // of the presentation otherwise so capability checks stay explicit.
     ...(audio !== undefined && { audio }),
     mode,
-    unsupportedAssets:
-      !frozen && node.draft.promptParts?.some((part) => part.type === "asset") === true,
+    unsupportedAssets: false,
   };
 }

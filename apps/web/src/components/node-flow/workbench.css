@@ -144,11 +144,6 @@
   backdrop-filter: blur(24px);
   z-index: 50;
 }
-/* The bottom-left panels open over the rail area. Collapse the rail while one of them is open
-   (the panel header must stay readable/clickable) and let CSS restore it when it closes. */
-.node-flow-canvas:has(.nf-timeline, .nf-audio) .nf-workbench-rail {
-  display: none;
-}
 .node-flow-canvas .nf-workbench-add {
   position: relative;
   display: grid;
@@ -237,7 +232,7 @@
 }
 .node-flow-canvas .nf-workbench-bottom {
   position: absolute;
-  z-index: 5;
+  z-index: 25;
   left: 15px;
   bottom: 15px;
   display: flex;

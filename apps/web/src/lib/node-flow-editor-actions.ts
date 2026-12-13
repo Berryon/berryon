@@ -34,9 +34,19 @@ export function copyNodeFlowSelection(
       draft.promptParts = draft.promptParts.map((part) =>
         part.type === "reference" ? { ...part, nodeId: ids.get(part.nodeId) ?? part.nodeId } : part,
       );
+    const playlist = node.playlist
+      ? {
+          ...structuredClone(node.playlist),
+          clips: node.playlist.clips.map((clip) => ({
+            ...clip,
+            nodeId: ids.get(clip.nodeId) ?? clip.nodeId,
+          })),
+        }
+      : undefined;
     return {
       ...singleMediaNode,
       draft,
+      ...(playlist !== undefined ? { playlist } : {}),
       id: ids.get(node.id)!,
       position: { x: node.position.x + offset.x, y: node.position.y + offset.y },
     };
@@ -102,11 +112,12 @@ export function resizeNodeFlowNodes(
       node.size?.width === update.size.width &&
       node.size?.height === update.size.height &&
       node.position.x === position.x &&
-      node.position.y === position.y
+      node.position.y === position.y &&
+      node.userResized === true
     )
       return node;
     changed = true;
-    return { ...node, size: update.size, position };
+    return { ...node, size: update.size, position, userResized: true };
   });
   return changed ? { ...document, nodes } : document;
 }

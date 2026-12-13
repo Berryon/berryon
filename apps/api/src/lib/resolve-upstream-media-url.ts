@@ -1,5 +1,5 @@
 import { isIP } from "node:net";
-import { MAX_UPLOAD_SIZE, mediaKeyFromUrl } from "@repo/shared";
+import { MAX_UPLOAD_SIZE, MAX_VIDEO_UPLOAD_SIZE, mediaKeyFromUrl } from "@repo/shared";
 import { prepareImage } from "./image-processing";
 import { getFalClient } from "./media-byok-context";
 import { readR2Bytes } from "./r2";
@@ -71,7 +71,7 @@ export function isSelfHostLocalMediaUrl(rawUrl: string): boolean {
 export async function resolveUpstreamImageUrl(rawUrl: string): Promise<string> {
   if (!isSelfHostLocalMediaUrl(rawUrl)) return rawUrl;
   const key = mediaKeyFromUrl(rawUrl);
-  if (!key) return rawUrl;
+  if (!key) throw new Error("Invalid local media resource");
   const rawBytes = await readR2Bytes(key, MAX_UPLOAD_SIZE);
   const prepared = await prepareImage(rawBytes, { format: "jpeg-or-png" });
   return `data:${prepared.mimeType};base64,${prepared.data.toString("base64")}`;
@@ -84,11 +84,14 @@ export async function resolveUpstreamImageUrl(rawUrl: string): Promise<string> {
 export async function resolveUpstreamFalMediaUrl(
   rawUrl: string,
   kind: "image" | "video" = "image",
+  loadedBytes?: Buffer,
 ): Promise<string> {
   if (!isSelfHostLocalMediaUrl(rawUrl)) return rawUrl;
   const key = mediaKeyFromUrl(rawUrl);
-  if (!key) return rawUrl;
-  const rawBytes = await readR2Bytes(key, MAX_UPLOAD_SIZE);
+  if (!key) throw new Error("Invalid local media resource");
+  const rawBytes =
+    loadedBytes ??
+    (await readR2Bytes(key, kind === "video" ? MAX_VIDEO_UPLOAD_SIZE : MAX_UPLOAD_SIZE));
   const fal = getFalClient();
   if (kind === "image") {
     const prepared = await prepareImage(rawBytes, { format: "jpeg-or-png" });

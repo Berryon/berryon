@@ -12,6 +12,7 @@ import type { ExpandImageParams, GenerateImageResult } from "./generation-types"
 import { resolveImageToBuffer } from "./image-buffer";
 import { prepareImage } from "./image-processing";
 import { getFalClient } from "./media-byok-context";
+import { isSelfHostLocalMediaUrl } from "./resolve-upstream-media-url";
 
 const EXPAND_TIMEOUT_MS = 600_000;
 const MAX_EXPAND_PIXELS = 17_000_000;
@@ -240,13 +241,14 @@ async function runDirectOutpaint(
   const startTime = Date.now();
   const { source, unchanged, geometry } = await readExpandSource(params);
   const margins = getActualExpandMargins(geometry);
-  const imageUrl = unchanged
-    ? params.imageData
-    : await uploadBuffer(
-        source.data,
-        `expand-source.${source.mimeType.split("/")[1]}`,
-        source.mimeType,
-      );
+  const imageUrl =
+    unchanged && !isSelfHostLocalMediaUrl(params.imageData)
+      ? params.imageData
+      : await uploadBuffer(
+          source.data,
+          `expand-source.${source.mimeType.split("/")[1]}`,
+          source.mimeType,
+        );
 
   const input = buildFluxOutpaintInput(imageUrl, margins);
 

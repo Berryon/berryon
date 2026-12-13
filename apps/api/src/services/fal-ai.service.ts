@@ -65,15 +65,13 @@ export class FalAIService implements IAIService {
     return expandFalImage(params);
   }
 
-  async decomposeImage(params: {
-    imageUrl: string;
-    numLayers?: number;
-    mode?: import("@repo/shared").DecomposeProcessingMode;
-    model?: import("@repo/shared").DecomposeModel;
-    prompt?: string;
-    strategy?: "nano-banana-3" | "seedream-layerize" | "qwen-layered";
-    onProviderRequestId?: (requestId: string) => void;
-  }): ReturnType<IAIService["decomposeImage"]> {
+  async decomposeImage(
+    params: Parameters<IAIService["decomposeImage"]>[0],
+  ): ReturnType<IAIService["decomposeImage"]> {
+    if (params.model === "bria-ad-delayer") {
+      const { decomposeImageViaBria } = await import("../lib/bria-decompose");
+      return decomposeImageViaBria(params);
+    }
     if (params.strategy !== "qwen-layered") {
       throw new Error("Seedream layer decomposition is not supported by the fal.ai provider");
     }

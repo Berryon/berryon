@@ -1,4 +1,5 @@
 import type { NodeFlowDocument } from "@repo/shared";
+import { getNodeFlowRun } from "./node-flow";
 import { getNodeFlowRunLifecycle, type NodeFlowRunLifecycle } from "./node-flow-run-lifecycle";
 
 /**
@@ -31,6 +32,10 @@ export interface NodeFlowBatchEntry {
   lastError: string | null;
   nextAttemptAt: number | null;
   taskId: string | null;
+  /** Run UUID owned by this batch entry attempt, preventing adoption of unrelated runs. */
+  runId?: string | null;
+  /** Run UUID that already existed on this node when the batch started, ignored on queue reconcile. */
+  baselineRunId?: string | null;
   /** Last local transition time; used to recover crash-stale `submitting` entries. */
   updatedAt?: number;
 }
@@ -153,7 +158,12 @@ function isQueueState(value: unknown): value is NodeFlowBatchQueueState {
       isNonNegativeInteger(record.attempts) &&
       (record.lastError === null || typeof record.lastError === "string") &&
       (record.nextAttemptAt === null || isFiniteNumber(record.nextAttemptAt)) &&
-      (record.taskId === null || typeof record.taskId === "string")
+      (record.taskId === null || typeof record.taskId === "string") &&
+      (record.runId === undefined || record.runId === null || typeof record.runId === "string") &&
+      (record.baselineRunId === undefined ||
+        record.baselineRunId === null ||
+        typeof record.baselineRunId === "string") &&
+      (record.updatedAt === undefined || isFiniteNumber(record.updatedAt))
     );
   });
 }
@@ -183,6 +193,9 @@ export function parseNodeFlowBatchQueueState(value: unknown): NodeFlowBatchQueue
       lastError: entry.lastError,
       nextAttemptAt: entry.nextAttemptAt,
       taskId: entry.taskId,
+      ...(entry.runId !== undefined && { runId: entry.runId }),
+      ...(entry.baselineRunId !== undefined && { baselineRunId: entry.baselineRunId }),
+      ...(entry.updatedAt !== undefined && { updatedAt: entry.updatedAt }),
     })),
     running: parsed.running,
     maxConcurrent: parsed.maxConcurrent,
@@ -216,6 +229,7 @@ export function createNodeFlowBatchQueue(
     if (node?.type !== "video") continue;
     if (!node.draft.prompt.trim()) continue;
     if (getNodeFlowRunLifecycle(document, nodeId).active) continue;
+    const baseline = getNodeFlowRun(document, nodeId)?.id;
     entries.push({
       nodeId,
       title: node.title.trim() || "Video",
@@ -224,6 +238,7 @@ export function createNodeFlowBatchQueue(
       lastError: null,
       nextAttemptAt: null,
       taskId: null,
+      ...(baseline !== undefined && { baselineRunId: baseline }),
       updatedAt: _now,
     });
   }
@@ -363,14 +378,16 @@ export function markNodeFlowBatchSubmitted(
   nodeId: string,
   taskId: string,
   now: number,
+  runId?: string | null,
 ): NodeFlowBatchQueueState {
   const next = mapEntry(state, nodeId, (entry) =>
-    entry.status === "submitted"
+    entry.status === "submitted" && (runId === undefined || entry.runId === runId)
       ? entry
       : {
           ...entry,
           status: "submitted",
           taskId,
+          ...(runId !== undefined && { runId }),
           nextAttemptAt: null,
           updatedAt: now,
         },
@@ -407,12 +424,46 @@ export function markNodeFlowBatchRetryNow(
 
 function reconcileEntry(
   entry: NodeFlowBatchEntry,
-  lifecycle: NodeFlowRunLifecycle,
+  document: NodeFlowDocument,
   now: number,
   retryLimit: number,
 ): NodeFlowBatchEntry {
   if (entry.status === "succeeded" || entry.status === "failed") return entry;
-  const run = lifecycle.run;
+  const targetedRun = entry.runId
+    ? (document.runs.find((item) => item.id === entry.runId) ?? null)
+    : (getNodeFlowRun(document, entry.nodeId) ?? null);
+  const ignorePreExistingRun =
+    entry.baselineRunId !== undefined &&
+    targetedRun !== null &&
+    targetedRun.id === entry.baselineRunId;
+  const run = ignorePreExistingRun ? null : targetedRun;
+  const rawLifecycle = getNodeFlowRunLifecycle(document, entry.nodeId);
+  const lifecycle: NodeFlowRunLifecycle =
+    run === null
+      ? {
+          ...rawLifecycle,
+          run: null,
+          kind: "idle",
+          active: false,
+          partial: false,
+          error: null,
+          errorCode: null,
+        }
+      : rawLifecycle.run?.id === run.id
+        ? rawLifecycle
+        : {
+            ...rawLifecycle,
+            run,
+            kind:
+              run.status === "succeeded"
+                ? run.results.length > 0
+                  ? "succeeded"
+                  : "failed"
+                : run.status,
+            active: ["submitting", "unknown", "queued", "running"].includes(run.status),
+            error: run.error ?? null,
+            errorCode: run.errorCode ?? null,
+          };
 
   if (lifecycle.kind === "succeeded" || lifecycle.kind === "partial") {
     return {
@@ -421,6 +472,7 @@ function reconcileEntry(
       lastError: null,
       nextAttemptAt: null,
       taskId: run?.taskId ?? entry.taskId,
+      ...(run?.id ? { runId: run.id } : {}),
     };
   }
 
@@ -430,13 +482,14 @@ function reconcileEntry(
         ...entry,
         status: "submitted",
         taskId: run?.taskId ?? entry.taskId,
+        ...(run?.id ? { runId: run.id } : {}),
         nextAttemptAt: null,
       };
     }
     return entry;
   }
 
-  // Local submitting/submitting-with-server-run entries follow the latest run.
+  // Local submitting/submitting-with-server-run entries follow the matched batch run.
   if (run && run.status === "failed") {
     const hasErrorCode = typeof run.errorCode === "string" && run.errorCode.trim().length > 0;
     const retryable =
@@ -456,9 +509,20 @@ function reconcileEntry(
   }
   if (lifecycle.active) {
     if (entry.status === "submitting" && run?.taskId) {
-      return { ...entry, status: "submitted", taskId: run.taskId };
+      return {
+        ...entry,
+        status: "submitted",
+        taskId: run.taskId,
+        ...(run.id ? { runId: run.id } : {}),
+      };
     }
-    if (run?.taskId && entry.taskId !== run.taskId) return { ...entry, taskId: run.taskId };
+    if (run?.taskId && entry.taskId !== run.taskId) {
+      return {
+        ...entry,
+        taskId: run.taskId,
+        ...(run.id ? { runId: run.id } : {}),
+      };
+    }
     return entry;
   }
   // Crash window: a `submitting` marker with no document run means the tab died between the
@@ -498,12 +562,7 @@ export function reconcileNodeFlowBatchQueue(
       changed = true;
       continue;
     }
-    const next = reconcileEntry(
-      entry,
-      getNodeFlowRunLifecycle(document, entry.nodeId),
-      now,
-      state.retryLimit,
-    );
+    const next = reconcileEntry(entry, document, now, state.retryLimit);
     if (!next) continue;
     if (next !== entry) changed = true;
     entries.push(next);

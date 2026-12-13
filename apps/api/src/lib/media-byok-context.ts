@@ -10,7 +10,7 @@ export interface MediaByokContext {
   falApiKey?: string;
 }
 
-const mediaByokStorage = new AsyncLocalStorage<MediaByokContext>();
+const mediaByokStorage = new AsyncLocalStorage<MediaByokContext | undefined>();
 const MAX_BYOK_FAL_CLIENTS = 64;
 const byokFalClients = new Map<string, FalClient>();
 let configuredServerFalKey: string | undefined;
@@ -23,9 +23,6 @@ export function runWithUserMediaByok<T>(
   ctx: MediaByokContext | undefined,
   fn: () => Promise<T>,
 ): Promise<T> {
-  if (!ctx || (!ctx.apimartApiKey?.trim() && !ctx.falApiKey?.trim())) {
-    return fn();
-  }
   return mediaByokStorage.run(ctx, fn);
 }
 
@@ -36,11 +33,16 @@ export function getActiveMediaByok(): MediaByokContext | undefined {
   return mediaByokStorage.getStore();
 }
 
+/** A personal fal key takes priority over a server-only APIMart key for shared models. */
+export function preferPersonalFal(): boolean {
+  const byok = getActiveMediaByok();
+  return Boolean(byok?.falApiKey?.trim() && !byok.apimartApiKey?.trim());
+}
+
 export function getActiveApimartCredentials(): { apiKey?: string; baseUrl: string } {
   const byok = getActiveMediaByok();
   const byokKey = byok?.apimartApiKey?.trim();
-  const defaultBaseUrl =
-    process.env.APIMART_BASE_URL?.trim() || env.APIMART_BASE_URL || "https://api.apimart.ai";
+  const defaultBaseUrl = "https://api.apimart.ai";
   if (byokKey) {
     return {
       apiKey: byokKey,
@@ -48,7 +50,10 @@ export function getActiveApimartCredentials(): { apiKey?: string; baseUrl: strin
     };
   }
   const envKey = env.APIMART_API_KEY?.trim() || process.env.APIMART_API_KEY?.trim() || undefined;
-  return { apiKey: envKey, baseUrl: defaultBaseUrl };
+  return {
+    apiKey: envKey,
+    baseUrl: process.env.APIMART_BASE_URL?.trim() || env.APIMART_BASE_URL || defaultBaseUrl,
+  };
 }
 
 export function getActiveFalApiKey(): string | undefined {
@@ -66,7 +71,7 @@ export function getActiveFalApiKey(): string | undefined {
  */
 export function getFalClient(): FalClient {
   const byokKey = getActiveMediaByok()?.falApiKey?.trim();
-  if (byokKey && typeof falClientModule.createFalClient === "function") {
+  if (byokKey) {
     let client = byokFalClients.get(byokKey);
     if (!client) {
       if (byokFalClients.size >= MAX_BYOK_FAL_CLIENTS) {
