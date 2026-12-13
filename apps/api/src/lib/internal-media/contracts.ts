@@ -41,6 +41,16 @@ export const reviewPreviewRequestSchema = z.object({
   deadlineAt: z.number().int().positive(),
 });
 
+export const svgMaterializationSchema = z
+  .object({
+    mode: z.enum(["vectorize", "editable"]),
+    taskId: safeId,
+    attemptId: safeId,
+    sourceUrl,
+    deadlineAt: positiveInteger,
+  })
+  .strict();
+
 const normalizedUnit = z.number().min(0).max(1);
 
 export const trimmedBboxSchema = z.object({

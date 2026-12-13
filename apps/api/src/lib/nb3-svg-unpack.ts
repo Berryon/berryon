@@ -608,6 +608,7 @@ function decodeDataImageUri(href: string | undefined): { buffer: Buffer; mime: s
 
 export interface UnpackNb3SvgOptions {
   cutoutSubject?: (pngBytes: Buffer) => Promise<Buffer>;
+  maxLayers?: number;
 }
 
 export async function unpackNanoBanana3EditableSvg(
@@ -930,6 +931,9 @@ export async function unpackNanoBanana3EditableSvg(
         continue;
       }
 
+      if (options.maxLayers && layers.length >= options.maxLayers) {
+        throw new Error("Editable artwork exceeds layer limit");
+      }
       const childMatrix = parseTransformList(child.attrs.transform, matrix);
       const childStyles = resolveNodeStyles(child, inheritedStyles, classRules);
 
