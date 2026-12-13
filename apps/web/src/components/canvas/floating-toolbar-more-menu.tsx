@@ -22,7 +22,6 @@ import {
 } from "@phosphor-icons/react";
 import {
   NANO_BANANA_3_DECOMPOSE_MAX_LAYERS,
-  quoteFixedOperationMicroUsd,
   quoteNanoBanana3DecomposeMicroUsd,
 } from "@repo/shared";
 import { useTranslation } from "react-i18next";
@@ -226,9 +225,9 @@ function SplitLayersOneClickButton({
 }
 
 interface FloatingToolbarMoreMenuProps extends ToolbarButtonBaseProps {
+  handoffScope?: unknown;
   isVideo: boolean;
   isSaving: boolean;
-  isVectorizing?: boolean;
   canSaveToAssets: boolean;
   onExpand: () => void;
   onEraser: () => void;
@@ -248,11 +247,11 @@ interface FloatingToolbarMoreMenuProps extends ToolbarButtonBaseProps {
 }
 
 export function FloatingToolbarMoreMenu({
+  handoffScope,
   isVideo,
   compact,
   buttonClassName,
   isSaving,
-  isVectorizing,
   canSaveToAssets,
   onExpand,
   onEraser,
@@ -271,7 +270,6 @@ export function FloatingToolbarMoreMenu({
   onSaveToAssets,
 }: FloatingToolbarMoreMenuProps) {
   const { t } = useTranslation("canvas");
-  const costLabel = useCostLabel();
   const moreLabel = t("floatingToolbar.more");
   const [menuOpen, onMenuOpenChange] = useMenuIsOpen("berryon-media-more");
   const trigger = (
@@ -289,7 +287,12 @@ export function FloatingToolbarMoreMenu({
   );
 
   return (
-    <DropdownMenu modal={false} open={menuOpen} onOpenChange={onMenuOpenChange}>
+    <DropdownMenu
+      modal={false}
+      handoffScope={handoffScope}
+      open={menuOpen}
+      onOpenChange={onMenuOpenChange}
+    >
       {compact ? (
         <Tooltip>
           <TooltipTrigger asChild>{trigger}</TooltipTrigger>
@@ -333,19 +336,6 @@ export function FloatingToolbarMoreMenu({
               <TShirtIcon />
               {t("floatingToolbar.mockup")}
             </DropdownMenuItem>
-            <DropdownMenuItem
-              data-testid="more-menu-vectorize"
-              disabled={isVectorizing}
-              onSelect={onVectorize}
-            >
-              {isVectorizing ? <BerryOrbit /> : <BezierCurveIcon />}
-              <span className="flex-1">{t("floatingToolbar.vectorize")}</span>
-              {!env.VITE_SELF_HOST_MODE && (
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {costLabel(quoteFixedOperationMicroUsd("image-vectorize").microUsd)}
-                </span>
-              )}
-            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={onCrop}>
               <CropIcon />
@@ -376,6 +366,13 @@ export function FloatingToolbarMoreMenu({
             <DropdownMenuItem onSelect={onCompress}>
               <ArrowsInSimpleIcon />
               <span className="flex-1">{t("floatingToolbar.compress")}</span>
+              <span className="text-xs text-muted-foreground">
+                {t("floatingToolbar.compressNoCredits")}
+              </span>
+            </DropdownMenuItem>
+            <DropdownMenuItem data-testid="more-menu-vectorize" onSelectAfterClose={onVectorize}>
+              <BezierCurveIcon />
+              <span className="flex-1">{t("floatingToolbar.vectorize")}</span>
               <span className="text-xs text-muted-foreground">
                 {t("floatingToolbar.compressNoCredits")}
               </span>

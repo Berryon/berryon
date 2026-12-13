@@ -44,3 +44,35 @@ test("sanitizeSvgDocument rejects non-svg content", () => {
   assert.equal(sanitizeSvgDocument("<div>not svg</div>"), null);
   assert.equal(sanitizeSvgDocument(""), null);
 });
+
+test("Inkvec radial gradients preserve their color space, geometry and half-pixel viewBox", () => {
+  const clean = sanitizeSvgDocument(`<svg viewBox="-0.5 -0.5 512 512">
+    <defs><radialGradient id="g" color-interpolation="linearRGB" gradientTransform="scale(2)" fx=".25" fy=".75" fr=".1" spreadMethod="pad"/></defs>
+    <path d="M0 0" fill="url(#g)" shape-rendering="geometricPrecision" vector-effect="non-scaling-stroke"/>
+  </svg>`);
+  assert.ok(clean);
+  assert.deepEqual([clean.width, clean.height], [512, 512]);
+  for (const attribute of [
+    'viewBox="-0.5 -0.5 512 512"',
+    'color-interpolation="linearRGB"',
+    'gradientTransform="scale(2)"',
+    'fx=".25"',
+    'fy=".75"',
+    'fr=".1"',
+    'spreadMethod="pad"',
+    'shape-rendering="geometricPrecision"',
+    'vector-effect="non-scaling-stroke"',
+  ]) {
+    assert.ok(clean.svgText.includes(attribute), attribute);
+  }
+});
+
+test("sanitizeSvgDocument keeps quoted local url(#id) paint refs while stripping external ones", () => {
+  const clean = sanitizeSvgDocument(`<svg viewBox="0 0 64 64">
+    <defs><linearGradient id="g"><stop offset="0" stop-color="#111"/></linearGradient></defs>
+    <path d="M0 0h64v64H0z" fill="url('#g')" stroke="url('https://evil.example/g')"/>
+  </svg>`);
+  assert.ok(clean);
+  assert.ok(clean.svgText.includes("fill=\"url('#g')\""));
+  assert.doesNotMatch(clean.svgText, /evil\.example/);
+});

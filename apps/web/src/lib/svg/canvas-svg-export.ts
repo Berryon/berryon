@@ -20,6 +20,191 @@ function escapeXml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
+const RULE_CONTAINER_AT_RULES = new Set([
+  "media",
+  "supports",
+  "layer",
+  "container",
+  "document",
+  "scope",
+]);
+
+function rewriteFragmentIds(value: string, idMap: Map<string, string>): string {
+  return value.replace(
+    /url\(\s*(['"]?)#([A-Za-z_][\w:.-]*)\1\s*\)/g,
+    (match, quote: string, id: string) => {
+      const mapped = idMap.get(id);
+      return mapped ? `url(${quote}#${mapped}${quote})` : match;
+    },
+  );
+}
+
+function rewriteCssStylesheetIds(css: string, idMap: Map<string, string>): string {
+  const input = rewriteFragmentIds(css, idMap);
+  let out = "";
+  let i = 0;
+  const stack: Array<"decl" | "rules" | "skip"> = [];
+  let statementStart = true;
+  let inAtPrelude = false;
+  let currentAtName = "";
+
+  const inBody = () => stack.some((mode) => mode === "decl" || mode === "skip");
+
+  while (i < input.length) {
+    const ch = input[i];
+    if (ch === "/" && input[i + 1] === "*") {
+      const end = input.indexOf("*/", i + 2);
+      const next = end === -1 ? input.length : end + 2;
+      out += input.slice(i, next);
+      i = next;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      let j = i + 1;
+      while (j < input.length) {
+        if (input[j] === "\\") {
+          j += 2;
+          continue;
+        }
+        if (input[j] === ch) {
+          j++;
+          break;
+        }
+        j++;
+      }
+      out += input.slice(i, j);
+      statementStart = false;
+      i = j;
+      continue;
+    }
+    if (!inBody()) {
+      if (statementStart && ch === "@") {
+        const match = input.slice(i).match(/^@([a-zA-Z_-]+)/);
+        inAtPrelude = true;
+        currentAtName = match?.[1]?.toLowerCase() ?? "";
+        statementStart = false;
+        out += ch;
+        i++;
+        continue;
+      }
+      if (!inAtPrelude && ch === "#") {
+        const match = input.slice(i).match(/^#((?:[A-Za-z0-9_-]|\\.)+)/);
+        if (match && /^[A-Za-z_\\]/.test(match[1])) {
+          const rawId = match[1].replace(/\\(.)/g, "$1");
+          const mapped = idMap.get(rawId);
+          const escapedMapped = mapped ? mapped.replace(/([^A-Za-z0-9_-])/g, "\\$1") : null;
+          out += escapedMapped ? `#${escapedMapped}` : match[0];
+          statementStart = false;
+          i += match[0].length;
+          continue;
+        }
+      }
+      if (ch === ";") {
+        out += ch;
+        inAtPrelude = false;
+        currentAtName = "";
+        statementStart = true;
+        i++;
+        continue;
+      }
+      if (ch === "{") {
+        out += ch;
+        stack.push(
+          inAtPrelude ? (RULE_CONTAINER_AT_RULES.has(currentAtName) ? "rules" : "skip") : "decl",
+        );
+        inAtPrelude = false;
+        currentAtName = "";
+        statementStart = true;
+        i++;
+        continue;
+      }
+      if (ch === "}") {
+        out += ch;
+        stack.pop();
+        inAtPrelude = false;
+        currentAtName = "";
+        statementStart = true;
+        i++;
+        continue;
+      }
+      out += ch;
+      if (!/\s/.test(ch)) statementStart = false;
+      i++;
+      continue;
+    }
+
+    if (ch === "{") {
+      stack.push(stack[stack.length - 1] ?? "decl");
+      out += ch;
+      i++;
+      continue;
+    }
+    if (ch === "}") {
+      stack.pop();
+      if (!inBody()) statementStart = true;
+      out += ch;
+      i++;
+      continue;
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
+
+function embedNestedSvgShape(
+  svgXml: string,
+  namespacePrefix: string,
+  box: { x: string; y: string; width: string; height: string },
+): string {
+  if (typeof DOMParser !== "undefined" && typeof XMLSerializer !== "undefined") {
+    const doc = new DOMParser().parseFromString(svgXml, "image/svg+xml");
+    const root = doc.documentElement;
+    if (!doc.querySelector("parsererror") && root?.tagName.toLowerCase() === "svg") {
+      root.setAttribute("x", box.x);
+      root.setAttribute("y", box.y);
+      root.setAttribute("width", box.width);
+      root.setAttribute("height", box.height);
+
+      const idMap = new Map<string, string>();
+      const elements = [root, ...root.querySelectorAll("*")];
+      for (const el of elements) {
+        const id = el.getAttribute("id");
+        if (!id) continue;
+        const nextId = `${namespacePrefix}-${id}`;
+        idMap.set(id, nextId);
+        el.setAttribute("id", nextId);
+      }
+
+      if (idMap.size > 0) {
+        for (const el of elements) {
+          for (const attr of [...el.attributes]) {
+            if (
+              (attr.name === "href" || attr.name === "xlink:href") &&
+              attr.value.startsWith("#")
+            ) {
+              const mapped = idMap.get(attr.value.slice(1));
+              if (mapped) el.setAttribute(attr.name, `#${mapped}`);
+            } else if (attr.value.includes("url(")) {
+              el.setAttribute(attr.name, rewriteFragmentIds(attr.value, idMap));
+            }
+          }
+          if (el.tagName.toLowerCase() === "style" && el.textContent) {
+            el.textContent = rewriteCssStylesheetIds(el.textContent, idMap);
+          }
+        }
+      }
+
+      return new XMLSerializer().serializeToString(root);
+    }
+  }
+
+  return svgXml.replace(/<svg\b([^>]*)>/i, (_match, rawAttrs: string) => {
+    const stripped = rawAttrs.replace(/\s+(?:x|y|width|height)\s*=\s*(?:"[^"]*"|'[^']*')/gi, "");
+    return `<svg${stripped} x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}">`;
+  });
+}
+
 export function getEffectiveSvgText(shape: Pick<SvgShape, "props" | "meta">): string {
   const rawOverrides = shape.meta?.colorOverrides;
   const overrides =
@@ -131,11 +316,14 @@ export function serializeShapesToEditableSvg(editor: Editor, selected: TLShape[]
 
     if (shape.type === "svg") {
       const svgXml = getEffectiveSvgText(shape as SvgShape).replace(/^<\?xml[^>]*>\s*/i, "");
-      const inner = svgXml.replace(
-        /<svg\b([^>]*)>/i,
-        `<svg$1 x="${relX}" y="${relY}" width="${w}" height="${h}">`,
+      nodes.push(
+        embedNestedSvgShape(svgXml, `s${nodes.length}`, {
+          x: relX,
+          y: relY,
+          width: w,
+          height: h,
+        }),
       );
-      nodes.push(inner);
       continue;
     }
 

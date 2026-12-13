@@ -4,7 +4,7 @@ import { installDomTestGlobals } from "@/lib/dom-test-setup";
 
 const dom = installDomTestGlobals();
 const React = await import("react");
-const { cleanup, fireEvent, render } = await import("@testing-library/react");
+const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
 const { createInstance } = await import("i18next");
 const { I18nextProvider, initReactI18next } = await import("react-i18next");
 const { TooltipProvider } = await import("@/components/ui/tooltip");
@@ -55,4 +55,51 @@ test("FloatingToolbarSplitLayersButton triggers split in 1 click without a menu 
   const billingHelp = container.querySelector("[data-split-layers-billing-help]");
   assert.ok(billingHelp);
   assert.equal(billingHelp.getAttribute("aria-label"), "floatingToolbar.decomposeBillingAria");
+});
+
+test("vectorize appears beside compress in File with the same free label", async () => {
+  const { FloatingToolbarMoreMenu } = await import("./floating-toolbar-more-menu");
+  const noop = () => {};
+  let clicks = 0;
+  const ui = render(
+    <I18nextProvider i18n={i18n}>
+      <TooltipProvider>
+        <FloatingToolbarMoreMenu
+          compact={false}
+          buttonClassName=""
+          isVideo={false}
+          isSaving={false}
+          canSaveToAssets={false}
+          onExpand={noop}
+          onEraser={noop}
+          onEditText={noop}
+          onMotion={noop}
+          onVectorize={() => clicks++}
+          onCrop={noop}
+          onAdjust={noop}
+          onFlipHorizontal={noop}
+          onFlipVertical={noop}
+          onRotate90={noop}
+          onMockup={noop}
+          onCompress={noop}
+          onPreview={noop}
+          onCopy={noop}
+          onSaveToAssets={noop}
+        />
+      </TooltipProvider>
+    </I18nextProvider>,
+  );
+  fireEvent.keyDown(ui.getByRole("button", { name: "floatingToolbar.more" }), { key: "Enter" });
+  const item = await ui.findByTestId("more-menu-vectorize");
+  assert.equal(item.textContent, "floatingToolbar.vectorizefloatingToolbar.compressNoCredits");
+  assert.equal(
+    item.previousElementSibling?.textContent,
+    "floatingToolbar.compressfloatingToolbar.compressNoCredits",
+  );
+  assert.equal(
+    item.previousElementSibling?.previousElementSibling?.textContent,
+    "floatingToolbar.fileGroup",
+  );
+  fireEvent.click(item);
+  await waitFor(() => assert.equal(clicks, 1));
 });
