@@ -15,6 +15,7 @@ import { writeGenerationBinding } from "@/lib/generation-binding";
 import { submitGenerationCommand } from "@/lib/generation-command-headers";
 import { createDefaultGenerationParams } from "@/lib/generation-params";
 import { createPlaceholderShape, type ImageMeta, removePlaceholderShape } from "@/lib/image-assets";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { computeSideCardPosition, deriveInitialParams } from "./floating-action-bar-utils";
@@ -120,7 +121,7 @@ export function ImageEditTextPopover({ shapeId, onClose }: ImageEditTextPopoverP
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (!event.defaultPrevented && !isComposingKey(event) && event.key === "Escape") onClose();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -312,7 +313,7 @@ export function ImageEditTextPopover({ shapeId, onClose }: ImageEditTextPopoverP
             onChange={(event) => updateRow(row.id, event.target.value)}
             onKeyDown={(event) => {
               event.stopPropagation();
-              if (event.key === "Enter" && !event.nativeEvent.isComposing) void handleRun();
+              if (event.key === "Enter" && !isComposingKey(event.nativeEvent)) void handleRun();
             }}
             className="h-9 w-full rounded-lg border border-white/10 bg-white/5 px-3 text-sm text-neutral-50 outline-none placeholder:text-neutral-500 focus:border-white/30"
           />

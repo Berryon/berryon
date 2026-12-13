@@ -8,9 +8,10 @@ import {
   LockOpenIcon,
   StackIcon,
 } from "@phosphor-icons/react";
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { type MouseEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
+import { InlineRenameInput } from "@/components/ui/inline-rename-input";
 import type { LayerItem } from "./layer-item-utils";
 
 export function LayerRow({
@@ -38,26 +39,10 @@ export function LayerRow({
   const hidden = item.isHidden || item.ancestorHidden;
   const locked = item.isLocked || item.ancestorLocked;
   const [renaming, setRenaming] = useState(false);
-  const [draft, setDraft] = useState(item.name);
-  const inputRef = useRef<HTMLInputElement | null>(null);
   const rowRef = useRef<HTMLDivElement | null>(null);
   const drag = useDraggable({ id: item.id, disabled: locked || renaming });
-  useEffect(() => {
-    if (!renaming) return;
-    inputRef.current?.focus();
-    inputRef.current?.select();
-  }, [renaming]);
   const startRename = () => {
-    if (locked) return;
-    setDraft(item.name);
-    setRenaming(true);
-  };
-  const finishRename = (commit: boolean) => {
-    if (!renaming) return;
-    setRenaming(false);
-    const next = draft.trim();
-    if (commit && next && next !== item.name) onRename(next);
-    rowRef.current?.focus();
+    if (!locked) setRenaming(true);
   };
   // Controls stay visible while they carry state (hidden/locked) so the row reads at a glance.
   const controlVisibility = (pinned: boolean) =>
@@ -150,24 +135,14 @@ export function LayerRow({
         </span>
       )}
       {renaming ? (
-        <input
-          ref={inputRef}
-          value={draft}
-          aria-label={t("workspaceDrawers.layers.rename")}
+        <InlineRenameInput
+          name={item.name}
+          label={t("workspaceDrawers.layers.rename")}
           maxLength={120}
-          onChange={(e) => setDraft(e.target.value)}
-          onClick={(e) => e.stopPropagation()}
-          onBlur={() => finishRename(true)}
-          onKeyDown={(e) => {
-            e.stopPropagation();
-            if (e.key === "Enter") {
-              e.preventDefault();
-              finishRename(true);
-            }
-            if (e.key === "Escape") {
-              e.preventDefault();
-              finishRename(false);
-            }
+          onRename={onRename}
+          onDone={(reason) => {
+            setRenaming(false);
+            if (reason === "keyboard") rowRef.current?.focus();
           }}
           className="h-6 min-w-0 flex-1 rounded-[4px] border border-ring/60 bg-background/70 px-1.5 text-xs text-foreground outline-hidden"
         />

@@ -11,6 +11,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { parseSync, Visitor } from "oxc-parser";
+
 export interface InvariantViolation {
   rule: string;
   file: string;
@@ -908,6 +910,84 @@ export function checkNoSpinnerWithShimmer(root: string): InvariantViolation[] {
   return violations;
 }
 
+/** Check only JSX selection handlers. Upload buttons can still open file inputs synchronously. */
+export function checkMenuHandoffs(root: string): InvariantViolation[] {
+  const issues: InvariantViolation[] = [];
+  for (const file of walkFiles(
+    root,
+    "apps/web",
+    (rel) => isNonTestCodeFile(rel) && /\.[jt]sx$/.test(rel),
+  )) {
+    const source = readRel(root, file);
+    if (
+      !/DropdownMenu|dropdown-menu/.test(source) ||
+      !/requestAnimationFrame|setTimeout|querySelector/.test(source)
+    )
+      continue;
+    const parsed = parseSync(file, source);
+    if (parsed.errors.length) throw new SyntaxError(`${file}: ${parsed.errors[0].message}`);
+    const items = new Set([
+      "DropdownMenuItem",
+      "DropdownMenuCheckboxItem",
+      "DropdownMenuRadioItem",
+    ]);
+    const handlers: { start: number; end: number }[] = [];
+    new Visitor({
+      ImportDeclaration(node) {
+        if (!/dropdown-menu$/.test(node.source.value)) return;
+        for (const spec of node.specifiers) {
+          if (spec.type === "ImportNamespaceSpecifier") {
+            for (const suffix of ["Item", "CheckboxItem", "RadioItem"])
+              items.add(`${spec.local.name}.${suffix}`);
+          } else if (
+            spec.type === "ImportSpecifier" &&
+            spec.imported.type === "Identifier" &&
+            /^(DropdownMenu)?(Checkbox|Radio)?Item$/.test(spec.imported.name)
+          ) {
+            items.add(spec.local.name);
+          }
+        }
+      },
+      JSXOpeningElement(node) {
+        if (!items.has(source.slice(node.name.start, node.name.end))) return;
+        for (const attr of node.attributes) {
+          if (
+            attr.type === "JSXAttribute" &&
+            attr.name.type === "JSXIdentifier" &&
+            (attr.name.name === "onSelect" || attr.name.name === "onClick") &&
+            attr.value?.type === "JSXExpressionContainer"
+          )
+            handlers.push(attr.value);
+        }
+      },
+      CallExpression(call) {
+        if (!handlers.some((h) => h.start <= call.start && call.end <= h.end)) return;
+        const callee = call.callee;
+        const timer = /^(?:(?:window|globalThis)\.)?(?:requestAnimationFrame|setTimeout)$/.test(
+          source.slice(callee.start, callee.end),
+        );
+        const click =
+          callee.type === "MemberExpression" &&
+          callee.property.type === "Identifier" &&
+          callee.property.name === "click" &&
+          callee.object.type === "CallExpression" &&
+          callee.object.callee.type === "MemberExpression" &&
+          callee.object.callee.property.type === "Identifier" &&
+          callee.object.callee.property.name === "querySelector";
+        if (timer || click)
+          issues.push({
+            rule: "menu-handoff",
+            file,
+            line: lineNumberAt(source, call.start),
+            message:
+              "Use useMenuHandoff and onCloseAutoFocus to open the next surface. Avoid timed selection handlers and simulated trigger clicks.",
+          });
+      },
+    }).visit(parsed.program);
+  }
+  return issues;
+}
+
 export function checkAllRepoInvariants(
   root = process.cwd(),
   addedFiles: readonly string[] = [],
@@ -924,6 +1004,7 @@ export function checkAllRepoInvariants(
     ...checkMediaProcessorImageBoundary(root),
     ...checkPortlessDevScripts(root),
     ...checkWebIcons(root),
+    ...checkMenuHandoffs(root),
     ...checkWebInlineLocaleCopy(root),
     ...checkMarketingTokenScope(root),
     ...checkPublicMainLandmarks(root),
@@ -941,7 +1022,7 @@ function main(): number {
   const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
   const violations = checkAllRepoInvariants(root, addedFilesSinceBase(root));
   if (violations.length === 0) {
-    console.log("✅ check-repo-invariants: all 21 structural and hygiene checks passed");
+    console.log("✅ check-repo-invariants: all 22 structural and hygiene checks passed");
     return 0;
   }
   console.error(`❌ check-repo-invariants: ${violations.length} violation(s) found:`);

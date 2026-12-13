@@ -3,7 +3,6 @@ import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TLShapeId } from "tldraw";
 import { useEditor, useReadonly, useValue } from "tldraw";
-import { requestComposerReference } from "@/lib/canvas-events";
 import { isComposingKey } from "@/lib/ime-keyboard";
 import { getModelDisplayName } from "@/lib/model-display";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -232,8 +231,7 @@ function MediaLabelImpl({
           }}
           onClick={(event) => {
             event.stopPropagation();
-            requestComposerReference(shapeId);
-            useAgentStore.getState().openPanel();
+            useAgentStore.getState().requestComposerReference(shapeId);
           }}
         >
           <SparkleIcon style={{ width: ICON_SIZE, height: ICON_SIZE }} weight="fill" />

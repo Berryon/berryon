@@ -9,6 +9,7 @@ import {
   type ImageAdjustments,
   parseImageAdjustments,
 } from "@/lib/image-adjustments";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { computeSideCardPosition } from "./floating-action-bar-utils";
 import { useDockSafeViewport } from "./floating-toolbar";
 
@@ -60,7 +61,7 @@ export function ImageAdjustPopover({ shapeId, onClose }: ImageAdjustPopoverProps
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (!event.defaultPrevented && !isComposingKey(event) && event.key === "Escape") onClose();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);

@@ -176,27 +176,6 @@ export function ImageCompressDialog({ projectId, shapeId, onClose }: ImageCompre
     };
   }, [encodeToken, quality, source, t, targetFormat]);
 
-  // Keep canvas shortcuts from mutating the source while the dialog is open.
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        event.stopImmediatePropagation();
-        if (!saving) onClose();
-        return;
-      }
-      if (event.key === "Delete" || event.key === "Backspace") {
-        event.preventDefault();
-        event.stopPropagation();
-        event.stopImmediatePropagation();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown, { capture: true });
-    return () => window.removeEventListener("keydown", handleKeyDown, { capture: true });
-  }, [onClose, saving]);
-
   const handleCreate = async () => {
     if (
       saving ||
@@ -268,7 +247,9 @@ export function ImageCompressDialog({ projectId, shapeId, onClose }: ImageCompre
         srDescription={t("floatingToolbar.compressFooter")}
         className="max-h-[calc(100dvh-32px)] w-[min(480px,calc(100vw-24px))] gap-4 overflow-y-auto overscroll-contain p-5"
         style={{ zIndex: 300 }}
-        onEscapeKeyDown={(event) => event.preventDefault()}
+        onEscapeKeyDown={(event) => {
+          if (saving) event.preventDefault();
+        }}
       >
         <DialogTitle className="pr-8 text-base font-semibold">
           {t("floatingToolbar.compressTitle")}

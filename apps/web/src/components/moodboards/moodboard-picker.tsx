@@ -22,6 +22,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useMoodboardList, useUpdateMoodboard } from "@/hooks/use-moodboards";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
@@ -267,6 +268,7 @@ function MoodboardPickerItem({
                 void saveRename();
               }}
               onKeyDown={(event) => {
+                if (isComposingKey(event.nativeEvent)) return;
                 if (event.key === "Escape") {
                   event.preventDefault();
                   setName(moodboard.name);

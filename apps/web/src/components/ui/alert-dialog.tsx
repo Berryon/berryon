@@ -1,5 +1,6 @@
 import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
 import * as React from "react";
+import { guardCompositionEscape } from "@/lib/ime-keyboard";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "./button";
 
@@ -35,6 +36,7 @@ const AlertDialogContent = React.forwardRef<
         className,
       )}
       {...props}
+      onEscapeKeyDown={guardCompositionEscape(props.onEscapeKeyDown)}
     />
   </AlertDialogPortal>
 ));

@@ -10,6 +10,7 @@ import {
   useValue,
 } from "tldraw";
 import { hexToHsv, hsvToHex, normalizeHexColor } from "@/lib/canvas-color-utils";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useCanvasRailStore } from "@/stores/use-canvas-rail-store";
@@ -262,7 +263,7 @@ function CanvasBackgroundPicker() {
             onBlur={commitHexDraft}
             onKeyDown={(event) => {
               event.stopPropagation();
-              if (event.key === "Enter") commitHexDraft();
+              if (!isComposingKey(event.nativeEvent) && event.key === "Enter") commitHexDraft();
             }}
             className="min-w-0 flex-1 bg-transparent font-mono text-[12px] text-foreground outline-hidden"
           />
@@ -296,7 +297,7 @@ export function CanvasNavigationPanel() {
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (!event.defaultPrevented && !isComposingKey(event) && event.key === "Escape") {
         setOpenPanel(null);
       }
     };

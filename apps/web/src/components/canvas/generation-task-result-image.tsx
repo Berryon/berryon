@@ -1,7 +1,6 @@
 import type { AgentMessageGenerationTaskSegment } from "@repo/shared";
 import type { TLShapeId } from "tldraw";
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
-import { requestComposerReference } from "@/lib/canvas-events";
 import { selectAndFocusCanvasShape } from "@/lib/canvas-shape-focus";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { findGenerationResultShapeId } from "./chat-direct-generation-history";
@@ -30,7 +29,7 @@ export function GenerationTaskResultImage({
       index,
     );
     if (!shapeId) return;
-    requestComposerReference(shapeId);
+    useAgentStore.getState().requestComposerReference(shapeId);
     selectAndFocusCanvasShape(editor, shapeId as TLShapeId);
   };
 

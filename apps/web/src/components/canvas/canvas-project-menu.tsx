@@ -16,7 +16,7 @@ import {
 } from "@phosphor-icons/react";
 import { formatBalanceUsd } from "@repo/shared";
 import { useQuery } from "@tanstack/react-query";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { preloadGenerationTurnstile } from "@/components/auth/turnstile-widget";
@@ -29,10 +29,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
+  useMenuHandoff,
 } from "@/components/ui/dropdown-menu";
+import { InlineRenameInput } from "@/components/ui/inline-rename-input";
 import { env } from "@/env";
 import { api } from "@/lib/api";
-import { isComposingKey } from "@/lib/ime-keyboard";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -90,51 +91,6 @@ function SaveStatusText({
       )}
       {t(isBusy ? "topBar.saving" : "topBar.saved")}
     </span>
-  );
-}
-
-function ProjectNameInput({
-  name,
-  onRename,
-  onDone,
-}: {
-  name: string;
-  onRename?: (newName: string) => void;
-  onDone: () => void;
-}) {
-  const [value, setValue] = useState(name);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    inputRef.current?.focus();
-    inputRef.current?.select();
-  }, []);
-
-  const submit = useCallback(() => {
-    const trimmed = value.trim();
-    if (trimmed && trimmed !== name) onRename?.(trimmed);
-    onDone();
-  }, [name, onDone, onRename, value]);
-
-  return (
-    <input
-      ref={inputRef}
-      type="text"
-      value={value}
-      onChange={(event) => setValue(event.target.value)}
-      onBlur={submit}
-      onKeyDown={(event) => {
-        if (isComposingKey(event.nativeEvent)) return;
-        if (event.key === "Enter") {
-          event.preventDefault();
-          submit();
-        } else if (event.key === "Escape") {
-          onDone();
-        }
-      }}
-      className="h-8 w-40 min-w-0 rounded-full bg-background/0 px-2.5 text-sm font-medium text-foreground outline-hidden selection:bg-primary/30 selection:text-foreground"
-      maxLength={50}
-    />
   );
 }
 
@@ -212,7 +168,8 @@ export function CanvasProjectMenu({
   const editor = useAgentStore((s) => s.editorRef);
   const [isRenaming, setIsRenaming] = useState(false);
   const [undoState, setUndoState] = useState({ canUndo: false, canRedo: false });
-  const renameRequestedRef = useRef(false);
+  const projectId = useAgentStore((s) => s.activeProjectId);
+  const handoff = useMenuHandoff(projectId);
   const { data: user } = useCurrentUser();
   const balanceMicroUsd = user?.balanceMicroUsd;
   const isSelfHost = env.VITE_SELF_HOST_MODE;
@@ -235,7 +192,10 @@ export function CanvasProjectMenu({
       </Link>
       <span aria-hidden="true" className="mx-0.5 h-4 w-px shrink-0 bg-border" />
       {isRenaming ? (
-        <ProjectNameInput
+        <InlineRenameInput
+          label={t("topBar.rename")}
+          className="h-8 w-40 min-w-0 rounded-full bg-background/0 px-2.5 text-sm font-medium text-foreground outline-hidden selection:bg-primary/30 selection:text-foreground"
+          maxLength={50}
           name={projectName}
           onRename={onRename}
           onDone={() => setIsRenaming(false)}
@@ -244,6 +204,7 @@ export function CanvasProjectMenu({
         <DropdownMenu
           modal={false}
           onOpenChange={(open) => {
+            handoff.onOpenChange(open);
             if (open && editor) {
               setUndoState({
                 canUndo: editor.getCanUndo(),
@@ -270,14 +231,9 @@ export function CanvasProjectMenu({
             align="start"
             sideOffset={8}
             className="z-320 w-60"
-            onCloseAutoFocus={(event) => {
-              if (!renameRequestedRef.current) return;
-              renameRequestedRef.current = false;
-              event.preventDefault();
-              setIsRenaming(true);
-            }}
+            onCloseAutoFocus={handoff.onCloseAutoFocus}
           >
-            <DropdownMenuItem onSelect={() => (renameRequestedRef.current = true)}>
+            <DropdownMenuItem onSelect={handoff.onSelect(() => setIsRenaming(true))}>
               <PencilSimpleIcon />
               {t("topBar.rename")}
             </DropdownMenuItem>
@@ -321,7 +277,9 @@ export function CanvasProjectMenu({
               <DropdownMenuShortcut>⇧1</DropdownMenuShortcut>
             </DropdownMenuItem>
             <DropdownMenuItem
-              onSelect={() => useCanvasRailStore.getState().setShortcutsModalOpen(true)}
+              onSelect={handoff.onSelect(() =>
+                useCanvasRailStore.getState().setShortcutsModalOpen(true),
+              )}
             >
               <KeyboardIcon />
               {t("shortcutsMenus.shortcuts")}
@@ -329,12 +287,12 @@ export function CanvasProjectMenu({
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             {isSelfHost ? (
-              <DropdownMenuItem onSelect={() => openSettingsModal("byok")}>
+              <DropdownMenuItem onSelect={handoff.onSelect(() => openSettingsModal("byok"))}>
                 <KeyIcon className="text-primary" />
                 {t("shortcutsMenus.byokKeys")}
               </DropdownMenuItem>
             ) : billingEnabled ? (
-              <DropdownMenuItem onSelect={() => openSettingsModal("billing")}>
+              <DropdownMenuItem onSelect={handoff.onSelect(() => openSettingsModal("billing"))}>
                 <LightningIcon weight="fill" className="text-primary" />
                 <span className="flex-1">{t("topBar.balance")}</span>
                 <span className="tabular-nums text-muted-foreground">
@@ -343,7 +301,7 @@ export function CanvasProjectMenu({
                 <span className="text-xs font-medium text-primary">{t("topBar.topUp")}</span>
               </DropdownMenuItem>
             ) : null}
-            <DropdownMenuItem onSelect={() => openSettingsModal()}>
+            <DropdownMenuItem onSelect={handoff.onSelect(() => openSettingsModal())}>
               <GearSixIcon />
               {t("topBar.settings")}
             </DropdownMenuItem>

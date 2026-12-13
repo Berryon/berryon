@@ -1,7 +1,38 @@
 import { CaretRight, Check, Circle } from "@phosphor-icons/react";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import * as React from "react";
+import { guardCompositionEscape } from "@/lib/ime-keyboard";
 import { cn } from "@/lib/utils";
+
+/** Defer the next surface until Radix has finished the menu exit animation.
+ * Escape and outside dismissal retain native focus behavior without a selection.
+ */
+export function useMenuHandoff(scope: unknown) {
+  const pending = React.useRef<(() => void) | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: invalidate a pending selection when its project changes
+  React.useLayoutEffect(() => {
+    return () => {
+      pending.current = null;
+    };
+  }, [scope]);
+  return {
+    onOpenChange(open: boolean) {
+      if (open) pending.current = null;
+    },
+    onCloseAutoFocus(event: Event) {
+      const next = pending.current;
+      pending.current = null;
+      if (!next || event.defaultPrevented) return;
+      event.preventDefault();
+      next();
+    },
+    onSelect(next: () => void) {
+      return () => {
+        pending.current = next;
+      };
+    },
+  };
+}
 
 const DropdownMenu = DropdownMenuPrimitive.Root;
 const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
@@ -42,6 +73,7 @@ const DropdownMenuSubContent = React.forwardRef<
       className,
     )}
     {...props}
+    onEscapeKeyDown={guardCompositionEscape(props.onEscapeKeyDown)}
   />
 ));
 DropdownMenuSubContent.displayName = DropdownMenuPrimitive.SubContent.displayName;
@@ -60,6 +92,7 @@ const DropdownMenuContent = React.forwardRef<
         className,
       )}
       {...props}
+      onEscapeKeyDown={guardCompositionEscape(props.onEscapeKeyDown)}
     />
   </DropdownMenuPrimitive.Portal>
 ));

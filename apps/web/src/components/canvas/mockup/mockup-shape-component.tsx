@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { stopEventPropagation, useEditor, useValue } from "tldraw";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Shimmer } from "@/components/ui/shimmer";
+import { usePointerDrag } from "@/hooks/use-pointer-drag";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { normalizeImageFile } from "@/lib/image-upload-file";
 import {
@@ -41,6 +42,7 @@ export function MockupShapeComponent({ shape }: MockupShapeComponentProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const projectId = useAIStore((s) => s.projectId);
+  const startDrag = usePointerDrag(shape.id);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<WebGLMockupRenderer | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -222,12 +224,7 @@ export function MockupShapeComponent({ shape }: MockupShapeComponentProps) {
         ),
       );
     };
-    const onUp = () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
+    startDrag(event, { move: onMove });
   };
 
   const beginDecalResize = (
@@ -260,12 +257,7 @@ export function MockupShapeComponent({ shape }: MockupShapeComponentProps) {
         curr.map((item) => (item.id === decal.id ? { ...item, w: nextW, h: nextH } : item)),
       );
     };
-    const onUp = () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
+    startDrag(event, { move: onMove });
   };
 
   const beginDecalRotate = (
@@ -299,12 +291,7 @@ export function MockupShapeComponent({ shape }: MockupShapeComponentProps) {
         curr.map((item) => (item.id === decal.id ? { ...item, rotation: nextRot } : item)),
       );
     };
-    const onUp = () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
+    startDrag(event, { move: onMove });
   };
 
   const isLoadingSurface = !surface || shape.props.surfaceMode === "loading";

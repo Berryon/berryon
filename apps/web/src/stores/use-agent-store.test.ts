@@ -622,3 +622,18 @@ test("useAgentStore stores, updates, and clears errorCode on generation_task seg
     assert.equal(segment.error, undefined);
   }
 });
+
+test("canvas references wait for the composer, drain once and cannot cross projects", () => {
+  resetAgentStore();
+  const agent = useAgentStore.getState();
+  agent.requestComposerReference("shape:a");
+  agent.requestComposerReference("shape:a");
+  agent.requestComposerReference("shape:b");
+  assert.equal(useAgentStore.getState().isOpen, true);
+  assert.deepEqual(agent.takeComposerReferences(), ["shape:a", "shape:b"]);
+  assert.deepEqual(agent.takeComposerReferences(), []);
+  agent.requestComposerReference("shape:c");
+  agent.setActiveProject("another-project");
+  assert.deepEqual(agent.takeComposerReferences(), []);
+  resetAgentStore();
+});

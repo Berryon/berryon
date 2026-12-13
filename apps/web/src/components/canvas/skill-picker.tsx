@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useSkillCatalog } from "@/hooks/use-skill-catalog";
 import { normalizeLanguage } from "@/i18n/language";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { skillPreviewMedia } from "@/lib/skill-preview-media";
 import { cn } from "@/lib/utils";
 import { homeSkills } from "@/pages/home/home-skills";
@@ -38,6 +39,7 @@ export function SkillPicker({
   disabled = false,
   open: controlledOpen,
   onOpenChange,
+  onEscape,
   hideTrigger = false,
   onSelect,
 }: {
@@ -45,6 +47,7 @@ export function SkillPicker({
   disabled?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onEscape?: () => void;
   hideTrigger?: boolean;
   onSelect: (skill: ComposerSkillAttrs) => void;
 }) {
@@ -147,7 +150,10 @@ export function SkillPicker({
           event.preventDefault();
           searchInputRef.current?.focus();
         }}
-        onCloseAutoFocus={(event) => event.preventDefault()}
+        onEscapeKeyDown={onEscape}
+        onCloseAutoFocus={(event) => {
+          if (hideTrigger) event.preventDefault();
+        }}
         className="z-330 flex w-[min(90vw,680px)] max-h-[min(70dvh,var(--radix-popover-content-available-height,70dvh))] flex-col overflow-hidden p-0"
       >
         {loading ? (
@@ -168,7 +174,7 @@ export function SkillPicker({
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     onKeyDown={(event) => {
-                      if (event.nativeEvent.isComposing || filteredSkills.length === 0) return;
+                      if (isComposingKey(event.nativeEvent) || filteredSkills.length === 0) return;
                       const currentIdx = Math.max(
                         0,
                         filteredSkills.findIndex((item) => item.id === shownSkill?.id),

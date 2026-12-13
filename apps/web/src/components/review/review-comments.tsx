@@ -16,8 +16,10 @@ import {
 } from "@/components/ui/sheet";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { usePointerDrag } from "@/hooks/use-pointer-drag";
 import type { ProjectReview } from "@/hooks/use-project-review";
 import { useSession } from "@/lib/auth-client";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import {
   createReviewAnchor,
   createReviewAnchorForRegion,
@@ -491,7 +493,8 @@ function SheetReviewCommentControls({
   useEffect(() => {
     if (!picking) return;
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setPicking(false);
+      if (!event.defaultPrevented && !isComposingKey(event) && event.key === "Escape")
+        setPicking(false);
     };
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
@@ -678,7 +681,7 @@ function CanvasCommentTool({ review, editor }: { review: ProjectReview; editor: 
     screen: { x: number; y: number };
   } | null>(null);
   const [frame, setFrame] = useState<DOMRect | null>(null);
-  const dragging = useRef(false);
+  const startDrag = usePointerDrag(active && review.connection === "connected" ? mode : "inactive");
 
   useEffect(() => {
     if (!active) {
@@ -731,7 +734,7 @@ function CanvasCommentTool({ review, editor }: { review: ProjectReview; editor: 
         className="fixed z-150 cursor-crosshair touch-none"
         style={{ left: frame.left, top: frame.top, width: frame.width, height: frame.height }}
         onPointerDown={(event) => {
-          if (event.button !== 0) return;
+          if (event.button !== 0 || event.isPrimary === false) return;
           event.preventDefault();
           event.stopPropagation();
           setComposer(null);
@@ -740,24 +743,17 @@ function CanvasCommentTool({ review, editor }: { review: ProjectReview; editor: 
             finish({ kind: "pin", screen: point });
             return;
           }
-          dragging.current = true;
-          event.currentTarget.setPointerCapture(event.pointerId);
-          setMark({ kind: mode, screen: [point] });
-        }}
-        onPointerMove={(event) => {
-          if (!dragging.current) return;
-          const point = { x: event.clientX, y: event.clientY };
-          setMark((current) => {
-            if (!current || current.kind === "pin") return current;
-            const screen =
-              current.kind === "box" ? [current.screen[0], point] : [...current.screen, point];
-            return { ...current, screen };
+          let screen = [point];
+          setMark({ kind: mode, screen });
+          startDrag(event, {
+            move: (moveEvent) => {
+              const next = { x: moveEvent.clientX, y: moveEvent.clientY };
+              screen = mode === "box" ? [point, next] : [...screen, next];
+              setMark({ kind: mode, screen });
+            },
+            cancel: () => setMark(null),
+            finish: () => finish({ kind: mode, screen }),
           });
-        }}
-        onPointerUp={() => {
-          if (!dragging.current) return;
-          dragging.current = false;
-          if (mark && mark.kind !== "pin") finish(mark);
         }}
         onWheel={(event) => {
           // Keep panning and zooming the canvas while marking.
@@ -870,6 +866,7 @@ function InlineCommentComposer({
           onChange={(event) => setBody(event.target.value)}
           onKeyDown={(event) => {
             event.stopPropagation();
+            if (isComposingKey(event.nativeEvent)) return;
             if (event.key === "Escape") onClose();
             if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void send();
           }}

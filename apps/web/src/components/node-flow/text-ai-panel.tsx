@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { env } from "@/env";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { getNodeFlowNodeSize, isNodeFlowNodeLocked } from "@/lib/node-flow";
 import {
   collectUpstreamNodeTexts,
@@ -311,6 +312,7 @@ export function NodeFlowTextAiPanel({
           aria-label={t("textAi.instructionPlaceholder")}
           onChange={(event) => setInstruction(event.target.value)}
           onKeyDown={(event) => {
+            if (isComposingKey(event.nativeEvent)) return;
             if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
               event.preventDefault();
               void runGenerate(mode, instruction);

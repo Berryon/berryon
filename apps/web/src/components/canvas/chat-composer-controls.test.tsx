@@ -163,3 +163,33 @@ test("Escape cancels a moodboard rename without saving or dismissing the picker"
   assert.ok(getByRole("button", { name: /Studio/ }));
   assert.equal(getByRole("dialog").dataset.state, "open");
 });
+
+test("composition Escape does not dismiss prompt search or transfer focus", async (t) => {
+  const { trigger, getByRole, findByRole } = renderControls(t);
+  fireEvent.keyDown(trigger, { key: "Enter" });
+  const menu = getByRole("menu");
+  fireEvent.click(getByRole("menuitem", { name: "shortcutsMenus.promptLibraryMenuItem" }));
+  fireEvent.animationEnd(menu, { animationName: "exit" });
+  const input = await findByRole("textbox");
+  act(() => input.focus());
+  fireEvent.keyDown(input, { key: "Escape", isComposing: true });
+  assert.ok(input.isConnected && document.activeElement === input);
+  fireEvent.keyDown(input, { key: "Escape" });
+  await act(() => delay(0));
+  assert.ok(!input.isConnected && document.activeElement === trigger);
+});
+
+test("changing projects while a menu exits drops the old picker request", async (t) => {
+  const { trigger, getByRole, queryByRole } = renderControls(t);
+  fireEvent.pointerDown(trigger, { button: 0 });
+  const menu = getByRole("menu");
+  fireEvent.click(getByRole("menuitem", { name: "shortcutsMenus.skillsMenuItem" }));
+  try {
+    act(() => useAIStore.setState({ projectId: "next-project" }));
+    fireEvent.animationEnd(menu, { animationName: "exit" });
+    await act(() => delay(0));
+    assert.equal(queryByRole("dialog"), null);
+  } finally {
+    act(() => useAIStore.setState({ projectId: "test-project" }));
+  }
+});
