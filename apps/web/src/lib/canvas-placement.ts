@@ -27,9 +27,9 @@ export function placePlaceholderNextToShape(
   editor: Editor,
   anchorShapeId: string,
   aspectRatio: string,
-  options?: { gap?: number },
+  options?: { gap?: number; size?: { width: number; height: number } },
 ): { x: number; y: number; anchorLeft: true } {
-  const size = getPlaceholderDimensions(aspectRatio);
+  const size = options?.size ?? getPlaceholderDimensions(aspectRatio);
   const position = placeNextToShape(editor, anchorShapeId, size, options);
 
   return {

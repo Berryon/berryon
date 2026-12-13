@@ -15,6 +15,7 @@ import { ImageCropOverlay } from "./image-crop-overlay";
 import { ImageEditTextPopover } from "./image-edit-text-popover";
 import { ImageExpandOverlay } from "./image-expand-overlay";
 import { ImagePinModeBar } from "./image-pin-mode-bar";
+import { ImageVectorizeDialog } from "./image-vectorize-dialog";
 import { convertImageShapeToMockup } from "./mockup/mockup-actions";
 import { ShapeInfoButton } from "./shape-info-button";
 import { SketchBoardPanel } from "./sketch-board-panel";
@@ -45,6 +46,7 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
   } | null>(null);
   const [videoEditShapeId, setVideoEditShapeId] = useState<TLShapeId | null>(null);
   const [compressShapeId, setCompressShapeId] = useState<TLShapeId | null>(null);
+  const [vectorizeShapeId, setVectorizeShapeId] = useState<TLShapeId | null>(null);
   const [editTextShapeId, setEditTextShapeId] = useState<TLShapeId | null>(null);
   const [adjustShapeId, setAdjustShapeId] = useState<TLShapeId | null>(null);
 
@@ -188,6 +190,15 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
   );
 
   const closeImageCompress = useCallback(() => setCompressShapeId(null), []);
+  const startImageVectorize = useCallback(
+    (shapeId: TLShapeId) => {
+      editor.select(shapeId);
+      setVectorizeShapeId(shapeId);
+    },
+    [editor],
+  );
+
+  const closeImageVectorize = useCallback(() => setVectorizeShapeId(null), []);
 
   const pinModeShapeId = useComposerPins((state) => state.pinModeShapeId);
   const startPinMode = useCallback(
@@ -213,6 +224,7 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
     expandMode ||
     annotationEditMode ||
     compressShapeId ||
+    vectorizeShapeId ||
     sketchEditing ||
     pinModeShapeId;
   const setMediaEditing = useCanvasMediaPreview()?.setEditing;
@@ -245,6 +257,7 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
           onStartPinMode={startPinMode}
           onStartMockup={startMockup}
           onStartCompress={startImageCompress}
+          onStartVectorize={startImageVectorize}
           onStartVideoEdit={setVideoEditShapeId}
         />
       )}
@@ -299,6 +312,13 @@ export function CropAwareCanvasTools({ projectId }: CropAwareCanvasToolsProps) {
           projectId={projectId}
           shapeId={compressShapeId}
           onClose={closeImageCompress}
+        />
+      ) : null}
+      {projectId && vectorizeShapeId ? (
+        <ImageVectorizeDialog
+          projectId={projectId}
+          shapeId={vectorizeShapeId}
+          onClose={closeImageVectorize}
         />
       ) : null}
     </>

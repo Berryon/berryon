@@ -20,6 +20,71 @@ function escapeXml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
+function rewriteFragmentIds(value: string, idMap: Map<string, string>): string {
+  return value.replace(/url\(\s*#([A-Za-z_][\w:.-]*)\s*\)/g, (match, id: string) => {
+    const mapped = idMap.get(id);
+    return mapped ? `url(#${mapped})` : match;
+  });
+}
+
+function embedNestedSvgShape(
+  svgXml: string,
+  namespacePrefix: string,
+  box: { x: string; y: string; width: string; height: string },
+): string {
+  if (typeof DOMParser !== "undefined" && typeof XMLSerializer !== "undefined") {
+    const doc = new DOMParser().parseFromString(svgXml, "image/svg+xml");
+    const root = doc.documentElement;
+    if (!doc.querySelector("parsererror") && root?.tagName.toLowerCase() === "svg") {
+      root.setAttribute("x", box.x);
+      root.setAttribute("y", box.y);
+      root.setAttribute("width", box.width);
+      root.setAttribute("height", box.height);
+
+      const idMap = new Map<string, string>();
+      const elements = [root, ...root.querySelectorAll("*")];
+      for (const el of elements) {
+        const id = el.getAttribute("id");
+        if (!id) continue;
+        const nextId = `${namespacePrefix}-${id}`;
+        idMap.set(id, nextId);
+        el.setAttribute("id", nextId);
+      }
+
+      if (idMap.size > 0) {
+        for (const el of elements) {
+          for (const attr of [...el.attributes]) {
+            if (
+              (attr.name === "href" || attr.name === "xlink:href") &&
+              attr.value.startsWith("#")
+            ) {
+              const mapped = idMap.get(attr.value.slice(1));
+              if (mapped) el.setAttribute(attr.name, `#${mapped}`);
+            } else if (attr.value.includes("url(")) {
+              el.setAttribute(attr.name, rewriteFragmentIds(attr.value, idMap));
+            }
+          }
+          if (el.tagName.toLowerCase() === "style" && el.textContent) {
+            let css = rewriteFragmentIds(el.textContent, idMap);
+            for (const [oldId, nextId] of idMap) {
+              const escaped = oldId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+              css = css.replace(new RegExp(`#${escaped}(?=[^\\w:.-]|$)`, "g"), `#${nextId}`);
+            }
+            el.textContent = css;
+          }
+        }
+      }
+
+      return new XMLSerializer().serializeToString(root);
+    }
+  }
+
+  return svgXml.replace(/<svg\b([^>]*)>/i, (_match, rawAttrs: string) => {
+    const stripped = rawAttrs.replace(/\s+(?:x|y|width|height)\s*=\s*(?:"[^"]*"|'[^']*')/gi, "");
+    return `<svg${stripped} x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}">`;
+  });
+}
+
 export function getEffectiveSvgText(shape: Pick<SvgShape, "props" | "meta">): string {
   const rawOverrides = shape.meta?.colorOverrides;
   const overrides =
@@ -131,11 +196,14 @@ export function serializeShapesToEditableSvg(editor: Editor, selected: TLShape[]
 
     if (shape.type === "svg") {
       const svgXml = getEffectiveSvgText(shape as SvgShape).replace(/^<\?xml[^>]*>\s*/i, "");
-      const inner = svgXml.replace(
-        /<svg\b([^>]*)>/i,
-        `<svg$1 x="${relX}" y="${relY}" width="${w}" height="${h}">`,
+      nodes.push(
+        embedNestedSvgShape(svgXml, `s${nodes.length}`, {
+          x: relX,
+          y: relY,
+          width: w,
+          height: h,
+        }),
       );
-      nodes.push(inner);
       continue;
     }
 
