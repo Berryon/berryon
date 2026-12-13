@@ -131,8 +131,10 @@
 }
 .nf-image-controls-popover .nf-image-ratio-group {
   gap: 6px;
-  height: 98px;
+  min-height: 98px;
+  height: auto;
   padding: 4px;
+  align-items: start;
 }
 .nf-image-controls-popover .nf-image-selection-highlight {
   position: absolute;
@@ -202,7 +204,10 @@
   flex: 1;
   gap: 4px;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-template-rows: repeat(2, 43px);
+  grid-auto-rows: 43px;
+}
+.nf-image-controls-popover .nf-image-ratio-option[aria-pressed="true"] {
+  background: oklab(0.999994 0.0000455678 0.0000200868 / 0.0894118);
 }
 .nf-image-controls-popover .nf-image-quality-option[aria-pressed="true"],
 .nf-image-controls-popover .nf-image-ratio-option:is(:hover, [aria-pressed="true"]) {

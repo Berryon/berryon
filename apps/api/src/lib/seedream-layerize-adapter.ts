@@ -18,6 +18,7 @@ import { prepareImage } from "./image-processing";
 import { getActiveApimartCredentials } from "./media-byok-context";
 import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry";
 import { uploadToR2 } from "./r2";
+import { isSelfHostLocalMediaUrl, resolveUpstreamImageUrl } from "./resolve-upstream-media-url";
 
 export const SEEDREAM_LAYERIZE_MODEL = "seedream-5-0-pro";
 const POLL_INTERVAL_MS = 5_000;
@@ -76,7 +77,7 @@ function isRecord(value: unknown): value is RecordValue {
 }
 
 function fourNumbers(value: number[] | undefined): [number, number, number, number] | null {
-  if (!value || value.length !== 4 || value.some((entry) => !Number.isFinite(entry))) {
+  if (value?.length !== 4 || value.some((entry) => !Number.isFinite(entry))) {
     return null;
   }
   return [value[0], value[1], value[2], value[3]];
@@ -97,6 +98,7 @@ export async function prepareLayerizeImageUrl(
   deadlineMs: number,
   fetch: ProviderFetch = defaultProviderFetch,
 ): Promise<string> {
+  if (isSelfHostLocalMediaUrl(imageUrl)) return resolveUpstreamImageUrl(imageUrl);
   const label = "APIMart layerize input conversion";
   const timed = await fetchWithTimeout(
     fetch,
@@ -125,7 +127,7 @@ export async function prepareLayerizeImageUrl(
     data: prepared.data,
     contentType: prepared.mimeType,
   });
-  return result.url;
+  return resolveUpstreamImageUrl(result.url);
 }
 
 export function normalizeSeedreamLayerizeOutput(

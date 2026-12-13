@@ -195,7 +195,7 @@ test("connect prevents self-loops and duplicate edges and warns on nonexistent n
   assert.equal(result.warnings.length, 6);
 });
 
-test("rejects text -> media edges, forwards blank target prompts, and guards update_text/update_prompt types", () => {
+test("allows text -> media edges, forwards blank target prompts, and guards update_text/update_prompt types", () => {
   const txt = makeTestNode("tx-1", "text", 0, 0, { text: "Obsidian watch on wet slate" });
   const imgBlank = makeTestNode("img-blank", "image", 300, 0, { prompt: "" });
   const vidFilled = makeTestNode("vid-filled", "video", 600, 0, { prompt: "Keep existing prompt" });
@@ -213,14 +213,10 @@ test("rejects text -> media edges, forwards blank target prompts, and guards upd
     { createId: makeDeterministicIdFactory() },
   );
 
-  assert.equal(result.edges.length, 0);
-  // Only the blank-prompt forwarding from tx-1 -> img-blank mutated a node
-  assert.equal(result.appliedCount, 1);
-  assert.equal(result.warnings.length, 5);
-  assert.equal(
-    result.nodes.find((node) => node.id === "img-blank")?.draft.prompt,
-    "Obsidian watch on wet slate",
-  );
+  assert.equal(result.edges.length, 2);
+  assert.equal(result.appliedCount, 2);
+  assert.equal(result.warnings.length, 3);
+  assert.equal(result.nodes.find((node) => node.id === "img-blank")?.draft.prompt, "");
   assert.equal(
     result.nodes.find((node) => node.id === "vid-filled")?.draft.prompt,
     "Keep existing prompt",
@@ -316,4 +312,18 @@ test("serializeFlowAgentGraph and collectUpstreamNodeTexts traverse graphs witho
 
   const upstream = collectUpstreamNodeTexts(doc, "n3");
   assert.deepEqual(upstream, ["Keyframe: Wide shot neon", "Story: Rainy neon alley"]);
+});
+
+test("upstream uploads provide metadata without exposing signed URLs", () => {
+  const doc = createNodeFlowDocument();
+  const image = makeTestNode("photo", "image", 0, 0, { title: "Portrait", prompt: "" });
+  image.media = {
+    id: "uploaded",
+    url: "https://img.berryon.ai/image.png?private=1",
+    width: 600,
+    height: 900,
+  };
+  doc.nodes.push(image, makeTestNode("caption", "text", 300, 0, { text: "" }));
+  doc.edges.push({ id: "e", source: "photo", target: "caption" });
+  assert.deepEqual(collectUpstreamNodeTexts(doc, "caption"), ["Portrait: image, 600x900"]);
 });

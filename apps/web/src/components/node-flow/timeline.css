@@ -4,7 +4,7 @@
 .node-flow-canvas .nf-timeline-trigger {
   position: absolute;
   z-index: 30;
-  left: 16px;
+  left: 82px;
   bottom: 63px;
   display: flex;
   align-items: center;
@@ -37,11 +37,11 @@
 .node-flow-canvas .nf-timeline {
   position: absolute;
   z-index: 45;
-  left: 16px;
+  left: 82px;
   bottom: 143px;
   display: flex;
   flex-direction: column;
-  width: min(560px, calc(100vw - 32px));
+  width: min(560px, calc(100vw - 98px));
   max-height: min(62vh, 620px);
   overflow: hidden;
   border: 1px solid hsl(var(--border));

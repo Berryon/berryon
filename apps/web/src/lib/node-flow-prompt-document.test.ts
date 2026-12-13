@@ -97,13 +97,13 @@ test("image slots roundtrip number only and validate the shared bounds", () => {
     { type: "text" as const, text: "GN09 " },
     { type: "image-slot" as const, number: 1 },
     { type: "text" as const, text: " " },
-    { type: "image-slot" as const, number: 14 },
+    { type: "image-slot" as const, number: 50 },
   ];
   const document = promptPartsToDocument("ignored", parts);
   assert.equal(document.content?.[0].content?.[1].type, PROMPT_IMAGE_SLOT_NODE);
   assert.deepEqual(documentToPromptParts(document), parts);
   assert.deepEqual(documentToPromptParts(promptSchema.nodeFromJSON(document).toJSON()), parts);
-  for (const number of [0, 15, 1.5, Infinity, NaN]) {
+  for (const number of [0, 51, 1.5, Infinity, NaN]) {
     assert.throws(() => normalizePromptParts("", [{ type: "image-slot", number }]));
     assert.throws(() =>
       documentToPromptParts({

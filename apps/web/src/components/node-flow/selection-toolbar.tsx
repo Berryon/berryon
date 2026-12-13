@@ -1,4 +1,4 @@
-import { NodeToolbar, Position } from "@xyflow/react";
+import { NodeToolbar, Position, useStore } from "@xyflow/react";
 import { Fragment, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -198,6 +198,7 @@ function SelectionDownloadButton({ ids, canDownload }: { ids: string[]; canDownl
 export function NodeFlowSelectionToolbar({ ids }: { ids: string[] }) {
   const { t } = useTranslation("nodeFlow");
   const ui = useNodeFlowUI();
+  const zoom = useStore((state) => state.transform[2]);
   const canSave = !ui.disabled && getNodeFlowSaveTargets(ui.document, ids).length > 0;
   // Locked nodes (active runs) stay fixed, so the layout needs at least two movable members.
   const lockedCount = ids.filter((id) => isNodeFlowNodeLocked(ui.document, id)).length;
@@ -223,7 +224,7 @@ export function NodeFlowSelectionToolbar({ ids }: { ids: string[] }) {
       nodeId={ids}
       isVisible
       position={Position.Top}
-      offset={7}
+      offset={Math.round(28 * zoom + 12)}
       className="nf-selection-toolbar nodrag nopan nowheel"
     >
       {actions.map((action) => {

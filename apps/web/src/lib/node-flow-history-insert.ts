@@ -1,9 +1,10 @@
-import type {
-  GenerationTaskResult,
-  GenerationTaskStatus,
-  GenerationTaskSummary,
-  NodeFlowMedia,
-  NodeFlowNode,
+import {
+  type GenerationTaskResult,
+  type GenerationTaskStatus,
+  type GenerationTaskSummary,
+  mediaReferenceSchema,
+  type NodeFlowMedia,
+  type NodeFlowNode,
 } from "@repo/shared";
 
 /** Mirrors the browseGenerationTasksSchema page-size ceiling. */
@@ -167,18 +168,8 @@ function isPositiveInt(value: number | undefined): value is number {
 
 /** Build the media reference for an existing task result; never invents an origin. */
 export function createHistoryInsertMedia(result: GenerationTaskResult): NodeFlowMedia | null {
-  const url = result.url;
-  if (typeof url !== "string" || url.length === 0 || url.length > 4096) return null;
-  if (url.trim() !== url) return null;
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return null;
-  }
-  if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.port)
-    return null;
-  const media: NodeFlowMedia = { id: result.mediaId, url };
+  if (!mediaReferenceSchema.safeParse(result.url).success) return null;
+  const media: NodeFlowMedia = { id: result.mediaId, url: result.url };
   if (isPositiveInt(result.width)) media.width = result.width;
   if (isPositiveInt(result.height)) media.height = result.height;
   return media;

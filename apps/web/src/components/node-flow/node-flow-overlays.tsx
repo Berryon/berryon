@@ -1,4 +1,10 @@
-import type { NodeFlowDocument, NodeFlowNode, NodeFlowPinColor, SubjectRef } from "@repo/shared";
+import {
+  mediaReferenceSchema,
+  type NodeFlowDocument,
+  type NodeFlowNode,
+  type NodeFlowPinColor,
+  type SubjectRef,
+} from "@repo/shared";
 import { type RefObject, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -57,13 +63,9 @@ const PIN_ACTION_COLORS: Partial<Record<NodeFlowContextAction, NodeFlowPinColor>
 };
 
 /** Subject refs require Berryon media URLs; canvas media may still carry legacy externals. */
+/** Subject refs follow the shared media reference contract (CDN HTTPS + self-host HTTP/RustFS). */
 function isSubjectMediaUrl(url: string) {
-  try {
-    const host = new URL(url).hostname;
-    return host === "berryon.ai" || host.endsWith(".berryon.ai");
-  } catch {
-    return false;
-  }
+  return mediaReferenceSchema.safeParse(url).success;
 }
 
 /** Image/video media currently on the canvas, mapped to subject reference entries. */
@@ -119,8 +121,14 @@ export interface NodeFlowOverlaysProps {
   libraryOpen: boolean;
   onCloseLibrary: () => void;
   rail: { panel: FlowRailPanel | null; close: () => void; locate: (nodeId: string) => void };
+  readDocument?: () => NodeFlowDocument;
+  conflict?: boolean;
   /** Submits one node's generation; the batch queue panel drives it sequentially. */
-  runNode: (nodeId: string) => Promise<void>;
+  runNode: (
+    nodeId: string,
+  ) =>
+    | Promise<import("@/pages/node-flow/use-node-flow").NodeFlowRunOutcome | undefined>
+    | Promise<void>;
   openPlaylistId: string | null;
   onClosePlaylist: () => void;
   onExportPlaylist: (
@@ -172,6 +180,8 @@ export function NodeFlowOverlays({
   libraryOpen,
   onCloseLibrary,
   rail,
+  readDocument,
+  conflict = false,
   runNode,
   openPlaylistId,
   onClosePlaylist,
@@ -189,13 +199,16 @@ export function NodeFlowOverlays({
   const [subjectsOpen, setSubjectsOpen] = useState(false);
   // Audio and timeline share the bottom-left corner, so only one may be open at a time.
   const [bottomPanel, setBottomPanel] = useState<"audio" | "timeline" | null>(null);
-  // Storyboard, batch queue and consistency tools share the right edge.
+  // Storyboard, batch queue, consistency tools, Flow Agent, history, search and library should not overlap.
   const [rightPanel, setRightPanel] = useState<"storyboard" | "batch" | "consistency" | null>(null);
   useEffect(() => {
-    if (flowAgentOpen) setRightPanel(null);
-  }, [flowAgentOpen]);
+    if (flowAgentOpen || rail.panel === "history" || rail.panel === "search") setRightPanel(null);
+  }, [flowAgentOpen, rail.panel]);
   const selectRightPanel = (panel: "storyboard" | "batch" | "consistency" | null) => {
-    if (panel) onCloseFlowAgent?.();
+    if (panel) {
+      onCloseFlowAgent?.();
+      rail.close();
+    }
     setRightPanel(panel);
   };
   const pendingSubjectCreate = useNodeFlowSubjectCreateIntent();
@@ -418,6 +431,8 @@ export function NodeFlowOverlays({
       />
       <NodeFlowBatchQueue
         document={document}
+        readDocument={readDocument}
+        conflict={conflict}
         projectId={projectId}
         runNode={runNode}
         open={rightPanel === "batch"}

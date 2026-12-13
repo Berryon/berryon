@@ -66,6 +66,7 @@ interface NodeFlowGroupExecutionDialogProps {
   document: NodeFlowDocument;
   /** Live balance used for the preflight affordability reason; omitted while still loading. */
   availableMicroUsd?: number;
+  billingEnabled?: boolean;
   /** Runner phase handed over by the page hook. */
   execution?: NodeFlowGroupExecutionView;
   onConfirm?: () => void;
@@ -85,6 +86,7 @@ export function NodeFlowGroupExecutionDialog({
   groupId,
   document,
   availableMicroUsd,
+  billingEnabled = true,
   execution = IDLE_STATE,
   onConfirm,
   onRetry,
@@ -94,8 +96,22 @@ export function NodeFlowGroupExecutionDialog({
   const { t } = useTranslation("nodeFlow");
   const costLabel = useCostLabel();
   const plan = useMemo(
-    () => (groupId ? planNodeFlowGroupExecution(document, groupId, { availableMicroUsd }) : null),
-    [availableMicroUsd, document, groupId],
+    () =>
+      groupId
+        ? planNodeFlowGroupExecution(document, groupId, { availableMicroUsd, billingEnabled })
+        : null,
+    [availableMicroUsd, billingEnabled, document, groupId],
+  );
+  const retryPlan = useMemo(
+    () =>
+      groupId && execution.failedNodeId
+        ? planNodeFlowGroupExecution(document, groupId, {
+            availableMicroUsd,
+            billingEnabled,
+            retryNodeId: execution.failedNodeId,
+          })
+        : null,
+    [availableMicroUsd, billingEnabled, document, execution.failedNodeId, groupId],
   );
   const phase = execution.phase;
   const running = phase === "running";
@@ -108,12 +124,16 @@ export function NodeFlowGroupExecutionDialog({
   const canConfirm =
     !!plan &&
     plan.canRun &&
-    plan.totalMicroUsd !== null &&
+    (!billingEnabled || plan.totalMicroUsd !== null) &&
     !!onConfirm &&
     !disabled &&
     phase === "idle";
   const canRetry =
-    (phase === "failed" || phase === "timedOut") && !!execution.failedNodeId && !!onRetry;
+    (phase === "failed" || phase === "timedOut") &&
+    !!execution.failedNodeId &&
+    !!onRetry &&
+    !disabled &&
+    Boolean(retryPlan?.canRun);
   const phaseCopy = PHASE_KEYS[phase];
   // Once confirmed, keep showing the amount the user approved instead of the shrinking remainder.
   const totalMicroUsd =

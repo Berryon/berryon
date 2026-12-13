@@ -8,11 +8,14 @@ import {
   updateSubjectSchema,
 } from "@repo/shared";
 import { and, asc, count, desc, eq, ilike, inArray, or, type SQL } from "drizzle-orm";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { db } from "../db";
 import { subjectRefs, subjects, user } from "../db/schema";
+import { GenerationTaskSubmissionError } from "../lib/generation-task-service-helpers";
+import { assertMediaResourceAccess } from "../lib/media-resource-access";
+import { resolveMediaKeys, storeMediaKeys } from "../lib/media-storage-normalize";
 import { getSessionOrMock } from "../lib/mock-session";
-import { errors, ok } from "../lib/response";
+import { err, errors, ok } from "../lib/response";
 
 type SubjectRow = typeof subjects.$inferSelect;
 type SubjectRefRow = typeof subjectRefs.$inferSelect;
@@ -22,7 +25,7 @@ const MAX_SUBJECTS_PER_USER = 50;
 function toSubjectRef(row: SubjectRefRow): SubjectRef {
   return {
     mediaId: row.mediaId,
-    url: row.url,
+    url: resolveMediaKeys(row).url,
     mediaType: row.mediaType as SubjectRef["mediaType"],
     ...(row.width !== null ? { width: row.width } : {}),
     ...(row.height !== null ? { height: row.height } : {}),
@@ -50,11 +53,25 @@ function groupSubjectRefs(rows: readonly SubjectRefRow[]) {
   return bySubject;
 }
 
+async function validateRefs(c: Context, ownerId: string, refs?: SubjectRef[]) {
+  if (!refs?.length) return;
+  try {
+    await assertMediaResourceAccess(
+      ownerId,
+      refs.map((ref) => ref.url),
+    );
+  } catch (error) {
+    if (error instanceof GenerationTaskSubmissionError)
+      return err(c, error.status, error.message, error.code);
+    throw error;
+  }
+}
+
 function subjectRefValues(subjectId: string, refs: readonly SubjectRef[]) {
   return refs.map((ref, sortOrder) => ({
     subjectId,
     mediaId: ref.mediaId,
-    url: ref.url,
+    url: storeMediaKeys(ref).url,
     mediaType: ref.mediaType,
     width: ref.width ?? null,
     height: ref.height ?? null,
@@ -115,6 +132,8 @@ export const subjectsRoute = new Hono()
 
     const input = c.req.valid("json");
     const ownerId = session.user.id;
+    const invalid = await validateRefs(c, ownerId, input.refs);
+    if (invalid) return invalid;
 
     return db.transaction(async (tx) => {
       // Serialize writes per owner so concurrent creates cannot exceed the 50-subject cap.
@@ -160,6 +179,8 @@ export const subjectsRoute = new Hono()
 
     const input = c.req.valid("json");
     const ownerId = session.user.id;
+    const invalid = await validateRefs(c, ownerId, input.refs);
+    if (invalid) return invalid;
 
     return db.transaction(async (tx) => {
       const [existing] = await tx

@@ -45,6 +45,7 @@ import {
   getNodeFlowDisplayMedia,
 } from "../../lib/node-flow-result-preview.ts";
 import { selectNodeFlowResult } from "../../lib/node-flow-results.ts";
+import { syncNodeFlowVideoEdges } from "../../lib/node-flow-video-settings.ts";
 import {
   createNodeFlowPasteSequence,
   getNodeFlowDuplicatePosition,
@@ -198,6 +199,7 @@ function setup(count: number, initial?: NodeFlowDocument) {
     canConnectNodeFlow,
     createNodeFlowNode,
     editIdleNodeFlow,
+    syncNodeFlowVideoEdges,
     moveNodeFlowNodes,
     resizeNodeFlowNodes,
     createNodeFlowGroup,

@@ -1,15 +1,16 @@
 import type { NodeFlowNode, NodeFlowRunRecord } from "@repo/shared";
 import { isNodeFlowRunActive } from "@/lib/node-flow";
-import { getNodeFlowVideoDraftSettings } from "@/lib/node-flow-video-settings";
+import { effectiveNodeFlowVideoDraft } from "@/lib/node-flow-video-settings";
 
 export function getNodeFlowVideoPresentation(
   node: NodeFlowNode,
   run?: NodeFlowRunRecord,
-  imageCount?: number,
+  imageCount = 1,
+  options?: { hasAssets: boolean; hasClips: boolean },
 ) {
   const frozen =
     isNodeFlowRunActive(run) && run?.request.kind === "video" ? run.request.input : null;
-  const draft = getNodeFlowVideoDraftSettings(node, imageCount);
+  const draft = effectiveNodeFlowVideoDraft(node, imageCount, options);
   let mode = draft.mode;
   if (frozen) {
     mode = "text";
@@ -29,7 +30,6 @@ export function getNodeFlowVideoPresentation(
     // of the presentation otherwise so capability checks stay explicit.
     ...(audio !== undefined && { audio }),
     mode,
-    unsupportedAssets:
-      !frozen && node.draft.promptParts?.some((part) => part.type === "asset") === true,
+    unsupportedAssets: false,
   };
 }

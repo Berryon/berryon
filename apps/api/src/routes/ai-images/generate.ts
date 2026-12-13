@@ -67,10 +67,6 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
 
   const aiService = c.var.aiService;
 
-  if (!aiService.isConfigured()) {
-    return errors.serviceUnavailable(c, "AI image generation is not configured");
-  }
-
   const data = c.req.valid("json");
   const { projectId, prompt, negativePrompt, aspectRatio, imageSize, model, numberOfImages } = data;
 

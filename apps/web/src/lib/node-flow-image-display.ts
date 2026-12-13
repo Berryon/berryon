@@ -39,7 +39,9 @@ export function applyNodeFlowImageLoad(
   const { width, height } = metadata.data;
   if (Math.round((250 * Math.max(width, height)) / Math.min(width, height)) > 10_000)
     return document;
-  const size = getNodeFlowResultGeometry(node, metadata.data).size;
+  const size = node.userResized
+    ? getNodeFlowNodeSize(node)
+    : getNodeFlowResultGeometry(node, metadata.data).size;
   if (!size) return document;
   const currentSize = getNodeFlowNodeSize(node);
   if (
@@ -51,7 +53,13 @@ export function applyNodeFlowImageLoad(
   const next = {
     ...document,
     nodes: document.nodes.map((item) =>
-      item.id === nodeId ? { ...item, size, imageDisplayMetadata: metadata.data } : item,
+      item.id === nodeId
+        ? {
+            ...item,
+            ...(node.userResized ? {} : { size }),
+            imageDisplayMetadata: metadata.data,
+          }
+        : item,
     ),
   };
   return nodeFlowDocumentSchema.safeParse(next).success ? next : document;

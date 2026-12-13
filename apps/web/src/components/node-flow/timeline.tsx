@@ -225,12 +225,15 @@ export function NodeFlowTimeline({
   const statusLabel = (status: NodeFlowTimelineShotPlan["status"]) =>
     status === "idle" ? t("storyboard.statusIdle") : t(`status.${status}`);
 
+  const commitTimeline = (update: (current: NodeFlowDocument) => NodeFlowDocument) =>
+    attemptTimelineCommit(update);
+
   const moveShot = (nodeId: string, direction: -1 | 1) =>
-    onChange(moveNodeFlowTimelineShot(document, nodeId, direction));
+    commitTimeline((current) => moveNodeFlowTimelineShot(current, nodeId, direction));
 
   const changeTransition = (transition: NodeFlowTimelineTransition) => {
     if (plan.transition === transition) return;
-    onChange(setNodeFlowTimelineTransition(document, transition));
+    commitTimeline((current) => setNodeFlowTimelineTransition(current, transition));
   };
 
   const changeTrim = (shot: NodeFlowTimelineShotPlan, field: "start" | "end", raw: string) => {
@@ -239,17 +242,23 @@ export function NodeFlowTimeline({
     if (!Number.isFinite(value) || value < 0) return;
     if (field === "start") {
       if (value >= shot.trimEnd) return;
-      onChange(updateNodeFlowTimelineShot(document, shot.nodeId, { trimStart: value }));
+      commitTimeline((current) =>
+        updateNodeFlowTimelineShot(current, shot.nodeId, { trimStart: value }),
+      );
       return;
     }
     if (value <= shot.trimStart) return;
-    onChange(updateNodeFlowTimelineShot(document, shot.nodeId, { trimEnd: value }));
+    commitTimeline((current) =>
+      updateNodeFlowTimelineShot(current, shot.nodeId, { trimEnd: value }),
+    );
   };
 
   const changeNarration = (shot: NodeFlowTimelineShotPlan, raw: string) => {
     // The persisted contract caps narration at 300 characters; never commit an over-limit draft.
     if (raw.length > 300) return;
-    onChange(updateNodeFlowTimelineShot(document, shot.nodeId, { narration: raw }));
+    commitTimeline((current) =>
+      updateNodeFlowTimelineShot(current, shot.nodeId, { narration: raw }),
+    );
   };
 
   const audio = plan.audio;
@@ -261,24 +270,30 @@ export function NodeFlowTimeline({
   const changeMusicTrack = (value: string) => {
     const track = NODE_FLOW_MUSIC_TRACKS.find((option) => option === value);
     if (!track) return;
-    onChange(setNodeFlowTimelineAudio(document, { musicTrack: track }));
+    commitTimeline((current) => setNodeFlowTimelineAudio(current, { musicTrack: track }));
   };
 
   const changeMusicVolume = (percent: number) =>
-    onChange(setNodeFlowTimelineAudio(document, { musicVolume: fromPercent(percent) }));
+    commitTimeline((current) =>
+      setNodeFlowTimelineAudio(current, { musicVolume: fromPercent(percent) }),
+    );
 
   const changeShotVolume = (percent: number) =>
-    onChange(setNodeFlowTimelineAudio(document, { shotAudioVolume: fromPercent(percent) }));
+    commitTimeline((current) =>
+      setNodeFlowTimelineAudio(current, { shotAudioVolume: fromPercent(percent) }),
+    );
 
   const changeDuckMusic = (checked: boolean) =>
-    onChange(setNodeFlowTimelineAudio(document, { duckMusic: checked }));
+    commitTimeline((current) => setNodeFlowTimelineAudio(current, { duckMusic: checked }));
 
   const musicInputRef = useRef<HTMLInputElement>(null);
   const [musicUploading, setMusicUploading] = useState(false);
   const [musicUploadError, setMusicUploadError] = useState(false);
 
   const clearCustomMusic = () =>
-    onChange(setNodeFlowTimelineAudio(document, { musicUrl: null, musicName: null }));
+    commitTimeline((current) =>
+      setNodeFlowTimelineAudio(current, { musicUrl: null, musicName: null }),
+    );
 
   const uploadMusicFile = async (file: File | undefined) => {
     if (!file || !onUploadAudio) return;

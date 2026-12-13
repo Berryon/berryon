@@ -65,6 +65,7 @@ interface GroupResizeState {
   pointerId: number;
   startClientX: number;
   startClientY: number;
+  zoom: number;
   startWidth: number;
   startHeight: number;
   scaleX: number;
@@ -284,6 +285,7 @@ export function NodeFlowGroupFrames() {
       pointerId: event.pointerId,
       startClientX: event.clientX,
       startClientY: event.clientY,
+      zoom: zoom > 0 ? zoom : 1,
       startWidth: Math.max(1, frame.bounds.width),
       startHeight: Math.max(1, frame.bounds.height),
       scaleX: 1,
@@ -300,12 +302,10 @@ export function NodeFlowGroupFrames() {
     if (!resize || resize.pointerId !== event.pointerId) return;
     event.preventDefault();
     event.stopPropagation();
-    const scaleX = clampGroupResizeScale(
-      (resize.startWidth + (event.clientX - resize.startClientX)) / resize.startWidth,
-    );
-    const scaleY = clampGroupResizeScale(
-      (resize.startHeight + (event.clientY - resize.startClientY)) / resize.startHeight,
-    );
+    const dx = (event.clientX - resize.startClientX) / resize.zoom;
+    const dy = (event.clientY - resize.startClientY) / resize.zoom;
+    const scaleX = clampGroupResizeScale((resize.startWidth + dx) / resize.startWidth);
+    const scaleY = clampGroupResizeScale((resize.startHeight + dy) / resize.startHeight);
     if (scaleX === resize.scaleX && scaleY === resize.scaleY) return;
     resize.scaleX = scaleX;
     resize.scaleY = scaleY;

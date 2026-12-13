@@ -148,7 +148,7 @@ test("first purchase interception preserves the draft without saving or submitti
   assert.equal(harness.render().dirty, false);
 });
 
-test("busy submission blocks edits; active execution protects owner while unrelated edits work", async () => {
+test("per-node submission blocks duplicate submits and protects active owner while unrelated edits work", async () => {
   const gate = deferred<boolean>();
   const submitted = deferred<unknown>();
   const harness = setup({ gate: () => gate.promise, submit: () => submitted.promise });
@@ -162,14 +162,24 @@ test("busy submission blocks edits; active execution protects owner while unrela
     };
   };
   const pending = harness.render().run("image");
+  assert.deepEqual([...harness.render().submittingNodeIds], ["image"]);
+  const duplicate = await harness.render().run("image");
+  assert.equal(duplicate.status, "blocked");
   delayedEdit(changeReference);
-  await harness.render().run("image");
-  assert.equal(edits, 0);
+  assert.equal(edits, 1);
   gate.resolve(false);
   await flush();
   assert.equal(harness.submittedKeys.length, 1);
+  // Active submitting owner is protected against content edits while unrelated nodes still edit.
+  delayedEdit((document) => ({
+    ...document,
+    nodes: document.nodes.map((node) =>
+      node.id === "image" ? { ...node, draft: { ...node.draft, prompt: "late-submit" } } : node,
+    ),
+  }));
+  assert.equal(harness.render().document.nodes[1].draft.prompt, "Create variations");
   delayedEdit(changeReference);
-  assert.equal(edits, 0);
+  assert.equal(edits, 2);
   submitted.resolve({
     id: crypto.randomUUID(),
     projectId,
@@ -180,10 +190,11 @@ test("busy submission blocks edits; active execution protects owner while unrela
   await pending;
   await flush();
   assert.equal(harness.render().busy, false);
+  assert.deepEqual([...harness.render().submittingNodeIds], []);
   assert.equal(getNodeFlowRun(harness.render().document, "image")?.status, "running");
   delayedEdit(changeReference);
-  assert.equal(edits, 1);
-  assert.equal(harness.render().document.nodes.length, 3);
+  assert.equal(edits, 3);
+  assert.equal(harness.render().document.nodes.length, 5);
   delayedEdit((document) => ({
     ...document,
     nodes: document.nodes.map((node) =>
@@ -405,7 +416,7 @@ test("a title commit shares an existing canvas save without marking the whole fl
   canvasSave.resolve();
   await pendingCanvas;
   await flush();
-  assert.deepEqual(harness.savedTitles, ["Test canvas", "Queued rename"]);
+  assert.deepEqual(harness.savedTitles, [undefined, "Queued rename"]);
   assert.equal(harness.render().titleSaving, true);
   titleSave.resolve();
   await flush();
@@ -495,7 +506,7 @@ test("explicit rename absorbs an untriggered node debounce even when its request
   harness.render();
   harness.advance(1000);
   await flush();
-  assert.deepEqual(harness.savedTitles, ["Failed rename", "Test canvas"]);
+  assert.deepEqual(harness.savedTitles, ["Failed rename", undefined]);
   assert.equal(harness.render().title, "Test canvas");
   assert.equal(harness.render().dirty, true);
 });
@@ -516,20 +527,20 @@ test("new node edits during a failed rename still save, using the confirmed titl
   assert.equal(harness.savedTitles.length, 1);
   pending.reject(new Error("offline"));
   await flush();
-  assert.deepEqual(harness.savedTitles, ["Failed rename", "Test canvas"]);
+  assert.deepEqual(harness.savedTitles, ["Failed rename", undefined]);
   assert.equal(harness.snapshots.at(-1)?.viewport.x, 75);
   assert.equal(harness.render().title, "Test canvas");
   assert.equal(harness.render().titleSaveOutcome?.saved, false);
   assert.equal(harness.render().dirty, false);
 });
 
-test("saving a legacy name sends its exact accepted value instead of trimming or falling back", async () => {
+test("canvas-only saves omit name to preserve concurrent renames while preserving loaded title", async () => {
   const harness = setup({ initialTitle: "  Legacy name  " });
   harness
     .render()
     .change((document) => ({ ...document, viewport: { ...document.viewport, y: 10 } }));
   assert.equal(await harness.render().save(), true);
-  assert.deepEqual(harness.savedTitles, ["  Legacy name  "]);
+  assert.deepEqual(harness.savedTitles, [undefined]);
   assert.equal(harness.render().title, "  Legacy name  ");
 });
 

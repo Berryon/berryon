@@ -3,10 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { env } from "../../env";
 
 const adapterMocks = vi.hoisted(() => ({
+  byok: vi.fn(),
   createOpenAIResponsesAdapter: vi.fn(),
   createAnthropicMessagesAdapter: vi.fn(),
 }));
 
+vi.mock("../../lib/byok-store", () => ({ getByokOverridesForUser: adapterMocks.byok }));
 vi.mock("../../db", () => ({ db: {} }));
 vi.mock("../../lib/mock-session", () => ({
   getSessionOrMock: vi.fn().mockResolvedValue({ user: { id: "user-1" }, session: { id: "s-1" } }),
@@ -89,6 +91,16 @@ describe("POST /recognize-point provider selection", () => {
   afterEach(() => {
     for (const key of KEYS) (env as Record<string, unknown>)[key] = saved.get(key);
     vi.unstubAllEnvs();
+  });
+
+  it("uses the personal vision key before the server key", async () => {
+    (env as Record<string, unknown>).OPENAI_API_KEY = "sk-server";
+    adapterMocks.byok.mockResolvedValueOnce({ openaiApiKey: "sk-user" });
+    expect((await post()).status).toBe(200);
+    expect(adapterMocks.byok).toHaveBeenCalledWith("user-1");
+    expect(adapterMocks.createOpenAIResponsesAdapter.mock.calls[0][0].client.apiKey).toBe(
+      "sk-user",
+    );
   });
 
   it("recognizes the object with only OPENAI_API_KEY configured", async () => {

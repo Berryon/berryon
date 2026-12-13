@@ -25,6 +25,7 @@ import type {
   VectorizeImageResult,
 } from "../lib/generation-types";
 import { shouldUseFalForSeedream45 } from "../lib/image-provider-routing";
+import { preferPersonalFal } from "../lib/media-byok-context";
 import { isSelfHostMode } from "../lib/self-host-mode";
 import type { IAIService } from "./types";
 
@@ -59,6 +60,7 @@ export class CompositeAIService implements IAIService {
       throw new Error(`Unknown model ID "${modelId}": not in any registry`);
     }
     if (isSelfHostMode()) {
+      if (preferPersonalFal() && this.fal?.canExecuteModel(modelId)) return this.fal;
       if (this.apimart?.canExecuteModel(modelId)) {
         return this.apimart;
       }
@@ -120,18 +122,10 @@ export class CompositeAIService implements IAIService {
     return this.resolveForModel(modelId).upscaleImage(params);
   }
 
-  async decomposeImage(params: {
-    imageUrl: string;
-    numLayers?: number;
-    mode?: import("@repo/shared").DecomposeProcessingMode;
-    model?: import("@repo/shared").DecomposeModel;
-    prompt?: string;
-    strategy?: "nano-banana-3" | "seedream-layerize" | "qwen-layered";
-    onProviderRequestId?: (requestId: string) => void;
-  }) {
-    if (params.strategy === "qwen-layered") {
+  async decomposeImage(params: Parameters<IAIService["decomposeImage"]>[0]) {
+    if (params.model === "bria-ad-delayer" || params.strategy === "qwen-layered") {
       if (!this.fal?.isConfigured()) {
-        throw new Error("Qwen layer decomposition requires fal.ai, but FAL_KEY is not configured");
+        throw new Error("Layer decomposition requires fal.ai, but FAL_KEY is not configured");
       }
       return this.fal.decomposeImage(params);
     }

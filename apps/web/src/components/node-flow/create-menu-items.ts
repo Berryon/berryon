@@ -49,15 +49,15 @@ const PORT_MENU_ITEMS: Record<
       { ...generateText, description: "processTextDescription" },
       { ...image, title: "processImage", description: "processImageDescription" },
     ],
-    output: [generateText, generateImage, generateVideo, generateAudio],
+    output: [generateText, generateImage, generateVideo],
   },
   video: {
-    input: [generateText, generateImage, generateAudio],
-    output: [generateText, generateAudio],
+    input: [generateText, generateImage, generateVideo, generateAudio],
+    output: [generateText, generateVideo],
   },
   audio: {
     input: [text],
-    output: [generateVideo],
+    output: [generateVideo, text],
   },
 };
 

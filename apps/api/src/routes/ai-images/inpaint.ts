@@ -18,10 +18,6 @@ const inpaintRoute = new Hono().post("/", zValidator("json", inpaintImageSchema)
 
   const aiService = c.var.aiService;
 
-  if (!aiService.isConfigured()) {
-    return errors.serviceUnavailable(c, "AI image inpaint is not configured");
-  }
-
   const data = c.req.valid("json");
 
   const rateLimitError = checkAIRateLimit(c, session.user.id);

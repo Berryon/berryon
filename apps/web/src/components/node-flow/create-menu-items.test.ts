@@ -10,11 +10,11 @@ test("port menus expose exactly the node types the editor can create", () => {
     ["text", "input", ["text", "image"]],
     ["text", "output", ["text", "image", "video", "audio"]],
     ["image", "input", ["text", "image"]],
-    ["image", "output", ["text", "image", "video", "audio"]],
-    ["video", "input", ["text", "image", "audio"]],
-    ["video", "output", ["text", "audio"]],
+    ["image", "output", ["text", "image", "video"]],
+    ["video", "input", ["text", "image", "video", "audio"]],
+    ["video", "output", ["text", "video"]],
     ["audio", "input", ["text"]],
-    ["audio", "output", ["video"]],
+    ["audio", "output", ["video", "text"]],
   ];
   for (const [type, direction, candidates] of cases) {
     assert.deepEqual(

@@ -3,6 +3,7 @@ import {
   canExecuteGenerationTaskProvider,
   getGenerationTaskProvider,
 } from "../../lib/image-provider-routing";
+import { isSelfHostMode } from "../../lib/self-host-mode";
 import { usesChineseCopy } from "./response-language";
 import type { EmitActionContext } from "./tool-execution";
 
@@ -15,7 +16,7 @@ export function briaDecompositionUnavailable(
   const providerModel = "bria-ad-delayer";
   const routing = getGenerationTaskProvider({ taskType: "image_decompose", providerModel });
   if (
-    getGenerationExecutionEngine(ctx.userId) === "cloudflare_workflow" &&
+    (isSelfHostMode() || getGenerationExecutionEngine(ctx.userId) === "cloudflare_workflow") &&
     canExecuteGenerationTaskProvider(ctx.aiService, { ...routing, providerModel })
   )
     return;

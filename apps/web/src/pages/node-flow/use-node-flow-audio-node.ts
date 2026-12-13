@@ -2,13 +2,13 @@ import { type NodeFlowDocument, TTS_SPEED_MAX, TTS_SPEED_MIN, type TtsModelId } 
 import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { api } from "@/lib/api";
 import { getNodeFlowNodeSize } from "@/lib/node-flow";
 import {
   buildNodeFlowAudioSubtitlePayload,
   getAudioNodeGenerationOutcome,
   shouldCreateNodeFlowAudioSubtitle,
 } from "@/lib/node-flow-audio-node";
+import { getNodeFlowUpstreamText } from "@/lib/node-flow-references";
 import {
   generateNodeFlowVoiceover,
   type NodeFlowTtsAttempt,
@@ -48,7 +48,7 @@ export function useNodeFlowAudioNode(
         attempts.current.delete(nodeId);
         return;
       }
-      const text = input.text.trim();
+      const text = input.text.trim() || getNodeFlowUpstreamText(document, nodeId);
       if (!text || inFlight.current.has(nodeId)) return;
       inFlight.current.add(nodeId);
       const toastId = toast.loading(t("audioNode.generating"));
@@ -79,11 +79,6 @@ export function useNodeFlowAudioNode(
           title: asset.title || node.title,
         });
         if (!accepted) {
-          try {
-            await api.api.assets.delete.$post({ json: { assetIds: [asset.assetId] } });
-          } catch {
-            // Best effort: an orphan asset is better than a false success.
-          }
           toast.error(t("audioNode.failed"), { id: toastId });
           return;
         }
@@ -120,7 +115,7 @@ export function useNodeFlowAudioNode(
         inFlight.current.delete(nodeId);
       }
     },
-    [document.nodes, editor, t],
+    [document, editor, t],
   );
 
   return {

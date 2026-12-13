@@ -14,8 +14,10 @@ import {
   parseNodeFlowBatchQueueState,
   planNodeFlowBatchStep,
   reconcileNodeFlowBatchQueue,
+  submittedBatchRun,
 } from "@/lib/node-flow-batch-queue";
 import { buildNodeFlowTimeline } from "@/lib/node-flow-timeline";
+import type { NodeFlowRunOutcome } from "@/pages/node-flow/use-node-flow";
 import { FlowIcon } from "./flow-icons";
 import "./batch-queue.css";
 
@@ -24,9 +26,11 @@ const TICK_MS = 1000;
 
 export interface NodeFlowBatchQueueProps {
   document: NodeFlowDocument;
+  readDocument?: () => NodeFlowDocument;
+  conflict?: boolean;
   projectId: string;
   /** Submits one shot's generation; the canvas owner wires the real run action. */
-  runNode: (nodeId: string) => Promise<void>;
+  runNode: (nodeId: string) => Promise<NodeFlowRunOutcome | undefined> | Promise<void>;
   /**
    * Controlled open state. The canvas owns one right-panel slot so the side panels never stack
    * on top of each other; standalone tests and embeds can leave it uncontrolled.
@@ -41,14 +45,6 @@ function storage(): Storage | null {
   } catch {
     return null;
   }
-}
-
-function latestRun(document: NodeFlowDocument, nodeId: string) {
-  for (let index = document.runs.length - 1; index >= 0; index -= 1) {
-    const run = document.runs[index];
-    if (run?.nodeId === nodeId) return run;
-  }
-  return null;
 }
 
 function activeRunCount(document: NodeFlowDocument): number {
@@ -72,6 +68,8 @@ function countEntries(entries: readonly NodeFlowBatchEntry[]) {
  */
 export function NodeFlowBatchQueue({
   document,
+  readDocument,
+  conflict = false,
   projectId,
   runNode,
   open: openProp,
@@ -91,9 +89,11 @@ export function NodeFlowBatchQueue({
   const pending = useRef(false);
   const generationRef = useRef(0);
   const documentRef = useRef(document);
+  const readDocumentRef = useRef(readDocument);
   const runNodeRef = useRef(runNode);
   const stateRef = useRef<NodeFlowBatchQueueState | null>(null);
   documentRef.current = document;
+  readDocumentRef.current = readDocument;
   runNodeRef.current = runNode;
   stateRef.current = state;
 
@@ -181,12 +181,14 @@ export function NodeFlowBatchQueue({
       for (const nodeId of due) current = markNodeFlowBatchSubmitting(current, nodeId, reserveAt);
       stateRef.current = current;
       setState(current);
-      // Capture each submission's thrown error so its message can drive the retry classification.
+      // Capture each submission's typed outcome and error so reconciliation never depends on stale render refs.
       const thrownByNode = new Map<string, string>();
+      const outcomeByNode = new Map<string, NodeFlowRunOutcome | undefined>();
       await Promise.all(
         due.map(async (nodeId) => {
           try {
-            await runNodeRef.current(nodeId);
+            const result = await runNodeRef.current(nodeId);
+            if (result && typeof result === "object") outcomeByNode.set(nodeId, result);
           } catch (error) {
             thrownByNode.set(nodeId, error instanceof Error ? error.message : "");
           }
@@ -194,20 +196,25 @@ export function NodeFlowBatchQueue({
       );
       // The queue may have been cleared or restarted while the submissions were in flight.
       if (generation !== generationRef.current || !stateRef.current) return;
-      const latest = documentRef.current;
+      const latest = readDocumentRef.current?.() ?? documentRef.current;
       const now = Date.now();
       let next = stateRef.current ?? current;
       for (const nodeId of due) {
-        const run = latestRun(latest, nodeId);
-        const taskId = run?.taskId ?? null;
+        const outcome = outcomeByNode.get(nodeId);
+        const entry = next.entries.find((item) => item.nodeId === nodeId);
+        if (!entry) continue;
+        const run = thrownByNode.has(nodeId)
+          ? undefined
+          : submittedBatchRun(latest, entry, outcome);
+        const taskId = outcome?.taskId ?? run?.taskId ?? null;
         const active = Boolean(taskId) && (run?.status === "queued" || run?.status === "running");
         if (active && taskId) {
-          next = markNodeFlowBatchSubmitted(next, nodeId, taskId, now);
+          next = markNodeFlowBatchSubmitted(next, nodeId, taskId, now, run?.id);
           continue;
         }
-        if (run?.status === "succeeded") {
+        if (run?.status === "succeeded" && (!outcome?.runId || run.id === outcome.runId)) {
           next = reconcileNodeFlowBatchQueue(
-            markNodeFlowBatchSubmitted(next, nodeId, run.taskId ?? "", now),
+            markNodeFlowBatchSubmitted(next, nodeId, taskId ?? "", now, run.id),
             latest,
             now,
           );
@@ -215,15 +222,18 @@ export function NodeFlowBatchQueue({
         }
         // A run that never produced a task id is a client-side submission failure: retry it. When
         // the submission itself rejected, classify that error message (there is no run error yet).
-        const thrown = thrownByNode.get(nodeId);
-        const hasErrorCode = typeof run?.errorCode === "string" && run.errorCode.trim().length > 0;
+        const thrown = thrownByNode.get(nodeId) ?? outcome?.error;
+        const errorCode = outcome?.errorCode ?? run?.errorCode;
+        const hasErrorCode = typeof errorCode === "string" && errorCode.trim().length > 0;
         const retryable =
-          thrown !== undefined
-            ? isNodeFlowBatchRetryableMessage(thrown) || !run?.taskId
-            : !run?.taskId ||
-              (hasErrorCode
-                ? isNodeFlowBatchRetryableErrorCode(run.errorCode)
-                : isNodeFlowBatchRetryableMessage(run?.error ?? ""));
+          outcome?.status === "blocked" && !run?.id
+            ? isNodeFlowBatchRetryableMessage(thrown ?? "")
+            : thrown !== undefined
+              ? isNodeFlowBatchRetryableMessage(thrown) || !taskId
+              : !taskId ||
+                (hasErrorCode
+                  ? isNodeFlowBatchRetryableErrorCode(errorCode)
+                  : isNodeFlowBatchRetryableMessage(run?.error ?? ""));
         next = markNodeFlowBatchFailure(
           next,
           nodeId,
@@ -238,10 +248,14 @@ export function NodeFlowBatchQueue({
     }
   }, []);
 
-  // Scheduler: reconcile first, then ask the lib which shots may submit now.
+  // Scheduler: reconcile first, pause on canvas conflict, then ask the lib which shots may submit now.
   useEffect(() => {
     const current = state;
     if (!current?.running || pending.current) return;
+    if (conflict) {
+      setState({ ...current, running: false });
+      return;
+    }
     const now = Math.max(Date.now(), tickAt);
     const reconciled = reconcileNodeFlowBatchQueue(current, document, now);
     if (reconciled !== current) setState(reconciled);
@@ -254,7 +268,7 @@ export function NodeFlowBatchQueue({
       return;
     }
     if (step.nodeIds.length > 0) void submitBatch(step.nodeIds);
-  }, [state, document, submitBatch, tickAt]);
+  }, [conflict, state, document, submitBatch, tickAt]);
 
   const start = () => {
     const queue = createNodeFlowBatchQueue(

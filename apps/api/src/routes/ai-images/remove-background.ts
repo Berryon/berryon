@@ -30,10 +30,6 @@ const removeBackgroundRoute = new Hono().post(
 
     const aiService = c.var.aiService;
 
-    if (!aiService.isConfigured()) {
-      return errors.serviceUnavailable(c, "AI background removal is not configured");
-    }
-
     const data = c.req.valid("json");
 
     const rateLimitError = checkAIRateLimit(c, session.user.id);

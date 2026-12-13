@@ -11,7 +11,6 @@
  */
 
 import { randomUUID } from "node:crypto";
-import { fal } from "@fal-ai/client";
 import type { KokoroBritishEnglishInput } from "@fal-ai/client/endpoints";
 import { zValidator } from "@hono/zod-validator";
 import {
@@ -23,6 +22,8 @@ import {
 } from "@repo/shared";
 import { Hono } from "hono";
 import { getDb } from "../db";
+import { getByokOverridesForUser } from "../lib/byok-store";
+import { getActiveFalApiKey, getFalClient, runWithUserMediaByok } from "../lib/media-byok-context";
 import { mediaCdnUrl } from "../lib/media-url";
 import { getSessionOrMock } from "../lib/mock-session";
 import { err, errors, ok } from "../lib/response";
@@ -44,15 +45,6 @@ type BritishTtsVoiceId = Extract<TtsVoiceId, "bf_emma" | "bm_george">;
 
 const TTS_DOWNLOAD_TIMEOUT_MS = 30_000;
 const TTS_MAX_AUDIO_BYTES = 10 * 1024 * 1024;
-
-let falConfigured = false;
-
-/** Lazily configure the fal client once the route has proven FAL_KEY exists. */
-function ensureTtsFalConfigured(falKey: string): void {
-  if (falConfigured) return;
-  fal.config({ credentials: falKey });
-  falConfigured = true;
-}
 
 function isBritishTtsVoice(voiceId: TtsVoiceId): voiceId is BritishTtsVoiceId {
   return voiceId === "bf_emma" || voiceId === "bm_george";
@@ -168,7 +160,7 @@ type UntypedTtsFalResult = {
  * untyped models go through this narrow cast. The input was built by `buildTtsFalInput`, so the
  * shape is still validated by our own contract.
  */
-const subscribeUntyped = fal.subscribe as unknown as (
+type SubscribeUntyped = (
   endpointId: string,
   options: { input: Record<string, unknown>; logs: boolean },
 ) => Promise<UntypedTtsFalResult>;
@@ -180,7 +172,9 @@ const subscribeUntyped = fal.subscribe as unknown as (
  * the newer endpoints are subscribed through the narrow untyped helper above.
  */
 async function subscribeTtsAudio(input: TtsGenerateInput): Promise<string | null> {
+  const fal = getFalClient();
   if (input.model !== "kokoro") {
+    const subscribeUntyped = fal.subscribe as unknown as SubscribeUntyped;
     const result = await subscribeUntyped(resolveTtsFalEndpoint(input), {
       input: buildTtsFalInput(input),
       logs: false,
@@ -266,8 +260,9 @@ export const ttsRoute = new Hono().post(
     const session = await getSessionOrMock(c);
     if (!session) return errors.unauthorized(c);
 
-    const falKey = process.env.FAL_KEY;
-    if (!falKey) return errors.badRequest(c, "TTS provider is not configured");
+    const userByok = await getByokOverridesForUser(session.user.id);
+    if (!userByok?.falApiKey?.trim() && !getActiveFalApiKey())
+      return errors.badRequest(c, "TTS provider is not configured");
 
     const r2Service = c.var.r2Service;
     if (!r2Service.isConfigured()) {
@@ -348,9 +343,8 @@ export const ttsRoute = new Hono().post(
     if (audioUrl) {
       console.info("[TTS] Reusing persisted provider result:", { requestId });
     } else {
-      ensureTtsFalConfigured(falKey);
       try {
-        audioUrl = await subscribeTtsAudio(input);
+        audioUrl = await runWithUserMediaByok(userByok, () => subscribeTtsAudio(input));
       } catch (error) {
         console.error("[TTS] fal generation failed:", { requestId, error: errorMessage(error) });
       }

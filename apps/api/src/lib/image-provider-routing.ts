@@ -5,7 +5,11 @@ import { canApimartMidjourneyExecuteModel } from "./apimart-midjourney-adapter";
 import { canApimartExecuteVideoModel } from "./apimart-video-adapter";
 import { canFalExecuteImageModel, canFalExecuteVideoModel } from "./fal-ai-utils";
 import type { GenerateImageParams } from "./generation-types";
-import { getActiveApimartCredentials, getActiveFalApiKey } from "./media-byok-context";
+import {
+  getActiveApimartCredentials,
+  getActiveFalApiKey,
+  preferPersonalFal,
+} from "./media-byok-context";
 import { isSelfHostMode } from "./self-host-mode";
 
 type ImageRoutingParams = Pick<GenerateImageParams, "model" | "numberOfImages" | "referenceImages">;
@@ -76,6 +80,7 @@ export function getGenerationTaskProvider(params: ProviderRoutingParams): {
     canFalExecuteVideoModel(params.providerModel) ||
     registeredProvider === "fal";
 
+  if (preferPersonalFal() && canFalHandle) return { provider: "fal", registeredProvider };
   if (hasApimart && canApimartHandle) {
     return { provider: "apimart", registeredProvider };
   }

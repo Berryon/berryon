@@ -18,6 +18,7 @@ import { getFalClient, runWithUserMediaByok } from "../../lib/media-byok-context
 import { assertMediaResourceAccess, mediaResourceKey } from "../../lib/media-resource-access";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { readR2Bytes } from "../../lib/r2";
+import { resolveUpstreamFalMediaUrl } from "../../lib/resolve-upstream-media-url";
 import { err, errors, ok } from "../../lib/response";
 import { isSelfHostMode } from "../../lib/self-host-mode";
 import { checkAIRateLimit } from "./helpers";
@@ -267,7 +268,7 @@ async function extractWithFlorenceOcr(
   cachedImage?: Buffer,
 ): Promise<{ lines: string[]; regions?: ExtractedTextRegion[] }> {
   const response = (await getFalClient().subscribe(FLORENCE_OCR_ENDPOINT, {
-    input: { image_url: imageUrl },
+    input: { image_url: await resolveUpstreamFalMediaUrl(imageUrl, "image", cachedImage) },
   })) as {
     data?: {
       image?: { width?: number; height?: number };

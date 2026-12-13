@@ -57,7 +57,7 @@ export type NodeFlowNodeId = z.infer<typeof nodeIdSchema>;
 export const nodeFlowPromptPartSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("text"), text: z.string().max(MAX_NODE_FLOW_PROMPT_LENGTH) }),
   z.strictObject({ type: z.literal("reference"), nodeId: nodeIdSchema }),
-  z.strictObject({ type: z.literal("image-slot"), number: z.number().int().min(1).max(14) }),
+  z.strictObject({ type: z.literal("image-slot"), number: z.number().int().min(1).max(50) }),
   z.strictObject({
     type: z.literal("asset"),
     assetId: z.uuid(),
@@ -217,6 +217,7 @@ export const nodeFlowNodeSchema = z.strictObject({
   playlist: nodeFlowPlaylistSchema.optional(),
   // Optional pin marker (OR13): color tag persisted with the node; null/omitted means unpinned.
   pin: nodeFlowNodePinSchema.nullable().optional(),
+  userResized: z.boolean().optional(),
   imageDisplayMetadata: z
     .strictObject({
       url: nodeFlowMediaSchema.shape.url,
@@ -257,8 +258,26 @@ export type NodeFlowNode = z.infer<typeof nodeFlowNodeSchema>;
 
 export const nodeFlowRunRecordSchema = nodeFlowRunSchema.extend({
   nodeId: nodeIdSchema,
+  stateVersion: z.number().int().nonnegative().optional(),
   promptParts: nodeFlowPromptPartsSchema.optional(),
-  inputs: z.array(z.strictObject({ nodeId: nodeIdSchema, media: nodeFlowMediaSchema })).max(14),
+  inputs: z
+    .array(
+      z.strictObject({
+        nodeId: nodeIdSchema,
+        media: nodeFlowMediaSchema,
+        mediaType: z.enum(["image", "video", "audio"]).optional(),
+      }),
+    )
+    .max(70),
+  textInputs: z
+    .array(
+      z.strictObject({
+        nodeId: nodeIdSchema,
+        text: z.string().max(MAX_NODE_FLOW_PROMPT_LENGTH),
+      }),
+    )
+    .max(50)
+    .optional(),
   /**
    * RF10: prompt assets that actually contributed a reference image to this run after URL dedupe
    * against the edge inputs. Optional so documents written before this contract still parse.
@@ -271,7 +290,7 @@ export const nodeFlowRunRecordSchema = nodeFlowRunSchema.extend({
         media: nodeFlowMediaSchema,
       }),
     )
-    .max(14)
+    .max(50)
     .optional(),
 });
 export type NodeFlowRunRecord = z.infer<typeof nodeFlowRunRecordSchema>;

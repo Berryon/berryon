@@ -103,8 +103,13 @@ export async function getByokOverridesForUser(
     return undefined;
   }
 
-  const db = await loadDb();
-  const rows = await db.select().from(userByokKeys).where(eq(userByokKeys.userId, userId));
+  let rows: (typeof userByokKeys.$inferSelect)[];
+  try {
+    const db = await loadDb();
+    rows = await db.select().from(userByokKeys).where(eq(userByokKeys.userId, userId));
+  } catch {
+    throw new Error("Could not load personal API keys. Please retry.");
+  }
 
   if (rows.length === 0) return undefined;
 
@@ -117,7 +122,9 @@ export async function getByokOverridesForUser(
       try {
         apiKey = decryptApiKey(row.encryptedKey, { aad: buildByokAad(userId, row.provider) });
       } catch {
-        apiKey = undefined;
+        throw new Error(
+          `Could not decrypt the personal ${row.provider} API key. Re-save it in Settings.`,
+        );
       }
     }
     const baseUrl = row.baseUrl && isSafeExternalByokUrl(row.baseUrl) ? row.baseUrl : undefined;

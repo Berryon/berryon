@@ -26,6 +26,7 @@ export interface NodeFlowGroupExecutionArgs {
   groupId: string | null;
   /** Live balance from the page's user query; the planner blocks an unaffordable group. */
   availableMicroUsd?: number;
+  billingEnabled?: boolean;
 }
 
 export interface NodeFlowGroupExecutionController {
@@ -58,6 +59,7 @@ export function useNodeFlowGroupExecution({
   flow,
   groupId,
   availableMicroUsd,
+  billingEnabled = true,
 }: NodeFlowGroupExecutionArgs): NodeFlowGroupExecutionController {
   const { t } = useTranslation("nodeFlow");
   const queryClient = useQueryClient();
@@ -69,8 +71,13 @@ export function useNodeFlowGroupExecution({
 
   const plan = useMemo(
     () =>
-      groupId ? planNodeFlowGroupExecution(flow.document, groupId, { availableMicroUsd }) : null,
-    [availableMicroUsd, flow.document, groupId],
+      groupId
+        ? planNodeFlowGroupExecution(flow.document, groupId, {
+            availableMicroUsd,
+            billingEnabled,
+          })
+        : null,
+    [availableMicroUsd, billingEnabled, flow.document, groupId],
   );
 
   const applyResult = useCallback(
@@ -96,6 +103,11 @@ export function useNodeFlowGroupExecution({
         activeNodeId.current = nodeId;
         setView((current) => ({ ...current, phase: "running", activeNodeId: nodeId }));
         await flow.run(nodeId);
+        // If Stop was clicked while run() was still in pre-taskId admission, cancel the
+        // newly accepted task immediately instead of leaving paid provider work running.
+        if (cancelRequested.current) {
+          await flow.cancel(nodeId);
+        }
       },
       getStatus: (nodeId) => readNodeFlowGroupExecutionRunStatus(flow.readDocument(), nodeId),
       sleep: (ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
@@ -108,8 +120,11 @@ export function useNodeFlowGroupExecution({
     if (running.current || !groupId) return;
     // Re-plan against the freshly applied document so a stale preflight cannot start a run that
     // just became blocked (or revive a member that finished while the dialog was open).
-    const current = planNodeFlowGroupExecution(flow.readDocument(), groupId, { availableMicroUsd });
-    if (!current?.canRun || current.totalMicroUsd === null) return;
+    const current = planNodeFlowGroupExecution(flow.readDocument(), groupId, {
+      availableMicroUsd,
+      billingEnabled,
+    });
+    if (!current?.canRun || (billingEnabled && current.totalMicroUsd === null)) return;
     running.current = true;
     cancelRequested.current = false;
     activeNodeId.current = null;
@@ -126,20 +141,28 @@ export function useNodeFlowGroupExecution({
       running.current = false;
       void queryClient.invalidateQueries({ queryKey: ["user", "me"] });
     }
-  }, [applyResult, availableMicroUsd, createDeps, flow, groupId, queryClient]);
+  }, [applyResult, availableMicroUsd, billingEnabled, createDeps, flow, groupId, queryClient]);
 
   const retry = useCallback(async () => {
     const failedNodeId = view.failedNodeId;
     if (running.current || !groupId || !failedNodeId) return;
-    const current = planNodeFlowGroupExecution(flow.readDocument(), groupId, { availableMicroUsd });
-    if (!current) return;
+    const current = planNodeFlowGroupExecution(flow.readDocument(), groupId, {
+      availableMicroUsd,
+      billingEnabled,
+      retryNodeId: failedNodeId,
+    });
+    if (!current?.canRun || (billingEnabled && current.totalMicroUsd === null)) {
+      if (current && !current.canRun) toast.error(t("groupExecution.blocked"));
+      return;
+    }
     running.current = true;
     cancelRequested.current = false;
+    confirmedTotalMicroUsd.current = current.totalMicroUsd;
     setView({
       phase: "running",
       activeNodeId: failedNodeId,
       failedNodeId,
-      confirmedTotalMicroUsd: confirmedTotalMicroUsd.current,
+      confirmedTotalMicroUsd: current.totalMicroUsd,
     });
     try {
       const retried = await retryNodeFlowGroupExecutionStep(current, failedNodeId, createDeps());
@@ -154,7 +177,17 @@ export function useNodeFlowGroupExecution({
       running.current = false;
       void queryClient.invalidateQueries({ queryKey: ["user", "me"] });
     }
-  }, [applyResult, availableMicroUsd, createDeps, flow, groupId, queryClient, view.failedNodeId]);
+  }, [
+    applyResult,
+    availableMicroUsd,
+    billingEnabled,
+    createDeps,
+    flow,
+    groupId,
+    queryClient,
+    t,
+    view.failedNodeId,
+  ]);
 
   const cancel = useCallback(async () => {
     if (!running.current) return;

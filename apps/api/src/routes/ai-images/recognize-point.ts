@@ -13,6 +13,7 @@ import { Hono } from "hono";
 import { env } from "../../env";
 import { createAgentModelAdapter } from "../../lib/agent-model/factory";
 import { resolveLlmProvider } from "../../lib/agent-model/llm-provider";
+import { getByokOverridesForUser } from "../../lib/byok-store";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { assertMediaResourceAccess, mediaResourceKey } from "../../lib/media-resource-access";
 import { getSessionOrMock } from "../../lib/mock-session";
@@ -92,7 +93,8 @@ const recognizePointRoute = new Hono().post(
       return errors.forbidden(c, "Media resource is not accessible");
     }
 
-    if (!resolveLlmProvider(env)) {
+    const user = await getByokOverridesForUser(session.user.id);
+    if (!resolveLlmProvider(env, user)) {
       return ok(
         c,
         recognizePointResponseSchema.parse({
@@ -118,7 +120,7 @@ const recognizePointRoute = new Hono().post(
         ? `The designer selected a box from (${(data.area.x1 * 100).toFixed(1)}%, ${(data.area.y1 * 100).toFixed(1)}%) to (${(data.area.x2 * 100).toFixed(1)}%, ${(data.area.y2 * 100).toFixed(1)}%).`
         : `The designer clicked point (${(data.x * 100).toFixed(1)}%, ${(data.y * 100).toFixed(1)}%).`;
 
-      const adapter = createAgentModelAdapter(env);
+      const adapter = createAgentModelAdapter(env, user);
 
       const modelSession = adapter.createSession({
         system: [

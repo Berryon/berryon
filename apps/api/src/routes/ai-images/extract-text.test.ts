@@ -19,6 +19,7 @@ const m = vi.hoisted(() => ({
   stream: vi.fn(),
   final: vi.fn(),
   subscribe: vi.fn(),
+  upload: vi.fn(),
 }));
 vi.mock("../../env", () => ({ env: m.env }));
 vi.mock("../../lib/mock-session", () => ({ getSessionOrMock: m.session }));
@@ -33,7 +34,7 @@ vi.mock("../../lib/self-host-mode", () => ({ isSelfHostMode: m.self }));
 vi.mock("../../lib/agent-model/factory", () => ({ createAgentModelAdapter: m.adapter }));
 vi.mock("../../lib/media-byok-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/media-byok-context")>()),
-  getFalClient: vi.fn(() => ({ subscribe: m.subscribe })),
+  getFalClient: vi.fn(() => ({ subscribe: m.subscribe, storage: { upload: m.upload } })),
 }));
 vi.mock("../../lib/fal-ai", () => ({ isFalConfigured: () => Boolean(getActiveFalApiKey()) }));
 
@@ -221,6 +222,22 @@ it("falls back to the user's scoped OCR client and normalizes Florence labels", 
   expect(await responseData()).toEqual({ source: "ocr", lines: ["标题"] });
   expect(getFalClient).toHaveBeenCalled();
   expect(m.subscribe).toHaveBeenCalledOnce();
+});
+it("stages a RustFS image with the scoped client before Florence OCR", async () => {
+  vi.stubEnv("S3_PUBLIC_URL", "http://localhost:8080/media");
+  m.self.mockReturnValue(true);
+  m.byok.mockResolvedValue({ falApiKey: "personal-ocr" });
+  m.upload.mockImplementation(async () => {
+    expect(getActiveFalApiKey()).toBe("personal-ocr");
+    return "https://fal.media/input.png";
+  });
+  m.subscribe.mockResolvedValueOnce({ data: { results: { quad_boxes: [{ label: "Title" }] } } });
+  const response = await request({ imageUrl: "http://localhost:8080/media/assets/a.png" });
+  expect(response.status).toBe(200);
+  expect(m.upload).toHaveBeenCalledOnce();
+  expect(m.subscribe).toHaveBeenCalledWith("fal-ai/florence-2-large/ocr-with-region", {
+    input: { image_url: "https://fal.media/input.png" },
+  });
 });
 it("uses server OCR directly and allows manual input on failure", async () => {
   m.env.FAL_KEY = "server";

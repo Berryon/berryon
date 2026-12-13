@@ -261,7 +261,7 @@ test("a rename during cooldown settles the frozen canvas request before submitti
   assert.equal(harness.render().titleSaveOutcome?.saved, true);
   assert.equal(harness.render().document.revision, 2);
   assert.equal(harness.render().dirty, false);
-  assert.deepEqual(harness.savedTitles, [...Array(5).fill("Test canvas"), "After cooldown"]);
+  assert.deepEqual(harness.savedTitles, [...Array(5).fill(undefined), "After cooldown"]);
 });
 
 test("a lost title response is confirmed by an immediate fresh read without reopening or repeating the rename", async () => {

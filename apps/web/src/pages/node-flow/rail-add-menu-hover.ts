@@ -13,6 +13,7 @@ export function createRailAddMenuHover({
   onRestorableChange: (menu: CreateMenu | null) => void;
 }) {
   let timeout: ReturnType<typeof setTimeout> | undefined;
+  let pinned: CreateMenu | null = null;
   let exiting: CreateMenu | null = null;
   const setExiting = (menu: CreateMenu | null) => {
     exiting = menu;
@@ -25,8 +26,10 @@ export function createRailAddMenuHover({
   const close = () => {
     cancel();
     const { menu, locked } = read();
-    if (!locked && menu?.kind === "add" && menu.variant === "rail") setExiting(menu);
+    if (!locked && menu?.kind === "add" && menu.variant === "rail" && pinned !== menu)
+      setExiting(menu);
     else if (locked || menu) setExiting(null);
+    pinned = null;
     closeMenu();
   };
   return {
@@ -35,6 +38,20 @@ export function createRailAddMenuHover({
     invalidate() {
       cancel();
       setExiting(null);
+    },
+    toggle(point: CreateMenu["point"]) {
+      cancel();
+      setExiting(null);
+      const { menu, locked } = read();
+      if (locked) return;
+      if (menu && menu === pinned) {
+        close();
+        return;
+      }
+      // A desktop click follows mouseenter. Pin that preview instead of closing it.
+      pinned =
+        menu?.variant === "rail" ? menu : { point, sourceIds: [], kind: "add", variant: "rail" };
+      if (pinned !== menu) restore(pinned);
     },
     completeExit(menu: CreateMenu | null) {
       if (exiting === menu) setExiting(null);
@@ -50,7 +67,7 @@ export function createRailAddMenuHover({
     leave() {
       cancel();
       const { menu, locked } = read();
-      if (locked || menu?.kind !== "add" || menu.variant !== "rail") return;
+      if (locked || menu === pinned || menu?.kind !== "add" || menu.variant !== "rail") return;
       timeout = setTimeout(() => {
         timeout = undefined;
         const current = read();

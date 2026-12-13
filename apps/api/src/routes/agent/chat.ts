@@ -37,6 +37,7 @@ import { getByokOverridesForUser } from "../../lib/byok-store";
 import { agentClearanceSessionId } from "../../lib/generation-clearance-policy";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { appLogger } from "../../lib/logger";
+import { runWithUserMediaByok } from "../../lib/media-byok-context";
 import { assertMediaResourceAccess, collectMediaReferences } from "../../lib/media-resource-access";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { loadMoodboardContext } from "../../lib/moodboard-context";
@@ -423,7 +424,7 @@ chatRoute.post("/", async (c) => {
   let adapter: AgentModelAdapter | null = null;
   let mastraModel: MastraModelConfig | null = null;
   const runtimeSelection = resolveAgentRuntimeSelection(body);
-  const byok = await getByokOverridesForUser(session.user.id).catch(() => undefined);
+  const byok = await getByokOverridesForUser(session.user.id);
   if (runtimeSelection.engine === "mastra") {
     try {
       mastraModel = createMastraModel(runtimeSelection.model, env, {
@@ -717,48 +718,50 @@ chatRoute.post("/", async (c) => {
     ),
     steering: createAgentSteeringController(context),
   };
-  return streamSSE(c, (stream) => {
-    if (mastraModel && runtimeSelection.engine === "mastra") {
-      // The run is billed once its background memory compaction has been metered too.
-      const compactMastraMemoryAfterTurn = () => {
-        void prepareProjectMemory({
-          projectId: body.projectId,
-          userId: session.user.id,
-          mastraModel: usageMeter.model(mastraModel, "project_memory"),
-        })
-          .catch((error) =>
-            chatLogger.warn(
-              { err: error, projectId: body.projectId },
-              "background project memory compaction failed",
-            ),
-          )
-          .finally(() => settleAgentRunChargeSafely(runId));
-      };
-      return runMastraAgentRuntime({
+  return streamSSE(c, (stream) =>
+    runWithUserMediaByok(byok, async () => {
+      if (mastraModel && runtimeSelection.engine === "mastra") {
+        // The run is billed once its background memory compaction has been metered too.
+        const compactMastraMemoryAfterTurn = () => {
+          void prepareProjectMemory({
+            projectId: body.projectId,
+            userId: session.user.id,
+            mastraModel: usageMeter.model(mastraModel, "project_memory"),
+          })
+            .catch((error) =>
+              chatLogger.warn(
+                { err: error, projectId: body.projectId },
+                "background project memory compaction failed",
+              ),
+            )
+            .finally(() => settleAgentRunChargeSafely(runId));
+        };
+        return runMastraAgentRuntime({
+          ...runtimeInput,
+          stream,
+          model: mastraModel.model,
+          identity: mastraModel.identity,
+          trustedUserText,
+          questions: createAgentQuestionLifecycle(
+            {
+              ...context,
+              modelChoice: runtimeSelection.model,
+              identity: mastraModel.identity,
+              trustedUserText,
+              clearanceSessionId,
+            },
+            (receipt) => stream.writeSSE({ event: "question", data: JSON.stringify(receipt) }),
+          ),
+        }).finally(compactMastraMemoryAfterTurn);
+      }
+      if (!adapter) throw new Error("Legacy Agent adapter was not initialized");
+      return runAgentRuntime({
         ...runtimeInput,
         stream,
-        model: mastraModel.model,
-        identity: mastraModel.identity,
-        trustedUserText,
-        questions: createAgentQuestionLifecycle(
-          {
-            ...context,
-            modelChoice: runtimeSelection.model,
-            identity: mastraModel.identity,
-            trustedUserText,
-            clearanceSessionId,
-          },
-          (receipt) => stream.writeSSE({ event: "question", data: JSON.stringify(receipt) }),
-        ),
-      }).finally(compactMastraMemoryAfterTurn);
-    }
-    if (!adapter) throw new Error("Legacy Agent adapter was not initialized");
-    return runAgentRuntime({
-      ...runtimeInput,
-      stream,
-      adapter,
-    }).finally(() => settleAgentRunChargeSafely(runId));
-  });
+        adapter,
+      }).finally(() => settleAgentRunChargeSafely(runId));
+    }),
+  );
 });
 
 export default chatRoute;

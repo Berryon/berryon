@@ -23,6 +23,7 @@ import {
   parseNodeFlowBatchQueueState,
   planNodeFlowBatchStep,
   reconcileNodeFlowBatchQueue,
+  submittedBatchRun,
 } from "./node-flow-batch-queue.ts";
 
 const PROJECT_ID = "00000000-0000-4000-8000-000000000001";
@@ -745,4 +746,67 @@ test("summary counts every status and the total", () => {
     failed: 1,
     total: 6,
   });
+});
+
+test("parseNodeFlowBatchQueueState preserves runId, baselineRunId, and updatedAt and reconciles by attempt runId", () => {
+  const runId = crypto.randomUUID();
+  const baselineRunId = crypto.randomUUID();
+  const parsed = parseNodeFlowBatchQueueState({
+    entries: [
+      {
+        nodeId: "a",
+        title: "a",
+        status: "submitted",
+        attempts: 1,
+        lastError: null,
+        nextAttemptAt: null,
+        taskId: null,
+        runId,
+        baselineRunId,
+        updatedAt: 12_345,
+      },
+    ],
+    running: true,
+    maxConcurrent: 2,
+    retryLimit: 4,
+    lastSubmitAt: 10_000,
+  });
+  assert.equal(parsed?.entries[0]?.runId, runId);
+  assert.equal(parsed?.entries[0]?.baselineRunId, baselineRunId);
+  assert.equal(parsed?.entries[0]?.updatedAt, 12_345);
+
+  const newerRun = videoRun("a", { status: "running", taskId: "task-new" });
+  const doc = documentWith([videoNode("a")], [newerRun]);
+  const wrongRun = reconcileNodeFlowBatchQueue(
+    queueState([entry("a", { status: "submitted", taskId: null, runId })]),
+    doc,
+    20_000,
+  );
+  // Stale entry bound to an older runId waits for timeout instead of adopting another run's task.
+  assert.equal(wrongRun.entries[0]?.taskId, null);
+
+  const matchedRun = reconcileNodeFlowBatchQueue(
+    queueState([entry("a", { status: "submitted", taskId: null, runId: newerRun.id })]),
+    doc,
+    20_000,
+  );
+  assert.equal(matchedRun.entries[0]?.taskId, "task-new");
+});
+
+test("batch accepts upstream scripts and never adopts an earlier success after blocked submission", () => {
+  const script = createNodeFlowNode("text", { x: 0, y: 0 }, { id: "script" });
+  script.text = "Pan slowly";
+  const previous = videoRun("clip", { status: "succeeded", results: [videoResult()] });
+  const doc = documentWith([script, videoNode("clip", "")], [previous]);
+  doc.edges.push({ id: "script-edge", source: "script", target: "clip" });
+  const queue = createNodeFlowBatchQueue(doc, ["clip"], 1);
+  assert.equal(queue.entries.length, 1);
+  const shot = queue.entries[0];
+  assert.equal(shot.baselineRunId, previous.id);
+  assert.equal(submittedBatchRun(doc, shot), undefined);
+  assert.equal(submittedBatchRun(doc, shot, { status: "blocked" }), undefined);
+  const other = videoRun("clip");
+  doc.runs.push(other);
+  assert.equal(submittedBatchRun(doc, shot, { status: "failed" }), undefined);
+  assert.equal(submittedBatchRun(doc, shot, { status: "submitted", runId: other.id }), other);
 });

@@ -54,6 +54,7 @@ import {
   isNodeFlowImageGenerationValid,
 } from "@/lib/node-flow-image-settings";
 import type { NodeFlowAutoLayoutMode } from "@/lib/node-flow-layout-types";
+import { syncNodeFlowVideoEdges } from "@/lib/node-flow-video-settings";
 import {
   createNodeFlowPasteSequence,
   getNodeFlowDuplicatePosition,
@@ -249,9 +250,11 @@ export function useNodeFlowEditor(flow: FlowController) {
     (update: (document: NodeFlowDocument) => NodeFlowDocument, group?: string) => {
       let accepted = false;
       try {
-        if (flow.busy || flow.conflict) return false;
+        if (flow.conflict) return false;
         flow.edit((document) => {
-          const next = editIdleNodeFlow(document, update);
+          const next = editIdleNodeFlow(document, (current) =>
+            syncNodeFlowVideoEdges(current, update(current)),
+          );
           if (next === document) return document;
           history.record(document, next, group);
           accepted = true;
@@ -264,7 +267,7 @@ export function useNodeFlowEditor(flow: FlowController) {
       }
       return accepted;
     },
-    [flow.edit, flow.busy, flow.conflict, history, t],
+    [flow.edit, flow.conflict, history, t],
   );
 
   const viewportCenter = useCallback(
@@ -414,12 +417,7 @@ export function useNodeFlowEditor(flow: FlowController) {
   const updateImageDraft = useCallback(
     (id: string, patch: NodeFlowImagePreferencePatch) => {
       const node = current.current.nodes.find((item) => item.id === id);
-      if (
-        node?.type !== "image" ||
-        flow.busy ||
-        flow.conflict ||
-        isNodeFlowNodeLocked(current.current, id)
-      )
+      if (node?.type !== "image" || flow.conflict || isNodeFlowNodeLocked(current.current, id))
         return;
       const settings = getNodeFlowImageDraftSettings(node);
       const next = applyNodeFlowImageDraftEdit(node, {
@@ -437,18 +435,13 @@ export function useNodeFlowEditor(flow: FlowController) {
         refreshImagePreferences((revision) => revision + 1);
       }
     },
-    [commit, flow.busy, flow.conflict, imagePreferences],
+    [commit, flow.conflict, imagePreferences],
   );
 
   const selectImageModel = useCallback(
     (id: string, model: NodeFlowImageDraft["model"]) => {
       const node = current.current.nodes.find((item) => item.id === id);
-      if (
-        node?.type !== "image" ||
-        flow.busy ||
-        flow.conflict ||
-        isNodeFlowNodeLocked(current.current, id)
-      )
+      if (node?.type !== "image" || flow.conflict || isNodeFlowNodeLocked(current.current, id))
         return;
       const settings = withNodeFlowImageNegativePrompt(
         imagePreferences.forModel(model, node.draft.count),
@@ -468,7 +461,7 @@ export function useNodeFlowEditor(flow: FlowController) {
         refreshImagePreferences((revision) => revision + 1);
       }
     },
-    [commit, flow.busy, flow.conflict, imagePreferences],
+    [commit, flow.conflict, imagePreferences],
   );
 
   const updateNode = useCallback(
@@ -479,15 +472,18 @@ export function useNodeFlowEditor(flow: FlowController) {
       return commit(
         (document) => ({
           ...document,
-          nodes: document.nodes.map((node) =>
-            node.id === id
-              ? {
-                  ...node,
-                  ...update,
-                  ...(update.media !== undefined ? { origin: null, resultPreview: undefined } : {}),
-                }
-              : node,
-          ),
+          nodes: document.nodes.map((node) => {
+            if (node.id !== id) return node;
+            const merged = {
+              ...node,
+              ...update,
+              ...(update.media !== undefined ? { origin: null, resultPreview: undefined } : {}),
+            };
+            if (update.media !== undefined && update.size === undefined) {
+              delete merged.userResized;
+            }
+            return merged;
+          }),
         }),
         `edit-${id}`,
       );
@@ -659,7 +655,7 @@ export function useNodeFlowEditor(flow: FlowController) {
     [commit, graph, pasteCenter, pasteSequence, snapToGrid],
   );
   const paste = useCallback(async () => {
-    if (flow.busy || flow.conflict) return false;
+    if (flow.conflict) return false;
     let text = clipboardText;
     try {
       text = await navigator.clipboard.readText();
@@ -667,18 +663,18 @@ export function useNodeFlowEditor(flow: FlowController) {
       // Context-menu paste can fall back to this editor's last successful copy.
     }
     return text ? pasteText(text) : false;
-  }, [clipboardText, flow.busy, flow.conflict, pasteText]);
+  }, [clipboardText, flow.conflict, pasteText]);
 
   const undo = useCallback(() => {
-    if (!flow.busy && !flow.conflict) flow.edit((document) => history.undo(document));
-  }, [flow.edit, flow.busy, flow.conflict, history]);
+    if (!flow.conflict) flow.edit((document) => history.undo(document));
+  }, [flow.edit, flow.conflict, history]);
   const redo = useCallback(() => {
-    if (!flow.busy && !flow.conflict) flow.edit((document) => history.redo(document));
-  }, [flow.edit, flow.busy, flow.conflict, history]);
+    if (!flow.conflict) flow.edit((document) => history.redo(document));
+  }, [flow.edit, flow.conflict, history]);
 
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
-      if (isTextInput(event.target) || flow.conflict || flow.busy) return;
+      if (isTextInput(event.target) || flow.conflict) return;
       const modifier = event.metaKey || event.ctrlKey;
       const key = event.key.toLowerCase();
       if (modifier && key === "z") {
@@ -712,7 +708,7 @@ export function useNodeFlowEditor(flow: FlowController) {
       }
     };
     const copyEvent = (event: ClipboardEvent) => {
-      if (isTextInput(event.target) || !selectedIds.length || flow.busy || flow.conflict) return;
+      if (isTextInput(event.target) || !selectedIds.length || flow.conflict) return;
       const text = serializeNodeFlowClipboard(current.current, selectedIds);
       if (!text || !event.clipboardData) return;
       event.preventDefault();
@@ -721,7 +717,7 @@ export function useNodeFlowEditor(flow: FlowController) {
       event.clipboardData.setData("text/plain", text);
     };
     const pasteEvent = (event: ClipboardEvent) => {
-      if (isTextInput(event.target) || flow.busy || flow.conflict) return;
+      if (isTextInput(event.target) || flow.conflict) return;
       const text = event.clipboardData?.getData("text/plain");
       if (!text || !parseNodeFlowClipboard(text)) return;
       event.preventDefault();
@@ -737,7 +733,6 @@ export function useNodeFlowEditor(flow: FlowController) {
     };
   }, [
     copy,
-    flow.busy,
     flow.conflict,
     graph,
     menu,

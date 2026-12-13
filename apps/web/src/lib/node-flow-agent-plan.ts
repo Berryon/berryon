@@ -6,7 +6,12 @@ import {
   type NodeFlowDocument,
   type NodeFlowNode,
 } from "@repo/shared";
-import { createNodeFlowNode, getNodeFlowNodeSize, isNodeFlowNodeLocked } from "./node-flow";
+import {
+  createNodeFlowNode,
+  getNodeFlowNodeSize,
+  isNodeFlowConnectionTypeAllowed,
+  isNodeFlowNodeLocked,
+} from "./node-flow";
 import { pruneNodeFlowGroups } from "./node-flow-groups";
 
 export type NodeFlowEdge = NodeFlowDocument["edges"][number];
@@ -298,35 +303,10 @@ export function applyFlowAgentOperations(
           warnings.push(`Target node "${op.target}" is locked by an active generation.`);
           break;
         }
-        if (sourceNode.type === "playlist" || targetNode.type === "playlist") {
+        if (!isNodeFlowConnectionTypeAllowed(sourceNode.type, targetNode.type)) {
           warnings.push(
-            `Skipped connection ${op.source} -> ${op.target}: playlist nodes cannot be connected.`,
+            `Skipped incompatible ${sourceNode.type} -> ${targetNode.type} edge (${op.source} -> ${op.target}).`,
           );
-          break;
-        }
-        if (
-          (targetNode.type === "image" || targetNode.type === "video") &&
-          sourceNode.type !== "image"
-        ) {
-          const sourceText = sourceNode.type === "text" ? (sourceNode.text ?? "").trim() : "";
-          if (sourceText && targetNode.draft.prompt.trim() === "") {
-            nodes[targetIndex] = {
-              ...targetNode,
-              draft: {
-                ...targetNode.draft,
-                prompt: sourceText.slice(0, MAX_NODE_FLOW_PROMPT_LENGTH),
-                promptParts: undefined,
-              },
-            };
-            appliedCount += 1;
-            warnings.push(
-              `Skipped invalid ${sourceNode.type} -> ${targetNode.type} edge (${op.source} -> ${op.target}); copied text into target prompt instead.`,
-            );
-          } else {
-            warnings.push(
-              `Skipped invalid ${sourceNode.type} -> ${targetNode.type} edge (${op.source} -> ${op.target}); only image nodes can connect into ${targetNode.type} nodes.`,
-            );
-          }
           break;
         }
         if (edges.some((edge) => edge.source === source && edge.target === target)) {
@@ -430,10 +410,20 @@ export function collectUpstreamNodeTexts(
 
       const sourceNode = nodesById.get(edge.source);
       if (!sourceNode) continue;
+      const media = sourceNode.media;
       const body =
         sourceNode.type === "text"
           ? (sourceNode.text ?? "").trim()
-          : sourceNode.draft.prompt.trim();
+          : sourceNode.draft.prompt.trim() ||
+            (media
+              ? [
+                  sourceNode.type,
+                  media.width && media.height && `${media.width}x${media.height}`,
+                  media.duration && `${media.duration}s`,
+                ]
+                  .filter(Boolean)
+                  .join(", ")
+              : "");
       if (!body) continue;
       const title = sourceNode.title.trim();
       const entry = (title ? `${title}: ${body}` : body).slice(0, MAX_NODE_FLOW_PROMPT_LENGTH);

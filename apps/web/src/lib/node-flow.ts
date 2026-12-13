@@ -25,9 +25,11 @@ import {
   getNodeFlowPromptParts,
   getNodeFlowReferences,
   type NodeFlowAssetReference,
-  projectNodeFlowImagePrompt,
+  type NodeFlowTextInput,
+  projectNodeFlowPrompt,
 } from "./node-flow-references";
 import {
+  effectiveNodeFlowVideoDraft,
   resolveNodeFlowVideoGeneration,
   resolveNodeFlowVideoSettings,
   validateNodeFlowVideoInputCount,
@@ -46,6 +48,7 @@ type NodeFlowTaskUpdate = Pick<
    * this field existed stay valid; every real `GenerationTaskSummary` carries it.
    */
   errorCode?: GenerationTaskSummary["errorCode"];
+  stateVersion?: GenerationTaskSummary["stateVersion"];
 };
 
 export function createNodeFlowNode(
@@ -104,12 +107,26 @@ export function getNodeFlowRun(document: NodeFlowDocument, nodeId: string) {
   return [...document.runs].reverse().find((run) => run.nodeId === nodeId);
 }
 
-export function getNodeFlowInputs(document: NodeFlowDocument, nodeId: string) {
-  return getNodeFlowReferences(document, nodeId).flatMap((reference) =>
-    reference.type === "image" && reference.media
-      ? [{ nodeId: reference.nodeId, media: { ...reference.media } }]
-      : [],
-  );
+export function getNodeFlowInputs(
+  document: NodeFlowDocument,
+  nodeId: string,
+): NodeFlowRunRecord["inputs"] {
+  return getNodeFlowReferences(document, nodeId).flatMap((reference) => {
+    if (!reference.media) return [];
+    if (reference.type === "image") {
+      return [{ nodeId: reference.nodeId, media: { ...reference.media } }];
+    }
+    if (reference.type === "video" || reference.type === "audio") {
+      return [
+        {
+          nodeId: reference.nodeId,
+          media: { ...reference.media },
+          mediaType: reference.type,
+        },
+      ];
+    }
+    return [];
+  });
 }
 
 export function isNodeFlowRunActive(run: NodeFlowRun | null | undefined) {
@@ -126,6 +143,35 @@ export function isNodeFlowNodeLocked(document: NodeFlowDocument, nodeId: string)
   return document.runs.some((run) => run.nodeId === nodeId && isNodeFlowRunActive(run));
 }
 
+export function isNodeFlowConnectionTypeAllowed(
+  sourceType: NodeFlowNode["type"],
+  targetType: NodeFlowNode["type"],
+): boolean {
+  if (sourceType === "playlist") return false;
+  switch (targetType) {
+    case "playlist":
+      return sourceType === "video";
+    case "image":
+      return sourceType === "text" || sourceType === "image";
+    case "video":
+      return (
+        sourceType === "text" ||
+        sourceType === "image" ||
+        sourceType === "video" ||
+        sourceType === "audio"
+      );
+    case "text":
+      return (
+        sourceType === "text" ||
+        sourceType === "image" ||
+        sourceType === "video" ||
+        sourceType === "audio"
+      );
+    case "audio":
+      return sourceType === "text";
+  }
+}
+
 export function canConnectNodeFlow(
   document: NodeFlowDocument,
   { source, target }: { source: string | null; target: string | null },
@@ -136,6 +182,7 @@ export function canConnectNodeFlow(
     sourceNode &&
     targetNode &&
     source !== target &&
+    isNodeFlowConnectionTypeAllowed(sourceNode.type, targetNode.type) &&
     !isNodeFlowNodeLocked(document, targetNode.id) &&
     !document.edges.some((edge) => edge.source === source && edge.target === target) &&
     document.edges.length < 400
@@ -210,6 +257,7 @@ export interface NodeFlowRunInputOptions {
 export interface NodeFlowRunInput {
   node: NodeFlowNode;
   inputs: NodeFlowRunRecord["inputs"];
+  textInputs: NodeFlowTextInput[];
   prompt: string;
   /** Ordered effective reference images: edge inputs first, then deduped prompt assets. */
   referenceImages: string[];
@@ -219,7 +267,7 @@ export interface NodeFlowRunInput {
 
 /**
  * Single source of truth for what a run needs from the document: node type, edge sources,
- * resolvable reference media, prompt and video input mode. `createNodeFlowRun` and the group
+ * resolvable reference media/text, prompt and video input mode. `createNodeFlowRun` and the group
  * preflight both call it, so a preflight can never confirm a run that this validator rejects.
  * Throws the same reason keys as the paid run path.
  */
@@ -233,49 +281,68 @@ export function resolveNodeFlowRunInput(
   if (node.type !== "image" && node.type !== "video") throw new Error("unsupportedNodeType");
   const incoming = document.edges.filter((edge) => edge.target === nodeId);
   const nodesById = new Map(document.nodes.map((item) => [item.id, item]));
-  if (incoming.some((edge) => nodesById.get(edge.source)?.type !== "image")) {
+  const allowedInput = (sourceType: NodeFlowNode["type"] | undefined) => {
+    if (!sourceType) return false;
+    return isNodeFlowConnectionTypeAllowed(sourceType, node.type);
+  };
+  if (incoming.some((edge) => !allowedInput(nodesById.get(edge.source)?.type))) {
     throw new Error("unsupportedInputType");
   }
   const pendingMediaSourceIds = options.pendingMediaSourceIds;
   const unresolved = incoming.some((edge) => {
     const source = nodesById.get(edge.source);
-    return !source?.media && !pendingMediaSourceIds?.has(edge.source);
+    if (!source) return true;
+    if (source.type === "text") return false;
+    return !source.media && !pendingMediaSourceIds?.has(edge.source);
   });
   if (unresolved) throw new Error("missingReference");
   const inputs = getNodeFlowInputs(document, nodeId);
-  const expectedInputCount = pendingMediaSourceIds ? incoming.length : inputs.length;
-  if (node.type === "video" && node.draft.promptParts?.some((part) => part.type === "asset")) {
-    throw new Error("unsupportedInputType");
-  }
   const references = getNodeFlowReferences(document, nodeId);
-  const { prompt, referenceImages } = projectNodeFlowImagePrompt(node.draft, references);
+  const { prompt, referenceImages, textInputs } = projectNodeFlowPrompt(node.draft, references);
   const assetReferences = getNodeFlowAssetReferences(node.draft, references);
   if (!prompt.trim()) throw new Error("missingPrompt");
   if (prompt.length > MAX_NODE_FLOW_PROMPT_LENGTH) throw new Error("promptTooLong");
   if (node.type === "video") {
-    validateNodeFlowVideoInputCount(
-      resolveNodeFlowVideoSettings(node, expectedInputCount),
-      expectedInputCount,
-    );
+    const incomingImages = incoming.filter((edge) => nodesById.get(edge.source)?.type === "image");
+    const incomingVideos = incoming.filter((edge) => nodesById.get(edge.source)?.type === "video");
+    const incomingAudios = incoming.filter((edge) => nodesById.get(edge.source)?.type === "audio");
+    const imageInputsCount = pendingMediaSourceIds
+      ? incomingImages.length
+      : inputs.filter((input) => !input.mediaType || input.mediaType === "image").length;
+    const expectedImageCount = imageInputsCount + assetReferences.length;
+    const expectedVideoCount = pendingMediaSourceIds
+      ? incomingVideos.length
+      : inputs.filter((input) => input.mediaType === "video").length;
+    const expectedAudioCount = pendingMediaSourceIds
+      ? incomingAudios.length
+      : inputs.filter((input) => input.mediaType === "audio").length;
+    const video = effectiveNodeFlowVideoDraft(node, expectedImageCount, {
+      hasAssets: assetReferences.length > 0,
+      hasClips: expectedVideoCount + expectedAudioCount > 0,
+    });
+    const effectiveSettings = resolveNodeFlowVideoSettings({ draft: { ...node.draft, video } });
+    validateNodeFlowVideoInputCount(effectiveSettings, expectedImageCount, {
+      videoCount: expectedVideoCount,
+      audioCount: expectedAudioCount,
+    });
   }
-  return { node, inputs, prompt, referenceImages, assetReferences };
+  return { node, inputs, textInputs, prompt, referenceImages, assetReferences };
 }
 
 export function createNodeFlowRun(
   document: NodeFlowDocument,
   nodeId: string,
   projectId: string,
-  id = crypto.randomUUID(),
+  id: string = crypto.randomUUID(),
 ): NodeFlowRunRecord {
-  const { node, inputs, prompt, referenceImages, assetReferences } = resolveNodeFlowRunInput(
-    document,
-    nodeId,
-  );
+  const { node, inputs, textInputs, prompt, referenceImages, assetReferences } =
+    resolveNodeFlowRunInput(document, nodeId);
   const base = {
     id,
     nodeId,
     promptParts: structuredClone(getNodeFlowPromptParts(node)),
     inputs,
+    ...(textInputs.length > 0 && { textInputs }),
     ...(assetReferences.length > 0 && { assetReferences }),
     taskId: null,
     status: "submitting" as const,
@@ -298,7 +365,8 @@ export function createNodeFlowRun(
       },
     };
   } else {
-    const generation = resolveNodeFlowVideoGeneration(node, inputs);
+    const assetReferenceUrls = assetReferences.map((item) => item.media.url);
+    const generation = resolveNodeFlowVideoGeneration(node, inputs, { assetReferenceUrls });
     run = {
       ...base,
       request: {
@@ -334,9 +402,16 @@ function addResultNode(
   }
   const frozenRun = document.runs.find((run) => run.id === origin.runId);
   const draft = structuredClone(owner.draft);
-  if (frozenRun) draft.prompt = frozenRun.request.input.prompt;
-  if (inputs.some((input) => !document.nodes.some((node) => node.id === input.nodeId)))
-    delete draft.promptParts;
+  const textInputs = frozenRun?.textInputs ?? [];
+  const sources = [...inputs, ...textInputs];
+  const intact = sources.every((input) => document.nodes.some((node) => node.id === input.nodeId));
+  // The compiled prompt already contains upstream text. Restore either the editable
+  // references or that compiled fallback, never both.
+  if (intact && frozenRun?.promptParts) draft.promptParts = structuredClone(frozenRun.promptParts);
+  if (!intact) delete draft.promptParts;
+  if (frozenRun && (!textInputs.length || !draft.promptParts))
+    draft.prompt = frozenRun.request.input.prompt;
+  const connected = draft.promptParts ? sources : inputs;
   const node: NodeFlowNode = {
     ...owner,
     draft,
@@ -354,7 +429,7 @@ function addResultNode(
       nodes: [...document.nodes, node],
       edges: [
         ...document.edges,
-        ...inputs
+        ...connected
           .filter((input) => document.nodes.some((item) => item.id === input.nodeId))
           .map((input, order) => ({
             id: crypto.randomUUID(),
@@ -423,21 +498,44 @@ export function beginNodeFlowRun(document: NodeFlowDocument, run: NodeFlowRunRec
         return committed;
       }),
     };
-  return { ...next, runs: [...next.runs, run] };
+  const baseRuns = pruneNodeFlowRuns(next, 80).runs;
+  return { ...next, runs: [...baseRuns, run] };
+}
+
+/** Keep active runs and any run referenced by node provenance, pruning oldest orphan history first. */
+export function pruneNodeFlowRuns(document: NodeFlowDocument, maxRuns = 80): NodeFlowDocument {
+  if (document.runs.length <= maxRuns) return document;
+  const referenced = new Set<string>();
+  for (const node of document.nodes) {
+    if (node.origin?.runId) referenced.add(node.origin.runId);
+    if (node.resultPreview?.runId) referenced.add(node.resultPreview.runId);
+    for (const batch of node.resultHistory ?? []) referenced.add(batch.runId);
+  }
+  let excess = document.runs.length - maxRuns;
+  const runs = document.runs.filter((run) => {
+    if (excess <= 0) return true;
+    if (isNodeFlowRunActive(run) || referenced.has(run.id)) return true;
+    excess -= 1;
+    return false;
+  });
+  return runs.length === document.runs.length ? document : { ...document, runs };
 }
 
 // Keep in sync with `nodeFlowDocumentSchema` stacks.max(50).
 const MAX_NODE_FLOW_STACKS = 50;
 
 /**
- * OR12 "stack" mode: extra result nodes of a multi-result run are grouped into one collapsed stack.
- * Only fresh result cards are passed in (the owner stays independent), so the schema re-check only
- * guards stack limits; a rejected candidate falls back to the tiled layout.
+ * Include the first result unless the owner already belongs to a group or stack.
  */
 function stackNodeFlowBatchResultNodes(
   document: NodeFlowDocument,
-  nodeIds: readonly string[],
+  ownerId: string,
+  extras: readonly string[],
 ): NodeFlowDocument {
+  const occupied =
+    document.groups?.some((group) => group.nodeIds.includes(ownerId)) ||
+    document.stacks?.some((stack) => stack.nodeIds.includes(ownerId));
+  const nodeIds = occupied ? extras : [ownerId, ...extras];
   if (nodeIds.length < NODE_FLOW_STACK_MIN_MEMBERS) return document;
   const stacks = document.stacks ?? [];
   if (stacks.length >= MAX_NODE_FLOW_STACKS) return document;
@@ -467,6 +565,12 @@ export function applyNodeFlowTask(
     !isNodeFlowRunActive(run)
   )
     return document;
+  if (
+    typeof task.stateVersion === "number" &&
+    typeof run.stateVersion === "number" &&
+    task.stateVersion < run.stateVersion
+  )
+    return document;
   const status: NodeFlowRunRecord["status"] =
     task.status === "awaiting_submission" ? "queued" : task.status;
   // A server task update is authoritative for both failure fields. A terminal status also
@@ -479,6 +583,7 @@ export function applyNodeFlowTask(
     status,
     results: task.results ?? [],
     error: status === "failed" ? resolveNodeFlowErrorMessage(task.errorCode) : null,
+    ...(typeof task.stateVersion === "number" && { stateVersion: task.stateVersion }),
     ...(typeof task.errorCode === "string" && { errorCode: task.errorCode }),
     ...(!NODE_FLOW_RUN_TERMINAL_STATUSES.has(status) &&
       cancelRequestedAt !== undefined && { cancelRequestedAt }),
@@ -491,8 +596,10 @@ export function applyNodeFlowTask(
   const owner = next.nodes.find((node) => node.id === run.nodeId);
   if (!owner || nextRun.status !== "succeeded" || getNodeFlowRun(next, owner.id)?.id !== runId)
     return next;
+  const videoDuration =
+    run.request.kind === "video" ? { duration: run.request.input.duration } : {};
   const results = nextRun.results.filter((result) => result.mediaType === owner.type);
-  const { resultPreview: _preview, ...committedOwner } = owner;
+  const { resultPreview: _preview, userResized: _userResized, ...committedOwner } = owner;
   if (owner.resultHistory !== undefined) {
     const first = results[0];
     if (!first) return next;
@@ -502,7 +609,7 @@ export function applyNodeFlowTask(
           ...owner.resultHistory,
           { runId, mediaIds: [...new Set(results.map((result) => result.mediaId))] },
         ];
-    return {
+    next = {
       ...next,
       nodes: next.nodes.map((node) =>
         node.id === owner.id
@@ -511,6 +618,7 @@ export function applyNodeFlowTask(
               media: {
                 id: first.mediaId,
                 url: first.url,
+                ...videoDuration,
                 ...(first.width !== undefined && { width: first.width }),
                 ...(first.height !== undefined && { height: first.height }),
               },
@@ -520,12 +628,36 @@ export function applyNodeFlowTask(
           : node,
       ),
     };
+    if (options.batchResultMode === "stack" && results.length > 1) {
+      const batchNodeIds: string[] = [];
+      for (const [index, result] of results.slice(1).entries()) {
+        const media: NodeFlowMedia = {
+          id: result.mediaId,
+          url: result.url,
+          ...(result.width !== undefined && { width: result.width }),
+          ...(result.height !== undefined && { height: result.height }),
+        };
+        const added = addResultNode(
+          next,
+          owner,
+          media,
+          { runId, mediaId: result.mediaId },
+          run.inputs,
+          index,
+        );
+        next = added.document;
+        if (added.nodeId) batchNodeIds.push(added.nodeId);
+      }
+      next = stackNodeFlowBatchResultNodes(next, owner.id, batchNodeIds);
+    }
+    return next;
   }
   const batchNodeIds: string[] = [];
   for (const [index, result] of results.entries()) {
     const media: NodeFlowMedia = {
       id: result.mediaId,
       url: result.url,
+      ...videoDuration,
       ...(result.width !== undefined && { width: result.width }),
       ...(result.height !== undefined && { height: result.height }),
     };
@@ -543,7 +675,8 @@ export function applyNodeFlowTask(
       if (added.nodeId) batchNodeIds.push(added.nodeId);
     }
   }
-  if (options.batchResultMode === "stack") next = stackNodeFlowBatchResultNodes(next, batchNodeIds);
+  if (options.batchResultMode === "stack")
+    next = stackNodeFlowBatchResultNodes(next, owner.id, batchNodeIds);
   return next;
 }
 

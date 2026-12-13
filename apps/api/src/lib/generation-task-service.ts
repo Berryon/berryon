@@ -289,7 +289,11 @@ async function submitGenerationTaskInternal(
     return toSubmissionResponseAndDispatch(existingReplay, true);
   }
 
-  if (providerModel === "bria-ad-delayer" && desiredExecutionEngine !== "cloudflare_workflow") {
+  if (
+    !isSelfHostMode() &&
+    providerModel === "bria-ad-delayer" &&
+    desiredExecutionEngine !== "cloudflare_workflow"
+  ) {
     throw new GenerationTaskSubmissionError(
       "Bria AD Delayer requires the Workflow generation runtime",
       503,
@@ -322,9 +326,7 @@ async function submitGenerationTaskInternal(
     options?.idempotencyKey,
     capabilityProvider ? desiredExecutionEngine : "legacy_worker",
   );
-  const userByok = isSelfHostMode()
-    ? await getByokOverridesForUser(input.userId).catch(() => undefined)
-    : undefined;
+  const userByok = await getByokOverridesForUser(input.userId);
   const routedProvider = await runWithUserMediaByok(userByok, async () => {
     const routed = getGenerationTaskProvider({
       taskType: input.type,

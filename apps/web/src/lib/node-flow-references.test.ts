@@ -10,9 +10,12 @@ import {
 } from "@repo/shared";
 import {
   appendNodeFlowReferenceEdge,
+  getFrozenNodeFlowReferences,
   getNodeFlowAssetReferences,
   getNodeFlowPromptParts,
   getNodeFlowReferences,
+  getNodeFlowUpstreamText,
+  previewNodeFlowPrompt,
   projectNodeFlowImagePrompt,
   removeMissingNodeFlowMentions,
   reorderNodeFlowReferences,
@@ -302,7 +305,7 @@ test("empty or replaced source media retains chips bound to node identity", () =
   assert.equal(resolveNodeFlowPrompt(document, "target"), "{{Image 2}}");
 });
 
-test("unlinked, deleted, text and video references remain explicit errors rather than aliasing another image", () => {
+test("text mentions inline text while unlinked, deleted, and video mentions remain explicit errors", () => {
   const document = graph();
   assert.throws(
     () => serializeNodeFlowPrompt([mention("missing")], getNodeFlowReferences(document, "target")),
@@ -315,33 +318,42 @@ test("unlinked, deleted, text and video references remain explicit errors rather
     () => serializeNodeFlowPrompt([mention("b")], getNodeFlowReferences(deleted, "target")),
     /missingReference/,
   );
-  for (const type of ["text", "video"] as const) {
-    const unsupported = graph();
-    unsupported.nodes.push(node("unsupported", type));
-    unsupported.edges.push({
-      id: "unsupported",
-      source: "unsupported",
-      target: "target",
-      order: 0,
-    });
-    const refs = getNodeFlowReferences(unsupported, "target");
-    assert.equal(
-      refs.some((item) => item.nodeId === "unsupported"),
-      true,
-    );
-    assert.deepEqual(
-      refs.filter((item) => item.type === "image").map((item) => item.number),
-      [1, 2, 3],
-    );
-    assert.throws(
-      () => serializeNodeFlowPrompt([mention("unsupported")], refs),
-      /unsupportedInputType/,
-    );
-    assert.throws(
-      () => reorderNodeFlowReferences(unsupported, "target", "unsupported", "ea"),
-      /unsupportedInputType/,
-    );
-  }
+
+  const withText = graph();
+  withText.nodes.push({ ...node("note", "text"), text: "Crimson silk" });
+  withText.edges.push({ id: "note", source: "note", target: "target", order: 0 });
+  const textRefs = getNodeFlowReferences(withText, "target");
+  assert.equal(serializeNodeFlowPrompt([mention("note")], textRefs), "Crimson silk");
+  assert.throws(
+    () => reorderNodeFlowReferences(withText, "target", "note", "ea"),
+    /unsupportedInputType/,
+  );
+
+  const unsupported = graph();
+  unsupported.nodes.push(node("unsupported", "video"));
+  unsupported.edges.push({
+    id: "unsupported",
+    source: "unsupported",
+    target: "target",
+    order: 0,
+  });
+  const refs = getNodeFlowReferences(unsupported, "target");
+  assert.equal(
+    refs.some((item) => item.nodeId === "unsupported"),
+    true,
+  );
+  assert.deepEqual(
+    refs.filter((item) => item.type === "image").map((item) => item.number),
+    [1, 2, 3],
+  );
+  assert.throws(
+    () => serializeNodeFlowPrompt([mention("unsupported")], refs),
+    /unsupportedInputType/,
+  );
+  assert.throws(
+    () => reorderNodeFlowReferences(unsupported, "target", "unsupported", "ea"),
+    /unsupportedInputType/,
+  );
   assert.throws(
     () => reorderNodeFlowReferences(document, "target", "missing", "ea"),
     /missingReference/,
@@ -592,4 +604,43 @@ test("appended references normalize deletion gaps before appending", () => {
   assert.equal(orders.get("ec"), 2);
   assert.equal(orders.get("new-edge"), 3);
   assert.equal(nodeFlowDocumentSchema.safeParse(appended).success, true);
+});
+
+test("invalid composer projections return hints, including excessive upstream text", () => {
+  const document = graph();
+  document.nodes[0] = { ...node("a", "text"), text: "x".repeat(12000) };
+  const refs = getNodeFlowReferences(document, "target");
+  assert.equal(previewNodeFlowPrompt({ prompt: "x" }, refs).error, "promptTooLong");
+  assert.equal(
+    previewNodeFlowPrompt({ prompt: "", promptParts: [mention("gone")] }, refs).error,
+    "missingReference",
+  );
+});
+
+test("frozen text mentions and media numbers come from the run snapshot", () => {
+  const document = graph();
+  const refs = getFrozenNodeFlowReferences(document, {
+    inputs: [
+      { nodeId: "a", mediaType: "video", media: document.nodes[0].media! },
+      { nodeId: "b", mediaType: "image", media: document.nodes[1].media! },
+      { nodeId: "c", mediaType: "image", media: document.nodes[2].media! },
+    ],
+    textInputs: [{ nodeId: "gone", text: "saved script" }],
+  });
+  assert.deepEqual(
+    refs.map((ref) => ref.number),
+    [1, 1, 2, 1],
+  );
+  assert.equal(
+    previewNodeFlowPrompt({ prompt: "", promptParts: [mention("gone")] }, refs).prompt,
+    "saved script",
+  );
+});
+
+test("TTS uses trimmed upstream scripts in edge order, ignoring blank scripts", () => {
+  const document = graph();
+  document.nodes[0] = { ...node("a", "text"), text: " last " };
+  document.nodes[1] = { ...node("b", "text"), text: " " };
+  document.nodes[2] = { ...node("c", "text"), text: " first " };
+  assert.equal(getNodeFlowUpstreamText(document, "target"), "first\n\nlast");
 });

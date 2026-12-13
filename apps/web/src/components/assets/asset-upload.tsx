@@ -30,6 +30,7 @@ type UploadedAsset = {
   title: string;
   width?: number | null;
   height?: number | null;
+  duration?: number;
 };
 
 interface UseAssetUploadOptions {
@@ -78,7 +79,7 @@ function getAudioDuration(file: File): Promise<number | undefined> {
     const audio = document.createElement("audio");
     audio.preload = "metadata";
     audio.onloadedmetadata = () => {
-      const seconds = Number.isFinite(audio.duration) ? Math.round(audio.duration) : 0;
+      const seconds = Number.isFinite(audio.duration) ? audio.duration : 0;
       URL.revokeObjectURL(audio.src);
       resolve(seconds > 0 ? seconds : undefined);
     };
@@ -98,7 +99,7 @@ function getVideoMeta(file: File): Promise<{ width: number; height: number; dura
       resolve({
         width: video.videoWidth,
         height: video.videoHeight,
-        duration: Math.round(video.duration),
+        duration: video.duration,
       });
       URL.revokeObjectURL(video.src);
     };
@@ -239,7 +240,8 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
                 fileSize: file.size,
                 width,
                 height,
-                duration,
+                // The asset API stores whole seconds. Keep precise metadata for node references.
+                duration: duration ? Math.max(1, Math.round(duration)) : undefined,
                 ...(contentHash ? { contentHash } : {}),
               },
             });
@@ -260,7 +262,10 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
             const deduplicated =
               !!confirmJson.data &&
               (confirmJson.data as { deduplicated?: unknown }).deduplicated === true;
-            await options?.onUploaded?.({ ...confirmJson.data, width, height }, { deduplicated });
+            await options?.onUploaded?.(
+              { ...confirmJson.data, width, height, duration },
+              { deduplicated },
+            );
             if (!guard.isCurrent(batch)) return;
             if (deduplicated) toast.info(i18n.t("nodeFlow:library.uploadDeduplicated"));
             else toast.success(t("toast.uploaded"));

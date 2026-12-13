@@ -1,4 +1,4 @@
-import { type Dispatcher, EnvHttpProxyAgent, fetch as undiciFetch } from "undici";
+import { type Dispatcher, EnvHttpProxyAgent, type FormData, fetch as undiciFetch } from "undici";
 
 export class ApimartApiError extends Error {
   constructor(

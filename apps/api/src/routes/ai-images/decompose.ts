@@ -3,7 +3,7 @@
  * POST /ai-images/decompose
  *
  * Submits a decompose task to the generation queue and returns the created
- * task summary. The worker later runs Seedream 5 Pro Layerize on APIMart,
+ * task summary. The worker runs the selected decomposition model,
  * uploads the returned layers to R2, and the finalized result appears in
  * aiImages + generation_tasks.results.
  */
@@ -30,10 +30,6 @@ const decomposeRoute = new Hono().post(
     }
 
     const aiService = c.var.aiService;
-
-    if (!aiService.isConfigured()) {
-      return errors.serviceUnavailable(c, "AI image decompose is not configured");
-    }
 
     const data = c.req.valid("json");
     const model = data.model ?? "nano-banana-3";

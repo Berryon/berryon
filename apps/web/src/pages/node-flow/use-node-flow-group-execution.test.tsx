@@ -54,7 +54,23 @@ function makeFlow(initialStatuses: Record<string, Status> = {}) {
   let counter = 0;
   const setStatus = (nodeId: string, status: Status) => {
     statuses.set(nodeId, status);
-    document.runs.push({ ...base, id: `run-${++counter}`, nodeId, status } as never);
+    document.runs.push({
+      ...base,
+      id: `run-${++counter}`,
+      nodeId,
+      status,
+      ...(status === "succeeded"
+        ? {
+            results: [
+              {
+                mediaId: `media-${nodeId}`,
+                mediaType: "image",
+                url: `https://img.berryon.ai/${nodeId}.png`,
+              },
+            ],
+          }
+        : {}),
+    } as never);
   };
   const flow = {
     document,

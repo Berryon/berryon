@@ -4,10 +4,9 @@
  *
  * Prepares depth and foreground-subject alpha maps for real-time 3D WebGL decal
  * projection on the canvas. Uses fal.ai Depth Anything V2 + Bria background removal
- * when FAL_KEY is configured, with a clean client-side fallback otherwise.
+ * when a personal or server key is configured, with a clean client-side fallback otherwise.
  */
 
-import { fal } from "@fal-ai/client";
 import { zValidator } from "@hono/zod-validator";
 import {
   MAX_UPLOAD_SIZE,
@@ -17,12 +16,15 @@ import {
 } from "@repo/shared";
 import { Hono } from "hono";
 import sharp from "sharp";
-import { ensureFalInitialized, isFalConfigured } from "../../lib/fal-ai";
+import { getByokOverridesForUser } from "../../lib/byok-store";
+import { isFalConfigured } from "../../lib/fal-ai";
 import { downloadFalFile } from "../../lib/fal-ai-utils";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
+import { getFalClient, runWithUserMediaByok } from "../../lib/media-byok-context";
 import { assertMediaResourceAccess, mediaResourceKey } from "../../lib/media-resource-access";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { readR2Bytes } from "../../lib/r2";
+import { resolveUpstreamFalMediaUrl } from "../../lib/resolve-upstream-media-url";
 import { err, errors, ok } from "../../lib/response";
 import { readUprightImageSize } from "../agent/pin-locator";
 import { checkAIRateLimit, verifyProjectAccess } from "./helpers";
@@ -45,8 +47,7 @@ function setCachedSurface(key: string, value: MockupSurfaceResponse) {
 
 async function fetchDepthMapDataUrl(imageUrl: string): Promise<string | null> {
   try {
-    ensureFalInitialized();
-    const result = await fal.subscribe(
+    const result = await getFalClient().subscribe(
       FAL_DEPTH_ENDPOINT as never,
       {
         input: { image_url: imageUrl },
@@ -81,8 +82,7 @@ async function fetchDepthMapDataUrl(imageUrl: string): Promise<string | null> {
 
 async function fetchForegroundAlphaDataUrl(imageUrl: string): Promise<string | null> {
   try {
-    ensureFalInitialized();
-    const result = await fal.subscribe(
+    const result = await getFalClient().subscribe(
       FAL_FOREGROUND_ENDPOINT as never,
       {
         input: { image_url: imageUrl },
@@ -149,8 +149,9 @@ const mockupSurfaceRoute = new Hono().post(
 
     let width = 1024;
     let height = 1024;
+    let bytes: Buffer | undefined;
     try {
-      const bytes = await readR2Bytes(key, MAX_UPLOAD_SIZE);
+      bytes = await readR2Bytes(key, MAX_UPLOAD_SIZE);
       const size = await readUprightImageSize(bytes);
       width = size.width;
       height = size.height;
@@ -160,21 +161,15 @@ const mockupSurfaceRoute = new Hono().post(
       });
     }
 
-    if (!isFalConfigured()) {
-      const fallback = mockupSurfaceResponseSchema.parse({
-        depthMapDataUrl: null,
-        foregroundAlphaDataUrl: null,
-        width,
-        height,
-        mode: "client-fallback",
-      });
-      return ok(c, fallback);
-    }
-
-    const [depthMapDataUrl, foregroundAlphaDataUrl] = await Promise.all([
-      fetchDepthMapDataUrl(data.imageUrl),
-      fetchForegroundAlphaDataUrl(data.imageUrl),
-    ]);
+    const user = await getByokOverridesForUser(session.user.id);
+    const [depthMapDataUrl, foregroundAlphaDataUrl] = await runWithUserMediaByok(user, async () => {
+      if (!isFalConfigured()) return [null, null] as const;
+      const imageUrl = await resolveUpstreamFalMediaUrl(data.imageUrl, "image", bytes).catch(
+        () => null,
+      );
+      if (!imageUrl) return [null, null] as const;
+      return Promise.all([fetchDepthMapDataUrl(imageUrl), fetchForegroundAlphaDataUrl(imageUrl)]);
+    });
 
     const response = mockupSurfaceResponseSchema.parse({
       depthMapDataUrl,

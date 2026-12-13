@@ -182,6 +182,7 @@ async function retryGenerationTasksInternal(input: {
       : [],
   );
   if (
+    !isSelfHostMode() &&
     requestedExecutionEngine !== "cloudflare_workflow" &&
     retryInputs.some((task) => task.providerModel === "bria-ad-delayer")
   ) {
@@ -219,9 +220,7 @@ async function retryGenerationTasksInternal(input: {
     }
   }
 
-  const userByok = isSelfHostMode()
-    ? await getByokOverridesForUser(input.userId).catch(() => undefined)
-    : undefined;
+  const userByok = await getByokOverridesForUser(input.userId);
 
   const insertedTasks = await db.transaction(async (tx) => {
     await lockUserForGenerationTx(tx, input.userId);

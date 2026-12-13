@@ -1,3 +1,4 @@
+import type { FormData } from "undici";
 import { describe, expect, it } from "vitest";
 import {
   ApimartVideoGenerationAdapter,

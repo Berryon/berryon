@@ -1,16 +1,10 @@
 import { z } from "zod";
+import { mediaReferenceSchema } from "./media-reference";
 
-/** Media reference attached to a subject (AS08/AS09). URLs are CDN media only. */
+/** Media reference attached to a subject (AS08/AS09). */
 export const subjectRefSchema = z.strictObject({
   mediaId: z.string().trim().min(1).max(256),
-  url: z
-    .string()
-    .url()
-    .max(2048)
-    .refine((value) => {
-      const host = new URL(value).hostname;
-      return host === "berryon.ai" || host.endsWith(".berryon.ai");
-    }, "Subject references must use Berryon media URLs"),
+  url: mediaReferenceSchema,
   mediaType: z.enum(["image", "video"]),
   width: z.number().int().positive().max(100_000).optional(),
   height: z.number().int().positive().max(100_000).optional(),

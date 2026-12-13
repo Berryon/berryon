@@ -27,10 +27,6 @@ const upscaleRoute = new Hono().post("/", zValidator("json", upscaleImageSchema)
 
   const aiService = c.var.aiService;
 
-  if (!aiService.isConfigured()) {
-    return errors.serviceUnavailable(c, "AI image upscale is not configured");
-  }
-
   const data = c.req.valid("json");
 
   const rateLimitError = checkAIRateLimit(c, session.user.id);

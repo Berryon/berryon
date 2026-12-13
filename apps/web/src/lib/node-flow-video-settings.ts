@@ -1,9 +1,14 @@
 import {
   type GenerateVideo,
   getVideoModelConfig,
+  HAPPYWAN_MAX_REFERENCE_TOTAL_SECONDS,
+  HAPPYWAN_MIN_REFERENCE_CLIP_SECONDS,
+  MAGI_2_MAX_REFERENCE_TOTAL_SECONDS,
+  MAGI_2_MIN_REFERENCE_CLIP_SECONDS,
   MAGI_2_MODEL_ID,
   magi2AspectRatios,
   mediaReferenceSchema,
+  type NodeFlowDocument,
   type NodeFlowNode,
   type NodeFlowRunRecord,
   type NodeFlowVideoDraft,
@@ -120,17 +125,79 @@ export function resolveNodeFlowVideoSettings(
   return { ...parameters, audio: audio ?? true };
 }
 
-/**
- * Enforces the per-mode input count contract using only the mode and the expected input count.
- *
- * `start-end` accepts either a prefilled first frame (compiled to the first-frame provider
- * contract) or the full first + end frame pair. `first-frame` still requires exactly one input.
- */
+// Edge edits change the stored mode. Mentions and reference clips can also change the
+// effective mode without mutating the persisted choice when a mention is removed.
+export function effectiveNodeFlowVideoDraft(
+  node: Pick<NodeFlowNode, "draft">,
+  imageCount: number,
+  { hasClips = false, hasAssets = false, edgesChanged = false } = {},
+): NodeFlowVideoDraft {
+  const current = getNodeFlowVideoDraftSettings(node, imageCount);
+  if (!edgesChanged && !hasAssets && !hasClips) return current;
+  const modes = getNodeFlowVideoModes(current.model);
+  let mode = current.mode;
+  if (hasClips && modes.includes("reference")) mode = "reference";
+  else if (imageCount === 0) mode = "text";
+  else if (mode !== "reference") {
+    if (imageCount === 2 && modes.includes("start-end")) mode = "start-end";
+    else if (imageCount > 1 && modes.includes("reference")) mode = "reference";
+    else if (mode === "text" && modes.includes("first-frame")) mode = "first-frame";
+  }
+  return mode === current.mode
+    ? current
+    : {
+        ...current,
+        mode,
+        aspectRatio: clampNodeFlowAspectRatio(current.model, mode, current.aspectRatio),
+      };
+}
+
+export function syncNodeFlowVideoEdges(
+  previous: NodeFlowDocument,
+  next: NodeFlowDocument,
+): NodeFlowDocument {
+  if (previous.edges === next.edges) return next;
+  const counts = (doc: NodeFlowDocument) => {
+    const types = new Map(doc.nodes.map((node) => [node.id, node.type]));
+    const result = new Map<string, { images: number; clips: number }>();
+    for (const edge of doc.edges) {
+      if (types.get(edge.target) !== "video") continue;
+      const type = types.get(edge.source);
+      if (type !== "image" && type !== "video" && type !== "audio") continue;
+      const count = result.get(edge.target) ?? { images: 0, clips: 0 };
+      if (type === "image") count.images++;
+      else count.clips++;
+      result.set(edge.target, count);
+    }
+    return result;
+  };
+  const before = counts(previous);
+  const after = counts(next);
+  const nodes = next.nodes.map((node) => {
+    if (node.type !== "video") return node;
+    const old = before.get(node.id);
+    const count = after.get(node.id);
+    if (old?.images === count?.images && old?.clips === count?.clips) return node;
+    const video = effectiveNodeFlowVideoDraft(node, count?.images ?? 0, {
+      edgesChanged: true,
+      hasClips: !!count?.clips,
+    });
+    if (video.mode === node.draft.video?.mode) return node;
+    return { ...node, draft: { ...node.draft, video } };
+  });
+  return nodes.some((node, i) => node !== next.nodes[i]) ? { ...next, nodes } : next;
+}
+
 export function validateNodeFlowVideoInputCount(
   settings: NodeFlowVideoDraft,
   inputCount: number,
+  options: { videoCount?: number; audioCount?: number } = {},
 ): void {
   const model = getVideoModelConfig(settings.model);
+  const videoCount = options.videoCount ?? 0;
+  const audioCount = options.audioCount ?? 0;
+  if (videoCount + audioCount > 0 && settings.mode !== "reference")
+    throw new Error("videoUnsupportedMediaRef");
   if (settings.mode === "text" && inputCount > 0) throw new Error("videoTextHasInputs");
   if (settings.mode === "first-frame" && inputCount !== 1)
     throw new Error(inputCount === 0 ? "missingVideoInput" : "videoTooManyFrames");
@@ -138,38 +205,86 @@ export function validateNodeFlowVideoInputCount(
     throw new Error(inputCount < 1 ? "missingVideoInput" : "videoTooManyFrames");
   if (
     settings.mode === "reference" &&
-    (inputCount < 1 || inputCount > (model.maxReferenceImages ?? 1))
+    (inputCount + videoCount + audioCount < 1 || inputCount > (model.maxReferenceImages ?? 1))
   )
     throw new Error("videoReferenceLimit");
+  if (videoCount > (model.maxReferenceVideos ?? 0)) throw new Error("videoUnsupportedMediaRef");
+  if (audioCount > (model.maxReferenceAudios ?? 0)) throw new Error("videoUnsupportedMediaRef");
 }
 
 export function resolveNodeFlowVideoGeneration(
   node: Pick<NodeFlowNode, "draft">,
   orderedInputs: readonly NodeFlowRunRecord["inputs"][number][],
+  options: { assetReferenceUrls?: readonly string[] } = {},
 ): { input: Omit<GenerateVideo, "projectId" | "prompt" | "moodboardId"> } {
-  const settings = resolveNodeFlowVideoSettings(node, orderedInputs.length);
-  if (node.draft.promptParts?.some((part) => part.type === "asset"))
-    throw new Error("unsupportedInputType");
-  const urls = orderedInputs.map((input) => input.media.url);
-  if (urls.some((url) => !mediaReferenceSchema.safeParse(url).success))
+  const imageInputs = orderedInputs.filter(
+    (input) => !input.mediaType || input.mediaType === "image",
+  );
+  const videoInputs = orderedInputs.filter((input) => input.mediaType === "video");
+  const audioInputs = orderedInputs.filter((input) => input.mediaType === "audio");
+  const rawImageUrls = [...imageInputs.map((input) => input.media.url)];
+  const seenImages = new Set(rawImageUrls);
+  for (const url of options.assetReferenceUrls ?? []) {
+    if (!seenImages.has(url)) {
+      seenImages.add(url);
+      rawImageUrls.push(url);
+    }
+  }
+  const video = effectiveNodeFlowVideoDraft(node, rawImageUrls.length, {
+    hasAssets: rawImageUrls.length > imageInputs.length,
+    hasClips: videoInputs.length + audioInputs.length > 0,
+  });
+  const settings = resolveNodeFlowVideoSettings({ draft: { ...node.draft, video } });
+  const allMediaUrls = orderedInputs.map((input) => input.media.url);
+  if (
+    allMediaUrls.some((url) => !mediaReferenceSchema.safeParse(url).success) ||
+    rawImageUrls.some((url) => !mediaReferenceSchema.safeParse(url).success)
+  ) {
     throw new Error("missingReference");
-  validateNodeFlowVideoInputCount(settings, urls.length);
+  }
+  validateNodeFlowVideoInputCount(settings, rawImageUrls.length, {
+    videoCount: videoInputs.length,
+    audioCount: audioInputs.length,
+  });
   const model = getVideoModelConfig(settings.model);
   const { mode, audio, ...parameters } = settings;
   const input: Omit<GenerateVideo, "projectId" | "prompt" | "moodboardId"> = {
     ...parameters,
     ...(model.supportsAudio && { audio: audio ?? true }),
   };
-  if (mode === "first-frame") Object.assign(input, { videoInputMode: mode, startImage: urls[0] });
+  if (mode === "first-frame")
+    Object.assign(input, { videoInputMode: mode, startImage: rawImageUrls[0] });
   if (mode === "start-end")
     Object.assign(
       input,
-      urls.length === 2
-        ? { videoInputMode: mode, startImage: urls[0], endImage: urls[1] }
+      rawImageUrls.length === 2
+        ? { videoInputMode: mode, startImage: rawImageUrls[0], endImage: rawImageUrls[1] }
         : // The API/runtime still requires both frames for start-end. A lone prefilled first
           // frame must therefore compile to the existing first-frame provider contract.
-          { videoInputMode: "first-frame" as const, startImage: urls[0] },
+          { videoInputMode: "first-frame" as const, startImage: rawImageUrls[0] },
     );
-  if (mode === "reference") Object.assign(input, { videoInputMode: mode, referenceImages: urls });
+  if (mode === "reference")
+    Object.assign(input, { videoInputMode: mode, referenceImages: rawImageUrls });
+  const clipSeconds = (clips: typeof videoInputs) => {
+    const magi = model.id === MAGI_2_MODEL_ID;
+    const min = magi ? MAGI_2_MIN_REFERENCE_CLIP_SECONDS : HAPPYWAN_MIN_REFERENCE_CLIP_SECONDS;
+    const max = magi ? MAGI_2_MAX_REFERENCE_TOTAL_SECONDS : HAPPYWAN_MAX_REFERENCE_TOTAL_SECONDS;
+    let total = 0;
+    return clips.map(({ media }) => {
+      const seconds = media.duration;
+      if (!seconds || !Number.isFinite(seconds) || seconds < min || total + seconds > max)
+        throw new Error("videoInvalidClipDuration");
+      total += seconds;
+      return seconds;
+    });
+  };
+  if (videoInputs.length) {
+    input.referenceVideos = videoInputs.map((item) => item.media.url);
+    input.referenceVideoSeconds = clipSeconds(videoInputs);
+  }
+  if (audioInputs.length) {
+    input.referenceAudios = audioInputs.map((item) => item.media.url);
+    input.referenceAudioSeconds = clipSeconds(audioInputs);
+  }
   return { input };
 }
