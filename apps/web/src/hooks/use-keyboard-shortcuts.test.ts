@@ -225,17 +225,25 @@ test("guards block non-global shortcuts when input, IME, shape editing, menu, or
   assert.equal(calls.length, 0);
   editor.menus.setHasOpenMenus(false);
 
-  // Target inside role="dialog" / role="menu" / role="listbox"
-  for (const role of ["dialog", "menu", "listbox"]) {
+  for (const role of ["dialog", "alertdialog", "menu", "listbox"]) {
     const container = document.createElement("div");
     container.setAttribute("role", role);
     const btn = document.createElement("button");
     container.appendChild(btn);
     document.body.appendChild(container);
-    handleCanvasKeyDown(editor, makeKeyboardEvent({ key: "v", target: btn }));
+    for (const key of ["Delete", "Backspace", "v"]) {
+      handleCanvasKeyDown(editor, makeKeyboardEvent({ key, target: btn }));
+      assert.equal(calls.length, 0, `${role} must own ${key}`);
+    }
     assert.equal(calls.length, 0);
+    container.dataset.state = "open";
+    handleCanvasKeyDown(editor, makeKeyboardEvent({ key: "Delete" }));
+    handleCanvasKeyDown(editor, makeKeyboardEvent({ key: "Backspace" }));
+    assert.equal(calls.length, 0, "an open overlay still owns deletion during a focus gap");
     container.remove();
   }
+  handleCanvasKeyDown(editor, makeKeyboardEvent({ key: "Delete" }));
+  assert.equal(calls.at(-1)?.method, "deleteShapes");
 });
 
 test("tool shortcuts switch tools, create draft cards, toggle comment and shortcuts modal", () => {

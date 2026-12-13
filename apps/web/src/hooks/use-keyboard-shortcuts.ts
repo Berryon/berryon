@@ -18,6 +18,7 @@ import {
 } from "@/lib/canvas-layer-actions";
 import { runFlattenShapes } from "@/lib/flatten-shapes-handler";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useCanvasRailStore } from "@/stores/use-canvas-rail-store";
@@ -115,18 +116,26 @@ function setCanvasTool(editor: Editor, tool: Parameters<Editor["setCurrentTool"]
   editor.setCurrentTool(tool);
 }
 
+function ownsKeyboard(target: EventTarget | null) {
+  return (
+    typeof Element !== "undefined" &&
+    target instanceof Element &&
+    target.closest(
+      '[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"], [aria-haspopup][aria-expanded="true"], [data-canvas-shortcuts="off"]',
+    )
+  );
+}
+
 export function handleCanvasKeyDown(editor: Editor, e: KeyboardEvent) {
-  if (e.defaultPrevented || e.isComposing) return;
+  if (e.defaultPrevented || isComposingKey(e)) return;
 
   const isMac = isMacPlatform();
   const modifier = isMac ? e.metaKey : e.ctrlKey;
   const otherModifier = isMac ? e.ctrlKey : e.metaKey;
 
-  const targetElement =
-    typeof Element !== "undefined" && e.target instanceof Element ? e.target : null;
-  const isOverlayTarget = Boolean(
-    targetElement?.closest('[role="menu"], [role="dialog"], [role="listbox"]'),
-  );
+  const activeElement = typeof document !== "undefined" ? document.activeElement : null;
+  // A portal can own the event even while its trigger retains focus.
+  if ([e.target, activeElement].some(ownsKeyboard)) return;
 
   // Global shortcut: Cmd/Ctrl + / toggles Agent panel even while editing in chat composer.
   if (
@@ -134,23 +143,16 @@ export function handleCanvasKeyDown(editor: Editor, e: KeyboardEvent) {
     !otherModifier &&
     !e.altKey &&
     !e.shiftKey &&
-    (e.key === "/" || e.code === "Slash") &&
-    !isOverlayTarget
+    (e.key === "/" || e.code === "Slash")
   ) {
     e.preventDefault();
     useAgentStore.getState().togglePanel();
     return;
   }
 
-  const activeElement = typeof document !== "undefined" ? document.activeElement : null;
   const isInputFocused = isEditableTarget(activeElement) || isEditableTarget(e.target);
 
-  if (
-    isInputFocused ||
-    editor.getEditingShapeId() !== null ||
-    editor.menus.hasAnyOpenMenus() ||
-    isOverlayTarget
-  ) {
+  if (isInputFocused || editor.getEditingShapeId() !== null || editor.menus.hasAnyOpenMenus()) {
     return;
   }
 
@@ -222,6 +224,14 @@ export function handleCanvasKeyDown(editor: Editor, e: KeyboardEvent) {
 
   // Delete / Escape
   if ((e.key === "Delete" || e.key === "Backspace") && !modifier && !otherModifier && !e.altKey) {
+    // Focus may briefly fall back to body while a portal mounts or an input blurs.
+    if (
+      typeof document !== "undefined" &&
+      document.querySelector(
+        ':is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"])[data-state="open"], [data-canvas-shortcuts="off"]',
+      )
+    )
+      return;
     const selectedShapes = editor.getSelectedShapes();
     if (selectedShapes.length > 0 && !e.repeat) {
       e.preventDefault();

@@ -126,7 +126,11 @@ function FrameSlot({
           )}
         </div>
       ) : (
-        <div className="relative" ref={menuRef}>
+        <div
+          className="relative"
+          ref={menuRef}
+          data-canvas-shortcuts={showMenu ? "off" : undefined}
+        >
           <button
             type="button"
             onClick={() => setShowMenu(!showMenu)}

@@ -270,7 +270,11 @@ export function ReferenceImageStack({
       )}
 
       {canAdd || !hideAddWhenFull ? (
-        <div className="absolute left-0 top-1 z-50" ref={menuRef}>
+        <div
+          className="absolute left-0 top-1 z-50"
+          ref={menuRef}
+          data-canvas-shortcuts={showMenu ? "off" : undefined}
+        >
           <button
             type="button"
             disabled={!canAdd}

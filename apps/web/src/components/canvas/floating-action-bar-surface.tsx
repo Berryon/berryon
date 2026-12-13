@@ -363,7 +363,11 @@ export function FloatingActionBarSurface({
               {currentModel.name} · {settingsSummary}
             </span>
           ) : (
-            <div className="relative" ref={settingsRef}>
+            <div
+              className="relative"
+              ref={settingsRef}
+              data-canvas-shortcuts={showSettings ? "off" : undefined}
+            >
               <button
                 type="button"
                 onClick={() => setShowSettings(!showSettings)}
