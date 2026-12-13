@@ -4,6 +4,7 @@ import { createNodeFlowDocument, type NodeFlowNode } from "@repo/shared";
 import { createNodeFlowNode } from "./node-flow.ts";
 import {
   applyFlowAgentOperations,
+  collectUpstreamNodeImages,
   collectUpstreamNodeTexts,
   commitFlowAgentOperations,
   type FlowAgentApplicableOperation,
@@ -326,4 +327,79 @@ test("upstream uploads provide metadata without exposing signed URLs", () => {
   doc.nodes.push(image, makeTestNode("caption", "text", 300, 0, { text: "" }));
   doc.edges.push({ id: "e", source: "photo", target: "caption" });
   assert.deepEqual(collectUpstreamNodeTexts(doc, "caption"), ["Portrait: image, 600x900"]);
+});
+
+test("collectUpstreamNodeImages orders by edge order, deduplicates, filters valid image refs, handles cycles, and caps at maxItems", () => {
+  const doc = createNodeFlowDocument();
+  const imgA = makeTestNode("img-a", "image", 0, 0);
+  imgA.media = { id: "m-a", url: "https://img.berryon.ai/a.png" };
+
+  const imgB = makeTestNode("img-b", "image", 0, 200);
+  imgB.media = { id: "m-b", url: "https://img.berryon.ai/b.png" };
+
+  const imgDuplicate = makeTestNode("img-dup", "image", 0, 400);
+  imgDuplicate.media = { id: "m-dup", url: "https://img.berryon.ai/a.png" };
+
+  const imgInsecure = makeTestNode("img-http", "image", 0, 600);
+  imgInsecure.media = { id: "m-http", url: "http://example.com/insecure.png" };
+
+  const imgEmpty = makeTestNode("img-empty", "image", 0, 800);
+
+  const vid = makeTestNode("vid-1", "video", 0, 1000);
+  vid.media = { id: "m-vid", url: "https://img.berryon.ai/clip.mp4", duration: 4 };
+
+  const imgTransitive = makeTestNode("img-trans", "image", -300, 0);
+  imgTransitive.media = { id: "m-trans", url: "https://img.berryon.ai/trans.png" };
+
+  const imgC = makeTestNode("img-c", "image", 0, 1200);
+  imgC.media = { id: "m-c", url: "https://img.berryon.ai/c.png" };
+
+  const imgD = makeTestNode("img-d", "image", 0, 1400);
+  imgD.media = { id: "m-d", url: "https://img.berryon.ai/d.png" };
+
+  const target = makeTestNode("target", "text", 400, 0);
+
+  doc.nodes.push(
+    imgA,
+    imgB,
+    imgDuplicate,
+    imgInsecure,
+    imgEmpty,
+    vid,
+    imgTransitive,
+    imgC,
+    imgD,
+    target,
+  );
+  doc.edges.push(
+    // imgB has order 0, imgA has order 1 -> imgB must come before imgA
+    { id: "e-a", source: "img-a", target: "target", order: 1 },
+    { id: "e-b", source: "img-b", target: "target", order: 0 },
+    { id: "e-dup", source: "img-dup", target: "target", order: 2 },
+    { id: "e-http", source: "img-http", target: "target", order: 3 },
+    { id: "e-empty", source: "img-empty", target: "target", order: 4 },
+    { id: "e-vid", source: "vid-1", target: "target", order: 5 },
+    { id: "e-c", source: "img-c", target: "target", order: 6 },
+    { id: "e-d", source: "img-d", target: "target", order: 7 },
+    // Transitive upstream image feeding img-b, plus cycle target -> img-trans
+    { id: "e-trans", source: "img-trans", target: "img-b" },
+    { id: "e-cycle", source: "target", target: "img-trans" },
+  );
+
+  // Default maxItems = 4 caps direct + transitive results to 4 unique valid image URLs
+  assert.deepEqual(collectUpstreamNodeImages(doc, "target"), [
+    "https://img.berryon.ai/b.png",
+    "https://img.berryon.ai/a.png",
+    "https://img.berryon.ai/c.png",
+    "https://img.berryon.ai/d.png",
+  ]);
+
+  // Raising maxItems includes transitive img-trans after direct neighbors
+  assert.deepEqual(collectUpstreamNodeImages(doc, "target", 6), [
+    "https://img.berryon.ai/b.png",
+    "https://img.berryon.ai/a.png",
+    "https://img.berryon.ai/c.png",
+    "https://img.berryon.ai/d.png",
+    "https://img.berryon.ai/trans.png",
+  ]);
 });

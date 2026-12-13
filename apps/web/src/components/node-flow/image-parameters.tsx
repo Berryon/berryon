@@ -137,7 +137,7 @@ export function NodeFlowImageParameters({
       </PopoverTrigger>
       <PopoverContent
         ref={nodeFlowWheelGuard}
-        side="top"
+        side="bottom"
         align="center"
         sideOffset={8}
         aria-label={t("controls.parameters")}
@@ -360,7 +360,7 @@ export function NodeFlowImageQuantity({
       </PopoverTrigger>
       <PopoverContent
         ref={nodeFlowWheelGuard}
-        side="top"
+        side="bottom"
         align="center"
         sideOffset={8}
         aria-label={t("controls.variations", { count })}
@@ -440,7 +440,7 @@ export function NodeFlowNegativePrompt({ value, disabled, onChange }: NodeFlowNe
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        side="top"
+        side="bottom"
         className="nf-negative-prompt-popover nodrag nopan nowheel"
         ref={nodeFlowWheelGuard}
       >

@@ -7,6 +7,7 @@ import {
   type FlowTextGenerateResponse,
   flowAgentPlanResponseSchema,
   flowTextGenerateResponseSchema,
+  MAX_UPLOAD_SIZE,
 } from "@repo/shared";
 import OpenAI from "openai";
 import { env } from "../../env";
@@ -15,6 +16,12 @@ import {
   type LlmByokCredentials,
   resolveLlmProvider,
 } from "../../lib/agent-model/llm-provider";
+import { createOpenAIResponsesAdapter } from "../../lib/agent-model/openai-responses-adapter";
+import type { AgentModelToolInputSchema } from "../../lib/agent-model/types";
+import { prepareImage } from "../../lib/image-processing";
+import { mediaResourceKey } from "../../lib/media-resource-access";
+import { readR2Bytes } from "../../lib/r2";
+import { isSelfHostLocalMediaUrl } from "../../lib/resolve-upstream-media-url";
 
 export type FlowLlmCredentials = LlmByokCredentials;
 
@@ -52,6 +59,17 @@ export class FlowLlmInvalidBaseUrlError extends Error {
 
 const FLOW_LLM_TIMEOUT_MS = 90_000;
 const FLOW_LLM_MAX_RETRIES = 1;
+
+export async function resolveFlowVisionImageUrl(rawUrl: string): Promise<string> {
+  if (!isSelfHostLocalMediaUrl(rawUrl)) return rawUrl;
+  const rawBytes = await readR2Bytes(mediaResourceKey(rawUrl), MAX_UPLOAD_SIZE);
+  const prepared = await prepareImage(rawBytes, {
+    format: "jpeg-or-png",
+    resizeMaxDimension: 1536,
+    maxBytes: 3 * 1024 * 1024,
+  });
+  return `data:${prepared.mimeType};base64,${prepared.data.toString("base64")}`;
+}
 
 const OFFICIAL_ENDPOINTS = {
   deepseek: { baseURL: "https://api.deepseek.com", model: "deepseek-chat" },
@@ -168,7 +186,7 @@ export const FLOW_TEXT_TOOL_SCHEMA = {
       },
     },
   },
-} as const;
+} satisfies AgentModelToolInputSchema;
 
 export const FLOW_PLAN_TOOL_SCHEMA = {
   type: "object",
@@ -240,10 +258,16 @@ export const FLOW_PLAN_TOOL_SCHEMA = {
       },
     },
   },
-} as const;
+} satisfies AgentModelToolInputSchema;
 
 type ResolvedTransport =
-  | { kind: "openai"; apiKey: string; baseURL: string; model: string }
+  | {
+      kind: "openai";
+      vendor: "openai" | "deepseek";
+      apiKey: string;
+      baseURL: string;
+      model: string;
+    }
   | { kind: "anthropic"; apiKey: string; baseURL: string; model: string };
 
 export function resolveFlowLlmTransport(overrides?: FlowLlmCredentials): ResolvedTransport | null {
@@ -260,6 +284,7 @@ export function resolveFlowLlmTransport(overrides?: FlowLlmCredentials): Resolve
   const vendor = choice.vendor === "deepseek" ? "deepseek" : "openai";
   return {
     kind: "openai",
+    vendor,
     apiKey: choice.apiKey,
     baseURL: choice.baseURL || OFFICIAL_ENDPOINTS[vendor].baseURL,
     model: choice.model || OFFICIAL_ENDPOINTS[vendor].model,
@@ -279,15 +304,75 @@ function usesMaxCompletionTokens(model: string): boolean {
   return /^(?:gpt-5|o\d|o-)/i.test(baseModel);
 }
 
-async function callStructuredTool(input: {
+function toAnthropicImageBlock(url: string): Anthropic.ImageBlockParam {
+  const match = /^data:(image\/(?:jpeg|png|gif|webp));base64,([A-Za-z0-9+/=]+)$/.exec(url);
+  if (!match) return { type: "image", source: { type: "url", url } };
+  return {
+    type: "image",
+    source: {
+      type: "base64",
+      media_type: match[1] as Anthropic.Base64ImageSource["media_type"],
+      data: match[2],
+    },
+  };
+}
+
+type StructuredTool = {
   transport: ResolvedTransport;
   systemPrompt: string;
-  messages: Array<{ role: "user" | "assistant"; content: string }>;
   toolName: string;
   toolDescription: string;
-  parameters: Record<string, unknown>;
-}): Promise<unknown> {
+  parameters: AgentModelToolInputSchema;
+};
+
+type VisionToolInput = StructuredTool & { vision: { contextText: string; images: string[] } };
+type TextToolInput = StructuredTool & {
+  messages: Array<{ role: "user" | "assistant"; content: string }>;
+  vision?: never;
+};
+
+async function callDeepSeekVision(client: OpenAI, input: VisionToolInput) {
+  const { vision } = input;
+  const adapter = createOpenAIResponsesAdapter({
+    client,
+    model: "deepseek-flash",
+    provider: "deepseek",
+  });
+  const session = adapter.createSession({
+    system: [{ text: input.systemPrompt }],
+    initialMessages: [
+      {
+        role: "user",
+        content: [
+          { type: "text", text: vision.contextText },
+          ...vision.images.map((url) => ({ type: "image" as const, url })),
+        ],
+      },
+    ],
+    tools: [
+      { name: input.toolName, description: input.toolDescription, inputSchema: input.parameters },
+    ],
+    requiredToolName: input.toolName,
+    maxOutputTokens: 4096,
+    disableParallelToolCalls: true,
+  });
+  const completion = await session
+    .streamTurn({ signal: AbortSignal.timeout(FLOW_LLM_TIMEOUT_MS) })
+    .final();
+  if (
+    completion.finishReason === "max_tokens" ||
+    completion.providerFinishReason === "max_output_tokens"
+  ) {
+    throw new Error(`Model response for ${input.toolName} was truncated at max_tokens`);
+  }
+  const call = completion.toolCalls.find((entry) => entry.name === input.toolName);
+  if (!call) throw new Error(`Model did not return required tool call ${input.toolName}`);
+  return call.input;
+}
+
+async function callStructuredTool(input: TextToolInput | VisionToolInput): Promise<unknown> {
   const safeBaseUrl = assertSafeCustomBaseUrl(input.transport.baseURL);
+  const { vision } = input;
 
   try {
     if (input.transport.kind === "anthropic") {
@@ -310,7 +395,17 @@ async function callStructuredTool(input: {
           },
         ],
         tool_choice: { type: "tool", name: input.toolName },
-        messages: input.messages,
+        messages: vision
+          ? [
+              {
+                role: "user",
+                content: [
+                  { type: "text", text: vision.contextText },
+                  ...vision.images.map(toAnthropicImageBlock),
+                ],
+              },
+            ]
+          : input.messages,
       });
       if (response.stop_reason === "max_tokens") {
         throw new Error(`Model response for ${input.toolName} was truncated at max_tokens`);
@@ -331,13 +426,27 @@ async function callStructuredTool(input: {
       timeout: FLOW_LLM_TIMEOUT_MS,
       maxRetries: FLOW_LLM_MAX_RETRIES,
     });
+    if (vision && input.transport.vendor === "deepseek") {
+      return await callDeepSeekVision(client, input);
+    }
+    const messages: OpenAI.Chat.ChatCompletionMessageParam[] = vision
+      ? [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: vision.contextText },
+              ...vision.images.map((url) => ({ type: "image_url" as const, image_url: { url } })),
+            ],
+          },
+        ]
+      : input.messages;
     const tokenBudget = usesMaxCompletionTokens(input.transport.model)
       ? { max_completion_tokens: 4096 }
       : { max_tokens: 4096 };
     const response = await client.chat.completions.create({
       model: input.transport.model,
       ...tokenBudget,
-      messages: [{ role: "system", content: input.systemPrompt }, ...input.messages],
+      messages: [{ role: "system", content: input.systemPrompt }, ...messages],
       tools: [
         {
           type: "function",
@@ -369,7 +478,11 @@ async function callStructuredTool(input: {
   }
 }
 
-function buildTextSystemPrompt(mode: FlowTextGenerateRequest["mode"], shotCount?: number): string {
+function buildTextSystemPrompt(
+  mode: FlowTextGenerateRequest["mode"],
+  shotCount?: number,
+  hasAttachedImages = false,
+): string {
   const modeGuidance: Record<FlowTextGenerateRequest["mode"], string> = {
     generate:
       "Write concise, high-craft visual copy, creative brief, or image/video prompt directly usable in downstream visual generation nodes.",
@@ -389,7 +502,9 @@ function buildTextSystemPrompt(mode: FlowTextGenerateRequest["mode"], shotCount?
     "You are Berryon's Flow Text Assistant inside a visual node-based AI canvas.",
     languageRule,
     modeGuidance[mode],
-    "Media descriptions contain metadata or prompts only. Do not claim to have seen or heard media.",
+    hasAttachedImages
+      ? "Upstream reference images are attached directly to the user message. Inspect their visual content (subject, composition, lighting, color palette, visible text, and style) directly when writing prompts, captions, copy, or storyboards. Non-image media entries (video/audio) only provide metadata or prompts."
+      : "Media descriptions contain metadata or prompts only. Do not claim to have seen or heard media.",
     "Always invoke the emit_flow_text tool with structured output.",
   ].join("\n");
 }
@@ -409,7 +524,22 @@ function buildFlowPlanSystemPrompt(): string {
   ].join("\n");
 }
 
-export function createDefaultFlowAiExecutor(): FlowAiExecutor {
+function canRetryWithoutImages(transport: ResolvedTransport, error: unknown): boolean {
+  if (transport.kind !== "openai" || error instanceof FlowLlmAuthError) return false;
+  const status = (error as { status?: unknown } | null)?.status;
+  if (transport.vendor === "openai") return status === 400 || status === 422;
+  if (typeof status === "number")
+    return status === 400 || status === 404 || status === 405 || status === 415 || status === 422;
+  // A Responses stream can report an unsupported feature without an HTTP error status.
+  return (
+    error instanceof Error && /unsupported|not supported|does not support/i.test(error.message)
+  );
+}
+
+export function createDefaultFlowAiExecutor(options?: {
+  resolveImageUrl?: (url: string) => Promise<string>;
+}): FlowAiExecutor {
+  const resolveImageUrl = options?.resolveImageUrl ?? resolveFlowVisionImageUrl;
   return {
     async generateText(input, credentials) {
       const transport = resolveFlowLlmTransport(credentials);
@@ -430,14 +560,38 @@ export function createDefaultFlowAiExecutor(): FlowAiExecutor {
       }
       contextBlocks.push(`User instruction:\n${input.instruction}`);
 
-      const raw = await callStructuredTool({
+      const contextText = contextBlocks.join("\n\n");
+      const rawImages = input.upstreamImages ?? [];
+      const attachedImages = rawImages.length
+        ? await Promise.all(rawImages.map(resolveImageUrl))
+        : [];
+      const tool = {
         transport,
-        systemPrompt: buildTextSystemPrompt(input.mode, input.shotCount),
-        messages: [{ role: "user", content: contextBlocks.join("\n\n") }],
         toolName: "emit_flow_text",
         toolDescription: "Return the generated node text and optional storyboard shots.",
         parameters: FLOW_TEXT_TOOL_SCHEMA,
-      });
+      };
+      const textOnly = () =>
+        callStructuredTool({
+          ...tool,
+          systemPrompt: buildTextSystemPrompt(input.mode, input.shotCount),
+          messages: [{ role: "user", content: contextText }],
+        });
+      let raw: unknown;
+      if (attachedImages.length) {
+        try {
+          raw = await callStructuredTool({
+            ...tool,
+            systemPrompt: buildTextSystemPrompt(input.mode, input.shotCount, true),
+            vision: { contextText, images: attachedImages },
+          });
+        } catch (error) {
+          if (!canRetryWithoutImages(transport, error)) throw error;
+          raw = await textOnly();
+        }
+      } else {
+        raw = await textOnly();
+      }
 
       const parsed = flowTextGenerateResponseSchema.safeParse(raw);
       if (!parsed.success) {

@@ -781,3 +781,81 @@ test("0-result succeeded runs count as failed, retryNodeId scopes unknown retry,
     true,
   );
 });
+
+test("blocks out-of-range ready reference clip durations with unsupportedInputType instead of unknownCost", () => {
+  const shortClip = videoNode("clip-src");
+  shortClip.media = {
+    id: "m-short",
+    url: "https://img.berryon.ai/short.mp4",
+    duration: 1.2,
+  };
+  const target = videoNode("target");
+  target.draft.video = {
+    model: "happywan",
+    mode: "reference",
+    duration: 5,
+    aspectRatio: "16:9",
+    resolution: "720p",
+    audio: true,
+  };
+  const document = makeDocument({
+    nodes: [shortClip, target],
+    edges: [{ id: "clip-target", source: "clip-src", target: "target" }],
+    groups: [group("g", ["target"])],
+  });
+
+  const plan = planNodeFlowGroupExecution(document, "g");
+  assert.ok(plan);
+  assert.equal(plan.canRun, false);
+  assert.deepEqual(plan.reasons, ["unsupportedInputType"]);
+  assert.equal(plan.reasons.includes("unknownCost"), false);
+});
+
+test("passes preflight for a valid pending upstream video node and blocks when cumulative planned duration exceeds model max", () => {
+  const upstream = videoNode("upstream", "Generate intro clip");
+  upstream.draft.video = {
+    model: "veo-3.1-fast-generate-preview",
+    mode: "text",
+    duration: 6,
+    aspectRatio: "16:9",
+  };
+  const downstream = videoNode("downstream", "Extend clip");
+  downstream.draft.video = {
+    model: "happywan",
+    mode: "reference",
+    duration: 5,
+    aspectRatio: "16:9",
+    resolution: "720p",
+    audio: true,
+  };
+
+  const validDoc = makeDocument({
+    nodes: [upstream, downstream],
+    edges: [{ id: "up-down", source: "upstream", target: "downstream" }],
+    groups: [group("g", ["upstream", "downstream"])],
+  });
+  const validPlan = planNodeFlowGroupExecution(validDoc, "g");
+  assert.ok(validPlan);
+  assert.equal(validPlan.canRun, true);
+  assert.deepEqual(validPlan.reasons, []);
+
+  // Adding an external ready 42s clip makes cumulative duration 42 + 6 = 48s > 45s HappyWan limit
+  const longReadyClip = videoNode("long-ready");
+  longReadyClip.media = {
+    id: "m-long",
+    url: "https://img.berryon.ai/long.mp4",
+    duration: 42,
+  };
+  const overflowDoc = makeDocument({
+    nodes: [longReadyClip, upstream, downstream],
+    edges: [
+      { id: "ready-down", source: "long-ready", target: "downstream", order: 0 },
+      { id: "up-down", source: "upstream", target: "downstream", order: 1 },
+    ],
+    groups: [group("g", ["upstream", "downstream"])],
+  });
+  const overflowPlan = planNodeFlowGroupExecution(overflowDoc, "g");
+  assert.ok(overflowPlan);
+  assert.equal(overflowPlan.canRun, false);
+  assert.deepEqual(overflowPlan.reasons, ["unsupportedInputType"]);
+});

@@ -32,6 +32,7 @@ import {
   effectiveNodeFlowVideoDraft,
   resolveNodeFlowVideoGeneration,
   resolveNodeFlowVideoSettings,
+  validateNodeFlowVideoClipDurations,
   validateNodeFlowVideoInputCount,
 } from "./node-flow-video-settings";
 
@@ -77,6 +78,7 @@ export function createNodeFlowNode(
     title: options.title ?? "",
     ...(options.text !== undefined && { text: options.text }),
     ...(size && { size }),
+    ...(type === "playlist" && { playlist: { clips: [] } }),
     media: options.media ?? null,
     draft: {
       prompt: options.prompt ?? "",
@@ -325,6 +327,30 @@ export function resolveNodeFlowRunInput(
       videoCount: expectedVideoCount,
       audioCount: expectedAudioCount,
     });
+    if (expectedVideoCount + expectedAudioCount > 0) {
+      const readyVideoDurations = inputs
+        .filter((input) => input.mediaType === "video" && !pendingMediaSourceIds?.has(input.nodeId))
+        .map((input) => input.media.duration);
+      const pendingVideoDurations: number[] = [];
+      for (const edge of incomingVideos) {
+        if (!pendingMediaSourceIds?.has(edge.source)) continue;
+        const sourceNode = nodesById.get(edge.source);
+        if (!sourceNode) continue;
+        try {
+          pendingVideoDurations.push(resolveNodeFlowVideoSettings(sourceNode).duration);
+        } catch {
+          // Invalid upstream video settings are surfaced by that upstream node's own validation.
+        }
+      }
+      const readyAudioDurations = inputs
+        .filter((input) => input.mediaType === "audio" && !pendingMediaSourceIds?.has(input.nodeId))
+        .map((input) => input.media.duration);
+      validateNodeFlowVideoClipDurations(
+        effectiveSettings.model,
+        [...readyVideoDurations, ...pendingVideoDurations],
+        readyAudioDurations,
+      );
+    }
   }
   return { node, inputs, textInputs, prompt, referenceImages, assetReferences };
 }

@@ -565,7 +565,7 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
             onClick={() => ui.onUploadMedia(id)}
           >
             <FlowIcon name="node-upload" />
-            {t("composer.replace")}
+            {t(node.type === "video" ? "composer.replaceVideo" : "composer.replace")}
           </Button>
         )}
         {pickTarget && <NodeFlowReferencePickTarget />}

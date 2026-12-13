@@ -395,6 +395,7 @@ export const nodeFlow = {
     imagePlaceholder: "Describe your image, or what to change in the references…",
     videoPlaceholder: "Describe the motion, camera, and atmosphere…",
     replace: "Replace image",
+    replaceVideo: "Replace video",
     references: "Connected references",
     waitingForInput: "A connected image is not ready yet.",
     textToImage: "Text to image · connect images to use as references",

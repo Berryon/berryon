@@ -132,7 +132,7 @@
   top: 50%;
   transform: translateY(-50%);
   width: 54px;
-  height: 338px;
+  max-height: calc(100% - 136px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -179,7 +179,13 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 4px 1px 1px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 4px 2px 2px;
+}
+.node-flow-canvas .nf-workbench-rail-items::-webkit-scrollbar {
+  display: none;
 }
 .node-flow-canvas .nf-workbench-icon {
   position: relative;

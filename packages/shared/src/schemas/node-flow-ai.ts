@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { mediaReferenceSchema } from "./media-reference";
 
 export const FLOW_TEXT_AI_MODES = ["generate", "refine", "storyboard", "expand"] as const;
 export const flowTextAiModeSchema = z.enum(FLOW_TEXT_AI_MODES);
@@ -10,6 +11,7 @@ export const flowTextGenerateRequestSchema = z.object({
   mode: flowTextAiModeSchema.default("generate"),
   currentText: z.string().max(12_000).optional(),
   upstreamTexts: z.array(z.string().max(12_000)).max(8).default([]),
+  upstreamImages: z.array(mediaReferenceSchema).max(4).default([]),
   shotCount: z.number().int().min(2).max(8).optional(),
 });
 export type FlowTextGenerateRequest = z.infer<typeof flowTextGenerateRequestSchema>;

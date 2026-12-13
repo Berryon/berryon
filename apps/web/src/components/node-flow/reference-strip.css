@@ -87,6 +87,20 @@
   width: 16px;
   height: 16px;
 }
+.node-flow-canvas .nf-reference-strip-placeholder {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 6%);
+  color: rgb(255 255 255 / 72%);
+}
+.node-flow-canvas .nf-reference-strip-placeholder > svg {
+  width: 16px;
+  height: 16px;
+}
 .node-flow-canvas .nf-reference-strip-remove {
   position: absolute;
   top: -4px;

@@ -806,3 +806,46 @@ test("an active run still blocks a duplicate submission on the same node", async
   assert.equal(harness.render().document.runs.length, 1);
   assert.equal(getNodeFlowRun(harness.render().document, "image")?.id, active.id);
 });
+
+test("hydrateClipDuration populates missing clip duration without marking the canvas dirty", async () => {
+  const doc = structuredClone(setup().render().document);
+  doc.nodes.push(
+    createNodeFlowNode(
+      "video",
+      { x: 0, y: 300 },
+      {
+        id: "clip",
+        media: { id: "vid-1", url: "https://img.berryon.ai/clip.mp4" },
+      },
+    ),
+  );
+  const harness = setup({ initialDocument: doc, autosave: true });
+  assert.equal(harness.render().dirty, false);
+
+  // Invalid durations and mismatched URLs are ignored
+  harness.render().hydrateClipDuration("clip", "https://img.berryon.ai/other.mp4", 6.5);
+  harness.render().hydrateClipDuration("clip", "https://img.berryon.ai/clip.mp4", 0);
+  harness.render().hydrateClipDuration("clip", "https://img.berryon.ai/clip.mp4", Number.NaN);
+  assert.equal(
+    harness.render().document.nodes.find((node) => node.id === "clip")?.media?.duration,
+    undefined,
+  );
+
+  // Valid duration updates the document in memory while keeping dirty === false and no autosave
+  harness.render().hydrateClipDuration("clip", "https://img.berryon.ai/clip.mp4", 6.5);
+  assert.equal(
+    harness.render().document.nodes.find((node) => node.id === "clip")?.media?.duration,
+    6.5,
+  );
+  assert.equal(harness.render().dirty, false);
+  harness.advance(1000);
+  await flush();
+  assert.equal(harness.snapshots.length, 0);
+
+  // Subsequent hydration calls do not overwrite an already-populated duration
+  harness.render().hydrateClipDuration("clip", "https://img.berryon.ai/clip.mp4", 12);
+  assert.equal(
+    harness.render().document.nodes.find((node) => node.id === "clip")?.media?.duration,
+    6.5,
+  );
+});
