@@ -28,7 +28,13 @@ import { requestCanvasSave } from "@/lib/canvas-events";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import type { ImageMeta } from "@/lib/image-assets";
 import { normalizeImageFile } from "@/lib/image-upload-file";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { loadDecalImage } from "@/lib/mockup/webgl-mockup-engine";
+import {
+  hasOpenOverlaySurface,
+  isEditableKeyboardTarget,
+  ownsOverlayKeyboard,
+} from "@/lib/overlay-keyboard";
 import {
   createMockupDecal,
   MOCKUP_SHAPE_TYPE,
@@ -132,8 +138,17 @@ export function MockupToolbar({ projectId }: MockupToolbarProps) {
     if (!selectedMockup || !activeDecal) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Backspace" && event.key !== "Delete") return;
-      const target = event.target as HTMLElement | null;
-      if (target?.closest("input, textarea, [contenteditable='true']")) return;
+      if (
+        event.defaultPrevented ||
+        isComposingKey(event) ||
+        isEditableKeyboardTarget(event.target) ||
+        isEditableKeyboardTarget(document.activeElement) ||
+        ownsOverlayKeyboard(event.target) ||
+        ownsOverlayKeyboard(document.activeElement) ||
+        hasOpenOverlaySurface()
+      ) {
+        return;
+      }
       event.preventDefault();
       event.stopPropagation();
       const targetId = activeDecal.id;

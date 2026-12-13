@@ -18,6 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { cn } from "@/lib/utils";
 
 // ─── Confirm ─────────────────────────────────────────────────────────────────
@@ -86,7 +87,8 @@ export function DialogsProvider({ children }: { children: React.ReactNode }) {
     if (disposed.current) return cancel(request);
     if (queue.current.push(request) !== 1) return;
     returnFocus.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      (request.kind === "prompt" ? request.options.returnFocusTo : null) ??
+      (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     setCurrent(request);
     setOpen(true);
   }, []);
@@ -249,6 +251,9 @@ function PromptForm({
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onFocus={(e) => e.target.select()}
+          onKeyDown={(e) => {
+            if (isComposingKey(e.nativeEvent) && e.key === "Enter") e.preventDefault();
+          }}
           placeholder={pending.placeholder}
           className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
         />

@@ -70,3 +70,45 @@ test("unmount cancels active and queued requests", async () => {
   v.unmount();
   assert.deepEqual(await Promise.all(v.answers), [false, false, null, null]);
 });
+
+test("IME Enter does not submit prompt and returnFocusTo survives a chained confirm", async () => {
+  const answers: Promise<unknown>[] = [];
+  function Launcher() {
+    const confirm = useConfirm();
+    const prompt = usePrompt();
+    return (
+      <>
+        <button type="button">Return target</button>
+        <button
+          type="button"
+          onClick={() => {
+            const target = document.querySelector("button");
+            answers.push(
+              prompt({ title: "Name", defaultValue: "zhong", returnFocusTo: target }),
+              confirm({ title: "Apply?" }),
+            );
+          }}
+        >
+          Launch
+        </button>
+      </>
+    );
+  }
+  const view = render(
+    <I18nextProvider i18n={i18n}>
+      <DialogsProvider>
+        <Launcher />
+      </DialogsProvider>
+    </I18nextProvider>,
+  );
+  fireEvent.click(view.getByText("Launch"));
+  const input = view.getByRole("textbox");
+  fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+  fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+  assert.ok(input.isConnected);
+  fireEvent.click(view.getByText("save"));
+  await view.findByText("Apply?");
+  fireEvent.click(view.getByText("confirm"));
+  assert.deepEqual(await Promise.all(answers), ["zhong", true]);
+  await waitFor(() => assert.ok(document.activeElement === view.getByText("Return target")));
+});

@@ -83,9 +83,10 @@ export function PromptLibraryPopover({
       )}
       <PopoverContent
         onEscapeKeyDown={() => menuControl?.anchorRef.current?.focus()}
-        align="end"
+        align={menuControl ? "start" : "end"}
         side="top"
         sideOffset={8}
+        collisionPadding={12}
         className="z-300 w-[min(420px,calc(100vw-32px))] overflow-hidden rounded-xl border-border/80 bg-popover/95 p-0 shadow-[0_24px_60px_rgba(0,0,0,0.5)] backdrop-blur-xl"
         onWheel={(e) => {
           if (Math.abs(e.deltaX) > 0) e.preventDefault();

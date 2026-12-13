@@ -16,6 +16,7 @@ import { submitGenerationCommand } from "@/lib/generation-command-headers";
 import { createDefaultGenerationParams } from "@/lib/generation-params";
 import { createPlaceholderShape, type ImageMeta, removePlaceholderShape } from "@/lib/image-assets";
 import { isComposingKey } from "@/lib/ime-keyboard";
+import { hasOpenRadixOverlay } from "@/lib/overlay-keyboard";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { computeSideCardPosition, deriveInitialParams } from "./floating-action-bar-utils";
@@ -121,10 +122,19 @@ export function ImageEditTextPopover({ shapeId, onClose }: ImageEditTextPopoverP
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (!event.defaultPrevented && !isComposingKey(event) && event.key === "Escape") onClose();
+      if (
+        event.defaultPrevented ||
+        isComposingKey(event) ||
+        event.key !== "Escape" ||
+        hasOpenRadixOverlay()
+      ) {
+        return;
+      }
+      event.preventDefault();
+      onClose();
     };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown, { capture: true });
+    return () => window.removeEventListener("keydown", handleKeyDown, { capture: true });
   }, [onClose]);
 
   useEffect(() => {
@@ -253,6 +263,7 @@ export function ImageEditTextPopover({ shapeId, onClose }: ImageEditTextPopoverP
         role="status"
         aria-live="polite"
         data-image-edit-text-loading
+        data-canvas-shortcuts="off"
         className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10 bg-neutral-900/80 px-4 py-2 text-sm font-medium text-neutral-50 shadow-xl backdrop-blur-md"
         style={{
           left: (imageRect.left + imageRect.right) / 2,
@@ -277,6 +288,7 @@ export function ImageEditTextPopover({ shapeId, onClose }: ImageEditTextPopoverP
       role="dialog"
       aria-label={t("imageTools.editText.title")}
       data-image-edit-text-popover
+      data-canvas-shortcuts="off"
       className="pointer-events-auto fixed z-50 flex w-[300px] flex-col gap-3 rounded-2xl border border-white/10 bg-neutral-900/95 p-4 text-neutral-50 shadow-2xl backdrop-blur-md"
       style={{ left: position.left, top: position.top }}
       onPointerDown={(event) => event.stopPropagation()}

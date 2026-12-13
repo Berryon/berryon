@@ -34,6 +34,7 @@ export function InlineRenameInput({
     <input
       ref={input}
       type="text"
+      data-inline-rename-input=""
       aria-label={label}
       maxLength={maxLength}
       className={className}
@@ -42,7 +43,8 @@ export function InlineRenameInput({
       onBlur={() => finish(true, "blur")}
       onKeyDown={(event) => {
         event.stopPropagation();
-        if (event.defaultPrevented || isComposingKey(event.nativeEvent)) return;
+        if (isComposingKey(event.nativeEvent)) return;
+        if (event.defaultPrevented && event.key !== "Escape") return;
         if (event.key !== "Enter" && event.key !== "Escape") return;
         event.preventDefault();
         finish(event.key === "Enter", "keyboard");

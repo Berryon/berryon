@@ -20,7 +20,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  useMenuHandoff,
 } from "@/components/ui/dropdown-menu";
 import {
   useBindBrandKit,
@@ -64,7 +63,6 @@ function BrandSwatch({ colors }: { colors: BrandColor[] }) {
 
 export function BrandKitChip({ projectId, brandBrief, brandBindingStatus }: BrandKitChipProps) {
   const { t } = useTranslation("canvas");
-  const handoff = useMenuHandoff(projectId);
   const [menuOpen, setMenuOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const {
@@ -154,13 +152,7 @@ export function BrandKitChip({ projectId, brandBrief, brandBindingStatus }: Bran
 
   return (
     <>
-      <DropdownMenu
-        open={menuOpen}
-        onOpenChange={(open) => {
-          handoff.onOpenChange(open);
-          setMenuOpen(open);
-        }}
-      >
+      <DropdownMenu open={menuOpen} handoffScope={projectId} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
@@ -178,7 +170,6 @@ export function BrandKitChip({ projectId, brandBrief, brandBindingStatus }: Bran
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
-          onCloseAutoFocus={handoff.onCloseAutoFocus}
           side="top"
           align="start"
           sideOffset={8}
@@ -212,7 +203,7 @@ export function BrandKitChip({ projectId, brandBrief, brandBindingStatus }: Bran
           <DropdownMenuSeparator />
 
           {brandBrief?.brandKitId ? (
-            <DropdownMenuItem onSelect={handoff.onSelect(() => setDrawerOpen(true))}>
+            <DropdownMenuItem onSelectAfterClose={() => setDrawerOpen(true)}>
               <PencilSimpleIcon />
               {t("brandSetup.projectPicker.edit")}
             </DropdownMenuItem>

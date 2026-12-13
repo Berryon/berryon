@@ -5,7 +5,7 @@ import {
   PuzzlePieceIcon,
 } from "@phosphor-icons/react";
 import type { AgentSkillCatalogEntry } from "@repo/shared";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
@@ -41,6 +41,7 @@ export function SkillPicker({
   onOpenChange,
   onEscape,
   hideTrigger = false,
+  anchorRef,
   onSelect,
 }: {
   committedSkillId?: string | null;
@@ -49,6 +50,7 @@ export function SkillPicker({
   onOpenChange?: (open: boolean) => void;
   onEscape?: () => void;
   hideTrigger?: boolean;
+  anchorRef?: RefObject<HTMLElement | null>;
   onSelect: (skill: ComposerSkillAttrs) => void;
 }) {
   const { t } = useTranslation("canvas");
@@ -123,9 +125,13 @@ export function SkillPicker({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       {hideTrigger ? (
-        <PopoverAnchor asChild>
-          <span aria-hidden="true" className="pointer-events-none h-0 w-0 shrink-0" />
-        </PopoverAnchor>
+        anchorRef ? (
+          <PopoverAnchor virtualRef={anchorRef} />
+        ) : (
+          <PopoverAnchor asChild>
+            <span aria-hidden="true" className="pointer-events-none h-0 w-0 shrink-0" />
+          </PopoverAnchor>
+        )
       ) : (
         <PopoverTrigger asChild>
           <Button

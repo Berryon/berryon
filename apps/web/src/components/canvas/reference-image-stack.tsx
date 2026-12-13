@@ -1,8 +1,14 @@
 import { LockSimpleIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export interface RefImage {
   id: string;
@@ -130,24 +136,18 @@ export function ReferenceImageStack({
 }: ReferenceImageStackProps) {
   const [expanded, setExpanded] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
   const canAdd = maxRefs === undefined || refs.length < maxRefs;
   const visible = getVisibleReferenceStackItems(refs);
   const shouldRender = refs.length > 0 || empty || canAdd;
 
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setShowMenu(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+    if (!canAdd || addMenuItems.length <= 1) setShowMenu(false);
+  }, [canAdd, addMenuItems.length]);
 
   if (!shouldRender) return null;
 
-  const isExpanded = expanded || showMenu;
+  const menuOpen = showMenu && canAdd && addMenuItems.length > 1;
+  const isExpanded = expanded || menuOpen;
   const hasItems = visible.items.length > 0;
   const isPortrait = variant === "portrait";
   const itemWidth = isPortrait ? 56 : 44;
@@ -200,9 +200,8 @@ export function ReferenceImageStack({
       onMouseLeave={() => setExpanded(false)}
       onFocusCapture={() => setExpanded(true)}
       onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+        if (!menuOpen && !event.currentTarget.contains(event.relatedTarget as Node | null)) {
           setExpanded(false);
-          setShowMenu(false);
         }
       }}
     >
@@ -270,51 +269,61 @@ export function ReferenceImageStack({
       )}
 
       {canAdd || !hideAddWhenFull ? (
-        <div
-          className="absolute left-0 top-1 z-50"
-          ref={menuRef}
-          data-canvas-shortcuts={showMenu ? "off" : undefined}
-        >
-          <button
-            type="button"
-            disabled={!canAdd}
-            onClick={() => {
-              if (!canAdd) return;
-              if (addMenuItems.length === 1) {
-                addMenuItems[0]?.onSelect();
-                return;
-              }
-              setShowMenu((value) => !value);
-            }}
-            className={`flex ${addRadiusClass} items-center justify-center border border-dashed border-border/80 bg-muted/85 text-muted-foreground shadow-[0_8px_18px_rgba(0,0,0,0.2)] transition-[transform,background-color,border-color,color] duration-200 hover:border-border hover:bg-accent/85 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none`}
-            style={{
-              width: addWidth,
-              height: addHeight,
-              transform: addButtonTransform,
-            }}
-            title={addButtonTitle}
-            aria-label={addButtonTitle}
-          >
-            <PlusIcon className="h-4 w-4" />
-          </button>
-
-          {showMenu && addMenuItems.length > 1 && (
-            <div className="absolute left-0 top-full z-50 mt-2 w-44 rounded-[10px] border border-border/80 bg-popover/85 p-1 backdrop-blur-md">
-              {addMenuItems.map((item) => (
+        <div className="absolute left-0 top-1 z-50">
+          {canAdd && addMenuItems.length > 1 ? (
+            <DropdownMenu modal={false} open={menuOpen} onOpenChange={setShowMenu}>
+              <DropdownMenuTrigger asChild>
                 <button
-                  key={item.id}
                   type="button"
-                  onClick={() => {
-                    item.onSelect();
-                    setShowMenu(false);
+                  className={`flex ${addRadiusClass} items-center justify-center border border-dashed border-border/80 bg-muted/85 text-muted-foreground shadow-[0_8px_18px_rgba(0,0,0,0.2)] transition-[transform,background-color,border-color,color] duration-200 hover:border-border hover:bg-accent/85 hover:text-foreground motion-reduce:transition-none`}
+                  style={{
+                    width: addWidth,
+                    height: addHeight,
+                    transform: addButtonTransform,
                   }}
-                  className="flex w-full items-center gap-2.5 rounded-[7px] px-3 py-2 text-xs text-muted-foreground transition-colors hover:bg-accent/85 hover:text-foreground"
+                  title={addButtonTitle}
+                  aria-label={addButtonTitle}
                 >
-                  {item.icon}
-                  <span>{item.label}</span>
+                  <PlusIcon className="h-4 w-4" />
                 </button>
-              ))}
-            </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                side="bottom"
+                sideOffset={8}
+                className="z-260 w-44 rounded-[10px] border-border/80 bg-popover/90 p-1 backdrop-blur-md"
+              >
+                {addMenuItems.map((item) => (
+                  <DropdownMenuItem
+                    key={item.id}
+                    onSelect={() => item.onSelect()}
+                    className="gap-2.5 rounded-[7px] px-3 py-2 text-xs text-muted-foreground focus:bg-accent/85 focus:text-foreground"
+                  >
+                    {item.icon}
+                    <span>{item.label}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <button
+              type="button"
+              disabled={!canAdd}
+              onClick={() => {
+                if (!canAdd) return;
+                addMenuItems[0]?.onSelect();
+              }}
+              className={`flex ${addRadiusClass} items-center justify-center border border-dashed border-border/80 bg-muted/85 text-muted-foreground shadow-[0_8px_18px_rgba(0,0,0,0.2)] transition-[transform,background-color,border-color,color] duration-200 hover:border-border hover:bg-accent/85 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none`}
+              style={{
+                width: addWidth,
+                height: addHeight,
+                transform: addButtonTransform,
+              }}
+              title={addButtonTitle}
+              aria-label={addButtonTitle}
+            >
+              <PlusIcon className="h-4 w-4" />
+            </button>
           )}
         </div>
       ) : null}

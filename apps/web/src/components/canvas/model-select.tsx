@@ -6,7 +6,7 @@ import {
   resolveImageOutputCount,
   type VideoModelConfig,
 } from "@repo/shared";
-import { useState } from "react";
+import { type Ref, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -18,11 +18,164 @@ import { getLaunchModelIds } from "@/lib/release-campaign";
 import { cn } from "@/lib/utils";
 import { IMAGE_MODELS, type MediaMode, VIDEO_MODELS } from "@/stores/ai-store-constants";
 
-function modelMenuName(
+export function modelMenuName(
   model: { id: string; name: string },
   translate: (key: "modelNames.klingV4LongImage") => string,
 ) {
   return model.id === "kling-v4-long-image" ? translate("modelNames.klingV4LongImage") : model.name;
+}
+
+export interface ModelOptionListProps {
+  autoOption?: {
+    label: string;
+    onSelect: () => void;
+  };
+  hideMediaTabs?: boolean;
+  mediaMode: MediaMode;
+  currentModel: ImageModelConfig;
+  currentVideoModel: VideoModelConfig;
+  onModelChange: (model: ImageModelConfig) => void;
+  onVideoModelChange: (model: VideoModelConfig) => void;
+  onMediaModeChange: (mode: MediaMode) => void;
+  onDismiss?: () => void;
+  activeOptionRef?: Ref<HTMLButtonElement>;
+}
+
+export function ModelOptionList({
+  autoOption,
+  hideMediaTabs = false,
+  mediaMode,
+  currentModel,
+  currentVideoModel,
+  onModelChange: setCurrentModel,
+  onVideoModelChange: setCurrentVideoModel,
+  onMediaModeChange: setMediaMode,
+  onDismiss,
+  activeOptionRef,
+}: ModelOptionListProps) {
+  const { t } = useTranslation("canvas");
+  const costLabel = useCostLabel();
+  const isVideo = mediaMode === "video";
+  const models = isVideo ? VIDEO_MODELS : IMAGE_MODELS;
+  const activeModel = isVideo ? currentVideoModel : currentModel;
+  const showMediaTabs = !hideMediaTabs;
+  const mediaTabs: { value: MediaMode; label: string; icon: typeof ImageIcon }[] = [
+    { value: "image", label: t("mediaMode.image"), icon: ImageIcon },
+    { value: "video", label: t("mediaMode.video"), icon: VideoCameraIcon },
+  ];
+  // Mark every launch model, not just the window the announcement bar rotates through.
+  const launchModelIds = getLaunchModelIds(useActiveReleaseCampaigns(Number.POSITIVE_INFINITY));
+
+  return (
+    <>
+      {showMediaTabs ? (
+        <div className="border-b border-border/60 p-1.5">
+          <div className="flex items-center rounded-[9px] bg-muted/55 p-0.5 shadow-[inset_0_0_0_1px_hsl(var(--border)/0.6)]">
+            {mediaTabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = mediaMode === tab.value;
+              return (
+                <button
+                  type="button"
+                  key={tab.value}
+                  onClick={() => setMediaMode(tab.value)}
+                  className={`flex flex-1 items-center justify-center gap-1.5 rounded-[7px] px-3 py-1.5 text-xs font-medium transition-colors ${
+                    isActive
+                      ? "bg-background/95 text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate whitespace-nowrap">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      <div className="p-1">
+        {autoOption ? (
+          <button
+            type="button"
+            onClick={() => {
+              autoOption.onSelect();
+              onDismiss?.();
+            }}
+            className="flex w-full min-w-0 items-center gap-2.5 rounded-[8px] px-3 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:bg-accent/85 hover:text-foreground"
+          >
+            <SparkleIcon className="h-4 w-4 shrink-0" />
+            <span className="min-w-0 truncate whitespace-nowrap font-medium">
+              {autoOption.label}
+            </span>
+          </button>
+        ) : null}
+        {models.map((model, index) => {
+          const isActive = model.id === activeModel.id;
+          const isInitialFocus =
+            isActive || (!models.some((m) => m.id === activeModel.id) && index === 0);
+          const icon = getModelIcon(model.id, model.provider);
+          const Icon = icon.Color;
+          const descriptionKey = getModelDescriptionKey(model);
+          const microUsd = isVideo
+            ? quoteVideoMicroUsd({
+                modelId: (model as VideoModelConfig).id,
+                duration: (model as VideoModelConfig).supportedDurations[0],
+              }).microUsd
+            : quoteImageMicroUsd({
+                modelId: (model as ImageModelConfig).id,
+                imageSize: "1K",
+                numberOfImages: resolveImageOutputCount(model as ImageModelConfig, 1),
+              }).microUsd;
+          return (
+            <button
+              ref={isInitialFocus ? activeOptionRef : undefined}
+              type="button"
+              key={model.id}
+              aria-label={modelMenuName(model, t)}
+              onClick={() => {
+                if (isVideo) {
+                  setCurrentVideoModel(model as (typeof VIDEO_MODELS)[number]);
+                } else {
+                  setCurrentModel(model as (typeof IMAGE_MODELS)[number]);
+                }
+                onDismiss?.();
+              }}
+              className={cn(
+                "flex w-full min-w-0 items-center gap-2.5 rounded-[8px] px-3 py-1.5 text-left text-xs transition-colors",
+                isActive
+                  ? "bg-accent font-medium text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.85)]"
+                  : "text-muted-foreground",
+                "hover:bg-accent/85 hover:text-foreground",
+              )}
+            >
+              <Icon size={16} className="shrink-0" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <span className="truncate whitespace-nowrap font-medium">
+                    {modelMenuName(model, t)}
+                  </span>
+                  {launchModelIds.has(model.id) && (
+                    <span className="shrink-0 rounded border border-border px-1 py-0.5 text-[9px] leading-none">
+                      {t("newModel")}
+                    </span>
+                  )}
+                </div>
+                {descriptionKey && (
+                  <div className="truncate whitespace-nowrap text-[10px] text-muted-foreground">
+                    {t(descriptionKey)}
+                  </div>
+                )}
+              </div>
+              <span className="ml-2 flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[10px] tabular-nums text-muted-foreground">
+                {costLabel(microUsd)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
 }
 
 /**
@@ -65,11 +218,9 @@ export function ModelSelect({
 }: ModelSelectProps) {
   const { t } = useTranslation("canvas");
   const [open, setOpen] = useState(false);
-  const costLabel = useCostLabel();
 
   const isVideo = mediaMode === "video";
   const isIconTrigger = triggerVariant === "icon";
-  const models = isVideo ? VIDEO_MODELS : IMAGE_MODELS;
   const activeModel = isVideo ? currentVideoModel : currentModel;
   const activeIcon = getModelIcon(activeModel.id, activeModel.provider);
   const ActiveIcon = activeIcon.Color;
@@ -77,16 +228,6 @@ export function ModelSelect({
     surface === "solid"
       ? "border-border bg-[hsl(var(--popover))] shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
       : "border-border/80 bg-popover/95 backdrop-blur-xl";
-
-  const mediaTabs: { value: MediaMode; label: string; icon: typeof ImageIcon }[] = [
-    { value: "image", label: t("mediaMode.image"), icon: ImageIcon },
-    { value: "video", label: t("mediaMode.video"), icon: VideoCameraIcon },
-  ];
-
-  const showMediaTabs = !hideMediaTabs;
-
-  // Mark every launch model, not just the window the announcement bar rotates through.
-  const launchModelIds = getLaunchModelIds(useActiveReleaseCampaigns(Number.POSITIVE_INFINITY));
 
   const menu = (
     <PopoverContent
@@ -100,109 +241,17 @@ export function ModelSelect({
         menuSurfaceClass,
       )}
     >
-      {showMediaTabs ? (
-        <div className="border-b border-border/60 p-1.5">
-          <div className="flex items-center rounded-[9px] bg-muted/55 p-0.5 shadow-[inset_0_0_0_1px_hsl(var(--border)/0.6)]">
-            {mediaTabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = mediaMode === tab.value;
-              return (
-                <button
-                  type="button"
-                  key={tab.value}
-                  onClick={() => setMediaMode(tab.value)}
-                  className={`flex flex-1 items-center justify-center gap-1.5 rounded-[7px] px-3 py-1.5 text-xs font-medium transition-colors ${
-                    isActive
-                      ? "bg-background/95 text-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate whitespace-nowrap">{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ) : null}
-
-      <div className="p-1">
-        {autoOption ? (
-          <button
-            type="button"
-            onClick={() => {
-              autoOption.onSelect();
-              setOpen(false);
-            }}
-            className="flex w-full min-w-0 items-center gap-2.5 rounded-[8px] px-3 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:bg-accent/85 hover:text-foreground"
-          >
-            <SparkleIcon className="h-4 w-4 shrink-0" />
-            <span className="min-w-0 truncate whitespace-nowrap font-medium">
-              {autoOption.label}
-            </span>
-          </button>
-        ) : null}
-        {models.map((model) => {
-          const isActive = model.id === activeModel.id;
-          const icon = getModelIcon(model.id, model.provider);
-          const Icon = icon.Color;
-          const descriptionKey = getModelDescriptionKey(model);
-          const microUsd = isVideo
-            ? quoteVideoMicroUsd({
-                modelId: (model as VideoModelConfig).id,
-                duration: (model as VideoModelConfig).supportedDurations[0],
-              }).microUsd
-            : quoteImageMicroUsd({
-                modelId: (model as ImageModelConfig).id,
-                imageSize: "1K",
-                numberOfImages: resolveImageOutputCount(model as ImageModelConfig, 1),
-              }).microUsd;
-          return (
-            <button
-              type="button"
-              key={model.id}
-              aria-label={modelMenuName(model, t)}
-              onClick={() => {
-                if (isVideo) {
-                  setCurrentVideoModel(model as (typeof VIDEO_MODELS)[number]);
-                } else {
-                  setCurrentModel(model as (typeof IMAGE_MODELS)[number]);
-                }
-                setOpen(false);
-              }}
-              className={cn(
-                "flex w-full min-w-0 items-center gap-2.5 rounded-[8px] px-3 py-1.5 text-left text-xs transition-colors",
-                isActive
-                  ? "bg-accent font-medium text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border)/0.85)]"
-                  : "text-muted-foreground",
-                "hover:bg-accent/85 hover:text-foreground",
-              )}
-            >
-              <Icon size={16} className="shrink-0" />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <span className="truncate whitespace-nowrap font-medium">
-                    {modelMenuName(model, t)}
-                  </span>
-                  {launchModelIds.has(model.id) && (
-                    <span className="shrink-0 rounded border border-border px-1 py-0.5 text-[9px] leading-none">
-                      {t("newModel")}
-                    </span>
-                  )}
-                </div>
-                {descriptionKey && (
-                  <div className="truncate whitespace-nowrap text-[10px] text-muted-foreground">
-                    {t(descriptionKey)}
-                  </div>
-                )}
-              </div>
-              <span className="ml-2 flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[10px] tabular-nums text-muted-foreground">
-                {costLabel(microUsd)}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <ModelOptionList
+        autoOption={autoOption}
+        hideMediaTabs={hideMediaTabs}
+        mediaMode={mediaMode}
+        currentModel={currentModel}
+        currentVideoModel={currentVideoModel}
+        onModelChange={setCurrentModel}
+        onVideoModelChange={setCurrentVideoModel}
+        onMediaModeChange={setMediaMode}
+        onDismiss={() => setOpen(false)}
+      />
     </PopoverContent>
   );
 

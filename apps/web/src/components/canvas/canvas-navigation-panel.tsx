@@ -11,6 +11,7 @@ import {
 } from "tldraw";
 import { hexToHsv, hsvToHex, normalizeHexColor } from "@/lib/canvas-color-utils";
 import { isComposingKey } from "@/lib/ime-keyboard";
+import { hasOpenRadixOverlay } from "@/lib/overlay-keyboard";
 import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useCanvasRailStore } from "@/stores/use-canvas-rail-store";
@@ -290,6 +291,7 @@ export function CanvasNavigationPanel() {
   const zoomPercent = `${Math.round(zoom * 100)}%`;
 
   useEffect(() => {
+    if (!openPanel) return;
     const handlePointerDown = (event: PointerEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) {
         setOpenPanel(null);
@@ -297,18 +299,25 @@ export function CanvasNavigationPanel() {
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (!event.defaultPrevented && !isComposingKey(event) && event.key === "Escape") {
-        setOpenPanel(null);
+      if (
+        event.defaultPrevented ||
+        isComposingKey(event) ||
+        event.key !== "Escape" ||
+        hasOpenRadixOverlay()
+      ) {
+        return;
       }
+      event.preventDefault();
+      setOpenPanel(null);
     };
 
     window.addEventListener("pointerdown", handlePointerDown);
-    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown, { capture: true });
     return () => {
       window.removeEventListener("pointerdown", handlePointerDown);
-      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keydown", handleKeyDown, { capture: true });
     };
-  }, []);
+  }, [openPanel]);
 
   const setZoom = (requestedZoom: number) => {
     const nextZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, requestedZoom));
@@ -363,6 +372,7 @@ export function CanvasNavigationPanel() {
       ref={rootRef}
       role="region"
       aria-label={t("workspaceDrawers.controls.label")}
+      data-canvas-shortcuts={openPanel ? "off" : undefined}
       className={cn(
         "pointer-events-auto absolute bottom-3 z-260 flex items-center gap-1.5 transition-[right] duration-200 ease-out",
         !isReadonly && isAgentPanelOpen && "max-md:hidden",
@@ -380,7 +390,10 @@ export function CanvasNavigationPanel() {
       ) : null}
 
       {showNavigation && openPanel === "zoom" ? (
-        <div className="absolute right-0 bottom-[calc(100%+8px)] min-w-[116px] rounded-[12px] border border-border/80 bg-popover/75 p-1 backdrop-blur-md">
+        <div
+          role="menu"
+          className="absolute right-0 bottom-[calc(100%+8px)] min-w-[116px] rounded-[12px] border border-border/80 bg-popover/75 p-1 backdrop-blur-md"
+        >
           <div className="space-y-0.5">
             {ZOOM_PRESETS.map((preset) => (
               <button
@@ -412,7 +425,7 @@ export function CanvasNavigationPanel() {
       ) : null}
 
       {!isReadonly && showNavigation && openPanel === "theme" ? (
-        <div className="absolute right-0 bottom-[calc(100%+8px)]">
+        <div role="dialog" className="absolute right-0 bottom-[calc(100%+8px)]">
           <CanvasBackgroundPicker />
         </div>
       ) : null}

@@ -127,6 +127,8 @@ export function ChatPanelComposer({
   const [pendingReferences, setPendingReferences] = useState<RefImage[]>([]);
   const [isReferenceDragActive, setIsReferenceDragActive] = useState(false);
   const skillOpener = useRef<HTMLButtonElement | null>(null);
+  const composerShellRef = useRef<HTMLDivElement | null>(null);
+  const skillAnchorRef = useRef<HTMLElement | null>(null);
   const [skillPickerOpen, setSkillPickerOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
@@ -642,11 +644,22 @@ export function ChatPanelComposer({
       } catch {
         /* Existing drafts were stored as plain text. */
       }
-      setComposerDraft(savedDraft);
+      composerEditorRef.current.restore(
+        serializeComposerDocument({
+          type: "doc",
+          content: savedDraft
+            .split("\n")
+            .map((line) =>
+              line
+                ? { type: "paragraph", content: [{ type: "text", text: line }] }
+                : { type: "paragraph" },
+            ),
+        }),
+      );
     } catch {
       /* Storage can be disabled; editing must remain available. */
     }
-  }, [disabled, draftStorageKey, setComposerDraft]);
+  }, [disabled, draftStorageKey]);
 
   useEffect(() => {
     if (disabled || !canvasEditor || !restoredStorageRef.current || !pendingReferenceIds.length)
@@ -698,6 +711,7 @@ export function ChatPanelComposer({
       />
       <AgentAppendQueueDock coordinator={appendCoordinator} isWorking={isWorking} />
       <div
+        ref={composerShellRef}
         data-agent-composer-shell
         onDragEnter={handleReferenceDragEnter}
         onDragOver={handleReferenceDragOver}
@@ -749,6 +763,7 @@ export function ChatPanelComposer({
             onSlashTrigger={() => {
               if (chatComposerMode === "agent") {
                 skillOpener.current = null;
+                skillAnchorRef.current = composerShellRef.current;
                 setSkillPickerOpen(true);
               }
             }}
@@ -787,6 +802,7 @@ export function ChatPanelComposer({
           onInsertPrompt={(prompt) => composerEditorRef.current?.insertText(prompt)}
           onOpenSkills={(trigger) => {
             skillOpener.current = trigger;
+            skillAnchorRef.current = trigger ?? composerShellRef.current;
             setSkillPickerOpen(true);
           }}
           onUploadReference={() => referenceInputRef.current?.click()}
@@ -795,6 +811,7 @@ export function ChatPanelComposer({
           skillPickerSlot={
             <SkillPicker
               hideTrigger
+              anchorRef={skillAnchorRef}
               open={skillPickerOpen}
               onOpenChange={setSkillPickerOpen}
               onEscape={() => {

@@ -910,7 +910,7 @@ export function checkNoSpinnerWithShimmer(root: string): InvariantViolation[] {
   return violations;
 }
 
-/** Check only JSX selection handlers. Upload buttons can still open file inputs synchronously. */
+/** Check menu item selection handlers (inline or local function references) and manual handoff wiring. */
 export function checkMenuHandoffs(root: string): InvariantViolation[] {
   const issues: InvariantViolation[] = [];
   for (const file of walkFiles(
@@ -919,11 +919,10 @@ export function checkMenuHandoffs(root: string): InvariantViolation[] {
     (rel) => isNonTestCodeFile(rel) && /\.[jt]sx$/.test(rel),
   )) {
     const source = readRel(root, file);
-    if (
-      !/DropdownMenu|dropdown-menu/.test(source) ||
-      !/requestAnimationFrame|setTimeout|querySelector/.test(source)
-    )
-      continue;
+    if (!/DropdownMenu|dropdown-menu/.test(source)) continue;
+    const hasSuspiciousCall = /requestAnimationFrame|setTimeout|querySelector/.test(source);
+    const hasManualHandoff = /\buseMenuHandoff\s*\(/.test(source);
+    if (!hasSuspiciousCall && !hasManualHandoff) continue;
     const parsed = parseSync(file, source);
     if (parsed.errors.length) throw new SyntaxError(`${file}: ${parsed.errors[0].message}`);
     const items = new Set([
@@ -931,7 +930,20 @@ export function checkMenuHandoffs(root: string): InvariantViolation[] {
       "DropdownMenuCheckboxItem",
       "DropdownMenuRadioItem",
     ]);
-    const handlers: { start: number; end: number }[] = [];
+    const handoffHooks = new Set(["useMenuHandoff"]);
+    const inlineHandlers: { start: number; end: number }[] = [];
+    const referencedHandlers = new Set<string>();
+    const localFunctions = new Map<string, { start: number; end: number }[]>();
+    const suspiciousCalls: { start: number; end: number }[] = [];
+    const manualHandoffLines: number[] = [];
+    let hasOnCloseAutoFocus = false;
+
+    const recordFunctionSpan = (name: string, span: { start: number; end: number }) => {
+      const existing = localFunctions.get(name);
+      if (existing) existing.push(span);
+      else localFunctions.set(name, [span]);
+    };
+
     new Visitor({
       ImportDeclaration(node) {
         if (!/dropdown-menu$/.test(node.source.value)) return;
@@ -939,13 +951,37 @@ export function checkMenuHandoffs(root: string): InvariantViolation[] {
           if (spec.type === "ImportNamespaceSpecifier") {
             for (const suffix of ["Item", "CheckboxItem", "RadioItem"])
               items.add(`${spec.local.name}.${suffix}`);
-          } else if (
-            spec.type === "ImportSpecifier" &&
-            spec.imported.type === "Identifier" &&
-            /^(DropdownMenu)?(Checkbox|Radio)?Item$/.test(spec.imported.name)
-          ) {
-            items.add(spec.local.name);
+          } else if (spec.type === "ImportSpecifier" && spec.imported.type === "Identifier") {
+            if (/^(DropdownMenu)?(Checkbox|Radio)?Item$/.test(spec.imported.name)) {
+              items.add(spec.local.name);
+            } else if (spec.imported.name === "useMenuHandoff") {
+              handoffHooks.add(spec.local.name);
+            }
           }
+        }
+      },
+      FunctionDeclaration(node) {
+        if (node.id && node.body) {
+          recordFunctionSpan(node.id.name, { start: node.body.start, end: node.body.end });
+        }
+      },
+      VariableDeclarator(node) {
+        if (node.id.type !== "Identifier" || !node.init) return;
+        const fn =
+          node.init.type === "ArrowFunctionExpression" || node.init.type === "FunctionExpression"
+            ? node.init
+            : node.init.type === "CallExpression" &&
+                node.init.callee.type === "Identifier" &&
+                node.init.callee.name === "useCallback" &&
+                (node.init.arguments[0]?.type === "ArrowFunctionExpression" ||
+                  node.init.arguments[0]?.type === "FunctionExpression")
+              ? node.init.arguments[0]
+              : null;
+        if (fn) recordFunctionSpan(node.id.name, { start: fn.start, end: fn.end });
+      },
+      JSXAttribute(attr) {
+        if (attr.name.type === "JSXIdentifier" && attr.name.name === "onCloseAutoFocus") {
+          hasOnCloseAutoFocus = true;
         }
       },
       JSXOpeningElement(node) {
@@ -956,13 +992,20 @@ export function checkMenuHandoffs(root: string): InvariantViolation[] {
             attr.name.type === "JSXIdentifier" &&
             (attr.name.name === "onSelect" || attr.name.name === "onClick") &&
             attr.value?.type === "JSXExpressionContainer"
-          )
-            handlers.push(attr.value);
+          ) {
+            if (attr.value.expression.type === "Identifier") {
+              referencedHandlers.add(attr.value.expression.name);
+            } else {
+              inlineHandlers.push(attr.value);
+            }
+          }
         }
       },
       CallExpression(call) {
-        if (!handlers.some((h) => h.start <= call.start && call.end <= h.end)) return;
         const callee = call.callee;
+        if (callee.type === "Identifier" && handoffHooks.has(callee.name)) {
+          manualHandoffLines.push(lineNumberAt(source, call.start));
+        }
         const timer = /^(?:(?:window|globalThis)\.)?(?:requestAnimationFrame|setTimeout)$/.test(
           source.slice(callee.start, callee.end),
         );
@@ -974,16 +1017,35 @@ export function checkMenuHandoffs(root: string): InvariantViolation[] {
           callee.object.callee.type === "MemberExpression" &&
           callee.object.callee.property.type === "Identifier" &&
           callee.object.callee.property.name === "querySelector";
-        if (timer || click)
-          issues.push({
-            rule: "menu-handoff",
-            file,
-            line: lineNumberAt(source, call.start),
-            message:
-              "Use useMenuHandoff and onCloseAutoFocus to open the next surface. Avoid timed selection handlers and simulated trigger clicks.",
-          });
+        if (timer || click) suspiciousCalls.push({ start: call.start, end: call.end });
       },
     }).visit(parsed.program);
+
+    const handlerSpans = [
+      ...inlineHandlers,
+      ...Array.from(referencedHandlers).flatMap((name) => localFunctions.get(name) ?? []),
+    ];
+    for (const call of suspiciousCalls) {
+      if (!handlerSpans.some((h) => h.start <= call.start && call.end <= h.end)) continue;
+      issues.push({
+        rule: "menu-handoff",
+        file,
+        line: lineNumberAt(source, call.start),
+        message:
+          "Use <DropdownMenu handoffScope={...}> and <DropdownMenuItem onSelectAfterClose={...}> to open the next surface. Avoid timed selection handlers and simulated trigger clicks.",
+      });
+    }
+    if (manualHandoffLines.length > 0 && !hasOnCloseAutoFocus) {
+      for (const line of manualHandoffLines) {
+        issues.push({
+          rule: "menu-handoff",
+          file,
+          line,
+          message:
+            "useMenuHandoff requires wiring onCloseAutoFocus to DropdownMenuContent, or prefer <DropdownMenu handoffScope={...}> with <DropdownMenuItem onSelectAfterClose={...}>.",
+        });
+      }
+    }
   }
   return issues;
 }

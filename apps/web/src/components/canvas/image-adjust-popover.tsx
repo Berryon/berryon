@@ -10,6 +10,7 @@ import {
   parseImageAdjustments,
 } from "@/lib/image-adjustments";
 import { isComposingKey } from "@/lib/ime-keyboard";
+import { hasOpenRadixOverlay } from "@/lib/overlay-keyboard";
 import { computeSideCardPosition } from "./floating-action-bar-utils";
 import { useDockSafeViewport } from "./floating-toolbar";
 
@@ -61,10 +62,19 @@ export function ImageAdjustPopover({ shapeId, onClose }: ImageAdjustPopoverProps
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (!event.defaultPrevented && !isComposingKey(event) && event.key === "Escape") onClose();
+      if (
+        event.defaultPrevented ||
+        isComposingKey(event) ||
+        event.key !== "Escape" ||
+        hasOpenRadixOverlay()
+      ) {
+        return;
+      }
+      event.preventDefault();
+      onClose();
     };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown, { capture: true });
+    return () => window.removeEventListener("keydown", handleKeyDown, { capture: true });
   }, [onClose]);
 
   const apply = (next: ImageAdjustments) => {
@@ -93,6 +103,7 @@ export function ImageAdjustPopover({ shapeId, onClose }: ImageAdjustPopoverProps
       role="dialog"
       aria-label={t("imageTools.adjust.title")}
       data-image-adjust-popover
+      data-canvas-shortcuts="off"
       className="pointer-events-auto fixed z-50 flex flex-col gap-3 rounded-2xl border border-white/10 bg-neutral-900/95 p-4 text-neutral-50 shadow-2xl backdrop-blur-md"
       style={{ left: position.left, top: position.top, width: CARD_WIDTH }}
       onPointerDown={(event) => event.stopPropagation()}

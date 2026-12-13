@@ -44,3 +44,35 @@ for (const action of ["up", "cancel", "lost", "blur", "unmount", "switch"])
     fireEvent.pointerUp(document.body, pointer);
     assert.deepEqual(calls, ["move", action === "up" ? "finish" : "cancel"]);
   });
+
+test("pointer capture errors do not leak listeners or wedge subsequent drags", () => {
+  const calls: string[] = [];
+  function Surface() {
+    const begin = usePointerDrag("box");
+    return (
+      <button
+        type="button"
+        onPointerDown={(e) =>
+          begin(e, {
+            move: () => calls.push("move"),
+            finish: () => calls.push("finish"),
+            cancel: () => calls.push("cancel"),
+          })
+        }
+      >
+        Draw
+      </button>
+    );
+  }
+  const view = render(<Surface />);
+  const b = view.getByRole("button") as HTMLButtonElement;
+  b.setPointerCapture = () => {
+    throw new DOMException("No active pointer", "NotFoundError");
+  };
+  fireEvent.pointerDown(b, { pointerId: 1 });
+  fireEvent.pointerMove(b, { pointerId: 1 });
+  fireEvent.pointerUp(b, { pointerId: 1 });
+  fireEvent.pointerDown(b, { pointerId: 2 });
+  fireEvent.pointerUp(b, { pointerId: 2 });
+  assert.deepEqual(calls, ["move", "finish", "finish"]);
+});

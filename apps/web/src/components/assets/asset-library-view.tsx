@@ -11,6 +11,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAssetList } from "@/hooks/use-assets";
+import { isComposingKey } from "@/lib/ime-keyboard";
+import { hasOpenOverlaySurface, ownsOverlayKeyboard } from "@/lib/overlay-keyboard";
 import { cn } from "@/lib/utils";
 import { useAssetStore } from "@/stores/use-asset-store";
 import { AssetBulkBar } from "./asset-bulk-bar";
@@ -105,17 +107,26 @@ export function AssetLibraryView({
   }, []);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !isPage || !selectionMode) return;
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && selectionMode) {
+      if (
+        e.defaultPrevented ||
+        isComposingKey(e) ||
+        ownsOverlayKeyboard(e.target) ||
+        ownsOverlayKeyboard(document.activeElement) ||
+        hasOpenOverlaySurface()
+      ) {
+        return;
+      }
+      if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
         exitSelectionMode();
       }
     };
-    window.addEventListener("keydown", handler, true);
-    return () => window.removeEventListener("keydown", handler, true);
-  }, [enabled, selectionMode, exitSelectionMode]);
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [enabled, isPage, selectionMode, exitSelectionMode]);
 
   const handleInsert = async () => {
     if (selectedAssetIds.size === 0 || !onInsertAssetsToCanvas) return;

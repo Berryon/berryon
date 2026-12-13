@@ -15,19 +15,20 @@
 
 ## Interaction ownership
 
-Use the shared `components/ui` primitives. A focused menu, picker or dialog owns its keys even when it portals outside the canvas. Let Radix dismiss the top layer. Preserve IME composition in custom key handlers with `isComposingKey(event.nativeEvent)`. For a custom non-Radix surface, set `data-canvas-shortcuts="off"` on its actual interactive root only while open. Keep tooltips descriptive and put interactive content in a popover.
+Use the shared `components/ui` primitives. A focused menu, picker or dialog owns its keys even when it portals outside the canvas. Let Radix dismiss the top layer. Preserve IME composition in custom key handlers with `isComposingKey(event.nativeEvent)`. Global canvas/overlay `keydown` listeners should reuse `apps/web/src/lib/overlay-keyboard.ts` (`ownsOverlayKeyboard`, `hasOpenOverlaySurface`, `hasOpenRadixOverlay`, `isEditableKeyboardTarget`). For a custom non-Radix surface, set `data-canvas-shortcuts="off"` on its actual interactive root only while open. Keep tooltips descriptive and put interactive content in a popover.
+
+Avoid nesting interactive `Popover`s or `DropdownMenu`s inside another `Popover`. Prefer in-place single-surface drill-down (swapping views inside the same `PopoverContent` with explicit back navigation, keyboard focus transfer, and `onEscapeKeyDown` stepping back one view before closing).
 
 ### From a menu to another surface
 
-Use the menu exit lifecycle so focus moves after the exit animation. Scope the handoff to the resource that owns the action. Reopening the menu, switching projects or unmounting cancels a pending handoff.
+Pass `handoffScope` to `<DropdownMenu>` and `onSelectAfterClose` to `<DropdownMenuItem>` so the next surface opens only after Radix completes the menu exit animation and skips returning focus to the menu trigger. Reopening the menu, switching projects/scope, or unmounting cancels any pending handoff automatically without manual three-point wiring.
 
 ```tsx
-const handoff = useMenuHandoff(projectId);
 return (
-  <DropdownMenu onOpenChange={handoff.onOpenChange}>
+  <DropdownMenu modal={false} handoffScope={projectId}>
     <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
-    <DropdownMenuContent onCloseAutoFocus={handoff.onCloseAutoFocus}>
-      <DropdownMenuItem onSelect={handoff.onSelect(() => setPickerOpen(true))}>
+    <DropdownMenuContent>
+      <DropdownMenuItem onSelectAfterClose={() => setPickerOpen(true)}>
         {label}
       </DropdownMenuItem>
     </DropdownMenuContent>
@@ -35,7 +36,7 @@ return (
 );
 ```
 
-Mount the destination outside the closing menu. Use a persistent anchor for placement and return keyboard focus to the opener on Escape. Leave native file selection in the originating user gesture. The `menu-handoff` invariant checks inline selection handlers for timers, animation frames and simulated clicks on queried elements.
+Mount the destination outside the closing menu. Use a persistent anchor (`PopoverAnchor virtualRef={...}`) for placement and return keyboard focus to the opener on Escape. Leave native file selection in the originating user gesture (`onSelect`). The `menu-handoff` invariant checks menu selection handlers (inline or local function references) for timers, animation frames, simulated clicks on queried elements, and half-wired `useMenuHandoff` calls missing `onCloseAutoFocus`.
 
 ### Editing, confirmations and drags
 

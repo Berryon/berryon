@@ -32,8 +32,12 @@ export function usePointerDrag(scope: string) {
       view?.removeEventListener("pointercancel", end, true);
       view?.removeEventListener("blur", cancel);
       currentTarget.removeEventListener("lostpointercapture", end);
-      if (currentTarget.hasPointerCapture?.(pointerId))
-        currentTarget.releasePointerCapture(pointerId);
+      try {
+        if (currentTarget.hasPointerCapture?.(pointerId))
+          currentTarget.releasePointerCapture(pointerId);
+      } catch {
+        // Ignore release errors when the pointer or target is no longer active.
+      }
       if (commit) handlers.finish?.();
       else handlers.cancel?.();
     }
@@ -43,6 +47,12 @@ export function usePointerDrag(scope: string) {
     view.addEventListener("pointercancel", end, true);
     view.addEventListener("blur", cancel);
     currentTarget.addEventListener("lostpointercapture", end);
-    if (currentTarget.isConnected) currentTarget.setPointerCapture?.(pointerId);
+    if (currentTarget.isConnected) {
+      try {
+        currentTarget.setPointerCapture?.(pointerId);
+      } catch {
+        // Keep window-level tracking active when pointer capture throws for inactive pointers.
+      }
+    }
   };
 }

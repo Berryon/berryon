@@ -24,6 +24,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 import { MoodboardPicker } from "@/components/moodboards/moodboard-picker";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { MentionItem } from "@/hooks/use-mention-items";
 import type { SelectionState } from "@/hooks/use-selection-state";
 import { useCostLabel } from "@/lib/billing-display";
@@ -89,7 +90,6 @@ interface FloatingActionBarSurfaceProps {
   settingsSummary: string;
   showSettings: boolean;
   setShowSettings: (value: boolean) => void;
-  settingsRef: React.RefObject<HTMLDivElement | null>;
   handleImageAspectRatioChange: (value: AspectRatio) => void;
   handleVideoAspectRatioChange: (value: VideoAspectRatio) => void;
   isVideo: boolean;
@@ -175,7 +175,6 @@ export function FloatingActionBarSurface({
   settingsSummary,
   showSettings,
   setShowSettings,
-  settingsRef,
   handleImageAspectRatioChange,
   handleVideoAspectRatioChange,
   isVideo,
@@ -363,23 +362,35 @@ export function FloatingActionBarSurface({
               {currentModel.name} · {settingsSummary}
             </span>
           ) : (
-            <div
-              className="relative"
-              ref={settingsRef}
-              data-canvas-shortcuts={showSettings ? "off" : undefined}
-            >
-              <button
-                type="button"
-                onClick={() => setShowSettings(!showSettings)}
-                className={`flex h-8 items-center gap-1.5 rounded-[9px] px-2.5 text-xs transition-colors ${
-                  showSettings ? controlButtonActiveClass : controlButtonClass
-                }`}
+            <Popover open={showSettings} onOpenChange={setShowSettings}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className={`flex h-8 items-center gap-1.5 rounded-[9px] px-2.5 text-xs transition-colors ${
+                    showSettings ? controlButtonActiveClass : controlButtonClass
+                  }`}
+                >
+                  <span className="font-medium">{settingsSummary}</span>
+                  <CaretUpIcon className="h-3 w-3" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                side="top"
+                align="start"
+                sideOffset={12}
+                collisionPadding={12}
+                onInteractOutside={(event) => {
+                  if (
+                    event.target instanceof Element &&
+                    event.target.closest("[data-canvas-remix-trigger]")
+                  ) {
+                    event.preventDefault();
+                  }
+                }}
+                className="z-260 max-h-[var(--radix-popover-content-available-height)] w-72 overflow-y-auto rounded-[12px] border-border/80 bg-popover/95 p-0 backdrop-blur-xl"
               >
-                <span className="font-medium">{settingsSummary}</span>
-                <CaretUpIcon className="h-3 w-3" />
-              </button>
-              {showSettings && (
                 <SettingsPanel
+                  embedded
                   align="left"
                   mediaMode={mediaMode}
                   onImageAspectRatioChange={handleImageAspectRatioChange}
@@ -432,8 +443,8 @@ export function FloatingActionBarSurface({
                     referenceCount: refImages.length,
                   }}
                 />
-              )}
-            </div>
+              </PopoverContent>
+            </Popover>
           )}
           {!isVideo &&
             editMode !== "inpaint" &&

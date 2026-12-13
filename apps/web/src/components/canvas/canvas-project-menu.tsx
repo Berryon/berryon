@@ -29,7 +29,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
-  useMenuHandoff,
 } from "@/components/ui/dropdown-menu";
 import { InlineRenameInput } from "@/components/ui/inline-rename-input";
 import { env } from "@/env";
@@ -169,7 +168,6 @@ export function CanvasProjectMenu({
   const [isRenaming, setIsRenaming] = useState(false);
   const [undoState, setUndoState] = useState({ canUndo: false, canRedo: false });
   const projectId = useAgentStore((s) => s.activeProjectId);
-  const handoff = useMenuHandoff(projectId);
   const { data: user } = useCurrentUser();
   const balanceMicroUsd = user?.balanceMicroUsd;
   const isSelfHost = env.VITE_SELF_HOST_MODE;
@@ -203,8 +201,8 @@ export function CanvasProjectMenu({
       ) : (
         <DropdownMenu
           modal={false}
+          handoffScope={projectId}
           onOpenChange={(open) => {
-            handoff.onOpenChange(open);
             if (open && editor) {
               setUndoState({
                 canUndo: editor.getCanUndo(),
@@ -227,13 +225,8 @@ export function CanvasProjectMenu({
               />
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="start"
-            sideOffset={8}
-            className="z-320 w-60"
-            onCloseAutoFocus={handoff.onCloseAutoFocus}
-          >
-            <DropdownMenuItem onSelect={handoff.onSelect(() => setIsRenaming(true))}>
+          <DropdownMenuContent align="start" sideOffset={8} className="z-320 w-60">
+            <DropdownMenuItem onSelectAfterClose={() => setIsRenaming(true)}>
               <PencilSimpleIcon />
               {t("topBar.rename")}
             </DropdownMenuItem>
@@ -277,9 +270,7 @@ export function CanvasProjectMenu({
               <DropdownMenuShortcut>⇧1</DropdownMenuShortcut>
             </DropdownMenuItem>
             <DropdownMenuItem
-              onSelect={handoff.onSelect(() =>
-                useCanvasRailStore.getState().setShortcutsModalOpen(true),
-              )}
+              onSelectAfterClose={() => useCanvasRailStore.getState().setShortcutsModalOpen(true)}
             >
               <KeyboardIcon />
               {t("shortcutsMenus.shortcuts")}
@@ -287,12 +278,12 @@ export function CanvasProjectMenu({
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             {isSelfHost ? (
-              <DropdownMenuItem onSelect={handoff.onSelect(() => openSettingsModal("byok"))}>
+              <DropdownMenuItem onSelectAfterClose={() => openSettingsModal("byok")}>
                 <KeyIcon className="text-primary" />
                 {t("shortcutsMenus.byokKeys")}
               </DropdownMenuItem>
             ) : billingEnabled ? (
-              <DropdownMenuItem onSelect={handoff.onSelect(() => openSettingsModal("billing"))}>
+              <DropdownMenuItem onSelectAfterClose={() => openSettingsModal("billing")}>
                 <LightningIcon weight="fill" className="text-primary" />
                 <span className="flex-1">{t("topBar.balance")}</span>
                 <span className="tabular-nums text-muted-foreground">
@@ -301,7 +292,7 @@ export function CanvasProjectMenu({
                 <span className="text-xs font-medium text-primary">{t("topBar.topUp")}</span>
               </DropdownMenuItem>
             ) : null}
-            <DropdownMenuItem onSelect={handoff.onSelect(() => openSettingsModal())}>
+            <DropdownMenuItem onSelectAfterClose={() => openSettingsModal()}>
               <GearSixIcon />
               {t("topBar.settings")}
             </DropdownMenuItem>
