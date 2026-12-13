@@ -47,10 +47,7 @@ export function resolveAgentVideoModel(
 export function formatAgentModelPreferences(preferences?: GenerationOverrides): string {
   if (!hasModelPreferences(preferences)) return "";
 
-  const lines = [
-    "\n## Model Preferences",
-    "The user selected these generation model preferences for this request.",
-  ];
+  const lines = ["\n## Model Preferences", "User selections for this request:"];
   appendMediaPreferences(lines, "image", preferences?.imageModelIds, preferences?.imageModelId);
   appendMediaPreferences(lines, "video", preferences?.videoModelIds, preferences?.videoModelId);
   const images = preferences?.imageModelIds?.length
@@ -64,11 +61,11 @@ export function formatAgentModelPreferences(preferences?: GenerationOverrides): 
     const model = getImageModelConfig(parsed.data);
     if (model.longImage) lines.push(`- ${id}: omit aspectRatio for long images.`);
     else if (!model.supportsCustomDimensions)
-      lines.push(`- ${id} aspect ratios: ${model.supportedAspectRatios.join(", ")}.`);
+      lines.push(`- ${id} aspect ratios: ${model.supportedAspectRatios.join(",")}.`);
   }
   if (images.length) {
     lines.push(
-      "Check all formats before submitting a set. Use a compatible allowed model. If none supports an explicit user requirement, explain the conflict and ask before changing it. If only a Skill default conflicts, use the nearest supported framing and state your choice.",
+      "Match each output to an allowed model. If incompatible, ask before changing user requirements. Adapt only defaults and disclose changes.",
     );
   }
 
