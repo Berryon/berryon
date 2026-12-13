@@ -14,6 +14,7 @@ import {
   parseNodeFlowBatchQueueState,
   planNodeFlowBatchStep,
   reconcileNodeFlowBatchQueue,
+  submittedBatchRun,
 } from "@/lib/node-flow-batch-queue";
 import { buildNodeFlowTimeline } from "@/lib/node-flow-timeline";
 import type { NodeFlowRunOutcome } from "@/pages/node-flow/use-node-flow";
@@ -44,14 +45,6 @@ function storage(): Storage | null {
   } catch {
     return null;
   }
-}
-
-function latestRun(document: NodeFlowDocument, nodeId: string) {
-  for (let index = document.runs.length - 1; index >= 0; index -= 1) {
-    const run = document.runs[index];
-    if (run?.nodeId === nodeId) return run;
-  }
-  return null;
 }
 
 function activeRunCount(document: NodeFlowDocument): number {
@@ -208,9 +201,11 @@ export function NodeFlowBatchQueue({
       let next = stateRef.current ?? current;
       for (const nodeId of due) {
         const outcome = outcomeByNode.get(nodeId);
-        const run = outcome?.runId
-          ? (latest.runs.find((item) => item.id === outcome.runId) ?? latestRun(latest, nodeId))
-          : latestRun(latest, nodeId);
+        const entry = next.entries.find((item) => item.nodeId === nodeId);
+        if (!entry) continue;
+        const run = thrownByNode.has(nodeId)
+          ? undefined
+          : submittedBatchRun(latest, entry, outcome);
         const taskId = outcome?.taskId ?? run?.taskId ?? null;
         const active = Boolean(taskId) && (run?.status === "queued" || run?.status === "running");
         if (active && taskId) {

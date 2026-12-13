@@ -1,5 +1,6 @@
 import type { NodeFlowDocument } from "@repo/shared";
 import { getNodeFlowRun } from "./node-flow";
+import { getNodeFlowReferences, projectNodeFlowPrompt } from "./node-flow-references";
 import { getNodeFlowRunLifecycle, type NodeFlowRunLifecycle } from "./node-flow-run-lifecycle";
 
 /**
@@ -227,7 +228,13 @@ export function createNodeFlowBatchQueue(
     seen.add(nodeId);
     const node = nodesById.get(nodeId);
     if (node?.type !== "video") continue;
-    if (!node.draft.prompt.trim()) continue;
+    try {
+      const references = getNodeFlowReferences(document, nodeId);
+      if (!projectNodeFlowPrompt(node.draft, references).prompt.trim()) continue;
+    } catch {
+      // A broken mention or oversized prompt must not prevent other shots from starting.
+      continue;
+    }
     if (getNodeFlowRunLifecycle(document, nodeId).active) continue;
     const baseline = getNodeFlowRun(document, nodeId)?.id;
     entries.push({
@@ -249,6 +256,18 @@ export function createNodeFlowBatchQueue(
     retryLimit: normalizeOption(options.retryLimit, NODE_FLOW_BATCH_DEFAULTS.retryLimit),
     lastSubmitAt: null,
   };
+}
+
+export function submittedBatchRun(
+  document: NodeFlowDocument,
+  entry: NodeFlowBatchEntry,
+  outcome?: { status: "submitted" | "blocked" | "failed"; runId?: string },
+) {
+  if (outcome && !outcome.runId && outcome.status !== "submitted") return undefined;
+  const run = outcome?.runId
+    ? document.runs.find((item) => item.id === outcome.runId && item.nodeId === entry.nodeId)
+    : getNodeFlowRun(document, entry.nodeId);
+  return run?.id === entry.baselineRunId ? undefined : run;
 }
 
 function queuedEntry(entry: NodeFlowBatchEntry): boolean {

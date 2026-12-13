@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  createNodeFlowDocument,
   generateVideoSchema,
   type NodeFlowNode,
   type NodeFlowVideoDraft,
@@ -8,6 +9,7 @@ import {
   quoteVideoMicroUsd,
   VIDEO_MODEL_LIST,
 } from "@repo/shared";
+import { applyNodeFlowTask, beginNodeFlowRun, createNodeFlowRun } from "./node-flow.ts";
 import {
   clampNodeFlowVideoSettings,
   DEFAULT_NODE_FLOW_VIDEO_SETTINGS,
@@ -15,6 +17,7 @@ import {
   getNodeFlowVideoModes,
   resolveNodeFlowVideoGeneration,
   resolveNodeFlowVideoSettings,
+  syncNodeFlowVideoEdges,
   validateNodeFlowVideoInputCount,
 } from "./node-flow-video-settings.ts";
 
@@ -368,4 +371,99 @@ test("resolution is explicit for selectable models and drives the existing credi
       .resolution,
     "720p",
   );
+});
+
+test("video/audio references select reference mode, including clip-only requests", () => {
+  for (const model of ["happywan", "happywan-prime", "magi-2"] as const) {
+    const video = node(clampNodeFlowVideoSettings(model, { mode: "text" }));
+    const clip = {
+      nodeId: "clip",
+      mediaType: "video" as const,
+      media: { id: "video", url: "https://img.berryon.ai/a.mp4", duration: 4 },
+    };
+    const audio = {
+      nodeId: "audio",
+      mediaType: "audio" as const,
+      media: { id: "audio", url: "https://img.berryon.ai/b.mp3", duration: 3 },
+    };
+    for (const refs of [[clip], [audio], [...inputs(1), clip, audio]]) {
+      const { input } = resolveNodeFlowVideoGeneration(video, refs);
+      assert.equal(input.videoInputMode, "reference");
+      assert.equal(input.startImage, undefined);
+      assert.equal(
+        generateVideoSchema.safeParse({ ...input, projectId, prompt: "Move" }).success,
+        true,
+      );
+    }
+    const { input } = resolveNodeFlowVideoGeneration(video, [clip, audio]);
+    assert.deepEqual(input.referenceVideoSeconds, [4]);
+    assert.deepEqual(input.referenceAudioSeconds, [3]);
+    assert.throws(
+      () =>
+        resolveNodeFlowVideoGeneration(video, [
+          { ...clip, media: { ...clip.media, duration: undefined } },
+        ]),
+      /videoInvalidClipDuration/,
+    );
+    assert.throws(
+      () => validateNodeFlowVideoInputCount(video.draft.video!, 0, { audioCount: 1 }),
+      /videoUnsupportedMediaRef/,
+    );
+  }
+});
+
+test("two prompt assets become the start and end frames on a frame model", () => {
+  const video = node(clampNodeFlowVideoSettings("seedance-2.0", { mode: "text" }));
+  const urls = inputs(2).map((ref) => ref.media.url);
+  const { input } = resolveNodeFlowVideoGeneration(video, [], { assetReferenceUrls: urls });
+  assert.equal(input.videoInputMode, "start-end");
+  assert.deepEqual([input.startImage, input.endImage], urls);
+  assert.equal(video.draft.video?.mode, "text");
+});
+
+test("edge insertions and removals synchronize the stored video mode in a single edit", () => {
+  const doc = createNodeFlowDocument();
+  const target = node(clampNodeFlowVideoSettings("happywan", { mode: "text" }));
+  doc.nodes = [
+    target,
+    ...inputs(2).map(({ nodeId, media }) => ({
+      ...node(),
+      type: "image" as const,
+      id: nodeId,
+      media,
+    })),
+  ];
+  const edges = inputs(2).map(({ nodeId }) => ({ id: nodeId, source: nodeId, target: target.id }));
+  const first = syncNodeFlowVideoEdges(doc, { ...doc, edges: edges.slice(0, 1) });
+  assert.equal(first.nodes[0].draft.video?.mode, "first-frame");
+  const both = syncNodeFlowVideoEdges(first, { ...first, edges });
+  assert.equal(both.nodes[0].draft.video?.mode, "start-end");
+  const none = syncNodeFlowVideoEdges(both, { ...both, edges: [] });
+  assert.equal(none.nodes[0].draft.video?.mode, "text");
+});
+
+test("completed videos feed downstream reference requests with a duration", () => {
+  const doc = createNodeFlowDocument();
+  const source = node(clampNodeFlowVideoSettings("seedance-2.0", { mode: "text", duration: 6 }));
+  const target = {
+    ...node(clampNodeFlowVideoSettings("happywan", { mode: "text" })),
+    id: "downstream",
+  };
+  doc.nodes = [source, target];
+  doc.edges = [{ id: "video-video", source: source.id, target: target.id }];
+  const run = createNodeFlowRun(doc, source.id, projectId);
+  const completed = applyNodeFlowTask(beginNodeFlowRun(doc, run), run.id, {
+    id: crypto.randomUUID(),
+    projectId,
+    status: "succeeded",
+    errorMessage: null,
+    results: [
+      { mediaId: crypto.randomUUID(), url: "https://img.berryon.ai/clip.mp4", mediaType: "video" },
+    ],
+  });
+  const downstream = createNodeFlowRun(completed, target.id, projectId);
+  assert.equal(downstream.request.kind, "video");
+  if (downstream.request.kind !== "video") throw new Error("expected video");
+  assert.equal(downstream.request.input.videoInputMode, "reference");
+  assert.deepEqual(downstream.request.input.referenceVideoSeconds, [6]);
 });

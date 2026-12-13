@@ -5,6 +5,7 @@ import {
   isHappyWanModel,
   MAGI_2_DELIVERY_MS,
   MAGI_2_MODEL_ID,
+  MAX_UPLOAD_SIZE,
   MAX_VIDEO_UPLOAD_SIZE,
   mediaKeyFromUrl,
   mediaReferenceSchema,
@@ -30,11 +31,26 @@ import {
   type ResolvedVideoMedia,
 } from "./apimart-video-request";
 import type { EditVideoParams, GenerateVideoParams, GenerateVideoResult } from "./generation-types";
+import { prepareImage } from "./image-processing";
 import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry";
 import { readR2Bytes } from "./r2";
-import { isSelfHostLocalMediaUrl, resolveUpstreamImageUrl } from "./resolve-upstream-media-url";
+import { isSelfHostLocalMediaUrl } from "./resolve-upstream-media-url";
 
 const APIMART_DEFAULT_BASE_URL = "https://api.apimart.ai";
+const APIMART_AUDIO_UPLOAD_LIMIT = 15 * 1024 * 1024;
+const clipMimeTypes = {
+  video: new Map([
+    ["mp4", "video/mp4"],
+    ["webm", "video/webm"],
+    ["mov", "video/quicktime"],
+  ]),
+  audio: new Map([
+    ["mp3", "audio/mpeg"],
+    ["wav", "audio/wav"],
+    ["m4a", "audio/mp4"],
+  ]),
+};
+type MediaKind = "image" | "video" | "audio";
 const DEFAULT_POLL_INTERVAL_MS = 2_000;
 const DEFAULT_TIMEOUT_MS = APIMART_VIDEO_GENERATION_TIMEOUT_MS;
 const DEFAULT_REQUEST_TIMEOUT_MS = APIMART_REQUEST_TIMEOUT_MS;
@@ -161,22 +177,26 @@ export class ApimartVideoGenerationAdapter {
   ): Promise<ResolvedVideoMedia> {
     const referenceImages =
       params.referenceImages ?? (params.referenceImage ? [params.referenceImage] : []);
-    const [referenceImageUrls, startImageUrl, endImageUrl] = await Promise.all([
-      Promise.all(referenceImages.map((image) => this.resolveImageUrl(image, deadlineMs))),
-      params.startImage
-        ? this.resolveImageUrl(params.startImage, deadlineMs)
-        : Promise.resolve(undefined),
-      params.endImage
-        ? this.resolveImageUrl(params.endImage, deadlineMs)
-        : Promise.resolve(undefined),
-    ]);
+    // Stage sequentially to bound memory when a request includes multiple large clips.
+    const resolve = (kind: MediaKind, value: string) =>
+      this.resolveMediaUrl(value, kind, deadlineMs);
+    const referenceImageUrls: string[] = [];
+    const referenceVideoUrls: string[] = [];
+    const referenceAudioUrls: string[] = [];
+    for (const image of referenceImages) referenceImageUrls.push(await resolve("image", image));
+    for (const video of params.referenceVideos ?? [])
+      referenceVideoUrls.push(await resolve("video", video));
+    for (const audio of params.referenceAudios ?? [])
+      referenceAudioUrls.push(await resolve("audio", audio));
     return {
       referenceImageUrls,
+      referenceVideoUrls,
+      referenceAudioUrls,
       referenceAssets: params.referenceAssets?.map((asset) =>
         privateAvatarAssetReferenceSchema.parse(asset),
       ),
-      startImageUrl,
-      endImageUrl,
+      startImageUrl: params.startImage ? await resolve("image", params.startImage) : undefined,
+      endImageUrl: params.endImage ? await resolve("image", params.endImage) : undefined,
     };
   }
   private async resolveEditMedia(
@@ -184,27 +204,51 @@ export class ApimartVideoGenerationAdapter {
     deadlineMs: number,
   ): Promise<ResolvedVideoEditMedia> {
     const [videoUrl, referenceImageUrls] = await Promise.all([
-      this.resolveVideoUrl(params.videoUrl, deadlineMs),
+      this.resolveMediaUrl(params.videoUrl, "video", deadlineMs),
       Promise.all(
-        (params.referenceImages ?? []).map((image) => this.resolveImageUrl(image, deadlineMs)),
+        (params.referenceImages ?? []).map((image) =>
+          this.resolveMediaUrl(image, "image", deadlineMs),
+        ),
       ),
     ]);
     return { videoUrl, referenceImageUrls };
   }
 
-  // HappyHorse accepts direct links only. Use the same APIMart account as the edit.
-  private async resolveVideoUrl(value: string, deadlineMs: number): Promise<string> {
+  // Use the task's APIMart account for private objects. Video models need direct URLs.
+  private async resolveMediaUrl(
+    value: string,
+    kind: MediaKind,
+    deadlineMs: number,
+  ): Promise<string> {
     const url = mediaReferenceSchema.parse(value);
     if (!isSelfHostLocalMediaUrl(url)) return url;
     const key = mediaKeyFromUrl(url);
-    if (!key) throw new ApimartApiError("Invalid local video resource");
-    const bytes = await readR2Bytes(key, MAX_VIDEO_UPLOAD_SIZE);
-    const extension = key.toLowerCase().match(/\.(webm|mov)$/)?.[1] ?? "mp4";
-    const type = extension === "mov" ? "video/quicktime" : `video/${extension}`;
+    if (!key) throw new ApimartApiError(`Invalid local ${kind} resource`);
+    let file: File;
+    if (kind === "image") {
+      const image = await prepareImage(await readR2Bytes(key, MAX_UPLOAD_SIZE), {
+        format: "jpeg-or-png",
+      });
+      file = new File([new Uint8Array(image.data)], `source.${image.mimeType.split("/")[1]}`, {
+        type: image.mimeType,
+      });
+    } else {
+      const extension = key.toLowerCase().split(".").pop() ?? "";
+      const type = clipMimeTypes[kind].get(extension);
+      if (!type)
+        throw new ApimartApiError(
+          `Unsupported APIMart ${kind} upload format. Use ${[...clipMimeTypes[kind].keys()].join(", ")}`,
+        );
+      const bytes = await readR2Bytes(
+        key,
+        kind === "video" ? MAX_VIDEO_UPLOAD_SIZE : APIMART_AUDIO_UPLOAD_LIMIT,
+      );
+      file = new File([new Uint8Array(bytes)], `source.${extension}`, { type });
+    }
     const form = new FormData();
-    form.append("file", new File([new Uint8Array(bytes)], `source.${extension}`, { type }));
+    form.append("file", file);
     const uploaded = await this.requestJson(
-      `${this.baseUrl}/v1/uploads/videos?retention_days=3`,
+      `${this.baseUrl}/v1/uploads/${kind}s?retention_days=3`,
       {
         method: "POST",
         headers: { Authorization: `Bearer ${this.options.apiKey}` },
@@ -214,14 +258,9 @@ export class ApimartVideoGenerationAdapter {
     );
     const staged = mediaReferenceSchema.safeParse(isRecord(uploaded) ? uploaded.url : undefined);
     if (!staged.success || isSelfHostLocalMediaUrl(staged.data))
-      throw new ApimartApiError("APIMart video upload did not return a public URL");
+      throw new ApimartApiError(`APIMart ${kind} upload did not return a public URL`);
     return staged.data;
   }
-  private async resolveImageUrl(image: string, _deadlineMs: number): Promise<string> {
-    const valid = mediaReferenceSchema.parse(image);
-    return resolveUpstreamImageUrl(valid);
-  }
-
   private async submitGeneration(
     body: ApimartVideoGenerationBody | ApimartVideoEditBody,
     deadlineMs: number,

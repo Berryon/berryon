@@ -23,6 +23,7 @@ import {
   parseNodeFlowBatchQueueState,
   planNodeFlowBatchStep,
   reconcileNodeFlowBatchQueue,
+  submittedBatchRun,
 } from "./node-flow-batch-queue.ts";
 
 const PROJECT_ID = "00000000-0000-4000-8000-000000000001";
@@ -790,4 +791,22 @@ test("parseNodeFlowBatchQueueState preserves runId, baselineRunId, and updatedAt
     20_000,
   );
   assert.equal(matchedRun.entries[0]?.taskId, "task-new");
+});
+
+test("batch accepts upstream scripts and never adopts an earlier success after blocked submission", () => {
+  const script = createNodeFlowNode("text", { x: 0, y: 0 }, { id: "script" });
+  script.text = "Pan slowly";
+  const previous = videoRun("clip", { status: "succeeded", results: [videoResult()] });
+  const doc = documentWith([script, videoNode("clip", "")], [previous]);
+  doc.edges.push({ id: "script-edge", source: "script", target: "clip" });
+  const queue = createNodeFlowBatchQueue(doc, ["clip"], 1);
+  assert.equal(queue.entries.length, 1);
+  const shot = queue.entries[0];
+  assert.equal(shot.baselineRunId, previous.id);
+  assert.equal(submittedBatchRun(doc, shot), undefined);
+  assert.equal(submittedBatchRun(doc, shot, { status: "blocked" }), undefined);
+  const other = videoRun("clip");
+  doc.runs.push(other);
+  assert.equal(submittedBatchRun(doc, shot, { status: "failed" }), undefined);
+  assert.equal(submittedBatchRun(doc, shot, { status: "submitted", runId: other.id }), other);
 });

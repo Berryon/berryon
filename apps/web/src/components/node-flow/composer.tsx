@@ -24,11 +24,11 @@ import {
   uniqueNodeFlowImageReferenceUrls,
 } from "@/lib/node-flow-image-settings";
 import {
+  getFrozenNodeFlowReferences,
   getNodeFlowAssetReferences,
   getNodeFlowReferences,
   type NodeFlowReference,
-  projectNodeFlowImagePrompt,
-  projectNodeFlowPrompt,
+  previewNodeFlowPrompt,
 } from "@/lib/node-flow-references";
 import {
   getNodeFlowRunLifecycle,
@@ -76,14 +76,8 @@ const RETRY_RUN_KINDS: ReadonlySet<NodeFlowRunLifecycleKind> = new Set([
   "partial",
 ]);
 
-function imageGenerationPreview(
-  node: Pick<NodeFlowNode, "draft">,
-  references: readonly NodeFlowReference[],
-  frozenReferenceImages?: readonly string[],
-) {
+function imageGenerationPreview(node: Pick<NodeFlowNode, "draft">, images: readonly string[]) {
   try {
-    const images =
-      frozenReferenceImages ?? projectNodeFlowImagePrompt(node.draft, references).referenceImages;
     return {
       value: resolveNodeFlowImageGeneration(node, uniqueNodeFlowImageReferenceUrls(images).length),
       error: null,
@@ -141,14 +135,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
   const inputs = active && run ? run.inputs : getNodeFlowInputs(ui.document, node.id);
   const references: NodeFlowReference[] =
     active && run
-      ? run.inputs.map((input, index) => ({
-          edgeId: `frozen-${input.nodeId}`,
-          nodeId: input.nodeId,
-          title: ui.document.nodes.find((source) => source.id === input.nodeId)?.title ?? "",
-          type: input.mediaType ?? "image",
-          media: input.media,
-          number: index + 1,
-        }))
+      ? getFrozenNodeFlowReferences(ui.document, run)
       : getNodeFlowReferences(ui.document, node.id);
   const locked = ui.disabled || isNodeFlowNodeLocked(ui.document, node.id);
   const recovering = lifecycle.kind === "unknown";
@@ -181,13 +168,14 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
       : node.draft;
   const assetReferences = getNodeFlowAssetReferences(draftSource, references);
   const assetReferenceUrls = assetReferences.map((item) => item.media.url);
-  const videoImageCount = uniqueNodeFlowImageReferenceUrls([
-    ...references
-      .filter((reference) => reference.type === "image" && reference.media)
-      .map((reference) => reference.media!.url),
-    ...assetReferenceUrls,
-  ]).length;
-  const video = getNodeFlowVideoPresentation(node, run, videoImageCount);
+  // Frame order can intentionally repeat a URL. Asset mentions are already deduplicated.
+  const videoImageCount =
+    inputs.filter((input) => !input.mediaType || input.mediaType === "image").length +
+    assetReferenceUrls.length;
+  const video = getNodeFlowVideoPresentation(node, run, videoImageCount, {
+    hasAssets: assetReferenceUrls.length > 0,
+    hasClips: inputs.some((input) => input.mediaType === "video" || input.mediaType === "audio"),
+  });
   const videoModel = getVideoModelConfig(video.model);
   const videoSupportsAudio = videoModel.supportsAudio === true;
   const videoAudio = video.audio ?? true;
@@ -206,13 +194,16 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
     ? draftSource
     : { ...draftSource, prompt: isImage ? draftSource.prompt : video.prompt };
   const [promptVisualEmpty, setPromptVisualEmpty] = useState(() => !displayedDraft.prompt);
-  const projectedPrompt = projectNodeFlowPrompt(displayedDraft, references);
+  const projectedPrompt =
+    active && run
+      ? {
+          prompt: run.request.input.prompt,
+          referenceImages: frozenImage?.referenceImages ?? [],
+          error: null,
+        }
+      : previewNodeFlowPrompt(displayedDraft, references);
   const imagePreview = isImage
-    ? imageGenerationPreview(
-        { draft: displayedDraft },
-        references,
-        frozenImage ? (frozenImage.referenceImages ?? []) : undefined,
-      )
+    ? imageGenerationPreview({ draft: displayedDraft }, projectedPrompt.referenceImages)
     : null;
   const imageModel = displayedDraft.image?.model ?? FLOW_IMAGE_MODEL;
   const imageModelConfig = getImageModelConfig(imageModel);
@@ -227,6 +218,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
       reference.type !== null && !isNodeFlowConnectionTypeAllowed(reference.type, node.type),
   );
   const invalidInput =
+    !!projectedPrompt.error ||
     hasUnsupportedInput ||
     hasMissingInput ||
     (isImage ? !!imagePreview?.error : !!videoPreview?.error);
@@ -249,6 +241,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
   let hint: string | null = null;
   if (hasUnsupportedInput) hint = t("unsupportedInputType");
   else if (hasMissingInput) hint = t("composer.waitingForInput");
+  else if (projectedPrompt.error) hint = t(projectedPrompt.error);
   else if (videoPreview?.error) hint = t(videoPreview.error);
   else if (imagePreview?.error) hint = t(imagePreview.error);
   else if (nodeSubmitting && !active) hint = t("runBusy");

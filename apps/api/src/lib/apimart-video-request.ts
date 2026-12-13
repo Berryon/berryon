@@ -154,6 +154,8 @@ export interface ApimartVideoEditBody {
 }
 
 export type ResolvedVideoMedia = {
+  referenceVideoUrls?: string[];
+  referenceAudioUrls?: string[];
   referenceImageUrls?: string[];
   /** Server-issued private-avatar `asset://` refs; reference-mode input. */
   referenceAssets?: string[];
@@ -187,6 +189,8 @@ export function buildApimartVideoGenerationBody(
     return buildMagi2ApimartBody({
       ...params,
       referenceImages: media.referenceImageUrls ?? params.referenceImages,
+      referenceVideos: media.referenceVideoUrls ?? params.referenceVideos,
+      referenceAudios: media.referenceAudioUrls ?? params.referenceAudios,
       startImage: media.startImageUrl ?? params.startImage,
       endImage: media.endImageUrl ?? params.endImage,
     });
@@ -195,6 +199,8 @@ export function buildApimartVideoGenerationBody(
     return buildHappyWanApimartBody({
       ...params,
       referenceImages: media.referenceImageUrls ?? params.referenceImages,
+      referenceVideos: media.referenceVideoUrls ?? params.referenceVideos,
+      referenceAudios: media.referenceAudioUrls ?? params.referenceAudios,
       startImage: media.startImageUrl ?? params.startImage,
       endImage: media.endImageUrl ?? params.endImage,
     });

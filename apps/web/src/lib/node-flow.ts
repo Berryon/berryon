@@ -3,7 +3,6 @@ import {
   generateImageSchema,
   generateVideoSchema,
   getDefaultGptImage2Dimensions,
-  getVideoModelConfig,
   MAX_NODE_FLOW_PROMPT_LENGTH,
   NODE_FLOW_STACK_MIN_MEMBERS,
   type NodeFlowDocument,
@@ -30,6 +29,7 @@ import {
   projectNodeFlowPrompt,
 } from "./node-flow-references";
 import {
+  effectiveNodeFlowVideoDraft,
   resolveNodeFlowVideoGeneration,
   resolveNodeFlowVideoSettings,
   validateNodeFlowVideoInputCount,
@@ -316,18 +316,11 @@ export function resolveNodeFlowRunInput(
     const expectedAudioCount = pendingMediaSourceIds
       ? incomingAudios.length
       : inputs.filter((input) => input.mediaType === "audio").length;
-    const baseSettings = resolveNodeFlowVideoSettings(node, expectedImageCount);
-    const effectiveSettings =
-      imageInputsCount === 0 && assetReferences.length > 0 && baseSettings.mode === "text"
-        ? {
-            ...baseSettings,
-            mode:
-              assetReferences.length > 1 &&
-              (getVideoModelConfig(baseSettings.model).maxReferenceImages ?? 1) > 1
-                ? ("reference" as const)
-                : ("first-frame" as const),
-          }
-        : baseSettings;
+    const video = effectiveNodeFlowVideoDraft(node, expectedImageCount, {
+      hasAssets: assetReferences.length > 0,
+      hasClips: expectedVideoCount + expectedAudioCount > 0,
+    });
+    const effectiveSettings = resolveNodeFlowVideoSettings({ draft: { ...node.draft, video } });
     validateNodeFlowVideoInputCount(effectiveSettings, expectedImageCount, {
       videoCount: expectedVideoCount,
       audioCount: expectedAudioCount,
@@ -373,11 +366,7 @@ export function createNodeFlowRun(
     };
   } else {
     const assetReferenceUrls = assetReferences.map((item) => item.media.url);
-    const generation = resolveNodeFlowVideoGeneration(
-      imageInputsOnlyTextUpgrade(node, inputs, assetReferenceUrls),
-      inputs,
-      { assetReferenceUrls },
-    );
+    const generation = resolveNodeFlowVideoGeneration(node, inputs, { assetReferenceUrls });
     run = {
       ...base,
       request: {
@@ -392,26 +381,6 @@ export function createNodeFlowRun(
   }
   assertNodeFlowCapacity(beginNodeFlowRun(document, run));
   return run;
-}
-
-function imageInputsOnlyTextUpgrade(
-  node: NodeFlowNode,
-  inputs: NodeFlowRunRecord["inputs"],
-  assetReferenceUrls: readonly string[],
-): Pick<NodeFlowNode, "draft"> {
-  const hasEdgeImages = inputs.some((input) => !input.mediaType || input.mediaType === "image");
-  if (hasEdgeImages || assetReferenceUrls.length === 0) return node;
-  const settings = resolveNodeFlowVideoSettings(node, assetReferenceUrls.length);
-  if (settings.mode !== "text") return node;
-  const maxRef = getVideoModelConfig(settings.model).maxReferenceImages ?? 1;
-  const upgradedMode =
-    assetReferenceUrls.length > 1 && maxRef > 1 ? ("reference" as const) : ("first-frame" as const);
-  return {
-    draft: {
-      ...node.draft,
-      video: { ...settings, mode: upgradedMode },
-    },
-  };
 }
 
 function addResultNode(
@@ -433,9 +402,16 @@ function addResultNode(
   }
   const frozenRun = document.runs.find((run) => run.id === origin.runId);
   const draft = structuredClone(owner.draft);
-  if (frozenRun) draft.prompt = frozenRun.request.input.prompt;
-  if (inputs.some((input) => !document.nodes.some((node) => node.id === input.nodeId)))
-    delete draft.promptParts;
+  const textInputs = frozenRun?.textInputs ?? [];
+  const sources = [...inputs, ...textInputs];
+  const intact = sources.every((input) => document.nodes.some((node) => node.id === input.nodeId));
+  // The compiled prompt already contains upstream text. Restore either the editable
+  // references or that compiled fallback, never both.
+  if (intact && frozenRun?.promptParts) draft.promptParts = structuredClone(frozenRun.promptParts);
+  if (!intact) delete draft.promptParts;
+  if (frozenRun && (!textInputs.length || !draft.promptParts))
+    draft.prompt = frozenRun.request.input.prompt;
+  const connected = draft.promptParts ? sources : inputs;
   const node: NodeFlowNode = {
     ...owner,
     draft,
@@ -453,7 +429,7 @@ function addResultNode(
       nodes: [...document.nodes, node],
       edges: [
         ...document.edges,
-        ...inputs
+        ...connected
           .filter((input) => document.nodes.some((item) => item.id === input.nodeId))
           .map((input, order) => ({
             id: crypto.randomUUID(),
@@ -549,14 +525,17 @@ export function pruneNodeFlowRuns(document: NodeFlowDocument, maxRuns = 80): Nod
 const MAX_NODE_FLOW_STACKS = 50;
 
 /**
- * OR12 "stack" mode: extra result nodes of a multi-result run are grouped into one collapsed stack.
- * Only fresh result cards are passed in (the owner stays independent), so the schema re-check only
- * guards stack limits; a rejected candidate falls back to the tiled layout.
+ * Include the first result unless the owner already belongs to a group or stack.
  */
 function stackNodeFlowBatchResultNodes(
   document: NodeFlowDocument,
-  nodeIds: readonly string[],
+  ownerId: string,
+  extras: readonly string[],
 ): NodeFlowDocument {
+  const occupied =
+    document.groups?.some((group) => group.nodeIds.includes(ownerId)) ||
+    document.stacks?.some((stack) => stack.nodeIds.includes(ownerId));
+  const nodeIds = occupied ? extras : [ownerId, ...extras];
   if (nodeIds.length < NODE_FLOW_STACK_MIN_MEMBERS) return document;
   const stacks = document.stacks ?? [];
   if (stacks.length >= MAX_NODE_FLOW_STACKS) return document;
@@ -617,6 +596,8 @@ export function applyNodeFlowTask(
   const owner = next.nodes.find((node) => node.id === run.nodeId);
   if (!owner || nextRun.status !== "succeeded" || getNodeFlowRun(next, owner.id)?.id !== runId)
     return next;
+  const videoDuration =
+    run.request.kind === "video" ? { duration: run.request.input.duration } : {};
   const results = nextRun.results.filter((result) => result.mediaType === owner.type);
   const { resultPreview: _preview, userResized: _userResized, ...committedOwner } = owner;
   if (owner.resultHistory !== undefined) {
@@ -637,6 +618,7 @@ export function applyNodeFlowTask(
               media: {
                 id: first.mediaId,
                 url: first.url,
+                ...videoDuration,
                 ...(first.width !== undefined && { width: first.width }),
                 ...(first.height !== undefined && { height: first.height }),
               },
@@ -666,7 +648,7 @@ export function applyNodeFlowTask(
         next = added.document;
         if (added.nodeId) batchNodeIds.push(added.nodeId);
       }
-      next = stackNodeFlowBatchResultNodes(next, batchNodeIds);
+      next = stackNodeFlowBatchResultNodes(next, owner.id, batchNodeIds);
     }
     return next;
   }
@@ -675,6 +657,7 @@ export function applyNodeFlowTask(
     const media: NodeFlowMedia = {
       id: result.mediaId,
       url: result.url,
+      ...videoDuration,
       ...(result.width !== undefined && { width: result.width }),
       ...(result.height !== undefined && { height: result.height }),
     };
@@ -692,7 +675,8 @@ export function applyNodeFlowTask(
       if (added.nodeId) batchNodeIds.push(added.nodeId);
     }
   }
-  if (options.batchResultMode === "stack") next = stackNodeFlowBatchResultNodes(next, batchNodeIds);
+  if (options.batchResultMode === "stack")
+    next = stackNodeFlowBatchResultNodes(next, owner.id, batchNodeIds);
   return next;
 }
 

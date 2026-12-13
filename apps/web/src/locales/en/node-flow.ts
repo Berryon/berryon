@@ -44,6 +44,8 @@ export const nodeFlow = {
   },
   promptTooLong: "The prompt exceeds the length limit.",
   unsupportedConnection: "These node types cannot be connected.",
+  videoInvalidClipDuration:
+    "Check clip durations. Each clip must be at least 2s. Video and audio each allow 30s total on MAGI-2 and 45s on HappyWan.",
   videoUnsupportedMediaRef: "This video model does not support video or audio reference inputs.",
   cancel: "Cancel",
   clipboardMissingReferences:

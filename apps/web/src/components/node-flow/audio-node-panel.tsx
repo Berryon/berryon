@@ -23,6 +23,7 @@ export interface NodeFlowAudioGenerationInput {
 
 export interface NodeFlowAudioNodePanelProps {
   node: NodeFlowNode;
+  upstreamText?: string;
   locked?: boolean;
   generating?: boolean;
   error?: string;
@@ -237,6 +238,7 @@ function useAudioPanelViewportClamp(panelRef: React.RefObject<HTMLDivElement | n
  */
 export function NodeFlowAudioNodePanel({
   node,
+  upstreamText = "",
   locked = false,
   generating = false,
   error,
@@ -266,7 +268,7 @@ export function NodeFlowAudioNodePanel({
   );
   const [speed, setSpeed] = useState(1);
   const [withSubtitles, setWithSubtitles] = useState(false);
-  const trimmed = text.trim();
+  const trimmed = text.trim() || upstreamText.trim();
   const charCount = trimmed.length;
   const tooLong = charCount > textLimit;
   const canGenerate = !locked && !generating && trimmed.length > 0 && !tooLong;
@@ -324,6 +326,7 @@ export function NodeFlowAudioNodePanel({
           aria-label={t("audioNode.text")}
           maxLength={textLimit}
           value={text}
+          placeholder={upstreamText}
           disabled={locked || generating}
           onChange={(event) => setText(event.target.value)}
         />

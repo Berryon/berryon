@@ -24,7 +24,7 @@ import {
 import { resolveNodeFlowBranchSourceIds } from "@/lib/node-flow-branch";
 import type { NodeFlowImageEditSource } from "@/lib/node-flow-image-edit-types";
 import { getNodeFlowPin } from "@/lib/node-flow-pins";
-import { getNodeFlowReferences } from "@/lib/node-flow-references";
+import { getNodeFlowReferences, getNodeFlowUpstreamText } from "@/lib/node-flow-references";
 import { getNodeFlowDisplayMedia } from "@/lib/node-flow-result-preview";
 import { getNodeFlowResultCount } from "@/lib/node-flow-results";
 import { getNodeFlowErrorKey, getNodeFlowRunLifecycle } from "@/lib/node-flow-run-lifecycle";
@@ -514,6 +514,7 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
         )}
         {node.type === "audio" && onlySelected && (
           <NodeFlowAudioNodePanel
+            upstreamText={getNodeFlowUpstreamText(ui.document, id)}
             node={node}
             locked={locked}
             generating={audioGenerating || active}

@@ -3,6 +3,7 @@ import type {
   NodeFlowMedia,
   NodeFlowNode,
   NodeFlowPromptPart,
+  NodeFlowRunRecord,
 } from "@repo/shared";
 
 type Edge = NodeFlowDocument["edges"][number];
@@ -46,6 +47,44 @@ export function getNodeFlowReferences(
         number,
       };
     });
+}
+
+export function getFrozenNodeFlowReferences(
+  document: NodeFlowDocument,
+  run: Pick<NodeFlowRunRecord, "inputs" | "textInputs">,
+): NodeFlowReference[] {
+  const titles = new Map(document.nodes.map((node) => [node.id, node.title]));
+  const counts = new Map<NodeFlowReference["type"], number>();
+  return [
+    ...run.inputs.map(({ nodeId, mediaType, media }) => ({
+      nodeId,
+      type: mediaType ?? "image",
+      media,
+    })),
+    ...(run.textInputs ?? []).map(({ nodeId, text }) => ({
+      nodeId,
+      type: "text" as const,
+      text,
+      media: null,
+    })),
+  ].map((input) => {
+    const number = (counts.get(input.type) ?? 0) + 1;
+    counts.set(input.type, number);
+    return {
+      ...input,
+      title: titles.get(input.nodeId) ?? "",
+      edgeId: `frozen-${input.nodeId}`,
+      number,
+    };
+  });
+}
+
+export function getNodeFlowUpstreamText(document: NodeFlowDocument, nodeId: string) {
+  return getNodeFlowReferences(document, nodeId)
+    .filter((ref) => ref.type === "text")
+    .map((ref) => ref.text?.trim())
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 export interface NodeFlowAssetReference {
@@ -145,6 +184,22 @@ export function projectNodeFlowPrompt(
       : combinedPrefix || localPrompt;
   if ((options.checkLength ?? true) && prompt.length > 12_000) throw new Error("promptTooLong");
   return { prompt, referenceImages, textInputs };
+}
+
+/** Invalid drafts should display a validation hint rather than throw during render. */
+export function previewNodeFlowPrompt(
+  draft: Pick<NodeFlowNode["draft"], "prompt" | "promptParts">,
+  references: readonly NodeFlowReference[],
+) {
+  try {
+    return { ...projectNodeFlowPrompt(draft, references), error: null };
+  } catch (error) {
+    return {
+      prompt: "",
+      referenceImages: [],
+      error: error instanceof Error ? error.message : "missingReference",
+    };
+  }
 }
 
 export function projectNodeFlowImagePrompt(

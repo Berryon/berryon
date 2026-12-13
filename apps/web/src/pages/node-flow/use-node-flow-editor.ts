@@ -54,6 +54,7 @@ import {
   isNodeFlowImageGenerationValid,
 } from "@/lib/node-flow-image-settings";
 import type { NodeFlowAutoLayoutMode } from "@/lib/node-flow-layout-types";
+import { syncNodeFlowVideoEdges } from "@/lib/node-flow-video-settings";
 import {
   createNodeFlowPasteSequence,
   getNodeFlowDuplicatePosition,
@@ -251,7 +252,9 @@ export function useNodeFlowEditor(flow: FlowController) {
       try {
         if (flow.conflict) return false;
         flow.edit((document) => {
-          const next = editIdleNodeFlow(document, update);
+          const next = editIdleNodeFlow(document, (current) =>
+            syncNodeFlowVideoEdges(current, update(current)),
+          );
           if (next === document) return document;
           history.record(document, next, group);
           accepted = true;

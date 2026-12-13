@@ -45,8 +45,8 @@ import { addNodeFlowPlaylistClips } from "@/lib/node-flow-playlist";
 import { reorderNodeFlowReferences } from "@/lib/node-flow-references";
 import { getNodeFlowSaveTargets } from "@/lib/node-flow-save-targets";
 import { requestNodeFlowSubjectCreate } from "@/lib/node-flow-subject-create-intent";
-import { syncNodeFlowVideoDraftForImages } from "@/lib/node-flow-video-settings";
 import { getCanvasRoute, getNodeFlowRoute, ROUTES } from "@/lib/routes";
+import { NodeFlowClipMetadata } from "./node-flow-clip-metadata";
 import {
   createNodeFlowMenuNode,
   createNodeFlowStarterNode,
@@ -267,7 +267,7 @@ function NodeFlowEditor({
     openFilePicker,
     isUploading,
   } = useAssetUpload({
-    accept: "image/*,video/*",
+    accept: "image/*,video/*,audio/*",
     scopeKey: ownerId && !locked ? `${ownerId}:${projectId}` : null,
     onUploaded: (asset) => {
       const live = uploadLive.current;
@@ -282,12 +282,13 @@ function NodeFlowEditor({
         )
       )
         throw new Error(t("assets.uploadNotApplied"));
-      const type = asset.type === "video" ? "video" : "image";
+      const type = asset.type === "video" || asset.type === "audio" ? asset.type : "image";
       const media = {
         id: asset.id,
         url: asset.r2Url,
         width: asset.width ?? undefined,
         height: asset.height ?? undefined,
+        ...(asset.duration && asset.duration > 0 && { duration: asset.duration }),
       };
       if (existing && existing.type !== type) {
         throw new Error(t("canvas:errors.uploadUnsupportedType"));
@@ -335,7 +336,7 @@ function NodeFlowEditor({
     if (locked || isUploading || uploadBatch.current()) return;
     const target = flow.document.nodes.find((node) => node.id === nodeId);
     if (inputRef.current) {
-      inputRef.current.accept = target ? `${target.type}/*` : "image/*,video/*";
+      inputRef.current.accept = target ? `${target.type}/*` : "image/*,video/*,audio/*";
       inputRef.current.multiple = !target;
     }
     uploadIntent.current = {
@@ -374,22 +375,7 @@ function NodeFlowEditor({
       let nextDocument: NodeFlowDocument = { ...document, edges };
       const targetNode = nextDocument.nodes.find((node) => node.id === connection.target);
       const sourceNode = nextDocument.nodes.find((node) => node.id === connection.source);
-      if (targetNode?.type === "video") {
-        const incomingImageIds = new Set(
-          edges
-            .filter((edge) => edge.target === targetNode.id)
-            .map((edge) => nextDocument.nodes.find((node) => node.id === edge.source))
-            .filter((node) => node?.type === "image")
-            .map((node) => node!.id),
-        );
-        const synced = syncNodeFlowVideoDraftForImages(targetNode, incomingImageIds.size);
-        if (synced !== targetNode) {
-          nextDocument = {
-            ...nextDocument,
-            nodes: nextDocument.nodes.map((node) => (node.id === synced.id ? synced : node)),
-          };
-        }
-      } else if (targetNode?.type === "playlist" && sourceNode?.type === "video") {
+      if (targetNode?.type === "playlist" && sourceNode?.type === "video") {
         nextDocument = addNodeFlowPlaylistClips(nextDocument, targetNode.id, [sourceNode.id]);
       }
       return nextDocument;
@@ -485,6 +471,7 @@ function NodeFlowEditor({
       }}
     >
       <div className="node-flow-canvas" data-reference-picking={picking || undefined}>
+        <NodeFlowClipMetadata document={flow.document} edit={flow.edit} />
         <ReactFlow
           {...drop.dropZoneProps}
           onClick={() => setOpenResultsNodeId(null)}
@@ -675,15 +662,7 @@ function NodeFlowEditor({
             if (!locked && editor.menu?.variant !== "rail")
               editor.setMenu({ point, sourceIds: [], kind: "add", variant: "rail" });
           }}
-          onToggleAdd={(point) => {
-            railHover.invalidate();
-            if (locked) return;
-            if (editor.menu?.variant === "rail") {
-              editor.setMenu(null);
-            } else {
-              editor.setMenu({ point, sourceIds: [], kind: "add", variant: "rail" });
-            }
-          }}
+          onToggleAdd={railHover.toggle}
           onAddNode={(type) => createNodeFlowStarterNode(editor, type)}
           onAddMenuMouseLeave={railHover.leave}
           onUpload={upload}

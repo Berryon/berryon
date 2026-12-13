@@ -8,7 +8,7 @@ import {
   getAudioNodeGenerationOutcome,
   shouldCreateNodeFlowAudioSubtitle,
 } from "@/lib/node-flow-audio-node";
-import { getNodeFlowReferences } from "@/lib/node-flow-references";
+import { getNodeFlowUpstreamText } from "@/lib/node-flow-references";
 import {
   generateNodeFlowVoiceover,
   type NodeFlowTtsAttempt,
@@ -48,11 +48,7 @@ export function useNodeFlowAudioNode(
         attempts.current.delete(nodeId);
         return;
       }
-      const upstreamText = getNodeFlowReferences(document, nodeId)
-        .filter((ref) => ref.type === "text" && ref.text?.trim())
-        .map((ref) => ref.text!.trim())
-        .join("\n\n");
-      const text = input.text.trim() || upstreamText;
+      const text = input.text.trim() || getNodeFlowUpstreamText(document, nodeId);
       if (!text || inFlight.current.has(nodeId)) return;
       inFlight.current.add(nodeId);
       const toastId = toast.loading(t("audioNode.generating"));

@@ -44,6 +44,8 @@ export const nodeFlow = {
   },
   promptTooLong: "提示词超出长度限制。",
   unsupportedConnection: "这两个节点类型不支持直接连线。",
+  videoInvalidClipDuration:
+    "请检查参考素材时长。每段至少 2 秒，视频和音频分别累计，MAGI-2 上限为 30 秒，HappyWan 上限为 45 秒。",
   videoUnsupportedMediaRef: "当前视频模型不支持视频或音频参考输入。",
   cancel: "取消",
   clipboardMissingReferences: "当前画布中缺少此节点引用的来源，请先复制来源节点。",

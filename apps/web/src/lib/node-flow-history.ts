@@ -40,7 +40,7 @@ export function createNodeFlowHistory() {
     ...(groups !== undefined ? { groups } : {}),
     ...(stacks !== undefined ? { stacks } : {}),
     ...(timeline !== undefined ? { timeline } : {}),
-    runIds: new Set(runs.map((run) => run.id)),
+    runIds: new Set(runs.filter((run) => run.status === "succeeded").map((run) => run.id)),
   });
 
   const restore = (document: NodeFlowDocument, target: GraphSnapshot): NodeFlowDocument | null => {
@@ -67,16 +67,47 @@ export function createNodeFlowHistory() {
         ...(live.resultPreview !== undefined ? { resultPreview: live.resultPreview } : {}),
       };
     });
+    // Keep cards materialized by a task that finished after this snapshot, including
+    // tasks already in flight at snapshot time. Do not resurrect user-created copies.
+    const owners = new Map(document.runs.map((run) => [run.id, run.nodeId]));
+    const extras = document.nodes.filter((node) => {
+      if (targetNodeIds.has(node.id) || !node.origin || target.runIds.has(node.origin.runId))
+        return false;
+      const owner = owners.get(node.origin.runId);
+      return (
+        owner &&
+        targetNodeIds.has(owner) &&
+        owner !== node.id &&
+        (node.id === `result-${node.origin.mediaId}` ||
+          node.id.startsWith(`history-${node.origin.mediaId}`))
+      );
+    });
+    const extraIds = new Set(extras.map((node) => node.id));
+    const extraEdges = document.edges.filter(
+      (edge) => extraIds.has(edge.target) && targetNodeIds.has(edge.source),
+    );
+    const occupied = new Set(
+      [...(target.groups ?? []), ...(target.stacks ?? [])].flatMap((item) => item.nodeIds),
+    );
+    const extraStacks =
+      document.stacks?.filter(
+        (stack) =>
+          stack.nodeIds.some((id) => extraIds.has(id)) &&
+          stack.nodeIds.every(
+            (id) => extraIds.has(id) || (targetNodeIds.has(id) && !occupied.has(id)),
+          ),
+      ) ?? [];
     const next: NodeFlowDocument = {
       ...document,
-      nodes: mergedNodes,
-      edges: target.edges,
+      nodes: mergedNodes.concat(extras),
+      edges: extraEdges.length ? target.edges.concat(extraEdges) : target.edges,
       ...(target.groups !== undefined ? { groups: target.groups } : {}),
       ...(target.stacks !== undefined ? { stacks: target.stacks } : {}),
       ...(target.timeline !== undefined ? { timeline: target.timeline } : {}),
     };
     if (!("groups" in target)) delete next.groups;
     if (!("stacks" in target)) delete next.stacks;
+    if (extraStacks.length) next.stacks = [...(target.stacks ?? []), ...extraStacks];
     if (!("timeline" in target)) delete next.timeline;
     const idleValidated = editIdleNodeFlow(document, () => next);
     if (idleValidated === document && JSON.stringify(next) !== JSON.stringify(document)) {

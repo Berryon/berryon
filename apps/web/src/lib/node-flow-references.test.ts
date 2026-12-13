@@ -10,9 +10,12 @@ import {
 } from "@repo/shared";
 import {
   appendNodeFlowReferenceEdge,
+  getFrozenNodeFlowReferences,
   getNodeFlowAssetReferences,
   getNodeFlowPromptParts,
   getNodeFlowReferences,
+  getNodeFlowUpstreamText,
+  previewNodeFlowPrompt,
   projectNodeFlowImagePrompt,
   removeMissingNodeFlowMentions,
   reorderNodeFlowReferences,
@@ -601,4 +604,43 @@ test("appended references normalize deletion gaps before appending", () => {
   assert.equal(orders.get("ec"), 2);
   assert.equal(orders.get("new-edge"), 3);
   assert.equal(nodeFlowDocumentSchema.safeParse(appended).success, true);
+});
+
+test("invalid composer projections return hints, including excessive upstream text", () => {
+  const document = graph();
+  document.nodes[0] = { ...node("a", "text"), text: "x".repeat(12000) };
+  const refs = getNodeFlowReferences(document, "target");
+  assert.equal(previewNodeFlowPrompt({ prompt: "x" }, refs).error, "promptTooLong");
+  assert.equal(
+    previewNodeFlowPrompt({ prompt: "", promptParts: [mention("gone")] }, refs).error,
+    "missingReference",
+  );
+});
+
+test("frozen text mentions and media numbers come from the run snapshot", () => {
+  const document = graph();
+  const refs = getFrozenNodeFlowReferences(document, {
+    inputs: [
+      { nodeId: "a", mediaType: "video", media: document.nodes[0].media! },
+      { nodeId: "b", mediaType: "image", media: document.nodes[1].media! },
+      { nodeId: "c", mediaType: "image", media: document.nodes[2].media! },
+    ],
+    textInputs: [{ nodeId: "gone", text: "saved script" }],
+  });
+  assert.deepEqual(
+    refs.map((ref) => ref.number),
+    [1, 1, 2, 1],
+  );
+  assert.equal(
+    previewNodeFlowPrompt({ prompt: "", promptParts: [mention("gone")] }, refs).prompt,
+    "saved script",
+  );
+});
+
+test("TTS uses trimmed upstream scripts in edge order, ignoring blank scripts", () => {
+  const document = graph();
+  document.nodes[0] = { ...node("a", "text"), text: " last " };
+  document.nodes[1] = { ...node("b", "text"), text: " " };
+  document.nodes[2] = { ...node("c", "text"), text: " first " };
+  assert.equal(getNodeFlowUpstreamText(document, "target"), "first\n\nlast");
 });

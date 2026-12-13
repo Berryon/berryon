@@ -577,3 +577,46 @@ test("timeline undo/redo restores shots and preserves newer generated media acro
   const redone = history.redo(undone);
   assert.deepEqual(redone.timeline, updatedTimeline.timeline);
 });
+
+test("undoing a move during a two-image run retains both cards, connections and stack", () => {
+  const doc = graph();
+  doc.nodes[1].draft.count = 2;
+  const script = createNodeFlowNode("text", { x: 0, y: 500 }, { id: "script" });
+  script.text = "Soft light";
+  doc.nodes.push(script);
+  doc.edges.push({ id: "caption", source: "script", target: "output" });
+  const run = createNodeFlowRun(doc, "output", "00000000-0000-4000-8000-000000000001");
+  const started = beginNodeFlowRun(doc, run);
+  const moved = structuredClone(started);
+  moved.nodes[0].position.x += 42;
+  const history = createNodeFlowHistory();
+  history.record(started, moved);
+  const completed = applyNodeFlowTask(
+    moved,
+    run.id,
+    {
+      id: crypto.randomUUID(),
+      projectId: run.request.input.projectId,
+      status: "succeeded",
+      errorMessage: null,
+      results: [1, 2].map((i) => ({
+        mediaId: crypto.randomUUID(),
+        mediaType: "image" as const,
+        url: `https://img.berryon.ai/result-${i}.png`,
+      })),
+    },
+    { batchResultMode: "stack" },
+  );
+  assert.equal(completed.stacks?.[0].nodeIds.length, 2);
+  const undone = history.undo(completed);
+  assert.equal(undone.nodes[0].position.x, 0);
+  assert.equal(undone.nodes.length, 4);
+  assert.equal(
+    createNodeFlowRun(undone, undone.nodes[3].id, run.request.input.projectId).request.input.prompt,
+    run.request.input.prompt,
+  );
+  assert.deepEqual(undone.edges, completed.edges);
+  assert.deepEqual(undone.stacks, completed.stacks);
+  assert.equal(undone.nodes[1].media?.id, completed.nodes[1].media?.id);
+  assert.deepEqual(history.redo(undone).nodes, completed.nodes);
+});

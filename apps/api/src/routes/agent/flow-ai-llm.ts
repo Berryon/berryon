@@ -389,6 +389,7 @@ function buildTextSystemPrompt(mode: FlowTextGenerateRequest["mode"], shotCount?
     "You are Berryon's Flow Text Assistant inside a visual node-based AI canvas.",
     languageRule,
     modeGuidance[mode],
+    "Media descriptions contain metadata or prompts only. Do not claim to have seen or heard media.",
     "Always invoke the emit_flow_text tool with structured output.",
   ].join("\n");
 }
@@ -401,7 +402,7 @@ function buildFlowPlanSystemPrompt(): string {
     "- Use `add_node` with clean short `refId` values (e.g. `brief`, `shot1_img`, `shot1_vid`, `voiceover`), logical `column` (0 = script/brief, 1 = keyframe images, 2 = video shots, 3 = audio/voiceover) and `row` (0, 1, 2...) indices.",
     "- Every `image` and `video` node MUST include a vivid, concrete, self-contained `prompt` synthesized directly onto that node so it can generate immediately without reading text nodes.",
     "- Every `text` node MUST include usable `text` content for scripts, notes, or creative briefs.",
-    "- ONLY create `connect` edges between visual reference nodes (`image -> image` or `image -> video`). NEVER create `text -> image` or `text -> video` edges (the runtime only accepts image references on media nodes).",
+    "- Connect text to image, video or audio for prompt input, image to image or video for visual references, and video or audio to video for models supporting those references. Text nodes accept upstream text and media descriptions. Avoid duplicating upstream text in local prompts.",
     "- Never connect a node to itself or create cycles.",
     "- When the user selects existing nodes and asks to iterate or extend them, reference those existing `nodeId` values directly in `connect`, `update_text`, or `update_prompt`.",
     "- Keep workflows focused (typically 2 to 8 nodes per request) so every node adds clear visual value.",

@@ -74,7 +74,10 @@ export interface NodeFlowImageParametersProps {
   disabled: boolean;
   onChange: (
     patch: Partial<
-      Pick<NodeFlowImageDraft, "aspectRatio" | "imageSize" | "quality" | "width" | "height">
+      Pick<
+        NodeFlowImageDraft,
+        "aspectRatio" | "imageSize" | "quality" | "width" | "height" | "midjourneyOptions"
+      >
     >,
   ) => void;
 }
@@ -175,7 +178,7 @@ function ImageParametersPanel({
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const sizeIndex = Math.max(0, sizeOptions.indexOf(settings.imageSize));
-  const qualityIndex = settings.quality ? Math.max(0, qualityOptions.indexOf(settings.quality)) : 0;
+  const qualityIndex = settings.quality ? qualityOptions.indexOf(settings.quality) : -1;
   const hasSquare = supportedRatios.includes("1:1");
   const gridRatios = hasSquare
     ? supportedRatios.filter((ratio) => ratio !== "1:1")
@@ -241,7 +244,19 @@ function ImageParametersPanel({
                 key={size}
                 disabled={disabled}
                 aria-pressed={settings.imageSize === size}
-                onClick={() => onChange({ imageSize: size })}
+                onClick={() =>
+                  onChange({
+                    imageSize: size,
+                    ...(getImageModelConfig(settings.model).supportsHd && {
+                      midjourneyOptions: {
+                        raw: false,
+                        referenceStrength: 1,
+                        ...settings.midjourneyOptions,
+                        hd: size === "2K",
+                      },
+                    }),
+                  })
+                }
                 className="nf-image-quality-option"
               >
                 {size}
@@ -264,7 +279,10 @@ function ImageParametersPanel({
                 left: mounted
                   ? `calc(2px + ((100% - 4px) / ${qualityOptions.length}) * ${qualityIndex})`
                   : 0,
-                width: mounted ? `calc((100% - 4px) / ${qualityOptions.length})` : 0,
+                width:
+                  mounted && qualityIndex >= 0
+                    ? `calc((100% - 4px) / ${qualityOptions.length})`
+                    : 0,
               }}
             />
             {qualityOptions.map((tier) => (

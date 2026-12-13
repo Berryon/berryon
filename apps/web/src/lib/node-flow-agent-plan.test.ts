@@ -313,3 +313,17 @@ test("serializeFlowAgentGraph and collectUpstreamNodeTexts traverse graphs witho
   const upstream = collectUpstreamNodeTexts(doc, "n3");
   assert.deepEqual(upstream, ["Keyframe: Wide shot neon", "Story: Rainy neon alley"]);
 });
+
+test("upstream uploads provide metadata without exposing signed URLs", () => {
+  const doc = createNodeFlowDocument();
+  const image = makeTestNode("photo", "image", 0, 0, { title: "Portrait", prompt: "" });
+  image.media = {
+    id: "uploaded",
+    url: "https://img.berryon.ai/image.png?private=1",
+    width: 600,
+    height: 900,
+  };
+  doc.nodes.push(image, makeTestNode("caption", "text", 300, 0, { text: "" }));
+  doc.edges.push({ id: "e", source: "photo", target: "caption" });
+  assert.deepEqual(collectUpstreamNodeTexts(doc, "caption"), ["Portrait: image, 600x900"]);
+});

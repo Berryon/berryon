@@ -410,10 +410,20 @@ export function collectUpstreamNodeTexts(
 
       const sourceNode = nodesById.get(edge.source);
       if (!sourceNode) continue;
+      const media = sourceNode.media;
       const body =
         sourceNode.type === "text"
           ? (sourceNode.text ?? "").trim()
-          : sourceNode.draft.prompt.trim();
+          : sourceNode.draft.prompt.trim() ||
+            (media
+              ? [
+                  sourceNode.type,
+                  media.width && media.height && `${media.width}x${media.height}`,
+                  media.duration && `${media.duration}s`,
+                ]
+                  .filter(Boolean)
+                  .join(", ")
+              : "");
       if (!body) continue;
       const title = sourceNode.title.trim();
       const entry = (title ? `${title}: ${body}` : body).slice(0, MAX_NODE_FLOW_PROMPT_LENGTH);

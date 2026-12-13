@@ -1,7 +1,6 @@
 /**
- * OR12 batch result organization preference: "tile" keeps the legacy behaviour where every extra
- * result of a multi-result run becomes its own node; "stack" groups those extra result nodes into a
- * collapsed stack. The preference only affects future result application, never existing nodes.
+ * Stack mode groups generated cards with the owner when it is available.
+ * Changing the preference only affects future runs.
  */
 export type NodeFlowBatchResultMode = "tile" | "stack";
 
