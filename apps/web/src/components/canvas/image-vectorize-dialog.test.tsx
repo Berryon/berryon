@@ -107,9 +107,11 @@ function setup({
   return { ui, editor, id, requests, closed: () => closed, disposed: () => disposed };
 }
 
-test("dialog controls retrace, preview options stay local and placement creates a native SVG", async () => {
+test("dialog controls retrace, show dynamic preset hints, avoid close autofocus, and place native SVG", async () => {
   const { ui, editor, id, requests, closed, disposed } = setup();
   await ui.findByText(/1 path ·/);
+  assert.notEqual(document.activeElement, ui.getByRole("button", { name: en.vectorizeClose }));
+  assert.ok(ui.getByText(en.vectorizePresetHint_color));
   const button = (name: string) => ui.getByRole("button", { name });
   for (const label of [
     en.vectorize_color,
@@ -131,9 +133,14 @@ test("dialog controls retrace, preview options stay local and placement creates 
   assert.equal(ui.getByAltText(en.vectorize_vector).parentElement?.style.transform, "scale(4)");
   assert.equal(requests.length, 1);
   fireEvent.click(button(en.vectorize_detail));
+  assert.ok(ui.getByText(en.vectorizePresetHint_detail));
+  fireEvent.click(button(en.vectorize_monochrome));
+  assert.ok(ui.getByText(en.vectorizePresetHint_monochrome));
+  fireEvent.click(button(en.vectorize_compact));
+  assert.ok(ui.getByText(en.vectorizePresetHint_compact));
+  fireEvent.click(button(en.vectorize_detail));
   fireEvent.click(ui.getByRole("switch"));
-  await waitFor(() => assert.equal(requests.length, 3));
-  assert.equal(requests.at(-1)?.transparentBackground, true);
+  await waitFor(() => assert.equal(requests.at(-1)?.transparentBackground, true));
   assert.equal(requests.at(-1)?.preset, "detail");
   fireEvent.click(button(en.vectorizePlace));
   assert.equal(closed(), 1);
@@ -293,4 +300,65 @@ test("preset switch keeps previous vector preview visible while disabling place 
   await act(async () => resolveSecond({ ...output, pathCount: 12 }));
   await ui.findByText(/12 paths/);
   assert.ok(!ui.getByText(en.vectorizePlace).hasAttribute("disabled"));
+});
+
+test("failed retrace disables download and place instead of exporting the stale SVG", async () => {
+  let calls = 0;
+  const { ui } = setup({
+    trace: () => {
+      calls++;
+      if (calls === 1) return Promise.resolve(output);
+      return Promise.reject(new Error("trace failed"));
+    },
+  });
+  await ui.findByText(/1 path ·/);
+  fireEvent.click(ui.getByRole("button", { name: en.vectorize_detail }));
+  await ui.findByText(en.vectorizeFailed);
+  assert.ok(ui.getByText(en.vectorizePlace).hasAttribute("disabled"));
+  assert.ok(ui.getByText(en.vectorizeDownload).hasAttribute("disabled"));
+});
+
+test("APNG with large metadata chunk past 64 KiB is blocked before tracing", async (t) => {
+  const chunk = (type: string, data: Uint8Array) => {
+    const buf = new Uint8Array(12 + data.length);
+    new DataView(buf.buffer).setUint32(0, data.length, false);
+    buf.set(Buffer.from(type), 4);
+    buf.set(data, 8);
+    return buf;
+  };
+  const actl = new Uint8Array(8);
+  new DataView(actl.buffer).setUint32(0, 2, false);
+  const payload = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", new Uint8Array(13)),
+    chunk("zTXt", new Uint8Array(70_000)),
+    chunk("acTL", actl),
+    chunk("IDAT", new Uint8Array(4)),
+  ]);
+  const originalFetch = globalThis.fetch;
+  t.mock.method(globalThis, "fetch", async (url: RequestInfo | URL, options?: RequestInit) => {
+    if (!String(url).startsWith("data:image/")) return originalFetch(url, options);
+    return new Response(payload, { headers: { "Content-Type": "image/png" } });
+  });
+  const { ui, requests } = setup({ mimeType: "image/png" });
+  await ui.findByText(en.vectorizeAnimated);
+  assert.equal(requests.length, 0);
+});
+
+test("closing the vectorize dialog restores keyboard focus to the toolbar trigger instead of body", async () => {
+  const trigger = document.createElement("button");
+  trigger.setAttribute("data-canvas-toolbar-more", "");
+  document.body.appendChild(trigger);
+  const { ui, editor, id } = setup();
+  editor.select(id);
+  await ui.findByText(/1 path ·/);
+  ui.unmount();
+  await waitFor(() => assert.ok(document.activeElement === trigger));
+
+  cleanup();
+  trigger.remove();
+  const second = setup();
+  await second.ui.findByText(/1 path ·/);
+  second.ui.unmount();
+  await waitFor(() => assert.ok(document.activeElement === second.editor.getContainer()));
 });

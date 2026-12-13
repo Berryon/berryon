@@ -5,6 +5,7 @@ import {
   enforceMonochromeSvg,
   INKVEC_ASSETS,
   INKVEC_VENDOR_BASE_URL,
+  isAnimatedImageBlob,
   isAnimatedImageBytes,
 } from "./inkvec-options";
 
@@ -123,4 +124,30 @@ test("isAnimatedImageBytes detects GIF, APNG, and animated WebP containers", () 
   assert.equal(isAnimatedImageBytes(animWebp), true);
   assert.equal(isAnimatedImageBytes(staticPng), false);
   assert.equal(isAnimatedImageBytes(staticWebp), false);
+});
+
+test("isAnimatedImageBlob walks PNG chunks past 64 KiB using Blob slices", async () => {
+  const chunk = (type: string, data: Uint8Array) => {
+    const buf = new Uint8Array(12 + data.length);
+    new DataView(buf.buffer).setUint32(0, data.length, false);
+    buf.set(Buffer.from(type), 4);
+    buf.set(data, 8);
+    return buf;
+  };
+  const ihdr = chunk("IHDR", new Uint8Array(13));
+  const bigMeta = chunk("zTXt", new Uint8Array(70_000));
+  const actlData = new Uint8Array(8);
+  new DataView(actlData.buffer).setUint32(0, 3, false);
+  const actl = chunk("acTL", actlData);
+  const idat = chunk("IDAT", new Uint8Array(4));
+  const sig = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+  const apngBlob = new Blob([sig, ihdr, bigMeta, actl, idat], { type: "image/png" });
+  const staticBlob = new Blob([sig, ihdr, bigMeta, idat], { type: "image/png" });
+  assert.equal(
+    isAnimatedImageBytes(new Uint8Array(await apngBlob.slice(0, 65_536).arrayBuffer())),
+    false,
+  );
+  assert.equal(await isAnimatedImageBlob(apngBlob), true);
+  assert.equal(await isAnimatedImageBlob(staticBlob), false);
 });

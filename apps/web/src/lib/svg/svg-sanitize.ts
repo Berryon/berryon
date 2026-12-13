@@ -168,7 +168,7 @@ function isSafeAttributeValue(tagLower: string, attrLower: string, value: string
       attrLower === "clip-path" ||
       attrLower === "mask") &&
     /url\s*\(/i.test(trimmed) &&
-    !/^url\(\s*#[A-Za-z_][\w:.-]*\s*\)$/.test(trimmed)
+    !/^url\(\s*(['"]?)#[A-Za-z_][\w:.-]*\1\s*\)$/.test(trimmed)
   ) {
     return false;
   }

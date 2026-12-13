@@ -4,6 +4,16 @@ import type { Editor, TLShapeId } from "tldraw";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 
 const dom = installDomTestGlobals();
+const {
+  AssetRecordType,
+  createShapeId: makeShapeId,
+  createTLStore,
+  defaultBindingUtils,
+  defaultShapeUtils,
+  defaultTools,
+  Editor: TldrawEditor,
+} = await import("tldraw");
+const { SvgShapeUtil } = await import("@/lib/shapes/svg/svg-shape-util");
 after(() => dom.restore());
 const { inspectVectorizedSvg, placeVectorizedSvgOnCanvas } = await import("./inkvec-presets");
 
@@ -16,6 +26,7 @@ test("counts only geometry tags and measures UTF-8 bytes", () => {
 
 test("places a sanitized native SVG beside the original and saves the selection", () => {
   const events: string[] = [];
+  const order: string[] = [];
   let created: {
     id: string;
     type: string;
@@ -38,9 +49,13 @@ test("places a sanitized native SVG beside the original and saves the selection"
     getViewportPageBounds: () => ({ x: 0, y: 0, w: 1200, h: 800 }),
     getCurrentPageShapes: () => [],
     createShape: (shape: typeof created) => {
+      order.push("create");
       createCalls++;
       created = shape;
       createdShape = shouldCreate ? shape : undefined;
+    },
+    markHistoryStoppingPoint: (name?: string) => {
+      order.push(`mark:${name ?? ""}`);
     },
     select: (id: string) => events.push(id),
   } as unknown as Editor;
@@ -52,6 +67,7 @@ test("places a sanitized native SVG beside the original and saves the selection"
     baseName: "tree",
   };
   const id = placeVectorizedSvgOnCanvas(params);
+  assert.deepEqual(order, ["mark:place-vectorized-svg", "create"]);
   assert.deepEqual(events, [id, "save"]);
   assert.equal(created!.id, id);
   assert.equal(created!.type, "svg");
@@ -70,4 +86,60 @@ test("places a sanitized native SVG beside the original and saves the selection"
   assert.equal(createCalls, 3);
   assert.equal(events.length, beforeEvents);
   assert.throws(() => placeVectorizedSvgOnCanvas({ ...params, svgText: "invalid" }));
+});
+
+test("undoing placed SVG keeps prior image move intact and redo restores the SVG", () => {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const shapeUtils = [...defaultShapeUtils, SvgShapeUtil];
+  const editor = new TldrawEditor({
+    store: createTLStore({ shapeUtils, bindingUtils: defaultBindingUtils }),
+    shapeUtils,
+    bindingUtils: defaultBindingUtils,
+    tools: defaultTools,
+    getContainer: () => container,
+  });
+  try {
+    const srcId = makeShapeId("src");
+    const assetId = AssetRecordType.createId("src");
+    editor.createAssets([
+      {
+        id: assetId,
+        type: "image",
+        typeName: "asset",
+        props: {
+          w: 120,
+          h: 80,
+          src: "data:image/png;base64,YQ==",
+          name: "logo.png",
+          mimeType: "image/png",
+          isAnimated: false,
+        },
+        meta: {},
+      },
+    ]);
+    editor.createShape({ id: srcId, type: "image", x: 0, y: 0, props: { assetId, w: 120, h: 80 } });
+    editor.markHistoryStoppingPoint("move");
+    editor.updateShape({ id: srcId, type: "image", x: 150, y: 0 });
+
+    const svgId = placeVectorizedSvgOnCanvas({
+      editor,
+      sourceShapeId: srcId,
+      svgText:
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M0 0h64v64H0z"/></svg>',
+      baseName: "logo",
+    });
+    assert.ok(editor.getShape(svgId));
+
+    editor.undo();
+    assert.equal(editor.getShape(svgId), undefined);
+    assert.equal(editor.getShape(srcId)?.x, 150);
+
+    editor.redo();
+    assert.ok(editor.getShape(svgId));
+    assert.equal(editor.getShape(srcId)?.x, 150);
+  } finally {
+    editor.dispose();
+    container.remove();
+  }
 });

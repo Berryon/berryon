@@ -66,3 +66,13 @@ test("Inkvec radial gradients preserve their color space, geometry and half-pixe
     assert.ok(clean.svgText.includes(attribute), attribute);
   }
 });
+
+test("sanitizeSvgDocument keeps quoted local url(#id) paint refs while stripping external ones", () => {
+  const clean = sanitizeSvgDocument(`<svg viewBox="0 0 64 64">
+    <defs><linearGradient id="g"><stop offset="0" stop-color="#111"/></linearGradient></defs>
+    <path d="M0 0h64v64H0z" fill="url('#g')" stroke="url('https://evil.example/g')"/>
+  </svg>`);
+  assert.ok(clean);
+  assert.ok(clean.svgText.includes("fill=\"url('#g')\""));
+  assert.doesNotMatch(clean.svgText, /evil\.example/);
+});

@@ -1,9 +1,8 @@
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type TLImageShape, type TLShapeId, useEditor } from "tldraw";
 import { BerryonLoader } from "@/components/common/berryon-loader";
-import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
@@ -14,10 +13,10 @@ import type { InkvecProgress } from "@/lib/svg/inkvec.worker";
 import { InkvecClient, type InkvecResult } from "@/lib/svg/inkvec-client";
 import {
   type InkvecPresetId,
-  isAnimatedImageBytes,
+  isAnimatedImageBlob,
   placeVectorizedSvgOnCanvas,
 } from "@/lib/svg/inkvec-presets";
-import { cn } from "@/lib/utils";
+import { ImageVectorizePreview, VectorizeChoices } from "./image-vectorize-preview";
 
 interface Props {
   projectId: string;
@@ -27,179 +26,14 @@ interface Props {
 }
 type Source =
   | { status: "loading" | "error" | "animated" }
-  | { status: "ready"; blob: Blob; url: string; baseName: string; mimeType: string };
-type View = "compare" | "vector" | "original";
-type Backdrop = "checkerboard" | "dark" | "light";
-
-function Choices<T extends string | number>({
-  label,
-  values,
-  selected,
-  onChange,
-  display,
-}: {
-  label: string;
-  values: readonly T[];
-  selected: T;
-  onChange: (value: T) => void;
-  display: (value: T) => string;
-}) {
-  return (
-    <fieldset className="flex min-w-0 flex-wrap gap-0.5 rounded-xl bg-muted/60 p-1">
-      <legend className="sr-only">{label}</legend>
-      {values.map((value) => (
-        <button
-          key={value}
-          type="button"
-          aria-pressed={value === selected}
-          className={cn(
-            "h-7 grow rounded-lg px-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-            value === selected
-              ? "bg-background text-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground",
-          )}
-          onClick={() => onChange(value)}
-        >
-          {display(value)}
-        </button>
-      ))}
-    </fieldset>
-  );
-}
-
-function Preview({
-  url,
-  svgText,
-  progress,
-}: {
-  url: string;
-  svgText?: string;
-  progress: InkvecProgress | null;
-}) {
-  const { t } = useTranslation("canvas");
-  const [view, setView] = useState<View>("compare");
-  const [zoom, setZoom] = useState(1);
-  const [backdrop, setBackdrop] = useState<Backdrop>("checkerboard");
-  const viewport = useRef<HTMLDivElement>(null);
-  const vectorUrl = useMemo(
-    () => (svgText ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgText)}` : null),
-    [svgText],
-  );
-  const split = view === "compare" && !!vectorUrl;
-  useLayoutEffect(() => {
-    const node = viewport.current;
-    if (node) {
-      node.scrollLeft = (node.clientWidth * (zoom - 1)) / 2;
-      node.scrollTop = (node.clientHeight * (zoom - 1)) / 2;
-    }
-  }, [zoom]);
-  const checker = "linear-gradient(45deg,#e5e7eb 25%,transparent 25%,transparent 75%,#e5e7eb 75%)";
-  return (
-    <div className="min-w-0 space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Choices<View>
-          label={t("floatingToolbar.vectorizeView")}
-          values={["compare", "vector", "original"]}
-          selected={view}
-          onChange={setView}
-          display={(id) => t(`floatingToolbar.vectorize_${id}`)}
-        />
-        <Choices<number>
-          label={t("floatingToolbar.vectorizeZoom")}
-          values={[1, 2, 4]}
-          selected={zoom}
-          onChange={setZoom}
-          display={(zoom) => t("floatingToolbar.vectorizeScale", { zoom })}
-        />
-        <Choices<Backdrop>
-          label={t("floatingToolbar.vectorizeBackdrop")}
-          values={["checkerboard", "dark", "light"]}
-          selected={backdrop}
-          onChange={setBackdrop}
-          display={(id) => t(`floatingToolbar.vectorize_${id}`)}
-        />
-      </div>
-      <div className="relative overflow-hidden rounded-xl border border-border/70">
-        <div
-          ref={viewport}
-          className="h-[clamp(190px,42dvh,420px)] overflow-auto overscroll-contain"
-          style={
-            backdrop === "checkerboard"
-              ? {
-                  backgroundColor: "#fff",
-                  backgroundImage: `${checker},${checker}`,
-                  backgroundSize: "20px 20px",
-                  backgroundPosition: "0 0, 10px 10px",
-                }
-              : { backgroundColor: backdrop === "dark" ? "#18181b" : "#fff" }
-          }
-        >
-          <div
-            className="relative size-full origin-top-left"
-            style={{ transform: `scale(${zoom})` }}
-          >
-            {(view !== "vector" || !vectorUrl) && (
-              <CdnImage
-                src={url}
-                alt={t("floatingToolbar.vectorize_original")}
-                className="absolute inset-0 size-full object-contain"
-                style={{ clipPath: split ? "inset(0 50% 0 0)" : undefined }}
-              />
-            )}
-            {view !== "original" && vectorUrl && (
-              // cdn-image-ok: local data:image/svg+xml vector preview
-              <img
-                src={vectorUrl}
-                alt={t("floatingToolbar.vectorize_vector")}
-                className="absolute inset-0 size-full object-contain"
-                style={{ clipPath: split ? "inset(0 0 0 50%)" : undefined }}
-              />
-            )}
-            {split && (
-              <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-black/40 shadow-[1px_0_white]" />
-            )}
-          </div>
-        </div>
-        {split && (
-          <div className="pointer-events-none absolute inset-x-3 top-3 flex justify-between text-xs font-medium">
-            <span className="rounded-md bg-popover/90 px-2 py-1 shadow-sm">
-              {t("floatingToolbar.vectorize_original")}
-            </span>
-            <span className="rounded-md bg-popover/90 px-2 py-1 shadow-sm">
-              {t("floatingToolbar.vectorize_vector")}
-            </span>
-          </div>
-        )}
-        {progress && (
-          <div
-            role="status"
-            className="pointer-events-none absolute inset-x-3 bottom-3 mx-auto w-fit max-w-[90%] rounded-xl bg-popover/95 px-3 py-2 text-xs shadow-md"
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <BerryonLoader size="inline" />
-              {t(`floatingToolbar.vectorize_${progress.stage}`)}
-              {"receivedBytes" in progress && (
-                <span className="tabular-nums text-muted-foreground">
-                  {t("floatingToolbar.vectorizeProgress", {
-                    received: formatCompressBytes(progress.receivedBytes),
-                    total: formatCompressBytes(progress.totalBytes),
-                  })}
-                </span>
-              )}
-            </div>
-            {"receivedBytes" in progress && (
-              <progress
-                className="mt-2 block h-1 w-full accent-primary"
-                value={progress.receivedBytes}
-                max={progress.totalBytes}
-              />
-            )}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
+  | {
+      status: "ready";
+      blob: Blob;
+      url: string;
+      baseName: string;
+      mimeType: string;
+      naturalSize?: { width: number; height: number };
+    };
 
 export function ImageVectorizeDialog({ projectId, shapeId, onClose, client: provided }: Props) {
   const editor = useEditor();
@@ -211,10 +45,48 @@ export function ImageVectorizeDialog({ projectId, shapeId, onClose, client: prov
   const [preset, setPreset] = useState<InkvecPresetId>("color");
   const [transparentBackground, setTransparent] = useState(false);
   const [progress, setProgress] = useState<InkvecProgress | null>(null);
-  const [result, setResult] = useState<InkvecResult | null>(null);
+  const [result, setResult] = useState<{ key: string; output: InkvecResult } | null>(null);
   const [failed, setFailed] = useState(false);
   const [placeError, setPlaceError] = useState(false);
   useEffect(() => () => client.dispose(), [client]);
+  const restoreCloseFocus = useCallback(() => {
+    const active = document.activeElement;
+    if (
+      active &&
+      active !== document.body &&
+      active !== document.documentElement &&
+      active.isConnected
+    ) {
+      return;
+    }
+    const selected = editor.getSelectedShapeIds?.() ?? [];
+    if (selected.length === 1 && selected[0] === shapeId) {
+      const trigger = document.querySelector<HTMLElement>("[data-canvas-toolbar-more]");
+      if (trigger?.isConnected) {
+        trigger.focus({ preventScroll: true });
+        return;
+      }
+    }
+    editor.focus?.();
+    const container = editor.getContainer?.();
+    if (container?.isConnected && document.activeElement !== container) {
+      if (container.tabIndex < 0) container.tabIndex = -1;
+      container.focus({ preventScroll: true });
+    }
+  }, [editor, shapeId]);
+
+  useEffect(
+    () => () => {
+      // Queue after Radix FocusScope's unmount timeout(0) so host unmounts restore toolbar/canvas focus cleanly.
+      setTimeout(() => {
+        if (typeof document !== "undefined") restoreCloseFocus();
+      }, 0);
+    },
+    [restoreCloseFocus],
+  );
+
+  const requestKey = `${shapeId}:${reload}:${preset}:${transparentBackground}`;
+  const activeResult = result?.key === requestKey && !failed ? result.output : null;
 
   useEffect(() => {
     void reload;
@@ -236,18 +108,24 @@ export function ImageVectorizeDialog({ projectId, shapeId, onClose, client: prov
     const meta = shape.meta as ImageMeta;
     const name = meta.originalFileName || meta.name || asset.props.name;
     const baseName = name?.replace(/\.[^./\\]+$/, "") || t("floatingToolbar.vectorize");
+    const naturalSize =
+      meta.originalWidth && meta.originalHeight
+        ? { width: meta.originalWidth, height: meta.originalHeight }
+        : asset.props.w > 0 && asset.props.h > 0
+          ? { width: asset.props.w, height: asset.props.h }
+          : undefined;
     const controller = new AbortController();
     fetchAsBlob(url, url.startsWith("data:") ? undefined : controller.signal)
       .then(async (blob) => {
         if (controller.signal.aborted) return;
         const mimeType = blob.type.startsWith("image/") ? blob.type : (asset.props.mimeType ?? "");
-        const header = new Uint8Array(await blob.slice(0, 65_536).arrayBuffer());
+        const animated = /^image\/gif\b/i.test(mimeType) || (await isAnimatedImageBlob(blob));
         if (controller.signal.aborted) return;
-        if (/^image\/gif\b/i.test(mimeType) || isAnimatedImageBytes(header)) {
+        if (animated) {
           setSource({ status: "animated" });
           return;
         }
-        setSource({ status: "ready", url, blob, baseName, mimeType });
+        setSource({ status: "ready", url, blob, baseName, mimeType, naturalSize });
       })
       .catch(() => {
         if (!controller.signal.aborted) setSource({ status: "error" });
@@ -263,12 +141,13 @@ export function ImageVectorizeDialog({ projectId, shapeId, onClose, client: prov
     let current = true;
     setProgress({ stage: "tracing" });
     const { blob } = source;
+    const traceKey = requestKey;
     client
       .trace({ blob, preset, transparentBackground }, (p) => {
         if (current) setProgress(p);
       })
       .then((output) => {
-        if (current) setResult(output);
+        if (current) setResult({ key: traceKey, output });
       })
       .catch((error) => {
         if (current && error?.name !== "AbortError") setFailed(true);
@@ -279,15 +158,15 @@ export function ImageVectorizeDialog({ projectId, shapeId, onClose, client: prov
     return () => {
       current = false;
     };
-  }, [client, source, preset, transparentBackground, retry]);
+  }, [client, source, preset, transparentBackground, retry, requestKey]);
 
   function place() {
-    if (!result || source.status !== "ready") return;
+    if (!activeResult || source.status !== "ready") return;
     try {
       placeVectorizedSvgOnCanvas({
         editor,
         sourceShapeId: shapeId,
-        svgText: result.svgText,
+        svgText: activeResult.svgText,
         baseName: source.baseName,
       });
       onClose();
@@ -304,8 +183,17 @@ export function ImageVectorizeDialog({ projectId, shapeId, onClose, client: prov
       }}
     >
       <DialogContent
+        tabIndex={-1}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).focus();
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          restoreCloseFocus();
+        }}
         style={{ zIndex: 300, maxWidth: 780 }}
-        className="max-h-[calc(100dvh-32px)] w-[min(780px,calc(100vw-24px))] gap-4 overflow-y-auto overscroll-contain p-5"
+        className="max-h-[calc(100dvh-32px)] w-[min(780px,calc(100vw-24px))] gap-4 overflow-y-auto overscroll-contain p-5 outline-hidden"
         closeLabel={t("floatingToolbar.vectorizeClose")}
         srDescription={t("floatingToolbar.vectorizeDescription")}
       >
@@ -331,7 +219,13 @@ export function ImageVectorizeDialog({ projectId, shapeId, onClose, client: prov
         )}
         {source.status === "ready" && (
           <>
-            <Preview url={source.url} svgText={result?.svgText} progress={progress} />
+            <ImageVectorizePreview
+              url={source.url}
+              svgText={failed ? undefined : result?.output.svgText}
+              naturalSize={source.naturalSize}
+              progress={progress}
+              transparentBackground={transparentBackground}
+            />
             {failed && (
               <div
                 className="flex items-center justify-between gap-2 text-sm text-destructive"
@@ -343,22 +237,27 @@ export function ImageVectorizeDialog({ projectId, shapeId, onClose, client: prov
                 </Button>
               </div>
             )}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <Choices<InkvecPresetId>
-                label={t("floatingToolbar.vectorizePreset")}
-                values={["color", "detail", "monochrome", "compact"]}
-                selected={preset}
-                onChange={setPreset}
-                display={(id) => t(`floatingToolbar.vectorize_${id}`)}
-              />
-              <label htmlFor="inkvec-transparent" className="flex items-center gap-2 text-sm">
-                {t("floatingToolbar.vectorizeTransparent")}
-                <Switch
-                  id="inkvec-transparent"
-                  checked={transparentBackground}
-                  onCheckedChange={setTransparent}
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <VectorizeChoices<InkvecPresetId>
+                  label={t("floatingToolbar.vectorizePreset")}
+                  values={["color", "detail", "monochrome", "compact"]}
+                  selected={preset}
+                  onChange={setPreset}
+                  display={(id) => t(`floatingToolbar.vectorize_${id}`)}
                 />
-              </label>
+                <label htmlFor="inkvec-transparent" className="flex items-center gap-2 text-sm">
+                  {t("floatingToolbar.vectorizeTransparent")}
+                  <Switch
+                    id="inkvec-transparent"
+                    checked={transparentBackground}
+                    onCheckedChange={setTransparent}
+                  />
+                </label>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {t(`floatingToolbar.vectorizePresetHint_${preset}`)}
+              </p>
             </div>
             {placeError && (
               <p role="alert" className="text-sm text-destructive">
@@ -370,21 +269,21 @@ export function ImageVectorizeDialog({ projectId, shapeId, onClose, client: prov
                 <span className="rounded-full bg-muted px-2 py-1 font-medium text-foreground">
                   {t("floatingToolbar.vectorizeLocal")}
                 </span>
-                {result &&
+                {activeResult &&
                   t("floatingToolbar.vectorizeMetrics", {
-                    count: result.pathCount,
-                    pathCount: result.pathCount,
-                    sizeLabel: formatCompressBytes(result.byteSize),
+                    count: activeResult.pathCount,
+                    pathCount: activeResult.pathCount,
+                    sizeLabel: formatCompressBytes(activeResult.byteSize),
                   })}
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button
                   variant="outline"
-                  disabled={!result || Boolean(progress)}
+                  disabled={!activeResult || Boolean(progress)}
                   onClick={() => {
-                    if (result)
+                    if (activeResult)
                       downloadBlob(
-                        new Blob([result.svgText], { type: "image/svg+xml" }),
+                        new Blob([activeResult.svgText], { type: "image/svg+xml" }),
                         `${source.baseName}.svg`,
                       );
                   }}
@@ -392,7 +291,7 @@ export function ImageVectorizeDialog({ projectId, shapeId, onClose, client: prov
                   <DownloadSimpleIcon />
                   {t("floatingToolbar.vectorizeDownload")}
                 </Button>
-                <Button disabled={!result || Boolean(progress)} onClick={place}>
+                <Button disabled={!activeResult || Boolean(progress)} onClick={place}>
                   {t("floatingToolbar.vectorizePlace")}
                 </Button>
               </div>

@@ -1,3 +1,4 @@
+import { applyExifOrientationToSvg, readExifOrientation } from "./inkvec-exif";
 import {
   buildInkvecOptions,
   enforceMonochromeSvg,
@@ -114,9 +115,18 @@ async function fetchWithCacheAndProgress(
   return bytes.buffer;
 }
 
-async function binarizeBlobForMonochrome(blob: Blob): Promise<Blob> {
-  if (typeof createImageBitmap !== "function" || typeof OffscreenCanvas === "undefined") {
-    return blob;
+async function prepareRasterBytes(
+  blob: Blob,
+  rawBytes: Uint8Array,
+  binarize: boolean,
+  normalizeOrientation: boolean,
+): Promise<{ bytes: Uint8Array; normalizedOrientation: boolean }> {
+  if (
+    (!binarize && !normalizeOrientation) ||
+    typeof createImageBitmap !== "function" ||
+    typeof OffscreenCanvas === "undefined"
+  ) {
+    return { bytes: rawBytes, normalizedOrientation: false };
   }
   try {
     const bitmap = await createImageBitmap(blob);
@@ -125,55 +135,58 @@ async function binarizeBlobForMonochrome(blob: Blob): Promise<Blob> {
       const h = bitmap.height;
       const canvas = new OffscreenCanvas(w, h);
       const ctx = canvas.getContext("2d");
-      if (!ctx) return blob;
+      if (!ctx) return { bytes: rawBytes, normalizedOrientation: false };
       ctx.drawImage(bitmap, 0, 0);
-      const img = ctx.getImageData(0, 0, w, h);
-      const data = img.data;
-      const hist = new Uint32Array(256);
-      const lumas = new Uint8Array(w * h);
-      let opaqueCount = 0;
-      for (let i = 0, p = 0; i < data.length; i += 4, p++) {
-        const y = Math.round(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]);
-        lumas[p] = y;
-        if (data[i + 3] >= 128) {
-          hist[y]++;
-          opaqueCount++;
-        }
-      }
-      let threshold = 128;
-      if (opaqueCount > 0) {
-        let sum = 0;
-        for (let t = 0; t < 256; t++) sum += t * hist[t];
-        let sumB = 0;
-        let wB = 0;
-        let bestVar = -1;
-        for (let t = 0; t < 256; t++) {
-          wB += hist[t];
-          if (wB === 0) continue;
-          const wF = opaqueCount - wB;
-          if (wF === 0) break;
-          sumB += t * hist[t];
-          const diff = sumB / wB - (sum - sumB) / wF;
-          const between = wB * wF * diff * diff;
-          if (between > bestVar) {
-            bestVar = between;
-            threshold = t;
+      if (binarize) {
+        const img = ctx.getImageData(0, 0, w, h);
+        const data = img.data;
+        const hist = new Uint32Array(256);
+        const lumas = new Uint8Array(w * h);
+        let opaqueCount = 0;
+        for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+          const y = Math.round(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]);
+          lumas[p] = y;
+          if (data[i + 3] >= 128) {
+            hist[y]++;
+            opaqueCount++;
           }
         }
+        let threshold = 128;
+        if (opaqueCount > 0) {
+          let sum = 0;
+          for (let t = 0; t < 256; t++) sum += t * hist[t];
+          let sumB = 0;
+          let wB = 0;
+          let bestVar = -1;
+          for (let t = 0; t < 256; t++) {
+            wB += hist[t];
+            if (wB === 0) continue;
+            const wF = opaqueCount - wB;
+            if (wF === 0) break;
+            sumB += t * hist[t];
+            const diff = sumB / wB - (sum - sumB) / wF;
+            const between = wB * wF * diff * diff;
+            if (between > bestVar) {
+              bestVar = between;
+              threshold = t;
+            }
+          }
+        }
+        for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+          const v = lumas[p] <= threshold ? 0 : 255;
+          data[i] = v;
+          data[i + 1] = v;
+          data[i + 2] = v;
+        }
+        ctx.putImageData(img, 0, 0);
       }
-      for (let i = 0, p = 0; i < data.length; i += 4, p++) {
-        const v = lumas[p] <= threshold ? 0 : 255;
-        data[i] = v;
-        data[i + 1] = v;
-        data[i + 2] = v;
-      }
-      ctx.putImageData(img, 0, 0);
-      return await canvas.convertToBlob({ type: "image/png" });
+      const pngBlob = await canvas.convertToBlob({ type: "image/png" });
+      return { bytes: new Uint8Array(await pngBlob.arrayBuffer()), normalizedOrientation: true };
     } finally {
       bitmap.close();
     }
   } catch {
-    return blob;
+    return { bytes: rawBytes, normalizedOrientation: false };
   }
 }
 
@@ -193,21 +206,26 @@ export function createInkvecWorkerRunner(deps: Dependencies = {}) {
       initialized = true;
     }
     report({ stage: "tracing" });
-    const inputBlob =
-      request.preset === "monochrome"
-        ? await binarizeBlobForMonochrome(request.blob)
-        : request.blob;
-    const intake = wasm.prepare(
-      new Uint8Array(await inputBlob.arrayBuffer()),
-      JSON.stringify(buildInkvecOptions(request)),
+    const rawBytes = new Uint8Array(await request.blob.arrayBuffer());
+    const orientation = readExifOrientation(rawBytes);
+    const prepared = await prepareRasterBytes(
+      request.blob,
+      rawBytes,
+      request.preset === "monochrome",
+      orientation > 1,
     );
+    const intake = wasm.prepare(prepared.bytes, JSON.stringify(buildInkvecOptions(request)));
     let consumed = false;
     try {
       // traceOnce moves ownership into Rust even if the trace itself throws.
       consumed = true;
-      const svgText = intake.traceOnce();
+      let svgText = intake.traceOnce();
+      if (request.preset === "monochrome") svgText = enforceMonochromeSvg(svgText);
+      if (orientation > 1 && !prepared.normalizedOrientation) {
+        svgText = applyExifOrientationToSvg(svgText, orientation);
+      }
       return {
-        svgText: request.preset === "monochrome" ? enforceMonochromeSvg(svgText) : svgText,
+        svgText,
         durationMs: performance.now() - start,
       };
     } finally {

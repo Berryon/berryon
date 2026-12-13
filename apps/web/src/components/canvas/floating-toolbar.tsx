@@ -296,6 +296,7 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
 
   const renderMoreMenu = () => (
     <FloatingToolbarMoreMenu
+      handoffScope={selectedImageId}
       isVideo={isVideo}
       compact={compact}
       buttonClassName={toolbarButtonClassName}

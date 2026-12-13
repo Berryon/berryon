@@ -165,3 +165,49 @@ test("monochrome preset snaps gradient stops strictly to #000000 and #ffffff", a
   assert.match(result.svgText, /stop-color="#ffffff"/);
   assert.doesNotMatch(result.svgText, /#023232|#fc3232/);
 });
+
+test("EXIF orientation-6 JPEG outputs upright 96x128 viewBox across all presets", async () => {
+  const tiff = new Uint8Array(26);
+  const view = new DataView(tiff.buffer);
+  tiff.set([0x49, 0x49], 0);
+  view.setUint16(2, 0x002a, true);
+  view.setUint32(4, 8, true);
+  view.setUint16(8, 1, true);
+  view.setUint16(10, 0x0112, true);
+  view.setUint16(12, 3, true);
+  view.setUint32(14, 1, true);
+  view.setUint16(18, 6, true);
+  const jpg = new Uint8Array(4 + 2 + 6 + tiff.length + 2);
+  jpg.set([0xff, 0xd8, 0xff, 0xe1], 0);
+  new DataView(jpg.buffer).setUint16(4, 8 + tiff.length, false);
+  jpg.set(Buffer.from("Exif\0\0"), 6);
+  jpg.set(tiff, 12);
+  jpg.set([0xff, 0xd9], jpg.length - 2);
+
+  for (const preset of ["color", "detail", "monochrome", "compact"] as const) {
+    const runner = createInkvecWorkerRunner({
+      assets,
+      openCache: async () => ({
+        match: async () => undefined,
+        put: async () => {},
+      }),
+      fetch: async () => new Response(bytes),
+      wasm: {
+        initSync: () => {},
+        prepare: () => ({
+          free: () => {},
+          traceOnce: () =>
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 96" width="128" height="96"><path fill="#111111" d="M0 0h10v10z"/></svg>',
+        }),
+      },
+    });
+    const out = await runner({
+      blob: new Blob([jpg], { type: "image/jpeg" }),
+      preset,
+      transparentBackground: false,
+    });
+    assert.match(out.svgText, /viewBox="0 0 96 128"/);
+    assert.match(out.svgText, /width="96" height="128"/);
+    assert.match(out.svgText, /rotate\(90\)/);
+  }
+});

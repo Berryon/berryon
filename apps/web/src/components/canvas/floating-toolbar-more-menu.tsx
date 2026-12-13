@@ -225,6 +225,7 @@ function SplitLayersOneClickButton({
 }
 
 interface FloatingToolbarMoreMenuProps extends ToolbarButtonBaseProps {
+  handoffScope?: unknown;
   isVideo: boolean;
   isSaving: boolean;
   canSaveToAssets: boolean;
@@ -246,6 +247,7 @@ interface FloatingToolbarMoreMenuProps extends ToolbarButtonBaseProps {
 }
 
 export function FloatingToolbarMoreMenu({
+  handoffScope,
   isVideo,
   compact,
   buttonClassName,
@@ -285,7 +287,12 @@ export function FloatingToolbarMoreMenu({
   );
 
   return (
-    <DropdownMenu modal={false} open={menuOpen} onOpenChange={onMenuOpenChange}>
+    <DropdownMenu
+      modal={false}
+      handoffScope={handoffScope}
+      open={menuOpen}
+      onOpenChange={onMenuOpenChange}
+    >
       {compact ? (
         <Tooltip>
           <TooltipTrigger asChild>{trigger}</TooltipTrigger>
@@ -363,7 +370,7 @@ export function FloatingToolbarMoreMenu({
                 {t("floatingToolbar.compressNoCredits")}
               </span>
             </DropdownMenuItem>
-            <DropdownMenuItem data-testid="more-menu-vectorize" onSelect={onVectorize}>
+            <DropdownMenuItem data-testid="more-menu-vectorize" onSelectAfterClose={onVectorize}>
               <BezierCurveIcon />
               <span className="flex-1">{t("floatingToolbar.vectorize")}</span>
               <span className="text-xs text-muted-foreground">

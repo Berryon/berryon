@@ -4,7 +4,7 @@ import { installDomTestGlobals } from "@/lib/dom-test-setup";
 
 const dom = installDomTestGlobals();
 const React = await import("react");
-const { cleanup, fireEvent, render } = await import("@testing-library/react");
+const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
 const { createInstance } = await import("i18next");
 const { I18nextProvider, initReactI18next } = await import("react-i18next");
 const { TooltipProvider } = await import("@/components/ui/tooltip");
@@ -101,5 +101,5 @@ test("vectorize appears beside compress in File with the same free label", async
     "floatingToolbar.fileGroup",
   );
   fireEvent.click(item);
-  assert.equal(clicks, 1);
+  await waitFor(() => assert.equal(clicks, 1));
 });

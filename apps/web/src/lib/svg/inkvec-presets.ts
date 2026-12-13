@@ -14,6 +14,7 @@ export {
   INKVEC_VENDOR_BASE_URL,
   type InkvecPresetId,
   type InkvecRequest,
+  isAnimatedImageBlob,
   isAnimatedImageBytes,
 } from "./inkvec-options";
 
@@ -46,6 +47,7 @@ export function placeVectorizedSvgOnCanvas({
   const position = placePlaceholderNextToShape(editor, sourceShapeId, `${width}:${height}`, {
     size: { width, height },
   });
+  editor.markHistoryStoppingPoint?.("place-vectorized-svg");
   const shapeId = createShapeId();
   if (
     !safeCreateShape(

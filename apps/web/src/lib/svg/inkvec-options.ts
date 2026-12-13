@@ -109,6 +109,62 @@ export function isAnimatedImageBytes(bytes: Uint8Array): boolean {
   return false;
 }
 
+const MAX_CONTAINER_CHUNKS = 4096;
+
+/** Walks PNG/WebP chunk headers past 64 KiB using Blob slices so large metadata never hides acTL/ANIM. */
+export async function isAnimatedImageBlob(blob: Blob): Promise<boolean> {
+  const head = new Uint8Array(await blob.slice(0, 65_536).arrayBuffer());
+  if (isAnimatedImageBytes(head)) return true;
+  if (blob.size <= 65_536 || head.length < 12) return false;
+
+  if (
+    head[0] === 0x89 &&
+    head[1] === 0x50 &&
+    head[2] === 0x4e &&
+    head[3] === 0x47 &&
+    head[4] === 0x0d &&
+    head[5] === 0x0a &&
+    head[6] === 0x1a &&
+    head[7] === 0x0a
+  ) {
+    let offset = 8;
+    for (let i = 0; i < MAX_CONTAINER_CHUNKS && offset + 12 <= blob.size; i++) {
+      const hdr = new Uint8Array(await blob.slice(offset, offset + 12).arrayBuffer());
+      if (hdr.length < 8) break;
+      const len = readU32Be(hdr, 0);
+      const type = readAscii(hdr, 4, 8);
+      if (type === "acTL") {
+        return hdr.length >= 12 ? readU32Be(hdr, 8) > 1 : true;
+      }
+      if (type === "IDAT" || type === "IEND") return false;
+      const next = offset + 12 + len;
+      if (next <= offset) break;
+      offset = next;
+    }
+    return false;
+  }
+
+  if (readAscii(head, 0, 4) === "RIFF" && readAscii(head, 8, 12) === "WEBP") {
+    let offset = 12;
+    for (let i = 0; i < MAX_CONTAINER_CHUNKS && offset + 8 <= blob.size; i++) {
+      const hdr = new Uint8Array(
+        await blob.slice(offset, Math.min(blob.size, offset + 12)).arrayBuffer(),
+      );
+      if (hdr.length < 8) break;
+      const fourCC = readAscii(hdr, 0, 4);
+      const len = readU32Le(hdr, 4);
+      if (fourCC === "VP8X" && hdr.length >= 9 && (hdr[8] & 0x02) !== 0) return true;
+      if (fourCC === "ANIM" || fourCC === "ANMF") return true;
+      if (fourCC === "VP8 " || fourCC === "VP8L") return false;
+      const next = offset + 8 + len + (len & 1);
+      if (next <= offset) break;
+      offset = next;
+    }
+  }
+
+  return false;
+}
+
 const COLOR_ATTR_RE = /(\b(?:fill|stroke|stop-color|flood-color)\s*=\s*)(["'])(.*?)\2/gi;
 const STYLE_ATTR_RE = /(\bstyle\s*=\s*)(["'])(.*?)\2/gi;
 const CSS_COLOR_TOKEN_RE = /#(?:[0-9a-f]{6}|[0-9a-f]{3})\b|rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)/gi;
