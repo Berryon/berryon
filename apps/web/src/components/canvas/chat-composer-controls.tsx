@@ -12,7 +12,7 @@ import {
   TextAaIcon,
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 import { MoodboardPicker } from "@/components/moodboards/moodboard-picker";
@@ -30,6 +30,8 @@ import { ChatModeSwitch } from "./chat-mode-switch";
 import { ChatModelPreferences } from "./chat-model-preferences";
 import { DirectGenerationSettings } from "./direct-generation-settings";
 import { PromptLibraryPopover } from "./prompt-library-popover";
+
+type LibraryPicker = "moodboard" | "promptLibrary";
 
 interface ComposerControlRowProps {
   currentPrompt: string;
@@ -86,17 +88,33 @@ export function ComposerControlRow({
     "generate-video": FilmStripIcon,
   }[chatComposerMode];
   const { t } = useTranslation("canvas");
-  const moodboardAnchorRef = useRef<HTMLDivElement>(null);
-  const promptLibraryAnchorRef = useRef<HTMLDivElement>(null);
+  const plusRef = useRef<HTMLButtonElement>(null);
+  const pendingPicker = useRef<LibraryPicker | "skills" | null>(null);
+  const [activePicker, setActivePicker] = useState<LibraryPicker | null>(null);
+
+  function pickerControl(picker: LibraryPicker) {
+    return {
+      anchorRef: plusRef,
+      open: activePicker === picker,
+      onOpenChange: (open: boolean) => setActivePicker(open ? picker : null),
+    };
+  }
 
   return (
     <div className="flex items-center justify-between gap-2 px-3 pb-3 pt-1">
       <div className="flex min-w-0 items-center gap-1">
         <ChatModeSwitch disabled={isWorking || isSubmitting} />
         <div className="relative flex items-center">
-          <DropdownMenu modal={false}>
+          <DropdownMenu
+            modal={false}
+            onOpenChange={(open) => {
+              // Reopening during the exit animation cancels the previous selection.
+              if (open) pendingPicker.current = null;
+            }}
+          >
             <DropdownMenuTrigger asChild>
               <button
+                ref={plusRef}
                 type="button"
                 disabled={isSubmitting}
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted/70 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40"
@@ -106,7 +124,22 @@ export function ComposerControlRow({
                 <PlusIcon className="h-4 w-4" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" side="top" sideOffset={8} className="z-320 w-56">
+            <DropdownMenuContent
+              align="start"
+              side="top"
+              sideOffset={8}
+              className="z-320 w-56"
+              onCloseAutoFocus={(event) => {
+                // Radix restores focus after the exit animation. Returning focus to +
+                // while the next popover is open would immediately dismiss it.
+                const picker = pendingPicker.current;
+                if (!picker) return;
+                pendingPicker.current = null;
+                event.preventDefault();
+                if (picker === "skills") onOpenSkills();
+                else setActivePicker(picker);
+              }}
+            >
               <DropdownMenuItem disabled={referenceDisabled} onSelect={onUploadReference}>
                 <UploadSimpleIcon className="h-4 w-4" />
                 {t("chat.uploadReference")}
@@ -126,7 +159,7 @@ export function ComposerControlRow({
               <DropdownMenuItem
                 disabled={skillsDisabled}
                 onSelect={() => {
-                  requestAnimationFrame(onOpenSkills);
+                  pendingPicker.current = "skills";
                 }}
               >
                 <PuzzlePieceIcon className="h-4 w-4" />
@@ -135,9 +168,7 @@ export function ComposerControlRow({
               <DropdownMenuItem
                 disabled={!projectId}
                 onSelect={() => {
-                  requestAnimationFrame(() => {
-                    moodboardAnchorRef.current?.querySelector("button")?.click();
-                  });
+                  pendingPicker.current = "moodboard";
                 }}
               >
                 <GridFourIcon className="h-4 w-4" weight={activeMoodboardId ? "fill" : "regular"} />
@@ -148,9 +179,7 @@ export function ComposerControlRow({
               </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={() => {
-                  requestAnimationFrame(() => {
-                    promptLibraryAnchorRef.current?.querySelector("button")?.click();
-                  });
+                  pendingPicker.current = "promptLibrary";
                 }}
               >
                 <TextAaIcon className="h-4 w-4" />
@@ -159,20 +188,12 @@ export function ComposerControlRow({
             </DropdownMenuContent>
           </DropdownMenu>
           {skillPickerSlot}
-          <div
-            ref={moodboardAnchorRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 overflow-hidden opacity-0 [&>button]:h-full [&>button]:w-full"
-          >
-            <MoodboardPicker projectId={projectId} variant="composer" />
-          </div>
-          <div
-            ref={promptLibraryAnchorRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 overflow-hidden opacity-0 [&>button]:h-full [&>button]:w-full"
-          >
-            <PromptLibraryPopover currentPrompt={currentPrompt} onInsertPrompt={onInsertPrompt} />
-          </div>
+          <MoodboardPicker projectId={projectId} menuControl={pickerControl("moodboard")} />
+          <PromptLibraryPopover
+            menuControl={pickerControl("promptLibrary")}
+            currentPrompt={currentPrompt}
+            onInsertPrompt={onInsertPrompt}
+          />
         </div>
         <button
           type="button"

@@ -1,7 +1,6 @@
 import {
   CaretDownIcon,
   CheckIcon,
-  GridFourIcon,
   ImagesSquareIcon,
   PencilSimpleIcon,
   XIcon,
@@ -15,7 +14,13 @@ import { BerryonLoader } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  type MenuPopoverControl,
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { useMoodboardList, useUpdateMoodboard } from "@/hooks/use-moodboards";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -24,20 +29,18 @@ import { useMoodboardStore } from "@/stores/use-moodboard-store";
 interface MoodboardPickerProps {
   projectId: string | null;
   className?: string;
-  variant?: "floating" | "composer";
+  menuControl?: MenuPopoverControl;
 }
 
 function isMoodboardSelectable(moodboard: MoodboardSummary) {
   return moodboard.imageCount > 0;
 }
 
-export function MoodboardPicker({
-  projectId,
-  className,
-  variant = "floating",
-}: MoodboardPickerProps) {
+export function MoodboardPicker({ projectId, className, menuControl }: MoodboardPickerProps) {
   const { t } = useTranslation("canvas");
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = menuControl?.open ?? internalOpen;
+  const setOpen = menuControl?.onOpenChange ?? setInternalOpen;
   const activeMoodboardId = useMoodboardStore((state) =>
     projectId ? (state.activeByProject[projectId] ?? null) : null,
   );
@@ -69,7 +72,6 @@ export function MoodboardPicker({
     }
   }, [activeMoodboard, activeMoodboardId, clearActiveMoodboard, data, isLoading, projectId, t]);
 
-  const isComposer = variant === "composer";
   const triggerLabel =
     activeMoodboard?.name ??
     (activeMoodboardId ? t("moodboardPicker.selected") : t("moodboardPicker.empty"));
@@ -101,48 +103,42 @@ export function MoodboardPicker({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          disabled={!projectId}
-          className={cn(
-            "relative flex h-8 min-w-0 max-w-[190px] items-center gap-1.5 rounded-[9px] px-2.5 text-xs transition-colors disabled:opacity-45",
-            activeMoodboardId
-              ? "bg-foreground/10 text-foreground hover:bg-foreground/15"
-              : "bg-muted/65 text-muted-foreground hover:bg-accent/85 hover:text-foreground",
-            isComposer && "h-8 w-8 shrink-0 justify-center rounded-full p-0",
-            className,
-          )}
-          aria-label={triggerTitle}
-          title={triggerTitle}
-        >
-          {isComposer ? (
-            <GridFourIcon
-              className="h-4 w-4 shrink-0"
-              weight={activeMoodboardId ? "fill" : "regular"}
-            />
-          ) : (
+      {menuControl ? (
+        <PopoverAnchor virtualRef={menuControl.anchorRef} />
+      ) : (
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            disabled={!projectId}
+            className={cn(
+              "relative flex h-8 min-w-0 max-w-[190px] items-center gap-1.5 rounded-[9px] px-2.5 text-xs transition-colors disabled:opacity-45",
+              activeMoodboardId
+                ? "bg-foreground/10 text-foreground hover:bg-foreground/15"
+                : "bg-muted/65 text-muted-foreground hover:bg-accent/85 hover:text-foreground",
+              className,
+            )}
+            aria-label={triggerTitle}
+            title={triggerTitle}
+          >
             <ImagesSquareIcon
               className="h-3.5 w-3.5 shrink-0"
               weight={activeMoodboardId ? "fill" : "regular"}
             />
-          )}
-          {isComposer ? null : (
-            <>
-              <span className="min-w-0 truncate font-medium">{triggerLabel}</span>
-              <CaretDownIcon className="h-3 w-3 shrink-0" />
-            </>
-          )}
-          {isComposer && activeMoodboardId ? (
-            <span
-              aria-hidden="true"
-              className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-foreground"
-            />
-          ) : null}
-        </button>
-      </PopoverTrigger>
+            <span className="min-w-0 truncate font-medium">{triggerLabel}</span>
+            <CaretDownIcon className="h-3 w-3 shrink-0" />
+          </button>
+        </PopoverTrigger>
+      )}
 
       <PopoverContent
+        onEscapeKeyDown={(event) => {
+          // Let the rename input cancel before moving focus would save on blur.
+          if (event.target instanceof HTMLInputElement) {
+            event.preventDefault();
+            return;
+          }
+          menuControl?.anchorRef.current?.focus();
+        }}
         align="start"
         sideOffset={8}
         className="z-320 w-80 rounded-lg border-border/80 p-2 shadow-lg"

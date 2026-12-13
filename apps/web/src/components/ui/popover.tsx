@@ -8,6 +8,13 @@ const PopoverTrigger = PopoverPrimitive.Trigger;
 
 const PopoverAnchor = PopoverPrimitive.Anchor;
 
+/** Control a popover from a menu item while positioning it at the persistent menu button. */
+export interface MenuPopoverControl {
+  anchorRef: React.RefObject<HTMLButtonElement | null>;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
 /**
  * Where popovers portal to when `container` is not passed. Defaults to <body>; embedded app
  * previews (the homepage demo) point it at their own frame so popovers scale and clip with it.

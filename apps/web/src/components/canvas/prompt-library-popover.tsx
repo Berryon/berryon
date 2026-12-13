@@ -1,11 +1,18 @@
 import { MagnifyingGlassIcon, PlusIcon, TextAaIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  type MenuPopoverControl,
+  Popover,
+  PopoverAnchor,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { useAssetList } from "@/hooks/use-assets";
 import { cn } from "@/lib/utils";
 
 interface PromptLibraryPopoverProps {
+  menuControl?: MenuPopoverControl;
   currentPrompt: string;
   onSelectPrompt?: (prompt: string) => void;
   onAppendPrompt?: (prompt: string) => void;
@@ -13,13 +20,16 @@ interface PromptLibraryPopoverProps {
 }
 
 export function PromptLibraryPopover({
+  menuControl,
   currentPrompt,
   onSelectPrompt,
   onAppendPrompt,
   onInsertPrompt,
 }: PromptLibraryPopoverProps) {
   const { t } = useTranslation("assets");
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = menuControl?.open ?? internalOpen;
+  const setOpen = menuControl?.onOpenChange ?? setInternalOpen;
   const [search, setSearch] = useState("");
   const { data, isLoading } = useAssetList({
     type: "prompt",
@@ -53,21 +63,26 @@ export function PromptLibraryPopover({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          className={cn(
-            "flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors",
-            "hover:bg-accent/80 hover:text-foreground",
-            open && "bg-background/90 text-foreground",
-          )}
-          aria-label={t("promptLibrary.open")}
-          title={t("promptLibrary.open")}
-        >
-          <TextAaIcon className="h-4 w-4" />
-        </button>
-      </PopoverTrigger>
+      {menuControl ? (
+        <PopoverAnchor virtualRef={menuControl.anchorRef} />
+      ) : (
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            className={cn(
+              "flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors",
+              "hover:bg-accent/80 hover:text-foreground",
+              open && "bg-background/90 text-foreground",
+            )}
+            aria-label={t("promptLibrary.open")}
+            title={t("promptLibrary.open")}
+          >
+            <TextAaIcon className="h-4 w-4" />
+          </button>
+        </PopoverTrigger>
+      )}
       <PopoverContent
+        onEscapeKeyDown={() => menuControl?.anchorRef.current?.focus()}
         align="end"
         side="top"
         sideOffset={8}
