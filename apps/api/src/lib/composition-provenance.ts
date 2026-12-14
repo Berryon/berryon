@@ -5,7 +5,12 @@ import { generationTasks } from "../db/schema";
 
 // The namespace alone is never evidence of ownership. Match the exact saved output
 // or clean base of a completed task after scoping the query to its owner.
-export async function loadLogoCompositions(userId: string, keys: string[], projectId?: string) {
+export async function loadLogoCompositions(
+  userId: string,
+  keys: string[],
+  projectId?: string,
+  reader: Pick<typeof db, "select"> = db,
+) {
   const ids = new Set<string>();
   for (const key of keys) {
     const match =
@@ -15,7 +20,7 @@ export async function loadLogoCompositions(userId: string, keys: string[], proje
     if (match) ids.add(match[1]);
   }
   if (!ids.size) return [];
-  const rows = await db
+  const rows = await reader
     .select({ results: generationTasks.results, request: generationTasks.requestPayload })
     .from(generationTasks)
     .where(

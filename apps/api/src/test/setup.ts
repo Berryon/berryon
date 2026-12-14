@@ -63,6 +63,7 @@ const CLEANUP_TABLES = [
   "payment_notifications",
   "stripe_webhook_events",
   "orders",
+  "flow_showcases",
   "flow_templates",
   "subject_refs",
   "subjects",

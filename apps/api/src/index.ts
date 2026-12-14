@@ -42,6 +42,7 @@ import checkoutRoute from "./routes/checkout";
 import devRoute from "./routes/dev";
 import exploreRoute from "./routes/explore";
 import feedbackRoute from "./routes/feedback";
+import flowShowcasesRoute from "./routes/flow-showcases";
 import flowTemplatesRoute from "./routes/flow-templates";
 import generationClearanceRoute from "./routes/generation-clearance";
 import generationTasksRoute from "./routes/generation-tasks";
@@ -253,6 +254,7 @@ const app = baseApp
   .route("/api/subjects", subjectsRoute)
   .route("/api/teams", teamsRoute)
   .route("/api/flow-templates", flowTemplatesRoute)
+  .route("/api/flow-showcases", flowShowcasesRoute)
   .route("/api/ai-images", aiImagesRoute)
   .route("/api/ai-videos", aiVideosRoute)
   .route("/api/marketing-tools", marketingToolsRoute)

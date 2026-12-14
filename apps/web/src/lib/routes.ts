@@ -23,6 +23,7 @@ export const ROUTES = {
   REVIEW_INVITE: "/review/invite/:token",
   CANVAS_NEW: "/canvas/new",
   CANVAS: "/canvas/:id",
+  FLOW_SHOWCASES: "/flows",
   FLOW_NEW: "/flows/new",
   FLOW: "/flows/:id",
   SHOWCASE_GETTING_STARTED: "/showcase/getting-started",

@@ -130,6 +130,7 @@ test("production hosting derives every app path except labs and the terminal fal
     "/projects/*",
     "/explore",
     "/admin",
+    "/flows",
     "/settings",
     "/canvas",
     "/brand-setup",
@@ -168,4 +169,11 @@ test("only explore detail supports the background-location modal presentation", 
   );
   assert.equal(matchRoutes(modalRoutes, "/explore"), null);
   assert.equal(matchRoutes(modalRoutes, "/explore/work/extra"), null);
+});
+
+test("the node canvas template gallery is an app-layout route next to the static flow routes", () => {
+  assert.equal(ROUTES.FLOW_SHOWCASES, "/flows");
+  assert.deepEqual(matchedIds(ROUTES.FLOW_SHOWCASES), ["appLayout", "flowShowcases"]);
+  assert.deepEqual(matchedIds("/flows/new"), ["canvasLayout", "flowNew"]);
+  assert.deepEqual(matchedIds("/flows/project"), ["canvasLayout", "flow"]);
 });

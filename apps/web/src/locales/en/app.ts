@@ -16,6 +16,7 @@ export const app = {
     explore: "Explore",
     assets: "Assets",
     moodboards: "Moodboards",
+    nodeCanvas: "Node canvas",
     featureGuide: "Feature Guide",
     changelog: "What's new",
     collapse: "Collapse",

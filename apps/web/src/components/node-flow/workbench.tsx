@@ -44,6 +44,8 @@ export interface NodeFlowWorkbenchProps {
   searchOpen?: boolean;
   onOpenHistory?: () => void;
   historyOpen?: boolean;
+  /** Admin only: opens the publish-as-template dialog from the project menu. */
+  onPublishShowcase?: () => void;
   onOpenTemplates?: () => void;
   templatesOpen?: boolean;
   onOpenFlowAgent?: () => void;
@@ -211,6 +213,19 @@ export function NodeFlowWorkbench(props: NodeFlowWorkbenchProps) {
                     <FlowIcon name="add" />
                     {t("workbench.newCanvas")}
                   </button>
+                  {props.onPublishShowcase && (
+                    <button
+                      type="button"
+                      disabled={props.disabled}
+                      onClick={() => {
+                        setSwitcherOpen(false);
+                        props.onPublishShowcase?.();
+                      }}
+                    >
+                      <FlowIcon name="templates" />
+                      {t("showcase.publish.menuItem")}
+                    </button>
+                  )}
                 </div>
               </Popover.Content>
             </Popover.Portal>

@@ -29,6 +29,7 @@ import { etag } from "hono/etag";
 import { streamSSE } from "hono/streaming";
 import { db } from "../db";
 import { projectFolders, projects } from "../db/schema";
+import { createProject } from "../lib/create-project";
 import { resolveMediaKeys, storeMediaKeys } from "../lib/media-storage-normalize";
 import { mediaCdnUrl } from "../lib/media-url";
 import { getSessionOrMock } from "../lib/mock-session";
@@ -387,17 +388,7 @@ const projectsRoute = new Hono()
       return errors.unauthorized(c);
     }
 
-    const data = c.req.valid("json");
-    if (data.canvasData !== undefined) data.canvasData = storeMediaKeys(data.canvasData);
-
-    const [newProject] = await db
-      .insert(projects)
-      .values({
-        ...data,
-        defaultChatComposerMode: data.defaultChatComposerMode ?? "agent",
-        userId: session.user.id,
-      })
-      .returning();
+    const newProject = await createProject(session.user.id, c.req.valid("json"));
 
     return ok(c, { ...newProject, canvasData: resolveMediaKeys(newProject.canvasData) }, 201);
   })

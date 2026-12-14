@@ -16,6 +16,7 @@ export const app = {
     explore: "探索",
     assets: "资产库",
     moodboards: "风格库",
+    nodeCanvas: "节点画布",
     featureGuide: "功能指南",
     changelog: "更新日志",
     collapse: "收起",

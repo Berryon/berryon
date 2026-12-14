@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { useAssetDropZone, useAssetUpload } from "@/components/assets/asset-upload";
+import { FlowShowcasePublishDialog } from "@/components/flow-showcase/flow-showcase-publish-dialog";
 import { NODE_FLOW_NODE_TYPES, NodeFlowUIProvider } from "@/components/node-flow";
 import { NODE_FLOW_EDGE_TYPES } from "@/components/node-flow/edges";
 import { NodeFlowGroupExecutionDialog } from "@/components/node-flow/group-execution-dialog";
@@ -150,6 +151,7 @@ function NodeFlowEditor({
   const [picker, setPicker] = useState<{ nodeId?: string } | null>(null);
   const [libraryOwner, setLibraryOwner] = useState<string | null>(null);
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [publishOpen, setPublishOpen] = useState(false);
   const [executionGroupId, setExecutionGroupId] = useState<string | null>(null);
   const [templateSeed, setTemplateSeed] = useState<NodeFlowGroupTemplateSeed | null>(null);
   const groupActions = useNodeFlowGroupActions({
@@ -680,6 +682,7 @@ function NodeFlowEditor({
           searchOpen={rail.panel === "search"}
           onOpenHistory={() => rail.open("history")}
           historyOpen={rail.panel === "history"}
+          onPublishShowcase={account?.isAdmin ? () => setPublishOpen(true) : undefined}
           onOpenTemplates={() => {
             rail.close();
             agentPanel.close();
@@ -751,6 +754,15 @@ function NodeFlowEditor({
           conflict={flow.conflict}
           {...agentPanel.overlayProps}
         />
+        {account?.isAdmin && (
+          <FlowShowcasePublishDialog
+            open={publishOpen}
+            onOpenChange={setPublishOpen}
+            projectId={projectId}
+            document={flow.document}
+            ready={!flow.dirty && !flow.saving && !flow.persistFailed && !flow.conflict}
+          />
+        )}
         <NodeFlowTemplatesDialog
           open={templatesOpen}
           onOpenChange={(next) => {

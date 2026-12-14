@@ -106,7 +106,11 @@ export function AppSidebar({
     { title: t("sidebar.explore"), href: ROUTES.EXPLORE, icon: ImageSquare },
     { title: t("sidebar.assets"), href: ROUTES.ASSETS, icon: FolderSimple },
     { title: t("sidebar.moodboards"), href: ROUTES.MOODBOARDS, icon: ImagesSquare },
-    ...buildAdminSidebarNavItems({ isAdmin: userData?.isAdmin, title: t("header.admin") }),
+    ...buildAdminSidebarNavItems({
+      isAdmin: userData?.isAdmin,
+      title: t("header.admin"),
+      nodeCanvasTitle: t("sidebar.nodeCanvas"),
+    }),
     ...(!selfHostMode
       ? [
           {

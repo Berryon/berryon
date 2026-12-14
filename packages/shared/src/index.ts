@@ -76,6 +76,7 @@ export * from "./schemas/exact-logo";
 export * from "./schemas/explore";
 // Feedback schemas
 export * from "./schemas/feedback";
+export * from "./schemas/flow-showcase";
 export * from "./schemas/flow-template";
 // Generation task schemas
 export * from "./schemas/generation-clearance";
