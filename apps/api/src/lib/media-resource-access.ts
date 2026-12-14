@@ -5,9 +5,17 @@ import {
   mediaReferenceSchema,
   publicMediaAssets,
 } from "@repo/shared";
-import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, arrayOverlaps, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { getAdminEmails } from "../auth-admin-ids";
 import { db } from "../db";
-import { aiImages, assets, deliverableAttempts, mediaUploads } from "../db/schema";
+import {
+  aiImages,
+  assets,
+  deliverableAttempts,
+  flowShowcases,
+  mediaUploads,
+  user,
+} from "../db/schema";
 import { exploreAssets, exploreWorks } from "../db/schema-explore";
 import { loadLogoCompositions } from "./composition-provenance";
 import { GenerationTaskSubmissionError } from "./generation-task-service-helpers";
@@ -49,8 +57,21 @@ export async function assertMediaResourceAccess(
   userId: string,
   urls: readonly string[],
 ): Promise<void> {
-  const keys = [...new Set(urls.map(mediaResourceKey))];
-  const permitted = await accessibleMediaResourceKeys(userId, keys);
+  await assertMediaResourceKeyAccess(userId, urls.map(mediaResourceKey));
+}
+
+type MediaAccessOptions = {
+  reader?: Pick<typeof db, "select">;
+  /** Showcase grants permit generation, but cannot authorize another grant. */
+  includeShowcases?: boolean;
+};
+
+export async function assertMediaResourceKeyAccess(
+  userId: string,
+  keys: readonly string[],
+  options?: MediaAccessOptions,
+): Promise<void> {
+  const permitted = await accessibleMediaResourceKeys(userId, keys, options);
   if (keys.some((key) => !permitted.has(key)))
     throw new GenerationTaskSubmissionError(
       "Media is not confirmed or accessible to this account",
@@ -59,12 +80,16 @@ export async function assertMediaResourceAccess(
     );
 }
 
-export async function accessibleMediaResourceKeys(userId: string, resourceKeys: readonly string[]) {
+export async function accessibleMediaResourceKeys(
+  userId: string,
+  resourceKeys: readonly string[],
+  { reader = db, includeShowcases = true }: MediaAccessOptions = {},
+) {
   const keys = [...new Set(resourceKeys)].filter((key) => !publicResources.has(key));
   const permitted = new Set(resourceKeys.filter((key) => publicResources.has(key)));
   if (keys.length === 0) return permitted;
   const [images, library, uploads] = await Promise.all([
-    db
+    reader
       .select({ key: aiImages.r2Key })
       .from(aiImages)
       .where(
@@ -74,11 +99,11 @@ export async function accessibleMediaResourceKeys(userId: string, resourceKeys: 
           inArray(aiImages.r2Key, keys),
         ),
       ),
-    db
+    reader
       .select({ key: assets.r2Key })
       .from(assets)
       .where(and(eq(assets.userId, userId), inArray(assets.r2Key, keys))),
-    db
+    reader
       .select({ key: mediaUploads.r2Key })
       .from(mediaUploads)
       .where(
@@ -97,7 +122,8 @@ export async function accessibleMediaResourceKeys(userId: string, resourceKeys: 
         /^generation-results\/[^/]+\/[^/]+-logo\/\d+$/.test(key)) &&
       !permitted.has(key),
   );
-  for (const { baseKey } of await loadLogoCompositions(userId, bases)) permitted.add(baseKey);
+  for (const { baseKey } of await loadLogoCompositions(userId, bases, undefined, reader))
+    permitted.add(baseKey);
   // A carousel style reference is the raw plate of an accepted, owner-scoped cover.
   // Resolve the exact completed result key before granting access to its sibling object.
   const plates = new Map<string, string>();
@@ -106,7 +132,7 @@ export async function accessibleMediaResourceKeys(userId: string, resourceKeys: 
     if (finalKey !== key) plates.set(finalKey, key);
   }
   if (plates.size) {
-    const accepted = await db
+    const accepted = await reader
       .select({ key: aiImages.r2Key, metadata: deliverableAttempts.metadata })
       .from(aiImages)
       .innerJoin(deliverableAttempts, eq(deliverableAttempts.resultAssetId, aiImages.id))
@@ -124,7 +150,7 @@ export async function accessibleMediaResourceKeys(userId: string, resourceKeys: 
   }
   const missing = keys.filter((key) => !permitted.has(key));
   if (missing.length === 0) return permitted;
-  const published = await db
+  const exploreKeys = reader
     .select({ key: exploreAssets.r2Key })
     .from(exploreAssets)
     .innerJoin(exploreWorks, eq(exploreAssets.workId, exploreWorks.id))
@@ -136,8 +162,34 @@ export async function accessibleMediaResourceKeys(userId: string, resourceKeys: 
         isNull(exploreWorks.deletedAt),
       ),
     );
+  const published = includeShowcases
+    ? await exploreKeys.unionAll(visibleShowcaseKeys(reader, userId, missing))
+    : await exploreKeys;
   for (const row of published) permitted.add(row.key);
   return permitted;
+}
+
+function visibleShowcaseKeys(reader: Pick<typeof db, "select">, userId: string, missing: string[]) {
+  // Check current visibility and the caller's email in the same query as Explore.
+  // The overlap predicate can use the GIN index before expanding matching snapshots.
+  const showcaseKeys = reader
+    .select({ key: sql<string>`unnest(${flowShowcases.mediaKeys})`.as("key") })
+    .from(flowShowcases)
+    .innerJoin(user, eq(user.id, userId))
+    .where(
+      and(
+        arrayOverlaps(flowShowcases.mediaKeys, missing),
+        or(
+          eq(flowShowcases.visibility, "public"),
+          inArray(sql`lower(${user.email})`, [...getAdminEmails()]),
+        ),
+      ),
+    )
+    .as("showcase_keys");
+  return reader
+    .select({ key: showcaseKeys.key })
+    .from(showcaseKeys)
+    .where(inArray(showcaseKeys.key, missing));
 }
 
 /** Pricing uses resource metadata. Unknown dimensions are never quoted as a small image. */

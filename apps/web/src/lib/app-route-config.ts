@@ -39,6 +39,7 @@ export const APP_ROUTE_CONFIG = [
       { id: "legacyProjects", path: "/projects/*" },
       { id: "explore", path: ROUTES.EXPLORE },
       { id: "admin", path: ROUTES.ADMIN },
+      { id: "flowShowcases", path: ROUTES.FLOW_SHOWCASES },
     ],
   },
   { id: "legacySettings", path: "/settings" },

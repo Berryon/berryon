@@ -295,6 +295,8 @@ export const nodeFlowRunRecordSchema = nodeFlowRunSchema.extend({
 });
 export type NodeFlowRunRecord = z.infer<typeof nodeFlowRunRecordSchema>;
 
+export const MAX_NODE_FLOW_DOCUMENT_BYTES = 256 * 1024;
+
 export const nodeFlowDocumentSchema = z
   .strictObject({
     format: z.literal(NODE_FLOW_FORMAT),
@@ -473,7 +475,8 @@ export const nodeFlowDocumentSchema = z
         shotIds.add(shot.nodeId);
       }
     }
-    if (nodeFlowSerializedSize(document) > 262_144) issue([], "Flow document exceeds 256 KiB");
+    if (nodeFlowSerializedSize(document) > MAX_NODE_FLOW_DOCUMENT_BYTES)
+      issue([], "Flow document exceeds 256 KiB");
   });
 export type NodeFlowDocument = z.infer<typeof nodeFlowDocumentSchema>;
 export const nodeFlowStoredDocumentSchema = z.union([

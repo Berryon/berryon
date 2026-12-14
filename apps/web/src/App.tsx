@@ -60,6 +60,9 @@ const MoodboardsPage = lazy(() =>
 const MoodboardDetailPage = lazy(() =>
   import("./pages/moodboards/detail").then((m) => ({ default: m.MoodboardDetailPage })),
 );
+const FlowShowcasesPage = lazy(() =>
+  import("./pages/flow-showcases").then((m) => ({ default: m.FlowShowcasesPage })),
+);
 const AdminPage = lazy(() => import("./pages/admin").then((m) => ({ default: m.AdminPage })));
 const CanvasPage = lazy(() => preloadCanvasPageChunk().then((m) => ({ default: m.CanvasPage })));
 const CanvasNewPage = lazy(() =>
@@ -164,6 +167,7 @@ const routeElements = {
   legacyProjects: <Navigate to={ROUTES.PROJECTS} replace />,
   explore: loadingContent(<ExplorePage />),
   admin: loadingContent(<AdminPage />),
+  flowShowcases: loadingContent(<FlowShowcasesPage />),
   legacySettings: <LegacySettingsRedirect />,
   legacyCanvasBase: <Navigate to={ROUTES.PROJECTS} replace />,
   legacyBrandSetupBase: <Navigate to={ROUTES.PROJECTS} replace />,

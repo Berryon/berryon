@@ -1,0 +1,18 @@
+import type { CreateProject } from "@repo/shared";
+import { db } from "../db";
+import { projects } from "../db/schema";
+import { storeMediaKeys } from "./media-storage-normalize";
+
+/** Both the project route and showcase clones supply validated createProjectSchema data. */
+export async function createProject(userId: string, data: CreateProject) {
+  const [project] = await db
+    .insert(projects)
+    .values({
+      ...data,
+      userId,
+      canvasData: storeMediaKeys(data.canvasData),
+      defaultChatComposerMode: data.defaultChatComposerMode ?? "agent",
+    })
+    .returning();
+  return project;
+}

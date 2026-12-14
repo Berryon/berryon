@@ -6,6 +6,7 @@ import { library } from "./node-flow-library";
 import { p2 } from "./node-flow-p2";
 import { playlist } from "./node-flow-playlist";
 import { results } from "./node-flow-results";
+import { showcase } from "./node-flow-showcase";
 import { storyboardEdit } from "./node-flow-storyboard";
 import { timeline } from "./node-flow-timeline";
 import { videoPlayer, videoTrim } from "./node-flow-video";
@@ -15,6 +16,7 @@ export const nodeFlow = {
   batch,
   consistency,
   results,
+  showcase,
   p2,
   playlist,
   library,
