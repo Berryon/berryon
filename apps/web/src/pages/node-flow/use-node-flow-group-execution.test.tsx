@@ -166,6 +166,10 @@ test("a failed member skips its dependants and retry reruns it, then the rest", 
   assert.equal(result.current.view.phase, "failed");
   assert.equal(result.current.view.failedNodeId, "a");
   assert.deepEqual(result.current.view.blockedNodeIds, ["b"]);
+  // Reopening the dialog resets a finished view, but a failed one keeps its retry.
+  act(() => result.current.reset("g1"));
+  assert.equal(result.current.view.phase, "failed");
+  assert.equal(result.current.view.failedNodeId, "a");
   flow.nextStatus.set("a", "succeeded");
   await act(async () => {
     await result.current.retry();
@@ -174,6 +178,8 @@ test("a failed member skips its dependants and retry reruns it, then the rest", 
   assert.deepEqual(calls, ["a", "a", "b"]);
   assert.equal(result.current.view.phase, "completed");
   assert.equal(result.current.view.failedNodeId, null);
+  act(() => result.current.reset("g1"));
+  assert.equal(result.current.view.phase, "idle");
 });
 
 test("no group means no plan and no-op start", async () => {

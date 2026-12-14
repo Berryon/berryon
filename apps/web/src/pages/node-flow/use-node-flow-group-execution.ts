@@ -362,7 +362,10 @@ export function useNodeFlowGroupExecution({
       const target = id ?? groupId;
       if (!target || runs.current.has(target)) return;
       setViews((current) => {
-        if (!(target in current)) return current;
+        const phase = current[target]?.phase;
+        // A run that failed while its dialog was closed must still offer its failed steps and the
+        // retry when the dialog is opened again.
+        if (!phase || phase === "failed" || phase === "timedOut") return current;
         const rest = { ...current };
         delete rest[target];
         return rest;
