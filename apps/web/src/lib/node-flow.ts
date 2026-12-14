@@ -1,16 +1,18 @@
 import {
+  compactNodeFlowRun,
   type GenerationTaskSummary,
   generateImageSchema,
   generateVideoSchema,
   getDefaultGptImage2Dimensions,
   MAX_NODE_FLOW_PROMPT_LENGTH,
+  MAX_NODE_FLOW_RESULT_BATCHES,
   NODE_FLOW_STACK_MIN_MEMBERS,
   type NodeFlowDocument,
   type NodeFlowImageDraft,
   type NodeFlowMedia,
   type NodeFlowNode,
-  type NodeFlowRun,
   type NodeFlowRunRecord,
+  type NodeFlowSubmission,
   type NodeFlowVideoDraft,
   nodeFlowDocumentSchema,
 } from "@repo/shared";
@@ -131,7 +133,9 @@ export function getNodeFlowInputs(
   });
 }
 
-export function isNodeFlowRunActive(run: NodeFlowRun | null | undefined) {
+export function isNodeFlowRunActive(
+  run: NodeFlowRunRecord | null | undefined,
+): run is NodeFlowSubmission & { status: "submitting" | "unknown" | "queued" | "running" } {
   return !!run && ["submitting", "unknown", "queued", "running"].includes(run.status);
 }
 
@@ -191,14 +195,18 @@ export function canConnectNodeFlow(
   );
 }
 
-export function failNodeFlowSubmission<T extends NodeFlowRun>(
-  run: T,
+export function failNodeFlowSubmission(
+  run: NodeFlowSubmission,
   rejected: boolean,
   recovering: boolean,
   error: string,
-): T {
+): NodeFlowRunRecord {
   // Rejecting a recovery request does not disprove acceptance of the original paid request.
-  return { ...run, status: rejected && !recovering ? "failed" : "unknown", error };
+  return compactNodeFlowRun({
+    ...run,
+    status: rejected && !recovering ? "failed" : "unknown",
+    error,
+  });
 }
 
 export function editIdleNodeFlow(
@@ -207,7 +215,21 @@ export function editIdleNodeFlow(
 ) {
   const next = update(document);
   if (next === document) return document;
-  if (JSON.stringify(next.runs) !== JSON.stringify(document.runs)) return document;
+  // Deletion and undo can remove/restore terminal records. Neither may mutate a live
+  // submission, add one from history or rewrite the results of an existing take.
+  if (next.runs !== document.runs) {
+    if (
+      JSON.stringify(next.runs.filter(isNodeFlowRunActive)) !==
+      JSON.stringify(document.runs.filter(isNodeFlowRunActive))
+    )
+      return document;
+    const previous = new Map(document.runs.map((run) => [run.id, run]));
+    for (const run of next.runs) {
+      const original = previous.get(run.id);
+      if (original && original !== run && JSON.stringify(original) !== JSON.stringify(run))
+        return document;
+    }
+  }
   for (const run of document.runs.filter(isNodeFlowRunActive)) {
     const owner = document.nodes.find((node) => node.id === run.nodeId);
     const changedOwner = next.nodes.find((node) => node.id === run.nodeId);
@@ -222,11 +244,18 @@ export function editIdleNodeFlow(
     )
       return document;
   }
-  assertNodeFlowCapacity(next);
-  return next;
+  const pruned = pruneNodeFlowRuns(next);
+  assertNodeFlowCapacity(pruned);
+  return pruned;
 }
 
 function assertNodeFlowCapacity(document: NodeFlowDocument) {
+  // The frozen submission itself can be larger than its compact terminal projection.
+  if (
+    document.runs.some(isNodeFlowRunActive) &&
+    !nodeFlowDocumentSchema.safeParse(document).success
+  )
+    throw new Error("flowLimitReached");
   let completed = document;
   for (const run of document.runs.filter(isNodeFlowRunActive)) {
     const count = run.request.kind === "image" ? (run.request.input.numberOfImages ?? 1) : 1;
@@ -263,7 +292,7 @@ export interface NodeFlowRunInput {
   prompt: string;
   /** Ordered effective reference images: edge inputs first, then deduped prompt assets. */
   referenceImages: string[];
-  /** Prompt assets that survive URL dedupe against edge inputs; persisted on the run (RF10). */
+  /** Prompt assets that survive URL dedupe against edge inputs. */
   assetReferences: NodeFlowAssetReference[];
 }
 
@@ -360,7 +389,7 @@ export function createNodeFlowRun(
   nodeId: string,
   projectId: string,
   id: string = crypto.randomUUID(),
-): NodeFlowRunRecord {
+): NodeFlowSubmission {
   const { node, inputs, textInputs, prompt, referenceImages, assetReferences } =
     resolveNodeFlowRunInput(document, nodeId);
   const base = {
@@ -369,13 +398,12 @@ export function createNodeFlowRun(
     promptParts: structuredClone(getNodeFlowPromptParts(node)),
     inputs,
     ...(textInputs.length > 0 && { textInputs }),
-    ...(assetReferences.length > 0 && { assetReferences }),
     taskId: null,
     status: "submitting" as const,
     results: [],
     error: null,
   };
-  let run: NodeFlowRunRecord;
+  let run: NodeFlowSubmission;
   if (node.type === "image") {
     const generation = resolveNodeFlowImageGeneration(node, referenceImages.length);
     run = {
@@ -414,7 +442,7 @@ function addResultNode(
   owner: NodeFlowNode,
   media: NodeFlowMedia,
   origin: NonNullable<NodeFlowNode["origin"]>,
-  inputs: NodeFlowRunRecord["inputs"],
+  frozenRun: NodeFlowSubmission,
   index: number,
 ): { document: NodeFlowDocument; nodeId: string | null } {
   if (document.nodes.some((node) => node.media?.id === media.id && node.id !== owner.id))
@@ -426,20 +454,20 @@ function addResultNode(
     let suffix = 1;
     while (document.nodes.some((node) => node.id === id)) id = `history-${media.id}-${suffix++}`;
   }
-  const frozenRun = document.runs.find((run) => run.id === origin.runId);
+  const { inputs } = frozenRun;
   const draft = structuredClone(owner.draft);
-  const textInputs = frozenRun?.textInputs ?? [];
+  const textInputs = frozenRun.textInputs ?? [];
   const sources = [...inputs, ...textInputs];
   const intact = sources.every((input) => document.nodes.some((node) => node.id === input.nodeId));
   // The compiled prompt already contains upstream text. Restore either the editable
   // references or that compiled fallback, never both.
-  if (intact && frozenRun?.promptParts) draft.promptParts = structuredClone(frozenRun.promptParts);
+  if (intact && frozenRun.promptParts) draft.promptParts = structuredClone(frozenRun.promptParts);
   if (!intact) delete draft.promptParts;
-  if (frozenRun && (!textInputs.length || !draft.promptParts))
-    draft.prompt = frozenRun.request.input.prompt;
+  if (!textInputs.length || !draft.promptParts) draft.prompt = frozenRun.request.input.prompt;
   const connected = draft.promptParts ? sources : inputs;
+  const { resultHistory: _history, resultPreview: _preview, ...card } = owner;
   const node: NodeFlowNode = {
-    ...owner,
+    ...card,
     draft,
     id,
     position: {
@@ -469,7 +497,10 @@ function addResultNode(
   };
 }
 
-export function beginNodeFlowRun(document: NodeFlowDocument, run: NodeFlowRunRecord) {
+export function beginNodeFlowRun(
+  document: NodeFlowDocument,
+  run: NodeFlowSubmission,
+): NodeFlowDocument {
   const existing = document.runs.find((item) => item.id === run.id);
   if (existing) {
     const { promptParts: _promptParts, ...updated } = run;
@@ -511,7 +542,9 @@ export function beginNodeFlowRun(document: NodeFlowDocument, run: NodeFlowRunRec
     next = {
       ...document,
       nodes: document.nodes.map((node) =>
-        node.id === owner.id ? { ...node, resultHistory } : node,
+        node.id === owner.id
+          ? { ...node, resultHistory: resultHistory.slice(-MAX_NODE_FLOW_RESULT_BATCHES) }
+          : node,
       ),
     };
   }
@@ -524,26 +557,23 @@ export function beginNodeFlowRun(document: NodeFlowDocument, run: NodeFlowRunRec
         return committed;
       }),
     };
-  const baseRuns = pruneNodeFlowRuns(next, 80).runs;
-  return { ...next, runs: [...baseRuns, run] };
+  return pruneNodeFlowRuns({ ...next, runs: [...next.runs, run] });
 }
 
-/** Keep active runs and any run referenced by node provenance, pruning oldest orphan history first. */
-export function pruneNodeFlowRuns(document: NodeFlowDocument, maxRuns = 80): NodeFlowDocument {
-  if (document.runs.length <= maxRuns) return document;
+/** The latest attempt drives status/retry. Older takes survive only while a card still uses them. */
+export function pruneNodeFlowRuns(document: NodeFlowDocument): NodeFlowDocument {
   const referenced = new Set<string>();
+  const owners = new Set(document.nodes.map((node) => node.id));
   for (const node of document.nodes) {
-    if (node.origin?.runId) referenced.add(node.origin.runId);
-    if (node.resultPreview?.runId) referenced.add(node.resultPreview.runId);
+    if (node.origin) referenced.add(node.origin.runId);
+    if (node.resultPreview) referenced.add(node.resultPreview.runId);
     for (const batch of node.resultHistory ?? []) referenced.add(batch.runId);
   }
-  let excess = document.runs.length - maxRuns;
-  const runs = document.runs.filter((run) => {
-    if (excess <= 0) return true;
-    if (isNodeFlowRunActive(run) || referenced.has(run.id)) return true;
-    excess -= 1;
-    return false;
-  });
+  for (let i = document.runs.length - 1; i >= 0; --i) {
+    const run = document.runs[i]!;
+    if (owners.delete(run.nodeId) || isNodeFlowRunActive(run)) referenced.add(run.id);
+  }
+  const runs = document.runs.filter((run) => referenced.has(run.id));
   return runs.length === document.runs.length ? document : { ...document, runs };
 }
 
@@ -585,10 +615,9 @@ export function applyNodeFlowTask(
 ): NodeFlowDocument {
   const run = document.runs.find((item) => item.id === runId);
   if (
-    !run ||
+    !isNodeFlowRunActive(run) ||
     task.projectId !== run.request.input.projectId ||
-    (run.taskId !== null && run.taskId !== task.id) ||
-    !isNodeFlowRunActive(run)
+    (run.taskId !== null && run.taskId !== task.id)
   )
     return document;
   if (
@@ -603,7 +632,7 @@ export function applyNodeFlowTask(
   // resolves a persisted GN11 cancel marker; an in-flight status keeps it so a reload keeps
   // showing "cancelling" until the server reports the final state.
   const { cancelRequestedAt, errorCode: _previousErrorCode, ...settled } = run;
-  const nextRun: NodeFlowRunRecord = {
+  const nextRun = compactNodeFlowRun({
     ...settled,
     taskId: task.id,
     status,
@@ -613,7 +642,7 @@ export function applyNodeFlowTask(
     ...(typeof task.errorCode === "string" && { errorCode: task.errorCode }),
     ...(!NODE_FLOW_RUN_TERMINAL_STATUSES.has(status) &&
       cancelRequestedAt !== undefined && { cancelRequestedAt }),
-  };
+  });
   if (JSON.stringify(nextRun) === JSON.stringify(run)) return document;
   let next = {
     ...document,
@@ -634,7 +663,7 @@ export function applyNodeFlowTask(
       : [
           ...owner.resultHistory,
           { runId, mediaIds: [...new Set(results.map((result) => result.mediaId))] },
-        ];
+        ].slice(-MAX_NODE_FLOW_RESULT_BATCHES);
     next = {
       ...next,
       nodes: next.nodes.map((node) =>
@@ -654,6 +683,7 @@ export function applyNodeFlowTask(
           : node,
       ),
     };
+    next = pruneNodeFlowRuns(next);
     if (options.batchResultMode === "stack" && results.length > 1) {
       const batchNodeIds: string[] = [];
       for (const [index, result] of results.slice(1).entries()) {
@@ -668,7 +698,7 @@ export function applyNodeFlowTask(
           owner,
           media,
           { runId, mediaId: result.mediaId },
-          run.inputs,
+          run,
           index,
         );
         next = added.document;
@@ -696,7 +726,7 @@ export function applyNodeFlowTask(
         ),
       };
     } else {
-      const added = addResultNode(next, owner, media, origin, run.inputs, index - 1);
+      const added = addResultNode(next, owner, media, origin, run, index - 1);
       next = added.document;
       if (added.nodeId) batchNodeIds.push(added.nodeId);
     }

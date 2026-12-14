@@ -5,17 +5,28 @@ import { useTranslation } from "react-i18next";
 import {
   exportNodeFlowTimelineFilm,
   getNodeFlowFilmFileName,
+  type NodeFlowFilmExportOptions,
   type NodeFlowFilmExportProgress,
   type NodeFlowFilmExportResult,
 } from "@/lib/node-flow-film-export";
 import {
+  isNodeFlowFilmQuality,
+  NODE_FLOW_FILM_DEFAULT_QUALITY,
+  NODE_FLOW_FILM_QUALITIES,
+  type NodeFlowFilmQuality,
+} from "@/lib/node-flow-film-quality";
+import {
+  addNodeFlowTimelineShot,
   audioDisplayName,
   buildNodeFlowSrt,
   buildNodeFlowTimeline,
+  getNodeFlowTimelineCandidateShots,
+  getNodeFlowVoiceoverCandidates,
   moveNodeFlowTimelineShot,
   type NodeFlowTimelinePlan,
   type NodeFlowTimelineShotPlan,
   type NodeFlowTimelineTransition,
+  removeNodeFlowTimelineShot,
   setNodeFlowTimelineAudio,
   setNodeFlowTimelineTransition,
   updateNodeFlowTimelineShot,
@@ -40,6 +51,7 @@ export type NodeFlowTimelineAudioUpload = (
 export type NodeFlowTimelineExport = (
   plan: NodeFlowTimelinePlan,
   onProgress?: (progress: NodeFlowFilmExportProgress) => void,
+  options?: NodeFlowFilmExportOptions,
 ) => Promise<NodeFlowFilmExportResult>;
 
 export interface NodeFlowTimelineProps {
@@ -148,6 +160,11 @@ export function NodeFlowTimeline({
   const [exportState, setExportState] = useState<TimelineExportState>({ kind: "idle" });
   const panelId = useId();
   const plan = useMemo(() => buildNodeFlowTimeline(document), [document]);
+  const candidateShots = useMemo(() => getNodeFlowTimelineCandidateShots(document), [document]);
+  const voiceoverAudioNodes = useMemo(() => getNodeFlowVoiceoverCandidates(document), [document]);
+  const [exportQuality, setExportQuality] = useState<NodeFlowFilmQuality>(
+    NODE_FLOW_FILM_DEFAULT_QUALITY,
+  );
   const totalSeconds = formatSeconds(plan.totalSeconds);
   const totalText = t("timeline.total", { total: totalSeconds });
   const [srtFile, setSrtFile] = useState<{ url: string; fileName: string } | null>(null);
@@ -230,6 +247,14 @@ export function NodeFlowTimeline({
 
   const moveShot = (nodeId: string, direction: -1 | 1) =>
     commitTimeline((current) => moveNodeFlowTimelineShot(current, nodeId, direction));
+
+  const addShot = (nodeId: string) => {
+    if (!nodeId) return;
+    commitTimeline((current) => addNodeFlowTimelineShot(current, nodeId));
+  };
+
+  const removeShot = (nodeId: string) =>
+    commitTimeline((current) => removeNodeFlowTimelineShot(current, nodeId));
 
   const changeTransition = (transition: NodeFlowTimelineTransition) => {
     if (plan.transition === transition) return;
@@ -330,8 +355,10 @@ export function NodeFlowTimeline({
     if (exportState.kind === "exporting" || plan.shots.length === 0) return;
     setExportState({ kind: "exporting", progress: null });
     try {
-      const result = await (onExport ?? exportNodeFlowTimelineFilm)(plan, (progress) =>
-        setExportState({ kind: "exporting", progress }),
+      const result = await (onExport ?? exportNodeFlowTimelineFilm)(
+        plan,
+        (progress) => setExportState({ kind: "exporting", progress }),
+        { quality: exportQuality },
       );
       const url = typeof URL.createObjectURL === "function" ? URL.createObjectURL(result.blob) : "";
       setExportState({
@@ -449,6 +476,7 @@ export function NodeFlowTimeline({
                         shot={shot}
                         uploadAudio={onUploadAudio}
                         apply={applyTimelineUpdate}
+                        audioNodes={voiceoverAudioNodes}
                       />
                     </span>
                   </span>
@@ -456,6 +484,17 @@ export function NodeFlowTimeline({
                     <span className="nf-timeline-shot-duration">
                       {formatSeconds(shot.duration)}s
                     </span>
+                    <button
+                      type="button"
+                      className="nf-timeline-transition-option"
+                      data-timeline-remove-shot="true"
+                      aria-label={t("timeline.removeShot")}
+                      title={t("timeline.removeShot")}
+                      disabled={plan.shots.length <= 1}
+                      onClick={() => removeShot(shot.nodeId)}
+                    >
+                      ×
+                    </button>
                     <span className="nf-timeline-moves">
                       <button
                         type="button"
@@ -486,6 +525,27 @@ export function NodeFlowTimeline({
             </div>
           )}
           <footer className="nf-timeline-footer">
+            {candidateShots.length > 0 && (
+              <div className="nf-timeline-footer-row">
+                <select
+                  className="h-[26px] max-w-full rounded-full border border-border bg-background px-2 text-xs text-foreground"
+                  data-timeline-add-shot="true"
+                  aria-label={t("timeline.addShot")}
+                  value=""
+                  onChange={(event) => addShot(event.target.value)}
+                >
+                  <option value="">{t("timeline.addShot")}</option>
+                  {candidateShots.map((candidate) => {
+                    const title = candidate.title || t("timeline.untitledVideo");
+                    return (
+                      <option key={candidate.nodeId} value={candidate.nodeId}>
+                        {candidate.hasMedia ? title : t("timeline.addShotNoMedia", { title })}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+            )}
             <div className="nf-timeline-footer-row">
               <span className="nf-timeline-transition">
                 <span className="nf-timeline-transition-label">{t("timeline.transition")}</span>
@@ -654,6 +714,23 @@ export function NodeFlowTimeline({
                 </a>
               )}
 
+              <select
+                className="h-[26px] rounded-full border border-border bg-background px-2 text-xs text-foreground disabled:opacity-50"
+                data-timeline-quality="true"
+                aria-label={t("timeline.quality")}
+                value={exportQuality}
+                disabled={exporting}
+                onChange={(event) => {
+                  if (isNodeFlowFilmQuality(event.target.value))
+                    setExportQuality(event.target.value);
+                }}
+              >
+                {NODE_FLOW_FILM_QUALITIES.map((quality) => (
+                  <option key={quality} value={quality}>
+                    {t(`timeline.quality${quality}`)}
+                  </option>
+                ))}
+              </select>
               <button
                 type="button"
                 className="nf-timeline-export-button"

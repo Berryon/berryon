@@ -10,6 +10,7 @@ import {
 } from "@repo/shared";
 import { createNodeFlowNode, createNodeFlowRun } from "./node-flow.ts";
 import {
+  isNodeFlowGroupExecutionNodeDone,
   planNodeFlowGroupExecution,
   readNodeFlowGroupExecutionRunStatus,
 } from "./node-flow-group-execution.ts";
@@ -65,6 +66,12 @@ function makeDocument({
   document.edges.push(...edges);
   if (groups.length > 0) document.groups = groups;
   document.runs.push(...runs);
+  // Mirror `applyNodeFlowTask`: a succeeded run leaves its first result on the owner node.
+  for (const run of runs) {
+    const result = run.status === "succeeded" ? run.results[0] : undefined;
+    const owner = document.nodes.find((node) => node.id === run.nodeId);
+    if (result && owner && !owner.media) owner.media = { id: result.mediaId, url: result.url };
+  }
   return document;
 }
 
@@ -210,7 +217,7 @@ test("reports empty groups", () => {
   assert.equal(plan.canRun, false);
 });
 
-test("lists unsupported text members without a cost and blocks the run", () => {
+test("skips text members instead of refusing the group", () => {
   const document = makeDocument({
     nodes: [imageNode("img"), textNode("txt", "Write copy")],
     groups: [group("g", ["img", "txt"])],
@@ -219,13 +226,114 @@ test("lists unsupported text members without a cost and blocks the run", () => {
   assert.ok(plan);
   assert.deepEqual(
     plan.steps.map((step) => [step.nodeId, step.type, step.microUsd, step.runStatus]),
+    [["img", "image", imageMicroUsd(imageNode("img"), 0), "idle"]],
+  );
+  assert.deepEqual(plan.reasons, []);
+  assert.equal(plan.canRun, true);
+});
+
+test("a text upstream is already satisfied and never delays or blocks the step", () => {
+  const document = makeDocument({
+    nodes: [textNode("bible", "Moody neon style"), imageNode("a"), imageNode("b")],
+    edges: [
+      { id: "e1", source: "bible", target: "a" },
+      { id: "e2", source: "a", target: "b" },
+    ],
+    groups: [group("g", ["bible", "a", "b"])],
+  });
+  const plan = planNodeFlowGroupExecution(document, "g");
+  assert.ok(plan);
+  assert.deepEqual(plan.reasons, []);
+  assert.deepEqual(
+    plan.steps.map((step) => [step.nodeId, step.upstreamNodeIds]),
     [
-      ["img", "image", imageMicroUsd(imageNode("img"), 0), "idle"],
-      ["txt", "text", null, "idle"],
+      ["a", []],
+      ["b", ["a"]],
     ],
   );
-  assert.deepEqual(plan.reasons, ["unsupported"]);
-  assert.equal(plan.canRun, false);
+});
+
+test("dependencies run through a non-generating member in between", () => {
+  const document = makeDocument({
+    nodes: [imageNode("a"), textNode("t"), imageNode("b")],
+    edges: [
+      { id: "e1", source: "a", target: "t" },
+      { id: "e2", source: "t", target: "b" },
+    ],
+    groups: [group("g", ["a", "t", "b"])],
+  });
+  const plan = planNodeFlowGroupExecution(document, "g");
+  assert.deepEqual(
+    plan?.steps.map((step) => [step.nodeId, step.upstreamNodeIds]),
+    [
+      ["a", []],
+      ["b", ["a"]],
+    ],
+  );
+});
+
+test("a group with only text/audio members has nothing runnable", () => {
+  const document = makeDocument({
+    nodes: [textNode("t1", "one"), textNode("t2", "two")],
+    groups: [group("g", ["t1", "t2"])],
+  });
+  const plan = planNodeFlowGroupExecution(document, "g");
+  assert.deepEqual(plan?.reasons, ["empty"]);
+  assert.equal(plan?.canRun, false);
+  assert.deepEqual(plan?.steps, []);
+});
+
+test("a succeeded run whose media was cleared runs again", () => {
+  const cleared = imageNode("a");
+  const kept = imageNode("b");
+  const document = makeDocument({
+    nodes: [cleared, kept],
+    groups: [group("g", ["a", "b"])],
+    runs: [makeRun("a", "succeeded"), makeRun("b", "succeeded")],
+  });
+  const before = planNodeFlowGroupExecution(document, "g");
+  assert.deepEqual(before?.reasons, ["nothingToRun"]);
+
+  cleared.media = null;
+  const after = planNodeFlowGroupExecution(document, "g");
+  assert.ok(after);
+  assert.deepEqual(
+    after.steps.map((step) => [step.nodeId, step.runStatus]),
+    [
+      ["a", "idle"],
+      ["b", "succeeded"],
+    ],
+  );
+  assert.deepEqual(after.reasons, []);
+  assert.equal(after.totalMicroUsd, imageMicroUsd(cleared, 0));
+  assert.equal(isNodeFlowGroupExecutionNodeDone(document, "a"), false);
+  assert.equal(isNodeFlowGroupExecutionNodeDone(document, "b"), true);
+});
+
+test("an idle node that already holds media (an upload) is not generated over", () => {
+  const upload = imageNode("up", "");
+  upload.media = { id: "m", url: "https://img.berryon.ai/up.png" };
+  const document = makeDocument({
+    nodes: [upload, imageNode("b")],
+    edges: [{ id: "e1", source: "up", target: "b" }],
+    groups: [group("g", ["up", "b"])],
+  });
+  const plan = planNodeFlowGroupExecution(document, "g");
+  assert.deepEqual(plan?.reasons, []);
+  assert.equal(plan?.steps[0]?.runStatus, "succeeded");
+});
+
+test("runs owned by a group run in flight do not block another group", () => {
+  const document = makeDocument({
+    nodes: [imageNode("a"), imageNode("b")],
+    groups: [group("g1", ["a"]), group("g2", ["b"])],
+    runs: [makeRun("a", "running", [])],
+  });
+  assert.ok(planNodeFlowGroupExecution(document, "g2")?.reasons.includes("otherNodeRunning"));
+  const owned = planNodeFlowGroupExecution(document, "g2", {
+    ownedActiveNodeIds: new Set(["a"]),
+  });
+  assert.deepEqual(owned?.reasons, []);
 });
 
 test("detects empty prompts on executable members only", () => {
@@ -244,13 +352,13 @@ test("detects empty prompts on executable members only", () => {
   });
   assert.ok(planNodeFlowGroupExecution(whitespace, "g")?.reasons.includes("emptyPrompt"));
 
-  // A text node's empty prompt is covered by `unsupported`, not by `emptyPrompt`.
+  // A text node's empty prompt is irrelevant: text members are skipped, never validated.
   const textOnlyEmpty = makeDocument({
     nodes: [imageNode("a"), textNode("txt", "")],
     groups: [group("g", ["a", "txt"])],
   });
   const textPlan = planNodeFlowGroupExecution(textOnlyEmpty, "g");
-  assert.deepEqual(textPlan?.reasons, ["unsupported"]);
+  assert.deepEqual(textPlan?.reasons, []);
 });
 
 test("maps run statuses and blocks while a node run is active", () => {
@@ -467,7 +575,7 @@ test("is immutable and deterministic", () => {
   assert.deepEqual(first, second);
   assert.deepEqual(document, snapshot);
   first!.steps[0]!.title = "Mutated";
-  first!.reasons.push("unsupported");
+  first!.reasons.push("empty");
   assert.deepEqual(document, snapshot);
   assert.equal(planNodeFlowGroupExecution(document, "g")?.steps[0]?.title, "Node a");
 });

@@ -663,8 +663,8 @@ export function NodeFlowGroupFrames() {
             <button
               type="button"
               className="nf-group-resize-handle"
-              aria-label={t("selection.resize")}
-              title={t("selection.resize")}
+              aria-label={t("selection.groupResize")}
+              title={t("selection.groupResize")}
               disabled={ui.disabled || !ui.onResizeGroup}
               onPointerDown={(event) => startResize(frame, event)}
               onPointerMove={moveResize}

@@ -12,11 +12,16 @@ import type {
  * every branch here is testable with fake dependencies and can never submit work by itself.
  *
  * Semantics:
- * - Steps run in the planner's dependency order; members that already succeeded are skipped, which
- *   keeps the preflight cost total equal to what is actually spent.
- * - A step that fails, stays unknown, or times out stops the group; later steps do not start so a
- *   partial failure never escalates spending. `retryNodeId` names the single step a retry action
- *   should rerun (see {@link retryNodeFlowGroupExecutionStep}).
+ * - Steps run in dependency order with bounded concurrency: a step starts only when every in-group
+ *   generating upstream has finished successfully (or was already complete), and at most
+ *   `concurrency` steps are in flight at once. A limiter can be shared so several groups running at
+ *   the same time stay under one global cap.
+ * - Steps that are already complete are skipped, which keeps the preflight cost total equal to what
+ *   is actually spent.
+ * - A step that fails, stays unknown, or times out never blocks independent siblings; only its
+ *   dependants are reported as `blocked` and not started, so a partial failure never escalates
+ *   spending. `retryNodeId` names the first step a retry action should rerun (see
+ *   {@link retryNodeFlowGroupExecutionStep}).
  * - A submission that resolves without ever leaving "idle" is reported as a failed `notStarted`
  *   step instead of polling until the timeout (e.g. the user dismissed the first-purchase prompt).
  */
@@ -29,22 +34,26 @@ export type NodeFlowGroupExecutionStepResult =
   | "failed"
   | "unknown"
   | "timedOut"
-  | "cancelled";
+  | "cancelled"
+  /** Not started because an upstream step in the group did not succeed. */
+  | "blocked";
 
 export interface NodeFlowGroupExecutionStepOutcome {
   nodeId: string;
   result: NodeFlowGroupExecutionStepResult;
   runStatus: NodeFlowGroupExecutionRunStatus;
-  /** Raw failure message or internal reason key ("notStarted"/"nodeRunning"/"nodeUnknown"). */
+  /** Raw failure message or internal reason key ("notStarted"/"nodeRunning"/"nodeUnknown"/"upstreamFailed"). */
   error?: string;
 }
 
 export interface NodeFlowGroupExecutionRunnerResult {
   outcome: NodeFlowGroupExecutionRunnerOutcome;
-  /** Outcomes observed so far, in execution order. Steps after a stop are absent. */
+  /** Outcomes observed so far, in completion order. Steps never reached (cancel) are absent. */
   steps: NodeFlowGroupExecutionStepOutcome[];
-  /** Step that stopped the group (failure/unknown/timeout), never set for completion/cancel. */
+  /** First step (plan order) that failed/stayed unknown/timed out; null for completion/cancel. */
   failedNodeId: string | null;
+  /** Every step that failed/stayed unknown/timed out, in plan order. */
+  failedNodeIds: string[];
   /** Single step a retry should rerun, or null when there is nothing to retry. */
   retryNodeId: string | null;
 }
@@ -55,10 +64,14 @@ export type NodeFlowGroupExecutionPhase = "idle" | "running" | NodeFlowGroupExec
 /** Immutable view the page hands to the dialog to render progress/failure/retry affordances. */
 export interface NodeFlowGroupExecutionView {
   phase: NodeFlowGroupExecutionPhase;
-  /** Step whose submission is currently in flight. */
-  activeNodeId: string | null;
-  /** Step that stopped the group and can be retried on its own. */
+  /** Steps whose submission is currently in flight. */
+  activeNodeIds: readonly string[];
+  /** First step that failed and can be retried on its own. */
   failedNodeId: string | null;
+  /** Every step that failed, stayed unknown or timed out in the last run. */
+  failedNodeIds: readonly string[];
+  /** Steps that did not start because an upstream step did not succeed. */
+  blockedNodeIds: readonly string[];
   /**
    * Cost total frozen when the user confirmed. The live plan total shrinks as steps succeed, so
    * the dialog keeps showing the confirmed amount for the rest of the run.
@@ -69,10 +82,15 @@ export interface NodeFlowGroupExecutionView {
 export type NodeFlowGroupExecutionStepUpdate = NodeFlowGroupExecutionStepOutcome;
 
 export interface NodeFlowGroupExecutionRunnerDeps {
-  /** Submits one node through the regular guarded run path. Must not be called concurrently. */
+  /** Submits one node through the regular guarded run path. May be called concurrently. */
   run(nodeId: string): Promise<void>;
   /** Reads the current run status of one node from the live document. */
   getStatus(nodeId: string): NodeFlowGroupExecutionRunStatus;
+  /**
+   * Whether a node needs no run (succeeded and still holds result media). Defaults to
+   * `getStatus(nodeId) === "succeeded"`; the page overrides it so cleared media runs again.
+   */
+  isComplete?(nodeId: string): boolean;
   sleep(ms: number): Promise<void>;
   isCancelled(): boolean;
   onStep?(update: NodeFlowGroupExecutionStepUpdate): void;
@@ -85,6 +103,61 @@ export interface NodeFlowGroupExecutionRunnerOptions {
   pollIntervalMs?: number;
   /** Deadline for one node to reach a terminal status. Defaults to 15 minutes. */
   stepTimeoutMs?: number;
+  /** Max steps in flight for this run. Ignored when `limiter` is given. Defaults to 4. */
+  concurrency?: number;
+  /** Shared limiter so several group runs stay under one global in-flight cap. */
+  limiter?: NodeFlowConcurrencyLimiter;
+  /** Aborted on cancel so steps still waiting for a slot stop waiting immediately. */
+  signal?: AbortSignal;
+}
+
+/**
+ * Per-user budget on the API is 8 active (queued + running) generation tasks and 12 submissions per
+ * minute (`maxActiveGenerationTasks`, `AI_GENERATION_LIMIT`). 4 in flight leaves headroom for
+ * manual runs and stays well under both: typical image/video tasks last far longer than 5 s.
+ */
+export const NODE_FLOW_GROUP_EXECUTION_CONCURRENCY = 4;
+
+export interface NodeFlowConcurrencyLimiter {
+  /**
+   * Resolves with a release function once a slot is free (release is idempotent). Rejects when the
+   * signal aborts while still waiting, so a cancelled group never holds a queue place.
+   */
+  acquire(signal?: AbortSignal): Promise<() => void>;
+}
+
+export function createNodeFlowConcurrencyLimiter(max: number): NodeFlowConcurrencyLimiter {
+  const limit = Math.max(1, Math.floor(max));
+  let active = 0;
+  const waiting: Array<() => void> = [];
+  const grant = () => {
+    active += 1;
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      active -= 1;
+      waiting.shift()?.();
+    };
+  };
+  return {
+    acquire: (signal) =>
+      new Promise<() => void>((resolve, reject) => {
+        if (signal?.aborted) return reject(new Error("aborted"));
+        if (active < limit) return resolve(grant());
+        const entry = () => {
+          signal?.removeEventListener("abort", onAbort);
+          resolve(grant());
+        };
+        const onAbort = () => {
+          const index = waiting.indexOf(entry);
+          if (index >= 0) waiting.splice(index, 1);
+          reject(new Error("aborted"));
+        };
+        signal?.addEventListener("abort", onAbort, { once: true });
+        waiting.push(entry);
+      }),
+  };
 }
 
 const DEFAULT_POLL_INTERVAL_MS = 2_000;
@@ -96,17 +169,20 @@ type StepResolution =
   | { kind: "failed"; error: string }
   | { kind: "unknown" }
   | { kind: "timedOut" }
-  | { kind: "cancelled" };
+  | { kind: "cancelled" }
+  | { kind: "blocked" };
 
 interface RunnerConfig {
   pollIntervalMs: number;
   stepTimeoutMs: number;
   now: () => number;
+  limiter: NodeFlowConcurrencyLimiter;
+  signal?: AbortSignal;
 }
 
 /**
- * Runs the pending steps of one group plan in dependency order. The caller has already confirmed
- * the plan; this function never re-plans, reorders or mutates it.
+ * Runs the pending steps of one group plan in dependency order with bounded concurrency. The caller
+ * has already confirmed the plan; this function never re-plans, reorders or mutates it.
  */
 export async function runNodeFlowGroupExecution(
   plan: NodeFlowGroupExecutionPlan,
@@ -115,15 +191,86 @@ export async function runNodeFlowGroupExecution(
 ): Promise<NodeFlowGroupExecutionRunnerResult> {
   const config = resolveConfig(deps, options);
   const result = createRunnerResult();
-  for (const step of plan.steps) {
-    if (deps.isCancelled()) return classifyCancellation(result);
-    const resolution = await runStep(step, deps, config, { allowUnknownRecovery: false });
+  const planIds = new Set(plan.steps.map((step) => step.nodeId));
+  const finished = new Map<string, StepResolution>();
+  const started = new Set<string>();
+  const inFlight = new Map<string, Promise<void>>();
+
+  const finish = (step: NodeFlowGroupExecutionStep, resolution: StepResolution) => {
+    finished.set(step.nodeId, resolution);
     record(result, step, resolution, deps);
-    if (resolution.kind !== "succeeded" && resolution.kind !== "skipped") {
-      return classifyStop(result, resolution);
+  };
+
+  const launch = (step: NodeFlowGroupExecutionStep) => {
+    started.add(step.nodeId);
+    const task = (async () => {
+      // Skipping needs no slot: a complete step must never wait behind running ones.
+      if (isStepComplete(step, deps)) return finish(step, { kind: "skipped" });
+      let release: () => void;
+      try {
+        release = await config.limiter.acquire(config.signal);
+      } catch {
+        return finish(step, { kind: "cancelled" });
+      }
+      try {
+        if (deps.isCancelled()) return finish(step, { kind: "cancelled" });
+        finish(step, await runStep(step, deps, config, { allowUnknownRecovery: false }));
+      } finally {
+        release();
+      }
+    })()
+      .catch((error: unknown) => {
+        if (!finished.has(step.nodeId)) {
+          finish(step, { kind: "failed", error: errorMessage(error) });
+        }
+      })
+      .finally(() => {
+        inFlight.delete(step.nodeId);
+      });
+    inFlight.set(step.nodeId, task);
+  };
+
+  const scheduleReady = () => {
+    let progressed = true;
+    while (progressed && !deps.isCancelled()) {
+      progressed = false;
+      for (const step of plan.steps) {
+        if (started.has(step.nodeId)) continue;
+        const upstream = step.upstreamNodeIds.filter((nodeId) => planIds.has(nodeId));
+        if (upstream.some((nodeId) => !finished.has(nodeId))) continue;
+        const stopped = upstream.some((nodeId) => !isSatisfied(finished.get(nodeId)));
+        if (stopped) {
+          // Mark synchronously so dependants of this step cascade in the same pass.
+          started.add(step.nodeId);
+          finish(step, { kind: "blocked" });
+          progressed = true;
+          continue;
+        }
+        launch(step);
+      }
     }
+  };
+
+  scheduleReady();
+  while (inFlight.size > 0) {
+    await Promise.race(inFlight.values());
+    scheduleReady();
   }
-  return result;
+  return classifyRun(plan, result, finished, deps);
+}
+
+function isSatisfied(resolution: StepResolution | undefined): boolean {
+  return resolution?.kind === "succeeded" || resolution?.kind === "skipped";
+}
+
+function isStepComplete(
+  step: NodeFlowGroupExecutionStep,
+  deps: NodeFlowGroupExecutionRunnerDeps,
+): boolean {
+  if (step.type !== "image" && step.type !== "video") return false;
+  return deps.isComplete
+    ? deps.isComplete(step.nodeId)
+    : deps.getStatus(step.nodeId) === "succeeded";
 }
 
 /**
@@ -143,7 +290,19 @@ export async function retryNodeFlowGroupExecutionStep(
   const config = resolveConfig(deps, options);
   const result = createRunnerResult();
   if (deps.isCancelled()) return classifyCancellation(result);
-  const resolution = await runStep(step, deps, config, { allowUnknownRecovery: true });
+  let release: () => void;
+  try {
+    release = await config.limiter.acquire(config.signal);
+  } catch {
+    return classifyCancellation(result);
+  }
+  let resolution: StepResolution;
+  try {
+    if (deps.isCancelled()) return classifyCancellation(result);
+    resolution = await runStep(step, deps, config, { allowUnknownRecovery: true });
+  } finally {
+    release();
+  }
   record(result, step, resolution, deps);
   if (resolution.kind === "succeeded" || resolution.kind === "skipped") return result;
   return classifyStop(result, resolution);
@@ -157,11 +316,23 @@ function resolveConfig(
     pollIntervalMs: Math.max(0, options.pollIntervalMs ?? DEFAULT_POLL_INTERVAL_MS),
     stepTimeoutMs: Math.max(0, options.stepTimeoutMs ?? DEFAULT_STEP_TIMEOUT_MS),
     now: deps.now ?? Date.now,
+    signal: options.signal,
+    limiter:
+      options.limiter ??
+      createNodeFlowConcurrencyLimiter(
+        options.concurrency ?? NODE_FLOW_GROUP_EXECUTION_CONCURRENCY,
+      ),
   };
 }
 
 function createRunnerResult(): NodeFlowGroupExecutionRunnerResult {
-  return { outcome: "completed", steps: [], failedNodeId: null, retryNodeId: null };
+  return {
+    outcome: "completed",
+    steps: [],
+    failedNodeId: null,
+    failedNodeIds: [],
+    retryNodeId: null,
+  };
 }
 
 async function runStep(
@@ -175,8 +346,8 @@ async function runStep(
   if (step.type !== "image" && step.type !== "video") {
     return { kind: "failed", error: "unsupported" };
   }
+  if (isStepComplete(step, deps)) return { kind: "skipped" };
   const initial = deps.getStatus(step.nodeId);
-  if (initial === "succeeded") return { kind: "skipped" };
   // Do not compete with a run that is already in flight, and never let the group start a second
   // paid task over an unconfirmed submission; both need the user's explicit single-node retry.
   if (initial === "active") return { kind: "failed", error: "nodeRunning" };
@@ -238,6 +409,13 @@ function toStepOutcome(
       return { nodeId: step.nodeId, result: "succeeded", runStatus: "succeeded" };
     case "skipped":
       return { nodeId: step.nodeId, result: "skipped", runStatus: "succeeded" };
+    case "blocked":
+      return {
+        nodeId: step.nodeId,
+        result: "blocked",
+        runStatus: deps.getStatus(step.nodeId),
+        error: "upstreamFailed",
+      };
     case "unknown":
       return { nodeId: step.nodeId, result: "unknown", runStatus: "unknown" };
     case "timedOut":
@@ -254,6 +432,7 @@ function toStepOutcome(
   }
 }
 
+/** Classification for the single-step retry, where the last recorded step is the stopping one. */
 function classifyStop(
   result: NodeFlowGroupExecutionRunnerResult,
   resolution: Exclude<StepResolution, { kind: "succeeded" } | { kind: "skipped" }>,
@@ -265,7 +444,35 @@ function classifyStop(
   }
   result.outcome = resolution.kind === "timedOut" ? "timedOut" : "failed";
   result.failedNodeId = nodeId;
+  result.failedNodeIds = nodeId ? [nodeId] : [];
   result.retryNodeId = nodeId;
+  return result;
+}
+
+/** Final classification of a full run: cancel wins, then any failure, then a timeout. */
+function classifyRun(
+  plan: NodeFlowGroupExecutionPlan,
+  result: NodeFlowGroupExecutionRunnerResult,
+  finished: ReadonlyMap<string, StepResolution>,
+  deps: NodeFlowGroupExecutionRunnerDeps,
+): NodeFlowGroupExecutionRunnerResult {
+  const kinds = [...finished.values()].map((resolution) => resolution.kind);
+  if (deps.isCancelled() || kinds.includes("cancelled")) {
+    result.outcome = "cancelled";
+    return result;
+  }
+  const failedIds = plan.steps
+    .filter((step) => {
+      const kind = finished.get(step.nodeId)?.kind;
+      return kind === "failed" || kind === "unknown" || kind === "timedOut";
+    })
+    .map((step) => step.nodeId);
+  if (failedIds.length === 0) return result;
+  const onlyTimeouts = failedIds.every((nodeId) => finished.get(nodeId)?.kind === "timedOut");
+  result.outcome = onlyTimeouts ? "timedOut" : "failed";
+  result.failedNodeIds = failedIds;
+  result.failedNodeId = failedIds[0] ?? null;
+  result.retryNodeId = failedIds[0] ?? null;
   return result;
 }
 

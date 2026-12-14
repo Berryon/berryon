@@ -119,6 +119,7 @@ export const nodeFlow = {
     groupTitlePlaceholder: "Group title",
     groupColor: "Group color",
     groupSelectMembers: "Select members",
+    groupResize: "Resize group",
     groupSaveTemplate: "Save group as template",
     groupMembers: "Members",
     groupAddMembers: "Add selected nodes",
@@ -616,7 +617,7 @@ export const nodeFlow = {
     applyTooLargeEdges:
       "Applying this template would exceed the 400-edge canvas limit. Remove some connections first.",
     applyTooLargeRuns:
-      "Applying this template would exceed the 100-run history limit. Remove some nodes with history first.",
+      "Applying this template would exceed the canvas history limit. Remove some nodes with history first.",
     applyTemplateTooLarge: "This template is too large to apply.",
     saveTooLarge:
       "This selection is too large to save as a template. Reduce nodes, connections or history first.",
@@ -655,7 +656,6 @@ export const nodeFlow = {
     nodeRunning: "A member is already running",
     nodeUnknown: "A member has an unknown submission status",
     cycle: "The group dependencies contain a cycle",
-    unsupported: "Only image and video nodes can run",
     nothingToRun: "All member nodes already completed",
     promptTooLong: "A member's prompt is too long",
     unsupportedInputType: "A member has an unsupported input type",
@@ -673,6 +673,8 @@ export const nodeFlow = {
       succeeded: "Completed",
       failed: "Failed",
       unknown: "Unknown",
+      queued: "Queued",
+      blocked: "Skipped (upstream failed)",
     },
   },
   subject: {

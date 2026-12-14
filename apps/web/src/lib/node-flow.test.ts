@@ -67,7 +67,7 @@ function completedDocument() {
   return { doc: applyNodeFlowTask({ ...original, runs: [run] }, run.id, task), run, task };
 }
 
-test("persists effective prompt assets in the run snapshot", () => {
+test("keeps asset provenance only in editable prompt parts", () => {
   const doc = referenceDocument();
   const image = doc.nodes.find((node) => node.id === "image")!;
   image.draft = {
@@ -86,16 +86,8 @@ test("persists effective prompt assets in the run snapshot", () => {
   };
   const run = createNodeFlowRun(doc, "image", projectId);
   assert.equal(run.inputs.length, 1);
-  assert.deepEqual(run.assetReferences, [
-    {
-      assetId: "44444444-4444-4444-8444-444444444444",
-      title: "Library image",
-      media: {
-        id: "44444444-4444-4444-8444-444444444444",
-        url: "https://img.berryon.ai/library.png",
-      },
-    },
-  ]);
+  assert.equal("assetReferences" in run, false);
+  assert.deepEqual(run.promptParts, image.draft.promptParts);
   assert.deepEqual(run.request.input.referenceImages, [
     "https://img.berryon.ai/reference.png",
     "https://img.berryon.ai/library.png",
@@ -118,15 +110,8 @@ test("does not duplicate a prompt asset that matches an edge input", () => {
     ],
   };
   const run = createNodeFlowRun(doc, "image", projectId);
-  assert.equal(run.assetReferences, undefined);
+  assert.equal("assetReferences" in run, false);
   assert.deepEqual(run.request.input.referenceImages, ["https://img.berryon.ai/reference.png"]);
-});
-
-test("old run records without assetReferences still parse", () => {
-  const doc = referenceDocument();
-  const run = createNodeFlowRun(doc, "image", projectId);
-  const { assetReferences: _ignored, ...legacyRun } = run;
-  assert.doesNotThrow(() => nodeFlowDocumentSchema.parse({ ...doc, runs: [legacyRun] }));
 });
 
 test("legacy batch completion keeps split results once and snapshots the selected video input", () => {
@@ -381,7 +366,7 @@ test("node sizing uses explicit dimensions and fixed empty defaults", () => {
   });
 });
 
-test("beginNodeFlowRun prunes finished runs past 80 while active capacity still rejects overflow", () => {
+test("beginNodeFlowRun prunes superseded failures immediately while active capacity still rejects overflow", () => {
   const doc = referenceDocument();
   for (let i = doc.nodes.length; i < 200; i++)
     doc.nodes.push(createNodeFlowNode("image", { x: 0, y: i * 5 }));
@@ -393,7 +378,7 @@ test("beginNodeFlowRun prunes finished runs past 80 while active capacity still 
     status: "failed" as const,
   }));
   const pruned = beginNodeFlowRun(doc, { ...run, id: crypto.randomUUID() });
-  assert.equal(pruned.runs.length, 81);
+  assert.equal(pruned.runs.length, 1);
 
   doc.runs = Array.from({ length: 100 }, (_, i) => ({
     ...run,
@@ -755,7 +740,12 @@ test("legacy split cards keep rich identities; fresh reruns preserve the batch i
   assert.deepEqual(restart.nodes[1].resultHistory, [
     { runId: run.id, mediaIds: results.map((result) => result.mediaId) },
   ]);
-  assert.equal(restart.runs[0].request.input.prompt, run.request.input.prompt);
+  assert.equal("prompt" in restart.runs[0].request.input, false);
+  assert.deepEqual(restart.runs[0].promptParts, [
+    { type: "image-slot", number: 2 },
+    { type: "text", text: " then " },
+    { type: "image-slot", number: 1 },
+  ]);
   assert.deepEqual(restart.runs[0], completed.runs[0]);
 });
 

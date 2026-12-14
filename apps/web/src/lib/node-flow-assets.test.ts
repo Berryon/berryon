@@ -183,5 +183,5 @@ test("video runs resolve @Asset slots into reference frames and preserve provena
   assert.equal(run.request.kind, "video");
   if (run.request.kind !== "video") throw new Error("Expected video request");
   assert.equal(run.request.input.startImage, imageUrl);
-  assert.equal(run.assetReferences?.length, 1);
+  assert.deepEqual(run.promptParts, document.nodes[0].draft.promptParts);
 });

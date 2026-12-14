@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { confirmVideoUploadSchema, presignVideoUploadSchema } from "./ai-video";
 import {
   ALLOWED_ASSET_MEDIA_TYPES,
   ALLOWED_AUDIO_TYPES,
@@ -37,6 +38,24 @@ describe("audio asset contract", () => {
       expect(
         assetConfirmSchema.safeParse({ ...base, contentType, width: 1280, height: 720 }).success,
       ).toBe(true);
+    }
+  });
+});
+
+describe("direct upload limits", () => {
+  it("keeps the video boundary identical on both direct upload paths", () => {
+    const input = {
+      ...base,
+      projectId: "00000000-0000-4000-8000-000000000001",
+      contentType: "video/mp4",
+      width: 1920,
+      height: 1080,
+      duration: 120,
+      fileSize: 100 * 1024 * 1024,
+    };
+    for (const schema of [presignVideoUploadSchema, confirmVideoUploadSchema, assetConfirmSchema]) {
+      expect(schema.safeParse(input).success).toBe(true);
+      expect(schema.safeParse({ ...input, fileSize: input.fileSize + 1 }).success).toBe(false);
     }
   });
 });

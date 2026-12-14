@@ -202,10 +202,9 @@ test("per-node submission blocks duplicate submits and protects active owner whi
     ),
   }));
   assert.equal(harness.render().document.nodes[1].draft.prompt, "Create variations");
-  assert.equal(
-    getNodeFlowRun(harness.render().document, "image")?.request.input.referenceImages?.[0],
-    "https://img.berryon.ai/reference.png",
-  );
+  const active = getNodeFlowRun(harness.render().document, "image");
+  assert.equal(active?.status, "running");
+  assert.equal(active.request.input.referenceImages?.[0], "https://img.berryon.ai/reference.png");
 });
 
 test("refresh resumes unknown submission with its persisted request despite upstream and draft changes", async () => {

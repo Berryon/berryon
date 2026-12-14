@@ -7,7 +7,6 @@ import { resolveNodeFlowVideoSettings } from "./node-flow-video-settings";
 
 export type NodeFlowGroupExecutionReason =
   | "empty"
-  | "unsupported"
   | "emptyPrompt"
   | "promptTooLong"
   | "unsupportedInputType"
@@ -33,7 +32,17 @@ export interface NodeFlowGroupExecutionStep {
   type: NodeFlowNode["type"];
   /** List price in micro-USD; null when the node cannot be priced. */
   microUsd: number | null;
+  /**
+   * Effective status: "succeeded" only while the node currently holds result media, so a node
+   * whose media was cleared reads as "idle" even if its run history says it succeeded.
+   */
   runStatus: NodeFlowGroupExecutionRunStatus;
+  /**
+   * In-group generating nodes (image/video) this node waits for, following in-group edges through
+   * any non-generating member (text/audio/...) in between. Non-generating upstreams are context
+   * that is already available, so they never delay a step.
+   */
+  upstreamNodeIds: string[];
 }
 
 export interface NodeFlowGroupExecutionPlan {
@@ -51,12 +60,39 @@ export interface NodeFlowGroupExecutionOptions {
   billingEnabled?: boolean;
   /** When retrying one failed/unknown step, relax only that node's failure/unknown blocker. */
   retryNodeId?: string;
+  /**
+   * Nodes owned by a group run that is already in flight (this or another group). Their active
+   * runs must not count as "another node is running" so several groups can run side by side.
+   */
+  ownedActiveNodeIds?: ReadonlySet<string>;
+}
+
+function isGeneratingNode(node: NodeFlowNode): boolean {
+  return node.type === "image" || node.type === "video";
+}
+
+/**
+ * A generating member is done only while it currently holds result media and its newest run did not
+ * fail/stall. Run history alone is not enough: clearing a node's media must make it run again.
+ * An idle node that already has media (an upload) has nothing to generate either.
+ */
+function isGroupNodeDone(node: NodeFlowNode, runStatus: NodeFlowGroupExecutionRunStatus): boolean {
+  return !!node.media && (runStatus === "succeeded" || runStatus === "idle");
+}
+
+/** Live "does this node still need to run" check shared with the runner's skip decision. */
+export function isNodeFlowGroupExecutionNodeDone(
+  document: NodeFlowDocument,
+  nodeId: string,
+): boolean {
+  const node = document.nodes.find((item) => item.id === nodeId);
+  if (!node || !isGeneratingNode(node)) return true;
+  return isGroupNodeDone(node, readNodeFlowGroupExecutionRunStatus(document, nodeId));
 }
 
 /** Reason order is stable so the preflight always lists blockers in the same priority. */
 const REASON_ORDER: readonly NodeFlowGroupExecutionReason[] = [
   "empty",
-  "unsupported",
   "emptyPrompt",
   "promptTooLong",
   "unsupportedInputType",
@@ -72,7 +108,8 @@ const REASON_ORDER: readonly NodeFlowGroupExecutionReason[] = [
 
 /** Maps the shared run-input validator's reason keys onto preflight reasons. */
 const RUN_INPUT_REASON: Record<string, NodeFlowGroupExecutionReason> = {
-  unsupportedNodeType: "unsupported",
+  // Only image/video members reach the validator, so this is purely defensive.
+  unsupportedNodeType: "unsupportedInputType",
   unsupportedInputType: "unsupportedInputType",
   missingReference: "missingReference",
   missingPrompt: "emptyPrompt",
@@ -134,25 +171,40 @@ export function planNodeFlowGroupExecution(
 
   const microUsdByNode = new Map<string, number | null>();
   const runStatusByNode = new Map<string, NodeFlowGroupExecutionRunStatus>();
+  const doneIds = new Set<string>();
   for (const node of members) {
     microUsdByNode.set(node.id, quoteNodeMicroUsd(document, node));
-    runStatusByNode.set(node.id, readNodeFlowGroupExecutionRunStatus(document, node.id));
+    const lifecycleStatus = readNodeFlowGroupExecutionRunStatus(document, node.id);
+    if (isGeneratingNode(node) && isGroupNodeDone(node, lifecycleStatus)) {
+      doneIds.add(node.id);
+      runStatusByNode.set(node.id, "succeeded");
+    } else {
+      // A "succeeded" run whose media is gone no longer counts: it has to run again.
+      runStatusByNode.set(node.id, lifecycleStatus === "succeeded" ? "idle" : lifecycleStatus);
+    }
   }
 
-  const steps: NodeFlowGroupExecutionStep[] = orderedIds.map((nodeId) => {
+  const upstreamByNode = collectGeneratingUpstreams(document, members);
+  // Non-generating members (text/audio/playlist...) are context, not work: the plan only lists the
+  // nodes that can actually run, still ordered by the full in-group dependency topology.
+  const steps: NodeFlowGroupExecutionStep[] = orderedIds.flatMap((nodeId) => {
     const node = nodesById.get(nodeId) as NodeFlowNode;
-    return {
-      nodeId: node.id,
-      title: node.title,
-      type: node.type,
-      microUsd: microUsdByNode.get(node.id) ?? null,
-      runStatus: runStatusByNode.get(node.id) ?? "idle",
-    };
+    if (!isGeneratingNode(node)) return [];
+    return [
+      {
+        nodeId: node.id,
+        title: node.title,
+        type: node.type,
+        microUsd: microUsdByNode.get(node.id) ?? null,
+        runStatus: runStatusByNode.get(node.id) ?? "idle",
+        upstreamNodeIds: upstreamByNode.get(node.id) ?? [],
+      },
+    ];
   });
 
-  const executable = members.filter((node) => node.type === "image" || node.type === "video");
+  const executable = members.filter(isGeneratingNode);
   const pending = executable.filter(
-    (node) => runStatusByNode.get(node.id) !== "succeeded" || node.id === options.retryNodeId,
+    (node) => !doneIds.has(node.id) || node.id === options.retryNodeId,
   );
   const pendingIds = new Set(pending.map((node) => node.id));
   for (const node of executable) {
@@ -165,10 +217,8 @@ export function planNodeFlowGroupExecution(
     if (!reasons.includes(reason)) reasons.push(reason);
   };
 
+  // Only refuse a group that has nothing generating at all; text/audio members are just skipped.
   if (steps.length === 0) addReason("empty");
-  if (members.some((node) => node.type !== "image" && node.type !== "video")) {
-    addReason("unsupported");
-  }
 
   // A cycle already blocks the run and its fallback order cannot describe media production, so the
   // input checks would only add misleading noise on top of the cycle reason.
@@ -192,7 +242,13 @@ export function planNodeFlowGroupExecution(
 
   if (steps.some((step) => step.runStatus === "active")) addReason("nodeRunning");
   const groupNodeIds = new Set(group.nodeIds);
-  if (document.runs.some((run) => !groupNodeIds.has(run.nodeId) && isNodeFlowRunActive(run))) {
+  const ownedActive = options.ownedActiveNodeIds;
+  if (
+    document.runs.some(
+      (run) =>
+        !groupNodeIds.has(run.nodeId) && !ownedActive?.has(run.nodeId) && isNodeFlowRunActive(run),
+    )
+  ) {
     addReason("otherNodeRunning");
   }
   // An unknown submission may already own a paid task; block normal start, allow explicit retry on that node.
@@ -247,6 +303,45 @@ export function readNodeFlowGroupExecutionRunStatus(
     case "cancelled":
       return "failed";
   }
+}
+
+/**
+ * For each generating member, the generating members it must wait for. Non-generating members are
+ * traversed (a text node between two images does not break the dependency) but never listed.
+ */
+function collectGeneratingUpstreams(
+  document: NodeFlowDocument,
+  members: readonly NodeFlowNode[],
+): Map<string, string[]> {
+  const memberById = new Map(members.map((node) => [node.id, node]));
+  const sourcesByTarget = new Map<string, string[]>();
+  for (const edge of document.edges) {
+    if (!memberById.has(edge.source) || !memberById.has(edge.target)) continue;
+    const list = sourcesByTarget.get(edge.target) ?? [];
+    list.push(edge.source);
+    sourcesByTarget.set(edge.target, list);
+  }
+  const result = new Map<string, string[]>();
+  for (const node of members) {
+    if (!isGeneratingNode(node)) continue;
+    const found = new Set<string>();
+    const visited = new Set<string>([node.id]);
+    const stack = [...(sourcesByTarget.get(node.id) ?? [])];
+    while (stack.length > 0) {
+      const sourceId = stack.pop() as string;
+      if (visited.has(sourceId)) continue;
+      visited.add(sourceId);
+      const source = memberById.get(sourceId);
+      if (!source) continue;
+      if (isGeneratingNode(source)) found.add(sourceId);
+      else stack.push(...(sourcesByTarget.get(sourceId) ?? []));
+    }
+    result.set(
+      node.id,
+      members.filter((member) => found.has(member.id)).map((member) => member.id),
+    );
+  }
+  return result;
 }
 
 function readRunInputIssue(

@@ -193,7 +193,12 @@ test("video history keeps repeated URLs in distinct frame roles and reference po
         restoreNodeFlowAppliedResultDraft(completed, node, completed.runs[0])?.video,
         settings,
       );
-      assert.equal(completed.runs[0].inputs.length, 2);
+      assert.equal(completed.runs[0].inputs.length, 0);
+      const restored = nodeFlowDocumentSchema.parse(JSON.parse(JSON.stringify(completed)));
+      const selected = selectNodeFlowResult(restored, node.id, run.id, mediaId);
+      const retry = createNodeFlowRun(selected, node.id, projectId);
+      assert.equal(retry.inputs.length, 2);
+      assert.deepEqual(retry.request, run.request);
     }
   }
 });

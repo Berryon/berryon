@@ -386,6 +386,7 @@ test("video uploads keep metadata and callback dimensions in the existing pipeli
   const h = harness();
   const received: Array<{ id: string; width: number; height: number }> = [];
   const video = new File(["binary-video"], "video.mp4", { type: "video/mp4" });
+  Object.defineProperty(video, "size", { value: 78 * 1024 * 1024 });
   await h
     .render({
       scopeKey: "alice",

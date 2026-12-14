@@ -6,10 +6,11 @@ import { z } from "zod";
  * AI video generation uses schemas in ai-image.ts (generateVideoSchema / videoModelSchema).
  */
 
-/**
- * Maximum file size for video upload (50MB)
- */
-export const MAX_VIDEO_UPLOAD_SIZE = 50 * 1024 * 1024;
+/** Direct browser-to-storage uploads. */
+export const MAX_VIDEO_UPLOAD_SIZE = 100 * 1024 * 1024;
+
+/** Provider adapters buffer reference clips in memory, independently of upload admission. */
+export const MAX_BUFFERED_VIDEO_REFERENCE_SIZE = 50 * 1024 * 1024;
 
 /**
  * Allowed MIME types for video upload.
@@ -44,7 +45,7 @@ export const confirmVideoUploadSchema = z.object({
   key: z.string().min(1),
   filename: z.string().min(1).max(255),
   contentType: z.enum(ALLOWED_VIDEO_TYPES),
-  fileSize: z.number().int().positive(),
+  fileSize: z.number().int().positive().max(MAX_VIDEO_UPLOAD_SIZE),
   width: z.number().int().positive(),
   height: z.number().int().positive(),
   duration: z.number().positive(),

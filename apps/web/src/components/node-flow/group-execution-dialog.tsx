@@ -23,7 +23,6 @@ import type {
 
 const REASON_KEYS: Record<NodeFlowGroupExecutionReason, string> = {
   empty: "groupExecution.empty",
-  unsupported: "groupExecution.unsupported",
   emptyPrompt: "groupExecution.emptyPrompt",
   promptTooLong: "groupExecution.promptTooLong",
   unsupportedInputType: "groupExecution.unsupportedInputType",
@@ -54,8 +53,10 @@ const PHASE_KEYS: Partial<Record<NodeFlowGroupExecutionPhase, string>> = {
 
 const IDLE_STATE: NodeFlowGroupExecutionView = {
   phase: "idle",
-  activeNodeId: null,
+  activeNodeIds: [],
   failedNodeId: null,
+  failedNodeIds: [],
+  blockedNodeIds: [],
   confirmedTotalMicroUsd: null,
 };
 
@@ -67,6 +68,8 @@ interface NodeFlowGroupExecutionDialogProps {
   /** Live balance used for the preflight affordability reason; omitted while still loading. */
   availableMicroUsd?: number;
   billingEnabled?: boolean;
+  /** Nodes owned by other groups' in-flight runs; their activity must not block this group. */
+  ownedActiveNodeIds?: ReadonlySet<string>;
   /** Runner phase handed over by the page hook. */
   execution?: NodeFlowGroupExecutionView;
   onConfirm?: () => void;
@@ -87,6 +90,7 @@ export function NodeFlowGroupExecutionDialog({
   document,
   availableMicroUsd,
   billingEnabled = true,
+  ownedActiveNodeIds,
   execution = IDLE_STATE,
   onConfirm,
   onRetry,
@@ -98,9 +102,13 @@ export function NodeFlowGroupExecutionDialog({
   const plan = useMemo(
     () =>
       groupId
-        ? planNodeFlowGroupExecution(document, groupId, { availableMicroUsd, billingEnabled })
+        ? planNodeFlowGroupExecution(document, groupId, {
+            availableMicroUsd,
+            billingEnabled,
+            ownedActiveNodeIds,
+          })
         : null,
-    [availableMicroUsd, billingEnabled, document, groupId],
+    [availableMicroUsd, billingEnabled, document, groupId, ownedActiveNodeIds],
   );
   const retryPlan = useMemo(
     () =>
@@ -109,9 +117,17 @@ export function NodeFlowGroupExecutionDialog({
             availableMicroUsd,
             billingEnabled,
             retryNodeId: execution.failedNodeId,
+            ownedActiveNodeIds,
           })
         : null,
-    [availableMicroUsd, billingEnabled, document, execution.failedNodeId, groupId],
+    [
+      availableMicroUsd,
+      billingEnabled,
+      document,
+      execution.failedNodeId,
+      groupId,
+      ownedActiveNodeIds,
+    ],
   );
   const phase = execution.phase;
   const running = phase === "running";
@@ -140,14 +156,23 @@ export function NodeFlowGroupExecutionDialog({
     phase === "idle" ? (plan?.totalMicroUsd ?? null) : (execution.confirmedTotalMicroUsd ?? null);
 
   const stepTrailingCopy = (step: NodeFlowGroupExecutionPlan["steps"][number]) => {
+    if (execution.blockedNodeIds.includes(step.nodeId)) return t("groupExecution.status.blocked");
+    // While the group runs, members that have not started yet wait for a free slot or upstream.
+    if (
+      running &&
+      step.runStatus !== "succeeded" &&
+      !execution.activeNodeIds.includes(step.nodeId)
+    ) {
+      return t("groupExecution.status.queued");
+    }
     const statusKey = STATUS_KEYS[step.runStatus];
     if (statusKey) return t(statusKey);
     if (step.microUsd === null) return t("groupExecution.unknownCost");
     return t("groupExecution.cost", { cost: costLabel(step.microUsd) });
   };
   const stepClassName = (step: NodeFlowGroupExecutionPlan["steps"][number]) => {
-    const active = execution.activeNodeId === step.nodeId || step.runStatus === "active";
-    const failed = execution.failedNodeId === step.nodeId;
+    const active = execution.activeNodeIds.includes(step.nodeId) || step.runStatus === "active";
+    const failed = execution.failedNodeIds.includes(step.nodeId);
     return [
       "flex items-center justify-between gap-3 rounded-lg border bg-card/60 px-3 py-2",
       failed ? "border-destructive/60" : "border-border",
@@ -193,7 +218,7 @@ export function NodeFlowGroupExecutionDialog({
                   <li
                     key={step.nodeId}
                     aria-current={
-                      execution.activeNodeId === step.nodeId ? ("step" as const) : undefined
+                      execution.activeNodeIds.includes(step.nodeId) ? ("step" as const) : undefined
                     }
                     className={stepClassName(step)}
                   >

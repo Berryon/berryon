@@ -6,24 +6,33 @@ import type {
   NodeFlowGroupExecutionStep,
 } from "./node-flow-group-execution.ts";
 import {
+  createNodeFlowConcurrencyLimiter,
+  NODE_FLOW_GROUP_EXECUTION_CONCURRENCY,
   type NodeFlowGroupExecutionRunnerDeps,
   retryNodeFlowGroupExecutionStep,
   runNodeFlowGroupExecution,
 } from "./node-flow-group-execution-runner.ts";
 
+/** By default the steps form a chain (each waits for the previous one); pass `deps` for a DAG. */
 function makePlan(
   nodeIds: string[],
   types: Record<string, NodeFlowGroupExecutionStep["type"]> = {},
+  deps?: Record<string, string[]>,
 ): NodeFlowGroupExecutionPlan {
   return {
     groupId: "group",
     title: "Group",
-    steps: nodeIds.map((nodeId) => ({
+    steps: nodeIds.map((nodeId, index) => ({
       nodeId,
       title: `Node ${nodeId}`,
       type: types[nodeId] ?? "image",
       microUsd: 8,
       runStatus: "idle",
+      upstreamNodeIds: deps
+        ? (deps[nodeId] ?? [])
+        : index > 0
+          ? [nodeIds[index - 1] as string]
+          : [],
     })),
     totalMicroUsd: nodeIds.length * 8,
     reasons: [],
@@ -142,6 +151,7 @@ test("stops at the first failed step and never starts later steps", async () => 
     [
       ["a", "succeeded"],
       ["b", "failed"],
+      ["c", "blocked"],
     ],
   );
   assert.equal(result.steps[1]?.error, "runFailed");
@@ -338,4 +348,212 @@ test("ignores the plan runStatus and follows the live status source", async () =
   assert.equal(result.outcome, "completed");
   assert.deepEqual(world.runs, []);
   assert.equal(result.steps[0]?.result, "skipped");
+});
+
+/**
+ * Concurrency world: `run()` flips a node to "active" and the test settles it later, so the tests
+ * can observe how many nodes are in flight at once. Sleeps yield to the event loop.
+ */
+class ConcurrentWorld {
+  statuses = new Map<string, NodeFlowGroupExecutionRunStatus>();
+  /** Terminal status a node reaches after `settleAfter` polls; defaults to "succeeded". */
+  outcome = new Map<string, NodeFlowGroupExecutionRunStatus>();
+  polls = new Map<string, number>();
+  settleAfter = 2;
+  started: string[] = [];
+  inFlight = new Set<string>();
+  maxInFlight = 0;
+  cancelled = false;
+  complete = new Set<string>();
+
+  deps(): NodeFlowGroupExecutionRunnerDeps {
+    return {
+      run: async (nodeId) => {
+        this.started.push(nodeId);
+        this.inFlight.add(nodeId);
+        this.maxInFlight = Math.max(this.maxInFlight, this.inFlight.size);
+        this.statuses.set(nodeId, "active");
+      },
+      getStatus: (nodeId) => {
+        if (this.statuses.get(nodeId) === "active") {
+          const count = (this.polls.get(nodeId) ?? 0) + 1;
+          this.polls.set(nodeId, count);
+          if (count > this.settleAfter) {
+            this.statuses.set(nodeId, this.outcome.get(nodeId) ?? "succeeded");
+            this.inFlight.delete(nodeId);
+          }
+        }
+        return this.statuses.get(nodeId) ?? "idle";
+      },
+      isComplete: (nodeId) => this.complete.has(nodeId),
+      sleep: () => new Promise<void>((resolve) => setImmediate(resolve)),
+      isCancelled: () => this.cancelled,
+    };
+  }
+}
+
+test("independent steps run in parallel but never above the concurrency cap", async () => {
+  const world = new ConcurrentWorld();
+  const ids = ["a", "b", "c", "d", "e", "f", "g"];
+  const result = await runNodeFlowGroupExecution(makePlan(ids, {}, {}), world.deps(), {
+    pollIntervalMs: 0,
+    concurrency: 3,
+  });
+  assert.equal(result.outcome, "completed");
+  assert.equal(world.maxInFlight, 3);
+  assert.equal(world.started.length, ids.length);
+});
+
+test("the default cap is 4", async () => {
+  const world = new ConcurrentWorld();
+  const ids = ["a", "b", "c", "d", "e", "f", "g", "h"];
+  await runNodeFlowGroupExecution(makePlan(ids, {}, {}), world.deps(), { pollIntervalMs: 0 });
+  assert.equal(world.maxInFlight, NODE_FLOW_GROUP_EXECUTION_CONCURRENCY);
+  assert.equal(NODE_FLOW_GROUP_EXECUTION_CONCURRENCY, 4);
+});
+
+test("a step starts only after all of its upstream steps succeeded", async () => {
+  const world = new ConcurrentWorld();
+  // Diamond: a -> (b, c) -> d, plus an independent e.
+  const plan = makePlan(["a", "b", "c", "d", "e"], {}, { b: ["a"], c: ["a"], d: ["b", "c"] });
+  const deps = world.deps();
+  const startedWhenDStarted: string[][] = [];
+  const run = deps.run;
+  deps.run = async (nodeId) => {
+    if (nodeId === "d") {
+      startedWhenDStarted.push(
+        ["a", "b", "c"].filter((id) => world.statuses.get(id) === "succeeded"),
+      );
+    }
+    await run(nodeId);
+  };
+  const result = await runNodeFlowGroupExecution(plan, deps, { pollIntervalMs: 0 });
+  assert.equal(result.outcome, "completed");
+  assert.deepEqual(startedWhenDStarted, [["a", "b", "c"]]);
+  // a and e are the two roots and start together; b/c start together after a.
+  assert.deepEqual(world.started.slice(0, 2), ["a", "e"]);
+  assert.equal(world.started.at(-1), "d");
+});
+
+test("a failed step skips its dependants but never blocks independent siblings", async () => {
+  const world = new ConcurrentWorld();
+  world.outcome.set("b", "failed");
+  // a -> b -> c, a -> d, plus independent e.
+  const plan = makePlan(["a", "b", "c", "d", "e"], {}, { b: ["a"], c: ["b"], d: ["a"] });
+  const result = await runNodeFlowGroupExecution(plan, world.deps(), { pollIntervalMs: 0 });
+
+  assert.equal(result.outcome, "failed");
+  assert.deepEqual(result.failedNodeIds, ["b"]);
+  assert.equal(result.failedNodeId, "b");
+  assert.equal(result.retryNodeId, "b");
+  const byNode = new Map(result.steps.map((step) => [step.nodeId, step]));
+  assert.equal(byNode.get("c")?.result, "blocked");
+  assert.equal(byNode.get("c")?.error, "upstreamFailed");
+  assert.equal(byNode.get("d")?.result, "succeeded");
+  assert.equal(byNode.get("e")?.result, "succeeded");
+  assert.equal(world.started.includes("c"), false);
+});
+
+test("blocking cascades through chains of dependants", async () => {
+  const world = new ConcurrentWorld();
+  world.outcome.set("a", "failed");
+  const result = await runNodeFlowGroupExecution(makePlan(["a", "b", "c"]), world.deps(), {
+    pollIntervalMs: 0,
+  });
+  assert.deepEqual(result.steps.map((step) => [step.nodeId, step.result]).sort(), [
+    ["a", "failed"],
+    ["b", "blocked"],
+    ["c", "blocked"],
+  ]);
+  assert.deepEqual(world.started, ["a"]);
+});
+
+test("complete steps count as satisfied upstreams and never wait for a slot", async () => {
+  const world = new ConcurrentWorld();
+  world.complete.add("a");
+  const plan = makePlan(["a", "b"], {}, { b: ["a"] });
+  const result = await runNodeFlowGroupExecution(plan, world.deps(), {
+    pollIntervalMs: 0,
+    concurrency: 1,
+  });
+  assert.equal(result.outcome, "completed");
+  assert.deepEqual(world.started, ["b"]);
+  assert.equal(result.steps.find((step) => step.nodeId === "a")?.result, "skipped");
+});
+
+test("two group runs sharing a limiter stay under one global cap", async () => {
+  const world = new ConcurrentWorld();
+  const limiter = createNodeFlowConcurrencyLimiter(3);
+  const first = runNodeFlowGroupExecution(makePlan(["a", "b", "c", "d"], {}, {}), world.deps(), {
+    pollIntervalMs: 0,
+    limiter,
+  });
+  const second = runNodeFlowGroupExecution(makePlan(["e", "f", "g", "h"], {}, {}), world.deps(), {
+    pollIntervalMs: 0,
+    limiter,
+  });
+  const [one, two] = await Promise.all([first, second]);
+  assert.equal(one.outcome, "completed");
+  assert.equal(two.outcome, "completed");
+  assert.equal(world.started.length, 8);
+  assert.equal(world.maxInFlight, 3);
+});
+
+test("cancelling stops new steps and reports cancelled", async () => {
+  const world = new ConcurrentWorld();
+  const deps = world.deps();
+  const run = deps.run;
+  deps.run = async (nodeId) => {
+    await run(nodeId);
+    world.cancelled = true;
+  };
+  const result = await runNodeFlowGroupExecution(
+    makePlan(["a", "b", "c", "d", "e"], {}, {}),
+    deps,
+    { pollIntervalMs: 0, concurrency: 2 },
+  );
+  assert.equal(result.outcome, "cancelled");
+  assert.ok(world.started.length <= 2);
+  assert.equal(result.failedNodeId, null);
+});
+
+test("aborting the signal releases steps that still wait for a slot", async () => {
+  const world = new ConcurrentWorld();
+  const limiter = createNodeFlowConcurrencyLimiter(1);
+  const held = await limiter.acquire();
+  const abort = new AbortController();
+  const pending = runNodeFlowGroupExecution(makePlan(["a", "b"], {}, {}), world.deps(), {
+    pollIntervalMs: 0,
+    limiter,
+    signal: abort.signal,
+  });
+  world.cancelled = true;
+  abort.abort();
+  const result = await pending;
+  held();
+  assert.equal(result.outcome, "cancelled");
+  assert.deepEqual(world.started, []);
+});
+
+test("the limiter hands out slots in order and release is idempotent", async () => {
+  const limiter = createNodeFlowConcurrencyLimiter(1);
+  const order: string[] = [];
+  const releaseA = await limiter.acquire();
+  const waitB = limiter.acquire().then((release) => {
+    order.push("b");
+    return release;
+  });
+  const waitC = limiter.acquire().then((release) => {
+    order.push("c");
+    return release;
+  });
+  await Promise.resolve();
+  assert.deepEqual(order, []);
+  releaseA();
+  releaseA();
+  const releaseB = await waitB;
+  assert.deepEqual(order, ["b"]);
+  releaseB();
+  await waitC;
+  assert.deepEqual(order, ["b", "c"]);
 });

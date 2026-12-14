@@ -6,6 +6,12 @@ import {
   loadVoiceover,
   mixNodeFlowFilmAudio,
 } from "./node-flow-film-export-audio";
+import {
+  NODE_FLOW_FILM_DEFAULT_QUALITY,
+  type NodeFlowFilmQuality,
+  resolveNodeFlowFilmOutput,
+} from "./node-flow-film-quality";
+import { layoutNodeFlowSubtitle } from "./node-flow-film-subtitle";
 import { getNodeFlowTimelineSubtitleCues, type NodeFlowTimelinePlan } from "./node-flow-timeline";
 
 export { getNodeFlowMusicDuckLevel } from "./node-flow-film-export-audio";
@@ -30,6 +36,11 @@ export interface NodeFlowFilmExportProgress {
   shotCount: number;
 }
 
+export interface NodeFlowFilmExportOptions {
+  /** Output size/bitrate preset; defaults to 1080p (never upscales smaller sources). */
+  quality?: NodeFlowFilmQuality;
+}
+
 export interface NodeFlowFilmExportResult {
   blob: Blob;
   mimeType: string;
@@ -42,7 +53,6 @@ const OUTPUT_FPS = 30;
 const DEFAULT_WIDTH = 1280;
 const DEFAULT_HEIGHT = 720;
 const MIN_SHOT_SECONDS = 0.2;
-const VIDEO_BITS_PER_SECOND = 6_000_000;
 const MIME_CANDIDATES = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
 const AAC_CONFIG: AudioEncoderConfig = {
   codec: "mp4a.40.2",
@@ -63,9 +73,17 @@ const AVC_LEVELS = [
   ["34", 36_864, 2_073_600],
 ] as const;
 
+// High → Main → Baseline: High compresses best at a given bitrate; Baseline is the last resort.
+const AVC_PROFILES = ["6400", "4d00", "4200"] as const;
+
 export async function findNodeFlowFilmAvcConfig(
   width: number,
   height: number,
+  bitrate: number = resolveNodeFlowFilmOutput(
+    NODE_FLOW_FILM_DEFAULT_QUALITY,
+    width,
+    height,
+  ).videoBitrate,
 ): Promise<VideoEncoderConfig | null> {
   const blockWidth = Math.ceil(width / 16);
   const blockHeight = Math.ceil(height / 16);
@@ -74,15 +92,17 @@ export async function findNodeFlowFilmAvcConfig(
   for (const [level, frameLimit, rateLimit] of AVC_LEVELS) {
     if (frameBlocks > frameLimit || frameBlocks * OUTPUT_FPS > rateLimit) continue;
     if (longestSide ** 2 > frameLimit * 8) continue;
-    const config: VideoEncoderConfig = {
-      codec: `avc1.4200${level}`,
-      width,
-      height,
-      bitrate: 5_000_000,
-      framerate: OUTPUT_FPS,
-      avc: { format: "avc" },
-    };
-    if ((await VideoEncoder.isConfigSupported(config)).supported) return config;
+    for (const profile of AVC_PROFILES) {
+      const config: VideoEncoderConfig = {
+        codec: `avc1.${profile}${level}`,
+        width,
+        height,
+        bitrate,
+        framerate: OUTPUT_FPS,
+        avc: { format: "avc" },
+      };
+      if ((await VideoEncoder.isConfigSupported(config)).supported) return config;
+    }
   }
   return null;
 }
@@ -185,28 +205,7 @@ function drawCover(
   );
 }
 
-/** Wrap a narration line for burn-in; CJK wraps per character, Latin prefers the last space. */
-export function buildNodeFlowSubtitleLines(text: string, maxChars: number): string[] {
-  const normalized = text.replace(/\s+/g, " ").trim();
-  if (!normalized) return [];
-  const limit = Math.max(8, Math.floor(maxChars));
-  const lines: string[] = [];
-  let current = "";
-  for (const char of normalized) {
-    current += char;
-    if (current.length < limit) continue;
-    const breakAt = char === " " ? current.length : current.lastIndexOf(" ");
-    if (char === " " || (breakAt > limit * 0.6 && breakAt < limit)) {
-      lines.push(current.slice(0, breakAt).trim());
-      current = current.slice(breakAt).trim();
-    } else {
-      lines.push(current.trim());
-      current = "";
-    }
-  }
-  if (current.trim()) lines.push(current.trim());
-  return lines.slice(0, 3);
-}
+const SUBTITLE_FONT_FAMILY = '"PingFang SC", "Songti SC", "Noto Sans SC", sans-serif';
 
 function drawSubtitle(
   context: CanvasRenderingContext2D,
@@ -214,14 +213,26 @@ function drawSubtitle(
   width: number,
   height: number,
 ): void {
-  const fontSize = Math.max(18, Math.round(height * 0.046));
-  const lines = buildNodeFlowSubtitleLines(text, Math.floor((width * 0.86) / fontSize));
-  if (lines.length === 0) return;
   context.save();
-  context.font = `600 ${fontSize}px "PingFang SC", "Songti SC", "Noto Sans SC", sans-serif`;
+  // Real text measurement (not a per-character budget): Latin is ~0.55em per glyph, CJK 1em.
+  const { fontSize, lines } = layoutNodeFlowSubtitle(
+    text,
+    width,
+    Math.max(18, Math.round(height * 0.046)),
+    (value, size) => {
+      context.font = `600 ${size}px ${SUBTITLE_FONT_FAMILY}`;
+      return context.measureText(value).width;
+    },
+  );
+  if (lines.length === 0) {
+    context.restore();
+    return;
+  }
+  context.font = `600 ${fontSize}px ${SUBTITLE_FONT_FAMILY}`;
   context.textAlign = "center";
   context.textBaseline = "alphabetic";
   context.lineWidth = Math.max(2, Math.round(fontSize / 8));
+  context.lineJoin = "round";
   context.strokeStyle = "rgba(0, 0, 0, 0.86)";
   context.fillStyle = "rgba(255, 255, 255, 0.97)";
   const lineHeight = Math.round(fontSize * 1.35);
@@ -238,6 +249,7 @@ function drawSubtitle(
 export async function exportNodeFlowTimelineFilmWebm(
   plan: NodeFlowTimelinePlan,
   onProgress?: (progress: NodeFlowFilmExportProgress) => void,
+  options: NodeFlowFilmExportOptions = {},
 ): Promise<NodeFlowFilmExportResult> {
   const shots = plan.shots.filter(
     (shot) => Boolean(shot.mediaUrl) && shot.trimEnd > shot.trimStart,
@@ -283,8 +295,12 @@ export async function exportNodeFlowTimelineFilmWebm(
     loaded.push({ video, audio, trim, narration: shot.narration, voiceover });
   }
   const first = loaded[0]!;
-  const width = first.video.videoWidth > 0 ? first.video.videoWidth : DEFAULT_WIDTH;
-  const height = first.video.videoHeight > 0 ? first.video.videoHeight : DEFAULT_HEIGHT;
+  const output = resolveNodeFlowFilmOutput(
+    options.quality ?? NODE_FLOW_FILM_DEFAULT_QUALITY,
+    first.video.videoWidth > 0 ? first.video.videoWidth : DEFAULT_WIDTH,
+    first.video.videoHeight > 0 ? first.video.videoHeight : DEFAULT_HEIGHT,
+  );
+  const { width, height } = output;
 
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -321,7 +337,7 @@ export async function exportNodeFlowTimelineFilmWebm(
   const chunks: Blob[] = [];
   const recorder = new MediaRecorder(stream, {
     mimeType,
-    videoBitsPerSecond: VIDEO_BITS_PER_SECOND,
+    videoBitsPerSecond: output.videoBitrate,
   });
   recorder.ondataavailable = (event) => {
     if (event.data.size > 0) chunks.push(event.data);
@@ -452,6 +468,7 @@ export function canExportNodeFlowFilmMp4(): boolean {
 async function exportNodeFlowTimelineFilmMp4(
   plan: NodeFlowTimelinePlan,
   onProgress?: (progress: NodeFlowFilmExportProgress) => void,
+  options: NodeFlowFilmExportOptions = {},
 ): Promise<NodeFlowFilmExportResult> {
   const shots = plan.shots.filter(
     (shot) => Boolean(shot.mediaUrl) && shot.trimEnd > shot.trimStart,
@@ -487,8 +504,12 @@ async function exportNodeFlowTimelineFilmMp4(
     video.pause();
     loaded.push({ video, audio, trim, narration: shot.narration, voiceover });
   }
-  const width = loaded[0]!.video.videoWidth > 0 ? loaded[0]!.video.videoWidth : DEFAULT_WIDTH;
-  const height = loaded[0]!.video.videoHeight > 0 ? loaded[0]!.video.videoHeight : DEFAULT_HEIGHT;
+  const output = resolveNodeFlowFilmOutput(
+    options.quality ?? NODE_FLOW_FILM_DEFAULT_QUALITY,
+    loaded[0]!.video.videoWidth > 0 ? loaded[0]!.video.videoWidth : DEFAULT_WIDTH,
+    loaded[0]!.video.videoHeight > 0 ? loaded[0]!.video.videoHeight : DEFAULT_HEIGHT,
+  );
+  const { width, height } = output;
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -507,7 +528,7 @@ async function exportNodeFlowTimelineFilmMp4(
     shotCount: shots.length,
   });
 
-  const videoConfig = await findNodeFlowFilmAvcConfig(width, height);
+  const videoConfig = await findNodeFlowFilmAvcConfig(width, height, output.videoBitrate);
   if (!videoConfig || (hasAudio && !(await AudioEncoder.isConfigSupported(AAC_CONFIG)).supported)) {
     throw new DOMException("This browser cannot encode the film as MP4", "NotSupportedError");
   }
@@ -674,14 +695,15 @@ async function exportNodeFlowTimelineFilmMp4(
 export async function exportNodeFlowTimelineFilm(
   plan: NodeFlowTimelinePlan,
   onProgress?: (progress: NodeFlowFilmExportProgress) => void,
+  options: NodeFlowFilmExportOptions = {},
 ): Promise<NodeFlowFilmExportResult> {
   if (canExportNodeFlowFilmMp4()) {
     try {
-      return await exportNodeFlowTimelineFilmMp4(plan, onProgress);
+      return await exportNodeFlowTimelineFilmMp4(plan, onProgress, options);
     } catch (error) {
       // A codec/config failure should degrade to MediaRecorder instead of failing the export.
       if (!(error instanceof Error) || error.name !== "NotSupportedError") throw error;
     }
   }
-  return exportNodeFlowTimelineFilmWebm(plan, onProgress);
+  return exportNodeFlowTimelineFilmWebm(plan, onProgress, options);
 }

@@ -71,3 +71,40 @@ test("locale preference access is safe during server rendering", () => {
   assert.equal(detectInitialLanguage(), "en");
   assert.doesNotThrow(() => persistLocalePreference("en"));
 });
+
+test("browser fallback follows the ordered language list like the public pages", (t) => {
+  const windowDescriptor = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const documentDescriptor = Object.getOwnPropertyDescriptor(globalThis, "document");
+  const navigator: { language: string; languages?: string[] } = { language: "fr" };
+  const localStorage = { getItem: () => null, setItem: () => undefined };
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: { localStorage, navigator },
+  });
+  Object.defineProperty(globalThis, "document", { configurable: true, value: { cookie: "" } });
+  t.after(() => {
+    for (const [name, descriptor] of [
+      ["window", windowDescriptor],
+      ["document", documentDescriptor],
+    ] as const) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+      else Reflect.deleteProperty(globalThis, name);
+    }
+  });
+
+  navigator.languages = ["fr", "zh-CN", "en"];
+  assert.equal(
+    detectInitialLanguage(),
+    "zh-CN",
+    "first supported tag wins, not only the first tag",
+  );
+  navigator.languages = ["en-US", "zh-CN"];
+  assert.equal(detectInitialLanguage(), "en");
+  navigator.languages = ["ja", "zh-CN"];
+  assert.equal(detectInitialLanguage(), "en", "ja/ko have no app copy and fall back to English");
+  navigator.languages = [];
+  navigator.language = "zh-TW";
+  assert.equal(detectInitialLanguage(), "zh-CN", "falls back to the single language tag");
+  navigator.language = "de";
+  assert.equal(detectInitialLanguage(), "en");
+});

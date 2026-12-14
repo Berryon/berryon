@@ -589,6 +589,31 @@ export function reconcileNodeFlowBatchQueue(
   return changed ? { ...state, entries } : state;
 }
 
+/** True while at least one entry still has work in flight or waiting (queued/submitting/submitted). */
+export function hasNodeFlowBatchQueueInFlightWork(state: NodeFlowBatchQueueState): boolean {
+  return state.entries.some(
+    (entry) =>
+      entry.status === "queued" || entry.status === "submitting" || entry.status === "submitted",
+  );
+}
+
+/**
+ * Restore a persisted queue after a page reload. The persisted state is first folded into the
+ * current document; it only survives when it is genuinely resumable. A queue whose entries all
+ * finished/failed, or whose nodes no longer exist, is stale: restoring it would hide the panel's
+ * normal per-node selection behind a dead queue, so it is dropped (null) instead.
+ */
+export function restoreNodeFlowBatchQueue(
+  persisted: unknown,
+  document: NodeFlowDocument,
+  now: number,
+): NodeFlowBatchQueueState | null {
+  const parsed = parseNodeFlowBatchQueueState(persisted);
+  if (!parsed) return null;
+  const reconciled = reconcileNodeFlowBatchQueue(parsed, document, now);
+  return hasNodeFlowBatchQueueInFlightWork(reconciled) ? reconciled : null;
+}
+
 /** Per-status counts for panel badges/progress. */
 export function nodeFlowBatchQueueSummary(
   state: NodeFlowBatchQueueState,

@@ -1,10 +1,12 @@
 import {
   getVideoModelConfig,
+  isNodeFlowSubmission,
   type NodeFlowDocument,
   type NodeFlowMedia,
   type NodeFlowNode,
   type NodeFlowPromptPart,
   type NodeFlowRunRecord,
+  type NodeFlowSubmission,
   nodeFlowDocumentSchema,
   nodeFlowNodeSchema,
 } from "@repo/shared";
@@ -41,6 +43,7 @@ export function getNodeFlowResultBatches(
       media.push({
         id,
         url: result.url,
+        ...(run.request.kind === "video" && { duration: run.request.input.duration }),
         ...(result.width !== undefined && { width: result.width }),
         ...(result.height !== undefined && { height: result.height }),
       });
@@ -60,7 +63,7 @@ export function getNodeFlowResultCount(document: NodeFlowDocument, nodeId: strin
   return ids.size;
 }
 
-function runReferenceImages(run: NodeFlowRunRecord): string[] {
+function runReferenceImages(run: NodeFlowSubmission): string[] {
   if (run.request.kind === "image") return run.request.input.referenceImages ?? [];
   const input = run.request.input;
   return (
@@ -72,7 +75,7 @@ function runReferenceImages(run: NodeFlowRunRecord): string[] {
 function matchesFrozenPrompt(
   draft: Pick<NodeFlowNode["draft"], "prompt" | "promptParts">,
   references: readonly NodeFlowReference[],
-  run: NodeFlowRunRecord,
+  run: NodeFlowSubmission,
 ): boolean {
   try {
     const projected = projectNodeFlowImagePrompt(draft, references);
@@ -95,7 +98,7 @@ function matchesFrozenPrompt(
 function restoredLegacyPromptParts(
   document: NodeFlowDocument,
   node: NodeFlowNode,
-  run: NodeFlowRunRecord,
+  run: NodeFlowSubmission,
 ) {
   const references = getNodeFlowReferences(document, node.id);
   const unavailable = () => {
@@ -129,7 +132,7 @@ function restoredLegacyPromptParts(
 }
 
 function restoreFrozenResultParts(
-  run: NodeFlowRunRecord,
+  run: NodeFlowSubmission,
   parts: NodeFlowPromptPart[],
 ): NodeFlowPromptPart[] {
   const references: NodeFlowReference[] = run.inputs.map((input, index) => ({
@@ -154,11 +157,37 @@ function restoreFrozenResultParts(
   });
 }
 
+function restoreFinishedDraft(
+  node: NodeFlowNode,
+  run: NodeFlowRunRecord,
+  references: NodeFlowReference[],
+  detach = false,
+) {
+  if (!run.promptParts) throw new Error("resultReferencesUnavailable");
+  const parts = structuredClone(run.promptParts);
+  for (const [index, part] of parts.entries()) {
+    if (part.type !== "reference") continue;
+    // Image references are already slots. Text mentions still bind to the live graph.
+    const source = references.find((item) => item.nodeId === part.nodeId && item.type === "text");
+    if (!source) {
+      // A deleted script cannot be reconstructed. Keep the user's draft when switching media.
+      if (!detach) return node.draft;
+      throw new Error("resultReferencesUnavailable");
+    }
+    if (detach) parts[index] = { type: "text", text: source.text ?? "" };
+  }
+  const draft = restoreResultSettings(node, run, parts);
+  if (!draft) return null;
+  return { ...draft, prompt: projectNodeFlowImagePrompt(draft, detach ? [] : references).prompt };
+}
+
 export function restoreNodeFlowResultDraft(
   document: NodeFlowDocument,
   node: NodeFlowNode,
   run: NodeFlowRunRecord,
 ): NodeFlowNode["draft"] | null {
+  if (!isNodeFlowSubmission(run))
+    return restoreFinishedDraft(node, run, getNodeFlowReferences(document, node.id));
   const parts =
     run.promptParts === undefined
       ? restoredLegacyPromptParts(document, node, run)
@@ -176,6 +205,8 @@ export function restoreNodeFlowAppliedResultDraft(
   node: NodeFlowNode,
   run: NodeFlowRunRecord,
 ): NodeFlowNode["draft"] | null {
+  if (!isNodeFlowSubmission(run))
+    return restoreFinishedDraft(node, run, getNodeFlowReferences(document, node.id), true);
   let parts = run.promptParts;
   if (parts !== undefined) {
     parts = restoreFrozenResultParts(run, parts);
@@ -214,12 +245,12 @@ function restoreResultSettings(
   if (run.request.kind === "video") {
     const input = run.request.input;
     let mode = input.videoInputMode;
-    if (!mode && input.referenceImages?.length) mode = "reference";
-    if (!mode && input.endImage) mode = "start-end";
-    if (!mode && input.startImage) mode = "first-frame";
+    if (!mode && "referenceImages" in input && input.referenceImages?.length) mode = "reference";
+    if (!mode && "endImage" in input && input.endImage) mode = "start-end";
+    if (!mode && "startImage" in input && input.startImage) mode = "first-frame";
     return {
       ...draft,
-      prompt: input.prompt,
+      prompt: "prompt" in input ? input.prompt : "",
       video: {
         model: input.model,
         mode: mode ?? "text",
@@ -236,12 +267,13 @@ function restoreResultSettings(
   const input = run.request.input;
   const next = {
     ...draft,
-    prompt: input.prompt,
+    prompt: "prompt" in input ? input.prompt : "",
     image: {
       model: input.model,
       imageSize: input.imageSize,
       aspectRatio: input.aspectRatio,
       ...(input.quality !== undefined && { quality: input.quality }),
+      ...(input.negativePrompt !== undefined && { negativePrompt: input.negativePrompt }),
       ...(input.width !== undefined && { width: input.width }),
       ...(input.height !== undefined && { height: input.height }),
       ...(input.midjourneyOptions !== undefined && {
@@ -249,7 +281,8 @@ function restoreResultSettings(
       }),
     },
   };
-  const referenceCount = input.referenceImages?.length ?? 0;
+  const referenceCount =
+    "prompt" in input ? (input.referenceImages?.length ?? 0) : (input.referenceCount ?? 0);
   for (const count of [node.draft.count, input.numberOfImages as NodeFlowNode["draft"]["count"]]) {
     try {
       const generation = resolveNodeFlowImageGeneration(

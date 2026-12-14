@@ -1,6 +1,7 @@
 import {
   type NodeFlowDocument,
   type NodeFlowRunRecord,
+  type NodeFlowSubmission,
   nodeFlowDocumentSchema,
 } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
@@ -498,14 +499,14 @@ export function useNodeFlow(
         return { status: "blocked", error: t("runBusy") };
       }
       setSubmittingNode(nodeId, true);
-      let attempt: NodeFlowRunRecord | null = null;
+      let attempt: NodeFlowSubmission | null = null;
       let previousStatus: NodeFlowRunRecord["status"] | undefined;
       try {
         // Serialize only the pre-dispatch admission check + document persist barrier so
         // same-tick batch/concurrent calls on different nodes never collide on busyRef/save.
         const admission = await enqueueAdmission(
           async (): Promise<
-            | { kind: "ready"; attempt: NodeFlowRunRecord; recovering: boolean }
+            | { kind: "ready"; attempt: NodeFlowSubmission; recovering: boolean }
             | { kind: "blocked"; outcome: NodeFlowRunOutcome }
           > => {
             if (conflictRef.current || !mounted.current) {
@@ -517,7 +518,7 @@ export function useNodeFlow(
             if (previous?.status !== "unknown" && isNodeFlowRunActive(previous)) {
               return { kind: "blocked", outcome: { status: "blocked", error: t("runBusy") } };
             }
-            let builtAttempt: NodeFlowRunRecord;
+            let builtAttempt: NodeFlowSubmission;
             try {
               const latest = current.current;
               const latestPrev = getNodeFlowRun(latest, nodeId);

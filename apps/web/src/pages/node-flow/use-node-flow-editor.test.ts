@@ -440,20 +440,12 @@ test("applying saved chips retains assets and unbound image slots through both u
     title: "Saved asset",
     media: { url: "https://img.berryon.ai/asset.png" },
   };
-  run.inputs = [
-    {
-      nodeId: "removed-source",
-      media: { id: "old-input", url: "https://img.berryon.ai/old.png" },
-    },
-  ];
   run.promptParts = [
     { type: "text", text: "Use " },
-    { type: "reference", nodeId: "removed-source" },
+    { type: "image-slot", number: 1 },
     { type: "text", text: " with " },
     asset,
   ];
-  run.request.input.prompt = "Use {{Image 1}} with {{Image 2}}";
-  run.request.input.referenceImages = [run.inputs[0].media.url, asset.media.url];
   const frozen = JSON.stringify(fixture.document.runs);
   const harness = setup(0, fixture.document);
   harness.render().onNodesChange([{ type: "select", id: "source", selected: true }]);
@@ -501,18 +493,10 @@ test("selecting history after its input was removed restores the draft in one un
   const fixture = resultsFixture();
   const run = fixture.document.runs[0];
   if (run.request.kind !== "image") throw new Error("Expected image run");
-  run.inputs = [
-    {
-      nodeId: "removed-input",
-      media: { id: "old-input", url: "https://img.berryon.ai/old.png" },
-    },
-  ];
   run.promptParts = [
     { type: "text", text: "Use " },
-    { type: "reference", nodeId: "removed-input" },
+    { type: "image-slot", number: 1 },
   ];
-  run.request.input.prompt = "Use {{Image 1}}";
-  run.request.input.referenceImages = [run.inputs[0].media.url];
   const node = fixture.document.nodes[0];
   node.draft = {
     ...node.draft,
