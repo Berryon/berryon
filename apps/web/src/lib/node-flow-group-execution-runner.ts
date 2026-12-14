@@ -20,8 +20,8 @@ import type {
  *   is actually spent.
  * - A step that fails, stays unknown, or times out never blocks independent siblings; only its
  *   dependants are reported as `blocked` and not started, so a partial failure never escalates
- *   spending. `retryNodeId` names the first step a retry action should rerun (see
- *   {@link retryNodeFlowGroupExecutionStep}).
+ *   spending. `retryNodeId` names the first failed step; a retry runs the plan again, which reruns
+ *   every failed step and skips the completed ones.
  * - A submission that resolves without ever leaving "idle" is reported as a failed `notStarted`
  *   step instead of polling until the timeout (e.g. the user dismissed the first-purchase prompt).
  */
@@ -123,6 +123,12 @@ export interface NodeFlowGroupExecutionRunnerOptions {
   limiter?: NodeFlowConcurrencyLimiter;
   /** Aborted on cancel so steps still waiting for a slot stop waiting immediately. */
   signal?: AbortSignal;
+  /**
+   * Nodes the user explicitly chose to retry. Only for these may an `unknown` submission be
+   * recovered through the regular run path, which reuses the frozen request and key instead of
+   * starting a second paid task.
+   */
+  recoverUnknownNodeIds?: ReadonlySet<string>;
 }
 
 /**
@@ -192,6 +198,7 @@ interface RunnerConfig {
   now: () => number;
   limiter: NodeFlowConcurrencyLimiter;
   signal?: AbortSignal;
+  recoverUnknownNodeIds?: ReadonlySet<string>;
 }
 
 /**
@@ -228,7 +235,8 @@ export async function runNodeFlowGroupExecution(
       }
       try {
         if (deps.isCancelled()) return finish(step, { kind: "cancelled" });
-        finish(step, await runStep(step, deps, config, { allowUnknownRecovery: false }));
+        const allowUnknownRecovery = config.recoverUnknownNodeIds?.has(step.nodeId) ?? false;
+        finish(step, await runStep(step, deps, config, { allowUnknownRecovery }));
       } finally {
         release();
       }
@@ -294,41 +302,6 @@ function isStepComplete(
     : deps.getStatus(step.nodeId) === "succeeded";
 }
 
-/**
- * Reruns exactly one step after a failed group run, without continuing with the remaining steps.
- * The caller decides whether to resume the rest of the group afterwards. Unlike the full runner,
- * this explicit user action may recover an `unknown` submission through the regular run path,
- * which reuses the frozen request and key instead of starting a second paid task.
- */
-export async function retryNodeFlowGroupExecutionStep(
-  plan: NodeFlowGroupExecutionPlan,
-  nodeId: string,
-  deps: NodeFlowGroupExecutionRunnerDeps,
-  options: NodeFlowGroupExecutionRunnerOptions = {},
-): Promise<NodeFlowGroupExecutionRunnerResult> {
-  const step = plan.steps.find((item) => item.nodeId === nodeId);
-  if (!step) throw new Error("groupExecutionUnknownStep");
-  const config = resolveConfig(deps, options);
-  const result = createRunnerResult();
-  if (deps.isCancelled()) return classifyCancellation(result);
-  let release: () => void;
-  try {
-    release = await config.limiter.acquire(config.signal);
-  } catch {
-    return classifyCancellation(result);
-  }
-  let resolution: StepResolution;
-  try {
-    if (deps.isCancelled()) return classifyCancellation(result);
-    resolution = await runStep(step, deps, config, { allowUnknownRecovery: true });
-  } finally {
-    release();
-  }
-  record(result, step, resolution, deps);
-  if (resolution.kind === "succeeded" || resolution.kind === "skipped") return result;
-  return classifyStop(result, resolution);
-}
-
 function resolveConfig(
   deps: NodeFlowGroupExecutionRunnerDeps,
   options: NodeFlowGroupExecutionRunnerOptions,
@@ -338,6 +311,7 @@ function resolveConfig(
     stepTimeoutMs: Math.max(0, options.stepTimeoutMs ?? DEFAULT_STEP_TIMEOUT_MS),
     now: deps.now ?? Date.now,
     signal: options.signal,
+    recoverUnknownNodeIds: options.recoverUnknownNodeIds,
     limiter:
       options.limiter ??
       createNodeFlowConcurrencyLimiter(
@@ -468,23 +442,6 @@ function toStepOutcome(
   }
 }
 
-/** Classification for the single-step retry, where the last recorded step is the stopping one. */
-function classifyStop(
-  result: NodeFlowGroupExecutionRunnerResult,
-  resolution: Exclude<StepResolution, { kind: "succeeded" } | { kind: "skipped" }>,
-): NodeFlowGroupExecutionRunnerResult {
-  const nodeId = result.steps.at(-1)?.nodeId ?? null;
-  if (resolution.kind === "cancelled") {
-    result.outcome = "cancelled";
-    return result;
-  }
-  result.outcome = resolution.kind === "timedOut" ? "timedOut" : "failed";
-  result.failedNodeId = nodeId;
-  result.failedNodeIds = nodeId ? [nodeId] : [];
-  result.retryNodeId = nodeId;
-  return result;
-}
-
 /** Final classification of a full run: cancel wins, then any failure, then a timeout. */
 function classifyRun(
   plan: NodeFlowGroupExecutionPlan,
@@ -509,13 +466,6 @@ function classifyRun(
   result.failedNodeIds = failedIds;
   result.failedNodeId = failedIds[0] ?? null;
   result.retryNodeId = failedIds[0] ?? null;
-  return result;
-}
-
-function classifyCancellation(
-  result: NodeFlowGroupExecutionRunnerResult,
-): NodeFlowGroupExecutionRunnerResult {
-  result.outcome = "cancelled";
   return result;
 }
 

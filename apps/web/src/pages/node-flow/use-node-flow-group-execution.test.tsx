@@ -155,7 +155,7 @@ test("blocked groups never call the guarded run path", async () => {
   assert.equal(result.current.view.phase, "idle");
 });
 
-test("a failed member stops the run and retry reruns only that member", async () => {
+test("a failed member skips its dependants and retry reruns it, then the rest", async () => {
   const flow = makeFlow({}, true);
   flow.nextStatus.set("a", "failed");
   const { result } = renderExecution(flow, "g1");
@@ -170,7 +170,7 @@ test("a failed member stops the run and retry reruns only that member", async ()
   await act(async () => {
     await result.current.retry();
   });
-  // Retry reruns the failed member, then resumes the remaining pending members (a is skipped).
+  // Retry runs the plan again: the failed member is rerun and its dependant follows.
   assert.deepEqual(calls, ["a", "a", "b"]);
   assert.equal(result.current.view.phase, "completed");
   assert.equal(result.current.view.failedNodeId, null);

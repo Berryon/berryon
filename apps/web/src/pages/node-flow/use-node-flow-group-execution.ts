@@ -16,7 +16,6 @@ import {
   type NodeFlowGroupExecutionRunnerDeps,
   type NodeFlowGroupExecutionRunnerResult,
   type NodeFlowGroupExecutionView,
-  retryNodeFlowGroupExecutionStep,
   runNodeFlowGroupExecution,
 } from "@/lib/node-flow-group-execution-runner";
 import type { useNodeFlow } from "./use-node-flow";
@@ -293,6 +292,7 @@ export function useNodeFlowGroupExecution({
       availableMicroUsd,
       billingEnabled,
       retryNodeId: failedNodeId,
+      retryNodeIds: view.failedNodeIds,
       ownedActiveNodeIds: otherOwnedActive(groupId),
     });
     // The failed member may have been deleted or left the group since the run: validate the target
@@ -310,26 +310,19 @@ export function useNodeFlowGroupExecution({
     patchView(groupId, () => ({
       ...IDLE_VIEW,
       phase: "running",
-      activeNodeIds: [failedNodeId],
-      failedNodeId,
+      activeNodeIds: [],
+      failedNodeId: null,
       totalCount: current.steps.length,
       confirmedTotalMicroUsd: current.totalMicroUsd,
     }));
-    const options = { limiter: limiter.current ?? undefined, signal: state.abort.signal };
+    // One pass over the whole plan: completed members are skipped, every failed member is retried
+    // in parallel, and only the members of that failed run may recover an unknown submission.
+    const options = {
+      limiter: limiter.current ?? undefined,
+      signal: state.abort.signal,
+      recoverUnknownNodeIds: new Set([failedNodeId, ...view.failedNodeIds]),
+    };
     try {
-      const retried = await retryNodeFlowGroupExecutionStep(
-        current,
-        failedNodeId,
-        createDeps(groupId, state),
-        options,
-      );
-      if (retried.outcome !== "completed") {
-        applyResult(groupId, retried);
-        return;
-      }
-      // Resume the remaining pending steps; both the retried node and earlier successes are now
-      // skipped by the runner (and counted by it), so nothing is ever charged twice.
-      state.completedCount = 0;
       applyResult(
         groupId,
         await runNodeFlowGroupExecution(current, createDeps(groupId, state), options),
@@ -353,6 +346,7 @@ export function useNodeFlowGroupExecution({
     patchView,
     t,
     view.failedNodeId,
+    view.failedNodeIds,
   ]);
 
   const cancel = useCallback(async () => {

@@ -121,6 +121,7 @@ export function NodeFlowGroupExecutionDialog({
             availableMicroUsd,
             billingEnabled,
             retryNodeId: execution.failedNodeId,
+            retryNodeIds: execution.failedNodeIds,
             ownedActiveNodeIds,
           })
         : null,
@@ -129,6 +130,7 @@ export function NodeFlowGroupExecutionDialog({
       billingEnabled,
       document,
       execution.failedNodeId,
+      execution.failedNodeIds,
       groupId,
       ownedActiveNodeIds,
     ],

@@ -9,7 +9,6 @@ import {
   createNodeFlowConcurrencyLimiter,
   NODE_FLOW_GROUP_EXECUTION_CONCURRENCY,
   type NodeFlowGroupExecutionRunnerDeps,
-  retryNodeFlowGroupExecutionStep,
   runNodeFlowGroupExecution,
 } from "./node-flow-group-execution-runner.ts";
 
@@ -291,51 +290,49 @@ test("treats a user cancellation that leaves the active status as cancelled", as
   assert.equal(result.steps[0]?.result, "cancelled");
 });
 
-test("retries exactly one step and does not continue the group", async () => {
+test("a retry pass reruns every failed step and skips the completed ones", async () => {
   const world = new GroupRunWorld();
   world.statuses.set("a", "failed");
+  world.statuses.set("b", "failed");
+  world.statuses.set("c", "succeeded");
   world.script.set("a", ["active", "succeeded"]);
+  world.script.set("b", ["active", "succeeded"]);
 
-  const result = await retryNodeFlowGroupExecutionStep(makePlan(["a", "b"]), "a", world.deps());
+  const result = await runNodeFlowGroupExecution(makePlan(["a", "b", "c"], {}, {}), world.deps());
 
   assert.equal(result.outcome, "completed");
-  assert.deepEqual(world.runs, ["a"]);
-  assert.deepEqual(
-    result.steps.map((step) => [step.nodeId, step.result]),
-    [["a", "succeeded"]],
-  );
+  assert.deepEqual([...world.runs].sort(), ["a", "b"]);
 });
 
-test("an explicit retry may recover an unknown submission through the run path", async () => {
+test("an unknown submission is recovered only for the node the user retried", async () => {
   const world = new GroupRunWorld();
   world.statuses.set("a", "unknown");
+  world.statuses.set("b", "unknown");
   world.script.set("a", ["active", "succeeded"]);
 
-  const result = await retryNodeFlowGroupExecutionStep(makePlan(["a"]), "a", world.deps());
+  const result = await runNodeFlowGroupExecution(makePlan(["a", "b"], {}, {}), world.deps(), {
+    recoverUnknownNodeIds: new Set(["a"]),
+  });
 
-  assert.equal(result.outcome, "completed");
   assert.deepEqual(world.runs, ["a"]);
-  assert.equal(result.steps[0]?.result, "succeeded");
+  assert.equal(result.outcome, "failed");
+  assert.deepEqual(result.failedNodeIds, ["b"]);
+  assert.equal(result.steps.find((step) => step.nodeId === "a")?.result, "succeeded");
 });
 
-test("a failed retry stops and keeps the same step retryable", async () => {
+test("a step that fails again stays retryable and does not stop its siblings", async () => {
   const world = new GroupRunWorld();
   world.statuses.set("a", "failed");
+  world.statuses.set("b", "failed");
   world.script.set("a", ["active", "failed"]);
+  world.script.set("b", ["active", "succeeded"]);
 
-  const result = await retryNodeFlowGroupExecutionStep(makePlan(["a", "b"]), "a", world.deps());
+  const result = await runNodeFlowGroupExecution(makePlan(["a", "b"], {}, {}), world.deps());
 
   assert.equal(result.outcome, "failed");
-  assert.equal(result.failedNodeId, "a");
   assert.equal(result.retryNodeId, "a");
-});
-
-test("rejects a retry for a node that is not part of the plan", async () => {
-  const world = new GroupRunWorld();
-  await assert.rejects(
-    retryNodeFlowGroupExecutionStep(makePlan(["a"]), "missing", world.deps()),
-    /groupExecutionUnknownStep/,
-  );
+  assert.deepEqual([...world.runs].sort(), ["a", "b"]);
+  assert.equal(result.steps.find((step) => step.nodeId === "b")?.result, "succeeded");
 });
 
 test("ignores the plan runStatus and follows the live status source", async () => {

@@ -651,7 +651,7 @@ export const nodeFlow = {
     running: "Running…",
     done: "Group run completed",
     failed: "Group run failed",
-    retry: "Retry failed step",
+    retry: "Retry failed steps",
     emptyPrompt: "Prompt is empty",
     nodeRunning: "A member is already running",
     nodeUnknown: "A member has an unknown submission status",

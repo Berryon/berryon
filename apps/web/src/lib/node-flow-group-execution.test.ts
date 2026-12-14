@@ -967,3 +967,18 @@ test("passes preflight for a valid pending upstream video node and blocks when c
   assert.equal(overflowPlan.canRun, false);
   assert.deepEqual(overflowPlan.reasons, ["unsupportedInputType"]);
 });
+
+test("a retry of a failed parallel run relaxes the unknown blocker for all of its steps", () => {
+  const document = makeDocument({
+    nodes: [imageNode("a"), imageNode("b")],
+    groups: [group("g", ["a", "b"])],
+    runs: [makeRun("a", "unknown"), makeRun("b", "unknown")],
+  });
+  const blocked = planNodeFlowGroupExecution(document, "g", { retryNodeId: "a" });
+  assert.equal(blocked?.reasons.includes("nodeUnknown"), true);
+  const relaxed = planNodeFlowGroupExecution(document, "g", {
+    retryNodeId: "a",
+    retryNodeIds: ["a", "b"],
+  });
+  assert.equal(relaxed?.reasons.includes("nodeUnknown"), false);
+});

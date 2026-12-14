@@ -60,6 +60,8 @@ export interface NodeFlowGroupExecutionOptions {
   billingEnabled?: boolean;
   /** When retrying one failed/unknown step, relax only that node's failure/unknown blocker. */
   retryNodeId?: string;
+  /** Same relaxation for every step of a failed parallel run that the user retries together. */
+  retryNodeIds?: readonly string[];
   /**
    * Nodes owned by a group run that is already in flight (this or another group). Their active
    * runs must not count as "another node is running" so several groups can run side by side.
@@ -202,10 +204,10 @@ export function planNodeFlowGroupExecution(
     ];
   });
 
+  const retryIds = new Set(options.retryNodeIds ?? []);
+  if (options.retryNodeId) retryIds.add(options.retryNodeId);
   const executable = members.filter(isGeneratingNode);
-  const pending = executable.filter(
-    (node) => !doneIds.has(node.id) || node.id === options.retryNodeId,
-  );
+  const pending = executable.filter((node) => !doneIds.has(node.id) || retryIds.has(node.id));
   const pendingIds = new Set(pending.map((node) => node.id));
   for (const node of executable) {
     microUsdByNode.set(node.id, quoteNodeMicroUsd(document, node, pendingIds));
@@ -252,7 +254,7 @@ export function planNodeFlowGroupExecution(
     addReason("otherNodeRunning");
   }
   // An unknown submission may already own a paid task; block normal start, allow explicit retry on that node.
-  if (steps.some((step) => step.runStatus === "unknown" && step.nodeId !== options.retryNodeId))
+  if (steps.some((step) => step.runStatus === "unknown" && !retryIds.has(step.nodeId)))
     addReason("nodeUnknown");
   if (cycle) addReason("cycle");
   if (executable.length > 0 && pending.length === 0) addReason("nothingToRun");
