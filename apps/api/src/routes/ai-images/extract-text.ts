@@ -11,6 +11,7 @@ import sharp from "sharp";
 import { env } from "../../env";
 import { createAgentModelAdapter } from "../../lib/agent-model/factory";
 import { type LlmByokCredentials, resolveLlmProvider } from "../../lib/agent-model/llm-provider";
+import { isAgentRunBalanceBlocked } from "../../lib/agent-run-billing";
 import { getByokOverridesForUser } from "../../lib/byok-store";
 import { isFalConfigured } from "../../lib/fal-ai";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
@@ -355,12 +356,17 @@ const extractTextRoute = new Hono().post(
         return err(c, error.status, error.message, error.code);
       return errors.forbidden(c, "Media resource is not accessible");
     }
-    const user = isSelfHostMode() ? await getByokOverridesForUser(userId) : undefined;
+    const user = await getByokOverridesForUser(userId);
     const result = await runWithUserMediaByok(user, async (): Promise<ExtractImageTextResponse> => {
-      const hasVision = Boolean(resolveLlmProvider(env, user));
-      if (!hasVision && !isFalConfigured()) return manual;
+      const vision = resolveLlmProvider(env, user);
+      if (!vision && !isFalConfigured()) return manual;
+      // Check the provider actually used, including a switch from personal vision to server OCR.
+      const platformBlocked = async () =>
+        !isSelfHostMode() && (await isAgentRunBalanceBlocked(userId));
+      const skipVision = vision && vision.source !== "byok" && (await platformBlocked());
+      if (skipVision && !user?.falApiKey?.trim()) return manual;
       let loadedImage: Buffer | undefined;
-      if (hasVision) {
+      if (vision && !skipVision) {
         try {
           loadedImage = await readR2Bytes(mediaResourceKey(imageUrl), MAX_UPLOAD_SIZE);
           const extracted = await extractWithVision(user, loadedImage);
@@ -369,7 +375,8 @@ const extractTextRoute = new Hono().post(
           /* Continue with OCR when the model or tool call is unavailable. */
         }
       }
-      if (!isFalConfigured()) return manual;
+      if (!isFalConfigured() || (!user?.falApiKey?.trim() && (await platformBlocked())))
+        return manual;
       const extracted = await extractWithFlorenceOcr(imageUrl, loadedImage);
       return { source: "ocr", ...extracted };
     }).catch(() => manual);

@@ -1,9 +1,12 @@
+import { BERRYON_ACCOUNT_LIMITS, SIGNUP_BONUS_MICRO_USD } from "@repo/shared";
 import { Hono } from "hono";
 import { afterEach, expect, it, vi } from "vitest";
 import { db } from "../db";
-import { assets } from "../db/schema";
+import { assets, balanceLedger, ttsRequests } from "../db/schema";
+import { getBalanceMicroUsd } from "../lib/balance-service";
 import { updateByokSettingsForUser } from "../lib/byok-store";
 import * as byok from "../lib/media-byok-context";
+import { incrementAssetStorageUsage } from "../lib/storage-service";
 import { servicesMiddleware } from "../middleware/services";
 import { createMockServices } from "../test/mocks";
 import { createTestUser } from "../test/setup";
@@ -16,12 +19,13 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  vi.clearAllMocks();
 });
 
 it("synthesizes with a personal key and replays the same finalized asset on retry", async () => {
   vi.stubEnv("SELF_HOST_MODE", "true");
   vi.stubEnv("FAL_KEY", "");
-  const owner = await createTestUser();
+  const owner = await createTestUser({ balanceMicroUsd: 0 });
   mocks.session.mockResolvedValue({ user: owner });
   await updateByokSettingsForUser(owner.id, { falApiKey: "tts-personal" });
   const client = vi.spyOn(byok, "getFalClient").mockImplementation(() => {
@@ -54,4 +58,192 @@ it("synthesizes with a personal key and replays the same finalized asset on retr
   expect(mocks.subscribe).toHaveBeenCalledOnce();
   expect(services.r2Service.getUploadCalls()).toHaveLength(1);
   expect(await db.select().from(assets)).toHaveLength(1);
+  expect(await db.select().from(balanceLedger)).toHaveLength(0);
+});
+
+async function setup(balanceMicroUsd = SIGNUP_BONUS_MICRO_USD, selfHost = false) {
+  vi.stubEnv("SELF_HOST_MODE", String(selfHost));
+  vi.stubEnv("FAL_KEY", "server");
+  const { id } = await createTestUser({ balanceMicroUsd });
+  mocks.session.mockResolvedValue({ user: { id } });
+  vi.spyOn(byok, "getFalClient").mockReturnValue({
+    subscribe: mocks.subscribe,
+  } as unknown as ReturnType<typeof byok.getFalClient>);
+  mocks.subscribe.mockResolvedValue({ data: { audio: { url: "https://fal.media/result.mp3" } } });
+  const download = vi.fn(
+    async () => new Response("audio", { headers: { "content-type": "audio/mpeg" } }),
+  );
+  vi.stubGlobal("fetch", download);
+  const services = createMockServices();
+  const app = new Hono().use("*", servicesMiddleware(services)).route("/", ttsRoute);
+  const post = (requestKey = "voice-1") =>
+    app.request("/generate", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        text: "Hello world",
+        model: "elevenlabs-v4",
+        voiceId: "Rachel",
+        requestKey,
+      }),
+    });
+  return { id, post, download, storage: services.r2Service };
+}
+
+it("rejects insufficient funds before synthesis with the quoted charge", async () => {
+  const { post } = await setup(1319);
+  const res = await post();
+  expect(res.status).toBe(402);
+  expect(await res.json()).toMatchObject({
+    error: {
+      code: "INSUFFICIENT_BALANCE",
+      details: { requiredMicroUsd: 1320, balanceMicroUsd: 1319 },
+    },
+  });
+  expect(mocks.subscribe).not.toHaveBeenCalled();
+  expect(await db.select().from(ttsRequests)).toHaveLength(0);
+  expect(await db.select().from(balanceLedger)).toHaveLength(0);
+});
+
+it("charges a completed cloud asset once and replays even after draining the balance", async () => {
+  const { id, post } = await setup(1320);
+  const result = await post();
+  expect(result.status).toBe(200);
+  expect(await (await post()).json()).toEqual(await result.json());
+  expect(mocks.subscribe).toHaveBeenCalledOnce();
+  const [row] = await db.select().from(ttsRequests);
+  expect(await db.select().from(balanceLedger)).toMatchObject([
+    {
+      type: "tts",
+      userId: id,
+      amountMicroUsd: -1320,
+      balanceBeforeMicroUsd: 1320,
+      balanceAfterMicroUsd: 0,
+      metadata: {
+        requestId: row.id,
+        assetId: row.assetId,
+        model: "elevenlabs-v4",
+        voiceId: "Rachel",
+        supplierMicroUsd: 1100,
+        charCount: 11,
+      },
+    },
+  ]);
+  expect(await getBalanceMicroUsd(id)).toBe(0);
+});
+
+it("exempts self-host server credentials even without a personal key", async () => {
+  const { post } = await setup(0, true);
+  expect((await post()).status).toBe(200);
+  expect(await db.select().from(balanceLedger)).toHaveLength(0);
+});
+
+it.each(["provider", "download", "upload", "storage", "final quota"])(
+  "does not charge on %s failure",
+  async (stage) => {
+    const { id, post, download, storage } = await setup();
+    const fillStorage = () =>
+      incrementAssetStorageUsage(id, "audio", BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes);
+    if (stage === "provider") mocks.subscribe.mockRejectedValueOnce(new Error("unavailable"));
+    if (stage === "download") download.mockResolvedValueOnce(new Response(null, { status: 503 }));
+    if (stage === "upload") storage.setFailure(true);
+    if (stage === "storage") await fillStorage();
+    if (stage === "final quota")
+      download.mockImplementationOnce(async () => {
+        await fillStorage();
+        return new Response("audio", { headers: { "content-type": "audio/mpeg" } });
+      });
+    expect((await post()).status).toBe(stage === "storage" || stage === "final quota" ? 402 : 502);
+    if (stage === "storage") expect(mocks.subscribe).not.toHaveBeenCalled();
+    expect(await getBalanceMicroUsd(id)).toBe(SIGNUP_BONUS_MICRO_USD);
+    expect(await db.select().from(balanceLedger)).toHaveLength(0);
+    expect(await db.select().from(assets)).toHaveLength(0);
+  },
+);
+
+it("reuses a provider URL across a failed upload and reports Retry-After for new work", async () => {
+  vi.stubEnv("TTS_DAILY_LIMIT", "1");
+  const { post, storage } = await setup();
+  storage.setFailure(true);
+  expect((await post()).status).toBe(502);
+  storage.setFailure(false);
+  expect((await post()).status).toBe(200);
+  const denied = await post("voice-2");
+  expect(denied.status).toBe(429);
+  const seconds = Number(denied.headers.get("Retry-After"));
+  expect(Number.isInteger(seconds) && seconds >= 1 && seconds <= 86400).toBe(true);
+  expect(await denied.json()).toMatchObject({
+    error: { code: "RATE_LIMITED", details: { window: "day", retryAfterSeconds: seconds } },
+  });
+  expect(mocks.subscribe).toHaveBeenCalledOnce();
+  expect(await db.select().from(balanceLedger)).toHaveLength(1);
+});
+
+it("blocks requestKey payload bait-and-switch and unsettled overdraft farming across failed post-synthesis rows", async () => {
+  vi.stubEnv("SELF_HOST_MODE", "false");
+  vi.stubEnv("FAL_KEY", "server");
+  const { id } = await createTestUser({ balanceMicroUsd: 1_200_000 });
+  mocks.session.mockResolvedValue({ user: { id } });
+  vi.spyOn(byok, "getFalClient").mockReturnValue({
+    subscribe: mocks.subscribe,
+  } as unknown as ReturnType<typeof byok.getFalClient>);
+  mocks.subscribe.mockResolvedValue({ data: { audio: { url: "https://fal.media/minimax.mp3" } } });
+  const download = vi.fn(
+    async () => new Response("audio", { headers: { "content-type": "audio/mpeg" } }),
+  );
+  vi.stubGlobal("fetch", download);
+  const services = createMockServices();
+  const app = new Hono().use("*", servicesMiddleware(services)).route("/", ttsRoute);
+
+  // Trigger a post-synthesis storage quota rejection after MiniMax synthesis succeeds ($1.20 quote).
+  download.mockImplementationOnce(async () => {
+    await incrementAssetStorageUsage(
+      id,
+      "audio",
+      BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes,
+    );
+    return new Response("audio", { headers: { "content-type": "audio/mpeg" } });
+  });
+  const firstRes = await app.request("/generate", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      text: "a".repeat(10_000),
+      model: "minimax-speech-2.8",
+      voiceId: "Wise_Woman",
+      requestKey: "bait-key",
+    }),
+  });
+  expect(firstRes.status).toBe(402);
+
+  // Counterexample 1A: retrying the same requestKey with a cheap Kokoro payload must return 409 mismatch.
+  const mismatchRes = await app.request("/generate", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      text: "x",
+      model: "kokoro",
+      voiceId: "af_heart",
+      requestKey: "bait-key",
+    }),
+  });
+  expect(mismatchRes.status).toBe(409);
+  expect(await mismatchRes.json()).toMatchObject({
+    error: { code: "TTS_REQUEST_KEY_MISMATCH" },
+  });
+
+  // Counterexample 1B: starting a second new key while the unsettled $1.20 row exists must fail with 402
+  // instead of allowing N failed providerAudioUrl rows to overdraft later.
+  const secondKeyRes = await app.request("/generate", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      text: "hello",
+      model: "kokoro",
+      voiceId: "af_heart",
+      requestKey: "second-key",
+    }),
+  });
+  expect(secondKeyRes.status).toBe(402);
+  expect(mocks.subscribe).toHaveBeenCalledOnce();
 });

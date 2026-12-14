@@ -2,6 +2,8 @@ import { UploadSimpleIcon } from "@phosphor-icons/react";
 import { type NodeFlowNode, TTS_SPEED_MAX, TTS_SPEED_MIN, type TtsModelId } from "@repo/shared";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { env } from "@/env";
+import { useCostLabel } from "@/lib/billing-display";
 import {
   defaultNodeFlowTtsVoiceId,
   listNodeFlowTtsModels,
@@ -10,6 +12,7 @@ import {
   type NodeFlowTtsVoice,
   nodeFlowTtsSupportsSpeed,
   nodeFlowTtsTextLimit,
+  quoteNodeFlowTtsMicroUsd,
 } from "@/lib/node-flow-tts";
 import "./audio-node.css";
 
@@ -249,6 +252,7 @@ export function NodeFlowAudioNodePanel({
   onClose,
 }: NodeFlowAudioNodePanelProps) {
   const { t } = useTranslation("nodeFlow");
+  const costLabel = useCostLabel();
   const panelRef = useRef<HTMLDivElement | null>(null);
   useAudioPanelViewportClamp(panelRef);
   const modelOptions = useMemo<NodeFlowTtsModel[]>(
@@ -273,6 +277,11 @@ export function NodeFlowAudioNodePanel({
   const tooLong = charCount > textLimit;
   const canGenerate = !locked && !generating && trimmed.length > 0 && !tooLong;
   const hasMedia = Boolean(node.media?.url);
+  // Live charge for the script that would be sent; self-host has no balance, so no quote there.
+  const quoteMicroUsd =
+    !env.VITE_SELF_HOST_MODE && charCount > 0 && !tooLong
+      ? quoteNodeFlowTtsMicroUsd(model, charCount)
+      : null;
 
   const generate = () => {
     if (!canGenerate) return;
@@ -320,6 +329,11 @@ export function NodeFlowAudioNodePanel({
         <p className="nf-audio-panel-hint" data-audio-cost-hint="true">
           {t("audioNode.hint")}
         </p>
+        {quoteMicroUsd !== null && (
+          <p className="nf-audio-panel-hint" data-audio-cost-estimate="true">
+            {t("audioNode.estimatedCost", { cost: costLabel(quoteMicroUsd) })}
+          </p>
+        )}
         <textarea
           className="nf-audio-panel-textarea"
           data-audio-tts-text="true"

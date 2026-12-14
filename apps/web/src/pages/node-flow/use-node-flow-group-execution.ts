@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { getNodeFlowRun } from "@/lib/node-flow";
 import {
+  collectNodeFlowGroupExecutionRecoveryNodeIds,
   isNodeFlowGroupExecutionNodeDone,
   type NodeFlowGroupExecutionPlan,
   planNodeFlowGroupExecution,
@@ -286,19 +287,54 @@ export function useNodeFlowGroupExecution({
   ]);
 
   const retry = useCallback(async () => {
-    const failedNodeId = view.failedNodeId;
-    if (!groupId || !failedNodeId || runs.current.has(groupId)) return;
-    const current = planNodeFlowGroupExecution(flow.readDocument(), groupId, {
+    if (!groupId || runs.current.has(groupId)) return;
+    const ownedActiveNodeIds = otherOwnedActive(groupId);
+    // Recover everything that failed or stayed unconfirmed in one pass, including unknown
+    // submissions left over from an earlier session (no failed-run view to carry them).
+    const document = flow.readDocument();
+    const live = planNodeFlowGroupExecution(document, groupId, {
+      availableMicroUsd,
+      billingEnabled,
+      ownedActiveNodeIds,
+    });
+    const recoveryIds = live
+      ? collectNodeFlowGroupExecutionRecoveryNodeIds(live, view.failedNodeIds)
+      : [];
+    const validFailedNodeId =
+      view.failedNodeId &&
+      live?.steps.some(
+        (step) =>
+          step.nodeId === view.failedNodeId &&
+          step.runStatus !== "succeeded" &&
+          step.runStatus !== "active",
+      )
+        ? view.failedNodeId
+        : null;
+    const failedNodeId = validFailedNodeId ?? recoveryIds[0] ?? null;
+    if (!failedNodeId) {
+      if (view.failedNodeId) {
+        patchView(groupId, (currentView) => ({
+          ...currentView,
+          failedNodeId: null,
+          failedNodeIds: [],
+        }));
+        toast.error(t("groupExecution.blocked"));
+      }
+      return;
+    }
+    const current = planNodeFlowGroupExecution(document, groupId, {
       availableMicroUsd,
       billingEnabled,
       retryNodeId: failedNodeId,
-      retryNodeIds: view.failedNodeIds,
-      ownedActiveNodeIds: otherOwnedActive(groupId),
+      retryNodeIds: recoveryIds,
+      ownedActiveNodeIds,
     });
-    // The failed member may have been deleted or left the group since the run: validate the target
-    // before entering "running" so there is nothing to unwind.
-    if (current && !current.steps.some((step) => step.nodeId === failedNodeId)) {
-      patchView(groupId, (view) => ({ ...view, failedNodeId: null, failedNodeIds: [] }));
+    if (!current?.steps.some((step) => step.nodeId === failedNodeId)) {
+      patchView(groupId, (currentView) => ({
+        ...currentView,
+        failedNodeId: null,
+        failedNodeIds: [],
+      }));
       toast.error(t("groupExecution.blocked"));
       return;
     }
@@ -320,7 +356,7 @@ export function useNodeFlowGroupExecution({
     const options = {
       limiter: limiter.current ?? undefined,
       signal: state.abort.signal,
-      recoverUnknownNodeIds: new Set([failedNodeId, ...view.failedNodeIds]),
+      recoverUnknownNodeIds: new Set([failedNodeId, ...recoveryIds]),
     };
     try {
       applyResult(

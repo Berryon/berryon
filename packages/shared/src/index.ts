@@ -38,6 +38,7 @@ export * from "./lib/magi-2";
 export * from "./lib/nano-banana-3";
 export * from "./lib/quote";
 export * from "./lib/reference-image-policy";
+export * from "./lib/tts-pricing";
 export * from "./media-location";
 export * from "./schemas/admin-agent-conversations";
 export * from "./schemas/admin-generation-tasks";

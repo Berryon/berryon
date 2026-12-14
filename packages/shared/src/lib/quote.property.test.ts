@@ -22,6 +22,7 @@ import {
   type VideoModel,
   videoResolutionSchema,
 } from "../schemas/ai-image";
+import { TTS_MODELS } from "../schemas/tts";
 import { NANO_BANANA_3_DECOMPOSE_MAX_LAYERS } from "./nano-banana-3";
 import {
   type PriceQuote,
@@ -31,6 +32,7 @@ import {
   quoteVideoMicroUsd,
   SEEDREAM_LAYERIZE_MAX_LAYERS,
 } from "./quote";
+import { quoteTtsMicroUsd } from "./tts-pricing";
 
 const imageModels = Object.keys(IMAGE_MODEL_PRICING_MAP) as AIModel[];
 const videoModels = Object.keys(VIDEO_MODEL_PRICING_MAP) as VideoModel[];
@@ -51,7 +53,7 @@ const videoRequest = fc.record({
   duration: fc.option(fc.integer({ min: 1, max: 20 }), { nil: undefined }),
 });
 
-function expectBillable(quote: PriceQuote) {
+function expectBillable(quote: Pick<PriceQuote, "microUsd" | "supplierMicroUsd">) {
   expect(Number.isSafeInteger(quote.microUsd)).toBe(true);
   expect(Number.isSafeInteger(quote.supplierMicroUsd)).toBe(true);
   expect(quote.supplierMicroUsd).toBeGreaterThan(0);
@@ -61,6 +63,18 @@ function expectBillable(quote: PriceQuote) {
 }
 
 describe("pricing quote properties", () => {
+  it("applies the same receipt invariants to every valid voiceover", () => {
+    const script = fc
+      .constantFrom(...TTS_MODELS)
+      .chain(({ id, maxText }) =>
+        fc.record({ modelId: fc.constant(id), textLength: fc.integer({ min: 1, max: maxText }) }),
+      );
+    fc.assert(
+      fc.property(script, (input) => expectBillable(quoteTtsMicroUsd(input))),
+      { numRuns: 2000 },
+    );
+  });
+
   it("bills every image request a positive whole micro-USD amount that covers the supplier", () => {
     fc.assert(
       fc.property(imageRequest, (request) => {

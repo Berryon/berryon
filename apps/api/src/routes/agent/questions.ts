@@ -16,6 +16,7 @@ import { AgentChatRateLimitError } from "../../lib/agent-chat-rate-limit";
 import { isAgentRunBalanceBlocked } from "../../lib/agent-run-billing";
 import { agentClearanceSessionId } from "../../lib/generation-clearance-policy";
 import { getSessionOrMock } from "../../lib/mock-session";
+import { checkRateLimit } from "../../lib/rate-limit";
 import { err, errors, ok } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import {
@@ -153,9 +154,20 @@ questions.post("/continue", zValidator("json", agentQuestionScopeSchema), async 
   const auth = await authorize(c, body.projectId);
   if (auth.error) return auth.error;
   const scope = { ...body, userId: auth.session.user.id };
+  const limit = checkRateLimit(`agent-question-continue:${scope.userId}`, {
+    windowMs: 60_000,
+    maxRequests: 30,
+  });
+  if (limit.limited) {
+    c.header("Retry-After", String(Math.max(1, Math.ceil(limit.resetMs / 1000))));
+    return errors.tooManyRequests(c, "Too many continuation requests. Please try again later.");
+  }
   const stored = await getAgentQuestion(scope);
   if (!stored) return errors.notFound(c, "Question not found");
   if (!stored.needsContinuation || stored.runStatus !== "running") return ok(c, response(stored));
+  if (!stored.attempts && (await isAgentRunBalanceBlocked(scope.userId))) {
+    return err(c, 402, "Insufficient balance", ERROR_CODES.INSUFFICIENT_BALANCE);
+  }
   return continuationResponse(c, scope, stored, agentClearanceSessionId(auth.session.session.id));
 });
 

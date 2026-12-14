@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test, { after, afterEach } from "node:test";
+import test, { after, afterEach, mock } from "node:test";
 import { createNodeFlowDocument, type NodeFlowDocument } from "@repo/shared";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 
@@ -11,6 +11,8 @@ const i18next = await import("i18next");
 const { nodeFlow: nodeFlowEn } = await import("@/locales/en/node-flow");
 const { createNodeFlowNode } = await import("@/lib/node-flow");
 const { useNodeFlowAudioNode } = await import("./use-node-flow-audio-node");
+const { toast } = await import("sonner");
+const { useRechargeStore } = await import("@/stores/use-recharge-store");
 
 const i18n = i18next.createInstance();
 await i18n.init({
@@ -81,6 +83,8 @@ function renderAudioNodeHook(document: NodeFlowDocument) {
 
 afterEach(() => {
   globalThis.fetch = realFetch;
+  mock.restoreAll();
+  useRechargeStore.getState().close();
   cleanup();
 });
 after(() => dom.restore());
@@ -161,4 +165,117 @@ test("generateTts starts a new attempt when the payload changes", async () => {
     await hook.result.current.generateTts("audio-1", { ...input, text: "Hello again" });
   });
   assert.notEqual(calls[2]?.body.requestKey, calls[0]?.body.requestKey);
+});
+
+/** Serve one API failure envelope with the given status. */
+function stubTtsFailure(status: number, code: string, details?: Record<string, unknown>) {
+  const calls: CapturedRequest[] = [];
+  globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+    calls.push({ body: JSON.parse(String(init?.body)) });
+    return new Response(
+      JSON.stringify({ success: false, error: { message: "server text", code, details } }),
+      { status, headers: { "content-type": "application/json" } },
+    );
+  }) as typeof fetch;
+  return calls;
+}
+
+const TTS_INPUT = {
+  model: "kokoro",
+  text: "Hello",
+  voiceId: "af_heart",
+  speed: 1,
+  withSubtitles: false,
+};
+
+test("a 429 shows the localized retry-after wait and keeps the key for the retry", async () => {
+  const calls = stubTtsFailure(429, "RATE_LIMITED", { retryAfterSeconds: 12.2, window: "minute" });
+  const errors: string[] = [];
+  mock.method(toast, "error", (message: string) => {
+    errors.push(message);
+    return "id";
+  });
+  const { hook, updates } = renderAudioNodeHook(audioDocument());
+  await act(async () => {
+    await hook.result.current.generateTts("audio-1", TTS_INPUT);
+  });
+  await act(async () => {
+    await hook.result.current.generateTts("audio-1", TTS_INPUT);
+  });
+  assert.deepEqual(errors, [
+    "Too many voiceover requests. Try again in 13s.",
+    "Too many voiceover requests. Try again in 13s.",
+  ]);
+  assert.equal(updates.length, 0);
+  assert.equal(calls[0]?.body.requestKey, calls[1]?.body.requestKey);
+  assert.equal(useRechargeStore.getState().isOpen, false);
+});
+
+test("a 429 without retryAfterSeconds falls back to the generic wait copy", async () => {
+  stubTtsFailure(429, "RATE_LIMITED");
+  const errors: string[] = [];
+  mock.method(toast, "error", (message: string) => {
+    errors.push(message);
+    return "id";
+  });
+  const { hook } = renderAudioNodeHook(audioDocument());
+  await act(async () => {
+    await hook.result.current.generateTts("audio-1", TTS_INPUT);
+  });
+  assert.deepEqual(errors, ["Too many voiceover requests. Try again shortly."]);
+});
+
+test("a 402 insufficient balance opens the top-up dialog with localized copy", async () => {
+  stubTtsFailure(402, "INSUFFICIENT_BALANCE", { requiredMicroUsd: 5, balanceMicroUsd: 1 });
+  const errors: string[] = [];
+  mock.method(toast, "error", (message: string) => {
+    errors.push(message);
+    return "id";
+  });
+  const { hook, updates } = renderAudioNodeHook(audioDocument());
+  await act(async () => {
+    await hook.result.current.generateTts("audio-1", TTS_INPUT);
+  });
+  assert.deepEqual(errors, ["Not enough balance for this voiceover. Top up and try again."]);
+  assert.equal(updates.length, 0);
+  assert.equal(useRechargeStore.getState().isOpen, true);
+});
+
+test("other failures keep the generic audio failure copy", async () => {
+  stubTtsFailure(500, "INTERNAL_ERROR");
+  const errors: string[] = [];
+  mock.method(toast, "error", (message: string) => {
+    errors.push(message);
+    return "id";
+  });
+  const { hook } = renderAudioNodeHook(audioDocument());
+  await act(async () => {
+    await hook.result.current.generateTts("audio-1", TTS_INPUT);
+  });
+  assert.deepEqual(errors, ["Audio generation failed."]);
+  assert.equal(useRechargeStore.getState().isOpen, false);
+});
+
+test("terminal retry-limit and deleted-asset failures rotate requestKey so the next click recovers", async () => {
+  for (const [status, code] of [
+    [429, "TTS_ATTEMPTS_EXHAUSTED"],
+    [409, "TTS_ASSET_MISSING"],
+  ] as const) {
+    const calls = stubTtsFailure(status, code);
+    const errors: string[] = [];
+    mock.method(toast, "error", (message: string) => {
+      errors.push(message);
+      return "id";
+    });
+    const { hook } = renderAudioNodeHook(audioDocument());
+    await act(async () => {
+      await hook.result.current.generateTts("audio-1", TTS_INPUT);
+    });
+    await act(async () => {
+      await hook.result.current.generateTts("audio-1", TTS_INPUT);
+    });
+    assert.deepEqual(errors, ["Audio generation failed.", "Audio generation failed."]);
+    assert.notEqual(calls[0]?.body.requestKey, calls[1]?.body.requestKey);
+    mock.restoreAll();
+  }
 });

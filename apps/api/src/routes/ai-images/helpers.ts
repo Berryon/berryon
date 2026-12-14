@@ -37,6 +37,7 @@ export function getGenerationIdempotencyKey(c: Context): string | undefined {
 export function checkAIRateLimit(c: Context, userId: string) {
   const rateLimit = checkRateLimit(getAIGenerationRateLimitKey(userId), AI_GENERATION_LIMIT);
   if (rateLimit.limited) {
+    c.header("Retry-After", String(Math.max(1, Math.ceil(rateLimit.resetMs / 1000))));
     return errors.tooManyRequests(c, "AI generation rate limit exceeded. Please try again later.");
   }
   return null;

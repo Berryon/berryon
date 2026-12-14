@@ -6,10 +6,10 @@ import { env } from "../env";
  * provider ownership.
  */
 export function isSelfHostMode(): boolean {
-  if (process.env.SELF_HOST_MODE === "false") {
+  if (process.env.SELF_HOST_MODE === "false" || process.env.SELF_HOST_MODE === "0") {
     return false;
   }
-  if (process.env.SELF_HOST_MODE === "true") {
+  if (process.env.SELF_HOST_MODE === "true" || process.env.SELF_HOST_MODE === "1") {
     return true;
   }
   return Boolean(env.SELF_HOST_MODE);

@@ -1,7 +1,9 @@
 import { type NodeFlowDocument, TTS_SPEED_MAX, TTS_SPEED_MIN, type TtsModelId } from "@repo/shared";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { env } from "@/env";
 import { api, unwrap } from "@/lib/api";
+import { useCostLabel } from "@/lib/billing-display";
 import {
   buildNodeFlowTimeline,
   type NodeFlowTimelineShotPlan,
@@ -17,7 +19,14 @@ import {
   nextNodeFlowTtsAttempt,
   nodeFlowTtsSupportsSpeed,
   nodeFlowTtsTextLimit,
+  quoteNodeFlowTtsMicroUsd,
 } from "@/lib/node-flow-tts";
+import {
+  classifyNodeFlowTtsError,
+  describeNodeFlowTtsFailure,
+  openNodeFlowTtsPurchase,
+  shouldResetNodeFlowTtsAttempt,
+} from "@/lib/node-flow-tts-error";
 import type { useNodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
 import { FlowIcon } from "./flow-icons";
 import "./audio-panel.css";
@@ -129,6 +138,7 @@ export function NodeFlowAudioPanel({
   onOpenChange,
 }: NodeFlowAudioPanelProps) {
   const { t } = useTranslation("nodeFlow");
+  const costLabel = useCostLabel();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const open = openProp ?? uncontrolledOpen;
   const setOpen = (next: boolean) => {
@@ -202,6 +212,10 @@ export function NodeFlowAudioPanel({
 
   const trimmedText = text.trim();
   const textTooLong = trimmedText.length > textLimit;
+  const quoteMicroUsd =
+    !env.VITE_SELF_HOST_MODE && !textTooLong
+      ? quoteNodeFlowTtsMicroUsd(model, trimmedText.length)
+      : null;
   const canGenerate =
     !locked && !generating && Boolean(selectedShot) && trimmedText.length > 0 && !textTooLong;
 
@@ -236,8 +250,14 @@ export function NodeFlowAudioPanel({
         }),
       );
       setStatus(t("audio.generated"));
-    } catch {
-      setError(t("audio.error"));
+    } catch (caught) {
+      if (shouldResetNodeFlowTtsAttempt(caught)) {
+        attemptRef.current = null;
+      }
+      setError(describeNodeFlowTtsFailure(caught, t, "audio", t("audio.error")));
+      if (classifyNodeFlowTtsError(caught).kind === "insufficientBalance") {
+        void openNodeFlowTtsPurchase();
+      }
     } finally {
       pendingRef.current = false;
       setGenerating(false);
@@ -475,6 +495,11 @@ export function NodeFlowAudioPanel({
                 </p>
               )}
               <p className="nf-audio-hint">{t("audio.hint")}</p>
+              {quoteMicroUsd !== null && (
+                <p className="nf-audio-hint" data-audio-cost-estimate="true">
+                  {t("audio.estimatedCost", { cost: costLabel(quoteMicroUsd) })}
+                </p>
+              )}
             </section>
             <section className="nf-audio-section">
               <h3 className="nf-audio-heading">{t("audio.previewTitle")}</h3>

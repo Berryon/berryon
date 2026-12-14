@@ -136,7 +136,7 @@ export const WEBHOOK_LIMIT: RateLimitConfig = {
  */
 export const AI_GENERATION_LIMIT: RateLimitConfig = {
   windowMs: 60 * 1000, // 1 minute
-  maxRequests: 12,
+  maxRequests: 60,
 };
 
 /**

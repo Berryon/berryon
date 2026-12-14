@@ -389,6 +389,34 @@ test("beginNodeFlowRun prunes superseded failures immediately while active capac
   assert.throws(() => createNodeFlowRun(doc, "image", projectId), /flowLimitReached/);
 });
 
+test("stack mode keeps extra results in history instead of overflowing a full canvas", () => {
+  const doc = referenceDocument();
+  for (let i = doc.nodes.length; i < 200; i++)
+    doc.nodes.push(createNodeFlowNode("image", { x: 0, y: i * 5 }));
+  const run = createNodeFlowRun(doc, "image", projectId);
+  const begun = beginNodeFlowRun(doc, run);
+  const results = Array.from({ length: 3 }, () => ({
+    mediaId: crypto.randomUUID(),
+    mediaType: "image" as const,
+    url: `https://img.berryon.ai/${crypto.randomUUID()}.png`,
+  }));
+  const done = applyNodeFlowTask(
+    begun,
+    run.id,
+    { id: crypto.randomUUID(), projectId, status: "succeeded", errorMessage: null, results },
+    { batchResultMode: "stack" },
+  );
+  const parsed = nodeFlowDocumentSchema.safeParse(done);
+  assert.equal(parsed.success, true, JSON.stringify(parsed.error?.issues));
+  assert.equal(done.nodes.length, 200);
+  const owner = done.nodes.find((node) => node.id === "image");
+  assert.equal(owner?.media?.id, results[0]?.mediaId);
+  assert.deepEqual(
+    owner?.resultHistory?.at(-1)?.mediaIds,
+    results.map((item) => item.mediaId),
+  );
+});
+
 test("rerunning a legacy split card keeps its one foreign result without an archive node", () => {
   const { doc, task } = completedDocument();
   const mediaId = task.results[1].mediaId;

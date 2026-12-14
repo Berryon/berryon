@@ -33,6 +33,8 @@ export const BALANCE_LEDGER_TYPES = [
   "credit_conversion",
   "agent_run",
   "brand_manual_extraction",
+  "tts",
+  "flow_ai",
 ] as const;
 
 export type BalanceLedgerType = (typeof BALANCE_LEDGER_TYPES)[number];

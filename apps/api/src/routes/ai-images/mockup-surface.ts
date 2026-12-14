@@ -16,6 +16,7 @@ import {
 } from "@repo/shared";
 import { Hono } from "hono";
 import sharp from "sharp";
+import { isAgentRunBalanceBlocked } from "../../lib/agent-run-billing";
 import { getByokOverridesForUser } from "../../lib/byok-store";
 import { isFalConfigured } from "../../lib/fal-ai";
 import { downloadFalFile } from "../../lib/fal-ai-utils";
@@ -26,6 +27,7 @@ import { getSessionOrMock } from "../../lib/mock-session";
 import { readR2Bytes } from "../../lib/r2";
 import { resolveUpstreamFalMediaUrl } from "../../lib/resolve-upstream-media-url";
 import { err, errors, ok } from "../../lib/response";
+import { isSelfHostMode } from "../../lib/self-host-mode";
 import { readUprightImageSize } from "../agent/pin-locator";
 import { checkAIRateLimit, verifyProjectAccess } from "./helpers";
 
@@ -164,6 +166,9 @@ const mockupSurfaceRoute = new Hono().post(
     const user = await getByokOverridesForUser(session.user.id);
     const [depthMapDataUrl, foregroundAlphaDataUrl] = await runWithUserMediaByok(user, async () => {
       if (!isFalConfigured()) return [null, null] as const;
+      if (!isSelfHostMode() && (await isAgentRunBalanceBlocked(session.user.id))) {
+        return [null, null] as const;
+      }
       const imageUrl = await resolveUpstreamFalMediaUrl(data.imageUrl, "image", bytes).catch(
         () => null,
       );

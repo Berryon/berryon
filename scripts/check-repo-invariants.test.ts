@@ -16,9 +16,11 @@ import {
   checkMediaProcessorImageBoundary,
   checkMenuHandoffs,
   checkNewSourcesHaveFocusedTests,
+  checkNodeFlowComposerPopoverSides,
   checkNoJsonRepair,
   checkNoSpinnerWithShimmer,
   checkNoVertexAi,
+  checkPaidProviderRoutesGuarded,
   checkPaywallErrorStatus,
   checkPortlessDevScripts,
   checkPrimaryForegroundContrast,
@@ -43,7 +45,7 @@ function writeFixture(root: string, relPath: string, content: string): void {
   writeFileSync(full, content, "utf8");
 }
 
-test("current repository passes all 22 invariant checks", () => {
+test("current repository passes all 24 invariant checks", () => {
   const repoRoot = join(import.meta.dirname, "..");
   assert.deepEqual(checkAllRepoInvariants(repoRoot), []);
 });
@@ -403,6 +405,333 @@ export function GoodMenu({ id }: { id: string }) {
       [file, 7],
       [file, 8],
       ["apps/web/src/half-wired.tsx", 3],
+    ],
+  );
+});
+
+test("checkPaidProviderRoutesGuarded allows properly guarded routes, task helpers, admin routes, and pure helpers", (t) => {
+  const root = makeTempRepo(t);
+  // 1. Billed task submission helper
+  writeFixture(
+    root,
+    "apps/api/src/routes/ai-images/generate.ts",
+    [
+      'import { Hono } from "hono";',
+      'import { submitGenerationTask } from "../../lib/generation-task-service";',
+      'export default new Hono().post("/", async (c) => submitGenerationTask({} as never));',
+    ].join("\n"),
+  );
+  // 2. Direct paid provider route with BOTH billing and rate-limit guards
+  writeFixture(
+    root,
+    "apps/api/src/routes/agent/flow-ai.ts",
+    [
+      'import { Hono } from "hono";',
+      'import { isAgentRunBalanceBlocked } from "../../lib/agent-run-billing";',
+      'import { chargeUsageAllowingNegative } from "../../lib/balance-service";',
+      'import { checkRateLimit } from "../../lib/rate-limit";',
+      'import { createDefaultFlowAiExecutor } from "./flow-ai-llm";',
+      "const executor = createDefaultFlowAiExecutor();",
+      'export default new Hono().post("/text", async () => {',
+      '  checkRateLimit("flow:u1", { windowMs: 60_000, maxRequests: 30 });',
+      '  await isAgentRunBalanceBlocked("u1");',
+      "  await chargeUsageAllowingNegative({} as never);",
+      "  return executor;",
+      "});",
+    ].join("\n"),
+  );
+  // 3. Durable TTS admission guard covering both budget/billing and rate limiting
+  writeFixture(
+    root,
+    "apps/api/src/routes/tts.ts",
+    [
+      'import { Hono } from "hono";',
+      'import { getFalClient } from "../lib/media-byok-context";',
+      'import { admitTtsRequest } from "../lib/tts-requests";',
+      "async function subscribeTtsAudio() { return getFalClient(); }",
+      'export const ttsRoute = new Hono().post("/generate", async () => {',
+      "  await admitTtsRequest({} as never, {} as never);",
+      "  return subscribeTtsAudio();",
+      "});",
+    ].join("\n"),
+  );
+  // 4. Pure helper module without `new Hono()` calling a paid provider
+  writeFixture(
+    root,
+    "apps/api/src/routes/agent/flow-ai-llm.ts",
+    [
+      'import { createAgentModelAdapter } from "../../lib/agent-model/factory";',
+      "export function createDefaultFlowAiExecutor() { return createAgentModelAdapter; }",
+    ].join("\n"),
+  );
+  // 5. Admin route calling a paid provider
+  writeFixture(
+    root,
+    "apps/api/src/routes/admin-diagnostics.ts",
+    [
+      'import { Hono } from "hono";',
+      'import { getFalClient } from "../lib/media-byok-context";',
+      'export default new Hono().post("/", async () => getFalClient());',
+    ].join("\n"),
+  );
+  // 6. Regular CRUD route with no paid provider calls
+  writeFixture(
+    root,
+    "apps/api/src/routes/projects.ts",
+    'import { Hono } from "hono";\nexport default new Hono().post("/list", async () => ({}));\n',
+  );
+
+  assert.deepEqual(checkPaidProviderRoutesGuarded(root), []);
+});
+
+test("checkPaidProviderRoutesGuarded flags Hono routes missing billing or rate-limit guards", (t) => {
+  const root = makeTempRepo(t);
+  // Missing billing/balance guard (only checkAIRateLimit, plus generation-task-service-helpers error import)
+  writeFixture(
+    root,
+    "apps/api/src/routes/ai-images/unguarded-billing.ts",
+    [
+      "/**",
+      " * Multiline header comment",
+      " */",
+      'import { Hono } from "hono";',
+      'import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";',
+      'import { getFalClient } from "../../lib/media-byok-context";',
+      'import { checkAIRateLimit } from "./helpers";',
+      'export default new Hono().post("/", async (c) => {',
+      '  checkAIRateLimit(c, "u1");',
+      "  void GenerationTaskSubmissionError;",
+      "  return getFalClient();",
+      "});",
+    ].join("\n"),
+  );
+  // Missing rate-limit guard (only billing guard)
+  writeFixture(
+    root,
+    "apps/api/src/routes/ai-images/unguarded-ratelimit.ts",
+    [
+      'import { Hono } from "hono";',
+      'import { createAgentModelAdapter } from "../../lib/agent-model/factory";',
+      'import { isAgentRunBalanceBlocked } from "../../lib/agent-run-billing";',
+      'export default new Hono().post("/", async () => {',
+      '  await isAgentRunBalanceBlocked("u1");',
+      "  return createAgentModelAdapter({} as never, undefined);",
+      "});",
+    ].join("\n"),
+  );
+  // Missing both billing and rate-limit guards
+  writeFixture(
+    root,
+    "apps/api/src/routes/agent/unguarded-both.ts",
+    [
+      'import { Hono } from "hono";',
+      'import { createDefaultFlowAiExecutor } from "./flow-ai-llm";',
+      'export default new Hono().post("/plan", async () => createDefaultFlowAiExecutor());',
+    ].join("\n"),
+  );
+  // Pre-submission paid review before submitGenerationTask without a pre-review balance guard
+  writeFixture(
+    root,
+    "apps/api/src/routes/marketing-tools/video.ts",
+    [
+      'import { Hono } from "hono";',
+      'import { reviewPrivateAvatar } from "../../lib/apimart-private-avatar";',
+      'import { submitGenerationTask } from "../../lib/generation-task-service";',
+      'import { checkAIRateLimit } from "../ai-images/helpers";',
+      'export default new Hono().post("/private-avatar", async (c) => {',
+      '  checkAIRateLimit(c, "u1");',
+      "  await reviewPrivateAvatar();",
+      "  return submitGenerationTask();",
+      "});",
+    ].join("\n"),
+  );
+  // Bare unused imports + .onError instanceof check + multi-handler masking
+  writeFixture(
+    root,
+    "apps/api/src/routes/agent/multi-evasion.ts",
+    [
+      'import { Hono } from "hono";',
+      'import { AgentChatRateLimitError } from "../../lib/agent-chat-rate-limit";',
+      'import { isAgentRunBalanceBlocked } from "../../lib/agent-run-billing";',
+      'import { checkRateLimit } from "../../lib/rate-limit";',
+      'import { continueAgentQuestion } from "./question-continuation";',
+      "const app = new Hono();",
+      "app.onError((e) => (e instanceof AgentChatRateLimitError ? null : undefined));",
+      'app.post("/guarded", async () => {',
+      '  await isAgentRunBalanceBlocked("u1");',
+      '  checkRateLimit("u1", { windowMs: 1000, maxRequests: 1 });',
+      "  return continueAgentQuestion();",
+      "});",
+      'app.post("/unguarded", async () => continueAgentQuestion());',
+    ].join("\n"),
+  );
+  // Passed-in Hono router + hoisted handler declaration (no `new Hono()`)
+  writeFixture(
+    root,
+    "apps/api/src/routes/ai-images/mounted.ts",
+    [
+      'import type { Hono } from "hono";',
+      'import { getFalClient } from "../../lib/media-byok-context";',
+      'export function mount(app: Hono) { app.post("/run", handle); }',
+      "async function handle() { return getFalClient(); }",
+    ].join("\n"),
+  );
+  // Chained MemberExpression (`c.var.aiService.generateImage`), destructured alias, and top-level SDK client
+  writeFixture(
+    root,
+    "apps/api/src/routes/ai-images/chained-members.ts",
+    [
+      'import { Hono } from "hono";',
+      'import OpenAI from "openai";',
+      "const client = new OpenAI();",
+      "const app = new Hono();",
+      'app.post("/direct-chain", async (c) => c.var.aiService.generateImage({}));',
+      'app.post("/destructured-alias", async (c) => {',
+      "  const { aiService: svc } = c.var;",
+      "  return svc.generateImage({});",
+      "});",
+      'app.post("/sdk-chain", async () => client.chat.completions.create({}));',
+      "export default app;",
+    ].join("\n"),
+  );
+
+  const violations = checkPaidProviderRoutesGuarded(root);
+  assert.deepEqual(
+    violations.map((v) => [v.rule, v.file, v.line]),
+    [
+      ["paid-provider-route-guard", "apps/api/src/routes/agent/multi-evasion.ts", 13],
+      ["paid-provider-route-guard", "apps/api/src/routes/agent/unguarded-both.ts", 3],
+      ["paid-provider-route-guard", "apps/api/src/routes/ai-images/chained-members.ts", 5],
+      ["paid-provider-route-guard", "apps/api/src/routes/ai-images/chained-members.ts", 8],
+      ["paid-provider-route-guard", "apps/api/src/routes/ai-images/chained-members.ts", 10],
+      ["paid-provider-route-guard", "apps/api/src/routes/ai-images/mounted.ts", 4],
+      ["paid-provider-route-guard", "apps/api/src/routes/ai-images/unguarded-billing.ts", 11],
+      ["paid-provider-route-guard", "apps/api/src/routes/ai-images/unguarded-ratelimit.ts", 6],
+      ["paid-provider-route-guard", "apps/api/src/routes/marketing-tools/video.ts", 7],
+    ],
+  );
+  assert.match(violations[0]?.message ?? "", /both a billing\/balance guard and a rate-limit/);
+  assert.match(violations[1]?.message ?? "", /both a billing\/balance guard and a rate-limit/);
+  assert.match(violations[2]?.message ?? "", /both a billing\/balance guard and a rate-limit/);
+  assert.match(violations[3]?.message ?? "", /both a billing\/balance guard and a rate-limit/);
+  assert.match(violations[4]?.message ?? "", /both a billing\/balance guard and a rate-limit/);
+  assert.match(violations[5]?.message ?? "", /both a billing\/balance guard and a rate-limit/);
+  assert.match(violations[6]?.message ?? "", /billing\/balance guard/);
+  assert.match(violations[7]?.message ?? "", /rate-limit\/admission guard/);
+  assert.match(violations[8]?.message ?? "", /billing\/balance guard/);
+});
+
+test("checkNodeFlowComposerPopoverSides allows bottom/right composer popovers and corner top popovers", (t) => {
+  const root = makeTempRepo(t);
+  writeFixture(
+    root,
+    "apps/web/src/components/node-flow/image-parameters.tsx",
+    [
+      'import { Popover, PopoverContent } from "@/components/ui/popover";',
+      'export function Params() { return <Popover><PopoverContent side="bottom" /></Popover>; }',
+    ].join("\n"),
+  );
+  writeFixture(
+    root,
+    "apps/web/src/components/node-flow/video-controls.tsx",
+    [
+      'import { Popover, PopoverContent } from "@/components/ui/popover";',
+      'export function Video() { return <Popover><PopoverContent side="bottom" /></Popover>; }',
+    ].join("\n"),
+  );
+  writeFixture(
+    root,
+    "apps/web/src/components/node-flow/image-model-menu.tsx",
+    [
+      'import { Popover, PopoverContent } from "@/components/ui/popover";',
+      'import { Tooltip, TooltipContent } from "@/components/ui/tooltip";',
+      "export function ModelMenu() {",
+      '  return <Popover><PopoverContent side="bottom"><Tooltip><TooltipContent side="top" /></Tooltip></PopoverContent></Popover>;',
+      "}",
+    ].join("\n"),
+  );
+  writeFixture(
+    root,
+    "apps/web/src/components/node-flow/help-menu.tsx",
+    'export function HelpMenu() { return <PopoverContent side="top" />; }',
+  );
+  writeFixture(
+    root,
+    "apps/web/src/components/node-flow/shortcuts.tsx",
+    'export function Shortcuts() { return <PopoverContent side="top" />; }',
+  );
+
+  assert.deepEqual(checkNodeFlowComposerPopoverSides(root), []);
+});
+
+test('checkNodeFlowComposerPopoverSides flags side="top" regressions in composer popover components', (t) => {
+  const root = makeTempRepo(t);
+  writeFixture(
+    root,
+    "apps/web/src/components/node-flow/image-parameters.tsx",
+    [
+      'import { Popover, PopoverContent } from "@/components/ui/popover";',
+      "export function Params() {",
+      '  return <Popover><PopoverContent side="top" /></Popover>;',
+      "}",
+    ].join("\n"),
+  );
+  writeFixture(
+    root,
+    "apps/web/src/components/node-flow/video-controls.tsx",
+    [
+      'import { PopoverContent as ComposerSheet } from "@/components/ui/popover";',
+      'import { SelectContent } from "@/components/ui/select";',
+      'const TOP = "top";',
+      'export function Video() { return <><ComposerSheet side={TOP} /><SelectContent side="top" /></>; }',
+    ].join("\n"),
+  );
+  writeFixture(
+    root,
+    "apps/web/src/components/node-flow/image-model-menu.tsx",
+    [
+      'import { PopoverContent } from "@/components/ui/popover";',
+      'export function ModelMenu({ compact }: { compact: boolean }) { return <PopoverContent side={compact ? "top" : "bottom"} />; }',
+    ].join("\n"),
+  );
+  writeFixture(
+    root,
+    "apps/web/src/components/node-flow/mention-picker.tsx",
+    [
+      'import { PopoverContent } from "@/components/ui/popover";',
+      'const POPOVER_PROPS = { side: "top" };',
+      "export function MentionPicker() { return <PopoverContent {...POPOVER_PROPS} />; }",
+    ].join("\n"),
+  );
+
+  assert.deepEqual(
+    checkNodeFlowComposerPopoverSides(root).map((v) => [v.rule, v.file, v.line]),
+    [
+      [
+        "node-flow-composer-popover-side",
+        "apps/web/src/components/node-flow/image-parameters.tsx",
+        3,
+      ],
+      [
+        "node-flow-composer-popover-side",
+        "apps/web/src/components/node-flow/video-controls.tsx",
+        4,
+      ],
+      [
+        "node-flow-composer-popover-side",
+        "apps/web/src/components/node-flow/video-controls.tsx",
+        4,
+      ],
+      [
+        "node-flow-composer-popover-side",
+        "apps/web/src/components/node-flow/image-model-menu.tsx",
+        2,
+      ],
+      [
+        "node-flow-composer-popover-side",
+        "apps/web/src/components/node-flow/mention-picker.tsx",
+        3,
+      ],
     ],
   );
 });

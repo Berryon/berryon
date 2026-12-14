@@ -13,6 +13,7 @@ const m = vi.hoisted(() => ({
   access: vi.fn(),
   read: vi.fn(),
   self: vi.fn(),
+  blocked: vi.fn(),
   byok: vi.fn(),
   adapter: vi.fn(),
   createSession: vi.fn(),
@@ -29,6 +30,7 @@ vi.mock("../../lib/media-resource-access", () => ({
   mediaResourceKey: () => "images/test.jpg",
 }));
 vi.mock("../../lib/r2", () => ({ readR2Bytes: m.read }));
+vi.mock("../../lib/agent-run-billing", () => ({ isAgentRunBalanceBlocked: m.blocked }));
 vi.mock("../../lib/byok-store", () => ({ getByokOverridesForUser: m.byok }));
 vi.mock("../../lib/self-host-mode", () => ({ isSelfHostMode: m.self }));
 vi.mock("../../lib/agent-model/factory", () => ({ createAgentModelAdapter: m.adapter }));
@@ -96,7 +98,7 @@ it("returns manual entry without model or OCR credentials", async () => {
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ success: true, data: { source: "fallback", lines: [] } });
   expect(m.read).not.toHaveBeenCalled();
-  expect(m.byok).not.toHaveBeenCalled();
+  expect(m.blocked).not.toHaveBeenCalled();
 });
 it("submits a bounded JPEG to the required vision tool and normalizes reading-order lines", async () => {
   Object.assign(m.env, {
@@ -357,4 +359,28 @@ it("keeps repeated text regions at distinct locations while still deduplicating 
       { text: "SALE", bbox: { x: 0.6, y: 0.7, w: 0.2, h: 0.1 } },
     ],
   });
+});
+
+it.each(["vision", "ocr", "both"])(
+  "skips platform %s when the balance is drained",
+  async (service) => {
+    if (service !== "ocr") m.env.OPENAI_API_KEY = "server";
+    if (service !== "vision") m.env.FAL_KEY = "server";
+    m.blocked.mockResolvedValue(true);
+    expect(await responseData()).toEqual({ lines: [], source: "fallback" });
+    expect(m.blocked).toHaveBeenCalledWith("viewer");
+    expect(m.read).not.toHaveBeenCalled();
+    expect(m.adapter).not.toHaveBeenCalled();
+    expect(m.subscribe).not.toHaveBeenCalled();
+  },
+);
+
+it("never uses platform OCR after a personal vision failure on a drained account", async () => {
+  m.env.FAL_KEY = "server";
+  m.byok.mockResolvedValue({ openaiApiKey: "personal" });
+  m.final.mockRejectedValue(new Error("unavailable"));
+  m.blocked.mockResolvedValue(true);
+  expect(await responseData()).toEqual({ lines: [], source: "fallback" });
+  expect(m.adapter).toHaveBeenCalledOnce();
+  expect(m.subscribe).not.toHaveBeenCalled();
 });

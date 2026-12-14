@@ -2,12 +2,13 @@ import {
   defaultTtsVoiceId,
   getTtsModelConfig,
   listTtsVoices,
+  quoteTtsMicroUsd,
   TTS_MODELS,
   TTS_TEXT_MAX,
   type TtsModelId,
   type TtsVoiceList,
 } from "@repo/shared";
-import { api, unwrap } from "@/lib/api";
+import { quietApi, unwrap } from "@/lib/api";
 
 /** Legacy Kokoro script limit, kept for callers that still import the single-model constant. */
 export const TTS_TEXT_LIMIT = TTS_TEXT_MAX;
@@ -80,6 +81,19 @@ export function nodeFlowTtsSupportsSpeed(model: TtsModelId = "kokoro"): boolean 
   return getTtsModelConfig(model).supportsSpeed;
 }
 
+/**
+ * Balance charge (micro-USD) for a voiceover of this length, from the shared per-character price
+ * table the API bills with. Null for an empty script or when the quote cannot be computed.
+ */
+export function quoteNodeFlowTtsMicroUsd(model: TtsModelId, textLength: number): number | null {
+  if (!Number.isFinite(textLength) || textLength <= 0) return null;
+  try {
+    return quoteTtsMicroUsd({ modelId: model, textLength }).microUsd;
+  } catch {
+    return null;
+  }
+}
+
 /** Canonical identity of a generation attempt; any payload change means a different request. */
 export function nodeFlowTtsAttemptSignature(input: NodeFlowVoiceoverInput): string {
   return JSON.stringify([input.model, input.text, input.voiceId, input.speed]);
@@ -100,13 +114,19 @@ export function nextNodeFlowTtsAttempt(
   return { signature, requestKey: createKey() };
 }
 
-/** Generate a voiceover through the API (server stores it as an audio asset) and return it. */
+/**
+ * Generate a voiceover through the API (server stores it as an audio asset) and return it.
+ *
+ * Uses the quiet client on purpose: callers classify 402/429 failures themselves
+ * (`describeNodeFlowTtsFailure`) so the user sees one localized message instead of the raw server
+ * text plus a second generic toast.
+ */
 export async function generateNodeFlowVoiceover(
   input: NodeFlowVoiceoverInput,
   requestKey?: string,
 ): Promise<NodeFlowVoiceoverAsset> {
   return unwrap(
-    api.api.tts.generate.$post({
+    quietApi.api.tts.generate.$post({
       json: requestKey ? { ...input, requestKey } : input,
     }),
   );

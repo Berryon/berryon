@@ -18,7 +18,7 @@ import { computeNodeFlowLayout } from "../../lib/node-flow-auto-layout.ts";
 import {
   copyNodeFlowSelection,
   moveNodeFlowNodes,
-  removeNodeFlowSelection,
+  removeNodeFlowSelectionPruned,
   resizeNodeFlowNodes,
 } from "../../lib/node-flow-editor-actions.ts";
 import {
@@ -234,7 +234,7 @@ function setup(count: number, initial?: NodeFlowDocument) {
     copyNodeFlowSelection,
     parseNodeFlowClipboard,
     serializeNodeFlowClipboard,
-    removeNodeFlowSelection,
+    removeNodeFlowSelectionPruned,
   };
   const hook = runInNewContext(
     `${hookSource}; useNodeFlowEditor`,

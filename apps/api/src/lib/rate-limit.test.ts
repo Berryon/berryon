@@ -27,7 +27,7 @@ describe("AI generation rate limit", () => {
 
   it("is a burst guard rather than a restrictive hourly cap", () => {
     expect(AI_GENERATION_LIMIT.windowMs).toBe(60 * 1000);
-    expect(AI_GENERATION_LIMIT.maxRequests).toBe(12);
+    expect(AI_GENERATION_LIMIT.maxRequests).toBe(60);
   });
 
   it("allows normal bursts but blocks runaway request loops", () => {

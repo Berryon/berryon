@@ -10,6 +10,7 @@ const { I18nextProvider } = await import("react-i18next");
 const i18next = await import("i18next");
 const { nodeFlow: nodeFlowEn } = await import("@/locales/en/node-flow");
 const { createNodeFlowNode, createNodeFlowRun } = await import("@/lib/node-flow");
+const { planNodeFlowGroupExecution } = await import("@/lib/node-flow-group-execution");
 const { NodeFlowGroupExecutionDialog } = await import("./group-execution-dialog");
 
 const i18n = i18next.createInstance();
@@ -36,7 +37,11 @@ function fixture(): NodeFlowDocument {
   return document;
 }
 
-function withFailedRun(document: NodeFlowDocument, nodeId: string): NodeFlowDocument {
+function withRun(
+  document: NodeFlowDocument,
+  nodeId: string,
+  status: "failed" | "unknown" | "succeeded" = "failed",
+): NodeFlowDocument {
   const owner = createNodeFlowDocument();
   owner.nodes.push(
     createNodeFlowNode("image", { x: 0, y: 0 }, { id: "owner", title: "Owner", prompt: "p" }),
@@ -44,7 +49,19 @@ function withFailedRun(document: NodeFlowDocument, nodeId: string): NodeFlowDocu
   const base = createNodeFlowRun(owner, "owner", PROJECT_ID);
   return {
     ...document,
-    runs: [...document.runs, { ...base, id: `run-${nodeId}`, nodeId, status: "failed" } as never],
+    runs: [
+      ...document.runs,
+      {
+        ...base,
+        id: `run-${nodeId}`,
+        nodeId,
+        status,
+        results:
+          status === "succeeded"
+            ? [{ assetId: `asset-${nodeId}`, url: `https://cdn.example/${nodeId}.png` }]
+            : [],
+      } as never,
+    ],
   };
 }
 
@@ -106,7 +123,7 @@ test("Stop run is the only action that cancels", () => {
 
 test("while running, only unstarted steps are queued; a failed step shows Failed", () => {
   const { view } = mount({
-    document: withFailedRun(fixture(), "b"),
+    document: withRun(fixture(), "b"),
     execution: { ...RUNNING, failedNodeIds: ["b"] },
   });
   const text = (title: string) =>
@@ -122,4 +139,98 @@ test("an idle dialog still closes through Cancel", () => {
   const { calls, view } = mount({ execution: undefined });
   fireEvent.click(view.getByRole("button", { name: "Cancel" }));
   assert.deepEqual(calls, ["open:false"]);
+});
+
+const IDLE_VIEW = { ...RUNNING, phase: "idle" as const, activeNodeIds: [] as string[] };
+
+test("an idle group with unknown submissions offers one-click recovery instead of a dead Run button", () => {
+  const calls: string[] = [];
+  const { view } = mount({
+    billingEnabled: true,
+    availableMicroUsd: 1_000_000,
+    document: withRun(withRun(fixture(), "a", "unknown"), "b", "failed"),
+    execution: IDLE_VIEW,
+    onConfirm: () => calls.push("confirm"),
+    onRetry: () => calls.push("retry"),
+  });
+  assert.equal(view.queryByRole("button", { name: "Run group" }), null);
+  fireEvent.click(view.getByRole("button", { name: "Recover and run" }));
+  assert.deepEqual(calls, ["retry"]);
+});
+
+test("a failed run with a mixed failed + unknown step keeps the Retry button", () => {
+  const { view } = mount({
+    billingEnabled: true,
+    availableMicroUsd: 1_000_000,
+    document: withRun(withRun(fixture(), "a", "unknown"), "b", "failed"),
+    execution: {
+      ...IDLE_VIEW,
+      phase: "failed" as const,
+      failedNodeId: "a",
+      failedNodeIds: ["a", "b"],
+    },
+    onRetry: () => undefined,
+  });
+  assert.ok(view.getByRole("button", { name: "Retry failed steps" }));
+});
+
+test("an idle group without unknown submissions keeps the plain Run button", () => {
+  const { view } = mount({
+    billingEnabled: true,
+    availableMicroUsd: 1_000_000,
+    document: withRun(fixture(), "b", "failed"),
+    execution: IDLE_VIEW,
+    onConfirm: () => undefined,
+    onRetry: () => undefined,
+  });
+  assert.ok(view.getByRole("button", { name: "Run group" }));
+  assert.equal(view.queryByRole("button", { name: "Recover and run" }), null);
+});
+
+test("falls back to remaining recoverable step when execution.failedNodeId was removed from the group", () => {
+  const calls: string[] = [];
+  const doc = withRun(fixture(), "b", "unknown");
+  const { view } = mount({
+    billingEnabled: true,
+    availableMicroUsd: 1_000_000,
+    document: doc,
+    execution: {
+      ...IDLE_VIEW,
+      phase: "failed" as const,
+      failedNodeId: "deleted-node",
+      failedNodeIds: ["deleted-node", "b"],
+    },
+    onRetry: () => calls.push("retry"),
+  });
+  const retryButton = view.getByRole("button", { name: "Retry failed steps" }) as HTMLButtonElement;
+  assert.equal(retryButton.disabled, false);
+  fireEvent.click(retryButton);
+  assert.deepEqual(calls, ["retry"]);
+});
+
+test("skips execution.failedNodeId during retry when that node subsequently succeeded manually", () => {
+  const calls: string[] = [];
+  let doc = fixture();
+  // Mark node "a" and "c" as completed manually; only node "b" still needs recovery.
+  doc.nodes[0].media = { id: "m-a", url: "https://cdn.example/a.png" };
+  doc.nodes[2].media = { id: "m-c", url: "https://cdn.example/c.png" };
+  doc = withRun(withRun(withRun(doc, "a", "succeeded"), "c", "succeeded"), "b", "unknown");
+  const singleStepCost = planNodeFlowGroupExecution(doc, "g1")?.steps[1]?.microUsd;
+  assert.ok(typeof singleStepCost === "number" && singleStepCost > 0);
+  const { view } = mount({
+    billingEnabled: true,
+    availableMicroUsd: singleStepCost,
+    document: doc,
+    execution: {
+      ...IDLE_VIEW,
+      phase: "failed" as const,
+      failedNodeId: "a",
+      failedNodeIds: ["a", "b"],
+    },
+    onRetry: () => calls.push("retry"),
+  });
+  const retryButton = view.getByRole("button", { name: "Retry failed steps" }) as HTMLButtonElement;
+  assert.equal(retryButton.disabled, false);
+  fireEvent.click(retryButton);
+  assert.deepEqual(calls, ["retry"]);
 });

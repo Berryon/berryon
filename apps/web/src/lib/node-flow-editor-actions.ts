@@ -1,5 +1,7 @@
 import type { NodeFlowDocument } from "@repo/shared";
+import { pruneNodeFlowGroups } from "./node-flow-groups";
 import { getNodeFlowReferences, removeMissingNodeFlowMentions } from "./node-flow-references";
+import { pruneNodeFlowStacks } from "./node-flow-stacks";
 import { withoutNodeFlowTimelineShots } from "./node-flow-timeline";
 
 export function copyNodeFlowSelection(
@@ -145,6 +147,21 @@ export function removeNodeFlowSelection(
   // D3: deleting a timeline video node must not leave dangling timeline shots behind, otherwise the
   // shared document schema rejects the result and autosave fails.
   return withoutNodeFlowTimelineShots(next, removedNodes);
+}
+
+/**
+ * Deletes the selection and repairs every membership slice in the same document: groups and stacks
+ * shrink or disappear with their removed members. Pruning only groups left a stack pointing at a
+ * deleted node, which the document schema rejects (the next autosave would fail).
+ */
+export function removeNodeFlowSelectionPruned(
+  document: NodeFlowDocument,
+  nodeIds: string[],
+  edgeIds: string[],
+): NodeFlowDocument {
+  return pruneNodeFlowStacks(
+    pruneNodeFlowGroups(removeNodeFlowSelection(document, nodeIds, edgeIds)),
+  );
 }
 
 export function moveNodeFlowNodes(

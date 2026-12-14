@@ -910,6 +910,553 @@ export function checkNoSpinnerWithShimmer(root: string): InvariantViolation[] {
   return violations;
 }
 
+const HTTP_ROUTE_METHODS = new Set(["get", "post", "put", "patch", "delete"]);
+
+const DIRECT_PAID_PROVIDER_CALLEES = new Set([
+  "getFalClient",
+  "createFalClient",
+  "subscribeTtsAudio",
+  "createDefaultFlowAiExecutor",
+  "createAgentModelAdapter",
+  "createMastraModel",
+  "resolveLlmProvider",
+  "generateText",
+  "streamText",
+  "generateObject",
+  "streamObject",
+  "runMarketingToolImageGeneration",
+  "reviewPrivateAvatar",
+  "parseBrandManualBytes",
+  "continueAgentQuestion",
+  "OpenAI",
+  "Anthropic",
+]);
+
+const DIRECT_PAID_AISERVICE_METHODS = new Set([
+  "generateImage",
+  "generateVideo",
+  "inpaintImage",
+  "upscaleImage",
+  "removeBackground",
+  "decomposeImage",
+  "expandImage",
+  "vectorizeImage",
+  "editVideo",
+]);
+
+const PAID_PROVIDER_IMPORT_MODULES = [
+  /^@fal-ai\//,
+  /^replicate$/,
+  /apimart/,
+  /^openai$/,
+  /^@anthropic-ai\/sdk$/,
+  /^ai$/,
+];
+
+const BILLING_GUARD_CALLEES = new Set([
+  "isAgentRunBalanceBlocked",
+  "admitTtsRequest",
+  "isBalanceBlocked",
+  "spendBalanceDirect",
+  "chargeUsageAllowingNegative",
+  "hasAvailableBalance",
+  "chargeBrandManualExtraction",
+  "reserveBalance",
+  "reserveForTask",
+  "getBalanceMicroUsd",
+]);
+
+const RATE_LIMIT_GUARD_CALLEES = new Set([
+  "checkAIRateLimit",
+  "checkRateLimit",
+  "admitTtsRequest",
+  "agentChatRateLimit",
+  "admitAgentTurn",
+  "answerAgentQuestion",
+]);
+
+function isBilledTaskSubmissionCallee(name: string): boolean {
+  return (
+    name === "submitGenerationTask" ||
+    name === "retryGenerationTasks" ||
+    /^submitMarketingTool\w*$/.test(name)
+  );
+}
+
+interface RouteAstNode {
+  start: number;
+  end: number;
+}
+
+function unwrapChainAndTypeCast(node: unknown): Record<string, unknown> | null {
+  let current = node as Record<string, unknown> | null | undefined;
+  while (current && typeof current === "object") {
+    if (
+      current.type === "ChainExpression" ||
+      current.type === "ParenthesizedExpression" ||
+      current.type === "TSAsExpression" ||
+      current.type === "TSTypeAssertion" ||
+      current.type === "TSNonNullExpression"
+    ) {
+      current = current.expression as Record<string, unknown> | null | undefined;
+      continue;
+    }
+    return current;
+  }
+  return null;
+}
+
+function collectReceiverSymbols(expr: unknown, out: Set<string>): void {
+  const node = unwrapChainAndTypeCast(expr);
+  if (!node) return;
+  if (node.type === "Identifier" && typeof node.name === "string") {
+    out.add(node.name);
+    return;
+  }
+  if (node.type === "MemberExpression") {
+    const prop = node.property as Record<string, unknown> | undefined;
+    if (node.computed === false && prop?.type === "Identifier" && typeof prop.name === "string") {
+      out.add(prop.name);
+    } else if (
+      node.computed === true &&
+      prop?.type === "Literal" &&
+      typeof prop.value === "string"
+    ) {
+      out.add(prop.value);
+    }
+    collectReceiverSymbols(node.object, out);
+    return;
+  }
+  if (node.type === "CallExpression") {
+    collectReceiverSymbols(node.callee, out);
+    const innerCallee = unwrapChainAndTypeCast(node.callee);
+    const args = Array.isArray(node.arguments) ? node.arguments : [];
+    const innerProp = innerCallee?.property as Record<string, unknown> | undefined;
+    if (
+      innerCallee?.type === "MemberExpression" &&
+      innerProp?.type === "Identifier" &&
+      innerProp.name === "get" &&
+      args[0]?.type === "Literal" &&
+      typeof (args[0] as Record<string, unknown>).value === "string"
+    ) {
+      out.add((args[0] as Record<string, unknown>).value as string);
+    }
+  }
+}
+
+function collectIdentifiers(node: unknown, out: Set<string>): void {
+  if (!node || typeof node !== "object") return;
+  if (Array.isArray(node)) {
+    for (const item of node) collectIdentifiers(item, out);
+    return;
+  }
+  const rec = node as Record<string, unknown>;
+  if (rec.type === "Identifier" && typeof rec.name === "string") {
+    out.add(rec.name);
+    return;
+  }
+  for (const [key, value] of Object.entries(rec)) {
+    if (key === "type" || key === "start" || key === "end") continue;
+    if (value && typeof value === "object") collectIdentifiers(value, out);
+  }
+}
+
+/** 22. Public/user-facing Hono route handlers calling paid upstream AI providers must enforce billing and rate-limit guards. */
+export function checkPaidProviderRoutesGuarded(root: string): InvariantViolation[] {
+  const violations: InvariantViolation[] = [];
+  const files = walkFiles(
+    root,
+    "apps/api/src/routes",
+    (rel) => isNonTestCodeFile(rel) && rel.endsWith(".ts"),
+  );
+  for (const file of files) {
+    const name = basename(file);
+    if (
+      name.startsWith("admin") ||
+      file.startsWith("apps/api/src/routes/admin/") ||
+      file === "apps/api/src/routes/dev.ts" ||
+      /\.(?:test-(?:helpers|support|setup)|fixture)\.ts$/.test(name)
+    ) {
+      continue;
+    }
+    const source = readRel(root, file);
+    const parsed = parseSync(file, source);
+    if (parsed.errors.length) throw new SyntaxError(`${file}: ${parsed.errors[0].message}`);
+
+    const providerImports = new Set<string>();
+    const localFuncs = new Map<string, RouteAstNode[]>();
+    const varAliases = new Map<string, Set<string>>();
+    const allCalls: {
+      start: number;
+      end: number;
+      calleeNames: string[];
+      memberProp: string | null;
+      memberChainIds: string[];
+      text: string;
+    }[] = [];
+    const referencedIds: { name: string; pos: number }[] = [];
+    const routeRegistrations: {
+      handlerSpans: RouteAstNode[];
+      handlerFnNames: string[];
+      routeStart: number;
+    }[] = [];
+
+    const addLocalFunc = (fnName: string, span: RouteAstNode) => {
+      const list = localFuncs.get(fnName);
+      if (list) list.push(span);
+      else localFuncs.set(fnName, [span]);
+    };
+
+    const extractCalleeNames = (rawCallee: Record<string, unknown> | undefined | null) => {
+      const calleeNames: string[] = [];
+      let memberProp: string | null = null;
+      const memberChain = new Set<string>();
+      const callee = unwrapChainAndTypeCast(rawCallee);
+      if (!callee) return { calleeNames, memberProp, memberChainIds: [] as string[] };
+      if (callee.type === "Identifier" && typeof callee.name === "string") {
+        calleeNames.push(callee.name);
+      } else if (
+        callee.type === "MemberExpression" &&
+        callee.property &&
+        typeof (callee.property as Record<string, unknown>).name === "string"
+      ) {
+        memberProp = (callee.property as Record<string, unknown>).name as string;
+        collectReceiverSymbols(callee.object, memberChain);
+      }
+      return { calleeNames, memberProp, memberChainIds: [...memberChain] };
+    };
+
+    new Visitor({
+      ImportDeclaration(node) {
+        if (node.importKind === "type") return;
+        const mod = node.source.value;
+        if (!PAID_PROVIDER_IMPORT_MODULES.some((pattern) => pattern.test(mod))) return;
+        for (const spec of node.specifiers) {
+          if (spec.importKind === "type") continue;
+          providerImports.add(spec.local.name);
+        }
+      },
+      FunctionDeclaration(node) {
+        if (node.id && node.body) {
+          addLocalFunc(node.id.name, { start: node.body.start, end: node.body.end });
+        }
+      },
+      VariableDeclarator(node) {
+        if (!node.init) return;
+        if (node.id.type === "ObjectPattern") {
+          const rhsIds = new Set<string>();
+          collectIdentifiers(node.init, rhsIds);
+          for (const prop of node.id.properties) {
+            if (prop.type === "Property" && prop.value.type === "Identifier") {
+              const aliasSet = new Set<string>(rhsIds);
+              if (prop.key.type === "Identifier") aliasSet.add(prop.key.name);
+              varAliases.set(prop.value.name, aliasSet);
+            }
+          }
+          return;
+        }
+        if (node.id.type !== "Identifier") return;
+        if (
+          node.init.type === "ArrowFunctionExpression" ||
+          node.init.type === "FunctionExpression"
+        ) {
+          addLocalFunc(node.id.name, { start: node.init.start, end: node.init.end });
+          return;
+        }
+        const rhsIds = new Set<string>();
+        collectIdentifiers(node.init, rhsIds);
+        if (rhsIds.size > 0) varAliases.set(node.id.name, rhsIds);
+      },
+      Identifier(node) {
+        referencedIds.push({ name: node.name, pos: node.start });
+      },
+      NewExpression(node) {
+        const info = extractCalleeNames(node.callee as unknown as Record<string, unknown>);
+        allCalls.push({
+          start: node.start,
+          end: node.end,
+          ...info,
+          text: source.slice(node.callee.start, node.callee.end),
+        });
+      },
+      CallExpression(call) {
+        const info = extractCalleeNames(call.callee as unknown as Record<string, unknown>);
+        allCalls.push({
+          start: call.start,
+          end: call.end,
+          ...info,
+          text: source.slice(call.callee.start, call.callee.end),
+        });
+        if (
+          info.memberProp &&
+          HTTP_ROUTE_METHODS.has(info.memberProp) &&
+          call.arguments.length >= 2 &&
+          (call.arguments[0]?.type === "Literal" || call.arguments[0]?.type === "TemplateLiteral")
+        ) {
+          const handlerSpans: RouteAstNode[] = [];
+          const handlerFnNames: string[] = [];
+          for (const arg of call.arguments.slice(1)) {
+            if (arg.type === "ArrowFunctionExpression" || arg.type === "FunctionExpression") {
+              handlerSpans.push({ start: arg.start, end: arg.end });
+            } else if (arg.type === "Identifier") {
+              handlerFnNames.push(arg.name);
+            }
+          }
+          if (handlerSpans.length > 0 || handlerFnNames.length > 0) {
+            routeRegistrations.push({ handlerSpans, handlerFnNames, routeStart: call.start });
+          }
+        }
+      },
+    }).visit(parsed.program);
+
+    const resolveAliasClosure = (initialNames: string[]): Set<string> => {
+      const seen = new Set<string>(initialNames);
+      const queue = [...initialNames];
+      while (queue.length > 0) {
+        const current = queue.pop()!;
+        for (const next of varAliases.get(current) ?? []) {
+          if (!seen.has(next)) {
+            seen.add(next);
+            queue.push(next);
+          }
+        }
+      }
+      return seen;
+    };
+
+    const isPaidProviderTarget = (call: (typeof allCalls)[number]): boolean => {
+      if (call.memberChainIds.length > 0) {
+        const objClosure = resolveAliasClosure(call.memberChainIds);
+        if (
+          call.memberProp &&
+          DIRECT_PAID_AISERVICE_METHODS.has(call.memberProp) &&
+          objClosure.has("aiService")
+        ) {
+          return true;
+        }
+        for (const sym of objClosure) {
+          if (DIRECT_PAID_PROVIDER_CALLEES.has(sym) || providerImports.has(sym)) return true;
+        }
+      }
+      const names = resolveAliasClosure(call.calleeNames);
+      for (const sym of names) {
+        if (DIRECT_PAID_PROVIDER_CALLEES.has(sym) || providerImports.has(sym)) return true;
+      }
+      return false;
+    };
+
+    const isBilledTaskTarget = (call: (typeof allCalls)[number]): boolean => {
+      for (const sym of resolveAliasClosure(call.calleeNames)) {
+        if (isBilledTaskSubmissionCallee(sym)) return true;
+      }
+      return false;
+    };
+
+    const isBillingGuardTarget = (call: (typeof allCalls)[number]): boolean => {
+      for (const sym of resolveAliasClosure(call.calleeNames)) {
+        if (BILLING_GUARD_CALLEES.has(sym)) return true;
+      }
+      return false;
+    };
+
+    const isRateGuardTarget = (call: (typeof allCalls)[number]): boolean => {
+      for (const sym of resolveAliasClosure(call.calleeNames)) {
+        if (RATE_LIMIT_GUARD_CALLEES.has(sym)) return true;
+      }
+      return false;
+    };
+
+    for (const route of routeRegistrations) {
+      const visitedSpans: RouteAstNode[] = [...route.handlerSpans];
+      for (const fnName of route.handlerFnNames) {
+        for (const fnSpan of localFuncs.get(fnName) ?? []) {
+          visitedSpans.push(fnSpan);
+        }
+      }
+      if (visitedSpans.length === 0) continue;
+      const queuedFnNames = new Set<string>();
+      const inVisitedSpans = (pos: number, end: number) =>
+        visitedSpans.some((span) => span.start <= pos && end <= span.end);
+
+      let expanded = true;
+      while (expanded) {
+        expanded = false;
+        for (const ref of referencedIds) {
+          if (queuedFnNames.has(ref.name)) continue;
+          const fnSpans = localFuncs.get(ref.name);
+          if (!fnSpans) continue;
+          if (!visitedSpans.some((span) => span.start <= ref.pos && ref.pos <= span.end)) continue;
+          queuedFnNames.add(ref.name);
+          for (const fnSpan of fnSpans) {
+            if (!visitedSpans.some((s) => s.start === fnSpan.start && s.end === fnSpan.end)) {
+              visitedSpans.push(fnSpan);
+              expanded = true;
+            }
+          }
+        }
+        // Also pull callback/helper names passed via alias identifiers inside visited calls.
+        for (const span of [...visitedSpans]) {
+          for (const ref of referencedIds) {
+            if (ref.pos < span.start || ref.pos > span.end) continue;
+            for (const aliasTarget of varAliases.get(ref.name) ?? []) {
+              if (queuedFnNames.has(aliasTarget)) continue;
+              const fnSpans = localFuncs.get(aliasTarget);
+              if (!fnSpans) continue;
+              queuedFnNames.add(aliasTarget);
+              for (const fnSpan of fnSpans) {
+                if (!visitedSpans.some((s) => s.start === fnSpan.start && s.end === fnSpan.end)) {
+                  visitedSpans.push(fnSpan);
+                  expanded = true;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      const reachableCalls = allCalls.filter((call) => inVisitedSpans(call.start, call.end));
+      const directProviderHit = reachableCalls.find(isPaidProviderTarget);
+      if (!directProviderHit) {
+        if (reachableCalls.some(isBilledTaskTarget)) continue;
+        continue;
+      }
+
+      const hasBillingGuard = reachableCalls.some(isBillingGuardTarget);
+      const hasRateLimitGuard = reachableCalls.some(isRateGuardTarget);
+      if (hasBillingGuard && hasRateLimitGuard) continue;
+
+      const missing =
+        !hasBillingGuard && !hasRateLimitGuard
+          ? "both a billing/balance guard and a rate-limit/admission guard"
+          : !hasBillingGuard
+            ? "a billing/balance guard (e.g. balance-service, agent-run-billing, isAgentRunBalanceBlocked, admitTtsRequest, getBalanceMicroUsd)"
+            : "a rate-limit/admission guard (e.g. checkAIRateLimit, checkRateLimit, admitTtsRequest)";
+      violations.push({
+        rule: "paid-provider-route-guard",
+        file,
+        line: lineNumberAt(source, directProviderHit.start),
+        message: `Public Hono route handler invokes paid upstream provider (${directProviderHit.text}) without ${missing}`,
+      });
+    }
+  }
+  return violations;
+}
+
+function stripCommentsPreservingLines(source: string): string {
+  return source
+    .replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, " "))
+    .replace(/(^|[^:\\])\/\/.*$/gm, "$1");
+}
+
+const NODE_FLOW_COMPOSER_POPOVER_FILES = [
+  "apps/web/src/components/node-flow/composer.tsx",
+  "apps/web/src/components/node-flow/image-parameters.tsx",
+  "apps/web/src/components/node-flow/video-controls.tsx",
+  "apps/web/src/components/node-flow/image-model-menu.tsx",
+  "apps/web/src/components/node-flow/image-model-selector.tsx",
+  "apps/web/src/components/node-flow/image-more-menu.tsx",
+  "apps/web/src/components/node-flow/mention-picker.tsx",
+  "apps/web/src/components/node-flow/subject-reference-picker.tsx",
+];
+
+const COMPOSER_FLOATING_TAGS = new Set([
+  "Popover",
+  "PopoverContent",
+  "DropdownMenuContent",
+  "SelectContent",
+  "HoverCardContent",
+]);
+
+/** 23. Bottom-bar Node Flow composer popovers must not use `side="top"` (which occludes the node preview and prompt). */
+export function checkNodeFlowComposerPopoverSides(root: string): InvariantViolation[] {
+  const violations: InvariantViolation[] = [];
+  for (const file of NODE_FLOW_COMPOSER_POPOVER_FILES) {
+    if (!existsSync(join(root, file))) continue;
+    const source = readRel(root, file);
+    const parsed = parseSync(file, source);
+    if (parsed.errors.length) throw new SyntaxError(`${file}: ${parsed.errors[0].message}`);
+    const popoverElements = new Set(COMPOSER_FLOATING_TAGS);
+    const topIdentifiers = new Set<string>();
+    const topSpreadObjects = new Set<string>();
+
+    new Visitor({
+      ImportDeclaration(node) {
+        if (!/(?:popover|dropdown-menu|select|hover-card)$/i.test(node.source.value)) return;
+        for (const spec of node.specifiers) {
+          if (spec.type === "ImportNamespaceSpecifier") {
+            popoverElements.add(`${spec.local.name}.Root`);
+            popoverElements.add(`${spec.local.name}.Content`);
+          } else if (spec.type === "ImportSpecifier" || spec.type === "ImportDefaultSpecifier") {
+            popoverElements.add(spec.local.name);
+          }
+        }
+      },
+      VariableDeclarator(node) {
+        if (node.id.type !== "Identifier" || !node.init) return;
+        const initText = stripCommentsPreservingLines(source.slice(node.init.start, node.init.end));
+        if (node.init.type === "Literal" && /^["'`]top["'`]$/.test(initText.trim())) {
+          topIdentifiers.add(node.id.name);
+        } else if (
+          node.init.type === "ObjectExpression" &&
+          /\bside\s*:\s*["'`]top["'`]/.test(initText)
+        ) {
+          topSpreadObjects.add(node.id.name);
+        }
+      },
+      JSXOpeningElement(node) {
+        const tagName = source.slice(node.name.start, node.name.end);
+        if (
+          !popoverElements.has(tagName) &&
+          !/(?:Popover|DropdownMenu|SelectContent)/.test(tagName)
+        )
+          return;
+        for (const attr of node.attributes) {
+          if (attr.type === "JSXSpreadAttribute") {
+            const spreadText = stripCommentsPreservingLines(
+              source.slice(attr.argument.start, attr.argument.end),
+            ).trim();
+            if (topSpreadObjects.has(spreadText) || /\bside\s*:\s*["'`]top["'`]/.test(spreadText)) {
+              violations.push({
+                rule: "node-flow-composer-popover-side",
+                file,
+                line: lineNumberAt(source, attr.start),
+                message:
+                  'Bottom-bar Node Flow composer popovers must not use `side="top"` (use `side="bottom"` so popovers do not occlude the node preview or prompt)',
+              });
+            }
+            continue;
+          }
+          if (
+            attr.type !== "JSXAttribute" ||
+            attr.name.type !== "JSXIdentifier" ||
+            attr.name.name !== "side" ||
+            !attr.value
+          ) {
+            continue;
+          }
+          const attrText = stripCommentsPreservingLines(
+            source.slice(attr.value.start, attr.value.end),
+          );
+          const usesTopIdentifier =
+            attr.value.type === "JSXExpressionContainer" &&
+            attr.value.expression.type === "Identifier" &&
+            topIdentifiers.has(attr.value.expression.name);
+          if (/["'`]top["'`]/.test(attrText) || usesTopIdentifier) {
+            violations.push({
+              rule: "node-flow-composer-popover-side",
+              file,
+              line: lineNumberAt(source, attr.start),
+              message:
+                'Bottom-bar Node Flow composer popovers must not use `side="top"` (use `side="bottom"` so popovers do not occlude the node preview or prompt)',
+            });
+          }
+        }
+      },
+    }).visit(parsed.program);
+  }
+  return violations;
+}
+
 /** Check menu item selection handlers (inline or local function references) and manual handoff wiring. */
 export function checkMenuHandoffs(root: string): InvariantViolation[] {
   const issues: InvariantViolation[] = [];
@@ -1077,6 +1624,8 @@ export function checkAllRepoInvariants(
     ...checkPrimaryForegroundContrast(root),
     ...checkCanvasPersistentChromeRoles(root),
     ...checkNoSpinnerWithShimmer(root),
+    ...checkPaidProviderRoutesGuarded(root),
+    ...checkNodeFlowComposerPopoverSides(root),
   ];
 }
 
@@ -1084,7 +1633,7 @@ function main(): number {
   const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
   const violations = checkAllRepoInvariants(root, addedFilesSinceBase(root));
   if (violations.length === 0) {
-    console.log("✅ check-repo-invariants: all 22 structural and hygiene checks passed");
+    console.log("✅ check-repo-invariants: all 24 structural and hygiene checks passed");
     return 0;
   }
   console.error(`❌ check-repo-invariants: ${violations.length} violation(s) found:`);

@@ -14,6 +14,12 @@ import {
   type NodeFlowTtsAttempt,
   nextNodeFlowTtsAttempt,
 } from "@/lib/node-flow-tts";
+import {
+  classifyNodeFlowTtsError,
+  describeNodeFlowTtsFailure,
+  openNodeFlowTtsPurchase,
+  shouldResetNodeFlowTtsAttempt,
+} from "@/lib/node-flow-tts-error";
 import type { useNodeFlowEditor } from "./use-node-flow-editor";
 
 type NodeFlowEditor = ReturnType<typeof useNodeFlowEditor>;
@@ -109,8 +115,18 @@ export function useNodeFlowAudioNode(
         });
         if (outcome === "success") toast.success(t("audioNode.generated"), { id: toastId });
         else toast.error(t("audioNode.subtitleFailed"), { id: toastId });
-      } catch {
-        toast.error(t("audioNode.failed"), { id: toastId });
+      } catch (error) {
+        if (shouldResetNodeFlowTtsAttempt(error)) {
+          attempts.current.delete(nodeId);
+        }
+        // Otherwise the attempt (and its key) stays pending so a retry after a rate limit or top-up
+        // replays the same request instead of paying twice.
+        toast.error(describeNodeFlowTtsFailure(error, t, "audioNode", t("audioNode.failed")), {
+          id: toastId,
+        });
+        if (classifyNodeFlowTtsError(error).kind === "insufficientBalance") {
+          void openNodeFlowTtsPurchase();
+        }
       } finally {
         inFlight.current.delete(nodeId);
       }

@@ -282,6 +282,29 @@ export function planNodeFlowGroupExecution(
   };
 }
 
+/**
+ * Steps a one-click group recovery must rerun: everything that failed or whose submission is
+ * unconfirmed, plus any explicitly named step (e.g. a timed-out one) that is still in the plan.
+ *
+ * `unknown` steps are included on purpose: `flow.run(nodeId)` recovers an unknown submission with
+ * its frozen request and idempotency key, so rerunning it cannot double-charge, and leaving it out
+ * would force the user to recover those nodes one by one while the group stays blocked.
+ */
+export function collectNodeFlowGroupExecutionRecoveryNodeIds(
+  plan: NodeFlowGroupExecutionPlan,
+  extraNodeIds: readonly string[] = [],
+): string[] {
+  const extra = new Set(extraNodeIds);
+  return plan.steps
+    .filter(
+      (step) =>
+        step.runStatus === "failed" ||
+        step.runStatus === "unknown" ||
+        (extra.has(step.nodeId) && step.runStatus !== "succeeded" && step.runStatus !== "active"),
+    )
+    .map((step) => step.nodeId);
+}
+
 /** Maps the newest run lifecycle onto the preflight/runner status vocabulary (0-result succeeded = failed). */
 export function readNodeFlowGroupExecutionRunStatus(
   document: NodeFlowDocument,

@@ -256,6 +256,8 @@ function assertNodeFlowCapacity(document: NodeFlowDocument) {
     !nodeFlowDocumentSchema.safeParse(document).success
   )
     throw new Error("flowLimitReached");
+  // Stack mode never needs its own reservation: `applyNodeFlowTask` falls back to keeping the extra
+  // results in the owner's history whenever materializing them would overflow the document.
   let completed = document;
   for (const run of document.runs.filter(isNodeFlowRunActive)) {
     const count = run.request.kind === "image" ? (run.request.input.numberOfImages ?? 1) : 1;
@@ -685,6 +687,10 @@ export function applyNodeFlowTask(
     };
     next = pruneNodeFlowRuns(next);
     if (options.batchResultMode === "stack" && results.length > 1) {
+      // Extra cards are a convenience on top of the saved history: when they would overflow the
+      // document (node/edge/size caps) the results stay reachable through the history instead of
+      // producing a document the schema rejects, which would make every later save fail.
+      let candidate = next;
       const batchNodeIds: string[] = [];
       for (const [index, result] of results.slice(1).entries()) {
         const media: NodeFlowMedia = {
@@ -694,17 +700,18 @@ export function applyNodeFlowTask(
           ...(result.height !== undefined && { height: result.height }),
         };
         const added = addResultNode(
-          next,
+          candidate,
           owner,
           media,
           { runId, mediaId: result.mediaId },
           run,
           index,
         );
-        next = added.document;
+        candidate = added.document;
         if (added.nodeId) batchNodeIds.push(added.nodeId);
       }
-      next = stackNodeFlowBatchResultNodes(next, owner.id, batchNodeIds);
+      candidate = stackNodeFlowBatchResultNodes(candidate, owner.id, batchNodeIds);
+      if (nodeFlowDocumentSchema.safeParse(candidate).success) next = candidate;
     }
     return next;
   }

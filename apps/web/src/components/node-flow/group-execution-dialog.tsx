@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { useCostLabel } from "@/lib/billing-display";
 import {
+  collectNodeFlowGroupExecutionRecoveryNodeIds,
   type NodeFlowGroupExecutionPlan,
   type NodeFlowGroupExecutionReason,
   type NodeFlowGroupExecutionRunStatus,
@@ -114,14 +115,33 @@ export function NodeFlowGroupExecutionDialog({
         : null,
     [availableMicroUsd, billingEnabled, document, groupId, ownedActiveNodeIds],
   );
+  // One-click recovery covers failed steps and unconfirmed (unknown) submissions together: the
+  // regular run path reuses an unknown submission's frozen key, so rerunning it never double-charges.
+  const recoveryNodeIds = useMemo(
+    () => (plan ? collectNodeFlowGroupExecutionRecoveryNodeIds(plan, execution.failedNodeIds) : []),
+    [execution.failedNodeIds, plan],
+  );
+  const hasUnknownStep = plan?.steps.some((step) => step.runStatus === "unknown") ?? false;
+  const failedRunNodeId = execution.failedNodeId;
+  const validFailedRunNodeId =
+    failedRunNodeId &&
+    plan?.steps.some(
+      (step) =>
+        step.nodeId === failedRunNodeId &&
+        step.runStatus !== "succeeded" &&
+        step.runStatus !== "active",
+    )
+      ? failedRunNodeId
+      : null;
+  const recoveryNodeId = validFailedRunNodeId ?? recoveryNodeIds[0] ?? null;
   const retryPlan = useMemo(
     () =>
-      groupId && execution.failedNodeId
+      groupId && recoveryNodeId && (Boolean(failedRunNodeId) || hasUnknownStep)
         ? planNodeFlowGroupExecution(document, groupId, {
             availableMicroUsd,
             billingEnabled,
-            retryNodeId: execution.failedNodeId,
-            retryNodeIds: execution.failedNodeIds,
+            retryNodeId: recoveryNodeId,
+            retryNodeIds: recoveryNodeIds,
             ownedActiveNodeIds,
           })
         : null,
@@ -129,10 +149,12 @@ export function NodeFlowGroupExecutionDialog({
       availableMicroUsd,
       billingEnabled,
       document,
-      execution.failedNodeId,
-      execution.failedNodeIds,
+      failedRunNodeId,
       groupId,
+      hasUnknownStep,
       ownedActiveNodeIds,
+      recoveryNodeId,
+      recoveryNodeIds,
     ],
   );
   const phase = execution.phase;
@@ -150,9 +172,12 @@ export function NodeFlowGroupExecutionDialog({
     !!onConfirm &&
     !disabled &&
     phase === "idle";
+  const failedRun = (phase === "failed" || phase === "timedOut") && Boolean(recoveryNodeId);
+  // A failed run offers "retry"; otherwise unknown submissions (left over from an earlier session or
+  // a stopped run) offer "recover and run" instead of leaving the group blocked.
   const canRetry =
-    (phase === "failed" || phase === "timedOut") &&
-    !!execution.failedNodeId &&
+    !running &&
+    (failedRun || hasUnknownStep) &&
     !!onRetry &&
     !disabled &&
     Boolean(retryPlan?.canRun);
@@ -280,7 +305,7 @@ export function NodeFlowGroupExecutionDialog({
             </Button>
           ) : canRetry ? (
             <Button type="button" size="sm" onClick={() => void onRetry?.()}>
-              {t("groupExecution.retry")}
+              {failedRun ? t("groupExecution.retry") : t("groupExecution.recover")}
             </Button>
           ) : (
             <Button

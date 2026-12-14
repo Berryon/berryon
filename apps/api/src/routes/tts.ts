@@ -15,6 +15,8 @@ import type { KokoroBritishEnglishInput } from "@fal-ai/client/endpoints";
 import { zValidator } from "@hono/zod-validator";
 import {
   ERROR_CODES,
+  getTtsModelConfig,
+  quoteTtsMicroUsd,
   type TtsGenerateInput,
   type TtsGenerateResult,
   type TtsVoiceId,
@@ -27,9 +29,11 @@ import { getActiveFalApiKey, getFalClient, runWithUserMediaByok } from "../lib/m
 import { mediaCdnUrl } from "../lib/media-url";
 import { getSessionOrMock } from "../lib/mock-session";
 import { err, errors, ok } from "../lib/response";
+import { isSelfHostMode } from "../lib/self-host-mode";
 import {
   admitTtsRequest,
   completeTtsRequest,
+  computeTtsPayloadHash,
   estimateTtsStorageBytes,
   failTtsRequest,
   recordTtsProviderResult,
@@ -261,7 +265,8 @@ export const ttsRoute = new Hono().post(
     if (!session) return errors.unauthorized(c);
 
     const userByok = await getByokOverridesForUser(session.user.id);
-    if (!userByok?.falApiKey?.trim() && !getActiveFalApiKey())
+    const hasUserFalByok = Boolean(userByok?.falApiKey?.trim());
+    if (!hasUserFalByok && !getActiveFalApiKey())
       return errors.badRequest(c, "TTS provider is not configured");
 
     const r2Service = c.var.r2Service;
@@ -270,6 +275,16 @@ export const ttsRoute = new Hono().post(
     }
 
     const input = c.req.valid("json");
+    const quote = quoteTtsMicroUsd({ modelId: input.model, textLength: input.text.length });
+    const billingApplies = !isSelfHostMode() && !hasUserFalByok;
+    const chargeMicroUsd = billingApplies ? quote.microUsd : 0;
+    const effectiveSpeed = getTtsModelConfig(input.model).supportsSpeed ? input.speed : 1;
+    const payloadHash = computeTtsPayloadHash({
+      model: input.model,
+      voiceId: input.voiceId,
+      speed: effectiveSpeed,
+      text: input.text,
+    });
     const userId = session.user.id;
     const requestKey = input.requestKey ?? randomUUID();
 
@@ -281,6 +296,8 @@ export const ttsRoute = new Hono().post(
         admitTtsRequest(tx, {
           userId,
           requestKey,
+          chargeMicroUsd,
+          payloadHash,
           estimatedBytes: estimateTtsStorageBytes(input.text.length),
         }),
       );
@@ -292,25 +309,54 @@ export const ttsRoute = new Hono().post(
     switch (admission.kind) {
       case "replay":
         return ok(c, admission.result);
+      case "payload-mismatch":
+        return err(
+          c,
+          409,
+          "This voiceover request key was already used with different parameters. Start a new request.",
+          "TTS_REQUEST_KEY_MISMATCH",
+        );
       case "unauthorized":
         return errors.unauthorized(c);
       case "in-progress":
-        return errors.conflict(
+        return err(
           c,
+          409,
           "This voiceover is still being generated. Please wait a moment and try again.",
+          "TTS_IN_PROGRESS",
         );
       case "asset-missing":
-        return errors.conflict(
+        return err(
           c,
+          409,
           "The generated voiceover file was deleted. Generate a new voiceover.",
+          "TTS_ASSET_MISSING",
         );
       case "attempts-exhausted":
-        return errors.tooManyRequests(
+        return err(
           c,
+          429,
           "This voiceover request reached its retry limit. Start a new request.",
+          "TTS_ATTEMPTS_EXHAUSTED",
         );
       case "rate-limited":
-        return errors.tooManyRequests(c, admission.message);
+        c.header("Retry-After", String(admission.retryAfterSeconds));
+        return err(c, 429, admission.message, "RATE_LIMITED", undefined, {
+          retryAfterSeconds: admission.retryAfterSeconds,
+          window: admission.window,
+        });
+      case "insufficient-balance":
+        return err(
+          c,
+          402,
+          "Insufficient balance to generate voiceover",
+          ERROR_CODES.INSUFFICIENT_BALANCE,
+          undefined,
+          {
+            requiredMicroUsd: admission.requiredMicroUsd,
+            balanceMicroUsd: admission.balanceMicroUsd,
+          },
+        );
       case "insufficient-storage":
         return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
     }
@@ -425,6 +471,13 @@ export const ttsRoute = new Hono().post(
           userId,
           requestId,
           attemptCount,
+          chargeMicroUsd,
+          metadata: {
+            model: input.model,
+            voiceId: input.voiceId,
+            charCount: quote.charCount,
+            supplierMicroUsd: quote.supplierMicroUsd,
+          },
           title,
           r2Key: key,
           r2Url,
