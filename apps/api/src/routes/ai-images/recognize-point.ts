@@ -13,12 +13,14 @@ import { Hono } from "hono";
 import { env } from "../../env";
 import { createAgentModelAdapter } from "../../lib/agent-model/factory";
 import { resolveLlmProvider } from "../../lib/agent-model/llm-provider";
+import { isAgentRunBalanceBlocked } from "../../lib/agent-run-billing";
 import { getByokOverridesForUser } from "../../lib/byok-store";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { assertMediaResourceAccess, mediaResourceKey } from "../../lib/media-resource-access";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { readR2Bytes } from "../../lib/r2";
 import { err, errors, ok } from "../../lib/response";
+import { isSelfHostMode } from "../../lib/self-host-mode";
 import { renderPinLocatorViews } from "../agent/pin-locator";
 import { checkAIRateLimit } from "./helpers";
 import { normalizeRecognizeToolInput } from "./recognize-point-utils";
@@ -94,7 +96,13 @@ const recognizePointRoute = new Hono().post(
     }
 
     const user = await getByokOverridesForUser(session.user.id);
-    if (!resolveLlmProvider(env, user)) {
+    const provider = resolveLlmProvider(env, user);
+    if (
+      !provider ||
+      (!isSelfHostMode() &&
+        provider.source !== "byok" &&
+        (await isAgentRunBalanceBlocked(session.user.id)))
+    ) {
       return ok(
         c,
         recognizePointResponseSchema.parse({

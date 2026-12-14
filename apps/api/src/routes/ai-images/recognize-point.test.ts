@@ -4,10 +4,12 @@ import { env } from "../../env";
 
 const adapterMocks = vi.hoisted(() => ({
   byok: vi.fn(),
+  blocked: vi.fn(),
   createOpenAIResponsesAdapter: vi.fn(),
   createAnthropicMessagesAdapter: vi.fn(),
 }));
 
+vi.mock("../../lib/agent-run-billing", () => ({ isAgentRunBalanceBlocked: adapterMocks.blocked }));
 vi.mock("../../lib/byok-store", () => ({ getByokOverridesForUser: adapterMocks.byok }));
 vi.mock("../../db", () => ({ db: {} }));
 vi.mock("../../lib/mock-session", () => ({
@@ -91,6 +93,18 @@ describe("POST /recognize-point provider selection", () => {
   afterEach(() => {
     for (const key of KEYS) (env as Record<string, unknown>)[key] = saved.get(key);
     vi.unstubAllEnvs();
+  });
+
+  it("returns the manual fallback before vision for a drained cloud balance", async () => {
+    vi.stubEnv("SELF_HOST_MODE", "false");
+    (env as Record<string, unknown>).OPENAI_API_KEY = "server";
+    adapterMocks.blocked.mockResolvedValueOnce(true);
+    expect(await (await post()).json()).toEqual({
+      success: true,
+      data: { objectLabel: null, candidates: [], source: "fallback" },
+    });
+    expect(adapterMocks.blocked).toHaveBeenCalledWith("user-1");
+    expect(adapterMocks.createOpenAIResponsesAdapter).not.toHaveBeenCalled();
   });
 
   it("uses the personal vision key before the server key", async () => {

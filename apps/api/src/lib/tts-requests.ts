@@ -16,11 +16,12 @@
  * succeeds so downstream failures retry the download/storage stages without paying twice (R2).
  */
 
-import { randomUUID } from "node:crypto";
-import type { TtsGenerateResult } from "@repo/shared";
-import { and, eq, sql } from "drizzle-orm";
+import { createHash, randomUUID } from "node:crypto";
+import { SIGNUP_BONUS_MICRO_USD, type TtsGenerateResult, type TtsModelId } from "@repo/shared";
+import { and, eq, or, type SQL, type SQLWrapper, sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { assets, ttsRequests, user } from "../db/schema";
+import { chargeUsageAllowingNegative } from "./balance-service";
 import { assetOwnerValues } from "./library-scope";
 import { checkWorkspaceStorageQuota, incrementAssetStorageUsage } from "./storage-service";
 
@@ -47,15 +48,17 @@ export const TTS_PENDING_STALE_MS = 2 * 60 * 1000;
 export const TTS_MAX_ATTEMPTS = 3;
 
 export interface TtsBudgetLimits {
+  maxInFlight: number;
   perMinute: number;
   perHour: number;
   perDay: number;
 }
 
-/** Defaults keep the historical 20/min and 200/hour, plus a persistent daily cost ceiling. */
+/** Free signup-bonus tier (`maxInFlight < perMinute < perHour < perDay` so every window is reachable). */
 export const DEFAULT_TTS_BUDGET_LIMITS: TtsBudgetLimits = {
-  perMinute: 20,
-  perHour: 200,
+  maxInFlight: 4,
+  perMinute: 30,
+  perHour: 45,
   perDay: 60,
 };
 
@@ -75,10 +78,87 @@ function readPositiveInt(value: string | undefined, fallback: number): number {
  */
 export function getTtsBudgetLimits(env: NodeJS.ProcessEnv = process.env): TtsBudgetLimits {
   return {
+    maxInFlight: DEFAULT_TTS_BUDGET_LIMITS.maxInFlight,
     perMinute: readPositiveInt(env.TTS_RATE_LIMIT_MINUTE, DEFAULT_TTS_BUDGET_LIMITS.perMinute),
     perHour: readPositiveInt(env.TTS_RATE_LIMIT_HOUR, DEFAULT_TTS_BUDGET_LIMITS.perHour),
     perDay: readPositiveInt(env.TTS_DAILY_LIMIT, DEFAULT_TTS_BUDGET_LIMITS.perDay),
   };
+}
+
+export function resolveTtsUserBudgetLimits(
+  owner: Pick<typeof user.$inferSelect, "role" | "hasPurchased" | "balanceMicroUsd">,
+  billingApplies: boolean,
+  env: NodeJS.ProcessEnv = process.env,
+): TtsBudgetLimits {
+  if (owner.role === "admin") {
+    return {
+      maxInFlight: 8,
+      perMinute: readPositiveInt(env.TTS_ADMIN_RATE_LIMIT_MINUTE, 120),
+      perHour: readPositiveInt(env.TTS_ADMIN_RATE_LIMIT_HOUR, 2000),
+      perDay: Infinity,
+    };
+  }
+  if (owner.hasPurchased || owner.balanceMicroUsd > SIGNUP_BONUS_MICRO_USD || !billingApplies) {
+    return {
+      maxInFlight: 6,
+      perMinute: readPositiveInt(env.TTS_PAID_RATE_LIMIT_MINUTE, 60),
+      perHour: readPositiveInt(env.TTS_PAID_RATE_LIMIT_HOUR, 600),
+      perDay: readPositiveInt(env.TTS_PAID_DAILY_LIMIT, 3000),
+    };
+  }
+  return getTtsBudgetLimits(env);
+}
+
+/** Canonical digest of a synthesis payload so a requestKey retry cannot switch models or scripts. */
+export function computeTtsPayloadHash(payload: {
+  model: string;
+  voiceId: string;
+  speed: number;
+  text: string;
+}): string {
+  return createHash("sha256")
+    .update(JSON.stringify([payload.model, payload.voiceId, payload.speed, payload.text]))
+    .digest("hex")
+    .slice(0, 24);
+}
+
+/**
+ * Encodes the logical `requestKey`, billed micro-USD quote, and payload hash into the existing
+ * `tts_requests.request_key` column without requiring a database schema migration.
+ */
+export function encodeTtsStoredRequestKey(
+  rawKey: string,
+  chargeMicroUsd: number,
+  payloadHash = "",
+): string {
+  return `v1:${encodeURIComponent(rawKey)}:${chargeMicroUsd}:${payloadHash}`;
+}
+
+export function decodeTtsStoredRequestKey(storedKey: string): {
+  rawKey: string;
+  chargeMicroUsd: number | null;
+  payloadHash: string;
+} {
+  if (!storedKey.startsWith("v1:")) {
+    return { rawKey: storedKey, chargeMicroUsd: null, payloadHash: "" };
+  }
+  const parts = storedKey.split(":");
+  if (parts.length < 3 || parts.length > 4) {
+    return { rawKey: storedKey, chargeMicroUsd: null, payloadHash: "" };
+  }
+  const encodedRaw = parts[1] ?? "";
+  const chargeRaw = parts[2] ?? "";
+  const hash = parts[3] ?? "";
+  let rawKey = encodedRaw;
+  try {
+    rawKey = decodeURIComponent(encodedRaw);
+  } catch {
+    rawKey = encodedRaw;
+  }
+  const parsedCharge = /^\d+$/.test(chargeRaw) ? Number.parseInt(chargeRaw, 10) : Number.NaN;
+  const chargeMicroUsd =
+    Number.isSafeInteger(parsedCharge) && parsedCharge >= 0 ? parsedCharge : null;
+  return { rawKey, chargeMicroUsd, payloadHash: hash };
 }
 
 /** Storage bytes reserved during admission for a script of `textLength` characters. */
@@ -91,6 +171,8 @@ export interface TtsAdmissionInput {
   userId: string;
   requestKey: string;
   estimatedBytes: number;
+  chargeMicroUsd: number;
+  payloadHash?: string;
   now?: Date;
 }
 
@@ -106,11 +188,18 @@ export type TtsAdmissionResult =
       providerAudioUrl: string | null;
     }
   | { kind: "replay"; result: TtsGenerateResult }
+  | { kind: "payload-mismatch" }
   | { kind: "unauthorized" }
   | { kind: "in-progress" }
   | { kind: "asset-missing" }
   | { kind: "attempts-exhausted" }
-  | { kind: "rate-limited"; message: string }
+  | {
+      kind: "rate-limited";
+      message: string;
+      window: "in-flight" | "minute" | "hour" | "day";
+      retryAfterSeconds: number;
+    }
+  | { kind: "insufficient-balance"; requiredMicroUsd: number; balanceMicroUsd: number }
   | { kind: "insufficient-storage"; currentBytes: number; limitBytes: number };
 
 type TtsRequestRow = typeof ttsRequests.$inferSelect;
@@ -150,39 +239,66 @@ async function loadReplayResult(
   };
 }
 
-interface RecentTtsCounts {
-  minute: number;
-  hour: number;
-  day: number;
-}
-
-/**
- * Count this user's admitted requests inside each budget window. Every status counts: a pending row
- * is about to spend provider money and a failed row already may have, so only the request-key
- * replay path (which never calls the provider) skips the budget check.
- *
- * Windows use the database clock (timestamptz arithmetic) so multi-process deployments cannot
- * disagree about "the last minute" and the query stays parameter-free.
- */
-async function readRecentTtsCounts(tx: TtsDbTransaction, userId: string): Promise<RecentTtsCounts> {
+/** All statuses count toward spending limits. Only live pending leases consume concurrency. */
+async function readRecentTtsCounts(tx: TtsDbTransaction, userId: string, now: Date) {
+  const clock = sql`${now.toISOString()}::timestamptz`;
+  const minute = sql`${ttsRequests.createdAt} >= ${clock} - interval '1 minute'`;
+  const hour = sql`${ttsRequests.createdAt} >= ${clock} - interval '1 hour'`;
+  const day = sql`${ttsRequests.createdAt} >= ${clock} - interval '1 day'`;
+  const active = sql`${ttsRequests.status} = 'pending' AND ${ttsRequests.lastAttemptAt} > ${clock} - interval '2 minutes'`;
+  const count = (filter: SQL) => sql<number>`(count(*) filter (where ${filter}))::int`;
+  const retry = (filter: SQL, seconds: number, timestamp: SQLWrapper = ttsRequests.createdAt) =>
+    sql<number>`greatest(1, ceil(extract(epoch from ((min(${timestamp}) filter (where ${filter})) - ${clock})) + ${seconds})::int)`;
   const [counts] = await tx
     .select({
-      minute: sql<number>`(count(*) filter (where ${ttsRequests.createdAt} >= now() - interval '1 minute'))::int`,
-      hour: sql<number>`(count(*) filter (where ${ttsRequests.createdAt} >= now() - interval '1 hour'))::int`,
-      day: sql<number>`(count(*) filter (where ${ttsRequests.createdAt} >= now() - interval '1 day'))::int`,
+      inFlight: count(active),
+      minute: count(minute),
+      hour: count(hour),
+      day: count(day),
+      inFlightRetry: retry(active, TTS_PENDING_STALE_MS / 1000, ttsRequests.lastAttemptAt),
+      minuteRetry: retry(minute, 60),
+      hourRetry: retry(hour, 3600),
+      dayRetry: retry(day, 86400),
     })
     .from(ttsRequests)
-    .where(eq(ttsRequests.userId, userId));
-  return counts ?? { minute: 0, hour: 0, day: 0 };
+    .where(and(eq(ttsRequests.userId, userId), sql`(${day} or (${active}))`));
+  return counts;
 }
 
 function findExceededBudget(
-  counts: RecentTtsCounts,
+  counts: Awaited<ReturnType<typeof readRecentTtsCounts>>,
   limits: TtsBudgetLimits,
-): { message: string } | null {
-  if (counts.minute >= limits.perMinute) return { message: TTS_MINUTE_LIMITED_MESSAGE };
-  if (counts.hour >= limits.perHour) return { message: TTS_HOUR_LIMITED_MESSAGE };
-  if (counts.day >= limits.perDay) return { message: TTS_DAY_LIMITED_MESSAGE };
+  recovering: boolean,
+): Extract<TtsAdmissionResult, { kind: "rate-limited" }> | null {
+  if (counts.inFlight >= limits.maxInFlight)
+    return {
+      kind: "rate-limited",
+      window: "in-flight",
+      retryAfterSeconds: counts.inFlightRetry,
+      message: "Too many voiceovers in progress. Please try again later.",
+    };
+  if (recovering) return null;
+  if (counts.minute >= limits.perMinute)
+    return {
+      kind: "rate-limited",
+      window: "minute",
+      retryAfterSeconds: counts.minuteRetry,
+      message: TTS_MINUTE_LIMITED_MESSAGE,
+    };
+  if (counts.hour >= limits.perHour)
+    return {
+      kind: "rate-limited",
+      window: "hour",
+      retryAfterSeconds: counts.hourRetry,
+      message: TTS_HOUR_LIMITED_MESSAGE,
+    };
+  if (counts.day >= limits.perDay)
+    return {
+      kind: "rate-limited",
+      window: "day",
+      retryAfterSeconds: counts.dayRetry,
+      message: TTS_DAY_LIMITED_MESSAGE,
+    };
   return null;
 }
 
@@ -203,18 +319,42 @@ export async function admitTtsRequest(
   const now = input.now ?? new Date();
 
   const [owner] = await tx
-    .select({ id: user.id })
+    .select({
+      id: user.id,
+      role: user.role,
+      hasPurchased: user.hasPurchased,
+      balanceMicroUsd: user.balanceMicroUsd,
+    })
     .from(user)
     .where(eq(user.id, input.userId))
     .for("update");
   if (!owner) return { kind: "unauthorized" };
 
+  const v1Prefix = `v1:${encodeURIComponent(input.requestKey)}:`;
   const [existing] = await tx
     .select()
     .from(ttsRequests)
-    .where(and(eq(ttsRequests.userId, input.userId), eq(ttsRequests.requestKey, input.requestKey)))
+    .where(
+      and(
+        eq(ttsRequests.userId, input.userId),
+        or(
+          eq(ttsRequests.requestKey, input.requestKey),
+          sql`starts_with(${ttsRequests.requestKey}, ${v1Prefix})`,
+        ),
+      ),
+    )
     .for("update")
     .limit(1);
+
+  if (existing) {
+    const decoded = decodeTtsStoredRequestKey(existing.requestKey);
+    if (
+      (input.payloadHash && decoded.payloadHash && decoded.payloadHash !== input.payloadHash) ||
+      (decoded.chargeMicroUsd !== null && decoded.chargeMicroUsd !== input.chargeMicroUsd)
+    ) {
+      return { kind: "payload-mismatch" };
+    }
+  }
 
   let retryOf: TtsRequestRow | null = null;
   if (existing?.status === "succeeded") {
@@ -236,12 +376,41 @@ export async function admitTtsRequest(
   // A recovered provider result means this retry will not spend provider money, so the cost
   // budget must not reject a pure download/storage retry.
   const recoveredProviderAudioUrl = retryOf?.providerAudioUrl ?? null;
-  if (!recoveredProviderAudioUrl) {
-    const budgetFailure = findExceededBudget(
-      await readRecentTtsCounts(tx, input.userId),
-      getTtsBudgetLimits(),
-    );
-    if (budgetFailure) return { kind: "rate-limited", message: budgetFailure.message };
+  const counts = await readRecentTtsCounts(tx, input.userId, now);
+  const limits = resolveTtsUserBudgetLimits(owner, input.chargeMicroUsd > 0);
+  const budgetFailure = findExceededBudget(counts, limits, Boolean(recoveredProviderAudioUrl));
+  if (budgetFailure) return budgetFailure;
+
+  if (input.chargeMicroUsd > 0) {
+    const clock = sql`${now.toISOString()}::timestamptz`;
+    const reservedRows = await tx
+      .select({
+        id: ttsRequests.id,
+        requestKey: ttsRequests.requestKey,
+      })
+      .from(ttsRequests)
+      .where(
+        and(
+          eq(ttsRequests.userId, input.userId),
+          sql`(
+            (${ttsRequests.status} = 'pending' AND ${ttsRequests.lastAttemptAt} > ${clock} - interval '2 minutes')
+            OR (${ttsRequests.status} IN ('failed', 'pending') AND ${ttsRequests.providerAudioUrl} IS NOT NULL AND ${ttsRequests.attemptCount} < ${TTS_MAX_ATTEMPTS})
+          )`,
+        ),
+      );
+    const otherReservedMicroUsd = reservedRows.reduce((sum, row) => {
+      if (retryOf && row.id === retryOf.id) return sum;
+      const decoded = decodeTtsStoredRequestKey(row.requestKey);
+      return sum + (decoded.chargeMicroUsd ?? input.chargeMicroUsd);
+    }, 0);
+    const requiredMicroUsd = otherReservedMicroUsd + input.chargeMicroUsd;
+    if (owner.balanceMicroUsd < requiredMicroUsd) {
+      return {
+        kind: "insufficient-balance",
+        requiredMicroUsd,
+        balanceMicroUsd: owner.balanceMicroUsd,
+      };
+    }
   }
 
   const quota = await checkWorkspaceStorageQuota(input.userId, input.estimatedBytes, tx);
@@ -287,9 +456,14 @@ export async function admitTtsRequest(
     .insert(ttsRequests)
     .values({
       userId: input.userId,
-      requestKey: input.requestKey,
+      requestKey: encodeTtsStoredRequestKey(
+        input.requestKey,
+        input.chargeMicroUsd,
+        input.payloadHash ?? "",
+      ),
       status: "pending",
       attemptCount: 1,
+      createdAt: now,
       lastAttemptAt: now,
     })
     .returning({ id: ttsRequests.id, attemptCount: ttsRequests.attemptCount });
@@ -332,6 +506,8 @@ export async function recordTtsProviderResult(input: {
 }
 
 export interface TtsCompletionInput {
+  chargeMicroUsd: number;
+  metadata: { model: TtsModelId; voiceId: string; charCount: number; supplierMicroUsd: number };
   userId: string;
   requestId: string;
   attemptCount: number;
@@ -377,6 +553,8 @@ export async function completeTtsRequest(
     };
   }
 
+  const now = input.now ?? new Date();
+  const clock = sql`${now.toISOString()}::timestamptz`;
   const assetId = randomUUID();
   const [claimed] = await tx
     .update(ttsRequests)
@@ -384,7 +562,7 @@ export async function completeTtsRequest(
       status: "succeeded",
       assetId,
       errorCode: null,
-      completedAt: input.now ?? new Date(),
+      completedAt: now,
     })
     .where(
       and(
@@ -392,10 +570,23 @@ export async function completeTtsRequest(
         eq(ttsRequests.userId, input.userId),
         eq(ttsRequests.status, "pending"),
         eq(ttsRequests.attemptCount, input.attemptCount),
+        sql`${ttsRequests.lastAttemptAt} > ${clock} - interval '2 minutes'`,
       ),
     )
     .returning({ id: ttsRequests.id });
   if (!claimed) return { kind: "superseded" };
+
+  if (input.chargeMicroUsd > 0) {
+    await chargeUsageAllowingNegative(
+      {
+        userId: input.userId,
+        amountMicroUsd: input.chargeMicroUsd,
+        type: "tts",
+        metadata: { ...input.metadata, requestId: input.requestId, assetId },
+      },
+      tx,
+    );
+  }
 
   const [asset] = await tx
     .insert(assets)

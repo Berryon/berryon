@@ -10,6 +10,7 @@ import {
 } from "@repo/shared";
 import { createNodeFlowNode, createNodeFlowRun } from "./node-flow.ts";
 import {
+  collectNodeFlowGroupExecutionRecoveryNodeIds,
   isNodeFlowGroupExecutionNodeDone,
   planNodeFlowGroupExecution,
   readNodeFlowGroupExecutionRunStatus,
@@ -981,4 +982,57 @@ test("a retry of a failed parallel run relaxes the unknown blocker for all of it
     retryNodeIds: ["a", "b"],
   });
   assert.equal(relaxed?.reasons.includes("nodeUnknown"), false);
+});
+
+test("one-click recovery ids cover failed and unknown steps together and unblock the group", () => {
+  const document = makeDocument({
+    nodes: [imageNode("a"), imageNode("b"), imageNode("c")],
+    groups: [group("g", ["a", "b", "c"])],
+    runs: [makeRun("a", "unknown"), makeRun("b", "failed"), makeRun("c", "succeeded")],
+  });
+  const blocked = planNodeFlowGroupExecution(document, "g");
+  assert.ok(blocked);
+  assert.equal(blocked.canRun, false);
+  assert.deepEqual(blocked.reasons, ["nodeUnknown"]);
+
+  const recoveryIds = collectNodeFlowGroupExecutionRecoveryNodeIds(blocked);
+  assert.deepEqual(recoveryIds, ["a", "b"]);
+  const recovered = planNodeFlowGroupExecution(document, "g", {
+    retryNodeId: recoveryIds[0],
+    retryNodeIds: recoveryIds,
+  });
+  assert.ok(recovered);
+  assert.equal(recovered.canRun, true);
+  assert.deepEqual(recovered.reasons, []);
+});
+
+test("recovery ids keep non-completed extras and never re-include succeeded or active steps", () => {
+  const succeededC = imageNode("c");
+  succeededC.media = { id: "m-c", url: "https://img.berryon.ai/c.png" };
+  const document = makeDocument({
+    nodes: [imageNode("a"), imageNode("b"), succeededC, imageNode("d")],
+    groups: [group("g", ["a", "b", "c", "d"])],
+    runs: [makeRun("a", "unknown"), makeRun("c", "succeeded"), makeRun("d", "running")],
+  });
+  const plan = planNodeFlowGroupExecution(document, "g");
+  assert.ok(plan);
+  assert.deepEqual(collectNodeFlowGroupExecutionRecoveryNodeIds(plan, ["b", "c", "d", "gone"]), [
+    "a",
+    "b",
+  ]);
+  // Excluding succeeded "c" ensures retryPlan does not double-quote completed nodes.
+  const withoutC = makeDocument({
+    nodes: [imageNode("a"), succeededC],
+    groups: [group("g", ["a", "c"])],
+    runs: [makeRun("a", "unknown"), makeRun("c", "succeeded")],
+  });
+  const singleUnknownPlan = planNodeFlowGroupExecution(withoutC, "g")!;
+  const recIds = collectNodeFlowGroupExecutionRecoveryNodeIds(singleUnknownPlan, ["c"]);
+  assert.deepEqual(recIds, ["a"]);
+  const recovered = planNodeFlowGroupExecution(withoutC, "g", {
+    retryNodeId: recIds[0],
+    retryNodeIds: recIds,
+  });
+  assert.equal(recovered?.steps.find((s) => s.nodeId === "c")?.runStatus, "succeeded");
+  assert.equal(recovered?.totalMicroUsd, recovered?.steps.find((s) => s.nodeId === "a")?.microUsd);
 });

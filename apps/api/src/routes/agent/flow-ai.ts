@@ -1,12 +1,20 @@
 import { zValidator } from "@hono/zod-validator";
-import { flowAgentPlanRequestSchema, flowTextGenerateRequestSchema } from "@repo/shared";
+import {
+  ERROR_CODES,
+  flowAgentPlanRequestSchema,
+  flowTextGenerateRequestSchema,
+} from "@repo/shared";
 import { type Context, Hono } from "hono";
+import { isAgentRunBalanceBlocked } from "../../lib/agent-run-billing";
+import { chargeUsageAllowingNegative } from "../../lib/balance-service";
 import { getByokOverridesForUser } from "../../lib/byok-store";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { appLogger } from "../../lib/logger";
 import { assertMediaResourceAccess } from "../../lib/media-resource-access";
 import { getSessionOrMock } from "../../lib/mock-session";
+import { checkRateLimit } from "../../lib/rate-limit";
 import { err, errors, ok } from "../../lib/response";
+import { isSelfHostMode } from "../../lib/self-host-mode";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import {
   createDefaultFlowAiExecutor,
@@ -17,7 +25,29 @@ import {
   FlowLlmNotConfiguredError,
 } from "./flow-ai-llm";
 
+const FLOW_AI_LIMIT = { windowMs: 60_000, maxRequests: 30 };
+const FLOW_AI_TEXT_MICRO_USD = 2_400;
+const FLOW_AI_IMAGE_SURCHARGE_MICRO_USD = 1_200;
+const FLOW_AI_PLAN_MICRO_USD = 4_800;
+
+interface FlowAiUsage {
+  userId: string;
+  endpoint: "text" | "plan";
+  projectId: string;
+  imageCount?: number;
+}
+
+function chargeFlowAiUsage({
+  userId,
+  amountMicroUsd,
+  ...metadata
+}: FlowAiUsage & { amountMicroUsd: number }) {
+  return chargeUsageAllowingNegative({ userId, amountMicroUsd, type: "flow_ai", metadata });
+}
+
 export interface FlowAiRouteOptions {
+  isBalanceBlocked?: (userId: string) => Promise<boolean>;
+  chargeFlowAi?: (params: FlowAiUsage & { amountMicroUsd: number }) => Promise<unknown>;
   executor?: FlowAiExecutor;
   resolveCredentials?: (userId: string) => Promise<FlowLlmCredentials | undefined>;
   verifyMedia?: (userId: string, urls: readonly string[]) => Promise<void>;
@@ -69,6 +99,48 @@ export function createFlowAiRoute(options: FlowAiRouteOptions = {}) {
   const verifyAccess = options.verifyAccess ?? verifyProjectAccess;
   const verifyMedia = options.verifyMedia ?? assertMediaResourceAccess;
   const getSession = options.getSession ?? getSessionOrMock;
+  const isBalanceBlocked = options.isBalanceBlocked ?? isAgentRunBalanceBlocked;
+  const chargeFlowAi = options.chargeFlowAi ?? chargeFlowAiUsage;
+
+  async function run<T>(
+    c: Context,
+    usage: FlowAiUsage,
+    execute: (credentials?: FlowLlmCredentials) => Promise<T>,
+  ) {
+    const limit = checkRateLimit(`flow-ai:${usage.userId}`, FLOW_AI_LIMIT);
+    if (limit.limited) {
+      c.header("Retry-After", String(Math.max(1, Math.ceil(limit.resetMs / 1000))));
+      return errors.tooManyRequests(c, "Flow AI rate limit exceeded. Please try again later.");
+    }
+    try {
+      const credentials = await options.resolveCredentials?.(usage.userId);
+      const hasUserLlmByok = Boolean(
+        credentials?.openaiApiKey?.trim() ||
+          credentials?.anthropicApiKey?.trim() ||
+          credentials?.deepseekApiKey?.trim(),
+      );
+      const billingApplies = !isSelfHostMode() && !hasUserLlmByok;
+      if (billingApplies && (await isBalanceBlocked(usage.userId))) {
+        return err(c, 402, "Insufficient balance to run Flow AI", ERROR_CODES.INSUFFICIENT_BALANCE);
+      }
+      const result = await execute(credentials);
+      if (billingApplies) {
+        const amountMicroUsd =
+          usage.endpoint === "plan"
+            ? FLOW_AI_PLAN_MICRO_USD
+            : FLOW_AI_TEXT_MICRO_USD + (usage.imageCount ?? 0) * FLOW_AI_IMAGE_SURCHARGE_MICRO_USD;
+        await chargeFlowAi({ ...usage, amountMicroUsd });
+      }
+      return ok(c, result);
+    } catch (caught) {
+      return handleFlowAiError(
+        c,
+        caught,
+        usage.endpoint === "plan" ? "Flow agent planning failed" : "Flow text generation failed",
+        usage,
+      );
+    }
+  }
 
   return new Hono()
     .post("/text", zValidator("json", flowTextGenerateRequestSchema), async (c) => {
@@ -90,19 +162,16 @@ export function createFlowAiRoute(options: FlowAiRouteOptions = {}) {
         }
       }
 
-      try {
-        const credentials = options.resolveCredentials
-          ? await options.resolveCredentials(session.user.id)
-          : undefined;
-        const result = await executor.generateText(body, credentials);
-        return ok(c, result);
-      } catch (caught) {
-        return handleFlowAiError(c, caught, "Flow text generation failed", {
+      return run(
+        c,
+        {
           userId: session.user.id,
           projectId: body.projectId,
           endpoint: "text",
-        });
-      }
+          imageCount: body.upstreamImages.length,
+        },
+        (credentials) => executor.generateText(body, credentials),
+      );
     })
     .post("/plan", zValidator("json", flowAgentPlanRequestSchema), async (c) => {
       const session = await getSession(c);
@@ -112,19 +181,15 @@ export function createFlowAiRoute(options: FlowAiRouteOptions = {}) {
       const { error } = await verifyAccess(c, body.projectId, session.user.id);
       if (error) return error;
 
-      try {
-        const credentials = options.resolveCredentials
-          ? await options.resolveCredentials(session.user.id)
-          : undefined;
-        const result = await executor.planGraph(body, credentials);
-        return ok(c, result);
-      } catch (caught) {
-        return handleFlowAiError(c, caught, "Flow agent planning failed", {
+      return run(
+        c,
+        {
           userId: session.user.id,
           projectId: body.projectId,
           endpoint: "plan",
-        });
-      }
+        },
+        (credentials) => executor.planGraph(body, credentials),
+      );
     });
 }
 

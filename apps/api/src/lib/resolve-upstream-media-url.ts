@@ -23,7 +23,10 @@ function inferMimeFromKey(key: string, fallback: string): string {
   return EXT_TO_MIME[ext] || fallback;
 }
 
-const privateAddresses = new BlockList();
+// Node also matches IPv4 addresses against mapped IPv6 rules. Keep the two lists
+// separate so blocking the entire mapped range doesn't reject public IPv4.
+const privateV4 = new BlockList();
+const privateV6 = new BlockList();
 for (const [network, prefix] of [
   ["0.0.0.0", 8],
   ["10.0.0.0", 8],
@@ -34,33 +37,50 @@ for (const [network, prefix] of [
   ["192.168.0.0", 16],
   ["224.0.0.0", 3],
 ] as const) {
-  privateAddresses.addSubnet(network, prefix, "ipv4");
+  privateV4.addSubnet(network, prefix, "ipv4");
 }
 for (const [network, prefix] of [
   ["::", 96],
+  ["::1", 128],
+  ["::ffff:0:0", 96],
+  ["0:0:0:0:ffff:0:0:0", 96],
+  ["64:ff9b::", 96],
+  ["64:ff9b:1::", 48],
+  ["100::", 64],
+  ["2001::", 32],
+  ["2001:db8::", 32],
+  ["2002::", 16],
   ["fc00::", 7],
   ["fe80::", 10],
+  ["fec0::", 10],
   ["ff00::", 8],
 ] as const) {
-  privateAddresses.addSubnet(network, prefix, "ipv6");
+  privateV6.addSubnet(network, prefix, "ipv6");
 }
 
-function isPrivateOrLocalHostname(hostname: string): boolean {
-  const host = hostname.toLowerCase().replace(/^\[|\]$|\.$/g, "");
+export function isPrivateOrLocalHostname(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/^\[|\]$|\.+$/g, "");
   const version = isIP(host);
-  if (version) return privateAddresses.check(host, version === 4 ? "ipv4" : "ipv6");
+  if (version === 4) return privateV4.check(host, "ipv4");
+  if (version === 6) return privateV6.check(host, "ipv6");
   return (
-    !host.includes(".") ||
+    !host.includes(".") || // Includes single-label services such as redis, postgres and minio.
     host.endsWith(".localhost") ||
     host.endsWith(".local") ||
-    host.endsWith(".internal")
+    host.endsWith(".internal") ||
+    host.endsWith(".localdomain") ||
+    host.endsWith(".arpa")
   );
 }
 
 export function isSelfHostLocalMediaUrl(rawUrl: string): boolean {
   try {
     const url = new URL(rawUrl);
-    return url.protocol === "http:" || isPrivateOrLocalHostname(url.hostname);
+    return (
+      url.protocol === "http:" ||
+      Boolean(url.username || url.password) ||
+      isPrivateOrLocalHostname(url.hostname)
+    );
   } catch {
     return false;
   }

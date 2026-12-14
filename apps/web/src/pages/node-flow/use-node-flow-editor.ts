@@ -30,13 +30,12 @@ import { computeNodeFlowLayout } from "@/lib/node-flow-auto-layout";
 import {
   copyNodeFlowSelection,
   moveNodeFlowNodes,
-  removeNodeFlowSelection,
+  removeNodeFlowSelectionPruned,
   resizeNodeFlowNodes,
 } from "@/lib/node-flow-editor-actions";
 import {
   createNodeFlowGroup,
   moveNodeFlowGroupMembers,
-  pruneNodeFlowGroups,
   removeNodeFlowGroup,
   updateNodeFlowGroup,
 } from "@/lib/node-flow-groups";
@@ -382,7 +381,7 @@ export function useNodeFlowEditor(flow: FlowController) {
     (nodeIds: string[], edgeIds: string[] = []) => {
       // Deleting members shrinks or drops their groups in the same commit (single undo step).
       const accepted = commit((document) =>
-        pruneNodeFlowGroups(removeNodeFlowSelection(document, nodeIds, edgeIds)),
+        removeNodeFlowSelectionPruned(document, nodeIds, edgeIds),
       );
       if (!accepted && (nodeIds.length || edgeIds.length)) toast.error(t("historyBarrier"));
       return accepted;

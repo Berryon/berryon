@@ -110,6 +110,8 @@ export const settings = {
       credit_conversion: "算力转换为美元",
       agent_run: "Agent 对话",
       brand_manual_extraction: "品牌手册识别",
+      tts: "配音合成",
+      flow_ai: "画布 AI 创作",
       referral: "邀请奖励",
       daily_grant: "每日赠送",
       daily_expire: "每日算力过期",

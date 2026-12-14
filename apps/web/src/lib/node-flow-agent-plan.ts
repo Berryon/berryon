@@ -14,6 +14,9 @@ import {
   isNodeFlowNodeLocked,
 } from "./node-flow";
 import { pruneNodeFlowGroups } from "./node-flow-groups";
+import { removeMissingNodeFlowMentions } from "./node-flow-references";
+import { pruneNodeFlowStacks } from "./node-flow-stacks";
+import { withoutNodeFlowTimelineShots } from "./node-flow-timeline";
 
 export type NodeFlowEdge = NodeFlowDocument["edges"][number];
 
@@ -500,8 +503,13 @@ export function commitFlowAgentOperations(
     if (applied.appliedCount === 0) return document;
     const next = { ...document, nodes: applied.nodes, edges: applied.edges };
     const nextIds = new Set(applied.nodes.map((node) => node.id));
-    const removedAnyNode = document.nodes.some((node) => !nextIds.has(node.id));
-    return removedAnyNode ? pruneNodeFlowGroups(next) : next;
+    const removedIds = new Set(
+      document.nodes.filter((node) => !nextIds.has(node.id)).map((node) => node.id),
+    );
+    const synced = removeMissingNodeFlowMentions(next, document);
+    return removedIds.size > 0
+      ? pruneNodeFlowStacks(pruneNodeFlowGroups(withoutNodeFlowTimelineShots(synced, removedIds)))
+      : synced;
   });
   return committed ? result : null;
 }

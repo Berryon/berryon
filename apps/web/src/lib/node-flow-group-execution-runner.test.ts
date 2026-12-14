@@ -669,3 +669,40 @@ test("a plan whose steps can never be scheduled reports a failure, not completio
   assert.deepEqual(result.failedNodeIds, ["a", "b"]);
   assert.equal(result.steps[0]?.error, "unschedulable");
 });
+
+test("a mixed failed + unknown run recovers both in one pass and chains dependants", async () => {
+  const world = new GroupRunWorld();
+  world.statuses.set("a", "unknown");
+  world.statuses.set("b", "failed");
+  world.statuses.set("c", "idle");
+  world.script.set("a", ["active", "succeeded"]);
+  world.script.set("b", ["active", "succeeded"]);
+  world.script.set("c", ["active", "succeeded"]);
+
+  const result = await runNodeFlowGroupExecution(
+    makePlan(["a", "b", "c"], {}, { c: ["a", "b"] }),
+    world.deps(),
+    { recoverUnknownNodeIds: new Set(["a", "b"]) },
+  );
+
+  assert.equal(result.outcome, "completed");
+  assert.deepEqual([...world.runs].sort(), ["a", "b", "c"]);
+  assert.equal(result.retryNodeId, null);
+});
+
+test("an unknown step that stays unknown after recovery is reported for the next retry", async () => {
+  const world = new GroupRunWorld();
+  world.statuses.set("a", "unknown");
+  world.statuses.set("b", "failed");
+  world.script.set("a", ["unknown"]);
+  world.script.set("b", ["active", "succeeded"]);
+
+  const result = await runNodeFlowGroupExecution(makePlan(["a", "b"], {}, {}), world.deps(), {
+    recoverUnknownNodeIds: new Set(["a", "b"]),
+  });
+
+  assert.equal(result.outcome, "failed");
+  assert.deepEqual(result.failedNodeIds, ["a"]);
+  assert.equal(result.retryNodeId, "a");
+  assert.equal(result.steps.find((step) => step.nodeId === "b")?.result, "succeeded");
+});

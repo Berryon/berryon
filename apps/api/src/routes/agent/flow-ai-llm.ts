@@ -1,4 +1,3 @@
-import { BlockList, isIP } from "node:net";
 import Anthropic from "@anthropic-ai/sdk";
 import {
   type FlowAgentPlanRequest,
@@ -21,7 +20,11 @@ import type { AgentModelToolInputSchema } from "../../lib/agent-model/types";
 import { prepareImage } from "../../lib/image-processing";
 import { mediaResourceKey } from "../../lib/media-resource-access";
 import { readR2Bytes } from "../../lib/r2";
-import { isSelfHostLocalMediaUrl } from "../../lib/resolve-upstream-media-url";
+import {
+  isPrivateOrLocalHostname,
+  isSelfHostLocalMediaUrl,
+} from "../../lib/resolve-upstream-media-url";
+import { isSelfHostMode } from "../../lib/self-host-mode";
 
 export type FlowLlmCredentials = LlmByokCredentials;
 
@@ -77,40 +80,6 @@ const OFFICIAL_ENDPOINTS = {
   openai: { baseURL: "https://api.openai.com/v1", model: "gpt-4o-mini" },
 } as const;
 
-const INTERNAL_HOSTNAMES = new Set(["localhost", "s3", "minio", "postgres", "api", "worker"]);
-
-const PRIVATE_BLOCKLIST = new BlockList();
-for (const [address, prefix] of [
-  ["0.0.0.0", 8],
-  ["10.0.0.0", 8],
-  ["127.0.0.0", 8],
-  ["169.254.0.0", 16],
-  ["172.16.0.0", 12],
-  ["192.168.0.0", 16],
-] as const) {
-  PRIVATE_BLOCKLIST.addSubnet(address, prefix, "ipv4");
-}
-for (const [address, prefix] of [
-  ["::", 96],
-  ["::1", 128],
-  ["::ffff:0:0", 96],
-  ["fc00::", 7],
-  ["fe80::", 10],
-  ["ff00::", 8],
-  ["64:ff9b::", 96],
-  ["2002::", 16],
-] as const) {
-  PRIVATE_BLOCKLIST.addSubnet(address, prefix, "ipv6");
-}
-
-function isSelfHostMode(): boolean {
-  return (
-    process.env.SELF_HOST_MODE === "true" ||
-    process.env.SELF_HOST_MODE === "1" ||
-    env.SELF_HOST_MODE
-  );
-}
-
 /**
  * Validates that a custom LLM base URL cannot target internal/private networks,
  * non-HTTP(S) schemes, credentials/query/fragments, or plain HTTP outside self-host mode.
@@ -133,24 +102,7 @@ export function assertSafeCustomBaseUrl(rawUrl: string): string {
     throw new FlowLlmInvalidBaseUrlError();
   }
 
-  const host = parsed.hostname
-    .toLowerCase()
-    .replace(/\.$/, "")
-    .replace(/^\[|\]$/g, "");
-  if (!host) {
-    throw new FlowLlmInvalidBaseUrlError();
-  }
-  if (
-    INTERNAL_HOSTNAMES.has(host) ||
-    host.endsWith(".localhost") ||
-    host.endsWith(".local") ||
-    host.endsWith(".internal")
-  ) {
-    throw new FlowLlmInvalidBaseUrlError();
-  }
-
-  const ipVersion = isIP(host);
-  if (ipVersion && PRIVATE_BLOCKLIST.check(host, ipVersion === 6 ? "ipv6" : "ipv4")) {
+  if (isPrivateOrLocalHostname(parsed.hostname)) {
     throw new FlowLlmInvalidBaseUrlError();
   }
 

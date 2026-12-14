@@ -83,23 +83,36 @@ function isPrivateOrReservedIpv6(host: string): boolean {
   const groups = parseIpv6Groups(host);
   if (!groups) return true;
 
-  if (groups.every((g) => g === 0)) return true; // ::
-  if (groups.slice(0, 7).every((g) => g === 0) && groups[7] === 1) return true; // ::1
+  // ::/96 (covers ::, ::1, and IPv4-compatible IPv6)
+  if (groups.slice(0, 6).every((g) => g === 0)) return true;
 
-  // IPv4-mapped (::ffff:0:0/96) and IPv4-compatible (::/96)
-  const isIpv4Mapped = groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xffff;
-  const isIpv4Compat = groups.slice(0, 6).every((g) => g === 0);
-  if (isIpv4Mapped || isIpv4Compat) {
-    const a = (groups[6]! >> 8) & 0xff;
-    const b = groups[6]! & 0xff;
-    const c = (groups[7]! >> 8) & 0xff;
-    const d = groups[7]! & 0xff;
-    return isPrivateOrReservedIpv4Octets(a, b, c, d);
+  // ::ffff:0:0/96 (IPv4-mapped IPv6 — block unconditionally, matching server SSRF rules)
+  if (groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xffff) return true;
+
+  // ::ffff:0:0:0/96 (RFC 2765 IPv4-translated SIIT)
+  if (groups.slice(0, 4).every((g) => g === 0) && groups[4] === 0xffff && groups[5] === 0) {
+    return true;
   }
+
+  // 64:ff9b::/96 (RFC 6052 well-known NAT64) and 64:ff9b:1::/48 (RFC 8215 local-use NAT64)
+  if (groups[0] === 0x0064 && groups[1] === 0xff9b) {
+    if (groups.slice(2, 6).every((g) => g === 0)) return true;
+    if (groups[2] === 1) return true;
+  }
+
+  // 100::/64 (RFC 6666 Discard-Only)
+  if (groups[0] === 0x0100 && groups.slice(1, 4).every((g) => g === 0)) return true;
+
+  // 2001::/32 (RFC 4380 Teredo) and 2001:db8::/32 (RFC 3849 Documentation)
+  if (groups[0] === 0x2001 && (groups[1] === 0x0000 || groups[1] === 0x0db8)) return true;
+
+  // 2002::/16 (RFC 3056 6to4)
+  if (groups[0] === 0x2002) return true;
 
   const first = groups[0]!;
   if ((first & 0xfe00) === 0xfc00) return true; // fc00::/7 ULA
   if ((first & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
+  if ((first & 0xffc0) === 0xfec0) return true; // fec0::/10 RFC 3879 site-local
   if ((first & 0xff00) === 0xff00) return true; // ff00::/8 multicast
   return false;
 }
@@ -144,7 +157,7 @@ export function validateSafeByokUrl(
   const host = parsed.hostname
     .toLowerCase()
     .replace(/^\[|\]$/g, "")
-    .replace(/\.$/, "");
+    .replace(/\.+$/, "");
   if (!host) {
     return { valid: false, reason: "URL must include a hostname" };
   }

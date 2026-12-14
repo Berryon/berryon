@@ -113,6 +113,8 @@ export const settings = {
       credit_conversion: "Credits converted to USD",
       agent_run: "Agent conversation",
       brand_manual_extraction: "Brand manual extraction",
+      tts: "Voiceover Synthesis",
+      flow_ai: "Flow AI Assistant",
       referral: "Referral Reward",
       daily_grant: "Daily Grant",
       daily_expire: "Daily Credits Expired",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createNodeFlowDocument, type NodeFlowNode } from "@repo/shared";
+import { createNodeFlowDocument, type NodeFlowNode, nodeFlowDocumentSchema } from "@repo/shared";
 import { createNodeFlowNode } from "./node-flow.ts";
 import {
   applyFlowAgentOperations,
@@ -256,6 +256,26 @@ test("commitFlowAgentOperations returns null when commit rejects and prunes grou
   assert.equal(savedDoc.groups, undefined);
 });
 
+test("commitFlowAgentOperations also prunes stacks that lose a removed member", () => {
+  const doc = createNodeFlowDocument();
+  for (const id of ["s1", "s2", "s3"]) {
+    doc.nodes.push(makeTestNode(id, "image", 0, 0, { prompt: id }));
+  }
+  doc.stacks = [{ id: "stack-1", nodeIds: ["s1", "s2", "s3"], collapsed: true }];
+
+  let savedDoc = doc;
+  commitFlowAgentOperations(
+    (update) => {
+      savedDoc = update(savedDoc);
+      return true;
+    },
+    [{ type: "remove_node", nodeId: "s1" }],
+  );
+
+  assert.deepEqual(savedDoc.stacks?.[0]?.nodeIds, ["s2", "s3"]);
+  assert.equal(nodeFlowDocumentSchema.safeParse(savedDoc).success, true);
+});
+
 test("locked active run nodes are skipped gracefully with warnings", () => {
   const doc = createNodeFlowDocument();
   const img = makeTestNode("img-locked", "image", 0, 0, { prompt: "Frozen" });
@@ -402,4 +422,73 @@ test("collectUpstreamNodeImages orders by edge order, deduplicates, filters vali
     "https://img.berryon.ai/d.png",
     "https://img.berryon.ai/trans.png",
   ]);
+});
+
+test("commitFlowAgentOperations prunes timeline shots, prompt mentions, groups, and stacks when removing a node", () => {
+  const video1 = makeTestNode("video-1", "video", 0, 0, { title: "Hero" });
+  const video2 = makeTestNode("video-2", "video", 0, 200, { title: "B-Roll" });
+  const image1 = makeTestNode("image-1", "image", 300, 0, { title: "Peer", prompt: "Ref " });
+  const image2 = makeTestNode("image-2", "image", 300, 200, { title: "StackPeer", prompt: "p" });
+  image1.draft.promptParts = [
+    { type: "text", text: "Ref " },
+    { type: "reference", nodeId: "video-1" },
+  ];
+  let document = createNodeFlowDocument();
+  document.nodes.push(video1, video2, image1, image2);
+  document.edges.push({ id: "e-1", source: "video-1", target: "image-1", order: 0 });
+  document.groups = [{ id: "g-1", title: "G", nodeIds: ["video-2", "image-1"], color: "blue" }];
+  document.stacks = [{ id: "s-1", nodeIds: ["video-1", "image-2"], collapsed: true }];
+  document.timeline = { transition: "cut", shots: [{ nodeId: "video-1" }] };
+  assert.equal(nodeFlowDocumentSchema.safeParse(document).success, true);
+
+  const committed = commitFlowAgentOperations(
+    (update) => {
+      const next = update(document);
+      assert.equal(nodeFlowDocumentSchema.safeParse(next).success, true);
+      document = next;
+      return true;
+    },
+    [
+      { type: "remove_node", nodeId: "video-1" },
+      { type: "remove_node", nodeId: "video-2" },
+    ],
+  );
+  assert.equal(committed?.appliedCount, 2);
+  assert.equal(document.timeline?.shots.length ?? 0, 0);
+  assert.equal(document.groups?.length ?? 0, 0);
+  assert.equal(document.stacks?.length ?? 0, 0);
+  assert.equal(
+    document.nodes
+      .find((n) => n.id === "image-1")
+      ?.draft.promptParts?.some((p) => p.type === "reference"),
+    false,
+  );
+});
+
+test("commitFlowAgentOperations prunes orphaned reference mentions on edge-only disconnect", () => {
+  const image1 = makeTestNode("image-1", "image", 0, 0, { title: "Style", prompt: "style" });
+  const video1 = makeTestNode("video-1", "video", 300, 0, { title: "Hero", prompt: "animate " });
+  video1.draft.promptParts = [
+    { type: "text", text: "animate " },
+    { type: "reference", nodeId: "image-1" },
+  ];
+  let document = createNodeFlowDocument();
+  document.nodes.push(image1, video1);
+  document.edges.push({ id: "e-1", source: "image-1", target: "video-1", order: 0 });
+
+  const committed = commitFlowAgentOperations(
+    (update) => {
+      document = update(document);
+      return true;
+    },
+    [{ type: "disconnect", source: "image-1", target: "video-1" }],
+  );
+  assert.equal(committed?.appliedCount, 1);
+  assert.equal(document.edges.length, 0);
+  assert.equal(
+    document.nodes
+      .find((n) => n.id === "video-1")
+      ?.draft.promptParts?.some((p) => p.type === "reference"),
+    false,
+  );
 });

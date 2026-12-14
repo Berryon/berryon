@@ -1,19 +1,23 @@
 import { zValidator } from "@hono/zod-validator";
 import {
+  ERROR_CODES,
   marketingPrivateAvatarVideoGenerateSchema,
   marketingVideoGenerateSchema,
+  quoteVideoMicroUsd,
 } from "@repo/shared";
 import { Hono } from "hono";
 import {
   isApimartPrivateAvatarConfigured,
   reviewPrivateAvatar,
 } from "../../lib/apimart-private-avatar";
+import { getBalanceMicroUsd } from "../../lib/balance-service";
 import {
   GenerationTaskSubmissionError,
   submitGenerationTask,
 } from "../../lib/generation-task-service";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
+import { isSelfHostMode } from "../../lib/self-host-mode";
 import "../../services/types";
 import { checkAIRateLimit } from "../ai-images/helpers";
 import { validateMarketingToolUrls } from "./task-response";
@@ -83,6 +87,25 @@ export default new Hono()
 
       const rateLimitError = checkAIRateLimit(c, session.user.id);
       if (rateLimitError) return rateLimitError;
+
+      if (!isSelfHostMode()) {
+        const quote = quoteVideoMicroUsd({
+          modelId: data.model,
+          duration: data.duration,
+          resolution: data.resolution,
+        });
+        const balanceMicroUsd = await getBalanceMicroUsd(session.user.id);
+        if (balanceMicroUsd < quote.microUsd) {
+          return err(
+            c,
+            402,
+            "Insufficient balance to generate video",
+            ERROR_CODES.INSUFFICIENT_BALANCE,
+            undefined,
+            { requiredMicroUsd: quote.microUsd, balanceMicroUsd },
+          );
+        }
+      }
 
       if (!isApimartPrivateAvatarConfigured()) {
         return errors.serviceUnavailable(c, "Private-avatar review is not configured");
