@@ -75,6 +75,8 @@ export interface NodeFlowUIContextValue {
   onAddStackMembers?: (stackId: string) => boolean;
   onRemoveStackMembers?: (stackId: string) => boolean;
   onOpenGroupExecution?: (groupId: string) => void;
+  /** Progress of every group run in flight (also while its dialog is closed), keyed by group id. */
+  groupExecutionProgress?: Readonly<Record<string, { done: number; total: number }>>;
   /** OR10 live drag feedback: target stack under the pointer and whether the drop is accepted. */
   stackDropFeedback?: NodeFlowStackDropFeedback | null;
   onChooseAsset: (nodeId: string) => void;

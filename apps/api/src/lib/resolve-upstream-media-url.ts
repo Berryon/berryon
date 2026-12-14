@@ -1,5 +1,5 @@
 import { BlockList, isIP } from "node:net";
-import { MAX_UPLOAD_SIZE, MAX_VIDEO_UPLOAD_SIZE, mediaKeyFromUrl } from "@repo/shared";
+import { MAX_BUFFERED_VIDEO_REFERENCE_SIZE, MAX_UPLOAD_SIZE, mediaKeyFromUrl } from "@repo/shared";
 import { prepareImage } from "./image-processing";
 import { getFalClient } from "./media-byok-context";
 import { readR2Bytes } from "./r2";
@@ -94,7 +94,10 @@ export async function resolveUpstreamFalMediaUrl(
   if (!key) throw new Error("Invalid local media resource");
   const rawBytes =
     loadedBytes ??
-    (await readR2Bytes(key, kind === "video" ? MAX_VIDEO_UPLOAD_SIZE : MAX_UPLOAD_SIZE));
+    (await readR2Bytes(
+      key,
+      kind === "video" ? MAX_BUFFERED_VIDEO_REFERENCE_SIZE : MAX_UPLOAD_SIZE,
+    ));
   const fal = getFalClient();
   if (kind === "image") {
     const prepared = await prepareImage(rawBytes, { format: "jpeg-or-png" });

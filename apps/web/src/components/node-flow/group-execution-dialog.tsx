@@ -23,7 +23,6 @@ import type {
 
 const REASON_KEYS: Record<NodeFlowGroupExecutionReason, string> = {
   empty: "groupExecution.empty",
-  unsupported: "groupExecution.unsupported",
   emptyPrompt: "groupExecution.emptyPrompt",
   promptTooLong: "groupExecution.promptTooLong",
   unsupportedInputType: "groupExecution.unsupportedInputType",
@@ -46,6 +45,7 @@ const STATUS_KEYS: Record<NodeFlowGroupExecutionRunStatus, string | null> = {
 };
 
 const PHASE_KEYS: Partial<Record<NodeFlowGroupExecutionPhase, string>> = {
+  running: "groupExecution.running",
   completed: "groupExecution.done",
   failed: "groupExecution.failed",
   timedOut: "groupExecution.timeout",
@@ -54,8 +54,12 @@ const PHASE_KEYS: Partial<Record<NodeFlowGroupExecutionPhase, string>> = {
 
 const IDLE_STATE: NodeFlowGroupExecutionView = {
   phase: "idle",
-  activeNodeId: null,
+  activeNodeIds: [],
   failedNodeId: null,
+  failedNodeIds: [],
+  blockedNodeIds: [],
+  completedCount: 0,
+  totalCount: 0,
   confirmedTotalMicroUsd: null,
 };
 
@@ -67,10 +71,13 @@ interface NodeFlowGroupExecutionDialogProps {
   /** Live balance used for the preflight affordability reason; omitted while still loading. */
   availableMicroUsd?: number;
   billingEnabled?: boolean;
+  /** Nodes owned by other groups' in-flight runs; their activity must not block this group. */
+  ownedActiveNodeIds?: ReadonlySet<string>;
   /** Runner phase handed over by the page hook. */
   execution?: NodeFlowGroupExecutionView;
   onConfirm?: () => void;
   onRetry?: () => void;
+  /** Stops the run and everything in flight. Closing the dialog never calls this. */
   onCancel?: () => void;
   disabled?: boolean;
 }
@@ -87,6 +94,7 @@ export function NodeFlowGroupExecutionDialog({
   document,
   availableMicroUsd,
   billingEnabled = true,
+  ownedActiveNodeIds,
   execution = IDLE_STATE,
   onConfirm,
   onRetry,
@@ -98,9 +106,13 @@ export function NodeFlowGroupExecutionDialog({
   const plan = useMemo(
     () =>
       groupId
-        ? planNodeFlowGroupExecution(document, groupId, { availableMicroUsd, billingEnabled })
+        ? planNodeFlowGroupExecution(document, groupId, {
+            availableMicroUsd,
+            billingEnabled,
+            ownedActiveNodeIds,
+          })
         : null,
-    [availableMicroUsd, billingEnabled, document, groupId],
+    [availableMicroUsd, billingEnabled, document, groupId, ownedActiveNodeIds],
   );
   const retryPlan = useMemo(
     () =>
@@ -109,9 +121,19 @@ export function NodeFlowGroupExecutionDialog({
             availableMicroUsd,
             billingEnabled,
             retryNodeId: execution.failedNodeId,
+            retryNodeIds: execution.failedNodeIds,
+            ownedActiveNodeIds,
           })
         : null,
-    [availableMicroUsd, billingEnabled, document, execution.failedNodeId, groupId],
+    [
+      availableMicroUsd,
+      billingEnabled,
+      document,
+      execution.failedNodeId,
+      execution.failedNodeIds,
+      groupId,
+      ownedActiveNodeIds,
+    ],
   );
   const phase = execution.phase;
   const running = phase === "running";
@@ -140,14 +162,21 @@ export function NodeFlowGroupExecutionDialog({
     phase === "idle" ? (plan?.totalMicroUsd ?? null) : (execution.confirmedTotalMicroUsd ?? null);
 
   const stepTrailingCopy = (step: NodeFlowGroupExecutionPlan["steps"][number]) => {
-    const statusKey = STATUS_KEYS[step.runStatus];
+    if (execution.blockedNodeIds.includes(step.nodeId)) return t("groupExecution.status.blocked");
+    const inFlight = execution.activeNodeIds.includes(step.nodeId);
+    // While the group runs, only members that have not started yet wait for a free slot or
+    // upstream; a failed/unknown member shows its real status immediately.
+    if (running && !inFlight && step.runStatus === "idle") {
+      return t("groupExecution.status.queued");
+    }
+    const statusKey = STATUS_KEYS[inFlight ? "active" : step.runStatus];
     if (statusKey) return t(statusKey);
     if (step.microUsd === null) return t("groupExecution.unknownCost");
     return t("groupExecution.cost", { cost: costLabel(step.microUsd) });
   };
   const stepClassName = (step: NodeFlowGroupExecutionPlan["steps"][number]) => {
-    const active = execution.activeNodeId === step.nodeId || step.runStatus === "active";
-    const failed = execution.failedNodeId === step.nodeId;
+    const active = execution.activeNodeIds.includes(step.nodeId) || step.runStatus === "active";
+    const failed = execution.failedNodeIds.includes(step.nodeId);
     return [
       "flex items-center justify-between gap-3 rounded-lg border bg-card/60 px-3 py-2",
       failed ? "border-destructive/60" : "border-border",
@@ -158,20 +187,11 @@ export function NodeFlowGroupExecutionDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => {
-        // A running group can only be stopped through its explicit stop button; a stray overlay
-        // click or Escape must not hide the progress view.
-        if (!next && running) return;
-        onOpenChange(next);
-      }}
+      // Closing only hides the dialog: a running group keeps running in the background (the group
+      // frame shows its progress) and stays cancellable through "Stop run" or by reopening it.
+      onOpenChange={onOpenChange}
     >
-      <DialogContent
-        className="sm:max-w-md"
-        hideCloseButton={running}
-        onEscapeKeyDown={(event) => {
-          if (running) event.preventDefault();
-        }}
-      >
+      <DialogContent className="sm:max-w-md">
         <DialogTitle className="text-base font-semibold">{t("groupExecution.title")}</DialogTitle>
         <DialogDescription className="text-xs">{t("groupExecution.hint")}</DialogDescription>
         {plan ? (
@@ -193,7 +213,7 @@ export function NodeFlowGroupExecutionDialog({
                   <li
                     key={step.nodeId}
                     aria-current={
-                      execution.activeNodeId === step.nodeId ? ("step" as const) : undefined
+                      execution.activeNodeIds.includes(step.nodeId) ? ("step" as const) : undefined
                     }
                     className={stepClassName(step)}
                   >
@@ -254,7 +274,11 @@ export function NodeFlowGroupExecutionDialog({
           >
             {running ? t("groupExecution.stop") : t("cancel")}
           </Button>
-          {canRetry ? (
+          {running ? (
+            <Button type="button" size="sm" onClick={() => onOpenChange(false)}>
+              {t("groupExecution.runInBackground")}
+            </Button>
+          ) : canRetry ? (
             <Button type="button" size="sm" onClick={() => void onRetry?.()}>
               {t("groupExecution.retry")}
             </Button>
@@ -267,7 +291,7 @@ export function NodeFlowGroupExecutionDialog({
                 if (canConfirm) void onConfirm?.();
               }}
             >
-              {running ? t("groupExecution.running") : t("groupExecution.confirm")}
+              {t("groupExecution.confirm")}
             </Button>
           )}
         </DialogFooter>

@@ -5,6 +5,7 @@ export { MAX_NODE_FLOW_PROMPT_LENGTH } from "./node-flow-base";
 import {
   generateImageSchema,
   videoAspectRatioSchema,
+  videoInputModeSchema,
   videoModelSchema,
   videoResolutionSchema,
 } from "./ai-image";
@@ -127,8 +128,8 @@ export type NodeFlowStack = z.infer<typeof nodeFlowStackSchema>;
  * Explicit film timeline (P0 product timeline). Optional so documents saved before the timeline
  * existed keep parsing; when present it persists the user's shot order, per-shot trim window,
  * narration text, transition between shots and the soundtrack settings. A shot may reference only
- * an existing video node, and the list may cover a subset of the canvas (the editor appends the
- * remaining video nodes in canvas order).
+ * an existing video node, and the list may cover a subset of the canvas: once persisted it is the
+ * exact shot list (new video nodes are added explicitly, never appended implicitly).
  */
 export const NODE_FLOW_SHOT_SIZES = [
   "wide",
@@ -148,6 +149,11 @@ export const nodeFlowTimelineShotSchema = z.strictObject({
   /** Uploaded voiceover audio for this shot (real voice); optional for older timelines. */
   voiceoverUrl: z.string().min(1).max(2048).optional(),
   voiceoverName: z.string().min(1).max(120).optional(),
+  /**
+   * Binds the shot's voiceover to a canvas audio node (e.g. TTS narration); the web layer resolves
+   * the node's current media at plan/export time. When set it replaces voiceoverUrl/voiceoverName.
+   */
+  voiceoverNodeId: nodeIdSchema.optional(),
   /** Editable storyboard metadata; optional so pre-storyboard timelines keep parsing. */
   shotSize: z.enum(NODE_FLOW_SHOT_SIZES).optional(),
   dialogue: z.string().max(500).optional(),
@@ -200,6 +206,10 @@ export const nodeFlowPlaylistSchema = z.strictObject({
 });
 export type NodeFlowPlaylist = z.infer<typeof nodeFlowPlaylistSchema>;
 
+export const MAX_NODE_FLOW_RESULT_BATCHES = 3;
+// Each node can retain three batches, plus an independently selected origin and a live/latest run.
+export const MAX_NODE_FLOW_RUNS = 200 * (MAX_NODE_FLOW_RESULT_BATCHES + 2);
+
 export const nodeFlowNodeSchema = z.strictObject({
   id: nodeIdSchema,
   type: z.enum(["image", "video", "text", "audio", "playlist"]),
@@ -247,7 +257,7 @@ export const nodeFlowNodeSchema = z.strictObject({
           .refine((ids) => new Set(ids).size === ids.length, "Batch media IDs must be unique"),
       }),
     )
-    .max(100)
+    .max(MAX_NODE_FLOW_RESULT_BATCHES)
     .refine(
       (batches) => new Set(batches.map((batch) => batch.runId)).size === batches.length,
       "History run IDs must be unique",
@@ -256,7 +266,7 @@ export const nodeFlowNodeSchema = z.strictObject({
 });
 export type NodeFlowNode = z.infer<typeof nodeFlowNodeSchema>;
 
-export const nodeFlowRunRecordSchema = nodeFlowRunSchema.extend({
+const nodeFlowSubmissionSchema = nodeFlowRunSchema.extend({
   nodeId: nodeIdSchema,
   stateVersion: z.number().int().nonnegative().optional(),
   promptParts: nodeFlowPromptPartsSchema.optional(),
@@ -278,22 +288,169 @@ export const nodeFlowRunRecordSchema = nodeFlowRunSchema.extend({
     )
     .max(50)
     .optional(),
-  /**
-   * RF10: prompt assets that actually contributed a reference image to this run after URL dedupe
-   * against the edge inputs. Optional so documents written before this contract still parse.
-   */
-  assetReferences: z
+});
+export type NodeFlowSubmission = z.infer<typeof nodeFlowSubmissionSchema>;
+
+// Finished takes need editable settings and local prompt parts for Select/Apply. They never
+// submit again. Retain projectId for PATCH ownership checks but drop the resolved prompt and inputs.
+const nodeFlowFinishedRunSchema = nodeFlowSubmissionSchema.extend({
+  status: z.enum(["succeeded", "failed", "cancelled"]),
+  results: z
     .array(
-      z.strictObject({
-        assetId: z.uuid(),
-        title: z.string().max(255),
-        media: nodeFlowMediaSchema,
+      nodeFlowRunSchema.shape.results.element.pick({
+        mediaId: true,
+        mediaType: true,
+        url: true,
+        width: true,
+        height: true,
       }),
     )
-    .max(50)
-    .optional(),
+    .max(4),
+  inputs: z.tuple([]),
+  cancelRequestedAt: z.never().optional(),
+  textInputs: z.never().optional(),
+  request: z.discriminatedUnion("kind", [
+    z.strictObject({
+      kind: z.literal("image"),
+      input: nodeFlowImageDraftSchema.extend({
+        projectId: z.guid(),
+        numberOfImages: z.number().int().min(1).max(4),
+        referenceCount: z.number().int().min(0).max(120).optional(),
+      }),
+    }),
+    z.strictObject({
+      kind: z.literal("video"),
+      input: nodeFlowVideoDraftSchema.omit({ mode: true }).extend({
+        projectId: z.guid(),
+        videoInputMode: videoInputModeSchema.optional(),
+      }),
+    }),
+  ]),
 });
-export type NodeFlowRunRecord = z.infer<typeof nodeFlowRunRecordSchema>;
+export type NodeFlowFinishedRun = z.infer<typeof nodeFlowFinishedRunSchema>;
+
+export function isNodeFlowSubmission(run: NodeFlowRunRecord): run is NodeFlowSubmission {
+  return "prompt" in run.request.input;
+}
+
+/** Freeze linked image mentions as slots before discarding the potentially large input graph. */
+export function compactNodeFlowRun(run: NodeFlowSubmission): NodeFlowRunRecord {
+  const { status, id, nodeId, taskId, error, errorCode, stateVersion } = run;
+  if (status !== "succeeded" && status !== "failed" && status !== "cancelled") return run;
+  const results = (status === "succeeded" ? run.results : []).map(
+    ({ mediaId, mediaType, url, width, height }) => ({
+      mediaId,
+      mediaType,
+      url,
+      ...(width !== undefined && { width }),
+      ...(height !== undefined && { height }),
+    }),
+  );
+  const imageSlots = new Map<string, number>();
+  const urls = new Map<string, number>();
+  for (const input of run.inputs) {
+    if (input.mediaType && input.mediaType !== "image") continue;
+    const slot = urls.get(input.media.url) ?? urls.size + 1;
+    urls.set(input.media.url, slot);
+    imageSlots.set(input.nodeId, slot);
+  }
+  const promptParts =
+    status === "succeeded" && results.length
+      ? (run.promptParts?.map((part): NodeFlowPromptPart => {
+          if (part.type !== "reference") return part;
+          const number = imageSlots.get(part.nodeId);
+          return number ? { type: "image-slot", number } : part;
+        }) ?? [{ type: "text" as const, text: run.request.input.prompt }])
+      : undefined;
+  const base = {
+    id,
+    nodeId,
+    taskId,
+    error,
+    results,
+    ...(stateVersion !== undefined && { stateVersion }),
+    ...(errorCode && { errorCode }),
+    ...(promptParts && { promptParts }),
+  };
+  if (run.request.kind === "video") {
+    const {
+      model,
+      duration,
+      aspectRatio,
+      resolution,
+      audio,
+      videoInputMode,
+      startImage,
+      endImage,
+      referenceImages,
+    } = run.request.input;
+    const mode =
+      videoInputMode ??
+      (endImage
+        ? "start-end"
+        : startImage
+          ? "first-frame"
+          : referenceImages?.length
+            ? "reference"
+            : undefined);
+    return {
+      ...base,
+      status,
+      inputs: [],
+      request: {
+        kind: "video",
+        input: {
+          projectId: run.request.input.projectId,
+          model,
+          duration,
+          aspectRatio,
+          ...(mode && { videoInputMode: mode }),
+          ...(resolution && { resolution }),
+          ...(audio !== undefined && { audio }),
+        },
+      },
+    };
+  }
+  const {
+    model,
+    imageSize,
+    aspectRatio,
+    quality,
+    width,
+    height,
+    midjourneyOptions,
+    negativePrompt,
+    numberOfImages,
+    referenceImages,
+  } = run.request.input;
+  return {
+    ...base,
+    status,
+    inputs: [],
+    request: {
+      kind: "image",
+      input: {
+        projectId: run.request.input.projectId,
+        model,
+        imageSize,
+        aspectRatio,
+        numberOfImages,
+        ...(quality && { quality }),
+        ...(width && { width }),
+        ...(height && { height }),
+        ...(midjourneyOptions && { midjourneyOptions }),
+        ...(status === "succeeded" && negativePrompt && { negativePrompt }),
+        ...(referenceImages?.length && { referenceCount: referenceImages.length }),
+      },
+    },
+  };
+}
+
+export type NodeFlowRunRecord = NodeFlowSubmission | NodeFlowFinishedRun;
+export const nodeFlowRunRecordSchema = z.union([
+  nodeFlowFinishedRunSchema,
+  nodeFlowSubmissionSchema.transform(compactNodeFlowRun),
+]);
 
 export const MAX_NODE_FLOW_DOCUMENT_BYTES = 256 * 1024;
 
@@ -317,7 +474,7 @@ export const nodeFlowDocumentSchema = z
     stacks: z.array(nodeFlowStackSchema).max(50).optional(),
     viewport: nodeFlowViewportSchema,
     viewportInitialized: z.boolean().optional(),
-    runs: z.array(nodeFlowRunRecordSchema).max(100),
+    runs: z.array(nodeFlowRunRecordSchema).max(MAX_NODE_FLOW_RUNS),
     timeline: nodeFlowTimelineSchema.optional(),
   })
   .superRefine((document, context) => {
@@ -359,6 +516,7 @@ export const nodeFlowDocumentSchema = z
         issue(["runs", index], "Run and result media types must match their owner");
       }
     }
+    if (activeNodes.size > 100) issue(["runs"], "At most 100 tasks can be polled at once");
     for (const [index, node] of document.nodes.entries()) {
       if (node.resultHistory !== undefined) {
         if (node.type !== "image" && node.type !== "video") {
@@ -546,7 +704,7 @@ function migrateLegacyDocument(stored: LegacyNodeFlowDocument): NodeFlowDocument
       origin: null,
     },
   ];
-  const runs: NodeFlowRunRecord[] = [];
+  const runs: NodeFlowSubmission[] = [];
   const resultNodes = new Map<string, string>();
   for (const kind of ["variants", "video"] as const) {
     const run = stored[kind].run;

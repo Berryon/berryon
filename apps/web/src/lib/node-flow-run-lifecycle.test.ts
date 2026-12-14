@@ -24,7 +24,7 @@ function result(index: number) {
   };
 }
 
-function imageRun(count: 1 | 2 | 3 | 4 = 3): NodeFlowRunRecord {
+function imageRun(count: 1 | 2 | 3 | 4 = 3) {
   const document = createNodeFlowDocument();
   document.nodes = [
     createNodeFlowNode("image", { x: 0, y: 0 }, { id: "image", prompt: "Variations", count }),

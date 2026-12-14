@@ -1,4 +1,10 @@
-import type { NodeFlowDocument, NodeFlowNode, NodeFlowRunRecord } from "@repo/shared";
+import {
+  isNodeFlowSubmission,
+  type NodeFlowDocument,
+  type NodeFlowNode,
+  type NodeFlowRunRecord,
+} from "@repo/shared";
+import { getNodeFlowReferences, previewNodeFlowPrompt } from "./node-flow-references";
 import { getNodeFlowRunLifecycle, type NodeFlowRunLifecycleKind } from "./node-flow-run-lifecycle";
 
 /**
@@ -46,6 +52,7 @@ function frozenModeFromRun(run: NodeFlowRunRecord | null): string | null {
   if (run?.request.kind !== "video") return null;
   const input = run.request.input;
   if (input.videoInputMode) return input.videoInputMode;
+  if (!("prompt" in input)) return "text";
   if (input.endImage) return "start-end";
   if (input.startImage) return "first-frame";
   if (input.referenceImages?.length) return "reference";
@@ -70,6 +77,16 @@ function shotForNode(
   const run = lifecycle.run;
   const frozen = run?.request.kind === "video" ? run.request.input : null;
   const draft = node.draft.video ?? null;
+  // A compact take keeps its local edit, but upstream text now comes from the current graph.
+  const prompt =
+    run && isNodeFlowSubmission(run)
+      ? run.request.input.prompt
+      : run?.promptParts
+        ? previewNodeFlowPrompt(
+            { prompt: "", promptParts: run.promptParts },
+            getNodeFlowReferences(document, node.id),
+          ).prompt
+        : null;
   // The panel shows what is currently on the canvas (primary take); the frozen run still wins for
   // parameters above, so a history-take switch is visible without rewriting the shot settings.
   const resultUrl = latestVideoResultUrl(run);
@@ -80,7 +97,7 @@ function shotForNode(
     nodeId: node.id,
     title: node.title.trim(),
     status: lifecycle.kind,
-    prompt: frozen?.prompt ?? node.draft.prompt,
+    prompt: prompt || node.draft.prompt,
     model: frozen?.model ?? draft?.model ?? null,
     mode: frozenModeFromRun(run) ?? draft?.mode ?? null,
     duration: frozen?.duration ?? draft?.duration ?? null,

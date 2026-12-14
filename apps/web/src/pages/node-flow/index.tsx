@@ -437,8 +437,9 @@ function NodeFlowEditor({
           setOpenResultsNodeId(null);
           selectNodesOnly(nodeIds);
         },
+        groupExecutionProgress: groupExecution.runningProgress,
         onOpenGroupExecution: (groupId) => {
-          groupExecution.reset();
+          groupExecution.reset(groupId);
           setExecutionGroupId(groupId);
         },
         ...playlist.contextProps,
@@ -782,6 +783,7 @@ function NodeFlowEditor({
           document={flow.document}
           availableMicroUsd={billingEnabled ? account?.balanceMicroUsd : undefined}
           billingEnabled={billingEnabled}
+          ownedActiveNodeIds={groupExecution.ownedActiveNodeIds}
           execution={groupExecution.view}
           disabled={locked}
           onConfirm={() => void groupExecution.start()}

@@ -4,6 +4,7 @@ import {
   createNodeFlowDocument,
   type NodeFlowDocument,
   type NodeFlowImageDraft,
+  type NodeFlowNode,
   type NodeFlowVideoDraft,
   nodeFlowDocumentSchema,
 } from "@repo/shared";
@@ -248,7 +249,7 @@ test("existing key recovery and old active completion never convert or hide lega
   const run = createNodeFlowRun(initial, "image", projectId);
   const legacy = { ...initial, runs: [run] };
   const restored = restoreNodeFlowDocument(legacy);
-  const recovering = beginNodeFlowRun(restored, { ...restored.runs[0], status: "submitting" });
+  const recovering = beginNodeFlowRun(restored, { ...run, status: "submitting" });
   assert.equal(owner(recovering).resultHistory, undefined);
   assert.equal(recovering.runs[0].id, run.id);
   assert.deepEqual(recovering.runs[0].request, run.request);
@@ -534,4 +535,170 @@ test("Select restores the frozen video audio switch only for audio-capable model
     duration: 4,
     aspectRatio: "16:9",
   });
+});
+
+test("retakes bound history, retain copied origins and restore a deleted owner's takes on undo", () => {
+  const first = completed();
+  const copied = copyNodeFlowSelection(first.doc, first.doc, ["image"]);
+  let doc = copied.document;
+  for (let i = 0; i < 7; i++) doc = completed(doc).doc;
+  assert.equal(owner(doc).resultHistory?.length, 3);
+  assert.equal(doc.runs.length, 4);
+  assert.equal(doc.runs[0].id, first.run.id);
+  assert.equal(getNodeFlowResultCount(doc, "image"), 6);
+  const history = createNodeFlowHistory();
+  const deleted = editIdleNodeFlow(doc, (value) => ({ ...value, nodes: value.nodes.slice(1) }));
+  assert.deepEqual(deleted.runs, [first.doc.runs[0]]);
+  history.record(doc, deleted);
+  const undone = editIdleNodeFlow(deleted, history.undo);
+  assert.equal(getNodeFlowResultCount(undone, "image"), 6);
+  assert.equal(undone.runs.at(-1)?.id, doc.runs.at(-1)?.id);
+  assert.deepEqual(history.redo(undone).runs, deleted.runs);
+});
+
+test("film-sized project leaves room for retakes after 125 completed jobs", (t) => {
+  let doc = createNodeFlowDocument();
+  const connect = (source: string, target: string) =>
+    doc.edges.push({ id: crypto.randomUUID(), source, target });
+  const add = (
+    type: NodeFlowNode["type"],
+    index: number,
+    options: Parameters<typeof createNodeFlowNode>[2],
+  ) => {
+    const node = createNodeFlowNode(type, { x: (index % 10) * 500, y: index * 320 }, options);
+    doc.nodes.push(node);
+    return node.id;
+  };
+  const text = Array.from({ length: 7 }, (_, i) =>
+    add("text", i, { text: "Scene direction ".repeat(20) }),
+  );
+  const jobs = Array.from({ length: 50 }, (_, i) =>
+    add(i < 26 ? "image" : "video", i, {
+      title: `Shot ${i}`,
+      prompt: "A tracking shot ".repeat(12),
+      count: 1,
+    }),
+  );
+  for (let i = 0; i < 20; ++i) {
+    const id = add("audio", i, {
+      media: {
+        id: crypto.randomUUID(),
+        url: `https://img.berryon.ai/assets/${crypto.randomUUID()}.mp3`,
+      },
+    });
+    connect(text[i % 7], id);
+  }
+  const playlist = add("playlist", 0, {});
+  const videos = jobs.slice(26);
+  doc.nodes.at(-1)!.playlist = {
+    clips: videos.map((nodeId) => ({ nodeId, trimStart: 0, trimEnd: 4 })),
+  };
+  doc.timeline = {
+    shots: videos.map((nodeId) => ({ nodeId, trimStart: 0, trimEnd: 4 })),
+    transition: "cut",
+  };
+  for (const [i, id] of jobs.entries()) {
+    connect(text[i % 7], id);
+    if (i >= 26) {
+      connect(jobs[i - 26], id);
+      connect(id, playlist);
+    } else if (i >= 16) connect(jobs[i - 16], id);
+  }
+  assert.equal(doc.nodes.length, 78);
+  assert.equal(doc.edges.length, 128);
+  const originalRuns: NodeFlowDocument["runs"] = [];
+  for (const [i, id] of jobs.entries()) {
+    for (let take = 0; take < 2 + (i % 2); ++take) {
+      const run = createNodeFlowRun(doc, id, projectId);
+      const mediaId = crypto.randomUUID();
+      const key = `projects/${projectId}/${run.request.kind}s/${mediaId}.${i < 26 ? "png" : "mp4"}`;
+      const url = `https://img.berryon.ai/${key}`;
+      const results = [
+        {
+          mediaId,
+          mediaType: run.request.kind,
+          url,
+          key,
+          coverUrl: i < 26 ? url : null,
+          width: 1920,
+          height: 1080,
+        },
+      ];
+      const taskId = crypto.randomUUID();
+      originalRuns.push({ ...run, status: "succeeded", taskId, results });
+      doc = applyNodeFlowTask(beginNodeFlowRun(doc, run), run.id, {
+        id: taskId,
+        projectId,
+        status: "succeeded",
+        results,
+        errorMessage: null,
+      });
+    }
+  }
+  const bytes = (value: unknown) => Buffer.byteLength(JSON.stringify(value));
+  const before = bytes({ ...doc, runs: originalRuns });
+  const after = bytes(doc);
+  t.diagnostic(`78 nodes, 128 edges, 125 takes: ${before} -> ${after} UTF-8 bytes`);
+  assert.ok(after < before * 0.65);
+  assert.equal(doc.runs.length, 125);
+  const saved = nodeFlowDocumentSchema.parse(JSON.parse(JSON.stringify(doc)));
+  assert.ok(
+    saved.runs.every(
+      (run) => !("prompt" in run.request.input) && !run.inputs.length && !run.textInputs,
+    ),
+  );
+  assert.ok(
+    saved.runs.every((run) => !("key" in run.results[0]) && !("coverUrl" in run.results[0])),
+  );
+  assert.equal(getNodeFlowResultCount(saved, videos[1]), 3);
+  for (const id of jobs) {
+    const run = createNodeFlowRun(doc, id, projectId);
+    const mediaId = crypto.randomUUID();
+    doc = applyNodeFlowTask(beginNodeFlowRun(doc, run), run.id, {
+      id: crypto.randomUUID(),
+      projectId,
+      status: "succeeded",
+      errorMessage: null,
+      results: [
+        {
+          mediaId,
+          mediaType: run.request.kind,
+          width: 1920,
+          height: 1080,
+          url: `https://img.berryon.ai/projects/${projectId}/${run.request.kind}s/${mediaId}.${run.request.kind === "image" ? "png" : "mp4"}`,
+        },
+      ],
+    });
+  }
+  assert.equal(doc.runs.length, 150);
+  t.diagnostic(`After a further 50 retakes: ${bytes(doc)} UTF-8 bytes`);
+  assert.doesNotThrow(() => nodeFlowDocumentSchema.parse(doc));
+});
+
+test("compact takes support inline text mentions and switching after the script is removed", () => {
+  const initial = graph();
+  initial.nodes.push(
+    createNodeFlowNode("text", { x: 0, y: 0 }, { id: "script", text: "upstream line" }),
+  );
+  initial.edges.push({ id: "line", source: "script", target: "image" });
+  initial.nodes[0].draft.promptParts = [
+    { type: "reference", nodeId: "script" },
+    { type: "text", text: " at night" },
+  ];
+  const { doc, run, task } = completed(initial);
+  const mediaId = task.results[1].mediaId;
+  assert.ok(!JSON.stringify(doc.runs).includes("upstream line"));
+  const applied = prepareNodeFlowResultApplication(doc, "image", run.id, mediaId, "copy");
+  assert.equal(applied?.populated.nodes.at(-1)?.draft.prompt, "upstream line at night");
+  doc.nodes.pop();
+  doc.edges = [];
+  doc.nodes[0].draft = { prompt: "edited", count: 2 };
+  const selected = selectNodeFlowResult(
+    nodeFlowDocumentSchema.parse(doc),
+    "image",
+    run.id,
+    mediaId,
+  );
+  assert.equal(selected.nodes[0].media?.id, mediaId);
+  assert.equal(selected.nodes[0].draft.prompt, "edited");
 });

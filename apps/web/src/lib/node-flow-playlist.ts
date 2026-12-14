@@ -7,7 +7,7 @@ import type {
 import { getNodeFlowNodeSize } from "./node-flow";
 import { getNodeFlowRunLifecycle } from "./node-flow-run-lifecycle";
 import {
-  buildNodeFlowTimeline,
+  getNodeFlowVideoSourceDuration,
   NODE_FLOW_MUSIC_DEFAULTS,
   type NodeFlowTimelinePlan,
   type NodeFlowTimelineShotPlan,
@@ -86,11 +86,12 @@ function sourceDurations(document: NodeFlowDocument): Map<string, number> {
       durations.set(node.id, node.media?.duration as number);
     }
   }
-  for (const shot of buildNodeFlowTimeline(document).shots) {
-    if (durations.has(shot.nodeId)) continue;
-    if (Number.isFinite(shot.sourceDuration) && shot.sourceDuration > 0) {
-      durations.set(shot.nodeId, shot.sourceDuration);
-    }
+  // Every video node resolves a duration (frozen run, then draft), not only timeline shots: the
+  // timeline no longer implicitly includes every video node.
+  for (const node of document.nodes) {
+    if (node.type !== "video" || durations.has(node.id)) continue;
+    const duration = getNodeFlowVideoSourceDuration(document, node);
+    if (Number.isFinite(duration) && duration > 0) durations.set(node.id, duration);
   }
   return durations;
 }

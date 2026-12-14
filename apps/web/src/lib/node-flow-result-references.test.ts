@@ -139,13 +139,14 @@ test("modern selection restores frozen parts against the current graph after sou
 });
 
 test("legacy records preserve provably equivalent asset chips, reject lost identity, and allow graph-only text fallback", () => {
-  const { doc } = fixture(true);
+  const { doc, run: submission } = fixture(true);
+  doc.runs[0] = { ...submission, results: doc.runs[0].results, status: "succeeded" };
   delete doc.runs[0].promptParts;
   // Draft prompt text is cached separately; rich parts still compile the frozen body.
   const preserved = restoreNodeFlowResultDraft(doc, target(doc), doc.runs[0])!;
   assert.deepEqual(preserved.promptParts, target(doc).draft.promptParts);
   assert.notEqual(preserved.promptParts, target(doc).draft.promptParts);
-  target(doc).draft.promptParts = [{ type: "text", text: doc.runs[0].request.input.prompt }];
+  target(doc).draft.promptParts = [{ type: "text", text: submission.request.input.prompt }];
   assert.throws(
     () => restoreNodeFlowResultDraft(doc, target(doc), doc.runs[0]),
     /resultReferencesUnavailable/,
@@ -169,7 +170,7 @@ test("fresh snapshots are detached while unknown-key recovery neither backfills 
   const snapshot = structuredClone(run.promptParts);
   target(doc).draft.promptParts![1] = { type: "text", text: "edited" };
   assert.deepEqual(run.promptParts, snapshot);
-  const unknown = { ...doc.runs[0], status: "unknown" as const };
+  const unknown = { ...run, status: "unknown" as const };
   delete unknown.promptParts;
   const legacy = { ...doc, runs: [unknown] };
   const recovered = beginNodeFlowRun(restoreNodeFlowDocument(legacy), {
@@ -180,10 +181,13 @@ test("fresh snapshots are detached while unknown-key recovery neither backfills 
   assert.equal(recovered.runs[0].promptParts, undefined);
   assert.equal(recovered.runs[0].id, unknown.id);
   assert.deepEqual(recovered.runs[0].request, unknown.request);
-  const modern = beginNodeFlowRun(doc, {
-    ...doc.runs[0],
-    promptParts: [{ type: "text", text: "wrong" }],
-  });
+  const modern = beginNodeFlowRun(
+    { ...doc, runs: [run] },
+    {
+      ...run,
+      promptParts: [{ type: "text", text: "wrong" }],
+    },
+  );
   assert.deepEqual(modern.runs[0].promptParts, snapshot);
 });
 
@@ -321,7 +325,11 @@ test("Apply rejects corrupt or ambiguous saved snapshots against frozen inputs w
       value.inputs[0].media.url = "https://img.berryon.ai/wrong-input.png";
     },
   ]) {
-    const corrupt = structuredClone(doc.runs[0]);
+    const corrupt = structuredClone({
+      ...run,
+      status: "succeeded" as const,
+      results: doc.runs[0].results,
+    });
     mutate(corrupt);
     assert.throws(
       () => restoreNodeFlowAppliedResultDraft(doc, target(doc), corrupt),
@@ -433,7 +441,8 @@ test("modern Select interprets frozen numbering against reordered current inputs
 });
 
 test("legacy Select still refuses changed input bindings without guessing lost rich asset identity", () => {
-  const { doc } = fixture(true);
+  const { doc, run: submission } = fixture(true);
+  doc.runs[0] = { ...submission, results: doc.runs[0].results, status: "succeeded" };
   delete doc.runs[0].promptParts;
   doc.edges = [];
   const before = JSON.stringify(doc);

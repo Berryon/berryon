@@ -11,6 +11,7 @@ import {
 import { createNodeFlowNode } from "./node-flow.ts";
 import {
   createNodeFlowBatchQueue,
+  hasNodeFlowBatchQueueInFlightWork,
   isNodeFlowBatchRetryableMessage,
   markNodeFlowBatchFailure,
   markNodeFlowBatchRetryNow,
@@ -23,6 +24,7 @@ import {
   parseNodeFlowBatchQueueState,
   planNodeFlowBatchStep,
   reconcileNodeFlowBatchQueue,
+  restoreNodeFlowBatchQueue,
   submittedBatchRun,
 } from "./node-flow-batch-queue.ts";
 
@@ -809,4 +811,63 @@ test("batch accepts upstream scripts and never adopts an earlier success after b
   doc.runs.push(other);
   assert.equal(submittedBatchRun(doc, shot, { status: "failed" }), undefined);
   assert.equal(submittedBatchRun(doc, shot, { status: "submitted", runId: other.id }), other);
+});
+
+test("restore drops a persisted queue whose runs are all finished, failed or cancelled", () => {
+  const document = documentWith(
+    [videoNode("a"), videoNode("b"), videoNode("c")],
+    [
+      videoRun("a", { status: "succeeded", taskId: "ta", results: [videoResult()] }),
+      videoRun("b", { status: "failed", taskId: "tb", error: "boom" }),
+      videoRun("c", { status: "cancelled", taskId: "tc" }),
+    ],
+  );
+  const stale = queueState(
+    [
+      entry("a", { status: "succeeded", taskId: "ta" }),
+      entry("b", { status: "failed", taskId: "tb", attempts: 4 }),
+      entry("c", { status: "failed", taskId: "tc" }),
+    ],
+    { running: false },
+  );
+  assert.equal(restoreNodeFlowBatchQueue(JSON.stringify(stale), document, 0), null);
+});
+
+test("restore drops a queue whose nodes no longer exist", () => {
+  const orphaned = queueState([entry("gone", { status: "submitted", taskId: "t" })]);
+  assert.equal(restoreNodeFlowBatchQueue(orphaned, documentWith([videoNode("other")]), 0), null);
+});
+
+test("restore folds document progress in and drops a queue that finished while the page was closed", () => {
+  const document = documentWith(
+    [videoNode("a")],
+    [videoRun("a", { status: "succeeded", taskId: "ta", results: [videoResult()] })],
+  );
+  const persisted = queueState([entry("a", { status: "submitted", taskId: "ta" })]);
+  assert.equal(restoreNodeFlowBatchQueue(persisted, document, 0), null);
+});
+
+test("restore keeps a genuinely in-flight queue resumable", () => {
+  const document = documentWith(
+    [videoNode("a"), videoNode("b"), videoNode("c")],
+    [videoRun("a", { status: "running", taskId: "ta" })],
+  );
+  const persisted = queueState([
+    entry("a", { status: "submitted", taskId: "ta" }),
+    entry("b", { status: "queued" }),
+    entry("c", { status: "failed" }),
+  ]);
+  const restored = restoreNodeFlowBatchQueue(JSON.stringify(persisted), document, 0);
+  assert.ok(restored);
+  assert.equal(restored.running, true);
+  assert.deepEqual(
+    restored.entries.map((item) => item.status),
+    ["submitted", "queued", "failed"],
+  );
+  assert.equal(hasNodeFlowBatchQueueInFlightWork(restored), true);
+});
+
+test("restore rejects malformed persisted state", () => {
+  assert.equal(restoreNodeFlowBatchQueue("not json", documentWith([]), 0), null);
+  assert.equal(restoreNodeFlowBatchQueue({ entries: "x" }, documentWith([]), 0), null);
 });

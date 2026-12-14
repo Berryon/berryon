@@ -683,6 +683,60 @@ describe("flow project persistence", () => {
     });
   });
 
+  it("stores compact finished takes and keeps enforcing their project ownership", async () => {
+    const project = await createFlowProject();
+    const id = crypto.randomUUID();
+    const mediaId = crypto.randomUUID();
+    const url = `https://img.berryon.ai/projects/${project.id}/images/${mediaId}.png`;
+    const canvasData = {
+      ...createNodeFlowDocument(),
+      revision: 1,
+      nodes: [
+        {
+          id: "owner",
+          type: "image",
+          position: { x: 0, y: 0 },
+          title: "",
+          media: { id: mediaId, url },
+          draft: { prompt: "Local", count: 1 },
+          origin: { runId: id, mediaId },
+          resultHistory: [{ runId: id, mediaIds: [mediaId] }],
+        },
+      ],
+      runs: [
+        {
+          nodeId: "owner",
+          id,
+          inputs: [],
+          taskId: crypto.randomUUID(),
+          error: null,
+          status: "succeeded",
+          results: [{ mediaId, mediaType: "image", url, coverUrl: url }],
+          promptParts: [{ type: "text", text: "Local" }],
+          textInputs: [{ nodeId: "source", text: " upstream " }],
+          request: {
+            kind: "image",
+            input: generateImageSchema.parse({ projectId: project.id, prompt: "upstream Local" }),
+          },
+        },
+      ],
+    };
+    const saved = await patchProject(project.id, { canvasData });
+    expect(saved.status).toBe(200);
+    const row = await db.query.projects.findFirst({ where: eq(projects.id, project.id) });
+    expect(JSON.stringify(row?.canvasData)).not.toContain("upstream");
+    expect(JSON.stringify(row?.canvasData)).not.toContain("coverUrl");
+    const { data } = (await saved.json()) as { data: { canvasData: typeof canvasData } };
+    const compact = data.canvasData;
+    expect(compact.runs[0].request.input).not.toHaveProperty("prompt");
+    expect(compact.runs[0].promptParts).toEqual(canvasData.runs[0].promptParts);
+    compact.revision++;
+    compact.runs[0].request.input.projectId = crypto.randomUUID();
+    expect((await patchProject(project.id, { canvasData: compact })).status).toBe(400);
+    compact.runs[0].request.input.projectId = project.id;
+    expect((await patchProject(project.id, { canvasData: compact })).status).toBe(200);
+  });
+
   it("keeps a renamed title during autosave and reports the stored flow revision", async () => {
     const project = await createFlowProject();
     expect((await patchProject(project.id, { name: "Renamed" })).status).toBe(200);

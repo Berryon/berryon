@@ -14,9 +14,11 @@ import { getNodeFlowRunLifecycle, type NodeFlowRunLifecycleKind } from "./node-f
 /**
  * P0 product timeline for /flows: one deterministic shot list derived from the canvas document.
  *
- * The persisted `timeline` field wins for shot order, per-shot trim windows, storyboard metadata
- * (shot size/dialogue), narration text, per-shot voiceover audio and soundtrack settings; video
- * nodes the user never arranged append in canvas reading order. Everything here is pure (no DOM,
+ * Once a `timeline` is persisted it is the exact shot list: order, per-shot trim windows,
+ * storyboard metadata (shot size/dialogue), narration text, per-shot voiceover audio and soundtrack
+ * settings. Video nodes added to the canvas later are NOT appended automatically; the user adds
+ * them explicitly (`addNodeFlowTimelineShot`). Only a document without a persisted timeline is
+ * seeded from every video node in canvas reading order. Everything here is pure (no DOM,
  * no network): the export engine loads the real clips/audio, clamps trims to the decoded duration,
  * mixes the music track (bundled or a custom URL) and renders frames, while subtitle cues/SRT,
  * voiceover windows and the CSV/film-template import-export live in sibling pure modules.
@@ -95,6 +97,12 @@ export interface NodeFlowTimelineShotPlan {
   /** Uploaded voiceover audio for this shot; null when the shot has none. */
   voiceoverUrl: string | null;
   voiceoverName: string | null;
+  /**
+   * Canvas audio node the voiceover is bound to. When set, `voiceoverUrl`/`voiceoverName` are
+   * resolved from that node's current media at plan time (so regenerated narration flows into the
+   * export). Absent/null for uploaded or pasted voiceovers.
+   */
+  voiceoverNodeId?: string | null;
   /** Editable storyboard framing; null when the user has not chosen a size. */
   shotSize: NodeFlowShotSize | null;
   /** Spoken dialogue for the storyboard (distinct from subtitle narration); "" when empty. */
@@ -138,6 +146,13 @@ function isPositiveFinite(value: number | undefined): value is number {
 }
 
 /** Frozen run duration first (what actually produced the clip), then the editable draft. */
+export function getNodeFlowVideoSourceDuration(
+  document: NodeFlowDocument,
+  node: NodeFlowNode,
+): number {
+  return sourceDurationForNode(document, node);
+}
+
 function sourceDurationForNode(document: NodeFlowDocument, node: NodeFlowNode): number {
   if (Number.isFinite(node.media?.duration) && (node.media?.duration ?? 0) > 0) {
     return node.media?.duration as number;
@@ -160,21 +175,45 @@ function persistedOverrides(
   narration: string;
   voiceoverUrl: string | null;
   voiceoverName: string | null;
+  voiceoverNodeId: string | null;
   shotSize: NodeFlowShotSize | null;
   dialogue: string;
 } {
   const persisted = document.timeline?.shots.find((shot) => shot.nodeId === nodeId);
   const start = persisted?.trimStart;
   const end = persisted?.trimEnd;
+  const voiceoverNode = resolveVoiceoverNode(document, persisted?.voiceoverNodeId);
+  const boundVoiceoverUrl = voiceoverNode ? normalizeMediaUrl(voiceoverNode.media?.url) : null;
   return {
     trimStart: start !== undefined && Number.isFinite(start) ? Math.max(0, start) : 0,
     trimEnd: isPositiveFinite(end) ? end : sourceDuration,
     narration: normalizeNarration(persisted?.narration),
-    voiceoverUrl: normalizeMediaUrl(persisted?.voiceoverUrl),
-    voiceoverName: normalizeMediaName(persisted?.voiceoverName),
+    // A bound audio node always wins; a binding whose node vanished or lost its media resolves to
+    // "no voiceover" rather than silently falling back to stale URL fields.
+    voiceoverUrl: persisted?.voiceoverNodeId
+      ? boundVoiceoverUrl
+      : normalizeMediaUrl(persisted?.voiceoverUrl),
+    // The bound node's title is shown whenever the node exists, also while its media is cleared or
+    // being regenerated (the url is then null, but the binding is still meaningful to the user).
+    voiceoverName: persisted?.voiceoverNodeId
+      ? voiceoverNode
+        ? normalizeMediaName(voiceoverNode.title) || null
+        : null
+      : normalizeMediaName(persisted?.voiceoverName),
+    voiceoverNodeId: persisted?.voiceoverNodeId ?? null,
     shotSize: normalizeShotSize(persisted?.shotSize),
     dialogue: normalizeDialogue(persisted?.dialogue),
   };
+}
+
+/** The audio node a voiceover binding points at, or null when absent/not an audio node. */
+function resolveVoiceoverNode(
+  document: NodeFlowDocument,
+  nodeId: string | null | undefined,
+): NodeFlowNode | null {
+  if (!nodeId) return null;
+  const node = document.nodes.find((entry) => entry.id === nodeId);
+  return node?.type === "audio" ? node : null;
 }
 
 /** Trim, cap and type-guard narration text so persisted documents always fit the schema. */
@@ -321,44 +360,59 @@ function persistedAudio(audio: NodeFlowTimelineAudioPlan): NodeFlowTimelineAudio
   return record;
 }
 
+function planShotForNode(document: NodeFlowDocument, node: NodeFlowNode): NodeFlowTimelineShotPlan {
+  const sourceDuration = sourceDurationForNode(document, node);
+  const {
+    trimStart,
+    trimEnd,
+    narration,
+    voiceoverUrl,
+    voiceoverName,
+    voiceoverNodeId,
+    shotSize,
+    dialogue,
+  } = persistedOverrides(document, node.id, sourceDuration);
+  const run = getNodeFlowRun(document, node.id) ?? null;
+  return {
+    nodeId: node.id,
+    title: node.title.trim(),
+    mediaUrl: node.media?.url ?? latestVideoResultUrl(run),
+    sourceDuration,
+    trimStart,
+    trimEnd,
+    duration: Math.max(0, trimEnd - trimStart),
+    status: getNodeFlowRunLifecycle(document, node.id).kind,
+    narration,
+    voiceoverUrl,
+    voiceoverName,
+    voiceoverNodeId,
+    shotSize,
+    dialogue,
+  };
+}
+
 /**
- * Build the effective timeline: persisted shot order and trims first, then every remaining video
- * node in canvas reading order with default full-length trims.
+ * Build the effective timeline. A persisted timeline is authoritative: exactly its shots, in its
+ * order (video nodes created later are never appended implicitly). Without one, the plan is seeded
+ * from every video node in canvas reading order with default full-length trims.
  */
 export function buildNodeFlowTimeline(document: NodeFlowDocument): NodeFlowTimelinePlan {
   const videoNodes = document.nodes.filter((node) => node.type === "video");
-  const nodesById = new Map(videoNodes.map((node) => [node.id, node]));
-  const ordered: NodeFlowNode[] = [];
-  const placed = new Set<string>();
-  for (const shot of document.timeline?.shots ?? []) {
-    const node = nodesById.get(shot.nodeId);
-    if (!node || placed.has(node.id)) continue;
-    placed.add(node.id);
-    ordered.push(node);
+  let ordered: NodeFlowNode[];
+  if (document.timeline) {
+    const nodesById = new Map(videoNodes.map((node) => [node.id, node]));
+    const placed = new Set<string>();
+    ordered = [];
+    for (const shot of document.timeline.shots) {
+      const node = nodesById.get(shot.nodeId);
+      if (!node || placed.has(node.id)) continue;
+      placed.add(node.id);
+      ordered.push(node);
+    }
+  } else {
+    ordered = [...videoNodes].sort(compareReadingOrder);
   }
-  ordered.push(...videoNodes.filter((node) => !placed.has(node.id)).sort(compareReadingOrder));
-
-  const shots = ordered.map((node): NodeFlowTimelineShotPlan => {
-    const sourceDuration = sourceDurationForNode(document, node);
-    const { trimStart, trimEnd, narration, voiceoverUrl, voiceoverName, shotSize, dialogue } =
-      persistedOverrides(document, node.id, sourceDuration);
-    const run = getNodeFlowRun(document, node.id) ?? null;
-    return {
-      nodeId: node.id,
-      title: node.title.trim(),
-      mediaUrl: node.media?.url ?? latestVideoResultUrl(run),
-      sourceDuration,
-      trimStart,
-      trimEnd,
-      duration: Math.max(0, trimEnd - trimStart),
-      status: getNodeFlowRunLifecycle(document, node.id).kind,
-      narration,
-      voiceoverUrl,
-      voiceoverName,
-      shotSize,
-      dialogue,
-    };
-  });
+  const shots = ordered.map((node) => planShotForNode(document, node));
 
   return {
     shots,
@@ -366,6 +420,70 @@ export function buildNodeFlowTimeline(document: NodeFlowDocument): NodeFlowTimel
     totalSeconds: shots.reduce((total, shot) => total + shot.duration, 0),
     audio: normalizeAudio(document.timeline?.audio),
   };
+}
+
+export interface NodeFlowTimelineCandidate {
+  nodeId: string;
+  title: string;
+  hasMedia: boolean;
+}
+
+/** Video nodes that are not on the timeline yet (canvas reading order), for the "add shot" picker. */
+export function getNodeFlowTimelineCandidateShots(
+  document: NodeFlowDocument,
+): NodeFlowTimelineCandidate[] {
+  const onTimeline = new Set(buildNodeFlowTimeline(document).shots.map((shot) => shot.nodeId));
+  return document.nodes
+    .filter((node) => node.type === "video" && !onTimeline.has(node.id))
+    .sort(compareReadingOrder)
+    .map((node) => ({
+      nodeId: node.id,
+      title: node.title.trim(),
+      hasMedia:
+        Boolean(node.media?.url) ||
+        latestVideoResultUrl(getNodeFlowRun(document, node.id) ?? null) !== null,
+    }));
+}
+
+/** Audio nodes that carry media, in canvas reading order, for the voiceover picker. */
+export function getNodeFlowVoiceoverCandidates(
+  document: NodeFlowDocument,
+): Array<{ nodeId: string; title: string }> {
+  return document.nodes
+    .filter((node) => node.type === "audio" && normalizeMediaUrl(node.media?.url) !== null)
+    .sort(compareReadingOrder)
+    .map((node) => ({ nodeId: node.id, title: node.title.trim() }));
+}
+
+/**
+ * Append an existing video node to the end of the persisted timeline (materializing the seeded
+ * timeline first). Unknown/non-video nodes and nodes already on the timeline return the document
+ * by reference.
+ */
+export function addNodeFlowTimelineShot(
+  document: NodeFlowDocument,
+  nodeId: string,
+): NodeFlowDocument {
+  const node = document.nodes.find((entry) => entry.id === nodeId);
+  if (node?.type !== "video") return document;
+  const plan = buildNodeFlowTimeline(document);
+  if (plan.shots.some((shot) => shot.nodeId === nodeId)) return document;
+  const shots = [...plan.shots, planShotForNode(document, node)];
+  return withNodeFlowTimeline(document, { ...plan, shots });
+}
+
+/**
+ * Drop a shot from the timeline without touching the canvas node. The last remaining shot cannot be
+ * removed (the shared schema forbids an empty timeline).
+ */
+export function removeNodeFlowTimelineShot(
+  document: NodeFlowDocument,
+  nodeId: string,
+): NodeFlowDocument {
+  const plan = buildNodeFlowTimeline(document);
+  if (plan.shots.length <= 1 || !plan.shots.some((shot) => shot.nodeId === nodeId)) return document;
+  const shots = plan.shots.filter((shot) => shot.nodeId !== nodeId);
+  return withNodeFlowTimeline(document, { ...plan, shots });
 }
 
 /**
@@ -379,10 +497,15 @@ function persistedShot(shot: NodeFlowTimelineShotPlan): NodeFlowTimelineShot {
     trimEnd <= trimStart ? { nodeId: shot.nodeId } : { nodeId: shot.nodeId, trimStart, trimEnd };
   const narration = normalizeNarration(shot.narration);
   if (narration) record.narration = narration;
-  const voiceoverUrl = normalizeMediaUrl(shot.voiceoverUrl);
-  if (voiceoverUrl) record.voiceoverUrl = voiceoverUrl;
-  const voiceoverName = normalizeMediaName(shot.voiceoverName);
-  if (voiceoverName) record.voiceoverName = voiceoverName;
+  if (shot.voiceoverNodeId) {
+    // A node binding is the single source of truth; the resolved URL/name are never persisted.
+    record.voiceoverNodeId = shot.voiceoverNodeId;
+  } else {
+    const voiceoverUrl = normalizeMediaUrl(shot.voiceoverUrl);
+    if (voiceoverUrl) record.voiceoverUrl = voiceoverUrl;
+    const voiceoverName = normalizeMediaName(shot.voiceoverName);
+    if (voiceoverName) record.voiceoverName = voiceoverName;
+  }
   const shotSize = normalizeShotSize(shot.shotSize);
   if (shotSize) record.shotSize = shotSize;
   const dialogue = normalizeDialogue(shot.dialogue);
@@ -463,6 +586,62 @@ function clamp(value: number, minimum: number, maximum: number): number {
   return Math.min(Math.max(value, minimum), maximum);
 }
 
+type VoiceoverFields = Pick<
+  NodeFlowTimelineShotPlan,
+  "voiceoverUrl" | "voiceoverName" | "voiceoverNodeId"
+>;
+
+/**
+ * Voiceover patch rules: a node binding (id of an audio node with media) replaces any URL and is
+ * resolved from the node; a URL/name patch (or an explicit null clear) drops the binding.
+ */
+function resolveVoiceoverPatch(
+  document: NodeFlowDocument,
+  patch: {
+    voiceoverUrl?: string | null;
+    voiceoverName?: string | null;
+    voiceoverNodeId?: string | null;
+  },
+  shot: NodeFlowTimelineShotPlan,
+): VoiceoverFields {
+  const current: VoiceoverFields = {
+    voiceoverUrl: shot.voiceoverUrl,
+    voiceoverName: shot.voiceoverName,
+    voiceoverNodeId: shot.voiceoverNodeId ?? null,
+  };
+  if (patch.voiceoverNodeId === null) {
+    return { voiceoverUrl: null, voiceoverName: null, voiceoverNodeId: null };
+  }
+  if (typeof patch.voiceoverNodeId === "string") {
+    const node = resolveVoiceoverNode(document, patch.voiceoverNodeId);
+    const url = node ? normalizeMediaUrl(node.media?.url) : null;
+    if (!node || !url) return current;
+    return {
+      voiceoverUrl: url,
+      voiceoverName: normalizeMediaName(node.title) || null,
+      voiceoverNodeId: node.id,
+    };
+  }
+  if (patch.voiceoverUrl === undefined && patch.voiceoverName === undefined) return current;
+  const bound = current.voiceoverNodeId !== null;
+  const base: VoiceoverFields = bound
+    ? { voiceoverUrl: null, voiceoverName: null, voiceoverNodeId: null }
+    : current;
+  const voiceoverUrl =
+    patch.voiceoverUrl === undefined
+      ? base.voiceoverUrl
+      : resolveMediaUrlPatch(patch.voiceoverUrl, base.voiceoverUrl);
+  // An invalid URL is ignored (keeps the current voiceover, binding included).
+  if (bound && typeof patch.voiceoverUrl === "string" && patch.voiceoverUrl.trim() && !voiceoverUrl)
+    return current;
+  if (bound && patch.voiceoverUrl === undefined) return current;
+  return {
+    voiceoverUrl,
+    voiceoverName: resolveMediaNamePatch(patch.voiceoverName, base.voiceoverName),
+    voiceoverNodeId: null,
+  };
+}
+
 /**
  * Update one shot's trim window against the current effective plan.
  *
@@ -478,6 +657,8 @@ export function updateNodeFlowTimelineShot(
     narration?: string;
     voiceoverUrl?: string | null;
     voiceoverName?: string | null;
+    /** Bind the voiceover to a canvas audio node; null clears. Any URL patch unbinds. */
+    voiceoverNodeId?: string | null;
     shotSize?: NodeFlowShotSize | null;
     dialogue?: string | null;
   },
@@ -503,8 +684,7 @@ export function updateNodeFlowTimelineShot(
     typeof requestedNarration === "string"
       ? normalizeNarration(requestedNarration)
       : shot.narration;
-  const voiceoverUrl = resolveMediaUrlPatch(patch.voiceoverUrl, shot.voiceoverUrl);
-  const voiceoverName = resolveMediaNamePatch(patch.voiceoverName, shot.voiceoverName);
+  const voiceover = resolveVoiceoverPatch(document, patch, shot);
   const shotSize = resolveShotSizePatch(patch.shotSize, shot.shotSize);
   const dialogue = resolveDialoguePatch(patch.dialogue, shot.dialogue);
 
@@ -516,8 +696,7 @@ export function updateNodeFlowTimelineShot(
           trimEnd,
           duration: trimEnd - trimStart,
           narration,
-          voiceoverUrl,
-          voiceoverName,
+          ...voiceover,
           shotSize,
           dialogue,
         }
@@ -593,10 +772,23 @@ export function withoutNodeFlowTimelineShots(
   const videoIds = new Set(
     document.nodes.filter((node) => node.type === "video").map((node) => node.id),
   );
-  const shots = timeline.shots.filter(
-    (shot) => !removed.has(shot.nodeId) && videoIds.has(shot.nodeId),
+  const audioIds = new Set(
+    document.nodes.filter((node) => node.type === "audio").map((node) => node.id),
   );
-  if (shots.length === timeline.shots.length) return document;
+  // A voiceover bound to a deleted audio node drops its binding (and the shot keeps no voiceover).
+  const danglingBinding = (shot: NodeFlowTimelineShot) =>
+    shot.voiceoverNodeId !== undefined &&
+    (removed.has(shot.voiceoverNodeId) || !audioIds.has(shot.voiceoverNodeId));
+  const shots = timeline.shots
+    .filter((shot) => !removed.has(shot.nodeId) && videoIds.has(shot.nodeId))
+    .map((shot) => {
+      if (!danglingBinding(shot)) return shot;
+      const { voiceoverNodeId: _dropped, ...rest } = shot;
+      return rest;
+    });
+  const unchanged =
+    shots.length === timeline.shots.length && shots.every((shot, i) => shot === timeline.shots[i]);
+  if (unchanged) return document;
   if (shots.length === 0) return withoutTimeline(document);
   return { ...document, timeline: { ...timeline, shots } };
 }

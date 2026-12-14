@@ -44,9 +44,10 @@ function makeDocument(nodes: NodeFlowNode[]): NodeFlowDocument {
 type Status = NodeFlowRunRecord["status"];
 const calls: string[] = [];
 
-function makeFlow(initialStatuses: Record<string, Status> = {}) {
+function makeFlow(initialStatuses: Record<string, Status> = {}, chain = false) {
   const nodes = [imageNode("a"), imageNode("b")];
   const document = makeDocument(nodes);
+  if (chain) document.edges.push({ id: "ab", source: "a", target: "b" });
   const statuses = new Map<string, Status>(Object.entries(initialStatuses));
   const owner = createNodeFlowDocument();
   owner.nodes.push(imageNode("owner"));
@@ -54,6 +55,11 @@ function makeFlow(initialStatuses: Record<string, Status> = {}) {
   let counter = 0;
   const setStatus = (nodeId: string, status: Status) => {
     statuses.set(nodeId, status);
+    // Mirror `applyNodeFlowTask`: a succeeded run leaves media on the node.
+    const owner = document.nodes.find((node) => node.id === nodeId);
+    if (owner && status === "succeeded") {
+      owner.media = { id: `media-${nodeId}`, url: `https://img.berryon.ai/${nodeId}.png` };
+    }
     document.runs.push({
       ...base,
       id: `run-${++counter}`,
@@ -75,9 +81,12 @@ function makeFlow(initialStatuses: Record<string, Status> = {}) {
   const flow = {
     document,
     readDocument: () => document,
-    run: async (nodeId: string) => {
+    run: async (
+      nodeId: string,
+    ): Promise<{ status: "submitted" | "blocked" | "failed"; error?: string }> => {
       calls.push(nodeId);
       setStatus(nodeId, nextStatus.get(nodeId) ?? "succeeded");
+      return { status: "submitted" as const };
     },
     cancel: async (nodeId: string) => {
       calls.push(`cancel:${nodeId}`);
@@ -122,26 +131,21 @@ test("start runs the pending members in planner order and reports completion", a
   const flow = makeFlow();
   const { result } = renderExecution(flow, "g1");
   assert.equal(result.current.plan?.canRun, true);
+  const plannedTotal = result.current.plan?.totalMicroUsd ?? null;
   await act(async () => {
     await result.current.start();
   });
   assert.deepEqual(calls, ["a", "b"]);
   assert.equal(result.current.view.phase, "completed");
   assert.equal(result.current.view.failedNodeId, null);
-  assert.equal(
-    result.current.view.confirmedTotalMicroUsd,
-    result.current.plan?.totalMicroUsd ?? null,
-  );
+  assert.equal(result.current.view.confirmedTotalMicroUsd, plannedTotal);
 });
 
 test("blocked groups never call the guarded run path", async () => {
   const flow = makeFlow();
-  flow.document.nodes.push(
-    createNodeFlowNode("text", { x: 0, y: 0 }, { id: "t", title: "T", text: "", prompt: "" }),
-  );
-  const group = flow.document.groups?.[0];
-  assert.ok(group);
-  group.nodeIds.push("t");
+  const empty = flow.document.nodes[0];
+  assert.ok(empty && empty.type === "image");
+  empty.draft.prompt = "";
   const { result } = renderExecution(flow, "g1");
   assert.equal(result.current.plan?.canRun, false);
   await act(async () => {
@@ -151,8 +155,8 @@ test("blocked groups never call the guarded run path", async () => {
   assert.equal(result.current.view.phase, "idle");
 });
 
-test("a failed member stops the run and retry reruns only that member", async () => {
-  const flow = makeFlow({});
+test("a failed member skips its dependants and retry reruns it, then the rest", async () => {
+  const flow = makeFlow({}, true);
   flow.nextStatus.set("a", "failed");
   const { result } = renderExecution(flow, "g1");
   await act(async () => {
@@ -161,14 +165,21 @@ test("a failed member stops the run and retry reruns only that member", async ()
   assert.deepEqual(calls, ["a"]);
   assert.equal(result.current.view.phase, "failed");
   assert.equal(result.current.view.failedNodeId, "a");
+  assert.deepEqual(result.current.view.blockedNodeIds, ["b"]);
+  // Reopening the dialog resets a finished view, but a failed one keeps its retry.
+  act(() => result.current.reset("g1"));
+  assert.equal(result.current.view.phase, "failed");
+  assert.equal(result.current.view.failedNodeId, "a");
   flow.nextStatus.set("a", "succeeded");
   await act(async () => {
     await result.current.retry();
   });
-  // Retry reruns the failed member, then resumes the remaining pending members (a is skipped).
+  // Retry runs the plan again: the failed member is rerun and its dependant follows.
   assert.deepEqual(calls, ["a", "a", "b"]);
   assert.equal(result.current.view.phase, "completed");
   assert.equal(result.current.view.failedNodeId, null);
+  act(() => result.current.reset("g1"));
+  assert.equal(result.current.view.phase, "idle");
 });
 
 test("no group means no plan and no-op start", async () => {
@@ -180,4 +191,253 @@ test("no group means no plan and no-op start", async () => {
   });
   assert.deepEqual(calls, []);
   assert.equal(result.current.view.phase, "idle");
+});
+
+test("a group containing a text node runs its image members and skips the text", async () => {
+  const flow = makeFlow();
+  flow.document.nodes.push(
+    createNodeFlowNode("text", { x: 0, y: 0 }, { id: "t", title: "T", text: "style", prompt: "" }),
+  );
+  flow.document.edges.push({ id: "ta", source: "t", target: "a" });
+  flow.document.groups?.[0]?.nodeIds.push("t");
+  const { result } = renderExecution(flow, "g1");
+  assert.equal(result.current.plan?.canRun, true);
+  await act(async () => {
+    await result.current.start();
+  });
+  assert.deepEqual([...calls].sort(), ["a", "b"]);
+  assert.equal(result.current.view.phase, "completed");
+});
+
+test("independent members run concurrently within one group", async () => {
+  const flow = makeFlow();
+  let inFlight = 0;
+  let maxInFlight = 0;
+  const run = flow.flow.run;
+  flow.flow.run = async (nodeId: string) => {
+    inFlight += 1;
+    maxInFlight = Math.max(maxInFlight, inFlight);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const outcome = await run(nodeId);
+    inFlight -= 1;
+    return outcome;
+  };
+  const { result } = renderExecution(flow, "g1");
+  await act(async () => {
+    await result.current.start();
+  });
+  assert.equal(maxInFlight, 2);
+  assert.equal(result.current.view.phase, "completed");
+});
+
+test("each group keeps its own view while another group runs", async () => {
+  const flow = makeFlow();
+  const other = imageNode("c");
+  flow.document.nodes.push(other);
+  flow.document.groups?.push({ id: "g2", title: "Other", nodeIds: ["c"], color: "blue" });
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const run = flow.flow.run;
+  flow.flow.run = async (nodeId: string) => {
+    if (nodeId === "a") await gate;
+    return run(nodeId);
+  };
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const rendered = renderHook(
+    ({ groupId }: { groupId: string }) =>
+      useNodeFlowGroupExecution({
+        flow: flow.flow as never,
+        groupId,
+        availableMicroUsd: 10_000_000,
+      }),
+    {
+      initialProps: { groupId: "g1" },
+      wrapper: ({ children }: { children: React.ReactNode }) =>
+        React.createElement(
+          QueryClientProvider,
+          { client },
+          React.createElement(I18nextProvider, { i18n }, children),
+        ),
+    },
+  );
+  let first: Promise<void> = Promise.resolve();
+  await act(async () => {
+    first = rendered.result.current.start();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  });
+  assert.equal(rendered.result.current.view.phase, "running");
+  rendered.rerender({ groupId: "g2" });
+  // The second group is idle, still runnable, and not blocked by the first group's active node.
+  assert.equal(rendered.result.current.view.phase, "idle");
+  assert.equal(rendered.result.current.plan?.canRun, true);
+  await act(async () => {
+    await rendered.result.current.start();
+  });
+  assert.equal(rendered.result.current.view.phase, "completed");
+  rendered.rerender({ groupId: "g1" });
+  assert.equal(rendered.result.current.view.phase, "running");
+  release();
+  await act(async () => {
+    await first;
+  });
+  assert.equal(rendered.result.current.view.phase, "completed");
+});
+
+test("cancel stops every in-flight member of the group", async () => {
+  const flow = makeFlow();
+  flow.flow.run = async (nodeId: string) => {
+    calls.push(nodeId);
+    // Leave the node active until it is cancelled.
+    const owner = createNodeFlowDocument();
+    owner.nodes.push(imageNode("owner"));
+    flow.document.runs.push({
+      ...createNodeFlowRun(owner, "owner", PROJECT_ID),
+      id: `run-${nodeId}`,
+      nodeId,
+      status: "running",
+    } as never);
+    return { status: "submitted" as const };
+  };
+  flow.flow.cancel = async (nodeId: string) => {
+    calls.push(`cancel:${nodeId}`);
+    const record = flow.document.runs.find((item) => item.nodeId === nodeId);
+    if (record) record.status = "cancelled";
+  };
+  const { result } = renderExecution(flow, "g1");
+  let started: Promise<void> = Promise.resolve();
+  await act(async () => {
+    started = result.current.start();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+  assert.deepEqual([...result.current.view.activeNodeIds].sort(), ["a", "b"]);
+  await act(async () => {
+    await result.current.cancel();
+    await started;
+  });
+  assert.deepEqual(calls.filter((call) => call.startsWith("cancel:")).sort(), [
+    "cancel:a",
+    "cancel:b",
+  ]);
+  assert.equal(result.current.view.phase, "cancelled");
+});
+
+test("a blocked run with a stale succeeded run never counts as success and spares dependants", async () => {
+  const flow = makeFlow({}, true);
+  // `a` succeeded earlier, but its media was cleared, so the group has to run it again.
+  flow.setStatus("a", "succeeded");
+  const a = flow.document.nodes.find((node) => node.id === "a");
+  assert.ok(a);
+  a.media = null;
+  flow.flow.run = async (nodeId: string) => {
+    calls.push(nodeId);
+    // First-purchase dialog dismissed / save conflict: nothing new was started.
+    return { status: "blocked" as const };
+  };
+  const { result } = renderExecution(flow, "g1");
+  assert.equal(result.current.plan?.canRun, true);
+  await act(async () => {
+    await result.current.start();
+  });
+  assert.deepEqual(calls, ["a"]);
+  assert.equal(result.current.view.phase, "failed");
+  assert.equal(result.current.view.failedNodeId, "a");
+  assert.deepEqual(result.current.view.blockedNodeIds, ["b"]);
+});
+
+test("a failed run outcome fails the step and skips its dependants", async () => {
+  const flow = makeFlow({}, true);
+  flow.flow.run = async (nodeId: string) => {
+    calls.push(nodeId);
+    return { status: "failed" as const, error: "saveFailed" };
+  };
+  const { result } = renderExecution(flow, "g1");
+  await act(async () => {
+    await result.current.start();
+  });
+  assert.deepEqual(calls, ["a"]);
+  assert.equal(result.current.view.phase, "failed");
+  assert.deepEqual(result.current.view.blockedNodeIds, ["b"]);
+});
+
+test("running progress counts finished steps of the running group only", async () => {
+  const flow = makeFlow({}, true);
+  const other = imageNode("c");
+  flow.document.nodes.push(other);
+  flow.document.groups?.push({ id: "g2", title: "Other", nodeIds: ["c"], color: "blue" });
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const run = flow.flow.run;
+  flow.flow.run = async (nodeId: string) => {
+    if (nodeId === "b") await gate;
+    return run(nodeId);
+  };
+  const { result } = renderExecution(flow, "g1");
+  let started: Promise<void> = Promise.resolve();
+  await act(async () => {
+    started = result.current.start();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+  assert.deepEqual(result.current.runningProgress, { g1: { done: 1, total: 2 } });
+  release();
+  await act(async () => {
+    await started;
+  });
+  assert.deepEqual(result.current.runningProgress, {});
+});
+
+test("retrying after the failed node was deleted leaves running state and reports", async () => {
+  const flow = makeFlow({}, true);
+  flow.nextStatus.set("a", "failed");
+  const { result } = renderExecution(flow, "g1");
+  await act(async () => {
+    await result.current.start();
+  });
+  assert.equal(result.current.view.failedNodeId, "a");
+  flow.document.nodes = flow.document.nodes.filter((node) => node.id !== "a");
+  const group = flow.document.groups?.[0];
+  assert.ok(group);
+  group.nodeIds = group.nodeIds.filter((id) => id !== "a");
+  flow.document.edges = [];
+  calls.length = 0;
+  await act(async () => {
+    await result.current.retry();
+  });
+  assert.deepEqual(calls, []);
+  assert.notEqual(result.current.view.phase, "running");
+  assert.equal(result.current.view.failedNodeId, null);
+});
+
+test("an unexpected throw while retrying ends the run as failed instead of stuck running", async () => {
+  const flow = makeFlow({}, true);
+  flow.nextStatus.set("a", "failed");
+  const { result } = renderExecution(flow, "g1");
+  await act(async () => {
+    await result.current.start();
+  });
+  assert.equal(result.current.view.phase, "failed");
+  const document = flow.document;
+  let reads = 0;
+  // The retry plan reads the document once; every later read (the runner's status check) throws.
+  flow.flow.readDocument = () => {
+    reads += 1;
+    if (reads > 1) throw new Error("boom");
+    return document;
+  };
+  await act(async () => {
+    await result.current.retry();
+  });
+  assert.equal(result.current.view.phase, "failed");
+  assert.deepEqual(result.current.view.activeNodeIds, []);
+  assert.deepEqual(result.current.runningProgress, {});
+  // The group is runnable again: a later start is not rejected as "already running".
+  flow.flow.readDocument = () => document;
+  flow.nextStatus.set("a", "succeeded");
+  await act(async () => {
+    await result.current.start();
+  });
+  assert.equal(result.current.view.phase, "completed");
 });

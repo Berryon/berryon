@@ -11,7 +11,7 @@ import {
   type NodeFlowImageDraft,
   type NodeFlowNode,
   type NodeFlowRun,
-  type NodeFlowRunRecord,
+  type NodeFlowSubmission,
   type NodeFlowVideoDraft,
   legacyNodeFlowDocumentSchema as nodeFlowDocumentSchema,
   nodeFlowImageDraftSchema,
@@ -127,45 +127,51 @@ describe("legacy bounded node flow document", () => {
     expect(nodeFlowDocumentSchema.safeParse(document).success).toBe(false);
   });
 
-  it("accepts optional run asset reference snapshots and rejects malformed entries", () => {
-    const document = createDocumentV2();
-    document.nodes = [
-      {
-        ...mediaNode("owner"),
-        media: { id: projectId, url: "https://img.berryon.ai/owner.png" },
-      },
-    ];
-    document.edges = [];
-    const assetReference = {
+  it("keeps asset identity in the prompt and rejects duplicate asset lists", () => {
+    const asset = {
+      type: "asset" as const,
       assetId: projectId,
       title: "Library image",
-      media: { id: projectId, url: "https://img.berryon.ai/library.png" },
+      media: { url: "https://img.berryon.ai/library.png" },
     };
-    document.runs = [{ ...runRecord(), assetReferences: [assetReference] }];
-    expect(documentV2Schema.safeParse(document).success).toBe(true);
-    document.runs = [runRecord()];
-    expect(documentV2Schema.safeParse(document).success).toBe(true);
-    document.runs = [
-      {
-        ...runRecord(),
-        assetReferences: [{ ...assetReference, assetId: "not-a-uuid" }],
-      },
-    ];
+    const run = { ...runRecord(), promptParts: [asset] };
+    const document = { ...createDocumentV2(), nodes: [mediaNode("owner")], runs: [run] };
+    expect(documentV2Schema.parse(document).runs[0].promptParts).toEqual([asset]);
+    expect(
+      documentV2Schema.safeParse({ ...document, runs: [{ ...run, assetReferences: [asset] }] })
+        .success,
+    ).toBe(false);
+    expect(
+      documentV2Schema.safeParse({
+        ...document,
+        runs: [{ ...run, promptParts: [{ ...asset, assetId: "bad" }] }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects a fourth history batch and compact records masquerading as active submissions", () => {
+    const runs = Array.from({ length: 4 }, (_, index) => ({
+      ...runRecord(),
+      id: crypto.randomUUID(),
+      status: "succeeded" as const,
+      results: [result(index + 1)],
+    }));
+    const batches = runs.map((run) => ({ runId: run.id, mediaIds: [run.results[0].mediaId] }));
+    const document = {
+      ...createDocumentV2(),
+      nodes: [{ ...mediaNode("owner"), resultHistory: batches }],
+      runs,
+    };
     expect(documentV2Schema.safeParse(document).success).toBe(false);
-    document.runs = [
-      {
-        ...runRecord(),
-        assetReferences: Array.from({ length: 51 }, () => assetReference),
-      },
-    ];
-    expect(documentV2Schema.safeParse(document).success).toBe(false);
-    document.runs = [
-      {
-        ...runRecord(),
-        assetReferences: [{ ...assetReference, media: undefined }],
-      },
-    ] as unknown as NodeFlowRunRecord[];
-    expect(documentV2Schema.safeParse(document).success).toBe(false);
+    document.nodes[0].resultHistory = batches.slice(-3);
+    const parsed = documentV2Schema.parse(document);
+    expect(parsed.runs[0].request.input).not.toHaveProperty("prompt");
+    expect(
+      documentV2Schema.safeParse({
+        ...parsed,
+        runs: [{ ...parsed.runs[0], status: "unknown" }, ...parsed.runs.slice(1)],
+      }).success,
+    ).toBe(false);
   });
 
   it("caps result arrays and total serialized bytes including nested generation metadata", () => {
@@ -204,7 +210,7 @@ function mediaNode(id: string, type: NodeFlowNode["type"] = "image"): NodeFlowNo
     origin: null,
   };
 }
-function runRecord(nodeId = "owner"): NodeFlowRunRecord {
+function runRecord(nodeId = "owner"): NodeFlowSubmission {
   return { ...imageRun(), nodeId, inputs: [] };
 }
 function result(index = 1) {

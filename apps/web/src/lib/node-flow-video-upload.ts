@@ -22,14 +22,23 @@ export interface NodeFlowVideoUploadInput {
 export async function uploadNodeFlowVideoBlob(
   input: NodeFlowVideoUploadInput,
 ): Promise<NodeFlowVideoUploadResult> {
-  const { blob, filename, width, height, durationSeconds } = input;
+  const { blob, width, height, durationSeconds } = input;
   if (blob.size <= 0) throw new Error("video export is empty");
   if (blob.size > MAX_ASSET_VIDEO_SIZE) {
     throw new Error(
       `video export is larger than ${Math.round(MAX_ASSET_VIDEO_SIZE / 1024 / 1024)}MB`,
     );
   }
-  const contentType = (blob.type || "video/mp4") as "video/mp4";
+  // MediaRecorder includes codec parameters. Sign and PUT the same bare container MIME type.
+  const contentType = (blob.type || "video/mp4").split(";")[0]?.trim();
+  if (
+    contentType !== "video/mp4" &&
+    contentType !== "video/webm" &&
+    contentType !== "video/quicktime"
+  )
+    throw new Error("unsupported video export type");
+  const filename =
+    contentType === "video/webm" ? input.filename.replace(/\.mp4$/i, ".webm") : input.filename;
   const presignResponse = await api.api.assets.presign.$post({
     json: { contentType, fileSize: blob.size, filename },
   });

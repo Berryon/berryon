@@ -30,6 +30,7 @@ import { previewNodeFlowGroupResizeBounds } from "@/lib/node-flow-group-resize";
 import { getNodeFlowGroupFrames, type NodeFlowGroupFrame } from "@/lib/node-flow-groups";
 import { getNodeFlowSaveTargets } from "@/lib/node-flow-save-targets";
 import { useNodeFlowUI } from "./context";
+import { NodeFlowGroupRunningBadge } from "./group-running-badge";
 import { useNodeFlowDownload } from "./use-node-flow-download";
 import "./group-frames.css";
 
@@ -488,6 +489,7 @@ export function NodeFlowGroupFrames() {
                   {frame.group.title}
                 </span>
               )}
+              <NodeFlowGroupRunningBadge progress={ui.groupExecutionProgress?.[frame.group.id]} />
               <button
                 type="button"
                 className="nf-group-action"
@@ -663,8 +665,8 @@ export function NodeFlowGroupFrames() {
             <button
               type="button"
               className="nf-group-resize-handle"
-              aria-label={t("selection.resize")}
-              title={t("selection.resize")}
+              aria-label={t("selection.groupResize")}
+              title={t("selection.groupResize")}
               disabled={ui.disabled || !ui.onResizeGroup}
               onPointerDown={(event) => startResize(frame, event)}
               onPointerMove={moveResize}

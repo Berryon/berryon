@@ -5,8 +5,8 @@ import {
   isHappyWanModel,
   MAGI_2_DELIVERY_MS,
   MAGI_2_MODEL_ID,
+  MAX_BUFFERED_VIDEO_REFERENCE_SIZE,
   MAX_UPLOAD_SIZE,
-  MAX_VIDEO_UPLOAD_SIZE,
   mediaKeyFromUrl,
   mediaReferenceSchema,
   privateAvatarAssetReferenceSchema,
@@ -241,7 +241,7 @@ export class ApimartVideoGenerationAdapter {
         );
       const bytes = await readR2Bytes(
         key,
-        kind === "video" ? MAX_VIDEO_UPLOAD_SIZE : APIMART_AUDIO_UPLOAD_LIMIT,
+        kind === "video" ? MAX_BUFFERED_VIDEO_REFERENCE_SIZE : APIMART_AUDIO_UPLOAD_LIMIT,
       );
       file = new File([new Uint8Array(bytes)], `source.${extension}`, { type });
     }

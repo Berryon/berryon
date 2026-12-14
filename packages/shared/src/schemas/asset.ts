@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ALLOWED_IMAGE_TYPES } from "./ai-image";
-import { ALLOWED_VIDEO_TYPES } from "./ai-video";
+import { ALLOWED_VIDEO_TYPES, MAX_VIDEO_UPLOAD_SIZE } from "./ai-video";
 
 export const ALLOWED_AUDIO_TYPES = [
   "audio/mpeg",
@@ -21,7 +21,7 @@ export const ALLOWED_ASSET_MEDIA_TYPES = [
 export type AllowedAssetMediaType = (typeof ALLOWED_ASSET_MEDIA_TYPES)[number];
 
 export const MAX_ASSET_IMAGE_SIZE = 20 * 1024 * 1024; // 20 MB
-export const MAX_ASSET_VIDEO_SIZE = 50 * 1024 * 1024; // 50 MB
+export const MAX_ASSET_VIDEO_SIZE = MAX_VIDEO_UPLOAD_SIZE;
 export const MAX_ASSET_AUDIO_SIZE = 30 * 1024 * 1024; // 30 MB
 export const MAX_PROMPT_LENGTH = 10_000; // characters
 
@@ -55,6 +55,13 @@ export const assetConfirmSchema = z
       .optional(),
   })
   .superRefine((value, ctx) => {
+    const limit = value.contentType.startsWith("video/")
+      ? MAX_ASSET_VIDEO_SIZE
+      : value.contentType.startsWith("audio/")
+        ? MAX_ASSET_AUDIO_SIZE
+        : MAX_ASSET_IMAGE_SIZE;
+    if (value.fileSize > limit)
+      ctx.addIssue({ code: "custom", path: ["fileSize"], message: "File size exceeds limit" });
     if (value.contentType.startsWith("audio/")) return;
     if (value.width === undefined) {
       ctx.addIssue({

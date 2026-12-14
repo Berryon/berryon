@@ -100,6 +100,13 @@
   outline: 1px solid rgb(255 255 255 / 40%);
   outline-offset: 1px;
 }
+.nf-group-running {
+  flex: none;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0.9;
+}
 .nf-group-action {
   display: flex;
   flex: none;

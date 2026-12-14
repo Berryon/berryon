@@ -1,4 +1,4 @@
-import { MAX_VIDEO_UPLOAD_SIZE } from "@repo/shared";
+import { MAX_BUFFERED_VIDEO_REFERENCE_SIZE } from "@repo/shared";
 import sharp from "sharp";
 import { FormData, Request as ProviderRequest } from "undici";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -51,7 +51,7 @@ it("stages a local video with APIMart multipart upload before submitting the edi
       prompt: "sunset",
     }),
   ).rejects.toThrow("stop after submit");
-  expect(read).toHaveBeenCalledWith("projects/test.mp4", MAX_VIDEO_UPLOAD_SIZE);
+  expect(read).toHaveBeenCalledWith("projects/test.mp4", MAX_BUFFERED_VIDEO_REFERENCE_SIZE);
   expect(requests).toEqual([
     "https://custom.example/v1/uploads/videos?retention_days=3",
     "https://custom.example/v1/videos/generations",

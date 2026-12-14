@@ -12,6 +12,7 @@ type GraphSnapshot = Pick<NodeFlowDocument, "nodes" | "edges"> & {
   stacks?: NodeFlowStack[];
   timeline?: NodeFlowTimeline;
   runIds: ReadonlySet<string>;
+  finished: NodeFlowDocument["runs"];
 };
 
 /**
@@ -40,6 +41,7 @@ export function createNodeFlowHistory() {
     ...(groups !== undefined ? { groups } : {}),
     ...(stacks !== undefined ? { stacks } : {}),
     ...(timeline !== undefined ? { timeline } : {}),
+    finished: runs.filter((run) => !isNodeFlowRunActive(run)),
     runIds: new Set(runs.filter((run) => run.status === "succeeded").map((run) => run.id)),
   });
 
@@ -57,10 +59,13 @@ export function createNodeFlowHistory() {
       const live = liveNodesById.get(node.id);
       if (!live) return node;
       if (activeRunByNode.has(node.id)) return live;
-      const newerGeneratedMedia = live.origin?.runId && !target.runIds.has(live.origin.runId);
+      const newerGeneratedMedia =
+        live.resultHistory?.some((batch) => !target.runIds.has(batch.runId)) ||
+        (live.origin?.runId && !target.runIds.has(live.origin.runId));
       if (!newerGeneratedMedia) return node;
+      const { resultPreview: _preview, ...previous } = node;
       return {
-        ...node,
+        ...previous,
         media: live.media,
         origin: live.origin,
         ...(live.resultHistory !== undefined ? { resultHistory: live.resultHistory } : {}),
@@ -109,10 +114,35 @@ export function createNodeFlowHistory() {
     if (!("stacks" in target)) delete next.stacks;
     if (extraStacks.length) next.stacks = [...(target.stacks ?? []), ...extraStacks];
     if (!("timeline" in target)) delete next.timeline;
-    const idleValidated = editIdleNodeFlow(document, () => next);
-    if (idleValidated === document && JSON.stringify(next) !== JSON.stringify(document)) {
-      return null;
+    // Deleting an owner prunes its takes from the live document. Undo can restore those
+    // immutable results, but must never resurrect a polling job or supersede a newer attempt.
+    const liveRuns = new Map(document.runs.map((run) => [run.id, run]));
+    const required = new Set(
+      next.nodes.flatMap((node) => [
+        node.origin?.runId,
+        ...(node.resultHistory ?? []).map((batch) => batch.runId),
+      ]),
+    );
+    const restored = target.finished.filter(
+      (run) =>
+        !liveRuns.has(run.id) &&
+        (required.has(run.id) || (!liveNodesById.has(run.nodeId) && targetNodeIds.has(run.nodeId))),
+    );
+    if (restored.length) {
+      const missing = new Set(restored.map((run) => run.id));
+      const ordered = target.finished.flatMap((run) => {
+        const retained = liveRuns.get(run.id);
+        if (retained) {
+          liveRuns.delete(run.id);
+          return [retained];
+        }
+        return missing.has(run.id) ? [run] : [];
+      });
+      next.runs = [...ordered, ...liveRuns.values()];
     }
+    const idleValidated = editIdleNodeFlow(document, () => next);
+    if (idleValidated === document && JSON.stringify(next) !== JSON.stringify(document))
+      return null;
     return nodeFlowDocumentSchema.safeParse(idleValidated).success ? idleValidated : null;
   };
 

@@ -5,6 +5,7 @@ import {
   MAX_FLOW_TEMPLATE_NODES,
   MAX_FLOW_TEMPLATE_PAYLOAD_BYTES,
   MAX_FLOW_TEMPLATE_RUNS,
+  MAX_NODE_FLOW_RUNS,
   type NodeFlowDocument,
   type NodeFlowNode,
   type NodeFlowPromptPart,
@@ -32,7 +33,6 @@ export function resolveNodeFlowTemplateTargetIds(input: {
 
 const MAX_DOCUMENT_NODES = 200;
 const MAX_DOCUMENT_EDGES = 400;
-const MAX_DOCUMENT_RUNS = 100;
 
 export type NodeFlowDocumentLimit = "nodes" | "edges" | "runs";
 
@@ -252,7 +252,7 @@ export function applyNodeFlowTemplate(
 
   if (document.nodes.length + newNodes.length > MAX_DOCUMENT_NODES) throw documentTooLarge("nodes");
   if (document.edges.length + newEdges.length > MAX_DOCUMENT_EDGES) throw documentTooLarge("edges");
-  if (document.runs.length + newRuns.length > MAX_DOCUMENT_RUNS) throw documentTooLarge("runs");
+  if (document.runs.length + newRuns.length > MAX_NODE_FLOW_RUNS) throw documentTooLarge("runs");
 
   const next = structuredClone(document);
   next.nodes.push(...newNodes);

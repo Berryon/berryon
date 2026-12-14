@@ -11,9 +11,9 @@ import {
   markNodeFlowBatchSubmitting,
   type NodeFlowBatchEntry,
   type NodeFlowBatchQueueState,
-  parseNodeFlowBatchQueueState,
   planNodeFlowBatchStep,
   reconcileNodeFlowBatchQueue,
+  restoreNodeFlowBatchQueue,
   submittedBatchRun,
 } from "@/lib/node-flow-batch-queue";
 import { buildNodeFlowTimeline } from "@/lib/node-flow-timeline";
@@ -122,12 +122,8 @@ export function NodeFlowBatchQueue({
     if (store) {
       try {
         const raw = store.getItem(storageKey);
-        if (raw) {
-          const parsed = parseNodeFlowBatchQueueState(JSON.parse(raw));
-          if (parsed) {
-            restoredState = reconcileNodeFlowBatchQueue(parsed, documentRef.current, Date.now());
-          }
-        }
+        // Finished/failed/orphaned queues are dropped so the panel reopens in selection mode.
+        if (raw) restoredState = restoreNodeFlowBatchQueue(raw, documentRef.current, Date.now());
       } catch {
         restoredState = null;
       }

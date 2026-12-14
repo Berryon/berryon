@@ -124,7 +124,7 @@ export const assets = {
   },
   empty: {
     dropTitle: "Drop files here",
-    dropDesc: "PNG / JPEG / WebP / GIF images (≤20 MB) and MP4 / WebM videos (≤50 MB)",
+    dropDesc: "PNG / JPEG / WebP / GIF images (≤20 MB) and MP4 / WebM videos (≤100 MB)",
     orClickToUpload: "Or click to upload",
     noMatches: "No matching assets",
   },

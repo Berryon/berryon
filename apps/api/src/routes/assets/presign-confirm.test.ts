@@ -59,6 +59,42 @@ describe("Asset presign confirm admission", () => {
     vi.restoreAllMocks();
   });
 
+  it("presigns and confirms a 100 MiB film by HEAD without buffering the video", async () => {
+    const f = await fixture();
+    const input = { filename: "film.mp4", fileSize: 100 * 1024 * 1024, contentType: "video/mp4" };
+    const read = vi.spyOn(f.services.r2Service, "readBytes");
+    const response = await f.app.request("/assets", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(input),
+    });
+    expect(response.status).toBe(200);
+    const {
+      data: { key },
+    } = (await response.json()) as { data: { key: string } };
+    expect(key.startsWith(`assets/${f.owner.id}/`)).toBe(true);
+    f.services.r2Service.setHeadSize(key, input.fileSize);
+    expect((await f.confirm({ ...input, key })).status).toBe(201);
+    expect(read).not.toHaveBeenCalled();
+    expect(await usage(f.owner.id)).toMatchObject({ totalBytes: input.fileSize, videoCount: 1 });
+  });
+
+  it.each([
+    ["video/mp4", 100],
+    ["audio/mpeg", 30],
+    ["image/png", 20],
+  ] as const)("rejects %s over its limit on presign and confirm", async (contentType, mib) => {
+    const f = await fixture();
+    const input = { filename: "upload", fileSize: mib * 1024 * 1024 + 1, contentType };
+    const response = await f.app.request("/assets", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(input),
+    });
+    expect(response.status).toBe(400);
+    expect((await f.confirm(input)).status).toBe(400);
+  });
+
   it.each([null, new Date()])(
     "does not resurrect a deleted folder upload (cleanup completed: %s)",
     async (cleanedAt) => {
