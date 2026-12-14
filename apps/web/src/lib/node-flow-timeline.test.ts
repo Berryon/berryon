@@ -150,6 +150,26 @@ test("binding a voiceover to an audio node resolves its media and persists only 
   );
 });
 
+test("a bound voiceover keeps the audio node title while its media is cleared or regenerating", () => {
+  const document = documentWith(video("a", 0), audio("n1", 0));
+  const bound = updateNodeFlowTimelineShot(document, "a", { voiceoverNodeId: "n1" });
+  const cleared: NodeFlowDocument = {
+    ...bound,
+    nodes: bound.nodes.map((node) => {
+      if (node.id !== "n1") return node;
+      const { media: _media, ...rest } = node;
+      return rest as typeof node;
+    }),
+  };
+  const shot = buildNodeFlowTimeline(cleared).shots[0];
+  assert.equal(shot?.voiceoverUrl, null);
+  assert.equal(shot?.voiceoverNodeId, "n1");
+  assert.equal(shot?.voiceoverName, "Line n1");
+  // A vanished node still resolves to no name.
+  const removed: NodeFlowDocument = { ...bound, nodes: bound.nodes.filter((n) => n.id !== "n1") };
+  assert.equal(buildNodeFlowTimeline(removed).shots[0]?.voiceoverName, null);
+});
+
 test("binding rejects non-audio or media-less nodes and URL patches unbind", () => {
   const document = documentWith(
     video("a", 0),

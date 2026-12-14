@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { layoutNodeFlowSubtitle } from "./node-flow-film-subtitle";
+import { layoutNodeFlowSubtitle, segmentText, splitGraphemes } from "./node-flow-film-subtitle";
 
 /** Deterministic metrics: CJK/fullwidth glyphs are 1em, Latin ~0.55em, spaces 0.3em. */
 const measure = (text: string, fontSize: number) => {
@@ -73,4 +73,94 @@ test("narrow (portrait) frames wrap to the 80% width of that frame", () => {
   const text = "She kept walking until the road ran out.";
   const layout = layoutNodeFlowSubtitle(text, 1080, 50, measure);
   for (const line of layout.lines) assert.ok(measure(line, layout.fontSize) <= 1080 * 0.8 + 1);
+});
+
+/** Grapheme-aware metrics: CJK and emoji clusters are 1em, Latin ~0.55em, spaces 0.3em. */
+const measureClusters = (text: string, fontSize: number) => {
+  let width = 0;
+  for (const cluster of splitGraphemes(text)) {
+    if (cluster === " ") width += 0.3 * fontSize;
+    else if (/[⺀-鿿＀-￯]|\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(cluster))
+      width += fontSize;
+    else width += 0.55 * fontSize;
+  }
+  return width;
+};
+
+/** Every produced cluster must be a whole cluster of the source: nothing was cut in half. */
+function assertClustersIntact(source: string, lines: string[]) {
+  const sourceClusters = new Set(splitGraphemes(source));
+  for (const line of lines) {
+    for (const cluster of splitGraphemes(line)) {
+      assert.ok(
+        cluster === "…" || sourceClusters.has(cluster),
+        `cut cluster ${JSON.stringify(cluster)} in ${JSON.stringify(line)}`,
+      );
+    }
+  }
+}
+
+const PORTRAIT_FRAME = 360;
+const PORTRAIT_FONT = 40;
+const FAMILY = "👨‍👩‍👧‍👦";
+const FLAG = "🇯🇵";
+const THUMB = "👍🏽";
+const HEART = "❤️";
+
+test("splitGraphemes keeps ZWJ sequences, flags, skin tones and variation selectors whole", () => {
+  assert.deepEqual(splitGraphemes(`${FAMILY}${FLAG}${THUMB}${HEART}a`), [
+    FAMILY,
+    FLAG,
+    THUMB,
+    HEART,
+    "a",
+  ]);
+  assert.deepEqual(splitGraphemes(""), []);
+});
+
+test("an unbroken run of ZWJ family emoji wraps between whole families", () => {
+  const text = FAMILY.repeat(12);
+  const layout = layoutNodeFlowSubtitle(text, PORTRAIT_FRAME, PORTRAIT_FONT, measureClusters);
+  assert.ok(layout.lines.length >= 1 && layout.lines.length <= 2);
+  assertClustersIntact(text, layout.lines);
+  for (const line of layout.lines) assert.equal(splitGraphemes(line).length > 0, true);
+});
+
+test("flags are never split into lone regional indicators", () => {
+  const text = FLAG.repeat(14);
+  const layout = layoutNodeFlowSubtitle(text, PORTRAIT_FRAME, PORTRAIT_FONT, measureClusters);
+  assertClustersIntact(text, layout.lines);
+  for (const line of layout.lines) {
+    assert.equal(
+      splitGraphemes(line.replace("…", "")).every((c) => c === FLAG),
+      true,
+    );
+  }
+});
+
+test("skin-tone and variation-selector emoji survive wrapping and ellipsis", () => {
+  const text = `${THUMB}${HEART}`.repeat(40);
+  const layout = layoutNodeFlowSubtitle(text, PORTRAIT_FRAME, PORTRAIT_FONT, measureClusters);
+  assert.equal(layout.lines.length, 2);
+  assert.ok(layout.lines[1]?.endsWith("…"), "overlong text ends with an ellipsis");
+  assertClustersIntact(text, layout.lines);
+});
+
+test("mixed CJK, Latin and emoji wrap in a narrow portrait frame without cutting clusters", () => {
+  const text = `今天天气真好 ${FAMILY} let's go to the park ${FLAG} 然后一起吃饭 ${THUMB} see you ${HEART} 晚上见`;
+  const layout = layoutNodeFlowSubtitle(text, PORTRAIT_FRAME, PORTRAIT_FONT, measureClusters);
+  assert.ok(layout.lines.length >= 1 && layout.lines.length <= 2);
+  assertClustersIntact(text, layout.lines);
+  const maxWidth = PORTRAIT_FRAME * 0.8;
+  for (const line of layout.lines) {
+    assert.ok(measureClusters(line, layout.fontSize) <= maxWidth + 1e-6, `line too wide: ${line}`);
+  }
+});
+
+test("falls back to code points when Intl.Segmenter is unavailable", () => {
+  assert.deepEqual(segmentText("a👍b", null), ["a", "👍", "b"]);
+  assert.deepEqual(
+    segmentText("a👍🏽b", new Intl.Segmenter(undefined, { granularity: "grapheme" })),
+    ["a", "👍🏽", "b"],
+  );
 });

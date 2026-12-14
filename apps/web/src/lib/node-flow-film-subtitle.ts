@@ -28,11 +28,34 @@ const CJK_RE =
 const NO_LINE_START = new Set("，。！？、；：）」』】》〉”’…—·,.!?;:)]}%".split(""));
 const NO_LINE_END = new Set("（「『【《〈“‘([{".split(""));
 
+let graphemeSegmenter: Intl.Segmenter | null | undefined;
+
+/**
+ * Splits text into user-perceived characters so wrapping and ellipsizing never cut a ZWJ emoji,
+ * flag, skin-tone modifier or variation selector in half. Falls back to code points when
+ * `Intl.Segmenter` is unavailable.
+ */
+export function splitGraphemes(text: string): string[] {
+  if (graphemeSegmenter === undefined) {
+    graphemeSegmenter =
+      typeof Intl !== "undefined" && typeof Intl.Segmenter === "function"
+        ? new Intl.Segmenter(undefined, { granularity: "grapheme" })
+        : null;
+  }
+  return segmentText(text, graphemeSegmenter);
+}
+
+/** `segmenter` null means "unavailable": split by code point. Exported for the fallback test. */
+export function segmentText(text: string, segmenter: Intl.Segmenter | null): string[] {
+  if (!segmenter) return [...text];
+  return Array.from(segmenter.segment(text), (part) => part.segment);
+}
+
 function isCjk(char: string): boolean {
   return CJK_RE.test(char);
 }
 
-/** Indexes (into `chars`) where the text may be split: chars[0..i) | chars[i..). */
+/** Indexes (into `chars`, one grapheme each) where the text may be split: chars[0..i) | chars[i..). */
 function breakCandidates(chars: string[]): number[] {
   const candidates: number[] = [];
   for (let i = 1; i < chars.length; i += 1) {
@@ -60,7 +83,7 @@ function ellipsize(
   fontSize: number,
   measure: NodeFlowSubtitleMeasure,
 ): string {
-  const chars = [...text];
+  const chars = splitGraphemes(text);
   while (
     chars.length > 1 &&
     measure(`${chars.join("").trimEnd()}${ELLIPSIS}`, fontSize) > maxWidth
@@ -78,7 +101,7 @@ function wrapAtSize(
   measure: NodeFlowSubtitleMeasure,
 ): { lines: string[]; fits: boolean } {
   if (measure(text, fontSize) <= maxWidth) return { lines: [text], fits: true };
-  const chars = [...text];
+  const chars = splitGraphemes(text);
   const candidates = breakCandidates(chars);
   let best: { lines: string[]; widest: number } | null = null;
   for (const index of candidates) {
@@ -126,7 +149,7 @@ function truncateToTwoLines(
   fontSize: number,
   measure: NodeFlowSubtitleMeasure,
 ): string[] {
-  const chars = [...text];
+  const chars = splitGraphemes(text);
   const candidates = breakCandidates(chars);
   let split = -1;
   for (const index of candidates) {

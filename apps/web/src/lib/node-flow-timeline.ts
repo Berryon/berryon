@@ -193,8 +193,10 @@ function persistedOverrides(
     voiceoverUrl: persisted?.voiceoverNodeId
       ? boundVoiceoverUrl
       : normalizeMediaUrl(persisted?.voiceoverUrl),
+    // The bound node's title is shown whenever the node exists, also while its media is cleared or
+    // being regenerated (the url is then null, but the binding is still meaningful to the user).
     voiceoverName: persisted?.voiceoverNodeId
-      ? boundVoiceoverUrl && voiceoverNode
+      ? voiceoverNode
         ? normalizeMediaName(voiceoverNode.title) || null
         : null
       : normalizeMediaName(persisted?.voiceoverName),

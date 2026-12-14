@@ -437,6 +437,7 @@ function NodeFlowEditor({
           setOpenResultsNodeId(null);
           selectNodesOnly(nodeIds);
         },
+        groupExecutionProgress: groupExecution.runningProgress,
         onOpenGroupExecution: (groupId) => {
           groupExecution.reset(groupId);
           setExecutionGroupId(groupId);

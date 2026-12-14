@@ -162,6 +162,41 @@ test("the chosen export quality is passed to the exporter", async () => {
   cleanup();
 });
 
+test("a bound voiceover keeps its audio node title while that node's media is cleared", async () => {
+  const { state, view } = mount(fixture());
+  const picker = window.document.querySelectorAll<HTMLSelectElement>(
+    "[data-timeline-voiceover-node]",
+  )[0] as HTMLSelectElement;
+  await act(async () => {
+    fireEvent.change(picker, { target: { value: "a1" } });
+  });
+  // Regeneration clears the node's media; the binding must still read as that node.
+  const cleared: NodeFlowDocument = {
+    ...state.current,
+    nodes: state.current.nodes.map((node) => {
+      if (node.id !== "a1") return node;
+      const { media: _media, ...rest } = node;
+      return rest as typeof node;
+    }),
+  };
+  view.rerender(
+    React.createElement(
+      I18nextProvider,
+      { i18n },
+      React.createElement(NodeFlowTimeline, {
+        document: cleared,
+        onChange: () => undefined,
+      } as never),
+    ),
+  );
+  // The rerender swaps the host tree, so the panel starts closed again.
+  fireEvent.click(window.document.querySelector("[data-timeline-trigger]") as Element);
+  const label = window.document.querySelector("[data-timeline-voiceover]")?.textContent ?? "";
+  assert.match(label, /Narration 1/);
+  assert.doesNotMatch(label, /Untitled audio/);
+  cleanup();
+});
+
 test("the new timeline keys exist in both locales", () => {
   const keys = [
     "pickVoiceoverNode",

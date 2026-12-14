@@ -6,7 +6,7 @@ import {
   resolveNodeFlowFilmOutput,
 } from "./node-flow-film-quality";
 
-test("1080p keeps a 1920x1080 source and uses 8 Mbps", () => {
+test("1080p keeps a 1920x1080 source and uses 5 Mbps", () => {
   assert.deepEqual(resolveNodeFlowFilmOutput("1080p", 1920, 1080), {
     width: 1920,
     height: 1080,

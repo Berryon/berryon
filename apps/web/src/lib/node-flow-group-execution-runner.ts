@@ -72,6 +72,9 @@ export interface NodeFlowGroupExecutionView {
   failedNodeIds: readonly string[];
   /** Steps that did not start because an upstream step did not succeed. */
   blockedNodeIds: readonly string[];
+  /** Steps finished so far (succeeded or skipped) out of all planned steps, for progress badges. */
+  completedCount: number;
+  totalCount: number;
   /**
    * Cost total frozen when the user confirmed. The live plan total shrinks as steps succeed, so
    * the dialog keeps showing the confirmed amount for the rest of the run.
@@ -81,9 +84,20 @@ export interface NodeFlowGroupExecutionView {
 
 export type NodeFlowGroupExecutionStepUpdate = NodeFlowGroupExecutionStepOutcome;
 
+/** What the guarded run path reports back: only `submitted` means a new run was really started. */
+export interface NodeFlowGroupRunSubmission {
+  status: "submitted" | "blocked" | "failed";
+  error?: string;
+}
+
 export interface NodeFlowGroupExecutionRunnerDeps {
   /** Submits one node through the regular guarded run path. May be called concurrently. */
-  run(nodeId: string): Promise<void>;
+  run(nodeId: string): Promise<NodeFlowGroupRunSubmission>;
+  /**
+   * Id of the node's latest run record. Read before and after `run` so a `succeeded` status that
+   * still belongs to the previous run is never mistaken for the result of this submission.
+   */
+  getRunId?(nodeId: string): string | null;
   /** Reads the current run status of one node from the live document. */
   getStatus(nodeId: string): NodeFlowGroupExecutionRunStatus;
   /**
@@ -256,6 +270,13 @@ export async function runNodeFlowGroupExecution(
     await Promise.race(inFlight.values());
     scheduleReady();
   }
+  // Nothing is in flight and nothing is schedulable, yet steps remain (e.g. a cyclic plan handed in
+  // directly): that is a failure, never a completed run.
+  if (!deps.isCancelled()) {
+    for (const step of plan.steps) {
+      if (!finished.has(step.nodeId)) finish(step, { kind: "failed", error: "unschedulable" });
+    }
+  }
   return classifyRun(plan, result, finished, deps);
 }
 
@@ -355,8 +376,15 @@ async function runStep(
     return { kind: "failed", error: "nodeUnknown" };
   }
 
+  const baselineRunId = deps.getRunId?.(step.nodeId) ?? null;
   try {
-    await deps.run(step.nodeId);
+    const submission = await deps.run(step.nodeId);
+    // A blocked/failed submission (dismissed purchase prompt, save conflict, validation error...)
+    // started no new run, so whatever status the node shows is stale: never trust it.
+    if (submission.status === "blocked") return { kind: "failed", error: "notStarted" };
+    if (submission.status === "failed") {
+      return { kind: "failed", error: submission.error ?? "runFailed" };
+    }
   } catch (error) {
     return { kind: "failed", error: errorMessage(error) };
   }
@@ -382,7 +410,15 @@ async function runStep(
   // A user cancellation may also surface as the run leaving the active status; never report the
   // stopped group as a fresh failure in that case.
   if (deps.isCancelled()) return { kind: "cancelled" };
-  if (status === "succeeded") return { kind: "succeeded" };
+  if (status === "succeeded") {
+    // Recovering an unknown submission legitimately keeps its run id; otherwise an unchanged id
+    // means this "success" is the pre-run baseline.
+    const sameRun = deps.getRunId !== undefined && deps.getRunId(step.nodeId) === baselineRunId;
+    if (sameRun && initial !== "unknown") return { kind: "failed", error: "notStarted" };
+    // Succeeded without result media (e.g. cleared) is not a finished step for its dependants.
+    if (!isStepComplete(step, deps)) return { kind: "failed", error: "noResult" };
+    return { kind: "succeeded" };
+  }
   if (status === "unknown") return { kind: "unknown" };
   if (status === "failed") return { kind: "failed", error: "runFailed" };
   return { kind: "failed", error: "notStarted" };

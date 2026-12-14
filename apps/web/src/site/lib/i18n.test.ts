@@ -21,6 +21,9 @@ test("alternate links can be limited to locales that actually exist", () => {
 test("resolves supported browser language tags to marketing locales", () => {
   assert.equal(resolveLocaleFromLanguageTag("zh-CN"), "zh-CN");
   assert.equal(resolveLocaleFromLanguageTag("zh-Hans"), "zh-CN");
+  assert.equal(resolveLocaleFromLanguageTag("zh"), "zh-CN");
+  assert.equal(resolveLocaleFromLanguageTag("ZH;q=0.8"), "zh-CN");
+  assert.equal(resolveLocaleFromLanguageTag("zhx"), undefined);
   assert.equal(resolveLocaleFromLanguageTag("ja-JP"), "ja");
   assert.equal(resolveLocaleFromLanguageTag("ko-KR"), "ko");
   assert.equal(resolveLocaleFromLanguageTag("en-US"), "en");

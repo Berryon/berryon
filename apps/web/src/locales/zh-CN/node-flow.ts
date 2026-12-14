@@ -648,6 +648,8 @@ export const nodeFlow = {
     timeout: "编组执行超时",
     notStarted: "失败成员没有开始执行，重试可再次提交",
     stop: "停止执行",
+    runInBackground: "后台运行",
+    runningProgress: "运行中 {{done}}/{{total}}",
     resumeHint: "{{count}} 个已完成成员将跳过",
     status: {
       active: "执行中",

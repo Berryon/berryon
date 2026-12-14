@@ -667,6 +667,8 @@ export const nodeFlow = {
     timeout: "Group run timed out",
     notStarted: "The failed member did not start. Retry it to submit again.",
     stop: "Stop run",
+    runInBackground: "Run in background",
+    runningProgress: "Running {{done}}/{{total}}",
     resumeHint: "{{count}} completed member(s) will be skipped",
     status: {
       active: "Running",

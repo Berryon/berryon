@@ -65,6 +65,7 @@ class GroupRunWorld {
         this.runs.push(nodeId);
         this.started.add(nodeId);
         this.statuses.set(nodeId, this.afterRun);
+        return { status: "submitted" };
       },
       getStatus: (nodeId) => {
         if (this.started.has(nodeId)) {
@@ -373,6 +374,7 @@ class ConcurrentWorld {
         this.inFlight.add(nodeId);
         this.maxInFlight = Math.max(this.maxInFlight, this.inFlight.size);
         this.statuses.set(nodeId, "active");
+        return { status: "submitted" };
       },
       getStatus: (nodeId) => {
         if (this.statuses.get(nodeId) === "active") {
@@ -385,7 +387,9 @@ class ConcurrentWorld {
         }
         return this.statuses.get(nodeId) ?? "idle";
       },
-      isComplete: (nodeId) => this.complete.has(nodeId),
+      isComplete: (nodeId) =>
+        this.complete.has(nodeId) ||
+        (this.started.includes(nodeId) && this.statuses.get(nodeId) === "succeeded"),
       sleep: () => new Promise<void>((resolve) => setImmediate(resolve)),
       isCancelled: () => this.cancelled,
     };
@@ -425,7 +429,7 @@ test("a step starts only after all of its upstream steps succeeded", async () =>
         ["a", "b", "c"].filter((id) => world.statuses.get(id) === "succeeded"),
       );
     }
-    await run(nodeId);
+    return run(nodeId);
   };
   const result = await runNodeFlowGroupExecution(plan, deps, { pollIntervalMs: 0 });
   assert.equal(result.outcome, "completed");
@@ -504,8 +508,9 @@ test("cancelling stops new steps and reports cancelled", async () => {
   const deps = world.deps();
   const run = deps.run;
   deps.run = async (nodeId) => {
-    await run(nodeId);
+    const submission = await run(nodeId);
     world.cancelled = true;
+    return submission;
   };
   const result = await runNodeFlowGroupExecution(
     makePlan(["a", "b", "c", "d", "e"], {}, {}),
@@ -556,4 +561,114 @@ test("the limiter hands out slots in order and release is idempotent", async () 
   releaseB();
   await waitC;
   assert.deepEqual(order, ["b", "c"]);
+});
+
+test("a blocked submission never reuses the stale succeeded run and skips dependants", async () => {
+  const world = new GroupRunWorld();
+  // The previous run succeeded, but its media was cleared, so the step must run again.
+  world.statuses.set("a", "succeeded");
+  const submitted: string[] = [];
+  const deps = world.deps({
+    isComplete: () => false,
+    run: async (nodeId) => {
+      submitted.push(nodeId);
+      return { status: "blocked" };
+    },
+  });
+  const result = await runNodeFlowGroupExecution(makePlan(["a", "b"]), deps);
+  assert.equal(result.outcome, "failed");
+  assert.deepEqual(submitted, ["a"]);
+  assert.deepEqual(
+    result.steps.map((step) => [step.nodeId, step.result, step.error]),
+    [
+      ["a", "failed", "notStarted"],
+      ["b", "blocked", "upstreamFailed"],
+    ],
+  );
+  assert.equal(result.retryNodeId, "a");
+});
+
+test("a failed submission fails the step with its error and blocks dependants", async () => {
+  const world = new GroupRunWorld();
+  world.statuses.set("a", "succeeded");
+  const submitted: string[] = [];
+  const deps = world.deps({
+    isComplete: () => false,
+    run: async (nodeId) => {
+      submitted.push(nodeId);
+      return { status: "failed", error: "saveFailed" };
+    },
+  });
+  const result = await runNodeFlowGroupExecution(makePlan(["a", "b", "c"]), deps);
+  assert.equal(result.outcome, "failed");
+  assert.deepEqual(submitted, ["a"]);
+  assert.equal(result.steps.find((step) => step.nodeId === "a")?.error, "saveFailed");
+  assert.deepEqual(
+    result.steps.filter((step) => step.result === "blocked").map((step) => step.nodeId),
+    ["b", "c"],
+  );
+});
+
+test("a succeeded status that still belongs to the pre-run run id is not a new success", async () => {
+  const world = new GroupRunWorld();
+  world.statuses.set("a", "failed");
+  const deps = world.deps({
+    getRunId: () => "run-1",
+    run: async () => {
+      // The guarded path claims success but the document never got a new run.
+      world.statuses.set("a", "succeeded");
+      return { status: "submitted" };
+    },
+  });
+  const result = await runNodeFlowGroupExecution(makePlan(["a", "b"]), deps);
+  assert.equal(result.outcome, "failed");
+  assert.equal(result.steps.find((step) => step.nodeId === "a")?.error, "notStarted");
+  assert.equal(result.steps.find((step) => step.nodeId === "b")?.result, "blocked");
+});
+
+test("a new run that succeeds with a new run id counts as succeeded", async () => {
+  const world = new GroupRunWorld();
+  world.statuses.set("a", "failed");
+  let runId = "run-1";
+  const deps = world.deps({
+    getRunId: () => runId,
+    run: async () => {
+      runId = "run-2";
+      world.statuses.set("a", "succeeded");
+      return { status: "submitted" };
+    },
+    isComplete: () => runId === "run-2",
+  });
+  const result = await runNodeFlowGroupExecution(makePlan(["a"]), deps);
+  assert.equal(result.outcome, "completed");
+  assert.equal(result.steps[0]?.result, "succeeded");
+});
+
+test("a succeeded run without result media fails the step instead of unblocking dependants", async () => {
+  const world = new GroupRunWorld();
+  const submitted: string[] = [];
+  const deps = world.deps({
+    isComplete: () => false,
+    run: async (nodeId) => {
+      submitted.push(nodeId);
+      world.statuses.set(nodeId, "succeeded");
+      return { status: "submitted" };
+    },
+  });
+  const result = await runNodeFlowGroupExecution(makePlan(["a", "b"]), deps);
+  assert.equal(result.outcome, "failed");
+  assert.deepEqual(submitted, ["a"]);
+  assert.equal(result.steps.find((step) => step.nodeId === "a")?.error, "noResult");
+});
+
+test("a plan whose steps can never be scheduled reports a failure, not completion", async () => {
+  const world = new GroupRunWorld();
+  const result = await runNodeFlowGroupExecution(
+    makePlan(["a", "b"], {}, { a: ["b"], b: ["a"] }),
+    world.deps(),
+  );
+  assert.equal(result.outcome, "failed");
+  assert.deepEqual(world.runs, []);
+  assert.deepEqual(result.failedNodeIds, ["a", "b"]);
+  assert.equal(result.steps[0]?.error, "unschedulable");
 });

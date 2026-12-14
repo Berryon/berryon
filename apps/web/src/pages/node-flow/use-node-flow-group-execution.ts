@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { getNodeFlowRun } from "@/lib/node-flow";
 import {
   isNodeFlowGroupExecutionNodeDone,
   type NodeFlowGroupExecutionPlan,
@@ -40,6 +41,8 @@ export interface NodeFlowGroupExecutionController {
   ownedActiveNodeIds: ReadonlySet<string>;
   /** Phase/step state the dialog renders. */
   view: NodeFlowGroupExecutionView;
+  /** Live progress of every group that is running (including ones whose dialog is closed). */
+  runningProgress: Readonly<Record<string, { done: number; total: number }>>;
   start: () => Promise<void>;
   retry: () => Promise<void>;
   cancel: () => Promise<void>;
@@ -53,6 +56,8 @@ const IDLE_VIEW: NodeFlowGroupExecutionView = {
   failedNodeId: null,
   failedNodeIds: [],
   blockedNodeIds: [],
+  completedCount: 0,
+  totalCount: 0,
   confirmedTotalMicroUsd: null,
 };
 
@@ -61,6 +66,8 @@ interface GroupRunState {
   abort: AbortController;
   activeNodeIds: Set<string>;
   confirmedTotalMicroUsd: number | null;
+  totalCount: number;
+  completedCount: number;
 }
 
 /**
@@ -140,6 +147,8 @@ export function useNodeFlowGroupExecution({
         blockedNodeIds: result.steps
           .filter((step) => step.result === "blocked")
           .map((step) => step.nodeId),
+        completedCount: state?.completedCount ?? 0,
+        totalCount: state?.totalCount ?? 0,
         confirmedTotalMicroUsd: state?.confirmedTotalMicroUsd ?? null,
       }));
       if (result.outcome === "completed") toast.success(t("groupExecution.done"));
@@ -153,37 +162,51 @@ export function useNodeFlowGroupExecution({
   const createDeps = useCallback(
     (id: string, state: GroupRunState): NodeFlowGroupExecutionRunnerDeps => {
       const publishActive = () =>
-        patchView(id, (current) => ({ ...current, activeNodeIds: [...state.activeNodeIds] }));
+        patchView(id, (current) => ({
+          ...current,
+          activeNodeIds: [...state.activeNodeIds],
+          completedCount: state.completedCount,
+        }));
       return {
         run: async (nodeId) => {
           state.activeNodeIds.add(nodeId);
           publishActive();
-          await flow.run(nodeId);
+          const outcome = await flow.run(nodeId);
           // If Stop was clicked while run() was still in pre-taskId admission, cancel the
           // newly accepted task immediately instead of leaving paid provider work running.
           if (state.cancelRequested) {
             await flow.cancel(nodeId);
           }
+          // Hand the outcome to the runner: a blocked/failed run started nothing, so the node's
+          // status still belongs to an older run and must not count as this step's result.
+          return { status: outcome.status, error: outcome.error };
         },
+        getRunId: (nodeId) => getNodeFlowRun(flow.readDocument(), nodeId)?.id ?? null,
         getStatus: (nodeId) => readNodeFlowGroupExecutionRunStatus(flow.readDocument(), nodeId),
         isComplete: (nodeId) => isNodeFlowGroupExecutionNodeDone(flow.readDocument(), nodeId),
         sleep: (ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
         isCancelled: () => state.cancelRequested,
         onStep: (update) => {
+          if (update.result === "succeeded" || update.result === "skipped") {
+            state.completedCount += 1;
+          }
           // A finished step is no longer in flight (it keeps its slot only while polling).
-          if (state.activeNodeIds.delete(update.nodeId)) publishActive();
+          state.activeNodeIds.delete(update.nodeId);
+          publishActive();
         },
       };
     },
     [flow, patchView],
   );
 
-  const begin = useCallback((id: string, confirmedTotalMicroUsd: number | null): GroupRunState => {
+  const begin = useCallback((id: string, plan: NodeFlowGroupExecutionPlan): GroupRunState => {
     const state: GroupRunState = {
       cancelRequested: false,
       abort: new AbortController(),
       activeNodeIds: new Set(),
-      confirmedTotalMicroUsd,
+      confirmedTotalMicroUsd: plan.totalMicroUsd,
+      totalCount: plan.steps.length,
+      completedCount: 0,
     };
     runs.current.set(id, state);
     return state;
@@ -197,6 +220,28 @@ export function useNodeFlowGroupExecution({
     [queryClient],
   );
 
+  /**
+   * An unexpected throw must never leave the group stuck in "running" (the dialog would offer only
+   * Stop, forever) nor escape as an unhandled rejection: end the run as failed and say so.
+   */
+  const failUnexpectedly = useCallback(
+    (id: string, state: GroupRunState, error: unknown) => {
+      state.activeNodeIds.clear();
+      patchView(id, (current) => ({
+        ...current,
+        phase: "failed",
+        activeNodeIds: [],
+        failedNodeId: null,
+        failedNodeIds: [],
+        confirmedTotalMicroUsd: state.confirmedTotalMicroUsd,
+      }));
+      toast.error(
+        error instanceof Error && error.message ? error.message : t("groupExecution.failed"),
+      );
+    },
+    [patchView, t],
+  );
+
   const start = useCallback(async () => {
     if (!groupId || runs.current.has(groupId)) return;
     // Re-plan against the freshly applied document so a stale preflight cannot start a run that
@@ -207,13 +252,11 @@ export function useNodeFlowGroupExecution({
       ownedActiveNodeIds: otherOwnedActive(groupId),
     });
     if (!current?.canRun || (billingEnabled && current.totalMicroUsd === null)) return;
-    const state = begin(groupId, current.totalMicroUsd);
+    const state = begin(groupId, current);
     patchView(groupId, () => ({
+      ...IDLE_VIEW,
       phase: "running",
-      activeNodeIds: [],
-      failedNodeId: null,
-      failedNodeIds: [],
-      blockedNodeIds: [],
+      totalCount: current.steps.length,
       confirmedTotalMicroUsd: current.totalMicroUsd,
     }));
     try {
@@ -224,6 +267,8 @@ export function useNodeFlowGroupExecution({
           signal: state.abort.signal,
         }),
       );
+    } catch (error) {
+      failUnexpectedly(groupId, state, error);
     } finally {
       finishRun(groupId, state);
     }
@@ -233,6 +278,7 @@ export function useNodeFlowGroupExecution({
     begin,
     billingEnabled,
     createDeps,
+    failUnexpectedly,
     finishRun,
     flow,
     groupId,
@@ -249,17 +295,24 @@ export function useNodeFlowGroupExecution({
       retryNodeId: failedNodeId,
       ownedActiveNodeIds: otherOwnedActive(groupId),
     });
+    // The failed member may have been deleted or left the group since the run: validate the target
+    // before entering "running" so there is nothing to unwind.
+    if (current && !current.steps.some((step) => step.nodeId === failedNodeId)) {
+      patchView(groupId, (view) => ({ ...view, failedNodeId: null, failedNodeIds: [] }));
+      toast.error(t("groupExecution.blocked"));
+      return;
+    }
     if (!current?.canRun || (billingEnabled && current.totalMicroUsd === null)) {
       if (current && !current.canRun) toast.error(t("groupExecution.blocked"));
       return;
     }
-    const state = begin(groupId, current.totalMicroUsd);
+    const state = begin(groupId, current);
     patchView(groupId, () => ({
+      ...IDLE_VIEW,
       phase: "running",
       activeNodeIds: [failedNodeId],
       failedNodeId,
-      failedNodeIds: [],
-      blockedNodeIds: [],
+      totalCount: current.steps.length,
       confirmedTotalMicroUsd: current.totalMicroUsd,
     }));
     const options = { limiter: limiter.current ?? undefined, signal: state.abort.signal };
@@ -275,11 +328,14 @@ export function useNodeFlowGroupExecution({
         return;
       }
       // Resume the remaining pending steps; both the retried node and earlier successes are now
-      // skipped by the runner, so nothing is ever charged twice.
+      // skipped by the runner (and counted by it), so nothing is ever charged twice.
+      state.completedCount = 0;
       applyResult(
         groupId,
         await runNodeFlowGroupExecution(current, createDeps(groupId, state), options),
       );
+    } catch (error) {
+      failUnexpectedly(groupId, state, error);
     } finally {
       finishRun(groupId, state);
     }
@@ -289,6 +345,7 @@ export function useNodeFlowGroupExecution({
     begin,
     billingEnabled,
     createDeps,
+    failUnexpectedly,
     finishRun,
     flow,
     groupId,
@@ -320,5 +377,15 @@ export function useNodeFlowGroupExecution({
     [groupId],
   );
 
-  return { plan, ownedActiveNodeIds, view, start, retry, cancel, reset };
+  const runningProgress = useMemo(() => {
+    const progress: Record<string, { done: number; total: number }> = {};
+    for (const [id, item] of Object.entries(views)) {
+      if (item.phase === "running") {
+        progress[id] = { done: item.completedCount, total: item.totalCount };
+      }
+    }
+    return progress;
+  }, [views]);
+
+  return { plan, ownedActiveNodeIds, view, runningProgress, start, retry, cancel, reset };
 }

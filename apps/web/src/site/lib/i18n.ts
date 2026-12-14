@@ -47,7 +47,7 @@ export function resolveLocaleFromLanguageTag(languageTag: string): MarketingLoca
     return undefined;
   }
 
-  if (normalizedTag === "zh-cn" || normalizedTag.startsWith("zh-")) {
+  if (normalizedTag === "zh" || normalizedTag === "zh-cn" || normalizedTag.startsWith("zh-")) {
     return "zh-CN";
   }
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { LOCALE_PREFERENCE_COOKIE_NAME, LOCALE_PREFERENCE_STORAGE_KEY } from "@/site/lib/i18n";
 import { LANGUAGE_STORAGE_KEY } from "../i18n/config";
-import { detectInitialLanguage, persistLanguage } from "../i18n/language";
+import { detectBrowserLanguage, detectInitialLanguage, persistLanguage } from "../i18n/language";
 import { persistLocalePreference, readLocalePreference } from "./locale-preference";
 
 test("public pages and the SPA share explicit language choices", (t) => {
@@ -107,4 +107,23 @@ test("browser fallback follows the ordered language list like the public pages",
   assert.equal(detectInitialLanguage(), "zh-CN", "falls back to the single language tag");
   navigator.language = "de";
   assert.equal(detectInitialLanguage(), "en");
+});
+
+test("a browser that reports a bare zh tag gets the Chinese app", (t) => {
+  const windowDescriptor = Object.getOwnPropertyDescriptor(globalThis, "window");
+  t.after(() => {
+    if (windowDescriptor) Object.defineProperty(globalThis, "window", windowDescriptor);
+    else Reflect.deleteProperty(globalThis, "window");
+  });
+  const setNavigator = (navigator: { language?: string; languages?: string[] }) =>
+    Object.defineProperty(globalThis, "window", { configurable: true, value: { navigator } });
+
+  setNavigator({ language: "zh", languages: ["zh"] });
+  assert.equal(detectBrowserLanguage(), "zh-CN");
+  setNavigator({ language: "zh" });
+  assert.equal(detectBrowserLanguage(), "zh-CN");
+  setNavigator({ languages: ["fr", "zh", "en"] });
+  assert.equal(detectBrowserLanguage(), "zh-CN");
+  setNavigator({ language: "en-US", languages: ["en-US"] });
+  assert.equal(detectBrowserLanguage(), "en");
 });

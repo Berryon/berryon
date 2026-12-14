@@ -30,6 +30,7 @@ import { previewNodeFlowGroupResizeBounds } from "@/lib/node-flow-group-resize";
 import { getNodeFlowGroupFrames, type NodeFlowGroupFrame } from "@/lib/node-flow-groups";
 import { getNodeFlowSaveTargets } from "@/lib/node-flow-save-targets";
 import { useNodeFlowUI } from "./context";
+import { NodeFlowGroupRunningBadge } from "./group-running-badge";
 import { useNodeFlowDownload } from "./use-node-flow-download";
 import "./group-frames.css";
 
@@ -488,6 +489,7 @@ export function NodeFlowGroupFrames() {
                   {frame.group.title}
                 </span>
               )}
+              <NodeFlowGroupRunningBadge progress={ui.groupExecutionProgress?.[frame.group.id]} />
               <button
                 type="button"
                 className="nf-group-action"
