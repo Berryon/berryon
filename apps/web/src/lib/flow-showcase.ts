@@ -246,6 +246,57 @@ export type ShowcasePublishError =
   | "runtimeInvalid"
   | "aspectRatioRequired";
 
+export type ShowcaseCopyField = "title" | "logline" | "style" | "learnPoints";
+export type ShowcaseFormField =
+  | `${"en" | "zh"}.${ShowcaseCopyField}`
+  | "film"
+  | "cover"
+  | "runtime"
+  | "aspectRatio";
+
+export interface ShowcaseFormError {
+  field: ShowcaseFormField;
+  error: ShowcasePublishError;
+}
+
+function collectCopyErrors(draft: ShowcaseCopyDraft, locale: "en" | "zh"): ShowcaseFormError[] {
+  const errors: ShowcaseFormError[] = [];
+  const add = (field: ShowcaseCopyField, error: ShowcaseCopyError) =>
+    errors.push({ field: `${locale}.${field}`, error });
+  const title = draft.title.trim();
+  const logline = draft.logline.trim();
+  const style = draft.style.trim();
+  const points = parseShowcaseLearnPoints(draft.learnPoints);
+  if (!title) add("title", "titleRequired");
+  else if (title.length > FLOW_SHOWCASE_LIMITS.title) add("title", "titleTooLong");
+  if (!logline) add("logline", "loglineRequired");
+  else if (logline.length > FLOW_SHOWCASE_LIMITS.logline) add("logline", "loglineTooLong");
+  if (!style) add("style", "styleRequired");
+  else if (style.length > FLOW_SHOWCASE_LIMITS.style) add("style", "styleTooLong");
+  if (points.length > MAX_FLOW_SHOWCASE_LEARN_POINTS) add("learnPoints", "tooManyPoints");
+  else if (points.some((point) => point.length > FLOW_SHOWCASE_LIMITS.learnPoint))
+    add("learnPoints", "pointTooLong");
+  return errors;
+}
+
+/**
+ * Every problem in the publish form, in on-screen order, each tied to the field it belongs to so
+ * the form can show it beside that field. The zh-CN block is only checked once any of it is filled.
+ */
+export function collectShowcasePublishErrors(draft: ShowcasePublishDraft): ShowcaseFormError[] {
+  const errors = collectCopyErrors(draft.en, "en");
+  if (!isBlankCopyDraft(draft.zh)) errors.push(...collectCopyErrors(draft.zh, "zh"));
+  if (!draft.filmNode) errors.push({ field: "film", error: "filmRequired" });
+  if (!draft.coverNode) errors.push({ field: "cover", error: "coverRequired" });
+  const runtime = Number(draft.runtime.trim());
+  if (!Number.isInteger(runtime) || runtime < 1 || runtime > MAX_RUNTIME_SECONDS)
+    errors.push({ field: "runtime", error: "runtimeInvalid" });
+  const aspectRatio = draft.aspectRatio.trim();
+  if (aspectRatio.length < 3 || aspectRatio.length > 8)
+    errors.push({ field: "aspectRatio", error: "aspectRatioRequired" });
+  return errors;
+}
+
 /** The limit a length error refers to, for the `{{count}}` in its message. */
 export function getShowcasePublishErrorLimit(error: ShowcasePublishError): number | null {
   switch (error) {

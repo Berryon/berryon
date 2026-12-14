@@ -111,76 +111,103 @@ export function FlowShowcaseDetailDialog({
   return (
     <>
       <Dialog open={showcase !== null} onOpenChange={(open) => !open && !busy && onClose()}>
+        {/*
+          Below `lg` the dialog is one column that scrolls as a whole with the actions pinned to its
+          bottom edge. From `lg` it is two panes: the film on the left, and on the right the text
+          (which scrolls on short screens) above the pinned actions. The text pane is
+          `display: contents` below `lg` so the header can sit above the film there.
+        */}
         <DialogContent
           closeLabel={t("showcase.detail.close")}
-          className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[1080px] gap-0 overflow-y-auto p-5 sm:p-8"
+          className="flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[1200px] flex-col gap-0 overflow-y-auto p-0 lg:flex-row lg:overflow-hidden"
           onCloseAutoFocus={onCloseAutoFocus}
         >
           {current && copy && (
             <>
-              <div className="mb-5 pr-8">
-                <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <span className={badgeVariants({ variant: "outline" })}>{copy.style}</span>
-                  <span className="tabular-nums">
-                    {t("showcase.detail.runtime")} {formatShowcaseRuntime(current.runtimeSeconds)}
-                  </span>
-                  {current.visibility === "admin" && (
-                    <span className={badgeVariants({ variant: "secondary" })}>
-                      {t("showcase.adminOnly")}
+              <div className="order-2 shrink-0 px-5 pb-5 lg:order-1 lg:flex lg:min-w-0 lg:flex-1 lg:items-center lg:justify-center lg:p-8">
+                <div
+                  className="mx-auto w-full overflow-hidden rounded-xl bg-black [--video-height:45dvh] lg:[--video-height:calc(100dvh-8rem)]"
+                  style={{
+                    aspectRatio: showcaseAspectRatioToCss(aspect),
+                    width: `min(100%, calc(var(--video-height) * ${showcaseAspectRatioValue(aspect)}))`,
+                  }}
+                >
+                  {/* biome-ignore lint/a11y/useMediaCaption: Generated films have no caption track. */}
+                  <video
+                    key={current.id}
+                    src={current.filmUrl}
+                    poster={current.coverUrl}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+              </div>
+              <div className="contents lg:order-2 lg:flex lg:min-h-0 lg:w-[23rem] lg:shrink-0 lg:flex-col lg:border-l lg:border-border">
+                <div className="order-1 shrink-0 px-5 pt-5 pr-12 pb-4 sm:pt-6 lg:px-7 lg:pt-8 lg:pb-0">
+                  <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <span className={badgeVariants({ variant: "outline" })}>{copy.style}</span>
+                    <span className="tabular-nums">
+                      {t("showcase.detail.runtime")} {formatShowcaseRuntime(current.runtimeSeconds)}
                     </span>
+                    {current.visibility === "admin" && (
+                      <span className={badgeVariants({ variant: "secondary" })}>
+                        {t("showcase.adminOnly")}
+                      </span>
+                    )}
+                  </div>
+                  <DialogTitle className="text-2xl leading-tight font-semibold tracking-tight">
+                    {copy.title}
+                  </DialogTitle>
+                  <DialogDescription className="mt-2 max-w-3xl leading-relaxed">
+                    {copy.logline}
+                  </DialogDescription>
+                </div>
+                <div className="order-3 shrink-0 px-5 pb-5 lg:min-h-0 lg:flex-1 lg:shrink lg:overflow-y-auto lg:px-7 lg:pt-6">
+                  {copy.learnPoints.length > 0 && (
+                    <section aria-labelledby="flow-showcase-learn">
+                      <h3
+                        id="flow-showcase-learn"
+                        className="text-sm font-semibold text-foreground"
+                      >
+                        {t("showcase.detail.learnTitle")}
+                      </h3>
+                      <ul className="mt-3 grid gap-x-8 gap-y-2.5 sm:grid-cols-2 lg:grid-cols-1">
+                        {copy.learnPoints.map((point) => (
+                          <li
+                            key={point}
+                            className="flex gap-2.5 text-sm leading-5 text-foreground/90"
+                          >
+                            <CheckCircleIcon
+                              aria-hidden="true"
+                              weight="fill"
+                              className="mt-0.5 size-4 shrink-0 text-primary"
+                            />
+                            <span>{point}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+                  {countLine && (
+                    <p className="mt-5 text-xs leading-relaxed text-muted-foreground">
+                      {t("showcase.detail.builtWith", { nodes: countLine })}
+                    </p>
                   )}
                 </div>
-                <DialogTitle className="text-2xl font-semibold tracking-tight">
-                  {copy.title}
-                </DialogTitle>
-                <DialogDescription className="mt-2 max-w-3xl leading-relaxed">
-                  {copy.logline}
-                </DialogDescription>
-              </div>
-              <div
-                className="mx-auto w-full overflow-hidden rounded-xl bg-black"
-                style={{
-                  aspectRatio: showcaseAspectRatioToCss(aspect),
-                  width: `min(100%, calc(62dvh * ${showcaseAspectRatioValue(aspect)}))`,
-                }}
-              >
-                {/* biome-ignore lint/a11y/useMediaCaption: Generated films have no caption track. */}
-                <video
-                  key={current.id}
-                  src={current.filmUrl}
-                  poster={current.coverUrl}
-                  controls
-                  playsInline
-                  preload="metadata"
-                  className="h-full w-full object-contain"
-                />
-              </div>
-              {copy.learnPoints.length > 0 && (
-                <section className="mt-6" aria-labelledby="flow-showcase-learn">
-                  <h3 id="flow-showcase-learn" className="text-sm font-semibold text-foreground">
-                    {t("showcase.detail.learnTitle")}
-                  </h3>
-                  <ul className="mt-3 grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
-                    {copy.learnPoints.map((point) => (
-                      <li key={point} className="flex gap-2.5 text-sm leading-5 text-foreground/90">
-                        <CheckCircleIcon
-                          aria-hidden="true"
-                          weight="fill"
-                          className="mt-0.5 size-4 shrink-0 text-primary"
-                        />
-                        <span>{point}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-              <div className="sticky -bottom-5 mt-6 flex flex-col gap-3 border-t border-border bg-dialog py-4 sm:static sm:mt-7 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:pt-6 sm:pb-0">
-                <p className="min-w-0 text-xs leading-relaxed text-muted-foreground">
-                  {countLine && t("showcase.detail.builtWith", { nodes: countLine })}
-                </p>
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <div className="sticky bottom-0 order-4 flex shrink-0 flex-col gap-2 border-t border-border bg-dialog px-5 py-4 sm:flex-row-reverse sm:items-center sm:justify-between lg:flex-col lg:items-stretch lg:px-7 lg:py-5">
+                  <Button
+                    type="button"
+                    className="w-full gap-2 rounded-lg sm:w-auto lg:w-full"
+                    disabled={busy}
+                    onClick={() => void use()}
+                  >
+                    {clone.isPending ? t("showcase.detail.using") : t("showcase.detail.use")}
+                    {!clone.isPending && <ArrowRightIcon aria-hidden="true" className="size-4" />}
+                  </Button>
                   {isAdmin && (
-                    <>
+                    <div className="flex items-center gap-2 *:flex-1 sm:*:flex-none lg:*:flex-1">
                       <Button
                         type="button"
                         variant="ghost"
@@ -205,17 +232,8 @@ export function FlowShowcaseDetailDialog({
                           ? t("showcase.detail.makePublic")
                           : t("showcase.detail.makeAdminOnly")}
                       </Button>
-                    </>
+                    </div>
                   )}
-                  <Button
-                    type="button"
-                    className="gap-2 rounded-lg"
-                    disabled={busy}
-                    onClick={() => void use()}
-                  >
-                    {clone.isPending ? t("showcase.detail.using") : t("showcase.detail.use")}
-                    {!clone.isPending && <ArrowRightIcon aria-hidden="true" className="size-4" />}
-                  </Button>
                 </div>
               </div>
             </>

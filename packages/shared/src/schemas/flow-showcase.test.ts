@@ -38,6 +38,8 @@ describe("flow showcases", () => {
     };
     const source = nodeFlowDocumentSchema.parse({
       ...createNodeFlowDocument(),
+      viewport: { x: -900, y: 400, zoom: 0.3 },
+      viewportInitialized: true,
       nodes: [
         {
           id: "poster",
@@ -104,6 +106,9 @@ describe("flow showcases", () => {
     });
     const snapshot = nodeFlowDocumentSchema.parse(toFlowShowcaseDocument(source));
     expect(snapshot.runs).toEqual([]);
+    // The clone fits its content on first open instead of inheriting the publisher's pan and zoom.
+    expect(snapshot.viewportInitialized).toBe(false);
+    expect(source.viewportInitialized).toBe(true);
     expect(snapshot.nodes.slice(1)).toEqual(source.nodes.slice(1));
     expect(snapshot.groups).toEqual(source.groups);
     expect(snapshot.stacks).toEqual(source.stacks);

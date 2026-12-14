@@ -5,6 +5,7 @@ import { showcase as enShowcase } from "../locales/en/node-flow-showcase.ts";
 import { showcase as zhShowcase } from "../locales/zh-CN/node-flow-showcase.ts";
 import {
   buildShowcasePublishInput,
+  collectShowcasePublishErrors,
   deriveShowcaseAspectRatio,
   EMPTY_SHOWCASE_COPY_DRAFT,
   formatShowcaseNodeCountLine,
@@ -193,6 +194,29 @@ test("publishing builds an admin-only payload with trimmed English copy", () => 
     aspectRatio: "16:9",
     visibility: "admin",
   });
+});
+
+test("every problem is reported beside its own field, in on-screen order", () => {
+  assert.deepEqual(collectShowcasePublishErrors(publishDraft()), []);
+  const errors = collectShowcasePublishErrors(
+    publishDraft({
+      en: { title: "", logline: "x".repeat(241), style: "Felt", learnPoints: "1\n2\n3\n4\n5\n6" },
+      zh: { ...EMPTY_SHOWCASE_COPY_DRAFT, title: "苔藓" },
+      filmNode: null,
+      coverNode: null,
+      runtime: "",
+    }),
+  );
+  assert.deepEqual(errors, [
+    { field: "en.title", error: "titleRequired" },
+    { field: "en.logline", error: "loglineTooLong" },
+    { field: "en.learnPoints", error: "tooManyPoints" },
+    { field: "zh.logline", error: "loglineRequired" },
+    { field: "zh.style", error: "styleRequired" },
+    { field: "film", error: "filmRequired" },
+    { field: "cover", error: "coverRequired" },
+    { field: "runtime", error: "runtimeInvalid" },
+  ]);
 });
 
 test("the zh-CN block is optional but must be complete once started", () => {

@@ -1,4 +1,6 @@
 export const showcase = {
+  eyebrow: "Node canvas",
+  unavailable: "That template is no longer available.",
   title: "Templates",
   subtitle:
     "Finished short films made entirely on the canvas. Watch one, then open it to see exactly how it was wired.",
@@ -60,8 +62,10 @@ export const showcase = {
       "Snapshot this canvas as a template. Pick the finished film and a cover from the nodes below.",
     unsavedHint: "Waiting for the canvas to finish saving before it can be published.",
     sectionEnglish: "English",
-    sectionChinese: "简体中文 (optional)",
-    chineseHint: "Leave empty to show the English copy to Chinese-language users.",
+    sectionChinese: "简体中文",
+    englishHint: "Required. Shown to everyone who has no translation.",
+    chineseHint: "Optional. Leave empty to show the English copy to Chinese-language users.",
+    fixErrors: "Fix the highlighted fields, then publish again.",
     fieldTitle: "Title",
     fieldLogline: "Logline",
     fieldStyle: "Art style",
@@ -98,8 +102,6 @@ export const showcase = {
       coverRequired: "Choose a cover image.",
       runtimeInvalid: "Enter a runtime between 1 and 3600 seconds.",
       aspectRatioRequired: "Choose an aspect ratio.",
-      english: "English: {{message}}",
-      chinese: "简体中文: {{message}}",
     },
   },
 };

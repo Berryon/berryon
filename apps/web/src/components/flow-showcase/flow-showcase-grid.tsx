@@ -3,10 +3,29 @@ import type { FlowShowcaseSummary } from "@repo/shared";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { FlowShowcaseCardSkeleton } from "./flow-showcase-card";
+import { DEFAULT_COVER_SIZES, FlowShowcaseCardSkeleton } from "./flow-showcase-card";
 
 const GRID_CLASS = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3";
 const SKELETON_COUNT = 6;
+
+/**
+ * Three columns leave 40-60% of the row empty with one or two cards, so a short list gets a layout
+ * of its own: one centred feature card, or two larger cards sharing the row. Three or more use the
+ * normal grid, which three cards already fill.
+ */
+function getGridLayout(count: number): { className: string; coverSizes: string } {
+  if (count === 1)
+    return {
+      className: "mx-auto grid max-w-3xl grid-cols-1 gap-4",
+      coverSizes: "(min-width: 48rem) 768px, 100vw",
+    };
+  if (count === 2)
+    return {
+      className: "grid grid-cols-1 gap-5 sm:grid-cols-2",
+      coverSizes: "(min-width: 40rem) 50vw, 100vw",
+    };
+  return { className: GRID_CLASS, coverSizes: DEFAULT_COVER_SIZES };
+}
 
 function StatePanel({
   icon,
@@ -36,7 +55,11 @@ interface FlowShowcaseGridProps {
   loading: boolean;
   error: boolean;
   onRetry: () => void;
-  renderCard: (showcase: FlowShowcaseSummary, index: number) => ReactNode;
+  renderCard: (
+    showcase: FlowShowcaseSummary,
+    index: number,
+    layout: { coverSizes: string },
+  ) => ReactNode;
 }
 
 /** Loading skeletons, an error with retry, an empty state, or the responsive card grid. */
@@ -49,7 +72,14 @@ export function FlowShowcaseGrid({
 }: FlowShowcaseGridProps) {
   const { t } = useTranslation("nodeFlow");
 
-  if (items && items.length > 0) return <div className={GRID_CLASS}>{items.map(renderCard)}</div>;
+  if (items && items.length > 0) {
+    const layout = getGridLayout(items.length);
+    return (
+      <div className={layout.className}>
+        {items.map((item, index) => renderCard(item, index, layout))}
+      </div>
+    );
+  }
   if (loading) {
     return (
       <div className={GRID_CLASS} aria-busy="true" aria-label={t("showcase.loading")} role="status">

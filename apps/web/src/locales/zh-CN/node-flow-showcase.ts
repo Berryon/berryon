@@ -1,4 +1,6 @@
 export const showcase = {
+  eyebrow: "节点画布",
+  unavailable: "该模板已不可用。",
   title: "模板",
   subtitle: "完全在画布上制作的成片。先观看，再打开画布，看清每个镜头是如何连接出来的。",
   newCanvas: "新建空白画布",
@@ -56,8 +58,10 @@ export const showcase = {
     description: "将当前画布保存为模板快照。请在下方节点中选择成片和封面。",
     unsavedHint: "画布仍在保存中，保存完成后才能发布。",
     sectionEnglish: "English",
-    sectionChinese: "简体中文（可选）",
-    chineseHint: "留空时，中文用户将看到英文文案。",
+    sectionChinese: "简体中文",
+    englishHint: "必填。没有翻译的用户将看到这份文案。",
+    chineseHint: "选填。留空时，中文用户将看到英文文案。",
+    fixErrors: "请先修正标出的字段，再重新发布。",
     fieldTitle: "标题",
     fieldLogline: "一句话简介",
     fieldStyle: "画面风格",
@@ -94,8 +98,6 @@ export const showcase = {
       coverRequired: "请选择封面图片。",
       runtimeInvalid: "请输入 1 到 3600 之间的秒数。",
       aspectRatioRequired: "请选择画面比例。",
-      english: "English: {{message}}",
-      chinese: "简体中文：{{message}}",
     },
   },
 };

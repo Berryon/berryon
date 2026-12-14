@@ -1,3 +1,4 @@
+import { PlayIcon } from "@phosphor-icons/react";
 import { type FlowShowcaseSummary, resolveFlowShowcaseCopy } from "@repo/shared";
 import { type PointerEvent, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,7 +10,7 @@ import { formatShowcaseNodeCountLine, formatShowcaseRuntime } from "@/lib/flow-s
 import { cn } from "@/lib/utils";
 
 // One column on phones, two from `sm`, three from `lg` inside the wide content shell.
-const COVER_SIZES = "(min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw";
+export const DEFAULT_COVER_SIZES = "(min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw";
 
 interface FlowShowcaseCardProps {
   showcase: FlowShowcaseSummary;
@@ -17,29 +18,40 @@ interface FlowShowcaseCardProps {
   onOpen: (showcase: FlowShowcaseSummary, trigger: HTMLButtonElement) => void;
   /** The first row holds the LCP image. */
   priority?: boolean;
+  /** `sizes` for the cover; the gallery passes wider hints when few cards share the row. */
+  coverSizes?: string;
 }
 
 /**
  * The preview `<video>`. Removing a media element from the DOM does not stop its download or free
- * its decoder, so unmounting detaches the source explicitly; rapid hovering across many cards
- * would otherwise leave detached players streaming.
+ * its decoder, so the source is attached in the effect and released in its cleanup. Setup and
+ * cleanup are symmetric on purpose: React StrictMode (dev) runs cleanup and setup once on the live
+ * element, and a cleanup that detached the source without setup restoring it left the preview
+ * blank under `pnpm dev`.
  */
-function PreviewVideo({ src }: { src: string }) {
+function PreviewVideo({
+  src,
+  playing,
+  onPlaying,
+}: {
+  src: string;
+  playing: boolean;
+  onPlaying: () => void;
+}) {
   const ref = useRef<HTMLVideoElement>(null);
-  const [playing, setPlaying] = useState(false);
   useEffect(() => {
     const video = ref.current;
+    if (!video) return;
+    video.setAttribute("src", src);
     return () => {
-      if (!video) return;
       video.pause();
       video.removeAttribute("src");
       video.load();
     };
-  }, []);
+  }, [src]);
   return (
     <video
       ref={ref}
-      src={src}
       muted
       loop
       autoPlay
@@ -47,7 +59,7 @@ function PreviewVideo({ src }: { src: string }) {
       preload="none"
       aria-hidden="true"
       tabIndex={-1}
-      onPlaying={() => setPlaying(true)}
+      onPlaying={onPlaying}
       className={cn(
         "absolute inset-0 h-full w-full bg-black object-cover transition-opacity duration-200 motion-reduce:transition-none",
         playing ? "opacity-100" : "opacity-0",
@@ -67,7 +79,13 @@ function PreviewVideo({ src }: { src: string }) {
  * assistive tech reads in order (and the button's description repeats), so nothing is flattened
  * into the button's name.
  */
-export function FlowShowcaseCard({ showcase, locale, onOpen, priority }: FlowShowcaseCardProps) {
+export function FlowShowcaseCard({
+  showcase,
+  locale,
+  onOpen,
+  priority,
+  coverSizes = DEFAULT_COVER_SIZES,
+}: FlowShowcaseCardProps) {
   const { t } = useTranslation("nodeFlow");
   const reducedMotion = usePrefersReducedMotion();
   const copy = resolveFlowShowcaseCopy(showcase.copy, locale);
@@ -77,12 +95,16 @@ export function FlowShowcaseCard({ showcase, locale, onOpen, priority }: FlowSho
   const badgesId = `${ids}-badges`;
   const countId = `${ids}-count`;
   const [previewing, setPreviewing] = useState(false);
+  const [videoPlaying, setVideoPlaying] = useState(false);
   // Closing the detail view restores focus to this button programmatically; that is not the user
   // asking for a preview. The click that opened the dialog arms this, the next focus consumes it.
   const skipFocusPreview = useRef(false);
 
   const startPreview = () => setPreviewing(true);
-  const stopPreview = () => setPreviewing(false);
+  const stopPreview = () => {
+    setPreviewing(false);
+    setVideoPlaying(false);
+  };
   // Touch has no hover: a tap should open the film, not start a preview that the tap then covers.
   const onPointerEnter = (event: PointerEvent<HTMLElement>) => {
     skipFocusPreview.current = false;
@@ -112,7 +134,7 @@ export function FlowShowcaseCard({ showcase, locale, onOpen, priority }: FlowSho
         <OptimizedCdnImage
           preset="previewCard"
           largerPreset="previewLarge"
-          sizes={COVER_SIZES}
+          sizes={coverSizes}
           src={showcase.coverUrl}
           alt=""
           loading={priority ? "eager" : "lazy"}
@@ -122,7 +144,27 @@ export function FlowShowcaseCard({ showcase, locale, onOpen, priority }: FlowSho
           height={360}
           className="h-full w-full object-cover"
         />
-        {previewing && !reducedMotion && <PreviewVideo src={showcase.filmUrl} />}
+        {previewing && !reducedMotion && (
+          <PreviewVideo
+            src={showcase.filmUrl}
+            playing={videoPlaying}
+            onPlaying={() => setVideoPlaying(true)}
+          />
+        )}
+        {/* Quiet cue that the card plays the film: shown on hover or focus, gone once it plays. */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 grid place-items-center"
+        >
+          <span
+            className={cn(
+              "grid size-11 place-items-center rounded-full bg-background/70 text-foreground opacity-0 backdrop-blur-sm transition-opacity duration-200 motion-reduce:transition-none",
+              !videoPlaying && "group-hover:opacity-100 group-has-[:focus-visible]:opacity-100",
+            )}
+          >
+            <PlayIcon weight="fill" className="size-5 translate-x-px" />
+          </span>
+        </span>
         <span className="absolute right-2 bottom-2 rounded-md bg-background/80 px-1.5 py-0.5 text-xs font-medium tabular-nums text-foreground backdrop-blur-sm">
           <span aria-hidden="true">{runtime}</span>
           <span id={runtimeId} className="sr-only">
@@ -131,8 +173,11 @@ export function FlowShowcaseCard({ showcase, locale, onOpen, priority }: FlowSho
         </span>
       </div>
       <div className="space-y-2 p-3.5">
-        <div id={badgesId} className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className={cn(badgeVariants({ variant: "outline" }), "max-w-full font-medium")}>
+        <div id={badgesId} className="flex min-w-0 flex-nowrap items-center gap-1.5">
+          <span
+            title={copy.style}
+            className={cn(badgeVariants({ variant: "outline" }), "min-w-0 max-w-full font-medium")}
+          >
             <span className="truncate">{copy.style}</span>
           </span>
           {showcase.visibility === "admin" && (

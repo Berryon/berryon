@@ -231,6 +231,25 @@ test("the preview releases its media element when it goes away", () => {
   }
 });
 
+test("the preview still has its source after React StrictMode's simulated unmount", async () => {
+  const { StrictMode } = await import("react");
+  const view = render(
+    <StrictMode>
+      <I18nextProvider i18n={i18n}>
+        <FlowShowcaseCard showcase={makeShowcase()} locale="en" onOpen={() => {}} />
+      </I18nextProvider>
+    </StrictMode>,
+  );
+  const card = view.getByRole("button", { name: "Moss & Marrow" });
+  act(() => {
+    fireEvent.focus(card);
+  });
+  const video = articleOf(card).querySelector("video");
+  assert.ok(video, "focus starts the preview");
+  // StrictMode runs the effect cleanup (source detached) and setup again on this live element.
+  assert.equal(video.getAttribute("src"), "https://cdn.example.com/film.mp4");
+});
+
 test("clicking opens the showcase and passes the trigger back for focus restoration", () => {
   const opened: { id: string; trigger: HTMLButtonElement }[] = [];
   const view = renderCard(makeShowcase(), "en", (showcase, trigger) =>
