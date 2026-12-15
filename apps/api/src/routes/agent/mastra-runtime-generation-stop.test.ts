@@ -9,7 +9,9 @@ import { GenerationTaskSubmissionError } from "../../lib/generation-task-service
 import { createMockServices } from "../../test/mocks";
 import { createTestProject, createTestUser } from "../../test/setup";
 import { startAgentRun } from "./agent-run-persistence";
+import { runAgentRuntime } from "./agent-runtime";
 import * as persistence from "./agent-runtime-persistence";
+import * as counts from "./deliverables/image-output-count";
 import type { MastraAgentLanguageModel } from "./mastra-model";
 import { runMastraAgentRuntime } from "./mastra-runtime";
 import {
@@ -19,6 +21,7 @@ import {
 } from "./mastra-runtime-result";
 import { loadAgentMessagePage } from "./message-history";
 import { classifyStep } from "./output-review.test-support";
+import { handleGenerateImage, handleGenerateVideo } from "./tool-handlers";
 import { buildAgentTools } from "./tools";
 
 const postcardUrl = publicMediaAssets["/background-remover/portrait-original.webp"]!.url;
@@ -78,6 +81,270 @@ describe("Mastra asynchronous generation boundary", () => {
     });
     projectId = (await createTestProject(user.id)).id;
   });
+
+  it.each(["generate_image", "generate_video"])(
+    "keeps the %s receipt if SSE fails after commit",
+    async (name) => {
+      const handler = name === "generate_image" ? handleGenerateImage : handleGenerateVideo;
+      const writeSSE = vi.fn(async (event: { event: string; data: string }) => {
+        if (event.event === "action") throw new Error("Connection closed");
+      });
+      const result = await handler(
+        { name, toolUseId: "call", input: { prompt: "Product photo", artifactIntent: "product" } },
+        { writeSSE },
+        {
+          userId: "agent-v2-generation-user",
+          projectId,
+          runId: crypto.randomUUID(),
+          aiService: createMockServices().aiService,
+          toolResultTexts: [],
+        },
+      );
+      expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(1);
+      expect(result).toMatchObject({
+        status: "pending",
+        taskId: "task-agent-v2-image",
+        generationTask: { taskId: "task-agent-v2-image" },
+      });
+    },
+  );
+
+  it("stops the portable runtime before siblings, another model step or pre-tool promises", async () => {
+    const userId = "agent-v2-generation-user";
+    const userMessage = "Generate a product image.";
+    const { runId } = await startAgentRun({
+      userId,
+      projectId,
+      model: "fixture",
+      selectedSkillId: null,
+      userMessage: { text: userMessage, content: [{ type: "text", content: userMessage }] },
+    });
+    mockSubmitGenerationTask.mockRejectedValueOnce(
+      new GenerationTaskSubmissionError("Not allowed", 403, "GENERATION_CONTENT_BLOCKED"),
+    );
+    const writeSSE = vi.fn(async (_event: { event: string; data: string }) => {});
+    let calls = 0;
+    await runAgentRuntime({
+      stream: { aborted: false, onAbort: vi.fn(), writeSSE },
+      adapter: {
+        identity: { provider: "test", protocol: "test", model: "fixture" },
+        createSession: () => ({
+          streamTurn: () => ({
+            final: async () => ({
+              finishReason: "tool_calls",
+              usage: null,
+              requestHash: "a".repeat(64),
+              timing: { firstChunkMs: 1, totalMs: 2 },
+              toolCalls: ["first", "second"].map((toolCallId) => ({
+                toolCallId,
+                name: "generate_image",
+                input: { prompt: `A product photo ${toolCallId}`, artifactIntent: toolCallId },
+              })),
+            }),
+            async *[Symbol.asyncIterator]() {
+              calls++;
+              yield { type: "text_delta" as const, text: "<message>Unverified promise.</message>" };
+            },
+          }),
+        }),
+      },
+      request: {
+        system: [],
+        initialMessages: [{ role: "user", content: userMessage }],
+        tools: (await buildAgentTools()).filter((t) => t.name === "generate_image"),
+        maxOutputTokens: 8192,
+        disableParallelToolCalls: false,
+      },
+      runId,
+      projectId,
+      userId,
+      userMessage,
+      aiService: createMockServices().aiService,
+    });
+    expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(1);
+    expect(calls).toBe(1);
+    expect(JSON.stringify(writeSSE.mock.calls)).not.toContain("Unverified promise");
+    expect(JSON.stringify(writeSSE.mock.calls)).toContain("content policy");
+  });
+
+  it.each(["next step", "same batch", "review unavailable", "partial batch"])(
+    "stops generation after a policy rejection (%s)",
+    async (scenario) => {
+      const userId = "agent-v2-generation-user";
+      const userMessage = "Generate a product image.";
+      const { runId, userMessageId } = await startAgentRun({
+        userId,
+        projectId,
+        model: "fixture",
+        selectedSkillId: null,
+        userMessage: { text: userMessage, content: [{ type: "text", content: userMessage }] },
+      });
+      const partial = scenario === "partial batch";
+      if (partial)
+        mockSubmitGenerationTask.mockResolvedValueOnce({ id: "first", status: "queued" });
+      mockSubmitGenerationTask.mockRejectedValueOnce(
+        new GenerationTaskSubmissionError("Not allowed", 403, "GENERATION_CONTENT_BLOCKED"),
+      );
+      const outage = scenario === "review unavailable";
+      if (outage) classifyStep.mockRejectedValueOnce(new Error("Missing output review"));
+      const call = (id: string): [string, string, object] => [
+        id,
+        "generate_image",
+        { prompt: `Product photo ${id}`, artifactIntent: id },
+      ];
+      let step = 0;
+      const model = new MastraLanguageModelV2Mock({
+        doStream: async () => ({
+          stream: toolBatch(
+            ++step === 1
+              ? [
+                  ...(partial ? [call("first")] : []),
+                  call("refused"),
+                  ...(scenario === "same batch" || partial ? [call("sibling")] : []),
+                ]
+              : [call("reworded")],
+            "This is already finished.",
+          ),
+        }),
+      });
+      const writeSSE = vi.fn(async (_event: { event: string; data: string }) => {});
+      await runMastraAgentRuntime({
+        stream: { aborted: false, onAbort: vi.fn(), writeSSE },
+        model: model as unknown as MastraAgentLanguageModel,
+        identity: { provider: "deepseek", protocol: "openai-chat-completions", model: "fixture" },
+        request: {
+          system: [],
+          initialMessages: [{ role: "user", content: userMessage }],
+          tools: (await buildAgentTools({ includeV2CanvasTools: true })).filter(
+            (t) => t.name === "generate_image",
+          ),
+          requiredToolName: "generate_image",
+          maxOutputTokens: 8192,
+          disableParallelToolCalls: false,
+        },
+        runId,
+        userMessageId,
+        projectId,
+        userId,
+        userMessage,
+        aiService: createMockServices().aiService,
+      });
+      expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(partial ? 2 : 1);
+      expect(step).toBe(1);
+      const history = await loadAgentMessagePage(projectId, { direction: "older" });
+      const assistant = history.messages.find((m) => m.role === "assistant")!;
+      expect(
+        assistant.content.filter((s) => s.type === "generation_task").map((s) => s.taskId),
+      ).toEqual(partial ? ["first"] : []);
+      expect(assistant.content).toContainEqual(
+        expect.objectContaining({
+          type: "action",
+          action: expect.objectContaining({ errorCode: "GENERATION_CONTENT_BLOCKED" }),
+        }),
+      );
+      const events = await db.select().from(agentEvents).where(eq(agentEvents.runId, runId));
+      expect(events.some((e) => e.type === "error")).toBe(false);
+      expect(JSON.stringify([events, assistant, writeSSE.mock.calls])).not.toContain(
+        "already finished",
+      );
+      expect(assistant.content.filter((s) => s.type === "text")).toEqual([
+        { type: "text", content: expect.stringContaining("content policy") },
+      ]);
+    },
+  );
+
+  it.each(["outage", "prior correction", "incorrect count", "exhausted count", "mixed mutation"])(
+    "checks the entire batch before acknowledging generation on a review outage (%s)",
+    async (scenario) => {
+      const userId = "agent-v2-generation-user";
+      const userMessage = "Read the canvas and generate an apple image.";
+      const { runId } = await startAgentRun({
+        userId,
+        projectId,
+        model: "fixture",
+        selectedSkillId: null,
+        userMessage: { text: userMessage, content: [{ type: "text", content: userMessage }] },
+      });
+      const countMismatch = scenario.endsWith("count");
+      const countReview = vi.spyOn(counts, "readImageOutputCounts").mockResolvedValue([1]);
+      if (scenario === "prior correction")
+        classifyStep.mockResolvedValueOnce({
+          claims: [{ kind: "completion", action: "generate_image", evidenceId: null }],
+          documents: [],
+          wrongLanguage: false,
+          inventory: false,
+        });
+      classifyStep.mockRejectedValueOnce(new Error("Missing output review"));
+      let attempts = 0;
+      const model = new MastraLanguageModelV2Mock({
+        doStream: async () => ({
+          stream: toolBatch(
+            [
+              scenario === "mixed mutation"
+                ? ["move", "move_shape", { shapeId: "shape:fixture", x: 5, y: 5 }]
+                : ["read", "read_canvas", {}],
+              [
+                "apple",
+                "generate_image",
+                {
+                  prompt: "Product photo of an apple",
+                  artifactIntent: "apple",
+                  numberOfImages:
+                    countMismatch && (++attempts === 1 || scenario === "exhausted count") ? 2 : 1,
+                },
+              ],
+            ],
+            "Unverified claim.",
+          ),
+        }),
+      });
+      await runMastraAgentRuntime({
+        stream: { aborted: false, onAbort: vi.fn(), writeSSE: vi.fn() },
+        model: model as unknown as MastraAgentLanguageModel,
+        identity: { provider: "deepseek", protocol: "openai-chat-completions", model: "fixture" },
+        request: {
+          system: [],
+          initialMessages: [{ role: "user", content: userMessage }],
+          tools: (await buildAgentTools({ includeV2CanvasTools: true })).filter((t) =>
+            ["generate_image", "read_canvas", "move_shape"].includes(t.name),
+          ),
+          maxOutputTokens: 8192,
+          disableParallelToolCalls: false,
+        },
+        runId,
+        projectId,
+        userId,
+        userMessage,
+        aiService: createMockServices().aiService,
+        canvasContext: {
+          shapes: [],
+          selectedShapeIds: [],
+          viewportBounds: { x: 0, y: 0, w: 640, h: 480 },
+        },
+        enableCanvasHarness: true,
+      });
+      countReview.mockRestore();
+      if (scenario === "exhausted count" || scenario === "mixed mutation") {
+        expect(mockSubmitGenerationTask).not.toHaveBeenCalled();
+        return;
+      }
+      expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(1);
+      expect(mockSubmitGenerationTask.mock.calls[0]?.[0].request.numberOfImages).toBe(1);
+      expect(model.doStreamCalls).toHaveLength(scenario === "outage" ? 1 : 2);
+      const history = await loadAgentMessagePage(projectId, { direction: "older" });
+      const assistant = history.messages.find((m) => m.role === "assistant")!;
+      expect(assistant.run?.status).toBe("completed");
+      const events = await db.select().from(agentEvents).where(eq(agentEvents.runId, runId));
+      expect(
+        events.filter(
+          (row) => row.type === "tool_status" && "taskId" in row.payload && row.payload.taskId,
+        ),
+      ).toHaveLength(1);
+      expect(assistant.content.filter((s) => s.type === "text")).toEqual([
+        { type: "text", content: "Generation submitted. Check the canvas for progress." },
+      ]);
+    },
+  );
 
   it.each(["submitted", "blocked", "review unavailable"])(
     "ends the Agent turn after generation (%s)",
@@ -610,9 +877,16 @@ function streamParts(parts: unknown[]): ReadableStream {
   });
 }
 
-function toolBatch(calls: Array<[string, string, object]>) {
+function toolBatch(calls: Array<[string, string, object]>, text?: string) {
   return streamParts([
     { type: "stream-start", warnings: [] },
+    ...(text
+      ? [
+          { type: "text-start", id: "message" },
+          { type: "text-delta", id: "message", delta: text },
+          { type: "text-end", id: "message" },
+        ]
+      : []),
     ...calls.flatMap(([id, toolName, input]) => [
       { type: "tool-input-start", id, toolName },
       { type: "tool-input-delta", id, delta: JSON.stringify(input) },

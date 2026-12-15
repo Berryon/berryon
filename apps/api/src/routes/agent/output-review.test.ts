@@ -1,6 +1,7 @@
 import { MastraLanguageModelV2Mock } from "@mastra/core/test-utils/llm-mock";
 import { expect, it, vi } from "vitest";
 import type { AgentModelAdapter, AgentModelSessionRequest } from "../../lib/agent-model/types";
+import { appLogger } from "../../lib/logger";
 import {
   isInventoryReply,
   needsInventoryCorrection,
@@ -211,6 +212,32 @@ it.each([
     await reviewStep({ ...empty, calls: [{ toolCallId: "call", toolName, args }] }, review),
   ).toBe(expected);
   expect(review).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ["TimeoutError", "timeout"],
+  ["AbortError", "aborted"],
+  ["AI_InvalidToolInputError", "invalid_verdict"],
+  ["Error", "request_failed"],
+])("logs only a bounded review failure reason for %s", async (name, reason) => {
+  const warn = vi.spyOn(appLogger, "warn").mockImplementation(() => {});
+  try {
+    const review = vi.fn().mockRejectedValue(Object.assign(new Error("private body"), { name }));
+    await reviewStep(
+      {
+        ...empty,
+        calls: [{ toolCallId: "id", toolName: "generate_image", args: { prompt: "private body" } }],
+      },
+      review,
+    );
+    expect(warn).toHaveBeenCalledWith(
+      expect.objectContaining({ reason }),
+      "Output review unavailable",
+    );
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("private body");
+  } finally {
+    warn.mockRestore();
+  }
 });
 
 it("checks silent document proposals and allows them through on an outage", async () => {

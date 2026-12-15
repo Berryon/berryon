@@ -35,6 +35,7 @@ import {
 } from "./deliverables/progress";
 import type { EmitActionContext } from "./emit-action";
 import { verifyCopyWithModel } from "./generation-copy-verifier";
+import { isGenerationPolicyBlock } from "./generation-policy";
 import { ImageReferenceCorrectionError } from "./image-reference-recovery";
 import { createCanvasDispatchPersistence } from "./mastra-canvas-dispatch-persistence";
 import { deepSeekStep } from "./mastra-model";
@@ -57,6 +58,7 @@ import {
   buildIterationSnapshots,
   buildMastraFallbackMessage,
   buildTurnResult,
+  canUseGenerationReceipts,
   hashRequest,
   type IterationSnapshot,
   isContentStreamChunk,
@@ -78,7 +80,12 @@ import {
   type GenerationSiblingRepair,
   generationRepairSlot,
 } from "./mastra-tools";
-import { actionEvidence, ReviewToolHistory, reviewWithModel } from "./output-review";
+import {
+  actionEvidence,
+  type ReviewCall,
+  ReviewToolHistory,
+  reviewWithModel,
+} from "./output-review";
 import { ProcessorRetryTracker } from "./processor-retry-tracker";
 import {
   buildMastraProtocolProcessor,
@@ -160,6 +167,7 @@ export async function runMastraAgentRuntime({
   const streamStepFirstChunks: Array<number | null> = [];
   let streamStepIndex = 0;
   let persistedBeforeSuspendCount = 0;
+  let receiptOnlyStep: number | undefined;
   let stopAfterIteration = false;
   // A submitted task ends the turn. A rejected generation sibling gets one bounded parameter repair step first.
   let stopAfterSubmission = false;
@@ -255,7 +263,10 @@ export async function runMastraAgentRuntime({
       });
       // Interrupted steps retain raw model text in the trace, but never streamed a visible reply.
       if (interrupted) turnResult.messageTexts = [];
-      else if (index === snapshots.length - 1 && exhaustedTextDelivered) {
+      else if (index === snapshots.length - 1 && (finalToolGuidance || blockedReason)) {
+        // Replay the same server text as SSE/history. Never bill discarded model narration.
+        turnResult.messageTexts = [...allMessageTexts];
+      } else if (index === snapshots.length - 1 && exhaustedTextDelivered) {
         turnResult.messageTexts = [...allMessageTexts];
         turnResult.discarded = false;
       } else if (
@@ -410,6 +421,17 @@ export async function runMastraAgentRuntime({
       toolRecords,
       questions,
       imageSelection,
+      // A terminal Mastra tripwire can still dispatch tools. Only a narration outage
+      // permits execution, after count/framing checks, with receipts verified below.
+      canExecute: () => {
+        const corrections = tracker.codesForStep(iterations.length);
+        return (
+          corrections.length === 0 ||
+          (receiptOnlyStep === iterations.length &&
+            corrections.length === 1 &&
+            corrections[0] === "OUTPUT_REVIEW_UNAVAILABLE")
+        );
+      },
       canAsk: () => !stopRequested() && !abort.signal.aborted,
       beforeSuspend: questions
         ? async (toolCallId, question) => {
@@ -495,6 +517,9 @@ export async function runMastraAgentRuntime({
         ),
       getCurrentRequest: () => emitCtx.userMessage ?? userMessage,
       reviewOutput: emitCtx.reviewOutput,
+      onReviewUnavailable: (calls: ReviewCall[]) => {
+        receiptOnlyStep = canUseGenerationReceipts(calls) ? iterations.length : undefined;
+      },
       deliverableLedger: request.deliverableLedger,
       getRequiredToolName: () => requiredToolName,
       getCommittedConstraintAnchors: () => extractCommittedConstraintAnchors(emitCtx.canvasContext),
@@ -570,7 +595,8 @@ export async function runMastraAgentRuntime({
       model,
       skills: getNativeSkills(request.selectedSkill),
       tools,
-      outputProcessors: [questionGuard?.processor ?? protocolProcessor, countProcessor],
+      // A narration tripwire short-circuits the remaining processors.
+      outputProcessors: [countProcessor, questionGuard?.processor ?? protocolProcessor],
       hooks: questionGuard?.hooks,
       maxProcessorRetries: MAX_AGENT_PROTOCOL_CORRECTIONS,
     });
@@ -856,7 +882,13 @@ export async function runMastraAgentRuntime({
     if (emitCtx.referenceRecovery?.exhausted)
       throw referenceFailure(emitCtx.referenceRecovery.exhausted);
     const missing = (siblingRepair.unrepairable ?? 0) + (siblingRepair.remainingSlots ?? 0);
-    if (toolRecords.some(({ status }) => status.errorCode === "ACTIVE_GENERATION_LIMIT_REACHED")) {
+    const policyBlocked = () => toolRecords.some(({ status }) => isGenerationPolicyBlock(status));
+    if (policyBlocked()) {
+      // The user receives a refusal. Preserve the original block even for a partial batch.
+      requiredToolName = undefined;
+    } else if (
+      toolRecords.some(({ status }) => status.errorCode === "ACTIVE_GENERATION_LIMIT_REACHED")
+    ) {
       finalRunStatus = "failed";
     } else if (!blockedReason && missing > 0) {
       finalRunStatus = "failed";
@@ -872,21 +904,24 @@ export async function runMastraAgentRuntime({
       request.deliverableLedger &&
       !requiredToolName &&
       tracker.lastCode() === "UNGROUNDED_DELIVERABLE_CLAIM";
-    const lastIteration = iterations.at(-1);
-    const submissionNotice =
-      !blockedReason &&
-      !requiredToolName &&
-      !finalToolGuidance &&
-      finalRunStatus === "completed" &&
-      fullOutput.finishReason === "tripwire" &&
-      lastIteration?.finishReason === "tripwire" &&
-      tracker.lastCode() === "OUTPUT_REVIEW_UNAVAILABLE"
+    const verifiedNotice = () => {
+      const lastIteration = iterations.at(-1);
+      return !blockedReason &&
+        !requiredToolName &&
+        !finalToolGuidance &&
+        finalRunStatus === "completed" &&
+        fullOutput.finishReason === "tripwire" &&
+        lastIteration?.finishReason === "tripwire" &&
+        receiptOnlyStep === iterations.length - 1
         ? submittedGenerationNotice(
             lastIteration.toolCalls,
             toolRecords,
             request.responseLanguage ?? userMessage,
           )
         : undefined;
+    };
+    const lastIteration = iterations.at(-1);
+    const submissionNotice = verifiedNotice();
     // Spent corrections end the run, but a final reply that only asks, offers or declines is shown.
     exhaustedTextDelivered = Boolean(
       !blockedReason &&
@@ -911,6 +946,7 @@ export async function runMastraAgentRuntime({
       );
     } else if (
       !blockedReason &&
+      !policyBlocked() &&
       fullOutput.finishReason === "tripwire" &&
       !useInventoryAfterCorrection()
     ) {
@@ -962,7 +998,12 @@ export async function runMastraAgentRuntime({
       abort.signal.throwIfAborted();
       if (emitCtx.referenceRecovery?.exhausted)
         throw referenceFailure(emitCtx.referenceRecovery.exhausted);
-      if (useInventoryAfterCorrection()) {
+      const recoveryNotice = verifiedNotice();
+      if (recoveryNotice || policyBlocked()) {
+        if (recoveryNotice) finalToolGuidance = recoveryNotice;
+        finalViolation = null;
+        requiredToolName = undefined;
+      } else if (useInventoryAfterCorrection()) {
         finalText = progressMarker;
         finalViolation = null;
       } else if (
@@ -1116,7 +1157,9 @@ export async function runMastraAgentRuntime({
       timedOut,
       timeoutMs,
       userMessage: request.responseLanguage ?? userMessage,
-      submittedGenerationTask: toolRecords.some((record) => record.status.generationTask),
+      submittedGenerationTask:
+        assistantSegments.some((segment) => segment.type === "generation_task") ||
+        toolRecords.some((record) => record.status.generationTask),
     });
     const persistedFailure = await failAgentRun({
       runId,
