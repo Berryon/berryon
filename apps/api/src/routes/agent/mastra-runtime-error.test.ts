@@ -38,7 +38,7 @@ describe("Mastra runtime failure classification", () => {
 
     expect(failure).toMatchObject({
       code: "REMOTE_IMAGE_FETCH_FAILED",
-      retryable: true,
+      retryable: false,
       userMessage: expect.stringContaining("任务仍会继续"),
       logError: {
         name: "AI_APICallError",

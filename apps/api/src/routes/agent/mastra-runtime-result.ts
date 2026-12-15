@@ -183,24 +183,50 @@ export function resolveStepFirstChunkMs(input: {
     : null;
 }
 
-// An output processor can reject narration after Mastra has dispatched the batch.
+const generationTools = new Set(["generate_image", "generate_video"]);
+const observationTools = new Set(["read_canvas", "inspect_image", "fs_list", "fs_read", "fs_grep"]);
+
+// Only this batch can be explained entirely by generation receipts. Reject an
+// ambiguous or mixed mutation batch before Mastra runs any of its business tools.
+export function canUseGenerationReceipts(calls: { toolCallId: string; toolName: string }[]) {
+  return (
+    calls.some((call) => generationTools.has(call.toolName)) &&
+    calls.every(
+      (call) =>
+        call.toolCallId?.trim() &&
+        (generationTools.has(call.toolName) || observationTools.has(call.toolName)),
+    ) &&
+    new Set(calls.map((call) => call.toolCallId)).size === calls.length
+  );
+}
+
+// An output processor can reject narration while Mastra still dispatches the batch.
 // Never replay it or publish the rejected text. Only acknowledge matching server receipts.
 export function submittedGenerationNotice(
   calls: IterationSnapshot["toolCalls"],
   records: ToolRecord[],
   language: CopyLanguageHint,
 ) {
-  if (!calls.length) return;
+  if (
+    !canUseGenerationReceipts(calls.map((call) => ({ toolCallId: call.id, toolName: call.name })))
+  )
+    return;
   const taskIds = new Set<string>();
   for (const call of calls) {
-    if (call.name !== "generate_image" && call.name !== "generate_video") return;
-    const receipt = records.find(
-      ({ tool }) => tool.toolUseId === call.id && tool.name === call.name,
-    )?.status;
-    const task = receipt?.generationTask;
+    const matches = records.filter(({ tool }) => tool.toolUseId === call.id);
+    if (matches.length !== 1 || matches[0].tool.name !== call.name) return;
+    const receipt = matches[0].status;
+    if (receipt.toolCallId !== call.id || receipt.toolName !== call.name || receipt.duplicate)
+      return;
+    if (observationTools.has(call.name)) {
+      // A completed observation can accompany submission, never substitute for it.
+      if (receipt.status !== "success" || receipt.generationTask || receipt.taskId) return;
+      continue;
+    }
+    const task = receipt.generationTask;
     if (
       !task?.taskId ||
-      receipt?.taskId !== task.taskId ||
+      receipt.taskId !== task.taskId ||
       (receipt.status !== "pending" && receipt.status !== "success") ||
       task.operation ||
       call.name !== `generate_${task.mediaType}` ||
