@@ -4,7 +4,7 @@ import {
   type NodeFlowSubmission,
   quoteImageMicroUsd,
 } from "@repo/shared";
-import { getNodeFlowRun, resolveNodeFlowRunInput } from "./node-flow";
+import { getNodeFlowRun, isNodeFlowRunActive, resolveNodeFlowRunInput } from "./node-flow";
 import { resolveNodeFlowImageGeneration } from "./node-flow-image-settings";
 import { getNodeFlowReferences, projectNodeFlowPrompt } from "./node-flow-references";
 import { quoteNodeFlowVideo, resolveNodeFlowVideoGeneration } from "./node-flow-video-settings";
@@ -23,11 +23,15 @@ export function quoteNodeFlowRequest(request: NodeFlowSubmission["request"]) {
 export function previewNodeFlowRequest(
   document: NodeFlowDocument,
   node: NodeFlowNode,
-  recovering = false,
+  useFrozenRequest = false,
 ) {
   const run = getNodeFlowRun(document, node.id);
-  if (run?.status === "unknown" || (recovering && run?.status === "submitting")) {
-    return { signature: JSON.stringify(run.request), microUsd: quoteNodeFlowRequest(run.request) };
+  if (run?.status === "unknown" || (useFrozenRequest && isNodeFlowRunActive(run))) {
+    return {
+      signature: JSON.stringify(run.request),
+      microUsd: quoteNodeFlowRequest(run.request),
+      numberOfImages: run.request.kind === "image" ? run.request.input.numberOfImages : undefined,
+    };
   }
   const refs = getNodeFlowReferences(document, node.id);
   const sources = refs.map((ref) => ref.nodeId);
@@ -39,6 +43,7 @@ export function previewNodeFlowRequest(
     return {
       signature: JSON.stringify([sources, prompt.trim(), input, referenceImages]),
       microUsd,
+      numberOfImages: input.numberOfImages,
     };
   }
   const { inputs, assetReferences, prompt } = resolveNodeFlowRunInput(document, node.id);

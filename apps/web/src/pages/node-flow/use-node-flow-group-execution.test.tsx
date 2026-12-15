@@ -557,3 +557,22 @@ test("a server price increase replaces the group preflight and requires a fresh 
   });
   assert.deepEqual(calls, ["a", "b"]);
 });
+
+test("a lost upstream reference during a requote pauses the group without binding a stale price", async () => {
+  const flow = makeFlow({}, true);
+  const original = flow.flow.run;
+  flow.flow.run = async (id, approval) => {
+    if (id === "a") return original(id, approval);
+    flow.setStatus(id, "failed");
+    flow.document.nodes[0].media = null;
+    return { status: "failed", errorCode: "QUOTE_CHANGED", quoteMicroUsd: 900_000 };
+  };
+  flow.document.nodes[1] = createNodeFlowNode("video", { x: 0, y: 0 }, { id: "b", prompt: "move" });
+  const { result } = renderExecution(flow, "g1");
+  await act(async () => {
+    await result.current.start();
+  });
+  assert.deepEqual(calls, ["a"]);
+  assert.equal(result.current.view.phase, "changed");
+  assert.equal(result.current.view.requotes?.has("b"), false);
+});

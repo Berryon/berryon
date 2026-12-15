@@ -204,6 +204,14 @@ export function NodeFlowGroupExecutionDialog({
     if (running && !inFlight && step.runStatus === "idle") {
       return t("groupExecution.status.queued");
     }
+    if (phase === "changed" && step.localMicroUsd !== undefined && step.microUsd !== null) {
+      return t("groupExecution.priceChanged", {
+        old: costLabel(
+          execution.requotes?.get(step.nodeId)?.previousMicroUsd ?? step.localMicroUsd,
+        ),
+        next: costLabel(step.microUsd),
+      });
+    }
     const statusKey = STATUS_KEYS[inFlight ? "active" : step.runStatus];
     if (statusKey) return t(statusKey);
     if (step.microUsd === null) return t("groupExecution.unknownCost");

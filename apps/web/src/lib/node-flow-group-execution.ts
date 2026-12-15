@@ -58,7 +58,13 @@ export interface NodeFlowGroupExecutionPlan {
   canRun: boolean;
 }
 
-export type NodeFlowRequotes = ReadonlyMap<string, { signature: string; microUsd: number }>;
+export interface NodeFlowRequote {
+  signature: string;
+  microUsd: number;
+  previousMicroUsd?: number;
+}
+
+export type NodeFlowRequotes = ReadonlyMap<string, NodeFlowRequote>;
 
 export interface NodeFlowGroupExecutionOptions {
   requotes?: NodeFlowRequotes;
@@ -205,7 +211,7 @@ export function planNodeFlowGroupExecution(
     const sourceIds = document.edges
       .filter((edge) => edge.target === nodeId)
       .map((edge) => edge.source);
-    const quote = previewStep(projected, node);
+    const quote = previewNodeFlowGroupStep(projected, node);
     const updated = options.requotes?.get(nodeId);
     const requoted = updated && updated.signature === quote?.signature;
 
@@ -508,7 +514,11 @@ function projectPendingMedia(
   };
 }
 
-function previewStep(document: NodeFlowDocument, node: NodeFlowNode, recovering = false) {
+export function previewNodeFlowGroupStep(
+  document: NodeFlowDocument,
+  node: NodeFlowNode,
+  recovering = false,
+) {
   try {
     return previewNodeFlowRequest(document, node, recovering);
   } catch {
@@ -530,9 +540,9 @@ export function checkNodeFlowGroupStep(
     return "missing";
   if (step.runStatus === "succeeded")
     return isNodeFlowGroupExecutionNodeDone(document, node.id) ? null : "changed";
-  const live = previewStep(document, node, step.runStatus === "unknown");
+  const live = previewNodeFlowGroupStep(document, node, step.runStatus === "unknown");
   const projected = step.pendingSourceIds.length
-    ? previewStep(
+    ? previewNodeFlowGroupStep(
         projectPendingMedia(document, new Set(step.pendingSourceIds), true),
         node,
         step.runStatus === "unknown",

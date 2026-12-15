@@ -1,6 +1,7 @@
 import type { NodeFlowDocument } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { useConfirm } from "@/components/common/dialogs";
 import { useCostLabel } from "@/lib/billing-display";
 import {
@@ -124,6 +125,18 @@ export function NodeFlowBatchQueue({
   const counts = countEntries(state?.entries ?? []);
   const running = state?.running ?? false;
 
+  useEffect(() => {
+    const store = storage();
+    const legacyKey = `node-flow-batch-queue:v1:${projectId}`;
+    try {
+      if (!store || store.getItem(legacyKey) === null) return;
+      store.removeItem(legacyKey);
+    } catch {
+      return;
+    }
+    toast.info(t("batch.unconfirmedQueue"));
+  }, [projectId, t]);
+
   // Restore the persisted queue for this project (running queues auto-continue after reload).
   useEffect(() => {
     setRestored(false);
@@ -198,11 +211,10 @@ export function NodeFlowBatchQueue({
       await Promise.all(
         due.map(async (nodeId) => {
           try {
-            const approvedMicroUsd = current.entries.find(
-              (item) => item.nodeId === nodeId,
-            )?.approvedMicroUsd;
+            const entry = current.entries.find((item) => item.nodeId === nodeId);
+            if (!entry) return;
             const result = await runNodeRef.current(nodeId, {
-              approvedMicroUsd: approvedMicroUsd ?? 0,
+              approvedMicroUsd: entry.approvedMicroUsd,
             });
             if (result && typeof result === "object") outcomeByNode.set(nodeId, result);
           } catch (error) {
@@ -290,32 +302,47 @@ export function NodeFlowBatchQueue({
 
   const start = async () => {
     const generation = generationRef.current;
-    if (
-      total > 0 &&
-      !(await confirm({
-        title: t("batch.title"),
-        description: t("batch.confirm", { count: selectedCount, cost: costLabel(total) }),
-        confirmText: t("batch.start"),
-      }))
-    )
-      return;
-    if (generation !== generationRef.current || stateRef.current) return;
-    const queue = createNodeFlowBatchQueue(
-      readDocument?.() ?? documentRef.current,
-      selection.map((item) => item.nodeId),
-      Date.now(),
-    );
-    if (
-      queue.entries.length !== selection.length ||
-      queue.entries.some(
-        (item, i) =>
-          item.approvedMicroUsd !== selection[i].approvedMicroUsd ||
-          item.baselineRunId !== selection[i].baselineRunId,
+    let pendingSelection = selection;
+    while (pendingSelection.length) {
+      const amount = nodeFlowBatchTotal(pendingSelection);
+      if (
+        amount > 0 &&
+        !(await confirm({
+          title: t("batch.title"),
+          description: t("batch.confirm", {
+            count: pendingSelection.length,
+            cost: costLabel(amount),
+          }),
+          confirmText: t("batch.start"),
+        }))
       )
-    )
+        return;
+      if (generation !== generationRef.current || stateRef.current) return;
+      const queue = createNodeFlowBatchQueue(
+        readDocumentRef.current?.() ?? documentRef.current,
+        pendingSelection.map((item) => item.nodeId),
+        Date.now(),
+      );
+      if (
+        queue.entries.length !== pendingSelection.length ||
+        queue.entries.some((item, i) => item.baselineRunId !== pendingSelection[i].baselineRunId)
+      ) {
+        toast.info(t("batch.selectionChanged"));
+        return;
+      }
+      if (
+        queue.entries.some(
+          (item, i) => item.approvedMicroUsd !== pendingSelection[i].approvedMicroUsd,
+        )
+      ) {
+        toast.info(t("priceChanged", { cost: costLabel(nodeFlowBatchTotal(queue.entries)) }));
+        pendingSelection = queue.entries;
+        continue;
+      }
+      stateRef.current = queue;
+      setState(queue);
       return;
-    stateRef.current = queue;
-    setState(queue);
+    }
   };
 
   const toggleRunning = () => {

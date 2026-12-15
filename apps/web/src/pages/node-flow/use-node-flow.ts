@@ -619,7 +619,10 @@ export function useNodeFlow(
           request.kind === "image"
             ? submitImageTask(request.input, id, { approvedMicroUsd, beforePost })
             : submitVideoTask(request.input, id, { approvedMicroUsd, beforePost });
-        const cap = approval.approvedMicroUsd ?? quoteNodeFlowRequest(request);
+        // Self-host labels estimate provider costs, but authorize no balance debit.
+        const cap = billingEnabled
+          ? (approval.approvedMicroUsd ?? quoteNodeFlowRequest(request))
+          : 0;
         const task = await submit(cap).catch(async (error: unknown) => {
           const price =
             error instanceof ApiError && error.code === "QUOTE_CHANGED"
@@ -627,6 +630,7 @@ export function useNodeFlow(
               : undefined;
           // Group approvals must go back through the full cost preflight.
           if (
+            !billingEnabled ||
             approval.check ||
             typeof price !== "number" ||
             !Number.isSafeInteger(price) ||

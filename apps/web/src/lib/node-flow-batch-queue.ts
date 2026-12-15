@@ -28,7 +28,7 @@ export type NodeFlowBatchEntryStatus =
 export interface NodeFlowBatchEntry {
   nodeId: string;
   title: string;
-  approvedMicroUsd?: number;
+  approvedMicroUsd: number;
   status: NodeFlowBatchEntryStatus;
   attempts: number;
   lastError: string | null;
@@ -157,7 +157,7 @@ function isQueueState(value: unknown): value is NodeFlowBatchQueueState {
       typeof record.title === "string" &&
       typeof record.status === "string" &&
       ENTRY_STATUSES.has(record.status) &&
-      (record.approvedMicroUsd === undefined || isNonNegativeInteger(record.approvedMicroUsd)) &&
+      isNonNegativeInteger(record.approvedMicroUsd) &&
       isNonNegativeInteger(record.attempts) &&
       (record.lastError === null || typeof record.lastError === "string") &&
       (record.nextAttemptAt === null || isFiniteNumber(record.nextAttemptAt)) &&
@@ -193,7 +193,7 @@ export function parseNodeFlowBatchQueueState(value: unknown): NodeFlowBatchQueue
       title: entry.title,
       status: entry.status,
       attempts: entry.attempts,
-      ...(entry.approvedMicroUsd !== undefined && { approvedMicroUsd: entry.approvedMicroUsd }),
+      approvedMicroUsd: entry.approvedMicroUsd,
       lastError: entry.lastError,
       nextAttemptAt: entry.nextAttemptAt,
       taskId: entry.taskId,
@@ -274,7 +274,7 @@ export function defaultNodeFlowBatchSelection(
 }
 
 export function nodeFlowBatchTotal(entries: readonly NodeFlowBatchEntry[]) {
-  return entries.reduce((sum, entry) => sum + (entry.approvedMicroUsd ?? 0), 0);
+  return entries.reduce((sum, entry) => sum + entry.approvedMicroUsd, 0);
 }
 
 export function submittedBatchRun(

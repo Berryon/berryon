@@ -95,6 +95,7 @@ function entry(nodeId: string, overrides: Partial<NodeFlowBatchEntry> = {}): Nod
   const base: NodeFlowBatchEntry = {
     nodeId,
     title: nodeId,
+    approvedMicroUsd: 0,
     status: "queued",
     attempts: 0,
     lastError: null,
@@ -334,6 +335,7 @@ test("markSubmitting only promotes queued entries and clears stale errors", () =
   assert.deepEqual(marked.entries[0], {
     nodeId: "a",
     title: "a",
+    approvedMicroUsd: 0,
     status: "submitting",
     attempts: 0,
     lastError: null,
@@ -352,6 +354,7 @@ test("markSubmitted records the task and restarts the rate window", () => {
   assert.deepEqual(marked.entries[0], {
     nodeId: "a",
     title: "a",
+    approvedMicroUsd: 0,
     status: "submitted",
     attempts: 2,
     lastError: null,
@@ -402,6 +405,7 @@ test("markFailure retries retryable failures with exponential backoff then fails
   assert.deepEqual(terminal.entries[0], {
     nodeId: "a",
     title: "a",
+    approvedMicroUsd: 0,
     status: "failed",
     attempts: 4,
     lastError: "rate limit",
@@ -450,6 +454,7 @@ test("markRetryNow requeues failed or waiting entries immediately", () => {
   assert.deepEqual(retried.entries[0], {
     nodeId: "failed",
     title: "failed",
+    approvedMicroUsd: 0,
     status: "queued",
     attempts: 2,
     lastError: "boom",
@@ -664,6 +669,9 @@ test("parse rejects malformed persisted state", () => {
     { ...valid, maxConcurrent: 0 },
     { ...valid, retryLimit: -1 },
     { ...valid, lastSubmitAt: "soon" },
+    ...[undefined, null, -1, 1.5, "0"].map((approvedMicroUsd) =>
+      JSON.stringify({ ...valid, entries: [{ ...entry("a"), approvedMicroUsd }] }),
+    ),
     { ...valid, entries: [{ ...entry("a"), status: "weird" }] },
     { ...valid, entries: [{ ...entry("a"), attempts: -1 }] },
     { ...valid, entries: [{ ...entry("a"), attempts: 1.5 }] },
@@ -760,6 +768,7 @@ test("parseNodeFlowBatchQueueState preserves runId, baselineRunId, and updatedAt
       {
         nodeId: "a",
         title: "a",
+        approvedMicroUsd: 1,
         status: "submitted",
         attempts: 1,
         lastError: null,

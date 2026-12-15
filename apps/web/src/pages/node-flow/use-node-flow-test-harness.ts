@@ -67,6 +67,7 @@ export function setup({
     results: [],
     errorMessage: null,
   }),
+  billingEnabled = true,
   gate = async () => false,
   confirm = async () => false,
   initialDocument,
@@ -80,6 +81,7 @@ export function setup({
 }: {
   persist?: (document: NodeFlowDocument) => Promise<void>;
   submit?: (key: string) => Promise<unknown>;
+  billingEnabled?: boolean;
   gate?: () => Promise<boolean>;
   confirm?: () => Promise<boolean>;
   initialDocument?: NodeFlowDocument;
@@ -301,7 +303,7 @@ export function setup({
   const hook = runInNewContext(`${hookSource}; useNodeFlow`, globals) as typeof useNodeFlow;
   const render = () => {
     cursor = 0;
-    return hook(projectId, initial, initialTitle);
+    return hook(projectId, initial, initialTitle, { billingEnabled });
   };
   render();
   return {

@@ -640,6 +640,7 @@ export const nodeFlow = {
     retry: "Retry",
   },
   groupExecution: {
+    priceChanged: "Price changed: {{old}} → {{next}}",
     changed: "Group paused. Review the changed inputs or price and confirm again.",
     stopped: "Group stopped. Some tasks may still finish and incur charges.",
     cancelUnavailable: "Could not cancel · may still incur charges",

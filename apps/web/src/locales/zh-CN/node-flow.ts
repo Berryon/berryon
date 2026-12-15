@@ -621,6 +621,7 @@ export const nodeFlow = {
     retry: "重试",
   },
   groupExecution: {
+    priceChanged: "价格已变更：{{old}} → {{next}}",
     changed: "编组已暂停。输入或价格有变，请检查并重新确认。",
     stopped: "编组已停止，部分任务仍可能完成并扣费。",
     cancelUnavailable: "无法取消，仍可能扣费",

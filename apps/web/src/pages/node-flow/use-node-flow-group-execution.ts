@@ -9,7 +9,9 @@ import {
   isNodeFlowGroupExecutionNodeDone,
   type NodeFlowGroupExecutionPlan,
   type NodeFlowGroupExecutionStep,
+  type NodeFlowRequote,
   planNodeFlowGroupExecution,
+  previewNodeFlowGroupStep,
   readNodeFlowGroupExecutionRunStatus,
 } from "@/lib/node-flow-group-execution";
 import {
@@ -21,7 +23,6 @@ import {
   type NodeFlowGroupExecutionView,
   runNodeFlowGroupExecution,
 } from "@/lib/node-flow-group-execution-runner";
-import { previewNodeFlowRequest } from "@/lib/node-flow-quote";
 import type { useNodeFlow } from "./use-node-flow";
 
 type NodeFlowController = Pick<
@@ -68,7 +69,7 @@ const IDLE_VIEW: NodeFlowGroupExecutionView = {
 interface GroupRunState {
   cancelRequested: boolean;
   paused: boolean;
-  requotes: Map<string, { signature: string; microUsd: number }>;
+  requotes: Map<string, NodeFlowRequote>;
   submitted: Set<string>;
   cancellations: Map<string, ReturnType<NodeFlowController["cancel"]>>;
   abort: AbortController;
@@ -230,9 +231,20 @@ export function useNodeFlowGroupExecution({
             state.paused = true;
             const document = flow.readDocument();
             const node = document.nodes.find((item) => item.id === nodeId);
-            if (node && outcome.quoteMicroUsd !== undefined) {
-              const { signature } = previewNodeFlowRequest(document, node);
-              state.requotes.set(nodeId, { signature, microUsd: outcome.quoteMicroUsd });
+            state.requotes.delete(nodeId);
+            // The response only prices the submitted inputs. Recheck the live document
+            // before attaching that price, including upstream media resolved during the run.
+            const quote = node && previewNodeFlowGroupStep(document, node);
+            if (
+              quote &&
+              outcome.quoteMicroUsd !== undefined &&
+              !checkNodeFlowGroupStep(document, step)
+            ) {
+              state.requotes.set(nodeId, {
+                signature: quote.signature,
+                microUsd: outcome.quoteMicroUsd,
+                previousMicroUsd: step.microUsd ?? undefined,
+              });
             }
           }
           return outcome;

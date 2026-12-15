@@ -909,3 +909,12 @@ test("a price increase only retries the same key with the new cap after explicit
     if (!accept) assert.deepEqual(harness.errors, ["priceChanged"]);
   }
 });
+
+test("self-host only approves a zero balance charge, even with an explicit provider estimate", async () => {
+  for (const approvedMicroUsd of [undefined, 18_000]) {
+    const harness = setup({ billingEnabled: false });
+    const outcome = await harness.render().run("image", { approvedMicroUsd });
+    assert.equal(outcome.status, "submitted");
+    assert.deepEqual(harness.submittedCaps, [0]);
+  }
+});

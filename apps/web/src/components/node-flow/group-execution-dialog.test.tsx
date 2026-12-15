@@ -256,3 +256,20 @@ test("a refused cancellation is visible on the affected row", () => {
   });
   assert.match(view.getAllByRole("listitem")[1].textContent ?? "", /Node b.*Could not cancel/);
 });
+
+test("a requoted member displays its previous approval and new price instead of failed", () => {
+  const document = withRun(fixture(), "a");
+  const signature = planNodeFlowGroupExecution(document, "g1")!.steps[0].signature;
+  const { view } = mount({
+    document,
+    billingEnabled: true,
+    execution: {
+      ...IDLE_VIEW,
+      phase: "changed",
+      requotes: new Map([["a", { signature, previousMicroUsd: 400_000, microUsd: 900_000 }]]),
+    },
+  });
+  const row = view.getAllByRole("listitem")[0].textContent ?? "";
+  assert.match(row, /Node a.*Price changed: \$0\.400 → \$0\.900/);
+  assert.doesNotMatch(row, /failed/i);
+});
