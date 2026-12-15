@@ -12,9 +12,11 @@ import {
   checkDrizzleTimestamps,
   checkGenerationCorePurity,
   checkHonoAppTypeChain,
+  checkLaunchChangelogEntries,
   checkMarketingTokenScope,
   checkMediaProcessorImageBoundary,
   checkMenuHandoffs,
+  checkModelLaunchCampaigns,
   checkNewSourcesHaveFocusedTests,
   checkNodeFlowComposerPopoverSides,
   checkNoJsonRepair,
@@ -45,7 +47,7 @@ function writeFixture(root: string, relPath: string, content: string): void {
   writeFileSync(full, content, "utf8");
 }
 
-test("current repository passes all 24 invariant checks", () => {
+test("current repository passes all 26 invariant checks", () => {
   const repoRoot = join(import.meta.dirname, "..");
   assert.deepEqual(checkAllRepoInvariants(repoRoot), []);
 });
@@ -734,4 +736,116 @@ test('checkNodeFlowComposerPopoverSides flags side="top" regressions in composer
       ],
     ],
   );
+});
+
+function writeLaunchFixture(
+  root: string,
+  {
+    registry = ["seedream-5.5", "new-model"],
+    routes = { "seedream-5.5": "/seedream-5-5", "new-model": "/new-model" },
+    campaigns = [{ modelId: "new-model", href: "/new-model", startedAt: "2026-12-09" }],
+  }: {
+    registry?: string[];
+    routes?: Record<string, string>;
+    campaigns?: { modelId: string; href: string; startedAt: string }[];
+  } = {},
+): void {
+  writeFixture(
+    root,
+    "packages/shared/src/config/model-registry.ts",
+    registry.map((id) => `  "${id}": {\n    id: "${id}",\n  },`).join("\n"),
+  );
+  writeFixture(
+    root,
+    "apps/web/src/site/data/model-routes.ts",
+    [
+      "export const modelPageRoutes: Record<string, string> = {",
+      ...Object.entries(routes).map(([id, href]) => `  "${id}": "${href}",`),
+      "};",
+    ].join("\n"),
+  );
+  writeFixture(
+    root,
+    "apps/web/src/lib/release-campaign.ts",
+    [
+      "export const RELEASE_CAMPAIGNS: ReleaseCampaign[] = [",
+      ...campaigns.map((campaign) =>
+        [
+          "  {",
+          `    modelId: "${campaign.modelId}",`,
+          '    label: { en: "New Model", "zh-CN": "New Model" },',
+          `    href: "${campaign.href}",`,
+          `    startedAt: "${campaign.startedAt}T00:00:00.000Z",`,
+          "  },",
+        ].join("\n"),
+      ),
+      "];",
+    ].join("\n"),
+  );
+}
+
+test("checkModelLaunchCampaigns passes an announced launch and ignores models live before the rule", (t) => {
+  const root = makeTempRepo(t);
+  writeLaunchFixture(root);
+  assert.deepEqual(checkModelLaunchCampaigns(root), []);
+});
+
+test("checkModelLaunchCampaigns flags a new model without a landing page or announcement", (t) => {
+  const root = makeTempRepo(t);
+  writeLaunchFixture(root, {
+    registry: ["seedream-5.5", "new-model", "no-page"],
+    routes: { "seedream-5.5": "/seedream-5-5", "new-model": "/new-model" },
+    campaigns: [],
+  });
+  const messages = checkModelLaunchCampaigns(root).map((v) => v.message);
+  assert.equal(messages.length, 2);
+  assert.match(messages[0] ?? "", /"new-model" is not announced.*href "\/new-model"/);
+  assert.match(messages[1] ?? "", /"no-page" has no landing page/);
+});
+
+test("checkModelLaunchCampaigns lets a model family share one announced landing page", (t) => {
+  const root = makeTempRepo(t);
+  writeLaunchFixture(root, {
+    registry: ["new-model", "new-model-prime"],
+    routes: { "new-model": "/new-model", "new-model-prime": "/new-model" },
+  });
+  assert.deepEqual(checkModelLaunchCampaigns(root), []);
+});
+
+test("checkModelLaunchCampaigns flags a campaign whose link drifts from the landing page", (t) => {
+  const root = makeTempRepo(t);
+  writeLaunchFixture(root, {
+    campaigns: [{ modelId: "new-model", href: "/old-page", startedAt: "2026-12-09" }],
+  });
+  const messages = checkModelLaunchCampaigns(root).map((v) => v.message);
+  assert.equal(messages.length, 2);
+  assert.match(messages[1] ?? "", /links to "\/old-page", but its landing page is "\/new-model"/);
+});
+
+test("checkLaunchChangelogEntries is skipped where no changelog exists", (t) => {
+  const root = makeTempRepo(t);
+  writeLaunchFixture(root);
+  assert.deepEqual(checkLaunchChangelogEntries(root), []);
+});
+
+test("checkLaunchChangelogEntries requires a dated entry that names each launch", (t) => {
+  const root = makeTempRepo(t);
+  writeLaunchFixture(root);
+  const entry = (date: string, title: string) =>
+    `export const meta = { version: "v1.0.0", date: "${date}", title: "${title}", titleZh: "" };`;
+  writeFixture(
+    root,
+    "apps/web/marketing/data/changelog-entries/v1-0-0-old.ts",
+    entry("2026-11-01", "New Model preview"),
+  );
+  const [violation] = checkLaunchChangelogEntries(root);
+  assert.equal(violation?.rule, "launch-changelog-entry");
+  assert.match(violation?.message ?? "", /"New Model" \(2026-12-09\).*on or after 2026-12-02/);
+
+  writeFixture(
+    root,
+    "apps/web/marketing/data/changelog-entries/v1-1-0-new.ts",
+    entry("2026-12-10", "New Model is live"),
+  );
+  assert.deepEqual(checkLaunchChangelogEntries(root), []);
 });

@@ -1597,6 +1597,212 @@ export function checkMenuHandoffs(root: string): InvariantViolation[] {
   return issues;
 }
 
+const MODEL_REGISTRY_FILE = "packages/shared/src/config/model-registry.ts";
+const MODEL_ROUTES_FILE = "apps/web/src/site/data/model-routes.ts";
+const RELEASE_CAMPAIGNS_FILE = "apps/web/src/lib/release-campaign.ts";
+const CHANGELOG_ENTRIES_DIR = "apps/web/marketing/data/changelog-entries";
+const CHANGELOG_GRACE_DAYS = 7;
+
+/**
+ * Models that were live before launches were tracked. Never add to this list: a new model gets a
+ * landing page and a `RELEASE_CAMPAIGNS` entry instead, which is what the launch bar announces.
+ */
+const MODELS_LAUNCHED_BEFORE_CAMPAIGNS = new Set([
+  "gpt-image-1.5",
+  "gpt-image-2",
+  "gpt-image-2.5-flare",
+  "gpt-image-2.5-sunburst",
+  "gpt-image-2.6-flare",
+  "gpt-image-2.6-sunburst",
+  "nano-banana-2",
+  "nano-banana-2.1",
+  "nano-banana-pro",
+  "seedream-4.5",
+  "seedream-5-lite",
+  "seedream-5-pro",
+  "seedream-5.5",
+  "kling-v4-image",
+  "kling-v4-long-image",
+  "flux-2-pro",
+  "flux-3-image",
+  "flux-3-image-klein",
+  "ideogram-4.5",
+  "midjourney-v7",
+  "midjourney-v8.1",
+  "midjourney-v8.2",
+  "veo-3.1-fast-generate-preview",
+  "veo-3.1-generate-preview",
+  "kling-v3-pro",
+  "seedance-v1.5-pro",
+  "seedance-2.0",
+  "seedance-2.0-fast",
+  "seedance-2.5",
+  "seedance-2-5-flash",
+  "happy-horse",
+  "minimax-h3",
+  "grok-imagine-video-1.5",
+  "magi-2",
+]);
+
+export interface LaunchCampaignEntry {
+  modelId: string;
+  href: string;
+  startedAt: string;
+  label: string;
+}
+
+/** Every `{ ... }` object in an array literal that starts at `marker`, as raw text. */
+function arrayObjectChunks(source: string, marker: string): string[] {
+  const start = source.indexOf(marker);
+  if (start < 0) return [];
+  // Skip a type annotation such as `ReleaseCampaign[]`: the literal starts after `=`.
+  const assign = source.indexOf("=", start + marker.length);
+  const open = assign < 0 ? -1 : source.indexOf("[", assign);
+  if (open < 0) return [];
+  const chunks: string[] = [];
+  let depth = 0;
+  let chunkStart = -1;
+  for (let index = open + 1; index < source.length; index++) {
+    const char = source[index];
+    if (char === "{") {
+      if (depth === 0) chunkStart = index;
+      depth++;
+    } else if (char === "}") {
+      depth--;
+      if (depth === 0 && chunkStart >= 0) chunks.push(source.slice(chunkStart, index + 1));
+    } else if (char === "]" && depth === 0) {
+      break;
+    }
+  }
+  return chunks;
+}
+
+const stringField = (chunk: string, field: string) =>
+  chunk.match(new RegExp(`\\b${field}: "([^"]+)"`))?.[1];
+
+export function parseLaunchCampaigns(source: string): LaunchCampaignEntry[] {
+  return arrayObjectChunks(source, "export const RELEASE_CAMPAIGNS").map((chunk) => ({
+    modelId: stringField(chunk, "modelId") ?? "",
+    href: stringField(chunk, "href") ?? "",
+    startedAt: stringField(chunk, "startedAt") ?? "",
+    label: chunk.match(/\ben: "([^"]+)"/)?.[1] ?? "",
+  }));
+}
+
+export function parseRegistryModelIds(source: string): string[] {
+  return [...source.matchAll(/^\s+id: "([^"]+)",$/gm)].map((match) => match[1]);
+}
+
+export function parseModelPageRoutes(source: string): Map<string, string> {
+  const start = source.indexOf("export const modelPageRoutes");
+  const end = source.indexOf("\n};", start);
+  if (start < 0 || end < 0) return new Map();
+  const body = source.slice(start, end);
+  return new Map(
+    [...body.matchAll(/^\s+"?([\w.-]+)"?: "(\/[^"]*)",$/gm)].map((match) => [match[1], match[2]]),
+  );
+}
+
+/**
+ * 25. A model added to the shared registry is a launch: it needs a landing page in
+ * `modelPageRoutes` and a `RELEASE_CAMPAIGNS` entry pointing at that page, so the launch bar and
+ * the model picker's "New" badge announce it without anyone remembering to.
+ */
+export function checkModelLaunchCampaigns(root: string): InvariantViolation[] {
+  if (
+    ![MODEL_REGISTRY_FILE, MODEL_ROUTES_FILE, RELEASE_CAMPAIGNS_FILE].every((file) =>
+      existsSync(join(root, file)),
+    )
+  ) {
+    return [];
+  }
+  const modelIds = parseRegistryModelIds(readRel(root, MODEL_REGISTRY_FILE));
+  const routes = parseModelPageRoutes(readRel(root, MODEL_ROUTES_FILE));
+  const campaigns = parseLaunchCampaigns(readRel(root, RELEASE_CAMPAIGNS_FILE));
+  const campaignHrefs = new Set(campaigns.map((campaign) => campaign.href));
+  const violations: InvariantViolation[] = [];
+
+  for (const modelId of modelIds) {
+    if (MODELS_LAUNCHED_BEFORE_CAMPAIGNS.has(modelId)) continue;
+    const route = routes.get(modelId);
+    if (!route) {
+      violations.push({
+        rule: "model-launch-campaign",
+        file: MODEL_ROUTES_FILE,
+        message: `new model "${modelId}" has no landing page: add it to modelPageRoutes (a family shares one page)`,
+      });
+      continue;
+    }
+    if (!campaignHrefs.has(route)) {
+      violations.push({
+        rule: "model-launch-campaign",
+        file: RELEASE_CAMPAIGNS_FILE,
+        message: `new model "${modelId}" is not announced: add a RELEASE_CAMPAIGNS entry with href "${route}" and startedAt set to the launch day; the launch bar rotates it in and retires it after activeDays`,
+      });
+    }
+  }
+
+  const knownModels = new Set(modelIds);
+  for (const campaign of campaigns) {
+    if (!campaign.modelId || !campaign.href || !campaign.startedAt || !campaign.label) {
+      violations.push({
+        rule: "model-launch-campaign",
+        file: RELEASE_CAMPAIGNS_FILE,
+        message:
+          "each RELEASE_CAMPAIGNS entry needs string-literal modelId, href, startedAt and an en label",
+      });
+      continue;
+    }
+    if (!knownModels.has(campaign.modelId)) {
+      violations.push({
+        rule: "model-launch-campaign",
+        file: RELEASE_CAMPAIGNS_FILE,
+        message: `campaign modelId "${campaign.modelId}" is not in the model registry`,
+      });
+    } else if (routes.get(campaign.modelId) !== campaign.href) {
+      violations.push({
+        rule: "model-launch-campaign",
+        file: RELEASE_CAMPAIGNS_FILE,
+        message: `campaign for "${campaign.modelId}" links to "${campaign.href}", but its landing page is "${routes.get(campaign.modelId) ?? "missing"}"`,
+      });
+    }
+  }
+  return violations;
+}
+
+/**
+ * 26. Where the Cloud changelog exists, every announced launch also has a changelog entry that names
+ * the model and is dated no earlier than a week before the launch.
+ */
+export function checkLaunchChangelogEntries(root: string): InvariantViolation[] {
+  const entriesDir = join(root, CHANGELOG_ENTRIES_DIR);
+  if (!existsSync(entriesDir) || !existsSync(join(root, RELEASE_CAMPAIGNS_FILE))) return [];
+  const entries = readdirSync(entriesDir)
+    .filter((name) => /^v.+\.ts$/.test(name))
+    .map((name) => {
+      const source = readRel(root, `${CHANGELOG_ENTRIES_DIR}/${name}`);
+      return { source, date: source.match(/\bdate: "(\d{4}-\d{2}-\d{2})"/)?.[1] ?? "" };
+    });
+  const violations: InvariantViolation[] = [];
+  for (const campaign of parseLaunchCampaigns(readRel(root, RELEASE_CAMPAIGNS_FILE))) {
+    if (!campaign.label || !campaign.startedAt) continue;
+    const earliest = new Date(Date.parse(campaign.startedAt) - CHANGELOG_GRACE_DAYS * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    const announced = entries.some(
+      (entry) => entry.date >= earliest && entry.source.includes(campaign.label),
+    );
+    if (!announced) {
+      violations.push({
+        rule: "launch-changelog-entry",
+        file: CHANGELOG_ENTRIES_DIR,
+        message: `launch "${campaign.label}" (${campaign.startedAt.slice(0, 10)}) has no changelog entry: add one dated on or after ${earliest} that names "${campaign.label}" and links ${campaign.href}`,
+      });
+    }
+  }
+  return violations;
+}
+
 export function checkAllRepoInvariants(
   root = process.cwd(),
   addedFiles: readonly string[] = [],
@@ -1626,6 +1832,8 @@ export function checkAllRepoInvariants(
     ...checkNoSpinnerWithShimmer(root),
     ...checkPaidProviderRoutesGuarded(root),
     ...checkNodeFlowComposerPopoverSides(root),
+    ...checkModelLaunchCampaigns(root),
+    ...checkLaunchChangelogEntries(root),
   ];
 }
 
@@ -1633,7 +1841,7 @@ function main(): number {
   const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
   const violations = checkAllRepoInvariants(root, addedFilesSinceBase(root));
   if (violations.length === 0) {
-    console.log("✅ check-repo-invariants: all 24 structural and hygiene checks passed");
+    console.log("✅ check-repo-invariants: all 26 structural and hygiene checks passed");
     return 0;
   }
   console.error(`❌ check-repo-invariants: ${violations.length} violation(s) found:`);
