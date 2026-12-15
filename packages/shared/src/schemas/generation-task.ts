@@ -48,6 +48,8 @@ export const taskChargeReceiptSchema = z.object({
   reservedMicroUsd: z.number().int().nonnegative().nullable(),
   refundedMicroUsd: z.number().int().nonnegative().nullable(),
   chargedMicroUsd: z.number().int().nonnegative().nullable(),
+  requestedCount: z.number().int().positive().optional(),
+  deliveredCount: z.number().int().positive().optional(),
 });
 export type TaskChargeReceipt = z.infer<typeof taskChargeReceiptSchema>;
 
