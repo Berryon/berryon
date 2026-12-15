@@ -18,7 +18,8 @@ export function CanvasLayout() {
   // in parallel with session verification so cold /canvas/:id entry collapses from 5 stages to 1.
   useEffect(() => {
     const target = parseEditorTargetFromPath(location.pathname);
-    if (target) {
+    // The video route prefetches its own project after the workspace access check.
+    if (target?.editorType === "canvas") {
       prefetchCanvasRoute(target.projectId, target.editorType);
     }
   }, [location.pathname]);

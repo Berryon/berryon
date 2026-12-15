@@ -66,10 +66,10 @@ export async function installFixtures(context) {
     key: RELEASE_CAMPAIGN_STORAGE_KEY,
     id: ACTIVE_RELEASE_CAMPAIGN.id,
   });
-  const profile = { ...user };
+  const profile = { ...user, isAdmin: false };
   const data = {
     "/api/user/me": profile,
-    "/api/projects/list": { projects: [], nextCursor: null },
+    "/api/project-folders/list": [],
     [`/api/projects/${canvasId}`]: project(canvasId),
     [`/api/projects/${flowId}`]: project(flowId),
     "/api/agent/skills/list": {
@@ -142,6 +142,19 @@ export async function installFixtures(context) {
     if (path.endsWith("/events"))
       return route.fulfill({ headers, contentType: "text/event-stream", body: ": mock\n\n" });
     if (path === "/api/user/timezone") profile.timezone = req.postDataJSON().timezone;
+    if (path === "/api/projects/list") {
+      const { editorType, page, limit } = req.postDataJSON();
+      const projects = [project(canvasId), project(flowId)].filter(
+        (row) => !editorType || editorType === row.editorType,
+      );
+      return route.fulfill({
+        headers,
+        json: {
+          success: true,
+          data: { projects, pagination: { page, limit, total: projects.length } },
+        },
+      });
+    }
     if (path === "/api/assets/list") {
       const { type, search } = req.postDataJSON();
       const items =
@@ -186,4 +199,5 @@ export async function installFixtures(context) {
       },
     });
   });
+  return profile;
 }

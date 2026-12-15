@@ -1,4 +1,4 @@
-import { Image } from "@phosphor-icons/react";
+import { Image, Video } from "@phosphor-icons/react";
 import type { ProjectSummary } from "@repo/shared";
 import { Link } from "react-router";
 import { MediaThumbnail } from "@/components/common/media-thumbnail";
@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import type { AppLanguage } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
 import { prefetchCanvasRoute } from "@/lib/canvas-prefetch";
-import { projectRoute } from "@/lib/project-list-view";
+import { isFlowProject, projectRoute } from "@/lib/project-list-view";
 import { ProjectActionsMenu } from "./project-actions-menu";
 
 export function ProjectGrid({
@@ -28,11 +28,11 @@ export function ProjectGrid({
           >
             <Card className="overflow-hidden border-white/10 bg-white/2 transition-colors hover:bg-white/5">
               <div className="relative aspect-16/10 bg-muted/60">
-                {project.images?.[0]?.r2Url ? (
+                {project.images?.[0]?.r2Url || project.thumbnail ? (
                   <MediaThumbnail
-                    src={project.images[0].r2Url}
-                    mediaType={project.images[0].mediaType}
-                    coverSrc={project.images[0].coverUrl}
+                    src={project.images?.[0]?.r2Url || project.thumbnail}
+                    mediaType={project.images?.[0]?.mediaType}
+                    coverSrc={project.images?.[0]?.coverUrl}
                     imagePreset="projectCard"
                     videoPreset="assetCard"
                     alt={project.name}
@@ -42,7 +42,11 @@ export function ProjectGrid({
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center">
-                    <Image className="h-8 w-8 text-muted-foreground/50" aria-hidden />
+                    {isFlowProject(project.editorType) ? (
+                      <Video className="h-8 w-8 text-muted-foreground/50" aria-hidden />
+                    ) : (
+                      <Image className="h-8 w-8 text-muted-foreground/50" aria-hidden />
+                    )}
                   </div>
                 )}
               </div>

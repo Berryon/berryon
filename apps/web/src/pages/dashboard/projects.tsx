@@ -131,8 +131,9 @@ export function ProjectsPage() {
     }),
   );
 
+  // `/projects` is the Design list; video projects live on the Video page.
   const projectsQuery = useInfiniteProjects(
-    { search, sort, order, folderId },
+    { search, sort, order, folderId, editorType: "canvas" },
     { enabled: activeTab === "mine", limit: PROJECT_LIST_PAGE_SIZE },
   );
   const pages = projectsQuery.data?.pages ?? [];
@@ -284,10 +285,8 @@ export function ProjectsPage() {
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-sm font-medium tracking-wide text-muted-foreground">
-              Project Library
-            </p>
-            <h1 className="mt-3 text-4xl font-semibold tracking-tight">{t("page.title")}</h1>
+            <h1 className="text-3xl font-semibold tracking-tight">{t("page.title")}</h1>
+            <p className="mt-2 text-sm text-muted-foreground">{t("page.subtitle")}</p>
           </div>
 
           <CreateProjectActions className="flex flex-wrap items-center gap-2" />
@@ -297,7 +296,7 @@ export function ProjectsPage() {
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="mt-6" aria-label={t("sharing:tabs.label")}>
           <TabsTrigger value="mine" aria-controls="owned-projects-panel">
-            {t("sharing:tabs.mine")}
+            {t("page.myDesigns")}
           </TabsTrigger>
           <TabsTrigger value="shared" aria-controls="shared-projects-panel">
             {t("sharing:tabs.shared")}

@@ -24,7 +24,7 @@ try {
     viewport: { width: 1470, height: 1033 },
     serviceWorkers: "block",
   });
-  await installFixtures(context);
+  const profile = await installFixtures(context);
   await context.tracing.start({ screenshots: true, snapshots: true });
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
@@ -68,7 +68,50 @@ try {
     await page.locator(".tl-shape").first().waitFor();
     console.log("PASS Canvas pickers, focus, insertion and A shortcut");
 
-    await page.goto(`${origin}/flows/${flowId}`);
+    const sidebar = page.locator("[data-app-sidebar]");
+    await page.goto(`${origin}/projects`);
+    await sidebar.getByRole("link", { name: "New", exact: true }).waitFor();
+    await page.locator(`#owned-projects-panel a[href="/canvas/${canvasId}"]`).waitFor();
+    assert.equal(await sidebar.locator('a[href^="/flows"]').count(), 0);
+    assert.equal(
+      await sidebar.getByRole("link", { name: "New", exact: true }).getAttribute("href"),
+      "/canvas/new",
+    );
+    const deniedRequests = [];
+    const trackVideo = (request) => {
+      const { pathname } = new URL(request.url());
+      if (
+        pathname === `/api/projects/${flowId}` ||
+        pathname === "/api/projects" ||
+        pathname.startsWith("/api/flow-showcases/")
+      )
+        deniedRequests.push(pathname);
+    };
+    page.on("request", trackVideo);
+    for (const path of ["/flows", "/flows/new", `/flows/${flowId}`]) {
+      await page.goto(origin + path);
+      await page.waitForURL(`${origin}/app`);
+    }
+    page.off("request", trackVideo);
+    assert.deepEqual(deniedRequests, []);
+    console.log("PASS Design-only navigation and all three denied video routes");
+
+    profile.isAdmin = true;
+    await page.goto(`${origin}/projects`);
+    const newButton = sidebar.getByRole("button", { name: "New", exact: true });
+    await newButton.click();
+    assert.equal(await menuItem("Design").getAttribute("href"), "/canvas/new");
+    assert.equal(await menuItem("Video").getAttribute("href"), "/flows/new");
+    await page.keyboard.press("Escape");
+    await page.getByRole("menu").waitFor({ state: "detached" });
+    assert.ok(await newButton.evaluate((el) => el === document.activeElement));
+    await sidebar.locator('a[href="/flows"]').click();
+    const videoLink = page.locator(`#video-mine-panel a[href="/flows/${flowId}"]`);
+    await videoLink.waitFor();
+    assert.equal(await page.locator('#video-mine-panel a[href^="/canvas/"]').count(), 0);
+    await videoLink.click();
+    await page.waitForURL(`${origin}/flows/${flowId}`);
+    console.log("PASS Admin chooser, Escape focus and My videos navigation");
     const node = (id) => page.locator(`.react-flow__node[data-id="${id}"]`);
     await node("first").click({ position: { x: 35, y: 50 } });
     await node("second").click({ button: "right", position: { x: 40, y: 180 } });

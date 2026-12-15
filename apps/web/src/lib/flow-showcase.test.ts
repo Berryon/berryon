@@ -10,7 +10,6 @@ import {
   EMPTY_SHOWCASE_COPY_DRAFT,
   formatShowcaseNodeCountLine,
   formatShowcaseRuntime,
-  getFlowShowcaseAccess,
   getShowcaseNodeCountParts,
   getShowcasePublishErrorLimit,
   listPublishableImages,
@@ -21,6 +20,7 @@ import {
   runtimeSecondsFromDuration,
   showcaseAspectRatioToCss,
   showcaseAspectRatioValue,
+  showcaseCopyName,
   validateShowcaseCopyDraft,
 } from "./flow-showcase.ts";
 import { createNodeFlowNode } from "./node-flow.ts";
@@ -299,11 +299,15 @@ test("every publish error has English and Chinese copy", () => {
   assert.match(zhShowcase.publish.errors.styleTooLong, /\{\{count\}\}/);
 });
 
-test("admin access waits for the profile, lets admins in and sends everyone else away", () => {
-  assert.equal(getFlowShowcaseAccess(undefined, true), "loading");
-  assert.equal(getFlowShowcaseAccess({ isAdmin: true }, false), "allowed");
-  assert.equal(getFlowShowcaseAccess({ isAdmin: true }, true), "allowed");
-  assert.equal(getFlowShowcaseAccess({ isAdmin: false }, false), "denied");
-  assert.equal(getFlowShowcaseAccess({}, false), "denied");
-  assert.equal(getFlowShowcaseAccess(undefined, false), "denied");
+test("template copies are named after the localized title with a copy mark", () => {
+  const en = (title: string) => `${title} (copy)`;
+  const zh = (title: string) => `${title}（副本）`;
+  assert.equal(showcaseCopyName("A Cloud Looking for Work", en), "A Cloud Looking for Work (copy)");
+  assert.equal(showcaseCopyName("  找工作的小云 ", zh), "找工作的小云（副本）");
+});
+
+test("a long template title is shortened so the copy mark survives the name limit", () => {
+  const name = showcaseCopyName("x".repeat(140), (title) => `${title} (copy)`);
+  assert.equal(name.length, 100);
+  assert.ok(name.endsWith("… (copy)"));
 });

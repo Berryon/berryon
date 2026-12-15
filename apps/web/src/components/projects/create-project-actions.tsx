@@ -8,7 +8,7 @@ import { PROJECT_ACTION_ERROR_MAX_AGE_MS } from "@/lib/project-action-state";
 import { getCanvasRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
-/** /projects header action: creates a blank canvas project with recoverable error feedback. */
+/** Design list header action: creates a blank design canvas with recoverable error feedback. */
 export function CreateProjectActions(props: { className?: string }): ReactElement {
   const { t } = useTranslation(["projects"]);
   const navigate = useNavigate();
