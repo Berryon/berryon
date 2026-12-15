@@ -34,6 +34,7 @@ import {
 import { nodeFlowVideoThumbnailUrl } from "@/lib/node-flow-video-thumbnail";
 import { FlowIcon } from "./flow-icons";
 import { VoiceoverControl } from "./timeline-voiceover";
+import { type BeginVoiceoverChange, useVoiceoverChanges } from "./voiceover-changes";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 import "./timeline.css";
 
@@ -70,6 +71,7 @@ export interface NodeFlowTimelineProps {
   onExport?: NodeFlowTimelineExport;
   /** Optional upload sink; without it the upload buttons stay disabled. */
   onUploadAudio?: NodeFlowTimelineAudioUpload;
+  beginVoiceoverChange?: BeginVoiceoverChange;
   /** Whether the film drawer shows this tab; state (exports, uploads) survives while hidden. */
   open?: boolean;
   /** Locates a shot's node on the canvas. */
@@ -155,6 +157,7 @@ export function NodeFlowTimeline({
   onCommit,
   onExport,
   onUploadAudio,
+  beginVoiceoverChange,
   open = true,
   onSelectShot,
   handleRef,
@@ -164,6 +167,7 @@ export function NodeFlowTimeline({
   const [exportState, setExportState] = useState<TimelineExportState>({ kind: "idle" });
   const exportRef = useRef<HTMLFieldSetElement>(null);
   const plan = useMemo(() => buildNodeFlowTimeline(document), [document]);
+  const beginChange = useVoiceoverChanges(plan.shots, beginVoiceoverChange);
   const candidateShots = useMemo(() => getNodeFlowTimelineCandidateShots(document), [document]);
   const voiceoverAudioNodes = useMemo(() => getNodeFlowVoiceoverCandidates(document), [document]);
   const [exportQuality, setExportQuality] = useState<NodeFlowFilmQuality>(
@@ -208,10 +212,10 @@ export function NodeFlowTimeline({
   };
 
   /** Busy/conflict can clear before the retry window ends; retry with backoff. */
-  const retryTimelineCommit = async (update: (current: NodeFlowDocument) => NodeFlowDocument) => {
+  const retryTimelineCommit = async (attempt: () => boolean) => {
     for (const delay of COMMIT_RETRY_DELAYS) {
       await new Promise((resolve) => setTimeout(resolve, delay));
-      if (attemptTimelineCommit(update)) return true;
+      if (attempt()) return true;
     }
     return false;
   };
@@ -221,17 +225,16 @@ export function NodeFlowTimeline({
    * other instead of both replacing the same snapshot (music and voiceover must both survive).
    * An idle queue still commits synchronously so clear/rewrite actions land in the same click.
    */
-  const applyTimelineUpdate = (update: (current: NodeFlowDocument) => NodeFlowDocument) => {
+  const applyTimelineUpdate = (
+    update: (current: NodeFlowDocument) => NodeFlowDocument,
+    isCurrent?: () => boolean,
+  ) => {
+    // A newer choice can supersede this patch while queued or waiting for a busy owner.
+    const attempt = () => isCurrent?.() === false || attemptTimelineCommit(update);
+    const commit = () => (attempt() ? Promise.resolve(true) : retryTimelineCommit(attempt));
     const runsImmediately = pendingCommitsRef.current === 0;
     pendingCommitsRef.current += 1;
-    let run: Promise<boolean>;
-    if (runsImmediately) {
-      run = attemptTimelineCommit(update) ? Promise.resolve(true) : retryTimelineCommit(update);
-    } else {
-      run = commitQueueRef.current.then(() =>
-        attemptTimelineCommit(update) ? true : retryTimelineCommit(update),
-      );
-    }
+    const run = runsImmediately ? commit() : commitQueueRef.current.then(commit);
     commitQueueRef.current = run
       .then(
         () => undefined,
@@ -465,6 +468,7 @@ export function NodeFlowTimeline({
                   <VoiceoverControl
                     shot={shot}
                     uploadAudio={onUploadAudio}
+                    beginChange={beginChange}
                     apply={applyTimelineUpdate}
                     audioNodes={voiceoverAudioNodes}
                   />

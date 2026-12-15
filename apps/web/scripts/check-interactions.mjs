@@ -128,6 +128,18 @@ try {
     await button("Minimap").click();
     const film = page.locator("[data-film-toggle]");
     await film.click();
+    await rail("search").click();
+    await page.locator(".nf-node-search-input:focus").waitFor();
+    await page.keyboard.press("ArrowDown");
+    await page.waitForFunction(() => {
+      const list = document.querySelector(".nf-node-search-results");
+      const active = list?.querySelector('[aria-selected="true"]');
+      if (!active) return false;
+      const row = active.getBoundingClientRect();
+      const bounds = list.getBoundingClientRect();
+      return row.top >= bounds.top - 1 && row.bottom <= bounds.bottom + 1;
+    });
+    await rail("history").click();
     const tabs = page.locator("[data-film-tab]");
     assert.equal(await tabs.count(), 4);
     for (const tab of await tabs.all()) {

@@ -13,6 +13,7 @@ import { FlowIcon, type FlowIconName } from "./flow-icons";
 import { isComposingKey } from "./ime-keyboard";
 import { NodeFlowStoryboard } from "./storyboard";
 import { NodeFlowTimeline, type NodeFlowTimelineHandle } from "./timeline";
+import { useVoiceoverChanges } from "./voiceover-changes";
 import "./film-dock.css";
 
 type NodeFlowEditor = ReturnType<typeof useNodeFlowEditor>;
@@ -86,6 +87,7 @@ export function NodeFlowFilmDock({
   const exportTrigger = useRef<HTMLElement | null>(null);
   const lastRevealRequest = useRef(revealExportRequest);
   const plan = useMemo(() => buildNodeFlowTimeline(document), [document]);
+  const beginVoiceoverChange = useVoiceoverChanges(plan.shots);
   const pending = plan.shots.filter(
     (shot) =>
       !shot.mediaUrl &&
@@ -259,6 +261,7 @@ export function NodeFlowFilmDock({
           >
             {value === "timeline" && (
               <NodeFlowTimeline
+                beginVoiceoverChange={beginVoiceoverChange}
                 document={document}
                 onChange={(next) => editor.commit(() => next)}
                 onCommit={(update) => editor.commit(update)}
@@ -278,6 +281,7 @@ export function NodeFlowFilmDock({
             )}
             {value === "voiceover" && (
               <NodeFlowAudioPanel
+                beginVoiceoverChange={beginVoiceoverChange}
                 document={document}
                 editor={editor}
                 locked={locked}

@@ -28,6 +28,7 @@ import {
   shouldResetNodeFlowTtsAttempt,
 } from "@/lib/node-flow-tts-error";
 import type { useNodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
+import { type BeginVoiceoverChange, useVoiceoverChanges } from "./voiceover-changes";
 import "./audio-panel.css";
 
 type NodeFlowEditor = ReturnType<typeof useNodeFlowEditor>;
@@ -95,6 +96,7 @@ export interface NodeFlowAudioPanelProps {
   document: NodeFlowDocument;
   editor: NodeFlowEditor;
   locked: boolean;
+  beginVoiceoverChange?: BeginVoiceoverChange;
   /** Optional test/embedding injection replacing the real TTS API call. */
   generateVoiceover?: typeof generateNodeFlowVoiceover;
   /** Optional test/embedding injection replacing the stored-audio-assets list. */
@@ -129,6 +131,7 @@ export function NodeFlowAudioPanel({
   document,
   editor,
   locked,
+  beginVoiceoverChange,
   generateVoiceover,
   loadAudioAssets,
   open = true,
@@ -137,7 +140,7 @@ export function NodeFlowAudioPanel({
   const { t } = useTranslation("nodeFlow");
   const costLabel = useCostLabel();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [text, setText] = useState("");
+  const [draft, setDraft] = useState<string | null>(null);
   const [model, setModel] = useState<TtsModelId>("kokoro");
   const [voiceId, setVoiceId] = useState(defaultNodeFlowTtsVoiceId("kokoro"));
   const [speed, setSpeed] = useState(1);
@@ -151,7 +154,6 @@ export function NodeFlowAudioPanel({
   const [assetStatus, setAssetStatus] = useState<string | null>(null);
   const [assetPreview, setAssetPreview] = useState<AudioAssetOption | null>(null);
   const editorRef = useRef(editor);
-  const documentRef = useRef(document);
   const generateRef = useRef<typeof generateNodeFlowVoiceover>(
     generateVoiceover ?? generateNodeFlowVoiceover,
   );
@@ -161,7 +163,6 @@ export function NodeFlowAudioPanel({
     loadAudioAssets ?? defaultLoadAudioAssets,
   );
   editorRef.current = editor;
-  documentRef.current = document;
   generateRef.current = generateVoiceover ?? generateNodeFlowVoiceover;
   loadAudioAssetsRef.current = loadAudioAssets ?? defaultLoadAudioAssets;
 
@@ -171,6 +172,7 @@ export function NodeFlowAudioPanel({
   const supportsSpeed = nodeFlowTtsSupportsSpeed(model);
   const plan = useMemo(() => buildNodeFlowTimeline(document), [document]);
   const shots = plan.shots;
+  const beginChange = useVoiceoverChanges(shots, beginVoiceoverChange);
   const selectedShot = selectedId
     ? (shots.find((shot) => shot.nodeId === selectedId) ?? null)
     : null;
@@ -191,21 +193,21 @@ export function NodeFlowAudioPanel({
     return null;
   }, [plan.audio, selectedShot, t]);
 
-  // Picking a shot refills the textarea from narration → dialogue. Switching drawer tabs keeps
-  // the typed draft: only a different shot (or the first opening) replaces it.
-  const filledFor = useRef<string | null>(null);
+  // Derive untouched text from the live shot, including edits made while this tab is hidden.
+  const sourceText = selectedShot ? defaultNarrationText(selectedShot) : "";
+  const text = draft ?? sourceText;
   useEffect(() => {
-    if (!open) return;
-    const current = buildNodeFlowTimeline(documentRef.current).shots;
-    const target = selectedId ? current.find((shot) => shot.nodeId === selectedId) : current[0];
-    if (!target) return;
-    if (!selectedId) setSelectedId(target.nodeId);
-    if (filledFor.current === target.nodeId) return;
-    filledFor.current = target.nodeId;
-    setText(defaultNarrationText(target));
-    setStatus(null);
-    setError(null);
-  }, [open, selectedId]);
+    if (open && !selectedShot) {
+      setSelectedId(shots[0]?.nodeId ?? null);
+      setDraft(null);
+      setStatus(null);
+      setError(null);
+    }
+  }, [open, selectedShot, shots]);
+  useEffect(() => {
+    // Preserve raw input while typing. Padding alone is not a separate script on reopening.
+    if (draft === sourceText || (!open && draft?.trim() === sourceText)) setDraft(null);
+  }, [draft, open, sourceText]);
 
   const trimmedText = text.trim();
   const textTooLong = trimmedText.length > textLimit;
@@ -218,8 +220,11 @@ export function NodeFlowAudioPanel({
 
   const selectShot = (nodeId: string) => {
     onSelectShot?.(nodeId);
-    if (locked) return;
-    setSelectedId((current) => (current === nodeId ? current : nodeId));
+    if (locked || selectedId === nodeId) return;
+    setSelectedId(nodeId);
+    setDraft(null);
+    setStatus(null);
+    setError(null);
   };
 
   // Leaving the tab abandons an unfinished attempt: the next generate starts a fresh request key.
@@ -229,6 +234,7 @@ export function NodeFlowAudioPanel({
 
   const generate = async () => {
     if (!canGenerate || !selectedShot || pendingRef.current) return;
+    const isCurrent = beginChange(selectedShot.nodeId);
     pendingRef.current = true;
     setGenerating(true);
     setStatus(null);
@@ -241,6 +247,7 @@ export function NodeFlowAudioPanel({
       const asset = await generateRef.current(input, attempt.requestKey);
       // The request reached the server: a later generate is a new logical attempt.
       attemptRef.current = null;
+      if (!isCurrent()) return;
       editorRef.current.commit((current) =>
         updateNodeFlowTimelineShot(current, selectedShot.nodeId, {
           voiceoverUrl: asset.url,
@@ -252,6 +259,7 @@ export function NodeFlowAudioPanel({
       if (shouldResetNodeFlowTtsAttempt(caught)) {
         attemptRef.current = null;
       }
+      if (!isCurrent()) return;
       setError(describeNodeFlowTtsFailure(caught, t, "audio", t("audio.error")));
       if (classifyNodeFlowTtsError(caught).kind === "insufficientBalance") {
         void openNodeFlowTtsPurchase();
@@ -264,6 +272,7 @@ export function NodeFlowAudioPanel({
 
   const clearVoice = () => {
     if (locked || !selectedShot?.voiceoverUrl) return;
+    beginChange(selectedShot.nodeId);
     editorRef.current.commit((current) =>
       updateNodeFlowTimelineShot(current, selectedShot.nodeId, {
         voiceoverUrl: null,
@@ -313,6 +322,7 @@ export function NodeFlowAudioPanel({
   const applyAssetAsVoice = (asset: AudioAssetOption) => {
     const targetNodeId = selectedShot?.nodeId ?? shots[0]?.nodeId;
     if (locked || !targetNodeId || !asset.url) return;
+    beginChange(targetNodeId);
     editorRef.current.commit((current) =>
       updateNodeFlowTimelineShot(current, targetNodeId, {
         voiceoverUrl: asset.url,
@@ -377,7 +387,7 @@ export function NodeFlowAudioPanel({
               maxLength={textLimit}
               value={text}
               disabled={locked}
-              onChange={(event) => setText(event.target.value)}
+              onChange={(event) => setDraft(event.target.value)}
             />
           </label>
           <div className="nf-audio-row">

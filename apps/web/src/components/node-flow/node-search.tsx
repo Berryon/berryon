@@ -70,16 +70,24 @@ function NodeFlowSearchPanel({ onOpenChange, nodes, onLocate }: NodeFlowSearchPr
     inputRef.current?.focus();
   };
 
+  const moveSelection = (direction: 1 | -1) => {
+    const next = computeNextIndex(active, direction, results.length);
+    setActiveIndex(next);
+    document
+      .getElementById(`${listId}-option-${next}`)
+      ?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  };
+
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.defaultPrevented || isComposingKey(event.nativeEvent)) return;
     switch (event.key) {
       case "ArrowDown":
         event.preventDefault();
-        setActiveIndex(computeNextIndex(active, 1, results.length));
+        moveSelection(1);
         break;
       case "ArrowUp":
         event.preventDefault();
-        setActiveIndex(computeNextIndex(active, -1, results.length));
+        moveSelection(-1);
         break;
       case "Enter":
         event.preventDefault();

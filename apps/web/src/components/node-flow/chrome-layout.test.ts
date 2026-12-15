@@ -28,5 +28,5 @@ test("1024 by 768 reserves space for the entire minimap and a usable docked pane
   assert.equal(layout.viewportBottom, layout.aboveFilm);
   assert.equal(layout.minimapBottom - layout.viewportBottom, 48);
   assert.equal(layout.columnBottom - layout.minimapBottom, 158);
-  assert.ok(768 - layout.columnTop - layout.columnBottom >= 200);
+  assert.ok(768 - layout.columnTop - layout.columnBottom >= 248);
 });

@@ -29,8 +29,8 @@ export const NODE_FLOW_CHROME = {
   drawerMin: 220,
   drawerMax: 380,
   drawerRatio: 0.4,
-  /** The rail and left panel keep at least this much height before the minimap gives way. */
-  columnMin: 200,
+  // Room for wrapped filters, keyboard hints and at least one full search row.
+  columnMin: 248,
   tasksWidth: 380,
   agentWidth: 420,
   pinsMaxWidth: 320,
