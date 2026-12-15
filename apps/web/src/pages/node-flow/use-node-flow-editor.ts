@@ -677,11 +677,15 @@ export function useNodeFlowEditor(flow: FlowController) {
   // prompt); a denied or unavailable read falls back to this editor's last successful copy.
   const paste = useCallback(async () => {
     if (flow.conflict) return false;
-    let text = clipboardText;
+    let text: string;
     try {
       text = await navigator.clipboard.readText();
     } catch {
-      toast.info(t("clipboardReadDenied"));
+      // Only explain the denial when the fallback had nothing to paste: after a successful
+      // fallback, "press Cmd/Ctrl+V" would invite a duplicate paste.
+      const pasted = !!clipboardText && pasteText(clipboardText);
+      if (!pasted) toast.info(t("clipboardReadDenied"));
+      return pasted;
     }
     return text ? pasteText(text) : false;
   }, [clipboardText, flow.conflict, pasteText, t]);

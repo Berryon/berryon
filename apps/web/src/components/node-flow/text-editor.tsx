@@ -158,7 +158,7 @@ export function NodeFlowTextEditor({ node, onClose }: { node: NodeFlowNode; onCl
         ref={setDialogRef}
         tabIndex={-1}
         hideCloseButton
-        className="node-flow-canvas nf-text-editor nodrag nopan nowheel"
+        className="node-flow-canvas nf-text-editor nodrag nopan nowheel left-0 top-0 translate-x-0 translate-y-0"
         srTitle={t("p1.editText")}
         srDescription={t("p1.textEditorDescription")}
         onEscapeKeyDown={(event) => {

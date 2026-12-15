@@ -347,16 +347,23 @@ test("Cmd/Ctrl+V pastes nodes from the native paste event without reading the as
   assert.equal(harness.clipboardAccess.reads, 0);
 });
 
-test("context-menu paste survives a denied clipboard read with a notice and the in-memory copy", async () => {
+test("context-menu paste explains a denied clipboard read only when nothing could be pasted", async () => {
   const harness = setup(1);
   harness.clipboardAccess.denied = true;
   assert.equal(await harness.render().paste(), false);
   assert.deepEqual(harness.notices, ["clipboardReadDenied"]);
+  assert.equal(harness.flow.document.nodes.length, 1);
+  assert.deepEqual(harness.errors, []);
+});
+
+test("a denied clipboard read pastes the in-memory copy without inviting a second paste", async () => {
+  const harness = setup(1);
   await harness.render().copy(["node-0"]);
+  harness.clipboardAccess.denied = true;
   assert.equal(await harness.render().paste(), true);
   assert.equal(harness.flow.document.nodes.length, 2);
-  assert.equal(harness.clipboardAccess.reads, 2);
-  assert.deepEqual(harness.notices, ["clipboardReadDenied", "clipboardReadDenied"]);
+  assert.equal(harness.clipboardAccess.reads, 1);
+  assert.deepEqual(harness.notices, []);
   assert.deepEqual(harness.errors, []);
 });
 

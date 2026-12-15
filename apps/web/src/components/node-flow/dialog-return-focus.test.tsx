@@ -36,7 +36,7 @@ test("closing returns focus to the element that opened the dialog", () => {
   const event = new Event("focusScope.autoFocusOnUnmount", { cancelable: true });
   hook.result.current(event);
   assert.equal(event.defaultPrevented, true);
-  assert.equal(document.activeElement, opener);
+  assert.ok(document.activeElement === opener, "focus is on opener");
   hook.unmount();
   node.remove();
   inside.remove();
@@ -48,7 +48,42 @@ test("an opener that re-rendered away hands focus to its node", () => {
   const hook = renderHook(() => useNodeFlowDialogReturnFocus(true, "node 1"));
   opener.remove();
   hook.result.current(new Event("focusScope.autoFocusOnUnmount", { cancelable: true }));
-  assert.equal(document.activeElement, node);
+  assert.ok(document.activeElement === node, "focus is on node");
+  hook.unmount();
+  node.remove();
+});
+
+test("a dialog that opened meanwhile keeps focus when the first one finishes closing", () => {
+  const { node, opener } = canvas();
+  opener.focus();
+  const hook = renderHook(() => useNodeFlowDialogReturnFocus(true, "node 1"));
+  const next = document.createElement("div");
+  next.setAttribute("role", "dialog");
+  const field = document.createElement("input");
+  next.append(field);
+  document.body.append(next);
+  field.focus();
+  const event = new Event("focusScope.autoFocusOnUnmount", { cancelable: true });
+  hook.result.current(event);
+  assert.equal(event.defaultPrevented, true);
+  assert.ok(document.activeElement === field, "focus is on field");
+  // The remembered opener is forgotten, so a later close cannot pull focus back to it either.
+  next.remove();
+  hook.result.current(new Event("focusScope.autoFocusOnUnmount", { cancelable: true }));
+  assert.ok(document.activeElement !== opener, "focus is not on opener");
+  hook.unmount();
+  node.remove();
+});
+
+test("an opener that can no longer take focus hands focus to its node", () => {
+  const { node, opener } = canvas();
+  opener.focus();
+  const hook = renderHook(() => useNodeFlowDialogReturnFocus(true, "node 1"));
+  // The dialog took focus and unmounted, then the opener became unfocusable meanwhile.
+  opener.blur();
+  opener.disabled = true;
+  hook.result.current(new Event("focusScope.autoFocusOnUnmount", { cancelable: true }));
+  assert.ok(document.activeElement === node, "focus is on node");
   hook.unmount();
   node.remove();
 });

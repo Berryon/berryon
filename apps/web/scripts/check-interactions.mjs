@@ -144,6 +144,34 @@ try {
     );
     console.log("PASS Flow fullscreen text editor and media preview");
 
+    // Cmd/Ctrl+V with the context menu open closes it and pastes through the native `paste`
+    // event; the permission-gated async clipboard API (which may prompt) is never read.
+    await page.evaluate(() => {
+      window.__clipboardReads = 0;
+      const clipboard = navigator.clipboard;
+      const read = clipboard.readText.bind(clipboard);
+      clipboard.readText = () => {
+        window.__clipboardReads++;
+        return read();
+      };
+    });
+    const flowNodes = page.locator(".react-flow__node");
+    await node("picture").click();
+    await page.keyboard.press("ControlOrMeta+C");
+    const count = await flowNodes.count();
+    await page
+      .locator(".react-flow__pane")
+      .click({ button: "right", position: { x: 640, y: 760 } });
+    await menu.waitFor();
+    await page.keyboard.press("ControlOrMeta+V");
+    await menu.waitFor({ state: "detached" });
+    await page.waitForFunction(
+      (expected) => document.querySelectorAll(".react-flow__node").length === expected,
+      count + 1,
+    );
+    assert.equal(await page.evaluate(() => window.__clipboardReads), 0);
+    console.log("PASS Flow Cmd/Ctrl+V with the context menu open pastes natively");
+
     await page.goto(`${origin}/assets?tab=account`);
     const bio = dialog.getByPlaceholder("A short public bio");
     // Wait for the session-backed profile before replacing its initial value.

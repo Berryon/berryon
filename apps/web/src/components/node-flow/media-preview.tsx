@@ -118,7 +118,7 @@ export function NodeFlowMediaPreview({
       <DialogContent
         ref={nodeFlowWheelGuard}
         hideCloseButton
-        className="node-flow-canvas nf-preview nodrag nopan nowheel"
+        className="node-flow-canvas nf-preview nodrag nopan nowheel left-0 top-0 translate-x-0 translate-y-0"
         style={
           {
             "--nf-preview-aspect": width && height ? width / height : size.width / size.height,
