@@ -15,6 +15,7 @@ import {
 import {
   type ActionEvidence,
   GENERATION_TOOL_NAMES,
+  type ReviewCall,
   type ReviewOutput,
   ReviewToolHistory,
   reviewStep,
@@ -128,6 +129,7 @@ export function detectMastraProtocolViolation(
 export function buildMastraProtocolProcessor(input: {
   deliverableLedger?: PackProgress[];
   reviewOutput?: ReviewOutput;
+  onReviewUnavailable?: (calls: ReviewCall[]) => void;
   toolHistory?: ReviewToolHistory;
   getEvidence?: () => ActionEvidence[];
   documentReceipts?: DocumentReviewReceipts;
@@ -201,6 +203,7 @@ export function buildMastraProtocolProcessor(input: {
             )
           ) {
             recordViolation(code);
+            if (code === "OUTPUT_REVIEW_UNAVAILABLE") input.onReviewUnavailable?.(calls);
             abort(
               code === "RESPONSE_LANGUAGE_MISMATCH" && responseLanguage
                 ? buildResponseLanguageCorrection(responseLanguage)

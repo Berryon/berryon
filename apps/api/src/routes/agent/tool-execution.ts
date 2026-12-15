@@ -63,6 +63,7 @@ export interface EmitActionContext {
   reviewOutput?: import("./output-review").ReviewOutput;
   documentReceipts?: import("./definition-tool-guard").DocumentReviewReceipts;
   clearRequiredTool?: (toolName: string) => void;
+  beforeGenerationReceipt?: () => Promise<void>;
   beforeCanvasActionDispatch?: (tool: ToolUseAction) => Promise<void>;
   clearanceWaitByToolCallId?: Map<string, number>;
   ensureGenerationClearance?: (

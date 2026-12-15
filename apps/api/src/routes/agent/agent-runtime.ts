@@ -24,6 +24,7 @@ import { refreshProgress } from "./deliverables/ledger";
 import { renderInventory } from "./deliverables/progress";
 import type { EmitActionContext, GenerationOverrides, ToolExecutionStatus } from "./emit-action";
 import { verifyCopyWithAdapter } from "./generation-copy-verifier";
+import { isGenerationPolicyBlock } from "./generation-policy";
 import { ImageReferenceCorrectionError } from "./image-reference-recovery";
 import { writeTextSegment } from "./mastra-runtime-result";
 import { actionEvidence, ReviewToolHistory, reviewWithAdapter } from "./output-review";
@@ -311,6 +312,8 @@ export async function runAgentRuntime({
         ...buildAssistantActionSegments(turnResult.toolStatuses),
       );
 
+      // Acknowledgement and steering can both continue the loop independently of shouldContinue.
+      if (turnResult.toolStatuses.some(isGenerationPolicyBlock)) break;
       if (emitCtx.referenceRecovery?.exhausted) {
         throw new ImageReferenceCorrectionError(
           emitCtx.referenceRecovery.exhausted,
