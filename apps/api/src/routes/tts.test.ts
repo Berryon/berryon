@@ -1,7 +1,7 @@
 import { BERRYON_ACCOUNT_LIMITS, SIGNUP_BONUS_MICRO_USD } from "@repo/shared";
 import { Hono } from "hono";
 import { afterEach, expect, it, vi } from "vitest";
-import { db } from "../db";
+import { db, getDb } from "../db";
 import { assets, balanceLedger, ttsRequests } from "../db/schema";
 import { getBalanceMicroUsd } from "../lib/balance-service";
 import { updateByokSettingsForUser } from "../lib/byok-store";
@@ -247,3 +247,39 @@ it("blocks requestKey payload bait-and-switch and unsettled overdraft farming ac
   expect(secondKeyRes.status).toBe(402);
   expect(mocks.subscribe).toHaveBeenCalledOnce();
 });
+
+it("replays a committed voiceover when the completion acknowledgement was lost", async () => {
+  const { post, storage } = await setup();
+  const database = getDb();
+  const transaction = database.transaction.bind(database);
+  vi.spyOn(database, "transaction")
+    .mockImplementationOnce(transaction)
+    .mockImplementationOnce(async (callback, config) => {
+      await transaction(callback, config);
+      throw new Error("Commit acknowledgement lost");
+    });
+  const response = await post();
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual(await (await post()).json());
+  expect(storage.getDeleteCalls()).toEqual([]);
+  expect(storage.getUploadCalls()).toHaveLength(1);
+  expect(await db.select().from(balanceLedger)).toHaveLength(1);
+  expect(await db.select().from(ttsRequests)).toMatchObject([{ status: "succeeded" }]);
+});
+
+it.each([true, false])(
+  "cleans up rolled-back voiceover only if status is readable (%s)",
+  async (readable) => {
+    const { post, storage } = await setup();
+    const database = getDb();
+    const transaction = database.transaction.bind(database);
+    const spy = vi
+      .spyOn(database, "transaction")
+      .mockImplementationOnce(transaction)
+      .mockRejectedValueOnce(new Error("Completion failed"));
+    if (!readable) spy.mockRejectedValueOnce(new Error("Database unavailable"));
+    expect((await post()).status).toBe(500);
+    expect(storage.getDeleteCalls()).toEqual(readable ? [storage.getUploadCalls()[0].key] : []);
+    expect(await db.select().from(balanceLedger)).toHaveLength(0);
+  },
+);

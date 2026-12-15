@@ -3,6 +3,15 @@ import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { db } from "../db";
 import type * as schema from "../db/schema";
 import { generationTasks } from "../db/schema";
+import { clearDelivery } from "../worker/delivery-checkpoint";
+import { finalizeGenerationTaskFailure } from "./generation-task-finalization";
+
+export const MAX_TASK_ATTEMPTS = 3;
+export const deliveryFailure = {
+  errorCode: "GENERATION_DELIVERY_TIMEOUT",
+  errorMessage:
+    "Generation could not be delivered after repeated attempts. Your reservation was released. Please try again.",
+};
 
 export type GenerationTaskRecord = typeof generationTasks.$inferSelect;
 export type ClaimedGenerationTask = GenerationTaskRecord & { status: "running" };
@@ -62,6 +71,22 @@ export class GenerationTaskRepository {
     return task ?? null;
   }
 
+  // Wait out a still-committing transaction before deciding whether its objects are disposable.
+  async readStatusForCleanup(taskId: string) {
+    try {
+      const [row] = await this.database
+        .select({ status: generationTasks.status })
+        .from(generationTasks)
+        .where(eq(generationTasks.id, taskId))
+        .for("update");
+      if (row) return row.status;
+    } catch {
+      // A failed read and a missing row are both ambiguous.
+    }
+    console.warn("[Worker] Cannot verify task status, retaining uploaded media", { taskId });
+    return null;
+  }
+
   async claimNextQueuedTask(
     options: ClaimNextQueuedTaskOptions,
   ): Promise<ClaimedGenerationTask | null> {
@@ -70,9 +95,10 @@ export class GenerationTaskRepository {
     const nowIso = now.toISOString();
     const staleBeforeIso = staleBefore.toISOString();
 
-    const claimedRows = (await this.database.execute(sql`
+    return this.database.transaction(async (tx) => {
+      const claimedRows = await tx.execute<{ id: string; exhausted: boolean }>(sql`
       WITH queued_candidates AS (
-        SELECT id, priority, COALESCE(next_attempt_at, created_at) AS due_at, created_at
+        SELECT id, attempt_count, priority, COALESCE(next_attempt_at, created_at) AS due_at, created_at
         FROM "generation_tasks"
         WHERE
           execution_engine = 'legacy_worker'
@@ -87,7 +113,7 @@ export class GenerationTaskRepository {
         LIMIT 1
       ),
       stale_running_candidates AS (
-        SELECT id, priority, COALESCE(next_attempt_at, created_at) AS due_at, created_at
+        SELECT id, attempt_count, priority, COALESCE(next_attempt_at, created_at) AS due_at, created_at
         FROM "generation_tasks"
         WHERE
           execution_engine = 'legacy_worker'
@@ -99,7 +125,7 @@ export class GenerationTaskRepository {
         LIMIT 1
       ),
       candidate AS (
-        SELECT id
+        SELECT id, attempt_count >= ${MAX_TASK_ATTEMPTS} AS exhausted
         FROM (
           SELECT * FROM queued_candidates
           UNION ALL
@@ -111,7 +137,7 @@ export class GenerationTaskRepository {
       UPDATE "generation_tasks" AS tasks
       SET
         status = 'running',
-        attempt_count = tasks.attempt_count + 1,
+        attempt_count = tasks.attempt_count + CASE WHEN candidate.exhausted THEN 0 ELSE 1 END,
         next_attempt_at = NULL,
         started_at = COALESCE(tasks.started_at, ${nowIso}::timestamptz),
         heartbeat_at = ${nowIso}::timestamptz,
@@ -119,20 +145,24 @@ export class GenerationTaskRepository {
         updated_at = ${nowIso}::timestamptz
       FROM candidate
       WHERE tasks.id = candidate.id
-      RETURNING tasks.id
-    `)) as unknown as Array<{ id: string }>;
+      RETURNING tasks.id, candidate.exhausted
+    `);
+      const claim = claimedRows[0];
+      if (!claim) return null;
 
-    const claimedId = claimedRows[0]?.id;
-    if (!claimedId) {
-      return null;
-    }
-
-    const claimedTask = await this.getTaskById(claimedId);
-    if (!claimedTask || claimedTask.status !== "running") {
-      return null;
-    }
-
-    return claimedTask as ClaimedGenerationTask;
+      // Keep the lock through the read and any terminal settlement. An exhausted
+      // lease must never escape to a worker or race the previous attempt's commit.
+      const [task] = await tx
+        .select()
+        .from(generationTasks)
+        .where(eq(generationTasks.id, claim.id));
+      if (claim.exhausted) {
+        await finalizeGenerationTaskFailure(task, { ...deliveryFailure, durationMs: 0 }, tx);
+        await clearDelivery(task.id, tx);
+        return null;
+      }
+      return { ...task, status: "running" as const };
+    });
   }
 
   async updateHeartbeat(claim: TaskClaimFence, options: TimestampedOptions = {}) {

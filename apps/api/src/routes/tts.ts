@@ -36,6 +36,7 @@ import {
   computeTtsPayloadHash,
   estimateTtsStorageBytes,
   failTtsRequest,
+  reconcileTtsUpload,
   recordTtsProviderResult,
 } from "../lib/tts-requests";
 import "../services/types";
@@ -446,6 +447,19 @@ export const ttsRoute = new Hono().post(
     const extension = ttsAudioExtension(audio.contentType);
     const key = `assets/${userId}/tts-${Date.now()}-${randomUUID().slice(0, 8)}.${extension}`;
     const r2Url = mediaCdnUrl(key);
+    const cleanupUncommittedUpload = async () => {
+      const current = await reconcileTtsUpload(userId, requestId).catch(() => null);
+      if (!current) {
+        console.warn("[TTS] Cannot verify request status, retaining uploaded audio", {
+          requestId,
+          key,
+        });
+        return null;
+      }
+      if (current.status === "succeeded") return current.result;
+      await r2Service.delete(key).catch(() => undefined);
+      return null;
+    };
     try {
       await r2Service.upload({
         key,
@@ -455,8 +469,8 @@ export const ttsRoute = new Hono().post(
       });
     } catch (error) {
       console.error("[TTS] R2 upload failed:", { requestId, error: errorMessage(error) });
-      // The upload may have partially landed; deleting a missing key is a cheap no-op.
-      await r2Service.delete(key).catch(() => undefined);
+      const saved = await cleanupUncommittedUpload();
+      if (saved) return ok(c, saved);
       await recordFailure("TTS_UPLOAD_FAILED");
       return err(c, 502, "TTS audio upload failed", "TTS_UPLOAD_FAILED");
     }
@@ -491,7 +505,8 @@ export const ttsRoute = new Hono().post(
         requestId,
         error: errorMessage(error),
       });
-      await r2Service.delete(key).catch(() => undefined);
+      const saved = await cleanupUncommittedUpload();
+      if (saved) return ok(c, saved);
       await recordFailure("TTS_SAVE_FAILED");
       return errors.internal(c, "Failed to save voiceover asset");
     }

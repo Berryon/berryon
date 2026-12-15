@@ -8,17 +8,27 @@ import {
 import sharp from "sharp";
 import { generateVideoKey } from "../routes/ai-images/helpers";
 import type { IAIService, IR2Service } from "../services/types";
+import {
+  clearDelivery,
+  type Delivery,
+  fitsCheckpoint,
+  loadDelivery,
+  saveDelivery,
+} from "../worker/delivery-checkpoint";
 import type { TaskExecutionResult } from "../worker/execute-task";
 import { getByokOverridesForUser, type UserByokCredentials } from "./byok-store";
 import { DecomposeNoSubjectError } from "./decompose";
-import { prepareGeneratedImages, uploadGeneratedImages } from "./generated-image-upload";
+import { composeGeneratedImages, uploadGeneratedImages } from "./generated-image-upload";
+import { resolveOutputModerationFailure } from "./generation-output-moderation";
 import {
   finalizeGenerationTaskFailure,
   finalizeGenerationTaskSuccess,
 } from "./generation-task-finalization";
 import {
   type ClaimedTaskExecutionPayload,
+  deliveryFailure,
   GenerationTaskRepository,
+  MAX_TASK_ATTEMPTS,
 } from "./generation-task-repository";
 import { logImageGenerationProviderRequest } from "./generation-task-worker-logging";
 import type {
@@ -72,8 +82,6 @@ class ConcurrencyGate {
     next?.();
   }
 }
-
-const MAX_TASK_ATTEMPTS = 3;
 
 function getVideoDimensions(aspectRatio?: string) {
   return aspectRatio === "9:16"
@@ -141,8 +149,93 @@ async function uploadGeneratedVideo(
   };
 }
 
-async function cleanupUploadedAssets(keys: string[], r2Service: Pick<IR2Service, "delete">) {
-  await Promise.allSettled(keys.map((key) => r2Service.delete(key)));
+async function deliver(
+  task: ClaimedTaskExecutionPayload,
+  delivery: Delivery,
+  storage: CreateTaskRunnerOptions["r2Service"],
+  resumed = false,
+): Promise<TaskExecutionResult> {
+  const { durationMs, providerRequestId } = delivery;
+  const upload = async () => {
+    if ("video" in delivery) {
+      return {
+        video: await uploadGeneratedVideo(task, delivery.video, delivery.metadata, storage),
+      };
+    }
+    const prepared = await composeGeneratedImages(task, delivery.images, storage);
+    if ("failure" in prepared) return prepared;
+    return { images: await uploadGeneratedImages(task, prepared.images, storage) };
+  };
+
+  const forget = async () => {
+    if (!resumed) return;
+    await clearDelivery(task.id).catch(() => {
+      console.warn("[Worker] Failed to remove delivery checkpoint", { taskId: task.id });
+    });
+  };
+
+  try {
+    // If we cannot resume on a later claim, retry once with the bytes in hand.
+    const assets = await upload().catch((error) => {
+      if (task.attemptCount < MAX_TASK_ATTEMPTS && fitsCheckpoint(delivery)) throw error;
+      return upload();
+    });
+    if ("failure" in assets) {
+      const failed = await finalizeGenerationTaskFailure(task, {
+        ...assets.failure,
+        durationMs,
+        providerRequestId,
+      });
+      if (!failed) return { status: "deferred" };
+      await forget();
+      return { status: "failed", ...assets.failure };
+    }
+    try {
+      await finalizeGenerationTaskSuccess(task, { ...assets, durationMs, providerRequestId });
+    } catch (error) {
+      const status = await new GenerationTaskRepository().readStatusForCleanup(task.id);
+      if (status !== "succeeded") {
+        if (status) {
+          const keys = assets.images
+            ? assets.images.flatMap((image) =>
+                image.baseKey ? [image.baseKey, image.r2Key] : [image.r2Key],
+              )
+            : [assets.video.r2Key];
+          await Promise.allSettled(keys.map((key) => storage.delete(key)));
+        }
+        throw error;
+      }
+    }
+  } catch (error) {
+    console.warn("[Worker] Could not deliver provider result", {
+      taskId: task.id,
+      attemptCount: task.attemptCount,
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    // Only a fenced owner can checkpoint or refund. Never resubmit a known
+    // provider success just because it was too large or the checkpoint failed.
+    if (
+      task.attemptCount < MAX_TASK_ATTEMPTS &&
+      (resumed || (await saveDelivery(task, delivery)))
+    ) {
+      return {
+        status: "retryable",
+        errorCode: "GENERATION_DELIVERY_RETRY",
+        errorMessage: "Retrying delivery of the generated result.",
+        retryAfterMs: getProviderRetryDelayMs(null, task.attemptCount),
+      };
+    }
+    const failed = await finalizeGenerationTaskFailure(task, {
+      ...deliveryFailure,
+      durationMs,
+      providerRequestId,
+    });
+    if (!failed) return { status: "deferred" };
+    await forget();
+    return { status: "failed", ...deliveryFailure };
+  }
+  await forget();
+  return { status: "succeeded" };
 }
 
 export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
@@ -160,6 +253,9 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
   };
 
   return async function runTask(task: ClaimedTaskExecutionPayload): Promise<TaskExecutionResult> {
+    const saved = await loadDelivery(task);
+    if (saved) return deliver(task, saved, options.r2Service, true);
+
     let userByok: UserByokCredentials | undefined;
     try {
       userByok = await getByokOverridesForUser(task.userId);
@@ -434,53 +530,25 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
 
         // Gate before anything is written to storage: a blocked result is never uploaded, so there is
         // nothing to withhold, delete or reap afterwards, and the task fails with a refund.
-        const prepared = await prepareGeneratedImages(task, generation.images, options.r2Service);
-        if ("failure" in prepared) {
+        const failure = await resolveOutputModerationFailure(generation.images);
+        if (failure) {
           await finalizeGenerationTaskFailure(task, {
-            ...prepared.failure,
+            ...failure,
             durationMs: Date.now() - startedAt,
             providerRequestId: providerRequest.current(),
           });
-          return { status: "failed", ...prepared.failure };
+          return { status: "failed", ...failure };
         }
 
-        const uploadedImages = await uploadGeneratedImages(
+        return deliver(
           task,
-          prepared.images,
-          options.r2Service,
-        );
-
-        try {
-          await finalizeGenerationTaskSuccess(task, {
+          {
+            images: generation.images,
             durationMs: generation.totalDurationMs,
             providerRequestId: providerRequest.current(),
-            images: uploadedImages,
-          });
-        } catch (error) {
-          if (uploadedImages.some((image) => image.baseKey)) {
-            // A lost transaction acknowledgement may already have published these exact UUID-owned objects.
-            const current = await new GenerationTaskRepository().getTaskById(task.id);
-            if (
-              current?.status === "succeeded" &&
-              uploadedImages.every((image) =>
-                current.results?.some(
-                  (row) =>
-                    row.url === image.r2Url && row.compositionBaseUrl === image.compositionBaseUrl,
-                ),
-              )
-            )
-              return { status: "succeeded" };
-          }
-          await cleanupUploadedAssets(
-            uploadedImages.flatMap((image) =>
-              image.baseKey ? [image.baseKey, image.r2Key] : [image.r2Key],
-            ),
-            options.r2Service,
-          );
-          throw error;
-        }
-
-        return { status: "succeeded" };
+          },
+          options.r2Service,
+        );
       }
 
       if (task.type === "video_edit") {
@@ -541,30 +609,21 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
         }
         await providerRequest.flush();
 
-        const uploadedVideo = await uploadGeneratedVideo(
+        return deliver(
           task,
-          generation,
           {
-            width: request.inputWidth,
-            height: request.inputHeight,
-            duration: request.inputDuration,
-            resolution: request.resolution,
+            video: generation,
+            durationMs: generation.durationMs,
+            providerRequestId: providerRequest.current(),
+            metadata: {
+              width: request.inputWidth,
+              height: request.inputHeight,
+              duration: request.inputDuration,
+              resolution: request.resolution,
+            },
           },
           options.r2Service,
         );
-
-        try {
-          await finalizeGenerationTaskSuccess(task, {
-            durationMs: generation.durationMs,
-            providerRequestId: providerRequest.current(),
-            video: uploadedVideo,
-          });
-        } catch (error) {
-          await cleanupUploadedAssets([uploadedVideo.r2Key], options.r2Service);
-          throw error;
-        }
-
-        return { status: "succeeded" };
       }
 
       const taggedVideo = extractVideoTaskPayload(task.requestPayload);
@@ -630,31 +689,20 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       }
       await providerRequest.flush();
 
-      const dimensions = getVideoDimensions(request.aspectRatio);
-      const uploadedVideo = await uploadGeneratedVideo(
+      return deliver(
         task,
-        generation,
         {
-          width: dimensions.width,
-          height: dimensions.height,
-          duration: request.duration ?? null,
-          resolution: request.resolution ?? null,
+          video: generation,
+          durationMs: generation.durationMs,
+          providerRequestId: providerRequest.current(),
+          metadata: {
+            ...getVideoDimensions(request.aspectRatio),
+            duration: request.duration ?? null,
+            resolution: request.resolution ?? null,
+          },
         },
         options.r2Service,
       );
-
-      try {
-        await finalizeGenerationTaskSuccess(task, {
-          durationMs: generation.durationMs,
-          providerRequestId: providerRequest.current(),
-          video: uploadedVideo,
-        });
-      } catch (error) {
-        await cleanupUploadedAssets([uploadedVideo.r2Key], options.r2Service);
-        throw error;
-      }
-
-      return { status: "succeeded" };
     });
   };
 }

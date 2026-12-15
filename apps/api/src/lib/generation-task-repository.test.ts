@@ -244,7 +244,7 @@ describe("generation-task-repository", () => {
     expect(workflowTasks.map((task) => task.attemptCount).sort()).toEqual([0, 1]);
   });
 
-  it("reclaims stale running tasks but leaves healthy running tasks alone", async () => {
+  it("reclaims stale tasks only up to the cap and leaves healthy running tasks alone", async () => {
     const db = getDb();
     const repository = new GenerationTaskRepository(db);
     const user = await createTestUser({ balanceMicroUsd: 10_000_000 });
@@ -286,9 +286,9 @@ describe("generation-task-repository", () => {
         reservationStatus: "reserved",
         attemptCount: 1,
         startedAt: new Date("2026-03-22T00:00:10.000Z"),
-        heartbeatAt: new Date("2026-03-22T00:04:59.000Z"),
+        heartbeatAt: new Date("2026-03-22T00:05:59.000Z"),
         createdAt: new Date("2026-03-22T00:00:10.000Z"),
-        updatedAt: new Date("2026-03-22T00:04:59.000Z"),
+        updatedAt: new Date("2026-03-22T00:05:59.000Z"),
       },
     ]);
 
@@ -306,8 +306,44 @@ describe("generation-task-repository", () => {
     const healthy = await repository.getTaskById(healthyTaskId);
     expect(healthy?.status).toBe("running");
     expect(healthy?.attemptCount).toBe(1);
-    expect(healthy?.heartbeatAt?.toISOString()).toBe("2026-03-22T00:04:59.000Z");
+    expect(healthy?.heartbeatAt?.toISOString()).toBe("2026-03-22T00:05:59.000Z");
   });
+
+  it.each(["queued", "running"] as const)(
+    "settles exhausted %s work without another claim",
+    async (status) => {
+      const repository = new GenerationTaskRepository();
+      const user = await createTestUser();
+      const id = randomUUID();
+      await getDb()
+        .insert(generationTasks)
+        .values({
+          id,
+          userId: user.id,
+          type: "image_generate",
+          status,
+          attemptCount: 3,
+          requestPayload: { prompt: "expired", model: "nano-banana-2", projectId: null },
+          provider: "fal",
+          providerModel: "nano-banana-2",
+          reservedMicroUsd: 50,
+          reservationStatus: "reserved",
+          heartbeatAt: new Date(0),
+        });
+      expect(
+        await Promise.all(
+          [1, 2].map(() => repository.claimNextQueuedTask({ staleAfterMs: 60_000 })),
+        ),
+      ).toEqual([null, null]);
+      expect(await repository.getTaskById(id)).toMatchObject({
+        status: "failed",
+        attemptCount: 3,
+        errorCode: "GENERATION_DELIVERY_TIMEOUT",
+        reservationStatus: "refunded",
+        chargedMicroUsd: 0,
+      });
+    },
+  );
 
   it("fences stale reclaimed tasks so old workers cannot mutate them anymore", async () => {
     const db = getDb();

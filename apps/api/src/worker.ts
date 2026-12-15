@@ -2,6 +2,7 @@ import { closeDatabase, getDb } from "./db";
 import { createFalTaskRunner } from "./lib/fal-task-runner";
 import { GenerationTaskRepository } from "./lib/generation-task-repository";
 import { getDefaultAIService, getDefaultR2Service } from "./middleware/services";
+import { clearTerminalDeliveries } from "./worker/delivery-checkpoint";
 import { executeTask } from "./worker/execute-task";
 import { runWorkerLoop } from "./worker/loop";
 
@@ -107,6 +108,14 @@ export async function startWorker(env: WorkerEnv) {
     generationClaimsEnabled,
   });
 
+  const pruneDeliveries = () => {
+    void clearTerminalDeliveries().catch(() =>
+      console.warn("[Worker] Failed to prune delivery checkpoints"),
+    );
+  };
+  const pruneTimer = generationClaimsEnabled ? setInterval(pruneDeliveries, 60 * 60_000) : null;
+  if (generationClaimsEnabled) pruneDeliveries();
+
   const generationLoop = generationClaimsEnabled
     ? (() => {
         const repository = new GenerationTaskRepository();
@@ -140,6 +149,7 @@ export async function startWorker(env: WorkerEnv) {
     await generationLoop;
   } finally {
     controller.abort();
+    if (pruneTimer) clearInterval(pruneTimer);
     await Promise.allSettled([generationLoop]);
     await closeDatabase();
   }

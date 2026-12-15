@@ -239,6 +239,20 @@ async function loadReplayResult(
   };
 }
 
+/** A locking read waits for an in-flight commit before any attempted object cleanup. */
+export async function reconcileTtsUpload(userId: string, requestId: string) {
+  return getDb().transaction(async (tx) => {
+    const [request] = await tx
+      .select({ status: ttsRequests.status, assetId: ttsRequests.assetId })
+      .from(ttsRequests)
+      .where(and(eq(ttsRequests.userId, userId), eq(ttsRequests.id, requestId)))
+      .for("update");
+    if (!request) return null;
+    if (request.status !== "succeeded") return { status: request.status };
+    return { status: request.status, result: await loadReplayResult(tx, request.assetId) };
+  });
+}
+
 /** All statuses count toward spending limits. Only live pending leases consume concurrency. */
 async function readRecentTtsCounts(tx: TtsDbTransaction, userId: string, now: Date) {
   const clock = sql`${now.toISOString()}::timestamptz`;

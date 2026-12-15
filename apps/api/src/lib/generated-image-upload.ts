@@ -2,7 +2,10 @@ import { randomUUID } from "node:crypto";
 import { extractImageTaskPayload, type LayerMetadata, MAX_UPLOAD_SIZE } from "@repo/shared";
 import type { IR2Service } from "../services/types";
 import { resolveOutputModerationFailure } from "./generation-output-moderation";
-import type { ClaimedTaskExecutionPayload } from "./generation-task-repository";
+import {
+  type ClaimedTaskExecutionPayload,
+  GenerationTaskRepository,
+} from "./generation-task-repository";
 import type { GenerateImageResult } from "./generation-types";
 import { compositeLogo } from "./logo-composition";
 import { mediaResourceKey } from "./media-resource-access";
@@ -16,13 +19,12 @@ type ImageUploadService = Pick<
 
 type PreparedImage = GenerateImageResult & { compositionBase?: GenerateImageResult };
 
-export async function prepareGeneratedImages(
+/** The caller has already moderated the base images, including on checkpoint replay. */
+export async function composeGeneratedImages(
   task: ClaimedTaskExecutionPayload,
   images: GenerateImageResult[],
   r2Service: Pick<IR2Service, "readBytes">,
 ): Promise<{ failure: { errorCode: string; errorMessage: string } } | { images: PreparedImage[] }> {
-  const baseFailure = await resolveOutputModerationFailure(images);
-  if (baseFailure) return { failure: baseFailure };
   const exactLogo = extractImageTaskPayload(task.requestPayload).metadata?.exactLogo;
   if (!exactLogo) return { images };
 
@@ -129,11 +131,13 @@ export async function uploadGeneratedImages(
       if (failed?.status === "rejected") throw failed.reason;
     }
   } catch (error) {
-    await Promise.allSettled(
-      [...new Set([...compositionKeys, ...uploadedImages.map((image) => image.r2Key)])].map((key) =>
-        r2Service.delete(key),
-      ),
-    );
+    const keys = [...new Set([...compositionKeys, ...uploadedImages.map((image) => image.r2Key)])];
+    if (keys.length) {
+      const status = await new GenerationTaskRepository().readStatusForCleanup(task.id);
+      if (status && status !== "succeeded") {
+        await Promise.allSettled(keys.map((key) => r2Service.delete(key)));
+      }
+    }
     throw error;
   }
 
