@@ -29,6 +29,7 @@ import {
 import { briaDecompositionUnavailable } from "./decomposition-availability";
 import { imageCallOutputCount } from "./deliverables/image-output-count";
 import { type EmitActionContext, emitPreparedToolAction, prepareToolAction } from "./emit-action";
+import { generationPolicyNotice, isGenerationPolicyBlock } from "./generation-policy";
 import { isRedoSourceQuestion, prepareImageEditTarget } from "./image-edit-target";
 import { REFERENCE_NOT_FOUND } from "./image-reference-recovery";
 import { buildAskUserTool } from "./mastra-question";
@@ -66,6 +67,7 @@ export function buildMastraTools(input: {
   toolRecords: ToolRecord[];
   questions?: RunMastraAgentRuntimeParams["questions"];
   imageSelection?: { candidate?: AgentQuestionCandidate; used?: boolean };
+  canExecute?: () => boolean;
   canAsk?: () => boolean;
   beforeSuspend?: (toolCallId: string, question: AgentQuestionPrompt) => Promise<void>;
   stop: () => void;
@@ -109,6 +111,7 @@ export function buildMastraTools(input: {
           execute: async (toolInput, context) => {
             // Mastra can schedule several serial tool calls in one model step.
             if (blockedMessage) return blockedMessage;
+            if (input.canExecute && !input.canExecute()) return "Step rejected before execution.";
             const toolCallId = context.agent?.toolCallId;
             if (!toolCallId) throw new Error(`Missing Mastra tool call ID for ${toolSpec.name}`);
             const groundedToolInput = groundRequiredCanvasRead(
@@ -416,6 +419,18 @@ export function buildMastraTools(input: {
               }
               record.status = status;
               record.resultText = resultText;
+              if (isGenerationPolicyBlock(status)) {
+                blockedMessage = generationPolicyNotice(
+                  input.request.responseLanguage ?? input.emitCtx.userMessage ?? "",
+                  input.toolRecords.some((record) => record.status.generationTask) ||
+                    Boolean(
+                      resume?.priorSegments.some((segment) => segment.type === "generation_task"),
+                    ),
+                );
+                input.finishWithMessage?.(blockedMessage);
+                input.stop();
+                return blockedMessage;
+              }
               if (status.errorCode === "ACTIVE_GENERATION_LIMIT_REACHED") {
                 // The remaining serial calls share this account's full queue. Retrying them
                 // cannot free capacity and would obscure the original actionable failure.
