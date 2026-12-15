@@ -152,7 +152,13 @@ export function switchNodeFlowVideoModel(
   const previous = getVideoModelConfig(current.model);
   const modes = getNodeFlowVideoModes(modelId);
   const hasInputs = inputs.images + inputs.clips > 0;
-  const keepMode = modes.includes(current.mode) && !(current.mode === "text" && hasInputs);
+  // A mode may exist on both models yet have been a fallback that dropped a frame.
+  const keepMode =
+    modes.includes(current.mode) &&
+    !(current.mode === "text" && hasInputs) &&
+    !(current.mode === "first-frame" && inputs.images > 1) &&
+    !(current.mode === "start-end" && inputs.images > 2) &&
+    !(inputs.clips && current.mode !== "reference");
   const mode = keepMode ? current.mode : inputModeFor(modes, inputs);
   const aspectRatio = clampNodeFlowAspectRatio(modelId, mode, current.aspectRatio);
   const duration = model.supportedDurations.includes(current.duration)

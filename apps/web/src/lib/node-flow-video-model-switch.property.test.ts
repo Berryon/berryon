@@ -79,7 +79,10 @@ test("a model switch keeps every setting the new model supports", () => {
       // Text-to-video with connected inputs can never run, so only that mode is re-derived.
       if (
         getNodeFlowVideoModes(next).includes(current.mode) &&
-        !(current.mode === "text" && hasInputs)
+        !(current.mode === "text" && hasInputs) &&
+        !(current.mode === "first-frame" && inputs.images > 1) &&
+        !(current.mode === "start-end" && inputs.images > 2) &&
+        !(inputs.clips && current.mode !== "reference")
       )
         assert.equal(settings.mode, current.mode);
       if (getNodeFlowVideoAspectRatios(next, settings.mode).includes(current.aspectRatio))
@@ -161,4 +164,17 @@ test("unsupported values move to the closest supported one", () => {
     "duration",
     "resolution",
   ]);
+});
+
+test("switching back to a two-frame model restores the connected end frame", () => {
+  const inputs = { images: 2, clips: 0 };
+  const start: NodeFlowVideoDraft = {
+    model: "seedance-2.0",
+    mode: "start-end",
+    aspectRatio: "16:9",
+    duration: 5,
+  };
+  const detour = switchNodeFlowVideoModel(start, "veo-3.1-fast-generate-preview", inputs);
+  const back = switchNodeFlowVideoModel(detour.settings, start.model, inputs);
+  assert.equal(back.settings.mode, "start-end");
 });

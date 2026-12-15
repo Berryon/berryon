@@ -73,3 +73,10 @@ test("new preferences do not backfill legacy nodes or change non-image defaults"
   assert.equal(video.draft.image, undefined);
   assert.deepEqual(getNodeFlowNodeSize(video), { width: 444, height: 250 });
 });
+
+test("image preflight respects the API's reference limit even when the provider accepts more", () => {
+  const image = getNodeFlowImageModelDefaults("gpt-image-2.6-flare")!;
+  const node = { draft: { prompt: "Draw", count: 1 as const, image } };
+  assert.equal(resolveNodeFlowImageGeneration(node, 14).maxReferenceImages, 14);
+  assert.throws(() => resolveNodeFlowImageGeneration(node, 15), /tooManyInputs/);
+});

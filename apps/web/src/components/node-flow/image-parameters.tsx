@@ -340,6 +340,8 @@ export function NodeFlowImageQuantity({
 }: NodeFlowImageQuantityProps) {
   const { t } = useTranslation("nodeFlow");
   const [open, setOpen] = useState(false);
+  const settingsOnly = quantityDisabled && count === 1;
+  const label = settingsOnly ? t("batchResult.triggerLabel") : t("controls.variations", { count });
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -347,15 +349,11 @@ export function NodeFlowImageQuantity({
           type="button"
           variant="ghost"
           disabled={disabled}
-          aria-label={
-            quantityDisabled ? t("batchResult.triggerLabel") : t("controls.variations", { count })
-          }
-          title={
-            quantityDisabled ? t("batchResult.triggerLabel") : t("controls.variations", { count })
-          }
+          aria-label={label}
+          title={label}
           className="nf-image-quantity-trigger nodrag nopan nowheel"
         >
-          {quantityDisabled ? <FlowIcon name="toolbar-more" /> : `${count}×`}
+          {settingsOnly ? <FlowIcon name="toolbar-more" /> : `${count}×`}
         </Button>
       </PopoverTrigger>
       <PopoverContent

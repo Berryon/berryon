@@ -2,7 +2,7 @@ import { getImageModelConfig, type NodeFlowImageDraft, type NodeFlowNode } from 
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { NODE_FLOW_IMAGE_MODELS } from "@/lib/node-flow-image-models";
-import { resolveNodeFlowImageGeneration } from "@/lib/node-flow-image-settings";
+import { imageModelQuote } from "@/lib/node-flow-model-quote";
 import { useNodeFlowUI } from "./context";
 import { NodeFlowModelPicker } from "./model-picker";
 
@@ -10,11 +10,15 @@ export function NodeFlowImageModelSelector({
   nodeId,
   model,
   count,
+  referenceImageCount,
+  currentMicroUsd,
   disabled,
 }: {
   nodeId: string;
   model: NodeFlowImageDraft["model"];
   count: NodeFlowNode["draft"]["count"];
+  referenceImageCount: number;
+  currentMicroUsd: number | null;
   disabled: boolean;
 }) {
   const { t } = useTranslation("nodeFlow");
@@ -32,16 +36,9 @@ export function NodeFlowImageModelSelector({
       disabled={disabled}
       label={t("modelMenu.label")}
       quoteMicroUsd={(option) => {
+        if (option.id === model) return currentMicroUsd;
         const candidate = ui.getImageModelDraft(option.id, count);
-        if (!candidate) return null;
-        try {
-          return resolveNodeFlowImageGeneration(
-            { draft: { prompt: "", count: candidate.count, image: candidate.image } },
-            0,
-          ).microUsd;
-        } catch {
-          return null;
-        }
+        return candidate ? imageModelQuote(candidate, referenceImageCount) : null;
       }}
       onChange={(option) => {
         const candidate = ui.getImageModelDraft(option.id, count);

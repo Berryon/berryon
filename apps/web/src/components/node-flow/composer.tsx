@@ -360,12 +360,16 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
                 nodeId={node.id}
                 model={imageModel}
                 count={displayedDraft.count}
+                currentMicroUsd={microUsd}
+                referenceImageCount={projectedPrompt.referenceImages.length}
                 disabled={locked}
               />
             ) : (
               <NodeFlowVideoControls
                 nodeId={node.id}
                 settings={videoSettings}
+                mediaInputs={inputs}
+                assetReferenceUrls={assetReferenceUrls}
                 inputs={{
                   images: videoImageCount,
                   clips: inputs.filter(

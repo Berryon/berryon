@@ -1,9 +1,4 @@
-import {
-  getVideoModelConfig,
-  type NodeFlowVideoDraft,
-  quoteVideoMicroUsd,
-  VIDEO_MODEL_LIST,
-} from "@repo/shared";
+import { getVideoModelConfig, type NodeFlowVideoDraft, VIDEO_MODEL_LIST } from "@repo/shared";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -16,6 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { videoModelQuote } from "@/lib/node-flow-model-quote";
 import {
   clampNodeFlowVideoSettings,
   getNodeFlowVideoAspectRatios,
@@ -55,12 +51,16 @@ export function describeNodeFlowVideoModelSwitch(
 export function NodeFlowVideoControls({
   nodeId,
   settings,
+  mediaInputs,
+  assetReferenceUrls,
   inputs,
   disabled,
   onChange,
 }: {
   nodeId: string;
   settings: NodeFlowVideoDraft;
+  mediaInputs: Parameters<typeof videoModelQuote>[1];
+  assetReferenceUrls: readonly string[];
   /** Connected image frames/references and video/audio clips; they decide the input mode. */
   inputs: { images: number; clips: number };
   disabled: boolean;
@@ -82,12 +82,13 @@ export function NodeFlowVideoControls({
         disabled={disabled}
         label={t("modelMenu.label")}
         quoteMicroUsd={(option) => {
-          const next = switchNodeFlowVideoModel(settings, option.id, inputs).settings;
-          return quoteVideoMicroUsd({
-            modelId: next.model,
-            duration: next.duration,
-            resolution: next.resolution,
-          }).microUsd;
+          return videoModelQuote(
+            option.id === settings.model
+              ? settings
+              : switchNodeFlowVideoModel(settings, option.id, inputs).settings,
+            mediaInputs,
+            assetReferenceUrls,
+          );
         }}
         onChange={(option) => {
           const { settings: next, changes } = switchNodeFlowVideoModel(settings, option.id, inputs);

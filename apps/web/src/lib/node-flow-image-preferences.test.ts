@@ -20,3 +20,27 @@ test("every listed model is selectable at any count; one-image models fall back 
     }
   }
 });
+
+test("Midjourney restores HD and its matching resolution together", () => {
+  let value: string | null = null;
+  const storage = {
+    getItem: () => value,
+    setItem: (_key: string, data: string) => {
+      value = data;
+    },
+  };
+  const model = "midjourney-v8.2";
+  const preferences = createNodeFlowImagePreferences(storage);
+  preferences.rememberEdit(model, {
+    image: {
+      imageSize: "2K",
+      midjourneyOptions: { hd: true, raw: true, referenceStrength: 1 },
+    },
+  });
+  for (const pref of [preferences, createNodeFlowImagePreferences(storage)]) {
+    const restored = pref.forModel(model, 1);
+    assert.equal(restored?.image.imageSize, "2K");
+    assert.equal(restored?.image.midjourneyOptions?.hd, true);
+    assert.equal(restored?.image.midjourneyOptions?.raw, true);
+  }
+});

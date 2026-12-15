@@ -68,7 +68,16 @@ export function NodeFlowViewportClamp({ children }: { children: ReactNode }) {
     const observer = new ResizeObserver(apply);
     observer.observe(element);
     observer.observe(pane);
-    return () => observer.disconnect();
+    // React Flow moves the toolbar with a transform when a node is dragged.
+    // Neither the pane size nor the viewport changes during that movement.
+    const toolbar = element.closest(".react-flow__node-toolbar");
+    const movement =
+      toolbar && typeof MutationObserver !== "undefined" ? new MutationObserver(apply) : null;
+    if (toolbar) movement?.observe(toolbar, { attributes: true, attributeFilter: ["style"] });
+    return () => {
+      observer.disconnect();
+      movement?.disconnect();
+    };
   }, [transform, paneWidth, paneHeight]);
 
   return (

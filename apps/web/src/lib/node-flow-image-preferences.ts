@@ -18,9 +18,8 @@ export type NodeFlowImagePreferencePatch = {
 
 const STORAGE_KEY = "berryon:node-flow:image-preferences:v1";
 const PARAMETER_GROUPS = [
-  ["imageSize"],
+  ["imageSize", "midjourneyOptions"],
   ["quality"],
-  ["midjourneyOptions"],
   ["aspectRatio", "width", "height"],
 ] as const;
 

@@ -72,7 +72,8 @@ export function resolveNodeFlowImageGeneration(
 
   const settings = parsed.data;
   const model = getImageModelConfig(settings.model);
-  const maxReferenceImages = model.maxReferenceImages ?? 14;
+  // The image request schema caps references at 14 even for a provider that accepts more.
+  const maxReferenceImages = Math.min(model.maxReferenceImages ?? 14, 14);
   if (referenceImageCount > maxReferenceImages) throw new Error("tooManyInputs");
   const numberOfImages = resolveImageOutputCount(model, node.draft.count);
   if (
