@@ -39,7 +39,7 @@ export const flowHistoryKeys = {
 };
 
 /** The current account, or null while the session is still resolving / signed out. */
-function useHistoryUserId(): string | null {
+export function useHistoryUserId(): string | null {
   const { data } = useSession();
   return data?.user.id ?? null;
 }
@@ -160,7 +160,10 @@ export function useFlowHistoryInvalidation(
     if (!current) return;
     clearTimeout(current.timer);
     pending.current = null;
-    void client.invalidateQueries({ queryKey: current.queryKey });
+    // A pending first page has no cached data. TanStack otherwise reuses that request
+    // on invalidation and its stale response can hide the newly completed run.
+    const filters = { queryKey: current.queryKey, exact: true };
+    void client.cancelQueries(filters).then(() => client.invalidateQueries(filters));
   }, [client]);
 
   // Leaving a canvas or account must not drop (or misdirect) an invalidation that is still waiting.

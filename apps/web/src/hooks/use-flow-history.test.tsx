@@ -20,7 +20,11 @@ const originalFetch = globalThis.fetch;
 const PROJECT = "11111111-1111-4111-8111-111111111111";
 const USER = "user-a";
 const settle = () =>
-  new Promise((resolve) => setTimeout(resolve, FLOW_HISTORY_INVALIDATION_DEBOUNCE_MS + 150));
+  act(async () => {
+    await new Promise((resolve) =>
+      setTimeout(resolve, FLOW_HISTORY_INVALIDATION_DEBOUNCE_MS + 150),
+    );
+  });
 
 interface BrowseRequest {
   cursor: string | null;
@@ -441,4 +445,32 @@ test("a task's creation time is not served from another user's cached pages", as
   setTestSessionUser("user-a");
   const own = renderHook(() => useGenerationTaskCreatedAt("lookup"), { wrapper });
   assert.equal(own.result.current, "2026-12-01T00:00:00.000Z");
+});
+
+test("a terminal run supersedes an in-flight first page even if the stale response arrives last", async () => {
+  const { wrapper } = harness();
+  let release = () => {};
+  const first = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  respond = async () => {
+    if (requests.length === 1) {
+      await first;
+      return { tasks: [task("old")], nextCursor: null };
+    }
+    return { tasks: [task("new")], nextCursor: null };
+  };
+  const { result, rerender } = renderHook(
+    ({ runs }: { runs: Runs }) => {
+      useFlowHistoryInvalidation(PROJECT, runs);
+      return useFlowHistory(PROJECT, true);
+    },
+    { wrapper, initialProps: { runs: [{ id: "r1", status: "running" }] as Runs } },
+  );
+  await waitFor(() => assert.equal(requests.length, 1));
+  rerender({ runs: [{ id: "r1", status: "succeeded" }] });
+  await settle();
+  release();
+  await waitFor(() => assert.equal(result.current.tasks[0]?.id, "new"));
+  assert.equal(requests.length, 2);
 });

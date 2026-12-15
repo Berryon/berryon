@@ -14,7 +14,11 @@ import {
 import { useTranslation } from "react-i18next";
 import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { Button } from "@/components/ui/button";
-import { useFlowHistory, useFlowHistoryInvalidation } from "@/hooks/use-flow-history";
+import {
+  useFlowHistory,
+  useFlowHistoryInvalidation,
+  useHistoryUserId,
+} from "@/hooks/use-flow-history";
 import {
   getHistoryGroupLabelKey,
   getHistoryPanelView,
@@ -95,6 +99,13 @@ function stopCanvasEvent(event: { stopPropagation: () => void }) {
 }
 
 export function NodeFlowHistoryPanel(props: NodeFlowHistoryPanelProps) {
+  // The viewer holds media URLs and insertion callbacks independently of the query cache.
+  // Discard them in the same render that changes the account or project.
+  const userId = useHistoryUserId();
+  return <ScopedHistoryPanel key={JSON.stringify([userId, props.projectId])} {...props} />;
+}
+
+function ScopedHistoryPanel(props: NodeFlowHistoryPanelProps) {
   const { t, i18n } = useTranslation("nodeFlow");
   const history = useFlowHistory(props.projectId, props.open);
   const ui = useOptionalNodeFlowUI();

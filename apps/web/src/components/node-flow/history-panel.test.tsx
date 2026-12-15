@@ -350,3 +350,16 @@ test("adding from the open viewer shows its feedback inside the viewer", async (
     "noopener noreferrer",
   );
 });
+
+test("switching accounts with a viewer open discards its media and actions immediately", async () => {
+  const { view } = await mount();
+  fireEvent.click(await view.findByRole("button", { name: /View details: prompt t-image/ }));
+  const viewer = await view.findByRole("dialog");
+  assert.ok(viewer.querySelector(`a[href="${IMAGE}"]`));
+  pages = [{ tasks: [], nextCursor: null }];
+  setTestSessionUser("user-b");
+  assert.equal(viewer.isConnected, false, "the old viewer must not outlive its account");
+  await waitFor(() => assert.equal(calls, 2));
+  assert.equal(document.querySelector(`a[href="${IMAGE}"]`), null);
+  assert.equal(view.queryByRole("dialog"), null);
+});
