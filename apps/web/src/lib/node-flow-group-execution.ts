@@ -33,6 +33,7 @@ export interface NodeFlowGroupExecutionStep {
   microUsd: number | null;
   signature: string | null;
   localMicroUsd?: number;
+  requoteRunId?: string;
   sourceIds: string[];
   pendingSourceIds: string[];
   /**
@@ -59,6 +60,7 @@ export interface NodeFlowGroupExecutionPlan {
 }
 
 export interface NodeFlowRequote {
+  runId?: string;
   signature: string;
   microUsd: number;
   previousMicroUsd?: number;
@@ -213,7 +215,10 @@ export function planNodeFlowGroupExecution(
       .map((edge) => edge.source);
     const quote = previewNodeFlowGroupStep(projected, node);
     const updated = options.requotes?.get(nodeId);
-    const requoted = updated && updated.signature === quote?.signature;
+    const requoted =
+      updated &&
+      updated.signature === quote?.signature &&
+      (!updated.runId || getNodeFlowRun(document, nodeId)?.id === updated.runId);
 
     return [
       {
@@ -221,7 +226,7 @@ export function planNodeFlowGroupExecution(
         title: node.title,
         type: node.type,
         microUsd: requoted ? updated.microUsd : (quote?.microUsd ?? null),
-        ...(requoted && { localMicroUsd: quote.microUsd }),
+        ...(requoted && { localMicroUsd: quote.microUsd, requoteRunId: updated.runId }),
         signature: quote?.signature ?? null,
         sourceIds,
         pendingSourceIds: sourceIds.filter((id) => pendingIds.has(id)),

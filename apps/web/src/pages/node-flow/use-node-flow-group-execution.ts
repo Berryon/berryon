@@ -190,10 +190,23 @@ export function useNodeFlowGroupExecution({
           completedCount: state.completedCount,
         }));
       const completedRuns = new Map<string, string>();
+      // Group controls may disappear while the runner is in the background or awaiting a save.
+      const validate = (
+        document: ReturnType<typeof flow.readDocument>,
+        step: NodeFlowGroupExecutionStep,
+      ) => {
+        const group = document.groups?.find((group) => group.id === id);
+        if (
+          !group?.nodeIds.includes(step.nodeId) ||
+          step.upstreamNodeIds.some((source) => !group.nodeIds.includes(source))
+        )
+          return "missing";
+        return checkNodeFlowGroupStep(document, step);
+      };
       const checkStep = (step: NodeFlowGroupExecutionStep) => {
         if (state.paused) return "changed";
         const document = flow.readDocument();
-        const issue = checkNodeFlowGroupStep(document, step);
+        const issue = validate(document, step);
         if (
           !issue &&
           step.pendingSourceIds.some(
@@ -224,24 +237,22 @@ export function useNodeFlowGroupExecution({
           const outcome = await flow.run(nodeId, {
             signal: state.abort.signal,
             approvedMicroUsd: step.microUsd ?? undefined,
+            requoteRunId: step.requoteRunId,
             check: () => checkStep(step),
           });
           if (outcome.status === "submitted") state.submitted.add(nodeId);
+          if (outcome.runId || outcome.errorCode === "QUOTE_CHANGED") state.requotes.delete(nodeId);
           if (outcome.errorCode === "QUOTE_CHANGED") {
             state.paused = true;
             const document = flow.readDocument();
             const node = document.nodes.find((item) => item.id === nodeId);
-            state.requotes.delete(nodeId);
             // The response only prices the submitted inputs. Recheck the live document
             // before attaching that price, including upstream media resolved during the run.
             const quote = node && previewNodeFlowGroupStep(document, node);
-            if (
-              quote &&
-              outcome.quoteMicroUsd !== undefined &&
-              !checkNodeFlowGroupStep(document, step)
-            ) {
+            if (quote && outcome.quoteMicroUsd !== undefined && !validate(document, step)) {
               state.requotes.set(nodeId, {
                 signature: quote.signature,
+                runId: outcome.runId,
                 microUsd: outcome.quoteMicroUsd,
                 previousMicroUsd: step.microUsd ?? undefined,
               });
@@ -330,6 +341,7 @@ export function useNodeFlowGroupExecution({
           return (
             step.nodeId === next.nodeId &&
             step.signature === next.signature &&
+            step.requoteRunId === next.requoteRunId &&
             step.microUsd === next.microUsd &&
             (step.runStatus === "succeeded") === (next.runStatus === "succeeded")
           );

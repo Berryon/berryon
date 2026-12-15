@@ -918,3 +918,31 @@ test("self-host only approves a zero balance charge, even with an explicit provi
     assert.deepEqual(harness.submittedCaps, [0]);
   }
 });
+
+test("a group reconfirmation persists and resubmits the rejected key only once", async () => {
+  let submissions = 0;
+  const harness = setup({
+    submit: async () => {
+      if (++submissions === 1) throw new ApiError("price", 409, "QUOTE_CHANGED", { microUsd: 25 });
+      return {
+        id: crypto.randomUUID(),
+        projectId,
+        status: "queued",
+        results: [],
+        errorMessage: null,
+      };
+    },
+  });
+  const check = () => null;
+  const first = await harness.render().run("image", { check, approvedMicroUsd: 10 });
+  assert.equal(first.errorCode, "QUOTE_CHANGED");
+  assert.ok(first.runId);
+  assert.deepEqual(harness.submittedCaps, [10]);
+  const next = await harness
+    .render()
+    .run("image", { check, approvedMicroUsd: 25, requoteRunId: first.runId });
+  assert.equal(next.status, "submitted");
+  assert.deepEqual(harness.submittedCaps, [10, 25]);
+  assert.deepEqual(harness.submittedKeys, [first.runId, first.runId]);
+  assert.equal(harness.render().document.runs.length, 1);
+});

@@ -540,9 +540,17 @@ test("a server price increase replaces the group preflight and requires a fresh 
     if (!rejected) {
       rejected = true;
       flow.setStatus(id, "failed");
-      return { status: "failed", errorCode: "QUOTE_CHANGED", quoteMicroUsd: 900000 };
+      return {
+        status: "failed",
+        runId: "run-1",
+        errorCode: "QUOTE_CHANGED",
+        quoteMicroUsd: 900000,
+      };
     }
-    if (id === "a") assert.equal(approval?.approvedMicroUsd, 900000);
+    if (id === "a") {
+      assert.equal(approval?.approvedMicroUsd, 900000);
+      assert.equal(approval?.requoteRunId, "run-1");
+    }
     return original(id);
   };
   const { result } = renderExecution(flow, "g1");
@@ -575,4 +583,25 @@ test("a lost upstream reference during a requote pauses the group without bindin
   assert.deepEqual(calls, ["a"]);
   assert.equal(result.current.view.phase, "changed");
   assert.equal(result.current.view.requotes?.has("b"), false);
+});
+
+test("disbanding a group or removing a member prevents further background submissions", async () => {
+  for (const remaining of [null, ["a"], ["b"]]) {
+    const flow = makeFlow({}, true);
+    const run = flow.flow.run;
+    flow.flow.run = async (id) => {
+      const outcome = await run(id);
+      if (!remaining) flow.document.groups = [];
+      else flow.document.groups![0].nodeIds = remaining;
+      return outcome;
+    };
+    const { result, unmount } = renderExecution(flow, "g1");
+    await act(async () => {
+      await result.current.start();
+    });
+    assert.deepEqual(calls, ["a"]);
+    assert.notEqual(result.current.view.phase, "running");
+    calls.length = 0;
+    unmount();
+  }
 });

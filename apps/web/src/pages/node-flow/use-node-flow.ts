@@ -46,6 +46,7 @@ export interface NodeFlowRunOutcome {
 }
 
 export interface NodeFlowRunApproval {
+  requoteRunId?: string;
   approvedMicroUsd?: number;
   signal?: AbortSignal;
   check?: () => "changed" | "missing" | null;
@@ -538,6 +539,19 @@ export function useNodeFlow(
             if (previous?.status !== "unknown" && isNodeFlowRunActive(previous)) {
               return { kind: "blocked", outcome: { status: "blocked", error: t("runBusy") } };
             }
+            // Only a confirmed retry of the same rejected run can reuse its key.
+            const retryKey = approval.requoteRunId;
+            if (
+              retryKey &&
+              (!approval.check ||
+                previous?.id !== retryKey ||
+                (previous.status !== "unknown" &&
+                  (previous.status !== "failed" ||
+                    previous.errorCode !== "QUOTE_CHANGED" ||
+                    previous.taskId)))
+            ) {
+              return { kind: "blocked", outcome: { status: "blocked", errorCode: "changed" } };
+            }
             let builtAttempt: NodeFlowSubmission;
             try {
               const latest = current.current;
@@ -546,7 +560,7 @@ export function useNodeFlow(
               builtAttempt =
                 latestPrev?.status === "unknown"
                   ? { ...latestPrev, status: "submitting", error: null }
-                  : createNodeFlowRun(latest, nodeId, projectId);
+                  : createNodeFlowRun(latest, nodeId, projectId, retryKey);
             } catch (error) {
               const message = error instanceof Error ? error.message : "runFailed";
               toast.error(t(message));
@@ -571,6 +585,9 @@ export function useNodeFlow(
               try {
                 const latest = current.current;
                 const latestPrev = getNodeFlowRun(latest, nodeId);
+                if (retryKey && latestPrev?.id !== retryKey) {
+                  return { kind: "blocked", outcome: { status: "blocked", errorCode: "changed" } };
+                }
                 previousStatus = latestPrev?.status;
                 builtAttempt =
                   latestPrev?.status === "unknown"

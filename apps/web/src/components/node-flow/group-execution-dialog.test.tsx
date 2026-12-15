@@ -235,7 +235,7 @@ test("skips execution.failedNodeId during retry when that node subsequently succ
   assert.deepEqual(calls, ["retry"]);
 });
 
-test("paused groups show the original and new totals and wait for confirmation", () => {
+test("paused groups separate remaining costs from earlier charges and wait for confirmation", () => {
   const { view, calls } = mount({
     billingEnabled: true,
     execution: { ...IDLE_VIEW, phase: "changed", confirmedTotalMicroUsd: 1_000_000 },
@@ -243,7 +243,7 @@ test("paused groups show the original and new totals and wait for confirmation",
   });
   assert.match(
     view.getByRole("alert").textContent ?? "",
-    /Previously confirmed.*1.000.*New total for remaining steps.*\$/,
+    /Remaining steps.*\$.*excludes earlier charges/,
   );
   assert.deepEqual(calls, []);
   fireEvent.click(view.getByRole("button", { name: "Run group" }));

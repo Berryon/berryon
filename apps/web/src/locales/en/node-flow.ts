@@ -644,7 +644,7 @@ export const nodeFlow = {
     changed: "Group paused. Review the changed inputs or price and confirm again.",
     stopped: "Group stopped. Some tasks may still finish and incur charges.",
     cancelUnavailable: "Could not cancel · may still incur charges",
-    reconfirm: "Previously confirmed {{old}} · New total for remaining steps {{next}}",
+    reconfirm: "Remaining steps cost {{next}}. This excludes earlier charges.",
     title: "Run group",
     hint: "Run the member nodes in dependency order. Completed members are skipped and every new step is charged when it starts.",
     order: "Execution order",

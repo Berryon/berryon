@@ -625,7 +625,7 @@ export const nodeFlow = {
     changed: "编组已暂停。输入或价格有变，请检查并重新确认。",
     stopped: "编组已停止，部分任务仍可能完成并扣费。",
     cancelUnavailable: "无法取消，仍可能扣费",
-    reconfirm: "原确认总额 {{old}} · 剩余步骤新总额 {{next}}",
+    reconfirm: "剩余步骤预计花费 {{next}}，不含已运行步骤的费用。",
     title: "执行编组",
     hint: "按依赖顺序执行编组成员；已完成成员会跳过，每个新步骤开始时扣费。",
     order: "执行顺序",

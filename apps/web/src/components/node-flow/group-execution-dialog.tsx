@@ -298,7 +298,6 @@ export function NodeFlowGroupExecutionDialog({
               totalMicroUsd !== null && (
                 <p role="alert" className="text-xs">
                   {t("groupExecution.reconfirm", {
-                    old: costLabel(execution.confirmedTotalMicroUsd),
                     next: costLabel(totalMicroUsd),
                   })}
                 </p>
