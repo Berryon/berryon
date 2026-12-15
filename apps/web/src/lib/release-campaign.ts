@@ -95,6 +95,9 @@ export function shouldDismissReleaseCampaignAfterStorageChange(
 /**
  * An announcement-bar entry. The bar only carries a name and a destination; `target: "dialog"`
  * marks the one campaign that still explains itself in-app instead of linking out.
+ *
+ * `scripts/check-repo-invariants.ts` reads this list as plain data: every launched model needs an
+ * entry whose `href` is its landing page, so keep each field a string literal.
  */
 export type ReleaseCampaign = {
   id: string;
@@ -110,7 +113,33 @@ export const MAX_ACTIVE_RELEASE_CAMPAIGNS = 3;
 
 export const RELEASE_CAMPAIGNS: ReleaseCampaign[] = [
   {
-    id: ACTIVE_RELEASE_CAMPAIGN.id,
+    id: "2026-12-nano-banana-3",
+    modelId: "nano-banana-3",
+    label: {
+      en: "Nano Banana 3",
+      "zh-CN": "Nano Banana 3",
+      ja: "Nano Banana 3",
+      ko: "Nano Banana 3",
+    },
+    href: "/nano-banana-3",
+    startedAt: "2026-12-09T00:00:00.000Z",
+    activeDays: 30,
+  },
+  {
+    id: "2026-12-happywan",
+    modelId: "happywan",
+    label: {
+      en: "HappyWan",
+      "zh-CN": "HappyWan",
+      ja: "HappyWan",
+      ko: "HappyWan",
+    },
+    href: "/happywan",
+    startedAt: "2026-12-09T00:00:00.000Z",
+    activeDays: 30,
+  },
+  {
+    id: "2026-11-seedream-5-5",
     modelId: "seedream-5.5",
     label: {
       en: "Seedream 5.5",
@@ -118,8 +147,8 @@ export const RELEASE_CAMPAIGNS: ReleaseCampaign[] = [
       ja: "Seedream 5.5",
       ko: "Seedream 5.5",
     },
-    href: ACTIVE_RELEASE_CAMPAIGN.href,
-    startedAt: ACTIVE_RELEASE_CAMPAIGN.startedAt,
+    href: "/seedream-5-5",
+    startedAt: "2026-11-11T00:00:00.000Z",
     activeDays: 30,
     target: "dialog",
   },
@@ -153,6 +182,15 @@ export function getActiveCampaigns(
     .filter((campaign) => isCampaignActive(campaign, now))
     .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))
     .slice(0, limit);
+}
+
+/** The in-app dialog belongs to its campaign: once that campaign expires, the dialog stops too. */
+export function isDialogCampaignActive(
+  now: number = Date.now(),
+  campaigns: ReleaseCampaign[] = RELEASE_CAMPAIGNS,
+): boolean {
+  const campaign = campaigns.find((entry) => entry.id === ACTIVE_RELEASE_CAMPAIGN.id);
+  return campaign !== undefined && isCampaignActive(campaign, now);
 }
 
 export function getLaunchModelIds(campaigns: ReleaseCampaign[]): Set<string> {

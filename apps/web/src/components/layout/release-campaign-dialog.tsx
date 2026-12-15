@@ -9,6 +9,7 @@ import { loadCdnImage } from "@/lib/cdn-image";
 import {
   ACTIVE_RELEASE_CAMPAIGN,
   getReleaseCampaignStorage,
+  isDialogCampaignActive,
   isReleaseCampaignContentReady,
   markReleaseCampaignSeen,
   OPEN_RELEASE_CAMPAIGN_EVENT,
@@ -36,6 +37,8 @@ function ReleaseCampaignDialogInner({ blocked = false }: { blocked?: boolean }) 
   const { t } = useTranslation("app");
   const [isEligible, setIsEligible] = useState(() => {
     if (typeof window === "undefined") return false;
+    // An expired launch never pops up on its own; the bar can still open it while it runs.
+    if (!isDialogCampaignActive()) return false;
     const storage = getReleaseCampaignStorage(window);
     if (!storage) return true;
     return shouldShowReleaseCampaign(storage, ACTIVE_RELEASE_CAMPAIGN.id);

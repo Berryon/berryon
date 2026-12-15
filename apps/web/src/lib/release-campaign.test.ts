@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  ACTIVE_RELEASE_CAMPAIGN,
+  getActiveCampaigns,
+  getLaunchModelIds,
+  isDialogCampaignActive,
+  RELEASE_CAMPAIGNS,
+} from "./release-campaign";
+
+const at = (iso: string) => Date.parse(iso);
+
+test("the launch bar rotates the newest launches and drops expired ones", () => {
+  const active = getActiveCampaigns(at("2026-12-14T12:00:00.000Z"));
+  assert.deepEqual(
+    active.map((campaign) => campaign.modelId),
+    ["nano-banana-3", "happywan", "kling-v4-long-image"],
+  );
+  assert.equal(getLaunchModelIds(active).has("seedream-5.5"), false);
+});
+
+test("a launch leaves the bar after its active window", () => {
+  const active = getActiveCampaigns(at("2027-01-08T00:00:00.000Z"));
+  assert.equal(
+    active.some((campaign) => campaign.modelId === "nano-banana-3"),
+    false,
+  );
+});
+
+test("the release dialog only auto-opens while its own campaign runs", () => {
+  assert.equal(isDialogCampaignActive(at("2026-11-20T00:00:00.000Z")), true);
+  assert.equal(isDialogCampaignActive(at("2026-12-14T00:00:00.000Z")), false);
+});
+
+test("the dialog media belongs to the campaign marked as a dialog", () => {
+  const dialog = RELEASE_CAMPAIGNS.find((campaign) => campaign.target === "dialog");
+  assert.equal(dialog?.id, ACTIVE_RELEASE_CAMPAIGN.id);
+  assert.equal(dialog?.href, ACTIVE_RELEASE_CAMPAIGN.href);
+  assert.equal(dialog?.startedAt, ACTIVE_RELEASE_CAMPAIGN.startedAt);
+});
