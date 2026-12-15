@@ -1,7 +1,7 @@
 export const audio = {
-  title: "音频",
-  open: "打开音频工具",
-  close: "关闭音频工具",
+  title: "配音",
+  open: "打开配音工具",
+  close: "关闭配音工具",
   shotsTitle: "镜头",
   noVoice: "暂无配音",
   textLabel: "配音文本",

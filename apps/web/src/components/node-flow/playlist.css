@@ -37,6 +37,7 @@
   color: inherit;
   cursor: pointer;
 }
+.node-flow-canvas .nf-playlist-node-open[aria-expanded="true"],
 .node-flow-canvas .nf-playlist-node-open:hover {
   background: rgb(255 255 255 / 14%);
 }
@@ -92,17 +93,17 @@
   line-height: 14px;
 }
 
-/* Editor panel: right-side floating panel mounted by the canvas overlays. */
+/* Legacy playlist editor: opens in the left dock slot, one panel at a time with the rail panels. */
 .node-flow-canvas .nf-playlist-editor {
   position: absolute;
-  z-index: 48;
-  top: 64px;
-  right: 16px;
-  bottom: 60px;
+  z-index: var(--nf-z-panel);
+  top: var(--nf-column-top, 64px);
+  bottom: var(--nf-column-bottom, 64px);
+  left: 78px;
   display: flex;
   flex-direction: column;
-  width: min(440px, calc(100vw - 32px));
-  overflow: hidden;
+  width: min(400px, calc(100% - 94px));
+  overflow: auto;
   border: 1px solid hsl(var(--border));
   border-radius: 16px;
   background: hsl(var(--card));
@@ -157,6 +158,7 @@
   height: 16px;
 }
 .node-flow-canvas .nf-playlist-list {
+  min-height: 144px;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -440,4 +442,8 @@
 }
 .nf-playlist-drag:active {
   cursor: grabbing;
+}
+/* The slot only routes Escape; the editor itself keeps its absolute left-dock position. */
+.node-flow-canvas .nf-left-dock-slot {
+  display: contents;
 }

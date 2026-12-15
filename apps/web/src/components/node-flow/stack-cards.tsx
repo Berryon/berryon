@@ -44,7 +44,7 @@ const MEMBER_ICONS = {
   video: "node-video",
   text: "node-text",
   audio: "audio-node",
-  playlist: "timeline",
+  playlist: "playlist",
 } as const satisfies Record<NodeFlowNode["type"], FlowIconName>;
 
 function StackMemberThumb({ node }: { node: NodeFlowNode }) {

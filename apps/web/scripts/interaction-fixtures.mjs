@@ -18,6 +18,7 @@ const now = new Date().toISOString();
 const user = {
   id: "11111111-1111-4111-8111-111111111100",
   name: "Local Test",
+  balanceMicroUsd: 14210000,
   email: "tester@example.test",
   emailVerified: true,
   createdAt: now,
@@ -69,6 +70,7 @@ export async function installFixtures(context) {
   const profile = { ...user };
   const data = {
     "/api/user/me": profile,
+    "/api/orders": { orders: [] },
     "/api/projects/list": { projects: [], nextCursor: null },
     [`/api/projects/${canvasId}`]: project(canvasId),
     [`/api/projects/${flowId}`]: project(flowId),
@@ -91,6 +93,7 @@ export async function installFixtures(context) {
     "/api/brand-briefs/list": { brandKits: [] },
     "/api/brand-briefs/get": { brief: null, exists: false },
     "/api/assets/folders/list": [],
+    "/api/assets/folders/initialize": [],
     "/api/moodboards/list": {
       items: [{ id: "blue", name: "Blue sample", previewImages: [], imageCount: 1 }],
       nextCursor: null,

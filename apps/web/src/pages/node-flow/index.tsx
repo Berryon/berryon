@@ -22,6 +22,10 @@ import { useAssetDropZone, useAssetUpload } from "@/components/assets/asset-uplo
 import { FlowShowcasePublishDialog } from "@/components/flow-showcase/flow-showcase-publish-dialog";
 import { NODE_FLOW_NODE_TYPES, NodeFlowUIProvider } from "@/components/node-flow";
 import { NODE_FLOW_EDGE_TYPES } from "@/components/node-flow/edges";
+import {
+  FLOW_AGENT_ENABLED,
+  PLAYLIST_CREATION_ENABLED,
+} from "@/components/node-flow/feature-flags";
 import { NodeFlowGroupExecutionDialog } from "@/components/node-flow/group-execution-dialog";
 import { NodeFlowImageEditProvider } from "@/components/node-flow/image-edit-context";
 import { NodeFlowMiniMap } from "@/components/node-flow/minimap";
@@ -31,8 +35,10 @@ import {
   NodeFlowReferencePickHint,
 } from "@/components/node-flow/reference-picking";
 import { NodeFlowSelectionToolbar } from "@/components/node-flow/selection-toolbar";
-import { NodeFlowTemplatesDialog } from "@/components/node-flow/templates";
+import { NodeFlowTasksPopover } from "@/components/node-flow/tasks-popover";
+import { NodeFlowTemplatesPanel } from "@/components/node-flow/templates";
 import { NodeFlowWorkbench } from "@/components/node-flow/workbench";
+import { useSettingsModal } from "@/components/settings/settings-context";
 import { Button } from "@/components/ui/button";
 import { useSaveFromCanvas } from "@/hooks/use-assets";
 import { useProject, useProjects } from "@/hooks/use-projects";
@@ -64,6 +70,7 @@ import { createRailAddMenuHover } from "./rail-add-menu-hover";
 import { useNodeFlow } from "./use-node-flow";
 import { useNodeFlowAgentPanel } from "./use-node-flow-agent-panel";
 import { useNodeFlowAudioNode } from "./use-node-flow-audio-node";
+import { useNodeFlowChrome } from "./use-node-flow-chrome";
 import { useNodeFlowCanvasDisplay } from "./use-node-flow-display";
 import { type CreateMenu, useNodeFlowEditor } from "./use-node-flow-editor";
 import {
@@ -118,7 +125,6 @@ function NodeFlowEditor({
   const navigate = useNavigate();
   const flow = useNodeFlow(projectId, initial, name, { billingEnabled });
   const editor = useNodeFlowEditor(flow);
-  const playlist = useNodeFlowPlaylist(flow.document, editor, () => setOpenResultsNodeId(null));
   const videoTrim = useNodeFlowVideoTrim(flow.document, editor);
   const audioNode = useNodeFlowAudioNode(flow.document, editor, (nodeId) => upload(nodeId));
   const hasSavedViewport =
@@ -148,10 +154,13 @@ function NodeFlowEditor({
     },
   });
   const saveAsset = useSaveFromCanvas();
+  const { openSettingsModal } = useSettingsModal();
   const [picker, setPicker] = useState<{ nodeId?: string } | null>(null);
   const [libraryOwner, setLibraryOwner] = useState<string | null>(null);
-  const [templatesOpen, setTemplatesOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [batchHost, setBatchHost] = useState<HTMLElement | null>(null);
+  const [batchOpen, setBatchOpen] = useState(false);
+  const [revealExportRequest, setRevealExportRequest] = useState(0);
   const [executionGroupId, setExecutionGroupId] = useState<string | null>(null);
   const [templateSeed, setTemplateSeed] = useState<NodeFlowGroupTemplateSeed | null>(null);
   const groupActions = useNodeFlowGroupActions({
@@ -159,7 +168,7 @@ function NodeFlowEditor({
     document: flow.document,
     openTemplateDialog: (seed) => {
       setTemplateSeed(seed);
-      setTemplatesOpen(true);
+      openRailPanel("templates");
     },
   });
   const stackActions = useNodeFlowStackActions({ editor, document: flow.document });
@@ -194,13 +203,9 @@ function NodeFlowEditor({
     setSaveDialog((dialog) => (dialog?.ownerId === ownerId ? dialog : null));
     setLibraryOwner((current) => (current === ownerId ? current : null));
   }, [ownerId]);
-  const libraryOpen = ownerId !== null && libraryOwner === ownerId;
   const openLibrary = () => {
     if (locked || picking || !ownerId) return;
-    editor.setMenu(null);
-    rail.close();
-    agentPanel.close();
-    setLibraryOwner(ownerId);
+    openRailPanel("assets");
   };
   const openSaveNodes = (ids: string[]) => {
     if (locked || !ownerId) return;
@@ -242,6 +247,32 @@ function NodeFlowEditor({
   }, [uploadBatch]);
   const referencePick = useNodeFlowReferencePicking(flow.document, locked, editor);
   const picking = referencePick.targetId !== null;
+  const chrome = useNodeFlowChrome({
+    nodes: flow.document.nodes,
+    disabled: locked || picking,
+    minimap: showMinimap,
+    onSelectNode: (nodeId) => selectNodeFlowNodes(editor, [nodeId]),
+  });
+  const left = chrome.state.left;
+  const libraryOpen = left === "assets" && ownerId !== null && libraryOwner === ownerId;
+  /** Opens a docked rail panel (closing the add menu and any other left panel). */
+  const openRailPanel = (panel: "search" | "assets" | "templates" | "history") => {
+    const next = chrome.dispatch({ type: "open-left", panel });
+    if (next.left !== panel) return;
+    railHover.invalidate();
+    editor.setMenu(null);
+    if (panel === "assets") setLibraryOwner(ownerId);
+  };
+  const toggleRailPanel = (panel: "search" | "assets" | "templates" | "history") => {
+    if (left === panel) chrome.dispatch({ type: "close-left", panel });
+    else if (panel !== "assets" || ownerId) openRailPanel(panel);
+  };
+  const playlist = useNodeFlowPlaylist(flow.document, editor, {
+    openPlaylistId: chrome.state.playlistId,
+    onOpen: (playlistId) => chrome.dispatch({ type: "open-playlist", playlistId }),
+    onClose: () => chrome.dispatch({ type: "close-left", panel: "playlist" }),
+    onBeforeOpen: () => setOpenResultsNodeId(null),
+  });
   useEffect(() => {
     if (
       openResultsNodeId &&
@@ -255,11 +286,16 @@ function NodeFlowEditor({
   const [restorableRailMenu, setRestorableRailMenu] = useState<CreateMenu | null>(null);
   const railHoverState = useRef({ menu: editor.menu, locked, setMenu: editor.setMenu });
   railHoverState.current = { menu: editor.menu, locked, setMenu: editor.setMenu };
+  const dispatchChrome = chrome.dispatch;
   const [railHover] = useState(() =>
     createRailAddMenuHover({
       read: () => railHoverState.current,
       close: () => railHoverState.current.setMenu(null),
-      restore: (menu) => railHoverState.current.setMenu(menu),
+      // The add menu takes the left slot: restoring or pinning it closes any docked panel.
+      restore: (menu) => {
+        if (dispatchChrome({ type: "open-left", panel: "add" }).left !== "add") return;
+        railHoverState.current.setMenu(menu);
+      },
       onRestorableChange: setRestorableRailMenu,
     }),
   );
@@ -267,6 +303,11 @@ function NodeFlowEditor({
     if (locked || editor.menu) railHover.invalidate();
     else railHover.cancel();
   }, [editor.menu, locked, railHover]);
+  const addMenuOpen = editor.menu?.variant === "rail";
+  // The add menu closes itself (outside click, Escape, a pick); release its left slot.
+  useEffect(() => {
+    if (left === "add" && !addMenuOpen) dispatchChrome({ type: "close-left", panel: "add" });
+  }, [addMenuOpen, dispatchChrome, left]);
   useEffect(() => railHover.cancel, [railHover]);
   const {
     handleFiles: uploadFiles,
@@ -397,15 +438,17 @@ function NodeFlowEditor({
     });
   };
   const selectNodesOnly = (nodeIds: readonly string[]) => selectNodeFlowNodes(editor, nodeIds);
-  const { rail, ...agentPanel } = useNodeFlowAgentPanel({
-    nodes: flow.document.nodes,
-    railDisabled: locked || picking,
+  const agentPanel = useNodeFlowAgentPanel({
     commit: editor.commit,
     translateMediaTitle: (type) => t(`media.${type}`),
-    onClearMenu: () => editor.setMenu(null),
-    onSelectNode: (nodeId) => selectNodesOnly([nodeId]),
-    onCloseLibrary: () => setLibraryOwner(null),
   });
+  const saveState = flow.conflict
+    ? null
+    : flow.persistFailed
+      ? "failed"
+      : flow.titleSaving || flow.saving || flow.dirty
+        ? "saving"
+        : "saved";
   // biome-ignore format: keep the image-edit provider wrapper without reindenting the editor JSX
   return (
     <NodeFlowImageEditProvider editor={editor} document={flow.document}>
@@ -442,7 +485,10 @@ function NodeFlowEditor({
           groupExecution.reset(groupId);
           setExecutionGroupId(groupId);
         },
-        ...playlist.contextProps,
+        openPlaylistId: chrome.state.playlistId,
+        ...(PLAYLIST_CREATION_ENABLED
+          ? playlist.contextProps
+          : { onOpenPlaylist: playlist.contextProps.onOpenPlaylist }),
         ...videoTrim.contextProps,
         ...audioNode.contextProps,
         onOpenSubjectCreate: requestNodeFlowSubjectCreate,
@@ -478,7 +524,13 @@ function NodeFlowEditor({
         onApplyFlowOperations: agentPanel.applyFlowOperations,
       }}
     >
-      <div className="node-flow-canvas" data-reference-picking={picking || undefined}>
+      <div
+        ref={chrome.rootRef}
+        className="node-flow-canvas"
+        style={chrome.rootStyle}
+        data-film-open={chrome.state.filmOpen || undefined}
+        data-reference-picking={picking || undefined}
+      >
         <NodeFlowClipMetadata
           document={flow.document}
           hydrateClipDuration={flow.hydrateClipDuration}
@@ -642,7 +694,7 @@ function NodeFlowEditor({
           maxZoom={2}
         >
           <Background gap={20} size={1} color="rgba(255,255,255,.3)" bgColor="#000" />
-          {showMinimap && <NodeFlowMiniMap />}
+          {showMinimap && chrome.layout.minimapVisible && <NodeFlowMiniMap />}
           {!picking && editor.selectedIds.length > 1 && (
             <NodeFlowSelectionToolbar ids={editor.selectedIds} />
           )}
@@ -654,8 +706,8 @@ function NodeFlowEditor({
           onTitleChange={flow.updateTitle}
           titleSaving={flow.titleSaving}
           titleSaveOutcome={flow.titleSaveOutcome}
-          persistFailed={flow.persistFailed && !flow.conflict}
-          onRetryPersist={() => void flow.retryPersist()}
+          saveState={saveState}
+          onRetrySave={() => void flow.retryPersist()}
           disabled={locked}
           onBack={() => navigate(ROUTES.PROJECTS)}
           onNew={() => navigate(ROUTES.FLOW_NEW)}
@@ -668,31 +720,62 @@ function NodeFlowEditor({
               thumbnailUrl: project.thumbnail,
             }))}
           onSwitch={(id) => navigate(getNodeFlowRoute(id))}
+          leftPanel={left}
+          onTogglePanel={toggleRailPanel}
+          onClosePanel={(panel) => chrome.dispatch({ type: "close-left", panel })}
           onOpenAdd={(point) => {
+            // Hovering never replaces a docked panel the user opened; clicking does.
+            if (left !== null && left !== "add") return;
             railHover.invalidate();
-            if (!locked && editor.menu?.variant !== "rail")
-              editor.setMenu({ point, sourceIds: [], kind: "add", variant: "rail" });
+            if (locked || editor.menu?.variant === "rail") return;
+            if (chrome.dispatch({ type: "open-left", panel: "add" }).left !== "add") return;
+            editor.setMenu({ point, sourceIds: [], kind: "add", variant: "rail" });
           }}
           onToggleAdd={railHover.toggle}
+          addMenuOpen={addMenuOpen}
           onAddNode={(type) => createNodeFlowStarterNode(editor, type)}
           onAddMenuMouseLeave={railHover.leave}
-          onUpload={upload}
-          onOpenAssets={openLibrary}
-          assetsOpen={libraryOpen}
-          onOpenSearch={() => rail.open("search")}
-          searchOpen={rail.panel === "search"}
-          onOpenHistory={() => rail.open("history")}
-          historyOpen={rail.panel === "history"}
           onPublishShowcase={account?.isAdmin ? () => setPublishOpen(true) : undefined}
-          onOpenTemplates={() => {
-            rail.close();
-            agentPanel.close();
-            setTemplatesOpen(true);
-          }}
-          templatesOpen={templatesOpen}
-          {...agentPanel.workbenchProps}
+          onOpenTemplates={() => openRailPanel("templates")}
+          tasks={(portalContainer) => (
+            <NodeFlowTasksPopover
+              document={flow.document}
+              open={chrome.state.popover === "tasks"}
+              onOpenChange={(open) =>
+                chrome.dispatch(
+                  open
+                    ? { type: "toggle-popover", popover: "tasks" }
+                    : { type: "close-popover", popover: "tasks" },
+                )
+              }
+              portalContainer={portalContainer}
+              disabled={locked}
+              onLocate={chrome.locate}
+              onCancel={(nodeId) => void flow.cancel(nodeId)}
+              onBatchHost={setBatchHost}
+              batchOpen={batchOpen}
+              onBatchOpenChange={setBatchOpen}
+            />
+          )}
           balanceMicroUsd={billingEnabled ? account?.balanceMicroUsd : undefined}
-          addMenuOpen={editor.menu?.variant === "rail"}
+          onOpenBilling={() => openSettingsModal("billing")}
+          exportOpen={chrome.state.filmOpen && chrome.state.filmTab === "timeline"}
+          onExport={() => {
+            chrome.dispatch({ type: "open-film", tab: "timeline" });
+            setRevealExportRequest((value) => value + 1);
+          }}
+          onOpenFlowAgent={
+            FLOW_AGENT_ENABLED ? () => chrome.dispatch({ type: "toggle-agent" }) : undefined
+          }
+          flowAgentOpen={chrome.state.agentOpen}
+          shortcutsOpen={chrome.state.popover === "shortcuts"}
+          onShortcutsOpenChange={(open) =>
+            chrome.dispatch(
+              open
+                ? { type: "toggle-popover", popover: "shortcuts" }
+                : { type: "close-popover", popover: "shortcuts" },
+            )
+          }
           snapToGrid={editor.snapToGrid}
           onToggleSnap={() => editor.setSnapToGrid(!editor.snapToGrid)}
           showEdges={showEdges}
@@ -717,12 +800,6 @@ function NodeFlowEditor({
             </button>
           </div>
         )}
-        {!flow.conflict && (
-          <span className="sr-only" role="status">
-            {flow.persistFailed && t("persist.failed")}
-            {!flow.persistFailed && t(flow.saving || flow.dirty ? "saving" : "saved")}
-          </span>
-        )}
         <NodeFlowOverlays
           projectId={projectId}
           ownerId={ownerId}
@@ -734,14 +811,14 @@ function NodeFlowEditor({
           dropVisible={drop.isDragging}
           inputRef={inputRef}
           handleFiles={handleFiles}
-          restorableRailMenu={restorableRailMenu}
+          restorableRailMenu={left === null || left === "add" ? restorableRailMenu : null}
           railHover={railHover}
           chooseMenuNode={(type) => createNodeFlowMenuNode(editor, flow.document.nodes, type)}
           upload={upload}
           runNode={(nodeId) => flow.run(nodeId)}
           {...playlist.overlayProps}
           onDownloadPlaylistOriginals={playlist.downloadOriginals}
-          onLocatePlaylistSource={rail.locate}
+          onLocatePlaylistSource={chrome.locate}
           {...videoTrim.overlayProps}
           onSaveNodes={openSaveNodes}
           onOpenLibrary={openLibrary}
@@ -750,10 +827,15 @@ function NodeFlowEditor({
           picker={picker}
           onClosePicker={() => setPicker(null)}
           libraryOpen={libraryOpen}
-          onCloseLibrary={() => setLibraryOwner(null)}
+          chrome={chrome.state}
+          dispatchChrome={chrome.dispatch}
+          locate={chrome.locate}
+          revealExportRequest={revealExportRequest}
+          batchHost={batchHost}
+          batchOpen={batchOpen}
           readDocument={flow.readDocument}
           conflict={flow.conflict}
-          {...agentPanel.overlayProps}
+          onApplyFlowOperations={agentPanel.applyFlowOperations}
         />
         {account?.isAdmin && (
           <FlowShowcasePublishDialog
@@ -764,11 +846,14 @@ function NodeFlowEditor({
             ready={!flow.dirty && !flow.saving && !flow.persistFailed && !flow.conflict}
           />
         )}
-        <NodeFlowTemplatesDialog
-          open={templatesOpen}
+        <NodeFlowTemplatesPanel
+          open={left === "templates"}
           onOpenChange={(next) => {
-            setTemplatesOpen(next);
-            if (!next) setTemplateSeed(null);
+            if (next) openRailPanel("templates");
+            else {
+              chrome.dispatch({ type: "close-left", panel: "templates" });
+              setTemplateSeed(null);
+            }
           }}
           createIntent={templateSeed}
           document={flow.document}

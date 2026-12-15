@@ -57,10 +57,6 @@ function chooseFile(input: HTMLInputElement, file: File) {
   fireEvent.change(input);
 }
 
-function openPanel() {
-  fireEvent.click(window.document.querySelector("[data-timeline-trigger]") as Element);
-}
-
 /**
  * Regression for the second examiner's P1 upload race: a pending music/voiceover upload must
  * patch the LATEST document, so edits (or a newly started run) made while it was in flight survive.
@@ -90,7 +86,6 @@ async function runUploadScenario(
       } as never),
     );
   const view = render(element());
-  openPanel();
   const selector =
     target === "music"
       ? "[data-timeline-music-upload-input]"
@@ -186,7 +181,6 @@ function renderValueHost(props: Record<string, unknown> = {}) {
     } as never);
   }
   const view = render(React.createElement(I18nextProvider, { i18n }, React.createElement(Host)));
-  openPanel();
   return { view, state };
 }
 
@@ -264,7 +258,6 @@ test("music and voiceover both bind through the owner-side functional commit", a
     } as never);
   }
   const view = render(React.createElement(I18nextProvider, { i18n }, React.createElement(Host)));
-  openPanel();
   await act(async () => {
     chooseFile(
       uploadInput(view.container, "music"),
@@ -309,7 +302,6 @@ test("upload completion uses the commit entry from the latest render after busy 
     } as never);
   }
   const view = render(React.createElement(I18nextProvider, { i18n }, React.createElement(Host)));
-  openPanel();
   await act(async () => {
     chooseFile(
       uploadInput(view.container, "music"),
@@ -362,7 +354,6 @@ test("onCommit retries observe the latest owner entry once busy clears", async (
     } as never);
   }
   const view = render(React.createElement(I18nextProvider, { i18n }, React.createElement(Host)));
-  openPanel();
   await act(async () => {
     chooseFile(
       uploadInput(view.container, "music"),

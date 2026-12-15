@@ -1,13 +1,55 @@
-/* Centered node search overlay. Rendered through the Dialog portal, so selectors are global. */
-.nf-node-search-overlay {
-  overscroll-behavior: contain;
-}
-.nf-node-search {
+/* Node search: a docked left panel beside the rail (shares the left-dock geometry). */
+.node-flow-canvas .nf-node-search {
+  position: absolute;
+  z-index: var(--nf-z-panel);
+  top: var(--nf-column-top, 64px);
+  bottom: var(--nf-column-bottom, 64px);
+  left: 78px;
+  display: flex;
+  flex-direction: column;
+  width: min(var(--nf-left-panel-width, 340px), calc(100% - 94px));
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-radius: 16px;
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  box-shadow: 0 12px 40px rgb(0 0 0 / 22%);
   font-family:
     "Node Flow Inter Controls", -apple-system, "system-ui", "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: auto;
   font-feature-settings: normal;
   overscroll-behavior: contain;
+}
+.nf-node-search-title {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 0 16px;
+}
+.nf-node-search-title h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+.nf-node-search-close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.nf-node-search-close:hover {
+  background: hsl(var(--muted));
+}
+.nf-node-search-close > svg {
+  width: 16px;
+  height: 16px;
 }
 .nf-node-search-header {
   display: flex;

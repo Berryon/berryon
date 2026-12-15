@@ -8,7 +8,7 @@ export const storyboardEdit = {
   detail: "Detail",
   other: "Other",
   dialogueLabel: "Dialogue",
-  narrationLabel: "Narration",
+  narrationLabel: "Caption",
   csvExport: "Export storyboard CSV",
   csvImport: "Import storyboard CSV",
   templateExport: "Export film template",
@@ -16,6 +16,5 @@ export const storyboardEdit = {
   importFailed: "Could not import:",
   appliedTemplate: "Film template applied",
   appliedCsv: "Storyboard CSV applied",
-  readOnlyHint:
-    "Read-only shot summary. Edit narration and ordering in the timeline; CSV/template exports are available from this panel.",
+  readOnlyHint: "Read-only storyboard. Edit captions and shot order in the timeline.",
 };

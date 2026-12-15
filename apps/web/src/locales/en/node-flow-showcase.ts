@@ -15,7 +15,7 @@ export const showcase = {
     image: "{{count}} image",
     text: "{{count}} text",
     audio: "{{count}} audio",
-    playlist: "{{count}} playlist",
+    playlist: "{{count}} film",
   },
   empty: {
     title: "No templates yet",

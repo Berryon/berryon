@@ -83,7 +83,9 @@ export function NodeFlowAddMenuPresence({
   const [lastMenu, setLastMenu] = useState(menu);
   if (menu && menu !== lastMenu) setLastMenu(menu);
   const location = menu ?? lastMenu;
-  if (!location) return null;
+  // An exiting pinned menu would still intercept Escape in the next docked panel.
+  // Only a hover preview needs to stay mounted for pointer re-entry.
+  if (!location || (!menu && location.variant === "rail" && !props.recoverOnHover)) return null;
   return (
     <NodeFlowAddMenu
       {...props}
@@ -176,7 +178,10 @@ export function NodeFlowAddMenu({
         disabled={!open}
         style={{
           left: variant !== "rail" ? (canvasPosition?.x ?? point.x) : point.x,
-          top: variant !== "rail" ? (canvasPosition?.y ?? point.y) : point.y,
+          top:
+            variant !== "rail"
+              ? (canvasPosition?.y ?? point.y)
+              : `clamp(var(--nf-column-top), ${point.y}px, 100dvh - var(--nf-column-bottom) - 338px)`,
         }}
         aria-label={t("addNode")}
       />
@@ -210,6 +215,13 @@ export function NodeFlowAddMenu({
             target.closest(".nf-workbench-add")
           )
             event.preventDefault();
+        }}
+        onEscapeKeyDown={() => {
+          if (variant === "rail")
+            content
+              ?.closest(".node-flow-canvas")
+              ?.querySelector<HTMLElement>('[data-rail-panel="add"]')
+              ?.focus({ preventScroll: true });
         }}
         onCloseAutoFocus={(event) => event.preventDefault()}
       >

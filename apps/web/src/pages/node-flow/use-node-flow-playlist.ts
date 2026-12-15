@@ -1,5 +1,5 @@
 import type { NodeFlowDocument } from "@repo/shared";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
@@ -23,17 +23,26 @@ import type { useNodeFlowEditor } from "./use-node-flow-editor";
 type NodeFlowEditor = ReturnType<typeof useNodeFlowEditor>;
 
 /**
- * Playlist node session state: create from selected video nodes, open/close the editor, and export
- * the playlist through the shared film exporter. Kept out of the page component to stay under the
- * repository line cap while keeping the state machine in one place.
+ * Legacy playlist node session: create from selected video nodes, open/close the editor, and
+ * export the playlist through the shared film exporter. Which editor is open belongs to the
+ * chrome panel state (the editor takes the left dock slot), so it arrives here controlled.
  */
 export function useNodeFlowPlaylist(
   document: NodeFlowDocument,
   editor: NodeFlowEditor,
-  onBeforeOpen?: () => void,
+  panel: {
+    openPlaylistId: string | null;
+    onOpen: (playlistId: string) => void;
+    onClose: () => void;
+    onBeforeOpen?: () => void;
+  },
 ) {
   const { t } = useTranslation("nodeFlow");
-  const [openPlaylistId, setOpenPlaylistId] = useState<string | null>(null);
+  const { openPlaylistId, onOpen, onClose: close, onBeforeOpen } = panel;
+  const setOpenPlaylistId = useCallback(
+    (playlistId: string | null) => (playlistId ? onOpen(playlistId) : close()),
+    [close, onOpen],
+  );
 
   useEffect(() => {
     if (!openPlaylistId) return;
@@ -41,7 +50,7 @@ export function useNodeFlowPlaylist(
       (node) => node.id === openPlaylistId && node.type === "playlist",
     );
     if (!playlist || isNodeFlowNodeLocked(document, openPlaylistId)) setOpenPlaylistId(null);
-  }, [document, openPlaylistId]);
+  }, [document, openPlaylistId, setOpenPlaylistId]);
 
   const create = useCallback(
     (nodeIds: string[]) => {
@@ -58,7 +67,7 @@ export function useNodeFlowPlaylist(
       setOpenPlaylistId(playlistId);
       return playlistId;
     },
-    [editor, onBeforeOpen, t],
+    [editor, onBeforeOpen, setOpenPlaylistId, t],
   );
 
   const open = useCallback(
@@ -66,10 +75,8 @@ export function useNodeFlowPlaylist(
       onBeforeOpen?.();
       setOpenPlaylistId(playlistId);
     },
-    [onBeforeOpen],
+    [onBeforeOpen, setOpenPlaylistId],
   );
-
-  const close = useCallback(() => setOpenPlaylistId(null), []);
 
   const exportFilm = useCallback(
     async (plan: NodeFlowTimelinePlan, mode: "download" | "canvas" = "download") => {

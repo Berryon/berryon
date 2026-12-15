@@ -5,40 +5,46 @@ import {
   type NodeFlowPinColor,
   type SubjectRef,
 } from "@repo/shared";
-import { type RefObject, useEffect, useMemo, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { AssetDropOverlay, AssetUploadInput } from "@/components/assets/asset-upload";
 import { NodeFlowAssetPicker } from "@/components/node-flow/asset-picker";
-import { NodeFlowAudioPanel } from "@/components/node-flow/audio-panel";
 import { NodeFlowBatchQueue } from "@/components/node-flow/batch-queue";
-import { NodeFlowConsistency } from "@/components/node-flow/consistency";
+import type { NodeFlowChromeEvent, NodeFlowChromeState } from "@/components/node-flow/chrome-state";
 import {
   type NodeFlowContextAction,
   NodeFlowContextMenu,
 } from "@/components/node-flow/context-menu";
 import { NodeFlowAddMenuPresence } from "@/components/node-flow/create-menu";
+import { FLOW_AGENT_ENABLED } from "@/components/node-flow/feature-flags";
+import { NodeFlowFilmDock } from "@/components/node-flow/film-dock";
 import { NodeFlowAgentDrawer } from "@/components/node-flow/flow-agent-drawer";
 import { NodeFlowGroupFrames } from "@/components/node-flow/group-frames";
 import { NodeFlowHistoryPanel } from "@/components/node-flow/history-panel";
+import { isComposingKey } from "@/components/node-flow/ime-keyboard";
 import { NodeFlowLibrary } from "@/components/node-flow/library";
 import { NodeFlowSearch } from "@/components/node-flow/node-search";
 import { NodeFlowPins } from "@/components/node-flow/pins";
 import { NodeFlowPlaylistEditor } from "@/components/node-flow/playlist-editor";
 import { NodeFlowSaveAssetsDialog } from "@/components/node-flow/save-assets-dialog";
 import { NodeFlowStackCards } from "@/components/node-flow/stack-cards";
-import { NodeFlowStoryboard } from "@/components/node-flow/storyboard";
 import { NodeFlowSubjectsDialog } from "@/components/node-flow/subjects";
-import { NodeFlowTimeline } from "@/components/node-flow/timeline";
 import { NodeFlowVideoTrimDialog } from "@/components/node-flow/video-trim-dialog";
-import type { FlowRailPanel } from "@/hooks/use-flow-history";
 import { downloadFile, encodeImageBlob } from "@/lib/download-utils";
 import { isNodeFlowNodeLocked } from "@/lib/node-flow";
 import type {
   ApplyFlowAgentOperationsResult,
   FlowAgentApplicableOperation,
 } from "@/lib/node-flow-agent-plan";
-import { uploadNodeFlowAudioAsset } from "@/lib/node-flow-audio-upload";
 import { canGroupNodeFlowSelection, groupableNodeFlowNodeIds } from "@/lib/node-flow-groups";
 import { insertHistoryResult } from "@/lib/node-flow-history-insert";
 import { resolveNodeFlowMenuTargetIds } from "@/lib/node-flow-keys";
@@ -50,6 +56,7 @@ import {
   useNodeFlowSubjectCreateIntent,
 } from "@/lib/node-flow-subject-create-intent";
 import type { NodeFlowVideoSegment } from "@/lib/node-flow-video-cut";
+import { hasOpenRadixOverlay, isEditableKeyboardTarget } from "@/lib/overlay-keyboard";
 import { NODE_FLOW_UPLOAD_ACCEPT } from "@/pages/node-flow/node-flow-upload-batch";
 import type { CreateMenu, useNodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
 
@@ -122,8 +129,16 @@ export interface NodeFlowOverlaysProps {
   picker: { nodeId?: string } | null;
   onClosePicker: () => void;
   libraryOpen: boolean;
-  onCloseLibrary: () => void;
-  rail: { panel: FlowRailPanel | null; close: () => void; locate: (nodeId: string) => void };
+  /** Chrome panel state (left dock, film drawer, popovers); see chrome-state.ts. */
+  chrome: NodeFlowChromeState;
+  dispatchChrome: (event: NodeFlowChromeEvent) => void;
+  /** Selects and centers a node (search, history, pins, film shots). */
+  locate: (nodeId: string) => void;
+  /** Bumped by the top-right Export button. */
+  revealExportRequest: number;
+  /** Element inside the tasks popover where the batch queue renders while expanded. */
+  batchHost: HTMLElement | null;
+  batchOpen: boolean;
   readDocument?: () => NodeFlowDocument;
   conflict?: boolean;
   /** Submits one node's generation; the batch queue panel drives it sequentially. */
@@ -147,17 +162,16 @@ export interface NodeFlowOverlaysProps {
     segments: NodeFlowVideoSegment[],
     mode: "trim" | "smart",
   ) => Promise<void>;
-  flowAgentOpen?: boolean;
-  onCloseFlowAgent?: () => void;
   onApplyFlowOperations?: (
     operations: readonly FlowAgentApplicableOperation[],
   ) => ApplyFlowAgentOperationsResult | null;
 }
 
 /**
- * Canvas overlays and auxiliary panels layered on top of the main React Flow surface.
- * Extracted verbatim from the page to keep `index.tsx` under the repository line limit;
- * rendering order, conditions, and handlers are unchanged.
+ * Canvas overlays and the docked chrome panels layered on top of the main React Flow surface:
+ * the left dock (library, search, history, legacy playlist editor; templates render from the
+ * page), the bottom film dock and the batch queue host. Which panel is open comes from the
+ * chrome reducer, so no two of them can claim the same region.
  */
 export function NodeFlowOverlays({
   projectId,
@@ -181,8 +195,12 @@ export function NodeFlowOverlays({
   picker,
   onClosePicker,
   libraryOpen,
-  onCloseLibrary,
-  rail,
+  chrome,
+  dispatchChrome,
+  locate,
+  revealExportRequest,
+  batchHost,
+  batchOpen,
   readDocument,
   conflict = false,
   runNode,
@@ -194,26 +212,12 @@ export function NodeFlowOverlays({
   trimVideoNodeId,
   onCloseTrimVideo,
   onCreateVideoSegments,
-  flowAgentOpen = false,
-  onCloseFlowAgent,
   onApplyFlowOperations,
 }: NodeFlowOverlaysProps) {
   const { t } = useTranslation("nodeFlow");
   const [subjectsOpen, setSubjectsOpen] = useState(false);
-  // Audio and timeline share the bottom-left corner, so only one may be open at a time.
-  const [bottomPanel, setBottomPanel] = useState<"audio" | "timeline" | null>(null);
-  // Storyboard, batch queue, consistency tools, Flow Agent, history, search and library should not overlap.
-  const [rightPanel, setRightPanel] = useState<"storyboard" | "batch" | "consistency" | null>(null);
-  useEffect(() => {
-    if (flowAgentOpen || rail.panel === "history" || rail.panel === "search") setRightPanel(null);
-  }, [flowAgentOpen, rail.panel]);
-  const selectRightPanel = (panel: "storyboard" | "batch" | "consistency" | null) => {
-    if (panel) {
-      onCloseFlowAgent?.();
-      rail.close();
-    }
-    setRightPanel(panel);
-  };
+  const closeLeft = (panel: NodeFlowChromeState["left"] & string) =>
+    dispatchChrome({ type: "close-left", panel });
   const pendingSubjectCreate = useNodeFlowSubjectCreateIntent();
   const [subjectCreateIntent, setSubjectCreateIntent] = useState<{
     name: string;
@@ -400,7 +404,7 @@ export function NodeFlowOverlays({
         ownerId={ownerId}
         projectId={projectId}
         disabled={locked || picking}
-        onClose={onCloseLibrary}
+        onClose={() => closeLeft("assets")}
         onInsert={(type, media, title) =>
           !!editor.addNode(type, undefined, [], media, title, "output", "preserve")
         }
@@ -416,16 +420,18 @@ export function NodeFlowOverlays({
         createIntent={subjectCreateIntent}
       />
       <NodeFlowSearch
-        open={rail.panel === "search"}
-        onOpenChange={() => rail.close()}
+        open={chrome.left === "search"}
+        onOpenChange={(open) => {
+          if (!open) closeLeft("search");
+        }}
         nodes={document.nodes}
-        onLocate={rail.locate}
+        onLocate={locate}
       />
       <NodeFlowHistoryPanel
         projectId={projectId}
-        open={rail.panel === "history"}
+        open={chrome.left === "history"}
         disabled={locked || picking}
-        onClose={rail.close}
+        onClose={() => closeLeft("history")}
         onInsert={(task, result) =>
           insertHistoryResult(editor, {
             disabled: locked || picking,
@@ -435,40 +441,38 @@ export function NodeFlowOverlays({
           })
         }
       />
-      <NodeFlowPins document={document} editor={editor} onLocate={rail.locate} />
-      {/* These three share the right edge, so the canvas keeps one slot for them. */}
-      {/* B1 is a read-only shot summary/export; editing lives in the timeline. */}
-      <NodeFlowStoryboard
+      <NodeFlowPins document={document} editor={editor} onLocate={locate} />
+      <NodeFlowFilmDock
         document={document}
-        onSelect={rail.locate}
-        open={rightPanel === "storyboard"}
-        onOpenChange={(open) => selectRightPanel(open ? "storyboard" : null)}
+        editor={editor}
+        locked={locked}
+        open={chrome.filmOpen}
+        tab={chrome.filmTab}
+        onToggle={() => dispatchChrome({ type: "toggle-film" })}
+        onClose={() => dispatchChrome({ type: "close-film" })}
+        onSelectTab={(tab) => dispatchChrome({ type: "select-tab", tab })}
+        onLocate={locate}
+        revealExportRequest={revealExportRequest}
       />
+      {/* Mounted for the whole session so the scheduler keeps running while the popover is closed. */}
       <NodeFlowBatchQueue
         document={document}
         readDocument={readDocument}
         conflict={conflict}
         projectId={projectId}
         runNode={runNode}
-        open={rightPanel === "batch"}
-        onOpenChange={(open) => selectRightPanel(open ? "batch" : null)}
+        open={batchOpen}
+        container={batchHost}
       />
-      <NodeFlowConsistency
-        document={document}
-        editor={editor}
-        locked={locked}
-        open={rightPanel === "consistency"}
-        onOpenChange={(open) => selectRightPanel(open ? "consistency" : null)}
-      />
-      {onApplyFlowOperations && (
+      {FLOW_AGENT_ENABLED && onApplyFlowOperations && (
         <NodeFlowAgentDrawer
           projectId={projectId}
           document={document}
           selectedNodeIds={editor.selectedIds}
-          open={flowAgentOpen}
+          open={chrome.agentOpen}
           locked={locked}
           onOpenChange={(open) => {
-            if (!open) onCloseFlowAgent?.();
+            if (!open) dispatchChrome({ type: "close-agent" });
           }}
           onApplyOperations={onApplyFlowOperations}
           onUndo={editor.undo}
@@ -493,33 +497,56 @@ export function NodeFlowOverlays({
             />
           );
         })()}
-      {openPlaylistId && (
-        <NodeFlowPlaylistEditor
-          document={document}
-          editor={editor}
-          playlistId={openPlaylistId}
-          locked={locked}
-          onClose={onClosePlaylist}
-          onExport={onExportPlaylist}
-          onDownloadOriginals={onDownloadPlaylistOriginals}
-          onLocate={onLocatePlaylistSource}
-        />
+      {openPlaylistId && chrome.left === "playlist" && (
+        <LegacyPlaylistSlot onClose={onClosePlaylist}>
+          <NodeFlowPlaylistEditor
+            document={document}
+            editor={editor}
+            playlistId={openPlaylistId}
+            locked={locked}
+            onClose={onClosePlaylist}
+            onExport={onExportPlaylist}
+            onDownloadOriginals={onDownloadPlaylistOriginals}
+            onLocate={onLocatePlaylistSource}
+          />
+        </LegacyPlaylistSlot>
       )}
-      <NodeFlowAudioPanel
-        document={document}
-        editor={editor}
-        locked={locked}
-        open={bottomPanel === "audio"}
-        onOpenChange={(open) => setBottomPanel(open ? "audio" : null)}
-      />
-      <NodeFlowTimeline
-        document={document}
-        onChange={(next) => editor.commit(() => next)}
-        onCommit={(update) => editor.commit(update)}
-        onUploadAudio={(file) => uploadNodeFlowAudioAsset(file)}
-        open={bottomPanel === "timeline"}
-        onOpenChange={(open) => setBottomPanel(open ? "timeline" : null)}
-      />
     </>
+  );
+}
+
+/**
+ * The legacy playlist editor in the left dock slot. It opens from its node card, so focus moves
+ * into it on open and Escape inside it closes it like every other docked panel.
+ */
+function LegacyPlaylistSlot({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current
+      ?.querySelector<HTMLElement>("button:not(:disabled)")
+      ?.focus({ preventScroll: true });
+  }, []);
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: a layout-free wrapper that only routes Escape from the editor it contains
+    <div
+      ref={ref}
+      className="nf-left-dock-slot"
+      data-canvas-shortcuts="off"
+      onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
+        if (
+          event.key !== "Escape" ||
+          event.repeat ||
+          event.defaultPrevented ||
+          isComposingKey(event.nativeEvent) ||
+          isEditableKeyboardTarget(event.target) ||
+          hasOpenRadixOverlay()
+        )
+          return;
+        event.preventDefault();
+        onClose();
+      }}
+    >
+      {children}
+    </div>
   );
 }

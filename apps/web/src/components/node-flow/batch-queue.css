@@ -1,52 +1,10 @@
-/* P1 batch generation queue: floating trigger at bottom-right plus a bottom-right panel.
-   The trigger sits left of the circular Agent button so their clickable areas never overlap. */
-.node-flow-canvas .nf-batch-trigger {
-  position: absolute;
-  z-index: 30;
-  right: 84px;
-  bottom: 15px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid rgb(255 255 255 / 10%);
-  border-radius: 9999px;
-  background: oklab(0.168415 0.000007689 0.00000336766 / 0.9);
-  box-shadow: 0 14px 40px rgb(0 0 0 / 32%);
-  backdrop-filter: blur(12px);
-  color: #f5f5f5;
-  font: inherit;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-}
-.node-flow-canvas .nf-batch-trigger:hover {
-  background: rgb(255 255 255 / 10%);
-}
-.node-flow-canvas .nf-batch-trigger:focus-visible {
-  outline: 1px solid #7a7a7a;
-  outline-offset: 2px;
-}
-.node-flow-canvas .nf-batch-trigger > svg {
-  width: 16px;
-  height: 16px;
-}
+/* P1 batch generation queue, rendered inside the top-right tasks popover. */
 .node-flow-canvas .nf-batch {
-  position: absolute;
-  z-index: 45;
-  right: 84px;
-  bottom: 58px;
   display: flex;
   flex-direction: column;
-  width: min(460px, calc(100vw - 32px));
-  max-height: min(62vh, 580px);
+  min-height: 0;
   overflow: hidden;
-  border: 1px solid hsl(var(--border));
-  border-radius: 16px;
-  background: hsl(var(--card));
   color: hsl(var(--card-foreground));
-  box-shadow: 0 12px 40px rgb(0 0 0 / 22%);
   overscroll-behavior: contain;
 }
 .node-flow-canvas .nf-batch-header {
@@ -55,8 +13,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 16px 10px;
-  border-bottom: 1px solid rgb(128 128 128 / 18%);
+  padding: 4px 12px 8px;
 }
 .node-flow-canvas .nf-batch-heading {
   display: flex;

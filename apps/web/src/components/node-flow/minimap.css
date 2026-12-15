@@ -1,10 +1,13 @@
+/* Above the bottom-left viewport controls; both move up together when the film drawer opens. */
 .node-flow-canvas .nf-minimap-shell {
   position: absolute;
-  z-index: 25;
-  left: 82px;
-  bottom: 59px;
+  z-index: var(--nf-z-canvas-ui);
+  left: 16px;
+  bottom: var(--nf-minimap-bottom, 64px);
+  /* minimap-geometry.ts maps the frame onto exactly 200×150. */
   width: 200px;
   height: 150px;
+  transition: bottom 0.2s ease;
 }
 .node-flow-canvas .nf-minimap-window {
   position: absolute;
@@ -45,6 +48,7 @@
   cursor: grabbing;
 }
 @media (prefers-reduced-motion: reduce) {
+  .node-flow-canvas .nf-minimap-shell,
   .node-flow-canvas .nf-minimap-node {
     transition: none;
   }

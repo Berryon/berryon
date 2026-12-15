@@ -15,7 +15,7 @@ const TYPE_ICONS: Record<NodeFlowNodeType, FlowIconName> = {
   video: "node-video",
   text: "node-text",
   audio: "node-audio",
-  playlist: "timeline",
+  playlist: "playlist",
 };
 
 /** Highlights the matched parts of a result title or prompt snippet. */

@@ -243,6 +243,7 @@ export function NodeFlowSelectionToolbar({ ids }: { ids: string[] }) {
             </Fragment>
           );
         }
+        if (action === "playlist" && !ui.onCreatePlaylist) return null;
         const handler = actionHandlers[action];
         const label = action === "playlist" ? t("playlist.title") : t(`selection.${action}`);
         return (
@@ -252,7 +253,7 @@ export function NodeFlowSelectionToolbar({ ids }: { ids: string[] }) {
               <button type="button" aria-disabled={!handler} aria-label={label} onClick={handler}>
                 <FlowIcon
                   name={
-                    action === "playlist" ? "timeline" : (`selection-${action}` as FlowIconName)
+                    action === "playlist" ? "playlist" : (`selection-${action}` as FlowIconName)
                   }
                 />
               </button>
