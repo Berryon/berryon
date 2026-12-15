@@ -334,10 +334,42 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       return { status: "failed", ...failure };
     }
 
-    if ((await beginProviderSubmission(task)) !== "saved") return { status: "deferred" };
     return runWithUserMediaByok(userByok, async () => {
       const startedAt = Date.now();
       const providerRequest = createProviderRequestIdRecorder(task);
+      const lostClaim = new Error("Provider dispatch not authorized");
+      let dispatched = false;
+      // Waiting for capacity and preparing inputs may outlive the lease. Check
+      // ownership inside the gate, immediately before entering the adapter.
+      const authorizeDispatch = async () => {
+        if ((await beginProviderSubmission(task)) !== "saved") throw lostClaim;
+        dispatched = true;
+      };
+      // A poll or download error can look like a submission error. Once the
+      // adapter accepted the task, or acceptance is ambiguous, never resubmit.
+      const safeToRetry = (error: unknown) => {
+        if (!isRetryableProviderError(error)) return false;
+        if (!dispatched) return true;
+        return (
+          !providerRequest.current() &&
+          error instanceof Error &&
+          "status" in error &&
+          error.status === 429
+        );
+      };
+      const retryProvider = async (error: unknown): Promise<TaskExecutionResult | null> => {
+        if (error === lostClaim) return { status: "deferred" };
+        if (!safeToRetry(error) || task.attemptCount >= MAX_TASK_ATTEMPTS) return null;
+        if (dispatched && (await allowProviderRetry(task)) !== "saved")
+          return { status: "deferred" };
+        return {
+          status: "retryable",
+          errorCode: "PROVIDER_RETRYABLE",
+          errorMessage:
+            error instanceof Error ? error.message : "Retryable provider execution failure",
+          retryAfterMs: getProviderRetryDelayMs(error, task.attemptCount),
+        };
+      };
 
       if (task.type === "image_generate") {
         const tagged = extractImageTaskPayload(task.requestPayload);
@@ -346,6 +378,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
         try {
           generation = await runProviderTask(task, async () => {
             if (tagged.operation === "upscale") {
+              await authorizeDispatch();
               const result = await options.aiService.upscaleImage({
                 imageData: tagged.payload.imageData,
                 upscaleFactor: tagged.payload.upscaleFactor,
@@ -373,6 +406,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
             }
 
             if (tagged.operation === "bg_remove") {
+              await authorizeDispatch();
               const result = await options.aiService.removeBackground({
                 imageData: tagged.payload.imageData,
                 onProviderRequestId: providerRequest.record,
@@ -396,6 +430,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
               if (!options.aiService.vectorizeImage) {
                 throw new Error("Vectorize service is not configured");
               }
+              await authorizeDispatch();
               const result = await options.aiService.vectorizeImage({
                 imageData: tagged.payload.imageData,
                 onProviderRequestId: providerRequest.record,
@@ -434,6 +469,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
                       options.r2Service,
                     )
                   : new Map<string, string>();
+              await authorizeDispatch();
               const result = await options.aiService.inpaintImage({
                 ...tagged.payload,
                 ...prepared,
@@ -455,6 +491,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
             }
 
             if (tagged.operation === "expand") {
+              await authorizeDispatch();
               const result = await options.aiService.expandImage({
                 ...tagged.payload,
                 providerModel: task.providerModel ?? undefined,
@@ -474,6 +511,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
                 task.providerModel === "nano-banana-3"
                   ? task.providerModel
                   : "nano-banana-3");
+              await authorizeDispatch();
               const pipeline = await options.aiService.decomposeImage({
                 imageUrl: tagged.payload.imageUrl,
                 model: decomposeModel,
@@ -543,6 +581,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
                     options.r2Service,
                   )
                 : new Map<string, string>();
+            await authorizeDispatch();
             const result = await options.aiService.generateImages({
               ...tagged.payload,
               ...(tagged.payload.referenceImages
@@ -570,20 +609,11 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
             return { status: "failed", ...failure };
           }
 
-          if (isRetryableProviderError(error) && task.attemptCount < MAX_TASK_ATTEMPTS) {
-            if ((await allowProviderRetry(task)) !== "saved") return { status: "deferred" };
-            const message =
-              error instanceof Error ? error.message : "Retryable provider execution failure";
-            return {
-              status: "retryable",
-              errorCode: "PROVIDER_RETRYABLE",
-              errorMessage: message,
-              retryAfterMs: getProviderRetryDelayMs(error, task.attemptCount),
-            };
-          }
+          const retry = await retryProvider(error);
+          if (retry) return retry;
 
           const failure = getProviderTaskFailure(error, {
-            retryable: isRetryableProviderError(error),
+            retryable: safeToRetry(error),
           });
           await finalizeGenerationTaskFailure(task, {
             errorCode: failure.errorCode,
@@ -636,6 +666,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
                     options.r2Service,
                   )
                 : new Map<string, string>();
+            await authorizeDispatch();
             return options.aiService.editVideo({
               ...request,
               ...(request.referenceImages
@@ -652,20 +683,11 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
           providerRequest.record(generation.providerRequestId);
         } catch (error) {
           await providerRequest.flush();
-          if (isRetryableProviderError(error) && task.attemptCount < MAX_TASK_ATTEMPTS) {
-            if ((await allowProviderRetry(task)) !== "saved") return { status: "deferred" };
-            const message =
-              error instanceof Error ? error.message : "Retryable provider execution failure";
-            return {
-              status: "retryable",
-              errorCode: "PROVIDER_RETRYABLE",
-              errorMessage: message,
-              retryAfterMs: getProviderRetryDelayMs(error, task.attemptCount),
-            };
-          }
+          const retry = await retryProvider(error);
+          if (retry) return retry;
 
           const failure = getProviderTaskFailure(error, {
-            retryable: isRetryableProviderError(error),
+            retryable: safeToRetry(error),
           });
           await finalizeGenerationTaskFailure(task, {
             errorCode: failure.errorCode,
@@ -711,6 +733,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
                   options.r2Service,
                 )
               : new Map<string, string>();
+          await authorizeDispatch();
           return options.aiService.generateVideo({
             ...request,
             ...(request.referenceImages
@@ -733,20 +756,11 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
         providerRequest.record(generation.providerRequestId);
       } catch (error) {
         await providerRequest.flush();
-        if (isRetryableProviderError(error) && task.attemptCount < MAX_TASK_ATTEMPTS) {
-          if ((await allowProviderRetry(task)) !== "saved") return { status: "deferred" };
-          const message =
-            error instanceof Error ? error.message : "Retryable provider execution failure";
-          return {
-            status: "retryable",
-            errorCode: "PROVIDER_RETRYABLE",
-            errorMessage: message,
-            retryAfterMs: getProviderRetryDelayMs(error, task.attemptCount),
-          };
-        }
+        const retry = await retryProvider(error);
+        if (retry) return retry;
 
         const failure = getProviderTaskFailure(error, {
-          retryable: isRetryableProviderError(error),
+          retryable: safeToRetry(error),
         });
         await finalizeGenerationTaskFailure(task, {
           errorCode: failure.errorCode,

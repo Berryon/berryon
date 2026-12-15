@@ -265,7 +265,9 @@ export async function prepareDelivery(
       providerModel: task.providerModel,
       providerEndpoint: endpoint,
       inputFingerprint: fingerprint(task),
-      status: "prepared",
+      // A missing row after a prior claim can come from a pre-upgrade worker.
+      // There is no evidence that worker stopped before submitting.
+      status: task.attemptCount === 1 ? "prepared" : "submission_unknown",
       providerDeadlineAt: new Date(),
     })
     .onConflictDoUpdate({

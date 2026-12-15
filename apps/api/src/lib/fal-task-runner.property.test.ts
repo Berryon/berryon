@@ -651,7 +651,9 @@ it.each([false, true])(
 it("only reopens generation after an explicit retryable provider error", async () => {
   const { claim, runner, aiService, repository } = await setup();
   const first = (await claim())!;
-  aiService.setFailure(true, "network timeout");
+  vi.spyOn(aiService, "generateImages").mockRejectedValueOnce(
+    Object.assign(new Error("rate limited"), { status: 429 }),
+  );
   expect(await runner()(first)).toMatchObject({
     status: "retryable",
     errorCode: "PROVIDER_RETRYABLE",
@@ -670,4 +672,104 @@ it("refunds once if the worker disappears after dispatch without publishing a re
   expect(await runner()((await claim())!)).toMatchObject({ status: "failed" });
   expect(aiService.getGenerateCalls()).toHaveLength(0);
   expect(await refunds()).toMatchObject([{ amountMicroUsd: 50 }]);
+});
+
+it("does not submit a new APIMart generation when a completed result download returns 429", async () => {
+  const { claim, runner, aiService, refunds, current } = await setup(
+    "image_generate",
+    1,
+    "apimart",
+  );
+  const { ApimartImageGenerationAdapter } = await import("./apimart-image-adapter");
+  let posts = 0;
+  let downloads = 0;
+  const adapter = new ApimartImageGenerationAdapter({
+    apiKey: "test",
+    pollIntervalMs: 1,
+    fetch: async (url, init) => {
+      if (init?.method === "POST")
+        return Response.json({ code: 200, data: [{ task_id: `task-${++posts}` }] });
+      if (url.includes("/tasks/"))
+        return Response.json({
+          code: 200,
+          data: {
+            status: "completed",
+            result: { images: [{ url: "https://example.org/result.png" }] },
+          },
+        });
+      downloads++;
+      return new Response("busy", { status: 429 });
+    },
+  });
+  vi.spyOn(aiService, "generateImages").mockImplementation((params) =>
+    adapter.generateImages(params),
+  );
+  const run = runner();
+  await run((await claim())!);
+  const next = await claim();
+  if (next) await run(next);
+  expect(downloads).toBeGreaterThan(0);
+  expect(posts).toBe(1);
+  expect(await current()).toMatchObject({ status: "failed", reservationStatus: "refunded" });
+  expect(await refunds()).toHaveLength(1);
+});
+
+it("does not dispatch a stale task after waiting for the provider gate", async () => {
+  const { claim, runner, aiService } = await setup();
+  const first = (await claim())!;
+  const another = await setup();
+  const second = (await another.claim())!;
+  const run = runner();
+  let signalEntered!: () => void;
+  let resume!: () => void;
+  const entered = new Promise<void>((resolve) => {
+    signalEntered = resolve;
+  });
+  const resumed = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  const generate = aiService.generateImages.bind(aiService);
+  const calls = vi.spyOn(aiService, "generateImages").mockImplementationOnce(async (params) => {
+    signalEntered();
+    await resumed;
+    return generate(params);
+  });
+  const active = run(first);
+  await entered;
+  const queued = run(second);
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await finalization.finalizeGenerationTaskFailure(second, {
+      errorCode: "GENERATION_DELIVERY_TIMEOUT",
+      errorMessage: "lost",
+      durationMs: 0,
+    });
+  } finally {
+    resume();
+  }
+  await active;
+  expect(await queued).toMatchObject({ status: "deferred" });
+  expect(calls).toHaveBeenCalledTimes(1);
+  expect(await another.refunds()).toHaveLength(1);
+});
+
+it("does not resubmit a legacy running task missing a checkpoint on upgrade", async () => {
+  const { claim, runner, aiService, refunds } = await setup();
+  const first = (await claim())!;
+  await db.delete(generationAttempts).where(eq(generationAttempts.taskId, first.id));
+  await db
+    .update(generationTasks)
+    .set({ providerRequestId: "already-accepted" })
+    .where(eq(generationTasks.id, first.id));
+  expect(await runner()((await claim())!)).toMatchObject({ status: "failed" });
+  expect(aiService.getGenerateCalls()).toHaveLength(0);
+  expect(await refunds()).toHaveLength(1);
+});
+
+it("does not reopen an ambiguous network failure without a request ID", async () => {
+  const { claim, runner, aiService, refunds } = await setup();
+  aiService.setFailure(true, "network timeout");
+  expect(await runner()((await claim())!)).toMatchObject({ status: "failed" });
+  expect(await claim()).toBeNull();
+  expect(await refunds()).toHaveLength(1);
 });
