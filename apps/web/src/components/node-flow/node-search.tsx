@@ -1,5 +1,12 @@
 import type { NodeFlowNode } from "@repo/shared";
-import { type KeyboardEvent, type ReactElement, useEffect, useId, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactElement,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/input";
 import {
@@ -45,7 +52,7 @@ function NodeFlowSearchPanel({ onOpenChange, nodes, onLocate }: NodeFlowSearchPr
   const [query, setQuery] = useState("");
   const [activeTypes, setActiveTypes] = useState<readonly NodeFlowNodeType[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     inputRef.current?.focus();
   }, []);
 

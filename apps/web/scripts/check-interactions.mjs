@@ -114,6 +114,10 @@ try {
       await trigger.click();
       assert.equal(await trigger.getAttribute("aria-expanded"), "true");
       assert.equal(await page.locator('[data-rail-panel][aria-expanded="true"]').count(), 1);
+      // Search handles Escape inside the panel. Opening it must focus the input
+      // before an immediate keystroke can land on the rail instead.
+      if (id === "search")
+        assert.equal(await page.locator(".nf-node-search-input:focus").count(), 1);
       await escapeTo(trigger);
       await page.mouse.move(640, 80);
     }
