@@ -279,16 +279,16 @@ export async function prepareDelivery(
     });
 }
 
-async function publish(task: ClaimedTaskExecutionPayload, output: unknown) {
+async function publish(task: ClaimedTaskExecutionPayload, output: object | null) {
   try {
     return await db.transaction(async (tx) => {
       await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
       const [saved] = await tx
         .update(generationAttempts)
         .set({
-          status: "succeeded",
+          status: output === null ? "failed" : "succeeded",
           finishedAt: new Date(),
-          providerOutputs: [output],
+          providerOutputs: output === null ? null : [output],
         })
         .where(
           and(
@@ -320,6 +320,13 @@ async function publish(task: ClaimedTaskExecutionPayload, output: unknown) {
     console.warn("[Worker] Failed to checkpoint delivery", { taskId: task.id });
     return "unknown" as const;
   }
+}
+
+// A paid result that cannot be replayed must never look like a fresh claim. A failed
+// attempt survives prepareDelivery and follows the same fenced refund path as an invalid
+// checkpoint once a new owner can lock the task. Never overwrite an existing receipt.
+export function markDeliveryUnrecoverable(task: ClaimedTaskExecutionPayload) {
+  return publish(task, null);
 }
 
 export function saveUploadedDelivery(task: ClaimedTaskExecutionPayload, assets: UploadedDelivery) {

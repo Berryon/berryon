@@ -13,6 +13,7 @@ import {
   type Delivery,
   fitsCheckpoint,
   loadDelivery,
+  markDeliveryUnrecoverable,
   saveDelivery,
   saveUploadedDelivery,
   type UploadedDelivery,
@@ -256,7 +257,9 @@ async function deliver(
       return upload();
     });
     if (typeof assets === "string") {
-      if (assets === "unknown" && !resumed) await saveDelivery(task, delivery);
+      if (assets === "unknown" && !resumed && !(await saveDelivery(task, delivery))) {
+        await markDeliveryUnrecoverable(task);
+      }
       return { status: "deferred" };
     }
     if ("failure" in assets) {

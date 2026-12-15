@@ -581,3 +581,33 @@ it("discards a stale partial batch without touching the winning images", async (
   expect(storage.getDeleteCalls()).toEqual(upload.mock.calls.map(([{ key }]) => key));
   for (const key of winnerKeys) expect(storage.getDeleteCalls()).not.toContain(key);
 });
+
+it("does not regenerate an oversized batch after a partial upload and an unknown cleanup outcome", async () => {
+  const { claim, runner, aiService, storage, current, refunds } = await setup("image_generate", 2);
+  aiService.setProviderRequestId(null);
+  const generate = aiService.generateImages.bind(aiService);
+  vi.spyOn(aiService, "generateImages").mockImplementation(async (params) => {
+    const generated = await generate(params);
+    generated.images[0].imageData = Buffer.alloc(MAX_CHECKPOINT_BYTES + 1);
+    return generated;
+  });
+  const upload = storage.upload.bind(storage);
+  vi.spyOn(storage, "upload")
+    .mockImplementationOnce(upload)
+    .mockRejectedValueOnce(new Error("second upload failed"));
+  const first = (await claim())!;
+  await db.transaction(async (tx) => {
+    await tx.select().from(generationTasks).where(eq(generationTasks.id, first.id)).for("update");
+    expect(await runner()(first)).toEqual({ status: "deferred" });
+  });
+  expect(storage.getDeleteCalls()).toEqual([]);
+  expect(await current()).toMatchObject({ status: "running", reservationStatus: "reserved" });
+  expect(await refunds()).toHaveLength(0);
+  const result = await runner()((await claim())!);
+  expect(aiService.getGenerateCalls()).toHaveLength(1);
+  expect(result.status).toBe("failed");
+  expect(await current()).toMatchObject({ status: "failed", reservationStatus: "refunded" });
+  expect(await refunds()).toMatchObject([{ amountMicroUsd: 50 }]);
+  expect(await claim()).toBeNull();
+  expect(await db.select().from(generationAttempts)).toHaveLength(0);
+});
