@@ -550,6 +550,11 @@ test("a server price increase replaces the group preflight and requires a fresh 
     if (id === "a") {
       assert.equal(approval?.approvedMicroUsd, 900000);
       assert.equal(approval?.requoteRunId, "run-1");
+      // A reconfirmed submission replaces the existing failed record in place.
+      const outcome = await original(id);
+      const updated = flow.document.runs.pop()!;
+      flow.document.runs[0] = { ...updated, id: approval.requoteRunId };
+      return { ...outcome, runId: approval.requoteRunId };
     }
     return original(id);
   };

@@ -99,6 +99,7 @@ export type NodeFlowGroupExecutionStepUpdate = NodeFlowGroupExecutionStepOutcome
 
 /** What the guarded run path reports back: only `submitted` means a new run was really started. */
 export interface NodeFlowGroupRunSubmission {
+  runId?: string;
   status: "submitted" | "blocked" | "failed";
   errorCode?: string | null;
   error?: string;
@@ -383,8 +384,10 @@ async function runStep(
   }
 
   const baselineRunId = deps.getRunId?.(step.nodeId) ?? null;
+  let submittedRunId: string | undefined;
   try {
     const submission = await deps.run(step.nodeId, step);
+    submittedRunId = submission.runId;
     if (deps.isCancelled()) return { kind: "cancelled" };
     if (submission.errorCode === "changed" || submission.errorCode === "QUOTE_CHANGED")
       return { kind: "changed" };
@@ -421,10 +424,16 @@ async function runStep(
   // stopped group as a fresh failure in that case.
   if (deps.isCancelled()) return { kind: "cancelled" };
   if (status === "succeeded") {
-    // Recovering an unknown submission legitimately keeps its run id; otherwise an unchanged id
-    // means this "success" is the pre-run baseline.
+    // Recovery and an explicitly reconfirmed price both reuse the original run.
+    // Require the accepted submission itself to match the rejected quote's key.
+    const reconfirmed =
+      initial === "failed" &&
+      baselineRunId !== null &&
+      step.requoteRunId === baselineRunId &&
+      submittedRunId === baselineRunId;
     const sameRun = deps.getRunId !== undefined && deps.getRunId(step.nodeId) === baselineRunId;
-    if (sameRun && initial !== "unknown") return { kind: "failed", error: "notStarted" };
+    if (sameRun && initial !== "unknown" && !reconfirmed)
+      return { kind: "failed", error: "notStarted" };
     // Succeeded without result media (e.g. cleared) is not a finished step for its dependants.
     if (!isStepComplete(step, deps)) return { kind: "failed", error: "noResult" };
     return { kind: "succeeded" };
