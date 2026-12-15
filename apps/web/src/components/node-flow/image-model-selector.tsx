@@ -1,4 +1,9 @@
-import { getImageModelConfig, type NodeFlowImageDraft, type NodeFlowNode } from "@repo/shared";
+import {
+  getImageModelConfig,
+  type NodeFlowImageDraft,
+  type NodeFlowNode,
+  resolveImageOutputCount,
+} from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { NODE_FLOW_IMAGE_MODELS } from "@/lib/node-flow-image-models";
@@ -44,9 +49,11 @@ export function NodeFlowImageModelSelector({
         const candidate = ui.getImageModelDraft(option.id, count);
         if (!candidate || disabled) return;
         ui.onSelectImageModel(nodeId, option.id);
-        // One-image models cannot keep a 2x/4x count; say so instead of changing it silently.
-        if (candidate.count !== count && !option.fixedOutputCount)
-          toast.info(t("modelMenu.countChanged", { model: option.name, count: candidate.count }), {
+        // A fixed-output model can display four images while preserving the user's
+        // preferred count for other models. Compare what will actually be generated.
+        const nextCount = resolveImageOutputCount(option, candidate.count);
+        if (nextCount !== resolveImageOutputCount(current, count))
+          toast.info(t("modelMenu.countChanged", { model: option.name, count: nextCount }), {
             id: `node-flow-model-switch-${nodeId}`,
           });
       }}

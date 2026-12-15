@@ -53,7 +53,7 @@ export const nodeFlow = {
   clipboardMissingReferences: "当前画布中缺少此节点引用的来源，请先复制来源节点。",
   modelMenu: {
     label: "模型",
-    countChanged: "{{model}} 每次只生成一张，张数已改为 {{count}}×。",
+    countChanged: "已切换至 {{model}}，每次生成 {{count}} 张。",
   },
   controls: {
     parameters: "图片参数",

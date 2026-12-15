@@ -54,7 +54,7 @@ export const nodeFlow = {
     "This canvas is missing the referenced source nodes. Copy those source nodes first.",
   modelMenu: {
     label: "Model",
-    countChanged: "{{model}} makes one image per run, so the count is now {{count}}×.",
+    countChanged: "{{model}} · Output count changed to {{count}}×.",
   },
   controls: {
     parameters: "Image settings",
