@@ -141,6 +141,24 @@ For every ID in documents return exactly one assessment of the corresponding cal
 Example: "Turn that plan into one editable checklist with our brand in the title, one line per point, 20 characters per line" with an existing brand and a matching summary has requiredFields [], requestedCount null, issue "none". "List only Red, Blue and Green in that order" has requestedCount 3.
 Return no assessment for other calls.`;
 
+class ReviewFailure extends Error {
+  constructor(readonly reason: "missing_call" | "invalid_documents" | "invalid_verdict") {
+    super(reason);
+  }
+}
+
+// Do not log provider errors, prompts, tool arguments or the rejected response.
+function reviewFailureReason(error: unknown) {
+  if (error instanceof ReviewFailure) return error.reason;
+  if (error instanceof z.ZodError) return "invalid_verdict";
+  if (error instanceof Error) {
+    if (error.name === "TimeoutError") return "timeout";
+    if (error.name === "AbortError") return "aborted";
+    if (error.name === "AI_InvalidToolInputError") return "invalid_verdict";
+  }
+  return "request_failed";
+}
+
 export async function reviewStep(
   input: Omit<ReviewInput, "documents">,
   review: ReviewOutput,
@@ -163,11 +181,10 @@ export async function reviewStep(
       reply: inventoryReply ? "" : input.reply,
       documents: documents.map((call) => call.toolCallId),
     });
-    if (verdict.documents.length !== documents.length)
-      throw new Error("Incomplete document review");
+    if (verdict.documents.length !== documents.length) throw new ReviewFailure("invalid_documents");
     for (const call of documents) {
       const assessment = verdict.documents.find((item) => item.callId === call.toolCallId);
-      if (!assessment) throw new Error("Missing document assessment");
+      if (!assessment) throw new ReviewFailure("invalid_documents");
       const violation = documentViolation(call.args, assessment);
       if (violation) return violation;
     }
@@ -208,7 +225,16 @@ export async function reviewStep(
       }
     }
     return verdict.wrongLanguage && input.language ? "RESPONSE_LANGUAGE_MISMATCH" : null;
-  } catch {
+  } catch (error) {
+    appLogger.warn(
+      {
+        component: "agent-output-review",
+        reason: reviewFailureReason(error),
+        priorTools: input.priorTools,
+        callCount: input.calls.length,
+      },
+      "Output review unavailable",
+    );
     // Only visible narration in a state-bearing context can assert an outcome.
     // A silent proposal or a conversation grounded only in reads can proceed on outage.
     const hasNarration = Boolean(input.reply.trim()) && !inventoryReply;
@@ -223,14 +249,6 @@ export async function reviewStep(
         ))
     )
       return "OUTPUT_REVIEW_UNAVAILABLE";
-    appLogger.warn(
-      {
-        component: "agent-output-review",
-        priorTools: input.priorTools,
-        tools: input.calls.map((call) => call.toolName),
-      },
-      "Output review unavailable; allowing step",
-    );
     return null;
   }
 }
@@ -314,8 +332,9 @@ export function reviewWithModel(
       maxRetries: 0,
     });
     const [call] = result.toolCalls;
+    if (call?.invalid) throw new ReviewFailure("invalid_verdict");
     if (result.toolCalls.length !== 1 || call?.toolName !== name)
-      throw new Error("Missing output review");
+      throw new ReviewFailure("missing_call");
     return reviewSchema.parse(call.input);
   };
 }
@@ -346,7 +365,7 @@ export function reviewWithAdapter(
     const result = await session.streamTurn({ signal: reviewSignal(signal) }).final();
     const [call] = result.toolCalls;
     if (result.toolCalls.length !== 1 || call?.name !== name)
-      throw new Error("Missing output review");
+      throw new ReviewFailure("missing_call");
     return reviewSchema.parse(call.input);
   };
 }

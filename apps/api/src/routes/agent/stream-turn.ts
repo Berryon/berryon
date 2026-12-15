@@ -20,8 +20,14 @@ import {
   emitPreparedToolAction,
   prepareToolAction,
 } from "./emit-action";
+import { generationPolicyNotice, isGenerationPolicyBlock } from "./generation-policy";
 import { REFERENCE_LIMIT_EXCEEDED, REFERENCE_NOT_FOUND } from "./image-reference-recovery";
-import { type ActionEvidence, reviewStep, type ToolReviewScope } from "./output-review";
+import {
+  type ActionEvidence,
+  GENERATION_TOOL_NAMES,
+  reviewStep,
+  type ToolReviewScope,
+} from "./output-review";
 import {
   type AgentProtocolViolation,
   containsInternalCanvasMetadata,
@@ -241,20 +247,21 @@ export async function streamAndEmitTurn({
   }
   await textStream.flush();
 
-  // Reference validation can reject an entire batch. Hold its narration until we know the outcome.
-  const checkReferenceResult = untrustedToolCalls.some((call) => {
+  // Policy or reference validation can reject an entire batch. Hold its narration until we know the outcome.
+  const holdNarration = untrustedToolCalls.some((call) => {
     const { input } = toPersistableToolUse(call);
     return (
       ctx.referenceRecovery ||
-      call.name === "decompose_image" ||
+      GENERATION_TOOL_NAMES.has(call.name) ||
       "referenceIds" in input ||
       "referenceId" in input ||
-      "preserveReferenceId" in input ||
-      (call.name === "generate_image" &&
-        ("baseReferenceId" in input || "exactLogo" in input || "supersedesShapeIds" in input))
+      "preserveReferenceId" in input
     );
   });
+  let textPublished = false;
   const publishText = async () => {
+    if (textPublished) return;
+    textPublished = true;
     if (deliverableLedger && isInventoryReply(textResult.rawText)) {
       const current = await loadProjectDeliverables({ projectId: ctx.projectId }, ctx.userId);
       textResult.messageTexts = [
@@ -271,7 +278,12 @@ export async function streamAndEmitTurn({
       for (const event of bufferedTextEvents) await stream.writeSSE(event);
     }
   };
-  if (!protocolViolation && !checkReferenceResult) {
+  // A single accepted task can safely release the text before its action events.
+  // With siblings, wait for the entire batch in case a later call is blocked.
+  if (!protocolViolation && holdNarration && untrustedToolCalls.length === 1) {
+    turnCtx.beforeGenerationReceipt = publishText;
+  }
+  if (!protocolViolation && !holdNarration) {
     await publishText();
     throwIfTurnAborted(abortSignal, stream);
   }
@@ -297,7 +309,15 @@ export async function streamAndEmitTurn({
       status.errorCode === DECOMPOSITION_MODE_REQUIRED ||
       status.resultSummary?.submissionFailed === true,
   );
-  if (decompositionFailure) {
+  const policyBlocked = toolStatuses.some(isGenerationPolicyBlock);
+  if (policyBlocked) {
+    const message = generationPolicyNotice(
+      ctx.responseLanguage ?? fallbackLanguageText ?? userMessage ?? "",
+      toolStatuses.some((status) => status.generationTask),
+    );
+    textResult.messageTexts = [message];
+    await publishMessage(stream, message);
+  } else if (decompositionFailure) {
     const message =
       decompositionFailure.resultSummary?.submissionFailed === true
         ? decompositionFailure.error
@@ -305,7 +325,7 @@ export async function streamAndEmitTurn({
             ?.text;
     textResult.messageTexts = message ? [message] : [];
     if (message) await publishMessage(stream, message);
-  } else if (!protocolViolation && checkReferenceResult) {
+  } else if (!protocolViolation && holdNarration) {
     const referenceFailed = toolStatuses.some(
       ({ errorCode }) =>
         errorCode === REFERENCE_NOT_FOUND ||
@@ -321,6 +341,7 @@ export async function streamAndEmitTurn({
   const hasDispatchedClientAction = toolStatuses.some((status) => status.status === "dispatched");
   const shouldContinue =
     !protocolViolation &&
+    !policyBlocked &&
     !decompositionFailure &&
     !ctx.referenceRecovery?.exhausted &&
     !hasSubmittedAsyncGenerationTask &&
@@ -458,6 +479,7 @@ async function executeToolCalls(
       break;
     }
     if (
+      isGenerationPolicyBlock(status) ||
       ctx.referenceRecovery?.exhausted ||
       status.generationTask?.operation === "decompose" ||
       status.resultSummary?.submissionFailed === true

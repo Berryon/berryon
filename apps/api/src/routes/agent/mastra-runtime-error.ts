@@ -39,14 +39,18 @@ export function buildAgentRuntimeFailure(input: RuntimeFailureInput) {
         : "AGENT_RUNTIME_FAILED";
   const userMessage = remoteImageFailure
     ? buildRemoteImageUserMessage(isChinese, input.submittedGenerationTask)
-    : isChinese
-      ? "这次没有完成，请重试。"
-      : "I couldn't complete that request. Please try again.";
+    : input.submittedGenerationTask
+      ? isChinese
+        ? "生成任务已提交，但助手回复中断了。请先在画布或任务中心查看进度，避免重复提交。"
+        : "Generation was submitted, but the reply was interrupted. Check the canvas or Task Center before submitting again."
+      : isChinese
+        ? "这次没有完成，请重试。"
+        : "I couldn't complete that request. Please try again.";
 
   return {
     code,
     message,
-    retryable: true,
+    retryable: !input.submittedGenerationTask,
     userMessage,
     logError: {
       name: input.error instanceof Error ? input.error.name : "Error",

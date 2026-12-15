@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   ERROR_CODES,
   type GenerationTaskMetadata,
+  type GenerationTaskSubmittedAction,
   type GenerationTaskSummary,
   getImageModelConfig,
   getVideoModelConfig,
@@ -58,6 +59,27 @@ function buildAgentTaskMetadata(
     agent: { runId: ctx.runId, toolCallId, toolName },
     ...(artifact ? { agentArtifact: artifact } : {}),
   };
+}
+
+// Once the task is durable, an SSE failure must not be reported to the model as a
+// submission failure. History and reconciliation still need the original receipt.
+async function publishSubmission(
+  ctx: Parameters<AgentToolHandler>[2],
+  stream: SSEStream,
+  toolName: string,
+  label: string,
+  action: GenerationTaskSubmittedAction,
+) {
+  try {
+    await ctx.beforeGenerationReceipt?.();
+    await emitActionStatus(stream, toolName, label, "pending", { taskId: action.taskId });
+    await stream.writeSSE({ event: "action", data: JSON.stringify(action) });
+  } catch {
+    appLogger.warn(
+      { taskId: action.taskId },
+      "Agent generation submitted but receipt stream failed",
+    );
+  }
 }
 
 async function requireAgentGenerationClearance(
@@ -352,23 +374,17 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
 
     const first = task.results?.[0];
     if (first?.width && first.height) displayAspectRatio = `${first.width}:${first.height}`;
-    await emitActionStatus(stream, "generate_image", "生成图片", "pending", {
+    await publishSubmission(ctx, stream, tool.name, "生成图片", {
+      _type: "generation_task_submitted",
       taskId: task.id,
-    });
-    await stream.writeSSE({
-      event: "action",
-      data: JSON.stringify({
-        _type: "generation_task_submitted",
-        taskId: task.id,
-        projectId: ctx.projectId,
-        mediaType: "image",
-        status: task.status,
-        prompt: displayPrompt,
-        aspectRatio: displayAspectRatio,
-        outputCount: logo.baseUrl ? 1 : imageDefaults.numberOfImages,
-        artifactIntent,
-        supersedesShapeIds,
-      }),
+      projectId: ctx.projectId,
+      mediaType: "image",
+      status: task.status,
+      prompt: displayPrompt,
+      aspectRatio: displayAspectRatio,
+      outputCount: logo.baseUrl ? 1 : imageDefaults.numberOfImages,
+      artifactIntent,
+      supersedesShapeIds,
     });
 
     ctx.toolResultTexts.push({
@@ -512,22 +528,13 @@ export const handleDecomposeImage: AgentToolHandler = async (tool, stream, ctx) 
     toolCallId: tool.toolUseId,
     text: `[decompose_image] taskId=${task.id} — Image layer decomposition submitted.`,
   });
-  try {
-    await emitActionStatus(stream, tool.name, "拆分图层", "pending", { taskId: task.id });
-    await stream.writeSSE({
-      event: "action",
-      data: JSON.stringify({
-        _type: "generation_task_submitted",
-        projectId: ctx.projectId,
-        prompt: "",
-        aspectRatio: "auto",
-        ...generationTask,
-      }),
-    });
-  } catch {
-    // The durable task and its origin still belong in history if the client disconnected.
-    appLogger.warn({ taskId: task.id }, "Agent decomposition submitted after stream disconnected");
-  }
+  await publishSubmission(ctx, stream, tool.name, "拆分图层", {
+    _type: "generation_task_submitted",
+    projectId: ctx.projectId,
+    prompt: "",
+    aspectRatio: "auto",
+    ...generationTask,
+  });
   return { status: "pending", taskId: task.id, generationTask };
 };
 
@@ -595,20 +602,14 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
       { idempotencyKey: `agent:${ctx.runId}:${tool.toolUseId}`, intentText: ctx.userMessage },
     );
 
-    await emitActionStatus(stream, "generate_video", "生成视频", "pending", {
+    await publishSubmission(ctx, stream, tool.name, "生成视频", {
+      _type: "generation_task_submitted",
       taskId: task.id,
-    });
-    await stream.writeSSE({
-      event: "action",
-      data: JSON.stringify({
-        _type: "generation_task_submitted",
-        taskId: task.id,
-        projectId: ctx.projectId,
-        mediaType: "video",
-        status: task.status,
-        prompt: displayPrompt,
-        aspectRatio,
-      }),
+      projectId: ctx.projectId,
+      mediaType: "video",
+      status: task.status,
+      prompt: displayPrompt,
+      aspectRatio,
     });
 
     ctx.toolResultTexts.push({
