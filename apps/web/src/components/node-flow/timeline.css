@@ -27,7 +27,7 @@
 }
 .node-flow-canvas .nf-timeline-shot {
   display: grid;
-  flex: 0 0 316px;
+  flex: 0 0 348px;
   grid-template-columns: 72px minmax(0, 1fr) auto;
   align-items: start;
   gap: 10px;
@@ -136,17 +136,18 @@
   gap: 10px;
 }
 .node-flow-canvas .nf-timeline-trim {
-  white-space: nowrap;
   display: flex;
-  align-items: center;
-  gap: 4px;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
   color: rgb(128 128 128);
   font-size: 11px;
   line-height: 16px;
 }
 .node-flow-canvas .nf-timeline-trim-input {
-  width: 58px;
+  width: 100%;
+  min-width: 0;
   height: 22px;
   padding: 0 4px;
   border: 1px solid rgb(128 128 128 / 28%);
@@ -172,6 +173,20 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   line-height: 16px;
+  white-space: nowrap;
+}
+.node-flow-canvas .nf-timeline-shot-voiceover {
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+.node-flow-canvas .nf-timeline-shot-voiceover > * {
+  max-width: 100%;
+}
+.node-flow-canvas .nf-timeline-shot-voiceover .nf-timeline-shot-duration {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.node-flow-canvas .nf-timeline-shot-voiceover button {
   white-space: nowrap;
 }
 .node-flow-canvas .nf-timeline-moves {
