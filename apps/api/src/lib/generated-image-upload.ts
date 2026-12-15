@@ -48,12 +48,18 @@ export async function composeGeneratedImages(
 // A different claim may have committed while this worker was uploading. Preserve
 // each referenced object independently, including the base of a composed image.
 export async function reconcileGenerationUploads(
-  taskId: string,
+  task: ClaimedTaskExecutionPayload,
   objects: Map<string, string | undefined>,
   storage: Pick<IR2Service, "delete">,
+  shared = false,
 ) {
-  const current = await new GenerationTaskRepository().readStatusForCleanup(taskId);
-  if (!current) return "deferred";
+  const current = await new GenerationTaskRepository().readStatusForCleanup(task.id);
+  if (!current) return "unknown";
+  const owned = current.status === "running" && current.attemptCount === task.attemptCount;
+  // Another claim can be about to settle the very same checkpoint. Only
+  // unshared uploads are disposable while the task is still active.
+  if (shared && (current.status === "running" || current.status === "queued"))
+    return owned ? "uncommitted" : "lost";
   const references = new Set<string>();
   if (current.status === "succeeded") {
     for (const result of current.results ?? []) {
@@ -66,8 +72,10 @@ export async function reconcileGenerationUploads(
     ([key, url]) => !references.has(key) && !(url && references.has(url)),
   );
   await Promise.allSettled(disposable.map(([key]) => storage.delete(key)));
-  if (current.status !== "succeeded") return "uncommitted";
-  return objects.size > 0 && !disposable.length ? "succeeded" : "deferred";
+  if (current.status !== "succeeded") return owned ? "uncommitted" : "lost";
+  return current.attemptCount === task.attemptCount && objects.size > 0 && !disposable.length
+    ? "succeeded"
+    : "lost";
 }
 
 export async function uploadGeneratedImages(
@@ -161,8 +169,8 @@ export async function uploadGeneratedImages(
       if (failed?.status === "rejected") throw failed.reason;
     }
   } catch (error) {
-    if ((await reconcileGenerationUploads(task.id, objects, r2Service)) !== "uncommitted")
-      return null;
+    const outcome = await reconcileGenerationUploads(task, objects, r2Service);
+    if (outcome !== "uncommitted") return outcome;
     throw error;
   }
 

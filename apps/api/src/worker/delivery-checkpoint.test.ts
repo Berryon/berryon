@@ -74,7 +74,9 @@ it("keeps oversized results out of PostgreSQL", async () => {
       ],
     }),
   ).toBe(false);
-  expect(await db.select().from(generationAttempts)).toHaveLength(0);
+  expect(await db.select().from(generationAttempts)).toMatchObject([
+    { status: "prepared", providerOutputs: null },
+  ]);
 });
 
 it("rejects concurrent writes beyond the byte budget and releases capacity on a lost claim", async () => {

@@ -10,11 +10,12 @@ import sharp from "sharp";
 import { generateVideoKey } from "../routes/ai-images/helpers";
 import type { IAIService, IR2Service } from "../services/types";
 import {
-  clearDelivery,
   type Delivery,
   fitsCheckpoint,
   loadDelivery,
   saveDelivery,
+  saveUploadedDelivery,
+  type UploadedDelivery,
 } from "../worker/delivery-checkpoint";
 import type { TaskExecutionResult } from "../worker/execute-task";
 import { getByokOverridesForUser, type UserByokCredentials } from "./byok-store";
@@ -32,7 +33,6 @@ import {
 import {
   type ClaimedTaskExecutionPayload,
   deliveryFailure,
-  GenerationTaskRepository,
   MAX_TASK_ATTEMPTS,
 } from "./generation-task-repository";
 import { logImageGenerationProviderRequest } from "./generation-task-worker-logging";
@@ -157,6 +157,75 @@ async function uploadGeneratedVideo(
   };
 }
 
+function retryDelivery(task: ClaimedTaskExecutionPayload): TaskExecutionResult {
+  return {
+    status: "retryable",
+    errorCode: "GENERATION_DELIVERY_RETRY",
+    errorMessage: "Retrying delivery of the generated result.",
+    retryAfterMs: getProviderRetryDelayMs(null, task.attemptCount),
+  };
+}
+
+async function failDelivery(
+  task: ClaimedTaskExecutionPayload,
+  durationMs: number,
+  providerRequestId?: string | null,
+): Promise<TaskExecutionResult> {
+  const failed = await finalizeGenerationTaskFailure(task, {
+    ...deliveryFailure,
+    durationMs,
+    providerRequestId,
+  });
+  return failed ? { status: "failed", ...deliveryFailure } : { status: "deferred" };
+}
+
+async function settleUploaded(
+  task: ClaimedTaskExecutionPayload,
+  assets: UploadedDelivery,
+  storage: CreateTaskRunnerOptions["r2Service"],
+  source: "fresh" | "bytes" | "receipt",
+): Promise<TaskExecutionResult> {
+  // A replay of checkpointed bytes already has durable recovery. A receipt
+  // replay must never re-upload or delete objects a newer owner can adopt.
+  const checkpoint = source === "fresh" ? await saveUploadedDelivery(task, assets) : "saved";
+  if (checkpoint !== "lost") {
+    try {
+      await finalizeGenerationTaskSuccess(task, assets);
+      return { status: "succeeded" };
+    } catch {
+      // A lost acknowledgement and a rollback look identical here.
+    }
+  }
+
+  const objects = new Map<string, string | undefined>();
+  if ("images" in assets) {
+    for (const image of assets.images) {
+      objects.set(image.r2Key, image.r2Url);
+      if (image.baseKey) objects.set(image.baseKey, image.compositionBaseUrl);
+    }
+  } else {
+    objects.set(assets.video.r2Key, assets.video.r2Url);
+  }
+  const shared = source !== "bytes" && checkpoint !== "lost";
+  const outcome = await reconcileGenerationUploads(task, objects, storage, shared);
+  if (outcome === "succeeded") return { status: "succeeded" };
+  if (outcome === "lost" || checkpoint === "lost") return { status: "deferred" };
+  if (checkpoint === "unknown") {
+    // One last bounded write after a transient outage. The first write might
+    // have committed, so a no-op here cannot authorize a delete or a refund.
+    await saveUploadedDelivery(task, assets);
+    return { status: "deferred" };
+  }
+  if (outcome === "unknown") return { status: "deferred" };
+  if (task.attemptCount < MAX_TASK_ATTEMPTS) return retryDelivery(task);
+
+  const result = await failDelivery(task, assets.durationMs, assets.providerRequestId);
+  if (shared && result.status === "failed") {
+    await Promise.allSettled([...objects.keys()].map((key) => storage.delete(key)));
+  }
+  return result;
+}
+
 async function deliver(
   task: ClaimedTaskExecutionPayload,
   delivery: Delivery,
@@ -173,14 +242,7 @@ async function deliver(
     const prepared = await composeGeneratedImages(task, delivery.images, storage);
     if ("failure" in prepared) return prepared;
     const images = await uploadGeneratedImages(task, prepared.images, storage);
-    return images ? { images } : null;
-  };
-
-  const forget = async () => {
-    if (!resumed) return;
-    await clearDelivery(task.id).catch(() => {
-      console.warn("[Worker] Failed to remove delivery checkpoint", { taskId: task.id });
-    });
+    return typeof images === "string" ? images : { images };
   };
 
   try {
@@ -193,7 +255,10 @@ async function deliver(
       }
       return upload();
     });
-    if (!assets) return { status: "deferred" };
+    if (typeof assets === "string") {
+      if (assets === "unknown" && !resumed) await saveDelivery(task, delivery);
+      return { status: "deferred" };
+    }
     if ("failure" in assets) {
       const failed = await finalizeGenerationTaskFailure(task, {
         ...assets.failure,
@@ -201,25 +266,14 @@ async function deliver(
         providerRequestId,
       });
       if (!failed) return { status: "deferred" };
-      await forget();
       return { status: "failed", ...assets.failure };
     }
-    try {
-      await finalizeGenerationTaskSuccess(task, { ...assets, durationMs, providerRequestId });
-    } catch (error) {
-      const objects = new Map<string, string | undefined>();
-      if (assets.images) {
-        for (const image of assets.images) {
-          objects.set(image.r2Key, image.r2Url);
-          if (image.baseKey) objects.set(image.baseKey, image.compositionBaseUrl);
-        }
-      } else {
-        objects.set(assets.video.r2Key, assets.video.r2Url);
-      }
-      const outcome = await reconcileGenerationUploads(task.id, objects, storage);
-      if (outcome === "deferred") return { status: "deferred" };
-      if (outcome === "uncommitted") throw error;
-    }
+    return settleUploaded(
+      task,
+      { ...assets, durationMs, providerRequestId },
+      storage,
+      resumed ? "bytes" : "fresh",
+    );
   } catch (error) {
     console.warn("[Worker] Could not deliver provider result", {
       taskId: task.id,
@@ -232,24 +286,10 @@ async function deliver(
       task.attemptCount < MAX_TASK_ATTEMPTS &&
       (resumed || (await saveDelivery(task, delivery)))
     ) {
-      return {
-        status: "retryable",
-        errorCode: "GENERATION_DELIVERY_RETRY",
-        errorMessage: "Retrying delivery of the generated result.",
-        retryAfterMs: getProviderRetryDelayMs(null, task.attemptCount),
-      };
+      return retryDelivery(task);
     }
-    const failed = await finalizeGenerationTaskFailure(task, {
-      ...deliveryFailure,
-      durationMs,
-      providerRequestId,
-    });
-    if (!failed) return { status: "deferred" };
-    await forget();
-    return { status: "failed", ...deliveryFailure };
+    return failDelivery(task, durationMs, providerRequestId);
   }
-  await forget();
-  return { status: "succeeded" };
 }
 
 export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
@@ -270,11 +310,11 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
     if (task.attemptCount > 1) {
       const replay = await deliveryReplays.run(async (): Promise<TaskExecutionResult | null> => {
         const saved = await loadDelivery(task);
-        if (saved === "invalid") {
-          const failed = await new GenerationTaskRepository().failInvalidDelivery(task);
-          return failed ? { status: "failed", ...deliveryFailure } : { status: "deferred" };
-        }
-        return saved ? deliver(task, saved, options.r2Service, true) : null;
+        if (saved === "invalid") return failDelivery(task, 0);
+        if (!saved) return null;
+        return "uploaded" in saved
+          ? settleUploaded(task, saved.uploaded, options.r2Service, "receipt")
+          : deliver(task, saved, options.r2Service, true);
       });
       if (replay) return replay;
     }

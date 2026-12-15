@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 import { layerMetadataSchema } from "@repo/shared";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, exists, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db";
 import { generationAttempts, generationTasks } from "../db/schema";
+import type { UploadedImageAsset, UploadedVideoAsset } from "../lib/generation-task-finalization";
 import type { ClaimedTaskExecutionPayload } from "../lib/generation-task-repository";
 import type { GenerateImageResult, GenerateVideoResult } from "../lib/generation-types";
 
@@ -119,6 +120,54 @@ const checkpointSchema = z.discriminatedUnion("taskType", [
   }),
 ]);
 
+// Once upload succeeds replay settlement directly, even for videos above the byte limit.
+export type UploadedDelivery = {
+  durationMs: number;
+  providerRequestId: string | null;
+} & ({ images: (UploadedImageAsset & { baseKey?: string })[] } | { video: UploadedVideoAsset });
+
+const asset = {
+  ...dimensions,
+  r2Key: z.string().min(1),
+  r2Url: z.url({ protocol: /^https?$/ }),
+  fileSize: z.int().positive(),
+};
+const uploadedSchema = z.discriminatedUnion("taskType", [
+  z.strictObject({
+    ...common,
+    taskType: z.literal("image_generate"),
+    images: z
+      .array(
+        z.strictObject({
+          ...asset,
+          mimeType: z.string().regex(/^image\/[^\s/]+$/i),
+          layerMetadata: layerMetadataSchema.optional(),
+          baseKey: z.string().min(1).optional(),
+          compositionBaseUrl: asset.r2Url.optional(),
+        }),
+      )
+      .min(1),
+  }),
+  z.strictObject({
+    ...common,
+    taskType: z.enum(["video_generate", "video_edit"]),
+    video: z.strictObject({
+      ...asset,
+      mimeType: z.string().regex(/^video\/[^\s/]+$/i),
+      duration: z.number().nullable(),
+      resolution: z.string().nullable(),
+    }),
+  }),
+]);
+
+// Hash the exact serialized document (jsonb reorders object keys), bound to this task.
+const receipt = z.strictObject({ uploaded: z.string(), sha256: z.string().length(64) });
+function receiptHash(task: ClaimedTaskExecutionPayload, uploaded: string) {
+  return sha256(
+    JSON.stringify([task.id, task.userId, task.projectId, fingerprint(task), uploaded]),
+  );
+}
+
 function decode(data: string, byteLength: number, digest: string) {
   if (data.length !== Math.ceil(byteLength / 3) * 4) return null;
   const bytes = Buffer.from(data, "base64");
@@ -130,10 +179,12 @@ function decode(data: string, byteLength: number, digest: string) {
 
 export async function loadDelivery(
   task: ClaimedTaskExecutionPayload,
-): Promise<Delivery | "invalid" | null> {
+): Promise<Delivery | { uploaded: UploadedDelivery } | "invalid" | null> {
   if (task.attemptCount === 1) return null;
   const [attempt] = await db
     .select({
+      status: generationAttempts.status,
+      number: generationAttempts.number,
       outputs: generationAttempts.providerOutputs,
       fingerprint: generationAttempts.inputFingerprint,
     })
@@ -144,13 +195,31 @@ export async function loadDelivery(
         eq(generationAttempts.submissionKey, key(task.id)),
       ),
     );
-  if (!attempt) return null;
+  if (!attempt || attempt.fingerprint !== fingerprint(task)) return "invalid";
   if (
-    attempt.fingerprint !== fingerprint(task) ||
+    attempt.status === "prepared" &&
+    attempt.outputs === null &&
+    attempt.number === task.attemptCount
+  )
+    return null;
+  if (
+    attempt.status !== "succeeded" ||
     !Array.isArray(attempt.outputs) ||
     attempt.outputs.length !== 1
   )
     return "invalid";
+  const document = receipt.safeParse(attempt.outputs[0]);
+  if (document.success) {
+    const { uploaded, sha256 } = document.data;
+    if (receiptHash(task, uploaded) !== sha256) return "invalid";
+    try {
+      const parsed = uploadedSchema.safeParse(JSON.parse(uploaded));
+      if (!parsed.success || parsed.data.taskType !== task.type) return "invalid";
+      return { uploaded: parsed.data };
+    } catch {
+      return "invalid";
+    }
+  }
   const parsed = checkpointSchema.safeParse(attempt.outputs[0]);
   if (!parsed.success || parsed.data.taskType !== task.type) return "invalid";
   const stored = parsed.data;
@@ -179,47 +248,92 @@ export async function loadDelivery(
   return { durationMs, providerRequestId, images };
 }
 
+// INSERT needs a FK lock on the task. Reserve the row inside the claim instead.
+// A reclaim and a late publisher serialize on this row: either the new number
+// fences the old writer, or the completed checkpoint survives the reclaim.
+export async function prepareDelivery(
+  task: ClaimedTaskExecutionPayload,
+  tx: Pick<typeof db, "insert">,
+) {
+  await tx
+    .insert(generationAttempts)
+    .values({
+      taskId: task.id,
+      number: task.attemptCount,
+      submissionKey: key(task.id),
+      provider: task.provider,
+      providerModel: task.providerModel,
+      providerEndpoint: endpoint,
+      inputFingerprint: fingerprint(task),
+      status: "prepared",
+      providerDeadlineAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: generationAttempts.submissionKey,
+      set: { number: task.attemptCount },
+      setWhere: and(
+        eq(generationAttempts.taskId, task.id),
+        eq(generationAttempts.status, "prepared"),
+        isNull(generationAttempts.providerOutputs),
+      ),
+    });
+}
+
+async function publish(task: ClaimedTaskExecutionPayload, output: unknown) {
+  try {
+    return await db.transaction(async (tx) => {
+      await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
+      const [saved] = await tx
+        .update(generationAttempts)
+        .set({
+          status: "succeeded",
+          finishedAt: new Date(),
+          providerOutputs: [output],
+        })
+        .where(
+          and(
+            eq(generationAttempts.taskId, task.id),
+            eq(generationAttempts.submissionKey, key(task.id)),
+            eq(generationAttempts.number, task.attemptCount),
+            eq(generationAttempts.status, "prepared"),
+            isNull(generationAttempts.providerOutputs),
+            exists(
+              tx
+                .select({ id: generationTasks.id })
+                .from(generationTasks)
+                .where(
+                  and(
+                    eq(generationTasks.id, task.id),
+                    eq(generationTasks.attemptCount, task.attemptCount),
+                    eq(generationTasks.status, "running"),
+                    eq(generationTasks.executionEngine, "legacy_worker"),
+                  ),
+                ),
+            ),
+          ),
+        )
+        .returning({ id: generationAttempts.id });
+      return saved ? ("saved" as const) : ("lost" as const);
+    });
+  } catch {
+    // Drizzle errors can contain the entire parameter list, including private media.
+    console.warn("[Worker] Failed to checkpoint delivery", { taskId: task.id });
+    return "unknown" as const;
+  }
+}
+
+export function saveUploadedDelivery(task: ClaimedTaskExecutionPayload, assets: UploadedDelivery) {
+  const uploaded = JSON.stringify({ ...assets, taskType: task.type });
+  return publish(task, { uploaded, sha256: receiptHash(task, uploaded) });
+}
+
 export async function saveDelivery(task: ClaimedTaskExecutionPayload, delivery: Delivery) {
   const bytes = deliveryBytes(delivery);
   if (!bytes || bytes > MAX_CHECKPOINT_BYTES || pendingBytes + bytes > MAX_PENDING_BYTES)
     return false;
   pendingBytes += bytes;
   try {
-    const encoded = encode(task, delivery);
-    const now = new Date();
-    return await db.transaction(async (tx) => {
-      const [owned] = await tx
-        .select({ id: generationTasks.id })
-        .from(generationTasks)
-        .where(
-          and(
-            eq(generationTasks.id, task.id),
-            eq(generationTasks.attemptCount, task.attemptCount),
-            eq(generationTasks.status, "running"),
-            eq(generationTasks.executionEngine, "legacy_worker"),
-          ),
-        )
-        .for("update");
-      if (!owned) return false;
-      await tx.insert(generationAttempts).values({
-        taskId: task.id,
-        number: task.attemptCount,
-        submissionKey: key(task.id),
-        provider: task.provider,
-        providerModel: task.providerModel,
-        providerEndpoint: endpoint,
-        inputFingerprint: fingerprint(task),
-        status: "succeeded",
-        providerDeadlineAt: now,
-        finishedAt: now,
-        providerOutputs: [encoded],
-      });
-      return true;
-    });
-  } catch {
-    // Drizzle errors can contain the entire parameter list, including private media.
-    console.warn("[Worker] Failed to checkpoint delivery", { taskId: task.id });
-    return false;
+    return (await publish(task, encode(task, delivery))) === "saved";
   } finally {
     pendingBytes -= bytes;
   }

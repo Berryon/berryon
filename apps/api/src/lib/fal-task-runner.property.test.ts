@@ -163,16 +163,13 @@ it.each(["image_generate", "video_generate", "video_edit"] as const)(
   async (type) => {
     const { claim, runner, storage, aiService, current, refunds } = await setup(type);
     const first = await claim();
-    const database = getDb();
-    const transaction = database.transaction.bind(database);
-    vi.spyOn(database, "transaction").mockImplementationOnce((callback, config) =>
-      transaction(async (tx) => {
-        await callback(tx);
-        throw new Error("forced rollback");
-      }, config),
-    );
+    const consume = balance.consumeTaskReservation;
+    vi.spyOn(balance, "consumeTaskReservation").mockImplementationOnce(async (...args) => {
+      await consume(...args);
+      throw new Error("forced rollback");
+    });
     expect(await runner()(first!)).toMatchObject({ status: "retryable" });
-    expect(storage.getDeleteCalls()).toEqual([storage.getUploadCalls()[0].key]);
+    expect(storage.getDeleteCalls()).toEqual([]);
     expect(await current()).toMatchObject({ status: "running", reservationStatus: "reserved" });
     // Simulate a crash before executeTask requeues the checkpointed task.
     const second = await claim();
@@ -187,7 +184,9 @@ it.each(["image_generate", "video_generate", "video_edit"] as const)(
       ...aiService.getVideoCalls(),
       ...aiService.getEditVideoCalls(),
     ]).toHaveLength(1);
-    expect(storage.getUploadCalls()[1].data).toEqual(storage.getUploadCalls()[0].data);
+    expect(storage.getUploadCalls()).toHaveLength(1);
+    expect((await current())?.results?.[0].url).toContain(storage.getUploadCalls()[0].key);
+    expect(storage.getDeleteCalls()).toEqual([]);
     expect(await db.select().from(generationAttempts)).toHaveLength(0);
     expect(await refunds()).toHaveLength(0);
   },
@@ -208,6 +207,28 @@ it("retains media and logs when a completion cannot be reconciled", async () => 
   expect(warn).toHaveBeenCalledWith(expect.stringContaining("retaining uploaded media"), {
     taskId: task!.id,
   });
+});
+
+it("preserves a receipt when its acknowledgement is lost and settlement rolls back", async () => {
+  const { claim, runner, aiService, storage, current, refunds } = await setup();
+  const task = (await claim())!;
+  aiService.setProviderRequestId(null);
+  const database = getDb();
+  const transaction = database.transaction.bind(database);
+  vi.spyOn(database, "transaction").mockImplementationOnce(async (callback, config) => {
+    await transaction(callback, config);
+    throw new Error("lost checkpoint acknowledgement");
+  });
+  vi.spyOn(finalization, "finalizeGenerationTaskSuccess").mockRejectedValueOnce(
+    new Error("rollback"),
+  );
+  expect(await runner()(task)).toEqual({ status: "deferred" });
+  expect((await current())?.reservationStatus).toBe("reserved");
+  expect(await runner()((await claim())!)).toEqual({ status: "succeeded" });
+  expect(storage.getDeleteCalls()).toEqual([]);
+  expect(storage.getUploadCalls()).toHaveLength(1);
+  expect(aiService.getGenerateCalls()).toHaveLength(1);
+  expect(await refunds()).toHaveLength(0);
 });
 
 it("retries a large video upload in place without writing video bytes to PostgreSQL", async () => {
@@ -399,7 +420,7 @@ it("backs off once for an oversized video, then refunds once if both uploads fai
 });
 
 it("times out on a locked cleanup row and retains the object without blocking on a write", async () => {
-  const { claim, runner, aiService, storage } = await setup();
+  const { claim, runner, aiService, storage, current, refunds } = await setup();
   aiService.setProviderRequestId(null);
   const task = await claim();
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -415,6 +436,113 @@ it("times out on a locked cleanup row and retains the object without blocking on
   expect(warn).toHaveBeenCalledWith(expect.stringContaining("retaining uploaded media"), {
     taskId: task!.id,
   });
+  expect(await current()).toMatchObject({ status: "running", reservationStatus: "reserved" });
+  expect(await refunds()).toHaveLength(0);
+  expect(await runner()((await claim())!)).toEqual({ status: "succeeded" });
+  expect(await current()).toMatchObject({
+    status: "succeeded",
+    reservationStatus: "consumed",
+    attemptCount: 2,
+    results: [{ url: expect.stringContaining(storage.getUploadCalls()[0].key) }],
+  });
+  expect(await refunds()).toHaveLength(0);
+  expect(storage.getDeleteCalls()).toEqual([]);
+  expect(await db.select().from(generationAttempts)).toHaveLength(0);
+  expect(aiService.getGenerateCalls()).toHaveLength(1);
+  expect(storage.getUploadCalls()).toHaveLength(1);
+});
+
+it("recovers an oversized video after real settlement and cleanup lock timeouts", async () => {
+  const { claim, runner, aiService, storage, current, refunds } = await setup("video_generate");
+  const video = vi.spyOn(aiService, "generateVideo").mockResolvedValue({
+    videoData: Buffer.alloc(MAX_CHECKPOINT_BYTES + 1),
+    mimeType: "video/mp4",
+    durationMs: 100,
+    providerRequestId: "request-locked",
+  });
+  const first = (await claim())!;
+  await db.transaction(async (tx) => {
+    await tx.select().from(generationTasks).where(eq(generationTasks.id, first.id)).for("update");
+    expect(await runner()(first)).toEqual({ status: "deferred" });
+    const [attempt] = await tx.select().from(generationAttempts);
+    expect(JSON.stringify(attempt.providerOutputs).length).toBeLessThan(2048);
+    expect(attempt.status).toBe("succeeded");
+  });
+  expect(await current()).toMatchObject({ status: "running", reservationStatus: "reserved" });
+  expect(await runner()((await claim())!)).toEqual({ status: "succeeded" });
+  expect(await current()).toMatchObject({
+    providerRequestId: "request-locked",
+    reservationStatus: "consumed",
+    results: [{ url: expect.stringContaining(storage.getUploadCalls()[0].key) }],
+  });
+  expect(video).toHaveBeenCalledOnce();
+  expect(storage.getUploadCalls()).toHaveLength(1);
+  expect(storage.getDeleteCalls()).toEqual([]);
+  expect(await refunds()).toHaveLength(0);
+});
+
+it.each(["running", "succeeded"])(
+  "protects the receipt adopted by a %s successor",
+  async (state) => {
+    const { claim, runner, aiService, storage, current, refunds } = await setup(
+      "image_generate",
+      2,
+    );
+    const first = (await claim())!;
+    let successor: typeof first;
+    const finalize = finalization.finalizeGenerationTaskSuccess;
+    vi.spyOn(finalization, "finalizeGenerationTaskSuccess").mockImplementationOnce(
+      async (...args) => {
+        successor = (await claim())!;
+        if (state === "succeeded")
+          expect(await runner()(successor)).toEqual({ status: "succeeded" });
+        return finalize(...args);
+      },
+    );
+    expect(await runner()(first)).toEqual({ status: "deferred" });
+    expect((await current())?.status).toBe(state);
+    if (state === "running") expect(await runner()(successor!)).toEqual({ status: "succeeded" });
+    expect((await current())?.results?.map(({ url }) => url)).toEqual(
+      storage.getUploadCalls().map(({ key }) => `https://img.berryon.ai/${key}`),
+    );
+    expect(aiService.getGenerateCalls()).toHaveLength(1);
+    expect(storage.getUploadCalls()).toHaveLength(2);
+    expect(storage.getDeleteCalls()).toEqual([]);
+    expect(await refunds()).toHaveLength(0);
+  },
+);
+
+it("fences a late upload before the next owner publishes a receipt", async () => {
+  const { claim, runner, storage, current, refunds } = await setup();
+  const first = (await claim())!;
+  const second = (await claim())!;
+  expect(await runner()(first)).toEqual({ status: "deferred" });
+  expect(await db.select().from(generationAttempts)).toMatchObject([
+    { status: "prepared", number: 2, providerOutputs: null },
+  ]);
+  expect(await runner()(second)).toEqual({ status: "succeeded" });
+  const [discarded, winner] = storage.getUploadCalls();
+  expect(storage.getDeleteCalls()).toEqual([discarded.key]);
+  expect((await current())?.results?.[0].url).toContain(winner.key);
+  expect(await refunds()).toHaveLength(0);
+});
+
+it("rejects a changed upload reference without settling or deleting the substituted object", async () => {
+  const { claim, runner, aiService, storage, current, refunds } = await setup();
+  vi.spyOn(finalization, "finalizeGenerationTaskSuccess").mockRejectedValueOnce(
+    new Error("rollback"),
+  );
+  expect(await runner()((await claim())!)).toMatchObject({ status: "retryable" });
+  const key = storage.getUploadCalls()[0].key;
+  await db.update(generationAttempts).set({
+    providerOutputs: sql`replace(${outputs}::text, ${key}, 'other/image.png')::jsonb`,
+  });
+  expect(await runner()((await claim())!)).toMatchObject({ status: "failed" });
+  expect((await current())?.reservationStatus).toBe("refunded");
+  expect(await refunds()).toMatchObject([{ amountMicroUsd: 50 }]);
+  expect(storage.getDeleteCalls()).toEqual([]);
+  expect(aiService.getGenerateCalls()).toHaveLength(1);
+  expect(storage.getUploadCalls()).toHaveLength(1);
 });
 
 it("rolls back exhausted-claim settlement when the refund throws and safely retries", async () => {

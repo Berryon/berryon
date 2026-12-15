@@ -3,7 +3,7 @@ import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { db } from "../db";
 import type * as schema from "../db/schema";
 import { generationTasks } from "../db/schema";
-import { clearDelivery } from "../worker/delivery-checkpoint";
+import { prepareDelivery } from "../worker/delivery-checkpoint";
 import { finalizeGenerationTaskFailure } from "./generation-task-finalization";
 
 export const MAX_TASK_ATTEMPTS = 3;
@@ -77,7 +77,11 @@ export class GenerationTaskRepository {
       const [row] = await this.database.transaction(async (tx) => {
         await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
         return tx
-          .select({ status: generationTasks.status, results: generationTasks.results })
+          .select({
+            status: generationTasks.status,
+            results: generationTasks.results,
+            attemptCount: generationTasks.attemptCount,
+          })
           .from(generationTasks)
           .where(eq(generationTasks.id, taskId))
           .for("update");
@@ -88,19 +92,6 @@ export class GenerationTaskRepository {
     }
     console.warn("[Worker] Cannot verify task status, retaining uploaded media", { taskId });
     return null;
-  }
-
-  // Keep a rejected checkpoint in place until the fenced failure and refund commit.
-  async failInvalidDelivery(task: ClaimedTaskExecutionPayload) {
-    return this.database.transaction(async (tx) => {
-      const failed = await finalizeGenerationTaskFailure(
-        task,
-        { ...deliveryFailure, durationMs: 0 },
-        tx,
-      );
-      if (failed) await clearDelivery(task.id, tx);
-      return failed;
-    });
   }
 
   async claimNextQueuedTask(
@@ -174,10 +165,12 @@ export class GenerationTaskRepository {
         .where(eq(generationTasks.id, claim.id));
       if (claim.exhausted) {
         await finalizeGenerationTaskFailure(task, { ...deliveryFailure, durationMs: 0 }, tx);
-        await clearDelivery(task.id, tx);
         return null;
       }
-      return { ...task, status: "running" as const };
+      const running = { ...task, status: "running" as const };
+      await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
+      await prepareDelivery(running, tx);
+      return running;
     });
   }
 
