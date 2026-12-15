@@ -11,6 +11,7 @@ import { MAX_CHECKPOINT_BYTES } from "../worker/delivery-checkpoint";
 import { executeTask } from "../worker/execute-task";
 import * as balance from "./balance-service";
 import { createFalTaskRunner } from "./fal-task-runner";
+import { reconcileGenerationUploads, uploadGeneratedImages } from "./generated-image-upload";
 import * as finalization from "./generation-task-finalization";
 import { GenerationTaskRepository } from "./generation-task-repository";
 
@@ -215,10 +216,12 @@ it("preserves a receipt when its acknowledgement is lost and settlement rolls ba
   aiService.setProviderRequestId(null);
   const database = getDb();
   const transaction = database.transaction.bind(database);
-  vi.spyOn(database, "transaction").mockImplementationOnce(async (callback, config) => {
-    await transaction(callback, config);
-    throw new Error("lost checkpoint acknowledgement");
-  });
+  vi.spyOn(database, "transaction")
+    .mockImplementationOnce(transaction)
+    .mockImplementationOnce(async (callback, config) => {
+      await transaction(callback, config);
+      throw new Error("lost checkpoint acknowledgement");
+    });
   vi.spyOn(finalization, "finalizeGenerationTaskSuccess").mockRejectedValueOnce(
     new Error("rollback"),
   );
@@ -299,11 +302,13 @@ it.each(["image_generate", "video_generate", "video_edit"] as const)(
     expect(await runner()(winner!)).toEqual({ status: "succeeded" });
     const winningKeys = storage.getUploadCalls().map(({ key }) => key);
     expect(await runner()(stale!)).toEqual({ status: "deferred" });
-    const staleKeys = storage
-      .getUploadCalls()
-      .slice(winningKeys.length)
-      .map(({ key }) => key);
-    expect(staleKeys).toHaveLength(winningKeys.length);
+    expect(storage.getUploadCalls()).toHaveLength(winningKeys.length);
+    // An upload started by a previous worker version can still arrive after settlement.
+    const staleKeys = winningKeys.map(() => randomUUID());
+    const keys = new Map(
+      [...winningKeys, ...staleKeys].map((key) => [key, `https://img.berryon.ai/${key}`] as const),
+    );
+    expect(await reconcileGenerationUploads(stale!, keys, storage)).toBe("lost");
     expect(storage.getDeleteCalls()).toEqual(staleKeys);
     expect((await current())?.results?.map(({ url }) => url)).toEqual(
       winningKeys.map((key) => `https://img.berryon.ai/${key}`),
@@ -512,7 +517,7 @@ it.each(["running", "succeeded"])(
   },
 );
 
-it("fences a late upload before the next owner publishes a receipt", async () => {
+it("blocks a stale owner before calling the provider or uploading", async () => {
   const { claim, runner, storage, current, refunds } = await setup();
   const first = (await claim())!;
   const second = (await claim())!;
@@ -521,8 +526,9 @@ it("fences a late upload before the next owner publishes a receipt", async () =>
     { status: "prepared", number: 2, providerOutputs: null },
   ]);
   expect(await runner()(second)).toEqual({ status: "succeeded" });
-  const [discarded, winner] = storage.getUploadCalls();
-  expect(storage.getDeleteCalls()).toEqual([discarded.key]);
+  expect(storage.getUploadCalls()).toHaveLength(1);
+  const [winner] = storage.getUploadCalls();
+  expect(storage.getDeleteCalls()).toEqual([]);
   expect((await current())?.results?.[0].url).toContain(winner.key);
   expect(await refunds()).toHaveLength(0);
 });
@@ -577,37 +583,91 @@ it("discards a stale partial batch without touching the winning images", async (
   const upload = vi
     .spyOn(storage, "upload")
     .mockRejectedValueOnce(new Error("storage unavailable"));
-  expect(await runner()(stale!)).toEqual({ status: "deferred" });
+  const image = {
+    imageData: Buffer.from("image"),
+    width: 1,
+    height: 1,
+    mimeType: "image/png",
+    durationMs: 1,
+  };
+  expect(await uploadGeneratedImages(stale!, [image, image], storage)).toBe("lost");
   expect(storage.getDeleteCalls()).toEqual(upload.mock.calls.map(([{ key }]) => key));
   for (const key of winnerKeys) expect(storage.getDeleteCalls()).not.toContain(key);
 });
 
-it("does not regenerate an oversized batch after a partial upload and an unknown cleanup outcome", async () => {
-  const { claim, runner, aiService, storage, current, refunds } = await setup("image_generate", 2);
-  aiService.setProviderRequestId(null);
-  const generate = aiService.generateImages.bind(aiService);
-  vi.spyOn(aiService, "generateImages").mockImplementation(async (params) => {
-    const generated = await generate(params);
-    generated.images[0].imageData = Buffer.alloc(MAX_CHECKPOINT_BYTES + 1);
-    return generated;
-  });
-  const upload = storage.upload.bind(storage);
-  vi.spyOn(storage, "upload")
-    .mockImplementationOnce(upload)
-    .mockRejectedValueOnce(new Error("second upload failed"));
+it.each([false, true])(
+  "does not regenerate a partial oversized batch after a cleanup timeout (also lock attempt: %s)",
+  async (lockAttempt) => {
+    const { claim, runner, aiService, storage, current, refunds } = await setup(
+      "image_generate",
+      2,
+    );
+    aiService.setProviderRequestId(null);
+    const generate = aiService.generateImages.bind(aiService);
+    vi.spyOn(aiService, "generateImages").mockImplementation(async (params) => {
+      const generated = await generate(params);
+      generated.images[0].imageData = Buffer.alloc(MAX_CHECKPOINT_BYTES + 1);
+      return generated;
+    });
+    const first = (await claim())!;
+    // Simulate cancellation after the provider returns. Roll back both locks only
+    // after the worker has finished attempting recovery.
+    const upload = storage.upload.bind(storage);
+    await expect(
+      db.transaction(async (tx) => {
+        const lock = async () => {
+          await tx
+            .select()
+            .from(generationTasks)
+            .where(eq(generationTasks.id, first.id))
+            .for("update");
+          if (lockAttempt)
+            await tx
+              .select()
+              .from(generationAttempts)
+              .where(eq(generationAttempts.taskId, first.id))
+              .for("update");
+          throw new Error("second upload failed");
+        };
+        vi.spyOn(storage, "upload").mockImplementationOnce(upload).mockImplementationOnce(lock);
+        expect(await runner()(first)).toEqual({ status: "deferred" });
+        throw new Error("rollback cancellation");
+      }),
+    ).rejects.toThrow("rollback cancellation");
+    expect(storage.getUploadCalls()).toHaveLength(1);
+    expect(storage.getDeleteCalls()).toEqual([]);
+    expect(await current()).toMatchObject({ status: "running", reservationStatus: "reserved" });
+    expect(await refunds()).toHaveLength(0);
+    const result = await runner()((await claim())!);
+    expect(aiService.getGenerateCalls()).toHaveLength(1);
+    expect(result.status).toBe("failed");
+    expect(await current()).toMatchObject({ status: "failed", reservationStatus: "refunded" });
+    expect(await refunds()).toMatchObject([{ amountMicroUsd: 50 }]);
+    expect(await claim()).toBeNull();
+    expect(await db.select().from(generationAttempts)).toHaveLength(0);
+  },
+);
+
+it("only reopens generation after an explicit retryable provider error", async () => {
+  const { claim, runner, aiService, repository } = await setup();
   const first = (await claim())!;
-  await db.transaction(async (tx) => {
-    await tx.select().from(generationTasks).where(eq(generationTasks.id, first.id)).for("update");
-    expect(await runner()(first)).toEqual({ status: "deferred" });
+  aiService.setFailure(true, "network timeout");
+  expect(await runner()(first)).toMatchObject({
+    status: "retryable",
+    errorCode: "PROVIDER_RETRYABLE",
   });
-  expect(storage.getDeleteCalls()).toEqual([]);
-  expect(await current()).toMatchObject({ status: "running", reservationStatus: "reserved" });
-  expect(await refunds()).toHaveLength(0);
-  const result = await runner()((await claim())!);
-  expect(aiService.getGenerateCalls()).toHaveLength(1);
-  expect(result.status).toBe("failed");
-  expect(await current()).toMatchObject({ status: "failed", reservationStatus: "refunded" });
+  await repository.requeueTask(first);
+  aiService.setFailure(false);
+  expect(await runner()((await claim())!)).toEqual({ status: "succeeded" });
+});
+
+it("refunds once if the worker disappears after dispatch without publishing a result", async () => {
+  const { claim, runner, aiService, refunds } = await setup();
+  const first = (await claim())!;
+  const { beginProviderSubmission } = await import("../worker/delivery-checkpoint");
+  expect(await beginProviderSubmission(first)).toBe("saved");
+  expect(await beginProviderSubmission(first)).toBe("lost");
+  expect(await runner()((await claim())!)).toMatchObject({ status: "failed" });
+  expect(aiService.getGenerateCalls()).toHaveLength(0);
   expect(await refunds()).toMatchObject([{ amountMicroUsd: 50 }]);
-  expect(await claim()).toBeNull();
-  expect(await db.select().from(generationAttempts)).toHaveLength(0);
 });

@@ -7,6 +7,7 @@ import { cancelGenerationTasks } from "../lib/generation-task-cancellation";
 import { GenerationTaskRepository } from "../lib/generation-task-repository";
 import { createTestProject, createTestUser } from "../test/setup";
 import {
+  beginProviderSubmission,
   clearTerminalDeliveries,
   loadDelivery,
   MAX_CHECKPOINT_BYTES,
@@ -27,6 +28,7 @@ async function setup() {
   const repository = new GenerationTaskRepository();
   const task = await repository.claimNextQueuedTask({ staleAfterMs: 60_000 });
   if (!task) throw new Error("missing task");
+  expect(await beginProviderSubmission(task)).toBe("saved");
   return task;
 }
 
@@ -75,7 +77,7 @@ it("keeps oversized results out of PostgreSQL", async () => {
     }),
   ).toBe(false);
   expect(await db.select().from(generationAttempts)).toMatchObject([
-    { status: "prepared", providerOutputs: null },
+    { status: "submitting", providerOutputs: null },
   ]);
 });
 

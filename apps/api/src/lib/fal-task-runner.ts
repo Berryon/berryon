@@ -10,10 +10,11 @@ import sharp from "sharp";
 import { generateVideoKey } from "../routes/ai-images/helpers";
 import type { IAIService, IR2Service } from "../services/types";
 import {
+  allowProviderRetry,
+  beginProviderSubmission,
   type Delivery,
   fitsCheckpoint,
   loadDelivery,
-  markDeliveryUnrecoverable,
   saveDelivery,
   saveUploadedDelivery,
   type UploadedDelivery,
@@ -257,9 +258,8 @@ async function deliver(
       return upload();
     });
     if (typeof assets === "string") {
-      if (assets === "unknown" && !resumed && !(await saveDelivery(task, delivery))) {
-        await markDeliveryUnrecoverable(task);
-      }
+      // If saving fails, the durable submitting state still prevents another generation.
+      if (assets === "unknown" && !resumed) await saveDelivery(task, delivery);
       return { status: "deferred" };
     }
     if ("failure" in assets) {
@@ -334,6 +334,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       return { status: "failed", ...failure };
     }
 
+    if ((await beginProviderSubmission(task)) !== "saved") return { status: "deferred" };
     return runWithUserMediaByok(userByok, async () => {
       const startedAt = Date.now();
       const providerRequest = createProviderRequestIdRecorder(task);
@@ -570,6 +571,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
           }
 
           if (isRetryableProviderError(error) && task.attemptCount < MAX_TASK_ATTEMPTS) {
+            if ((await allowProviderRetry(task)) !== "saved") return { status: "deferred" };
             const message =
               error instanceof Error ? error.message : "Retryable provider execution failure";
             return {
@@ -651,6 +653,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
         } catch (error) {
           await providerRequest.flush();
           if (isRetryableProviderError(error) && task.attemptCount < MAX_TASK_ATTEMPTS) {
+            if ((await allowProviderRetry(task)) !== "saved") return { status: "deferred" };
             const message =
               error instanceof Error ? error.message : "Retryable provider execution failure";
             return {
@@ -731,6 +734,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       } catch (error) {
         await providerRequest.flush();
         if (isRetryableProviderError(error) && task.attemptCount < MAX_TASK_ATTEMPTS) {
+          if ((await allowProviderRetry(task)) !== "saved") return { status: "deferred" };
           const message =
             error instanceof Error ? error.message : "Retryable provider execution failure";
           return {

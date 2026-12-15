@@ -279,23 +279,28 @@ export async function prepareDelivery(
     });
 }
 
-async function publish(task: ClaimedTaskExecutionPayload, output: object | null) {
+async function transition(
+  task: ClaimedTaskExecutionPayload,
+  next: { status: "prepared" | "submitting" } | { status: "succeeded"; output: object },
+) {
   try {
     return await db.transaction(async (tx) => {
       await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
       const [saved] = await tx
         .update(generationAttempts)
         .set({
-          status: output === null ? "failed" : "succeeded",
-          finishedAt: new Date(),
-          providerOutputs: output === null ? null : [output],
+          status: next.status,
+          ...(next.status === "succeeded" && {
+            finishedAt: new Date(),
+            providerOutputs: [next.output],
+          }),
         })
         .where(
           and(
             eq(generationAttempts.taskId, task.id),
             eq(generationAttempts.submissionKey, key(task.id)),
             eq(generationAttempts.number, task.attemptCount),
-            eq(generationAttempts.status, "prepared"),
+            eq(generationAttempts.status, next.status === "submitting" ? "prepared" : "submitting"),
             isNull(generationAttempts.providerOutputs),
             exists(
               tx
@@ -322,11 +327,19 @@ async function publish(task: ClaimedTaskExecutionPayload, output: object | null)
   }
 }
 
-// A paid result that cannot be replayed must never look like a fresh claim. A failed
-// attempt survives prepareDelivery and follows the same fenced refund path as an invalid
-// checkpoint once a new owner can lock the task. Never overwrite an existing receipt.
-export function markDeliveryUnrecoverable(task: ClaimedTaskExecutionPayload) {
-  return publish(task, null);
+// Commit the dispatch intent before contacting the provider. A stale "submitting"
+// row without a receipt is ambiguous: the next owner must refund, never regenerate.
+// Only an explicit retryable provider error can reopen a claim for generation.
+export function beginProviderSubmission(task: ClaimedTaskExecutionPayload) {
+  return transition(task, { status: "submitting" });
+}
+
+export function allowProviderRetry(task: ClaimedTaskExecutionPayload) {
+  return transition(task, { status: "prepared" });
+}
+
+function publish(task: ClaimedTaskExecutionPayload, output: object) {
+  return transition(task, { status: "succeeded", output });
 }
 
 export function saveUploadedDelivery(task: ClaimedTaskExecutionPayload, assets: UploadedDelivery) {
