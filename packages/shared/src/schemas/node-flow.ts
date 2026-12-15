@@ -177,10 +177,20 @@ export const nodeFlowTimelineAudioSchema = z.strictObject({
 });
 export type NodeFlowTimelineAudio = z.infer<typeof nodeFlowTimelineAudioSchema>;
 
+/**
+ * Film export resolution: the short side of the exported frame. The long side follows the film's
+ * aspect ratio, so 720p is 1280x720 for 16:9 and 720x1280 for 9:16.
+ */
+export const NODE_FLOW_FILM_QUALITIES = ["1080p", "720p"] as const;
+export const nodeFlowFilmQualitySchema = z.enum(NODE_FLOW_FILM_QUALITIES);
+export type NodeFlowFilmQuality = z.infer<typeof nodeFlowFilmQualitySchema>;
+
 export const nodeFlowTimelineSchema = z.strictObject({
   shots: z.array(nodeFlowTimelineShotSchema).min(1).max(100),
   transition: z.enum(["cut", "fade"]),
   audio: nodeFlowTimelineAudioSchema.optional(),
+  /** Export resolution chosen in the timeline; absent means the default (1080p). */
+  exportQuality: nodeFlowFilmQualitySchema.optional(),
 });
 export type NodeFlowTimeline = z.infer<typeof nodeFlowTimelineSchema>;
 
@@ -203,6 +213,8 @@ export type NodeFlowPlaylistClip = z.infer<typeof nodeFlowPlaylistClipSchema>;
 
 export const nodeFlowPlaylistSchema = z.strictObject({
   clips: z.array(nodeFlowPlaylistClipSchema).max(100),
+  /** Export resolution chosen in the playlist editor; absent means the default (1080p). */
+  exportQuality: nodeFlowFilmQualitySchema.optional(),
 });
 export type NodeFlowPlaylist = z.infer<typeof nodeFlowPlaylistSchema>;
 

@@ -2,6 +2,7 @@ import {
   getImageModelConfig,
   type NodeFlowImageDraft,
   type NodeFlowNode,
+  nanoBanana3RequestIssue,
   nodeFlowImageDraftSchema,
   quoteImageMicroUsd,
   resolveImageOutputCount,
@@ -109,6 +110,8 @@ export function resolveNodeFlowImageGeneration(
     throw invalid();
 
   const input = { ...settings, numberOfImages };
+  // Model-specific request rules the API enforces (Nano Banana 3 8K is one image per request).
+  if (nanoBanana3RequestIssue(input)) throw invalid();
   const microUsd = quoteImageMicroUsd({
     modelId: input.model,
     imageSize: input.imageSize,

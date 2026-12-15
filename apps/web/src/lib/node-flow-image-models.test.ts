@@ -1,42 +1,45 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { generateImageSchema, IMAGE_MODEL_LIST } from "@repo/shared";
 import { createNodeFlowNode, getNodeFlowNodeSize } from "./node-flow.ts";
-import {
-  getNodeFlowImageModelDefaults,
-  NODE_FLOW_IMAGE_CATALOG,
-} from "./node-flow-image-models.ts";
+import { getNodeFlowImageModelDefaults, NODE_FLOW_IMAGE_MODELS } from "./node-flow-image-models.ts";
 import { resolveNodeFlowImageGeneration } from "./node-flow-image-settings.ts";
 
-test("catalogue never aliases missing source models to a nearby backend version", () => {
-  assert.equal(NODE_FLOW_IMAGE_CATALOG.length, 28);
-  assert.equal(new Set(NODE_FLOW_IMAGE_CATALOG.map((entry) => entry.id)).size, 28);
-  for (const id of [
-    "nano-banana-flash-lite",
-    "doubao-seedream-4.0",
-    "flux-kontext-max",
-    "flux-kontext-pro",
-    "midjourney-niji7",
-  ]) {
-    const entry = NODE_FLOW_IMAGE_CATALOG.find((item) => item.id === id);
-    assert.ok(entry);
-    assert.equal("model" in entry, false);
+test("the node canvas lists every registry image model its draft can send, and nothing else", () => {
+  const listed = new Set(NODE_FLOW_IMAGE_MODELS.map((model) => model.id));
+  for (const model of IMAGE_MODEL_LIST) {
+    // Long-image mode needs skill/length options that the node draft does not carry.
+    assert.equal(listed.has(model.id), !model.longImage, model.id);
   }
-  assert.equal(getNodeFlowImageModelDefaults("nano-banana-pro"), null);
-  assert.equal(getNodeFlowImageModelDefaults("midjourney-v8.2"), null);
+  // Registry order, the same order as the design canvas picker.
+  assert.deepEqual(
+    NODE_FLOW_IMAGE_MODELS.map((model) => model.id),
+    IMAGE_MODEL_LIST.filter((model) => !model.longImage).map((model) => model.id),
+  );
+  assert.equal(getNodeFlowImageModelDefaults("kling-v4-long-image"), null);
 });
 
-test("all enabled catalogue defaults satisfy the actual generation contract", () => {
-  let enabled = 0;
-  for (const entry of NODE_FLOW_IMAGE_CATALOG) {
-    if (!("model" in entry) || "pending" in entry) continue;
-    const image = getNodeFlowImageModelDefaults(entry.model);
-    assert.ok(image);
+test("every listed model's defaults pass the node check and the API request schema", () => {
+  for (const model of NODE_FLOW_IMAGE_MODELS) {
+    const image = getNodeFlowImageModelDefaults(model.id);
+    assert.ok(image, model.id);
     const result = resolveNodeFlowImageGeneration({ draft: { prompt: "", count: 1, image } }, 0);
-    assert.equal(result.input.model, entry.model);
-    assert.ok(result.microUsd > 0);
-    enabled++;
+    assert.equal(result.input.model, model.id);
+    assert.ok(result.microUsd > 0, model.id);
+    const request = generateImageSchema.safeParse({
+      projectId: "00000000-0000-4000-8000-000000000000",
+      ...result.input,
+      prompt: "a lighthouse",
+      referenceImages: [],
+    });
+    assert.equal(request.success, true, `${model.id}: ${request.error?.message}`);
   }
-  assert.equal(enabled, 11);
+});
+
+test("Midjourney models start from their plain (non-HD) options", () => {
+  const image = getNodeFlowImageModelDefaults("midjourney-v8.2");
+  assert.deepEqual(image?.midjourneyOptions, { hd: false, raw: false, referenceStrength: 1 });
+  assert.equal(image?.imageSize, "1K");
 });
 
 test("new image geometry uses its own initial ratio without moving the placement anchor", () => {

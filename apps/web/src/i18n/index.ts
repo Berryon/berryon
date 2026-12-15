@@ -37,7 +37,9 @@ export const CANVAS_NAMESPACES = [
   "sharing",
 ] as const;
 
-export const NODE_FLOW_NAMESPACES = ["nodeFlow", "projects", "assets", "common"] as const;
+// The node canvas model pickers reuse the design canvas model list, whose names and
+// descriptions live in the canvas namespace.
+export const NODE_FLOW_NAMESPACES = ["nodeFlow", "canvas", "projects", "assets", "common"] as const;
 
 type AppNamespace = (typeof ALL_NAMESPACES)[number];
 

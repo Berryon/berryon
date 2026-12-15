@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { NODE_FLOW_IMAGE_MODELS } from "./node-flow-image-models";
+import { createNodeFlowImagePreferences } from "./node-flow-image-preferences";
+import { resolveNodeFlowImageGeneration } from "./node-flow-image-settings";
+
+test("every listed model is selectable at any count; one-image models fall back to 1x", () => {
+  const preferences = createNodeFlowImagePreferences();
+  for (const model of NODE_FLOW_IMAGE_MODELS) {
+    for (const count of [1, 2, 4] as const) {
+      const candidate = preferences.forModel(model.id, count);
+      assert.ok(candidate, `${model.id} at ${count}x has no settings`);
+      // The picker selects exactly this draft, so it must be runnable.
+      resolveNodeFlowImageGeneration(
+        { draft: { prompt: "", count: candidate.count, image: candidate.image } },
+        0,
+      );
+      const keepsCount = model.supportsN || model.fixedOutputCount !== undefined;
+      assert.equal(candidate.count, keepsCount ? count : 1, model.id);
+    }
+  }
+});

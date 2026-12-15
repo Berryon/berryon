@@ -1,9 +1,10 @@
 import { getImageModelConfig, type NodeFlowImageDraft, type NodeFlowNode } from "@repo/shared";
 import { useTranslation } from "react-i18next";
-import { NODE_FLOW_IMAGE_CATALOG } from "@/lib/node-flow-image-models";
+import { toast } from "sonner";
+import { NODE_FLOW_IMAGE_MODELS } from "@/lib/node-flow-image-models";
 import { resolveNodeFlowImageGeneration } from "@/lib/node-flow-image-settings";
 import { useNodeFlowUI } from "./context";
-import { NodeFlowImageModelMenu, type NodeFlowImageModelOption } from "./image-model-menu";
+import { NodeFlowModelPicker } from "./model-picker";
 
 export function NodeFlowImageModelSelector({
   nodeId,
@@ -18,47 +19,39 @@ export function NodeFlowImageModelSelector({
 }) {
   const { t } = useTranslation("nodeFlow");
   const ui = useNodeFlowUI();
-  const options = NODE_FLOW_IMAGE_CATALOG.map((entry): NodeFlowImageModelOption => {
-    let unavailableReason: string | undefined;
-    if (!("model" in entry)) unavailableReason = t("modelMenu.unavailable");
-    else if ("pending" in entry) unavailableReason = t("modelMenu.parametersPending");
-    else {
-      const candidate = ui.getImageModelDraft(entry.model, count);
-      if (!candidate) unavailableReason = t("modelMenu.parametersPending");
-      else {
-        try {
-          resolveNodeFlowImageGeneration({ draft: { prompt: "", ...candidate } }, 0);
-        } catch {
-          unavailableReason = t("modelMenu.singleOnly");
-        }
-      }
-    }
-    return {
-      id: entry.id,
-      name: t(`models.${entry.name}`),
-      icon: `/assets/node-flow/source-${entry.icon}.svg`,
-      ...("resolution" in entry && { resolution: entry.resolution }),
-      ...("tag" in entry && {
-        tag: { kind: entry.tag, label: t(`modelMenu.${entry.tag}`) },
-      }),
-      ...("descriptor" in entry && { descriptor: t(`modelMenu.${entry.descriptor}`) }),
-      unavailableReason,
-    };
-  });
-  const selected = NODE_FLOW_IMAGE_CATALOG.find(
-    (entry) => "model" in entry && entry.model === model,
-  );
+  const current = getImageModelConfig(model);
+  // A legacy node can hold a model the node canvas no longer offers; keep it visible as selected.
+  const models = NODE_FLOW_IMAGE_MODELS.some((item) => item.id === model)
+    ? NODE_FLOW_IMAGE_MODELS
+    : [current, ...NODE_FLOW_IMAGE_MODELS];
   return (
-    <NodeFlowImageModelMenu
-      selectedId={selected?.id ?? model}
-      label={getImageModelConfig(model).name}
-      options={options}
+    <NodeFlowModelPicker
+      kind="image"
+      current={current}
+      models={models}
       disabled={disabled}
-      onChange={(id) => {
-        const entry = NODE_FLOW_IMAGE_CATALOG.find((item) => item.id === id);
-        const option = options.find((item) => item.id === id);
-        if (entry && "model" in entry && !disabled && option && !option.unavailableReason)
-          ui.onSelectImageModel(nodeId, entry.model);
+      label={t("modelMenu.label")}
+      quoteMicroUsd={(option) => {
+        const candidate = ui.getImageModelDraft(option.id, count);
+        if (!candidate) return null;
+        try {
+          return resolveNodeFlowImageGeneration(
+            { draft: { prompt: "", count: candidate.count, image: candidate.image } },
+            0,
+          ).microUsd;
+        } catch {
+          return null;
+        }
+      }}
+      onChange={(option) => {
+        const candidate = ui.getImageModelDraft(option.id, count);
+        if (!candidate || disabled) return;
+        ui.onSelectImageModel(nodeId, option.id);
+        // One-image models cannot keep a 2x/4x count; say so instead of changing it silently.
+        if (candidate.count !== count && !option.fixedOutputCount)
+          toast.info(t("modelMenu.countChanged", { model: option.name, count: candidate.count }), {
+            id: `node-flow-model-switch-${nodeId}`,
+          });
       }}
     />
   );
