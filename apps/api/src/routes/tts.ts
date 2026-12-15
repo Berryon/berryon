@@ -447,8 +447,13 @@ export const ttsRoute = new Hono().post(
     const extension = ttsAudioExtension(audio.contentType);
     const key = `assets/${userId}/tts-${Date.now()}-${randomUUID().slice(0, 8)}.${extension}`;
     const r2Url = mediaCdnUrl(key);
-    const cleanupUncommittedUpload = async () => {
-      const current = await reconcileTtsUpload(userId, requestId).catch(() => null);
+    const superseded = () =>
+      errors.conflict(
+        c,
+        "This voiceover request was retried in another request. Retry to load its result.",
+      );
+    const cleanupUncommittedUpload = async (errorCode: string) => {
+      const current = await reconcileTtsUpload(userId, requestId, key).catch(() => null);
       if (!current) {
         console.warn("[TTS] Cannot verify request status, retaining uploaded audio", {
           requestId,
@@ -456,8 +461,10 @@ export const ttsRoute = new Hono().post(
         });
         return null;
       }
-      if (current.status === "succeeded") return current.result;
+      if (current.status === "succeeded" && current.result) return ok(c, current.result);
       await r2Service.delete(key).catch(() => undefined);
+      if (current.status === "succeeded") return superseded();
+      await recordFailure(errorCode);
       return null;
     };
     try {
@@ -469,9 +476,8 @@ export const ttsRoute = new Hono().post(
       });
     } catch (error) {
       console.error("[TTS] R2 upload failed:", { requestId, error: errorMessage(error) });
-      const saved = await cleanupUncommittedUpload();
-      if (saved) return ok(c, saved);
-      await recordFailure("TTS_UPLOAD_FAILED");
+      const response = await cleanupUncommittedUpload("TTS_UPLOAD_FAILED");
+      if (response) return response;
       return err(c, 502, "TTS audio upload failed", "TTS_UPLOAD_FAILED");
     }
 
@@ -505,9 +511,8 @@ export const ttsRoute = new Hono().post(
         requestId,
         error: errorMessage(error),
       });
-      const saved = await cleanupUncommittedUpload();
-      if (saved) return ok(c, saved);
-      await recordFailure("TTS_SAVE_FAILED");
+      const response = await cleanupUncommittedUpload("TTS_SAVE_FAILED");
+      if (response) return response;
       return errors.internal(c, "Failed to save voiceover asset");
     }
 
@@ -525,10 +530,7 @@ export const ttsRoute = new Hono().post(
       // A retry of the same requestKey owns the row now; drop this attempt's object and let the
       // caller replay the winning attempt's stored asset.
       await r2Service.delete(key).catch(() => undefined);
-      return errors.conflict(
-        c,
-        "This voiceover request was retried in another request. Retry to load its result.",
-      );
+      return superseded();
     }
 
     const response: TtsGenerateResult = completion.result;

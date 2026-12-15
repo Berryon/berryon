@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
 import type { AIProvider } from "@repo/shared";
 import {
   extractImageTaskPayload,
@@ -18,7 +19,11 @@ import {
 import type { TaskExecutionResult } from "../worker/execute-task";
 import { getByokOverridesForUser, type UserByokCredentials } from "./byok-store";
 import { DecomposeNoSubjectError } from "./decompose";
-import { composeGeneratedImages, uploadGeneratedImages } from "./generated-image-upload";
+import {
+  composeGeneratedImages,
+  reconcileGenerationUploads,
+  uploadGeneratedImages,
+} from "./generated-image-upload";
 import { resolveOutputModerationFailure } from "./generation-output-moderation";
 import {
   finalizeGenerationTaskFailure,
@@ -82,6 +87,9 @@ class ConcurrencyGate {
     next?.();
   }
 }
+
+// Bound replay memory across runner instances, including the upload itself.
+const deliveryReplays = new ConcurrencyGate(4);
 
 function getVideoDimensions(aspectRatio?: string) {
   return aspectRatio === "9:16"
@@ -164,7 +172,8 @@ async function deliver(
     }
     const prepared = await composeGeneratedImages(task, delivery.images, storage);
     if ("failure" in prepared) return prepared;
-    return { images: await uploadGeneratedImages(task, prepared.images, storage) };
+    const images = await uploadGeneratedImages(task, prepared.images, storage);
+    return images ? { images } : null;
   };
 
   const forget = async () => {
@@ -176,10 +185,15 @@ async function deliver(
 
   try {
     // If we cannot resume on a later claim, retry once with the bytes in hand.
-    const assets = await upload().catch((error) => {
-      if (task.attemptCount < MAX_TASK_ATTEMPTS && fitsCheckpoint(delivery)) throw error;
+    const assets = await upload().catch(async (error) => {
+      if (fitsCheckpoint(delivery)) {
+        if (task.attemptCount < MAX_TASK_ATTEMPTS) throw error;
+      } else {
+        await sleep(2_000 + Math.floor(Math.random() * 1_000));
+      }
       return upload();
     });
+    if (!assets) return { status: "deferred" };
     if ("failure" in assets) {
       const failed = await finalizeGenerationTaskFailure(task, {
         ...assets.failure,
@@ -193,18 +207,18 @@ async function deliver(
     try {
       await finalizeGenerationTaskSuccess(task, { ...assets, durationMs, providerRequestId });
     } catch (error) {
-      const status = await new GenerationTaskRepository().readStatusForCleanup(task.id);
-      if (status !== "succeeded") {
-        if (status) {
-          const keys = assets.images
-            ? assets.images.flatMap((image) =>
-                image.baseKey ? [image.baseKey, image.r2Key] : [image.r2Key],
-              )
-            : [assets.video.r2Key];
-          await Promise.allSettled(keys.map((key) => storage.delete(key)));
+      const objects = new Map<string, string | undefined>();
+      if (assets.images) {
+        for (const image of assets.images) {
+          objects.set(image.r2Key, image.r2Url);
+          if (image.baseKey) objects.set(image.baseKey, image.compositionBaseUrl);
         }
-        throw error;
+      } else {
+        objects.set(assets.video.r2Key, assets.video.r2Url);
       }
+      const outcome = await reconcileGenerationUploads(task.id, objects, storage);
+      if (outcome === "deferred") return { status: "deferred" };
+      if (outcome === "uncommitted") throw error;
     }
   } catch (error) {
     console.warn("[Worker] Could not deliver provider result", {
@@ -253,8 +267,17 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
   };
 
   return async function runTask(task: ClaimedTaskExecutionPayload): Promise<TaskExecutionResult> {
-    const saved = await loadDelivery(task);
-    if (saved) return deliver(task, saved, options.r2Service, true);
+    if (task.attemptCount > 1) {
+      const replay = await deliveryReplays.run(async (): Promise<TaskExecutionResult | null> => {
+        const saved = await loadDelivery(task);
+        if (saved === "invalid") {
+          const failed = await new GenerationTaskRepository().failInvalidDelivery(task);
+          return failed ? { status: "failed", ...deliveryFailure } : { status: "deferred" };
+        }
+        return saved ? deliver(task, saved, options.r2Service, true) : null;
+      });
+      if (replay) return replay;
+    }
 
     let userByok: UserByokCredentials | undefined;
     try {

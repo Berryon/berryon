@@ -45,6 +45,31 @@ export async function composeGeneratedImages(
   return failure ? { failure } : { images: composed };
 }
 
+// A different claim may have committed while this worker was uploading. Preserve
+// each referenced object independently, including the base of a composed image.
+export async function reconcileGenerationUploads(
+  taskId: string,
+  objects: Map<string, string | undefined>,
+  storage: Pick<IR2Service, "delete">,
+) {
+  const current = await new GenerationTaskRepository().readStatusForCleanup(taskId);
+  if (!current) return "deferred";
+  const references = new Set<string>();
+  if (current.status === "succeeded") {
+    for (const result of current.results ?? []) {
+      references.add(result.url);
+      if (result.key) references.add(result.key);
+      if (result.compositionBaseUrl) references.add(result.compositionBaseUrl);
+    }
+  }
+  const disposable = [...objects].filter(
+    ([key, url]) => !references.has(key) && !(url && references.has(url)),
+  );
+  await Promise.allSettled(disposable.map(([key]) => storage.delete(key)));
+  if (current.status !== "succeeded") return "uncommitted";
+  return objects.size > 0 && !disposable.length ? "succeeded" : "deferred";
+}
+
 export async function uploadGeneratedImages(
   task: ClaimedTaskExecutionPayload,
   images: PreparedImage[],
@@ -68,7 +93,7 @@ export async function uploadGeneratedImages(
       images.slice(index * IMAGE_UPLOAD_CONCURRENCY, (index + 1) * IMAGE_UPLOAD_CONCURRENCY),
   );
 
-  const compositionKeys: string[] = [];
+  const objects = new Map<string, string | undefined>();
   try {
     for (const batch of batches) {
       const results = await Promise.allSettled(
@@ -77,17 +102,20 @@ export async function uploadGeneratedImages(
             const attempt = randomUUID();
             const baseKey = `generation-results/${task.id}/${attempt}-logo/0`;
             const finalKey = `generation-results/${task.id}/${attempt}/0`;
-            compositionKeys.push(baseKey, finalKey);
+            objects.set(baseKey, undefined);
             const base = await r2Service.upload({
               key: baseKey,
               data: image.compositionBase.imageData,
               contentType: image.compositionBase.mimeType,
             });
+            objects.set(baseKey, base.url);
+            objects.set(finalKey, undefined);
             const final = await r2Service.upload({
               key: finalKey,
               data: image.imageData,
               contentType: image.mimeType,
             });
+            objects.set(finalKey, final.url);
             return {
               baseKey,
               compositionBaseUrl: base.url,
@@ -102,6 +130,7 @@ export async function uploadGeneratedImages(
           const key = task.projectId
             ? r2Service.generateImageKey(task.userId, task.projectId, image.mimeType)
             : r2Service.generateProjectlessImageKey(task.userId, task.id, image.mimeType);
+          objects.set(key, undefined);
           const upload = await r2Service.upload({
             key,
             data: image.imageData,
@@ -112,6 +141,7 @@ export async function uploadGeneratedImages(
             },
           });
 
+          objects.set(key, upload.url);
           return {
             r2Key: upload.key,
             r2Url: upload.url,
@@ -131,13 +161,8 @@ export async function uploadGeneratedImages(
       if (failed?.status === "rejected") throw failed.reason;
     }
   } catch (error) {
-    const keys = [...new Set([...compositionKeys, ...uploadedImages.map((image) => image.r2Key)])];
-    if (keys.length) {
-      const status = await new GenerationTaskRepository().readStatusForCleanup(task.id);
-      if (status && status !== "succeeded") {
-        await Promise.allSettled(keys.map((key) => r2Service.delete(key)));
-      }
-    }
+    if ((await reconcileGenerationUploads(task.id, objects, r2Service)) !== "uncommitted")
+      return null;
     throw error;
   }
 

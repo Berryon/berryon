@@ -74,17 +74,33 @@ export class GenerationTaskRepository {
   // Wait out a still-committing transaction before deciding whether its objects are disposable.
   async readStatusForCleanup(taskId: string) {
     try {
-      const [row] = await this.database
-        .select({ status: generationTasks.status })
-        .from(generationTasks)
-        .where(eq(generationTasks.id, taskId))
-        .for("update");
-      if (row) return row.status;
+      const [row] = await this.database.transaction(async (tx) => {
+        await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
+        return tx
+          .select({ status: generationTasks.status, results: generationTasks.results })
+          .from(generationTasks)
+          .where(eq(generationTasks.id, taskId))
+          .for("update");
+      });
+      if (row) return row;
     } catch {
       // A failed read and a missing row are both ambiguous.
     }
     console.warn("[Worker] Cannot verify task status, retaining uploaded media", { taskId });
     return null;
+  }
+
+  // Keep a rejected checkpoint in place until the fenced failure and refund commit.
+  async failInvalidDelivery(task: ClaimedTaskExecutionPayload) {
+    return this.database.transaction(async (tx) => {
+      const failed = await finalizeGenerationTaskFailure(
+        task,
+        { ...deliveryFailure, durationMs: 0 },
+        tx,
+      );
+      if (failed) await clearDelivery(task.id, tx);
+      return failed;
+    });
   }
 
   async claimNextQueuedTask(

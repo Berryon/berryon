@@ -1,12 +1,17 @@
 import { randomUUID } from "node:crypto";
-import { MAX_UPLOAD_SIZE } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { db } from "../db";
 import { generationAttempts, generationTasks } from "../db/schema";
+import { cancelGenerationTasks } from "../lib/generation-task-cancellation";
 import { GenerationTaskRepository } from "../lib/generation-task-repository";
 import { createTestProject, createTestUser } from "../test/setup";
-import { clearTerminalDeliveries, loadDelivery, saveDelivery } from "./delivery-checkpoint";
+import {
+  clearTerminalDeliveries,
+  loadDelivery,
+  MAX_CHECKPOINT_BYTES,
+  saveDelivery,
+} from "./delivery-checkpoint";
 
 async function setup() {
   const user = await createTestUser();
@@ -60,7 +65,7 @@ it("keeps oversized results out of PostgreSQL", async () => {
       durationMs: 100,
       images: [
         {
-          imageData: Buffer.alloc(MAX_UPLOAD_SIZE + 1),
+          imageData: Buffer.alloc(MAX_CHECKPOINT_BYTES + 1),
           width: 1,
           height: 1,
           mimeType: "image/png",
@@ -69,5 +74,57 @@ it("keeps oversized results out of PostgreSQL", async () => {
       ],
     }),
   ).toBe(false);
+  expect(await db.select().from(generationAttempts)).toHaveLength(0);
+});
+
+it("rejects concurrent writes beyond the byte budget and releases capacity on a lost claim", async () => {
+  const task = await setup();
+  const delivery = {
+    durationMs: 1,
+    providerRequestId: null,
+    images: [
+      {
+        imageData: Buffer.alloc(MAX_CHECKPOINT_BYTES),
+        width: 1,
+        height: 1,
+        mimeType: "image/png",
+        durationMs: 1,
+      },
+    ],
+  };
+  // The first four writes reserve the entire budget before yielding to the DB.
+  const stale = { ...task, attemptCount: 2 };
+  const pending = Array.from({ length: 4 }, () => saveDelivery(stale, delivery));
+  const small = {
+    ...delivery,
+    images: [{ ...delivery.images[0], imageData: Buffer.from("image") }],
+  };
+  expect(await saveDelivery(task, small)).toBe(false);
+  expect(await Promise.all(pending)).toEqual([false, false, false, false]);
+  expect(await saveDelivery(task, small)).toBe(true);
+  expect(await db.select().from(generationAttempts)).toHaveLength(1);
+});
+
+it("clears a queued legacy task's checkpoint immediately on cancellation", async () => {
+  const task = await setup();
+  expect(
+    await saveDelivery(task, {
+      durationMs: 1,
+      providerRequestId: null,
+      images: [
+        {
+          imageData: Buffer.from("image"),
+          width: 1,
+          height: 1,
+          mimeType: "image/png",
+          durationMs: 1,
+        },
+      ],
+    }),
+  ).toBe(true);
+  await new GenerationTaskRepository().requeueTask(task);
+  expect(await cancelGenerationTasks({ userId: task.userId, taskIds: [task.id] })).toMatchObject([
+    { status: "cancelled" },
+  ]);
   expect(await db.select().from(generationAttempts)).toHaveLength(0);
 });

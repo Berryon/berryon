@@ -1,13 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { MAX_UPLOAD_SIZE } from "@repo/shared";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import fc from "fast-check";
 import { afterEach, expect, it, vi } from "vitest";
 import { db, getDb } from "../db";
 import { balanceLedger, generationAttempts, generationTasks } from "../db/schema";
 import { MockAIService, MockR2Service } from "../test/mocks";
 import { createTestProject, createTestUser } from "../test/setup";
+import { MAX_CHECKPOINT_BYTES } from "../worker/delivery-checkpoint";
 import { executeTask } from "../worker/execute-task";
+import * as balance from "./balance-service";
 import { createFalTaskRunner } from "./fal-task-runner";
 import * as finalization from "./generation-task-finalization";
 import { GenerationTaskRepository } from "./generation-task-repository";
@@ -196,12 +198,12 @@ it("retains media and logs when a completion cannot be reconciled", async () => 
   const task = await claim();
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.spyOn(finalization, "finalizeGenerationTaskSuccess").mockImplementationOnce(async () => {
-    vi.spyOn(getDb(), "select").mockImplementationOnce(() => {
+    vi.spyOn(getDb(), "transaction").mockImplementationOnce(() => {
       throw new Error("unavailable");
     });
     throw new Error("ambiguous commit");
   });
-  expect(await runner()(task!)).toMatchObject({ status: "retryable" });
+  expect(await runner()(task!)).toMatchObject({ status: "deferred" });
   expect(storage.getDeleteCalls()).toEqual([]);
   expect(warn).toHaveBeenCalledWith(expect.stringContaining("retaining uploaded media"), {
     taskId: task!.id,
@@ -265,4 +267,189 @@ it("requeues APIMart delivery and reuses the original result and request ID", as
     "mock-image-data-1",
   ]);
   expect(await db.select().from(generationAttempts)).toHaveLength(0);
+});
+
+it.each(["image_generate", "video_generate", "video_edit"] as const)(
+  "deletes only the stale %s worker's uploads after another claim succeeds",
+  async (type) => {
+    const { claim, runner, storage, current, refunds } = await setup(type, 2);
+    const stale = await claim();
+    const winner = await claim();
+    expect(await runner()(winner!)).toEqual({ status: "succeeded" });
+    const winningKeys = storage.getUploadCalls().map(({ key }) => key);
+    expect(await runner()(stale!)).toEqual({ status: "deferred" });
+    const staleKeys = storage
+      .getUploadCalls()
+      .slice(winningKeys.length)
+      .map(({ key }) => key);
+    expect(staleKeys).toHaveLength(winningKeys.length);
+    expect(storage.getDeleteCalls()).toEqual(staleKeys);
+    expect((await current())?.results?.map(({ url }) => url)).toEqual(
+      winningKeys.map((key) => `https://img.berryon.ai/${key}`),
+    );
+    expect(await refunds()).toHaveLength(0);
+  },
+);
+
+it("cleans up a partially uploaded batch and resumes the entire batch in order", async () => {
+  const { claim, runner, aiService, storage, current, refunds } = await setup("image_generate", 3);
+  const upload = storage.upload.bind(storage);
+  vi.spyOn(storage, "upload")
+    .mockImplementationOnce(upload)
+    .mockRejectedValueOnce(new Error("second upload failed"));
+  expect(await runner()((await claim())!)).toMatchObject({ status: "retryable" });
+  const partial = storage.getUploadCalls();
+  expect(partial).toHaveLength(2);
+  expect(storage.getDeleteCalls()).toEqual(expect.arrayContaining(partial.map(({ key }) => key)));
+  expect(await runner()((await claim())!)).toEqual({ status: "succeeded" });
+  expect(
+    storage
+      .getUploadCalls()
+      .slice(2)
+      .map(({ data }) => data.toString()),
+  ).toEqual(["mock-image-data-0", "mock-image-data-1", "mock-image-data-2"]);
+  expect((await current())?.results).toHaveLength(3);
+  expect(aiService.getGenerateCalls()).toHaveLength(1);
+  expect(await refunds()).toHaveLength(0);
+  expect(await db.select().from(generationAttempts)).toHaveLength(0);
+});
+
+const outputs = generationAttempts.providerOutputs;
+it.each([
+  ["empty outputs", sql`'[]'::jsonb`],
+  ["empty images", sql`jsonb_set(${outputs}, '{0,images}', '[]')`],
+  [
+    "invalid base64",
+    sql`jsonb_set(${outputs}, '{0,images,0,imageData}', '"bW9jay1pbWFnZS1kYXRhLTA!"')`,
+  ],
+  [
+    "changed bytes",
+    sql`jsonb_set(${outputs}, '{0,images,0,imageData}', '"bW9jay1pbWFnZS1kYXRhLTE="')`,
+  ],
+  ["wrong length", sql`jsonb_set(${outputs}, '{0,images,0,byteLength}', '18')`],
+  ["empty MIME", sql`jsonb_set(${outputs}, '{0,images,0,mimeType}', '""')`],
+  ["wrong task type", sql`jsonb_set(${outputs}, '{0,taskType}', '"video_edit"')`],
+  ["wrong fingerprint", null],
+] as const)("rejects %s without regenerating, uploading or charging", async (_, corruption) => {
+  const { claim, runner, aiService, storage, current, refunds } = await setup();
+  storage.setFailure(true);
+  expect(await runner()((await claim())!)).toMatchObject({ status: "retryable" });
+  storage.setFailure(false);
+  await db
+    .update(generationAttempts)
+    .set(corruption ? { providerOutputs: corruption } : { inputFingerprint: "0".repeat(64) });
+  const second = await claim();
+  expect(await runner()(second!)).toMatchObject({ status: "failed" });
+  expect(await current()).toMatchObject({
+    status: "failed",
+    reservationStatus: "refunded",
+    attemptCount: 2,
+  });
+  expect(await claim()).toBeNull();
+  expect(aiService.getGenerateCalls()).toHaveLength(1);
+  expect(storage.getUploadCalls()).toHaveLength(1);
+  expect(await refunds()).toMatchObject([{ amountMicroUsd: 50 }]);
+  expect(await db.select().from(generationAttempts)).toHaveLength(0);
+});
+
+it("keeps the bad checkpoint and reservation when a refund throws, then settles once", async () => {
+  const { claim, runner, aiService, storage, current, refunds } = await setup("video_edit");
+  storage.setFailure(true);
+  expect(await runner()((await claim())!)).toMatchObject({ status: "retryable" });
+  await db.update(generationAttempts).set({
+    providerOutputs: sql`jsonb_set(${outputs}, '{0,video,sha256}', ${JSON.stringify("0".repeat(64))}::jsonb)`,
+  });
+  const refund = balance.refundTaskReservation;
+  vi.spyOn(balance, "refundTaskReservation").mockImplementationOnce(async (...args) => {
+    await refund(...args);
+    throw new Error("refund interrupted");
+  });
+  await expect(runner()((await claim())!)).rejects.toThrow("refund interrupted");
+  expect(await current()).toMatchObject({ status: "running", reservationStatus: "reserved" });
+  expect(await refunds()).toHaveLength(0);
+  expect(await db.select().from(generationAttempts)).toHaveLength(1);
+  expect(await runner()((await claim())!)).toMatchObject({ status: "failed" });
+  expect(await current()).toMatchObject({ status: "failed", reservationStatus: "refunded" });
+  expect(await refunds()).toMatchObject([{ amountMicroUsd: 50 }]);
+  expect(aiService.getEditVideoCalls()).toHaveLength(1);
+  expect(storage.getUploadCalls()).toHaveLength(1);
+  expect(await db.select().from(generationAttempts)).toHaveLength(0);
+});
+
+it("backs off once for an oversized video, then refunds once if both uploads fail", async () => {
+  const { claim, runner, aiService, storage, current, refunds } = await setup("video_generate");
+  const video = vi.spyOn(aiService, "generateVideo").mockResolvedValue({
+    videoData: Buffer.alloc(MAX_CHECKPOINT_BYTES + 1),
+    mimeType: "video/mp4",
+    durationMs: 100,
+  });
+  const times: number[] = [];
+  vi.spyOn(storage, "upload").mockImplementation(async () => {
+    times.push(performance.now());
+    throw new Error("storage unavailable");
+  });
+  expect(await runner()((await claim())!)).toMatchObject({ status: "failed" });
+  expect(video).toHaveBeenCalledOnce();
+  expect(times).toHaveLength(2);
+  expect(times[1] - times[0]).toBeGreaterThanOrEqual(1990);
+  expect(await claim()).toBeNull();
+  expect(await current()).toMatchObject({ status: "failed", reservationStatus: "refunded" });
+  expect(await refunds()).toMatchObject([{ amountMicroUsd: 50 }]);
+  expect(await db.select().from(generationAttempts)).toHaveLength(0);
+});
+
+it("times out on a locked cleanup row and retains the object without blocking on a write", async () => {
+  const { claim, runner, aiService, storage } = await setup();
+  aiService.setProviderRequestId(null);
+  const task = await claim();
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.spyOn(finalization, "finalizeGenerationTaskSuccess").mockRejectedValueOnce(
+    new Error("lost connection"),
+  );
+  await db.transaction(async (tx) => {
+    await tx.select().from(generationTasks).where(eq(generationTasks.id, task!.id)).for("update");
+    expect(await runner()(task!)).toEqual({ status: "deferred" });
+  });
+  expect(storage.getUploadCalls()).toHaveLength(1);
+  expect(storage.getDeleteCalls()).toEqual([]);
+  expect(warn).toHaveBeenCalledWith(expect.stringContaining("retaining uploaded media"), {
+    taskId: task!.id,
+  });
+});
+
+it("rolls back exhausted-claim settlement when the refund throws and safely retries", async () => {
+  const { claim, current, refunds } = await setup();
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    expect((await claim())?.attemptCount).toBe(attempt);
+  }
+  const exhausted = await current();
+  const refund = balance.refundTaskReservation;
+  vi.spyOn(balance, "refundTaskReservation").mockImplementationOnce(async (...args) => {
+    await refund(...args);
+    throw new Error("refund interrupted");
+  });
+  await expect(claim()).rejects.toThrow("refund interrupted");
+  expect(await current()).toEqual(exhausted);
+  expect(await refunds()).toHaveLength(0);
+  expect(await claim()).toBeNull();
+  expect(await claim()).toBeNull();
+  expect(await current()).toMatchObject({
+    status: "failed",
+    reservationStatus: "refunded",
+    attemptCount: 3,
+  });
+  expect(await refunds()).toMatchObject([{ amountMicroUsd: 50 }]);
+});
+
+it("discards a stale partial batch without touching the winning images", async () => {
+  const { claim, runner, storage } = await setup("image_generate", 2);
+  const stale = await claim();
+  expect(await runner()((await claim())!)).toEqual({ status: "succeeded" });
+  const winnerKeys = storage.getUploadCalls().map(({ key }) => key);
+  const upload = vi
+    .spyOn(storage, "upload")
+    .mockRejectedValueOnce(new Error("storage unavailable"));
+  expect(await runner()(stale!)).toEqual({ status: "deferred" });
+  expect(storage.getDeleteCalls()).toEqual(upload.mock.calls.map(([{ key }]) => key));
+  for (const key of winnerKeys) expect(storage.getDeleteCalls()).not.toContain(key);
 });
