@@ -361,6 +361,7 @@ export const nodeFlow = {
   branchFromSelection: "Continue from selected image",
   selectionActions: "Selection actions",
   historyBarrier: "Generation is in progress. Undo will be available after it finishes.",
+  clipboardReadDenied: "Clipboard access is blocked. Press ⌘V or Ctrl+V to paste.",
   missingVideoInput: "Connect one image as the first frame.",
   tooManyInputs: "This model's reference image limit has been exceeded.",
   invalidImageParameters: "These image settings are not supported by the selected model.",

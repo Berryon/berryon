@@ -84,6 +84,8 @@ function setup(count: number, initial?: NodeFlowDocument) {
   let cursor = 0;
   let changed = false;
   let clipboard = "";
+  const clipboardAccess = { denied: false, reads: 0 };
+  const notices: string[] = [];
   let editCount = 0;
   function useState<T>(initial: T | (() => T)) {
     const index = cursor++;
@@ -191,10 +193,17 @@ function setup(count: number, initial?: NodeFlowDocument) {
         writeText: async (text: string) => {
           clipboard = text;
         },
-        readText: async () => clipboard,
+        readText: async () => {
+          clipboardAccess.reads++;
+          if (clipboardAccess.denied) throw new Error("NotAllowedError: Read permission denied.");
+          return clipboard;
+        },
       },
     },
-    toast: { error: (message: string) => errors.push(message) },
+    toast: {
+      error: (message: string) => errors.push(message),
+      info: (message: string) => notices.push(message),
+    },
     createNodeFlowImagePreferences: () => ({ forModel: () => null, forNewNode: () => ({}) }),
     isNodeFlowShortcutTarget: () => true,
     isComposingKey: () => false,
@@ -257,6 +266,23 @@ function setup(count: number, initial?: NodeFlowDocument) {
     render,
     flow,
     errors,
+    notices,
+    clipboardAccess,
+    setClipboard: (text: string) => {
+      clipboard = text;
+    },
+    nativePaste: (text: string) => {
+      let prevented = false;
+      listeners.get("paste")?.({
+        target: null,
+        defaultPrevented: false,
+        clipboardData: { getData: (type: string) => (type === "text/plain" ? text : "") },
+        preventDefault() {
+          prevented = true;
+        },
+      });
+      return prevented;
+    },
     editCount: () => editCount,
     key: (key: string) => listeners.get("keydown")?.({ key, metaKey: true, preventDefault() {} }),
     move: (x: number, y: number) =>
@@ -305,6 +331,33 @@ test("overlay pointers inside canvas bounds remain valid and truly outside point
   harness.move(1200, 800);
   assert.equal(await harness.render().paste(), true);
   assert.deepEqual(harness.flow.document.nodes.at(-1)!.position, { x: 495, y: 345 });
+});
+
+test("Cmd/Ctrl+V pastes nodes from the native paste event without reading the async clipboard", async () => {
+  const harness = setup(1);
+  await harness.render().copy(["node-0"]);
+  const text = serializeNodeFlowClipboard(harness.flow.document, ["node-0"])!;
+  harness.setClipboard("");
+  harness.render();
+  assert.equal(harness.nativePaste(text), true);
+  assert.equal(harness.flow.document.nodes.length, 2);
+  // Plain text is left to the browser and never consults the permission-gated clipboard API.
+  assert.equal(harness.nativePaste("just words"), false);
+  assert.equal(harness.flow.document.nodes.length, 2);
+  assert.equal(harness.clipboardAccess.reads, 0);
+});
+
+test("context-menu paste survives a denied clipboard read with a notice and the in-memory copy", async () => {
+  const harness = setup(1);
+  harness.clipboardAccess.denied = true;
+  assert.equal(await harness.render().paste(), false);
+  assert.deepEqual(harness.notices, ["clipboardReadDenied"]);
+  await harness.render().copy(["node-0"]);
+  assert.equal(await harness.render().paste(), true);
+  assert.equal(harness.flow.document.nodes.length, 2);
+  assert.equal(harness.clipboardAccess.reads, 2);
+  assert.deepEqual(harness.notices, ["clipboardReadDenied", "clipboardReadDenied"]);
+  assert.deepEqual(harness.errors, []);
 });
 
 test("CmdD handles the current selection synchronously and resets each duplicate to the same pointer", () => {

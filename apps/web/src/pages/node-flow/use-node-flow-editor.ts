@@ -672,16 +672,19 @@ export function useNodeFlowEditor(flow: FlowController) {
     },
     [commit, copy, nodes, pasteText],
   );
+  // Cmd/Ctrl+V pastes from the native `paste` event's clipboardData below, which needs no
+  // permission. Only the explicit context-menu Paste reads the async clipboard API (and may
+  // prompt); a denied or unavailable read falls back to this editor's last successful copy.
   const paste = useCallback(async () => {
     if (flow.conflict) return false;
     let text = clipboardText;
     try {
       text = await navigator.clipboard.readText();
     } catch {
-      // Context-menu paste can fall back to this editor's last successful copy.
+      toast.info(t("clipboardReadDenied"));
     }
     return text ? pasteText(text) : false;
-  }, [clipboardText, flow.conflict, pasteText]);
+  }, [clipboardText, flow.conflict, pasteText, t]);
 
   const undo = useCallback(() => {
     if (!flow.conflict) flow.edit((document) => history.undo(document));
