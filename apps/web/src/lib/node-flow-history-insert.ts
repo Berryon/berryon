@@ -162,6 +162,26 @@ export function getHistoryTaskResults(task: GenerationTaskSummary): GenerationTa
   return task.results ?? [];
 }
 
+/** Localised date and time of a task; empty for an unparseable timestamp. */
+export function formatHistoryDateTime(createdAt: string, language: string): string {
+  const created = new Date(createdAt);
+  if (!Number.isFinite(created.getTime())) return "";
+  return new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(
+    created,
+  );
+}
+
+/** Requested duration of a video task in seconds; results carry none, so this is best effort. */
+export function getHistoryVideoDuration(task: GenerationTaskSummary): number | null {
+  if (task.type === "image_generate") return null;
+  const payload: unknown = task.requestPayload;
+  if (payload === null || typeof payload !== "object") return null;
+  const duration = (payload as { duration?: unknown }).duration;
+  return typeof duration === "number" && Number.isFinite(duration) && duration > 0
+    ? duration
+    : null;
+}
+
 function isPositiveInt(value: number | undefined): value is number {
   return Number.isInteger(value) && (value ?? 0) > 0;
 }

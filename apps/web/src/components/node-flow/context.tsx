@@ -127,6 +127,11 @@ export interface NodeFlowUIContextValue {
 const NodeFlowUIContext = createContext<NodeFlowUIContextValue | null>(null);
 export const NodeFlowUIProvider = NodeFlowUIContext.Provider;
 
+/** For surfaces that also render (and are tested) outside a node canvas. */
+export function useOptionalNodeFlowUI() {
+  return useContext(NodeFlowUIContext);
+}
+
 export function useNodeFlowUI() {
   const value = useContext(NodeFlowUIContext);
   if (!value) throw new Error("NodeFlowUIProvider is required");

@@ -572,6 +572,8 @@ export const nodeFlow = {
     loadFailed: "Could not load history.",
     retry: "Retry",
     loadMore: "Load more",
+    loadMoreFailed: "Could not load more.",
+    openOriginal: "Open original",
     insert: "Add to canvas",
     insertFailed: "Could not add this result to the canvas.",
     inserted: "Added to canvas",

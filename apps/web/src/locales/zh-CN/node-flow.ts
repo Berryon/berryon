@@ -559,6 +559,8 @@ export const nodeFlow = {
     loadFailed: "历史记录加载失败。",
     retry: "重试",
     loadMore: "加载更多",
+    loadMoreFailed: "加载更多失败。",
+    openOriginal: "打开原文件",
     insert: "添加到画布",
     insertFailed: "无法将该结果添加到画布。",
     inserted: "已添加到画布",
