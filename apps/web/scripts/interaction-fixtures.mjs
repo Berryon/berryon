@@ -14,6 +14,7 @@ const shell = existsSync(resolve(root, "__spa-fallback.html"))
 export const origin = "https://berryon.test";
 export const canvasId = "11111111-1111-4111-8111-111111111196";
 export const flowId = "11111111-1111-4111-8111-111111111180";
+export const dialogFlowId = "11111111-1111-4111-8111-111111111181";
 const now = new Date().toISOString();
 const user = {
   id: "11111111-1111-4111-8111-111111111100",
@@ -26,8 +27,21 @@ const user = {
   bio: "Original",
 };
 
+function flowNode(id, type, x, extra = {}) {
+  return {
+    id,
+    type,
+    title: id,
+    position: { x, y: 270 },
+    media: null,
+    draft: { prompt: "", count: 1 },
+    origin: null,
+    ...extra,
+  };
+}
+
 function project(id) {
-  const flow = id === flowId;
+  const flow = id === flowId || id === dialogFlowId;
   return {
     id,
     userId: user.id,
@@ -47,15 +61,20 @@ function project(id) {
           viewport: { x: 0, y: 0, zoom: 1 },
           edges: [],
           runs: [],
-          nodes: ["first", "second"].map((id, i) => ({
-            id,
-            type: "image",
-            title: id,
-            position: { x: 200 + i * 500, y: 270 },
-            media: null,
-            draft: { prompt: "", count: 1 },
-            origin: null,
-          })),
+          nodes:
+            id === flowId
+              ? ["first", "second"].map((id, i) => flowNode(id, "image", 200 + i * 500))
+              : [
+                  flowNode("notes", "text", 200, { text: "Opening line" }),
+                  flowNode("picture", "image", 700, {
+                    media: {
+                      id: "picture-1",
+                      url: `${origin}/favicon-32.png`,
+                      width: 32,
+                      height: 32,
+                    },
+                  }),
+                ],
         }
       : null,
   };
@@ -72,6 +91,7 @@ export async function installFixtures(context) {
     "/api/projects/list": { projects: [], nextCursor: null },
     [`/api/projects/${canvasId}`]: project(canvasId),
     [`/api/projects/${flowId}`]: project(flowId),
+    [`/api/projects/${dialogFlowId}`]: project(dialogFlowId),
     "/api/agent/skills/list": {
       skills: [
         {

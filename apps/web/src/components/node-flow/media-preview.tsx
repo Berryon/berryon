@@ -38,6 +38,7 @@ import {
 } from "@/lib/node-flow-video-controls";
 import type { NodeFlowVideoControlAction } from "@/lib/node-flow-video-controls-types";
 import { useNodeFlowUI } from "./context";
+import { useNodeFlowDialogReturnFocus } from "./dialog-return-focus";
 import { FlowIcon } from "./flow-icons";
 import { NodeFlowMediaLoadError } from "./media-load-error";
 import { getNodeFlowPreviewApplyAction } from "./media-preview-actions";
@@ -58,6 +59,7 @@ export function NodeFlowMediaPreview({
   const { t } = useTranslation("nodeFlow");
   const ui = useNodeFlowUI();
   const [inspecting, setInspecting] = useState(false);
+  const returnFocus = useNodeFlowDialogReturnFocus(open, node.id);
   const media = getNodeFlowDisplayMedia(ui.document, node);
   const mediaUrl = media?.url;
   // A failed load stays visible (and disables Apply) until the same URL loads successfully.
@@ -125,6 +127,7 @@ export function NodeFlowMediaPreview({
         data-inspecting={inspecting || undefined}
         srTitle={title}
         srDescription={t("media.previewDescription")}
+        onCloseAutoFocus={returnFocus}
         onEscapeKeyDown={(event) => {
           if (document.fullscreenElement) {
             // Native fullscreen owns the first Escape: leave it and keep the preview open.

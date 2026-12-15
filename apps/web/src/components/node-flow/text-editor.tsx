@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useNodeFlowUI } from "./context";
+import { useNodeFlowDialogReturnFocus } from "./dialog-return-focus";
 import { FlowIcon } from "./flow-icons";
 import { isComposingKey } from "./ime-keyboard";
 import {
@@ -34,6 +35,7 @@ export function NodeFlowTextEditor({ node, onClose }: { node: NodeFlowNode; onCl
   const editorRef = useRef<Editor | null>(null);
   const reportId = useRef(Symbol(node.id));
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const returnFocus = useNodeFlowDialogReturnFocus(true, node.id);
   const setDialogRef = useCallback((element: HTMLDivElement | null) => {
     dialogRef.current = element;
     return nodeFlowWheelGuard(element);
@@ -119,6 +121,11 @@ export function NodeFlowTextEditor({ node, onClose }: { node: NodeFlowNode; onCl
   });
   editorRef.current = editor;
   useEffect(() => {
+    // The editor mounts after the dialog's open autofocus: put the caret at the end of the text
+    // so typing lands here, never on the canvas shortcuts behind the dialog.
+    editor?.commands.focus("end", { scrollIntoView: false });
+  }, [editor]);
+  useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
@@ -160,8 +167,11 @@ export function NodeFlowTextEditor({ node, onClose }: { node: NodeFlowNode; onCl
         }}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
-          dialogRef.current?.focus({ preventScroll: true });
+          const current = editorRef.current;
+          if (current) current.commands.focus("end", { scrollIntoView: false });
+          else dialogRef.current?.focus({ preventScroll: true });
         }}
+        onCloseAutoFocus={returnFocus}
       >
         {(["left", "right"] as const).map((side) => (
           <button
