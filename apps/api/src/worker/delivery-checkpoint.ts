@@ -275,6 +275,9 @@ export async function prepareDelivery(
       set: { number: task.attemptCount },
       setWhere: and(
         eq(generationAttempts.taskId, task.id),
+        // A gap means an older worker may already have dispatched this task
+        // without updating the recovery row, even if no request ID survived.
+        eq(generationAttempts.number, task.attemptCount - 1),
         eq(generationAttempts.status, "prepared"),
         isNull(generationAttempts.providerOutputs),
       ),

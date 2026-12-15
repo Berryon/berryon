@@ -14,6 +14,7 @@ import { createFalTaskRunner } from "./fal-task-runner";
 import { reconcileGenerationUploads, uploadGeneratedImages } from "./generated-image-upload";
 import * as finalization from "./generation-task-finalization";
 import { GenerationTaskRepository } from "./generation-task-repository";
+import * as mediaContext from "./media-byok-context";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -736,9 +737,11 @@ it("does not dispatch a stale task after waiting for the provider gate", async (
   });
   const active = run(first);
   await entered;
+  // The second callback runs synchronously until it reaches the occupied gate.
+  const enqueue = vi.spyOn(mediaContext, "runWithUserMediaByok");
   const queued = run(second);
   try {
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await vi.waitFor(() => expect(enqueue).toHaveReturnedTimes(1));
     await finalization.finalizeGenerationTaskFailure(second, {
       errorCode: "GENERATION_DELIVERY_TIMEOUT",
       errorMessage: "lost",
@@ -773,3 +776,27 @@ it("does not reopen an ambiguous network failure without a request ID", async ()
   expect(await claim()).toBeNull();
   expect(await refunds()).toHaveLength(1);
 });
+
+it.each([null, "accepted-by-legacy"])(
+  "never advances a prepared row over a skipped legacy claim (%s)",
+  async (providerRequestId) => {
+    const { claim, runner, aiService, repository, refunds } = await setup();
+    const first = (await claim())!;
+    vi.spyOn(aiService, "generateImages").mockRejectedValueOnce(
+      Object.assign(new Error("rate limited"), { status: 429 }),
+    );
+    expect(await runner()(first)).toMatchObject({ status: "retryable" });
+    await repository.requeueTask(first);
+    // A worker predating the recovery table ran the second claim and requeued
+    // after failing to download a paid result. It did not touch the prepared row.
+    await db
+      .update(generationTasks)
+      .set({ attemptCount: 2, providerRequestId })
+      .where(eq(generationTasks.id, first.id));
+    const third = (await claim())!;
+    expect(third.attemptCount).toBe(3);
+    expect(await runner()(third)).toMatchObject({ status: "failed" });
+    expect(aiService.generateImages).toHaveBeenCalledTimes(1);
+    expect(await refunds()).toHaveLength(1);
+  },
+);
