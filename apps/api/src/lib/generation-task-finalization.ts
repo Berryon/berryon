@@ -160,8 +160,9 @@ export async function finalizeGenerationTaskSuccess(
         tagged.operation === "generate" ? (tagged.payload.aspectRatio ?? null) : null;
       const imageSize = tagged.operation === "generate" ? (tagged.payload.imageSize ?? null) : null;
       const automaticLayerize = isAutomaticLayerize(task, tagged);
+      // Layerize settles by layer count, which is never a requested image count.
       const delivery =
-        tagged.operation === "generate"
+        !automaticLayerize && tagged.operation === "generate"
           ? imageDeliveryCounts(tagged.payload.numberOfImages, input.images.length)
           : null;
       const chargedMicroUsd = automaticLayerize
