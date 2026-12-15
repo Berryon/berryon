@@ -1,7 +1,16 @@
 import { CaretDownIcon, PlayIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import type { GenerationTaskResult, GenerationTaskSummary } from "@repo/shared";
 import { formatCostUsd } from "@repo/shared";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import {
+  Component,
+  type ComponentType,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { Button } from "@/components/ui/button";
@@ -20,11 +29,48 @@ import {
 } from "@/lib/node-flow-history-insert";
 import { formatNodeFlowVideoTime } from "@/lib/node-flow-video-controls";
 import { useOptionalNodeFlowUI } from "./context";
+import type { NodeFlowHistoryViewerProps } from "./history-viewer";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 import "./history-panel.css";
 
+/** Seam for the viewer chunk; tests replace `load` to simulate an offline / stale-hash failure. */
+export const historyViewerChunk = { load: () => import("./history-viewer") };
+
 // The viewer pulls in the zoom/video players and the canvas i18n namespace; load it on first use.
-const NodeFlowHistoryViewer = lazy(() => import("./history-viewer"));
+// A rejected `lazy` stays rejected, so a failed load drops it and the next open builds a new one.
+let viewer: {
+  load: () => Promise<unknown>;
+  Component: ComponentType<NodeFlowHistoryViewerProps>;
+} | null = null;
+function getHistoryViewer() {
+  const load = historyViewerChunk.load;
+  if (viewer?.load !== load) viewer = { load, Component: lazy(load) };
+  return viewer.Component;
+}
+function resetHistoryViewer() {
+  viewer = null;
+}
+
+/**
+ * Keeps a failed viewer load (chunk or on-demand i18n namespace) local: the viewer closes with a
+ * message instead of the error reaching the root boundary and taking down the editor.
+ */
+class HistoryViewerBoundary extends Component<
+  { onFailed: () => void; children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    resetHistoryViewer();
+    this.props.onFailed();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 interface ViewedResult {
   task: GenerationTaskSummary;
@@ -129,6 +175,7 @@ export function NodeFlowHistoryPanel(props: NodeFlowHistoryPanelProps) {
   const view = getHistoryPanelView(history.status, history.tasks.length);
   const sections = groupHistoryTasks(history.tasks, new Date());
   const untitled = t("history.untitled");
+  const Viewer = getHistoryViewer();
 
   const insertResult = (task: GenerationTaskSummary, result: GenerationTaskResult) => {
     if (props.disabled) return;
@@ -358,18 +405,28 @@ export function NodeFlowHistoryPanel(props: NodeFlowHistoryPanelProps) {
         )}
       </div>
       {viewing && (
-        <Suspense fallback={null}>
-          <NodeFlowHistoryViewer
-            result={viewing.result}
-            title={viewing.title}
-            durationHint={getHistoryVideoDuration(viewing.task)}
-            inserted={isInserted(viewing.task, viewing.result)}
-            insertDisabled={props.disabled}
-            onInsert={() => insertResult(viewing.task, viewing.result)}
-            onClose={() => setViewing(null)}
-            returnFocusTo={viewing.returnFocusTo}
-          />
-        </Suspense>
+        <HistoryViewerBoundary
+          key={resultKey(viewing.task, viewing.result)}
+          onFailed={() => {
+            viewing.returnFocusTo.focus();
+            setViewing(null);
+            setFeedback({ tone: "error", message: t("history.viewerFailed") });
+          }}
+        >
+          <Suspense fallback={null}>
+            <Viewer
+              result={viewing.result}
+              title={viewing.title}
+              durationHint={getHistoryVideoDuration(viewing.task)}
+              inserted={isInserted(viewing.task, viewing.result)}
+              insertDisabled={props.disabled}
+              feedback={feedback}
+              onInsert={() => insertResult(viewing.task, viewing.result)}
+              onClose={() => setViewing(null)}
+              returnFocusTo={viewing.returnFocusTo}
+            />
+          </Suspense>
+        </HistoryViewerBoundary>
       )}
       <p
         className="nf-history-feedback"

@@ -565,6 +565,7 @@ export const nodeFlow = {
     insertFailed: "无法将该结果添加到画布。",
     inserted: "已添加到画布",
     viewDetails: "查看详情",
+    viewerFailed: "无法打开查看器，请检查网络后重试。",
     untitled: "未命名",
     resultCount_one: "{{count}} 个结果",
     resultCount_other: "{{count}} 个结果",

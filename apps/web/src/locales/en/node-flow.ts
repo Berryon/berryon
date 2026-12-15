@@ -578,6 +578,7 @@ export const nodeFlow = {
     insertFailed: "Could not add this result to the canvas.",
     inserted: "Added to canvas",
     viewDetails: "View details",
+    viewerFailed: "Could not open the viewer. Check your connection and try again.",
     untitled: "Untitled",
     resultCount_one: "{{count}} result",
     resultCount_other: "{{count}} results",

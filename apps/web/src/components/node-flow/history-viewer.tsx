@@ -12,6 +12,8 @@ export interface NodeFlowHistoryViewerProps {
   durationHint?: number | null;
   inserted: boolean;
   insertDisabled: boolean;
+  /** Result of the last add action; the panel's own strip sits under this fullscreen viewer. */
+  feedback?: { tone: "error" | "success"; message: string } | null;
   onInsert: () => void;
   onClose: () => void;
   /** The thumbnail that opened the viewer; focus returns to it on close. */
@@ -28,6 +30,15 @@ export default function NodeFlowHistoryViewer(props: NodeFlowHistoryViewerProps)
   const { result } = props;
   const actions = (
     <div className="flex items-center gap-1">
+      <span
+        role="status"
+        aria-live="polite"
+        data-tone={props.feedback?.tone}
+        className="max-w-56 text-xs leading-tight text-muted-foreground data-[tone=error]:text-destructive"
+        title={props.feedback?.message}
+      >
+        {props.feedback?.message ?? ""}
+      </span>
       <Button
         type="button"
         variant="secondary"
@@ -39,7 +50,7 @@ export default function NodeFlowHistoryViewer(props: NodeFlowHistoryViewerProps)
         {props.inserted ? t("history.inserted") : t("history.insert")}
       </Button>
       <Button asChild variant="ghost" size="sm">
-        <a href={result.url} target="_blank" rel="noreferrer">
+        <a href={result.url} target="_blank" rel="noopener noreferrer">
           <ArrowSquareOutIcon aria-hidden="true" />
           {t("history.openOriginal")}
         </a>

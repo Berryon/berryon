@@ -49,7 +49,7 @@ import "./preview.css";
 import "./media-preview.css";
 
 /** Mounts with the open dialog only, so a closed preview never looks the task up. */
-function NodeFlowTaskCreatedAt({ taskId }: { taskId: string | null | undefined }) {
+export function NodeFlowTaskCreatedAt({ taskId }: { taskId: string | null | undefined }) {
   const { i18n } = useTranslation("nodeFlow");
   const createdAt = useGenerationTaskCreatedAt(taskId);
   return createdAt ? formatHistoryDateTime(createdAt, i18n.resolvedLanguage ?? i18n.language) : "";

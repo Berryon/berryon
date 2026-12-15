@@ -7,11 +7,20 @@ const dom = installDomTestGlobals();
 const { createElement } = await import("react");
 const { act, cleanup, renderHook, waitFor } = await import("@testing-library/react");
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
-const { flowHistoryKeys, useFlowHistory, useFlowHistoryInvalidation, useGenerationTaskCreatedAt } =
-  await import("./use-flow-history");
+const {
+  FLOW_HISTORY_INVALIDATION_DEBOUNCE_MS,
+  flowHistoryKeys,
+  useFlowHistory,
+  useFlowHistoryInvalidation,
+  useGenerationTaskCreatedAt,
+} = await import("./use-flow-history");
+const { setTestSessionUser } = await import("./flow-history-test-session");
 
 const originalFetch = globalThis.fetch;
 const PROJECT = "11111111-1111-4111-8111-111111111111";
+const USER = "user-a";
+const settle = () =>
+  new Promise((resolve) => setTimeout(resolve, FLOW_HISTORY_INVALIDATION_DEBOUNCE_MS + 150));
 
 interface BrowseRequest {
   cursor: string | null;
@@ -29,6 +38,7 @@ function task(id: string, createdAt = "2026-12-14T10:00:00.000Z") {
 beforeEach(() => {
   requests = [];
   statusRequests = 0;
+  setTestSessionUser(USER);
   respond = async () => ({ tasks: [task("t1")], nextCursor: null });
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
@@ -54,6 +64,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  setTestSessionUser(null);
   globalThis.fetch = originalFetch;
 });
 after(() => dom.restore());
@@ -98,7 +109,7 @@ test("a stale cache is revalidated on reopen while the old list stays visible", 
   );
   await waitFor(() => assert.equal(result.current.status, "ready"));
   rerender({ enabled: false });
-  await client.invalidateQueries({ queryKey: flowHistoryKeys.project(PROJECT) });
+  await client.invalidateQueries({ queryKey: flowHistoryKeys.project(USER, PROJECT) });
   assert.equal(requests.length, 1, "a closed panel does not refetch");
 
   let release: () => void = () => {};
@@ -190,8 +201,18 @@ test("a failed first page is an error state that reload can recover from", async
   await waitFor(() => assert.equal(result.current.status, "error"));
   assert.equal(result.current.tasks.length, 0);
 
-  respond = async () => ({ tasks: [], nextCursor: null });
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  respond = async () => {
+    await gate;
+    return { tasks: [], nextCursor: null };
+  };
   act(() => result.current.reload());
+  // While the retry is in flight the old failure is not shown again.
+  await waitFor(() => assert.equal(result.current.status, "loading"));
+  release();
   await waitFor(() => assert.equal(result.current.status, "ready"));
   assert.equal(result.current.tasks.length, 0);
 });
@@ -227,7 +248,7 @@ test("a finishing generation refreshes the open list; the first observation does
 
 test("a task's creation time comes from cached history, else one lookup", async () => {
   const { client, wrapper } = harness();
-  client.setQueryData(flowHistoryKeys.project(PROJECT), {
+  client.setQueryData(flowHistoryKeys.project(USER, PROJECT), {
     pages: [{ tasks: [task("cached", "2026-12-01T00:00:00.000Z")], nextCursor: null }],
     pageParams: [null],
   });
@@ -241,4 +262,183 @@ test("a task's creation time comes from cached history, else one lookup", async 
 
   const none = renderHook(() => useGenerationTaskCreatedAt(null), { wrapper });
   assert.equal(none.result.current, null);
+});
+
+type RunStatus =
+  | "submitting"
+  | "unknown"
+  | "queued"
+  | "running"
+  | "succeeded"
+  | "failed"
+  | "cancelled";
+type Runs = { id: string; status: RunStatus }[];
+
+function twoPages() {
+  respond = async ({ cursor }) =>
+    cursor === null
+      ? { tasks: [task("a")], nextCursor: "c1" }
+      : { tasks: [task("b")], nextCursor: null };
+}
+
+async function mountWithTwoPages(initial: Runs) {
+  twoPages();
+  const { client, wrapper } = harness();
+  const view = renderHook(
+    ({ runs }: { runs: Runs }) => {
+      useFlowHistoryInvalidation(PROJECT, runs);
+      return useFlowHistory(PROJECT, true);
+    },
+    { wrapper, initialProps: { runs: initial } },
+  );
+  await waitFor(() => assert.equal(view.result.current.status, "ready"));
+  act(() => view.result.current.loadMore());
+  await waitFor(() => assert.equal(view.result.current.hasMore, false));
+  assert.equal(requests.length, 2, "two pages are loaded");
+  return { ...view, client };
+}
+
+test("one generation refetches once, only at its terminal state, not per intermediate status", async () => {
+  const { rerender, result } = await mountWithTwoPages([{ id: "r1", status: "submitting" }]);
+  requests = [];
+  for (const status of ["queued", "running"] as const) {
+    rerender({ runs: [{ id: "r1", status }] });
+    await settle();
+  }
+  assert.equal(requests.length, 0, "submitting -> queued -> running never refetches");
+
+  respond = async ({ cursor }) =>
+    cursor === null
+      ? { tasks: [task("new"), task("a")], nextCursor: "c1" }
+      : { tasks: [task("b")], nextCursor: null };
+  rerender({ runs: [{ id: "r1", status: "succeeded" }] });
+  await settle();
+  // One revalidation cycle = one request per loaded page, once.
+  assert.deepEqual(
+    requests.map((request) => request.cursor),
+    [null, "c1"],
+  );
+  assert.deepEqual(
+    result.current.tasks.map((item) => item.id),
+    ["new", "a", "b"],
+  );
+});
+
+test("a failed or cancelled run also refreshes, and a group finishing together refetches once", async () => {
+  const { rerender } = await mountWithTwoPages([
+    { id: "r1", status: "running" },
+    { id: "r2", status: "running" },
+    { id: "r3", status: "queued" },
+  ]);
+  requests = [];
+  // Members finish one after another, well inside the coalescing window.
+  rerender({
+    runs: [
+      { id: "r1", status: "succeeded" },
+      { id: "r2", status: "running" },
+      { id: "r3", status: "queued" },
+    ],
+  });
+  rerender({
+    runs: [
+      { id: "r1", status: "succeeded" },
+      { id: "r2", status: "failed" },
+      { id: "r3", status: "running" },
+    ],
+  });
+  rerender({
+    runs: [
+      { id: "r1", status: "succeeded" },
+      { id: "r2", status: "failed" },
+      { id: "r3", status: "cancelled" },
+    ],
+  });
+  await settle();
+  assert.equal(requests.length, 2, "one cycle over two pages, not one per member");
+});
+
+test("a closed panel is only marked stale; reopening revalidates once", async () => {
+  twoPages();
+  const { client, wrapper } = harness();
+  const { result, rerender } = renderHook(
+    ({ enabled, runs }: { enabled: boolean; runs: Runs }) => {
+      useFlowHistoryInvalidation(PROJECT, runs);
+      return useFlowHistory(PROJECT, enabled);
+    },
+    { wrapper, initialProps: { enabled: true, runs: [{ id: "r1", status: "running" }] as Runs } },
+  );
+  await waitFor(() => assert.equal(result.current.status, "ready"));
+  rerender({ enabled: false, runs: [{ id: "r1", status: "running" }] });
+  rerender({ enabled: false, runs: [{ id: "r1", status: "succeeded" }] });
+  await settle();
+  assert.equal(requests.length, 1, "nothing refetches while closed");
+  assert.equal(
+    client.getQueryState(flowHistoryKeys.project(USER, PROJECT))?.isInvalidated,
+    true,
+    "the cache is marked stale",
+  );
+  rerender({ enabled: true, runs: [{ id: "r1", status: "succeeded" }] });
+  assert.equal(result.current.status, "ready", "cached list shows immediately");
+  await waitFor(() => assert.equal(requests.length, 2));
+  await settle();
+  assert.equal(requests.length, 2, "exactly one revalidation on reopen");
+});
+
+test("history is keyed by user: another account never reads the previous user's cache", async () => {
+  respond = async () => ({ tasks: [task("mine")], nextCursor: null });
+  const { client, wrapper } = harness();
+  const first = renderHook(() => useFlowHistory(PROJECT, true), { wrapper });
+  await waitFor(() =>
+    assert.deepEqual(
+      first.result.current.tasks.map((item) => item.id),
+      ["mine"],
+    ),
+  );
+  assert.ok(client.getQueryData(flowHistoryKeys.project("user-a", PROJECT)));
+  first.unmount();
+
+  // Sign-out does not clear the cache; the next account lands in the same QueryClient.
+  setTestSessionUser("user-b");
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  respond = async () => {
+    await gate;
+    return { tasks: [task("theirs")], nextCursor: null };
+  };
+  const second = renderHook(() => useFlowHistory(PROJECT, true), { wrapper });
+  assert.equal(second.result.current.status, "loading", "no flash of the previous user's list");
+  assert.deepEqual(second.result.current.tasks, []);
+  assert.equal(client.getQueryData(flowHistoryKeys.project("user-b", PROJECT)) === undefined, true);
+  release();
+  await waitFor(() =>
+    assert.deepEqual(
+      second.result.current.tasks.map((item) => item.id),
+      ["theirs"],
+    ),
+  );
+  assert.equal(requests.length, 2, "the new account fetched its own history");
+});
+
+test("a task's creation time is not served from another user's cached pages", async () => {
+  const { client, wrapper } = harness();
+  client.setQueryData(flowHistoryKeys.project("user-a", PROJECT), {
+    pages: [{ tasks: [task("lookup", "2026-12-01T00:00:00.000Z")], nextCursor: null }],
+    pageParams: [null],
+  });
+  client.setQueryData(
+    flowHistoryKeys.taskCreatedAt("user-a", "lookup"),
+    "2026-12-01T00:00:00.000Z",
+  );
+
+  setTestSessionUser("user-b");
+  const other = renderHook(() => useGenerationTaskCreatedAt("lookup"), { wrapper });
+  assert.equal(other.result.current, null, "neither the pages nor the task cache leak");
+  await waitFor(() => assert.equal(other.result.current, "2026-01-02T03:04:05.000Z"));
+  assert.equal(statusRequests, 1, "the other account looked the task up itself");
+
+  setTestSessionUser("user-a");
+  const own = renderHook(() => useGenerationTaskCreatedAt("lookup"), { wrapper });
+  assert.equal(own.result.current, "2026-12-01T00:00:00.000Z");
 });

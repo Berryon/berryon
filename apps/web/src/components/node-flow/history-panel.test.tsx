@@ -12,7 +12,8 @@ const i18next = await import("i18next");
 const { nodeFlow: nodeFlowEn } = await import("@/locales/en/node-flow");
 const { nodeFlow: nodeFlowZh } = await import("@/locales/zh-CN/node-flow");
 const { canvas: canvasEn } = await import("@/locales/en/canvas");
-const { NodeFlowHistoryPanel } = await import("./history-panel");
+const { NodeFlowHistoryPanel, historyViewerChunk } = await import("./history-panel");
+const { setTestSessionUser } = await import("@/hooks/flow-history-test-session");
 const { NodeFlowUIProvider } = await import("./context");
 
 const originalFetch = globalThis.fetch;
@@ -55,7 +56,10 @@ const fixtureTasks = () => [
   task("t-image", "image_generate", [result(G3, IMAGE, "image")]),
 ];
 
+const realViewerLoad = historyViewerChunk.load;
 beforeEach(() => {
+  setTestSessionUser("user-a");
+  historyViewerChunk.load = realViewerLoad;
   calls = 0;
   failFrom = Number.POSITIVE_INFINITY;
   pages = [{ tasks: fixtureTasks(), nextCursor: null }];
@@ -71,6 +75,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  setTestSessionUser(null);
   globalThis.fetch = originalFetch;
 });
 after(() => dom.restore());
@@ -270,4 +275,78 @@ test("the added state follows the canvas: deleting the node makes the result ava
   const again = view.getByRole("button", { name: /Add to canvas: prompt t-image/ });
   assert.equal((again as HTMLButtonElement).disabled, false);
   assert.equal(again.textContent, "Add to canvas");
+});
+
+test("a cover that 404s falls back to the poster, then the first frame, then the icon", async () => {
+  const { view } = await mount();
+  const thumb = await view.findByRole("button", { name: /View details: prompt t-cover/ });
+  await waitFor(() => assert.ok(thumb.querySelector("img")));
+  assert.match(thumb.querySelector("img")?.getAttribute("src") ?? "", /0_cover\.webp/);
+
+  // Each failed frame advances one step down the chain (the poster step is skipped for hosts
+  // the CDN cannot transform); it always ends at the type icon, never a broken image.
+  for (let step = 0; step < 4 && !thumb.querySelector("[data-media-thumbnail-fallback]"); step++) {
+    const frame = thumb.querySelector("img, video") as HTMLElement;
+    fireEvent.error(frame);
+    await waitFor(() => assert.notEqual(thumb.querySelector("img, video"), frame));
+    if (step === 0)
+      assert.doesNotMatch(thumb.querySelector("img")?.getAttribute("src") ?? "", /0_cover\.webp/);
+  }
+  assert.ok(thumb.querySelector('[data-media-thumbnail-fallback="video"]'));
+  assert.ok(
+    thumb.querySelector(".nf-history-play"),
+    "an unrenderable cover still reads as a video",
+  );
+});
+
+test("a viewer chunk that fails to load is contained: viewer closes, panel stays, retry works", async () => {
+  const errors: unknown[] = [];
+  const onWindowError = (event: ErrorEvent) => {
+    errors.push(event.error);
+    event.preventDefault();
+  };
+  window.addEventListener("error", onWindowError);
+  const consoleError = console.error;
+  console.error = () => {};
+  try {
+    historyViewerChunk.load = () =>
+      Promise.reject(new Error("Failed to fetch dynamically imported module"));
+    const { view } = await mount();
+    const thumb = await view.findByRole("button", { name: /View details: prompt t-image/ });
+    thumb.focus();
+    fireEvent.click(thumb);
+
+    assert.ok(await view.findByText(/Could not open the viewer/));
+    assert.equal(view.queryByRole("dialog"), null);
+    // The panel itself is intact (it did not bubble to a root boundary) and focus is back.
+    assert.ok(view.getByRole("complementary", { name: "History" }));
+    assert.equal(document.activeElement, thumb);
+
+    // The next open loads the chunk again instead of replaying the cached rejection.
+    historyViewerChunk.load = realViewerLoad;
+    fireEvent.click(thumb);
+    assert.ok(await view.findByRole("dialog"));
+    assert.ok(view.getByRole("button", { name: "Zoom in" }));
+  } finally {
+    console.error = consoleError;
+    window.removeEventListener("error", onWindowError);
+  }
+});
+
+test("adding from the open viewer shows its feedback inside the viewer", async () => {
+  let outcome: "inserted" | "failed" = "failed";
+  const { view } = await mount({ onInsert: () => outcome });
+  fireEvent.click(await view.findByRole("button", { name: /View details: prompt t-image/ }));
+  const dialog = await view.findByRole("dialog");
+  fireEvent.click(view.getByRole("button", { name: "Add to canvas" }));
+  await waitFor(() =>
+    assert.match(dialog.textContent ?? "", /Could not add this result to the canvas\./),
+  );
+  outcome = "inserted";
+  fireEvent.click(view.getByRole("button", { name: "Add to canvas" }));
+  await waitFor(() => assert.ok(dialog.querySelector('[role="status"][data-tone="success"]')));
+  assert.equal(
+    dialog.querySelector('a[target="_blank"]')?.getAttribute("rel"),
+    "noopener noreferrer",
+  );
 });
