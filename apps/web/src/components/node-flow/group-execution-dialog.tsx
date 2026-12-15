@@ -47,6 +47,8 @@ const STATUS_KEYS: Record<NodeFlowGroupExecutionRunStatus, string | null> = {
 
 const PHASE_KEYS: Partial<Record<NodeFlowGroupExecutionPhase, string>> = {
   running: "groupExecution.running",
+  changed: "groupExecution.changed",
+  stopped: "groupExecution.stopped",
   completed: "groupExecution.done",
   failed: "groupExecution.failed",
   timedOut: "groupExecution.timeout",
@@ -109,11 +111,12 @@ export function NodeFlowGroupExecutionDialog({
       groupId
         ? planNodeFlowGroupExecution(document, groupId, {
             availableMicroUsd,
+            requotes: execution.requotes,
             billingEnabled,
             ownedActiveNodeIds,
           })
         : null,
-    [availableMicroUsd, billingEnabled, document, groupId, ownedActiveNodeIds],
+    [availableMicroUsd, billingEnabled, document, groupId, ownedActiveNodeIds, execution.requotes],
   );
   // One-click recovery covers failed steps and unconfirmed (unknown) submissions together: the
   // regular run path reuses an unknown submission's frozen key, so rerunning it never double-charges.
@@ -139,6 +142,7 @@ export function NodeFlowGroupExecutionDialog({
       groupId && recoveryNodeId && (Boolean(failedRunNodeId) || hasUnknownStep)
         ? planNodeFlowGroupExecution(document, groupId, {
             availableMicroUsd,
+            requotes: execution.requotes,
             billingEnabled,
             retryNodeId: recoveryNodeId,
             retryNodeIds: recoveryNodeIds,
@@ -150,6 +154,7 @@ export function NodeFlowGroupExecutionDialog({
       billingEnabled,
       document,
       failedRunNodeId,
+      execution.requotes,
       groupId,
       hasUnknownStep,
       ownedActiveNodeIds,
@@ -160,8 +165,8 @@ export function NodeFlowGroupExecutionDialog({
   const phase = execution.phase;
   const running = phase === "running";
   // Preflight blockers describe whether a run may start; they go stale as soon as it starts (e.g.
-  // the running member turns into a `nodeRunning` reason), so only the idle phase shows them.
-  const showPreflight = phase === "idle";
+  // the running member turns into a `nodeRunning` reason). Restore them for reconfirmation.
+  const showPreflight = phase === "idle" || phase === "changed" || phase === "stopped";
   const skippedCount = plan?.steps.filter((step) => step.runStatus === "succeeded").length ?? 0;
   const failedStep = plan?.steps.find((step) => step.nodeId === execution.failedNodeId) ?? null;
   const failedNotStarted = phase === "failed" && failedStep?.runStatus === "idle";
@@ -171,7 +176,7 @@ export function NodeFlowGroupExecutionDialog({
     (!billingEnabled || plan.totalMicroUsd !== null) &&
     !!onConfirm &&
     !disabled &&
-    phase === "idle";
+    showPreflight;
   const failedRun = (phase === "failed" || phase === "timedOut") && Boolean(recoveryNodeId);
   // A failed run offers "retry"; otherwise unknown submissions (left over from an earlier session or
   // a stopped run) offer "recover and run" instead of leaving the group blocked.
@@ -184,9 +189,14 @@ export function NodeFlowGroupExecutionDialog({
   const phaseCopy = PHASE_KEYS[phase];
   // Once confirmed, keep showing the amount the user approved instead of the shrinking remainder.
   const totalMicroUsd =
-    phase === "idle" ? (plan?.totalMicroUsd ?? null) : (execution.confirmedTotalMicroUsd ?? null);
+    showPreflight || canRetry
+      ? ((retryPlan ?? plan)?.totalMicroUsd ?? null)
+      : (execution.confirmedTotalMicroUsd ?? null);
 
   const stepTrailingCopy = (step: NodeFlowGroupExecutionPlan["steps"][number]) => {
+    if (execution.cancelUnavailableNodeIds?.includes(step.nodeId))
+      return t("groupExecution.cancelUnavailable");
+    if (execution.cancelRequestedNodeIds?.includes(step.nodeId)) return t("cancelRequested");
     if (execution.blockedNodeIds.includes(step.nodeId)) return t("groupExecution.status.blocked");
     const inFlight = execution.activeNodeIds.includes(step.nodeId);
     // While the group runs, only members that have not started yet wait for a free slot or
@@ -275,6 +285,16 @@ export function NodeFlowGroupExecutionDialog({
                 {t("groupExecution.notStarted")}
               </p>
             ) : null}
+            {phase === "changed" &&
+              execution.confirmedTotalMicroUsd !== null &&
+              totalMicroUsd !== null && (
+                <p role="alert" className="text-xs">
+                  {t("groupExecution.reconfirm", {
+                    old: costLabel(execution.confirmedTotalMicroUsd),
+                    next: costLabel(totalMicroUsd),
+                  })}
+                </p>
+              )}
             {phaseCopy ? (
               <p role="status" className="text-xs text-muted-foreground">
                 {t(phaseCopy)}

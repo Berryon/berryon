@@ -513,6 +513,8 @@ export const nodeFlow = {
   cancelRequested: "Cancel requested. The result updates when the provider stops.",
   partialResultHint:
     "Partial results: {{count}} of {{requested}}. Retry starts a new full batch; existing results stay.",
+  priceChanged: "Price changed to {{cost}}. Please confirm again.",
+  priceDifference: "Previous estimate {{old}} · New estimate {{next}}",
   cancelUnavailable: "This generation cannot be cancelled right now.",
   cancelFailed: "Could not request cancellation. Try again.",
   unknownRecoverHint:
@@ -638,6 +640,10 @@ export const nodeFlow = {
     retry: "Retry",
   },
   groupExecution: {
+    changed: "Group paused. Review the changed inputs or price and confirm again.",
+    stopped: "Group stopped. Some tasks may still finish and incur charges.",
+    cancelUnavailable: "Could not cancel · may still incur charges",
+    reconfirm: "Previously confirmed {{old}} · New total for remaining steps {{next}}",
     title: "Run group",
     hint: "Run the member nodes in dependency order. Completed members are skipped and every new step is charged when it starts.",
     order: "Execution order",

@@ -234,3 +234,25 @@ test("skips execution.failedNodeId during retry when that node subsequently succ
   fireEvent.click(retryButton);
   assert.deepEqual(calls, ["retry"]);
 });
+
+test("paused groups show the original and new totals and wait for confirmation", () => {
+  const { view, calls } = mount({
+    billingEnabled: true,
+    execution: { ...IDLE_VIEW, phase: "changed", confirmedTotalMicroUsd: 1_000_000 },
+    onConfirm: () => calls.push("approved"),
+  });
+  assert.match(
+    view.getByRole("alert").textContent ?? "",
+    /Previously confirmed.*1.000.*New total for remaining steps.*\$/,
+  );
+  assert.deepEqual(calls, []);
+  fireEvent.click(view.getByRole("button", { name: "Run group" }));
+  assert.deepEqual(calls, ["approved"]);
+});
+
+test("a refused cancellation is visible on the affected row", () => {
+  const { view } = mount({
+    execution: { ...IDLE_VIEW, phase: "stopped", cancelUnavailableNodeIds: ["b"] },
+  });
+  assert.match(view.getAllByRole("listitem")[1].textContent ?? "", /Node b.*Could not cancel/);
+});

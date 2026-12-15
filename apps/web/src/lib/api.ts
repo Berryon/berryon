@@ -101,6 +101,7 @@ async function apiFetch(
       errorCode !== "UNAUTHORIZED" &&
       errorCode !== "EMAIL_DOMAIN_NOT_ALLOWED" &&
       errorCode !== "GENERATION_CLEARANCE_REQUIRED" &&
+      !(errorCode === "QUOTE_CHANGED" && typeof errorDetails?.microUsd === "number") &&
       errorCode !== "CANVAS_DELTA_REVISION_MISMATCH" &&
       errorCode !== "CANVAS_DELTA_SCHEMA_MISMATCH" &&
       errorCode !== "CANVAS_REVISION_CONFLICT"

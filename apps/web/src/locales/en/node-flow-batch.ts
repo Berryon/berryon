@@ -2,6 +2,8 @@ export const batch = {
   title: "Batch queue",
   open: "Open batch queue",
   close: "Close batch queue",
+  startWithCost: "Start batch · {{cost}}",
+  confirm: "Generate {{count}} shot(s) for an estimated {{cost}}?",
   start: "Start batch",
   pause: "Pause",
   resume: "Resume",

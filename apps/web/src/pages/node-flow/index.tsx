@@ -167,6 +167,7 @@ function NodeFlowEditor({
   const groupExecution = useNodeFlowGroupExecution({
     flow,
     groupId: executionGroupId,
+    onReconfirm: (id) => setExecutionGroupId((current) => current ?? id),
     availableMicroUsd: billingEnabled ? account?.balanceMicroUsd : undefined,
     billingEnabled,
   });
@@ -457,8 +458,8 @@ function NodeFlowEditor({
             reorderNodeFlowReferences(document, nodeId, activeEdgeId, overEdgeId),
           ),
         onUncommittedDraftChange: flow.onUncommittedDraftChange,
-        onRun: (nodeId) => {
-          void flow.run(nodeId);
+        onRun: (nodeId, approvedMicroUsd) => {
+          void flow.run(nodeId, { approvedMicroUsd });
         },
         onCancel: (nodeId) => {
           void flow.cancel(nodeId);
@@ -738,7 +739,7 @@ function NodeFlowEditor({
           railHover={railHover}
           chooseMenuNode={(type) => createNodeFlowMenuNode(editor, flow.document.nodes, type)}
           upload={upload}
-          runNode={(nodeId) => flow.run(nodeId)}
+          runNode={flow.run}
           {...playlist.overlayProps}
           onDownloadPlaylistOriginals={playlist.downloadOriginals}
           onLocatePlaylistSource={rail.locate}

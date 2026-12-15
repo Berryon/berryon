@@ -848,3 +848,64 @@ test("hydrateClipDuration populates missing clip duration without marking the ca
     6.5,
   );
 });
+
+test("stopping during the serialized save prevents any POST and releases the submitting run", async () => {
+  const saved = deferred<void>();
+  const controller = new AbortController();
+  const harness = setup({ persist: () => saved.promise });
+  const running = harness.render().run("image", { signal: controller.signal });
+  await flush();
+  assert.equal(harness.snapshots.length, 1);
+  controller.abort();
+  saved.resolve();
+  const outcome = await running;
+  assert.deepEqual(harness.submittedKeys, []);
+  assert.equal(outcome.status, "blocked");
+  assert.equal(getNodeFlowRun(harness.render().document, "image")?.status, "cancelled");
+});
+
+test("a group input change while saving prevents dispatch", async () => {
+  const saved = deferred<void>();
+  let changed = false;
+  const harness = setup({ persist: () => saved.promise });
+  const running = harness.render().run("image", { check: () => (changed ? "changed" : null) });
+  await flush();
+  changed = true;
+  saved.resolve();
+  assert.equal((await running).errorCode, "changed");
+  assert.deepEqual(harness.submittedKeys, []);
+});
+
+test("a price increase only retries the same key with the new cap after explicit confirmation", async () => {
+  for (const accept of [false, true]) {
+    let prompts = 0;
+    let submissions = 0;
+    const harness = setup({
+      confirm: async () => {
+        prompts++;
+        return accept;
+      },
+      submit: async () => {
+        if (++submissions === 1)
+          throw new ApiError("price", 409, "QUOTE_CHANGED", { microUsd: 25 });
+        return {
+          id: crypto.randomUUID(),
+          projectId,
+          status: "queued",
+          results: [],
+          errorMessage: null,
+        };
+      },
+    });
+    const outcome = await harness.render().run("image", { approvedMicroUsd: 10 });
+    assert.equal(prompts, 1);
+    assert.equal(new Set(harness.submittedKeys).size, 1);
+    assert.deepEqual(harness.submittedCaps, accept ? [10, 25] : [10]);
+    assert.equal(outcome.status, accept ? "submitted" : "failed");
+    assert.equal(
+      getNodeFlowRun(harness.render().document, "image")?.status,
+      accept ? "queued" : "failed",
+    );
+    if (!accept) assert.deepEqual(harness.errors, ["priceChanged"]);
+  }
+});

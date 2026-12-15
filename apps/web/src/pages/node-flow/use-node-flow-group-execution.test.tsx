@@ -8,6 +8,7 @@ import {
 } from "@repo/shared";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 import { createNodeFlowNode, createNodeFlowRun } from "@/lib/node-flow";
+import type { NodeFlowRunApproval, NodeFlowRunOutcome } from "./use-node-flow";
 
 const dom = installDomTestGlobals();
 const React = await import("react");
@@ -81,15 +82,14 @@ function makeFlow(initialStatuses: Record<string, Status> = {}, chain = false) {
   const flow = {
     document,
     readDocument: () => document,
-    run: async (
-      nodeId: string,
-    ): Promise<{ status: "submitted" | "blocked" | "failed"; error?: string }> => {
+    run: async (nodeId: string, _approval?: NodeFlowRunApproval): Promise<NodeFlowRunOutcome> => {
       calls.push(nodeId);
       setStatus(nodeId, nextStatus.get(nodeId) ?? "succeeded");
       return { status: "submitted" as const };
     },
-    cancel: async (nodeId: string) => {
+    cancel: async (nodeId: string): Promise<"cancelled" | "unavailable"> => {
       calls.push(`cancel:${nodeId}`);
+      return "cancelled";
     },
   };
   const nextStatus = new Map<string, Status>();
@@ -304,6 +304,7 @@ test("cancel stops every in-flight member of the group", async () => {
     calls.push(`cancel:${nodeId}`);
     const record = flow.document.runs.find((item) => item.nodeId === nodeId);
     if (record) record.status = "cancelled";
+    return "cancelled";
   };
   const { result } = renderExecution(flow, "g1");
   let started: Promise<void> = Promise.resolve();
@@ -440,4 +441,119 @@ test("an unexpected throw while retrying ends the run as failed instead of stuck
     await result.current.start();
   });
   assert.equal(result.current.view.phase, "completed");
+});
+
+test("a changed downstream input pauses the confirmed plan, even when the price stays the same", async () => {
+  for (const changePrice of [false, true]) {
+    const flow = makeFlow({}, true);
+    const originalRun = flow.flow.run;
+    flow.flow.run = async (id, approval) => {
+      assert.ok(approval?.signal);
+      assert.ok(approval.approvedMicroUsd);
+      const outcome = await originalRun(id);
+      if (id === "a") {
+        const draft = flow.document.nodes[1].draft;
+        if (changePrice) draft.count = 4;
+        else draft.prompt = "A new prompt";
+      }
+      return outcome;
+    };
+    const { result, unmount } = renderExecution(flow, "g1");
+    const old = result.current.plan?.totalMicroUsd;
+    await act(async () => {
+      await result.current.start();
+    });
+    assert.deepEqual(calls, ["a"]);
+    assert.equal(result.current.view.phase, "changed");
+    assert.equal(result.current.view.confirmedTotalMicroUsd, old);
+    act(() => result.current.reset("g1"));
+    assert.equal(result.current.view.phase, "changed");
+    await act(async () => {
+      await result.current.start();
+    });
+    assert.deepEqual(calls, ["a", "b"]);
+    assert.equal(result.current.view.phase, "completed");
+    calls.length = 0;
+    unmount();
+  }
+});
+
+test("deleting a pending member blocks its dependants, even if the edges disappeared", async () => {
+  const flow = makeFlow({}, true);
+  flow.document.nodes.push(imageNode("c"));
+  flow.document.groups![0].nodeIds.push("c");
+  flow.document.edges.push({ id: "bc", source: "b", target: "c" });
+  const run = flow.flow.run;
+  flow.flow.run = async (id) => {
+    const outcome = await run(id);
+    flow.document.nodes = flow.document.nodes.filter((n) => n.id !== "b");
+    flow.document.edges = [];
+    return outcome;
+  };
+  const { result } = renderExecution(flow, "g1");
+  await act(async () => {
+    await result.current.start();
+  });
+  assert.deepEqual(calls, ["a"]);
+  assert.equal(result.current.view.phase, "failed");
+  assert.equal(result.current.view.failedNodeId, "b");
+  assert.deepEqual(result.current.view.blockedNodeIds, ["c"]);
+});
+
+test("a stop during POST waits for the server refusal and reports it on the submitted member", async () => {
+  const flow = makeFlow({}, true);
+  let release!: () => void;
+  const post = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  flow.flow.run = async (id) => {
+    calls.push(id);
+    await post;
+    flow.setStatus(id, "running");
+    return { status: "submitted" };
+  };
+  flow.flow.cancel = async (id) => {
+    calls.push(`cancel:${id}`);
+    return "unavailable";
+  };
+  const { result } = renderExecution(flow, "g1");
+  let running!: Promise<void>;
+  await act(async () => {
+    running = result.current.start();
+    await Promise.resolve();
+  });
+  await act(async () => {
+    await result.current.cancel();
+    release();
+    await running;
+  });
+  assert.deepEqual(calls, ["a", "cancel:a"]);
+  assert.equal(result.current.view.phase, "stopped");
+  assert.deepEqual(result.current.view.cancelUnavailableNodeIds, ["a"]);
+});
+
+test("a server price increase replaces the group preflight and requires a fresh approval", async () => {
+  const flow = makeFlow({}, true);
+  const original = flow.flow.run;
+  let rejected = false;
+  flow.flow.run = async (id, approval) => {
+    if (!rejected) {
+      rejected = true;
+      flow.setStatus(id, "failed");
+      return { status: "failed", errorCode: "QUOTE_CHANGED", quoteMicroUsd: 900000 };
+    }
+    if (id === "a") assert.equal(approval?.approvedMicroUsd, 900000);
+    return original(id);
+  };
+  const { result } = renderExecution(flow, "g1");
+  await act(async () => {
+    await result.current.start();
+  });
+  assert.deepEqual(calls, []);
+  assert.equal(result.current.view.phase, "changed");
+  assert.equal(result.current.plan?.steps[0].microUsd, 900000);
+  await act(async () => {
+    await result.current.start();
+  });
+  assert.deepEqual(calls, ["a", "b"]);
 });

@@ -105,6 +105,35 @@ describe("AI Video Generation Route", () => {
   });
 
   describe("POST /video", () => {
+    it("rejects a stale approval before creating a task or reserving credits, but accepts a lower live price", async () => {
+      const { app } = createTestApp();
+      const input = {
+        projectId: testProject.id,
+        prompt: "quoted video",
+        model: "veo-3.1-fast-generate-preview",
+        duration: 4,
+      };
+      const db = getDb();
+      const denied = await requestVideo(app, { ...input, approvedMicroUsd: 479_999 });
+      expect(denied.status).toBe(409);
+      expect(await denied.json()).toMatchObject({
+        success: false,
+        error: { code: "QUOTE_CHANGED", details: { microUsd: 480_000 } },
+      });
+      expect(
+        await db.select().from(generationTasks).where(eq(generationTasks.userId, testUser.id)),
+      ).toHaveLength(0);
+      expect(
+        await db.select().from(balanceLedger).where(eq(balanceLedger.userId, testUser.id)),
+      ).toHaveLength(0);
+      expect(
+        (await db.select().from(user).where(eq(user.id, testUser.id)))[0]?.balanceMicroUsd,
+      ).toBe(testUser.balanceMicroUsd);
+      const allowed = await requestVideo(app, { ...input, approvedMicroUsd: 480_001 });
+      expect(allowed.status).toBe(201);
+      expect(await allowed.json()).toMatchObject({ data: { task: { reservedMicroUsd: 480_000 } } });
+    });
+
     it("returns a queued video generation task instead of a completed video", async () => {
       const { app, aiService, r2Service } = createTestApp();
 

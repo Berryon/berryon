@@ -26,6 +26,9 @@ function makePlan(
       title: `Node ${nodeId}`,
       type: types[nodeId] ?? "image",
       microUsd: 8,
+      signature: null,
+      sourceIds: [],
+      pendingSourceIds: [],
       runStatus: "idle",
       upstreamNodeIds: deps
         ? (deps[nodeId] ?? [])
@@ -420,13 +423,13 @@ test("a step starts only after all of its upstream steps succeeded", async () =>
   const deps = world.deps();
   const startedWhenDStarted: string[][] = [];
   const run = deps.run;
-  deps.run = async (nodeId) => {
+  deps.run = async (nodeId, step) => {
     if (nodeId === "d") {
       startedWhenDStarted.push(
         ["a", "b", "c"].filter((id) => world.statuses.get(id) === "succeeded"),
       );
     }
-    return run(nodeId);
+    return run(nodeId, step);
   };
   const result = await runNodeFlowGroupExecution(plan, deps, { pollIntervalMs: 0 });
   assert.equal(result.outcome, "completed");
@@ -504,8 +507,8 @@ test("cancelling stops new steps and reports cancelled", async () => {
   const world = new ConcurrentWorld();
   const deps = world.deps();
   const run = deps.run;
-  deps.run = async (nodeId) => {
-    const submission = await run(nodeId);
+  deps.run = async (nodeId, step) => {
+    const submission = await run(nodeId, step);
     world.cancelled = true;
     return submission;
   };

@@ -4,7 +4,6 @@ import {
   getVideoModelConfig,
   type NodeFlowNode,
   type NodeFlowVideoDraft,
-  quoteVideoMicroUsd,
 } from "@repo/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -35,7 +34,7 @@ import {
   type NodeFlowRunLifecycleKind,
 } from "@/lib/node-flow-run-lifecycle";
 import { getNodeFlowVideoFramePlan } from "@/lib/node-flow-video-frames";
-import { resolveNodeFlowVideoGeneration } from "@/lib/node-flow-video-settings";
+import { quoteNodeFlowVideo, resolveNodeFlowVideoGeneration } from "@/lib/node-flow-video-settings";
 import {
   changeNodeFlowBatchResultMode,
   useNodeFlowBatchResultMode,
@@ -223,13 +222,11 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
     hasMissingInput ||
     (isImage ? !!imagePreview?.error : !!videoPreview?.error);
   const videoQuoteInput = frozenVideo ?? videoPreview?.value?.input;
-  let microUsd = isImage ? (imagePreview?.value?.microUsd ?? null) : null;
-  if (!isImage && videoQuoteInput)
-    microUsd = quoteVideoMicroUsd({
-      modelId: videoQuoteInput.model,
-      duration: videoQuoteInput.duration,
-      resolution: videoQuoteInput.resolution,
-    }).microUsd;
+  const microUsd = isImage
+    ? (imagePreview?.value?.microUsd ?? null)
+    : videoQuoteInput
+      ? quoteNodeFlowVideo(videoQuoteInput)
+      : null;
   const cancellable = lifecycle.canCancel;
   const nodeSubmitting = ui.isNodeSubmitting ? ui.isNodeSubmitting(node.id) : ui.busy;
   const runDisabled =
@@ -262,7 +259,7 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
       disabled={runDisabled}
       aria-label={`${runLabel} · ${estimate}`}
       title={`${runLabel} · ${estimate}`}
-      onClick={() => ui.onRun(node.id)}
+      onClick={() => ui.onRun(node.id, microUsd ?? undefined)}
     >
       {isImage ? (
         submitIcon

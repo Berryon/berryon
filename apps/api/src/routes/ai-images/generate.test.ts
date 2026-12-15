@@ -127,6 +127,27 @@ describe("AI Image Generation Route", () => {
       },
     );
 
+    it("validates and enforces even a zero image cap before reserving credits", async () => {
+      const { app } = createTestApp();
+      const input = {
+        projectId: testProject.id,
+        prompt: "a queued cat",
+        model: "nano-banana-2",
+        aspectRatio: "1:1",
+      };
+      for (const approvedMicroUsd of [-1, 0.5, "18000"]) {
+        expect((await requestGenerate(app, { ...input, approvedMicroUsd })).status).toBe(400);
+      }
+      const denied = await requestGenerate(app, { ...input, approvedMicroUsd: 0 });
+      expect(denied.status).toBe(409);
+      expect(await denied.json()).toMatchObject({
+        error: { code: "QUOTE_CHANGED", details: { microUsd: 18_000 } },
+      });
+      expect(await getDb().select().from(generationTasks)).toHaveLength(0);
+      expect(await getDb().select().from(balanceLedger)).toHaveLength(0);
+      expect((await requestGenerate(app, { ...input, approvedMicroUsd: 18_000 })).status).toBe(201);
+    });
+
     it("returns a queued image generation task instead of a completed image", async () => {
       const { app, aiService, r2Service } = createTestApp();
 

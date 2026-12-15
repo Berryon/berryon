@@ -2,6 +2,8 @@ export const batch = {
   title: "批量生成",
   open: "打开批量生成",
   close: "关闭批量生成",
+  startWithCost: "开始批量 · {{cost}}",
+  confirm: "将生成 {{count}} 个镜头，预估费用 {{cost}}。确认开始？",
   start: "开始批量",
   pause: "暂停",
   resume: "继续",
