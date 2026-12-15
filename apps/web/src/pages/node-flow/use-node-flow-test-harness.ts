@@ -283,9 +283,9 @@ export function setup({
     restoreNodeFlowDocument,
   };
   const hook = runInNewContext(`${hookSource}; useNodeFlow`, globals) as typeof useNodeFlow;
-  const render = () => {
+  const render = (paused = false) => {
     cursor = 0;
-    return hook(projectId, initial, initialTitle);
+    return hook(projectId, initial, initialTitle, { paused });
   };
   render();
   return {

@@ -25,6 +25,7 @@ const user = {
   updatedAt: now,
   timezone: "America/Los_Angeles",
   bio: "Original",
+  website: "https://example.test/original",
 };
 
 function project(id, owner = user) {
@@ -70,6 +71,7 @@ export async function installFixtures(context, delays = new Map()) {
   const profile = { ...user, isAdmin: false };
   const data = {
     "/api/user/me": profile,
+    "/api/orders": { orders: [] },
     "/api/project-folders/list": [],
     "/api/projects": project(flowId),
     [`/api/projects/${canvasId}`]: project(canvasId),
@@ -134,7 +136,17 @@ export async function installFixtures(context, delays = new Map()) {
             req.headers()["access-control-request-headers"] ?? "content-type",
         },
       });
-    if (delays.has(path)) await delays.get(path);
+    if (path === "/api/profiles/update" || (path === "/api/user/me" && req.method() === "PATCH")) {
+      Object.assign(profile, req.postDataJSON());
+      // Response belongs to the account that submitted it, even if another tab switches meanwhile.
+      const saved = { ...profile };
+      if (delays.has(path)) await delays.get(path);
+      return route.fulfill({ headers, json: { success: true, data: saved } });
+    }
+    if (delays.has(path)) {
+      const status = await delays.get(path);
+      if (status) return route.fulfill({ headers, status, json: { success: false } });
+    }
     if (path === "/api/auth/get-session")
       return route.fulfill({
         headers,
@@ -152,7 +164,23 @@ export async function installFixtures(context, delays = new Map()) {
       });
     if (path.endsWith("/events"))
       return route.fulfill({ headers, contentType: "text/event-stream", body: ": mock\n\n" });
-    if (path === "/api/user/timezone") profile.timezone = req.postDataJSON().timezone;
+    if (path === "/api/user/timezone") {
+      profile.timezone = req.postDataJSON().timezone;
+      return route.fulfill({ headers, json: { success: true, data: profile } });
+    }
+    if (path === "/api/user/balance/history") {
+      const entry = {
+        id: profile.id,
+        type: "generation",
+        amountMicroUsd: -1000,
+        projectName: `Usage for ${profile.email}`,
+        createdAt: now,
+      };
+      return route.fulfill({
+        headers,
+        json: { success: true, data: { entries: [entry], pagination: { total: 1 } } },
+      });
+    }
     if (path === "/api/projects/list") {
       const { editorType, page, limit } = req.postDataJSON();
       const rows =
@@ -175,7 +203,7 @@ export async function installFixtures(context, delays = new Map()) {
           ? [{ id: "p1", type: "prompt", name: "Light", content: "Muted studio lighting" }]
           : [1, 2].map((i) => ({
               id: `11111111-1111-4111-8111-11111111116${i}`,
-              name: `Test ${i}`,
+              title: profile.id === user.id ? `Test ${i}` : `Second asset ${i}`,
               type: "image",
               r2Url: `${origin}/favicon-32.png`,
               width: 32,

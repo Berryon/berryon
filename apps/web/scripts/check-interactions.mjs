@@ -40,6 +40,11 @@ try {
   const button = (name) => page.getByRole("button", { name, exact: true });
   const menuItem = (name) => page.getByRole("menuitem", { name });
   const dialog = page.getByRole("dialog");
+  const openSettings = (tab) =>
+    page.evaluate((tab) => {
+      history.replaceState(history.state, "", `?tab=${tab}`);
+      window.dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
+    }, tab);
   async function openPicker(name) {
     await button("Add to message").click();
     await menuItem(name).click();
@@ -135,6 +140,8 @@ try {
       if (rect.top < 0 || rect.bottom > innerHeight || rect.left < 0 || rect.right > innerWidth)
         throw Error("Menu outside viewport");
     });
+    const pendingEdit = Promise.withResolvers();
+    delays.set(`/api/projects/${flowId}`, pendingEdit.promise);
     await page.keyboard.press("Backspace");
     await node("second").waitFor({ state: "detached" });
     assert.equal(await node("first").count(), 1);
@@ -159,6 +166,29 @@ try {
         );
       });
     const firstNode = await node("first").elementHandle();
+    // Force a background profile refresh while the editor has a local deletion. A cold
+    // remount would restore both original nodes from the fixture.
+    await openSettings("billing");
+    delays.set("/api/user/me", Promise.resolve(503));
+    const failed = page.waitForResponse((res) => res.status() === 503);
+    await button("Refresh balance").click();
+    await failed;
+    const retry = Promise.withResolvers();
+    delays.set("/api/user/me", retry.promise);
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "detached" });
+    await node("first").waitFor({ state: "hidden" });
+    assert.ok(await firstNode.evaluate((el) => el.isConnected && !!el.closest("[inert]")));
+    await page.keyboard.press("Backspace");
+    retry.resolve();
+    delays.delete("/api/user/me");
+    await node("first").waitFor();
+    assert.ok(await firstNode.evaluate((el) => el.isConnected));
+    assert.equal(await node("second").count(), 0);
+    pendingEdit.resolve();
+    delays.clear();
+    console.log("PASS Background 503 suspends the editor and retry preserves local changes");
+
     const rechecked = page.waitForResponse("**/api/auth/get-session*");
     await notifySession(otherTab);
     await rechecked;
@@ -233,12 +263,94 @@ try {
     await otherSidebar.getByText("Second Account", { exact: true }).waitFor();
     assert.equal(await otherTab.locator(privileged).count(), 0);
     assert.equal(creates, 1);
-    await otherTab.close();
     Object.assign(profile, previous);
     console.log("PASS Session recheck creates once and account switch closes the editor");
 
+    await page.goto(`${origin}/flows/${flowId}`);
+    await node("first").waitFor();
+    await openSettings("billing");
+    profile.isAdmin = false;
+    await button("Refresh balance").click();
+    await page.waitForURL(`${origin}/app`);
+    assert.equal(await node("first").count(), 0);
+    Object.assign(profile, previous);
+    console.log("PASS Same-account access revocation closes the editor");
+
     await page.goto(`${origin}/assets?tab=account`);
     const bio = dialog.getByPlaceholder("A short public bio");
+    const name = dialog.locator("#name");
+    const save = button("Save Changes");
+    const writes = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (
+        (path === "/api/profiles/update" && request.method() === "POST") ||
+        (path === "/api/user/me" && request.method() === "PATCH")
+      )
+        writes.push({ path, body: request.postDataJSON(), owner: profile.id });
+    });
+    await button("Usage").click();
+    await dialog.getByText(`Usage for ${profile.email}`).waitFor();
+    await button("Account").click();
+    await page.getByText("Test 1", { exact: true }).waitFor();
+    await save.and(page.locator(":enabled")).waitFor();
+    await name.fill("Name only");
+    const sameUser = Promise.withResolvers();
+    delays.set("/api/auth/get-session", sameUser.promise);
+    await notifySession(otherTab);
+    await save.and(page.locator(":disabled")).waitFor();
+    await save.evaluate((button) => button.click());
+    assert.equal(await bio.inputValue(), previous.bio);
+    assert.equal(await dialog.locator("#profile-website").inputValue(), previous.website);
+    assert.equal(await name.inputValue(), "Name only");
+    assert.deepEqual(writes, []);
+    sameUser.resolve();
+    delays.clear();
+    await save.click();
+    await dialog.getByText("Saved successfully").waitFor();
+    assert.deepEqual(writes, [
+      { path: "/api/user/me", body: { name: "Name only" }, owner: previous.id },
+    ]);
+    assert.equal(profile.bio, previous.bio);
+    assert.equal(profile.website, previous.website);
+    console.log("PASS Same-user recheck preserves drafts and name-only save omits public fields");
+
+    const firstSave = Promise.withResolvers();
+    delays.set("/api/profiles/update", firstSave.promise);
+    await name.fill("Never send to B");
+    await bio.fill("A profile");
+    const submitted = page.waitForRequest("**/api/profiles/update");
+    await save.click();
+    await submitted;
+    const checking = Promise.withResolvers();
+    delays.set("/api/auth/get-session", checking.promise);
+    Object.assign(profile, ordinary);
+    const switching = page.waitForRequest("**/api/auth/get-session*");
+    await notifySession(otherTab);
+    await switching;
+    await dialog.getByRole("combobox").and(page.locator(":disabled")).waitFor();
+    firstSave.resolve();
+    await save.and(page.locator(":disabled")).waitFor();
+    await save.evaluate((button) => button.click());
+    assert.equal(await name.inputValue(), "Never send to B");
+    assert.equal(await bio.inputValue(), "A profile");
+    assert.deepEqual(writes.slice(1), [
+      { path: "/api/profiles/update", body: { bio: "A profile" }, owner: previous.id },
+    ]);
+    checking.resolve();
+    delays.clear();
+    await page.getByText("Second asset 1", { exact: true }).waitFor();
+    assert.equal(await page.getByText("Test 1", { exact: true }).count(), 0);
+    await openSettings("account");
+    await button("Usage").click();
+    await dialog.getByText(`Usage for ${ordinary.email}`).waitFor();
+    assert.equal(await dialog.getByText(`Usage for ${previous.email}`).count(), 0);
+    assert.equal(writes.length, 2);
+    await otherTab.close();
+    Object.assign(profile, previous);
+    console.log("PASS Switching owners blocks both save steps and clears assets and usage history");
+
+    await page.goto(`${origin}/assets?tab=account`);
     // Wait for the session-backed profile before replacing its initial value.
     await page.waitForFunction(
       () => document.querySelector('[role="dialog"] textarea')?.value === "Original",
@@ -253,6 +365,13 @@ try {
         ?.textContent.includes("America/Louisville"),
     );
     assert.equal(await bio.inputValue(), "Unsaved");
+    await name.fill("Updated together");
+    await save.click();
+    await dialog.getByText("Saved successfully").waitFor();
+    assert.deepEqual(writes.slice(2), [
+      { path: "/api/profiles/update", body: { bio: "Unsaved" }, owner: previous.id },
+      { path: "/api/user/me", body: { name: "Updated together" }, owner: previous.id },
+    ]);
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "detached" });
     await button("Select").click();

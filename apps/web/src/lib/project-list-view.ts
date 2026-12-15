@@ -141,6 +141,7 @@ export function projectRoute(project: { id: string; editorType?: string }) {
 
 /** Deduplicate pages by project id while keeping server order (pagination must not repeat rows). */
 export function mergeProjectListPages(pages: readonly ProjectListPage[]): ProjectSummary[] {
+  if (pages.at(-1)?.pagination.total === 0) return [];
   const seen = new Set<string>();
   const merged: ProjectSummary[] = [];
   for (const page of pages) {

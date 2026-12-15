@@ -109,13 +109,15 @@ export async function fetchProjectById(
 /**
  * Hook to fetch single project details
  */
-export function useProject(id: string) {
+export function useProject(id: string, options?: { retainWhileHidden?: boolean }) {
   const { data: session, isPending, error } = useSession();
-  const ownerId = isPending || error ? undefined : session?.user.id;
+  // Only a gated, hidden editor can retain the previous snapshot across a failed session check.
+  const ownerId =
+    !options?.retainWhileHidden && (isPending || error) ? undefined : session?.user.id;
   return useQuery({
     queryKey: projectKeys(ownerId).detail(id),
     queryFn: ({ signal }) => fetchProjectById(id, ownerId, { signal }),
-    enabled: Boolean(ownerId && id),
+    enabled: Boolean(!isPending && !error && ownerId && id),
   });
 }
 

@@ -46,6 +46,7 @@ import { reorderNodeFlowReferences } from "@/lib/node-flow-references";
 import { getNodeFlowSaveTargets } from "@/lib/node-flow-save-targets";
 import { requestNodeFlowSubjectCreate } from "@/lib/node-flow-subject-create-intent";
 import { getCanvasRoute, getNodeFlowRoute, ROUTES } from "@/lib/routes";
+import { canUseVideoWorkspace } from "@/lib/video-workspace";
 import { NodeFlowClipMetadata } from "./node-flow-clip-metadata";
 import {
   createNodeFlowMenuNode,
@@ -115,8 +116,10 @@ function NodeFlowEditor({
 }) {
   const { t } = useTranslation("nodeFlow");
   const navigate = useNavigate();
-  const flow = useNodeFlow(projectId, initial, name, { billingEnabled });
-  const editor = useNodeFlowEditor(flow);
+  const { data: account } = useUserMe();
+  const paused = !canUseVideoWorkspace(account);
+  const flow = useNodeFlow(projectId, initial, name, { billingEnabled, paused });
+  const editor = useNodeFlowEditor(flow, paused);
   const playlist = useNodeFlowPlaylist(flow.document, editor, () => setOpenResultsNodeId(null));
   const videoTrim = useNodeFlowVideoTrim(flow.document, editor);
   const audioNode = useNodeFlowAudioNode(flow.document, editor, (nodeId) => upload(nodeId));
@@ -138,7 +141,6 @@ function NodeFlowEditor({
   );
   const { data: session, isPending: sessionPending } = useSession();
   const { data: projects } = useProjects(1, 100);
-  const { data: account } = useUserMe();
   const saveAsset = useSaveFromCanvas();
   const [picker, setPicker] = useState<{ nodeId?: string } | null>(null);
   const [libraryOwner, setLibraryOwner] = useState<string | null>(null);
@@ -175,7 +177,7 @@ function NodeFlowEditor({
     position: { x: number; y: number } | null;
   } | null>(null);
   const [uploadBatch] = useState(createNodeFlowUploadBatch);
-  const locked = flow.conflict;
+  const locked = flow.conflict || paused;
   const canvasDisplay = useNodeFlowCanvasDisplay({
     document: flow.document,
     editor,
@@ -790,7 +792,7 @@ function NodeFlowEditor({
 export function NodeFlowPage() {
   const { id = "" } = useParams<{ id: string }>();
   const { t } = useTranslation("nodeFlow");
-  const { data: project, isPending, refetch } = useProject(id);
+  const { data: project, isPending, refetch } = useProject(id, { retainWhileHidden: true });
   if (isPending)
     return (
       <div role="status" className="m-auto">

@@ -89,7 +89,7 @@ export type CreateMenu = {
   direction?: "input" | "output";
 };
 
-export function useNodeFlowEditor(flow: FlowController) {
+export function useNodeFlowEditor(flow: FlowController, paused = false) {
   const { t } = useTranslation("nodeFlow");
   const graph = useReactFlow();
   const [nodes, setNodes, onNodesChange] = useNodesState<EditorNode>(
@@ -691,6 +691,7 @@ export function useNodeFlowEditor(flow: FlowController) {
   }, [flow.edit, flow.conflict, history]);
 
   useEffect(() => {
+    if (paused) return;
     // The context menu restores canvas focus but still owns its commands until dismissed.
     const blocked = (event: Event) =>
       event.defaultPrevented || flow.conflict || !!menu || !isNodeFlowShortcutTarget(event.target);
@@ -750,6 +751,7 @@ export function useNodeFlowEditor(flow: FlowController) {
       window.removeEventListener("paste", pasteEvent);
     };
   }, [
+    paused,
     copy,
     flow.conflict,
     graph,

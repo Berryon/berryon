@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { lazy, type ReactNode, Suspense, useEffect } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useLayoutEffect, useState } from "react";
 import { type Location, Navigate, Route, Routes, useLocation } from "react-router";
 import { siteUrl } from "@/site/lib/routes";
 import { CheckoutReturnHandler } from "./components/common/checkout-return-handler";
@@ -19,6 +19,7 @@ import { AppLayout } from "./layouts/app-layout";
 import { CanvasLayout } from "./layouts/canvas-layout";
 import { ContentLayout } from "./layouts/content-layout";
 import { type AppRouteDefinition, type AppRouteId, appRoutes } from "./lib/app-route-config";
+import { useSession } from "./lib/auth-client";
 import { preloadCanvasPageChunk, preloadNodeFlowPageChunk } from "./lib/canvas-prefetch";
 import { getFeatureGuideUrl } from "./lib/feature-guide";
 import { queryClient } from "./lib/query-client";
@@ -216,6 +217,19 @@ function renderRoutes(
 function App() {
   useCanvasGestureGuard();
   const location = useLocation();
+  const { data: session, isPending, isRefetching } = useSession();
+  const owner = session?.user.id;
+  const [cacheOwner, setCacheOwner] = useState(owner);
+  const switching = !isPending && !isRefetching && cacheOwner !== owner;
+  // Unmount old observers before clearing unscoped queries (assets, usage, etc.). The next
+  // account must not mount until the clear finishes, or we could erase its first requests.
+  useLayoutEffect(() => {
+    if (!switching) return;
+    if (cacheOwner) queryClient.clear();
+    setCacheOwner(owner);
+  }, [switching, cacheOwner, owner]);
+  if (switching && cacheOwner) return <LoadingScreen />;
+
   const locationState = location.state as { backgroundLocation?: Location } | null;
   const backgroundLocation = locationState?.backgroundLocation;
 

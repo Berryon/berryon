@@ -4,14 +4,22 @@ import { installDomTestGlobals } from "@/lib/dom-test-setup";
 
 const dom = installDomTestGlobals();
 const { renderHook, cleanup, waitFor, act } = await import("@testing-library/react");
-const { QueryClient } = await import("@tanstack/react-query");
+const { MutationCache, QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
 const { env } = await import("@/env");
-const { useUserMe } = await import("./use-user-me");
+// Better Auth captures fetch when its client is created. Dispatch to the current offline fixture.
+const nativeFetch = globalThis.fetch;
+let fixture: typeof fetch;
+globalThis.fetch = ((...args: Parameters<typeof fetch>) => fixture(...args)) as typeof fetch;
+const { useSession } = await import("@/lib/auth-client");
+const { useUpdateProfile } = await import("./use-profile");
+const { canWriteAccount, useUserMe } = await import("./use-user-me");
 
-after(() => dom.restore());
+after(() => {
+  globalThis.fetch = nativeFetch;
+  dom.restore();
+});
 
 test("a late admin profile cannot populate another login or a signed-out view", async () => {
-  const originalFetch = globalThis.fetch;
   const originalMockSession = env.VITE_DEV_MOCK_SESSION;
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -23,7 +31,7 @@ test("a late admin profile cannot populate another login or a signed-out view", 
   client.setQueryData(["user", "me", owner, "old-session"], { id: owner, isAdmin: true });
   let profile = admin;
   env.VITE_DEV_MOCK_SESSION = true;
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
+  fixture = (async (input: RequestInfo | URL) => {
     const url = new URL(input instanceof Request ? input.url : String(input));
     if (url.pathname.endsWith("/get-session")) return Response.json(null);
     assert.equal(url.pathname, "/api/user/me");
@@ -47,7 +55,67 @@ test("a late admin profile cannot populate another login or a signed-out view", 
   } finally {
     cleanup();
     client.clear();
-    globalThis.fetch = originalFetch;
     env.VITE_DEV_MOCK_SESSION = originalMockSession;
+  }
+});
+
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+test("queued profile writes recheck the live session before dispatch", async () => {
+  const queued = deferred();
+  const checking = deferred();
+  const client = new QueryClient({
+    mutationCache: new MutationCache({ onMutate: () => queued.promise }),
+  });
+  const user = { id: "first", name: "First" };
+  const writes: string[] = [];
+  let holdSession = false;
+  fixture = (async (input: RequestInfo | URL) => {
+    const path = new URL(input instanceof Request ? input.url : String(input)).pathname;
+    if (path.endsWith("/get-session")) {
+      if (holdSession) await checking.promise;
+      return Response.json({ user, session: { id: "login", userId: user.id } });
+    }
+    if (path !== "/api/user/me") writes.push(path);
+    return Response.json({ success: true, data: user });
+  }) as typeof fetch;
+  try {
+    const { result } = renderHook(
+      () => ({ session: useSession(), me: useUserMe(), save: useUpdateProfile() }),
+      {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        ),
+      },
+    );
+    await act(async () => {
+      await result.current.session.refetch();
+    });
+    await waitFor(() => assert.equal(result.current.me.data?.id, user.id));
+    assert.ok(canWriteAccount(client, result.current.session.data));
+    act(() => result.current.save.mutate({ bio: "Draft" }));
+    await waitFor(() => assert.ok(result.current.save.isPending));
+    holdSession = true;
+    act(() => {
+      void result.current.session.refetch();
+    });
+    await waitFor(() => assert.ok(result.current.session.isRefetching));
+    assert.equal(result.current.session.data?.user.id, user.id);
+    queued.resolve();
+    await waitFor(() => assert.ok(result.current.save.isError));
+    assert.deepEqual(writes, []);
+    checking.resolve();
+    await waitFor(() => assert.equal(result.current.session.isRefetching, false));
+  } finally {
+    queued.resolve();
+    checking.resolve();
+    cleanup();
+    client.clear();
   }
 });

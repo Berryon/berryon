@@ -97,6 +97,14 @@ test("load more uses the latest total and stops even if an empty page reports mo
   pages.push({ projects: [], pagination: { page: 3, limit: 20, total: 100 } });
   assert.equal(projectListPagination(pages).remaining, 0);
   assert.equal(projectListNextPageParam(pages), undefined);
+  pages.push({ projects: [], pagination: { page: 4, limit: 20, total: 0 } });
+  assert.deepEqual(mergeProjectListPages(pages), []);
+  assert.deepEqual(projectListPagination(pages), {
+    loaded: 0,
+    total: 0,
+    remaining: 0,
+    hasMore: false,
+  });
 });
 
 test("overlapping pages respect server offsets and a growing total, including legacy lists", () => {

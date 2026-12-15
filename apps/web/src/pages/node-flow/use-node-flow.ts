@@ -42,6 +42,7 @@ export interface NodeFlowRunOutcome {
 
 export interface UseNodeFlowOptions {
   billingEnabled?: boolean;
+  paused?: boolean;
 }
 
 export function useNodeFlow(
@@ -51,6 +52,11 @@ export function useNodeFlow(
   options: UseNodeFlowOptions = {},
 ) {
   const billingEnabled = options.billingEnabled ?? true;
+  // The hidden editor stays mounted during identity checks. Queued work must consult the
+  // latest access state, including after awaiting a previous save or submission.
+  const paused = options.paused ?? false;
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
   const { t } = useTranslation("nodeFlow");
   const { data: session } = useSession();
   const queryClient = useQueryClient();
@@ -226,6 +232,7 @@ export function useNodeFlow(
 
   const write = useCallback(
     async (attempt: SaveAttempt) => {
+      if (pausedRef.current || !mounted.current) throw new Error(t("saveFailed"));
       pendingAttempt.current = attempt;
       try {
         await runWithSaveTimeout(
@@ -261,7 +268,7 @@ export function useNodeFlow(
       clearPendingAttempt(attempt);
       acknowledge(attempt);
     },
-    [acknowledge, clearPendingAttempt, confirm, markConflict, projectId, updateProject],
+    [acknowledge, clearPendingAttempt, confirm, markConflict, projectId, t, updateProject],
   );
 
   const settleTitleAttempt = useCallback(async () => {
@@ -333,7 +340,7 @@ export function useNodeFlow(
     async (force: boolean) => {
       if (saveTimer.current !== null) clearTimeout(saveTimer.current);
       saveTimer.current = null;
-      if (conflictRef.current || !mounted.current) return false;
+      if (pausedRef.current || conflictRef.current || !mounted.current) return false;
       return getRetry().flush(force);
     },
     [getRetry],
@@ -401,9 +408,10 @@ export function useNodeFlow(
     [describeSaveFailure, getRetry, queue, settleTitleAttempt, t, trackSaving, write],
   );
 
+  const suspendSave = conflict || paused;
   // biome-ignore lint/correctness/useExhaustiveDependencies: every document edit restarts the save debounce.
   useEffect(() => {
-    if (!queue.isDirty() || conflict) return;
+    if (!queue.isDirty() || suspendSave) return;
     const timer = setTimeout(() => {
       saveTimer.current = null;
       void saveAutomatically();
@@ -413,7 +421,7 @@ export function useNodeFlow(
       clearTimeout(timer);
       if (saveTimer.current === timer) saveTimer.current = null;
     };
-  }, [document, conflict, queue, saveAutomatically]);
+  }, [document, suspendSave, queue, saveAutomatically]);
 
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
@@ -494,6 +502,7 @@ export function useNodeFlow(
 
   const run = useCallback(
     async (nodeId: string): Promise<NodeFlowRunOutcome> => {
+      if (pausedRef.current) return { status: "blocked" };
       if (conflictRef.current) {
         return { status: "blocked", error: t("saveConflict") };
       }
@@ -511,7 +520,7 @@ export function useNodeFlow(
             | { kind: "ready"; attempt: NodeFlowSubmission; recovering: boolean }
             | { kind: "blocked"; outcome: NodeFlowRunOutcome }
           > => {
-            if (conflictRef.current || !mounted.current) {
+            if (pausedRef.current || conflictRef.current || !mounted.current) {
               return { kind: "blocked", outcome: { status: "blocked", error: t("saveConflict") } };
             }
             const value = current.current;
@@ -541,7 +550,7 @@ export function useNodeFlow(
               if (billingEnabled && (await promptFirstPurchase(session.user.id))) {
                 return { kind: "blocked", outcome: { status: "blocked" } };
               }
-              if (!mounted.current || conflictRef.current) {
+              if (pausedRef.current || !mounted.current || conflictRef.current) {
                 return {
                   kind: "blocked",
                   outcome: { status: "blocked", error: t("saveConflict") },
@@ -588,7 +597,8 @@ export function useNodeFlow(
         }
 
         attempt = admission.attempt;
-        if (!mounted.current) {
+        if (pausedRef.current || !mounted.current) {
+          if (mounted.current) setRun({ ...attempt, status: "unknown", error: null });
           return { status: "blocked", runId: attempt.id };
         }
         const task =
@@ -691,7 +701,12 @@ export function useNodeFlow(
   const cancel = useCallback(
     async (nodeId: string): Promise<NodeFlowCancelOutcome> => {
       const attempt = getNodeFlowRun(current.current, nodeId);
-      if (submittingNodesRef.current.has(nodeId) || !attempt?.taskId || conflictRef.current)
+      if (
+        pausedRef.current ||
+        submittingNodesRef.current.has(nodeId) ||
+        !attempt?.taskId ||
+        conflictRef.current
+      )
         return "unavailable";
       cancellingRef.current += 1;
       busyRef.current = submittingNodesRef.current.size > 0 || cancellingRef.current > 0;
@@ -746,7 +761,7 @@ export function useNodeFlow(
 
   const edit = useCallback(
     (update: (value: NodeFlowDocument) => NodeFlowDocument) => {
-      if (conflictRef.current) return;
+      if (pausedRef.current || conflictRef.current) return;
       try {
         change((doc) => editIdleNodeFlow(doc, update));
       } catch (error) {
@@ -768,7 +783,7 @@ export function useNodeFlow(
     }, []),
     title,
     updateTitle: (value: string) => {
-      if (conflictRef.current) return false;
+      if (pausedRef.current || conflictRef.current) return false;
       if (!value || value !== value.trim() || value.length > 100) return false;
       if (value === currentTitle.current) return true;
       currentTitle.current = value;
