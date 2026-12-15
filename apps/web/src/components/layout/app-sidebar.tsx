@@ -251,7 +251,6 @@ export function AppSidebar({
           ))}
           {isExpanded && session?.user.id ? (
             <SidebarRecents
-              ownerId={session.user.id}
               canUseVideo={canUseVideo}
               onNavigate={handleInternalNavigation}
               state={navigationState}

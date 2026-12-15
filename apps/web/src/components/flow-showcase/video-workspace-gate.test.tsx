@@ -54,3 +54,9 @@ test("everyone else, and failed profile loads, are redirected to the app home", 
     view.unmount();
   }
 });
+
+test("a pending identity check overrides a previous admin profile", () => {
+  const view = renderGate({ isAdmin: true }, true);
+  assert.ok(view.queryByTestId("skeleton"));
+  assert.equal(view.queryByTestId("gallery"), null);
+});

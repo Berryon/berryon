@@ -13,6 +13,7 @@ const shell = existsSync(resolve(root, "__spa-fallback.html"))
   : "/index.html";
 export const origin = "https://berryon.test";
 export const canvasId = "11111111-1111-4111-8111-111111111196";
+export const secondCanvasId = "11111111-1111-4111-8111-111111111197";
 export const flowId = "11111111-1111-4111-8111-111111111180";
 const now = new Date().toISOString();
 const user = {
@@ -26,12 +27,12 @@ const user = {
   bio: "Original",
 };
 
-function project(id) {
+function project(id, owner = user) {
   const flow = id === flowId;
   return {
     id,
-    userId: user.id,
-    name: "Interaction test",
+    userId: owner.id,
+    name: owner.id === user.id ? "Interaction test" : "Second account design",
     defaultChatComposerMode: "agent",
     editorType: flow ? "flow" : "canvas",
     canvasRevision: 0,
@@ -61,7 +62,7 @@ function project(id) {
   };
 }
 
-export async function installFixtures(context) {
+export async function installFixtures(context, delays = new Map()) {
   await context.addInitScript(({ key, id }) => localStorage.setItem(key, JSON.stringify([id])), {
     key: RELEASE_CAMPAIGN_STORAGE_KEY,
     id: ACTIVE_RELEASE_CAMPAIGN.id,
@@ -70,6 +71,7 @@ export async function installFixtures(context) {
   const data = {
     "/api/user/me": profile,
     "/api/project-folders/list": [],
+    "/api/projects": project(flowId),
     [`/api/projects/${canvasId}`]: project(canvasId),
     [`/api/projects/${flowId}`]: project(flowId),
     "/api/agent/skills/list": {
@@ -80,6 +82,14 @@ export async function installFixtures(context) {
           description: "Style",
           version: "1",
           inputs: [],
+          category: "style",
+          recommended: false,
+          slots: [{ key: "painting", name: { en: "Painting", "zh-CN": "油画" }, count: 1 }],
+          taskDraft: {
+            revision: 1,
+            template: { en: "Paint in oils", "zh-CN": "绘制油画" },
+            placeholders: {},
+          },
           samples: [],
           cover: null,
           order: 1,
@@ -124,14 +134,15 @@ export async function installFixtures(context) {
             req.headers()["access-control-request-headers"] ?? "content-type",
         },
       });
+    if (delays.has(path)) await delays.get(path);
     if (path === "/api/auth/get-session")
       return route.fulfill({
         headers,
         json: {
           user: profile,
           session: {
-            id: "test",
-            userId: user.id,
+            id: `session-${profile.id}`,
+            userId: profile.id,
             createdAt: now,
             updatedAt: now,
             expiresAt: new Date(Date.now() + 86400000).toISOString(),
@@ -144,9 +155,11 @@ export async function installFixtures(context) {
     if (path === "/api/user/timezone") profile.timezone = req.postDataJSON().timezone;
     if (path === "/api/projects/list") {
       const { editorType, page, limit } = req.postDataJSON();
-      const projects = [project(canvasId), project(flowId)].filter(
-        (row) => !editorType || editorType === row.editorType,
-      );
+      const rows =
+        profile.id === user.id
+          ? [project(canvasId), project(flowId)]
+          : [project(secondCanvasId, profile)];
+      const projects = rows.filter((row) => !editorType || editorType === row.editorType);
       return route.fulfill({
         headers,
         json: {

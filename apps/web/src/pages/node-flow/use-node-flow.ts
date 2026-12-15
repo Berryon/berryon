@@ -5,7 +5,7 @@ import {
   nodeFlowDocumentSchema,
 } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useBlocker } from "react-router";
 import { toast } from "sonner";
@@ -440,6 +440,8 @@ export function useNodeFlow(
         busyRef.current ||
         uncommittedDraft.current),
   );
+  // Saving re-renders the editor. Only a new blocked navigation may start another departure.
+  const saveOnDeparture = useEffectEvent(() => save());
   useEffect(() => {
     if (blocker.state !== "blocked") return;
     if (busyRef.current || uncommittedDraft.current) {
@@ -448,7 +450,7 @@ export function useNodeFlow(
     }
     let active = true;
     void saveBeforeCanvasDeparture(
-      save,
+      () => saveOnDeparture(),
       () =>
         queue.isDirty() ||
         hasUnknownTitle() ||
@@ -462,7 +464,7 @@ export function useNodeFlow(
     return () => {
       active = false;
     };
-  }, [blocker, hasUnknownTitle, queue, save]);
+  }, [blocker, hasUnknownTitle, queue]);
 
   const setRun = useCallback(
     (run: NodeFlowRunRecord) => {

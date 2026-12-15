@@ -18,22 +18,19 @@ export interface SidebarRecentProject {
  * the list (and its "view all" link to Design) looks exactly as it did before Video existed.
  */
 export function SidebarRecents({
-  ownerId,
   canUseVideo,
   onNavigate,
   state,
 }: {
-  ownerId: string;
   canUseVideo: boolean;
   onNavigate: () => void;
   state?: { restoreMobileMenuFocus: boolean };
 }) {
-  const { data } = useProjects(
-    1,
-    5,
-    { ownerId },
-    { sort: "updatedAt", order: "desc", ...(canUseVideo ? {} : { editorType: "canvas" }) },
-  );
+  const { data } = useProjects(1, 5, undefined, {
+    sort: "updatedAt",
+    order: "desc",
+    ...(canUseVideo ? {} : { editorType: "canvas" }),
+  });
   return (
     <SidebarRecentsList
       projects={data?.projects ?? []}

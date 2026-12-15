@@ -162,13 +162,15 @@ export function projectListPagination(
   limit = PROJECT_LIST_PAGE_SIZE,
 ) {
   const loaded = mergeProjectListPages(pages).length;
-  const explicitTotal = pages.find((page) => typeof page.pagination?.total === "number")?.pagination
-    .total;
-  if (typeof explicitTotal === "number") {
-    const total = Math.max(explicitTotal, 0);
-    return { loaded, total, remaining: Math.max(total - loaded, 0), hasMore: total > loaded };
-  }
   const lastPage = pages.at(-1);
+  const explicitTotal = lastPage?.pagination.total;
+  if (typeof explicitTotal === "number" && lastPage) {
+    const total = Math.max(explicitTotal, 0);
+    // Page offsets count server rows, even when concurrent edits cause overlapping IDs.
+    const { page, limit: pageSize } = lastPage.pagination;
+    const remaining = lastPage.projects.length ? Math.max(total - page * pageSize, 0) : 0;
+    return { loaded, total, remaining, hasMore: remaining > 0 };
+  }
   const maybeMore = !!lastPage && lastPage.projects.length >= limit;
   return {
     loaded,

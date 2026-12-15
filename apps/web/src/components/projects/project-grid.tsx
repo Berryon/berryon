@@ -22,8 +22,10 @@ export function ProjectGrid({
         <div key={project.id} className="group relative">
           <Link
             to={projectRoute(project)}
-            onPointerEnter={() => prefetchCanvasRoute(project.id, project.editorType)}
-            onFocus={() => prefetchCanvasRoute(project.id, project.editorType)}
+            onPointerEnter={() =>
+              prefetchCanvasRoute(project.id, project.editorType, project.userId)
+            }
+            onFocus={() => prefetchCanvasRoute(project.id, project.editorType, project.userId)}
             className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <Card className="overflow-hidden border-white/10 bg-white/2 transition-colors hover:bg-white/5">

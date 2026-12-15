@@ -23,6 +23,7 @@ import {
   useUpdateFlowShowcase,
 } from "@/hooks/use-flow-showcases";
 import { useUpdateProject } from "@/hooks/use-projects";
+import { getCurrentUserId, useSession } from "@/lib/auth-client";
 import {
   formatShowcaseNodeCountLine,
   formatShowcaseRuntime,
@@ -53,6 +54,8 @@ export function FlowShowcaseDetailDialog({
 }: FlowShowcaseDetailDialogProps) {
   const { t } = useTranslation("nodeFlow");
   const navigate = useNavigate();
+  const { data: session } = useSession();
+  const ownerId = session?.user.id;
   const clone = useCloneFlowShowcase();
   const update = useUpdateFlowShowcase();
   const remove = useDeleteFlowShowcase();
@@ -76,9 +79,10 @@ export function FlowShowcaseDetailDialog({
     : "";
 
   const use = async () => {
-    if (!current) return;
+    if (!current || !ownerId) return;
     try {
       const { projectId } = await clone.mutateAsync(current.id);
+      if (getCurrentUserId() !== ownerId) return;
       // The server names the copy after the English title; give it the title the user just read
       // plus a "(copy)" mark so it never looks like the original in lists and the switcher.
       if (copy) {
@@ -92,7 +96,7 @@ export function FlowShowcaseDetailDialog({
           toast.warning(t("showcase.detail.copyNameFailed"));
         }
       }
-      navigate(getNodeFlowRoute(projectId));
+      if (getCurrentUserId() === ownerId) navigate(getNodeFlowRoute(projectId));
     } catch {
       toast.error(t("showcase.detail.useFailed"));
     }

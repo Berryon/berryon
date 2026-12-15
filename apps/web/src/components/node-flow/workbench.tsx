@@ -125,7 +125,7 @@ export function NodeFlowWorkbench(props: NodeFlowWorkbenchProps) {
         <button
           type="button"
           className="nf-workbench-brand"
-          aria-label={t("backToProjects")}
+          aria-label={t("backToVideos")}
           disabled={props.titleSaving}
           onClick={props.onBack}
         >

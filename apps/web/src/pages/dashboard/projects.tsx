@@ -34,6 +34,7 @@ import {
 } from "@/hooks/use-project-folders";
 import { projectKeys, useInfiniteProjects } from "@/hooks/use-projects";
 import { formatCount } from "@/i18n/format";
+import { useSession } from "@/lib/auth-client";
 import {
   createProjectFolderDialogController,
   projectFolderById,
@@ -71,6 +72,8 @@ export function ProjectsPage() {
   const { t, i18n } = useTranslation(["projects", "sharing", "common"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const queryClient = useQueryClient();
+  const { data: session } = useSession();
+  const ownerId = session?.user.id;
   const [activeTab, setActiveTab] = useState("mine");
   const [view, setView] = useState<ProjectView>("grid");
   const [searchInput, setSearchInput] = useState("");
@@ -112,8 +115,8 @@ export function ProjectsPage() {
         await deleteProjectFolder(id);
       },
       onSubmitted: (outcome) => {
-        void invalidateProjectFolders(queryClient);
-        void queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
+        void invalidateProjectFolders(queryClient, ownerId);
+        void queryClient.invalidateQueries({ queryKey: projectKeys(ownerId).lists() });
         if (outcome.kind === "create" && outcome.parentId !== null) {
           const parentId = outcome.parentId;
           setExpandedFolderIds((previous) => [...new Set([...previous, parentId])]);

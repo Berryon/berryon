@@ -1,6 +1,6 @@
 import { CheckCircle, User, XCircle } from "@phosphor-icons/react";
 import { profileHandleSchema, type UpdatePublicProfile } from "@repo/shared";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -17,8 +17,9 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useUpdateProfile } from "@/hooks/use-profile";
+import { userMeQueryKey, useUserMe } from "@/hooks/use-user-me";
 import { api } from "@/lib/api";
-import { useSession } from "@/lib/auth-client";
+import { getCurrentUserId, useSession } from "@/lib/auth-client";
 import { isValidProfileWebsiteInput } from "./account-profile-validation";
 import { useAccountDraft } from "./use-account-draft";
 
@@ -30,15 +31,7 @@ export function AccountTab() {
   const updateProfileMutation = useUpdateProfile();
 
   // Fetch full user data (includes timezone)
-  const { data: userData } = useQuery({
-    queryKey: ["user", "me"],
-    queryFn: async () => {
-      const response = await api.api.user.me.$get();
-      const json = await response.json();
-      if (!json.success) throw new Error(json.error?.message || t("account.updateFailed"));
-      return json.data;
-    },
-  });
+  const { data: userData } = useUserMe();
 
   // All available IANA timezones
   const timezones = useMemo(() => {
@@ -61,7 +54,7 @@ export function AccountTab() {
       return json.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["user", "me"] });
+      queryClient.invalidateQueries({ queryKey: userMeQueryKey(session) });
     },
     onError: () => {
       toast.error(t("account.timezoneUpdateFailed"));
@@ -94,11 +87,12 @@ export function AccountTab() {
       }
       return json.data;
     },
-    onSuccess: ({ name, handle, bio, website }) => {
-      queryClient.setQueryData<typeof userData>(["user", "me"], (current) =>
+    onSuccess: ({ id, name, handle, bio, website }) => {
+      if (id !== session?.user.id || id !== getCurrentUserId()) return;
+      queryClient.setQueryData<typeof userData>(userMeQueryKey(session), (current) =>
         current ? { ...current, name, handle, bio, website } : current,
       );
-      queryClient.invalidateQueries({ queryKey: ["user", "me"] });
+      queryClient.invalidateQueries({ queryKey: userMeQueryKey(session) });
       refetchSession();
     },
   });
@@ -161,6 +155,7 @@ export function AccountTab() {
       return;
     }
 
+    if (!session || getCurrentUserId() !== session.user.id) return;
     try {
       await updateNameMutation.mutateAsync(name.trim());
     } catch {

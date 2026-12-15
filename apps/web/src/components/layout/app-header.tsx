@@ -9,7 +9,7 @@ import {
   SignOut,
 } from "@phosphor-icons/react";
 import { formatBalanceUsd } from "@repo/shared";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
@@ -34,8 +34,8 @@ import {
 } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { env } from "@/env";
+import { useUserMe } from "@/hooks/use-user-me";
 import { clearAdminQueryCache } from "@/lib/admin-query-cache";
-import { api } from "@/lib/api";
 import { authClient, useSession } from "@/lib/auth-client";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -60,17 +60,7 @@ export function AppHeader({ onOpenFeedback }: AppHeaderProps) {
   const sidebarFocusHandoffRef = useRef(false);
   const { t } = useTranslation(["common", "app", "public"]);
 
-  const { data: userData } = useQuery({
-    queryKey: ["user", "me"],
-    queryFn: async () => {
-      const response = await api.api.user.me.$get();
-      const json = await response.json();
-      if (!json.success) {
-        throw new Error(json.error?.message || t("common:errors.userDataFailed"));
-      }
-      return json.data;
-    },
-  });
+  const { data: userData } = useUserMe();
 
   const { openSettingsModal } = useSettingsModal();
 

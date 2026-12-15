@@ -475,7 +475,7 @@ export const nodeFlow = {
   prototype: "原型",
   newProject: "新建 Flow",
   creating: "创建中…",
-  backToProjects: "返回项目",
+  backToVideos: "返回视频",
   save: "保存",
   saving: "保存中…",
   saved: "已保存",

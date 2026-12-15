@@ -14,8 +14,8 @@ export function getVideoWorkspaceAccess(
   user: { isAdmin?: boolean } | null | undefined,
   pending: boolean,
 ): VideoWorkspaceAccess {
-  if (canUseVideoWorkspace(user)) return "allowed";
-  return pending ? "loading" : "denied";
+  if (pending) return "loading";
+  return canUseVideoWorkspace(user) ? "allowed" : "denied";
 }
 
 export const VIDEO_TABS = ["mine", "templates"] as const;

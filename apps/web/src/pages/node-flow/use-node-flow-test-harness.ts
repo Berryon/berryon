@@ -178,6 +178,7 @@ export function setup({
       return slots[index];
     },
     useCallback: <T>(callback: T) => callback,
+    useEffectEvent: <T>(callback: T) => callback,
     useEffect(effect: () => () => void, dependencies: unknown[]) {
       if (dependencies.length === 0 && !mountedOnce) {
         mountedOnce = true;
@@ -311,7 +312,7 @@ export function setup({
     blocksNavigation: () =>
       blocksNavigation({
         currentLocation: { pathname: "/flows/a" },
-        nextLocation: { pathname: "/projects" },
+        nextLocation: { pathname: "/flows" },
       }),
     submittedKeys,
     submittedInputs,

@@ -45,16 +45,20 @@ function normalizeProjectListKeyParams(params: ProjectListKeyParams) {
   return normalized;
 }
 
-export const projectKeys = {
-  all: ["projects"] as const,
-  lists: () => [...projectKeys.all, "list"] as const,
-  list: (params: ProjectListKeyParams = {}) =>
-    [...projectKeys.lists(), normalizeProjectListKeyParams(params)] as const,
-  infiniteList: (params: ProjectListKeyParams = {}) =>
-    [...projectKeys.lists(), "infinite", normalizeProjectListKeyParams(params)] as const,
-  details: () => [...projectKeys.all, "detail"] as const,
-  detail: (id: string) => [...projectKeys.details(), id] as const,
-};
+/** Scope the prefix too: invalidation and optimistic rollback must never touch another owner. */
+export function projectKeys(ownerId: string | undefined) {
+  const all = ["projects", ownerId ?? null] as const;
+  const lists = () => [...all, "list"] as const;
+  return {
+    all,
+    lists,
+    list: (params: ProjectListKeyParams = {}) =>
+      [...lists(), normalizeProjectListKeyParams(params)] as const,
+    infiniteList: (params: ProjectListKeyParams = {}) =>
+      [...lists(), "infinite", normalizeProjectListKeyParams(params)] as const,
+    detail: (id: string) => [...all, "detail", id] as const,
+  };
+}
 
 export type ProjectListSnapshot = Array<[QueryKey, unknown]>;
 
@@ -153,9 +157,10 @@ export function removeProjectFromListData(data: unknown, deletedProjectId: strin
 
 export function optimisticRemoveProjectFromProjectLists(
   queryClient: QueryClient,
+  ownerId: string | undefined,
   deletedProjectId: string,
 ): ProjectListSnapshot {
-  const snapshots = queryClient.getQueriesData({ queryKey: projectKeys.lists() });
+  const snapshots = queryClient.getQueriesData({ queryKey: projectKeys(ownerId).lists() });
 
   for (const [queryKey] of snapshots) {
     queryClient.setQueryData(queryKey, (current) =>

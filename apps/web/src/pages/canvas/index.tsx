@@ -89,7 +89,9 @@ export function CanvasPage() {
     putCachedCanvasProject(userId, serverProject);
   }, [userId, serverProject]);
 
-  const project = serverProject ?? (cachedProject?.id === id ? cachedProject : undefined);
+  const project =
+    serverProject ??
+    (cachedProject?.id === id && cachedProject?.userId === userId ? cachedProject : undefined);
   const isFlowProject = isNodeFlowDocument(project?.canvasData);
   const {
     data: brandBriefData,
@@ -184,13 +186,13 @@ export function CanvasPage() {
   const handleFetchLatestProject = useCallback(async () => {
     const projectId = id || "";
     if (!projectId) return null;
-    const latest = await fetchProjectById(projectId, { noStore: true });
-    queryClient.setQueryData(projectKeys.detail(projectId), latest);
+    const latest = await fetchProjectById(projectId, userId, { noStore: true });
+    queryClient.setQueryData(projectKeys(userId).detail(projectId), latest);
     return {
       canvasData: latest.canvasData,
       canvasRevision: latest.canvasRevision,
     };
-  }, [id, queryClient]);
+  }, [id, queryClient, userId]);
 
   // Save canvas data (incremental delta fast-path with schema-upgrade full-snapshot fallback;
   // both paths enforce optimistic concurrency via baseRevision unless explicitly force-overwritten).

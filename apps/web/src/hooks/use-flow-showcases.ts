@@ -28,10 +28,13 @@ function useInvalidateShowcases() {
 
 export function useCloneFlowShowcase() {
   const client = useQueryClient();
+  const { data: session } = useSession();
+  const keys = projectKeys(session?.user.id);
   return useMutation({
+    mutationKey: [...keys.all, "clone"],
     mutationFn: cloneFlowShowcase,
     // The clone is a new project: refresh the switcher and `/projects`, as creating one does.
-    onSuccess: () => client.invalidateQueries({ queryKey: projectKeys.lists() }),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.lists() }),
   });
 }
 

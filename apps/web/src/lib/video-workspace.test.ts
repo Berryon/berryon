@@ -18,7 +18,7 @@ test("Video is admin-only today", () => {
 test("route access waits for the profile, lets Video users in and sends everyone else away", () => {
   assert.equal(getVideoWorkspaceAccess(undefined, true), "loading");
   assert.equal(getVideoWorkspaceAccess({ isAdmin: true }, false), "allowed");
-  assert.equal(getVideoWorkspaceAccess({ isAdmin: true }, true), "allowed");
+  assert.equal(getVideoWorkspaceAccess({ isAdmin: true }, true), "loading");
   assert.equal(getVideoWorkspaceAccess({ isAdmin: false }, false), "denied");
   assert.equal(getVideoWorkspaceAccess({}, false), "denied");
   assert.equal(getVideoWorkspaceAccess(undefined, false), "denied");
