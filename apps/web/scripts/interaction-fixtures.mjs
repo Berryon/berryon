@@ -136,11 +136,20 @@ export async function installFixtures(context, delays = new Map()) {
             req.headers()["access-control-request-headers"] ?? "content-type",
         },
       });
+    const expectedOwner = req.headers()["x-expected-user-id"];
+    if (expectedOwner !== undefined && expectedOwner !== profile.id)
+      return route.fulfill({
+        headers,
+        status: 401,
+        json: { success: false, error: { code: "UNAUTHORIZED" } },
+      });
     if (path === "/api/profiles/update" || (path === "/api/user/me" && req.method() === "PATCH")) {
       Object.assign(profile, req.postDataJSON());
       // Response belongs to the account that submitted it, even if another tab switches meanwhile.
       const saved = { ...profile };
-      if (delays.has(path)) await delays.get(path);
+      const delay = delays.get(path);
+      if (typeof delay === "function") await delay(req);
+      else if (delay) await delay;
       return route.fulfill({ headers, json: { success: true, data: saved } });
     }
     if (delays.has(path)) {

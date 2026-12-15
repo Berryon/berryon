@@ -49,6 +49,18 @@ const MOCK_SESSION = {
   token: "mock-token",
 };
 
+/** Private queries switch to a disabled, empty key during a session recheck. */
+export function useConfirmedUserId() {
+  const { data, isPending, isRefetching, error } = useSession();
+  return isPending || isRefetching || error ? undefined : data?.user.id;
+}
+
+/** Bind the request to the owner that rendered it, even before a cookie change is announced. */
+export function accountRequest(ownerId: string | undefined, signal?: AbortSignal) {
+  if (!ownerId) throw new Error("Account unavailable");
+  return { headers: { "X-Expected-User-Id": ownerId }, init: { signal } };
+}
+
 /** Last known identity for reads. Better Auth retains it during a session recheck. */
 export function getCurrentUserId(): string | undefined {
   const userId = authClient.$store.atoms.session?.get().data?.user.id;

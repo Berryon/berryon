@@ -19,7 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useUpdateProfile } from "@/hooks/use-profile";
 import { canWriteAccount, userMeQueryKey, useUserMe } from "@/hooks/use-user-me";
 import { api } from "@/lib/api";
-import { useSession } from "@/lib/auth-client";
+import { accountRequest, useSession } from "@/lib/auth-client";
 import { isValidProfileWebsiteInput } from "./account-profile-validation";
 import { useAccountDraft } from "./use-account-draft";
 
@@ -53,7 +53,10 @@ export function AccountTab() {
   const updateTz = useMutation({
     mutationFn: async (tz: string) => {
       if (!stillCurrent()) throw new Error("Session changed");
-      const res = await api.api.user.timezone.$post({ json: { timezone: tz } });
+      const res = await api.api.user.timezone.$post(
+        { json: { timezone: tz } },
+        accountRequest(session?.user.id),
+      );
       const json = await res.json();
       if (!json.success) throw new Error(t("account.timezoneUpdateFailed"));
       return json.data;
@@ -84,9 +87,12 @@ export function AccountTab() {
   const updateNameMutation = useMutation({
     mutationFn: async (newName: string) => {
       if (!stillCurrent()) throw new Error("Session changed");
-      const response = await api.api.user.me.$patch({
-        json: { name: newName },
-      });
+      const response = await api.api.user.me.$patch(
+        {
+          json: { name: newName },
+        },
+        accountRequest(session?.user.id),
+      );
       const json = await response.json();
       if (!json.success) {
         throw new Error(json.error?.message || t("account.updateFailed"));

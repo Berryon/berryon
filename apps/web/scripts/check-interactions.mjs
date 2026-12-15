@@ -280,6 +280,80 @@ try {
     const bio = dialog.getByPlaceholder("A short public bio");
     const name = dialog.locator("#name");
     const save = button("Save Changes");
+    // Switch the server-side account before the original tab receives a storage event.
+    await save.and(page.locator(":enabled")).waitFor();
+    await name.fill("Stale name");
+    await bio.fill("Stale draft");
+    const lateSave = Promise.withResolvers();
+    const firstWrite = Promise.withResolvers();
+    delays.set("/api/profiles/update", (req) => {
+      firstWrite.resolve(req);
+      return lateSave.promise;
+    });
+    await save.click();
+    const profileRequest = await firstWrite.promise;
+    const lateName = page.waitForResponse(
+      (res) => res.request().method() === "PATCH" && res.url().endsWith("/api/user/me"),
+    );
+    Object.assign(profile, ordinary);
+    lateSave.resolve();
+    delays.clear();
+    const rejected = await lateName;
+    assert.equal(rejected.status(), 401);
+    assert.equal(profile.name, ordinary.name);
+    assert.equal(profileRequest.headers()["x-expected-user-id"], previous.id);
+    assert.equal(rejected.request().headers()["x-expected-user-id"], previous.id);
+    Object.assign(profile, previous);
+    console.log("PASS Delayed switch notification cannot redirect the second profile write");
+
+    await page.goto(`${origin}/assets?tab=account`);
+    await page.getByText("Test 1", { exact: true }).waitFor();
+    await save.and(page.locator(":enabled")).waitFor();
+    // Name-only writes must also be pinned when the session atom still holds the old login.
+    await name.fill("Stale name only");
+    Object.assign(profile, ordinary);
+    const direct = page.waitForResponse(
+      (res) => res.request().method() === "PATCH" && res.url().endsWith("/api/user/me"),
+    );
+    await save.click();
+    assert.equal((await direct).status(), 401);
+    assert.equal(profile.name, ordinary.name);
+    const uncertain = Promise.withResolvers();
+    delays.set("/api/auth/get-session", uncertain.promise);
+    const privateRequests = [];
+    const recordPrivateRead = (req) => {
+      if (
+        ["/api/user/balance/history", "/api/assets/list"].includes(new URL(req.url()).pathname) &&
+        req.method() !== "OPTIONS"
+      )
+        privateRequests.push(req.url());
+    };
+    page.on("request", recordPrivateRead);
+    await notifySession(otherTab);
+    await save.and(page.locator(":disabled")).waitFor();
+    assert.equal(await page.getByText("Test 1", { exact: true }).count(), 0);
+    await button("Usage").click();
+    const sessionFailed = page.waitForResponse(
+      (res) => res.status() === 503 && res.url().includes("/api/auth/get-session"),
+    );
+    uncertain.resolve(503);
+    await sessionFailed;
+    assert.equal(await page.getByText("Second asset 1", { exact: true }).count(), 0);
+    assert.equal(await dialog.getByText(`Usage for ${ordinary.email}`).count(), 0);
+    assert.deepEqual(privateRequests, []);
+    page.off("request", recordPrivateRead);
+    Object.assign(profile, previous);
+    delays.clear();
+    const usageRead = page.waitForRequest(
+      (req) => req.method() === "GET" && req.url().includes("/api/user/balance/history"),
+    );
+    await notifySession(otherTab);
+    await dialog.getByText(`Usage for ${previous.email}`).waitFor();
+    assert.equal((await usageRead).headers()["x-expected-user-id"], previous.id);
+    await page.getByText("Test 1", { exact: true }).waitFor();
+    assert.equal(await dialog.getByText(`Usage for ${ordinary.email}`).count(), 0);
+    console.log("PASS An unresolved or failed session check hides assets and pauses usage reads");
+    await button("Account").click();
     const writes = [];
     page.on("request", (request) => {
       const path = new URL(request.url()).pathname;
@@ -358,7 +432,9 @@ try {
     await bio.fill("Unsaved");
     assert.equal(await bio.inputValue(), "Unsaved");
     await dialog.getByRole("combobox").click();
+    const timezone = page.waitForRequest("**/api/user/timezone");
     await page.getByRole("option", { name: "America/Louisville", exact: true }).click();
+    assert.equal((await timezone).headers()["x-expected-user-id"], previous.id);
     await page.waitForFunction(() =>
       document
         .querySelector('[role="dialog"] [role="combobox"]')

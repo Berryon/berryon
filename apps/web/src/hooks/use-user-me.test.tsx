@@ -119,3 +119,74 @@ test("queued profile writes recheck the live session before dispatch", async () 
     client.clear();
   }
 });
+
+test("a session recheck cancels asset reads and discards a late result across a 503", async () => {
+  const { useAssetList } = await import("./use-assets");
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const user = { id: "first", name: "First" };
+  const pending = deferred();
+  const checking = deferred();
+  let fail = false;
+  const requests: { owner: string | null; signal?: AbortSignal | null }[] = [];
+  fixture = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const path = new URL(input instanceof Request ? input.url : String(input)).pathname;
+    if (path.endsWith("/get-session")) {
+      if (fail) {
+        await checking.promise;
+        return Response.json({ message: "Unavailable" }, { status: 503 });
+      }
+      return Response.json({ user, session: { id: "login", userId: user.id } });
+    }
+    assert.equal(path, "/api/assets/list");
+    requests.push({
+      owner: new Headers(init?.headers).get("x-expected-user-id"),
+      signal: init?.signal,
+    });
+    if (requests.length === 1) {
+      await pending.promise;
+      return Response.json({ success: true, data: { items: [{ title: "Stale" }] } });
+    }
+    return Response.json({ success: true, data: { items: [{ title: "Fresh" }] } });
+  }) as typeof fetch;
+  try {
+    const { result, rerender } = renderHook(
+      (enabled: boolean) => ({ session: useSession(), assets: useAssetList({ enabled }) }),
+      {
+        initialProps: false,
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        ),
+      },
+    );
+    await act(async () => {
+      await result.current.session.refetch();
+    });
+    rerender(true);
+    await waitFor(() => assert.equal(requests.length, 1));
+    assert.equal(requests[0].owner, user.id);
+    fail = true;
+    act(() => {
+      void result.current.session.refetch();
+    });
+    await waitFor(() => assert.equal(requests[0].signal?.aborted, true));
+    pending.resolve();
+    checking.resolve();
+    await waitFor(() => assert.equal(result.current.session.error?.status, 503));
+    assert.equal(result.current.assets.data, undefined);
+    assert.equal(requests.length, 1);
+    assert.ok(
+      client.getQueriesData({ queryKey: ["assets"] }).every(([, data]) => data === undefined),
+    );
+    fail = false;
+    await act(async () => {
+      await result.current.session.refetch();
+    });
+    await waitFor(() => assert.equal(result.current.assets.data?.items[0].title, "Fresh"));
+    assert.equal(requests.length, 2);
+  } finally {
+    checking.resolve();
+    pending.resolve();
+    cleanup();
+    client.clear();
+  }
+});
