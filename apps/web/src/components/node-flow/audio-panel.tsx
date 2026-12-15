@@ -140,7 +140,7 @@ export function NodeFlowAudioPanel({
   const { t } = useTranslation("nodeFlow");
   const costLabel = useCostLabel();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<{ value: string; followsSource: boolean } | null>(null);
   const [model, setModel] = useState<TtsModelId>("kokoro");
   const [voiceId, setVoiceId] = useState(defaultNodeFlowTtsVoiceId("kokoro"));
   const [speed, setSpeed] = useState(1);
@@ -195,7 +195,7 @@ export function NodeFlowAudioPanel({
 
   // Derive untouched text from the live shot, including edits made while this tab is hidden.
   const sourceText = selectedShot ? defaultNarrationText(selectedShot) : "";
-  const text = draft ?? sourceText;
+  const text = draft?.value ?? sourceText;
   useEffect(() => {
     if (open && !selectedShot) {
       setSelectedId(shots[0]?.nodeId ?? null);
@@ -206,8 +206,8 @@ export function NodeFlowAudioPanel({
   }, [open, selectedShot, shots]);
   useEffect(() => {
     // Preserve raw input while typing. Padding alone is not a separate script on reopening.
-    if (draft === sourceText || (!open && draft?.trim() === sourceText)) setDraft(null);
-  }, [draft, open, sourceText]);
+    if (!open && draft?.followsSource) setDraft(null);
+  }, [draft, open]);
 
   const trimmedText = text.trim();
   const textTooLong = trimmedText.length > textLimit;
@@ -387,7 +387,11 @@ export function NodeFlowAudioPanel({
               maxLength={textLimit}
               value={text}
               disabled={locked}
-              onChange={(event) => setDraft(event.target.value)}
+              onChange={(event) => {
+                const value = event.target.value;
+                // Only an edit here can restore following. A subtitle may match mid-keystroke.
+                setDraft({ value, followsSource: value.trim() === sourceText.trim() });
+              }}
             />
           </label>
           <div className="nf-audio-row">

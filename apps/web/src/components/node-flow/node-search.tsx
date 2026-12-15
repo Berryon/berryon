@@ -49,6 +49,7 @@ function NodeFlowSearchPanel({ onOpenChange, nodes, onLocate }: NodeFlowSearchPr
   const listId = useId();
   const titleId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const [activeTypes, setActiveTypes] = useState<readonly NodeFlowNodeType[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -64,9 +65,14 @@ function NodeFlowSearchPanel({ onOpenChange, nodes, onLocate }: NodeFlowSearchPr
     onLocate(result.node.id);
   };
 
+  const resetSelection = () => {
+    setActiveIndex(0);
+    if (resultsRef.current) resultsRef.current.scrollTop = 0;
+  };
+
   const filterTypes = (next: readonly NodeFlowNodeType[]) => {
     setActiveTypes(next);
-    setActiveIndex(0);
+    resetSelection();
     inputRef.current?.focus();
   };
 
@@ -114,7 +120,7 @@ function NodeFlowSearchPanel({ onOpenChange, nodes, onLocate }: NodeFlowSearchPr
     }
     if (step === "clear-query") setQuery("");
     else setActiveTypes([]);
-    setActiveIndex(0);
+    resetSelection();
     inputRef.current?.focus();
   };
 
@@ -158,7 +164,7 @@ function NodeFlowSearchPanel({ onOpenChange, nodes, onLocate }: NodeFlowSearchPr
           spellCheck={false}
           onChange={(event) => {
             setQuery(event.target.value);
-            setActiveIndex(0);
+            resetSelection();
           }}
           onKeyDown={handleInputKeyDown}
         />
@@ -184,7 +190,7 @@ function NodeFlowSearchPanel({ onOpenChange, nodes, onLocate }: NodeFlowSearchPr
           </button>
         ))}
       </fieldset>
-      <div className="nf-node-search-results">
+      <div ref={resultsRef} className="nf-node-search-results">
         <NodeFlowSearchResults
           results={results}
           query={query}

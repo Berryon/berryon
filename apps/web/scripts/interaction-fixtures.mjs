@@ -48,7 +48,16 @@ function project(id) {
           viewport: { x: 0, y: 0, zoom: 1 },
           edges: [],
           runs: [],
-          nodes: ["first", "second"].map((id, i) => ({
+          nodes: [
+            "first",
+            "second",
+            "shot-1",
+            "shot-2",
+            "shot-3",
+            "shot-4",
+            "shot-5",
+            "shot-6",
+          ].map((id, i) => ({
             id,
             type: "image",
             title: id,

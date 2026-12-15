@@ -183,6 +183,18 @@ test("an unedited voiceover follows subtitles and dialogue while a typed draft s
   assert.equal(film.text(), "Final");
 });
 
+test("a passing subtitle match cannot discard the handwritten voiceover", async () => {
+  const film = mount();
+  await film.tab("voiceover");
+  film.change("audio-text", "Hello");
+  await film.tab("timeline");
+  for (const value of ["H", "Hell", "Hello", "Hello world"]) {
+    film.change("timeline-narration", value);
+  }
+  await film.tab("voiceover");
+  assert.equal(film.text(), "Hello");
+});
+
 test("library music leaves an upload alone but choosing a voice replaces it", async () => {
   const film = mount();
   film.upload("first.wav");

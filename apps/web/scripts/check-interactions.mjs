@@ -130,15 +130,33 @@ try {
     await film.click();
     await rail("search").click();
     await page.locator(".nf-node-search-input:focus").waitFor();
-    await page.keyboard.press("ArrowDown");
-    await page.waitForFunction(() => {
-      const list = document.querySelector(".nf-node-search-results");
-      const active = list?.querySelector('[aria-selected="true"]');
-      if (!active) return false;
-      const row = active.getBoundingClientRect();
-      const bounds = list.getBoundingClientRect();
-      return row.top >= bounds.top - 1 && row.bottom <= bounds.bottom + 1;
-    });
+    const search = page.locator(".nf-node-search-input");
+    const results = page.locator(".nf-node-search-results");
+    const checkSelection = async (index) => {
+      const selected = results.getByRole("option").nth(index);
+      assert.equal(await selected.getAttribute("aria-selected"), "true");
+      assert.ok(
+        await selected.evaluate((el) => {
+          const row = el.getBoundingClientRect();
+          const bounds = el.closest(".nf-node-search-results").getBoundingClientRect();
+          return row.top >= bounds.top - 1 && row.bottom <= bounds.bottom + 1;
+        }),
+        `Search result ${index} is off screen`,
+      );
+    };
+    const moveDown = async () => {
+      for (let i = 0; i < 5; i++) await search.press("ArrowDown");
+      await checkSelection(5);
+    };
+    await moveDown();
+    await page.locator(".nf-node-search-chip").nth(1).click();
+    await checkSelection(0);
+    await moveDown();
+    await search.fill("shot");
+    await checkSelection(0);
+    await moveDown();
+    await search.press("Escape");
+    await checkSelection(0);
     await rail("history").click();
     const tabs = page.locator("[data-film-tab]");
     assert.equal(await tabs.count(), 4);
