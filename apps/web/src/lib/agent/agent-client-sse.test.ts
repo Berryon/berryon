@@ -518,3 +518,81 @@ test("processSSEEvent ignores malformed data without corrupting message state", 
     { type: "text", content: "稳定内容" },
   ]);
 });
+
+test("canvas execution exceptions return a bounded failure acknowledgement", async () => {
+  const correlation = {
+    runId: "22222222-2222-4222-8222-222222222222",
+    projectId: "11111111-1111-4111-8111-111111111111",
+    toolCallId: "tool-move",
+  };
+  const action = { ...correlation, _type: "move_shape", shapeId: "shape:hero", x: 12, y: 15 };
+  const event = `event: action\ndata: ${JSON.stringify(action)}`;
+  for (const executeCanvasAction of [
+    () => {
+      throw new Error("private canvas data");
+    },
+    () => Promise.reject(new Error("private canvas data")),
+  ]) {
+    resetAgentStore();
+    const ack = await processSSEEvent(event, fakeEditor, { executeCanvasAction });
+    assert.deepEqual(ack, {
+      ...correlation,
+      success: false,
+      error: "Canvas action or save failed",
+    });
+    assert.deepEqual(useAgentStore.getState().lastExecutedActions, []);
+  }
+  const ack = await processSSEEvent(event, fakeEditor, { executeCanvasAction: noOpExecuteAction });
+  assert.deepEqual(ack, {
+    ...correlation,
+    success: false,
+    error: "Canvas action completed but layout verification failed",
+  });
+  assert.equal(useAgentStore.getState().lastExecutedActions.length, 1);
+});
+
+test("invalid optional frames cannot mutate the store or prevent a later delta", async () => {
+  resetAgentStore();
+  useAgentStore.getState().addMessage("assistant", "");
+  const before = useAgentStore.getState();
+  let executions = 0;
+  for (const type of [
+    "brand_context",
+    "run_started",
+    "message_delta",
+    "action",
+    "action_status",
+    "text",
+    "error",
+  ]) {
+    for (const data of ["{", "null", "{}", '{"_type":"move_shape","text":1,"runId":42}']) {
+      const ack = await processSSEEvent(`event: ${type}\ndata: ${data}`, fakeEditor, {
+        executeCanvasAction: () => {
+          executions++;
+          return true;
+        },
+      });
+      assert.equal(ack, null);
+      assert.equal(useAgentStore.getState(), before, type);
+    }
+  }
+  assert.equal(executions, 0);
+  await processSSEEvent('event: message_delta\ndata: {"text":"next"}', fakeEditor);
+  assert.deepEqual(useAgentStore.getState().chatHistory[0].segments, [
+    { type: "text", content: "next" },
+  ]);
+});
+
+test("invalid question, steering and completion frames still reject the stream", async () => {
+  resetAgentStore();
+  const store = useAgentStore.getState();
+  const request = { projectId: "project", requestId: "request", claimDelivery: async () => null };
+  store.beginRequest(request.projectId, request.requestId, new AbortController());
+  store.setActiveRunId("run");
+  for (const type of ["question", "question_client_delivery", "steering_applied", "done"]) {
+    await assert.rejects(
+      processSSEEvent(`event: ${type}\ndata: {`, fakeEditor, { request }),
+      SyntaxError,
+    );
+  }
+});
