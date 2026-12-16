@@ -75,6 +75,31 @@ test("a double submit of the same content sends one request", async () => {
   assert.equal(chatBodies.length, 1);
 });
 
+test("malformed start frames cannot hide a later acknowledgement or interrupt a run", async () => {
+  const accepted: string[] = [];
+  const broken = "event: run_started\ndata: {";
+  respond = () =>
+    new Response(
+      [
+        broken,
+        `event: run_started\ndata: ${JSON.stringify({ runId })}`,
+        'event: message_delta\ndata: {"text":"Visible reply"}',
+        `event: done\ndata: ${JSON.stringify({ runId, status: "completed" })}`,
+        broken,
+      ].join("\n\n"),
+      { headers: { "Content-Type": "text/event-stream" } },
+    );
+  const result = await sendAgentMessageDetailed({
+    editor,
+    projectId,
+    content: content("Show the reply"),
+    onAccepted: (id) => accepted.push(id),
+  });
+  assert.deepEqual(accepted, [runId]);
+  assert.equal(result.status, "completed");
+  assert.match(JSON.stringify(useAgentStore.getState().chatHistory), /Visible reply/);
+});
+
 test("a retry after a dropped stream reuses the submission id", async () => {
   respond = () => sse([started], new Error("network lost"));
   const interrupted = await send("Make a poster");

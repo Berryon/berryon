@@ -113,6 +113,16 @@ try {
     await page.keyboard.press("a");
     await page.locator(".tl-shape").first().waitFor();
     console.log("PASS Canvas pickers, focus, insertion and A shortcut");
+    const rename = page.locator("[data-media-label] > button:enabled").first();
+    await rename.focus();
+    for (const key of ["Enter", "Escape"]) {
+      await page.keyboard.press("Enter");
+      const input = page.locator("[data-media-label] input:focus");
+      await input.fill(key === "Enter" ? "New name" : "Discard this");
+      await input.press(key);
+      await page.locator('[data-media-label] > button[aria-label="New name"]:focus').waitFor();
+    }
+    console.log("PASS Media rename restores keyboard focus on commit and cancel");
 
     const sidebar = page.locator("[data-app-sidebar]");
     await page.goto(`${origin}/projects`);
@@ -389,6 +399,11 @@ try {
     );
     assert.equal(await page.evaluate(() => window.__clipboardReads), 0);
     console.log("PASS Flow Cmd/Ctrl+V with the context menu open pastes natively");
+    await page.locator('[data-playlist-open="playlist"]').click();
+    const clips = page.locator(".nf-playlist-list");
+    await clips.locator(".nf-playlist-clip-duration").waitFor();
+    assert.ok(await clips.evaluate((el) => el.scrollWidth <= el.clientWidth));
+    console.log("PASS Long playlist titles keep clip controls inside the panel");
     await page.goto(`${origin}/flows/${flowId}`);
     await node("first").waitFor();
     const rail = (id) => page.locator(`[data-rail-panel="${id}"]`);

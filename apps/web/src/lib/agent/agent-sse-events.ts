@@ -56,6 +56,7 @@ export interface AgentStreamRequest {
 }
 
 interface ProcessSSEEventOptions {
+  onAccepted?: (runId: string) => void;
   executeCanvasAction?: ExecuteCanvasAction;
   request?: AgentStreamRequest;
   requestGenerationClearance?: () => Promise<void>;
@@ -143,7 +144,9 @@ export async function processSSEEvent(
       const parsed = readOptionalData(data);
       if (!parsed || typeof parsed !== "object" || !("runId" in parsed)) break;
       if (options.request?.runId && parsed.runId !== options.request.runId) break;
-      if (typeof parsed.runId === "string" && parsed.runId) store.setActiveRunId(parsed.runId);
+      if (typeof parsed.runId !== "string" || !parsed.runId.trim()) break;
+      options.onAccepted?.(parsed.runId);
+      store.setActiveRunId(parsed.runId);
       break;
     }
     case "generation_clearance_required": {
