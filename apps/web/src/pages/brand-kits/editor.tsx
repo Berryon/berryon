@@ -17,6 +17,7 @@ import {
   useUpdateBrandKit,
 } from "@/hooks/use-brand-brief";
 import { applyBrandKitExtraction } from "@/lib/brand-brief";
+import { withOccurrenceKeys } from "@/lib/list-keys";
 import { getBrandKitRoute, getCanvasRoute, ROUTES } from "@/lib/routes";
 import { SITE_BASE_URL } from "@/site/lib/routes";
 import {
@@ -106,16 +107,17 @@ function ManualImportPanel({
           </div>
 
           <div className="flex min-h-5 flex-wrap gap-1.5">
-            {[...preview.brandKit.primaryColors, ...preview.brandKit.supportingColors].map(
-              (color, index) => (
-                <span
-                  key={`${color.hex}-${index}`}
-                  className="h-5 w-5 rounded-full border border-border"
-                  style={{ backgroundColor: color.hex }}
-                  title={color.name || color.hex}
-                />
-              ),
-            )}
+            {withOccurrenceKeys(
+              [...preview.brandKit.primaryColors, ...preview.brandKit.supportingColors],
+              (color) => color.hex,
+            ).map(({ item: color, key }) => (
+              <span
+                key={key}
+                className="h-5 w-5 rounded-full border border-border"
+                style={{ backgroundColor: color.hex }}
+                title={color.name || color.hex}
+              />
+            ))}
             {preview.brandKit.primaryColors.length === 0 &&
             preview.brandKit.supportingColors.length === 0 ? (
               <span className="text-xs text-muted-foreground">{t("manual.noColors")}</span>

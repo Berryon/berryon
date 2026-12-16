@@ -81,7 +81,7 @@ export function BrandBriefForm({
             addLabel={t("brandSetup.palette.addColor")}
             namePlaceholder={t("brandSetup.palette.namePlaceholder")}
             usagePlaceholder={t("brandSetup.palette.usagePlaceholder")}
-            deleteLabel={t("brandSetup.references.delete")}
+            deleteLabel={t("brandSetup.palette.removeColor")}
             showUsage={false}
             onChange={(primaryColors) =>
               updateBrief({ visualDirection: { ...brief.visualDirection, primaryColors } })
@@ -94,7 +94,7 @@ export function BrandBriefForm({
             addLabel={t("brandSetup.palette.addColor")}
             namePlaceholder={t("brandSetup.palette.namePlaceholder")}
             usagePlaceholder={t("brandSetup.palette.usagePlaceholder")}
-            deleteLabel={t("brandSetup.references.delete")}
+            deleteLabel={t("brandSetup.palette.removeColor")}
             showUsage={false}
             onChange={(secondaryColors) =>
               updateBrief({ visualDirection: { ...brief.visualDirection, secondaryColors } })

@@ -29,6 +29,7 @@ import {
   createDraftBrandBrief,
   normalizeBrandBrief,
 } from "@/lib/brand-brief";
+import { withOccurrenceKeys } from "@/lib/list-keys";
 import { getCanvasRoute } from "@/lib/routes";
 
 function toEditableBrief(brief: BrandBrief | null, projectId: string) {
@@ -303,12 +304,15 @@ function BrandSetupContent({ projectId }: { projectId: string }) {
                     {manualPreview.brandKit.brandName || t("brandSetup.manual.noBrandName")}
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    {[
-                      ...manualPreview.brandKit.primaryColors,
-                      ...manualPreview.brandKit.supportingColors,
-                    ].map((color, index) => (
+                    {withOccurrenceKeys(
+                      [
+                        ...manualPreview.brandKit.primaryColors,
+                        ...manualPreview.brandKit.supportingColors,
+                      ],
+                      (color) => color.hex,
+                    ).map(({ item: color, key }) => (
                       <span
-                        key={`${color.hex}-${index}`}
+                        key={key}
                         className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs"
                       >
                         <span

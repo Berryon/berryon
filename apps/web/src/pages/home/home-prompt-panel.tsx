@@ -47,13 +47,13 @@ export function HomePromptPanel({
     !isCreating &&
     referenceFiles.every((reference) => reference.status === "ready") &&
     (Boolean(selectedSkill) || currentPrompt.trim().length > 0 || readyCount > 0);
-  const handleDragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
+  const handleDragOver = useCallback((event: DragEvent<HTMLFieldSetElement>) => {
     if (!Array.from(event.dataTransfer.types).includes("Files")) return;
     event.preventDefault();
     setIsDraggingReference(true);
   }, []);
   const handleDrop = useCallback(
-    (event: DragEvent<HTMLDivElement>) => {
+    (event: DragEvent<HTMLFieldSetElement>) => {
       const files = Array.from(event.dataTransfer.files);
       if (files.length === 0) return;
       event.preventDefault();
@@ -69,8 +69,8 @@ export function HomePromptPanel({
         <p className="mt-1.5 text-[13px] text-muted-foreground">{t("home.description")}</p>
       </div>
       <div className="mx-auto max-w-3xl" inert={isCreating} aria-busy={isCreating}>
-        <div
-          className={`rounded-2xl border p-3 shadow-[0_22px_54px_-24px_rgba(0,0,0,0.72)] ${isDraggingReference ? "border-ring bg-card" : "border-border/80 bg-card"}`}
+        <fieldset
+          className={`min-w-0 rounded-2xl border p-3 shadow-[0_22px_54px_-24px_rgba(0,0,0,0.72)] ${isDraggingReference ? "border-ring bg-card" : "border-border/80 bg-card"}`}
           onDragOver={handleDragOver}
           onDragLeave={() => setIsDraggingReference(false)}
           onDrop={handleDrop}
@@ -121,7 +121,7 @@ export function HomePromptPanel({
               )}
             </button>
           </div>
-        </div>
+        </fieldset>
         <div className="mx-auto mt-2.5 flex w-fit max-w-full items-center gap-2 rounded-full border border-border/60 bg-card/60 px-3 py-1 text-xs text-muted-foreground">
           <PaletteIcon className="h-3.5 w-3.5 shrink-0 text-foreground" aria-hidden="true" />
           <span className="min-w-0">

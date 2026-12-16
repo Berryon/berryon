@@ -193,8 +193,8 @@ export function ReferenceImageStack({
   const addButtonTitle = canAdd ? addLabel : (limitLabel ?? addLabel);
 
   return (
-    <div
-      className={`relative flex items-center ${className}`}
+    <fieldset
+      className={`relative flex min-w-0 items-center ${className}`}
       style={{ width: stackWidth, height: stackHeight }}
       onMouseEnter={() => setExpanded(true)}
       onMouseLeave={() => setExpanded(false)}
@@ -327,6 +327,6 @@ export function ReferenceImageStack({
           )}
         </div>
       ) : null}
-    </div>
+    </fieldset>
   );
 }

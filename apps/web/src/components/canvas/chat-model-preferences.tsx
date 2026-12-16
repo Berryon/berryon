@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { getModelDescriptionKey } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
 import { cn } from "@/lib/utils";
@@ -153,22 +154,32 @@ function ModelPreferenceRow({
   // the last checked model in a tab cannot be unchecked.
   const blocked = disabled || (checked && isLastChecked);
   return (
-    <button
-      type="button"
-      role="checkbox"
-      aria-checked={checked}
-      aria-label={model.name}
-      aria-disabled={blocked}
-      onClick={() => {
-        if (blocked) return;
-        onCheckedChange(!checked);
-      }}
+    <label
       className={cn(
-        "flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-left transition-colors",
+        "relative flex w-full items-center gap-2.5 rounded-[10px] focus-within:ring-2 focus-within:ring-ring px-3 py-2 text-left transition-colors",
         disabled ? "cursor-default" : "hover:bg-accent/70",
         !disabled && blocked && "cursor-not-allowed",
       )}
     >
+      <input
+        type="checkbox"
+        checked={checked}
+        aria-label={model.name}
+        disabled={blocked}
+        onChange={(event) => onCheckedChange(event.currentTarget.checked)}
+        onKeyDown={(event) => {
+          if (
+            event.key === "Enter" &&
+            !event.repeat &&
+            !event.defaultPrevented &&
+            !isComposingKey(event.nativeEvent)
+          ) {
+            event.preventDefault();
+            event.currentTarget.click();
+          }
+        }}
+        className="absolute inset-0 h-full w-full cursor-[inherit] opacity-0"
+      />
       {content}
       <span
         aria-hidden
@@ -180,6 +191,6 @@ function ModelPreferenceRow({
       >
         {checked ? <CheckIcon className="h-3 w-3" weight="bold" /> : null}
       </span>
-    </button>
+    </label>
   );
 }

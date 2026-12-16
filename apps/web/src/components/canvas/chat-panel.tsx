@@ -353,7 +353,7 @@ function ChatPanelExpanded({
   }, [appendNewerMessages, hasMoreNewer, isCurrentHistoryOwner, newerCursor, projectId, userId]);
 
   const handleResizePointerDown = useCallback(
-    (event: React.PointerEvent<HTMLDivElement>) => {
+    (event: React.PointerEvent<HTMLHRElement>) => {
       if (event.button !== 0) return;
       event.preventDefault();
       if (isMaximized) setMaximized(false);
@@ -364,7 +364,7 @@ function ChatPanelExpanded({
   );
 
   const handleResizeKeyDown = useCallback(
-    (event: React.KeyboardEvent<HTMLDivElement>) => {
+    (event: React.KeyboardEvent<HTMLHRElement>) => {
       const direction = agentPanelSide === "right" ? -1 : 1;
       if (event.key === "ArrowRight") {
         event.preventDefault();
@@ -467,7 +467,7 @@ function ChatPanelExpanded({
 
   return (
     <OverlayLayer.Provider value={200}>
-      <div
+      <aside
         onWheelCapture={preventHorizontalSwipe}
         onPointerDownCapture={releaseCanvasFocus}
         onFocusCapture={releaseCanvasFocus}
@@ -484,8 +484,7 @@ function ChatPanelExpanded({
         )}
         style={{ width: effectiveWidth }}
       >
-        <div
-          role="separator"
+        <hr
           aria-label={t("chat.resizePanel")}
           aria-orientation="vertical"
           aria-valuemin={AGENT_PANEL_MIN_WIDTH}
@@ -495,7 +494,7 @@ function ChatPanelExpanded({
           onPointerDown={handleResizePointerDown}
           onKeyDown={handleResizeKeyDown}
           className={cn(
-            "absolute inset-y-0 z-20 flex w-3 cursor-col-resize justify-center outline-hidden transition-colors before:my-3 before:w-px before:rounded-full before:bg-transparent before:transition-colors hover:bg-foreground/2 hover:before:bg-border focus-visible:before:bg-ring",
+            "absolute inset-y-0 z-20 m-0 flex h-auto w-3 border-0 cursor-col-resize justify-center outline-hidden transition-colors before:my-3 before:w-px before:rounded-full before:bg-transparent before:transition-colors hover:bg-foreground/2 hover:before:bg-border focus-visible:before:bg-ring",
             isRightSide ? "-left-1.5" : "-right-1.5",
             isResizing && "bg-foreground/3 before:bg-ring",
           )}
@@ -566,7 +565,7 @@ function ChatPanelExpanded({
             ) : null}
           </div>
         </div>
-      </div>
+      </aside>
     </OverlayLayer.Provider>
   );
 }

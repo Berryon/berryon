@@ -28,6 +28,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Shimmer } from "@/components/ui/shimmer";
 import { isActiveGenerationLimitError } from "@/lib/active-generation-limit";
 import { resolveGenerationErrorMessage } from "@/lib/generation-preparation-error";
+import { keyedMessageSegments, withOccurrenceKeys } from "@/lib/list-keys";
 import { cn } from "@/lib/utils";
 import { type ChatMessage, useAgentStore } from "@/stores/use-agent-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
@@ -682,37 +683,28 @@ export const MessageBubble = memo(function MessageBubble({
     return (
       <div data-chat-message-role="user" className="flex flex-col items-end gap-1 pt-3 first:pt-0">
         <div className="max-w-[78%] rounded-[14px] bg-accent/90 px-4 py-2.5 text-sm leading-relaxed text-foreground">
-          {message.segments.map((segment, segmentIndex) => {
+          {keyedMessageSegments(message.segments).map(({ item: segment, key }) => {
             if (segment.type === "text") {
               return (
-                <span
-                  key={`${message.id}-text-${segmentIndex}`}
-                  className="whitespace-pre-wrap wrap-break-word"
-                >
+                <span key={key} className="whitespace-pre-wrap wrap-break-word">
                   {segment.content}
                 </span>
               );
             }
             if (segment.type === "references") {
-              return segment.items.map((item, itemIndex) => (
-                <UserReferenceChip
-                  key={`${message.id}-reference-${segmentIndex}-${itemIndex}-${item.id}`}
-                  item={item}
-                />
-              ));
+              return withOccurrenceKeys(segment.items, (item) => item.id).map(
+                ({ item, key: referenceKey }) => (
+                  <UserReferenceChip key={`${key}/${referenceKey}`} item={item} />
+                ),
+              );
             }
             if (segment.type === "pins") {
-              return (
-                <UserPinList
-                  key={`${message.id}-pins-${segment.items.map((pin) => pin.id).join(",")}`}
-                  segment={segment}
-                />
-              );
+              return <UserPinList key={key} segment={segment} />;
             }
             if (segment.type === "skill") {
               return (
                 <span
-                  key={`${message.id}-skill-${segmentIndex}`}
+                  key={key}
                   data-agent-message-skill
                   className="mr-1 inline-flex max-w-[190px] items-center gap-1 rounded-[9px] border border-border/80 bg-background/70 px-2 py-1 align-middle text-xs font-medium"
                 >
@@ -764,7 +756,7 @@ export const MessageBubble = memo(function MessageBubble({
           {t("agentEvents.process.responding")}
         </Shimmer>
       ) : null}
-      {visibleSegments.map((seg, i) => {
+      {keyedMessageSegments(visibleSegments).map(({ item: seg, key: segKey }, i) => {
         // The balance block below stands in for the failed call and carries its own action.
         if (
           balanceBlocked &&
@@ -772,7 +764,6 @@ export const MessageBubble = memo(function MessageBubble({
           seg.action.errorCode === ERROR_CODES.INSUFFICIENT_BALANCE
         )
           return null;
-        const segKey = `${message.id}-seg-${i}`;
         if (seg.type === "action" && seg.action.toolCallId && seg.action.status !== "error")
           return null;
         if (

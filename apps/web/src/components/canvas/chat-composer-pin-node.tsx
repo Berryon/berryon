@@ -67,16 +67,17 @@ function ComposerPinChip({ attrs, onRemove }: { attrs: ComposerPinAttrs; onRemov
       ? `${objectLabel}: ${note}`
       : objectLabel || note || (detecting ? t("chat.pins.detecting") : t("chat.pins.noNote"));
 
+  const highlight = () => useComposerPins.getState().setHoveredPin(attrs.pinId);
+  const clearHighlight = () => {
+    if (useComposerPins.getState().hoveredPinId === attrs.pinId) {
+      useComposerPins.getState().setHoveredPin(null);
+    }
+  };
+
   return (
     <span
       contentEditable={false}
       data-composer-pin={attrs.pinId}
-      onMouseEnter={() => useComposerPins.getState().setHoveredPin(attrs.pinId)}
-      onMouseLeave={() => {
-        if (useComposerPins.getState().hoveredPinId === attrs.pinId) {
-          useComposerPins.getState().setHoveredPin(null);
-        }
-      }}
       className={cn(
         "group relative inline-flex h-7 max-w-[240px] select-none items-center rounded-full border align-middle text-xs transition-all duration-150",
         editing || hovered
@@ -87,6 +88,10 @@ function ComposerPinChip({ attrs, onRemove }: { attrs: ComposerPinAttrs; onRemov
       <button
         type="button"
         className="inline-flex h-full min-w-0 cursor-pointer items-center gap-1.5 rounded-full py-0.5 pr-2.5 pl-1"
+        onMouseEnter={highlight}
+        onMouseLeave={clearHighlight}
+        onFocus={highlight}
+        onBlur={clearHighlight}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => {
           panCanvasToPin(attrs.shapeId, attrs.x, attrs.y);
@@ -121,6 +126,10 @@ function ComposerPinChip({ attrs, onRemove }: { attrs: ComposerPinAttrs; onRemov
       </button>
       <button
         type="button"
+        onMouseEnter={highlight}
+        onMouseLeave={clearHighlight}
+        onFocus={highlight}
+        onBlur={clearHighlight}
         onMouseDown={(event) => event.preventDefault()}
         onClick={(event) => {
           event.preventDefault();

@@ -25,6 +25,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useDeleteAssets, useUpdateAsset } from "@/hooks/use-assets";
+import { isComposingKey } from "@/lib/ime-keyboard";
 import { cn } from "@/lib/utils";
 import { useAssetStore } from "@/stores/use-asset-store";
 import { AssetPreviewModal } from "./asset-preview-modal";
@@ -77,13 +78,6 @@ export const AssetCard = memo(function AssetCard({
   const [hasMountedPreview, setHasMountedPreview] = useState(false);
   const previewTriggerRef = useRef<HTMLButtonElement>(null);
   const moreTriggerRef = useRef<HTMLButtonElement>(null);
-
-  const handleCardClick = () => {
-    if (selectionMode) {
-      toggleAssetSelection(asset.id);
-    }
-    // In default mode, card body click does nothing
-  };
 
   const handleRename = async () => {
     const newTitle = await prompt({
@@ -140,9 +134,6 @@ export const AssetCard = memo(function AssetCard({
   return (
     <>
       <div
-        role={selectionMode ? "checkbox" : undefined}
-        aria-checked={selectionMode ? isSelected : undefined}
-        tabIndex={selectionMode ? 0 : undefined}
         className={cn(
           "group relative flex flex-col overflow-hidden rounded-lg border bg-card text-left transition-colors",
           selectionMode ? "cursor-pointer" : "cursor-default",
@@ -150,14 +141,27 @@ export const AssetCard = memo(function AssetCard({
             ? "border-primary ring-2 ring-primary"
             : "border-border hover:border-primary/50",
         )}
-        onClick={handleCardClick}
-        onKeyDown={(e) => {
-          if (selectionMode && (e.key === "Enter" || e.key === " ")) {
-            e.preventDefault();
-            toggleAssetSelection(asset.id);
-          }
-        }}
       >
+        {selectionMode && (
+          <input
+            type="checkbox"
+            aria-label={asset.title}
+            checked={isSelected}
+            onChange={() => toggleAssetSelection(asset.id)}
+            onKeyDown={(event) => {
+              if (
+                event.key === "Enter" &&
+                !event.repeat &&
+                !event.defaultPrevented &&
+                !isComposingKey(event.nativeEvent)
+              ) {
+                event.preventDefault();
+                event.currentTarget.click();
+              }
+            }}
+            className="absolute inset-0 z-20 h-full w-full cursor-pointer appearance-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          />
+        )}
         <div className="relative aspect-square w-full overflow-hidden bg-muted/30">
           {asset.type === "prompt" ? (
             <div className="flex h-full flex-col gap-1.5 p-3">

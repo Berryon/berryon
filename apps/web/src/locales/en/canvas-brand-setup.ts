@@ -66,6 +66,7 @@ export const brandSetup = {
     missingInfoPolicy: "Missing-info question policy",
   },
   palette: {
+    removeColor: "Remove color",
     addColor: "Add",
     namePlaceholder: "Name",
     usagePlaceholder: "Usage",

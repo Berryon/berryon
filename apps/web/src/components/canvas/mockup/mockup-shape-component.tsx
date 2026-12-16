@@ -185,7 +185,7 @@ export function MockupShapeComponent({ shape }: MockupShapeComponentProps) {
     [projectId, shape.props.h, shape.props.w, t, updateDecals],
   );
 
-  const handleNativeDrop = (event: DragEvent<HTMLDivElement>) => {
+  const handleNativeDrop = (event: DragEvent<HTMLElement>) => {
     const file = event.dataTransfer.files?.[0];
     if (!file?.type.startsWith("image/")) return;
     event.preventDefault();
@@ -301,7 +301,8 @@ export function MockupShapeComponent({ shape }: MockupShapeComponentProps) {
     : null;
 
   return (
-    <div
+    <section
+      aria-label={shape.props.name || t("mockup.title")}
       data-mockup-shape={shape.id}
       className="relative select-none"
       style={{ width: shape.props.w, height: shape.props.h }}
@@ -467,6 +468,6 @@ export function MockupShapeComponent({ shape }: MockupShapeComponentProps) {
           if (file) void addDecalFromFile(file);
         }}
       />
-    </div>
+    </section>
   );
 }

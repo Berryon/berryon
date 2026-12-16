@@ -636,14 +636,6 @@
   .chat-composer-agent-surface::before {
     animation: none;
   }
-
-  .touch-pin-drop,
-  .touch-pin-ripple,
-  .touch-pin-popover-in,
-  .touch-pin-detect-ring,
-  .mockup-sweep-blur::after {
-    animation: none !important;
-  }
 }
 
 /* Touch Edit teardrop pin & popover micro-animations */
@@ -741,6 +733,16 @@
   pointer-events: none;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .touch-pin-drop,
+  .touch-pin-ripple,
+  .touch-pin-popover-in,
+  .touch-pin-detect-ring,
+  .mockup-sweep-blur::after {
+    animation: none;
+  }
+}
+
 /* Consistent rounded corners on all tldraw image/video shapes (matches ShapeContainer rounded-xl) */
 .tl-image-container,
 .tl-video-container {
@@ -760,9 +762,9 @@
   cursor: grabbing;
 }
 /* Interactive zones inside custom shapes (inputs, buttons) keep default cursor */
-[data-interactive-zone],
-[data-interactive-zone] * {
-  cursor: auto !important;
+.tl-shape-content [data-interactive-zone],
+.tl-shape-content [data-interactive-zone] * {
+  cursor: auto;
 }
 
 /* tldraw context menu / popover - ensure they appear above our custom floating components */
@@ -839,11 +841,6 @@
   font-size: 14px;
   font-weight: 500;
   letter-spacing: 0.01em;
-}
-
-.tlui-menu[data-testid="context-menu"] > .tlui-menu__group:first-of-type .tlui-button__label,
-.tlui-menu[data-testid^="context-menu-sub."] > .tlui-menu__group:first-of-type .tlui-button__label {
-  color: rgba(255, 255, 255, 0.94);
 }
 
 .tlui-menu[data-testid="context-menu"] > .tlui-menu__group:first-of-type {
@@ -940,6 +937,11 @@
   [data-testid="context-menu.berryon-upload-media"]
   .tlui-button__label {
   color: rgba(255, 255, 255, 0.82);
+}
+
+.tlui-menu[data-testid="context-menu"] > .tlui-menu__group:first-of-type .tlui-button__label,
+.tlui-menu[data-testid^="context-menu-sub."] > .tlui-menu__group:first-of-type .tlui-button__label {
+  color: rgba(255, 255, 255, 0.94);
 }
 
 .tlui-menu[data-testid="context-menu"] .tlui-button__menu:hover .tlui-icon,

@@ -116,7 +116,8 @@ export function InfoPopover({
       </button>
 
       {showInfo && (
-        <div
+        <section
+          aria-label={isVideo ? t("info.videoInfo") : t("info.imageInfo")}
           className={cn(
             "absolute overflow-hidden rounded-[12px] border border-border/80 bg-popover/95 shadow-[0_14px_30px_rgba(0,0,0,0.45)] backdrop-blur-md animate-in fade-in-0 zoom-in-95",
             panelPositionClass,
@@ -179,7 +180,7 @@ export function InfoPopover({
             )}
             {!meta && <p className="text-xs text-muted-foreground">{t("info.empty")}</p>}
           </div>
-        </div>
+        </section>
       )}
     </div>
   );
