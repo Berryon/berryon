@@ -3,7 +3,6 @@ import {
   ApimartTimeoutError,
   fetchWithTimeout,
   type ProviderFetch,
-  type ProviderFetchInit,
   readTimedResponseBody,
   readTimedResponseJson,
 } from "./apimart-provider-http";

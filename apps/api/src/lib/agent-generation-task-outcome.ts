@@ -38,7 +38,7 @@ export async function reconcileAgentGenerationTaskOutcomeTx(
     .limit(1)
     .for("update");
 
-  if (!task || task.source !== "agent") return "not_agent_task";
+  if (task?.source !== "agent") return "not_agent_task";
   if (!TERMINAL_TASK_STATUSES.has(task.status)) return "not_terminal";
 
   const origin = readAgentOrigin(task.requestPayload);

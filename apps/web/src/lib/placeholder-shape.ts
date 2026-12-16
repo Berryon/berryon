@@ -19,7 +19,7 @@ export const resizePlaceholderShape = (
   },
 ): void => {
   const shape = editor.getShape(shapeId as TLShapeId);
-  if (!shape || shape.type !== "image") return;
+  if (shape?.type !== "image") return;
 
   const frame = getResizedPlaceholderFrame(
     {
@@ -59,7 +59,7 @@ export const syncDraftPlaceholderAspectRatio = (
   },
 ): void => {
   const shape = editor.getShape(shapeId as TLShapeId);
-  if (!shape || shape.type !== "image") return;
+  if (shape?.type !== "image") return;
 
   const next = getNextPlaceholderDraftState(
     {

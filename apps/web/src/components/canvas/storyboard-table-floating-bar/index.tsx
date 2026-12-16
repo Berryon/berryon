@@ -44,7 +44,7 @@ function FloatingBarContent({
   const staleIds: string[] = [];
   for (const id of refImageIds) {
     const imgShape = editor.getShape(id as TLShapeId);
-    if (!imgShape || imgShape.type !== "image") {
+    if (imgShape?.type !== "image") {
       staleIds.push(id);
       continue;
     }

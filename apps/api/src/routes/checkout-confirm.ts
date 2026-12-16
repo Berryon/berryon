@@ -39,7 +39,7 @@ const checkoutConfirmRoute = new Hono().post(
         const order = await db.query.orders.findFirst({
           where: eq(orders.stripeSessionId, checkout.id),
         });
-        if (!order || order.status !== "completed" || order.userId !== session.user.id) {
+        if (order?.status !== "completed" || order.userId !== session.user.id) {
           return err(c, 409, "Payment is not fulfilled yet.", "CHECKOUT_NOT_COMPLETE");
         }
         transactionId = order.id;

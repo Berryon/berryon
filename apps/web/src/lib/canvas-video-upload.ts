@@ -218,7 +218,7 @@ function swapVideoAssetSrc(
   task: UploadTask,
 ): void {
   const asset = editor.getAsset(assetId);
-  if (!asset || asset.type !== "video") {
+  if (asset?.type !== "video") {
     // Shape/asset may have been deleted; bail.
     return;
   }

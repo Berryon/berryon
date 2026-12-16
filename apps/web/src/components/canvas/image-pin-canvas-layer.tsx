@@ -83,7 +83,7 @@ export function ImagePinCanvasLayer() {
         editor.getViewportScreenBounds(),
       );
       const hitShape = editor.getShapeAtPoint(page, { hitInside: true });
-      if (!hitShape || hitShape.type !== "image") return;
+      if (hitShape?.type !== "image") return;
       const geometry = getShapePinGeometry(editor, hitShape.id);
       if (!geometry?.imageUrl) return;
       const point = localToImagePoint(pageToLocal(page, geometry.transform), geometry.layout);

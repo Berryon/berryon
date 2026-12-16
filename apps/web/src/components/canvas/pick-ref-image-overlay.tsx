@@ -68,7 +68,7 @@ export function PickRefImageOverlay() {
         const assetId = (shapeAtPoint.props as { assetId?: string }).assetId;
         if (!assetId) return;
         const asset = editor.getAsset(assetId as any);
-        if (!asset || !asset.props.src) return;
+        if (!asset?.props.src) return;
         onPickRefForGeneration(shapeAtPoint.id, asset.props.src as string);
         exitPickRefImageMode();
         return;

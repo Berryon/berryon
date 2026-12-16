@@ -1,3 +1,4 @@
+import Cookies from "js-cookie";
 import {
   isMarketingLocale,
   LOCALE_PREFERENCE_COOKIE_NAME,
@@ -17,11 +18,7 @@ export function readLocalePreference(): MarketingLocale | undefined {
   }
 
   try {
-    const cookie = document.cookie
-      .split(";")
-      .map((entry) => entry.trim())
-      .find((entry) => entry.startsWith(`${LOCALE_PREFERENCE_COOKIE_NAME}=`));
-    const locale = cookie && decodeURIComponent(cookie.slice(cookie.indexOf("=") + 1));
+    const locale = Cookies.get(LOCALE_PREFERENCE_COOKIE_NAME);
     if (locale && isMarketingLocale(locale)) return locale;
   } catch {
     // Ignore blocked cookies and malformed values.
@@ -44,7 +41,11 @@ export function persistLocalePreference(locale: MarketingLocale) {
     // The cookie can still preserve the explicit choice.
   }
   try {
-    document.cookie = `${LOCALE_PREFERENCE_COOKIE_NAME}=${encodeURIComponent(locale)}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    Cookies.set(LOCALE_PREFERENCE_COOKIE_NAME, locale, {
+      expires: 365,
+      path: "/",
+      sameSite: "lax",
+    });
   } catch {
     // Changing the language must still work when persistence is blocked.
   }
