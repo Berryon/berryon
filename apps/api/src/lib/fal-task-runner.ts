@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
 import type { AIProvider } from "@repo/shared";
 import {
   extractImageTaskPayload,
@@ -8,17 +9,33 @@ import {
 import sharp from "sharp";
 import { generateVideoKey } from "../routes/ai-images/helpers";
 import type { IAIService, IR2Service } from "../services/types";
+import {
+  allowProviderRetry,
+  beginProviderSubmission,
+  type Delivery,
+  fitsCheckpoint,
+  loadDelivery,
+  saveDelivery,
+  saveUploadedDelivery,
+  type UploadedDelivery,
+} from "../worker/delivery-checkpoint";
 import type { TaskExecutionResult } from "../worker/execute-task";
 import { getByokOverridesForUser, type UserByokCredentials } from "./byok-store";
 import { DecomposeNoSubjectError } from "./decompose";
-import { prepareGeneratedImages, uploadGeneratedImages } from "./generated-image-upload";
+import {
+  composeGeneratedImages,
+  reconcileGenerationUploads,
+  uploadGeneratedImages,
+} from "./generated-image-upload";
+import { resolveOutputModerationFailure } from "./generation-output-moderation";
 import {
   finalizeGenerationTaskFailure,
   finalizeGenerationTaskSuccess,
 } from "./generation-task-finalization";
 import {
   type ClaimedTaskExecutionPayload,
-  GenerationTaskRepository,
+  deliveryFailure,
+  MAX_TASK_ATTEMPTS,
 } from "./generation-task-repository";
 import { logImageGenerationProviderRequest } from "./generation-task-worker-logging";
 import type {
@@ -73,7 +90,8 @@ class ConcurrencyGate {
   }
 }
 
-const MAX_TASK_ATTEMPTS = 3;
+// Bound replay memory across runner instances, including the upload itself.
+const deliveryReplays = new ConcurrencyGate(4);
 
 function getVideoDimensions(aspectRatio?: string) {
   return aspectRatio === "9:16"
@@ -141,8 +159,140 @@ async function uploadGeneratedVideo(
   };
 }
 
-async function cleanupUploadedAssets(keys: string[], r2Service: Pick<IR2Service, "delete">) {
-  await Promise.allSettled(keys.map((key) => r2Service.delete(key)));
+function retryDelivery(task: ClaimedTaskExecutionPayload): TaskExecutionResult {
+  return {
+    status: "retryable",
+    errorCode: "GENERATION_DELIVERY_RETRY",
+    errorMessage: "Retrying delivery of the generated result.",
+    retryAfterMs: getProviderRetryDelayMs(null, task.attemptCount),
+  };
+}
+
+async function failDelivery(
+  task: ClaimedTaskExecutionPayload,
+  durationMs: number,
+  providerRequestId?: string | null,
+): Promise<TaskExecutionResult> {
+  const failed = await finalizeGenerationTaskFailure(task, {
+    ...deliveryFailure,
+    durationMs,
+    providerRequestId,
+  });
+  return failed ? { status: "failed", ...deliveryFailure } : { status: "deferred" };
+}
+
+async function settleUploaded(
+  task: ClaimedTaskExecutionPayload,
+  assets: UploadedDelivery,
+  storage: CreateTaskRunnerOptions["r2Service"],
+  source: "fresh" | "bytes" | "receipt",
+): Promise<TaskExecutionResult> {
+  // A replay of checkpointed bytes already has durable recovery. A receipt
+  // replay must never re-upload or delete objects a newer owner can adopt.
+  const checkpoint = source === "fresh" ? await saveUploadedDelivery(task, assets) : "saved";
+  if (checkpoint !== "lost") {
+    try {
+      await finalizeGenerationTaskSuccess(task, assets);
+      return { status: "succeeded" };
+    } catch {
+      // A lost acknowledgement and a rollback look identical here.
+    }
+  }
+
+  const objects = new Map<string, string | undefined>();
+  if ("images" in assets) {
+    for (const image of assets.images) {
+      objects.set(image.r2Key, image.r2Url);
+      if (image.baseKey) objects.set(image.baseKey, image.compositionBaseUrl);
+    }
+  } else {
+    objects.set(assets.video.r2Key, assets.video.r2Url);
+  }
+  const shared = source !== "bytes" && checkpoint !== "lost";
+  const outcome = await reconcileGenerationUploads(task, objects, storage, shared);
+  if (outcome === "succeeded") return { status: "succeeded" };
+  if (outcome === "lost" || checkpoint === "lost") return { status: "deferred" };
+  if (checkpoint === "unknown") {
+    // One last bounded write after a transient outage. The first write might
+    // have committed, so a no-op here cannot authorize a delete or a refund.
+    await saveUploadedDelivery(task, assets);
+    return { status: "deferred" };
+  }
+  if (outcome === "unknown") return { status: "deferred" };
+  if (task.attemptCount < MAX_TASK_ATTEMPTS) return retryDelivery(task);
+
+  const result = await failDelivery(task, assets.durationMs, assets.providerRequestId);
+  if (shared && result.status === "failed") {
+    await Promise.allSettled([...objects.keys()].map((key) => storage.delete(key)));
+  }
+  return result;
+}
+
+async function deliver(
+  task: ClaimedTaskExecutionPayload,
+  delivery: Delivery,
+  storage: CreateTaskRunnerOptions["r2Service"],
+  resumed = false,
+): Promise<TaskExecutionResult> {
+  const { durationMs, providerRequestId } = delivery;
+  const upload = async () => {
+    if ("video" in delivery) {
+      return {
+        video: await uploadGeneratedVideo(task, delivery.video, delivery.metadata, storage),
+      };
+    }
+    const prepared = await composeGeneratedImages(task, delivery.images, storage);
+    if ("failure" in prepared) return prepared;
+    const images = await uploadGeneratedImages(task, prepared.images, storage);
+    return typeof images === "string" ? images : { images };
+  };
+
+  try {
+    // If we cannot resume on a later claim, retry once with the bytes in hand.
+    const assets = await upload().catch(async (error) => {
+      if (fitsCheckpoint(delivery)) {
+        if (task.attemptCount < MAX_TASK_ATTEMPTS) throw error;
+      } else {
+        await sleep(2_000 + Math.floor(Math.random() * 1_000));
+      }
+      return upload();
+    });
+    if (typeof assets === "string") {
+      // If saving fails, the durable submitting state still prevents another generation.
+      if (assets === "unknown" && !resumed) await saveDelivery(task, delivery);
+      return { status: "deferred" };
+    }
+    if ("failure" in assets) {
+      const failed = await finalizeGenerationTaskFailure(task, {
+        ...assets.failure,
+        durationMs,
+        providerRequestId,
+      });
+      if (!failed) return { status: "deferred" };
+      return { status: "failed", ...assets.failure };
+    }
+    return settleUploaded(
+      task,
+      { ...assets, durationMs, providerRequestId },
+      storage,
+      resumed ? "bytes" : "fresh",
+    );
+  } catch (error) {
+    console.warn("[Worker] Could not deliver provider result", {
+      taskId: task.id,
+      attemptCount: task.attemptCount,
+      error: error instanceof Error ? error.name : "UnknownError",
+    });
+    // Only a fenced owner can checkpoint or refund. Never resubmit a known
+    // provider success just because it was too large or the checkpoint failed.
+    if (
+      task.attemptCount < MAX_TASK_ATTEMPTS &&
+      (resumed || (await saveDelivery(task, delivery)))
+    ) {
+      return retryDelivery(task);
+    }
+    return failDelivery(task, durationMs, providerRequestId);
+  }
 }
 
 export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
@@ -160,6 +310,18 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
   };
 
   return async function runTask(task: ClaimedTaskExecutionPayload): Promise<TaskExecutionResult> {
+    if (task.attemptCount > 1) {
+      const replay = await deliveryReplays.run(async (): Promise<TaskExecutionResult | null> => {
+        const saved = await loadDelivery(task);
+        if (saved === "invalid") return failDelivery(task, 0);
+        if (!saved) return null;
+        return "uploaded" in saved
+          ? settleUploaded(task, saved.uploaded, options.r2Service, "receipt")
+          : deliver(task, saved, options.r2Service, true);
+      });
+      if (replay) return replay;
+    }
+
     let userByok: UserByokCredentials | undefined;
     try {
       userByok = await getByokOverridesForUser(task.userId);
@@ -175,6 +337,39 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
     return runWithUserMediaByok(userByok, async () => {
       const startedAt = Date.now();
       const providerRequest = createProviderRequestIdRecorder(task);
+      const lostClaim = new Error("Provider dispatch not authorized");
+      let dispatched = false;
+      // Waiting for capacity and preparing inputs may outlive the lease. Check
+      // ownership inside the gate, immediately before entering the adapter.
+      const authorizeDispatch = async () => {
+        if ((await beginProviderSubmission(task)) !== "saved") throw lostClaim;
+        dispatched = true;
+      };
+      // A poll or download error can look like a submission error. Once the
+      // adapter accepted the task, or acceptance is ambiguous, never resubmit.
+      const safeToRetry = (error: unknown) => {
+        if (!isRetryableProviderError(error)) return false;
+        if (!dispatched) return true;
+        return (
+          !providerRequest.current() &&
+          error instanceof Error &&
+          "status" in error &&
+          error.status === 429
+        );
+      };
+      const retryProvider = async (error: unknown): Promise<TaskExecutionResult | null> => {
+        if (error === lostClaim) return { status: "deferred" };
+        if (!safeToRetry(error) || task.attemptCount >= MAX_TASK_ATTEMPTS) return null;
+        if (dispatched && (await allowProviderRetry(task)) !== "saved")
+          return { status: "deferred" };
+        return {
+          status: "retryable",
+          errorCode: "PROVIDER_RETRYABLE",
+          errorMessage:
+            error instanceof Error ? error.message : "Retryable provider execution failure",
+          retryAfterMs: getProviderRetryDelayMs(error, task.attemptCount),
+        };
+      };
 
       if (task.type === "image_generate") {
         const tagged = extractImageTaskPayload(task.requestPayload);
@@ -183,6 +378,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
         try {
           generation = await runProviderTask(task, async () => {
             if (tagged.operation === "upscale") {
+              await authorizeDispatch();
               const result = await options.aiService.upscaleImage({
                 imageData: tagged.payload.imageData,
                 upscaleFactor: tagged.payload.upscaleFactor,
@@ -210,6 +406,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
             }
 
             if (tagged.operation === "bg_remove") {
+              await authorizeDispatch();
               const result = await options.aiService.removeBackground({
                 imageData: tagged.payload.imageData,
                 onProviderRequestId: providerRequest.record,
@@ -233,6 +430,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
               if (!options.aiService.vectorizeImage) {
                 throw new Error("Vectorize service is not configured");
               }
+              await authorizeDispatch();
               const result = await options.aiService.vectorizeImage({
                 imageData: tagged.payload.imageData,
                 onProviderRequestId: providerRequest.record,
@@ -271,6 +469,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
                       options.r2Service,
                     )
                   : new Map<string, string>();
+              await authorizeDispatch();
               const result = await options.aiService.inpaintImage({
                 ...tagged.payload,
                 ...prepared,
@@ -292,6 +491,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
             }
 
             if (tagged.operation === "expand") {
+              await authorizeDispatch();
               const result = await options.aiService.expandImage({
                 ...tagged.payload,
                 providerModel: task.providerModel ?? undefined,
@@ -311,6 +511,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
                 task.providerModel === "nano-banana-3"
                   ? task.providerModel
                   : "nano-banana-3");
+              await authorizeDispatch();
               const pipeline = await options.aiService.decomposeImage({
                 imageUrl: tagged.payload.imageUrl,
                 model: decomposeModel,
@@ -380,6 +581,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
                     options.r2Service,
                   )
                 : new Map<string, string>();
+            await authorizeDispatch();
             const result = await options.aiService.generateImages({
               ...tagged.payload,
               ...(tagged.payload.referenceImages
@@ -407,19 +609,11 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
             return { status: "failed", ...failure };
           }
 
-          if (isRetryableProviderError(error) && task.attemptCount < MAX_TASK_ATTEMPTS) {
-            const message =
-              error instanceof Error ? error.message : "Retryable provider execution failure";
-            return {
-              status: "retryable",
-              errorCode: "PROVIDER_RETRYABLE",
-              errorMessage: message,
-              retryAfterMs: getProviderRetryDelayMs(error, task.attemptCount),
-            };
-          }
+          const retry = await retryProvider(error);
+          if (retry) return retry;
 
           const failure = getProviderTaskFailure(error, {
-            retryable: isRetryableProviderError(error),
+            retryable: safeToRetry(error),
           });
           await finalizeGenerationTaskFailure(task, {
             errorCode: failure.errorCode,
@@ -434,53 +628,25 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
 
         // Gate before anything is written to storage: a blocked result is never uploaded, so there is
         // nothing to withhold, delete or reap afterwards, and the task fails with a refund.
-        const prepared = await prepareGeneratedImages(task, generation.images, options.r2Service);
-        if ("failure" in prepared) {
+        const failure = await resolveOutputModerationFailure(generation.images);
+        if (failure) {
           await finalizeGenerationTaskFailure(task, {
-            ...prepared.failure,
+            ...failure,
             durationMs: Date.now() - startedAt,
             providerRequestId: providerRequest.current(),
           });
-          return { status: "failed", ...prepared.failure };
+          return { status: "failed", ...failure };
         }
 
-        const uploadedImages = await uploadGeneratedImages(
+        return deliver(
           task,
-          prepared.images,
-          options.r2Service,
-        );
-
-        try {
-          await finalizeGenerationTaskSuccess(task, {
+          {
+            images: generation.images,
             durationMs: generation.totalDurationMs,
             providerRequestId: providerRequest.current(),
-            images: uploadedImages,
-          });
-        } catch (error) {
-          if (uploadedImages.some((image) => image.baseKey)) {
-            // A lost transaction acknowledgement may already have published these exact UUID-owned objects.
-            const current = await new GenerationTaskRepository().getTaskById(task.id);
-            if (
-              current?.status === "succeeded" &&
-              uploadedImages.every((image) =>
-                current.results?.some(
-                  (row) =>
-                    row.url === image.r2Url && row.compositionBaseUrl === image.compositionBaseUrl,
-                ),
-              )
-            )
-              return { status: "succeeded" };
-          }
-          await cleanupUploadedAssets(
-            uploadedImages.flatMap((image) =>
-              image.baseKey ? [image.baseKey, image.r2Key] : [image.r2Key],
-            ),
-            options.r2Service,
-          );
-          throw error;
-        }
-
-        return { status: "succeeded" };
+          },
+          options.r2Service,
+        );
       }
 
       if (task.type === "video_edit") {
@@ -500,6 +666,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
                     options.r2Service,
                   )
                 : new Map<string, string>();
+            await authorizeDispatch();
             return options.aiService.editVideo({
               ...request,
               ...(request.referenceImages
@@ -516,19 +683,11 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
           providerRequest.record(generation.providerRequestId);
         } catch (error) {
           await providerRequest.flush();
-          if (isRetryableProviderError(error) && task.attemptCount < MAX_TASK_ATTEMPTS) {
-            const message =
-              error instanceof Error ? error.message : "Retryable provider execution failure";
-            return {
-              status: "retryable",
-              errorCode: "PROVIDER_RETRYABLE",
-              errorMessage: message,
-              retryAfterMs: getProviderRetryDelayMs(error, task.attemptCount),
-            };
-          }
+          const retry = await retryProvider(error);
+          if (retry) return retry;
 
           const failure = getProviderTaskFailure(error, {
-            retryable: isRetryableProviderError(error),
+            retryable: safeToRetry(error),
           });
           await finalizeGenerationTaskFailure(task, {
             errorCode: failure.errorCode,
@@ -541,30 +700,21 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
         }
         await providerRequest.flush();
 
-        const uploadedVideo = await uploadGeneratedVideo(
+        return deliver(
           task,
-          generation,
           {
-            width: request.inputWidth,
-            height: request.inputHeight,
-            duration: request.inputDuration,
-            resolution: request.resolution,
+            video: generation,
+            durationMs: generation.durationMs,
+            providerRequestId: providerRequest.current(),
+            metadata: {
+              width: request.inputWidth,
+              height: request.inputHeight,
+              duration: request.inputDuration,
+              resolution: request.resolution,
+            },
           },
           options.r2Service,
         );
-
-        try {
-          await finalizeGenerationTaskSuccess(task, {
-            durationMs: generation.durationMs,
-            providerRequestId: providerRequest.current(),
-            video: uploadedVideo,
-          });
-        } catch (error) {
-          await cleanupUploadedAssets([uploadedVideo.r2Key], options.r2Service);
-          throw error;
-        }
-
-        return { status: "succeeded" };
       }
 
       const taggedVideo = extractVideoTaskPayload(task.requestPayload);
@@ -583,6 +733,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
                   options.r2Service,
                 )
               : new Map<string, string>();
+          await authorizeDispatch();
           return options.aiService.generateVideo({
             ...request,
             ...(request.referenceImages
@@ -605,19 +756,11 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
         providerRequest.record(generation.providerRequestId);
       } catch (error) {
         await providerRequest.flush();
-        if (isRetryableProviderError(error) && task.attemptCount < MAX_TASK_ATTEMPTS) {
-          const message =
-            error instanceof Error ? error.message : "Retryable provider execution failure";
-          return {
-            status: "retryable",
-            errorCode: "PROVIDER_RETRYABLE",
-            errorMessage: message,
-            retryAfterMs: getProviderRetryDelayMs(error, task.attemptCount),
-          };
-        }
+        const retry = await retryProvider(error);
+        if (retry) return retry;
 
         const failure = getProviderTaskFailure(error, {
-          retryable: isRetryableProviderError(error),
+          retryable: safeToRetry(error),
         });
         await finalizeGenerationTaskFailure(task, {
           errorCode: failure.errorCode,
@@ -630,31 +773,20 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       }
       await providerRequest.flush();
 
-      const dimensions = getVideoDimensions(request.aspectRatio);
-      const uploadedVideo = await uploadGeneratedVideo(
+      return deliver(
         task,
-        generation,
         {
-          width: dimensions.width,
-          height: dimensions.height,
-          duration: request.duration ?? null,
-          resolution: request.resolution ?? null,
+          video: generation,
+          durationMs: generation.durationMs,
+          providerRequestId: providerRequest.current(),
+          metadata: {
+            ...getVideoDimensions(request.aspectRatio),
+            duration: request.duration ?? null,
+            resolution: request.resolution ?? null,
+          },
         },
         options.r2Service,
       );
-
-      try {
-        await finalizeGenerationTaskSuccess(task, {
-          durationMs: generation.durationMs,
-          providerRequestId: providerRequest.current(),
-          video: uploadedVideo,
-        });
-      } catch (error) {
-        await cleanupUploadedAssets([uploadedVideo.r2Key], options.r2Service);
-        throw error;
-      }
-
-      return { status: "succeeded" };
     });
   };
 }

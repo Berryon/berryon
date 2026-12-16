@@ -9,6 +9,7 @@ import { extractImageTaskPayload, extractVideoTaskPayload } from "@repo/shared";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { aiImages, aiUsageHistory, generationTasks } from "../db/schema";
+import { clearDelivery } from "../worker/delivery-checkpoint";
 import { reconcileAgentGenerationTaskOutcomeTx } from "./agent-generation-task-outcome";
 import {
   consumeTaskReservation,
@@ -149,6 +150,7 @@ export async function finalizeGenerationTaskSuccess(
   const now = new Date();
 
   return db.transaction(async (tx) => {
+    await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
     if (task.type === "image_generate") {
       if (!("images" in input)) {
         throw new Error(`Expected image assets for task ${task.id}`);
@@ -271,6 +273,7 @@ export async function finalizeGenerationTaskSuccess(
         success: true,
       });
 
+      await clearDelivery(task.id, tx);
       await reconcileAgentGenerationTaskOutcomeTx(tx, task.id);
 
       if (task.projectId) {
@@ -385,6 +388,7 @@ export async function finalizeGenerationTaskSuccess(
       success: true,
     });
 
+    await clearDelivery(task.id, tx);
     await reconcileAgentGenerationTaskOutcomeTx(tx, task.id);
 
     if (task.projectId) {
@@ -418,6 +422,7 @@ export async function finalizeGenerationTaskFailure(
   const now = new Date();
 
   return executor.transaction(async (tx) => {
+    await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
     const [task] = await tx
       .update(generationTasks)
       .set({
@@ -469,6 +474,7 @@ export async function finalizeGenerationTaskFailure(
       errorMessage: input.errorMessage,
     });
 
+    await clearDelivery(task.id, tx);
     await reconcileAgentGenerationTaskOutcomeTx(tx, task.id);
 
     if (task.projectId) {
@@ -494,22 +500,25 @@ export async function recordGenerationTaskProviderRequestId(
     return null;
   }
 
-  const [task] = await db
-    .update(generationTasks)
-    .set({
-      providerRequestId: trimmed,
-      updatedAt: new Date(),
-    })
-    .where(
-      and(
-        eq(generationTasks.id, claim.id),
-        eq(generationTasks.attemptCount, claim.attemptCount),
-        eq(generationTasks.status, "running"),
-      ),
-    )
-    .returning();
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
+    const [task] = await tx
+      .update(generationTasks)
+      .set({
+        providerRequestId: trimmed,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(generationTasks.id, claim.id),
+          eq(generationTasks.attemptCount, claim.attemptCount),
+          eq(generationTasks.status, "running"),
+        ),
+      )
+      .returning();
 
-  return task ?? null;
+    return task ?? null;
+  });
 }
 
 export type { UploadedImageAsset, UploadedVideoAsset };
