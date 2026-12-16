@@ -5,6 +5,7 @@ import {
   type TLShapeId,
   type TLVideoShape,
 } from "tldraw";
+import { i18n } from "@/i18n";
 import { createDecomposePlaceholder } from "@/lib/decompose-canvas-task";
 import { createDecomposedLayerShape } from "@/lib/decompose-client";
 import { createPlaceholderShape } from "@/lib/image-assets/placeholder";
@@ -16,12 +17,20 @@ import {
 import type { HomeDemoCopy } from "../../../data/locales/home-demo";
 import {
   cameraRectAt,
-  DEMO_LAYER_MODEL,
+  DEMO_KIT_MODEL,
+  DEMO_LAYERS,
   DEMO_MEDIA,
   DEMO_MODELS,
   DEMO_VIDEO_MODEL,
+  DRAGGED_LAYER,
+  kitMedia,
+  kitX,
+  kvX,
   LAYOUT,
   layerDragAt,
+  PICKED,
+  SCENE,
+  SCENE_SHAPE,
   SHAPE,
   T,
 } from "./home-demo-script";
@@ -36,19 +45,10 @@ import {
  */
 
 const id = (value: string) => value as TLShapeId;
-/** Canvas area hidden by the docked Agent panel (400), the rail and the navigation bar. */
-const VISIBLE_INSET = { left: 400 + 96, right: 40, top: 40, bottom: 80 } as const;
-const column = (index: number) => (index + 1) * (LAYOUT.tile + LAYOUT.gap);
-const lookX = (index: number) => column(0) + index * (LAYOUT.look.w + 32);
-const SCENE_X = lookX(3);
-const SCENE_SIZE = { width: 1376, height: 768 };
-const LAYERS = [
-  { key: "desk", type: "background", src: DEMO_MEDIA.layers.desk },
-  { key: "notebook", type: "subject", src: DEMO_MEDIA.layers.notebook },
-  { key: "espresso", type: "subject", src: DEMO_MEDIA.layers.espresso },
-  { key: "player", type: "subject", src: DEMO_MEDIA.layers.player },
-  { key: "mono", type: "subject", src: DEMO_MEDIA.layers.mono },
-] as const;
+/** Canvas area hidden by the docked Agent panel (400) and the bottom toolbars. */
+const VISIBLE_INSET = { left: 400 + 48, right: 48, top: 48, bottom: 110 } as const;
+/** Pixel size of the scene the layers were cut from. */
+const SCENE_SIZE = { width: 1920, height: 1080 };
 
 interface Beat {
   at: number;
@@ -77,9 +77,9 @@ function addUploadedImage(editor: Editor, copy: HomeDemoCopy) {
   editor.createShape<TLImageShape>({
     id: id(SHAPE.product),
     type: "image",
-    x: 0,
-    y: 0,
-    props: { assetId, w: LAYOUT.tile, h: LAYOUT.tile },
+    x: LAYOUT.product.x,
+    y: LAYOUT.product.y,
+    props: { assetId, w: LAYOUT.product.w, h: LAYOUT.product.h },
     meta: sanitizeMeta({ source: "uploaded", name: copy.productFile }),
   });
 }
@@ -138,86 +138,69 @@ function buildBeats(): Beat[] {
           task: `home-demo-compare-${index}`,
           modelId: model.id,
           modelName: model.name,
-          name: model.name,
+          name: `${copy.keyVisualLabel} 0${index + 1}`,
           prompt: copy.briefCompare,
-          aspectRatio: "1:1",
-          x: column(index),
-          y: 0,
-          w: LAYOUT.tile,
-          h: LAYOUT.tile,
+          aspectRatio: "3:4",
+          x: kvX(index),
+          y: LAYOUT.kv.y,
+          w: LAYOUT.kv.w,
+          h: LAYOUT.kv.h,
         }),
     });
     beats.push({
       at: T.compareDone[index],
       key: `compare-${index}-done`,
-      run: (editor) => land(editor, SHAPE.compare(index), DEMO_MEDIA.compare[index], 1024, 1024),
+      run: (editor) => land(editor, SHAPE.compare(index), DEMO_MEDIA.compare[index], 900, 1200),
     });
   });
-  beats.push({ at: T.pick, key: "pick", run: (editor) => editor.select(id(SHAPE.compare(1))) });
+  beats.push({
+    at: T.pick,
+    key: "pick",
+    run: (editor) => editor.select(id(SHAPE.compare(PICKED))),
+  });
   beats.push({ at: T.kitStart - 200, key: "unpick", run: (editor) => editor.selectNone() });
 
-  for (let index = 0; index < 3; index++) {
+  LAYOUT.kit.forEach((size, index) => {
     beats.push({
       at: T.kitStart + index * 120,
-      key: `look-${index}`,
+      key: `kit-${index}`,
       run: (editor, copy) =>
         placeholder(editor, {
-          shape: SHAPE.look(index),
-          task: `home-demo-look-${index}`,
-          modelId: DEMO_MODELS[1].id,
-          modelName: DEMO_MODELS[1].name,
-          name: copy.lookNames[index],
+          shape: SHAPE.kit(index),
+          task: `home-demo-kit-${index}`,
+          modelId: DEMO_KIT_MODEL.id,
+          modelName: DEMO_KIT_MODEL.name,
+          name: copy.kitNames[index],
           prompt: copy.briefKit,
-          aspectRatio: "3:4",
-          x: lookX(index),
+          aspectRatio: kitMedia(copy)[index].aspectRatio,
+          x: kitX(index),
           y: LAYOUT.row2,
-          w: LAYOUT.look.w,
-          h: LAYOUT.look.h,
+          w: size.w,
+          h: size.h,
         }),
     });
     beats.push({
       at: T.kitDone[index],
-      key: `look-${index}-done`,
-      run: (editor) => land(editor, SHAPE.look(index), DEMO_MEDIA.looks[index], 896, 1200),
+      key: `kit-${index}-done`,
+      run: (editor, copy) => {
+        const item = kitMedia(copy)[index];
+        land(editor, SHAPE.kit(index), item.url, item.size[0], item.size[1]);
+      },
     });
-  }
-  beats.push({
-    at: T.kitStart + 360,
-    key: "scene",
-    run: (editor, copy) =>
-      placeholder(editor, {
-        shape: SHAPE.scene,
-        task: "home-demo-scene",
-        modelId: DEMO_MODELS[1].id,
-        modelName: DEMO_MODELS[1].name,
-        name: copy.sceneName,
-        prompt: copy.briefKit,
-        aspectRatio: "16:9",
-        x: SCENE_X,
-        y: LAYOUT.row2,
-        w: LAYOUT.scene.w,
-        h: LAYOUT.scene.h,
-      }),
-  });
-  beats.push({
-    at: T.kitDone[3],
-    key: "scene-done",
-    run: (editor) =>
-      land(editor, SHAPE.scene, DEMO_MEDIA.scene, SCENE_SIZE.width, SCENE_SIZE.height),
   });
 
   beats.push({
     at: T.decomposeStart,
     key: "decompose",
     run: (editor) => {
-      editor.select(id(SHAPE.scene));
+      editor.select(id(SCENE_SHAPE));
       createDecomposePlaceholder(editor, {
         id: id(SHAPE.decomposing),
-        modelName: DEMO_LAYER_MODEL,
-        sourceShapeId: SHAPE.scene,
+        modelName: i18n.t("canvas:floatingToolbar.decompose"),
+        sourceShapeId: SCENE_SHAPE,
         taskId: "home-demo-decompose",
-        width: LAYOUT.scene.w,
-        height: LAYOUT.scene.h,
+        width: SCENE.w,
+        height: SCENE.h,
       });
     },
   });
@@ -231,37 +214,40 @@ function buildBeats(): Beat[] {
       const pageId = editor.getCurrentPageId();
       editor.deleteShapes([pending.id]);
       // Same path as a finished decompose task: one shape per layer, then a group.
-      const ids = LAYERS.map((layer, index) =>
-        createDecomposedLayerShape(
+      const ids = DEMO_LAYERS.map((layer, index) => {
+        const [left, top, right, bottom] = layer.box;
+        const bbox = {
+          x: left / 1000,
+          y: top / 1000,
+          w: (right - left) / 1000,
+          h: (bottom - top) / 1000,
+        };
+        const type = index === 0 ? "background" : "subject";
+        return createDecomposedLayerShape(
           editor,
-          {
-            type: layer.type,
-            r2Url: layer.src,
-            index,
-            bbox: { x: 0, y: 0, w: 1, h: 1 },
-          },
+          { type, r2Url: DEMO_MEDIA.layer(index), index, bbox },
           pos,
-          LAYOUT.scene.w,
-          LAYOUT.scene.h,
-          SHAPE.scene,
+          SCENE.w,
+          SCENE.h,
+          SCENE_SHAPE,
           {
-            layerType: layer.type,
+            layerType: type,
             layerIndex: index,
-            bbox: { x: 0, y: 0, w: 1, h: 1 },
+            bbox,
             name: copy.layerNames[layer.key],
             canvasSize: SCENE_SIZE,
           },
           SCENE_SIZE,
           { shapeId: id(SHAPE.layer(layer.key)), pageId, taskId: "home-demo-decompose" },
-        ),
-      );
+        );
+      });
       editor.createShape({
         id: id(SHAPE.layerGroup),
         type: "group",
         parentId: pageId,
         x: pos.x,
         y: pos.y,
-        meta: sanitizeMeta({ name: copy.sceneName, decompositionSourceId: SHAPE.scene }),
+        meta: sanitizeMeta({ name: copy.kitNames[4], decompositionSourceId: SCENE_SHAPE }),
       });
       editor.reparentShapes(ids, id(SHAPE.layerGroup));
       editor.select(id(SHAPE.layerGroup));
@@ -270,7 +256,7 @@ function buildBeats(): Beat[] {
   beats.push({
     at: T.dragLayer,
     key: "grab-layer",
-    run: (editor) => editor.select(id(SHAPE.layer("espresso"))),
+    run: (editor) => editor.select(id(SHAPE.layer(DRAGGED_LAYER))),
   });
   beats.push({
     at: T.dragLayerDone + 500,
@@ -307,10 +293,7 @@ function buildBeats(): Beat[] {
         DEMO_MEDIA.video,
         "home-demo-video",
         undefined,
-        {
-          width: 1920,
-          height: 1080,
-        },
+        { width: 1280, height: 720 },
       ),
   });
   beats.push({
@@ -360,7 +343,7 @@ export function applyDemoCanvasAt(editor: Editor, copy: HomeDemoCopy, t: number)
         beat.run(editor, copy);
       }
 
-      const layer = editor.getShape(id(SHAPE.layer("espresso")));
+      const layer = editor.getShape(id(SHAPE.layer(DRAGGED_LAYER)));
       if (layer) {
         state.layerBase ??= { x: layer.x, y: layer.y };
         const { dx, dy } = layerDragAt(t);

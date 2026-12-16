@@ -3,20 +3,22 @@
   lang="en"
   data-composition-variables='[
     {"id":"footage","type":"string","label":"App footage","default":"assets/footage/app-en.mp4"},
+    {"id":"subway","type":"string","label":"Subway shot","default":"assets/media/film-subway.mp4"},
     {"id":"font-display","type":"string","label":"Display font","default":"Inter"},
     {"id":"color-ground","type":"color","label":"Ground","default":"#FDF69B"},
     {"id":"color-ink","type":"color","label":"Ink","default":"#131316"},
-    {"id":"t-hook","type":"string","label":"Hook","default":"Made from one product photo"},
-    {"id":"t-board","type":"string","label":"Board","default":"All of it, on one canvas"},
-    {"id":"t-drop","type":"string","label":"Drop","default":"Start with one product photo"},
-    {"id":"t-models","type":"string","label":"Models","default":"Pick the models"},
-    {"id":"t-brief","type":"string","label":"Brief","default":"Brief the Agent once"},
+    {"id":"t-intro","type":"string","label":"Intro","default":"Introducing"},
+    {"id":"t-drop","type":"string","label":"Drop","default":"Start with your product"},
+    {"id":"t-models","type":"string","label":"Models","default":"Every top model, on Auto"},
+    {"id":"t-brief","type":"string","label":"Brief","default":"Tell the Agent what you need"},
     {"id":"t-compare","type":"string","label":"Compare","default":"Three models, side by side"},
-    {"id":"t-pick","type":"string","label":"Pick","default":"Keep the cleanest one"},
+    {"id":"t-pick","type":"string","label":"Pick","default":"Keep the one you like best"},
     {"id":"t-kit","type":"string","label":"Kit","default":"The whole launch kit"},
     {"id":"t-layers","type":"string","label":"Layers","default":"Every layer comes apart"},
-    {"id":"t-film","type":"string","label":"Film","default":"Then it moves"},
+    {"id":"t-film","type":"string","label":"Film","default":"Then make it move"},
+    {"id":"t-world","type":"string","label":"World","default":"From one brief to the street"},
     {"id":"t-selfhost","type":"string","label":"Self-host","default":"Runs on your own server"},
+    {"id":"t-deployed","type":"string","label":"Deployed","default":"Deployed"},
     {"id":"t-claim","type":"string","label":"Claim","default":"The open-source Lovart alternative"}
   ]'
 >
@@ -55,35 +57,17 @@
         inset: 0;
         background: var(--color-ground);
       }
-      /* Shot 1: the launch film full frame, later carried onto its card on the board. */
-      #hook-carrier {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 1920px;
-        height: 1080px;
-        transform-origin: 0 0;
-        overflow: hidden;
-        z-index: 30;
-      }
-      #hook-film {
-        position: absolute;
-        inset: 0;
-        width: 1920px;
-        height: 1080px;
-        object-fit: cover;
-      }
       /* The real app window: a clip-path box over footage moved by one camera transform. */
       #win-shadow {
         position: absolute;
         inset: 0;
-        filter: drop-shadow(0 40px 70px rgba(19, 19, 22, 0.28));
+        filter: drop-shadow(0 30px 60px rgba(19, 19, 22, 0.3));
         z-index: 10;
       }
       #win-clip {
         position: absolute;
         inset: 0;
-        clip-path: inset(200px 288px 40px 288px round 20px);
+        clip-path: inset(1080px 0px 0px 0px round 22px);
         background: #131316;
       }
       #app-cam {
@@ -102,35 +86,52 @@
         height: 900px;
         object-fit: fill;
       }
+      /* One title at a time, in the band above the window. */
       .title {
         position: absolute;
+        left: 0;
+        width: 1920px;
+        top: 44px;
+        text-align: center;
         font-weight: 900;
-        font-size: 76px;
+        font-size: 72px;
         line-height: 1.08;
         letter-spacing: -0.025em;
         white-space: nowrap;
         z-index: 40;
       }
-      .title.above {
+      /* Full-frame films. */
+      .full {
+        position: absolute;
         left: 0;
+        top: 0;
         width: 1920px;
-        top: 74px;
-        text-align: center;
+        height: 1080px;
+        object-fit: cover;
       }
-      .title.left {
-        left: 120px;
-        width: 700px;
-        top: 470px;
-        white-space: normal;
-        text-wrap: balance;
+      #hero-wrap {
+        position: absolute;
+        inset: 0;
+        z-index: 30;
       }
-      .title.on-film {
-        left: 96px;
-        bottom: 96px;
+      #world {
+        position: absolute;
+        inset: 0;
+        z-index: 32;
+        background: #000;
+      }
+      #t-world {
+        top: auto;
+        bottom: 84px;
+        left: 104px;
+        width: auto;
+        text-align: left;
         color: #ffffff;
-        text-shadow: 0 4px 30px rgba(0, 0, 0, 0.45);
+        font-size: 84px;
+        text-shadow: 0 6px 40px rgba(0, 0, 0, 0.5);
+        z-index: 34;
       }
-      /* Shot 3 and 14: the mark and the wordmark. */
+      /* The mark and the wordmark. */
       .lockup {
         position: absolute;
         left: 0;
@@ -151,7 +152,14 @@
         font-size: 150px;
         letter-spacing: -0.04em;
       }
-      /* Shot 13: the self-host world. */
+      #intro {
+        top: 330px;
+        font-size: 46px;
+        font-weight: 700;
+        letter-spacing: 0;
+        z-index: 51;
+      }
+      /* Self-host: an ink world with the real compose run. */
       #flood-ink {
         position: absolute;
         inset: 0;
@@ -161,26 +169,73 @@
       }
       #selfhost-title {
         color: var(--color-ground);
-        left: 0;
-        width: 1920px;
-        top: 340px;
-        text-align: center;
+        top: 92px;
         z-index: 61;
       }
-      #selfhost-cmd {
+      #term {
+        position: absolute;
+        left: 400px;
+        top: 250px;
+        width: 1120px;
+        height: 560px;
+        border-radius: 22px;
+        background: #1d1d22;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: 0 40px 90px rgba(0, 0, 0, 0.5);
+        z-index: 61;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 27px;
+        line-height: 1.6;
+        color: #e7e6df;
+      }
+      #term .bar {
+        height: 56px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 24px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      #term .dot {
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        background: #3a3a42;
+      }
+      #term .body {
+        padding: 26px 40px;
+      }
+      #term .prompt {
+        color: var(--color-ground);
+      }
+      #term .ok {
+        color: #5fd38d;
+      }
+      #term .dim {
+        color: #8b8a85;
+      }
+      #term .line {
+        white-space: pre;
+      }
+      #deployed {
         position: absolute;
         left: 0;
         width: 1920px;
-        top: 560px;
+        top: 850px;
         text-align: center;
-        font-family: "JetBrains Mono", monospace;
-        font-weight: 700;
-        font-size: 36px;
-        color: #f2f1ea;
-        z-index: 61;
-      }
-      #selfhost-cmd .prompt {
+        font-weight: 900;
+        font-size: 92px;
+        letter-spacing: -0.03em;
         color: var(--color-ground);
+        z-index: 63;
+      }
+      #deployed .tick {
+        color: #5fd38d;
+      }
+      #fireworks {
+        position: absolute;
+        inset: 0;
+        z-index: 62;
       }
       #flood-ground {
         position: absolute;
@@ -190,10 +245,7 @@
         z-index: 70;
       }
       #end-claim {
-        left: 0;
-        width: 1920px;
         top: 640px;
-        text-align: center;
         font-size: 64px;
         z-index: 71;
       }
@@ -218,191 +270,287 @@
       id="root"
       data-composition-id="main"
       data-start="0"
-      data-duration="44.4"
+      data-duration="45"
       data-width="1920"
       data-height="1080"
       data-motion-blur="on"
     >
       <div class="ground"></div>
 
-      <!-- The real app window. Each shot is the same footage, trimmed and sped where the SPEC says. -->
-      <div id="win-shadow">
-        <div id="win-clip">
-          <div id="app-cam">
-            <video id="app-board" class="clip app-shot" data-start="2.9" data-duration="3.2" data-media-start="44.9" muted playsinline data-var-src="footage" src="assets/footage/app-en.mp4" data-track-index="1"></video>
-            <video id="app-drop" class="clip app-shot" data-start="8" data-duration="2.6" data-media-start="0.2" muted playsinline data-var-src="footage" src="assets/footage/app-en.mp4" data-track-index="1"></video>
-            <video id="app-models" class="clip app-shot" data-start="10.6" data-duration="2.8" data-media-start="3.7" data-playback-rate="1.25" muted playsinline data-var-src="footage" src="assets/footage/app-en.mp4" data-track-index="1"></video>
-            <video id="app-brief" class="clip app-shot" data-start="13.4" data-duration="2.6" data-media-start="7.4" data-playback-rate="1.4" muted playsinline data-var-src="footage" src="assets/footage/app-en.mp4" data-track-index="1"></video>
-            <video id="app-compare" class="clip app-shot" data-start="16" data-duration="4" data-media-start="10.6" data-playback-rate="1.5" muted playsinline data-var-src="footage" src="assets/footage/app-en.mp4" data-track-index="1"></video>
-            <video id="app-pick" class="clip app-shot" data-start="20" data-duration="2" data-media-start="17.2" muted playsinline data-var-src="footage" src="assets/footage/app-en.mp4" data-track-index="1"></video>
-            <video id="app-kit" class="clip app-shot" data-start="22" data-duration="4" data-media-start="22.4" data-playback-rate="1.6" muted playsinline data-var-src="footage" src="assets/footage/app-en.mp4" data-track-index="1"></video>
-            <video id="app-layers" class="clip app-shot" data-start="26" data-duration="4" data-media-start="30.4" data-playback-rate="1.25" muted playsinline data-var-src="footage" src="assets/footage/app-en.mp4" data-track-index="1"></video>
-            <video id="app-film" class="clip app-shot" data-start="30" data-duration="1.6" data-media-start="37.8" data-playback-rate="2" muted playsinline data-var-src="footage" src="assets/footage/app-en.mp4" data-track-index="1"></video>
-            <video id="app-film-play" class="clip app-shot" data-start="31.6" data-duration="2" data-media-start="41.0" muted playsinline data-var-src="footage" src="assets/footage/app-en.mp4" data-track-index="1"></video>
-            <video id="app-return" class="clip app-shot" data-start="33.6" data-duration="2.9" data-media-start="43.0" muted playsinline data-var-src="footage" src="assets/footage/app-en.mp4" data-track-index="1"></video>
-          </div>
-        </div>
-      </div>
+      <!-- 128 bpm: a beat is 0.46875 s, a bar 1.875 s. Drops at 15.0 and 30.0. -->
+      <audio id="bgm" class="clip" data-start="0" data-duration="45" data-media-start="0" data-volume="0.9" data-fade-out="1" data-timeline-role="music" src="assets/audio/bgm.wav" data-track-index="20"></audio>
 
-      <!-- Shot 1: the result, full frame; shot 2 carries it onto its card on the board. -->
-      <div id="hook-carrier">
-        <video id="hook-film" class="clip" data-start="0" data-duration="3.95" data-media-start="2" muted playsinline src="assets/media/mono-launch-30.mp4" data-track-index="2"></video>
-      </div>
-
-      <h1 id="t-hook" class="clip title on-film" data-start="0" data-duration="2.95" data-var-text="t-hook" data-track-index="3">Made from one product photo</h1>
-      <h1 id="t-board" class="clip title above" data-start="3.9" data-duration="2.1" data-var-text="t-board" data-track-index="3">All of it, on one canvas</h1>
-
-      <!-- Shot 3: Berryon named. -->
-      <div id="reveal" class="clip lockup" data-start="6" data-duration="2.05" data-track-index="4" style="top: 445px">
+      <!-- Shot 1: Berryon named first. -->
+      <h1 id="intro" class="clip title" data-start="0.2" data-duration="2.85" data-var-text="t-intro" data-track-index="3">Introducing</h1>
+      <div id="reveal" class="clip lockup" data-start="0" data-duration="3.75" data-track-index="4" style="top: 445px">
         <img id="reveal-mark" src="assets/media/berryon-mark.png" alt="" />
         <span id="reveal-word" class="word">Berryon</span>
       </div>
 
-      <h1 id="t-drop" class="clip title above" data-start="8.3" data-duration="2.25" data-var-text="t-drop" data-track-index="3">Start with one product photo</h1>
-      <h1 id="t-models" class="clip title left" data-start="10.9" data-duration="2.45" data-var-text="t-models" data-track-index="3">Pick the models</h1>
-      <h1 id="t-brief" class="clip title left" data-start="13.5" data-duration="2.45" data-var-text="t-brief" data-track-index="3">Brief the Agent once</h1>
-      <h1 id="t-compare" class="clip title left" data-start="16.3" data-duration="3.65" data-var-text="t-compare" data-track-index="3">Three models, side by side</h1>
-      <h1 id="t-pick" class="clip title left" data-start="20.1" data-duration="1.85" data-var-text="t-pick" data-track-index="3">Keep the cleanest one</h1>
-      <h1 id="t-kit" class="clip title above" data-start="22.3" data-duration="3.65" data-var-text="t-kit" data-track-index="3">The whole launch kit</h1>
-      <h1 id="t-layers" class="clip title left" data-start="26.3" data-duration="3.65" data-var-text="t-layers" data-track-index="3">Every layer comes apart</h1>
-      <h1 id="t-film" class="clip title left" data-start="30.3" data-duration="3.25" data-var-text="t-film" data-track-index="3">Then it moves</h1>
+      <!-- Shots 2–9: the real app, one recording, trimmed and sped where the SPEC says. -->
+      <div id="win-shadow">
+        <div id="win-clip">
+          <div id="app-cam">
+            <video id="app-drop" class="clip app-shot" data-start="3.3" data-duration="2.325" data-media-start="0" muted playsinline data-var-src="footage" src="assets/footage/app-en.mp4" data-track-index="1"></video>
+            <video id="app-models" class="clip app-shot" data-start="5.625" data-duration="2.8125" data-media-start="2.3" data-playback-rate="1.5" muted playsinline data-var-src="footage" src="assets/footage/app-en.mp4" data-track-index="1"></video>
+            <video id="app-brief" class="clip app-shot" data-start="8.4375" data-duration="1.875" data-media-start="6.6" data-playback-rate="1.5" muted playsinline data-var-src="footage" src="assets/footage/app-en.mp4" data-track-index="1"></video>
+            <video id="app-compare" class="clip app-shot" data-start="10.3125" data-duration="2.8125" data-media-start="9.5" data-playback-rate="1.5" muted playsinline data-var-src="footage" src="assets/footage/app-en.mp4" data-track-index="1"></video>
+            <video id="app-pick" class="clip app-shot" data-start="13.125" data-duration="1.875" data-media-start="14.3" muted playsinline data-var-src="footage" src="assets/footage/app-en.mp4" data-track-index="1"></video>
+            <video id="app-kit" class="clip app-shot" data-start="15" data-duration="3.75" data-media-start="17.9" data-playback-rate="1.5" muted playsinline data-var-src="footage" src="assets/footage/app-en.mp4" data-track-index="1"></video>
+            <video id="app-layers" class="clip app-shot" data-start="18.75" data-duration="3.75" data-media-start="24.2" data-playback-rate="1.5" muted playsinline data-var-src="footage" src="assets/footage/app-en.mp4" data-track-index="1"></video>
+            <video id="app-film" class="clip app-shot" data-start="22.5" data-duration="3.75" data-media-start="30.4" data-playback-rate="1.5" muted playsinline data-var-src="footage" src="assets/footage/app-en.mp4" data-track-index="1"></video>
+            <video id="app-play" class="clip app-shot" data-start="26.25" data-duration="1.95" data-media-start="36.0" muted playsinline data-var-src="footage" src="assets/footage/app-en.mp4" data-track-index="1"></video>
+          </div>
+        </div>
+      </div>
 
-      <!-- Shot 13: self-host. -->
-      <div id="flood-ink" class="clip" data-start="36.4" data-duration="4.1" data-track-index="5"></div>
-      <h1 id="selfhost-title" class="clip title" data-start="36.7" data-duration="3.75" data-var-text="t-selfhost" data-track-index="6">Runs on your own server</h1>
-      <div id="selfhost-cmd" class="clip" data-start="37.3" data-duration="3.15" data-track-index="6"><span class="prompt">$ </span><span id="cmd-text"></span></div>
+      <h1 id="t-drop" class="clip title" data-start="3.75" data-duration="1.85" data-var-text="t-drop" data-track-index="3">Start with your product</h1>
+      <h1 id="t-models" class="clip title" data-start="5.7" data-duration="2.7" data-var-text="t-models" data-track-index="3">Every top model, on Auto</h1>
+      <h1 id="t-brief" class="clip title" data-start="8.5" data-duration="1.8" data-var-text="t-brief" data-track-index="3">Tell the Agent what you need</h1>
+      <h1 id="t-compare" class="clip title" data-start="10.4" data-duration="2.7" data-var-text="t-compare" data-track-index="3">Three models, side by side</h1>
+      <h1 id="t-pick" class="clip title" data-start="13.2" data-duration="1.78" data-var-text="t-pick" data-track-index="3">Keep the one you like best</h1>
+      <h1 id="t-kit" class="clip title" data-start="15.05" data-duration="3.65" data-var-text="t-kit" data-track-index="3">The whole launch kit</h1>
+      <h1 id="t-layers" class="clip title" data-start="18.8" data-duration="3.65" data-var-text="t-layers" data-track-index="3">Every layer comes apart</h1>
+      <h1 id="t-film" class="clip title" data-start="22.55" data-duration="4.6" data-var-text="t-film" data-track-index="3">Then make it move</h1>
 
-      <!-- Shot 14: end card. -->
-      <div id="flood-ground" class="clip" data-start="40.4" data-duration="4" data-track-index="5"></div>
-      <div id="end-lockup" class="clip lockup" data-start="40.6" data-duration="3.8" data-track-index="7" style="top: 330px; z-index: 72">
+      <!-- Shot 10: the film on the canvas, carried through its player to full frame. -->
+      <div id="hero-wrap">
+        <video id="hero" class="clip full" data-start="27.9" data-duration="2.1" data-media-start="1.45" muted playsinline src="assets/media/film-hero.mp4" data-track-index="2"></video>
+      </div>
+
+      <!-- Shot 11: the campaign out in the world, one cut per three beats. -->
+      <div id="world">
+        <video id="w-billboard" class="clip full" data-start="30" data-duration="1.40625" data-media-start="0.6" muted playsinline src="assets/media/film-billboard.mp4" data-track-index="2"></video>
+        <video id="w-subway" class="clip full" data-start="31.40625" data-duration="1.40625" data-media-start="1.2" muted playsinline data-var-src="subway" src="assets/media/film-subway.mp4" data-track-index="2"></video>
+        <video id="w-phone" class="clip full" data-start="32.8125" data-duration="1.40625" data-media-start="1.4" muted playsinline src="assets/media/film-phone.mp4" data-track-index="2"></video>
+        <video id="w-rooftop" class="clip full" data-start="34.21875" data-duration="1.65" data-media-start="2.5" muted playsinline src="assets/media/film-rooftop.mp4" data-track-index="2"></video>
+      </div>
+      <h1 id="t-world" class="clip title" data-start="30.15" data-duration="2.6" data-var-text="t-world" data-track-index="3">From one brief to the street</h1>
+
+      <!-- Shot 12: self-host, the real compose run, then the celebration. -->
+      <div id="flood-ink" class="clip" data-start="35.625" data-duration="4.125" data-track-index="5"></div>
+      <h1 id="selfhost-title" class="clip title" data-start="35.8" data-duration="3.95" data-var-text="t-selfhost" data-track-index="6">Runs on your own server</h1>
+      <div id="term" class="clip" data-start="35.85" data-duration="3.9" data-track-index="6">
+        <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <div class="body">
+          <div class="line"><span class="prompt">$ </span><span id="cmd-text"></span></div>
+          <div class="line" id="l0"><span class="dim">[+] Running 5/5</span></div>
+          <div class="line" id="l1"> <span class="ok">✔</span> Network berryon_default      <span class="dim">Created</span></div>
+          <div class="line" id="l2"> <span class="ok">✔</span> Container berryon-postgres-1 <span class="dim">Healthy</span></div>
+          <div class="line" id="l3"> <span class="ok">✔</span> Container berryon-api-1      <span class="dim">Started</span></div>
+          <div class="line" id="l4"> <span class="ok">✔</span> Container berryon-worker-1   <span class="dim">Started</span></div>
+          <div class="line" id="l5"> <span class="ok">✔</span> Container berryon-web-1      <span class="dim">Started</span></div>
+        </div>
+      </div>
+      <canvas id="fireworks" class="clip" width="1920" height="1080" data-start="37.9" data-duration="1.85" data-track-index="7"></canvas>
+      <div id="deployed" class="clip" data-start="37.97" data-duration="1.78" data-track-index="8"><span class="tick">✔</span> <span id="deployed-text" data-var-text="t-deployed">Deployed</span></div>
+
+      <!-- Shot 13: end card. -->
+      <div id="flood-ground" class="clip" data-start="39.375" data-duration="5.625" data-track-index="5"></div>
+      <div id="end-lockup" class="clip lockup" data-start="39.55" data-duration="5.45" data-track-index="9" style="top: 330px; z-index: 72">
         <img id="end-mark" src="assets/media/berryon-mark.png" alt="" />
         <span id="end-word" class="word">Berryon</span>
       </div>
-      <h1 id="end-claim" class="clip title" data-start="41.5" data-duration="2.9" data-var-text="t-claim" data-track-index="8">The open-source Lovart alternative</h1>
-      <div id="end-cta" class="clip" data-start="42" data-duration="2.4" data-track-index="9">github.com/Berryon/berryon</div>
+      <h1 id="end-claim" class="clip title" data-start="40.3" data-duration="4.7" data-var-text="t-claim" data-track-index="10">The open-source Lovart alternative</h1>
+      <div id="end-cta" class="clip" data-start="40.78" data-duration="4.22" data-track-index="11">github.com/Berryon/berryon</div>
     </div>
 
     <script>
       // ---- The app window camera -------------------------------------------------------------
-      // A framing places the app (1440×900 css, footage at 2×) inside a window box on the frame:
+      // A framing places the app (1440×900 css, footage at 2×) in a window box on the frame:
       // `box` is the window in frame px, `focus` the app point at the box centre, `zoom` the
-      // app→frame scale. The footage is 2× so any zoom up to 2 stays sharp.
+      // app→frame scale. Every framing keeps the Agent panel (app x 0–400) in view: the Agent
+      // and the canvas are one product.
+      const BAND = 160; // title band above the window
+      const left = (zoom, fy) => ({ box: [0, BAND, 1920, 1080 - BAND], focus: [960 / zoom, fy], zoom });
       const F = {
-        hidden: { box: [288, 200, 1344, 840], focus: [720, 450], zoom: 0.9333, alpha: 0 },
-        establish: { box: [288, 200, 1344, 840], focus: [720, 450], zoom: 0.9333, alpha: 1 },
-        // The canvas pushed in under a title above: the board fills the window.
-        board: { box: [288, 200, 1344, 840], focus: [930, 460], zoom: 1.22, alpha: 1 },
-        panel: { box: [1040, 120, 760, 860], focus: [200, 640], zoom: 1.7, alpha: 1 },
-        composer: { box: [900, 250, 900, 580], focus: [200, 770], zoom: 2, alpha: 1 },
-        canvas: { box: [860, 160, 940, 760], focus: [950, 430], zoom: 1.0, alpha: 1 },
-        // The dropped product photo, pushed in as it lands (measured on the footage).
-        product: { box: [288, 200, 1344, 840], focus: [832, 430], zoom: 1.8, alpha: 1 },
-        pick: { box: [960, 140, 840, 820], focus: [1050, 430], zoom: 1.8, alpha: 1 },
-        layers: { box: [940, 140, 860, 820], focus: [890, 380], zoom: 1.6, alpha: 1 },
-        film: { box: [940, 120, 860, 860], focus: [870, 480], zoom: 1.4, alpha: 1 },
+        below: { box: [252, 1180, 1416, 885], focus: [720, 450], zoom: 0.9833 },
+        whole: { box: [252, BAND + 10, 1416, 885], focus: [720, 450], zoom: 0.9833 },
+        models: left(1.6, 560),
+        composer: left(1.75, 640),
+        wide: { box: [0, BAND, 1920, 1080 - BAND], focus: [720, 445], zoom: 1.3333 },
+        pick: left(1.5, 430),
       };
-      const cam = { x: 288, y: 200, w: 1344, h: 840, fx: 720, fy: 450, zoom: 0.9333, alpha: 0 };
+      const cam = { x: 252, y: 1180, w: 1416, h: 885, fx: 720, fy: 450, zoom: 0.9833, r: 22 };
       const winClip = document.getElementById("win-clip");
       const appCam = document.getElementById("app-cam");
-      const winShadow = document.getElementById("win-shadow");
       function applyCam() {
         const right = 1920 - cam.x - cam.w;
         const bottom = 1080 - cam.y - cam.h;
-        winClip.style.clipPath = `inset(${cam.y}px ${right}px ${bottom}px ${cam.x}px round 20px)`;
+        winClip.style.clipPath = `inset(${cam.y}px ${right}px ${bottom}px ${cam.x}px round ${cam.r}px)`;
         const tx = cam.x + cam.w / 2 - cam.fx * cam.zoom;
         const ty = cam.y + cam.h / 2 - cam.fy * cam.zoom;
         appCam.style.transform = `translate(${tx}px, ${ty}px) scale(${cam.zoom})`;
-        winShadow.style.opacity = String(cam.alpha);
       }
-      const frameOf = (f) => ({
-        x: f.box[0],
-        y: f.box[1],
-        w: f.box[2],
-        h: f.box[3],
-        fx: f.focus[0],
-        fy: f.focus[1],
-        zoom: f.zoom,
-        alpha: f.alpha,
-      });
+      const frameOf = (f) => ({ x: f.box[0], y: f.box[1], w: f.box[2], h: f.box[3], fx: f.focus[0], fy: f.focus[1], zoom: f.zoom });
 
       const tl = gsap.timeline({ paused: true });
-      const move = (framing, at, duration = 0.5, ease = "power2.inOut") =>
+      const move = (framing, at, duration = 0.45, ease = "power3.inOut") =>
         tl.to(cam, { ...frameOf(framing), duration, ease, onUpdate: applyCam }, at);
-      const set = (framing, at) => tl.set(cam, { ...frameOf(framing), onComplete: applyCam }, at);
+      tl.set(cam, { ...frameOf(F.below), onComplete: applyCam }, 0);
+      applyCam();
 
       // Titles: the whole line blurs in, holds dead still, blurs out.
       function title(id, start, end) {
         tl.fromTo(`#${id}`, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, start);
-        tl.to(`#${id}`, { opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power3.in" }, end - 0.2);
+        tl.to(`#${id}`, { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power3.in" }, end - 0.18);
       }
 
-      set(F.hidden, 0);
-      applyCam();
+      // Shot 1 (0–3.75): the mark lands on the first beat, the name wipes in on the second.
+      tl.fromTo("#reveal-mark", { y: -320, scale: 0.6 }, { y: 0, scale: 1, duration: 0.7, ease: "elastic.out(1, 0.75)" }, 0.05);
+      tl.fromTo("#reveal-word", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.45, ease: "expo.out" }, 0.47);
+      title("intro", 0.94, 3.05);
+      // The lockup lifts away as the window rises into its place.
+      tl.to("#reveal", { y: -760, duration: 0.3, ease: "power3.in" }, 2.95);
 
-      // Shot 1: hook. Per-word would need script-built spans; the line blurs in instead.
-      title("t-hook", 0.4, 2.95);
+      // Shot 2 (3.75): the whole product, Agent and canvas; the product shot is dropped in.
+      move(F.whole, 3.35, 0.55, "expo.out");
+      title("t-drop", 3.75, 5.6);
+      // Shot 3 (5.625): the model list, scrolled image then video.
+      move(F.models, 5.625);
+      title("t-models", 5.7, 8.4);
+      // Shot 4 (8.44): the brief is typed and sent.
+      move(F.composer, 8.4375);
+      title("t-brief", 8.5, 10.3);
+      // Shot 5 (10.31): three key visuals land side by side.
+      move(F.wide, 10.3125);
+      title("t-compare", 10.4, 13.1);
+      // Shot 6 (13.13): the pick, during the break.
+      move(F.pick, 13.125);
+      title("t-pick", 13.2, 14.98);
+      // Drop 1 (15.0): the kit floods the canvas. A punch on the drop.
+      tl.set(cam, { ...frameOf({ ...F.wide, zoom: 1.45 }), onComplete: applyCam }, 15.0);
+      move(F.wide, 15.0, 0.35, "expo.out");
+      title("t-kit", 15.05, 18.7);
+      // Shot 8 (18.75): the scene splits into layers; one is dragged out.
+      title("t-layers", 18.8, 22.45);
+      // Shot 9 (22.5): asked in the Agent, generated, landed on the canvas.
+      move(F.composer, 22.5);
+      move(F.wide, 24.6, 0.5);
+      title("t-film", 22.55, 27.15);
+      // Shot 10 (26.25): the film plays on its card; push through the player to full frame.
+      const CARD = { x: 920, y: 419, w: 806, h: 454 }; // the video card at app 37.65 s, measured
+      move({ box: [0, 0, 1920, 1080], focus: [CARD.x, CARD.y], zoom: 1920 / CARD.w }, 26.75, 1.15, "power2.in");
+      tl.to(cam, { r: 0, duration: 0.6, ease: "power2.in" }, 26.75);
+      tl.fromTo("#hero", { opacity: 0 }, { opacity: 1, duration: 0.15, ease: "none" }, 27.9);
 
-      // Shot 2: the film shrinks onto its card on the board while the board arrives.
-      const CARD = { x: 779, y: 683, w: 181, h: 102 };
-      tl.fromTo("#hook-carrier", { x: 0, y: 0, scaleX: 1, scaleY: 1 }, { x: CARD.x, y: CARD.y, scaleX: CARD.w / 1920, scaleY: CARD.h / 1080, duration: 0.9, ease: "power2.inOut" }, 3.0);
-      tl.to("#hook-carrier", { opacity: 0, duration: 0.15, ease: "power1.out" }, 3.8);
-      move(F.establish, 3.0, 0.45, "power2.out");
-      title("t-board", 3.9, 6.0);
+      // Drop 2 (30.0): the campaign out in the world, one cut per three beats.
+      tl.fromTo("#world", { opacity: 0 }, { opacity: 1, duration: 0.01 }, 30.0);
+      tl.fromTo("#w-billboard", { scale: 1.08 }, { scale: 1, duration: 1.4, ease: "power2.out" }, 30.0);
+      tl.fromTo("#w-subway", { scale: 1.06 }, { scale: 1, duration: 1.4, ease: "power2.out" }, 31.40625);
+      tl.fromTo("#w-phone", { scale: 1.06 }, { scale: 1, duration: 1.4, ease: "power2.out" }, 32.8125);
+      tl.fromTo("#w-rooftop", { scale: 1.05 }, { scale: 1, duration: 1.6, ease: "power2.out" }, 34.21875);
+      tl.fromTo("#t-world", { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.25, ease: "expo.out" }, 30.15);
+      tl.to("#t-world", { opacity: 0, duration: 0.18, ease: "power3.in" }, 32.57);
 
-      // Shot 3: whip out of the board, the mark lands, the name wipes in.
-      tl.to(cam, { x: -1500, alpha: 1, duration: 0.25, ease: "power3.in", onUpdate: applyCam }, 6.0);
-      tl.set(cam, { alpha: 0, onComplete: applyCam }, 6.26);
-      tl.fromTo("#reveal-mark", { y: -260, scale: 0.6 }, { y: 0, scale: 1, duration: 0.7, ease: "elastic.out(1, 0.75)" }, 6.15);
-      tl.fromTo("#reveal-word", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.45, ease: "expo.out" }, 6.45);
-      tl.to("#reveal", { x: -1900, filter: "blur(12px)", duration: 0.25, ease: "power3.in" }, 7.8);
-
-      // Shot 4: the window whips in from the right, whole.
-      set({ ...F.establish, box: [2200, 200, 1344, 840] }, 7.95);
-      move(F.establish, 8.0, 0.4, "expo.out");
-      move(F.board, 8.6, 0.6);
-      move(F.product, 9.55, 0.55);
-      title("t-drop", 8.3, 10.55);
-
-      // Shots 5–11: the window morphs to the pane the cursor needs, then holds while the UI acts.
-      move(F.panel, 10.6);
-      title("t-models", 10.9, 13.35);
-      move(F.composer, 13.4);
-      title("t-brief", 13.5, 15.95);
-      move(F.canvas, 16.0);
-      title("t-compare", 16.3, 19.95);
-      move(F.pick, 20.0, 0.4);
-      title("t-pick", 20.1, 21.95);
-      move(F.board, 22.0);
-      title("t-kit", 22.3, 25.95);
-      move(F.layers, 26.0);
-      title("t-layers", 26.3, 29.95);
-      move(F.film, 30.0);
-      title("t-film", 30.3, 33.55);
-
-      // Shot 12: back to the whole board; no title, the board is the payoff.
-      move(F.board, 33.6, 0.6);
-
-      // Shot 13: colour flood to ink; the command is typed.
-      tl.fromTo("#flood-ink", { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: "power2.inOut" }, 36.4);
-      title("selfhost-title", 36.7, 40.45);
+      // Shot 12 (35.63): ink flood; the command types, compose reports each service, deployed.
+      tl.fromTo("#flood-ink", { scaleY: 0 }, { scaleY: 1, duration: 0.35, ease: "power3.inOut" }, 35.625);
+      tl.fromTo("#selfhost-title", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 35.8);
+      tl.fromTo("#term", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.3, ease: "expo.out" }, 35.85);
       const CMD = "docker compose -f docker-compose.selfhost.yml up -d";
       const cmd = { n: 0 };
       tl.to(cmd, {
         n: CMD.length,
-        duration: CMD.length / 34,
+        duration: 0.75,
         ease: "none",
         onUpdate: () => {
           document.getElementById("cmd-text").textContent = CMD.slice(0, Math.round(cmd.n));
         },
-      }, 37.4);
-      tl.fromTo("#selfhost-cmd", { opacity: 0 }, { opacity: 1, duration: 0.12 }, 37.3);
+      }, 36.0);
+      ["l0", "l1", "l2", "l3", "l4", "l5"].forEach((id, i) => {
+        tl.fromTo(`#${id}`, { opacity: 0 }, { opacity: 1, duration: 0.05, ease: "none" }, 36.85 + i * 0.16);
+      });
+      tl.to("#term", { y: -70, duration: 0.35, ease: "power3.out" }, 37.8);
+      tl.fromTo("#deployed", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2.2)" }, 37.97);
 
-      // Shot 14: flood back to the ground; the mark lands, the name wipes in, the claim and CTA.
-      tl.fromTo("#flood-ground", { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: "power2.inOut" }, 40.4);
-      tl.fromTo("#end-mark", { y: -300, scale: 0.6 }, { y: 0, scale: 1, duration: 0.8, ease: "elastic.out(1, 0.75)" }, 40.6);
-      tl.fromTo("#end-word", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.5, ease: "expo.out" }, 40.95);
-      tl.fromTo("#end-claim", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 41.5);
-      tl.fromTo("#end-cta", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 42.0);
+      // Fireworks: seeded bursts drawn as a pure function of their own time.
+      const fw = document.getElementById("fireworks");
+      const ctx = fw.getContext("2d");
+      function rng(seed) {
+        return () => {
+          seed = (seed * 1664525 + 1013904223) % 4294967296;
+          return seed / 4294967296;
+        };
+      }
+      const COLORS = ["#FDF69B", "#2340E8", "#FF5A1F", "#FFFFFF", "#5FD38D"];
+      const BURSTS = [
+        { at: 0.07, x: 520, y: 380 },
+        { at: 0.3, x: 1400, y: 330 },
+        { at: 0.54, x: 960, y: 250 },
+        { at: 0.77, x: 300, y: 600 },
+        { at: 0.9, x: 1640, y: 620 },
+      ].map((b, k) => {
+        const r = rng(97 + k * 31);
+        return {
+          ...b,
+          parts: Array.from({ length: 110 }, () => {
+            const a = r() * Math.PI * 2;
+            const v = 420 + r() * 520;
+            return { vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: COLORS[Math.floor(r() * COLORS.length)], s: 5 + r() * 5 };
+          }),
+        };
+      });
+      const confetti = (() => {
+        const r = rng(7);
+        return Array.from({ length: 90 }, () => ({ x: r() * 1920, delay: r() * 0.5, vy: 380 + r() * 300, sway: 40 + r() * 60, rot: r() * 6, c: COLORS[Math.floor(r() * COLORS.length)] }));
+      })();
+      const fwClock = { t: 0 };
+      function drawFireworks() {
+        const t = fwClock.t;
+        ctx.clearRect(0, 0, 1920, 1080);
+        for (const b of BURSTS) {
+          const u = t - b.at;
+          if (u < 0 || u > 1.4) continue;
+          const fade = Math.max(0, 1 - u / 1.4);
+          // Each spark is a short streak from where it was 60 ms ago, so the burst reads as light.
+          const at = (p, w) => {
+            const drag = (1 - Math.exp(-2.2 * w)) / 2.2;
+            return [b.x + p.vx * drag, b.y + p.vy * drag + 260 * w * w];
+          };
+          ctx.lineCap = "round";
+          for (const p of b.parts) {
+            const [x, y] = at(p, u);
+            const [x0, y0] = at(p, Math.max(0, u - 0.06));
+            ctx.globalAlpha = fade;
+            ctx.strokeStyle = p.c;
+            ctx.lineWidth = p.s * (0.5 + fade * 0.5);
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+          }
+          // The flash at the centre of each burst.
+          if (u < 0.18) {
+            ctx.globalAlpha = 1 - u / 0.18;
+            ctx.fillStyle = "#FFFFFF";
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 60 * (0.4 + u / 0.18), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        for (const p of confetti) {
+          const u = t - p.delay;
+          if (u < 0) continue;
+          const y = -30 + p.vy * u;
+          const x = p.x + Math.sin(u * 5 + p.rot) * p.sway;
+          ctx.globalAlpha = 1;
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(p.rot + u * 6);
+          ctx.fillStyle = p.c;
+          ctx.fillRect(-7, -11, 14, 22);
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+      }
+      tl.fromTo(fwClock, { t: 0 }, { t: 1.85, duration: 1.85, ease: "none", onUpdate: drawFireworks }, 37.9);
+
+      // Shot 13 (39.38): flood back to the ground; the mark lands, the name wipes in, claim, CTA.
+      tl.fromTo("#flood-ground", { scaleY: 0 }, { scaleY: 1, duration: 0.35, ease: "power3.inOut" }, 39.375);
+      tl.fromTo("#end-mark", { y: -300, scale: 0.6 }, { y: 0, scale: 1, duration: 0.8, ease: "elastic.out(1, 0.75)" }, 39.55);
+      tl.fromTo("#end-word", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.5, ease: "expo.out" }, 39.84);
+      tl.fromTo("#end-claim", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 40.3);
+      tl.fromTo("#end-cta", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 40.78);
 
       window.__timelines = window.__timelines || {};
       window.__timelines["main"] = tl;

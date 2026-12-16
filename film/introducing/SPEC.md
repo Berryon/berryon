@@ -1,65 +1,36 @@
-# SPEC: Introducing Berryon (storyline A, "The result first")
+# SPEC: Introducing Berryon (third cut)
 
-GOAL:    a designer leaves knowing that one brief to Berryon's Agent turns one product photo into a
-         whole launch kit on one canvas, and that they can run it on their own server.
-OUTPUT:  HyperFrames, 1920 × 1080, 30 fps; two renders (en, zh-CN) from one project via variables.
-TIME:    43.4 s × 30 = 1302 frames. Music bed ~110 bpm (16.4 frames a beat) once a track is chosen.
+1920×1080, 30 fps, 45.0 s. Music `assets/audio/bgm.wav` (HeyGen catalog track
+63eccd9e817d415092ce79aa167f1e05), 128 bpm: beat 0.46875 s, bar 1.875 s. Every cut sits on a beat.
 
-LOOK:    ground: brand yellow #FDF69B (the app's primary, hsl 56 96% 80%), flat, no texture.
-         ink: #131316 (the app's background). Accent: none beyond ink-on-yellow; the app's own
-         yellow buttons inside the footage are the only other yellow.
-         display: Inter 900, 76 px (7% of 1080), tracking -2.5%, one line, no trailing period;
-         zh: Noto Sans SC 900, 76 px, tracking 0. Quiet lines: Inter 700, 34 px.
-         medium: the real Berryon app recorded at 2× (2880 × 1800 footage of a 1440 × 900 window).
-         The window: radius 20 px, drop shadow 0 40 px 70 px rgba(19,19,22,0.28); never tilted.
-         The self-host world: ground #131316, ink #FDF69B, JetBrains Mono 700 40 px.
-OBJECTS: the app window (real footage, all its real chrome: Agent panel, rail, navigation bar);
-         the MONO launch film (the real Seedance output, played full frame); the Berryon mark
-         (assets/logo.png, the brand's own file); the self-host command from the README.
-MOTION:  enter/arrive: expo.out 0.5 s; camera and window morphs: power2.inOut 0.5 s (15 frames)
-         with render-time motion blur; exits: power3.in 0.25 s; titles: per-word blur 6 px → 0
-         and opacity 0 → 1 in 0.13 s, 0.067 s apart, no translate; title exit: blur-out 0.2 s.
-         Landed titles hold dead still. Footage speed: proof shots 1.25–1.6×, payoff at 1×.
-         Cursor: the app's own scripted cursor at 2.2× (≈ 48 px at 1080), clicks cause the UI.
-SHOTS:   (f = frame; window box in frame px; focus/zoom in app css px)
-  1  f0–90     Hook: the MONO launch film full frame (from 2.0 s in). "Made from one product
-               photo" per word at 0.4 s, lower left 96 px margin, white ink. Holds to 2.7 s.
-  2  f90–180   Pull back: the full-frame film shrinks onto the board's video card (0.9 s,
-               power2.inOut) while the app (footage 46.0 s →) blurs in around it; hold the whole
-               board. "All of it, on one canvas" above the window.
-  3  f180–240  Reveal: whip (0.25 s horizontal smear) to yellow; the mark lands with a spring
-               (damping 0.75), "Berryon" wipes in beside it. 9% of frame height.
-  4  f240–318  Drop: window establishes (box 288,200 1344×840); footage 0.2 → 2.8 s at 1×; the
-               photo is dragged in. "Start with one product photo" above.
-  5  f318–402  Models: window morphs to the Agent panel's lower half at 1.7×; footage 3.7 → 7.3
-               s at 1.25×. "Pick the models" left.
-  6  f402–480  Brief: same framing; footage 7.4 → 10.5 s at 1.4×, the send click. "Brief the
-               Agent once" left.
-  7  f480–600  Three models: window morphs to the canvas at 1.3×; footage 10.6 → 16.4 s at 1.5×.
-               "Three models, side by side" left.
-  8  f600–660  Keep one: punch-in on the picked tile at 1.8×; footage 17.2 → 19.0 s at 1×.
-               "Keep the cleanest one" left.
-  9  f660–780  Kit: back to the whole window; footage 22.4 → 28.6 s at 1.6×. "The whole launch
-               kit" above.
-  10 f780–900  Layers: canvas punch-in on the scene and its layers at 1.6×; footage 30.4 → 35.4 s
-               at 1.25×, the espresso layer is dragged out. "Every layer comes apart" left.
-  11 f900–1008 Film: canvas on the video card; footage 37.6 → 43.0 s at 1.5×, play pressed.
-               "Then it moves" left.
-  12 f1008–1092 Return: the whole window; footage 43.0 → 45.8 s at 1×, the board pulls back and
-               everything is selected. No title: the board is the payoff.
-  13 f1092–1182 Self-host: colour flood yellow → #131316 in 0.4 s; "Runs on your own server"
-               and the README command typed in mono at 22 chars a second.
-  14 f1182–1302 End card: flood back to yellow; the mark lands, "Berryon" wipes in, "The
-               open-source Lovart alternative" below, then `github.com/Berryon/berryon` in an
-               ink button, holding 2.5 s.
+## Look
 
-BANNED:  product UI tilted in 3D; every element fading and sliding up; a cream or off-white
-         paper ground with serif display and italic accents (the first cut's look); click
-         rings; a dark void with small UI floating in it; the logo docked in a corner; typing
-         into a prompt as the opener; titles that drift after landing; pill chips; glow;
-         crossfades between worlds; the window cropped in its establishing shots.
-QA:      f0 (thumbnail not black, film visible); f150 (whole board readable, window uncropped);
-         f210 (mark and wordmark); f300 (window whole, photo landing); f360 (panel text ≥ 26 px);
-         f540 (three tiles readable); f630 (picked tile sharp at 1.8×); f840 (layers visible);
-         f960 (video playing in its card); f1060 (whole board, selection); f1140 (command
-         legible); f1290 (end card complete).
+- Ground `#FDF69B` (the app's primary), ink `#131316`; PULP cobalt and orange only inside media.
+- Titles: Inter 900 / Noto Sans SC 900, 72 px, centred in a 160 px band above the window,
+  blur in 0.18 s, hold still, blur out 0.18 s. One title at a time.
+- The window is the real app footage (1440×900 at 2×). Every framing keeps the Agent panel
+  (app x 0–400) in view. Moves 0.45 s `power3.inOut`; the drop punch 0.35 s `expo.out`.
+- Banned: 3D tilt, fade+slide-up on everything, cream paper with serif italics, click rings,
+  a small window in a dark void, the logo docked in a corner, a full-frame image that shrinks
+  into the product as the opener.
+
+## Shots (film s ← app s at rate)
+
+Footage is 60 fps and every speed is 1× or 1.5×, so each film frame steps a whole number of
+source frames (2 or 3) and motion stays even.
+
+| # | Film | App | Framing | Title |
+| --- | --- | --- | --- | --- |
+| 1 | 0–3.75 | – | lockup, mark on beat 1, word on beat 2 | Introducing |
+| 2 | 3.75–5.63 | 0–2.2 ×1 | whole app | Start with your product |
+| 3 | 5.63–8.44 | 2.3–6.5 ×1.5 | models (zoom 1.6, left-anchored) | Every top model, on Auto |
+| 4 | 8.44–10.31 | 6.6–9.4 ×1.5 | composer (zoom 1.75) | Tell the Agent what you need |
+| 5 | 10.31–13.13 | 9.5–13.7 ×1.5 | wide (zoom 1.33) | Three models, side by side |
+| 6 | 13.13–15.0 | 14.3–16.2 ×1 | pick (zoom 1.5) | Keep the one you like best |
+| 7 | 15.0–18.75 | 17.9–23.5 ×1.5 | wide, punch on the drop | The whole launch kit |
+| 8 | 18.75–22.5 | 24.2–29.8 ×1.5 | wide | Every layer comes apart |
+| 9 | 22.5–26.25 | 30.4–36.0 ×1.5 | composer, then wide at 24.6 | Then make it move |
+| 10 | 26.25–30.0 | 36.0–37.95 ×1 | push through the video card; full-frame hero from 27.9 | – |
+| 11 | 30.0–35.63 | – | billboard, subway (zh: Shanghai), phone, rooftop: 3 beats each | From one brief to the street |
+| 12 | 35.63–39.38 | – | ink flood, compose run, ✔ per service, Deployed + fireworks at 37.97 | Runs on your own server |
+| 13 | 39.38–45.0 | – | ground flood, lockup, claim, CTA | The open-source Lovart alternative |
