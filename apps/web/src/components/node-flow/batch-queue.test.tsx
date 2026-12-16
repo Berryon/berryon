@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import test, { after, afterEach } from "node:test";
 import { createNodeFlowDocument } from "@repo/shared";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
-import { createNodeFlowNode } from "@/lib/node-flow";
+import { createNodeFlowNode, getNodeFlowRun } from "@/lib/node-flow";
+import { deferred, projectId, setup } from "@/pages/node-flow/use-node-flow-test-harness";
 
 const dom = installDomTestGlobals();
-const { render, fireEvent, cleanup, waitFor } = await import("@testing-library/react");
+const { act, render, fireEvent, cleanup, waitFor } = await import("@testing-library/react");
 const { createInstance } = await import("i18next");
 const { I18nextProvider } = await import("react-i18next");
 const { DialogsProvider } = await import("@/components/common/dialogs");
@@ -156,3 +157,86 @@ test("a price change during confirmation reopens the batch with the revised tota
   fireEvent.click(view.getByRole("button", { name: "Start batch" }));
   await waitFor(() => assert.deepEqual(submissions, [240_000]));
 });
+
+for (const action of ["clear before POST", "close popover", "clear after POST"] as const) {
+  test(`batch: ${action} with a submission in flight`, async () => {
+    const doc = createNodeFlowDocument();
+    doc.nodes.push(
+      createNodeFlowNode(
+        "video",
+        { x: 0, y: 0 },
+        {
+          id: "shot",
+          prompt: "move",
+          video: {
+            model: "happywan",
+            mode: "text",
+            resolution: "480p",
+            duration: 2,
+            aspectRatio: "16:9",
+          },
+        },
+      ),
+    );
+    const saved = deferred<void>();
+    const response = deferred<unknown>();
+    const harness = setup({
+      initialDocument: doc,
+      persist: () => saved.promise,
+      submit: () => response.promise,
+    });
+    const flow = harness.render();
+    let pending: ReturnType<typeof flow.run> | undefined;
+    const queue = (open: boolean) => (
+      <I18nextProvider i18n={i18n}>
+        <DialogsProvider>
+          <NodeFlowBatchQueue
+            container={document.body}
+            document={doc}
+            projectId={action}
+            open={open}
+            runNode={(id, approval) => (pending = flow.run(id, approval))}
+          />
+        </DialogsProvider>
+      </I18nextProvider>
+    );
+    const view = render(queue(true));
+    fireEvent.click(view.getByRole("button", { name: /Start batch.*0.120/ }));
+    fireEvent.click(await view.findByRole("button", { name: "Start batch" }));
+    await waitFor(() => assert.equal(harness.snapshots.length, 1));
+
+    const clear = () => fireEvent.click(view.getByRole("button", { name: nodeFlow.batch.clear }));
+    if (action === "clear after POST") {
+      saved.resolve();
+      await waitFor(() => assert.equal(harness.submittedKeys.length, 1));
+    }
+    if (action === "close popover") view.rerender(queue(false));
+    else clear();
+
+    await act(async () => {
+      saved.resolve();
+      response.resolve({
+        id: "accepted-task",
+        projectId,
+        status: "queued",
+        results: [],
+        errorMessage: null,
+      });
+      await pending;
+    });
+    const run = getNodeFlowRun(harness.render().document, "shot");
+    const key = `node-flow-batch-queue:v2:${action}`;
+    if (action === "clear before POST") {
+      assert.deepEqual(harness.submittedKeys, []);
+      assert.equal(run?.status, "cancelled");
+      view.unmount();
+      render(queue(true));
+    } else {
+      assert.deepEqual(harness.submittedCaps, [120_000]);
+      assert.equal(run?.taskId, "accepted-task");
+      assert.equal(run?.status, "queued");
+    }
+    if (action !== "close popover") assert.equal(window.localStorage.getItem(key), null);
+    window.localStorage.removeItem(key);
+  });
+}
