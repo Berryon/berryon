@@ -44,3 +44,17 @@ test("Midjourney restores HD and its matching resolution together", () => {
     assert.equal(restored?.image.midjourneyOptions?.raw, true);
   }
 });
+
+test("a self-host image default yields to the last selected model", () => {
+  let value: string | null = null;
+  const storage = {
+    getItem: () => value,
+    setItem: (_key: string, data: string) => {
+      value = data;
+    },
+  };
+  const prefs = () => createNodeFlowImagePreferences(storage, "nano-banana-2");
+  assert.equal(prefs().forNewNode().image.model, "nano-banana-2");
+  prefs().rememberModel("seedream-5-lite");
+  assert.equal(prefs().forNewNode().image.model, "seedream-5-lite");
+});

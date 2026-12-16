@@ -44,6 +44,15 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --ta
 
 After signing in, choose **New → Video**. Add a text node, type a line, wait for **Saved**, then reopen the project from **Video → My videos**.
 
+### Which API keys do I need?
+
+Local editing and export need no keys. For AI, edit `.env.selfhost` and rerun `sh scripts/setup-selfhost.sh`. Providers charge for generation.
+
+- **Images and video** — Set `APIMART_API_KEY` or `FAL_KEY`. One key covers both on supported models. Try Nano Banana 2 and Kling 3.0 Pro with text prompts.
+- **Design Agent and text nodes** — Add `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`. A fresh setup includes the official base URLs and default model IDs. For a compatible service, set its key, base URL and model together.
+
+[Four combinations, copyable examples and upgrade notes](docs/self-hosting.md#provider-keys)
+
 <details>
 <summary>Configure before starting</summary>
 
@@ -72,8 +81,6 @@ Arrange references, brand assets and layouts on an infinite canvas. With a model
 **Berryon Cloud.** Usage is charged to your prepaid balance at the supplier price plus a **20%** platform fee. Review the estimate before running a batch. Stopping a queue can still leave charges for tasks already submitted.
 
 **Data flow.** The default Docker stack stores projects in PostgreSQL and media in RustFS. When you use an external model, the provider receives the prompts and reference media needed for that request.
-
-Use an OpenAI-compatible or Anthropic-compatible API for language models. For media, configure APIMart or fal.ai. Supported inputs vary by model.
 
 **Export.** Try desktop Chrome or Edge for MP4. If your browser lacks the required H.264 or AAC support, export may fall back to WebM.
 

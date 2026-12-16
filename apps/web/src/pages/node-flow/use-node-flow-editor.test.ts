@@ -34,6 +34,7 @@ import {
   mergeNodeFlowImageDraftPatch,
   withNodeFlowImageNegativePrompt,
 } from "../../lib/node-flow-image-edit.ts";
+import { createNodeFlowImagePreferences } from "../../lib/node-flow-image-preferences.ts";
 import {
   getNodeFlowImageDraftSettings,
   isNodeFlowImageGenerationValid,
@@ -47,6 +48,7 @@ import {
 } from "../../lib/node-flow-result-preview.ts";
 import { selectNodeFlowResult } from "../../lib/node-flow-results.ts";
 import { syncNodeFlowVideoEdges } from "../../lib/node-flow-video-settings.ts";
+import { SELF_HOST_IMAGE_MODEL, selfHostVideoDraft } from "../../lib/video-starters.ts";
 import {
   createNodeFlowPasteSequence,
   getNodeFlowDuplicatePosition,
@@ -67,7 +69,7 @@ const hookSource = transformSync(
   { loader: "ts" },
 ).code;
 
-function setup(count: number, initial?: NodeFlowDocument) {
+function setup(count: number, initial?: NodeFlowDocument, selfHost = false) {
   let document =
     initial ??
     ({
@@ -204,7 +206,10 @@ function setup(count: number, initial?: NodeFlowDocument) {
       error: (message: string) => errors.push(message),
       info: (message: string) => notices.push(message),
     },
-    createNodeFlowImagePreferences: () => ({ forModel: () => null, forNewNode: () => ({}) }),
+    env: { VITE_SELF_HOST_MODE: selfHost },
+    SELF_HOST_IMAGE_MODEL,
+    selfHostVideoDraft,
+    createNodeFlowImagePreferences,
     isNodeFlowShortcutTarget: () => true,
     isComposingKey: () => false,
     canConnectNodeFlow,
@@ -918,4 +923,18 @@ test("duplicate clones every target node when given a multi-node selection", () 
   assert.equal(harness.render().duplicate(["node-0", "node-1"]), true);
   assert.equal(harness.flow.document.nodes.length, 5);
   assert.deepEqual(harness.render().selectedIds.length, 2);
+});
+
+test("self-host add uses shared models and keeps existing nodes untouched", () => {
+  const harness = setup(1, undefined, true);
+  const image = harness.render().addNode("image", { x: 100, y: 0 });
+  assert.equal(image?.draft.image?.model, "nano-banana-2");
+  const video = harness.render().addNode("video", { x: 500, y: 0 });
+  assert.equal(video?.draft.video?.model, "kling-v3-pro");
+  assert.equal(video?.draft.video?.mode, "text");
+  const linked = harness
+    .render()
+    .addNode("video", { x: 500, y: 300 }, ["node-0"], undefined, "Shot", "output");
+  assert.equal(linked?.draft.video?.mode, "first-frame");
+  assert.equal(harness.flow.document.nodes[0].draft.image, undefined);
 });

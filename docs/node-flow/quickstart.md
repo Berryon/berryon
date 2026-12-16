@@ -35,6 +35,15 @@ Use **Fit view** to find off-screen nodes. A connection supplies context to the 
 - Confirm batch or group costs before starting. If an estimate increases, review it again. Stopping a queue cannot undo provider work that has already started. Check **Tasks** and **History** before retrying an uncertain submission.
 - A private project can still send prompts and references to a provider when you generate. Only use material you have permission to share. Publishing gallery templates is reserved for admins. Public templates may include prompts and media.
 
+## Try one media key
+
+After [configuring APIMart or fal.ai](../self-hosting.md#provider-keys), create a blank video project. These two optional tests can incur provider charges. Check access and cost before submitting. Leave the nodes unconnected so the provider needs no access to files on your computer.
+
+1. Add an **Image** node. Choose **Nano Banana 2**, 1K, one image. Type “A blue ceramic cup on a white table in morning light” directly in its prompt. Generate once and check that the image appears.
+2. Add a **Video** node. Choose **Kling 3.0 Pro**, text-to-video, 16:9, five seconds. Type “A slow camera push toward a blue ceramic cup as steam rises” and generate once. Check **Tasks**, play the clip and reopen the project to confirm it was saved.
+
+These steps use the media provider alone. The AI writing button in a text node uses a language model separately.
+
 ## Beta limits and feedback
 
 Try desktop Chrome or Edge for MP4 export. Unsupported codecs can cause a WebM fallback or a failed export. Short projects use less memory. Test a short export before committing to a long edit. Keep source media and a local copy of the finished film.

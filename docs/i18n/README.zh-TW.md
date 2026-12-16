@@ -44,6 +44,15 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --ta
 
 登入後選擇 **New → Video**，新增文字節點並輸入一句話。看到 **Saved** 後，從 **Video → My videos** 重新開啟專案，確認剛才的編輯。
 
+### 最少需要幾把 API 金鑰？
+
+本機編輯和匯出無需金鑰。若要使用 AI，請編輯 `.env.selfhost`，再執行 `sh scripts/setup-selfhost.sh`。生成費用由供應商收取。
+
+- **圖片和影片共用一把金鑰**。填入 `APIMART_API_KEY` 或 `FAL_KEY`。兩家支援的模型略有差異，可先用純文字提示試試 Nano Banana 2 和 Kling 3.0 Pro。
+- **設計 Agent 和文字節點的 AI 寫作再加一把金鑰**。填入 `OPENAI_API_KEY` 或 `ANTHROPIC_API_KEY`。新版已填入官方網址和預設模型。使用相容服務時，請一併設定該服務的金鑰、網址和模型名稱。
+
+[四種組合、完整設定範例和升級注意事項](../self-hosting.md#provider-keys)
+
 <details>
 <summary>先設定再啟動</summary>
 
@@ -72,8 +81,6 @@ sh scripts/setup-selfhost.sh
 **Berryon Cloud**　按供應商價格加收 **20%** 平台費，從預付餘額扣除。批次執行前請確認預估費用。停止佇列後，已提交的工作仍可能產生費用。
 
 **資料流向**　Docker 預設將專案存入 PostgreSQL，媒體存入 RustFS。呼叫外部模型時，供應商會收到該次請求所需的提示詞和參考素材。
-
-語言模型可使用相容於 OpenAI 或 Anthropic 的 API。圖片與影片生成可設定 APIMart 或 fal.ai。不同模型支援的輸入類型各異。
 
 **匯出**　建議使用桌面版 Chrome 或 Edge 匯出 MP4。若瀏覽器缺少所需的 H.264 或 AAC 支援，可能改為匯出 WebM。
 

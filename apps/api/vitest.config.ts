@@ -33,6 +33,7 @@ const unitTests = [
   "fal-ai-utils",
   "fal-ai-video-utils",
   "fal-expand-image",
+  "fal-media-download",
   "generation-execution-engine",
   "generation-execution-spec",
   "generation-output-moderation",

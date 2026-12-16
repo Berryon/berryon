@@ -44,6 +44,33 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --ta
 
 登录后选择 **新建 → 视频**，添加文本节点，输入一句话。看到「已保存」后，从 **视频 → 我的视频** 重新打开项目，检查刚才的编辑。
 
+### 最少需要填几个 API 密钥？
+
+本地编辑和导出无需密钥。要使用 AI，修改仓库根目录的 `.env.selfhost`，再运行 `sh scripts/setup-selfhost.sh`。生成费用由供应商收取。
+
+- **生图和生视频共用一把密钥**。填 `APIMART_API_KEY` 或 `FAL_KEY`，任选其一。两家支持的模型有差异，可以先用纯文字提示词试 Nano Banana 2 和 Kling 3.0 Pro。
+- **设计 Agent 和文本节点的 AI 写作再加一把密钥**。填 `OPENAI_API_KEY` 或 `ANTHROPIC_API_KEY`。新版已预填官方地址和默认模型。使用兼容服务时，同时设置该服务的密钥、接口地址和模型名。
+
+<details>
+<summary>四项配置示例和旧版升级提示</summary>
+
+在 `.env.selfhost` 里修改已有的行，保留自动生成的本地密钥。下面以 APIMart 和 OpenAI 为例。
+
+```dotenv
+APIMART_API_KEY=你的APIMart密钥
+OPENAI_API_KEY=你的OpenAI密钥
+OPENAI_BASE_URL=https://api.openai.com/v1
+OPENAI_MODEL=gpt-4o
+```
+
+第一行可以换成 `FAL_KEY`。后三行也可以整组换成 `ANTHROPIC_API_KEY`、`ANTHROPIC_BASE_URL=https://api.anthropic.com` 和 `ANTHROPIC_MODEL=claude-sonnet-4-6`。不使用的密钥请留空。
+
+**旧版用户请先核对地址。** 旧模板的 `OPENAI_BASE_URL` 可能指向 DeepSeek。脚本保留已有配置。使用 OpenAI 官方密钥前，先把地址和模型改回上面的值。使用兼容服务时，请只填对应服务签发的密钥。
+
+</details>
+
+[查看四种组合、兼容接口示例和验证步骤](../self-hosting.md#provider-keys)
+
 <details>
 <summary>先配置再启动</summary>
 
@@ -72,8 +99,6 @@ sh scripts/setup-selfhost.sh
 **Berryon Cloud**　按供应商价格加收 **20%** 平台费，从预付余额扣除。批量运行前请核对预估费用。停止队列后，已提交的任务仍可能产生费用。
 
 **数据流向**　默认 Docker 配置将项目存入 PostgreSQL，媒体存入 RustFS。调用外部模型时，供应商会收到本次请求所需的提示词和参考素材。
-
-语言模型可接入兼容 OpenAI 或 Anthropic 的 API。图片和视频生成可配置 APIMart 或 fal.ai。不同模型支持的输入类型各异。
 
 **导出**　建议使用桌面版 Chrome 或 Edge 导出 MP4。如果浏览器缺少所需的 H.264 或 AAC 支持，可能改为导出 WebM。
 

@@ -5,6 +5,7 @@ import {
   buildFalVideoRequest,
   calculateDimensions,
   downloadFalFile,
+  downloadFalMedia,
   getFalEditEndpoint,
   getFalEndpoint,
   resolveToUrl,
@@ -121,45 +122,7 @@ export async function generateFalImages(
   // Download images as Buffers to match GenerateImageResult format
   const images: GenerateImageResult[] = [];
   for (const [index, img] of data.images.entries()) {
-    console.log("[fal.ai] Downloading generated image", {
-      model: modelId,
-      index,
-      url: img.url,
-      width: img.width,
-      height: img.height,
-      contentType: img.content_type,
-    });
-
-    const response = await downloadFalFile(img.url, `image:${modelId}:${index}`);
-    if (!response.ok) {
-      let responseSnippet = "";
-      try {
-        responseSnippet = (await response.text()).slice(0, 500);
-      } catch {
-        responseSnippet = "(failed to read response body)";
-      }
-
-      console.error("[fal.ai] Generated image download failed", {
-        model: modelId,
-        index,
-        url: img.url,
-        status: response.status,
-        statusText: response.statusText,
-        responseSnippet,
-      });
-      throw new Error(`Failed to download fal.ai image: ${response.status}`);
-    }
-
-    console.log("[fal.ai] Generated image download succeeded", {
-      model: modelId,
-      index,
-      url: img.url,
-      status: response.status,
-      contentType: response.headers.get("content-type"),
-      contentLength: response.headers.get("content-length"),
-    });
-
-    const buffer = Buffer.from(await response.arrayBuffer());
+    const buffer = await downloadFalMedia(img.url, `image:${modelId}:${index}`);
 
     images.push({
       imageData: buffer,

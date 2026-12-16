@@ -90,8 +90,11 @@ function readCount(image: NodeFlowImageDraft, value: unknown): ImageCount | unde
   }
 }
 
-export function createNodeFlowImagePreferences(storage?: PreferenceStorage) {
-  let lastModel = NODE_FLOW_DEFAULT_IMAGE_MODEL;
+export function createNodeFlowImagePreferences(
+  storage?: PreferenceStorage,
+  defaultModel: ImageModel = NODE_FLOW_DEFAULT_IMAGE_MODEL,
+) {
+  let lastModel = defaultModel;
   const modelConfigs = new Map<ImageModel, ModelPreferences>();
   try {
     const serialized = storage?.getItem(STORAGE_KEY);
@@ -147,7 +150,7 @@ export function createNodeFlowImagePreferences(storage?: PreferenceStorage) {
       const result = forModel(lastModel, 1);
       if (result) return result;
       return {
-        image: getNodeFlowImageModelDefaults(NODE_FLOW_DEFAULT_IMAGE_MODEL)!,
+        image: getNodeFlowImageModelDefaults(defaultModel)!,
         count: 1 as const,
       };
     },

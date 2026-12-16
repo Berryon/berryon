@@ -85,6 +85,32 @@ function submit(path: string, params: object) {
 }
 
 it.each([
+  ["APIMART_API_KEY", "apimart"],
+  ["FAL_KEY", "fal"],
+] as const)("queues both starter models with only %s", async (key, provider) => {
+  vi.stubEnv(key, "instance-media-key");
+  Object.assign(env, { [key]: "instance-media-key" });
+  for (const [path, params] of [
+    ["/generate", { model: "nano-banana-2", aspectRatio: "1:1", imageSize: "1K" }],
+    ["/video", { model: "kling-v3-pro", aspectRatio: "16:9", duration: 5 }],
+  ] as const) {
+    const response = await submit(path, { ...params, approvedMicroUsd: 0 });
+    expect(response.status, await response.text()).toBe(201);
+  }
+  const tasks = await db.select().from(generationTasks).where(eq(generationTasks.userId, userId));
+  expect(tasks).toHaveLength(2);
+  for (const task of tasks) {
+    expect(task).toMatchObject({
+      provider,
+      executionEngine: "legacy_worker",
+      status: "queued",
+      reservedMicroUsd: 0,
+    });
+    expect(JSON.stringify(task)).not.toContain("instance-media-key");
+  }
+});
+
+it.each([
   ["/generate", "fal", { model: "nano-banana-2", aspectRatio: "1:1" }],
   [
     "/video",
