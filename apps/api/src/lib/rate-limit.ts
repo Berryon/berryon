@@ -126,14 +126,8 @@ export const AUTH_IP_LIMIT: RateLimitConfig = {
 };
 
 /**
- * Presigned upload URL rate limits per user.
- * All three windows are checked; the request fails if any is exceeded.
- * - 5/sec: stops microsecond-level burst loops (DDoS shape) before the
- *   minute window has had time to react.
- * - 40/min: smooths a sustained scripted upload pattern.
- * - 120/h: caps total cost from a long-running attacker.
- * Frontend MAX_CONCURRENT_UPLOADS is 3, so the second window has 2 of
- * headroom for legitimate parallel uploads.
+ * Each user's request must pass the burst (5/sec), sustained (40/min), and cost (120/h) limits.
+ * The 5/sec limit leaves room for the frontend's three concurrent uploads.
  */
 export const PRESIGN_LIMIT_HOUR: RateLimitConfig = {
   windowMs: 60 * 60 * 1000,
@@ -185,14 +179,8 @@ export function resetRateLimitStore(): void {
 }
 
 /**
- * Get real client IP from request headers
- *
- * Priority order (most trusted first):
- * 1. CF-Connecting-IP (Cloudflare - most reliable when behind Cloudflare)
- * 2. X-Real-IP (commonly set by reverse proxies)
- * 3. First IP in X-Forwarded-For (can be spoofed if not behind trusted proxy)
- *
- * Note: This function assumes the service is behind Cloudflare or a trusted proxy.
+ * Trust CF-Connecting-IP, then X-Real-IP, then the first X-Forwarded-For entry.
+ * Requires Cloudflare or a trusted proxy because clients can spoof forwarded values.
  */
 export function getClientIp(headers: Headers): string {
   // Cloudflare always sets this to the real client IP

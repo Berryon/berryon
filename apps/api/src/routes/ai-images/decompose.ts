@@ -1,11 +1,6 @@
 /**
- * AI Image Layer Decomposition Route
- * POST /ai-images/decompose
- *
- * Submits a decompose task to the generation queue and returns the created
- * task summary. The worker runs the selected decomposition model,
- * uploads the returned layers to R2, and the finalized result appears in
- * aiImages + generation_tasks.results.
+ * POST /ai-images/decompose queues layer extraction. The worker stores layers in R2
+ * and publishes them through aiImages and generation_tasks.results.
  */
 
 import { zValidator } from "@hono/zod-validator";

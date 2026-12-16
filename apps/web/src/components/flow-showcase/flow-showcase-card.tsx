@@ -69,15 +69,9 @@ function PreviewVideo({
 }
 
 /**
- * A finished film. The cover is the resting state; hovering or keyboard-focusing the card plays
- * the film muted from the start in place, and leaving returns to the cover. The `<video>` only
- * exists while previewing, so idle cards download nothing but their cover. Reduced-motion users
- * get the cover only; they can still watch the film from the detail view.
- *
- * Markup: an `<article>` whose heading holds the one real button, stretched over the whole card
- * with `::after`. The runtime, style, admin badge and node-count line stay ordinary content that
- * assistive tech reads in order (and the button's description repeats), so nothing is flattened
- * into the button's name.
+ * Hover/focus mounts a muted video from the start. Exit restores the cover and stops downloading.
+ * Reduced-motion users keep the cover and can play the film in detail. One heading button spans
+ * the article via ::after, leaving metadata in reading order and available as its description.
  */
 export function FlowShowcaseCard({
   showcase,

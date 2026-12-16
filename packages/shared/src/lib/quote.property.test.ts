@@ -1,13 +1,7 @@
 /**
- * Bug class: a quote that bills $0, a fraction of a micro-USD, less than the supplier, or more
- * at settlement than was reserved.
- * Guards: 163e2f86e (credits rebuilt from supplier costs), 68cb6c6ee (launch pricing checks),
- * 81d144ae3 (accurate per-model prices), 186ee1cb9 (per-second video overrides), a14b86fe3
- * (default video resolution), dce9134e0 (catalog parity), 841533d79 (micro-USD settlement).
- *
- * Properties: for every priced model and every request shape, the charge is a positive safe
- * integer that covers the supplier cost and maps back to it exactly; more images cost
- * proportionally more; and a layer decomposition never settles above its reservation.
+ * Guards 163e2f86e, 68cb6c6ee, 81d144ae3, 186ee1cb9, a14b86fe3, dce9134e0 and 841533d79.
+ * For every priced model/request, charge is a positive safe integer covering the supplier and
+ * maps back to its cost exactly. Image charges scale with count; decomposition settlements stay within reservation.
  */
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";

@@ -1,10 +1,6 @@
 /**
- * Mockup Surface Analysis Route
- * POST /api/ai-images/mockup-surface
- *
- * Prepares depth and foreground-subject alpha maps for real-time 3D WebGL decal
- * projection on the canvas. Uses fal.ai Depth Anything V2 + Bria background removal
- * when a personal or server key is configured, with a clean client-side fallback otherwise.
+ * POST /api/ai-images/mockup-surface prepares depth and subject alpha for WebGL decal projection.
+ * A configured key enables fal.ai Depth Anything V2 and Bria. Otherwise the client handles fallback.
  */
 
 import { zValidator } from "@hono/zod-validator";

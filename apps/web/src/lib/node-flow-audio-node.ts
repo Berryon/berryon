@@ -1,10 +1,6 @@
 /**
- * D06 audio-node pure helpers: waveform preview bars, subtitle payload and duration copy.
- *
- * Audio is a first-class canvas node (generated TTS/music/SFX or uploaded audio). The UI decodes
- * the clip locally and needs a small, deterministic waveform preview, an optional auto-connected
- * subtitle payload and compact duration labels. Everything here is pure (no DOM, no Web Audio, no
- * network) so the audio-node UI slice can be unit-tested without media.
+ * Pure helpers for generated or uploaded audio nodes. The UI decodes clips locally and uses
+ * these helpers for deterministic waveform bars, optional auto-connected subtitles and duration labels.
  */
 
 /** Default number of waveform bars rendered by the audio node. */
@@ -20,12 +16,9 @@ function finiteSample(value: unknown): number {
 }
 
 /**
- * Reduce audio samples to a normalized bar waveform.
- *
- * Samples are split into `bars` contiguous buckets; each bucket contributes its RMS amplitude,
- * divided by the loudest bucket so the preview always fills 0..1 (all-silent input → all zeros).
- * Non-finite samples count as silence, undersampled inputs repeat the nearest sample, and invalid
- * input (empty samples, `bars <= 0`, non-finite bars) returns `[]`.
+ * Normalizes bucket RMS to the loudest bucket, or returns zero bars for silence.
+ * Non-finite samples count as silence and undersampled buckets repeat the nearest sample.
+ * Empty samples and non-positive or non-finite bar counts yield an empty array.
  */
 export function computeNodeFlowAudioWaveform(
   samples: Float32Array | readonly number[],

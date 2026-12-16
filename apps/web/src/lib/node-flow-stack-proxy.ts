@@ -3,15 +3,9 @@ import { getNodeFlowNodeSize } from "./node-flow";
 import { getNodeFlowStackFrames, type NodeFlowStackBounds } from "./node-flow-stacks";
 
 /**
- * Geometry for the display-only edges that reconnect external connections to a collapsed stack
- * card (matrix OR08 "external edge handling").
- *
- * Collapsed stack members are hidden in the React Flow display layer, so their real edges are
- * hidden too. This planner produces one cubic path per external document edge: a card edge anchor
- * on the collapsed side and the usual right/left handle midpoint on a visible node. Same-stack
- * edges are skipped (the card represents the stack interior) while edges between two collapsed
- * stacks connect both cards. The document is never mutated and the returned paths are pure display
- * state; expanding the stack restores the real edges.
+ * Builds display-only cubic paths for external edges of hidden stack members. Endpoints use
+ * collapsed card anchors or visible node handle midpoints. Internal edges are skipped, edges
+ * between collapsed stacks connect their cards, and expansion restores the real edges.
  */
 
 /** Collapsed stack card size. Keep in sync with `.nf-stack-card` in stack-cards.css. */

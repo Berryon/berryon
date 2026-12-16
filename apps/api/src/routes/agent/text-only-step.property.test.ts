@@ -1,12 +1,7 @@
 /**
- * Bug class: an Agent step that only replies in text (an offer, a question or a refusal)
- * is forced to retry by an output processor, and the run fails once corrections run out.
- * Guards the 2026-12 production failures where "Tell me X and I'll generate it" ended in
- * AGENT_PROTOCOL_VIOLATION.
- *
- * Properties: with no tool calls, a promise never triggers a correction and the image-count
- * check never intervenes; a completion claim with no matching receipt is still corrected;
- * after spent corrections, text is delivered only when no correction disputed what it says.
+ * Guard December 2026 text-only failures. Without tool calls, promises and image counts
+ * trigger no correction, but unbacked completion claims do. After corrections are
+ * exhausted, deliver text only if no correction disputed its content.
  */
 import fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";

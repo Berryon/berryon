@@ -1,10 +1,6 @@
 /**
- * Presigned Video Upload URL Route
- * POST /ai-videos/presign         - Get presigned URL for direct R2 upload
- * POST /ai-videos/presign/confirm - Confirm upload completion and save to database
- *
- * Parallels /ai-images/presign for user-uploaded videos (mp4/webm/mov).
- * Database records land in the ai_images table with mediaType="video".
+ * POST /ai-videos/presign issues direct R2 upload URLs for MP4, WebM and MOV.
+ * POST /ai-videos/presign/confirm records them in ai_images with mediaType="video".
  */
 
 import { zValidator } from "@hono/zod-validator";

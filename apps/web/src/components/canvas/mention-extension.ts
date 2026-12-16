@@ -12,13 +12,8 @@ export interface SuggestionState {
 }
 
 /**
- * Create the Mention extension configured with suggestion rendering.
- *
- * `getItems` is called by the suggestion plugin to fetch filtered items.
- * `suggestionState` is a shared mutable object used by the prompt editor to
- * decide whether Enter should submit or be handled by the suggestion list.
- *
- * The popup is rendered as a plain DOM element positioned below the cursor.
+ * The plugin filters suggestions via getItems and renders a plain DOM popup below the cursor.
+ * Shared suggestionState lets the editor route Enter to the list or submit the prompt.
  */
 export function createMentionExtension({
   getItems,

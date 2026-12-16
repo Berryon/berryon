@@ -1,13 +1,6 @@
 /**
- * Multi-node common branch (matrix RF09).
- *
- * When a node that belongs to a multi-selection continues a branch from one of its ports, the new
- * node is fed by every selected node instead of only the clicked one. The selected ids arrive in
- * canvas document order (React Flow keeps nodes in document order), so the created input edges keep
- * a stable, inspectable order. A single selection, or a port used on a node outside the selection,
- * keeps the original single-source behaviour.
- *
- * Pure and read-only; the caller owns selection and document mutation.
+ * Branching from a selected node in a multi-selection connects every selected node, in
+ * caller-provided document order. Other gestures keep one source. This planner is read-only.
  */
 export function resolveNodeFlowBranchSourceIds(
   anchorId: string,

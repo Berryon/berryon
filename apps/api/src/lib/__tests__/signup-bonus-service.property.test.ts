@@ -1,16 +1,7 @@
 /**
- * Bug class: the signup bonus granted twice, granted to the same person under an email alias, or
- * granted past the per-IP cap when evaluations race.
- * Guards: d74e47e34 (duplicate grants), 12c3170ef (serialize IP caps), 6365f07c8 (atomic reward
- * fallback claim), 1d3766ea2 (count caps by grant time), 979d0e0bc (email fallback),
- * c58dd7331 and 7fc35f054 (grant immediately on signup).
- *
- * Model-based property: random users whose emails are aliases of a few people (Gmail dots and
- * plus tags, letter case, googlemail.com, untrusted domains), a few shared IPs, optional pending
- * reward events with or without the cookie, and repeated evaluations fired concurrently in random
- * order. Afterwards each user holds at most one bonus, each person (canonical email) at most
- * one, each IP recorded on a reward event at most the daily cap, and no eligible person was
- * refused while that IP had room.
+ * Race repeated evaluations with email aliases, shared IPs and optional reward events or cookies.
+ * Assert one grant per user and canonical email, a daily cap per recorded IP, and no eligible
+ * rejection when capacity remains. Guards d74e47e34, 12c3170ef, 6365f07c8 and 1d3766ea2.
  */
 import { SIGNUP_BONUS_MICRO_USD } from "@repo/shared";
 import { and, eq, inArray } from "drizzle-orm";

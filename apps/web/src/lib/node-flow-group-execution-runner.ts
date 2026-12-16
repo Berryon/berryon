@@ -6,25 +6,9 @@ import type {
 } from "./node-flow-group-execution";
 
 /**
- * Pure async orchestration for a confirmed group execution (matrix OR06).
- *
- * The runner owns no React state and no network access: the page injects `run` (the existing
- * paid-submission path), `getStatus` (document polling), `sleep`, `isCancelled` and `onStep`, so
- * every branch here is testable with fake dependencies and can never submit work by itself.
- *
- * Semantics:
- * - Steps run in dependency order with bounded concurrency: a step starts only when every in-group
- *   generating upstream has finished successfully (or was already complete), and at most
- *   `concurrency` steps are in flight at once. A limiter can be shared so several groups running at
- *   the same time stay under one global cap.
- * - Steps that are already complete are skipped, which keeps the preflight cost total equal to what
- *   is actually spent.
- * - A step that fails, stays unknown, or times out never blocks independent siblings; only its
- *   dependants are reported as `blocked` and not started, so a partial failure never escalates
- *   spending. `retryNodeId` names the first failed step; a retry runs the plan again, which reruns
- *   every failed step and skips the completed ones.
- * - A submission that resolves without ever leaving "idle" is reported as a failed `notStarted`
- *   step instead of polling until the timeout (e.g. the user dismissed the first-purchase prompt).
+ * Run confirmed steps after their dependencies succeed. Shared limits cap concurrent groups.
+ * Skip completed work on retry and recover uncertain submissions only for explicitly retried nodes.
+ * A submission that stays idle fails as `notStarted`.
  */
 
 export type NodeFlowGroupExecutionRunnerOutcome =

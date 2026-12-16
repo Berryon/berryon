@@ -147,12 +147,8 @@ export async function deleteBlockedUploads(
 export { logModerationUnavailable };
 
 /**
- * Submission-time gate. Refuses the submission before a task row, reservation or provider dispatch
-exists, and removes the uploaded material that triggered it.
- *
- * A moderation outage follows the same policy as the prompt layer: continue by default (an incident
- * must not stop every image task on the platform) and alert, or fail closed when
- * GENERATION_MEDIA_MODERATION_FAIL_CLOSED=1.
+ * Refuse blocked submissions before task creation, reservation or dispatch and remove the
+ * triggering upload. Outages alert and allow by default. GENERATION_MEDIA_MODERATION_FAIL_CLOSED=1 blocks them.
  */
 export async function assertSubmissionMediaModerated(input: {
   userId: string;

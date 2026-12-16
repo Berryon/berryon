@@ -33,15 +33,9 @@ export interface NodeFlowFrameInsertDeps {
 const FRAME_CONTENT_TYPE = "image/png" as const;
 
 /**
- * Captures the current video frame, uploads it through the existing asset pipeline and inserts the
- * committed PNG as a new image node connected to the source video (matrix VI15).
- *
- * The function is UI-free: it does not toast, write the document by itself or open dialogs.
- * `editor.addNode` performs the canvas mutation (and therefore the save request) and receives the
- * uploaded asset as the node media. Errors are thrown for the caller to surface.
- *
- * Returns null (without touching any dependency) when the source node cannot provide a video media
- * URL, `{ assetId, nodeId }` on success, and throws on capture/upload/confirm/insert failure.
+ * Captures and commits a video frame as PNG, then inserts a connected image node through
+ * `editor.addNode`, which triggers the save. Returns asset and node IDs on success, or null
+ * without calling dependencies when the source has no video URL. Errors go to the caller.
  */
 export async function insertNodeFlowCapturedFrame(
   editor: NodeFlowFrameEditor,

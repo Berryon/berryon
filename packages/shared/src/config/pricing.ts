@@ -1,12 +1,6 @@
 /**
- * Pay-as-you-go pricing.
- *
- * Top-ups have no fee: the user picks an amount of at least $10, pays exactly
- * that amount, and the balance grows by exactly that amount.
- *
- * Usage is charged at the supplier's cost plus a flat platform margin. The
- * margin pays for payment processing, hosting, storage and support. Self-host
- * has no balance, so it never pays this margin.
+ * Fee-free top-ups start at $10 and credit the full payment. Usage is supplier cost plus
+ * a flat margin covering processing, hosting, storage and support. Self-hosting has no balance or margin.
  */
 
 import { isWholeCentsUsd, MICRO_USD_PER_USD } from "./billing";

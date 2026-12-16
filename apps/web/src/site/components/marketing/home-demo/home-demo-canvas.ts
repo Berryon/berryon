@@ -27,12 +27,8 @@ import {
 } from "./home-demo-script";
 
 /**
- * Brings a tldraw editor to the state the demo script describes at time `t`.
- *
- * Discrete beats (a placeholder appears, a result lands, a selection changes) run once, through
- * the same helpers the app uses when real tasks land, so the canvas shows production behavior.
- * Continuous beats (camera, a dragged layer) are recomputed every frame. Seeking backwards (the
- * live loop restarting) clears the board and replays forward, so any `t` is reachable.
+ * Discrete demo beats run once through production canvas helpers. Camera and drag state
+ * are recomputed every frame. Backward seeks clear and replay the board up to time t.
  */
 
 const id = (value: string) => value as TLShapeId;

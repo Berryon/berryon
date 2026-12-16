@@ -1,14 +1,7 @@
 /**
- * Bug class: generation verification that hangs, leaks Turnstile widgets or containers, sends a
- * stale verification, caches a late success, or hides an expired session behind a generic error.
- * Guards: 1b5d3c73e (401 restores login), 3592ec695 (bounded waits), b999fbaf1 (dispose widgets
- * after SDK callbacks), 706a0bcd4 (widget survives callback updates), e90b7bd57 (hardened flows),
- * 25d5802b5 (reuse pre-clearance), 0e5b8bee0 and 5e8151c71 (show the challenge on execution).
- *
- * Model-based property: random sequences of verification attempts, each with a random server
- * status, Turnstile SDK callbacks, verification response, late callbacks, and elapsed time, run
- * against the real module. After every attempt, the outcome matches a small reference model and
- * nothing is left behind.
+ * Random server/SDK responses, elapsed time and late callbacks must match the reference model without leaks.
+ * Covers 401 login (1b5d3c73e), bounded waits (3592ec695), disposal (b999fbaf1), callback changes (706a0bcd4),
+ * hardened flows (e90b7bd57), cached pre-clearance (25d5802b5) and challenge on execute (0e5b8bee0, 5e8151c71).
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";

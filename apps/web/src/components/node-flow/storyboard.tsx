@@ -66,12 +66,9 @@ function triggerAnchorDownload(url: string, fileName: string) {
 }
 
 /**
- * B1 storyboard: the shot list as a read-only table inside the film drawer, with Markdown copy,
- * CSV and film-template export. Order, trims and narration are edited in the timeline tab and
- * voiceovers in the voiceover tab; rows here only locate their node on the canvas.
- *
- * Rows come from `buildNodeFlowTimeline` (explicit order/trims/narration/dialogue/shot size)
- * merged with the per-node display projection (`buildNodeFlowStoryboard`).
+ * Read-only shot table with Markdown, CSV and template export. Rows merge buildNodeFlowTimeline
+ * (order, trims, narration, dialogue and shot size) with buildNodeFlowStoryboard and locate nodes
+ * on the canvas. Edit order, trims and narration in Timeline and voiceovers in Voiceover.
  */
 export function NodeFlowStoryboard({
   document,

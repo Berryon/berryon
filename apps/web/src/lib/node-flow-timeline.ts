@@ -13,16 +13,9 @@ import { getNodeFlowRun } from "./node-flow";
 import { getNodeFlowRunLifecycle, type NodeFlowRunLifecycleKind } from "./node-flow-run-lifecycle";
 
 /**
- * P0 product timeline for /flows: one deterministic shot list derived from the canvas document.
- *
- * Once a `timeline` is persisted it is the exact shot list: order, per-shot trim windows,
- * storyboard metadata (shot size/dialogue), narration text, per-shot voiceover audio and soundtrack
- * settings. Video nodes added to the canvas later are NOT appended automatically; the user adds
- * them explicitly (`addNodeFlowTimelineShot`). Only a document without a persisted timeline is
- * seeded from every video node in canvas reading order. Everything here is pure (no DOM,
- * no network): the export engine loads the real clips/audio, clamps trims to the decoded duration,
- * mixes the music track (bundled or a custom URL) and renders frames, while subtitle cues/SRT,
- * voiceover windows and the CSV/film-template import-export live in sibling pure modules.
+ * A persisted timeline owns shot order, trims, storyboard metadata, narration, voiceovers and
+ * soundtrack. Later video nodes require explicit addition. Only a document without a timeline
+ * is seeded from videos in canvas reading order. Export handles decoded media and trim bounds.
  */
 
 /** Fallback shot length when neither a frozen run nor the video draft records a duration. */
@@ -742,12 +735,8 @@ export function setNodeFlowTimelineExportQuality(
 }
 
 /**
- * Merge soundtrack settings into the effective plan and persist them.
- *
- * Volumes clamp to [0, 1]; an unknown music track, a non-boolean duck value or a non-finite volume
- * keeps the current value. The soundtrack is persisted as a full object only when at least one
- * field differs from the defaults, and a patch that changes nothing returns the document by
- * reference.
+ * Soundtrack patches clamp volumes to [0, 1] and keep current values for invalid fields.
+ * Persist the full object only if a field differs from defaults. No-op patches preserve identity.
  */
 export function setNodeFlowTimelineAudio(
   document: NodeFlowDocument,
@@ -783,12 +772,9 @@ export function normalizeNodeFlowTimeline(document: NodeFlowDocument): NodeFlowD
 }
 
 /**
- * Prune deleted canvas nodes from the persisted timeline.
- *
- * Called by node deletion before the document is committed: shots keep their order, trims and the
- * transition, a timeline with no shots left is removed entirely (the shared schema forbids empty
- * timelines), and already-dangling shots are repaired on the same pass. Returns the input by
- * reference when nothing had to be pruned so callers can skip redundant canvas saves.
+ * Before node deletion commits, prune deleted and already-dangling shots. Keep the remaining
+ * order, trims and transition. Remove a timeline with no shots to satisfy the schema.
+ * No-op pruning preserves identity and avoids redundant saves.
  */
 export function withoutNodeFlowTimelineShots(
   document: NodeFlowDocument,

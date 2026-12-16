@@ -193,13 +193,9 @@ const ReferenceNode = Node.create({
 });
 
 /**
- * Alt+Arrow moves the selected inline chip one sibling earlier/later (RF08).
- *
- * The editor restores canvas focus outside the chip DOM, so this runs as an editor keyboard
- * shortcut rather than a chip-local handler. Non-chip selections return false so the key falls
- * through to the browser/editor defaults; for a chip selection the chord is always consumed, even
- * at a boundary, so platform Alt+Arrow defaults (word movement, history navigation) cannot drop
- * the NodeSelection or navigate away.
+ * Alt+Arrow moves a selected chip one sibling (RF08). Handle it in the editor because focus
+ * returns outside chip DOM. Consume the chord even at boundaries to prevent history or word
+ * movement from losing NodeSelection. Other selections retain default behavior.
  */
 const chipMoveKeyboardExtension = Extension.create({
   name: "nodeFlowPromptChipMoveKeys",

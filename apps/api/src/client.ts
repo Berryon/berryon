@@ -1,13 +1,6 @@
 /**
- * Pre-compiled Hono RPC Client
- *
- * This file pre-computes the client type at compile time, which significantly
- * improves IDE performance. Instead of tsserver having to instantiate the
- * full type every time, the type is calculated once during build.
- *
- * Usage in frontend:
- *   import { hcWithType, type ApiClient } from "@repo/api/client";
- *   const api = hcWithType("http://localhost:3000", { fetch: customFetch });
+ * Precompile the Hono RPC client type during build to spare tsserver repeated instantiation.
+ * Import hcWithType and ApiClient from @repo/api/client. Pass a custom fetch as an option.
  */
 
 import { hc } from "hono/client";

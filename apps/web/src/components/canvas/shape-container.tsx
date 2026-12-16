@@ -16,13 +16,8 @@ import { isComposingKey } from "@/lib/ime-keyboard";
 import { cn } from "@/lib/utils";
 
 /**
- * Wraps interactive areas inside custom shapes (buttons, inputs, selectors).
- * Stops pointer events from reaching tldraw so clicks/drags inside this zone
- * don't trigger canvas selection or panning. Also blocks keyboard propagation
- * to prevent tldraw shortcuts while typing.
- *
- * Everything NOT wrapped in InteractiveZone will let events bubble to tldraw
- * normally, so selection and drag work as expected.
+ * InteractiveZone stops pointer and keyboard propagation so controls can be used without
+ * selecting, panning or firing tldraw shortcuts. Unwrapped areas retain normal canvas behavior.
  */
 export function InteractiveZone({
   children,

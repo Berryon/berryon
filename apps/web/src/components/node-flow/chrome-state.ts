@@ -1,11 +1,7 @@
 /**
- * Panel state for the node canvas chrome.
- *
- * Regions: the LEFT dock (one panel at a time, next to the rail), the BOTTOM film dock (a
- * collapsed bar or a drawer with one active tab), one top-right popover or the shortcuts
- * dialog, and the right-hand Flow Agent drawer when that feature is enabled. A single reducer
- * owns every open/close so no two surfaces can claim the same region. Escape inside a surface
- * dispatches that surface's close event.
+ * One reducer owns the left dock (one panel), bottom film dock (collapsed bar or drawer with
+ * one tab), top-right popover or shortcuts dialog, and optional right Flow Agent drawer.
+ * Escape closes the surface that received it.
  */
 
 export const NODE_FLOW_LEFT_PANELS = [

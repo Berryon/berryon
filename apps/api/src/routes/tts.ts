@@ -1,13 +1,7 @@
 /**
- * Text-to-speech route
- * POST /api/tts/generate
- *
- * Generates a voiceover with fal Kokoro, downloads the audio, stores it in R2 under the caller's
- * asset prefix, and saves it as an audio asset. Before any paid provider call the route runs a
- * durable admission transaction (idempotency by requestKey, per-user minute/hour/day budget and an
- * estimated storage check); finalization runs a second owner-locked transaction that re-checks the
- * real file size against the workspace quota before inserting the asset and incrementing usage.
- * Tests mock fal and fetch; no provider call is made by the gates.
+ * POST /api/tts/generate checks durable replay, budget and estimated storage before fal
+ * Kokoro. It stores audio under the caller's R2 prefix, then locks the owner to recheck
+ * actual quota and atomically record the asset and usage. Tests mock fal and fetch.
  */
 
 import { randomUUID } from "node:crypto";

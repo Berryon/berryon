@@ -1,11 +1,7 @@
 /**
- * Burn-in subtitle layout for the film export: pure (text measurement is injected) so wrapping is
- * testable without a canvas.
- *
- * Rules: the text block may use ~80% of the frame width; one line when it fits, otherwise at most
- * two lines broken at the most balanced allowed position (spaces for Latin, between any two CJK
- * characters, honouring line-start/line-end punctuation rules). A narration that cannot fit two lines
- * shrinks the font down to a floor and finally ends the second line with an ellipsis.
+ * Burn-in subtitles use injected measurement and about 80% of frame width. Try one line,
+ * then the most balanced legal two-line split, honoring Latin word breaks and CJK punctuation.
+ * Shrink to the font floor before using an ellipsis on the second line.
  */
 
 export const NODE_FLOW_SUBTITLE_WIDTH_SHARE = 0.8;

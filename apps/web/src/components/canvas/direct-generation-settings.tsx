@@ -21,12 +21,9 @@ import { ModelOptionList, modelMenuName } from "./model-select";
 import { SettingsPanel } from "./settings-panel";
 
 /**
- * Direct (non-agent) image/video generation settings.
- *
- * Rendered as a compact control-row trigger (like the canvas action bar
- * settings button) so it never expands the composer height. The popover
- * reuses SettingsPanel from the canvas; all state lives in useAgentStore
- * and is persisted per project through writeDirectGenerationPreferences.
+ * A compact popover keeps direct image/video settings from growing the composer.
+ * It reuses the canvas SettingsPanel, with state in useAgentStore and per-project
+ * persistence via writeDirectGenerationPreferences.
  */
 export function DirectGenerationSettings({
   mediaMode,

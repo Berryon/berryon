@@ -1,15 +1,7 @@
 /**
- * PR deletion guard.
- *
- * Fails a PR whose diff deletes files that exist on the base commit, unless the deletion is
- * explicitly acknowledged with the `allow-deletions` PR label (current GitHub labels, event fallback, or
- * `PR_LABELS`) or `ALLOW_DELETIONS=1` for local runs.
- *
- * This is the server-side guard for stale-worktree commits: a commit can have the latest `main` as
- * its parent while carrying an older tree, which shows up as deletions of files merged after that
- * older base. Deletions are cheap to review and expensive to miss, so they require an explicit opt-in.
- *
- * Base commit: `CI_BASE_SHA` (set by the PR workflow) or `git merge-base HEAD origin/main`.
+ * A stale worktree can silently delete newer files even with a current parent.
+ * Compare with CI_BASE_SHA or the origin/main merge base. Intentional deletions
+ * require the allow-deletions label or a local ALLOW_DELETIONS=1 override.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";

@@ -5,14 +5,9 @@ import {
 } from "@repo/shared";
 
 /**
- * Output size/bitrate presets for the client-side film export.
- *
- * Pure so the choice is testable without WebCodecs. A timeline or playlist export renders exactly
- * the selected resolution in the film's aspect ratio: the short side is the preset (1080 or 720),
- * the long side follows the aspect ratio, and both are even (H.264 4:2:0 requirement). The film's
- * aspect ratio is the standard ratio that covers most of the film's running time, so one odd clip
- * (for example a 736x400 upload) cannot change the frame. Both the WebCodecs MP4 path and the
- * MediaRecorder fallback draw into a canvas of this size, so they produce the same dimensions.
+ * Both export paths share even canvas dimensions for H.264 4:2:0, with a 1080 or 720 short side.
+ * The standard aspect ratio covering the most runtime determines the long side, so one odd
+ * clip cannot change the frame. Presets also determine bitrate.
  */
 
 export { NODE_FLOW_FILM_QUALITIES, type NodeFlowFilmQuality };

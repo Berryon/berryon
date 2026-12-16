@@ -1,10 +1,6 @@
 /**
- * AI Image Vectorization Route
- * POST /ai-images/vectorize
- *
- * Submits a raster-to-SVG vectorization task to the generation queue and returns
- * the created task summary. The worker calls fal-ai/recraft/vectorize and the
- * finalized sanitized SVG appears in aiImages + generation_tasks.results.
+ * POST /ai-images/vectorize queues fal-ai/recraft/vectorize. The sanitized SVG
+ * appears in aiImages and generation_tasks.results.
  */
 
 import { zValidator } from "@hono/zod-validator";

@@ -12,12 +12,8 @@ export interface NodeFlowCanvasDisplayArgs {
 }
 
 /**
- * Display-only props for the React Flow surface (extracted from index.tsx to keep the page under
- * the repository line limit).
- *
- * Collapsed stack members and their edges are hidden through these controlled props instead of
- * imperative store mutations, so selection-only re-renders can never reset the collapsed
- * visibility. The stack overlay draws the display-only proxy edges for the hidden connections.
+ * Hide collapsed stack members and edges via controlled props so selection-only renders
+ * preserve visibility. The stack overlay draws proxy edges for hidden connections.
  */
 export function useNodeFlowCanvasDisplay({
   document,

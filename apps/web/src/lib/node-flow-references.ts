@@ -316,12 +316,9 @@ export function reorderNodeFlowReferences(
 }
 
 /**
- * Appends one new reference edge while keeping the target's existing effective order stable.
- *
- * Edges created by canvas drag / the input-port menu carry no `order`, and unordered edges sort
- * after ordered ones. Assigning the raw incoming count to the new edge could therefore place it in
- * front of those edges, silently swapping start/end frames (VI04). Normalize every incoming edge to
- * its current effective order first, then append the new edge last.
+ * Normalize incoming edges to their current effective order before appending. Unordered drag
+ * or menu edges sort after ordered edges, so assigning only the new edge an order could move
+ * it ahead of existing references and swap video start/end frames.
  */
 export function appendNodeFlowReferenceEdge(
   document: NodeFlowDocument,

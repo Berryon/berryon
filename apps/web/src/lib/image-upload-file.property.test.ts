@@ -1,12 +1,7 @@
 /**
- * Bug class: an upload's image format taken from its file name or declared MIME type instead of
- * its bytes, so a PNG named `.jpg` (or a file with no type) is submitted with the wrong format.
- * Guards: dd1b3bb7a (detect formats from file content), 9234fbed8 (preserve uploaded image
- * extensions), ccec0fac6 (preserve image formats across generation).
- *
- * Properties: the detected type depends only on the leading bytes; name, size, bytes, and
- * modification time survive unchanged; and bytes without a supported signature are rejected
- * whatever the file claims to be.
+ * Regressions dd1b3bb7a, 9234fbed8 and ccec0fac6: leading bytes alone identify the format.
+ * Name, size, bytes and modification time survive normalization. Unsupported signatures fail
+ * even when the file name or declared MIME type indicates a supported format.
  */
 import assert from "node:assert/strict";
 import test from "node:test";

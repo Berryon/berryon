@@ -217,13 +217,9 @@ function isLatinScript(lang: AgentResponseLanguage | null) {
 }
 
 /**
- * Resolve the response language for one turn.
- *
- * Order: the most recent explicit request (current message first, then earlier user messages),
- * the current message, the most recent earlier user message with text, the UI locale, English.
- * When the current message is Latin script but its exact language is unclear, a very short reply
- * ("ok", "v2") follows history or the UI; a longer one prefers a Latin-script language from history
- * or the UI and otherwise tells the model to mirror the user.
+ * Use the latest explicit language request, then current text, prior user text, UI locale
+ * and English. Short ambiguous Latin replies follow history or UI. Longer ones prefer a
+ * Latin-script language from history or UI and otherwise ask the model to mirror the user.
  */
 export function resolveAgentResponseLanguage(input: {
   currentText: string;

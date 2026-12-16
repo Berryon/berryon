@@ -80,16 +80,9 @@ interface GroupRunState {
 }
 
 /**
- * Page-level wiring for OR06 group execution.
- *
- * The pure decision/orchestration logic lives in `lib/node-flow-group-execution*.ts`; this hook
- * only adapts it to the editor: it hands the runner the regular guarded `flow.run` path, reads live
- * run status through `readDocument` (React state can lag one step behind), and keeps one dialog
- * view per group. No generation is submitted until the user confirms in the preflight dialog.
- *
- * Several groups may run at the same time: each has its own view/cancel state and they all draw
- * from one shared concurrency limiter, so the total number of in-flight submissions stays bounded
- * no matter how many groups were started.
+ * OR06 adapts the pure group runner to guarded flow.run. Submit only after preflight approval.
+ * readDocument supplies live status when React state lags. Concurrent groups maintain separate
+ * views and cancellation state but share one submission limiter.
  */
 export function useNodeFlowGroupExecution({
   flow,

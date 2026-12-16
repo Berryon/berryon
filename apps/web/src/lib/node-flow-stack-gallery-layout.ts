@@ -1,10 +1,6 @@
 /**
- * Placement for the expanded stack gallery (matrix OR09).
- *
- * The gallery is a viewport-layer panel anchored to the stack bounds top-left. When the stack sits
- * near the right/bottom edge of the visible canvas the panel would overflow, so this pure helper
- * clamps it into the visible flow-coordinate rectangle (with a small padding). The preferred
- * top-left position is kept whenever it already fits; `clampedX`/`clampedY` report which axis moved.
+ * Anchors the viewport-layer gallery to the stack's top-left. Clamps to the padded visible
+ * rectangle in flow coordinates only as needed and reports which axes moved.
  */
 
 export interface NodeFlowStackGalleryViewport {

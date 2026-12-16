@@ -1,13 +1,7 @@
 /**
- * Internal tool-model registry.
- *
- * Distinct from IMAGE_MODEL_REGISTRY / VIDEO_MODEL_REGISTRY because these
- * aren't user-facing generation models — they are hard-wired provider
- * endpoints for operations like upscale or background removal. Keeping them
- * in a separate registry avoids polluting the user-visible model pickers.
- *
- * Adding a new tool = one row here. No other special-casing should be
- * required in service / runner / route code.
+ * Fixed provider endpoints for tool operations such as upscale and background removal
+ * stay out of generation pickers. Add one registry row per tool; service, runner and route
+ * code use the shared registry.
  */
 
 import type { AIProvider } from "./model-registry";

@@ -23,12 +23,8 @@ export function readModelCallUsage(usage: ModelCallUsage | undefined): AgentMode
 }
 
 /**
- * Records the supplier usage of an Agent run's auxiliary model calls: output
- * review, copy verification, image counting, project memory and deliverable
- * slot turns. Main steps are billed from `agent_steps` instead.
- *
- * Usage recorded before the run row exists (project memory runs during
- * preflight) is held until `bindRun`.
+ * Meter auxiliary calls here. Main steps use agent_steps. Preflight usage is buffered until
+ * bindRun attaches it to the persisted run.
  */
 export class AgentRunUsageMeter {
   #runId: string | undefined;

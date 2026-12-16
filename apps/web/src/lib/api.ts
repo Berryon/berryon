@@ -30,13 +30,7 @@ export class ApiError extends Error {
 }
 
 /**
- * Custom fetch wrapper that throws on non-2xx responses
- * By default, fetch doesn't throw on HTTP errors (4xx, 5xx)
- *
- * Features:
- * - Automatically shows toast for non-paywall errors
- * - Preserves error codes for special handling
- * - Throws ApiError with code for programmatic handling
+ * Turns HTTP errors into coded ApiErrors and shows a toast for non-paywall errors.
  */
 async function apiFetch(
   input: RequestInfo | URL,

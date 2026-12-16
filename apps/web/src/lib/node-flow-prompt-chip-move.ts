@@ -19,12 +19,8 @@ export interface NodeFlowPromptChipMoveEditor {
 }
 
 /**
- * Plans moving an inline prompt chip one sibling earlier (-1) or later (1) (RF08).
- *
- * The chip is an inline atom with a stable node size, but its neighbours can be text nodes of any
- * length, so the "later" neighbour must be resolved at the chip end rather than the chip start.
- * Returns null at the first/last inline position, for invalid positions, or when there is no chip
- * starting at `position`.
+ * Moves an inline chip one sibling. Resolve the next sibling at the chip end because text
+ * neighbors have variable length. Missing chips, invalid positions, and boundary moves yield null.
  */
 export function planNodeFlowPromptChipMove(
   doc: ProseMirrorNode,

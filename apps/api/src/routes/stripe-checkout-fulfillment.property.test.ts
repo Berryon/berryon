@@ -1,15 +1,7 @@
 /**
- * Bug class: a paid top-up credited twice, never credited, or credited to a replaced billing
- * customer when Stripe events, retries, and the return-page confirmation race.
- * Guards: dfd12a8f5 (recoverable checkout fulfillment), 2436f0f2f (reconcile checkout returns),
- * and the Stripe event recovery fixes covered by stripe-webhook-recovery.test.ts (exactly-once
- * grants across distinct concurrent events, single claimant of a failed event, stable customer).
- *
- * Model-based property: a random mix of `checkout.session.completed` and
- * `checkout.session.async_payment_succeeded` deliveries (duplicate and distinct event IDs, some
- * previously failed), plus return-page confirmations, run concurrently in random order, with
- * Stripe-style redelivery of anything retryable. Afterwards the balance grew by the paid amount
- * exactly once if and only if the payment succeeded, with one ledger row and one completed order.
+ * Race distinct and duplicate Stripe completion events, failed-event redelivery and
+ * return-page confirmation. Successful payments must produce one credit, ledger row and
+ * completed order for the correct billing customer. Guards dfd12a8f5 and 2436f0f2f.
  */
 
 import { and, eq } from "drizzle-orm";

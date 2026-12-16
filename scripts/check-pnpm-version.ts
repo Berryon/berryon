@@ -1,29 +1,9 @@
 #!/usr/bin/env node --import tsx
 import { execFileSync } from "node:child_process";
 /**
- * Guard that the pnpm currently driving the toolchain matches the version
- * pinned in the repo root package.json "packageManager" field.
- *
- * Background: Berryon pins pnpm@12.5.1 in "packageManager". Commands that
- * invoke a bare pnpm resolve whatever is on the developer's PATH, so a
- * globally-installed pnpm of a different major (e.g. v11) makes local scripts
- * run under a different toolchain than CI (which pins 12.5.1 via
- * pnpm/action-setup and corepack). That mismatch is the source of the
- * recurring "Playwright subprocess picked up system pnpm" failures.
- *
- * pnpm 12 makes that mismatch louder instead of silent: under corepack a
- * non-pinned version stops with ERR_PNPM_BAD_PM_VERSION, and pnpm invoked
- * directly reports that it switches to the pinned version itself. The guard
- * still owns the answer to "which pnpm actually ran", including a pnpm resolved
- * by a nested script, so keep it at the front of the aggregate flows.
- *
- * This guard fails fast with an actionable message when the actively-running
- * pnpm is not the pinned one. Run it at the front of the aggregate flows
- * (quality, test:run) and in the pre-commit hook.
- *
- * NOTE: launch it with node --import tsx (NOT npx tsx) so the script inherits
- * pnpm's npm_config_user_agent and can detect the actual running pnpm; npx
- * wraps the process and rewrites that env var.
+ * Run this before aggregate checks and in pre-commit. Nested scripts can find
+ * a different pnpm on PATH than the root packageManager pin. Launch with
+ * node --import tsx because npx rewrites npm_config_user_agent.
  */
 import fs from "node:fs";
 import path from "node:path";

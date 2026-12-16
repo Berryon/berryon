@@ -1,10 +1,6 @@
 /**
- * Client-side image compression helpers for the canvas.
- *
- * Compression is not an AI operation: the source pixels are re-encoded locally
- * with a canvas, then the compressed blob is uploaded as a new media file.
- * This module stays DOM-safe at import time (everything happens inside
- * functions) because the app is prerendered without a browser.
+ * Re-encodes source pixels locally for upload as a new media file, without AI.
+ * Browser APIs are used only inside functions so the module can be imported during prerendering.
  */
 
 import { loadCdnImage } from "./cdn-image";

@@ -146,22 +146,9 @@ const RUN_INPUT_REASON: Record<string, NodeFlowGroupExecutionReason> = {
 };
 
 /**
- * Plans one-shot execution of a node group (matrix OR06).
- *
- * Pure and read-only: it never submits generation tasks, spends balance or mutates the document.
- * Group members are ordered by the intra-group edge topology (sources first, same layer by the
- * group's own member order) and blocked with explicit reasons so a preflight dialog can explain
- * why a run is not possible.
- *
- * The plan models resumable group runs: members that already succeeded are skipped, so
- * `totalMicroUsd` is the exact amount the confirmed run will spend. All content/status reasons are
- * evaluated against pending members only, because a skipped member's state cannot affect this run.
- * Run-input feasibility reuses `resolveNodeFlowRunInput` (the paid run path's validator) with the
- * pending group members allowed to provide their media later in the same run, so a confirmed plan
- * cannot fail immediately on unsupported input types, missing media or video input modes.
- *
- * Returns null when the document has no group with this id. Unknown/duplicate group member ids are
- * skipped defensively (the frozen schema normally forbids them).
+ * Read-only preflight orders dependencies first, using group order for ties. It skips
+ * completed members when pricing or checking blockers. The paid-path input validator allows
+ * pending upstream media to arrive during the run. Skips invalid or duplicate IDs. Missing group returns null.
  */
 export function planNodeFlowGroupExecution(
   document: NodeFlowDocument,
@@ -326,12 +313,9 @@ export function planNodeFlowGroupExecution(
 }
 
 /**
- * Steps a one-click group recovery must rerun: everything that failed or whose submission is
- * unconfirmed, plus any explicitly named step (e.g. a timed-out one) that is still in the plan.
- *
- * `unknown` steps are included on purpose: `flow.run(nodeId)` recovers an unknown submission with
- * its frozen request and idempotency key, so rerunning it cannot double-charge, and leaving it out
- * would force the user to recover those nodes one by one while the group stays blocked.
+ * Retries failed and unconfirmed steps plus any explicitly named step still in the plan.
+ * Unknown submissions reuse the frozen request and idempotency key, avoiding duplicate charges
+ * and letting the group recover without manual retries of individual nodes.
  */
 export function collectNodeFlowGroupExecutionRecoveryNodeIds(
   plan: NodeFlowGroupExecutionPlan,

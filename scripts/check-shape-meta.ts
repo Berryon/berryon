@@ -1,23 +1,8 @@
 #!/usr/bin/env npx tsx
 /**
- * Guard against unsanitized shape.meta writes to tldraw editor.
- *
- * When calling editor.updateShape() or editor.createShape() with a meta field,
- * the value MUST be wrapped with sanitizeSerializableMeta() or sanitizeMeta().
- *
- * Reason: tldraw validates that all meta values are JSON-serializable.
- * Spreading shape.meta can include undefined fields from older shapes,
- * causing ValidationError crash in production.
- *
- * Safe patterns:
- *   meta: {}                                    // empty object
- *   meta: sanitizeMeta({ ... })                 // wrapped
- *   meta: sanitizeSerializableMeta({ ... })     // wrapped
- *   meta: resolvedMeta                          // variable (assumed sanitized elsewhere)
- *
- * Unsafe patterns:
- *   meta: { ...shape.meta, name }               // spreading without sanitize
- *   meta: { source: "ai-generated", ... }       // object literal without sanitize
+ * Spreading legacy shape.meta can reintroduce undefined values that crash
+ * tldraw's JSON validation. Sanitize nonempty literals before creating or
+ * updating shapes. References are assumed to have been sanitized upstream.
  */
 import * as fs from "node:fs";
 import * as path from "node:path";

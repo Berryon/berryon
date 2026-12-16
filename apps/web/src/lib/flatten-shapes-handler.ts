@@ -1,11 +1,7 @@
 import { sortByIndex } from "tldraw";
 /**
- * Client-side flatten action:
- *   1. Render selected artwork with the same font and export rules as PNG downloads.
- *   2. Upload that blob to R2 via the standard presign/confirm pipeline.
- *   3. Replace the selected shapes with a single merged image shape.
- *
- * No AI calls, no credits.
+ * Renders selected artwork using the PNG download font and export rules, uploads it through
+ * presign/confirm, and replaces the selection with one image. Uses no AI credits.
  */
 
 import type { ConfirmUploadResponse, PresignUploadResponse } from "@repo/shared";

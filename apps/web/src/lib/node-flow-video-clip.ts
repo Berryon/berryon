@@ -33,12 +33,9 @@ function sourceDurationOf(document: NodeFlowDocument, nodeId: string): number {
 }
 
 /**
- * Build a one-shot `NodeFlowTimelinePlan` for a trimmed window of an existing video node.
- *
- * Requires an existing video node with media. `trimStart` is clamped to ≥ 0 and `trimEnd` to the
- * usable source duration (frozen run duration → video draft duration → 5s). Returns null for
- * invalid nodes/windows (including `trimEnd <= trimStart`) or non-finite trims. The plan is
- * exporter-ready: hard cut, no narration/voiceover/storyboard metadata, no music.
+ * Builds a one-shot hard-cut export plan without narration, voiceover, storyboard metadata or
+ * music. Clamps the window to zero and source duration (run, draft, then 5s). Invalid video,
+ * missing media, non-finite trims or an empty window yield null.
  */
 export function buildNodeFlowVideoClipPlan(
   document: NodeFlowDocument,

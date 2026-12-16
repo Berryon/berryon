@@ -6,14 +6,8 @@ import { sanitizeSerializableMeta } from "./generation-binding";
 import type { ImageMeta } from "./image-assets";
 
 /**
- * Custom VideoShapeUtil that replaces tldraw's default VideoShapeUtil.
- * Keeps type="video" so tldraw snapshot serialization works as-is.
- * Overrides component() to render inline playback with custom UI.
- *
- * Interaction model:
- * - Click the inline play button to start/stop playback with custom controls.
- * - Controls (seek, time, mute, fullscreen) stay inside the frame.
- * - Double-click or the toolbar Preview button opens the large video preview.
+ * Keeps tldraw's `video` type for snapshot serialization. Play/pause, seek, time, mute and
+ * fullscreen controls stay in the shape. Double-click or toolbar Preview opens the large preview.
  */
 export class BerryonVideoShapeUtil extends VideoShapeUtil {
   static override type = "video" as const;

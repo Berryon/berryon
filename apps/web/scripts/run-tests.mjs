@@ -1,15 +1,8 @@
 #!/usr/bin/env node
 /**
- * High-speed 3-lane Web test runner.
- *
- * Separates Web tests into three non-overlapping lanes that run concurrently:
- *  1. Pure Node lane (`--test-isolation=none`, `window` stays undefined) — ~470 files in ~8s
- *  2. Shared DOM lane (`--test-isolation=none`, `BERRYON_SHARED_DOM=1`) — ~90 files in ~14s
- *  3. Isolated lane (`--test-isolation=process`) — only files that stub global state/timers/i18n
- *
- * Keeping pure Node and DOM tests in separate processes prevents browser-only code paths
- * (`typeof window !== "undefined"`) from activating inside non-DOM tests while cutting total
- * test runtime from ~3-8 minutes down to ~20-40 seconds.
+ * Three concurrent test lanes: pure Node and BERRYON_SHARED_DOM=1 use --test-isolation=none.
+ * Tests stubbing globals, timers or i18n use --test-isolation=process. Separate Node and DOM processes
+ * keep window undefined in pure Node and reduce total runtime from ~3–8 min to ~20–40 sec.
  */
 import { spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";

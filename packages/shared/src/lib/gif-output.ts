@@ -1,12 +1,7 @@
 /**
- * Animated GIF output contract for GPT Image 2.6 on APIMart.
- *
- * APIMart accepts `output_format: "gif"`, `frame_count` 2-16, and
- * `frame_duration_ms` (10ms steps, minimum 20). GIF is text-to-image only, one
- * animation per request, and the provider tiles the frames into a sprite sheet:
- * each side stays within 3840px, so a single frame edge must not exceed 960px
- * (4 frames per row or column). The whole animation must also fit the provider's
- * total pixel budget (frames × width × height = 655,360-8,294,400 px).
+ * APIMart GPT Image 2.6 GIF is text-to-image, one animation per request with output_format: "gif",
+ * frame_count 2–16 and frame_duration_ms ≥20 in 10ms steps. The sprite sheet fits 3840px per side
+ * (4 frames per row/column, max 960px per frame edge). Frames × width × height is 655,360–8,294,400.
  */
 export const GIF_OUTPUT_FORMAT = "gif" as const;
 

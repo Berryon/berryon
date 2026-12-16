@@ -1,11 +1,7 @@
 /**
- * DeepSeek list prices for Agent conversations.
- *
- * Agent runs are charged DeepSeek's public list price plus the usage margin
- * (see `chargedMicroUsdFromSupplierNanoUsd`). Rates are stored in thousandths
- * of a US dollar per 1M tokens, which is exactly nano-USD per token, so every
- * cost is an integer number of nano-USD. Only a run's total is rounded, to the
- * nearest micro-USD.
+ * DeepSeek list prices plus the usage margin (chargedMicroUsdFromSupplierNanoUsd).
+ * Thousandths of a USD per 1M tokens equal nano-USD per token, so all intermediate costs are
+ * integer nano-USD. Round the run total once to the nearest micro-USD.
  */
 
 import { BERRYON_USAGE_MARKUP_RATE } from "./pricing";
@@ -61,13 +57,9 @@ const DEEPSEEK_MODEL_ALIASES: Record<string, DeepSeekPricedModel> = {
 };
 
 /**
- * Chinese statutory holidays, when DeepSeek's peak rates do not apply.
- * Sources: State Council notices 国办发明电〔2025〕7号 (2026,
- * https://www.gov.cn/zhengce/content/202511/content_7047090.htm) and
- * 国办发明电〔2026〕10号 (2027,
- * https://www.gov.cn/zhengce/content/202611/content_7085101.htm).
- * Weekend make-up workdays (调休上班) stay off-peak because peak hours only
- * apply Monday to Friday. Extend this list when the 2028 notice is published.
+ * DeepSeek statutory holidays from State Council notices 国办发明电〔2025〕7号 and 国办发明电〔2026〕10号.
+ * Sources: https://www.gov.cn/zhengce/content/202511/content_7047090.htm and https://www.gov.cn/zhengce/content/202611/content_7085101.htm.
+ * Weekend make-up workdays stay off-peak because peak hours are weekdays only. Extend after the 2028 notice.
  */
 export const CHINA_PUBLIC_HOLIDAYS: ReadonlySet<string> = new Set([
   // 2026

@@ -1,13 +1,7 @@
 /**
- * Balance service.
- *
- * Every balance mutation goes through this module and writes one
- * `balance_ledger` row with the balance before and after it. All amounts are
- * integer micro-USD (1 USD = 1,000,000 µ$).
- *
- * Task lifecycle: reserve (debit at submission) → consume (charge = reserved)
- * or settle (charge = actual, refund the rest) or refund (charge = 0). Each
- * transition only fires from `reserved`, so retries are idempotent.
+ * Record each balance change in balance_ledger with before and after values in integer micro-USD.
+ * Reserve debits at submission. Consume charges the full amount, settle refunds the unused
+ * portion, and refund returns it all. Only reserved tasks can transition, so retries are idempotent.
  */
 
 import { type BalanceLedgerType, splitReservationMicroUsd } from "@repo/shared";

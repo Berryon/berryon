@@ -20,15 +20,9 @@ import { getNodeFlowTimelineSubtitleCues, type NodeFlowTimelinePlan } from "./no
 export { getNodeFlowMusicDuckLevel } from "./node-flow-film-export-audio";
 
 /**
- * Client-side film export for the product timeline (P0 from the real short-film workflow).
- *
- * Preferred path (Chrome/Edge): WebCodecs H.264 + AAC with mp4-muxer produces a deterministic,
- * fast-start MP4 while sampling each shot's realtime muted playback; shot audio is decoded and mixed
- * on an OfflineAudioContext timeline (approximate RMS normalization + soft limiter).
- * Fallback path (no WebCodecs): MediaRecorder captures the canvas + WebAudio destination as WebM.
- * Both are client-side; the progress callback reports loaded/rendered seconds.
- *
- * The clip CDN serves `Access-Control-Allow-Origin: *`, so cross-origin video frames can be drawn.
+ * WebCodecs renders fast-start H.264/AAC MP4 from muted playback, mixing audio offline
+ * with RMS normalization and a soft limiter. MediaRecorder falls back to canvas and WebAudio
+ * capture as WebM. Progress uses seconds. CDN wildcard CORS allows drawing clip frames.
  */
 
 export interface NodeFlowFilmExportProgress {

@@ -1,10 +1,6 @@
 /**
- * AI Image Background Removal Route
- * POST /ai-images/remove-background
- *
- * Submits a background-removal task to the generation queue and returns the
- * created task summary. The worker calls fal-ai/bria/background/remove and
- * the finalized PNG (with alpha) appears in aiImages + generation_tasks.results.
+ * POST /ai-images/remove-background queues fal-ai/bria/background/remove. The finalized
+ * PNG with alpha appears in aiImages and generation_tasks.results.
  */
 
 import { zValidator } from "@hono/zod-validator";

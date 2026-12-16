@@ -1,16 +1,8 @@
 #!/usr/bin/env npx tsx
 /**
- * Guard against raw <img> and `new Image()` for CDN-facing code.
- *
- * Any image whose src may resolve to our R2 CDN must go through
- *   <CdnImage>  (components/common/cdn-image.tsx)
- *   loadCdnImage() (lib/cdn-image.ts)
- * so that crossOrigin="anonymous" is always set. Otherwise the Cloudflare
- * edge cache can get polluted with no-ACAO responses and canvas.drawImage
- * will taint the canvas.
- *
- * Files in WHITELIST are allowed to keep raw usage (local assets, blob URLs,
- * or the CdnImage implementation itself).
+ * Use CdnImage or loadCdnImage for CDN assets. Without anonymous CORS,
+ * the edge may cache a response without access-control headers and taint
+ * subsequent canvas draws. Local blob URLs are exempt.
  */
 import fs from "node:fs";
 import path from "node:path";

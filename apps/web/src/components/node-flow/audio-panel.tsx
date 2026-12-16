@@ -120,12 +120,8 @@ function displayName(url: string, name?: string | null): string {
 }
 
 /**
- * P0 TTS panel, the voiceover tab of the film drawer: generates a voiceover for the selected
- * shot (server-side TTS → audio asset) and previews the film's current audio source
- * (shot voiceover → custom music → built-in track).
- *
- * The generated voiceover is stored on the timeline shot through the injected editor commit, so it
- * participates in export, subtitles/ducking and undo exactly like uploaded voiceovers.
+ * TTS saves the selected shot's voiceover through the editor commit, sharing export, subtitles,
+ * ducking and undo with uploads. Preview priority is shot voiceover, custom music, built-in track.
  */
 export function NodeFlowAudioPanel({
   document,

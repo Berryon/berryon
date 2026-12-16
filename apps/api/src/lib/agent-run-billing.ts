@@ -1,24 +1,7 @@
 /**
- * Agent run billing.
- *
- * An Agent run is charged what DeepSeek charges for it at public list price:
- * every main model step (`agent_steps.usage`), every auxiliary model call and
- * every standalone web search or fetch request (`agent_run_usage`). Each call
- * is priced at the rates in force when it ran.
- *
- * A step that Berryon's own output checks rejected (`response_content.discarded`,
- * or a Mastra processor retry) is not charged. Its usage stays on the step and
- * is listed in the ledger metadata as `excludedSteps` for audit.
- *
- * Settlement happens once, when the run reaches a terminal status, and writes
- * one `agent_run` ledger entry with a per-step breakdown. A run that pauses
- * for a question is still non-terminal, so it is billed once when it finally
- * completes, fails or is cancelled. Idempotency comes from
- * `agent_runs.billing_status`, read and updated under the run's row lock.
- * Usage recorded after settlement (a background memory compaction, a
- * deliverable slot turn) is settled later in its own `agent_run` entry.
- *
- * Self-host has no balance: nothing is recorded, charged or written.
+ * Cloud prices main steps, auxiliary calls and standalone web requests at call-time list rates.
+ * Rejected steps remain auditable in excludedSteps. Terminal settlement takes the run lock
+ * and writes one ledger entry. Paused runs wait. Late usage settles separately. Self-host skips billing.
  */
 
 import {

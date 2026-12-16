@@ -1,12 +1,7 @@
 /**
- * Bug class: Midjourney prompts that reach APIMart with duplicated, misplaced, unknown, or
- * version-incompatible `--` parameters, or with `--no` conflicting with `negativePrompt`.
- * Guards: ea57767f5 (normalize prompts and reconcile parameters across all sources), 439b14e3b
- * (runtime fallback payloads share the prompt contract), be185850a (weighted --p codes).
- *
- * Properties: normalizing is idempotent; the output only carries parameters Berryon emits, each
- * at most once and all after the prose; structured fields own `--v`, `--ar`, `--raw`, and
- * `--no`; and compiling several prompt sections is idempotent as well.
+ * Regression guards ea57767f5, 439b14e3b and be185850a cover normalization across prompt sources,
+ * fallback payloads and weighted --p. Normalization and section compilation are idempotent.
+ * Only supported unique flags follow prose. Structured fields own --v, --ar, --raw and --no.
  */
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";

@@ -112,12 +112,8 @@ function searchRank(match: NodeFlowSearchTextMatch): number {
 }
 
 /**
- * Filters and ranks nodes for the search overlay without mutating the input.
- *
- * Rules:
- * - Empty query keeps every type-matching node in document order.
- * - Title matches rank before prompt-only matches; equal ranks keep document order.
- * - An empty type list means all types; selected types are matched exactly.
+ * Search filters by exact type, with an empty type list allowing all types. Title matches
+ * rank above prompt-only matches. Ties and empty queries preserve document order.
  */
 export function queryNodes(
   nodes: readonly NodeFlowNode[],

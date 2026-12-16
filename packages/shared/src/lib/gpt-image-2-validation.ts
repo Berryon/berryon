@@ -1,15 +1,8 @@
 import type { AspectRatio, ImageSize } from "../schemas/ai-image";
 
 /**
- * Validate gpt-image-2 custom W/H dimensions against fal's constraints.
- * Returns an i18n key on failure, null on success.
- *
- * Constraints from fal's GPT Image 2 API docs:
- *   - integer
- *   - multiple of 16
- *   - max edge 3840px
- *   - total pixels 655,360-8,294,400
- *   - aspect ratio <= 3:1
+ * Return an i18n key or null. fal GPT Image 2 requires integer dimensions in multiples of 16,
+ * a max edge of 3840px, 655,360–8,294,400 total pixels and aspect ratio ≤3:1.
  */
 export const GPT_IMAGE_2_DEFAULT_DIMENSIONS_BY_RATIO: Partial<
   Record<AspectRatio, { width: number; height: number }>

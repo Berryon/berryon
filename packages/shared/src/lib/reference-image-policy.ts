@@ -1,18 +1,9 @@
 import { MAX_UPLOAD_SIZE } from "../schemas/ai-image";
 
 /**
- * Shared upstream-safe limits and on-demand preprocessing rules for reference
- * images submitted to image generation, video generation, and video edit tasks.
- *
- * Grounded in APIMart's upstream behavior:
- * - Upstream rejects ~40MP+ inputs with `invalid_media` / `invalid_image_file`.
- * - Recommended safe inputs: <= 4096 px long edge (<= 2048 px for video),
- *   <= 10 MiB, standard 8-bit sRGB JPEG or PNG (EXIF stripped).
- *
- * Compliant JPEG/PNG/WebP references within limits pass through untouched with
- * zero preprocessing latency; oversized or non-standard references are scaled
- * and normalized into `generation-prepared/` without mutating the user's canvas
- * original.
+ * APIMart rejects ~40MP+ references with invalid_media or invalid_image_file. Safe inputs fit
+ * 4096px on the long edge (2048px for video) and 10 MiB. Pass compliant JPEG/PNG/WebP unchanged.
+ * Normalize other references to stripped 8-bit sRGB JPEG/PNG in generation-prepared/; keep canvas originals.
  */
 
 export const REFERENCE_IMAGE_MAX_INPUT_BYTES = MAX_UPLOAD_SIZE; // 20 MiB hard upload ceiling
