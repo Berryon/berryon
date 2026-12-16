@@ -43,12 +43,8 @@ export const decomposeImageRequestSchema = decomposeImageTaskPayloadSchema.exten
 export type DecomposeImageRequest = z.infer<typeof decomposeImageRequestSchema>;
 
 /**
- * Normalized bounding box of a layer's visible (non-transparent) content
- * relative to the source image. Values are fractions of the source's
- * width/height so the frontend can place layers without knowing the
- * source image's pixel size.
- *
- * For the background layer, bbox is always { x: 0, y: 0, w: 1, h: 1 }.
+ * Visible layer bounds as fractions of source image width and height, independent of pixel size.
+ * The background always uses { x: 0, y: 0, w: 1, h: 1 }.
  */
 export const layerBoundingBoxSchema = z.object({
   x: z.number().min(0).max(1),

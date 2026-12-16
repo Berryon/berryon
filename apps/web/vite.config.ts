@@ -14,13 +14,8 @@ import {
 } from "./src/lib/sentry-build.ts";
 
 /**
- * Resolve the API server URL for local development.
- *
- * Priority:
- *   1. Explicit VITE_API_URL in .env / environment
- *   2. Derive from PORTLESS_URL (injected by portless run) - handles worktrees correctly
- *   3. `portless get api.berryon` (only works for main worktree)
- *   4. Fallback to http://localhost:3060
+ * Local API URL priority: VITE_API_URL from env, API derived from PORTLESS_URL for worktrees,
+ * portless get api.berryon for the main worktree, then http://localhost:3060.
  */
 function resolveApiUrl(): string {
   if (process.env.VITE_API_URL) return process.env.VITE_API_URL;

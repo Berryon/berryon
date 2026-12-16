@@ -1,23 +1,9 @@
 import { isSelfHostMode } from "../self-host-mode";
 
 /**
- * The one rule for choosing the LLM provider and wire protocol.
- *
- * Every server-side LLM feature (Agent, brand-manual extraction, Flow AI, point recognition,
- * resumed questions, deliverable turns, ...) asks this module instead of reading provider keys
- * itself, so a deployment configured with one provider uses that provider everywhere.
- *
- * Order, first match wins:
- *   1. BYOK OpenAI-compatible key (self-host only, per user): OpenAI row, then DeepSeek row.
- *   2. BYOK Anthropic-compatible key.
- *   3. Env keys. Berryon Cloud: `DEEPSEEK_API_KEY`, then `OPENAI_API_KEY`.
- *      Self-host: `OPENAI_API_KEY`, then `DEEPSEEK_API_KEY` (an explicit OpenAI-compatible
- *      endpoint wins over a leftover DeepSeek key; Cloud keeps DeepSeek first).
- *   4. Self-host only: env `ANTHROPIC_API_KEY`. Cloud never routes to an Anthropic-compatible
- *      endpoint, so a stray key cannot silently replace DeepSeek.
- *
- * DeepSeek is OpenAI-compatible; it is reported as its own vendor because its transport
- * (Responses vs Chat Completions) and web tools are DeepSeek-specific.
+ * All server LLM calls share this provider and protocol resolver. Self-host BYOK checks
+ * OpenAI, DeepSeek, then Anthropic. Env priority is DeepSeek → OpenAI on Cloud and
+ * OpenAI → DeepSeek → Anthropic on self-host. DeepSeek has its own transport and web tools.
  */
 type LlmVendor = "deepseek" | "openai" | "anthropic";
 

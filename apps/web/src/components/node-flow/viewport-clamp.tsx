@@ -25,11 +25,9 @@ export function getNodeFlowViewportShift(
 }
 
 /**
- * Keeps a node toolbar panel (the composer) inside the canvas viewport. React Flow centers the
- * toolbar under its node, so a node near the right or bottom edge pushed the composer, and its
- * run button, off-screen. The shift is re-measured on pan, zoom and resize and applied with the
- * CSS `translate` property, which composes with React Flow's own `transform`. Near the bottom the
- * panel may overlap its own node; the controls staying reachable matters more.
+ * Clamp the composer and run button on pan, zoom and resize. CSS translate composes with
+ * React Flow's transform. Near the bottom the panel may overlap its node to keep controls
+ * within reach.
  */
 export function NodeFlowViewportClamp({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);

@@ -118,13 +118,9 @@ export type UpdateFlowShowcaseInput = z.infer<typeof updateFlowShowcaseSchema>;
 export const deleteFlowShowcaseSchema = z.strictObject({ id: z.uuid() });
 
 /**
- * Strip per-owner execution state from a document before it is stored as a showcase or cloned:
- * run records point at the publisher's generation tasks, so they must not travel. Node media,
- * prompts, parameters, edges, groups, stacks and the timeline are kept.
- *
- * The publisher's saved viewport is not: the flow page only fits the canvas to its content on
- * open while `viewportInitialized` is false, and the publisher's pan and zoom can leave a clone's
- * nodes off-screen.
+ * Showcases and clones discard runs that reference the publisher's tasks and preserve node media,
+ * prompts, params, edges, groups, stacks and timeline. Clear the saved viewport so the page can
+ * fit the contents on open when viewportInitialized is false.
  */
 export function toFlowShowcaseDocument(document: NodeFlowDocument): NodeFlowDocument {
   return {

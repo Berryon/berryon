@@ -2,18 +2,9 @@ import type { NodeFlowDocument, NodeFlowNode, NodeFlowVideoDraft } from "@repo/s
 import { buildNodeFlowTimeline } from "./node-flow-timeline";
 
 /**
- * P1 #5 consistency tooling (pure): the timeline-ordered consistency report plus the two canvas
- * mutations that make adjacent shots share visual continuity.
- *
- * - First-frame chain: capture a shot's tail frame (export engine/UI), insert it as an image node,
- *   then `applyNodeFlowFirstFrameLink` connects that image into the next video shot and switches the
- *   next shot's mode to "first-frame".
- * - Reference inputs: `applyNodeFlowReferenceInputs` wires a subject/reference set into one video
- *   shot and switches its mode to "reference".
- *
- * Everything here is DOM/network-free and immutable. Mutations return the input document by
- * reference when they cannot apply or would change nothing, and every changed output keeps the
- * shared document schema valid (unique edge ids, existing endpoints, legal video modes).
+ * Reports continuity in timeline order. Links a captured tail-frame image to the next shot
+ * in first-frame mode, or links subject/reference inputs in reference mode.
+ * Pure edits preserve schema validity and return the original document on no-op.
  */
 
 export type NodeFlowConsistencyMode = NonNullable<NodeFlowVideoDraft["mode"]>;

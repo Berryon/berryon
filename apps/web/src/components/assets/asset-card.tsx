@@ -242,12 +242,10 @@ export const AssetCard = memo(function AssetCard({
                 </button>
               ) : null}
 
-              {/* Top-right: More menu.
-                  - data-[state=open]:opacity-100 pins the trigger visible while
-                    the menu is open (otherwise moving onto the portal-rendered
-                    menu drops group-hover and the trigger blinks away).
-                  - sideOffset keeps the menu away from the trigger so they
-                    don't overlap when Radix flips side on collision. */}
+              {/*
+               * Keep the trigger visible while the portaled menu is open, since moving into it drops group-hover.
+               * sideOffset prevents overlap when Radix flips sides on collision.
+               */}
               <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
                   <button

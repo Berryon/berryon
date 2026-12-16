@@ -635,11 +635,9 @@ export function compileMidjourneyPromptParts(
 }
 
 /**
- * Normalizes a Midjourney prompt and optional negativePrompt right before APIMart submission.
- * Strips Discord prefixes, malformed `--` syntax, unknown flags, version-incompatible flags,
- * and flags owned by APIMart's structured JSON fields; hoists `--raw`/`--style raw` to
- * `rawFromPrompt`; reconciles `--no` with `negativePrompt`; and guarantees all surviving
- * native parameters sit cleanly at the end of `prompt`.
+ * Before APIMart submission, strip Discord prefixes and malformed, unknown, incompatible or
+ * structured-field flags. Hoist raw style to rawFromPrompt, reconcile --no with negativePrompt
+ * and move surviving native flags after the prose.
  */
 export function normalizeApimartMidjourneyPrompt(
   input: NormalizeApimartMidjourneyPromptInput,

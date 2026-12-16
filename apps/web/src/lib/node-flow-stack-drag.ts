@@ -18,14 +18,9 @@ export interface NodeFlowStackDragOutOptions {
 const DEFAULT_DRAG_OUT_MARGIN = 24;
 
 /**
- * Shared plan between the live drag feedback and the drag-stop merge (matrix OR10).
- *
- * Only "free" dragged nodes (known, not grouped, not in any stack) can be added — this mirrors
- * {@link addNodesToNodeFlowStack}. Candidate stacks are frames containing at least one relevant
- * center (free centers when the selection has any, otherwise the known centers); the frame with
- * the most centers wins, ties keep the smaller area then document order. `acceptedNodeIds` is
- * capacity-truncated exactly like the add helper, so `eligible` implies the release really merges
- * at least one node. Inputs are never mutated.
+ * Only known nodes outside groups and stacks can merge. Rank frames by contained free centers
+ * (or known centers if none are free), then smaller area and document order. Truncate accepted
+ * IDs to capacity as the add helper does, so eligible feedback guarantees a nonempty merge.
  */
 export interface NodeFlowStackDropPlan {
   stackId: string;
@@ -131,12 +126,9 @@ export function resolveNodeFlowStackDropPlan(
 }
 
 /**
- * Resolves which stack a drag gesture should add the dragged nodes to (matrix OR10).
- *
- * Uses {@link resolveNodeFlowStackDropPlan}: the gesture is accepted only when every free dragged
- * center lies inside the same stack frame, and the returned ids are capacity-truncated exactly like
- * the drag-stop add helper. Unknown, grouped or already-stacked points are ignored. Returns null
- * when nothing would be added.
+ * A drop merges only if every free dragged center lies in one stack frame. Unknown, grouped
+ * and stacked nodes are excluded. The shared drop plan truncates to capacity and returns null
+ * when nothing would merge.
  */
 export function resolveNodeFlowStackDragIn(
   document: NodeFlowDocument,
@@ -180,12 +172,9 @@ export function resolveNodeFlowStackDropFeedback(
 }
 
 /**
- * Resolves which stack members a drag gesture pulled out of their stack (matrix OR10).
- *
- * Every document stack reports the already-placed member nodes whose point center moved outside the
- * stack frame expanded by `margin` (default 24; non-finite falls back to 24, negative clamps to 0).
- * A center exactly on the expanded boundary still counts as inside. Stack frames without existing
- * members are skipped. Results follow document order, and nodeIds follow the input point order.
+ * Reports existing members whose centers move strictly outside their expanded stack frame.
+ * Margin defaults to 24 for non-finite input and negative values clamp to zero. Stacks follow
+ * document order and member IDs follow point order.
  */
 export function resolveNodeFlowStackDragOut(
   document: NodeFlowDocument,

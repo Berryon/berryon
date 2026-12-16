@@ -9,12 +9,9 @@ export interface NodeFlowImageInsertEntry {
 }
 
 /**
- * Single-commit batch insert for local image results.
- *
- * Every tile lands in one document edit so the canvas records one undo step and one save request
- * instead of N. `commit` owns validation/toast behaviour (busy, conflict, document limits); this
- * factory only builds the nodes and owns the follow-up multi-selection so the freshly created
- * grid is selected together on the next layout pass.
+ * Insert all image tiles in one edit for one undo and save. commit validates and shows errors
+ * for busy, conflict and document limits. The factory builds nodes and selects the grid on
+ * the next layout pass.
  */
 export function createNodeFlowImageNodeInserter(
   commit: (update: (document: NodeFlowDocument) => NodeFlowDocument) => boolean,

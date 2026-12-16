@@ -1,12 +1,7 @@
 /**
- * Single source of truth for Berryon media locations.
- *
- * User media lives on two logical CDNs: uploads/published work on the image host and Workflow
- * results on the media host. `.art` hostnames remain valid aliases for stored legacy URLs.
- *
- * Both host families now resolve to the consolidated `berryon-images` bucket; `media.berryon.ai`
- * and `media.berryon.art` are custom-domain aliases on that bucket. `berryon-medias` is retained
- * only for the migration/rollback window.
+ * Image hosts serve uploads and published work, media hosts serve Workflow results.
+ * Both host families, including legacy .art aliases, resolve to berryon-images. Media custom
+ * domains are media.berryon.ai and media.berryon.art. berryon-medias is for migration/rollback only.
  */
 
 /**

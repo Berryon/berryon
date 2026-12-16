@@ -201,13 +201,9 @@ export function assertImageGenerationParameters(
 }
 
 /**
- * Review requested content and exclusions together, in context with the user's own message when an
- * Agent wrote the prompt. Keep network calls outside transactions. The provider endpoint and the
- * written-policy reviewer run in parallel; the dictionary only stands in for a reviewer that did not
- * answer.
- *
- * A moderation outage allows the prompt by default (see shouldFailClosed) so one provider incident
- * cannot stop all generation; the outage is logged and alerted either way.
+ * Review prompts and exclusions with the user's message for Agent requests. Run provider and
+ * policy checks in parallel outside transactions. Use the dictionary when the reviewer fails
+ * to answer. Outages alert either way and allow by default unless shouldFailClosed applies.
  */
 export async function assertGenerationPromptModerated(
   request: unknown,

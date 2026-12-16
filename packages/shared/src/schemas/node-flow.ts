@@ -125,11 +125,9 @@ export const nodeFlowStackSchema = z.strictObject({
 export type NodeFlowStack = z.infer<typeof nodeFlowStackSchema>;
 
 /**
- * Explicit film timeline (P0 product timeline). Optional so documents saved before the timeline
- * existed keep parsing; when present it persists the user's shot order, per-shot trim window,
- * narration text, transition between shots and the soundtrack settings. A shot may reference only
- * an existing video node, and the list may cover a subset of the canvas: once persisted it is the
- * exact shot list (new video nodes are added explicitly, never appended implicitly).
+ * Optional for older documents. Persists exact shot order, trims, narration, transitions and
+ * soundtrack. Shots reference existing video nodes and may cover a subset. Once a timeline
+ * exists, add new video nodes to it explicitly.
  */
 export const NODE_FLOW_SHOT_SIZES = [
   "wide",

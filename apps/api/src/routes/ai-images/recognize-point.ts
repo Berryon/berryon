@@ -1,10 +1,6 @@
 /**
- * Touch Edit Point Recognition Route
- * POST /api/ai-images/recognize-point
- *
- * Identifies the visual object at a clicked point (or drawn area) on a canvas image
- * using the configured vision model via native tool calling, returning the primary
- * object label and up to 4 candidate labels + bounding boxes for the Touch Edit picker.
+ * POST /api/ai-images/recognize-point uses native vision tool calls on a clicked point or
+ * drawn area. Touch Edit receives a primary label and up to four candidates with boxes.
  */
 
 import { zValidator } from "@hono/zod-validator";

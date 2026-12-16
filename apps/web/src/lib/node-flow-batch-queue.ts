@@ -4,18 +4,9 @@ import { previewNodeFlowRequest } from "./node-flow-quote";
 import { getNodeFlowRunLifecycle, type NodeFlowRunLifecycle } from "./node-flow-run-lifecycle";
 
 /**
- * P1 batch-generation scheduler (pure state machine).
- *
- * The queue lives outside the canvas document: the UI persists this state in localStorage so a
- * refresh can resume, and every scheduling decision is derived from (queue state, document runs,
- * clock). Nothing here touches DOM, network or time itself — callers pass `now`. All helpers are
- * immutable and return the input state by reference when nothing changed, so the UI can skip
- * renders/persists cheaply.
- *
- * Policy: at most `NODE_FLOW_BATCH_DEFAULTS.maxConcurrent` (2) provider tasks, at most one submit
- * per `minSubmitIntervalMs` (5s), retryable failures back off 5s/10s/20s/40s up to `retryLimit` (4)
- * attempts. Once the plan asks to submit, the UI marks submitting → calls the generation API →
- * marks submitted (task id) or failed; reconcile then follows the document runs.
+ * Pure scheduler for a queue stored outside the canvas in localStorage. Decisions use queue
+ * state, document runs and caller time. No-op updates preserve identity.
+ * Defaults allow 2 concurrent tasks, 5s between submissions and 5/10/20/40s retry delays. The UI records submit outcomes, then reconciliation follows document runs.
  */
 
 export type NodeFlowBatchEntryStatus =

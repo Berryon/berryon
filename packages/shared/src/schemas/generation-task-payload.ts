@@ -2,16 +2,9 @@ import { deliverableRenderSchema } from "./deliverable-render";
 import { logoPlacementSchema } from "./exact-logo";
 import { mediaReferenceSchema } from "./media-reference";
 /**
- * Operation-tagged request payloads for generation tasks.
- *
- * Rationale: upscale and background-remove piggyback on the image_generate
- * task type so they share the worker queue, balance reservation, and finalize
- * path. To distinguish them at runtime we wrap the original request in
- * `{ operation, payload }` before writing to `requestPayload`.
- *
- * Legacy payloads (before this change) don't have an `operation` field and are
- * interpreted as `{ operation: "generate", payload: <legacy as-is> }` so rows
- * already in the database keep working without migration.
+ * Upscale and background removal share the image_generate queue, reservation and finalize path.
+ * Store { operation, payload } in requestPayload for runtime dispatch. Legacy untagged rows
+ * use operation "generate" with the original payload, so no migration is needed.
  */
 
 import { z } from "zod";

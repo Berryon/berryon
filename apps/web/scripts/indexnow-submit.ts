@@ -1,13 +1,7 @@
 /**
- * Notify IndexNow (Bing and other participating engines) that berryon.ai URLs changed.
- *
- * berryon.ai 301-redirects every path, including the key file, so submissions must use
- * host berryon.ai. The key file in apps/web/public is public on purpose: IndexNow verifies
- * ownership by fetching https://berryon.ai/{key}.txt. Submit only after that URL returns the key.
- *
- *   pnpm --filter @repo/web indexnow:submit -- --dry-run
- *   pnpm --filter @repo/web indexnow:submit
- *   pnpm --filter @repo/web indexnow:submit -- /pricing /styles
+ * Notify IndexNow (Bing and peers) of changes using host berryon.ai, which 301-redirects every path.
+ * Submit only after https://berryon.ai/{key}.txt returns the deliberately public key from apps/web/public.
+ * Run pnpm --filter @repo/web indexnow:submit, optionally with -- --dry-run or -- /pricing /styles.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";

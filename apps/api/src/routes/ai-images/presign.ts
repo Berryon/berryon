@@ -1,10 +1,6 @@
 /**
- * Presigned Upload URL Route
- * POST /ai-images/presign - Get presigned URL for direct R2 upload
- * POST /ai-images/confirm - Confirm upload completion and save to database
- *
- * This enables client-side direct upload to R2, bypassing the backend
- * and reducing bandwidth costs.
+ * POST /ai-images/presign issues a URL for direct R2 upload to save backend bandwidth.
+ * POST /ai-images/confirm records the completed upload.
  */
 
 import { zValidator } from "@hono/zod-validator";

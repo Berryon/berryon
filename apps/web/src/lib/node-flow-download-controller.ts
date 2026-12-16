@@ -1,9 +1,7 @@
 /**
- * Process-wide download gate shared by every canvas download entry point (selection toolbar,
- * group header, stack gallery). Each entry point owns its own progress state, but only one batch
- * may transfer at a time: parallel batches would trigger two ZIP downloads with the same file name
- * and racing outcome toasts. A second request while busy is ignored (the buttons are disabled
- * through the shared busy flag).
+ * Serializes batches across the selection toolbar, group header and stack gallery to prevent
+ * duplicate ZIP filenames and racing toasts. Entries track progress separately. The shared
+ * busy flag disables entry points and repeated requests are ignored.
  */
 type Listener = () => void;
 

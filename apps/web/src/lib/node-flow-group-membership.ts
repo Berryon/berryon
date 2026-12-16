@@ -4,12 +4,8 @@ const MAX_GROUP_MEMBERS = 50;
 const MIN_GROUP_MEMBERS = 2;
 
 /**
- * Explicit group membership edits (matrix OR04).
- *
- * Groups are a flat document slice with exclusive membership, so adding nodes only accepts existing
- * nodes that belong to no group yet, and removing enough nodes dissolves the remaining group instead
- * of leaving an invalid (<2 members) document. Both helpers return a new document while keeping the
- * `nodes`/`edges`/`runs` references untouched, and validate the result before returning it.
+ * Groups are flat and exclusive. Add accepts existing ungrouped nodes. Remove dissolves
+ * groups below two members. Edits validate the new document and retain nodes, edges and runs.
  */
 export function addNodesToNodeFlowGroup(
   document: NodeFlowDocument,

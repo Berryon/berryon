@@ -15,12 +15,9 @@ export interface PublicFlowTemplate {
 }
 
 /**
- * Curated server-side public templates (matrix AS12).
- *
- * These payloads are content owned by the product: the API serves them through
- * `/flow-templates/public`, and the web template dialog can fall back to the same list when the
- * request fails. Payloads are self-contained starting points with no runs/media bytes, and the web
- * applies them with fresh ids through the normal template application path (one undo step).
+ * Product-owned AS12 templates served at /flow-templates/public also back the web fallback.
+ * Self-contained documents omit runs and media bytes. Normal template application uses fresh
+ * IDs and one undo step.
  */
 export const PUBLIC_FLOW_TEMPLATES: readonly PublicFlowTemplate[] = [
   {

@@ -101,19 +101,9 @@ export function getLayerThumbnailUrl(
 }
 
 /**
- * Extract plain text from a tldraw rich-text tree.
- *
- * tldraw ships `renderPlaintextFromRichText` but it requires an `Editor`
- * instance. For a pure helper we walk the TipTap JSON ourselves: collect every
- * `text` leaf and join top-level blocks with newlines (matching tldraw's own
- * `blockSeparator: "\n"`).
- *
- * Scope: only top-level block boundaries produce separators. Inline
- * `hardBreak` / non-paragraph block nodes nested deeper do not emit a visual
- * break. Canvas-authored text shapes cannot produce those (tldraw rewires
- * Shift-Enter to Enter), so the simplification is safe for the display-name
- * use case. Programmatically imported richText with hardBreaks will
- * concatenate without a newline.
+ * Collect TipTap text leaves without an Editor and join top-level blocks with newlines, as tldraw does.
+ * Imported nested breaks concatenate. Canvas text cannot author them because tldraw remaps Shift+Enter,
+ * so top-level separators suffice for layer display names.
  */
 function extractPlainTextFromRichText(richText: unknown): string {
   if (!richText || typeof richText !== "object") return "";

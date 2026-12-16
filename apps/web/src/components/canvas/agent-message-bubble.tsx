@@ -110,12 +110,9 @@ const BLOCKQUOTE_RE = /^\s{0,3}>/;
 const INDENTED_CONTINUATION_RE = /^[ \t]+\S/;
 
 /**
- * Splits markdown into top-level memoizable blocks at safe CommonMark boundaries:
- * - Never splits inside fenced code blocks.
- * - Never splits before indented continuation lines (preserves loose list paragraphs
- *   and 4-space indented content after `10. ` without turning them into code blocks).
- * - Never splits between consecutive list items or blockquote paragraphs.
- * - Falls back to a single block when link/footnote reference definitions exist.
+ * Memoize top-level CommonMark blocks. Keep fences, indented continuations (including loose lists
+ * and 4-space content after 10. ), consecutive list items and blockquote paragraphs intact.
+ * Link or footnote reference definitions require a single block.
  */
 function splitMarkdownBlocks(content: string): string[] {
   if (!content.includes("\n\n") || REFERENCE_DEF_RE.test(content)) {

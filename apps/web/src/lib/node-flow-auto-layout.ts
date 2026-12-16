@@ -9,21 +9,9 @@ const MAX_GAP = 1_000;
 const DEFAULT_MODE: NodeFlowAutoLayoutMode = "grid";
 
 /**
- * Deterministic multi-selection auto layout for the /flows canvas.
- *
- * Behavior contracts:
- * - Nodes with a duplicate id keep their first occurrence; nodes whose x/y/width/height are not
- *   finite numbers, or whose id is not a string, are ignored (they cannot be laid out safely).
- * - Ordering is derived from the node geometry, never from the caller's array order:
- *   row sorts by x then y; column and grid sort by y then x. Identical coordinates fall back to the
- *   id so shuffled input still produces identical positions.
- * - The top-left anchor of the selection (min x / min y) is preserved.
- * - Gap is normalized: non-finite values use NODE_FLOW_LAYOUT_DEFAULT_GAP and the result is clamped
- *   to 0..1000. Negative node dimensions are treated as 0 so a malformed size cannot move later
- *   nodes backwards.
- * - The returned array follows the caller's (deduplicated, valid) input order, one result per
- *   surviving node, and neither the input array nor its nodes are mutated.
- * - An unknown runtime mode falls back to grid instead of throwing.
+ * Keeps the first ID occurrence and skips invalid IDs or geometry. Preserves the top-left anchor.
+ * Row sorts by x/y, column and grid by y/x, with ID ties. Unknown mode uses grid.
+ * Non-finite gap uses default and clamps to 0..1000. Negative sizes become zero. Preserves input order and does not mutate inputs.
  */
 export function computeNodeFlowLayout(
   nodes: readonly NodeFlowLayoutNode[],

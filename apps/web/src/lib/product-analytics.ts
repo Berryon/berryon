@@ -20,16 +20,9 @@ export type SignUpIdentity = {
 };
 
 /**
- * Reports `sign_up` once, for an account that was created within the last few
- * minutes.
- *
- * The creation time is what separates a real sign-up from a returning user on
- * a new device: the browser-local marker alone reported every unrecognized
- * device as a new account. Without a usable timestamp nothing is reported,
- * because a false sign-up is worse than a missing one.
- *
- * Reporting from `databaseHooks.user.create` through the Measurement Protocol
- * would count accounts exactly, without depending on the browser at all.
+ * Reports `sign_up` once for a recently created account with a usable timestamp. The local
+ * marker alone counted returning users on new devices. Server-side reporting in
+ * `databaseHooks.user.create` via Measurement Protocol would count account creation directly.
  */
 export function trackNewAccountSignUp(identity: SignUpIdentity | null | undefined): boolean {
   if (typeof window === "undefined" || !identity?.id) return false;

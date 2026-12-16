@@ -14,13 +14,8 @@ interface PromptEditorProps {
 }
 
 /**
- * A Tiptap-based prompt editor that replaces the plain textarea.
- * Supports @ mentions for characters and named images.
- *
- * - Enter submits, Shift+Enter inserts a new line
- * - When the mention suggestion popup is open, Enter selects the item instead
- * - Extracts plain text (mention nodes output their label)
- * - Auto-grows between minHeight and maxHeight
+ * TipTap character and image mentions serialize as labels. Enter submits or selects an open
+ * suggestion, Shift+Enter adds a line, and the editor grows between minHeight and maxHeight.
  */
 export function PromptEditor({
   value,

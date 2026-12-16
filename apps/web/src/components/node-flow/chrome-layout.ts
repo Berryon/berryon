@@ -1,12 +1,8 @@
 import type { CSSProperties } from "react";
 
 /**
- * Geometry of the node canvas chrome, in CSS pixels.
- *
- * The CSS reads these numbers as custom properties on `.node-flow-canvas`, so the docked panels,
- * the film dock and the bottom-left controls are positioned from one place and the layout can be
- * tested without a browser. Every docked surface sits in its own region; nothing floats on top
- * of another surface.
+ * CSS pixel dimensions are exposed as custom properties on .node-flow-canvas.
+ * Each surface has its own region, and layout geometry can be tested without a browser.
  */
 export const NODE_FLOW_CHROME = {
   margin: 16,

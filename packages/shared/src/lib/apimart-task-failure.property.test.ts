@@ -1,10 +1,7 @@
 /**
- * Bug class: provider wording used to classify failures, or leaking into user-facing state.
- * Guards: 092e6b12b, 2ccf292a4 (classify by `error.reason`, never by message), 0d174d54e.
- *
- * Property: the Berryon error code is a function of the normalized `reason` alone. The message,
- * extra fields, and reason casing or padding never change it, and any reason outside the
- * documented table, including JavaScript prototype keys, maps to `null`.
+ * Regression guards 092e6b12b, 2ccf292a4 and 0d174d54e. Classification depends only on normalized
+ * reason, regardless of message, other fields, case or padding. Undocumented reasons including
+ * prototype keys map to null.
  */
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";

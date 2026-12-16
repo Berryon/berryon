@@ -88,13 +88,9 @@ function clampGroupResizeScale(value: number) {
 }
 
 /**
- * Viewport-layer group frames for document-level node groups (matrix OR03/OR05).
- *
- * Frames are read-only chrome drawn in flow coordinates on top of the flow surface. The frame body
- * never takes pointer input; only the header drags the whole group (visual preview through
- * `graph.setNodes`, committed once through `ui.onMoveGroupMembers` on pointerup). Title/color edits
- * commit through `ui.onRenameGroup` / `ui.onRecolorGroup`, ungroup through `ui.onUngroupGroup`, and
- * member selection only touches React Flow's local `selected` flags — never the document.
+ * Group frames (OR03/OR05) are drawn in flow coordinates. Only the header handles pointer input.
+ * Drag previews via graph.setNodes and commits once via ui.onMoveGroupMembers on release.
+ * Title, color and ungroup use UI callbacks. Member selection only sets local React Flow flags.
  */
 export function NodeFlowGroupFrames() {
   const { t } = useTranslation("nodeFlow");

@@ -39,12 +39,8 @@ export const pdpStyleLockSchema = z.object({
 export type PdpStyleLock = z.infer<typeof pdpStyleLockSchema>;
 
 /**
- * Board document for a PDP pack.
- *
- * This is the renderer-agnostic layout that both the HTML preview and the canvas consume:
- * positioned image, text and rect nodes with no knowledge of CSS or tldraw. The canvas adapter
- * maps these nodes to image/text shapes one-to-one, so what a merchant sees in the preview is
- * what lands on the canvas.
+ * HTML preview and tldraw share a renderer-agnostic PDP layout of positioned image, text and
+ * rect nodes. The canvas adapter maps them one-to-one into image and text shapes.
  */
 
 export const pdpBoardTextKindSchema = z.enum([

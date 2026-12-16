@@ -1,15 +1,6 @@
 /**
- * Environment configuration — single source of truth.
- *
- * Parses `process.env` with a Zod schema at import time and exports a
- * validated `env` singleton. Any module can `import { env } from "../env"`.
- *
- * `.env` loading is NOT this module's concern. It happens before any app
- * code runs, via the `--import ./src/bootstrap.ts` flag passed to tsx in
- * development. In production, the hosting platform populates `process.env`
- * before the Node process starts, so no dotenv is needed at all.
- *
- * Consumers: just use `env`. Do not wrap or re-parse.
+ * Use the Zod-validated env singleton directly. Bootstrap loads .env before app imports
+ * in development, and the production host populates process.env before Node starts.
  */
 
 import { MEDIA_CANONICAL_CDN_HOST, MEDIA_CONSOLIDATED_BUCKET } from "@repo/shared";

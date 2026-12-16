@@ -24,13 +24,9 @@ export interface NodeFlowStackFrame {
 }
 
 /**
- * Document-level stacks (matrix OR08/OR11).
- *
- * Stacks are a flat and exclusive membership slice stored on the flow document
- * (`document.stacks`): a node belongs to at most one group or stack. Every mutation returns a new
- * document (inputs are never mutated), keeps the `nodes`/`edges`/`groups` references untouched and
- * re-attaches the original `runs` array after schema validation, because the editor treats a run
- * array identity change as a paid-run boundary.
+ * Stacks have flat membership exclusive with groups. Edits preserve nodes, edges and groups
+ * and reattach the original runs array after validation because the editor treats a run array
+ * identity change as a paid-run boundary.
  */
 export function createNodeFlowStack(
   document: NodeFlowDocument,

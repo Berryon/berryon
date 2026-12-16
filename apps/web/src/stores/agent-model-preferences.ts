@@ -4,12 +4,8 @@ import type { MediaMode } from "./ai-store-constants";
 import { DEFAULT_MODEL, DEFAULT_VIDEO_MODEL } from "./ai-store-constants";
 
 /**
- * Per-project persisted preferences for the Agent composer model picker
- * (Auto switch + selected image/video models + active media tab).
- *
- * We persist only model ids and the media mode, never full config objects.
- * On read-back we rehydrate configs from the shared registries so stale or
- * corrupted values can never produce an invalid request.
+ * Persist per-project Agent Auto, model IDs and media mode. Resolve configs via shared
+ * registries on read to prevent stale or corrupted values from producing invalid requests.
  */
 
 export const AGENT_MODEL_PREFERENCES_STORAGE_KEY = "berryon:chat-agent-model-preferences";

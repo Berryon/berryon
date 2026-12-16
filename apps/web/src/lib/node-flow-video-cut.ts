@@ -1,10 +1,7 @@
 /**
- * D05 smart cut (local): detect hard cuts from per-frame signatures.
- *
- * The caller samples frames locally (canvas 2D, no provider calls) into a normalized signature such
- * (e.g. a downscaled grayscale frame or any non-negative feature vector). This module compares
- * L1 ratio (`Σ|a-b| / Σ|a+b|`, always in [0,1], safe for all-black frames), keeps local peaks above
- * a threshold and turns them into minimum-length segments. Pure, no DOM, no network.
+ * Compares locally sampled non-negative frame signatures using a normalized L1 ratio
+ * (`Σ|a-b| / Σ|a+b|`, including all-black frames). Peaks above threshold mark hard cuts
+ * subject to minimum segment length. The detector is pure and uses no provider calls.
  */
 
 export interface NodeFlowVideoCutOptions {
@@ -54,12 +51,9 @@ function signatureDistance(left: readonly number[], right: readonly number[]): n
 }
 
 /**
- * Detect hard cuts from frame signatures.
- *
- * Each consecutive pair contributes one difference; a cut candidate is a local peak strictly above
- * the threshold that is also at least `minSegmentSeconds` from the previous cut (or the start) and
- * from the end of the clip. Returned times are ascending, deduplicated and rounded to milliseconds.
- * Invalid sampling inputs or fewer than two frames yield no cuts.
+ * Takes local peaks strictly above threshold between consecutive frames. Each cut must be at
+ * least `minSegmentSeconds` from the previous cut or start, and from clip end. Returns sorted,
+ * unique millisecond-rounded times, or no cuts for invalid inputs or fewer than two frames.
  */
 export function detectNodeFlowVideoCuts(
   frameSignatures: readonly (readonly number[])[],

@@ -1,19 +1,7 @@
 /**
- * Canvas video upload — mirror of canvas-upload-handler.ts for video files.
- *
- * Drop/paste of .mp4 / .webm / .mov files on the tldraw canvas:
- *   1. Read video metadata (width, height, duration) via hidden <video>
- *   2. Create a tldraw video asset with `src: null` and register a blob: URL
- *      via editor.createTemporaryAssetPreview(assetId, file). tldraw's
- *      useImageOrVideoAsset hook renders the preview when asset.props.src is
- *      empty. This bypasses the asset schema's URL validator (which only
- *      allows http/https/data/asset protocols — blob: would throw).
- *   3. Kick off the R2 upload in the background via useAIStore.uploadVideo
- *   4. When the upload task completes, set asset.props.src to the CDN URL and
- *      flip meta.source from "uploading" to "uploaded"
- *
- * The "source: uploading" marker in meta hides FloatingActionBar and
- * FloatingToolbar while the upload is in flight — same contract as images.
+ * Reads dimensions and duration for dropped or pasted MP4, WebM and MOV files.
+ * Uses `src: null` and a registered blob preview because tldraw rejects persisted blob URLs.
+ * The R2 upload installs the CDN URL and marks the shape "uploaded", restoring its toolbars.
  */
 
 import { MAX_VIDEO_UPLOAD_SIZE } from "@repo/shared";

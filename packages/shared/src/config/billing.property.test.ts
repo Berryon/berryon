@@ -1,18 +1,7 @@
 /**
- * Bug class: a settlement that charges more than the reservation, refunds money that was never
- * reserved, or writes a fractional or NaN amount to the ledger.
- * Guards: b4c70ce40 (refund pre-submission failures), 841533d79 (settle in micro-USD),
- * 076f076b7 (settle preparation failures). Settlement code splits a reservation through
- * `splitReservationMicroUsd`, so this property covers every caller.
- *
- * Properties: for any reservation and any finite actual price, the charge is a whole number of
- * micro-USD in [0, reserved], charge + refund = reserved, and the charge equals the rounded
- * actual price whenever that fits. A non-finite actual price is rejected.
- *
- * Balances are USD, so the second group checks the decimal boundaries where binary floating
- * point can drift (0.1 + 0.2 !== 0.3): whole-cent amounts reached by float arithmetic convert to
- * exact cents and micro-USD, micro-USD round-trips through USD, and displayed amounts never
- * exceed what the account holds.
+ * Guards b4c70ce40, 841533d79 and 076f076b7. Settlement charges integer micro-USD in [0, reserved],
+ * equals rounded actual when it fits, rejects nonfinite prices and preserves charge + refund = reserved.
+ * USD float checks cover exact cent conversion, micro-USD round trips and display bounded by balance.
  */
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";

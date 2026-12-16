@@ -8,12 +8,9 @@ export interface NodeFlowContextMenuNavigation {
 }
 
 /**
- * Next highlighted row for ArrowDown/ArrowUp navigation (ND13).
- *
- * Navigation wraps around the menu and skips disabled rows; when nothing is highlighted yet a
- * downward move starts before the first row and an upward move starts after the last row.
- * Returns null when the menu is empty, every row is disabled, the input is inconsistent, or the
- * current index is out of range (callers then leave the highlight untouched).
+ * Arrow navigation wraps and skips disabled rows. With no highlight, Down starts at the top
+ * and Up starts at the bottom. Returns null when no row is eligible or the input is invalid,
+ * so callers can leave the highlight untouched.
  */
 export function nextNodeFlowContextMenuIndex(
   state: NodeFlowContextMenuNavigation,

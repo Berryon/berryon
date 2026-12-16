@@ -28,13 +28,9 @@ export interface DecomposeFinalizeContext {
 }
 
 /**
- * Finalize a decompose task: read the layer results, sort them, and create
- * one image shape per layer next to the source shape. Removes the
- * placeholder created at submit time and clears the context entry.
- *
- * Implementation lives in the store (not a component effect) so that
- * finalization fires whether the canvas is mounted, navigated away from, or
- * being replayed by `browseProjectTasks` after a refresh.
+ * Sort decomposition layers and place one shape per layer beside the source, then remove the
+ * placeholder and clear context. Store-level finalization works off-canvas and when
+ * browseProjectTasks replays after refresh.
  */
 export function finalizeDecomposeTask(
   task: GenerationTaskSummary,

@@ -46,14 +46,9 @@ const UNSAFE_FILE_NAME_CHARS = /[\p{Cc}<>:"/\\|?*]/gu;
 const EDGE_SEPARATORS = /^[._\s-]+|[._\s-]+$/g;
 
 /**
- * Collects read-only download targets from a flow document (matrix HI06-HI08).
- *
- * - Image/video/audio nodes with committed media are included (D09 batch download); text nodes,
- *   missing nodes and empty media are skipped.
- * - Active runs (submitting/unknown/queued/running) are skipped because their media is not final.
- * - Targets keep the caller's `nodeIds` order; duplicate `media.id` values keep the first target.
- * - `fileName` is derived from the sanitized title (max 80 chars) plus the media URL extension,
- *   falls back to `image|video-<position>` for blank titles and gets `-2`, `-3`, ... on collisions.
+ * Collects committed image, video and audio in requested node order, skipping active runs.
+ * Keeps the first target per media ID. Filenames use an 80-character sanitized title and URL
+ * extension, a type-and-position fallback, and numbered suffixes on collision.
  */
 export function getNodeFlowDownloadTargets(
   document: NodeFlowDocument,
@@ -89,16 +84,9 @@ export function getNodeFlowDownloadTargets(
 }
 
 /**
- * Downloads already-filtered targets.
- *
- * - 0 targets → `{ downloaded: 0, failed: 0 }` without touching dependencies.
- * - 1 target → fetch + save directly (no ZIP, matrix HI06).
- * - >1 targets → fetch sequentially, count failures without aborting, then ZIP the successful
- *   files and save the archive. A ZIP creation failure rejects. If every fetch fails, nothing is
- *   saved and the result reports the failures only.
- * - `onProgress` is called once per attempted target with `completed` = processed (success +
- *   failure) count and `total` = target count.
- * - An aborted signal throws an `AbortError` and never saves (no partial download/archive).
+ * Zero targets use no dependencies. One saves directly. Multiple fetch sequentially and ZIP
+ * only successes, counting failed fetches. ZIP failure rejects and zero successes save nothing.
+ * Progress counts each attempt. Abort throws AbortError before any save.
  */
 export async function downloadNodeFlowTargets(
   targets: readonly NodeFlowDownloadTarget[],

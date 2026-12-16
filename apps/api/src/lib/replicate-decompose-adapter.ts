@@ -1,12 +1,6 @@
 /**
- * Replicate client for layer decomposition via Qwen-Image-Layered.
- *
- * Qwen-Image-Layered is an end-to-end RGBA-VAE diffusion model. The same
- * weights are available on fal.ai, but fal currently cold-starts this model
- * for multiple minutes — unacceptable for a synchronous HTTP route.
- * Replicate keeps it warm, typical inference ~12s.
- *
- * Docs: https://replicate.com/qwen/qwen-image-layered
+ * Replicate keeps Qwen-Image-Layered warm for the synchronous route. fal.ai cold starts
+ * can take minutes. See https://replicate.com/qwen/qwen-image-layered.
  */
 
 import Replicate from "replicate";

@@ -3,11 +3,9 @@ import { useCallback, useLayoutEffect, useRef } from "react";
 const OPEN_DIALOG = '[role="dialog"], [role="alertdialog"]';
 
 /**
- * Node-canvas dialogs open from a double-click or a toolbar button, never a Radix `Trigger`.
- * Radix then has no element to restore on close and leaves focus on `<body>`, which drops
- * the canvas's keyboard context. Remember what had focus when the dialog opened and return to
- * it, or to the node itself when that element was re-rendered away or can no longer take focus
- * (disabled, or a body that became unfocusable when its node locked).
+ * Double-click and toolbar dialogs lack a Radix Trigger, so default close puts focus on body
+ * and drops canvas shortcuts. Restore the opening element or fall back to its node if it was
+ * replaced, disabled or made unfocusable by locking.
  */
 export function useNodeFlowDialogReturnFocus(open: boolean, nodeId: string) {
   const origin = useRef<HTMLElement | null>(null);

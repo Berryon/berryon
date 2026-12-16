@@ -132,13 +132,9 @@ function estimateDropHintWidth(text: string): number {
 }
 
 /**
- * Viewport-layer stack cards for document-level node stacks (matrix OR08/OR09).
- *
- * Collapsed stacks render as a compact card over their bounds; expanded stacks render a gallery
- * with member selection and add/remove actions. Every document mutation goes through the frozen
- * `ui.onUnstack` / `ui.onToggleStackCollapsed` / `ui.onAddStackMembers` /
- * `ui.onRemoveStackMembers` callbacks (one commit each); selecting a member only touches React
- * Flow's local selection, never the document.
+ * Stack cards (OR08/OR09) collapse to their bounds or expand to a gallery with add/remove.
+ * Unstack, collapse and membership changes each commit once via the frozen UI callbacks.
+ * Member selection is local to React Flow.
  */
 export function NodeFlowStackCards({ showEdges = true }: { showEdges?: boolean }) {
   const { t } = useTranslation("nodeFlow");

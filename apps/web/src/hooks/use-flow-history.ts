@@ -136,12 +136,8 @@ export function useFlowHistory(projectId: string, enabled: boolean): FlowHistory
 const TERMINAL_RUN_STATUSES: ReadonlySet<string> = new Set(["succeeded", "failed", "cancelled"]);
 
 /**
- * Marks the cached history stale when a generation of this canvas reaches a terminal state
- * (succeeded / failed / cancelled): that is the only point where a new task shows up in the
- * list. Intermediate states (including the local `submitting`, which precedes the server task)
- * are ignored, and terminal transitions close together are coalesced into one invalidation so a
- * group run does not refetch once per member. A closed panel has no active observer, so the
- * cache is only marked stale and the next open revalidates once.
+ * Only terminal generations enter history. Coalesce terminal transitions to one invalidation
+ * for group runs. With the panel closed, mark the cache stale and revalidate once on next open.
  */
 export function useFlowHistoryInvalidation(
   projectId: string,

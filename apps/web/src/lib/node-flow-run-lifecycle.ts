@@ -6,17 +6,9 @@ import { getNodeFlowResultCount } from "./node-flow-results";
 export { getNodeFlowErrorKey };
 
 /**
- * GN10–GN12: one presentation contract for a node's latest generation run.
- *
- * The document stores a run's raw server state (`submitting` … `cancelled`). The canvas needs a
- * smaller, user-facing vocabulary on top of it:
- *
- * - `partial` is a succeeded run that returned fewer results than requested (e.g. 3 of 4 images);
- *   the returned results stay on the canvas and a retry creates a new run.
- * - `cancelling` is a queued/running run whose cancel request the server already accepted; it is
- *   still active until the server reports a terminal state.
- * - `failed` also covers a "succeeded" task with no usable results, because showing "Complete"
- *   with nothing on the node is misleading.
+ * A succeeded run with fewer results is `partial`, keeping delivered results and retrying as
+ * a new run. A succeeded run with no usable result is `failed`. An accepted cancellation
+ * is `cancelling` while the run remains active.
  */
 export type NodeFlowRunLifecycleKind =
   | "idle"

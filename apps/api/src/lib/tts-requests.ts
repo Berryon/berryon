@@ -1,19 +1,7 @@
 /**
- * Durable admission, budget and completion logic for text-to-speech generation.
- *
- * `/api/tts/generate` must decide everything that can be decided without paying the provider
- * BEFORE it calls fal: replay of a finished idempotent request, per-user cost budget, and storage
- * headroom. This module owns those decisions plus the final asset write, so the route stays a thin
- * orchestration layer and every database step can be exercised without a provider.
- *
- * Admission and completion both run inside a transaction whose FIRST statement locks the owner's
- * `user` row (`for("update")`), matching the serialization used by presign confirm, canvas uploads
- * and media uploads. That lock is what makes "quota check → insert asset → increment usage"
- * atomic for one owner (F7).
- *
- * Every attempt owns a lease (`last_attempt_at`) so a retry that entered the provider cannot be
- * taken over again immediately (R1), and the provider's audio URL is persisted as soon as synthesis
- * succeeds so downstream failures retry the download/storage stages without paying twice (R2).
+ * Admit replay, budget and quota before calling fal. Admission and completion lock the owner
+ * row first to serialize quota with other uploads (F7). Each attempt holds a last_attempt_at
+ * lease (R1). Save the audio URL to retry storage without paying for synthesis again (R2).
  */
 
 import { createHash, randomUUID } from "node:crypto";
@@ -31,11 +19,8 @@ type DbTransactionCallback = Parameters<ReturnType<typeof getDb>["transaction"]>
 export type TtsDbTransaction = Parameters<DbTransactionCallback>[0];
 
 /**
- * Estimated bytes reserved before synthesis. Kokoro output is a WAV whose size grows with
- * the script: allow ~4 KB per character (16-bit mono at 22.05 kHz is far below that), clamp the
- * floor at 512 KB so short lines still reserve meaningful headroom, and cap at the 10 MB download
- * limit the route already enforces. The finalize step re-checks the quota against the true file
- * size, so this estimate can only be too optimistic, never under-count the actual write.
+ * Reserve roughly 4 KB per character, clamped to at least 512 KB and at most the 10 MB
+ * download limit. Finalization checks quota again using the actual WAV size.
  */
 const TTS_ESTIMATED_BYTES_PER_CHAR = 4 * 1024;
 const TTS_ESTIMATE_MIN_BYTES = 512 * 1024;
@@ -319,14 +304,9 @@ function findExceededBudget(
 }
 
 /**
- * Decide whether this request may call the provider, then persist a pending row and commit.
- *
- * Order inside the transaction matters and is asserted by tests:
- *   1. lock the owner's user row (serializes budget + admission + finalize per owner),
- *   2. replay/in-progress/retry decision from the unique (user_id, request_key) row,
- *   3. persistent minute/hour/day budget read,
- *   4. estimated storage headroom,
- *   5. insert a new pending row, or bump an existing failed/stale row's attempt_count.
+ * Tests require this transaction order: lock owner, resolve replay/in-progress/retry for
+ * (user_id, request_key), check minute/hour/day budget, check estimated storage, then
+ * insert pending or increment attempt_count on a failed or stale request.
  */
 export async function admitTtsRequest(
   tx: TtsDbTransaction,
@@ -493,12 +473,9 @@ export async function admitTtsRequest(
 }
 
 /**
- * Persist the provider audio URL as soon as synthesis succeeds.
- *
- * The URL is the recoverable provider identity: a later download / R2 / save failure retries it
- * instead of paying for another synthesis (R2). Guarded by attempt so a superseded attempt cannot
- * overwrite the row a newer retry owns. Returns false when the row is no longer owned by this
- * attempt (the caller only logs; the attempt is already lost and finalize will answer 409).
+ * Persist the audio URL after synthesis so download, R2 or save failures can resume
+ * without another paid call (R2). A superseded attempt returns false, which the caller logs.
+ * Finalization then returns 409 for that attempt.
  */
 export async function recordTtsProviderResult(input: {
   userId: string;
@@ -542,12 +519,8 @@ export type TtsCompletionResult =
   | { kind: "superseded" };
 
 /**
- * Write the generated audio asset and mark the request succeeded, in one transaction.
- *
- * The owner row lock MUST stay the first statement: it serializes concurrent finalizations so the
- * quota read, asset insert and usage increment happen against the same serialized state (F7).
- * The request row is claimed with its attempt_count, so a stale attempt that was superseded by a
- * retry cannot write a second asset.
+ * Lock the owner first to serialize quota, asset creation and usage accounting (F7).
+ * Use attempt_count to prevent a superseded retry from writing a second asset.
  */
 export async function completeTtsRequest(
   tx: TtsDbTransaction,

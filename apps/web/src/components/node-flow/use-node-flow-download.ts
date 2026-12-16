@@ -26,12 +26,9 @@ export interface NodeFlowDownloadController {
 }
 
 /**
- * Shared read-only batch download controller (OR14).
- *
- * Extracted from the selection toolbar so group frames can reuse the same flow: the frozen download
- * core filters targets, chooses direct-save vs ZIP and reports progress, while this hook clamps
- * progress and shows exactly one outcome toast (success/partial/failure). Downloads never mutate
- * the canvas document.
+ * Group frames and the selection toolbar share the frozen download core for filtering, direct
+ * save vs ZIP and progress. The hook clamps progress and emits one outcome toast without editing
+ * the canvas document (OR14).
  */
 export function useNodeFlowDownload(): NodeFlowDownloadController {
   const { t } = useTranslation("nodeFlow");

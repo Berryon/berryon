@@ -9,12 +9,8 @@ import {
 const HOUR_SECONDS = 3_600;
 
 /**
- * Pure state model for local video playback controls on /flows nodes (matrix VI02/VI16 subset).
- *
- * The model never touches the document, the network or React: components dispatch actions from
- * `<video>` events, the reducer only returns a new state object, and helpers format the values.
- * Invalid geometry (NaN/Infinity durations, negative times) is normalized to safe values instead of
- * throwing so malformed media metadata cannot break the controls.
+ * Pure local playback state driven by video events. Normalizes invalid durations and negative
+ * times so malformed media metadata cannot break controls.
  */
 export function initialNodeFlowVideoControlState(): NodeFlowVideoControlState {
   return { playing: false, currentTime: 0, duration: 0, muted: true, volume: 1 };
@@ -76,12 +72,9 @@ export function formatNodeFlowVideoTime(seconds: number): string {
 }
 
 /**
- * Maps a keyboard key to a control action.
- *
- * Shift-modified seek keys are passed as combo strings (`"Shift+ArrowLeft"`), because a plain
- * `KeyboardEvent.key` does not carry modifier state. `state` is needed to invert mute on `m`/`M`.
- * Space, ArrowLeft/ArrowRight, Shift+ArrowUp/Down and m/M are handled; everything else
- * returns null.
+ * Pass shifted keys as combo strings because KeyboardEvent.key omits modifiers. Space,
+ * Left/Right, Shift+Up/Down and m/M map to actions. Mute toggling reads current state.
+ * Other keys return null.
  */
 export function nodeFlowVideoKeyboardAction(
   key: string,

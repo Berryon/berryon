@@ -26,12 +26,9 @@ export interface NodeFlowGroupFrame {
 }
 
 /**
- * Document-level node groups (matrix OR03/OR05).
- *
- * Groups are a flat, exclusive membership slice stored on the flow document (`document.groups`).
- * Every mutation returns a new document (inputs are never mutated), validates/creates only schema
- * legal group shapes and leaves nodes/edges/runs untouched. Titles default to English data strings
- * (`Group <n>`) because the UI supplies localized titles.
+ * Groups are stored on the document with flat, exclusive membership. Edits are immutable,
+ * validate group shapes and preserve nodes, edges and runs. The fallback title is English
+ * (`Group <n>`); the UI supplies localized titles.
  */
 export function createNodeFlowGroup(
   document: NodeFlowDocument,

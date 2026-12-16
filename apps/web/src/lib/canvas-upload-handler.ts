@@ -1,16 +1,7 @@
 /**
- * Takes over image file drops/pastes on the tldraw canvas so the user sees the
- * image instantly while the R2 upload runs in the background.
- *
- * Placeholder mechanism: the tldraw asset is created with `src: null` and a
- * blob: URL is registered via editor.createTemporaryAssetPreview(assetId,
- * file). tldraw's useImageOrVideoAsset hook renders the preview when
- * asset.props.src is empty. This bypasses the asset schema's URL validator
- * (which only allows http/https/data/asset — blob: would throw).
- *
- * When the upload completes, asset.props.src is set to the CDN URL and the
- * shape's `source: "uploading"` marker flips to "uploaded", re-enabling the
- * selection toolbars.
+ * Dropped or pasted images preview immediately with `src: null` and a temporary blob URL.
+ * The preview registry avoids tldraw's persisted asset URL validator, which rejects blob URLs.
+ * The R2 upload installs the CDN URL and changes the source to "uploaded", restoring selection toolbars.
  */
 
 import { toast } from "sonner";

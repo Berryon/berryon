@@ -22,11 +22,9 @@ void main() {
 `;
 
 /**
- * Physically-grounded 3D surface decal projection shader:
- * - Warps decal UV along the surface depth gradient (dDepth/dx, dDepth/dy) + local depth curvature
- * - Blends decal in linear RGB space with the surface's real folds/shadows (shadeMap.r)
- *   and restores bright specular glints (shadeMap.g) on top of the printed graphic
- * - Respects foreground subject alpha mask (foregroundMap.r) when clipToSubject is active
+ * Warps decal UVs by the depth gradient and curvature. Composites folds and shadows in linear
+ * RGB from shadeMap.r and restores specular glints from shadeMap.g.
+ * Uses foregroundMap.r as the alpha mask when clipToSubject is enabled.
  */
 const DECAL_FRAGMENT_SOURCE = `
 precision mediump float;

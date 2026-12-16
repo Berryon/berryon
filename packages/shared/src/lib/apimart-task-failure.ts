@@ -1,13 +1,9 @@
 import { ERROR_CODES, type ErrorCode } from "../schemas/common";
 
 /**
- * APIMart task failure reasons, mapped to Berryon error codes.
- *
- * Source: APIMart docs, "Task failure reasons": when `data.status` is `failed`, read
- * `data.error.reason` to choose an action. `error.code` and `error.type` are both `task_failed`
- * and do not identify the cause. `error.message` is localized by the `language` query parameter
- * and its wording changes over time, so it is never used for classification and never shown to
- * users.
+ * For APIMart data.status=failed, the documented data.error.reason determines the Berryon code.
+ * Both error.code and error.type are task_failed. error.message varies by language and over time,
+ * so exclude it from classification and user-facing output.
  */
 const APIMART_REASON_ERROR_CODES: Readonly<Record<string, ErrorCode>> = {
   content_policy_violation: ERROR_CODES.PROVIDER_CONTENT_POLICY,

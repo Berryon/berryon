@@ -1,20 +1,7 @@
 /**
- * Layer decomposition pipeline.
- *
- * Product traffic uses Seedream 5 Pro Layerize on APIMart. It automatically
- * chooses the semantic layer count and returns cropped transparent PNGs with
- * placement metadata. The older Qwen pipeline remains as an explicit lab
- * baseline while the new provider is evaluated.
- *
- * Output ordering (per Replicate model contract): index 0 is the background,
- * indices 1..N are foreground layers stacked above it.
- *
- * Qwen returns each layer at the source image's full resolution — most of
- * each subject layer is transparent. We post-process by scanning the alpha
- * channel to find the bounding box of visible content, then crop the PNG so
- * the final R2 asset is a tight rectangle around the subject. The bbox is
- * returned as fractions of the source image so the frontend can place each
- * layer back in its original position without knowing source pixel sizes.
+ * APIMart Seedream picks the layer count and returns cropped PNGs with placement metadata.
+ * The Qwen lab baseline returns full-size layers, with background at index 0. Crop to the
+ * visible alpha bounds and return source-relative fractions so the canvas can restore placement.
  */
 
 import type { DecomposeProcessingMode } from "@repo/shared";

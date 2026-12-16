@@ -1,13 +1,7 @@
 /**
- * Creates a compressed copy of a selected canvas image as a NEW media file.
- *
- * Mirrors the existing crop flow (`image-crop-handler.ts`):
- *   1. Re-encode the source pixels locally.
- *   2. Upload the compressed blob through the standard presign/PUT/confirm
- *      pipeline (no AI, no credits; the file does count toward storage).
- *   3. Create an image asset + shape next to the source, select it, save canvas.
- *
- * The original shape and asset are never modified.
+ * Re-encodes locally and uploads through the crop flow's presign/PUT/confirm path.
+ * The copy counts toward storage and uses no AI credits. Adds and selects it beside the
+ * original, then saves the canvas while preserving the source shape and asset.
  */
 
 import type { ConfirmUploadResponse, PresignUploadResponse } from "@repo/shared";

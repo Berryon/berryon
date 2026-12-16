@@ -17,17 +17,9 @@ const CANCELLABLE_TASK_STATUSES = new Set<NodeFlowCancelTask["status"]>([
 ]);
 
 /**
- * The cancel route only returns tasks it actually changed, so the response is the
- * single source of truth for what happened:
- *
- * - `cancelled`: the server already reached the terminal cancelled state (legacy
- *   tasks, queued Workflow tasks, or stale `submission_unknown` runs). A credit
- *   refund may have happened server-side; the caller refreshes the balance.
- * - `requested`: the task is still in flight. The server recorded the request
- *   (or already had `cancellationRequestedAt`) and the provider/worker decides the
- *   final state later. Never treat this as a terminal cancelled result or refund.
- * - `unavailable`: the response has no task for this id, so the server did not
- *   change anything (already terminal, not cancellable yet, or not owned by us).
+ * The route response determines the outcome. `cancelled` is terminal and prompts a balance refresh.
+ * `requested` remains active until the provider or worker decides the outcome. A missing task
+ * means `unavailable`, with no server-side change.
  */
 export function interpretNodeFlowCancelTasks(
   tasks: readonly NodeFlowCancelTask[],

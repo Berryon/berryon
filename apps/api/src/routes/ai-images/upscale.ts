@@ -1,10 +1,6 @@
 /**
- * AI Image Upscale Route
- * POST /ai-images/upscale
- *
- * Submits an upscale task to the generation queue and returns the created
- * task summary. The worker later calls fal-ai/seedvr/upscale/image and the
- * finalized image appears in aiImages + generation_tasks.results.
+ * POST /ai-images/upscale queues fal-ai/seedvr/upscale/image. The finalized image
+ * appears in aiImages and generation_tasks.results.
  */
 
 import { zValidator } from "@hono/zod-validator";

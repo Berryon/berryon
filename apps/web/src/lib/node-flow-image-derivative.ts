@@ -193,12 +193,9 @@ async function renderImageRegion(
 }
 
 /**
- * Split the source image into `grid × grid` tiles locally.
- *
- * The plan is validated before the image is loaded, so an `imageTooSmall` error reaches the UI
- * without a network/canvas round-trip. Tiles are then planned against the decoded natural size (not
- * the node's media metadata), so legacy or drifted dimensions cannot silently slice the wrong area.
- * Tiles are drawn sequentially to bound canvas memory and returned in row-major order.
+ * Grid tiles use decoded dimensions to handle stale or legacy metadata. Validate the plan
+ * with an early `imageTooSmall` check before loading, then draw sequentially to bound canvas
+ * memory and return tiles in row-major order.
  */
 export async function exportNodeFlowImageGridTiles(
   source: NodeFlowImageEditSource,

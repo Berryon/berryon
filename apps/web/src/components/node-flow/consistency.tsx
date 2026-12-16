@@ -52,12 +52,9 @@ async function defaultLoadSubjects(): Promise<Subject[]> {
 }
 
 /**
- * P1 consistency tools, the last tab of the film drawer: a read-only consistency checklist, a one-click tail→first-frame chain and
- * bulk application of a subject reference set to every video shot.
- *
- * All document changes go through the injected editor (`addNode` for reference images, `commit` for
- * the link updates), so undo/autosave semantics stay identical to the rest of the canvas. The
- * checklist only reads the document; take selection stays in the results gallery.
+ * The checklist is read-only and take selection stays in the gallery. Tail-to-first-frame
+ * chaining and bulk subject references use the injected editor (addNode for images, commit
+ * for links) to preserve canvas undo and autosave.
  */
 export function NodeFlowConsistency({
   document,

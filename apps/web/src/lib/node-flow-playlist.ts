@@ -16,13 +16,8 @@ import {
 } from "./node-flow-timeline";
 
 /**
- * P0 playlist node model: an ordered, trimmable list of existing video clips
- * living on the canvas as its own node.
- *
- * The playlist never owns media: it references video nodes by id and stores only per-clip trim
- * windows, so the canvas keeps one source of truth for clips. Everything here is pure and
- * immutable; mutations return the input document by reference when they would change nothing and
- * every changed output satisfies the shared document schema.
+ * Playlist clips reference video node IDs and store only trim windows, keeping media on source
+ * nodes. Pure edits preserve schema validity and return the original document on no-op.
  */
 
 const PLAYLIST_GAP = 80;
@@ -159,12 +154,9 @@ export function setNodeFlowPlaylistExportQuality(
 }
 
 /**
- * Create a playlist node from the selected video nodes (in the caller's order, deduplicated).
- *
- * Only existing video nodes with media are eligible. Each clip starts as the full source window
- * (`trimStart: 0`, `trimEnd: sourceDuration`, falling back to 5s). The node lands to the right of
- * the source nodes' bounding box unless a position is supplied. Returns the input document and
- * `playlistId: null` when no source qualifies.
+ * Creates a playlist from unique video nodes with media in caller order. Each starts with a
+ * full source window (5s fallback). Places the node right of the sources unless given a position.
+ * If none qualify, returns the input document and a null playlist ID.
  */
 export function createNodeFlowPlaylist(
   document: NodeFlowDocument,
@@ -488,12 +480,9 @@ function eligibleSourceVideo(document: NodeFlowDocument, nodeId: string): NodeFl
 }
 
 /**
- * Append source video nodes to an existing playlist.
- *
- * Input order is preserved; duplicate ids (within the call or already present) and ineligible
- * nodes (missing, non-video, no media URL) are skipped. New clips start as full-length windows
- * (`trimStart: 0`, `trimEnd: sourceDuration`, falling back to 5s). Returns the document by
- * reference when the playlist is invalid or nothing was appended.
+ * Appends unique video nodes with media in caller order, skipping IDs already present.
+ * New clips span the source duration from zero, with a 5s fallback. An invalid playlist or
+ * empty append returns the original document.
  */
 export function addNodeFlowPlaylistClips(
   document: NodeFlowDocument,

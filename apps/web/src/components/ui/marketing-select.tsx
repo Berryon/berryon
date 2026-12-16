@@ -21,13 +21,8 @@ interface MarketingSelectProps {
 }
 
 /**
- * The single select control for public and marketing surfaces.
- *
- * Built on the shared Radix Select primitives so keyboard handling, focus behavior and
- * the popup stay identical to the app, while public pages get one pinned token set:
- * 44px height, 16px horizontal padding, 12px radius. The trigger label is rendered from
- * `options` instead of `SelectValue` so the selected text is present in server-rendered
- * HTML, and the caret keeps a full 16px inset instead of the browser-native select chrome.
+ * Shared Radix behavior with public-page tokens (44px height, 16px padding and caret inset,
+ * 12px radius). Render the selected label from options so it is present in server HTML.
  */
 export function MarketingSelect({
   "aria-label": ariaLabel,

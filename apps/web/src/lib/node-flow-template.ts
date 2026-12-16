@@ -86,16 +86,9 @@ function getPositionBounds(nodes: readonly NodeFlowNode[]): { minX: number; minY
 }
 
 /**
- * Extracts a self-contained, position-normalized template slice from a flow document.
- *
- * Nodes keep their document order and are copied (never mutated). Positions move so the selection
- * bounding box starts at (0, 0). Only edges between selected nodes and runs owned by selected nodes
- * are kept; node references to excluded runs/selected-outside nodes are cleaned so the payload
- * stays schema-valid and portable.
- *
- * Throws `Select nodes first` for an empty selection (after ignoring unknown ids) and
- * `Template is too large` when the frozen template limits (nodes/edges/runs/serialized bytes) are
- * exceeded.
+ * Copies selected nodes in document order and shifts their bounds to (0, 0). Keeps internal
+ * edges and owned runs and strips external references. Throws `Select nodes first` if no IDs
+ * resolve or `Template is too large` if count or serialized-byte limits are exceeded.
  */
 export function extractNodeFlowTemplate(
   document: NodeFlowDocument,
@@ -147,15 +140,9 @@ export function extractNodeFlowTemplate(
 }
 
 /**
- * Applies a validated template payload to a document at the given canvas anchor.
- *
- * Every node, edge and run receives a fresh id; all intra-template references (edges, run owners,
- * `origin`/`resultHistory`/`resultPreview`, `draft.promptParts`, run prompts and run inputs) are
- * remapped. References to payload ids that do not exist are dropped (or nulled for `origin`) so the
- * merged document stays schema-valid. The input document and payload are not mutated.
- *
- * Throws `Invalid template` when the payload fails the frozen schema and `Flow is too large` when
- * the merged document would exceed the node/edge/run limits.
+ * Applies a template at an anchor, assigning fresh node, edge and run IDs and remapping all
+ * internal references, including prompts and run inputs. Drops missing references or clears
+ * missing origins. Throws `Invalid template` on schema failure or `Flow is too large` on limits.
  */
 export function applyNodeFlowTemplate(
   document: NodeFlowDocument,

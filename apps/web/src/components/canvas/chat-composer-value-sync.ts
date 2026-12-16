@@ -1,10 +1,6 @@
 /**
- * Keeps the chat composer's tiptap editor in sync with the store-owned draft text.
- *
- * The store owns `composerDraft`; the editor owns the caret. Mirroring every store
- * write into the editor keeps external draft writes (retry hints, starter prompts,
- * home generation drafts) visible without echoing editor-originated updates back
- * into the editor and resetting the caret.
+ * The store owns composerDraft and the editor owns the caret. Mirror external retry, starter
+ * and home generation drafts into TipTap and skip editor echoes to preserve the caret.
  */
 export interface ComposerValueSyncInput {
   /** Draft text last mirrored into the editor; `null` until the first sync. */

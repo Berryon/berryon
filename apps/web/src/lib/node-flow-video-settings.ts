@@ -135,14 +135,9 @@ function nearestDuration(supported: readonly number[], wish: number): number {
 }
 
 /**
- * Carry video settings over to another model.
- *
- * Every setting the new model supports is kept as is. A setting it does not support is replaced
- * by the closest supported value (or dropped when the model has no such setting) and reported in
- * `changes`, so the caller can tell the user instead of changing it silently. The input mode is
- * the one exception to "keep": text-to-video while images or clips are connected can never run,
- * so the mode is re-derived from the connected inputs. That is what restores first-frame after a
- * detour through a text-only model with the same connections.
+ * Keeps supported settings and records unsupported values replaced by the closest option or
+ * removed. Re-derives input mode from connected media so returning from a text-only model
+ * restores first-frame mode when the same input remains connected.
  */
 export function switchNodeFlowVideoModel(
   current: NodeFlowVideoDraft,

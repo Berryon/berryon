@@ -1,12 +1,7 @@
 /**
- * Bug class: Agent trace redaction that leaks a secret or changes output when applied twice.
- * Guards the 2026-07-21 series: 8701fee2e (embedded URLs), 20e7b8ed1 (URL boundaries),
- * 4d7e4791e, a6c1a3a05 (idempotent), e0e470f06 (fail closed), 6673c2f99 (malformed values),
- * 3830aacc5 (every data URL), 33dbe7d9f (linear scanning).
- *
- * Properties: a secret placed under any spelling of a sensitive key, in any sensitive query
- * parameter, or after a data URL never survives; redaction is idempotent; and text without
- * sensitive content passes through unchanged.
+ * Redaction must remove secrets under sensitive keys, in sensitive query parameters and
+ * after data URLs. It must be idempotent and preserve clean text. Covers the July 21 fixes
+ * for URL boundaries, malformed values, fail-closed behavior and linear scanning.
  */
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";

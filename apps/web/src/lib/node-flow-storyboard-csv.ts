@@ -11,13 +11,9 @@ import {
 } from "./node-flow-timeline";
 
 /**
- * P0 #3 storyboard import/export: editable shot metadata as a CSV sheet and a portable film
- * template. Both are pure (no DOM, no network) and operate on the effective timeline plan, so the
- * explicit shot order, trims, voiceovers and custom music URL stay owned by the document.
- *
- * CSV only carries the human-editable storyboard columns (shot number, size, duration, narration,
- * dialogue, status). Film templates carry the reusable direction (transition, soundtrack knobs,
- * per-shot metadata) without asset URLs or trims, so they can be shared between projects.
+ * Pure CSV and template helpers use the effective timeline. CSV carries editable shot metadata.
+ * Templates carry reusable per-shot direction, transitions and soundtrack settings. Asset URLs
+ * and trims stay in the document, along with shot order, voiceovers and the custom music URL.
  */
 
 const FILM_TEMPLATE_FORMAT = "berryon-film-template";

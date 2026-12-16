@@ -16,12 +16,8 @@ type GraphSnapshot = Pick<NodeFlowDocument, "nodes" | "edges"> & {
 };
 
 /**
- * Undo/redo history over graph & timeline state.
- *
- * Background polling (`runs` updates) preserves edit history cleanly instead of clearing `past`/
- * `future`. When restoring across runs started/completed after a snapshot was taken, newer
- * generated media/origins on nodes are preserved and candidate documents are validated before
- * mutating history stacks.
+ * Polling updates to runs preserve undo and redo stacks. Restoring an older graph or timeline
+ * retains newer generated media and origins, and validates the candidate before moving history.
  */
 export function createNodeFlowHistory() {
   const past: GraphSnapshot[] = [];

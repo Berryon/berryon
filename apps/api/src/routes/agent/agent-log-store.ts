@@ -1,11 +1,6 @@
 /**
- * Agent request-snapshot log store.
- *
- * Request snapshots are pure diagnostic blobs (system prompt, history, tool
- * schemas) that can reach tens of KB per run. They are written to R2 object
- * storage instead of PostgreSQL: the DB row keeps only a small reference
- * { r2Key, size } so hot storage stays small and the diagnostic payload is
- * fetched on demand when an Admin opens Raw Data.
+ * Store large request snapshots in R2 to keep hot PostgreSQL rows small. The row
+ * keeps { r2Key, size } and Admin Raw Data loads the snapshot on demand.
  */
 
 import { deleteFromR2, readR2Object, uploadAgentLogJson } from "../../lib/r2";

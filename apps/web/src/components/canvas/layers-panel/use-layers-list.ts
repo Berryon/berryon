@@ -1,15 +1,7 @@
 /**
- * Hook that subscribes to the tldraw editor and produces the data the layers
- * panel needs to render: a `LayerItem[]` and a `Set<TLShapeId>` of selected
- * shapes.
- *
- * Design rules (enforced by task spec):
- * - No `useEffect` / `useState` mirrors of editor state. The editor is the
- *   source of truth; `useValue` reads from it directly.
- * - Two separate `useValue` calls so selection changes do not force the item
- *   list to be rebuilt.
- * - Reuse cached `LayerItem` objects when every field matches the previous
- *   value so `React.memo` rows can skip re-render.
+ * Two independent useValue subscriptions read items and selection from the editor directly,
+ * so selection changes skip list rebuilds. Reuse LayerItem objects when all fields match
+ * so memoized rows can skip rendering.
  */
 
 import { useRef } from "react";
