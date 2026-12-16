@@ -83,6 +83,7 @@ export const VIDEO_MODEL_DISPLAY = {
   "veo-3.1-generate-preview": {
     descriptionKey: "modelDescriptions.video.veo_3_1_generate_preview",
   },
+  "kling-v4.5-preview": { descriptionKey: "modelDescriptions.video.kling_45_preview" },
   "kling-v3-pro": {
     descriptionKey: "modelDescriptions.video.kling_v3_pro",
   },

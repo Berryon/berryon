@@ -113,6 +113,19 @@ export const MAX_ACTIVE_RELEASE_CAMPAIGNS = 3;
 
 export const RELEASE_CAMPAIGNS: ReleaseCampaign[] = [
   {
+    id: "2026-12-kling-4-5-preview",
+    modelId: "kling-v4.5-preview",
+    label: {
+      en: "Kling 4.5 Preview",
+      "zh-CN": "Kling 4.5 Preview",
+      ja: "Kling 4.5 Preview",
+      ko: "Kling 4.5 Preview",
+    },
+    href: "/kling-4-5-preview",
+    startedAt: "2026-12-16T00:00:00.000Z",
+    activeDays: 30,
+  },
+  {
     id: "2026-12-nano-banana-3",
     modelId: "nano-banana-3",
     label: {

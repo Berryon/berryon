@@ -27,6 +27,7 @@ export const modelDescriptions = {
   video: {
     veo_3_1_fast_generate_preview: "快速试镜头，适合草稿",
     veo_3_1_generate_preview: "电影感运动，镜头控制更稳",
+    kling_45_preview: "3–45 秒，原生音画同步，支持首尾帧",
     kling_v3_pro: "运动稳定，支持原生音频",
     seedance_v1_5_pro: "短片质感好，支持原生音频",
     seedance_2_5: "最长 30 秒的有声文生视频",

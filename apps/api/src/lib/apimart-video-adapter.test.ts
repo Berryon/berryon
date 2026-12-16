@@ -233,6 +233,38 @@ describe("APIMart video adapter", () => {
     ]);
   });
 
+  it("uses a ratio only for Kling 4.5 text prompts and preserves frame order", () => {
+    const request = {
+      prompt: "Lift off",
+      model: "kling-v4.5-preview",
+      duration: 45,
+      aspectRatio: "21:9",
+    } as const;
+    expect(buildApimartVideoGenerationBody(request)).toEqual({
+      model: request.model,
+      prompt: request.prompt,
+      duration: 45,
+      aspect_ratio: "21:9",
+      resolution: "1080p",
+    });
+    const startImageUrl = "https://example.com/a.png",
+      endImageUrl = "https://example.com/b.png";
+    for (const frames of [[startImageUrl], [startImageUrl, endImageUrl]]) {
+      expect(
+        buildApimartVideoGenerationBody(
+          { ...request, resolution: "480p" },
+          { startImageUrl, endImageUrl: frames[1] },
+        ),
+      ).toEqual({
+        model: request.model,
+        prompt: request.prompt,
+        duration: 45,
+        resolution: "480p",
+        image_urls: frames,
+      });
+    }
+  });
+
   it("builds Kling Pro and Veo official requests", () => {
     expect(
       buildApimartVideoGenerationBody({

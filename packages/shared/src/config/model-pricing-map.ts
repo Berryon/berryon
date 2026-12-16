@@ -50,6 +50,7 @@ export const VIDEO_MODEL_PRICING_MAP: Record<VideoModel, ModelPricingBinding> = 
   // Veo 3.1: $0.20/s (audio off).
   "veo-3.1-generate-preview": { profileId: "video-veo" },
   // Kling v3 Pro: $0.112/s (audio off).
+  "kling-v4.5-preview": { profileId: "video-kling-45" },
   "kling-v3-pro": { profileId: "video-kling" },
   // Seedance 1.5 Pro: $0.052/s.
   "seedance-v1.5-pro": { profileId: "video-seedance" },

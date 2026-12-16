@@ -15,6 +15,7 @@ export function getMarketingModelName(modelId: string) {
     "seedream-5.5": "Seedream 5.5",
     "seedance-2.5": "Seedance 2.5",
     "seedance-2.0": "Seedance 2.0",
+    "kling-v4.5-preview": "Kling 4.5 Preview",
     happywan: "HappyWan",
     "happywan-prime": "HappyWan Prime",
   };

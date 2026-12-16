@@ -498,6 +498,18 @@ export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {
     supportedDurations: [4, 6, 8],
     supportedAspectRatios: ["16:9", "9:16"],
   },
+  "kling-v4.5-preview": {
+    id: "kling-v4.5-preview",
+    name: "Kling 4.5 Preview",
+    provider: "apimart",
+    supportedDurations: Array.from({ length: 43 }, (_, i) => i + 3),
+    defaultDuration: 5,
+    supportedAspectRatios: ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"],
+    supportedResolutions: ["480p", "1080p"],
+    supportsStartEndFrames: true,
+    maxReferenceImages: 1,
+    publicMaxReferenceImages: 0,
+  },
   "kling-v3-pro": {
     id: "kling-v3-pro",
     name: "Kling 3.0 Pro",

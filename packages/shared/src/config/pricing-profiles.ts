@@ -31,6 +31,7 @@ export type PricingProfileId =
   | "image-gpt25"
   | "image-midjourney"
   | "video-fast"
+  | "video-kling-45"
   | "video-kling"
   | "video-veo"
   | "video-seedance"
@@ -100,6 +101,7 @@ function durationMicroUsdFromList(listUsdPerSecond: number, durations: readonly 
 }
 
 const DURATIONS_1_TO_15 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as const;
+const KLING_45_DURATIONS = Array.from({ length: 43 }, (_, i) => i + 3);
 const DURATIONS_3_TO_15 = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as const;
 const DURATIONS_4_TO_15 = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as const;
 // 2026-12-04 APIMart live catalog & paid probe list prices:
@@ -406,6 +408,14 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     id: "video-fast",
     baseMicroUsd: listUsd(0.1), // per-second anchor
     durationMicroUsdMatrix: durationMicroUsdFromList(0.1, [4, 5, 6, 7, 8]),
+  },
+  "video-kling-45": {
+    id: "video-kling-45",
+    baseMicroUsd: listUsd(0.22059),
+    resolutionDurationMicroUsdMatrix: {
+      "480p": durationMicroUsdFromList(0.05882, KLING_45_DURATIONS),
+      "1080p": durationMicroUsdFromList(0.22059, KLING_45_DURATIONS),
+    },
   },
   // kling-v3-pro APIMart public list: $0.112/s.
   "video-kling": {

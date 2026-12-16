@@ -32,6 +32,7 @@ export type AIModel = z.infer<typeof aiModelSchema>;
 export const videoModelSchema = z.enum([
   "veo-3.1-generate-preview",
   "veo-3.1-fast-generate-preview",
+  "kling-v4.5-preview",
   "kling-v3-pro",
   "seedance-v1.5-pro",
   "seedance-2.0",

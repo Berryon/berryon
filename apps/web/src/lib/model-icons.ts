@@ -83,6 +83,7 @@ const MODEL_ICONS: Record<string, IconSet> = {
   "minimax-h3": { Mono: Minimax, Color: Minimax.Color },
   "grok-imagine-video-1.5": { Mono: Grok, Color: Grok },
   "magi-2": { Mono: MagiMark, Color: MagiMark },
+  "kling-v4.5-preview": { Mono: Kling, Color: Kling.Color },
   "kling-v3-pro": { Mono: Kling, Color: Kling.Color },
   "kling-v4-long-image": { Mono: Kling, Color: Kling.Color },
   "kling-v4-image": { Mono: Kling, Color: Kling.Color },
