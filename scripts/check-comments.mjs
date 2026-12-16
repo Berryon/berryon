@@ -72,7 +72,7 @@ function hasReason(body) {
   return /:\s*\S/.test(body);
 }
 
-function inspect(body, exists) {
+function inspect(body, exists, file) {
   if (suppression.test(body) && !hasReason(body)) return "Provide a reason for the suppression.";
   if (
     /^\s*(?:TODO|FIXME|HACK)\b/im.test(body) &&
@@ -81,7 +81,10 @@ function inspect(body, exists) {
     return "Link the outstanding work to an issue.";
   if (/^(?:[-=_─━*]\s*){5,}/m.test(body)) return "Remove the decorative separator.";
   for (const [, path] of body.matchAll(repositoryPath)) {
-    if (!exists(path)) return `Missing repository reference: ${path}`;
+    if (exists(path)) continue;
+    const workspace = file.match(/^(?:apps|packages)\/[^/]+\//)?.[0];
+    if (workspace && !/^(?:apps|packages)\//.test(path) && exists(workspace + path)) continue;
+    return `Missing repository reference: ${path}`;
   }
 }
 
@@ -152,7 +155,7 @@ export function regressions(
     }
     for (const { value, start, end } of additions(prior, current)) {
       const body = value.replace(/^\s*\* ?/gm, "").trim();
-      const problem = inspect(body, exists);
+      const problem = inspect(body, exists, file);
       const hint =
         problem ||
         (!exempt.test(body) &&

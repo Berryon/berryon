@@ -1,15 +1,6 @@
 /**
- * Repo-level guard for the shared UI primitives contract.
- *
- * Covers both marketing/component directories and open-source top-level public route modules
- * (`oss-releases.tsx`, plus `pricing.tsx`, `compare-pricing.tsx` and `enterprise.tsx` in Cloud)
- * as well as `apps/web/src/pages/public` when present. Runs from `scripts/ci.mjs` for Web changes.
- *
- * Rules:
- * - `MarketingSelect` and `scripts/check-ui-primitives.test.ts` must exist.
- * - Workspace overlays use shared primitives to retain portal layering and focus.
- * - Public/marketing surfaces must not use a raw `<select>`.
- * - The shared `SelectTrigger` must keep the 16px caret inset (`pl-3 pr-4`) and `shrink-0`.
+ * Public pages share select sizing across OSS and Cloud. Workspace overlays need
+ * shared primitives to preserve portal layering and keyboard focus.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
