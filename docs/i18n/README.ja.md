@@ -44,6 +44,15 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --ta
 
 ログイン後、**New → Video** でテキストノードを追加し、文章を入力します。**Saved** と表示されたら、**Video → My videos** からプロジェクトを開き直して内容を確認します。
 
+### API キーはいくつ必要ですか？
+
+ローカルでの編集と書き出しにキーは不要です。AI を使う場合は `.env.selfhost` を編集し、`sh scripts/setup-selfhost.sh` を再実行します。生成料金はプロバイダーから請求されます。
+
+- **画像と動画** — `APIMART_API_KEY` または `FAL_KEY` のどちらか 1 つで両方を生成できます。対応モデルは異なります。まずは Nano Banana 2 と Kling 3.0 Pro にテキストだけを入力してみてください。
+- **デザイン Agent とテキストノードの AI 機能** — `OPENAI_API_KEY` または `ANTHROPIC_API_KEY` を追加します。新規設定には公式の URL と既定のモデルが入っています。互換サービスの場合はキー、URL、モデル名をまとめて設定してください。
+
+[4 つの組み合わせ、設定例、アップグレード時の注意点](../self-hosting.md#provider-keys)
+
 <details>
 <summary>起動前に設定を変更する場合</summary>
 
@@ -72,8 +81,6 @@ sh scripts/setup-selfhost.sh
 **Berryon Cloud**　提供元の料金に **20%** の手数料を加えた金額を前払い残高から差し引きます。一括実行の前に見積額を確認してください。キューを停止しても送信済みの処理には料金が発生する場合があります。
 
 **データの流れ**　Docker の初期設定ではプロジェクトを PostgreSQL に、メディアを RustFS に保存します。外部モデルの利用時には、処理に必要なプロンプトと参考素材が提供元に送られます。
-
-言語モデルには OpenAI 互換または Anthropic 互換の API、画像・動画生成には APIMart または fal.ai を設定できます。対応する入力形式はモデルによって異なります。
 
 **書き出し**　MP4 にはデスクトップ版の Chrome または Edge を推奨します。ブラウザーが必要な H.264 または AAC に対応していない場合は、WebM で書き出すことがあります。
 

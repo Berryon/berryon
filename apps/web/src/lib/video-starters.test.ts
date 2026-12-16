@@ -35,3 +35,22 @@ for (const key of VIDEO_STARTERS) {
     }
   });
 }
+
+test("self-host starters use shared media models without changing Cloud drafts", () => {
+  for (const key of VIDEO_STARTERS) {
+    const copy = en.starters[key];
+    const draft = nodeFlowDocumentSchema.parse(createVideoStarter(key, copy, true));
+    for (const node of draft.nodes) {
+      if (node.type === "image") assert.equal(node.draft.image?.model, "nano-banana-2");
+      if (node.type === "video") {
+        assert.equal(node.draft.video?.model, "kling-v3-pro");
+        assert.equal(node.draft.video.mode, key === "product" ? "first-frame" : "text");
+        assert.equal(node.draft.video.duration, 5);
+      }
+    }
+    for (const node of createVideoStarter(key, copy).nodes) {
+      assert.equal(node.draft.image, undefined);
+      assert.equal(node.draft.video, undefined);
+    }
+  }
+});

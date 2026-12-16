@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
+import { env } from "@/env";
 import { useCreateProject } from "@/hooks/use-projects";
 import { useUserMe } from "@/hooks/use-user-me";
 import { getCurrentUserId } from "@/lib/auth-client";
@@ -39,7 +40,10 @@ export function NodeFlowNewPage() {
           secondPrompt: t(`showcase.starters.${starter}.secondPrompt`),
         }
       : undefined;
-    const document = starter && copy ? createVideoStarter(starter, copy) : createNodeFlowDocument();
+    const document =
+      starter && copy
+        ? createVideoStarter(starter, copy, env.VITE_SELF_HOST_MODE)
+        : createNodeFlowDocument();
     try {
       const project = await mutateAsync({
         name: copy?.title ?? t("title"),

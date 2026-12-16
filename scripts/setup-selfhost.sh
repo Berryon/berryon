@@ -51,6 +51,9 @@ fi
 if grep -Eq '^[A-Za-z_]+=.*(replace-with-|\$\(openssl )' "$config"; then
   fail "Replace placeholders in $config with actual random values. See docs/self-hosting.md."
 fi
+if grep -Eq '^OPENAI_BASE_URL=https://api[.]deepseek[.]com/?[[:space:]]*$' "$config"; then
+  echo "Check $config before using an OpenAI key. OPENAI_BASE_URL points to DeepSeek. For OpenAI, set OPENAI_BASE_URL=https://api.openai.com/v1 and OPENAI_MODEL=gpt-4o." >&2
+fi
 [ "${1:-}" = --init-only ] && exit 0
 
 # Host shell variables (especially DATABASE_URL and provider keys) normally

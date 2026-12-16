@@ -44,6 +44,15 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --ta
 
 Après connexion, choisissez **New → Video**, ajoutez un nœud de texte et saisissez une phrase. Lorsque **Saved** apparaît, rouvrez le projet dans **Video → My videos**.
 
+### Combien de clés API faut-il ?
+
+Le montage et l’export en local ne nécessitent aucune clé. Pour utiliser l’IA, modifiez `.env.selfhost` puis relancez `sh scripts/setup-selfhost.sh`. Le fournisseur facture les générations.
+
+- **Images et vidéos** — Une seule clé, `APIMART_API_KEY` ou `FAL_KEY`, suffit pour les modèles pris en charge. Essayez Nano Banana 2 et Kling 3.0 Pro avec du texte seul.
+- **Agent de conception et rédaction dans les nœuds de texte** — Ajoutez `OPENAI_API_KEY` ou `ANTHROPIC_API_KEY`. Les URL officielles et les modèles par défaut sont préremplis. Pour un service compatible, indiquez sa clé, son URL et son modèle.
+
+[Quatre combinaisons, exemples et conseils de mise à niveau](../self-hosting.md#provider-keys)
+
 <details>
 <summary>Configurer avant le démarrage</summary>
 
@@ -72,8 +81,6 @@ Organisez vos références, vos éléments de marque et vos mises en page sur un
 **Berryon Cloud** — Le prix du fournisseur, majoré de **20 %** de frais de plateforme, est déduit de votre solde prépayé. Vérifiez l’estimation avant de lancer un lot. Les tâches déjà soumises peuvent rester facturées après l’arrêt de la file.
 
 **Données** — Par défaut, Docker stocke les projets dans PostgreSQL et les fichiers multimédias dans RustFS. Si vous utilisez un modèle externe, son fournisseur reçoit les consignes et les médias de référence nécessaires à la requête.
-
-Utilisez une API compatible avec OpenAI ou Anthropic pour les modèles de langage, et APIMart ou fal.ai pour les médias. Les entrées acceptées varient selon le modèle.
 
 **Export** — Pour le MP4, privilégiez Chrome ou Edge sur ordinateur. Si le navigateur ne prend pas en charge les fonctions H.264 ou AAC requises, l’export peut se faire en WebM.
 

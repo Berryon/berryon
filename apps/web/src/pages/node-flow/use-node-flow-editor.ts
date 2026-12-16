@@ -18,6 +18,7 @@ import {
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { env } from "@/env";
 import { isComposingKey } from "@/lib/ime-keyboard";
 import {
   canConnectNodeFlow,
@@ -57,6 +58,7 @@ import { isNodeFlowShortcutTarget } from "@/lib/node-flow-keys";
 import type { NodeFlowAutoLayoutMode } from "@/lib/node-flow-layout-types";
 import { addNodeFlowPlaylistClips } from "@/lib/node-flow-playlist";
 import { syncNodeFlowVideoEdges } from "@/lib/node-flow-video-settings";
+import { SELF_HOST_IMAGE_MODEL, selfHostVideoDraft } from "@/lib/video-starters";
 import {
   createNodeFlowPasteSequence,
   getNodeFlowDuplicatePosition,
@@ -111,10 +113,11 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
   const [pasteSequence] = useState(createNodeFlowPasteSequence);
   const [history] = useState(createNodeFlowHistory);
   const [imagePreferences] = useState(() => {
+    const defaultModel = env.VITE_SELF_HOST_MODE ? SELF_HOST_IMAGE_MODEL : undefined;
     try {
-      return createNodeFlowImagePreferences(window.localStorage);
+      return createNodeFlowImagePreferences(window.localStorage, defaultModel);
     } catch {
-      return createNodeFlowImagePreferences();
+      return createNodeFlowImagePreferences(undefined, defaultModel);
     }
   });
   const [, refreshImagePreferences] = useState(0);
@@ -319,6 +322,13 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
           title: title ?? t(`media.${type}`),
           media,
           ...(type === "image" ? imagePreferences.forNewNode() : {}),
+          ...(type === "video" &&
+            env.VITE_SELF_HOST_MODE &&
+            !media && {
+              video: selfHostVideoDraft(
+                direction === "output" && sources.some((source) => source.type === "image"),
+              ),
+            }),
         });
         created = node;
         let next = { ...document, nodes: [...document.nodes, node] };

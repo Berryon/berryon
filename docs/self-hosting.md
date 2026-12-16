@@ -44,11 +44,56 @@ sh scripts/setup-selfhost.sh --init-only
 
 Edit `.env.selfhost`, then run the usual setup command. Change `BERRYON_WEB_PORT`, `BERRYON_API_PORT` or `BERRYON_S3_PORT` to resolve conflicts. The generated browser, login and media URLs follow the web port. If upgrading from an older file with literal URLs, update `BETTER_AUTH_URL`, `FRONTEND_URL`, `S3_PRESIGN_ENDPOINT` and `S3_PUBLIC_URL` together. Keep the final `/media` on the public URL. Mixing localhost and 127.0.0.1 can break login or signed uploads.
 
-Add personal keys in **Settings → API Keys (BYOK)**. For instance-wide defaults, fill the relevant fields in `.env.selfhost` and run setup again. Match each key to its base URL and model. The example OpenAI-compatible base URL points to DeepSeek. A container's localhost refers to that container. Use a service address reachable from Docker for a local provider.
+## Provider keys
 
-- Text tools and the Design Agent use a compatible language model. Flow Agent is disabled.
-- Image and video generation need an appropriate provider such as APIMart or fal.ai. Some providers require a reachable URL to fetch reference files. A public provider cannot fetch a URL on your laptop's localhost. Use a supported upload path or a configured storage endpoint with scoped access.
-- A self-hosted run has no Berryon balance charge. Providers may bill for text, media and voice generation. Inputs needed to fulfill a request leave your computer when you use an external provider.
+The setup script generates the four internal secrets for login, key encryption, PostgreSQL and storage. You only supply keys for the AI features you want. Local editing and export work with all provider keys empty.
+
+1. Run `sh scripts/setup-selfhost.sh --init-only` to create the private file if needed.
+2. Edit the existing lines in **`.env.selfhost`** in the repository root. Leave unused keys blank. Keep the generated secrets and port settings intact.
+3. Run `sh scripts/setup-selfhost.sh` after each change so the API and worker pick it up. Restarting an existing container alone keeps its old environment.
+
+**Upgrading an older installation?** Check the destination before pasting a key. Older templates pointed `OPENAI_BASE_URL` at DeepSeek. Setup preserves your file. For OpenAI, replace both the URL and model with the OpenAI defaults below. If you sent a key to an unintended endpoint, revoke it and issue a new one.
+
+### Choose one media key
+
+Set either `APIMART_API_KEY` or `FAL_KEY` for **both** text-to-image and text-to-video. You can type your own prompt directly into an image or video node. No language model is needed for that. APIMart defaults to `https://api.apimart.ai`. Keep the full fal.ai key, including any colon in it.
+
+### Add one language model key
+
+The Design Agent and AI writing in text nodes share this configuration. Flow Agent remains disabled. With the defaults in a fresh file, fill just the two key fields in any one row.
+
+| Media | Language model | Fill these two fields |
+| --- | --- | --- |
+| APIMart | OpenAI | `APIMART_API_KEY` + `OPENAI_API_KEY` |
+| APIMart | Anthropic | `APIMART_API_KEY` + `ANTHROPIC_API_KEY` |
+| fal.ai | OpenAI | `FAL_KEY` + `OPENAI_API_KEY` |
+| fal.ai | Anthropic | `FAL_KEY` + `ANTHROPIC_API_KEY` |
+
+To set everything explicitly, use one of these four-line examples. Replace the sample keys with your own. The first line in either example can be swapped for the other media key.
+
+```dotenv
+APIMART_API_KEY=your-apimart-key
+OPENAI_API_KEY=your-openai-key
+OPENAI_BASE_URL=https://api.openai.com/v1
+OPENAI_MODEL=gpt-4o
+```
+
+```dotenv
+FAL_KEY=your-fal-key
+ANTHROPIC_API_KEY=your-anthropic-key
+ANTHROPIC_BASE_URL=https://api.anthropic.com
+ANTHROPIC_MODEL=claude-sonnet-4-6
+```
+
+For a compatible service, set the key, base URL and model ID from **the same service**. Choose a model with tool calling and access on your account. Use the OpenAI group for Chat Completions (include the version path such as `/v1`) or the Anthropic group for Messages (omit the final `/v1/messages`). Use a trusted HTTPS endpoint reachable from Docker. Text nodes reject localhost and private addresses.
+
+**Which key wins?** Personal keys in **Settings → API Keys (BYOK)** take priority over instance defaults for supported requests. If you supply both media keys at the same level, Berryon prefers APIMart for shared models. A failed request does not automatically switch providers. The self-host language model order at each level is OpenAI, DeepSeek, then Anthropic. If you already use the separate `DEEPSEEK_API_KEY`, clear it and `OPENAI_API_KEY` before testing Anthropic.
+
+### Check the setup
+
+- Start with a blank video canvas and [try two text-only prompts](node-flow/quickstart.md#try-one-media-key). The two example models have adapters for both media providers. Other models, editing tools and voices may need a different provider. Some reference workflows require a provider-reachable media URL. A remote service cannot fetch your laptop's localhost.
+- With a language model key, ask a text node to write a one-line caption. In Design, ask the Agent for a short creative brief without generating media. If the service rejects the model, check the model ID and your account's access. For authentication errors, compare the active key, base URL and any personal overrides.
+- These are real provider requests and can cost money. Billing goes directly to the provider. Self-hosted tasks reserve no Berryon balance. Prompts and required reference media leave your computer when you use an external model.
 
 ## Stop, restart and upgrade
 

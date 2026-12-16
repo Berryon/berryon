@@ -44,6 +44,15 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --ta
 
 로그인 후 **New → Video** 에서 텍스트 노드를 추가하고 한 문장을 입력하세요. **Saved** 가 표시되면 **Video → My videos** 에서 프로젝트를 다시 열어 내용을 확인하세요.
 
+### API 키가 몇 개 필요한가요?
+
+로컬 편집과 내보내기에는 키가 필요 없습니다. AI를 사용하려면 `.env.selfhost`를 수정하고 `sh scripts/setup-selfhost.sh`를 다시 실행하세요. 생성 비용은 공급자가 청구합니다.
+
+- **이미지와 동영상** — `APIMART_API_KEY` 또는 `FAL_KEY` 하나로 둘 다 생성할 수 있습니다. 지원 모델은 공급자마다 다릅니다. 우선 Nano Banana 2와 Kling 3.0 Pro에 텍스트만 입력해 보세요.
+- **디자인 Agent와 텍스트 노드의 AI 작성** — `OPENAI_API_KEY` 또는 `ANTHROPIC_API_KEY`를 추가하세요. 새 설정에는 공식 URL과 기본 모델이 들어 있습니다. 호환 서비스를 쓸 때는 키, URL, 모델명을 함께 설정하세요.
+
+[네 가지 조합과 설정 예시 및 업그레이드 안내](../self-hosting.md#provider-keys)
+
 <details>
 <summary>실행 전에 설정하는 방법</summary>
 
@@ -72,8 +81,6 @@ sh scripts/setup-selfhost.sh
 **Berryon Cloud**　공급자 요금에 플랫폼 수수료 **20%** 를 더한 금액이 선불 잔액에서 차감됩니다. 일괄 실행 전에 예상 비용을 확인하세요. 대기열을 중지해도 이미 제출한 작업에는 요금이 부과될 수 있습니다.
 
 **데이터 흐름**　기본 Docker 구성은 프로젝트를 PostgreSQL에, 미디어를 RustFS에 저장합니다. 외부 모델을 호출하면 해당 요청에 필요한 프롬프트와 참고 자료가 공급자에게 전송됩니다.
-
-언어 모델에는 OpenAI 또는 Anthropic 호환 API를, 미디어 생성에는 APIMart 또는 fal.ai를 설정하세요. 지원하는 입력 유형은 모델별로 다릅니다.
 
 **내보내기**　MP4는 데스크톱 Chrome 또는 Edge를 권장합니다. 브라우저에서 필요한 H.264 또는 AAC 기능을 지원하지 않으면 WebM으로 내보낼 수 있습니다.
 
