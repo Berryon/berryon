@@ -16,9 +16,11 @@ import { getSessionOrMock } from "../../lib/mock-session";
 import { loadMoodboardContext } from "../../lib/moodboard-context";
 import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
-import { checkAIRateLimit, getGenerationIdempotencyKey } from "./helpers";
+import { checkAIRateLimit, generationApprovalSchema, getGenerationIdempotencyKey } from "./helpers";
 
-const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema), async (c) => {
+const requestSchema = generateVideoSchema.and(generationApprovalSchema);
+
+const videoRoute = new Hono().post("/", zValidator("json", requestSchema), async (c) => {
   const session = await getSessionOrMock(c);
   if (!session) {
     return errors.unauthorized(c);
@@ -114,7 +116,11 @@ const videoRoute = new Hono().post("/", zValidator("json", generateVideoSchema),
         },
         metadata: compiled.metadata,
       },
-      { idempotencyKey: getGenerationIdempotencyKey(c) },
+      {
+        idempotencyKey: getGenerationIdempotencyKey(c),
+        approvedMicroUsd: data.approvedMicroUsd,
+        approvalIsCap: true,
+      },
     );
 
     return ok(c, { task }, 201);

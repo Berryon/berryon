@@ -11,6 +11,7 @@ import {
 import { createNodeFlowNode } from "./node-flow.ts";
 import {
   createNodeFlowBatchQueue,
+  defaultNodeFlowBatchSelection,
   hasNodeFlowBatchQueueInFlightWork,
   isNodeFlowBatchRetryableMessage,
   markNodeFlowBatchFailure,
@@ -21,6 +22,7 @@ import {
   type NodeFlowBatchEntry,
   type NodeFlowBatchQueueState,
   nodeFlowBatchQueueSummary,
+  nodeFlowBatchTotal,
   parseNodeFlowBatchQueueState,
   planNodeFlowBatchStep,
   reconcileNodeFlowBatchQueue,
@@ -93,6 +95,7 @@ function entry(nodeId: string, overrides: Partial<NodeFlowBatchEntry> = {}): Nod
   const base: NodeFlowBatchEntry = {
     nodeId,
     title: nodeId,
+    approvedMicroUsd: 0,
     status: "queued",
     attempts: 0,
     lastError: null,
@@ -332,6 +335,7 @@ test("markSubmitting only promotes queued entries and clears stale errors", () =
   assert.deepEqual(marked.entries[0], {
     nodeId: "a",
     title: "a",
+    approvedMicroUsd: 0,
     status: "submitting",
     attempts: 0,
     lastError: null,
@@ -350,6 +354,7 @@ test("markSubmitted records the task and restarts the rate window", () => {
   assert.deepEqual(marked.entries[0], {
     nodeId: "a",
     title: "a",
+    approvedMicroUsd: 0,
     status: "submitted",
     attempts: 2,
     lastError: null,
@@ -400,6 +405,7 @@ test("markFailure retries retryable failures with exponential backoff then fails
   assert.deepEqual(terminal.entries[0], {
     nodeId: "a",
     title: "a",
+    approvedMicroUsd: 0,
     status: "failed",
     attempts: 4,
     lastError: "rate limit",
@@ -448,6 +454,7 @@ test("markRetryNow requeues failed or waiting entries immediately", () => {
   assert.deepEqual(retried.entries[0], {
     nodeId: "failed",
     title: "failed",
+    approvedMicroUsd: 0,
     status: "queued",
     attempts: 2,
     lastError: "boom",
@@ -662,6 +669,9 @@ test("parse rejects malformed persisted state", () => {
     { ...valid, maxConcurrent: 0 },
     { ...valid, retryLimit: -1 },
     { ...valid, lastSubmitAt: "soon" },
+    ...[undefined, null, -1, 1.5, "0"].map((approvedMicroUsd) =>
+      JSON.stringify({ ...valid, entries: [{ ...entry("a"), approvedMicroUsd }] }),
+    ),
     { ...valid, entries: [{ ...entry("a"), status: "weird" }] },
     { ...valid, entries: [{ ...entry("a"), attempts: -1 }] },
     { ...valid, entries: [{ ...entry("a"), attempts: 1.5 }] },
@@ -758,6 +768,7 @@ test("parseNodeFlowBatchQueueState preserves runId, baselineRunId, and updatedAt
       {
         nodeId: "a",
         title: "a",
+        approvedMicroUsd: 1,
         status: "submitted",
         attempts: 1,
         lastError: null,
@@ -870,4 +881,40 @@ test("restore keeps a genuinely in-flight queue resumable", () => {
 test("restore rejects malformed persisted state", () => {
   assert.equal(restoreNodeFlowBatchQueue("not json", documentWith([]), 0), null);
   assert.equal(restoreNodeFlowBatchQueue({ entries: "x" }, documentWith([]), 0), null);
+});
+
+test("completed videos stay eligible for explicit selection but only new shots contribute to the default total", () => {
+  const upload = videoNode("upload");
+  upload.media = { id: "uploaded", url: "https://cdn.example.com/upload.mp4", duration: 4 };
+  const doc = documentWith(
+    [videoNode("done"), upload, videoNode("new"), videoNode("last")],
+    [videoRun("done", { status: "succeeded", results: [videoResult()] })],
+  );
+  const queue = createNodeFlowBatchQueue(
+    doc,
+    doc.nodes.map((item) => item.id),
+    0,
+  );
+  assert.equal(queue.entries.length, 4);
+  const selected = defaultNodeFlowBatchSelection(doc, queue.entries);
+  assert.deepEqual(selected, ["new", "last"]);
+  assert.equal(
+    nodeFlowBatchTotal(queue.entries.filter((entry) => selected.includes(entry.nodeId))),
+    960_000,
+  );
+  assert.equal(nodeFlowBatchTotal(queue.entries), 1_920_000);
+  assert.deepEqual(parseNodeFlowBatchQueueState(JSON.stringify(queue)), queue);
+});
+
+test("a declined price change is never automatically retried as a missing task", () => {
+  const doc = documentWith(
+    [videoNode("shot")],
+    [videoRun("shot", { taskId: null, status: "failed", errorCode: "QUOTE_CHANGED" })],
+  );
+  const next = reconcileNodeFlowBatchQueue(
+    queueState([entry("shot", { status: "submitting" })]),
+    doc,
+    0,
+  );
+  assert.equal(next.entries[0].status, "failed");
 });

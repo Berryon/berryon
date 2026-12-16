@@ -2,6 +2,7 @@ import type {
   NodeFlowGroupExecutionPlan,
   NodeFlowGroupExecutionRunStatus,
   NodeFlowGroupExecutionStep,
+  NodeFlowRequotes,
 } from "./node-flow-group-execution";
 
 /**
@@ -26,11 +27,20 @@ import type {
  *   step instead of polling until the timeout (e.g. the user dismissed the first-purchase prompt).
  */
 
-export type NodeFlowGroupExecutionRunnerOutcome = "completed" | "failed" | "timedOut" | "cancelled";
+export type NodeFlowGroupExecutionRunnerOutcome =
+  | "changed"
+  | "stopped"
+  | "completed"
+  | "failed"
+  | "timedOut"
+  | "cancelled";
 
 export type NodeFlowGroupExecutionStepResult =
   | "succeeded"
   | "skipped"
+  | "changed"
+  | "cancelUnavailable"
+  | "cancelRequested"
   | "failed"
   | "unknown"
   | "timedOut"
@@ -64,6 +74,7 @@ export type NodeFlowGroupExecutionPhase = "idle" | "running" | NodeFlowGroupExec
 /** Immutable view the page hands to the dialog to render progress/failure/retry affordances. */
 export interface NodeFlowGroupExecutionView {
   phase: NodeFlowGroupExecutionPhase;
+  requotes?: NodeFlowRequotes;
   /** Steps whose submission is currently in flight. */
   activeNodeIds: readonly string[];
   /** First step that failed and can be retried on its own. */
@@ -72,6 +83,8 @@ export interface NodeFlowGroupExecutionView {
   failedNodeIds: readonly string[];
   /** Steps that did not start because an upstream step did not succeed. */
   blockedNodeIds: readonly string[];
+  cancelUnavailableNodeIds?: readonly string[];
+  cancelRequestedNodeIds?: readonly string[];
   /** Steps finished so far (succeeded or skipped) out of all planned steps, for progress badges. */
   completedCount: number;
   totalCount: number;
@@ -86,13 +99,17 @@ export type NodeFlowGroupExecutionStepUpdate = NodeFlowGroupExecutionStepOutcome
 
 /** What the guarded run path reports back: only `submitted` means a new run was really started. */
 export interface NodeFlowGroupRunSubmission {
+  runId?: string;
   status: "submitted" | "blocked" | "failed";
+  errorCode?: string | null;
   error?: string;
 }
 
 export interface NodeFlowGroupExecutionRunnerDeps {
   /** Submits one node through the regular guarded run path. May be called concurrently. */
-  run(nodeId: string): Promise<NodeFlowGroupRunSubmission>;
+  run(nodeId: string, step: NodeFlowGroupExecutionStep): Promise<NodeFlowGroupRunSubmission>;
+  checkStep?(step: NodeFlowGroupExecutionStep): "changed" | "missing" | null;
+  stopResult?(nodeId: string): Promise<"cancelled" | "cancelUnavailable" | "cancelRequested">;
   /**
    * Id of the node's latest run record. Read before and after `run` so a `succeeded` status that
    * still belongs to the previous run is never mistaken for the result of this submission.
@@ -189,7 +206,7 @@ type StepResolution =
   | { kind: "failed"; error: string }
   | { kind: "unknown" }
   | { kind: "timedOut" }
-  | { kind: "cancelled" }
+  | { kind: "cancelled" | "cancelUnavailable" | "cancelRequested" | "changed" }
   | { kind: "blocked" };
 
 interface RunnerConfig {
@@ -217,7 +234,9 @@ export async function runNodeFlowGroupExecution(
   const started = new Set<string>();
   const inFlight = new Map<string, Promise<void>>();
 
+  let paused = false;
   const finish = (step: NodeFlowGroupExecutionStep, resolution: StepResolution) => {
+    if (resolution.kind === "changed") paused = true;
     finished.set(step.nodeId, resolution);
     record(result, step, resolution, deps);
   };
@@ -225,6 +244,13 @@ export async function runNodeFlowGroupExecution(
   const launch = (step: NodeFlowGroupExecutionStep) => {
     started.add(step.nodeId);
     const task = (async () => {
+      const validate = (): StepResolution | null => {
+        const issue = paused ? "changed" : deps.checkStep?.(step);
+        if (issue === "missing") return { kind: "failed", error: "missingReference" };
+        return issue === "changed" ? { kind: "changed" } : null;
+      };
+      const issue = validate();
+      if (issue) return finish(step, issue);
       // Skipping needs no slot: a complete step must never wait behind running ones.
       if (isStepComplete(step, deps)) return finish(step, { kind: "skipped" });
       let release: () => void;
@@ -235,8 +261,14 @@ export async function runNodeFlowGroupExecution(
       }
       try {
         if (deps.isCancelled()) return finish(step, { kind: "cancelled" });
+        const afterWait = validate();
+        if (afterWait) return finish(step, afterWait);
         const allowUnknownRecovery = config.recoverUnknownNodeIds?.has(step.nodeId) ?? false;
-        finish(step, await runStep(step, deps, config, { allowUnknownRecovery }));
+        const resolution = await runStep(step, deps, config, { allowUnknownRecovery });
+        if (resolution.kind === "cancelled" && deps.stopResult) {
+          return finish(step, { kind: await deps.stopResult(step.nodeId) });
+        }
+        finish(step, resolution);
       } finally {
         release();
       }
@@ -254,9 +286,10 @@ export async function runNodeFlowGroupExecution(
 
   const scheduleReady = () => {
     let progressed = true;
-    while (progressed && !deps.isCancelled()) {
+    while (progressed && !paused && !deps.isCancelled()) {
       progressed = false;
       for (const step of plan.steps) {
+        if (paused) return;
         if (started.has(step.nodeId)) continue;
         const upstream = step.upstreamNodeIds.filter((nodeId) => planIds.has(nodeId));
         if (upstream.some((nodeId) => !finished.has(nodeId))) continue;
@@ -280,7 +313,7 @@ export async function runNodeFlowGroupExecution(
   }
   // Nothing is in flight and nothing is schedulable, yet steps remain (e.g. a cyclic plan handed in
   // directly): that is a failure, never a completed run.
-  if (!deps.isCancelled()) {
+  if (!paused && !deps.isCancelled()) {
     for (const step of plan.steps) {
       if (!finished.has(step.nodeId)) finish(step, { kind: "failed", error: "unschedulable" });
     }
@@ -351,8 +384,14 @@ async function runStep(
   }
 
   const baselineRunId = deps.getRunId?.(step.nodeId) ?? null;
+  let submittedRunId: string | undefined;
   try {
-    const submission = await deps.run(step.nodeId);
+    const submission = await deps.run(step.nodeId, step);
+    submittedRunId = submission.runId;
+    if (deps.isCancelled()) return { kind: "cancelled" };
+    if (submission.errorCode === "changed" || submission.errorCode === "QUOTE_CHANGED")
+      return { kind: "changed" };
+    if (submission.errorCode === "missing") return { kind: "failed", error: "missingReference" };
     // A blocked/failed submission (dismissed purchase prompt, save conflict, validation error...)
     // started no new run, so whatever status the node shows is stale: never trust it.
     if (submission.status === "blocked") return { kind: "failed", error: "notStarted" };
@@ -385,10 +424,16 @@ async function runStep(
   // stopped group as a fresh failure in that case.
   if (deps.isCancelled()) return { kind: "cancelled" };
   if (status === "succeeded") {
-    // Recovering an unknown submission legitimately keeps its run id; otherwise an unchanged id
-    // means this "success" is the pre-run baseline.
+    // Recovery and an explicitly reconfirmed price both reuse the original run.
+    // Require the accepted submission itself to match the rejected quote's key.
+    const reconfirmed =
+      initial === "failed" &&
+      baselineRunId !== null &&
+      step.requoteRunId === baselineRunId &&
+      submittedRunId === baselineRunId;
     const sameRun = deps.getRunId !== undefined && deps.getRunId(step.nodeId) === baselineRunId;
-    if (sameRun && initial !== "unknown") return { kind: "failed", error: "notStarted" };
+    if (sameRun && initial !== "unknown" && !reconfirmed)
+      return { kind: "failed", error: "notStarted" };
     // Succeeded without result media (e.g. cleared) is not a finished step for its dependants.
     if (!isStepComplete(step, deps)) return { kind: "failed", error: "noResult" };
     return { kind: "succeeded" };
@@ -430,8 +475,15 @@ function toStepOutcome(
       return { nodeId: step.nodeId, result: "unknown", runStatus: "unknown" };
     case "timedOut":
       return { nodeId: step.nodeId, result: "timedOut", runStatus: deps.getStatus(step.nodeId) };
+    case "changed":
+    case "cancelUnavailable":
+    case "cancelRequested":
     case "cancelled":
-      return { nodeId: step.nodeId, result: "cancelled", runStatus: deps.getStatus(step.nodeId) };
+      return {
+        nodeId: step.nodeId,
+        result: resolution.kind,
+        runStatus: deps.getStatus(step.nodeId),
+      };
     case "failed":
       return {
         nodeId: step.nodeId,
@@ -450,8 +502,16 @@ function classifyRun(
   deps: NodeFlowGroupExecutionRunnerDeps,
 ): NodeFlowGroupExecutionRunnerResult {
   const kinds = [...finished.values()].map((resolution) => resolution.kind);
+  if (kinds.includes("cancelUnavailable") || kinds.includes("cancelRequested")) {
+    result.outcome = "stopped";
+    return result;
+  }
   if (deps.isCancelled() || kinds.includes("cancelled")) {
     result.outcome = "cancelled";
+    return result;
+  }
+  if (kinds.includes("changed")) {
+    result.outcome = "changed";
     return result;
   }
   const failedIds = plan.steps

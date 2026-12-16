@@ -13,6 +13,7 @@ import {
   type NodeFlowRunRecord,
   type NodeFlowVideoDraft,
   nodeFlowVideoDraftSchema,
+  quoteVideoMicroUsd,
   resolveVideoDuration,
   type VideoAspectRatio,
   type VideoModel,
@@ -367,4 +368,10 @@ export function resolveNodeFlowVideoGeneration(
     input.referenceAudioSeconds = audioSeconds;
   }
   return { input };
+}
+
+export function quoteNodeFlowVideo(
+  input: Pick<GenerateVideo, "model" | "duration" | "resolution" | "referenceVideoSeconds">,
+) {
+  return quoteVideoMicroUsd({ ...input, modelId: input.model }).microUsd;
 }

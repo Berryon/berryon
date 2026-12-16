@@ -26,7 +26,7 @@ import { getSessionOrMock } from "../../lib/mock-session";
 import { loadMoodboardContext } from "../../lib/moodboard-context";
 import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
-import { checkAIRateLimit, getGenerationIdempotencyKey } from "./helpers";
+import { checkAIRateLimit, generationApprovalSchema, getGenerationIdempotencyKey } from "./helpers";
 
 const DIMENSION_ASPECT_RATIOS: readonly AspectRatio[] = [
   "1:1",
@@ -59,7 +59,9 @@ function deriveAspectRatioFromDimensions(width: number, height: number): AspectR
   return bestRatio;
 }
 
-const generateRoute = new Hono().post("/", zValidator("json", generateImageSchema), async (c) => {
+const requestSchema = generateImageSchema.and(generationApprovalSchema);
+
+const generateRoute = new Hono().post("/", zValidator("json", requestSchema), async (c) => {
   const session = await getSessionOrMock(c);
   if (!session) {
     return errors.unauthorized(c);
@@ -216,7 +218,11 @@ const generateRoute = new Hono().post("/", zValidator("json", generateImageSchem
         },
         metadata: Object.keys(metadata).length > 0 ? metadata : undefined,
       },
-      { idempotencyKey: getGenerationIdempotencyKey(c) },
+      {
+        idempotencyKey: getGenerationIdempotencyKey(c),
+        approvedMicroUsd: data.approvedMicroUsd,
+        approvalIsCap: true,
+      },
     );
 
     return ok(c, { task }, 201);

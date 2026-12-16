@@ -1,4 +1,5 @@
 import {
+  compactNodeFlowRun,
   type NodeFlowDocument,
   type NodeFlowRunRecord,
   type NodeFlowSubmission,
@@ -9,10 +10,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useBlocker } from "react-router";
 import { toast } from "sonner";
+import { useConfirm } from "@/components/common/dialogs";
 import type { WorkbenchTitleSaveOutcome } from "@/components/node-flow/workbench-title-draft";
 import { useUpdateProject } from "@/hooks/use-projects";
 import { ApiError, quietApi } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
+import { useCostLabel } from "@/lib/billing-display";
 import { createCanvasSaveQueue, saveBeforeCanvasDeparture } from "@/lib/canvas-save-queue";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import { submitImageTask, submitVideoTask } from "@/lib/generation-task-submissions";
@@ -28,6 +31,7 @@ import {
 } from "@/lib/node-flow";
 import { readNodeFlowBatchResultMode } from "@/lib/node-flow-batch-result-preferences";
 import { interpretNodeFlowCancelTasks, type NodeFlowCancelOutcome } from "@/lib/node-flow-cancel";
+import { quoteNodeFlowRequest } from "@/lib/node-flow-quote";
 import { markNodeFlowRunCancelRequested } from "@/lib/node-flow-run-lifecycle";
 import { createNodeFlowSaveRetry, equalNodeFlowSaveSnapshot } from "@/lib/node-flow-save-retry";
 import { CanvasSaveTimeoutError, runWithSaveTimeout } from "@/lib/save-timeout";
@@ -38,6 +42,14 @@ export interface NodeFlowRunOutcome {
   taskId?: string | null;
   error?: string;
   errorCode?: string | null;
+  quoteMicroUsd?: number;
+}
+
+export interface NodeFlowRunApproval {
+  requoteRunId?: string;
+  approvedMicroUsd?: number;
+  signal?: AbortSignal;
+  check?: () => "changed" | "missing" | null;
 }
 
 export interface UseNodeFlowOptions {
@@ -52,6 +64,8 @@ export function useNodeFlow(
 ) {
   const billingEnabled = options.billingEnabled ?? true;
   const { t } = useTranslation("nodeFlow");
+  const confirmPrice = useConfirm();
+  const costLabel = useCostLabel();
   const { data: session } = useSession();
   const queryClient = useQueryClient();
   // A PATCH that never settles is an unconfirmed save, not a confirmed one: time it out so
@@ -491,7 +505,11 @@ export function useNodeFlow(
   }, []);
 
   const run = useCallback(
-    async (nodeId: string): Promise<NodeFlowRunOutcome> => {
+    async (nodeId: string, approval: NodeFlowRunApproval = {}): Promise<NodeFlowRunOutcome> => {
+      const check = () => {
+        if (approval.signal?.aborted || !mounted.current) return "stopped";
+        return approval.check?.() ?? null;
+      };
       if (conflictRef.current) {
         return { status: "blocked", error: t("saveConflict") };
       }
@@ -500,6 +518,7 @@ export function useNodeFlow(
       }
       setSubmittingNode(nodeId, true);
       let attempt: NodeFlowSubmission | null = null;
+      let interrupted: ReturnType<typeof check> = null;
       let previousStatus: NodeFlowRunRecord["status"] | undefined;
       try {
         // Serialize only the pre-dispatch admission check + document persist barrier so
@@ -512,11 +531,26 @@ export function useNodeFlow(
             if (conflictRef.current || !mounted.current) {
               return { kind: "blocked", outcome: { status: "blocked", error: t("saveConflict") } };
             }
+            const issue = check();
+            if (issue) return { kind: "blocked", outcome: { status: "blocked", errorCode: issue } };
             const value = current.current;
             const previous = getNodeFlowRun(value, nodeId);
             previousStatus = previous?.status;
             if (previous?.status !== "unknown" && isNodeFlowRunActive(previous)) {
               return { kind: "blocked", outcome: { status: "blocked", error: t("runBusy") } };
+            }
+            // Only a confirmed retry of the same rejected run can reuse its key.
+            const retryKey = approval.requoteRunId;
+            if (
+              retryKey &&
+              (!approval.check ||
+                previous?.id !== retryKey ||
+                (previous.status !== "unknown" &&
+                  (previous.status !== "failed" ||
+                    previous.errorCode !== "QUOTE_CHANGED" ||
+                    previous.taskId)))
+            ) {
+              return { kind: "blocked", outcome: { status: "blocked", errorCode: "changed" } };
             }
             let builtAttempt: NodeFlowSubmission;
             try {
@@ -526,7 +560,7 @@ export function useNodeFlow(
               builtAttempt =
                 latestPrev?.status === "unknown"
                   ? { ...latestPrev, status: "submitting", error: null }
-                  : createNodeFlowRun(latest, nodeId, projectId);
+                  : createNodeFlowRun(latest, nodeId, projectId, retryKey);
             } catch (error) {
               const message = error instanceof Error ? error.message : "runFailed";
               toast.error(t(message));
@@ -545,9 +579,15 @@ export function useNodeFlow(
                   outcome: { status: "blocked", error: t("saveConflict") },
                 };
               }
+              const afterGate = check();
+              if (afterGate)
+                return { kind: "blocked", outcome: { status: "blocked", errorCode: afterGate } };
               try {
                 const latest = current.current;
                 const latestPrev = getNodeFlowRun(latest, nodeId);
+                if (retryKey && latestPrev?.id !== retryKey) {
+                  return { kind: "blocked", outcome: { status: "blocked", errorCode: "changed" } };
+                }
                 previousStatus = latestPrev?.status;
                 builtAttempt =
                   latestPrev?.status === "unknown"
@@ -586,13 +626,46 @@ export function useNodeFlow(
         }
 
         attempt = admission.attempt;
-        if (!mounted.current) {
-          return { status: "blocked", runId: attempt.id };
-        }
-        const task =
-          attempt.request.kind === "image"
-            ? await submitImageTask(attempt.request.input, attempt.id)
-            : await submitVideoTask(attempt.request.input, attempt.id);
+        const beforePost = () => {
+          interrupted = check();
+          if (interrupted) throw new Error(interrupted);
+        };
+        beforePost();
+        const { request, id } = attempt;
+        const submit = (approvedMicroUsd: number) =>
+          request.kind === "image"
+            ? submitImageTask(request.input, id, { approvedMicroUsd, beforePost })
+            : submitVideoTask(request.input, id, { approvedMicroUsd, beforePost });
+        // Self-host labels estimate provider costs, but authorize no balance debit.
+        const cap = billingEnabled
+          ? (approval.approvedMicroUsd ?? quoteNodeFlowRequest(request))
+          : 0;
+        const task = await submit(cap).catch(async (error: unknown) => {
+          const price =
+            error instanceof ApiError && error.code === "QUOTE_CHANGED"
+              ? error.details?.microUsd
+              : undefined;
+          // Group approvals must go back through the full cost preflight.
+          if (
+            !billingEnabled ||
+            approval.check ||
+            typeof price !== "number" ||
+            !Number.isSafeInteger(price) ||
+            price < 0
+          )
+            throw error;
+          beforePost();
+          if (
+            !(await confirmPrice({
+              title: t("priceChanged", { cost: costLabel(price) }),
+              description: t("priceDifference", { old: costLabel(cap), next: costLabel(price) }),
+              confirmText: t("composer.run"),
+            }))
+          )
+            throw error;
+          beforePost();
+          return submit(price);
+        });
         change((doc) =>
           applyNodeFlowTask(doc, attempt!.id, task, {
             batchResultMode: readNodeFlowBatchResultMode(),
@@ -606,6 +679,37 @@ export function useNodeFlow(
           errorCode: task.errorCode ?? null,
         };
       } catch (error) {
+        if (interrupted && attempt) {
+          // No POST was accepted. An earlier unknown request must still keep its key.
+          setRun(
+            previousStatus === "unknown"
+              ? { ...attempt, status: "unknown" }
+              : compactNodeFlowRun({ ...attempt, status: "cancelled" }),
+          );
+          return { status: "blocked", runId: attempt.id, errorCode: interrupted };
+        }
+        if (error instanceof ApiError && error.code === "QUOTE_CHANGED" && attempt) {
+          const price = error.details?.microUsd;
+          const message = t("priceChanged", {
+            cost: typeof price === "number" ? costLabel(price) : t("groupExecution.unknownCost"),
+          });
+          setRun(
+            failNodeFlowSubmission(
+              { ...attempt, errorCode: error.code },
+              true,
+              previousStatus === "unknown",
+              message,
+            ),
+          );
+          toast.error(message);
+          return {
+            status: "failed",
+            runId: attempt.id,
+            error: message,
+            errorCode: error.code,
+            quoteMicroUsd: typeof price === "number" ? price : undefined,
+          };
+        }
         const rejected =
           error instanceof ApiError &&
           !!error.status &&
@@ -628,6 +732,8 @@ export function useNodeFlow(
     [
       billingEnabled,
       change,
+      confirmPrice,
+      costLabel,
       enqueueAdmission,
       projectId,
       save,

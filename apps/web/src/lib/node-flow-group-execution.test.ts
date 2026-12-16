@@ -10,6 +10,7 @@ import {
 } from "@repo/shared";
 import { createNodeFlowNode, createNodeFlowRun } from "./node-flow.ts";
 import {
+  checkNodeFlowGroupStep,
   collectNodeFlowGroupExecutionRecoveryNodeIds,
   isNodeFlowGroupExecutionNodeDone,
   planNodeFlowGroupExecution,
@@ -517,7 +518,7 @@ test("invalid drafts block the confirmed run through unknownCost", () => {
   assert.ok(plan);
   assert.deepEqual(
     plan.steps.map((step) => step.microUsd),
-    [null, videoSettingsMicroUsd(firstFrameVideo)],
+    [null, null],
   );
   assert.equal(plan.totalMicroUsd, null);
   // An unknown cost is a blocker: a plan must not be confirmable without a known total.
@@ -689,8 +690,7 @@ test("quotes default first-frame video settings and allows an image-to-video dep
     plan.steps.map((step) => step.nodeId),
     ["image", "video"],
   );
-  // Video pricing depends on settings only, so the default first-frame draft is quotable even
-  // though its input media does not exist yet.
+  // The pending image satisfies the frame input without affecting the video duration.
   assert.equal(plan.steps[1]?.microUsd, videoSettingsMicroUsd(video));
   assert.equal(plan.totalMicroUsd, imageMicroUsd(image, 0) + videoSettingsMicroUsd(video));
   assert.deepEqual(plan.reasons, []);
@@ -947,6 +947,15 @@ test("passes preflight for a valid pending upstream video node and blocks when c
   assert.ok(validPlan);
   assert.equal(validPlan.canRun, true);
   assert.deepEqual(validPlan.reasons, []);
+  assert.equal(
+    validPlan.steps[1].microUsd,
+    quoteVideoMicroUsd({
+      modelId: "happywan",
+      duration: 5,
+      resolution: "720p",
+      referenceVideoSeconds: [6],
+    }).microUsd,
+  );
 
   // Adding an external ready 42s clip makes cumulative duration 42 + 6 = 48s > 45s HappyWan limit
   const longReadyClip = videoNode("long-ready");
@@ -1035,4 +1044,37 @@ test("recovery ids keep non-completed extras and never re-include succeeded or a
   });
   assert.equal(recovered?.steps.find((s) => s.nodeId === "c")?.runStatus, "succeeded");
   assert.equal(recovered?.totalMicroUsd, recovered?.steps.find((s) => s.nodeId === "a")?.microUsd);
+});
+
+test("the plan freezes effective inputs and prices, ignoring geometry while detecting even same-cost prompt edits", () => {
+  const target = imageNode("target");
+  const doc = makeDocument({
+    nodes: [target, imageNode("peer")],
+    groups: [group("g", ["target", "peer"])],
+  });
+  const plan = planNodeFlowGroupExecution(doc, "g")!;
+  const step = plan.steps[0];
+  const old = structuredClone(step);
+  target.position.x += 30;
+  assert.equal(checkNodeFlowGroupStep(doc, step), null);
+  target.draft.prompt = "Same cost but different";
+  assert.equal(checkNodeFlowGroupStep(doc, step), "changed");
+  target.draft.count = 4;
+  assert.deepEqual(step, old);
+  assert.notEqual(planNodeFlowGroupExecution(doc, "g")?.totalMicroUsd, plan.totalMicroUsd);
+  assert.equal(checkNodeFlowGroupStep(doc, step), "changed");
+});
+
+test("a source removed along with its edge stays a missing dependency of the confirmed step", () => {
+  const source = textNode("source", "caption");
+  const doc = makeDocument({
+    nodes: [source, imageNode("shot")],
+    edges: [{ id: "edge", source: "source", target: "shot" }],
+    groups: [group("g", ["source", "shot"])],
+  });
+  const step = planNodeFlowGroupExecution(doc, "g")!.steps[0];
+  doc.nodes.shift();
+  doc.edges = [];
+  assert.equal(checkNodeFlowGroupStep(doc, step), "missing");
+  assert.equal(isNodeFlowGroupExecutionNodeDone(doc, "source"), false);
 });

@@ -1,6 +1,6 @@
 import type { NodeFlowDocument } from "@repo/shared";
 import { getNodeFlowRun } from "./node-flow";
-import { getNodeFlowReferences, projectNodeFlowPrompt } from "./node-flow-references";
+import { previewNodeFlowRequest } from "./node-flow-quote";
 import { getNodeFlowRunLifecycle, type NodeFlowRunLifecycle } from "./node-flow-run-lifecycle";
 
 /**
@@ -28,6 +28,7 @@ export type NodeFlowBatchEntryStatus =
 export interface NodeFlowBatchEntry {
   nodeId: string;
   title: string;
+  approvedMicroUsd: number;
   status: NodeFlowBatchEntryStatus;
   attempts: number;
   lastError: string | null;
@@ -156,6 +157,7 @@ function isQueueState(value: unknown): value is NodeFlowBatchQueueState {
       typeof record.title === "string" &&
       typeof record.status === "string" &&
       ENTRY_STATUSES.has(record.status) &&
+      isNonNegativeInteger(record.approvedMicroUsd) &&
       isNonNegativeInteger(record.attempts) &&
       (record.lastError === null || typeof record.lastError === "string") &&
       (record.nextAttemptAt === null || isFiniteNumber(record.nextAttemptAt)) &&
@@ -191,6 +193,7 @@ export function parseNodeFlowBatchQueueState(value: unknown): NodeFlowBatchQueue
       title: entry.title,
       status: entry.status,
       attempts: entry.attempts,
+      approvedMicroUsd: entry.approvedMicroUsd,
       lastError: entry.lastError,
       nextAttemptAt: entry.nextAttemptAt,
       taskId: entry.taskId,
@@ -228,18 +231,18 @@ export function createNodeFlowBatchQueue(
     seen.add(nodeId);
     const node = nodesById.get(nodeId);
     if (node?.type !== "video") continue;
+    if (getNodeFlowRunLifecycle(document, nodeId).active) continue;
+    let approvedMicroUsd: number;
     try {
-      const references = getNodeFlowReferences(document, nodeId);
-      if (!projectNodeFlowPrompt(node.draft, references).prompt.trim()) continue;
+      approvedMicroUsd = previewNodeFlowRequest(document, node).microUsd;
     } catch {
-      // A broken mention or oversized prompt must not prevent other shots from starting.
       continue;
     }
-    if (getNodeFlowRunLifecycle(document, nodeId).active) continue;
     const baseline = getNodeFlowRun(document, nodeId)?.id;
     entries.push({
       nodeId,
       title: node.title.trim() || "Video",
+      approvedMicroUsd,
       status: "queued",
       attempts: 0,
       lastError: null,
@@ -256,6 +259,22 @@ export function createNodeFlowBatchQueue(
     retryLimit: normalizeOption(options.retryLimit, NODE_FLOW_BATCH_DEFAULTS.retryLimit),
     lastSubmitAt: null,
   };
+}
+
+export function defaultNodeFlowBatchSelection(
+  document: NodeFlowDocument,
+  eligible: readonly NodeFlowBatchEntry[],
+) {
+  return eligible
+    .filter((entry) => {
+      const { retainedCount, resultCount } = getNodeFlowRunLifecycle(document, entry.nodeId);
+      return retainedCount === 0 && resultCount === 0;
+    })
+    .map((entry) => entry.nodeId);
+}
+
+export function nodeFlowBatchTotal(entries: readonly NodeFlowBatchEntry[]) {
+  return entries.reduce((sum, entry) => sum + entry.approvedMicroUsd, 0);
 }
 
 export function submittedBatchRun(
@@ -512,10 +531,11 @@ function reconcileEntry(
   if (run && run.status === "failed") {
     const hasErrorCode = typeof run.errorCode === "string" && run.errorCode.trim().length > 0;
     const retryable =
-      !run.taskId ||
-      (hasErrorCode
-        ? isNodeFlowBatchRetryableErrorCode(run.errorCode)
-        : isNodeFlowBatchRetryableMessage(run.error));
+      run.errorCode !== "QUOTE_CHANGED" &&
+      (!run.taskId ||
+        (hasErrorCode
+          ? isNodeFlowBatchRetryableErrorCode(run.errorCode)
+          : isNodeFlowBatchRetryableMessage(run.error)));
     return failureEntry(entry, { retryable, error: run.error ?? "" }, now, retryLimit);
   }
   if (run && run.status === "cancelled") {
