@@ -389,21 +389,44 @@ export async function withRetry<T>(fn: () => Promise<T>, label: string): Promise
   throw lastError;
 }
 
-export async function downloadFalFile(url: string, label: string) {
+export async function downloadFalFile(url: string, label: string, signal?: AbortSignal) {
   const hasProxy = getProxyEnv();
   console.log("[fal.ai] Download request", {
     label,
-    url,
     viaProxy: hasProxy,
   });
 
   return await undiciFetch(url, {
+    signal,
     dispatcher: getProxyDispatcher(),
     headers: {
       "User-Agent": "Berryon/1.0 (+fal-download)",
       Accept: "*/*",
     },
   });
+}
+
+const retryableDownloadStatuses = new Set([408, 429, 500, 502, 503, 504]);
+
+export async function downloadFalMedia(url: string, label: string) {
+  const deadline = AbortSignal.timeout(180_000);
+  for (let attempt = 1; ; attempt++) {
+    deadline.throwIfAborted();
+    let delay = 1000 * 2 ** (attempt - 1);
+    try {
+      const response = await downloadFalFile(url, label, deadline);
+      if (response.ok) return Buffer.from(await response.arrayBuffer());
+      await response.body?.cancel().catch(() => {});
+      const retryAfter = Number(response.headers.get("retry-after"));
+      if (attempt >= 3 || !retryableDownloadStatuses.has(response.status) || retryAfter > 15) {
+        throw new Error(`Failed to download fal.ai ${label}: ${response.status}`);
+      }
+      if (retryAfter > 0) delay = Math.max(delay, retryAfter * 1000);
+    } catch (error) {
+      if (!(error instanceof TypeError) || attempt >= 3 || deadline.aborted) throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, delay));
+  }
 }
 
 export async function resolveToUrl(image: string): Promise<string> {

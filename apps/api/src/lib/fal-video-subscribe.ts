@@ -1,4 +1,4 @@
-import { downloadFalFile, withRetry } from "./fal-ai-utils";
+import { downloadFalMedia, withRetry } from "./fal-ai-utils";
 import type { GenerateVideoResult } from "./generation-types";
 import { getFalClient } from "./media-byok-context";
 
@@ -56,11 +56,7 @@ export async function downloadFalVideoResult(
     throw new Error("No video returned from fal.ai");
   }
 
-  const response = await downloadFalFile(data.video.url, `video:${modelId}`);
-  if (!response.ok) {
-    throw new Error(`Failed to download fal.ai video: ${response.status}`);
-  }
-  const videoData = Buffer.from(await response.arrayBuffer());
+  const videoData = await downloadFalMedia(data.video.url, `video:${modelId}`);
 
   const durationMs = Date.now() - startTime;
   console.log(`[fal.ai] Video ${operation} complete`, {

@@ -87,6 +87,13 @@ ANTHROPIC_MODEL=claude-sonnet-4-6
 
 For a compatible service, set the key, base URL and model ID from **the same service**. Choose a model with tool calling and access on your account. Use the OpenAI group for Chat Completions (include the version path such as `/v1`) or the Anthropic group for Messages (omit the final `/v1/messages`). Use a trusted HTTPS endpoint reachable from Docker. Text nodes reject localhost and private addresses.
 
+These two compatible configurations were also tested with real text-node and Design Agent requests. Use either group with either media key. The values below are examples for those providers. Check that your account can use the named model.
+
+| Service | Key field | Base URL | Model |
+| --- | --- | --- | --- |
+| DeepSeek via Chat Completions | DeepSeek key in `OPENAI_API_KEY` | `OPENAI_BASE_URL=https://api.deepseek.com/v1` | `OPENAI_MODEL=deepseek-flash` |
+| MiniMax via Messages | MiniMax key in `ANTHROPIC_API_KEY` | `ANTHROPIC_BASE_URL=https://api.minimaxi.com/anthropic` | `ANTHROPIC_MODEL=MiniMax-M3` |
+
 **Which key wins?** Personal keys in **Settings → API Keys (BYOK)** take priority over instance defaults for supported requests. If you supply both media keys at the same level, Berryon prefers APIMart for shared models. A failed request does not automatically switch providers. The self-host language model order at each level is OpenAI, DeepSeek, then Anthropic. If you already use the separate `DEEPSEEK_API_KEY`, clear it and `OPENAI_API_KEY` before testing Anthropic.
 
 ### Check the setup
@@ -114,5 +121,6 @@ Let active jobs finish, stop the old stack, update the checkout and rerun setup.
 - **Startup stalls during a download.** Check access to Docker Hub, Debian mirrors and the npm registry from Docker. When memory is tight, try `COMPOSE_PARALLEL_LIMIT=1 sh scripts/setup-selfhost.sh`.
 - **Cannot find the code.** Request it once more, then read the API logs for that address. The code is time-limited. Avoid sharing a screenshot of the logs.
 - **Configuration contains placeholders.** If you copied the example by hand and have never initialized data, move the unused copy aside and run the script. For an existing installation recover the original secrets from backup.
+- **A generation finished at fal.ai but the canvas shows a failure.** Check that Docker can download files from the provider’s media host, including `*.fal.media`. Berryon retries transient image and video downloads up to three attempts using the same result. Check the provider dashboard before starting another generation. A new request can incur another charge.
 - **Jobs do not start.** Check the worker logs and provider configuration. Inspect only the relevant service logs and redact credentials, email addresses and media URLs before filing a report.
 - **The browser cannot export MP4.** Try a short clip in current desktop Chrome or Edge. Browser codec availability and memory affect export. See the [video guide](node-flow/quickstart.md).
