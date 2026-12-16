@@ -19,16 +19,10 @@ const SCAN_ROOT = path.join(process.cwd(), "apps/web/src");
 const EXTENSIONS = [".ts", ".tsx"];
 const EXCLUDE_DIRS = ["node_modules", "dist", ".git", ".turbo"];
 
-// Files allowed to use raw <img> or new Image().
-// Reasons documented next to each entry.
 const WHITELIST = new Set([
   "components/common/cdn-image.tsx", // the component itself
   "lib/cdn-image.ts", // the helper itself
-  "lib/image-assets.ts", // already sets crossOrigin="anonymous"
-  "components/common/logo.tsx", // local /assets/logo.png
-  "components/canvas/canvas-context-menu.tsx", // blob: URL from fetch()
   "stores/upload-slice.ts", // blob: URL from File
-  "components/canvas/video-shape-component.tsx", // poster is data: URL; video element already sets crossOrigin
 ]);
 
 const IMG_PATTERN = /<img[\s>]/;
@@ -60,7 +54,6 @@ function scan(file: string, relative: string): Violation[] {
   const lines = text.split("\n");
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    // Skip single-line comments and lines with explicit opt-out
     if (line.includes("cdn-image-ok")) continue;
     if (IMG_PATTERN.test(line)) {
       violations.push({ file: relative, line: i + 1, text: line.trim(), kind: "img" });

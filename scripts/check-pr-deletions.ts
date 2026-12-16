@@ -129,9 +129,7 @@ function main(): number {
   console.error(
     "If you did not intend these deletions, the branch was probably built from a stale worktree:",
   );
-  console.error(
-    "recreate it from origin/main and reapply only your changes. See docs/AGENT_GIT_RUNBOOK.md.",
-  );
+  console.error("recreate it from origin/main and reapply only your changes.");
 
   const summaryPath = env.GITHUB_STEP_SUMMARY;
   if (summaryPath) {
@@ -142,7 +140,7 @@ function main(): number {
         `Base: \`${base.slice(0, 9)}\` — ${deleted.length} deleted file(s):`,
         ...deleted.map((file) => `- \`${file}\``),
         "",
-        "Add the `allow-deletions` label only for intentional removals. See `docs/AGENT_GIT_RUNBOOK.md`.",
+        "Add the `allow-deletions` label only for intentional removals.",
       ].join("\n");
       execFileSync("sh", ["-c", `cat >> "$GITHUB_STEP_SUMMARY"`], { input: `${summary}\n` });
     } catch {

@@ -243,7 +243,7 @@ function isApiFullDbInput(file) {
   );
 }
 
-async function runStaticSlice(files, scope, workspace) {
+async function runStaticSlice(files, scope, workspace, base) {
   const { rootScripts, byPath } = workspace;
   const hasRoot = (name) => Object.hasOwn(rootScripts, name);
   const fastTasks = [];
@@ -271,7 +271,9 @@ async function runStaticSlice(files, scope, workspace) {
     fastTasks.push(() => runCommand("biome", ["exec", "biome", "check", ...lintFiles]));
   }
 
-  // 2. Structural & invariant guards (dynamically gated on script existence)
+  if (hasRoot("check:comments")) {
+    fastTasks.push(() => runCommand("check:comments", ["check:comments", base]));
+  }
   if (hasRoot("check:pnpm")) {
     fastTasks.push(() => runCommand("check:pnpm", ["check:pnpm"]));
   }
@@ -304,7 +306,7 @@ async function runStaticSlice(files, scope, workspace) {
     fastTasks.push(() => runCommand("check:domain-config", ["check:domain-config"]));
   }
 
-  // 3. Root script unit tests (run changed tests + companion tests for changed scripts)
+  // Root script unit tests (run changed tests + companion tests for changed scripts)
   const rootMjsTests = new Set();
   const rootTsTests = new Set();
   for (const file of files) {
@@ -348,7 +350,7 @@ async function runStaticSlice(files, scope, workspace) {
     );
   }
 
-  // 4. Parallel typechecks for every affected package
+  // Parallel typechecks for every affected package
   for (const pkgPath of scope.packages) {
     const pkg = byPath.get(pkgPath);
     if (!pkg) continue;
@@ -674,14 +676,14 @@ async function main() {
   if (command === "release") {
     await runReleaseChecks(files, scope, workspace);
   } else if (slice === "static") {
-    if (scope.run_static) await runStaticSlice(files, scope, workspace);
+    if (scope.run_static) await runStaticSlice(files, scope, workspace, base);
   } else if (slice === "database") {
     if (scope.run_api_db) await runDatabaseSlice(files, scope, workspace);
   } else if (slice === "web") {
     if (scope.run_web) await runWebSlice(scope, workspace);
   } else if (slice === "all") {
     // Run static (lint/tsc/unit) first for fast fail and clean CPU budget, then run DB + Web concurrently.
-    if (scope.run_static) await runStaticSlice(files, scope, workspace);
+    if (scope.run_static) await runStaticSlice(files, scope, workspace, base);
     const heavySlices = [];
     const bothHeavy = scope.run_api_db && scope.run_web;
     if (scope.run_api_db) {

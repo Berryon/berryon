@@ -28,19 +28,6 @@ const SCAN_ROOT = path.join(process.cwd(), "apps/web/src");
 const EXTENSIONS = [".ts", ".tsx"];
 const EXCLUDE_DIRS = ["node_modules", "dist", ".git", ".turbo"];
 
-// Files allowed to have unsanitized meta writes.
-// These are the sanitization functions themselves or test files.
-const WHITELIST = new Set([
-  "lib/generation-binding.ts", // sanitizeSerializableMeta implementation
-  "lib/image-assets/sanitize.ts", // sanitizeMeta implementation
-  "lib/generation-binding.test.ts",
-  "lib/placeholder-layout.test.ts",
-  "components/canvas/generation-task-sync-utils.test.ts",
-  "components/canvas/layers-panel/layer-item-utils.test.ts",
-  "components/canvas/layers-panel/layer-item-utils.state.test.ts",
-]);
-
-// Function names that sanitize meta
 const SANITIZE_FUNCTIONS = new Set([
   "sanitizeMeta",
   "sanitizeSerializableMeta",
@@ -152,7 +139,6 @@ function main() {
   const violations: Violation[] = [];
   for (const full of files) {
     const relative = path.relative(SCAN_ROOT, full);
-    if (WHITELIST.has(relative)) continue;
     violations.push(...scan(full, relative));
   }
 

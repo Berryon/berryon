@@ -182,6 +182,9 @@ importers:
       oxc-parser:
         specifier: 0.148.0
         version: 0.148.0
+      postcss:
+        specifier: 8.5.28
+        version: 8.5.28
       tsx:
         specifier: ^4.23.13
         version: 4.23.13

@@ -73,7 +73,6 @@ jobs:
       - name: Run static checks, typecheck and unit tests
         run: |
           git cat-file -e "$CI_BASE_SHA" || git fetch --depth=1 origin "$CI_BASE_SHA"
-          node scripts/check-comments.mjs "$CI_BASE_SHA"
           node scripts/ci.mjs run --slice static
 
   database:

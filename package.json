@@ -9,7 +9,7 @@
     "dev:worker": "corepack pnpm@12.5.1 --filter @repo/worker start",
     "build": "turbo run build",
     "worker": "corepack pnpm@12.5.1 --filter @repo/worker start",
-    "lint": "turbo run lint",
+    "lint": "node scripts/check-comments.mjs --branch && turbo run lint",
     "format": "biome format --write .",
     "check": "biome check --write .",
     "check:comments": "node scripts/check-comments.mjs",
@@ -43,6 +43,7 @@
     "husky": "^9.1.7",
     "knip": "6.34.0",
     "oxc-parser": "0.148.0",
+    "postcss": "8.5.28",
     "tsx": "^4.23.13",
     "turbo": "^2.10.12",
     "typescript": "7.0.2"
