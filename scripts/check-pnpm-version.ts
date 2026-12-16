@@ -58,7 +58,7 @@ if (recorded?.specifier !== expected || recorded.version !== expected) {
   console.error(
     "   pnpm 12 fails a frozen install while the two disagree. Migrate the lockfile with the pinned pnpm:",
   );
-  console.error("     corepack pnpm@" + expected + " install --lockfile-only");
+  console.error(`     corepack pnpm@${expected} install --lockfile-only`);
   process.exit(1);
 }
 
@@ -117,7 +117,7 @@ if (sameMajor) {
 }
 console.error("");
 console.error("   Re-run with the repo-pinned toolchain:");
-console.error("     corepack pnpm@" + expected + " <command>");
+console.error(`     corepack pnpm@${expected} <command>`);
 console.error("   Or enable corepack so a bare pnpm resolves to the pinned version:");
 console.error("     corepack enable");
 process.exit(1);
