@@ -266,7 +266,6 @@ export function ImageSettings({
               </div>
             )}
 
-            {/* Aspect Ratio Grid */}
             <div
               className={`${showQuality || showResolution ? "border-t border-border/80" : ""} px-3.5 py-3`}
             >
@@ -444,7 +443,6 @@ export function VideoSettings({
 
   return (
     <>
-      {/* Aspect Ratio */}
       <div className="px-3.5 py-3.5">
         <SectionLabel>{t("settings.aspectRatio")}</SectionLabel>
         <div className="grid grid-cols-3 gap-1.5">
@@ -473,7 +471,6 @@ export function VideoSettings({
         </div>
       </div>
 
-      {/* Duration */}
       <div className="border-t border-border/80 px-3.5 py-3.5">
         <SectionLabel>{t("settings.duration")}</SectionLabel>
         <VideoDurationSlider

@@ -13,7 +13,6 @@ const ordersRoute = new Hono()
    * Get current user's order history with pagination
    */
   .get("/", zValidator("query", ordersQuerySchema), async (c) => {
-    // Authentication check
     const session = await getSessionOrMock(c);
     if (!session) {
       return errors.unauthorized(c);

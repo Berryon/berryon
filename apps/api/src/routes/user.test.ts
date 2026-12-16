@@ -15,7 +15,6 @@ describe("deleteUser", () => {
 
     await deleteUser(testUser.id);
 
-    // Verify user is gone
     const [found] = await db.select().from(user).where(eq(user.id, testUser.id));
     expect(found).toBeUndefined();
 

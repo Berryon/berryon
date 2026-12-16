@@ -285,7 +285,6 @@ const app = baseApp
  */
 export type AppType = typeof app;
 
-// Start server
 let server: ServerType | null = null;
 
 async function startServer() {

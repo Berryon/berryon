@@ -49,7 +49,6 @@ function boxBlurGrayscale(src: Float32Array, w: number, h: number, radius: numbe
   const dst = new Float32Array(w * h);
   const diam = radius * 2 + 1;
 
-  // Horizontal pass
   for (let y = 0; y < h; y += 1) {
     const row = y * w;
     let sum = 0;
@@ -65,7 +64,6 @@ function boxBlurGrayscale(src: Float32Array, w: number, h: number, radius: numbe
     }
   }
 
-  // Vertical pass
   for (let x = 0; x < w; x += 1) {
     let sum = 0;
     for (let dy = -radius; dy <= radius; dy += 1) {

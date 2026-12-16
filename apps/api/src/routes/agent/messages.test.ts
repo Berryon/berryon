@@ -20,7 +20,6 @@ import { createMockServices } from "../../test/mocks";
 import { createTestProject, createTestUser } from "../../test/setup";
 import eventsRoute from "./events";
 
-// Mock the mock-session module
 vi.mock("../../lib/mock-session", () => ({
   getSessionOrMock: vi.fn().mockResolvedValue({
     user: {

@@ -37,7 +37,6 @@ COPY packages/shared/package.json ./packages/shared/package.json
 COPY packages/generation-core/package.json ./packages/generation-core/package.json
 COPY apps/api/package.json ./apps/api/package.json
 
-# Only production dependencies for @repo/api and its workspace packages.
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm config set store-dir /pnpm/store && \
     pnpm install --frozen-lockfile --prod --filter "@repo/api..."

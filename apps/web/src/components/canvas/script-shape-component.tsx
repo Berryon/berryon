@@ -208,7 +208,6 @@ export const ScriptShapeComponent = memo(function ScriptShapeComponent({
         )}
       </div>
 
-      {/* Content */}
       <InteractiveZone
         enabled={isSelected && !isReadonly}
         className="script-editor min-h-0 flex-1 overflow-hidden"

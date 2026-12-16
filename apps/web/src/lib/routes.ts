@@ -11,7 +11,6 @@ export const ROUTES = {
   EXPLORE_DETAIL: "/explore/:slugOrId",
   PROFILE: "/u/:handle",
 
-  // Protected routes - App
   PROJECTS: "/projects",
   BRAND_KITS: "/brand-kits",
   BRAND_KIT_NEW: "/brand-kits/new",

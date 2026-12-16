@@ -238,7 +238,6 @@ export function CanvasPage() {
     [id, updateProjectAsync],
   );
 
-  // Rename project
   const handleRename = useCallback(
     (newName: string) => {
       updateProjectMutate(

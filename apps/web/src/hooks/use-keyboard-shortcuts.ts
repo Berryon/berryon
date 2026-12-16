@@ -144,7 +144,6 @@ export function handleCanvasKeyDown(editor: Editor, e: KeyboardEvent) {
 
   const keyLower = e.key.toLowerCase();
 
-  // Zoom & View
   if (modifier && !otherModifier && !e.altKey) {
     if (e.key === "+" || e.key === "=") {
       e.preventDefault();
@@ -208,7 +207,6 @@ export function handleCanvasKeyDown(editor: Editor, e: KeyboardEvent) {
     return;
   }
 
-  // Delete / Escape
   if ((e.key === "Delete" || e.key === "Backspace") && !modifier && !otherModifier && !e.altKey) {
     // Focus may briefly fall back to body while a portal mounts or an input blurs.
     if (hasOpenOverlaySurface()) return;
@@ -272,14 +270,12 @@ export function handleCanvasKeyDown(editor: Editor, e: KeyboardEvent) {
 
   if (modifier || otherModifier || e.altKey) return;
 
-  // Shortcuts modal (?)
   if (e.key === "?") {
     e.preventDefault();
     useCanvasRailStore.getState().toggleShortcutsModal();
     return;
   }
 
-  // Shift + key shortcuts
   if (e.shiftKey) {
     if (e.code === "Digit1") {
       e.preventDefault();
@@ -316,7 +312,6 @@ export function handleCanvasKeyDown(editor: Editor, e: KeyboardEvent) {
     return;
   }
 
-  // Layer front/back
   if (e.key === "]") {
     e.preventDefault();
     reorderLayers(editor, "front");
@@ -328,7 +323,6 @@ export function handleCanvasKeyDown(editor: Editor, e: KeyboardEvent) {
     return;
   }
 
-  // Single-key Tools
   switch (keyLower) {
     case "v":
       e.preventDefault();

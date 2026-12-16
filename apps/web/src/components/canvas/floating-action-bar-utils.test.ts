@@ -322,10 +322,8 @@ test("getSelectionKey: mixed uses count", () => {
   assert.equal(getSelectionKey({ type: "mixed", count: 7 }), "mx:7");
 });
 
-// ---------------------------------------------------------------------------
 // clampImageParamsForModel — shared fallback policy used by both
 // deriveInitialParams and FloatingActionBar.setCurrentModel
-// ---------------------------------------------------------------------------
 
 test("clampImageParamsForModel: preserves supported wish values verbatim", () => {
   const seedream = getImageModelConfig("seedream-4.5");

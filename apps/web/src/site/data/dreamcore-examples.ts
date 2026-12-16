@@ -11,7 +11,7 @@ type DreamcoreExample = {
 
 /**
  * Retro-film dreamcore pairs: an ordinary photo, a faded 35mm pastel grade, and one impossible
- * element treated as normal. Sources and provenance: docs/marketing/2026-11-27-dreamcore-film-examples.md.
+ * element treated as normal. See Berryon Cloud’s marketing notes in 2026-11-27-dreamcore-film-examples.md.
  */
 export const dreamcoreExamples: readonly DreamcoreExample[] = [
   {

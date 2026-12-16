@@ -1,7 +1,3 @@
-/**
- * AI Image Vectorization Route Tests
- */
-
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";

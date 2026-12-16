@@ -82,7 +82,7 @@ apps/api/.local/
 # Local Playwright CLI debug logs
 .playwright-cli/
 
-# Local visual verification output (pnpm verify:web)
+# Local verification artifacts
 /artifacts/
 
 # Local PDP pack artefacts (generated image sets, boards, exports)

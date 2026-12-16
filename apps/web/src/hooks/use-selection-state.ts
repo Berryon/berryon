@@ -156,7 +156,6 @@ export function useSelectionState() {
       return meta?.source !== "generating" && meta?.source !== "draft";
     });
 
-    // Build images list
     const images: SelectedImage[] = [];
     for (const shape of imageShapes) {
       const assetId = shape.props.assetId;
@@ -199,7 +198,6 @@ export function useSelectionState() {
       h: maxY - minY,
     };
 
-    // Convert to screen coordinates
     const screenCenter = editor.pageToScreen({ x: minX + (maxX - minX) / 2, y: minY });
     const screenBottom = editor.pageToScreen({ x: minX + (maxX - minX) / 2, y: maxY });
     const screenTop = editor.pageToScreen({ x: minX + (maxX - minX) / 2, y: minY });
@@ -209,7 +207,6 @@ export function useSelectionState() {
       topY: screenTop.y,
     };
 
-    // Check for storyboard table selection
     if (selectedShapes.length === 1 && selectedShapes[0].type === STORYBOARD_TABLE_TYPE) {
       return {
         selection: {
@@ -240,7 +237,6 @@ export function useSelectionState() {
     const hasNonImageShapes = selectedShapes.length > imageShapes.length;
 
     if (hasNonImageShapes) {
-      // Check if only a single video shape is selected
       if (selectedShapes.length === 1 && selectedShapes[0].type === "video") {
         const videoShape = selectedShapes[0] as TLVideoShape;
         const assetId = videoShape.props.assetId;

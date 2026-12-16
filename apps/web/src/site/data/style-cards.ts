@@ -219,7 +219,7 @@ export const designStyleCollection = [
 ] as const;
 
 // Each cover is a distinct photograph and its generated transformation.
-// Photography credits, license and generation provenance: docs/marketing/style-collection-assets.md.
+// Berryon Cloud records photo credits, licenses and generation details in style-collection-assets.md.
 export const styleCollection = [
   futureArtCard,
   retroPosterStyle,

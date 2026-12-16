@@ -68,10 +68,8 @@ export interface UploadTask {
 }
 
 export interface UploadSlice {
-  // State
   uploadTasks: Map<string, UploadTask>;
 
-  // Actions
   startUpload: (
     taskId: string,
     shapeId: string,
@@ -111,7 +109,6 @@ function computeCanStartNewUpload(tasks: Map<string, UploadTask>): boolean {
   return computeUploadingCount(tasks) < MAX_CONCURRENT_UPLOADS;
 }
 
-// Selectors
 export const selectUploadingCount = (state: { uploadTasks: Map<string, UploadTask> }) =>
   computeUploadingCount(state.uploadTasks);
 
@@ -314,10 +311,8 @@ export const createUploadSlice: StateCreator<UploadSlice & UploadSliceDeps, [], 
   set,
   get,
 ) => ({
-  // Initial state
   uploadTasks: new Map(),
 
-  // Actions
   startUpload: (
     taskId: string,
     shapeId: string,

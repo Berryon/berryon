@@ -297,7 +297,6 @@ export function MultiSelectToolbar({
         />
       ) : null}
 
-      {/* Batch download */}
       <button
         type="button"
         onClick={handleBatchDownload}
