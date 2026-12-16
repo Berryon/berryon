@@ -456,7 +456,7 @@ export function applyPdpBoardToCanvas(
   // it cross into the product.
   for (const node of board.nodes) {
     if (node.type !== "image" || !node.overlay || node.overlay.items.length === 0) continue;
-    const imageBounds = editor.getShapePageBounds(`pdp-${board.packId}-${node.id}` as TLShapeId);
+    const imageBounds = editor.getShapePageBounds(createShapeId(`pdp-${board.packId}-${node.id}`));
     if (!imageBounds) continue;
     const prefix = `shape:pdp-${board.packId}-${node.id}-text-`;
     const groupIds = shapeIds.filter((id) => id.startsWith(prefix));
