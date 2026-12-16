@@ -104,6 +104,8 @@ test("rejects newly introduced debt markers, missing references and decorative d
     ["HACK workaround", /issue/],
     ["----- helpers -----", /separator/],
     ["See docs/missing.md.", /Missing repository/],
+    ["参考：docs/missing.md。", /Missing repository/],
+    ["参见（docs/missing.md），谢谢。", /Missing repository/],
     ["biome-ignore lint/style/foo", /reason/],
     ["@ts-expect-error", /reason/],
     ["cdn-image-ok:", /reason/],
@@ -178,4 +180,35 @@ test("resolves package-local scripts without accepting references to sibling wor
   assert.deepEqual(failures, [
     "apps/api/index.ts:1: Missing repository reference: scripts/render.mjs",
   ]);
+});
+
+test("moving a file between workspaces rechecks only references the move broke", (t) => {
+  const { cwd, git, put } = repository(t);
+  mkdirSync(join(cwd, "apps/web/scripts"), { recursive: true });
+  mkdirSync(join(cwd, "apps/api/scripts"), { recursive: true });
+  put("apps/web/scripts/local.mjs", "export {};");
+  put("apps/web/index.ts", "// TODO later\n// See scripts/legacy.mjs\n// See scripts/local.mjs\n");
+  git("add", "apps");
+  git(
+    "-c",
+    "user.name=Fixture",
+    "-c",
+    "user.email=test@example.org",
+    "-c",
+    "commit.gpgsign=false",
+    "-c",
+    "core.hooksPath=/dev/null",
+    "commit",
+    "-qm",
+    "workspace",
+  );
+  git("mv", "apps/web/index.ts", "apps/api/index.ts");
+  const expected = ["apps/api/index.ts:3: Missing repository reference: scripts/local.mjs"];
+  assert.deepEqual(regressions("HEAD", cwd), expected);
+  assert.deepEqual(regressions("HEAD", cwd, { staged: true }), expected);
+  put("apps/api/scripts/local.mjs", "export {};");
+  assert.deepEqual(regressions("HEAD", cwd), []);
+  assert.deepEqual(regressions("HEAD", cwd, { staged: true }), expected);
+  git("add", "apps/api/scripts/local.mjs");
+  assert.deepEqual(regressions("HEAD", cwd, { staged: true }), []);
 });
