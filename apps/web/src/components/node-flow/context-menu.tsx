@@ -1,6 +1,7 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { NODE_FLOW_PIN_COLORS, type NodeFlowNodePin, type NodeFlowPinColor } from "@repo/shared";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { isComposingKey } from "@/lib/ime-keyboard";
 import { nextNodeFlowContextMenuIndex } from "@/lib/node-flow-context-menu";
@@ -8,7 +9,11 @@ import {
   isNodeFlowContextMenuRowAvailable,
   type NodeFlowContextMenuAvailabilityState,
 } from "@/lib/node-flow-context-menu-availability";
-import { isNodeFlowShortcutTarget, nodeFlowMenuShortcut } from "@/lib/node-flow-keys";
+import {
+  isNodeFlowNativePasteKey,
+  isNodeFlowShortcutTarget,
+  nodeFlowMenuShortcut,
+} from "@/lib/node-flow-keys";
 import { useFlowMenuPosition } from "./create-menu-position";
 import "./workbench.css";
 import "./context-menu.css";
@@ -141,6 +146,13 @@ export function NodeFlowContextMenu({
         !isNodeFlowShortcutTarget(event.target, content)
       )
         return;
+      if (isNodeFlowNativePasteKey(event)) {
+        // Leave the key to the browser: its native `paste` event needs no clipboard permission.
+        // The canvas ignores paste events while a menu is open, so close it synchronously,
+        // before the browser dispatches `paste` for this keystroke.
+        if (!event.repeat) flushSync(onClose);
+        return;
+      }
       const key = event.key;
       const shortcut = nodeFlowMenuShortcut(event);
       if (!shortcut && !["ArrowDown", "ArrowUp", "Enter", "Escape"].includes(key)) return;

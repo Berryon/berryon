@@ -420,6 +420,7 @@ export const nodeFlow = {
   branchFromSelection: "基于所选图片继续创作",
   selectionActions: "所选节点操作",
   historyBarrier: "正在生成，完成后即可撤销。",
+  clipboardReadDenied: "无法读取剪贴板，请按 ⌘V 或 Ctrl+V 粘贴。",
   missingVideoInput: "请连接一张图片作为首帧。",
   tooManyInputs: "参考图数量超过当前模型的上限。",
   invalidImageParameters: "当前模型不支持这组图片参数，请调整后重试。",

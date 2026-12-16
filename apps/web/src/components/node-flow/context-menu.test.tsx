@@ -13,7 +13,7 @@ await i18n.init({ lng: "en", resources: {} });
 afterEach(cleanup);
 after(() => dom.restore());
 
-function setup(nodeId?: string, canDelete = true) {
+function setup(nodeId?: string, canDelete = true, onAction?: (action: string) => void) {
   const actions: string[] = [];
   const view = render(
     <I18nextProvider i18n={i18n}>
@@ -24,7 +24,10 @@ function setup(nodeId?: string, canDelete = true) {
         canUndo
         canRedo
         canPaste
-        onAction={(action) => actions.push(action)}
+        onAction={(action) => {
+          actions.push(action);
+          onAction?.(action);
+        }}
         onClose={() => actions.push("close")}
       />
     </I18nextProvider>,
@@ -37,7 +40,6 @@ test("node shortcuts share menu actions with pointer activation after canvas foc
   fireEvent.keyDown(document.body, { key: "Backspace" });
   fireEvent.keyDown(document.body, { key: "Delete" });
   fireEvent.keyDown(document.body, { key: "c", metaKey: true });
-  fireEvent.keyDown(document.body, { key: "v", ctrlKey: true });
   fireEvent.keyDown(document.body, { key: "d", ctrlKey: true });
   assert.deepEqual(actions, [
     "delete",
@@ -46,13 +48,44 @@ test("node shortcuts share menu actions with pointer activation after canvas foc
     "close",
     "copy",
     "close",
-    "paste",
-    "close",
     "duplicate",
     "close",
   ]);
   fireEvent.click(container.querySelector('[data-context-action="delete"]')!);
-  assert.equal(actions[10], "delete");
+  assert.equal(actions[8], "delete");
+});
+
+test("Cmd/Ctrl+V only closes the menu and leaves the key to the native paste event", () => {
+  const own = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+  let reads = 0;
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: {
+      readText: async () => {
+        reads++;
+        return "";
+      },
+    },
+  });
+  try {
+    // Mirrors the canvas overlays: the menu's Paste action reads the async clipboard API.
+    const { actions, container } = setup("B", true, (action) => {
+      if (action === "paste") void navigator.clipboard.readText();
+    });
+    // `true`: not default-prevented, so the browser still dispatches its `paste` event.
+    assert.equal(fireEvent.keyDown(document.body, { key: "v", metaKey: true }), true);
+    assert.equal(fireEvent.keyDown(document.body, { key: "V", ctrlKey: true }), true);
+    assert.equal(fireEvent.keyDown(document.body, { key: "v", metaKey: true, repeat: true }), true);
+    assert.deepEqual(actions, ["close", "close"]);
+    assert.equal(reads, 0);
+    // Choosing the Paste row itself still uses the async clipboard API.
+    fireEvent.click(container.querySelector('[data-context-action="paste"]')!);
+    assert.deepEqual(actions.slice(0, 3), ["close", "close", "paste"]);
+    assert.equal(reads, 1);
+  } finally {
+    if (own) Object.defineProperty(navigator, "clipboard", own);
+    else Reflect.deleteProperty(navigator, "clipboard");
+  }
 });
 
 test("locked deletes, IME keys, editable fields and other overlays never dispatch commands", () => {
