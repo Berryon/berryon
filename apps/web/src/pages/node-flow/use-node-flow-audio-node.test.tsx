@@ -25,6 +25,7 @@ await i18n.init({
 const realFetch = globalThis.fetch;
 
 interface CapturedRequest {
+  owner: string | null;
   body: { model: string; text: string; voiceId: string; speed: number; requestKey?: string };
 }
 
@@ -33,7 +34,10 @@ function stubTts(failures: number) {
   const calls: CapturedRequest[] = [];
   let remainingFailures = failures;
   globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
-    calls.push({ body: JSON.parse(String(init?.body)) });
+    calls.push({
+      body: JSON.parse(String(init?.body)),
+      owner: new Headers(init?.headers).get("X-Expected-User-Id"),
+    });
     if (remainingFailures > 0) {
       remainingFailures -= 1;
       throw new Error("network down");
@@ -63,7 +67,7 @@ function audioDocument(): NodeFlowDocument {
   return document;
 }
 
-function renderAudioNodeHook(document: NodeFlowDocument) {
+function renderAudioNodeHook(document: NodeFlowDocument, ownerId = "owner-a") {
   const updates: Array<{ nodeId: string; patch: unknown }> = [];
   const editor = {
     updateNode: (nodeId: string, patch: unknown) => {
@@ -75,9 +79,12 @@ function renderAudioNodeHook(document: NodeFlowDocument) {
   };
   const wrapper = ({ children }: { children: React.ReactNode }) =>
     React.createElement(I18nextProvider, { i18n }, children);
-  const hook = renderHook(() => useNodeFlowAudioNode(document, editor as never, () => {}), {
-    wrapper,
-  });
+  const hook = renderHook(
+    () => useNodeFlowAudioNode(document, editor as never, () => {}, ownerId),
+    {
+      wrapper,
+    },
+  );
   return { hook, updates, editor };
 }
 
@@ -120,6 +127,10 @@ test("generateTts clamps the speed to the shared contract and reuses the request
   });
   assert.equal(calls.length, 2);
   assert.equal(calls[1]?.body.speed, 1.5);
+  assert.deepEqual(
+    calls.map(({ owner }) => owner),
+    ["owner-a", "owner-a"],
+  );
   assert.equal(calls[1]?.body.requestKey, firstKey);
   assert.equal(updates.length, 1);
   const firstUpdate = updates[0];
@@ -171,7 +182,10 @@ test("generateTts starts a new attempt when the payload changes", async () => {
 function stubTtsFailure(status: number, code: string, details?: Record<string, unknown>) {
   const calls: CapturedRequest[] = [];
   globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
-    calls.push({ body: JSON.parse(String(init?.body)) });
+    calls.push({
+      body: JSON.parse(String(init?.body)),
+      owner: new Headers(init?.headers).get("X-Expected-User-Id"),
+    });
     return new Response(
       JSON.stringify({ success: false, error: { message: "server text", code, details } }),
       { status, headers: { "content-type": "application/json" } },
@@ -187,6 +201,16 @@ const TTS_INPUT = {
   speed: 1,
   withSubtitles: false,
 };
+
+test("an unconfirmed audio node owner cannot start a paid request", async () => {
+  const calls = stubTts(0);
+  const { hook, updates } = renderAudioNodeHook(audioDocument(), "");
+  await act(async () => {
+    await hook.result.current.generateTts("audio-1", TTS_INPUT);
+  });
+  assert.deepEqual(calls, []);
+  assert.deepEqual(updates, []);
+});
 
 test("a 429 shows the localized retry-after wait and keeps the key for the retry", async () => {
   const calls = stubTtsFailure(429, "RATE_LIMITED", { retryAfterSeconds: 12.2, window: "minute" });

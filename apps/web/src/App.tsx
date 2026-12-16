@@ -1,6 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { lazy, type ReactNode, Suspense, useEffect, useLayoutEffect, useState } from "react";
-import { type Location, Navigate, Route, Routes, useLocation } from "react-router";
+import { type Location, matchPath, Navigate, Route, Routes, useLocation } from "react-router";
 import { siteUrl } from "@/site/lib/routes";
 import { CheckoutReturnHandler } from "./components/common/checkout-return-handler";
 import { DialogsProvider } from "./components/common/dialogs";
@@ -220,13 +220,15 @@ function App() {
   const owner = session?.user.id;
   const [cacheOwner, setCacheOwner] = useState(owner);
   const switching = !isPending && !isRefetching && cacheOwner !== owner;
+  const leavePreviousFlow = switching && cacheOwner && matchPath(ROUTES.FLOW, location.pathname);
   // Unmount old observers before clearing unscoped queries (assets, usage, etc.). The next
   // account must not mount until the clear finishes, or we could erase its first requests.
   useLayoutEffect(() => {
-    if (!switching) return;
+    if (!switching || leavePreviousFlow) return;
     if (cacheOwner) queryClient.clear();
     setCacheOwner(owner);
-  }, [switching, cacheOwner, owner]);
+  }, [switching, cacheOwner, owner, leavePreviousFlow]);
+  if (leavePreviousFlow) return <Navigate to={ROUTES.HOME} replace />;
   if (switching && cacheOwner) return <LoadingScreen />;
 
   const locationState = location.state as { backgroundLocation?: Location } | null;

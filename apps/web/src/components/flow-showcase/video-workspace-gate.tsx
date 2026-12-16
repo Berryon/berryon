@@ -18,7 +18,7 @@ export function VideoWorkspaceGate({
   fallback = null,
   children,
 }: {
-  user: { isAdmin?: boolean } | null | undefined;
+  user: { id?: string } | null | undefined;
   pending: boolean;
   /** Shown while the profile loads. */
   fallback?: ReactNode;

@@ -11,6 +11,7 @@ const i18next = await import("i18next");
 const { audio: audioEn } = await import("@/locales/en/node-flow-audio");
 const { audio: audioZh } = await import("@/locales/zh-CN/node-flow-audio");
 const { useRechargeStore } = await import("@/stores/use-recharge-store");
+const { env } = await import("@/env");
 const { NodeFlowAudioPanel } = await import("./audio-panel");
 
 async function createI18n(lng: "en" | "zh-CN") {
@@ -42,7 +43,7 @@ function flowDocument() {
 }
 
 async function mount(
-  generateVoiceover: (...args: never[]) => Promise<never>,
+  generateVoiceover?: (...args: never[]) => Promise<never>,
   lng: "en" | "zh-CN" = "en",
 ) {
   const instance = await createI18n(lng);
@@ -52,12 +53,13 @@ async function mount(
     view = render(
       <I18nextProvider i18n={instance}>
         <NodeFlowAudioPanel
+          ownerId="owner-a"
           document={flowDocument()}
           editor={editor}
           locked={false}
           open
           generateVoiceover={generateVoiceover as never}
-          loadAudioAssets={async () => []}
+          loadAudioAssets={generateVoiceover ? async () => [] : undefined}
         />
       </I18nextProvider>,
     );
@@ -83,6 +85,52 @@ test("the timeline voiceover hint is honest pay-as-you-go copy and quotes the li
     text(view.container, "[data-audio-cost-estimate]"),
     `Estimated cost: ${formatCostUsd(quote)}`,
   );
+});
+
+test("self-hosted voiceover shows the supplier estimate without a balance charge", async (t) => {
+  const original = env.VITE_SELF_HOST_MODE;
+  t.after(() => {
+    env.VITE_SELF_HOST_MODE = original;
+  });
+  env.VITE_SELF_HOST_MODE = true;
+  const { view, text: input } = await mount(async () => {
+    throw new Error("unused");
+  }, "zh-CN");
+  assert.match(view.container.textContent ?? "", /以服务商账单为准/);
+  assert.doesNotMatch(view.container.textContent ?? "", /余额/);
+  fireEvent.change(input, { target: { value: `  ${"文".repeat(500)}  ` } });
+  const quote = quoteTtsMicroUsd({ modelId: "kokoro", textLength: 500 });
+  assert.equal(
+    text(view.container, "[data-audio-cost-estimate]"),
+    `预计费用：${formatCostUsd(quote.supplierMicroUsd)}`,
+  );
+});
+
+test("the timeline binds the library and paid request to the editor owner", async (t) => {
+  const original = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = original;
+  });
+  const calls: [string, string | null][] = [];
+  globalThis.fetch = async (input, init) => {
+    const path = new URL(input instanceof Request ? input.url : String(input)).pathname;
+    const owner = new Headers(init?.headers).get("X-Expected-User-Id");
+    calls.push([path, owner]);
+    if (path === "/api/tts/generate") {
+      return Response.json({ success: false, error: { code: "UNAUTHORIZED" } }, { status: 401 });
+    }
+    return Response.json({ success: true, data: { items: [] } });
+  };
+  const { view, text: input } = await mount();
+  fireEvent.change(input, { target: { value: "Test voice" } });
+  await act(async () => {
+    fireEvent.click(view.container.querySelector("[data-audio-generate]")!);
+  });
+  assert.deepEqual(calls, [
+    ["/api/assets/list", "owner-a"],
+    ["/api/tts/generate", "owner-a"],
+  ]);
+  assert.ok(text(view.container, "[data-audio-error]"));
 });
 
 test("the zh-CN timeline hint never claims the platform pays and avoids retired currency words", async () => {

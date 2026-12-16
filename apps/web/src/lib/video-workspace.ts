@@ -1,17 +1,16 @@
 /**
- * Who may use the Video workspace (the multi-shot node canvas at `/flows`). Every Video surface
- * outside the editor reads this one function: the sidebar entry, the "New" chooser, the `/flows`
- * page and the `/flows/*` routes. Opening Video to everyone is a one-line edit here.
+ * Video is available to every confirmed Cloud and self-hosted account. useUserMe only exposes
+ * a profile matching the current session. Template management checks admin privileges separately.
  */
-export function canUseVideoWorkspace(user: { isAdmin?: boolean } | null | undefined): boolean {
-  return user?.isAdmin === true;
+export function canUseVideoWorkspace(user: { id?: string } | null | undefined): boolean {
+  return Boolean(user?.id);
 }
 
 /** Route access: nothing renders while the profile loads, then allowed users pass and others leave. */
 export type VideoWorkspaceAccess = "loading" | "allowed" | "denied";
 
 export function getVideoWorkspaceAccess(
-  user: { isAdmin?: boolean } | null | undefined,
+  user: { id?: string } | null | undefined,
   pending: boolean,
 ): VideoWorkspaceAccess {
   if (pending) return "loading";

@@ -2,6 +2,8 @@ export const workbenchFlowAgent = "流程助手";
 
 export const nodeFlowAi = {
   textAi: {
+    cloudCost: "云端每次生成 {{cost}}",
+    providerCost: "使用自己的密钥生成，费用以供应商账单为准。",
     title: "文本助手",
     upstreamCount: "已引用 {{count}} 个上游",
     modesLabel: "文本生成模式",

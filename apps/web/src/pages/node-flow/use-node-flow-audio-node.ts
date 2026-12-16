@@ -41,6 +41,7 @@ export function useNodeFlowAudioNode(
   document: NodeFlowDocument,
   editor: NodeFlowEditor,
   upload: (nodeId?: string) => void,
+  ownerId: string | undefined,
 ) {
   const { t } = useTranslation("nodeFlow");
   const inFlight = useRef(new Set<string>());
@@ -49,6 +50,7 @@ export function useNodeFlowAudioNode(
 
   const generateTts = useCallback(
     async (nodeId: string, input: NodeFlowAudioGenerateInput) => {
+      if (!ownerId) return;
       const node = document.nodes.find((entry) => entry.id === nodeId && entry.type === "audio");
       if (!node) {
         attempts.current.delete(nodeId);
@@ -71,7 +73,7 @@ export function useNodeFlowAudioNode(
       const attempt = nextNodeFlowTtsAttempt(attempts.current.get(nodeId) ?? null, voiceoverInput);
       attempts.current.set(nodeId, attempt);
       try {
-        const asset = await generateNodeFlowVoiceover(voiceoverInput, attempt.requestKey);
+        const asset = await generateNodeFlowVoiceover(voiceoverInput, attempt.requestKey, ownerId);
         // The request reached the server: the next generate starts a new logical attempt.
         attempts.current.delete(nodeId);
         const accepted = editor.updateNode(nodeId, {
@@ -131,7 +133,7 @@ export function useNodeFlowAudioNode(
         inFlight.current.delete(nodeId);
       }
     },
-    [document, editor, t],
+    [document, editor, ownerId, t],
   );
 
   return {

@@ -51,6 +51,15 @@ function documentWith(...nodes: ReturnType<typeof video>[]): NodeFlowDocument {
   return document;
 }
 
+test("an uploaded clip is complete on the timeline without a generation run", () => {
+  const document = documentWith(video("ready", 0), video("empty", 200, false));
+  assert.deepEqual(
+    buildNodeFlowTimeline(document).shots.map((shot) => shot.status),
+    ["succeeded", "idle"],
+  );
+  assert.deepEqual(document.runs, []);
+});
+
 test("a document without a timeline is seeded from every video node in reading order", () => {
   const document = documentWith(video("b", 200), video("a", 0));
   assert.deepEqual(

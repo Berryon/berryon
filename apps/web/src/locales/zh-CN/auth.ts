@@ -52,6 +52,9 @@ export const auth = {
     "请使用受支持的公共邮箱注册，例如 Gmail、Outlook、iCloud、Yahoo、Proton Mail、QQ 邮箱或 163 邮箱。",
   agreement: "继续即表示你同意我们的<terms>服务条款</terms>与<privacy>隐私政策</privacy>。",
   emailOtp: {
+    localCode: "查看本地登录验证码",
+    localHint:
+      "邮箱仅用于标识本地账号。请求验证码后，在 API 容器日志中找到 otp= 后的六位数字。本地版不会发送邮件。",
     verificationUnavailable: "邮箱安全验证暂时不可用，请稍后重试。",
     securityCheckFailed: "邮箱安全验证失败，请重新发送验证码。",
     checkEmail: "查看你的邮箱",

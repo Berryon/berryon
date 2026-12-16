@@ -7,9 +7,15 @@ import {
   resolveVideoTab,
 } from "./video-workspace.ts";
 
-test("Video is admin-only today", () => {
-  assert.equal(canUseVideoWorkspace({ isAdmin: true }), true);
-  assert.equal(canUseVideoWorkspace({ isAdmin: false }), false);
+test("Video requires a profile ID regardless of role or billing mode", () => {
+  for (const profile of [
+    { id: "admin", isAdmin: true },
+    { id: "cloud", isAdmin: false, billingEnabled: true },
+    { id: "self-host", isAdmin: false, billingEnabled: false },
+  ]) {
+    assert.equal(canUseVideoWorkspace(profile), true);
+  }
+  assert.equal(canUseVideoWorkspace({ id: "" }), false);
   assert.equal(canUseVideoWorkspace({}), false);
   assert.equal(canUseVideoWorkspace(null), false);
   assert.equal(canUseVideoWorkspace(undefined), false);
@@ -17,9 +23,9 @@ test("Video is admin-only today", () => {
 
 test("route access waits for the profile, lets Video users in and sends everyone else away", () => {
   assert.equal(getVideoWorkspaceAccess(undefined, true), "loading");
-  assert.equal(getVideoWorkspaceAccess({ isAdmin: true }, false), "allowed");
-  assert.equal(getVideoWorkspaceAccess({ isAdmin: true }, true), "loading");
-  assert.equal(getVideoWorkspaceAccess({ isAdmin: false }, false), "denied");
+  assert.equal(getVideoWorkspaceAccess({ id: "user" }, false), "allowed");
+  assert.equal(getVideoWorkspaceAccess({ id: "user" }, true), "loading");
+  assert.equal(getVideoWorkspaceAccess(null, false), "denied");
   assert.equal(getVideoWorkspaceAccess({}, false), "denied");
   assert.equal(getVideoWorkspaceAccess(undefined, false), "denied");
 });

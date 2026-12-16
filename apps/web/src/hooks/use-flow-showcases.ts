@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { projectKeys } from "@/hooks/use-projects";
-import { useSession } from "@/lib/auth-client";
+import { useConfirmedUserId } from "@/lib/auth-client";
 import {
   cloneFlowShowcase,
   deleteFlowShowcase,
@@ -11,13 +11,12 @@ import {
 } from "@/lib/flow-showcase-api";
 
 export function useFlowShowcases(enabled = true) {
-  const { data: session } = useSession();
-  const userId = session?.user.id;
+  const userId = useConfirmedUserId();
   return useQuery({
     queryKey: flowShowcaseKeys.list(userId),
     enabled: enabled && Boolean(userId),
     retry: false,
-    queryFn: ({ signal }) => listFlowShowcases(signal),
+    queryFn: ({ signal }) => listFlowShowcases(userId, signal),
   });
 }
 
@@ -28,11 +27,11 @@ function useInvalidateShowcases() {
 
 export function useCloneFlowShowcase() {
   const client = useQueryClient();
-  const { data: session } = useSession();
-  const keys = projectKeys(session?.user.id);
+  const userId = useConfirmedUserId();
+  const keys = projectKeys(userId);
   return useMutation({
     mutationKey: [...keys.all, "clone"],
-    mutationFn: cloneFlowShowcase,
+    mutationFn: (id: string) => cloneFlowShowcase(id, userId),
     // The clone is a new project: refresh the switcher and `/projects`, as creating one does.
     onSuccess: () => client.invalidateQueries({ queryKey: keys.lists() }),
   });

@@ -8,6 +8,7 @@ import {
   getNodeFlowRun,
   isNodeFlowRunActive,
 } from "../../lib/node-flow.ts";
+import { quoteNodeFlowRequest } from "../../lib/node-flow-quote";
 import { nodeFlow as nodeFlowEn } from "../../locales/en/node-flow";
 import { nodeFlow as nodeFlowZh } from "../../locales/zh-CN/node-flow";
 import { ApiError, deferred, flush, projectId, setup } from "./use-node-flow-test-harness.ts";
@@ -942,12 +943,40 @@ test("a price increase only retries the same key with the new cap after explicit
 });
 
 test("self-host only approves a zero balance charge, even with an explicit provider estimate", async () => {
-  for (const approvedMicroUsd of [undefined, 18_000]) {
+  const estimate = quoteNodeFlowRequest(
+    createNodeFlowRun(setup().render().document, "image", projectId).request,
+  );
+  for (const approvedMicroUsd of [undefined, estimate, estimate + 1]) {
     const harness = setup({ billingEnabled: false });
     const outcome = await harness.render().run("image", { approvedMicroUsd });
     assert.equal(outcome.status, "submitted");
     assert.deepEqual(harness.submittedCaps, [0]);
   }
+});
+
+test("self-host pauses a queued request if edits exceed the confirmed provider estimate", async () => {
+  const harness = setup({ billingEnabled: false });
+  const flow = harness.render();
+  const approvedMicroUsd = quoteNodeFlowRequest(
+    createNodeFlowRun(flow.document, "image", projectId).request,
+  );
+  flow.change((doc) => ({
+    ...doc,
+    nodes: doc.nodes.map((node) =>
+      node.id === "image" ? { ...node, draft: { ...node.draft, count: 4 } } : node,
+    ),
+  }));
+  const outcome = await harness.render().run("image", { approvedMicroUsd });
+  assert.equal(outcome.status, "blocked");
+  assert.equal(outcome.errorCode, "QUOTE_CHANGED");
+  assert.ok(outcome.quoteMicroUsd && outcome.quoteMicroUsd > approvedMicroUsd);
+  assert.deepEqual(harness.submittedCaps, []);
+  assert.ok(!getNodeFlowRun(harness.render().document, "image"));
+  const confirmed = await harness
+    .render()
+    .run("image", { approvedMicroUsd: outcome.quoteMicroUsd });
+  assert.equal(confirmed.status, "submitted");
+  assert.deepEqual(harness.submittedCaps, [0]);
 });
 
 test("a group reconfirmation persists and resubmits the rejected key only once", async () => {

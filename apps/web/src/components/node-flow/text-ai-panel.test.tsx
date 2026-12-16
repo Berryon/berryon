@@ -9,13 +9,15 @@ import {
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 import { createNodeFlowNode } from "@/lib/node-flow";
 
+import { nodeFlowAi } from "@/locales/en/node-flow-ai";
+
 const dom = installDomTestGlobals();
 const { cleanup, render, fireEvent, waitFor } = await import("@testing-library/react");
 const { I18nextProvider } = await import("react-i18next");
 const i18n = (await import("i18next")).createInstance();
 const { NodeFlowUIProvider } = await import("./context");
 const { NodeFlowTextAiPanel } = await import("./text-ai-panel");
-await i18n.init({ lng: "en", resources: {} });
+await i18n.init({ lng: "en", resources: { en: { nodeFlow: nodeFlowAi } } });
 
 afterEach(cleanup);
 after(() => dom.restore());
@@ -84,7 +86,7 @@ function renderPanel(options: {
   );
 }
 
-test("forwards connected upstreamImages to generateText and runs quick actions even when text is empty", async () => {
+test("quick actions show the full text price and wait for explicit submission with upstream images", async () => {
   const doc = createNodeFlowDocument();
   const imageNode = createNodeFlowNode(
     "image",
@@ -102,9 +104,11 @@ test("forwards connected upstreamImages to generateText and runs quick actions e
   const updates: Array<{ nodeId: string; text?: string }> = [];
   const { container } = renderPanel({ document: doc, textNode, requests, updates });
 
-  // Clicking the first quick action chip ("expand") triggers generation immediately despite empty text
+  assert.match(container.textContent, /\$0\.0036/);
   const quickActionChip = container.querySelector<HTMLButtonElement>(".nf-text-ai-chip")!;
   fireEvent.click(quickActionChip);
+  assert.equal(requests.length, 0);
+  fireEvent.click(container.querySelector<HTMLButtonElement>('button[type="submit"]')!);
 
   await waitFor(() => {
     assert.equal(requests.length, 1);

@@ -20,6 +20,10 @@ const envSchema = z.object({
     .transform((v) => v === "true" || v === "1")
     .optional()
     .prefault("false"),
+  VITE_LOCAL_EMAIL_LOGIN: z
+    .string()
+    .optional()
+    .transform((value) => value === "true"),
   // Community join URLs
   VITE_DISCORD_URL: z.string().url().optional().default("https://discord.gg/wtGHrbnwUF"),
   VITE_DISCORD_LOGIN_ENABLED: z.preprocess(

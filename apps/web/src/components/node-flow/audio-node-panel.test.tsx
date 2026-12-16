@@ -8,6 +8,7 @@ const dom = installDomTestGlobals();
 const { cleanup, render, fireEvent } = await import("@testing-library/react");
 const { I18nextProvider } = await import("react-i18next");
 const i18n = (await import("i18next")).createInstance();
+const { env } = await import("@/env");
 const { NodeFlowAudioNodePanel } = await import("./audio-node-panel");
 const { audioNode: audioNodeEn } = await import("@/locales/en/node-flow-audio");
 const { audioNode: audioNodeZh } = await import("@/locales/zh-CN/node-flow-audio");
@@ -103,6 +104,31 @@ test("a live quote follows the script length and the selected model", async () =
   const eleven = quoteTtsMicroUsd({ modelId: "elevenlabs-v4", textLength: 400 }).microUsd;
   assert.ok(eleven > longer);
   assert.equal(estimate(), `Estimated cost: ${formatCostUsd(eleven)}`);
+});
+
+test("self-hosted audio nodes quote supplier prices and the minimum charge", async (t) => {
+  const original = env.VITE_SELF_HOST_MODE;
+  t.after(() => {
+    env.VITE_SELF_HOST_MODE = original;
+  });
+  env.VITE_SELF_HOST_MODE = true;
+  const view = await mountLocalized("en");
+  const estimate = () =>
+    view.container.querySelector("[data-audio-cost-estimate]")?.textContent ?? null;
+  assert.match(view.container.textContent ?? "", /provider determines the final charge/);
+  assert.equal(estimate(), null);
+  const input = view.container.querySelector("textarea")!;
+  fireEvent.change(input, { target: { value: "a" } });
+  assert.equal(estimate(), "Estimated cost: $0.001");
+  fireEvent.change(input, { target: { value: "x".repeat(400) } });
+  const select = view.container.querySelector<HTMLSelectElement>("[data-audio-tts-model]")!;
+  for (const modelId of ["kokoro", "elevenlabs-v4", "minimax-speech-2.8"] as const) {
+    fireEvent.change(select, { target: { value: modelId } });
+    const quote = quoteTtsMicroUsd({ modelId, textLength: 400 });
+    assert.equal(estimate(), `Estimated cost: ${formatCostUsd(quote.supplierMicroUsd)}`);
+  }
+  fireEvent.change(input, { target: { value: "x".repeat(100000) } });
+  assert.equal(estimate(), null);
 });
 
 test("an over-long script shows no quote instead of a clamped, misleading one", async () => {

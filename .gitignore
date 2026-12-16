@@ -23,6 +23,7 @@ logs
 .env.local
 .env.production
 .env.selfhost
+.env.selfhost.tmp.*
 .env.*.local
 
 # IDE

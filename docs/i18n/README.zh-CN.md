@@ -2,201 +2,113 @@
 
 # Berryon
 
-### 开源、可自托管的 Lovart + Libtv 统一替代方案*
+### Lovart + TapNow 的开源替代方案
 
-**双画布 AI 创作工作台：无限设计 Agent 画布 + 可视化 Node Flow 与分镜管线，支持 BYOK 自带密钥与完整数据主权**
+在无限画布上设计画面，用文本、图片、视频和音频节点串起镜头，剪成一部短片。
 
 [English](../../README.md) | **简体中文** | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](../../LICENSE)
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
-[![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](#3-分钟-docker-compose-自托管快速启动)
+[![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
-[官网](https://berryon.ai) · [透明定价对比](https://berryon.ai/compare-pricing) · [企业版授权](https://berryon.ai/enterprise) · [快速启动](#3-分钟-docker-compose-自托管快速启动)
+[体验视频画布](https://berryon.ai/flows) · [第一部短片](../node-flow/quickstart.md) · [自部署指南](../self-hosting.md) · [透明定价对比](https://berryon.ai/compare-pricing)
 
 </div>
 
----
+## 视频画布（Beta）
 
-## 为什么选择 Berryon？
+所有登录用户都可以通过 **新建 → 视频** 打开节点画布。把文本节点连接到图片节点，规划关键帧，再将图片连接到视频节点。在分镜表中检查镜头，在时间轴上调整配音和字幕，最后用浏览器导出成片。
 
-AI 视觉与视频团队常常要同时订阅两个闭源 SaaS 工具：一个是面向创意设计的 **AI 无限画布**（如 Lovart），一个是面向视频分镜与工作流编排的 **节点流/故事板工具**（如 Libtv）。两者都按席位按月收费，积分会过期，资产留在厂商云端。
+编辑和连接节点无需模型密钥。Beta 版支持手动搭建工作流，**Flow Agent 暂未开放**。发布和管理官方模板仍需管理员权限。
 
-**Berryon 在一个开源工作台里同时提供这两种画布。** 用 Docker Compose，你可以在 3 分钟内把它部署到自己的服务器，接入自己的 API Key（BYOK），**平台抽成为 0%**。
+![Berryon 视频工作区中的节点连线和成片面板](../assets/oss/node-flow-beta.png)
 
-| 能力维度 | 闭源 SaaS 工具（Lovart / Libtv） | **Berryon 开源版** |
-| :--- | :--- | :--- |
-| **无限设计 Agent 画布** | 闭源独立产品 | **原生内置**（`/canvas/:id`：tldraw + AI 设计 Agent、Brand Kits、情绪板、Skill 技能包） |
-| **Node Flow 与分镜管线** | 需另购订阅 | **原生内置**（`/flows/:id`：可视化 DAG + Flow Agent 自动规划器、故事板、批量队列、时间轴） |
-| **部署与数据主权** | 仅限官方云 | **Docker Compose 自托管**（PostgreSQL + RustFS S3 兼容对象存储） |
-| **API 密钥与计费** | 席位订阅 + 积分月底清零 | **BYOK（$0 平台费）** 或云端预付美元余额（供应商公开标价，永不过期） |
-| **源码与二开扩展** | 闭源不可改 | **AGPL-3.0-only 开源** + 支持商业化闭源授权 |
+## 在电脑上用 Docker 启动
 
----
+准备好 Git、POSIX Shell（`sh`）和带 Compose v2.20 或更高版本的 Docker。启动 Docker 后，在终端运行以下命令。
 
-## 实机演示（本地 Docker 开源版实拍）
+```sh
+git clone https://github.com/Berryon/berryon.git
+cd berryon
+sh scripts/setup-selfhost.sh
+```
 
-> 以下截图采集自本地运行的 **5 容器开源 Docker Compose 环境**（`http://localhost:8080`）。
+脚本会生成随机密钥，写入 `.env.selfhost` 并启动服务。已有配置不会被覆盖。请妥善保管此文件，并与数据一同备份。首次构建需要下载镜像和依赖，耗时取决于网络和电脑性能。
 
-### 1. 无限设计 Agent 画布 *(Lovart 开源替代)*
+打开 [localhost:8080](http://localhost:8080)，输入邮箱并请求登录验证码。默认本地配置会把六位验证码写入 API 日志。请勿公开日志。
 
-用自然语言与设计 Agent 协作，可以调用 **Skill 技能包**、**Brand Kit 品牌规范**、**Moodboard 情绪板** 以及 `@` 引用画布元素。Agent 会拆分画面构图、调用生图/生视频模型、把媒体资产存入本地 **RustFS / S3**，再排版到画布上。
+```sh
+docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
+```
 
-![本地 Docker 开源版中的无限设计 Agent 画布](../assets/oss/infinite-design-canvas.png)
+登录后选择 **新建 → 视频**，添加文本节点，输入一句话。看到「已保存」后，从 **视频 → 我的视频** 重新打开项目，检查刚才的编辑。
 
-### 2. 可视化 Node Flow 与 Flow Agent *(Libtv 开源替代)*
+<details>
+<summary>先配置再启动</summary>
 
-用自然语言描述多镜头商业短片需求，**Flow Agent** 即可自动生成并连接可执行工作流图（`文案创意 Brief -> 关键帧生图节点 -> 视频镜头节点 -> 配音音频节点`），同时集成 **Storyboard 故事板**、**一致性工具**、**批量任务队列** 与 **Timeline 时间轴**。
+如果想在启动前修改配置，在仓库根目录分两步执行以下命令，中间可编辑 `.env.selfhost`。第一条命令会自动生成密钥。如需手动设置，请在终端为每个密钥单独运行一次 `openssl rand -hex 32`，只将生成结果粘贴到文件中。确保 `POSTGRES_PASSWORD` 与 `DATABASE_URL` 里的密码一致。
 
-![本地 Docker 开源版中的可视化 Node Flow 与 Flow Agent](../assets/oss/node-flow-agent.png)
+```sh
+sh scripts/setup-selfhost.sh --init-only
+```
 
-### 3. BYOK 自带密钥与本地存储状态
+```sh
+sh scripts/setup-selfhost.sh
+```
 
-设置面板有 4 张配置卡片用于保存个人密钥：**OpenAI 兼容协议**（OpenAI、DeepSeek、OpenRouter、Ollama）、**Anthropic 兼容协议**（Claude、MiniMax）、**APIMart** 与 **fal.ai**。服务端用 **AES-256-GCM** 加密落盘。用户级 BYOK 会优先覆盖 `.env.selfhost` 服务端默认配置，界面同步展示 **Self-Host Mode** 与 **S3 / RustFS** 状态。
+</details>
 
-![本地 Docker 开源版中的 BYOK 设置面板](../assets/oss/selfhost-byok-settings.png)
+## 设计画布
 
-### 4. 透明成本定价
+在无限画布上整理参考图、品牌素材和版式。配置模型后，可以让设计 Agent 根据品牌套件、风格库或画布中的参考图生成不同版本。
 
-对比上游模型商原价与云端价格（供应商公开标价加 20% 平台服务费，充值不收手续费，余额永不过期）。在 Nano Banana 2 与 Pro 上，云端实付成本（含 20% 平台服务费）比 Lovart 公布的价格低 **4.2x–4.4x**。也可以通过 Docker + BYOK 自托管，**平台附加费为 $0.00**。
+![Berryon 设计画布](../assets/oss/infinite-design-canvas.png)
 
-![本地 Docker 开源版中的透明定价对比页](../assets/oss/transparent-pricing.png)
+## 模型、费用与数据流向
 
----
+**自部署（BYOK）**　在 **设置 → API 密钥 (BYOK)** 中填入自己的密钥。模型费用直接支付给供应商，Berryon 不收平台费。部署和存储成本由你承担。
+
+**Berryon Cloud**　按供应商价格加收 **20%** 平台费，从预付余额扣除。批量运行前请核对预估费用。停止队列后，已提交的任务仍可能产生费用。
+
+**数据流向**　默认 Docker 配置将项目存入 PostgreSQL，媒体存入 RustFS。调用外部模型时，供应商会收到本次请求所需的提示词和参考素材。
+
+语言模型可接入兼容 OpenAI 或 Anthropic 的 API。图片和视频生成可配置 APIMart 或 fal.ai。不同模型支持的输入类型各异。
+
+**导出**　建议使用桌面版 Chrome 或 Edge 导出 MP4。如果浏览器缺少所需的 H.264 或 AAC 支持，可能改为导出 WebM。
+
+![自部署版的模型供应商设置](../assets/oss/selfhost-byok-settings.png)
 
 ## 系统架构
 
-Berryon 基于 **pnpm workspaces** 与 **Turborepo** 构建，Docker Compose 自托管版在 `:8080` Caddy 网关后运行 **5 个容器服务**：
-
-```text
-浏览器 (:8080)
-   │
-   ▼
-┌──────────────────────────────┐
-│  web (React 19 + Caddy)      │  ── 静态 SPA/SSR + 反向代理 (/api/*, /media/*)
-└───────┬─────────────┬────────┘
-        │ /api/*      │ /media/*
-        ▼             ▼
-┌──────────────┐  ┌─────────────────────────────┐
-│  api (Hono)  │  │  s3 (RustFS 1.0.7 S3, :9000)│
-└──────┬───────┘  └──────────────▲──────────────┘
-       │                         │
-       ▼                         │
-┌──────────────────┐    ┌────────┴─────────┐
-│ postgres (PG 16) │◄───│  worker (Node)   │
-└──────────────────┘    └──────────────────┘
-   任务、余额、加密 BYOK    APIMart / fal.ai 异步轮询与媒体落盘
-```
+Docker 默认运行五个服务。Caddy 提供网页并代理 API 和媒体请求，API 和后台任务进程共用 PostgreSQL 与兼容 S3 的对象存储。
 
 | 模块 / 应用 | 职责说明 |
 | :--- | :--- |
 | `apps/web` | React 19 + React Router v8 UI、tldraw 无限画布、Node Flow 与故事板界面、BYOK 设置页 |
-| `apps/api` | Hono REST/SSE API、Drizzle ORM、Better Auth 认证、AES-256-GCM BYOK 存储、Agent 与 Flow 规划引擎 |
+| `apps/api` | Hono REST/SSE API, Drizzle ORM, Better Auth, AES-256-GCM (BYOK) |
 | `apps/worker` | 自托管生成任务队列消费者与媒体转存器，直接写入 RustFS / S3 |
 | `packages/shared` | 共享 Zod Schema、余额与定价模型、模型能力目录 |
 | `packages/generation-core` | 面向 APIMart 与 fal.ai 的统一生成请求与结算契约 |
 
----
-
-## 3 分钟 Docker Compose 自托管快速启动
-
-### 环境准备
-
-- **Docker Engine** 与 **Docker Compose v2**（`docker compose version`）
-- **最小双密钥配置（1 个媒体密钥 + 1 个 LLM 密钥即可启动）**：
-  - **媒体生成（二选一）**：`APIMART_API_KEY` *（主推）* **或** `FAL_KEY`（两者同时配置时，Berryon 优先使用 APIMart）
-  - **Agent 与 Flow LLM（二选一）**：**OpenAI 兼容协议**（`OPENAI_API_KEY` + `OPENAI_BASE_URL` + `OPENAI_MODEL`，支持 DeepSeek、OpenAI、OpenRouter、Ollama）**或** **Anthropic 兼容协议**（`ANTHROPIC_API_KEY` + `ANTHROPIC_BASE_URL` + `ANTHROPIC_MODEL`，支持 Claude、MiniMax）
-
-### 1. 克隆仓库并配置环境变量
-
-```bash
-git clone https://github.com/Berryon/berryon.git
-cd berryon
-cp .env.selfhost.example .env.selfhost
-```
-
-编辑 `.env.selfhost`，填入安全密钥，以及媒体与 LLM 的 API Key（各 1 个即可）：
-
-运行 `openssl rand -hex 32` 生成随机十六进制密码。将同一输出填入 `POSTGRES_PASSWORD` 和 `DATABASE_URL` 的密码位置。
-
-```bash
-# 必填安全与对象存储密钥
-POSTGRES_PASSWORD=change-me-strong-password
-DATABASE_URL=postgresql://berryon:change-me-strong-password@postgres:5432/berryon
-BETTER_AUTH_SECRET=$(openssl rand -hex 32)
-BYOK_ENCRYPTION_KEY=$(openssl rand -hex 32)
-S3_ACCESS_KEY_ID=berryon-s3-admin
-S3_SECRET_ACCESS_KEY=change-me-strong-s3-secret
-
-# 第一步：媒体生成供应商密钥（二选一；同时配置时优先 APIMart）
-APIMART_API_KEY=sk-...
-# 或使用 fal.ai：
-# FAL_KEY=...
-
-# 第二步：Agent 与 Flow LLM 密钥（两种协议二选一）
-# 方案一：OpenAI 兼容协议（以 DeepSeek 为推荐示例，亦支持 OpenAI / OpenRouter / Ollama）
-OPENAI_API_KEY=sk-...
-OPENAI_BASE_URL=https://api.deepseek.com
-OPENAI_MODEL=deepseek-chat
-# 方案二：Anthropic 兼容协议（Claude / MiniMax）
-# ANTHROPIC_API_KEY=sk-ant-...
-# ANTHROPIC_BASE_URL=https://api.anthropic.com
-# ANTHROPIC_MODEL=claude-sonnet-4-6
-```
-
-> **提示**：当 `TURNSTILE_SITE_KEY` 与 `RESEND_API_KEY` 留空时，自托管 API 会在日志中打印 6 位邮箱验证码，无需外网域名或邮件服务即可登录。
-
-### 2. 启动 5 容器服务栈
-
-```bash
-docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost up -d --build
-```
-
-等待约 20–40 秒完成数据库迁移和健康检查后，浏览器打开：
-
-👉 **[http://localhost:8080](http://localhost:8080)**
-
-1. 点击 **Sign In**，输入任意邮箱，通过 `docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs api --tail 30` 读取 6 位登录验证码。
-2. 自托管版本没有余额，也没有付费墙。使用你自己的供应商 Key，由供应商直接向你计费。
-3. 前往 **头像菜单 → Settings → API Keys (BYOK)** 为每个账号配置独立的加密 API Key。
-
----
-
 ## 本地 Monorepo 开发调试
 
-若需在容器外进行开发与贡献代码（需要 **Node 24** 与 **pnpm 12.5.1**）：
+Node.js 24 · pnpm 12.5.1
+
+本地开发前，请参照 [API](../../apps/api/.env.example) 和 [Web](../../apps/web/.env.example) 示例配置各自的环境文件。三个开发进程请分别在独立终端中启动。
 
 ```bash
 corepack enable
 corepack pnpm@12.5.1 install
 pnpm docker:up          # 启动本地 PostgreSQL
+pnpm db:migrate
 pnpm dev:api            # 启动 Hono API 服务
 pnpm dev:web            # 启动 React Router 前端应用
 pnpm dev:worker         # 启动本地生成任务 Worker
 ```
 
----
-
-## 支持的 AI 供应商
-
-| 类别 | 支持供应商 | 说明 |
-| :--- | :--- | :--- |
-| **设计 Agent 与 Flow AI (LLM)** | **OpenAI 兼容协议**（`OPENAI_API_KEY`：DeepSeek `https://api.deepseek.com` / `deepseek-chat`、OpenAI `gpt-4o`、OpenRouter、Ollama）**或** **Anthropic 兼容协议**（`ANTHROPIC_API_KEY`：Claude `claude-sonnet-4-6`、MiniMax `MiniMax-M3`） | 任选其一即可；自定义 Base URL 内置 SSRF 校验，拦截内网/私网地址 |
-| **图像与视频生成** | **APIMart** **或** **fal.ai** *（同时配置时优先使用 APIMart）* | 支持文生图、图生图编辑、图层拆解、超分、抠图、图生视频、文生视频与音频 |
-| **对象存储** | **RustFS 1.0.7** *（Docker 默认自带）*、AWS S3、Cloudflare R2 | 支持任何 S3 兼容存储桶（通过 `S3_ENDPOINT` 与 `S3_PRESIGN_ENDPOINT` 配置） |
-
----
-
 ## 开源协议与企业商业授权
 
-Berryon 采用双许可模式（Dual-Licensing）：
+Berryon 采用 [AGPL-3.0-only](../../LICENSE) 开源许可，也可向 [DUMBOTECH LTD](https://berryon.ai/enterprise) 申请[商业授权](../../COMMERCIAL-LICENSE.md)。商业咨询请联系 `enterprise@berryon.ai`。外部贡献者须接受[贡献者许可协议](../../CLA.md)。
 
-- **开源协议（[`LICENSE`](../../LICENSE)）**：基于 **`AGPL-3.0-only`** 发布。你可以自由在自己的服务器上运行、学习、修改与自托管 Berryon；若对外提供经修改的网络服务，需依据 AGPL-3.0 开放相应源码。
-- **商业授权（[`COMMERCIAL-LICENSE.md`](../../COMMERCIAL-LICENSE.md)）**：由 **DUMBOTECH LTD** 提供企业商业许可证，面向希望进行闭源二开、OEM 集成或内部私有化定制的企业客户，无需受 AGPL-3.0 传染条款约束。商务联系 **`enterprise@berryon.ai`** 或访问 [`https://berryon.ai/enterprise`](https://berryon.ai/enterprise)。
-- **贡献者协议（[`CLA.md`](../../CLA.md)）**：所有外部代码贡献需签署 CLA，以保障项目在双许可体系下长期健康演进。
-
----
-
-<p align="center">
-  <sub>* Lovart 与 Libtv 为各自权利方的注册商标。Berryon 为独立开源项目，与上述产品不存在隶属、赞助或官方合作关系。</sub>
-</p>
+<sub>Berryon 是独立的开源项目，与 Lovart 和 TapNow 无隶属关系。</sub>

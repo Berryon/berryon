@@ -6,6 +6,7 @@ import {
   type FlowTextGenerateResponse,
   type FlowTextStoryboardShot,
   type NodeFlowNode,
+  quoteFlowTextMicroUsd,
 } from "@repo/shared";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -178,9 +179,6 @@ export function NodeFlowTextAiPanel({
     const quickInstruction = t(`textAi.quickPrompts.${key}`);
     setMode(nextMode);
     setInstruction(quickInstruction);
-    if (currentText.trim() || upstreamTexts.length > 0 || upstreamImages.length > 0) {
-      void runGenerate(nextMode, quickInstruction);
-    }
   };
 
   const spawnShots = (items: readonly FlowTextStoryboardShot[]) => {
@@ -302,6 +300,13 @@ export function NodeFlowTextAiPanel({
         ))}
       </div>
 
+      <span className="nf-text-ai-upstream">
+        {selfHostMode
+          ? t("textAi.providerCost")
+          : t("textAi.cloudCost", {
+              cost: `$${(quoteFlowTextMicroUsd(upstreamImages.length) / 1_000_000).toFixed(4)}`,
+            })}
+      </span>
       <form
         className="nf-text-ai-form"
         onSubmit={(event) => {

@@ -26,7 +26,12 @@ RUN apt-get update \
 # even after deliverable-inputs.ts checks FONTCONFIG_FILE.
 ENV FONTCONFIG_FILE=/etc/fonts/fonts.conf
 
-RUN corepack enable && corepack prepare pnpm@12.5.1 --activate
+RUN corepack enable && (corepack prepare pnpm@12.5.1 --activate || \
+    (sleep 3 && corepack prepare pnpm@12.5.1 --activate))
+
+# pnpm 12 also fetches a platform binary on first use. Keep it in the
+# image so starting the API and worker never depends on registry access.
+RUN pnpm --version || (sleep 3 && pnpm --version) || (sleep 8 && pnpm --version)
 
 WORKDIR /app
 

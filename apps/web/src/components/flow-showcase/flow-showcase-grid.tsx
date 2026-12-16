@@ -2,7 +2,10 @@ import { FilmSlateIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import type { FlowShowcaseSummary } from "@repo/shared";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
+import { ROUTES } from "@/lib/routes";
+import { VIDEO_STARTERS } from "@/lib/video-starters";
 import { DEFAULT_COVER_SIZES, FlowShowcaseCardSkeleton } from "./flow-showcase-card";
 
 const GRID_CLASS = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3";
@@ -109,6 +112,20 @@ export function FlowShowcaseGrid({
       icon={<FilmSlateIcon aria-hidden="true" className="size-6" />}
       title={t("showcase.empty.title")}
       description={t("showcase.empty.description")}
+      action={
+        <div className="mx-auto grid max-w-3xl gap-3 sm:grid-cols-3">
+          {VIDEO_STARTERS.map((starter) => (
+            <Button key={starter} asChild variant="outline" className="h-auto flex-col gap-1 py-4">
+              <Link to={`${ROUTES.FLOW_NEW}?starter=${starter}`}>
+                {t(`showcase.starters.${starter}.title`)}
+                <span className="text-xs text-muted-foreground">
+                  {t(`showcase.starters.${starter}.path`)}
+                </span>
+              </Link>
+            </Button>
+          ))}
+        </div>
+      }
     />
   );
 }

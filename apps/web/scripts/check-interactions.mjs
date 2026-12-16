@@ -126,13 +126,10 @@ try {
 
     const sidebar = page.locator("[data-app-sidebar]");
     await page.goto(`${origin}/projects`);
-    await sidebar.getByRole("link", { name: "New", exact: true }).waitFor();
+    await sidebar.locator('a[href="/flows"]').waitFor();
     await page.locator(`#owned-projects-panel a[href="/canvas/${canvasId}"]`).waitFor();
-    assert.equal(await sidebar.locator('a[href^="/flows"]').count(), 0);
-    assert.equal(
-      await sidebar.getByRole("link", { name: "New", exact: true }).getAttribute("href"),
-      "/canvas/new",
-    );
+    assert.equal(await sidebar.locator('a[href="/admin"]').count(), 0);
+    await sidebar.locator(`a[href="/flows/${flowId}"]`).waitFor();
     const deniedRequests = [];
     const trackVideo = (request) => {
       const { pathname } = new URL(request.url());
@@ -143,17 +140,6 @@ try {
       )
         deniedRequests.push(pathname);
     };
-    page.on("request", trackVideo);
-    for (const path of ["/flows", "/flows/new", `/flows/${flowId}`]) {
-      await page.goto(origin + path);
-      await page.waitForURL(`${origin}/app`);
-    }
-    page.off("request", trackVideo);
-    assert.deepEqual(deniedRequests, []);
-    console.log("PASS Design-only navigation and all three denied video routes");
-
-    profile.isAdmin = true;
-    await page.goto(`${origin}/projects`);
     const newButton = sidebar.getByRole("button", { name: "New", exact: true });
     await newButton.click();
     assert.equal(await menuItem("Design").getAttribute("href"), "/canvas/new");
@@ -172,7 +158,19 @@ try {
     await page.waitForURL(`${origin}/flows`);
     await videoLink.click();
     await page.waitForURL(`${origin}/flows/${flowId}`);
-    console.log("PASS Admin chooser, Escape focus and My videos round trip");
+    async function checkTemplatePublishing(isAdmin) {
+      await button("Switch canvas").click();
+      await button("New canvas").waitFor();
+      assert.equal(await button("Publish as template…").count(), isAdmin ? 1 : 0);
+      await page.keyboard.press("Escape");
+      await button("New canvas").waitFor({ state: "detached" });
+    }
+    await checkTemplatePublishing(false);
+    console.log("PASS Member chooser, Escape focus, My videos round trip and hidden publishing");
+
+    profile.isAdmin = true;
+    await page.goto(`${origin}/flows/${flowId}`);
+    await checkTemplatePublishing(true);
     const node = (id) => page.locator(`.react-flow__node[data-id="${id}"]`);
     await node("first").click({ position: { x: 35, y: 50 } });
     await node("second").click({ button: "right", position: { x: 40, y: 180 } });
@@ -264,24 +262,28 @@ try {
     await sidebar.getByText("Second Account", { exact: true }).waitFor();
     assert.equal(await page.locator(privileged).count(), 0);
     assert.equal(await page.getByText("Interaction test", { exact: true }).count(), 0);
+    page.off("request", trackVideo);
+    assert.deepEqual(deniedRequests, []);
     nextProfile.resolve();
     delays.clear();
-    await page.waitForURL(`${origin}/app`);
+    await page.waitForURL(`${origin}/flows`);
     await sidebar.locator(`a[href="/canvas/${secondCanvasId}"]`).waitFor();
-    await page.locator('[data-skill-card="photo-to-oil-painting"]').waitFor();
-    assert.equal(await page.locator(privileged).count(), 0);
-    assert.deepEqual(deniedRequests, []);
-    page.off("request", trackVideo);
+    await sidebar.locator('a[href="/flows"]').waitFor();
+    await page.locator("#video-templates-panel").waitFor();
+    assert.equal(await page.locator('a[href="/admin"]').count(), 0);
+    assert.equal(await page.locator(`a[href="/flows/${flowId}"]`).count(), 0);
 
     await notifySession(page);
     await otherSidebar.getByText("Second Account", { exact: true }).waitFor();
     await otherTab.locator(`#owned-projects-panel a[href="/canvas/${secondCanvasId}"]`).waitFor();
     assert.equal(await otherTab.locator(`a[href="/canvas/${canvasId}"]`).count(), 0);
-    assert.equal(await otherTab.locator(privileged).count(), 0);
-    console.log("PASS Two-tab account switch revokes open menu, Video, Admin and cached projects");
+    await otherSidebar.locator('a[href="/flows"]').waitFor();
+    assert.equal(await otherTab.locator('a[href="/admin"]').count(), 0);
+    assert.equal(await otherTab.locator(`a[href="/flows/${flowId}"]`).count(), 0);
+    console.log("PASS Two-tab switch hides pending actions and isolates Admin and cached projects");
 
     const ordinary = { ...profile };
-    Object.assign(profile, previous);
+    Object.assign(profile, previous, { isAdmin: false });
     const create = Promise.withResolvers();
     delays.set("/api/projects", create.promise);
     const isCreate = (request) =>
@@ -292,7 +294,7 @@ try {
       if (isCreate(request)) creates++;
     });
     await otherTab.goto(`${origin}/flows/new`);
-    await creating;
+    assert.equal((await creating).headers()["x-expected-user-id"], previous.id);
     const sameLogin = otherTab.waitForResponse("**/api/auth/get-session*");
     await notifySession(page);
     await sameLogin;
@@ -305,20 +307,42 @@ try {
     await notifySession(page);
     await otherTab.waitForURL(`${origin}/app`);
     await otherSidebar.getByText("Second Account", { exact: true }).waitFor();
-    assert.equal(await otherTab.locator(privileged).count(), 0);
+    await otherSidebar.locator('a[href="/flows"]').waitFor();
+    assert.equal(await otherTab.locator('a[href="/admin"]').count(), 0);
     assert.equal(creates, 1);
-    Object.assign(profile, previous);
-    console.log("PASS Session recheck creates once and account switch closes the editor");
+    console.log("PASS Member session recheck creates once and account switch closes the editor");
 
+    Object.assign(profile, previous, { isAdmin: false });
+    const delayedCreate = Promise.withResolvers();
+    delays.set("/api/projects", delayedCreate.promise);
+    const started = otherTab.waitForRequest(isCreate);
+    await otherTab.goto(`${origin}/flows/new`);
+    await started;
+    Object.assign(profile, ordinary);
+    await notifySession(page);
+    await otherTab.waitForURL(`${origin}/app`);
+    delayedCreate.resolve();
+    delays.clear();
+    await otherSidebar.locator('a[href="/flows"]').waitFor();
+    assert.equal(creates, 2);
+    assert.equal(otherTab.url(), `${origin}/app`);
+    console.log("PASS Switching accounts during video creation never creates for the new account");
+
+    Object.assign(profile, previous);
     await page.goto(`${origin}/flows/${flowId}`);
     await node("first").waitFor();
     await openSettings("billing");
     profile.isAdmin = false;
+    const demoted = page.waitForResponse("**/api/user/me");
     await button("Refresh balance").click();
-    await page.waitForURL(`${origin}/app`);
-    assert.equal(await node("first").count(), 0);
+    await demoted;
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "detached" });
+    await checkTemplatePublishing(false);
+    assert.equal(page.url(), `${origin}/flows/${flowId}`);
+    await node("first").waitFor();
     Object.assign(profile, previous);
-    console.log("PASS Same-account access revocation closes the editor");
+    console.log("PASS Same-account demotion removes publishing and preserves editing");
     // Fullscreen node dialogs cancel the shared Dialog's centering translate. The production
     // CSS minifier once dropped that override, shifting them half a viewport up-left.
     async function assertFullscreen(name) {

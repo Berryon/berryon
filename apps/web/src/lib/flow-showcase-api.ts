@@ -1,5 +1,6 @@
 import type { PublishFlowShowcaseInput, UpdateFlowShowcaseInput } from "@repo/shared";
 import { quietApi, unwrap } from "@/lib/api";
+import { accountRequest } from "@/lib/auth-client";
 
 export const flowShowcaseKeys = {
   all: ["flow-showcases"] as const,
@@ -10,12 +11,12 @@ export const flowShowcaseKeys = {
 // Own error UI everywhere (inline states and localized toasts), so every call uses the quiet client.
 const client = () => quietApi.api["flow-showcases"];
 
-export function listFlowShowcases(signal?: AbortSignal) {
-  return unwrap(client().list.$post({ json: {} }, { init: { signal } }));
+export function listFlowShowcases(ownerId: string | undefined, signal?: AbortSignal) {
+  return unwrap(client().list.$post({ json: {} }, accountRequest(ownerId, signal)));
 }
 
-export function cloneFlowShowcase(id: string) {
-  return unwrap(client().use.$post({ json: { id } }));
+export function cloneFlowShowcase(id: string, ownerId: string | undefined) {
+  return unwrap(client().use.$post({ json: { id } }, accountRequest(ownerId)));
 }
 
 export function publishFlowShowcase(input: PublishFlowShowcaseInput) {

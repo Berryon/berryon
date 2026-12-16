@@ -15,6 +15,7 @@ export const audio = {
   previewTitle: "Preview",
   clearVoice: "Clear voiceover",
   hint: "Billed per character from your balance. With your own key or a self-hosted deployment, your provider bills you directly.",
+  selfHostHint: "Estimated from the character count. Your provider determines the final charge.",
   estimatedCost: "Estimated cost: {{cost}}",
   insufficientBalance: "Not enough balance for this voiceover. Top up and try again.",
   rateLimited: "Too many voiceover requests. Try again shortly.",
@@ -36,6 +37,7 @@ export const audio = {
 
 export const audioNode = {
   hint: "Billed per character from your balance. With your own key or a self-hosted deployment, your provider bills you directly.",
+  selfHostHint: "Estimated from the character count. Your provider determines the final charge.",
   estimatedCost: "Estimated cost: {{cost}}",
   insufficientBalance: "Not enough balance for this voiceover. Top up and try again.",
   rateLimited: "Too many voiceover requests. Try again shortly.",

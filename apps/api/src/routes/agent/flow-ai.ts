@@ -3,10 +3,14 @@ import {
   ERROR_CODES,
   flowAgentPlanRequestSchema,
   flowTextGenerateRequestSchema,
+  quoteFlowTextMicroUsd,
 } from "@repo/shared";
 import { type Context, Hono } from "hono";
-import { isAgentRunBalanceBlocked } from "../../lib/agent-run-billing";
-import { chargeUsageAllowingNegative } from "../../lib/balance-service";
+import {
+  getBalanceMicroUsd,
+  isInsufficientBalanceError,
+  spendBalanceDirect,
+} from "../../lib/balance-service";
 import { getByokOverridesForUser } from "../../lib/byok-store";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { appLogger } from "../../lib/logger";
@@ -26,8 +30,6 @@ import {
 } from "./flow-ai-llm";
 
 const FLOW_AI_LIMIT = { windowMs: 60_000, maxRequests: 30 };
-const FLOW_AI_TEXT_MICRO_USD = 2_400;
-const FLOW_AI_IMAGE_SURCHARGE_MICRO_USD = 1_200;
 const FLOW_AI_PLAN_MICRO_USD = 4_800;
 
 interface FlowAiUsage {
@@ -42,11 +44,12 @@ function chargeFlowAiUsage({
   amountMicroUsd,
   ...metadata
 }: FlowAiUsage & { amountMicroUsd: number }) {
-  return chargeUsageAllowingNegative({ userId, amountMicroUsd, type: "flow_ai", metadata });
+  return spendBalanceDirect({ userId, amountMicroUsd, type: "flow_ai", metadata });
 }
 
 export interface FlowAiRouteOptions {
-  isBalanceBlocked?: (userId: string) => Promise<boolean>;
+  planningEnabled?: boolean;
+  isBalanceBlocked?: (userId: string, amountMicroUsd: number) => Promise<boolean>;
   chargeFlowAi?: (params: FlowAiUsage & { amountMicroUsd: number }) => Promise<unknown>;
   executor?: FlowAiExecutor;
   resolveCredentials?: (userId: string) => Promise<FlowLlmCredentials | undefined>;
@@ -99,7 +102,9 @@ export function createFlowAiRoute(options: FlowAiRouteOptions = {}) {
   const verifyAccess = options.verifyAccess ?? verifyProjectAccess;
   const verifyMedia = options.verifyMedia ?? assertMediaResourceAccess;
   const getSession = options.getSession ?? getSessionOrMock;
-  const isBalanceBlocked = options.isBalanceBlocked ?? isAgentRunBalanceBlocked;
+  const isBalanceBlocked =
+    options.isBalanceBlocked ??
+    (async (userId: string, amount: number) => (await getBalanceMicroUsd(userId)) < amount);
   const chargeFlowAi = options.chargeFlowAi ?? chargeFlowAiUsage;
 
   async function run<T>(
@@ -120,19 +125,22 @@ export function createFlowAiRoute(options: FlowAiRouteOptions = {}) {
           credentials?.deepseekApiKey?.trim(),
       );
       const billingApplies = !isSelfHostMode() && !hasUserLlmByok;
-      if (billingApplies && (await isBalanceBlocked(usage.userId))) {
+      const amountMicroUsd =
+        usage.endpoint === "plan"
+          ? FLOW_AI_PLAN_MICRO_USD
+          : quoteFlowTextMicroUsd(usage.imageCount ?? 0);
+      if (billingApplies && (await isBalanceBlocked(usage.userId, amountMicroUsd))) {
         return err(c, 402, "Insufficient balance to run Flow AI", ERROR_CODES.INSUFFICIENT_BALANCE);
       }
       const result = await execute(credentials);
       if (billingApplies) {
-        const amountMicroUsd =
-          usage.endpoint === "plan"
-            ? FLOW_AI_PLAN_MICRO_USD
-            : FLOW_AI_TEXT_MICRO_USD + (usage.imageCount ?? 0) * FLOW_AI_IMAGE_SURCHARGE_MICRO_USD;
         await chargeFlowAi({ ...usage, amountMicroUsd });
       }
       return ok(c, result);
     } catch (caught) {
+      if (isInsufficientBalanceError(caught)) {
+        return err(c, 402, "Insufficient balance to run Flow AI", ERROR_CODES.INSUFFICIENT_BALANCE);
+      }
       return handleFlowAiError(
         c,
         caught,
@@ -176,6 +184,7 @@ export function createFlowAiRoute(options: FlowAiRouteOptions = {}) {
     .post("/plan", zValidator("json", flowAgentPlanRequestSchema), async (c) => {
       const session = await getSession(c);
       if (!session) return errors.unauthorized(c);
+      if (!options.planningEnabled) return errors.notFound(c);
 
       const body = c.req.valid("json");
       const { error } = await verifyAccess(c, body.projectId, session.user.id);
