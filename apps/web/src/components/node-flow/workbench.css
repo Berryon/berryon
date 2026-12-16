@@ -1,3 +1,80 @@
+/* Shortcuts dialog (portaled to <body>, so not scoped to .node-flow-canvas). */
+.nf-shortcuts-dialog .nf-shortcuts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 40px;
+}
+.nf-shortcuts-dialog section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.nf-shortcuts-dialog h3 {
+  margin: 0 0 2px;
+  color: hsl(var(--muted-foreground));
+  font-size: 13px;
+  font-weight: 500;
+}
+.nf-shortcuts-dialog .nf-shortcuts-note {
+  margin: -4px 0 2px;
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+}
+.nf-shortcuts-dialog .nf-shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 30px;
+  font-size: 13px;
+}
+.nf-shortcuts-dialog .nf-shortcut-keys {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+.nf-shortcuts-dialog kbd {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 6px;
+  background: hsl(var(--muted) / 0.5);
+  font: inherit;
+  font-size: 12px;
+}
+.nf-shortcuts-dialog .nf-shortcut-gesture {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+}
+.nf-shortcuts-dialog .nf-shortcut-gesture svg {
+  width: 22px;
+  height: 22px;
+}
+.nf-shortcuts-dialog .nf-shortcut-gesture img {
+  width: 26px;
+  height: 26px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+@media (max-width: 640px) {
+  .nf-shortcuts-dialog .nf-shortcuts-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* One z-index scale for the canvas chrome. Canvas-space overlays (group frames, stack cards)
+   stay below 10; menus and popovers stay above every docked surface. */
+.node-flow-canvas {
+  --nf-z-canvas-ui: 20;
+  --nf-z-chrome: 30;
+  --nf-z-panel: 40;
+  --nf-z-menu: 80;
+}
 .node-flow-canvas .nf-workbench,
 .node-flow-canvas .nf-menu {
   font-family: "Node Flow Inter", -apple-system, "system-ui", "Segoe UI", Roboto, sans-serif;
@@ -33,11 +110,12 @@
 }
 .node-flow-canvas .nf-workbench-header {
   position: absolute;
-  z-index: 30;
+  z-index: var(--nf-z-chrome);
   top: 16px;
   left: 16px;
   display: flex;
   align-items: center;
+  max-width: calc(50% - 24px);
   height: 40px;
   padding: 0 6px;
   border-radius: 13px;
@@ -61,7 +139,8 @@
 .node-flow-canvas .nf-workbench-title-slot {
   position: relative;
   display: flex;
-  flex: none;
+  flex: 0 1 131px;
+  min-width: 0;
   width: 131px;
   height: 28px;
 }
@@ -128,11 +207,14 @@
 }
 .node-flow-canvas .nf-workbench-rail {
   position: absolute;
-  left: 15px;
-  top: 50%;
-  transform: translateY(-50%);
+  left: 16px;
+  /* Centered in the column between the header and the bottom-left controls. */
+  top: var(--nf-column-top, 64px);
+  bottom: var(--nf-column-bottom, 64px);
+  height: fit-content;
+  max-height: calc(100% - var(--nf-column-top, 64px) - var(--nf-column-bottom, 64px));
+  margin: auto 0;
   width: 54px;
-  max-height: calc(100% - 136px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -142,7 +224,10 @@
   border-radius: 32px;
   background: #1c1c1c;
   backdrop-filter: blur(24px);
-  z-index: 50;
+  z-index: var(--nf-z-chrome);
+  transition:
+    top 0.2s ease,
+    bottom 0.2s ease;
 }
 .node-flow-canvas .nf-workbench-add {
   position: relative;
@@ -178,7 +263,7 @@
 .node-flow-canvas .nf-workbench-rail-items {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: clamp(2px, calc((100dvh - var(--nf-column-top) - var(--nf-column-bottom) - 216px) / 3), 6px);
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: none;
@@ -199,12 +284,36 @@
 }
 .node-flow-canvas .nf-workbench-rail-items .nf-workbench-icon {
   width: 38px;
-  height: 38px;
+  height: clamp(
+    30px,
+    calc((100dvh - var(--nf-column-top) - var(--nf-column-bottom) - 70px) / 4),
+    38px
+  );
   border-radius: 10px;
   color: #cfcece;
 }
 .node-flow-canvas .nf-workbench-rail-items .nf-workbench-icon:hover {
   background: #2b2b2b;
+}
+/* Open panel: filled tile plus an accent bar on the rail edge. */
+.node-flow-canvas .nf-workbench-rail-button[aria-expanded="true"] {
+  background: #2f2f2f;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+.node-flow-canvas .nf-workbench-rail-button[aria-expanded="true"]::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 3px;
+  background: #f5f5f5;
+}
+.node-flow-canvas .nf-workbench-rail-button:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 .node-flow-canvas .nf-workbench-hover-surface {
   position: absolute;
@@ -238,21 +347,23 @@
 }
 .node-flow-canvas .nf-workbench-bottom {
   position: absolute;
-  z-index: 25;
-  left: 15px;
-  bottom: 15px;
+  z-index: var(--nf-z-chrome);
+  left: 16px;
+  /* Sits beside the collapsed film bar and moves above the open drawer. */
+  bottom: var(--nf-viewport-bottom, 16px);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  transition: bottom 0.2s ease;
 }
 .node-flow-canvas .nf-workbench-viewport {
   position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 241px;
+  width: 300px;
   height: 40px;
-  padding: 0 12px 0 8px;
+  padding: 0 10px 0 8px;
   border-radius: 16px;
   background: oklch(0.274 0.006 286.033);
   filter: drop-shadow(0 -0.1px 1.2px rgb(17 26 0 / 0.07));
@@ -266,9 +377,19 @@
 }
 .node-flow-canvas .nf-workbench-zoom {
   position: relative;
-  flex-shrink: 0;
-  width: 77px;
+  flex: 1 1 auto;
+  min-width: 60px;
   height: 6px;
+  margin-left: 4px;
+}
+.node-flow-canvas .nf-workbench-zoom-value {
+  flex: none;
+  width: 40px;
+  color: #b5b5b5;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+  text-align: right;
 }
 .node-flow-canvas .nf-workbench-zoom-track {
   position: relative;
@@ -340,64 +461,70 @@
   box-shadow: inset 0 0.1px 0.4px rgb(255 255 255 / 0.25);
 }
 .node-flow-canvas .nf-workbench-help svg {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
+}
+.node-flow-canvas .nf-workbench-help:hover,
+.node-flow-canvas .nf-workbench-help[aria-expanded="true"] {
+  background: #3a3a3f;
+  color: #fff;
 }
 .node-flow-canvas .nf-workbench-top-actions {
   position: absolute;
-  z-index: 5;
-  right: 15px;
+  z-index: var(--nf-z-chrome);
+  right: 16px;
   top: 16px;
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.node-flow-canvas .nf-workbench-top-actions .nf-workbench-credits {
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  height: 40px;
-  padding: 0 12px;
-  border-radius: 12px;
-  background: #171717;
-  color: #ccc;
-  font-size: 14px;
-  line-height: 20px;
-}
-.node-flow-canvas .nf-workbench-flow-agent {
+/* Tasks, balance, export and (when enabled) Flow Agent share one button style. */
+.node-flow-canvas .nf-workbench-action {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   height: 40px;
   padding: 0 12px;
-  border: 1px solid rgb(255 255 255 / 0.12);
+  border: 1px solid rgb(255 255 255 / 0.1);
   border-radius: 12px;
   background: #171717;
-  color: #f5f5f5;
+  color: #e6e6e6;
   font-size: 13px;
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
   line-height: 20px;
+  white-space: nowrap;
 }
-.node-flow-canvas .nf-workbench-flow-agent:hover:not(:disabled) {
+.node-flow-canvas .nf-workbench-action:hover:not(:disabled) {
   background: #242424;
 }
-.node-flow-canvas .nf-workbench-flow-agent[aria-pressed="true"] {
+.node-flow-canvas .nf-workbench-action:is([aria-expanded="true"], [data-state="open"]) {
   border-color: rgb(255 255 255 / 0.35);
   background: #2a2a2a;
+  color: #fff;
 }
-.node-flow-canvas .nf-workbench-flow-agent:disabled {
+.node-flow-canvas .nf-workbench-action:disabled {
   opacity: 0.5;
   cursor: default;
 }
-.node-flow-canvas .nf-workbench-flow-agent svg {
+.node-flow-canvas .nf-workbench-action svg {
   width: 16px;
   height: 16px;
 }
-.node-flow-canvas .nf-workbench-credits svg {
-  color: white;
+.node-flow-canvas .nf-workbench-action-badge {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #f5f5f5;
+  color: #0f0f0f;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
 }
 .node-flow-canvas .nf-workbench-empty {
   position: absolute;
@@ -408,7 +535,7 @@
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  width: 644px;
+  width: min(644px, calc(100% - 32px));
   height: 84px;
   color: #7a7a7a;
 }
@@ -449,7 +576,7 @@
   white-space: nowrap;
 }
 .node-flow-canvas .nf-menu {
-  z-index: 80;
+  z-index: var(--nf-z-menu);
   outline: none;
 }
 .node-flow-canvas .nf-menu-point {
@@ -540,6 +667,13 @@
   width: 30px;
   height: 30px;
 }
+.node-flow-canvas .nf-workbench-project-empty {
+  margin: 0;
+  padding: 12px 8px;
+  color: #7a7a7a;
+  font-size: 13px;
+  text-align: center;
+}
 .node-flow-canvas .nf-workbench-project-footer {
   display: flex;
   flex-direction: column;
@@ -563,107 +697,6 @@
   width: 15px;
   height: 15px;
   color: #7a7a7a;
-}
-.node-flow-canvas .nf-workbench-shortcuts-anchor {
-  position: fixed;
-  left: 50%;
-  bottom: 15px;
-  width: 0;
-  height: 0;
-}
-.node-flow-canvas .nf-workbench-shortcuts {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 56px;
-  width: 640px;
-  max-width: calc(100dvw - 30px);
-  max-height: calc(100dvh - 30px);
-  overflow-y: auto;
-  padding: 24px 40px;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  border-radius: 24px;
-  background: #1f1f1f;
-  box-shadow:
-    0 2px 4px rgb(0 0 0 / 0.1),
-    0 4px 6px -1px rgb(0 0 0 / 0.1);
-}
-.node-flow-canvas .nf-workbench-shortcuts-close {
-  position: absolute;
-  top: 12px;
-  right: 8px;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  color: #7a7a7a;
-}
-.node-flow-canvas .nf-workbench-shortcuts-close svg {
-  width: 20px;
-  height: 20px;
-}
-.node-flow-canvas .nf-workbench-shortcuts-column,
-.node-flow-canvas .nf-workbench-shortcuts section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.node-flow-canvas .nf-workbench-shortcuts h3 {
-  height: 28px;
-  margin: 0;
-  color: #7a7a7a;
-  font-size: 18px;
-  line-height: 28px;
-  font-weight: 400;
-}
-.node-flow-canvas .nf-workbench-shortcut-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 32px;
-  color: #ccc;
-  font-size: 16px;
-  line-height: 24px;
-  white-space: nowrap;
-}
-.node-flow-canvas
-  .nf-workbench-shortcuts
-  section
-  .nf-workbench-shortcut-row
-  + .nf-workbench-shortcut-row {
-  margin-top: -4px;
-}
-.node-flow-canvas .nf-workbench-shortcut-keys {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.node-flow-canvas .nf-workbench-shortcut-keys kbd {
-  display: grid;
-  place-items: center;
-  min-width: 32px;
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  border-radius: 6px;
-  font: inherit;
-}
-.node-flow-canvas .nf-workbench-gesture {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-}
-.node-flow-canvas .nf-workbench-gesture svg {
-  width: 28px;
-  height: 28px;
-  padding: 4px;
-}
-.node-flow-canvas .nf-workbench-gesture img {
-  width: 28px;
-  height: 28px;
-  object-fit: cover;
 }
 @media (prefers-reduced-motion: reduce) {
   .node-flow-canvas .nf-workbench *,
@@ -709,5 +742,35 @@
 @media (prefers-reduced-motion: reduce) {
   .node-flow-canvas .nf-workbench-zoom-thumb > span {
     transition: none;
+  }
+}
+
+/* Below the supported width the bottom-left controls drop the zoom slider before clipping. */
+@media (max-width: 1023px) {
+  .node-flow-canvas .nf-workbench-viewport {
+    width: auto;
+  }
+  .node-flow-canvas .nf-workbench-zoom {
+    display: none;
+  }
+  .node-flow-canvas
+    .nf-workbench-top-actions
+    .nf-workbench-action
+    > span:not(.nf-workbench-action-badge) {
+    display: none;
+  }
+}
+@media (max-width: 619px) {
+  .node-flow-canvas .nf-workbench-header {
+    max-width: calc(100% - 32px);
+  }
+  .node-flow-canvas .nf-workbench-top-actions {
+    top: 64px;
+  }
+  .node-flow-canvas .nf-workbench-action {
+    padding: 0 8px;
+  }
+  .node-flow-canvas .nf-workbench-projects {
+    max-width: calc(100vw - 32px);
   }
 }

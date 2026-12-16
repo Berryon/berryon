@@ -1,7 +1,7 @@
 export const audio = {
-  title: "Audio",
-  open: "Open audio tools",
-  close: "Close audio tools",
+  title: "Voiceover",
+  open: "Open voiceover tools",
+  close: "Close voiceover tools",
   shotsTitle: "Shots",
   noVoice: "No voiceover",
   textLabel: "Voiceover text",

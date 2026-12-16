@@ -392,13 +392,13 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
   const resultsOpen = !exiting && isMedia && ui.openResultsNodeId === id;
   const resultCount = isMedia ? getNodeFlowResultCount(ui.document, id) : 0;
   const title =
-    node.title || (node.type === "playlist" ? t("playlist.title") : t(`media.${node.type}`));
+    node.title || (node.type === "playlist" ? t("film.title") : t(`media.${node.type}`));
   const titleIcon = {
     image: "image-title",
     video: "node-video",
     text: "node-text",
     audio: "audio-node",
-    playlist: "timeline",
+    playlist: "playlist",
   } as const;
   const onPreview = () => setPreviewOpen(true);
   // The player only reports the playback time; the page binds it to this node's id.
@@ -483,6 +483,7 @@ function FlowNode({ id, selected, width, height, data }: NodeProps) {
           <NodeFlowPlaylistNodeCard
             document={ui.document}
             node={node}
+            expanded={ui.openPlaylistId === node.id}
             onOpen={(playlistId) => ui.onOpenPlaylist?.(playlistId)}
           />
         ) : node.type === "text" ? (
@@ -655,7 +656,7 @@ function MediaContent({
     video: "node-video",
     text: "node-text",
     audio: "audio-node",
-    playlist: "timeline",
+    playlist: "playlist",
   } as const;
   if (!media)
     return (

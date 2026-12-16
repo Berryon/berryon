@@ -55,6 +55,7 @@ test("paid batch requires explicit confirmation and submits the displayed cap fo
     <I18nextProvider i18n={i18n}>
       <DialogsProvider>
         <NodeFlowBatchQueue
+          container={document.body}
           document={doc}
           projectId="test"
           open
@@ -91,8 +92,10 @@ test("an unpriced v1 queue is discarded once for just the mounted project", asyn
       <I18nextProvider i18n={i18n}>
         <DialogsProvider>
           <NodeFlowBatchQueue
+            container={document.body}
             document={createNodeFlowDocument()}
             projectId="legacy"
+            open={false}
             runNode={async () => {}}
           />
         </DialogsProvider>
@@ -132,6 +135,7 @@ test("a price change during confirmation reopens the batch with the revised tota
     <I18nextProvider i18n={i18n}>
       <DialogsProvider>
         <NodeFlowBatchQueue
+          container={document.body}
           document={doc}
           readDocument={() => doc}
           projectId="requote"

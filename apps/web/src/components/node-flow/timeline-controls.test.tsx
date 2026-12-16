@@ -71,7 +71,6 @@ function mount(initial: NodeFlowDocument, props: Record<string, unknown> = {}) {
     );
   }
   const view = render(React.createElement(Host));
-  fireEvent.click(window.document.querySelector("[data-timeline-trigger]") as Element);
   return { state, view };
 }
 
@@ -140,7 +139,9 @@ test("the voiceover picker lists only audio nodes with media and binds the chose
 
 test("the chosen export quality is passed to the exporter", async () => {
   const calls: Array<{ quality?: string } | undefined> = [];
+  const handleRef = React.createRef<import("./timeline").NodeFlowTimelineHandle>();
   mount(fixture(), {
+    handleRef,
     onExport: async (_plan: unknown, _progress: unknown, options?: { quality?: string }) => {
       calls.push(options);
       return {
@@ -156,7 +157,8 @@ test("the chosen export quality is passed to the exporter", async () => {
   assert.equal(select.value, "1080p");
   fireEvent.change(select, { target: { value: "720p" } });
   await act(async () => {
-    fireEvent.click(window.document.querySelector("[data-timeline-export]") as Element);
+    assert.ok(handleRef.current);
+    handleRef.current.exportFilm();
   });
   assert.deepEqual(calls, [{ quality: "720p" }]);
   cleanup();
@@ -189,8 +191,6 @@ test("a bound voiceover keeps its audio node title while that node's media is cl
       } as never),
     ),
   );
-  // The rerender swaps the host tree, so the panel starts closed again.
-  fireEvent.click(window.document.querySelector("[data-timeline-trigger]") as Element);
   const label = window.document.querySelector("[data-timeline-voiceover]")?.textContent ?? "";
   assert.match(label, /Narration 1/);
   assert.doesNotMatch(label, /Untitled audio/);

@@ -1,26 +1,17 @@
-import {
-  getVideoModelConfig,
-  NODE_FLOW_SHOT_SIZES,
-  type NodeFlowDocument,
-  type VideoModel,
-} from "@repo/shared";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { getVideoModelConfig, type NodeFlowDocument, type VideoModel } from "@repo/shared";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { CdnImage } from "@/components/common/cdn-image";
 import { buildNodeFlowStoryboard, type NodeFlowStoryboardShot } from "@/lib/node-flow-storyboard";
 import {
-  applyNodeFlowFilmTemplate,
-  applyNodeFlowStoryboardCsv,
   buildNodeFlowFilmTemplate,
   buildNodeFlowStoryboardCsv,
   buildNodeFlowTimeline,
   type NodeFlowShotSize,
   type NodeFlowTimelineShotPlan,
-  parseNodeFlowFilmTemplate,
-  parseNodeFlowStoryboardCsv,
-  updateNodeFlowTimelineShot,
 } from "@/lib/node-flow-timeline";
+import { nodeFlowVideoThumbnailUrl } from "@/lib/node-flow-video-thumbnail";
 import { FlowIcon } from "./flow-icons";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 import "./storyboard.css";
@@ -38,18 +29,12 @@ const SHOT_SIZE_LABEL_KEYS: Record<NodeFlowShotSize, string> = {
 
 export interface NodeFlowStoryboardProps {
   document: NodeFlowDocument;
-  /** Selects and centers the shot's node; the panel stays open. */
+  /** Selects and centers the shot's node; the drawer stays open. */
   onSelect: (nodeId: string) => void;
   /** Optional sink (tests/embedding) replacing the clipboard write. */
   onCopy?: (markdown: string) => void;
-  /** Receives edited documents (single commit in the canvas owner); absent = read-only. */
-  onChange?: (nextDocument: NodeFlowDocument) => void;
-  /**
-   * Controlled open state. The canvas owns one right-panel slot so the side panels never stack
-   * on top of each other; standalone tests and embeds can leave it uncontrolled.
-   */
+  /** Whether the film drawer shows this tab. */
   open?: boolean;
-  onOpenChange?: (open: boolean) => void;
 }
 
 function shotModelLabel(model: string | null): string | null {
@@ -81,34 +66,21 @@ function triggerAnchorDownload(url: string, fileName: string) {
 }
 
 /**
- * B1 storyboard panel: a floating trigger plus a right-side shot list summary.
+ * B1 storyboard: the shot list as a read-only table inside the film drawer, with Markdown copy,
+ * CSV and film-template export. Order, trims and narration are edited in the timeline tab and
+ * voiceovers in the voiceover tab; rows here only locate their node on the canvas.
  *
- * Rows come from `buildNodeFlowTimeline` (explicit order/trims/narration/dialogue/shot size) merged
- * with the existing per-node display projection (`buildNodeFlowStoryboard`), so editing order matches
- * the timeline and export. Read-only without `onChange`; CSV and film-template import/export are
- * wired through the pure timeline helpers and written back as single document changes.
+ * Rows come from `buildNodeFlowTimeline` (explicit order/trims/narration/dialogue/shot size)
+ * merged with the per-node display projection (`buildNodeFlowStoryboard`).
  */
 export function NodeFlowStoryboard({
   document,
   onSelect,
   onCopy,
-  onChange,
-  open: openProp,
-  onOpenChange,
+  open = true,
 }: NodeFlowStoryboardProps) {
   const { t } = useTranslation("nodeFlow");
-  const panelId = useId();
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
-  const open = openProp ?? uncontrolledOpen;
-  const setOpen = (next: boolean) => {
-    if (onOpenChange) onOpenChange(next);
-    else setUncontrolledOpen(next);
-  };
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
-  const csvInputRef = useRef<HTMLInputElement>(null);
-  const templateInputRef = useRef<HTMLInputElement>(null);
   const timeline = useMemo(() => buildNodeFlowTimeline(document), [document]);
   const storyboard = useMemo(() => buildNodeFlowStoryboard(document), [document]);
   const detailByNode = useMemo(
@@ -119,7 +91,6 @@ export function NodeFlowStoryboard({
     () => timeline.shots.map((shot) => ({ shot, detail: detailByNode.get(shot.nodeId) })),
     [timeline, detailByNode],
   );
-  const editable = Boolean(onChange);
   useEffect(
     () => () => {
       if (downloadUrl && typeof URL.revokeObjectURL === "function")
@@ -176,11 +147,6 @@ export function NodeFlowStoryboard({
     }
   };
 
-  const commitShot = (nodeId: string, patch: Parameters<typeof updateNodeFlowTimelineShot>[2]) => {
-    if (!onChange) return;
-    onChange(updateNodeFlowTimelineShot(document, nodeId, patch));
-  };
-
   const downloadContent = (content: string, mimeType: string, fileName: string) => {
     const blob = new Blob([content], { type: mimeType });
     const url = typeof URL.createObjectURL === "function" ? URL.createObjectURL(blob) : "";
@@ -188,381 +154,146 @@ export function NodeFlowStoryboard({
     triggerAnchorDownload(url, fileName);
   };
 
-  const exportCsv = () => {
-    setError(null);
-    setNotice(null);
+  const exportCsv = () =>
     downloadContent(
       buildNodeFlowStoryboardCsv(timeline),
       "text/csv;charset=utf-8",
       `berryon-storyboard-${formatSeconds(timeline.totalSeconds)}s.csv`,
     );
-  };
 
-  const exportTemplate = () => {
-    setError(null);
-    setNotice(null);
+  const exportTemplate = () =>
     downloadContent(
       JSON.stringify(buildNodeFlowFilmTemplate(timeline), null, 2),
       "application/json",
       "berryon-film-template.json",
     );
-  };
 
-  const importCsv = async (file: File | undefined) => {
-    if (!file || !onChange) return;
-    setError(null);
-    setNotice(null);
-    try {
-      const parsed = parseNodeFlowStoryboardCsv(await file.text());
-      if (parsed.errors.length > 0) {
-        setError(`${t("storyboardEdit.importFailed")} ${parsed.errors[0]}`);
-        return;
-      }
-      onChange(applyNodeFlowStoryboardCsv(document, parsed.rows));
-      setNotice(t("storyboardEdit.appliedCsv"));
-    } catch {
-      setError(t("storyboardEdit.importFailed"));
-    }
-  };
-
-  const importTemplate = async (file: File | undefined) => {
-    if (!file || !onChange) return;
-    setError(null);
-    setNotice(null);
-    try {
-      const parsed = parseNodeFlowFilmTemplate(await file.text());
-      if (!parsed.template || parsed.errors.length > 0) {
-        setError(`${t("storyboardEdit.importFailed")} ${parsed.errors[0] ?? ""}`.trim());
-        return;
-      }
-      if (parsed.template.shots.length !== timeline.shots.length) {
-        // Shot-count mismatch is the only rejection mode the lib reports via the same reference.
-        setError(t("storyboardEdit.importFailed"));
-        return;
-      }
-      const next = applyNodeFlowFilmTemplate(document, parsed.template);
-      if (next === document) {
-        // Idempotent re-import: a valid template that changes nothing is still "applied".
-        setNotice(t("storyboardEdit.appliedTemplate"));
-        return;
-      }
-      onChange(next);
-      setNotice(t("storyboardEdit.appliedTemplate"));
-    } catch {
-      setError(t("storyboardEdit.importFailed"));
-    }
-  };
-
-  const shotField = (
-    shot: NodeFlowTimelineShotPlan,
-    kind: "dialogue" | "narration",
-    maxLength: number,
-    label: string,
-  ) => (
-    <StoryboardTextField
-      kind={kind}
-      label={label}
-      maxLength={maxLength}
-      disabled={!editable}
-      value={shot[kind] ?? ""}
-      onChange={(raw) => commitShot(shot.nodeId, { [kind]: raw })}
-    />
-  );
-
+  if (!open) return null;
+  const empty = rows.length === 0;
   return (
-    <>
-      <button
-        type="button"
-        className="nf-storyboard-trigger nodrag nopan nowheel"
-        data-storyboard-trigger="true"
-        aria-label={t("storyboard.open")}
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen(!open)}
-      >
-        <FlowIcon name="selection-layout" />
-        <span>{t("storyboard.title")}</span>
-      </button>
-      {open && (
-        <aside
-          id={panelId}
-          ref={nodeFlowWheelGuard}
-          className="nf-storyboard nodrag nopan nowheel"
-          data-storyboard-panel="true"
-          aria-label={t("storyboard.title")}
+    <div
+      ref={nodeFlowWheelGuard}
+      className="nf-storyboard nodrag nopan nowheel"
+      data-storyboard-panel="true"
+    >
+      <div className="nf-storyboard-toolbar">
+        <p className="nf-storyboard-readonly" data-storyboard-readonly="true">
+          {t("storyboardEdit.readOnlyHint")}
+        </p>
+        <button
+          type="button"
+          className="nf-storyboard-action"
+          data-storyboard-csv-export="true"
+          disabled={empty}
+          onClick={exportCsv}
         >
-          <header className="nf-storyboard-header">
-            <div className="nf-storyboard-heading">
-              <span className="nf-storyboard-title">{t("storyboard.title")}</span>
-              <span className="nf-storyboard-summary">
-                {t("storyboard.summary", {
-                  count: timeline.shots.length,
-                  total: formatSeconds(timeline.totalSeconds),
-                })}
-              </span>
-            </div>
-            <div className="nf-storyboard-actions">
-              <button
-                type="button"
-                className="nf-storyboard-action"
-                data-storyboard-csv-export="true"
-                aria-label={t("storyboardEdit.csvExport")}
-                title={t("storyboardEdit.csvExport")}
-                disabled={timeline.shots.length === 0}
-                onClick={exportCsv}
-              >
-                <FlowIcon name="preview-download" />
-              </button>
-              <button
-                type="button"
-                className="nf-storyboard-action"
-                data-storyboard-csv-import="true"
-                aria-label={t("storyboardEdit.csvImport")}
-                title={t("storyboardEdit.csvImport")}
-                disabled={!editable}
-                onClick={() => csvInputRef.current?.click()}
-              >
-                <FlowIcon name="upload" />
-              </button>
-              <button
-                type="button"
-                className="nf-storyboard-action"
-                data-storyboard-template-export="true"
-                aria-label={t("storyboardEdit.templateExport")}
-                title={t("storyboardEdit.templateExport")}
-                disabled={timeline.shots.length === 0}
-                onClick={exportTemplate}
-              >
-                <FlowIcon name="results-download" />
-              </button>
-              <button
-                type="button"
-                className="nf-storyboard-action"
-                data-storyboard-template-import="true"
-                aria-label={t("storyboardEdit.templateImport")}
-                title={t("storyboardEdit.templateImport")}
-                disabled={!editable}
-                onClick={() => templateInputRef.current?.click()}
-              >
-                <FlowIcon name="upload" />
-              </button>
-              <button
-                type="button"
-                className="nf-storyboard-action"
-                data-storyboard-copy="true"
-                aria-label={t("storyboard.copy")}
-                title={t("storyboard.copy")}
-                onClick={() => void copy()}
-              >
-                <FlowIcon name="results-copy" />
-              </button>
-              <button
-                type="button"
-                className="nf-storyboard-action"
-                data-storyboard-close="true"
-                aria-label={t("storyboard.close")}
-                title={t("storyboard.close")}
-                onClick={() => setOpen(false)}
-              >
-                <FlowIcon name="shortcut-close" />
-              </button>
-              <input
-                ref={csvInputRef}
-                type="file"
-                accept=".csv,text/csv"
-                className="hidden"
-                data-storyboard-csv-import-input="true"
-                aria-label={t("storyboardEdit.csvImport")}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  void importCsv(file);
-                }}
-              />
-              <input
-                ref={templateInputRef}
-                type="file"
-                accept=".json,application/json"
-                className="hidden"
-                data-storyboard-template-import-input="true"
-                aria-label={t("storyboardEdit.templateImport")}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  void importTemplate(file);
-                }}
-              />
-            </div>
-          </header>
-          {!editable && (
-            <p className="nf-storyboard-readonly" data-storyboard-readonly="true">
-              {t("storyboardEdit.readOnlyHint")}
-            </p>
-          )}
-          {error && (
-            <p className="nf-storyboard-error" role="alert" data-storyboard-error="true">
-              {error}
-            </p>
-          )}
-          {notice && (
-            <p className="nf-storyboard-notice" data-storyboard-notice="true">
-              {notice}
-            </p>
-          )}
-          {rows.length === 0 ? (
-            <p className="nf-storyboard-empty">{t("storyboard.empty")}</p>
-          ) : (
-            <div className="nf-storyboard-list">
+          <FlowIcon name="preview-download" />
+          {t("storyboardEdit.csvExport")}
+        </button>
+        <button
+          type="button"
+          className="nf-storyboard-action"
+          data-storyboard-template-export="true"
+          disabled={empty}
+          onClick={exportTemplate}
+        >
+          <FlowIcon name="results-download" />
+          {t("storyboardEdit.templateExport")}
+        </button>
+        <button
+          type="button"
+          className="nf-storyboard-action"
+          data-storyboard-copy="true"
+          disabled={empty}
+          onClick={() => void copy()}
+        >
+          <FlowIcon name="results-copy" />
+          {t("storyboard.copy")}
+        </button>
+      </div>
+      {empty ? (
+        <p className="nf-storyboard-empty">{t("storyboard.empty")}</p>
+      ) : (
+        <div className="nf-storyboard-scroll">
+          <table className="nf-storyboard-table">
+            <caption className="sr-only">{t("storyboard.title")}</caption>
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">{t("storyboard.columnShot")}</th>
+                <th scope="col">{t("storyboardEdit.shotSizeLabel")}</th>
+                <th scope="col">{t("storyboardEdit.dialogueLabel")}</th>
+                <th scope="col">{t("storyboardEdit.narrationLabel")}</th>
+                <th scope="col">{t("storyboard.columnDuration")}</th>
+                <th scope="col">{t("storyboard.columnStatus")}</th>
+                <th scope="col">{t("storyboard.columnParams")}</th>
+                <th scope="col">{t("storyboard.columnPrompt")}</th>
+              </tr>
+            </thead>
+            <tbody>
               {rows.map(({ shot, detail }, index) => (
-                <div
+                <tr
                   key={shot.nodeId}
-                  className="nf-storyboard-shot"
                   data-storyboard-shot-index={index + 1}
-                  role="button"
-                  tabIndex={0}
-                  onClick={(event) => {
-                    if (
-                      event.target instanceof Element &&
-                      event.target.closest(".nf-storyboard-edits")
-                    )
-                      return;
-                    onSelect(shot.nodeId);
-                  }}
-                  onKeyDown={(event) => {
-                    if (
-                      event.target instanceof Element &&
-                      event.target.closest(".nf-storyboard-edits")
-                    )
-                      return;
-                    if (event.key !== "Enter" && event.key !== " ") return;
-                    event.preventDefault();
-                    onSelect(shot.nodeId);
-                  }}
+                  onClick={() => onSelect(shot.nodeId)}
                 >
-                  <span className="nf-storyboard-shot-number">{index + 1}</span>
-                  <span className="nf-storyboard-thumb">
-                    {detail?.mediaUrl && detail.mediaType === "image" ? (
-                      <CdnImage
-                        className="nf-storyboard-thumb-media"
-                        src={detail.mediaUrl}
-                        alt=""
-                      />
-                    ) : detail?.mediaUrl ? (
-                      <video
-                        className="nf-storyboard-thumb-media"
-                        src={detail.mediaUrl}
-                        muted
-                        preload="metadata"
-                        playsInline
-                        aria-label={shot.title || t("media.video")}
-                      />
-                    ) : (
-                      <FlowIcon className="nf-storyboard-thumb-placeholder" name="node-video" />
-                    )}
-                  </span>
-                  <span className="nf-storyboard-shot-body">
-                    <span className="nf-storyboard-shot-head">
-                      <span className="nf-storyboard-shot-title">
-                        {shot.title || t("media.video")}
-                      </span>
-                      <span
-                        className="nf-storyboard-status"
-                        data-status={shot.status}
-                        title={detail?.error ?? undefined}
-                      >
-                        {statusLabel(shot.status)}
-                      </span>
+                  <td className="nf-storyboard-index">
+                    <span className="nf-storyboard-thumb">
+                      {detail?.mediaUrl && detail.mediaType === "image" ? (
+                        <CdnImage
+                          className="nf-storyboard-thumb-media"
+                          src={detail.mediaUrl}
+                          alt=""
+                        />
+                      ) : detail?.mediaUrl ? (
+                        <video
+                          className="nf-storyboard-thumb-media"
+                          src={nodeFlowVideoThumbnailUrl(detail.mediaUrl)}
+                          muted
+                          preload="metadata"
+                          playsInline
+                          tabIndex={-1}
+                        />
+                      ) : null}
                     </span>
-                    <span className="nf-storyboard-shot-params">
-                      {paramParts(detail).join(" · ") || "—"}
+                    {index + 1}
+                  </td>
+                  <td>
+                    {/* The row click is a pointer shortcut; this button is the keyboard path. */}
+                    <button
+                      type="button"
+                      className="nf-storyboard-locate"
+                      data-storyboard-locate="true"
+                      title={t("film.locateShot", { index: index + 1 })}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onSelect(shot.nodeId);
+                      }}
+                    >
+                      {shot.title || t("media.video")}
+                    </button>
+                  </td>
+                  <td>{shot.shotSize ? t(SHOT_SIZE_LABEL_KEYS[shot.shotSize]) : "—"}</td>
+                  <td title={shot.dialogue || undefined}>{shot.dialogue || "—"}</td>
+                  <td title={shot.narration || undefined}>{shot.narration || "—"}</td>
+                  <td className="nf-storyboard-number">{formatSeconds(shot.duration)}s</td>
+                  <td>
+                    <span
+                      className="nf-storyboard-status"
+                      data-status={shot.status}
+                      title={detail?.error ?? undefined}
+                    >
+                      {statusLabel(shot.status)}
                     </span>
-                    <span className="nf-storyboard-shot-prompt">{detail?.prompt || "—"}</span>
-                    <span className="nf-storyboard-edits">
-                      <label className="nf-storyboard-field">
-                        <span className="nf-storyboard-field-label">
-                          {t("storyboardEdit.shotSizeLabel")}
-                        </span>
-                        <select
-                          className="nf-storyboard-select"
-                          data-storyboard-shot-size="true"
-                          aria-label={t("storyboardEdit.shotSizeLabel")}
-                          disabled={!editable}
-                          value={shot.shotSize ?? ""}
-                          onChange={(event) => {
-                            const value = event.target.value;
-                            const shotSize =
-                              NODE_FLOW_SHOT_SIZES.find((size) => size === value) ?? null;
-                            commitShot(shot.nodeId, { shotSize });
-                          }}
-                        >
-                          <option value="">{t("storyboardEdit.shotSizeNone")}</option>
-                          {NODE_FLOW_SHOT_SIZES.map((size) => (
-                            <option key={size} value={size}>
-                              {t(SHOT_SIZE_LABEL_KEYS[size])}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      {shotField(shot, "dialogue", 500, t("storyboardEdit.dialogueLabel"))}
-                      {shotField(shot, "narration", 300, t("storyboardEdit.narrationLabel"))}
-                    </span>
-                  </span>
-                  <span className="nf-storyboard-shot-duration">
-                    {formatSeconds(shot.duration)}s
-                  </span>
-                </div>
+                  </td>
+                  <td>{paramParts(detail).join(" · ") || "—"}</td>
+                  <td title={detail?.prompt || undefined}>{detail?.prompt || "—"}</td>
+                </tr>
               ))}
-            </div>
-          )}
-        </aside>
+            </tbody>
+          </table>
+        </div>
       )}
-    </>
-  );
-}
-
-/** Editable single-line field with a local draft so typing is not clobbered by a commit. */
-function StoryboardTextField({
-  kind,
-  label,
-  value,
-  maxLength,
-  disabled,
-  onChange,
-}: {
-  kind: "dialogue" | "narration";
-  label: string;
-  value: string;
-  maxLength: number;
-  disabled: boolean;
-  onChange: (raw: string) => void;
-}) {
-  const [draft, setDraft] = useState(value);
-  const [focused, setFocused] = useState(false);
-  useEffect(() => {
-    if (!focused) setDraft(value);
-  }, [value, focused]);
-  return (
-    <label className="nf-storyboard-field">
-      <span className="nf-storyboard-field-label">{label}</span>
-      <input
-        type="text"
-        className="nf-storyboard-input"
-        value={draft}
-        maxLength={maxLength}
-        disabled={disabled}
-        aria-label={label}
-        data-storyboard-dialogue={kind === "dialogue" ? "true" : undefined}
-        data-storyboard-narration={kind === "narration" ? "true" : undefined}
-        onFocus={() => setFocused(true)}
-        onBlur={() => {
-          setFocused(false);
-          setDraft(value);
-        }}
-        onChange={(event) => {
-          setDraft(event.target.value);
-          if (event.target.value.length <= maxLength) onChange(event.target.value);
-        }}
-      />
-    </label>
+    </div>
   );
 }

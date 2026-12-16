@@ -66,7 +66,9 @@ function project(id, owner = user) {
           runs: [],
           nodes:
             id === flowId
-              ? ["first", "second"].map((id, i) => flowNode(id, "image", 200 + i * 500))
+              ? ["first", "second", "shot-1", "shot-2", "shot-3", "shot-4", "shot-5", "shot-6"].map(
+                  (id, i) => flowNode(id, "image", 200 + i * 500),
+                )
               : [
                   flowNode("notes", "text", 200, { text: "Opening line" }),
                   flowNode("picture", "image", 700, {

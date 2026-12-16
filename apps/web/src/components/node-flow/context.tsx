@@ -55,6 +55,7 @@ export interface NodeFlowUIContextValue {
   ) => void;
   onLayoutNodes: (nodeIds: string[], mode: NodeFlowAutoLayoutMode, gap: number) => boolean;
   onCreatePlaylist?: (ids: string[]) => string | null;
+  openPlaylistId?: string | null;
   onOpenPlaylist?: (playlistId: string) => void;
   onGroupSelection?: (ids: string[]) => boolean;
   /** Selects exactly one stack member through the editor's controlled selection (stack gallery click). */

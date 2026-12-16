@@ -28,7 +28,7 @@ import {
   shouldResetNodeFlowTtsAttempt,
 } from "@/lib/node-flow-tts-error";
 import type { useNodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
-import { FlowIcon } from "./flow-icons";
+import { type BeginVoiceoverChange, useVoiceoverChanges } from "./voiceover-changes";
 import "./audio-panel.css";
 
 type NodeFlowEditor = ReturnType<typeof useNodeFlowEditor>;
@@ -96,16 +96,15 @@ export interface NodeFlowAudioPanelProps {
   document: NodeFlowDocument;
   editor: NodeFlowEditor;
   locked: boolean;
+  beginVoiceoverChange?: BeginVoiceoverChange;
   /** Optional test/embedding injection replacing the real TTS API call. */
   generateVoiceover?: typeof generateNodeFlowVoiceover;
   /** Optional test/embedding injection replacing the stored-audio-assets list. */
   loadAudioAssets?: () => Promise<AudioAssetOption[]>;
-  /**
-   * Controlled open state. The canvas owns it so the bottom-left panels never stack on top of
-   * each other; standalone tests and embeds can leave it uncontrolled.
-   */
+  /** Whether the film drawer shows this tab; drafts and results survive while hidden. */
   open?: boolean;
-  onOpenChange?: (open: boolean) => void;
+  /** Locates a shot's node on the canvas when it is picked. */
+  onSelectShot?: (nodeId: string) => void;
 }
 
 function defaultNarrationText(shot: NodeFlowTimelineShotPlan): string {
@@ -121,8 +120,8 @@ function displayName(url: string, name?: string | null): string {
 }
 
 /**
- * P0 TTS panel: a floating trigger plus a bottom-left panel that generates a voiceover for the
- * selected shot (server-side TTS → audio asset) and previews the film's current audio source
+ * P0 TTS panel, the voiceover tab of the film drawer: generates a voiceover for the selected
+ * shot (server-side TTS → audio asset) and previews the film's current audio source
  * (shot voiceover → custom music → built-in track).
  *
  * The generated voiceover is stored on the timeline shot through the injected editor commit, so it
@@ -132,21 +131,16 @@ export function NodeFlowAudioPanel({
   document,
   editor,
   locked,
+  beginVoiceoverChange,
   generateVoiceover,
   loadAudioAssets,
-  open: openProp,
-  onOpenChange,
+  open = true,
+  onSelectShot,
 }: NodeFlowAudioPanelProps) {
   const { t } = useTranslation("nodeFlow");
   const costLabel = useCostLabel();
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
-  const open = openProp ?? uncontrolledOpen;
-  const setOpen = (next: boolean) => {
-    if (onOpenChange) onOpenChange(next);
-    else setUncontrolledOpen(next);
-  };
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [text, setText] = useState("");
+  const [draft, setDraft] = useState<{ value: string; followsSource: boolean } | null>(null);
   const [model, setModel] = useState<TtsModelId>("kokoro");
   const [voiceId, setVoiceId] = useState(defaultNodeFlowTtsVoiceId("kokoro"));
   const [speed, setSpeed] = useState(1);
@@ -154,11 +148,12 @@ export function NodeFlowAudioPanel({
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [assets, setAssets] = useState<AudioAssetOption[] | null>(null);
+  const assetsRef = useRef(assets);
+  assetsRef.current = assets;
   const [assetsFailed, setAssetsFailed] = useState(false);
   const [assetStatus, setAssetStatus] = useState<string | null>(null);
   const [assetPreview, setAssetPreview] = useState<AudioAssetOption | null>(null);
   const editorRef = useRef(editor);
-  const documentRef = useRef(document);
   const generateRef = useRef<typeof generateNodeFlowVoiceover>(
     generateVoiceover ?? generateNodeFlowVoiceover,
   );
@@ -168,7 +163,6 @@ export function NodeFlowAudioPanel({
     loadAudioAssets ?? defaultLoadAudioAssets,
   );
   editorRef.current = editor;
-  documentRef.current = document;
   generateRef.current = generateVoiceover ?? generateNodeFlowVoiceover;
   loadAudioAssetsRef.current = loadAudioAssets ?? defaultLoadAudioAssets;
 
@@ -178,6 +172,7 @@ export function NodeFlowAudioPanel({
   const supportsSpeed = nodeFlowTtsSupportsSpeed(model);
   const plan = useMemo(() => buildNodeFlowTimeline(document), [document]);
   const shots = plan.shots;
+  const beginChange = useVoiceoverChanges(shots, beginVoiceoverChange);
   const selectedShot = selectedId
     ? (shots.find((shot) => shot.nodeId === selectedId) ?? null)
     : null;
@@ -198,17 +193,21 @@ export function NodeFlowAudioPanel({
     return null;
   }, [plan.audio, selectedShot, t]);
 
-  // Opening the panel (or switching shots) refills the textarea from narration → dialogue.
+  // Derive untouched text from the live shot, including edits made while this tab is hidden.
+  const sourceText = selectedShot ? defaultNarrationText(selectedShot) : "";
+  const text = draft?.value ?? sourceText;
   useEffect(() => {
-    if (!open) return;
-    const current = buildNodeFlowTimeline(documentRef.current).shots;
-    const target = selectedId ? current.find((shot) => shot.nodeId === selectedId) : current[0];
-    if (!target) return;
-    if (!selectedId) setSelectedId(target.nodeId);
-    setText(defaultNarrationText(target));
-    setStatus(null);
-    setError(null);
-  }, [open, selectedId]);
+    if (open && !selectedShot) {
+      setSelectedId(shots[0]?.nodeId ?? null);
+      setDraft(null);
+      setStatus(null);
+      setError(null);
+    }
+  }, [open, selectedShot, shots]);
+  useEffect(() => {
+    // Preserve raw input while typing. Padding alone is not a separate script on reopening.
+    if (!open && draft?.followsSource) setDraft(null);
+  }, [draft, open]);
 
   const trimmedText = text.trim();
   const textTooLong = trimmedText.length > textLimit;
@@ -220,17 +219,22 @@ export function NodeFlowAudioPanel({
     !locked && !generating && Boolean(selectedShot) && trimmedText.length > 0 && !textTooLong;
 
   const selectShot = (nodeId: string) => {
-    if (locked) return;
-    setSelectedId((current) => (current === nodeId ? current : nodeId));
+    onSelectShot?.(nodeId);
+    if (locked || selectedId === nodeId) return;
+    setSelectedId(nodeId);
+    setDraft(null);
+    setStatus(null);
+    setError(null);
   };
 
-  // Closing the panel abandons an unfinished attempt: the next open starts a fresh request key.
+  // Leaving the tab abandons an unfinished attempt: the next generate starts a fresh request key.
   useEffect(() => {
     if (!open) attemptRef.current = null;
   }, [open]);
 
   const generate = async () => {
     if (!canGenerate || !selectedShot || pendingRef.current) return;
+    const isCurrent = beginChange(selectedShot.nodeId);
     pendingRef.current = true;
     setGenerating(true);
     setStatus(null);
@@ -243,6 +247,7 @@ export function NodeFlowAudioPanel({
       const asset = await generateRef.current(input, attempt.requestKey);
       // The request reached the server: a later generate is a new logical attempt.
       attemptRef.current = null;
+      if (!isCurrent()) return;
       editorRef.current.commit((current) =>
         updateNodeFlowTimelineShot(current, selectedShot.nodeId, {
           voiceoverUrl: asset.url,
@@ -254,6 +259,7 @@ export function NodeFlowAudioPanel({
       if (shouldResetNodeFlowTtsAttempt(caught)) {
         attemptRef.current = null;
       }
+      if (!isCurrent()) return;
       setError(describeNodeFlowTtsFailure(caught, t, "audio", t("audio.error")));
       if (classifyNodeFlowTtsError(caught).kind === "insufficientBalance") {
         void openNodeFlowTtsPurchase();
@@ -266,6 +272,7 @@ export function NodeFlowAudioPanel({
 
   const clearVoice = () => {
     if (locked || !selectedShot?.voiceoverUrl) return;
+    beginChange(selectedShot.nodeId);
     editorRef.current.commit((current) =>
       updateNodeFlowTimelineShot(current, selectedShot.nodeId, {
         voiceoverUrl: null,
@@ -286,9 +293,12 @@ export function NodeFlowAudioPanel({
     }
   };
 
-  // The library loads once per panel opening; the refresh button re-runs the loader.
+  // The library loads on the first opening; the refresh button re-runs the loader. Switching
+  // drawer tabs must not refetch the whole account library each time.
+  const libraryRequested = useRef(false);
   useEffect(() => {
-    if (!open) return;
+    if (!open || libraryRequested.current) return;
+    libraryRequested.current = true;
     let alive = true;
     setAssets(null);
     setAssetsFailed(false);
@@ -304,12 +314,15 @@ export function NodeFlowAudioPanel({
       });
     return () => {
       alive = false;
+      // An unmount before the list arrives lets the next opening ask again.
+      if (assetsRef.current === null) libraryRequested.current = false;
     };
   }, [open]);
 
   const applyAssetAsVoice = (asset: AudioAssetOption) => {
     const targetNodeId = selectedShot?.nodeId ?? shots[0]?.nodeId;
     if (locked || !targetNodeId || !asset.url) return;
+    beginChange(targetNodeId);
     editorRef.current.commit((current) =>
       updateNodeFlowTimelineShot(current, targetNodeId, {
         voiceoverUrl: asset.url,
@@ -330,321 +343,294 @@ export function NodeFlowAudioPanel({
   const assetDurationLabel = (asset: AudioAssetOption) =>
     asset.duration === null ? "—" : `${asset.duration.toFixed(1)}s`;
 
+  if (!open) return null;
   return (
-    <>
-      <button
-        type="button"
-        className="nf-audio-trigger nodrag nopan nowheel"
-        data-audio-trigger="true"
-        aria-label={t("audio.open")}
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        <FlowIcon name="voice-input" />
-        <span>{t("audio.title")}</span>
-      </button>
-      {open && (
-        <aside
-          className="nf-audio nodrag nopan nowheel"
-          data-audio-panel="true"
-          aria-label={t("audio.title")}
-        >
-          <header className="nf-audio-header">
-            <span className="nf-audio-title">{t("audio.title")}</span>
-            <button
-              type="button"
-              className="nf-audio-close"
-              data-audio-close="true"
-              aria-label={t("audio.close")}
-              title={t("audio.close")}
-              onClick={() => setOpen(false)}
-            >
-              <FlowIcon name="shortcut-close" />
-            </button>
-          </header>
-          <div className="nf-audio-body">
-            <section className="nf-audio-section">
-              <h3 className="nf-audio-heading">{t("audio.shotsTitle")}</h3>
-              {shots.length === 0 ? (
-                <p className="nf-audio-hint">{t("audio.noShots")}</p>
-              ) : (
-                <div className="nf-audio-shots">
-                  {shots.map((shot, index) => (
-                    <button
-                      key={shot.nodeId}
-                      type="button"
-                      className="nf-audio-shot"
-                      data-audio-shot="true"
-                      data-audio-shot-selected={
-                        selectedShot?.nodeId === shot.nodeId ? "true" : undefined
-                      }
-                      aria-pressed={selectedShot?.nodeId === shot.nodeId}
-                      onClick={() => selectShot(shot.nodeId)}
-                    >
-                      <span className="nf-audio-shot-number">{index + 1}</span>
-                      <span className="nf-audio-shot-title">{shot.title || t("media.video")}</span>
-                      <span className="nf-audio-shot-voice">
-                        {shot.voiceoverUrl
-                          ? displayName(shot.voiceoverUrl, shot.voiceoverName)
-                          : t("audio.noVoice")}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </section>
-            <section className="nf-audio-section">
+    <div className="nf-audio nodrag nopan nowheel" data-audio-panel="true">
+      <div className="nf-audio-body">
+        <section className="nf-audio-section">
+          <h3 className="nf-audio-heading">{t("audio.shotsTitle")}</h3>
+          {shots.length === 0 ? (
+            <p className="nf-audio-hint">{t("audio.noShots")}</p>
+          ) : (
+            <div className="nf-audio-shots">
+              {shots.map((shot, index) => (
+                <button
+                  key={shot.nodeId}
+                  type="button"
+                  className="nf-audio-shot"
+                  data-audio-shot="true"
+                  data-audio-shot-selected={
+                    selectedShot?.nodeId === shot.nodeId ? "true" : undefined
+                  }
+                  aria-pressed={selectedShot?.nodeId === shot.nodeId}
+                  onClick={() => selectShot(shot.nodeId)}
+                >
+                  <span className="nf-audio-shot-number">{index + 1}</span>
+                  <span className="nf-audio-shot-title">{shot.title || t("media.video")}</span>
+                  <span className="nf-audio-shot-voice">
+                    {shot.voiceoverUrl
+                      ? displayName(shot.voiceoverUrl, shot.voiceoverName)
+                      : t("audio.noVoice")}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+        <section className="nf-audio-section">
+          <label className="nf-audio-field">
+            <span className="nf-audio-field-label">{t("audio.textLabel")}</span>
+            <textarea
+              className="nf-audio-textarea"
+              data-audio-text="true"
+              aria-label={t("audio.textLabel")}
+              maxLength={textLimit}
+              value={text}
+              disabled={locked}
+              onChange={(event) => {
+                const value = event.target.value;
+                // Only an edit here can restore following. A subtitle may match mid-keystroke.
+                setDraft({ value, followsSource: value.trim() === sourceText.trim() });
+              }}
+            />
+          </label>
+          <div className="nf-audio-row">
+            <label className="nf-audio-field">
+              <span className="nf-audio-field-label">{t("audio.modelLabel")}</span>
+              <select
+                className="nf-audio-select"
+                data-audio-model="true"
+                aria-label={t("audio.modelLabel")}
+                value={model}
+                disabled={locked || generating}
+                onChange={(event) => {
+                  const next = ttsModels.find((entry) => entry.id === event.target.value);
+                  if (!next) return;
+                  setModel(next.id);
+                  setVoiceId(defaultNodeFlowTtsVoiceId(next.id));
+                }}
+              >
+                {ttsModels.map((entry) => (
+                  <option key={entry.id} value={entry.id}>
+                    {entry.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="nf-audio-field">
+              <span className="nf-audio-field-label">{t("audio.voiceLabel")}</span>
+              <select
+                className="nf-audio-select"
+                data-audio-voice="true"
+                aria-label={t("audio.voiceLabel")}
+                value={voiceId}
+                disabled={locked || generating}
+                onChange={(event) => {
+                  const next = voices.find((voice) => voice.id === event.target.value);
+                  if (next) setVoiceId(next.id);
+                }}
+              >
+                {voices.map((voice) => (
+                  <option key={voice.id} value={voice.id}>
+                    {voice.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {supportsSpeed ? (
               <label className="nf-audio-field">
-                <span className="nf-audio-field-label">{t("audio.textLabel")}</span>
-                <textarea
-                  className="nf-audio-textarea"
-                  data-audio-text="true"
-                  aria-label={t("audio.textLabel")}
-                  maxLength={textLimit}
-                  value={text}
-                  disabled={locked}
-                  onChange={(event) => setText(event.target.value)}
+                <span className="nf-audio-field-label">{t("audio.speedLabel")}</span>
+                <input
+                  type="number"
+                  className="nf-audio-speed"
+                  data-audio-speed="true"
+                  aria-label={t("audio.speedLabel")}
+                  min={TTS_SPEED_MIN}
+                  max={TTS_SPEED_MAX}
+                  step={0.1}
+                  title={SPEED_RANGE_LABEL}
+                  value={speed}
+                  disabled={locked || generating}
+                  onChange={(event) => {
+                    setSpeed(clampSpeed(Number(event.target.value)));
+                  }}
                 />
               </label>
-              <div className="nf-audio-row">
-                <label className="nf-audio-field">
-                  <span className="nf-audio-field-label">{t("audio.modelLabel")}</span>
-                  <select
-                    className="nf-audio-select"
-                    data-audio-model="true"
-                    aria-label={t("audio.modelLabel")}
-                    value={model}
-                    disabled={locked || generating}
-                    onChange={(event) => {
-                      const next = ttsModels.find((entry) => entry.id === event.target.value);
-                      if (!next) return;
-                      setModel(next.id);
-                      setVoiceId(defaultNodeFlowTtsVoiceId(next.id));
-                    }}
-                  >
-                    {ttsModels.map((entry) => (
-                      <option key={entry.id} value={entry.id}>
-                        {entry.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="nf-audio-field">
-                  <span className="nf-audio-field-label">{t("audio.voiceLabel")}</span>
-                  <select
-                    className="nf-audio-select"
-                    data-audio-voice="true"
-                    aria-label={t("audio.voiceLabel")}
-                    value={voiceId}
-                    disabled={locked || generating}
-                    onChange={(event) => {
-                      const next = voices.find((voice) => voice.id === event.target.value);
-                      if (next) setVoiceId(next.id);
-                    }}
-                  >
-                    {voices.map((voice) => (
-                      <option key={voice.id} value={voice.id}>
-                        {voice.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {supportsSpeed ? (
-                  <label className="nf-audio-field">
-                    <span className="nf-audio-field-label">{t("audio.speedLabel")}</span>
-                    <input
-                      type="number"
-                      className="nf-audio-speed"
-                      data-audio-speed="true"
-                      aria-label={t("audio.speedLabel")}
-                      min={TTS_SPEED_MIN}
-                      max={TTS_SPEED_MAX}
-                      step={0.1}
-                      title={SPEED_RANGE_LABEL}
-                      value={speed}
-                      disabled={locked || generating}
-                      onChange={(event) => {
-                        setSpeed(clampSpeed(Number(event.target.value)));
-                      }}
-                    />
-                  </label>
-                ) : null}
-              </div>
-              <button
-                type="button"
-                className="nf-audio-generate"
-                data-audio-generate="true"
-                disabled={!canGenerate || textTooLong}
-                onClick={() => void generate()}
-              >
-                {generating ? t("audio.generating") : t("audio.generate")}
-              </button>
-              {generating && (
-                <p className="nf-audio-hint" data-audio-generating="true">
-                  {t("audio.generating")}
-                </p>
-              )}
-              {status && (
-                <p className="nf-audio-status" data-audio-status="true">
-                  {status}
-                </p>
-              )}
-              {error && (
-                <p className="nf-audio-error" role="alert" data-audio-error="true">
-                  {error}
-                </p>
-              )}
-              <p className="nf-audio-hint">{t("audio.hint")}</p>
-              {quoteMicroUsd !== null && (
-                <p className="nf-audio-hint" data-audio-cost-estimate="true">
-                  {t("audio.estimatedCost", { cost: costLabel(quoteMicroUsd) })}
-                </p>
-              )}
-            </section>
-            <section className="nf-audio-section">
-              <h3 className="nf-audio-heading">{t("audio.previewTitle")}</h3>
-              {previewSource ? (
-                <div className="nf-audio-preview-row">
-                  {/* biome-ignore lint/a11y/useMediaCaption: AI-generated audio has no caption track */}
-                  <audio
-                    className="nf-audio-preview"
-                    data-audio-preview="true"
-                    controls
-                    src={previewSource.url}
-                    aria-label={previewSource.label}
-                  />
-                  <span className="nf-audio-preview-label" data-audio-preview-label="true">
-                    {previewSource.label}
-                  </span>
-                </div>
-              ) : (
-                <p className="nf-audio-hint" data-audio-preview-label="true">
-                  {t("audio.noVoice")}
-                </p>
-              )}
-              <button
-                type="button"
-                className="nf-audio-clear"
-                data-audio-clear-voice="true"
-                disabled={locked || !selectedShot?.voiceoverUrl}
-                onClick={clearVoice}
-              >
-                {t("audio.clearVoice")}
-              </button>
-            </section>
-            <section className="nf-audio-section">
-              <div className="nf-audio-library-head">
-                <h3 className="nf-audio-heading">{t("audio.libraryTitle")}</h3>
-                <button
-                  type="button"
-                  className="nf-audio-library-refresh"
-                  data-audio-library-refresh="true"
-                  disabled={locked}
-                  aria-label={t("audio.libraryRefresh")}
-                  title={t("audio.libraryRefresh")}
-                  onClick={() => void refreshAssets()}
-                >
-                  ↻
-                </button>
-              </div>
-              {assets === null && (
-                <p className="nf-audio-hint" data-audio-library-loading="true">
-                  {t("audio.libraryLoading")}
-                </p>
-              )}
-              {assetsFailed && (
-                <p className="nf-audio-error" role="alert" data-audio-library-error="true">
-                  {t("audio.libraryError")}
-                </p>
-              )}
-              {assets && !assetsFailed && assets.length === 0 && (
-                <p className="nf-audio-hint" data-audio-library-empty="true">
-                  {t("audio.libraryEmpty")}
-                </p>
-              )}
-              {assets && assets.length > 0 && (
-                <div className="nf-audio-assets">
-                  {assets.map((asset) => (
-                    <div
-                      key={asset.id}
-                      className="nf-audio-asset"
-                      data-audio-asset="true"
-                      data-audio-asset-id={asset.id}
-                    >
-                      <div className="nf-audio-asset-main">
-                        <span className="nf-audio-asset-title">
-                          {asset.title || t("audio.libraryTitle")}
-                        </span>
-                        <span className="nf-audio-asset-meta">{assetDurationLabel(asset)}</span>
-                      </div>
-                      <div className="nf-audio-asset-actions">
-                        <button
-                          type="button"
-                          className="nf-audio-asset-action"
-                          data-audio-asset-play="true"
-                          disabled={locked || !asset.url}
-                          aria-label={t("audio.libraryPlay")}
-                          title={t("audio.libraryPlay")}
-                          aria-pressed={assetPreview?.id === asset.id}
-                          onClick={() =>
-                            setAssetPreview((current) => (current?.id === asset.id ? null : asset))
-                          }
-                        >
-                          ▶
-                        </button>
-                        <button
-                          type="button"
-                          className="nf-audio-asset-action"
-                          data-audio-asset-use-voice="true"
-                          disabled={locked || !asset.url || (!selectedShot && !shots[0])}
-                          onClick={() => applyAssetAsVoice(asset)}
-                        >
-                          {t("audio.useAsVoice")}
-                        </button>
-                        <button
-                          type="button"
-                          className="nf-audio-asset-action"
-                          data-audio-asset-use-music="true"
-                          disabled={locked || !asset.url}
-                          onClick={() => applyAssetAsMusic(asset)}
-                        >
-                          {t("audio.useAsMusic")}
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {assetPreview && (
-                <div className="nf-audio-asset-preview-row">
-                  {/* biome-ignore lint/a11y/useMediaCaption: stored audio assets have no caption track */}
-                  <audio
-                    className="nf-audio-preview"
-                    data-audio-asset-preview="true"
-                    controls
-                    src={assetPreview.url}
-                    aria-label={assetPreview.title || t("audio.libraryTitle")}
-                  />
-                  <span className="nf-audio-preview-label">{assetPreview.title}</span>
-                </div>
-              )}
-              {assetStatus && (
-                <p className="nf-audio-status" data-audio-asset-status="true">
-                  {assetStatus}
-                </p>
-              )}
-              {assets && assets.length > 0 && !selectedShot && (
-                <p className="nf-audio-hint">{t("audio.libraryNeedShot")}</p>
-              )}
-            </section>
-            {locked && (
-              <p className="nf-audio-locked" data-audio-locked="true">
-                {t("audio.lockedHint")}
-              </p>
-            )}
+            ) : null}
           </div>
-        </aside>
-      )}
-    </>
+          <button
+            type="button"
+            className="nf-audio-generate"
+            data-audio-generate="true"
+            disabled={!canGenerate || textTooLong}
+            onClick={() => void generate()}
+          >
+            {generating ? t("audio.generating") : t("audio.generate")}
+          </button>
+          {generating && (
+            <p className="nf-audio-hint" data-audio-generating="true">
+              {t("audio.generating")}
+            </p>
+          )}
+          {status && (
+            <p className="nf-audio-status" data-audio-status="true">
+              {status}
+            </p>
+          )}
+          {error && (
+            <p className="nf-audio-error" role="alert" data-audio-error="true">
+              {error}
+            </p>
+          )}
+          <p className="nf-audio-hint">{t("audio.hint")}</p>
+          {quoteMicroUsd !== null && (
+            <p className="nf-audio-hint" data-audio-cost-estimate="true">
+              {t("audio.estimatedCost", { cost: costLabel(quoteMicroUsd) })}
+            </p>
+          )}
+        </section>
+        <section className="nf-audio-section">
+          <h3 className="nf-audio-heading">{t("audio.previewTitle")}</h3>
+          {previewSource ? (
+            <div className="nf-audio-preview-row">
+              {/* biome-ignore lint/a11y/useMediaCaption: AI-generated audio has no caption track */}
+              <audio
+                className="nf-audio-preview"
+                data-audio-preview="true"
+                controls
+                src={previewSource.url}
+                aria-label={previewSource.label}
+              />
+              <span className="nf-audio-preview-label" data-audio-preview-label="true">
+                {previewSource.label}
+              </span>
+            </div>
+          ) : (
+            <p className="nf-audio-hint" data-audio-preview-label="true">
+              {t("audio.noVoice")}
+            </p>
+          )}
+          <button
+            type="button"
+            className="nf-audio-clear"
+            data-audio-clear-voice="true"
+            disabled={locked || !selectedShot?.voiceoverUrl}
+            onClick={clearVoice}
+          >
+            {t("audio.clearVoice")}
+          </button>
+        </section>
+        <section className="nf-audio-section">
+          <div className="nf-audio-library-head">
+            <h3 className="nf-audio-heading">{t("audio.libraryTitle")}</h3>
+            <button
+              type="button"
+              className="nf-audio-library-refresh"
+              data-audio-library-refresh="true"
+              disabled={locked}
+              aria-label={t("audio.libraryRefresh")}
+              title={t("audio.libraryRefresh")}
+              onClick={() => void refreshAssets()}
+            >
+              ↻
+            </button>
+          </div>
+          {assets === null && (
+            <p className="nf-audio-hint" data-audio-library-loading="true">
+              {t("audio.libraryLoading")}
+            </p>
+          )}
+          {assetsFailed && (
+            <p className="nf-audio-error" role="alert" data-audio-library-error="true">
+              {t("audio.libraryError")}
+            </p>
+          )}
+          {assets && !assetsFailed && assets.length === 0 && (
+            <p className="nf-audio-hint" data-audio-library-empty="true">
+              {t("audio.libraryEmpty")}
+            </p>
+          )}
+          {assets && assets.length > 0 && (
+            <div className="nf-audio-assets">
+              {assets.map((asset) => (
+                <div
+                  key={asset.id}
+                  className="nf-audio-asset"
+                  data-audio-asset="true"
+                  data-audio-asset-id={asset.id}
+                >
+                  <div className="nf-audio-asset-main">
+                    <span className="nf-audio-asset-title">
+                      {asset.title || t("audio.libraryTitle")}
+                    </span>
+                    <span className="nf-audio-asset-meta">{assetDurationLabel(asset)}</span>
+                  </div>
+                  <div className="nf-audio-asset-actions">
+                    <button
+                      type="button"
+                      className="nf-audio-asset-action"
+                      data-audio-asset-play="true"
+                      disabled={locked || !asset.url}
+                      aria-label={t("audio.libraryPlay")}
+                      title={t("audio.libraryPlay")}
+                      aria-pressed={assetPreview?.id === asset.id}
+                      onClick={() =>
+                        setAssetPreview((current) => (current?.id === asset.id ? null : asset))
+                      }
+                    >
+                      ▶
+                    </button>
+                    <button
+                      type="button"
+                      className="nf-audio-asset-action"
+                      data-audio-asset-use-voice="true"
+                      disabled={locked || !asset.url || (!selectedShot && !shots[0])}
+                      onClick={() => applyAssetAsVoice(asset)}
+                    >
+                      {t("audio.useAsVoice")}
+                    </button>
+                    <button
+                      type="button"
+                      className="nf-audio-asset-action"
+                      data-audio-asset-use-music="true"
+                      disabled={locked || !asset.url}
+                      onClick={() => applyAssetAsMusic(asset)}
+                    >
+                      {t("audio.useAsMusic")}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {assetPreview && (
+            <div className="nf-audio-asset-preview-row">
+              {/* biome-ignore lint/a11y/useMediaCaption: stored audio assets have no caption track */}
+              <audio
+                className="nf-audio-preview"
+                data-audio-asset-preview="true"
+                controls
+                src={assetPreview.url}
+                aria-label={assetPreview.title || t("audio.libraryTitle")}
+              />
+              <span className="nf-audio-preview-label">{assetPreview.title}</span>
+            </div>
+          )}
+          {assetStatus && (
+            <p className="nf-audio-status" data-audio-asset-status="true">
+              {assetStatus}
+            </p>
+          )}
+          {assets && assets.length > 0 && !selectedShot && (
+            <p className="nf-audio-hint">{t("audio.libraryNeedShot")}</p>
+          )}
+        </section>
+        {locked && (
+          <p className="nf-audio-locked" data-audio-locked="true">
+            {t("audio.lockedHint")}
+          </p>
+        )}
+      </div>
+    </div>
   );
 }

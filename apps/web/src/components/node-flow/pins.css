@@ -1,9 +1,11 @@
-/* OR13 pin overview bar: docked above bottom-right actions so it never collides with batch queue trigger or Agent button. */
+/* OR13 pin overview bar: bottom-right, just above the film bar or the open film drawer. */
 .node-flow-canvas .nf-pins {
   position: absolute;
-  z-index: 30;
-  right: 84px;
-  bottom: 56px;
+  z-index: var(--nf-z-canvas-ui);
+  right: 16px;
+  bottom: var(--nf-above-film, 64px);
+  max-width: min(320px, calc(100% - 32px));
+  overflow-x: auto;
   display: flex;
   align-items: center;
   gap: 4px;

@@ -1,5 +1,5 @@
 export const library = {
-  title: "Asset library",
+  title: "Assets",
   back: "Back to canvas",
   aiCharacters: "AI characters",
   unavailable: "Unavailable",

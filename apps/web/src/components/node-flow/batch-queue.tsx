@@ -1,5 +1,6 @@
 import type { NodeFlowDocument } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/common/dialogs";
@@ -23,7 +24,6 @@ import {
 } from "@/lib/node-flow-batch-queue";
 import { buildNodeFlowTimeline } from "@/lib/node-flow-timeline";
 import type { NodeFlowRunApproval, NodeFlowRunOutcome } from "@/pages/node-flow/use-node-flow";
-import { FlowIcon } from "./flow-icons";
 import "./batch-queue.css";
 
 const STORAGE_PREFIX = "node-flow-batch-queue:v2:";
@@ -39,12 +39,13 @@ export interface NodeFlowBatchQueueProps {
     nodeId: string,
     approval?: NodeFlowRunApproval,
   ) => Promise<NodeFlowRunOutcome | undefined> | Promise<void>;
+  /** Whether the queue's panel is shown. The scheduler keeps running while it is hidden. */
+  open: boolean;
   /**
-   * Controlled open state. The canvas owns one right-panel slot so the side panels never stack
-   * on top of each other; standalone tests and embeds can leave it uncontrolled.
+   * Where the panel renders (the top-right tasks popover). The component itself stays mounted
+   * outside the popover so a closed popover never pauses or drops the queue.
    */
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
+  container: HTMLElement | null;
 }
 
 function storage(): Storage | null {
@@ -80,18 +81,12 @@ export function NodeFlowBatchQueue({
   conflict = false,
   projectId,
   runNode,
-  open: openProp,
-  onOpenChange,
+  open,
+  container,
 }: NodeFlowBatchQueueProps) {
   const { t } = useTranslation("nodeFlow");
   const confirm = useConfirm();
   const costLabel = useCostLabel();
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
-  const open = openProp ?? uncontrolledOpen;
-  const setOpen = (next: boolean) => {
-    if (onOpenChange) onOpenChange(next);
-    else setUncontrolledOpen(next);
-  };
   const [state, setState] = useState<NodeFlowBatchQueueState | null>(null);
   const [selected, setSelected] = useState<string[] | null>(null);
   const [restored, setRestored] = useState(false);
@@ -395,161 +390,126 @@ export function NodeFlowBatchQueue({
 
   const rows = state ? state.entries : eligible;
 
-  return (
-    <>
-      <button
-        type="button"
-        className="nf-batch-trigger nodrag nopan nowheel"
-        data-batch-trigger="true"
-        aria-label={t("batch.open")}
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        <FlowIcon name="timeline" />
-        <span>{t("batch.title")}</span>
-      </button>
-      {open && (
-        <aside
-          className="nf-batch nodrag nopan nowheel"
-          data-batch-panel="true"
-          aria-label={t("batch.title")}
+  if (!open || !container) return null;
+  return createPortal(
+    <div className="nf-batch nodrag nopan nowheel" data-batch-panel="true">
+      <header className="nf-batch-header">
+        <div className="nf-batch-heading">
+          <span className="nf-batch-summary" data-batch-summary="true">
+            {t("batch.summary", {
+              queued: counts.queued,
+              generating: counts.submitting + counts.submitted,
+              failed: counts.failed,
+              done: counts.succeeded,
+            })}
+          </span>
+        </div>
+      </header>
+      <div className="nf-batch-toolbar">
+        <span className="nf-batch-select-all">
+          <input
+            type="checkbox"
+            data-batch-select-all="true"
+            aria-label={t("batch.selectAll")}
+            disabled={Boolean(state) || eligible.length === 0}
+            checked={eligible.length > 0 && selectedCount === eligible.length}
+            onChange={(event) => toggleAll(event.target.checked)}
+          />
+          <span aria-hidden="true">{t("batch.selectAll")}</span>
+        </span>
+        <span className="nf-batch-selected" data-batch-selected="true">
+          {t("batch.selected", { selected: selectedCount, total: eligible.length })}
+        </span>
+        <button
+          type="button"
+          className="nf-batch-action nf-batch-start"
+          data-batch-start="true"
+          disabled={Boolean(state) || selectedCount === 0}
+          onClick={start}
         >
-          <header className="nf-batch-header">
-            <div className="nf-batch-heading">
-              <span className="nf-batch-title">{t("batch.title")}</span>
-              <span className="nf-batch-summary" data-batch-summary="true">
-                {t("batch.summary", {
-                  queued: counts.queued,
-                  generating: counts.submitting + counts.submitted,
-                  failed: counts.failed,
-                  done: counts.succeeded,
-                })}
-              </span>
-            </div>
-            <div className="nf-batch-actions">
-              <button
-                type="button"
-                className="nf-batch-action"
-                data-batch-close="true"
-                aria-label={t("batch.close")}
-                title={t("batch.close")}
-                onClick={() => setOpen(false)}
+          {state ? t("batch.start") : t("batch.startWithCost", { cost: costLabel(total) })}
+        </button>
+        {state && (
+          <button
+            type="button"
+            className="nf-batch-action"
+            data-batch-pause="true"
+            onClick={toggleRunning}
+          >
+            {running ? t("batch.pause") : t("batch.resume")}
+          </button>
+        )}
+        {state && (
+          <button type="button" className="nf-batch-action" data-batch-clear="true" onClick={clear}>
+            {t("batch.clear")}
+          </button>
+        )}
+      </div>
+      <p className="nf-batch-hint">{t("batch.hint")}</p>
+      {rows.length === 0 ? (
+        <p className="nf-batch-empty">{t("batch.empty")}</p>
+      ) : (
+        <div className="nf-batch-list">
+          {rows.map((entry) => {
+            const queueEntry = state ? (entry as NodeFlowBatchEntry) : null;
+            return (
+              <div
+                key={entry.nodeId}
+                className="nf-batch-shot"
+                data-batch-shot="true"
+                data-batch-status={queueEntry?.status ?? undefined}
+                data-batch-attempts={queueEntry?.attempts ?? undefined}
               >
-                <FlowIcon name="shortcut-close" />
-              </button>
-            </div>
-          </header>
-          <div className="nf-batch-toolbar">
-            <span className="nf-batch-select-all">
-              <input
-                type="checkbox"
-                data-batch-select-all="true"
-                aria-label={t("batch.selectAll")}
-                disabled={Boolean(state) || eligible.length === 0}
-                checked={eligible.length > 0 && selectedCount === eligible.length}
-                onChange={(event) => toggleAll(event.target.checked)}
-              />
-              <span aria-hidden="true">{t("batch.selectAll")}</span>
-            </span>
-            <span className="nf-batch-selected" data-batch-selected="true">
-              {t("batch.selected", { selected: selectedCount, total: eligible.length })}
-            </span>
-            <button
-              type="button"
-              className="nf-batch-action nf-batch-start"
-              data-batch-start="true"
-              disabled={Boolean(state) || selectedCount === 0}
-              onClick={start}
-            >
-              {state ? t("batch.start") : t("batch.startWithCost", { cost: costLabel(total) })}
-            </button>
-            {state && (
-              <button
-                type="button"
-                className="nf-batch-action"
-                data-batch-pause="true"
-                onClick={toggleRunning}
-              >
-                {running ? t("batch.pause") : t("batch.resume")}
-              </button>
-            )}
-            {state && (
-              <button
-                type="button"
-                className="nf-batch-action"
-                data-batch-clear="true"
-                onClick={clear}
-              >
-                {t("batch.clear")}
-              </button>
-            )}
-          </div>
-          <p className="nf-batch-hint">{t("batch.hint")}</p>
-          {rows.length === 0 ? (
-            <p className="nf-batch-empty">{t("batch.empty")}</p>
-          ) : (
-            <div className="nf-batch-list">
-              {rows.map((entry) => {
-                const queueEntry = state ? (entry as NodeFlowBatchEntry) : null;
-                return (
-                  <div
-                    key={entry.nodeId}
-                    className="nf-batch-shot"
-                    data-batch-shot="true"
-                    data-batch-status={queueEntry?.status ?? undefined}
-                    data-batch-attempts={queueEntry?.attempts ?? undefined}
-                  >
-                    {!state && (
-                      <input
-                        type="checkbox"
-                        className="nf-batch-check"
-                        data-batch-select="true"
-                        aria-label={entry.title || t("batch.title")}
-                        checked={selectedIds.includes(entry.nodeId)}
-                        onChange={(event) => toggleSelected(entry.nodeId, event.target.checked)}
-                      />
-                    )}
-                    <span className="nf-batch-shot-body">
-                      <span className="nf-batch-shot-title">{entry.title || t("batch.title")}</span>
-                      <span className="nf-batch-shot-meta">
-                        {queueEntry ? statusLabel(queueEntry) : documentStatusLabel(entry.nodeId)}
-                        {queueEntry && queueEntry.attempts > 0
-                          ? ` · ${t("batch.attempt", { count: queueEntry.attempts })}`
-                          : ""}
-                      </span>
-                      {queueEntry?.lastError && (
-                        <span className="nf-batch-shot-error" title={queueEntry.lastError}>
-                          {queueEntry.lastError.slice(0, 160)}
-                        </span>
-                      )}
+                {!state && (
+                  <input
+                    type="checkbox"
+                    className="nf-batch-check"
+                    data-batch-select="true"
+                    aria-label={entry.title || t("batch.title")}
+                    checked={selectedIds.includes(entry.nodeId)}
+                    onChange={(event) => toggleSelected(entry.nodeId, event.target.checked)}
+                  />
+                )}
+                <span className="nf-batch-shot-body">
+                  <span className="nf-batch-shot-title">{entry.title || t("batch.title")}</span>
+                  <span className="nf-batch-shot-meta">
+                    {queueEntry ? statusLabel(queueEntry) : documentStatusLabel(entry.nodeId)}
+                    {queueEntry && queueEntry.attempts > 0
+                      ? ` · ${t("batch.attempt", { count: queueEntry.attempts })}`
+                      : ""}
+                  </span>
+                  {queueEntry?.lastError && (
+                    <span className="nf-batch-shot-error" title={queueEntry.lastError}>
+                      {queueEntry.lastError.slice(0, 160)}
                     </span>
-                    {queueEntry?.status === "failed" && (
-                      <button
-                        type="button"
-                        className="nf-batch-retry"
-                        data-batch-retry="true"
-                        onClick={() => retryNow(queueEntry.nodeId)}
-                      >
-                        {t("batch.retry")}
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-          {state &&
-            !state.running &&
-            counts.queued === 0 &&
-            counts.submitting === 0 &&
-            counts.submitted === 0 &&
-            counts.failed === 0 && (
-              <p className="nf-batch-done" data-batch-done="true">
-                {t("batch.done")}
-              </p>
-            )}
-        </aside>
+                  )}
+                </span>
+                {queueEntry?.status === "failed" && (
+                  <button
+                    type="button"
+                    className="nf-batch-retry"
+                    data-batch-retry="true"
+                    onClick={() => retryNow(queueEntry.nodeId)}
+                  >
+                    {t("batch.retry")}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
       )}
-    </>
+      {state &&
+        !state.running &&
+        counts.queued === 0 &&
+        counts.submitting === 0 &&
+        counts.submitted === 0 &&
+        counts.failed === 0 && (
+          <p className="nf-batch-done" data-batch-done="true">
+            {t("batch.done")}
+          </p>
+        )}
+    </div>,
+    container,
   );
 }

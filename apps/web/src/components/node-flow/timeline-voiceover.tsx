@@ -7,8 +7,12 @@ import {
   updateNodeFlowTimelineShot,
 } from "@/lib/node-flow-timeline";
 import type { NodeFlowTimelineAudioUpload } from "./timeline";
+import type { BeginVoiceoverChange } from "./voiceover-changes";
 
-type TimelinePatch = (update: (current: NodeFlowDocument) => NodeFlowDocument) => Promise<boolean>;
+type TimelinePatch = (
+  update: (current: NodeFlowDocument) => NodeFlowDocument,
+  isCurrent: () => boolean,
+) => Promise<boolean>;
 
 /**
  * Per-shot voiceover upload/clear. The injected sink owns the actual upload; persistence goes
@@ -18,12 +22,14 @@ type TimelinePatch = (update: (current: NodeFlowDocument) => NodeFlowDocument) =
 export function VoiceoverControl({
   shot,
   uploadAudio,
+  beginChange,
   apply,
   audioNodes = [],
 }: {
   shot: NodeFlowTimelineShotPlan;
   uploadAudio?: NodeFlowTimelineAudioUpload;
   apply: TimelinePatch;
+  beginChange: BeginVoiceoverChange;
   /** Canvas audio nodes that already have media (e.g. TTS narration), offered as voiceover sources. */
   audioNodes?: ReadonlyArray<{ nodeId: string; title: string }>;
 }) {
@@ -34,45 +40,37 @@ export function VoiceoverControl({
   const url = shot.voiceoverUrl ?? null;
   const name = shot.voiceoverName ?? null;
   const boundNodeId = shot.voiceoverNodeId ?? null;
-  const upload = uploadAudio
-    ? (file: File) => uploadAudio(file, { kind: "voiceover", nodeId: shot.nodeId })
-    : undefined;
-  const persist = (uploaded: { url: string; name: string }) =>
-    apply((current) =>
-      updateNodeFlowTimelineShot(current, shot.nodeId, {
-        voiceoverUrl: uploaded.url,
-        voiceoverName: uploaded.name,
-      }),
-    );
-  const clear = async () => {
-    const saved = await apply((current) =>
-      updateNodeFlowTimelineShot(current, shot.nodeId, {
-        voiceoverUrl: null,
-        voiceoverName: null,
-        voiceoverNodeId: null,
-      }),
-    );
-    if (!saved) setError(true);
-  };
-  const pickAudioNode = async (nodeId: string) => {
-    if (!nodeId) return;
+  const bindNode = async (voiceoverNodeId: string | null) => {
+    const isCurrent = beginChange(shot.nodeId);
+    setUploading(false);
     setError(false);
-    const saved = await apply((current) =>
-      updateNodeFlowTimelineShot(current, shot.nodeId, { voiceoverNodeId: nodeId }),
+    const saved = await apply(
+      (current) => updateNodeFlowTimelineShot(current, shot.nodeId, { voiceoverNodeId }),
+      isCurrent,
     );
-    if (!saved) setError(true);
+    if (!saved && isCurrent()) setError(true);
   };
   const handleFile = async (file: File | undefined) => {
-    if (!file || !upload) return;
+    if (!file || !uploadAudio) return;
+    const isCurrent = beginChange(shot.nodeId);
     setUploading(true);
     setError(false);
     try {
-      const saved = await persist(await upload(file));
-      if (!saved) setError(true);
+      const uploaded = await uploadAudio(file, { kind: "voiceover", nodeId: shot.nodeId });
+      if (!isCurrent()) return;
+      const saved = await apply(
+        (current) =>
+          updateNodeFlowTimelineShot(current, shot.nodeId, {
+            voiceoverUrl: uploaded.url,
+            voiceoverName: uploaded.name,
+          }),
+        isCurrent,
+      );
+      if (!saved && isCurrent()) setError(true);
     } catch {
-      setError(true);
+      if (isCurrent()) setError(true);
     } finally {
-      setUploading(false);
+      if (isCurrent()) setUploading(false);
     }
   };
   return (
@@ -89,7 +87,7 @@ export function VoiceoverControl({
             type="button"
             className="nf-timeline-transition-option"
             data-timeline-voiceover-clear="true"
-            onClick={() => void clear()}
+            onClick={() => void bindNode(null)}
           >
             {t("timeline.removeVoiceover")}
           </button>
@@ -100,7 +98,7 @@ export function VoiceoverControl({
             type="button"
             className="nf-timeline-transition-option disabled:opacity-50"
             data-timeline-voiceover-upload="true"
-            disabled={!upload || uploading}
+            disabled={!uploadAudio || uploading}
             onClick={() => inputRef.current?.click()}
           >
             {uploading ? t("timeline.uploading") : t("timeline.uploadVoiceover")}
@@ -124,7 +122,9 @@ export function VoiceoverControl({
               data-timeline-voiceover-node="true"
               aria-label={t("timeline.pickVoiceoverNode")}
               value=""
-              onChange={(event) => void pickAudioNode(event.target.value)}
+              onChange={(event) => {
+                if (event.target.value) void bindNode(event.target.value);
+              }}
             >
               <option value="">{t("timeline.pickVoiceoverNode")}</option>
               {audioNodes.map((node) => (

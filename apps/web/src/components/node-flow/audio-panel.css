@@ -1,95 +1,23 @@
-/* P0 TTS/audio tools: floating trigger at bottom-left (stacked above the timeline trigger). */
-.node-flow-canvas .nf-audio-trigger {
-  position: absolute;
-  z-index: 31;
-  left: 82px;
-  bottom: 103px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid rgb(255 255 255 / 10%);
-  border-radius: 9999px;
-  background: oklab(0.168415 0.000007689 0.00000336766 / 0.9);
-  box-shadow: 0 14px 40px rgb(0 0 0 / 32%);
-  backdrop-filter: blur(12px);
-  color: #f5f5f5;
-  font: inherit;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-}
-.node-flow-canvas .nf-audio-trigger:hover {
-  background: rgb(255 255 255 / 10%);
-}
-.node-flow-canvas .nf-audio-trigger:focus-visible {
-  outline: 1px solid #7a7a7a;
-  outline-offset: 2px;
-}
-.node-flow-canvas .nf-audio-trigger > svg {
-  width: 16px;
-  height: 16px;
-}
+/* P0 TTS tools: the voiceover tab of the film drawer. Shots on the left, the voiceover form in
+   the middle, preview and the audio library on the right. */
 .node-flow-canvas .nf-audio {
-  position: absolute;
-  z-index: 47;
-  left: 82px;
-  bottom: 143px;
   display: flex;
   flex-direction: column;
-  width: min(460px, calc(100vw - 98px));
-  max-height: min(64vh, 620px);
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
-  border: 1px solid hsl(var(--border));
-  border-radius: 16px;
-  background: hsl(var(--card));
   color: hsl(var(--card-foreground));
-  box-shadow: 0 12px 40px rgb(0 0 0 / 22%);
   overscroll-behavior: contain;
 }
-.node-flow-canvas .nf-audio-header {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px 10px;
-  border-bottom: 1px solid rgb(128 128 128 / 18%);
-}
-.node-flow-canvas .nf-audio-title {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 20px;
-}
-.node-flow-canvas .nf-audio-close {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.node-flow-canvas .nf-audio-close:hover {
-  background: hsl(var(--muted));
-}
-.node-flow-canvas .nf-audio-close > svg {
-  width: 16px;
-  height: 16px;
-}
 .node-flow-canvas .nf-audio-body {
-  display: flex;
+  display: grid;
   flex: 1 1 auto;
-  flex-direction: column;
-  gap: 14px;
-  padding: 12px 16px 16px;
-  overflow-y: auto;
+  grid-template-columns: minmax(180px, 220px) minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px 16px;
+  min-height: 0;
+  padding: 12px 16px;
+  overflow: hidden;
 }
 .node-flow-canvas .nf-audio-section {
   display: flex;
@@ -109,8 +37,6 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  max-height: 180px;
-  overflow-y: auto;
 }
 .node-flow-canvas .nf-audio-shot {
   display: flex;
@@ -394,4 +320,40 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+/* Film drawer grid placement (after the base section rules so it wins). */
+.node-flow-canvas .nf-audio-body > .nf-audio-section {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.node-flow-canvas .nf-audio-body > .nf-audio-section:nth-of-type(1) {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+.node-flow-canvas .nf-audio-body > .nf-audio-section:nth-of-type(2) {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.node-flow-canvas .nf-audio-body > .nf-audio-section:nth-of-type(3) {
+  grid-column: 3;
+  grid-row: 1;
+}
+.node-flow-canvas .nf-audio-body > .nf-audio-section:nth-of-type(4) {
+  grid-column: 3;
+  grid-row: 2;
+}
+.node-flow-canvas .nf-audio-body > .nf-audio-locked {
+  grid-column: 1 / -1;
+}
+@media (max-width: 1023px) {
+  .node-flow-canvas .nf-audio-body > .nf-audio-section {
+    flex: none;
+    overflow: visible;
+  }
+  .node-flow-canvas .nf-audio-body {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
 }

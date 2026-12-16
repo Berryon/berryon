@@ -9,7 +9,6 @@ import {
 } from "@/lib/node-flow-consistency";
 import { insertNodeFlowCapturedFrame } from "@/lib/node-flow-frame-insert";
 import type { useNodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
-import { FlowIcon } from "./flow-icons";
 import "./consistency.css";
 
 type NodeFlowEditor = ReturnType<typeof useNodeFlowEditor>;
@@ -23,12 +22,10 @@ export interface NodeFlowConsistencyProps {
   loadSubjects?: () => Promise<Subject[]>;
   /** Optional test/embedding injection for the tail-frame capture. */
   insertTailFrame?: TailFrameInserter;
-  /**
-   * Controlled open state. The canvas owns one right-panel slot so the side panels never stack
-   * on top of each other; standalone tests and embeds can leave it uncontrolled.
-   */
+  /** Whether the film drawer shows this tab; chain and subject progress survive while hidden. */
   open?: boolean;
-  onOpenChange?: (open: boolean) => void;
+  /** Locates a shot's node on the canvas. */
+  onSelectShot?: (nodeId: string) => void;
 }
 
 interface ChainStatus {
@@ -55,7 +52,7 @@ async function defaultLoadSubjects(): Promise<Subject[]> {
 }
 
 /**
- * P1 consistency tools: a read-only consistency checklist, a one-click tail→first-frame chain and
+ * P1 consistency tools, the last tab of the film drawer: a read-only consistency checklist, a one-click tail→first-frame chain and
  * bulk application of a subject reference set to every video shot.
  *
  * All document changes go through the injected editor (`addNode` for reference images, `commit` for
@@ -68,16 +65,10 @@ export function NodeFlowConsistency({
   locked,
   loadSubjects,
   insertTailFrame,
-  open: openProp,
-  onOpenChange,
+  open = true,
+  onSelectShot,
 }: NodeFlowConsistencyProps) {
   const { t } = useTranslation("nodeFlow");
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
-  const open = openProp ?? uncontrolledOpen;
-  const setOpen = (next: boolean) => {
-    if (onOpenChange) onOpenChange(next);
-    else setUncontrolledOpen(next);
-  };
   const [subjects, setSubjects] = useState<Subject[] | null>(null);
   const [subjectsFailed, setSubjectsFailed] = useState(false);
   const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null);
@@ -105,9 +96,11 @@ export function NodeFlowConsistency({
   const chainRunning = chainStatus?.running ?? false;
   const canChain = !locked && !chainRunning && report.pairsWithSource > 0;
 
+  // Subjects load when the tab opens (not when the canvas mounts) and refresh on every opening,
+  // so a subject created meanwhile shows up without reloading the page.
   useEffect(() => {
+    if (!open) return;
     let alive = true;
-    setSubjects(null);
     setSubjectsFailed(false);
     loadSubjectsRef
       .current()
@@ -116,13 +109,13 @@ export function NodeFlowConsistency({
       })
       .catch(() => {
         if (!alive) return;
-        setSubjects([]);
+        setSubjects((current) => current ?? []);
         setSubjectsFailed(true);
       });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [open]);
 
   const runChain = async () => {
     if (!canChain) return;
@@ -210,169 +203,139 @@ export function NodeFlowConsistency({
   const modeLabel = (mode: string | null) =>
     mode ? t(`video.modes.${mode}`) : t("consistency.noMode");
 
+  if (!open) return null;
   return (
-    <>
-      <button
-        type="button"
-        className="nf-consistency-trigger nodrag nopan nowheel"
-        data-consistency-trigger="true"
-        aria-label={t("consistency.open")}
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        <FlowIcon name="selection-layout" />
-        <span>{t("consistency.title")}</span>
-      </button>
-      {open && (
-        <aside
-          className="nf-consistency nodrag nopan nowheel"
-          data-consistency-panel="true"
-          aria-label={t("consistency.title")}
-        >
-          <header className="nf-consistency-header">
-            <span className="nf-consistency-title">{t("consistency.title")}</span>
-            <button
-              type="button"
-              className="nf-consistency-close"
-              data-consistency-close="true"
-              aria-label={t("consistency.close")}
-              title={t("consistency.close")}
-              onClick={() => setOpen(false)}
-            >
-              <FlowIcon name="shortcut-close" />
-            </button>
-          </header>
-          <div className="nf-consistency-body">
-            <section className="nf-consistency-section" data-consistency-report="true">
-              <h3 className="nf-consistency-heading">{t("consistency.reportTitle")}</h3>
-              <p className="nf-consistency-summary">
-                <span data-consistency-total={String(report.totalShots)}>
-                  {t("consistency.shots", { count: report.totalShots })}
-                </span>
-                {" · "}
-                <span data-consistency-missing={String(report.missingPrompt.length)}>
-                  {t("consistency.missingPrompt")}: {report.missingPrompt.length}
-                </span>
-                {" · "}
-                <span data-consistency-with-references={String(report.shotsWithReferences)}>
-                  {t("consistency.withReferences")}: {report.shotsWithReferences}
-                </span>
-                {" · "}
-                <span data-consistency-chainable={String(report.pairsWithSource)}>
-                  {t("consistency.chainable")}: {report.pairsWithSource}
-                </span>
-              </p>
-              <div className="nf-consistency-shots">
-                {report.shots.map((shot) => (
-                  <div
-                    key={shot.nodeId}
-                    className="nf-consistency-shot"
-                    data-consistency-shot="true"
-                    data-consistency-shot-index={String(shot.index)}
-                    data-consistency-missing-prompt={shot.hasPrompt ? undefined : "true"}
-                  >
-                    <span className="nf-consistency-shot-number">{shot.index}</span>
-                    <span className="nf-consistency-shot-title">
-                      {shot.title || t("media.video")}
-                    </span>
-                    <span className="nf-consistency-shot-meta">
-                      {modeLabel(shot.mode)} · {t("consistency.takes", { count: shot.takeCount })} ·{" "}
-                      {t("consistency.references", { count: shot.referenceInputs })}
-                    </span>
-                    {!shot.hasPrompt && (
-                      <span className="nf-consistency-missing">
-                        {t("consistency.missingPrompt")}
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </section>
-            <section className="nf-consistency-section">
-              <h3 className="nf-consistency-heading">{t("consistency.chainTitle")}</h3>
-              <button
-                type="button"
-                className="nf-consistency-button"
-                data-consistency-chain="true"
-                disabled={!canChain}
-                onClick={() => void runChain()}
-              >
-                {t("consistency.chain")}
-              </button>
-              {report.pairsWithSource === 0 && (
-                <p className="nf-consistency-hint">{t("consistency.chainEmpty")}</p>
-              )}
-              {chainStatus && (
-                <p className="nf-consistency-status" data-consistency-chain-status="true">
-                  {t("consistency.chainProgress", {
-                    success: chainStatus.success,
-                    failed: chainStatus.failed,
-                  })}
-                </p>
-              )}
-            </section>
-            <section className="nf-consistency-section">
-              <h3 className="nf-consistency-heading">{t("consistency.subjectsTitle")}</h3>
-              {subjectsLoading && (
-                <p className="nf-consistency-hint">{t("consistency.subjectsLoading")}</p>
-              )}
-              {subjectsFailed && (
-                <p className="nf-consistency-hint">{t("consistency.subjectsFailed")}</p>
-              )}
-              {!subjectsLoading && !subjectsFailed && subjects?.length === 0 && (
-                <p className="nf-consistency-hint">{t("consistency.noSubjects")}</p>
-              )}
-              {subjects && subjects.length > 0 && (
-                <div className="nf-consistency-subjects">
-                  {subjects.map((subject) => (
-                    <button
-                      key={subject.id}
-                      type="button"
-                      className="nf-consistency-subject"
-                      data-consistency-subject="true"
-                      data-consistency-subject-id={subject.id}
-                      aria-pressed={selectedSubjectId === subject.id}
-                      onClick={() => setSelectedSubjectId(subject.id)}
-                    >
-                      <span className="nf-consistency-subject-name">{subject.name}</span>
-                      <span className="nf-consistency-subject-refs">
-                        {t("consistency.references", { count: subject.refs.length })}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-              <button
-                type="button"
-                className="nf-consistency-button"
-                data-consistency-apply-subject="true"
-                disabled={locked || !selectedSubject || imageRefs.length === 0}
-                onClick={applySubject}
-              >
-                {t("consistency.applySubject")}
-              </button>
-              {subjectStatus && (
-                <p className="nf-consistency-status" data-consistency-subject-status="true">
-                  {t("consistency.subjectProgress", {
-                    targets: subjectStatus.targets,
-                    created: subjectStatus.created,
-                    skipped: subjectStatus.skipped,
-                    frameSkipped: subjectStatus.frameSkipped,
-                  })}
-                </p>
-              )}
-            </section>
-            <p className="nf-consistency-hint">{t("consistency.galleryHint")}</p>
-            <p className="nf-consistency-hint">{t("consistency.modeHint")}</p>
-            {locked && (
-              <p className="nf-consistency-locked" data-consistency-locked="true">
-                {t("consistency.lockedHint")}
-              </p>
+    <div className="nf-consistency nodrag nopan nowheel" data-consistency-panel="true">
+      <div className="nf-consistency-body">
+        <section className="nf-consistency-section" data-consistency-report="true">
+          <h3 className="nf-consistency-heading">{t("consistency.reportTitle")}</h3>
+          <p className="nf-consistency-summary">
+            <span data-consistency-total={String(report.totalShots)}>
+              {t("consistency.shots", { count: report.totalShots })}
+            </span>
+            {" · "}
+            <span data-consistency-missing={String(report.missingPrompt.length)}>
+              {t("consistency.missingPrompt")}: {report.missingPrompt.length}
+            </span>
+            {" · "}
+            <span data-consistency-with-references={String(report.shotsWithReferences)}>
+              {t("consistency.withReferences")}: {report.shotsWithReferences}
+            </span>
+            {" · "}
+            <span data-consistency-chainable={String(report.pairsWithSource)}>
+              {t("consistency.chainable")}: {report.pairsWithSource}
+            </span>
+          </p>
+          <div className="nf-consistency-shots">
+            {report.shots.length === 0 && (
+              <p className="nf-consistency-hint">{t("consistency.noShots")}</p>
             )}
+            {report.shots.map((shot) => (
+              <button
+                type="button"
+                key={shot.nodeId}
+                className="nf-consistency-shot"
+                data-consistency-shot="true"
+                data-consistency-shot-index={String(shot.index)}
+                data-consistency-missing-prompt={shot.hasPrompt ? undefined : "true"}
+                onClick={() => onSelectShot?.(shot.nodeId)}
+              >
+                <span className="nf-consistency-shot-number">{shot.index}</span>
+                <span className="nf-consistency-shot-title">{shot.title || t("media.video")}</span>
+                <span className="nf-consistency-shot-meta">
+                  {modeLabel(shot.mode)} · {t("consistency.takes", { count: shot.takeCount })} ·{" "}
+                  {t("consistency.references", { count: shot.referenceInputs })}
+                </span>
+                {!shot.hasPrompt && (
+                  <span className="nf-consistency-missing">{t("consistency.missingPrompt")}</span>
+                )}
+              </button>
+            ))}
           </div>
-        </aside>
-      )}
-    </>
+        </section>
+        <section className="nf-consistency-section">
+          <h3 className="nf-consistency-heading">{t("consistency.chainTitle")}</h3>
+          <button
+            type="button"
+            className="nf-consistency-button"
+            data-consistency-chain="true"
+            disabled={!canChain}
+            onClick={() => void runChain()}
+          >
+            {t("consistency.chain")}
+          </button>
+          {report.pairsWithSource === 0 && (
+            <p className="nf-consistency-hint">{t("consistency.chainEmpty")}</p>
+          )}
+          {chainStatus && (
+            <p className="nf-consistency-status" data-consistency-chain-status="true">
+              {t("consistency.chainProgress", {
+                success: chainStatus.success,
+                failed: chainStatus.failed,
+              })}
+            </p>
+          )}
+        </section>
+        <section className="nf-consistency-section">
+          <h3 className="nf-consistency-heading">{t("consistency.subjectsTitle")}</h3>
+          {subjectsLoading && (
+            <p className="nf-consistency-hint">{t("consistency.subjectsLoading")}</p>
+          )}
+          {subjectsFailed && (
+            <p className="nf-consistency-hint">{t("consistency.subjectsFailed")}</p>
+          )}
+          {!subjectsLoading && !subjectsFailed && subjects?.length === 0 && (
+            <p className="nf-consistency-hint">{t("consistency.noSubjects")}</p>
+          )}
+          {subjects && subjects.length > 0 && (
+            <div className="nf-consistency-subjects">
+              {subjects.map((subject) => (
+                <button
+                  key={subject.id}
+                  type="button"
+                  className="nf-consistency-subject"
+                  data-consistency-subject="true"
+                  data-consistency-subject-id={subject.id}
+                  aria-pressed={selectedSubjectId === subject.id}
+                  onClick={() => setSelectedSubjectId(subject.id)}
+                >
+                  <span className="nf-consistency-subject-name">{subject.name}</span>
+                  <span className="nf-consistency-subject-refs">
+                    {t("consistency.references", { count: subject.refs.length })}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            className="nf-consistency-button"
+            data-consistency-apply-subject="true"
+            disabled={locked || !selectedSubject || imageRefs.length === 0}
+            onClick={applySubject}
+          >
+            {t("consistency.applySubject")}
+          </button>
+          {subjectStatus && (
+            <p className="nf-consistency-status" data-consistency-subject-status="true">
+              {t("consistency.subjectProgress", {
+                targets: subjectStatus.targets,
+                created: subjectStatus.created,
+                skipped: subjectStatus.skipped,
+                frameSkipped: subjectStatus.frameSkipped,
+              })}
+            </p>
+          )}
+        </section>
+        <p className="nf-consistency-hint">{t("consistency.galleryHint")}</p>
+        <p className="nf-consistency-hint">{t("consistency.modeHint")}</p>
+        {locked && (
+          <p className="nf-consistency-locked" data-consistency-locked="true">
+            {t("consistency.lockedHint")}
+          </p>
+        )}
+      </div>
+    </div>
   );
 }
 

@@ -1,11 +1,10 @@
 import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import type { FlowTemplatePayload, FlowTemplateSummary, NodeFlowDocument } from "@repo/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { quietApi, unwrap } from "@/lib/api";
@@ -26,18 +25,21 @@ import {
   resolveNodeFlowTemplateTargetIds,
 } from "@/lib/node-flow-template";
 import { buildNodeFlowTemplatePreview } from "@/lib/node-flow-template-preview";
+import { hasOpenRadixOverlay, isEditableKeyboardTarget } from "@/lib/overlay-keyboard";
 import type { useNodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
 import { FlowIcon } from "./flow-icons";
+import { isComposingKey } from "./ime-keyboard";
 import { NodeFlowTemplateLayoutPreview } from "./template-layout-preview";
 import {
   formatNodeFlowTemplateTypeSummary,
   NodeFlowTemplateTypePreview,
 } from "./template-type-preview";
 import { nodeFlowWheelGuard } from "./wheel-guard";
+import "./templates.css";
 
 type NodeFlowEditor = ReturnType<typeof useNodeFlowEditor>;
 
-interface NodeFlowTemplatesDialogProps {
+interface NodeFlowTemplatesPanelProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   document: NodeFlowDocument;
@@ -73,20 +75,22 @@ function stripTemplateRuns(payload: FlowTemplatePayload): FlowTemplatePayload {
 }
 
 /**
- * Flow template library dialog (matrix AS12/AS13/AS14/OR07 UI).
+ * Flow template library (matrix AS12/AS13/AS14/OR07 UI), docked on the left next to the rail.
  *
  * Reads and writes templates through the API only. The canvas document is read for extracting a
  * selection and written only when applying a template: one `editor.commit` inserts the template
  * nodes/edges/runs, so applying stays a single undo step. No generation, asset or credit changes.
  */
-export function NodeFlowTemplatesDialog({
+export function NodeFlowTemplatesPanel({
   open,
   onOpenChange,
   document,
   editor,
   createIntent,
-}: NodeFlowTemplatesDialogProps) {
+}: NodeFlowTemplatesPanelProps) {
   const { t, i18n } = useTranslation("nodeFlow");
+  const titleId = useId();
+  const panelRef = useRef<HTMLElement>(null);
   const client = useQueryClient();
   const { data: session, isPending: sessionPending } = useSession();
   const ownerId = !sessionPending && session?.user.id ? session.user.id : null;
@@ -107,6 +111,10 @@ export function NodeFlowTemplatesDialog({
       live.current.mounted = false;
     };
   }, []);
+  // Opening moves focus into the panel so Escape closes it right away.
+  useEffect(() => {
+    if (open) panelRef.current?.focus();
+  }, [open]);
   useEffect(() => {
     if (!open || !createIntent || consumedIntentNonce.current === createIntent.nonce) return;
     consumedIntentNonce.current = createIntent.nonce;
@@ -316,7 +324,7 @@ export function NodeFlowTemplatesDialog({
   };
   const listView = (
     <>
-      <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
+      <div className="mt-1 min-h-0 flex-1 overflow-y-auto">
         <section aria-label={t("template.publicTitle")}>
           <p className="text-sm font-medium">{t("template.publicTitle")}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">{t("template.publicHint")}</p>
@@ -408,7 +416,7 @@ export function NodeFlowTemplatesDialog({
           {(items ?? []).map((template) => (
             <li
               key={template.id}
-              className="flex items-center gap-3 rounded-xl border border-border bg-card/60 p-2.5"
+              className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card/60 p-2.5"
             >
               <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
                 <FlowIcon name="templates" aria-hidden className="size-4" />
@@ -423,7 +431,7 @@ export function NodeFlowTemplatesDialog({
               </div>
               {deleteTarget === template.id ? (
                 <div className="flex shrink-0 items-center gap-1.5">
-                  <p className="max-w-44 text-right text-xs text-muted-foreground">
+                  <p className="max-w-44 text-xs text-muted-foreground">
                     {t("template.deleteConfirm")}
                   </p>
                   <Button
@@ -551,33 +559,58 @@ export function NodeFlowTemplatesDialog({
     </form>
   );
 
+  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (
+      event.key !== "Escape" ||
+      event.repeat ||
+      event.defaultPrevented ||
+      isComposingKey(event.nativeEvent) ||
+      isEditableKeyboardTarget(event.target) ||
+      hasOpenRadixOverlay() ||
+      saving
+    )
+      return;
+    event.preventDefault();
+    // A form or delete confirmation steps back to the list before the panel closes.
+    if (draft || deleteTarget) {
+      setDraft(null);
+      setIntentForm(false);
+      setDeleteTarget(null);
+      return;
+    }
+    changeOpen(false);
+  };
+
+  if (!open) return null;
   return (
-    <Dialog open={open} onOpenChange={changeOpen}>
-      <DialogContent
-        ref={nodeFlowWheelGuard}
-        hideCloseButton
-        srDescription={t("template.emptyHint")}
-        className="nodrag nowheel flex h-[min(640px,86vh)] w-[560px] max-w-[calc(100vw-32px)] flex-col gap-0 rounded-2xl p-5"
-      >
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <DialogTitle className="flex items-center gap-2 text-base font-semibold">
-            <FlowIcon name="templates" aria-hidden className="size-4" />
-            {draft
-              ? t(draft.id ? "template.rename" : "template.saveSelection")
-              : t("template.title")}
-          </DialogTitle>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={saving}
-            onClick={() => changeOpen(false)}
-          >
-            {t("close")}
-          </Button>
-        </div>
-        {draft ? formView : listView}
-      </DialogContent>
-    </Dialog>
+    <aside
+      ref={(element) => {
+        panelRef.current = element;
+        return nodeFlowWheelGuard(element);
+      }}
+      tabIndex={-1}
+      className="nf-templates nodrag nopan nowheel"
+      data-left-panel="templates"
+      data-canvas-shortcuts="off"
+      aria-labelledby={titleId}
+      onKeyDown={handleKeyDown}
+    >
+      <div className="nf-templates-header">
+        <h2 id={titleId}>
+          {draft ? t(draft.id ? "template.rename" : "template.saveSelection") : t("template.title")}
+        </h2>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={t("close")}
+          disabled={saving}
+          onClick={() => changeOpen(false)}
+        >
+          <FlowIcon name="shortcut-close" aria-hidden className="size-4" />
+        </Button>
+      </div>
+      <div className="nf-templates-body">{draft ? formView : listView}</div>
+    </aside>
   );
 }

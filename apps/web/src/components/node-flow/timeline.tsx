@@ -1,6 +1,6 @@
-import { ArrowDownIcon, ArrowUpIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { NODE_FLOW_MUSIC_TRACKS, type NodeFlowDocument } from "@repo/shared";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   exportNodeFlowTimelineFilm,
@@ -28,8 +28,10 @@ import {
   setNodeFlowTimelineTransition,
   updateNodeFlowTimelineShot,
 } from "@/lib/node-flow-timeline";
+import { nodeFlowVideoThumbnailUrl } from "@/lib/node-flow-video-thumbnail";
 import { FlowIcon } from "./flow-icons";
 import { VoiceoverControl } from "./timeline-voiceover";
+import { type BeginVoiceoverChange, useVoiceoverChanges } from "./voiceover-changes";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 import "./timeline.css";
 
@@ -66,12 +68,20 @@ export interface NodeFlowTimelineProps {
   onExport?: NodeFlowTimelineExport;
   /** Optional upload sink; without it the upload buttons stay disabled. */
   onUploadAudio?: NodeFlowTimelineAudioUpload;
-  /**
-   * Controlled open state. The canvas owns it so the bottom-left panels never stack on top of
-   * each other; standalone tests and embeds can leave it uncontrolled.
-   */
+  beginVoiceoverChange?: BeginVoiceoverChange;
+  /** Whether the film drawer shows this tab; state (exports, uploads) survives while hidden. */
   open?: boolean;
-  onOpenChange?: (open: boolean) => void;
+  /** Locates a shot's node on the canvas. */
+  onSelectShot?: (nodeId: string) => void;
+  /** Lets the film drawer start the export and reveal the export controls. */
+  handleRef?: Ref<NodeFlowTimelineHandle>;
+  /** Reports export progress so the drawer header can reflect it. */
+  onExportingChange?: (exporting: boolean) => void;
+}
+
+export interface NodeFlowTimelineHandle {
+  exportFilm: () => void;
+  revealExport: () => void;
 }
 
 type TimelineExportState =
@@ -135,8 +145,8 @@ function triggerAnchorDownload(url: string, fileName: string) {
 }
 
 /**
- * P0 product timeline: a floating trigger plus a bottom-left panel that orders, trims, soundtracks
- * and exports the film. It is a pure document projection; `onChange` writes back one commit step.
+ * P0 product timeline, the first tab of the film drawer: orders, trims, soundtracks and exports
+ * the film. It is a pure document projection; `onChange` writes back one commit step.
  */
 export function NodeFlowTimeline({
   document,
@@ -144,19 +154,17 @@ export function NodeFlowTimeline({
   onCommit,
   onExport,
   onUploadAudio,
-  open: openProp,
-  onOpenChange,
+  beginVoiceoverChange,
+  open = true,
+  onSelectShot,
+  handleRef,
+  onExportingChange,
 }: NodeFlowTimelineProps) {
   const { t } = useTranslation("nodeFlow");
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
-  const open = openProp ?? uncontrolledOpen;
-  const setOpen = (next: boolean) => {
-    if (onOpenChange) onOpenChange(next);
-    else setUncontrolledOpen(next);
-  };
   const [exportState, setExportState] = useState<TimelineExportState>({ kind: "idle" });
-  const panelId = useId();
+  const exportRef = useRef<HTMLFieldSetElement>(null);
   const plan = useMemo(() => buildNodeFlowTimeline(document), [document]);
+  const beginChange = useVoiceoverChanges(plan.shots, beginVoiceoverChange);
   const candidateShots = useMemo(() => getNodeFlowTimelineCandidateShots(document), [document]);
   const voiceoverAudioNodes = useMemo(() => getNodeFlowVoiceoverCandidates(document), [document]);
   // Persisted on the timeline so the choice survives a reload.
@@ -200,10 +208,10 @@ export function NodeFlowTimeline({
   };
 
   /** Busy/conflict can clear before the retry window ends; retry with backoff. */
-  const retryTimelineCommit = async (update: (current: NodeFlowDocument) => NodeFlowDocument) => {
+  const retryTimelineCommit = async (attempt: () => boolean) => {
     for (const delay of COMMIT_RETRY_DELAYS) {
       await new Promise((resolve) => setTimeout(resolve, delay));
-      if (attemptTimelineCommit(update)) return true;
+      if (attempt()) return true;
     }
     return false;
   };
@@ -213,17 +221,16 @@ export function NodeFlowTimeline({
    * other instead of both replacing the same snapshot (music and voiceover must both survive).
    * An idle queue still commits synchronously so clear/rewrite actions land in the same click.
    */
-  const applyTimelineUpdate = (update: (current: NodeFlowDocument) => NodeFlowDocument) => {
+  const applyTimelineUpdate = (
+    update: (current: NodeFlowDocument) => NodeFlowDocument,
+    isCurrent?: () => boolean,
+  ) => {
+    // A newer choice can supersede this patch while queued or waiting for a busy owner.
+    const attempt = () => isCurrent?.() === false || attemptTimelineCommit(update);
+    const commit = () => (attempt() ? Promise.resolve(true) : retryTimelineCommit(attempt));
     const runsImmediately = pendingCommitsRef.current === 0;
     pendingCommitsRef.current += 1;
-    let run: Promise<boolean>;
-    if (runsImmediately) {
-      run = attemptTimelineCommit(update) ? Promise.resolve(true) : retryTimelineCommit(update);
-    } else {
-      run = commitQueueRef.current.then(() =>
-        attemptTimelineCommit(update) ? true : retryTimelineCommit(update),
-      );
-    }
+    const run = runsImmediately ? commit() : commitQueueRef.current.then(commit);
     commitQueueRef.current = run
       .then(
         () => undefined,
@@ -369,422 +376,389 @@ export function NodeFlowTimeline({
   };
 
   const exporting = exportState.kind === "exporting";
+  const runExportRef = useRef(runExport);
+  runExportRef.current = runExport;
+  useImperativeHandle(
+    handleRef,
+    () => ({
+      exportFilm: () => void runExportRef.current(),
+      revealExport: () => {
+        const section = exportRef.current;
+        section?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+        section?.focus({ preventScroll: true });
+      },
+    }),
+    [],
+  );
+  useEffect(() => {
+    onExportingChange?.(exporting);
+  }, [exporting, onExportingChange]);
+  if (!open) return null;
   return (
-    <>
-      <button
-        type="button"
-        className="nf-timeline-trigger nodrag nopan nowheel"
-        data-timeline-trigger="true"
-        aria-label={t("timeline.title")}
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen(!open)}
-      >
-        <FlowIcon name="timeline" />
-        <span>{t("timeline.title")}</span>
-      </button>
-      {open && (
-        <aside
-          id={panelId}
-          ref={nodeFlowWheelGuard}
-          className="nf-timeline nodrag nopan nowheel"
-          data-timeline-panel="true"
-          aria-label={t("timeline.title")}
-        >
-          <header className="nf-timeline-header">
-            <div className="nf-timeline-heading">
-              <span className="nf-timeline-title">{t("timeline.title")}</span>
-              <span className="nf-timeline-summary" data-timeline-total={totalText}>
-                {t("storyboard.summary", {
-                  count: plan.shots.length,
-                  total: totalSeconds,
-                })}
-              </span>
-            </div>
-            <button
-              type="button"
-              className="nf-timeline-close"
-              data-timeline-close="true"
-              aria-label={t("close")}
-              title={t("close")}
-              onClick={() => setOpen(false)}
+    <div
+      ref={nodeFlowWheelGuard}
+      className="nf-timeline nodrag nopan nowheel"
+      data-timeline-panel="true"
+      data-timeline-total={totalText}
+    >
+      {plan.shots.length === 0 ? (
+        <p className="nf-timeline-empty">{t("timeline.empty")}</p>
+      ) : (
+        <div className="nf-timeline-list">
+          {plan.shots.map((shot, index) => (
+            <div
+              key={shot.nodeId}
+              className="nf-timeline-shot"
+              data-timeline-shot-index={index + 1}
             >
-              <FlowIcon name="shortcut-close" />
-            </button>
-          </header>
-          {plan.shots.length === 0 ? (
-            <p className="nf-timeline-empty">{t("timeline.empty")}</p>
-          ) : (
-            <div className="nf-timeline-list">
-              {plan.shots.map((shot, index) => (
-                <div
-                  key={shot.nodeId}
-                  className="nf-timeline-shot"
-                  data-timeline-shot-index={index + 1}
-                >
-                  <span className="nf-timeline-shot-number">{index + 1}</span>
-                  <span className="nf-timeline-thumb">
-                    {shot.mediaUrl ? (
-                      <video
-                        className="nf-timeline-thumb-media"
-                        src={shot.mediaUrl}
-                        muted
-                        preload="metadata"
-                        playsInline
-                        aria-label={shot.title || t("media.video")}
-                      />
-                    ) : (
-                      <FlowIcon className="nf-timeline-thumb-placeholder" name="node-video" />
-                    )}
-                  </span>
-                  <span className="nf-timeline-shot-body">
-                    <span className="nf-timeline-shot-head">
-                      <span className="nf-timeline-shot-title">
-                        {shot.title || t("media.video")}
-                      </span>
-                      <span className="nf-timeline-status" data-status={shot.status}>
-                        {statusLabel(shot.status)}
-                      </span>
-                    </span>
-                    <span className="nf-timeline-shot-trims">
-                      <TrimField
-                        label={t("timeline.trimStart")}
-                        kind="start"
-                        value={shot.trimStart}
-                        onChange={(raw) => changeTrim(shot, "start", raw)}
-                      />
-                      <TrimField
-                        label={t("timeline.trimEnd")}
-                        kind="end"
-                        value={shot.trimEnd}
-                        onChange={(raw) => changeTrim(shot, "end", raw)}
-                      />
-                    </span>
-                    <span className="nf-timeline-shot-narration">
-                      <NarrationField
-                        value={shot.narration ?? ""}
-                        placeholder={t("timeline.narrationPlaceholder")}
-                        onChange={(raw) => changeNarration(shot, raw)}
-                      />
-                    </span>
-                    <span className="nf-timeline-shot-voiceover flex items-center gap-2">
-                      <VoiceoverControl
-                        shot={shot}
-                        uploadAudio={onUploadAudio}
-                        apply={applyTimelineUpdate}
-                        audioNodes={voiceoverAudioNodes}
-                      />
-                    </span>
-                  </span>
-                  <span className="nf-timeline-shot-side">
-                    <span className="nf-timeline-shot-duration">
-                      {formatSeconds(shot.duration)}s
-                    </span>
-                    <button
-                      type="button"
-                      className="nf-timeline-transition-option"
-                      data-timeline-remove-shot="true"
-                      aria-label={t("timeline.removeShot")}
-                      title={t("timeline.removeShot")}
-                      disabled={plan.shots.length <= 1}
-                      onClick={() => removeShot(shot.nodeId)}
-                    >
-                      ×
-                    </button>
-                    <span className="nf-timeline-moves">
-                      <button
-                        type="button"
-                        className="nf-timeline-move"
-                        data-timeline-move="up"
-                        aria-label={t("subject.moveUp")}
-                        title={t("subject.moveUp")}
-                        disabled={index === 0}
-                        onClick={() => moveShot(shot.nodeId, -1)}
-                      >
-                        <ArrowUpIcon aria-hidden />
-                      </button>
-                      <button
-                        type="button"
-                        className="nf-timeline-move"
-                        data-timeline-move="down"
-                        aria-label={t("subject.moveDown")}
-                        title={t("subject.moveDown")}
-                        disabled={index === plan.shots.length - 1}
-                        onClick={() => moveShot(shot.nodeId, 1)}
-                      >
-                        <ArrowDownIcon aria-hidden />
-                      </button>
-                    </span>
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-          <footer className="nf-timeline-footer">
-            {candidateShots.length > 0 && (
-              <div className="nf-timeline-footer-row">
-                <select
-                  className="h-[26px] max-w-full rounded-full border border-border bg-background px-2 text-xs text-foreground"
-                  data-timeline-add-shot="true"
-                  aria-label={t("timeline.addShot")}
-                  value=""
-                  onChange={(event) => addShot(event.target.value)}
-                >
-                  <option value="">{t("timeline.addShot")}</option>
-                  {candidateShots.map((candidate) => {
-                    const title = candidate.title || t("timeline.untitledVideo");
-                    return (
-                      <option key={candidate.nodeId} value={candidate.nodeId}>
-                        {candidate.hasMedia ? title : t("timeline.addShotNoMedia", { title })}
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
-            )}
-            <div className="nf-timeline-footer-row">
-              <span className="nf-timeline-transition">
-                <span className="nf-timeline-transition-label">{t("timeline.transition")}</span>
-                {TRANSITIONS.map((transition) => (
-                  <button
-                    key={transition}
-                    type="button"
-                    className="nf-timeline-transition-option"
-                    data-timeline-transition={transition}
-                    data-active={plan.transition === transition ? "true" : undefined}
-                    aria-pressed={plan.transition === transition}
-                    onClick={() => changeTransition(transition)}
-                  >
-                    {t(transition === "cut" ? "timeline.transitionCut" : "timeline.transitionFade")}
-                  </button>
-                ))}
-              </span>
-            </div>
-            <div className="nf-timeline-audio flex flex-col gap-2">
-              <div className="nf-timeline-footer-row">
-                <span className="nf-timeline-transition-label">{t("timeline.audioTitle")}</span>
-                <span className="nf-timeline-transition">
-                  <select
-                    className="h-[26px] rounded-full border border-border bg-background px-2 text-xs text-foreground disabled:opacity-50"
-                    data-timeline-music="true"
-                    aria-label={t("timeline.audioTitle")}
-                    value={audio.musicTrack}
-                    disabled={Boolean(customMusicUrl)}
-                    onChange={(event) => changeMusicTrack(event.target.value)}
-                  >
-                    {NODE_FLOW_MUSIC_TRACKS.map((track) => (
-                      <option key={track} value={track}>
-                        {t(MUSIC_TRACK_LABEL_KEYS[track] ?? "timeline.musicNone")}
-                      </option>
-                    ))}
-                  </select>
-                  {customMusicUrl ? (
-                    <>
-                      <span className="nf-timeline-transition-label">
-                        {t("timeline.customMusic")}
-                      </span>
-                      <span className="nf-timeline-shot-duration" data-timeline-music-custom="true">
-                        {audioDisplayName(customMusicUrl, audio.musicName ?? null)}
-                      </span>
-                      <button
-                        type="button"
-                        className="nf-timeline-transition-option"
-                        data-timeline-music-clear="true"
-                        onClick={clearCustomMusic}
-                      >
-                        {t("timeline.removeMusic")}
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        className="nf-timeline-transition-option disabled:opacity-50"
-                        data-timeline-music-upload="true"
-                        disabled={!onUploadAudio || musicUploading}
-                        onClick={() => musicInputRef.current?.click()}
-                      >
-                        {musicUploading ? t("timeline.uploading") : t("timeline.uploadMusic")}
-                      </button>
-                      <input
-                        ref={musicInputRef}
-                        type="file"
-                        accept="audio/*"
-                        className="hidden"
-                        data-timeline-music-upload-input="true"
-                        aria-label={t("timeline.uploadMusic")}
-                        onChange={(event) => {
-                          const file = event.target.files?.[0];
-                          event.target.value = "";
-                          void uploadMusicFile(file);
-                        }}
-                      />
-                    </>
-                  )}
-                </span>
-              </div>
-              {musicUploadError && (
-                <p
-                  className="nf-timeline-error"
-                  role="alert"
-                  data-timeline-music-upload-error="true"
-                >
-                  {t("timeline.uploadFailed")}
-                </p>
-              )}
-              <div className="nf-timeline-footer-row">
-                <label className="nf-timeline-transition">
-                  <span className="nf-timeline-transition-label">{t("timeline.musicVolume")}</span>
-                  <input
-                    type="range"
-                    className="w-24"
-                    data-timeline-music-volume="true"
-                    min={0}
-                    max={100}
-                    step={1}
-                    value={musicVolumePercent}
-                    disabled={!musicEnabled}
-                    aria-label={t("timeline.musicVolume")}
-                    onChange={(event) => changeMusicVolume(Number(event.target.value))}
-                  />
-                  <output
-                    className="nf-timeline-shot-duration"
-                    data-timeline-music-volume-value="true"
-                  >
-                    {musicVolumePercent}%
-                  </output>
-                </label>
-                <label className="nf-timeline-transition">
-                  <input
-                    type="checkbox"
-                    data-timeline-duck="true"
-                    checked={audio.duckMusic}
-                    disabled={!musicEnabled}
-                    aria-label={t("timeline.duckMusic")}
-                    onChange={(event) => changeDuckMusic(event.target.checked)}
-                  />
-                  <span className="nf-timeline-transition-label">{t("timeline.duckMusic")}</span>
-                </label>
-              </div>
-              <div className="nf-timeline-footer-row">
-                <label className="nf-timeline-transition">
-                  <span className="nf-timeline-transition-label">{t("timeline.shotVolume")}</span>
-                  <input
-                    type="range"
-                    className="w-24"
-                    data-timeline-shot-volume="true"
-                    min={0}
-                    max={100}
-                    step={1}
-                    value={shotVolumePercent}
-                    aria-label={t("timeline.shotVolume")}
-                    onChange={(event) => changeShotVolume(Number(event.target.value))}
-                  />
-                  <output
-                    className="nf-timeline-shot-duration"
-                    data-timeline-shot-volume-value="true"
-                  >
-                    {shotVolumePercent}%
-                  </output>
-                </label>
-              </div>
-            </div>
-            <div className="nf-timeline-export">
               <button
                 type="button"
-                className="nf-timeline-transition-option disabled:opacity-50"
-                data-timeline-srt="true"
-                disabled={!hasNarration}
-                onClick={downloadSrt}
+                className="nf-timeline-thumb"
+                data-timeline-locate="true"
+                aria-label={t("film.locateShot", { index: index + 1 })}
+                onClick={() => onSelectShot?.(shot.nodeId)}
               >
-                {t("timeline.exportSrt")}
+                <span className="nf-timeline-shot-number">{index + 1}</span>
+                {shot.mediaUrl ? (
+                  <video
+                    className="nf-timeline-thumb-media"
+                    src={nodeFlowVideoThumbnailUrl(shot.mediaUrl)}
+                    muted
+                    preload="metadata"
+                    playsInline
+                    tabIndex={-1}
+                  />
+                ) : (
+                  <FlowIcon className="nf-timeline-thumb-placeholder" name="node-video" />
+                )}
               </button>
-              {srtFile && (
-                <a
-                  className="nf-timeline-download"
-                  data-timeline-srt-link="true"
-                  href={srtFile.url}
-                  download={srtFile.fileName}
+              <span className="nf-timeline-shot-body">
+                <span className="nf-timeline-shot-head">
+                  <span className="nf-timeline-shot-title">{shot.title || t("media.video")}</span>
+                  <span className="nf-timeline-status" data-status={shot.status}>
+                    {statusLabel(shot.status)}
+                  </span>
+                </span>
+                <span className="nf-timeline-shot-trims">
+                  <TrimField
+                    label={t("timeline.trimStart")}
+                    kind="start"
+                    value={shot.trimStart}
+                    onChange={(raw) => changeTrim(shot, "start", raw)}
+                  />
+                  <TrimField
+                    label={t("timeline.trimEnd")}
+                    kind="end"
+                    value={shot.trimEnd}
+                    onChange={(raw) => changeTrim(shot, "end", raw)}
+                  />
+                </span>
+                <span className="nf-timeline-shot-narration">
+                  <NarrationField
+                    value={shot.narration ?? ""}
+                    placeholder={t("timeline.narrationPlaceholder")}
+                    onChange={(raw) => changeNarration(shot, raw)}
+                  />
+                </span>
+                <span className="nf-timeline-shot-voiceover flex items-center gap-2">
+                  <VoiceoverControl
+                    shot={shot}
+                    uploadAudio={onUploadAudio}
+                    beginChange={beginChange}
+                    apply={applyTimelineUpdate}
+                    audioNodes={voiceoverAudioNodes}
+                  />
+                </span>
+              </span>
+              <span className="nf-timeline-shot-side">
+                <span className="nf-timeline-shot-duration">{formatSeconds(shot.duration)}s</span>
+                <button
+                  type="button"
+                  className="nf-timeline-transition-option"
+                  data-timeline-remove-shot="true"
+                  aria-label={t("timeline.removeShot")}
+                  title={t("timeline.removeShot")}
+                  disabled={plan.shots.length <= 1}
+                  onClick={() => removeShot(shot.nodeId)}
                 >
-                  {t("timeline.download")}
-                </a>
-              )}
-
+                  ×
+                </button>
+                <span className="nf-timeline-moves">
+                  <button
+                    type="button"
+                    className="nf-timeline-move"
+                    data-timeline-move="up"
+                    aria-label={t("timeline.moveEarlier")}
+                    title={t("timeline.moveEarlier")}
+                    disabled={index === 0}
+                    onClick={() => moveShot(shot.nodeId, -1)}
+                  >
+                    <ArrowLeftIcon aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    className="nf-timeline-move"
+                    data-timeline-move="down"
+                    aria-label={t("timeline.moveLater")}
+                    title={t("timeline.moveLater")}
+                    disabled={index === plan.shots.length - 1}
+                    onClick={() => moveShot(shot.nodeId, 1)}
+                  >
+                    <ArrowRightIcon aria-hidden />
+                  </button>
+                </span>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+      <footer className="nf-timeline-footer">
+        {candidateShots.length > 0 && (
+          <div className="nf-timeline-footer-row">
+            <select
+              className="h-[26px] max-w-full rounded-full border border-border bg-background px-2 text-xs text-foreground"
+              data-timeline-add-shot="true"
+              aria-label={t("timeline.addShot")}
+              value=""
+              onChange={(event) => addShot(event.target.value)}
+            >
+              <option value="">{t("timeline.addShot")}</option>
+              {candidateShots.map((candidate) => {
+                const title = candidate.title || t("timeline.untitledVideo");
+                return (
+                  <option key={candidate.nodeId} value={candidate.nodeId}>
+                    {candidate.hasMedia ? title : t("timeline.addShotNoMedia", { title })}
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+        )}
+        <div className="nf-timeline-footer-row">
+          <span className="nf-timeline-transition">
+            <span className="nf-timeline-transition-label">{t("timeline.transition")}</span>
+            {TRANSITIONS.map((transition) => (
+              <button
+                key={transition}
+                type="button"
+                className="nf-timeline-transition-option"
+                data-timeline-transition={transition}
+                data-active={plan.transition === transition ? "true" : undefined}
+                aria-pressed={plan.transition === transition}
+                onClick={() => changeTransition(transition)}
+              >
+                {t(transition === "cut" ? "timeline.transitionCut" : "timeline.transitionFade")}
+              </button>
+            ))}
+          </span>
+        </div>
+        <div className="nf-timeline-audio flex flex-col gap-2">
+          <div className="nf-timeline-footer-row">
+            <span className="nf-timeline-transition-label">{t("timeline.audioTitle")}</span>
+            <span className="nf-timeline-transition">
               <select
                 className="h-[26px] rounded-full border border-border bg-background px-2 text-xs text-foreground disabled:opacity-50"
-                data-timeline-quality="true"
-                aria-label={t("timeline.quality")}
-                title={t("timeline.qualityHint")}
-                value={exportQuality}
-                disabled={exporting}
-                onChange={(event) => {
-                  const quality = event.target.value;
-                  if (isNodeFlowFilmQuality(quality) && quality !== exportQuality)
-                    commitTimeline((current) => setNodeFlowTimelineExportQuality(current, quality));
-                }}
+                data-timeline-music="true"
+                aria-label={t("timeline.audioTitle")}
+                value={audio.musicTrack}
+                disabled={Boolean(customMusicUrl)}
+                onChange={(event) => changeMusicTrack(event.target.value)}
               >
-                {NODE_FLOW_FILM_QUALITIES.map((quality) => (
-                  <option key={quality} value={quality}>
-                    {t(`timeline.quality${quality}`)}
+                {NODE_FLOW_MUSIC_TRACKS.map((track) => (
+                  <option key={track} value={track}>
+                    {t(MUSIC_TRACK_LABEL_KEYS[track] ?? "timeline.musicNone")}
                   </option>
                 ))}
               </select>
-              <button
-                type="button"
-                className="nf-timeline-export-button"
-                data-timeline-export="true"
-                disabled={exporting || plan.shots.length === 0}
-                onClick={() => void runExport()}
-              >
-                {exporting ? t("timeline.exporting") : t("timeline.export")}
-              </button>
-              {exportState.kind === "exporting" && exportState.progress && (
-                <div
-                  className="nf-timeline-progress"
-                  role="progressbar"
-                  data-timeline-progress="true"
-                  aria-valuemin={0}
-                  aria-valuemax={Number(formatSeconds(exportState.progress.totalSeconds))}
-                  aria-valuenow={Number(formatSeconds(exportState.progress.completedSeconds))}
-                >
-                  {t("timeline.progress", {
-                    completed: formatSeconds(exportState.progress.completedSeconds),
-                    total: formatSeconds(exportState.progress.totalSeconds),
-                  })}
-                </div>
-              )}
-              {exportState.kind === "done" && (
-                <div className="nf-timeline-result" data-timeline-result="true">
-                  <span>
-                    {t("timeline.result", {
-                      duration: t("timeline.total", {
-                        total: formatSeconds(exportState.result.durationSeconds),
-                      }),
-                      size: formatMegabytes(exportState.result.blob.size),
-                      width: exportState.result.width,
-                      height: exportState.result.height,
-                    })}
+              {customMusicUrl ? (
+                <>
+                  <span className="nf-timeline-transition-label">{t("timeline.customMusic")}</span>
+                  <span className="nf-timeline-shot-duration" data-timeline-music-custom="true">
+                    {audioDisplayName(customMusicUrl, audio.musicName ?? null)}
                   </span>
-                  <a
-                    className="nf-timeline-download"
-                    href={exportState.url}
-                    download={exportState.fileName}
+                  <button
+                    type="button"
+                    className="nf-timeline-transition-option"
+                    data-timeline-music-clear="true"
+                    onClick={clearCustomMusic}
                   >
-                    {t("timeline.download")}
-                  </a>
-                </div>
+                    {t("timeline.removeMusic")}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="nf-timeline-transition-option disabled:opacity-50"
+                    data-timeline-music-upload="true"
+                    disabled={!onUploadAudio || musicUploading}
+                    onClick={() => musicInputRef.current?.click()}
+                  >
+                    {musicUploading ? t("timeline.uploading") : t("timeline.uploadMusic")}
+                  </button>
+                  <input
+                    ref={musicInputRef}
+                    type="file"
+                    accept="audio/*"
+                    className="hidden"
+                    data-timeline-music-upload-input="true"
+                    aria-label={t("timeline.uploadMusic")}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      void uploadMusicFile(file);
+                    }}
+                  />
+                </>
               )}
-              {exportState.kind === "error" && (
-                <p className="nf-timeline-error" role="alert" data-timeline-error="true">
-                  {t("timeline.exportFailed")}
-                </p>
-              )}
+            </span>
+          </div>
+          {musicUploadError && (
+            <p className="nf-timeline-error" role="alert" data-timeline-music-upload-error="true">
+              {t("timeline.uploadFailed")}
+            </p>
+          )}
+          <div className="nf-timeline-footer-row">
+            <label className="nf-timeline-transition">
+              <span className="nf-timeline-transition-label">{t("timeline.musicVolume")}</span>
+              <input
+                type="range"
+                className="w-24"
+                data-timeline-music-volume="true"
+                min={0}
+                max={100}
+                step={1}
+                value={musicVolumePercent}
+                disabled={!musicEnabled}
+                aria-label={t("timeline.musicVolume")}
+                onChange={(event) => changeMusicVolume(Number(event.target.value))}
+              />
+              <output className="nf-timeline-shot-duration" data-timeline-music-volume-value="true">
+                {musicVolumePercent}%
+              </output>
+            </label>
+            <label className="nf-timeline-transition">
+              <input
+                type="checkbox"
+                data-timeline-duck="true"
+                checked={audio.duckMusic}
+                disabled={!musicEnabled}
+                aria-label={t("timeline.duckMusic")}
+                onChange={(event) => changeDuckMusic(event.target.checked)}
+              />
+              <span className="nf-timeline-transition-label">{t("timeline.duckMusic")}</span>
+            </label>
+          </div>
+          <div className="nf-timeline-footer-row">
+            <label className="nf-timeline-transition">
+              <span className="nf-timeline-transition-label">{t("timeline.shotVolume")}</span>
+              <input
+                type="range"
+                className="w-24"
+                data-timeline-shot-volume="true"
+                min={0}
+                max={100}
+                step={1}
+                value={shotVolumePercent}
+                aria-label={t("timeline.shotVolume")}
+                onChange={(event) => changeShotVolume(Number(event.target.value))}
+              />
+              <output className="nf-timeline-shot-duration" data-timeline-shot-volume-value="true">
+                {shotVolumePercent}%
+              </output>
+            </label>
+          </div>
+        </div>
+        <fieldset
+          className="nf-timeline-export"
+          ref={exportRef}
+          tabIndex={-1}
+          aria-label={t("timeline.export")}
+        >
+          <button
+            type="button"
+            className="nf-timeline-transition-option disabled:opacity-50"
+            data-timeline-srt="true"
+            disabled={!hasNarration}
+            onClick={downloadSrt}
+          >
+            {t("timeline.exportSrt")}
+          </button>
+          {srtFile && (
+            <a
+              className="nf-timeline-download"
+              data-timeline-srt-link="true"
+              href={srtFile.url}
+              download={srtFile.fileName}
+            >
+              {t("timeline.download")}
+            </a>
+          )}
+
+          <select
+            className="h-[26px] rounded-full border border-border bg-background px-2 text-xs text-foreground disabled:opacity-50"
+            data-timeline-quality="true"
+            aria-label={t("timeline.quality")}
+            title={t("timeline.qualityHint")}
+            value={exportQuality}
+            disabled={exporting}
+            onChange={(event) => {
+              const quality = event.target.value;
+              if (isNodeFlowFilmQuality(quality) && quality !== exportQuality)
+                commitTimeline((current) => setNodeFlowTimelineExportQuality(current, quality));
+            }}
+          >
+            {NODE_FLOW_FILM_QUALITIES.map((quality) => (
+              <option key={quality} value={quality}>
+                {t(`timeline.quality${quality}`)}
+              </option>
+            ))}
+          </select>
+          {exportState.kind === "exporting" && exportState.progress && (
+            <div
+              className="nf-timeline-progress"
+              role="progressbar"
+              data-timeline-progress="true"
+              aria-valuemin={0}
+              aria-valuemax={Number(formatSeconds(exportState.progress.totalSeconds))}
+              aria-valuenow={Number(formatSeconds(exportState.progress.completedSeconds))}
+            >
+              {t("timeline.progress", {
+                completed: formatSeconds(exportState.progress.completedSeconds),
+                total: formatSeconds(exportState.progress.totalSeconds),
+              })}
             </div>
-            <p className="nf-timeline-hint">{t("timeline.saveHint")}</p>
-          </footer>
-        </aside>
-      )}
-    </>
+          )}
+          {exportState.kind === "done" && (
+            <div className="nf-timeline-result" data-timeline-result="true">
+              <span>
+                {t("timeline.result", {
+                  duration: t("timeline.total", {
+                    total: formatSeconds(exportState.result.durationSeconds),
+                  }),
+                  size: formatMegabytes(exportState.result.blob.size),
+                  width: exportState.result.width,
+                  height: exportState.result.height,
+                })}
+              </span>
+              <a
+                className="nf-timeline-download"
+                href={exportState.url}
+                download={exportState.fileName}
+              >
+                {t("timeline.download")}
+              </a>
+            </div>
+          )}
+          {exportState.kind === "error" && (
+            <p className="nf-timeline-error" role="alert" data-timeline-error="true">
+              {t("timeline.exportFailed")}
+            </p>
+          )}
+        </fieldset>
+        <p className="nf-timeline-hint">{t("timeline.saveHint")}</p>
+      </footer>
+    </div>
   );
 }
 

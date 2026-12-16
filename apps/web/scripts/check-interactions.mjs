@@ -356,6 +356,123 @@ try {
     );
     assert.equal(await page.evaluate(() => window.__clipboardReads), 0);
     console.log("PASS Flow Cmd/Ctrl+V with the context menu open pastes natively");
+    await page.goto(`${origin}/flows/${flowId}`);
+    await node("first").waitFor();
+    const rail = (id) => page.locator(`[data-rail-panel="${id}"]`);
+    const escapeTo = async (trigger) => {
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(
+        (element) =>
+          document.activeElement === element && element.getAttribute("aria-expanded") === "false",
+        await trigger.elementHandle(),
+      );
+    };
+    const balance = page.locator("[data-balance-trigger]");
+    if (await balance.count()) {
+      await balance.click();
+      await dialog.waitFor();
+      await escapeTo(balance);
+    }
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.mouse.move(640, 80);
+    for (const id of ["add", "search", "assets", "templates", "history"]) {
+      const trigger = rail(id);
+      assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+      await trigger.focus();
+      const tooltip = page.getByRole("tooltip", {
+        name: await trigger.getAttribute("aria-label"),
+        exact: true,
+      });
+      await tooltip.waitFor();
+      await trigger.click();
+      assert.equal(await trigger.getAttribute("aria-expanded"), "true");
+      assert.equal(await page.locator('[data-rail-panel][aria-expanded="true"]').count(), 1);
+      // Search handles Escape inside the panel. Opening it must focus the input
+      // before an immediate keystroke can land on the rail instead.
+      if (id === "search")
+        assert.equal(await page.locator(".nf-node-search-input:focus").count(), 1);
+      await escapeTo(trigger);
+      await page.mouse.move(640, 80);
+    }
+    await rail("search").click();
+    await rail("history").click();
+    await page.locator(".nf-node-search").waitFor({ state: "detached" });
+    await page.locator(".nf-history").waitFor();
+    await button("Minimap").click();
+    const film = page.locator("[data-film-toggle]");
+    await film.click();
+    await rail("search").click();
+    await page.locator(".nf-node-search-input:focus").waitFor();
+    const search = page.locator(".nf-node-search-input");
+    const results = page.locator(".nf-node-search-results");
+    const checkSelection = async (index) => {
+      const selected = results.getByRole("option").nth(index);
+      assert.equal(await selected.getAttribute("aria-selected"), "true");
+      assert.ok(
+        await selected.evaluate((el) => {
+          const row = el.getBoundingClientRect();
+          const bounds = el.closest(".nf-node-search-results").getBoundingClientRect();
+          return row.top >= bounds.top - 1 && row.bottom <= bounds.bottom + 1;
+        }),
+        `Search result ${index} is off screen`,
+      );
+    };
+    const moveDown = async () => {
+      for (let i = 0; i < 5; i++) await search.press("ArrowDown");
+      await checkSelection(5);
+    };
+    await moveDown();
+    await page.locator(".nf-node-search-chip").nth(1).click();
+    await checkSelection(0);
+    await moveDown();
+    await search.fill("shot");
+    await checkSelection(0);
+    await moveDown();
+    await search.press("Escape");
+    await checkSelection(0);
+    await rail("history").click();
+    const tabs = page.locator("[data-film-tab]");
+    assert.equal(await tabs.count(), 4);
+    for (const tab of await tabs.all()) {
+      await tab.click();
+      assert.equal(await tab.getAttribute("aria-selected"), "true");
+      assert.equal(await page.locator('[role="tabpanel"]:visible').count(), 1);
+    }
+    const tasks = page.locator("[data-tasks-trigger]");
+    await tasks.click();
+    await page.locator("[data-tasks-popover]").waitFor();
+    const surfaces = page.locator(
+      ".nf-workbench-rail, .nf-workbench-bottom, .nf-minimap-shell, .nf-history, .nf-film-dock, .nf-tasks",
+    );
+    await surfaces.evaluateAll(async (elements) => {
+      await Promise.allSettled(
+        elements.flatMap((el) => el.getAnimations().map((animation) => animation.finished)),
+      );
+      if (elements.length !== 6) throw Error("Missing docked surface");
+      const rects = elements.map((el) => el.getBoundingClientRect());
+      for (const [i, a] of rects.entries()) {
+        if (a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight)
+          throw Error(`Outside viewport: ${elements[i].className}`);
+        for (const [j, b] of rects.entries()) {
+          if (i < j && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+            throw Error(`${elements[i].className} overlaps ${elements[j].className}`);
+        }
+      }
+    });
+    const batch = page.locator("[data-batch-toggle]");
+    await batch.click();
+    await escapeTo(batch);
+    await escapeTo(tasks);
+    await tabs.first().click();
+    await escapeTo(film);
+    await page.locator(".nf-history").waitFor();
+    await rail("history").click();
+    const help = page.locator("[data-shortcuts-trigger]");
+    await help.click();
+    await page.locator("[data-node-flow-shortcuts]").waitFor();
+    await escapeTo(help);
+    await page.setViewportSize({ width: 1470, height: 1033 });
+    console.log("PASS Flow rail tooltips, panel exclusivity, 1024px layout, tabs and Escape focus");
     await page.goto(`${origin}/assets?tab=account`);
     const bio = dialog.getByPlaceholder("A short public bio");
     const name = dialog.locator("#name");

@@ -1,0 +1,255 @@
+/* Bottom film dock: a bar beside the viewport controls that expands into a full-width drawer.
+   Geometry comes from chrome-layout.ts through the --nf-* custom properties. */
+.node-flow-canvas .nf-film-dock {
+  position: absolute;
+  z-index: var(--nf-z-chrome);
+  left: var(--nf-film-left, 372px);
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  height: var(--nf-film-height, 40px);
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 14px;
+  background: #171717;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.28);
+  color: #e6e6e6;
+  font-family: "Node Flow Inter", -apple-system, "system-ui", "Segoe UI", Roboto, sans-serif;
+  pointer-events: auto;
+  overscroll-behavior: contain;
+}
+.node-flow-canvas .nf-film-dock[data-film-open] {
+  z-index: var(--nf-z-panel);
+  left: 16px;
+  border-color: rgb(255 255 255 / 0.14);
+  background: hsl(var(--card));
+  box-shadow: 0 -8px 40px rgb(0 0 0 / 0.32);
+}
+.node-flow-canvas .nf-film-dock svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.node-flow-canvas .nf-film-dock button {
+  cursor: pointer;
+}
+.node-flow-canvas .nf-film-dock button:focus-visible {
+  outline: 1px solid #7a7a7a;
+  outline-offset: 2px;
+}
+.node-flow-canvas .nf-film-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  min-width: 0;
+  padding: 0 6px 0 4px;
+}
+.node-flow-canvas .nf-film-dock[data-film-open] .nf-film-header {
+  height: 44px;
+  border-bottom: 1px solid rgb(128 128 128 / 18%);
+}
+.node-flow-canvas .nf-film-toggle {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  min-width: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}
+.node-flow-canvas .nf-film-dock:not([data-film-open]) .nf-film-toggle {
+  flex: 1 1 auto;
+}
+.node-flow-canvas .nf-film-toggle:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+.node-flow-canvas .nf-film-label {
+  flex: none;
+  font-weight: 600;
+}
+.node-flow-canvas .nf-film-summary {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: #8b8b8b;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.node-flow-canvas .nf-film-summary-open {
+  margin-left: auto;
+}
+.node-flow-canvas .nf-film-thumbs {
+  display: flex;
+  flex: 0 1 auto;
+  gap: 4px;
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+}
+.node-flow-canvas .nf-film-thumb {
+  flex: none;
+  width: 28px;
+  height: 18px;
+  overflow: hidden;
+  border: 1px dashed rgb(255 255 255 / 0.25);
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.04);
+}
+.node-flow-canvas .nf-film-thumb:has(video) {
+  border-style: solid;
+  border-color: rgb(255 255 255 / 0.12);
+}
+.node-flow-canvas .nf-film-thumb[data-status="failed"] {
+  border-color: rgb(255 120 120 / 0.7);
+}
+.node-flow-canvas
+  .nf-film-thumb:is([data-status="running"], [data-status="queued"], [data-status="submitting"]) {
+  border-color: rgb(140 190 255 / 0.8);
+}
+.node-flow-canvas .nf-film-thumb video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.node-flow-canvas .nf-film-thumb-more {
+  flex: none;
+  color: #8b8b8b;
+  font-size: 11px;
+  line-height: 18px;
+}
+.node-flow-canvas .nf-film-tabs {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin-left: 4px;
+}
+.node-flow-canvas .nf-film-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #9a9a9a;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.node-flow-canvas .nf-film-tab:hover {
+  color: #e6e6e6;
+}
+.node-flow-canvas .nf-film-tab[aria-selected="true"] {
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+  font-weight: 600;
+}
+.node-flow-canvas .nf-film-tab svg {
+  width: 14px;
+  height: 14px;
+}
+.node-flow-canvas .nf-film-export {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: #f5f5f5;
+  color: #111;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.node-flow-canvas .nf-film-export:hover:not(:disabled) {
+  background: #fff;
+}
+.node-flow-canvas .nf-film-export:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.node-flow-canvas .nf-film-body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.node-flow-canvas .nf-film-body[hidden],
+.node-flow-canvas .nf-film-panel[hidden] {
+  display: none;
+}
+.node-flow-canvas .nf-film-panel {
+  height: 100%;
+  min-height: 0;
+}
+.node-flow-canvas[data-reference-picking] .nf-film-dock {
+  display: none;
+}
+@media (max-width: 1023px) {
+  /* Narrow windows drop the bar thumbnails and tab icons so nothing clips. */
+  .node-flow-canvas .nf-film-dock:not([data-film-open]) .nf-film-thumbs {
+    display: none;
+  }
+  .node-flow-canvas .nf-film-tab {
+    padding: 0 8px;
+  }
+  .node-flow-canvas .nf-film-tab svg,
+  .node-flow-canvas .nf-film-summary-open {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .node-flow-canvas .nf-film-dock {
+    transition:
+      height 0.2s ease,
+      left 0.2s ease;
+  }
+}
+@media (max-width: 1023px) {
+  .node-flow-canvas .nf-film-export {
+    margin-left: auto;
+  }
+  .node-flow-canvas .nf-film-toggle > svg:last-child {
+    margin-left: auto;
+  }
+}
+@media (max-width: 719px) {
+  .node-flow-canvas .nf-film-dock[data-film-open] .nf-film-header {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px 6px;
+  }
+  .node-flow-canvas .nf-film-tabs {
+    order: 1;
+    width: 100%;
+    overflow-x: auto;
+    margin: 0;
+  }
+  .node-flow-canvas .nf-film-tab {
+    flex: 1 0 auto;
+    justify-content: center;
+    padding: 0 5px;
+    font-size: 12px;
+  }
+  .node-flow-canvas .nf-storyboard-toolbar {
+    max-height: 45%;
+    overflow-y: auto;
+  }
+}

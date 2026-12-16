@@ -11,7 +11,7 @@ export const showcase = {
     image: "{{count}} 图片",
     text: "{{count}} 文本",
     audio: "{{count}} 音频",
-    playlist: "{{count}} 播放列表",
+    playlist: "{{count}} 部成片",
   },
   empty: {
     title: "还没有模板",

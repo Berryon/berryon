@@ -1,12 +1,13 @@
 .node-flow-canvas .nf-history {
+  /* Left dock slot beside the rail (the rail button that opens it); see chrome-layout.ts. */
   position: absolute;
-  z-index: 40;
-  top: 64px;
-  bottom: 60px;
-  right: 16px;
+  z-index: var(--nf-z-panel);
+  top: var(--nf-column-top, 64px);
+  bottom: var(--nf-column-bottom, 64px);
+  left: 78px;
   display: flex;
   flex-direction: column;
-  width: min(380px, calc(100vw - 32px));
+  width: min(var(--nf-left-panel-width, 340px), calc(100% - 94px));
   overflow: hidden;
   border: 1px solid hsl(var(--border));
   border-radius: 16px;
