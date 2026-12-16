@@ -187,7 +187,7 @@ export function toCanvasReadModelOutput(output: unknown) {
 export function readCanvasImageUrls(output: unknown) {
   const text = typeof output === "string" ? output : (JSON.stringify(output) ?? String(output));
   const result = parseCanvasReadResult(text);
-  if (!result || result.mode !== "read") return [];
+  if (result?.mode !== "read") return [];
   return result.shapes.flatMap((shape) => {
     if (shape.type !== "image") return [];
     const rawUrl = readString(shape.props?.assetUrl);

@@ -36,7 +36,7 @@ export async function convertImageShapeToMockup(input: {
 }): Promise<TLShapeId | null> {
   const { editor, shapeId, projectId } = input;
   const shape = editor.getShape(shapeId);
-  if (!shape || shape.type !== "image") return null;
+  if (shape?.type !== "image") return null;
   const imageShape = shape as TLImageShape;
   const asset = imageShape.props.assetId ? editor.getAsset(imageShape.props.assetId) : null;
   const baseUrl = asset?.type === "image" ? asset.props.src : null;

@@ -435,7 +435,7 @@ export class MockR2Service implements IR2Service {
     return generateProjectlessImageKey(userId, taskId, contentType);
   }
 
-  generateUploadedVideoKey(userId: string, projectId: string, contentType: string): string {
+  generateUploadedVideoKey(_userId: string, projectId: string, contentType: string): string {
     const timestamp = Date.now();
     const random = Math.random().toString(36).substring(2, 8);
     const ext =
@@ -451,7 +451,7 @@ export class MockR2Service implements IR2Service {
 
   async generatePresignedUploadUrl(
     key: string,
-    contentType: string,
+    _contentType: string,
     expiresIn = 1800,
     _contentLength?: number,
   ): Promise<PresignedUploadResult> {
@@ -480,7 +480,7 @@ export class MockR2Service implements IR2Service {
     return { size, metadata: this._objects.get(key)?.metadata };
   }
 
-  async copyObject(sourceKey: string, destinationKey: string): Promise<string> {
+  async copyObject(_sourceKey: string, destinationKey: string): Promise<string> {
     if (this._shouldFail) {
       throw new Error(this._failMessage);
     }

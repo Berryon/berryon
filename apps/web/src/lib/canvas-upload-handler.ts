@@ -283,7 +283,7 @@ function swapAssetSrc(
   task: UploadTask,
 ): void {
   const asset = editor.getAsset(assetId);
-  if (!asset || asset.type !== "image") {
+  if (asset?.type !== "image") {
     // Shape may have been deleted; bail.
     return;
   }

@@ -107,7 +107,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  // biome-ignore lint/performance/noDelete: process.env keys must be removed, not stringified.
   delete process.env.ADMIN_EMAILS;
   vi.restoreAllMocks();
 });

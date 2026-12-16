@@ -14,7 +14,7 @@ export function isRunningCancelEligible(
   task: GenerationTaskSummary | undefined,
   now = Date.now(),
 ): boolean {
-  if (!task || task.status !== "running" || !task.startedAt) return false;
+  if (task?.status !== "running" || !task.startedAt) return false;
   const startedAt = Date.parse(task.startedAt);
   if (Number.isNaN(startedAt)) return false;
   return now - startedAt >= RUNNING_CANCEL_AFTER_MS;
@@ -32,7 +32,7 @@ export function useTaskCancellable(task: GenerationTaskSummary | undefined): boo
   const [cancellable, setCancellable] = useState(() => isRunningCancelEligible(task));
 
   useEffect(() => {
-    if (!task || task.status !== "running") {
+    if (task?.status !== "running") {
       setCancellable(false);
       return;
     }

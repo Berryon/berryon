@@ -137,7 +137,7 @@ export function MockupShapeComponent({ shape }: MockupShapeComponentProps) {
   const updateDecals = useCallback(
     (updater: (current: MockupDecalLayer[]) => MockupDecalLayer[]) => {
       const latest = editor.getShape(shape.id) as TLMockupShape | undefined;
-      if (!latest || latest.type !== "mockup") return;
+      if (latest?.type !== "mockup") return;
       const current = parseMockupDecals(latest.props.decalsJson);
       const next = updater(current);
       editor.updateShape({
@@ -187,7 +187,7 @@ export function MockupShapeComponent({ shape }: MockupShapeComponentProps) {
 
   const handleNativeDrop = (event: DragEvent<HTMLDivElement>) => {
     const file = event.dataTransfer.files?.[0];
-    if (!file || !file.type.startsWith("image/")) return;
+    if (!file?.type.startsWith("image/")) return;
     event.preventDefault();
     event.stopPropagation();
     setIsFileDragOver(false);

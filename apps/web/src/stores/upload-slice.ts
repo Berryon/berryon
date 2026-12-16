@@ -403,7 +403,7 @@ export const createUploadSlice: StateCreator<UploadSlice & UploadSliceDeps, [], 
 
   retryUpload: async (taskId: string) => {
     const task = get().uploadTasks.get(taskId);
-    if (!task || task.status !== "failed") {
+    if (task?.status !== "failed") {
       throw new Error(i18n.t("canvas:errors.retryUploadUnavailable"));
     }
 

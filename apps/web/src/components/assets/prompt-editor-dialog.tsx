@@ -57,7 +57,6 @@ export function PromptEditorDialog({ open, onClose }: PromptEditorDialogProps) {
 
         <div className="flex flex-col gap-3 pt-1">
           <input
-            // biome-ignore lint/a11y/noAutofocus: intentional focus when creating a prompt
             autoFocus
             className="rounded-md border border-input bg-background px-3 py-1.5 text-sm"
             placeholder={t("prompt.titlePlaceholder")}

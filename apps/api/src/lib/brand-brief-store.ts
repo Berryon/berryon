@@ -150,7 +150,7 @@ export async function bindBrandKit(projectId: string, brandKitId: string, userId
     .from(brandKits)
     .where(and(eq(brandKits.id, brandKitId), eq(brandKits.userId, userId)))
     .limit(1);
-  if (!kit || kit.content.status !== "ready") throw new BrandKitNotFoundError();
+  if (kit?.content.status !== "ready") throw new BrandKitNotFoundError();
 
   await db
     .update(projects)

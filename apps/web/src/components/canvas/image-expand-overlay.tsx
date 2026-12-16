@@ -80,7 +80,7 @@ function getOverlayState(
   scale: ExpandScale,
 ): ExpandOverlayState | null {
   const shape = editor.getShape(shapeId);
-  if (!shape || shape.type !== "image") return null;
+  if (shape?.type !== "image") return null;
   const imageShape = shape as TLImageShape;
   const imageData = getShapeImageData(editor, imageShape);
   const source = getSourceDimensions(editor, imageShape, imageShape.meta as ImageMeta | null);
@@ -126,7 +126,7 @@ function getScaleLabel(scale: ExpandScale) {
 
 function getInitialRatio(editor: ReturnType<typeof useEditor>, shapeId: TLShapeId) {
   const shape = editor.getShape(shapeId);
-  if (!shape || shape.type !== "image") return "1:1";
+  if (shape?.type !== "image") return "1:1";
   const source = getSourceDimensions(editor, shape as TLImageShape, shape.meta as ImageMeta | null);
   if (!source) return "1:1";
   const ratio = source.width / source.height;
