@@ -1,8 +1,12 @@
 import type { NodeFlowDocument } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { useConfirm } from "@/components/common/dialogs";
+import { useCostLabel } from "@/lib/billing-display";
 import {
   createNodeFlowBatchQueue,
+  defaultNodeFlowBatchSelection,
   isNodeFlowBatchRetryableErrorCode,
   isNodeFlowBatchRetryableMessage,
   markNodeFlowBatchFailure,
@@ -11,17 +15,18 @@ import {
   markNodeFlowBatchSubmitting,
   type NodeFlowBatchEntry,
   type NodeFlowBatchQueueState,
+  nodeFlowBatchTotal,
   planNodeFlowBatchStep,
   reconcileNodeFlowBatchQueue,
   restoreNodeFlowBatchQueue,
   submittedBatchRun,
 } from "@/lib/node-flow-batch-queue";
 import { buildNodeFlowTimeline } from "@/lib/node-flow-timeline";
-import type { NodeFlowRunOutcome } from "@/pages/node-flow/use-node-flow";
+import type { NodeFlowRunApproval, NodeFlowRunOutcome } from "@/pages/node-flow/use-node-flow";
 import { FlowIcon } from "./flow-icons";
 import "./batch-queue.css";
 
-const STORAGE_PREFIX = "node-flow-batch-queue:v1:";
+const STORAGE_PREFIX = "node-flow-batch-queue:v2:";
 const TICK_MS = 1000;
 
 export interface NodeFlowBatchQueueProps {
@@ -30,7 +35,10 @@ export interface NodeFlowBatchQueueProps {
   conflict?: boolean;
   projectId: string;
   /** Submits one shot's generation; the canvas owner wires the real run action. */
-  runNode: (nodeId: string) => Promise<NodeFlowRunOutcome | undefined> | Promise<void>;
+  runNode: (
+    nodeId: string,
+    approval?: NodeFlowRunApproval,
+  ) => Promise<NodeFlowRunOutcome | undefined> | Promise<void>;
   /**
    * Controlled open state. The canvas owns one right-panel slot so the side panels never stack
    * on top of each other; standalone tests and embeds can leave it uncontrolled.
@@ -76,6 +84,8 @@ export function NodeFlowBatchQueue({
   onOpenChange,
 }: NodeFlowBatchQueueProps) {
   const { t } = useTranslation("nodeFlow");
+  const confirm = useConfirm();
+  const costLabel = useCostLabel();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const open = openProp ?? uncontrolledOpen;
   const setOpen = (next: boolean) => {
@@ -108,14 +118,29 @@ export function NodeFlowBatchQueue({
       ).entries,
     [document, timeline],
   );
-  const selectedIds = selected ?? eligible.map((entry) => entry.nodeId);
-  const selectedCount = eligible.filter((entry) => selectedIds.includes(entry.nodeId)).length;
+  const selectedIds = selected ?? defaultNodeFlowBatchSelection(document, eligible);
+  const selection = eligible.filter((entry) => selectedIds.includes(entry.nodeId));
+  const selectedCount = selection.length;
+  const total = nodeFlowBatchTotal(selection);
   const counts = countEntries(state?.entries ?? []);
   const running = state?.running ?? false;
+
+  useEffect(() => {
+    const store = storage();
+    const legacyKey = `node-flow-batch-queue:v1:${projectId}`;
+    try {
+      if (!store || store.getItem(legacyKey) === null) return;
+      store.removeItem(legacyKey);
+    } catch {
+      return;
+    }
+    toast.info(t("batch.unconfirmedQueue"));
+  }, [projectId, t]);
 
   // Restore the persisted queue for this project (running queues auto-continue after reload).
   useEffect(() => {
     setRestored(false);
+    generationRef.current += 1;
     setSelected(null);
     const store = storage();
     let restoredState: NodeFlowBatchQueueState | null = null;
@@ -130,6 +155,9 @@ export function NodeFlowBatchQueue({
     }
     setState(restoredState);
     setRestored(true);
+    return () => {
+      generationRef.current += 1;
+    };
   }, [storageKey]);
 
   // Persist on every queue change; clearing removes the key so a refresh starts fresh.
@@ -183,7 +211,11 @@ export function NodeFlowBatchQueue({
       await Promise.all(
         due.map(async (nodeId) => {
           try {
-            const result = await runNodeRef.current(nodeId);
+            const entry = current.entries.find((item) => item.nodeId === nodeId);
+            if (!entry) return;
+            const result = await runNodeRef.current(nodeId, {
+              approvedMicroUsd: entry.approvedMicroUsd,
+            });
             if (result && typeof result === "object") outcomeByNode.set(nodeId, result);
           } catch (error) {
             thrownByNode.set(nodeId, error instanceof Error ? error.message : "");
@@ -222,14 +254,16 @@ export function NodeFlowBatchQueue({
         const errorCode = outcome?.errorCode ?? run?.errorCode;
         const hasErrorCode = typeof errorCode === "string" && errorCode.trim().length > 0;
         const retryable =
-          outcome?.status === "blocked" && !run?.id
-            ? isNodeFlowBatchRetryableMessage(thrown ?? "")
-            : thrown !== undefined
-              ? isNodeFlowBatchRetryableMessage(thrown) || !taskId
-              : !taskId ||
-                (hasErrorCode
-                  ? isNodeFlowBatchRetryableErrorCode(errorCode)
-                  : isNodeFlowBatchRetryableMessage(run?.error ?? ""));
+          errorCode === "QUOTE_CHANGED"
+            ? false
+            : outcome?.status === "blocked" && !run?.id
+              ? isNodeFlowBatchRetryableMessage(thrown ?? "")
+              : thrown !== undefined
+                ? isNodeFlowBatchRetryableMessage(thrown) || !taskId
+                : !taskId ||
+                  (hasErrorCode
+                    ? isNodeFlowBatchRetryableErrorCode(errorCode)
+                    : isNodeFlowBatchRetryableMessage(run?.error ?? ""));
         next = markNodeFlowBatchFailure(
           next,
           nodeId,
@@ -266,14 +300,49 @@ export function NodeFlowBatchQueue({
     if (step.nodeIds.length > 0) void submitBatch(step.nodeIds);
   }, [conflict, state, document, submitBatch, tickAt]);
 
-  const start = () => {
-    const queue = createNodeFlowBatchQueue(
-      document,
-      eligible.filter((entry) => selectedIds.includes(entry.nodeId)).map((entry) => entry.nodeId),
-      Date.now(),
-    );
-    stateRef.current = queue;
-    setState(queue);
+  const start = async () => {
+    const generation = generationRef.current;
+    let pendingSelection = selection;
+    while (pendingSelection.length) {
+      const amount = nodeFlowBatchTotal(pendingSelection);
+      if (
+        amount > 0 &&
+        !(await confirm({
+          title: t("batch.title"),
+          description: t("batch.confirm", {
+            count: pendingSelection.length,
+            cost: costLabel(amount),
+          }),
+          confirmText: t("batch.start"),
+        }))
+      )
+        return;
+      if (generation !== generationRef.current || stateRef.current) return;
+      const queue = createNodeFlowBatchQueue(
+        readDocumentRef.current?.() ?? documentRef.current,
+        pendingSelection.map((item) => item.nodeId),
+        Date.now(),
+      );
+      if (
+        queue.entries.length !== pendingSelection.length ||
+        queue.entries.some((item, i) => item.baselineRunId !== pendingSelection[i].baselineRunId)
+      ) {
+        toast.info(t("batch.selectionChanged"));
+        return;
+      }
+      if (
+        queue.entries.some(
+          (item, i) => item.approvedMicroUsd !== pendingSelection[i].approvedMicroUsd,
+        )
+      ) {
+        toast.info(t("priceChanged", { cost: costLabel(nodeFlowBatchTotal(queue.entries)) }));
+        pendingSelection = queue.entries;
+        continue;
+      }
+      stateRef.current = queue;
+      setState(queue);
+      return;
+    }
   };
 
   const toggleRunning = () => {
@@ -284,6 +353,7 @@ export function NodeFlowBatchQueue({
     generationRef.current += 1;
     stateRef.current = null;
     setState(null);
+    setSelected(null);
     const store = storage();
     if (store) {
       try {
@@ -314,7 +384,7 @@ export function NodeFlowBatchQueue({
 
   const toggleSelected = (nodeId: string, checked: boolean) => {
     setSelected((current) => {
-      const base = current ?? eligible.map((entry) => entry.nodeId);
+      const base = current ?? selectedIds;
       return checked ? [...new Set([...base, nodeId])] : base.filter((id) => id !== nodeId);
     });
   };
@@ -391,7 +461,7 @@ export function NodeFlowBatchQueue({
               disabled={Boolean(state) || selectedCount === 0}
               onClick={start}
             >
-              {t("batch.start")}
+              {state ? t("batch.start") : t("batch.startWithCost", { cost: costLabel(total) })}
             </button>
             {state && (
               <button

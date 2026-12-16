@@ -1,9 +1,8 @@
-import { type NodeFlowDocument, type NodeFlowNode, quoteVideoMicroUsd } from "@repo/shared";
-import { isNodeFlowRunActive, resolveNodeFlowRunInput } from "./node-flow";
-import { resolveNodeFlowImageGeneration } from "./node-flow-image-settings";
-import { getNodeFlowReferences, projectNodeFlowPrompt } from "./node-flow-references";
+import type { NodeFlowDocument, NodeFlowNode } from "@repo/shared";
+import { getNodeFlowRun, isNodeFlowRunActive, resolveNodeFlowRunInput } from "./node-flow";
+import { previewNodeFlowRequest } from "./node-flow-quote";
 import { getNodeFlowRunLifecycle } from "./node-flow-run-lifecycle";
-import { resolveNodeFlowVideoSettings } from "./node-flow-video-settings";
+import { DEFAULT_NODE_FLOW_VIDEO_SETTINGS } from "./node-flow-video-settings";
 
 export type NodeFlowGroupExecutionReason =
   | "empty"
@@ -32,6 +31,11 @@ export interface NodeFlowGroupExecutionStep {
   type: NodeFlowNode["type"];
   /** List price in micro-USD; null when the node cannot be priced. */
   microUsd: number | null;
+  signature: string | null;
+  localMicroUsd?: number;
+  requoteRunId?: string;
+  sourceIds: string[];
+  pendingSourceIds: string[];
   /**
    * Effective status: "succeeded" only while the node currently holds result media, so a node
    * whose media was cleared reads as "idle" even if its run history says it succeeded.
@@ -55,7 +59,17 @@ export interface NodeFlowGroupExecutionPlan {
   canRun: boolean;
 }
 
+export interface NodeFlowRequote {
+  runId?: string;
+  signature: string;
+  microUsd: number;
+  previousMicroUsd?: number;
+}
+
+export type NodeFlowRequotes = ReadonlyMap<string, NodeFlowRequote>;
+
 export interface NodeFlowGroupExecutionOptions {
+  requotes?: NodeFlowRequotes;
   availableMicroUsd?: number;
   billingEnabled?: boolean;
   /** When retrying one failed/unknown step, relax only that node's failure/unknown blocker. */
@@ -88,7 +102,7 @@ export function isNodeFlowGroupExecutionNodeDone(
   nodeId: string,
 ): boolean {
   const node = document.nodes.find((item) => item.id === nodeId);
-  if (!node || !isGeneratingNode(node)) return true;
+  if (!node || !isGeneratingNode(node)) return false;
   return isGroupNodeDone(node, readNodeFlowGroupExecutionRunStatus(document, nodeId));
 }
 
@@ -171,11 +185,9 @@ export function planNodeFlowGroupExecution(
   const { orderedIds, cycle } = orderGroupMembers(document, members);
   const orderIndex = new Map(orderedIds.map((nodeId, index) => [nodeId, index]));
 
-  const microUsdByNode = new Map<string, number | null>();
   const runStatusByNode = new Map<string, NodeFlowGroupExecutionRunStatus>();
   const doneIds = new Set<string>();
   for (const node of members) {
-    microUsdByNode.set(node.id, quoteNodeMicroUsd(document, node));
     const lifecycleStatus = readNodeFlowGroupExecutionRunStatus(document, node.id);
     if (isGeneratingNode(node) && isGroupNodeDone(node, lifecycleStatus)) {
       doneIds.add(node.id);
@@ -186,33 +198,53 @@ export function planNodeFlowGroupExecution(
     }
   }
 
+  const retryIds = new Set(options.retryNodeIds ?? []);
+  if (options.retryNodeId) retryIds.add(options.retryNodeId);
+  const executable = members.filter(isGeneratingNode);
+  const pending = executable.filter((node) => !doneIds.has(node.id) || retryIds.has(node.id));
+  const pendingIds = new Set(pending.map((node) => node.id));
+  const projected = projectPendingMedia(document, pendingIds);
   const upstreamByNode = collectGeneratingUpstreams(document, members);
   // Non-generating members (text/audio/playlist...) are context, not work: the plan only lists the
   // nodes that can actually run, still ordered by the full in-group dependency topology.
   const steps: NodeFlowGroupExecutionStep[] = orderedIds.flatMap((nodeId) => {
     const node = nodesById.get(nodeId) as NodeFlowNode;
     if (!isGeneratingNode(node)) return [];
+    const sourceIds = document.edges
+      .filter((edge) => edge.target === nodeId)
+      .map((edge) => edge.source);
+    const quote = previewNodeFlowGroupStep(projected, node);
+    const updated = options.requotes?.get(nodeId);
+    const requoted =
+      updated &&
+      updated.signature === quote?.signature &&
+      (!updated.runId || getNodeFlowRun(document, nodeId)?.id === updated.runId);
+
     return [
       {
         nodeId: node.id,
         title: node.title,
         type: node.type,
-        microUsd: microUsdByNode.get(node.id) ?? null,
+        microUsd: requoted ? updated.microUsd : (quote?.microUsd ?? null),
+        ...(requoted && { localMicroUsd: quote.microUsd, requoteRunId: updated.runId }),
+        signature: quote?.signature ?? null,
+        sourceIds,
+        pendingSourceIds: sourceIds.filter((id) => pendingIds.has(id)),
         runStatus: runStatusByNode.get(node.id) ?? "idle",
         upstreamNodeIds: upstreamByNode.get(node.id) ?? [],
       },
     ];
   });
 
-  const retryIds = new Set(options.retryNodeIds ?? []);
-  if (options.retryNodeId) retryIds.add(options.retryNodeId);
-  const executable = members.filter(isGeneratingNode);
-  const pending = executable.filter((node) => !doneIds.has(node.id) || retryIds.has(node.id));
-  const pendingIds = new Set(pending.map((node) => node.id));
-  for (const node of executable) {
-    microUsdByNode.set(node.id, quoteNodeMicroUsd(document, node, pendingIds));
-  }
-  const totalMicroUsd = sumExecutableMicroUsd(pending, microUsdByNode);
+  const totalMicroUsd = steps.reduce<number | null>(
+    (total, step) =>
+      !pendingIds.has(step.nodeId)
+        ? total
+        : total === null || step.microUsd === null
+          ? null
+          : total + step.microUsd,
+    0,
+  );
 
   const reasons: NodeFlowGroupExecutionReason[] = [];
   const addReason = (reason: NodeFlowGroupExecutionReason) => {
@@ -227,6 +259,7 @@ export function planNodeFlowGroupExecution(
   if (!cycle) {
     const pendingSources = new Set(pending.map((node) => node.id));
     const inputIssues = new Set<NodeFlowGroupExecutionReason>();
+    const invalidInputs = new Set<string>();
     for (const node of pending) {
       // Only producers scheduled before this node will have media when it runs.
       const availableSources = new Set(
@@ -235,8 +268,19 @@ export function planNodeFlowGroupExecution(
         ),
       );
       const issue = readRunInputIssue(document, node, availableSources);
-      if (issue) inputIssues.add(issue);
+      if (issue) {
+        inputIssues.add(issue);
+        invalidInputs.add(node.id);
+      }
     }
+    if (
+      (options.billingEnabled ?? true) &&
+      steps.some(
+        (step) =>
+          pendingIds.has(step.nodeId) && step.microUsd === null && !invalidInputs.has(step.nodeId),
+      )
+    )
+      inputIssues.add("unknownCost");
     for (const reason of REASON_ORDER) {
       if (inputIssues.has(reason)) addReason(reason);
     }
@@ -259,7 +303,6 @@ export function planNodeFlowGroupExecution(
   if (cycle) addReason("cycle");
   if (executable.length > 0 && pending.length === 0) addReason("nothingToRun");
   const billingEnabled = options.billingEnabled ?? true;
-  if (billingEnabled && pending.length > 0 && totalMicroUsd === null) addReason("unknownCost");
 
   const availableMicroUsd = options.availableMicroUsd;
   if (
@@ -439,52 +482,80 @@ function orderGroupMembers(
   return { orderedIds, cycle: false };
 }
 
-function quoteNodeMicroUsd(
+// A pending output has no URL yet. Give each producer a unique, plan-only reference
+// so ordering, prompt slots, image deduplication and video seconds use the real resolvers.
+function projectPendingMedia(
   document: NodeFlowDocument,
-  node: NodeFlowNode,
-  pendingMediaSourceIds?: ReadonlySet<string>,
-): number | null {
-  if (node.type === "image") {
-    try {
-      const references = getNodeFlowReferences(document, node.id);
-      const { referenceImages } = projectNodeFlowPrompt(node.draft, references, {
-        checkLength: false,
-      });
-      const pendingImageCount = references.filter(
-        (ref) => ref.type === "image" && !ref.media && pendingMediaSourceIds?.has(ref.nodeId),
-      ).length;
-      return resolveNodeFlowImageGeneration(node, referenceImages.length + pendingImageCount)
-        .microUsd;
-    } catch {
-      return null;
-    }
-  }
-  if (node.type === "video") {
-    try {
-      // Video pricing only depends on settings (model/duration/resolution), never on the inputs.
-      const settings = resolveNodeFlowVideoSettings(node);
-      return quoteVideoMicroUsd({
-        modelId: settings.model,
-        duration: settings.duration,
-        resolution: settings.resolution,
-      }).microUsd;
-    } catch {
-      return null;
-    }
-  }
-  return null;
+  pendingIds: ReadonlySet<string>,
+  dispatched = false,
+): NodeFlowDocument {
+  return {
+    ...document,
+    nodes: document.nodes.map((node) => {
+      if (!pendingIds.has(node.id)) return node;
+      const run = getNodeFlowRun(document, node.id);
+      if (
+        dispatched &&
+        (!node.media || run?.status !== "succeeded" || run.results[0]?.url !== node.media.url)
+      )
+        return node;
+      const duration =
+        node.type !== "video"
+          ? undefined
+          : dispatched
+            ? node.media?.duration
+            : run?.status === "unknown" && run.request.kind === "video"
+              ? run.request.input.duration
+              : (node.draft.video?.duration ?? DEFAULT_NODE_FLOW_VIDEO_SETTINGS.duration);
+      return {
+        ...node,
+        media: {
+          id: node.id,
+          url: `https://pending.invalid/${encodeURIComponent(node.id)}`,
+          duration,
+        },
+      };
+    }),
+  };
 }
 
-function sumExecutableMicroUsd(
-  executable: readonly NodeFlowNode[],
-  microUsdByNode: ReadonlyMap<string, number | null>,
-): number | null {
-  if (executable.length === 0) return 0;
-  let total = 0;
-  for (const node of executable) {
-    const microUsd = microUsdByNode.get(node.id);
-    if (microUsd === null || microUsd === undefined) return null;
-    total += microUsd;
+export function previewNodeFlowGroupStep(
+  document: NodeFlowDocument,
+  node: NodeFlowNode,
+  recovering = false,
+) {
+  try {
+    return previewNodeFlowRequest(document, node, recovering);
+  } catch {
+    return null;
   }
-  return total;
+}
+
+export function checkNodeFlowGroupStep(
+  document: NodeFlowDocument,
+  step: NodeFlowGroupExecutionStep,
+): "missing" | "changed" | null {
+  const node = document.nodes.find((item) => item.id === step.nodeId);
+  if (
+    !node ||
+    [...step.sourceIds, ...step.upstreamNodeIds].some(
+      (id) => !document.nodes.some((item) => item.id === id),
+    )
+  )
+    return "missing";
+  if (step.runStatus === "succeeded")
+    return isNodeFlowGroupExecutionNodeDone(document, node.id) ? null : "changed";
+  const live = previewNodeFlowGroupStep(document, node, step.runStatus === "unknown");
+  const projected = step.pendingSourceIds.length
+    ? previewNodeFlowGroupStep(
+        projectPendingMedia(document, new Set(step.pendingSourceIds), true),
+        node,
+        step.runStatus === "unknown",
+      )
+    : live;
+  return !live ||
+    live.microUsd !== (step.localMicroUsd ?? step.microUsd) ||
+    projected?.signature !== step.signature
+    ? "changed"
+    : null;
 }

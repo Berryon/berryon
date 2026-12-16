@@ -2,6 +2,7 @@ import type { NodeFlowDocument } from "@repo/shared";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isComposingKey } from "@/lib/ime-keyboard";
+import { isNodeFlowFilmQuality, NODE_FLOW_FILM_QUALITIES } from "@/lib/node-flow-film-quality";
 import {
   addNodeFlowPlaylistClips,
   buildNodeFlowPlaylistPlan,
@@ -14,6 +15,7 @@ import {
   removeNodeFlowPlaylistMissingClips,
   replaceNodeFlowPlaylistClip,
   setNodeFlowPlaylistClipTrim,
+  setNodeFlowPlaylistExportQuality,
   splitNodeFlowPlaylistClip,
 } from "@/lib/node-flow-playlist";
 import type { NodeFlowTimelinePlan } from "@/lib/node-flow-timeline";
@@ -696,6 +698,29 @@ export function NodeFlowPlaylistEditor({
         </section>
         <footer className="nf-playlist-footer">
           <div className="nf-playlist-export-row">
+            {plan && (
+              <select
+                className="h-[26px] rounded-full border border-border bg-background px-2 text-xs text-foreground disabled:opacity-50"
+                data-playlist-quality="true"
+                aria-label={t("timeline.quality")}
+                title={t("timeline.qualityHint")}
+                value={plan.exportQuality}
+                disabled={locked || exporting}
+                onChange={(event) => {
+                  const quality = event.target.value;
+                  if (isNodeFlowFilmQuality(quality))
+                    commit((current) =>
+                      setNodeFlowPlaylistExportQuality(current, playlistId, quality),
+                    );
+                }}
+              >
+                {NODE_FLOW_FILM_QUALITIES.map((quality) => (
+                  <option key={quality} value={quality}>
+                    {t(`timeline.quality${quality}`)}
+                  </option>
+                ))}
+              </select>
+            )}
             <button
               type="button"
               className="nf-playlist-export"

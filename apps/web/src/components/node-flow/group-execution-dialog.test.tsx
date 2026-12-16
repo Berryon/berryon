@@ -234,3 +234,42 @@ test("skips execution.failedNodeId during retry when that node subsequently succ
   fireEvent.click(retryButton);
   assert.deepEqual(calls, ["retry"]);
 });
+
+test("paused groups separate remaining costs from earlier charges and wait for confirmation", () => {
+  const { view, calls } = mount({
+    billingEnabled: true,
+    execution: { ...IDLE_VIEW, phase: "changed", confirmedTotalMicroUsd: 1_000_000 },
+    onConfirm: () => calls.push("approved"),
+  });
+  assert.match(
+    view.getByRole("alert").textContent ?? "",
+    /Remaining steps.*\$.*excludes earlier charges/,
+  );
+  assert.deepEqual(calls, []);
+  fireEvent.click(view.getByRole("button", { name: "Run group" }));
+  assert.deepEqual(calls, ["approved"]);
+});
+
+test("a refused cancellation is visible on the affected row", () => {
+  const { view } = mount({
+    execution: { ...IDLE_VIEW, phase: "stopped", cancelUnavailableNodeIds: ["b"] },
+  });
+  assert.match(view.getAllByRole("listitem")[1].textContent ?? "", /Node b.*Could not cancel/);
+});
+
+test("a requoted member displays its previous approval and new price instead of failed", () => {
+  const document = withRun(fixture(), "a");
+  const signature = planNodeFlowGroupExecution(document, "g1")!.steps[0].signature;
+  const { view } = mount({
+    document,
+    billingEnabled: true,
+    execution: {
+      ...IDLE_VIEW,
+      phase: "changed",
+      requotes: new Map([["a", { signature, previousMicroUsd: 400_000, microUsd: 900_000 }]]),
+    },
+  });
+  const row = view.getAllByRole("listitem")[0].textContent ?? "";
+  assert.match(row, /Node a.*Price changed: \$0\.400 → \$0\.900/);
+  assert.doesNotMatch(row, /failed/i);
+});

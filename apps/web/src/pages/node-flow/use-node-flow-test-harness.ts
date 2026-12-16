@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import {
+  compactNodeFlowRun,
   createNodeFlowDocument,
   type NodeFlowDocument,
   nodeFlowDocumentSchema,
@@ -20,6 +21,7 @@ import {
 } from "../../lib/node-flow.ts";
 import { readNodeFlowBatchResultMode } from "../../lib/node-flow-batch-result-preferences.ts";
 import { interpretNodeFlowCancelTasks } from "../../lib/node-flow-cancel.ts";
+import { quoteNodeFlowRequest } from "../../lib/node-flow-quote";
 import { markNodeFlowRunCancelRequested } from "../../lib/node-flow-run-lifecycle.ts";
 import {
   createNodeFlowSaveRetry,
@@ -39,6 +41,8 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public status: number,
+    public code?: string,
+    public details?: Record<string, unknown>,
   ) {
     super(message);
   }
@@ -63,7 +67,9 @@ export function setup({
     results: [],
     errorMessage: null,
   }),
+  billingEnabled = true,
   gate = async () => false,
+  confirm = async () => false,
   initialDocument,
   initialTitle = "Test canvas",
   statusTasks = [],
@@ -75,7 +81,9 @@ export function setup({
 }: {
   persist?: (document: NodeFlowDocument) => Promise<void>;
   submit?: (key: string) => Promise<unknown>;
+  billingEnabled?: boolean;
   gate?: () => Promise<boolean>;
+  confirm?: () => Promise<boolean>;
   initialDocument?: NodeFlowDocument;
   initialTitle?: string;
   statusTasks?: unknown[];
@@ -151,7 +159,14 @@ export function setup({
     events.push("save");
     await persist(snapshot);
   };
-  const submitTask = async (_input: unknown, key: string) => {
+  const submittedCaps: number[] = [];
+  const submitTask = async (
+    _input: unknown,
+    key: string,
+    approval: { approvedMicroUsd: number; beforePost: () => void },
+  ) => {
+    approval.beforePost();
+    submittedCaps.push(approval.approvedMicroUsd);
     events.push("submit");
     submittedKeys.push(key);
     submittedInputs.push(structuredClone(_input));
@@ -228,6 +243,10 @@ export function setup({
       events.push("gate");
       return gate();
     },
+    useConfirm: () => confirm,
+    useCostLabel: () => String,
+    quoteNodeFlowRequest,
+    compactNodeFlowRun,
     submitImageTask: submitTask,
     submitVideoTask: submitTask,
     toast: {
@@ -285,7 +304,7 @@ export function setup({
   const hook = runInNewContext(`${hookSource}; useNodeFlow`, globals) as typeof useNodeFlow;
   const render = (paused = false) => {
     cursor = 0;
-    return hook(projectId, initial, initialTitle, { paused });
+    return hook(projectId, initial, initialTitle, { billingEnabled, paused });
   };
   render();
   return {
@@ -315,6 +334,7 @@ export function setup({
         nextLocation: { pathname: "/flows" },
       }),
     submittedKeys,
+    submittedCaps,
     submittedInputs,
     events,
     errors,

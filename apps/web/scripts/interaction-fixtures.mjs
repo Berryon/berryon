@@ -15,10 +15,12 @@ export const origin = "https://berryon.test";
 export const canvasId = "11111111-1111-4111-8111-111111111196";
 export const secondCanvasId = "11111111-1111-4111-8111-111111111197";
 export const flowId = "11111111-1111-4111-8111-111111111180";
+export const dialogFlowId = "11111111-1111-4111-8111-111111111181";
 const now = new Date().toISOString();
 const user = {
   id: "11111111-1111-4111-8111-111111111100",
   name: "Local Test",
+  balanceMicroUsd: 14210000,
   email: "tester@example.test",
   emailVerified: true,
   createdAt: now,
@@ -28,8 +30,21 @@ const user = {
   website: "https://example.test/original",
 };
 
+function flowNode(id, type, x, extra = {}) {
+  return {
+    id,
+    type,
+    title: id,
+    position: { x, y: 270 },
+    media: null,
+    draft: { prompt: "", count: 1 },
+    origin: null,
+    ...extra,
+  };
+}
+
 function project(id, owner = user) {
-  const flow = id === flowId;
+  const flow = id === flowId || id === dialogFlowId;
   return {
     id,
     userId: owner.id,
@@ -49,15 +64,20 @@ function project(id, owner = user) {
           viewport: { x: 0, y: 0, zoom: 1 },
           edges: [],
           runs: [],
-          nodes: ["first", "second"].map((id, i) => ({
-            id,
-            type: "image",
-            title: id,
-            position: { x: 200 + i * 500, y: 270 },
-            media: null,
-            draft: { prompt: "", count: 1 },
-            origin: null,
-          })),
+          nodes:
+            id === flowId
+              ? ["first", "second"].map((id, i) => flowNode(id, "image", 200 + i * 500))
+              : [
+                  flowNode("notes", "text", 200, { text: "Opening line" }),
+                  flowNode("picture", "image", 700, {
+                    media: {
+                      id: "picture-1",
+                      url: `${origin}/favicon-32.png`,
+                      width: 32,
+                      height: 32,
+                    },
+                  }),
+                ],
         }
       : null,
   };
@@ -76,6 +96,7 @@ export async function installFixtures(context, delays = new Map()) {
     "/api/projects": project(flowId),
     [`/api/projects/${canvasId}`]: project(canvasId),
     [`/api/projects/${flowId}`]: project(flowId),
+    [`/api/projects/${dialogFlowId}`]: project(dialogFlowId),
     "/api/agent/skills/list": {
       skills: [
         {
@@ -103,6 +124,7 @@ export async function installFixtures(context, delays = new Map()) {
     "/api/brand-briefs/list": { brandKits: [] },
     "/api/brand-briefs/get": { brief: null, exists: false },
     "/api/assets/folders/list": [],
+    "/api/assets/folders/initialize": [],
     "/api/moodboards/list": {
       items: [{ id: "blue", name: "Blue sample", previewImages: [], imageCount: 1 }],
       nextCursor: null,

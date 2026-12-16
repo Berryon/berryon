@@ -51,6 +51,16 @@ function waitForAbort(signal?: AbortSignal) {
   });
 }
 
+// Drizzle wraps the PostgreSQL error. A lock timeout, deadlock or serialization
+// conflict rolls the claim back, leaving the task available for the next poll.
+function isTransientClaimConflict(error: unknown) {
+  for (let depth = 0; depth < 4 && error instanceof Error; depth++) {
+    if ("code" in error && ["55P03", "40P01", "40001"].includes(String(error.code))) return true;
+    error = error.cause;
+  }
+  return false;
+}
+
 export async function runWorkerLoop<TTask extends ClaimableTask = ClaimableTask>(
   options: WorkerLoopOptions<TTask>,
 ) {
@@ -71,14 +81,22 @@ export async function runWorkerLoop<TTask extends ClaimableTask = ClaimableTask>
     activeTasks.add(execution);
   };
 
-  while (!options.signal?.aborted) {
+  poll: while (!options.signal?.aborted) {
     let claimedAny = false;
 
     while (activeTasks.size < options.concurrency && !options.signal?.aborted) {
-      const task = await options.repository.claimNextQueuedTask({
-        staleAfterMs: options.staleAfterMs,
-        now: new Date(),
-      });
+      let task: TTask | null;
+      try {
+        task = await options.repository.claimNextQueuedTask({
+          staleAfterMs: options.staleAfterMs,
+          now: new Date(),
+        });
+      } catch (error) {
+        if (!isTransientClaimConflict(error)) throw error;
+        logger.error("[Worker] Claim transaction conflicted, retrying after poll interval");
+        await sleep(options.pollIntervalMs, options.signal);
+        continue poll;
+      }
 
       if (!task) {
         break;

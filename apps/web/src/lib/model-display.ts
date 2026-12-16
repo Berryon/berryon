@@ -127,6 +127,17 @@ export function getModelDescriptionKey(
   return VIDEO_MODEL_DISPLAY[model.id as VideoModel]?.descriptionKey;
 }
 
+/**
+ * Name shown in model pickers. Registry names are product names and stay untranslated; the one
+ * exception is the Kling long-image mode, which reads as a feature name and is localized.
+ */
+export function modelMenuName(
+  model: { id: string; name: string },
+  translate: (key: "modelNames.klingV4LongImage") => string,
+) {
+  return model.id === "kling-v4-long-image" ? translate("modelNames.klingV4LongImage") : model.name;
+}
+
 export function getModelDisplayName(modelId: string): string {
   const tool = findToolModel(modelId);
   if (tool) return tool.displayName;

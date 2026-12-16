@@ -61,10 +61,10 @@ function createTestApp(overrides?: { aiService?: MockAIService; r2Service?: Mock
   };
 }
 
-function requestVideo(app: Hono, body: Record<string, unknown>) {
+function requestVideo(app: Hono, body: Record<string, unknown>, key?: string) {
   return app.request("/video", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(key && { "Idempotency-Key": key }) },
     body: JSON.stringify(body),
   });
 }
@@ -105,6 +105,66 @@ describe("AI Video Generation Route", () => {
   });
 
   describe("POST /video", () => {
+    it("rejects a stale approval before creating a task or reserving credits, but accepts a lower live price", async () => {
+      const { app } = createTestApp();
+      const input = {
+        projectId: testProject.id,
+        prompt: "quoted video",
+        model: "veo-3.1-fast-generate-preview",
+        duration: 4,
+      };
+      const db = getDb();
+      const denied = await requestVideo(app, { ...input, approvedMicroUsd: 479_999 });
+      expect(denied.status).toBe(409);
+      expect(await denied.json()).toMatchObject({
+        success: false,
+        error: { code: "QUOTE_CHANGED", details: { microUsd: 480_000 } },
+      });
+      expect(
+        await db.select().from(generationTasks).where(eq(generationTasks.userId, testUser.id)),
+      ).toHaveLength(0);
+      expect(
+        await db.select().from(balanceLedger).where(eq(balanceLedger.userId, testUser.id)),
+      ).toHaveLength(0);
+      expect(
+        (await db.select().from(user).where(eq(user.id, testUser.id)))[0]?.balanceMicroUsd,
+      ).toBe(testUser.balanceMicroUsd);
+      const allowed = await requestVideo(app, { ...input, approvedMicroUsd: 480_001 });
+      expect(allowed.status).toBe(201);
+      expect(await allowed.json()).toMatchObject({ data: { task: { reservedMicroUsd: 480_000 } } });
+    });
+
+    it("includes HappyWan reference seconds in the cap and accepts the same key after a requote", async () => {
+      const { app } = createTestApp();
+      const input = {
+        projectId: testProject.id,
+        prompt: "move",
+        model: "happywan",
+        duration: 2,
+        resolution: "480p",
+        aspectRatio: "16:9",
+        videoInputMode: "reference",
+        referenceVideos: ["https://img.berryon.ai/reference.mp4"],
+        referenceVideoSeconds: [2],
+      };
+      const key = randomUUID();
+      const denied = await requestVideo(app, { ...input, approvedMicroUsd: 120_000 }, key);
+      expect(denied.status).toBe(409);
+      expect(await denied.json()).toMatchObject({
+        error: { code: "QUOTE_CHANGED", details: { microUsd: 240_000 } },
+      });
+      const db = getDb();
+      expect(await db.select().from(generationTasks)).toHaveLength(0);
+      expect(await db.select().from(balanceLedger)).toHaveLength(0);
+      const confirmed = { ...input, approvedMicroUsd: 240_000 };
+      expect((await requestVideo(app, confirmed, key)).status).toBe(201);
+      expect((await requestVideo(app, confirmed, key)).status).toBe(201);
+      expect(await db.select().from(generationTasks)).toMatchObject([
+        { idempotencyKey: key, reservedMicroUsd: 240_000 },
+      ]);
+      expect(await db.select().from(balanceLedger)).toHaveLength(1);
+    });
+
     it("returns a queued video generation task instead of a completed video", async () => {
       const { app, aiService, r2Service } = createTestApp();
 

@@ -18,9 +18,8 @@ export type NodeFlowImagePreferencePatch = {
 
 const STORAGE_KEY = "berryon:node-flow:image-preferences:v1";
 const PARAMETER_GROUPS = [
-  ["imageSize"],
+  ["imageSize", "midjourneyOptions"],
   ["quality"],
-  ["midjourneyOptions"],
   ["aspectRatio", "width", "height"],
 ] as const;
 
@@ -137,7 +136,9 @@ export function createNodeFlowImagePreferences(storage?: PreferenceStorage) {
     const { count, ...parameters } = modelConfigs.get(model) ?? {};
     const image = resolveImage(model, parameters);
     if (!image) return null;
-    return { image, count: count ?? currentCount };
+    // A count the model cannot make (2x on a one-image model) falls back to 1x instead of
+    // making the model unselectable; the picker tells the user the count changed.
+    return { image, count: readCount(image, count ?? currentCount) ?? 1 };
   }
 
   return {

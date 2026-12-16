@@ -125,17 +125,23 @@ test("a clearance rejection retries once with the same key; network errors never
 
 test("flow submissions reuse the persisted run key without claiming legacy canvas storage", async () => {
   const sent: string[] = [];
-  const post = async (_body: unknown, { headers }: { headers: Record<string, string> }) => {
+  const caps: unknown[] = [];
+  const post = async (
+    body: { json: { approvedMicroUsd?: number } },
+    { headers }: { headers: Record<string, string> },
+  ) => {
     sent.push(headers["Idempotency-Key"]);
+    caps.push(body.json.approvedMicroUsd);
     return { json: async () => ({ success: true, data: { task: { id: "accepted" } } }) };
   };
   const module = load<{
-    submitImageTask: (input: unknown, key: string) => Promise<unknown>;
-    submitVideoTask: (input: unknown, key: string) => Promise<unknown>;
+    submitImageTask: typeof import("./generation-task-submissions").submitImageTask;
+    submitVideoTask: typeof import("./generation-task-submissions").submitVideoTask;
   }>("./generation-task-submissions.ts", {
     "@/i18n": { i18n: { t: (key: string) => key } },
     "@/lib/generation-command-headers": load("./generation-command-headers.ts", {
       "@/env": { env: {} },
+      "@/lib/api": { ApiError: class ApiError extends Error {} },
     }),
     "@/lib/generation-submission-attempt": {
       getGenerationSubmissionKey: () => {
@@ -146,8 +152,17 @@ test("flow submissions reuse the persisted run key without claiming legacy canva
       api: { api: { "ai-images": { generate: { $post: post }, video: { $post: post } } } },
     },
   });
-  await module.submitImageTask({}, "persisted-image-run");
-  await module.submitImageTask({}, "persisted-image-run");
-  await module.submitVideoTask({}, "persisted-video-run");
+  const approval = { approvedMicroUsd: 123, beforePost: () => {} };
+  await module.submitImageTask({} as never, "persisted-image-run", approval);
+  await module.submitImageTask({} as never, "persisted-image-run", approval);
+  await module.submitVideoTask({} as never, "persisted-video-run", approval);
+  assert.deepEqual(caps, [123, 123, 123]);
+  const interrupted = {
+    ...approval,
+    beforePost: () => {
+      throw new Error("stopped");
+    },
+  };
+  await assert.rejects(module.submitVideoTask({} as never, "stopped", interrupted), /stopped/);
   assert.deepEqual(sent, ["persisted-image-run", "persisted-image-run", "persisted-video-run"]);
 });

@@ -1,8 +1,29 @@
-import type { GenerationTaskSummary, TaskChargeReceipt } from "@repo/shared";
+import {
+  extractImageTaskPayload,
+  type GenerationTaskSummary,
+  type TaskChargeReceipt,
+} from "@repo/shared";
+import { imageDeliveryCounts } from "./image-delivery";
 
-type ChargedTask = Pick<GenerationTaskSummary, "reservedMicroUsd" | "reservationStatus"> & {
-  chargedMicroUsd?: number | null;
-};
+type ChargedTask = Pick<GenerationTaskSummary, "reservedMicroUsd" | "reservationStatus"> &
+  Partial<
+    Pick<GenerationTaskSummary, "chargedMicroUsd" | "type" | "requestPayload" | "results">
+  > & { requestedImageCount?: number | null };
+
+function receiptDelivery(task: ChargedTask) {
+  if (task.type !== "image_generate" || !task.results?.length) return null;
+  if (!task.requestPayload)
+    return imageDeliveryCounts(task.requestedImageCount, task.results.length);
+  try {
+    const tagged = extractImageTaskPayload(task.requestPayload);
+    return tagged.operation === "generate"
+      ? imageDeliveryCounts(tagged.payload.numberOfImages, task.results.length)
+      : null;
+  } catch {
+    // A legacy or unknown operation must not prevent reading the recorded charge.
+    return null;
+  }
+}
 
 /**
  * Projects what a task reserved, returned and charged. Settled tasks record
@@ -34,6 +55,7 @@ export function projectChargeReceipt(task: ChargedTask): TaskChargeReceipt {
     reservedMicroUsd: task.reservedMicroUsd,
     refundedMicroUsd: task.reservedMicroUsd - charged,
     chargedMicroUsd: charged,
+    ...receiptDelivery(task),
   };
 }
 

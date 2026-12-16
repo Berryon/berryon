@@ -9,12 +9,7 @@ import {
   type NodeFlowFilmExportProgress,
   type NodeFlowFilmExportResult,
 } from "@/lib/node-flow-film-export";
-import {
-  isNodeFlowFilmQuality,
-  NODE_FLOW_FILM_DEFAULT_QUALITY,
-  NODE_FLOW_FILM_QUALITIES,
-  type NodeFlowFilmQuality,
-} from "@/lib/node-flow-film-quality";
+import { isNodeFlowFilmQuality, NODE_FLOW_FILM_QUALITIES } from "@/lib/node-flow-film-quality";
 import {
   addNodeFlowTimelineShot,
   audioDisplayName,
@@ -23,11 +18,13 @@ import {
   getNodeFlowTimelineCandidateShots,
   getNodeFlowVoiceoverCandidates,
   moveNodeFlowTimelineShot,
+  NODE_FLOW_TIMELINE_DEFAULT_EXPORT_QUALITY,
   type NodeFlowTimelinePlan,
   type NodeFlowTimelineShotPlan,
   type NodeFlowTimelineTransition,
   removeNodeFlowTimelineShot,
   setNodeFlowTimelineAudio,
+  setNodeFlowTimelineExportQuality,
   setNodeFlowTimelineTransition,
   updateNodeFlowTimelineShot,
 } from "@/lib/node-flow-timeline";
@@ -162,9 +159,8 @@ export function NodeFlowTimeline({
   const plan = useMemo(() => buildNodeFlowTimeline(document), [document]);
   const candidateShots = useMemo(() => getNodeFlowTimelineCandidateShots(document), [document]);
   const voiceoverAudioNodes = useMemo(() => getNodeFlowVoiceoverCandidates(document), [document]);
-  const [exportQuality, setExportQuality] = useState<NodeFlowFilmQuality>(
-    NODE_FLOW_FILM_DEFAULT_QUALITY,
-  );
+  // Persisted on the timeline so the choice survives a reload.
+  const exportQuality = plan.exportQuality ?? NODE_FLOW_TIMELINE_DEFAULT_EXPORT_QUALITY;
   const totalSeconds = formatSeconds(plan.totalSeconds);
   const totalText = t("timeline.total", { total: totalSeconds });
   const [srtFile, setSrtFile] = useState<{ url: string; fileName: string } | null>(null);
@@ -718,11 +714,13 @@ export function NodeFlowTimeline({
                 className="h-[26px] rounded-full border border-border bg-background px-2 text-xs text-foreground disabled:opacity-50"
                 data-timeline-quality="true"
                 aria-label={t("timeline.quality")}
+                title={t("timeline.qualityHint")}
                 value={exportQuality}
                 disabled={exporting}
                 onChange={(event) => {
-                  if (isNodeFlowFilmQuality(event.target.value))
-                    setExportQuality(event.target.value);
+                  const quality = event.target.value;
+                  if (isNodeFlowFilmQuality(quality) && quality !== exportQuality)
+                    commitTimeline((current) => setNodeFlowTimelineExportQuality(current, quality));
                 }}
               >
                 {NODE_FLOW_FILM_QUALITIES.map((quality) => (
@@ -763,6 +761,8 @@ export function NodeFlowTimeline({
                         total: formatSeconds(exportState.result.durationSeconds),
                       }),
                       size: formatMegabytes(exportState.result.blob.size),
+                      width: exportState.result.width,
+                      height: exportState.result.height,
                     })}
                   </span>
                   <a

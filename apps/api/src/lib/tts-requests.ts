@@ -215,6 +215,7 @@ interface ReplayAssetRow {
 async function loadReplayResult(
   tx: TtsDbTransaction,
   assetId: string | null,
+  expectedKey?: string,
 ): Promise<TtsGenerateResult | null> {
   if (!assetId) return null;
   const [asset] = await tx
@@ -226,7 +227,7 @@ async function loadReplayResult(
       duration: assets.duration,
     })
     .from(assets)
-    .where(eq(assets.id, assetId))
+    .where(and(eq(assets.id, assetId), expectedKey ? eq(assets.r2Key, expectedKey) : undefined))
     .limit(1);
   if (!asset) return null;
   const replay: ReplayAssetRow = asset;
@@ -237,6 +238,21 @@ async function loadReplayResult(
     mimeType: replay.mimeType ?? "audio/wav",
     durationSeconds: replay.duration,
   };
+}
+
+/** A locking read waits for an in-flight commit before any attempted object cleanup. */
+export async function reconcileTtsUpload(userId: string, requestId: string, key: string) {
+  return getDb().transaction(async (tx) => {
+    await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
+    const [request] = await tx
+      .select({ status: ttsRequests.status, assetId: ttsRequests.assetId })
+      .from(ttsRequests)
+      .where(and(eq(ttsRequests.userId, userId), eq(ttsRequests.id, requestId)))
+      .for("update");
+    if (!request) return null;
+    if (request.status !== "succeeded") return { status: request.status };
+    return { status: request.status, result: await loadReplayResult(tx, request.assetId, key) };
+  });
 }
 
 /** All statuses count toward spending limits. Only live pending leases consume concurrency. */

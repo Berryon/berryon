@@ -48,20 +48,43 @@ async function submitDirectTask(
   return task;
 }
 
-export async function submitImageTask(input: GenerateImage, idempotencyKey?: string) {
+interface GenerationApproval {
+  approvedMicroUsd: number;
+  beforePost: () => void;
+}
+
+export async function submitImageTask(
+  input: GenerateImage,
+  idempotencyKey?: string,
+  approval?: GenerationApproval,
+) {
   return submitDirectTask(
     input,
     "image",
-    (headers) => api.api["ai-images"].generate.$post({ json: input }, { headers }),
+    (headers) => {
+      // Clearance (including its retry) may have waited after the canvas save barrier.
+      approval?.beforePost();
+      const json = { ...input, ...(approval && { approvedMicroUsd: approval.approvedMicroUsd }) };
+      return api.api["ai-images"].generate.$post({ json }, { headers });
+    },
     idempotencyKey,
   );
 }
 
-export async function submitVideoTask(input: GenerateVideo, idempotencyKey?: string) {
+export async function submitVideoTask(
+  input: GenerateVideo,
+  idempotencyKey?: string,
+  approval?: GenerationApproval,
+) {
   return submitDirectTask(
     input,
     "video",
-    (headers) => api.api["ai-images"].video.$post({ json: input }, { headers }),
+    (headers) => {
+      // Clearance (including its retry) may have waited after the canvas save barrier.
+      approval?.beforePost();
+      const json = { ...input, ...(approval && { approvedMicroUsd: approval.approvedMicroUsd }) };
+      return api.api["ai-images"].video.$post({ json }, { headers });
+    },
     idempotencyKey,
   );
 }

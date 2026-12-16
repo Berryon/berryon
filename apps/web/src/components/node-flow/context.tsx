@@ -87,7 +87,7 @@ export interface NodeFlowUIContextValue {
   onPickReference: (nodeId: string) => void;
   onReorderReferences: (nodeId: string, activeEdgeId: string, overEdgeId: string) => void;
   onUncommittedDraftChange: (dirty: boolean) => void;
-  onRun: (nodeId: string) => void;
+  onRun: (nodeId: string, approvedMicroUsd?: number) => void;
   onCancel: (nodeId: string) => void;
   onCaptureFrame?: (nodeId: string, time: number) => void;
   /** D05: opens the trim/smart-cut dialog for a video node (host mounts the dialog). */
@@ -126,6 +126,11 @@ export interface NodeFlowUIContextValue {
 
 const NodeFlowUIContext = createContext<NodeFlowUIContextValue | null>(null);
 export const NodeFlowUIProvider = NodeFlowUIContext.Provider;
+
+/** For surfaces that also render (and are tested) outside a node canvas. */
+export function useOptionalNodeFlowUI() {
+  return useContext(NodeFlowUIContext);
+}
 
 export function useNodeFlowUI() {
   const value = useContext(NodeFlowUIContext);

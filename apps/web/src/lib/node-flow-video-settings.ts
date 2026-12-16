@@ -13,6 +13,7 @@ import {
   type NodeFlowRunRecord,
   type NodeFlowVideoDraft,
   nodeFlowVideoDraftSchema,
+  quoteVideoMicroUsd,
   resolveVideoDuration,
   type VideoAspectRatio,
   type VideoModel,
@@ -96,6 +97,100 @@ export function clampNodeFlowVideoSettings(
     // default), and model switches drop it so the payload never carries an unsupported field.
     ...(model.supportsAudio && { audio: wish.audio ?? true }),
   };
+}
+
+export type NodeFlowVideoSettingKey = "mode" | "aspectRatio" | "resolution" | "duration" | "audio";
+
+/** One setting that could not carry over to the new model. `to: null` means it was dropped. */
+export interface NodeFlowVideoSettingChange {
+  setting: NodeFlowVideoSettingKey;
+  from: string;
+  to: string | null;
+}
+
+export interface NodeFlowVideoModelSwitch {
+  settings: NodeFlowVideoDraft;
+  changes: NodeFlowVideoSettingChange[];
+}
+
+/** The input mode the connected media call for on this model (text when nothing usable fits). */
+function inputModeFor(
+  modes: readonly NodeFlowVideoDraft["mode"][],
+  inputs: { images: number; clips: number },
+): NodeFlowVideoDraft["mode"] {
+  if (inputs.clips > 0 && modes.includes("reference")) return "reference";
+  if (inputs.images === 1 && modes.includes("first-frame")) return "first-frame";
+  if (inputs.images === 2 && modes.includes("start-end")) return "start-end";
+  if (inputs.images > 0 && modes.includes("reference")) return "reference";
+  if (inputs.images > 0 && modes.includes("first-frame")) return "first-frame";
+  return "text";
+}
+
+function nearestDuration(supported: readonly number[], wish: number): number {
+  let best = supported[0]!;
+  for (const value of supported) {
+    if (Math.abs(value - wish) < Math.abs(best - wish)) best = value;
+  }
+  return best;
+}
+
+/**
+ * Carry video settings over to another model.
+ *
+ * Every setting the new model supports is kept as is. A setting it does not support is replaced
+ * by the closest supported value (or dropped when the model has no such setting) and reported in
+ * `changes`, so the caller can tell the user instead of changing it silently. The input mode is
+ * the one exception to "keep": text-to-video while images or clips are connected can never run,
+ * so the mode is re-derived from the connected inputs. That is what restores first-frame after a
+ * detour through a text-only model with the same connections.
+ */
+export function switchNodeFlowVideoModel(
+  current: NodeFlowVideoDraft,
+  modelId: VideoModel,
+  inputs: { images: number; clips: number },
+): NodeFlowVideoModelSwitch {
+  const model = getVideoModelConfig(modelId);
+  const previous = getVideoModelConfig(current.model);
+  const modes = getNodeFlowVideoModes(modelId);
+  const hasInputs = inputs.images + inputs.clips > 0;
+  // A mode may exist on both models yet have been a fallback that dropped a frame.
+  const keepMode =
+    modes.includes(current.mode) &&
+    !(current.mode === "text" && hasInputs) &&
+    !(current.mode === "first-frame" && inputs.images > 1) &&
+    !(current.mode === "start-end" && inputs.images > 2) &&
+    !(inputs.clips && current.mode !== "reference");
+  const mode = keepMode ? current.mode : inputModeFor(modes, inputs);
+  const aspectRatio = clampNodeFlowAspectRatio(modelId, mode, current.aspectRatio);
+  const duration = model.supportedDurations.includes(current.duration)
+    ? current.duration
+    : nearestDuration(model.supportedDurations, current.duration);
+  let resolution = model.supportedResolutions?.[0];
+  if (model.supportedResolutions?.includes("720p")) resolution = "720p";
+  if (current.resolution && model.supportedResolutions?.includes(current.resolution))
+    resolution = current.resolution;
+  const audioOn = current.audio ?? previous.supportsAudio === true;
+  const settings: NodeFlowVideoDraft = {
+    model: modelId,
+    mode,
+    duration,
+    aspectRatio,
+    ...(resolution && { resolution }),
+    ...(model.supportsAudio && { audio: current.audio ?? true }),
+  };
+
+  const changes: NodeFlowVideoSettingChange[] = [];
+  // A text-mode node with connections was already unusable; restoring its mode is not a loss.
+  if (mode !== current.mode && !(current.mode === "text" && hasInputs))
+    changes.push({ setting: "mode", from: current.mode, to: mode });
+  if (aspectRatio !== current.aspectRatio)
+    changes.push({ setting: "aspectRatio", from: current.aspectRatio, to: aspectRatio });
+  if (duration !== current.duration)
+    changes.push({ setting: "duration", from: String(current.duration), to: String(duration) });
+  if (current.resolution && resolution !== current.resolution)
+    changes.push({ setting: "resolution", from: current.resolution, to: resolution ?? null });
+  if (audioOn && !model.supportsAudio) changes.push({ setting: "audio", from: "on", to: null });
+  return { settings, changes };
 }
 
 /**
@@ -367,4 +462,10 @@ export function resolveNodeFlowVideoGeneration(
     input.referenceAudioSeconds = audioSeconds;
   }
   return { input };
+}
+
+export function quoteNodeFlowVideo(
+  input: Pick<GenerateVideo, "model" | "duration" | "resolution" | "referenceVideoSeconds">,
+) {
+  return quoteVideoMicroUsd({ ...input, modelId: input.model }).microUsd;
 }

@@ -41,6 +41,7 @@ const unitTests = [
   "generation-task-result-compat",
   "generation-video-validation",
   "generation-workflow-capabilities",
+  "image-delivery",
   "internal-media/contracts",
   "internal-media/deliverable-render",
   "internal-media/layer-render",
