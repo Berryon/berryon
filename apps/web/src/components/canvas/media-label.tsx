@@ -54,6 +54,8 @@ function MediaLabelImpl({
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(name);
   const inputRef = useRef<HTMLInputElement>(null);
+  const renameButtonRef = useRef<HTMLButtonElement>(null);
+  const restoreRenameFocus = useRef(false);
   const isSelected = useValue(
     "label selected",
     () => editor.getSelectedShapeIds().includes(shapeId),
@@ -88,6 +90,9 @@ function MediaLabelImpl({
         inputRef.current?.focus();
         inputRef.current?.select();
       });
+    } else if (restoreRenameFocus.current) {
+      restoreRenameFocus.current = false;
+      renameButtonRef.current?.focus({ preventScroll: true });
     }
   }, [editing]);
 
@@ -147,12 +152,17 @@ function MediaLabelImpl({
             type="text"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            onBlur={commit}
-            onKeyDown={(e) => {
+            onBlur={() => {
+              if (!restoreRenameFocus.current) commit();
+            }}
+            onKeyDownCapture={(e) => {
               e.stopPropagation();
-              if (isComposingKey(e.nativeEvent)) return;
+              if (isComposingKey(e.nativeEvent) || e.repeat) return;
+              if (e.key !== "Enter" && e.key !== "Escape") return;
+              e.preventDefault();
+              restoreRenameFocus.current = true;
               if (e.key === "Enter") commit();
-              if (e.key === "Escape") {
+              else {
                 setValue(name);
                 setEditing(false);
               }
@@ -174,6 +184,7 @@ function MediaLabelImpl({
       onPointerDown={stopPointerToCanvas}
     >
       <button
+        ref={renameButtonRef}
         type="button"
         disabled={!canRename}
         aria-label={name || modelLabel || t("shapeMenu.rename")}

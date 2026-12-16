@@ -402,6 +402,17 @@ export async function parseSSEStream(
   const decoder = new TextDecoder();
   let buffer = "";
 
+  const handleFrame = async (event: string) => {
+    if (!event.trim()) return;
+    const ack = await processSSEEvent(event, editor, {
+      executeCanvasAction: executeAction,
+      request,
+      requestGenerationClearance: requestAgentGenerationClearance,
+      onAccepted,
+    });
+    if (ack) await postCanvasActionAck(ack);
+  };
+
   try {
     while (true) {
       if (signal.aborted) break;
@@ -416,36 +427,9 @@ export async function parseSSEStream(
       // Keep the last incomplete chunk in buffer
       buffer = events.pop() || "";
 
-      for (const event of events) {
-        if (!event.trim()) continue;
-        if (/^event: run_started$/m.test(event)) {
-          const data = event.split("\n").find((line) => line.startsWith("data: "));
-          const parsed = data && JSON.parse(data.slice(6));
-          if (typeof parsed?.runId === "string") onAccepted?.(parsed.runId);
-        }
-        const ack = await processSSEEvent(event, editor, {
-          executeCanvasAction: executeAction,
-          request,
-          requestGenerationClearance: requestAgentGenerationClearance,
-        });
-        if (ack) await postCanvasActionAck(ack);
-      }
+      for (const event of events) await handleFrame(event);
     }
-
-    // Process any remaining buffer
-    if (buffer.trim()) {
-      if (/^event: run_started$/m.test(buffer)) {
-        const data = buffer.split("\n").find((line) => line.startsWith("data: "));
-        const parsed = data && JSON.parse(data.slice(6));
-        if (typeof parsed?.runId === "string") onAccepted?.(parsed.runId);
-      }
-      const ack = await processSSEEvent(buffer, editor, {
-        executeCanvasAction: executeAction,
-        request,
-        requestGenerationClearance: requestAgentGenerationClearance,
-      });
-      if (ack) await postCanvasActionAck(ack);
-    }
+    if (!signal.aborted) await handleFrame(buffer + decoder.decode());
   } finally {
     reader.releaseLock();
   }

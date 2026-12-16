@@ -140,3 +140,40 @@ test("applyPdpBoardToCanvas looks up the image by its tldraw ID and corrects tex
     { id: "shape:pdp-sample-pack-hero-text-0", y: Number(originalTextY) - 32 },
   ]);
 });
+
+test("overlay correction leaves unrelated text with the same ID prefix in place", () => {
+  const { editor, shapes, boundsLookups, updates } = makeEditor();
+  const caption = {
+    type: "text" as const,
+    id: "hero-text-caption",
+    x: 0,
+    y: 250,
+    w: 300,
+    text: "Caption",
+    font: "body" as const,
+    size: 16,
+    weight: 400,
+    color: "#111111",
+    lineHeight: 1.2,
+  };
+  applyPdpBoardToCanvas(
+    editor,
+    { ...board, nodes: [...board.nodes, caption] },
+    { resolveImageSrc: () => "https://cdn.test/hero.png" },
+  );
+  const captionId = "shape:pdp-sample-pack-hero-text-caption";
+  assert.equal(shapes.get(captionId)?.y, caption.y);
+  assert.ok(!boundsLookups.includes(captionId));
+  assert.deepEqual(
+    updates.map(({ id }) => id),
+    ["shape:pdp-sample-pack-hero-text-0"],
+  );
+  const collision = makeEditor();
+  const imported = applyPdpBoardToCanvas(
+    collision.editor,
+    { ...board, nodes: [...board.nodes, { ...caption, id: "hero-text-0" }] },
+    { resolveImageSrc: () => "https://cdn.test/hero.png" },
+  );
+  assert.equal(new Set(imported.shapeIds).size, 3);
+  assert.equal(collision.shapes.get("shape:pdp-sample-pack-hero-text-0")?.y, caption.y);
+});

@@ -71,6 +71,15 @@ function project(id, owner = user) {
                 )
               : [
                   flowNode("notes", "text", 200, { text: "Opening line" }),
+                  flowNode("clip", "video", 200, {
+                    position: { x: 200, y: 650 },
+                    title: "长标题".repeat(16),
+                    media: { id: "clip-1", url: `${origin}/clip.mp4`, duration: 5 },
+                  }),
+                  flowNode("playlist", "playlist", 700, {
+                    position: { x: 700, y: 650 },
+                    playlist: { clips: [{ nodeId: "clip", trimStart: 0, trimEnd: 5 }] },
+                  }),
                   flowNode("picture", "image", 700, {
                     media: {
                       id: "picture-1",

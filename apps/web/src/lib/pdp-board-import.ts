@@ -308,6 +308,12 @@ function textNodeAlign(node: Extract<PdpBoardNode, { type: "text" }>) {
   return node.align === "center" ? ("middle" as const) : ("start" as const);
 }
 
+function overlayShapeId(board: PdpBoardDocument, imageId: string, index: number) {
+  const id = `${imageId}-text-${index}`;
+  const prefix = board.nodes.some((node) => node.id === id) ? "pdpOverlay" : "pdp";
+  return createShapeId(`${prefix}-${board.packId}-${id}`);
+}
+
 /**
  * Build tldraw assets and shapes for a board without touching an editor. Pure so the layout
  * can be tested and the same result can be previewed before import.
@@ -399,7 +405,7 @@ export function buildPdpBoardShapes(
     placed.forEach((entry, index) => {
       shapes.push(
         textShape({
-          id: createShapeId(`pdp-${board.packId}-${node.id}-text-${index}`),
+          id: overlayShapeId(board, node.id, index),
           ...(pageId ? { pageId } : {}),
           x: entry.x + origin.x,
           y: entry.y + origin.y,
@@ -458,9 +464,7 @@ export function applyPdpBoardToCanvas(
     if (node.type !== "image" || !node.overlay || node.overlay.items.length === 0) continue;
     const imageBounds = editor.getShapePageBounds(createShapeId(`pdp-${board.packId}-${node.id}`));
     if (!imageBounds) continue;
-    const prefix = `shape:pdp-${board.packId}-${node.id}-text-`;
-    const groupIds = shapeIds.filter((id) => id.startsWith(prefix));
-    if (groupIds.length === 0) continue;
+    const groupIds = node.overlay.items.map((_, index) => overlayShapeId(board, node.id, index));
     let bottom = Number.NEGATIVE_INFINITY;
     for (const id of groupIds) {
       const bounds = editor.getShapePageBounds(id);
