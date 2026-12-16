@@ -17,7 +17,7 @@ const exempt =
 const suppression =
   /^(?:biome-ignore(?:-all|-start|-end)?|eslint-disable(?:-next-line|-line)?|@ts-(?:expect-error|ignore|nocheck)|(?:cdn-image|shape-meta)-ok)\b/;
 const repositoryPath =
-  /(?:^|[\s(\x60"'])(?:\.\/)?((?:apps|packages|scripts|docs)\/[\w./-]+\.(?:[cm]?[jt]sx?|md|css|sh|json|ya?ml))(?=$|[\s)\x60"':#,.;])/g;
+  /(?:^|[\s(\x60"'（【“‘，。：；、])(?:\.\/)?((?:apps|packages|scripts|docs)\/[\w./-]+\.(?:[cm]?[jt]sx?|md|css|sh|json|ya?ml))(?=$|[\s)\x60"':#,.;）】”’，。：；、！？])/g;
 
 function comments(file, text) {
   if (file.endsWith(".css")) {
@@ -80,11 +80,22 @@ function inspect(body, exists, file) {
   )
     return "Link the outstanding work to an issue.";
   if (/^(?:[-=_─━*]\s*){5,}/m.test(body)) return "Remove the decorative separator.";
+  return missingReference(body, exists, file);
+}
+
+const workspaceOf = (file) => file.match(/^(?:apps|packages)\/[^/]+\//)?.[0];
+
+function resolves(path, exists, file) {
+  const workspace = workspaceOf(file);
+  return (
+    exists(path) || (workspace && !/^(?:apps|packages)\//.test(path) && exists(workspace + path))
+  );
+}
+
+function missingReference(body, exists, file, wasValid = () => true) {
   for (const [, path] of body.matchAll(repositoryPath)) {
-    if (exists(path)) continue;
-    const workspace = file.match(/^(?:apps|packages)\/[^/]+\//)?.[0];
-    if (workspace && !/^(?:apps|packages)\//.test(path) && exists(workspace + path)) continue;
-    return `Missing repository reference: ${path}`;
+    if (!resolves(path, exists, file) && wasValid(path))
+      return `Missing repository reference: ${path}`;
   }
 }
 
@@ -138,6 +149,11 @@ export function regressions(
       (staged || !!lstatSync(join(cwd, path), { throwIfNoEntry: false })?.isFile())
     );
   };
+  let basePaths;
+  const existed = (path) => {
+    basePaths ??= new Set(git("ls-tree", "-r", "--name-only", "-z", ref).split("\0"));
+    return basePaths.has(path);
+  };
   const problems = [];
   for (const { file, old, oldId, id } of changes) {
     if (!source(file)) continue;
@@ -153,12 +169,19 @@ export function regressions(
         `${file}: comments ${before.count} → ${after.count}, lines ${before.lines} → ${after.lines}`,
       );
     }
-    for (const { value, start, end } of additions(prior, current)) {
+    const added = new Set(additions(prior, current));
+    const moved = old && workspaceOf(old) !== workspaceOf(file);
+    for (const entry of moved ? current : added) {
+      const { value, start, end } = entry;
       const body = value.replace(/^\s*\* ?/gm, "").trim();
-      const problem = inspect(body, exists, file);
+      const changed = added.has(entry);
+      const problem = changed
+        ? inspect(body, exists, file)
+        : missingReference(body, exists, file, (path) => resolves(path, existed, old));
       const hint =
         problem ||
-        (!exempt.test(body) &&
+        (changed &&
+          !exempt.test(body) &&
           !suppression.test(body) &&
           reviewHint(body, end ? text.slice(end, end + 200) : ""));
       if (!hint) continue;
