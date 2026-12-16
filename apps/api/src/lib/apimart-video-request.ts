@@ -36,6 +36,11 @@ const APIMART_VIDEO_MODEL_CONFIGS: Record<VideoModel, ApimartVideoModelConfig> =
     defaultResolution: "720p",
     useFirstLastFields: true,
   },
+  "kling-v4.5-preview": {
+    model: "kling-v4.5-preview",
+    aspectRatioField: "aspect_ratio",
+    defaultResolution: "1080p",
+  },
   "kling-v3-pro": {
     model: "kling-v3",
     aspectRatioField: "aspect_ratio",
@@ -227,6 +232,11 @@ export function buildApimartVideoGenerationBody(
   else if (audioSwitch !== undefined)
     throw new Error("audio is not supported for this video model");
   applyVideoMedia(body, config, media);
+  if (config.model === "kling-v4.5-preview") {
+    if (media.endImageUrl && !media.startImageUrl)
+      throw new Error("A last frame requires a first frame");
+    if (body.image_urls?.length) delete body.aspect_ratio;
+  }
   return body;
 }
 

@@ -215,7 +215,8 @@ export function quoteVideoMicroUsd(input: {
         : profile.id === "video-happywan" || profile.id === "video-happywan-prime"
           ? HAPPYWAN_DEFAULT_RESOLUTION
           : DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION;
-    const resolution = input.resolution ?? defaultResolution;
+    const resolution =
+      input.resolution ?? (profile.id === "video-kling-45" ? "1080p" : defaultResolution);
     const outputMicroUsd =
       profile.resolutionDurationMicroUsdMatrix[resolution]?.[duration] ??
       getResolutionPerSecondFallback(profile.id, resolution, profile.baseMicroUsd) * duration;

@@ -201,3 +201,13 @@ describe("Ideogram 4.5 and FLUX.3 Image product contracts", () => {
     });
   });
 });
+
+it("quotes Kling 4.5 by output second and defaults to the provider 1080p tier", () => {
+  const modelId = "kling-v4.5-preview";
+  for (let duration = 3; duration <= 45; duration++) {
+    expect(quoteVideoMicroUsd({ modelId, duration, resolution: "480p" }).supplierMicroUsd).toBe(
+      58820 * duration,
+    );
+    expect(quoteVideoMicroUsd({ modelId, duration }).supplierMicroUsd).toBe(220590 * duration);
+  }
+});

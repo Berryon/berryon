@@ -242,6 +242,12 @@ export function assertVideoGenerationParameters(
     });
   };
   if (!model) reject("model", `Unknown video model: ${request.model}`);
+  if (request.model === "kling-v4.5-preview") {
+    if (request.audio !== undefined || request.generateAudio !== undefined)
+      reject("audio", "Kling 4.5 always generates audio");
+    if (request.referenceAssets?.length || request.videoInputMode === "reference")
+      reject("videoInputMode", "Use a first frame or first and last frames");
+  }
   if (request.model === MAGI_2_MODEL_ID) {
     try {
       assertMagi2Generation(request);

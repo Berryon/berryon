@@ -27,6 +27,7 @@ export const modelDescriptions = {
   video: {
     veo_3_1_fast_generate_preview: "Fast motion drafts",
     veo_3_1_generate_preview: "Cinematic motion and camera control",
+    kling_45_preview: "3–45s with native audio and optional first and last frames",
     kling_v3_pro: "Stable motion with native audio",
     seedance_v1_5_pro: "Clean short clips with native audio",
     seedance_2_5: "Text-to-video with sound, up to 30 seconds",

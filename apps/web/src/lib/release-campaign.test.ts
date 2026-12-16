@@ -38,3 +38,9 @@ test("the dialog media belongs to the campaign marked as a dialog", () => {
   assert.equal(dialog?.href, ACTIVE_RELEASE_CAMPAIGN.href);
   assert.equal(dialog?.startedAt, ACTIVE_RELEASE_CAMPAIGN.startedAt);
 });
+
+test("Kling 4.5 leads the launch bar for its release", () => {
+  const active = getActiveCampaigns(at("2026-12-16T12:00:00.000Z"));
+  assert.equal(active[0].modelId, "kling-v4.5-preview");
+  assert.equal(active[0].href, "/kling-4-5-preview");
+});
