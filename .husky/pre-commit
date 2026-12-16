@@ -3,6 +3,7 @@ run_pnpm() {
 }
 
 run_pnpm check:pnpm
+run_pnpm check:comments --staged
 
 run_pnpm check:invariants
 
