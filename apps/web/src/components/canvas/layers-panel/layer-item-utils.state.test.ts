@@ -5,10 +5,6 @@ import type { TLAsset, TLAssetId, TLShape } from "tldraw";
 import type { ImageMeta } from "@/lib/image-assets";
 import { buildLayerItems, type LayerItem } from "./layer-item-utils";
 
-// Tests for the visibility (opacity) and lock fields on LayerItem.
-// Separate from layer-item-utils.test.ts to keep each file under the
-// 500-line pre-commit threshold.
-
 const mockT = ((key: string) => key) as unknown as TFunction;
 
 type ShapeFactoryInput = {

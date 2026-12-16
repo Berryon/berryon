@@ -3,7 +3,7 @@ import { appLogger } from "./logger";
 // Low-level APIMart moderation transport, shared by the prompt layer and the image layer so the two
 // cannot drift apart in timeout, error handling or category interpretation.
 //
-// Live facts (verified 2026-09-19, see apps/api/scripts/check-moderation-live.ts):
+// Observed on 2026-09-19:
 // - `POST /v1/moderations` with `omni-moderation-latest`, OpenAI-shaped response.
 // - Exactly ONE image per request: two image blocks return
 //   `400 too_many_images: Number of images (2) exceeds maximum of 1`. Images must therefore be sent

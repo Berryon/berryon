@@ -56,14 +56,11 @@ export function SettingsModal({
         <DialogDescription className="sr-only">{t("page.description")}</DialogDescription>
 
         <div className="flex flex-col md:flex-row h-[min(580px,calc(100vh-82px))] md:h-[min(672px,calc(100vh-82px))]">
-          {/* Left sidebar - Tab navigation */}
           <div className="shrink-0 border-b border-border/70 md:border-b-0 md:border-r md:border-border/70 bg-muted/30 p-3 md:w-48">
-            {/* Desktop title */}
             <div className="hidden md:block px-2 pb-3">
               <h2 className="text-lg font-semibold">{t("page.title")}</h2>
             </div>
 
-            {/* Mobile header */}
             <div className="flex items-center justify-between md:hidden">
               <h2 className="px-2 text-lg font-semibold">{t("page.title")}</h2>
               <button
@@ -95,9 +92,7 @@ export function SettingsModal({
             </nav>
           </div>
 
-          {/* Right content area */}
           <div className="flex flex-1 flex-col min-h-0">
-            {/* Desktop header */}
             <div className="hidden md:flex items-center justify-between border-b border-border/70 px-6 py-4">
               <h3 className="text-lg font-semibold">{activeLabel}</h3>
               <button

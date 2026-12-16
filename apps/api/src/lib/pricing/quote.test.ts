@@ -7,10 +7,6 @@ import {
 } from "@repo/shared";
 import { describe, expect, it } from "vitest";
 
-// All expected numbers below come from the shared usage-rate anchor:
-// credits = ceil2(supplier USD cost × COST_USD_TO_CREDITS_RATE).
-// See packages/shared/src/config/pricing-profiles.ts for source data.
-
 describe("supplier list-price quotes", () => {
   it("prices MAGI-2 at $0.08 per second", () => {
     expect(

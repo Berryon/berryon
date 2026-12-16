@@ -151,7 +151,6 @@ const icons = {
 
 export type FlowIconName = keyof typeof icons;
 
-/** Every icon name the Flow editor can render (regression-checked by flow-icons.test.tsx). */
 export const FLOW_ICON_NAMES = Object.keys(icons) as FlowIconName[];
 
 export function FlowIcon({ name, ...props }: { name: FlowIconName } & IconProps) {

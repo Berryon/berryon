@@ -775,9 +775,6 @@ export function TldrawCanvas({
           saveQueueRef.current.markDirty();
           scheduleAutoSave();
         },
-        // Filter strictly to source:"user" so mergeRemoteChanges(() => loadSnapshot(...))
-        // can NEVER mark dirty, schedule autosave, or pollute pendingDeltaRef even when
-        // @tldraw/store flushes listeners asynchronously via throttleToNextFrame.
         { source: "user", scope: "document" },
       );
 

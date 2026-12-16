@@ -195,7 +195,7 @@ export function switchNodeFlowVideoModel(
 
 /**
  * Validates the persisted video settings against the model registry without looking at inputs, so
- * credit quotes and preflight checks can reach the shared pricing table. Throws the same
+ * quotes and preflight checks can reach the shared pricing table. Throws the same
  * `invalidVideoParameters` key as the generation resolver.
  */
 export function resolveNodeFlowVideoSettings(

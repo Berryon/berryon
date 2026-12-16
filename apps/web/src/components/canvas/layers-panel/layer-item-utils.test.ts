@@ -90,10 +90,6 @@ function richTextOf(text: string): Record<string, unknown> {
   };
 }
 
-// ---------------------------------------------------------------------------
-// getLayerType
-// ---------------------------------------------------------------------------
-
 test("getLayerType: image shape returns image", () => {
   assert.equal(getLayerType({ type: "image" }), "image");
 });
@@ -113,10 +109,6 @@ test("getLayerType: other shape types remain visible", () => {
   assert.equal(getLayerType({ type: "note" }), "shape");
   assert.equal(getLayerType({ type: "typography" }), "shape");
 });
-
-// ---------------------------------------------------------------------------
-// getLayerDisplayName — image/video prefer meta.name with i18n fallback
-// ---------------------------------------------------------------------------
 
 test("getLayerDisplayName: image uses meta.name when set", () => {
   const meta: ImageMeta = { source: "uploaded", name: "My Hero Shot" };
@@ -175,10 +167,6 @@ test("getLayerDisplayName: image name exactly 40 chars is returned unchanged", (
   const shape = makeShape({ id: "shape:8", type: "image", meta });
   assert.equal(getLayerDisplayName(shape, "image", mockT), exact);
 });
-
-// ---------------------------------------------------------------------------
-// getLayerDisplayName — text extracts plain text from richText
-// ---------------------------------------------------------------------------
 
 test("getLayerDisplayName: text extracts plain text from richText", () => {
   const shape = makeShape({
@@ -262,10 +250,6 @@ test("getLayerDisplayName: text with hardBreak concatenates without a newline", 
   assert.equal(out, "AB");
 });
 
-// ---------------------------------------------------------------------------
-// getLayerThumbnailUrl
-// ---------------------------------------------------------------------------
-
 test("getLayerThumbnailUrl: image with matching asset returns asset src", () => {
   const assetId = "asset:img-1" as TLAssetId;
   const assets = new Map<TLAssetId, TLAsset>([
@@ -315,10 +299,6 @@ test("getLayerThumbnailUrl: text shape returns null regardless of assets", () =>
   });
   assert.equal(getLayerThumbnailUrl(shape, "text", assets), null);
 });
-
-// ---------------------------------------------------------------------------
-// buildLayerItems
-// ---------------------------------------------------------------------------
 
 test("buildLayerItems: returns items in topmost-first order", () => {
   const imageAsset = makeImageAsset("asset:a", "https://cdn.example/a.png");

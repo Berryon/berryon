@@ -158,7 +158,6 @@ export function BillingTab() {
 
   return (
     <div className="space-y-8">
-      {/* Hero balance card */}
       <div
         className={cn(
           "rounded-xl border border-border/60 bg-card/50 p-6 shadow-[0_1px_0_hsl(var(--background)/0.6)_inset] transition-[border-color,background-color,box-shadow] duration-300",
@@ -227,7 +226,6 @@ export function BillingTab() {
 
       <DevBalanceStatePanel />
 
-      {/* Order history */}
       <div>
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">

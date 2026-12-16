@@ -69,7 +69,6 @@ function clean(value: string | undefined): string | undefined {
 }
 
 function resolveByok(byok: LlmByokCredentials | undefined): LlmProviderChoice | null {
-  // User-supplied keys never inherit server proxy base URLs or proxy-specific models.
   const openaiKey = clean(byok?.openaiApiKey);
   if (openaiKey) {
     return {

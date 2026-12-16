@@ -253,7 +253,6 @@ export async function settleAgentRunChargeSafely(runId: string): Promise<void> {
   try {
     await settleAgentRunCharge(runId);
   } catch (error) {
-    // The sweeper retries runs that are still pending.
     billingLogger.error({ err: error, runId }, "Agent run settlement failed");
     Sentry.captureException(error, {
       fingerprint: ["agent-run-billing", "settlement-failed"],

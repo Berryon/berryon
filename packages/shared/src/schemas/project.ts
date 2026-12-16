@@ -2,14 +2,6 @@ import { z } from "zod";
 import { paginationSchema } from "./common";
 import { nodeFlowDocumentSchema } from "./node-flow";
 
-/**
- * Project schemas
- * For creating, updating, and validating canvas projects
- */
-
-/**
- * Schema for creating a new project
- */
 export const PROJECT_DESCRIPTION_MAX_LENGTH = 500;
 
 export const chatComposerModeSchema = z.enum(["agent", "generate-image", "generate-video"]);
@@ -44,9 +36,6 @@ export const canvasDeltaSchema = z.object({
 
 export type CanvasDelta = z.infer<typeof canvasDeltaSchema>;
 
-/**
- * Schema for updating a project
- */
 export const updateProjectSchema = z
   .object({
     name: z.string().min(1).max(100).optional(),
@@ -122,9 +111,6 @@ export const listProjectsResponseSchema = z.object({
 
 export type ListProjectsResponse = z.infer<typeof listProjectsResponseSchema>;
 
-/**
- * Schema for project ID parameter
- */
 export const projectIdSchema = z.object({
   id: z.guid(),
 });

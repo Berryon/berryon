@@ -110,8 +110,7 @@ export const updatePlaceholderWithImage = async (
       ? normalizeAspectRatio(currentMeta.aspectRatio)
       : currentMeta.aspectRatio,
     imageSize: currentMeta.imageSize,
-    // Preserve generation-time choices so re-opening the shape restores
-    // them in the action bar (quality for gpt-image-1.5, W/H for gpt-image-2).
+    // Preserve the generation settings for the next time the shape is opened.
     quality: currentMeta.quality,
     requestedWidth: currentMeta.requestedWidth,
     requestedHeight: currentMeta.requestedHeight,

@@ -22,7 +22,6 @@ import { AspectRatioIcon } from "../aspect-ratio-icon";
 import { PendingActionLabel } from "../pending-action-label";
 import { VideoDurationSlider } from "../video-duration-slider";
 
-// Only fal.ai video models for storyboard generation
 const STORYBOARD_VIDEO_MODELS: VideoModelConfig[] = [
   VIDEO_MODELS["kling-v3-pro"],
   VIDEO_MODELS["seedance-v1.5-pro"],
@@ -209,7 +208,6 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
 
   return (
     <>
-      {/* Settings toggle */}
       <div ref={settingsRef} className="relative">
         <button
           type="button"
@@ -226,7 +224,6 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
 
         {showSettings && (
           <div className="absolute bottom-full left-1/2 z-50 mb-2 w-60 -translate-x-1/2 rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-3">
-            {/* Model selector */}
             <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground/80">
               {t("storyboardBar.model")}
             </p>
@@ -262,7 +259,6 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
               })}
             </div>
 
-            {/* Aspect Ratio */}
             <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground/80">
               {t("storyboardBar.aspectRatio")}
             </p>
@@ -289,7 +285,6 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
               })}
             </div>
 
-            {/* Duration */}
             <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground/80">
               {t("storyboardBar.duration")}
             </p>
@@ -303,7 +298,6 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
         )}
       </div>
 
-      {/* Generate video button */}
       <button
         type="button"
         onClick={handleGenerateVideo}

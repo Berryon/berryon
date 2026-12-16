@@ -141,9 +141,7 @@ export function GridMode({ shape, refImages }: GridModeProps) {
 
   return (
     <>
-      {/* Settings row */}
       <div className="flex items-center gap-2">
-        {/* Shot ratio pills */}
         <div className="flex items-center rounded-[12px] bg-muted/65 p-0.5">
           {SHOT_RATIO_OPTIONS.map((opt) => (
             <button
@@ -161,7 +159,6 @@ export function GridMode({ shape, refImages }: GridModeProps) {
           ))}
         </div>
 
-        {/* Panel count pills */}
         <div className="flex items-center rounded-[12px] bg-muted/65 p-0.5">
           {PANEL_COUNT_OPTIONS.map((n) => (
             <button
@@ -179,7 +176,6 @@ export function GridMode({ shape, refImages }: GridModeProps) {
           ))}
         </div>
 
-        {/* Generate button */}
         <button
           type="button"
           onClick={handleGenerate}
@@ -202,7 +198,6 @@ export function GridMode({ shape, refImages }: GridModeProps) {
         </button>
       </div>
 
-      {/* Textarea row */}
       <textarea
         value={gridPrompt}
         onChange={(e) => setGridPrompt(e.target.value)}

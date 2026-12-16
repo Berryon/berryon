@@ -39,14 +39,9 @@ export interface ImageMeta {
   supersedesShapeIds?: string[];
   aspectRatio?: string;
   imageSize?: string;
-  // Quality tier — populated for gpt-image-1.5 generations only. Preserved so
-  // re-opening a shape restores the user's quality choice via
-  // `deriveInitialParams`.
+  // Reopening a shape restores the quality chosen at generation time.
   quality?: string;
-  // Requested dimensions — populated for gpt-image-2 generations only. These
-  // are the W/H the user picked as input (NOT the output image dimensions;
-  // see originalWidth/originalHeight for those). Preserved for
-  // deriveInitialParams so re-opening a shape restores the sizing choice.
+  // Restore the requested size, which can differ from the output originalWidth/originalHeight.
   requestedWidth?: number;
   requestedHeight?: number;
   midjourneyOptions?: MidjourneyOptions;

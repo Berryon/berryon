@@ -14,7 +14,6 @@ import { ContentSuspense } from "./components/routing/content-suspense";
 import { ExternalReplaceRedirect } from "./components/routing/external-replace-redirect";
 import { SettingsProvider } from "./components/settings/settings-context";
 import { useCanvasGestureGuard } from "./hooks/use-canvas-gesture-guard";
-// Layouts
 import { AppLayout } from "./layouts/app-layout";
 import { CanvasLayout } from "./layouts/canvas-layout";
 import { ContentLayout } from "./layouts/content-layout";

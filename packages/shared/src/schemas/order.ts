@@ -5,9 +5,6 @@ import {
   isValidTopUpAmountUsd,
 } from "../config/pricing";
 
-/**
- * Order status enum
- */
 export const orderStatusEnum = z.enum(["pending", "completed", "failed"]);
 export type OrderStatus = z.infer<typeof orderStatusEnum>;
 
@@ -32,9 +29,6 @@ export const confirmCheckoutSchema = z.object({
 
 export type ConfirmCheckout = z.infer<typeof confirmCheckoutSchema>;
 
-/**
- * Order entity schema
- */
 export const orderSchema = z.object({
   id: z.guid(),
   userId: z.string(),
@@ -51,9 +45,6 @@ export const orderSchema = z.object({
 
 export type Order = z.infer<typeof orderSchema>;
 
-/**
- * Checkout response schema
- */
 export const checkoutResponseSchema = z.object({
   checkoutUrl: z.string().url(),
   sessionId: z.string(),
@@ -61,9 +52,6 @@ export const checkoutResponseSchema = z.object({
 
 export type CheckoutResponse = z.infer<typeof checkoutResponseSchema>;
 
-/**
- * Query parameters for orders list
- */
 export const ordersQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
@@ -71,9 +59,6 @@ export const ordersQuerySchema = z.object({
 
 export type OrdersQuery = z.infer<typeof ordersQuerySchema>;
 
-/**
- * Pagination metadata for orders response
- */
 export const ordersPaginationSchema = z.object({
   page: z.number().int(),
   limit: z.number().int(),
@@ -83,9 +68,6 @@ export const ordersPaginationSchema = z.object({
 
 export type OrdersPagination = z.infer<typeof ordersPaginationSchema>;
 
-/**
- * Orders list response schema
- */
 export const ordersResponseSchema = z.object({
   orders: z.array(orderSchema),
   pagination: ordersPaginationSchema,

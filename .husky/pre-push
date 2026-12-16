@@ -1,4 +1,3 @@
-# Require an up-to-date branch and warn about deletions (docs/AGENT_GIT_RUNBOOK.md).
 if [ "${SKIP_PREPUSH:-}" = "1" ]; then
   echo "pre-push: skipped by SKIP_PREPUSH=1" >&2
   exit 0

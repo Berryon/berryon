@@ -68,10 +68,6 @@ const makeSingleVideo = (shapeId: string): SelectionState => ({
   },
 });
 
-// ---------------------------------------------------------------------------
-// deriveInitialParams — single-image
-// ---------------------------------------------------------------------------
-
 test("deriveInitialParams: single-image with nano-banana-2 + 1:1 + 1K clamps image count", () => {
   const meta: ImageMeta = {
     source: "ai-generated",
@@ -183,10 +179,6 @@ test("deriveInitialParams: single-image with no meta returns hardcoded defaults"
   assert.equal(params.aspectRatio, DEFAULT_ASPECT_RATIO);
 });
 
-// ---------------------------------------------------------------------------
-// deriveInitialParams — single-placeholder
-// ---------------------------------------------------------------------------
-
 test("deriveInitialParams: single-placeholder with image mediaType + full meta", () => {
   const meta: ImageMeta = {
     source: "draft",
@@ -216,10 +208,6 @@ test("deriveInitialParams: single-placeholder with image mediaType but no meta",
   assert.equal(params.currentModel.id, DEFAULT_MODEL.id);
 });
 
-// ---------------------------------------------------------------------------
-// deriveInitialParams — multi-image
-// ---------------------------------------------------------------------------
-
 test("deriveInitialParams: multi-image uses first image's meta", () => {
   const firstMeta: ImageMeta = {
     source: "ai-generated",
@@ -242,10 +230,6 @@ test("deriveInitialParams: multi-image with empty images array returns defaults"
   const params = deriveInitialParams(selection);
   assert.equal(params.currentModel.id, DEFAULT_MODEL.id);
 });
-
-// ---------------------------------------------------------------------------
-// deriveInitialParams — other selection types
-// ---------------------------------------------------------------------------
 
 test("deriveInitialParams: single-video returns video defaults", () => {
   const selection = makeSingleVideo("v1");
@@ -276,10 +260,6 @@ test("deriveInitialParams: single-storyboard-table returns hardcoded defaults", 
   assert.equal(params.currentModel.id, DEFAULT_MODEL.id);
 });
 
-// ---------------------------------------------------------------------------
-// deriveInitialParams — always fills all 9 fields
-// ---------------------------------------------------------------------------
-
 test("deriveInitialParams: every return always has all 9 param fields populated", () => {
   const scenarios: SelectionState[] = [
     { type: "none" },
@@ -301,10 +281,6 @@ test("deriveInitialParams: every return always has all 9 param fields populated"
     assert.ok(p.videoResolution, "videoResolution");
   }
 });
-
-// ---------------------------------------------------------------------------
-// getSelectionKey (hoisted from floating-action-bar.tsx)
-// ---------------------------------------------------------------------------
 
 test("getSelectionKey: none", () => {
   assert.equal(getSelectionKey({ type: "none" }), "none");
@@ -406,10 +382,6 @@ test("clampImageParamsForModel: missing wish fields use model's first supported 
   assert.equal(clamped.imageSize, seedream.supportedSizes[0]);
   assert.equal(clamped.numberOfImages, DEFAULT_NUMBER_OF_IMAGES);
 });
-
-// ---------------------------------------------------------------------------
-// gpt-image-1.5 — quality support
-// ---------------------------------------------------------------------------
 
 test("deriveInitialParams: gpt-image-1.5 with quality meta preserves quality", () => {
   const meta: ImageMeta = {
