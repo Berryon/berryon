@@ -37,6 +37,13 @@
 }
 .node-flow-canvas .nf-composer-footer-left {
   min-width: 0;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.node-flow-canvas .nf-composer-footer-right {
+  flex: none;
+  margin-left: auto;
 }
 .node-flow-canvas .nf-composer-references .nf-tool-divider {
   height: 16px;
@@ -168,15 +175,6 @@
   flex-wrap: nowrap;
   height: auto;
   min-height: 56px;
-}
-.node-flow-canvas .nf-composer-footer-left {
-  flex: 0 1 auto;
-  flex-wrap: wrap;
-  row-gap: 2px;
-}
-.node-flow-canvas .nf-composer-footer-right {
-  flex: none;
-  margin-left: auto;
 }
 .node-flow-canvas .nf-composer-footer-left [data-video-params-trigger] {
   min-width: 0;

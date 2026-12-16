@@ -1,5 +1,6 @@
 import { EditorContent } from "@tiptap/react";
 import { memo, useCallback, useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { type TLShapeId, useEditor, useReadonly, useValue } from "tldraw";
 import { handleEmbeddedCanvasWheel } from "@/lib/canvas-embedded-wheel";
 import { requestCanvasSave } from "@/lib/canvas-events";
@@ -65,11 +66,12 @@ function ActiveStickyNoteEditor({
 export const StickyNoteShapeComponent = memo(function StickyNoteShapeComponent({
   shape,
 }: StickyNoteShapeComponentProps) {
+  const { t } = useTranslation("canvas");
   const tldrawEditor = useEditor();
   const isReadonly = useReadonly();
   const { w, h, color, content, fontSize } = shape.props;
   const colorDef = STICKY_NOTE_COLORS[color] ?? STICKY_NOTE_COLORS.yellow;
-  const contentRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLElement>(null);
   const dirtyWhileEditingRef = useRef(false);
 
   const isEditing = useValue("isEditing", () => tldrawEditor.getEditingShapeId() === shape.id, [
@@ -136,7 +138,8 @@ export const StickyNoteShapeComponent = memo(function StickyNoteShapeComponent({
         className="min-h-0 flex-1 overflow-hidden"
       >
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: click focuses editor */}
-        <div
+        <section
+          aria-label={t("rail.shapeTools.stickyNote")}
           ref={contentRef}
           style={{ fontSize }}
           className="h-full overflow-y-auto overscroll-contain p-4"
@@ -162,7 +165,7 @@ export const StickyNoteShapeComponent = memo(function StickyNoteShapeComponent({
           ) : (
             <div className="ProseMirror whitespace-pre-wrap wrap-break-word">{content}</div>
           )}
-        </div>
+        </section>
       </InteractiveZone>
     </div>
   );

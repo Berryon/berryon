@@ -127,7 +127,7 @@ export function ChatPanelComposer({
   const [pendingReferences, setPendingReferences] = useState<RefImage[]>([]);
   const [isReferenceDragActive, setIsReferenceDragActive] = useState(false);
   const skillOpener = useRef<HTMLButtonElement | null>(null);
-  const composerShellRef = useRef<HTMLDivElement | null>(null);
+  const composerShellRef = useRef<HTMLFieldSetElement | null>(null);
   const skillAnchorRef = useRef<HTMLElement | null>(null);
   const [skillPickerOpen, setSkillPickerOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -367,7 +367,7 @@ export function ChatPanelComposer({
     !composerDisabled && !!projectId && document.references.length < referenceLimit;
 
   const handleReferenceDragEnter = useCallback(
-    (event: DragEvent<HTMLDivElement>) => {
+    (event: DragEvent<HTMLFieldSetElement>) => {
       if (!isFileDrag(event.dataTransfer.types)) return;
       event.preventDefault();
       referenceDragDepthRef.current += 1;
@@ -377,7 +377,7 @@ export function ChatPanelComposer({
   );
 
   const handleReferenceDragOver = useCallback(
-    (event: DragEvent<HTMLDivElement>) => {
+    (event: DragEvent<HTMLFieldSetElement>) => {
       if (!isFileDrag(event.dataTransfer.types)) return;
       event.preventDefault();
       event.dataTransfer.dropEffect = canAcceptReferenceDrop ? "copy" : "none";
@@ -385,7 +385,7 @@ export function ChatPanelComposer({
     [canAcceptReferenceDrop],
   );
 
-  const handleReferenceDragLeave = useCallback((event: DragEvent<HTMLDivElement>) => {
+  const handleReferenceDragLeave = useCallback((event: DragEvent<HTMLFieldSetElement>) => {
     if (!isFileDrag(event.dataTransfer.types)) return;
     event.preventDefault();
     referenceDragDepthRef.current = Math.max(0, referenceDragDepthRef.current - 1);
@@ -393,7 +393,7 @@ export function ChatPanelComposer({
   }, []);
 
   const handleReferenceDrop = useCallback(
-    (event: DragEvent<HTMLDivElement>) => {
+    (event: DragEvent<HTMLFieldSetElement>) => {
       if (!isFileDrag(event.dataTransfer.types)) return;
       event.preventDefault();
       event.stopPropagation();
@@ -710,7 +710,7 @@ export function ChatPanelComposer({
         onChange={handleReferenceInputChange}
       />
       <AgentAppendQueueDock coordinator={appendCoordinator} isWorking={isWorking} />
-      <div
+      <fieldset
         ref={composerShellRef}
         data-agent-composer-shell
         onDragEnter={handleReferenceDragEnter}
@@ -718,7 +718,7 @@ export function ChatPanelComposer({
         onDragLeave={handleReferenceDragLeave}
         onDrop={handleReferenceDrop}
         className={cn(
-          "relative overflow-hidden rounded-[24px] border border-border bg-background/74 shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04),0_18px_42px_hsl(var(--background)/0.46)] transition-colors focus-within:border-ring/80 focus-within:ring-1 focus-within:ring-ring/25",
+          "relative min-w-0 overflow-hidden rounded-[24px] border border-border bg-background/74 shadow-[inset_0_1px_0_hsl(var(--foreground)/0.04),0_18px_42px_hsl(var(--background)/0.46)] transition-colors focus-within:border-ring/80 focus-within:ring-1 focus-within:ring-ring/25",
           chatComposerMode === "agent" && "chat-composer-agent-surface",
         )}
       >
@@ -841,7 +841,7 @@ export function ChatPanelComposer({
             <span>{t("chat.dropReferenceImages")}</span>
           </div>
         ) : null}
-      </div>
+      </fieldset>
     </div>
   );
 }

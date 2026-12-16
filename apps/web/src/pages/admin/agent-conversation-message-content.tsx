@@ -2,6 +2,7 @@ import type { AdminAgentConversationMessage } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Badge } from "@/components/ui/badge";
+import { keyedMessageSegments } from "@/lib/list-keys";
 
 type MessageSegment = AdminAgentConversationMessage["content"][number];
 
@@ -116,8 +117,8 @@ export function AgentConversationMessageContent({
 
   return (
     <div className="space-y-3">
-      {content.map((segment, index) => (
-        <MessageSegmentView key={`${segment.type}:${index}`} segment={segment} />
+      {keyedMessageSegments(content).map(({ item: segment, key }) => (
+        <MessageSegmentView key={key} segment={segment} />
       ))}
     </div>
   );

@@ -1,5 +1,6 @@
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import type { BrandColor } from "@repo/shared";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -108,23 +109,25 @@ export function ColorPaletteEditor({
   showUsage?: boolean;
   onChange: (colors: BrandColor[]) => void;
 }) {
+  const [rowKeys, setRowKeys] = useState(() => colors.map((_, id) => id));
+  const keys = rowKeys.length === colors.length ? rowKeys : colors.map((_, id) => id);
+  const addColor = () => {
+    setRowKeys([...keys, Math.max(-1, ...keys) + 1]);
+    onChange([...colors, { hex: defaultHex }]);
+  };
+  const removeColor = (index: number) => {
+    setRowKeys(keys.filter((_, i) => i !== index));
+    onChange(colors.filter((_, i) => i !== index));
+  };
   const updateColor = (index: number, patch: Partial<BrandColor>) => {
-    onChange(
-      colors.map((color, itemIndex) => (itemIndex === index ? { ...color, ...patch } : color)),
-    );
+    onChange(colors.map((color, i) => (i === index ? { ...color, ...patch } : color)));
   };
 
   return (
     <div className="space-y-2 rounded-lg border border-border bg-background/70 p-3">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-7 px-2"
-          onClick={() => onChange([...colors, { hex: defaultHex }])}
-        >
+        <Button type="button" variant="ghost" size="sm" className="h-7 px-2" onClick={addColor}>
           <PlusIcon className="mr-1 h-3.5 w-3.5" />
           {addLabel}
         </Button>
@@ -132,7 +135,7 @@ export function ColorPaletteEditor({
       <div className="space-y-2">
         {colors.map((color, index) => (
           <div
-            key={`${color.hex}-${index}`}
+            key={keys[index]}
             className={cn(
               "grid gap-2",
               showUsage ? "grid-cols-[32px_1fr_1fr_32px]" : "grid-cols-[32px_1fr_32px]",
@@ -163,7 +166,7 @@ export function ColorPaletteEditor({
               size="icon"
               aria-label={deleteLabel}
               className="h-9 w-8"
-              onClick={() => onChange(colors.filter((_, itemIndex) => itemIndex !== index))}
+              onClick={() => removeColor(index)}
             >
               <TrashIcon className="h-4 w-4" />
             </Button>

@@ -66,6 +66,7 @@ export const brandSetup = {
     missingInfoPolicy: "信息缺失时的提问策略",
   },
   palette: {
+    removeColor: "移除颜色",
     addColor: "添加",
     namePlaceholder: "名称",
     usagePlaceholder: "用途",

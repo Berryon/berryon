@@ -64,7 +64,7 @@ export const ScriptShapeComponent = memo(function ScriptShapeComponent({
     [tldrawEditor, shape.id],
   );
 
-  const contentRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (isReadonly) setEditingTitle(false);
@@ -213,7 +213,8 @@ export const ScriptShapeComponent = memo(function ScriptShapeComponent({
         className="script-editor min-h-0 flex-1 overflow-hidden"
       >
         {/* biome-ignore lint/a11y/useKeyWithClickEvents: content area only focuses the editor when clicking empty space */}
-        <div
+        <section
+          aria-label={displayTitle}
           ref={contentRef}
           data-script-content
           className="h-full overflow-y-auto overscroll-contain px-5 py-4"
@@ -238,7 +239,7 @@ export const ScriptShapeComponent = memo(function ScriptShapeComponent({
           ) : (
             <div className="ProseMirror whitespace-pre-wrap wrap-break-word">{content}</div>
           )}
-        </div>
+        </section>
       </InteractiveZone>
     </div>
   );

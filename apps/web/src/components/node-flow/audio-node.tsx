@@ -19,6 +19,11 @@ export interface NodeFlowAudioNodeCardProps {
   loadPeaks?: (url: string) => Promise<number[]>;
 }
 
+const waveformBuckets = Array.from(
+  { length: NODE_FLOW_AUDIO_WAVEFORM_BARS },
+  (_, bucket) => bucket,
+);
+
 function placeholderBars(): number[] {
   return Array.from({ length: NODE_FLOW_AUDIO_WAVEFORM_BARS }, (_, index) => {
     const wave = Math.abs(Math.sin((index + 1) * 0.62)) * 0.75;
@@ -150,11 +155,11 @@ export function NodeFlowAudioNodeCard({
         </span>
       </div>
       <div className="nf-audio-node-wave" data-audio-wave="true" aria-hidden>
-        {bars.map((value, index) => (
+        {waveformBuckets.map((bucket) => (
           <span
-            key={`${index}-${Math.round(value * 1000)}`}
+            key={bucket}
             className="nf-audio-node-bar"
-            style={{ height: `${Math.max(4, Math.round(value * 100))}%` }}
+            style={{ height: `${Math.max(4, Math.round(bars[bucket] * 100))}%` }}
           />
         ))}
       </div>

@@ -75,7 +75,8 @@ function SortableReferenceImage({
       className={`group relative h-10 w-10 shrink-0 ${isDragging ? "z-10" : ""}`}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
-      <div
+      <button
+        type="button"
         {...attributes}
         {...listeners}
         aria-label={reorderLabel}
@@ -92,7 +93,7 @@ function SortableReferenceImage({
           loading="lazy"
           decoding="async"
         />
-      </div>
+      </button>
       {isUploading ? (
         <output
           aria-live="polite"

@@ -31,15 +31,15 @@ export function InteractiveZone({
   enabled?: boolean;
 }) {
   return (
-    <div
-      className={className}
+    <fieldset
+      className={cn("min-w-0", className)}
       style={style}
       data-interactive-zone=""
       onPointerDown={enabled ? stopEventPropagation : undefined}
       onKeyDown={enabled ? (e) => e.stopPropagation() : undefined}
     >
       {children}
-    </div>
+    </fieldset>
   );
 }
 

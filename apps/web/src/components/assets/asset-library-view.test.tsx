@@ -70,7 +70,15 @@ for (const mode of ["page", "dialog"]) {
     const view = renderLibrary(t, mode === "dialog" ? <AssetDialog /> : <AssetsPage />);
     fireEvent.click(view.getByText("selection.enter"));
     assert.equal((view.getByTitle("bulk.delete") as HTMLButtonElement).disabled, true);
-    fireEvent.click(await view.findByRole("checkbox"));
+    const selection = await view.findByRole("checkbox");
+    fireEvent.keyDown(selection, { key: "Enter", keyCode: 229 });
+    fireEvent.keyDown(selection, { key: "Enter", repeat: true });
+    assert.equal((selection as HTMLInputElement).checked, false);
+    fireEvent.keyDown(selection, { key: "Enter" });
+    assert.equal((selection as HTMLInputElement).checked, true);
+    fireEvent.click(selection);
+    assert.equal((selection as HTMLInputElement).checked, false);
+    fireEvent.click(selection);
     for (const [action, role] of [
       ["bulk.moveToFolder", "dialog"],
       ["bulk.delete", "alertdialog"],
@@ -80,11 +88,11 @@ for (const mode of ["page", "dialog"]) {
       assert.ok(overlay);
       fireEvent.keyDown(overlay, { key: "Escape" });
       await waitFor(() => assert.equal(overlay.isConnected, false));
-      assert.equal(view.getByRole("checkbox").getAttribute("aria-checked"), "true");
+      assert.equal((view.getByRole("checkbox") as HTMLInputElement).checked, true);
     }
     fireEvent.keyDown(view.getByRole("checkbox"), { key: "Escape", keyCode: 229 });
     fireEvent.keyDown(view.getByRole("checkbox"), { key: "Escape", repeat: true });
-    assert.equal(view.getByRole("checkbox").getAttribute("aria-checked"), "true");
+    assert.equal((view.getByRole("checkbox") as HTMLInputElement).checked, true);
     fireEvent.keyDown(view.getByRole("checkbox"), { key: "Escape" });
     assert.ok(view.getByText("selection.enter"));
     assert.equal(useAssetStore.getState().selectedAssetIds.size, 0);

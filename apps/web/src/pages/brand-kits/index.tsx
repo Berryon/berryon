@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useBrandKits, useDeleteBrandKit } from "@/hooks/use-brand-brief";
 import { formatDate } from "@/i18n/format";
+import { withOccurrenceKeys } from "@/lib/list-keys";
 import { getBrandKitRoute, ROUTES } from "@/lib/routes";
 import { BRAND_KIT_EXAMPLE_ID } from "./model";
 
@@ -105,9 +106,9 @@ function BrandKitCard({
       >
         <div className="flex h-28 bg-muted/70" aria-hidden="true">
           {colors.length > 0 ? (
-            colors.map((color, index) => (
+            withOccurrenceKeys(colors, (color) => color.hex).map(({ item: color, key }) => (
               <span
-                key={`${color.hex}-${index}`}
+                key={key}
                 className="min-w-0 flex-1 transition-[flex-grow] duration-200 group-hover:flex-[1.08]"
                 style={{ backgroundColor: color.hex }}
               />

@@ -59,9 +59,42 @@ try {
   }
   try {
     await page.goto(`${origin}/canvas/${canvasId}`);
+    const resize = page.getByRole("separator", { name: "Resize assistant panel" });
+    await resize.focus();
+    const startingWidth = Number(await resize.getAttribute("aria-valuenow"));
+    await resize.press("End");
+    assert.equal(
+      await resize.getAttribute("aria-valuenow"),
+      await resize.getAttribute("aria-valuemax"),
+    );
+    await resize.press("Home");
+    assert.equal(
+      await resize.getAttribute("aria-valuenow"),
+      await resize.getAttribute("aria-valuemin"),
+    );
+    assert.ok(startingWidth > 0);
+    console.log("PASS Canvas panel keyboard resize");
     await openPicker("Skills");
     await button("Use this skill").click();
     await button("Remove skill").waitFor();
+    await button("Model preferences").click();
+    const automatic = dialog.getByRole("switch", { name: "Auto" });
+    const models = dialog.getByRole("checkbox");
+    const wasAuto = await automatic.isChecked();
+    if (wasAuto) {
+      assert.equal(await models.first().isDisabled(), true);
+      await automatic.click();
+    }
+    const model = dialog.locator('input[type="checkbox"]:enabled').first();
+    const selected = await model.isChecked();
+    await model.press("Space");
+    assert.equal(await model.isChecked(), !selected);
+    await model.press("Enter");
+    assert.equal(await model.isChecked(), selected);
+    if (wasAuto) await automatic.click();
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "detached" });
+    console.log("PASS Model preferences keyboard toggle and Auto lock");
     await openPicker("Moodboard");
     await dialog.getByText("Blue sample", { exact: true }).click();
     await openPicker("Moodboard");
@@ -648,7 +681,12 @@ try {
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "detached" });
     await button("Select").click();
-    await page.getByRole("checkbox").first().click();
+    const firstAsset = page.getByRole("checkbox").first();
+    await firstAsset.press("Space");
+    assert.ok(await firstAsset.isChecked());
+    await firstAsset.press("Enter");
+    assert.equal(await firstAsset.isChecked(), false);
+    await firstAsset.click();
     await button("Delete").click();
     const confirm = page.getByRole("alertdialog");
     await confirm.waitFor();
@@ -664,6 +702,16 @@ try {
     console.log("PASS Nested select, account draft and canceling deletion");
 
     await page.goto(`${origin}/brand-kits/new`);
+    const palette = page.getByRole("heading", { name: "Primary palette" }).locator("../..");
+    const addColor = palette.getByRole("button", { name: "Add", exact: true });
+    await addColor.click();
+    await addColor.click();
+    const names = palette.getByPlaceholder("Name", { exact: true });
+    await names.last().pressSequentially("Ocean");
+    const lastName = await names.last().elementHandle();
+    await palette.getByRole("button", { name: "Remove color" }).first().click();
+    assert.equal(await lastName.evaluate((input) => input.isConnected && input.value), "Ocean");
+    console.log("PASS Duplicate palette colors preserve the surviving input");
     await button("Advanced").click();
     const tone = page
       .getByText("Tone keywords, one per line", { exact: true })

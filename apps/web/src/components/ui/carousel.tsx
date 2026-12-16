@@ -33,7 +33,10 @@ function useCarousel() {
 }
 
 const Carousel = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement> & CarouselProps>(
-  ({ opts, plugins, setApi, className, children, onKeyDownCapture, ...props }, ref) => {
+  (
+    { opts, plugins, setApi, className, children, onKeyDownCapture, "aria-label": label, ...props },
+    ref,
+  ) => {
     const [carouselRef, api] = useEmblaCarousel(opts, plugins);
     const [canScrollPrev, setCanScrollPrev] = React.useState(false);
     const [canScrollNext, setCanScrollNext] = React.useState(false);
@@ -95,9 +98,10 @@ const Carousel = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>
       >
         <section
           ref={ref}
+          aria-label={label}
+          aria-roledescription="carousel"
           onKeyDownCapture={handleKeyDown}
           className={cn("relative", className)}
-          aria-roledescription="carousel"
           {...props}
         >
           {children}
@@ -120,11 +124,10 @@ const CarouselContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HT
 );
 CarouselContent.displayName = "CarouselContent";
 
-const CarouselItem = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
+const CarouselItem = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(
   ({ className, ...props }, ref) => (
-    <div
+    <article
       ref={ref}
-      role="group"
       aria-roledescription="slide"
       className={cn("min-w-0 shrink-0 grow-0 basis-full", className)}
       {...props}

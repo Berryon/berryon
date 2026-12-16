@@ -172,9 +172,15 @@ function MediaLabelImpl({
       data-media-label=""
       onPointerDownCapture={stopPointerToCanvas}
       onPointerDown={stopPointerToCanvas}
-      onDoubleClick={canRename ? handleDoubleClick : undefined}
     >
-      <div
+      <button
+        type="button"
+        disabled={!canRename}
+        aria-label={name || modelLabel || t("shapeMenu.rename")}
+        onDoubleClick={handleDoubleClick}
+        onClick={(event) => {
+          if (event.detail === 0) handleDoubleClick(event);
+        }}
         className="flex min-w-0 items-center"
         title={modelLabel || undefined}
         style={{
@@ -196,7 +202,7 @@ function MediaLabelImpl({
         >
           {name}
         </span>
-      </div>
+      </button>
       {showDetails && dimensions ? (
         <span
           className="shrink-0 leading-tight tabular-nums"

@@ -466,7 +466,8 @@ export function NodeFlowPlaylistEditor({
               const clip = clipByIndex.get(row.index);
               if (!clip) return null;
               return (
-                <div
+                <fieldset
+                  aria-label={clip.title || t("playlist.title")}
                   key={`${clip.nodeId}-${clip.index}`}
                   className="nf-playlist-clip"
                   data-playlist-clip="true"
@@ -483,10 +484,8 @@ export function NodeFlowPlaylistEditor({
                   <span
                     className="nf-playlist-drag"
                     data-playlist-drag="true"
-                    draggable
-                    role="button"
-                    tabIndex={0}
-                    aria-label={t("playlist.dragClip")}
+                    draggable={!locked}
+                    aria-hidden="true"
                     title={t("playlist.dragClip")}
                     onDragStart={(event) => {
                       event.stopPropagation();
@@ -620,7 +619,7 @@ export function NodeFlowPlaylistEditor({
                       {t("playlist.locateSource")}
                     </button>
                   </div>
-                </div>
+                </fieldset>
               );
             })
           )}

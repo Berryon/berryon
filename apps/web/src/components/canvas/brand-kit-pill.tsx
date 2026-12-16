@@ -28,6 +28,7 @@ import {
   useUnbindBrandKit,
 } from "@/hooks/use-brand-brief";
 import type { BrandBindingStatus } from "@/lib/brand-brief";
+import { withOccurrenceKeys } from "@/lib/list-keys";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -45,12 +46,8 @@ function BrandSwatch({ colors }: { colors: BrandColor[] }) {
   return (
     <span className="flex h-4 w-4 shrink-0 overflow-hidden rounded-full border border-border/80 bg-muted">
       {visibleColors.length > 0 ? (
-        visibleColors.map((color, index) => (
-          <span
-            key={`${color.hex}-${index}`}
-            className="min-w-0 flex-1"
-            style={{ backgroundColor: color.hex }}
-          />
+        withOccurrenceKeys(visibleColors, (color) => color.hex).map(({ item: color, key }) => (
+          <span key={key} className="min-w-0 flex-1" style={{ backgroundColor: color.hex }} />
         ))
       ) : (
         <span className="flex flex-1 items-center justify-center">
