@@ -1,19 +1,29 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignoreDependencies": ["cloudflare"],
   "workspaces": {
     ".": {
-      "entry": [
-        "scripts/cloudflare-redirect-worker.js",
-        "scripts/monitoring/alert-relay.ts",
-        "scripts/monitoring/sql-checks.ts"
-      ]
+      "entry": ["scripts/check-marketing-assets.ts"]
     },
     "apps/api": {
-      "entry": ["scripts/**/*.ts"]
+      "entry": [
+        "src/lib/backfill-video-cover-selection.ts",
+        "src/lib/live-smoke-selection.ts",
+        "src/routes/agent/deliverable-skills/*.skill.ts"
+      ],
+      "ignoreDependencies": ["@fontpkg/noto-sans-cjk-sc", "dejavu-fonts-ttf", "playwright-core"]
     },
     "apps/web": {
-      "entry": ["{src,marketing}/**/*.test.{ts,tsx}"]
+      "entry": [
+        "{src,marketing}/**/*.test.{ts,tsx}",
+        "scripts/css-stub-loader.mjs",
+        "scripts/css-stub-register.mjs",
+        "scripts/dom-preload.mjs",
+        "scripts/home-demo/{capture,record-footage,stills}.mjs",
+        "scripts/home-demo/virtual-time.js",
+        "src/components/canvas/annotation-edit-model-select.tsx",
+        "src/site/data/home-tool-discovery.ts"
+      ],
+      "ignoreDependencies": ["@paper-design/shaders"]
     }
   }
 }
