@@ -1,7 +1,7 @@
 import { GridFourIcon, PlusIcon, VideoCameraIcon, XIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { stopEventPropagation, type TLShapeId, useEditor } from "tldraw";
+import { stopEventPropagation, type TLImageShape, type TLShapeId, useEditor } from "tldraw";
 import { OptimizedCdnImage } from "@/components/common/optimized-cdn-image";
 import { useSelectionState } from "@/hooks/use-selection-state";
 import { requestCanvasSave } from "@/lib/canvas-events";
@@ -40,7 +40,6 @@ function FloatingBarContent({
 
   const refImageIds: string[] = shape.props.refImageIds ?? [];
 
-  // Resolve ref image IDs to thumbnail URLs, filter out stale
   const refImages: { id: string; src: string }[] = [];
   const staleIds: string[] = [];
   for (const id of refImageIds) {
@@ -49,10 +48,9 @@ function FloatingBarContent({
       staleIds.push(id);
       continue;
     }
-    const assetId = (imgShape.props as { assetId?: string }).assetId;
+    const assetId = (imgShape as TLImageShape).props.assetId;
     if (!assetId) continue;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const asset = editor.getAsset(assetId as any);
+    const asset = editor.getAsset(assetId);
     if (asset?.type === "image" && asset.props.src) {
       refImages.push({ id, src: asset.props.src });
     }

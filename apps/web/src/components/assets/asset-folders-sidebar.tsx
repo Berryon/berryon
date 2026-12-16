@@ -41,7 +41,6 @@ export function AssetFoldersSidebar() {
 
   return (
     <div className="flex flex-col gap-0.5">
-      {/* Zone 1: All Assets — top, no label */}
       <button
         type="button"
         className={itemClass(selectedFolder === null)}
@@ -53,11 +52,8 @@ export function AssetFoldersSidebar() {
 
       <div className="h-2" />
 
-      {/* Zone 2: My Folders — section label + folder list + new folder button */}
       <div className={sectionLabelClass}>{t("folders.title")}</div>
 
-      {/* TODO: folder counts would be a future enhancement — the current /assets/folders/list
-          endpoint does not return per-folder asset counts. */}
       {folders?.map((folder) => (
         <button
           key={folder.id}

@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { type TLShapeId, useEditor } from "tldraw";
 import { useAIStore } from "@/stores/use-ai-store";
 
-// Default brush size
 const DEFAULT_BRUSH_SIZE = 30;
 const MIN_BRUSH_SIZE = 5;
 const MAX_BRUSH_SIZE = 100;
