@@ -1,10 +1,7 @@
 export const showcase = {
-  eyebrow: "Node canvas",
   unavailable: "That template is no longer available.",
-  title: "Templates",
   subtitle:
     "Finished short films made entirely on the canvas. Watch one, then open it to see exactly how it was wired.",
-  newCanvas: "New blank canvas",
   adminOnly: "Admin only",
   loading: "Loading templates",
   card: {
@@ -35,6 +32,9 @@ export const showcase = {
     use: "Use this template",
     using: "Creating your canvas…",
     useFailed: "Couldn't create a canvas from this template. Please try again.",
+    copyNameFailed:
+      "Video created, but the name couldn’t be updated. You can rename it in My videos.",
+    copyName: "{{title}} (copy)",
     makePublic: "Make public",
     makeAdminOnly: "Make admin only",
     deleteAction: "Delete",

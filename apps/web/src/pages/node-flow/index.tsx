@@ -4,7 +4,6 @@ import {
   type NodeFlowDocument,
   nodeFlowStoredDocumentSchema,
 } from "@repo/shared";
-import { useQuery } from "@tanstack/react-query";
 import {
   Background,
   Handle,
@@ -36,7 +35,7 @@ import { NodeFlowWorkbench } from "@/components/node-flow/workbench";
 import { Button } from "@/components/ui/button";
 import { useSaveFromCanvas } from "@/hooks/use-assets";
 import { useProject, useProjects } from "@/hooks/use-projects";
-import { api } from "@/lib/api";
+import { useUserMe } from "@/hooks/use-user-me";
 import { useSession } from "@/lib/auth-client";
 import { billingEnabled } from "@/lib/billing-display";
 import { canConnectNodeFlow, getNodeFlowNodeSize, isNodeFlowNodeLocked } from "@/lib/node-flow";
@@ -47,6 +46,7 @@ import { reorderNodeFlowReferences } from "@/lib/node-flow-references";
 import { getNodeFlowSaveTargets } from "@/lib/node-flow-save-targets";
 import { requestNodeFlowSubjectCreate } from "@/lib/node-flow-subject-create-intent";
 import { getCanvasRoute, getNodeFlowRoute, ROUTES } from "@/lib/routes";
+import { canUseVideoWorkspace } from "@/lib/video-workspace";
 import { NodeFlowClipMetadata } from "./node-flow-clip-metadata";
 import {
   createNodeFlowMenuNode,
@@ -116,8 +116,10 @@ function NodeFlowEditor({
 }) {
   const { t } = useTranslation("nodeFlow");
   const navigate = useNavigate();
-  const flow = useNodeFlow(projectId, initial, name, { billingEnabled });
-  const editor = useNodeFlowEditor(flow);
+  const { data: account } = useUserMe();
+  const paused = !canUseVideoWorkspace(account);
+  const flow = useNodeFlow(projectId, initial, name, { billingEnabled, paused });
+  const editor = useNodeFlowEditor(flow, paused);
   const playlist = useNodeFlowPlaylist(flow.document, editor, () => setOpenResultsNodeId(null));
   const videoTrim = useNodeFlowVideoTrim(flow.document, editor);
   const audioNode = useNodeFlowAudioNode(flow.document, editor, (nodeId) => upload(nodeId));
@@ -139,14 +141,6 @@ function NodeFlowEditor({
   );
   const { data: session, isPending: sessionPending } = useSession();
   const { data: projects } = useProjects(1, 100);
-  const { data: account } = useQuery({
-    queryKey: ["user", "me"],
-    queryFn: async () => {
-      const json = await (await api.api.user.me.$get()).json();
-      if (!json.success) throw new Error(json.error?.message || t("loadFailed"));
-      return json.data;
-    },
-  });
   const saveAsset = useSaveFromCanvas();
   const [picker, setPicker] = useState<{ nodeId?: string } | null>(null);
   const [libraryOwner, setLibraryOwner] = useState<string | null>(null);
@@ -184,7 +178,7 @@ function NodeFlowEditor({
     position: { x: number; y: number } | null;
   } | null>(null);
   const [uploadBatch] = useState(createNodeFlowUploadBatch);
-  const locked = flow.conflict;
+  const locked = flow.conflict || paused;
   const canvasDisplay = useNodeFlowCanvasDisplay({
     document: flow.document,
     editor,
@@ -658,7 +652,7 @@ function NodeFlowEditor({
           persistFailed={flow.persistFailed && !flow.conflict}
           onRetryPersist={() => void flow.retryPersist()}
           disabled={locked}
-          onBack={() => navigate(ROUTES.PROJECTS)}
+          onBack={() => navigate(ROUTES.FLOW_SHOWCASES)}
           onNew={() => navigate(ROUTES.FLOW_NEW)}
           projectId={projectId}
           projects={projects?.projects
@@ -799,7 +793,7 @@ function NodeFlowEditor({
 export function NodeFlowPage() {
   const { id = "" } = useParams<{ id: string }>();
   const { t } = useTranslation("nodeFlow");
-  const { data: project, isPending, refetch } = useProject(id);
+  const { data: project, isPending, refetch } = useProject(id, { retainWhileHidden: true });
   if (isPending)
     return (
       <div role="status" className="m-auto">
@@ -812,7 +806,7 @@ export function NodeFlowPage() {
         <p>{t("loadFailed")}</p>
         <Button onClick={() => void refetch()}>{t("retry")}</Button>
         <Button asChild variant="ghost">
-          <Link to={ROUTES.PROJECTS}>{t("backToProjects")}</Link>
+          <Link to={ROUTES.FLOW_SHOWCASES}>{t("backToVideos")}</Link>
         </Button>
       </div>
     );
@@ -821,7 +815,7 @@ export function NodeFlowPage() {
   if (!parsed.success)
     return (
       <div role="alert" className="m-auto p-6">
-        {t("invalidDocument")} <Link to={ROUTES.PROJECTS}>{t("backToProjects")}</Link>
+        {t("invalidDocument")} <Link to={ROUTES.FLOW_SHOWCASES}>{t("backToVideos")}</Link>
       </div>
     );
   return (

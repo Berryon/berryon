@@ -6,7 +6,6 @@ import {
   formatBalanceUsd,
   isValidTopUpAmountUsd,
 } from "@repo/shared";
-import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
@@ -19,6 +18,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { useUserMe } from "@/hooks/use-user-me";
 import { api } from "@/lib/api";
 import { getCurrentUserId, useSession } from "@/lib/auth-client";
 import { getCheckoutReturnPath } from "@/lib/checkout-return";
@@ -113,16 +113,7 @@ export function RechargePricingContent({
   const amountValid = amountText.trim() !== "" && isValidTopUpAmountUsd(amountUsd);
   const charge = amountValid ? calculateTopUpChargeUsd(amountUsd) : null;
 
-  const { data: userData, isPending: balancePending } = useQuery({
-    queryKey: ["user", "me", session?.user.id],
-    queryFn: async () => {
-      const response = await api.api.user.me.$get();
-      const json = await response.json();
-      if (!json.success) throw new Error(json.error?.message);
-      return json.data;
-    },
-    enabled: isActive && isAuthenticated,
-  });
+  const { data: userData, isPending: balancePending } = useUserMe({ enabled: isActive });
 
   useEffect(() => {
     if (!isActive) setIsCheckingOut(false);

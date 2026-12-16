@@ -1,9 +1,6 @@
 export const showcase = {
-  eyebrow: "节点画布",
   unavailable: "该模板已不可用。",
-  title: "模板",
   subtitle: "完全在画布上制作的成片。先观看，再打开画布，看清每个镜头是如何连接出来的。",
-  newCanvas: "新建空白画布",
   adminOnly: "仅管理员可见",
   loading: "正在加载模板",
   card: {
@@ -33,6 +30,8 @@ export const showcase = {
     use: "使用此模板",
     using: "正在创建你的画布…",
     useFailed: "无法基于此模板创建画布，请重试。",
+    copyNameFailed: "视频已创建，但未能更新名称。你可以在「我的视频」中重命名。",
+    copyName: "{{title}}（副本）",
     makePublic: "设为公开",
     makeAdminOnly: "设为仅管理员可见",
     deleteAction: "删除",

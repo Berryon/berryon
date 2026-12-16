@@ -2,11 +2,13 @@ import type { ApiResponse, ProjectFolder } from "@repo/shared";
 import type { QueryClient } from "@tanstack/react-query";
 import { useQuery } from "@tanstack/react-query";
 import { quietApi } from "@/lib/api";
+import { useSession } from "@/lib/auth-client";
 import { projectFolderFromResponse, projectFoldersFromResponse } from "@/lib/project-folder-tree";
 
 export const projectFolderKeys = {
   all: ["project-folders"] as const,
-  list: () => [...projectFolderKeys.all, "list"] as const,
+  list: (ownerId: string | undefined) =>
+    [...projectFolderKeys.all, ownerId ?? null, "list"] as const,
 };
 
 export interface ProjectFolderDeleteResult {
@@ -68,8 +70,8 @@ export async function deleteProjectFolder(id: string): Promise<ProjectFolderDele
   };
 }
 
-export function invalidateProjectFolders(queryClient: QueryClient) {
-  return queryClient.invalidateQueries({ queryKey: projectFolderKeys.all });
+export function invalidateProjectFolders(queryClient: QueryClient, ownerId: string | undefined) {
+  return queryClient.invalidateQueries({ queryKey: projectFolderKeys.list(ownerId) });
 }
 
 /**
@@ -82,15 +84,17 @@ export function useProjectFolders(options?: { enabled?: boolean }): {
   isError: boolean;
   refetch: () => void;
 } {
+  const { data: session, isPending, isRefetching, error } = useSession();
+  const ownerId = isPending || isRefetching || error ? undefined : session?.user.id;
   const query = useQuery({
-    queryKey: projectFolderKeys.list(),
+    queryKey: projectFolderKeys.list(ownerId),
     queryFn: ({ signal }) => loadProjectFolders(signal),
-    enabled: options?.enabled ?? true,
+    enabled: Boolean(ownerId) && (options?.enabled ?? true),
     retry: false,
   });
   return {
     folders: query.data ?? [],
-    isLoading: query.isLoading,
+    isLoading: !ownerId || query.isLoading,
     isError: query.isError,
     refetch: () => {
       void query.refetch();

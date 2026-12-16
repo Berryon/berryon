@@ -193,6 +193,7 @@ export function setup({
       return slots[index];
     },
     useCallback: <T>(callback: T) => callback,
+    useEffectEvent: <T>(callback: T) => callback,
     useEffect(effect: () => () => void, dependencies: unknown[]) {
       if (dependencies.length === 0 && !mountedOnce) {
         mountedOnce = true;
@@ -301,9 +302,9 @@ export function setup({
     restoreNodeFlowDocument,
   };
   const hook = runInNewContext(`${hookSource}; useNodeFlow`, globals) as typeof useNodeFlow;
-  const render = () => {
+  const render = (paused = false) => {
     cursor = 0;
-    return hook(projectId, initial, initialTitle, { billingEnabled });
+    return hook(projectId, initial, initialTitle, { billingEnabled, paused });
   };
   render();
   return {
@@ -330,7 +331,7 @@ export function setup({
     blocksNavigation: () =>
       blocksNavigation({
         currentLocation: { pathname: "/flows/a" },
-        nextLocation: { pathname: "/projects" },
+        nextLocation: { pathname: "/flows" },
       }),
     submittedKeys,
     submittedCaps,

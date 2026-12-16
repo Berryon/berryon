@@ -383,7 +383,7 @@ export const nodeFlow = {
   prototype: "Prototype",
   newProject: "New Flow",
   creating: "Creating…",
-  backToProjects: "Back to projects",
+  backToVideos: "Back to videos",
   save: "Save",
   saving: "Saving…",
   saved: "Saved",

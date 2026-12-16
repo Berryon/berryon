@@ -28,14 +28,11 @@ export function preloadNodeFlowPageChunk() {
 
 const PREFETCH_STALE_TIME_MS = 15_000;
 
-/**
- * Overlap lazy editor bundle download, route i18n namespaces, project payload fetch, and brand
- * brief lookup in one parallel wave — either on card hover/focus or immediately when CanvasLayout
- * mounts while session validation is still in flight.
- */
+/** Bundles can load immediately. Project and brand data require a known owner. */
 export function prefetchCanvasRoute(
   projectId: string | null | undefined,
   editorType: "canvas" | "flow" = "canvas",
+  ownerId: string | undefined,
 ) {
   if (editorType === "flow") {
     void preloadNodeFlowPageChunk().catch(() => {});
@@ -45,17 +42,17 @@ export function prefetchCanvasRoute(
     void preloadCanvasI18n().catch(() => {});
   }
 
-  if (!projectId || projectId === "new") return;
+  if (!ownerId || !projectId || projectId === "new") return;
 
   void queryClient.prefetchQuery({
-    queryKey: projectKeys.detail(projectId),
-    queryFn: () => fetchProjectById(projectId),
+    queryKey: projectKeys(ownerId).detail(projectId),
+    queryFn: ({ signal }) => fetchProjectById(projectId, ownerId, { signal }),
     staleTime: PREFETCH_STALE_TIME_MS,
   });
 
   if (editorType === "canvas") {
     void queryClient.prefetchQuery({
-      queryKey: brandBriefKeys.detail(projectId),
+      queryKey: brandBriefKeys(ownerId).detail(projectId),
       queryFn: () => fetchBrandBrief(projectId),
       staleTime: PREFETCH_STALE_TIME_MS,
     });

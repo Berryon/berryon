@@ -13,18 +13,21 @@ const shell = existsSync(resolve(root, "__spa-fallback.html"))
   : "/index.html";
 export const origin = "https://berryon.test";
 export const canvasId = "11111111-1111-4111-8111-111111111196";
+export const secondCanvasId = "11111111-1111-4111-8111-111111111197";
 export const flowId = "11111111-1111-4111-8111-111111111180";
 export const dialogFlowId = "11111111-1111-4111-8111-111111111181";
 const now = new Date().toISOString();
 const user = {
   id: "11111111-1111-4111-8111-111111111100",
   name: "Local Test",
+  balanceMicroUsd: 14210000,
   email: "tester@example.test",
   emailVerified: true,
   createdAt: now,
   updatedAt: now,
   timezone: "America/Los_Angeles",
   bio: "Original",
+  website: "https://example.test/original",
 };
 
 function flowNode(id, type, x, extra = {}) {
@@ -40,12 +43,12 @@ function flowNode(id, type, x, extra = {}) {
   };
 }
 
-function project(id) {
+function project(id, owner = user) {
   const flow = id === flowId || id === dialogFlowId;
   return {
     id,
-    userId: user.id,
-    name: "Interaction test",
+    userId: owner.id,
+    name: owner.id === user.id ? "Interaction test" : "Second account design",
     defaultChatComposerMode: "agent",
     editorType: flow ? "flow" : "canvas",
     canvasRevision: 0,
@@ -80,15 +83,17 @@ function project(id) {
   };
 }
 
-export async function installFixtures(context) {
+export async function installFixtures(context, delays = new Map()) {
   await context.addInitScript(({ key, id }) => localStorage.setItem(key, JSON.stringify([id])), {
     key: RELEASE_CAMPAIGN_STORAGE_KEY,
     id: ACTIVE_RELEASE_CAMPAIGN.id,
   });
-  const profile = { ...user };
+  const profile = { ...user, isAdmin: false };
   const data = {
     "/api/user/me": profile,
-    "/api/projects/list": { projects: [], nextCursor: null },
+    "/api/orders": { orders: [] },
+    "/api/project-folders/list": [],
+    "/api/projects": project(flowId),
     [`/api/projects/${canvasId}`]: project(canvasId),
     [`/api/projects/${flowId}`]: project(flowId),
     [`/api/projects/${dialogFlowId}`]: project(dialogFlowId),
@@ -100,6 +105,14 @@ export async function installFixtures(context) {
           description: "Style",
           version: "1",
           inputs: [],
+          category: "style",
+          recommended: false,
+          slots: [{ key: "painting", name: { en: "Painting", "zh-CN": "油画" }, count: 1 }],
+          taskDraft: {
+            revision: 1,
+            template: { en: "Paint in oils", "zh-CN": "绘制油画" },
+            placeholders: {},
+          },
           samples: [],
           cover: null,
           order: 1,
@@ -111,6 +124,7 @@ export async function installFixtures(context) {
     "/api/brand-briefs/list": { brandKits: [] },
     "/api/brand-briefs/get": { brief: null, exists: false },
     "/api/assets/folders/list": [],
+    "/api/assets/folders/initialize": [],
     "/api/moodboards/list": {
       items: [{ id: "blue", name: "Blue sample", previewImages: [], imageCount: 1 }],
       nextCursor: null,
@@ -144,14 +158,34 @@ export async function installFixtures(context) {
             req.headers()["access-control-request-headers"] ?? "content-type",
         },
       });
+    const expectedOwner = req.headers()["x-expected-user-id"];
+    if (expectedOwner !== undefined && expectedOwner !== profile.id)
+      return route.fulfill({
+        headers,
+        status: 401,
+        json: { success: false, error: { code: "UNAUTHORIZED" } },
+      });
+    if (path === "/api/profiles/update" || (path === "/api/user/me" && req.method() === "PATCH")) {
+      Object.assign(profile, req.postDataJSON());
+      // Response belongs to the account that submitted it, even if another tab switches meanwhile.
+      const saved = { ...profile };
+      const delay = delays.get(path);
+      if (typeof delay === "function") await delay(req);
+      else if (delay) await delay;
+      return route.fulfill({ headers, json: { success: true, data: saved } });
+    }
+    if (delays.has(path)) {
+      const status = await delays.get(path);
+      if (status) return route.fulfill({ headers, status, json: { success: false } });
+    }
     if (path === "/api/auth/get-session")
       return route.fulfill({
         headers,
         json: {
           user: profile,
           session: {
-            id: "test",
-            userId: user.id,
+            id: `session-${profile.id}`,
+            userId: profile.id,
             createdAt: now,
             updatedAt: now,
             expiresAt: new Date(Date.now() + 86400000).toISOString(),
@@ -161,7 +195,38 @@ export async function installFixtures(context) {
       });
     if (path.endsWith("/events"))
       return route.fulfill({ headers, contentType: "text/event-stream", body: ": mock\n\n" });
-    if (path === "/api/user/timezone") profile.timezone = req.postDataJSON().timezone;
+    if (path === "/api/user/timezone") {
+      profile.timezone = req.postDataJSON().timezone;
+      return route.fulfill({ headers, json: { success: true, data: profile } });
+    }
+    if (path === "/api/user/balance/history") {
+      const entry = {
+        id: profile.id,
+        type: "generation",
+        amountMicroUsd: -1000,
+        projectName: `Usage for ${profile.email}`,
+        createdAt: now,
+      };
+      return route.fulfill({
+        headers,
+        json: { success: true, data: { entries: [entry], pagination: { total: 1 } } },
+      });
+    }
+    if (path === "/api/projects/list") {
+      const { editorType, page, limit } = req.postDataJSON();
+      const rows =
+        profile.id === user.id
+          ? [project(canvasId), project(flowId)]
+          : [project(secondCanvasId, profile)];
+      const projects = rows.filter((row) => !editorType || editorType === row.editorType);
+      return route.fulfill({
+        headers,
+        json: {
+          success: true,
+          data: { projects, pagination: { page, limit, total: projects.length } },
+        },
+      });
+    }
     if (path === "/api/assets/list") {
       const { type, search } = req.postDataJSON();
       const items =
@@ -169,7 +234,7 @@ export async function installFixtures(context) {
           ? [{ id: "p1", type: "prompt", name: "Light", content: "Muted studio lighting" }]
           : [1, 2].map((i) => ({
               id: `11111111-1111-4111-8111-11111111116${i}`,
-              name: `Test ${i}`,
+              title: profile.id === user.id ? `Test ${i}` : `Second asset ${i}`,
               type: "image",
               r2Url: `${origin}/favicon-32.png`,
               width: 32,
@@ -206,4 +271,5 @@ export async function installFixtures(context) {
       },
     });
   });
+  return profile;
 }

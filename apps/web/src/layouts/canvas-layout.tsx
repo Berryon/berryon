@@ -14,14 +14,14 @@ export function CanvasLayout() {
   const { data: session, isPending } = useSession();
   const location = useLocation();
 
-  // Start downloading the lazy editor bundle, i18n namespaces, and project data immediately
-  // in parallel with session verification so cold /canvas/:id entry collapses from 5 stages to 1.
+  // Start the editor bundle immediately. Fetch private data once the owner is known.
   useEffect(() => {
     const target = parseEditorTargetFromPath(location.pathname);
-    if (target) {
-      prefetchCanvasRoute(target.projectId, target.editorType);
+    // The video route prefetches its own project after the workspace access check.
+    if (target?.editorType === "canvas") {
+      prefetchCanvasRoute(target.projectId, target.editorType, session?.user.id);
     }
-  }, [location.pathname]);
+  }, [location.pathname, session?.user.id]);
 
   // Show loading while checking auth
   if (isPending) {
@@ -40,7 +40,7 @@ export function CanvasLayout() {
         className="absolute inset-x-0 bottom-0 overflow-hidden"
         style={{ top: "var(--impersonation-height, 0px)" }}
       >
-        <Outlet />
+        <Outlet key={session.user.id} />
       </div>
     </div>
   );

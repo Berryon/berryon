@@ -53,6 +53,37 @@ test("stale callbacks after conflict or unmount do not execute editor side effec
   }
 });
 
+test("an identity check pauses edits and autosave without losing dirty work", async () => {
+  const harness = setup({ autosave: true });
+  const flow = harness.render();
+  flow.change((doc) => ({ ...doc, viewport: { ...doc.viewport, x: 100 } }));
+  harness.render();
+  harness.render(true);
+  harness.advance(1000);
+  await flush();
+  assert.equal(flow.updateTitle("Wrong account"), false);
+  assert.equal(await flow.save(), false);
+  assert.equal((await flow.run("image")).status, "blocked");
+  assert.deepEqual(harness.events, []);
+  assert.equal(harness.render().dirty, true);
+  harness.advance(1000);
+  await flush();
+  assert.equal(harness.snapshots.length, 1);
+  assert.equal(harness.snapshots[0].viewport.x, 100);
+});
+
+test("a check starting during the save barrier prevents a queued submission", async () => {
+  const saved = deferred<void>();
+  const harness = setup({ persist: () => saved.promise });
+  const pending = harness.render().run("image");
+  await flush();
+  harness.render(true);
+  saved.resolve();
+  assert.equal((await pending).status, "blocked");
+  assert.deepEqual(harness.submittedKeys, []);
+  assert.equal(getNodeFlowRun(harness.render().document, "image")?.status, "unknown");
+});
+
 test("persists the frozen request and run key before allowing submission", async () => {
   const saved = deferred<void>();
   const harness = setup({ persist: () => saved.promise });

@@ -49,8 +49,12 @@ async function runReturn(
       if (name === "@tanstack/react-query")
         return {
           useQueryClient: () => ({
-            invalidateQueries: async () => {},
-            refetchQueries: async () => {},
+            invalidateQueries: async ({ queryKey }: { queryKey: string[] }) => {
+              events.push(queryKey.join("/"));
+            },
+            refetchQueries: async ({ queryKey, type }: { queryKey: string[]; type: string }) => {
+              events.push([type, ...queryKey].join("/"));
+            },
           }),
         };
       if (name === "@/lib/api")
@@ -69,7 +73,12 @@ async function runReturn(
           },
         };
       if (name === "@/lib/auth-client")
-        return { useSession: () => ({ data: signedIn ? {} : null, isPending: false }) };
+        return {
+          useSession: () => ({
+            data: signedIn ? { user: { id: "viewer" } } : null,
+            isPending: false,
+          }),
+        };
       if (name === "@/lib/checkout-return")
         return { cleanCheckoutReturnSearch, getCheckoutReturnSessionId, getCheckoutReturnState };
       if (name === "@/lib/checkout-confirmation")
@@ -119,7 +128,15 @@ test("checkout success and purchase only follow a confirmed server payment", asy
     await runReturn(
       Response.json({ success: true, data: { confirmed: true, transactionId: "order" } }),
     ),
-    ["confirm", "purchase", "success", "navigate"],
+    [
+      "confirm",
+      "purchase",
+      "success",
+      "user/me/viewer",
+      "orders/viewer",
+      "active/user/me/viewer",
+      "navigate",
+    ],
   );
 });
 
@@ -135,7 +152,18 @@ test("successful retry dismisses the persistent pending toast", async () => {
         data: { confirmed: true, transactionId: "order" },
       }),
     }),
-    ["confirm", "retry", "confirm", "purchase", "dismiss", "success", "navigate"],
+    [
+      "confirm",
+      "retry",
+      "confirm",
+      "purchase",
+      "dismiss",
+      "success",
+      "user/me/viewer",
+      "orders/viewer",
+      "active/user/me/viewer",
+      "navigate",
+    ],
   );
 });
 

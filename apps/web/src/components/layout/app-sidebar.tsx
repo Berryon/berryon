@@ -1,27 +1,13 @@
-import {
-  BookOpenText,
-  FolderSimple,
-  House,
-  ImageSquare,
-  ImagesSquare,
-  Kanban,
-  Megaphone,
-  Palette,
-  Plus,
-  Sidebar,
-} from "@phosphor-icons/react";
+import { Sidebar } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router";
 import { BetaBadge } from "@/components/common/beta-badge";
 import { Logo, LogoIcon } from "@/components/common/logo";
 import { SidebarAccountMenu } from "@/components/layout/sidebar-account-menu";
-import type { SidebarNavItem } from "@/components/layout/sidebar-admin-navigation";
-import { buildAdminSidebarNavItems } from "@/components/layout/sidebar-admin-navigation";
 import { SidebarCommerceCard } from "@/components/layout/sidebar-commerce-card";
 import { useSettingsModal } from "@/components/settings/settings-context";
-import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { env } from "@/env";
 import { useUserMe } from "@/hooks/use-user-me";
@@ -30,11 +16,17 @@ import { authClient, useSession } from "@/lib/auth-client";
 import { getFeatureGuideUrl } from "@/lib/feature-guide";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { canUseVideoWorkspace } from "@/lib/video-workspace";
 import { siteUrl } from "@/site/lib/routes";
+import {
+  buildSidebarNavGroups,
+  isSidebarItemActive,
+  type SidebarNavItem,
+} from "./sidebar-navigation";
+import { SidebarNewButton } from "./sidebar-new-button";
 import { SidebarRecents } from "./sidebar-recents";
 
 const MARKETING_CHANGELOG_URL = siteUrl("/changelog");
-const SELF_HOST_RELEASES_PATH = "/releases";
 const MOBILE_SIDEBAR_NAVIGATION_STATE = { restoreMobileMenuFocus: true } as const;
 
 interface AppSidebarProps {
@@ -99,35 +91,75 @@ export function AppSidebar({
       .join("")
       .toUpperCase()
       .slice(0, 2) || "U";
-  const navItems: SidebarNavItem[] = [
-    { title: t("sidebar.home"), href: ROUTES.HOME, icon: House },
-    { title: t("sidebar.projects"), href: ROUTES.PROJECTS, icon: Kanban },
-    { title: t("sidebar.brandKits"), href: ROUTES.BRAND_KITS, icon: Palette },
-    { title: t("sidebar.explore"), href: ROUTES.EXPLORE, icon: ImageSquare },
-    { title: t("sidebar.assets"), href: ROUTES.ASSETS, icon: FolderSimple },
-    { title: t("sidebar.moodboards"), href: ROUTES.MOODBOARDS, icon: ImagesSquare },
-    ...buildAdminSidebarNavItems({
-      isAdmin: userData?.isAdmin,
-      title: t("header.admin"),
-      nodeCanvasTitle: t("sidebar.nodeCanvas"),
-    }),
-    ...(!selfHostMode
-      ? [
-          {
-            title: t("sidebar.featureGuide"),
-            href: getFeatureGuideUrl("sidebar"),
-            icon: BookOpenText,
-            external: true,
-          },
-        ]
-      : []),
-    {
-      title: t("sidebar.changelog"),
-      href: selfHostMode ? SELF_HOST_RELEASES_PATH : MARKETING_CHANGELOG_URL,
-      icon: Megaphone,
-      external: !selfHostMode,
-    },
-  ];
+  const canUseVideo = canUseVideoWorkspace(userData);
+  const navGroups = buildSidebarNavGroups({
+    t: (key) => t(key),
+    canUseVideo,
+    isAdmin: userData?.isAdmin,
+    selfHostMode,
+    featureGuideUrl: getFeatureGuideUrl("sidebar"),
+    marketingChangelogUrl: MARKETING_CHANGELOG_URL,
+  });
+
+  const renderNavItem = (item: SidebarNavItem) => {
+    const isExternal = item.external === true;
+    const isActive = isSidebarItemActive(item, location.pathname);
+    const navClassName = cn(
+      "flex items-center rounded-lg border text-[13px] font-medium transition-colors",
+      isExpanded ? "gap-2.5 px-2.5 py-[5px]" : "h-10 w-10 justify-center rounded-xl",
+      isActive
+        ? "border-border/60 bg-accent text-foreground"
+        : "border-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+    );
+    const navContent = (
+      <>
+        <item.icon
+          size={16}
+          weight={isActive ? "fill" : "regular"}
+          className="shrink-0"
+          aria-hidden={true}
+        />
+        {isExpanded ? <span className="truncate">{item.title}</span> : null}
+        {isExpanded && item.badge ? (
+          <BetaBadge label={item.badge} className="ml-auto h-4 shrink-0 px-1 text-[9px]" />
+        ) : null}
+      </>
+    );
+    // The rail has no room for the badge, so it rides along in the accessible name and tooltip.
+    const railLabel = item.badge ? `${item.title} (${item.badge})` : item.title;
+    const link = isExternal ? (
+      <a
+        href={item.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={isExpanded ? undefined : railLabel}
+        className={navClassName}
+      >
+        {navContent}
+      </a>
+    ) : (
+      <Link
+        to={item.href}
+        state={navigationState}
+        onClick={handleInternalNavigation}
+        aria-label={isExpanded ? undefined : railLabel}
+        aria-current={isActive ? "page" : undefined}
+        className={navClassName}
+      >
+        {navContent}
+      </Link>
+    );
+
+    if (isExpanded) return <li key={item.href}>{link}</li>;
+    return (
+      <li key={item.href}>
+        <Tooltip>
+          <TooltipTrigger asChild>{link}</TooltipTrigger>
+          <TooltipContent side="right">{railLabel}</TooltipContent>
+        </Tooltip>
+      </li>
+    );
+  };
 
   return (
     <TooltipProvider delayDuration={0}>
@@ -157,19 +189,12 @@ export function AppSidebar({
                 <Logo size="lg" />
                 <BetaBadge label={t("sidebar.betaLabel")} className="shrink-0" />
               </Link>
-              <Button
-                asChild
-                className="h-9 w-full justify-start gap-2 rounded-lg px-3 text-[13px] font-semibold [@media(max-height:520px)]:h-8"
-              >
-                <Link
-                  to={ROUTES.CANVAS_NEW}
-                  state={navigationState}
-                  onClick={handleInternalNavigation}
-                >
-                  <Plus size={15} weight="bold" aria-hidden={true} />
-                  {t("sidebar.createProject")}
-                </Link>
-              </Button>
+              <SidebarNewButton
+                expanded={true}
+                canUseVideo={canUseVideo}
+                state={navigationState}
+                onNavigate={handleInternalNavigation}
+              />
             </div>
           ) : (
             <div className="flex flex-col items-center gap-2">
@@ -187,20 +212,12 @@ export function AppSidebar({
                 </TooltipTrigger>
                 <TooltipContent side="right">{t("sidebar.home")}</TooltipContent>
               </Tooltip>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Link
-                    to={ROUTES.CANVAS_NEW}
-                    state={navigationState}
-                    onClick={handleInternalNavigation}
-                    aria-label={t("sidebar.createProject")}
-                    className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <Plus size={17} weight="bold" aria-hidden={true} />
-                  </Link>
-                </TooltipTrigger>
-                <TooltipContent side="right">{t("sidebar.createProject")}</TooltipContent>
-              </Tooltip>
+              <SidebarNewButton
+                expanded={false}
+                canUseVideo={canUseVideo}
+                state={navigationState}
+                onNavigate={handleInternalNavigation}
+              />
             </div>
           )}
         </div>
@@ -214,91 +231,27 @@ export function AppSidebar({
             mobile && "px-1.5",
           )}
         >
-          <div className={cn(isExpanded ? "space-y-0.5" : "flex flex-col items-center gap-1")}>
-            {navItems.map((item) => {
-              const isExternal = item.external === true;
-              const isActive =
-                !isExternal &&
-                (item.href === ROUTES.HOME
-                  ? location.pathname === item.href
-                  : location.pathname.startsWith(item.href));
-              const navClassName = cn(
-                "flex items-center rounded-lg border text-[13px] font-medium transition-colors",
-                isExpanded ? "gap-2.5 px-2.5 py-[5px]" : "h-10 w-10 justify-center rounded-xl",
-                isActive
-                  ? "border-border/60 bg-accent text-foreground"
-                  : "border-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground",
-              );
-              const navContent = (
-                <>
-                  <item.icon
-                    size={16}
-                    weight={isActive ? "fill" : "regular"}
-                    className="shrink-0"
-                    aria-hidden={true}
-                  />
-                  {isExpanded ? <span className="truncate">{item.title}</span> : null}
-                </>
-              );
-
-              if (isExpanded) {
-                return isExternal ? (
-                  <a
-                    key={item.href}
-                    href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={navClassName}
-                  >
-                    {navContent}
-                  </a>
-                ) : (
-                  <Fragment key={item.href}>
-                    <Link
-                      to={item.href}
-                      state={navigationState}
-                      onClick={handleInternalNavigation}
-                      className={navClassName}
-                    >
-                      {navContent}
-                    </Link>
-                  </Fragment>
-                );
-              }
-
-              return (
-                <Tooltip key={item.href}>
-                  <TooltipTrigger asChild>
-                    {isExternal ? (
-                      <a
-                        href={item.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={item.title}
-                        className={navClassName}
-                      >
-                        {navContent}
-                      </a>
-                    ) : (
-                      <Link
-                        to={item.href}
-                        state={navigationState}
-                        onClick={handleInternalNavigation}
-                        aria-label={item.title}
-                        className={navClassName}
-                      >
-                        {navContent}
-                      </Link>
-                    )}
-                  </TooltipTrigger>
-                  <TooltipContent side="right">{item.title}</TooltipContent>
-                </Tooltip>
-              );
-            })}
-          </div>
+          {navGroups.map((group, index) => (
+            <div
+              key={group.id}
+              data-sidebar-group={group.id}
+              className={cn(
+                index > 0 && (isExpanded ? "mt-2.5" : "mt-1 border-t border-border/60 pt-1"),
+              )}
+            >
+              {isExpanded && group.title ? (
+                <h2 className="px-2.5 pb-1 text-[10.5px] font-medium uppercase tracking-[0.06em] text-muted-foreground/75">
+                  {group.title}
+                </h2>
+              ) : null}
+              <ul className={cn(isExpanded ? "space-y-0.5" : "flex flex-col items-center gap-1")}>
+                {group.items.map(renderNavItem)}
+              </ul>
+            </div>
+          ))}
           {isExpanded && session?.user.id ? (
             <SidebarRecents
-              ownerId={session.user.id}
+              canUseVideo={canUseVideo}
               onNavigate={handleInternalNavigation}
               state={navigationState}
             />

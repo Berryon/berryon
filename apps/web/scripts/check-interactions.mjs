@@ -9,6 +9,7 @@ import {
   flowId,
   installFixtures,
   origin,
+  secondCanvasId,
 } from "./interaction-fixtures.mjs";
 
 const output = resolve(import.meta.dirname, "../../../artifacts/interactions");
@@ -30,7 +31,8 @@ try {
     viewport: { width: 1470, height: 1033 },
     serviceWorkers: "block",
   });
-  await installFixtures(context);
+  const delays = new Map();
+  const profile = await installFixtures(context, delays);
   await context.tracing.start({ screenshots: true, snapshots: true });
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
@@ -39,6 +41,11 @@ try {
   const button = (name) => page.getByRole("button", { name, exact: true });
   const menuItem = (name) => page.getByRole("menuitem", { name });
   const dialog = page.getByRole("dialog");
+  const openSettings = (tab) =>
+    page.evaluate((tab) => {
+      history.replaceState(history.state, "", `?tab=${tab}`);
+      window.dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
+    }, tab);
   async function openPicker(name) {
     await button("Add to message").click();
     await menuItem(name).click();
@@ -74,7 +81,55 @@ try {
     await page.locator(".tl-shape").first().waitFor();
     console.log("PASS Canvas pickers, focus, insertion and A shortcut");
 
-    await page.goto(`${origin}/flows/${flowId}`);
+    const sidebar = page.locator("[data-app-sidebar]");
+    await page.goto(`${origin}/projects`);
+    await sidebar.getByRole("link", { name: "New", exact: true }).waitFor();
+    await page.locator(`#owned-projects-panel a[href="/canvas/${canvasId}"]`).waitFor();
+    assert.equal(await sidebar.locator('a[href^="/flows"]').count(), 0);
+    assert.equal(
+      await sidebar.getByRole("link", { name: "New", exact: true }).getAttribute("href"),
+      "/canvas/new",
+    );
+    const deniedRequests = [];
+    const trackVideo = (request) => {
+      const { pathname } = new URL(request.url());
+      if (
+        pathname === `/api/projects/${flowId}` ||
+        pathname === "/api/projects" ||
+        pathname.startsWith("/api/flow-showcases/")
+      )
+        deniedRequests.push(pathname);
+    };
+    page.on("request", trackVideo);
+    for (const path of ["/flows", "/flows/new", `/flows/${flowId}`]) {
+      await page.goto(origin + path);
+      await page.waitForURL(`${origin}/app`);
+    }
+    page.off("request", trackVideo);
+    assert.deepEqual(deniedRequests, []);
+    console.log("PASS Design-only navigation and all three denied video routes");
+
+    profile.isAdmin = true;
+    await page.goto(`${origin}/projects`);
+    const newButton = sidebar.getByRole("button", { name: "New", exact: true });
+    await newButton.click();
+    assert.equal(await menuItem("Design").getAttribute("href"), "/canvas/new");
+    assert.equal(await menuItem("Video").getAttribute("href"), "/flows/new");
+    await page.keyboard.press("Escape");
+    await page.getByRole("menu").waitFor({ state: "detached" });
+    await newButton.and(page.locator(":focus")).waitFor();
+    assert.ok(await newButton.evaluate((el) => el === document.activeElement));
+    await sidebar.locator('a[href="/flows"]').click();
+    const videoLink = page.locator(`#video-mine-panel a[href="/flows/${flowId}"]`);
+    await videoLink.waitFor();
+    assert.equal(await page.locator('#video-mine-panel a[href^="/canvas/"]').count(), 0);
+    await videoLink.click();
+    await page.waitForURL(`${origin}/flows/${flowId}`);
+    await button("Back to videos").click();
+    await page.waitForURL(`${origin}/flows`);
+    await videoLink.click();
+    await page.waitForURL(`${origin}/flows/${flowId}`);
+    console.log("PASS Admin chooser, Escape focus and My videos round trip");
     const node = (id) => page.locator(`.react-flow__node[data-id="${id}"]`);
     await node("first").click({ position: { x: 35, y: 50 } });
     await node("second").click({ button: "right", position: { x: 40, y: 180 } });
@@ -86,11 +141,141 @@ try {
       if (rect.top < 0 || rect.bottom > innerHeight || rect.left < 0 || rect.right > innerWidth)
         throw Error("Menu outside viewport");
     });
+    const pendingEdit = Promise.withResolvers();
+    delays.set(`/api/projects/${flowId}`, pendingEdit.promise);
     await page.keyboard.press("Backspace");
     await node("second").waitFor({ state: "detached" });
     assert.equal(await node("first").count(), 1);
     console.log("PASS Flow menu placement and deletion target");
 
+    const otherTab = await context.newPage();
+    otherTab.on("pageerror", (error) => errors.push(error.message));
+    await otherTab.goto(`${origin}/projects`);
+    const otherSidebar = otherTab.locator("[data-app-sidebar]");
+    await otherSidebar.locator('a[href="/admin"]').waitFor();
+    await otherTab.locator(`#owned-projects-panel a[href="/canvas/${canvasId}"]`).waitFor();
+    // Same-origin storage events are how Better Auth informs other tabs of a session change.
+    const notifySession = (tab) =>
+      tab.evaluate(() => {
+        localStorage.setItem(
+          "better-auth.message",
+          JSON.stringify({
+            event: "session",
+            data: { trigger: "updateUser" },
+            clientId: crypto.randomUUID(),
+          }),
+        );
+      });
+    const firstNode = await node("first").elementHandle();
+    // Force a background profile refresh while the editor has a local deletion. A cold
+    // remount would restore both original nodes from the fixture.
+    await openSettings("billing");
+    delays.set("/api/user/me", Promise.resolve(503));
+    const failed = page.waitForResponse((res) => res.status() === 503);
+    await button("Refresh balance").click();
+    await failed;
+    const retry = Promise.withResolvers();
+    delays.set("/api/user/me", retry.promise);
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "detached" });
+    await node("first").waitFor({ state: "hidden" });
+    assert.ok(await firstNode.evaluate((el) => el.isConnected && !!el.closest("[inert]")));
+    await page.keyboard.press("Backspace");
+    retry.resolve();
+    delays.delete("/api/user/me");
+    await node("first").waitFor();
+    assert.ok(await firstNode.evaluate((el) => el.isConnected));
+    assert.equal(await node("second").count(), 0);
+    pendingEdit.resolve();
+    delays.clear();
+    console.log("PASS Background 503 suspends the editor and retry preserves local changes");
+
+    const rechecked = page.waitForResponse("**/api/auth/get-session*");
+    await notifySession(otherTab);
+    await rechecked;
+    await node("first").waitFor();
+    assert.ok(await firstNode.evaluate((el) => el.isConnected));
+    await button("Back to videos").click();
+    await videoLink.waitFor();
+    await newButton.click();
+    await menuItem("Video").waitFor();
+
+    const previous = { ...profile };
+    Object.assign(profile, {
+      id: "11111111-1111-4111-8111-111111111101",
+      name: "Second Account",
+      email: "second@example.test",
+      isAdmin: false,
+    });
+    const session = Promise.withResolvers();
+    const nextProfile = Promise.withResolvers();
+    delays.set("/api/auth/get-session", session.promise);
+    delays.set("/api/user/me", nextProfile.promise);
+    page.on("request", trackVideo);
+    await notifySession(otherTab);
+    await videoLink.waitFor({ state: "detached" });
+    await menuItem("Video").waitFor({ state: "detached" });
+    const privileged = 'a[href="/admin"],a[href^="/flows"],[data-sidebar-new-trigger]';
+    assert.equal(await page.locator(privileged).count(), 0);
+    session.resolve();
+    await sidebar.getByText("Second Account", { exact: true }).waitFor();
+    assert.equal(await page.locator(privileged).count(), 0);
+    assert.equal(await page.getByText("Interaction test", { exact: true }).count(), 0);
+    nextProfile.resolve();
+    delays.clear();
+    await page.waitForURL(`${origin}/app`);
+    await sidebar.locator(`a[href="/canvas/${secondCanvasId}"]`).waitFor();
+    await page.locator('[data-skill-card="photo-to-oil-painting"]').waitFor();
+    assert.equal(await page.locator(privileged).count(), 0);
+    assert.deepEqual(deniedRequests, []);
+    page.off("request", trackVideo);
+
+    await notifySession(page);
+    await otherSidebar.getByText("Second Account", { exact: true }).waitFor();
+    await otherTab.locator(`#owned-projects-panel a[href="/canvas/${secondCanvasId}"]`).waitFor();
+    assert.equal(await otherTab.locator(`a[href="/canvas/${canvasId}"]`).count(), 0);
+    assert.equal(await otherTab.locator(privileged).count(), 0);
+    console.log("PASS Two-tab account switch revokes open menu, Video, Admin and cached projects");
+
+    const ordinary = { ...profile };
+    Object.assign(profile, previous);
+    const create = Promise.withResolvers();
+    delays.set("/api/projects", create.promise);
+    const isCreate = (request) =>
+      request.method() === "POST" && new URL(request.url()).pathname === "/api/projects";
+    const creating = otherTab.waitForRequest(isCreate);
+    let creates = 0;
+    otherTab.on("request", (request) => {
+      if (isCreate(request)) creates++;
+    });
+    await otherTab.goto(`${origin}/flows/new`);
+    await creating;
+    const sameLogin = otherTab.waitForResponse("**/api/auth/get-session*");
+    await notifySession(page);
+    await sameLogin;
+    await otherTab.getByRole("link", { name: "Back to videos" }).waitFor();
+    create.resolve();
+    delays.clear();
+    await otherTab.waitForURL(`${origin}/flows/${flowId}`);
+    await otherTab.locator('.react-flow__node[data-id="first"]').waitFor();
+    Object.assign(profile, ordinary);
+    await notifySession(page);
+    await otherTab.waitForURL(`${origin}/app`);
+    await otherSidebar.getByText("Second Account", { exact: true }).waitFor();
+    assert.equal(await otherTab.locator(privileged).count(), 0);
+    assert.equal(creates, 1);
+    Object.assign(profile, previous);
+    console.log("PASS Session recheck creates once and account switch closes the editor");
+
+    await page.goto(`${origin}/flows/${flowId}`);
+    await node("first").waitFor();
+    await openSettings("billing");
+    profile.isAdmin = false;
+    await button("Refresh balance").click();
+    await page.waitForURL(`${origin}/app`);
+    assert.equal(await node("first").count(), 0);
+    Object.assign(profile, previous);
+    console.log("PASS Same-account access revocation closes the editor");
     // Fullscreen node dialogs cancel the shared Dialog's centering translate. The production
     // CSS minifier once dropped that override, shifting them half a viewport up-left.
     async function assertFullscreen(name) {
@@ -171,9 +356,155 @@ try {
     );
     assert.equal(await page.evaluate(() => window.__clipboardReads), 0);
     console.log("PASS Flow Cmd/Ctrl+V with the context menu open pastes natively");
-
     await page.goto(`${origin}/assets?tab=account`);
     const bio = dialog.getByPlaceholder("A short public bio");
+    const name = dialog.locator("#name");
+    const save = button("Save Changes");
+    // Switch the server-side account before the original tab receives a storage event.
+    await save.and(page.locator(":enabled")).waitFor();
+    await name.fill("Stale name");
+    await bio.fill("Stale draft");
+    const lateSave = Promise.withResolvers();
+    const firstWrite = Promise.withResolvers();
+    delays.set("/api/profiles/update", (req) => {
+      firstWrite.resolve(req);
+      return lateSave.promise;
+    });
+    await save.click();
+    const profileRequest = await firstWrite.promise;
+    const lateName = page.waitForResponse(
+      (res) => res.request().method() === "PATCH" && res.url().endsWith("/api/user/me"),
+    );
+    Object.assign(profile, ordinary);
+    lateSave.resolve();
+    delays.clear();
+    const rejected = await lateName;
+    assert.equal(rejected.status(), 401);
+    assert.equal(profile.name, ordinary.name);
+    assert.equal(profileRequest.headers()["x-expected-user-id"], previous.id);
+    assert.equal(rejected.request().headers()["x-expected-user-id"], previous.id);
+    Object.assign(profile, previous);
+    console.log("PASS Delayed switch notification cannot redirect the second profile write");
+
+    await page.goto(`${origin}/assets?tab=account`);
+    await page.getByText("Test 1", { exact: true }).waitFor();
+    await save.and(page.locator(":enabled")).waitFor();
+    // Name-only writes must also be pinned when the session atom still holds the old login.
+    await name.fill("Stale name only");
+    Object.assign(profile, ordinary);
+    const direct = page.waitForResponse(
+      (res) => res.request().method() === "PATCH" && res.url().endsWith("/api/user/me"),
+    );
+    await save.click();
+    assert.equal((await direct).status(), 401);
+    assert.equal(profile.name, ordinary.name);
+    const uncertain = Promise.withResolvers();
+    delays.set("/api/auth/get-session", uncertain.promise);
+    const privateRequests = [];
+    const recordPrivateRead = (req) => {
+      if (
+        ["/api/user/balance/history", "/api/assets/list"].includes(new URL(req.url()).pathname) &&
+        req.method() !== "OPTIONS"
+      )
+        privateRequests.push(req.url());
+    };
+    page.on("request", recordPrivateRead);
+    await notifySession(otherTab);
+    await save.and(page.locator(":disabled")).waitFor();
+    assert.equal(await page.getByText("Test 1", { exact: true }).count(), 0);
+    await button("Usage").click();
+    const sessionFailed = page.waitForResponse(
+      (res) => res.status() === 503 && res.url().includes("/api/auth/get-session"),
+    );
+    uncertain.resolve(503);
+    await sessionFailed;
+    assert.equal(await page.getByText("Second asset 1", { exact: true }).count(), 0);
+    assert.equal(await dialog.getByText(`Usage for ${ordinary.email}`).count(), 0);
+    assert.deepEqual(privateRequests, []);
+    page.off("request", recordPrivateRead);
+    Object.assign(profile, previous);
+    delays.clear();
+    const usageRead = page.waitForRequest(
+      (req) => req.method() === "GET" && req.url().includes("/api/user/balance/history"),
+    );
+    await notifySession(otherTab);
+    await dialog.getByText(`Usage for ${previous.email}`).waitFor();
+    assert.equal((await usageRead).headers()["x-expected-user-id"], previous.id);
+    await page.getByText("Test 1", { exact: true }).waitFor();
+    assert.equal(await dialog.getByText(`Usage for ${ordinary.email}`).count(), 0);
+    console.log("PASS An unresolved or failed session check hides assets and pauses usage reads");
+    await button("Account").click();
+    const writes = [];
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (
+        (path === "/api/profiles/update" && request.method() === "POST") ||
+        (path === "/api/user/me" && request.method() === "PATCH")
+      )
+        writes.push({ path, body: request.postDataJSON(), owner: profile.id });
+    });
+    await button("Usage").click();
+    await dialog.getByText(`Usage for ${profile.email}`).waitFor();
+    await button("Account").click();
+    await page.getByText("Test 1", { exact: true }).waitFor();
+    await save.and(page.locator(":enabled")).waitFor();
+    await name.fill("Name only");
+    const sameUser = Promise.withResolvers();
+    delays.set("/api/auth/get-session", sameUser.promise);
+    await notifySession(otherTab);
+    await save.and(page.locator(":disabled")).waitFor();
+    await save.evaluate((button) => button.click());
+    assert.equal(await bio.inputValue(), previous.bio);
+    assert.equal(await dialog.locator("#profile-website").inputValue(), previous.website);
+    assert.equal(await name.inputValue(), "Name only");
+    assert.deepEqual(writes, []);
+    sameUser.resolve();
+    delays.clear();
+    await save.click();
+    await dialog.getByText("Saved successfully").waitFor();
+    assert.deepEqual(writes, [
+      { path: "/api/user/me", body: { name: "Name only" }, owner: previous.id },
+    ]);
+    assert.equal(profile.bio, previous.bio);
+    assert.equal(profile.website, previous.website);
+    console.log("PASS Same-user recheck preserves drafts and name-only save omits public fields");
+
+    const firstSave = Promise.withResolvers();
+    delays.set("/api/profiles/update", firstSave.promise);
+    await name.fill("Never send to B");
+    await bio.fill("A profile");
+    const submitted = page.waitForRequest("**/api/profiles/update");
+    await save.click();
+    await submitted;
+    const checking = Promise.withResolvers();
+    delays.set("/api/auth/get-session", checking.promise);
+    Object.assign(profile, ordinary);
+    const switching = page.waitForRequest("**/api/auth/get-session*");
+    await notifySession(otherTab);
+    await switching;
+    await dialog.getByRole("combobox").and(page.locator(":disabled")).waitFor();
+    firstSave.resolve();
+    await save.and(page.locator(":disabled")).waitFor();
+    await save.evaluate((button) => button.click());
+    assert.equal(await name.inputValue(), "Never send to B");
+    assert.equal(await bio.inputValue(), "A profile");
+    assert.deepEqual(writes.slice(1), [
+      { path: "/api/profiles/update", body: { bio: "A profile" }, owner: previous.id },
+    ]);
+    checking.resolve();
+    delays.clear();
+    await page.getByText("Second asset 1", { exact: true }).waitFor();
+    assert.equal(await page.getByText("Test 1", { exact: true }).count(), 0);
+    await openSettings("account");
+    await button("Usage").click();
+    await dialog.getByText(`Usage for ${ordinary.email}`).waitFor();
+    assert.equal(await dialog.getByText(`Usage for ${previous.email}`).count(), 0);
+    assert.equal(writes.length, 2);
+    await otherTab.close();
+    Object.assign(profile, previous);
+    console.log("PASS Switching owners blocks both save steps and clears assets and usage history");
+
+    await page.goto(`${origin}/assets?tab=account`);
     // Wait for the session-backed profile before replacing its initial value.
     await page.waitForFunction(
       () => document.querySelector('[role="dialog"] textarea')?.value === "Original",
@@ -181,13 +512,22 @@ try {
     await bio.fill("Unsaved");
     assert.equal(await bio.inputValue(), "Unsaved");
     await dialog.getByRole("combobox").click();
+    const timezone = page.waitForRequest("**/api/user/timezone");
     await page.getByRole("option", { name: "America/Louisville", exact: true }).click();
+    assert.equal((await timezone).headers()["x-expected-user-id"], previous.id);
     await page.waitForFunction(() =>
       document
         .querySelector('[role="dialog"] [role="combobox"]')
         ?.textContent.includes("America/Louisville"),
     );
     assert.equal(await bio.inputValue(), "Unsaved");
+    await name.fill("Updated together");
+    await save.click();
+    await dialog.getByText("Saved successfully").waitFor();
+    assert.deepEqual(writes.slice(2), [
+      { path: "/api/profiles/update", body: { bio: "Unsaved" }, owner: previous.id },
+      { path: "/api/user/me", body: { name: "Updated together" }, owner: previous.id },
+    ]);
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "detached" });
     await button("Select").click();

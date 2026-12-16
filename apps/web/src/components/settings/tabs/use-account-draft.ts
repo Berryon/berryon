@@ -24,5 +24,5 @@ export function useAccountDraft(profile: Profile, saving: boolean) {
     });
   }
 
-  return { values: { ...profile, ...edits }, edit, markSaved };
+  return { values: { ...profile, ...edits }, edits, edit, markSaved };
 }

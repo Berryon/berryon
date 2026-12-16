@@ -4,6 +4,18 @@ import type { ReactNode } from "react";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 
 const dom = installDomTestGlobals();
+// Better Auth captures fetch when the client module loads. Give the library a local owner.
+const originalFetch = globalThis.fetch;
+globalThis.fetch = (async (input: RequestInfo | URL) => {
+  const path = new URL(input instanceof Request ? input.url : String(input)).pathname;
+  assert.ok(path.endsWith("/get-session"));
+  return Response.json({
+    user: { id: "library-owner" },
+    session: { id: "local", userId: "library-owner" },
+  });
+}) as typeof fetch;
+await import("@/lib/auth-client");
+globalThis.fetch = originalFetch;
 const { cleanup, fireEvent, render, waitFor } = await import("@testing-library/react");
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
 const { createInstance } = await import("i18next");
@@ -31,6 +43,7 @@ function renderLibrary(
   list: (body: Request) => unknown = () => ({ items: [image] }),
 ) {
   t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    assert.equal(new Headers(init.headers).get("x-expected-user-id"), "library-owner");
     if (url.endsWith("/assets/list")) {
       const data = list(JSON.parse(String(init.body)));
       return Response.json({ success: true, data });

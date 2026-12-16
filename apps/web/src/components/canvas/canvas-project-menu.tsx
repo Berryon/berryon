@@ -15,7 +15,6 @@ import {
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { formatBalanceUsd } from "@repo/shared";
-import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -32,7 +31,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { InlineRenameInput } from "@/components/ui/inline-rename-input";
 import { env } from "@/env";
-import { api } from "@/lib/api";
+import { useUserMe } from "@/hooks/use-user-me";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
@@ -91,20 +90,6 @@ function SaveStatusText({
       {t(isBusy ? "topBar.saving" : "topBar.saved")}
     </span>
   );
-}
-
-function useCurrentUser() {
-  return useQuery({
-    queryKey: ["user", "me"],
-    queryFn: async () => {
-      const response = await api.api.user.me.$get();
-      const json = await response.json();
-      if (!json.success) throw new Error(json.error?.message);
-      return json.data;
-    },
-    refetchOnWindowFocus: true,
-    refetchOnMount: "always",
-  });
 }
 
 function BalanceReadout({ balanceMicroUsd }: { balanceMicroUsd: number | null | undefined }) {
@@ -168,7 +153,7 @@ export function CanvasProjectMenu({
   const [isRenaming, setIsRenaming] = useState(false);
   const [undoState, setUndoState] = useState({ canUndo: false, canRedo: false });
   const projectId = useAgentStore((s) => s.activeProjectId);
-  const { data: user } = useCurrentUser();
+  const { data: user } = useUserMe({ refetchOnWindowFocus: true, refetchOnMount: "always" });
   const balanceMicroUsd = user?.balanceMicroUsd;
   const isSelfHost = env.VITE_SELF_HOST_MODE;
   const billingEnabled = !isSelfHost;
