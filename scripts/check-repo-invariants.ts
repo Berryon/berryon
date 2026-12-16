@@ -799,12 +799,11 @@ export function checkNewSourcesHaveFocusedTests(
  * branch's committed additions since its merge base with origin/main plus what is staged now, so an
  * unrelated untracked scratch file never blocks a commit.
  */
-export function addedFilesSinceBase(root: string): string[] {
+export function addedFilesSinceBase(root: string, env: NodeJS.ProcessEnv = process.env): string[] {
   const git = (args: string[]) =>
     execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
   try {
-    // biome-ignore lint/suspicious/noUndeclaredEnvVars: CI comparison base, read directly as in scripts/ci.mjs.
-    const ciBase = process.env.CI_BASE_SHA?.trim();
+    const ciBase = env.CI_BASE_SHA?.trim();
     const base = ciBase || git(["merge-base", "origin/main", "HEAD"]).trim();
     if (!base || /^0+$/.test(base)) return [];
     const range = ciBase ? [base, "HEAD"] : ["--cached", base];

@@ -263,13 +263,7 @@ test("checkNewSourcesHaveFocusedTests requires a same-stem spec for new logic fi
 
 test("addedFilesSinceBase lists new files but not moved ones", (t) => {
   const root = mkdtempSync(join(tmpdir(), "invariants-added-"));
-  // CI sets CI_BASE_SHA to a commit this scratch repository does not have.
-  const ciBase = process.env.CI_BASE_SHA;
-  delete process.env.CI_BASE_SHA;
-  t.after(() => {
-    if (ciBase !== undefined) process.env.CI_BASE_SHA = ciBase;
-    rmSync(root, { recursive: true, force: true });
-  });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
   const git = (...args: string[]) =>
     execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
   git("init", "-q", "-b", "main");
@@ -287,7 +281,11 @@ test("addedFilesSinceBase lists new files but not moved ones", (t) => {
   git("mv", "apps/web/marketing/lib/routes.ts", "apps/web/src/site/lib/routes.ts");
   writeFixture(root, "apps/web/src/lib/new-logic.ts", "export const c = 3;\n");
   git("add", ".");
-  assert.deepEqual(addedFilesSinceBase(root), ["apps/web/src/lib/new-logic.ts"]);
+  const ci = { CI_BASE_SHA: git("rev-parse", "HEAD").trim() };
+  assert.deepEqual(addedFilesSinceBase(root, {}), ["apps/web/src/lib/new-logic.ts"]);
+  assert.deepEqual(addedFilesSinceBase(root, ci), []);
+  git("commit", "-q", "-m", "move and add");
+  assert.deepEqual(addedFilesSinceBase(root, ci), ["apps/web/src/lib/new-logic.ts"]);
 });
 
 test("checkPrimaryForegroundContrast flags text-white paired directly with bg-primary", (t) => {
