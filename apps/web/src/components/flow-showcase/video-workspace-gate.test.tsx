@@ -6,7 +6,7 @@ import { ROUTES } from "@/lib/routes";
 const dom = installDomTestGlobals();
 const { cleanup, render } = await import("@testing-library/react");
 const { MemoryRouter, Route, Routes } = await import("react-router");
-const { FlowShowcaseAdminGate } = await import("./flow-showcase-admin-gate");
+const { VideoWorkspaceGate } = await import("./video-workspace-gate");
 
 afterEach(cleanup);
 after(() => dom.restore());
@@ -18,13 +18,13 @@ function renderGate(user: { isAdmin?: boolean } | undefined, pending: boolean) {
         <Route
           path={ROUTES.FLOW_SHOWCASES}
           element={
-            <FlowShowcaseAdminGate
+            <VideoWorkspaceGate
               user={user}
               pending={pending}
               fallback={<p data-testid="skeleton">loading</p>}
             >
               <p data-testid="gallery">gallery</p>
-            </FlowShowcaseAdminGate>
+            </VideoWorkspaceGate>
           }
         />
         <Route path={ROUTES.HOME} element={<p data-testid="home">home</p>} />
@@ -33,7 +33,7 @@ function renderGate(user: { isAdmin?: boolean } | undefined, pending: boolean) {
   );
 }
 
-test("admins see the gallery", () => {
+test("users who can use Video (admins today) see the page", () => {
   const view = renderGate({ isAdmin: true }, false);
   assert.ok(view.queryByTestId("gallery"));
   assert.equal(view.queryByTestId("home"), null);
@@ -46,11 +46,17 @@ test("nothing but the fallback renders while the profile loads", () => {
   assert.equal(view.queryByTestId("home"), null);
 });
 
-test("non-admins and failed profile loads are redirected to the app home", () => {
+test("everyone else, and failed profile loads, are redirected to the app home", () => {
   for (const user of [{ isAdmin: false }, {}, undefined]) {
     const view = renderGate(user, false);
     assert.ok(view.queryByTestId("home"));
     assert.equal(view.queryByTestId("gallery"), null);
     view.unmount();
   }
+});
+
+test("a pending identity check overrides a previous admin profile", () => {
+  const view = renderGate({ isAdmin: true }, true);
+  assert.ok(view.queryByTestId("skeleton"));
+  assert.equal(view.queryByTestId("gallery"), null);
 });

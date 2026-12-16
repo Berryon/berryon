@@ -158,3 +158,35 @@
 .node-flow-canvas .nf-video-frame-slot .nf-reference-strip-thumbnail {
   cursor: default;
 }
+
+/*
+ * Narrow windows: the run button with its price never leaves the footer. The left controls
+ * shrink first (the model name ellipsizes), then wrap onto a second row, instead of pushing the
+ * run group out of the panel. NodeFlowViewportClamp keeps the panel itself on-screen.
+ */
+.node-flow-canvas .nf-composer-footer {
+  flex-wrap: nowrap;
+  height: auto;
+  min-height: 56px;
+}
+.node-flow-canvas .nf-composer-footer-left {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.node-flow-canvas .nf-composer-footer-right {
+  flex: none;
+  margin-left: auto;
+}
+.node-flow-canvas .nf-composer-footer-left [data-video-params-trigger] {
+  min-width: 0;
+  max-width: 100%;
+}
+.node-flow-canvas .nf-composer-footer-left [data-video-params-trigger] > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.node-flow-canvas .nf-viewport-clamp {
+  max-width: calc(100vw - 24px);
+}

@@ -42,8 +42,12 @@ export function ProjectList({
               <td className="px-3 py-2">
                 <Link
                   to={projectRoute(project)}
-                  onPointerEnter={() => prefetchCanvasRoute(project.id, project.editorType)}
-                  onFocus={() => prefetchCanvasRoute(project.id, project.editorType)}
+                  onPointerEnter={() =>
+                    prefetchCanvasRoute(project.id, project.editorType, project.userId)
+                  }
+                  onFocus={() =>
+                    prefetchCanvasRoute(project.id, project.editorType, project.userId)
+                  }
                   className="flex min-w-0 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <span className="relative block h-9 w-14 shrink-0 overflow-hidden rounded-md bg-muted/60">

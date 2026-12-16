@@ -5,6 +5,7 @@
 
 import { and, eq, isNull } from "drizzle-orm";
 import type { Context } from "hono";
+import { z } from "zod";
 import { db } from "../../db";
 import { projects } from "../../db/schema";
 import {
@@ -13,6 +14,11 @@ import {
   getAIGenerationRateLimitKey,
 } from "../../lib/rate-limit";
 import { errors } from "../../lib/response";
+
+// Transport-only approval: never store it in provider payloads or idempotency identities.
+export const generationApprovalSchema = z.object({
+  approvedMicroUsd: z.number().int().nonnegative().optional(),
+});
 
 export const DEFAULT_VIDEO_MODEL = "seedance-2.0-fast";
 

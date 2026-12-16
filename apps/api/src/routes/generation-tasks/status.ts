@@ -18,17 +18,19 @@ const statusRoute = new Hono().post(
 
     const { includePayload, taskIds } = c.req.valid("json");
     const tasks = includePayload
-      ? await getGenerationTaskStatuses({
-          userId: session.user.id,
-          taskIds,
-          includeQueueMetadata: false,
-        })
+      ? withTaskChargeReceipts(
+          await getGenerationTaskStatuses({
+            userId: session.user.id,
+            taskIds,
+            includeQueueMetadata: false,
+          }),
+        )
       : await getGenerationTaskStatusUpdates({
           userId: session.user.id,
           taskIds,
         });
 
-    return ok(c, { tasks: withTaskChargeReceipts(tasks) });
+    return ok(c, { tasks });
   },
 );
 

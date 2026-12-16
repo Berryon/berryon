@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { lazy, type ReactNode, Suspense, useEffect } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useLayoutEffect, useState } from "react";
 import { type Location, Navigate, Route, Routes, useLocation } from "react-router";
 import { siteUrl } from "@/site/lib/routes";
 import { CheckoutReturnHandler } from "./components/common/checkout-return-handler";
@@ -7,6 +7,7 @@ import { DialogsProvider } from "./components/common/dialogs";
 import { PaymentDialogLoading } from "./components/common/payment-dialog-loading";
 import { UpdateNotifier } from "./components/common/update-notifier";
 import { ErrorBoundary } from "./components/error-boundary";
+import { VideoWorkspaceRoute } from "./components/flow-showcase/video-workspace-gate";
 import { AppEntryDialogs } from "./components/layout/app-entry-dialogs";
 import { LoadingScreen } from "./components/loading-screen";
 import { ContentSuspense } from "./components/routing/content-suspense";
@@ -18,6 +19,7 @@ import { AppLayout } from "./layouts/app-layout";
 import { CanvasLayout } from "./layouts/canvas-layout";
 import { ContentLayout } from "./layouts/content-layout";
 import { type AppRouteDefinition, type AppRouteId, appRoutes } from "./lib/app-route-config";
+import { useSession } from "./lib/auth-client";
 import { preloadCanvasPageChunk, preloadNodeFlowPageChunk } from "./lib/canvas-prefetch";
 import { getFeatureGuideUrl } from "./lib/feature-guide";
 import { queryClient } from "./lib/query-client";
@@ -60,8 +62,8 @@ const MoodboardsPage = lazy(() =>
 const MoodboardDetailPage = lazy(() =>
   import("./pages/moodboards/detail").then((m) => ({ default: m.MoodboardDetailPage })),
 );
-const FlowShowcasesPage = lazy(() =>
-  import("./pages/flow-showcases").then((m) => ({ default: m.FlowShowcasesPage })),
+const VideoPage = lazy(() =>
+  import("./pages/flow-showcases").then((m) => ({ default: m.VideoPage })),
 );
 const AdminPage = lazy(() => import("./pages/admin").then((m) => ({ default: m.AdminPage })));
 const CanvasPage = lazy(() => preloadCanvasPageChunk().then((m) => ({ default: m.CanvasPage })));
@@ -135,6 +137,13 @@ function loadingPage(page: ReactNode) {
   return <Suspense fallback={<LoadingScreen />}>{page}</Suspense>;
 }
 
+/** Video editor routes share the workspace gate with the `/flows` page. */
+function videoPage(page: ReactNode) {
+  return (
+    <VideoWorkspaceRoute fallback={<LoadingScreen />}>{loadingPage(page)}</VideoWorkspaceRoute>
+  );
+}
+
 function loadingContent(page: ReactNode) {
   return <ContentSuspense>{page}</ContentSuspense>;
 }
@@ -167,7 +176,7 @@ const routeElements = {
   legacyProjects: <Navigate to={ROUTES.PROJECTS} replace />,
   explore: loadingContent(<ExplorePage />),
   admin: loadingContent(<AdminPage />),
-  flowShowcases: loadingContent(<FlowShowcasesPage />),
+  flowShowcases: loadingContent(<VideoPage />),
   legacySettings: <LegacySettingsRedirect />,
   legacyCanvasBase: <Navigate to={ROUTES.PROJECTS} replace />,
   legacyBrandSetupBase: <Navigate to={ROUTES.PROJECTS} replace />,
@@ -180,8 +189,8 @@ const routeElements = {
   homeDemoLab: HomeDemoLabPage ? loadingPage(<HomeDemoLabPage />) : null,
   canvasLayout: <CanvasLayout />,
   canvasNew: loadingPage(<CanvasNewPage />),
-  flowNew: loadingPage(<NodeFlowNewPage />),
-  flow: loadingPage(<NodeFlowPage />),
+  flowNew: videoPage(<NodeFlowNewPage />),
+  flow: videoPage(<NodeFlowPage />),
   brandSetup: loadingPage(<BrandSetupPage />),
   canvas: loadingPage(<CanvasPage />),
   notFound: loadingPage(<NotFoundPage />),
@@ -208,6 +217,19 @@ function renderRoutes(
 function App() {
   useCanvasGestureGuard();
   const location = useLocation();
+  const { data: session, isPending, isRefetching } = useSession();
+  const owner = session?.user.id;
+  const [cacheOwner, setCacheOwner] = useState(owner);
+  const switching = !isPending && !isRefetching && cacheOwner !== owner;
+  // Unmount old observers before clearing unscoped queries (assets, usage, etc.). The next
+  // account must not mount until the clear finishes, or we could erase its first requests.
+  useLayoutEffect(() => {
+    if (!switching) return;
+    if (cacheOwner) queryClient.clear();
+    setCacheOwner(owner);
+  }, [switching, cacheOwner, owner]);
+  if (switching && cacheOwner) return <LoadingScreen />;
+
   const locationState = location.state as { backgroundLocation?: Location } | null;
   const backgroundLocation = locationState?.backgroundLocation;
 

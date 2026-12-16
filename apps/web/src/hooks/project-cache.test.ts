@@ -6,12 +6,14 @@ import type { ListProjectsResponse, ProjectSummary, UpdateProject } from "@repo/
 import { QueryClient } from "@tanstack/react-query";
 import { transformSync } from "esbuild";
 import {
+  projectKeys as keysForOwner,
   mergeProjectUpdate,
   optimisticRemoveProjectFromProjectLists,
-  projectKeys,
   removeProjectFromListData,
   restoreProjectListSnapshots,
 } from "./project-cache";
+
+const projectKeys = keysForOwner("user-1");
 
 function makeProject(id: string, name: string): ProjectSummary {
   return {
@@ -45,7 +47,16 @@ test("optimistic project delete removes the project from every cached list and c
   );
   queryClient.setQueryData(projectKeys.list({ page: 2, limit: 20 }), makeList([deletedProject], 2));
 
-  const snapshots = optimisticRemoveProjectFromProjectLists(queryClient, deletedProject.id);
+  const other = keysForOwner("user-2");
+  const otherKey = other.list({ page: 1, limit: 20 });
+  queryClient.setQueryData(otherKey, makeList([deletedProject], 1));
+  const snapshots = optimisticRemoveProjectFromProjectLists(
+    queryClient,
+    "user-1",
+    deletedProject.id,
+  );
+  assert.equal(queryClient.getQueryData<ListProjectsResponse>(otherKey)?.projects.length, 1);
+  queryClient.setQueryData(otherKey, makeList([keptProject], 1));
 
   assert.deepEqual(
     queryClient
@@ -61,6 +72,10 @@ test("optimistic project delete removes the project from every cached list and c
   );
 
   restoreProjectListSnapshots(queryClient, snapshots);
+  assert.equal(
+    queryClient.getQueryData<ListProjectsResponse>(otherKey)?.projects[0]?.id,
+    keptProject.id,
+  );
 
   assert.deepEqual(
     queryClient
@@ -169,6 +184,9 @@ test("the update hook opts canvas saves into metadata and leaves lists stale wit
   const listKey = projectKeys.list({ page: 1, limit: 20 });
   queryClient.setQueryData(detailKey, detail);
   queryClient.setQueryData(listKey, makeList([makeProject(detail.id, detail.name)], 1));
+  const other = keysForOwner("user-2");
+  queryClient.setQueryData(other.detail(detail.id), { name: "Unrelated project" });
+  queryClient.setQueryData(other.infiniteList(), { pages: [] });
   const invalidation = mock.method(queryClient, "invalidateQueries");
   const requests: Array<{ query: { response: string }; json: UpdateProject }> = [];
   let serverData: Record<string, unknown> = { reviewRevision: 1, name: detail.name };
@@ -178,12 +196,14 @@ test("the update hook opts canvas saves into metadata and leaves lists stale wit
     module,
     exports: module.exports,
     require(specifier: string) {
+      if (specifier === "@/lib/auth-client")
+        return { useSession: () => ({ data: { user: { id: "user-1" } } }) };
       if (specifier === "@tanstack/react-query") {
         return { useQueryClient: () => queryClient, useMutation: (options: unknown) => options };
       }
       if (specifier === "./project-cache") {
         return {
-          projectKeys,
+          projectKeys: keysForOwner,
           mergeProjectUpdate,
           optimisticRemoveProjectFromProjectLists,
           restoreProjectListSnapshots,
@@ -267,6 +287,10 @@ test("the update hook opts canvas saves into metadata and leaves lists stale wit
     "local delta snapshot",
   );
   assert.equal(invalidation.mock.calls[3].arguments[0]?.refetchType, "none");
+  assert.deepEqual(queryClient.getQueryData(other.detail(detail.id)), {
+    name: "Unrelated project",
+  });
+  assert.equal(queryClient.getQueryState(other.infiniteList())?.isInvalidated, false);
   invalidation.mock.restore();
   queryClient.clear();
 });
@@ -292,11 +316,13 @@ test("quiet flow writes use the requested network mode and exact fresh confirmat
     module,
     exports: module.exports,
     require(specifier: string) {
+      if (specifier === "@/lib/auth-client")
+        return { useSession: () => ({ data: { user: { id: "user-1" } } }) };
       if (specifier === "@tanstack/react-query")
         return { useQueryClient: () => queryClient, useMutation: (options: unknown) => options };
       if (specifier === "./project-cache")
         return {
-          projectKeys,
+          projectKeys: keysForOwner,
           mergeProjectUpdate,
           optimisticRemoveProjectFromProjectLists,
           restoreProjectListSnapshots,

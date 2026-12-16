@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { api, quietApi, unwrap } from "@/lib/api";
+import { accountRequest, useConfirmedUserId } from "@/lib/auth-client";
 
 const ASSETS_KEY = "assets";
 const FOLDERS_KEY = "asset-folders";
@@ -27,15 +28,16 @@ export function useAssetSearch(enabled: boolean) {
 }
 
 export function useMoodboardAssetPages(query: string, enabled: boolean) {
+  const ownerId = useConfirmedUserId();
   return useInfiniteQuery({
-    queryKey: [ASSETS_KEY, "moodboard-images", query],
-    enabled,
+    queryKey: [ASSETS_KEY, "moodboard-images", ownerId, query],
+    enabled: enabled && !!ownerId,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam, signal }) =>
       unwrap(
         quietApi.api.assets.list.$post(
           { json: { type: "image", search: query || undefined, cursor: pageParam } },
-          { init: { signal } },
+          accountRequest(ownerId, signal),
         ),
       ),
     getNextPageParam: (page) => page.nextCursor ?? undefined,
@@ -48,20 +50,25 @@ export function useAssetList(params: {
   search?: string;
   enabled?: boolean;
 }) {
+  const ownerId = useConfirmedUserId();
   return useQuery({
     queryKey: [
       ASSETS_KEY,
+      ownerId,
       { folderId: params.folderId ?? null, type: params.type ?? null, search: params.search ?? "" },
     ],
-    enabled: params.enabled ?? true,
-    queryFn: async () => {
-      const res = await api.api.assets.list.$post({
-        json: {
-          folderId: params.folderId ?? undefined,
-          type: params.type ?? undefined,
-          search: params.search || undefined,
+    enabled: !!ownerId && (params.enabled ?? true),
+    queryFn: async ({ signal }) => {
+      const res = await api.api.assets.list.$post(
+        {
+          json: {
+            folderId: params.folderId ?? undefined,
+            type: params.type ?? undefined,
+            search: params.search || undefined,
+          },
         },
-      });
+        accountRequest(ownerId, signal),
+      );
       const json = await res.json();
       if (!json.success) throw new Error("Failed to list assets");
       return json.data;
@@ -70,10 +77,15 @@ export function useAssetList(params: {
 }
 
 export function useAssetFolders() {
+  const ownerId = useConfirmedUserId();
   return useQuery({
-    queryKey: [FOLDERS_KEY],
-    queryFn: async () => {
-      const res = await api.api.assets.folders.list.$post({ json: {} });
+    queryKey: [FOLDERS_KEY, ownerId],
+    enabled: !!ownerId,
+    queryFn: async ({ signal }) => {
+      const res = await api.api.assets.folders.list.$post(
+        { json: {} },
+        accountRequest(ownerId, signal),
+      );
       const json = await res.json();
       if (!json.success) throw new Error("Failed to list folders");
       return json.data;
@@ -82,10 +94,12 @@ export function useAssetFolders() {
 }
 
 export function useStorageUsage() {
+  const ownerId = useConfirmedUserId();
   return useQuery({
-    queryKey: [USAGE_KEY],
-    queryFn: async () => {
-      const res = await api.api.assets.usage.$post();
+    queryKey: [USAGE_KEY, ownerId],
+    enabled: !!ownerId,
+    queryFn: async ({ signal }) => {
+      const res = await api.api.assets.usage.$post(undefined, accountRequest(ownerId, signal));
       const json = await res.json();
       if (!json.success) throw new Error("Failed to get storage usage");
       return json.data;

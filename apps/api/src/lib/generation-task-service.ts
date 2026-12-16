@@ -113,8 +113,9 @@ type SubmitGenerationTaskInput =
   | SubmitTaskCommon<"image_decompose", DecomposeImageRequest | DecomposeImageTaskPayload>;
 
 type SubmitGenerationTaskOptions = {
-  /** Price the caller showed and the user approved, in micro-USD. Must match the live quote. */
+  /** Price the caller showed and the user approved, in micro-USD. Agent slots require an exact match. */
   approvedMicroUsd?: number;
+  approvalIsCap?: boolean;
   beforeReserve?: (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => Promise<void>;
   taskId?: string;
   idempotencyKey?: string;
@@ -308,7 +309,9 @@ async function submitGenerationTaskInternal(
   const preparedInputUrls = await evaluateTaskReferenceImages(input);
   const effectiveMetadata =
     preparedInputUrls.length > 0 ? { ...input.metadata, preparedInputUrls } : input.metadata;
-  const microUsdToReserve = await getMicroUsdToReserve(input);
+  const quotedMicroUsd = await getMicroUsdToReserve(input);
+  // Agent slots bind the exact quote. Direct caps limit the actual balance debit.
+  const microUsdToReserve = isSelfHostMode() ? 0 : quotedMicroUsd;
   const initialMediaInputs = getWorkflowMediaInputs(input);
   const capabilityProvider =
     desiredExecutionEngine === "cloudflare_workflow"
@@ -450,8 +453,21 @@ async function submitGenerationTaskInternal(
         });
       }
 
-      if (options?.approvedMicroUsd !== undefined && options.approvedMicroUsd !== microUsdToReserve)
-        throw new GenerationTaskSubmissionError("Slot price changed", 409, "QUOTE_CHANGED");
+      if (
+        options?.approvedMicroUsd !== undefined &&
+        (options.approvalIsCap
+          ? microUsdToReserve > options.approvedMicroUsd
+          : quotedMicroUsd !== options.approvedMicroUsd)
+      ) {
+        if (!options.approvalIsCap)
+          throw new GenerationTaskSubmissionError("Slot price changed", 409, "QUOTE_CHANGED");
+        throw new GenerationTaskSubmissionError(
+          "Price changed. Please confirm again.",
+          409,
+          "QUOTE_CHANGED",
+          { microUsd: microUsdToReserve },
+        );
+      }
       await options?.beforeReserve?.(tx);
       const persistedRequestPayload = attachGenerationExecutionSpec(
         baseRequestPayload,

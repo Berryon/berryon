@@ -14,8 +14,9 @@
   border-radius: 0;
   background: #000;
   color: #fff;
+  /* Cancels the shared Dialog's centering translate. Never pair it with `transform` in one rule:
+     the production CSS minifier (Lightning CSS) drops `translate` when `transform` follows. */
   translate: none;
-  transform: none;
   animation: none;
   overscroll-behavior: contain;
   user-select: none;

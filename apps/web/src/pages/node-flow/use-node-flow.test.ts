@@ -53,6 +53,37 @@ test("stale callbacks after conflict or unmount do not execute editor side effec
   }
 });
 
+test("an identity check pauses edits and autosave without losing dirty work", async () => {
+  const harness = setup({ autosave: true });
+  const flow = harness.render();
+  flow.change((doc) => ({ ...doc, viewport: { ...doc.viewport, x: 100 } }));
+  harness.render();
+  harness.render(true);
+  harness.advance(1000);
+  await flush();
+  assert.equal(flow.updateTitle("Wrong account"), false);
+  assert.equal(await flow.save(), false);
+  assert.equal((await flow.run("image")).status, "blocked");
+  assert.deepEqual(harness.events, []);
+  assert.equal(harness.render().dirty, true);
+  harness.advance(1000);
+  await flush();
+  assert.equal(harness.snapshots.length, 1);
+  assert.equal(harness.snapshots[0].viewport.x, 100);
+});
+
+test("a check starting during the save barrier prevents a queued submission", async () => {
+  const saved = deferred<void>();
+  const harness = setup({ persist: () => saved.promise });
+  const pending = harness.render().run("image");
+  await flush();
+  harness.render(true);
+  saved.resolve();
+  assert.equal((await pending).status, "blocked");
+  assert.deepEqual(harness.submittedKeys, []);
+  assert.equal(getNodeFlowRun(harness.render().document, "image")?.status, "unknown");
+});
+
 test("persists the frozen request and run key before allowing submission", async () => {
   const saved = deferred<void>();
   const harness = setup({ persist: () => saved.promise });
@@ -847,4 +878,102 @@ test("hydrateClipDuration populates missing clip duration without marking the ca
     harness.render().document.nodes.find((node) => node.id === "clip")?.media?.duration,
     6.5,
   );
+});
+
+test("stopping during the serialized save prevents any POST and releases the submitting run", async () => {
+  const saved = deferred<void>();
+  const controller = new AbortController();
+  const harness = setup({ persist: () => saved.promise });
+  const running = harness.render().run("image", { signal: controller.signal });
+  await flush();
+  assert.equal(harness.snapshots.length, 1);
+  controller.abort();
+  saved.resolve();
+  const outcome = await running;
+  assert.deepEqual(harness.submittedKeys, []);
+  assert.equal(outcome.status, "blocked");
+  assert.equal(getNodeFlowRun(harness.render().document, "image")?.status, "cancelled");
+});
+
+test("a group input change while saving prevents dispatch", async () => {
+  const saved = deferred<void>();
+  let changed = false;
+  const harness = setup({ persist: () => saved.promise });
+  const running = harness.render().run("image", { check: () => (changed ? "changed" : null) });
+  await flush();
+  changed = true;
+  saved.resolve();
+  assert.equal((await running).errorCode, "changed");
+  assert.deepEqual(harness.submittedKeys, []);
+});
+
+test("a price increase only retries the same key with the new cap after explicit confirmation", async () => {
+  for (const accept of [false, true]) {
+    let prompts = 0;
+    let submissions = 0;
+    const harness = setup({
+      confirm: async () => {
+        prompts++;
+        return accept;
+      },
+      submit: async () => {
+        if (++submissions === 1)
+          throw new ApiError("price", 409, "QUOTE_CHANGED", { microUsd: 25 });
+        return {
+          id: crypto.randomUUID(),
+          projectId,
+          status: "queued",
+          results: [],
+          errorMessage: null,
+        };
+      },
+    });
+    const outcome = await harness.render().run("image", { approvedMicroUsd: 10 });
+    assert.equal(prompts, 1);
+    assert.equal(new Set(harness.submittedKeys).size, 1);
+    assert.deepEqual(harness.submittedCaps, accept ? [10, 25] : [10]);
+    assert.equal(outcome.status, accept ? "submitted" : "failed");
+    assert.equal(
+      getNodeFlowRun(harness.render().document, "image")?.status,
+      accept ? "queued" : "failed",
+    );
+    if (!accept) assert.deepEqual(harness.errors, ["priceChanged"]);
+  }
+});
+
+test("self-host only approves a zero balance charge, even with an explicit provider estimate", async () => {
+  for (const approvedMicroUsd of [undefined, 18_000]) {
+    const harness = setup({ billingEnabled: false });
+    const outcome = await harness.render().run("image", { approvedMicroUsd });
+    assert.equal(outcome.status, "submitted");
+    assert.deepEqual(harness.submittedCaps, [0]);
+  }
+});
+
+test("a group reconfirmation persists and resubmits the rejected key only once", async () => {
+  let submissions = 0;
+  const harness = setup({
+    submit: async () => {
+      if (++submissions === 1) throw new ApiError("price", 409, "QUOTE_CHANGED", { microUsd: 25 });
+      return {
+        id: crypto.randomUUID(),
+        projectId,
+        status: "queued",
+        results: [],
+        errorMessage: null,
+      };
+    },
+  });
+  const check = () => null;
+  const first = await harness.render().run("image", { check, approvedMicroUsd: 10 });
+  assert.equal(first.errorCode, "QUOTE_CHANGED");
+  assert.ok(first.runId);
+  assert.deepEqual(harness.submittedCaps, [10]);
+  const next = await harness
+    .render()
+    .run("image", { check, approvedMicroUsd: 25, requoteRunId: first.runId });
+  assert.equal(next.status, "submitted");
+  assert.deepEqual(harness.submittedCaps, [10, 25]);
+  assert.deepEqual(harness.submittedKeys, [first.runId, first.runId]);
+  assert.equal(harness.render().document.runs.length, 1);
 });

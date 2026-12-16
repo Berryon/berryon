@@ -1,6 +1,6 @@
 import { CheckCircle, User, XCircle } from "@phosphor-icons/react";
 import { profileHandleSchema, type UpdatePublicProfile } from "@repo/shared";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -17,8 +17,9 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useUpdateProfile } from "@/hooks/use-profile";
+import { canWriteAccount, userMeQueryKey, useUserMe } from "@/hooks/use-user-me";
 import { api } from "@/lib/api";
-import { useSession } from "@/lib/auth-client";
+import { accountRequest, useSession } from "@/lib/auth-client";
 import { isValidProfileWebsiteInput } from "./account-profile-validation";
 import { useAccountDraft } from "./use-account-draft";
 
@@ -30,15 +31,11 @@ export function AccountTab() {
   const updateProfileMutation = useUpdateProfile();
 
   // Fetch full user data (includes timezone)
-  const { data: userData } = useQuery({
-    queryKey: ["user", "me"],
-    queryFn: async () => {
-      const response = await api.api.user.me.$get();
-      const json = await response.json();
-      if (!json.success) throw new Error(json.error?.message || t("account.updateFailed"));
-      return json.data;
-    },
-  });
+  const { data: userData } = useUserMe();
+  // A recheck withholds authorization. Keep the last values for this login as draft defaults only.
+  const profile = userData ?? queryClient.getQueryData<typeof userData>(userMeQueryKey(session));
+  const canWrite = Boolean(userData && session && userData.id === session.user.id);
+  const stillCurrent = () => canWriteAccount(queryClient, session);
 
   // All available IANA timezones
   const timezones = useMemo(() => {
@@ -55,16 +52,21 @@ export function AccountTab() {
 
   const updateTz = useMutation({
     mutationFn: async (tz: string) => {
-      const res = await api.api.user.timezone.$post({ json: { timezone: tz } });
+      if (!stillCurrent()) throw new Error("Session changed");
+      const res = await api.api.user.timezone.$post(
+        { json: { timezone: tz } },
+        accountRequest(session?.user.id),
+      );
       const json = await res.json();
       if (!json.success) throw new Error(t("account.timezoneUpdateFailed"));
       return json.data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["user", "me"] });
+    onSuccess: ({ id }) => {
+      if (id !== session?.user.id || !stillCurrent()) return;
+      queryClient.invalidateQueries({ queryKey: userMeQueryKey(session) });
     },
     onError: () => {
-      toast.error(t("account.timezoneUpdateFailed"));
+      if (stillCurrent()) toast.error(t("account.timezoneUpdateFailed"));
     },
   });
 
@@ -75,7 +77,6 @@ export function AccountTab() {
   // Auto-detect browser timezone on first login (when stored tz is still "UTC")
   const storedTimezone = userData?.timezone;
   useEffect(() => {
-    if (!storedTimezone) return;
     if (storedTimezone !== "UTC") return;
     const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (browserTz && browserTz !== "UTC") {
@@ -85,35 +86,40 @@ export function AccountTab() {
 
   const updateNameMutation = useMutation({
     mutationFn: async (newName: string) => {
-      const response = await api.api.user.me.$patch({
-        json: { name: newName },
-      });
+      if (!stillCurrent()) throw new Error("Session changed");
+      const response = await api.api.user.me.$patch(
+        {
+          json: { name: newName },
+        },
+        accountRequest(session?.user.id),
+      );
       const json = await response.json();
       if (!json.success) {
         throw new Error(json.error?.message || t("account.updateFailed"));
       }
       return json.data;
     },
-    onSuccess: ({ name, handle, bio, website }) => {
-      queryClient.setQueryData<typeof userData>(["user", "me"], (current) =>
+    onSuccess: ({ id, name, handle, bio, website }) => {
+      if (id !== session?.user.id || !stillCurrent()) return;
+      queryClient.setQueryData<typeof userData>(userMeQueryKey(session), (current) =>
         current ? { ...current, name, handle, bio, website } : current,
       );
-      queryClient.invalidateQueries({ queryKey: ["user", "me"] });
-      refetchSession();
+      queryClient.invalidateQueries({ queryKey: userMeQueryKey(session) });
     },
   });
 
   const isSaving = updateNameMutation.isPending || updateProfileMutation.isPending;
   const {
     values: { name, handle, bio, website },
+    edits,
     edit,
     markSaved,
   } = useAccountDraft(
     {
-      name: userData?.name ?? session?.user.name ?? "",
-      handle: userData?.handle ?? "",
-      bio: userData?.bio ?? "",
-      website: userData?.website ?? "",
+      name: profile?.name ?? session?.user.name ?? "",
+      handle: profile?.handle ?? "",
+      bio: profile?.bio ?? "",
+      website: profile?.website ?? "",
     },
     isSaving,
   );
@@ -125,7 +131,7 @@ export function AccountTab() {
   };
 
   const handleSave = async () => {
-    if (!name.trim()) return;
+    if (!name.trim() || isSaving || !canWrite || !session || !stillCurrent()) return;
     setSaveStatus("idle");
 
     const trimmedHandle = handle.trim();
@@ -146,26 +152,30 @@ export function AccountTab() {
       }
     }
 
-    const publicProfile: UpdatePublicProfile = {
-      bio: bio.trim() || null,
-      website: trimmedWebsite || null,
-    };
-    if (trimmedHandle) {
-      publicProfile.handle = trimmedHandle;
+    const publicProfile: UpdatePublicProfile = {};
+    if (edits.bio !== undefined) publicProfile.bio = bio.trim() || null;
+    if (edits.website !== undefined) publicProfile.website = trimmedWebsite || null;
+    if (edits.handle !== undefined && trimmedHandle) publicProfile.handle = trimmedHandle;
+
+    if (Object.keys(publicProfile).length) {
+      try {
+        const updated = await updateProfileMutation.mutateAsync(publicProfile);
+        if (updated.id !== session.user.id || !stillCurrent()) return;
+      } catch {
+        if (stillCurrent()) showSaveError(t("account.profileUpdateFailed"));
+        return;
+      }
     }
 
-    try {
-      await updateProfileMutation.mutateAsync(publicProfile);
-    } catch {
-      showSaveError(t("account.profileUpdateFailed"));
-      return;
-    }
-
-    try {
-      await updateNameMutation.mutateAsync(name.trim());
-    } catch {
-      showSaveError(t("account.updateFailed"));
-      return;
+    if (edits.name !== undefined) {
+      try {
+        const updated = await updateNameMutation.mutateAsync(name.trim());
+        if (updated.id !== session.user.id || !stillCurrent()) return;
+        void refetchSession();
+      } catch {
+        if (stillCurrent()) showSaveError(t("account.updateFailed"));
+        return;
+      }
     }
 
     markSaved();
@@ -241,9 +251,9 @@ export function AccountTab() {
           <div className="space-y-2">
             <Label>{t("account.timezone")}</Label>
             <Select
-              value={userData?.timezone ?? "UTC"}
+              value={profile?.timezone ?? "UTC"}
               onValueChange={(v: string) => updateTz.mutate(v)}
-              disabled={updateTz.isPending}
+              disabled={!canWrite || updateTz.isPending}
             >
               <SelectTrigger className="max-w-xs bg-background">
                 <SelectValue />
@@ -260,7 +270,7 @@ export function AccountTab() {
           </div>
 
           <div className="flex items-center gap-3">
-            <Button onClick={handleSave} disabled={isSaving || !name.trim()}>
+            <Button onClick={handleSave} disabled={!canWrite || isSaving || !name.trim()}>
               {isSaving ? t("account.saving") : t("account.save")}
             </Button>
             {saveStatus === "success" && (

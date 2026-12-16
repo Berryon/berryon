@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
+import { useGenerationTaskCreatedAt } from "@/hooks/use-flow-history";
 import { downloadFileWithFallback } from "@/lib/download-utils";
 import {
   INITIAL_MEDIA_LOAD_RETRY,
@@ -28,6 +29,7 @@ import {
   mediaLoadSucceeded,
 } from "@/lib/media-load-error";
 import { getNodeFlowNodeSize } from "@/lib/node-flow";
+import { formatHistoryDateTime } from "@/lib/node-flow-history-insert";
 import { getNodeFlowDisplayMedia } from "@/lib/node-flow-result-preview";
 import {
   formatNodeFlowVideoTime,
@@ -38,6 +40,7 @@ import {
 } from "@/lib/node-flow-video-controls";
 import type { NodeFlowVideoControlAction } from "@/lib/node-flow-video-controls-types";
 import { useNodeFlowUI } from "./context";
+import { useNodeFlowDialogReturnFocus } from "./dialog-return-focus";
 import { FlowIcon } from "./flow-icons";
 import { NodeFlowMediaLoadError } from "./media-load-error";
 import { getNodeFlowPreviewApplyAction } from "./media-preview-actions";
@@ -45,6 +48,13 @@ import { FlowTooltip } from "./reference-tooltip";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 import "./preview.css";
 import "./media-preview.css";
+
+/** Mounts with the open dialog only, so a closed preview never looks the task up. */
+export function NodeFlowTaskCreatedAt({ taskId }: { taskId: string | null | undefined }) {
+  const { i18n } = useTranslation("nodeFlow");
+  const createdAt = useGenerationTaskCreatedAt(taskId);
+  return createdAt ? formatHistoryDateTime(createdAt, i18n.resolvedLanguage ?? i18n.language) : "";
+}
 
 export function NodeFlowMediaPreview({
   node,
@@ -58,6 +68,7 @@ export function NodeFlowMediaPreview({
   const { t } = useTranslation("nodeFlow");
   const ui = useNodeFlowUI();
   const [inspecting, setInspecting] = useState(false);
+  const returnFocus = useNodeFlowDialogReturnFocus(open, node.id);
   const media = getNodeFlowDisplayMedia(ui.document, node);
   const mediaUrl = media?.url;
   // A failed load stays visible (and disables Apply) until the same URL loads successfully.
@@ -116,7 +127,7 @@ export function NodeFlowMediaPreview({
       <DialogContent
         ref={nodeFlowWheelGuard}
         hideCloseButton
-        className="node-flow-canvas nf-preview nodrag nopan nowheel"
+        className="node-flow-canvas nf-preview nodrag nopan nowheel left-0 top-0 translate-x-0 translate-y-0"
         style={
           {
             "--nf-preview-aspect": width && height ? width / height : size.width / size.height,
@@ -125,6 +136,7 @@ export function NodeFlowMediaPreview({
         data-inspecting={inspecting || undefined}
         srTitle={title}
         srDescription={t("media.previewDescription")}
+        onCloseAutoFocus={returnFocus}
         onEscapeKeyDown={(event) => {
           if (document.fullscreenElement) {
             // Native fullscreen owns the first Escape: leave it and keep the preview open.
@@ -248,7 +260,9 @@ export function NodeFlowMediaPreview({
                 </div>
                 <div>
                   <dt>{t("p1.preview.date")}</dt>
-                  <dd />
+                  <dd>
+                    <NodeFlowTaskCreatedAt taskId={origin?.taskId} />
+                  </dd>
                 </div>
               </dl>
             </aside>

@@ -2,6 +2,7 @@ import { extractImageTaskPayload, RUNNING_TASK_CANCEL_AFTER_MS } from "@repo/sha
 import { and, asc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db } from "../db";
 import { generationAttempts, generationTasks } from "../db/schema";
+import { clearDelivery } from "../worker/delivery-checkpoint";
 import { reconcileAgentGenerationTaskOutcomeTx } from "./agent-generation-task-outcome";
 import { refundTaskReservation } from "./balance-service";
 import { getRefundLedgerTypeForTaskType } from "./generation-task-pricing";
@@ -185,6 +186,7 @@ async function cancelLegacyTask(
     .returning();
 
   if (!updatedTask) return null;
+  await clearDelivery(updatedTask.id, tx);
   if (updatedTask.reservationStatus !== "reserved") return updatedTask;
 
   await refundTaskReservation(

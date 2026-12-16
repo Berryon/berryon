@@ -89,7 +89,7 @@ export type CreateMenu = {
   direction?: "input" | "output";
 };
 
-export function useNodeFlowEditor(flow: FlowController) {
+export function useNodeFlowEditor(flow: FlowController, paused = false) {
   const { t } = useTranslation("nodeFlow");
   const graph = useReactFlow();
   const [nodes, setNodes, onNodesChange] = useNodesState<EditorNode>(
@@ -672,16 +672,23 @@ export function useNodeFlowEditor(flow: FlowController) {
     },
     [commit, copy, nodes, pasteText],
   );
+  // Cmd/Ctrl+V pastes from the native `paste` event's clipboardData below, which needs no
+  // permission. Only the explicit context-menu Paste reads the async clipboard API (and may
+  // prompt); a denied or unavailable read falls back to this editor's last successful copy.
   const paste = useCallback(async () => {
     if (flow.conflict) return false;
-    let text = clipboardText;
+    let text: string;
     try {
       text = await navigator.clipboard.readText();
     } catch {
-      // Context-menu paste can fall back to this editor's last successful copy.
+      // Only explain the denial when the fallback had nothing to paste: after a successful
+      // fallback, "press Cmd/Ctrl+V" would invite a duplicate paste.
+      const pasted = !!clipboardText && pasteText(clipboardText);
+      if (!pasted) toast.info(t("clipboardReadDenied"));
+      return pasted;
     }
     return text ? pasteText(text) : false;
-  }, [clipboardText, flow.conflict, pasteText]);
+  }, [clipboardText, flow.conflict, pasteText, t]);
 
   const undo = useCallback(() => {
     if (!flow.conflict) flow.edit((document) => history.undo(document));
@@ -691,6 +698,7 @@ export function useNodeFlowEditor(flow: FlowController) {
   }, [flow.edit, flow.conflict, history]);
 
   useEffect(() => {
+    if (paused) return;
     // The context menu restores canvas focus but still owns its commands until dismissed.
     const blocked = (event: Event) =>
       event.defaultPrevented || flow.conflict || !!menu || !isNodeFlowShortcutTarget(event.target);
@@ -750,6 +758,7 @@ export function useNodeFlowEditor(flow: FlowController) {
       window.removeEventListener("paste", pasteEvent);
     };
   }, [
+    paused,
     copy,
     flow.conflict,
     graph,

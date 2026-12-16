@@ -1,8 +1,9 @@
 import { generationTaskStatusUpdateSchema } from "@repo/shared";
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
 import { generationTasks } from "../db/schema";
 import { normalizeGenerationTaskResults } from "./generation-task-result-compat";
+import { projectChargeReceipt } from "./task-charge-receipt";
 
 export async function getGenerationTaskStatusUpdates(input: { userId: string; taskIds: string[] }) {
   const tasks = await db
@@ -21,6 +22,16 @@ export async function getGenerationTaskStatusUpdates(input: { userId: string; ta
       reservedMicroUsd: generationTasks.reservedMicroUsd,
       chargedMicroUsd: generationTasks.chargedMicroUsd,
       reservationStatus: generationTasks.reservationStatus,
+      // Keep polling lightweight. Read only the count from tagged or legacy image requests.
+      requestedImageCount: sql<number | null>`case
+        when ${generationTasks.type} = 'image_generate' and ${generationTasks.status} = 'succeeded'
+        then case
+          when ${generationTasks.requestPayload}->>'operation' = 'generate'
+            then ${generationTasks.requestPayload} #> '{payload,numberOfImages}'
+          when ${generationTasks.requestPayload}->>'operation' is null
+            then ${generationTasks.requestPayload}->'numberOfImages'
+        end
+      end`,
       errorCode: generationTasks.errorCode,
       attemptCount: generationTasks.attemptCount,
       executionEngine: generationTasks.executionEngine,
@@ -50,6 +61,7 @@ export async function getGenerationTaskStatusUpdates(input: { userId: string; ta
   return tasks.map((task) =>
     generationTaskStatusUpdateSchema.parse({
       ...task,
+      chargeReceipt: projectChargeReceipt(task),
       // Diagnostic text can quote a provider; clients render errorCode with their own copy.
       errorMessage: null,
       results: normalizeGenerationTaskResults(task.results),

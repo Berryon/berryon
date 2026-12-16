@@ -16,23 +16,22 @@ import {
 import { showCheckoutSuccessToast } from "@/lib/checkout-success-feedback";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
 
-const USER_ME_QUERY_KEY = ["user", "me"] as const;
-const ORDERS_QUERY_KEY = ["orders"] as const;
 const CHECKOUT_REFRESH_DELAYS_MS = [0, 700, 1400, 2600, 4200] as const;
 
 function wait(ms: number) {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
-async function refreshCheckoutQueries(queryClient: QueryClient) {
+async function refreshCheckoutQueries(queryClient: QueryClient, userId: string) {
+  const profileKey = ["user", "me", userId] as const;
   for (const delayMs of CHECKOUT_REFRESH_DELAYS_MS) {
     if (delayMs > 0) {
       await wait(delayMs);
     }
 
-    await queryClient.invalidateQueries({ queryKey: USER_ME_QUERY_KEY });
-    await queryClient.invalidateQueries({ queryKey: ORDERS_QUERY_KEY });
-    await queryClient.refetchQueries({ queryKey: USER_ME_QUERY_KEY });
+    await queryClient.invalidateQueries({ queryKey: profileKey });
+    await queryClient.invalidateQueries({ queryKey: ["orders", userId] });
+    await queryClient.refetchQueries({ queryKey: profileKey, type: "active" });
     return;
   }
 }
@@ -44,7 +43,7 @@ export function CheckoutReturnHandler() {
   const queryClient = useQueryClient();
   const { t } = useTranslation("common");
   const { data: session, isPending } = useSession();
-  const isAuthenticated = Boolean(session);
+  const userId = session?.user.id;
 
   useEffect(() => {
     const returnState = getCheckoutReturnState(location.search);
@@ -62,7 +61,7 @@ export function CheckoutReturnHandler() {
     }
 
     handledSearchRef.current = location.search;
-    if (!isAuthenticated) {
+    if (!userId) {
       handledSearchRef.current = null;
       return;
     }
@@ -112,7 +111,7 @@ export function CheckoutReturnHandler() {
         const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         if (!prefersReducedMotion) runCheckoutConfettiFireworks(confetti);
         try {
-          await refreshCheckoutQueries(queryClient);
+          await refreshCheckoutQueries(queryClient, userId);
         } catch (error) {
           console.error("Failed to refresh confirmed checkout", error);
         }
@@ -133,7 +132,7 @@ export function CheckoutReturnHandler() {
       if (handledSearchRef.current === location.search) handledSearchRef.current = null;
     };
   }, [
-    isAuthenticated,
+    userId,
     isPending,
     location.hash,
     location.pathname,

@@ -52,8 +52,9 @@ function ErrorButton() {
 }
 
 export function AdminPage() {
-  const { data: session, isPending: isSessionPending } = useSession();
-  const userId = session?.user.id;
+  const { data: session, isPending, isRefetching, error } = useSession();
+  const isSessionPending = isPending || isRefetching;
+  const userId = isSessionPending || error ? undefined : session?.user.id;
   const { data, isLoading } = useAdminCheck(userId);
   const { t } = useTranslation("admin");
 

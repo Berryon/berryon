@@ -6,6 +6,7 @@ import {
   type NodeFlowMedia,
   type PublishFlowShowcaseInput,
 } from "@repo/shared";
+import { PROJECT_NAME_MAX_LENGTH } from "./project-action-state";
 
 type NodeFlowNode = NodeFlowDocument["nodes"][number];
 type NodeTypeCounts = FlowShowcaseSummary["nodeTypeCounts"];
@@ -355,13 +356,21 @@ export function buildShowcasePublishInput(draft: ShowcasePublishDraft): Showcase
   };
 }
 
-/** Admin-route access: nothing renders while the profile loads, then admins pass and others leave. */
-export type FlowShowcaseAccess = "loading" | "allowed" | "denied";
-
-export function getFlowShowcaseAccess(
-  user: { isAdmin?: boolean } | null | undefined,
-  pending: boolean,
-): FlowShowcaseAccess {
-  if (user?.isAdmin === true) return "allowed";
-  return pending ? "loading" : "denied";
+/**
+ * Name for a project made with "Use this template": the localized title with a copy mark, e.g.
+ * "A Cloud Looking for Work (copy)". `format` wraps a title in the localized pattern; the title is
+ * shortened so the mark always survives the API's name limit.
+ */
+export function showcaseCopyName(title: string, format: (title: string) => string): string {
+  const trimmed = title.trim();
+  const overhead = format("").length;
+  const room = Math.max(1, PROJECT_NAME_MAX_LENGTH - overhead);
+  if (trimmed.length <= room) return format(trimmed);
+  // The API measures UTF-16 length. Keep whole code points and leave room for the ellipsis.
+  let fitted = "";
+  for (const char of trimmed) {
+    if (fitted.length + char.length >= room) break;
+    fitted += char;
+  }
+  return format(`${fitted.trimEnd()}…`);
 }

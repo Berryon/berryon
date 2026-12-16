@@ -9,9 +9,15 @@ import { extractImageTaskPayload, extractVideoTaskPayload } from "@repo/shared";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { aiImages, aiUsageHistory, generationTasks } from "../db/schema";
+import { clearDelivery } from "../worker/delivery-checkpoint";
 import { reconcileAgentGenerationTaskOutcomeTx } from "./agent-generation-task-outcome";
-import { consumeTaskReservation, refundTaskReservation } from "./balance-service";
+import {
+  consumeTaskReservation,
+  refundTaskReservation,
+  settleTaskReservation,
+} from "./balance-service";
 import type { ClaimedTaskExecutionPayload, TaskClaimFence } from "./generation-task-repository";
+import { imageDeliveryChargeMicroUsd, imageDeliveryCounts } from "./image-delivery";
 import { isAutomaticLayerize, settleLayerizeSuccessTx } from "./layerize-finalization";
 
 interface UploadedImageAsset {
@@ -144,6 +150,7 @@ export async function finalizeGenerationTaskSuccess(
   const now = new Date();
 
   return db.transaction(async (tx) => {
+    await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
     if (task.type === "image_generate") {
       if (!("images" in input)) {
         throw new Error(`Expected image assets for task ${task.id}`);
@@ -155,13 +162,18 @@ export async function finalizeGenerationTaskSuccess(
         tagged.operation === "generate" ? (tagged.payload.aspectRatio ?? null) : null;
       const imageSize = tagged.operation === "generate" ? (tagged.payload.imageSize ?? null) : null;
       const automaticLayerize = isAutomaticLayerize(task, tagged);
+      // Layerize settles by layer count, which is never a requested image count.
+      const delivery =
+        !automaticLayerize && tagged.operation === "generate"
+          ? imageDeliveryCounts(tagged.payload.numberOfImages, input.images.length)
+          : null;
       const chargedMicroUsd = automaticLayerize
         ? await settleLayerizeSuccessTx(tx, {
             task,
             tagged,
             layerCount: input.images.length,
           })
-        : task.reservedMicroUsd;
+        : imageDeliveryChargeMicroUsd(task.reservedMicroUsd, delivery);
 
       const chargeByImage = splitChargeAcrossAssets(chargedMicroUsd, input.images.length);
       const insertedImages = await tx
@@ -230,7 +242,22 @@ export async function finalizeGenerationTaskSuccess(
         throw new Error(`Task ${task.id} claim was lost before success finalization`);
       }
 
-      if (!automaticLayerize) {
+      if (delivery && delivery.deliveredCount < delivery.requestedCount) {
+        const settlement = await settleTaskReservation(
+          {
+            taskId: task.id,
+            actualMicroUsd: chargedMicroUsd,
+            refundType: "generation_refund",
+            metadata: { providerModel: task.providerModel, ...delivery },
+          },
+          tx,
+        );
+        if (settlement?.chargedMicroUsd !== chargedMicroUsd) {
+          throw new Error(`Could not settle partial image delivery for task ${task.id}`);
+        }
+        updatedTask.chargedMicroUsd = chargedMicroUsd;
+        updatedTask.reservationStatus = "consumed";
+      } else if (!automaticLayerize) {
         await consumeTaskReservation(task.id, tx);
       }
 
@@ -246,6 +273,7 @@ export async function finalizeGenerationTaskSuccess(
         success: true,
       });
 
+      await clearDelivery(task.id, tx);
       await reconcileAgentGenerationTaskOutcomeTx(tx, task.id);
 
       if (task.projectId) {
@@ -360,6 +388,7 @@ export async function finalizeGenerationTaskSuccess(
       success: true,
     });
 
+    await clearDelivery(task.id, tx);
     await reconcileAgentGenerationTaskOutcomeTx(tx, task.id);
 
     if (task.projectId) {
@@ -393,6 +422,7 @@ export async function finalizeGenerationTaskFailure(
   const now = new Date();
 
   return executor.transaction(async (tx) => {
+    await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
     const [task] = await tx
       .update(generationTasks)
       .set({
@@ -444,6 +474,7 @@ export async function finalizeGenerationTaskFailure(
       errorMessage: input.errorMessage,
     });
 
+    await clearDelivery(task.id, tx);
     await reconcileAgentGenerationTaskOutcomeTx(tx, task.id);
 
     if (task.projectId) {
@@ -469,22 +500,25 @@ export async function recordGenerationTaskProviderRequestId(
     return null;
   }
 
-  const [task] = await db
-    .update(generationTasks)
-    .set({
-      providerRequestId: trimmed,
-      updatedAt: new Date(),
-    })
-    .where(
-      and(
-        eq(generationTasks.id, claim.id),
-        eq(generationTasks.attemptCount, claim.attemptCount),
-        eq(generationTasks.status, "running"),
-      ),
-    )
-    .returning();
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
+    const [task] = await tx
+      .update(generationTasks)
+      .set({
+        providerRequestId: trimmed,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(generationTasks.id, claim.id),
+          eq(generationTasks.attemptCount, claim.attemptCount),
+          eq(generationTasks.status, "running"),
+        ),
+      )
+      .returning();
 
-  return task ?? null;
+    return task ?? null;
+  });
 }
 
 export type { UploadedImageAsset, UploadedVideoAsset };

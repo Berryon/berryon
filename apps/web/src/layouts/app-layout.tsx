@@ -18,5 +18,5 @@ export function AppLayout() {
     return <Navigate to={ROUTES.LOGIN} state={{ from: location }} replace />;
   }
 
-  return <AppFrame />;
+  return <AppFrame key={session.user.id} />;
 }

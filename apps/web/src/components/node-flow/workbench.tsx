@@ -175,11 +175,11 @@ export function NodeFlowWorkbench(props: NodeFlowWorkbenchProps) {
   return (
     <div className="nf-workbench nodrag nowheel" ref={setPortalContainer}>
       <div className="nf-workbench-header">
-        <FlowTooltip label={t("backToProjects")} side="bottom">
+        <FlowTooltip label={t("backToVideos")} side="bottom">
           <button
             type="button"
             className="nf-workbench-brand"
-            aria-label={t("backToProjects")}
+            aria-label={t("backToVideos")}
             disabled={props.titleSaving}
             onClick={props.onBack}
           >

@@ -13,18 +13,28 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { api, unwrap } from "@/lib/api";
+import { useSession } from "@/lib/auth-client";
 import { normalizeBrandBrief } from "@/lib/brand-brief";
 
-export const brandBriefKeys = {
-  all: ["brand-briefs"] as const,
-  list: () => [...brandBriefKeys.all, "list"] as const,
-  kit: (brandKitId: string) => [...brandBriefKeys.all, "kit", brandKitId] as const,
-  detail: (projectId: string) => [...brandBriefKeys.all, projectId] as const,
-};
+export function brandBriefKeys(ownerId: string | undefined) {
+  const all = ["brand-briefs", ownerId ?? null] as const;
+  return {
+    all,
+    list: () => [...all, "list"] as const,
+    kit: (brandKitId: string) => [...all, "kit", brandKitId] as const,
+    detail: (projectId: string) => [...all, "project", projectId] as const,
+  };
+}
+
+function useBrandBriefKeys() {
+  const { data: session } = useSession();
+  return brandBriefKeys(session?.user.id);
+}
 
 export function useBrandKits() {
+  const keys = useBrandBriefKeys();
   return useQuery({
-    queryKey: brandBriefKeys.list(),
+    queryKey: keys.list(),
     queryFn: async () => {
       const data = await unwrap(api.api["brand-briefs"].list.$post({ json: {} }));
       return data.brandKits as BrandKitSummary[];
@@ -45,8 +55,9 @@ export async function fetchBrandBrief(projectId: string) {
 }
 
 export function useBrandBrief(projectId: string | undefined) {
+  const keys = useBrandBriefKeys();
   return useQuery({
-    queryKey: brandBriefKeys.detail(projectId ?? ""),
+    queryKey: keys.detail(projectId ?? ""),
     queryFn: () => fetchBrandBrief(projectId ?? ""),
     enabled: !!projectId,
     staleTime: 10_000,
@@ -55,8 +66,9 @@ export function useBrandBrief(projectId: string | undefined) {
 }
 
 export function useBrandKit(brandKitId: string | undefined) {
+  const keys = useBrandBriefKeys();
   return useQuery({
-    queryKey: brandBriefKeys.kit(brandKitId ?? ""),
+    queryKey: keys.kit(brandKitId ?? ""),
     queryFn: async () => {
       const data = await unwrap(
         api.api["brand-briefs"]["get-kit"].$post({
@@ -71,6 +83,7 @@ export function useBrandKit(brandKitId: string | undefined) {
 
 export function useCreateBrandKit() {
   const queryClient = useQueryClient();
+  const keys = useBrandBriefKeys();
   const { t } = useTranslation("brandKits");
 
   return useMutation({
@@ -79,8 +92,8 @@ export function useCreateBrandKit() {
       return data.brandKit;
     },
     onSuccess: (brandKit) => {
-      queryClient.invalidateQueries({ queryKey: brandBriefKeys.list() });
-      queryClient.setQueryData(brandBriefKeys.kit(brandKit.id), brandKit);
+      queryClient.invalidateQueries({ queryKey: keys.list() });
+      queryClient.setQueryData(keys.kit(brandKit.id), brandKit);
       toast.success(t("toast.created"));
     },
   });
@@ -88,6 +101,7 @@ export function useCreateBrandKit() {
 
 export function useUpdateBrandKit() {
   const queryClient = useQueryClient();
+  const keys = useBrandBriefKeys();
   const { t } = useTranslation("brandKits");
 
   return useMutation({
@@ -96,8 +110,8 @@ export function useUpdateBrandKit() {
       return data.brandKit;
     },
     onSuccess: (brandKit) => {
-      queryClient.invalidateQueries({ queryKey: brandBriefKeys.all });
-      queryClient.setQueryData(brandBriefKeys.kit(brandKit.id), brandKit);
+      queryClient.invalidateQueries({ queryKey: keys.all });
+      queryClient.setQueryData(keys.kit(brandKit.id), brandKit);
       toast.success(t("toast.updated"));
     },
   });
@@ -105,14 +119,15 @@ export function useUpdateBrandKit() {
 
 export function useDeleteBrandKit() {
   const queryClient = useQueryClient();
+  const keys = useBrandBriefKeys();
   const { t } = useTranslation("brandKits");
 
   return useMutation({
     mutationFn: (params: DeleteBrandKit) =>
       unwrap(api.api["brand-briefs"]["delete-kit"].$post({ json: params })),
     onSuccess: (_, { brandKitId }) => {
-      queryClient.removeQueries({ queryKey: brandBriefKeys.kit(brandKitId) });
-      queryClient.invalidateQueries({ queryKey: brandBriefKeys.list() });
+      queryClient.removeQueries({ queryKey: keys.kit(brandKitId) });
+      queryClient.invalidateQueries({ queryKey: keys.list() });
       toast.success(t("toast.deleted"));
     },
     onError: () => toast.error(t("toast.deleteFailed")),
@@ -121,6 +136,7 @@ export function useDeleteBrandKit() {
 
 export function useSaveBrandBrief() {
   const queryClient = useQueryClient();
+  const keys = useBrandBriefKeys();
 
   return useMutation({
     mutationFn: async (params: SaveBrandBrief) => {
@@ -131,14 +147,15 @@ export function useSaveBrandBrief() {
       };
     },
     onSuccess: (_, { projectId }) => {
-      queryClient.invalidateQueries({ queryKey: brandBriefKeys.list() });
-      queryClient.invalidateQueries({ queryKey: brandBriefKeys.detail(projectId) });
+      queryClient.invalidateQueries({ queryKey: keys.list() });
+      queryClient.invalidateQueries({ queryKey: keys.detail(projectId) });
     },
   });
 }
 
 export function useBindBrandKit() {
   const queryClient = useQueryClient();
+  const keys = useBrandBriefKeys();
 
   return useMutation({
     mutationFn: async (params: BindBrandKit) => {
@@ -149,21 +166,22 @@ export function useBindBrandKit() {
       };
     },
     onSuccess: (_, { projectId }) => {
-      queryClient.invalidateQueries({ queryKey: brandBriefKeys.detail(projectId) });
-      queryClient.invalidateQueries({ queryKey: brandBriefKeys.list() });
+      queryClient.invalidateQueries({ queryKey: keys.detail(projectId) });
+      queryClient.invalidateQueries({ queryKey: keys.list() });
     },
   });
 }
 
 export function useUnbindBrandKit() {
   const queryClient = useQueryClient();
+  const keys = useBrandBriefKeys();
 
   return useMutation({
     mutationFn: (params: UnbindBrandKit) =>
       unwrap(api.api["brand-briefs"]["unbind-project"].$post({ json: params })),
     onSuccess: (_, { projectId }) => {
-      queryClient.invalidateQueries({ queryKey: brandBriefKeys.detail(projectId) });
-      queryClient.invalidateQueries({ queryKey: brandBriefKeys.list() });
+      queryClient.invalidateQueries({ queryKey: keys.detail(projectId) });
+      queryClient.invalidateQueries({ queryKey: keys.list() });
     },
   });
 }

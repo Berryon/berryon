@@ -9,6 +9,7 @@ import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../../db";
 import { balanceLedger, generationTasks, user } from "../../db/schema";
+import { submitGenerationTask } from "../../lib/generation-task-service";
 import { servicesMiddleware } from "../../middleware/services";
 import { createMockServices, type MockAIService, type MockR2Service } from "../../test/mocks";
 import { cleanupDatabase, createTestProject, createTestUser } from "../../test/setup";
@@ -54,10 +55,10 @@ function createTestApp(overrides?: { aiService?: MockAIService; r2Service?: Mock
   };
 }
 
-function requestGenerate(app: Hono, body: Record<string, unknown>) {
+function requestGenerate(app: Hono, body: Record<string, unknown>, key?: string) {
   return app.request("/generate", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(key && { "Idempotency-Key": key }) },
     body: JSON.stringify(body),
   });
 }
@@ -122,6 +123,90 @@ describe("AI Image Generation Route", () => {
           success: false,
           error: { code: "GENERATION_CONTENT_BLOCKED", message: "Not allowed" },
         });
+        expect(await getDb().select().from(generationTasks)).toHaveLength(0);
+        expect(await getDb().select().from(balanceLedger)).toHaveLength(0);
+      },
+    );
+
+    it("validates and enforces even a zero image cap before reserving credits", async () => {
+      const { app } = createTestApp();
+      const input = {
+        projectId: testProject.id,
+        prompt: "a queued cat",
+        model: "nano-banana-2",
+        aspectRatio: "1:1",
+      };
+      for (const approvedMicroUsd of [-1, 0.5, "18000"]) {
+        expect((await requestGenerate(app, { ...input, approvedMicroUsd })).status).toBe(400);
+      }
+      const key = randomUUID();
+      const denied = await requestGenerate(app, { ...input, approvedMicroUsd: 0 }, key);
+      expect(denied.status).toBe(409);
+      expect(await denied.json()).toMatchObject({
+        error: { code: "QUOTE_CHANGED", details: { microUsd: 18_000 } },
+      });
+      expect(await getDb().select().from(generationTasks)).toHaveLength(0);
+      expect(await getDb().select().from(balanceLedger)).toHaveLength(0);
+      const confirmed = { ...input, approvedMicroUsd: 18_000 };
+      expect((await requestGenerate(app, confirmed, key)).status).toBe(201);
+      expect((await requestGenerate(app, confirmed, key)).status).toBe(201);
+      expect(await getDb().select().from(generationTasks)).toMatchObject([
+        { idempotencyKey: key, reservedMicroUsd: 18_000 },
+      ]);
+      expect(await getDb().select().from(balanceLedger)).toHaveLength(1);
+    });
+
+    it("accepts a zero self-host cap without debiting the balance", async () => {
+      vi.stubEnv("SELF_HOST_MODE", "true");
+      try {
+        const { app } = createTestApp();
+        const response = await requestGenerate(app, {
+          projectId: testProject.id,
+          prompt: "a queued cat",
+          model: "nano-banana-2",
+          aspectRatio: "1:1",
+          approvedMicroUsd: 0,
+        });
+        expect(response.status).toBe(201);
+        expect(await getDb().select().from(generationTasks)).toMatchObject([
+          { reservedMicroUsd: 0, reservationStatus: "reserved" },
+        ]);
+        expect(await getDb().select().from(balanceLedger)).toHaveLength(0);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
+    it.each([17_999, 18_001])(
+      "rejects a changed exact Agent slot quote of %i",
+      async (approvedMicroUsd) => {
+        const { aiService } = createTestApp();
+        const beforeReserve = vi.fn();
+        await expect(
+          submitGenerationTask(
+            {
+              type: "image_generate",
+              source: "agent",
+              userId: testUser.id,
+              projectId: testProject.id,
+              aiService,
+              request: {
+                projectId: testProject.id,
+                prompt: "a queued cat",
+                model: "nano-banana-2",
+                imageSize: "1K",
+                aspectRatio: "1:1",
+                numberOfImages: 1,
+              },
+            },
+            { approvedMicroUsd, approvalIsCap: false, beforeReserve },
+          ),
+        ).rejects.toMatchObject({
+          code: "QUOTE_CHANGED",
+          status: 409,
+          message: "Slot price changed",
+        });
+        expect(beforeReserve).not.toHaveBeenCalled();
         expect(await getDb().select().from(generationTasks)).toHaveLength(0);
         expect(await getDb().select().from(balanceLedger)).toHaveLength(0);
       },

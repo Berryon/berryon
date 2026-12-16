@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { env } from "@/env";
+import { useSession } from "@/lib/auth-client";
 import { SettingsModal, type SettingsTab } from "./settings-modal";
 
 interface SettingsContextValue {
@@ -21,6 +22,7 @@ let externalOpenSettingsModal: ((tab?: SettingsTab) => void) | null = null;
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const location = useLocation();
+  const { data: session } = useSession();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<SettingsTab>("account");
@@ -65,6 +67,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     <SettingsContext.Provider value={value}>
       {children}
       <SettingsModal
+        key={session?.user.id}
         open={isOpen}
         onOpenChange={setIsOpen}
         activeTab={activeTab}

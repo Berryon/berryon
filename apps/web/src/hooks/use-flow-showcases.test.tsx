@@ -82,7 +82,7 @@ test("cloning refreshes project lists, not showcases", async () => {
     await result.current.mutateAsync("show-1");
   });
   assert.ok(paths.includes("/api/flow-showcases/use"));
-  assert.deepEqual(invalidated, [[...projectKeys.lists()]]);
+  assert.deepEqual(invalidated, [[...projectKeys(MOCK_USER_ID).lists()]]);
 });
 
 for (const [name, useHook, path, input] of [

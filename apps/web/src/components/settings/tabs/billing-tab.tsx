@@ -16,8 +16,10 @@ import { DevBalanceStatePanel } from "@/components/settings/dev-balance-state-pa
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { userMeQueryKey, useUserMe } from "@/hooks/use-user-me";
 import { formatCurrency, formatDate } from "@/i18n/format";
 import { api } from "@/lib/api";
+import { useSession } from "@/lib/auth-client";
 import { queryContentState } from "@/lib/query-content-state";
 import { cn } from "@/lib/utils";
 import { useRechargeStore } from "@/stores/use-recharge-store";
@@ -30,22 +32,14 @@ export function BillingTab() {
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const openRecharge = useRechargeStore((s) => s.open);
   const queryClient = useQueryClient();
+  const { data: session } = useSession();
   const [refreshState, setRefreshState] = useState<"idle" | "refreshing" | "done">("idle");
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
   const refreshResetTimeoutRef = useRef<number | null>(null);
   const isRefreshing = refreshState === "refreshing";
   const isRefreshDone = refreshState === "done";
 
-  const { data: userData, isError: userError } = useQuery({
-    queryKey: ["user", "me"],
-    queryFn: async () => {
-      const response = await api.api.user.me.$get();
-      const json = await response.json();
-      if (!json.success)
-        throw new Error(json.error?.message || t("settings:billing.userDataFailed"));
-      return json.data;
-    },
-  });
+  const { data: userData, isError: userError } = useUserMe();
 
   useEffect(() => {
     return () => {
@@ -56,7 +50,7 @@ export function BillingTab() {
   }, []);
 
   const { data: ordersData, isLoading: isLoadingOrders } = useQuery({
-    queryKey: ["orders"],
+    queryKey: ["orders", session?.user.id],
     queryFn: async () => {
       const response = await api.api.orders.$get({ query: { page: "1", limit: "10" } });
       const json = await response.json();
@@ -105,8 +99,8 @@ export function BillingTab() {
     setRefreshState("refreshing");
     try {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["user", "me"] }),
-        queryClient.invalidateQueries({ queryKey: ["orders"] }),
+        queryClient.invalidateQueries({ queryKey: userMeQueryKey(session) }),
+        queryClient.invalidateQueries({ queryKey: ["orders", session?.user.id] }),
         new Promise((resolve) => window.setTimeout(resolve, MIN_REFRESH_FEEDBACK_MS)),
       ]);
       setRefreshState("done");

@@ -26,6 +26,9 @@ function makePlan(
       title: `Node ${nodeId}`,
       type: types[nodeId] ?? "image",
       microUsd: 8,
+      signature: null,
+      sourceIds: [],
+      pendingSourceIds: [],
       runStatus: "idle",
       upstreamNodeIds: deps
         ? (deps[nodeId] ?? [])
@@ -420,13 +423,13 @@ test("a step starts only after all of its upstream steps succeeded", async () =>
   const deps = world.deps();
   const startedWhenDStarted: string[][] = [];
   const run = deps.run;
-  deps.run = async (nodeId) => {
+  deps.run = async (nodeId, step) => {
     if (nodeId === "d") {
       startedWhenDStarted.push(
         ["a", "b", "c"].filter((id) => world.statuses.get(id) === "succeeded"),
       );
     }
-    return run(nodeId);
+    return run(nodeId, step);
   };
   const result = await runNodeFlowGroupExecution(plan, deps, { pollIntervalMs: 0 });
   assert.equal(result.outcome, "completed");
@@ -504,8 +507,8 @@ test("cancelling stops new steps and reports cancelled", async () => {
   const world = new ConcurrentWorld();
   const deps = world.deps();
   const run = deps.run;
-  deps.run = async (nodeId) => {
-    const submission = await run(nodeId);
+  deps.run = async (nodeId, step) => {
+    const submission = await run(nodeId, step);
     world.cancelled = true;
     return submission;
   };
@@ -705,4 +708,21 @@ test("an unknown step that stays unknown after recovery is reported for the next
   assert.deepEqual(result.failedNodeIds, ["a"]);
   assert.equal(result.retryNodeId, "a");
   assert.equal(result.steps.find((step) => step.nodeId === "b")?.result, "succeeded");
+});
+
+test("a queued requote may complete with the same id only for the confirmed submission", async () => {
+  for (const acceptedId of ["rejected-key", "other-key", undefined]) {
+    const world = new GroupRunWorld();
+    world.statuses.set("a", "failed");
+    world.script.set("a", ["active", "succeeded"]);
+    const plan = makePlan(["a"]);
+    plan.steps[0].requoteRunId = "rejected-key";
+    const deps = world.deps();
+    const result = await runNodeFlowGroupExecution(plan, {
+      ...deps,
+      getRunId: () => "rejected-key",
+      run: async (id, step) => ({ ...(await deps.run(id, step)), runId: acceptedId }),
+    });
+    assert.equal(result.outcome, acceptedId === "rejected-key" ? "completed" : "failed");
+  }
 });

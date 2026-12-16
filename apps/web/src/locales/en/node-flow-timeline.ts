@@ -12,7 +12,7 @@ export const timeline = {
   export: "Export film",
   exporting: "Exporting…",
   progress: "Rendered {{completed}}/{{total}}s",
-  result: "{{duration}} · {{size}} MB",
+  result: "{{duration}} · {{width}}×{{height}} · {{size}} MB",
   download: "Download",
   exportSrt: "Download subtitles (.srt)",
   exportFailed: "Could not export the film. Try again.",
@@ -40,6 +40,8 @@ export const timeline = {
   untitledVideo: "Untitled video",
   removeShot: "Remove from timeline",
   quality: "Quality",
+  qualityHint:
+    "Exported at this resolution in the film's aspect ratio (the ratio most of the film uses). Smaller clips are scaled up.",
   quality1080p: "1080p (5 Mbps)",
   quality720p: "720p (2.5 Mbps, smaller file)",
   uploading: "Uploading…",

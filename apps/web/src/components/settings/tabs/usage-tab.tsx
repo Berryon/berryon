@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/table";
 import { formatCount, formatDateTime } from "@/i18n/format";
 import { api } from "@/lib/api";
+import { accountRequest, useConfirmedUserId } from "@/lib/auth-client";
 
 /** Balance top-ups and grants are whole cents; per-run charges and refunds show $0.001. */
 const BALANCE_ENTRY_TYPES = new Set([
@@ -60,12 +61,17 @@ export function UsageTab() {
   const { t, i18n } = useTranslation("settings");
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["balance", "history", page],
-    queryFn: async () => {
-      const response = await api.api.user.balance.history.$get({
-        query: { page: String(page), limit: String(PAGE_SIZE) },
-      });
+  const ownerId = useConfirmedUserId();
+  const { data, isPending } = useQuery({
+    queryKey: ["balance", "history", ownerId, page],
+    enabled: !!ownerId,
+    queryFn: async ({ signal }) => {
+      const response = await api.api.user.balance.history.$get(
+        {
+          query: { page: String(page), limit: String(PAGE_SIZE) },
+        },
+        accountRequest(ownerId, signal),
+      );
       const json = await response.json();
       if (!json.success) {
         throw new Error(json.error?.message || t("usage.fetchFailed"));
@@ -108,7 +114,7 @@ export function UsageTab() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {isLoading ? (
+            {isPending ? (
               SKELETON_KEYS.map((key) => (
                 <TableRow key={key}>
                   <TableCell colSpan={4}>

@@ -2,6 +2,11 @@ export const batch = {
   title: "Batch queue",
   open: "Open batch queue",
   close: "Close batch queue",
+  unconfirmedQueue:
+    "The unfinished batch had no confirmed price, so it was not resumed. Select the shots and confirm again.",
+  selectionChanged: "The selected shots changed. Review the batch before starting again.",
+  startWithCost: "Start batch · {{cost}}",
+  confirm: "Generate {{count}} shot(s) for an estimated {{cost}}?",
   start: "Start batch",
   pause: "Pause",
   resume: "Resume",

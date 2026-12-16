@@ -22,11 +22,14 @@ import {
   useDeleteFlowShowcase,
   useUpdateFlowShowcase,
 } from "@/hooks/use-flow-showcases";
+import { useUpdateProject } from "@/hooks/use-projects";
+import { getCurrentUserId, useSession } from "@/lib/auth-client";
 import {
   formatShowcaseNodeCountLine,
   formatShowcaseRuntime,
   showcaseAspectRatioToCss,
   showcaseAspectRatioValue,
+  showcaseCopyName,
 } from "@/lib/flow-showcase";
 import { getNodeFlowRoute } from "@/lib/routes";
 
@@ -51,9 +54,12 @@ export function FlowShowcaseDetailDialog({
 }: FlowShowcaseDetailDialogProps) {
   const { t } = useTranslation("nodeFlow");
   const navigate = useNavigate();
+  const { data: session } = useSession();
+  const ownerId = session?.user.id;
   const clone = useCloneFlowShowcase();
   const update = useUpdateFlowShowcase();
   const remove = useDeleteFlowShowcase();
+  const rename = useUpdateProject({ quiet: true });
   const [confirm, setConfirm] = useState<AdminAction | null>(null);
   // The confirm copy must survive its own exit animation after the action resets state.
   const [confirmShown, setConfirmShown] = useState<AdminAction | null>(null);
@@ -63,7 +69,8 @@ export function FlowShowcaseDetailDialog({
   if (showcase && showcase !== shown) setShown(showcase);
   const current = showcase ?? shown;
   const copy = current ? resolveFlowShowcaseCopy(current.copy, locale) : null;
-  const busy = clone.isPending || update.isPending || remove.isPending;
+  const copying = clone.isPending || rename.isPending;
+  const busy = copying || update.isPending || remove.isPending;
 
   const countLine = current
     ? formatShowcaseNodeCountLine(current.nodeTypeCounts, ({ type, count }) =>
@@ -72,10 +79,24 @@ export function FlowShowcaseDetailDialog({
     : "";
 
   const use = async () => {
-    if (!current) return;
+    if (!current || !ownerId) return;
     try {
       const { projectId } = await clone.mutateAsync(current.id);
-      navigate(getNodeFlowRoute(projectId));
+      if (getCurrentUserId() !== ownerId) return;
+      // The server names the copy after the English title; give it the title the user just read
+      // plus a "(copy)" mark so it never looks like the original in lists and the switcher.
+      if (copy) {
+        const name = showcaseCopyName(copy.title, (title) =>
+          t("showcase.detail.copyName", { title }),
+        );
+        try {
+          await rename.mutateAsync({ id: projectId, data: { name } });
+        } catch {
+          // The project already exists. Do not invite the user to clone it a second time.
+          toast.warning(t("showcase.detail.copyNameFailed"));
+        }
+      }
+      if (getCurrentUserId() === ownerId) navigate(getNodeFlowRoute(projectId));
     } catch {
       toast.error(t("showcase.detail.useFailed"));
     }
@@ -203,8 +224,8 @@ export function FlowShowcaseDetailDialog({
                     disabled={busy}
                     onClick={() => void use()}
                   >
-                    {clone.isPending ? t("showcase.detail.using") : t("showcase.detail.use")}
-                    {!clone.isPending && <ArrowRightIcon aria-hidden="true" className="size-4" />}
+                    {copying ? t("showcase.detail.using") : t("showcase.detail.use")}
+                    {!copying && <ArrowRightIcon aria-hidden="true" className="size-4" />}
                   </Button>
                   {isAdmin && (
                     <div className="flex items-center gap-2 *:flex-1 sm:*:flex-none lg:*:flex-1">

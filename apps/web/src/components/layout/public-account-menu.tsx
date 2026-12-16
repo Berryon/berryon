@@ -1,6 +1,5 @@
 import { CaretDown, ClockCounterClockwise, GearSix, SignOut, Wallet } from "@phosphor-icons/react";
 import { formatBalanceUsd } from "@repo/shared";
-import { useQuery } from "@tanstack/react-query";
 import { lazy, type ReactElement, type ReactNode, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { CdnImage } from "@/components/common/cdn-image";
@@ -13,7 +12,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { api, unwrap } from "@/lib/api";
+import { useUserMe } from "@/hooks/use-user-me";
 import { authClient, useSession } from "@/lib/auth-client";
 import { queryClient } from "@/lib/query-client";
 import { ROUTES } from "@/lib/routes";
@@ -101,16 +100,8 @@ export function PublicAccountMenu({
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, []);
-  const account = useQuery(
-    {
-      queryKey: ["user", "me", session?.user.id],
-      queryFn: () => unwrap(api.api.user.me.$get()),
-      enabled: hydrated && Boolean(session?.user.id),
-      refetchOnWindowFocus: true,
-    },
-    queryClient,
-  );
-  const user = account.data?.id === session?.user.id ? account.data : undefined;
+  const account = useUserMe({ enabled: hydrated, refetchOnWindowFocus: true }, queryClient);
+  const user = account.data;
   const pricingPath = getLocalizedPath(ROUTES.PRICING, locale);
   const billingEnabled = user?.billingEnabled !== false;
   const balance = user?.balanceMicroUsd == null ? "—" : formatBalanceUsd(user.balanceMicroUsd);

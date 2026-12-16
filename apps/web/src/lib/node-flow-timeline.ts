@@ -2,6 +2,7 @@ import {
   NODE_FLOW_MUSIC_TRACKS,
   NODE_FLOW_SHOT_SIZES,
   type NodeFlowDocument,
+  type NodeFlowFilmQuality,
   type NodeFlowNode,
   type NodeFlowRunRecord,
   type NodeFlowTimeline,
@@ -114,7 +115,15 @@ export interface NodeFlowTimelinePlan {
   transition: NodeFlowTimelineTransition;
   totalSeconds: number;
   audio: NodeFlowTimelineAudioPlan;
+  /**
+   * Persisted export resolution. Timeline plans always carry one (1080p by default); a one-off
+   * clip plan leaves it unset so the exporter keeps the source frame size.
+   */
+  exportQuality?: NodeFlowFilmQuality;
 }
+
+/** Timeline export resolution when the document has not chosen one. */
+export const NODE_FLOW_TIMELINE_DEFAULT_EXPORT_QUALITY: NodeFlowFilmQuality = "1080p";
 
 export interface NodeFlowTimelineSubtitleCue {
   /** 0-based index in `plan.shots` (the shot this subtitle belongs to). */
@@ -419,6 +428,7 @@ export function buildNodeFlowTimeline(document: NodeFlowDocument): NodeFlowTimel
     transition: document.timeline?.transition ?? "cut",
     totalSeconds: shots.reduce((total, shot) => total + shot.duration, 0),
     audio: normalizeAudio(document.timeline?.audio),
+    exportQuality: document.timeline?.exportQuality ?? NODE_FLOW_TIMELINE_DEFAULT_EXPORT_QUALITY,
   };
 }
 
@@ -538,6 +548,7 @@ function writeTimeline(
   shots: readonly NodeFlowTimelineShotPlan[],
   transition: NodeFlowTimelineTransition,
   audio: NodeFlowTimelineAudioPlan,
+  exportQuality: NodeFlowFilmQuality | undefined,
 ): NodeFlowDocument {
   const videoIds = new Set(
     document.nodes.filter((node) => node.type === "video").map((node) => node.id),
@@ -553,6 +564,9 @@ function writeTimeline(
   const timeline: NodeFlowTimeline = { shots: records, transition };
   const audioRecord = persistedAudio(audio);
   if (audioRecord) timeline.audio = audioRecord;
+  // Only a non-default choice is written, so untouched timelines keep their persisted shape.
+  if (exportQuality && exportQuality !== NODE_FLOW_TIMELINE_DEFAULT_EXPORT_QUALITY)
+    timeline.exportQuality = exportQuality;
   if (document.timeline && timelineEquals(document.timeline, timeline)) return document;
   return { ...document, timeline };
 }
@@ -562,7 +576,13 @@ export function withNodeFlowTimeline(
   document: NodeFlowDocument,
   plan: NodeFlowTimelinePlan,
 ): NodeFlowDocument {
-  return writeTimeline(document, plan.shots, plan.transition, plan.audio);
+  return writeTimeline(
+    document,
+    plan.shots,
+    plan.transition,
+    plan.audio,
+    plan.exportQuality ?? document.timeline?.exportQuality,
+  );
 }
 
 /** Swap a shot with its neighbour; boundary/unknown moves leave the document untouched. */
@@ -711,6 +731,14 @@ export function setNodeFlowTimelineTransition(
   transition: NodeFlowTimelineTransition,
 ): NodeFlowDocument {
   return withNodeFlowTimeline(document, { ...buildNodeFlowTimeline(document), transition });
+}
+
+/** Persist the export resolution so the choice survives a reload. */
+export function setNodeFlowTimelineExportQuality(
+  document: NodeFlowDocument,
+  exportQuality: NodeFlowFilmQuality,
+): NodeFlowDocument {
+  return withNodeFlowTimeline(document, { ...buildNodeFlowTimeline(document), exportQuality });
 }
 
 /**

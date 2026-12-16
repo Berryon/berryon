@@ -34,6 +34,7 @@ import {
 } from "@/hooks/use-project-folders";
 import { projectKeys, useInfiniteProjects } from "@/hooks/use-projects";
 import { formatCount } from "@/i18n/format";
+import { useSession } from "@/lib/auth-client";
 import {
   createProjectFolderDialogController,
   projectFolderById,
@@ -71,6 +72,8 @@ export function ProjectsPage() {
   const { t, i18n } = useTranslation(["projects", "sharing", "common"]);
   const language = i18n.resolvedLanguage === "zh-CN" ? "zh-CN" : "en";
   const queryClient = useQueryClient();
+  const { data: session } = useSession();
+  const ownerId = session?.user.id;
   const [activeTab, setActiveTab] = useState("mine");
   const [view, setView] = useState<ProjectView>("grid");
   const [searchInput, setSearchInput] = useState("");
@@ -112,8 +115,8 @@ export function ProjectsPage() {
         await deleteProjectFolder(id);
       },
       onSubmitted: (outcome) => {
-        void invalidateProjectFolders(queryClient);
-        void queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
+        void invalidateProjectFolders(queryClient, ownerId);
+        void queryClient.invalidateQueries({ queryKey: projectKeys(ownerId).lists() });
         if (outcome.kind === "create" && outcome.parentId !== null) {
           const parentId = outcome.parentId;
           setExpandedFolderIds((previous) => [...new Set([...previous, parentId])]);
@@ -131,8 +134,9 @@ export function ProjectsPage() {
     }),
   );
 
+  // `/projects` is the Design list; video projects live on the Video page.
   const projectsQuery = useInfiniteProjects(
-    { search, sort, order, folderId },
+    { search, sort, order, folderId, editorType: "canvas" },
     { enabled: activeTab === "mine", limit: PROJECT_LIST_PAGE_SIZE },
   );
   const pages = projectsQuery.data?.pages ?? [];
@@ -284,10 +288,8 @@ export function ProjectsPage() {
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-sm font-medium tracking-wide text-muted-foreground">
-              Project Library
-            </p>
-            <h1 className="mt-3 text-4xl font-semibold tracking-tight">{t("page.title")}</h1>
+            <h1 className="text-3xl font-semibold tracking-tight">{t("page.title")}</h1>
+            <p className="mt-2 text-sm text-muted-foreground">{t("page.subtitle")}</p>
           </div>
 
           <CreateProjectActions className="flex flex-wrap items-center gap-2" />
@@ -297,7 +299,7 @@ export function ProjectsPage() {
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="mt-6" aria-label={t("sharing:tabs.label")}>
           <TabsTrigger value="mine" aria-controls="owned-projects-panel">
-            {t("sharing:tabs.mine")}
+            {t("page.myDesigns")}
           </TabsTrigger>
           <TabsTrigger value="shared" aria-controls="shared-projects-panel">
             {t("sharing:tabs.shared")}

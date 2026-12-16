@@ -105,7 +105,12 @@ export async function getCachedCanvasProject(
         const request = store.get(makeCacheKey(userId, projectId));
         request.onsuccess = () => {
           const record = request.result as StoredCanvasRecord | undefined;
-          if (!record || record.userId !== userId || record.projectId !== projectId) {
+          if (
+            !record ||
+            record.userId !== userId ||
+            record.project.userId !== userId ||
+            record.projectId !== projectId
+          ) {
             resolve(null);
             return;
           }
@@ -187,7 +192,7 @@ function scheduleIdleWrite(key: string, fn: () => void): void {
 }
 
 export function putCachedCanvasProject(userId: string, project: CachedCanvasProjectData): void {
-  if (!userId || !project.id || !isIndexedDbAvailable()) return;
+  if (!userId || project.userId !== userId || !project.id || !isIndexedDbAvailable()) return;
 
   const key = makeCacheKey(userId, project.id);
   const canvasRevision = project.canvasRevision ?? 0;
@@ -248,22 +253,18 @@ export function clearCachedCanvasProjects(): void {
   });
 }
 
-export function deleteCachedCanvasProject(projectId: string): void {
-  if (!projectId || !isIndexedDbAvailable()) return;
+export function deleteCachedCanvasProject(userId: string, projectId: string): void {
+  if (!userId || !projectId || !isIndexedDbAvailable()) return;
+  const key = makeCacheKey(userId, projectId);
+  pendingIdleWrites.get(key)?.();
+  pendingIdleWrites.delete(key);
+  lastPersistedRevision.delete(key);
 
   void openCacheDb().then((db) => {
     if (!db) return;
     try {
       const tx = db.transaction(STORE_NAME, "readwrite");
-      const store = tx.objectStore(STORE_NAME);
-      const index = store.index("projectId");
-      const cursorReq = index.openCursor(IDBKeyRange.only(projectId));
-      cursorReq.onsuccess = () => {
-        const cursor = cursorReq.result;
-        if (!cursor) return;
-        store.delete(cursor.primaryKey);
-        cursor.continue();
-      };
+      tx.objectStore(STORE_NAME).delete(key);
     } catch {
       // Ignore storage errors.
     }

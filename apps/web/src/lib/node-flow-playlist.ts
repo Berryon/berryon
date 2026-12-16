@@ -1,5 +1,6 @@
 import type {
   NodeFlowDocument,
+  NodeFlowFilmQuality,
   NodeFlowNode,
   NodeFlowPlaylist,
   NodeFlowPlaylistClip,
@@ -9,6 +10,7 @@ import { getNodeFlowRunLifecycle } from "./node-flow-run-lifecycle";
 import {
   getNodeFlowVideoSourceDuration,
   NODE_FLOW_MUSIC_DEFAULTS,
+  NODE_FLOW_TIMELINE_DEFAULT_EXPORT_QUALITY,
   type NodeFlowTimelinePlan,
   type NodeFlowTimelineShotPlan,
 } from "./node-flow-timeline";
@@ -125,7 +127,34 @@ function replacePlaylistClips(
   const playlistNode = index === -1 ? null : document.nodes[index];
   if (!playlistNode || !isNodeFlowPlaylistNode(playlistNode)) return document;
   const nodes = [...document.nodes];
-  nodes[index] = { ...playlistNode, playlist: { clips: nextClips } };
+  // Keep the playlist's other settings (export resolution) when its clips change.
+  nodes[index] = { ...playlistNode, playlist: { ...playlistNode.playlist, clips: nextClips } };
+  return { ...document, nodes };
+}
+
+/** Persist the playlist's export resolution; an unknown playlist or no-op returns the document. */
+export function setNodeFlowPlaylistExportQuality(
+  document: NodeFlowDocument,
+  playlistId: string,
+  exportQuality: NodeFlowFilmQuality,
+): NodeFlowDocument {
+  const index = document.nodes.findIndex((node) => node.id === playlistId);
+  const playlistNode = index === -1 ? null : document.nodes[index];
+  if (!playlistNode || !isNodeFlowPlaylistNode(playlistNode)) return document;
+  if (
+    (playlistNode.playlist.exportQuality ?? NODE_FLOW_TIMELINE_DEFAULT_EXPORT_QUALITY) ===
+    exportQuality
+  )
+    return document;
+  const { exportQuality: _previous, ...playlist } = playlistNode.playlist;
+  const nodes = [...document.nodes];
+  nodes[index] = {
+    ...playlistNode,
+    playlist:
+      exportQuality === NODE_FLOW_TIMELINE_DEFAULT_EXPORT_QUALITY
+        ? playlist
+        : { ...playlist, exportQuality },
+  };
   return { ...document, nodes };
 }
 
@@ -378,6 +407,7 @@ export function buildNodeFlowPlaylistPlan(
     transition: "cut",
     totalSeconds: shots.reduce((total, shot) => total + shot.duration, 0),
     audio: { ...NODE_FLOW_MUSIC_DEFAULTS },
+    exportQuality: playlistNode.playlist.exportQuality ?? NODE_FLOW_TIMELINE_DEFAULT_EXPORT_QUALITY,
   };
 }
 
@@ -438,7 +468,7 @@ export function removeNodeFlowPlaylistMissingClips(
   return {
     ...document,
     nodes: document.nodes.map((node) =>
-      node.id === playlistId ? { ...node, playlist: { clips } } : node,
+      node.id === playlistId ? { ...node, playlist: { ...playlist.playlist, clips } } : node,
     ),
   };
 }
@@ -492,7 +522,10 @@ export function addNodeFlowPlaylistClips(
   }
   if (appended.length === 0) return document;
   const nodes = [...document.nodes];
-  nodes[index] = { ...playlistNode, playlist: { clips: [...existingClips, ...appended] } };
+  nodes[index] = {
+    ...playlistNode,
+    playlist: { ...playlistNode.playlist, clips: [...existingClips, ...appended] },
+  };
   return { ...document, nodes };
 }
 

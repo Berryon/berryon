@@ -177,6 +177,10 @@ export async function getSessionOrMock(c: Context): Promise<SessionData | null> 
   let pending = requestSessionCache.get(c);
   if (!pending) {
     pending = resolveSessionOrMock(c).then((result) => {
+      // Another tab can replace the cookie before the original tab hears about it.
+      // A caller may pin its expected account, never select the authenticated user.
+      const expectedOwner = c.req.raw.headers.get("X-Expected-User-Id");
+      if (expectedOwner !== null && expectedOwner !== result?.user.id) return null;
       if (result) identifyRequest(result.user.id, result.session.id);
       return result;
     });
