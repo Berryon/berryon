@@ -40,7 +40,6 @@ vi.mock("../../lib/mock-session", () => ({
 // Import after mock setup
 import presignRoute from "./presign";
 
-// Create a test app with mock services
 function createTestApp(mockR2?: MockR2Service) {
   const { r2Service } = createMockServices();
   const app = new Hono();

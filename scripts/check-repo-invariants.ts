@@ -809,7 +809,7 @@ export function addedFilesSinceBase(root: string): string[] {
   const git = (args: string[]) =>
     execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
   try {
-    // biome-ignore lint/suspicious/noUndeclaredEnvVars: CI comparison base, read directly as in scripts/ci-check.mjs.
+    // biome-ignore lint/suspicious/noUndeclaredEnvVars: CI comparison base, read directly as in scripts/ci.mjs.
     const ciBase = process.env.CI_BASE_SHA?.trim();
     const base = ciBase || git(["merge-base", "origin/main", "HEAD"]).trim();
     if (!base || /^0+$/.test(base)) return [];

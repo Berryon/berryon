@@ -90,9 +90,7 @@ function FloatingBarContent({
         if (Math.abs(e.deltaX) > 0) e.preventDefault();
       }}
     >
-      {/* Main controls row */}
       <div className="flex items-center gap-3">
-        {/* Ref image thumbnails */}
         <div className="flex items-center gap-1.5">
           {refImages.map((img) => (
             <button
@@ -128,7 +126,6 @@ function FloatingBarContent({
 
         <div className="h-5 w-px bg-border/80" />
 
-        {/* Mode toggle */}
         <div className="flex items-center rounded-[12px] bg-muted/65 p-0.5">
           <button
             type="button"
@@ -156,7 +153,6 @@ function FloatingBarContent({
           </button>
         </div>
 
-        {/* Mode-specific controls */}
         {mode === "video" && <VideoMode shape={shape} refImages={refImages} />}
       </div>
 

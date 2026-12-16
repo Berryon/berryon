@@ -69,7 +69,6 @@ const presignRoute = new Hono()
       return errors.tooManyRequests(c, "Hourly upload limit exceeded");
     }
 
-    // Verify project access
     const { error: projectError } = await verifyProjectAccess(c, projectId, session.user.id);
     if (projectError) return projectError;
 
@@ -116,7 +115,6 @@ const presignRoute = new Hono()
     const { projectId, key, filename, contentType, fileSize, width, height, duration } =
       c.req.valid("json");
 
-    // Verify project access
     const { error: projectError } = await verifyProjectAccess(c, projectId, session.user.id);
     if (projectError) return projectError;
 

@@ -158,7 +158,6 @@ export const AssetCard = memo(function AssetCard({
           }
         }}
       >
-        {/* Preview area */}
         <div className="relative aspect-square w-full overflow-hidden bg-muted/30">
           {asset.type === "prompt" ? (
             <div className="flex h-full flex-col gap-1.5 p-3">
@@ -295,7 +294,6 @@ export const AssetCard = memo(function AssetCard({
                 </DropdownMenuContent>
               </DropdownMenu>
 
-              {/* Bottom-right: Preview */}
               <button
                 type="button"
                 ref={previewTriggerRef}
@@ -317,7 +315,6 @@ export const AssetCard = memo(function AssetCard({
           ) : null}
         </div>
 
-        {/* Title */}
         <div className="border-t border-border/50 px-2.5 py-2">
           <p className="truncate text-xs font-medium text-foreground">{asset.title}</p>
         </div>

@@ -86,8 +86,8 @@ interface NodeFlowGroupExecutionDialogProps {
 }
 
 /**
- * OR06 preflight: dependency-ordered member list, per-node run status and the exact pending credit
- * total before a group run starts. The dialog never submits a generation by itself; the page hook
+ * OR06 preflight: dependency-ordered member list, per-node run status and the exact pending cost
+ * before a group run starts. The dialog never submits a generation by itself; the page hook
  * owns the paid runner and only runs after the user confirms here.
  */
 export function NodeFlowGroupExecutionDialog({

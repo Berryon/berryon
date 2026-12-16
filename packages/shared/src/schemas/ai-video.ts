@@ -53,9 +53,6 @@ export const confirmVideoUploadSchema = z.object({
 
 export type ConfirmVideoUpload = z.infer<typeof confirmVideoUploadSchema>;
 
-/**
- * Presigned video upload URL response
- */
 export interface PresignVideoUploadResponse {
   uploadUrl: string;
   cdnUrl: string;
@@ -63,9 +60,6 @@ export interface PresignVideoUploadResponse {
   expiresIn: number;
 }
 
-/**
- * Confirm video upload response
- */
 export interface ConfirmVideoUploadResponse {
   id: string;
   r2Url: string;

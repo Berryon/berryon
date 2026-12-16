@@ -1,12 +1,3 @@
-/**
- * Finalize handlers for generation tasks.
- *
- * Lives outside the store file so the store stays under the 500-line cap.
- * Each handler is a pure function: it receives the task plus a small slice
- * of the store (the context map and a context-clear callback) and performs
- * the canvas-side side effects via the editor obtained from useAgentStore.
- */
-
 import { type DecomposedLayer, ERROR_CODES, type GenerationTaskSummary } from "@repo/shared";
 import { toast } from "sonner";
 import { createShapeId, type TLImageShape, type TLShapeId } from "tldraw";

@@ -8,9 +8,6 @@ import { z } from "zod";
  * - Error: { success: false, error: { message, code?, issues? } }
  */
 
-/**
- * API error details
- */
 export const apiErrorDetailSchema = z.object({
   message: z.string(),
   code: z.string().optional(),
@@ -20,40 +17,24 @@ export const apiErrorDetailSchema = z.object({
 
 export type ApiErrorDetail = z.infer<typeof apiErrorDetailSchema>;
 
-/**
- * Successful API response
- */
 export interface ApiSuccess<T> {
   success: true;
   data: T;
 }
 
-/**
- * Failed API response
- */
 export interface ApiFailure {
   success: false;
   error: ApiErrorDetail;
 }
 
-/**
- * Unified API response type
- */
 export type ApiResponse<T> = ApiSuccess<T> | ApiFailure;
 
-/**
- * Pagination query parameters
- */
 export const paginationSchema = z.object({
   page: z.coerce.number().min(1).default(1),
   limit: z.coerce.number().min(1).max(100).default(10),
 });
 
 export type Pagination = z.infer<typeof paginationSchema>;
-
-// =============================================================================
-// Error Code Constants
-// =============================================================================
 
 /**
  * Standard API error codes

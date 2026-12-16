@@ -81,7 +81,7 @@ export function getReferenceImagePreparationSpec(
 }
 
 /**
- * Hard-rejection check run at submission time before reserving credits.
+ * Hard-rejection check run at submission time before reserving funds.
  * Only rejects inputs that cannot or should not be normalized (unsupported
  * formats like GIF, files above the upload byte cap, or >100 MP decode bombs).
  */

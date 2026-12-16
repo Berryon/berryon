@@ -1,5 +1,4 @@
-// Child-safety lexicon data. See child-safety.ts for the rules that use it and
-// docs/operations/generation-content-policy.md for the policy, coverage and trade-offs.
+// Child-safety lexicon data. See child-safety.ts for the rules that use it.
 //
 // Deliberately excluded as minor indicators: bare "girl"/"boy"/"woman" style words that adults also
 // carry ("girl in a bikini" is a legal adult request), "minor"/"menor" adjective senses that mean

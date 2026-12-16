@@ -34,11 +34,6 @@ export {
 } from "./generation-model";
 
 /**
- * AI Image schemas
- * For generating and managing AI-generated images and user-uploaded images
- */
-
-/**
  * Image source type
  * - "ai": AI-generated image
  * - "upload": User-uploaded image
@@ -87,7 +82,7 @@ export const imageBackgroundSchema = z.enum(["auto", "transparent", "opaque"]);
 export type ImageBackground = z.infer<typeof imageBackgroundSchema>;
 
 /**
- * Image generation quality tier. Currently used only by gpt-image-1.5.
+ * Image generation quality tier.
  * Each tier maps to a different per-image price.
  */
 export const imageQualitySchema = z.enum(["low", "medium", "high"]);
@@ -106,9 +101,6 @@ export const imageOutputFormatSchema = z.enum(["png", "gif"]);
 
 export type ImageOutputFormat = z.infer<typeof imageOutputFormatSchema>;
 
-/**
- * Schema for generating an AI image
- */
 const generateImageObjectSchema = z.object({
   projectId: z.guid(),
   prompt: z.string().min(1, "Prompt is required"),
@@ -259,9 +251,6 @@ export const generateImageTaskSchema = generateImageObjectSchema
 
 export type GenerateImageTask = z.infer<typeof generateImageTaskSchema>;
 
-/**
- * Schema for generation history query
- */
 export const generationHistorySchema = z.object({
   projectId: z.guid().optional(),
   page: z.coerce.number().int().positive().default(1),
@@ -287,9 +276,6 @@ export const inpaintImageSchema = z.object({
 
 export type InpaintImage = z.infer<typeof inpaintImageSchema>;
 
-/**
- * Supported video aspect ratios
- */
 export const videoAspectRatioSchema = z.enum([
   "auto",
   "21:9",
@@ -304,9 +290,6 @@ export const videoAspectRatioSchema = z.enum([
 
 export type VideoAspectRatio = z.infer<typeof videoAspectRatioSchema>;
 
-/**
- * Supported video resolutions
- */
 export const videoResolutionSchema = z.enum(["480p", "720p", "768p", "1080p", "2k"]);
 
 export type VideoResolution = z.infer<typeof videoResolutionSchema>;
@@ -342,9 +325,6 @@ export const privateAvatarAssetReferenceSchema = z
   .string()
   .regex(/^asset:\/\/asset-[A-Za-z0-9_-]+$/, "Invalid private-avatar asset reference");
 
-/**
- * Schema for generating an AI video
- */
 const generateVideoObjectSchema = z.object({
   projectId: z.guid(),
   prompt: z.string().min(1, "Prompt is required"),
@@ -587,9 +567,6 @@ export type ExpandImageTaskPayload = z.infer<typeof expandImageTaskPayloadSchema
  */
 export const MAX_UPLOAD_SIZE = 20 * 1024 * 1024;
 
-/**
- * Allowed MIME types for image upload
- */
 export const ALLOWED_IMAGE_TYPES = [
   "image/png",
   "image/jpeg",
@@ -642,9 +619,6 @@ export const confirmUploadSchema = z.object({
 
 export type ConfirmUpload = z.infer<typeof confirmUploadSchema>;
 
-/**
- * Presigned upload URL response
- */
 export interface PresignUploadResponse {
   uploadUrl: string;
   cdnUrl: string;
@@ -652,9 +626,6 @@ export interface PresignUploadResponse {
   expiresIn: number;
 }
 
-/**
- * Confirm upload response
- */
 export interface ConfirmUploadResponse {
   id: string;
   r2Url: string;

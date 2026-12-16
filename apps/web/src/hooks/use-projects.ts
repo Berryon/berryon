@@ -106,9 +106,6 @@ export async function fetchProjectById(
   return json.data;
 }
 
-/**
- * Hook to fetch single project details
- */
 export function useProject(id: string, options?: { retainWhileHidden?: boolean }) {
   const { data: session, isPending, error } = useSession();
   // Only a gated, hidden editor can retain the previous snapshot across a failed session check.
@@ -121,9 +118,6 @@ export function useProject(id: string, options?: { retainWhileHidden?: boolean }
   });
 }
 
-/**
- * Hook to create a new project
- */
 export function useCreateProject() {
   const queryClient = useQueryClient();
   const { data: session } = useSession();
@@ -146,9 +140,6 @@ export function useCreateProject() {
   });
 }
 
-/**
- * Hook to update a project
- */
 export function useUpdateProject(options?: { quiet?: boolean; networkMode?: NetworkMode }) {
   const queryClient = useQueryClient();
   const { data: session } = useSession();
@@ -216,9 +207,6 @@ export function useUpdateProject(options?: { quiet?: boolean; networkMode?: Netw
   };
 }
 
-/**
- * Hook to delete a project
- */
 export function useDeleteProject() {
   const queryClient = useQueryClient();
   const { data: session } = useSession();

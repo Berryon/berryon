@@ -23,7 +23,6 @@ export const getImageDimensions = (url: string): Promise<{ width: number; height
   });
 };
 
-// Check if file is an image
 export const isImageFile = (file: File): boolean => {
   return file.type.startsWith("image/");
 };

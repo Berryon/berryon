@@ -158,7 +158,6 @@ export function DialogsProvider({ children }: { children: React.ReactNode }) {
       <PromptContext.Provider value={{ prompt }}>
         {children}
 
-        {/* Confirm dialog */}
         <AlertDialog open={open && confirmPending !== null} onOpenChange={onOpenChange}>
           <AlertDialogContent
             onCloseAutoFocus={finishExit}
@@ -180,7 +179,6 @@ export function DialogsProvider({ children }: { children: React.ReactNode }) {
           </AlertDialogContent>
         </AlertDialog>
 
-        {/* Prompt dialog */}
         <Dialog open={open && promptPending !== null} onOpenChange={onOpenChange}>
           <DialogContent
             style={{ zIndex: 600 }}

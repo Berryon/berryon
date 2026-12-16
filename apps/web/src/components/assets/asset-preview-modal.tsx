@@ -182,7 +182,6 @@ export function AssetPreviewModal({
   const canAddToCanvas = !isPrompt && Boolean(onAddAssetToCanvas);
   const canUsePrompt = isPrompt && Boolean(onUsePrompt);
 
-  // Build meta string
   const metaParts: string[] = [];
   if (asset?.width && asset?.height) {
     metaParts.push(`${asset.width} × ${asset.height}`);
@@ -246,13 +245,11 @@ export function AssetPreviewModal({
           style={{ zIndex: 450 }}
           className="flex h-[min(80vh,760px)] w-[min(88vw,1040px)] flex-col gap-0 overflow-hidden border border-border bg-[rgba(17,17,20,0.92)] p-0 backdrop-blur-xl sm:max-w-none"
         >
-          {/* Header */}
           <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-3">
             <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">
               {asset?.title}
             </span>
             <div className="flex items-center gap-1">
-              {/* More menu */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
@@ -290,7 +287,6 @@ export function AssetPreviewModal({
                 </DropdownMenuContent>
               </DropdownMenu>
 
-              {/* Close button */}
               <button
                 type="button"
                 aria-label={t("preview.close")}
@@ -302,7 +298,6 @@ export function AssetPreviewModal({
             </div>
           </div>
 
-          {/* Stage */}
           <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-background p-6">
             {asset?.type === "image" && asset.r2Url ? (
               <CdnImage
@@ -327,7 +322,6 @@ export function AssetPreviewModal({
             ) : null}
           </div>
 
-          {/* Footer */}
           <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-3">
             <div className="text-[11px] text-muted-foreground">{metaString}</div>
             <div className="flex items-center gap-2">

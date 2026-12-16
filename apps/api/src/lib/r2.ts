@@ -86,9 +86,6 @@ export function isR2Configured(): boolean {
   return !!(config.endpoint && config.accessKeyId && config.secretAccessKey);
 }
 
-/**
- * Create R2 / S3 client
- */
 function createR2Client(endpointOverride?: string): S3Client {
   const config = getR2Config();
   const endpoint = endpointOverride || config.endpoint;
@@ -180,9 +177,6 @@ function defaultCacheControlForKey(key: string): string | undefined {
   return IMMUTABLE_MEDIA_CACHE_CONTROL;
 }
 
-/**
- * Upload a file to R2 storage
- */
 export async function uploadToR2(options: UploadOptions): Promise<UploadResult> {
   const client = getR2Client();
   const cacheControl = options.cacheControl ?? defaultCacheControlForKey(options.key);
@@ -219,9 +213,6 @@ export async function uploadToR2(options: UploadOptions): Promise<UploadResult> 
   };
 }
 
-/**
- * Delete a file from R2 storage
- */
 export async function deleteFromR2(key: string): Promise<void> {
   const client = getR2Client();
 
@@ -382,9 +373,6 @@ export async function headR2Object(key: string): Promise<R2HeadObjectResult | nu
   }
 }
 
-/**
- * Check if a file exists in R2
- */
 export async function existsInR2(key: string): Promise<boolean> {
   if (!isR2Configured()) {
     return false;
@@ -405,9 +393,6 @@ export async function existsInR2(key: string): Promise<boolean> {
   }
 }
 
-/**
- * Generate a unique key for an image
- */
 const IMAGE_EXT_BY_MIME: Record<string, string> = {
   "image/avif": "avif",
   "image/gif": "gif",
@@ -467,9 +452,6 @@ export function generateUploadedVideoKey(
   return `projects/${projectId}/videos/${timestamp}-${random}.${ext}`;
 }
 
-/**
- * Generate a unique key for an asset
- */
 export function generateAssetKey(userId: string, ext: string): string {
   const timestamp = Date.now();
   const random = Math.random().toString(36).substring(2, 8);

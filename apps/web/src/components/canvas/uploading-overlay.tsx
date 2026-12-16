@@ -55,7 +55,6 @@ export function UploadingOverlay() {
     for (const shape of allShapes) {
       const meta = shape.meta as unknown as ImageMeta;
       if (meta?.source === "uploading" && meta.uploadTaskId) {
-        // Get screen bounds
         const bounds = editor.getShapePageBounds(shape.id);
         if (bounds) {
           const screenTopLeft = editor.pageToScreen({ x: bounds.x, y: bounds.y });
@@ -92,7 +91,6 @@ export function UploadingOverlay() {
     return () => dispose();
   }, [editor, hasUploadTasks, updateUploadingShapes]);
 
-  // Handle retry
   const handleRetry = useCallback(
     async (taskId: string) => {
       try {
@@ -104,7 +102,6 @@ export function UploadingOverlay() {
     [retryUpload],
   );
 
-  // Handle cancel
   const handleCancel = useCallback(
     (taskId: string, shapeId: string) => {
       cancelUpload(taskId);
@@ -139,7 +136,6 @@ export function UploadingOverlay() {
             {/* Frosted-glass overlay */}
             <div className="absolute inset-0 backdrop-blur-xs bg-background/40" />
 
-            {/* Status */}
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
               {isUploading && <BerryonLoader size="region" label={t("uploadOverlay.uploading")} />}
 

@@ -120,7 +120,6 @@ export function UsersPanel() {
 
   return (
     <div className="space-y-6">
-      {/* Search */}
       <div className="flex items-center gap-2">
         <div className="relative flex-1">
           <MagnifyingGlass className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -136,7 +135,6 @@ export function UsersPanel() {
         </div>
       </div>
 
-      {/* Users table */}
       <Card>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
@@ -246,7 +244,6 @@ export function UsersPanel() {
         </CardContent>
       </Card>
 
-      {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
@@ -278,7 +275,6 @@ export function UsersPanel() {
         </div>
       )}
 
-      {/* Grant Balance Dialog */}
       <Dialog open={grantDialogOpen} onOpenChange={setGrantDialogOpen}>
         <DialogContent>
           <form

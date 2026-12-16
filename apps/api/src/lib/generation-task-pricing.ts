@@ -1,11 +1,3 @@
-/**
- * Pricing + payload helpers for generation tasks.
- *
- * Split out of generation-task-service.ts to keep that file under the 500-line
- * limit enforced by scripts/check-file-lines.ts. No business-logic changes —
- * just a physical split.
- */
-
 import type {
   BalanceLedgerType,
   DecomposeImageRequest,

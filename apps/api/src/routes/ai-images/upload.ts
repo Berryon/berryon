@@ -101,30 +101,23 @@ function getImageDimensions(
   }
 }
 
-/**
- * Validate file type against allowed types
- */
 function isAllowedImageType(mimeType: string): boolean {
   return (ALLOWED_IMAGE_TYPES as readonly string[]).includes(mimeType);
 }
 
 const uploadRoute = new Hono().post("/", zValidator("form", uploadImageSchema), async (c) => {
-  // Get session
   const session = await getSessionOrMock(c);
   if (!session) {
     return errors.unauthorized(c);
   }
 
-  // Check R2 service availability
   const r2Service = c.var.r2Service;
   if (!r2Service.isConfigured()) {
     return errors.serviceUnavailable(c, "Image storage is not configured");
   }
 
-  // Get form data
   const { projectId } = c.req.valid("form");
 
-  // Get file from request
   const body = await c.req.parseBody();
   const file = body.file;
 
@@ -132,7 +125,6 @@ const uploadRoute = new Hono().post("/", zValidator("form", uploadImageSchema), 
     return errors.badRequest(c, "File is required");
   }
 
-  // Validate file type
   if (!isAllowedImageType(file.type)) {
     return errors.badRequest(
       c,
@@ -140,13 +132,11 @@ const uploadRoute = new Hono().post("/", zValidator("form", uploadImageSchema), 
     );
   }
 
-  // Validate file size
   if (file.size > MAX_UPLOAD_SIZE) {
     const maxSizeMB = MAX_UPLOAD_SIZE / (1024 * 1024);
     return errors.badRequest(c, `File size exceeds ${maxSizeMB}MB limit`);
   }
 
-  // Verify project access
   const { error: projectError } = await verifyProjectAccess(c, projectId, session.user.id);
   if (projectError) return projectError;
 
@@ -155,17 +145,14 @@ const uploadRoute = new Hono().post("/", zValidator("form", uploadImageSchema), 
     return err(c, 402, "Workspace storage limit reached", ERROR_CODES.INSUFFICIENT_STORAGE);
   }
 
-  // Read file into buffer
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
 
-  // Get image dimensions
   const dimensions = getImageDimensions(buffer, file.type);
   if (!dimensions) {
     return errors.badRequest(c, "Could not read image dimensions");
   }
 
-  // Generate R2 key and upload
   const imageKey = r2Service.generateImageKey(session.user.id, projectId, file.type);
 
   let uploadResult: UploadResult;

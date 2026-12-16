@@ -89,7 +89,6 @@ export function StickyNoteToolbar() {
     };
   }, [tiptapEditor]);
 
-  // Get current shape
   const getShape = (): TLStickyNoteShape | null => {
     if (!selectedShapeId) return null;
     const shape = editor.getShape(selectedShapeId);
@@ -97,7 +96,6 @@ export function StickyNoteToolbar() {
     return shape as TLStickyNoteShape;
   };
 
-  // Font size change handler
   const handleFontSizeChange = (fontSize: StickyNoteFontSize) => {
     const shape = getShape();
     if (!shape) return;
@@ -109,7 +107,6 @@ export function StickyNoteToolbar() {
     requestCanvasSave();
   };
 
-  // Color change handler
   const handleColorChange = (color: StickyNoteColor) => {
     const shape = getShape();
     if (!shape) return;
@@ -122,7 +119,6 @@ export function StickyNoteToolbar() {
     setColorPickerOpen(false);
   };
 
-  // Delete handler
   const handleDelete = () => {
     if (!selectedShapeId) return;
     editor.deleteShapes([selectedShapeId]);
@@ -168,7 +164,6 @@ export function StickyNoteToolbar() {
         e.stopPropagation();
       }}
     >
-      {/* Color picker */}
       <Popover open={colorPickerOpen} onOpenChange={setColorPickerOpen}>
         <PopoverTrigger asChild>
           <button type="button" className={btnBase} title="Color">
@@ -204,10 +199,8 @@ export function StickyNoteToolbar() {
         </PopoverContent>
       </Popover>
 
-      {/* Separator */}
       <div className={divider} />
 
-      {/* Font size */}
       <select
         value={currentFontSize}
         onChange={(e) => handleFontSizeChange(Number(e.target.value) as StickyNoteFontSize)}
@@ -220,10 +213,8 @@ export function StickyNoteToolbar() {
         ))}
       </select>
 
-      {/* Separator */}
       <div className={divider} />
 
-      {/* Bold */}
       <button
         type="button"
         className={isBold ? btnActive : btnBase}
@@ -233,7 +224,6 @@ export function StickyNoteToolbar() {
         <TextB className="h-4 w-4" />
       </button>
 
-      {/* Italic */}
       <button
         type="button"
         className={isItalic ? btnActive : btnBase}
@@ -243,10 +233,8 @@ export function StickyNoteToolbar() {
         <TextItalic className="h-4 w-4" />
       </button>
 
-      {/* Separator */}
       <div className={divider} />
 
-      {/* Text align left */}
       <button
         type="button"
         className={isAlignLeft ? btnActive : btnBase}
@@ -256,7 +244,6 @@ export function StickyNoteToolbar() {
         <TextAlignLeft className="h-4 w-4" />
       </button>
 
-      {/* Text align center */}
       <button
         type="button"
         className={isAlignCenter ? btnActive : btnBase}
@@ -266,7 +253,6 @@ export function StickyNoteToolbar() {
         <TextAlignCenter className="h-4 w-4" />
       </button>
 
-      {/* Text align right */}
       <button
         type="button"
         className={isAlignRight ? btnActive : btnBase}
@@ -276,10 +262,8 @@ export function StickyNoteToolbar() {
         <TextAlignRight className="h-4 w-4" />
       </button>
 
-      {/* Separator */}
       <div className={divider} />
 
-      {/* Delete */}
       <button
         type="button"
         className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"

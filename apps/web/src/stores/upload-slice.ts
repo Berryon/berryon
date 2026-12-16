@@ -21,9 +21,6 @@ import { uploadErrorMessage } from "@/lib/upload-error-message";
 // Maximum concurrent upload tasks (shared pool: image + video)
 export const MAX_CONCURRENT_UPLOADS = 3;
 
-/**
- * Get image dimensions from a File object
- */
 function getImageDimensions(file: File): Promise<{ width: number; height: number }> {
   return new Promise((resolve, reject) => {
     const img = new Image();

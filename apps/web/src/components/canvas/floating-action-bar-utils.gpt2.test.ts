@@ -17,10 +17,6 @@ const makeSingleImage = (shapeId: string, meta?: ImageMeta): SelectionState => (
   },
 });
 
-// ---------------------------------------------------------------------------
-// gpt-image-2 — custom dimensions support
-// ---------------------------------------------------------------------------
-
 test("deriveInitialParams: gpt-image-2 with requestedWidth/Height meta preserves them", () => {
   const meta: ImageMeta = {
     source: "ai-generated",

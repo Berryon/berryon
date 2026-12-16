@@ -13,7 +13,6 @@
 //
 // This is still lexical. It does not read prompts in images, euphemisms it has never seen, or
 // generated output, and a prompt can describe a minor without using any minor vocabulary at all.
-// See docs/operations/generation-content-policy.md for the layered plan.
 
 import { sexualizedStems, sexualizedWords } from "./child-safety-context-words";
 import { ageIndicator, csamStems, csamWords, minorStems, minorWords } from "./child-safety-words";

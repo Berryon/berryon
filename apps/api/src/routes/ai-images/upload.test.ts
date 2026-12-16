@@ -45,7 +45,6 @@ vi.mock("../../lib/mock-session", () => ({
 // Import after mock setup
 import uploadRoute from "./upload";
 
-// Create a test app with mock services
 function createTestApp(mockR2?: MockR2Service) {
   const { r2Service } = createMockServices();
   const app = new Hono();
@@ -56,7 +55,6 @@ function createTestApp(mockR2?: MockR2Service) {
   return { app, r2Service: mockR2 ?? r2Service };
 }
 
-// Helper to make upload request
 async function uploadFile(app: Hono, projectId: string, file: File) {
   const formData = new FormData();
   formData.append("projectId", projectId);
@@ -68,7 +66,6 @@ async function uploadFile(app: Hono, projectId: string, file: File) {
   });
 }
 
-// Helper to create a mock PNG file
 function createMockPngFile(sizeInBytes = 1000): File {
   // Create a minimal valid PNG header + data
   const pngHeader = new Uint8Array([
@@ -114,7 +111,6 @@ function createMockPngFile(sizeInBytes = 1000): File {
   return new File([data], "test-image.png", { type: "image/png" });
 }
 
-// Helper to create a mock JPEG file
 function createMockJpegFile(sizeInBytes = 1000): File {
   // Create a minimal valid JPEG header
   const jpegHeader = new Uint8Array([
@@ -373,7 +369,6 @@ describe("Image Upload Route", () => {
       const json = (await res.json()) as UploadResponse;
 
       if (json.success) {
-        // Verify database record
         const db = getDb();
         const [record] = await db.select().from(aiImages).where(eq(aiImages.id, json.data.id));
 
@@ -402,7 +397,6 @@ describe("Image Upload Route", () => {
     it("should reject non-image file types", async () => {
       const { app } = createTestApp();
 
-      // Create a text file
       const textFile = new File(["hello world"], "test.txt", {
         type: "text/plain",
       });

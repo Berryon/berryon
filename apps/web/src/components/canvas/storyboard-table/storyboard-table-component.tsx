@@ -129,7 +129,6 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
         aria-readonly={isReadonly}
         className="flex min-h-0 flex-1 flex-col"
       >
-        {/* Header row */}
         <thead className="block shrink-0">
           <tr
             className="grid border-b border-border text-[10px] font-semibold text-muted-foreground"
@@ -171,7 +170,6 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
                 className="grid border-b border-border last:border-b-0 hover:bg-accent/50"
                 style={{ gridTemplateColumns: gridTemplateCols }}
               >
-                {/* Order number */}
                 <th
                   scope="row"
                   className="flex items-start justify-center border-r border-border px-1 py-1.5 text-[10px] font-bold text-foreground"
@@ -179,7 +177,6 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
                   {rowIndex + 1}
                 </th>
 
-                {/* Data cells */}
                 {COLUMNS.map((col, columnIndex) => (
                   <TableCell
                     key={col.key}
@@ -206,7 +203,6 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
         </tbody>
       </table>
 
-      {/* Footer */}
       <div className="shrink-0 border-t border-border px-3 py-1">
         <span className="text-[10px] text-muted-foreground">
           {t("storyboardTable.totalCount", { count: rows.length })}

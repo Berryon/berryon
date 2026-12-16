@@ -82,14 +82,12 @@ export function InpaintingOverlay() {
     canvas.width = imageBounds.width;
     canvas.height = imageBounds.height;
 
-    // Clear canvas
     const ctx = canvas.getContext("2d");
     if (ctx) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     }
   }, [imageBounds]);
 
-  // Draw on canvas
   const drawLine = useCallback(
     (from: Point, to: Point) => {
       const canvas = canvasRef.current;
@@ -118,7 +116,6 @@ export function InpaintingOverlay() {
     [brushSize, imageBounds],
   );
 
-  // Mouse event handlers
   const handleMouseDown = useCallback(
     (e: React.MouseEvent<HTMLCanvasElement>) => {
       if (!imageBounds) return;
@@ -236,7 +233,6 @@ export function InpaintingOverlay() {
     return new Promise<Blob | null>((resolve) => maskCanvas.toBlob(resolve, "image/png"));
   }, [editor, imageBounds, inpaintTarget]);
 
-  // Handle keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (editMode !== "inpaint") return;
@@ -300,7 +296,6 @@ export function InpaintingOverlay() {
         />
       </div>
 
-      {/* Brush size controls */}
       <div className="pointer-events-auto fixed left-4 top-1/2 z-200 flex -translate-y-1/2 flex-col items-center gap-2 rounded-[12px] border border-border/80 bg-popover/75 backdrop-blur-md p-2.5 md:left-[calc(var(--agent-dock-inset,0px)+1rem)]">
         <button
           type="button"
@@ -333,7 +328,6 @@ export function InpaintingOverlay() {
         </button>
       </div>
 
-      {/* Instructions and cancel button */}
       <div className="pointer-events-auto fixed left-1/2 top-4 z-200 flex -translate-x-1/2 items-center gap-4 rounded-full border border-border/80 bg-popover/75 backdrop-blur-md px-4 py-2.5">
         <span className="text-sm text-muted-foreground">{t("inpaintingOverlay.instruction")}</span>
         <button

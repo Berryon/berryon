@@ -84,7 +84,6 @@ export function UsageTab() {
 
   return (
     <div className="flex h-full flex-col">
-      {/* Header */}
       <div className="shrink-0 border-b border-border/70 px-6 py-5">
         <h3 className="text-lg font-semibold">{t("usage.title")}</h3>
         <p className="text-sm text-muted-foreground">
@@ -94,7 +93,6 @@ export function UsageTab() {
         </p>
       </div>
 
-      {/* Table (scroll area) */}
       <div className="flex-1 min-h-0 overflow-auto px-6">
         <Table>
           <TableHeader>

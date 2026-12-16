@@ -3,8 +3,7 @@
  *
  * Covers both marketing/component directories and open-source top-level public route modules
  * (`oss-releases.tsx`, plus `pricing.tsx`, `compare-pricing.tsx` and `enterprise.tsx` in Cloud)
- * as well as `apps/web/src/pages/public` when present. Runs from `scripts/ci.mjs` for every
- * Web change and from `pnpm quality`.
+ * as well as `apps/web/src/pages/public` when present. Runs from `scripts/ci.mjs` for Web changes.
  *
  * Rules:
  * - `MarketingSelect` and `scripts/check-ui-primitives.test.ts` must exist.

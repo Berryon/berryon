@@ -33,11 +33,11 @@ const EXCLUDE_DIRS = ["node_modules", "dist", ".git", ".turbo"];
 const WHITELIST = new Set([
   "lib/generation-binding.ts", // sanitizeSerializableMeta implementation
   "lib/image-assets/sanitize.ts", // sanitizeMeta implementation
-  "lib/generation-binding.test.ts", // test file
-  "lib/placeholder-layout.test.ts", // test file
-  "components/canvas/generation-task-sync-utils.test.ts", // test file
-  "components/canvas/layers-panel/layer-item-utils.test.ts", // test file
-  "components/canvas/layers-panel/layer-item-utils.state.test.ts", // test file
+  "lib/generation-binding.test.ts",
+  "lib/placeholder-layout.test.ts",
+  "components/canvas/generation-task-sync-utils.test.ts",
+  "components/canvas/layers-panel/layer-item-utils.test.ts",
+  "components/canvas/layers-panel/layer-item-utils.state.test.ts",
 ]);
 
 // Function names that sanitize meta

@@ -60,7 +60,6 @@ export function FeedbackPanel() {
 
   return (
     <div className="space-y-4">
-      {/* Status filter */}
       <div className="flex items-center gap-2">
         <Button
           variant={statusFilter === undefined ? "default" : "outline"}
@@ -87,7 +86,6 @@ export function FeedbackPanel() {
         ))}
       </div>
 
-      {/* Feedback list */}
       {isLoading ? (
         <div className="py-8 text-center text-muted-foreground">{t("feedback.loading")}</div>
       ) : data?.records.length === 0 ? (
@@ -146,7 +144,6 @@ export function FeedbackPanel() {
         </div>
       )}
 
-      {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
