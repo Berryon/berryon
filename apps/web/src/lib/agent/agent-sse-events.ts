@@ -1,6 +1,7 @@
 import {
   type AgentAction,
   actionStatusSchema,
+  agentActionSchema,
   agentMessageBrandKitSegmentSchema,
   agentQuestionReceiptSchema,
   agentRunDoneSchema,
@@ -8,6 +9,7 @@ import {
 } from "@repo/shared";
 import { toast } from "sonner";
 import type { Editor } from "tldraw";
+import { z } from "zod";
 import { i18n } from "@/i18n";
 import { getCurrentUserId } from "@/lib/auth-client";
 import { applyAppendSteeringReceipt } from "@/stores/agent-append-queue";
@@ -59,6 +61,20 @@ interface ProcessSSEEventOptions {
   requestGenerationClearance?: () => Promise<void>;
 }
 
+const streamErrorSchema = z.object({
+  message: z.string(),
+  code: z.string().optional(),
+  retryable: z.boolean().optional(),
+});
+
+function readOptionalData(data: string): unknown {
+  try {
+    return JSON.parse(data);
+  } catch {
+    return null;
+  }
+}
+
 export async function processSSEEvent(
   raw: string,
   editor: Editor,
@@ -107,12 +123,8 @@ export async function processSSEEvent(
       break;
     }
     case "brand_context": {
-      try {
-        const parsed = agentMessageBrandKitSegmentSchema.safeParse(JSON.parse(data));
-        if (parsed.success) store.setLastAssistantBrandKit(parsed.data);
-      } catch {
-        // Skip malformed data
-      }
+      const parsed = agentMessageBrandKitSegmentSchema.safeParse(readOptionalData(data));
+      if (parsed.success) store.setLastAssistantBrandKit(parsed.data);
       break;
     }
     case "question": {
@@ -128,13 +140,10 @@ export async function processSSEEvent(
       break;
     }
     case "run_started": {
-      try {
-        const parsed = JSON.parse(data) as { runId?: string };
-        if (options.request?.runId && parsed.runId !== options.request.runId) break;
-        if (parsed.runId) store.setActiveRunId(parsed.runId);
-      } catch {
-        // Skip malformed data
-      }
+      const parsed = readOptionalData(data);
+      if (!parsed || typeof parsed !== "object" || !("runId" in parsed)) break;
+      if (options.request?.runId && parsed.runId !== options.request.runId) break;
+      if (typeof parsed.runId === "string" && parsed.runId) store.setActiveRunId(parsed.runId);
       break;
     }
     case "generation_clearance_required": {
@@ -148,135 +157,110 @@ export async function processSSEEvent(
     case "text_segment_end": {
       break;
     }
-    case "message_delta": {
-      try {
-        const parsed = JSON.parse(data) as { text: string };
-        store.appendToLastAssistant(parsed.text);
-      } catch {
-        // Skip malformed data
-      }
+    case "message_delta":
+    case "text": {
+      const parsed = readOptionalData(data);
+      if (!parsed || typeof parsed !== "object") break;
+      const text =
+        eventType === "message_delta"
+          ? "text" in parsed && parsed.text
+          : "content" in parsed && parsed.content;
+      if (typeof text === "string") store.appendToLastAssistant(text);
       break;
     }
     case "action": {
-      try {
-        const action = JSON.parse(data) as AgentAction;
-        if (action._type === "message") break;
-
-        if (action._type === "generation_task_submitted") {
-          store.addGenerationTaskToLastAssistant({
-            taskId: action.taskId,
-            mediaType: action.mediaType,
-            ...(action.operation && {
-              operation: action.operation,
-              sourceShapeId: action.sourceShapeId,
-            }),
-            status: action.status ?? "queued",
-            prompt: action.prompt,
-            aspectRatio: action.aspectRatio,
-            name: action.name,
-          });
-        }
-        const success = (await options.executeCanvasAction?.(action, { editor })) ?? true;
-        if (
-          success &&
-          (!options.request ||
-            store.isActiveRequest(options.request.projectId, options.request.requestId))
-        ) {
-          store.addExecutedAction(action);
-        }
-        if ("runId" in action && "projectId" in action && "toolCallId" in action) {
-          if (action.runId && action.projectId && action.toolCallId) {
-            return {
-              runId: action.runId,
-              projectId: action.projectId,
-              toolCallId: action.toolCallId,
-              success,
-              ...(!success ? { error: "Canvas action or save failed" } : {}),
-              ...(success && POSITION_ACTION_TYPES.has(action._type)
-                ? { canvasContext: buildCanvasContext(editor) }
-                : {}),
-              ...(success && action._type === "create_script" && action.shapeId
-                ? {
-                    canvasChange: {
-                      action: "create" as const,
-                      shapeIds: [action.shapeId],
-                    },
-                  }
-                : {}),
-            };
-          }
-        }
-      } catch {
-        // Skip malformed data
+      const parsed = agentActionSchema.safeParse(readOptionalData(data));
+      if (!parsed.success || parsed.data._type === "message") break;
+      const action = parsed.data;
+      if (action._type === "generation_task_submitted") {
+        store.addGenerationTaskToLastAssistant({
+          taskId: action.taskId,
+          mediaType: action.mediaType,
+          ...(action.operation && {
+            operation: action.operation,
+            sourceShapeId: action.sourceShapeId,
+          }),
+          status: action.status ?? "queued",
+          prompt: action.prompt,
+          aspectRatio: action.aspectRatio,
+          name: action.name,
+        });
       }
-      break;
+      let success: boolean;
+      try {
+        success = (await options.executeCanvasAction?.(action, { editor })) ?? true;
+      } catch {
+        success = false;
+      }
+      if (
+        success &&
+        (!options.request ||
+          store.isActiveRequest(options.request.projectId, options.request.requestId))
+      ) {
+        store.addExecutedAction(action);
+      }
+      if (!("runId" in action) || !action.runId || !action.projectId || !action.toolCallId) break;
+      const { runId, projectId, toolCallId } = action;
+      const ack = { runId, projectId, toolCallId, success };
+      if (!success) return { ...ack, error: "Canvas action or save failed" };
+      if (POSITION_ACTION_TYPES.has(action._type)) {
+        try {
+          return { ...ack, canvasContext: buildCanvasContext(editor) };
+        } catch {
+          return {
+            ...ack,
+            success: false,
+            error: "Canvas action completed but layout verification failed",
+          };
+        }
+      }
+      if (action._type === "create_script" && action.shapeId) {
+        return { ...ack, canvasChange: { action: "create", shapeIds: [action.shapeId] } };
+      }
+      return ack;
     }
     case "action_status": {
-      try {
-        const status = actionStatusSchema.parse(JSON.parse(data));
-        if (status.status === "error" && status.errorCode === "GENERATION_CONTENT_BLOCKED") {
-          status.error = i18n.t("common:errors.generationNotAllowed");
-          toast.error(status.error, { id: "generation-content-blocked" });
-        }
-        if (status.toolCallId) {
-          if (!store.updateLastAssistantAction(status.type, status)) {
-            store.addActionToLastAssistant(status);
-          }
-          break;
-        }
-        if (status.taskId && GENERATION_ACTION_STATUS_TYPES.has(status.type)) {
-          if (status.status === "error") {
-            store.updateGenerationTaskByTaskId(status.taskId, {
-              status: "failed",
-              error: status.error,
-            });
-          }
-          break;
-        }
-        if (status.status === "pending") {
+      const parsed = actionStatusSchema.safeParse(readOptionalData(data));
+      if (!parsed.success) break;
+      const status = parsed.data;
+      if (status.status === "error" && status.errorCode === "GENERATION_CONTENT_BLOCKED") {
+        status.error = i18n.t("common:errors.generationNotAllowed");
+        toast.error(status.error, { id: "generation-content-blocked" });
+      }
+      if (status.toolCallId) {
+        if (!store.updateLastAssistantAction(status.type, status)) {
           store.addActionToLastAssistant(status);
-        } else {
-          const didUpdate = store.updateLastAssistantAction(status.type, {
-            label: status.label,
-            status: status.status,
+        }
+        break;
+      }
+      if (status.taskId && GENERATION_ACTION_STATUS_TYPES.has(status.type)) {
+        if (status.status === "error") {
+          store.updateGenerationTaskByTaskId(status.taskId, {
+            status: "failed",
             error: status.error,
           });
-          if (!didUpdate && status.status === "error") {
-            store.addActionToLastAssistant(status);
-          }
         }
-      } catch {
-        // Skip malformed data
+        break;
       }
-      break;
-    }
-    case "text": {
-      try {
-        const parsed = JSON.parse(data) as { content: string };
-        store.appendToLastAssistant(parsed.content);
-      } catch {
-        // Skip malformed data
+      if (status.status === "pending") {
+        store.addActionToLastAssistant(status);
+      } else {
+        const didUpdate = store.updateLastAssistantAction(status.type, {
+          label: status.label,
+          status: status.status,
+          error: status.error,
+        });
+        if (!didUpdate && status.status === "error") {
+          store.addActionToLastAssistant(status);
+        }
       }
       break;
     }
     case "error": {
-      try {
-        const parsed = JSON.parse(data) as {
-          message: string;
-          code?: string;
-          retryable?: boolean;
-        };
-        store.addErrorToLastAssistant({
-          type: "error",
-          message: parsed.message,
-          code: parsed.code,
-          retryable: parsed.retryable,
-        });
-        if (options.request)
-          store.updateRequestRun(options.request.requestId, { status: "failed" });
-      } catch {
-        // Skip malformed data
-      }
+      const parsed = streamErrorSchema.safeParse(readOptionalData(data));
+      if (!parsed.success) break;
+      store.addErrorToLastAssistant({ type: "error", ...parsed.data });
+      if (options.request) store.updateRequestRun(options.request.requestId, { status: "failed" });
       break;
     }
     case "done": {
