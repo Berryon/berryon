@@ -162,3 +162,20 @@ test("preserves legacy violations while warning on new redundant or long descrip
   assert.match(messages[0], /declaration name/);
   assert.match(messages[1], /ADR/);
 });
+
+test("resolves package-local scripts without accepting references to sibling workspaces", (t) => {
+  const { cwd, git, put } = repository(t);
+  mkdirSync(join(cwd, "apps/web/scripts"), { recursive: true });
+  mkdirSync(join(cwd, "apps/api"), { recursive: true });
+  put("apps/web/scripts/render.mjs", "export {};");
+  for (const app of ["web", "api"]) {
+    put(`apps/${app}/index.ts`, "// See scripts/render.mjs\n");
+  }
+  git("add", "apps");
+  const failures = regressions("HEAD", cwd, { staged: true }).filter((s) =>
+    s.includes("Missing repository"),
+  );
+  assert.deepEqual(failures, [
+    "apps/api/index.ts:1: Missing repository reference: scripts/render.mjs",
+  ]);
+});

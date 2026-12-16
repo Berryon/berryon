@@ -708,23 +708,17 @@ export function checkPaywallErrorStatus(root: string): InvariantViolation[] {
   return violations;
 }
 
-/**
- * Legacy "积分" terminology has been removed from all zh-CN locales; forbid reintroduction.
- */
-const ZH_CREDITS_LEGACY_BASELINE = new Map<string, number>();
-
 /** 17. zh-CN locale copy must not use legacy 积分 terminology. */
 export function checkZhCreditsTerminology(root: string): InvariantViolation[] {
   const violations: InvariantViolation[] = [];
   for (const file of walkFiles(root, "apps/web/src/locales/zh-CN", (rel) => /\.ts$/.test(rel))) {
     const content = readRel(root, file);
     const matches = [...content.matchAll(/积分/g)];
-    const allowed = ZH_CREDITS_LEGACY_BASELINE.get(file) ?? 0;
-    if (matches.length > allowed) {
+    if (matches.length) {
       violations.push({
         rule: "zh-credits-terminology",
         file,
-        line: lineNumberAt(content, matches[allowed]?.index ?? 0),
+        line: lineNumberAt(content, matches[0]?.index ?? 0),
         message: `Do not use legacy "积分" terminology in zh-CN copy; found ${matches.length} "积分"`,
       });
     }
