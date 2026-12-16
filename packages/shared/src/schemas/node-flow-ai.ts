@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { mediaReferenceSchema } from "./media-reference";
 
+export function quoteFlowTextMicroUsd(imageCount: number): number {
+  return 2_400 + imageCount * 1_200;
+}
+
 export const FLOW_TEXT_AI_MODES = ["generate", "refine", "storyboard", "expand"] as const;
 export const flowTextAiModeSchema = z.enum(FLOW_TEXT_AI_MODES);
 export type FlowTextAiMode = z.infer<typeof flowTextAiModeSchema>;

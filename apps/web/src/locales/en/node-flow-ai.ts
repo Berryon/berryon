@@ -2,6 +2,8 @@ export const workbenchFlowAgent = "Flow Agent";
 
 export const nodeFlowAi = {
   textAi: {
+    cloudCost: "Cloud · {{cost}} per generation",
+    providerCost: "Your model provider may charge for generation.",
     title: "Text AI",
     upstreamCount: "{{count}} upstream",
     modesLabel: "Text AI mode",

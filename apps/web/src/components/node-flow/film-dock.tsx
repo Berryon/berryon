@@ -45,6 +45,7 @@ export function formatNodeFlowFilmDuration(totalSeconds: number): string {
 }
 
 export interface NodeFlowFilmDockProps {
+  ownerId: string | null;
   document: NodeFlowDocument;
   editor: NodeFlowEditor;
   locked: boolean;
@@ -66,6 +67,7 @@ export interface NodeFlowFilmDockProps {
  * voiceover draft survives switching tabs or collapsing the drawer.
  */
 export function NodeFlowFilmDock({
+  ownerId,
   document,
   editor,
   locked,
@@ -281,6 +283,7 @@ export function NodeFlowFilmDock({
             )}
             {value === "voiceover" && (
               <NodeFlowAudioPanel
+                ownerId={ownerId}
                 beginVoiceoverChange={beginVoiceoverChange}
                 document={document}
                 editor={editor}

@@ -277,7 +277,9 @@ function TemplatesPanel({ isAdmin, visible }: { isAdmin: boolean; visible: boole
     <>
       {visible ? (
         <div id="video-templates-panel" role="tabpanel">
-          <p className="mb-4 max-w-2xl text-sm text-muted-foreground">{t("showcase.subtitle")}</p>
+          {items?.length ? (
+            <p className="mb-4 max-w-2xl text-sm text-muted-foreground">{t("showcase.subtitle")}</p>
+          ) : null}
           <FlowShowcaseGrid
             items={items}
             loading={query.isPending}

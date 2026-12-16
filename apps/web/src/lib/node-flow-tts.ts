@@ -8,7 +8,9 @@ import {
   type TtsModelId,
   type TtsVoiceList,
 } from "@repo/shared";
+import { env } from "@/env";
 import { quietApi, unwrap } from "@/lib/api";
+import { accountRequest } from "@/lib/auth-client";
 
 /** Legacy Kokoro script limit, kept for callers that still import the single-model constant. */
 export const TTS_TEXT_LIMIT = TTS_TEXT_MAX;
@@ -82,13 +84,14 @@ export function nodeFlowTtsSupportsSpeed(model: TtsModelId = "kokoro"): boolean 
 }
 
 /**
- * Balance charge (micro-USD) for a voiceover of this length, from the shared per-character price
- * table the API bills with. Null for an empty script or when the quote cannot be computed.
+ * Use the API's per-character quote. Self-hosted accounts pay their supplier directly, so
+ * show the supplier estimate, including its minimum, without the Cloud usage markup.
  */
 export function quoteNodeFlowTtsMicroUsd(model: TtsModelId, textLength: number): number | null {
   if (!Number.isFinite(textLength) || textLength <= 0) return null;
   try {
-    return quoteTtsMicroUsd({ modelId: model, textLength }).microUsd;
+    const quote = quoteTtsMicroUsd({ modelId: model, textLength });
+    return env.VITE_SELF_HOST_MODE ? quote.supplierMicroUsd : quote.microUsd;
   } catch {
     return null;
   }
@@ -123,11 +126,10 @@ export function nextNodeFlowTtsAttempt(
  */
 export async function generateNodeFlowVoiceover(
   input: NodeFlowVoiceoverInput,
-  requestKey?: string,
+  requestKey: string,
+  ownerId: string,
 ): Promise<NodeFlowVoiceoverAsset> {
   return unwrap(
-    quietApi.api.tts.generate.$post({
-      json: requestKey ? { ...input, requestKey } : input,
-    }),
+    quietApi.api.tts.generate.$post({ json: { ...input, requestKey } }, accountRequest(ownerId)),
   );
 }

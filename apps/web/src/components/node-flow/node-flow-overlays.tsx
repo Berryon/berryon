@@ -443,6 +443,7 @@ export function NodeFlowOverlays({
       />
       <NodeFlowPins document={document} editor={editor} onLocate={locate} />
       <NodeFlowFilmDock
+        ownerId={ownerId}
         document={document}
         editor={editor}
         locked={locked}

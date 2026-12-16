@@ -11,7 +11,7 @@ const { VideoWorkspaceGate } = await import("./video-workspace-gate");
 afterEach(cleanup);
 after(() => dom.restore());
 
-function renderGate(user: { isAdmin?: boolean } | undefined, pending: boolean) {
+function renderGate(user: { id?: string; isAdmin?: boolean } | undefined, pending: boolean) {
   return render(
     <MemoryRouter initialEntries={[ROUTES.FLOW_SHOWCASES]}>
       <Routes>
@@ -33,10 +33,13 @@ function renderGate(user: { isAdmin?: boolean } | undefined, pending: boolean) {
   );
 }
 
-test("users who can use Video (admins today) see the page", () => {
-  const view = renderGate({ isAdmin: true }, false);
-  assert.ok(view.queryByTestId("gallery"));
-  assert.equal(view.queryByTestId("home"), null);
+test("ordinary users and admins with confirmed profiles see the page", () => {
+  for (const isAdmin of [false, true]) {
+    const view = renderGate({ id: "user", isAdmin }, false);
+    assert.ok(view.queryByTestId("gallery"));
+    assert.equal(view.queryByTestId("home"), null);
+    view.unmount();
+  }
 });
 
 test("nothing but the fallback renders while the profile loads", () => {
@@ -46,8 +49,8 @@ test("nothing but the fallback renders while the profile loads", () => {
   assert.equal(view.queryByTestId("home"), null);
 });
 
-test("everyone else, and failed profile loads, are redirected to the app home", () => {
-  for (const user of [{ isAdmin: false }, {}, undefined]) {
+test("missing profile IDs and failed profile loads redirect to the app home", () => {
+  for (const user of [{ isAdmin: true }, { id: "" }, {}, undefined]) {
     const view = renderGate(user, false);
     assert.ok(view.queryByTestId("home"));
     assert.equal(view.queryByTestId("gallery"), null);
@@ -56,7 +59,7 @@ test("everyone else, and failed profile loads, are redirected to the app home", 
 });
 
 test("a pending identity check overrides a previous admin profile", () => {
-  const view = renderGate({ isAdmin: true }, true);
+  const view = renderGate({ id: "user", isAdmin: true }, true);
   assert.ok(view.queryByTestId("skeleton"));
   assert.equal(view.queryByTestId("gallery"), null);
 });

@@ -47,6 +47,7 @@ function setup(options: FlowAiRouteOptions = {}) {
     verifyMedia,
     resolveCredentials,
     executor: { generateText, planGraph },
+    planningEnabled: true,
     ...options,
   });
   const post = (images?: string[]) =>
@@ -126,6 +127,31 @@ describe("POST /text image access", () => {
 
 describe("Flow AI usage", () => {
   const platform = async () => ({ openaiApiKey: "  " });
+
+  it("keeps the planner off by default without disabling text", async () => {
+    const { plan, post, planGraph, resolveCredentials } = setup({ planningEnabled: undefined });
+    expect((await plan()).status).toBe(404);
+    expect(resolveCredentials).not.toHaveBeenCalled();
+    expect(planGraph).not.toHaveBeenCalled();
+    expect((await post()).status).toBe(200);
+  });
+
+  it("requires enough balance for every reference before calling the model", async () => {
+    await createTestUser({ id: "user", balanceMicroUsd: 4_799 });
+    const { post, generateText } = setup({ resolveCredentials: platform });
+    expect((await post(upstreamImages)).status).toBe(402);
+    expect(generateText).not.toHaveBeenCalled();
+    expect(await getBalanceMicroUsd("user")).toBe(4_799);
+  });
+
+  it("never overdraws the last text charge when concurrent requests pass preflight", async () => {
+    await createTestUser({ id: "user", balanceMicroUsd: 2_400 });
+    const { post } = setup({ resolveCredentials: platform, isBalanceBlocked: async () => false });
+    const responses = await Promise.all([post(), post()]);
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 402]);
+    expect(await getBalanceMicroUsd("user")).toBe(0);
+    expect(await db.select().from(balanceLedger)).toHaveLength(1);
+  });
 
   it("blocks both endpoints before model execution on a drained balance", async () => {
     const chargeFlowAi = vi.fn();

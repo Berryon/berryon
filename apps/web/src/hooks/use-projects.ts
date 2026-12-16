@@ -2,7 +2,7 @@ import type { ApiResponse, CreateProject, ListProjectsResponse, UpdateProject } 
 import type { NetworkMode } from "@tanstack/react-query";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, quietApi } from "@/lib/api";
-import { useSession } from "@/lib/auth-client";
+import { accountRequest, useSession } from "@/lib/auth-client";
 import { deleteCachedCanvasProject } from "@/lib/canvas-local-cache";
 import {
   mergeProjectUpdate,
@@ -127,7 +127,7 @@ export function useCreateProject() {
   return useMutation({
     mutationKey: [...keys.all, "create"],
     mutationFn: async (data: CreateProject) => {
-      const response = await api.api.projects.$post({ json: data });
+      const response = await api.api.projects.$post({ json: data }, accountRequest(ownerId));
       const json = await response.json();
       if (!json.success) {
         throw new Error(json.error?.message || "Failed to create project");

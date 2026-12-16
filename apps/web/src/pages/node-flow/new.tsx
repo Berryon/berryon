@@ -1,17 +1,20 @@
 import { createNodeFlowDocument } from "@repo/shared";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { useCreateProject } from "@/hooks/use-projects";
 import { useUserMe } from "@/hooks/use-user-me";
 import { getCurrentUserId } from "@/lib/auth-client";
 import { getNodeFlowRoute, ROUTES } from "@/lib/routes";
+import { createVideoStarter, parseVideoStarter } from "@/lib/video-starters";
 import { canUseVideoWorkspace } from "@/lib/video-workspace";
 
 export function NodeFlowNewPage() {
   const { t } = useTranslation("nodeFlow");
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const starter = parseVideoStarter(params.get("starter"));
   const { mutateAsync, isError, isPending } = useCreateProject();
   // The lazy page can finish loading while the route is hidden for a session recheck.
   const { data: user } = useUserMe();
@@ -26,10 +29,20 @@ export function NodeFlowNewPage() {
   }, []);
   const create = useCallback(async () => {
     if (!ownerId || getCurrentUserId() !== ownerId) return;
-    const document = createNodeFlowDocument();
+    const copy = starter
+      ? {
+          title: t(`showcase.starters.${starter}.title`),
+          text: t(`showcase.starters.${starter}.text`),
+          first: t(`showcase.starters.${starter}.first`),
+          second: t(`showcase.starters.${starter}.second`),
+          firstPrompt: t(`showcase.starters.${starter}.firstPrompt`),
+          secondPrompt: t(`showcase.starters.${starter}.secondPrompt`),
+        }
+      : undefined;
+    const document = starter && copy ? createVideoStarter(starter, copy) : createNodeFlowDocument();
     try {
       const project = await mutateAsync({
-        name: t("title"),
+        name: copy?.title ?? t("title"),
         isPublic: false,
         canvasData: document,
       });
@@ -38,7 +51,7 @@ export function NodeFlowNewPage() {
     } catch {
       /* The mutation exposes the error for retry. */
     }
-  }, [mutateAsync, navigate, ownerId, t]);
+  }, [mutateAsync, navigate, ownerId, t, starter]);
   useEffect(() => {
     if (!ownerId || started.current) return;
     started.current = true;

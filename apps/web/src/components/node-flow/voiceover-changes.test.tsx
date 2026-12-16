@@ -80,6 +80,7 @@ function mount(canCommit = () => true) {
           }
         />
         <NodeFlowAudioPanel
+          ownerId="owner-a"
           document={document}
           beginVoiceoverChange={beginVoiceoverChange}
           open={tab === "voiceover"}

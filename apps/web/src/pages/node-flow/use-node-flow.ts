@@ -610,6 +610,19 @@ export function useNodeFlow(
                 return { kind: "blocked", outcome: { status: "failed", error: message } };
               }
             }
+            if (
+              !billingEnabled &&
+              previousStatus !== "unknown" &&
+              approval.approvedMicroUsd !== undefined
+            ) {
+              const quoteMicroUsd = quoteNodeFlowRequest(builtAttempt.request);
+              if (quoteMicroUsd > approval.approvedMicroUsd) {
+                return {
+                  kind: "blocked",
+                  outcome: { status: "blocked", errorCode: "QUOTE_CHANGED", quoteMicroUsd },
+                };
+              }
+            }
             change((doc) => beginNodeFlowRun(doc, builtAttempt));
             // Persist the frozen request and its key before any potentially paid submission.
             if (!(await save())) {

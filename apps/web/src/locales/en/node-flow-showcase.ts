@@ -15,9 +15,38 @@ export const showcase = {
     playlist: "{{count}} film",
   },
   empty: {
-    title: "No templates yet",
+    title: "Start with a connected canvas",
     description:
-      "Publish a finished canvas from its project menu and it will show up here for admins.",
+      "Choose a starter to create a private copy. Editing is free. No model runs until you ask.",
+  },
+  starters: {
+    product: {
+      title: "Product reveal",
+      path: "Text → Image → Video",
+      text: "A glazed ceramic cup on a pale stone table, lit by the first light of day.",
+      first: "Keyframe",
+      second: "Slow reveal",
+      firstPrompt: "Frame the cup in a close-up with a long shadow and a warm rim light.",
+      secondPrompt: "Move slowly toward the cup as steam curls above the rim.",
+    },
+    travel: {
+      title: "Travel postcard",
+      path: "One scene → Two shots",
+      text: "A quiet coastal village at sunrise. Keep the light warm and the sea a deep blue.",
+      first: "Wide shot",
+      second: "Close-up",
+      firstPrompt: "Pan from the harbor to the first fishing boat leaving the dock.",
+      secondPrompt: "Cut to a close-up of the wake catching the morning light.",
+    },
+    narration: {
+      title: "Narrated short",
+      path: "Script → Video + Voiceover",
+      text: "The city wakes up one window at a time.",
+      first: "Opening shot",
+      second: "Narration",
+      firstPrompt: "Hold a wide shot of a sleeping city as kitchen lights flicker on.",
+      secondPrompt: "",
+    },
   },
   error: {
     title: "Couldn't load templates",

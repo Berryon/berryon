@@ -53,6 +53,9 @@ export const auth = {
   agreement:
     "By continuing, you agree to our <terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>.",
   emailOtp: {
+    localCode: "Get your local sign-in code",
+    localHint:
+      "Enter an email address to identify your local account. After requesting a code, look for otp= in the API container logs. No email will be sent.",
     verificationUnavailable: "Email verification is unavailable. Please try again later.",
     securityCheckFailed: "Email verification failed. Please try sending the code again.",
     checkEmail: "Check your email",

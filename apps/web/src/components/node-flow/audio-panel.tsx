@@ -1,9 +1,15 @@
-import { type NodeFlowDocument, TTS_SPEED_MAX, TTS_SPEED_MIN, type TtsModelId } from "@repo/shared";
+import {
+  formatCostUsd,
+  type NodeFlowDocument,
+  TTS_SPEED_MAX,
+  TTS_SPEED_MIN,
+  type TtsModelId,
+} from "@repo/shared";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { env } from "@/env";
 import { api, unwrap } from "@/lib/api";
-import { useCostLabel } from "@/lib/billing-display";
+import { accountRequest } from "@/lib/auth-client";
 import {
   buildNodeFlowTimeline,
   type NodeFlowTimelineShotPlan,
@@ -86,13 +92,19 @@ function audioAssetsFromListResponse(value: unknown): AudioAssetOption[] {
   return assets;
 }
 
-async function defaultLoadAudioAssets(): Promise<AudioAssetOption[]> {
+async function defaultLoadAudioAssets(ownerId: string): Promise<AudioAssetOption[]> {
   return audioAssetsFromListResponse(
-    await unwrap(api.api.assets.list.$post({ json: { type: "audio", limit: 50 } } as never)),
+    await unwrap(
+      api.api.assets.list.$post(
+        { json: { type: "audio", limit: 50 } } as never,
+        accountRequest(ownerId),
+      ),
+    ),
   );
 }
 
 export interface NodeFlowAudioPanelProps {
+  ownerId: string | null;
   document: NodeFlowDocument;
   editor: NodeFlowEditor;
   locked: boolean;
@@ -124,6 +136,7 @@ function displayName(url: string, name?: string | null): string {
  * ducking and undo with uploads. Preview priority is shot voiceover, custom music, built-in track.
  */
 export function NodeFlowAudioPanel({
+  ownerId,
   document,
   editor,
   locked,
@@ -134,7 +147,6 @@ export function NodeFlowAudioPanel({
   onSelectShot,
 }: NodeFlowAudioPanelProps) {
   const { t } = useTranslation("nodeFlow");
-  const costLabel = useCostLabel();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<{ value: string; followsSource: boolean } | null>(null);
   const [model, setModel] = useState<TtsModelId>("kokoro");
@@ -155,7 +167,7 @@ export function NodeFlowAudioPanel({
   );
   const pendingRef = useRef(false);
   const attemptRef = useRef<NodeFlowTtsAttempt | null>(null);
-  const loadAudioAssetsRef = useRef<() => Promise<AudioAssetOption[]>>(
+  const loadAudioAssetsRef = useRef<typeof defaultLoadAudioAssets>(
     loadAudioAssets ?? defaultLoadAudioAssets,
   );
   editorRef.current = editor;
@@ -207,12 +219,14 @@ export function NodeFlowAudioPanel({
 
   const trimmedText = text.trim();
   const textTooLong = trimmedText.length > textLimit;
-  const quoteMicroUsd =
-    !env.VITE_SELF_HOST_MODE && !textTooLong
-      ? quoteNodeFlowTtsMicroUsd(model, trimmedText.length)
-      : null;
+  const quoteMicroUsd = textTooLong ? null : quoteNodeFlowTtsMicroUsd(model, trimmedText.length);
   const canGenerate =
-    !locked && !generating && Boolean(selectedShot) && trimmedText.length > 0 && !textTooLong;
+    Boolean(ownerId) &&
+    !locked &&
+    !generating &&
+    Boolean(selectedShot) &&
+    trimmedText.length > 0 &&
+    !textTooLong;
 
   const selectShot = (nodeId: string) => {
     onSelectShot?.(nodeId);
@@ -229,7 +243,7 @@ export function NodeFlowAudioPanel({
   }, [open]);
 
   const generate = async () => {
-    if (!canGenerate || !selectedShot || pendingRef.current) return;
+    if (!ownerId || !canGenerate || !selectedShot || pendingRef.current) return;
     const isCurrent = beginChange(selectedShot.nodeId);
     pendingRef.current = true;
     setGenerating(true);
@@ -240,7 +254,7 @@ export function NodeFlowAudioPanel({
     const attempt = nextNodeFlowTtsAttempt(attemptRef.current, input);
     attemptRef.current = attempt;
     try {
-      const asset = await generateRef.current(input, attempt.requestKey);
+      const asset = await generateRef.current(input, attempt.requestKey, ownerId);
       // The request reached the server: a later generate is a new logical attempt.
       attemptRef.current = null;
       if (!isCurrent()) return;
@@ -278,11 +292,12 @@ export function NodeFlowAudioPanel({
   };
 
   const refreshAssets = async () => {
+    if (!ownerId) return;
     setAssets(null);
     setAssetsFailed(false);
     setAssetStatus(null);
     try {
-      setAssets(await loadAudioAssetsRef.current());
+      setAssets(await loadAudioAssetsRef.current(ownerId));
     } catch {
       setAssets([]);
       setAssetsFailed(true);
@@ -293,13 +308,13 @@ export function NodeFlowAudioPanel({
   // drawer tabs must not refetch the whole account library each time.
   const libraryRequested = useRef(false);
   useEffect(() => {
-    if (!open || libraryRequested.current) return;
+    if (!ownerId || !open || libraryRequested.current) return;
     libraryRequested.current = true;
     let alive = true;
     setAssets(null);
     setAssetsFailed(false);
     void loadAudioAssetsRef
-      .current()
+      .current(ownerId)
       .then((list) => {
         if (alive) setAssets(list);
       })
@@ -313,7 +328,7 @@ export function NodeFlowAudioPanel({
       // An unmount before the list arrives lets the next opening ask again.
       if (assetsRef.current === null) libraryRequested.current = false;
     };
-  }, [open]);
+  }, [open, ownerId]);
 
   const applyAssetAsVoice = (asset: AudioAssetOption) => {
     const targetNodeId = selectedShot?.nodeId ?? shots[0]?.nodeId;
@@ -478,10 +493,12 @@ export function NodeFlowAudioPanel({
               {error}
             </p>
           )}
-          <p className="nf-audio-hint">{t("audio.hint")}</p>
+          <p className="nf-audio-hint">
+            {t(env.VITE_SELF_HOST_MODE ? "audio.selfHostHint" : "audio.hint")}
+          </p>
           {quoteMicroUsd !== null && (
             <p className="nf-audio-hint" data-audio-cost-estimate="true">
-              {t("audio.estimatedCost", { cost: costLabel(quoteMicroUsd) })}
+              {t("audio.estimatedCost", { cost: formatCostUsd(quoteMicroUsd) })}
             </p>
           )}
         </section>

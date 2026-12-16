@@ -375,6 +375,7 @@ function planShotForNode(document: NodeFlowDocument, node: NodeFlowNode): NodeFl
     dialogue,
   } = persistedOverrides(document, node.id, sourceDuration);
   const run = getNodeFlowRun(document, node.id) ?? null;
+  const status = getNodeFlowRunLifecycle(document, node.id).kind;
   return {
     nodeId: node.id,
     title: node.title.trim(),
@@ -383,7 +384,7 @@ function planShotForNode(document: NodeFlowDocument, node: NodeFlowNode): NodeFl
     trimStart,
     trimEnd,
     duration: Math.max(0, trimEnd - trimStart),
-    status: getNodeFlowRunLifecycle(document, node.id).kind,
+    status: status === "idle" && node.media?.url ? "succeeded" : status,
     narration,
     voiceoverUrl,
     voiceoverName,

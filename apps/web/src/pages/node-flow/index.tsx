@@ -128,7 +128,12 @@ function NodeFlowEditor({
   const flow = useNodeFlow(projectId, initial, name, { billingEnabled, paused });
   const editor = useNodeFlowEditor(flow, paused);
   const videoTrim = useNodeFlowVideoTrim(flow.document, editor);
-  const audioNode = useNodeFlowAudioNode(flow.document, editor, (nodeId) => upload(nodeId));
+  const audioNode = useNodeFlowAudioNode(
+    flow.document,
+    editor,
+    (nodeId) => upload(nodeId),
+    account?.id,
+  );
   const hasSavedViewport =
     initial.viewportInitialized ??
     (initial.nodes.length > 0 ||

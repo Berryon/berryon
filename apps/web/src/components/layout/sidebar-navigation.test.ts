@@ -13,7 +13,7 @@ import {
 const FEATURE_GUIDE = "/zh-CN/guides/canvas?guide_source=sidebar";
 const CHANGELOG = "https://berryon.example/changelog";
 
-function navFor(user: { isAdmin?: boolean } | undefined, selfHostMode = false) {
+function navFor(user: { id?: string; isAdmin?: boolean } | undefined, selfHostMode = false) {
   const groups = buildSidebarNavGroups({
     t: (key: SidebarLabelKey) => key,
     canUseVideo: canUseVideoWorkspace(user),
@@ -29,7 +29,7 @@ function navFor(user: { isAdmin?: boolean } | undefined, selfHostMode = false) {
   }));
 }
 
-test("everyone without Video gets Design alone under Create, and no Video or admin entry", () => {
+test("pending profiles see Design alone under Create", () => {
   for (const user of [{ isAdmin: false }, {}, undefined]) {
     assert.deepEqual(navFor(user), [
       { id: "main", title: undefined, items: ["sidebar.home"] },
@@ -48,10 +48,21 @@ test("everyone without Video gets Design alone under Create, and no Video or adm
   }
 });
 
+test("signed-in users see Video without the admin console on Cloud and self-host", () => {
+  for (const selfHost of [false, true]) {
+    const groups = navFor({ id: "user", isAdmin: false }, selfHost);
+    assert.deepEqual(groups.find(({ id }) => id === "create")?.items, [
+      "sidebar.design",
+      "sidebar.video",
+    ]);
+    assert.equal(groups.flatMap(({ items }) => items).includes("header.admin"), false);
+  }
+});
+
 test("admins get Design and Video (Beta) under Create, and keep the admin console", () => {
   const groups = buildSidebarNavGroups({
     t: (key: SidebarLabelKey) => key,
-    canUseVideo: canUseVideoWorkspace({ isAdmin: true }),
+    canUseVideo: canUseVideoWorkspace({ id: "admin" }),
     isAdmin: true,
     selfHostMode: false,
     featureGuideUrl: FEATURE_GUIDE,
@@ -65,7 +76,7 @@ test("admins get Design and Video (Beta) under Create, and keep the admin consol
       { title: "sidebar.video", href: ROUTES.FLOW_SHOWCASES, badge: "sidebar.betaLabel" },
     ],
   );
-  assert.deepEqual(navFor({ isAdmin: true }).at(-1)?.items, [
+  assert.deepEqual(navFor({ id: "admin", isAdmin: true }).at(-1)?.items, [
     "sidebar.explore",
     "sidebar.featureGuide",
     "sidebar.changelog",
@@ -74,7 +85,10 @@ test("admins get Design and Video (Beta) under Create, and keep the admin consol
 });
 
 test("the old Projects and Node canvas entries are gone for every role", () => {
-  for (const user of [{ isAdmin: true }, { isAdmin: false }]) {
+  for (const user of [
+    { id: "admin", isAdmin: true },
+    { id: "user", isAdmin: false },
+  ]) {
     const groups = buildSidebarNavGroups({
       t: (key: SidebarLabelKey) => key,
       canUseVideo: canUseVideoWorkspace(user),
@@ -86,10 +100,7 @@ test("the old Projects and Node canvas entries are gone for every role", () => {
     const hrefs = groups.flatMap((group) => group.items.map((item) => item.href));
     // `/projects` now means Design; it appears once, as the Design entry.
     assert.equal(hrefs.filter((href) => href === ROUTES.PROJECTS).length, 1);
-    assert.equal(
-      hrefs.filter((href) => href === ROUTES.FLOW_SHOWCASES).length,
-      user.isAdmin ? 1 : 0,
-    );
+    assert.equal(hrefs.filter((href) => href === ROUTES.FLOW_SHOWCASES).length, 1);
   }
 });
 

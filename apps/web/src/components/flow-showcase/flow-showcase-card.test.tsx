@@ -10,6 +10,7 @@ const { act, cleanup, fireEvent, render } = await import("@testing-library/react
 const { createInstance } = await import("i18next");
 const { I18nextProvider } = await import("react-i18next");
 const { FlowShowcaseCard } = await import("./flow-showcase-card");
+const { MemoryRouter } = await import("react-router");
 const { FlowShowcaseGrid } = await import("./flow-showcase-grid");
 
 const resources = {
@@ -264,14 +265,16 @@ test("clicking opens the showcase and passes the trigger back for focus restorat
 function renderGrid(props: Partial<Parameters<typeof FlowShowcaseGrid>[0]>) {
   return render(
     <I18nextProvider i18n={i18n}>
-      <FlowShowcaseGrid
-        items={undefined}
-        loading={false}
-        error={false}
-        onRetry={() => {}}
-        renderCard={(item) => <p key={item.id}>{item.copy.en.title}</p>}
-        {...props}
-      />
+      <MemoryRouter>
+        <FlowShowcaseGrid
+          items={undefined}
+          loading={false}
+          error={false}
+          onRetry={() => {}}
+          renderCard={(item) => <p key={item.id}>{item.copy.en.title}</p>}
+          {...props}
+        />
+      </MemoryRouter>
     </I18nextProvider>,
   );
 }
@@ -285,7 +288,11 @@ test("the grid shows skeletons while loading", () => {
 
 test("the grid shows the empty state", () => {
   const view = renderGrid({ items: [] });
-  assert.ok(view.getByText("No templates yet"));
+  assert.ok(view.getByText("Start with a connected canvas"));
+  assert.deepEqual(
+    view.getAllByRole("link").map((link) => link.getAttribute("href")),
+    ["/flows/new?starter=product", "/flows/new?starter=travel", "/flows/new?starter=narration"],
+  );
 });
 
 test("the grid shows an error with a working retry", () => {
