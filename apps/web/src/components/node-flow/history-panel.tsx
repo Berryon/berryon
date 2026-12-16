@@ -1,11 +1,24 @@
-import { CaretDownIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, PlayIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import type { GenerationTaskResult, GenerationTaskSummary } from "@repo/shared";
 import { formatCostUsd } from "@repo/shared";
-import { useEffect, useState } from "react";
+import {
+  Component,
+  type ComponentType,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
-import { CdnImage } from "@/components/common/cdn-image";
+import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { Button } from "@/components/ui/button";
-import { useFlowHistory } from "@/hooks/use-flow-history";
+import {
+  useFlowHistory,
+  useFlowHistoryInvalidation,
+  useHistoryUserId,
+} from "@/hooks/use-flow-history";
 import {
   getHistoryGroupLabelKey,
   getHistoryPanelView,
@@ -13,13 +26,65 @@ import {
   getHistoryTaskMediaType,
   getHistoryTaskResults,
   getHistoryTaskTitle,
+  getHistoryVideoDuration,
   groupHistoryTasks,
   type HistoryDateGroup,
   type HistoryInsertOutcome,
 } from "@/lib/node-flow-history-insert";
-import { nodeFlowVideoThumbnailUrl } from "@/lib/node-flow-video-thumbnail";
+import { formatNodeFlowVideoTime } from "@/lib/node-flow-video-controls";
+import { useOptionalNodeFlowUI } from "./context";
+import type { NodeFlowHistoryViewerProps } from "./history-viewer";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 import "./history-panel.css";
+
+/** Seam for the viewer chunk; tests replace `load` to simulate an offline / stale-hash failure. */
+export const historyViewerChunk = { load: () => import("./history-viewer") };
+
+// The viewer pulls in the zoom/video players and the canvas i18n namespace; load it on first use.
+// A rejected `lazy` stays rejected, so a failed load drops it and the next open builds a new one.
+let viewer: {
+  load: () => Promise<unknown>;
+  Component: ComponentType<NodeFlowHistoryViewerProps>;
+} | null = null;
+function getHistoryViewer() {
+  const load = historyViewerChunk.load;
+  if (viewer?.load !== load) viewer = { load, Component: lazy(load) };
+  return viewer.Component;
+}
+function resetHistoryViewer() {
+  viewer = null;
+}
+
+/**
+ * Keeps a failed viewer load (chunk or on-demand i18n namespace) local: the viewer closes with a
+ * message instead of the error reaching the root boundary and taking down the editor.
+ */
+class HistoryViewerBoundary extends Component<
+  { onFailed: () => void; children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    resetHistoryViewer();
+    this.props.onFailed();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+interface ViewedResult {
+  task: GenerationTaskSummary;
+  result: GenerationTaskResult;
+  title: string;
+  returnFocusTo: HTMLElement;
+}
+
+const resultKey = (task: GenerationTaskSummary, result: GenerationTaskResult) =>
+  `${task.id}:${result.mediaId}`;
 
 export interface NodeFlowHistoryPanelProps {
   projectId: string;
@@ -34,9 +99,26 @@ function stopCanvasEvent(event: { stopPropagation: () => void }) {
 }
 
 export function NodeFlowHistoryPanel(props: NodeFlowHistoryPanelProps) {
+  // The viewer holds media URLs and insertion callbacks independently of the query cache.
+  // Discard them in the same render that changes the account or project.
+  const userId = useHistoryUserId();
+  return <ScopedHistoryPanel key={JSON.stringify([userId, props.projectId])} {...props} />;
+}
+
+function ScopedHistoryPanel(props: NodeFlowHistoryPanelProps) {
   const { t, i18n } = useTranslation("nodeFlow");
   const history = useFlowHistory(props.projectId, props.open);
+  const ui = useOptionalNodeFlowUI();
+  // The panel stays mounted while closed, so it keeps the cache fresh as this canvas generates.
+  useFlowHistoryInvalidation(props.projectId, ui?.document.runs);
+  // What is on the canvas right now is the truth for "added": deleting the node frees the result.
+  const canvasMedia = useMemo(() => {
+    const ids = new Set<string>();
+    for (const node of ui?.document.nodes ?? []) if (node.media) ids.add(node.media.id);
+    return ids;
+  }, [ui?.document.nodes]);
   const [insertedKeys, setInsertedKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const [viewing, setViewing] = useState<ViewedResult | null>(null);
   const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<HistoryDateGroup>>(
     () => new Set(),
   );
@@ -85,6 +167,7 @@ export function NodeFlowHistoryPanel(props: NodeFlowHistoryPanelProps) {
   // The panel stays mounted while closed, so reset the local collapse state on every open.
   useEffect(() => {
     if (props.open) setCollapsedGroups(new Set());
+    else setViewing(null);
   }, [props.open]);
 
   if (!props.open) return null;
@@ -103,10 +186,11 @@ export function NodeFlowHistoryPanel(props: NodeFlowHistoryPanelProps) {
   const view = getHistoryPanelView(history.status, history.tasks.length);
   const sections = groupHistoryTasks(history.tasks, new Date());
   const untitled = t("history.untitled");
+  const Viewer = getHistoryViewer();
 
   const insertResult = (task: GenerationTaskSummary, result: GenerationTaskResult) => {
     if (props.disabled) return;
-    const key = `${task.id}:${result.mediaId}`;
+    const key = resultKey(task, result);
     let outcome: HistoryInsertOutcome;
     try {
       outcome = props.onInsert(task, result);
@@ -121,6 +205,9 @@ export function NodeFlowHistoryPanel(props: NodeFlowHistoryPanelProps) {
     }
   };
 
+  const isInserted = (task: GenerationTaskSummary, result: GenerationTaskResult) =>
+    ui ? canvasMedia.has(result.mediaId) : insertedKeys.has(resultKey(task, result));
+
   const loadMoreOnScroll = (event: { currentTarget: HTMLDivElement }) => {
     const element = event.currentTarget;
     if (element.scrollHeight - element.scrollTop - element.clientHeight < 120) history.loadMore();
@@ -131,30 +218,39 @@ export function NodeFlowHistoryPanel(props: NodeFlowHistoryPanelProps) {
     result: GenerationTaskResult,
     title: string,
   ) => {
-    const key = `${task.id}:${result.mediaId}`;
-    const inserted = insertedKeys.has(key);
+    const inserted = isInserted(task, result);
+    const duration = result.mediaType === "video" ? getHistoryVideoDuration(task) : null;
     return (
       <figure className="nf-history-result" key={result.mediaId}>
-        <a
+        <button
+          type="button"
           className="nf-history-thumb"
-          href={result.url}
-          target="_blank"
-          rel="noreferrer"
+          aria-haspopup="dialog"
           aria-label={`${t("history.viewDetails")}: ${title}`}
+          onClick={(event) =>
+            setViewing({ task, result, title, returnFocusTo: event.currentTarget })
+          }
         >
-          {result.mediaType === "video" ? (
-            <video
-              className="nf-history-video"
-              src={nodeFlowVideoThumbnailUrl(result.url)}
-              muted
-              playsInline
-              preload="metadata"
-            />
-          ) : (
-            <CdnImage src={result.url} alt="" loading="lazy" />
+          <MediaThumbnail
+            src={result.url}
+            mediaType={result.mediaType}
+            coverSrc={result.coverUrl}
+            imagePreset="previewSmall"
+            videoPreset="small"
+            className="nf-history-media"
+          />
+          {result.mediaType === "video" && (
+            <>
+              <span className="nf-history-play" aria-hidden="true">
+                <PlayIcon weight="fill" />
+              </span>
+              {duration !== null && (
+                <span className="nf-history-duration">{formatNodeFlowVideoTime(duration)}</span>
+              )}
+            </>
           )}
           <span className="nf-history-detail">{t("history.viewDetails")}</span>
-        </a>
+        </button>
         <Button
           type="button"
           className="nf-history-insert"
@@ -238,7 +334,11 @@ export function NodeFlowHistoryPanel(props: NodeFlowHistoryPanelProps) {
           <XIcon aria-hidden="true" />
         </Button>
       </header>
-      <div className="nf-history-scroll" onScroll={loadMoreOnScroll}>
+      <div
+        className="nf-history-scroll"
+        aria-busy={history.refreshing || undefined}
+        onScroll={loadMoreOnScroll}
+      >
         {view === "loading" && (
           <p className="nf-history-status" role="status">
             {t("loading")}
@@ -296,7 +396,7 @@ export function NodeFlowHistoryPanel(props: NodeFlowHistoryPanelProps) {
           })}
         {view === "list" && history.loadMoreFailed && (
           <div className="nf-history-status nf-history-error" role="alert">
-            <p>{t("history.loadFailed")}</p>
+            <p>{t("history.loadMoreFailed")}</p>
             <Button type="button" variant="outline" size="sm" onClick={history.retryLoadMore}>
               {t("history.retry")}
             </Button>
@@ -315,6 +415,30 @@ export function NodeFlowHistoryPanel(props: NodeFlowHistoryPanelProps) {
           </Button>
         )}
       </div>
+      {viewing && (
+        <HistoryViewerBoundary
+          key={resultKey(viewing.task, viewing.result)}
+          onFailed={() => {
+            viewing.returnFocusTo.focus();
+            setViewing(null);
+            setFeedback({ tone: "error", message: t("history.viewerFailed") });
+          }}
+        >
+          <Suspense fallback={null}>
+            <Viewer
+              result={viewing.result}
+              title={viewing.title}
+              durationHint={getHistoryVideoDuration(viewing.task)}
+              inserted={isInserted(viewing.task, viewing.result)}
+              insertDisabled={props.disabled}
+              feedback={feedback}
+              onInsert={() => insertResult(viewing.task, viewing.result)}
+              onClose={() => setViewing(null)}
+              returnFocusTo={viewing.returnFocusTo}
+            />
+          </Suspense>
+        </HistoryViewerBoundary>
+      )}
       <p
         className="nf-history-feedback"
         data-tone={feedback?.tone}

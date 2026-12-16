@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { downloadFileWithFallback } from "@/lib/download-utils";
 
-interface PreviewEditor {
+/** The slice of a tldraw editor the shell needs; absent outside the design canvas. */
+export interface PreviewEditor {
   menus: { addOpenMenu: (id: string) => unknown; deleteOpenMenu: (id: string) => unknown };
   getContainer: () => HTMLElement;
 }
@@ -19,7 +20,8 @@ export function MediaPreviewShell({
   toolbar,
   children,
 }: {
-  editor: PreviewEditor;
+  /** Omit when the preview is shown outside the tldraw canvas (e.g. the node canvas). */
+  editor?: PreviewEditor;
   label: string;
   src: string;
   onClose: () => void;
@@ -34,6 +36,7 @@ export function MediaPreviewShell({
   const closer = useRef(onClose);
   closer.current = onClose;
   useLayoutEffect(() => {
+    if (!editor) return;
     editor.menus.addOpenMenu(menuId);
     return () => {
       editor.menus.deleteOpenMenu(menuId);
@@ -94,7 +97,7 @@ export function MediaPreviewShell({
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           if (returnFocusTo?.isConnected) returnFocusTo.focus();
-          else editor.getContainer().focus();
+          else editor?.getContainer().focus();
         }}
         onKeyDown={stop}
         onKeyUp={stop}
