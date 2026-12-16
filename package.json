@@ -12,6 +12,7 @@
     "lint": "turbo run lint",
     "format": "biome format --write .",
     "check": "biome check --write .",
+    "check:comments": "node scripts/check-comments.mjs",
     "check:pr": "node scripts/ci.mjs run",
     "check:release": "node scripts/ci.mjs release",
     "check:cdn-image": "tsx scripts/check-cdn-image.ts",

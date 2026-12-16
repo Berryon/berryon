@@ -59,6 +59,8 @@ i18n-profile.json
 
 # Local agent skill installs
 /.agents/skills/*
+!/.agents/skills/delete-comment/
+!/.agents/skills/delete-comment/**
 !/.agents/skills/agent-journey-eval/
 !/.agents/skills/agent-journey-eval/**
 !/.agents/skills/source-command-agent-test/
