@@ -8,8 +8,11 @@ import {
 } from "./node-flow-film-export-audio";
 import {
   NODE_FLOW_FILM_DEFAULT_QUALITY,
+  type NodeFlowFilmOutputSpec,
   type NodeFlowFilmQuality,
+  resolveNodeFlowFilmAspectRatio,
   resolveNodeFlowFilmOutput,
+  resolveNodeFlowFilmSourceOutput,
 } from "./node-flow-film-quality";
 import { layoutNodeFlowSubtitle } from "./node-flow-film-subtitle";
 import { getNodeFlowTimelineSubtitleCues, type NodeFlowTimelinePlan } from "./node-flow-timeline";
@@ -37,7 +40,10 @@ export interface NodeFlowFilmExportProgress {
 }
 
 export interface NodeFlowFilmExportOptions {
-  /** Output size/bitrate preset; defaults to 1080p (never upscales smaller sources). */
+  /**
+   * Output resolution; overrides the plan's persisted `exportQuality`. When neither is set (a single
+   * trimmed clip) the export keeps the source frame size.
+   */
   quality?: NodeFlowFilmQuality;
 }
 
@@ -50,8 +56,6 @@ export interface NodeFlowFilmExportResult {
 }
 
 const OUTPUT_FPS = 30;
-const DEFAULT_WIDTH = 1280;
-const DEFAULT_HEIGHT = 720;
 const MIN_SHOT_SECONDS = 0.2;
 const MIME_CANDIDATES = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
 const AAC_CONFIG: AudioEncoderConfig = {
@@ -79,11 +83,7 @@ const AVC_PROFILES = ["6400", "4d00", "4200"] as const;
 export async function findNodeFlowFilmAvcConfig(
   width: number,
   height: number,
-  bitrate: number = resolveNodeFlowFilmOutput(
-    NODE_FLOW_FILM_DEFAULT_QUALITY,
-    width,
-    height,
-  ).videoBitrate,
+  bitrate: number = resolveNodeFlowFilmOutput(NODE_FLOW_FILM_DEFAULT_QUALITY, "16:9").videoBitrate,
 ): Promise<VideoEncoderConfig | null> {
   const blockWidth = Math.ceil(width / 16);
   const blockHeight = Math.ceil(height / 16);
@@ -113,6 +113,29 @@ function hasFilmAudio(shots: LoadedShot[], audio: NodeFlowTimelinePlan["audio"])
     audio.musicTrack !== "none" ||
     shots.some((shot) => shot.voiceover || shot.audio)
   );
+}
+
+/**
+ * Frame size for an export. With a resolution (timeline/playlist) the frame is exactly that
+ * resolution in the film's dominant aspect ratio, whatever the clips' own sizes; without one (a
+ * single trimmed clip) the first clip's own size is kept. Clips are `{ width, height, seconds }`
+ * as decoded by the browser; unknown sizes are 0 and ignored.
+ */
+export function resolveNodeFlowFilmExportOutput(
+  quality: NodeFlowFilmQuality | undefined,
+  clips: readonly { width: number; height: number; seconds: number }[],
+): NodeFlowFilmOutputSpec {
+  if (quality) return resolveNodeFlowFilmOutput(quality, resolveNodeFlowFilmAspectRatio(clips));
+  const first = clips[0];
+  return resolveNodeFlowFilmSourceOutput(first?.width ?? 0, first?.height ?? 0);
+}
+
+function loadedClipSizes(loaded: readonly LoadedShot[]) {
+  return loaded.map((shot) => ({
+    width: shot.video.videoWidth,
+    height: shot.video.videoHeight,
+    seconds: shot.trim.duration,
+  }));
 }
 
 /** Clamp a timeline shot's trims to what the downloaded clip actually contains. */
@@ -294,11 +317,9 @@ export async function exportNodeFlowTimelineFilmWebm(
     video.pause();
     loaded.push({ video, audio, trim, narration: shot.narration, voiceover });
   }
-  const first = loaded[0]!;
-  const output = resolveNodeFlowFilmOutput(
-    options.quality ?? NODE_FLOW_FILM_DEFAULT_QUALITY,
-    first.video.videoWidth > 0 ? first.video.videoWidth : DEFAULT_WIDTH,
-    first.video.videoHeight > 0 ? first.video.videoHeight : DEFAULT_HEIGHT,
+  const output = resolveNodeFlowFilmExportOutput(
+    options.quality ?? plan.exportQuality,
+    loadedClipSizes(loaded),
   );
   const { width, height } = output;
 
@@ -504,10 +525,9 @@ async function exportNodeFlowTimelineFilmMp4(
     video.pause();
     loaded.push({ video, audio, trim, narration: shot.narration, voiceover });
   }
-  const output = resolveNodeFlowFilmOutput(
-    options.quality ?? NODE_FLOW_FILM_DEFAULT_QUALITY,
-    loaded[0]!.video.videoWidth > 0 ? loaded[0]!.video.videoWidth : DEFAULT_WIDTH,
-    loaded[0]!.video.videoHeight > 0 ? loaded[0]!.video.videoHeight : DEFAULT_HEIGHT,
+  const output = resolveNodeFlowFilmExportOutput(
+    options.quality ?? plan.exportQuality,
+    loadedClipSizes(loaded),
   );
   const { width, height } = output;
   const canvas = document.createElement("canvas");

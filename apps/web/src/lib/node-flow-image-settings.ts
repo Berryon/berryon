@@ -2,6 +2,7 @@ import {
   getImageModelConfig,
   type NodeFlowImageDraft,
   type NodeFlowNode,
+  nanoBanana3RequestIssue,
   nodeFlowImageDraftSchema,
   quoteImageMicroUsd,
   resolveImageOutputCount,
@@ -71,7 +72,8 @@ export function resolveNodeFlowImageGeneration(
 
   const settings = parsed.data;
   const model = getImageModelConfig(settings.model);
-  const maxReferenceImages = model.maxReferenceImages ?? 14;
+  // The image request schema caps references at 14 even for a provider that accepts more.
+  const maxReferenceImages = Math.min(model.maxReferenceImages ?? 14, 14);
   if (referenceImageCount > maxReferenceImages) throw new Error("tooManyInputs");
   const numberOfImages = resolveImageOutputCount(model, node.draft.count);
   if (
@@ -109,6 +111,8 @@ export function resolveNodeFlowImageGeneration(
     throw invalid();
 
   const input = { ...settings, numberOfImages };
+  // Model-specific request rules the API enforces (Nano Banana 3 8K is one image per request).
+  if (nanoBanana3RequestIssue(input)) throw invalid();
   const microUsd = quoteImageMicroUsd({
     modelId: input.model,
     imageSize: input.imageSize,

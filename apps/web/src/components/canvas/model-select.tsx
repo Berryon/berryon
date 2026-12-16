@@ -12,18 +12,13 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useActiveReleaseCampaigns } from "@/hooks/use-release-campaign-launch";
 import { useCostLabel } from "@/lib/billing-display";
-import { getModelDescriptionKey } from "@/lib/model-display";
+import { getModelDescriptionKey, modelMenuName } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
 import { getLaunchModelIds } from "@/lib/release-campaign";
 import { cn } from "@/lib/utils";
 import { IMAGE_MODELS, type MediaMode, VIDEO_MODELS } from "@/stores/ai-store-constants";
 
-export function modelMenuName(
-  model: { id: string; name: string },
-  translate: (key: "modelNames.klingV4LongImage") => string,
-) {
-  return model.id === "kling-v4-long-image" ? translate("modelNames.klingV4LongImage") : model.name;
-}
+export { modelMenuName };
 
 export interface ModelOptionListProps {
   autoOption?: {
@@ -39,6 +34,16 @@ export interface ModelOptionListProps {
   onMediaModeChange: (mode: MediaMode) => void;
   onDismiss?: () => void;
   activeOptionRef?: Ref<HTMLButtonElement>;
+  /**
+   * Restrict the rows to these models (same media mode). The node canvas passes only the models
+   * its request path can send, so it never shows a row the user cannot pick.
+   */
+  models?: readonly (ImageModelConfig | VideoModelConfig)[];
+  /**
+   * Price shown on each row. Defaults to the cheapest single run; the node canvas passes the
+   * price of a run with the node's current settings carried over. `null` hides the price.
+   */
+  quoteMicroUsd?: (model: ImageModelConfig | VideoModelConfig) => number | null;
 }
 
 export function ModelOptionList({
@@ -52,11 +57,13 @@ export function ModelOptionList({
   onMediaModeChange: setMediaMode,
   onDismiss,
   activeOptionRef,
+  models: modelsOverride,
+  quoteMicroUsd,
 }: ModelOptionListProps) {
   const { t } = useTranslation("canvas");
   const costLabel = useCostLabel();
   const isVideo = mediaMode === "video";
-  const models = isVideo ? VIDEO_MODELS : IMAGE_MODELS;
+  const models = modelsOverride ?? (isVideo ? VIDEO_MODELS : IMAGE_MODELS);
   const activeModel = isVideo ? currentVideoModel : currentModel;
   const showMediaTabs = !hideMediaTabs;
   const mediaTabs: { value: MediaMode; label: string; icon: typeof ImageIcon }[] = [
@@ -117,21 +124,25 @@ export function ModelOptionList({
           const icon = getModelIcon(model.id, model.provider);
           const Icon = icon.Color;
           const descriptionKey = getModelDescriptionKey(model);
-          const microUsd = isVideo
-            ? quoteVideoMicroUsd({
-                modelId: (model as VideoModelConfig).id,
-                duration: (model as VideoModelConfig).supportedDurations[0],
-              }).microUsd
-            : quoteImageMicroUsd({
-                modelId: (model as ImageModelConfig).id,
-                imageSize: "1K",
-                numberOfImages: resolveImageOutputCount(model as ImageModelConfig, 1),
-              }).microUsd;
+          const microUsd = quoteMicroUsd
+            ? quoteMicroUsd(model)
+            : isVideo
+              ? quoteVideoMicroUsd({
+                  modelId: (model as VideoModelConfig).id,
+                  duration: (model as VideoModelConfig).supportedDurations[0],
+                }).microUsd
+              : quoteImageMicroUsd({
+                  modelId: (model as ImageModelConfig).id,
+                  imageSize: "1K",
+                  numberOfImages: resolveImageOutputCount(model as ImageModelConfig, 1),
+                }).microUsd;
           return (
             <button
               ref={isInitialFocus ? activeOptionRef : undefined}
               type="button"
               key={model.id}
+              data-model-id={model.id}
+              aria-pressed={isActive}
               aria-label={modelMenuName(model, t)}
               onClick={() => {
                 if (isVideo) {
@@ -167,9 +178,11 @@ export function ModelOptionList({
                   </div>
                 )}
               </div>
-              <span className="ml-2 flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[10px] tabular-nums text-muted-foreground">
-                {costLabel(microUsd)}
-              </span>
+              {microUsd !== null && (
+                <span className="ml-2 flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[10px] tabular-nums text-muted-foreground">
+                  {costLabel(microUsd)}
+                </span>
+              )}
             </button>
           );
         })}

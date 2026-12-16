@@ -49,6 +49,7 @@ import { NodeFlowPromptEditor } from "./prompt-editor";
 import { NodeFlowReferenceStrip } from "./reference-strip";
 import { NodeFlowVideoControls } from "./video-controls";
 import { VideoFrameStrip } from "./video-frame-strip";
+import { NodeFlowViewportClamp } from "./viewport-clamp";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 import "./composer-controls.css";
 
@@ -61,7 +62,11 @@ export function NodeFlowComposer({
 }) {
   // Only image and video nodes generate here; text and audio have their own editors.
   if (node.type !== "image" && node.type !== "video") return null;
-  return <MediaComposer node={node} visible={visible} />;
+  return (
+    <NodeFlowViewportClamp>
+      <MediaComposer node={node} visible={visible} />
+    </NodeFlowViewportClamp>
+  );
 }
 
 // The run button keeps the primary generation label until a finished run can be retried. A
@@ -315,11 +320,22 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
                 nodeId={node.id}
                 model={imageModel}
                 count={displayedDraft.count}
+                currentMicroUsd={microUsd}
+                referenceImageCount={projectedPrompt.referenceImages.length}
                 disabled={locked}
               />
             ) : (
               <NodeFlowVideoControls
+                nodeId={node.id}
                 settings={videoSettings}
+                mediaInputs={inputs}
+                assetReferenceUrls={assetReferenceUrls}
+                inputs={{
+                  images: videoImageCount,
+                  clips: inputs.filter(
+                    (input) => input.mediaType === "video" || input.mediaType === "audio",
+                  ).length,
+                }}
                 disabled={locked}
                 onChange={(settings) =>
                   ui.onUpdateNode(node.id, { draft: { ...node.draft, video: settings } })
