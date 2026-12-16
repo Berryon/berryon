@@ -91,7 +91,7 @@ export function NodeFlowBatchQueue({
   const [selected, setSelected] = useState<string[] | null>(null);
   const [restored, setRestored] = useState(false);
   const [tickAt, setTickAt] = useState(0);
-  const pending = useRef(false);
+  const pending = useRef<AbortController | null>(null);
   const generationRef = useRef(0);
   const documentRef = useRef(document);
   const readDocumentRef = useRef(readDocument);
@@ -152,6 +152,7 @@ export function NodeFlowBatchQueue({
     setRestored(true);
     return () => {
       generationRef.current += 1;
+      pending.current?.abort();
     };
   }, [storageKey]);
 
@@ -187,7 +188,8 @@ export function NodeFlowBatchQueue({
 
   const submitBatch = useCallback(async (nodeIds: readonly string[]) => {
     if (pending.current || !stateRef.current) return;
-    pending.current = true;
+    const controller = new AbortController();
+    pending.current = controller;
     const generation = generationRef.current;
     try {
       let current = stateRef.current;
@@ -210,6 +212,7 @@ export function NodeFlowBatchQueue({
             if (!entry) return;
             const result = await runNodeRef.current(nodeId, {
               approvedMicroUsd: entry.approvedMicroUsd,
+              signal: controller.signal,
             });
             if (result && typeof result === "object") outcomeByNode.set(nodeId, result);
           } catch (error) {
@@ -269,7 +272,7 @@ export function NodeFlowBatchQueue({
       stateRef.current = next;
       setState(next);
     } finally {
-      pending.current = false;
+      pending.current = null;
     }
   }, []);
 
@@ -346,6 +349,8 @@ export function NodeFlowBatchQueue({
 
   const clear = () => {
     generationRef.current += 1;
+    // Stop submissions that have not reached the POST, not tasks the server accepted.
+    pending.current?.abort();
     stateRef.current = null;
     setState(null);
     setSelected(null);
