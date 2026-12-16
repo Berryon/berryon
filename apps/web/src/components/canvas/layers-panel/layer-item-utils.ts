@@ -177,7 +177,6 @@ export function getLayerDisplayName(shape: TLShape, type: LayerType, t: TFunctio
   const normalized = normalizeDisplayName(raw);
   if (normalized.length > 0) return normalized;
 
-  // Fallback keys — defined in apps/web/src/locales/{lang}/canvas.ts by Task 2.
   return t(`layers.untitled.${type}`);
 }
 

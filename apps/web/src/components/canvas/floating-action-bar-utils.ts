@@ -138,10 +138,6 @@ export function getSelectionKey(selection: SelectionState): string {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Initial generation params derivation
-// ---------------------------------------------------------------------------
-
 /**
  * The flat shape of generation params owned by FloatingActionBar's local
  * state. This is the single source of truth for what the bar renders AND
@@ -339,9 +335,7 @@ export function deriveInitialParams(selection: SelectionState): DerivedParams {
   }
 }
 
-// ---------------------------------------------------------------------------
 // Viewport-safe geometry for floating image tools
-// ---------------------------------------------------------------------------
 
 export interface ScreenRect {
   x: number;

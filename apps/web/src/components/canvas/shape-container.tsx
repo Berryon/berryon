@@ -141,7 +141,6 @@ export function ShapeContainer({
         className,
       )}
     >
-      {/* Header */}
       <div className="flex items-center gap-2 border-b border-border px-3 py-2">
         <div className="shrink-0">{icon}</div>
         <span className="flex-1 truncate text-xs font-semibold text-foreground">
@@ -161,7 +160,6 @@ export function ShapeContainer({
         )}
       </div>
 
-      {/* Body */}
       {children}
 
       {/* Portal dropdown and dialog to document.body to escape tldraw transform */}
@@ -287,8 +285,6 @@ function ShapeDropdownMenu({
     </>
   );
 }
-
-// --- Rename Dialog ---
 
 function RenameDialog({
   open,

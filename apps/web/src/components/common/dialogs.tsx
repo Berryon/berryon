@@ -22,8 +22,6 @@ import {
 import { isComposingKey } from "@/lib/ime-keyboard";
 import { cn } from "@/lib/utils";
 
-// ─── Confirm ─────────────────────────────────────────────────────────────────
-
 export interface ConfirmOptions {
   title: string;
   description?: string;
@@ -37,8 +35,6 @@ interface ConfirmContextValue {
 }
 
 const ConfirmContext = createContext<ConfirmContextValue | null>(null);
-
-// ─── Prompt ──────────────────────────────────────────────────────────────────
 
 export interface PromptOptions {
   title: string;
@@ -201,7 +197,6 @@ export function DialogsProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-// ─── PromptForm ───────────────────────────────────────────────────────────────
 // Unmounted between requests, so each prompt starts with its own draft.
 
 interface PromptFormProps {
@@ -267,8 +262,6 @@ function PromptForm({
     </form>
   );
 }
-
-// ─── Hooks ────────────────────────────────────────────────────────────────────
 
 export function useConfirm(): (opts: ConfirmOptions) => Promise<boolean> {
   const ctx = useContext(ConfirmContext);

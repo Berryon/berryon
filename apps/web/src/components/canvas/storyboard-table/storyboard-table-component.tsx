@@ -212,8 +212,6 @@ export function StoryboardTableComponent({ shape }: { shape: TLStoryboardTableSh
   );
 }
 
-// --- TableIcon Cell ---
-
 function TableCell({
   value,
   column,

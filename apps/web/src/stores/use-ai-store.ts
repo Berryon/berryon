@@ -5,7 +5,6 @@ import { submitInpaintTask, uploadInpaintMask } from "@/lib/generation-task-subm
 import type { EditMode } from "./ai-store-constants";
 import { createUploadSlice, type UploadSlice, type UploadTask } from "./upload-slice";
 
-// Re-export upload types and selectors
 export {
   ASPECT_RATIOS,
   DEFAULT_ASPECT_RATIO,
@@ -34,13 +33,11 @@ export {
 } from "./upload-slice";
 export type { UploadTask };
 
-// Inpainting target info
 export interface InpaintTarget {
   shapeId: string;
   imageData: string;
 }
 
-// Generating task info
 export interface GeneratingTask {
   id: string;
   shapeId: string;
@@ -53,7 +50,6 @@ export interface GeneratingTask {
 }
 
 interface AIStoreCore {
-  // State
   generatingTasks: Map<string, GeneratingTask>;
   currentPrompt: string;
   projectId: string | null;
@@ -68,11 +64,9 @@ interface AIStoreCore {
   // floating toolbar and action bar hide so the info panel owns the screen.
   infoShapeId: string | null;
 
-  // Computed
   isGenerating: boolean;
   generatingCount: number;
 
-  // Actions
   setProjectId: (projectId: string) => void;
   setCurrentPrompt: (prompt: string) => void;
   startGenerating: (
@@ -103,7 +97,6 @@ interface AIStoreCore {
 type AIStore = AIStoreCore & UploadSlice;
 
 export const useAIStore = create<AIStore>()((set, get, store) => ({
-  // Core state
   generatingTasks: new Map(),
   currentPrompt: "",
   projectId: null,
@@ -116,7 +109,6 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   onPickRefForGeneration: null,
   infoShapeId: null,
 
-  // Computed
   get isGenerating() {
     return get().generatingTasks.size > 0;
   },
@@ -124,7 +116,6 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
     return get().generatingTasks.size;
   },
 
-  // Actions
   setProjectId: (projectId: string) =>
     set((state) => {
       if (state.projectId === projectId) return state;
@@ -222,6 +213,5 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
     }
   },
 
-  // Upload slice
   ...createUploadSlice(set, get, store),
 }));

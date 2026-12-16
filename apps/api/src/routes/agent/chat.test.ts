@@ -501,7 +501,6 @@ describe("Agent Chat Route", () => {
       // Static block now documents XML format
       expect(call.system[0].text).toContain("Response Format");
       expect(call.system[0].text).toContain("<message>");
-      // Should include tools
       expect(call.tools).toBeDefined();
       expect(call.tools.length).toBeGreaterThan(0);
       expect(call.tools.some((t: { name: string }) => t.name === "generate_image")).toBe(true);

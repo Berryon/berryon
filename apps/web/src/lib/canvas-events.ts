@@ -3,7 +3,6 @@
  * Uses native CustomEvent for zero-dependency, decoupled event handling
  */
 
-// Canvas event types
 export const CANVAS_EVENTS = {
   REQUEST_SAVE: "canvas:requestSave",
   SAVED: "canvas:saved",

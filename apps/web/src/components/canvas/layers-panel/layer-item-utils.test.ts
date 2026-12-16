@@ -11,9 +11,7 @@ import {
   type LayerItem,
 } from "./layer-item-utils";
 
-// ---------------------------------------------------------------------------
 // Helpers — keep the tldraw surface minimal. We only type what we touch.
-// ---------------------------------------------------------------------------
 
 /**
  * Mock `t`: returns the key it was given. This matches the shape the real

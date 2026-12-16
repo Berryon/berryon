@@ -51,7 +51,6 @@ export function AssetFoldersSidebar() {
         <span className="flex-1 truncate text-left">{t("folders.allAssets")}</span>
       </button>
 
-      {/* Small gap before folders section */}
       <div className="h-2" />
 
       {/* Zone 2: My Folders — section label + folder list + new folder button */}

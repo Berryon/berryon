@@ -249,7 +249,6 @@ test("clampImageParamsForModel: non-gpt-image-2 model returns undefined width/he
   assert.equal(clamped.height, undefined);
 });
 
-// ---------------------------------------------------------------------------
 // HARDCODED_DEFAULTS regression — when a selection has no meta and we fall
 // back to defaults, the default model (currently gpt-image-2.6-flare) requires quality
 // AND width/height. Previously HARDCODED_DEFAULTS was a static literal with
@@ -257,7 +256,6 @@ test("clampImageParamsForModel: non-gpt-image-2 model returns undefined width/he
 // these submits with "Model GPT Image 2 requires quality". All fallback paths
 // must carry quality="medium" and valid W/H because DEFAULT_MODEL supports
 // both supportsQuality and supportsCustomDimensions.
-// ---------------------------------------------------------------------------
 
 test("deriveInitialParams: placeholder without meta carries valid defaults for the default model", () => {
   const selection: SelectionState = {

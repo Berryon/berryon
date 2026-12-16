@@ -60,7 +60,6 @@ export function generateNameFromFileName(fileName: string | undefined, fallback:
   if (!fileName || fileName.trim().length === 0) {
     return fallback;
   }
-  // Remove extension (last .xxx)
   const withoutExt = fileName.replace(/\.[^.]+$/, "").trim();
   if (withoutExt.length === 0) {
     return fallback;

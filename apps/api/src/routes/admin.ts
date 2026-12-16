@@ -21,8 +21,6 @@ import adminAgentHealthRoute from "./admin-agent-health";
 import adminGenerationTasksRoute from "./admin-generation-tasks";
 import adminIpBlocksRoute from "./admin-ip-blocks";
 
-// ── Exported service functions (for testing) ────────────────────────────
-
 /**
  * List users with optional search query.
  */
@@ -76,7 +74,6 @@ export async function grantBalance(
   amountMicroUsd: number,
   reason: string,
 ): Promise<void> {
-  // Verify user exists
   const [existing] = await db.select({ id: user.id }).from(user).where(eq(user.id, userId));
 
   if (!existing) {
@@ -162,8 +159,6 @@ export async function updateFeedbackStatus(
 
   return updated;
 }
-
-// ── Routes ──────────────────────────────────────────────────────────────
 
 const adminRoute = new Hono()
   /**

@@ -293,7 +293,6 @@ export class MockAIService implements IAIService {
     return this._providerConfigured[provider];
   }
 
-  // Test helpers
   setConfigured(configured: boolean): void {
     this._isConfigured = configured;
     this._providerConfigured = {
@@ -498,7 +497,6 @@ export class MockR2Service implements IR2Service {
     return this._isConfigured;
   }
 
-  // Test helpers
   setConfigured(configured: boolean): void {
     this._isConfigured = configured;
   }

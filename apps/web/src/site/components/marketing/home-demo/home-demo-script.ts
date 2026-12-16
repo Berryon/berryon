@@ -72,9 +72,6 @@ export function typed(full: string, t: number, start: number, end: number) {
   return chars.slice(0, Math.ceil(chars.length * progress(t, start, end))).join("");
 }
 
-// ---------------------------------------------------------------------------------------------
-// Chat
-
 interface Reference {
   label: string;
   url: string;
@@ -243,9 +240,6 @@ export function isWorkingAt(t: number) {
   );
 }
 
-// ---------------------------------------------------------------------------------------------
-// Composer
-
 export interface ComposerState {
   refs: Reference[];
   text: string;
@@ -263,9 +257,6 @@ export function composerAt(copy: HomeDemoCopy, t: number): ComposerState {
   );
 }
 
-// ---------------------------------------------------------------------------------------------
-// Model preferences popover
-
 export function modelPreferencesAt(t: number) {
   const picks = [T.pickGpt, T.pickNano, T.pickFlux];
   return {
@@ -279,7 +270,6 @@ export function modelPreferencesAt(t: number) {
   };
 }
 
-// ---------------------------------------------------------------------------------------------
 // Cursor. Targets resolve at render time: DOM selectors inside the stage, or canvas shapes.
 
 export type CursorTarget =
@@ -378,7 +368,6 @@ export function layerDragAt(t: number) {
   return { dx: 150 * k, dy: 120 * k };
 }
 
-// ---------------------------------------------------------------------------------------------
 // Canvas camera: page-space rectangles framed over time.
 
 export interface Rect {

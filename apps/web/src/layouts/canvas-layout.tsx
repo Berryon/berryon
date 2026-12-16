@@ -28,7 +28,6 @@ export function CanvasLayout() {
     return <LoadingScreen />;
   }
 
-  // Redirect to login if not authenticated
   if (!session) {
     return <Navigate to={ROUTES.LOGIN} state={{ from: location }} replace />;
   }

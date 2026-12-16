@@ -183,7 +183,6 @@ export const updatePlaceholderWithVideo = (
       )
     : { x: shape.x, y: shape.y, w: placeholderW, h: placeholderH };
 
-  // Create video asset
   const newAssetId = AssetRecordType.createId();
   if (
     !safeCreateAssets(

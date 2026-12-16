@@ -1,6 +1,5 @@
 import type { Editor, TLShapeId } from "tldraw";
 
-// Bounding box type
 interface BoundingBox {
   x: number;
   y: number;

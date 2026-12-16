@@ -133,7 +133,7 @@ export const generationTaskMetadataSchema = z.object({
 });
 export type GenerationTaskMetadata = z.infer<typeof generationTaskMetadataSchema>;
 
-// Individual tagged payloads -------------------------------------------------
+// Individual tagged payloads
 
 export const taggedGeneratePayloadSchema = z.object({
   operation: z.literal("generate"),
@@ -229,8 +229,6 @@ export const generationTaskRequestPayloadSchema = z.union([
   legacyTaskPayloadSchema,
 ]);
 export type GenerationTaskPayload = z.infer<typeof generationTaskRequestPayloadSchema>;
-
-// Helpers --------------------------------------------------------------------
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

@@ -104,7 +104,6 @@ jobs:
               );
             }
 
-            // Update or create PR comment only when needed
             const comments = await github.paginate(github.rest.issues.listComments, {
               owner,
               repo,

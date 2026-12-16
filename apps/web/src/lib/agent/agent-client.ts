@@ -158,7 +158,6 @@ export async function sendAgentMessageDetailed({
   store.beginRequest(projectId, requestId, abortController);
   store.clearExecutedActions();
 
-  // Add user message
   const userMessageId = store.addMessageSegments(
     "user",
     toOptimisticMessageSegments(content, skillTitle),
@@ -271,7 +270,6 @@ export async function sendAgentMessageDetailed({
       throw new Error("No response body");
     }
 
-    // Parse SSE stream
     responseStarted = true;
     await parseSSEStream(
       response.body,

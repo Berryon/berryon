@@ -1,7 +1,3 @@
-/**
- * AI Image Generation Route Tests
- */
-
 import { randomUUID } from "node:crypto";
 import { BERRYON_ACCOUNT_LIMITS, quoteImageMicroUsd } from "@repo/shared";
 import { eq } from "drizzle-orm";

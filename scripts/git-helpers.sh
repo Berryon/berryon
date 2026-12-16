@@ -56,7 +56,6 @@ gd() {
   fi
 }
 
-# List all worktrees
 gw() {
   git worktree list
 }

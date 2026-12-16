@@ -84,7 +84,6 @@ export function MoveToFolderDialog({ open, onClose, assetIds }: MoveToFolderDial
             {t("move.removeFromFolder")}
           </button>
 
-          {/* Folder list */}
           {folders?.map((folder) => (
             <button
               key={folder.id}

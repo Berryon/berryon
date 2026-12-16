@@ -180,11 +180,9 @@ export async function generateFalImages(
   return { images, totalDurationMs, providerRequestId: result.requestId };
 }
 
-// ---------------------------------------------------------------------------
 // Background Removal (fal-ai/bria/background/remove)
 // Docs: https://fal.ai/models/fal-ai/bria/background/remove/api
 // Cost: $0.018/call, returns PNG with alpha channel preserved.
-// ---------------------------------------------------------------------------
 
 const FAL_REMOVE_BG_MODEL = "fal-ai/bria/background/remove";
 const REMOVE_BG_TIMEOUT_MS = 120_000;
@@ -291,11 +289,9 @@ export async function vectorizeFalImage(
   };
 }
 
-// ---------------------------------------------------------------------------
 // Upscale (fal-ai/seedvr/upscale/image — SeedVR2)
 // Docs: https://fal.ai/models/fal-ai/seedvr/upscale/image/api
 // Cost: $0.001 per output megapixel. Pure super-resolution — preserves content.
-// ---------------------------------------------------------------------------
 
 const FAL_UPSCALE_MODEL = "fal-ai/seedvr/upscale/image";
 const UPSCALE_TIMEOUT_MS = 180_000;
