@@ -132,12 +132,7 @@ function isApimartTimeoutError(error: unknown): boolean {
 }
 
 export function isProviderRateLimitError(error: unknown): boolean {
-  if (isApimartTimeoutError(error)) return false;
-  return getErrorChain(error).some((candidate) => {
-    const status = readStatus(getErrorRecord(candidate));
-    const message = readMessage(candidate);
-    return status === 429 || message.includes("429") || message.includes("rate limit");
-  });
+  return getErrorChain(error).some((candidate) => readStatus(getErrorRecord(candidate)) === 429);
 }
 
 export function getProviderRetryDelayMs(error: unknown, attemptCount: number): number {
@@ -157,7 +152,8 @@ export async function withProviderRateLimitRetry<T>(
     maxRetries?: number;
     initialBackoffMs?: number;
     maxBackoffMs?: number;
-    statusPollDeadlineMs?: number;
+    deadlineMs?: number;
+    retryStatusRead?: boolean;
   },
 ): Promise<T> {
   const maxRetries = options.maxRetries ?? 3;
@@ -168,10 +164,10 @@ export async function withProviderRateLimitRetry<T>(
     try {
       return await fn();
     } catch (error) {
-      const deadline = options.statusPollDeadlineMs;
+      const deadline = options.deadlineMs;
       const rateLimited = isProviderRateLimitError(error);
       const transientPollFailure =
-        deadline !== undefined &&
+        options.retryStatusRead &&
         (isApimartTimeoutError(error) ||
           (getErrorRecord(error)?.name !== "ApimartApiError" && isRetryableProviderError(error)));
       if ((!rateLimited && !transientPollFailure) || attempt === maxRetries) throw error;

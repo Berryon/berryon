@@ -720,7 +720,8 @@ export class ApimartImageGenerationAdapter {
       },
       {
         label: `APIMart ${init.method ?? "GET"} ${new URL(url).pathname}`,
-        statusPollDeadlineMs: init.method === "GET" ? deadlineMs : undefined,
+        deadlineMs,
+        retryStatusRead: init.method === "GET",
       },
     );
   }

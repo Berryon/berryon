@@ -157,3 +157,30 @@ it("does not mistake an API rejection mentioning a timeout for a transport failu
   expect(await result).toMatchObject({ status: 400 });
   expect(fetch).toHaveBeenCalledTimes(2);
 });
+
+it.each(["task_e14293a1f2", "rate limit"])(
+  "does not resubmit a truncated success containing %s",
+  async (id) => {
+    const fetch = vi
+      .fn<ProviderFetch>()
+      .mockImplementation(async () => new Response(`{"code":200,"data":[{"task_id":"${id}"`));
+    const result = generate(fetch).catch((error: unknown) => error);
+    await vi.runAllTimersAsync();
+    expect(await result).toBeInstanceOf(Error);
+    expect(fetch).toHaveBeenCalledOnce();
+  },
+);
+
+it("honors explicit non-JSON HTTP 429 responses within the submission deadline", async () => {
+  const fetch = vi
+    .fn<ProviderFetch>()
+    .mockImplementation(
+      async () => new Response("Busy", { status: 429, headers: { "Retry-After": "1" } }),
+    );
+  const start = Date.now();
+  const result = generate(fetch, 1500).catch((error: unknown) => error);
+  await vi.runAllTimersAsync();
+  expect(await result).toMatchObject({ status: 429 });
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(Date.now() - start).toBe(1000);
+});
