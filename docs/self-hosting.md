@@ -69,7 +69,10 @@ Choose **APIMart** for the widest selection of video models. **Nano Banana 2** a
 | fal.ai only | Nano Banana 2.1, Seedream 4.5, FLUX.3 Image, Ideogram 4.5 | None |
 | APIMart only | Other image models, including Nano Banana 3, GPT Image 1.5 and Midjourney | Other video models, including Veo and Kling 4.5 Preview |
 
-This table covers generation adapters in this release. Editing tools, voices and individual settings have separate requirements. On fal.ai, use at most ten reference images with Seedream 4.5 or 5 Lite. Choosing a different provider does not grant access to every model in the picker.
+This table covers generation adapters in this release. Editing tools, voices and individual settings have separate requirements.
+
+- On fal.ai, use at most ten reference images with Seedream 4.5 or 5 Lite.
+- For [Kling 3.0 Pro](https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video/api) and [Happy Horse](https://fal.ai/models/alibaba/happy-horse/image-to-video/api) on fal.ai, crop the first frame to the target shape before generating. These image-to-video endpoints do not take a separate aspect ratio. In a Docker test with Kling, a 1600 × 1000 first frame produced an 1820 × 1136 clip even with 16:9 selected.
 
 ### Add one language model key
 
