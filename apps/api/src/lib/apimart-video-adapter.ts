@@ -346,7 +346,11 @@ export class ApimartVideoGenerationAdapter {
         }
         return json;
       },
-      { label: `APIMart ${init.method ?? "GET"} ${new URL(url).pathname}` },
+      {
+        label: `APIMart ${init.method ?? "GET"} ${new URL(url).pathname}`,
+        deadlineMs,
+        retryStatusRead: init.method === "GET",
+      },
     );
   }
 }

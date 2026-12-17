@@ -132,11 +132,7 @@ function isApimartTimeoutError(error: unknown): boolean {
 }
 
 export function isProviderRateLimitError(error: unknown): boolean {
-  return getErrorChain(error).some((candidate) => {
-    const status = readStatus(getErrorRecord(candidate));
-    const message = readMessage(candidate);
-    return status === 429 || message.includes("429") || message.includes("rate limit");
-  });
+  return getErrorChain(error).some((candidate) => readStatus(getErrorRecord(candidate)) === 429);
 }
 
 export function getProviderRetryDelayMs(error: unknown, attemptCount: number): number {
@@ -156,6 +152,8 @@ export async function withProviderRateLimitRetry<T>(
     maxRetries?: number;
     initialBackoffMs?: number;
     maxBackoffMs?: number;
+    deadlineMs?: number;
+    retryStatusRead?: boolean;
   },
 ): Promise<T> {
   const maxRetries = options.maxRetries ?? 3;
@@ -166,14 +164,20 @@ export async function withProviderRateLimitRetry<T>(
     try {
       return await fn();
     } catch (error) {
-      if (!isProviderRateLimitError(error) || attempt === maxRetries) {
-        throw error;
-      }
+      const deadline = options.deadlineMs;
+      const rateLimited = isProviderRateLimitError(error);
+      const transientPollFailure =
+        options.retryStatusRead &&
+        (isApimartTimeoutError(error) ||
+          (getErrorRecord(error)?.name !== "ApimartApiError" && isRetryableProviderError(error)));
+      if ((!rateLimited && !transientPollFailure) || attempt === maxRetries) throw error;
 
       const retryAfterMs = getRetryAfterFromError(error);
       const backoffMs = retryAfterMs ?? Math.min(maxBackoffMs, initialBackoffMs * 2 ** attempt);
+      if (deadline !== undefined && deadline - Date.now() <= backoffMs) throw error;
+      const reason = rateLimited ? "hit rate limit" : "status request failed";
       console.warn(
-        `[provider] ${options.label} hit rate limit, retrying in ${backoffMs}ms (attempt ${attempt + 1}/${maxRetries})`,
+        `[provider] ${options.label} ${reason}, retrying in ${backoffMs}ms (attempt ${attempt + 1}/${maxRetries})`,
       );
       await sleep(backoffMs);
     }

@@ -1,4 +1,5 @@
 import { type Dispatcher, EnvHttpProxyAgent, type FormData, fetch as undiciFetch } from "undici";
+import { parseRetryAfterMs } from "./provider-retry";
 
 export class ApimartApiError extends Error {
   constructor(
@@ -211,7 +212,13 @@ export async function readTimedResponseJson(
     try {
       return JSON.parse(text) as unknown;
     } catch {
-      throw new ApimartApiError(`APIMart returned non-JSON response: ${text.slice(0, 200)}`);
+      throw new ApimartApiError(
+        `APIMart returned non-JSON response: ${text.slice(0, 200)}`,
+        timed.response.status,
+        undefined,
+        undefined,
+        parseRetryAfterMs(timed.response.headers.get("retry-after")),
+      );
     }
   });
 }
