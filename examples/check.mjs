@@ -186,6 +186,53 @@ async function design(page) {
   await page.locator("select").selectOption("coffee");
   await shape(page, /^Marea$/).waitFor();
 }
+async function exportFilm(page) {
+  await button(page, "Export film").click();
+  const link = frame(page).locator("[data-timeline-result] a[download]");
+  const failure = frame(page).locator("[data-timeline-error]");
+  await link.or(failure).waitFor({ timeout: 90000 });
+  if (await failure.isVisible()) throw Error(await failure.innerText());
+  const name = await link.getAttribute("download");
+  assert.match(name, /\.(mp4|webm)$/);
+  const format = name.split(".").pop();
+  const { width, height, duration } = await link.evaluate(async (a) => {
+    const video = document.createElement("video");
+    video.muted = true;
+    video.playbackRate = 2;
+    try {
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(Error("Playback timed out")), 20000);
+        video.onended = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+        video.onerror = () => {
+          clearTimeout(timer);
+          reject(Error("Exported video cannot be decoded"));
+        };
+        video.src = a.href;
+        video.play().catch(reject);
+      });
+      return { width: video.videoWidth, height: video.videoHeight, duration: video.currentTime };
+    } finally {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    }
+  });
+  assert.equal(width, 1280);
+  assert.equal(height, 720);
+  const bytes = await download(page, link);
+  console.log("Decoded film", { format, width, height, duration, bytes: bytes.length });
+  if (format === "mp4") {
+    assert.equal(bytes.toString("ascii", 4, 8), "ftyp");
+    assert.ok(Math.abs(duration - 6) < 0.2);
+  } else {
+    assert.equal(bytes.subarray(0, 4).toString("hex"), "1a45dfa3");
+    assert.ok(duration >= 5.5 && duration <= 7.5);
+  }
+  return format;
+}
 async function video(page) {
   await page.locator("#flow").click();
   await button(page, "Export").click();
@@ -196,24 +243,38 @@ async function video(page) {
   await page.reload();
   await button(page, "Export").click();
   assert.equal(await caption.inputValue(), text);
-  await button(page, "Export film").click();
-  const link = frame(page).locator('a[download$=".mp4"]');
-  await link.waitFor({ timeout: 90000 });
-  const { width, height, duration } = await link.evaluate(async (a) => {
-    const video = document.createElement("video");
-    video.src = a.href;
-    await new Promise((resolve, reject) => {
-      video.onloadeddata = resolve;
-      video.onerror = () => reject(new Error("Exported video cannot be decoded"));
+  const codecs = await frame(page)
+    .locator("body")
+    .evaluate(async () => {
+      const aac = await window.AudioEncoder?.isConfigSupported({
+        codec: "mp4a.40.2",
+        sampleRate: 48000,
+        numberOfChannels: 2,
+        bitrate: 192000,
+      });
+      const avc = await window.VideoEncoder?.isConfigSupported({
+        codec: "avc1.64001f",
+        width: 1280,
+        height: 720,
+        bitrate: 2500000,
+        framerate: 30,
+        avc: { format: "avc" },
+      });
+      return { aac: !!aac?.supported, avc: !!avc?.supported };
     });
-    return { width: video.videoWidth, height: video.videoHeight, duration: video.duration };
-  });
-  assert.equal(width, 1280);
-  assert.equal(height, 720);
-  assert.ok(Math.abs(duration - 6) < 0.2);
-  const mp4 = await download(page, link);
-  assert.equal(mp4.toString("ascii", 4, 8), "ftyp");
-  console.log("Caption edited and reloaded. Exported MP4 bytes", mp4.length);
+  console.log("Browser encoder support", codecs);
+  const format = await exportFilm(page);
+  if (codecs.aac && codecs.avc) assert.equal(format, "mp4");
+  if (format === "mp4") {
+    await frame(page)
+      .locator("body")
+      .evaluate(() => {
+        const check = AudioEncoder.isConfigSupported.bind(AudioEncoder);
+        AudioEncoder.isConfigSupported = async (config) =>
+          config.codec === "mp4a.40.2" ? { config, supported: false } : check(config);
+      });
+    assert.equal(await exportFilm(page), "webm");
+  }
   await reset(page);
   await button(page, "Export").click();
   assert.equal(await caption.inputValue(), "Beyond the last light.");
