@@ -34,7 +34,7 @@
         "height": 1000
       },
       "draft": {
-        "prompt": "Follow a ringed planet at sunrise. Warm copper light, deep blue sky and a pale moon.",
+        "prompt": "Frame the planet on the right, with the rings sweeping diagonally across the foreground.",
         "count": 1,
         "image": {
           "model": "nano-banana-2",

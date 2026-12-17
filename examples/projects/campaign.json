@@ -34,7 +34,7 @@
         "height": 1000
       },
       "draft": {
-        "prompt": "Create a six-second botanical skincare film. Introduce the glass bottle in warm morning light, then reveal the label.",
+        "prompt": "Place the bottle on the right against an ivory background with soft leaf shadows.",
         "count": 1,
         "image": {
           "model": "nano-banana-2",

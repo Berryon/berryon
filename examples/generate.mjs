@@ -154,7 +154,10 @@ function film(id, brief, titles, captions, prompts) {
     node("keyframe", "image", "02  /  Key visual", 420, 156, {
       media: { id: `${id}-still`, url: `${media + asset}.webp`, width: 1600, height: 1000 },
       draft: {
-        prompt: brief,
+        prompt:
+          id === "orbit"
+            ? "Frame the planet on the right, with the rings sweeping diagonally across the foreground."
+            : "Place the bottle on the right against an ivory background with soft leaf shadows.",
         count: 1,
         image: { model: "nano-banana-2", imageSize: "1K", aspectRatio: "16:9" },
       },
