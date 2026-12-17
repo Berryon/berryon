@@ -29,12 +29,15 @@ export const APIMART_IMAGE_MODEL_CONFIGS: Record<string, ApimartModelConfig> = {
     sendAutoSize: true,
   },
   "nano-banana-2": { model: APIMART_NANO_BANANA_2_MODEL },
+  "nano-banana-2.1": { model: "gemini-nano-banana-2.1", sendAutoSize: true },
   "nano-banana-pro": { model: APIMART_NANO_BANANA_PRO_MODEL },
+  "seedream-4.5": { model: "seedream-4.5" },
   "seedream-5-lite": { model: "doubao-seedream-5-0-lite" },
   "seedream-5-pro": { model: "doubao-seedream-5-0-pro" },
   "seedream-5.5": { model: "seedream-5-5" },
   "kling-v4-image": { model: "kling-v4-image", sendAutoSize: true },
   "flux-2-pro": { model: "flux-2-pro" },
+  "flux-3-image": { model: "flux-3-image", lowerCaseResolution: true, sendAutoSize: true },
   "flux-3-image-klein": { model: "flux-3-image-klein", lowerCaseResolution: true },
   "gpt-image-1.5": {
     model: "gpt-image-1.5-official",
@@ -82,9 +85,31 @@ export const APIMART_IMAGE_MODEL_CONFIGS: Record<string, ApimartModelConfig> = {
   "kling-v4-long-image": { model: "kling-v4-long-image" },
 };
 
+export function getApimartImageRequestError(params: {
+  model?: string;
+  numberOfImages?: number;
+  referenceImages?: readonly string[];
+}): string | undefined {
+  const inputs = params.referenceImages?.length ?? 0;
+  const outputs = params.numberOfImages ?? 1;
+  if (params.model === "seedream-4.5" && !inputs && outputs > 1) {
+    return "APIMart Seedream 4.5 requires a reference image for multiple outputs. Select one image or add a reference.";
+  }
+  if (
+    (params.model === "seedream-4.5" || params.model === "seedream-5-lite") &&
+    inputs + outputs > 15
+  ) {
+    return "APIMart Seedream supports up to 15 reference and output images combined.";
+  }
+  if (params.model === "flux-2-pro" && inputs > 8) {
+    return "APIMart FLUX.2 Pro supports up to 8 reference images.";
+  }
+  return undefined;
+}
+
 /** APIMart may list a `doubao-` prefixed alias while the adapter keeps its own prefix. */
 export function canonicalApimartImageSlug(slug: string): string {
-  return slug.replace(/^doubao-/, "");
+  return slug.replace(/^doubao-/, "").replace(/^seedream-4\.5$/, "seedream-4-5");
 }
 
 /** Provider slugs the product routes through this adapter. */

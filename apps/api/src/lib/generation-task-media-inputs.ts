@@ -4,6 +4,7 @@ import {
   extractVideoTaskPayload,
 } from "@repo/shared";
 import type { generationTasks } from "../db/schema";
+import { videoMediaInputs } from "./generation-input-staging";
 
 export type TaskMediaInputSource = Pick<
   typeof generationTasks.$inferSelect,
@@ -23,11 +24,7 @@ export function getRetryCapability(task: TaskMediaInputSource): {
     const request = extractVideoTaskPayload(task.requestPayload).payload;
     return {
       taskType: "video_generate",
-      mediaInputs: [
-        ...(request.referenceImages ?? []),
-        ...(request.startImage === undefined ? [] : [request.startImage]),
-        ...(request.endImage === undefined ? [] : [request.endImage]),
-      ],
+      mediaInputs: videoMediaInputs(request),
     };
   }
   if (task.type === "video_edit") {

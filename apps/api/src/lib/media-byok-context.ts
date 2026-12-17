@@ -6,6 +6,7 @@ import { env } from "../env";
 import { isSelfHostMode } from "./self-host-mode";
 
 export interface MediaByokContext {
+  taskProvider?: "fal" | "apimart";
   apimartApiKey?: string;
   apimartBaseUrl?: string;
   falApiKey?: string;

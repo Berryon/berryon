@@ -27,6 +27,7 @@ import {
   reconcileGenerationUploads,
   uploadGeneratedImages,
 } from "./generated-image-upload";
+import { readGeneratedVideoDimensions } from "./generated-video-dimensions";
 import { resolveOutputModerationFailure } from "./generation-output-moderation";
 import {
   finalizeGenerationTaskFailure,
@@ -334,7 +335,9 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       return { status: "failed", ...failure };
     }
 
-    return runWithUserMediaByok(userByok, async () => {
+    const taskProvider =
+      task.provider === "fal" || task.provider === "apimart" ? task.provider : undefined;
+    return runWithUserMediaByok({ ...userByok, taskProvider }, async () => {
       const startedAt = Date.now();
       const providerRequest = createProviderRequestIdRecorder(task);
       const lostClaim = new Error("Provider dispatch not authorized");
@@ -707,8 +710,10 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
             durationMs: generation.durationMs,
             providerRequestId: providerRequest.current(),
             metadata: {
-              width: request.inputWidth,
-              height: request.inputHeight,
+              ...(readGeneratedVideoDimensions(generation.videoData) ?? {
+                width: request.inputWidth,
+                height: request.inputHeight,
+              }),
               duration: request.inputDuration,
               resolution: request.resolution,
             },
@@ -780,7 +785,8 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
           durationMs: generation.durationMs,
           providerRequestId: providerRequest.current(),
           metadata: {
-            ...getVideoDimensions(request.aspectRatio),
+            ...(readGeneratedVideoDimensions(generation.videoData) ??
+              getVideoDimensions(request.aspectRatio)),
             duration: request.duration ?? null,
             resolution: request.resolution ?? null,
           },

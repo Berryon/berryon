@@ -17,7 +17,11 @@ export function briaDecompositionUnavailable(
   const routing = getGenerationTaskProvider({ taskType: "image_decompose", providerModel });
   if (
     (isSelfHostMode() || getGenerationExecutionEngine(ctx.userId) === "cloudflare_workflow") &&
-    canExecuteGenerationTaskProvider(ctx.aiService, { ...routing, providerModel })
+    canExecuteGenerationTaskProvider(ctx.aiService, {
+      ...routing,
+      providerModel,
+      taskType: "image_decompose",
+    })
   )
     return;
   return usesChineseCopy({

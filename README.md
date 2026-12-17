@@ -50,7 +50,7 @@ To start with a blank canvas, choose **New → Video**. Add a text node, type a 
 
 Local editing and export need no keys. For AI, edit `.env.selfhost` and rerun `sh scripts/setup-selfhost.sh`. Providers charge for generation.
 
-- **Images and video** — Set `APIMART_API_KEY` or `FAL_KEY`. One key covers both on supported models. Try Nano Banana 2 and Kling 3.0 Pro with text prompts. APIMart has the widest video selection. For the shorter fal.ai list, see [provider coverage](docs/self-hosting.md#media-model-coverage).
+- **Images and video** — Set `APIMART_API_KEY` or `FAL_KEY`. One key covers both on supported models. Try Nano Banana 2 and Kling 3.0 Pro with text prompts. Check [model and input support by provider](docs/self-hosting.md#media-model-coverage).
 - **Design Agent and text nodes** — Add `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`. A fresh setup includes the official base URLs and default model IDs. For a compatible service, set its key, base URL and model together.
 
 [Four combinations, copyable examples and upgrade notes](docs/self-hosting.md#provider-keys)

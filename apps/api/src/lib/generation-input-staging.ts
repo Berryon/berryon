@@ -1,4 +1,15 @@
+import type { GenerateVideoTaskRequest } from "@repo/shared";
 import type { SubmitGenerationRequest } from "./generation-task-pricing";
+
+export function videoMediaInputs(request: GenerateVideoTaskRequest): string[] {
+  return [
+    ...(request.referenceImages ?? []),
+    ...(request.referenceVideos ?? []),
+    ...(request.referenceAudios ?? []),
+    ...(request.startImage === undefined ? [] : [request.startImage]),
+    ...(request.endImage === undefined ? [] : [request.endImage]),
+  ];
+}
 
 export function getGenerationMediaReferences(input: SubmitGenerationRequest): string[] {
   let references: string[];
@@ -7,12 +18,7 @@ export function getGenerationMediaReferences(input: SubmitGenerationRequest): st
       references = input.request.referenceImages ?? [];
       break;
     case "video_generate":
-      references = [
-        ...(input.request.referenceImages ?? []),
-        ...[input.request.startImage, input.request.endImage].filter(
-          (value): value is string => value !== undefined,
-        ),
-      ];
+      references = videoMediaInputs(input.request);
       break;
     case "video_edit":
       references = [input.request.videoUrl, ...(input.request.referenceImages ?? [])];

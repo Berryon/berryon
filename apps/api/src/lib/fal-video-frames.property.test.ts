@@ -1,3 +1,4 @@
+import { VIDEO_MODEL_LIST } from "@repo/shared";
 import fc from "fast-check";
 import { expect, it } from "vitest";
 import { buildFalVideoRequest, FAL_VIDEO_I2V_MAP, FAL_VIDEO_R2V_MAP } from "./fal-ai-utils";
@@ -7,12 +8,12 @@ const image = fc.uuid().map((id) => `https://example.com/${id}.png`);
 it("keeps every supplied frame when the adapter also passes an empty reference array", () => {
   fc.assert(
     fc.property(
-      fc.constantFrom(...Object.keys(FAL_VIDEO_I2V_MAP)),
+      fc.constantFrom(...VIDEO_MODEL_LIST.filter((m) => FAL_VIDEO_I2V_MAP[m.id])),
       image,
       image,
       fc.boolean(),
-      (model, first, last, pair) => {
-        const endImageUrl = pair && model.startsWith("seedance-2.0") ? last : undefined;
+      ({ id: model, supportsStartEndFrames }, first, last, pair) => {
+        const endImageUrl = pair && supportsStartEndFrames ? last : undefined;
         const request = buildFalVideoRequest({
           model,
           prompt: "move",
@@ -23,9 +24,13 @@ it("keeps every supplied frame when the adapter also passes an empty reference a
         });
         expect(request.endpoint).toBe(FAL_VIDEO_I2V_MAP[model]);
         expect(request.mode).toBe("image-to-video");
-        expect(request.input[model === "kling-v3-pro" ? "start_image_url" : "image_url"]).toBe(
-          first,
-        );
+        expect(
+          request.input[
+            model.startsWith("kling-") || model.startsWith("happywan")
+              ? "start_image_url"
+              : "image_url"
+          ],
+        ).toBe(first);
         expect(request.input.end_image_url).toBe(endImageUrl);
         expect(request.input.image_urls).toBeUndefined();
       },
@@ -36,9 +41,18 @@ it("keeps every supplied frame when the adapter also passes an empty reference a
 it("preserves order and count in explicit reference mode", () => {
   fc.assert(
     fc.property(
-      fc.constantFrom(...Object.keys(FAL_VIDEO_R2V_MAP)),
-      fc.array(image, { minLength: 1, maxLength: 9 }),
-      (model, referenceImageUrls) => {
+      fc
+        .constantFrom(...VIDEO_MODEL_LIST.filter((m) => FAL_VIDEO_R2V_MAP[m.id]))
+        .chain(({ id, maxReferenceImages }) =>
+          fc.tuple(
+            fc.constant(id),
+            fc.array(image, {
+              minLength: 1,
+              maxLength: id === "grok-imagine-video-1.5" ? 7 : maxReferenceImages,
+            }),
+          ),
+        ),
+      ([model, referenceImageUrls]) => {
         const request = buildFalVideoRequest({
           model,
           prompt: "move",
@@ -46,7 +60,11 @@ it("preserves order and count in explicit reference mode", () => {
           videoInputMode: "reference",
         });
         expect(request.endpoint).toBe(FAL_VIDEO_R2V_MAP[model]);
-        expect(request.input.image_urls).toEqual(referenceImageUrls);
+        const key =
+          model === "happy-horse" || model.startsWith("seedance-")
+            ? "image_urls"
+            : "reference_image_urls";
+        expect(request.input[key]).toEqual(referenceImageUrls);
         expect(request.input.image_url).toBeUndefined();
       },
     ),

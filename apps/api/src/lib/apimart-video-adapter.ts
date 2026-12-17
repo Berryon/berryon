@@ -5,13 +5,9 @@ import {
   isHappyWanModel,
   MAGI_2_DELIVERY_MS,
   MAGI_2_MODEL_ID,
-  MAX_BUFFERED_VIDEO_REFERENCE_SIZE,
-  MAX_UPLOAD_SIZE,
-  mediaKeyFromUrl,
-  mediaReferenceSchema,
   privateAvatarAssetReferenceSchema,
 } from "@repo/shared";
-import { FormData } from "undici";
+import { type MediaKind, resolveApimartMediaUrl } from "./apimart-media-upload";
 import {
   ApimartApiError,
   ApimartTimeoutError,
@@ -31,26 +27,9 @@ import {
   type ResolvedVideoMedia,
 } from "./apimart-video-request";
 import type { EditVideoParams, GenerateVideoParams, GenerateVideoResult } from "./generation-types";
-import { prepareImage } from "./image-processing";
 import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry";
-import { readR2Bytes } from "./r2";
-import { isSelfHostLocalMediaUrl } from "./resolve-upstream-media-url";
 
 const APIMART_DEFAULT_BASE_URL = "https://api.apimart.ai";
-const APIMART_AUDIO_UPLOAD_LIMIT = 15 * 1024 * 1024;
-const clipMimeTypes = {
-  video: new Map([
-    ["mp4", "video/mp4"],
-    ["webm", "video/webm"],
-    ["mov", "video/quicktime"],
-  ]),
-  audio: new Map([
-    ["mp3", "audio/mpeg"],
-    ["wav", "audio/wav"],
-    ["m4a", "audio/mp4"],
-  ]),
-};
-type MediaKind = "image" | "video" | "audio";
 const DEFAULT_POLL_INTERVAL_MS = 2_000;
 const DEFAULT_TIMEOUT_MS = APIMART_VIDEO_GENERATION_TIMEOUT_MS;
 const DEFAULT_REQUEST_TIMEOUT_MS = APIMART_REQUEST_TIMEOUT_MS;
@@ -220,46 +199,11 @@ export class ApimartVideoGenerationAdapter {
     kind: MediaKind,
     deadlineMs: number,
   ): Promise<string> {
-    const url = mediaReferenceSchema.parse(value);
-    if (!isSelfHostLocalMediaUrl(url)) return url;
-    const key = mediaKeyFromUrl(url);
-    if (!key) throw new ApimartApiError(`Invalid local ${kind} resource`);
-    let file: File;
-    if (kind === "image") {
-      const image = await prepareImage(await readR2Bytes(key, MAX_UPLOAD_SIZE), {
-        format: "jpeg-or-png",
-      });
-      file = new File([new Uint8Array(image.data)], `source.${image.mimeType.split("/")[1]}`, {
-        type: image.mimeType,
-      });
-    } else {
-      const extension = key.toLowerCase().split(".").pop() ?? "";
-      const type = clipMimeTypes[kind].get(extension);
-      if (!type)
-        throw new ApimartApiError(
-          `Unsupported APIMart ${kind} upload format. Use ${[...clipMimeTypes[kind].keys()].join(", ")}`,
-        );
-      const bytes = await readR2Bytes(
-        key,
-        kind === "video" ? MAX_BUFFERED_VIDEO_REFERENCE_SIZE : APIMART_AUDIO_UPLOAD_LIMIT,
-      );
-      file = new File([new Uint8Array(bytes)], `source.${extension}`, { type });
-    }
-    const form = new FormData();
-    form.append("file", file);
-    const uploaded = await this.requestJson(
-      `${this.baseUrl}/v1/uploads/${kind}s?retention_days=3`,
-      {
-        method: "POST",
-        headers: { Authorization: `Bearer ${this.options.apiKey}` },
-        body: form,
-      },
-      deadlineMs,
-    );
-    const staged = mediaReferenceSchema.safeParse(isRecord(uploaded) ? uploaded.url : undefined);
-    if (!staged.success || isSelfHostLocalMediaUrl(staged.data))
-      throw new ApimartApiError(`APIMart ${kind} upload did not return a public URL`);
-    return staged.data;
+    return resolveApimartMediaUrl(value, kind, {
+      baseUrl: this.baseUrl,
+      apiKey: this.options.apiKey,
+      requestJson: (url, init) => this.requestJson(url, init, deadlineMs),
+    });
   }
   private async submitGeneration(
     body: ApimartVideoGenerationBody | ApimartVideoEditBody,

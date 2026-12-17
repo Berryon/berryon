@@ -3,7 +3,6 @@ import {
   getReferenceImagePreparationSpec,
   KLING_LONG_IMAGE_MAX_BYTES,
   needsReferenceImagePreparation,
-  publicMediaAssets,
   type ReferenceImageFacts,
   type ReferenceImageKind,
 } from "@repo/shared";
@@ -18,10 +17,7 @@ import { prepareImage } from "./image-processing";
 import { isKlingLongImageModel } from "./kling-long-image-references";
 import { mediaResourceKey } from "./media-resource-access";
 import { mediaCdnUrl } from "./media-url";
-
-const publicResources = new Map(
-  Object.values(publicMediaAssets).map((asset) => [new URL(asset.url).pathname.slice(1), asset]),
-);
+import { publicResources } from "./public-media-by-key";
 
 const LEGACY_PREPARE_CONCURRENCY = 4;
 

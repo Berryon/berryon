@@ -25,7 +25,7 @@ import type {
   VectorizeImageResult,
 } from "../lib/generation-types";
 import { shouldUseFalForSeedream45 } from "../lib/image-provider-routing";
-import { preferPersonalFal } from "../lib/media-byok-context";
+import { getActiveMediaByok, preferPersonalFal } from "../lib/media-byok-context";
 import { isSelfHostMode } from "../lib/self-host-mode";
 import type { IAIService } from "./types";
 
@@ -54,12 +54,20 @@ export class CompositeAIService implements IAIService {
    * model isn't registered or the selected provider isn't configured —
    * callers should treat both as MODEL_PROVIDER_UNAVAILABLE.
    */
-  private resolveForModel(modelId: string): IAIService {
+  private resolveForModel(modelId: string, registeredOnly = false): IAIService {
     const provider = findProviderForModel(modelId);
     if (!provider) {
       throw new Error(`Unknown model ID "${modelId}": not in any registry`);
     }
-    if (isSelfHostMode()) {
+    if (isSelfHostMode() && !registeredOnly) {
+      const queued = getActiveMediaByok()?.taskProvider;
+      if (queued) {
+        const service = queued === "fal" ? this.fal : this.apimart;
+        if (!service?.canExecuteModel(modelId)) {
+          throw new Error(`Queued provider ${queued} is unavailable for model "${modelId}"`);
+        }
+        return service;
+      }
       if (preferPersonalFal() && this.fal?.canExecuteModel(modelId)) return this.fal;
       if (this.apimart?.canExecuteModel(modelId)) {
         return this.apimart;
@@ -109,7 +117,7 @@ export class CompositeAIService implements IAIService {
 
   async inpaintImage(params: InpaintImageParams): Promise<GenerateImageResult> {
     const modelId = params.providerModel ?? INPAINT_TOOL_MODEL_ID;
-    return this.resolveForModel(modelId).inpaintImage(params);
+    return this.resolveForModel(modelId, true).inpaintImage(params);
   }
 
   async expandImage(params: ExpandImageParams): Promise<GenerateImageResult> {
@@ -119,7 +127,7 @@ export class CompositeAIService implements IAIService {
 
   async upscaleImage(params: UpscaleImageParams): Promise<UpscaleImageResult> {
     const modelId = params.engine === "nano-banana-3" ? "nano-banana-3" : UPSCALE_TOOL_MODEL_ID;
-    return this.resolveForModel(modelId).upscaleImage(params);
+    return this.resolveForModel(modelId, true).upscaleImage(params);
   }
 
   async decomposeImage(params: Parameters<IAIService["decomposeImage"]>[0]) {
@@ -142,7 +150,7 @@ export class CompositeAIService implements IAIService {
   }
 
   estimateInpaintMicroUsd(): number {
-    return this.resolveForModel(INPAINT_TOOL_MODEL_ID).estimateInpaintMicroUsd();
+    return this.resolveForModel(INPAINT_TOOL_MODEL_ID, true).estimateInpaintMicroUsd();
   }
 
   estimateUpscaleMicroUsd(): number {

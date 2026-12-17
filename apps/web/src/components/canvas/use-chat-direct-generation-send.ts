@@ -7,8 +7,10 @@ import { normalizeAspectRatio } from "@/lib/aspect-ratio";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { generateNameFromPrompt } from "@/lib/card-name-utils";
 import {
+  canvasVideoInputs,
   clampCanvasVideoAspectRatio,
   clampImageParamsForModel,
+  clampVideoInputModeForModel,
   getVideoInputReferenceLimit,
   getVideoRequestResolution,
 } from "@/lib/generation-params";
@@ -132,8 +134,10 @@ export function useChatDirectGenerationSend({
       });
       try {
         if (isVideo) {
-          const videoInputMode =
-            preferredVideoInputMode ?? (referenceImages.length > 0 ? "reference" : "first-frame");
+          const videoInputMode = clampVideoInputModeForModel(
+            videoModel,
+            preferredVideoInputMode ?? (referenceImages.length > 0 ? "reference" : "first-frame"),
+          );
           const referenceLimit = getVideoInputReferenceLimit(videoModel, videoInputMode);
           const limitedReferences = referenceImages.slice(0, referenceLimit);
           if (limitedReferences.length < referenceImages.length) {
@@ -152,13 +156,7 @@ export function useChatDirectGenerationSend({
               aspectRatio: videoAspectRatio,
             }),
             duration: videoDuration,
-            videoInputMode,
-            referenceImages:
-              videoInputMode !== "start-end" && limitedReferences.length > 0
-                ? limitedReferences
-                : undefined,
-            startImage: videoInputMode === "start-end" ? limitedReferences[0] : undefined,
-            endImage: videoInputMode === "start-end" ? limitedReferences[1] : undefined,
+            ...canvasVideoInputs(videoInputMode, limitedReferences),
             resolution: getVideoRequestResolution(videoModel, videoResolution),
             moodboardId: moodboardId ?? undefined,
           });

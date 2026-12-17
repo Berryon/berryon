@@ -20,18 +20,21 @@ interface ApimartVideoModelConfig {
   mode?: "pro";
   useImageWithRoles?: boolean;
   useFirstLastFields?: boolean;
+  frameOnly?: boolean;
   firstFrameField?: "first_frame_image";
 }
 
 const APIMART_VIDEO_MODEL_CONFIGS: Record<VideoModel, ApimartVideoModelConfig> = {
   "veo-3.1-fast-generate-preview": {
     model: "veo3.1-fast-official",
+    frameOnly: true,
     aspectRatioField: "aspect_ratio",
     defaultResolution: "720p",
     useFirstLastFields: true,
   },
   "veo-3.1-generate-preview": {
     model: "veo3.1-quality-official",
+    frameOnly: true,
     aspectRatioField: "aspect_ratio",
     defaultResolution: "720p",
     useFirstLastFields: true,
@@ -188,29 +191,57 @@ export function canApimartExecuteVideoModel(modelId: string): boolean {
 
 export function buildApimartVideoGenerationBody(
   params: GenerateVideoParams,
-  media: ResolvedVideoMedia = {},
+  resolved: ResolvedVideoMedia = {},
 ): ApimartVideoGenerationBody {
-  if (params.model === MAGI_2_MODEL_ID) {
-    return buildMagi2ApimartBody({
-      ...params,
-      referenceImages: media.referenceImageUrls ?? params.referenceImages,
-      referenceVideos: media.referenceVideoUrls ?? params.referenceVideos,
-      referenceAudios: media.referenceAudioUrls ?? params.referenceAudios,
-      startImage: media.startImageUrl ?? params.startImage,
-      endImage: media.endImageUrl ?? params.endImage,
-    });
+  const media: ResolvedVideoMedia = {
+    referenceImageUrls:
+      resolved.referenceImageUrls ??
+      params.referenceImages ??
+      (params.referenceImage ? [params.referenceImage] : undefined),
+    referenceVideoUrls: resolved.referenceVideoUrls ?? params.referenceVideos,
+    referenceAudioUrls: resolved.referenceAudioUrls ?? params.referenceAudios,
+    referenceAssets: resolved.referenceAssets ?? params.referenceAssets,
+    startImageUrl: resolved.startImageUrl ?? params.startImage,
+    endImageUrl: resolved.endImageUrl ?? params.endImage,
+  };
+  const hasClips = media.referenceVideoUrls?.length || media.referenceAudioUrls?.length;
+  if (
+    (media.startImageUrl || media.endImageUrl) &&
+    (hasClips || params.videoInputMode === "reference")
+  ) {
+    throw new Error("Video frames cannot be combined with reference mode or reference clips");
   }
-  if (isHappyWanModel(params.model)) {
-    return buildHappyWanApimartBody({
+  if (params.model === MAGI_2_MODEL_ID || isHappyWanModel(params.model)) {
+    if (media.referenceAssets?.length)
+      throw new Error("Private-avatar references are not supported by this video model");
+    const input = {
       ...params,
-      referenceImages: media.referenceImageUrls ?? params.referenceImages,
-      referenceVideos: media.referenceVideoUrls ?? params.referenceVideos,
-      referenceAudios: media.referenceAudioUrls ?? params.referenceAudios,
-      startImage: media.startImageUrl ?? params.startImage,
-      endImage: media.endImageUrl ?? params.endImage,
-    });
+      referenceImages: media.referenceImageUrls,
+      referenceVideos: media.referenceVideoUrls,
+      referenceAudios: media.referenceAudioUrls,
+      startImage: media.startImageUrl,
+      endImage: media.endImageUrl,
+    };
+    return params.model === MAGI_2_MODEL_ID
+      ? buildMagi2ApimartBody(input)
+      : buildHappyWanApimartBody(input);
   }
+  if (hasClips) throw new Error("This video model does not accept reference video or audio");
   const config = getModelConfig(params.model);
+  if (media.endImageUrl && !media.startImageUrl)
+    throw new Error("A last frame requires a first frame");
+  if (media.endImageUrl && config.firstFrameField)
+    throw new Error("This video model does not accept a last frame");
+  if (
+    media.referenceImageUrls?.length &&
+    (params.videoInputMode === "first-frame" || config.frameOnly)
+  ) {
+    if (media.referenceImageUrls.length !== 1 || media.startImageUrl || media.endImageUrl) {
+      throw new Error("First-frame mode accepts one image");
+    }
+    media.startImageUrl = media.referenceImageUrls[0];
+    media.referenceImageUrls = undefined;
+  }
   const body: ApimartVideoGenerationBody = {
     model: config.model,
     prompt: params.prompt,
@@ -232,11 +263,7 @@ export function buildApimartVideoGenerationBody(
   else if (audioSwitch !== undefined)
     throw new Error("audio is not supported for this video model");
   applyVideoMedia(body, config, media);
-  if (config.model === "kling-v4.5-preview") {
-    if (media.endImageUrl && !media.startImageUrl)
-      throw new Error("A last frame requires a first frame");
-    if (body.image_urls?.length) delete body.aspect_ratio;
-  }
+  if (config.model === "kling-v4.5-preview" && body.image_urls?.length) delete body.aspect_ratio;
   return body;
 }
 
@@ -294,11 +321,10 @@ function applyVideoMedia(
       if (media.endImageUrl) body.last_frame_image = media.endImageUrl;
       return;
     }
-    if (config.useImageWithRoles && media.endImageUrl) {
-      body.image_with_roles = [
-        { url: media.startImageUrl, role: "first_frame" },
-        { url: media.endImageUrl, role: "last_frame" },
-      ];
+    if (config.useImageWithRoles) {
+      body.image_with_roles = [{ url: media.startImageUrl, role: "first_frame" }];
+      if (media.endImageUrl)
+        body.image_with_roles.push({ url: media.endImageUrl, role: "last_frame" });
       return;
     }
     if (config.firstFrameField) {

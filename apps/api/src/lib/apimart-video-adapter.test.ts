@@ -8,6 +8,99 @@ import {
 } from "./apimart-video-adapter";
 
 describe("APIMart video adapter", () => {
+  it.each([
+    "seedance-2.0",
+    "seedance-2.0-fast",
+    "happy-horse",
+    "minimax-h3",
+    "veo-3.1-generate-preview",
+    "veo-3.1-fast-generate-preview",
+  ])("maps design and node canvas first frames identically for %s", (model) => {
+    const input = { model, prompt: "Dawn", videoInputMode: "first-frame" as const };
+    const url = "https://img.example/start.png";
+    const design = buildApimartVideoGenerationBody(
+      { ...input, referenceImages: ["local.png"] },
+      { referenceImageUrls: [url] },
+    );
+    const flow = buildApimartVideoGenerationBody({ ...input, startImage: url });
+    expect(design).toEqual(flow);
+    expect(flow.image_urls).toBeUndefined();
+    if (model.startsWith("seedance")) {
+      expect(flow.image_with_roles).toEqual([{ url, role: "first_frame" }]);
+    } else {
+      expect(flow.first_frame_image).toBe(url);
+    }
+    if (!model.startsWith("veo")) {
+      const reference = buildApimartVideoGenerationBody({
+        ...input,
+        videoInputMode: "reference",
+        referenceImages: [url],
+      });
+      expect(reference.image_urls).toEqual([url]);
+      expect(reference.first_frame_image).toBeUndefined();
+      expect(reference.image_with_roles).toBeUndefined();
+    }
+  });
+
+  it.each(["magi-2", "happywan", "happywan-prime"])(
+    "keeps staged media in video-only and mixed reference mode for %s",
+    (model) => {
+      const input = {
+        model,
+        prompt: "A wave",
+        videoInputMode: "reference" as const,
+        referenceVideos: ["local.mp4"],
+        referenceVideoSeconds: [4],
+      };
+      const referenceVideoUrls = ["https://img.example/clip.mp4"];
+      const referenceImageUrls = ["https://img.example/style.png"];
+      const clip = buildApimartVideoGenerationBody(input, { referenceVideoUrls });
+      expect(clip.video_urls).toEqual(referenceVideoUrls);
+      expect(clip.image_urls).toBeUndefined();
+      const mixed = buildApimartVideoGenerationBody(input, {
+        referenceVideoUrls,
+        referenceImageUrls,
+      });
+      expect(mixed).toMatchObject({
+        video_urls: referenceVideoUrls,
+        image_urls: referenceImageUrls,
+        omni_reference_task_type: "reference",
+      });
+      expect(() =>
+        buildApimartVideoGenerationBody(input, {
+          referenceVideoUrls,
+          startImageUrl: referenceImageUrls[0],
+        }),
+      ).toThrow(/cannot be combined/);
+    },
+  );
+
+  it("rejects unsupported media instead of silently changing the request", () => {
+    const input = { model: "happy-horse", prompt: "A wave" };
+    expect(() =>
+      buildApimartVideoGenerationBody({ ...input, referenceVideos: ["source.mp4"] }),
+    ).toThrow(/reference video/);
+    expect(() =>
+      buildApimartVideoGenerationBody(input, { referenceAudioUrls: ["audio.mp3"] }),
+    ).toThrow(/audio/);
+    expect(() => buildApimartVideoGenerationBody(input, { endImageUrl: "end.png" })).toThrow(
+      /requires a first frame/,
+    );
+    expect(() =>
+      buildApimartVideoGenerationBody(input, {
+        startImageUrl: "start.png",
+        endImageUrl: "end.png",
+      }),
+    ).toThrow(/last frame/);
+    expect(() =>
+      buildApimartVideoGenerationBody({
+        ...input,
+        videoInputMode: "first-frame",
+        referenceImages: ["a.png", "b.png"],
+      }),
+    ).toThrow(/accepts one image/);
+  });
+
   it("builds HappyWan Standard and Prime requests for frames and omni-references", () => {
     expect(
       buildApimartVideoGenerationBody(

@@ -50,7 +50,7 @@ Für eine leere Leinwand wähle **New → Video**, füge einen Textknoten hinzu 
 
 Lokales Bearbeiten und Exportieren geht ohne Schlüssel. Für KI-Funktionen bearbeite `.env.selfhost` und führe `sh scripts/setup-selfhost.sh` erneut aus. Die Anbieter rechnen die Generierung direkt ab.
 
-- **Bilder und Videos** — Für unterstützte Modelle reicht ein Schlüssel, entweder `APIMART_API_KEY` oder `FAL_KEY`. Probiere Nano Banana 2 und Kling 3.0 Pro mit reinen Texteingaben aus. APIMart bietet mehr Videomodelle. [Verfügbare Modelle](../self-hosting.md#media-model-coverage)
+- **Bilder und Videos** — Für unterstützte Modelle reicht ein Schlüssel, entweder `APIMART_API_KEY` oder `FAL_KEY`. Probiere Nano Banana 2 und Kling 3.0 Pro mit reinen Texteingaben aus. [Verfügbare Modelle](../self-hosting.md#media-model-coverage)
 - **Design-Agent und KI in Textknoten** — Ergänze `OPENAI_API_KEY` oder `ANTHROPIC_API_KEY`. Die offiziellen URLs und Standardmodelle sind voreingestellt. Für einen kompatiblen Dienst gib dessen Schlüssel, URL und Modell zusammen an.
 
 [Alle vier Kombinationen, Beispiele und Hinweise zum Upgrade](../self-hosting.md#provider-keys)
