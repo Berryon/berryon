@@ -154,6 +154,33 @@ describe("settleAgentRunCharge", () => {
     });
   });
 
+  it.each(["cancelled", "failed"] as const)(
+    "audits unbilled memory alongside charged work on a %s run",
+    async (status) => {
+      const { runId, userId } = await createRun({ status });
+      await addStep(runId, 0, { inputTokens: 100_000, outputTokens: 0, calledAt: OFF_PEAK });
+      await recordAgentRunUsage({
+        runId,
+        source: "project_memory",
+        identity: { provider: "deepseek", model: "deepseek-flash" },
+        usage: { inputTokens: 1_000, outputTokens: 700 },
+      });
+      expect(await settleAgentRunCharge(runId)).toEqual({
+        chargedMicroUsd: 18_000,
+        followUp: false,
+      });
+      expect(await settleAgentRunCharge(runId)).toBeNull();
+      expect(await ledgerOf(userId)).toMatchObject([
+        {
+          metadata: {
+            modelCalls: [],
+            excludedModelCalls: [{ source: "project_memory", outputTokens: 700 }],
+          },
+        },
+      ]);
+    },
+  );
+
   it("charges a run only once, however often settlement is retried", async () => {
     const { runId, userId } = await createRun({});
     await addStep(runId, 0, { inputTokens: 100_000, outputTokens: 0, calledAt: OFF_PEAK });

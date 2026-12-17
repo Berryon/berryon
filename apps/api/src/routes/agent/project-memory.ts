@@ -99,6 +99,21 @@ class InvalidMemoryCall extends Error {
   }
 }
 
+function memoryFailureReason(error: unknown) {
+  if (error instanceof InvalidMemoryCall) return error.reason;
+  if (!(error instanceof Error)) return "unknown";
+  if (error.name === "ZodError") return "invalid_input";
+  const cause = error.cause instanceof Error ? error.cause : error;
+  if (
+    cause.name === "PostgresError" &&
+    "code" in cause &&
+    typeof cause.code === "string" &&
+    /^[0-9A-Z]{5}$/.test(cause.code)
+  )
+    return `postgres_${cause.code}`;
+  return error.name;
+}
+
 export async function prepareProjectMemory(input: {
   projectId: string;
   userId: string;
@@ -142,11 +157,11 @@ export async function prepareProjectMemory(input: {
       {
         projectId: input.projectId,
         revision: memory?.revision ?? 0,
-        compactedMessageCount: batch.length,
+        compactedMessageCount: saved ? batch.length : 0,
         durationMs: Math.round(performance.now() - startedAt),
         revisionConflict: !saved,
       },
-      "project memory compacted",
+      saved ? "project memory compacted" : "project memory revision conflict",
     );
     return toPreparedMemory(memory, {
       compactionAttempted: true,
@@ -156,12 +171,7 @@ export async function prepareProjectMemory(input: {
   } catch (error) {
     memoryLogger.warn(
       {
-        reason:
-          error instanceof InvalidMemoryCall
-            ? error.reason
-            : error instanceof Error
-              ? error.name
-              : "unknown",
+        reason: memoryFailureReason(error),
         projectId: input.projectId,
         revision: existing?.revision ?? 0,
         durationMs: Math.round(performance.now() - startedAt),
