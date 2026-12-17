@@ -1,8 +1,8 @@
 import { readGenerationExecutionSpec } from "@repo/generation-core";
 import {
   type AIProvider,
-  type EditVideo,
   extractImageTaskPayload,
+  extractVideoEditTaskPayload,
   extractVideoTaskPayload,
   isValidNanoBanana3MaskAspectRatio,
   NANO_BANANA_3_MODEL_ID,
@@ -18,6 +18,8 @@ import {
   quoteVideoMicroUsd,
 } from "@repo/shared";
 import type { generationTasks } from "../db/schema";
+import { assertProviderRequest } from "./generation-provider-validation";
+import { getRetryCapability } from "./generation-task-media-inputs";
 import { probeImageDimensions } from "./generation-task-pricing";
 import {
   assertCanExecuteGenerationTaskProvider,
@@ -57,21 +59,34 @@ export async function prepareStoredGenerationTaskSubmission(input: {
     }
     return tagged.operation === "generate" ? tagged.payload : undefined;
   })();
+  const { taskType } = getRetryCapability(task);
   const routed = getGenerationTaskProvider({
-    taskType: task.type,
+    taskType,
     providerModel: task.providerModel,
     request: imageRequest,
   });
   const provider = input.providerOverride ?? routed.provider;
 
-  if (imageRequest?.model === "seedream-5-lite") {
-    assertImageGenerationParameters(imageRequest, null, provider);
-  }
   assertCanExecuteGenerationTaskProvider(input.aiService, {
     provider,
+    taskType,
     registeredProvider: routed.registeredProvider,
     providerModel: task.providerModel,
   });
+
+  if (imageRequest) {
+    assertProviderRequest({ type: "image_generate", request: imageRequest }, provider);
+  } else if (task.type === "video_generate") {
+    assertProviderRequest(
+      { type: task.type, request: extractVideoTaskPayload(task.requestPayload).payload },
+      provider,
+    );
+  } else if (task.type === "video_edit") {
+    assertProviderRequest(
+      { type: task.type, request: extractVideoEditTaskPayload(task.requestPayload).payload },
+      provider,
+    );
+  }
 
   return {
     provider,
@@ -91,7 +106,7 @@ async function quoteStoredGenerationTaskMicroUsd(task: StoredGenerationTask) {
   }
 
   if (task.type === "video_edit") {
-    const request = task.requestPayload as EditVideo;
+    const request = extractVideoEditTaskPayload(task.requestPayload).payload;
     return quoteVideoEditMicroUsd({
       duration: request.inputDuration,
       resolution: request.resolution,

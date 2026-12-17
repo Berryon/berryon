@@ -62,7 +62,7 @@ const videoRoute = new Hono().post("/", zValidator("json", requestSchema), async
     );
   }
 
-  const usesStartEndFrames = videoInputMode === "start-end" || Boolean(endImage);
+  const usesFrames = videoInputMode === "start-end" || Boolean(startImage || endImage);
   try {
     assertVideoGenerationParameters(data);
   } catch (error) {
@@ -86,7 +86,7 @@ const videoRoute = new Hono().post("/", zValidator("json", requestSchema), async
     referenceImages,
     moodboardContext,
     referenceLimit: modelConfig.maxReferenceImages ?? 1,
-    applyMoodboardReferences: !usesStartEndFrames,
+    applyMoodboardReferences: !usesFrames,
   });
 
   try {

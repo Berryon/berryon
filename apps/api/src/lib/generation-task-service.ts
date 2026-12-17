@@ -1,8 +1,5 @@
 import { randomUUID } from "node:crypto";
-import {
-  buildFalOrdinaryImageSubmission,
-  type GenerationExecutionSpec,
-} from "@repo/generation-core";
+import type { GenerationExecutionSpec } from "@repo/generation-core";
 import type {
   DecomposeImageRequest,
   DecomposeImageTaskPayload,
@@ -27,9 +24,10 @@ import {
   attachGenerationExecutionSpec,
   compileGenerationExecutionSpec,
 } from "./generation-execution-spec";
-import { getGenerationMediaReferences } from "./generation-input-staging";
+import { getGenerationMediaReferences, videoMediaInputs } from "./generation-input-staging";
 import { assertSubmissionMediaModerated } from "./generation-media-moderation";
 import { GENERATION_PROMPT_POLICY_VERSION } from "./generation-prompt-policy";
+import { assertProviderRequest } from "./generation-provider-validation";
 import { dispatchGenerationTask } from "./generation-runtime-dispatch";
 import { finalizeGenerationTaskFailure } from "./generation-task-finalization";
 import {
@@ -133,13 +131,7 @@ function getWorkflowMediaInputs(input: SubmitGenerationTaskInput): readonly stri
   }
 
   if (input.type === "video_generate") {
-    return [
-      ...(input.request.referenceImages ?? []),
-      ...(input.request.referenceVideos ?? []),
-      ...(input.request.referenceAudios ?? []),
-      ...(input.request.startImage === undefined ? [] : [input.request.startImage]),
-      ...(input.request.endImage === undefined ? [] : [input.request.endImage]),
-    ];
+    return videoMediaInputs(input.request);
   }
 
   if (input.type === "video_edit") {
@@ -335,33 +327,15 @@ async function submitGenerationTaskInternal(
     assertCanExecuteGenerationTaskProvider(input.aiService, {
       provider: capabilityProvider ?? routed.provider,
       registeredProvider: routed.registeredProvider,
+      taskType: input.type,
       providerModel,
     });
-    if (input.type === "image_generate" && input.request.model === "seedream-5-lite") {
-      assertImageGenerationParameters(input.request, null, capabilityProvider ?? routed.provider);
-    }
+    assertProviderRequest(input, capabilityProvider ?? routed.provider);
     return routed;
   });
 
   const preparedInput =
     effectiveMetadata === input.metadata ? input : { ...input, metadata: effectiveMetadata };
-
-  if (
-    preparedInput.type === "image_generate" &&
-    (providerModel === "nano-banana-2.1" ||
-      providerModel === "ideogram-4.5" ||
-      providerModel === "flux-3-image")
-  ) {
-    try {
-      buildFalOrdinaryImageSubmission(preparedInput.request);
-    } catch (error) {
-      throw new GenerationTaskSubmissionError(
-        error instanceof Error ? error.message : "Invalid provider request",
-        400,
-        "GENERATION_INPUT_STAGING_FAILED",
-      );
-    }
-  }
 
   const workflowMediaInputs = getWorkflowMediaInputs(preparedInput);
   const executionEngine = constrainGenerationExecutionEngineToMigratedCapabilities({

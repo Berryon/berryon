@@ -12,6 +12,7 @@ const EXT_TO_MIME: Record<string, string> = {
   gif: "image/gif",
   mp4: "video/mp4",
   webm: "video/webm",
+  mov: "video/quicktime",
   mp3: "audio/mpeg",
   wav: "audio/wav",
   ogg: "audio/ogg",
@@ -106,18 +107,19 @@ export async function resolveUpstreamImageUrl(rawUrl: string): Promise<string> {
  */
 export async function resolveUpstreamFalMediaUrl(
   rawUrl: string,
-  kind: "image" | "video" = "image",
+  kind: "image" | "video" | "audio" = "image",
   loadedBytes?: Buffer,
 ): Promise<string> {
   if (!isSelfHostLocalMediaUrl(rawUrl)) return rawUrl;
   const key = mediaKeyFromUrl(rawUrl);
   if (!key) throw new Error("Invalid local media resource");
-  const rawBytes =
-    loadedBytes ??
-    (await readR2Bytes(
-      key,
-      kind === "video" ? MAX_BUFFERED_VIDEO_REFERENCE_SIZE : MAX_UPLOAD_SIZE,
-    ));
+  const maxSize =
+    kind === "video"
+      ? MAX_BUFFERED_VIDEO_REFERENCE_SIZE
+      : kind === "audio"
+        ? 15 * 1024 * 1024
+        : MAX_UPLOAD_SIZE;
+  const rawBytes = loadedBytes ?? (await readR2Bytes(key, maxSize));
   const fal = getFalClient();
   if (kind === "image") {
     const prepared = await prepareImage(rawBytes, { format: "jpeg-or-png" });
@@ -127,8 +129,11 @@ export async function resolveUpstreamFalMediaUrl(
     });
     return fal.storage.upload(file);
   }
-  const mimeType = inferMimeFromKey(key, "video/mp4");
-  const filename = key.split("/").pop() || "upload.mp4";
+  const mimeType = inferMimeFromKey(key, kind === "audio" ? "" : "video/mp4");
+  if (kind === "audio" && mimeType !== "audio/mpeg" && mimeType !== "audio/wav") {
+    throw new Error("fal.ai reference audio must be MP3 or WAV");
+  }
+  const filename = key.split("/").pop() || (kind === "audio" ? "upload.mp3" : "upload.mp4");
   const file = new File([new Uint8Array(rawBytes)], filename, { type: mimeType });
   return fal.storage.upload(file);
 }

@@ -1,5 +1,6 @@
 import sharp from "sharp";
-import { describe, expect, it, vi } from "vitest";
+import { FormData } from "undici";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ApimartImageGenerationAdapter,
   ApimartTimeoutError,
@@ -7,8 +8,121 @@ import {
 } from "./apimart-image-adapter";
 import type { ProviderFetchInit } from "./apimart-provider-http";
 import * as imageProcessing from "./image-processing";
+import * as r2 from "./r2";
+
+describe("APIMart public Kling image references", () => {
+  const origin = "http://localhost:8080/media";
+  const local = `${origin}/assets/product.png`;
+  const staged = "https://uploads.example/product.png";
+  const remote = "https://img.example/style.png";
+  beforeEach(async () => {
+    vi.stubEnv("S3_PUBLIC_URL", origin);
+    vi.stubEnv("SELF_HOST_MODE", "true");
+    const image = await sharp({
+      create: { width: 320, height: 320, channels: 3, background: "blue" },
+    })
+      .png()
+      .toBuffer();
+    vi.spyOn(r2, "readR2Bytes").mockResolvedValue(image);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it.each(["kling-v4-image", "kling-v4-long-image"])(
+    "stages only local inputs in reference order for %s",
+    async (model) => {
+      const adapter = new ApimartImageGenerationAdapter({
+        apiKey: "test",
+        baseUrl: "https://custom.example",
+        fetch: async (url, init) => {
+          expect(init?.headers?.Authorization).toBe("Bearer test");
+          if (url === "https://custom.example/v1/uploads/images?retention_days=3") {
+            if (!(init?.body instanceof FormData)) throw new Error("Expected multipart upload");
+            expect(init.body.get("file")).toBeInstanceOf(File);
+            return Response.json({ url: staged });
+          }
+          expect(url).toBe("https://custom.example/v1/images/generations");
+          const body = JSON.parse(String(init?.body));
+          if (model === "kling-v4-image") expect(body.image_urls).toEqual([remote, staged]);
+          else
+            expect(body.image_with_roles).toEqual([
+              { role: "style", url: remote },
+              { role: "subject", url: staged },
+            ]);
+          return Response.json({ error: { message: "stop after submit" } }, { status: 400 });
+        },
+      });
+      await expect(
+        adapter.generateImages({
+          model,
+          prompt: "A watch",
+          imageSize: "2K",
+          referenceImages: [remote, local],
+          ...(model === "kling-v4-long-image" && {
+            longImage: { skill: "webpage", webpageRoles: ["style", "subject"] },
+          }),
+        }),
+      ).rejects.toThrow("stop after submit");
+      expect(r2.readR2Bytes).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("never submits a generation if the upload returned a private URL", async () => {
+    const fetch = vi.fn(async () => Response.json({ url: local }));
+    const adapter = new ApimartImageGenerationAdapter({ apiKey: "test", fetch });
+    await expect(
+      adapter.generateImages({
+        model: "kling-v4-image",
+        prompt: "A watch",
+        referenceImages: [local],
+      }),
+    ).rejects.toThrow(/public URL/);
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+});
 
 describe("APIMart image adapter", () => {
+  it.each([
+    ["nano-banana-2.1", "gemini-nano-banana-2.1", "4K", "4K", "1:8", 14],
+    ["seedream-4.5", "seedream-4.5", undefined, "2K", "21:9", 10],
+    ["flux-3-image", "flux-3-image", "1K", "1k", "auto", 10],
+  ] as const)(
+    "preserves text and multi-reference requests for %s",
+    (model, slug, imageSize, resolution, aspectRatio, count) => {
+      const input = { model, imageSize, aspectRatio, prompt: "A cedar desk" };
+      const expected = { model: slug, prompt: input.prompt, resolution, size: aspectRatio, n: 1 };
+      expect(buildApimartImageGenerationBody(input)).toEqual(expected);
+      const referenceImages = Array.from(
+        { length: count },
+        (_, index) => `https://img.berryon.ai/ref-${index}.png`,
+      );
+      const n = model === "seedream-4.5" ? 4 : 1;
+      expect(
+        buildApimartImageGenerationBody({ ...input, referenceImages, numberOfImages: n }),
+      ).toEqual({
+        ...expected,
+        n,
+        image_urls: referenceImages,
+      });
+    },
+  );
+
+  it("rejects an unsupported Seedream 4.5 text-only batch before submitting", async () => {
+    const fetch = vi.fn();
+    const adapter = new ApimartImageGenerationAdapter({ apiKey: "test", fetch });
+    await expect(
+      adapter.generateImages({
+        model: "seedream-4.5",
+        prompt: "A cedar desk",
+        referenceImages: [],
+        numberOfImages: 2,
+      }),
+    ).rejects.toThrow(/requires a reference image/);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it.each(["gpt-image-2.5-flare", "gpt-image-2.5-sunburst"] as const)(
     "maps %s without falling back to GPT Image 2",
     (model) => {

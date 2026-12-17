@@ -50,7 +50,7 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --ta
 
 ローカルでの編集と書き出しにキーは不要です。AI を使う場合は `.env.selfhost` を編集し、`sh scripts/setup-selfhost.sh` を再実行します。生成料金はプロバイダーから請求されます。
 
-- **画像と動画** — `APIMART_API_KEY` または `FAL_KEY` のどちらか 1 つで両方を生成できます。対応モデルは異なります。まずは Nano Banana 2 と Kling 3.0 Pro にテキストだけを入力してみてください。APIMart の方が動画モデルの選択肢が多くなります。[対応モデル](../self-hosting.md#media-model-coverage)
+- **画像と動画** — `APIMART_API_KEY` または `FAL_KEY` のどちらか 1 つで両方を生成できます。対応モデルは異なります。まずは Nano Banana 2 と Kling 3.0 Pro にテキストだけを入力してみてください。[対応モデル](../self-hosting.md#media-model-coverage)
 - **デザイン Agent とテキストノードの AI 機能** — `OPENAI_API_KEY` または `ANTHROPIC_API_KEY` を追加します。新規設定には公式の URL と既定のモデルが入っています。互換サービスの場合はキー、URL、モデル名をまとめて設定してください。
 
 [4 つの組み合わせ、設定例、アップグレード時の注意点](../self-hosting.md#provider-keys)

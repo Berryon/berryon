@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { buildFalOrdinaryImageSubmission } from "@repo/generation-core";
+import { IMAGE_MODEL_REGISTRY, publicMediaAssets } from "@repo/shared";
+import sharp from "sharp";
+import { describe, expect, it, vi } from "vitest";
+import { generateFalImages } from "./fal-ai";
 import {
   buildFalInput,
   calculateDimensions,
@@ -7,6 +11,7 @@ import {
   getFalEditEndpoint,
   getFalEndpoint,
 } from "./fal-ai-utils";
+import * as r2 from "./r2";
 
 describe("buildFalInput", () => {
   it("nano-banana-2: uses resolution-string mode with defaults", () => {
@@ -17,6 +22,7 @@ describe("buildFalInput", () => {
       aspect_ratio: "16:9",
       num_images: 2,
       output_format: "png",
+      limit_generations: true,
     });
   });
 
@@ -188,9 +194,16 @@ describe("FAL image capabilities", () => {
     expect(() => getFalEditEndpoint("gpt-image-1.5")).toThrow();
   });
 
-  it.each(["seedream-4.5", "seedream-5-lite"])("rejects silently truncated %s inputs", (model) => {
+  it.each([
+    "seedream-4.5",
+    "seedream-5-lite",
+    "seedream-5-pro",
+    "seedream-5.5",
+    "kling-v4-image",
+    "flux-3-image-klein",
+  ])("rejects silently truncated %s inputs", (model) => {
     const refs = Array.from({ length: 11 }, (_, i) => `https://example.com/${i}.png`);
-    expect(() => buildFalInput(model, "x", "1:1", "2K", 1, refs)).toThrow(/10 reference/);
+    expect(() => buildFalInput(model, "x", "1:1", "2K", 1, refs)).toThrow(/at most 10/);
     expect(buildFalInput(model, "x", "1:1", "2K", 1, refs.slice(1)).image_urls).toEqual(
       refs.slice(1),
     );
@@ -199,7 +212,7 @@ describe("FAL image capabilities", () => {
   it("does not leak quality to non-gpt-image models", () => {
     // Passing quality to a non-gpt model is a no-op — the adapter must not
     // forward it, because other fal models don't accept it.
-    const input = buildFalInput("nano-banana-2", "x", "1:1", "1K", 1, undefined, "high");
+    const input = buildFalInput("nano-banana-2", "draw", "1:1", "1K", 1, undefined, "high");
     expect(input.quality).toBeUndefined();
   });
 });
@@ -365,5 +378,325 @@ describe("new fal image models use the shared submission adapter", () => {
   it("requires FLUX single-image 1K parameters", () => {
     expect(() => buildFalInput("flux-3-image", "draw", "1:1", "2K", 1)).toThrow("only 1K");
     expect(() => buildFalInput("flux-3-image", "draw", "1:1", "1K", 2)).toThrow("batch generation");
+  });
+});
+
+const { subscribe, download, unpack, upload } = vi.hoisted(() => ({
+  upload: vi.fn(),
+  subscribe: vi.fn(),
+  download: vi.fn(),
+  unpack: vi.fn(),
+}));
+vi.mock("undici", async (load) => ({
+  ...(await load<typeof import("undici")>()),
+  fetch: download,
+}));
+vi.mock("./media-byok-context", () => ({
+  getFalClient: () => ({ subscribe, storage: { upload } }),
+}));
+vi.mock("./unpack-generated-artwork", () => ({ unpackGeneratedArtwork: unpack }));
+vi.mock("./fal-expand-image", () => ({ expandFalImage: vi.fn() }));
+
+describe("fal image provider contracts", () => {
+  const refs = ["https://example.org/first.png", "https://example.org/second.png"];
+  const base = { prompt: "studio photo", numberOfImages: 1, imageSize: "2K", aspectRatio: "1:1" };
+
+  it("accepts the registered sizes and ratios for text and reference requests only on exact models", () => {
+    const unavailable = ["gpt-image-1.5", "midjourney-v7", "midjourney-v8.1", "midjourney-v8.2"];
+    for (const config of Object.values(IMAGE_MODEL_REGISTRY)) {
+      const model = config.id;
+      expect(canFalExecuteImageModel(model), model).toBe(!unavailable.includes(model));
+      if (unavailable.includes(model)) continue;
+      for (const imageSize of config.supportedSizes)
+        for (const aspectRatio of config.supportedAspectRatios) {
+          for (const referenceImages of [undefined, refs]) {
+            const { input, endpoint } = buildFalOrdinaryImageSubmission({
+              ...base,
+              model,
+              imageSize,
+              aspectRatio,
+              referenceImages,
+              quality: config.supportsQuality ? "medium" : undefined,
+              ...(config.supportsCustomDimensions ? { width: 1024, height: 1536 } : {}),
+              longImage: config.longImage
+                ? { skill: "webpage", webpageRoles: referenceImages ? ["style", "subject"] : [] }
+                : undefined,
+            });
+            expect(endpoint).toBe(
+              referenceImages ? getFalEditEndpoint(model) : getFalEndpoint(model),
+            );
+            if (referenceImages) {
+              if (config.longImage)
+                expect(input).toMatchObject({
+                  style_image_url: refs[0],
+                  subject_image_url: refs[1],
+                });
+              else if (model === "ideogram-4.5")
+                expect(input).toMatchObject({
+                  image_url: refs[0],
+                  reference_image_urls: refs.slice(1),
+                });
+              else expect(input.image_urls, model).toEqual(refs);
+            } else expect(input).not.toHaveProperty("image_urls");
+          }
+        }
+    }
+  });
+
+  it.each(["flare", "sunburst"])(
+    "preserves GPT Image 2.5 %s custom size, quality and count",
+    (variant) => {
+      const model = `gpt-image-2.5-${variant}`;
+      for (const referenceImages of [undefined, refs]) {
+        const { input, endpoint } = buildFalOrdinaryImageSubmission({
+          ...base,
+          model,
+          referenceImages,
+          width: 1024,
+          height: 1536,
+          quality: "high",
+          numberOfImages: 3,
+          imageSize: "1K",
+        });
+        expect(endpoint).toBe(
+          `openai/gpt-image-2.5/${variant}/${referenceImages ? "edit" : "text-to-image"}`,
+        );
+        expect(input).toMatchObject({
+          image_size: { width: 1024, height: 1536 },
+          quality: "high",
+          num_images: 3,
+          output_format: "png",
+        });
+      }
+    },
+  );
+
+  it.each(["seedream-5-pro", "seedream-5.5"])(
+    "keeps wide %s images in the requested pixel tier",
+    (model) => {
+      for (const imageSize of ["1K", "2K"]) {
+        const input = buildFalInput(model, "studio photo", "21:9", imageSize, 1, refs);
+        const { width, height } = input.image_size as { width: number; height: number };
+        expect((width * height) / (imageSize === "1K" ? 1024 : 2048) ** 2).toBeCloseTo(1, 2);
+        expect(width / height).toBeCloseTo(21 / 9, 2);
+        expect(input.output_format).toBe("png");
+      }
+    },
+  );
+
+  it("uses Kling single outputs and FLUX Klein pixel dimensions", () => {
+    expect(buildFalInput("kling-v4-image", "studio photo", "16:9", "4K", 3, refs)).toEqual({
+      prompt: "studio photo",
+      result_type: "single",
+      num_images: 3,
+      resolution: "4K",
+      aspect_ratio: "16:9",
+      image_urls: refs,
+    });
+    expect(buildFalInput("flux-3-image-klein", "studio photo", "16:9", "4K", 1, refs)).toEqual({
+      prompt: "studio photo",
+      output_format: "png",
+      enable_prompt_expansion: false,
+      image_size: { width: 4096, height: 2304 },
+      image_urls: refs,
+    });
+    expect(
+      buildFalInput("flux-3-image-klein", "studio photo", "auto", "2K", 1, refs),
+    ).not.toHaveProperty("image_size");
+  });
+
+  it("preserves Nano Banana 3 background, resolution, references and negative prompts", () => {
+    const { endpoint, input } = buildFalOrdinaryImageSubmission({
+      ...base,
+      model: "nano-banana-3",
+      negativePrompt: "shadows",
+      imageSize: "8K",
+      referenceImages: refs,
+      background: "transparent",
+    });
+    expect(endpoint).toBe("google/nano-banana-3/edit");
+    expect(input).toMatchObject({
+      prompt: "studio photo\n\nAvoid: shadows",
+      background: "transparent",
+      resolution: "8K",
+      output_format: "png",
+      image_urls: refs,
+      num_images: 1,
+    });
+    expect(() =>
+      buildFalOrdinaryImageSubmission({
+        ...base,
+        model: "nano-banana-3",
+        numberOfImages: 2,
+        imageSize: "8K",
+      }),
+    ).toThrow("one image");
+  });
+
+  it("accepts product references only in ecommerce and rejects ambiguous webpage roles", () => {
+    const model = "kling-v4-long-image";
+    const req = { ...base, model, referenceImages: refs };
+    expect(
+      buildFalOrdinaryImageSubmission({ ...req, longImage: { skill: "ecommerce", length: "long" } })
+        .input,
+    ).toEqual({
+      prompt: base.prompt,
+      skill: "ecommerce",
+      length: "long",
+      resolution: "2K",
+      image_urls: refs,
+    });
+    expect(() =>
+      buildFalOrdinaryImageSubmission({
+        ...req,
+        longImage: { skill: "webpage", webpageRoles: ["style", "style"] },
+      }),
+    ).toThrow("distinct");
+    expect(() =>
+      buildFalOrdinaryImageSubmission({
+        ...base,
+        model,
+        longImage: { skill: "ecommerce", length: "short" },
+      }),
+    ).toThrow("product images");
+  });
+
+  it("downloads the singular Kling long-image result and preserves reversed webpage roles", async () => {
+    const url = "https://example.org/page.jpg";
+    subscribe.mockResolvedValueOnce({
+      requestId: "page",
+      data: { image: { url, width: 1024, height: 6000, content_type: "image/jpeg" } },
+    });
+    download.mockResolvedValueOnce(new Response("image bytes"));
+    const result = await generateFalImages({
+      model: "kling-v4-long-image",
+      prompt: "website",
+      imageSize: "1K",
+      referenceImages: refs,
+      longImage: { skill: "webpage", webpageRoles: ["subject", "style"] },
+    });
+    expect(subscribe).toHaveBeenCalledWith(
+      "kling/v4/long-image",
+      expect.objectContaining({
+        input: {
+          prompt: "website",
+          resolution: "1K",
+          skill: "webpage",
+          subject_image_url: refs[0],
+          style_image_url: refs[1],
+        },
+        timeout: 1200000,
+      }),
+    );
+    expect(result).toMatchObject({
+      providerRequestId: "page",
+      images: [
+        {
+          width: 1024,
+          height: 6000,
+          mimeType: "image/jpeg",
+          imageData: Buffer.from("image bytes"),
+        },
+      ],
+    });
+  });
+
+  it("uses catalog dimensions for Klein auto edits without reading the local bucket", async () => {
+    const url = publicMediaAssets["/changelog/v0-24-0/midjourney-v7-600.webp"].url;
+    const read = vi.spyOn(r2, "readR2Bytes").mockRejectedValue(new Error("Missing object"));
+    try {
+      subscribe.mockResolvedValueOnce({
+        requestId: "public",
+        data: { images: [{ url: refs[0] }] },
+      });
+      download.mockResolvedValueOnce(new Response("image bytes"));
+      await generateFalImages({
+        model: "flux-3-image-klein",
+        prompt: "photoshoot",
+        aspectRatio: "auto",
+        imageSize: "2K",
+        referenceImages: [url],
+      });
+      expect(read).not.toHaveBeenCalled();
+      expect(subscribe).toHaveBeenLastCalledWith(
+        "blackforestlabs/flux-3/klein/edit-image",
+        expect.objectContaining({
+          input: expect.objectContaining({
+            image_size: { width: 2048, height: 2048 },
+            image_urls: [url],
+          }),
+        }),
+      );
+    } finally {
+      read.mockRestore();
+    }
+  });
+
+  it("keeps Klein auto edits at 4K using the first local asset aspect ratio and a single storage read", async () => {
+    const origin = "http://localhost:8080/media";
+    vi.stubEnv("SELF_HOST_MODE", "true");
+    vi.stubEnv("S3_PUBLIC_URL", origin);
+    try {
+      const bytes = await sharp({
+        create: { width: 640, height: 360, channels: 3, background: "red" },
+      })
+        .png()
+        .toBuffer();
+      const read = vi.spyOn(r2, "readR2Bytes").mockResolvedValue(bytes);
+      upload.mockResolvedValueOnce(refs[0]);
+      subscribe.mockResolvedValueOnce({ requestId: "klein", data: { images: [{ url: refs[0] }] } });
+      download.mockResolvedValueOnce(new Response("image bytes"));
+      const result = await generateFalImages({
+        model: "flux-3-image-klein",
+        prompt: "photoshoot",
+        aspectRatio: "auto",
+        imageSize: "4K",
+        referenceImages: [`${origin}/assets/first.png`, refs[1]],
+      });
+      expect(read).toHaveBeenCalledTimes(1);
+      expect(upload).toHaveBeenCalledTimes(1);
+      expect(subscribe).toHaveBeenCalledWith(
+        "blackforestlabs/flux-3/klein/edit-image",
+        expect.objectContaining({
+          input: expect.objectContaining({
+            image_size: { width: 4096, height: 2304 },
+            image_urls: refs,
+          }),
+        }),
+      );
+      expect(result.images[0]).toMatchObject({ width: 4096, height: 2304 });
+    } finally {
+      vi.restoreAllMocks();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("unpacks the actual SVG rather than the raster preview", async () => {
+    const url = "https://example.org/artwork.svg";
+    subscribe.mockResolvedValueOnce({
+      requestId: "art",
+      data: { svg: { url }, preview_image: { url: refs[0] } },
+    });
+    download.mockResolvedValueOnce(new Response("<svg/>"));
+    unpack.mockResolvedValueOnce({ layers: [{ width: 512, height: 512 }] });
+    const result = await generateFalImages({
+      model: "nano-banana-3",
+      prompt: "logo",
+      imageSize: "2K",
+      referenceImages: refs,
+      editableSvg: true,
+    });
+    expect(subscribe).toHaveBeenCalledWith(
+      "google/nano-banana-3/svg-layering",
+      expect.objectContaining({
+        input: { prompt: "logo", resolution: "2K", aspect_ratio: "1:1", image_urls: refs },
+      }),
+    );
+    expect(download).toHaveBeenLastCalledWith(url, expect.anything());
+    expect(unpack).toHaveBeenCalledWith("<svg/>");
+    expect(result).toMatchObject({
+      providerRequestId: "art",
+      images: [{ width: 512, height: 512 }],
+    });
   });
 });

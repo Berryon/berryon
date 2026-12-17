@@ -4,7 +4,7 @@ type FalOrdinaryImageConfig = {
   sizeMode: "resolution-string" | "custom-dimensions" | "custom-wh";
   supportsNumImages: boolean;
   defaults?: Readonly<Record<string, unknown>>;
-  seedreamTargetPixels?: number;
+  seedreamTargetPixels?: Readonly<Record<string, number>>;
   maxReferenceImages?: number;
   /** Provider cap when it exceeds Berryon's default 4-image output cap. */
   maxOutputImages?: number;
@@ -60,7 +60,7 @@ export const FAL_ORDINARY_IMAGE_MODEL_CONFIGS = {
     sizeMode: "custom-dimensions",
     supportsNumImages: true,
     maxReferenceImages: 10,
-    seedreamTargetPixels: 5_600_000,
+    seedreamTargetPixels: { "2K": 5_600_000 },
   },
   "seedream-5-lite": {
     endpoint: "fal-ai/bytedance/seedream/v5/lite/text-to-image",
@@ -68,7 +68,48 @@ export const FAL_ORDINARY_IMAGE_MODEL_CONFIGS = {
     sizeMode: "custom-dimensions",
     supportsNumImages: true,
     maxReferenceImages: 10,
-    seedreamTargetPixels: 4_500_000,
+    seedreamTargetPixels: { "2K": 4_500_000, "3K": 8_500_000 },
+  },
+  "seedream-5-pro": {
+    endpoint: "bytedance/seedream/v5/pro/text-to-image",
+    editEndpoint: "bytedance/seedream/v5/pro/edit",
+    sizeMode: "custom-dimensions",
+    supportsNumImages: false,
+    maxReferenceImages: 10,
+    seedreamTargetPixels: { "1K": 1024 ** 2, "2K": 2048 ** 2 },
+    defaults: { output_format: "png" },
+  },
+  "seedream-5.5": {
+    endpoint: "bytedance/seedream/v5.5/text-to-image",
+    editEndpoint: "bytedance/seedream/v5.5/edit",
+    sizeMode: "custom-dimensions",
+    supportsNumImages: false,
+    maxReferenceImages: 10,
+    seedreamTargetPixels: { "1K": 1024 ** 2, "2K": 2048 ** 2 },
+    defaults: { output_format: "png" },
+  },
+  "kling-v4-image": {
+    endpoint: "kling/v4/text-to-image",
+    editEndpoint: "kling/v4/image-to-image",
+    sizeMode: "resolution-string",
+    supportsNumImages: true,
+    maxReferenceImages: 10,
+    defaults: { result_type: "single" },
+  },
+  "kling-v4-long-image": {
+    endpoint: "kling/v4/long-image",
+    editEndpoint: "kling/v4/long-image",
+    sizeMode: "resolution-string",
+    supportsNumImages: false,
+    maxReferenceImages: 3,
+  },
+  "flux-3-image-klein": {
+    endpoint: "blackforestlabs/flux-3/klein/text-to-image",
+    editEndpoint: "blackforestlabs/flux-3/klein/edit-image",
+    sizeMode: "custom-dimensions",
+    supportsNumImages: false,
+    maxReferenceImages: 10,
+    defaults: { output_format: "png", enable_prompt_expansion: false },
   },
   "flux-2-pro": {
     endpoint: "fal-ai/flux-2-pro",
@@ -84,9 +125,20 @@ export const FAL_ORDINARY_IMAGE_MODEL_CONFIGS = {
     supportsNumImages: true,
     defaults: { output_format: "png" },
   },
-  // GPT Image 2.6 fal endpoints stay here as an unused fallback; product routing
-  // now uses APIMart. The fal schema accepts preset or custom {width,height}
-  // sizes, quality low/medium/high/auto, up to 10 outputs, and 16 reference images.
+  "gpt-image-2.5-flare": {
+    endpoint: "openai/gpt-image-2.5/flare/text-to-image",
+    editEndpoint: "openai/gpt-image-2.5/flare/edit",
+    sizeMode: "custom-wh",
+    supportsNumImages: true,
+    defaults: { output_format: "png" },
+  },
+  "gpt-image-2.5-sunburst": {
+    endpoint: "openai/gpt-image-2.5/sunburst/text-to-image",
+    editEndpoint: "openai/gpt-image-2.5/sunburst/edit",
+    sizeMode: "custom-wh",
+    supportsNumImages: true,
+    defaults: { output_format: "png" },
+  },
   "gpt-image-2.6-flare": {
     endpoint: "openai/gpt-image-2.6/flare/text-to-image",
     editEndpoint: "openai/gpt-image-2.6/flare/edit",
@@ -128,10 +180,19 @@ export type FalOrdinaryImageModel = keyof typeof FAL_ORDINARY_IMAGE_MODEL_CONFIG
 export type FalOrdinaryImageRequest = {
   model: string;
   prompt: string;
+  negativePrompt?: string;
+  background?: "auto" | "transparent" | "opaque";
+  editableSvg?: boolean;
+  longImage?: {
+    skill: "ecommerce" | "webpage";
+    length?: "short" | "medium" | "long";
+    webpageRoles?: readonly ("style" | "subject")[];
+  };
   aspectRatio: string;
   imageSize: string;
   numberOfImages: number;
   referenceImages?: readonly string[];
+  firstReferenceSize?: { width: number; height: number };
   quality?: string;
   width?: number;
   height?: number;
@@ -142,7 +203,7 @@ export type FalOrdinaryImageRequest = {
 
 // Mirrors @repo/shared gif-output so generation-core stays platform independent.
 const GIF_MIN_FRAME_COUNT = 2;
-const GIF_MAX_FRAME_COUNT = 64;
+const GIF_MAX_FRAME_COUNT = 16;
 const GIF_MIN_FRAME_DURATION_MS = 20;
 const GIF_MAX_FRAME_DURATION_MS = 2000;
 const GIF_FRAME_DURATION_STEP_MS = 10;
@@ -203,6 +264,8 @@ const IMAGE_SIZE_PIXELS: Record<string, number> = {
   "1K": 1024,
   "2K": 2048,
   "3K": 3072,
+  "4K": 4096,
+  "8K": 8192,
 };
 
 const IDEOGRAM_IMAGE_SIZES = {
@@ -244,7 +307,7 @@ const FLUX3_ASPECT_RATIOS = new Set([
   "21:9",
 ]);
 
-const NANO_BANANA_21_ASPECT_RATIOS = new Set([...FLUX3_ASPECT_RATIOS, "1:4", "4:1", "1:8", "8:1"]);
+const NANO_BANANA_ASPECT_RATIOS = new Set([...FLUX3_ASPECT_RATIOS, "1:4", "4:1", "1:8", "8:1"]);
 
 const MAX_REFERENCE_IMAGES = 14;
 const MAX_OUTPUT_IMAGES = 4;
@@ -273,7 +336,8 @@ function isHttpUrl(value: string): boolean {
 
 function getFalOrdinaryImageConfig(model: string): FalOrdinaryImageConfig {
   const config = FAL_ORDINARY_IMAGE_MODEL_CONFIGS[model as FalOrdinaryImageModel];
-  if (!config) throw new Error(`Unknown fal ordinary image model: ${model}`);
+  if (!Object.hasOwn(FAL_ORDINARY_IMAGE_MODEL_CONFIGS, model))
+    throw new Error(`Unknown fal model: ${model}`);
   return config;
 }
 
@@ -289,11 +353,52 @@ export function getFalOrdinaryImageEditEndpoint(model: string): string {
   return config.editEndpoint;
 }
 
+function buildLongImageInput(request: FalOrdinaryImageRequest): Record<string, unknown> {
+  const { longImage, referenceImages = [], imageSize, prompt } = request;
+  if (!longImage || (imageSize !== "1K" && imageSize !== "2K")) {
+    throw new Error("Kling long image requires a skill and 1K or 2K resolution");
+  }
+  if (
+    request.aspectRatio !== "1:1" ||
+    request.negativePrompt?.trim() ||
+    request.quality ||
+    request.width !== undefined ||
+    request.height !== undefined ||
+    request.outputFormat
+  ) {
+    throw new Error(
+      "Kling long image does not accept aspect ratio, dimensions, negative prompt, quality or output format",
+    );
+  }
+  const input: Record<string, unknown> = { prompt, skill: longImage.skill, resolution: imageSize };
+  const roles = longImage.webpageRoles ?? [];
+  if (longImage.skill === "ecommerce") {
+    if (!longImage.length || roles.length || !referenceImages.length) {
+      throw new Error("Kling ecommerce requires a length and 1 to 3 product images");
+    }
+    return { ...input, length: longImage.length, image_urls: [...referenceImages] };
+  }
+  if (
+    longImage.skill !== "webpage" ||
+    longImage.length ||
+    roles.length !== referenceImages.length ||
+    roles.length !== new Set(roles).size ||
+    roles.some((role) => role !== "style" && role !== "subject")
+  ) {
+    throw new Error("Kling webpage requires one distinct style or subject role per image");
+  }
+  for (const [index, role] of roles.entries()) input[`${role}_image_url`] = referenceImages[index];
+  return input;
+}
+
 export function buildFalOrdinaryImageSubmission(
   request: FalOrdinaryImageRequest,
 ): FalOrdinaryImageSubmission {
   const config = getFalOrdinaryImageConfig(request.model);
-  const prompt = requiredString(request.prompt, "prompt");
+  const positive = requiredString(request.prompt, "prompt");
+  const prompt = request.negativePrompt?.trim()
+    ? `${positive}\n\nAvoid: ${request.negativePrompt}`
+    : positive;
   const aspectRatio = requiredString(request.aspectRatio, "aspectRatio");
   const imageSize = requiredString(request.imageSize, "imageSize");
   const numberOfImages = requiredPositiveInteger(request.numberOfImages, "numberOfImages");
@@ -323,6 +428,43 @@ export function buildFalOrdinaryImageSubmission(
     if (!isQuality(request.quality)) throw new Error("quality must be low, medium, or high");
   }
 
+  if (
+    request.model === "kling-v4-image" &&
+    (!["2K", "4K"].includes(imageSize) ||
+      !["auto", "16:9", "9:16", "1:1", "4:3", "3:4", "3:2", "2:3", "21:9"].includes(aspectRatio))
+  ) {
+    throw new Error("Kling Image 4.0 resolution or aspect ratio is unsupported");
+  }
+  if (request.longImage && request.model !== "kling-v4-long-image")
+    throw new Error("Unexpected long image options");
+  if ((request.editableSvg || request.background) && request.model !== "nano-banana-3") {
+    throw new Error("Background and editable SVG options require Nano Banana 3");
+  }
+  if (["nano-banana-2", "nano-banana-pro", "nano-banana-3"].includes(request.model)) {
+    const length = Array.from(prompt).length;
+    if (length < 3 || length > 50_000)
+      throw new Error("Nano Banana prompt must be between 3 and 50000 characters");
+  }
+  if (request.model === "nano-banana-3") {
+    if (request.editableSvg && request.background && request.background !== "auto") {
+      throw new Error("Editable SVG manages layer transparency automatically");
+    }
+    if (
+      !["1K", "2K", "4K", "8K"].includes(imageSize) ||
+      !NANO_BANANA_ASPECT_RATIOS.has(aspectRatio)
+    ) {
+      throw new Error("Nano Banana 3 resolution or aspect ratio is unsupported");
+    }
+    if ((imageSize === "8K" || request.editableSvg) && numberOfImages !== 1) {
+      throw new Error("Nano Banana 3 8K or editable SVG supports one image per request");
+    }
+  }
+  if (
+    request.model === "flux-3-image-klein" &&
+    (!["1K", "2K", "4K"].includes(imageSize) || !FLUX3_ASPECT_RATIOS.has(aspectRatio))
+  ) {
+    throw new Error("FLUX.3 Image Klein resolution or aspect ratio is unsupported");
+  }
   if (request.model === "ideogram-4.5") {
     if (imageSize !== "1K" && imageSize !== "2K") {
       throw new Error("Ideogram 4.5 supports only 1K or 2K");
@@ -339,6 +481,9 @@ export function buildFalOrdinaryImageSubmission(
     }
     if (request.quality !== undefined) throw new Error("FLUX.3 Image does not support quality");
   }
+  if (config.sizeMode === "custom-wh" && Array.from(prompt).length > 32_000) {
+    throw new Error("GPT Image prompt must be at most 32000 characters");
+  }
   if (request.model === "nano-banana-2.1") {
     // Product prompt budget keeps the fixed quote valid for generation and editing.
     if (prompt.length < 3 || prompt.length > 4000) {
@@ -347,7 +492,7 @@ export function buildFalOrdinaryImageSubmission(
     if (imageSize !== "1K" && imageSize !== "2K" && imageSize !== "4K") {
       throw new Error("Nano Banana 2.1 supports only 1K, 2K, or 4K");
     }
-    if (!NANO_BANANA_21_ASPECT_RATIOS.has(aspectRatio)) {
+    if (!NANO_BANANA_ASPECT_RATIOS.has(aspectRatio)) {
       throw new Error("Nano Banana 2.1 aspect ratio is unsupported");
     }
   }
@@ -364,8 +509,25 @@ export function buildFalOrdinaryImageSubmission(
     throw new Error("GIF output supports one animation per request");
   }
   const endpoint = hasReferences ? getFalOrdinaryImageEditEndpoint(request.model) : config.endpoint;
+  const mode = hasReferences ? "reference-image-edit" : "text-to-image";
+  if (request.model === "kling-v4-long-image") {
+    return { endpoint, mode, input: buildLongImageInput(request) };
+  }
+  if (request.editableSvg) {
+    return {
+      endpoint: "google/nano-banana-3/svg-layering",
+      mode,
+      input: {
+        prompt,
+        resolution: imageSize,
+        aspect_ratio: aspectRatio,
+        ...(hasReferences ? { image_urls: [...referenceImages] } : {}),
+      },
+    };
+  }
   const input: Record<string, unknown> = {
     prompt,
+    ...(request.background ? { background: request.background } : {}),
     ...config.defaults,
   };
 
@@ -392,7 +554,27 @@ export function buildFalOrdinaryImageSubmission(
         input.aspect_ratio = aspectRatio;
         break;
       case "custom-dimensions":
-        input.image_size = calculateDimensions(aspectRatio, imageSize, config.seedreamTargetPixels);
+        if (request.model === "flux-3-image-klein" && hasReferences && aspectRatio === "auto") {
+          const source = request.firstReferenceSize;
+          if (source) {
+            const size = calculateDimensions(`${source.width}:${source.height}`, imageSize);
+            if (Math.min(size.width, size.height) < 256) {
+              throw new Error(
+                "FLUX.3 Image Klein needs a narrower aspect ratio or a larger output size",
+              );
+            }
+            input.image_size = size;
+          }
+          break;
+        }
+        if (config.seedreamTargetPixels && !Object.hasOwn(config.seedreamTargetPixels, imageSize)) {
+          throw new Error(`No seedream target pixels for ${request.model} at ${imageSize}`);
+        }
+        input.image_size = calculateDimensions(
+          aspectRatio,
+          imageSize,
+          config.seedreamTargetPixels?.[imageSize],
+        );
         break;
       case "custom-wh":
         input.image_size =
@@ -449,7 +631,7 @@ export function buildFalOrdinaryImageSubmission(
 
   return {
     endpoint,
-    mode: hasReferences ? "reference-image-edit" : "text-to-image",
+    mode,
     input,
   };
 }
@@ -506,11 +688,14 @@ export function parseFalOrdinaryImageQueueStatus(
 }
 
 export function parseFalOrdinaryImageResult(value: unknown): FalOrdinaryImageOutput[] {
-  if (!isRecord(value) || !Array.isArray(value.images) || value.images.length === 0) {
+  const images = isRecord(value)
+    ? (value.images ?? (value.image ? [value.image] : undefined))
+    : undefined;
+  if (!Array.isArray(images) || images.length === 0) {
     throw new Error("fal result must contain at least one image");
   }
 
-  return value.images.map((image, index) => {
+  return images.map((image, index) => {
     if (!isRecord(image) || typeof image.url !== "string" || !isHttpUrl(image.url)) {
       throw new Error(`fal image ${index} URL is invalid`);
     }

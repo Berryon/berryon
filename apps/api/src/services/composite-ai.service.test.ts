@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { EditVideoParams } from "../lib/generation-types";
+import { runWithUserMediaByok } from "../lib/media-byok-context";
 import { MockAIService } from "../test/mocks";
 import { CompositeAIService } from "./composite-ai.service";
 
@@ -346,6 +347,40 @@ describe("CompositeAIService Self-Host routing", () => {
     } else {
       process.env.SELF_HOST_MODE = originalSelfHostMode;
     }
+  });
+
+  it("keeps queued jobs on the provider checked at submission even if credentials change", async () => {
+    process.env.SELF_HOST_MODE = "true";
+    const fal = createSelfHostMockService(falCapableModels);
+    const apimart = createSelfHostMockService(apimartCapableModels);
+    const service = new CompositeAIService(fal, apimart);
+    const params = { model: "nano-banana-2", prompt: "A red hat" };
+    await runWithUserMediaByok({ taskProvider: "fal" }, async () => {
+      await service.generateImages(params);
+      fal.setConfigured(false);
+      await expect(service.generateImages(params)).rejects.toThrow("Queued provider fal");
+    });
+    expect(fal.getGenerateCalls()).toHaveLength(1);
+    expect(apimart.getGenerateCalls()).toHaveLength(0);
+  });
+
+  it("keeps dedicated image tools on APIMart with a personal fal key", async () => {
+    process.env.SELF_HOST_MODE = "true";
+    const fal = new MockAIService();
+    const apimart = new MockAIService();
+    const service = new CompositeAIService(fal, apimart);
+    await runWithUserMediaByok({ falApiKey: "personal-fal" }, async () => {
+      await service.inpaintImage({ prompt: "A red hat", imageData: "source", maskData: "mask" });
+      await service.upscaleImage({
+        engine: "nano-banana-3",
+        imageData: "source",
+        upscaleFactor: "x2",
+      });
+    });
+    expect(apimart.getInpaintCalls()).toHaveLength(1);
+    expect(apimart.getUpscaleCalls()).toHaveLength(1);
+    expect(fal.getInpaintCalls()).toHaveLength(0);
+    expect(fal.getUpscaleCalls()).toHaveLength(0);
   });
 
   it("routes APIMart-capable models (including fal-registered ones) to APIMart when APIMart-only", async () => {

@@ -3,17 +3,13 @@ import {
   type KlingLongImageRequestFields,
   klingLongImageReferenceIssue,
   klingLongImageRequestIssue,
-  publicMediaAssets,
 } from "@repo/shared";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { db } from "../db";
 import { aiImages, mediaUploads } from "../db/schema";
 import { GenerationTaskSubmissionError } from "./generation-task-service-helpers";
 import { mediaResourceKey } from "./media-resource-access";
-
-const publicResources = new Map(
-  Object.values(publicMediaAssets).map((asset) => [new URL(asset.url).pathname.slice(1), asset]),
-);
+import { publicResources } from "./public-media-by-key";
 
 export function assertKlingLongImageRequest(request: KlingLongImageRequestFields): void {
   const problem = klingLongImageRequestIssue(request);

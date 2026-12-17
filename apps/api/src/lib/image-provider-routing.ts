@@ -1,6 +1,7 @@
 import { type AIProvider, getProviderForModel } from "@repo/shared";
 import type { IAIService } from "../services/types";
 import { canApimartExecuteModel as canApimartExecuteImageModel } from "./apimart-image-adapter";
+import { getApimartImageRequestError } from "./apimart-image-model-configs";
 import { canApimartMidjourneyExecuteModel } from "./apimart-midjourney-adapter";
 import { canApimartExecuteVideoModel } from "./apimart-video-adapter";
 import { canFalExecuteImageModel, canFalExecuteVideoModel } from "./fal-ai-utils";
@@ -35,6 +36,10 @@ export function getImageRequestProvider(
   return shouldUseFalForSeedream45(params) ? "fal" : registeredProvider;
 }
 
+function isImageTool(taskType: string): boolean {
+  return taskType.startsWith("image_") && taskType !== "image_generate";
+}
+
 export function getGenerationTaskProvider(params: ProviderRoutingParams): {
   provider: AIProvider;
   registeredProvider: AIProvider;
@@ -51,21 +56,8 @@ export function getGenerationTaskProvider(params: ProviderRoutingParams): {
       ? getImageRequestProvider(params.request, registeredProvider)
       : registeredProvider;
 
-  if (!isSelfHostMode()) {
+  if (!isSelfHostMode() || isImageTool(params.taskType)) {
     return { provider, registeredProvider };
-  }
-
-  if (
-    (params.taskType === "image_upscale" && params.providerModel !== "nano-banana-3") ||
-    params.taskType === "image_background_remove" ||
-    params.taskType === "image_vectorize" ||
-    params.taskType === "image_expand"
-  ) {
-    return { provider: "fal", registeredProvider };
-  }
-
-  if (params.taskType === "image_decompose") {
-    return { provider: registeredProvider, registeredProvider };
   }
 
   const hasApimart = Boolean(getActiveApimartCredentials().apiKey);
@@ -81,6 +73,9 @@ export function getGenerationTaskProvider(params: ProviderRoutingParams): {
     registeredProvider === "fal";
 
   if (preferPersonalFal() && canFalHandle) return { provider: "fal", registeredProvider };
+  if (hasFal && canFalHandle && params.request && getApimartImageRequestError(params.request)) {
+    return { provider: "fal", registeredProvider };
+  }
   if (hasApimart && canApimartHandle) {
     return { provider: "apimart", registeredProvider };
   }
@@ -93,8 +88,19 @@ export function getGenerationTaskProvider(params: ProviderRoutingParams): {
 
 export function canExecuteGenerationTaskProvider(
   aiService: ProviderAvailabilityService,
-  params: { provider: AIProvider; registeredProvider: AIProvider; providerModel: string },
+  params: {
+    provider: AIProvider;
+    registeredProvider: AIProvider;
+    providerModel: string;
+    taskType: string;
+  },
 ): boolean {
+  if (isSelfHostMode() && isImageTool(params.taskType) && aiService.canExecuteProvider) {
+    return (
+      aiService.canExecuteProvider(params.provider) &&
+      aiService.canExecuteModel(params.providerModel)
+    );
+  }
   if (params.provider === params.registeredProvider || isSelfHostMode()) {
     return aiService.canExecuteModel(params.providerModel);
   }

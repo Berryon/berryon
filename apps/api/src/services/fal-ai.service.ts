@@ -3,7 +3,7 @@
  * Wraps fal-ai.ts functions into an injectable service
  */
 
-import type { AIModel, ImageSize, VideoModel } from "@repo/shared";
+import type { AIModel, AspectRatio, ImageSize, VideoModel } from "@repo/shared";
 import {
   findProviderForModel,
   quoteFixedOperationMicroUsd,
@@ -89,6 +89,11 @@ export class FalAIService implements IAIService {
       imageSize: (params.imageSize || "1K") as ImageSize,
       numberOfImages: params.numberOfImages || 1,
       referenceImageCount: params.referenceImages?.length ?? 0,
+      quality: params.quality,
+      aspectRatio: params.aspectRatio as AspectRatio | undefined,
+      width: params.width,
+      height: params.height,
+      longImage: params.longImage,
       outputFormat: params.outputFormat,
       frameCount: params.frameCount,
       editableSvg: params.editableSvg,
@@ -130,6 +135,7 @@ export class FalAIService implements IAIService {
       modelId: (params.model || "kling-v3-pro") as VideoModel,
       duration: params.duration,
       resolution: params.resolution,
+      referenceVideoSeconds: params.referenceVideoSeconds,
     }).microUsd;
   }
 

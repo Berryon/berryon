@@ -3,7 +3,6 @@ import {
   MAX_UPLOAD_SIZE,
   mediaKeyFromUrl,
   mediaReferenceSchema,
-  publicMediaAssets,
 } from "@repo/shared";
 import { and, arrayOverlaps, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { getAdminEmails } from "../auth-admin-ids";
@@ -19,10 +18,7 @@ import {
 import { exploreAssets, exploreWorks } from "../db/schema-explore";
 import { loadLogoCompositions } from "./composition-provenance";
 import { GenerationTaskSubmissionError } from "./generation-task-service-helpers";
-
-const publicResources = new Map(
-  Object.values(publicMediaAssets).map((asset) => [new URL(asset.url).pathname.slice(1), asset]),
-);
+import { publicResources } from "./public-media-by-key";
 
 export function mediaResourceKey(value: string): string {
   const parsed = mediaReferenceSchema.safeParse(value);

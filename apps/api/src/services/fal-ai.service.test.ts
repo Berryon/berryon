@@ -55,7 +55,7 @@ describe("FalAIService", () => {
     expect(service.canExecuteModel("gpt-image-2.6-flare")).toBe(true);
     expect(service.canExecuteModel("seedream-4.5")).toBe(true);
     expect(service.canExecuteModel("midjourney-v8.2")).toBe(false);
-    expect(service.canExecuteModel("veo-3.1-fast-generate-preview")).toBe(false);
+    expect(service.canExecuteModel("veo-3.1-fast-generate-preview")).toBe(true);
   });
 
   it("returns false for all models in Self-Host mode when fal.ai is not configured", async () => {

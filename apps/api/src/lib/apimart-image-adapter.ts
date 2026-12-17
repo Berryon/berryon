@@ -20,6 +20,7 @@ import {
   validateGifAnimationBudget,
   validateGifFrameDimensions,
 } from "@repo/shared";
+import { resolveApimartMediaUrl } from "./apimart-media-upload";
 import {
   ApimartApiError,
   ApimartTimeoutError,
@@ -35,6 +36,7 @@ export { ApimartApiError, ApimartTimeoutError } from "./apimart-provider-http";
 import {
   APIMART_IMAGE_MODEL_CONFIGS,
   type ApimartModelConfig,
+  getApimartImageRequestError,
 } from "./apimart-image-model-configs";
 import type {
   GenerateImageParams,
@@ -98,7 +100,7 @@ interface ApimartTaskResponse {
   };
 }
 
-import type { ProviderFetch } from "./apimart-provider-http";
+import type { ProviderFetch, ProviderFetchInit } from "./apimart-provider-http";
 
 export interface ApimartImageGenerationAdapterOptions {
   apiKey: string;
@@ -143,6 +145,8 @@ export function buildApimartImageGenerationBody(
   params: GenerateImageParams,
 ): ApimartImageGenerationBody {
   const config = getApimartModelConfig(params.model);
+  const requestError = getApimartImageRequestError(params);
+  if (requestError) throw new ApimartApiError(requestError);
   const prompt = params.negativePrompt
     ? `${params.prompt}\n\nAvoid: ${params.negativePrompt}`
     : params.prompt;
@@ -312,7 +316,7 @@ function getApimartResolution(
   if (config.omitResolution) return undefined;
   if (config.useCustomDimensions) return getGptImage2Resolution(params);
 
-  const resolution = params.imageSize || "1K";
+  const resolution = params.imageSize ?? (params.model === "seedream-4.5" ? "2K" : "1K");
   return config.lowerCaseResolution ? resolution.toLowerCase() : resolution;
 }
 
@@ -363,6 +367,27 @@ export class ApimartImageGenerationAdapter {
 
   async generateImages(params: GenerateImageParams): Promise<GenerateMultipleImagesResult> {
     const startTime = Date.now();
+    if (
+      params.referenceImages?.length &&
+      (params.model === "kling-v4-image" || params.model === KLING_V4_LONG_IMAGE_MODEL_ID)
+    ) {
+      const deadlineMs =
+        startTime +
+        (params.model === KLING_V4_LONG_IMAGE_MODEL_ID
+          ? Math.max(this.timeoutMs, KLING_V4_LONG_IMAGE_DELIVERY_MS)
+          : this.timeoutMs);
+      const referenceImages: string[] = [];
+      for (const image of params.referenceImages) {
+        referenceImages.push(
+          await resolveApimartMediaUrl(image, "image", {
+            baseUrl: this.baseUrl,
+            apiKey: this.options.apiKey,
+            requestJson: (url, init) => this.requestJson(url, init, deadlineMs),
+          }),
+        );
+      }
+      return this.generateSingleRequest({ ...params, referenceImages }, startTime);
+    }
     const referenceImages = params.referenceImages?.length
       ? await Promise.all(params.referenceImages.map(resolveUpstreamImageUrl))
       : params.referenceImages;
@@ -663,7 +688,7 @@ export class ApimartImageGenerationAdapter {
 
   private async requestJson(
     url: string,
-    init: { method?: string; headers?: Record<string, string>; body?: string },
+    init: ProviderFetchInit,
     deadlineMs: number,
   ): Promise<unknown> {
     return withProviderRateLimitRetry(

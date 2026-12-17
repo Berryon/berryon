@@ -171,6 +171,7 @@ export class ApimartAIService implements IAIService {
       modelId: (params.model || "veo-3.1-fast-generate-preview") as VideoModel,
       duration: params.duration || 5,
       resolution: params.resolution as VideoResolution | undefined,
+      referenceVideoSeconds: params.referenceVideoSeconds,
     }).microUsd;
   }
 

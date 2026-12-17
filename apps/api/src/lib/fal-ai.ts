@@ -1,16 +1,27 @@
-import { FAL_RECRAFT_VECTORIZE_ENDPOINT } from "@repo/generation-core";
 import {
-  buildFalInput,
+  buildFalOrdinaryImageSubmission,
+  FAL_RECRAFT_VECTORIZE_ENDPOINT,
+  parseFalOrdinaryImageResult,
+} from "@repo/generation-core";
+import {
+  KLING_V4_LONG_IMAGE_DELIVERY_MS,
+  KLING_V4_LONG_IMAGE_MODEL_ID,
+  MAX_UPLOAD_SIZE,
+  mediaKeyFromUrl,
+  mediaReferenceSchema,
+} from "@repo/shared";
+import sharp from "sharp";
+import {
   buildFalVideoEditRequest,
   buildFalVideoRequest,
   calculateDimensions,
   downloadFalFile,
   downloadFalMedia,
-  getFalEditEndpoint,
-  getFalEndpoint,
+  resolveAudioToUrl,
   resolveToUrl,
   resolveVideoToUrl,
 } from "./fal-ai-utils";
+import { assertFalVideoEditRequest, assertFalVideoRequest } from "./fal-video-request";
 import { downloadFalVideoResult, subscribeFalVideo } from "./fal-video-subscribe";
 import type {
   EditVideoParams,
@@ -28,6 +39,10 @@ import type {
 } from "./generation-types";
 import { getActiveFalApiKey, getFalClient } from "./media-byok-context";
 import { sanitizeServerSvgDocument } from "./nb3-svg-unpack";
+import { publicResources } from "./public-media-by-key";
+import { readR2Bytes } from "./r2";
+import { resolveUpstreamFalMediaUrl } from "./resolve-upstream-media-url";
+import { unpackGeneratedArtwork } from "./unpack-generated-artwork";
 
 export { expandFalImage } from "./fal-expand-image";
 
@@ -56,27 +71,55 @@ export async function generateFalImages(
 
   const startTime = Date.now();
   const modelId = params.model || "nano-banana-2";
-  const falEndpoint = getFalEndpoint(modelId); // throws if unknown model
-
   const aspectRatio = params.aspectRatio || "1:1";
   const imageSize = params.imageSize || "1K";
-  const numberOfImages = params.numberOfImages || 1;
-  const dimensions = calculateDimensions(aspectRatio, imageSize);
-  const hasReferenceImages = params.referenceImages && params.referenceImages.length > 0;
-
-  // Determine endpoint: edit (image-to-image) or text-to-image
-  let endpoint = falEndpoint;
-  let imageUrls: string[] | undefined;
-
-  if (hasReferenceImages) {
-    endpoint = getFalEditEndpoint(modelId); // throws if no edit endpoint
-    imageUrls = await Promise.all(params.referenceImages!.map(resolveToUrl));
-  }
+  const numberOfImages = params.numberOfImages ?? 1;
+  const first = params.referenceImages?.[0];
+  const sourceKey =
+    modelId === "flux-3-image-klein" && aspectRatio === "auto" && first
+      ? mediaKeyFromUrl(mediaReferenceSchema.parse(first))
+      : null;
+  const official = sourceKey ? publicResources.get(sourceKey) : undefined;
+  const sourceBytes =
+    sourceKey && !official ? await readR2Bytes(sourceKey, MAX_UPLOAD_SIZE) : undefined;
+  const firstReferenceSize =
+    official?.width && official.height
+      ? { width: official.width, height: official.height }
+      : sourceBytes
+        ? (await sharp(sourceBytes).metadata()).autoOrient
+        : undefined;
+  const imageUrls = params.referenceImages?.length
+    ? await Promise.all(
+        params.referenceImages.map((url, index) =>
+          index === 0 && sourceBytes
+            ? resolveUpstreamFalMediaUrl(url, "image", sourceBytes)
+            : resolveToUrl(url),
+        ),
+      )
+    : undefined;
+  const { endpoint, input, mode } = buildFalOrdinaryImageSubmission({
+    ...params,
+    model: modelId,
+    aspectRatio,
+    imageSize,
+    numberOfImages,
+    referenceImages: imageUrls,
+    firstReferenceSize,
+  });
+  const dimensions =
+    input.image_size &&
+    typeof input.image_size === "object" &&
+    "width" in input.image_size &&
+    "height" in input.image_size &&
+    typeof input.image_size.width === "number" &&
+    typeof input.image_size.height === "number"
+      ? { width: input.image_size.width, height: input.image_size.height }
+      : calculateDimensions(aspectRatio, imageSize);
 
   console.log("[fal.ai] Starting image generation", {
     model: modelId,
     falModel: endpoint,
-    mode: hasReferenceImages ? "image-to-image" : "text-to-image",
+    mode,
     aspectRatio,
     imageSize,
     width: params.width,
@@ -86,44 +129,39 @@ export async function generateFalImages(
     referenceImageCount: imageUrls?.length ?? 0,
   });
 
-  // Build model-specific input params
-  const input = buildFalInput(
-    modelId,
-    params.prompt,
-    aspectRatio,
-    imageSize,
-    numberOfImages,
-    imageUrls,
-    params.quality,
-    params.width,
-    params.height,
-    params.outputFormat,
-    params.frameCount,
-    params.frameDurationMs,
-  );
-
   const fal = getFalClient();
   const result = await fal.subscribe(endpoint, {
     input,
-    timeout: GENERATE_TIMEOUT_MS,
+    timeout:
+      modelId === KLING_V4_LONG_IMAGE_MODEL_ID
+        ? KLING_V4_LONG_IMAGE_DELIVERY_MS
+        : GENERATE_TIMEOUT_MS,
     onEnqueue: params.onProviderRequestId,
   });
   notifyProviderRequestId(params.onProviderRequestId, result.requestId);
 
-  const data = result.data as {
-    images: Array<{ url: string; width?: number; height?: number; content_type?: string }>;
-  };
+  if (params.editableSvg) {
+    const svg = (result.data as { svg?: { url?: string } })?.svg;
+    if (!svg?.url || !/^https?:\/\/[^\s]+$/i.test(svg.url))
+      throw new Error("Missing fal SVG artwork URL");
+    const bytes = await downloadFalMedia(svg.url, "image:svg");
+    const { layers } = await unpackGeneratedArtwork(bytes.toString("utf8"));
+    const totalDurationMs = Date.now() - startTime;
+    return {
+      images: layers.map((layer) => ({ ...layer, durationMs: totalDurationMs })),
+      totalDurationMs,
+      providerRequestId: result.requestId,
+    };
+  }
 
-  // Download images as Buffers to match GenerateImageResult format
   const images: GenerateImageResult[] = [];
-  for (const [index, img] of data.images.entries()) {
-    const buffer = await downloadFalMedia(img.url, `image:${modelId}:${index}`);
-
+  for (const img of parseFalOrdinaryImageResult(result.data)) {
+    const buffer = await downloadFalMedia(img.sourceUrl, `image:${modelId}:${img.index}`);
     images.push({
       imageData: buffer,
-      width: img.width || dimensions.width,
-      height: img.height || dimensions.height,
-      mimeType: img.content_type || "image/png",
+      width: img.width ?? dimensions.width,
+      height: img.height ?? dimensions.height,
+      mimeType: img.contentType ?? "image/png",
       durationMs: Date.now() - startTime,
     });
   }
@@ -302,34 +340,48 @@ export async function upscaleFalImage(params: UpscaleImageParams): Promise<Upsca
   };
 }
 
+async function stageVideoReferences(
+  media: string[] = [],
+  resolve: (url: string) => Promise<string>,
+  batchSize: number,
+): Promise<string[]> {
+  const urls: string[] = [];
+  for (let index = 0; index < media.length; index += batchSize) {
+    urls.push(...(await Promise.all(media.slice(index, index + batchSize).map(resolve))));
+  }
+  return urls;
+}
+
 export async function generateFalVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
   ensureFalInitialized();
 
   const startTime = Date.now();
   const modelId = params.model || "kling-v3-pro";
-  const referenceImages =
-    params.referenceImages ?? (params.referenceImage ? [params.referenceImage] : []);
+  assertFalVideoRequest(params);
+  const referenceImages = params.referenceImages?.length
+    ? params.referenceImages
+    : params.referenceImage
+      ? [params.referenceImage]
+      : [];
   const [referenceImageUrls, startImageUrl, endImageUrl] = await Promise.all([
-    Promise.all(referenceImages.map(resolveToUrl)),
-    params.startImage ? resolveToUrl(params.startImage) : Promise.resolve(undefined),
-    params.endImage ? resolveToUrl(params.endImage) : Promise.resolve(undefined),
+    stageVideoReferences(referenceImages, resolveToUrl, 3),
+    params.startImage ? resolveToUrl(params.startImage) : undefined,
+    params.endImage ? resolveToUrl(params.endImage) : undefined,
   ]);
+  const referenceVideos = await stageVideoReferences(params.referenceVideos, resolveVideoToUrl, 1);
+  const referenceAudios = await stageVideoReferences(params.referenceAudios, resolveAudioToUrl, 2);
 
   const {
     endpoint: falEndpoint,
     mode,
     input,
   } = buildFalVideoRequest({
-    prompt: params.prompt,
-    model: modelId,
-    duration: params.duration,
-    aspectRatio: params.aspectRatio,
+    ...params,
     referenceImageUrls,
     startImageUrl,
     endImageUrl,
-    resolution: params.resolution,
-    videoInputMode: params.videoInputMode,
-    generateAudio: params.generateAudio ?? params.audio,
+    referenceVideos,
+    referenceAudios,
   });
 
   console.log("[fal.ai] Starting video generation", {
@@ -352,6 +404,7 @@ export async function editFalVideo(params: EditVideoParams): Promise<GenerateVid
   const startTime = Date.now();
   const modelId = params.model || "happy-horse";
 
+  assertFalVideoEditRequest(params);
   const [videoUrl, referenceImageUrls] = await Promise.all([
     resolveVideoToUrl(params.videoUrl),
     Promise.all((params.referenceImages ?? []).map(resolveToUrl)),

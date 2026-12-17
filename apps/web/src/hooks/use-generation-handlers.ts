@@ -23,6 +23,7 @@ import { generateNameFromPrompt } from "@/lib/card-name-utils";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import { sanitizeSerializableMeta, writeGenerationBinding } from "@/lib/generation-binding";
 import {
+  canvasVideoInputs,
   clampCanvasVideoAspectRatio,
   type GenerationParams,
   getGifRequestParams,
@@ -410,9 +411,8 @@ export function useGenerationHandlers({
         placeholderHeight,
       );
 
-      const referenceImages = videoInputMode === "start-end" ? [] : limitedReferenceImages;
       if (
-        availableReferenceCount > referenceImages.length &&
+        availableReferenceCount > limitedReferenceImages.length &&
         videoInputMode !== "start-end" &&
         !hasShownVideoRefsTruncatedToast.current
       ) {
@@ -433,10 +433,7 @@ export function useGenerationHandlers({
           aspectRatio: videoAspectRatio,
         }),
         duration: videoDuration,
-        videoInputMode,
-        referenceImages: referenceImages.length > 0 ? referenceImages : undefined,
-        startImage: videoInputMode === "start-end" ? limitedReferenceImages[0] : undefined,
-        endImage: videoInputMode === "start-end" ? limitedReferenceImages[1] : undefined,
+        ...canvasVideoInputs(videoInputMode, limitedReferenceImages),
         moodboardId: activeMoodboardId || undefined,
         ...(requestResolution ? { resolution: requestResolution } : {}),
       });

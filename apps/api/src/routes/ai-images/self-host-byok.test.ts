@@ -113,6 +113,44 @@ it.each([
 it.each([
   ["/generate", "fal", { model: "nano-banana-2", aspectRatio: "1:1" }],
   [
+    "/generate",
+    "fal",
+    { model: "nano-banana-3", aspectRatio: "1:1", referenceImages: [imageData] },
+  ],
+  ["/generate", "apimart", { model: "seedream-4.5", aspectRatio: "1:1", imageSize: "2K" }],
+  ["/generate", "apimart", { model: "nano-banana-2.1", aspectRatio: "1:1" }],
+  ["/generate", "apimart", { model: "flux-3-image", aspectRatio: "1:1" }],
+  [
+    "/video",
+    "fal",
+    {
+      model: "veo-3.1-fast-generate-preview",
+      aspectRatio: "16:9",
+      duration: 4,
+      startImage: imageData,
+      videoInputMode: "first-frame",
+    },
+  ],
+  [
+    "/video",
+    "fal",
+    {
+      model: "happywan",
+      aspectRatio: "16:9",
+      duration: 5,
+      resolution: "720p",
+      videoInputMode: "reference",
+      referenceImages: [imageData],
+      referenceVideos: [videoUrl],
+      referenceVideoSeconds: [5],
+    },
+  ],
+  [
+    "/edit-video",
+    "fal",
+    { videoUrl, inputWidth: 512, inputHeight: 512, inputDuration: 5, referenceImages: [imageData] },
+  ],
+  [
     "/video",
     "apimart",
     { model: "veo-3.1-fast-generate-preview", aspectRatio: "16:9", duration: 4 },
@@ -221,4 +259,48 @@ it("selects a personal fal key over a server-only APIMart key for a shared model
   await updateByokSettingsForUser(userId, { falApiKey: "personal-fal" });
   const res = await submit("/generate", { model: "nano-banana-2", aspectRatio: "1:1" });
   expect(await res.json()).toMatchObject({ data: { task: { provider: "fal" } } });
+});
+
+it.each([
+  ["/inpaint", { imageData, maskData: imageData }, 503],
+  ["/upscale", { imageData, engine: "nano-banana-3", targetResolution: "4K" }, 503],
+  ["/video", { model: "minimax-h3", aspectRatio: "16:9", duration: 4 }, 400],
+  [
+    "/video",
+    {
+      model: "happywan",
+      aspectRatio: "16:9",
+      duration: 5,
+      resolution: "720p",
+      videoInputMode: "reference",
+      referenceVideos: [`${origin}/projects/other/videos/private.mp4`],
+      referenceVideoSeconds: [5],
+    },
+    403,
+  ],
+] as const)(
+  "rejects unavailable or unauthorized %s before queueing with fal only",
+  async (path, params, status) => {
+    await updateByokSettingsForUser(userId, { falApiKey: "personal-fal" });
+    const response = await submit(path, params);
+    expect(response.status, await response.text()).toBe(status);
+    expect(await db.select().from(generationTasks)).toHaveLength(0);
+  },
+);
+
+it("selects a compatible provider before queuing a Seedream 4.5 text batch", async () => {
+  const params = { model: "seedream-4.5", aspectRatio: "1:1", imageSize: "2K", numberOfImages: 2 };
+  await updateByokSettingsForUser(userId, { apimartApiKey: "personal-apimart" });
+  const rejected = await submit("/generate", params);
+  expect(rejected.status, await rejected.text()).toBe(400);
+  expect(await db.select().from(generationTasks)).toHaveLength(0);
+  await updateByokSettingsForUser(userId, {
+    apimartApiKey: "personal-apimart",
+    falApiKey: "personal-fal",
+  });
+  const accepted = await submit("/generate", params);
+  expect(accepted.status, await accepted.text()).toBe(201);
+  expect(await db.select().from(generationTasks)).toMatchObject([
+    { provider: "fal", reservedMicroUsd: 0 },
+  ]);
 });

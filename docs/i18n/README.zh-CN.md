@@ -50,7 +50,7 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --ta
 
 本地编辑和导出无需密钥。要使用 AI，修改仓库根目录的 `.env.selfhost`，再运行 `sh scripts/setup-selfhost.sh`。生成费用由供应商收取。
 
-- **生图和生视频共用一把密钥**。填 `APIMART_API_KEY` 或 `FAL_KEY`，任选其一。两家支持的模型有差异，可以先用纯文字提示词试 Nano Banana 2 和 Kling 3.0 Pro。APIMart 覆盖的视频模型更多。只配 fal.ai 时，请查看[模型支持范围](../self-hosting.md#media-model-coverage)。
+- **生图和生视频共用一把密钥**。填 `APIMART_API_KEY` 或 `FAL_KEY`，任选其一。两家支持的模型有差异，可以先用纯文字提示词试 Nano Banana 2 和 Kling 3.0 Pro。查看[两家供应商支持的模型和输入方式](../self-hosting.md#media-model-coverage)。
 - **设计 Agent 和文本节点的 AI 写作再加一把密钥**。填 `OPENAI_API_KEY` 或 `ANTHROPIC_API_KEY`。新版已预填官方地址和默认模型。使用兼容服务时，同时设置该服务的密钥、接口地址和模型名。
 
 <details>

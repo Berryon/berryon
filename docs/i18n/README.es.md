@@ -50,7 +50,7 @@ Para empezar desde cero, selecciona **New → Video**, añade un nodo de texto y
 
 La edición y la exportación locales no requieren claves. Para usar la IA, edita `.env.selfhost` y vuelve a ejecutar `sh scripts/setup-selfhost.sh`. El proveedor cobra por la generación.
 
-- **Imágenes y vídeos** — Una sola clave, `APIMART_API_KEY` o `FAL_KEY`, cubre ambos formatos en los modelos compatibles. Prueba Nano Banana 2 y Kling 3.0 Pro solo con texto. APIMart ofrece más modelos de vídeo. [Modelos disponibles](../self-hosting.md#media-model-coverage)
+- **Imágenes y vídeos** — Una sola clave, `APIMART_API_KEY` o `FAL_KEY`, cubre ambos formatos en los modelos compatibles. Prueba Nano Banana 2 y Kling 3.0 Pro solo con texto. [Modelos disponibles](../self-hosting.md#media-model-coverage)
 - **Agente de diseño y escritura con IA en nodos de texto** — Añade `OPENAI_API_KEY` o `ANTHROPIC_API_KEY`. La configuración inicial incluye las URL oficiales y los modelos predeterminados. Para un servicio compatible, indica su clave, URL y modelo.
 
 [Cuatro combinaciones, ejemplos y notas de actualización](../self-hosting.md#provider-keys)

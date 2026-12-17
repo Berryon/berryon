@@ -50,7 +50,7 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --ta
 
 本機編輯和匯出無需金鑰。若要使用 AI，請編輯 `.env.selfhost`，再執行 `sh scripts/setup-selfhost.sh`。生成費用由供應商收取。
 
-- **圖片和影片共用一把金鑰**。填入 `APIMART_API_KEY` 或 `FAL_KEY`。兩家支援的模型有差異，可先用純文字提示試試 Nano Banana 2 和 Kling 3.0 Pro。APIMart 支援更多影片模型。只使用 fal.ai 時，請查看[支援的模型](../self-hosting.md#media-model-coverage)。
+- **圖片和影片共用一把金鑰**。填入 `APIMART_API_KEY` 或 `FAL_KEY`。兩家支援的模型有差異，可先用純文字提示試試 Nano Banana 2 和 Kling 3.0 Pro。查看[兩家供應商支援的模型和輸入方式](../self-hosting.md#media-model-coverage)。
 - **設計 Agent 和文字節點的 AI 寫作再加一把金鑰**。填入 `OPENAI_API_KEY` 或 `ANTHROPIC_API_KEY`。新版已填入官方網址和預設模型。使用相容服務時，請一併設定該服務的金鑰、網址和模型名稱。
 
 [四種組合、完整設定範例和升級注意事項](../self-hosting.md#provider-keys)

@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { generateFalVideo } from "./fal-ai";
 import {
   buildFalVideoEditRequest,
   buildFalVideoRequest,
@@ -8,6 +9,8 @@ import {
   FAL_VIDEO_T2V_MAP,
   resolveVideoToUrl,
 } from "./fal-ai-utils";
+import { assertFalVideoEditRequest } from "./fal-video-request";
+import * as r2 from "./r2";
 
 describe("buildFalVideoRequest", () => {
   it("contains Happy Horse video endpoints for all supported modes", () => {
@@ -227,6 +230,33 @@ describe("buildFalVideoRequest", () => {
 });
 
 describe("buildFalVideoEditRequest", () => {
+  it("rejects unsupported inputs before submitting Happy Horse edits", () => {
+    const params = {
+      model: "happy-horse" as const,
+      projectId: "p",
+      prompt: "edit",
+      videoUrl: "https://example.com/a.mp4",
+      inputWidth: 1280,
+      inputHeight: 720,
+      inputDuration: 4,
+      resolution: "720p" as const,
+    };
+    expect(() => assertFalVideoEditRequest(params)).not.toThrow();
+    expect(() => assertFalVideoEditRequest({ ...params, inputWidth: 1920 })).toThrow(
+      "aspect ratio",
+    );
+    expect(() => assertFalVideoEditRequest({ ...params, inputHeight: 319 })).toThrow("dimensions");
+    expect(() => assertFalVideoEditRequest({ ...params, resolution: "480p" })).toThrow(
+      "720p or 1080p",
+    );
+    expect(() =>
+      assertFalVideoEditRequest({
+        ...params,
+        referenceImages: Array(6).fill("https://example.com/a.jpg"),
+      }),
+    ).toThrow("5 reference images");
+  });
+
   it("builds Happy Horse edit input with default resolution", () => {
     expect(
       buildFalVideoEditRequest({
@@ -273,4 +303,74 @@ describe("resolveVideoToUrl", () => {
   it("rejects invalid raw base64", async () => {
     await expect(resolveVideoToUrl("not base64!!!")).rejects.toThrow();
   });
+});
+
+const { upload, subscribe } = vi.hoisted(() => ({ upload: vi.fn(), subscribe: vi.fn() }));
+vi.mock("./fal-expand-image", () => ({ expandFalImage: vi.fn() }));
+vi.mock("./media-byok-context", () => ({
+  getFalClient: () => ({ subscribe, storage: { upload } }),
+}));
+
+describe("fal.ai multimodal reference staging", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    upload.mockReset();
+    subscribe.mockReset();
+  });
+  const origin = "http://localhost:8080/media";
+  it("refuses unsupported local audio before staging any media", async () => {
+    const read = vi.spyOn(r2, "readR2Bytes").mockResolvedValue(Buffer.from("clip"));
+    await expect(
+      generateFalVideo({
+        model: "happywan",
+        prompt: "animate",
+        referenceImages: [`${origin}/assets/ref.png`],
+        referenceAudios: [`${origin}/assets/track.ogg`],
+        referenceAudioSeconds: [3],
+      }),
+    ).rejects.toThrow("MP3 or WAV");
+    expect(read).not.toHaveBeenCalled();
+    expect(upload).not.toHaveBeenCalled();
+    expect(subscribe).not.toHaveBeenCalled();
+  });
+
+  it.each(["happywan", "happywan-prime", "magi-2"])(
+    "stages local clips and keeps public and mixed references in order for %s",
+    async (model) => {
+      vi.stubEnv("S3_PUBLIC_URL", origin);
+      vi.stubEnv("SELF_HOST_MODE", "true");
+      vi.spyOn(r2, "readR2Bytes").mockResolvedValue(Buffer.from("clip"));
+      const publicVideo = "https://example.test/first.mp4";
+      const image = "https://example.test/first.png";
+      upload.mockImplementation(async (file: File) => `https://uploads.example.test/${file.name}`);
+      subscribe.mockRejectedValue(new Error("stop after submit"));
+      await expect(
+        generateFalVideo({
+          model,
+          prompt: "move",
+          videoInputMode: "reference",
+          referenceImages: [image],
+          referenceVideos: [publicVideo, `${origin}/assets/second.mp4`],
+          referenceVideoSeconds: [3, 3],
+          referenceAudios: [`${origin}/assets/sound.wav`],
+          referenceAudioSeconds: [3],
+          generateAudio: false,
+        }),
+      ).rejects.toThrow("stop after submit");
+      expect(upload.mock.calls.map(([file]) => file.type)).toEqual(["video/mp4", "audio/wav"]);
+      expect(subscribe).toHaveBeenCalledTimes(1);
+      expect(subscribe).toHaveBeenCalledWith(
+        FAL_VIDEO_R2V_MAP[model],
+        expect.objectContaining({
+          input: expect.objectContaining({
+            reference_image_urls: [image],
+            reference_video_urls: [publicVideo, "https://uploads.example.test/second.mp4"],
+            reference_audio_urls: ["https://uploads.example.test/sound.wav"],
+            [model === "magi-2" ? "generate_audio" : "audio"]: false,
+          }),
+        }),
+      );
+    },
+  );
 });

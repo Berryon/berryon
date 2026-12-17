@@ -14,6 +14,7 @@ import {
   getGenerationSettingsSummary,
   getGifFrameBudgetError,
   getGifRequestParams,
+  getVideoInputReferenceLimit,
   getVideoRequestResolution,
   shouldAutoSubmitPendingGenerationDraft,
 } from "./generation-params";
@@ -289,6 +290,7 @@ test("getAllowedVideoInputModes exposes start/end only for capable models", () =
     ["first-frame", "reference"],
   );
   assert.deepEqual(getAllowedVideoInputModes({} as never), ["first-frame"]);
+  assert.equal(getVideoInputReferenceLimit({ maxReferenceImages: 0 }, "first-frame"), 0);
 });
 
 test("clampVideoInputModeForModel falls back when switching away from start/end support", () => {

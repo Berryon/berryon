@@ -437,9 +437,20 @@ export function getVideoInputReferenceLimit(
   model: Pick<VideoModelOption, "maxReferenceImages">,
   mode: VideoInputMode,
 ): number {
+  if (model.maxReferenceImages === 0) return 0;
   if (mode === "reference") return model.maxReferenceImages ?? 1;
   if (mode === "start-end") return 2;
   return 1;
+}
+
+export function canvasVideoInputs(mode: VideoInputMode, images: string[]) {
+  if (!images.length) return {};
+  if (mode === "reference") return { videoInputMode: mode, referenceImages: images };
+  return {
+    videoInputMode: mode,
+    startImage: images[0],
+    ...(mode === "start-end" ? { endImage: images[1] } : {}),
+  };
 }
 
 export function getVideoRequestResolution(

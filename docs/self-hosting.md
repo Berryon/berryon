@@ -61,18 +61,37 @@ Set either `APIMART_API_KEY` or `FAL_KEY` for **both** text-to-image and text-to
 
 ### Media model coverage
 
-Choose **APIMart** for the widest selection of video models. **Nano Banana 2** and **Kling 3.0 Pro** are good starting points with either key. The model picker includes models your provider may not support. A model shown there may also require access on your provider account.
+Try **Nano Banana 2** for an image and **Kling 3.0 Pro** for a video with either key. The picker lists the complete catalog, including models that require a different key. Check your provider account for access and current prices. The following tables describe requests this Docker release can build. An adapter cannot guarantee that a provider still accepts a model or that your account can run it.
 
-| Docker adapter | Image generation | Video generation |
-| --- | --- | --- |
-| Both providers | Nano Banana 2, Nano Banana Pro, Seedream 5 Lite, FLUX.2 Pro, GPT Image 2, GPT Image 2.6 Flare and Sunburst | Kling 3.0 Pro, Seedance 1.5 Pro, Seedance 2.0 and 2.0 Fast, Happy Horse |
-| fal.ai only | Nano Banana 2.1, Seedream 4.5, FLUX.3 Image, Ideogram 4.5 | None |
-| APIMart only | Other image models, including Nano Banana 3, GPT Image 1.5 and Midjourney | Other video models, including Veo and Kling 4.5 Preview |
+| Image generation | Models |
+| --- | --- |
+| Either key | Nano Banana 2, 2.1, 3 and Pro · GPT Image 2, 2.5 Flare and Sunburst, 2.6 Flare and Sunburst · Seedream 4.5, 5 Lite, 5 Pro and 5.5 · FLUX.2 Pro, FLUX.3 Image and Klein · Kling Image 4.0 and Long Image |
+| APIMart only | Midjourney v7, v8.1 and v8.2 · GPT Image 1.5 (legacy route, verify availability first) |
+| fal.ai only | Ideogram 4.5 |
 
-This table covers generation adapters in this release. Editing tools, voices and individual settings have separate requirements.
+Use a prompt alone or attach reference images. For Kling Long Image, choose **Webpage** for a text-only request or **Ecommerce** with one to three product images. Nano Banana 3 supports editable SVG with either key. Separate tools have their own requirements, including APIMart for Nano Banana 3 inpainting and upscaling, and fal.ai for SeedVR upscaling.
 
-- On fal.ai, use at most ten reference images with Seedream 4.5 or 5 Lite.
-- For [Kling 3.0 Pro](https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video/api) and [Happy Horse](https://fal.ai/models/alibaba/happy-horse/image-to-video/api) on fal.ai, crop the first frame to the target shape before generating. These image-to-video endpoints do not take a separate aspect ratio. In a Docker test with Kling, a 1600 × 1000 first frame produced an 1820 × 1136 clip even with 16:9 selected.
+- **APIMart** requires a reference image for a Seedream 4.5 batch. For text alone, request one image. Seedream 4.5 and 5 Lite accept up to 15 input and output images combined. FLUX.2 Pro accepts up to eight reference images and also limits their total pixel count.
+- **fal.ai** accepts up to ten reference images on Seedream 4.5 and 5 Lite. Nano Banana prompts need at least three characters. For FLUX.3 Image Klein with an external reference, select a specific aspect ratio if output dimensions matter.
+
+#### Video inputs with either key
+
+Every row accepts text. **First frame** starts the shot from an image. **Reference images** guide its content. In the video canvas, connect images in the desired order for a first and last frame pair. Connect a clip to a model with video references to guide a new generation. Use Happy Horse video editing to modify the source clip itself.
+
+| Model | First frame | First + last | Reference images | Video with optional images |
+| --- | :---: | :---: | :---: | --- |
+| Veo 3.1, Veo 3.1 Fast, Kling 3.0 Pro, Seedance 1.5 Pro | Yes | — | — | — |
+| Kling 4.5 Preview | Yes | Yes | — | — |
+| Seedance 2.0, 2.0 Fast, MiniMax H3 | Yes | Yes | Yes | — |
+| Seedance 2.5, 2.5 Flash | — | — | — | — |
+| Grok Imagine Video 1.5 | See below | — | Yes | — |
+| Happy Horse | Yes | — | Yes | Edit |
+| MAGI-2, HappyWan, HappyWan Prime | Yes | Yes | Yes | Reference, including optional audio |
+
+- On APIMart, Grok receives the input as an image reference. Exact first-frame alignment is not guaranteed. Check access to the older GPT Image 1.5 and Seedance 1.5 Pro routes before relying on them.
+- On fal.ai, MiniMax H3 starts at five seconds. Grok reference mode supports up to seven images and 720p. Choose an explicit ratio for Grok text or reference mode and MAGI-2 image mode. Use MP3 or WAV for audio references and MP4 or MOV for video.
+- For [Kling 3.0 Pro](https://fal.ai/models/fal-ai/kling-video/v3/pro/image-to-video/api), Kling 4.5, Grok, MiniMax H3 and [Happy Horse](https://fal.ai/models/alibaba/happy-horse/image-to-video/api) on fal.ai, crop the first frame to the target shape before generating. These image-to-video endpoints do not take a separate aspect ratio.
+- [Happy Horse edits on fal.ai](https://fal.ai/models/alibaba/happy-horse/video-edit/api) take up to five reference images. Use MP4 or MOV with both sides between 320 and 2160 pixels and a ratio from 2:5 to 5:2.
 
 ### Add one language model key
 
@@ -110,7 +129,7 @@ These two compatible configurations were also tested with real text-node and Des
 | DeepSeek via Chat Completions | DeepSeek key in `OPENAI_API_KEY` | `OPENAI_BASE_URL=https://api.deepseek.com/v1` | `OPENAI_MODEL=deepseek-flash` |
 | MiniMax via Messages | MiniMax key in `ANTHROPIC_API_KEY` | `ANTHROPIC_BASE_URL=https://api.minimaxi.com/anthropic` | `ANTHROPIC_MODEL=MiniMax-M3` |
 
-**Which key wins?** Personal keys in **Settings → API Keys (BYOK)** take priority over instance defaults for supported requests. If you supply both media keys at the same level, Berryon prefers APIMart for shared models. A failed request does not automatically switch providers. The self-host language model order at each level is OpenAI, DeepSeek, then Anthropic. If you already use the separate `DEEPSEEK_API_KEY`, clear it and `OPENAI_API_KEY` before testing Anthropic.
+**Which key wins?** Personal keys in **Settings → API Keys (BYOK)** take priority over instance defaults for supported requests. If you supply both media keys at the same level, Berryon prefers APIMart when it supports the request. For example, a Seedream 4.5 text-only batch uses fal.ai when available. The queued job keeps its chosen provider. A failed request does not automatically switch providers. The self-host language model order at each level is OpenAI, DeepSeek, then Anthropic. If you already use the separate `DEEPSEEK_API_KEY`, clear it and `OPENAI_API_KEY` before testing Anthropic.
 
 ### Check the setup
 

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { transformSync } from "esbuild";
+import { canvasVideoInputs } from "../lib/generation-params";
 
 const source = readFileSync(new URL("./use-generation-handlers.ts", import.meta.url), "utf8");
 const hookSource = transformSync(
@@ -32,6 +33,7 @@ function setup({
   generationParams?: Record<string, unknown>;
 } = {}) {
   const events: string[] = [];
+  const videoCalls: Record<string, unknown>[] = [];
   const inpaintCalls: unknown[][] = [];
   const aiState = {
     projectId: "project",
@@ -51,7 +53,10 @@ function setup({
     bindTask: () => events.push("bind"),
     setDecomposeContext: () => events.push("set-decompose-context"),
     submitImageTask: submit,
-    submitVideoTask: submit,
+    submitVideoTask: async (request: Record<string, unknown>) => {
+      videoCalls.push(request);
+      return submit();
+    },
   };
   const globals = {
     useEditor: () => ({
@@ -89,6 +94,7 @@ function setup({
     },
     resolveCanvasManualReferenceUrls: () => refs,
     getCanvasImageRequestContext: () => ({ referenceImages: refs }),
+    canvasVideoInputs,
     getVideoInputReferenceLimit: () => 2,
     getGifRequestParams: () => ({}),
     getSelectedImageUrls: () => refs,
@@ -131,7 +137,7 @@ function setup({
       ...generationParams,
     },
   });
-  return { hook, events, aiState, inpaintCalls };
+  return { hook, events, aiState, inpaintCalls, videoCalls };
 }
 
 test("first-use image/video prompts preserve drafts and create no tasks or placeholders", async () => {
@@ -285,4 +291,30 @@ test("Nano Banana 3 editableSvg submits decompose context instead of regular ima
     "save",
     "select-none",
   ]);
+});
+
+test("design video requests distinguish text, frames and reference images", async () => {
+  for (const [mode, refs, expected] of [
+    ["first-frame", [], {}],
+    ["first-frame", ["first"], { videoInputMode: "first-frame", startImage: "first" }],
+    [
+      "start-end",
+      ["first", "last"],
+      { videoInputMode: "start-end", startImage: "first", endImage: "last" },
+    ],
+    ["reference", ["first"], { videoInputMode: "reference", referenceImages: ["first"] }],
+  ] as const) {
+    const { hook, videoCalls } = setup({
+      mode: "video",
+      gate: async () => false,
+      refs: [...refs],
+      videoInputMode: mode,
+    });
+    assert.equal(await hook.handleGenerate(), true);
+    const { videoInputMode, startImage, endImage, referenceImages } = videoCalls[0];
+    assert.deepEqual(
+      JSON.parse(JSON.stringify({ videoInputMode, startImage, endImage, referenceImages })),
+      expected,
+    );
+  }
 });
