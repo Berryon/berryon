@@ -105,6 +105,7 @@ export function imageOutputCountProcessor(input: {
   currentMessage: () => string;
   enabled: () => boolean;
   readCounts: (message: string) => Promise<number[]>;
+  onSingleImageConfirmed?: (callId: string) => void;
   tracker?: ProcessorRetryTracker;
 }): OutputProcessor {
   let cachedMessage: string | undefined;
@@ -147,6 +148,8 @@ export function imageOutputCountProcessor(input: {
           "IMAGE_OUTPUT_COUNT_MISMATCH",
           `Check the current request. Expected image outputs per distinct piece in user order: ${JSON.stringify(expected)}. This step proposed ${JSON.stringify(counts)}. Reissue the complete ordered batch in one step, using separate prompts for distinct files and one prompt for a composite layout. Honor selected models. If a fixed batch size conflicts with an explicit quantity, explain the conflict or ask which constraint to change. Read or inspect first if needed. Use ask_user only for a consequential unresolved choice.`,
         );
+      } else if (calls.length === 1 && expected.length === 1 && expected[0] === 1) {
+        input.onSingleImageConfirmed?.(imageCalls[0].toolCallId);
       }
       return args.messageList;
     },

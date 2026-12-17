@@ -168,6 +168,9 @@ export async function runMastraAgentRuntime({
   let streamStepIndex = 0;
   let persistedBeforeSuspendCount = 0;
   let receiptOnlyStep: number | undefined;
+  const rejectedProposals = new Map<number, string[]>();
+  let confirmedImageCall: string | undefined;
+  let replacedImageCall: string | undefined;
   let stopAfterIteration = false;
   // A submitted task ends the turn. A rejected generation sibling gets one bounded parameter repair step first.
   let stopAfterSubmission = false;
@@ -261,6 +264,12 @@ export async function runMastraAgentRuntime({
         }),
         processorCorrections,
       });
+      turnResult.rejectedToolNames = rejectedProposals.get(index);
+      if (index === 0 && replacedImageCall) {
+        turnResult.discarded = true;
+        turnResult.messageTexts = [];
+        turnResult.processorCorrections = [...processorCorrections, "IMAGE_NARRATION_REPLACED"];
+      }
       // Interrupted steps retain raw model text in the trace, but never streamed a visible reply.
       if (interrupted) turnResult.messageTexts = [];
       else if (index === snapshots.length - 1 && (finalToolGuidance || blockedReason)) {
@@ -517,6 +526,15 @@ export async function runMastraAgentRuntime({
         ),
       getCurrentRequest: () => emitCtx.userMessage ?? userMessage,
       reviewOutput: emitCtx.reviewOutput,
+      onRejectedProposal: (names: string[]) => {
+        rejectedProposals.set(iterations.length, names);
+      },
+      replaceImageNarration: (callId: string) => {
+        if (resume || iterations.length || !callId?.trim() || callId !== confirmedImageCall)
+          return false;
+        replacedImageCall = callId;
+        return true;
+      },
       onReviewUnavailable: (calls: ReviewCall[]) => {
         receiptOnlyStep = canUseGenerationReceipts(calls) ? iterations.length : undefined;
       },
@@ -564,6 +582,9 @@ export async function runMastraAgentRuntime({
               ? !isRepairableGenerationFailure(record)
               : record.status.mutatesCanvas),
         ),
+      onSingleImageConfirmed: (callId) => {
+        if (!iterations.length) confirmedImageCall = callId;
+      },
       readCounts: async (message) => {
         try {
           return await readImageOutputCounts(
@@ -921,6 +942,15 @@ export async function runMastraAgentRuntime({
         : undefined;
     };
     const lastIteration = iterations.at(-1);
+    if (replacedImageCall && iterations.length === 1 && !blockedReason && !finalToolGuidance) {
+      const calls = lastIteration?.toolCalls ?? [];
+      const notice =
+        calls.length === 1 &&
+        calls[0].id === replacedImageCall &&
+        submittedGenerationNotice(calls, toolRecords, request.responseLanguage ?? userMessage);
+      if (!notice) throw new Error("Missing generation receipt after narration replacement");
+      finalToolGuidance = notice;
+    }
     const submissionNotice = verifiedNotice();
     // Spent corrections end the run, but a final reply that only asks, offers or declines is shown.
     exhaustedTextDelivered = Boolean(

@@ -346,6 +346,128 @@ describe("Mastra asynchronous generation boundary", () => {
     },
   );
 
+  it.each([
+    "matched",
+    "unknown count",
+    "other operation",
+    "mixed claims",
+    "wrong evidence",
+    "content block",
+    "bad input",
+  ])(
+    "rejects unsupported prose without replaying a verified single image proposal (%s)",
+    async (scenario) => {
+      const userId = "agent-v2-generation-user";
+      const userMessage = "Change this product to blue.";
+      const { runId } = await startAgentRun({
+        userId,
+        projectId,
+        model: "fixture",
+        selectedSkillId: null,
+        userMessage: { text: userMessage, content: [{ type: "text", content: userMessage }] },
+      });
+      const countsSpy = vi
+        .spyOn(counts, "readImageOutputCounts")
+        .mockResolvedValue(scenario === "unknown count" ? [] : [1]);
+      const single = scenario === "matched" || scenario === "content block";
+      if (scenario === "content block")
+        mockSubmitGenerationTask.mockRejectedValueOnce(
+          new GenerationTaskSubmissionError("Blocked", 403, "GENERATION_CONTENT_BLOCKED"),
+        );
+
+      const name = scenario === "other operation" ? "move_shape" : "generate_image";
+      const call: [string, string, object] = [
+        "edit",
+        "generate_image",
+        { prompt: "Make the product blue", artifactIntent: "blue product" },
+      ];
+      classifyStep.mockResolvedValueOnce({
+        claims: [
+          {
+            kind: "completion",
+            action: name,
+            evidenceId: scenario === "wrong evidence" ? "old-task" : null,
+          },
+          ...(scenario === "mixed claims"
+            ? [{ kind: "submission" as const, action: "generate_video", evidenceId: null }]
+            : []),
+        ],
+        inventory: false,
+        wrongLanguage: false,
+        documents: [],
+      });
+      let attempt = 0;
+      const model = new MastraLanguageModelV2Mock({
+        doStream: async () => ({
+          stream:
+            ++attempt === 1
+              ? toolBatch(
+                  scenario === "bad input"
+                    ? [["invalid", "generate_image", { ...call[2], unsupportedParameter: true }]]
+                    : [call],
+                  "I changed it to blue.",
+                )
+              : toolBatch([call], "I will change it."),
+        }),
+      });
+      const writeSSE = vi.fn(async () => {});
+      await runMastraAgentRuntime({
+        stream: { aborted: false, onAbort: vi.fn(), writeSSE },
+        model: model as unknown as MastraAgentLanguageModel,
+        identity: { provider: "deepseek", protocol: "openai-chat-completions", model: "fixture" },
+        request: {
+          system: [],
+          initialMessages: [{ role: "user", content: userMessage }],
+          tools: (await buildAgentTools({ includeV2CanvasTools: true })).filter(
+            (t) => t.name === "generate_image",
+          ),
+          maxOutputTokens: 8192,
+          disableParallelToolCalls: false,
+        },
+        runId,
+        projectId,
+        userId,
+        userMessage,
+        aiService: createMockServices().aiService,
+      });
+      countsSpy.mockRestore();
+      const rows = await db
+        .select()
+        .from(agentSteps)
+        .where(eq(agentSteps.runId, runId))
+        .orderBy(asc(agentSteps.turnIndex));
+      const review = classifyStep.mock.calls[0]?.[0];
+      expect(review?.calls).toHaveLength(1);
+      expect(model.doStreamCalls).toHaveLength(single ? 1 : 2);
+      expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(1);
+      const history = await loadAgentMessagePage(projectId, { direction: "older" });
+      const assistant = history.messages.find((m) => m.role === "assistant")!;
+      expect(assistant.run?.status).toBe("completed");
+      const replay = await db.select().from(agentEvents).where(eq(agentEvents.runId, runId));
+      expect(JSON.stringify([assistant, replay, writeSSE.mock.calls])).not.toContain(
+        "I changed it",
+      );
+      if (scenario === "content block") {
+        expect(JSON.stringify(assistant.content)).toContain("content policy");
+        expect(JSON.stringify(assistant.content)).not.toContain("Generation submitted");
+      } else if (single) {
+        const notice = "Generation submitted. Check the canvas for progress.";
+        expect(assistant.content).toContainEqual({ type: "text", content: notice });
+        expect(rows[0].responseContent).toMatchObject({
+          discarded: true,
+          messageTexts: [notice],
+          processorCorrections: ["IMAGE_NARRATION_REPLACED"],
+        });
+      } else if (scenario !== "bad input") {
+        expect(rows[0].responseContent).toMatchObject({
+          discarded: true,
+          modelToolUseBlocks: [],
+          rejectedToolNames: ["generate_image"],
+        });
+      }
+    },
+  );
+
   it.each(["submitted", "blocked", "review unavailable"])(
     "ends the Agent turn after generation (%s)",
     async (scenario) => {
