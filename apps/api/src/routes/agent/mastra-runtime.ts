@@ -955,7 +955,7 @@ export async function runMastraAgentRuntime({
         : undefined;
     };
     const lastIteration = iterations.at(-1);
-    if (suppressedImageCallId && iterations.length === 1 && !blockedReason && !finalToolGuidance) {
+    if (suppressedImageCallId && iterations.length <= 1 && !blockedReason && !finalToolGuidance) {
       const calls = lastIteration?.toolCalls ?? [];
       const notice =
         calls.length === 1 &&
@@ -996,7 +996,7 @@ export async function runMastraAgentRuntime({
     ) {
       throw new Error("Agent V2 protocol violation: processor correction budget exhausted");
     }
-    let finalText = lastIteration?.text || fullOutput.text;
+    let finalText = lastIteration?.text ?? stepResults.at(-1)?.text ?? "";
     if (useInventoryAfterCorrection()) finalText = progressMarker;
     let finalViolation = detectMastraProtocolViolation({
       deliverableLedger: request.deliverableLedger,
@@ -1082,6 +1082,18 @@ export async function runMastraAgentRuntime({
     if (request.deliverableLedger && isInventoryReply(finalText)) {
       await refreshProgress(request, projectId, userId);
       finalText = `<message>${renderInventory(request.deliverableLedger, finalText, request.responseLanguage ?? userMessage)}</message>`;
+    }
+    if (
+      !finalToolGuidance &&
+      !finalText.trim() &&
+      finalRunStatus === "completed" &&
+      stopAfterSubmission
+    ) {
+      finalToolGuidance = submittedGenerationNotice(
+        iterations.at(-1)?.toolCalls ?? [],
+        toolRecords,
+        request.responseLanguage ?? userMessage,
+      );
     }
     const textResult = await streamFinalText(
       finalToolGuidance ? `<message>${finalToolGuidance}</message>` : finalText,

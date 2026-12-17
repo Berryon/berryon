@@ -1,8 +1,8 @@
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { db } from "../../db";
-import { agentEvents, agentRuns, agentSteps } from "../../db/schema";
+import { agentEvents, agentRuns, agentSteps, balanceLedger } from "../../db/schema";
 import { grantGenerationClearance } from "../../lib/generation-clearance-service";
 import * as generation from "../../lib/generation-task-service";
 import { createActiveGenerationLimitError } from "../../lib/generation-task-service-helpers";
@@ -385,7 +385,7 @@ it("does not dispatch a quoted submission as ordinary chat when approval is miss
   expect(submit).not.toHaveBeenCalled();
 });
 
-it.each(["submitted", "queue full"])(
+it.each(["submitted", "queue full", "silent repair"])(
   "keeps rejected narration out of a resumed image choice and its billing (%s)",
   async (outcome) => {
     vi.stubEnv("SELF_HOST_MODE", "false");
@@ -404,21 +404,21 @@ it.each(["submitted", "queue full"])(
       wrongLanguage: false,
     });
     const narration = "I changed it to blue.";
-    const model = script(
-      (step) =>
-        step
-          ? "No changes."
-          : {
-              id: "edit",
-              name: "generate_image",
-              input: {
-                prompt: "Change the product to blue",
-                referenceIds: [imageIds[0]],
-                artifactIntent: "blue product",
-              },
-            },
-      narration,
-    );
+    const repair = outcome === "silent repair";
+    const edit = {
+      id: "edit",
+      name: "generate_image",
+      input: {
+        prompt: "Change the product to blue",
+        referenceIds: [imageIds[0]],
+        artifactIntent: "blue product",
+      },
+    };
+    const model = script((step) => {
+      if (repair && step === 0)
+        return { ...edit, id: "invalid", input: { ...edit.input, unsupportedParameter: true } };
+      return step === (repair ? 1 : 0) ? edit : "No changes.";
+    }, narration);
     const initial = await readEvents(
       await post(app, "chat", {
         projectId,
@@ -438,13 +438,29 @@ it.each(["submitted", "queue full"])(
       }),
     );
     expect(submit).toHaveBeenCalledOnce();
-    expect(model.doStreamCalls).toHaveLength(1);
+    expect(model.doStreamCalls).toHaveLength(repair ? 2 : 1);
     const assistant = await getAssistant(app, projectId);
     const replay = await db.select().from(agentEvents).where(eq(agentEvents.runId, scope.runId));
-    const rows = await db.select().from(agentSteps).where(eq(agentSteps.runId, scope.runId));
+    const rows = await db
+      .select()
+      .from(agentSteps)
+      .where(eq(agentSteps.runId, scope.runId))
+      .orderBy(asc(agentSteps.turnIndex));
     expect(JSON.stringify([initial, resumed, assistant, replay])).not.toContain(narration);
     const [run] = await db.select().from(agentRuns).where(eq(agentRuns.id, scope.runId));
-    expect(run).toMatchObject({ billingStatus: "charged", chargedMicroUsd: 0 });
+    expect(run.billingStatus).toBe("charged");
+    if (repair) {
+      const ledger = await db.select().from(balanceLedger).where(eq(balanceLedger.userId, owner));
+      expect(ledger).toContainEqual(
+        expect.objectContaining({
+          metadata: expect.objectContaining({
+            agentRunId: scope.runId,
+            excludedSteps: [expect.objectContaining({ turnIndex: 0 })],
+            steps: [expect.objectContaining({ turnIndex: 1 })],
+          }),
+        }),
+      );
+    } else expect(run.chargedMicroUsd).toBe(0);
     const tasks = await projectGenerationTasks(projectId);
     if (outcome === "queue full") {
       expect(tasks).toHaveLength(0);
@@ -466,6 +482,24 @@ it.each(["submitted", "queue full"])(
     ]);
     const notice = "Generation submitted. Check the canvas for progress.";
     expect(assistant.content).toContainEqual({ type: "text", content: notice });
+    expect(
+      replay.filter(
+        (e) => e.type === "text_segment" && "role" in e.payload && e.payload.role === "assistant",
+      ),
+    ).toMatchObject([{ payload: { text: notice } }]);
+    if (repair) {
+      expect(rows).toMatchObject([
+        {
+          responseContent: {
+            discarded: true,
+            messageTexts: [],
+            processorCorrections: ["IMAGE_NARRATION_SUPPRESSED"],
+          },
+        },
+        { responseContent: { discarded: false, messageTexts: [notice] } },
+      ]);
+      return;
+    }
     expect(rows).toMatchObject([
       {
         responseContent: {

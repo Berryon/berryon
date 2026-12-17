@@ -69,6 +69,20 @@ export async function recoverMastraRuntimeOutput(input: {
   let { fullOutput, stepResults, finalText, finalViolation, firstChunkAt, previousIterationAt } =
     input;
 
+  function applyRecovery(output: MastraFullOutput, startIndex: number) {
+    fullOutput = output;
+    stepResults = [...stepResults, ...output.steps];
+    const last = input.iterations.length > startIndex ? input.iterations.at(-1) : undefined;
+    finalText = last?.text ?? output.steps.at(-1)?.text ?? "";
+    finalViolation = detectMastraProtocolViolation({
+      deliverableLedger: input.request.deliverableLedger,
+      rawText: finalText,
+      stopReason: output.finishReason ?? "other",
+      toolNames: last?.toolCalls.map((tool) => tool.name) ?? [],
+      requiredToolName: input.requiredToolName,
+    });
+  }
+
   if (finalViolation === "REQUIRED_TOOL_MISSING" && input.requiredToolName) {
     const recoveryAgent =
       input.questionAgent ??
@@ -85,7 +99,8 @@ export async function recoverMastraRuntimeOutput(input: {
         outputProcessors: [buildMastraProtocolProcessor(input.protocolProcessorInput)],
         maxProcessorRetries: MAX_AGENT_PROTOCOL_CORRECTIONS,
       });
-    let recoveryStepIndex = input.iterations.length;
+    const startIndex = input.iterations.length;
+    let recoveryStepIndex = startIndex;
     const recoveryOutput = await recoveryAgent.stream(
       input.fullOutput.messages.length > 0
         ? input.fullOutput.messages
@@ -129,16 +144,7 @@ export async function recoverMastraRuntimeOutput(input: {
         );
       }
     }
-    fullOutput = await recoveryOutput.getFullOutput();
-    stepResults = [...stepResults, ...fullOutput.steps];
-    finalText = input.iterations.at(-1)?.text || fullOutput.text;
-    finalViolation = detectMastraProtocolViolation({
-      deliverableLedger: input.request.deliverableLedger,
-      rawText: finalText,
-      stopReason: fullOutput.finishReason ?? "other",
-      toolNames: input.iterations.at(-1)?.toolCalls.map((tool) => tool.name) ?? [],
-      requiredToolName: input.requiredToolName,
-    });
+    applyRecovery(await recoveryOutput.getFullOutput(), startIndex);
   }
 
   const lastIteration = input.iterations.at(-1);
@@ -177,7 +183,8 @@ export async function recoverMastraRuntimeOutput(input: {
     ].join("\n\n"),
     model: input.model,
   });
-  let emptyRecoveryStepIndex = input.iterations.length;
+  const startIndex = input.iterations.length;
+  let emptyRecoveryStepIndex = startIndex;
   const recoveryOutput = await recoveryAgent.stream(fullOutput.messages.slice(-6), {
     runId: input.runId,
     maxSteps: 1,
@@ -210,16 +217,7 @@ export async function recoverMastraRuntimeOutput(input: {
       );
     }
   }
-  fullOutput = await recoveryOutput.getFullOutput();
-  stepResults = [...stepResults, ...fullOutput.steps];
-  finalText = input.iterations.at(-1)?.text || fullOutput.text;
-  finalViolation = detectMastraProtocolViolation({
-    deliverableLedger: input.request.deliverableLedger,
-    rawText: finalText,
-    stopReason: fullOutput.finishReason ?? "other",
-    toolNames: input.iterations.at(-1)?.toolCalls.map((tool) => tool.name) ?? [],
-    requiredToolName: input.requiredToolName,
-  });
+  applyRecovery(await recoveryOutput.getFullOutput(), startIndex);
   return {
     fullOutput,
     stepResults,
