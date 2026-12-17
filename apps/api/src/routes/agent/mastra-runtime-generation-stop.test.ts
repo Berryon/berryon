@@ -324,6 +324,16 @@ describe("Mastra asynchronous generation boundary", () => {
         enableCanvasHarness: true,
       });
       countReview.mockRestore();
+      if (countMismatch) {
+        const [first] = await db
+          .select()
+          .from(agentSteps)
+          .where(eq(agentSteps.runId, runId))
+          .orderBy(asc(agentSteps.turnIndex));
+        expect(first.responseContent).toMatchObject({
+          rejectedToolNames: ["read_canvas", "generate_image"],
+        });
+      }
       if (scenario === "exhausted count" || scenario === "mixed mutation") {
         expect(mockSubmitGenerationTask).not.toHaveBeenCalled();
         return;
@@ -349,6 +359,7 @@ describe("Mastra asynchronous generation boundary", () => {
   it.each([
     "matched",
     "unknown count",
+    "submission",
     "other operation",
     "mixed claims",
     "wrong evidence",
@@ -384,7 +395,7 @@ describe("Mastra asynchronous generation boundary", () => {
       classifyStep.mockResolvedValueOnce({
         claims: [
           {
-            kind: "completion",
+            kind: scenario === "submission" ? "submission" : "completion",
             action: name,
             evidenceId: scenario === "wrong evidence" ? "old-task" : null,
           },
@@ -458,7 +469,16 @@ describe("Mastra asynchronous generation boundary", () => {
           messageTexts: [notice],
           processorCorrections: ["IMAGE_NARRATION_REPLACED"],
         });
-      } else if (scenario !== "bad input") {
+      } else if (scenario === "bad input") {
+        expect(rows[0].responseContent).toMatchObject({
+          discarded: true,
+          messageTexts: [],
+          processorCorrections: expect.arrayContaining(["IMAGE_NARRATION_SUPPRESSED"]),
+        });
+        expect(rows[1].responseContent).toMatchObject({
+          processorCorrections: expect.arrayContaining(["IMAGE_NARRATION_SUPPRESSED"]),
+        });
+      } else {
         expect(rows[0].responseContent).toMatchObject({
           discarded: true,
           modelToolUseBlocks: [],
