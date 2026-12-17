@@ -365,6 +365,7 @@ describe("Mastra asynchronous generation boundary", () => {
     "wrong evidence",
     "content block",
     "bad input",
+    "silent repair",
   ])(
     "rejects unsupported prose without replaying a verified single image proposal (%s)",
     async (scenario) => {
@@ -380,6 +381,7 @@ describe("Mastra asynchronous generation boundary", () => {
       const countsSpy = vi
         .spyOn(counts, "readImageOutputCounts")
         .mockResolvedValue(scenario === "unknown count" ? [] : [1]);
+      const repair = scenario === "bad input" || scenario === "silent repair";
       const single = scenario === "matched" || scenario === "content block";
       if (scenario === "content block")
         mockSubmitGenerationTask.mockRejectedValueOnce(
@@ -413,12 +415,12 @@ describe("Mastra asynchronous generation boundary", () => {
           stream:
             ++attempt === 1
               ? toolBatch(
-                  scenario === "bad input"
+                  repair
                     ? [["invalid", "generate_image", { ...call[2], unsupportedParameter: true }]]
                     : [call],
                   "I changed it to blue.",
                 )
-              : toolBatch([call], "I will change it."),
+              : toolBatch([call], scenario === "silent repair" ? undefined : "I will change it."),
         }),
       });
       const writeSSE = vi.fn(async () => {});
@@ -469,13 +471,28 @@ describe("Mastra asynchronous generation boundary", () => {
           messageTexts: [notice],
           processorCorrections: ["IMAGE_NARRATION_REPLACED"],
         });
-      } else if (scenario === "bad input") {
+      } else if (repair) {
+        const text =
+          scenario === "silent repair"
+            ? "Generation submitted. Check the canvas for progress."
+            : "I will change it.";
+        expect(assistant.content.filter((s) => s.type === "text")).toEqual([
+          { type: "text", content: text },
+        ]);
+        expect(
+          replay.filter(
+            (e) =>
+              e.type === "text_segment" && "role" in e.payload && e.payload.role === "assistant",
+          ),
+        ).toMatchObject([{ payload: { text } }]);
         expect(rows[0].responseContent).toMatchObject({
           discarded: true,
           messageTexts: [],
           processorCorrections: expect.arrayContaining(["IMAGE_NARRATION_SUPPRESSED"]),
         });
         expect(rows[1].responseContent).toMatchObject({
+          discarded: false,
+          messageTexts: [text],
           processorCorrections: expect.arrayContaining(["IMAGE_NARRATION_SUPPRESSED"]),
         });
       } else {
