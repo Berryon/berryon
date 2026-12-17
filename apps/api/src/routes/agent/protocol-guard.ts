@@ -129,6 +129,8 @@ export function detectMastraProtocolViolation(
 export function buildMastraProtocolProcessor(input: {
   deliverableLedger?: PackProgress[];
   reviewOutput?: ReviewOutput;
+  onRejectedProposal?: (names: string[]) => void;
+  replaceImageNarration?: (callId: string) => boolean;
   onReviewUnavailable?: (calls: ReviewCall[]) => void;
   toolHistory?: ReviewToolHistory;
   getEvidence?: () => ActionEvidence[];
@@ -192,6 +194,7 @@ export function buildMastraProtocolProcessor(input: {
             constraints,
           },
           input.reviewOutput,
+          input.replaceImageNarration,
         ).then((code) => {
           // Language alone never exhausts the run or suppresses a valid tool.
           if (
@@ -203,6 +206,8 @@ export function buildMastraProtocolProcessor(input: {
             )
           ) {
             recordViolation(code);
+            if (code !== "OUTPUT_REVIEW_UNAVAILABLE" && calls.length)
+              input.onRejectedProposal?.(toolNames);
             if (code === "OUTPUT_REVIEW_UNAVAILABLE") input.onReviewUnavailable?.(calls);
             abort(
               code === "RESPONSE_LANGUAGE_MISMATCH" && responseLanguage

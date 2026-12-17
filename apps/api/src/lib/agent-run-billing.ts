@@ -157,6 +157,7 @@ export async function settleAgentRunCharge(runId: string): Promise<AgentRunSettl
     const webRequests = { search: 0, fetch: 0 };
     let webNanoUsd = 0;
     for (const row of usageRows) {
+      if (row.source === "project_memory" && run.status !== "completed") continue;
       if (WEB_SOURCES.has(row.source)) {
         const nanoUsd = priceDeepSeekWebRequests(row.requests, row.createdAt);
         webNanoUsd += nanoUsd;

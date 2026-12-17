@@ -130,6 +130,7 @@ export interface TurnResult {
   /** Rejected by protocol checks or output processors: recorded, never billed. */
   discarded?: boolean;
   processorCorrections?: string[];
+  rejectedToolNames?: string[];
   completion: AgentTurnCompletion;
   turnLogData: Omit<TurnLog, "sessionId" | "turnIndex" | "timestamp" | "anomalies">;
   anomalies: string[];

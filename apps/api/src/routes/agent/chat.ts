@@ -72,7 +72,7 @@ import { loadRecentAgentMessageHistory } from "./message-history";
 import { buildAgentSessionRequest } from "./model-request";
 import { preparePinModelViews } from "./pin-model-views";
 import { redactInlineImageBlocks } from "./pin-prompt";
-import { prepareProjectMemory } from "./project-memory";
+import { compactMemoryAfterRun, prepareProjectMemory } from "./project-memory";
 import type { AgentRecentStepSummary } from "./prompt";
 import { availableImageReferences, buildConversationReferenceCatalog } from "./prompt-messages";
 import { resolveAgentResponseLanguage } from "./response-language";
@@ -468,11 +468,9 @@ chatRoute.post("/", async (c) => {
     prepareProjectMemory({
       projectId: body.projectId,
       userId: session.user.id,
-      // Mastra compacts after the turn (see compactMastraMemoryAfterTurn) so the user never
+      // Mastra compacts after the turn (see settleAfterMemory) so the user never
       // waits on it; this read only loads the current memory.
-      ...(adapter && !mastraModel
-        ? { adapter: usageMeter.adapter(adapter, "project_memory") }
-        : {}),
+      ...(adapter && !mastraModel ? { adapter, usageMeter } : {}),
     }).catch((error) => {
       chatLogger.warn(
         { err: error, projectId: body.projectId },
@@ -720,12 +718,8 @@ chatRoute.post("/", async (c) => {
     runWithUserMediaByok(byok, async () => {
       if (mastraModel && runtimeSelection.engine === "mastra") {
         // The run is billed once its background memory compaction has been metered too.
-        const compactMastraMemoryAfterTurn = () => {
-          void prepareProjectMemory({
-            projectId: body.projectId,
-            userId: session.user.id,
-            mastraModel: usageMeter.model(mastraModel, "project_memory"),
-          })
+        const settleAfterMemory = () => {
+          void compactMemoryAfterRun({ runId, mastraModel })
             .catch((error) =>
               chatLogger.warn(
                 { err: error, projectId: body.projectId },
@@ -750,7 +744,7 @@ chatRoute.post("/", async (c) => {
             },
             (receipt) => stream.writeSSE({ event: "question", data: JSON.stringify(receipt) }),
           ),
-        }).finally(compactMastraMemoryAfterTurn);
+        }).finally(settleAfterMemory);
       }
       if (!adapter) throw new Error("Legacy Agent adapter was not initialized");
       return runAgentRuntime({
