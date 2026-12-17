@@ -50,8 +50,26 @@ To start with a blank canvas, choose **New → Video**. Add a text node, type a 
 
 Local editing and export need no keys. For AI, edit `.env.selfhost` and rerun `sh scripts/setup-selfhost.sh`. Providers charge for generation.
 
-- **Images and video** — Set `APIMART_API_KEY` or `FAL_KEY`. One key covers both on supported models. Try Nano Banana 2 and Kling 3.0 Pro with text prompts. Check [model and input support by provider](docs/self-hosting.md#media-model-coverage).
+- **Images and video** — One key covers both. Set `FAL_KEY` or `APIMART_API_KEY` and check [supported inputs and limits](docs/self-hosting.md#media-model-coverage).
 - **Design Agent and text nodes** — Add `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`. A fresh setup includes the official base URLs and default model IDs. For a compatible service, set its key, base URL and model together.
+
+<details>
+<summary>fal.ai (<code>FAL_KEY</code>) · 19 image models, 15 video models</summary>
+
+- **Images** — Nano Banana 2, 2.1, 3, Pro · GPT Image 2, 2.5 Flare, 2.5 Sunburst, 2.6 Flare, 2.6 Sunburst · Seedream 4.5, 5 Lite, 5 Pro, 5.5 · FLUX.2 Pro, FLUX.3 Image, FLUX.3 Image Klein · Kling Image 4.0, Kling Image 4.0 Long Image · Ideogram 4.5
+- **Video** — Veo 3.1, 3.1 Fast · Kling 3.0 Pro, 4.5 Preview · Seedance 1.5 Pro, 2.0, 2.0 Fast, 2.5, 2.5 Flash · MiniMax H3 · Grok Imagine Video 1.5 · Happy Horse · MAGI-2 · HappyWan, HappyWan Prime
+
+</details>
+
+<details>
+<summary>APIMart (<code>APIMART_API_KEY</code>) · 22 image models, 15 video models</summary>
+
+- **Images** — Nano Banana 2, 2.1, 3, Pro · GPT Image 2, 2.5 Flare, 2.5 Sunburst, 2.6 Flare, 2.6 Sunburst · Seedream 4.5, 5 Lite, 5 Pro, 5.5 · FLUX.2 Pro, FLUX.3 Image, FLUX.3 Image Klein · Kling Image 4.0, Kling Image 4.0 Long Image · Midjourney v7, v8.1, v8.2 · GPT Image 1.5
+- **Video** — Veo 3.1, 3.1 Fast · Kling 3.0 Pro, 4.5 Preview · Seedance 1.5 Pro, 2.0, 2.0 Fast, 2.5, 2.5 Flash · MiniMax H3 · Grok Imagine Video 1.5 · Happy Horse · MAGI-2 · HappyWan, HappyWan Prime
+
+Check that your account can use the older GPT Image 1.5 and Seedance 1.5 Pro endpoints.
+
+</details>
 
 [Four combinations, copyable examples and upgrade notes](docs/self-hosting.md#provider-keys)
 

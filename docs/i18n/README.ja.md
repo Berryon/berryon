@@ -50,8 +50,26 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --ta
 
 ローカルでの編集と書き出しにキーは不要です。AI を使う場合は `.env.selfhost` を編集し、`sh scripts/setup-selfhost.sh` を再実行します。生成料金はプロバイダーから請求されます。
 
-- **画像と動画** — `APIMART_API_KEY` または `FAL_KEY` のどちらか 1 つで両方を生成できます。対応モデルは異なります。まずは Nano Banana 2 と Kling 3.0 Pro にテキストだけを入力してみてください。[対応モデル](../self-hosting.md#media-model-coverage)
+- **画像と動画** — `FAL_KEY` または `APIMART_API_KEY` のどちらか 1 つで両方を生成できます。プロバイダーごとの[入力形式と制限](../self-hosting.md#media-model-coverage)をご確認ください。
 - **デザイン Agent とテキストノードの AI 機能** — `OPENAI_API_KEY` または `ANTHROPIC_API_KEY` を追加します。新規設定には公式の URL と既定のモデルが入っています。互換サービスの場合はキー、URL、モデル名をまとめて設定してください。
+
+<details>
+<summary>fal.ai (<code>FAL_KEY</code>) · 画像 19 モデル、動画 15 モデル</summary>
+
+- **画像** — Nano Banana 2, 2.1, 3, Pro · GPT Image 2, 2.5 Flare, 2.5 Sunburst, 2.6 Flare, 2.6 Sunburst · Seedream 4.5, 5 Lite, 5 Pro, 5.5 · FLUX.2 Pro, FLUX.3 Image, FLUX.3 Image Klein · Kling Image 4.0, Kling Image 4.0 Long Image · Ideogram 4.5
+- **動画** — Veo 3.1, 3.1 Fast · Kling 3.0 Pro, 4.5 Preview · Seedance 1.5 Pro, 2.0, 2.0 Fast, 2.5, 2.5 Flash · MiniMax H3 · Grok Imagine Video 1.5 · Happy Horse · MAGI-2 · HappyWan, HappyWan Prime
+
+</details>
+
+<details>
+<summary>APIMart (<code>APIMART_API_KEY</code>) · 画像 22 モデル、動画 15 モデル</summary>
+
+- **画像** — Nano Banana 2, 2.1, 3, Pro · GPT Image 2, 2.5 Flare, 2.5 Sunburst, 2.6 Flare, 2.6 Sunburst · Seedream 4.5, 5 Lite, 5 Pro, 5.5 · FLUX.2 Pro, FLUX.3 Image, FLUX.3 Image Klein · Kling Image 4.0, Kling Image 4.0 Long Image · Midjourney v7, v8.1, v8.2 · GPT Image 1.5
+- **動画** — Veo 3.1, 3.1 Fast · Kling 3.0 Pro, 4.5 Preview · Seedance 1.5 Pro, 2.0, 2.0 Fast, 2.5, 2.5 Flash · MiniMax H3 · Grok Imagine Video 1.5 · Happy Horse · MAGI-2 · HappyWan, HappyWan Prime
+
+GPT Image 1.5 と Seedance 1.5 Pro は旧 API を使用します。お使いのアカウントで利用できるかご確認ください。
+
+</details>
 
 [4 つの組み合わせ、設定例、アップグレード時の注意点](../self-hosting.md#provider-keys)
 

@@ -50,8 +50,26 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --ta
 
 로컬 편집과 내보내기에는 키가 필요 없습니다. AI를 사용하려면 `.env.selfhost`를 수정하고 `sh scripts/setup-selfhost.sh`를 다시 실행하세요. 생성 비용은 공급자가 청구합니다.
 
-- **이미지와 동영상** — `APIMART_API_KEY` 또는 `FAL_KEY` 하나로 둘 다 생성할 수 있습니다. 지원 모델은 공급자마다 다릅니다. 우선 Nano Banana 2와 Kling 3.0 Pro에 텍스트만 입력해 보세요. [지원 모델](../self-hosting.md#media-model-coverage)
+- **이미지와 동영상** — `FAL_KEY` 또는 `APIMART_API_KEY` 하나로 둘 다 생성할 수 있습니다. 공급자별 [입력 형식과 제한 사항](../self-hosting.md#media-model-coverage)을 확인하세요.
 - **디자인 Agent와 텍스트 노드의 AI 작성** — `OPENAI_API_KEY` 또는 `ANTHROPIC_API_KEY`를 추가하세요. 새 설정에는 공식 URL과 기본 모델이 들어 있습니다. 호환 서비스를 쓸 때는 키, URL, 모델명을 함께 설정하세요.
+
+<details>
+<summary>fal.ai (<code>FAL_KEY</code>) · 이미지 모델 19개, 동영상 모델 15개</summary>
+
+- **이미지** — Nano Banana 2, 2.1, 3, Pro · GPT Image 2, 2.5 Flare, 2.5 Sunburst, 2.6 Flare, 2.6 Sunburst · Seedream 4.5, 5 Lite, 5 Pro, 5.5 · FLUX.2 Pro, FLUX.3 Image, FLUX.3 Image Klein · Kling Image 4.0, Kling Image 4.0 Long Image · Ideogram 4.5
+- **동영상** — Veo 3.1, 3.1 Fast · Kling 3.0 Pro, 4.5 Preview · Seedance 1.5 Pro, 2.0, 2.0 Fast, 2.5, 2.5 Flash · MiniMax H3 · Grok Imagine Video 1.5 · Happy Horse · MAGI-2 · HappyWan, HappyWan Prime
+
+</details>
+
+<details>
+<summary>APIMart (<code>APIMART_API_KEY</code>) · 이미지 모델 22개, 동영상 모델 15개</summary>
+
+- **이미지** — Nano Banana 2, 2.1, 3, Pro · GPT Image 2, 2.5 Flare, 2.5 Sunburst, 2.6 Flare, 2.6 Sunburst · Seedream 4.5, 5 Lite, 5 Pro, 5.5 · FLUX.2 Pro, FLUX.3 Image, FLUX.3 Image Klein · Kling Image 4.0, Kling Image 4.0 Long Image · Midjourney v7, v8.1, v8.2 · GPT Image 1.5
+- **동영상** — Veo 3.1, 3.1 Fast · Kling 3.0 Pro, 4.5 Preview · Seedance 1.5 Pro, 2.0, 2.0 Fast, 2.5, 2.5 Flash · MiniMax H3 · Grok Imagine Video 1.5 · Happy Horse · MAGI-2 · HappyWan, HappyWan Prime
+
+GPT Image 1.5와 Seedance 1.5 Pro는 이전 API를 사용합니다. 계정에서 사용할 수 있는지 먼저 확인하세요.
+
+</details>
 
 [네 가지 조합과 설정 예시 및 업그레이드 안내](../self-hosting.md#provider-keys)
 
