@@ -12,11 +12,9 @@
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 [![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
-[로그인 없이 디자인 체험](https://demo.berryon.ai/design) · [영상 체험](https://demo.berryon.ai/video) · [첫 영상 만들기](../node-flow/quickstart.md) · [셀프 호스팅 가이드](../self-hosting.md) · [투명한 가격 비교](https://berryon.ai/compare-pricing)
+[Berryon Cloud 사용해 보기](https://berryon.ai) · [Docker로 셀프 호스팅](../self-hosting.md) · [첫 영상 만들기](../node-flow/quickstart.md) · [투명한 가격 비교](https://berryon.ai/compare-pricing)
 
 </div>
-
-온라인 데모에서는 로그인이나 API 키 없이 Docker 버전과 같은 편집기를 사용할 수 있습니다. AI 생성은 비활성화되어 있으며 변경 사항은 이 브라우저에만 저장됩니다.
 
 ## 영상 캔버스 (Beta)
 
@@ -44,7 +42,7 @@ sh scripts/setup-selfhost.sh
 docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
 ```
 
-로그인한 뒤 [로컬 예제](http://localhost:8080/examples/)에서 데모와 동일한 프로젝트 4개 중 하나를 선택하세요. 작업 공간에 원본의 편집 가능한 사본이 만들어집니다. API 키는 필요하지 않습니다.
+로그인한 뒤 [로컬 예제](http://localhost:8080/examples/)에서 예제 프로젝트 4개 중 하나를 선택하세요. 작업 공간에 원본의 편집 가능한 사본이 만들어집니다. API 키는 필요하지 않습니다.
 
 빈 캔버스에서 시작하려면 **New → Video** 에서 텍스트 노드를 추가하고 한 문장을 입력하세요. **Saved** 가 표시되면 **Video → My videos** 에서 프로젝트를 다시 열어 내용을 확인하세요.
 
@@ -52,7 +50,7 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --ta
 
 로컬 편집과 내보내기에는 키가 필요 없습니다. AI를 사용하려면 `.env.selfhost`를 수정하고 `sh scripts/setup-selfhost.sh`를 다시 실행하세요. 생성 비용은 공급자가 청구합니다.
 
-- **이미지와 동영상** — `APIMART_API_KEY` 또는 `FAL_KEY` 하나로 둘 다 생성할 수 있습니다. 지원 모델은 공급자마다 다릅니다. 우선 Nano Banana 2와 Kling 3.0 Pro에 텍스트만 입력해 보세요.
+- **이미지와 동영상** — `APIMART_API_KEY` 또는 `FAL_KEY` 하나로 둘 다 생성할 수 있습니다. 지원 모델은 공급자마다 다릅니다. 우선 Nano Banana 2와 Kling 3.0 Pro에 텍스트만 입력해 보세요. APIMart가 더 많은 동영상 모델을 지원합니다. [지원 모델](../self-hosting.md#media-model-coverage)
 - **디자인 Agent와 텍스트 노드의 AI 작성** — `OPENAI_API_KEY` 또는 `ANTHROPIC_API_KEY`를 추가하세요. 새 설정에는 공식 URL과 기본 모델이 들어 있습니다. 호환 서비스를 쓸 때는 키, URL, 모델명을 함께 설정하세요.
 
 [네 가지 조합과 설정 예시 및 업그레이드 안내](../self-hosting.md#provider-keys)

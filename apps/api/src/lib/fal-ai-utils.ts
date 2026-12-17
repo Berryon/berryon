@@ -54,8 +54,8 @@ function getFalVideoReferenceImages(params: {
   referenceImageUrl?: string;
   startImageUrl?: string;
 }): string[] {
-  if (params.referenceImageUrls) return params.referenceImageUrls;
   if (params.startImageUrl) return [params.startImageUrl];
+  if (params.referenceImageUrls?.length) return params.referenceImageUrls;
   if (params.referenceImageUrl) return [params.referenceImageUrl];
   return [];
 }
@@ -71,6 +71,7 @@ export function buildFalVideoRequest(params: {
   endImageUrl?: string;
   resolution?: VideoResolution;
   generateAudio?: boolean;
+  videoInputMode?: "first-frame" | "start-end" | "reference";
 }): {
   endpoint: string;
   mode: "text-to-video" | "image-to-video" | "reference-to-video";
@@ -79,7 +80,23 @@ export function buildFalVideoRequest(params: {
   const modelId = params.model || "kling-v3-pro";
   const referenceImageUrls = getFalVideoReferenceImages(params);
   const referenceImageCount = referenceImageUrls.length;
-  const endpointMap = getFalVideoEndpointMap(params.endImageUrl ? 1 : referenceImageCount);
+  const useReferences =
+    referenceImageCount > 1 ||
+    (referenceImageCount === 1 &&
+      params.videoInputMode === "reference" &&
+      !params.startImageUrl &&
+      !params.endImageUrl &&
+      Boolean(FAL_VIDEO_R2V_MAP[modelId]));
+  const mode = useReferences
+    ? "reference-to-video"
+    : referenceImageCount
+      ? "image-to-video"
+      : "text-to-video";
+  const endpointMap = useReferences
+    ? FAL_VIDEO_R2V_MAP
+    : referenceImageCount
+      ? FAL_VIDEO_I2V_MAP
+      : FAL_VIDEO_T2V_MAP;
   const endpoint = endpointMap[modelId];
   if (!endpoint) {
     throw new Error(
@@ -93,17 +110,23 @@ export function buildFalVideoRequest(params: {
   const input: Record<string, unknown> = {
     prompt: params.prompt,
     duration: modelId === "happy-horse" ? Number(duration) : String(params.duration || 5),
-    aspect_ratio: params.aspectRatio || "16:9",
   };
+  if (mode !== "image-to-video" || (modelId !== "kling-v3-pro" && modelId !== "happy-horse")) {
+    input.aspect_ratio = params.aspectRatio || "16:9";
+  }
 
   if (params.resolution || modelId === "happy-horse") {
     input.resolution = params.resolution ?? DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION;
   }
-  if (modelId === "seedance-2.0" || modelId === "seedance-2.0-fast") {
+  if (
+    modelId === "seedance-v1.5-pro" ||
+    modelId === "seedance-2.0" ||
+    modelId === "seedance-2.0-fast"
+  ) {
     input.generate_audio = params.generateAudio ?? true;
   }
 
-  if (referenceImageCount === 1) {
+  if (mode === "image-to-video") {
     const referenceImageUrl = referenceImageUrls[0];
     if (
       modelId === "seedance-v1.5-pro" ||
@@ -118,13 +141,13 @@ export function buildFalVideoRequest(params: {
     if (params.endImageUrl) {
       input.end_image_url = params.endImageUrl;
     }
-  } else if (referenceImageCount >= 2) {
+  } else if (useReferences) {
     input.image_urls = referenceImageUrls;
   }
 
   return {
     endpoint,
-    mode: getFalVideoMode(referenceImageCount),
+    mode,
     input,
   };
 }
@@ -157,33 +180,13 @@ export function buildFalVideoEditRequest(params: {
   return { endpoint, input };
 }
 
-function getFalVideoEndpointMap(referenceImageCount: number): Record<string, string> {
-  if (referenceImageCount === 0) return FAL_VIDEO_T2V_MAP;
-  if (referenceImageCount === 1) return FAL_VIDEO_I2V_MAP;
-  return FAL_VIDEO_R2V_MAP;
-}
-
-function getFalVideoMode(
-  referenceImageCount: number,
-): "text-to-video" | "image-to-video" | "reference-to-video" {
-  if (referenceImageCount === 0) return "text-to-video";
-  if (referenceImageCount === 1) return "image-to-video";
-  return "reference-to-video";
-}
-
 interface FalModelConfig {
   endpoint: string; // text-to-image endpoint
   editEndpoint?: string; // edit/image-to-image endpoint
-  sizeMode: "resolution-string" | "custom-dimensions" | "gpt-image-enum" | "custom-wh";
+  sizeMode: "resolution-string" | "custom-dimensions" | "custom-wh";
   supportsNumImages: boolean;
   defaults?: Record<string, unknown>;
 }
-
-const GPT_IMAGE_RATIO_TO_SIZE: Record<string, string> = {
-  "1:1": "1024x1024",
-  "3:2": "1536x1024",
-  "2:3": "1024x1536",
-};
 
 export const FAL_MODEL_CONFIGS: Record<string, FalModelConfig> = {
   "nano-banana-2": {
@@ -217,13 +220,6 @@ export const FAL_MODEL_CONFIGS: Record<string, FalModelConfig> = {
     editEndpoint: "fal-ai/flux-2-pro/edit",
     sizeMode: "custom-dimensions",
     supportsNumImages: false,
-    defaults: { output_format: "png" },
-  },
-  "gpt-image-1.5": {
-    endpoint: "fal-ai/gpt-image-1.5",
-    editEndpoint: "fal-ai/gpt-image-1.5/edit",
-    sizeMode: "gpt-image-enum",
-    supportsNumImages: true,
     defaults: { output_format: "png" },
   },
   "gpt-image-2": {
@@ -317,9 +313,6 @@ function getProxyDispatcher(): EnvHttpProxyAgent | undefined {
   return _proxyDispatcher;
 }
 
-const MAX_RETRIES = 3;
-const INITIAL_BACKOFF_MS = 2_000;
-
 export function calculateDimensions(
   aspectRatio: string,
   imageSize: string,
@@ -359,34 +352,6 @@ export function calculateSeedreamDimensions(
 
 function roundEven(n: number): number {
   return 2 * Math.round(n / 2);
-}
-
-function is429Error(error: unknown): boolean {
-  if (error instanceof Error) {
-    const msg = error.message.toLowerCase();
-    return msg.includes("429") || msg.includes("too many requests") || msg.includes("rate limit");
-  }
-  return false;
-}
-
-export async function withRetry<T>(fn: () => Promise<T>, label: string): Promise<T> {
-  let lastError: unknown;
-  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-    try {
-      return await fn();
-    } catch (error) {
-      lastError = error;
-      if (!is429Error(error) || attempt === MAX_RETRIES) {
-        throw error;
-      }
-      const backoff = INITIAL_BACKOFF_MS * 2 ** attempt;
-      console.warn(
-        `[fal.ai] ${label} hit 429, retrying in ${backoff}ms (attempt ${attempt + 1}/${MAX_RETRIES})`,
-      );
-      await new Promise((resolve) => setTimeout(resolve, backoff));
-    }
-  }
-  throw lastError;
 }
 
 export async function downloadFalFile(url: string, label: string, signal?: AbortSignal) {
@@ -473,6 +438,9 @@ export function buildFalInput(
     throw new Error(`Unknown fal model: ${modelId}`);
   }
 
+  if (modelId in SEEDREAM_TARGET_PIXELS && (imageUrls?.length ?? 0) > 10) {
+    throw new Error("Seedream on fal.ai supports at most 10 reference images");
+  }
   const input: Record<string, unknown> = { prompt, ...config.defaults };
 
   switch (config.sizeMode) {
@@ -485,10 +453,6 @@ export function buildFalInput(
         modelId in SEEDREAM_TARGET_PIXELS
           ? calculateSeedreamDimensions(modelId, aspectRatio, imageSize)
           : calculateDimensions(aspectRatio, imageSize);
-      break;
-    case "gpt-image-enum":
-      input.image_size = GPT_IMAGE_RATIO_TO_SIZE[aspectRatio] ?? "1024x1024";
-      if (quality) input.quality = quality;
       break;
     case "custom-wh":
       input.image_size =

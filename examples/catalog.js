@@ -12,7 +12,7 @@ export async function readSample(key, width = 1440, height = 850) {
   );
   return fitSample(doc, width, height);
 }
-export function fitSample(doc, width, height) {
+function fitSample(doc, width, height) {
   if (doc.session?.pageStates?.[0]) {
     const panel = width >= 768 ? 400 : 0;
     const available = width - panel;

@@ -10,8 +10,8 @@ const { chromium } = createRequire(new URL("../apps/web/package.json", import.me
 );
 const stack = process.argv[2];
 assert(
-  /^berryon-guest-[a-z0-9-]+$/.test(stack),
-  "Usage: node examples/check-docker.mjs berryon-guest-<disposable-stack>",
+  /^berryon-examples-[a-z0-9-]+$/.test(stack),
+  "Usage: node examples/check-docker.mjs berryon-examples-<disposable-stack>",
 );
 const api = `${stack}-api-1`;
 const address = execFileSync("docker", ["port", `${stack}-web-1`, "8080/tcp"], {

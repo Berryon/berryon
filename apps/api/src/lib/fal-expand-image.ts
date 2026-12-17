@@ -7,7 +7,7 @@ import {
   isExpandModelId,
   LEGACY_EXPAND_MODEL_ID,
 } from "./expand-model";
-import { downloadFalFile, withRetry } from "./fal-ai-utils";
+import { downloadFalFile } from "./fal-ai-utils";
 import type { ExpandImageParams, GenerateImageResult } from "./generation-types";
 import { resolveImageToBuffer } from "./image-buffer";
 import { prepareImage } from "./image-processing";
@@ -196,20 +196,16 @@ async function runLegacyExpand(params: ExpandImageParams): Promise<GenerateImage
   });
 
   const fal = getFalClient();
-  const result = await withRetry(
-    () =>
-      fal.subscribe(LEGACY_EXPAND_MODEL_ID, {
-        input: {
-          prompt: expandPrompt,
-          image_urls: [canvasUrl, maskUrl],
-          aspect_ratio: "auto",
-          output_format: "png",
-        },
-        timeout: EXPAND_TIMEOUT_MS,
-        onEnqueue: params.onProviderRequestId,
-      }),
-    "expand",
-  );
+  const result = await fal.subscribe(LEGACY_EXPAND_MODEL_ID, {
+    input: {
+      prompt: expandPrompt,
+      image_urls: [canvasUrl, maskUrl],
+      aspect_ratio: "auto",
+      output_format: "png",
+    },
+    timeout: EXPAND_TIMEOUT_MS,
+    onEnqueue: params.onProviderRequestId,
+  });
 
   params.onProviderRequestId?.(result.requestId);
   const data = result.data as {
@@ -260,15 +256,11 @@ async function runDirectOutpaint(
   });
 
   const fal = getFalClient();
-  const result = await withRetry(
-    () =>
-      fal.subscribe(modelId, {
-        input,
-        timeout: EXPAND_TIMEOUT_MS,
-        onEnqueue: params.onProviderRequestId,
-      }),
-    `expand(${modelId})`,
-  );
+  const result = await fal.subscribe(modelId, {
+    input,
+    timeout: EXPAND_TIMEOUT_MS,
+    onEnqueue: params.onProviderRequestId,
+  });
 
   params.onProviderRequestId?.(result.requestId);
   const img = getFirstResultImage(

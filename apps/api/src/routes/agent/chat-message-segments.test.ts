@@ -156,7 +156,7 @@ describe("Agent chat message segments", () => {
     expect(mockSubmitGenerationTask).toHaveBeenCalledWith(
       expect.objectContaining({
         request: expect.objectContaining({
-          model: "nano-banana-3",
+          model: "nano-banana-2",
           imageSize: "1K",
           aspectRatio: "1:1",
         }),

@@ -6,6 +6,7 @@ import {
   videoModelSchema,
 } from "@repo/shared";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
+import { isSelfHostMode } from "../../lib/self-host-mode";
 import { DEFAULT_VIDEO_MODEL } from "../ai-images/helpers";
 import { AGENT_AUTO_IMAGE_MODEL } from "./generation-defaults";
 import type { GenerationOverrides } from "./tool-execution";
@@ -14,17 +15,18 @@ export function resolveAgentImageModel(
   requestedModelId: unknown,
   preferences?: GenerationOverrides,
 ): AIModel {
+  const fallback = isSelfHostMode() ? "nano-banana-2" : AGENT_AUTO_IMAGE_MODEL;
   for (const candidate of getModelCandidates(
     requestedModelId,
     preferences?.imageModelIds,
     preferences?.imageModelId,
-    AGENT_AUTO_IMAGE_MODEL,
+    fallback,
   )) {
     const parsed = aiModelSchema.safeParse(candidate);
     if (parsed.success) return parsed.data;
     if (candidate === requestedModelId) throw invalidModel(candidate);
   }
-  return AGENT_AUTO_IMAGE_MODEL;
+  return fallback;
 }
 
 export function resolveAgentVideoModel(

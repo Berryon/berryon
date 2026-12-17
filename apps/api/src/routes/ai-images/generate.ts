@@ -83,7 +83,10 @@ const generateRoute = new Hono().post("/", zValidator("json", requestSchema), as
     return errors.badRequest(c, `Model ${modelConfig.name} does not support quality`);
   }
   // Preserve Seedream references for shared validation after the idempotent replay lookup.
-  const referenceLimit = model === "seedream-5-pro" ? 14 : (modelConfig.maxReferenceImages ?? 14);
+  const referenceLimit =
+    model === "seedream-5-pro" || model === "seedream-4.5"
+      ? 14
+      : (modelConfig.maxReferenceImages ?? 14);
   if ((data.referenceImages?.length ?? 0) > referenceLimit) {
     return errors.badRequest(
       c,

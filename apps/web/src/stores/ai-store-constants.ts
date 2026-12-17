@@ -2,19 +2,25 @@ import type { AspectRatio, ImageSize, VideoAspectRatio, VideoResolution } from "
 import {
   DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION,
   getImageModelConfig,
+  getVideoModelConfig,
   IMAGE_MODEL_LIST,
   type ImageModelConfig,
   VIDEO_MODEL_LIST,
   type VideoModelConfig,
 } from "@repo/shared";
+import { env } from "@/env";
 
 export type ImageModel = ImageModelConfig;
 export type VideoModelOption = VideoModelConfig;
 
 export const IMAGE_MODELS = IMAGE_MODEL_LIST;
 export const VIDEO_MODELS = VIDEO_MODEL_LIST;
-export const DEFAULT_MODEL = getImageModelConfig("nano-banana-3");
-export const DEFAULT_VIDEO_MODEL = VIDEO_MODELS[0];
+export const DEFAULT_MODEL = getImageModelConfig(
+  env.VITE_SELF_HOST_MODE ? "nano-banana-2" : "nano-banana-3",
+);
+export const DEFAULT_VIDEO_MODEL = env.VITE_SELF_HOST_MODE
+  ? getVideoModelConfig("kling-v3-pro")
+  : VIDEO_MODELS[0];
 
 export const ASPECT_RATIOS: readonly { value: AspectRatio; label: string; description: string }[] =
   [
@@ -72,7 +78,9 @@ export const VIDEO_ASPECT_RATIOS: readonly {
 ];
 
 export const DEFAULT_VIDEO_ASPECT_RATIO: VideoAspectRatio = "9:16";
-export const DEFAULT_VIDEO_DURATION = DEFAULT_VIDEO_MODEL.supportedDurations[0];
+export const DEFAULT_VIDEO_DURATION = env.VITE_SELF_HOST_MODE
+  ? 5
+  : DEFAULT_VIDEO_MODEL.supportedDurations[0];
 export const VIDEO_RESOLUTIONS: readonly {
   value: VideoResolution;
   label: string;

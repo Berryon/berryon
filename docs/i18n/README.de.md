@@ -12,11 +12,9 @@ Gestalte Motive auf einer unendlichen Leinwand. Verbinde Text-, Bild-, Video- un
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 [![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
-[Design ohne Anmeldung testen](https://demo.berryon.ai/design) · [Video testen](https://demo.berryon.ai/video) · [Erstes Video](../node-flow/quickstart.md) · [Anleitung zum Selbsthosten](../self-hosting.md) · [Transparente Preise](https://berryon.ai/compare-pricing)
+[Berryon Cloud ausprobieren](https://berryon.ai) · [Mit Docker selbst hosten](../self-hosting.md) · [Erstes Video](../node-flow/quickstart.md) · [Transparente Preise](https://berryon.ai/compare-pricing)
 
 </div>
-
-Die Demo nutzt dieselben Editoren wie die Docker-Version. Sie läuft ohne Anmeldung oder API-Schlüssel. Die KI-Generierung ist deaktiviert. Änderungen bleiben in diesem Browser.
 
 ## Videoeditor (Beta)
 
@@ -44,7 +42,7 @@ Das Skript erstellt `.env.selfhost` mit zufällig erzeugten Zugangsdaten und sta
 docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
 ```
 
-Öffne nach der Anmeldung die [lokalen Beispiele](http://localhost:8080/examples/). Wähle eines der vier Projekte aus der Demo, um eine bearbeitbare Kopie des Originals in deinem Arbeitsbereich anzulegen. Dafür brauchst du keinen API-Schlüssel.
+Öffne nach der Anmeldung die [lokalen Beispiele](http://localhost:8080/examples/). Wähle eines der vier Beispielprojekte, um eine bearbeitbare Kopie des Originals in deinem Arbeitsbereich anzulegen. Dafür brauchst du keinen API-Schlüssel.
 
 Für eine leere Leinwand wähle **New → Video**, füge einen Textknoten hinzu und schreibe einen Satz. Sobald **Saved** erscheint, öffne das Projekt erneut unter **Video → My videos**.
 
@@ -52,7 +50,7 @@ Für eine leere Leinwand wähle **New → Video**, füge einen Textknoten hinzu 
 
 Lokales Bearbeiten und Exportieren geht ohne Schlüssel. Für KI-Funktionen bearbeite `.env.selfhost` und führe `sh scripts/setup-selfhost.sh` erneut aus. Die Anbieter rechnen die Generierung direkt ab.
 
-- **Bilder und Videos** — Für unterstützte Modelle reicht ein Schlüssel, entweder `APIMART_API_KEY` oder `FAL_KEY`. Probiere Nano Banana 2 und Kling 3.0 Pro mit reinen Texteingaben aus.
+- **Bilder und Videos** — Für unterstützte Modelle reicht ein Schlüssel, entweder `APIMART_API_KEY` oder `FAL_KEY`. Probiere Nano Banana 2 und Kling 3.0 Pro mit reinen Texteingaben aus. APIMart bietet mehr Videomodelle. [Verfügbare Modelle](../self-hosting.md#media-model-coverage)
 - **Design-Agent und KI in Textknoten** — Ergänze `OPENAI_API_KEY` oder `ANTHROPIC_API_KEY`. Die offiziellen URLs und Standardmodelle sind voreingestellt. Für einen kompatiblen Dienst gib dessen Schlüssel, URL und Modell zusammen an.
 
 [Alle vier Kombinationen, Beispiele und Hinweise zum Upgrade](../self-hosting.md#provider-keys)

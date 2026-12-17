@@ -1,8 +1,8 @@
 # Make a first video in Berryon Beta
 
-Open the [video demo](https://demo.berryon.ai/video) in desktop Chrome. In **Film → Timeline**, edit the first caption in **Orbit**. Choose **Export → Export film**, keep the tab open, then click **Download**. The clips are included. You need no account or API key. The demo saves edits only in this browser and disables AI generation.
+On [Berryon Cloud](https://berryon.ai/flows), sign in and choose **New → Video** to start a project.
 
-To keep a project in your own Docker workspace, sign in locally and select **Orbit** or the product film from [the examples](http://localhost:8080/examples/). Each import starts with the original project. Guest edits stay in the demo.
+On Docker, sign in locally and open [the bundled examples](http://localhost:8080/examples/). Choose **Orbit** or the product film. In **Film → Timeline**, edit the first caption, then choose **Export → Export film**. Keep the tab open and click **Download** when rendering finishes. Both projects include clips, so this requires no model keys.
 
 To start from scratch, sign in and open **Video** in the sidebar. A regular account can edit videos, use available templates and export a film. The editor works on Berryon Cloud and [local Docker installations](../self-hosting.md). Flow Agent is disabled. You decide which nodes to run.
 

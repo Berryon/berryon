@@ -12,11 +12,9 @@
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 [![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
-[免登入體驗設計畫布](https://demo.berryon.ai/design) · [體驗影片畫布](https://demo.berryon.ai/video) · [第一部短片](../node-flow/quickstart.md) · [自行部署指南](../self-hosting.md) · [透明定價對比](https://berryon.ai/compare-pricing)
+[體驗 Berryon Cloud](https://berryon.ai) · [用 Docker 自行部署](../self-hosting.md) · [第一部短片](../node-flow/quickstart.md) · [透明定價對比](https://berryon.ai/compare-pricing)
 
 </div>
-
-線上示範使用與自行部署版相同的編輯器。無需登入或輸入 API 金鑰，AI 生成功能已停用。修改只會儲存在目前的瀏覽器中。
 
 ## 影片畫布（Beta）
 
@@ -52,7 +50,7 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --ta
 
 本機編輯和匯出無需金鑰。若要使用 AI，請編輯 `.env.selfhost`，再執行 `sh scripts/setup-selfhost.sh`。生成費用由供應商收取。
 
-- **圖片和影片共用一把金鑰**。填入 `APIMART_API_KEY` 或 `FAL_KEY`。兩家支援的模型略有差異，可先用純文字提示試試 Nano Banana 2 和 Kling 3.0 Pro。
+- **圖片和影片共用一把金鑰**。填入 `APIMART_API_KEY` 或 `FAL_KEY`。兩家支援的模型有差異，可先用純文字提示試試 Nano Banana 2 和 Kling 3.0 Pro。APIMart 支援更多影片模型。只使用 fal.ai 時，請查看[支援的模型](../self-hosting.md#media-model-coverage)。
 - **設計 Agent 和文字節點的 AI 寫作再加一把金鑰**。填入 `OPENAI_API_KEY` 或 `ANTHROPIC_API_KEY`。新版已填入官方網址和預設模型。使用相容服務時，請一併設定該服務的金鑰、網址和模型名稱。
 
 [四種組合、完整設定範例和升級注意事項](../self-hosting.md#provider-keys)
