@@ -2,9 +2,11 @@
 
 # Berryon
 
-### An open-source alternative to Lovart + TapNow
+**AI design and video production in one workspace**
 
-Design on an infinite canvas, then build a short film shot by shot with connected text, image, video and audio nodes.
+Berryon is an open-source alternative to Lovart + TapNow. Design a poster on an infinite canvas or connect AI models to build a short film shot by shot.
+
+[Try Berryon Cloud](https://berryon.ai) · [Run locally with Docker](#run-locally-with-docker)
 
 **English** | [简体中文](docs/i18n/README.zh-CN.md) | [繁體中文](docs/i18n/README.zh-TW.md) | [日本語](docs/i18n/README.ja.md) | [한국어](docs/i18n/README.ko.md) | [Español](docs/i18n/README.es.md) | [Français](docs/i18n/README.fr.md) | [Deutsch](docs/i18n/README.de.md)
 
@@ -12,21 +14,35 @@ Design on an infinite canvas, then build a short film shot by shot with connecte
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](COMMERCIAL-LICENSE.md)
 [![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](docs/self-hosting.md)
 
-[Try Berryon Cloud](https://berryon.ai) · [Self-host with Docker](docs/self-hosting.md) · [First video](docs/node-flow/quickstart.md) · [Transparent Pricing](https://berryon.ai/compare-pricing)
-
 </div>
 
-## Video (Beta)
+## What you can make
 
-Anyone signed in can open **New → Video**. Connect a text node to an image node to plan a keyframe, then connect the image to a video node. Review shots on the storyboard, adjust voiceover and captions on the timeline, and export in your browser.
+### Design canvas
 
-Build the graph manually in this beta. You can edit and connect nodes without a model API key. **Flow Agent is disabled.** Template publishing and management remain admin-only.
+Create a product poster by arranging photos, type and brand assets on an infinite canvas. Give the Design Agent a reference image or a moodboard, then compare variations side by side.
 
-![Berryon video workspace with connected nodes and the film panel](docs/assets/oss/node-flow-beta.png)
+![Product designs and references on the design canvas](docs/assets/oss/infinite-design-canvas.png)
 
-## Run locally with Docker
+### Video canvas (Beta)
 
-Install Git, a POSIX shell (`sh`) and Docker with Compose v2.20 or later. Start Docker, then run these commands in a terminal.
+Connect a text prompt to an image node to create a keyframe, then use that frame to generate a shot. Arrange shots on the storyboard, add captions and voiceover on the timeline, and export the film in your browser. [Make your first video](docs/node-flow/quickstart.md)
+
+![Connected nodes and the film timeline on the video canvas](docs/assets/oss/node-flow-beta.png)
+
+## Get started
+
+### Use Berryon Cloud
+
+[Sign in to Berryon Cloud](https://berryon.ai) to start without installing anything or bringing API keys. Generations use your prepaid balance at the provider’s price plus a 20% platform fee. [View pricing](https://berryon.ai/compare-pricing)
+
+### Run locally with Docker
+
+You can edit both canvases and export your work without a GPU or an API key.
+
+#### 1. Start Berryon
+
+Install Git, a POSIX shell (`sh`) and Docker with Compose v2.20 or later. Start Docker and run the following commands.
 
 ```sh
 git clone https://github.com/Berryon/berryon.git
@@ -34,24 +50,26 @@ cd berryon
 sh scripts/setup-selfhost.sh
 ```
 
-The script creates `.env.selfhost` with random secrets and starts the stack. Existing settings are preserved. Keep this file private and back it up with your data. The first build downloads images and dependencies, so allow extra time.
+The script generates local secrets in `.env.selfhost` and starts the app. Keep this file private.
 
-Open [localhost:8080](http://localhost:8080) and request an email sign-in code. In the default local setup, read the six-digit code from the API logs. Keep these logs private.
+#### 2. Sign in and open an example
+
+Open [localhost:8080](http://localhost:8080) and request a sign-in code with your email address. Find the six-digit code in the local API logs. Keep the logs private.
 
 ```sh
 docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
 ```
 
-After signing in, [open the examples](http://localhost:8080/examples/) and pick one of the four sample projects. Berryon creates an editable copy of the original in your local workspace. No API key is needed.
+After signing in, [choose one of four sample projects](http://localhost:8080/examples/) to create an editable copy. Try changing the headline on the **Marea** coffee poster or editing a caption in **Orbit** and exporting the short film.
 
-To start with a blank canvas, choose **New → Video**. Add a text node, type a line, wait for **Saved**, then reopen the project from **Video → My videos**.
+#### 3. Enable AI generation (optional)
 
-### Which API keys do I need?
+Add the keys you need to `.env.selfhost`, then rerun `sh scripts/setup-selfhost.sh`. One media key can generate both images and videos. Add a language model key if you also want the Design Agent or AI writing in text nodes.
 
-Local editing and export need no keys. For AI, edit `.env.selfhost` and rerun `sh scripts/setup-selfhost.sh`. Providers charge for generation.
-
-- **Images and video** — One key covers both. Set `FAL_KEY` or `APIMART_API_KEY` and check [supported inputs and limits](docs/self-hosting.md#media-model-coverage).
-- **Design Agent and text nodes** — Add `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`. A fresh setup includes the official base URLs and default model IDs. For a compatible service, set its key, base URL and model together.
+| Feature | Choose one key per row |
+| --- | --- |
+| Image and video generation | `FAL_KEY` or `APIMART_API_KEY` |
+| Design Agent and AI writing | `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` |
 
 <details>
 <summary>fal.ai (<code>FAL_KEY</code>) · 19 image models, 15 video models</summary>
@@ -67,74 +85,38 @@ Local editing and export need no keys. For AI, edit `.env.selfhost` and rerun `s
 - **Images** — Nano Banana 2, 2.1, 3, Pro · GPT Image 2, 2.5 Flare, 2.5 Sunburst, 2.6 Flare, 2.6 Sunburst · Seedream 4.5, 5 Lite, 5 Pro, 5.5 · FLUX.2 Pro, FLUX.3 Image, FLUX.3 Image Klein · Kling Image 4.0, Kling Image 4.0 Long Image · Midjourney v7, v8.1, v8.2 · GPT Image 1.5
 - **Video** — Veo 3.1, 3.1 Fast · Kling 3.0 Pro, 4.5 Preview · Seedance 1.5 Pro, 2.0, 2.0 Fast, 2.5, 2.5 Flash · MiniMax H3 · Grok Imagine Video 1.5 · Happy Horse · MAGI-2 · HappyWan, HappyWan Prime
 
-Check that your account can use the older GPT Image 1.5 and Seedance 1.5 Pro endpoints.
-
 </details>
 
-[Four combinations, copyable examples and upgrade notes](docs/self-hosting.md#provider-keys)
+Docker stores projects in PostgreSQL and media in RustFS. When you generate, the provider receives the prompts and references needed for that request. You pay the provider directly, with no Berryon platform fee.
 
-<details>
-<summary>Configure before starting</summary>
+[Self-hosting guide](docs/self-hosting.md) · [Key configuration examples](docs/self-hosting.md#provider-keys) · [Supported model inputs](docs/self-hosting.md#media-model-coverage)
 
-Run these commands from the repository root, editing `.env.selfhost` between steps if needed. The first command generates the secrets for you. If setting them manually, run `openssl rand -hex 32` separately for each secret in a terminal and paste only the output into the file. Keep `POSTGRES_PASSWORD` and the password in `DATABASE_URL` identical.
+## Development
+
+### Repository layout
+
+| Directory | Purpose |
+| --- | --- |
+| `apps/web` | React app with the design and video canvases |
+| `apps/api` | Hono API for authentication, projects and generation requests |
+| `apps/worker` | Processes generation jobs and stores the resulting media |
+| `packages/shared` | Shared schemas, model capabilities and pricing |
+| `packages/generation-core` | Provider requests and settlement logic |
+
+### Run the development environment
+
+Use Node.js 24 and pnpm 12.5.1. Configure the environment files using the [API](apps/api/.env.example) and [Web](apps/web/.env.example) examples, then run these commands from the repository root.
 
 ```sh
-sh scripts/setup-selfhost.sh --init-only
-```
-
-```sh
-sh scripts/setup-selfhost.sh
-```
-
-</details>
-
-## Design
-
-Arrange references, brand assets and layouts on an infinite canvas. With a model configured, ask the Design Agent to generate variations using a Brand Kit, a Moodboard or a canvas reference.
-
-![Berryon design canvas](docs/assets/oss/infinite-design-canvas.png)
-
-## Model access, costs and data
-
-**Self-hosted (BYOK).** Add your own keys in **Settings → API Keys (BYOK)**. You pay the provider directly. Berryon adds no platform fee. You cover your own infrastructure.
-
-**Berryon Cloud.** Usage is charged to your prepaid balance at the supplier price plus a **20%** platform fee. Review the estimate before running a batch. Stopping a queue can still leave charges for tasks already submitted.
-
-**Data flow.** The default Docker stack stores projects in PostgreSQL and media in RustFS. When you use an external model, the provider receives the prompts and reference media needed for that request.
-
-**Export.** Try desktop Chrome or Edge for MP4. If your browser lacks the required H.264 or AAC support, export may fall back to WebM.
-
-![Self-hosted provider settings](docs/assets/oss/selfhost-byok-settings.png)
-
-## Architecture
-
-The Docker stack runs five services. Caddy serves the web app and proxies API and media requests. The API and worker share PostgreSQL and S3-compatible storage.
-
-| Package / App | Responsibility |
-| :--- | :--- |
-| `apps/web` | React 19 + React Router v8 Framework Mode UI, tldraw Infinite Canvas, Node Flow & Storyboard UI, BYOK Settings |
-| `apps/api` | Hono REST/SSE API, Drizzle ORM, Better Auth, AES-256-GCM (BYOK) |
-| `apps/worker` | Self-host generation job queue consumer & media materializer writing directly to RustFS / S3 |
-| `packages/shared` | Shared Zod schemas, balance & pricing math, model capability catalogs |
-| `packages/generation-core` | Provider-agnostic request/settlement contracts for APIMart and fal.ai |
-
-## Local Monorepo Development
-
-Node.js 24 · pnpm 12.5.1
-
-For local development, configure [API](apps/api/.env.example) and [Web](apps/web/.env.example) environment files first. Run the three development processes in separate terminals.
-
-```bash
 corepack enable
 corepack pnpm@12.5.1 install
-pnpm docker:up          # Start local PostgreSQL
+docker compose -f docker-compose.yml up -d --wait db
 pnpm db:migrate
-pnpm dev:api            # Start Hono API
-pnpm dev:web            # Start React Router web app
-pnpm dev:worker         # Start self-host generation worker
 ```
 
-## Licensing & Enterprise Use
+Start `pnpm dev:api`, `pnpm dev:web` and `pnpm dev:worker` in separate terminals.
+
+## License
 
 Berryon offers an [AGPL-3.0-only](LICENSE) license and a [commercial license](COMMERCIAL-LICENSE.md) from [DUMBOTECH LTD](https://berryon.ai/enterprise). For commercial licensing, contact `enterprise@berryon.ai`. External contributors must accept the [CLA](CLA.md).
 
