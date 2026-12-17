@@ -12,7 +12,7 @@ Créez vos visuels sur une toile infinie. Reliez des nœuds de texte, d’image,
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 [![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
-[Essayer l’éditeur vidéo](https://berryon.ai/flows) · [Première vidéo](../node-flow/quickstart.md) · [Guide d’auto-hébergement](../self-hosting.md) · [Tarification Transparente](https://berryon.ai/compare-pricing)
+[Essayer le design sans connexion](https://berryon.ai/demo/design) · [Essayer la vidéo](https://berryon.ai/demo/video) · [Première vidéo](../node-flow/quickstart.md) · [Guide d’auto-hébergement](../self-hosting.md) · [Tarification Transparente](https://berryon.ai/compare-pricing)
 
 </div>
 

@@ -12,7 +12,7 @@
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 [![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
-[體驗影片畫布](https://berryon.ai/flows) · [第一部短片](../node-flow/quickstart.md) · [自行部署指南](../self-hosting.md) · [透明定價對比](https://berryon.ai/compare-pricing)
+[免登入體驗設計畫布](https://berryon.ai/demo/design) · [體驗影片畫布](https://berryon.ai/demo/video) · [第一部短片](../node-flow/quickstart.md) · [自行部署指南](../self-hosting.md) · [透明定價對比](https://berryon.ai/compare-pricing)
 
 </div>
 

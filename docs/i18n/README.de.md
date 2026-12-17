@@ -12,7 +12,7 @@ Gestalte Motive auf einer unendlichen Leinwand. Verbinde Text-, Bild-, Video- un
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 [![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
-[Videoeditor ausprobieren](https://berryon.ai/flows) · [Erstes Video](../node-flow/quickstart.md) · [Anleitung zum Selbsthosten](../self-hosting.md) · [Transparente Preise](https://berryon.ai/compare-pricing)
+[Design ohne Anmeldung testen](https://berryon.ai/demo/design) · [Video testen](https://berryon.ai/demo/video) · [Erstes Video](../node-flow/quickstart.md) · [Anleitung zum Selbsthosten](../self-hosting.md) · [Transparente Preise](https://berryon.ai/compare-pricing)
 
 </div>
 

@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { HydratedRouter } from "react-router/dom";
+import { isDemoPath } from "@/lib/routes";
 import { initSentry } from "@/lib/sentry";
 import { rememberServerScreen } from "./components/common/loader-timing";
 import { i18nReady } from "./i18n";
@@ -25,7 +26,7 @@ async function hydrate() {
       <HydratedRouter />
     </StrictMode>,
   );
-  scheduleSentryInit();
+  if (!isDemoPath(window.location.pathname)) scheduleSentryInit();
 }
 
 void hydrate();

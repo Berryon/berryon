@@ -12,7 +12,7 @@ Diseña en un lienzo infinito y crea un cortometraje plano a plano conectando no
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 [![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
-[Probar el editor de vídeo](https://berryon.ai/flows) · [Primer vídeo](../node-flow/quickstart.md) · [Guía de autoalojamiento](../self-hosting.md) · [Precios Transparentes](https://berryon.ai/compare-pricing)
+[Probar diseño sin iniciar sesión](https://berryon.ai/demo/design) · [Probar vídeo](https://berryon.ai/demo/video) · [Primer vídeo](../node-flow/quickstart.md) · [Guía de autoalojamiento](../self-hosting.md) · [Precios Transparentes](https://berryon.ai/compare-pricing)
 
 </div>
 

@@ -1,6 +1,8 @@
 # Make a first video in Berryon Beta
 
-Sign in and open **Video** in the sidebar. A regular account can edit videos, use available templates and export a film. The editor works on Berryon Cloud and [local Docker installations](../self-hosting.md). Flow Agent is disabled. You decide which nodes to run.
+For a first export without signing in, open the [video demo](https://berryon.ai/demo/video) in desktop Chrome. Edit **Caption 1**, drag its dot to the second video, then select **Export film** and download the result. The browser uses bundled clips and music. You can also import local media. The demo saves edits in this browser only. It does not run AI or transfer drafts to your account.
+
+For the full editor, sign in and open **Video** in the sidebar. A regular account can edit videos, use available templates and export a film. The editor works on Berryon Cloud and [local Docker installations](../self-hosting.md). Flow Agent is disabled. You decide which nodes to run.
 
 ## Try it with your own clip
 

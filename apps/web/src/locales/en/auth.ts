@@ -3,6 +3,7 @@ import { marketingAuthCopy } from "@/site/data/locales/components.auth";
 const copy = marketingAuthCopy.en;
 
 export const auth = {
+  tryDemo: "Try both canvases without signing in",
   title: "Sign in to Berryon",
   description: copy.body,
   email: "Email address",

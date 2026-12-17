@@ -1,3 +1,9 @@
+export const DEMO_PATHS = ["/demo", "/demo/design", "/demo/video"] as const;
+export function isDemoPath(pathname: string) {
+  const path = pathname.toLowerCase().replace(/\/+$/, "");
+  return DEMO_PATHS.some((item) => item === path);
+}
+
 /**
  * Route path constants
  * Single source of truth for all application routes

@@ -12,7 +12,7 @@
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 [![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
-[영상 캔버스 체험](https://berryon.ai/flows) · [첫 영상 만들기](../node-flow/quickstart.md) · [셀프 호스팅 가이드](../self-hosting.md) · [투명한 가격 비교](https://berryon.ai/compare-pricing)
+[로그인 없이 디자인 체험](https://berryon.ai/demo/design) · [영상 체험](https://berryon.ai/demo/video) · [첫 영상 만들기](../node-flow/quickstart.md) · [셀프 호스팅 가이드](../self-hosting.md) · [투명한 가격 비교](https://berryon.ai/compare-pricing)
 
 </div>
 

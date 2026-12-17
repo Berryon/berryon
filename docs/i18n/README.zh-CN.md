@@ -12,9 +12,17 @@
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 [![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
-[体验视频画布](https://berryon.ai/flows) · [第一部短片](../node-flow/quickstart.md) · [自部署指南](../self-hosting.md) · [透明定价对比](https://berryon.ai/compare-pricing)
+[免登录体验设计画布](https://berryon.ai/demo/design) · [体验视频画布](https://berryon.ai/demo/video) · [第一部短片](../node-flow/quickstart.md) · [自部署指南](../self-hosting.md) · [透明定价对比](https://berryon.ai/compare-pricing)
 
 </div>
+
+## 免登录体验
+
+打开设计画布，改一改《轨道》的海报标题，下载 PNG。切到视频画布，把字幕连到另一个镜头，裁剪片段，导出短片。两块示例画布都不需要账号或 API 密钥。修改和导入的文件仅保存在当前浏览器，不会同步到登录后的项目。使用公用设备时，请在两块画布上分别点击「重置示例」清除草稿。
+
+| [编辑海报](https://berryon.ai/demo/design) | [剪辑短片](https://berryon.ai/demo/video) |
+| --- | --- |
+| [![编辑海报](../assets/oss/demo-design.webp)](https://berryon.ai/demo/design) | [![剪辑短片](../assets/oss/demo-video.webp)](https://berryon.ai/demo/video) |
 
 ## 视频画布（Beta）
 

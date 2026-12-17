@@ -14,6 +14,8 @@ sh scripts/setup-selfhost.sh
 
 The script creates a private `.env.selfhost` with four independent random secrets. It leaves an existing file untouched. It builds the web app, API and worker, starts PostgreSQL and RustFS, and waits for startup. If an image download fails, check Docker's network access and rerun the same command. Completed build layers can be reused.
 
+After setup, try [the poster](http://localhost:8080/demo/design) or [the short film](http://localhost:8080/demo/video) immediately. Neither sample needs an account or provider credentials. The browser stores edits and imported media locally when storage is available. Download your work before clearing site data. Signing in opens a separate workspace for full projects and AI generation.
+
 1. Open [localhost:8080/login](http://localhost:8080/login) in desktop Chrome or Edge. Use the hostname and port printed by the script if you changed the port.
 2. Enter an email address to identify your local account. Request a code. The default local stack sends no email.
 3. Run the following command and find the latest line marked `[SELF-HOST AUTH]` for your address. Enter the six digits after `otp=`. Anyone with log access can read these codes. Keep the logs private.

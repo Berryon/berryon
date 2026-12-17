@@ -12,9 +12,17 @@ Design on an infinite canvas, then build a short film shot by shot with connecte
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](COMMERCIAL-LICENSE.md)
 [![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](docs/self-hosting.md)
 
-[Try the video canvas](https://berryon.ai/flows) · [First video](docs/node-flow/quickstart.md) · [Self-hosting guide](docs/self-hosting.md) · [Transparent Pricing](https://berryon.ai/compare-pricing)
+[Try Design without signing in](https://berryon.ai/demo/design) · [Try Video](https://berryon.ai/demo/video) · [First video](docs/node-flow/quickstart.md) · [Self-hosting guide](docs/self-hosting.md) · [Transparent Pricing](https://berryon.ai/compare-pricing)
 
 </div>
+
+## Try the demo
+
+Edit the **Orbit** poster and download a PNG. Switch to **Video**, connect a caption to a different shot, trim the timeline and export a short film. Both samples work without an account or API key. Edits and imported files stay in this browser and are separate from signed-in projects. Use **Reset sample** on each canvas to clear its draft on a shared device.
+
+| [Edit the poster](https://berryon.ai/demo/design) | [Edit the short film](https://berryon.ai/demo/video) |
+| --- | --- |
+| [![Edit the poster](docs/assets/oss/demo-design.webp)](https://berryon.ai/demo/design) | [![Edit the short film](docs/assets/oss/demo-video.webp)](https://berryon.ai/demo/video) |
 
 ## Video (Beta)
 

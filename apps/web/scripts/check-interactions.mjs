@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium } from "playwright-core";
+import { checkDemoInteractions } from "./check-demo-interactions.mjs";
 import {
   canvasId,
   dialogFlowId,
@@ -26,6 +27,7 @@ if (!chrome && process.env.CI && process.platform === "linux") {
 }
 const browser = await chromium.launch({ executablePath: chrome });
 try {
+  await checkDemoInteractions(browser, output);
   const context = await browser.newContext({
     locale: "en-US",
     viewport: { width: 1470, height: 1033 },

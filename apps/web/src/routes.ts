@@ -1,6 +1,8 @@
 import { type RouteConfig, route } from "@react-router/dev/routes";
 import { LOCALIZED_PUBLIC_LOCALES, publicRouteEntries } from "../public-routes";
 
+import { DEMO_PATHS } from "./lib/routes";
+
 const publicRoutes: RouteConfig = [];
 
 for (const entry of publicRouteEntries) {
@@ -14,4 +16,10 @@ for (const entry of publicRouteEntries) {
   }
 }
 
-export default [...publicRoutes, route("*?", "catchall.tsx")] satisfies RouteConfig;
+export default [
+  ...publicRoutes,
+  ...DEMO_PATHS.map((path) =>
+    route(path.slice(1), "pages/demo/index.tsx", { id: `demo-${path.slice(1).replace("/", "-")}` }),
+  ),
+  route("*?", "catchall.tsx"),
+] satisfies RouteConfig;

@@ -12,7 +12,7 @@
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 [![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
-[動画キャンバスを試す](https://berryon.ai/flows) · [初めての動画制作](../node-flow/quickstart.md) · [セルフホストガイド](../self-hosting.md) · [透明な料金比較](https://berryon.ai/compare-pricing)
+[ログイン不要でデザインを試す](https://berryon.ai/demo/design) · [動画を試す](https://berryon.ai/demo/video) · [初めての動画制作](../node-flow/quickstart.md) · [セルフホストガイド](../self-hosting.md) · [透明な料金比較](https://berryon.ai/compare-pricing)
 
 </div>
 
