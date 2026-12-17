@@ -10,7 +10,6 @@ import {
   getFalEndpoint,
   resolveToUrl,
   resolveVideoToUrl,
-  withRetry,
 } from "./fal-ai-utils";
 import { downloadFalVideoResult, subscribeFalVideo } from "./fal-video-subscribe";
 import type {
@@ -104,15 +103,11 @@ export async function generateFalImages(
   );
 
   const fal = getFalClient();
-  const result = await withRetry(
-    () =>
-      fal.subscribe(endpoint, {
-        input,
-        timeout: GENERATE_TIMEOUT_MS,
-        onEnqueue: params.onProviderRequestId,
-      }),
-    `generateImage(${modelId})`,
-  );
+  const result = await fal.subscribe(endpoint, {
+    input,
+    timeout: GENERATE_TIMEOUT_MS,
+    onEnqueue: params.onProviderRequestId,
+  });
   notifyProviderRequestId(params.onProviderRequestId, result.requestId);
 
   const data = result.data as {
@@ -164,15 +159,11 @@ export async function removeFalBackground(
   });
 
   const fal = getFalClient();
-  const result = await withRetry(
-    () =>
-      fal.subscribe(FAL_REMOVE_BG_MODEL, {
-        input: { image_url: imageUrl },
-        timeout: REMOVE_BG_TIMEOUT_MS,
-        onEnqueue: params.onProviderRequestId,
-      }),
-    "removeBackground",
-  );
+  const result = await fal.subscribe(FAL_REMOVE_BG_MODEL, {
+    input: { image_url: imageUrl },
+    timeout: REMOVE_BG_TIMEOUT_MS,
+    onEnqueue: params.onProviderRequestId,
+  });
   notifyProviderRequestId(params.onProviderRequestId, result.requestId);
 
   const data = result.data as {
@@ -216,15 +207,11 @@ export async function vectorizeFalImage(
   const imageUrl = await resolveToUrl(params.imageData);
 
   const fal = getFalClient();
-  const result = await withRetry(
-    () =>
-      fal.subscribe(FAL_RECRAFT_VECTORIZE_ENDPOINT, {
-        input: { image_url: imageUrl },
-        timeout: VECTORIZE_TIMEOUT_MS,
-        onEnqueue: params.onProviderRequestId,
-      }),
-    "vectorizeImage",
-  );
+  const result = await fal.subscribe(FAL_RECRAFT_VECTORIZE_ENDPOINT, {
+    input: { image_url: imageUrl },
+    timeout: VECTORIZE_TIMEOUT_MS,
+    onEnqueue: params.onProviderRequestId,
+  });
   notifyProviderRequestId(params.onProviderRequestId, result.requestId);
 
   const data = result.data as {
@@ -273,20 +260,16 @@ export async function upscaleFalImage(params: UpscaleImageParams): Promise<Upsca
   });
 
   const fal = getFalClient();
-  const result = await withRetry(
-    () =>
-      fal.subscribe(FAL_UPSCALE_MODEL, {
-        input: {
-          image_url: imageUrl,
-          upscale_mode: "factor",
-          upscale_factor: upscaleFactor,
-          output_format: "png",
-        },
-        timeout: UPSCALE_TIMEOUT_MS,
-        onEnqueue: params.onProviderRequestId,
-      }),
-    `upscale(${params.upscaleFactor})`,
-  );
+  const result = await fal.subscribe(FAL_UPSCALE_MODEL, {
+    input: {
+      image_url: imageUrl,
+      upscale_mode: "factor",
+      upscale_factor: upscaleFactor,
+      output_format: "png",
+    },
+    timeout: UPSCALE_TIMEOUT_MS,
+    onEnqueue: params.onProviderRequestId,
+  });
   notifyProviderRequestId(params.onProviderRequestId, result.requestId);
 
   const data = result.data as {
@@ -345,7 +328,8 @@ export async function generateFalVideo(params: GenerateVideoParams): Promise<Gen
     startImageUrl,
     endImageUrl,
     resolution: params.resolution,
-    generateAudio: params.generateAudio,
+    videoInputMode: params.videoInputMode,
+    generateAudio: params.generateAudio ?? params.audio,
   });
 
   console.log("[fal.ai] Starting video generation", {
@@ -358,13 +342,7 @@ export async function generateFalVideo(params: GenerateVideoParams): Promise<Gen
     resolution: input.resolution,
   });
 
-  const result = await subscribeFalVideo(
-    modelId,
-    falEndpoint,
-    input,
-    `generateVideo(${modelId})`,
-    params.onProviderRequestId,
-  );
+  const result = await subscribeFalVideo(modelId, falEndpoint, input, params.onProviderRequestId);
   return downloadFalVideoResult(result.data, modelId, startTime, "generation", result.requestId);
 }
 
@@ -394,12 +372,6 @@ export async function editFalVideo(params: EditVideoParams): Promise<GenerateVid
     referenceImageCount: referenceImageUrls.length,
   });
 
-  const result = await subscribeFalVideo(
-    modelId,
-    falEndpoint,
-    input,
-    `editVideo(${modelId})`,
-    params.onProviderRequestId,
-  );
+  const result = await subscribeFalVideo(modelId, falEndpoint, input, params.onProviderRequestId);
   return downloadFalVideoResult(result.data, modelId, startTime, "edit", result.requestId);
 }

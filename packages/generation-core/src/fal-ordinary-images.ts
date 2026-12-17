@@ -1,7 +1,7 @@
 type FalOrdinaryImageConfig = {
   endpoint: string;
   editEndpoint?: string;
-  sizeMode: "resolution-string" | "custom-dimensions" | "gpt-image-enum" | "custom-wh";
+  sizeMode: "resolution-string" | "custom-dimensions" | "custom-wh";
   supportsNumImages: boolean;
   defaults?: Readonly<Record<string, unknown>>;
   seedreamTargetPixels?: number;
@@ -59,6 +59,7 @@ export const FAL_ORDINARY_IMAGE_MODEL_CONFIGS = {
     editEndpoint: "fal-ai/bytedance/seedream/v4.5/edit",
     sizeMode: "custom-dimensions",
     supportsNumImages: true,
+    maxReferenceImages: 10,
     seedreamTargetPixels: 5_600_000,
   },
   "seedream-5-lite": {
@@ -66,6 +67,7 @@ export const FAL_ORDINARY_IMAGE_MODEL_CONFIGS = {
     editEndpoint: "fal-ai/bytedance/seedream/v5/lite/edit",
     sizeMode: "custom-dimensions",
     supportsNumImages: true,
+    maxReferenceImages: 10,
     seedreamTargetPixels: 4_500_000,
   },
   "flux-2-pro": {
@@ -73,13 +75,6 @@ export const FAL_ORDINARY_IMAGE_MODEL_CONFIGS = {
     editEndpoint: "fal-ai/flux-2-pro/edit",
     sizeMode: "custom-dimensions",
     supportsNumImages: false,
-    defaults: { output_format: "png" },
-  },
-  "gpt-image-1.5": {
-    endpoint: "fal-ai/gpt-image-1.5",
-    editEndpoint: "fal-ai/gpt-image-1.5/edit",
-    sizeMode: "gpt-image-enum",
-    supportsNumImages: true,
     defaults: { output_format: "png" },
   },
   "gpt-image-2": {
@@ -208,12 +203,6 @@ const IMAGE_SIZE_PIXELS: Record<string, number> = {
   "1K": 1024,
   "2K": 2048,
   "3K": 3072,
-};
-
-const GPT_IMAGE_RATIO_TO_SIZE: Record<string, string> = {
-  "1:1": "1024x1024",
-  "3:2": "1536x1024",
-  "2:3": "1024x1536",
 };
 
 const IDEOGRAM_IMAGE_SIZES = {
@@ -404,10 +393,6 @@ export function buildFalOrdinaryImageSubmission(
         break;
       case "custom-dimensions":
         input.image_size = calculateDimensions(aspectRatio, imageSize, config.seedreamTargetPixels);
-        break;
-      case "gpt-image-enum":
-        input.image_size = GPT_IMAGE_RATIO_TO_SIZE[aspectRatio] ?? "1024x1024";
-        if (request.quality !== undefined) input.quality = request.quality;
         break;
       case "custom-wh":
         input.image_size =

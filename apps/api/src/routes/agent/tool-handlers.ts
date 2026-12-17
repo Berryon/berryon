@@ -244,7 +244,7 @@ export const handleGenerateImage: AgentToolHandler = async (tool, stream, ctx) =
     // Preserve Seedream references for shared validation after the idempotent replay lookup.
     const klingLongImage = model === KLING_V4_LONG_IMAGE_MODEL_ID;
     const referenceLimit =
-      model === "seedream-5-pro"
+      model === "seedream-5-pro" || model === "seedream-4.5"
         ? 14
         : klingLongImage
           ? tool.input.longImageSkill === "webpage"

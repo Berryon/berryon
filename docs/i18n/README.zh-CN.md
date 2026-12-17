@@ -12,19 +12,9 @@
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 [![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
-[免登录体验设计画布](https://demo.berryon.ai/design) · [体验视频画布](https://demo.berryon.ai/video) · [第一部短片](../node-flow/quickstart.md) · [自部署指南](../self-hosting.md) · [透明定价对比](https://berryon.ai/compare-pricing)
+[体验 Berryon Cloud](https://berryon.ai) · [用 Docker 自部署](../self-hosting.md) · [第一部短片](../node-flow/quickstart.md) · [透明定价对比](https://berryon.ai/compare-pricing)
 
 </div>
-
-## 免登录体验
-
-在设计画布上修改护肤品或咖啡海报的标题。切到视频画布，用自带的镜头改字幕、剪辑并导出太空短片或产品广告。在线体验与 Docker 版使用相同的编辑器，无需登录或填写 API 密钥，AI 生成功能已关闭。
-
-修改和导入的文件只保存在当前浏览器。点击「重置」可恢复当前示例。使用公用电脑时，离开前请先下载作品，再清除 `demo.berryon.ai` 的网站数据。
-
-| [编辑海报](https://demo.berryon.ai/design) | [剪辑短片](https://demo.berryon.ai/video) |
-| --- | --- |
-| [![编辑海报](../assets/oss/demo-design.webp)](https://demo.berryon.ai/design) | [![剪辑短片](../assets/oss/demo-video.webp)](https://demo.berryon.ai/video) |
 
 ## 视频画布（Beta）
 
@@ -60,7 +50,7 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --ta
 
 本地编辑和导出无需密钥。要使用 AI，修改仓库根目录的 `.env.selfhost`，再运行 `sh scripts/setup-selfhost.sh`。生成费用由供应商收取。
 
-- **生图和生视频共用一把密钥**。填 `APIMART_API_KEY` 或 `FAL_KEY`，任选其一。两家支持的模型有差异，可以先用纯文字提示词试 Nano Banana 2 和 Kling 3.0 Pro。
+- **生图和生视频共用一把密钥**。填 `APIMART_API_KEY` 或 `FAL_KEY`，任选其一。两家支持的模型有差异，可以先用纯文字提示词试 Nano Banana 2 和 Kling 3.0 Pro。APIMart 覆盖的视频模型更多。只配 fal.ai 时，请查看[模型支持范围](../self-hosting.md#media-model-coverage)。
 - **设计 Agent 和文本节点的 AI 写作再加一把密钥**。填 `OPENAI_API_KEY` 或 `ANTHROPIC_API_KEY`。新版已预填官方地址和默认模型。使用兼容服务时，同时设置该服务的密钥、接口地址和模型名。
 
 <details>

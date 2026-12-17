@@ -162,9 +162,11 @@ export function assertMidjourneyPromptLength(request: GenerateImageParams): void
 export function assertImageGenerationParameters(
   request: Pick<GenerateImage, "model" | "referenceImages" | "numberOfImages" | "imageSize">,
   executionSpec?: GenerationExecutionSpec | null,
+  provider?: "fal" | "apimart",
 ): void {
   const model = getImageModelConfig(request.model);
-  const limit = model?.maxReferenceImages;
+  const limit =
+    provider === "fal" && request.model === "seedream-5-lite" ? 10 : model?.maxReferenceImages;
   if (limit === undefined) return;
   const compiledInput = executionSpec?.adapterKind === "apimart-image" ? executionSpec.input : null;
   const count = Math.max(

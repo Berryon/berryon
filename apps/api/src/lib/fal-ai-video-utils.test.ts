@@ -47,7 +47,6 @@ describe("buildFalVideoRequest", () => {
       input: {
         prompt: "make it move",
         duration: "5",
-        aspect_ratio: "16:9",
         start_image_url: "https://example.com/start.png",
       },
     });
@@ -99,7 +98,6 @@ describe("buildFalVideoRequest", () => {
       input: {
         prompt: "animate the still",
         duration: 5,
-        aspect_ratio: "16:9",
         resolution: "720p",
         image_url: "https://example.com/ref-1.png",
       },

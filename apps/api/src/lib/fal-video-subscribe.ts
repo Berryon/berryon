@@ -1,4 +1,4 @@
-import { downloadFalMedia, withRetry } from "./fal-ai-utils";
+import { downloadFalMedia } from "./fal-ai-utils";
 import type { GenerateVideoResult } from "./generation-types";
 import { getFalClient } from "./media-byok-context";
 
@@ -19,27 +19,22 @@ export async function subscribeFalVideo(
   modelId: string,
   falEndpoint: string,
   input: Record<string, unknown>,
-  label: string,
   onProviderRequestId?: (requestId: string) => void,
 ): Promise<FalVideoResult> {
   const fal = getFalClient();
-  const result = await withRetry(
-    () =>
-      fal.subscribe(falEndpoint, {
-        input,
-        timeout: VIDEO_GENERATE_TIMEOUT_MS,
-        logs: true,
-        onEnqueue: onProviderRequestId,
-        onQueueUpdate: (update) => {
-          if (update.status === "IN_PROGRESS") {
-            for (const log of update.logs || []) {
-              console.log(`[fal.ai] ${modelId}:`, log.message);
-            }
-          }
-        },
-      }),
-    label,
-  );
+  const result = await fal.subscribe(falEndpoint, {
+    input,
+    timeout: VIDEO_GENERATE_TIMEOUT_MS,
+    logs: true,
+    onEnqueue: onProviderRequestId,
+    onQueueUpdate: (update) => {
+      if (update.status === "IN_PROGRESS") {
+        for (const log of update.logs || []) {
+          console.log(`[fal.ai] ${modelId}:`, log.message);
+        }
+      }
+    },
+  });
   notifyProviderRequestId(onProviderRequestId, result.requestId);
 
   return { data: result.data as FalVideoData, requestId: result.requestId };

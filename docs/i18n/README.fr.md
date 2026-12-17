@@ -12,11 +12,9 @@ Créez vos visuels sur une toile infinie. Reliez des nœuds de texte, d’image,
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 [![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
-[Essayer le design sans connexion](https://demo.berryon.ai/design) · [Essayer la vidéo](https://demo.berryon.ai/video) · [Première vidéo](../node-flow/quickstart.md) · [Guide d’auto-hébergement](../self-hosting.md) · [Tarification Transparente](https://berryon.ai/compare-pricing)
+[Essayer Berryon Cloud](https://berryon.ai) · [Déployer avec Docker](../self-hosting.md) · [Première vidéo](../node-flow/quickstart.md) · [Tarification Transparente](https://berryon.ai/compare-pricing)
 
 </div>
-
-La démo utilise les mêmes éditeurs que la version Docker. Elle fonctionne sans compte ni clé API, avec la génération par IA désactivée. Les modifications restent dans ce navigateur.
 
 ## Éditeur vidéo (bêta)
 
@@ -44,7 +42,7 @@ Ouvrez [localhost:8080](http://localhost:8080), saisissez votre adresse e-mail e
 docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
 ```
 
-Après connexion, ouvrez les [exemples locaux](http://localhost:8080/examples/). Choisissez l’un des quatre projets de la démo pour créer une copie modifiable de l’original dans votre espace de travail. Aucune clé API n’est nécessaire.
+Après connexion, ouvrez les [exemples locaux](http://localhost:8080/examples/). Choisissez l’un des quatre projets fournis pour créer une copie modifiable de l’original dans votre espace de travail. Aucune clé API n’est nécessaire.
 
 Pour partir de zéro, choisissez **New → Video**, ajoutez un nœud de texte et saisissez une phrase. Lorsque **Saved** apparaît, rouvrez le projet dans **Video → My videos**.
 
@@ -52,7 +50,7 @@ Pour partir de zéro, choisissez **New → Video**, ajoutez un nœud de texte et
 
 Le montage et l’export en local ne nécessitent aucune clé. Pour utiliser l’IA, modifiez `.env.selfhost` puis relancez `sh scripts/setup-selfhost.sh`. Le fournisseur facture les générations.
 
-- **Images et vidéos** — Une seule clé, `APIMART_API_KEY` ou `FAL_KEY`, suffit pour les modèles pris en charge. Essayez Nano Banana 2 et Kling 3.0 Pro avec du texte seul.
+- **Images et vidéos** — Une seule clé, `APIMART_API_KEY` ou `FAL_KEY`, suffit pour les modèles pris en charge. Essayez Nano Banana 2 et Kling 3.0 Pro avec du texte seul. APIMart propose plus de modèles vidéo. [Modèles disponibles](../self-hosting.md#media-model-coverage)
 - **Agent de conception et rédaction dans les nœuds de texte** — Ajoutez `OPENAI_API_KEY` ou `ANTHROPIC_API_KEY`. Les URL officielles et les modèles par défaut sont préremplis. Pour un service compatible, indiquez sa clé, son URL et son modèle.
 
 [Quatre combinaisons, exemples et conseils de mise à niveau](../self-hosting.md#provider-keys)

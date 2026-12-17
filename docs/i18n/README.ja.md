@@ -12,11 +12,9 @@
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 [![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
-[ログイン不要でデザインを試す](https://demo.berryon.ai/design) · [動画を試す](https://demo.berryon.ai/video) · [初めての動画制作](../node-flow/quickstart.md) · [セルフホストガイド](../self-hosting.md) · [透明な料金比較](https://berryon.ai/compare-pricing)
+[Berryon Cloud を試す](https://berryon.ai) · [Docker でセルフホスト](../self-hosting.md) · [初めての動画制作](../node-flow/quickstart.md) · [透明な料金比較](https://berryon.ai/compare-pricing)
 
 </div>
-
-オンラインデモでは Docker 版と同じエディターをログインや API キーなしで試せます。AI 生成は無効で、変更はこのブラウザーにのみ保存されます。
 
 ## 動画キャンバス（Beta）
 
@@ -44,7 +42,7 @@ sh scripts/setup-selfhost.sh
 docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
 ```
 
-ログイン後、[ローカルのサンプル一覧](http://localhost:8080/examples/)からデモと同じ 4 件のうち 1 件を選ぶと、元のプロジェクトのコピーがワークスペースに作成されます。API キーなしで編集できます。
+ログイン後、[ローカルのサンプル一覧](http://localhost:8080/examples/)から 4 件のサンプルのうち 1 件を選ぶと、元のプロジェクトのコピーがワークスペースに作成されます。API キーなしで編集できます。
 
 新規作成する場合は、**New → Video** でテキストノードを追加し、文章を入力します。**Saved** と表示されたら、**Video → My videos** からプロジェクトを開き直して内容を確認します。
 
@@ -52,7 +50,7 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --ta
 
 ローカルでの編集と書き出しにキーは不要です。AI を使う場合は `.env.selfhost` を編集し、`sh scripts/setup-selfhost.sh` を再実行します。生成料金はプロバイダーから請求されます。
 
-- **画像と動画** — `APIMART_API_KEY` または `FAL_KEY` のどちらか 1 つで両方を生成できます。対応モデルは異なります。まずは Nano Banana 2 と Kling 3.0 Pro にテキストだけを入力してみてください。
+- **画像と動画** — `APIMART_API_KEY` または `FAL_KEY` のどちらか 1 つで両方を生成できます。対応モデルは異なります。まずは Nano Banana 2 と Kling 3.0 Pro にテキストだけを入力してみてください。APIMart の方が動画モデルの選択肢が多くなります。[対応モデル](../self-hosting.md#media-model-coverage)
 - **デザイン Agent とテキストノードの AI 機能** — `OPENAI_API_KEY` または `ANTHROPIC_API_KEY` を追加します。新規設定には公式の URL と既定のモデルが入っています。互換サービスの場合はキー、URL、モデル名をまとめて設定してください。
 
 [4 つの組み合わせ、設定例、アップグレード時の注意点](../self-hosting.md#provider-keys)

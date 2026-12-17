@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildFalInput,
   calculateDimensions,
+  canFalExecuteImageModel,
   FAL_MODEL_CONFIGS,
   getFalEditEndpoint,
   getFalEndpoint,
@@ -175,57 +176,24 @@ describe("FAL_MODEL_CONFIGS", () => {
 
   it("every model has a valid sizeMode", () => {
     for (const [, config] of Object.entries(FAL_MODEL_CONFIGS)) {
-      expect(["resolution-string", "custom-dimensions", "gpt-image-enum", "custom-wh"]).toContain(
-        config.sizeMode,
-      );
+      expect(["resolution-string", "custom-dimensions", "custom-wh"]).toContain(config.sizeMode);
     }
   });
 });
 
-describe("buildFalInput — gpt-image-1.5", () => {
-  it("maps 1:1 → 1024x1024 and includes quality", () => {
-    const input = buildFalInput("gpt-image-1.5", "a cat", "1:1", "1K", 2, undefined, "high");
-    expect(input.image_size).toBe("1024x1024");
-    expect(input.quality).toBe("high");
-    expect(input.num_images).toBe(2);
-    expect(input.output_format).toBe("png");
-    expect(input.prompt).toBe("a cat");
-    expect(input.image_urls).toBeUndefined();
+describe("FAL image capabilities", () => {
+  it("keeps GPT Image 1.5 on APIMart", () => {
+    expect(canFalExecuteImageModel("gpt-image-1.5")).toBe(false);
+    expect(() => getFalEndpoint("gpt-image-1.5")).toThrow();
+    expect(() => getFalEditEndpoint("gpt-image-1.5")).toThrow();
   });
 
-  it("maps 3:2 → 1536x1024", () => {
-    const input = buildFalInput("gpt-image-1.5", "x", "3:2", "1K", 1, undefined, "medium");
-    expect(input.image_size).toBe("1536x1024");
-    expect(input.quality).toBe("medium");
-  });
-
-  it("maps 2:3 → 1024x1536", () => {
-    const input = buildFalInput("gpt-image-1.5", "x", "2:3", "1K", 1, undefined, "low");
-    expect(input.image_size).toBe("1024x1536");
-  });
-
-  it("falls back to 1024x1024 for unknown aspect ratios", () => {
-    const input = buildFalInput("gpt-image-1.5", "x", "16:9", "1K", 1, undefined, "high");
-    expect(input.image_size).toBe("1024x1024");
-  });
-
-  it("omits quality when not provided", () => {
-    const input = buildFalInput("gpt-image-1.5", "x", "1:1", "1K", 1);
-    expect(input.quality).toBeUndefined();
-  });
-
-  it("includes image_urls for edit mode", () => {
-    const input = buildFalInput(
-      "gpt-image-1.5",
-      "x",
-      "1:1",
-      "1K",
-      1,
-      ["https://r2/image.png"],
-      "high",
+  it.each(["seedream-4.5", "seedream-5-lite"])("rejects silently truncated %s inputs", (model) => {
+    const refs = Array.from({ length: 11 }, (_, i) => `https://example.com/${i}.png`);
+    expect(() => buildFalInput(model, "x", "1:1", "2K", 1, refs)).toThrow(/10 reference/);
+    expect(buildFalInput(model, "x", "1:1", "2K", 1, refs.slice(1)).image_urls).toEqual(
+      refs.slice(1),
     );
-    expect(input.image_urls).toEqual(["https://r2/image.png"]);
-    expect(input.image_size).toBe("1024x1024");
   });
 
   it("does not leak quality to non-gpt-image models", () => {

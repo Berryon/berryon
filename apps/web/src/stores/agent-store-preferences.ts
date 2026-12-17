@@ -18,7 +18,12 @@ import {
   writeAgentModelPreferences,
 } from "./agent-model-preferences";
 import type { AgentState } from "./agent-store-types";
-import { DEFAULT_MODEL, DEFAULT_VIDEO_MODEL } from "./ai-store-constants";
+import {
+  DEFAULT_IMAGE_SIZE,
+  DEFAULT_MODEL,
+  DEFAULT_VIDEO_DURATION,
+  DEFAULT_VIDEO_MODEL,
+} from "./ai-store-constants";
 
 const COMPOSER_MODE_STORAGE_KEY = "berryon-chat-composer-mode";
 
@@ -60,8 +65,10 @@ function persistDirectGenerationPreferences(projectId: string | null, state: Age
 }
 
 function getDefaultDirectGenerationState() {
-  const imageDefaults = clampImageParamsForModel(DEFAULT_MODEL, {});
-  const videoDefaults = clampVideoParamsForModel(DEFAULT_VIDEO_MODEL, {});
+  const imageDefaults = clampImageParamsForModel(DEFAULT_MODEL, { imageSize: DEFAULT_IMAGE_SIZE });
+  const videoDefaults = clampVideoParamsForModel(DEFAULT_VIDEO_MODEL, {
+    videoDuration: DEFAULT_VIDEO_DURATION,
+  });
   return {
     directImageModel: DEFAULT_MODEL,
     directVideoModel: DEFAULT_VIDEO_MODEL,

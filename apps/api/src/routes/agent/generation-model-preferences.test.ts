@@ -1,5 +1,5 @@
 import { type AgentGenerationOverrides, getVideoModelConfig } from "@repo/shared";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   formatAgentModelPreferences,
   resolveAgentImageModel,
@@ -81,4 +81,17 @@ describe("agent generation model preferences", () => {
     expect(singular).toContain("Image model: nano-banana-2");
     expect(singular).toContain("Video model: kling-v3-pro");
   });
+});
+
+it("defaults self-hosted Auto to a shared model without changing explicit selections", () => {
+  vi.stubEnv("SELF_HOST_MODE", "true");
+  try {
+    expect(resolveAgentImageModel(undefined)).toBe("nano-banana-2");
+    expect(resolveAgentImageModel("nano-banana-3")).toBe("nano-banana-3");
+    expect(resolveAgentImageModel(undefined, { imageModelIds: ["seedream-4.5"] })).toBe(
+      "seedream-4.5",
+    );
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });

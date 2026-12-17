@@ -36,6 +36,7 @@ import {
   DEFAULT_ASPECT_RATIO,
   DEFAULT_GPT2_HEIGHT,
   DEFAULT_GPT2_WIDTH,
+  DEFAULT_IMAGE_SIZE,
   DEFAULT_MODEL,
   DEFAULT_NUMBER_OF_IMAGES,
   DEFAULT_VIDEO_ASPECT_RATIO,
@@ -455,7 +456,7 @@ export function getVideoRequestResolution(
 export function createDefaultGenerationParams(): GenerationParams {
   const { quality, background, width, height, ...requiredImageDefaults } = clampImageParamsForModel(
     DEFAULT_MODEL,
-    { aspectRatio: DEFAULT_ASPECT_RATIO },
+    { aspectRatio: DEFAULT_ASPECT_RATIO, imageSize: DEFAULT_IMAGE_SIZE },
   );
 
   return {

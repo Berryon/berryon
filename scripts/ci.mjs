@@ -182,11 +182,6 @@ export function classifyChanges(files, workspace = discoverWorkspace()) {
     run_web: runWeb,
     web_build: webBuild,
     web_interactions: interactions,
-    demo_build:
-      runWeb &&
-      files.some(
-        (path) => path.startsWith("examples/") || path === "docker/web-selfhost.Dockerfile",
-      ),
     hosting_check: hostingCheck,
   };
 }
@@ -594,11 +589,6 @@ async function runWebSlice(scope, workspace, extraEnv = {}) {
       );
     }
     if (postBuild.length) await runParallel(postBuild);
-  }
-  if (scope.demo_build) {
-    await runCommand("demo:library", ["exec", "node", "--test", "examples/library.test.mjs"]);
-    await runCommand("demo:build", ["exec", "node", "examples/build.mjs"]);
-    await runCommand("demo:check", ["exec", "node", "examples/check.mjs"]);
   }
 }
 

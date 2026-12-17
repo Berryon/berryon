@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { FalClient } from "@fal-ai/client";
 import * as falClientModule from "@fal-ai/client";
+import { parseFalSubmissionResponse } from "@repo/generation-core";
 import { env } from "../env";
 import { isSelfHostMode } from "./self-host-mode";
 
@@ -14,6 +15,31 @@ const mediaByokStorage = new AsyncLocalStorage<MediaByokContext | undefined>();
 const MAX_BYOK_FAL_CLIENTS = 64;
 const byokFalClients = new Map<string, FalClient>();
 let configuredServerFalKey: string | undefined;
+
+const fetchFalRequest: typeof fetch = async (input, init) => {
+  const url = new URL(input instanceof Request ? input.url : input);
+  const method = init?.method ?? (input instanceof Request ? input.method : "GET");
+  if (method.toUpperCase() !== "POST" || url.hostname !== "queue.fal.run") {
+    return fetch(input, init);
+  }
+  let response: Response;
+  try {
+    response = await fetch(input, { ...init, redirect: "error" });
+    if (response.ok) {
+      const receipt = await response.json();
+      parseFalSubmissionResponse(receipt);
+      return Response.json(receipt, { status: response.status });
+    }
+    if (response.status < 500) {
+      const body = response.body ? await response.arrayBuffer() : null;
+      return new Response(body, response);
+    }
+    await response.body?.cancel();
+  } catch {
+    throw new Error("fal.ai submission outcome unknown");
+  }
+  throw new Error(`fal.ai submission outcome unknown (HTTP ${response.status})`);
+};
 
 /**
  * Runs a media generation task with optional user-supplied BYOK credentials
@@ -78,7 +104,7 @@ export function getFalClient(): FalClient {
         const oldestKey = byokFalClients.keys().next().value;
         if (oldestKey) byokFalClients.delete(oldestKey);
       }
-      client = falClientModule.createFalClient({ credentials: byokKey });
+      client = falClientModule.createFalClient({ credentials: byokKey, fetch: fetchFalRequest });
       byokFalClients.set(byokKey, client);
     }
     return client;
@@ -89,7 +115,7 @@ export function getFalClient(): FalClient {
     throw new Error("fal.ai not configured. Please set FAL_KEY environment variable.");
   }
   if (configuredServerFalKey !== key && typeof falClientModule.fal.config === "function") {
-    falClientModule.fal.config({ credentials: key });
+    falClientModule.fal.config({ credentials: key, fetch: fetchFalRequest });
     configuredServerFalKey = key;
   }
   return falClientModule.fal;

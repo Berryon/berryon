@@ -22,6 +22,8 @@ test("createDefaultGenerationParams mirrors the canvas default image model const
   const params = createDefaultGenerationParams();
 
   assert.equal(params.mediaMode, "image");
+  assert.equal(params.currentModel.id, "nano-banana-3");
+  assert.equal(params.currentVideoModel.id, "veo-3.1-fast-generate-preview");
   assert.equal(params.currentModel.id, DEFAULT_MODEL.id);
   assert.equal(params.currentVideoModel.id, DEFAULT_VIDEO_MODEL.id);
   assert.equal(params.numberOfImages, 1);

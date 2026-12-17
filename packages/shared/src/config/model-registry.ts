@@ -250,6 +250,7 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
   },
   "seedream-4.5": {
     id: "seedream-4.5",
+    maxReferenceImages: 10,
     name: "SeedDream 4.5",
     provider: "fal",
     maxImages: 4,

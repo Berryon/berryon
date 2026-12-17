@@ -64,6 +64,9 @@ export async function prepareStoredGenerationTaskSubmission(input: {
   });
   const provider = input.providerOverride ?? routed.provider;
 
+  if (imageRequest?.model === "seedream-5-lite") {
+    assertImageGenerationParameters(imageRequest, null, provider);
+  }
   assertCanExecuteGenerationTaskProvider(input.aiService, {
     provider,
     registeredProvider: routed.registeredProvider,

@@ -145,16 +145,3 @@ test("portal, shortcut, style and smoke changes run built browser interactions",
   assert.equal(tests.run_web, true);
   assert.equal(tests.web_interactions, false);
 });
-
-test("demo and Docker image changes exercise the self-hosted guest build", () => {
-  for (const path of [
-    "examples/demo/demo-sw.js",
-    "examples/projects/coffee.json",
-    "docker/web-selfhost.Dockerfile",
-  ]) {
-    const scope = classifyChanges([path], ossWorkspace);
-    assert.equal(scope.run_web, true);
-    assert.equal(scope.demo_build, true);
-  }
-  assert.equal(classifyChanges(["README.md"], ossWorkspace).demo_build, false);
-});

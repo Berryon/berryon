@@ -14,8 +14,6 @@ sh scripts/setup-selfhost.sh
 
 The script creates a private `.env.selfhost` with four independent random secrets. It leaves an existing file untouched. It builds the web app, API and worker, starts PostgreSQL and RustFS, and waits for startup. If an image download fails, check Docker's network access and rerun the same command. Completed build layers can be reused.
 
-To try the editors before signing in, open the public [design demo](https://demo.berryon.ai/design) or [video demo](https://demo.berryon.ai/video). Both use the same editors and examples as Docker. The demo runs without API keys, disables AI generation and saves edits and imported files only in this browser. Download your work before clearing site data.
-
 1. Open [localhost:8080/login](http://localhost:8080/login) in desktop Chrome or Edge. Use the hostname and port printed by the script if you changed the port.
 2. Enter an email address to identify your local account. Request a code. The default local stack sends no email.
 3. Run the following command and find the latest line marked `[SELF-HOST AUTH]` for your address. Enter the six digits after `otp=`. Anyone with log access can read these codes. Keep the logs private.
@@ -24,7 +22,7 @@ To try the editors before signing in, open the public [design demo](https://demo
 docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
 ```
 
-4. After signing in, open [localhost:8080/examples/](http://localhost:8080/examples/) on your installation. Choose a skincare or coffee poster, a space short or a product film. Each click creates a new editable project in your local workspace from the bundled original. Guest edits do not transfer. You can edit and export without any provider keys.
+4. After signing in, open [localhost:8080/examples/](http://localhost:8080/examples/) on your installation. Choose a skincare or coffee poster, a space short or a product film. Each click creates a new editable project in your local workspace from the bundled original. You can edit and export without any provider keys.
 5. Choose **Video → Templates** to open a starter on an empty installation, or **New → Video** for a blank canvas. Follow [Make a first video](node-flow/quickstart.md) to try an export without paying a model provider.
 
 ## What runs locally
@@ -60,6 +58,18 @@ The setup script generates the four internal secrets for login, key encryption, 
 ### Choose one media key
 
 Set either `APIMART_API_KEY` or `FAL_KEY` for **both** text-to-image and text-to-video. You can type your own prompt directly into an image or video node. No language model is needed for that. APIMart defaults to `https://api.apimart.ai`. Keep the full fal.ai key, including any colon in it.
+
+### Media model coverage
+
+Choose **APIMart** for the widest selection of video models. **Nano Banana 2** and **Kling 3.0 Pro** are good starting points with either key. The model picker includes models your provider may not support. A model shown there may also require access on your provider account.
+
+| Docker adapter | Image generation | Video generation |
+| --- | --- | --- |
+| Both providers | Nano Banana 2, Nano Banana Pro, Seedream 5 Lite, FLUX.2 Pro, GPT Image 2, GPT Image 2.6 Flare and Sunburst | Kling 3.0 Pro, Seedance 1.5 Pro, Seedance 2.0 and 2.0 Fast, Happy Horse |
+| fal.ai only | Nano Banana 2.1, Seedream 4.5, FLUX.3 Image, Ideogram 4.5 | None |
+| APIMart only | Other image models, including Nano Banana 3, GPT Image 1.5 and Midjourney | Other video models, including Veo and Kling 4.5 Preview |
+
+This table covers generation adapters in this release. Editing tools, voices and individual settings have separate requirements. On fal.ai, use at most ten reference images with Seedream 4.5 or 5 Lite. Choosing a different provider does not grant access to every model in the picker.
 
 ### Add one language model key
 

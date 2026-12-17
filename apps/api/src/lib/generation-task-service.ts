@@ -337,6 +337,9 @@ async function submitGenerationTaskInternal(
       registeredProvider: routed.registeredProvider,
       providerModel,
     });
+    if (input.type === "image_generate" && input.request.model === "seedream-5-lite") {
+      assertImageGenerationParameters(input.request, null, capabilityProvider ?? routed.provider);
+    }
     return routed;
   });
 

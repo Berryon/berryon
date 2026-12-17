@@ -303,69 +303,74 @@ describe("Seedream Pro ordinary image contract", () => {
     expect(routeAIService.getGenerateCalls()).toEqual([]);
   });
 
-  it("replays an existing failed task through HTTP even when its input exceeds the corrected contract", async () => {
-    const idempotencyKey = crypto.randomUUID();
-    const originalRequest = {
-      ...imageRequest,
-      projectId: crypto.randomUUID(),
-      referenceImages: references,
-      numberOfImages: 2,
-    };
-    const existing = {
-      id: crypto.randomUUID(),
-      projectId: originalRequest.projectId,
-      userId: "user-1",
-      source: "ui",
-      type: "image_generate",
-      status: "failed",
-      priority: 0,
-      requestPayload: { operation: "generate", payload: originalRequest },
-      provider: "apimart",
-      providerModel: "seedream-5-pro",
-      providerTaskId: null,
-      providerRequestId: null,
-      reservedMicroUsd: 6,
-      reservationStatus: "refunded",
-      errorCode: "provider_rejected",
-      errorMessage: "provider rejected the submission",
-      attemptCount: 1,
-      executionEngine: "cloudflare_workflow",
-      executionPhase: null,
-      stateVersion: 2,
-      cancellationRequestedAt: null,
-      results: null,
-      startedAt: null,
-      finishedAt: null,
-      heartbeatAt: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      idempotencyKey,
-    };
-    accessDatabase.mockReturnValueOnce({ from: () => ({ where: async () => [existing] }) });
-    const routeAIService = new MockAIService();
-    const canExecuteModel = vi.spyOn(routeAIService, "canExecuteModel");
-    const app = new Hono();
-    app.use("*", async (c, next) => {
-      c.set("aiService", routeAIService);
-      await next();
-    });
-    app.route("/generate", generateRoute);
-    const response = await app.request("/generate", {
-      method: "POST",
-      headers: { "content-type": "application/json", "idempotency-key": idempotencyKey },
-      body: JSON.stringify(originalRequest),
-    });
-    expect(response.status).toBe(201);
-    expect(await response.json()).toMatchObject({
-      success: true,
-      data: {
-        task: { id: existing.id, status: "failed", requestPayload: existing.requestPayload },
-      },
-    });
-    expect(accessDatabase).toHaveBeenCalledTimes(1);
-    expect(canExecuteModel).not.toHaveBeenCalled();
-    expect(routeAIService.getGenerateCalls()).toEqual([]);
-  });
+  it.each(["seedream-5-pro", "seedream-4.5"] as const)(
+    "replays an existing failed %s task through HTTP even when its input exceeds the corrected contract",
+    async (model) => {
+      const idempotencyKey = crypto.randomUUID();
+      const originalRequest = {
+        ...imageRequest,
+        model,
+        imageSize: model === "seedream-4.5" ? "2K" : "1K",
+        projectId: crypto.randomUUID(),
+        referenceImages: references,
+        numberOfImages: 2,
+      };
+      const existing = {
+        id: crypto.randomUUID(),
+        projectId: originalRequest.projectId,
+        userId: "user-1",
+        source: "ui",
+        type: "image_generate",
+        status: "failed",
+        priority: 0,
+        requestPayload: { operation: "generate", payload: originalRequest },
+        provider: model === "seedream-4.5" ? "fal" : "apimart",
+        providerModel: model,
+        providerTaskId: null,
+        providerRequestId: null,
+        reservedMicroUsd: 6,
+        reservationStatus: "refunded",
+        errorCode: "provider_rejected",
+        errorMessage: "provider rejected the submission",
+        attemptCount: 1,
+        executionEngine: "cloudflare_workflow",
+        executionPhase: null,
+        stateVersion: 2,
+        cancellationRequestedAt: null,
+        results: null,
+        startedAt: null,
+        finishedAt: null,
+        heartbeatAt: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        idempotencyKey,
+      };
+      accessDatabase.mockReturnValueOnce({ from: () => ({ where: async () => [existing] }) });
+      const routeAIService = new MockAIService();
+      const canExecuteModel = vi.spyOn(routeAIService, "canExecuteModel");
+      const app = new Hono();
+      app.use("*", async (c, next) => {
+        c.set("aiService", routeAIService);
+        await next();
+      });
+      app.route("/generate", generateRoute);
+      const response = await app.request("/generate", {
+        method: "POST",
+        headers: { "content-type": "application/json", "idempotency-key": idempotencyKey },
+        body: JSON.stringify(originalRequest),
+      });
+      expect(response.status).toBe(201);
+      expect(await response.json()).toMatchObject({
+        success: true,
+        data: {
+          task: { id: existing.id, status: "failed", requestPayload: existing.requestPayload },
+        },
+      });
+      expect(accessDatabase).toHaveBeenCalledTimes(1);
+      expect(canExecuteModel).not.toHaveBeenCalled();
+      expect(routeAIService.getGenerateCalls()).toEqual([]);
+    },
+  );
 
   it("counts appended Moodboard and Brand Kit references without dropping them", () => {
     const compiled = compileGenerationContext({
@@ -705,4 +710,18 @@ describe("video generation model contract", () => {
     expect(accessDatabase).not.toHaveBeenCalled();
     expect(aiService.canExecuteProvider).not.toHaveBeenCalled();
   });
+});
+
+it("limits Seedream to ten images on FAL and retains the APIMart 5 Lite limit", () => {
+  const input = {
+    model: "seedream-5-lite" as const,
+    imageSize: "2K" as const,
+    numberOfImages: 1,
+    referenceImages: Array.from({ length: 11 }, (_, i) => `https://example.com/${i}.jpg`),
+  };
+  expect(() => assertImageGenerationParameters(input, null, "fal")).toThrow(/10 reference/);
+  expect(() => assertImageGenerationParameters(input, null, "apimart")).not.toThrow();
+  expect(() => assertImageGenerationParameters({ ...input, model: "seedream-4.5" })).toThrow(
+    /10 reference/,
+  );
 });

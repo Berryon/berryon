@@ -34,6 +34,8 @@ const unitTests = [
   "fal-ai-video-utils",
   "fal-expand-image",
   "fal-media-download",
+  "fal-submission-retry",
+  "fal-video-frames.property",
   "generation-execution-engine",
   "generation-execution-spec",
   "generation-output-moderation",
