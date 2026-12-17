@@ -1,0 +1,345 @@
+{
+  "document": {
+    "store": {
+      "shape:coffee-1": {
+        "id": "shape:coffee-1",
+        "typeName": "shape",
+        "type": "image",
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "index": "a1",
+        "parentId": "page:page",
+        "isLocked": false,
+        "opacity": 1,
+        "props": {
+          "assetId": "asset:coffee",
+          "w": 1600,
+          "h": 1000,
+          "altText": "coffee",
+          "flipX": false,
+          "flipY": false,
+          "crop": null,
+          "playing": true,
+          "url": ""
+        },
+        "meta": {
+          "source": "uploaded",
+          "name": "Background"
+        }
+      },
+      "shape:coffee-2": {
+        "id": "shape:coffee-2",
+        "typeName": "shape",
+        "type": "text",
+        "x": 82,
+        "y": 72,
+        "rotation": 0,
+        "index": "a2",
+        "parentId": "page:page",
+        "isLocked": false,
+        "opacity": 1,
+        "props": {
+          "font": "sans",
+          "color": "black",
+          "size": "m",
+          "textAlign": "start",
+          "scale": 1,
+          "w": 740,
+          "autoSize": false,
+          "richText": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "02   /   ROASTERY"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "meta": {
+          "textLayout": {
+            "color": "#31211d",
+            "fontId": "inter",
+            "fontSize": 23,
+            "fontWeight": 600,
+            "letterSpacing": 4,
+            "noWrap": false
+          }
+        }
+      },
+      "shape:coffee-3": {
+        "id": "shape:coffee-3",
+        "typeName": "shape",
+        "type": "text",
+        "x": 70,
+        "y": 240,
+        "rotation": 0,
+        "index": "a3",
+        "parentId": "page:page",
+        "isLocked": false,
+        "opacity": 1,
+        "props": {
+          "font": "sans",
+          "color": "black",
+          "size": "m",
+          "textAlign": "start",
+          "scale": 1,
+          "w": 740,
+          "autoSize": false,
+          "richText": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Marea"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "meta": {
+          "textLayout": {
+            "color": "#31211d",
+            "fontId": "inter",
+            "fontSize": 177,
+            "fontWeight": 600,
+            "letterSpacing": -9,
+            "noWrap": false
+          }
+        }
+      },
+      "shape:coffee-4": {
+        "id": "shape:coffee-4",
+        "typeName": "shape",
+        "type": "text",
+        "x": 83,
+        "y": 465,
+        "rotation": 0,
+        "index": "a4",
+        "parentId": "page:page",
+        "isLocked": false,
+        "opacity": 1,
+        "props": {
+          "font": "sans",
+          "color": "black",
+          "size": "m",
+          "textAlign": "start",
+          "scale": 1,
+          "w": 740,
+          "autoSize": false,
+          "richText": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "First light. First cup."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "meta": {
+          "textLayout": {
+            "color": "#31211d",
+            "fontId": "inter",
+            "fontSize": 34,
+            "fontWeight": 400,
+            "letterSpacing": 0,
+            "noWrap": false
+          }
+        }
+      },
+      "shape:coffee-5": {
+        "id": "shape:coffee-5",
+        "typeName": "shape",
+        "type": "text",
+        "x": 83,
+        "y": 535,
+        "rotation": 0,
+        "index": "a5",
+        "parentId": "page:page",
+        "isLocked": false,
+        "opacity": 1,
+        "props": {
+          "font": "sans",
+          "color": "black",
+          "size": "m",
+          "textAlign": "start",
+          "scale": 1,
+          "w": 740,
+          "autoSize": false,
+          "richText": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "SINGLE ORIGIN    •    PERU"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "meta": {
+          "textLayout": {
+            "color": "#31211d",
+            "fontId": "inter",
+            "fontSize": 25,
+            "fontWeight": 500,
+            "letterSpacing": 2,
+            "noWrap": false
+          }
+        }
+      },
+      "shape:coffee-6": {
+        "id": "shape:coffee-6",
+        "typeName": "shape",
+        "type": "text",
+        "x": 84,
+        "y": 892,
+        "rotation": 0,
+        "index": "a6",
+        "parentId": "page:page",
+        "isLocked": false,
+        "opacity": 1,
+        "props": {
+          "font": "sans",
+          "color": "black",
+          "size": "m",
+          "textAlign": "start",
+          "scale": 1,
+          "w": 740,
+          "autoSize": false,
+          "richText": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "WHOLE BEAN    /    250 G"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "meta": {
+          "textLayout": {
+            "color": "#fff1cd",
+            "fontId": "inter",
+            "fontSize": 24,
+            "fontWeight": 600,
+            "letterSpacing": 2,
+            "noWrap": false
+          }
+        }
+      },
+      "asset:coffee": {
+        "typeName": "asset",
+        "id": "asset:coffee",
+        "type": "image",
+        "meta": {},
+        "props": {
+          "name": "coffee",
+          "src": "https://example.invalid/examples/media/coffee.webp",
+          "w": 1600,
+          "h": 1000,
+          "mimeType": "image/webp",
+          "isAnimated": false
+        }
+      },
+      "page:page": {
+        "meta": {},
+        "id": "page:page",
+        "name": "Page 1",
+        "index": "a1",
+        "typeName": "page"
+      },
+      "document:document": {
+        "gridSize": 10,
+        "name": "",
+        "meta": {},
+        "id": "document:document",
+        "typeName": "document"
+      }
+    },
+    "schema": {
+      "schemaVersion": 2,
+      "sequences": {
+        "com.tldraw.store": 4,
+        "com.tldraw.asset": 1,
+        "com.tldraw.camera": 1,
+        "com.tldraw.document": 2,
+        "com.tldraw.instance": 25,
+        "com.tldraw.instance_page_state": 5,
+        "com.tldraw.page": 1,
+        "com.tldraw.instance_presence": 6,
+        "com.tldraw.pointer": 1,
+        "com.tldraw.shape": 4,
+        "com.tldraw.asset.bookmark": 2,
+        "com.tldraw.asset.image": 5,
+        "com.tldraw.asset.video": 5,
+        "com.tldraw.shape.group": 0,
+        "com.tldraw.shape.text": 3,
+        "com.tldraw.shape.bookmark": 2,
+        "com.tldraw.shape.draw": 2,
+        "com.tldraw.shape.geo": 10,
+        "com.tldraw.shape.note": 9,
+        "com.tldraw.shape.line": 5,
+        "com.tldraw.shape.frame": 1,
+        "com.tldraw.shape.arrow": 6,
+        "com.tldraw.shape.highlight": 1,
+        "com.tldraw.shape.embed": 4,
+        "com.tldraw.shape.image": 5,
+        "com.tldraw.shape.video": 4,
+        "com.tldraw.shape.vector-box": 0,
+        "com.tldraw.shape.svg": 0,
+        "com.tldraw.shape.mockup": 0,
+        "com.tldraw.shape.script": 0,
+        "com.tldraw.shape.storyboard-table": 0,
+        "com.tldraw.shape.sticky-note": 0,
+        "com.tldraw.binding.arrow": 1
+      }
+    }
+  },
+  "session": {
+    "version": 0,
+    "currentPageId": "page:page",
+    "exportBackground": true,
+    "isFocusMode": false,
+    "isDebugMode": false,
+    "isToolLocked": false,
+    "isGridMode": false,
+    "pageStates": [
+      {
+        "pageId": "page:page",
+        "camera": {
+          "x": 100,
+          "y": 120,
+          "z": 0.51
+        },
+        "selectedShapeIds": [],
+        "focusedGroupId": null
+      }
+    ]
+  }
+}

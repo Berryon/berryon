@@ -2,7 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": ["scripts/check-marketing-assets.ts"]
+      "entry": ["scripts/check-marketing-assets.ts", "examples/*.{mjs,js}", "examples/demo/*.js"]
     },
     "apps/api": {
       "entry": [

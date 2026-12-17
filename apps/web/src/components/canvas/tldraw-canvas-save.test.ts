@@ -175,6 +175,7 @@ test("canvas departure rerenders save once, use the latest target, and cancel st
       if (changed(slots[index], deps)) slots[index] = { value: callback, deps };
       return slots[index].value;
     },
+    useEffectEvent: (callback: () => void) => callback,
     useEffect,
     useLayoutEffect: useEffect,
   };
@@ -197,6 +198,7 @@ test("canvas departure rerenders save once, use the latest target, and cancel st
   const module = { exports: {} as { TldrawCanvas: (props: object) => void } };
   const dependencies: Record<string, unknown> = {
     react: hooks,
+    "@/env": { env: { VITE_SELF_HOST_MODE: false } },
     "react/jsx-runtime": { jsx: noop, jsxs: noop },
     "react-i18next": { useTranslation: () => ({ t: noop }) },
     "react-router": { useBlocker: () => blocker },
@@ -320,6 +322,7 @@ test("save requests during cache revalidation never mark dirty and settle waiter
       if (changed(slots[index], deps)) slots[index] = { value: callback, deps };
       return slots[index].value;
     },
+    useEffectEvent: (callback: () => void) => callback,
     useEffect,
     useLayoutEffect: useEffect,
   };
@@ -340,6 +343,7 @@ test("save requests during cache revalidation never mark dirty and settle waiter
   const module = { exports: {} as { TldrawCanvas: (props: object) => void } };
   const dependencies: Record<string, unknown> = {
     react: hooks,
+    "@/env": { env: { VITE_SELF_HOST_MODE: false } },
     "react/jsx-runtime": { jsx: noop, jsxs: noop },
     "react-i18next": { useTranslation: () => ({ t: noop }) },
     "react-router": { useBlocker: () => ({ state: "unblocked" }) },
@@ -421,6 +425,9 @@ test("save requests during cache revalidation never mark dirty and settle waiter
 });
 
 function mountTldrawCanvasForSaveTests(options: {
+  selfHost?: boolean;
+  width?: number;
+  pendingDraft?: boolean;
   initialSnapshot: {
     document: { schema: Record<string, unknown>; store: Record<string, unknown> };
     session: Record<string, unknown>;
@@ -468,6 +475,7 @@ function mountTldrawCanvasForSaveTests(options: {
       if (changed(slots[index], deps)) slots[index] = { value: callback, deps };
       return slots[index].value;
     },
+    useEffectEvent: (callback: () => void) => callback,
     useEffect,
     useLayoutEffect: useEffect,
   };
@@ -535,8 +543,10 @@ function mountTldrawCanvasForSaveTests(options: {
   };
 
   const module = { exports: {} as { TldrawCanvas: (props: Record<string, unknown>) => void } };
+  const panelActions: string[] = [];
   const dependencies: Record<string, unknown> = {
     react: hooks,
+    "@/env": { env: { VITE_SELF_HOST_MODE: options.selfHost ?? false } },
     "react/jsx-runtime": { jsx, jsxs: jsx, Fragment: Symbol("Fragment") },
     "react-i18next": { useTranslation: () => ({ t: (k: string) => k }) },
     "react-router": { useBlocker: () => ({ state: "unblocked" }) },
@@ -584,7 +594,13 @@ function mountTldrawCanvasForSaveTests(options: {
             agentPanelSide: "left",
             isMaximized: false,
           }),
-        { getState: () => ({ openPanel: noop, setEditor: noop }) },
+        {
+          getState: () => ({
+            openPanel: () => panelActions.push("open"),
+            closePanel: () => panelActions.push("close"),
+            setEditor: noop,
+          }),
+        },
       ),
     },
     "@/stores/use-canvas-rail-store": {
@@ -594,7 +610,9 @@ function mountTldrawCanvasForSaveTests(options: {
         select({ leftDrawer: null, rightDrawer: null }),
     },
     "@/providers/theme-provider": { useTheme: () => ({ resolvedTheme: "dark" }) },
-    "@/lib/pending-generation-draft-storage": { hasPendingGenerationDraft: () => false },
+    "@/lib/pending-generation-draft-storage": {
+      hasPendingGenerationDraft: () => options.pendingDraft ?? false,
+    },
     "@/lib/canvas-save-queue": { createCanvasSaveQueue: () => queue, saveBeforeCanvasDeparture },
     "@/lib/canvas-events": {
       onCanvasSaveRequest: (handler: (requestId?: string, dirtyOnly?: boolean) => void) => {
@@ -618,7 +636,11 @@ function mountTldrawCanvasForSaveTests(options: {
     {
       module,
       require: (name: string) => dependencies[name] ?? {},
-      window: { addEventListener: noop, removeEventListener: noop, innerWidth: 1440 },
+      window: {
+        addEventListener: noop,
+        removeEventListener: noop,
+        innerWidth: options.width ?? 1440,
+      },
       setTimeout: () => 1,
       clearTimeout: noop,
       requestAnimationFrame: () => 1,
@@ -642,6 +664,7 @@ function mountTldrawCanvasForSaveTests(options: {
 
   return {
     render,
+    panelActions,
     mount: (initialRevision: number) => {
       onMountHandler?.(editor);
       onSnapshotAppliedHandler?.(initialRevision, false);
@@ -656,6 +679,28 @@ function mountTldrawCanvasForSaveTests(options: {
     toasts,
   };
 }
+
+test("only existing narrow self-hosted canvases without a pending draft start collapsed", () => {
+  const snapshot = { document: { schema: {}, store: {} }, session: {} };
+  for (const [selfHost, width, pendingDraft, canvasData, expected] of [
+    [true, 390, false, snapshot, "close"],
+    [true, 768, false, snapshot, "open"],
+    [true, 390, true, snapshot, "open"],
+    [true, 390, false, null, "open"],
+    [false, 390, false, snapshot, "open"],
+  ] as const) {
+    const harness = mountTldrawCanvasForSaveTests({
+      initialSnapshot: snapshot,
+      selfHost,
+      width,
+      pendingDraft,
+      onSave: async () => undefined,
+    });
+    harness.render({ canvasData });
+    harness.render({ canvasData, canvasRevision: 1 });
+    assert.deepEqual(harness.panelActions, [expected]);
+  }
+});
 
 test("renaming project while canvas is dirty keeps canvasRevision intact so save succeeds", async () => {
   const savedPayloads: Array<Record<string, unknown>> = [];

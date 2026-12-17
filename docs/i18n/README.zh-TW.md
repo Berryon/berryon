@@ -12,9 +12,11 @@
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 [![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
-[體驗影片畫布](https://berryon.ai/flows) · [第一部短片](../node-flow/quickstart.md) · [自行部署指南](../self-hosting.md) · [透明定價對比](https://berryon.ai/compare-pricing)
+[免登入體驗設計畫布](https://demo.berryon.ai/design) · [體驗影片畫布](https://demo.berryon.ai/video) · [第一部短片](../node-flow/quickstart.md) · [自行部署指南](../self-hosting.md) · [透明定價對比](https://berryon.ai/compare-pricing)
 
 </div>
+
+線上示範使用與自行部署版相同的編輯器。無需登入或輸入 API 金鑰，AI 生成功能已停用。修改只會儲存在目前的瀏覽器中。
 
 ## 影片畫布（Beta）
 
@@ -42,7 +44,9 @@ sh scripts/setup-selfhost.sh
 docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
 ```
 
-登入後選擇 **New → Video**，新增文字節點並輸入一句話。看到 **Saved** 後，從 **Video → My videos** 重新開啟專案，確認剛才的編輯。
+登入後，開啟[本機範例庫](http://localhost:8080/examples/)，從四個範例中任選一個。工作區會建立一份可編輯的原始範例副本，無需 API 金鑰。
+
+若要從空白畫布開始，請選擇 **New → Video**，新增文字節點並輸入一句話。看到 **Saved** 後，從 **Video → My videos** 重新開啟專案，確認剛才的編輯。
 
 ### 最少需要幾把 API 金鑰？
 

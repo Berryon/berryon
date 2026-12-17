@@ -12,9 +12,11 @@ Créez vos visuels sur une toile infinie. Reliez des nœuds de texte, d’image,
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 [![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
-[Essayer l’éditeur vidéo](https://berryon.ai/flows) · [Première vidéo](../node-flow/quickstart.md) · [Guide d’auto-hébergement](../self-hosting.md) · [Tarification Transparente](https://berryon.ai/compare-pricing)
+[Essayer le design sans connexion](https://demo.berryon.ai/design) · [Essayer la vidéo](https://demo.berryon.ai/video) · [Première vidéo](../node-flow/quickstart.md) · [Guide d’auto-hébergement](../self-hosting.md) · [Tarification Transparente](https://berryon.ai/compare-pricing)
 
 </div>
+
+La démo utilise les mêmes éditeurs que la version Docker. Elle fonctionne sans compte ni clé API, avec la génération par IA désactivée. Les modifications restent dans ce navigateur.
 
 ## Éditeur vidéo (bêta)
 
@@ -42,7 +44,9 @@ Ouvrez [localhost:8080](http://localhost:8080), saisissez votre adresse e-mail e
 docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
 ```
 
-Après connexion, choisissez **New → Video**, ajoutez un nœud de texte et saisissez une phrase. Lorsque **Saved** apparaît, rouvrez le projet dans **Video → My videos**.
+Après connexion, ouvrez les [exemples locaux](http://localhost:8080/examples/). Choisissez l’un des quatre projets de la démo pour créer une copie modifiable de l’original dans votre espace de travail. Aucune clé API n’est nécessaire.
+
+Pour partir de zéro, choisissez **New → Video**, ajoutez un nœud de texte et saisissez une phrase. Lorsque **Saved** apparaît, rouvrez le projet dans **Video → My videos**.
 
 ### Combien de clés API faut-il ?
 

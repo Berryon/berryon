@@ -14,6 +14,8 @@ sh scripts/setup-selfhost.sh
 
 The script creates a private `.env.selfhost` with four independent random secrets. It leaves an existing file untouched. It builds the web app, API and worker, starts PostgreSQL and RustFS, and waits for startup. If an image download fails, check Docker's network access and rerun the same command. Completed build layers can be reused.
 
+To try the editors before signing in, open the public [design demo](https://demo.berryon.ai/design) or [video demo](https://demo.berryon.ai/video). Both use the same editors and examples as Docker. The demo runs without API keys, disables AI generation and saves edits and imported files only in this browser. Download your work before clearing site data.
+
 1. Open [localhost:8080/login](http://localhost:8080/login) in desktop Chrome or Edge. Use the hostname and port printed by the script if you changed the port.
 2. Enter an email address to identify your local account. Request a code. The default local stack sends no email.
 3. Run the following command and find the latest line marked `[SELF-HOST AUTH]` for your address. Enter the six digits after `otp=`. Anyone with log access can read these codes. Keep the logs private.
@@ -22,7 +24,8 @@ The script creates a private `.env.selfhost` with four independent random secret
 docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
 ```
 
-4. Choose **Video → Templates** to open a starter on an empty installation, or **New → Video** for a blank canvas. Follow [Make a first video](node-flow/quickstart.md) to try an export without paying a model provider.
+4. After signing in, open [localhost:8080/examples/](http://localhost:8080/examples/) on your installation. Choose a skincare or coffee poster, a space short or a product film. Each click creates a new editable project in your local workspace from the bundled original. Guest edits do not transfer. You can edit and export without any provider keys.
+5. Choose **Video → Templates** to open a starter on an empty installation, or **New → Video** for a blank canvas. Follow [Make a first video](node-flow/quickstart.md) to try an export without paying a model provider.
 
 ## What runs locally
 

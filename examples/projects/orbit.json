@@ -1,0 +1,149 @@
+{
+  "format": "berryon-node-flow",
+  "version": 2,
+  "revision": 0,
+  "nodes": [
+    {
+      "id": "brief",
+      "type": "text",
+      "position": {
+        "x": 0,
+        "y": 183
+      },
+      "title": "01  /  Creative brief",
+      "text": "Follow a ringed planet at sunrise. Warm copper light, deep blue sky and a pale moon.",
+      "media": null,
+      "draft": {
+        "prompt": "",
+        "count": 1
+      },
+      "origin": null
+    },
+    {
+      "id": "keyframe",
+      "type": "image",
+      "position": {
+        "x": 420,
+        "y": 156
+      },
+      "title": "02  /  Key visual",
+      "media": {
+        "id": "orbit-still",
+        "url": "https://example.invalid/examples/media/orbit.webp",
+        "width": 1600,
+        "height": 1000
+      },
+      "draft": {
+        "prompt": "Frame the planet on the right, with the rings sweeping diagonally across the foreground.",
+        "count": 1,
+        "image": {
+          "model": "nano-banana-2",
+          "imageSize": "1K",
+          "aspectRatio": "16:9"
+        }
+      },
+      "origin": null
+    },
+    {
+      "id": "clip0",
+      "type": "video",
+      "position": {
+        "x": 845,
+        "y": 0
+      },
+      "title": "03  /  Wide orbit",
+      "media": {
+        "id": "orbit-0",
+        "url": "https://example.invalid/examples/media/orbit-1.mp4",
+        "width": 960,
+        "height": 540,
+        "duration": 3
+      },
+      "draft": {
+        "prompt": "Push in slowly toward the ringed planet.",
+        "count": 1,
+        "video": {
+          "model": "kling-v3-pro",
+          "mode": "first-frame",
+          "duration": 5,
+          "aspectRatio": "16:9"
+        }
+      },
+      "origin": null
+    },
+    {
+      "id": "clip1",
+      "type": "video",
+      "position": {
+        "x": 845,
+        "y": 370
+      },
+      "title": "04  /  Close pass",
+      "media": {
+        "id": "orbit-1",
+        "url": "https://example.invalid/examples/media/orbit-2.mp4",
+        "width": 960,
+        "height": 540,
+        "duration": 3
+      },
+      "draft": {
+        "prompt": "Glide over the rings as the moon passes overhead.",
+        "count": 1,
+        "video": {
+          "model": "kling-v3-pro",
+          "mode": "first-frame",
+          "duration": 5,
+          "aspectRatio": "16:9"
+        }
+      },
+      "origin": null
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge0",
+      "source": "brief",
+      "target": "keyframe"
+    },
+    {
+      "id": "edge1",
+      "source": "keyframe",
+      "target": "clip0"
+    },
+    {
+      "id": "edge2",
+      "source": "keyframe",
+      "target": "clip1"
+    }
+  ],
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  },
+  "viewportInitialized": false,
+  "runs": [],
+  "timeline": {
+    "shots": [
+      {
+        "nodeId": "clip0",
+        "trimStart": 0,
+        "trimEnd": 3,
+        "narration": "Beyond the last light.",
+        "shotSize": "wide"
+      },
+      {
+        "nodeId": "clip1",
+        "trimStart": 0,
+        "trimEnd": 3,
+        "narration": "A new world rises.",
+        "shotSize": "close-up"
+      }
+    ],
+    "transition": "cut",
+    "audio": {
+      "musicTrack": "night-air"
+    },
+    "exportQuality": "720p"
+  }
+}
