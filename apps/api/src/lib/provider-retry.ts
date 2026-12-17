@@ -132,6 +132,7 @@ function isApimartTimeoutError(error: unknown): boolean {
 }
 
 export function isProviderRateLimitError(error: unknown): boolean {
+  if (isApimartTimeoutError(error)) return false;
   return getErrorChain(error).some((candidate) => {
     const status = readStatus(getErrorRecord(candidate));
     const message = readMessage(candidate);
@@ -156,6 +157,7 @@ export async function withProviderRateLimitRetry<T>(
     maxRetries?: number;
     initialBackoffMs?: number;
     maxBackoffMs?: number;
+    statusPollDeadlineMs?: number;
   },
 ): Promise<T> {
   const maxRetries = options.maxRetries ?? 3;
@@ -166,14 +168,20 @@ export async function withProviderRateLimitRetry<T>(
     try {
       return await fn();
     } catch (error) {
-      if (!isProviderRateLimitError(error) || attempt === maxRetries) {
-        throw error;
-      }
+      const deadline = options.statusPollDeadlineMs;
+      const rateLimited = isProviderRateLimitError(error);
+      const transientPollFailure =
+        deadline !== undefined &&
+        (isApimartTimeoutError(error) ||
+          (getErrorRecord(error)?.name !== "ApimartApiError" && isRetryableProviderError(error)));
+      if ((!rateLimited && !transientPollFailure) || attempt === maxRetries) throw error;
 
       const retryAfterMs = getRetryAfterFromError(error);
       const backoffMs = retryAfterMs ?? Math.min(maxBackoffMs, initialBackoffMs * 2 ** attempt);
+      if (deadline !== undefined && deadline - Date.now() <= backoffMs) throw error;
+      const reason = rateLimited ? "hit rate limit" : "status request failed";
       console.warn(
-        `[provider] ${options.label} hit rate limit, retrying in ${backoffMs}ms (attempt ${attempt + 1}/${maxRetries})`,
+        `[provider] ${options.label} ${reason}, retrying in ${backoffMs}ms (attempt ${attempt + 1}/${maxRetries})`,
       );
       await sleep(backoffMs);
     }

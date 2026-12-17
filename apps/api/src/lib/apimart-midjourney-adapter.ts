@@ -310,7 +310,10 @@ export class ApimartMidjourneyAdapter {
         }
         return json;
       },
-      { label: `APIMart Midjourney ${init.method ?? "GET"} ${new URL(url).pathname}` },
+      {
+        label: `APIMart Midjourney ${init.method ?? "GET"} ${new URL(url).pathname}`,
+        statusPollDeadlineMs: init.method === "GET" ? deadlineMs : undefined,
+      },
     );
   }
 }

@@ -26,6 +26,7 @@ const unitTests = [
   "apimart-image-model-configs",
   "apimart-media-upload",
   "apimart-provider-http",
+  "apimart-task-poll.property",
   "apimart-video-adapter",
   "byok-crypto",
   "byok-store",
