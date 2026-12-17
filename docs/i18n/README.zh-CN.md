@@ -50,8 +50,26 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --ta
 
 本地编辑和导出无需密钥。要使用 AI，修改仓库根目录的 `.env.selfhost`，再运行 `sh scripts/setup-selfhost.sh`。生成费用由供应商收取。
 
-- **生图和生视频共用一把密钥**。填 `APIMART_API_KEY` 或 `FAL_KEY`，任选其一。两家支持的模型有差异，可以先用纯文字提示词试 Nano Banana 2 和 Kling 3.0 Pro。查看[两家供应商支持的模型和输入方式](../self-hosting.md#media-model-coverage)。
+- **生图和生视频** — 填 `FAL_KEY` 或 `APIMART_API_KEY`，一把密钥就能生成图片和视频。两家支持的模型和[输入方式](../self-hosting.md#media-model-coverage)有所不同。
 - **设计 Agent 和文本节点的 AI 写作再加一把密钥**。填 `OPENAI_API_KEY` 或 `ANTHROPIC_API_KEY`。新版已预填官方地址和默认模型。使用兼容服务时，同时设置该服务的密钥、接口地址和模型名。
+
+<details>
+<summary>fal.ai (<code>FAL_KEY</code>) · 19 款图片模型，15 款视频模型</summary>
+
+- **图片** — Nano Banana 2, 2.1, 3, Pro · GPT Image 2, 2.5 Flare, 2.5 Sunburst, 2.6 Flare, 2.6 Sunburst · Seedream 4.5, 5 Lite, 5 Pro, 5.5 · FLUX.2 Pro, FLUX.3 Image, FLUX.3 Image Klein · Kling Image 4.0, Kling Image 4.0 Long Image · Ideogram 4.5
+- **视频** — Veo 3.1, 3.1 Fast · Kling 3.0 Pro, 4.5 Preview · Seedance 1.5 Pro, 2.0, 2.0 Fast, 2.5, 2.5 Flash · MiniMax H3 · Grok Imagine Video 1.5 · Happy Horse · MAGI-2 · HappyWan, HappyWan Prime
+
+</details>
+
+<details>
+<summary>APIMart (<code>APIMART_API_KEY</code>) · 22 款图片模型，15 款视频模型</summary>
+
+- **图片** — Nano Banana 2, 2.1, 3, Pro · GPT Image 2, 2.5 Flare, 2.5 Sunburst, 2.6 Flare, 2.6 Sunburst · Seedream 4.5, 5 Lite, 5 Pro, 5.5 · FLUX.2 Pro, FLUX.3 Image, FLUX.3 Image Klein · Kling Image 4.0, Kling Image 4.0 Long Image · Midjourney v7, v8.1, v8.2 · GPT Image 1.5
+- **视频** — Veo 3.1, 3.1 Fast · Kling 3.0 Pro, 4.5 Preview · Seedance 1.5 Pro, 2.0, 2.0 Fast, 2.5, 2.5 Flash · MiniMax H3 · Grok Imagine Video 1.5 · Happy Horse · MAGI-2 · HappyWan, HappyWan Prime
+
+GPT Image 1.5 和 Seedance 1.5 Pro 使用旧接口，请先确认账号能否调用。
+
+</details>
 
 <details>
 <summary>四项配置示例和旧版升级提示</summary>

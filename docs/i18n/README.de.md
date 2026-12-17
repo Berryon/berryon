@@ -50,8 +50,26 @@ Für eine leere Leinwand wähle **New → Video**, füge einen Textknoten hinzu 
 
 Lokales Bearbeiten und Exportieren geht ohne Schlüssel. Für KI-Funktionen bearbeite `.env.selfhost` und führe `sh scripts/setup-selfhost.sh` erneut aus. Die Anbieter rechnen die Generierung direkt ab.
 
-- **Bilder und Videos** — Für unterstützte Modelle reicht ein Schlüssel, entweder `APIMART_API_KEY` oder `FAL_KEY`. Probiere Nano Banana 2 und Kling 3.0 Pro mit reinen Texteingaben aus. [Verfügbare Modelle](../self-hosting.md#media-model-coverage)
+- **Bilder und Videos** — Ein Schlüssel genügt für beides. Setze `FAL_KEY` oder `APIMART_API_KEY` und prüfe die [Eingabeformate und Grenzen](../self-hosting.md#media-model-coverage).
 - **Design-Agent und KI in Textknoten** — Ergänze `OPENAI_API_KEY` oder `ANTHROPIC_API_KEY`. Die offiziellen URLs und Standardmodelle sind voreingestellt. Für einen kompatiblen Dienst gib dessen Schlüssel, URL und Modell zusammen an.
+
+<details>
+<summary>fal.ai (<code>FAL_KEY</code>) · 19 Bildmodelle, 15 Videomodelle</summary>
+
+- **Bilder** — Nano Banana 2, 2.1, 3, Pro · GPT Image 2, 2.5 Flare, 2.5 Sunburst, 2.6 Flare, 2.6 Sunburst · Seedream 4.5, 5 Lite, 5 Pro, 5.5 · FLUX.2 Pro, FLUX.3 Image, FLUX.3 Image Klein · Kling Image 4.0, Kling Image 4.0 Long Image · Ideogram 4.5
+- **Videos** — Veo 3.1, 3.1 Fast · Kling 3.0 Pro, 4.5 Preview · Seedance 1.5 Pro, 2.0, 2.0 Fast, 2.5, 2.5 Flash · MiniMax H3 · Grok Imagine Video 1.5 · Happy Horse · MAGI-2 · HappyWan, HappyWan Prime
+
+</details>
+
+<details>
+<summary>APIMart (<code>APIMART_API_KEY</code>) · 22 Bildmodelle, 15 Videomodelle</summary>
+
+- **Bilder** — Nano Banana 2, 2.1, 3, Pro · GPT Image 2, 2.5 Flare, 2.5 Sunburst, 2.6 Flare, 2.6 Sunburst · Seedream 4.5, 5 Lite, 5 Pro, 5.5 · FLUX.2 Pro, FLUX.3 Image, FLUX.3 Image Klein · Kling Image 4.0, Kling Image 4.0 Long Image · Midjourney v7, v8.1, v8.2 · GPT Image 1.5
+- **Videos** — Veo 3.1, 3.1 Fast · Kling 3.0 Pro, 4.5 Preview · Seedance 1.5 Pro, 2.0, 2.0 Fast, 2.5, 2.5 Flash · MiniMax H3 · Grok Imagine Video 1.5 · Happy Horse · MAGI-2 · HappyWan, HappyWan Prime
+
+Prüfe, ob dein Konto die älteren Endpunkte für GPT Image 1.5 und Seedance 1.5 Pro nutzen kann.
+
+</details>
 
 [Alle vier Kombinationen, Beispiele und Hinweise zum Upgrade](../self-hosting.md#provider-keys)
 
