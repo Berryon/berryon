@@ -12,9 +12,11 @@ Gestalte Motive auf einer unendlichen Leinwand. Verbinde Text-, Bild-, Video- un
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 [![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
-[Design ohne Anmeldung testen](https://berryon.ai/demo/design) · [Video testen](https://berryon.ai/demo/video) · [Erstes Video](../node-flow/quickstart.md) · [Anleitung zum Selbsthosten](../self-hosting.md) · [Transparente Preise](https://berryon.ai/compare-pricing)
+[Design ohne Anmeldung testen](https://demo.berryon.ai/design) · [Video testen](https://demo.berryon.ai/video) · [Erstes Video](../node-flow/quickstart.md) · [Anleitung zum Selbsthosten](../self-hosting.md) · [Transparente Preise](https://berryon.ai/compare-pricing)
 
 </div>
+
+Die Demo nutzt dieselben Editoren wie die Docker-Version. Sie läuft ohne Anmeldung oder API-Schlüssel. Die KI-Generierung ist deaktiviert. Änderungen bleiben in diesem Browser.
 
 ## Videoeditor (Beta)
 
@@ -42,7 +44,9 @@ Das Skript erstellt `.env.selfhost` mit zufällig erzeugten Zugangsdaten und sta
 docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
 ```
 
-Wähle nach der Anmeldung **New → Video**, füge einen Textknoten hinzu und schreibe einen Satz. Sobald **Saved** erscheint, öffne das Projekt erneut unter **Video → My videos**.
+Öffne nach der Anmeldung die [lokalen Beispiele](http://localhost:8080/examples/). Wähle eines der vier Projekte aus der Demo, um eine bearbeitbare Kopie des Originals in deinem Arbeitsbereich anzulegen. Dafür brauchst du keinen API-Schlüssel.
+
+Für eine leere Leinwand wähle **New → Video**, füge einen Textknoten hinzu und schreibe einen Satz. Sobald **Saved** erscheint, öffne das Projekt erneut unter **Video → My videos**.
 
 ### Wie viele API-Schlüssel brauche ich?
 

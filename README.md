@@ -12,17 +12,19 @@ Design on an infinite canvas, then build a short film shot by shot with connecte
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](COMMERCIAL-LICENSE.md)
 [![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](docs/self-hosting.md)
 
-[Try Design without signing in](https://berryon.ai/demo/design) · [Try Video](https://berryon.ai/demo/video) · [First video](docs/node-flow/quickstart.md) · [Self-hosting guide](docs/self-hosting.md) · [Transparent Pricing](https://berryon.ai/compare-pricing)
+[Try Design without signing in](https://demo.berryon.ai/design) · [Try Video](https://demo.berryon.ai/video) · [First video](docs/node-flow/quickstart.md) · [Self-hosting guide](docs/self-hosting.md) · [Transparent Pricing](https://berryon.ai/compare-pricing)
 
 </div>
 
 ## Try the demo
 
-Edit the **Orbit** poster and download a PNG. Switch to **Video**, connect a caption to a different shot, trim the timeline and export a short film. Both samples work without an account or API key. Edits and imported files stay in this browser and are separate from signed-in projects. Use **Reset sample** on each canvas to clear its draft on a shared device.
+Change the headline on a skincare or coffee poster. In **Video**, edit the captions and export a space short or a product ad using the included clips. The demo uses the same editors as Docker. No sign-in or API keys are needed. AI generation is disabled.
 
-| [Edit the poster](https://berryon.ai/demo/design) | [Edit the short film](https://berryon.ai/demo/video) |
+Edits and imported files stay in this browser. **Reset** restores the current example. On a shared computer, download your work and clear site data for `demo.berryon.ai` before leaving.
+
+| [Edit the poster](https://demo.berryon.ai/design) | [Edit the short film](https://demo.berryon.ai/video) |
 | --- | --- |
-| [![Edit the poster](docs/assets/oss/demo-design.webp)](https://berryon.ai/demo/design) | [![Edit the short film](docs/assets/oss/demo-video.webp)](https://berryon.ai/demo/video) |
+| [![Edit the poster](docs/assets/oss/demo-design.webp)](https://demo.berryon.ai/design) | [![Edit the short film](docs/assets/oss/demo-video.webp)](https://demo.berryon.ai/video) |
 
 ## Video (Beta)
 
@@ -50,7 +52,9 @@ Open [localhost:8080](http://localhost:8080) and request an email sign-in code. 
 docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
 ```
 
-After signing in, choose **New → Video**. Add a text node, type a line, wait for **Saved**, then reopen the project from **Video → My videos**.
+After signing in, [open the examples](http://localhost:8080/examples/) and pick one of the four demo projects. Berryon creates an editable copy of the original in your local workspace. No API key is needed.
+
+To start with a blank canvas, choose **New → Video**. Add a text node, type a line, wait for **Saved**, then reopen the project from **Video → My videos**.
 
 ### Which API keys do I need?
 

@@ -15,6 +15,7 @@ import {
   type CSSProperties,
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -22,6 +23,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useBlocker } from "react-router";
 import { toast } from "sonner";
+import { env } from "@/env";
 import { usePreventBrowserZoom } from "@/hooks/use-prevent-browser-zoom";
 import type { BrandBindingStatus } from "@/lib/brand-brief";
 import { notifyCanvasSaved, notifyCanvasSaveError, onCanvasSaveRequest } from "@/lib/canvas-events";
@@ -441,10 +443,24 @@ export function TldrawCanvas({
     }
   }, []);
 
+  const showInitialPanel = useEffectEvent(() => {
+    const panel = useAgentStore.getState();
+    if (
+      env.VITE_SELF_HOST_MODE &&
+      window.innerWidth < 768 &&
+      isValidSnapshot(canvasData) &&
+      !hasInitialPendingGenerationDraftRef.current
+    ) {
+      panel.closePanel();
+    } else {
+      panel.openPanel();
+    }
+  });
+
   useLayoutEffect(() => {
     setGenerationTaskProjectId(projectId);
     setProjectId(projectId);
-    useAgentStore.getState().openPanel();
+    showInitialPanel();
   }, [projectId, setGenerationTaskProjectId, setProjectId]);
 
   const handleInitialPendingDraftHandled = useCallback(() => {

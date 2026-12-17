@@ -50,3 +50,7 @@ COPY --from=builder /app/apps/web/build/client/ /usr/share/caddy/
 COPY docker/selfhost.Caddyfile /etc/caddy/Caddyfile
 
 EXPOSE 8080
+
+COPY examples/projects/ /usr/share/caddy/examples/projects/
+COPY examples/media/ /usr/share/caddy/examples/media/
+COPY examples/catalog.js examples/import.js examples/index.html /usr/share/caddy/examples/

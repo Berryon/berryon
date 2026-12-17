@@ -1,4 +1,4 @@
-import { DEMO_PATHS, ROUTES } from "./routes.ts";
+import { ROUTES } from "./routes.ts";
 
 type RouteDefinition = {
   id: string;
@@ -97,5 +97,5 @@ export function productionAppRoutePaths(): string[] {
     }
   };
   collect(appRoutes());
-  return [...paths, ...DEMO_PATHS];
+  return paths;
 }

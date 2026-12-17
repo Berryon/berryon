@@ -144,9 +144,6 @@ test("production hosting derives every app path except labs and the terminal fal
     "/flows/:id",
     "/brand-setup/:projectId",
     "/canvas/:id",
-    "/demo",
-    "/demo/design",
-    "/demo/video",
   ]);
   assert.equal(new Set(paths).size, paths.length);
   assert.equal(paths.includes("*"), false);

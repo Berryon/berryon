@@ -12,9 +12,11 @@ Diseña en un lienzo infinito y crea un cortometraje plano a plano conectando no
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 [![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
-[Probar diseño sin iniciar sesión](https://berryon.ai/demo/design) · [Probar vídeo](https://berryon.ai/demo/video) · [Primer vídeo](../node-flow/quickstart.md) · [Guía de autoalojamiento](../self-hosting.md) · [Precios Transparentes](https://berryon.ai/compare-pricing)
+[Probar diseño sin iniciar sesión](https://demo.berryon.ai/design) · [Probar vídeo](https://demo.berryon.ai/video) · [Primer vídeo](../node-flow/quickstart.md) · [Guía de autoalojamiento](../self-hosting.md) · [Precios Transparentes](https://berryon.ai/compare-pricing)
 
 </div>
+
+La demo usa los mismos editores que la versión de Docker. No necesitas iniciar sesión ni introducir claves de API. La generación con IA está desactivada y los cambios solo se guardan en este navegador.
 
 ## Editor de vídeo (beta)
 
@@ -42,7 +44,9 @@ Abre [localhost:8080](http://localhost:8080), introduce tu correo y solicita un 
 docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
 ```
 
-Una vez dentro, selecciona **New → Video**, añade un nodo de texto y escribe una frase. Cuando veas **Saved**, vuelve a abrir el proyecto desde **Video → My videos**.
+Tras iniciar sesión, abre los [ejemplos locales](http://localhost:8080/examples/). Elige uno de los cuatro proyectos de la demo para crear una copia editable del original en tu espacio de trabajo. No necesitas una clave de API.
+
+Para empezar desde cero, selecciona **New → Video**, añade un nodo de texto y escribe una frase. Cuando veas **Saved**, vuelve a abrir el proyecto desde **Video → My videos**.
 
 ### ¿Cuántas claves de API necesito?
 

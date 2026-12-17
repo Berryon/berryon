@@ -12,9 +12,11 @@
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 [![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
-[로그인 없이 디자인 체험](https://berryon.ai/demo/design) · [영상 체험](https://berryon.ai/demo/video) · [첫 영상 만들기](../node-flow/quickstart.md) · [셀프 호스팅 가이드](../self-hosting.md) · [투명한 가격 비교](https://berryon.ai/compare-pricing)
+[로그인 없이 디자인 체험](https://demo.berryon.ai/design) · [영상 체험](https://demo.berryon.ai/video) · [첫 영상 만들기](../node-flow/quickstart.md) · [셀프 호스팅 가이드](../self-hosting.md) · [투명한 가격 비교](https://berryon.ai/compare-pricing)
 
 </div>
+
+온라인 데모에서는 로그인이나 API 키 없이 Docker 버전과 같은 편집기를 사용할 수 있습니다. AI 생성은 비활성화되어 있으며 변경 사항은 이 브라우저에만 저장됩니다.
 
 ## 영상 캔버스 (Beta)
 
@@ -42,7 +44,9 @@ sh scripts/setup-selfhost.sh
 docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
 ```
 
-로그인 후 **New → Video** 에서 텍스트 노드를 추가하고 한 문장을 입력하세요. **Saved** 가 표시되면 **Video → My videos** 에서 프로젝트를 다시 열어 내용을 확인하세요.
+로그인한 뒤 [로컬 예제](http://localhost:8080/examples/)에서 데모와 동일한 프로젝트 4개 중 하나를 선택하세요. 작업 공간에 원본의 편집 가능한 사본이 만들어집니다. API 키는 필요하지 않습니다.
+
+빈 캔버스에서 시작하려면 **New → Video** 에서 텍스트 노드를 추가하고 한 문장을 입력하세요. **Saved** 가 표시되면 **Video → My videos** 에서 프로젝트를 다시 열어 내용을 확인하세요.
 
 ### API 키가 몇 개 필요한가요?
 

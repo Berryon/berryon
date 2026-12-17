@@ -27,7 +27,6 @@ import { getCheckoutReturnState } from "./lib/checkout-return";
 import { getDocumentLanguage, getPublicLocale } from "./lib/public-locale";
 import { getDefaultSocialImageMeta } from "./lib/public-social-meta";
 import { isReviewUrl } from "./lib/review-url-privacy";
-import { isDemoPath } from "./lib/routes";
 import { common } from "./locales/en/common";
 import { ThemeProvider } from "./providers/theme-provider";
 import { useRechargeStore } from "./stores/use-recharge-store";
@@ -71,7 +70,7 @@ const MARKETING_SERIF_FONT_URL =
 
 export function Layout({ children }: { children: ReactNode }) {
   const pathname = useLocation().pathname;
-  const privateView = isReviewUrl(pathname) || isDemoPath(pathname);
+  const isReview = isReviewUrl(pathname);
   const locale = getDocumentLanguage(pathname, i18n.resolvedLanguage ?? "en");
   const matches = useMatches();
   // The SPA fallback is rendered at "/" during the build, but belongs to the app.
@@ -96,7 +95,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <head>
         <meta charSet="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        {privateView || isFallback ? <meta name="referrer" content="no-referrer" /> : null}
+        {isReview || isFallback ? <meta name="referrer" content="no-referrer" /> : null}
         <meta name="theme-color" content={isMarketing ? "#F7F6F4" : "#09090B"} />
         <link rel="preconnect" href="https://assets.berryon.ai" crossOrigin="anonymous" />
         {(isMarketing || pathname === "/login") && (
@@ -137,7 +136,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
         <Meta />
         <Links crossOrigin="anonymous" />
-        {isFallback ? null : <GoogleAnalytics disabled={privateView} />}
+        {isFallback ? null : <GoogleAnalytics disabled={isReview} />}
       </head>
       <body>
         {children}
@@ -166,13 +165,9 @@ export default function Root() {
   return (
     <ThemeProvider>
       <Toaster position="top-right" richColors closeButton />
-      {!isDemoPath(location.pathname) && (
-        <>
-          <GoogleOneTapPrompt />
-          <SentryUserSync />
-          <AccountSignUpAnalytics />
-        </>
-      )}
+      <GoogleOneTapPrompt />
+      <SentryUserSync />
+      <AccountSignUpAnalytics />
       <Outlet />
       {showPaymentDialogs ? (
         <Suspense

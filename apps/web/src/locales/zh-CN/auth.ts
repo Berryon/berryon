@@ -3,7 +3,6 @@ import { marketingAuthCopy } from "@/site/data/locales/components.auth";
 const copy = marketingAuthCopy["zh-CN"];
 
 export const auth = {
-  tryDemo: "免登录体验设计和视频画布",
   title: "登录 Berryon",
   description: copy.body,
   email: "邮箱地址",

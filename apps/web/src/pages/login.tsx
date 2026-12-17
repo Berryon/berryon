@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Link, Navigate, useLocation, useNavigate } from "react-router";
+import { Navigate, useLocation, useNavigate } from "react-router";
 import { sendLoginOtp, trackLoginTiming } from "@/components/auth/email-otp-send";
 import { LoginLayout } from "@/components/auth/login-layout";
 import { LoginProviders } from "@/components/auth/login-providers";
@@ -351,13 +351,6 @@ export function LoginPage() {
               {isSendingOtp ? t("common:status.sending") : t("auth:sendCode")}
             </Button>
           </form>
-          <Link
-            className="mt-5 block text-center text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
-            reloadDocument
-            to="/demo"
-          >
-            {t("auth:tryDemo")}
-          </Link>
         </>
       )}
     </LoginLayout>

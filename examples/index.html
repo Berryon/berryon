@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Example projects · Berryon</title>
+    <style>
+      :root { color-scheme: dark; background: #121215; color: #f2f2f4; font: 16px system-ui; }
+      body { margin: 4vh auto; max-width: 940px; padding: 24px; }
+      h1 { letter-spacing: -.04em; margin: 24px 0 0; }
+      p { color: #bdbdc9; line-height: 1.5; margin: 8px 0 24px; }
+      main { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(320px,100%),1fr)); gap: 18px; }
+      button { color: inherit; border: 1px solid #37373c; border-radius: 15px; padding: 0 0 15px; font: 600 18px system-ui; text-align: left; overflow: hidden; background: #212127; cursor: pointer; }
+      button:hover, button:focus-visible { border-color: #b7acff; }
+      button:disabled { opacity: .5; cursor: wait; }
+      button .canvas, button .flow { padding: 0; container-type: inline-size; position: relative; background: var(--art) center/cover; aspect-ratio: 2; margin-bottom: 12px; }
+      b { position: absolute; font-weight: 600; }
+      .canvas b { top: 21%; left: 5%; color: #27351b; font-size: 11cqw; letter-spacing: -.05em; }
+      .flow b { bottom: 12px; right: 12px; color: white; background: #000b; padding: 4px 8px; font-size: 12px; border-radius: 6px; }
+      a { color: #cdc5ff; }
+      small, span { display: block; padding: 0 18px; }
+      small { color: #bdbdc9; font-size: 13px; font-weight: 400; margin-bottom: 2px; }
+    </style>
+  </head>
+  <body>
+    <a href="/app">Berryon</a>
+    <h1>Example projects</h1>
+    <p role="status"></p>
+    <main></main>
+    <script type="module" src="/examples/import.js"></script>
+  </body>
+</html>

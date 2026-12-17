@@ -12,17 +12,19 @@
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 [![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
-[免登录体验设计画布](https://berryon.ai/demo/design) · [体验视频画布](https://berryon.ai/demo/video) · [第一部短片](../node-flow/quickstart.md) · [自部署指南](../self-hosting.md) · [透明定价对比](https://berryon.ai/compare-pricing)
+[免登录体验设计画布](https://demo.berryon.ai/design) · [体验视频画布](https://demo.berryon.ai/video) · [第一部短片](../node-flow/quickstart.md) · [自部署指南](../self-hosting.md) · [透明定价对比](https://berryon.ai/compare-pricing)
 
 </div>
 
 ## 免登录体验
 
-打开设计画布，改一改《轨道》的海报标题，下载 PNG。切到视频画布，把字幕连到另一个镜头，裁剪片段，导出短片。两块示例画布都不需要账号或 API 密钥。修改和导入的文件仅保存在当前浏览器，不会同步到登录后的项目。使用公用设备时，请在两块画布上分别点击「重置示例」清除草稿。
+在设计画布上修改护肤品或咖啡海报的标题。切到视频画布，用自带的镜头改字幕、剪辑并导出太空短片或产品广告。在线体验与 Docker 版使用相同的编辑器，无需登录或填写 API 密钥，AI 生成功能已关闭。
 
-| [编辑海报](https://berryon.ai/demo/design) | [剪辑短片](https://berryon.ai/demo/video) |
+修改和导入的文件只保存在当前浏览器。点击「重置」可恢复当前示例。使用公用电脑时，离开前请先下载作品，再清除 `demo.berryon.ai` 的网站数据。
+
+| [编辑海报](https://demo.berryon.ai/design) | [剪辑短片](https://demo.berryon.ai/video) |
 | --- | --- |
-| [![编辑海报](../assets/oss/demo-design.webp)](https://berryon.ai/demo/design) | [![剪辑短片](../assets/oss/demo-video.webp)](https://berryon.ai/demo/video) |
+| [![编辑海报](../assets/oss/demo-design.webp)](https://demo.berryon.ai/design) | [![剪辑短片](../assets/oss/demo-video.webp)](https://demo.berryon.ai/video) |
 
 ## 视频画布（Beta）
 
@@ -50,7 +52,9 @@ sh scripts/setup-selfhost.sh
 docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
 ```
 
-登录后选择 **新建 → 视频**，添加文本节点，输入一句话。看到「已保存」后，从 **视频 → 我的视频** 重新打开项目，检查刚才的编辑。
+登录后，打开[本地示例库](http://localhost:8080/examples/)，从四个示例中任选一个。工作区会创建一份可编辑的原始示例副本，无需 API 密钥。
+
+要从空白画布开始，选择 **新建 → 视频**，添加文本节点，输入一句话。看到「已保存」后，从 **视频 → 我的视频** 重新打开项目，检查刚才的编辑。
 
 ### 最少需要填几个 API 密钥？
 

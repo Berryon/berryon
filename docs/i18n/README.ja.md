@@ -12,9 +12,11 @@
 [![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 [![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
-[ログイン不要でデザインを試す](https://berryon.ai/demo/design) · [動画を試す](https://berryon.ai/demo/video) · [初めての動画制作](../node-flow/quickstart.md) · [セルフホストガイド](../self-hosting.md) · [透明な料金比較](https://berryon.ai/compare-pricing)
+[ログイン不要でデザインを試す](https://demo.berryon.ai/design) · [動画を試す](https://demo.berryon.ai/video) · [初めての動画制作](../node-flow/quickstart.md) · [セルフホストガイド](../self-hosting.md) · [透明な料金比較](https://berryon.ai/compare-pricing)
 
 </div>
+
+オンラインデモでは Docker 版と同じエディターをログインや API キーなしで試せます。AI 生成は無効で、変更はこのブラウザーにのみ保存されます。
 
 ## 動画キャンバス（Beta）
 
@@ -42,7 +44,9 @@ sh scripts/setup-selfhost.sh
 docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
 ```
 
-ログイン後、**New → Video** でテキストノードを追加し、文章を入力します。**Saved** と表示されたら、**Video → My videos** からプロジェクトを開き直して内容を確認します。
+ログイン後、[ローカルのサンプル一覧](http://localhost:8080/examples/)からデモと同じ 4 件のうち 1 件を選ぶと、元のプロジェクトのコピーがワークスペースに作成されます。API キーなしで編集できます。
+
+新規作成する場合は、**New → Video** でテキストノードを追加し、文章を入力します。**Saved** と表示されたら、**Video → My videos** からプロジェクトを開き直して内容を確認します。
 
 ### API キーはいくつ必要ですか？
 
