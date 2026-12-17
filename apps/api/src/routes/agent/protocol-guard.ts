@@ -158,14 +158,16 @@ export function buildMastraProtocolProcessor(input: {
             : reason,
           options,
         );
+      const toolNames = args.toolCalls?.map((tool) => tool.toolName) ?? [];
       const recordViolation = (code: string) => {
+        if (code !== "OUTPUT_REVIEW_UNAVAILABLE" && toolNames.length)
+          input.onRejectedProposal?.(toolNames);
         input.violations.push(code);
         input.tracker?.record("protocol", code);
       };
       const runCorrectionCount = () => input.tracker?.totalCount ?? input.violations.length;
       const canRetryWithinLimit = (limit = MAX_AGENT_PROTOCOL_CORRECTIONS) =>
         args.retryCount < limit && runCorrectionCount() <= MAX_RUN_PROTOCOL_CORRECTIONS;
-      const toolNames = args.toolCalls?.map((tool) => tool.toolName) ?? [];
       const priorTools = history.scope;
       for (const call of args.toolCalls ?? []) history.record(call.toolName, call.args);
       const rejectNarration = () => {
@@ -206,8 +208,6 @@ export function buildMastraProtocolProcessor(input: {
             )
           ) {
             recordViolation(code);
-            if (code !== "OUTPUT_REVIEW_UNAVAILABLE" && calls.length)
-              input.onRejectedProposal?.(toolNames);
             if (code === "OUTPUT_REVIEW_UNAVAILABLE") input.onReviewUnavailable?.(calls);
             abort(
               code === "RESPONSE_LANGUAGE_MISMATCH" && responseLanguage

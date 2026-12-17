@@ -105,6 +105,7 @@ export function imageOutputCountProcessor(input: {
   currentMessage: () => string;
   enabled: () => boolean;
   readCounts: (message: string) => Promise<number[]>;
+  onRejectedProposal?: (names: string[]) => void;
   onSingleImageConfirmed?: (callId: string) => void;
   tracker?: ProcessorRetryTracker;
 }): OutputProcessor {
@@ -120,6 +121,7 @@ export function imageOutputCountProcessor(input: {
       const imageCalls = calls.filter((call) => call.toolName === "generate_image");
       if (!imageCalls.length) return args.messageList;
       const correct = (code: string, reason: string) => {
+        input.onRejectedProposal?.(calls.map((call) => call.toolName));
         input.tracker?.record("image_output_count", code);
         const withinRunBudget =
           !input.tracker || input.tracker.totalCount <= MAX_RUN_PROTOCOL_CORRECTIONS;

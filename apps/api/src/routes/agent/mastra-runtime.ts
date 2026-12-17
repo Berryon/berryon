@@ -170,7 +170,13 @@ export async function runMastraAgentRuntime({
   let receiptOnlyStep: number | undefined;
   const rejectedProposals = new Map<number, string[]>();
   let confirmedImageCall: string | undefined;
-  let replacedImageCall: string | undefined;
+  let suppressedImageCallId =
+    resume?.question.kind === "image" &&
+    resume.stepOffset === 0 &&
+    resume.toolCallId === questionState?.suppressedImageCallId
+      ? resume.toolCallId
+      : undefined;
+  let replacedWithReceipt = false;
   let stopAfterIteration = false;
   // A submitted task ends the turn. A rejected generation sibling gets one bounded parameter repair step first.
   let stopAfterSubmission = false;
@@ -238,6 +244,14 @@ export async function runMastraAgentRuntime({
     { runId, projectId, userId, identity, request },
     { iterations, toolRecords },
   );
+  function snapshotCorrections(index: number, final = false) {
+    const codes = final ? tracker.allCodes() : tracker.codesForStep(index);
+    if (!suppressedImageCallId || (index !== 0 && !final)) return codes;
+    return [
+      ...codes,
+      replacedWithReceipt ? "IMAGE_NARRATION_REPLACED" : "IMAGE_NARRATION_SUPPRESSED",
+    ];
+  }
   const persistSnapshots = async (interrupted = false) => {
     // A failed commit may have an unknown outcome. Never reissue a diagnostic write.
     persistenceStarted = true;
@@ -246,9 +260,7 @@ export async function runMastraAgentRuntime({
       const snapshot = snapshots[index];
       const isFinalNonRetry =
         !interrupted && index === snapshots.length - 1 && snapshot.finishReason !== "retry";
-      const processorCorrections = isFinalNonRetry
-        ? tracker.allCodes()
-        : tracker.codesForStep(index);
+      const processorCorrections = snapshotCorrections(index, isFinalNonRetry);
       const turnResult = await buildTurnResult({
         identity,
         request,
@@ -265,10 +277,9 @@ export async function runMastraAgentRuntime({
         processorCorrections,
       });
       turnResult.rejectedToolNames = rejectedProposals.get(index);
-      if (index === 0 && replacedImageCall) {
+      if (index === 0 && suppressedImageCallId) {
         turnResult.discarded = true;
         turnResult.messageTexts = [];
-        turnResult.processorCorrections = [...processorCorrections, "IMAGE_NARRATION_REPLACED"];
       }
       // Interrupted steps retain raw model text in the trace, but never streamed a visible reply.
       if (interrupted) turnResult.messageTexts = [];
@@ -343,6 +354,7 @@ export async function runMastraAgentRuntime({
         ...snapshotQuestionExecutionState(emitCtx, imageSelection.candidate),
         ...(imageSelection.used ? { pendingImageTargetUsed: true } : {}),
         questionStep: batch.questionStep,
+        ...(iterations.length === 0 && suppressedImageCallId ? { suppressedImageCallId } : {}),
         ...(hasSiblingRepairState
           ? {
               siblingRepair: {
@@ -532,7 +544,7 @@ export async function runMastraAgentRuntime({
       replaceImageNarration: (callId: string) => {
         if (resume || iterations.length || !callId?.trim() || callId !== confirmedImageCall)
           return false;
-        replacedImageCall = callId;
+        suppressedImageCallId = callId;
         return true;
       },
       onReviewUnavailable: (calls: ReviewCall[]) => {
@@ -582,6 +594,7 @@ export async function runMastraAgentRuntime({
               ? !isRepairableGenerationFailure(record)
               : record.status.mutatesCanvas),
         ),
+      onRejectedProposal: protocolProcessorInput.onRejectedProposal,
       onSingleImageConfirmed: (callId) => {
         if (!iterations.length) confirmedImageCall = callId;
       },
@@ -881,7 +894,7 @@ export async function runMastraAgentRuntime({
             turnIndex: stepOffset + index,
             requestHash: hashRequest(step.request?.body),
             usage: normalizeUsage(step.usage),
-            processorCorrections: tracker.codesForStep(index),
+            processorCorrections: snapshotCorrections(index),
           });
         }
         await backfillPersistedStepTelemetry({ runId, updates, contextBudget });
@@ -942,14 +955,15 @@ export async function runMastraAgentRuntime({
         : undefined;
     };
     const lastIteration = iterations.at(-1);
-    if (replacedImageCall && iterations.length === 1 && !blockedReason && !finalToolGuidance) {
+    if (suppressedImageCallId && iterations.length === 1 && !blockedReason && !finalToolGuidance) {
       const calls = lastIteration?.toolCalls ?? [];
       const notice =
         calls.length === 1 &&
-        calls[0].id === replacedImageCall &&
+        calls[0].id === suppressedImageCallId &&
         submittedGenerationNotice(calls, toolRecords, request.responseLanguage ?? userMessage);
       if (!notice) throw new Error("Missing generation receipt after narration replacement");
       finalToolGuidance = notice;
+      replacedWithReceipt = true;
     }
     const submissionNotice = verifiedNotice();
     // Spent corrections end the run, but a final reply that only asks, offers or declines is shown.

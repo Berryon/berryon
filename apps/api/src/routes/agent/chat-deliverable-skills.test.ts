@@ -1,6 +1,8 @@
-import "./output-review.test-support";
+import { eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
+import { db } from "../../db";
+import { agentEvents, agentRuns, agentSteps } from "../../db/schema";
 import { grantGenerationClearance } from "../../lib/generation-clearance-service";
 import * as generation from "../../lib/generation-task-service";
 import { createActiveGenerationLimitError } from "../../lib/generation-task-service-helpers";
@@ -11,6 +13,7 @@ import {
   createScriptedModel,
   emptyCanvas,
   getAssistant,
+  imageCandidate,
   imageCanvas,
   imageIds,
   type ModelResponder,
@@ -26,6 +29,7 @@ import {
 import * as counts from "./deliverables/image-output-count";
 import agentRoute from "./index";
 import * as mastra from "./mastra-model";
+import { classifyStep } from "./output-review.test-support";
 import { getProductSkillDefinition } from "./skill-registry";
 
 vi.mock("../../lib/mock-session", () => ({
@@ -52,8 +56,8 @@ beforeEach(async () => {
   vi.spyOn(counts, "readImageOutputCounts").mockResolvedValue([]);
 });
 
-function script(respond: ModelResponder) {
-  const model = createScriptedModel(respond);
+function script(respond: ModelResponder, narration?: string) {
+  const model = createScriptedModel(respond, narration);
   vi.spyOn(mastra, "createMastraModel").mockReturnValue({
     model: model as unknown as mastra.MastraAgentLanguageModel,
     identity: { provider: "deepseek", protocol: "openai-chat-completions", model: "fixture" },
@@ -380,3 +384,96 @@ it("does not dispatch a quoted submission as ordinary chat when approval is miss
   expect(response.status).toBe(400);
   expect(submit).not.toHaveBeenCalled();
 });
+
+it.each(["submitted", "queue full"])(
+  "keeps rejected narration out of a resumed image choice and its billing (%s)",
+  async (outcome) => {
+    vi.stubEnv("SELF_HOST_MODE", "false");
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
+    if (outcome === "queue full")
+      submit.mockRejectedValueOnce(createActiveGenerationLimitError({ limit: 8, activeCount: 8 }));
+    const canvasContext = imageCanvas();
+    await saveCanvas(projectId, canvasContext);
+    vi.mocked(counts.readImageOutputCounts).mockResolvedValue([1]);
+    classifyStep.mockResolvedValueOnce({
+      claims: [{ kind: "completion", action: "generate_image", evidenceId: null }],
+      documents: [],
+      inventory: false,
+      wrongLanguage: false,
+    });
+    const narration = "I changed it to blue.";
+    const model = script(
+      (step) =>
+        step
+          ? "No changes."
+          : {
+              id: "edit",
+              name: "generate_image",
+              input: {
+                prompt: "Change the product to blue",
+                referenceIds: [imageIds[0]],
+                artifactIntent: "blue product",
+              },
+            },
+      narration,
+    );
+    const initial = await readEvents(
+      await post(app, "chat", {
+        projectId,
+        canvasContext,
+        agentEngine: "mastra",
+        content: [{ type: "text", content: "Change this product to blue." }],
+      }),
+    );
+    const receipt = pendingQuestion(initial, "image");
+    expect(submit).not.toHaveBeenCalled();
+    const scope = questionScope(projectId, receipt);
+    const resumed = await readEvents(
+      await post(app, "questions/answer", {
+        ...scope,
+        answer: imageCandidate(receipt, imageIds[1]).id,
+        canvasContext,
+      }),
+    );
+    expect(submit).toHaveBeenCalledOnce();
+    expect(model.doStreamCalls).toHaveLength(1);
+    const assistant = await getAssistant(app, projectId);
+    const replay = await db.select().from(agentEvents).where(eq(agentEvents.runId, scope.runId));
+    const rows = await db.select().from(agentSteps).where(eq(agentSteps.runId, scope.runId));
+    expect(JSON.stringify([initial, resumed, assistant, replay])).not.toContain(narration);
+    const [run] = await db.select().from(agentRuns).where(eq(agentRuns.id, scope.runId));
+    expect(run).toMatchObject({ billingStatus: "charged", chargedMicroUsd: 0 });
+    const tasks = await projectGenerationTasks(projectId);
+    if (outcome === "queue full") {
+      expect(tasks).toHaveLength(0);
+      expect(assistant.run?.status).toBe("failed");
+      expect(JSON.stringify(assistant.content)).toContain("generation queue is full");
+      expect(JSON.stringify([resumed, assistant, replay])).not.toContain("Generation submitted");
+      expect(rows).toMatchObject([
+        {
+          responseContent: {
+            discarded: true,
+            processorCorrections: ["IMAGE_NARRATION_SUPPRESSED"],
+          },
+        },
+      ]);
+      return;
+    }
+    expect(tasks).toMatchObject([
+      { requestPayload: { payload: { referenceImages: [projectImageUrls[1]] } } },
+    ]);
+    const notice = "Generation submitted. Check the canvas for progress.";
+    expect(assistant.content).toContainEqual({ type: "text", content: notice });
+    expect(rows).toMatchObject([
+      {
+        responseContent: {
+          discarded: true,
+          messageTexts: [notice],
+          processorCorrections: ["IMAGE_NARRATION_REPLACED"],
+        },
+      },
+    ]);
+  },
+);
