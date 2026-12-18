@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="../../apps/web/public/web-app-manifest-192x192.png" width="72" height="72" alt="" />
+
 # Berryon
 
 **グラフィックデザインと動画制作のための AI ワークスペース**
