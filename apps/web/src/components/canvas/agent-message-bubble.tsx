@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Shimmer } from "@/components/ui/shimmer";
 import { isActiveGenerationLimitError } from "@/lib/active-generation-limit";
+import { billingEnabled } from "@/lib/billing-display";
 import { resolveGenerationErrorMessage } from "@/lib/generation-preparation-error";
 import { keyedMessageSegments, withOccurrenceKeys } from "@/lib/list-keys";
 import { cn } from "@/lib/utils";
@@ -331,7 +332,7 @@ function ActionStatusCard({ action, onRetry }: { action: ActionStatus; onRetry?:
       </span>
       {failureCta ? (
         <span className="ml-auto flex shrink-0 items-start gap-1.5">
-          {failureCta.kind === "recharge" ? (
+          {billingEnabled && failureCta.kind === "recharge" ? (
             <ActionStatusChip
               variant="primary"
               onClick={() => openRechargeDialog("insufficient_balance")}
@@ -474,7 +475,7 @@ function GenerationTaskSegmentCard({ task }: { task: AgentMessageGenerationTaskS
   // Only failed cards carry a receipt line; successful generations follow the normal
   // per-generation price and need no per-card accounting.
   let chargeLabel: string | undefined;
-  if (!isSubmittingRetry && task.status === "failed") {
+  if (billingEnabled && !isSubmittingRetry && task.status === "failed") {
     chargeLabel =
       receipt &&
       receipt.chargedMicroUsd !== null &&

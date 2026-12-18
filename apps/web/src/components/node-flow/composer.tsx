@@ -9,6 +9,7 @@ import {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { env } from "@/env";
 import { useCostLabel } from "@/lib/billing-display";
 import {
   FLOW_IMAGE_MODEL,
@@ -213,8 +214,12 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
   const unavailableQuote = isImage
     ? t("invalidImageParameters")
     : (hint ?? t("invalidVideoParameters"));
-  const estimate =
-    microUsd === null ? unavailableQuote : t("composer.estimate", { cost: costLabel(microUsd) });
+  const estimate = env.VITE_SELF_HOST_MODE
+    ? null
+    : microUsd === null
+      ? unavailableQuote
+      : t("composer.estimate", { cost: costLabel(microUsd) });
+  const submitLabel = estimate ? `${runLabel} · ${estimate}` : runLabel;
   const submitIcon = recovering ? (
     <ArrowClockwiseIcon aria-hidden />
   ) : (
@@ -225,16 +230,24 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
       type="button"
       className={isImage ? "nf-image-run-submit" : "nf-composer-run"}
       disabled={runDisabled}
-      aria-label={`${runLabel} · ${estimate}`}
-      title={`${runLabel} · ${estimate}`}
-      onClick={() => ui.onRun(node.id, microUsd ?? undefined)}
+      aria-label={submitLabel}
+      title={submitLabel}
+      onClick={() =>
+        ui.onRun(node.id, env.VITE_SELF_HOST_MODE ? undefined : (microUsd ?? undefined))
+      }
     >
       {isImage ? (
         submitIcon
       ) : (
         <>
-          <FlowIcon name="run-credits" />
-          <span>{microUsd === null ? "—" : costLabel(microUsd)}</span>
+          {estimate ? (
+            <>
+              <FlowIcon name="run-credits" />
+              <span>{microUsd === null ? "—" : costLabel(microUsd)}</span>
+            </>
+          ) : (
+            <span>{runLabel}</span>
+          )}
           <span className="nf-composer-submit">{submitIcon}</span>
         </>
       )}
@@ -400,10 +413,12 @@ function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean
               )}
               {isImage ? (
                 <div className="nf-image-run-control">
-                  <span className="nf-image-run-quote" title={estimate}>
-                    <FlowIcon name="run-credits" />
-                    <span>{microUsd === null ? "—" : costLabel(microUsd)}</span>
-                  </span>
+                  {estimate && (
+                    <span className="nf-image-run-quote" title={estimate}>
+                      <FlowIcon name="run-credits" />
+                      <span>{microUsd === null ? "—" : costLabel(microUsd)}</span>
+                    </span>
+                  )}
                   {submit}
                 </div>
               ) : (

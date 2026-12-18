@@ -20,12 +20,16 @@ after(() => dom.restore());
 test("audio generation uses the connected script unless locally overridden and validates both", () => {
   const node = createNodeFlowNode("audio", { x: 0, y: 0 }, { id: "audio", title: "Voice" });
   const submissions: string[] = [];
+  const caps: (number | undefined)[] = [];
   const panel = (upstreamText: string) => (
     <I18nextProvider i18n={i18n}>
       <NodeFlowAudioNodePanel
         node={node}
         upstreamText={upstreamText}
-        onGenerate={({ text }) => submissions.push(text)}
+        onGenerate={({ text, approvedMicroUsd }) => {
+          submissions.push(text);
+          caps.push(approvedMicroUsd);
+        }}
         onUpload={() => {}}
       />
     </I18nextProvider>
@@ -41,6 +45,12 @@ test("audio generation uses the connected script unless locally overridden and v
   fireEvent.change(input, { target: { value: " Override " } });
   fireEvent.click(generate);
   assert.deepEqual(submissions, ["Connected text", "Override"]);
+  assert.deepEqual(
+    caps,
+    submissions.map(
+      (text) => quoteTtsMicroUsd({ modelId: "kokoro", textLength: text.length }).microUsd,
+    ),
+  );
 });
 
 async function localizedI18n(lng: "en" | "zh-CN") {
@@ -106,7 +116,7 @@ test("a live quote follows the script length and the selected model", async () =
   assert.equal(estimate(), `Estimated cost: ${formatCostUsd(eleven)}`);
 });
 
-test("self-hosted audio nodes quote supplier prices and the minimum charge", async (t) => {
+test("self-hosted audio nodes never quote a price when switching models", async (t) => {
   const original = env.VITE_SELF_HOST_MODE;
   t.after(() => {
     env.VITE_SELF_HOST_MODE = original;
@@ -119,13 +129,12 @@ test("self-hosted audio nodes quote supplier prices and the minimum charge", asy
   assert.equal(estimate(), null);
   const input = view.container.querySelector("textarea")!;
   fireEvent.change(input, { target: { value: "a" } });
-  assert.equal(estimate(), "Estimated cost: $0.001");
+  assert.equal(estimate(), null);
   fireEvent.change(input, { target: { value: "x".repeat(400) } });
   const select = view.container.querySelector<HTMLSelectElement>("[data-audio-tts-model]")!;
   for (const modelId of ["kokoro", "elevenlabs-v4", "minimax-speech-2.8"] as const) {
     fireEvent.change(select, { target: { value: modelId } });
-    const quote = quoteTtsMicroUsd({ modelId, textLength: 400 });
-    assert.equal(estimate(), `Estimated cost: ${formatCostUsd(quote.supplierMicroUsd)}`);
+    assert.equal(estimate(), null);
   }
   fireEvent.change(input, { target: { value: "x".repeat(100000) } });
   assert.equal(estimate(), null);

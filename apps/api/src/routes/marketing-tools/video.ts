@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { zValidator } from "@hono/zod-validator";
 import {
   ERROR_CODES,
@@ -13,13 +14,14 @@ import {
 import { getBalanceMicroUsd } from "../../lib/balance-service";
 import {
   GenerationTaskSubmissionError,
+  replayPrivateAvatarTask,
   submitGenerationTask,
 } from "../../lib/generation-task-service";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
 import { isSelfHostMode } from "../../lib/self-host-mode";
 import "../../services/types";
-import { checkAIRateLimit } from "../ai-images/helpers";
+import { checkAIRateLimit, generationApprovalSchema } from "../ai-images/helpers";
 import { validateMarketingToolUrls } from "./task-response";
 
 const PRIVATE_AVATAR_REFUSED_MESSAGE =
@@ -29,15 +31,19 @@ const PRIVATE_AVATAR_TIMEOUT_MESSAGE =
 const PRIVATE_AVATAR_PROVIDER_ERROR_MESSAGE =
   "The private-likeness review could not be completed. Try again in a moment.";
 
+const videoSchema = marketingVideoGenerateSchema.safeExtend(generationApprovalSchema.shape);
+const marketingPrivateAvatarVideoRequestSchema =
+  marketingPrivateAvatarVideoGenerateSchema.safeExtend(generationApprovalSchema.shape);
+
 export default new Hono()
-  .post("/", zValidator("json", marketingVideoGenerateSchema), async (c) => {
+  .post("/", zValidator("json", videoSchema), async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) return errors.unauthorized(c);
     const rateLimitError = checkAIRateLimit(c, session.user.id);
     if (rateLimitError) return rateLimitError;
     try {
       const data = c.req.valid("json");
-      const { toolSlug, ...request } = data;
+      const { approvedMicroUsd, toolSlug, ...request } = data;
       const referenceImages = request.referenceImages?.length ? request.referenceImages : undefined;
       const task = await submitGenerationTask(
         {
@@ -55,7 +61,7 @@ export default new Hono()
             videoInputMode: request.videoInputMode ?? (referenceImages ? "reference" : undefined),
           },
         },
-        { idempotencyKey: c.req.header("idempotency-key") },
+        { idempotencyKey: c.req.header("idempotency-key"), approvedMicroUsd, approvalIsCap: true },
       );
       return ok(c, { task }, 201);
     } catch (error) {
@@ -67,17 +73,36 @@ export default new Hono()
   })
   .post(
     "/private-avatar",
-    zValidator("json", marketingPrivateAvatarVideoGenerateSchema),
+    zValidator("json", marketingPrivateAvatarVideoRequestSchema),
     async (c) => {
       const session = await getSessionOrMock(c);
       if (!session) return errors.unauthorized(c);
+
+      const { approvedMicroUsd, ...data } = c.req.valid("json");
+      const idempotencyKey = c.req.header("idempotency-key");
+      const privateAvatarRequestHash = createHash("sha256")
+        .update(JSON.stringify(data, Object.keys(data).sort()))
+        .digest("hex");
+      try {
+        const replay = await replayPrivateAvatarTask({
+          userId: session.user.id,
+          idempotencyKey,
+          privateAvatarRequestHash,
+          providerModel: data.model,
+        });
+        if (replay) return ok(c, { task: replay }, 201);
+      } catch (error) {
+        if (error instanceof GenerationTaskSubmissionError) {
+          return err(c, error.status, error.message, error.code, undefined, error.details);
+        }
+        return errors.internal(c, "Failed to recover video generation");
+      }
 
       const aiService = c.var.aiService;
       if (!aiService.isConfigured()) {
         return errors.serviceUnavailable(c, "AI video generation is not configured");
       }
 
-      const data = c.req.valid("json");
       const uploadUrlError = await validateMarketingToolUrls({
         r2Service: c.var.r2Service,
         urls: data.referenceImages,
@@ -94,6 +119,23 @@ export default new Hono()
           duration: data.duration,
           resolution: data.resolution,
         });
+        if (quote.microUsd > 0 && approvedMicroUsd === undefined) {
+          return err(
+            c,
+            409,
+            "Refresh the page to review the current price before submitting.",
+            "QUOTE_CHANGED",
+            undefined,
+            {
+              microUsd: quote.microUsd,
+            },
+          );
+        }
+        if (approvedMicroUsd !== undefined && quote.microUsd > approvedMicroUsd) {
+          return err(c, 409, "Price changed. Please confirm again.", "QUOTE_CHANGED", undefined, {
+            microUsd: quote.microUsd,
+          });
+        }
         const balanceMicroUsd = await getBalanceMicroUsd(session.user.id);
         if (balanceMicroUsd < quote.microUsd) {
           return err(
@@ -154,7 +196,12 @@ export default new Hono()
               videoInputMode: "reference",
             },
           },
-          { idempotencyKey: c.req.header("idempotency-key") },
+          {
+            idempotencyKey,
+            privateAvatarRequestHash,
+            approvedMicroUsd,
+            approvalIsCap: true,
+          },
         );
         return ok(c, { task }, 201);
       } catch (error) {

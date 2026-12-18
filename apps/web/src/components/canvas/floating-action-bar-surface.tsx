@@ -27,11 +27,11 @@ import { MoodboardPicker } from "@/components/moodboards/moodboard-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { MentionItem } from "@/hooks/use-mention-items";
 import type { SelectionState } from "@/hooks/use-selection-state";
-import { useCostLabel } from "@/lib/billing-display";
+import { billingEnabled, useCostLabel } from "@/lib/billing-display";
 import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
 import type { CanvasQuickEditMode } from "./canvas-remix";
 import { QUICK_EDIT_CHIP_KEYS } from "./floating-action-bar-utils";
-import { ModelSelect } from "./model-select";
+import { type ModelOptionListProps, ModelSelect } from "./model-select";
 import { Nb3EditableLayersPill } from "./nb3-output-mode-section";
 import { PromptEditor } from "./prompt-editor";
 import { PromptLibraryPopover } from "./prompt-library-popover";
@@ -95,7 +95,8 @@ interface FloatingActionBarSurfaceProps {
   isVideo: boolean;
   isInpainting: boolean;
   /** Quote for the current settings, in micro-USD. */
-  microUsd: number;
+  microUsd: number | null;
+  quoteMicroUsd?: ModelOptionListProps["quoteMicroUsd"];
   quoteUnavailable?: boolean;
   handleGenerate: () => void;
   handleInpaint: () => void;
@@ -180,6 +181,7 @@ export function FloatingActionBarSurface({
   isVideo,
   isInpainting,
   microUsd,
+  quoteMicroUsd,
   quoteUnavailable = false,
   handleGenerate,
   handleInpaint,
@@ -464,6 +466,7 @@ export function FloatingActionBarSurface({
           )}
           {editMode !== "inpaint" && !isRemixMode && (
             <ModelSelect
+              quoteMicroUsd={quoteMicroUsd}
               className="justify-between border-transparent bg-muted/70 max-md:max-w-[calc(100vw-200px)]"
               mediaMode={mediaMode}
               onMediaModeChange={setMediaMode}
@@ -479,10 +482,13 @@ export function FloatingActionBarSurface({
               type="button"
               onClick={handleInpaint}
               aria-busy={isInpainting}
-              disabled={isInpainting}
+              disabled={isInpainting || quoteUnavailable}
               className="flex h-8 items-center gap-1.5 rounded-full bg-accent/80 px-3 text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
             >
               {isInpainting ? <BerryOrbit /> : <ArrowRightIcon className="size-4" />}
+              {billingEnabled && microUsd !== null && (
+                <span className="text-xs tabular-nums">{costLabel(microUsd)}</span>
+              )}
               <span className="text-sm font-medium">{t("actionBar.inpaint")}</span>
             </button>
           ) : (
@@ -495,9 +501,11 @@ export function FloatingActionBarSurface({
             >
               <span className="flex items-center gap-1.5 px-4">
                 <LightningIcon className="h-3.5 w-3.5 text-yellow-400" weight="fill" />
-                <span className="text-xs font-medium tabular-nums">
-                  {quoteUnavailable ? "—" : costLabel(microUsd)}
-                </span>
+                {billingEnabled && (
+                  <span className="text-xs font-medium tabular-nums">
+                    {quoteUnavailable || microUsd === null ? "—" : costLabel(microUsd)}
+                  </span>
+                )}
                 <span className="text-xs font-semibold">{t("actionBar.generate")}</span>
                 <ArrowRightIcon className="h-3.5 w-3.5" />
               </span>

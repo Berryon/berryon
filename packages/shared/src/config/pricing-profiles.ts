@@ -18,6 +18,7 @@ export type PricingProfileId =
   | "image-nano3"
   | "image-premium"
   | "image-flat"
+  | "image-seedream-45"
   | "image-flux3"
   | "image-flux3-klein"
   | "image-ideogram"
@@ -65,6 +66,7 @@ export interface PricingProfile {
   durationMicroUsdMatrix?: Record<number, number>;
   resolutionDurationMicroUsdMatrix?: Partial<Record<VideoResolution, Record<number, number>>>;
   /** (quality, aspectRatio) → per-image price. Used by gpt-image-1.5. */
+  editQualityMicroUsd?: Partial<Record<ImageQuality, number>>;
   qualityAspectMatrix?: Partial<Record<ImageQuality, Partial<Record<AspectRatio, number>>>>;
   /**
    * (documented size bucket, quality) → price. For models that expose free
@@ -122,9 +124,9 @@ const SEEDANCE_2_5_PUBLIC_480_USD_PER_SECOND = 0.0968;
 const SEEDANCE_2_5_PUBLIC_720_USD_PER_SECOND = 0.216;
 const SEEDANCE_2_5_PUBLIC_1080_USD_PER_SECOND = 0.5346;
 const SEEDANCE_2_5_DURATIONS = Array.from({ length: 27 }, (_, i) => i + 4);
-const SEEDANCE_2_FAST_PUBLIC_480_USD_PER_SECOND = 0.055;
-const SEEDANCE_2_FAST_PUBLIC_720_USD_PER_SECOND = 0.12;
-export const VIDEO_1080P_TO_720P_PIXEL_RATIO = (1920 * 1080) / (1280 * 720);
+const SEEDANCE_2_FAST_PUBLIC_480_USD_PER_SECOND = 0.0562;
+const SEEDANCE_2_FAST_PUBLIC_720_USD_PER_SECOND = 0.121;
+export const SEEDANCE_2_PUBLIC_1080_USD_PER_SECOND = 0.3544;
 const IDEOGRAM_ASPECT_RATIOS = [
   "auto",
   "1:1",
@@ -141,12 +143,11 @@ const IDEOGRAM_ASPECT_RATIOS = [
 export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
   "image-nano21": {
     id: "image-nano21",
-    // fal bills Nano Banana 2.1 by tokens; its medium-thinking examples are
-    // $0.040 / $0.059 / $0.134. These fixed quotes sit above them for the
-    // 4000-character prompt cap. No per-reference list price exists; $0.02 per
-    // reference is the previous 2-credit charge converted at $0.01 per credit.
+    // Fixed estimate including an allowance for thinking, which fal excludes
+    // from short examples. A reference at ~1,120 tokens × $1.764/M is ~$0.002.
+    // Actual token usage can vary and is reconciled separately.
     baseMicroUsd: listUsd(0.06),
-    referenceImageMicroUsd: listUsd(0.02),
+    referenceImageMicroUsd: listUsd(0.002),
     sizeMicroUsdMatrix: {
       "1K": listUsd(0.06),
       "2K": listUsd(0.08),
@@ -193,7 +194,11 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       "4K": listUsd(0.0375),
     },
   },
-  // Shared flat-rate profile for seedream-4.5 and flux-2-pro: $0.035 per output.
+  // fal-ai/bytedance/seedream/v4.5/{text-to-image,edit}, per output.
+  "image-seedream-45": {
+    id: "image-seedream-45",
+    baseMicroUsd: listUsd(0.04),
+  },
   "image-flat": {
     id: "image-flat",
     baseMicroUsd: listUsd(0.035),
@@ -216,11 +221,13 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
   },
   "image-ideogram": {
     id: "image-ideogram",
+    // ideogram/v4.5/edit has a distinct High tier.
+    editQualityMicroUsd: { high: listUsd(0.22) },
     baseMicroUsd: listUsd(0.06),
     qualityAspectMatrix: {
       low: Object.fromEntries(IDEOGRAM_ASPECT_RATIOS.map((ratio) => [ratio, listUsd(0.03)])),
       medium: Object.fromEntries(IDEOGRAM_ASPECT_RATIOS.map((ratio) => [ratio, listUsd(0.06)])),
-      high: Object.fromEntries(IDEOGRAM_ASPECT_RATIOS.map((ratio) => [ratio, listUsd(0.22)])),
+      high: Object.fromEntries(IDEOGRAM_ASPECT_RATIOS.map((ratio) => [ratio, listUsd(0.1)])),
     },
   },
   // Seedream 5 Lite APIMart public list (`doubao-seedream-5-0-lite`): $0.035 per output.
@@ -411,10 +418,10 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
   },
   "video-kling-45": {
     id: "video-kling-45",
-    baseMicroUsd: listUsd(0.22059),
+    baseMicroUsd: listUsd(0.220588),
     resolutionDurationMicroUsdMatrix: {
-      "480p": durationMicroUsdFromList(0.05882, KLING_45_DURATIONS),
-      "1080p": durationMicroUsdFromList(0.22059, KLING_45_DURATIONS),
+      "480p": durationMicroUsdFromList(0.058824, KLING_45_DURATIONS),
+      "1080p": durationMicroUsdFromList(0.220588, KLING_45_DURATIONS),
     },
   },
   // kling-v3-pro APIMart public list: $0.112/s.
@@ -429,24 +436,21 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     baseMicroUsd: listUsd(0.2), // per-second anchor
     durationMicroUsdMatrix: durationMicroUsdFromList(0.2, [4, 5, 6, 7, 8]),
   },
-  // seedance-v1.5-pro public list: $0.052/s.
+  // seedance-v1.5-pro public list: $0.055/s.
   "video-seedance": {
     id: "video-seedance",
-    baseMicroUsd: listUsd(0.052), // per-second anchor
-    durationMicroUsdMatrix: durationMicroUsdFromList(0.052, [4, 5, 6, 7, 8, 9, 10, 11, 12]),
+    baseMicroUsd: listUsd(0.055), // per-second anchor
+    durationMicroUsdMatrix: durationMicroUsdFromList(0.055, [4, 5, 6, 7, 8, 9, 10, 11, 12]),
   },
   // 2026-12-04 APIMart public list: seedance-2.0 480p $0.066/s, 720p $0.142/s.
-  // 1080p is the 720p rate scaled by pixel count.
+  // Use the published 1080p rate, including for durations outside the matrix.
   "video-seedance-2": {
     id: "video-seedance-2",
     baseMicroUsd: listUsd(SEEDANCE_2_PUBLIC_720_USD_PER_SECOND),
     resolutionDurationMicroUsdMatrix: {
       "480p": durationMicroUsdFromList(SEEDANCE_2_PUBLIC_480_USD_PER_SECOND, DURATIONS_4_TO_15),
       "720p": durationMicroUsdFromList(SEEDANCE_2_PUBLIC_720_USD_PER_SECOND, DURATIONS_4_TO_15),
-      "1080p": durationMicroUsdFromList(
-        SEEDANCE_2_PUBLIC_720_USD_PER_SECOND * VIDEO_1080P_TO_720P_PIXEL_RATIO,
-        DURATIONS_4_TO_15,
-      ),
+      "1080p": durationMicroUsdFromList(SEEDANCE_2_PUBLIC_1080_USD_PER_SECOND, DURATIONS_4_TO_15),
     },
   },
   // seedance-2.5 APIMart public list: 480p $0.0968/s, 720p $0.216/s, 1080p $0.5346/s.
@@ -479,7 +483,7 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       "720p": durationMicroUsdFromList(0.14192, SEEDANCE_2_5_DURATIONS),
     },
   },
-  // seedance-2.0-fast public list: 480p $0.055/s, 720p $0.12/s.
+  // seedance-2.0-fast public list: 480p $0.0562/s, 720p $0.121/s.
   "video-seedance-2-fast": {
     id: "video-seedance-2-fast",
     baseMicroUsd: listUsd(SEEDANCE_2_FAST_PUBLIC_720_USD_PER_SECOND),
@@ -495,16 +499,16 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       "1080p": {},
     },
   },
-  // happy-horse public list: 720p $0.14/s, 1080p $0.28/s.
+  // happy-horse public list: 720p $0.1625/s, 1080p $0.2875/s.
   "video-happy-horse": {
     id: "video-happy-horse",
-    baseMicroUsd: listUsd(0.28), // 1080p per-second fallback anchor
+    baseMicroUsd: listUsd(0.2875), // 1080p per-second fallback anchor
     resolutionDurationMicroUsdMatrix: {
-      "720p": durationMicroUsdFromList(0.14, DURATIONS_3_TO_15),
-      "1080p": durationMicroUsdFromList(0.28, DURATIONS_3_TO_15),
+      "720p": durationMicroUsdFromList(0.1625, DURATIONS_3_TO_15),
+      "1080p": durationMicroUsdFromList(0.2875, DURATIONS_3_TO_15),
     },
   },
-  // happy-horse video edit public list: 720p $0.28/s, 1080p $0.56/s.
+  // Happy Horse edit allowance per input second. Confirm input vs output units against bills.
   "video-edit-happy-horse": {
     id: "video-edit-happy-horse",
     baseMicroUsd: listUsd(0.56), // 1080p per-second fallback anchor

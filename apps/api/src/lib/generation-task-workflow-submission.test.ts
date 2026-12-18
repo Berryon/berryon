@@ -241,6 +241,7 @@ describe("Cloudflare Workflow generation submission", () => {
       },
       provider: "fal",
       providerModel: "nano-banana-2",
+      reservedMicroUsd: 18_000,
       reservationStatus: "refunded",
     });
     const retryRequestId = crypto.randomUUID();
@@ -298,6 +299,7 @@ describe("Cloudflare Workflow generation submission", () => {
       },
       provider: "apimart",
       providerModel: "midjourney-v8.2",
+      reservedMicroUsd: 82_560,
       reservationStatus: "refunded",
     });
     await expect(

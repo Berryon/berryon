@@ -25,6 +25,7 @@ after(() => dom.restore());
 const PROJECT_ID = "00000000-0000-4000-8000-000000000001";
 
 function renderPanel(options: {
+  selfHostMode?: boolean;
   document: NodeFlowDocument;
   textNode: NodeFlowNode;
   requests: FlowTextGenerateRequest[];
@@ -75,7 +76,7 @@ function renderPanel(options: {
       >
         <NodeFlowTextAiPanel
           node={options.textNode}
-          selfHostMode={false}
+          selfHostMode={options.selfHostMode ?? false}
           generateText={async (input) => {
             options.requests.push(input);
             return { text: "Generated caption from image", mode: input.mode };
@@ -114,6 +115,7 @@ test("quick actions show the full text price and wait for explicit submission wi
     assert.equal(requests.length, 1);
   });
   assert.deepEqual(requests[0]?.upstreamImages, ["https://img.berryon.ai/hero.png"]);
+  assert.equal(requests[0]?.approvedMicroUsd, 3600);
   assert.equal(requests[0]?.mode, "expand");
   assert.deepEqual(updates, [{ nodeId: "txt-1", text: "Generated caption from image" }]);
 
@@ -126,19 +128,31 @@ test("quick actions show the full text price and wait for explicit submission wi
     assert.equal(requests.length, 2);
   });
   assert.equal(requests[1]?.instruction, "Describe camera and lighting");
+  assert.equal(requests[1]?.approvedMicroUsd, 3600);
   assert.deepEqual(requests[1]?.upstreamImages, ["https://img.berryon.ai/hero.png"]);
 });
 
-test("sends empty upstreamImages when no image node is connected and skips quick action auto-run when empty", () => {
+test("self-host text generation omits Cloud pricing and accepts text without images", async () => {
   const doc = createNodeFlowDocument();
   const textNode = createNodeFlowNode("text", { x: 0, y: 0 }, { id: "txt-solo", text: "" });
   doc.nodes = [textNode];
 
   const requests: FlowTextGenerateRequest[] = [];
   const updates: Array<{ nodeId: string; text?: string }> = [];
-  const { container } = renderPanel({ document: doc, textNode, requests, updates });
+  const { container } = renderPanel({
+    document: doc,
+    textNode,
+    requests,
+    updates,
+    selfHostMode: true,
+  });
 
+  assert.doesNotMatch(container.textContent ?? "", /\$/);
   const quickActionChip = container.querySelector<HTMLButtonElement>(".nf-text-ai-chip")!;
   fireEvent.click(quickActionChip);
   assert.equal(requests.length, 0);
+  fireEvent.submit(container.querySelector("form")!);
+  await waitFor(() => assert.equal(updates.length, 1));
+  assert.deepEqual(requests[0].upstreamImages, []);
+  assert.equal("approvedMicroUsd" in requests[0], false);
 });

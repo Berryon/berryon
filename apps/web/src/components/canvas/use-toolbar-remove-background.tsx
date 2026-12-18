@@ -36,7 +36,7 @@ export function useToolbarRemoveBackground({
   const bindTask = useGenerationTaskStore((state) => state.bindTask);
   const [isRemovingBackground, setIsRemovingBackground] = useState(false);
 
-  const handleRemoveBackground = async () => {
+  const handleRemoveBackground = async (approvedMicroUsd?: number) => {
     if (isRemovingBackground) return;
     const imageData = getSelectedAssetUrl();
     if (!session || !imageData || !selectedImageId || !projectId) return;
@@ -74,7 +74,7 @@ export function useToolbarRemoveBackground({
       });
       requestCanvasSave();
 
-      const task = await submitBgRemoveTask({ projectId, imageData });
+      const task = await submitBgRemoveTask({ projectId, imageData }, approvedMicroUsd);
       const placeholder = editor.getShape(placeholderShapeId as TLShapeId);
       if (placeholder?.type === "image") {
         editor.updateShape({

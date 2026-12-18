@@ -4,6 +4,8 @@ export const batch = {
   close: "关闭批量生成",
   unconfirmedQueue: "未完成的批次没有已确认的价格，未自动恢复。请重新选择镜头并确认费用。",
   selectionChanged: "所选镜头已变更，请检查后重新开始批量生成。",
+  confirmWork:
+    "将使用自己的 API 密钥生成 {{count}} 个镜头（共 {{seconds}} 秒），供应商可能收取费用。确认开始？",
   startWithCost: "开始批量 · {{cost}}",
   confirm: "将生成 {{count}} 个镜头，预估费用 {{cost}}。确认开始？",
   start: "开始批量",

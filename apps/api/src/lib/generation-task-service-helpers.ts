@@ -1,24 +1,31 @@
+import { createHash } from "node:crypto";
 import type { GenerationExecutionSpec } from "@repo/generation-core";
 import {
   assertHappyWanGeneration,
   assertMagi2Generation,
   type BalanceLedgerType,
   BERRYON_ACCOUNT_LIMITS,
+  BERRYON_USAGE_MARKUP_RATE,
   ERROR_CODES,
   type GenerateImage,
   type GenerateVideoTaskRequest,
   getImageModelConfig,
   getVideoModelConfig,
   HappyWanRequestError,
+  IMAGE_MODEL_PRICING_MAP,
   isHappyWanModel,
   MAGI_2_MODEL_ID,
   Magi2RequestError,
   NANO_BANANA_3_MODEL_ID,
+  PRICING_PROFILES,
+  supplierMicroUsdFromCharge,
+  VIDEO_MODEL_PRICING_MAP,
 } from "@repo/shared";
 import { and, count, eq, gt, inArray, isNull } from "drizzle-orm";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { db } from "../db";
 import { generationTasks, projects, user } from "../db/schema";
+import { env } from "../env";
 import {
   buildApimartMidjourneyBody,
   canApimartMidjourneyExecuteModel,
@@ -440,6 +447,24 @@ export async function lockUserForGenerationTx(tx: DbTransaction, userId: string)
   }
 }
 
+let pricingVersion: string | undefined;
+
+function rateTableVersion() {
+  pricingVersion ??= createHash("sha256")
+    .update(
+      JSON.stringify([
+        "generation-quote-v2",
+        BERRYON_USAGE_MARKUP_RATE,
+        IMAGE_MODEL_PRICING_MAP,
+        VIDEO_MODEL_PRICING_MAP,
+        PRICING_PROFILES,
+      ]),
+    )
+    .digest("hex")
+    .slice(0, 16);
+  return pricingVersion;
+}
+
 /**
  * Debits the task's quote from the balance. Self-host mode has no balance, so
  * the task is marked reserved at $0 and runs without a charge.
@@ -459,7 +484,27 @@ export async function reserveTaskChargeTx(
     return;
   }
   try {
-    await reserveForTask(params, tx);
+    const route = `${params.metadata?.provider}/${params.metadata?.providerModel}`;
+    if (env.GENERATION_PAUSED_MODELS?.split(",").some((entry) => entry.trim() === route)) {
+      throw new GenerationTaskSubmissionError(
+        "This model is temporarily unavailable.",
+        503,
+        "MODEL_PROVIDER_UNAVAILABLE",
+      );
+    }
+    await reserveForTask(
+      {
+        ...params,
+        metadata: {
+          ...params.metadata,
+          pricingVersion: rateTableVersion(),
+          ...(env.SENTRY_RELEASE ? { pricingRelease: env.SENTRY_RELEASE } : {}),
+          quotedMicroUsd: params.amountMicroUsd,
+          estimatedSupplierMicroUsd: supplierMicroUsdFromCharge(params.amountMicroUsd),
+        },
+      },
+      tx,
+    );
   } catch (error) {
     if (isInsufficientBalanceError(error)) {
       throw new GenerationTaskSubmissionError(

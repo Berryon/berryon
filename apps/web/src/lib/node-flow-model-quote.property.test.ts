@@ -8,7 +8,8 @@ import { clampNodeFlowVideoSettings } from "./node-flow-video-settings";
 
 test("image picker includes every projected reference and the requested output count", () => {
   const single = getNodeFlowImageModelDefaults("nano-banana-2.1")!;
-  assert.equal(imageModelQuote({ image: single, count: 1 }, 1), 96_000);
+  assert.equal(imageModelQuote({ image: single, count: 1 }, 1), 74_400);
+  assert.equal(imageModelQuote({ image: single, count: 1 }, 2), 76_800);
   assert.equal(imageModelQuote({ image: single, count: 4 }, 0), null);
   const image = getNodeFlowImageModelDefaults("nano-banana-3")!;
   fc.assert(
@@ -58,4 +59,21 @@ test("video picker includes reference video seconds and omits invalid combinatio
     videoModelQuote(clampNodeFlowVideoSettings("veo-3.1-fast-generate-preview", {}), [clip(5)], []),
     null,
   );
+});
+
+test("self-host pickers omit prices even when the model has a known rate", async (t) => {
+  const { env } = await import("@/env");
+  const original = env.VITE_SELF_HOST_MODE;
+  t.after(() => {
+    env.VITE_SELF_HOST_MODE = original;
+  });
+  env.VITE_SELF_HOST_MODE = true;
+  const image = getNodeFlowImageModelDefaults("nano-banana-2.1")!;
+  const video = clampNodeFlowVideoSettings("happywan", {
+    mode: "text",
+    duration: 5,
+    resolution: "720p",
+  });
+  assert.equal(imageModelQuote({ image, count: 1 }, 1), null);
+  assert.equal(videoModelQuote(video, [], []), null);
 });

@@ -3,7 +3,11 @@ import test, { after, afterEach } from "node:test";
 import { createNodeFlowDocument } from "@repo/shared";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 import { createNodeFlowNode, getNodeFlowRun } from "@/lib/node-flow";
-import { deferred, projectId, setup } from "@/pages/node-flow/use-node-flow-test-harness";
+import {
+  createNodeFlowBatchQueue,
+  parseNodeFlowBatchQueueState,
+} from "@/lib/node-flow-batch-queue";
+import { deferred, flush, projectId, setup } from "@/pages/node-flow/use-node-flow-test-harness";
 
 const dom = installDomTestGlobals();
 const { act, render, fireEvent, cleanup, waitFor } = await import("@testing-library/react");
@@ -240,3 +244,195 @@ for (const action of ["clear before POST", "close popover", "clear after POST"] 
     window.localStorage.removeItem(key);
   });
 }
+
+for (const selfHost of [true, false]) {
+  test(`batch recovery keeps the frozen key and cap across reload after ${selfHost ? "network loss" : "save failure"}`, async (t) => {
+    const { env } = await import("@/env");
+    const previous = env.VITE_SELF_HOST_MODE;
+    const project = `recovery-${selfHost}`;
+    const key = `node-flow-batch-queue:v2:${project}`;
+    t.after(() => {
+      env.VITE_SELF_HOST_MODE = previous;
+      window.localStorage.removeItem(key);
+    });
+    env.VITE_SELF_HOST_MODE = selfHost;
+    const doc = createNodeFlowDocument();
+    doc.nodes.push(
+      createNodeFlowNode(
+        "video",
+        { x: 0, y: 0 },
+        {
+          id: "shot",
+          prompt: "Frozen request",
+          video: {
+            model: "happywan",
+            mode: "text",
+            resolution: "480p",
+            duration: 2,
+            aspectRatio: "16:9",
+          },
+        },
+      ),
+    );
+    const queue = createNodeFlowBatchQueue(doc, ["shot"], Date.now(), {
+      retryLimit: selfHost ? 1 : 2,
+    });
+    window.localStorage.setItem(key, JSON.stringify(queue));
+    const readEntry = () =>
+      parseNodeFlowBatchQueueState(window.localStorage.getItem(key))?.entries[0];
+    let online = false;
+    const harness = setup({
+      initialDocument: doc,
+      billingEnabled: !selfHost,
+      persist: async () => {
+        if (!online && !selfHost) throw new Error("offline");
+      },
+      submit: async () => {
+        if (!online) throw new Error("network down");
+        return {
+          id: "accepted-task",
+          projectId,
+          status: "queued",
+          results: [],
+          errorMessage: null,
+        };
+      },
+    });
+    const flow = harness.render();
+    const mount = () =>
+      render(
+        <I18nextProvider i18n={i18n}>
+          <DialogsProvider>
+            <NodeFlowBatchQueue
+              container={document.body}
+              open
+              projectId={project}
+              document={flow.readDocument()}
+              readDocument={flow.readDocument}
+              runNode={flow.run}
+            />
+          </DialogsProvider>
+        </I18nextProvider>,
+      );
+    const first = mount();
+    await act(async () => {
+      await flush();
+      for (const delay of [2600, 5100, 10100]) {
+        harness.advance(delay);
+        await flush();
+      }
+    });
+    await waitFor(() => assert.equal(readEntry()?.attempts, 1));
+    const frozen = getNodeFlowRun(flow.readDocument(), "shot")!;
+    assert.equal(frozen.status, "unknown");
+    assert.equal(readEntry()?.runId, frozen.id);
+    assert.equal(readEntry()?.status, selfHost ? "failed" : "queued");
+    assert.equal(harness.submittedKeys.length, selfHost ? 1 : 0);
+    first.unmount();
+    flow.readDocument().nodes[0].draft.video!.duration = 8;
+    online = true;
+    if (!selfHost) {
+      const due = readEntry()!.nextAttemptAt!;
+      t.mock.method(Date, "now", () => due + 1);
+    }
+    const resumed = mount();
+    if (selfHost) {
+      const retry = await resumed.findByRole("button", { name: "Retry now" });
+      assert.equal(harness.submittedKeys.length, 1);
+      fireEvent.click(retry);
+    }
+    await waitFor(() => assert.equal(readEntry()?.taskId, "accepted-task"));
+    assert.equal(readEntry()?.status, "submitted");
+    assert.equal(readEntry()?.recovering, undefined);
+    assert.deepEqual(harness.submittedCaps, selfHost ? [0, 0] : [120_000]);
+    for (const id of harness.submittedKeys) assert.equal(id, frozen.id);
+    for (const input of harness.submittedInputs) assert.deepEqual(input, frozen.request.input);
+  });
+}
+
+test("self-host confirms duration without a price and blocks changed settings before POST", async (t) => {
+  const { env } = await import("@/env");
+  const previous = env.VITE_SELF_HOST_MODE;
+  t.after(() => {
+    env.VITE_SELF_HOST_MODE = previous;
+  });
+  env.VITE_SELF_HOST_MODE = true;
+  const doc = createNodeFlowDocument();
+  const shot = createNodeFlowNode(
+    "video",
+    { x: 0, y: 0 },
+    {
+      id: "shot",
+      prompt: "Move",
+      video: {
+        model: "happywan",
+        mode: "text",
+        resolution: "720p",
+        duration: 4,
+        aspectRatio: "16:9",
+      },
+    },
+  );
+  doc.nodes.push(shot);
+  const submissions: import("@/pages/node-flow/use-node-flow").NodeFlowRunApproval[] = [];
+  const view = render(
+    <I18nextProvider i18n={i18n}>
+      <DialogsProvider>
+        <NodeFlowBatchQueue
+          container={document.body}
+          document={doc}
+          projectId="self-host"
+          open
+          runNode={async (_, approval) => {
+            if (approval) submissions.push(approval);
+            return { status: "blocked", errorCode: "changed" };
+          }}
+        />
+      </DialogsProvider>
+    </I18nextProvider>,
+  );
+  fireEvent.click(view.getByRole("button", { name: "Start batch" }));
+  const confirm = await view.findByRole("alertdialog");
+  assert.match(confirm.textContent ?? "", /4s total/);
+  assert.doesNotMatch(document.body.textContent ?? "", /\$/);
+  assert.equal(submissions.length, 0);
+  const { within } = await import("@testing-library/react");
+  const { toast } = await import("sonner");
+  const notices = t.mock.method(toast, "info", () => 0);
+  shot.draft.video!.duration = 8;
+  fireEvent.click(within(confirm).getByRole("button", { name: "Start batch" }));
+  await waitFor(() => assert.equal(notices.mock.callCount(), 1));
+  assert.equal(notices.mock.calls[0].arguments[0], nodeFlow.batch.selectionChanged);
+  assert.equal(submissions.length, 0);
+  shot.draft.video!.duration = 4;
+  fireEvent.click(view.getByRole("button", { name: "Start batch" }));
+  const retry = await view.findByRole("alertdialog");
+  fireEvent.click(within(retry).getByRole("button", { name: "Start batch" }));
+  await waitFor(() => assert.equal(submissions.length, 1));
+  assert.equal(submissions[0].approvedMicroUsd, undefined);
+  assert.equal(submissions[0].check?.(), null);
+  shot.draft.video!.duration = 8;
+  assert.equal(submissions[0].check?.(), "changed");
+  const retryButton = await view.findByRole("button", { name: "Retry now" });
+  fireEvent.click(retryButton);
+  const changed = await view.findByRole("alertdialog");
+  assert.match(changed.textContent ?? "", /8s total/);
+  assert.doesNotMatch(changed.textContent ?? "", /\$/);
+  fireEvent.click(within(changed).getByText("Cancel"));
+  await waitFor(() => assert.equal(view.queryByRole("alertdialog"), null));
+  assert.equal(submissions.length, 1);
+
+  fireEvent.click(retryButton);
+  const stale = await view.findByRole("alertdialog");
+  shot.draft.video!.duration = 6;
+  fireEvent.click(within(stale).getByRole("button", { name: "Retry now" }));
+  await waitFor(() => assert.equal(notices.mock.callCount(), 2));
+  assert.equal(submissions.length, 1);
+  fireEvent.click(retryButton);
+  const latest = await view.findByRole("alertdialog");
+  assert.match(latest.textContent ?? "", /6s total/);
+  fireEvent.click(within(latest).getByRole("button", { name: "Retry now" }));
+  await waitFor(() => assert.equal(submissions.length, 2));
+  assert.equal(submissions[1].approvedMicroUsd, undefined);
+  assert.equal(submissions[1].check?.(), null);
+});

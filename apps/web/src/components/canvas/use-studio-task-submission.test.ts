@@ -46,7 +46,9 @@ test("runStudioInpaintSubmission builds mask, uploads, submits NB3 inpaint, and 
       events.push("upload-mask");
       return "https://cdn.test/mask.png";
     },
-    submitInpaint: async (input) => {
+    submitInpaint: async (input, approval) => {
+      assert.equal(approval, 77_000);
+      assert.ok(!("approvedMicroUsd" in input));
       inpaintPayloads.push(input);
       events.push("submit-inpaint");
       return fakeTask;
@@ -72,6 +74,7 @@ test("runStudioInpaintSubmission builds mask, uploads, submits NB3 inpaint, and 
       sourceShape: fakeShape,
       originalImageUrl: "https://cdn.test/a.png",
       buildMask: async () => new Blob(["png"], { type: "image/png" }),
+      approvedMicroUsd: 77_000,
       prompt: "Make it gold",
       referenceImages: ["https://cdn.test/ref.png"],
     },

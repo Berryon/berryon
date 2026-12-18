@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { AppLanguage } from "@/i18n/config";
+import { billingEnabled } from "@/lib/billing-display";
 import { skillPreviewMedia } from "@/lib/skill-preview-media";
 import { cn } from "@/lib/utils";
 import { getToolPageExampleSection } from "@/site/data/tool-page-examples";
@@ -369,7 +370,7 @@ function SkillPreviewBody({
               {t("home.catalog.preview.resultCount", { count: outputCount })}
             </dd>
           </div>
-          {estimatedMicroUsd !== undefined ? (
+          {billingEnabled && estimatedMicroUsd !== undefined ? (
             <div className="flex items-baseline justify-between gap-3">
               <dt className="shrink-0 text-muted-foreground">
                 {t("home.catalog.preview.estimatedCost")}

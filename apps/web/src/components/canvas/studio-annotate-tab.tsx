@@ -2,8 +2,6 @@ import { type MutableRefObject, useCallback, useEffect, useRef, useState } from 
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type TLImageShape, type TLShapeId, useEditor } from "tldraw";
-import { env } from "@/env";
-import { useCostLabel } from "@/lib/billing-display";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { sanitizeSerializableMeta } from "@/lib/generation-binding";
 import { readAnnotationDraft } from "./annotation-edit-draft";
@@ -24,6 +22,7 @@ import {
   StudioAnnotateCanvasLayer,
   StudioAnnotateToolRail,
 } from "./studio-annotate-canvas-layer";
+import { useCanvasCost } from "./use-canvas-cost";
 import { useStudioAnnotateInteraction } from "./use-studio-annotate-interaction";
 import { useSubmitAnnotationEdit } from "./use-submit-annotation-edit";
 
@@ -61,7 +60,7 @@ export function StudioAnnotateTab({
 }: StudioAnnotateTabProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const costLabel = useCostLabel();
+  const quoteCost = useCanvasCost();
   const [initialDraft] = useState(() =>
     readAnnotationDraft(editor.getShape(shapeId)?.meta.annotationDraft),
   );
@@ -80,7 +79,9 @@ export function StudioAnnotateTab({
 
   const promptEditorRef = useRef<AnnotationPromptEditorHandle>(null);
   const { submitAnnotationEdit, isSubmitting } = useSubmitAnnotationEdit(editor);
-  const microUsd = getAnnotationEditMicroUsd(modelId, naturalWidth, naturalHeight);
+  const { cost, approvedMicroUsd } = quoteCost(() =>
+    getAnnotationEditMicroUsd(modelId, naturalWidth, naturalHeight),
+  );
 
   const interaction = useStudioAnnotateInteraction({
     isActive,
@@ -162,6 +163,7 @@ export function StudioAnnotateTab({
     if (!hasAnnotationEditInstructions(promptDoc, annotations) || isSubmitting) return;
     try {
       const submitted = await submitAnnotationEdit({
+        approvedMicroUsd,
         projectId,
         modelId,
         sourceShape,
@@ -179,7 +181,6 @@ export function StudioAnnotateTab({
   const lastAnnotation = annotations.at(-1);
   const canSubmit = hasAnnotationEditInstructions(promptDoc, annotations) && !isSubmitting;
   const viewport = getEditingViewport(editor);
-  const showCost = !env.VITE_SELF_HOST_MODE;
 
   return (
     <>
@@ -223,8 +224,8 @@ export function StudioAnnotateTab({
         onSelectAnnotation={setSelectedId}
         canSubmit={canSubmit && Boolean(promptText.trim())}
         isSubmitting={isSubmitting}
-        showCost={showCost}
-        costText={costLabel(microUsd)}
+        showCost={cost !== undefined}
+        costText={cost ?? ""}
         onSubmit={() => void handleSubmit()}
       />
     </>

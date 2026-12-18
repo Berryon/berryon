@@ -21,8 +21,6 @@ import { toast } from "sonner";
 import { type TLImageShape, useEditor } from "tldraw";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
-import { env } from "@/env";
-import { useCostLabel } from "@/lib/billing-display";
 import { isComposingKey } from "@/lib/ime-keyboard";
 import { cn } from "@/lib/utils";
 import { type AnnotationScreenBounds, getEditingViewport } from "./annotation-edit-overlay-layout";
@@ -44,6 +42,7 @@ import {
   StudioSubmitButton,
   StudioToolRail,
 } from "./studio-shared-ui";
+import { useCanvasCost } from "./use-canvas-cost";
 import { useStudioTaskSubmission } from "./use-studio-task-submission";
 
 interface StudioMaskTabProps {
@@ -89,7 +88,7 @@ export function StudioMaskTab({
 }: StudioMaskTabProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const costLabel = useCostLabel();
+  const quoteCost = useCanvasCost();
   const { submitStudioInpaint, isSubmitting } = useStudioTaskSubmission(editor);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -250,6 +249,7 @@ export function StudioMaskTab({
     const refUrls = extraRefs.map((item) => item.url);
     try {
       const submitted = await submitStudioInpaint({
+        approvedMicroUsd,
         projectId,
         sourceShape,
         originalImageUrl,
@@ -273,19 +273,17 @@ export function StudioMaskTab({
     }
   };
 
-  const microUsd = useMemo(
+  const { cost, approvedMicroUsd } = quoteCost(
     () =>
       quoteNanoBanana3InpaintMicroUsd({
         inputWidth: naturalWidth,
         inputHeight: naturalHeight,
         extraReferenceCount: extraRefs.length,
       }).microUsd,
-    [extraRefs.length, naturalHeight, naturalWidth],
   );
   const viewport = getEditingViewport(editor);
   const hasMask = hasPaintedMaskStrokes(strokes);
   const hasPainted = hasMask || Boolean(activeStroke);
-  const showCost = !env.VITE_SELF_HOST_MODE;
 
   return (
     <>
@@ -452,8 +450,8 @@ export function StudioMaskTab({
           <StudioSubmitButton
             disabled={!aspectRatioValid || !hasMask || isSubmitting}
             isSubmitting={isSubmitting}
-            showCost={showCost}
-            costText={costLabel(microUsd)}
+            showCost={cost !== undefined}
+            costText={cost ?? ""}
             label={prompt.trim() ? t("studio.mask.submit") : t("studio.mask.submitRemove")}
             pendingLabel={t("studio.mask.submitting")}
             onClick={() => void handleSubmit()}

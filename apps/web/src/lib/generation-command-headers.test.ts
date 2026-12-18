@@ -156,7 +156,9 @@ test("flow submissions reuse the persisted run key without claiming legacy canva
   await module.submitImageTask({} as never, "persisted-image-run", approval);
   await module.submitImageTask({} as never, "persisted-image-run", approval);
   await module.submitVideoTask({} as never, "persisted-video-run", approval);
-  assert.deepEqual(caps, [123, 123, 123]);
+  await module.submitImageTask({} as never, "design-image", { approvedMicroUsd: 144000 });
+  await module.submitVideoTask({} as never, "design-video", { approvedMicroUsd: 2126400 });
+  assert.deepEqual(caps, [123, 123, 123, 144000, 2126400]);
   const interrupted = {
     ...approval,
     beforePost: () => {
@@ -164,5 +166,62 @@ test("flow submissions reuse the persisted run key without claiming legacy canva
     },
   };
   await assert.rejects(module.submitVideoTask({} as never, "stopped", interrupted), /stopped/);
-  assert.deepEqual(sent, ["persisted-image-run", "persisted-image-run", "persisted-video-run"]);
+  assert.deepEqual(sent, [
+    "persisted-image-run",
+    "persisted-image-run",
+    "persisted-video-run",
+    "design-image",
+    "design-video",
+  ]);
+});
+
+test("editing commands preserve their keys and carry the approved ceiling only for Cloud", async () => {
+  const operations = [
+    ["submitVideoEditTask", "edit-video"],
+    ["submitUpscaleTask", "upscale"],
+    ["submitBackgroundRemovalTask", "remove-background"],
+    ["submitVectorizeTask", "vectorize"],
+    ["submitDecomposeTask", "decompose"],
+    ["submitExpandTask", "expand"],
+    ["submitInpaintTask", "inpaint"],
+  ] as const;
+  for (const billingEnabled of [true, false]) {
+    const requests: unknown[] = [];
+    const endpoints = Object.fromEntries(
+      operations.map(([, endpoint]) => [
+        endpoint,
+        {
+          $post: async (
+            { json }: { json: Record<string, unknown> },
+            { headers }: { headers: Record<string, string> },
+          ) => {
+            requests.push([endpoint, headers["Idempotency-Key"], { ...json }]);
+            return { json: async () => ({ success: true, data: { task: { id: "accepted" } } }) };
+          },
+        },
+      ]),
+    );
+    const commands = load<typeof import("./generation-task-submissions")>(
+      "./generation-task-submissions.ts",
+      {
+        "@/i18n": { i18n: { t: (key: string) => key } },
+        "@/lib/billing-display": { billingEnabled },
+        "@/lib/api": { api: { api: { "ai-images": endpoints } } },
+        "@/lib/generation-command-headers": load("./generation-command-headers.ts", {
+          "@/env": { env: {} },
+          "@/lib/api": { ApiError: class ApiError extends Error {} },
+        }),
+      },
+    );
+    const input = Object.freeze({ projectId: "project" });
+    for (const [method, endpoint] of operations) {
+      for (const cap of [134_400, 0, undefined]) {
+        const key = `attempt-${endpoint}`;
+        await commands[method](input as never, key, cap);
+        const body =
+          billingEnabled && cap !== undefined ? { ...input, approvedMicroUsd: cap } : input;
+        assert.deepEqual(requests.pop(), [endpoint, key, body]);
+      }
+    }
+  }
 });

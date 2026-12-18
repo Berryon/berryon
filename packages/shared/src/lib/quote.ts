@@ -4,7 +4,7 @@ import { applyUsageMarkupMicroUsd } from "../config/pricing";
 import {
   getPricingProfile,
   type PricingProfileId,
-  VIDEO_1080P_TO_720P_PIXEL_RATIO,
+  SEEDANCE_2_PUBLIC_1080_USD_PER_SECOND,
 } from "../config/pricing-profiles";
 import type {
   AIModel,
@@ -102,6 +102,7 @@ export function quoteImageMicroUsd(input: {
   longImage?: Pick<KlingLongImageOptions, "skill" | "length">;
 }): PriceQuote {
   const binding = IMAGE_MODEL_PRICING_MAP[input.modelId];
+  if (!binding) throw new Error(`No Cloud price for ${input.modelId}`);
   const profile = getPricingProfile(binding.profileId);
   const numberOfImages = input.numberOfImages ?? 1;
   const referenceImageCount = input.referenceImageCount ?? 0;
@@ -163,7 +164,8 @@ export function quoteImageMicroUsd(input: {
     const quality = input.quality ?? "medium";
     const ratio = input.aspectRatio ?? "1:1";
     const row = profile.qualityAspectMatrix[quality];
-    const perImage = row?.[ratio] ?? row?.["1:1"] ?? profile.baseMicroUsd;
+    const editRate = referenceImageCount > 0 ? profile.editQualityMicroUsd?.[quality] : undefined;
+    const perImage = editRate ?? row?.[ratio] ?? row?.["1:1"] ?? profile.baseMicroUsd;
     return buildQuote({
       profileId: binding.profileId,
       baseMicroUsd: perImage,
@@ -197,6 +199,15 @@ export function quoteImageMicroUsd(input: {
   });
 }
 
+const generationDefaults: Partial<Record<PricingProfileId, VideoResolution>> = {
+  "video-minimax-h3": "2k",
+  "video-happywan": HAPPYWAN_DEFAULT_RESOLUTION,
+  "video-happywan-prime": HAPPYWAN_DEFAULT_RESOLUTION,
+  "video-kling-45": "1080p",
+  "video-happy-horse": "1080p",
+  "video-grok-imagine-1-5": "480p",
+};
+
 export function quoteVideoMicroUsd(input: {
   modelId: VideoModel;
   duration?: number;
@@ -205,18 +216,12 @@ export function quoteVideoMicroUsd(input: {
   referenceVideoSeconds?: readonly number[];
 }): PriceQuote {
   const binding = VIDEO_MODEL_PRICING_MAP[input.modelId];
+  if (!binding) throw new Error(`No Cloud price for ${input.modelId}`);
   const profile = getPricingProfile(binding.profileId);
   const duration = input.duration ?? 5;
 
   if (profile.resolutionDurationMicroUsdMatrix) {
-    const defaultResolution =
-      profile.id === "video-minimax-h3"
-        ? "2k"
-        : profile.id === "video-happywan" || profile.id === "video-happywan-prime"
-          ? HAPPYWAN_DEFAULT_RESOLUTION
-          : DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION;
-    const resolution =
-      input.resolution ?? (profile.id === "video-kling-45" ? "1080p" : defaultResolution);
+    const resolution = input.resolution ?? generationDefaults[profile.id] ?? "720p";
     const outputMicroUsd =
       profile.resolutionDurationMicroUsdMatrix[resolution]?.[duration] ??
       getResolutionPerSecondFallback(profile.id, resolution, profile.baseMicroUsd) * duration;
@@ -262,11 +267,11 @@ const RESOLUTION_PER_SECOND_LIST_USD: Partial<
   Record<PricingProfileId, Record<VideoResolution, number>>
 > = {
   "video-happy-horse": {
-    "480p": 0.14,
-    "720p": 0.14,
-    "768p": 0.14,
-    "1080p": 0.28,
-    "2k": 0.28,
+    "480p": 0.1625,
+    "720p": 0.1625,
+    "768p": 0.1625,
+    "1080p": 0.2875,
+    "2k": 0.2875,
   },
   "video-edit-happy-horse": {
     "480p": 0.28,
@@ -279,8 +284,8 @@ const RESOLUTION_PER_SECOND_LIST_USD: Partial<
     "480p": 0.066,
     "720p": 0.142,
     "768p": 0.142,
-    "1080p": 0.142 * VIDEO_1080P_TO_720P_PIXEL_RATIO,
-    "2k": 0.142 * VIDEO_1080P_TO_720P_PIXEL_RATIO,
+    "1080p": SEEDANCE_2_PUBLIC_1080_USD_PER_SECOND,
+    "2k": SEEDANCE_2_PUBLIC_1080_USD_PER_SECOND,
   },
   "video-seedance-2-5": {
     "480p": 0.0968,
@@ -290,11 +295,11 @@ const RESOLUTION_PER_SECOND_LIST_USD: Partial<
     "2k": 0.5346,
   },
   "video-seedance-2-fast": {
-    "480p": 0.055,
-    "720p": 0.12,
-    "768p": 0.12,
-    "1080p": 0.12,
-    "2k": 0.12,
+    "480p": 0.0562,
+    "720p": 0.121,
+    "768p": 0.121,
+    "1080p": 0.121,
+    "2k": 0.121,
   },
   "video-minimax-h3": {
     "480p": 0.09144,

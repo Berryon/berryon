@@ -19,7 +19,7 @@ const { serializeMockupDecals } = await import("@/lib/shapes/mockup/mockup-types
 const { AssetDialog } = await import("../assets/asset-dialog");
 const { DialogsProvider, useConfirm } = await import("../common/dialogs");
 const { DirectGenerationSettings } = await import("./direct-generation-settings");
-const { ModelSelect } = await import("./model-select");
+const { ModelOptionList, ModelSelect } = await import("./model-select");
 const { MockupToolbar } = await import("./mockup/mockup-toolbar");
 const { ReferenceImageStack } = await import("./reference-image-stack");
 const { ToolbarDropdownButton } = await import("./toolbar-dropdown-button");
@@ -393,4 +393,29 @@ test("AssetDialog closes nested AlertDialog before exiting selectionMode or clos
   fireEvent.keyDown(assetDialog, { key: "Escape" });
   await act(() => delay(0));
   assert.equal(useAssetStore.getState().open, false);
+});
+
+test("the shared model menu displays only reliable caller-supplied prices", () => {
+  const options = {
+    hideMediaTabs: true,
+    mediaMode: "image" as const,
+    models: IMAGE_MODELS.slice(0, 2),
+    currentModel: IMAGE_MODELS[0],
+    currentVideoModel: VIDEO_MODELS[0],
+    onModelChange: noop,
+    onMediaModeChange: noop,
+    onVideoModelChange: noop,
+  };
+  const blank = mount(<ModelOptionList {...options} />);
+  assert.doesNotMatch(blank.container.textContent ?? "", /\$[0-9]/);
+  blank.unmount();
+  const priced = mount(
+    <ModelOptionList
+      {...options}
+      quoteMicroUsd={(m) => (m.id === IMAGE_MODELS[0].id ? 1_250_000 : null)}
+    />,
+  );
+  const [first, second] = priced.container.querySelectorAll("[data-model-id]");
+  assert.match(first.textContent ?? "", /\$1\.25/);
+  assert.doesNotMatch(second.textContent ?? "", /\$[0-9]/);
 });

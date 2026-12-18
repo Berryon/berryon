@@ -25,6 +25,7 @@ import type { useNodeFlowEditor } from "./use-node-flow-editor";
 type NodeFlowEditor = ReturnType<typeof useNodeFlowEditor>;
 
 export interface NodeFlowAudioGenerateInput {
+  approvedMicroUsd?: number;
   model: string;
   text: string;
   voiceId: string;
@@ -64,6 +65,7 @@ export function useNodeFlowAudioNode(
         ? Math.min(TTS_SPEED_MAX, Math.max(TTS_SPEED_MIN, input.speed))
         : 1;
       const voiceoverInput = {
+        approvedMicroUsd: input.approvedMicroUsd,
         model: input.model as TtsModelId,
         text,
         voiceId: input.voiceId,

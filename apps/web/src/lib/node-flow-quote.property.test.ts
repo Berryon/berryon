@@ -3,11 +3,13 @@ import test from "node:test";
 import {
   createNodeFlowDocument,
   IMAGE_MODEL_LIST,
+  IMAGE_MODEL_PRICING_MAP,
   type NodeFlowDocument,
   type NodeFlowNode,
   quoteImageMicroUsd,
   quoteVideoMicroUsd,
   VIDEO_MODEL_LIST,
+  VIDEO_MODEL_PRICING_MAP,
 } from "@repo/shared";
 import fc from "fast-check";
 import { createNodeFlowNode, createNodeFlowRun } from "./node-flow";
@@ -34,6 +36,7 @@ function checkQuote(doc: NodeFlowDocument, shot: NodeFlowNode) {
           resolution: request.input.resolution,
           referenceVideoSeconds: request.input.referenceVideoSeconds,
         }).microUsd;
+  assert.ok(expected > 0);
   assert.equal(preview.microUsd, expected);
   assert.equal(quoteNodeFlowRequest(request), expected);
   if (request.kind === "video") {
@@ -50,7 +53,7 @@ function checkQuote(doc: NodeFlowDocument, shot: NodeFlowNode) {
 test("image estimates match submitted counts, quality, resolution and reference images", () => {
   for (const model of IMAGE_MODEL_LIST) {
     // Long-image requests need a separate layout that node drafts cannot express.
-    if (model.longImage) continue;
+    if (model.longImage || !IMAGE_MODEL_PRICING_MAP[model.id]) continue;
     fc.assert(
       fc.property(
         fc.constantFrom(...model.supportedSizes),
@@ -103,7 +106,12 @@ test("image estimates match submitted counts, quality, resolution and reference 
 
 test("other video models match the submitted duration and resolution across all quote surfaces", () => {
   for (const model of VIDEO_MODEL_LIST) {
-    if (model.id === "happywan" || model.id === "happywan-prime") continue;
+    if (
+      !VIDEO_MODEL_PRICING_MAP[model.id] ||
+      model.id === "happywan" ||
+      model.id === "happywan-prime"
+    )
+      continue;
     fc.assert(
       fc.property(
         fc.constantFrom(...model.supportedDurations),
@@ -189,4 +197,68 @@ test("displayed video quotes match server pricing on the submitted input, includ
     ),
     { seed: 940, numRuns: 200 },
   );
+});
+
+test("missing Cloud prices do not block self-host runs, group validation or batch restore", async (t) => {
+  const { env } = await import("@/env");
+  const { parseNodeFlowBatchQueueState, checkNodeFlowBatchWork } = await import(
+    "./node-flow-batch-queue"
+  );
+  const original = env.VITE_SELF_HOST_MODE;
+  const image = IMAGE_MODEL_PRICING_MAP["nano-banana-2.1"];
+  const video = VIDEO_MODEL_PRICING_MAP.happywan;
+  t.after(() => {
+    env.VITE_SELF_HOST_MODE = original;
+    IMAGE_MODEL_PRICING_MAP["nano-banana-2.1"] = image;
+    VIDEO_MODEL_PRICING_MAP.happywan = video;
+  });
+  delete IMAGE_MODEL_PRICING_MAP["nano-banana-2.1"];
+  delete VIDEO_MODEL_PRICING_MAP.happywan;
+  const doc = createNodeFlowDocument();
+  doc.nodes.push(
+    createNodeFlowNode(
+      "image",
+      { x: 0, y: 0 },
+      {
+        id: "image",
+        prompt: "paint",
+        image: { model: "nano-banana-2.1", imageSize: "1K", aspectRatio: "auto" },
+      },
+    ),
+    createNodeFlowNode(
+      "video",
+      { x: 400, y: 0 },
+      {
+        id: "video",
+        prompt: "move",
+        video: {
+          model: "happywan",
+          mode: "text",
+          duration: 4,
+          resolution: "720p",
+          aspectRatio: "16:9",
+        },
+      },
+    ),
+  );
+  doc.groups = [{ id: "g", title: "G", color: "blue", nodeIds: ["image", "video"] }];
+  env.VITE_SELF_HOST_MODE = true;
+  for (const node of doc.nodes) {
+    const run = createNodeFlowRun(doc, node.id, "11111111-1111-4111-8111-111111111111");
+    assert.equal(quoteNodeFlowRequest(run.request), 0);
+    assert.equal(previewNodeFlowRequest(doc, node).microUsd, 0);
+  }
+  const plan = planNodeFlowGroupExecution(doc, "g", { billingEnabled: false });
+  assert.equal(plan?.canRun, true);
+  assert.deepEqual(plan.work, { images: 1, videos: 1, seconds: 4 });
+  const queue = createNodeFlowBatchQueue(doc, ["video"], 0);
+  assert.equal(queue.entries.length, 1);
+  const restored = parseNodeFlowBatchQueueState(JSON.parse(JSON.stringify(queue)));
+  assert.ok(restored);
+  assert.equal(checkNodeFlowBatchWork(doc, restored.entries[0]), null);
+  env.VITE_SELF_HOST_MODE = false;
+  assert.equal(parseNodeFlowBatchQueueState(queue), null);
+  assert.equal(planNodeFlowGroupExecution(doc, "g")?.canRun, false);
+  assert.equal(createNodeFlowBatchQueue(doc, ["video"], 0).entries.length, 0);
+  for (const node of doc.nodes) assert.throws(() => previewNodeFlowRequest(doc, node));
 });

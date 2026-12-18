@@ -273,3 +273,33 @@ test("a requoted member displays its previous approval and new price instead of 
   assert.match(row, /Node a.*Price changed: \$0\.400 → \$0\.900/);
   assert.doesNotMatch(row, /failed/i);
 });
+
+test("self-host confirms output counts and duration without displaying prices", async (t) => {
+  const { env } = await import("@/env");
+  const previous = env.VITE_SELF_HOST_MODE;
+  t.after(() => {
+    env.VITE_SELF_HOST_MODE = previous;
+  });
+  env.VITE_SELF_HOST_MODE = true;
+  const doc = fixture();
+  doc.nodes[0].draft.count = 2;
+  doc.nodes[1] = createNodeFlowNode(
+    "video",
+    { x: 0, y: 0 },
+    {
+      id: "b",
+      prompt: "Move",
+      video: {
+        model: "happywan",
+        mode: "text",
+        resolution: "720p",
+        duration: 5,
+        aspectRatio: "16:9",
+      },
+    },
+  );
+  const { view } = mount({ document: doc, execution: IDLE_VIEW, onConfirm: () => {} });
+  assert.ok(view.getByRole("button", { name: "Run group" }));
+  assert.ok(view.getByText("Pending output · Images 3 · Videos 1 (5s total)"));
+  assert.doesNotMatch(document.body.textContent ?? "", /\$|Estimated total|Cost estimate/);
+});

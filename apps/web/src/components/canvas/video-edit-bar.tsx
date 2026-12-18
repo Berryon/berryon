@@ -8,7 +8,6 @@ import { BerryOrbit } from "@/components/common/berryon-loader";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import type { SelectionScreenPosition, SelectionState } from "@/hooks/use-selection-state";
 import { useSession } from "@/lib/auth-client";
-import { useCostLabel } from "@/lib/billing-display";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { generateNameFromPrompt } from "@/lib/card-name-utils";
 import { promptFirstPurchase } from "@/lib/first-purchase";
@@ -27,6 +26,7 @@ import { reorderReferenceImages } from "./reference-image-order";
 import { resolveReferenceImageUrls } from "./reference-image-resolver";
 import { ReferenceImageRow, type RefImage } from "./reference-image-row";
 import { createUploadingReferenceImage, uploadReferenceImageRefs } from "./reference-image-upload";
+import { useCanvasCost } from "./use-canvas-cost";
 
 const POSITION_GAP = 16;
 const MAX_VIDEO_EDIT_REFS = 5;
@@ -41,7 +41,7 @@ export function VideoEditBar({ selection, screenPosition, onClose }: VideoEditBa
   const { data: session } = useSession();
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const costLabel = useCostLabel();
+  const quoteCost = useCanvasCost();
   const projectId = useAIStore((state) => state.projectId);
   const enterPickRefImageModeForGeneration = useAIStore(
     (state) => state.enterPickRefImageModeForGeneration,
@@ -63,14 +63,16 @@ export function VideoEditBar({ selection, screenPosition, onClose }: VideoEditBa
     }
     return Math.round(duration);
   }, [selection.video.duration]);
-  const microUsd = useMemo(
-    () =>
-      quoteVideoEditMicroUsd({
-        duration: quoteDuration,
-        resolution,
-      }).microUsd,
-    [quoteDuration, resolution],
-  );
+  const { cost, approvedMicroUsd } =
+    quoteDuration === undefined
+      ? {}
+      : quoteCost(
+          () =>
+            quoteVideoEditMicroUsd({
+              duration: quoteDuration,
+              resolution,
+            }).microUsd,
+        );
 
   const addRefImage = useCallback(
     (ref: RefImage) => {
@@ -154,17 +156,20 @@ export function VideoEditBar({ selection, screenPosition, onClose }: VideoEditBa
       setPrompt("");
       const aspectRatio = `${selection.video.width}:${selection.video.height}`;
       const placeholderDims = getVideoPlaceholderDimensions(aspectRatio);
-      const task = await submitVideoEditTask({
-        projectId,
-        prompt: enhancePrompt(currentPrompt),
-        videoUrl: selection.video.src,
-        inputDuration: Math.round(inputDuration),
-        inputWidth: Math.round(selection.video.width),
-        inputHeight: Math.round(selection.video.height),
-        referenceImages: referenceImageUrls.length > 0 ? referenceImageUrls : undefined,
-        resolution,
-        model: "happy-horse",
-      });
+      const task = await submitVideoEditTask(
+        {
+          projectId,
+          prompt: enhancePrompt(currentPrompt),
+          videoUrl: selection.video.src,
+          inputDuration: Math.round(inputDuration),
+          inputWidth: Math.round(selection.video.width),
+          inputHeight: Math.round(selection.video.height),
+          referenceImages: referenceImageUrls.length > 0 ? referenceImageUrls : undefined,
+          resolution,
+          model: "happy-horse",
+        },
+        approvedMicroUsd,
+      );
 
       const position = findNonOverlappingPosition(
         editor,
@@ -206,6 +211,7 @@ export function VideoEditBar({ selection, screenPosition, onClose }: VideoEditBa
       setIsSubmitting(false);
     }
   }, [
+    approvedMicroUsd,
     bindTask,
     editor,
     isSubmitting,
@@ -319,7 +325,7 @@ export function VideoEditBar({ selection, screenPosition, onClose }: VideoEditBa
               ) : (
                 <LightningIcon className="h-3.5 w-3.5 text-yellow-400" weight="fill" />
               )}
-              <span className="text-xs font-medium tabular-nums">{costLabel(microUsd)}</span>
+              {cost && <span className="text-xs font-medium tabular-nums">{cost}</span>}
               <span className="text-xs font-semibold">{t("actionBar.videoEdit.submit")}</span>
               <ArrowRightIcon className="h-3.5 w-3.5" />
             </span>

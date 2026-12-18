@@ -8,6 +8,7 @@ import {
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
 import type { MockupBlendMode, MockupDecalLayer } from "@repo/shared";
+import { quoteImageMicroUsd } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -46,7 +47,9 @@ import {
 import { cn } from "@/lib/utils";
 import { useMockupStore } from "@/stores/use-mockup-store";
 import { uploadReferenceImageFile } from "../reference-image-upload";
+import { useCanvasCost } from "../use-canvas-cost";
 import {
+  MOCKUP_POLISH,
   rasterizeMockupShape,
   revertMockupToImageShape,
   submitMockupAiPolish,
@@ -66,6 +69,16 @@ export function MockupToolbar({ projectId }: MockupToolbarProps) {
   const selectedDecalId = useMockupStore((s) => s.selectedDecalId);
 
   const [isRasterizing, setIsRasterizing] = useState(false);
+  const quoteCost = useCanvasCost();
+  const { cost, approvedMicroUsd } = quoteCost(
+    () =>
+      quoteImageMicroUsd({
+        modelId: MOCKUP_POLISH.model,
+        imageSize: MOCKUP_POLISH.imageSize,
+        numberOfImages: MOCKUP_POLISH.numberOfImages,
+        referenceImageCount: 2,
+      }).microUsd,
+  );
   const [isPolishing, setIsPolishing] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
@@ -218,7 +231,12 @@ export function MockupToolbar({ projectId }: MockupToolbarProps) {
     setIsPolishing(true);
     try {
       if (await promptFirstPurchase(session.user.id)) return;
-      await submitMockupAiPolish({ editor, mockupShapeId: selectedMockup.id, projectId });
+      await submitMockupAiPolish({
+        editor,
+        mockupShapeId: selectedMockup.id,
+        projectId,
+        approvedMicroUsd,
+      });
       toast.success(t("mockup.aiPolishSubmitted"));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("mockup.aiPolishFailed"));
@@ -442,6 +460,7 @@ export function MockupToolbar({ projectId }: MockupToolbarProps) {
                     <SparkleIcon className="h-3.5 w-3.5" weight="fill" />
                   )}
                   <span>{t("mockup.aiPolish")}</span>
+                  {cost && <span className="tabular-nums">{cost}</span>}
                 </button>
               </TooltipTrigger>
               <TooltipContent side="bottom">{t("mockup.aiPolishHelp")}</TooltipContent>

@@ -14,6 +14,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { Button } from "@/components/ui/button";
+import { env } from "@/env";
 import {
   useFlowHistory,
   useFlowHistoryInvalidation,
@@ -286,13 +287,15 @@ function ScopedHistoryPanel(props: NodeFlowHistoryPanelProps) {
         </p>
         <p className="nf-history-meta">
           <span>{t("history.resultCount", { count: results.length })}</span>
-          {task.reservationStatus === "consumed" && task.reservedMicroUsd > 0 && (
-            <span>
-              {t("history.charged", {
-                cost: formatCostUsd(task.chargedMicroUsd ?? task.reservedMicroUsd),
-              })}
-            </span>
-          )}
+          {!env.VITE_SELF_HOST_MODE &&
+            task.reservationStatus === "consumed" &&
+            task.reservedMicroUsd > 0 && (
+              <span>
+                {t("history.charged", {
+                  cost: formatCostUsd(task.chargedMicroUsd ?? task.reservedMicroUsd),
+                })}
+              </span>
+            )}
           {task.status !== "succeeded" && (
             <span className="nf-history-state" data-status={task.status}>
               {t(getHistoryStatusLabelKey(task.status))}

@@ -5,6 +5,7 @@ import {
   getDefaultGptImage2Dimensions,
   getImageModelConfig,
   quoteImageMicroUsd,
+  resolveImageOutputCount,
 } from "@repo/shared";
 import type { MarketingPrompt } from "../data";
 
@@ -238,7 +239,10 @@ export function estimateMarketingToolMicroUsd(
     return quoteImageMicroUsd({
       modelId: request.model as AIModel,
       imageSize: request.imageSize,
-      numberOfImages: request.numberOfImages,
+      numberOfImages: resolveImageOutputCount(
+        getImageModelConfig(request.model as AIModel),
+        request.numberOfImages,
+      ),
       referenceImageCount: options.referenceImageCount ?? 0,
       quality: request.quality,
       aspectRatio,

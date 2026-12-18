@@ -23,6 +23,10 @@ test("buildUpscaleOptionSections builds NB3 Studio HD and SeedVR sections with e
   });
 
   assert.equal(sections.length, 2);
+  for (const option of sections.flatMap((section) => section.options)) {
+    assert.ok(option.approvedMicroUsd);
+    assert.equal(costLabel(option.approvedMicroUsd), option.sublabel);
+  }
   assert.equal(sections[0].id, "nb3");
   assert.deepEqual(
     sections[0].options.map((o) => o.value),
@@ -122,4 +126,16 @@ test("buildUpscaleSubmissionSpec maps NB3 and SeedVR choices to backend payloads
   assert.equal(seedvr.request.upscaleFactor, "x4");
   assert.equal(seedvr.placeholder.modelId, "fal-ai/seedvr/upscale/image");
   assert.equal(seedvr.placeholder.modelName, "Fast HD · 4×");
+});
+
+test("self-hosted upscale options keep dimensions and limits without price slots", () => {
+  const sections = buildUpscaleOptionSections({ dims: { width: 1024, height: 1024 }, t });
+  assert.equal(sections.length, 2);
+  for (const option of sections.flatMap((section) => section.options)) {
+    assert.equal(option.sublabel, undefined);
+    assert.equal(option.approvedMicroUsd, undefined);
+    assert.ok(option.label);
+    assert.ok(option.description);
+  }
+  assert.equal(sections[0].options[2].disabled, true);
 });

@@ -89,9 +89,6 @@ export const common = {
     privacy: "Privacy",
     terms: "Terms",
   },
-  billing: {
-    estimatedCost: "Est. {{cost}}",
-  },
   recharge: {
     title: "Add balance",
     titleFirstPurchase: "Add balance for your first creation",

@@ -15,7 +15,7 @@ export const audio = {
   previewTitle: "试听",
   clearVoice: "清除配音",
   hint: "按字符从余额中计费；使用自带密钥或自部署时，由你的服务商直接计费。",
-  selfHostHint: "按字符数估算，实际费用以服务商账单为准。",
+  selfHostHint: "使用自己的 API 密钥，费用以服务商账单为准。",
   estimatedCost: "预计费用：{{cost}}",
   insufficientBalance: "余额不足，无法生成配音。请充值后重试。",
   rateLimited: "配音请求过于频繁，请稍后再试。",
@@ -37,7 +37,7 @@ export const audio = {
 
 export const audioNode = {
   hint: "按字符从余额中计费；使用自带密钥或自部署时，由你的服务商直接计费。",
-  selfHostHint: "按字符数估算，实际费用以服务商账单为准。",
+  selfHostHint: "使用自己的 API 密钥，费用以服务商账单为准。",
   estimatedCost: "预计费用：{{cost}}",
   insufficientBalance: "余额不足，无法生成配音。请充值后重试。",
   rateLimited: "配音请求过于频繁，请稍后再试。",

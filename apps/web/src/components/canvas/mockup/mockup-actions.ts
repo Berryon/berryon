@@ -238,12 +238,19 @@ export async function rasterizeMockupShape(input: {
   return nextId;
 }
 
+export const MOCKUP_POLISH = {
+  model: "seedream-5-pro",
+  imageSize: "2K",
+  numberOfImages: 1,
+} as const;
+
 /**
  * Optional 1-click AI Studio Polish: submits the live WebGL mockup composite together with
  * the clean base photo to the image generation pipeline so micro-textures (fabric weave,
  * ceramic glaze, creases, studio reflections) blend at photorealistic print quality.
  */
 export async function submitMockupAiPolish(input: {
+  approvedMicroUsd?: number;
   editor: Editor;
   mockupShapeId: TLShapeId;
   projectId: string;
@@ -264,7 +271,6 @@ export async function submitMockupAiPolish(input: {
   });
   const uploadedGuide = await uploadReferenceImageFile({ projectId, file });
 
-  const modelId = "seedream-5-pro" as const;
   const aspectRatio = getClosestSeedreamAspectRatio(width, height);
   const prompt = [
     "Reference image 1 is the clean original product photograph.",
@@ -275,26 +281,27 @@ export async function submitMockupAiPolish(input: {
   ].join("\n");
 
   const { submitImageTask, bindTask } = useGenerationTaskStore.getState();
-  const task = await submitImageTask({
-    projectId,
-    prompt,
-    model: modelId,
-    aspectRatio,
-    imageSize: "2K",
-    numberOfImages: 1,
-    referenceImages: [shape.props.baseUrl, uploadedGuide.r2Url],
-  });
+  const task = await submitImageTask(
+    {
+      projectId,
+      prompt,
+      ...MOCKUP_POLISH,
+      aspectRatio,
+      referenceImages: [shape.props.baseUrl, uploadedGuide.r2Url],
+    },
+    input.approvedMicroUsd,
+  );
 
   const placeholderId = createPlaceholderShape(editor, {
     taskId: task.id,
     outputIndex: 0,
     aspectRatio,
-    modelId,
+    modelId: MOCKUP_POLISH.model,
     modelName: i18n.isInitialized
       ? i18n.t("canvas:mockup.aiPolish", { defaultValue: "AI Polish" })
       : "AI Polish",
     prompt: `Mockup Polish · ${shape.props.name || "Mockup"}`,
-    imageSize: "2K",
+    imageSize: MOCKUP_POLISH.imageSize,
     mediaType: "image",
     source: "generating",
     position: placePlaceholderNextToShape(editor, shape.id, aspectRatio),

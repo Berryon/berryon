@@ -1,17 +1,11 @@
 import { CaretDownIcon, ImageIcon, SparkleIcon, VideoCameraIcon } from "@phosphor-icons/react";
-import {
-  type ImageModelConfig,
-  quoteImageMicroUsd,
-  quoteVideoMicroUsd,
-  resolveImageOutputCount,
-  type VideoModelConfig,
-} from "@repo/shared";
+import type { ImageModelConfig, VideoModelConfig } from "@repo/shared";
 import { type Ref, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useActiveReleaseCampaigns } from "@/hooks/use-release-campaign-launch";
-import { useCostLabel } from "@/lib/billing-display";
+import { billingEnabled, useCostLabel } from "@/lib/billing-display";
 import { getModelDescriptionKey, modelMenuName } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
 import { getLaunchModelIds } from "@/lib/release-campaign";
@@ -39,10 +33,7 @@ export interface ModelOptionListProps {
    * its request path can send, so it never shows a row the user cannot pick.
    */
   models?: readonly (ImageModelConfig | VideoModelConfig)[];
-  /**
-   * Price shown on each row. Defaults to the cheapest single run; the node canvas passes the
-   * price of a run with the node's current settings carried over. `null` hides the price.
-   */
+  /** No price without a projection of the actual request settings. */
   quoteMicroUsd?: (model: ImageModelConfig | VideoModelConfig) => number | null;
 }
 
@@ -124,18 +115,7 @@ export function ModelOptionList({
           const icon = getModelIcon(model.id, model.provider);
           const Icon = icon.Color;
           const descriptionKey = getModelDescriptionKey(model);
-          const microUsd = quoteMicroUsd
-            ? quoteMicroUsd(model)
-            : isVideo
-              ? quoteVideoMicroUsd({
-                  modelId: (model as VideoModelConfig).id,
-                  duration: (model as VideoModelConfig).supportedDurations[0],
-                }).microUsd
-              : quoteImageMicroUsd({
-                  modelId: (model as ImageModelConfig).id,
-                  imageSize: "1K",
-                  numberOfImages: resolveImageOutputCount(model as ImageModelConfig, 1),
-                }).microUsd;
+          const microUsd = billingEnabled ? (quoteMicroUsd?.(model) ?? null) : null;
           return (
             <button
               ref={isInitialFocus ? activeOptionRef : undefined}
@@ -197,6 +177,7 @@ export function ModelOptionList({
  * are the single sources of truth for the selected model and media mode.
  */
 interface ModelSelectProps {
+  quoteMicroUsd?: ModelOptionListProps["quoteMicroUsd"];
   className?: string;
   placement?: "top" | "bottom";
   surface?: "glass" | "solid";
@@ -216,6 +197,7 @@ interface ModelSelectProps {
 }
 
 export function ModelSelect({
+  quoteMicroUsd,
   className,
   placement = "top",
   surface = "glass",
@@ -256,6 +238,7 @@ export function ModelSelect({
       )}
     >
       <ModelOptionList
+        quoteMicroUsd={quoteMicroUsd}
         autoOption={autoOption}
         hideMediaTabs={hideMediaTabs}
         mediaMode={mediaMode}

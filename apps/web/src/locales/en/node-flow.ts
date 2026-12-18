@@ -523,6 +523,7 @@ export const nodeFlow = {
   partialResultHint:
     "Partial results: {{count}} of {{requested}}. Retry starts a new full batch; existing results stay.",
   priceChanged: "Price changed to {{cost}}. Please confirm again.",
+  refreshPrice: "The price changed. Refresh the page to review the new price before trying again.",
   priceDifference: "Previous estimate {{old}} · New estimate {{next}}",
   cancelUnavailable: "This generation cannot be cancelled right now.",
   cancelFailed: "Could not request cancellation. Try again.",
@@ -652,6 +653,10 @@ export const nodeFlow = {
     retry: "Retry",
   },
   groupExecution: {
+    work: "Pending output · Images {{images}} · Videos {{videos}} ({{seconds}}s total)",
+    providerHint: "Completed steps are skipped. Your provider may charge for each new request.",
+    inputsChanged: "The group paused because its inputs changed. Review and confirm again.",
+    invalidSettings: "Check the generation settings for each node.",
     priceChanged: "Price changed: {{old}} → {{next}}",
     changed: "Group paused. Review the changed inputs or price and confirm again.",
     stopped: "Group stopped. Some tasks may still finish and incur charges.",

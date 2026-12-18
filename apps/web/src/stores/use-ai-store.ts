@@ -89,6 +89,7 @@ interface AIStoreCore {
     imageData: string,
     maskData: Blob,
     prompt: string,
+    approvedMicroUsd?: number,
   ) => Promise<GenerationTaskSummary>;
   openInfoPanel: (shapeId: string) => void;
   closeInfoPanel: () => void;
@@ -198,7 +199,7 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
   openInfoPanel: (shapeId: string) => set({ infoShapeId: shapeId }),
   closeInfoPanel: () => set({ infoShapeId: null }),
 
-  inpaintImage: async (imageData: string, maskData: Blob, prompt: string) => {
+  inpaintImage: async (imageData, maskData, prompt, approvedMicroUsd) => {
     const { projectId } = get();
 
     if (!projectId) throw new Error(i18n.t("canvas:errors.projectIdMissing"));
@@ -207,7 +208,11 @@ export const useAIStore = create<AIStore>()((set, get, store) => ({
 
     try {
       const maskUrl = await uploadInpaintMask(projectId, maskData);
-      return await submitInpaintTask({ projectId, prompt, imageData, maskData: maskUrl });
+      return await submitInpaintTask(
+        { projectId, prompt, imageData, maskData: maskUrl },
+        undefined,
+        approvedMicroUsd,
+      );
     } finally {
       set({ isInpainting: false });
     }

@@ -47,7 +47,7 @@ interface ToolbarButtonBaseProps {
 
 interface FloatingToolbarUpscaleButtonProps extends ToolbarButtonBaseProps {
   sections: UpscaleDropdownSection[];
-  onUpscale: (choice: UpscaleChoice) => void;
+  onUpscale: (choice: UpscaleChoice, approvedMicroUsd?: number) => void;
 }
 
 /** Primary `Upscale` control: grouped Nano Banana 3 Studio HD & SeedVR dropdown with live quotes. */
@@ -95,7 +95,7 @@ export function FloatingToolbarUpscaleButton({
               <DropdownMenuItem
                 key={option.value}
                 disabled={option.disabled}
-                onSelect={() => onUpscale(option.value)}
+                onSelect={() => onUpscale(option.value, option.approvedMicroUsd)}
                 className="flex-col items-stretch gap-0.5"
               >
                 <span className="flex w-full justify-between gap-3">
@@ -122,7 +122,7 @@ export function FloatingToolbarUpscaleButton({
 
 interface FloatingToolbarSplitLayersButtonProps extends ToolbarButtonBaseProps {
   isDecomposing: boolean;
-  onDecompose: () => void;
+  onDecompose: (approvedMicroUsd?: number) => void;
 }
 
 /**
@@ -152,7 +152,7 @@ function SplitLayersDirectButton({
       aria-label={label}
       aria-busy={isDecomposing}
       disabled={isDecomposing}
-      onClick={onDecompose}
+      onClick={() => onDecompose()}
     >
       {isDecomposing ? <BerryOrbit /> : <StackSimpleIcon className="h-4 w-4" />}
       {!compact && <span>{label}</span>}
@@ -177,6 +177,7 @@ function SplitLayersOneClickButton({
   const { t } = useTranslation("canvas");
   const costLabel = useCostLabel();
   const label = t("imageTools.splitLayers");
+  const approvedMicroUsd = quoteNanoBanana3DecomposeMicroUsd({}).microUsd;
   const perLayerCost = costLabel(quoteNanoBanana3DecomposeMicroUsd({ layerCount: 1 }).microUsd);
   return (
     <div className="inline-flex items-center">
@@ -188,14 +189,14 @@ function SplitLayersOneClickButton({
             aria-label={label}
             aria-busy={isDecomposing}
             disabled={isDecomposing}
-            onClick={onDecompose}
+            onClick={() => onDecompose(approvedMicroUsd)}
           >
             {isDecomposing ? <BerryOrbit /> : <StackSimpleIcon className="h-4 w-4" />}
             {!compact && <span>{label}</span>}
           </button>
         </TooltipTrigger>
         <TooltipContent side="top">
-          {`${label} · ${perLayerCost}${t("floatingToolbar.decomposePerLayerUnit")}`}
+          {`${label} · ${perLayerCost}${t("floatingToolbar.decomposePerLayerUnit")} · ≤ ${costLabel(approvedMicroUsd)}`}
         </TooltipContent>
       </Tooltip>
       <Tooltip>
@@ -366,16 +367,20 @@ export function FloatingToolbarMoreMenu({
             <DropdownMenuItem onSelect={onCompress}>
               <ArrowsInSimpleIcon />
               <span className="flex-1">{t("floatingToolbar.compress")}</span>
-              <span className="text-xs text-muted-foreground">
-                {t("floatingToolbar.compressNoCredits")}
-              </span>
+              {!env.VITE_SELF_HOST_MODE && (
+                <span className="text-xs text-muted-foreground">
+                  {t("floatingToolbar.compressNoCredits")}
+                </span>
+              )}
             </DropdownMenuItem>
             <DropdownMenuItem data-testid="more-menu-vectorize" onSelectAfterClose={onVectorize}>
               <BezierCurveIcon />
               <span className="flex-1">{t("floatingToolbar.vectorize")}</span>
-              <span className="text-xs text-muted-foreground">
-                {t("floatingToolbar.compressNoCredits")}
-              </span>
+              {!env.VITE_SELF_HOST_MODE && (
+                <span className="text-xs text-muted-foreground">
+                  {t("floatingToolbar.compressNoCredits")}
+                </span>
+              )}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={onPreview}>
               <ArrowsOutSimpleIcon />

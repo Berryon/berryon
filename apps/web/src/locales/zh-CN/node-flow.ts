@@ -514,6 +514,7 @@ export const nodeFlow = {
   cancelRequested: "已请求取消，停止后结果会更新。",
   partialResultHint: "部分结果：{{count}}/{{requested}}。重试会发起新的完整批次，已有结果会保留。",
   priceChanged: "价格已变更为 {{cost}}，请重新确认。",
+  refreshPrice: "价格已变更，请刷新页面核对新价格后重试。",
   priceDifference: "原预估费用 {{old}} · 新预估费用 {{next}}",
   cancelUnavailable: "当前生成暂不可取消。",
   cancelFailed: "取消请求失败，请重试。",
@@ -632,6 +633,10 @@ export const nodeFlow = {
     retry: "重试",
   },
   groupExecution: {
+    work: "待生成 {{images}} 张图片、{{videos}} 段视频（共 {{seconds}} 秒）",
+    providerHint: "已完成的步骤会跳过。使用自己的 API 密钥生成，供应商可能收取费用。",
+    inputsChanged: "编组已暂停。输入有变，请检查并重新确认。",
+    invalidSettings: "请检查组内各节点的生成参数。",
     priceChanged: "价格已变更：{{old}} → {{next}}",
     changed: "编组已暂停。输入或价格有变，请检查并重新确认。",
     stopped: "编组已停止，部分任务仍可能完成并扣费。",

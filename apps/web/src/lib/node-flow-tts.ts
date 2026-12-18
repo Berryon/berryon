@@ -37,6 +37,7 @@ export interface NodeFlowVoiceoverAsset {
 
 /** The user-editable parameters of one voiceover generation attempt. */
 export interface NodeFlowVoiceoverInput {
+  approvedMicroUsd?: number;
   model: TtsModelId;
   text: string;
   voiceId: string;
@@ -83,15 +84,11 @@ export function nodeFlowTtsSupportsSpeed(model: TtsModelId = "kokoro"): boolean 
   return getTtsModelConfig(model).supportsSpeed;
 }
 
-/**
- * Use the API's per-character quote. Self-hosted accounts pay their supplier directly, so
- * show the supplier estimate, including its minimum, without the Cloud usage markup.
- */
+/** Only balance-backed requests need a cost estimate. */
 export function quoteNodeFlowTtsMicroUsd(model: TtsModelId, textLength: number): number | null {
-  if (!Number.isFinite(textLength) || textLength <= 0) return null;
+  if (env.VITE_SELF_HOST_MODE || !Number.isFinite(textLength) || textLength <= 0) return null;
   try {
-    const quote = quoteTtsMicroUsd({ modelId: model, textLength });
-    return env.VITE_SELF_HOST_MODE ? quote.supplierMicroUsd : quote.microUsd;
+    return quoteTtsMicroUsd({ modelId: model, textLength }).microUsd;
   } catch {
     return null;
   }

@@ -863,7 +863,7 @@ test("blocks the group while another canvas node still has an unfinished run", (
   assert.equal(plan.canRun, false);
 });
 
-test("0-result succeeded runs count as failed, retryNodeId scopes unknown retry, and billingEnabled false skips price gates", () => {
+test("0-result succeeded runs count as failed, retryNodeId scopes unknown retry, and self-host still validates generation settings", () => {
   const emptyDoc = makeDocument({
     nodes: [imageNode("empty")],
     groups: [group("g", ["empty"])],
@@ -887,7 +887,7 @@ test("0-result succeeded runs count as failed, retryNodeId scopes unknown retry,
   });
   assert.equal(
     planNodeFlowGroupExecution(selfHostDoc, "g", { billingEnabled: false })?.canRun,
-    true,
+    false,
   );
 });
 

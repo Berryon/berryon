@@ -142,6 +142,8 @@ export const settings = {
     workspace: "Workspace",
   },
   byok: {
+    providerBilling:
+      "Your provider bills requests made with your API key. Check its dashboard for usage and charges.",
     title: "API Keys (BYOK)",
     description:
       "Store your own provider API keys encrypted at rest with AES-256-GCM. User keys override server defaults. For Agent & Node Flow LLM, configure EITHER OpenAI-Compatible (OpenAI, DeepSeek, OpenRouter, Ollama) OR Anthropic-Compatible (Claude, MiniMax). For Media Generation, configure EITHER APIMart OR fal.ai (APIMart takes priority if both are set).",

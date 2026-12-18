@@ -269,10 +269,12 @@ export const ttsRoute = new Hono().post(
       return errors.serviceUnavailable(c, "Storage is not configured");
     }
 
-    const input = c.req.valid("json");
-    const quote = quoteTtsMicroUsd({ modelId: input.model, textLength: input.text.length });
+    const { approvedMicroUsd, ...input } = c.req.valid("json");
     const billingApplies = !isSelfHostMode() && !hasUserFalByok;
-    const chargeMicroUsd = billingApplies ? quote.microUsd : 0;
+    const quote = billingApplies
+      ? quoteTtsMicroUsd({ modelId: input.model, textLength: input.text.length })
+      : null;
+    const chargeMicroUsd = quote?.microUsd ?? 0;
     const effectiveSpeed = getTtsModelConfig(input.model).supportsSpeed ? input.speed : 1;
     const payloadHash = computeTtsPayloadHash({
       model: input.model,
@@ -289,6 +291,7 @@ export const ttsRoute = new Hono().post(
     try {
       admission = await getDb().transaction((tx) =>
         admitTtsRequest(tx, {
+          approvedMicroUsd,
           userId,
           requestKey,
           chargeMicroUsd,
@@ -304,6 +307,10 @@ export const ttsRoute = new Hono().post(
     switch (admission.kind) {
       case "replay":
         return ok(c, admission.result);
+      case "quote-changed":
+        return err(c, 409, "Voiceover price changed", "QUOTE_CHANGED", undefined, {
+          microUsd: chargeMicroUsd,
+        });
       case "payload-mismatch":
         return err(
           c,
@@ -489,8 +496,8 @@ export const ttsRoute = new Hono().post(
           metadata: {
             model: input.model,
             voiceId: input.voiceId,
-            charCount: quote.charCount,
-            supplierMicroUsd: quote.supplierMicroUsd,
+            charCount: input.text.length,
+            supplierMicroUsd: quote?.supplierMicroUsd ?? 0,
           },
           title,
           r2Key: key,

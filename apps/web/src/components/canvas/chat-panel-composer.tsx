@@ -148,12 +148,6 @@ export function ChatPanelComposer({
   useComposerPinBridge(composerEditorRef, document.pins, chatComposerMode === "agent", () =>
     pinSubmitRef.current?.(),
   );
-  const handleDirectGenerationSend = useChatDirectGenerationSend({
-    editor: canvasEditor,
-    projectId,
-    moodboardId: activeMoodboardId,
-  });
-
   const selectedCanvasReferences = useValue(
     "agent composer selected references",
     () => (canvasEditor ? getSelectedCanvasReferenceImages(canvasEditor) : []),
@@ -242,6 +236,19 @@ export function ChatPanelComposer({
     document.references,
     referenceLimit,
   );
+  const {
+    send: handleDirectGenerationSend,
+    quoteMicroUsd,
+    approvedMicroUsd,
+    quoteUnavailable,
+  } = useChatDirectGenerationSend({
+    references: document.references,
+    pendingReferences: visiblePendingReferences,
+    editor: canvasEditor,
+    projectId,
+    moodboardId: activeMoodboardId,
+  });
+
   const commitCanvasReferences = useCallback(() => {
     captureCanvasSelectionRef.current = false;
     composerEditorRef.current?.insertReferences(pendingReferences, false);
@@ -477,6 +484,10 @@ export function ChatPanelComposer({
           toast.info(t("actionBar.startEndFramesRequired"));
           return;
         }
+        if (quoteUnavailable) {
+          toast.info(t("actionBar.referenceQuoteUnavailable"));
+          return;
+        }
       }
 
       const generationOverrides = useAgentStore.getState().getChatGenerationOverrides();
@@ -609,6 +620,7 @@ export function ChatPanelComposer({
       commitCanvasReferences,
       directVideoInputMode,
       handleDirectGenerationSend,
+      quoteUnavailable,
       isSessionPending,
       isWorking,
       projectId,
@@ -792,7 +804,7 @@ export function ChatPanelComposer({
         <ComposerControlRow
           currentPrompt={document.text}
           hasReferenceImages={document.references.length > 0 || visiblePendingReferences.length > 0}
-          referenceCount={document.references.length}
+          referenceCount={document.references.length + visiblePendingReferences.length}
           referenceDisabled={
             composerDisabled || !projectId || document.references.length >= referenceLimit
           }
@@ -828,7 +840,9 @@ export function ChatPanelComposer({
           }
           isWorking={isWorking}
           isSubmitting={isSubmitting}
-          canSend={canSend}
+          quoteMicroUsd={quoteMicroUsd}
+          approvedMicroUsd={approvedMicroUsd}
+          canSend={canSend && !quoteUnavailable}
           onSend={() => void handleSend()}
           onInterrupt={appendCoordinator.stop}
         />

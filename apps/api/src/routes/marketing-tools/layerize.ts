@@ -8,7 +8,7 @@ import {
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
-import { checkAIRateLimit } from "../ai-images/helpers";
+import { checkAIRateLimit, generationApprovalSchema } from "../ai-images/helpers";
 import { validateMarketingToolImageUrl } from "./upload";
 
 function resolveLayerizeModel(toolSlug: string) {
@@ -17,7 +17,7 @@ function resolveLayerizeModel(toolSlug: string) {
 
 const layerizeMarketingToolRoute = new Hono().post(
   "/",
-  zValidator("json", marketingLayerizeRequestSchema),
+  zValidator("json", marketingLayerizeRequestSchema.and(generationApprovalSchema)),
   async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) return errors.unauthorized(c);
@@ -69,7 +69,11 @@ const layerizeMarketingToolRoute = new Hono().post(
             ...(data.textMode === undefined ? {} : { textMode: data.textMode }),
           },
         },
-        { idempotencyKey: c.req.header("idempotency-key") },
+        {
+          idempotencyKey: c.req.header("idempotency-key"),
+          approvedMicroUsd: data.approvedMicroUsd,
+          approvalIsCap: true,
+        },
       );
 
       return ok(c, { task }, 201);

@@ -14,7 +14,6 @@ import { BerryOrbit } from "@/components/common/berryon-loader";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useSaveFromCanvas } from "@/hooks/use-assets";
 import { useSession } from "@/lib/auth-client";
-import { useCostLabel } from "@/lib/billing-display";
 import { duplicateShapesWithOffset } from "@/lib/canvas-duplicate";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { promptFirstPurchase } from "@/lib/first-purchase";
@@ -36,6 +35,7 @@ import { MediaExportButton } from "./media-export-button";
 import { MultiSelectToolbar } from "./multi-select-toolbar";
 import type { StudioTab } from "./studio-mask-utils";
 import { getToolbarImageActions } from "./toolbar-image-actions";
+import { useCanvasCost } from "./use-canvas-cost";
 import { useMediaToolbarLayout } from "./use-media-toolbar-layout";
 import { useToolbarRemoveBackground } from "./use-toolbar-remove-background";
 import { useToolbarUpscale } from "./use-toolbar-upscale";
@@ -76,7 +76,10 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
   const { data: session, isPending: isSessionPending } = useSession();
   const decomposeSubmittingRef = useRef(false);
   const { t } = useTranslation("canvas");
-  const costLabel = useCostLabel();
+  const quoteCost = useCanvasCost();
+  const backgroundRemoval = quoteCost(
+    () => quoteFixedOperationMicroUsd("background-remove").microUsd,
+  );
   const editMode = useAIStore((s) => s.editMode);
   const infoShapeId = useAIStore((s) => s.infoShapeId);
   const projectId = useAIStore((s) => s.projectId);
@@ -146,7 +149,7 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
     getSelectedImageMeta,
     projectId,
   });
-  const handleDecompose = async () => {
+  const handleDecompose = async (approvedMicroUsd?: number) => {
     if (isSessionPending || !session?.user.id || decomposeSubmittingRef.current) return;
     const shape = getSelectedShape();
     if (shape?.type !== "image") return;
@@ -172,6 +175,7 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
         {
           projectId,
           assetUrl,
+          approvedMicroUsd,
           shapeId: shape.id,
           shapeW: shape.props.w,
           shapeH: shape.props.h,
@@ -407,7 +411,7 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
               <TooltipTrigger asChild>
                 <button
                   type="button"
-                  onClick={handleRemoveBackground}
+                  onClick={() => void handleRemoveBackground(backgroundRemoval.approvedMicroUsd)}
                   disabled={isRemovingBackground}
                   aria-busy={isRemovingBackground}
                   className={toolbarButtonClassName}
@@ -422,7 +426,9 @@ export function FloatingToolbar(props: FloatingToolbarProps) {
                 </button>
               </TooltipTrigger>
               <TooltipContent side="top">
-                {`${t("floatingToolbar.removeBackground")} · ${costLabel(quoteFixedOperationMicroUsd("background-remove").microUsd)}`}
+                {[t("floatingToolbar.removeBackground"), backgroundRemoval.cost]
+                  .filter(Boolean)
+                  .join(" · ")}
               </TooltipContent>
             </Tooltip>
             <FloatingToolbarSplitLayersButton

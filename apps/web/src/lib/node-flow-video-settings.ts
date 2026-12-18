@@ -18,6 +18,7 @@ import {
   type VideoAspectRatio,
   type VideoModel,
 } from "@repo/shared";
+import { env } from "@/env";
 
 export const DEFAULT_NODE_FLOW_VIDEO_SETTINGS: NodeFlowVideoDraft = {
   model: "veo-3.1-fast-generate-preview",
@@ -462,5 +463,6 @@ export function resolveNodeFlowVideoGeneration(
 export function quoteNodeFlowVideo(
   input: Pick<GenerateVideo, "model" | "duration" | "resolution" | "referenceVideoSeconds">,
 ) {
+  if (env.VITE_SELF_HOST_MODE) return 0;
   return quoteVideoMicroUsd({ ...input, modelId: input.model }).microUsd;
 }

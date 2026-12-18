@@ -8,7 +8,6 @@ import type {
   VideoAspectRatio,
   VideoResolution,
 } from "@repo/shared";
-import { quoteImageMicroUsd } from "@repo/shared";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -17,7 +16,7 @@ import { getModelIcon } from "@/lib/model-icons";
 import type { MediaMode } from "@/stores/ai-store-constants";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
-import { ModelOptionList, modelMenuName } from "./model-select";
+import { ModelOptionList, type ModelOptionListProps, modelMenuName } from "./model-select";
 import { SettingsPanel } from "./settings-panel";
 
 /**
@@ -29,8 +28,12 @@ export function DirectGenerationSettings({
   mediaMode,
   hasReferenceImages = false,
   referenceCount = 0,
+  approvedMicroUsd,
+  quoteMicroUsd,
 }: {
   mediaMode: MediaMode;
+  approvedMicroUsd?: number;
+  quoteMicroUsd?: ModelOptionListProps["quoteMicroUsd"];
   hasReferenceImages?: boolean;
   referenceCount?: number;
 }) {
@@ -99,16 +102,6 @@ export function DirectGenerationSettings({
       .filter(Boolean)
       .join(" · ");
   } else if (directImageModel.longImage) {
-    const microUsd = quoteImageMicroUsd({
-      modelId: directImageModel.id,
-      imageSize: directImageSize,
-      numberOfImages: 1,
-      referenceImageCount: referenceCount,
-      longImage: {
-        skill: directLongImageSkill,
-        ...(directLongImageSkill === "ecommerce" ? { length: directLongImageLength } : {}),
-      },
-    }).microUsd;
     const modeLabel = t(
       directLongImageSkill === "webpage"
         ? "settings.longImage.webpage"
@@ -118,7 +111,7 @@ export function DirectGenerationSettings({
       directLongImageSkill === "ecommerce"
         ? ` · ${t(`settings.longImage.lengthOption.${directLongImageLength}`)}`
         : "";
-    summary = `${modeLabel}${lengthLabel} · ${directImageSize} · ${costLabel(microUsd)}`;
+    summary = `${modeLabel}${lengthLabel} · ${directImageSize}`;
   } else if (hasReferenceImages && directImageModel.preservesReferenceDimensions) {
     summary = t("settings.referenceDimensionsSummary");
   } else {
@@ -155,6 +148,9 @@ export function DirectGenerationSettings({
         >
           <SlidersIcon className="h-3.5 w-3.5 shrink-0" />
           <span className="max-w-[96px] truncate">{summary}</span>
+          {approvedMicroUsd !== undefined && (
+            <span className="tabular-nums">{costLabel(approvedMicroUsd)}</span>
+          )}
           <CaretDownIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
         </button>
       </PopoverTrigger>
@@ -187,6 +183,7 @@ export function DirectGenerationSettings({
             </div>
             <div className="max-h-[min(60vh,26rem)] overflow-y-auto">
               <ModelOptionList
+                quoteMicroUsd={quoteMicroUsd}
                 hideMediaTabs
                 mediaMode={mediaMode}
                 currentModel={directImageModel}

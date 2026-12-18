@@ -1,10 +1,26 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { flowTextGenerateRequestSchema } from "./node-flow-ai";
+import { ttsGenerateSchema } from "./tts";
 
 const request = { projectId: "project", instruction: "Describe the images" };
 const images = Array.from({ length: 4 }, (_, i) => `https://cdn.berryon.ai/assets/${i}.png`);
 
 afterEach(() => vi.unstubAllEnvs());
+
+it("Flow text and voiceover accept optional nonnegative integer caps", () => {
+  for (const [schema, body] of [
+    [flowTextGenerateRequestSchema, request],
+    [ttsGenerateSchema, { text: "Read me" }],
+  ] as const) {
+    expect(schema.parse(body).approvedMicroUsd).toBeUndefined();
+    for (const approvedMicroUsd of [0, 1000]) {
+      expect(schema.parse({ ...body, approvedMicroUsd }).approvedMicroUsd).toBe(approvedMicroUsd);
+    }
+    for (const approvedMicroUsd of [-1, 1.5, "10", null]) {
+      expect(schema.safeParse({ ...body, approvedMicroUsd }).success).toBe(false);
+    }
+  }
+});
 
 describe("flowTextGenerateRequestSchema upstreamImages", () => {
   it("defaults to an empty list for existing text requests", () => {

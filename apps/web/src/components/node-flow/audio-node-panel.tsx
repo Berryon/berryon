@@ -22,6 +22,7 @@ import {
 import "./audio-node.css";
 
 export interface NodeFlowAudioGenerationInput {
+  approvedMicroUsd?: number;
   model: TtsModelId;
   text: string;
   voiceId: string;
@@ -279,13 +280,19 @@ export function NodeFlowAudioNodePanel({
   const trimmed = text.trim() || upstreamText.trim();
   const charCount = trimmed.length;
   const tooLong = charCount > textLimit;
-  const canGenerate = !locked && !generating && trimmed.length > 0 && !tooLong;
   const hasMedia = Boolean(node.media?.url);
   const quoteMicroUsd = tooLong ? null : quoteNodeFlowTtsMicroUsd(model, charCount);
+  const canGenerate =
+    !locked &&
+    !generating &&
+    trimmed.length > 0 &&
+    !tooLong &&
+    (env.VITE_SELF_HOST_MODE || quoteMicroUsd !== null);
 
   const generate = () => {
     if (!canGenerate) return;
     onGenerate({
+      ...(quoteMicroUsd !== null && { approvedMicroUsd: quoteMicroUsd }),
       model,
       text: trimmed,
       voiceId,

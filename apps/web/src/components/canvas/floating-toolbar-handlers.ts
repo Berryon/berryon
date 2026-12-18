@@ -19,6 +19,7 @@ export async function runDecompose(
   opts: {
     projectId: string;
     assetUrl: string;
+    approvedMicroUsd?: number;
     shapeId: string;
     shapeW: number;
     shapeH: number;
@@ -37,7 +38,10 @@ export async function runDecompose(
     });
     editor.select(placeholderId);
     const store = useGenerationTaskStore.getState();
-    const task = await store.submitDecomposeTask({ projectId, imageUrl: assetUrl });
+    const task = await store.submitDecomposeTask(
+      { projectId, imageUrl: assetUrl },
+      opts.approvedMicroUsd,
+    );
     editor.updateShape({
       id: placeholderId,
       type: "image",

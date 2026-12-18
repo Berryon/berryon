@@ -12,7 +12,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { useCostLabel } from "@/lib/billing-display";
+import { billingEnabled, useCostLabel } from "@/lib/billing-display";
 import { triggerBlobDownload } from "@/lib/download-utils";
 import { buildDeliveryZip, fetchSlotFile } from "./delivery-export";
 import {
@@ -138,7 +138,9 @@ export function DeliveryStatus({
                     }
                   >
                     <ArrowClockwise />
-                    {t("delivery.price", { cost: costLabel(offer.listedMicroUsd) })}
+                    {billingEnabled
+                      ? t("delivery.price", { cost: costLabel(offer.listedMicroUsd) })
+                      : t("delivery.redoSlot", { name: label })}
                   </Button>
                 )}
               </li>
@@ -170,7 +172,9 @@ export function DeliveryStatus({
               })}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {t("delivery.confirmPrice", { cost: costLabel(quote?.microUsd ?? 0) })}
+              {billingEnabled && quote
+                ? t("delivery.confirmPrice", { cost: costLabel(quote.microUsd) })
+                : t("delivery.confirm")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

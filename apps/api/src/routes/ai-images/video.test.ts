@@ -255,7 +255,7 @@ describe("AI Video Generation Route", () => {
         status: "queued",
         provider: "apimart",
         providerModel: "happy-horse",
-        reservedMicroUsd: 840_000,
+        reservedMicroUsd: 975_000,
         reservationStatus: "reserved",
       });
 
@@ -277,14 +277,14 @@ describe("AI Video Generation Route", () => {
       });
 
       const [updatedUser] = await db.select().from(user).where(eq(user.id, testUser.id));
-      expect(updatedUser.balanceMicroUsd).toBe(9_160_000);
+      expect(updatedUser.balanceMicroUsd).toBe(9_025_000);
 
       const records = await db
         .select()
         .from(balanceLedger)
         .where(eq(balanceLedger.userId, testUser.id));
       expect(records).toHaveLength(1);
-      expect(records[0].amountMicroUsd).toBe(-840_000);
+      expect(records[0].amountMicroUsd).toBe(-975_000);
       expect(records[0].type).toBe("video");
     });
 

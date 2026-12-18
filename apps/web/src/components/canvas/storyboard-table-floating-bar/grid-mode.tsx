@@ -1,4 +1,5 @@
 import { GridFourIcon } from "@phosphor-icons/react";
+import { quoteImageMicroUsd } from "@repo/shared";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -17,6 +18,14 @@ import type {
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { PendingActionLabel } from "../pending-action-label";
+import { useCanvasCost } from "../use-canvas-cost";
+
+const GRID_IMAGE = {
+  model: "nano-banana-2",
+  imageSize: "2K",
+  numberOfImages: 1,
+  aspectRatio: "auto",
+} as const;
 
 const PANEL_COUNT_OPTIONS = [6, 9, 12, 15] as const;
 
@@ -68,6 +77,17 @@ export function GridMode({ shape, refImages }: GridModeProps) {
   const editor = useEditor();
   const projectId = useAIStore((s) => s.projectId);
   const { t } = useTranslation("canvas");
+  const quoteCost = useCanvasCost();
+  const { cost, approvedMicroUsd } = quoteCost(
+    () =>
+      quoteImageMicroUsd({
+        modelId: GRID_IMAGE.model,
+        imageSize: GRID_IMAGE.imageSize,
+        numberOfImages: GRID_IMAGE.numberOfImages,
+        aspectRatio: GRID_IMAGE.aspectRatio,
+        referenceImageCount: refImages.length,
+      }).microUsd,
+  );
   const [panelCount, setPanelCount] = useState<number>(6);
   const [shotRatio, setShotRatio] = useState<"16:9" | "9:16" | "1:1">("16:9");
   const [gridPrompt, setGridPrompt] = useState("");
@@ -91,14 +111,11 @@ export function GridMode({ shape, refImages }: GridModeProps) {
       const body = {
         projectId,
         prompt,
-        aspectRatio: "auto" as const,
-        imageSize: "2K" as const,
-        model: "nano-banana-2" as const,
-        numberOfImages: 1,
+        ...GRID_IMAGE,
         referenceImages,
       };
       const store = useGenerationTaskStore.getState();
-      const task = await store.submitImageTask(body);
+      const task = await store.submitImageTask(body, approvedMicroUsd);
       if (useAIStore.getState().projectId !== projectId) return;
       const shapeId = createPlaceholderShape(editor, {
         taskId: task.id,
@@ -106,10 +123,10 @@ export function GridMode({ shape, refImages }: GridModeProps) {
         mediaType: "image",
         source: "generating",
         aspectRatio: "auto",
-        modelId: "nano-banana-2",
+        modelId: GRID_IMAGE.model,
         modelName: "Nanobanana",
         prompt,
-        imageSize: "2K",
+        imageSize: GRID_IMAGE.imageSize,
         position: {
           x: shape.x + (tableProps.w ?? 600) + 40,
           y: shape.y + 200,
@@ -132,6 +149,7 @@ export function GridMode({ shape, refImages }: GridModeProps) {
     isGenerating,
     shape,
     refImages,
+    approvedMicroUsd,
     panelCount,
     shotRatio,
     gridPrompt,
@@ -195,6 +213,7 @@ export function GridMode({ shape, refImages }: GridModeProps) {
               pendingLabel={t("storyboardBar.generating")}
             />
           </span>
+          {cost && <span className="text-xs tabular-nums">{cost}</span>}
         </button>
       </div>
 

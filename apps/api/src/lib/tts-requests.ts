@@ -153,6 +153,7 @@ export function estimateTtsStorageBytes(textLength: number): number {
 }
 
 export interface TtsAdmissionInput {
+  approvedMicroUsd?: number;
   userId: string;
   requestKey: string;
   estimatedBytes: number;
@@ -174,6 +175,7 @@ export type TtsAdmissionResult =
     }
   | { kind: "replay"; result: TtsGenerateResult }
   | { kind: "payload-mismatch" }
+  | { kind: "quote-changed" }
   | { kind: "unauthorized" }
   | { kind: "in-progress" }
   | { kind: "asset-missing" }
@@ -344,9 +346,18 @@ export async function admitTtsRequest(
 
   if (existing) {
     const decoded = decodeTtsStoredRequestKey(existing.requestKey);
+    if (input.payloadHash && decoded.payloadHash && decoded.payloadHash !== input.payloadHash) {
+      return { kind: "payload-mismatch" };
+    }
+    const verifiedReplay =
+      existing.status === "succeeded" &&
+      decoded.rawKey === input.requestKey &&
+      decoded.payloadHash !== "" &&
+      decoded.payloadHash === input.payloadHash;
     if (
-      (input.payloadHash && decoded.payloadHash && decoded.payloadHash !== input.payloadHash) ||
-      (decoded.chargeMicroUsd !== null && decoded.chargeMicroUsd !== input.chargeMicroUsd)
+      !verifiedReplay &&
+      decoded.chargeMicroUsd !== null &&
+      decoded.chargeMicroUsd !== input.chargeMicroUsd
     ) {
       return { kind: "payload-mismatch" };
     }
@@ -367,6 +378,10 @@ export async function admitTtsRequest(
   } else if (existing?.status === "failed") {
     if (existing.attemptCount >= TTS_MAX_ATTEMPTS) return { kind: "attempts-exhausted" };
     retryOf = existing;
+  }
+
+  if (input.approvedMicroUsd !== undefined && input.chargeMicroUsd > input.approvedMicroUsd) {
+    return { kind: "quote-changed" };
   }
 
   // A recovered provider result means this retry will not spend provider money, so the cost

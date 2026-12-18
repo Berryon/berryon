@@ -4,6 +4,7 @@ import {
   quoteFixedOperationMicroUsd,
   quoteNanoBanana3DecomposeMicroUsd,
 } from "@repo/shared";
+import { isSelfHostMode } from "../../lib/self-host-mode";
 import { usesChineseCopy } from "./response-language";
 import type { EmitActionContext } from "./tool-execution";
 
@@ -73,12 +74,16 @@ export function briaDecompositionQuestion(
   return isChinese(ctx)
     ? {
         kind: "single",
-        prompt: `支持 Bria AD Delayer。要用它重新拆分并提取可编辑文字吗？这会新建一个 ${briaPrice()} 的任务。`,
+        prompt: isSelfHostMode()
+          ? "要使用 Bria AD Delayer 重新拆分并提取可编辑文字吗？这将使用你的供应商密钥新建一次任务。"
+          : `支持 Bria AD Delayer。要用它重新拆分并提取可编辑文字吗？这会新建一个 ${briaPrice()} 的任务。`,
         options: ["用 Bria 拆成可编辑文字图层", "保留当前结果"],
       }
     : {
         kind: "single",
-        prompt: `Bria AD Delayer can extract editable text. Run it again as a new task for ${briaPrice()}?`,
+        prompt: isSelfHostMode()
+          ? "Run Bria AD Delayer again with your provider key to extract editable text?"
+          : `Bria AD Delayer can extract editable text. Run it again as a new task for ${briaPrice()}?`,
         options: ["Use Bria to extract editable text layers", "Keep the current result"],
       };
 }
@@ -103,6 +108,10 @@ export function briaQuestionAnswer(
 export function briaDecompositionInformation(ctx: ModeInput) {
   if (ctx.confirmedBriaChoice === "keep")
     return isChinese(ctx) ? "已保留当前结果。" : "Your current result has been kept.";
+  if (isSelfHostMode())
+    return isChinese(ctx)
+      ? "Bria AD Delayer 可以提取可编辑文字。普通拆层使用 Nano Banana 3。费用请查看供应商账单。"
+      : "Bria AD Delayer extracts editable text. Nano Banana 3 separates ordinary layers. Check your provider dashboard for charges.";
   return isChinese(ctx)
     ? `Berryon 支持 Bria AD Delayer，它可以把识别到的文字提取为可编辑文本。每次运行 ${briaPrice()}。默认的 Nano Banana 3 拆层按实际图层数结算，每层 ${layerPrice()}。`
     : `Berryon supports Bria AD Delayer, which can extract recognized text as editable text layers. It costs ${briaPrice()} per run. Default Nano Banana 3 layer separation is billed by the resulting layer count at ${layerPrice()} per layer.`;

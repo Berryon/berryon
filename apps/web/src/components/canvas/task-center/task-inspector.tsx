@@ -19,6 +19,7 @@ import { CdnImage } from "@/components/common/cdn-image";
 import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { Button } from "@/components/ui/button";
 import { useTaskCancellable } from "@/hooks/use-task-cancellable";
+import { billingEnabled } from "@/lib/billing-display";
 import type { PlacedBox } from "@/lib/image-assets";
 import { cn } from "@/lib/utils";
 import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
@@ -466,25 +467,27 @@ export function TaskInspector({
             </dl>
           </section>
 
-          <section>
-            <SectionHeader label={t("rail.taskDetail.section.credits")} />
-            <dl className="mt-2 space-y-1.5">
-              <DetailRow
-                label={t("rail.taskDetail.credits.reserved")}
-                value={formatCostUsd(task.reservedMicroUsd)}
-              />
-              {task.chargedMicroUsd != null ? (
+          {billingEnabled && (
+            <section>
+              <SectionHeader label={t("rail.taskDetail.section.credits")} />
+              <dl className="mt-2 space-y-1.5">
                 <DetailRow
-                  label={t("rail.taskDetail.credits.charged")}
-                  value={formatCostUsd(task.chargedMicroUsd)}
+                  label={t("rail.taskDetail.credits.reserved")}
+                  value={formatCostUsd(task.reservedMicroUsd)}
                 />
-              ) : null}
-              <DetailRow
-                label={t("rail.taskDetail.credits.status")}
-                value={t(`rail.taskDetail.credits.state.${task.reservationStatus}`)}
-              />
-            </dl>
-          </section>
+                {task.chargedMicroUsd != null ? (
+                  <DetailRow
+                    label={t("rail.taskDetail.credits.charged")}
+                    value={formatCostUsd(task.chargedMicroUsd)}
+                  />
+                ) : null}
+                <DetailRow
+                  label={t("rail.taskDetail.credits.status")}
+                  value={t(`rail.taskDetail.credits.state.${task.reservationStatus}`)}
+                />
+              </dl>
+            </section>
+          )}
         </div>
       </div>
     </aside>

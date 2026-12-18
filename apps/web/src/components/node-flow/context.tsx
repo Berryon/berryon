@@ -97,6 +97,7 @@ export interface NodeFlowUIContextValue {
   onGenerateAudio?: (
     nodeId: string,
     input: {
+      approvedMicroUsd?: number;
       model: string;
       text: string;
       voiceId: string;

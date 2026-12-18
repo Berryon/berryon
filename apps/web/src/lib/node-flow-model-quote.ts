@@ -4,6 +4,7 @@ import {
   type NodeFlowVideoDraft,
   quoteVideoMicroUsd,
 } from "@repo/shared";
+import { env } from "@/env";
 import { resolveNodeFlowImageGeneration } from "./node-flow-image-settings";
 import { resolveNodeFlowVideoGeneration } from "./node-flow-video-settings";
 
@@ -13,6 +14,7 @@ export function imageModelQuote(
   candidate: { count: NodeFlowNode["draft"]["count"]; image: NodeFlowImageDraft },
   referenceImageCount: number,
 ) {
+  if (env.VITE_SELF_HOST_MODE) return null;
   try {
     return resolveNodeFlowImageGeneration(
       { draft: { prompt: "", ...candidate } },
@@ -28,6 +30,7 @@ export function videoModelQuote(
   inputs: Parameters<typeof resolveNodeFlowVideoGeneration>[1],
   assetReferenceUrls: readonly string[],
 ) {
+  if (env.VITE_SELF_HOST_MODE) return null;
   try {
     const { input } = resolveNodeFlowVideoGeneration(
       { draft: { prompt: "", count: 1, video } },

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test, { after, afterEach } from "node:test";
+import { quoteNanoBanana3DecomposeMicroUsd } from "@repo/shared";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 
 const dom = installDomTestGlobals();
@@ -39,7 +40,8 @@ test("FloatingToolbarSplitLayersButton triggers split in 1 click without a menu 
           compact: false,
           buttonClassName: "toolbar-btn",
           isDecomposing: false,
-          onDecompose: () => {
+          onDecompose: (approval?: number) => {
+            assert.equal(approval, quoteNanoBanana3DecomposeMicroUsd({}).microUsd);
             decomposeClicks += 1;
           },
         }),

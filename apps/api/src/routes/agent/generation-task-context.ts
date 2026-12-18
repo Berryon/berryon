@@ -3,6 +3,7 @@ import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "../../db";
 import { generationTasks } from "../../db/schema";
 import { normalizeGenerationTaskResults } from "../../lib/generation-task-result-compat";
+import { isSelfHostMode } from "../../lib/self-host-mode";
 import { withTaskChargeReceipts } from "../../lib/task-charge-receipt";
 
 const RECENT_GENERATION_TASK_LIMIT = 10;
@@ -76,7 +77,7 @@ export async function loadRecentGenerationTaskContext(projectId: string, userId:
       artifactIntent: readTaskArtifactIntent(row.requestPayload),
       model: row.providerModel,
       errorCode: row.errorCode ?? undefined,
-      chargeReceipt: row.chargeReceipt,
+      chargeReceipt: isSelfHostMode() ? undefined : row.chargeReceipt,
       resultCount: row.results?.length ?? 0,
       updatedAt: row.updatedAt.toISOString(),
     })),

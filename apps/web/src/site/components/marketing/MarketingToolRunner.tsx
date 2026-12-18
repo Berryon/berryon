@@ -13,6 +13,7 @@ import { submitCompactImage } from "@/components/home-tools/compact-tool-submiss
 import { BackgroundDirection } from "@/components/home-tools/tool-options";
 import { ApiError } from "@/lib/api";
 import { getCurrentUserId, useSession } from "@/lib/auth-client";
+import { billingEnabled } from "@/lib/billing-display";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import { ensureAppGenerationClearance } from "@/lib/generation-command-headers";
 import {
@@ -115,10 +116,16 @@ export function MarketingToolRunner({
   });
   const [futureArtRatio, setFutureArtRatio] = useState<FutureArtTextRatio>("1:1");
   const [thumbnailRatio, setThumbnailRatio] = useState<ThumbnailRatio>("16:9");
-  const thumbnailMicroUsd = estimateMarketingToolImageMicroUsd(
-    "gpt-image-2.6-flare",
-    thumbnailRatio,
-  );
+  const thumbnailMicroUsd =
+    billingEnabled && isThumbnail
+      ? estimateMarketingToolImageMicroUsd(
+          "gpt-image-2.6-flare",
+          thumbnailRatio,
+          "1K",
+          "medium",
+          referenceImage ? 1 : 0,
+        )
+      : null;
   const [logoModel, setLogoModel] = useState<AIModel>(LOGO_MODELS[0]);
   const isAutomaticWatermarkTool = page.slug === "ai-watermark-remover";
   const isFixedStyleTool = isFixedStyleMarketingTool(page.slug);
@@ -216,7 +223,8 @@ export function MarketingToolRunner({
   const activeTaskId = task && !TERMINAL_TASK_STATUSES.has(task.status) ? task.id : signedOutTaskId;
   const needsReferenceImage = page.requiresReferenceImage;
   const draftReady =
-    (!isThumbnail || (prompt.trim().length <= 1000 && thumbnailMicroUsd !== null)) &&
+    (!isThumbnail ||
+      (prompt.trim().length <= 1000 && (!billingEnabled || thumbnailMicroUsd !== null))) &&
     (isInternalPromptTool || prompt.trim().length > 0 || hasFutureArtReference) &&
     (!isBackgroundChanger || isBackgroundDirection(prompt)) &&
     (!isFutureArt || prompt.trim().length <= 6000) &&
@@ -332,8 +340,9 @@ export function MarketingToolRunner({
         ...(isThumbnail ? { thumbnail } : {}),
         prompt: isInternalPromptTool ? undefined : trimmedPrompt,
         promptSlug: selectedPromptSlug,
-        model: (selectedPrompt?.recommendedModel ?? "gpt-image-2.6-flare") as AIModel,
-        aspectRatio: getPromptAspectRatio(selectedPrompt) as AspectRatio,
+        model: ((selectedPrompt ?? availablePrompts[0])?.recommendedModel ??
+          "gpt-image-2.6-flare") as AIModel,
+        aspectRatio: getPromptAspectRatio(selectedPrompt ?? availablePrompts[0]) as AspectRatio,
       };
       let data: Awaited<ReturnType<typeof generateMarketingToolImage>>;
       if (recoveryTool) data = await recovery.submit(input, referenceImage?.file);
@@ -393,6 +402,7 @@ export function MarketingToolRunner({
   }, [
     canSubmit,
     compact,
+    availablePrompts,
     recoveryTool,
     recovery,
     owner,
@@ -716,7 +726,7 @@ export function MarketingToolRunner({
           ) : undefined
         }
         thumbnailCost={
-          isThumbnail ? (
+          isThumbnail && billingEnabled ? (
             <div className="max-w-xl text-sm">
               <p className="font-medium">
                 {thumbnailMicroUsd === null

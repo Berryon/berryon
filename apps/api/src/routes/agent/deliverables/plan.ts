@@ -10,7 +10,7 @@ import {
   publicMediaAssets,
   validateSkillInputs,
 } from "@repo/shared";
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "../../../db";
 import { aiImages, assets, mediaUploads, user } from "../../../db/schema";
 import { env } from "../../../env";
@@ -279,12 +279,12 @@ export async function prepareQuote(
     },
     prior,
   );
+  const billingEnabled = !isSelfHostMode();
   const [account] = await db
-    .select({ balanceMicroUsd: user.balanceMicroUsd })
+    .select({ balanceMicroUsd: billingEnabled ? user.balanceMicroUsd : sql<number>`0` })
     .from(user)
     .where(eq(user.id, userId));
   if (!account) reject("Account unavailable", "NOT_FOUND", 404);
-  const billingEnabled = !isSelfHostMode();
   if (prior && billingEnabled && account.balanceMicroUsd < total)
     reject("Insufficient balance", "INSUFFICIENT_BALANCE", 402);
   return {

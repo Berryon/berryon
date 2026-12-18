@@ -14,6 +14,7 @@ import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { EXPAND_MODEL_ID, type ExpandGeometry } from "./image-expand-utils";
 
 interface SubmitImageExpandParams {
+  approvedMicroUsd?: number;
   projectId: string;
   imageData: string;
   shape: TLImageShape;
@@ -32,6 +33,7 @@ export function useSubmitImageExpand({ editor, t }: UseSubmitImageExpandParams) 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const submitExpand = async ({
+    approvedMicroUsd,
     projectId,
     imageData,
     shape,
@@ -49,7 +51,11 @@ export function useSubmitImageExpand({ editor, t }: UseSubmitImageExpandParams) 
       );
       if (!isActive() || (await promptFirstPurchase(session.user.id))) return false;
       if (!isActive()) return false;
-      const task = await submitExpandTask({ projectId, imageData, ...geometry });
+      const task = await submitExpandTask(
+        { projectId, imageData, ...geometry },
+        undefined,
+        approvedMicroUsd,
+      );
       upsertTasks([task]);
       if (!isActive()) return false;
       const aspectRatio = `${geometry.targetWidth}:${geometry.targetHeight}`;

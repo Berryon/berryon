@@ -186,7 +186,9 @@ export function NodeFlowGroupExecutionDialog({
     !!onRetry &&
     !disabled &&
     Boolean(retryPlan?.canRun);
-  const phaseCopy = PHASE_KEYS[phase];
+  const phaseCopy =
+    !billingEnabled && phase === "changed" ? "groupExecution.inputsChanged" : PHASE_KEYS[phase];
+  const work = (retryPlan ?? plan)?.work;
   // Once confirmed, keep showing the amount the user approved instead of the shrinking remainder.
   const totalMicroUsd =
     showPreflight || canRetry
@@ -204,7 +206,12 @@ export function NodeFlowGroupExecutionDialog({
     if (running && !inFlight && step.runStatus === "idle") {
       return t("groupExecution.status.queued");
     }
-    if (phase === "changed" && step.localMicroUsd !== undefined && step.microUsd !== null) {
+    if (
+      billingEnabled &&
+      phase === "changed" &&
+      step.localMicroUsd !== undefined &&
+      step.microUsd !== null
+    ) {
       return t("groupExecution.priceChanged", {
         old: costLabel(
           execution.requotes?.get(step.nodeId)?.previousMicroUsd ?? step.localMicroUsd,
@@ -214,6 +221,7 @@ export function NodeFlowGroupExecutionDialog({
     }
     const statusKey = STATUS_KEYS[inFlight ? "active" : step.runStatus];
     if (statusKey) return t(statusKey);
+    if (!billingEnabled) return null;
     if (step.microUsd === null) return t("groupExecution.unknownCost");
     return t("groupExecution.cost", { cost: costLabel(step.microUsd) });
   };
@@ -236,17 +244,24 @@ export function NodeFlowGroupExecutionDialog({
     >
       <DialogContent className="sm:max-w-md">
         <DialogTitle className="text-base font-semibold">{t("groupExecution.title")}</DialogTitle>
-        <DialogDescription className="text-xs">{t("groupExecution.hint")}</DialogDescription>
+        <DialogDescription className="text-xs">
+          {t(billingEnabled ? "groupExecution.hint" : "groupExecution.providerHint")}
+        </DialogDescription>
         {plan ? (
           <div className="mt-3 space-y-3">
             <div className="flex items-center justify-between gap-2 text-sm">
               <span className="truncate font-medium">{plan.title}</span>
-              <span className="shrink-0 text-muted-foreground">
-                {totalMicroUsd === null
-                  ? t("groupExecution.unknownCost")
-                  : t("groupExecution.total", { cost: costLabel(totalMicroUsd) })}
-              </span>
+              {billingEnabled && (
+                <span className="shrink-0 text-muted-foreground">
+                  {totalMicroUsd === null
+                    ? t("groupExecution.unknownCost")
+                    : t("groupExecution.total", { cost: costLabel(totalMicroUsd) })}
+                </span>
+              )}
             </div>
+            {work && (showPreflight || canRetry) && (
+              <p className="text-sm font-medium">{t("groupExecution.work", work)}</p>
+            )}
             <div>
               <p className="text-xs font-medium text-muted-foreground">
                 {t("groupExecution.order")}
@@ -283,7 +298,13 @@ export function NodeFlowGroupExecutionDialog({
                 <p className="font-medium">{t("groupExecution.blocked")}</p>
                 <ul className="mt-1 list-disc pl-4 text-muted-foreground">
                   {plan.reasons.map((reason) => (
-                    <li key={reason}>{t(REASON_KEYS[reason])}</li>
+                    <li key={reason}>
+                      {t(
+                        !billingEnabled && reason === "unknownCost"
+                          ? "groupExecution.invalidSettings"
+                          : REASON_KEYS[reason],
+                      )}
+                    </li>
                   ))}
                 </ul>
               </div>
@@ -293,7 +314,8 @@ export function NodeFlowGroupExecutionDialog({
                 {t("groupExecution.notStarted")}
               </p>
             ) : null}
-            {phase === "changed" &&
+            {billingEnabled &&
+              phase === "changed" &&
               execution.confirmedTotalMicroUsd !== null &&
               totalMicroUsd !== null && (
                 <p role="alert" className="text-xs">

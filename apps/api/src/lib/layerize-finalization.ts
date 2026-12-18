@@ -22,9 +22,11 @@ export async function settleLayerizeSuccessTx(
   const { task, tagged, layerCount } = params;
   const mode = tagged.operation === "decompose" ? tagged.payload.mode : undefined;
   const listMicroUsd =
-    task.providerModel === "nano-banana-3"
-      ? quoteNanoBanana3DecomposeMicroUsd({ layerCount, mode }).microUsd
-      : quoteLayerizeMicroUsd({ layerCount, mode }).microUsd;
+    task.reservedMicroUsd === 0
+      ? 0
+      : task.providerModel === "nano-banana-3"
+        ? quoteNanoBanana3DecomposeMicroUsd({ layerCount, mode }).microUsd
+        : quoteLayerizeMicroUsd({ layerCount, mode }).microUsd;
 
   const settlement = await settleTaskReservation(
     {

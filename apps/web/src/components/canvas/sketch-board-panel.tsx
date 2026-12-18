@@ -30,7 +30,6 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useSession } from "@/lib/auth-client";
-import { useCostLabel } from "@/lib/billing-display";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
 import { promptFirstPurchase } from "@/lib/first-purchase";
@@ -49,6 +48,7 @@ import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { focusAnnotationShape, getEditingViewport } from "./annotation-edit-overlay-layout";
 import { toDirectGenerationMessages } from "./chat-direct-generation-history";
 import { uploadReferenceImageFile } from "./reference-image-upload";
+import { useCanvasCost } from "./use-canvas-cost";
 import { useSketchEditSession } from "./use-sketch-edit-session";
 
 export function SketchBoardPanel({
@@ -61,7 +61,7 @@ export function SketchBoardPanel({
   const { data: session } = useSession();
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const costLabel = useCostLabel();
+  const quoteCost = useCanvasCost();
   const { board, screenBounds, editing, startEditing, finishEditing } =
     useSketchEditSession(onEditingChange);
   const [busy, setBusy] = useState(false);
@@ -86,12 +86,15 @@ export function SketchBoardPanel({
   const prompt = typeof board.meta.sketchPrompt === "string" ? board.meta.sketchPrompt : "";
   const model = SKETCH_MODELS.find((id) => id === board.meta.sketchModel) ?? SKETCH_MODELS[0];
   const dimensions = getSketchDimensions(board.props.w, board.props.h);
-  const microUsd = quoteImageMicroUsd({
-    modelId: model,
-    referenceImageCount: 1,
-    quality: "medium",
-    ...dimensions,
-  }).microUsd;
+  const { cost, approvedMicroUsd } = quoteCost(
+    () =>
+      quoteImageMicroUsd({
+        modelId: model,
+        referenceImageCount: 1,
+        quality: "medium",
+        ...dimensions,
+      }).microUsd,
+  );
 
   const updateMeta = (patch: Record<string, string>) => {
     editor.updateShape({
@@ -111,16 +114,19 @@ export function SketchBoardPanel({
       const file = await renderSketchBoard(editor, board);
       const reference = await uploadReferenceImageFile({ projectId, file });
       const store = useGenerationTaskStore.getState();
-      const task = await store.submitImageTask({
-        projectId,
-        model,
-        prompt: `${prompt.trim()}\n\nUse the reference sketch to guide composition, object positions, and proportions. Turn it into a finished image in the requested style. Do not reproduce sketch marks unless requested.`,
-        referenceImages: [reference.r2Url],
-        numberOfImages: 1,
-        quality: "medium",
-        imageSize: "1K",
-        ...dimensions,
-      });
+      const task = await store.submitImageTask(
+        {
+          projectId,
+          model,
+          prompt: `${prompt.trim()}\n\nUse the reference sketch to guide composition, object positions, and proportions. Turn it into a finished image in the requested style. Do not reproduce sketch marks unless requested.`,
+          referenceImages: [reference.r2Url],
+          numberOfImages: 1,
+          quality: "medium",
+          imageSize: "1K",
+          ...dimensions,
+        },
+        approvedMicroUsd,
+      );
       if (!mounted.current) return;
       const shapeId = createPlaceholderShape(editor, {
         taskId: task.id,
@@ -346,7 +352,9 @@ export function SketchBoardPanel({
               >
                 {busy
                   ? t("sketchBoard.submitting")
-                  : t("sketchBoard.generate", { cost: costLabel(microUsd) })}
+                  : cost
+                    ? t("sketchBoard.generate", { cost })
+                    : t("actionBar.generateImage")}
               </Button>
             </div>
           </div>

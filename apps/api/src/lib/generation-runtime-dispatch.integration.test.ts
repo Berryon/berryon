@@ -145,6 +145,7 @@ describe("generation runtime dispatch integration", () => {
       },
       provider: "apimart",
       providerModel: "nano-banana-2",
+      reservedMicroUsd: 18_000,
       reservationStatus: "refunded",
     });
 

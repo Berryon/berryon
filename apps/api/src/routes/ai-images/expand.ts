@@ -16,9 +16,11 @@ import {
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
-import { checkAIRateLimit, getGenerationIdempotencyKey } from "./helpers";
+import { checkAIRateLimit, generationApprovalSchema, getGenerationIdempotencyKey } from "./helpers";
 
-const expandRoute = new Hono().post("/", zValidator("json", expandImageSchema), async (c) => {
+const requestSchema = expandImageSchema.and(generationApprovalSchema);
+
+const expandRoute = new Hono().post("/", zValidator("json", requestSchema), async (c) => {
   const session = await getSessionOrMock(c);
   if (!session) {
     return errors.unauthorized(c);
@@ -26,7 +28,7 @@ const expandRoute = new Hono().post("/", zValidator("json", expandImageSchema), 
 
   const aiService = c.var.aiService;
 
-  const data = c.req.valid("json");
+  const { approvedMicroUsd, ...data } = c.req.valid("json");
   const rateLimitError = checkAIRateLimit(c, session.user.id);
   if (rateLimitError) return rateLimitError;
 
@@ -39,7 +41,7 @@ const expandRoute = new Hono().post("/", zValidator("json", expandImageSchema), 
         aiService,
         request: data,
       },
-      { idempotencyKey: getGenerationIdempotencyKey(c) },
+      { idempotencyKey: getGenerationIdempotencyKey(c), approvedMicroUsd, approvalIsCap: true },
     );
 
     return ok(c, { task }, 201);

@@ -8,7 +8,7 @@ describe("quoteVideoMicroUsd — Seedance", () => {
         modelId: "seedance-v1.5-pro",
         duration: 5,
       }).supplierMicroUsd,
-    ).toBe(260_000);
+    ).toBe(275_000);
   });
 
   it("seedance-2.0 prices by duration and resolution", () => {
@@ -32,7 +32,7 @@ describe("quoteVideoMicroUsd — Seedance", () => {
         duration: 5,
         resolution: "1080p",
       }).supplierMicroUsd,
-    ).toBe(1_597_500);
+    ).toBe(1_772_000);
   });
 
   it("seedance-2-5-flash uses the 480p and 720p list prices and stays inside the signup grant at 5s 720p", () => {
@@ -85,8 +85,8 @@ describe("quoteVideoMicroUsd — Seedance", () => {
       duration: 5,
       resolution: "720p",
     }).supplierMicroUsd;
-    expect(fast480).toBe(275_000);
-    expect(fast720).toBe(600_000);
+    expect(fast480).toBe(281_000);
+    expect(fast720).toBe(605_000);
     expect(fast720).toBeLessThan(
       quoteVideoMicroUsd({
         modelId: "seedance-2.0",
@@ -100,6 +100,6 @@ describe("quoteVideoMicroUsd — Seedance", () => {
         duration: 15,
         resolution: "720p",
       }).supplierMicroUsd,
-    ).toBe(1_800_000);
+    ).toBe(1_815_000);
   });
 });

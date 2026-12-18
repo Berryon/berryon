@@ -10,6 +10,7 @@ import {
   saveReferenceCardSchema,
 } from "@repo/shared";
 import { z } from "zod";
+import { isSelfHostMode } from "../../lib/self-host-mode";
 import { scriptContent } from "./definition-tool-guard";
 import { exactLogoInputSchema } from "./exact-logo-input";
 import { regionSchema } from "./image-measurement";
@@ -219,7 +220,9 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
   }),
   defineAgentTool({
     name: "decompose_image",
-    description: `Separate an existing image into semantic layers. Ordinary layers are billed by resulting layer count at ${formatCostUsd(quoteNanoBanana3DecomposeMicroUsd({ layerCount: 1 }).microUsd)} per layer. Editable text uses Bria AD Delayer at ${formatCostUsd(quoteFixedOperationMicroUsd("image-bria-delayer").microUsd)} per run. Choose layers for ordinary separation or editable_text for independently editable text. Use information for pricing and capabilities, grid for Quick Split directions, and confirm_editable_text for a proposed paid switch. Omit mode to clarify an ambiguous split. Ask about an uncertain source before submitting.`,
+    description: isSelfHostMode()
+      ? "Separate an existing image into semantic layers using the user’s provider key. Use layers for ordinary separation, editable_text for Bria AD Delayer, information for capabilities, grid for Quick Split directions, and confirm_editable_text before proposing another provider request. Omit mode to clarify an ambiguous split. Ask about an uncertain source before submitting. Never quote a price. Refer cost questions to the provider dashboard."
+      : `Separate an existing image into semantic layers. Ordinary layers are billed by resulting layer count at ${formatCostUsd(quoteNanoBanana3DecomposeMicroUsd({ layerCount: 1 }).microUsd)} per layer. Editable text uses Bria AD Delayer at ${formatCostUsd(quoteFixedOperationMicroUsd("image-bria-delayer").microUsd)} per run. Choose layers for ordinary separation or editable_text for independently editable text. Use information for pricing and capabilities, grid for Quick Split directions, and confirm_editable_text for a proposed paid switch. Omit mode to clarify an ambiguous split. Ask about an uncertain source before submitting.`,
     inputSchema: z.strictObject({
       mode: z
         .enum(["layers", "editable_text", "confirm_editable_text", "grid", "information"])
