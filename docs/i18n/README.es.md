@@ -1,44 +1,47 @@
+<h1 align="center"><img src="../../apps/web/public/web-app-manifest-192x192.png" width="42" height="42" alt="" /> Berryon</h1>
+
 <div align="center">
 
-<img src="../../apps/web/public/web-app-manifest-192x192.png" width="72" height="72" alt="" />
+**Una alternativa de código abierto a Lovart + TapNow**
 
-# Berryon
+Diseña la identidad visual de una marca en un lienzo infinito. Crea cortos y series plano a plano en el lienzo de vídeo.
 
-**Diseño gráfico y producción de vídeo con IA en un solo espacio**
+**[Probar Berryon Cloud](https://berryon.ai/)**　·　**[Ejecutar en local con Docker](#ejecutar-en-local-con-docker)**　·　[Ver el corto de 5 segundos](https://berryon.ai/home-v2/studio/ball.mp4)
 
-Berryon es una alternativa de código abierto a Lovart + TapNow. Diseña un cartel en un lienzo infinito o conecta modelos de IA para crear un cortometraje plano a plano.
-
-[Probar Berryon Cloud](https://berryon.ai) · [Ejecutar en local con Docker](#ejecutar-en-local-con-docker)
+<a href="https://berryon.ai/#design"><img src="../assets/oss/mono-silver.webp" width="49%" alt="MONO · Colección Silver" /></a>
+<a href="https://berryon.ai/home-v2/studio/ball.mp4"><img src="../assets/oss/summer-swing.webp" width="49%" alt="Summer Swing" /></a>
 
 [English](../../README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | **Español** | [Français](README.fr.md) | [Deutsch](README.de.md)
-
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](../../LICENSE)
-[![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
-[![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
 </div>
 
 ## Qué puedes crear
 
-### Lienzo de diseño
+### Lienzo de diseño · De una foto de producto a una campaña
 
-Combina fotos, tipografías y elementos de tu marca en un lienzo infinito para diseñar un cartel de producto. Dale al agente de diseño una imagen de referencia o un tablero de inspiración y compara las propuestas una al lado de otra.
+**MONO · Colección Silver**　[Ver la campaña ↗](https://berryon.ai/#design)
 
-![Diseños de producto y referencias en el lienzo de diseño](../assets/oss/infinite-design-canvas.png)
+Empieza con una foto de los auriculares. Pide al **agente de diseño** tres propuestas de iluminación y compáralas en el lienzo. Ajusta el brillo del metal y reúne la foto principal, los retratos y los detalles en una lámina para el cliente.
 
-### Lienzo de vídeo (beta)
+![Fotos de producto, retratos y detalles de los auriculares MONO en el lienzo de diseño](../assets/oss/design-canvas.webp)
 
-Conecta un nodo de texto a uno de imagen para crear un fotograma clave y úsalo para generar un plano. Ordena los planos en el guion gráfico, añade subtítulos y voz en off en la línea de tiempo y exporta el cortometraje desde el navegador. [Crea tu primer vídeo](../node-flow/quickstart.md)
+### Lienzo de vídeo (beta) · Del guion gráfico al cortometraje
 
-![Nodos conectados y línea de tiempo del cortometraje en el lienzo de vídeo](../assets/oss/node-flow-beta.png)
+**Summer Swing**　▶ [Ver el corto de 5 segundos](https://berryon.ai/home-v2/studio/ball.mp4) · [Crea tu primer vídeo](../node-flow/quickstart.md)
+
+Mantén la mirada del bateador en primer plano durante **1,25 segundos**. Pasa a un plano general de **3,75 segundos** para el bateo. Conecta los nodos de texto, imagen y vídeo, comprueba el orden en el guion gráfico y ajusta los cortes en la línea de tiempo. Añade subtítulos o voz en off y exporta un MP4 desde el navegador.
+
+![Nodos y línea de tiempo con los dos planos de Summer Swing](../assets/oss/video-canvas.webp)
 
 ## Primeros pasos
 
 ### Usar Berryon Cloud
 
-[Inicia sesión en Berryon Cloud](https://berryon.ai) para empezar sin instalar nada ni aportar claves de API. Por cada generación se descuenta de tu saldo de prepago el precio del proveedor más una comisión del 20 % por el uso de la plataforma. [Ver precios](https://berryon.ai/compare-pricing)
+Empieza en el navegador con 1 USD de saldo, sin suscripción ni claves de API propias. Verás el precio antes de generar. Del saldo prepago se descuentan la tarifa de la API del proveedor y una comisión de plataforma del 20 %. [Probar Berryon Cloud](https://berryon.ai/) · [Ver precios](https://berryon.ai/compare-pricing)
 
 ### Ejecutar en local con Docker
+
+[![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
 Puedes editar en ambos lienzos y exportar tu trabajo sin GPU ni claves de API.
 
@@ -119,6 +122,9 @@ pnpm db:migrate
 Ejecuta `pnpm dev:api`, `pnpm dev:web` y `pnpm dev:worker` en terminales independientes.
 
 ## Licencia
+
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](../../LICENSE)
+[![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 
 Berryon se distribuye bajo la licencia [AGPL-3.0-only](../../LICENSE) o con una [licencia comercial](../../COMMERCIAL-LICENSE.md) de [DUMBOTECH LTD](https://berryon.ai/enterprise). Para consultas sobre licencias comerciales, escribe a `enterprise@berryon.ai`. Las contribuciones externas requieren aceptar el [CLA](../../CLA.md).
 
