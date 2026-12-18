@@ -23,6 +23,7 @@ import { toDirectGenerationMessages } from "./chat-direct-generation-history";
 import { uploadReferenceImageFile } from "./reference-image-upload";
 
 interface SubmitAnnotationEditInput {
+  approvedMicroUsd?: number;
   projectId: string;
   modelId: AnnotationEditModelId;
   sourceShape: TLImageShape;
@@ -83,7 +84,7 @@ export function useSubmitAnnotationEdit(editor: Editor) {
           doc: input.promptDoc,
           annotations,
         });
-        const task = await submitImageTask(request);
+        const task = await submitImageTask(request, input.approvedMicroUsd);
         if (!isActive()) return false;
         const shapeId = createPlaceholderShape(editor, {
           taskId: task.id,

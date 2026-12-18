@@ -7,6 +7,7 @@ import { BerryonLoader } from "@/components/common/berryon-loader";
 import { CdnImage } from "@/components/common/cdn-image";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { billingEnabled } from "@/lib/billing-display";
 import { downloadBlob, fetchAsBlob, type ImageExportFormat } from "@/lib/download-utils";
 import type { ImageMeta } from "@/lib/image-assets";
 import {
@@ -456,7 +457,8 @@ export function ImageCompressDialog({ projectId, shapeId, onClose }: ImageCompre
             ) : null}
 
             <p className="text-xs text-muted-foreground">
-              {t("floatingToolbar.compressFooter")} · {t("floatingToolbar.compressNoCredits")}
+              {t("floatingToolbar.compressFooter")}
+              {billingEnabled && ` · ${t("floatingToolbar.compressNoCredits")}`}
             </p>
 
             <div className="flex justify-end gap-2">

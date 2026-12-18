@@ -39,13 +39,17 @@ export function assertIdempotentReplayMatches(
     source: string;
     type: (typeof generationTasks.$inferSelect)["type"];
     providerModel: string;
+    privateAvatarRequestHash?: string;
   },
 ) {
   if (
     existing.projectId === input.projectId &&
     existing.source === input.source &&
     existing.type === input.type &&
-    existing.providerModel === input.providerModel
+    existing.providerModel === input.providerModel &&
+    ("privateAvatarRequestHash" in existing.requestPayload
+      ? existing.requestPayload.privateAvatarRequestHash
+      : undefined) === input.privateAvatarRequestHash
   ) {
     return;
   }

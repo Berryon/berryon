@@ -137,6 +137,8 @@ export const settings = {
     workspace: "工作区",
   },
   byok: {
+    providerBilling:
+      "使用自己的 API 密钥时，费用由供应商直接收取。用量和账单请在供应商控制台查看。",
     title: "API 密钥 (BYOK)",
     description:
       "使用 AES-256-GCM 加密保存你自己的服务商密钥，配置后将优先覆盖服务端默认凭据。Agent 与 Node Flow 对话规划只需配置 OpenAI 兼容协议（OpenAI / DeepSeek / OpenRouter / Ollama）或 Anthropic 兼容协议（Claude / MiniMax）中的任意一个；图片与视频生成只需配置 APIMart 或 fal.ai 中的任意一个（同时配置时优先使用 APIMart）。",

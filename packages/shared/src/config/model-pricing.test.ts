@@ -16,7 +16,7 @@ describe("Nano Banana 2.1 fixed product quotes", () => {
             imageSize,
             referenceImageCount,
           }).supplierMicroUsd,
-        ).toBe(base + referenceImageCount * 20_000);
+        ).toBe(base + referenceImageCount * 2_000);
       }
     }
     expect(getImageModelConfig("nano-banana-2.1")).toMatchObject({
@@ -110,7 +110,7 @@ describe("supplier list prices in micro-USD", () => {
     expect(
       quoteVideoMicroUsd({ modelId: "seedance-2.0", resolution: "1080p", duration: 5 })
         .supplierMicroUsd,
-    ).toBe(1_597_500);
+    ).toBe(1_772_000);
     // Out-of-matrix duration uses the per-second fallback rate.
     expect(
       quoteVideoMicroUsd({ modelId: "seedance-2.0", resolution: "720p", duration: 3 })
@@ -143,7 +143,7 @@ describe("Ideogram 4.5 and FLUX.3 Image product contracts", () => {
       for (const [quality, microUsd] of [
         ["low", 30_000],
         ["medium", 60_000],
-        ["high", 220_000],
+        ["high", 100_000],
       ] as const) {
         expect(
           quoteImageMicroUsd({
@@ -206,8 +206,8 @@ it("quotes Kling 4.5 by output second and defaults to the provider 1080p tier", 
   const modelId = "kling-v4.5-preview";
   for (let duration = 3; duration <= 45; duration++) {
     expect(quoteVideoMicroUsd({ modelId, duration, resolution: "480p" }).supplierMicroUsd).toBe(
-      58820 * duration,
+      58824 * duration,
     );
-    expect(quoteVideoMicroUsd({ modelId, duration }).supplierMicroUsd).toBe(220590 * duration);
+    expect(quoteVideoMicroUsd({ modelId, duration }).supplierMicroUsd).toBe(220588 * duration);
   }
 });

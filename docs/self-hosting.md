@@ -61,7 +61,7 @@ Set either `APIMART_API_KEY` or `FAL_KEY` for **both** text-to-image and text-to
 
 ### Media model coverage
 
-Try **Nano Banana 2** for an image and **Kling 3.0 Pro** for a video with either key. The picker lists the complete catalog, including models that require a different key. Check your provider account for access and current prices. The following tables describe requests this Docker release can build. An adapter cannot guarantee that a provider still accepts a model or that your account can run it.
+Try **Nano Banana 2** for an image and **Kling 3.0 Pro** for a video with either key. The picker lists the complete catalog, including models that require a different key. Your provider bills generation requests directly. Check its dashboard for access, current prices, task logs and charges. The self-hosted canvas shows the work you are submitting without predicting a dollar amount. The following tables describe requests this Docker release can build. An adapter cannot guarantee that a provider still accepts a model or that your account can run it.
 
 | Image generation | Models |
 | --- | --- |

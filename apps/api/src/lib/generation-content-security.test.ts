@@ -76,6 +76,7 @@ async function storedTask(
       provider: "apimart",
       providerModel: input.request.model,
       requestPayload: { operation: "generate", payload: input.request },
+      reservedMicroUsd: 108_000,
       reservationStatus: "refunded",
       ...overrides,
     })

@@ -11,7 +11,7 @@ import {
   continueMarketingToolTask,
   getMarketingToolTask,
   runMarketingToolOperation,
-  uploadMarketingToolImage,
+  uploadMarketingToolSource,
 } from "@/lib/marketing-tool-client";
 import { pollTask } from "@/lib/poll-task";
 import type { MarketingToolPage } from "../../data";
@@ -156,10 +156,16 @@ export function FixedImageOperationTool({
       setStatus("submitting");
       setError(null);
       setTask(null);
-      const imageUrl = await uploadMarketingToolImage(referenceImage.file, compact?.owner);
+      const {
+        cdnUrl: imageUrl,
+        width,
+        height,
+      } = await uploadMarketingToolSource(referenceImage.file, compact?.owner);
       if (!isCurrentAttempt()) return;
       const data = await runMarketingToolOperation({
         imageUrl,
+        width,
+        height,
         upscaleFactor,
         owner: compact?.owner,
         operation: page.slug === "ai-image-upscaler" ? "upscale" : "remove-background",

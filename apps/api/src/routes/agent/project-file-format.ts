@@ -6,6 +6,7 @@ import {
   type TaskChargeReceipt,
 } from "@repo/shared";
 import type { ProjectAgentMemoryContent } from "../../db/schema-project-agent-memories";
+import { isSelfHostMode } from "../../lib/self-host-mode";
 import type { ImageRevision } from "./image-revisions";
 import { projectSavedImage } from "./question-canvas-context";
 
@@ -150,7 +151,9 @@ export function renderTask(task: FileTask, reference: (url: string) => string | 
       : []),
     `outputs: ${outputs.join(", ") || "none recorded"}`,
     `error code: ${fileText(task.errorCode) || "none"}`,
-    `charge receipt: ${receipt.chargedMicroUsd == null || receipt.reservedMicroUsd == null || receipt.refundedMicroUsd == null ? "unverified" : `reserved ${formatCostUsd(receipt.reservedMicroUsd)}, refunded ${formatCostUsd(receipt.refundedMicroUsd)}, charged ${formatCostUsd(receipt.chargedMicroUsd)}`}`,
+    isSelfHostMode()
+      ? "Provider billing is external. Do not infer charges or refunds from task status."
+      : `charge receipt: ${receipt.chargedMicroUsd == null || receipt.reservedMicroUsd == null || receipt.refundedMicroUsd == null ? "unverified" : `reserved ${formatCostUsd(receipt.reservedMicroUsd)}, refunded ${formatCostUsd(receipt.refundedMicroUsd)}, charged ${formatCostUsd(receipt.chargedMicroUsd)}`}`,
     `intent: ${fileText(artifact.intent)}`,
     `prompt: ${fileText(payload.prompt)}`,
   ];

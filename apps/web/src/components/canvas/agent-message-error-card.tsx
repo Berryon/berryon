@@ -1,6 +1,7 @@
 import { ArrowClockwiseIcon, WalletIcon, WarningIcon } from "@phosphor-icons/react";
 import { type AgentMessageErrorSegment, isPaywallError } from "@repo/shared";
 import { useTranslation } from "react-i18next";
+import { billingEnabled } from "@/lib/billing-display";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
 
@@ -42,7 +43,7 @@ export function AgentMessageErrorCard({
       <p className="mt-2 wrap-break-word text-xs leading-5 text-muted-foreground">
         {error.message}
       </p>
-      {isPaywallError(error.code) ? (
+      {billingEnabled && isPaywallError(error.code) ? (
         <button
           type="button"
           onClick={() => openRechargeDialog("insufficient_balance")}

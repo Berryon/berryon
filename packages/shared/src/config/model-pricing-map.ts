@@ -6,10 +6,10 @@ export interface ModelPricingBinding {
   microUsdOverride?: number;
 }
 
-// All user-facing prices live in pricing-profiles.ts. This file only maps
+// This file maps
 // modelId → profileId. microUsdOverride is rarely needed: each model either
 // has its own profile (video) or shares a flat profile (cheap image models).
-export const IMAGE_MODEL_PRICING_MAP: Record<AIModel, ModelPricingBinding> = {
+export const IMAGE_MODEL_PRICING_MAP: Partial<Record<AIModel, ModelPricingBinding>> = {
   // Nano Banana 3: 1K/2K/4K/8K tiers on APIMart.
   "nano-banana-3": { profileId: "image-nano3" },
   // Nano Banana 2: 0.5K/1K/2K/3K/4K tiers.
@@ -17,8 +17,7 @@ export const IMAGE_MODEL_PRICING_MAP: Record<AIModel, ModelPricingBinding> = {
   "nano-banana-2.1": { profileId: "image-nano21" },
   // Nano Banana Pro: 1K/2K/3K/4K tiers.
   "nano-banana-pro": { profileId: "image-premium" },
-  // Stable flat-rate image profile for lower-cost image models.
-  "seedream-4.5": { profileId: "image-flat" },
+  "seedream-4.5": { profileId: "image-seedream-45" },
   "seedream-5-lite": { profileId: "image-seedream-lite" },
   "seedream-5-pro": { profileId: "image-seedream-pro" },
   "seedream-5.5": { profileId: "image-seedream-55" },
@@ -44,15 +43,13 @@ export const IMAGE_MODEL_PRICING_MAP: Record<AIModel, ModelPricingBinding> = {
   "kling-v4-long-image": { profileId: "image-kling-long" },
 };
 
-export const VIDEO_MODEL_PRICING_MAP: Record<VideoModel, ModelPricingBinding> = {
-  // Veo 3.1 Fast: $0.10/s (audio off).
+export const VIDEO_MODEL_PRICING_MAP: Partial<Record<VideoModel, ModelPricingBinding>> = {
   "veo-3.1-fast-generate-preview": { profileId: "video-fast" },
   // Veo 3.1: $0.20/s (audio off).
   "veo-3.1-generate-preview": { profileId: "video-veo" },
   // Kling v3 Pro: $0.112/s (audio off).
   "kling-v4.5-preview": { profileId: "video-kling-45" },
   "kling-v3-pro": { profileId: "video-kling" },
-  // Seedance 1.5 Pro: $0.052/s.
   "seedance-v1.5-pro": { profileId: "video-seedance" },
   "seedance-2.0": { profileId: "video-seedance-2" },
   "seedance-2.5": { profileId: "video-seedance-2-5" },

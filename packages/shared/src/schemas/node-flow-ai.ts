@@ -10,6 +10,7 @@ export const flowTextAiModeSchema = z.enum(FLOW_TEXT_AI_MODES);
 export type FlowTextAiMode = z.infer<typeof flowTextAiModeSchema>;
 
 export const flowTextGenerateRequestSchema = z.object({
+  approvedMicroUsd: z.number().int().nonnegative().optional(),
   projectId: z.string().min(1),
   instruction: z.string().trim().min(1).max(4_000),
   mode: flowTextAiModeSchema.default("generate"),

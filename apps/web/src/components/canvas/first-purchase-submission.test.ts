@@ -14,7 +14,7 @@ const sources = {
   ],
   decompose: [
     "floating-toolbar.tsx",
-    "const handleDecompose = async () => {",
+    "const handleDecompose = async (approvedMicroUsd?: number) => {",
     "\n  const handleCrop",
   ],
   retry: ["chat-panel-content.tsx", "async (content: AgentComposerSegment[]", "\n    },"],
@@ -173,6 +173,8 @@ function setup(
     aspectRatio: "16:9",
     model: { id: "model", name: "Model" },
     duration: 5,
+    approvedMicroUsd: 123_456,
+    quoteUnavailable: false,
     refImages: [],
     createPlaceholderShape: () => {
       events.push("placeholder");
@@ -181,7 +183,8 @@ function setup(
     selectPollableGenerationTaskIds: () => [],
     useGenerationTaskStore: {
       getState: () => ({
-        submitVideoTask: async () => {
+        submitVideoTask: async (_input: unknown, approved: number) => {
+          assert.equal(approved, 123_456);
           await send();
           return { id: "task" };
         },

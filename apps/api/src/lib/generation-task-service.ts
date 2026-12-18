@@ -117,6 +117,7 @@ type SubmitGenerationTaskOptions = {
   beforeReserve?: (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => Promise<void>;
   taskId?: string;
   idempotencyKey?: string;
+  privateAvatarRequestHash?: string;
   // Text a person typed that the request was derived from (Agent turns). Held to the same rules.
   intentText?: string;
 };
@@ -189,6 +190,41 @@ async function toSubmissionResponseAndDispatch(
   return summary;
 }
 
+async function findGenerationTaskByKey(userId: string, idempotencyKey: string | null) {
+  if (!idempotencyKey) return null;
+  const [task] = await db
+    .select()
+    .from(generationTasks)
+    .where(
+      and(eq(generationTasks.userId, userId), eq(generationTasks.idempotencyKey, idempotencyKey)),
+    );
+  return task ?? null;
+}
+
+export async function replayPrivateAvatarTask(input: {
+  userId: string;
+  idempotencyKey?: string;
+  privateAvatarRequestHash: string;
+  providerModel: string;
+}) {
+  const key = getValidatedGenerationIdempotencyKey(
+    input.idempotencyKey,
+    getGenerationExecutionEngine(input.userId),
+  );
+  const existing = await findGenerationTaskByKey(input.userId, key);
+  if (!existing) return null;
+  assertIdempotentReplayMatches(existing, {
+    projectId: null,
+    source: "marketing_tool",
+    type: "video_generate",
+    providerModel: input.providerModel,
+    privateAvatarRequestHash: input.privateAvatarRequestHash,
+  });
+  assertGenerationPromptAllowed(existing.requestPayload);
+  await assertGenerationPromptModerated(existing.requestPayload);
+  return toSubmissionResponseAndDispatch(existing, true);
+}
+
 export async function submitGenerationTask(
   input: SubmitGenerationTaskInput,
   options?: SubmitGenerationTaskOptions,
@@ -228,17 +264,7 @@ async function submitGenerationTaskInternal(
     options?.idempotencyKey,
     "legacy_worker",
   );
-  const [existingReplay] = replayIdempotencyKey
-    ? await db
-        .select()
-        .from(generationTasks)
-        .where(
-          and(
-            eq(generationTasks.userId, input.userId),
-            eq(generationTasks.idempotencyKey, replayIdempotencyKey),
-          ),
-        )
-    : [];
+  const existingReplay = await findGenerationTaskByKey(input.userId, replayIdempotencyKey);
   if (input.type === "image_generate" && !existingReplay) {
     assertKlingLongImageRequest(input.request);
     assertImageGenerationParameters(input.request);
@@ -270,6 +296,7 @@ async function submitGenerationTaskInternal(
     source,
     type: dbTaskType,
     providerModel,
+    privateAvatarRequestHash: options?.privateAvatarRequestHash,
   };
 
   if (existingReplay) {
@@ -301,9 +328,7 @@ async function submitGenerationTaskInternal(
   const preparedInputUrls = await evaluateTaskReferenceImages(input);
   const effectiveMetadata =
     preparedInputUrls.length > 0 ? { ...input.metadata, preparedInputUrls } : input.metadata;
-  const quotedMicroUsd = await getMicroUsdToReserve(input);
-  // Agent slots bind the exact quote. Direct caps limit the actual balance debit.
-  const microUsdToReserve = isSelfHostMode() ? 0 : quotedMicroUsd;
+  const microUsdToReserve = await getMicroUsdToReserve(input);
   const initialMediaInputs = getWorkflowMediaInputs(input);
   const capabilityProvider =
     desiredExecutionEngine === "cloudflare_workflow"
@@ -431,10 +456,24 @@ async function submitGenerationTaskInternal(
       }
 
       if (
+        source === "marketing_tool" &&
+        !isSelfHostMode() &&
+        microUsdToReserve > 0 &&
+        options?.approvedMicroUsd === undefined
+      ) {
+        throw new GenerationTaskSubmissionError(
+          "Refresh the page to review the current price before submitting.",
+          409,
+          "QUOTE_CHANGED",
+          { microUsd: microUsdToReserve },
+        );
+      }
+      if (
+        !isSelfHostMode() &&
         options?.approvedMicroUsd !== undefined &&
         (options.approvalIsCap
           ? microUsdToReserve > options.approvedMicroUsd
-          : quotedMicroUsd !== options.approvedMicroUsd)
+          : microUsdToReserve !== options.approvedMicroUsd)
       ) {
         if (!options.approvalIsCap)
           throw new GenerationTaskSubmissionError("Slot price changed", 409, "QUOTE_CHANGED");
@@ -451,6 +490,9 @@ async function submitGenerationTaskInternal(
         executionSpec,
       );
 
+      if (options?.privateAvatarRequestHash) {
+        persistedRequestPayload.privateAvatarRequestHash = options.privateAvatarRequestHash;
+      }
       await tx.insert(generationTasks).values({
         id: taskId,
         projectId: input.projectId,
@@ -478,6 +520,9 @@ async function submitGenerationTaskInternal(
         metadata: {
           ...(input.projectId ? { projectId: input.projectId } : {}),
           taskType: input.type,
+          ...(options?.approvedMicroUsd !== undefined
+            ? { approvedMicroUsd: options.approvedMicroUsd }
+            : {}),
           provider,
           providerModel,
         },
@@ -515,15 +560,7 @@ async function submitGenerationTaskInternal(
     task = await createTask();
   } catch (error) {
     if (!idempotencyKey || !isUniqueViolation(error)) throw error;
-    const [existing] = await db
-      .select()
-      .from(generationTasks)
-      .where(
-        and(
-          eq(generationTasks.userId, input.userId),
-          eq(generationTasks.idempotencyKey, idempotencyKey),
-        ),
-      );
+    const existing = await findGenerationTaskByKey(input.userId, idempotencyKey);
     if (!existing) throw error;
     assertGenerationPromptAllowed(existing.requestPayload);
     assertIdempotentReplayMatches(existing, replayIdentity);

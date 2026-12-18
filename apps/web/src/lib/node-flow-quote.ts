@@ -4,12 +4,14 @@ import {
   type NodeFlowSubmission,
   quoteImageMicroUsd,
 } from "@repo/shared";
+import { env } from "@/env";
 import { getNodeFlowRun, isNodeFlowRunActive, resolveNodeFlowRunInput } from "./node-flow";
 import { resolveNodeFlowImageGeneration } from "./node-flow-image-settings";
 import { getNodeFlowReferences, projectNodeFlowPrompt } from "./node-flow-references";
 import { quoteNodeFlowVideo, resolveNodeFlowVideoGeneration } from "./node-flow-video-settings";
 
 export function quoteNodeFlowRequest(request: NodeFlowSubmission["request"]) {
+  if (env.VITE_SELF_HOST_MODE) return 0;
   if (request.kind === "video") return quoteNodeFlowVideo(request.input);
   const input = request.input;
   return quoteImageMicroUsd({
@@ -29,6 +31,7 @@ export function previewNodeFlowRequest(
   if (run?.status === "unknown" || (useFrozenRequest && isNodeFlowRunActive(run))) {
     return {
       signature: JSON.stringify(run.request),
+      videoInput: run.request.kind === "video" ? run.request.input : undefined,
       microUsd: quoteNodeFlowRequest(run.request),
       numberOfImages: run.request.kind === "image" ? run.request.input.numberOfImages : undefined,
     };
@@ -52,6 +55,7 @@ export function previewNodeFlowRequest(
   });
   return {
     signature: JSON.stringify([sources, prompt.trim(), input]),
+    videoInput: input,
     microUsd: quoteNodeFlowVideo(input),
   };
 }

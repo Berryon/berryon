@@ -1,4 +1,5 @@
 import type { NodeFlowDocument } from "@repo/shared";
+import { env } from "@/env";
 import { getNodeFlowRun } from "./node-flow";
 import { previewNodeFlowRequest } from "./node-flow-quote";
 import { getNodeFlowRunLifecycle, type NodeFlowRunLifecycle } from "./node-flow-run-lifecycle";
@@ -20,6 +21,7 @@ export interface NodeFlowBatchEntry {
   nodeId: string;
   title: string;
   approvedMicroUsd: number;
+  work?: { seconds: number; signature: string };
   status: NodeFlowBatchEntryStatus;
   attempts: number;
   lastError: string | null;
@@ -27,6 +29,7 @@ export interface NodeFlowBatchEntry {
   taskId: string | null;
   /** Run UUID owned by this batch entry attempt, preventing adoption of unrelated runs. */
   runId?: string | null;
+  recovering?: true;
   /** Run UUID that already existed on this node when the batch started, ignored on queue reconcile. */
   baselineRunId?: string | null;
   /** Last local transition time; used to recover crash-stale `submitting` entries. */
@@ -55,6 +58,7 @@ export interface NodeFlowBatchStep {
 export interface NodeFlowBatchFailure {
   retryable: boolean;
   error: string;
+  unknownRunId?: string;
 }
 
 /** A local `submitting` marker older than this with no document run is a crash window. */
@@ -149,11 +153,24 @@ function isQueueState(value: unknown): value is NodeFlowBatchQueueState {
       typeof record.status === "string" &&
       ENTRY_STATUSES.has(record.status) &&
       isNonNegativeInteger(record.approvedMicroUsd) &&
+      (env.VITE_SELF_HOST_MODE
+        ? record.approvedMicroUsd === 0 &&
+          typeof record.work === "object" &&
+          record.work !== null &&
+          "signature" in record.work &&
+          typeof record.work.signature === "string" &&
+          "seconds" in record.work &&
+          isPositiveInteger(record.work.seconds)
+        : record.work === undefined) &&
       isNonNegativeInteger(record.attempts) &&
       (record.lastError === null || typeof record.lastError === "string") &&
       (record.nextAttemptAt === null || isFiniteNumber(record.nextAttemptAt)) &&
       (record.taskId === null || typeof record.taskId === "string") &&
       (record.runId === undefined || record.runId === null || typeof record.runId === "string") &&
+      (record.recovering === undefined ||
+        (record.recovering === true &&
+          typeof record.runId === "string" &&
+          record.runId.length > 0)) &&
       (record.baselineRunId === undefined ||
         record.baselineRunId === null ||
         typeof record.baselineRunId === "string") &&
@@ -185,10 +202,12 @@ export function parseNodeFlowBatchQueueState(value: unknown): NodeFlowBatchQueue
       status: entry.status,
       attempts: entry.attempts,
       approvedMicroUsd: entry.approvedMicroUsd,
+      ...(entry.work && { work: entry.work }),
       lastError: entry.lastError,
       nextAttemptAt: entry.nextAttemptAt,
       taskId: entry.taskId,
       ...(entry.runId !== undefined && { runId: entry.runId }),
+      ...(entry.recovering && { recovering: true as const }),
       ...(entry.baselineRunId !== undefined && { baselineRunId: entry.baselineRunId }),
       ...(entry.updatedAt !== undefined && { updatedAt: entry.updatedAt }),
     })),
@@ -223,9 +242,9 @@ export function createNodeFlowBatchQueue(
     const node = nodesById.get(nodeId);
     if (node?.type !== "video") continue;
     if (getNodeFlowRunLifecycle(document, nodeId).active) continue;
-    let approvedMicroUsd: number;
+    let preview: ReturnType<typeof previewNodeFlowRequest>;
     try {
-      approvedMicroUsd = previewNodeFlowRequest(document, node).microUsd;
+      preview = previewNodeFlowRequest(document, node);
     } catch {
       continue;
     }
@@ -233,7 +252,8 @@ export function createNodeFlowBatchQueue(
     entries.push({
       nodeId,
       title: node.title.trim() || "Video",
-      approvedMicroUsd,
+      approvedMicroUsd: preview.microUsd,
+      ...(env.VITE_SELF_HOST_MODE && preview.videoInput && { work: batchWork(preview.videoInput) }),
       status: "queued",
       attempts: 0,
       lastError: null,
@@ -250,6 +270,44 @@ export function createNodeFlowBatchQueue(
     retryLimit: normalizeOption(options.retryLimit, NODE_FLOW_BATCH_DEFAULTS.retryLimit),
     lastSubmitAt: null,
   };
+}
+
+function batchWork(input: NonNullable<ReturnType<typeof previewNodeFlowRequest>["videoInput"]>) {
+  const seconds = input.duration;
+  const signature = JSON.stringify([
+    input.model,
+    input.resolution,
+    seconds,
+    input.aspectRatio,
+    input.audio,
+    input.videoInputMode,
+    input.referenceImages?.length,
+    input.referenceVideoSeconds,
+    input.referenceAudioSeconds,
+  ]);
+  return { seconds, signature };
+}
+
+export function checkNodeFlowBatchWork(document: NodeFlowDocument, entry: NodeFlowBatchEntry) {
+  const node = document.nodes.find((node) => node.id === entry.nodeId);
+  if (node?.type !== "video") return "missing";
+  if (entry.recovering) {
+    const run = getNodeFlowRun(document, entry.nodeId);
+    if (
+      !run ||
+      run.id !== entry.runId ||
+      run.taskId ||
+      (run.status !== "unknown" && run.status !== "submitting")
+    )
+      return "changed";
+  }
+  if (!env.VITE_SELF_HOST_MODE) return null;
+  try {
+    const input = previewNodeFlowRequest(document, node, entry.recovering).videoInput;
+    return input && batchWork(input).signature === entry.work?.signature ? null : "changed";
+  } catch {
+    return "changed";
+  }
 }
 
 export function defaultNodeFlowBatchSelection(
@@ -364,6 +422,9 @@ function failureEntry(
   now: number,
   retryLimit: number,
 ): NodeFlowBatchEntry {
+  if (failure.unknownRunId) {
+    entry = { ...entry, recovering: true, runId: failure.unknownRunId, taskId: null };
+  }
   const attempts = entry.attempts + 1;
   const backoff = NODE_FLOW_BATCH_DEFAULTS.backoffMs;
   if (failure.retryable && attempts < retryLimit) {
@@ -401,6 +462,10 @@ export function markNodeFlowBatchSubmitting(
   );
 }
 
+function acknowledgedEntry({ recovering: _recovering, ...entry }: NodeFlowBatchEntry) {
+  return entry;
+}
+
 /** Record the accepted server task for an in-flight entry and restart the submit interval. */
 export function markNodeFlowBatchSubmitted(
   state: NodeFlowBatchQueueState,
@@ -413,7 +478,7 @@ export function markNodeFlowBatchSubmitted(
     entry.status === "submitted" && (runId === undefined || entry.runId === runId)
       ? entry
       : {
-          ...entry,
+          ...acknowledgedEntry(entry),
           status: "submitted",
           taskId,
           ...(runId !== undefined && { runId }),
@@ -443,11 +508,18 @@ export function markNodeFlowBatchRetryNow(
   state: NodeFlowBatchQueueState,
   nodeId: string,
   now: number,
+  confirmedEntry?: NodeFlowBatchEntry,
 ): NodeFlowBatchQueueState {
   return mapEntry(state, nodeId, (entry) => {
     if (entry.status !== "failed" && entry.status !== "queued") return entry;
     if (entry.status === "queued" && entry.nextAttemptAt === now) return entry;
-    return { ...entry, status: "queued", nextAttemptAt: now, updatedAt: now };
+    return {
+      ...(confirmedEntry ?? entry),
+      attempts: entry.attempts,
+      status: "queued",
+      nextAttemptAt: now,
+      updatedAt: now,
+    };
   });
 }
 
@@ -456,16 +528,28 @@ function reconcileEntry(
   document: NodeFlowDocument,
   now: number,
   retryLimit: number,
+  restoring: boolean,
 ): NodeFlowBatchEntry {
-  if (entry.status === "succeeded" || entry.status === "failed") return entry;
+  if (entry.status === "succeeded") return entry;
   const targetedRun = entry.runId
-    ? (document.runs.find((item) => item.id === entry.runId) ?? null)
+    ? (document.runs.find((item) => item.id === entry.runId && item.nodeId === entry.nodeId) ??
+      null)
     : (getNodeFlowRun(document, entry.nodeId) ?? null);
   const ignorePreExistingRun =
     entry.baselineRunId !== undefined &&
     targetedRun !== null &&
     targetedRun.id === entry.baselineRunId;
   const run = ignorePreExistingRun ? null : targetedRun;
+  if (entry.status === "failed") {
+    return restoring &&
+      !entry.recovering &&
+      entry.attempts > 0 &&
+      !entry.taskId &&
+      run?.status === "unknown" &&
+      !run.taskId
+      ? { ...entry, runId: run.id, recovering: true }
+      : entry;
+  }
   const rawLifecycle = getNodeFlowRunLifecycle(document, entry.nodeId);
   const lifecycle: NodeFlowRunLifecycle =
     run === null
@@ -496,7 +580,7 @@ function reconcileEntry(
 
   if (lifecycle.kind === "succeeded" || lifecycle.kind === "partial") {
     return {
-      ...entry,
+      ...acknowledgedEntry(entry),
       status: "succeeded",
       lastError: null,
       nextAttemptAt: null,
@@ -505,10 +589,30 @@ function reconcileEntry(
     };
   }
 
+  if (run?.status === "unknown" && !run.taskId) {
+    if (entry.status === "queued") {
+      if (!entry.runId && entry.attempts === 0) {
+        return { ...entry, status: "failed", lastError: run.error ?? "" };
+      }
+      return entry.recovering ? entry : { ...entry, runId: run.id, recovering: true };
+    }
+    if (entry.status === "submitting" && !restoring) return entry;
+    return failureEntry(
+      entry,
+      {
+        unknownRunId: run.id,
+        retryable: run.errorCode !== "QUOTE_CHANGED",
+        error: run.error ?? entry.lastError ?? "",
+      },
+      now,
+      retryLimit,
+    );
+  }
+
   if (entry.status === "queued") {
     if (lifecycle.active) {
       return {
-        ...entry,
+        ...acknowledgedEntry(entry),
         status: "submitted",
         taskId: run?.taskId ?? entry.taskId,
         ...(run?.id ? { runId: run.id } : {}),
@@ -540,7 +644,7 @@ function reconcileEntry(
   if (lifecycle.active) {
     if (entry.status === "submitting" && run?.taskId) {
       return {
-        ...entry,
+        ...acknowledgedEntry(entry),
         status: "submitted",
         taskId: run.taskId,
         ...(run.id ? { runId: run.id } : {}),
@@ -583,6 +687,7 @@ export function reconcileNodeFlowBatchQueue(
   state: NodeFlowBatchQueueState,
   document: NodeFlowDocument,
   now: number,
+  restoring = false,
 ): NodeFlowBatchQueueState {
   const nodesById = new Map(document.nodes.map((node) => [node.id, node]));
   let changed = false;
@@ -592,7 +697,7 @@ export function reconcileNodeFlowBatchQueue(
       changed = true;
       continue;
     }
-    const next = reconcileEntry(entry, document, now, state.retryLimit);
+    const next = reconcileEntry(entry, document, now, state.retryLimit, restoring);
     if (!next) continue;
     if (next !== entry) changed = true;
     entries.push(next);
@@ -610,9 +715,8 @@ export function hasNodeFlowBatchQueueInFlightWork(state: NodeFlowBatchQueueState
 
 /**
  * Restore a persisted queue after a page reload. The persisted state is first folded into the
- * current document; it only survives when it is genuinely resumable. A queue whose entries all
- * finished/failed, or whose nodes no longer exist, is stale: restoring it would hide the panel's
- * normal per-node selection behind a dead queue, so it is dropped (null) instead.
+ * current document. Drop terminal queues except those with a frozen request the user
+ * can still recover manually.
  */
 export function restoreNodeFlowBatchQueue(
   persisted: unknown,
@@ -621,8 +725,13 @@ export function restoreNodeFlowBatchQueue(
 ): NodeFlowBatchQueueState | null {
   const parsed = parseNodeFlowBatchQueueState(persisted);
   if (!parsed) return null;
-  const reconciled = reconcileNodeFlowBatchQueue(parsed, document, now);
-  return hasNodeFlowBatchQueueInFlightWork(reconciled) ? reconciled : null;
+  const reconciled = reconcileNodeFlowBatchQueue(parsed, document, now, true);
+  if (hasNodeFlowBatchQueueInFlightWork(reconciled)) return reconciled;
+  return reconciled.entries.some(
+    (entry) => entry.recovering && !checkNodeFlowBatchWork(document, entry),
+  )
+    ? { ...reconciled, running: false }
+    : null;
 }
 
 /** Per-status counts for panel badges/progress. */

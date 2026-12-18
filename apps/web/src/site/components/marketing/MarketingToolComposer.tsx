@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { billingEnabled } from "@/lib/billing-display";
 import type { MarketingPrompt, MarketingToolPage } from "../../data";
 import { futureArtSlug } from "../../data/future-art";
 import { isFixedStyleMarketingTool } from "../../data/internal-tool-prompts";
@@ -149,7 +150,11 @@ export function MarketingToolComposer({
   const isClumsyScribble = page.slug === "clumsy-scribble-generator";
   const isFixedStyleTool = isFixedStyleMarketingTool(page.slug);
   const isUploadOnlyTool = isFixedStyleTool || isCharacterSheet;
-  const estimatedMicroUsd = estimateMarketingToolMicroUsd(selectedPrompt);
+  const referenceImageCount = referenceImage ? 1 : 0;
+  const estimatedMicroUsd =
+    billingEnabled && isUploadOnlyTool
+      ? estimateMarketingToolMicroUsd(selectedPrompt, { referenceImageCount })
+      : null;
   const example =
     presentation === "model"
       ? undefined
@@ -370,7 +375,7 @@ export function MarketingToolComposer({
                 <MarketingToolRunSettings
                   copy={copy.runSettings}
                   locale={locale}
-                  referenceImageCount={futureArt && referenceImage ? 1 : 0}
+                  referenceImageCount={referenceImageCount}
                   prompt={selectedPrompt ?? availablePrompts[0]}
                   variant="compact"
                 />

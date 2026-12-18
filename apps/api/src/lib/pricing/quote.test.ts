@@ -68,21 +68,21 @@ describe("supplier list-price quotes", () => {
     ).toBe(75_000);
   });
 
-  it("seedream-4.5 (flat) is charged its list price", () => {
+  it("fal Seedream 4.5 uses its own flat rate", () => {
     expect(
       quoteImageMicroUsd({
         modelId: "seedream-4.5",
-        imageSize: "1K",
+        imageSize: "2K",
         numberOfImages: 1,
       }).supplierMicroUsd,
-    ).toBe(35_000);
+    ).toBe(40_000);
     expect(
       quoteImageMicroUsd({
         modelId: "seedream-4.5",
         imageSize: "2K",
         numberOfImages: 4,
       }).supplierMicroUsd,
-    ).toBe(140_000); // 6 × 4
+    ).toBe(160_000);
   });
 
   it("seedream-5-lite (flat) is charged its list price", () => {
@@ -177,16 +177,16 @@ describe("supplier list-price quotes", () => {
         duration: 5,
         resolution: "720p",
       }).supplierMicroUsd,
-    ).toBe(700_000);
+    ).toBe(812_500);
     expect(
       quoteVideoMicroUsd({
         modelId: "happy-horse",
         duration: 5,
         resolution: "1080p",
       }).supplierMicroUsd,
-    ).toBe(1_400_000);
+    ).toBe(1_437_500);
     expect(quoteVideoMicroUsd({ modelId: "happy-horse", duration: 5 }).supplierMicroUsd).toBe(
-      700_000,
+      1_437_500,
     );
   });
 
@@ -197,28 +197,28 @@ describe("supplier list-price quotes", () => {
         duration: 3,
         resolution: "720p",
       }).supplierMicroUsd,
-    ).toBe(420_000);
+    ).toBe(487_500);
     expect(
       quoteVideoMicroUsd({
         modelId: "happy-horse",
         duration: 15,
         resolution: "720p",
       }).supplierMicroUsd,
-    ).toBe(2_100_000);
+    ).toBe(2_437_500);
     expect(
       quoteVideoMicroUsd({
         modelId: "happy-horse",
         duration: 3,
         resolution: "1080p",
       }).supplierMicroUsd,
-    ).toBe(840_000);
+    ).toBe(862_500);
     expect(
       quoteVideoMicroUsd({
         modelId: "happy-horse",
         duration: 15,
         resolution: "1080p",
       }).supplierMicroUsd,
-    ).toBe(4_200_000);
+    ).toBe(4_312_500);
   });
 
   it("prices MiniMax H3 and Grok Imagine Video 1.5 from APIMart Gold second costs", () => {
@@ -275,7 +275,7 @@ describe("supplier list-price quotes", () => {
     ).toBe(560_000);
     expect(
       quoteVideoMicroUsd({ modelId: "grok-imagine-video-1.5", duration: 5 }).supplierMicroUsd,
-    ).toBe(560_000);
+    ).toBe(320_000);
     expect(
       quoteVideoMicroUsd({
         modelId: "grok-imagine-video-1.5",

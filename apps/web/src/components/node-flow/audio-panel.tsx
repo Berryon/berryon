@@ -221,6 +221,7 @@ export function NodeFlowAudioPanel({
   const textTooLong = trimmedText.length > textLimit;
   const quoteMicroUsd = textTooLong ? null : quoteNodeFlowTtsMicroUsd(model, trimmedText.length);
   const canGenerate =
+    (env.VITE_SELF_HOST_MODE || quoteMicroUsd !== null) &&
     Boolean(ownerId) &&
     !locked &&
     !generating &&
@@ -249,7 +250,13 @@ export function NodeFlowAudioPanel({
     setGenerating(true);
     setStatus(null);
     setError(null);
-    const input = { model, text: trimmedText, voiceId, speed: clampSpeed(speed) };
+    const input = {
+      model,
+      text: trimmedText,
+      voiceId,
+      speed: clampSpeed(speed),
+      ...(quoteMicroUsd !== null && { approvedMicroUsd: quoteMicroUsd }),
+    };
     // One generate action owns one idempotency key; a failed retry reuses it unchanged.
     const attempt = nextNodeFlowTtsAttempt(attemptRef.current, input);
     attemptRef.current = attempt;

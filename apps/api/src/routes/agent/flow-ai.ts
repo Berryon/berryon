@@ -111,6 +111,7 @@ export function createFlowAiRoute(options: FlowAiRouteOptions = {}) {
     c: Context,
     usage: FlowAiUsage,
     execute: (credentials?: FlowLlmCredentials) => Promise<T>,
+    approvedMicroUsd?: number,
   ) {
     const limit = checkRateLimit(`flow-ai:${usage.userId}`, FLOW_AI_LIMIT);
     if (limit.limited) {
@@ -125,17 +126,21 @@ export function createFlowAiRoute(options: FlowAiRouteOptions = {}) {
           credentials?.deepseekApiKey?.trim(),
       );
       const billingApplies = !isSelfHostMode() && !hasUserLlmByok;
+      if (!billingApplies) return ok(c, await execute(credentials));
       const amountMicroUsd =
         usage.endpoint === "plan"
           ? FLOW_AI_PLAN_MICRO_USD
           : quoteFlowTextMicroUsd(usage.imageCount ?? 0);
-      if (billingApplies && (await isBalanceBlocked(usage.userId, amountMicroUsd))) {
+      if (approvedMicroUsd !== undefined && amountMicroUsd > approvedMicroUsd) {
+        return err(c, 409, "Flow text price changed", "QUOTE_CHANGED", undefined, {
+          microUsd: amountMicroUsd,
+        });
+      }
+      if (await isBalanceBlocked(usage.userId, amountMicroUsd)) {
         return err(c, 402, "Insufficient balance to run Flow AI", ERROR_CODES.INSUFFICIENT_BALANCE);
       }
       const result = await execute(credentials);
-      if (billingApplies) {
-        await chargeFlowAi({ ...usage, amountMicroUsd });
-      }
+      await chargeFlowAi({ ...usage, amountMicroUsd });
       return ok(c, result);
     } catch (caught) {
       if (isInsufficientBalanceError(caught)) {
@@ -155,7 +160,7 @@ export function createFlowAiRoute(options: FlowAiRouteOptions = {}) {
       const session = await getSession(c);
       if (!session) return errors.unauthorized(c);
 
-      const body = c.req.valid("json");
+      const { approvedMicroUsd, ...body } = c.req.valid("json");
       const { error } = await verifyAccess(c, body.projectId, session.user.id);
       if (error) return error;
 
@@ -179,6 +184,7 @@ export function createFlowAiRoute(options: FlowAiRouteOptions = {}) {
           imageCount: body.upstreamImages.length,
         },
         (credentials) => executor.generateText(body, credentials),
+        approvedMicroUsd,
       );
     })
     .post("/plan", zValidator("json", flowAgentPlanRequestSchema), async (c) => {

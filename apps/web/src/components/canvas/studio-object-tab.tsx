@@ -10,9 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type TLImageShape, type TLShapeId, useEditor } from "tldraw";
-import { env } from "@/env";
 import { api } from "@/lib/api";
-import { useCostLabel } from "@/lib/billing-display";
 import { type AnnotationScreenBounds, getEditingViewport } from "./annotation-edit-overlay-layout";
 import type { NormalizedRect } from "./annotation-edit-types";
 import { normalizeDragRect, normalizeImagePoint } from "./annotation-edit-utils";
@@ -36,6 +34,7 @@ import {
 import { type StudioObjectActionPanel, StudioObjectActionPill } from "./studio-object-action-pill";
 import { StudioCapabilityNotice } from "./studio-shared-ui";
 import { renderCandidateThumb } from "./touch-edit-recognition";
+import { useCanvasCost } from "./use-canvas-cost";
 import { useStudioTaskSubmission } from "./use-studio-task-submission";
 
 interface StudioObjectTabProps {
@@ -73,7 +72,7 @@ export function StudioObjectTab({
 }: StudioObjectTabProps) {
   const editor = useEditor();
   const { t, i18n } = useTranslation("canvas");
-  const costLabel = useCostLabel();
+  const quoteCost = useCanvasCost();
   const { submitStudioInpaint, submitStudioImage, isSubmitting } = useStudioTaskSubmission(editor);
 
   const [isDetecting, setIsDetecting] = useState(false);
@@ -251,6 +250,7 @@ export function StudioObjectTab({
     const targetBox = activeBbox;
     try {
       const submitted = await submitStudioInpaint({
+        approvedMicroUsd: inpaintApprovedMicroUsd,
         projectId,
         sourceShape,
         originalImageUrl,
@@ -295,6 +295,7 @@ export function StudioObjectTab({
     const targetBox = activeBbox;
     try {
       const submitted = await submitStudioImage({
+        approvedMicroUsd,
         projectId,
         sourceShape,
         originalImageUrl,
@@ -318,15 +319,14 @@ export function StudioObjectTab({
     }
   };
 
-  const inpaintCostMicroUsd = useMemo(
+  const { cost: inpaintCost, approvedMicroUsd: inpaintApprovedMicroUsd } = quoteCost(
     () =>
       quoteNanoBanana3InpaintMicroUsd({
         inputWidth: naturalWidth,
         inputHeight: naturalHeight,
       }).microUsd,
-    [naturalHeight, naturalWidth],
   );
-  const extractCostMicroUsd = useMemo(
+  const { cost: extractCost, approvedMicroUsd } = quoteCost(
     () =>
       quoteImageMicroUsd({
         modelId: NANO_BANANA_3_MODEL_ID,
@@ -334,7 +334,6 @@ export function StudioObjectTab({
         numberOfImages: 1,
         referenceImageCount: 2,
       }).microUsd,
-    [],
   );
 
   const displayBox = useMemo(() => {
@@ -434,9 +433,9 @@ export function StudioObjectTab({
           isDetecting={isDetecting}
           isSubmitting={isSubmitting}
           aspectRatioValid={aspectRatioValid}
-          showCost={!env.VITE_SELF_HOST_MODE}
-          inpaintCostLabel={costLabel(inpaintCostMicroUsd)}
-          extractCostLabel={costLabel(extractCostMicroUsd)}
+          showCost={inpaintCost !== undefined}
+          inpaintCostLabel={inpaintCost ?? ""}
+          extractCostLabel={extractCost ?? ""}
         />
       ) : null}
 

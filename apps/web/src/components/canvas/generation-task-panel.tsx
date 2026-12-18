@@ -20,6 +20,7 @@ import { useShallow } from "zustand/react/shallow";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 import { MediaThumbnail } from "@/components/common/media-thumbnail";
 import { api, unwrap } from "@/lib/api";
+import { billingEnabled } from "@/lib/billing-display";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { selectAndFocusCanvasShape } from "@/lib/canvas-shape-focus";
 import { downloadFile } from "@/lib/download-utils";
@@ -197,7 +198,9 @@ function TaskRow({ task, onDetail }: { task: CanvasGenerationTask; onDetail: () 
           <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
             <span className="truncate">{getGenerationTaskModelDisplay(task)}</span>
             <TaskStatusIndicator task={task} />
-            {task.reservationStatus === "consumed" && task.reservedMicroUsd > 0 ? (
+            {billingEnabled &&
+            task.reservationStatus === "consumed" &&
+            task.reservedMicroUsd > 0 ? (
               <span
                 className="ml-auto flex items-center gap-0.5 text-[10px] font-medium text-muted-foreground"
                 title={t("rail.taskCharge", {

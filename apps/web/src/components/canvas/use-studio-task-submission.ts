@@ -23,6 +23,7 @@ import { getClosestSeedreamAspectRatio } from "./annotation-edit-utils";
 import { resolveShapeNaturalDimensions } from "./studio-mask-utils";
 
 export interface SubmitStudioInpaintInput {
+  approvedMicroUsd?: number;
   projectId: string;
   sourceShape: TLImageShape;
   originalImageUrl: string;
@@ -34,6 +35,7 @@ export interface SubmitStudioInpaintInput {
 }
 
 export interface SubmitStudioImageInput {
+  approvedMicroUsd?: number;
   projectId: string;
   sourceShape: TLImageShape;
   originalImageUrl: string;
@@ -51,8 +53,8 @@ export interface StudioSubmissionDeps {
   promptFirstPurchase: (userId: string) => Promise<boolean>;
   getActiveProjectId: () => string | null;
   uploadMask: (projectId: string, mask: Blob) => Promise<string>;
-  submitInpaint: (input: InpaintImage) => Promise<GenerationTaskSummary>;
-  submitImage: (input: GenerateImage) => Promise<GenerationTaskSummary>;
+  submitInpaint: (input: InpaintImage, approvedMicroUsd?: number) => Promise<GenerationTaskSummary>;
+  submitImage: (input: GenerateImage, approvedMicroUsd?: number) => Promise<GenerationTaskSummary>;
   upsertTask: (task: GenerationTaskSummary) => void;
   bindTask: (task: GenerationTaskSummary, shapeId: string) => void;
   createPlaceholder: typeof createPlaceholderShape;
@@ -64,8 +66,9 @@ const defaultDeps: StudioSubmissionDeps = {
   promptFirstPurchase,
   getActiveProjectId: () => useAIStore.getState().projectId,
   uploadMask: uploadInpaintMask,
-  submitInpaint: submitInpaintTask,
-  submitImage: (input) => useGenerationTaskStore.getState().submitImageTask(input),
+  submitInpaint: (input, approvedMicroUsd) => submitInpaintTask(input, undefined, approvedMicroUsd),
+  submitImage: (input, approvedMicroUsd) =>
+    useGenerationTaskStore.getState().submitImageTask(input, approvedMicroUsd),
   upsertTask: (task) => useGenerationTaskStore.getState().upsertTasks([task]),
   bindTask: (task, shapeId) => useGenerationTaskStore.getState().bindTask(task, shapeId),
   createPlaceholder: createPlaceholderShape,
@@ -104,13 +107,16 @@ export async function runStudioInpaintSubmission(
   const maskUrl = await deps.uploadMask(input.projectId, maskBlob);
   if (!isActive()) return false;
 
-  const task = await deps.submitInpaint({
-    projectId: input.projectId,
-    imageData: input.originalImageUrl,
-    maskData: maskUrl,
-    prompt: input.prompt,
-    ...(input.referenceImages?.length ? { referenceImages: input.referenceImages } : {}),
-  });
+  const task = await deps.submitInpaint(
+    {
+      projectId: input.projectId,
+      imageData: input.originalImageUrl,
+      maskData: maskUrl,
+      prompt: input.prompt,
+      ...(input.referenceImages?.length ? { referenceImages: input.referenceImages } : {}),
+    },
+    input.approvedMicroUsd,
+  );
   deps.upsertTask(task);
 
   if (!isActive()) return false;
@@ -160,16 +166,19 @@ export async function runStudioImageSubmission(
   const aspectRatio = input.aspectRatio ?? getClosestSeedreamAspectRatio(dims.width, dims.height);
   const imageSize = input.imageSize ?? "2K";
 
-  const task = await deps.submitImage({
-    projectId: input.projectId,
-    model: NANO_BANANA_3_MODEL_ID,
-    prompt: input.prompt,
-    aspectRatio,
-    imageSize,
-    numberOfImages: 1,
-    referenceImages: [input.originalImageUrl, ...extraRefs],
-    ...(input.background ? { background: input.background } : {}),
-  });
+  const task = await deps.submitImage(
+    {
+      projectId: input.projectId,
+      model: NANO_BANANA_3_MODEL_ID,
+      prompt: input.prompt,
+      aspectRatio,
+      imageSize,
+      numberOfImages: 1,
+      referenceImages: [input.originalImageUrl, ...extraRefs],
+      ...(input.background ? { background: input.background } : {}),
+    },
+    input.approvedMicroUsd,
+  );
 
   if (!isActive()) return false;
 

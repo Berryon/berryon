@@ -610,19 +610,6 @@ export function useNodeFlow(
                 return { kind: "blocked", outcome: { status: "failed", error: message } };
               }
             }
-            if (
-              !billingEnabled &&
-              previousStatus !== "unknown" &&
-              approval.approvedMicroUsd !== undefined
-            ) {
-              const quoteMicroUsd = quoteNodeFlowRequest(builtAttempt.request);
-              if (quoteMicroUsd > approval.approvedMicroUsd) {
-                return {
-                  kind: "blocked",
-                  outcome: { status: "blocked", errorCode: "QUOTE_CHANGED", quoteMicroUsd },
-                };
-              }
-            }
             change((doc) => beginNodeFlowRun(doc, builtAttempt));
             // Persist the frozen request and its key before any potentially paid submission.
             if (!(await save())) {
@@ -660,7 +647,7 @@ export function useNodeFlow(
           request.kind === "image"
             ? submitImageTask(request.input, id, { approvedMicroUsd, beforePost })
             : submitVideoTask(request.input, id, { approvedMicroUsd, beforePost });
-        // Self-host labels estimate provider costs, but authorize no balance debit.
+        // A self-host request never authorizes a platform balance debit.
         const cap = billingEnabled
           ? (approval.approvedMicroUsd ?? quoteNodeFlowRequest(request))
           : 0;
@@ -712,7 +699,12 @@ export function useNodeFlow(
           );
           return { status: "blocked", runId: attempt.id, errorCode: interrupted };
         }
-        if (error instanceof ApiError && error.code === "QUOTE_CHANGED" && attempt) {
+        if (
+          billingEnabled &&
+          error instanceof ApiError &&
+          error.code === "QUOTE_CHANGED" &&
+          attempt
+        ) {
           const price = error.details?.microUsd;
           const message = t("priceChanged", {
             cost: typeof price === "number" ? costLabel(price) : t("groupExecution.unknownCost"),

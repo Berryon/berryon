@@ -1,6 +1,11 @@
 import { formatCostUsd, quoteNanoBanana3DecomposeMicroUsd } from "@repo/shared";
-import { describe, expect, it } from "vitest";
-import { briaDecompositionInformation, decompositionOutcome } from "./decompose-intent";
+import { describe, expect, it, vi } from "vitest";
+import {
+  briaDecompositionInformation,
+  briaDecompositionQuestion,
+  briaQuestionAnswer,
+  decompositionOutcome,
+} from "./decompose-intent";
 
 const baseCtx = {
   userMessage: "Split this image into layers",
@@ -17,6 +22,31 @@ describe("decompose-intent", () => {
       "nano-banana-3",
     );
     expect(decompositionOutcome(baseCtx, { mode: "editable_text" })).toBe("bria-ad-delayer");
+  });
+
+  it("keeps provider rerun consent and omits platform prices when self-hosted", () => {
+    vi.stubEnv("SELF_HOST_MODE", "true");
+    try {
+      for (const ctx of [
+        baseCtx,
+        {
+          ...baseCtx,
+          responseLanguage: { tag: "zh", name: "Chinese", source: "current" as const },
+          userMessage: "支持哪些拆层方式？",
+        },
+      ]) {
+        const question = briaDecompositionQuestion(ctx);
+        expect(question.prompt).not.toContain("$");
+        expect(briaDecompositionInformation(ctx)).not.toContain("$");
+        expect(briaQuestionAnswer(ctx, question, question.options[0])).toBe("apply");
+        expect(briaQuestionAnswer(ctx, question, question.options[1])).toBe("keep");
+        expect(
+          briaQuestionAnswer(ctx, { ...question, prompt: "other" }, question.options[0]),
+        ).toBeUndefined();
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("reports Nano Banana 3 pricing in briaDecompositionInformation", () => {

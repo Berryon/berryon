@@ -9,7 +9,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("../../lib/mock-session", () => ({ getSessionOrMock: mocks.session }));
-vi.mock("./helpers", () => ({
+vi.mock("./helpers", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./helpers")>()),
   checkAIRateLimit: mocks.limit,
   getGenerationIdempotencyKey: () => undefined,
 }));

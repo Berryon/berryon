@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { useEditor } from "tldraw";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 import { useSession } from "@/lib/auth-client";
-import { useCostLabel } from "@/lib/billing-display";
+import { billingEnabled, useCostLabel } from "@/lib/billing-display";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import { createPlaceholderShape, getVideoPlaceholderDimensions } from "@/lib/image-assets";
@@ -108,6 +108,9 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
   const [aspectRatio, setAspectRatio] = useState<VideoAspectRatio>("16:9");
   const autoDur = snapDuration(computeDuration(shape.props.rows), model.supportedDurations);
   const [duration, setDuration] = useState<number>(autoDur);
+  const approvedMicroUsd = billingEnabled
+    ? quoteVideoMicroUsd({ modelId: model.id, duration }).microUsd
+    : undefined;
   const [showSettings, setShowSettings] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
 
@@ -164,7 +167,7 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
         referenceImages,
       };
       const store = useGenerationTaskStore.getState();
-      const task = await store.submitVideoTask(body);
+      const task = await store.submitVideoTask(body, approvedMicroUsd);
       if (useAIStore.getState().projectId !== projectId) return;
       const shapeId = createPlaceholderShape(editor, {
         taskId: task.id,
@@ -204,6 +207,7 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
     model,
     aspectRatio,
     duration,
+    approvedMicroUsd,
     t,
   ]);
 
@@ -249,12 +253,16 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
                         <div className="text-[10px] text-muted-foreground">{t(descriptionKey)}</div>
                       )}
                     </div>
-                    <span className="text-[10px] tabular-nums text-muted-foreground">
-                      {costLabel(
-                        quoteVideoMicroUsd({ modelId: m.id, duration: m.supportedDurations[0] })
-                          .microUsd,
-                      )}
-                    </span>
+                    {billingEnabled && (
+                      <span className="text-[10px] tabular-nums text-muted-foreground">
+                        {costLabel(
+                          quoteVideoMicroUsd({
+                            modelId: m.id,
+                            duration: snapDuration(duration, m.supportedDurations),
+                          }).microUsd,
+                        )}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -318,6 +326,9 @@ export function VideoMode({ shape, refImages }: VideoModeProps) {
             pendingLabel={t("storyboardBar.generating")}
           />
         </span>
+        {approvedMicroUsd !== undefined && (
+          <span className="text-xs tabular-nums">{costLabel(approvedMicroUsd)}</span>
+        )}
       </button>
     </>
   );

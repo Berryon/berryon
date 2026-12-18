@@ -50,6 +50,9 @@ test("everything else, including storage limits and non-errors, stays generic", 
 });
 
 test("describes failures with the requested locale namespace", () => {
+  const stale = { status: 409, code: "QUOTE_CHANGED" };
+  assert.equal(describeNodeFlowTtsFailure(stale, t, "audio", "generic"), "refreshPrice");
+  assert.equal(shouldResetNodeFlowTtsAttempt(stale), false);
   assert.equal(
     describeNodeFlowTtsFailure(
       { status: 402, code: "INSUFFICIENT_BALANCE" },

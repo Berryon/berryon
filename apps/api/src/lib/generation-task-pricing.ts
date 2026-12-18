@@ -36,6 +36,7 @@ import type { generationTasks } from "../db/schema";
 import { getDefaultExpandModelId } from "./expand-model";
 import { GenerationTaskSubmissionError } from "./generation-task-service-helpers";
 import { readVerifiedImageDimensions } from "./media-resource-access";
+import { isSelfHostMode } from "./self-host-mode";
 
 // Provider model IDs for upscale / bg-remove / decompose / inpaint.
 export const UPSCALE_PROVIDER_MODEL = "fal-ai/seedvr/upscale/image";
@@ -110,8 +111,52 @@ export function getRefundLedgerTypeForTaskType(
 
 export const probeImageDimensions = readVerifiedImageDimensions;
 
-/** Supplier list price of a submission, in micro-USD. */
+/** Keep media constraints mandatory even when no account balance is charged. */
 export async function getMicroUsdToReserve(input: SubmitGenerationRequest): Promise<number> {
+  if (input.type === "image_inpaint") {
+    const dims = await probeImageDimensions(input.request.imageData);
+    if (!isValidNanoBanana3MaskAspectRatio(dims.width, dims.height)) {
+      throw new GenerationTaskSubmissionError(
+        "Nano Banana 3 masked editing supports aspect ratios between 1:8 and 8:1",
+        400,
+        "INVALID_INPAINT_DIMENSIONS",
+      );
+    }
+    if (isSelfHostMode()) return 0;
+    return quoteNanoBanana3InpaintMicroUsd({
+      inputWidth: dims.width,
+      inputHeight: dims.height,
+      extraReferenceCount: input.request.referenceImages?.length ?? 0,
+    }).microUsd;
+  }
+
+  if (input.type === "image_upscale") {
+    if (input.request.engine === NANO_BANANA_3_MODEL_ID) {
+      const targetResolution = input.request.targetResolution ?? "4K";
+      if (targetResolution === "8K") {
+        const dims = await probeImageDimensions(input.request.imageData);
+        if (dims.width * dims.height <= NANO_BANANA_3_UPSCALE_8K_MIN_PIXELS) {
+          throw new GenerationTaskSubmissionError(
+            "Nano Banana 3 8K upscale requires an input image larger than 2,097,152 pixels",
+            400,
+            "INVALID_UPSCALE_DIMENSIONS",
+          );
+        }
+      }
+      if (isSelfHostMode()) return 0;
+      return quoteNanoBanana3UpscaleMicroUsd({ targetResolution }).microUsd;
+    }
+    const dims = await probeImageDimensions(input.request.imageData);
+    if (isSelfHostMode()) return 0;
+    return quoteUpscaleMicroUsd({
+      inputWidth: dims.width,
+      inputHeight: dims.height,
+      factor: input.request.upscaleFactor,
+    }).microUsd;
+  }
+
+  if (isSelfHostMode()) return 0;
+
   if (input.type === "image_generate") {
     const outputCount = resolveImageOutputCount(
       getImageModelConfig(input.request.model),
@@ -149,29 +194,6 @@ export async function getMicroUsdToReserve(input: SubmitGenerationRequest): Prom
     }).microUsd;
   }
 
-  if (input.type === "image_upscale") {
-    if (input.request.engine === NANO_BANANA_3_MODEL_ID) {
-      const targetResolution = input.request.targetResolution ?? "4K";
-      if (targetResolution === "8K") {
-        const dims = await probeImageDimensions(input.request.imageData);
-        if (dims.width * dims.height <= NANO_BANANA_3_UPSCALE_8K_MIN_PIXELS) {
-          throw new GenerationTaskSubmissionError(
-            "Nano Banana 3 8K upscale requires an input image larger than 2,097,152 pixels",
-            400,
-            "INVALID_UPSCALE_DIMENSIONS",
-          );
-        }
-      }
-      return quoteNanoBanana3UpscaleMicroUsd({ targetResolution }).microUsd;
-    }
-    const dims = await probeImageDimensions(input.request.imageData);
-    return quoteUpscaleMicroUsd({
-      inputWidth: dims.width,
-      inputHeight: dims.height,
-      factor: input.request.upscaleFactor,
-    }).microUsd;
-  }
-
   if (input.type === "image_decompose") {
     const model = input.request.model ?? DEFAULT_DECOMPOSE_PROVIDER_MODEL;
     if (model === BRIA_DECOMPOSE_PROVIDER_MODEL) {
@@ -187,22 +209,6 @@ export async function getMicroUsdToReserve(input: SubmitGenerationRequest): Prom
     return quoteExpandMicroUsd({
       targetWidth: input.request.targetWidth,
       targetHeight: input.request.targetHeight,
-    }).microUsd;
-  }
-
-  if (input.type === "image_inpaint") {
-    const dims = await probeImageDimensions(input.request.imageData);
-    if (!isValidNanoBanana3MaskAspectRatio(dims.width, dims.height)) {
-      throw new GenerationTaskSubmissionError(
-        "Nano Banana 3 masked editing supports aspect ratios between 1:8 and 8:1",
-        400,
-        "INVALID_INPAINT_DIMENSIONS",
-      );
-    }
-    return quoteNanoBanana3InpaintMicroUsd({
-      inputWidth: dims.width,
-      inputHeight: dims.height,
-      extraReferenceCount: input.request.referenceImages?.length ?? 0,
     }).microUsd;
   }
 

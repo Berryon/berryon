@@ -3,7 +3,9 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import type { Editor } from "tldraw";
+import { useMoodboardDetail } from "@/hooks/use-moodboards";
 import { normalizeAspectRatio } from "@/lib/aspect-ratio";
+import { billingEnabled } from "@/lib/billing-display";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { generateNameFromPrompt } from "@/lib/card-name-utils";
 import {
@@ -24,19 +26,26 @@ import { buildKlingLongImageFields } from "@/lib/kling-long-image-request";
 import { klingLongImagePlaceholderSize } from "@/lib/placeholder-layout";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
+import { canvasOptionQuote } from "./canvas-generation-quote";
 import { type SerializedComposerDocument, trimComposerContent } from "./chat-composer-document";
 import { extractGenerationPrompt, extractGenerationReferenceUrls } from "./chat-generation-prompt";
+import type { ModelOptionListProps } from "./model-select";
+import type { RefImage } from "./reference-image-row";
 
 interface UseChatDirectGenerationSendOptions {
   editor: Editor | null;
   projectId: string | null;
   moodboardId: string | null;
+  references: SerializedComposerDocument["references"];
+  pendingReferences: readonly RefImage[];
 }
 
 export function useChatDirectGenerationSend({
   editor,
   projectId,
   moodboardId,
+  references,
+  pendingReferences,
 }: UseChatDirectGenerationSendOptions) {
   const mode = useAgentStore((state) => state.chatComposerMode);
   const imageModel = useAgentStore((state) => state.directImageModel);
@@ -66,9 +75,55 @@ export function useChatDirectGenerationSend({
   const bindTask = useGenerationTaskStore((state) => state.bindTask);
   const { t } = useTranslation("canvas");
 
-  return useCallback(
+  const boardId = billingEnabled && mode === "generate-image" ? moodboardId : null;
+  const board = useMoodboardDetail(boardId);
+  const quoteMicroUsd: NonNullable<ModelOptionListProps["quoteMicroUsd"]> = (option) => {
+    if (!billingEnabled || mode === "agent") return null;
+    if (
+      boardId &&
+      !("supportedDurations" in option) &&
+      !option.longImage &&
+      (!board.isSuccess || board.isFetching)
+    )
+      return null;
+    if (references.some((ref) => ref.uploadState !== "ready")) return null;
+    return canvasOptionQuote(
+      option,
+      {
+        aspectRatio: imageAspectRatio,
+        imageSize,
+        numberOfImages: imageCount,
+        quality: imageQuality,
+        background: imageBackground,
+        width: imageWidth,
+        height: imageHeight,
+        midjourneyOptions,
+        longImageSkill,
+        longImageLength,
+        videoAspectRatio,
+        videoInputMode: preferredVideoInputMode,
+        videoDuration,
+        videoResolution,
+      },
+      [
+        ...references.map((ref) => ref.uploadedUrl || ref.url || ref.id),
+        ...pendingReferences.map((ref) => ref.uploadedSrc || ref.src || ref.id),
+      ],
+      board.data?.items.map((item) => item.image.url),
+    );
+  };
+  const approvedMicroUsd =
+    quoteMicroUsd(mode === "generate-video" ? videoModel : imageModel) ?? undefined;
+  const quoteUnavailable = billingEnabled && mode !== "agent" && approvedMicroUsd === undefined;
+
+  const send = useCallback(
     async (snapshot: SerializedComposerDocument) => {
-      if (!projectId || !editor || snapshot.content.some((segment) => segment.type === "skill"))
+      if (
+        quoteUnavailable ||
+        !projectId ||
+        !editor ||
+        snapshot.content.some((segment) => segment.type === "skill")
+      )
         return false;
       const prompt = extractGenerationPrompt(snapshot.content);
       if (!prompt) return false;
@@ -145,45 +200,51 @@ export function useChatDirectGenerationSend({
           }
           if (videoInputMode === "start-end" && limitedReferences.length < 2)
             throw new Error(t("actionBar.startEndFramesRequired"));
-          task = await submitVideoTask({
-            projectId,
-            prompt,
-            model: videoModel.id,
-            aspectRatio: clampCanvasVideoAspectRatio({
-              modelId: videoModel.id,
-              videoInputMode,
-              referenceCount: limitedReferences.length,
-              aspectRatio: videoAspectRatio,
-            }),
-            duration: videoDuration,
-            ...canvasVideoInputs(videoInputMode, limitedReferences),
-            resolution: getVideoRequestResolution(videoModel, videoResolution),
-            moodboardId: moodboardId ?? undefined,
-          });
+          task = await submitVideoTask(
+            {
+              projectId,
+              prompt,
+              model: videoModel.id,
+              aspectRatio: clampCanvasVideoAspectRatio({
+                modelId: videoModel.id,
+                videoInputMode,
+                referenceCount: limitedReferences.length,
+                aspectRatio: videoAspectRatio,
+              }),
+              duration: videoDuration,
+              ...canvasVideoInputs(videoInputMode, limitedReferences),
+              resolution: getVideoRequestResolution(videoModel, videoResolution),
+              moodboardId: moodboardId ?? undefined,
+            },
+            approvedMicroUsd,
+          );
         } else {
-          task = await submitImageTask({
-            projectId,
-            prompt,
-            model: imageModel.id,
-            aspectRatio: clamped.aspectRatio,
-            imageSize: clamped.imageSize,
-            numberOfImages: clamped.numberOfImages,
-            quality: clamped.quality,
-            background:
-              imageModel.supportsBackground && clamped.background && clamped.background !== "auto"
-                ? clamped.background
-                : undefined,
-            width: clamped.width,
-            height: clamped.height,
-            midjourneyOptions: clamped.midjourneyOptions,
-            referenceImages: longImageFields?.ok
-              ? longImageFields.referenceImages
-              : referenceImages.length > 0
-                ? referenceImages
-                : undefined,
-            longImage: longImageFields?.ok ? longImageFields.longImage : undefined,
-            moodboardId: imageModel.longImage ? undefined : (moodboardId ?? undefined),
-          });
+          task = await submitImageTask(
+            {
+              projectId,
+              prompt,
+              model: imageModel.id,
+              aspectRatio: clamped.aspectRatio,
+              imageSize: clamped.imageSize,
+              numberOfImages: clamped.numberOfImages,
+              quality: clamped.quality,
+              background:
+                imageModel.supportsBackground && clamped.background && clamped.background !== "auto"
+                  ? clamped.background
+                  : undefined,
+              width: clamped.width,
+              height: clamped.height,
+              midjourneyOptions: clamped.midjourneyOptions,
+              referenceImages: longImageFields?.ok
+                ? longImageFields.referenceImages
+                : referenceImages.length > 0
+                  ? referenceImages
+                  : undefined,
+              longImage: longImageFields?.ok ? longImageFields.longImage : undefined,
+              moodboardId: imageModel.longImage ? undefined : (moodboardId ?? undefined),
+            },
+            approvedMicroUsd,
+          );
         }
 
         if (useAgentStore.getState().activeProjectId !== projectId) return true;
@@ -260,6 +321,8 @@ export function useChatDirectGenerationSend({
       }
     },
     [
+      approvedMicroUsd,
+      quoteUnavailable,
       addGenerationTask,
       addMessage,
       addMessageSegments,
@@ -292,4 +355,5 @@ export function useChatDirectGenerationSend({
       videoResolution,
     ],
   );
+  return { send, quoteMicroUsd, approvedMicroUsd, quoteUnavailable };
 }

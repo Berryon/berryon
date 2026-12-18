@@ -16,7 +16,7 @@ describe("generation task pricing payload helpers", () => {
       numberOfImages: 1,
       referenceImages: ["https://img.berryon.ai/source.webp", "https://img.berryon.ai/detail.webp"],
     };
-    await expect(getMicroUsdToReserve({ type: "image_generate", request })).resolves.toBe(144_000);
+    await expect(getMicroUsdToReserve({ type: "image_generate", request })).resolves.toBe(100_800);
     expect(buildRequestPayload({ type: "image_generate", request })).toMatchObject({
       operation: "generate",
       payload: { referenceImages: request.referenceImages },
@@ -30,7 +30,7 @@ describe("generation task pricing payload helpers", () => {
         },
         aiService: { canExecuteModel: () => true },
       }),
-    ).resolves.toEqual({ provider: "fal", microUsdToReserve: 144_000 });
+    ).resolves.toEqual({ provider: "fal", microUsdToReserve: 100_800 });
   });
   it("reserves the animated GIF price and persists the GIF output options", async () => {
     const request = {

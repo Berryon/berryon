@@ -76,7 +76,7 @@ async function setup(balanceMicroUsd = SIGNUP_BONUS_MICRO_USD, selfHost = false)
   vi.stubGlobal("fetch", download);
   const services = createMockServices();
   const app = new Hono().use("*", servicesMiddleware(services)).route("/", ttsRoute);
-  const post = (requestKey = "voice-1") =>
+  const post = (requestKey = "voice-1", approvedMicroUsd?: number) =>
     app.request("/generate", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -85,10 +85,64 @@ async function setup(balanceMicroUsd = SIGNUP_BONUS_MICRO_USD, selfHost = false)
         model: "elevenlabs-v4",
         voiceId: "Rachel",
         requestKey,
+        approvedMicroUsd,
       }),
     });
   return { id, post, download, storage: services.r2Service };
 }
+
+it("enforces the voiceover cap before admission and preserves free idempotent replay", async () => {
+  const { post } = await setup(1320);
+  const stale = await post("voice-1", 1319);
+  expect(stale.status).toBe(409);
+  expect(await stale.json()).toMatchObject({
+    error: { code: "QUOTE_CHANGED", details: { microUsd: 1320 } },
+  });
+  expect(mocks.subscribe).not.toHaveBeenCalled();
+  expect(await db.select().from(ttsRequests)).toHaveLength(0);
+  expect(await db.select().from(balanceLedger)).toHaveLength(0);
+  const accepted = await post("voice-1", 1320);
+  expect(accepted.status).toBe(200);
+  expect(await (await post("voice-1", 0)).json()).toEqual(await accepted.json());
+  expect(mocks.subscribe).toHaveBeenCalledOnce();
+  expect(await db.select().from(balanceLedger)).toHaveLength(1);
+});
+
+it.each([false, true])(
+  "replays a completed voiceover when the billing mode changes from self-host=%s",
+  async (selfHost) => {
+    const { id, post, download, storage } = await setup(1320, selfHost);
+    const original = await post("voice-1", selfHost ? 0 : 1320);
+    expect(original.status).toBe(200);
+    vi.stubEnv("SELF_HOST_MODE", String(!selfHost));
+    const replay = await post("voice-1", 0);
+    expect(replay.status).toBe(200);
+    expect(await replay.json()).toEqual(await original.json());
+    expect(mocks.subscribe).toHaveBeenCalledOnce();
+    expect(download).toHaveBeenCalledOnce();
+    expect(storage.getUploadCalls()).toHaveLength(1);
+    expect(await db.select().from(assets)).toHaveLength(1);
+    expect(await db.select().from(balanceLedger)).toHaveLength(selfHost ? 0 : 1);
+    expect(await getBalanceMicroUsd(id)).toBe(selfHost ? 1320 : 0);
+  },
+);
+
+it("preserves the original charge and enforces a lower cap on unfinished storage retries", async () => {
+  const { id, post, storage } = await setup(1320);
+  storage.setFailure(true);
+  expect((await post("voice-1", 1320)).status).toBe(502);
+  storage.setFailure(false);
+  const stale = await post("voice-1", 1319);
+  expect(stale.status).toBe(409);
+  expect(await stale.json()).toMatchObject({ error: { code: "QUOTE_CHANGED" } });
+  expect(await db.select().from(ttsRequests)).toMatchObject([
+    { status: "failed", attemptCount: 1 },
+  ]);
+  expect(await getBalanceMicroUsd(id)).toBe(1320);
+  expect((await post("voice-1", 1320)).status).toBe(200);
+  expect(mocks.subscribe).toHaveBeenCalledOnce();
+  expect(await getBalanceMicroUsd(id)).toBe(0);
+});
 
 it("rejects insufficient funds before synthesis with the quoted charge", async () => {
   const { post } = await setup(1319);

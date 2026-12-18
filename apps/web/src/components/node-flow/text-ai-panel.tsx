@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { env } from "@/env";
+import { ApiError } from "@/lib/api";
 import { isComposingKey } from "@/lib/ime-keyboard";
 import { getNodeFlowNodeSize, isNodeFlowNodeLocked } from "@/lib/node-flow";
 import {
@@ -141,6 +142,7 @@ export function NodeFlowTextAiPanel({
 
   const locked = ui.disabled || isNodeFlowNodeLocked(ui.document, node.id);
   const projectId = ui.projectId ?? "";
+  const approvedMicroUsd = selfHostMode ? undefined : quoteFlowTextMicroUsd(upstreamImages.length);
 
   const runGenerate = async (targetMode: FlowTextAiMode, targetInstruction: string) => {
     const trimmed = targetInstruction.trim();
@@ -150,6 +152,7 @@ export function NodeFlowTextAiPanel({
     setError(null);
     try {
       const result = await generateText({
+        ...(approvedMicroUsd !== undefined && { approvedMicroUsd }),
         projectId,
         instruction: trimmed,
         mode: targetMode,
@@ -168,7 +171,11 @@ export function NodeFlowTextAiPanel({
         })),
       );
     } catch (err) {
-      setError(classifyFlowAiError(err, t("textAi.failed")));
+      const failure = classifyFlowAiError(err, t("textAi.failed"));
+      if (err instanceof ApiError && err.code === "QUOTE_CHANGED") {
+        failure.message = t("refreshPrice");
+      }
+      setError(failure);
     } finally {
       setLoading(false);
     }
@@ -301,10 +308,10 @@ export function NodeFlowTextAiPanel({
       </div>
 
       <span className="nf-text-ai-upstream">
-        {selfHostMode
+        {approvedMicroUsd === undefined
           ? t("textAi.providerCost")
           : t("textAi.cloudCost", {
-              cost: `$${(quoteFlowTextMicroUsd(upstreamImages.length) / 1_000_000).toFixed(4)}`,
+              cost: `$${(approvedMicroUsd / 1_000_000).toFixed(4)}`,
             })}
       </span>
       <form

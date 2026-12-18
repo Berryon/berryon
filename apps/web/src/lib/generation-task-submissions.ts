@@ -14,6 +14,7 @@ import type {
 } from "@repo/shared";
 import { i18n } from "@/i18n";
 import { api } from "@/lib/api";
+import { billingEnabled } from "@/lib/billing-display";
 import { submitGenerationCommand } from "@/lib/generation-command-headers";
 import { getGenerationSubmissionKey } from "@/lib/generation-submission-attempt";
 
@@ -50,7 +51,7 @@ async function submitDirectTask(
 
 interface GenerationApproval {
   approvedMicroUsd: number;
-  beforePost: () => void;
+  beforePost?: () => void;
 }
 
 export async function submitImageTask(
@@ -63,7 +64,7 @@ export async function submitImageTask(
     "image",
     (headers) => {
       // Clearance (including its retry) may have waited after the canvas save barrier.
-      approval?.beforePost();
+      approval?.beforePost?.();
       const json = { ...input, ...(approval && { approvedMicroUsd: approval.approvedMicroUsd }) };
       return api.api["ai-images"].generate.$post({ json }, { headers });
     },
@@ -81,7 +82,7 @@ export async function submitVideoTask(
     "video",
     (headers) => {
       // Clearance (including its retry) may have waited after the canvas save barrier.
-      approval?.beforePost();
+      approval?.beforePost?.();
       const json = { ...input, ...(approval && { approvedMicroUsd: approval.approvedMicroUsd }) };
       return api.api["ai-images"].video.$post({ json }, { headers });
     },
@@ -89,20 +90,40 @@ export async function submitVideoTask(
   );
 }
 
-export async function submitVideoEditTask(input: EditVideo, idempotencyKey?: string) {
+function toolCommand<T extends object>(input: T, approvedMicroUsd?: number) {
+  return billingEnabled && approvedMicroUsd !== undefined ? { ...input, approvedMicroUsd } : input;
+}
+
+export async function submitVideoEditTask(
+  input: EditVideo,
+  idempotencyKey?: string,
+  approvedMicroUsd?: number,
+) {
   return readTask(
     await submitGenerationCommand(
-      (headers) => api.api["ai-images"]["edit-video"].$post({ json: input }, { headers }),
+      (headers) =>
+        api.api["ai-images"]["edit-video"].$post(
+          { json: toolCommand(input, approvedMicroUsd) },
+          { headers },
+        ),
       idempotencyKey,
     ),
     i18n.t("canvas:actionBar.videoEdit.failed"),
   );
 }
 
-export async function submitUpscaleTask(input: UpscaleImage, idempotencyKey?: string) {
+export async function submitUpscaleTask(
+  input: UpscaleImage,
+  idempotencyKey?: string,
+  approvedMicroUsd?: number,
+) {
   return readTask(
     await submitGenerationCommand(
-      (headers) => api.api["ai-images"].upscale.$post({ json: input }, { headers }),
+      (headers) =>
+        api.api["ai-images"].upscale.$post(
+          { json: toolCommand(input, approvedMicroUsd) },
+          { headers },
+        ),
       idempotencyKey,
     ),
     i18n.t("canvas:floatingToolbar.upscaleFailed"),
@@ -112,49 +133,87 @@ export async function submitUpscaleTask(input: UpscaleImage, idempotencyKey?: st
 export async function submitBackgroundRemovalTask(
   input: RemoveBackgroundImage,
   idempotencyKey?: string,
+  approvedMicroUsd?: number,
 ) {
   return readTask(
     await submitGenerationCommand(
-      (headers) => api.api["ai-images"]["remove-background"].$post({ json: input }, { headers }),
+      (headers) =>
+        api.api["ai-images"]["remove-background"].$post(
+          { json: toolCommand(input, approvedMicroUsd) },
+          { headers },
+        ),
       idempotencyKey,
     ),
     i18n.t("canvas:floatingToolbar.removeBackgroundFailed"),
   );
 }
 
-export async function submitVectorizeTask(input: VectorizeImage) {
+export async function submitVectorizeTask(
+  input: VectorizeImage,
+  idempotencyKey?: string,
+  approvedMicroUsd?: number,
+) {
   return readTask(
-    await submitGenerationCommand((headers) =>
-      api.api["ai-images"].vectorize.$post({ json: input }, { headers }),
+    await submitGenerationCommand(
+      (headers) =>
+        api.api["ai-images"].vectorize.$post(
+          { json: toolCommand(input, approvedMicroUsd) },
+          { headers },
+        ),
+      idempotencyKey,
     ),
     i18n.t("canvas:floatingToolbar.vectorizeFailed"),
   );
 }
 
-export async function submitDecomposeTask(input: DecomposeImageRequest, idempotencyKey?: string) {
+export async function submitDecomposeTask(
+  input: DecomposeImageRequest,
+  idempotencyKey?: string,
+  approvedMicroUsd?: number,
+) {
   return readTask(
     await submitGenerationCommand(
-      (headers) => api.api["ai-images"].decompose.$post({ json: input }, { headers }),
+      (headers) =>
+        api.api["ai-images"].decompose.$post(
+          { json: toolCommand(input, approvedMicroUsd) },
+          { headers },
+        ),
       idempotencyKey,
     ),
     i18n.t("canvas:floatingToolbar.decomposeFailed"),
   );
 }
 
-export async function submitExpandTask(input: ExpandImage, idempotencyKey?: string) {
+export async function submitExpandTask(
+  input: ExpandImage,
+  idempotencyKey?: string,
+  approvedMicroUsd?: number,
+) {
   return readTask(
     await submitGenerationCommand(
-      (headers) => api.api["ai-images"].expand.$post({ json: input }, { headers }),
+      (headers) =>
+        api.api["ai-images"].expand.$post(
+          { json: toolCommand(input, approvedMicroUsd) },
+          { headers },
+        ),
       idempotencyKey,
     ),
     i18n.t("canvas:floatingToolbar.expandFailed"),
   );
 }
 
-export async function submitInpaintTask(input: InpaintImage, idempotencyKey?: string) {
+export async function submitInpaintTask(
+  input: InpaintImage,
+  idempotencyKey?: string,
+  approvedMicroUsd?: number,
+) {
   return readTask(
     await submitGenerationCommand(
-      (headers) => api.api["ai-images"].inpaint.$post({ json: input }, { headers }),
+      (headers) =>
+        api.api["ai-images"].inpaint.$post(
+          { json: toolCommand(input, approvedMicroUsd) },
+          { headers },
+        ),
       idempotencyKey,
     ),
     i18n.t("canvas:actionBar.inpaintFailed"),

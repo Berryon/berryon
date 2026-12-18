@@ -8,6 +8,7 @@ import {
 import { formatCostUsd } from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { BerryOrbit } from "@/components/common/berryon-loader";
+import { billingEnabled } from "@/lib/billing-display";
 import { cn } from "@/lib/utils";
 import type { CanvasGenerationTask } from "@/stores/use-generation-task-store";
 import {
@@ -73,7 +74,7 @@ function TaskMetaLine({ task }: { task: CanvasGenerationTask }) {
       {results.length > 0 ? (
         <span>{t("rail.taskCenter.resultCount", { count: results.length })}</span>
       ) : null}
-      {task.reservedMicroUsd > 0 ? (
+      {billingEnabled && task.reservedMicroUsd > 0 ? (
         <span className="inline-flex items-center gap-0.5">
           {task.reservationStatus === "refunded" ? (
             t("rail.taskDetail.credits.state.refunded")

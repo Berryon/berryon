@@ -3,6 +3,7 @@ import { z } from "zod";
 import { GenerationVerificationTimeoutError } from "@/components/auth/turnstile-widget";
 import { ApiError } from "@/lib/api";
 import { getCurrentUserId } from "@/lib/auth-client";
+import { billingEnabled } from "@/lib/billing-display";
 import {
   buildMarketingToolImageBody,
   type MarketingToolImageBody,
@@ -14,6 +15,7 @@ import { retroPosterSlug } from "../../data/retro-geometric-poster";
 import { storageKey, writeStorage } from "../../lib/marketing-tools-api";
 
 const imageSettings = {
+  approvedMicroUsd: z.number().int().nonnegative().optional(),
   model: z.literal("gpt-image-2.6-flare"),
   imageSize: z.literal("1K"),
   numberOfImages: z.literal(1),
@@ -59,6 +61,7 @@ export function readMarketingSubmission(
   const record = pendingSchema.parse(JSON.parse(serialized));
   if (record.owner !== owner || record.body.toolSlug !== tool)
     throw new Error("Invalid submission identity");
+  if (billingEnabled) record.body.approvedMicroUsd ??= 0;
   return record;
 }
 
@@ -67,6 +70,7 @@ function definiteRejection(error: unknown) {
     error instanceof GenerationVerificationTimeoutError ||
     (error instanceof ApiError &&
       ([400, 401, 402, 403, 422, 429].includes(error.status ?? 0) ||
+        error.code === "QUOTE_CHANGED" ||
         error.code === "ACTIVE_GENERATION_LIMIT_REACHED"))
   );
 }

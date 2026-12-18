@@ -13,9 +13,7 @@ import { toast } from "sonner";
 import { type TLShapeId, useEditor } from "tldraw";
 import { BerryOrbit } from "@/components/common/berryon-loader";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { env } from "@/env";
 import { useSession } from "@/lib/auth-client";
-import { useCostLabel } from "@/lib/billing-display";
 import { renderArtwork } from "@/lib/canvas-artwork-export";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
@@ -34,6 +32,7 @@ import {
 } from "./decomposed-group-utils";
 import { uploadReferenceImageFile } from "./reference-image-upload";
 import { SelectionLayerMenu } from "./selection-layer-menu";
+import { useCanvasCost } from "./use-canvas-cost";
 
 export { buildLayerRecomposePrompt, isDecomposedGroupShape } from "./decomposed-group-utils";
 
@@ -44,7 +43,7 @@ interface DecomposedGroupToolbarProps {
 export function DecomposedGroupToolbar({ groupId }: DecomposedGroupToolbarProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  const costLabel = useCostLabel();
+  const quoteCost = useCanvasCost();
   const { data: session } = useSession();
   const projectId = useAIStore((s) => s.projectId);
   const submitImageTask = useGenerationTaskStore((s) => s.submitImageTask);
@@ -59,7 +58,7 @@ export function DecomposedGroupToolbar({ groupId }: DecomposedGroupToolbarProps)
     () => (group ? resolveDecomposedGroupOriginalUrl(editor, group) : null),
     [editor, group],
   );
-  const recomposeCostMicroUsd = useMemo(
+  const { cost: recomposeCost, approvedMicroUsd } = quoteCost(
     () =>
       quoteImageMicroUsd({
         modelId: NANO_BANANA_3_MODEL_ID,
@@ -67,14 +66,12 @@ export function DecomposedGroupToolbar({ groupId }: DecomposedGroupToolbarProps)
         numberOfImages: 1,
         referenceImageCount: originalUrl ? 2 : 1,
       }).microUsd,
-    [originalUrl],
   );
 
   if (!group || !isDecomposedGroupShape(editor, group)) return null;
 
   const buttonClassName =
     "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-transparent px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-accent/80 disabled:cursor-not-allowed disabled:opacity-50";
-  const showCost = !env.VITE_SELF_HOST_MODE;
 
   const handleRecompose = async () => {
     const userId = session?.user.id;
@@ -94,15 +91,18 @@ export function DecomposedGroupToolbar({ groupId }: DecomposedGroupToolbarProps)
       const prompt = buildLayerRecomposePrompt(Boolean(originalUrl));
       const referenceImages = originalUrl ? [uploaded.r2Url, originalUrl] : [uploaded.r2Url];
 
-      const task = await submitImageTask({
-        projectId,
-        model: NANO_BANANA_3_MODEL_ID,
-        imageSize: "2K",
-        aspectRatio,
-        numberOfImages: 1,
-        referenceImages,
-        prompt,
-      });
+      const task = await submitImageTask(
+        {
+          projectId,
+          model: NANO_BANANA_3_MODEL_ID,
+          imageSize: "2K",
+          aspectRatio,
+          numberOfImages: 1,
+          referenceImages,
+          prompt,
+        },
+        approvedMicroUsd,
+      );
       if (useAIStore.getState().projectId !== projectId || !editor.getShape(group.id)) return;
 
       const placeholderId = createPlaceholderShape(editor, {
@@ -210,10 +210,10 @@ export function DecomposedGroupToolbar({ groupId }: DecomposedGroupToolbarProps)
           <TooltipContent side="top" className="max-w-xs">
             <div className="flex flex-col gap-1">
               <span>{t("studio.decomposedGroup.recomposeHelp")}</span>
-              {showCost ? (
+              {recomposeCost ? (
                 <span className="inline-flex items-center gap-1 text-[11px] font-medium tabular-nums">
                   <LightningIcon className="h-3 w-3 text-yellow-400" weight="fill" />
-                  {costLabel(recomposeCostMicroUsd)}
+                  {recomposeCost}
                 </span>
               ) : null}
             </div>

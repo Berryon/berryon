@@ -3,9 +3,16 @@ import test from "node:test";
 import { quoteTtsMicroUsd } from "@repo/shared";
 import {
   listNodeFlowTtsModels,
+  nextNodeFlowTtsAttempt,
   nodeFlowTtsTextLimit,
   quoteNodeFlowTtsMicroUsd,
 } from "./node-flow-tts.ts";
+
+test("voiceover price approval is independent of the idempotency key", () => {
+  const input = { model: "kokoro", text: "Read me", voiceId: "af_heart", speed: 1 } as const;
+  const first = nextNodeFlowTtsAttempt(null, { ...input, approvedMicroUsd: 100 });
+  assert.equal(nextNodeFlowTtsAttempt(first, { ...input, approvedMicroUsd: 120 }), first);
+});
 
 test("quotes the shared per-character charge for every offered model", () => {
   for (const model of listNodeFlowTtsModels()) {

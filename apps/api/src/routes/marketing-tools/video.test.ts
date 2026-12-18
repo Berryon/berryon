@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   avatarConfigured: vi.fn(),
   reviewAvatar: vi.fn(),
   submitTask: vi.fn(),
+  replay: vi.fn(),
 }));
 
 vi.mock("../../lib/mock-session", () => ({
@@ -20,7 +21,8 @@ vi.mock("../../lib/mock-session", () => ({
 vi.mock("./task-response", () => ({
   validateMarketingToolUrls: mocks.validateUrls,
 }));
-vi.mock("../ai-images/helpers", () => ({
+vi.mock("../ai-images/helpers", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../ai-images/helpers")>()),
   checkAIRateLimit: mocks.rateLimit,
 }));
 vi.mock("../../lib/self-host-mode", () => ({
@@ -36,6 +38,7 @@ vi.mock("../../lib/apimart-private-avatar", () => ({
 vi.mock("../../lib/generation-task-service", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/generation-task-service")>()),
   submitGenerationTask: mocks.submitTask,
+  replayPrivateAvatarTask: mocks.replay,
 }));
 
 import videoRoute from "./video";
@@ -71,11 +74,47 @@ describe("POST /api/marketing-tools/video/private-avatar", () => {
     vi.clearAllMocks();
   });
 
+  it("checks the cap before submitting photos for private-avatar review", async () => {
+    const res = await app.request("/private-avatar", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...validBody, approvedMicroUsd: 316799 }),
+    });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({
+      error: { code: "QUOTE_CHANGED", details: { microUsd: 316800 } },
+    });
+    expect(mocks.reviewAvatar).not.toHaveBeenCalled();
+    expect(mocks.submitTask).not.toHaveBeenCalled();
+  });
+
+  it("keeps the cap out of the video payload and still rejects unknown fields", async () => {
+    const { consent: _consent, ...request } = validBody;
+    const post = (extra: object) =>
+      app.request("/", {
+        method: "POST",
+        headers: { "content-type": "application/json", "idempotency-key": "video-1" },
+        body: JSON.stringify({ ...request, ...extra }),
+      });
+    expect((await post({ approvedMicroUsd: -1 })).status).toBe(400);
+    expect((await post({ unknownField: true })).status).toBe(400);
+    expect(mocks.submitTask).not.toHaveBeenCalled();
+    mocks.submitTask.mockResolvedValue({ id: "task-1", status: "queued" });
+    expect((await post({ approvedMicroUsd: 316800 })).status).toBe(201);
+    const [submission, options] = mocks.submitTask.mock.calls[0];
+    expect(submission.request).not.toHaveProperty("approvedMicroUsd");
+    expect(options).toMatchObject({
+      approvedMicroUsd: 316800,
+      approvalIsCap: true,
+      idempotencyKey: "video-1",
+    });
+  });
+
   it("rejects drained Cloud accounts with 402 before calling reviewPrivateAvatar", async () => {
     const res = await app.request("/private-avatar", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(validBody),
+      body: JSON.stringify({ ...validBody, approvedMicroUsd: 316800 }),
     });
 
     expect(res.status).toBe(402);
@@ -100,10 +139,14 @@ describe("POST /api/marketing-tools/video/private-avatar", () => {
     const res = await app.request("/private-avatar", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(validBody),
+      body: JSON.stringify({ ...validBody, approvedMicroUsd: 316800 }),
     });
 
     expect(res.status).toBe(201);
+    expect(mocks.submitTask.mock.calls[0][1]).toMatchObject({
+      approvedMicroUsd: 316800,
+      approvalIsCap: true,
+    });
     expect(mocks.reviewAvatar).toHaveBeenCalledOnce();
     expect(mocks.submitTask).toHaveBeenCalledOnce();
   });

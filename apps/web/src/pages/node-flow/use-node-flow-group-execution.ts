@@ -165,13 +165,13 @@ export function useNodeFlowGroupExecution({
       if (result.outcome === "completed") toast.success(t("groupExecution.done"));
       else if (result.outcome === "changed") {
         onReconfirm?.(id);
-        toast.info(t("groupExecution.changed"));
+        toast.info(t(billingEnabled ? "groupExecution.changed" : "groupExecution.inputsChanged"));
       } else if (result.outcome === "stopped") toast.info(t("groupExecution.stopped"));
       else if (result.outcome === "cancelled") toast.info(t("groupExecution.cancelled"));
       else if (result.outcome === "timedOut") toast.error(t("groupExecution.timeout"));
       else toast.error(t("groupExecution.failed"));
     },
-    [patchView, t, onReconfirm],
+    [billingEnabled, patchView, t, onReconfirm],
   );
 
   const createDeps = useCallback(
@@ -194,7 +194,7 @@ export function useNodeFlowGroupExecution({
           step.upstreamNodeIds.some((source) => !group.nodeIds.includes(source))
         )
           return "missing";
-        return checkNodeFlowGroupStep(document, step);
+        return checkNodeFlowGroupStep(document, step, billingEnabled);
       };
       const checkStep = (step: NodeFlowGroupExecutionStep) => {
         if (state.paused) return "changed";
@@ -229,13 +229,13 @@ export function useNodeFlowGroupExecution({
           publishActive();
           const outcome = await flow.run(nodeId, {
             signal: state.abort.signal,
-            approvedMicroUsd: step.microUsd ?? undefined,
+            approvedMicroUsd: billingEnabled ? (step.microUsd ?? undefined) : undefined,
             requoteRunId: step.requoteRunId,
             check: () => checkStep(step),
           });
           if (outcome.status === "submitted") state.submitted.add(nodeId);
           if (outcome.runId || outcome.errorCode === "QUOTE_CHANGED") state.requotes.delete(nodeId);
-          if (outcome.errorCode === "QUOTE_CHANGED") {
+          if (billingEnabled && outcome.errorCode === "QUOTE_CHANGED") {
             state.paused = true;
             const document = flow.readDocument();
             const node = document.nodes.find((item) => item.id === nodeId);
@@ -270,7 +270,7 @@ export function useNodeFlowGroupExecution({
         },
       };
     },
-    [flow, patchView],
+    [billingEnabled, flow, patchView],
   );
 
   const begin = useCallback(
@@ -328,14 +328,14 @@ export function useNodeFlowGroupExecution({
       if (
         plan &&
         plan.steps.length === current.steps.length &&
-        plan.totalMicroUsd === current.totalMicroUsd &&
+        (!billingEnabled || plan.totalMicroUsd === current.totalMicroUsd) &&
         plan.steps.every((step, index) => {
           const next = current.steps[index];
           return (
             step.nodeId === next.nodeId &&
             step.signature === next.signature &&
             step.requoteRunId === next.requoteRunId &&
-            step.microUsd === next.microUsd &&
+            (!billingEnabled || step.microUsd === next.microUsd) &&
             (step.runStatus === "succeeded") === (next.runStatus === "succeeded")
           );
         })
@@ -349,7 +349,7 @@ export function useNodeFlowGroupExecution({
       }));
       return false;
     },
-    [plan, patchView, view.requotes],
+    [billingEnabled, plan, patchView, view.requotes],
   );
 
   const start = useCallback(async () => {

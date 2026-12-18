@@ -486,6 +486,7 @@ export function ByokSettingsPanel() {
           )}
         </div>
         <CardDescription>{t("byok.description")}</CardDescription>
+        {data?.selfHostMode && <CardDescription>{t("byok.providerBilling")}</CardDescription>}
       </section>
 
       <ByokProviderList

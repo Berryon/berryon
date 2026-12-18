@@ -55,6 +55,7 @@ export interface NodeFlowGroupExecutionPlan {
   steps: NodeFlowGroupExecutionStep[];
   /** Cost this confirmed run will actually spend, i.e. the pending members only. */
   totalMicroUsd: number | null;
+  work?: { images: number; videos: number; seconds: number };
   reasons: NodeFlowGroupExecutionReason[];
   canRun: boolean;
 }
@@ -191,6 +192,7 @@ export function planNodeFlowGroupExecution(
   const pending = executable.filter((node) => !doneIds.has(node.id) || retryIds.has(node.id));
   const pendingIds = new Set(pending.map((node) => node.id));
   const projected = projectPendingMedia(document, pendingIds);
+  const work = options.billingEnabled === false ? { images: 0, videos: 0, seconds: 0 } : undefined;
   const upstreamByNode = collectGeneratingUpstreams(document, members);
   // Non-generating members (text/audio/playlist...) are context, not work: the plan only lists the
   // nodes that can actually run, still ordered by the full in-group dependency topology.
@@ -201,7 +203,14 @@ export function planNodeFlowGroupExecution(
       .filter((edge) => edge.target === nodeId)
       .map((edge) => edge.source);
     const quote = previewNodeFlowGroupStep(projected, node);
-    const updated = options.requotes?.get(nodeId);
+    if (work && quote && pendingIds.has(nodeId)) {
+      if (node.type === "image") work.images += quote.numberOfImages ?? 1;
+      else {
+        work.videos++;
+        work.seconds += quote.videoInput?.duration ?? 0;
+      }
+    }
+    const updated = work ? undefined : options.requotes?.get(nodeId);
     const requoted =
       updated &&
       updated.signature === quote?.signature &&
@@ -261,7 +270,6 @@ export function planNodeFlowGroupExecution(
       }
     }
     if (
-      (options.billingEnabled ?? true) &&
       steps.some(
         (step) =>
           pendingIds.has(step.nodeId) && step.microUsd === null && !invalidInputs.has(step.nodeId),
@@ -307,6 +315,7 @@ export function planNodeFlowGroupExecution(
     title: group.title,
     steps,
     totalMicroUsd,
+    ...(work && { work }),
     reasons,
     canRun: reasons.length === 0 && steps.length > 0,
   };
@@ -518,6 +527,7 @@ export function previewNodeFlowGroupStep(
 export function checkNodeFlowGroupStep(
   document: NodeFlowDocument,
   step: NodeFlowGroupExecutionStep,
+  billingEnabled = true,
 ): "missing" | "changed" | null {
   const node = document.nodes.find((item) => item.id === step.nodeId);
   if (
@@ -538,7 +548,7 @@ export function checkNodeFlowGroupStep(
       )
     : live;
   return !live ||
-    live.microUsd !== (step.localMicroUsd ?? step.microUsd) ||
+    (billingEnabled && live.microUsd !== (step.localMicroUsd ?? step.microUsd)) ||
     projected?.signature !== step.signature
     ? "changed"
     : null;

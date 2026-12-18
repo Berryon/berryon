@@ -12,10 +12,12 @@ import type { DropdownOption } from "./toolbar-dropdown-button";
 
 export type UpscaleChoice = "nb3-2K" | "nb3-4K" | "nb3-8K" | "seedvr-x2" | "seedvr-x4";
 
+type UpscaleOption = DropdownOption<UpscaleChoice> & { approvedMicroUsd?: number };
+
 export interface UpscaleDropdownSection {
   id: "nb3" | "seedvr";
   label: string;
-  options: DropdownOption<UpscaleChoice>[];
+  options: UpscaleOption[];
 }
 
 export type UpscaleLocaleKey =
@@ -33,17 +35,20 @@ const SEEDVR_MAX_OUTPUT_MEGAPIXELS = 17;
 
 export function buildUpscaleOptionSections(input: {
   dims: { width: number; height: number } | null;
-  costLabel: (microUsd: number) => string;
+  costLabel?: (microUsd: number) => string;
   t: (key: UpscaleLocaleKey, options?: Record<string, unknown>) => string;
 }): UpscaleDropdownSection[] {
   const { dims, costLabel, t } = input;
   const inputPixels = dims ? dims.width * dims.height : null;
 
-  const nb3Options: DropdownOption<UpscaleChoice>[] = NANO_BANANA_3_UPSCALE_RESOLUTIONS.map(
+  const nb3Options: UpscaleOption[] = NANO_BANANA_3_UPSCALE_RESOLUTIONS.map(
     (tier: NanoBanana3UpscaleResolution) => {
       const value = `nb3-${tier}` as UpscaleChoice;
       const label = t("floatingToolbar.upscaleNb3Tier", { tier });
-      const microUsd = quoteNanoBanana3UpscaleMicroUsd({ targetResolution: tier }).microUsd;
+      const approvedMicroUsd = costLabel
+        ? quoteNanoBanana3UpscaleMicroUsd({ targetResolution: tier }).microUsd
+        : undefined;
+      const sublabel = approvedMicroUsd === undefined ? undefined : costLabel?.(approvedMicroUsd);
       const disabledFor8k =
         tier === "8K" && inputPixels !== null && inputPixels <= NANO_BANANA_3_UPSCALE_8K_MIN_PIXELS;
 
@@ -51,7 +56,8 @@ export function buildUpscaleOptionSections(input: {
         return {
           value,
           label,
-          sublabel: costLabel(microUsd),
+          approvedMicroUsd,
+          sublabel,
         };
       }
 
@@ -67,7 +73,8 @@ export function buildUpscaleOptionSections(input: {
       return {
         value,
         label,
-        sublabel: costLabel(microUsd),
+        approvedMicroUsd,
+        sublabel,
         description: t("floatingToolbar.upscaleDescription", {
           width: Math.round(dims.width),
           height: Math.round(dims.height),
@@ -90,25 +97,29 @@ export function buildUpscaleOptionSections(input: {
     { value: "seedvr-x4", factor: "x4", multiplier: 4, label: t("floatingToolbar.upscale4x") },
   ];
 
-  const seedvrOptions: DropdownOption<UpscaleChoice>[] = seedvrFactors.map(
+  const seedvrOptions: UpscaleOption[] = seedvrFactors.map(
     ({ value, factor, multiplier, label }) => {
       if (!dims) {
-        return { value, label };
+        return { value, label, disabled: Boolean(costLabel) };
       }
       const outW = Math.round(dims.width * multiplier);
       const outH = Math.round(dims.height * multiplier);
       const outMP = (outW * outH) / 1_000_000;
       const exceedsLimit = outMP > SEEDVR_MAX_OUTPUT_MEGAPIXELS;
-      const microUsd = quoteUpscaleMicroUsd({
-        inputWidth: dims.width,
-        inputHeight: dims.height,
-        factor,
-      }).microUsd;
+      const approvedMicroUsd = costLabel
+        ? quoteUpscaleMicroUsd({
+            inputWidth: dims.width,
+            inputHeight: dims.height,
+            factor,
+          }).microUsd
+        : undefined;
+      const sublabel = approvedMicroUsd === undefined ? undefined : costLabel?.(approvedMicroUsd);
 
       return {
         value,
         label,
-        sublabel: costLabel(microUsd),
+        approvedMicroUsd,
+        sublabel,
         description: t("floatingToolbar.upscaleDescription", {
           width: Math.round(dims.width),
           height: Math.round(dims.height),

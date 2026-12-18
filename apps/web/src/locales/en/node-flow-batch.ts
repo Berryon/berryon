@@ -5,6 +5,8 @@ export const batch = {
   unconfirmedQueue:
     "The unfinished batch had no confirmed price, so it was not resumed. Select the shots and confirm again.",
   selectionChanged: "The selected shots changed. Review the batch before starting again.",
+  confirmWork:
+    "Generate the selected shots using your API key? Shots {{count}} · Duration {{seconds}}s total. Your provider may charge for these requests.",
   startWithCost: "Start batch · {{cost}}",
   confirm: "Generate {{count}} shot(s) for an estimated {{cost}}?",
   start: "Start batch",

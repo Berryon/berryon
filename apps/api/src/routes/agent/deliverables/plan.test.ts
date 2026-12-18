@@ -45,6 +45,22 @@ it("decodes the approved merch logo once per quote before pricing all three mock
   expect(readR2Bytes).toHaveBeenCalledTimes(1);
 });
 
+it("keeps all validated deliverables without a Cloud charge in self-host", async () => {
+  vi.stubEnv("SELF_HOST_MODE", "true");
+  try {
+    vi.mocked(readR2Bytes).mockResolvedValue(await markFixture("visible"));
+    const plan = await quote(merch, { logo: [image] });
+    expect(plan.slots).toHaveLength(3);
+    expect(plan.models).toHaveLength(3);
+    expect(plan.breakdown).toEqual(plan.slots.map((slot) => ({ slotKey: slot.key, microUsd: 0 })));
+    expect(plan.total).toBe(0);
+    vi.mocked(readR2Bytes).mockResolvedValueOnce(await markFixture("transparent"));
+    await expect(quote(merch, { logo: [image] })).rejects.toThrow("Invalid input role logo");
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
 it("identifies the campaign format that runs out of space", async () => {
   const bindings = ([copy, date]: string[]) => ({ visual: [image], copy: [copy!], date: [date!] });
   await expect(quote(campaign, bindings(multilineCopy))).rejects.toThrow(/copy or date for banner/);

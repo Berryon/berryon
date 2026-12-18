@@ -152,7 +152,8 @@ test("reference surcharges use the real input count and model caps are enforced"
   const none = resolveNodeFlowImageGeneration(node(banana), 0);
   const fourteen = resolveNodeFlowImageGeneration(node(banana), 14);
   assert.equal(none.microUsd, 96_000);
-  assert.equal(fourteen.microUsd, 432_000);
+  assert.equal(resolveNodeFlowImageGeneration(node(banana), 2).microUsd, 100_800);
+  assert.equal(fourteen.microUsd, 129_600);
   assertQuote(fourteen, 14);
   assert.throws(() => resolveNodeFlowImageGeneration(node(banana), 15), /tooManyInputs/);
   for (const [model, limit] of [
@@ -195,7 +196,7 @@ test("reference URLs deduplicate exact matches in first-seen order for quote and
     deduplicatedQuote.microUsd,
     resolveNodeFlowImageGeneration(node(banana), 1).microUsd,
   );
-  assert.equal(deduplicatedQuote.microUsd, 96_000);
+  assert.equal(deduplicatedQuote.microUsd, 74_400);
   assert.deepEqual(duplicateMedia, [urls[0], urls[0]]);
 });
 

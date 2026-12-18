@@ -68,6 +68,13 @@ export function describeNodeFlowTtsFailure(
   generic: string,
 ): string {
   const failure = classifyNodeFlowTtsError(error);
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    (error as ApiErrorLike).code === "QUOTE_CHANGED"
+  ) {
+    return t("refreshPrice");
+  }
   if (failure.kind === "insufficientBalance") return t(`${namespace}.insufficientBalance`);
   if (failure.kind === "rateLimited") {
     return failure.retryAfterSeconds === null

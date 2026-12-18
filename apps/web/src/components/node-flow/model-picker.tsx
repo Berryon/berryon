@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { ModelOptionList } from "@/components/canvas/model-select";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { env } from "@/env";
 import { modelMenuName } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
 import { nodeFlowWheelGuard } from "./wheel-guard";
@@ -78,7 +79,9 @@ export function NodeFlowModelPicker<Model extends ImageModelConfig | VideoModelC
           models={models}
           currentModel={isVideo ? IMAGE_MODEL_LIST[0]! : (current as ImageModelConfig)}
           currentVideoModel={isVideo ? (current as VideoModelConfig) : VIDEO_MODEL_LIST[0]!}
-          quoteMicroUsd={(model) => quoteMicroUsd(model as Model)}
+          quoteMicroUsd={(model) =>
+            env.VITE_SELF_HOST_MODE ? null : quoteMicroUsd(model as Model)
+          }
           onModelChange={(model) => {
             if (!isVideo && model.id !== current.id) onChange(model as Model);
           }}

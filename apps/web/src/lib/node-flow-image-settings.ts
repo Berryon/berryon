@@ -8,6 +8,7 @@ import {
   resolveImageOutputCount,
   validateGptImage2Dimensions,
 } from "@repo/shared";
+import { env } from "@/env";
 
 const LEGACY_IMAGE_SETTINGS: NodeFlowImageDraft = {
   model: "gpt-image-2.5-flare",
@@ -113,15 +114,17 @@ export function resolveNodeFlowImageGeneration(
   const input = { ...settings, numberOfImages };
   // Model-specific request rules the API enforces (Nano Banana 3 8K is one image per request).
   if (nanoBanana3RequestIssue(input)) throw invalid();
-  const microUsd = quoteImageMicroUsd({
-    modelId: input.model,
-    imageSize: input.imageSize,
-    numberOfImages: input.numberOfImages,
-    quality: input.quality,
-    aspectRatio: input.aspectRatio,
-    width: input.width,
-    height: input.height,
-    referenceImageCount,
-  }).microUsd;
+  const microUsd = env.VITE_SELF_HOST_MODE
+    ? 0
+    : quoteImageMicroUsd({
+        modelId: input.model,
+        imageSize: input.imageSize,
+        numberOfImages: input.numberOfImages,
+        quality: input.quality,
+        aspectRatio: input.aspectRatio,
+        width: input.width,
+        height: input.height,
+        referenceImageCount,
+      }).microUsd;
   return { input, microUsd, maxReferenceImages };
 }

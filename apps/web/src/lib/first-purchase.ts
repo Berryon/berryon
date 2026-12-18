@@ -2,6 +2,7 @@ import type { FirstCreationAnalyticsContext } from "@/site/lib/marketing-analyti
 import { openRechargeDialog, useRechargeStore } from "@/stores/use-recharge-store";
 import { ApiError, api, unwrap } from "./api";
 import { getCurrentUserId } from "./auth-client";
+import { billingEnabled } from "./billing-display";
 import {
   acknowledgeFirstPurchase,
   hasAcknowledgedFirstPurchase,
@@ -14,6 +15,7 @@ export async function promptFirstPurchase(
   userId: string,
   analyticsContext?: FirstCreationAnalyticsContext,
 ): Promise<boolean> {
+  if (!billingEnabled) return false;
   if (!userId || hasAcknowledgedFirstPurchase(userId)) return false;
   if (useRechargeStore.getState().isOpen) return true;
   const profile = await unwrap(api.api.user.me.$get());

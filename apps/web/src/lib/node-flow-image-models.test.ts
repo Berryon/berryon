@@ -1,31 +1,35 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { generateImageSchema, IMAGE_MODEL_LIST } from "@repo/shared";
+import { generateImageSchema, IMAGE_MODEL_LIST, IMAGE_MODEL_PRICING_MAP } from "@repo/shared";
+import { env } from "@/env";
 import { createNodeFlowNode, getNodeFlowNodeSize } from "./node-flow.ts";
 import { getNodeFlowImageModelDefaults, NODE_FLOW_IMAGE_MODELS } from "./node-flow-image-models.ts";
 import { resolveNodeFlowImageGeneration } from "./node-flow-image-settings.ts";
 
 test("the node canvas lists every registry image model its draft can send, and nothing else", () => {
-  const listed = new Set(NODE_FLOW_IMAGE_MODELS.map((model) => model.id));
-  for (const model of IMAGE_MODEL_LIST) {
-    // Long-image mode needs skill/length options that the node draft does not carry.
-    assert.equal(listed.has(model.id), !model.longImage, model.id);
-  }
-  // Registry order, the same order as the design canvas picker.
+  // Long images need options unavailable in node drafts. Cloud also requires a price binding.
   assert.deepEqual(
     NODE_FLOW_IMAGE_MODELS.map((model) => model.id),
-    IMAGE_MODEL_LIST.filter((model) => !model.longImage).map((model) => model.id),
+    IMAGE_MODEL_LIST.filter(
+      (model) => !model.longImage && (env.VITE_SELF_HOST_MODE || IMAGE_MODEL_PRICING_MAP[model.id]),
+    ).map((model) => model.id),
   );
   assert.equal(getNodeFlowImageModelDefaults("kling-v4-long-image"), null);
 });
 
-test("every listed model's defaults pass the node check and the API request schema", () => {
-  for (const model of NODE_FLOW_IMAGE_MODELS) {
+test("every self-host image model's defaults pass the node check and API schema without a price", (t) => {
+  const previous = env.VITE_SELF_HOST_MODE;
+  t.after(() => {
+    env.VITE_SELF_HOST_MODE = previous;
+  });
+  env.VITE_SELF_HOST_MODE = true;
+  for (const model of IMAGE_MODEL_LIST) {
+    if (model.longImage) continue;
     const image = getNodeFlowImageModelDefaults(model.id);
     assert.ok(image, model.id);
     const result = resolveNodeFlowImageGeneration({ draft: { prompt: "", count: 1, image } }, 0);
     assert.equal(result.input.model, model.id);
-    assert.ok(result.microUsd > 0, model.id);
+    assert.equal(result.microUsd, 0, model.id);
     const request = generateImageSchema.safeParse({
       projectId: "00000000-0000-4000-8000-000000000000",
       ...result.input,

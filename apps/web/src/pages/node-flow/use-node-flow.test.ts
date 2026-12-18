@@ -954,7 +954,7 @@ test("self-host only approves a zero balance charge, even with an explicit provi
   }
 });
 
-test("self-host pauses a queued request if edits exceed the confirmed provider estimate", async () => {
+test("self-host ignores obsolete price caps and never authorizes a balance debit", async () => {
   const harness = setup({ billingEnabled: false });
   const flow = harness.render();
   const approvedMicroUsd = quoteNodeFlowRequest(
@@ -967,15 +967,7 @@ test("self-host pauses a queued request if edits exceed the confirmed provider e
     ),
   }));
   const outcome = await harness.render().run("image", { approvedMicroUsd });
-  assert.equal(outcome.status, "blocked");
-  assert.equal(outcome.errorCode, "QUOTE_CHANGED");
-  assert.ok(outcome.quoteMicroUsd && outcome.quoteMicroUsd > approvedMicroUsd);
-  assert.deepEqual(harness.submittedCaps, []);
-  assert.ok(!getNodeFlowRun(harness.render().document, "image"));
-  const confirmed = await harness
-    .render()
-    .run("image", { approvedMicroUsd: outcome.quoteMicroUsd });
-  assert.equal(confirmed.status, "submitted");
+  assert.equal(outcome.status, "submitted");
   assert.deepEqual(harness.submittedCaps, [0]);
 });
 

@@ -59,6 +59,7 @@ const envSchema = z
       .string()
       .transform((v) => v === "true" || v === "1")
       .prefault("false"),
+    GENERATION_PAUSED_MODELS: z.string().optional(),
     // fal.ai API key (for SeedDream, Flux, etc.)
     FAL_KEY: z.string().optional(),
     // APIMart API key/base URL (for async image/video supplier adapters)

@@ -53,6 +53,7 @@ interface UseGenerationHandlersArgs {
   manualRefImages: RefImage[];
   orderedRefImages: RefImage[] | undefined;
   generationParams: GenerationParams;
+  approvedMicroUsd?: number;
   activeMoodboardId?: string | null;
   remixDraft?: CanvasRemixDraft | null;
 }
@@ -64,6 +65,7 @@ export function useGenerationHandlers({
   manualRefImages,
   orderedRefImages,
   generationParams,
+  approvedMicroUsd,
   activeMoodboardId,
   remixDraft,
 }: UseGenerationHandlersArgs) {
@@ -184,40 +186,43 @@ export function useGenerationHandlers({
         placeholderHeight,
       );
 
-      const task = await submitImageTask({
-        projectId: projectId ?? "",
-        prompt: enhancePrompt(currentPrompt),
-        negativePrompt: requestContext.negativePrompt,
-        model: currentModel.id,
-        aspectRatio: currentAspectRatio,
-        imageSize,
-        numberOfImages: currentNumberOfImages,
-        referenceImages: longImageFields?.ok
-          ? longImageFields.referenceImages
-          : referenceImages.length > 0
-            ? referenceImages
-            : undefined,
-        longImage: longImageFields?.ok ? longImageFields.longImage : undefined,
-        moodboardId: currentModel.longImage ? undefined : requestContext.moodboardId,
-        quality: currentQuality,
-        background:
-          !isEditableSvg && currentModel.supportsBackground && background && background !== "auto"
-            ? background
-            : undefined,
-        editableSvg: isEditableSvg ? true : undefined,
-        width: currentWidth,
-        height: currentHeight,
-        midjourneyOptions,
-        ...(isEditableSvg
-          ? {}
-          : getGifRequestParams({
-              animatedGif,
-              frameCount: gifFrameCount,
-              frameDurationMs: gifFrameDurationMs,
-              hasReferenceImages: referenceImages.length > 0,
-              modelSupportsGif: currentModel.supportsGif,
-            })),
-      });
+      const task = await submitImageTask(
+        {
+          projectId: projectId ?? "",
+          prompt: enhancePrompt(currentPrompt),
+          negativePrompt: requestContext.negativePrompt,
+          model: currentModel.id,
+          aspectRatio: currentAspectRatio,
+          imageSize,
+          numberOfImages: currentNumberOfImages,
+          referenceImages: longImageFields?.ok
+            ? longImageFields.referenceImages
+            : referenceImages.length > 0
+              ? referenceImages
+              : undefined,
+          longImage: longImageFields?.ok ? longImageFields.longImage : undefined,
+          moodboardId: currentModel.longImage ? undefined : requestContext.moodboardId,
+          quality: currentQuality,
+          background:
+            !isEditableSvg && currentModel.supportsBackground && background && background !== "auto"
+              ? background
+              : undefined,
+          editableSvg: isEditableSvg ? true : undefined,
+          width: currentWidth,
+          height: currentHeight,
+          midjourneyOptions,
+          ...(isEditableSvg
+            ? {}
+            : getGifRequestParams({
+                animatedGif,
+                frameCount: gifFrameCount,
+                frameDurationMs: gifFrameDurationMs,
+                hasReferenceImages: referenceImages.length > 0,
+                modelSupportsGif: currentModel.supportsGif,
+              })),
+        },
+        approvedMicroUsd,
+      );
 
       submitted = true;
       for (let i = 0; i < currentNumberOfImages; i++) {
@@ -422,21 +427,24 @@ export function useGenerationHandlers({
 
       const requestResolution = getVideoRequestResolution(currentVideoModel, videoResolution);
 
-      const task = await submitVideoTask({
-        projectId: projectId ?? "",
-        prompt: enhancePrompt(currentPrompt),
-        model: currentVideoModel.id,
-        aspectRatio: clampCanvasVideoAspectRatio({
-          modelId: currentVideoModel.id,
-          videoInputMode,
-          referenceCount: limitedReferenceImages.length,
-          aspectRatio: videoAspectRatio,
-        }),
-        duration: videoDuration,
-        ...canvasVideoInputs(videoInputMode, limitedReferenceImages),
-        moodboardId: activeMoodboardId || undefined,
-        ...(requestResolution ? { resolution: requestResolution } : {}),
-      });
+      const task = await submitVideoTask(
+        {
+          projectId: projectId ?? "",
+          prompt: enhancePrompt(currentPrompt),
+          model: currentVideoModel.id,
+          aspectRatio: clampCanvasVideoAspectRatio({
+            modelId: currentVideoModel.id,
+            videoInputMode,
+            referenceCount: limitedReferenceImages.length,
+            aspectRatio: videoAspectRatio,
+          }),
+          duration: videoDuration,
+          ...canvasVideoInputs(videoInputMode, limitedReferenceImages),
+          moodboardId: activeMoodboardId || undefined,
+          ...(requestResolution ? { resolution: requestResolution } : {}),
+        },
+        approvedMicroUsd,
+      );
 
       submitted = true;
       const draftStillExists = reusableDraft ? editor.getShape(reusableDraft.id) : null;
@@ -561,6 +569,7 @@ export function useGenerationHandlers({
         inpaintTarget.imageData,
         maskData,
         enhanceInpaintPrompt(currentPrompt),
+        approvedMicroUsd,
       );
       const shapeId = createInpaintPlaceholder(editor, {
         prompt: currentPrompt,

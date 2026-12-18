@@ -16,9 +16,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type TLImageShape, useEditor } from "tldraw";
 import { BerryOrbit } from "@/components/common/berryon-loader";
-import { env } from "@/env";
 import { api } from "@/lib/api";
-import { useCostLabel } from "@/lib/billing-display";
 import { submitGenerationCommand } from "@/lib/generation-command-headers";
 import { cn } from "@/lib/utils";
 import { type AnnotationScreenBounds, getEditingViewport } from "./annotation-edit-overlay-layout";
@@ -34,6 +32,7 @@ import {
   type StudioTextRow,
 } from "./studio-mask-utils";
 import { StudioCapabilityNotice } from "./studio-shared-ui";
+import { useCanvasCost } from "./use-canvas-cost";
 import { useStudioTaskSubmission } from "./use-studio-task-submission";
 
 interface StudioTextTabProps {
@@ -84,7 +83,7 @@ export function StudioTextTab({
 }: StudioTextTabProps) {
   const editor = useEditor();
   const { t, i18n } = useTranslation("canvas");
-  const costLabel = useCostLabel();
+  const quoteCost = useCanvasCost();
   const { submitStudioInpaint, submitStudioImage, isSubmitting } = useStudioTaskSubmission(editor);
 
   const [rows, setRows] = useState<StudioTextRow[] | null>(null);
@@ -164,7 +163,7 @@ export function StudioTextTab({
   const maskedEligible = useMemo(() => canUseMaskedTextEdit(rows ?? []), [rows]);
   const useMasked = aspectRatioValid && maskedEligible;
 
-  const microUsd = useMemo(() => {
+  const { cost, approvedMicroUsd } = quoteCost(() => {
     if (useMasked) {
       return quoteNanoBanana3InpaintMicroUsd({
         inputWidth: naturalWidth,
@@ -177,7 +176,7 @@ export function StudioTextTab({
       numberOfImages: 1,
       referenceImageCount: 1,
     }).microUsd;
-  }, [naturalHeight, naturalWidth, useMasked]);
+  });
 
   const updateRow = (id: string, value: string) =>
     setRows(
@@ -204,6 +203,7 @@ export function StudioTextTab({
       if (useMasked) {
         const boxes = collectChangedTextBboxes(rows);
         submitted = await submitStudioInpaint({
+          approvedMicroUsd,
           projectId,
           sourceShape,
           originalImageUrl,
@@ -214,6 +214,7 @@ export function StudioTextTab({
         });
       } else {
         submitted = await submitStudioImage({
+          approvedMicroUsd,
           projectId,
           sourceShape,
           originalImageUrl,
@@ -239,7 +240,6 @@ export function StudioTextTab({
     { width: CARD_WIDTH, height: 340 },
     viewport,
   );
-  const showCost = !env.VITE_SELF_HOST_MODE;
 
   return (
     <>
@@ -436,10 +436,10 @@ export function StudioTextTab({
             >
               {isSubmitting ? (
                 <BerryOrbit className="size-3.5" />
-              ) : showCost ? (
+              ) : cost ? (
                 <LightningIcon className="h-3.5 w-3.5 text-yellow-400" weight="fill" />
               ) : null}
-              {showCost ? <span className="tabular-nums">{costLabel(microUsd)}</span> : null}
+              {cost ? <span className="tabular-nums">{cost}</span> : null}
               <PendingActionLabel
                 pending={isSubmitting}
                 label={t("studio.text.submit")}

@@ -7,14 +7,15 @@ import type {
   VideoInputMode,
   VideoResolution,
 } from "@repo/shared";
-import { quoteImageMicroUsd, quoteVideoMicroUsd } from "@repo/shared";
+import { quoteNanoBanana3InpaintMicroUsd } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useEditor } from "tldraw";
+import { type TLImageShape, type TLShapeId, useEditor } from "tldraw";
 import { useGenerationHandlers } from "@/hooks/use-generation-handlers";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import { useMoodboardDetail } from "@/hooks/use-moodboards";
 import type { SelectionScreenPosition, SelectionState } from "@/hooks/use-selection-state";
+import { billingEnabled } from "@/lib/billing-display";
 import {
   clampGifFrameCount,
   clampGifFrameDurationMs,
@@ -25,17 +26,16 @@ import {
   getGenerationSettingsSummary,
   getGifFrameBudgetError,
   getVideoInputReferenceLimit,
-  getVideoRequestResolution,
 } from "@/lib/generation-params";
 import { syncDraftPlaceholderAspectRatio } from "@/lib/placeholder-shape";
 import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
+import { canvasImageQuote, canvasOptionQuote, canvasVideoQuote } from "./canvas-generation-quote";
 import {
   createCanvasQuickEditParams,
   createCanvasRemixParams,
   createCanvasRemixReferenceImages,
-  getCanvasImageQuoteReferenceCount,
   getCanvasImageRequestContext,
   getCanvasQuickEditPrompt,
   getCanvasRemixPromptFocusKey,
@@ -52,6 +52,7 @@ import {
 } from "./floating-action-bar-utils";
 import { getViewportBoundedFloatingBarCenterX } from "./floating-bar-position";
 import { getReferenceImageQuoteUrls } from "./reference-image-resolver";
+import { resolveShapeNaturalDimensions } from "./studio-mask-utils";
 import type { CanvasRemixSession } from "./use-canvas-remix-session";
 import { useFloatingActionBarReferences } from "./use-floating-action-bar-references";
 import { VideoEditBar } from "./video-edit-bar";
@@ -85,6 +86,7 @@ export function FloatingActionBar({
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const editMode = useAIStore((s) => s.editMode);
+  const inpaintTarget = useAIStore((s) => s.inpaintTarget);
   const restoredPrompt = useAIStore((s) => s.currentPrompt);
   const setRestoredPrompt = useAIStore((s) => s.setCurrentPrompt);
   const infoShapeId = useAIStore((s) => s.infoShapeId);
@@ -130,9 +132,11 @@ export function FloatingActionBar({
     isRemixMode || isQuickEditMode,
   );
   const quoteMoodboardId =
-    currentModel.id === "nano-banana-2.1" && !isVideo && !isRemixMode ? activeMoodboardId : null;
+    billingEnabled && isVisible && editMode !== "inpaint" && !isVideo && !isRemixMode
+      ? activeMoodboardId
+      : null;
   const quoteMoodboard = useMoodboardDetail(quoteMoodboardId);
-  const quoteUnavailable =
+  const moodboardPending =
     Boolean(quoteMoodboardId) && (!quoteMoodboard.isSuccess || quoteMoodboard.isFetching);
 
   const hasReferenceImagesRef = useRef(false);
@@ -141,21 +145,8 @@ export function FloatingActionBar({
   const setCurrentModel = useCallback((model: ImageModel) => {
     setParams((prev) => {
       const clamped = clampImageParams(model, {
-        aspectRatio: prev.aspectRatio,
-        imageSize: prev.imageSize,
-        numberOfImages: prev.numberOfImages,
-        quality: prev.quality,
-        background: prev.background,
-        width: prev.width,
-        height: prev.height,
-        midjourneyOptions: prev.midjourneyOptions,
-        animatedGif: prev.animatedGif,
-        gifFrameCount: prev.gifFrameCount,
-        gifFrameDurationMs: prev.gifFrameDurationMs,
+        ...prev,
         hasReferenceImages: hasReferenceImagesRef.current,
-        longImageSkill: prev.longImageSkill,
-        longImageLength: prev.longImageLength,
-        webpageSingleRole: prev.webpageSingleRole,
       });
       return { ...prev, currentModel: model, ...clamped };
     });
@@ -464,6 +455,37 @@ export function FloatingActionBar({
     [displayedRefImages, t],
   );
 
+  const referenceImages =
+    billingEnabled && isVisible && editMode !== "inpaint" && !isVideo
+      ? getCanvasImageRequestContext({
+          selection,
+          manualReferenceImages: getReferenceImageQuoteUrls(manualRefImages),
+          orderedReferenceImages: getReferenceImageQuoteUrls(orderedRefImages),
+          activeMoodboardId,
+          remixDraft: activeRemixDraft,
+        }).referenceImages
+      : [];
+  const moodboardImages = quoteMoodboard.data?.items.map((item) => item.image.url);
+  let microUsd: number | null = null;
+  if (billingEnabled && isVisible) {
+    if (editMode === "inpaint") {
+      const shape =
+        inpaintTarget && editor.getShape<TLImageShape>(inpaintTarget.shapeId as TLShapeId);
+      if (shape?.type === "image") {
+        const { width, height } = resolveShapeNaturalDimensions(editor, shape);
+        microUsd = quoteNanoBanana3InpaintMicroUsd({
+          inputWidth: width,
+          inputHeight: height,
+        }).microUsd;
+      }
+    } else if (isVideo) {
+      microUsd = canvasVideoQuote(currentVideoModel, params);
+    } else if (!moodboardPending || currentModel.longImage) {
+      microUsd = canvasImageQuote(currentModel, params, referenceImages, moodboardImages);
+    }
+  }
+  const quoteUnavailable = billingEnabled && microUsd === null;
+
   const {
     handleGenerate,
     handleInpaint,
@@ -476,13 +498,15 @@ export function FloatingActionBar({
     manualRefImages,
     orderedRefImages,
     generationParams: params,
+    approvedMicroUsd: microUsd ?? undefined,
     activeMoodboardId,
     remixDraft: isRemixMode ? remixSession.draft : null,
   });
 
   const handleSubmit = useCallback(() => {
+    if (quoteUnavailable) return;
     if (currentEditMode === "inpaint") handleInpaint();
-    else if (!quoteUnavailable) void handleGenerate();
+    else void handleGenerate();
   }, [currentEditMode, handleInpaint, handleGenerate, quoteUnavailable]);
 
   // Keep selected placeholder previews in sync with aspect changes.
@@ -546,44 +570,6 @@ export function FloatingActionBar({
     return null;
 
   const top = screenPosition.bottomY + POSITION_GAP;
-
-  const videoQuoteResolution = getVideoRequestResolution(currentVideoModel, videoResolution);
-  const imageRequestContext = getCanvasImageRequestContext({
-    selection,
-    manualReferenceImages: getReferenceImageQuoteUrls(manualRefImages),
-    orderedReferenceImages: getReferenceImageQuoteUrls(orderedRefImages),
-    activeMoodboardId,
-    remixDraft: activeRemixDraft,
-  });
-  const microUsd = isVideo
-    ? quoteVideoMicroUsd({
-        modelId: currentVideoModel.id,
-        duration: videoDuration,
-        resolution: videoQuoteResolution,
-      }).microUsd
-    : quoteImageMicroUsd({
-        modelId: currentModel.id,
-        imageSize,
-        numberOfImages,
-        referenceImageCount: getCanvasImageQuoteReferenceCount(
-          imageRequestContext.referenceImages,
-          quoteMoodboard.data?.items.map((item) => item.image.url),
-          currentModel.maxReferenceImages ?? 14,
-        ),
-        quality,
-        aspectRatio,
-        width,
-        height,
-        outputFormat: animatedGif && displayedRefImages.length === 0 ? "gif" : undefined,
-        frameCount: animatedGif ? gifFrameCount : undefined,
-        editableSvg: editableSvg && currentModel.id === "nano-banana-3" ? true : undefined,
-        longImage: currentModel.longImage
-          ? {
-              skill: longImageSkill,
-              ...(longImageSkill === "ecommerce" ? { length: longImageLength } : {}),
-            }
-          : undefined,
-      }).microUsd;
 
   const gifFrameBudgetError =
     !isVideo && animatedGif
@@ -695,6 +681,16 @@ export function FloatingActionBar({
         isVideo={isVideo}
         isInpainting={isInpainting}
         microUsd={microUsd}
+        quoteMicroUsd={(option) => {
+          if (option.id === (isVideo ? currentVideoModel.id : currentModel.id)) return microUsd;
+          if (moodboardPending) return null;
+          return canvasOptionQuote(
+            option,
+            { ...params, hasReferenceImages: displayedRefImages.length > 0 },
+            referenceImages,
+            moodboardImages,
+          );
+        }}
         quoteUnavailable={quoteUnavailable}
         handleGenerate={() => {
           if (!quoteUnavailable) void handleGenerate();

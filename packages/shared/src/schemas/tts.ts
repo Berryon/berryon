@@ -127,6 +127,7 @@ export const ttsGenerateSchema = z
      * request reuse it so the server can replay the stored asset instead of paying the provider twice.
      */
     requestKey: z.string().trim().min(1).max(128).optional(),
+    approvedMicroUsd: z.number().int().nonnegative().optional(),
   })
   .superRefine((value, ctx) => {
     const model = getTtsModelConfig(value.model);

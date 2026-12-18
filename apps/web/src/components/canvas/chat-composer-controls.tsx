@@ -29,6 +29,7 @@ import { useMoodboardStore } from "@/stores/use-moodboard-store";
 import { ChatModeSwitch } from "./chat-mode-switch";
 import { ChatModelPreferences } from "./chat-model-preferences";
 import { DirectGenerationSettings } from "./direct-generation-settings";
+import type { ModelOptionListProps } from "./model-select";
 import { PromptLibraryPopover } from "./prompt-library-popover";
 
 type LibraryPicker = "moodboard" | "promptLibrary";
@@ -49,6 +50,8 @@ interface ComposerControlRowProps {
   skillPickerSlot?: ReactNode;
   isWorking: boolean;
   isSubmitting: boolean;
+  quoteMicroUsd?: ModelOptionListProps["quoteMicroUsd"];
+  approvedMicroUsd?: number;
   canSend: boolean;
   onSend: () => void;
   onInterrupt: () => void;
@@ -70,6 +73,8 @@ export function ComposerControlRow({
   skillPickerSlot,
   isWorking,
   isSubmitting,
+  quoteMicroUsd,
+  approvedMicroUsd,
   canSend,
   onSend,
   onInterrupt,
@@ -185,6 +190,8 @@ export function ComposerControlRow({
       <div className="ml-auto flex shrink-0 items-center justify-end gap-1.5">
         {isDirectMode && !isWorking ? (
           <DirectGenerationSettings
+            quoteMicroUsd={quoteMicroUsd}
+            approvedMicroUsd={approvedMicroUsd}
             mediaMode={chatComposerMode === "generate-video" ? "video" : "image"}
             hasReferenceImages={hasReferenceImages}
             referenceCount={referenceCount}

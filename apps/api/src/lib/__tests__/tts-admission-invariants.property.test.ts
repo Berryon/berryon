@@ -117,17 +117,23 @@ it.each(tiers)(
                 }),
               );
               expect(mismatched.kind).toBe("payload-mismatch");
-              if (billable) {
-                const recharged = await db.transaction((tx) =>
-                  admitTtsRequest(tx, {
-                    userId,
-                    requestKey: String(slot),
-                    chargeMicroUsd: row.charge + 1200,
-                    payloadHash: row.hash,
-                    estimatedBytes: 1,
-                    now,
-                  }),
-                );
+              const recharged = await db.transaction((tx) =>
+                admitTtsRequest(tx, {
+                  userId,
+                  requestKey: String(slot),
+                  chargeMicroUsd: row.charge + 1200,
+                  approvedMicroUsd: row.charge,
+                  payloadHash: row.hash,
+                  estimatedBytes: 1,
+                  now,
+                }),
+              );
+              if (row.status === "succeeded") {
+                expect(recharged).toMatchObject({
+                  kind: "replay",
+                  result: { assetId: row.assetId },
+                });
+              } else {
                 expect(recharged.kind).toBe("payload-mismatch");
               }
               return;
@@ -289,6 +295,7 @@ it.each(tiers)(
           await step("Complete", 0);
           await step("Complete", 0);
           await step("Replay", 0);
+          await step("PayloadMismatch", 0);
           for (const event of history) await step(event.type, event.slot, event.elapsed);
 
           const rows = await db.select().from(ttsRequests).where(eq(ttsRequests.userId, userId));

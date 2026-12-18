@@ -13,9 +13,11 @@ import {
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
-import { checkAIRateLimit, getGenerationIdempotencyKey } from "./helpers";
+import { checkAIRateLimit, generationApprovalSchema, getGenerationIdempotencyKey } from "./helpers";
 
-const editVideoRoute = new Hono().post("/", zValidator("json", editVideoSchema), async (c) => {
+const requestSchema = editVideoSchema.and(generationApprovalSchema);
+
+const editVideoRoute = new Hono().post("/", zValidator("json", requestSchema), async (c) => {
   const session = await getSessionOrMock(c);
   if (!session) {
     return errors.unauthorized(c);
@@ -23,7 +25,7 @@ const editVideoRoute = new Hono().post("/", zValidator("json", editVideoSchema),
 
   const aiService = c.var.aiService;
 
-  const data = c.req.valid("json");
+  const { approvedMicroUsd, ...data } = c.req.valid("json");
   const modelConfig = getVideoModelConfig(data.model);
 
   if (!modelConfig.supportsVideoEdit) {
@@ -49,7 +51,7 @@ const editVideoRoute = new Hono().post("/", zValidator("json", editVideoSchema),
         aiService,
         request: data,
       },
-      { idempotencyKey: getGenerationIdempotencyKey(c) },
+      { idempotencyKey: getGenerationIdempotencyKey(c), approvedMicroUsd, approvalIsCap: true },
     );
 
     return ok(c, { task }, 201);

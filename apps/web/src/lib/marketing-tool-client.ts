@@ -12,11 +12,16 @@ import {
   type KlingLongImageOptions,
   type MarketingToolHistory,
   magi2ReferenceMediaByteLimit,
+  quoteFixedOperationMicroUsd,
   quoteImageMicroUsd,
+  quoteLayerizeMicroUsd,
+  quoteUpscaleMicroUsd,
+  resolveImageOutputCount,
   type ThumbnailOptions,
 } from "@repo/shared";
 import { ApiError, api, unwrap } from "@/lib/api";
 import { getCurrentUserId } from "@/lib/auth-client";
+import { billingEnabled } from "@/lib/billing-display";
 import { submitGenerationCommand } from "@/lib/generation-command-headers";
 import { normalizeImageFile } from "@/lib/image-upload-file";
 
@@ -55,6 +60,10 @@ function assertMarketingOwner(owner?: string) {
 }
 
 export async function uploadMarketingToolImage(file: File, owner?: string) {
+  return (await uploadMarketingToolSource(file, owner)).cdnUrl;
+}
+
+export async function uploadMarketingToolSource(file: File, owner?: string) {
   const normalizedFile = await normalizeImageFile(file);
   if (!normalizedFile || !isMarketingToolImageContentType(normalizedFile.type)) {
     throw new Error("Unsupported image type");
@@ -88,7 +97,7 @@ export async function uploadMarketingToolImage(file: File, owner?: string) {
       },
     }),
   );
-  return confirmed.cdnUrl;
+  return confirmed;
 }
 
 export async function uploadMarketingReferenceMedia(file: File) {
@@ -147,7 +156,19 @@ export function buildMarketingToolImageBody({
   let referenceImages: string[] | undefined;
   if (referenceImageUrls?.length) referenceImages = referenceImageUrls;
   else if (referenceImageUrl) referenceImages = [referenceImageUrl];
+  const approvedMicroUsd = billingEnabled
+    ? estimateMarketingToolImageMicroUsd(
+        toolSlug === "ai-background-changer" ? "nano-banana-2.1" : model,
+        aspectRatio,
+        imageSize,
+        quality,
+        referenceImages?.length ?? 0,
+        longImage,
+      )
+    : undefined;
+  if (approvedMicroUsd === null) throw new Error("A price is unavailable for this request.");
   return {
+    ...(approvedMicroUsd !== undefined ? { approvedMicroUsd } : {}),
     toolSlug,
     ...(thumbnail ? { thumbnail } : {}),
     ...(promptSlug?.trim() ? { promptSlug } : {}),
@@ -195,7 +216,7 @@ export function estimateMarketingToolImageMicroUsd(
       aspectRatio,
       imageSize,
       modelId: model,
-      numberOfImages: 1,
+      numberOfImages: resolveImageOutputCount(getImageModelConfig(model), 1),
       referenceImageCount,
       quality,
       ...(longImage ? { longImage } : {}),
@@ -210,6 +231,8 @@ export function estimateMarketingToolImageMicroUsd(
 
 export async function runMarketingToolOperation({
   imageUrl,
+  width,
+  height,
   operation,
   upscaleFactor = "x2",
   owner,
@@ -217,6 +240,8 @@ export async function runMarketingToolOperation({
   upscaleFactor?: "x2" | "x4";
   owner?: string;
   imageUrl: string;
+  width: number;
+  height: number;
   operation: MarketingToolOperation;
 }) {
   function ownedHeaders(headers: Record<string, string>) {
@@ -233,6 +258,13 @@ export async function runMarketingToolOperation({
                 imageUrl,
                 toolSlug: "ai-image-upscaler",
                 upscaleFactor,
+                approvedMicroUsd: billingEnabled
+                  ? quoteUpscaleMicroUsd({
+                      inputWidth: width,
+                      inputHeight: height,
+                      factor: upscaleFactor,
+                    }).microUsd
+                  : undefined,
               },
             },
             { headers: ownedHeaders(headers) },
@@ -250,6 +282,9 @@ export async function runMarketingToolOperation({
             json: {
               imageUrl,
               toolSlug: "ai-background-remover",
+              approvedMicroUsd: billingEnabled
+                ? quoteFixedOperationMicroUsd("background-remove").microUsd
+                : undefined,
             },
           },
           { headers: ownedHeaders(headers) },
@@ -315,7 +350,14 @@ export async function runMarketingLayerize(
       submitGenerationCommand((headers) =>
         api.api["marketing-tools"].layerize.$post(
           {
-            json: buildMarketingLayerizeRequest(imageUrl, { model, textMode }),
+            json: {
+              ...buildMarketingLayerizeRequest(imageUrl, { model, textMode }),
+              approvedMicroUsd: !billingEnabled
+                ? undefined
+                : model === "bria-ad-delayer"
+                  ? quoteFixedOperationMicroUsd("image-bria-delayer").microUsd
+                  : quoteLayerizeMicroUsd({ mode: "fast" }).microUsd,
+            },
           },
           { headers },
         ),

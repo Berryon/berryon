@@ -13,9 +13,11 @@ import {
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
-import { checkAIRateLimit, getGenerationIdempotencyKey } from "./helpers";
+import { checkAIRateLimit, generationApprovalSchema, getGenerationIdempotencyKey } from "./helpers";
 
-const vectorizeRoute = new Hono().post("/", zValidator("json", vectorizeImageSchema), async (c) => {
+const requestSchema = vectorizeImageSchema.and(generationApprovalSchema);
+
+const vectorizeRoute = new Hono().post("/", zValidator("json", requestSchema), async (c) => {
   const session = await getSessionOrMock(c);
   if (!session) {
     return errors.unauthorized(c);
@@ -27,7 +29,7 @@ const vectorizeRoute = new Hono().post("/", zValidator("json", vectorizeImageSch
     return errors.serviceUnavailable(c, "AI vectorization is not configured");
   }
 
-  const data = c.req.valid("json");
+  const { approvedMicroUsd, ...data } = c.req.valid("json");
 
   const rateLimitError = checkAIRateLimit(c, session.user.id);
   if (rateLimitError) return rateLimitError;
@@ -41,7 +43,7 @@ const vectorizeRoute = new Hono().post("/", zValidator("json", vectorizeImageSch
         aiService,
         request: data,
       },
-      { idempotencyKey: getGenerationIdempotencyKey(c) },
+      { idempotencyKey: getGenerationIdempotencyKey(c), approvedMicroUsd, approvalIsCap: true },
     );
 
     return ok(c, { task }, 201);

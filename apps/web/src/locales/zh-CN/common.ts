@@ -86,9 +86,6 @@ export const common = {
     privacy: "隐私政策",
     terms: "服务条款",
   },
-  billing: {
-    estimatedCost: "预计 {{cost}}",
-  },
   recharge: {
     title: "充值余额",
     titleFirstPurchase: "充值余额，开始首次创作",

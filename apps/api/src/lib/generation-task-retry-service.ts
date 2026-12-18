@@ -377,6 +377,14 @@ async function retryGenerationTasksInternal(input: {
           providerOverride,
         }),
       );
+      if (!isSelfHostMode() && prepared.microUsdToReserve > task.reservedMicroUsd) {
+        throw new GenerationTaskSubmissionError(
+          "Price increased. Start a new generation to review the current price.",
+          409,
+          "QUOTE_CHANGED",
+          { microUsd: prepared.microUsdToReserve },
+        );
+      }
       const provider = providerOverride ?? prepared.provider;
       const taggedImagePayload =
         task.type === "image_generate" ? extractImageTaskPayload(task.requestPayload) : null;
@@ -414,6 +422,8 @@ async function retryGenerationTasksInternal(input: {
         metadata: {
           ...(task.projectId ? { projectId: task.projectId } : {}),
           taskType: task.type,
+          approvedMicroUsd: task.reservedMicroUsd,
+          retryOf: task.id,
           provider,
           providerModel: task.providerModel,
         },

@@ -75,13 +75,34 @@ interface GenerationTaskStore {
   upsertTasks: (tasks: GenerationTaskStoreUpdate[]) => void;
   setDecomposeContext: (taskId: string, ctx: DecomposeContextEntry) => void;
   clearDecomposeContext: (taskId: string) => void;
-  submitImageTask: (input: GenerateImage) => Promise<GenerationTaskSummary>;
-  submitVideoTask: (input: GenerateVideo) => Promise<GenerationTaskSummary>;
-  submitVideoEditTask: (input: EditVideo) => Promise<GenerationTaskSummary>;
-  submitUpscaleTask: (input: UpscaleImage) => Promise<GenerationTaskSummary>;
-  submitBgRemoveTask: (input: RemoveBackgroundImage) => Promise<GenerationTaskSummary>;
-  submitVectorizeTask: (input: VectorizeImage) => Promise<GenerationTaskSummary>;
-  submitDecomposeTask: (input: DecomposeImageRequest) => Promise<GenerationTaskSummary>;
+  submitImageTask: (
+    input: GenerateImage,
+    approvedMicroUsd?: number,
+  ) => Promise<GenerationTaskSummary>;
+  submitVideoTask: (
+    input: GenerateVideo,
+    approvedMicroUsd?: number,
+  ) => Promise<GenerationTaskSummary>;
+  submitVideoEditTask: (
+    input: EditVideo,
+    approvedMicroUsd?: number,
+  ) => Promise<GenerationTaskSummary>;
+  submitUpscaleTask: (
+    input: UpscaleImage,
+    approvedMicroUsd?: number,
+  ) => Promise<GenerationTaskSummary>;
+  submitBgRemoveTask: (
+    input: RemoveBackgroundImage,
+    approvedMicroUsd?: number,
+  ) => Promise<GenerationTaskSummary>;
+  submitVectorizeTask: (
+    input: VectorizeImage,
+    approvedMicroUsd?: number,
+  ) => Promise<GenerationTaskSummary>;
+  submitDecomposeTask: (
+    input: DecomposeImageRequest,
+    approvedMicroUsd?: number,
+  ) => Promise<GenerationTaskSummary>;
   browseProjectTasks: (
     projectId: string,
     cursor?: string | null,
@@ -340,9 +361,13 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
     }
   },
 
-  submitImageTask: async (input) => {
+  submitImageTask: async (input, approvedMicroUsd) => {
     try {
-      const task = await submitImageTask(input);
+      const task = await submitImageTask(
+        input,
+        undefined,
+        approvedMicroUsd === undefined ? undefined : { approvedMicroUsd },
+      );
       get().upsertTasks([task]);
       return task;
     } catch (error) {
@@ -350,9 +375,13 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
     }
   },
 
-  submitVideoTask: async (input) => {
+  submitVideoTask: async (input, approvedMicroUsd) => {
     try {
-      const task = await submitVideoTask(input);
+      const task = await submitVideoTask(
+        input,
+        undefined,
+        approvedMicroUsd === undefined ? undefined : { approvedMicroUsd },
+      );
       get().upsertTasks([task]);
       return task;
     } catch (error) {
@@ -360,9 +389,9 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
     }
   },
 
-  submitVideoEditTask: async (input) => {
+  submitVideoEditTask: async (input, approvedMicroUsd) => {
     try {
-      const task = await submitVideoEditTask(input);
+      const task = await submitVideoEditTask(input, undefined, approvedMicroUsd);
       get().upsertTasks([task]);
       return task;
     } catch (error) {
@@ -370,9 +399,9 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
     }
   },
 
-  submitUpscaleTask: async (input) => {
+  submitUpscaleTask: async (input, approvedMicroUsd) => {
     try {
-      const task = await submitUpscaleTask(input);
+      const task = await submitUpscaleTask(input, undefined, approvedMicroUsd);
       get().upsertTasks([task]);
       return task;
     } catch (error) {
@@ -380,9 +409,9 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
     }
   },
 
-  submitBgRemoveTask: async (input) => {
+  submitBgRemoveTask: async (input, approvedMicroUsd) => {
     try {
-      const task = await submitBackgroundRemovalTask(input);
+      const task = await submitBackgroundRemovalTask(input, undefined, approvedMicroUsd);
       get().upsertTasks([task]);
       return task;
     } catch (error) {
@@ -392,9 +421,9 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
     }
   },
 
-  submitVectorizeTask: async (input) => {
+  submitVectorizeTask: async (input, approvedMicroUsd) => {
     try {
-      const task = await submitVectorizeTask(input);
+      const task = await submitVectorizeTask(input, undefined, approvedMicroUsd);
       get().upsertTasks([task]);
       return task;
     } catch (error) {
@@ -402,9 +431,9 @@ export const useGenerationTaskStore = create<GenerationTaskStore>()((set, get) =
     }
   },
 
-  submitDecomposeTask: async (input) => {
+  submitDecomposeTask: async (input, approvedMicroUsd) => {
     try {
-      const task = await submitDecomposeTask(input);
+      const task = await submitDecomposeTask(input, undefined, approvedMicroUsd);
       get().upsertTasks([task]);
       return task;
     } catch (error) {

@@ -4,10 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { type TLImageShape, type TLShapeId, useEditor, useValue } from "tldraw";
-import { env } from "@/env";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
-import { useCostLabel } from "@/lib/billing-display";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
 import { promptFirstPurchase } from "@/lib/first-purchase";
@@ -21,6 +19,7 @@ import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { computeSideCardPosition, deriveInitialParams } from "./floating-action-bar-utils";
 import { useDockSafeViewport } from "./floating-toolbar";
+import { useCanvasCost } from "./use-canvas-cost";
 
 const CARD_WIDTH = 300;
 
@@ -46,7 +45,7 @@ function createRow(original = ""): TextRow {
 export function ImageEditTextPopover({ shapeId, onClose }: ImageEditTextPopoverProps) {
   const editor = useEditor();
   const { t, i18n } = useTranslation("canvas");
-  const costLabel = useCostLabel();
+  const quoteCost = useCanvasCost();
   const { data: session } = useSession();
   const projectId = useAIStore((s) => s.projectId);
   const viewport = useDockSafeViewport(editor);
@@ -165,7 +164,7 @@ export function ImageEditTextPopover({ shapeId, onClose }: ImageEditTextPopoverP
       : createDefaultGenerationParams();
   }, [editor, shapeId, imageUrl]);
 
-  const microUsd = useMemo(
+  const { cost, approvedMicroUsd } = quoteCost(
     () =>
       quoteImageMicroUsd({
         modelId: params.currentModel.id,
@@ -177,7 +176,6 @@ export function ImageEditTextPopover({ shapeId, onClose }: ImageEditTextPopoverP
         width: params.width,
         height: params.height,
       }).microUsd,
-    [params],
   );
 
   const updateRow = (id: string, value: string) =>
@@ -217,19 +215,22 @@ export function ImageEditTextPopover({ shapeId, onClose }: ImageEditTextPopoverP
       requestCanvasSave();
 
       const store = useGenerationTaskStore.getState();
-      const task = await store.submitImageTask({
-        projectId,
-        prompt: instruction,
-        model: model.id,
-        aspectRatio: params.aspectRatio,
-        imageSize: params.imageSize,
-        numberOfImages: 1,
-        referenceImages: [imageUrl],
-        quality: params.quality,
-        width: params.width,
-        height: params.height,
-        midjourneyOptions: params.midjourneyOptions,
-      });
+      const task = await store.submitImageTask(
+        {
+          projectId,
+          prompt: instruction,
+          model: model.id,
+          aspectRatio: params.aspectRatio,
+          imageSize: params.imageSize,
+          numberOfImages: 1,
+          referenceImages: [imageUrl],
+          quality: params.quality,
+          width: params.width,
+          height: params.height,
+          midjourneyOptions: params.midjourneyOptions,
+        },
+        approvedMicroUsd,
+      );
       const placeholder = editor.getShape(placeholderShapeId as TLShapeId);
       if (placeholder?.type === "image") {
         editor.updateShape({
@@ -280,7 +281,6 @@ export function ImageEditTextPopover({ shapeId, onClose }: ImageEditTextPopoverP
     { width: CARD_WIDTH, height: cardHeight },
     viewport,
   );
-  const showCost = !env.VITE_SELF_HOST_MODE;
 
   return (
     <div
@@ -355,10 +355,10 @@ export function ImageEditTextPopover({ shapeId, onClose }: ImageEditTextPopoverP
           className="inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-neutral-500"
         >
           <span>{t("imageTools.editText.run")}</span>
-          {showCost ? (
+          {cost ? (
             <>
               <LightningIcon className="h-3.5 w-3.5 text-yellow-400" weight="fill" />
-              <span>{costLabel(microUsd)}</span>
+              <span>{cost}</span>
             </>
           ) : null}
         </button>

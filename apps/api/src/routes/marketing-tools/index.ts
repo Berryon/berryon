@@ -34,7 +34,7 @@ import {
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
 import "../../services/types";
-import { checkAIRateLimit } from "../ai-images/helpers";
+import { checkAIRateLimit, generationApprovalSchema } from "../ai-images/helpers";
 import {
   normalizeMarketingGenerationData,
   type ResolvedMarketingGenerationData,
@@ -64,6 +64,7 @@ const marketingToolImageUrlSchema = z
 
 const generateMarketingToolSchema = z
   .object({
+    ...generationApprovalSchema.shape,
     thumbnail: thumbnailOptionsSchema.optional(),
     toolSlug: z.string().min(1),
     promptSlug: z.string().trim().min(1).max(180).optional(),
@@ -88,6 +89,7 @@ const generateMarketingToolSchema = z
 type GenerateMarketingToolData = z.infer<typeof generateMarketingToolSchema>;
 
 const upscaleMarketingToolSchema = z.object({
+  ...generationApprovalSchema.shape,
   toolSlug: z.string().min(1),
   promptSlug: z.string().trim().min(1).max(180).optional(),
   imageUrl: marketingToolImageUrlSchema,
@@ -95,6 +97,7 @@ const upscaleMarketingToolSchema = z.object({
 });
 
 const removeBackgroundMarketingToolSchema = z.object({
+  ...generationApprovalSchema.shape,
   toolSlug: z.string().min(1),
   promptSlug: z.string().trim().min(1).max(180).optional(),
   imageUrl: marketingToolImageUrlSchema,
@@ -421,7 +424,11 @@ const marketingToolsRoute = new Hono()
           metadata: getMarketingTaskMetadata({ ...generationData, rawPrompt: data.prompt }),
           request: normalizeImageRequest(generationData),
         },
-        { idempotencyKey: c.req.header("idempotency-key") },
+        {
+          idempotencyKey: c.req.header("idempotency-key"),
+          approvedMicroUsd: data.approvedMicroUsd,
+          approvalIsCap: true,
+        },
       );
 
       return ok(c, { task }, 201);
@@ -475,7 +482,11 @@ const marketingToolsRoute = new Hono()
             upscaleFactor: data.upscaleFactor,
           },
         },
-        { idempotencyKey: c.req.header("idempotency-key") },
+        {
+          idempotencyKey: c.req.header("idempotency-key"),
+          approvedMicroUsd: data.approvedMicroUsd,
+          approvalIsCap: true,
+        },
       );
 
       return ok(c, { task }, 201);
@@ -531,7 +542,11 @@ const marketingToolsRoute = new Hono()
               imageData: data.imageUrl,
             },
           },
-          { idempotencyKey: c.req.header("idempotency-key") },
+          {
+            idempotencyKey: c.req.header("idempotency-key"),
+            approvedMicroUsd: data.approvedMicroUsd,
+            approvalIsCap: true,
+          },
         );
 
         return ok(c, { task }, 201);

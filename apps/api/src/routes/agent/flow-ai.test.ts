@@ -50,11 +50,11 @@ function setup(options: FlowAiRouteOptions = {}) {
     planningEnabled: true,
     ...options,
   });
-  const post = (images?: string[]) =>
+  const post = (images?: string[], approvedMicroUsd?: number) =>
     app.request("/text", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...request, upstreamImages: images }),
+      body: JSON.stringify({ ...request, upstreamImages: images, approvedMicroUsd }),
     });
   const plan = () =>
     app.request("/plan", {
@@ -127,6 +127,34 @@ describe("POST /text image access", () => {
 
 describe("Flow AI usage", () => {
   const platform = async () => ({ openaiApiKey: "  " });
+
+  it("checks the full text quote against the cap before execution and charges only the current price", async () => {
+    const chargeFlowAi = vi.fn();
+    const { post, generateText } = setup({
+      resolveCredentials: platform,
+      isBalanceBlocked: async () => false,
+      chargeFlowAi,
+    });
+    const stale = await post(upstreamImages, 4799);
+    expect(stale.status).toBe(409);
+    expect(await stale.json()).toMatchObject({
+      error: { code: "QUOTE_CHANGED", details: { microUsd: 4800 } },
+    });
+    expect(generateText).not.toHaveBeenCalled();
+    expect(chargeFlowAi).not.toHaveBeenCalled();
+    expect((await post(upstreamImages, 5000)).status).toBe(200);
+    expect(generateText).toHaveBeenCalledWith(
+      { ...request, upstreamImages, upstreamTexts: [], mode: "generate" },
+      { openaiApiKey: "  " },
+    );
+    expect(chargeFlowAi).toHaveBeenCalledWith({
+      userId: "user",
+      projectId: "project",
+      endpoint: "text",
+      imageCount: 2,
+      amountMicroUsd: 4800,
+    });
+  });
 
   it("keeps the planner off by default without disabling text", async () => {
     const { plan, post, planGraph, resolveCredentials } = setup({ planningEnabled: undefined });
@@ -225,7 +253,7 @@ describe("Flow AI usage", () => {
         isBalanceBlocked,
         chargeFlowAi,
       });
-      expect((await post()).status).toBe(200);
+      expect((await post(undefined, 0)).status).toBe(200);
       expect((await plan()).status).toBe(200);
       expect(isBalanceBlocked).not.toHaveBeenCalled();
       expect(chargeFlowAi).not.toHaveBeenCalled();

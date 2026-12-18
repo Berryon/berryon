@@ -87,7 +87,7 @@ test("the timeline voiceover hint is honest pay-as-you-go copy and quotes the li
   );
 });
 
-test("self-hosted voiceover shows the supplier estimate without a balance charge", async (t) => {
+test("self-hosted voiceover keeps the provider notice without quoting a price", async (t) => {
   const original = env.VITE_SELF_HOST_MODE;
   t.after(() => {
     env.VITE_SELF_HOST_MODE = original;
@@ -99,11 +99,7 @@ test("self-hosted voiceover shows the supplier estimate without a balance charge
   assert.match(view.container.textContent ?? "", /以服务商账单为准/);
   assert.doesNotMatch(view.container.textContent ?? "", /余额/);
   fireEvent.change(input, { target: { value: `  ${"文".repeat(500)}  ` } });
-  const quote = quoteTtsMicroUsd({ modelId: "kokoro", textLength: 500 });
-  assert.equal(
-    text(view.container, "[data-audio-cost-estimate]"),
-    `预计费用：${formatCostUsd(quote.supplierMicroUsd)}`,
-  );
+  assert.equal(text(view.container, "[data-audio-cost-estimate]"), null);
 });
 
 test("the timeline binds the library and paid request to the editor owner", async (t) => {
@@ -112,17 +108,19 @@ test("the timeline binds the library and paid request to the editor owner", asyn
     globalThis.fetch = original;
   });
   const calls: [string, string | null][] = [];
+  let approvedMicroUsd: number | undefined;
   globalThis.fetch = async (input, init) => {
     const path = new URL(input instanceof Request ? input.url : String(input)).pathname;
     const owner = new Headers(init?.headers).get("X-Expected-User-Id");
     calls.push([path, owner]);
     if (path === "/api/tts/generate") {
+      approvedMicroUsd = JSON.parse(String(init?.body)).approvedMicroUsd;
       return Response.json({ success: false, error: { code: "UNAUTHORIZED" } }, { status: 401 });
     }
     return Response.json({ success: true, data: { items: [] } });
   };
   const { view, text: input } = await mount();
-  fireEvent.change(input, { target: { value: "Test voice" } });
+  fireEvent.change(input, { target: { value: "  Test voice  " } });
   await act(async () => {
     fireEvent.click(view.container.querySelector("[data-audio-generate]")!);
   });
@@ -130,6 +128,7 @@ test("the timeline binds the library and paid request to the editor owner", asyn
     ["/api/assets/list", "owner-a"],
     ["/api/tts/generate", "owner-a"],
   ]);
+  assert.equal(approvedMicroUsd, quoteTtsMicroUsd({ modelId: "kokoro", textLength: 10 }).microUsd);
   assert.ok(text(view.container, "[data-audio-error]"));
 });
 

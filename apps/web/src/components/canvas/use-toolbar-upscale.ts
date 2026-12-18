@@ -3,7 +3,7 @@ import type { TFunction } from "i18next";
 import { toast } from "sonner";
 import type { Editor, TLImageShape, TLVideoShape } from "tldraw";
 import { useSession } from "@/lib/auth-client";
-import { useCostLabel } from "@/lib/billing-display";
+import { billingEnabled, useCostLabel } from "@/lib/billing-display";
 import { requestCanvasSave } from "@/lib/canvas-events";
 import { placePlaceholderNextToShape } from "@/lib/canvas-placement";
 import { promptFirstPurchase } from "@/lib/first-purchase";
@@ -34,7 +34,7 @@ interface UseToolbarUpscaleParams {
 }
 
 interface UseToolbarUpscaleResult {
-  handleUpscale: (choice: UpscaleChoice) => Promise<void>;
+  handleUpscale: (choice: UpscaleChoice, approvedMicroUsd?: number) => Promise<void>;
   getUpscaleSections: () => UpscaleDropdownSection[];
   isUpscaling: boolean;
 }
@@ -78,12 +78,13 @@ export function useToolbarUpscale({
     const dims = getSelectedImageDimensions(editor, getSelectedShape(), getSelectedImageMeta());
     return buildUpscaleOptionSections({
       dims,
-      costLabel,
+      costLabel: billingEnabled ? costLabel : undefined,
       t: translateUpscale,
     });
   };
 
-  const handleUpscale = async (choice: UpscaleChoice) => {
+  const handleUpscale = async (choice: UpscaleChoice, approvedMicroUsd?: number) => {
+    if (billingEnabled && approvedMicroUsd === undefined) return;
     const imageData = getSelectedAssetUrl();
     if (!session || !imageData || !selectedImageId || !projectId) return;
 
@@ -115,7 +116,7 @@ export function useToolbarUpscale({
       if (useAIStore.getState().projectId !== projectId || !editor.getShape(shape.id)) return;
 
       const spec = buildUpscaleSubmissionSpec(choice, { projectId, imageData });
-      const task = await submitUpscaleTask(spec.request);
+      const task = await submitUpscaleTask(spec.request, approvedMicroUsd);
       if (useAIStore.getState().projectId !== projectId || !editor.getShape(shape.id)) return;
 
       const naturalDims = dims ?? resolveShapeNaturalDimensions(editor, shape);

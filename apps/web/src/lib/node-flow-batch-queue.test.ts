@@ -10,6 +10,7 @@ import {
 } from "@repo/shared";
 import { createNodeFlowNode } from "./node-flow.ts";
 import {
+  checkNodeFlowBatchWork,
   createNodeFlowBatchQueue,
   defaultNodeFlowBatchSelection,
   hasNodeFlowBatchQueueInFlightWork,
@@ -514,6 +515,71 @@ test("reconcile retries client-only failures and retryable server failures", () 
   );
   assert.equal(again.entries[0]?.status, "queued");
   assert.equal(again.entries[0]?.nextAttemptAt, 15_000);
+});
+
+test("unknown submissions keep backoff, stop at the retry limit and remain manually recoverable after reload", () => {
+  const run = videoRun("a", { status: "unknown", taskId: null, error: "fetch failed" });
+  const doc = documentWith([videoNode("a")], [run]);
+  const waiting = queueState([
+    entry("a", { attempts: 1, nextAttemptAt: 15_000, approvedMicroUsd: 123 }),
+  ]);
+  const queued = reconcileNodeFlowBatchQueue(waiting, doc, 10_000);
+  assert.equal(queued.entries[0].status, "queued");
+  assert.equal(queued.entries[0].runId, run.id);
+  assert.equal(queued.entries[0].approvedMicroUsd, 123);
+  assert.equal(reconcileNodeFlowBatchQueue(queued, doc, 14_999), queued);
+  assert.equal(
+    planNodeFlowBatchStep(queued, { activeTaskCount: 0, now: 14_999 }).reason,
+    "wait-retry",
+  );
+  assert.deepEqual(planNodeFlowBatchStep(queued, { activeTaskCount: 0, now: 15_000 }).nodeIds, [
+    "a",
+  ]);
+
+  for (const status of ["submitting", "submitted"] as const) {
+    const stored = queueState([
+      entry("a", { status, runId: run.id, attempts: 2, approvedMicroUsd: 123 }),
+    ]);
+    const retry = restoreNodeFlowBatchQueue(stored, doc, 20_000);
+    assert.ok(retry);
+    assert.equal(retry.entries[0].status, "queued");
+    assert.equal(retry.entries[0].attempts, 3);
+    assert.equal(retry.entries[0].nextAttemptAt, 40_000);
+    assert.equal(reconcileNodeFlowBatchQueue(retry, doc, 39_999), retry);
+    const last = markNodeFlowBatchSubmitting(retry, "a", 40_000);
+    const stopped = restoreNodeFlowBatchQueue(last, doc, 41_000);
+    assert.ok(stopped);
+    assert.equal(stopped.entries[0].status, "failed");
+    assert.equal(stopped.entries[0].attempts, 4);
+    assert.deepEqual(
+      planNodeFlowBatchStep(stopped, { activeTaskCount: 0, now: 90_000 }).nodeIds,
+      [],
+    );
+    const manual = markNodeFlowBatchRetryNow(stopped, "a", 91_000);
+    const ready = reconcileNodeFlowBatchQueue(manual, doc, 91_000);
+    assert.equal(ready.entries[0].status, "queued");
+    assert.equal(ready.entries[0].runId, run.id);
+    assert.equal(ready.entries[0].approvedMicroUsd, 123);
+  }
+});
+
+test("an older failed queue can recover its original run but never a replacement", () => {
+  const run = videoRun("a", { status: "unknown", taskId: null });
+  const doc = documentWith([videoNode("a")], [run]);
+  const legacy = queueState([entry("a", { status: "failed", attempts: 4, approvedMicroUsd: 777 })]);
+  const restored = restoreNodeFlowBatchQueue(legacy, doc, 100);
+  assert.ok(restored);
+  assert.equal(restored.running, false);
+  const recovery = restored.entries[0];
+  assert.equal(recovery.runId, run.id);
+  assert.equal(recovery.approvedMicroUsd, 777);
+  assert.equal(checkNodeFlowBatchWork(doc, recovery), null);
+  doc.runs = [videoRun("a", { status: "unknown", taskId: null })];
+  assert.equal(checkNodeFlowBatchWork(doc, recovery), "changed");
+  assert.equal(restoreNodeFlowBatchQueue(restored, doc, 200), null);
+  const unrelated = reconcileNodeFlowBatchQueue(queueState([entry("a")]), doc, 300);
+  assert.equal(unrelated.entries[0].status, "failed");
+  assert.deepEqual(planNodeFlowBatchStep(unrelated, { activeTaskCount: 0, now: 400 }).nodeIds, []);
 });
 
 test("reconcile fails non-retryable server failures and stops at the retry limit", () => {

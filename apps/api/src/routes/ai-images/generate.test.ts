@@ -173,6 +173,50 @@ describe("AI Image Generation Route", () => {
       }
     });
 
+    it("keeps Agent admission and replay checks without requiring a dollar approval in self-host", async () => {
+      vi.stubEnv("SELF_HOST_MODE", "true");
+      try {
+        const { aiService } = createTestApp();
+        const input = {
+          type: "image_generate",
+          source: "agent",
+          userId: testUser.id,
+          projectId: testProject.id,
+          aiService,
+          request: {
+            projectId: testProject.id,
+            prompt: "a queued cat",
+            model: "nano-banana-2",
+            imageSize: "1K",
+            aspectRatio: "1:1",
+            numberOfImages: 1,
+          },
+        } as const;
+        const beforeReserve = vi
+          .fn()
+          .mockRejectedValueOnce(new Error("Slot no longer active"))
+          .mockResolvedValue(undefined);
+        const options = {
+          approvedMicroUsd: 123,
+          approvalIsCap: false,
+          beforeReserve,
+          idempotencyKey: randomUUID(),
+        };
+        await expect(submitGenerationTask(input, options)).rejects.toThrow("Slot no longer active");
+        expect(await getDb().select().from(generationTasks)).toHaveLength(0);
+        const task = await submitGenerationTask(input, options);
+        const replay = await submitGenerationTask(input, options);
+        expect(replay.id).toBe(task.id);
+        expect(beforeReserve).toHaveBeenCalledTimes(2);
+        expect(await getDb().select().from(generationTasks)).toMatchObject([
+          { reservedMicroUsd: 0 },
+        ]);
+        expect(await getDb().select().from(balanceLedger)).toHaveLength(0);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
     it.each([17_999, 18_001])(
       "rejects a changed exact Agent slot quote of %i",
       async (approvedMicroUsd) => {

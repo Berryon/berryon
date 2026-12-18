@@ -12,7 +12,10 @@ const code = transformSync(readFileSync(new URL("./first-purchase.ts", import.me
   format: "cjs",
 }).code;
 
-function harness(profile: { id: string; hasPurchased?: boolean; billingEnabled?: boolean }) {
+function harness(
+  profile: { id: string; hasPurchased?: boolean; billingEnabled?: boolean },
+  billingEnabled = true,
+) {
   let reads = 0;
   let opened = 0;
   let openedContext: FirstCreationAnalyticsContext | undefined;
@@ -25,6 +28,7 @@ function harness(profile: { id: string; hasPurchased?: boolean; billingEnabled?:
   runInNewContext(code, {
     module,
     require(name: string) {
+      if (name === "./billing-display") return { billingEnabled };
       if (name === "./api") {
         return {
           ApiError: Error,
@@ -243,4 +247,11 @@ test("acknowledgement survives a new page session without spilling to another ac
   const reloaded = loadPolicy();
   assert.equal(reloaded.hasAcknowledgedFirstPurchase("returning-user"), true);
   assert.equal(reloaded.hasAcknowledgedFirstPurchase("other-user"), false);
+});
+
+test("self-host generation never loads a purchase profile or opens a paywall", async () => {
+  const h = harness({ id: "local", hasPurchased: false }, false);
+  assert.equal(await h.prompt("local"), false);
+  assert.equal(h.reads, 0);
+  assert.equal(h.opened, 0);
 });
