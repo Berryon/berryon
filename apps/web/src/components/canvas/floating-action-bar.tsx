@@ -7,7 +7,7 @@ import type {
   VideoInputMode,
   VideoResolution,
 } from "@repo/shared";
-import { quoteNanoBanana3InpaintMicroUsd } from "@repo/shared";
+import { MUSE_VIDEO_2_MODEL_ID, quoteNanoBanana3InpaintMicroUsd } from "@repo/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type TLImageShape, type TLShapeId, useEditor } from "tldraw";
@@ -395,6 +395,10 @@ export function FloatingActionBar({
     selection,
     projectId,
     referenceLimit,
+    selectionLimit:
+      isVideo && currentVideoModel.id === MUSE_VIDEO_2_MODEL_ID && videoInputMode === "reference"
+        ? referenceLimit
+        : undefined,
     klingLongImage: currentModel.longImage === true,
     referenceOverride: isRemixMode ? inheritedRefImages : null,
   });

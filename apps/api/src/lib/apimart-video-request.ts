@@ -24,7 +24,10 @@ interface ApimartVideoModelConfig {
   firstFrameField?: "first_frame_image";
 }
 
-const APIMART_VIDEO_MODEL_CONFIGS: Record<VideoModel, ApimartVideoModelConfig> = {
+const APIMART_VIDEO_MODEL_CONFIGS: Record<
+  Exclude<VideoModel, "muse-video-2">,
+  ApimartVideoModelConfig
+> = {
   "veo-3.1-fast-generate-preview": {
     model: "veo3.1-fast-official",
     frameOnly: true,
@@ -178,7 +181,8 @@ export type ResolvedVideoEditMedia = {
 
 function getModelConfig(modelId: string | undefined): ApimartVideoModelConfig {
   const internalModel = (modelId || "veo-3.1-fast-generate-preview") as VideoModel;
-  const config = APIMART_VIDEO_MODEL_CONFIGS[internalModel];
+  const config =
+    internalModel === "muse-video-2" ? undefined : APIMART_VIDEO_MODEL_CONFIGS[internalModel];
   if (!config) {
     throw new Error(`Model ${internalModel} is not supported by APIMart video adapter`);
   }
@@ -226,8 +230,8 @@ export function buildApimartVideoGenerationBody(
       ? buildMagi2ApimartBody(input)
       : buildHappyWanApimartBody(input);
   }
-  if (hasClips) throw new Error("This video model does not accept reference video or audio");
   const config = getModelConfig(params.model);
+  if (hasClips) throw new Error("This video model does not accept reference video or audio");
   if (media.endImageUrl && !media.startImageUrl)
     throw new Error("A last frame requires a first frame");
   if (media.endImageUrl && config.firstFrameField)

@@ -38,6 +38,7 @@ export const modelDescriptions = {
     minimax_h3: "4–15 秒有声短片，768P 或 2K",
     grok_imagine_video_1_5: "1–15 秒有声短片，最高 1080p",
     magi_2: "1080p 有声短片，4–30 秒",
+    muse_video_2: "4–30 秒 720p 视频，支持首帧或最多 20 张参考图",
     happywan: "2–45 秒原生有声视频，支持首尾帧与全模态参考",
     happywan_prime: "更快的 2–45 秒 HappyWan 极速档，支持首尾帧与全模态参考",
   },

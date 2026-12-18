@@ -3,9 +3,8 @@ import {
   getVideoModelConfig,
   HAPPYWAN_MAX_REFERENCE_TOTAL_SECONDS,
   HAPPYWAN_MIN_REFERENCE_CLIP_SECONDS,
-  MAGI_2_MAX_REFERENCE_TOTAL_SECONDS,
-  MAGI_2_MIN_REFERENCE_CLIP_SECONDS,
   MAGI_2_MODEL_ID,
+  MUSE_VIDEO_2_MODEL_ID,
   magi2AspectRatios,
   mediaReferenceSchema,
   type NodeFlowDocument,
@@ -359,13 +358,12 @@ export function validateNodeFlowVideoInputCount(
     throw new Error(inputCount === 0 ? "missingVideoInput" : "videoTooManyFrames");
   if (settings.mode === "start-end" && (inputCount < 1 || inputCount > 2))
     throw new Error(inputCount < 1 ? "missingVideoInput" : "videoTooManyFrames");
-  if (
-    settings.mode === "reference" &&
-    (inputCount + videoCount + audioCount < 1 || inputCount > (model.maxReferenceImages ?? 1))
-  )
-    throw new Error("videoReferenceLimit");
-  if (videoCount > (model.maxReferenceVideos ?? 0)) throw new Error("videoUnsupportedMediaRef");
-  if (audioCount > (model.maxReferenceAudios ?? 0)) throw new Error("videoUnsupportedMediaRef");
+  if (settings.mode !== "reference") return;
+  const muse = settings.model === MUSE_VIDEO_2_MODEL_ID;
+  if (inputCount + videoCount + audioCount < 1 || inputCount > (model.maxReferenceImages ?? 1))
+    throw new Error(muse ? "museReferenceLimit" : "videoReferenceLimit");
+  if (videoCount > (model.maxReferenceVideos ?? 0) || audioCount > (model.maxReferenceAudios ?? 0))
+    throw new Error(muse ? "museReferenceLimit" : "videoUnsupportedMediaRef");
 }
 
 export function validateNodeFlowVideoClipDurations(
@@ -373,21 +371,28 @@ export function validateNodeFlowVideoClipDurations(
   videoDurations: readonly (number | undefined)[],
   audioDurations: readonly (number | undefined)[],
 ): { videoSeconds: number[]; audioSeconds: number[] } {
-  const magi = modelId === MAGI_2_MODEL_ID;
-  const min = magi ? MAGI_2_MIN_REFERENCE_CLIP_SECONDS : HAPPYWAN_MIN_REFERENCE_CLIP_SECONDS;
-  const max = magi ? MAGI_2_MAX_REFERENCE_TOTAL_SECONDS : HAPPYWAN_MAX_REFERENCE_TOTAL_SECONDS;
+  const muse = modelId === MUSE_VIDEO_2_MODEL_ID;
+  const config = getVideoModelConfig(modelId);
+  const min = config.minReferenceClipSeconds ?? HAPPYWAN_MIN_REFERENCE_CLIP_SECONDS;
+  const max = config.maxReferenceTotalSeconds ?? HAPPYWAN_MAX_REFERENCE_TOTAL_SECONDS;
   const check = (durations: readonly (number | undefined)[]) => {
     let total = 0;
     return durations.map((seconds) => {
       if (!seconds || !Number.isFinite(seconds) || seconds < min || total + seconds > max)
-        throw new Error("videoInvalidClipDuration");
+        throw new Error(muse ? "museInvalidVideoDuration" : "videoInvalidClipDuration");
       total += seconds;
       return seconds;
     });
   };
+  const videoSeconds = check(videoDurations);
+  if (!muse) return { videoSeconds, audioSeconds: check(audioDurations) };
+  const knownDurations = audioDurations.filter(
+    (duration): duration is number =>
+      duration !== undefined && Number.isFinite(duration) && duration > 0,
+  );
   return {
-    videoSeconds: check(videoDurations),
-    audioSeconds: check(audioDurations),
+    videoSeconds,
+    audioSeconds: knownDurations.length === audioDurations.length ? knownDurations : [],
   };
 }
 
@@ -455,7 +460,7 @@ export function resolveNodeFlowVideoGeneration(
   }
   if (audioInputs.length) {
     input.referenceAudios = audioInputs.map((item) => item.media.url);
-    input.referenceAudioSeconds = audioSeconds;
+    if (audioSeconds.length) input.referenceAudioSeconds = audioSeconds;
   }
   return { input };
 }

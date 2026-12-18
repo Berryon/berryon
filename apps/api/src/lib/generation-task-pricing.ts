@@ -18,6 +18,7 @@ import type {
 import {
   getImageModelConfig,
   isValidNanoBanana3MaskAspectRatio,
+  MUSE_VIDEO_2_MODEL_ID,
   NANO_BANANA_3_MODEL_ID,
   NANO_BANANA_3_UPSCALE_8K_MIN_PIXELS,
   quoteExpandMicroUsd,
@@ -334,7 +335,10 @@ export function buildRequestPayload(
       payload: input.request,
     };
   }
-  if (input.type === "video_generate" && (input.metadata || needsPrep)) {
+  if (
+    input.type === "video_generate" &&
+    (input.metadata || needsPrep || input.request.model === MUSE_VIDEO_2_MODEL_ID)
+  ) {
     return {
       operation: "video_generate",
       ...(needsPrep ? { inputPreparation: "media-v1" as const } : {}),

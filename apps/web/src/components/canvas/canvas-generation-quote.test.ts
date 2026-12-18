@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { IMAGE_MODELS, quoteImageMicroUsd, quoteVideoMicroUsd, VIDEO_MODELS } from "@repo/shared";
+import {
+  canvasVideoInputs,
+  clampVideoParamsForModel,
+  getAllowedVideoInputModes,
+  getVideoInputReferenceLimit,
+} from "@/lib/generation-params";
 import { canvasOptionQuote } from "./canvas-generation-quote";
 
 test("a menu row prices the requested size and unique image references, including moodboard items", () => {
@@ -88,4 +94,38 @@ test("projecting a menu after changing settings covers every registered model", 
     );
     assert.ok(price !== null && Number.isSafeInteger(price) && price > 0, model.id);
   }
+});
+
+test("Muse design canvas exposes text, first-frame and 20 image references at the same output rate", () => {
+  const model = VIDEO_MODELS["muse-video-2"];
+  assert.deepEqual(getAllowedVideoInputModes(model), ["first-frame", "reference"]);
+  const settings = clampVideoParamsForModel(model, {
+    videoDuration: 30,
+    videoResolution: "1080p",
+    videoInputMode: "start-end",
+    videoAspectRatio: "21:9",
+  });
+  assert.deepEqual(settings, {
+    videoDuration: 30,
+    videoResolution: "720p",
+    videoInputMode: "first-frame",
+    videoAspectRatio: "21:9",
+  });
+  const images = Array.from({ length: 20 }, (_, i) => `https://img.berryon.ai/${i}.png`);
+  assert.equal(getVideoInputReferenceLimit(model, "reference"), 20);
+  assert.equal(getVideoInputReferenceLimit(model, "first-frame"), 1);
+  for (const mode of getAllowedVideoInputModes(model)) {
+    for (const refs of [[], images.slice(0, getVideoInputReferenceLimit(model, mode))]) {
+      const input = canvasVideoInputs(mode, refs);
+      if (!refs.length) assert.deepEqual(input, {});
+      else if (mode === "reference")
+        assert.deepEqual(input, { videoInputMode: mode, referenceImages: refs });
+      else assert.deepEqual(input, { videoInputMode: mode, startImage: refs[0] });
+      assert.equal(
+        canvasOptionQuote(model, { ...settings, videoInputMode: mode }, refs),
+        30 * 96_000,
+      );
+    }
+  }
+  assert.equal(canvasOptionQuote(model, { videoDuration: 4 }, []), 4 * 96_000);
 });

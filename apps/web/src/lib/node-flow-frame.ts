@@ -67,6 +67,24 @@ function waitForVideoEvent(
   });
 }
 
+export async function readNodeFlowVideoDuration(
+  url: string,
+  createVideo = () => document.createElement("video"),
+): Promise<number | undefined> {
+  const video = createVideo();
+  video.preload = "metadata";
+  try {
+    const metadata = waitForVideoEvent(video, "loadedmetadata");
+    video.src = url;
+    await metadata;
+    return Number.isFinite(video.duration) && video.duration > 0 ? video.duration : undefined;
+  } finally {
+    video.removeAttribute("src");
+    video.load();
+    video.remove();
+  }
+}
+
 /** Seeks the detached video and resolves once the frame is ready. */
 function seekVideoFrame(video: HTMLVideoElement, time: number): Promise<void> {
   return new Promise<void>((resolve, reject) => {

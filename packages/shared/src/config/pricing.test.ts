@@ -182,6 +182,11 @@ describe("supplier pricing transparency catalog", () => {
         resolution: "1080p",
         duration: 5,
       }).microUsd,
+      "muse-video-2-720p-5s": quoteVideoMicroUsd({
+        modelId: "muse-video-2",
+        resolution: "720p",
+        duration: 5,
+      }).microUsd,
       "minimax-h3-768p-5s": quoteVideoMicroUsd({
         modelId: "minimax-h3",
         resolution: "768p",

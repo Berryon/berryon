@@ -74,7 +74,11 @@ Use a prompt alone or attach reference images. For Kling Long Image, choose **We
 - **APIMart** requires a reference image for a Seedream 4.5 batch. For text alone, request one image. Seedream 4.5 and 5 Lite accept up to 15 input and output images combined. FLUX.2 Pro accepts up to eight reference images and also limits their total pixel count.
 - **fal.ai** accepts up to ten reference images on Seedream 4.5 and 5 Lite. Nano Banana prompts need at least three characters. For FLUX.3 Image Klein with an external reference, select a specific aspect ratio if output dimensions matter.
 
-#### Video inputs with either key
+#### Video inputs
+
+**fal only** · [Meta Muse Video 2](https://fal.ai/models/meta/muse-video-2/text-to-video) generates 4–30 seconds at 720p. Use a prompt, a single first frame, or reference mode with up to 20 images, five audio clips and five videos. Each input video must last at least four seconds, with at most 30 seconds across all clips. [Video-to-video](https://fal.ai/models/meta/muse-video-2/video-to-video) bills both input and output seconds. A five-second input and a five-second output count as ten seconds.
+
+**Available with either key**
 
 Every row accepts text. **First frame** starts the shot from an image. **Reference images** guide its content. In the video canvas, connect images in the desired order for a first and last frame pair. Connect a clip to a model with video references to guide a new generation. Use Happy Horse video editing to modify the source clip itself.
 

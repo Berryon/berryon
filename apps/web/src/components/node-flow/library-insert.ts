@@ -1,4 +1,5 @@
 import { type NodeFlowMedia, nodeFlowNodeSchema } from "@repo/shared";
+import { readNodeFlowVideoDuration } from "@/lib/node-flow-frame";
 import type { InsertNodeFlowLibraryMedia, NodeFlowLibraryAsset } from "./library-types";
 
 export interface LibraryInsertScope {
@@ -32,10 +33,12 @@ export function libraryCopiedMedia(response: unknown): {
 
 export function createLibraryInsert({
   copy,
+  readVideoDuration = readNodeFlowVideoDuration,
   onInsert,
   notify,
 }: {
   copy: (input: { assetId: string; projectId: string; teamId?: string }) => Promise<unknown>;
+  readVideoDuration?: (url: string) => Promise<number | undefined>;
   onInsert: InsertNodeFlowLibraryMedia;
   notify: () => void;
 }) {
@@ -86,6 +89,15 @@ export function createLibraryInsert({
         if (!valid(attempt)) return;
         failure = "library.invalidCopy";
         const copied = libraryCopiedMedia(response);
+        if (copied.type === "video") {
+          const duration = await readVideoDuration(copied.media.url).catch(() => undefined);
+          if (!valid(attempt)) return;
+          if (
+            duration !== undefined &&
+            nodeFlowNodeSchema.shape.media.unwrap().shape.duration.safeParse(duration).success
+          )
+            copied.media.duration = duration;
+        }
         failure = "library.insertRejected";
         if (onInsert(copied.type, copied.media, title) !== true) throw new Error(failure);
       } catch (error) {

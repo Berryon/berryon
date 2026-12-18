@@ -38,6 +38,7 @@ export const modelDescriptions = {
     minimax_h3: "4–15s clips with audio, at 768P or 2K",
     grok_imagine_video_1_5: "1–15s clips with audio, up to 1080p",
     magi_2: "1080p clips with sound, 4–30 seconds",
+    muse_video_2: "4–30s at 720p · First frame or up to 20 reference images",
     happywan: "2–45s video with native audio, frames, and multimodal references",
     happywan_prime: "Faster 2–45s HappyWan tier with native audio and multimodal references",
   },

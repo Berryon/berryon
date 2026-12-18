@@ -5,7 +5,12 @@ import {
   buildFalOrdinaryImageSubmission,
   type GenerationExecutionSpec,
 } from "@repo/generation-core";
-import { type AIProvider, NANO_BANANA_3_MODEL_ID } from "@repo/shared";
+import {
+  type AIProvider,
+  buildMuseVideo2FalRequest,
+  MUSE_VIDEO_2_MODEL_ID,
+  NANO_BANANA_3_MODEL_ID,
+} from "@repo/shared";
 import { buildApimartImageGenerationBody } from "./apimart-image-adapter";
 import {
   buildApimartMidjourneyBody,
@@ -85,6 +90,15 @@ export function compileGenerationExecutionSpec(
 
   if (request.type === "image_inpaint" && provider === "apimart") {
     return spec("apimart-image", "v1/images/generations", buildApimartInpaintBody(request.request));
+  }
+
+  if (
+    request.type === "video_generate" &&
+    provider === "fal" &&
+    request.request.model === MUSE_VIDEO_2_MODEL_ID
+  ) {
+    const { endpoint, input } = buildMuseVideo2FalRequest(request.request);
+    return spec("fal-video", endpoint, input);
   }
 
   if (request.type === "video_generate" && provider === "apimart") {

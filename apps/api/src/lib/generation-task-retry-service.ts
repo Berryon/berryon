@@ -1,7 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import { readGenerationExecutionSpec } from "@repo/generation-core";
-import { extractImageTaskPayload } from "@repo/shared";
+import { type GenerationExecutionSpec, readGenerationExecutionSpec } from "@repo/generation-core";
+import {
+  extractImageTaskPayload,
+  extractVideoTaskPayload,
+  MUSE_VIDEO_2_MODEL_ID,
+} from "@repo/shared";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../db";
 import { agentMessages, generationDispatchOutbox, generationTasks } from "../db/schema";
@@ -38,6 +42,8 @@ import type { ProviderAvailabilityService } from "./image-provider-routing";
 import { withoutLegacyLayerizeBilling } from "./layerize-billing";
 import { runWithUserMediaByok } from "./media-byok-context";
 import { assertMediaResourceAccess, readVerifiedImageDimensions } from "./media-resource-access";
+import { readMuseAssets } from "./muse-reference-assets";
+import { refreshMuseVideoSnapshots } from "./muse-reference-videos";
 import { recordSecurityEvent } from "./security-audit";
 import { isSelfHostMode } from "./self-host-mode";
 
@@ -53,10 +59,11 @@ export { getRetryCapability };
 function preserveExecutionSpec(
   originalPayload: Record<string, unknown>,
   updatedPayload: Record<string, unknown>,
+  refreshedSpec?: GenerationExecutionSpec,
 ): Record<string, unknown> {
   return attachGenerationExecutionSpec(
     updatedPayload,
-    readGenerationExecutionSpec(originalPayload),
+    refreshedSpec ?? readGenerationExecutionSpec(originalPayload),
   );
 }
 
@@ -208,17 +215,38 @@ async function retryGenerationTasksInternal(input: {
       }
     }
   }
-  // Whole-batch wave: every task's reference images are checked concurrently instead of per task.
-  await assertRetryMediaModerated({ userId: input.userId, tasks: retryInputs });
+  const refreshedSpecs = new Map<string, GenerationExecutionSpec>();
+
   for (const task of retryInputs) {
     await assertGenerationPromptModerated(task.requestPayload);
     await assertMediaResourceAccess(input.userId, taskResourceReferences(task));
+    if (
+      task.type === "video_generate" &&
+      task.providerModel === MUSE_VIDEO_2_MODEL_ID &&
+      !existingRetryKeys.has(`retry:${input.retryRequestId}:${task.id}`)
+    ) {
+      const refreshed = await refreshMuseVideoSnapshots(input.userId, task.requestPayload);
+      if (refreshed) refreshedSpecs.set(task.id, refreshed);
+    }
     if (task.type === "image_generate") {
       const tagged = extractImageTaskPayload(task.requestPayload);
       if (tagged.operation === "upscale")
         await readVerifiedImageDimensions(tagged.payload.imageData);
     }
   }
+
+  await assertRetryMediaModerated({
+    userId: input.userId,
+    tasks: retryInputs.map((task) => {
+      const spec = refreshedSpecs.get(task.id);
+      if (!spec) return task;
+      const tagged = extractVideoTaskPayload(task.requestPayload);
+      return {
+        ...task,
+        requestPayload: { ...tagged, payload: readMuseAssets(tagged.payload, spec) },
+      };
+    }),
+  });
 
   const userByok = await getByokOverridesForUser(input.userId);
 
@@ -392,6 +420,7 @@ async function retryGenerationTasksInternal(input: {
       const requestPayload = preserveExecutionSpec(
         task.requestPayload,
         isDecompose ? withoutLegacyLayerizeBilling(task.requestPayload) : task.requestPayload,
+        refreshedSpecs.get(task.id),
       );
       const taskId = randomUUID();
       const [insertedTask] = await tx

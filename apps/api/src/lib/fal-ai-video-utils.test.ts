@@ -1,3 +1,9 @@
+import {
+  MAX_ASSET_AUDIO_SIZE,
+  MAX_BUFFERED_VIDEO_REFERENCE_SIZE,
+  MAX_UPLOAD_SIZE,
+} from "@repo/shared";
+import sharp from "sharp";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { generateFalVideo } from "./fal-ai";
 import {
@@ -319,6 +325,80 @@ describe("fal.ai multimodal reference staging", () => {
     subscribe.mockReset();
   });
   const origin = "http://localhost:8080/media";
+  it.each([
+    ["mp3", "audio/mpeg"],
+    ["wav", "audio/wav"],
+    ["aac", "audio/aac"],
+    ["m4a", "audio/mp4"],
+    ["ogg", "audio/ogg"],
+    ["webm", "audio/webm"],
+  ])("stages Muse local %s audio with the asset-library limit and MIME type", async (ext, mime) => {
+    vi.stubEnv("S3_PUBLIC_URL", origin);
+    vi.stubEnv("SELF_HOST_MODE", "true");
+    const key = `generation-prepared/muse/2026-12-18/clip.${ext}`;
+    const read = vi.spyOn(r2, "readR2Bytes").mockResolvedValue(Buffer.from("audio"));
+    upload.mockResolvedValue("https://uploads.example.test/audio");
+    subscribe.mockRejectedValue(new Error("stop after submit"));
+    await expect(
+      generateFalVideo({
+        model: "muse-video-2",
+        prompt: "sound @Audio1",
+        referenceAudios: [`${origin}/${key}`],
+      }),
+    ).rejects.toThrow("stop after submit");
+    expect(read).toHaveBeenCalledWith(key, MAX_ASSET_AUDIO_SIZE);
+    expect(upload.mock.calls[0][0].type).toBe(mime);
+    expect(subscribe).toHaveBeenCalledWith(
+      "meta/muse-video-2/reference-to-video",
+      expect.objectContaining({
+        input: expect.objectContaining({
+          reference_audio_urls: ["https://uploads.example.test/audio"],
+        }),
+      }),
+    );
+  });
+  it("uploads verified local Muse inputs to fal and uses video_urls for video-to-video", async () => {
+    vi.stubEnv("S3_PUBLIC_URL", origin);
+    vi.stubEnv("SELF_HOST_MODE", "true");
+    const key = "generation-prepared/muse/2026-12-18/clip.mp4";
+    const png = await sharp({ create: { width: 4, height: 4, channels: 3, background: "blue" } })
+      .png()
+      .toBuffer();
+    const read = vi
+      .spyOn(r2, "readR2Bytes")
+      .mockResolvedValueOnce(png)
+      .mockResolvedValue(Buffer.from("clip"));
+    upload
+      .mockResolvedValueOnce("https://uploads.example.test/first.png")
+      .mockResolvedValue("https://uploads.example.test/clip.mp4");
+    subscribe.mockRejectedValue(new Error("stop after submit"));
+    await expect(
+      generateFalVideo({
+        model: "muse-video-2",
+        prompt: "move @Video1",
+        videoInputMode: "reference",
+        referenceImages: [`${origin}/assets/first.png`],
+        referenceVideos: [`${origin}/${key}`],
+        referenceVideoSeconds: [4.5],
+      }),
+    ).rejects.toThrow("stop after submit");
+    expect(read).toHaveBeenCalledWith("assets/first.png", MAX_UPLOAD_SIZE);
+    expect(read).toHaveBeenCalledWith(key, MAX_BUFFERED_VIDEO_REFERENCE_SIZE);
+    expect(subscribe).toHaveBeenCalledWith(
+      "meta/muse-video-2/video-to-video",
+      expect.objectContaining({
+        input: {
+          prompt: "move @Video1",
+          duration: 5,
+          resolution: "720p",
+          aspect_ratio: "16:9",
+          reference_image_urls: ["https://uploads.example.test/first.png"],
+          video_urls: ["https://uploads.example.test/clip.mp4"],
+        },
+      }),
+    );
+  });
+
   it("refuses unsupported local audio before staging any media", async () => {
     const read = vi.spyOn(r2, "readR2Bytes").mockResolvedValue(Buffer.from("clip"));
     await expect(

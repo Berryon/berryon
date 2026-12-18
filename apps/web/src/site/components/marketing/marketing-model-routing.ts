@@ -16,6 +16,7 @@ export function getMarketingModelName(modelId: string) {
     "seedance-2.5": "Seedance 2.5",
     "seedance-2.0": "Seedance 2.0",
     "kling-v4.5-preview": "Kling 4.5 Preview",
+    "muse-video-2": "Meta Muse Video 2",
     happywan: "HappyWan",
     "happywan-prime": "HappyWan Prime",
   };

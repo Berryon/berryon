@@ -8,6 +8,7 @@ import type {
   GenerationTaskMetadata,
   InpaintImage,
 } from "@repo/shared";
+import { MUSE_VIDEO_2_MODEL_ID } from "@repo/shared";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
 import { agentEvents, generationDispatchOutbox, generationTasks, projects } from "../db/schema";
@@ -36,6 +37,8 @@ import {
   isKlingLongImageModel,
 } from "./kling-long-image-references";
 import { assertMediaResourceAccess } from "./media-resource-access";
+import { isMutableMuseImage, prepareMuseAssets } from "./muse-reference-assets";
+import { prepareMuseReferenceVideos } from "./muse-reference-videos";
 import { evaluateTaskReferenceImages } from "./reference-image-preparation";
 import { recordSecurityEvent } from "./security-audit";
 
@@ -270,6 +273,8 @@ async function submitGenerationTaskInternal(
     assertImageGenerationParameters(input.request);
     assertMidjourneyPromptLength(input.request);
   }
+  const prepareMuse =
+    input.type === "video_generate" && input.request.model === MUSE_VIDEO_2_MODEL_ID;
   // Both moderation layers run in the same wave: the request pays the slower call (~3.5s), not the
   // sum of the two. Reference images are only checked when the submission actually carries any.
   await Promise.all([
@@ -277,11 +282,13 @@ async function submitGenerationTaskInternal(
       existingReplay?.requestPayload ?? input.request,
       options?.intentText,
     ),
-    assertSubmissionMediaModerated({
-      userId: input.userId,
-      taskType: input.type,
-      requestPayload: buildRequestPayload(input),
-    }),
+    prepareMuse
+      ? undefined
+      : assertSubmissionMediaModerated({
+          userId: input.userId,
+          taskType: input.type,
+          requestPayload: buildRequestPayload(input),
+        }),
   ]);
   if (input.type === "video_generate") assertVideoGenerationParameters(input.request);
   const providerModel = getProviderModel(input);
@@ -325,10 +332,38 @@ async function submitGenerationTaskInternal(
   ) {
     await assertKlingLongImageReferenceFiles(input.request.referenceImages ?? []);
   }
-  const preparedInputUrls = await evaluateTaskReferenceImages(input);
+  let preparedInputUrls = await evaluateTaskReferenceImages(input);
+  let museRequest: GenerateVideoTaskRequest | undefined;
+  if (prepareMuse && input.type === "video_generate") {
+    museRequest = await prepareMuseAssets(input.userId, input.request);
+    preparedInputUrls = preparedInputUrls.filter((url) => !isMutableMuseImage(url));
+    await assertSubmissionMediaModerated({
+      userId: input.userId,
+      taskType: input.type,
+      requestPayload: buildRequestPayload({ ...input, request: museRequest }),
+    });
+    if (input.request.referenceVideos?.length) {
+      const verified = await prepareMuseReferenceVideos(
+        input.userId,
+        input.request.referenceVideos,
+      );
+      museRequest = { ...museRequest, ...verified };
+      input = {
+        ...input,
+        request: { ...input.request, referenceVideoSeconds: verified.referenceVideoSeconds },
+      };
+    }
+  }
   const effectiveMetadata =
     preparedInputUrls.length > 0 ? { ...input.metadata, preparedInputUrls } : input.metadata;
   const microUsdToReserve = await getMicroUsdToReserve(input);
+  const quoteDetails = {
+    microUsd: microUsdToReserve,
+    ...(museRequest?.referenceVideos?.length &&
+      input.type === "video_generate" && {
+        referenceVideoSeconds: input.request.referenceVideoSeconds,
+      }),
+  };
   const initialMediaInputs = getWorkflowMediaInputs(input);
   const capabilityProvider =
     desiredExecutionEngine === "cloudflare_workflow"
@@ -403,9 +438,13 @@ async function submitGenerationTaskInternal(
     needsInputPreparation: preparedInputUrls.length > 0,
   });
   let executionSpec: GenerationExecutionSpec | null = null;
-  if (executionEngine === "cloudflare_workflow") {
+  if (executionEngine === "cloudflare_workflow" || museRequest) {
     try {
-      executionSpec = compileGenerationExecutionSpec(preparedInput, provider);
+      const compiled =
+        museRequest && preparedInput.type === "video_generate"
+          ? { ...preparedInput, request: museRequest }
+          : preparedInput;
+      executionSpec = compileGenerationExecutionSpec(compiled, provider);
     } catch (error) {
       throw new GenerationTaskSubmissionError(
         error instanceof Error ? error.message : "Invalid provider request",
@@ -465,7 +504,7 @@ async function submitGenerationTaskInternal(
           "Refresh the page to review the current price before submitting.",
           409,
           "QUOTE_CHANGED",
-          { microUsd: microUsdToReserve },
+          quoteDetails,
         );
       }
       if (
@@ -481,7 +520,7 @@ async function submitGenerationTaskInternal(
           "Price changed. Please confirm again.",
           409,
           "QUOTE_CHANGED",
-          { microUsd: microUsdToReserve },
+          quoteDetails,
         );
       }
       await options?.beforeReserve?.(tx);

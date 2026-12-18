@@ -7,6 +7,7 @@ import {
   KLING_V4_LONG_IMAGE_DELIVERY_MS,
   KLING_V4_LONG_IMAGE_MODEL_ID,
   MAX_UPLOAD_SIZE,
+  MUSE_VIDEO_2_MODEL_ID,
   mediaKeyFromUrl,
   mediaReferenceSchema,
 } from "@repo/shared";
@@ -369,7 +370,11 @@ export async function generateFalVideo(params: GenerateVideoParams): Promise<Gen
     params.endImage ? resolveToUrl(params.endImage) : undefined,
   ]);
   const referenceVideos = await stageVideoReferences(params.referenceVideos, resolveVideoToUrl, 1);
-  const referenceAudios = await stageVideoReferences(params.referenceAudios, resolveAudioToUrl, 2);
+  const referenceAudios = await stageVideoReferences(
+    params.referenceAudios,
+    (url) => resolveAudioToUrl(url, modelId),
+    modelId === MUSE_VIDEO_2_MODEL_ID ? 1 : 2,
+  );
 
   const {
     endpoint: falEndpoint,

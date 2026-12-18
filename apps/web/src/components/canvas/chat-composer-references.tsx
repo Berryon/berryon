@@ -105,13 +105,17 @@ export function getCanvasReferenceImages(editor: Editor): RefImage[] {
   );
 }
 
-export function getSelectedCanvasReferenceImages(editor: Editor): RefImage[] {
+export function getSelectedCanvasReferenceImages(
+  editor: Editor,
+  limit = MAX_AGENT_REFERENCE_IMAGES,
+): RefImage[] {
   return addReferenceImages(
     [],
     editor
       .getSelectedShapeIds()
       .map((shapeId) => getCanvasReferenceImage(editor, String(shapeId)))
       .filter((ref): ref is RefImage => Boolean(ref)),
+    limit,
   );
 }
 

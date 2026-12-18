@@ -12,9 +12,10 @@ import {
   VIDEO_MODEL_PRICING_MAP,
 } from "@repo/shared";
 import fc from "fast-check";
-import { createNodeFlowNode, createNodeFlowRun } from "./node-flow";
+import { createNodeFlowNode, createNodeFlowRun, getNodeFlowInputs } from "./node-flow";
 import { createNodeFlowBatchQueue, nodeFlowBatchTotal } from "./node-flow-batch-queue";
 import { checkNodeFlowGroupStep, planNodeFlowGroupExecution } from "./node-flow-group-execution";
+import { videoModelQuote } from "./node-flow-model-quote";
 import { previewNodeFlowRequest, quoteNodeFlowRequest } from "./node-flow-quote";
 import { getNodeFlowVideoAspectRatios } from "./node-flow-video-settings";
 
@@ -261,4 +262,36 @@ test("missing Cloud prices do not block self-host runs, group validation or batc
   assert.equal(planNodeFlowGroupExecution(doc, "g")?.canRun, false);
   assert.equal(createNodeFlowBatchQueue(doc, ["video"], 0).entries.length, 0);
   for (const node of doc.nodes) assert.throws(() => previewNodeFlowRequest(doc, node));
+});
+
+test("Muse picker, preview, batch, group and submission count fractional video inputs and exclude audio", () => {
+  const doc = createNodeFlowDocument();
+  const video = {
+    model: "muse-video-2",
+    resolution: "720p",
+    mode: "reference",
+    duration: 5,
+    aspectRatio: "16:9",
+  } as const;
+  const shot = createNodeFlowNode("video", { x: 0, y: 0 }, { id: "shot", prompt: "Move", video });
+  for (const [id, type, duration] of [
+    ["a", "video", 4.125],
+    ["b", "video", 5.25],
+    ["c", "audio", 35],
+  ] as const) {
+    const media = {
+      id,
+      duration,
+      url: `https://img.berryon.ai/${id}${type === "video" ? ".mp4" : ".mp3"}`,
+    };
+    doc.nodes.push(createNodeFlowNode(type, { x: 0, y: 0 }, { id, media }));
+    doc.edges.push({ id, source: id, target: "shot" });
+  }
+  const step = checkQuote(doc, shot);
+  assert.equal(step.microUsd, 14.375 * 96_000);
+  assert.equal(videoModelQuote(video, getNodeFlowInputs(doc, shot.id), []), step.microUsd);
+  doc.nodes[0].media!.duration = 3.99;
+  assert.equal(videoModelQuote(video, getNodeFlowInputs(doc, shot.id), []), null);
+  assert.throws(() => previewNodeFlowRequest(doc, shot), /museInvalidVideoDuration/);
+  assert.equal(createNodeFlowBatchQueue(doc, [shot.id], 0).entries.length, 0);
 });

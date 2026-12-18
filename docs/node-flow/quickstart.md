@@ -46,6 +46,8 @@ After [configuring APIMart or fal.ai](../self-hosting.md#provider-keys), create 
 1. Add an **Image** node. Choose **Nano Banana 2**, 1K, one image. Type “A blue ceramic cup on a white table in morning light” directly in its prompt. Generate once and check that the image appears.
 2. Add a **Video** node. Choose **Kling 3.0 Pro**, text-to-video, 16:9, five seconds. Type “A slow camera push toward a blue ceramic cup as steam rises” and generate once. Check **Tasks**, play the clip and reopen the project to confirm it was saved.
 
+With a fal key you can also choose **Meta Muse Video 2**. Try the same five-second prompt at 720p. To animate the cup image, connect it to the video node and select **First frame**. To guide a new shot with a clip, select **Reference**. Check the estimate again after connecting a video because fal charges for its duration too.
+
 These steps use the media provider alone. The AI writing button in a text node uses a language model separately.
 
 ## Beta limits and feedback

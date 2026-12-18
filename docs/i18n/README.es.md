@@ -77,10 +77,10 @@ Añade las claves que necesites a `.env.selfhost` y vuelve a ejecutar `sh script
 | Agente de diseño y redacción con IA | `OPENAI_API_KEY` o `ANTHROPIC_API_KEY` |
 
 <details>
-<summary>fal.ai (<code>FAL_KEY</code>) · 19 modelos de imagen y 15 de vídeo</summary>
+<summary>fal.ai (<code>FAL_KEY</code>) · 19 modelos de imagen y 16 de vídeo</summary>
 
 - **Imágenes** — Nano Banana 2, 2.1, 3, Pro · GPT Image 2, 2.5 Flare, 2.5 Sunburst, 2.6 Flare, 2.6 Sunburst · Seedream 4.5, 5 Lite, 5 Pro, 5.5 · FLUX.2 Pro, FLUX.3 Image, FLUX.3 Image Klein · Kling Image 4.0, Kling Image 4.0 Long Image · Ideogram 4.5
-- **Vídeos** — Veo 3.1, 3.1 Fast · Kling 3.0 Pro, 4.5 Preview · Seedance 1.5 Pro, 2.0, 2.0 Fast, 2.5, 2.5 Flash · MiniMax H3 · Grok Imagine Video 1.5 · Happy Horse · MAGI-2 · HappyWan, HappyWan Prime
+- **Vídeos** — Veo 3.1, 3.1 Fast · Kling 3.0 Pro, 4.5 Preview · Seedance 1.5 Pro, 2.0, 2.0 Fast, 2.5, 2.5 Flash · MiniMax H3 · Grok Imagine Video 1.5 · Happy Horse · MAGI-2 · HappyWan, HappyWan Prime · Meta Muse Video 2
 
 </details>
 

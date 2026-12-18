@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
-import type { AIProvider } from "@repo/shared";
+import { readGenerationExecutionSpec } from "@repo/generation-core";
 import {
+  type AIProvider,
   extractImageTaskPayload,
   extractVideoEditTaskPayload,
   extractVideoTaskPayload,
+  MUSE_VIDEO_2_MODEL_ID,
 } from "@repo/shared";
 import sharp from "sharp";
 import { generateVideoKey } from "../routes/ai-images/helpers";
@@ -46,6 +48,8 @@ import type {
 } from "./generation-types";
 import { prepareInpaintInputs } from "./inpaint-input-preparation";
 import { runWithUserMediaByok } from "./media-byok-context";
+import { readMuseAssets } from "./muse-reference-assets";
+import { museVideoSnapshots } from "./muse-reference-videos";
 import { getProviderTaskFailure } from "./provider-errors";
 import { createProviderRequestIdRecorder } from "./provider-request-id-recorder";
 import { getProviderRetryDelayMs, isRetryableProviderError } from "./provider-retry";
@@ -723,10 +727,16 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       }
 
       const taggedVideo = extractVideoTaskPayload(task.requestPayload);
-      const request = taggedVideo.payload;
+      let request = taggedVideo.payload;
       let generation: GenerateVideoResult;
 
       try {
+        if (request.model === MUSE_VIDEO_2_MODEL_ID) {
+          const spec = readGenerationExecutionSpec(task.requestPayload);
+          request = readMuseAssets(request, spec);
+          if (request.referenceVideos?.length)
+            request.referenceVideos = museVideoSnapshots(spec, request.referenceVideos.length);
+        }
         generation = await runProviderTask(task, async () => {
           const preparedUrls =
             taggedVideo.inputPreparation === "media-v1" &&
