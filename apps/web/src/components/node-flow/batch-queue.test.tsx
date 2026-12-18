@@ -115,53 +115,63 @@ test("an unpriced v1 queue is discarded once for just the mounted project", asyn
   assert.equal(notices.mock.calls[0].arguments[0], nodeFlow.batch.unconfirmedQueue);
 });
 
-test("a price change during confirmation reopens the batch with the revised total", async (context) => {
-  const { toast } = await import("sonner");
-  const notices = context.mock.method(toast, "info", () => 0);
-  const doc = createNodeFlowDocument();
-  const shot = createNodeFlowNode(
-    "video",
-    { x: 0, y: 0 },
-    {
-      id: "shot",
-      prompt: "move",
-      video: {
-        model: "happywan",
-        mode: "text",
-        resolution: "480p",
-        duration: 2,
-        aspectRatio: "16:9",
+for (const promoExpiry of [false, true]) {
+  test(`a ${promoExpiry ? "Muse promo expiry" : "duration change"} during confirmation reopens the batch with the revised total`, async (context) => {
+    let now = Date.parse("2026-12-31T23:59:59Z");
+    context.mock.method(Date, "now", () => now);
+    const { toast } = await import("sonner");
+    const notices = context.mock.method(toast, "info", () => 0);
+    const doc = createNodeFlowDocument();
+    const shot = createNodeFlowNode(
+      "video",
+      { x: 0, y: 0 },
+      {
+        id: "shot",
+        prompt: "move",
+        video: {
+          model: promoExpiry ? "muse-video-2" : "happywan",
+          mode: "text",
+          resolution: promoExpiry ? "720p" : "480p",
+          duration: promoExpiry ? 5 : 2,
+          aspectRatio: "16:9",
+        },
       },
-    },
-  );
-  doc.nodes.push(shot);
-  const submissions: unknown[] = [];
-  const view = render(
-    <I18nextProvider i18n={i18n}>
-      <DialogsProvider>
-        <NodeFlowBatchQueue
-          container={document.body}
-          document={doc}
-          readDocument={() => doc}
-          projectId="requote"
-          open
-          runNode={async (_, approval) => {
-            submissions.push(approval?.approvedMicroUsd);
-          }}
-        />
-      </DialogsProvider>
-    </I18nextProvider>,
-  );
-  fireEvent.click(view.getByRole("button", { name: /Start batch.*0.120/ }));
-  shot.draft.video!.duration = 4;
-  fireEvent.click(await view.findByRole("button", { name: "Start batch" }));
-  await view.findByText(/Generate 1 shot.*0.240/);
-  assert.equal(notices.mock.callCount(), 1);
-  assert.deepEqual(submissions, []);
-  fireEvent.click(view.getByRole("button", { name: "Start batch" }));
-  await waitFor(() => assert.deepEqual(submissions, [240_000]));
-});
-
+    );
+    doc.nodes.push(shot);
+    const submissions: unknown[] = [];
+    const view = render(
+      <I18nextProvider i18n={i18n}>
+        <DialogsProvider>
+          <NodeFlowBatchQueue
+            container={document.body}
+            document={doc}
+            readDocument={() => doc}
+            projectId={promoExpiry ? "muse-requote" : "requote"}
+            open
+            runNode={async (_, approval) => {
+              submissions.push(approval?.approvedMicroUsd);
+            }}
+          />
+        </DialogsProvider>
+      </I18nextProvider>,
+    );
+    fireEvent.click(
+      view.getByRole("button", { name: promoExpiry ? /Start batch.*0.240/ : /Start batch.*0.120/ }),
+    );
+    if (promoExpiry) {
+      now += 1000;
+      act(() => {
+        window.dispatchEvent(new window.Event("pageshow"));
+      });
+    } else shot.draft.video!.duration = 4;
+    fireEvent.click(await view.findByRole("button", { name: "Start batch" }));
+    await view.findByText(promoExpiry ? /Generate 1 shot.*0.480/ : /Generate 1 shot.*0.240/);
+    assert.equal(notices.mock.callCount(), 1);
+    assert.deepEqual(submissions, []);
+    fireEvent.click(view.getByRole("button", { name: "Start batch" }));
+    await waitFor(() => assert.deepEqual(submissions, [promoExpiry ? 480_000 : 240_000]));
+  });
+}
 for (const action of ["clear before POST", "close popover", "clear after POST"] as const) {
   test(`batch: ${action} with a submission in flight`, async () => {
     const doc = createNodeFlowDocument();

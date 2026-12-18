@@ -47,6 +47,10 @@ describe("self-host task admission without a price catalog", () => {
     generate,
     {
       type: "video_generate",
+      request: { model: "muse-video-2", prompt: "A blue boat", duration: 4, aspectRatio: "16:9" },
+    },
+    {
+      type: "video_generate",
       request: {
         prompt: "a tea cup",
         model: "veo-3.1-fast-generate-preview",

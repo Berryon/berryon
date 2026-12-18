@@ -96,7 +96,8 @@ test("projecting a menu after changing settings covers every registered model", 
   }
 });
 
-test("Muse design canvas exposes text, first-frame and 20 image references at the same output rate", () => {
+test("Muse design canvas exposes text, first-frame and 20 image references at the same output rate", (t) => {
+  t.mock.method(Date, "now", () => Date.parse("2027-01-01T00:00:00Z"));
   const model = VIDEO_MODELS["muse-video-2"];
   assert.deepEqual(getAllowedVideoInputModes(model), ["first-frame", "reference"]);
   const settings = clampVideoParamsForModel(model, {

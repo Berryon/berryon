@@ -112,6 +112,25 @@ export function getRefundLedgerTypeForTaskType(
 
 export const probeImageDimensions = readVerifiedImageDimensions;
 
+export function quoteVideoReservation(request: GenerateVideoTaskRequest) {
+  if (isSelfHostMode()) return { microUsdToReserve: 0, pricingMetadata: undefined };
+  const pricingAtMs = Date.now();
+  const quote = quoteVideoMicroUsd({
+    modelId: request.model,
+    duration: request.duration,
+    resolution: request.resolution,
+    referenceVideoSeconds: request.referenceVideoSeconds,
+    atMs: pricingAtMs,
+  });
+  return {
+    microUsdToReserve: quote.microUsd,
+    pricingMetadata:
+      request.model === MUSE_VIDEO_2_MODEL_ID
+        ? { pricingAtMs, pricingMultiplier: quote.breakdown.multiplier }
+        : undefined,
+  };
+}
+
 /** Keep media constraints mandatory even when no account balance is charged. */
 export async function getMicroUsdToReserve(input: SubmitGenerationRequest): Promise<number> {
   if (input.type === "image_inpaint") {
@@ -180,12 +199,7 @@ export async function getMicroUsdToReserve(input: SubmitGenerationRequest): Prom
   }
 
   if (input.type === "video_generate") {
-    return quoteVideoMicroUsd({
-      modelId: input.request.model,
-      duration: input.request.duration,
-      resolution: input.request.resolution,
-      referenceVideoSeconds: input.request.referenceVideoSeconds,
-    }).microUsd;
+    return quoteVideoReservation(input.request).microUsdToReserve;
   }
 
   if (input.type === "video_edit") {

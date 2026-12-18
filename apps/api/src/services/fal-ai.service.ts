@@ -6,6 +6,7 @@
 import type { AIModel, AspectRatio, ImageSize, VideoModel } from "@repo/shared";
 import {
   findProviderForModel,
+  MUSE_VIDEO_2_MODEL_ID,
   quoteFixedOperationMicroUsd,
   quoteImageMicroUsd,
   quoteVideoMicroUsd,
@@ -131,12 +132,15 @@ export class FalAIService implements IAIService {
   }
 
   estimateVideoMicroUsd(params: GenerateVideoParams): number {
-    return quoteVideoMicroUsd({
+    const quote = quoteVideoMicroUsd({
       modelId: (params.model || "kling-v3-pro") as VideoModel,
       duration: params.duration,
       resolution: params.resolution,
       referenceVideoSeconds: params.referenceVideoSeconds,
-    }).microUsd;
+    });
+    return params.model === MUSE_VIDEO_2_MODEL_ID && isSelfHostMode()
+      ? quote.supplierMicroUsd
+      : quote.microUsd;
   }
 
   isConfigured(): boolean {

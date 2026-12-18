@@ -10,9 +10,12 @@ import { resolveNodeFlowImageGeneration } from "./node-flow-image-settings";
 import { getNodeFlowReferences, projectNodeFlowPrompt } from "./node-flow-references";
 import { quoteNodeFlowVideo, resolveNodeFlowVideoGeneration } from "./node-flow-video-settings";
 
-export function quoteNodeFlowRequest(request: NodeFlowSubmission["request"]) {
+export function quoteNodeFlowRequest(
+  request: NodeFlowSubmission["request"],
+  museQuoteAtMs?: number,
+) {
   if (env.VITE_SELF_HOST_MODE) return 0;
-  if (request.kind === "video") return quoteNodeFlowVideo(request.input);
+  if (request.kind === "video") return quoteNodeFlowVideo(request.input, museQuoteAtMs);
   const input = request.input;
   return quoteImageMicroUsd({
     ...input,
@@ -26,13 +29,14 @@ export function previewNodeFlowRequest(
   document: NodeFlowDocument,
   node: NodeFlowNode,
   useFrozenRequest = false,
+  museQuoteAtMs?: number,
 ) {
   const run = getNodeFlowRun(document, node.id);
   if (run?.status === "unknown" || (useFrozenRequest && isNodeFlowRunActive(run))) {
     return {
       signature: JSON.stringify(run.request),
       videoInput: run.request.kind === "video" ? run.request.input : undefined,
-      microUsd: quoteNodeFlowRequest(run.request),
+      microUsd: quoteNodeFlowRequest(run.request, museQuoteAtMs),
       numberOfImages: run.request.kind === "image" ? run.request.input.numberOfImages : undefined,
     };
   }
@@ -56,6 +60,6 @@ export function previewNodeFlowRequest(
   return {
     signature: JSON.stringify([sources, prompt.trim(), input]),
     videoInput: input,
-    microUsd: quoteNodeFlowVideo(input),
+    microUsd: quoteNodeFlowVideo(input, museQuoteAtMs),
   };
 }

@@ -65,11 +65,13 @@ export interface NodeFlowRequote {
   signature: string;
   microUsd: number;
   previousMicroUsd?: number;
+  localMicroUsd?: number;
 }
 
 export type NodeFlowRequotes = ReadonlyMap<string, NodeFlowRequote>;
 
 export interface NodeFlowGroupExecutionOptions {
+  museQuoteAtMs?: number;
   requotes?: NodeFlowRequotes;
   availableMicroUsd?: number;
   billingEnabled?: boolean;
@@ -198,13 +200,14 @@ export function planNodeFlowGroupExecution(
   const upstreamByNode = collectGeneratingUpstreams(document, members);
   // Non-generating members (text/audio/playlist...) are context, not work: the plan only lists the
   // nodes that can actually run, still ordered by the full in-group dependency topology.
+  const museQuoteAtMs = options.museQuoteAtMs ?? Date.now();
   const steps: NodeFlowGroupExecutionStep[] = orderedIds.flatMap((nodeId) => {
     const node = nodesById.get(nodeId) as NodeFlowNode;
     if (!isGeneratingNode(node)) return [];
     const sourceIds = document.edges
       .filter((edge) => edge.target === nodeId)
       .map((edge) => edge.source);
-    const quote = previewNodeFlowGroupStep(projected, node);
+    const quote = previewNodeFlowGroupStep(projected, node, false, museQuoteAtMs);
     if (work && quote && pendingIds.has(nodeId)) {
       if (node.type === "image") work.images += quote.numberOfImages ?? 1;
       else {
@@ -216,6 +219,7 @@ export function planNodeFlowGroupExecution(
     const requoted =
       updated &&
       updated.signature === quote?.signature &&
+      (updated.localMicroUsd === undefined || updated.localMicroUsd === quote.microUsd) &&
       (!updated.runId || getNodeFlowRun(document, nodeId)?.id === updated.runId);
 
     return [
@@ -518,9 +522,10 @@ export function previewNodeFlowGroupStep(
   document: NodeFlowDocument,
   node: NodeFlowNode,
   recovering = false,
+  museQuoteAtMs?: number,
 ) {
   try {
-    return previewNodeFlowRequest(document, node, recovering);
+    return previewNodeFlowRequest(document, node, recovering, museQuoteAtMs);
   } catch {
     return null;
   }

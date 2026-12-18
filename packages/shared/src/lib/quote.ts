@@ -25,6 +25,7 @@ import {
 } from "./happywan";
 import type { KlingLongImageOptions } from "./kling-long-image";
 import { klingLongImageSupplierUsd } from "./kling-long-image";
+import { isMuseVideo2PromoActive, MUSE_VIDEO_2_PROMO_MULTIPLIER } from "./muse-video-2";
 import {
   clampNanoBanana3InpaintDimensions,
   NANO_BANANA_3_DECOMPOSE_MAX_LAYERS,
@@ -210,6 +211,7 @@ const generationDefaults: Partial<Record<PricingProfileId, VideoResolution>> = {
 
 export function quoteVideoMicroUsd(input: {
   modelId: VideoModel;
+  atMs?: number;
   duration?: number;
   resolution?: VideoResolution;
   /** Input video clip durations in seconds for HappyWan and Muse Video 2. */
@@ -227,6 +229,7 @@ export function quoteVideoMicroUsd(input: {
     return buildQuote({
       profileId: profile.id,
       baseMicroUsd: profile.baseMicroUsd,
+      multiplier: isMuseVideo2PromoActive(input.atMs) ? MUSE_VIDEO_2_PROMO_MULTIPLIER : 1,
       quantity: duration + seconds.reduce((sum, s) => sum + s, 0),
     });
   }

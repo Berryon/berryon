@@ -1,4 +1,4 @@
-import { formatCostUsd } from "@repo/shared";
+import { formatCostUsd, microUsdToUsd } from "@repo/shared";
 import { env } from "@/env";
 
 export const billingEnabled = !env.VITE_SELF_HOST_MODE;
@@ -11,6 +11,17 @@ function costLabel(microUsd: number) {
   return formatCostLabel(microUsd, billingEnabled);
 }
 
-export function useCostLabel() {
-  return costLabel;
+export function formatApprovalLabel(microUsd: number, billing: boolean): string {
+  if (!billing) return "";
+  if (microUsd % 1000 === 0) return formatCostUsd(microUsd);
+  const usd = microUsdToUsd(Math.abs(microUsd)).toFixed(6).replace(/0+$/, "");
+  return `${microUsd < 0 ? "-" : ""}$${usd}`;
+}
+
+function approvalLabel(microUsd: number) {
+  return formatApprovalLabel(microUsd, billingEnabled);
+}
+
+export function useCostLabel(precision: "compact" | "approval" = "compact") {
+  return precision === "approval" ? approvalLabel : costLabel;
 }

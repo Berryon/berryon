@@ -14,6 +14,7 @@ import { type TLImageShape, type TLShapeId, useEditor } from "tldraw";
 import { useGenerationHandlers } from "@/hooks/use-generation-handlers";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import { useMoodboardDetail } from "@/hooks/use-moodboards";
+import { useMuseVideo2Promo } from "@/hooks/use-muse-video-2-promo";
 import type { SelectionScreenPosition, SelectionState } from "@/hooks/use-selection-state";
 import { billingEnabled } from "@/lib/billing-display";
 import {
@@ -83,6 +84,7 @@ export function FloatingActionBar({
   videoEditShapeId,
   onExitVideoEdit,
 }: FloatingActionBarProps) {
+  useMuseVideo2Promo();
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const editMode = useAIStore((s) => s.editMode);

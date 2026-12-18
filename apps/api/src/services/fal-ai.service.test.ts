@@ -1,3 +1,4 @@
+import { MUSE_VIDEO_2_PROMO_END_MS } from "@repo/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const editFalVideoMock = vi.fn();
@@ -34,6 +35,27 @@ describe("FalAIService", () => {
       delete process.env.SELF_HOST_MODE;
     } else {
       process.env.SELF_HOST_MODE = originalSelfHostMode;
+    }
+  });
+
+  it("estimates the current Muse supplier rate without platform markup on self-host", async () => {
+    process.env.SELF_HOST_MODE = "true";
+    const service = await createService();
+    const input = {
+      model: "muse-video-2",
+      duration: 4,
+      referenceVideoSeconds: [4.5],
+      prompt: "pan",
+    };
+    const clock = vi.spyOn(Date, "now").mockReturnValue(MUSE_VIDEO_2_PROMO_END_MS - 1);
+    try {
+      expect(service.estimateVideoMicroUsd(input)).toBe(340_000);
+      clock.mockReturnValue(MUSE_VIDEO_2_PROMO_END_MS);
+      expect(service.estimateVideoMicroUsd(input)).toBe(680_000);
+      process.env.SELF_HOST_MODE = "false";
+      expect(service.estimateVideoMicroUsd(input)).toBe(816_000);
+    } finally {
+      clock.mockRestore();
     }
   });
 

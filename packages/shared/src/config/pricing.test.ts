@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MUSE_VIDEO_2_PROMO_END_MS } from "../lib/muse-video-2";
 import { quoteImageMicroUsd, quoteVideoMicroUsd } from "../lib/quote";
 import { usdToMicroUsd } from "./billing";
 import {
@@ -184,6 +185,7 @@ describe("supplier pricing transparency catalog", () => {
       }).microUsd,
       "muse-video-2-720p-5s": quoteVideoMicroUsd({
         modelId: "muse-video-2",
+        atMs: MUSE_VIDEO_2_PROMO_END_MS,
         resolution: "720p",
         duration: 5,
       }).microUsd,

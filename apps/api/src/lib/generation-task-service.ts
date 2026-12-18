@@ -58,6 +58,7 @@ import {
   getLedgerTypeForSubmission,
   getMicroUsdToReserve,
   getProviderModel,
+  quoteVideoReservation,
   type RemoveBackgroundTaskRequest,
   type UpscaleImageTaskRequest,
   type VectorizeImageTaskRequest,
@@ -356,14 +357,9 @@ async function submitGenerationTaskInternal(
   }
   const effectiveMetadata =
     preparedInputUrls.length > 0 ? { ...input.metadata, preparedInputUrls } : input.metadata;
-  const microUsdToReserve = await getMicroUsdToReserve(input);
-  const quoteDetails = {
-    microUsd: microUsdToReserve,
-    ...(museRequest?.referenceVideos?.length &&
-      input.type === "video_generate" && {
-        referenceVideoSeconds: input.request.referenceVideoSeconds,
-      }),
-  };
+  const price = museRequest
+    ? { museRequest }
+    : { fixedMicroUsd: await getMicroUsdToReserve(input) };
   const initialMediaInputs = getWorkflowMediaInputs(input);
   const capabilityProvider =
     desiredExecutionEngine === "cloudflare_workflow"
@@ -494,8 +490,17 @@ async function submitGenerationTaskInternal(
         });
       }
 
+      const { microUsdToReserve, pricingMetadata } = price.museRequest
+        ? quoteVideoReservation(price.museRequest)
+        : { microUsdToReserve: price.fixedMicroUsd, pricingMetadata: undefined };
+      const quoteDetails = {
+        microUsd: microUsdToReserve,
+        ...(price.museRequest?.referenceVideos?.length && {
+          referenceVideoSeconds: price.museRequest.referenceVideoSeconds,
+        }),
+      };
       if (
-        source === "marketing_tool" &&
+        (source === "marketing_tool" || (source === "ui" && prepareMuse)) &&
         !isSelfHostMode() &&
         microUsdToReserve > 0 &&
         options?.approvedMicroUsd === undefined
@@ -559,6 +564,7 @@ async function submitGenerationTaskInternal(
         metadata: {
           ...(input.projectId ? { projectId: input.projectId } : {}),
           taskType: input.type,
+          ...pricingMetadata,
           ...(options?.approvedMicroUsd !== undefined
             ? { approvedMicroUsd: options.approvedMicroUsd }
             : {}),
