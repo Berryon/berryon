@@ -1,44 +1,47 @@
+<h1 align="center"><img src="../../apps/web/public/web-app-manifest-192x192.png" width="42" height="42" alt="" /> Berryon</h1>
+
 <div align="center">
 
-<img src="../../apps/web/public/web-app-manifest-192x192.png" width="72" height="72" alt="" />
+**Lovart + TapNow를 대체하는 오픈 소스 제작 도구**
 
-# Berryon
+무한 캔버스에서 브랜드 비주얼을 디자인하고 영상 캔버스에서 단편 영화와 숏폼 드라마를 한 컷씩 만드세요.
 
-**그래픽 디자인과 영상 제작을 위한 AI 작업 공간**
+**[Berryon Cloud 사용해 보기](https://berryon.ai/ko)**　·　**[Docker로 로컬에서 실행하기](#docker로-로컬에서-실행하기)**　·　[5초 영상 재생](https://berryon.ai/home-v2/studio/ball.mp4)
 
-Berryon은 Lovart + TapNow를 대체할 수 있는 오픈 소스 제작 도구입니다. 무한 캔버스에서 포스터를 디자인하거나 AI 모델을 연결해 한 컷씩 단편 영화를 만들어 보세요.
-
-[Berryon Cloud 사용해 보기](https://berryon.ai) · [Docker로 로컬에서 실행하기](#docker로-로컬에서-실행하기)
+<a href="https://berryon.ai/ko#design"><img src="../assets/oss/mono-silver.webp" width="49%" alt="MONO · 실버 컬렉션" /></a>
+<a href="https://berryon.ai/home-v2/studio/ball.mp4"><img src="../assets/oss/summer-swing.webp" width="49%" alt="한여름의 한 방" /></a>
 
 [English](../../README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | **한국어** | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
-
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](../../LICENSE)
-[![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
-[![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
 </div>
 
 ## Berryon으로 만들 수 있는 것
 
-### 디자인 캔버스
+### 디자인 캔버스 · 제품 사진 한 장으로 만드는 광고 캠페인
 
-무한 캔버스에 사진과 글자, 브랜드 로고를 배치해 제품 포스터를 만드세요. 디자인 에이전트에 참고 이미지나 무드보드를 제공하면 여러 시안을 나란히 놓고 비교할 수 있습니다.
+**MONO · 실버 컬렉션**　[디자인 과정 보기 ↗](https://berryon.ai/ko#design)
 
-![디자인 캔버스에 배치한 제품 디자인과 참고 이미지](../assets/oss/infinite-design-canvas.png)
+헤드폰 사진 한 장으로 시작하세요. **디자인 에이전트**에게 조명 세 가지를 요청하고 결과를 나란히 비교하세요. 이어컵의 금속 질감을 다듬은 다음 제품 사진과 착용 사진, 세부 컷을 한 장의 제안서로 구성합니다.
 
-### 영상 캔버스(베타)
+![MONO 헤드폰과 착용 사진, 세부 컷을 배치한 디자인 캔버스](../assets/oss/design-canvas.webp)
 
-텍스트 노드를 이미지 노드에 연결해 키프레임을 만들고, 그 이미지로 영상 한 컷을 생성하세요. 스토리보드에서 컷 순서를 정하고 타임라인에 자막과 내레이션을 추가한 뒤 브라우저에서 완성된 영상을 내보낼 수 있습니다. [첫 영상 만들기](../node-flow/quickstart.md)
+### 영상 캔버스(베타) · 스토리보드에서 단편 영화까지
 
-![영상 캔버스에서 연결한 노드와 편집 타임라인](../assets/oss/node-flow-beta.png)
+**한여름의 한 방**　▶ [5초 영상 재생](https://berryon.ai/home-v2/studio/ball.mp4) · [첫 영상 만들기](../node-flow/quickstart.md)
+
+타자의 눈빛을 **1.25초** 동안 보여 주고 와이드 샷으로 전환해 **3.75초** 동안 스윙을 담습니다. 텍스트와 키프레임, 영상 노드를 연결하고 스토리보드에서 순서를 확인하세요. 타임라인에서 컷을 다듬고 자막이나 음성을 추가한 뒤 브라우저에서 MP4로 내보낼 수 있습니다.
+
+![한여름의 한 방의 키프레임과 영상 노드, 두 컷으로 구성된 타임라인](../assets/oss/video-canvas.webp)
 
 ## 시작하기
 
 ### Berryon Cloud 사용하기
 
-[Berryon Cloud에 로그인](https://berryon.ai)하면 별도의 설치나 API 키 없이 시작할 수 있습니다. 생성할 때마다 모델 제공업체의 요금에 플랫폼 수수료 20%를 더한 금액이 선불 잔액에서 차감됩니다. [요금 보기](https://berryon.ai/compare-pricing)
+가입하면 1달러 크레딧이 제공됩니다. 구독이나 API 키 없이 브라우저에서 바로 시작하고 생성 전에 요금을 확인하세요. 공급자 API 요금에 플랫폼 수수료 20%를 더한 금액이 선불 잔액에서 차감됩니다. [Berryon Cloud 사용해 보기](https://berryon.ai/ko) · [요금 보기](https://berryon.ai/compare-pricing)
 
 ### Docker로 로컬에서 실행하기
+
+[![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
 GPU나 API 키 없이도 두 캔버스에서 작업을 편집하고 내보낼 수 있습니다.
 
@@ -119,6 +122,9 @@ pnpm db:migrate
 각각 별도의 터미널에서 `pnpm dev:api`, `pnpm dev:web`, `pnpm dev:worker`를 실행하세요.
 
 ## 라이선스
+
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](../../LICENSE)
+[![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 
 Berryon은 [AGPL-3.0-only](../../LICENSE) 또는 [DUMBOTECH LTD](https://berryon.ai/enterprise)의 [상용 라이선스](../../COMMERCIAL-LICENSE.md)로 사용할 수 있습니다. 상용 라이선스 문의는 `enterprise@berryon.ai`로 보내 주세요. 외부 기여자는 [CLA](../../CLA.md)에 동의해야 합니다.
 

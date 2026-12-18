@@ -35,8 +35,8 @@ Use **Fit view** to find off-screen nodes. A connection supplies context to the 
 ## Before using an AI model
 
 - Review the price, number of outputs, resolution, clip length and connected reference media. Model input limits differ. Text shortcuts fill an instruction. **Generate** or Cmd/Ctrl+Enter submits it.
-- On Cloud, text generation costs $0.0024 plus $0.0012 per reference image when billed to the platform balance. Image, video and voice prices vary. Self-hosting shows estimates where available. Your provider determines the final bill.
-- Confirm batch or group costs before starting. If an estimate increases, review it again. Stopping a queue cannot undo provider work that has already started. Check **Tasks** and **History** before retrying an uncertain submission.
+- On Cloud, text generation costs $0.0024 plus $0.0012 per reference image when billed to the platform balance. Image, video and voice prices vary. On Docker, the canvas shows the work you submit. Check usage and charges in your provider’s dashboard.
+- On Cloud, confirm batch or group costs before starting. If an estimate increases, review it again. Stopping a queue cannot undo provider work that has already started. Check **Tasks** and **History** before retrying an uncertain submission.
 - A private project can still send prompts and references to a provider when you generate. Only use material you have permission to share. Publishing gallery templates is reserved for admins. Public templates may include prompts and media.
 
 ## Try one media key

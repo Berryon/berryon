@@ -1,44 +1,47 @@
+<h1 align="center"><img src="../../apps/web/public/web-app-manifest-192x192.png" width="42" height="42" alt="" /> Berryon</h1>
+
 <div align="center">
 
-<img src="../../apps/web/public/web-app-manifest-192x192.png" width="72" height="72" alt="" />
+**Lovart + TapNow に代わるオープンソースの制作ツール**
 
-# Berryon
+無限キャンバスでブランドビジュアルをデザインし、動画キャンバスで短編映画やショートドラマを一カットずつ制作できます。
 
-**グラフィックデザインと動画制作のための AI ワークスペース**
+**[Berryon Cloud を試す](https://berryon.ai/ja)**　·　**[Docker でローカル実行](#docker-でローカル実行)**　·　[5 秒の短編を再生](https://berryon.ai/home-v2/studio/ball.mp4)
 
-Berryon は Lovart + TapNow に代わるオープンソースの制作ツールです。無限キャンバスでポスターをデザインしたり、AI モデルをつないで短編映像をカットごとに制作したりできます。
-
-[Berryon Cloud を試す](https://berryon.ai) · [Docker でローカル実行](#docker-でローカル実行)
+<a href="https://berryon.ai/ja#design"><img src="../assets/oss/mono-silver.webp" width="49%" alt="MONO · シルバーコレクション" /></a>
+<a href="https://berryon.ai/home-v2/studio/ball.mp4"><img src="../assets/oss/summer-swing.webp" width="49%" alt="真夏の一打" /></a>
 
 [English](../../README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | **日本語** | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
-
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](../../LICENSE)
-[![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
-[![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
 </div>
 
 ## Berryon でできること
 
-### デザインキャンバス
+### デザインキャンバス · 商品写真から広告ビジュアルへ
 
-無限キャンバスに写真や文字、ブランドのロゴを配置して、商品のポスターを作れます。デザインエージェントに参考画像やムードボードを渡せば、生成された複数の案を並べて比較できます。
+**MONO · シルバーコレクション**　[制作過程を見る ↗](https://berryon.ai/ja#design)
 
-![デザインキャンバスに並べた商品デザインと参考画像](../assets/oss/infinite-design-canvas.png)
+ヘッドホンの写真を 1 枚置き、**デザインエージェント**に 3 通りの照明を試してもらいます。並べて光の当たり方を選び、イヤーカップの金属の質感を調整。商品写真、着用写真、細部のアップを 1 枚の提案ボードにまとめます。
 
-### 動画キャンバス（ベータ版）
+![MONO の商品写真と着用イメージを配置したデザインキャンバス](../assets/oss/design-canvas.webp)
 
-テキストノードを画像ノードにつないでキーフレームを作り、その画像を元に動画を生成します。絵コンテでカットを並べ、タイムラインで字幕やナレーションを加えたら、ブラウザーで映像を書き出せます。[初めての動画制作](../node-flow/quickstart.md)
+### 動画キャンバス（ベータ版） · 絵コンテから短編映画へ
 
-![動画キャンバスでつないだノードと編集用のタイムライン](../assets/oss/node-flow-beta.png)
+**真夏の一打**　▶ [5 秒の短編を再生](https://berryon.ai/home-v2/studio/ball.mp4) · [初めての動画制作](../node-flow/quickstart.md)
+
+打者の目元を **1.25 秒** 映し、引きのカットに切り替えて **3.75 秒** でスイングを見せます。テキスト、キーフレーム、動画のノードをつなぎ、絵コンテで順序を確認。タイムラインでカットを調整し、字幕やナレーションを加えてブラウザから MP4 を書き出せます。
+
+![『真夏の一打』のノードと 2 カットのタイムライン](../assets/oss/video-canvas.webp)
 
 ## はじめに
 
 ### Berryon Cloud を使う
 
-[Berryon Cloud にログイン](https://berryon.ai)すれば、インストールも API キーの用意も不要です。生成のたびに、プロバイダーの料金に 20% のプラットフォーム手数料を加えた金額が前払い残高から差し引かれます。[料金を見る](https://berryon.ai/compare-pricing)
+新規登録で 1 米ドル分のクレジットが付きます。サブスクリプションも API キーも不要です。生成前に料金を確認できます。プロバイダーの API 料金に 20% の手数料を加えた金額が前払い残高から引かれます。 [Berryon Cloud を試す](https://berryon.ai/ja) · [料金を見る](https://berryon.ai/compare-pricing)
 
 ### Docker でローカル実行
+
+[![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
 どちらのキャンバスでも、GPU や API キーなしで作品を編集し、書き出せます。
 
@@ -119,6 +122,9 @@ pnpm db:migrate
 `pnpm dev:api`、`pnpm dev:web`、`pnpm dev:worker` をそれぞれ別のターミナルで実行します。
 
 ## ライセンス
+
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](../../LICENSE)
+[![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 
 Berryon は [AGPL-3.0-only](../../LICENSE) または [DUMBOTECH LTD](https://berryon.ai/enterprise) の[商用ライセンス](../../COMMERCIAL-LICENSE.md)で利用できます。商用ライセンスのお問い合わせ先は `enterprise@berryon.ai` です。外部からの貢献には [CLA](../../CLA.md) への同意が必要です。
 

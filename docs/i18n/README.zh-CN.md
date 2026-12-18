@@ -1,44 +1,47 @@
+<h1 align="center"><img src="../../apps/web/public/web-app-manifest-192x192.png" width="42" height="42" alt="" /> Berryon</h1>
+
 <div align="center">
 
-<img src="../../apps/web/public/web-app-manifest-192x192.png" width="72" height="72" alt="" />
+**Lovart + TapNow 的开源替代方案**
 
-# Berryon
+在无限画布上做品牌视觉，在视频画布上逐镜制作短片和短剧。
 
-**AI 平面设计与视频制作工作台**
+**[体验 Berryon Cloud](https://berryon.ai/zh-CN)**　·　**[用 Docker 在本地运行](#用-docker-在本地运行)**　·　[播放 5 秒短片](https://berryon.ai/home-v2/studio/ball.mp4)
 
-Berryon 是 Lovart + TapNow 的开源替代方案。你可以在无限画布上设计海报，也可以在节点画布上连接 AI 模型，逐个镜头制作短片。
-
-[体验 Berryon Cloud](https://berryon.ai) · [用 Docker 在本地运行](#用-docker-在本地运行)
+<a href="https://berryon.ai/zh-CN#design"><img src="../assets/oss/mono-silver.webp" width="49%" alt="MONO · 银色系列" /></a>
+<a href="https://berryon.ai/home-v2/studio/ball.mp4"><img src="../assets/oss/summer-swing.webp" width="49%" alt="盛夏一击" /></a>
 
 [English](../../README.md) | **简体中文** | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
-
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](../../LICENSE)
-[![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
-[![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
 </div>
 
 ## 用 Berryon 做什么
 
-### 设计画布
+### 设计画布 · 从一张产品照到一套品牌视觉
 
-做一张产品海报时，可以把产品照片、品牌标识和文案放在无限画布上排版。把参考图交给设计 Agent，让它生成多个版本，再把方案并排放在画布上比较。
+**MONO · 银色系列**　[看品牌设计过程 ↗](https://berryon.ai/zh-CN#design)
 
-![在设计画布上并排查看参考图和设计方案](../assets/oss/infinite-design-canvas.png)
+从一张耳机照片开始，让 **设计 Agent** 尝试三种布光，把结果并排放在画布上。选好光线后，再单独打磨耳罩的金属细节，把产品主图、佩戴人像和特写排成一张提案板。
 
-### 视频画布（Beta）
+![设计画布上的 MONO 耳机主图、佩戴人像和产品细节](../assets/oss/design-canvas.webp)
 
-把文本节点连到图片节点，用一句描述生成关键帧，再把关键帧连到视频节点生成镜头。在分镜表里编排镜头，在时间轴上加字幕和配音，最后直接在浏览器里导出成片。[制作第一部短片](../node-flow/quickstart.md)
+### 视频画布（Beta） · 从分镜到成片
 
-![视频画布上的节点连线和成片时间轴](../assets/oss/node-flow-beta.png)
+**盛夏一击**　▶ [播放 5 秒短片](https://berryon.ai/home-v2/studio/ball.mp4) · [制作第一部短片](../node-flow/quickstart.md)
+
+先用 **1.25 秒** 拍打者的眼神，再切到全景，用 **3.75 秒** 完成挥棒。把文字、关键帧和视频节点连起来，在分镜表里看镜头顺序，在时间轴上调整切点。加好字幕或配音，就能直接在浏览器里导出 MP4。
+
+![《盛夏一击》的关键帧、视频节点和双镜头时间轴](../assets/oss/video-canvas.webp)
 
 ## 快速上手
 
 ### 使用 Berryon Cloud
 
-[登录 Berryon Cloud](https://berryon.ai) 就能开始创作，无需安装或自备 API 密钥。生成费用从预付余额中扣除，按供应商价格加收 20% 平台费。[查看价格](https://berryon.ai/compare-pricing)
+新账号获赠 1 美元额度，打开浏览器就能用，无需订阅或自备密钥。生成前可查看报价，费用从预付余额扣除，按供应商 API 价格加收 20% 平台费。 [体验 Berryon Cloud](https://berryon.ai/zh-CN) · [查看价格](https://berryon.ai/compare-pricing)
 
 ### 用 Docker 在本地运行
+
+[![Docker Self-Host](https://img.shields.io/badge/Self--Host-Docker_Compose-2496ED.svg)](../self-hosting.md)
 
 编辑两种画布、导出作品都不需要 GPU 或 API 密钥。
 
@@ -119,6 +122,9 @@ pnpm db:migrate
 分别在三个终端中运行 `pnpm dev:api`、`pnpm dev:web` 和 `pnpm dev:worker`。
 
 ## 开源协议与商业授权
+
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](../../LICENSE)
+[![Commercial License](https://img.shields.io/badge/Enterprise-Commercial_License-black.svg)](../../COMMERCIAL-LICENSE.md)
 
 Berryon 采用 [AGPL-3.0-only](../../LICENSE) 开源许可，也可向 [DUMBOTECH LTD](https://berryon.ai/enterprise) 申请[商业授权](../../COMMERCIAL-LICENSE.md)。商业咨询请联系 `enterprise@berryon.ai`。外部贡献者须接受[贡献者许可协议](../../CLA.md)。
 
