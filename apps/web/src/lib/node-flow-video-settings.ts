@@ -467,7 +467,12 @@ export function resolveNodeFlowVideoGeneration(
 
 export function quoteNodeFlowVideo(
   input: Pick<GenerateVideo, "model" | "duration" | "resolution" | "referenceVideoSeconds">,
+  museQuoteAtMs?: number,
 ) {
   if (env.VITE_SELF_HOST_MODE) return 0;
-  return quoteVideoMicroUsd({ ...input, modelId: input.model }).microUsd;
+  return quoteVideoMicroUsd({
+    ...input,
+    modelId: input.model,
+    atMs: input.model === MUSE_VIDEO_2_MODEL_ID ? museQuoteAtMs : undefined,
+  }).microUsd;
 }

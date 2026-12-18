@@ -98,7 +98,12 @@ describe("Muse reference video admission", () => {
             }),
       };
       const input = { ...submission(account.id), request };
-      const options = { idempotencyKey: crypto.randomUUID() };
+      const options = {
+        idempotencyKey: crypto.randomUUID(),
+        approvalIsCap: true,
+        approvedMicroUsd: quoteVideoMicroUsd({ modelId: request.model, duration: request.duration })
+          .microUsd,
+      };
       const task = await submitGenerationTask(input, options);
       const [row] = await getDb()
         .select()

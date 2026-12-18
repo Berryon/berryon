@@ -610,3 +610,46 @@ test("disbanding a group or removing a member prevents further background submis
     unmount();
   }
 });
+
+test("a group opened before the Muse deadline refreshes and rejects the old confirmation", async (t) => {
+  let now = Date.parse("2026-12-31T23:59:59.999Z");
+  t.mock.method(Date, "now", () => now);
+  const flow = makeFlow();
+  flow.document.nodes[0] = createNodeFlowNode(
+    "video",
+    { x: 0, y: 0 },
+    {
+      id: "a",
+      prompt: "move",
+      video: {
+        model: "muse-video-2",
+        mode: "text",
+        duration: 5,
+        aspectRatio: "16:9",
+        resolution: "720p",
+      },
+    },
+  );
+  const { result } = renderExecution(flow, "g1");
+  const oldStart = result.current.start;
+  assert.equal(result.current.plan?.steps[0].microUsd, 240_000);
+  now++;
+  act(() => {
+    window.dispatchEvent(new window.Event("focus"));
+  });
+  assert.equal(result.current.plan?.steps[0].microUsd, 480_000);
+  await act(async () => {
+    await oldStart();
+  });
+  assert.equal(result.current.view.phase, "changed");
+  assert.deepEqual(calls, []);
+  const original = flow.flow.run;
+  flow.flow.run = async (id, approval) => {
+    if (id === "a") assert.equal(approval?.approvedMicroUsd, 480_000);
+    return original(id, approval);
+  };
+  await act(async () => {
+    await result.current.start();
+  });
+  assert.deepEqual(calls, ["a", "b"]);
+});

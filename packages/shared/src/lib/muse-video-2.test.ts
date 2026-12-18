@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { resolvePublicVideoInputTabs } from "../config/model-registry";
 import { getProviderForModel, getVideoModelConfig } from "../config/models";
 import {
@@ -9,7 +9,10 @@ import {
 import {
   assertMuseVideo2Generation,
   buildMuseVideo2FalRequest,
+  isMuseVideo2PromoActive,
   MUSE_VIDEO_2_MODEL_ID,
+  MUSE_VIDEO_2_PROMO_END_MS,
+  MUSE_VIDEO_2_PROMO_START_MS,
   MuseVideo2RequestError,
 } from "./muse-video-2";
 import { quoteVideoMicroUsd } from "./quote";
@@ -149,6 +152,42 @@ describe("Meta Muse Video 2", () => {
     ).toBe(false);
   });
 
+  it("uses UTC boundaries and ignores timestamps in submitted payloads", () => {
+    const start = Date.UTC(2026, 11, 18);
+    const end = Date.UTC(2027, 0, 1);
+    expect(MUSE_VIDEO_2_PROMO_START_MS).toBe(start);
+    expect(MUSE_VIDEO_2_PROMO_END_MS).toBe(end);
+    expect([start - 1, start, end - 1, end].map(isMuseVideo2PromoActive)).toEqual([
+      false,
+      true,
+      true,
+      false,
+    ]);
+    const attempted = { ...base, projectId, atMs: start };
+    for (const schema of [generateVideoSchema, generateVideoTaskSchema]) {
+      expect(schema.parse(attempted)).not.toHaveProperty("atMs");
+    }
+    expect(marketingVideoGenerateSchema.safeParse({ ...base, atMs: start }).success).toBe(false);
+  });
+
+  it("uses the current price without caching the first quote across the deadline", () => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(MUSE_VIDEO_2_PROMO_END_MS - 1);
+    try {
+      const input = { modelId: model, duration: 4 } as const;
+      expect(quoteVideoMicroUsd(input)).toMatchObject({
+        supplierMicroUsd: 160_000,
+        microUsd: 192_000,
+      });
+      clock.mockReturnValue(MUSE_VIDEO_2_PROMO_END_MS);
+      expect(quoteVideoMicroUsd(input)).toMatchObject({
+        supplierMicroUsd: 320_000,
+        microUsd: 384_000,
+      });
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it.each([
     [undefined, [], 400_000, 480_000],
     [4, [], 320_000, 384_000],
@@ -157,12 +196,22 @@ describe("Meta Muse Video 2", () => {
   ] as const)(
     "quotes output and summed input seconds with one markup (case %#)",
     (duration, referenceVideoSeconds, supplierMicroUsd, microUsd) => {
-      expect(quoteVideoMicroUsd({ modelId: model, duration, referenceVideoSeconds })).toMatchObject(
-        {
-          supplierMicroUsd,
-          microUsd,
-        },
-      );
+      const quote = (atMs: number) =>
+        quoteVideoMicroUsd({ modelId: model, duration, referenceVideoSeconds, atMs });
+      const regular = quote(MUSE_VIDEO_2_PROMO_START_MS - 1);
+      expect(regular).toMatchObject({
+        supplierMicroUsd,
+        microUsd,
+        breakdown: { baseMicroUsd: 80_000, multiplier: 1 },
+      });
+      expect(quote(MUSE_VIDEO_2_PROMO_END_MS)).toEqual(regular);
+      const promo = quote(MUSE_VIDEO_2_PROMO_START_MS);
+      expect(promo).toMatchObject({
+        supplierMicroUsd: supplierMicroUsd / 2,
+        microUsd: microUsd / 2,
+        breakdown: { baseMicroUsd: 80_000, multiplier: 0.5 },
+      });
+      expect(quote(MUSE_VIDEO_2_PROMO_END_MS - 1)).toEqual(promo);
     },
   );
 });

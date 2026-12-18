@@ -161,3 +161,74 @@ test("direct generation approves the displayed amount for a selected image and a
     { model: model.id, size: "2K", images: [sketchUrl, photoUrl], approved: 100_800 },
   ]);
 });
+
+test("an idle Muse composer refreshes at both boundaries and a captured send keeps its displayed cap", async (t) => {
+  const { act } = await import("@testing-library/react");
+  const { VIDEO_MODELS, MUSE_VIDEO_2_PROMO_START_MS, MUSE_VIDEO_2_PROMO_END_MS } = await import(
+    "@repo/shared"
+  );
+  const { useGenerationTaskStore } = await import("@/stores/use-generation-task-store");
+  const { useChatDirectGenerationSend } = await import("./use-chat-direct-generation-send");
+  const { serializeComposerDocument } = await import("./chat-composer-document");
+  const original = useAgentStore.getState();
+  const tasks = useGenerationTaskStore.getState();
+  const client = new QueryClient();
+  t.after(() => {
+    client.clear();
+    useAgentStore.setState(original, true);
+    useGenerationTaskStore.setState(tasks, true);
+  });
+  const model = VIDEO_MODELS["muse-video-2"];
+  const caps: (number | undefined)[] = [];
+  useAgentStore.setState({
+    activeProjectId: null,
+    chatComposerMode: "generate-video",
+    directVideoModel: model,
+    directVideoDuration: 5,
+    directVideoResolution: "720p",
+    addMessageSegments: () => "user-message",
+    requestChatScrollToBottom: () => {},
+  });
+  useGenerationTaskStore.setState({
+    submitVideoTask: async (_input, approved) => {
+      caps.push(approved);
+      return { id: "accepted" } as Awaited<ReturnType<typeof tasks.submitVideoTask>>;
+    },
+  });
+  const snapshot = serializeComposerDocument({
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "text", text: "Snow falls" }] }],
+  });
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: MUSE_VIDEO_2_PROMO_START_MS - 1 });
+  const { result, unmount } = renderHook(
+    () =>
+      useChatDirectGenerationSend({
+        projectId: "project",
+        editor: {} as Editor,
+        moodboardId: null,
+        references: [],
+        pendingReferences: [],
+      }),
+    {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>
+          <I18nextProvider i18n={i18n}>{children}</I18nextProvider>
+        </QueryClientProvider>
+      ),
+    },
+  );
+  assert.equal(result.current.approvedMicroUsd, 480_000);
+  act(() => {
+    t.mock.timers.tick(1);
+  });
+  assert.equal(result.current.approvedMicroUsd, 240_000);
+  const captured = result.current.send;
+  act(() => {
+    t.mock.timers.tick(MUSE_VIDEO_2_PROMO_END_MS - MUSE_VIDEO_2_PROMO_START_MS);
+  });
+  assert.equal(result.current.approvedMicroUsd, 480_000);
+  await captured(snapshot);
+  await result.current.send(snapshot);
+  assert.deepEqual(caps, [240_000, 480_000]);
+  unmount();
+});

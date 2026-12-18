@@ -12,7 +12,11 @@ import {
 import type { generationTasks } from "../db/schema";
 import { assertProviderRequest } from "./generation-provider-validation";
 import { getRetryCapability } from "./generation-task-media-inputs";
-import { getMicroUsdToReserve, type UpscaleImageTaskRequest } from "./generation-task-pricing";
+import {
+  getMicroUsdToReserve,
+  quoteVideoReservation,
+  type UpscaleImageTaskRequest,
+} from "./generation-task-pricing";
 import {
   assertCanExecuteGenerationTaskProvider,
   assertImageGenerationParameters,
@@ -80,19 +84,19 @@ export async function prepareStoredGenerationTaskSubmission(input: {
     );
   }
 
+  if (task.type === "video_generate")
+    return {
+      provider,
+      ...quoteVideoReservation(extractVideoTaskPayload(task.requestPayload).payload),
+    };
   return {
     provider,
+    pricingMetadata: undefined,
     microUsdToReserve: await quoteStoredGenerationTaskMicroUsd(task),
   };
 }
 
 async function quoteStoredGenerationTaskMicroUsd(task: StoredGenerationTask) {
-  if (task.type === "video_generate") {
-    return getMicroUsdToReserve({
-      type: task.type,
-      request: extractVideoTaskPayload(task.requestPayload).payload,
-    });
-  }
   if (task.type === "video_edit") {
     return getMicroUsdToReserve({
       type: task.type,

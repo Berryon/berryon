@@ -452,6 +452,7 @@ async function retryGenerationTasksInternal(input: {
           ...(task.projectId ? { projectId: task.projectId } : {}),
           taskType: task.type,
           approvedMicroUsd: task.reservedMicroUsd,
+          ...prepared.pricingMetadata,
           retryOf: task.id,
           provider,
           providerModel: task.providerModel,

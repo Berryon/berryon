@@ -71,7 +71,7 @@ export function useNodeFlow(
   pausedRef.current = paused;
   const { t } = useTranslation("nodeFlow");
   const confirmPrice = useConfirm();
-  const costLabel = useCostLabel();
+  const costLabel = useCostLabel("approval");
   const { data: session } = useSession();
   const queryClient = useQueryClient();
   // A PATCH that never settles is an unconfirmed save, not a confirmed one: time it out so
