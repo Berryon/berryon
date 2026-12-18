@@ -4,7 +4,7 @@ import type { MarketingLocale } from "@/site/lib/i18n";
 import { siteUrl } from "@/site/lib/routes";
 
 export function getDefaultSocialImageMeta(locale: MarketingLocale = "en"): MetaDescriptor[] {
-  const image = siteUrl(`/assets/og/canvas-agent-v3-${locale}.png`);
+  const image = siteUrl(`/assets/og/design-video-v1-${locale}.png`);
   const alt = commonCopy[locale].socialImageAlt;
   return [
     {

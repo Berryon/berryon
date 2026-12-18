@@ -1,7 +1,7 @@
 {
   "name": "Berryon",
   "short_name": "Berryon",
-  "description": "An AI canvas with a design agent for brand and ecommerce visuals.",
+  "description": "Open-source AI design and video production with an infinite design canvas and a node-based video editor.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#050507",

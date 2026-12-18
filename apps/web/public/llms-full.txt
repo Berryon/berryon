@@ -1,10 +1,10 @@
 # Berryon: Complete Technical & Pricing Reference
 
-Berryon is an open-source, self-hostable Dual Canvas AI creative studio (an open-source alternative to Lovart + Libtv) operated by DUMBOTECH LTD (London, UK). It combines an Infinite Design Canvas, a Node Flow Canvas, and a built-in AI Agent in one TypeScript monorepo, with transparent supplier-list Cloud pricing or $0-fee BYOK self-hosting under AGPL-3.0-only.
+Berryon is an open-source alternative to Lovart + TapNow. Design with an AI agent on an infinite canvas, or create a short film with connected nodes, a storyboard and a timeline. Use Berryon Cloud or self-host with Docker under AGPL-3.0-only.
 
 ## 1. Dual Canvas & Agent Architecture
 - **Infinite Design Canvas** (`apps/web`, tldraw): Spatial workspace where generated images, video clips, vector shapes, text, masks, and character reference cards live side by side for art direction and layout.
-- **Node Flow Canvas** (`apps/web`, `@xyflow/react`): Visual DAG pipeline workspace for chaining text prompts (`TX` Text AI), flow orchestration (`OR14` Flow Agent), image generation, and video synthesis nodes.
+- **Video Canvas (Beta)**: Connect text, image, video and audio nodes, arrange shots, edit captions and voiceover, and export the film in the browser.
 - **Built-in AI Agent** (`apps/api`, `packages/generation-core`): Native tool-calling assistant that inspects canvas selections, arranges deliverables, and dispatches asynchronous image/video tasks.
 - **Async Generation & Media Pipeline**: Hono API + PostgreSQL (Drizzle ORM) + Better Auth + RustFS (S3-compatible) / Cloudflare R2 object storage + background worker / Cloudflare Workflows runtime.
 
@@ -14,7 +14,7 @@ Berryon is an open-source, self-hostable Dual Canvas AI creative studio (an open
 - **Agent**: Agent conversations are charged at the LLM supplier's list price (DeepSeek tokens) plus the same 20%, typically about $0.01 per turn.
 - **Limits**: Every account has 8 concurrent generations and 20 GB of storage.
 - **Top-Up Examples**: a `$20` top-up costs `$20.00` and adds `$20.00` of balance; a `$100` top-up costs `$100.00` and adds `$100.00`.
-- **Self-Host BYOK Formula**: `$0` Berryon platform fee and no balance. Users bring their own APIMart, fal.ai, or Anthropic API keys and settle directly with upstream model suppliers.
+- **Self-hosting**: Edit and export the four bundled examples without an API key. For image and video generation, set either FAL_KEY or APIMART_API_KEY. For the Design Agent and AI writing, add OPENAI_API_KEY or ANTHROPIC_API_KEY. You pay providers directly without a platform fee.
 
 ### Verified Upstream Supplier List Benchmarks
 - **Image Models**:
@@ -39,8 +39,8 @@ On heavy annual subscriptions (Lovart Pro Annual), effective per-second rates on
 
 ## 3. Self-Hosting Quick Start & Data Residency
 - Stack: Docker Compose (`docker-compose.selfhost.yml`), PostgreSQL 16, RustFS 1.0.7 (Apache 2.0, S3-compatible object storage), Node 24, pnpm `12.5.1`.
-- Configuration: Copy `.env.selfhost.example` to `.env.selfhost`, replace default `BETTER_AUTH_SECRET`, `BYOK_ENCRYPTION_KEY`, RustFS S3, and PostgreSQL secrets (e.g., `openssl rand -base64 32`), add your own APIMart/fal.ai/Anthropic keys, and start with `docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost up -d --build`. Access the web UI at `http://localhost:8080`.
-- Data Residency: Project records and generated assets stay in your own PostgreSQL and S3/RustFS storage without passing through Berryon Cloud servers, while model inference prompts go directly to your configured upstream model providers.
+- Setup: Run `git clone https://github.com/Berryon/berryon.git`, `cd berryon`, then `sh scripts/setup-selfhost.sh`. Open http://localhost:8080 and request a sign-in code. Read it in the local API logs. Add optional provider keys to `.env.selfhost` and rerun the script.
+- Data storage: Projects and media are stored in your PostgreSQL database and RustFS bucket. External models receive the prompts and reference media needed for generation.
 
 ## 4. Open-Source & Enterprise Commercial Licensing
 - **Open-Source License**: GNU Affero General Public License v3.0 only (`AGPL-3.0-only`) (`LICENSE`). Contributions are governed by `CLA.md` so contributors grant rights for both `AGPL-3.0-only` and commercial distributions.
@@ -52,3 +52,5 @@ On heavy annual subscriptions (Lovart Pro Annual), effective per-second rates on
 - Cloud Pricing: https://berryon.ai/pricing
 - Enterprise Licensing: https://berryon.ai/enterprise (zh-CN: https://berryon.ai/zh-CN/enterprise)
 - Canvas Guide: https://berryon.ai/guides/canvas
+- Source and Docker setup: https://github.com/Berryon/berryon
+- First video: https://github.com/Berryon/berryon/blob/main/docs/node-flow/quickstart.md

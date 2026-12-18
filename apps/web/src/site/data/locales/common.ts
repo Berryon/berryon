@@ -17,10 +17,9 @@ export const commonCopy = {
       cta: "Get started",
       navigationLabel: "Footer navigation",
       rights: "(c) 2026 DUMBOTECH LTD. All rights reserved.",
-      note: "An AI canvas with a design agent for brand and product visuals. Operated by DUMBOTECH LTD.",
+      note: "Open-source AI design and video production. Operated by DUMBOTECH LTD.",
     },
-    socialImageAlt:
-      "Berryon AI canvas and design agent: a selected product reference, a lifestyle image and a conversation in one example workspace",
+    socialImageAlt: "Berryon’s infinite design canvas and node-based video editor",
     links: {
       openCanvas: "Get started",
       openInBerryon: "Open in Berryon",
@@ -47,10 +46,9 @@ export const commonCopy = {
       cta: "开始创作",
       navigationLabel: "页脚导航",
       rights: "(c) 2026 DUMBOTECH LTD. 保留所有权利。",
-      note: "融合设计 Agent 的 AI 创作画布，用于品牌与产品视觉。由 DUMBOTECH LTD 运营。",
+      note: "开源 AI 设计与视频制作工作台。由 DUMBOTECH LTD 运营。",
     },
-    socialImageAlt:
-      "Berryon AI 画布与设计 Agent：同一示意工作区内展示选中的产品参考图、使用场景图和对话",
+    socialImageAlt: "Berryon 无限设计画布与视频节点编辑器",
     links: {
       openCanvas: "开始创作",
       openInBerryon: "在 Berryon 中打开",
@@ -77,10 +75,9 @@ export const commonCopy = {
       cta: "はじめる",
       navigationLabel: "フッターナビゲーション",
       rights: "(c) 2026 DUMBOTECH LTD. All rights reserved.",
-      note: "ブランドと商品ビジュアルのための、デザインエージェントを備えたAIキャンバス。運営は DUMBOTECH LTD。",
+      note: "デザインと動画制作のためのオープンソース AI ツール。運営は DUMBOTECH LTD。",
     },
-    socialImageAlt:
-      "Berryon のAIキャンバスとデザインエージェント：選択した商品リファレンス、使用シーン画像、対話を同じワークスペースに配置した例",
+    socialImageAlt: "Berryon の無限デザインキャンバスとノードベースの動画エディター",
     links: {
       openCanvas: "はじめる",
       openInBerryon: "Berryon で開く",
@@ -107,10 +104,9 @@ export const commonCopy = {
       cta: "시작하기",
       navigationLabel: "푸터 내비게이션",
       rights: "(c) 2026 DUMBOTECH LTD. All rights reserved.",
-      note: "브랜드와 상품 비주얼을 위한 디자인 에이전트가 내장된 AI 캔버스. 운영: DUMBOTECH LTD.",
+      note: "디자인과 영상 제작을 위한 오픈 소스 AI 도구입니다. DUMBOTECH LTD에서 운영합니다.",
     },
-    socialImageAlt:
-      "Berryon AI 캔버스와 디자인 에이전트: 선택한 상품 참고 이미지, 라이프스타일 이미지와 대화를 한곳에 배치한 작업 공간 예시",
+    socialImageAlt: "Berryon 무한 디자인 캔버스와 노드 기반 영상 편집기",
     links: {
       openCanvas: "시작하기",
       openInBerryon: "Berryon에서 열기",
