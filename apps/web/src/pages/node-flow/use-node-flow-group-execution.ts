@@ -2,7 +2,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { useMuseVideo2QuoteTime } from "@/hooks/use-muse-video-2-promo";
 import { getNodeFlowRun } from "@/lib/node-flow";
 import {
   checkNodeFlowGroupStep,
@@ -93,7 +92,6 @@ export function useNodeFlowGroupExecution({
   billingEnabled = true,
 }: NodeFlowGroupExecutionArgs): NodeFlowGroupExecutionController {
   const { t } = useTranslation("nodeFlow");
-  const museQuoteAtMs = useMuseVideo2QuoteTime();
   const queryClient = useQueryClient();
   const [views, setViews] = useState<Record<string, NodeFlowGroupExecutionView>>({});
   const runs = useRef(new Map<string, GroupRunState>());
@@ -116,21 +114,12 @@ export function useNodeFlowGroupExecution({
       groupId
         ? planNodeFlowGroupExecution(flow.document, groupId, {
             availableMicroUsd,
-            museQuoteAtMs,
             requotes: view.requotes,
             billingEnabled,
             ownedActiveNodeIds,
           })
         : null,
-    [
-      availableMicroUsd,
-      billingEnabled,
-      flow.document,
-      groupId,
-      ownedActiveNodeIds,
-      view.requotes,
-      museQuoteAtMs,
-    ],
+    [availableMicroUsd, billingEnabled, flow.document, groupId, ownedActiveNodeIds, view.requotes],
   );
 
   const patchView = useCallback(

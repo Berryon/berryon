@@ -25,8 +25,6 @@ export const canvas = {
   delivery,
   appendLab,
   newModel: "NEW",
-  museVideoPromo: "限时半价",
-  museVideoPromoEnds: "截至 2027-01-01 00:00 UTC",
   imagePreview: {
     open: "放大查看",
     description: "使用控件或滚轮缩放，拖动画面平移，也可聚焦图片后使用方向键平移。按 Esc 关闭。",

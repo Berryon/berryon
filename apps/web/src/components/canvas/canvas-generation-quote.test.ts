@@ -18,6 +18,21 @@ test("a menu row prices the requested size and unique image references, includin
   assert.equal(canvasOptionQuote(model, { imageSize: "1K" }, ["A", "B"]), 76_800);
 });
 
+test("canvas quotes apply reference allowances after deduplicating moodboard inputs", () => {
+  const settings = { imageSize: "2K", numberOfImages: 1 } as const;
+  const refs = ["photo"];
+  const moodboard = ["photo", "style"];
+  assert.equal(canvasOptionQuote(IMAGE_MODELS["seedream-5-pro"], settings, refs), 108_000);
+  for (const [id, expected] of [
+    ["seedream-5-pro", 111_600],
+    ["seedream-5.5", 57_360],
+    ["flux-2-pro", 157_500],
+    ["kling-v4-image", 75_430],
+  ] as const) {
+    assert.equal(canvasOptionQuote(IMAGE_MODELS[id], settings, refs, moodboard), expected, id);
+  }
+});
+
 test("projected image rows preserve compatible quality and dimensions and enforce fixed output counts", () => {
   const model = IMAGE_MODELS["gpt-image-2"];
   const settings = {
@@ -96,8 +111,7 @@ test("projecting a menu after changing settings covers every registered model", 
   }
 });
 
-test("Muse design canvas exposes text, first-frame and 20 image references at the same output rate", (t) => {
-  t.mock.method(Date, "now", () => Date.parse("2027-01-01T00:00:00Z"));
+test("Muse design canvas exposes text, first-frame and 20 image references at the same output rate", () => {
   const model = VIDEO_MODELS["muse-video-2"];
   assert.deepEqual(getAllowedVideoInputModes(model), ["first-frame", "reference"]);
   const settings = clampVideoParamsForModel(model, {
@@ -129,4 +143,36 @@ test("Muse design canvas exposes text, first-frame and 20 image references at th
     }
   }
   assert.equal(canvasOptionQuote(model, { videoDuration: 4 }, []), 4 * 96_000);
+});
+
+test("video option pricing includes reference image surcharges matching submission limits", () => {
+  const grok = VIDEO_MODELS["grok-imagine-video-1.5"];
+  const refs = Array.from({ length: 9 }, (_, i) => `https://img.berryon.ai/${i}.png`);
+  assert.equal(
+    canvasOptionQuote(
+      grok,
+      { videoDuration: 1, videoResolution: "480p", videoInputMode: "reference" },
+      refs,
+    ),
+    quoteVideoMicroUsd({
+      modelId: grok.id,
+      duration: 1,
+      resolution: "480p",
+      referenceImageCount: 9,
+    }).microUsd,
+  );
+  const minimax = VIDEO_MODELS["minimax-h3"];
+  assert.equal(
+    canvasOptionQuote(
+      minimax,
+      { videoDuration: 4, videoResolution: "768p", videoInputMode: "reference" },
+      refs.slice(0, 6),
+    ),
+    quoteVideoMicroUsd({
+      modelId: minimax.id,
+      duration: 4,
+      resolution: "768p",
+      referenceImageCount: 6,
+    }).microUsd,
+  );
 });

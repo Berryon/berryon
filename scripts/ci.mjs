@@ -20,7 +20,7 @@ const INTERACTION_INPUT =
   /^apps\/web\/(?:src\/(?!.*\.test\.tsx?$).+\.(?:tsx?|css)|scripts\/(?:check-interactions|interaction-fixtures)\.mjs|package\.json)$/;
 
 const WEB_BUILD_INPUT =
-  /^(?:apps\/web\/(?:react-router\.config\.ts|vite\.config\.ts|public-routes\.ts|Caddyfile|public\/(?:_redirects|_headers|robots\.txt)|scripts\/(?:generate|check)-(?:hosting|sitemap)\.mjs|src\/(?:root|routes|catchall)\.tsx?|src\/components\/layout\/public-header\.tsx|src\/layouts\/public-layout\.tsx|src\/components\/public\/(?:fixed-image-operation-page|marketing-tool-page)\.tsx|src\/pages\/public\/(?!.*\.test\.tsx$).+\.tsx|marketing\/components\/marketing\/VideoIntentLander\.tsx)|scripts\/check-(?:domain-artifacts|public-generators)\.ts)$/;
+  /^(?:packages\/shared\/src\/config\/model-registry\.ts|apps\/web\/(?:scripts\/(?:postbuild\.local|check-creator-galleries)\.mjs|marketing\/data\/(?:creator-gallery-check|changelog-entries\/[^/]+)\.ts|react-router\.config\.ts|vite\.config\.ts|public-routes\.ts|Caddyfile|public\/(?:_redirects|_headers|robots\.txt)|scripts\/(?:generate|check)-(?:hosting|sitemap)\.mjs|src\/(?:root|routes|catchall)\.tsx?|src\/components\/layout\/public-header\.tsx|src\/layouts\/public-layout\.tsx|src\/components\/public\/(?:fixed-image-operation-page|marketing-tool-page)\.tsx|src\/pages\/public\/(?!.*\.test\.tsx$).+\.tsx|marketing\/components\/marketing\/VideoIntentLander\.tsx)|scripts\/check-(?:domain-artifacts|public-generators)\.ts)$/;
 
 const WEB_HOSTING_INPUT =
   /^apps\/web\/(?:Caddyfile|public\/_redirects|scripts\/(?:generate|check)-hosting\.mjs|src\/lib\/(?:hosting-config|app-route-config|routes)\.ts|src\/App\.tsx|public-routes\.ts)$/;
@@ -103,15 +103,11 @@ export function classifyChanges(files, workspace = discoverWorkspace()) {
     if (DOC_ONLY_FILE.test(file)) continue;
     docsOnly = false;
 
+    if (WEB_BUILD_INPUT.test(file) && byPath.has("apps/web")) affected.add("apps/web");
     const pkg = packages.find((p) => file.startsWith(`${p.path}/`));
     if (pkg) {
       direct.add(pkg.path);
       affected.add(pkg.path);
-    } else if (
-      file === "scripts/check-domain-artifacts.ts" ||
-      file === "scripts/check-public-generators.ts"
-    ) {
-      if (byPath.has("apps/web")) affected.add("apps/web");
     } else if (
       file.startsWith("scripts/biome/") ||
       file.startsWith("scripts/") ||

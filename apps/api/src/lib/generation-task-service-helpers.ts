@@ -18,9 +18,6 @@ import {
   MAGI_2_MODEL_ID,
   Magi2RequestError,
   MUSE_VIDEO_2_MODEL_ID,
-  MUSE_VIDEO_2_PROMO_END_MS,
-  MUSE_VIDEO_2_PROMO_MULTIPLIER,
-  MUSE_VIDEO_2_PROMO_START_MS,
   MuseVideo2RequestError,
   NANO_BANANA_3_MODEL_ID,
   PRICING_PROFILES,
@@ -466,17 +463,11 @@ function rateTableVersion() {
   pricingVersion ??= createHash("sha256")
     .update(
       JSON.stringify([
-        "generation-quote-v2",
+        "generation-quote-v3",
         BERRYON_USAGE_MARKUP_RATE,
         IMAGE_MODEL_PRICING_MAP,
         VIDEO_MODEL_PRICING_MAP,
         PRICING_PROFILES,
-        [
-          MUSE_VIDEO_2_MODEL_ID,
-          MUSE_VIDEO_2_PROMO_START_MS,
-          MUSE_VIDEO_2_PROMO_END_MS,
-          MUSE_VIDEO_2_PROMO_MULTIPLIER,
-        ],
       ]),
     )
     .digest("hex")

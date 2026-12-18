@@ -59,6 +59,31 @@ test("video picker includes reference video seconds and omits invalid combinatio
     videoModelQuote(clampNodeFlowVideoSettings("veo-3.1-fast-generate-preview", {}), [clip(5)], []),
     null,
   );
+  const imageRef = (index: number) => ({
+    nodeId: `img-${index}`,
+    mediaType: "image" as const,
+    media: { id: `img-${index}`, url: `https://img.berryon.ai/${index}.png` },
+  });
+  for (const [modelId, duration, resolution, count] of [
+    ["grok-imagine-video-1.5", 1, "480p", 2],
+    ["minimax-h3", 4, "768p", 6],
+  ] as const) {
+    const settings = clampNodeFlowVideoSettings(modelId, {
+      mode: "reference",
+      duration,
+      resolution,
+    });
+    const refs = Array.from({ length: count }, (_, index) => imageRef(index));
+    assert.equal(
+      videoModelQuote(settings, refs, []),
+      quoteVideoMicroUsd({ ...settings, modelId, referenceImageCount: count }).microUsd,
+      modelId,
+    );
+    assert.ok(
+      videoModelQuote(settings, refs, [])! > quoteVideoMicroUsd({ ...settings, modelId }).microUsd,
+      modelId,
+    );
+  }
 });
 
 test("self-host pickers omit prices even when the model has a known rate", async (t) => {

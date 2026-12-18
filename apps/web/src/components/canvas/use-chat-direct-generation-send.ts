@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import type { Editor } from "tldraw";
 import { useMoodboardDetail } from "@/hooks/use-moodboards";
-import { useMuseVideo2Promo } from "@/hooks/use-muse-video-2-promo";
 import { normalizeAspectRatio } from "@/lib/aspect-ratio";
 import { billingEnabled } from "@/lib/billing-display";
 import { requestCanvasSave } from "@/lib/canvas-events";
@@ -48,7 +47,6 @@ export function useChatDirectGenerationSend({
   references,
   pendingReferences,
 }: UseChatDirectGenerationSendOptions) {
-  useMuseVideo2Promo();
   const mode = useAgentStore((state) => state.chatComposerMode);
   const imageModel = useAgentStore((state) => state.directImageModel);
   const videoModel = useAgentStore((state) => state.directVideoModel);
@@ -103,7 +101,9 @@ export function useChatDirectGenerationSend({
         longImageSkill,
         longImageLength,
         videoAspectRatio,
-        videoInputMode: preferredVideoInputMode,
+        videoInputMode:
+          preferredVideoInputMode ??
+          (references.length + pendingReferences.length > 0 ? "reference" : "first-frame"),
         videoDuration,
         videoResolution,
       },

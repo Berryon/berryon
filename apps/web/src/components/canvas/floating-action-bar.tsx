@@ -14,7 +14,6 @@ import { type TLImageShape, type TLShapeId, useEditor } from "tldraw";
 import { useGenerationHandlers } from "@/hooks/use-generation-handlers";
 import { deriveMentionItemsFromRefs } from "@/hooks/use-mention-items";
 import { useMoodboardDetail } from "@/hooks/use-moodboards";
-import { useMuseVideo2Promo } from "@/hooks/use-muse-video-2-promo";
 import type { SelectionScreenPosition, SelectionState } from "@/hooks/use-selection-state";
 import { billingEnabled } from "@/lib/billing-display";
 import {
@@ -84,7 +83,6 @@ export function FloatingActionBar({
   videoEditShapeId,
   onExitVideoEdit,
 }: FloatingActionBarProps) {
-  useMuseVideo2Promo();
   const editor = useEditor();
   const { t } = useTranslation("canvas");
   const editMode = useAIStore((s) => s.editMode);
@@ -485,7 +483,9 @@ export function FloatingActionBar({
         }).microUsd;
       }
     } else if (isVideo) {
-      microUsd = canvasVideoQuote(currentVideoModel, params);
+      const videoQuoteRefCount =
+        videoInputMode === "start-end" && visibleRefImages.length < 2 ? 0 : visibleRefImages.length;
+      microUsd = canvasVideoQuote(currentVideoModel, params, videoQuoteRefCount);
     } else if (!moodboardPending || currentModel.longImage) {
       microUsd = canvasImageQuote(currentModel, params, referenceImages, moodboardImages);
     }
@@ -693,7 +693,7 @@ export function FloatingActionBar({
           return canvasOptionQuote(
             option,
             { ...params, hasReferenceImages: displayedRefImages.length > 0 },
-            referenceImages,
+            isVideo ? getReferenceImageQuoteUrls(orderedRefImages) : referenceImages,
             moodboardImages,
           );
         }}

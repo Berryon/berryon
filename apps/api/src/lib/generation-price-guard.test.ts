@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { MUSE_VIDEO_2_PROMO_END_MS } from "@repo/shared";
+import { PRICING_PROFILES } from "@repo/shared";
 import { eq } from "drizzle-orm";
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import { getDb } from "../db";
 import { balanceLedger, generationTasks } from "../db/schema";
 import { env } from "../env";
@@ -77,10 +77,11 @@ it("blocks paused routes atomically and records the user cap separately from the
   }
 });
 
-it("reprices new Muse tasks at the cutoff while preserving accepted debits on replay", async () => {
+it("rejects stale caps after a server rate increase while preserving accepted debits on replay", async () => {
   const db = getDb();
   const { id: userId } = await createTestUser({ balanceMicroUsd: 4_500_000 });
-  const before = MUSE_VIDEO_2_PROMO_END_MS - 1;
+  const profile = PRICING_PROFILES["video-muse-video-2"];
+  const originalRate = profile.baseMicroUsd;
   const input = {
     type: "video_generate" as const,
     userId,
@@ -91,28 +92,27 @@ it("reprices new Muse tasks at the cutoff while preserving accepted debits on re
       prompt: "A blue boat",
       duration: 4,
       aspectRatio: "16:9" as const,
-      atMs: before,
     },
   };
-  const options = { approvedMicroUsd: 192_000, approvalIsCap: true, idempotencyKey: randomUUID() };
-  const clock = vi.spyOn(Date, "now").mockReturnValue(before);
+  const options = { approvedMicroUsd: 384_000, approvalIsCap: true, idempotencyKey: randomUUID() };
   try {
     await expect(
       submitGenerationTask(input, { idempotencyKey: options.idempotencyKey }),
     ).rejects.toMatchObject({
       status: 409,
       code: "QUOTE_CHANGED",
-      details: { microUsd: 192_000 },
+      details: { microUsd: 384_000 },
     });
     expect(await db.select().from(generationTasks)).toHaveLength(0);
     expect(await db.select().from(balanceLedger)).toHaveLength(0);
     const accepted = await submitGenerationTask(input, options);
-    clock.mockReturnValue(MUSE_VIDEO_2_PROMO_END_MS);
+    const [acceptedDebit] = await db.select().from(balanceLedger);
+    profile.baseMicroUsd = 100_000;
     expect((await submitGenerationTask(input, { idempotencyKey: options.idempotencyKey })).id).toBe(
       accepted.id,
     );
     const stale = { ...options, idempotencyKey: randomUUID() };
-    const changed = { status: 409, code: "QUOTE_CHANGED", details: { microUsd: 384_000 } };
+    const changed = { status: 409, code: "QUOTE_CHANGED", details: { microUsd: 480_000 } };
     await expect(
       submitGenerationTask({ ...input, source: "ui" }, { idempotencyKey: stale.idempotencyKey }),
     ).rejects.toMatchObject(changed);
@@ -132,27 +132,24 @@ it("reprices new Muse tasks at the cutoff while preserving accepted debits on re
     expect(await db.select().from(generationTasks)).toHaveLength(1);
     const [debit, ...extra] = await db.select().from(balanceLedger);
     expect(extra).toHaveLength(0);
+    expect(debit).toEqual(acceptedDebit);
     expect(debit.metadata).toMatchObject({
-      pricingAtMs: before,
-      pricingMultiplier: 0.5,
-      estimatedSupplierMicroUsd: 160_000,
-      approvedMicroUsd: 192_000,
-      quotedMicroUsd: 192_000,
+      estimatedSupplierMicroUsd: 320_000,
+      approvedMicroUsd: 384_000,
+      quotedMicroUsd: 384_000,
       pricingVersion: expect.stringMatching(/^[0-9a-f]{16}$/),
     });
-    await submitGenerationTask(input, { ...stale, approvedMicroUsd: 384_000 });
+    await submitGenerationTask(input, { ...stale, approvedMicroUsd: 480_000 });
     const ledger = await db.select().from(balanceLedger);
     expect(ledger).toHaveLength(2);
     expect(ledger.map((entry) => entry.metadata)).toContainEqual(
       expect.objectContaining({
-        pricingAtMs: MUSE_VIDEO_2_PROMO_END_MS,
-        pricingMultiplier: 1,
-        quotedMicroUsd: 384_000,
-        estimatedSupplierMicroUsd: 320_000,
+        quotedMicroUsd: 480_000,
+        estimatedSupplierMicroUsd: 400_000,
       }),
     );
   } finally {
-    clock.mockRestore();
+    profile.baseMicroUsd = originalRate;
   }
 });
 

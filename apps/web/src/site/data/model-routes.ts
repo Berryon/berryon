@@ -35,7 +35,7 @@ export const modelPageRoutes: Record<string, string> = {
   "minimax-h3": "/minimax-h3",
   "grok-imagine-video-1.5": "/grok-imagine-video",
   "magi-2": "/magi-2",
-  "muse-video-2": "/ai-video-generator?model=muse-video-2#model-generator",
+  "muse-video-2": "/muse-video-2",
   happywan: "/happywan",
   "happywan-prime": "/happywan",
 };

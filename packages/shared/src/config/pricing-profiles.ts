@@ -63,6 +63,7 @@ export interface PricingProfile {
   /** Per-size price table. When present, quoteImageMicroUsd uses it instead of baseMicroUsd. */
   sizeMicroUsdMatrix?: Partial<Record<ImageSize, number>>;
   referenceImageMicroUsd?: number;
+  freeReferenceImages?: number;
   /** Per-duration price table. When present, quoteVideoMicroUsd uses it directly. */
   durationMicroUsdMatrix?: Record<number, number>;
   resolutionDurationMicroUsdMatrix?: Partial<Record<VideoResolution, Record<number, number>>>;
@@ -112,18 +113,18 @@ const DURATIONS_4_TO_15 = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as const;
 // - nano-banana-pro: list 1K/2K $0.025, 4K $0.0375
 // - seedance-2.0: 480p $0.066/s, 720p $0.142/s
 // APIMart Gold / live catalog per-output-second USD rates:
-const MINIMAX_H3_768P_USD_PER_SECOND = 0.05712;
-const MINIMAX_H3_2K_USD_PER_SECOND = 0.09144;
-const GROK_IMAGINE_15_480_USD_PER_SECOND = 0.064;
-const GROK_IMAGINE_15_720_USD_PER_SECOND = 0.112;
-const GROK_IMAGINE_15_1080_USD_PER_SECOND = 0.2;
+const MINIMAX_H3_768P_USD_PER_SECOND = 0.08;
+const MINIMAX_H3_2K_USD_PER_SECOND = 0.13;
+const GROK_IMAGINE_15_480_USD_PER_SECOND = 0.095;
+const GROK_IMAGINE_15_720_USD_PER_SECOND = 0.16625;
+const GROK_IMAGINE_15_1080_USD_PER_SECOND = 0.296875;
 const MAGI_2_USD_PER_SECOND = 0.08;
 const MAGI_2_DURATIONS = Array.from({ length: 27 }, (_, index) => index + 4);
 const SEEDANCE_2_PUBLIC_480_USD_PER_SECOND = 0.066;
 const SEEDANCE_2_PUBLIC_720_USD_PER_SECOND = 0.142;
-const SEEDANCE_2_5_PUBLIC_480_USD_PER_SECOND = 0.0968;
-const SEEDANCE_2_5_PUBLIC_720_USD_PER_SECOND = 0.216;
-const SEEDANCE_2_5_PUBLIC_1080_USD_PER_SECOND = 0.5346;
+const SEEDANCE_2_5_PUBLIC_480_USD_PER_SECOND = 0.1201;
+const SEEDANCE_2_5_PUBLIC_720_USD_PER_SECOND = 0.27;
+const SEEDANCE_2_5_PUBLIC_1080_USD_PER_SECOND = 0.66825;
 const SEEDANCE_2_5_DURATIONS = Array.from({ length: 27 }, (_, i) => i + 4);
 const SEEDANCE_2_FAST_PUBLIC_480_USD_PER_SECOND = 0.0562;
 const SEEDANCE_2_FAST_PUBLIC_720_USD_PER_SECOND = 0.121;
@@ -202,22 +203,22 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
   },
   "image-flat": {
     id: "image-flat",
-    baseMicroUsd: listUsd(0.035),
+    baseMicroUsd: listUsd(0.0375),
+    referenceImageMicroUsd: listUsd(0.01875),
+    sizeMicroUsdMatrix: { "1K": listUsd(0.0375), "2K": listUsd(0.09375) },
   },
   "image-flux3": {
     id: "image-flux3",
     // ponytail: only the regular 1K price is confirmed; verify 2K/4K pricing before enabling them.
     baseMicroUsd: listUsd(0.048),
   },
-  // APIMart Gold catalog, 2026-10-21. Live 1K text-to-image and edit both cost $0.0072.
-  // 2K $0.0112 and 4K $0.0288 are the same catalog's after_discount prices.
   "image-flux3-klein": {
     id: "image-flux3-klein",
-    baseMicroUsd: listUsd(0.0072),
+    baseMicroUsd: listUsd(0.01125),
     sizeMicroUsdMatrix: {
-      "1K": listUsd(0.0072),
-      "2K": listUsd(0.0112),
-      "4K": listUsd(0.0288),
+      "1K": listUsd(0.01125),
+      "2K": listUsd(0.0175),
+      "4K": listUsd(0.045),
     },
   },
   "image-ideogram": {
@@ -237,9 +238,10 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     baseMicroUsd: listUsd(0.035),
   },
   // Seedream 5 Pro APIMart public list: 1K=$0.045, 2K/4K=$0.090 per output.
-  // Reference-image input is intentionally absorbed into this quote.
   "image-seedream-pro": {
     id: "image-seedream-pro",
+    freeReferenceImages: 1,
+    referenceImageMicroUsd: listUsd(0.003),
     baseMicroUsd: listUsd(0.045),
     sizeMicroUsdMatrix: {
       "1K": listUsd(0.045),
@@ -247,18 +249,15 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       "4K": listUsd(0.09),
     },
   },
-  // Seedream 5.5 via APIMart, probed 2026-11-11: 1K text-to-image $0.013,
-  // 2K text-to-image $0.02275, 2K with two reference images $0.03315. The 1K
-  // quote adds the measured two-reference delta ($0.0104) and absorbs it.
-  // Kling Image 4.0 via APIMart, probed 2026-11-24: 2K and 4K both bill $0.057144
-  // per output image; 8K is not exposed. Reference images bill separately upstream
-  // and are absorbed into this quote.
   "image-kling-v4": {
     id: "image-kling-v4",
+    referenceImageMicroUsd: listUsd(0.002857),
+    sizeMicroUsdMatrix: { "2K": listUsd(0.057144), "4K": listUsd(0.085715) },
     baseMicroUsd: listUsd(0.057144),
   },
   "image-seedream-55": {
     id: "image-seedream-55",
+    referenceImageMicroUsd: listUsd(0.0064),
     baseMicroUsd: listUsd(0.02),
     sizeMicroUsdMatrix: {
       "1K": listUsd(0.02),
@@ -308,8 +307,6 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     },
   },
   // GPT Image 2.5 / 2.6: APIMart public list 1K low $0.0199 / medium $0.0349 / high $0.1199.
-  // No public per-image list exists for the 4MP and 8MP buckets; they keep the previous
-  // credit charges converted at $0.01 per credit.
   "image-gpt25": {
     id: "image-gpt25",
     baseMicroUsd: listUsd(0.0349),
@@ -327,43 +324,39 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
         {
           maxPixels: 4194304,
           microUsd: {
-            low: listUsd(0.04),
-            medium: listUsd(0.05),
+            low: listUsd(0.045),
+            medium: listUsd(0.075),
             high: listUsd(0.13),
           },
         },
         {
           maxPixels: 8294400,
           microUsd: {
-            low: listUsd(0.04),
-            medium: listUsd(0.07),
+            low: listUsd(0.07),
+            medium: listUsd(0.12),
             high: listUsd(0.2),
           },
         },
       ],
     },
   },
-  // gpt-image-2: fal per-size/per-quality list price. User picks free W×H; we
-  // round up to nearest documented size bucket by total pixel count.
+  // APIMart GPT Image 2 rounds up by total pixels. Cover all ratios in each tier.
   "image-gpt2": {
     id: "image-gpt2",
     baseMicroUsd: 0, // unused
     sizeQualityMatrix: {
-      // fal accepts image_size: "auto". A live medium-quality probe on
-      // 2026-05-24 returned 1254×1254, which lands just under the 1024×1536
-      // documented bucket. Keep auto in that band instead of charging as 4K.
       autoMaxPixels: 1_572_864,
       buckets: [
-        // 1024×768 = 786,432 px. fal: $0.01/$0.04/$0.15
+        // 1024×768 = 786,432 px
         {
           maxPixels: 786_432,
           microUsd: {
             low: listUsd(0.01),
-            medium: listUsd(0.04),
-            high: listUsd(0.15),
+            medium: listUsd(0.045),
+            high: listUsd(0.17),
           },
         },
-        // 1024×1024 = 1,048,576 px. fal: $0.01/$0.06/$0.22
+        // 1024×1024 = 1,048,576 px
         {
           maxPixels: 1_048_576,
           microUsd: {
@@ -372,40 +365,40 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
             high: listUsd(0.22),
           },
         },
-        // 1024×1536 = 1,572,864 px. fal: $0.01/$0.05/$0.17
+        // 1024×1536 = 1,572,864 px
         {
           maxPixels: 1_572_864,
           microUsd: {
             low: listUsd(0.01),
-            medium: listUsd(0.05),
-            high: listUsd(0.17),
+            medium: listUsd(0.09),
+            high: listUsd(0.35),
           },
         },
-        // 1920×1080 = 2,073,600 px. fal: $0.01/$0.04/$0.16
+        // 1920×1080 = 2,073,600 px
         {
           maxPixels: 2_073_600,
           microUsd: {
             low: listUsd(0.01),
-            medium: listUsd(0.04),
-            high: listUsd(0.16),
+            medium: listUsd(0.09),
+            high: listUsd(0.35),
           },
         },
-        // 2560×1440 = 3,686,400 px. fal: $0.01/$0.06/$0.23
+        // 2560×1440 = 3,686,400 px
         {
           maxPixels: 3_686_400,
           microUsd: {
             low: listUsd(0.01),
-            medium: listUsd(0.06),
-            high: listUsd(0.23),
+            medium: listUsd(0.09),
+            high: listUsd(0.35),
           },
         },
-        // 3840×2160 = 8,294,400 px. fal: $0.02/$0.11/$0.41
+        // 3840×2160 = 8,294,400 px
         {
           maxPixels: 8_294_400,
           microUsd: {
             low: listUsd(0.02),
-            medium: listUsd(0.11),
-            high: listUsd(0.41),
+            medium: listUsd(0.15),
+            high: listUsd(0.57),
           },
         },
       ],
@@ -454,7 +447,6 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       "1080p": durationMicroUsdFromList(SEEDANCE_2_PUBLIC_1080_USD_PER_SECOND, DURATIONS_4_TO_15),
     },
   },
-  // seedance-2.5 APIMart public list: 480p $0.0968/s, 720p $0.216/s, 1080p $0.5346/s.
   "video-seedance-2-5": {
     id: "video-seedance-2-5",
     baseMicroUsd: listUsd(SEEDANCE_2_5_PUBLIC_720_USD_PER_SECOND),
@@ -518,10 +510,10 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       "1080p": durationMicroUsdFromList(0.56, DURATIONS_3_TO_15),
     },
   },
-  // APIMart MiniMax-H3 Gold list, output seconds only:
-  // 768P $0.05712/s, 2K $0.09144/s.
   "video-minimax-h3": {
     id: "video-minimax-h3",
+    freeReferenceImages: 5,
+    referenceImageMicroUsd: listUsd(0.04),
     baseMicroUsd: listUsd(MINIMAX_H3_2K_USD_PER_SECOND),
     resolutionDurationMicroUsdMatrix: {
       "768p": durationMicroUsdFromList(MINIMAX_H3_768P_USD_PER_SECOND, DURATIONS_4_TO_15),
@@ -563,10 +555,9 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       "1080p": durationMicroUsdFromList(HAPPYWAN_PRIME_USD_PER_SECOND["1080p"], HAPPYWAN_DURATIONS),
     },
   },
-  // APIMart grok-imagine-video-1.5 Gold list:
-  // 480p $0.064/s, 720p $0.112/s, 1080p $0.20/s.
   "video-grok-imagine-1-5": {
     id: "video-grok-imagine-1-5",
+    referenceImageMicroUsd: listUsd(0.011875),
     baseMicroUsd: listUsd(GROK_IMAGINE_15_720_USD_PER_SECOND),
     resolutionDurationMicroUsdMatrix: {
       "480p": durationMicroUsdFromList(GROK_IMAGINE_15_480_USD_PER_SECOND, DURATIONS_1_TO_15),

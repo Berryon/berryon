@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { quoteImageMicroUsd, quoteVideoEditMicroUsd, quoteVideoMicroUsd } from "../lib/quote";
 import { getImageModelConfig } from "./models";
+import { PRICING_PROFILES } from "./pricing-profiles";
 
 describe("Nano Banana 2.1 fixed product quotes", () => {
   it("includes each reference input in the quote at every supported resolution", () => {
@@ -119,7 +120,7 @@ describe("supplier list prices in micro-USD", () => {
     expect(
       quoteVideoMicroUsd({ modelId: "seedance-2.5", resolution: "1080p", duration: 30 })
         .supplierMicroUsd,
-    ).toBe(16_038_000);
+    ).toBe(20_047_500);
     expect(quoteVideoMicroUsd({ modelId: "kling-v3-pro", duration: 5 }).supplierMicroUsd).toBe(
       560_000,
     );
@@ -130,7 +131,7 @@ describe("supplier list prices in micro-USD", () => {
     expect(
       quoteVideoMicroUsd({ modelId: "minimax-h3", resolution: "768p", duration: 5 })
         .supplierMicroUsd,
-    ).toBe(285_600);
+    ).toBe(400_000);
     expect(quoteVideoEditMicroUsd({ resolution: "1080p", duration: 5 }).supplierMicroUsd).toBe(
       2_800_000,
     );
@@ -181,17 +182,17 @@ describe("Ideogram 4.5 and FLUX.3 Image product contracts", () => {
   it("charges FLUX.3 Klein by APIMart resolution without a reference surcharge", () => {
     expect(
       quoteImageMicroUsd({ modelId: "flux-3-image-klein", imageSize: "1K" }).supplierMicroUsd,
-    ).toBe(7_200);
+    ).toBe(11_250);
     expect(
       quoteImageMicroUsd({ modelId: "flux-3-image-klein", imageSize: "2K" }).supplierMicroUsd,
-    ).toBe(11_200);
+    ).toBe(17_500);
     expect(
       quoteImageMicroUsd({
         modelId: "flux-3-image-klein",
         imageSize: "4K",
         referenceImageCount: 10,
       }).supplierMicroUsd,
-    ).toBe(28_800);
+    ).toBe(45_000);
     expect(getImageModelConfig("flux-3-image-klein")).toMatchObject({
       provider: "apimart",
       maxImages: 1,
@@ -210,4 +211,183 @@ it("quotes Kling 4.5 by output second and defaults to the provider 1080p tier", 
     );
     expect(quoteVideoMicroUsd({ modelId, duration }).supplierMicroUsd).toBe(220588 * duration);
   }
+});
+
+describe("supplier and Cloud price matrix", () => {
+  function charges(supplierMicroUsd: number) {
+    return { supplierMicroUsd, microUsd: Math.round(supplierMicroUsd * 1.2) };
+  }
+
+  it("applies each size and paid reference per output, up to the model limit", () => {
+    for (const [modelId, sizes, rate, free] of [
+      [
+        "flux-2-pro",
+        [
+          ["1K", 37_500],
+          ["2K", 93_750],
+        ],
+        18_750,
+        0,
+      ],
+      [
+        "flux-3-image-klein",
+        [
+          ["1K", 11_250],
+          ["2K", 17_500],
+          ["4K", 45_000],
+        ],
+        0,
+        0,
+      ],
+      [
+        "kling-v4-image",
+        [
+          ["2K", 57_144],
+          ["4K", 85_715],
+        ],
+        2_857,
+        0,
+      ],
+      [
+        "seedream-5.5",
+        [
+          ["1K", 20_000],
+          ["2K", 35_000],
+          ["4K", 35_000],
+        ],
+        6_400,
+        0,
+      ],
+      [
+        "seedream-5-pro",
+        [
+          ["1K", 45_000],
+          ["2K", 90_000],
+          ["4K", 90_000],
+        ],
+        3_000,
+        1,
+      ],
+    ] as const) {
+      const limit = getImageModelConfig(modelId).maxReferenceImages ?? 16;
+      for (const [imageSize, base] of sizes) {
+        for (let refs = 0; refs <= limit; refs++) {
+          for (const numberOfImages of [1, 3]) {
+            expect(
+              quoteImageMicroUsd({ modelId, imageSize, referenceImageCount: refs, numberOfImages }),
+            ).toMatchObject(charges((base + Math.max(0, refs - free) * rate) * numberOfImages));
+          }
+        }
+      }
+      if (rate) {
+        for (const referenceImageCount of [-1, 0.5, Number.NaN, limit + 1]) {
+          expect(() => quoteImageMicroUsd({ modelId, referenceImageCount })).toThrow(
+            /referenceImageCount/,
+          );
+        }
+      }
+    }
+  });
+
+  it("retains the paid references when only a flat rate is configured", () => {
+    const original = PRICING_PROFILES["image-flat"];
+    try {
+      PRICING_PROFILES["image-flat"] = { ...original, sizeMicroUsdMatrix: undefined };
+      expect(quoteImageMicroUsd({ modelId: "flux-2-pro", referenceImageCount: 2 })).toMatchObject(
+        charges(75_000),
+      );
+    } finally {
+      PRICING_PROFILES["image-flat"] = original;
+    }
+  });
+
+  it("covers every GPT quality and pixel bucket at both boundaries", () => {
+    for (const [models, buckets] of [
+      [
+        ["gpt-image-2"],
+        [
+          [786_432, 10_000, 45_000, 170_000],
+          [1_048_576, 10_000, 60_000, 220_000],
+          [1_572_864, 10_000, 90_000, 350_000],
+          [2_073_600, 10_000, 90_000, 350_000],
+          [3_686_400, 10_000, 90_000, 350_000],
+          [8_294_400, 20_000, 150_000, 570_000],
+        ],
+      ],
+      [
+        [
+          "gpt-image-2.5-flare",
+          "gpt-image-2.5-sunburst",
+          "gpt-image-2.6-flare",
+          "gpt-image-2.6-sunburst",
+        ],
+        [
+          [1_048_576, 19_900, 34_900, 119_900],
+          [4_194_304, 45_000, 75_000, 130_000],
+          [8_294_400, 70_000, 120_000, 200_000],
+        ],
+      ],
+    ] as const) {
+      let min = 1;
+      for (const [max, low, medium, high] of buckets) {
+        for (const modelId of models) {
+          for (const quality of ["low", "medium", "high"] as const) {
+            for (const width of [min, max]) {
+              expect(
+                quoteImageMicroUsd({
+                  modelId,
+                  quality,
+                  width,
+                  height: 1,
+                  referenceImageCount: getImageModelConfig(modelId).maxReferenceImages,
+                }),
+              ).toMatchObject(charges({ low, medium, high }[quality]));
+            }
+          }
+        }
+        min = max + 1;
+      }
+    }
+  });
+
+  it("uses the same per-second price inside and outside duration tables", () => {
+    for (const [modelId, resolution, perSecond] of [
+      ["grok-imagine-video-1.5", "480p", 95_000],
+      ["grok-imagine-video-1.5", "720p", 166_250],
+      ["grok-imagine-video-1.5", "1080p", 296_875],
+      ["minimax-h3", "768p", 80_000],
+      ["minimax-h3", "2k", 130_000],
+      ["seedance-2.5", "480p", 120_100],
+      ["seedance-2.5", "720p", 270_000],
+      ["seedance-2.5", "1080p", 668_250],
+      ["muse-video-2", "720p", 80_000],
+    ] as const) {
+      for (let duration = 1; duration <= 31; duration++) {
+        expect(quoteVideoMicroUsd({ modelId, resolution, duration })).toMatchObject(
+          charges(duration * perSecond),
+        );
+      }
+    }
+  });
+
+  it("charges video reference images per paid tier for Grok 1.5 and MiniMax H3", () => {
+    for (let refs = 0; refs <= 9; refs++) {
+      expect(
+        quoteVideoMicroUsd({
+          modelId: "grok-imagine-video-1.5",
+          resolution: "480p",
+          duration: 1,
+          referenceImageCount: refs,
+        }),
+      ).toMatchObject(charges(95_000 + refs * 11_875));
+      expect(
+        quoteVideoMicroUsd({
+          modelId: "minimax-h3",
+          resolution: "768p",
+          duration: 4,
+          referenceImageCount: refs,
+        }),
+      ).toMatchObject(charges(320_000 + Math.max(0, refs - 5) * 40_000));
+    }
+  });
 });

@@ -11,7 +11,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { parseSync, Visitor } from "oxc-parser";
+import { type Expression, parseSync, Visitor } from "oxc-parser";
 
 export interface InvariantViolation {
   rule: string;
@@ -1125,7 +1125,7 @@ export function checkPaidProviderRoutesGuarded(root: string): InvariantViolation
         const mod = node.source.value;
         if (!PAID_PROVIDER_IMPORT_MODULES.some((pattern) => pattern.test(mod))) return;
         for (const spec of node.specifiers) {
-          if (spec.importKind === "type") continue;
+          if (spec.type === "ImportSpecifier" && spec.importKind === "type") continue;
           providerImports.add(spec.local.name);
         }
       },
@@ -1593,6 +1593,7 @@ export function checkMenuHandoffs(root: string): InvariantViolation[] {
 const MODEL_REGISTRY_FILE = "packages/shared/src/config/model-registry.ts";
 const MODEL_ROUTES_FILE = "apps/web/src/site/data/model-routes.ts";
 const RELEASE_CAMPAIGNS_FILE = "apps/web/src/lib/release-campaign.ts";
+const PUBLIC_ROUTES_FILE = "apps/web/public-routes.ts";
 const CHANGELOG_ENTRIES_DIR = "apps/web/marketing/data/changelog-entries";
 const CHANGELOG_GRACE_DAYS = 7;
 
@@ -1600,7 +1601,7 @@ const CHANGELOG_GRACE_DAYS = 7;
  * Models that were live before launches were tracked. Never add to this list: a new model gets a
  * landing page and a `RELEASE_CAMPAIGNS` entry instead, which is what the launch bar announces.
  */
-const MODELS_LAUNCHED_BEFORE_CAMPAIGNS = new Set([
+export const MODELS_LAUNCHED_BEFORE_CAMPAIGNS: ReadonlySet<string> = new Set([
   "gpt-image-1.5",
   "gpt-image-2",
   "gpt-image-2.5-flare",
@@ -1637,163 +1638,415 @@ const MODELS_LAUNCHED_BEFORE_CAMPAIGNS = new Set([
   "magi-2",
 ]);
 
+const STATIC_PATHS_FILE = "apps/web/src/site/lib/marketing-routes.ts";
+const PUBLIC_PAGES_DIR = "apps/web/src/pages/public";
+const PUBLIC_LOCALES = ["zh-CN", "ja", "ko"] as const;
+type LaunchOptions = { mode?: "auto" | "oss" | "cloud" };
+
+function isCloud(root: string, options?: LaunchOptions) {
+  if (options?.mode && options.mode !== "auto") return options.mode === "cloud";
+  return (
+    existsSync(join(root, ".upstream-sync-sha")) &&
+    existsSync(join(root, "apps/generation-runtime"))
+  );
+}
+
 export interface LaunchCampaignEntry {
+  id: string;
   modelId: string;
+  modelIds: string[];
   href: string;
   startedAt: string;
   label: string;
 }
 
-/** Every `{ ... }` object in an array literal that starts at `marker`, as raw text. */
-function arrayObjectChunks(source: string, marker: string): string[] {
-  const start = source.indexOf(marker);
-  if (start < 0) return [];
-  // Skip a type annotation such as `ReleaseCampaign[]`: the literal starts after `=`.
-  const assign = source.indexOf("=", start + marker.length);
-  const open = assign < 0 ? -1 : source.indexOf("[", assign);
-  if (open < 0) return [];
-  const chunks: string[] = [];
-  let depth = 0;
-  let chunkStart = -1;
-  for (let index = open + 1; index < source.length; index++) {
-    const char = source[index];
-    if (char === "{") {
-      if (depth === 0) chunkStart = index;
-      depth++;
-    } else if (char === "}") {
-      depth--;
-      if (depth === 0 && chunkStart >= 0) chunks.push(source.slice(chunkStart, index + 1));
-    } else if (char === "]" && depth === 0) {
-      break;
+// Only accept static data. A spread, computed key or dynamic expression could change ownership.
+function unwrap(value: Expression | undefined): Expression | undefined {
+  while (
+    value?.type === "TSAsExpression" ||
+    value?.type === "TSSatisfiesExpression" ||
+    value?.type === "ParenthesizedExpression"
+  )
+    value = value.expression;
+  return value;
+}
+
+function exportedValues(file: string, source: string) {
+  const parsed = parseSync(file, source);
+  if (parsed.errors.length) throw new Error(`${file}: ${parsed.errors[0].message}`);
+  const values = new Map<string, Expression>();
+  for (const statement of parsed.program.body) {
+    if (
+      statement.type !== "ExportNamedDeclaration" ||
+      statement.declaration?.type !== "VariableDeclaration"
+    )
+      continue;
+    for (const { id, init } of statement.declaration.declarations) {
+      if (id.type !== "Identifier" || !init) continue;
+      if (values.has(id.name)) throw new Error(`${file}: duplicate export ${id.name}`);
+      values.set(id.name, init);
     }
   }
-  return chunks;
+  return values;
 }
 
-const stringField = (chunk: string, field: string) =>
-  chunk.match(new RegExp(`\\b${field}: "([^"]+)"`))?.[1];
-
-export function parseLaunchCampaigns(source: string): LaunchCampaignEntry[] {
-  return arrayObjectChunks(source, "export const RELEASE_CAMPAIGNS").map((chunk) => ({
-    modelId: stringField(chunk, "modelId") ?? "",
-    href: stringField(chunk, "href") ?? "",
-    startedAt: stringField(chunk, "startedAt") ?? "",
-    label: chunk.match(/\ben: "([^"]+)"/)?.[1] ?? "",
-  }));
+function literal(input: Expression | undefined, name: string, allowEmpty = false) {
+  const value = unwrap(input);
+  const text =
+    value?.type === "TemplateLiteral" && !value.expressions.length
+      ? value.quasis[0]?.value.cooked
+      : value?.type === "Literal"
+        ? value.value
+        : undefined;
+  if (typeof text !== "string" || (!allowEmpty && !text.trim()))
+    throw new Error(`${name} requires a non-empty string literal`);
+  return text;
 }
 
-export function parseRegistryModelIds(source: string): string[] {
-  return [...source.matchAll(/^\s+id: "([^"]+)",$/gm)].map((match) => match[1]);
+function fields(input: Expression | undefined, name: string) {
+  const value = unwrap(input);
+  if (value?.type !== "ObjectExpression" || !value.properties.length)
+    throw new Error(`${name} requires a non-empty object literal`);
+  const result = new Map<string, Expression>();
+  for (const prop of value.properties) {
+    if (
+      prop.type !== "Property" ||
+      prop.computed ||
+      prop.key.type === "PrivateIdentifier" ||
+      prop.kind !== "init" ||
+      prop.method
+    )
+      throw new Error(`unsupported property in ${name}`);
+    const key = prop.key.type === "Identifier" ? prop.key.name : literal(prop.key, name);
+    if (result.has(key) || key === "__proto__")
+      throw new Error(`duplicate or invalid key ${name}.${key}`);
+    result.set(key, prop.value);
+  }
+  return result;
 }
 
-export function parseModelPageRoutes(source: string): Map<string, string> {
-  const start = source.indexOf("export const modelPageRoutes");
-  const end = source.indexOf("\n};", start);
-  if (start < 0 || end < 0) return new Map();
-  const body = source.slice(start, end);
-  return new Map(
-    [...body.matchAll(/^\s+"?([\w.-]+)"?: "(\/[^"]*)",$/gm)].map((match) => [match[1], match[2]]),
+function arrayValues(input: Expression | undefined, name: string, allowEmpty = false) {
+  const value = unwrap(input);
+  if (value?.type !== "ArrayExpression" || (!allowEmpty && !value.elements.length))
+    throw new Error(`${name} requires ${allowEmpty ? "an" : "a non-empty"} array literal`);
+  return value.elements.map((element, i) => {
+    if (!element || element.type === "SpreadElement") throw new Error(`unsupported ${name}[${i}]`);
+    return element;
+  });
+}
+
+function strings(value: Expression | undefined, name: string, allowEmpty = false) {
+  return arrayValues(value, name, allowEmpty).map((item) => literal(item, name));
+}
+
+function registryModalities(source: string) {
+  const values = exportedValues(MODEL_REGISTRY_FILE, source);
+  const models = new Map<string, string>();
+  for (const name of ["IMAGE_MODEL_REGISTRY", "VIDEO_MODEL_REGISTRY"]) {
+    for (const [key, value] of fields(values.get(name), name)) {
+      const id = literal(fields(value, key).get("id"), `${name}.${key}.id`);
+      if (id !== key || models.has(id))
+        throw new Error(`duplicate or mismatched ${name} key "${key}" and id "${id}"`);
+      models.set(id, name);
+    }
+  }
+  return models;
+}
+
+export function parseRegistryModelIds(source: string) {
+  return [...registryModalities(source).keys()];
+}
+
+export function parseModelPageRoutes(source: string) {
+  const value = exportedValues(MODEL_ROUTES_FILE, source).get("modelPageRoutes");
+  const routes = new Map<string, string>();
+  for (const [key, href] of fields(value, "modelPageRoutes"))
+    routes.set(key, literal(href, `modelPageRoutes.${key}`));
+  return routes;
+}
+
+function validDate(date: string) {
+  return (
+    /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+    Number.isFinite(Date.parse(date)) &&
+    new Date(date).toISOString().slice(0, 10) === date
   );
 }
 
-/**
- * 25. A model added to the shared registry is a launch: it needs a landing page in
- * `modelPageRoutes` and a `RELEASE_CAMPAIGNS` entry pointing at that page, so the launch bar and
- * the model picker's "New" badge announce it without anyone remembering to.
- */
-export function checkModelLaunchCampaigns(root: string): InvariantViolation[] {
-  if (
-    ![MODEL_REGISTRY_FILE, MODEL_ROUTES_FILE, RELEASE_CAMPAIGNS_FILE].every((file) =>
-      existsSync(join(root, file)),
+const GENERIC_ROUTES = new Set([
+  "/app",
+  "/changelog",
+  "/tools",
+  "/pricing",
+  "/models",
+  "/generator",
+  "/image-tools",
+  "/styles",
+  "/prompts",
+  "/gallery",
+  "/releases",
+  "/blog",
+  "/privacy",
+  "/terms",
+]);
+
+export function parseLaunchCampaigns(source: string): LaunchCampaignEntry[] {
+  const values = exportedValues(RELEASE_CAMPAIGNS_FILE, source);
+  const ids = new Set<string>();
+  return arrayValues(values.get("RELEASE_CAMPAIGNS"), "RELEASE_CAMPAIGNS").map((value, index) => {
+    const row = fields(value, `RELEASE_CAMPAIGNS[${index}]`);
+    const id = literal(row.get("id"), "campaign id");
+    if (ids.has(id)) throw new Error(`duplicate campaign id "${id}"`);
+    ids.add(id);
+    const modelId = literal(row.get("modelId"), `${id}.modelId`);
+    const modelIds = row.has("modelIds")
+      ? strings(row.get("modelIds"), `${id}.modelIds`)
+      : [modelId];
+    if (!modelIds.includes(modelId) || new Set(modelIds).size !== modelIds.length)
+      throw new Error(`${id}.modelIds must include "${modelId}" and contain unique IDs`);
+    const href = literal(row.get("href"), `${id}.href`);
+    if (
+      !/^\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(href) ||
+      href.endsWith("-generator") ||
+      GENERIC_ROUTES.has(href)
     )
-  ) {
-    return [];
+      throw new Error(`${id} needs a dedicated model page, got "${href}"`);
+    const startedAt = literal(row.get("startedAt"), `${id}.startedAt`);
+    if (
+      !validDate(startedAt.slice(0, 10)) ||
+      !/^\d{4}-\d{2}-\d{2}(?:T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2}))?$/.test(
+        startedAt,
+      ) ||
+      !Number.isFinite(Date.parse(startedAt))
+    )
+      throw new Error(`invalid startedAt for ${id}`);
+    const days = unwrap(row.get("activeDays"));
+    if (
+      days?.type !== "Literal" ||
+      typeof days.value !== "number" ||
+      !Number.isFinite(days.value) ||
+      days.value <= 0
+    )
+      throw new Error(`${id}.activeDays must be positive`);
+    const labels = fields(row.get("label"), `${id}.label`);
+    for (const locale of PUBLIC_LOCALES) literal(labels.get(locale), `${id}.label.${locale}`);
+    return {
+      id,
+      modelId,
+      modelIds,
+      href,
+      startedAt,
+      label: literal(labels.get("en"), `${id}.label.en`),
+    };
+  });
+}
+
+type ReportLaunch = (file: string, message: string) => void;
+
+function checkCloudPages(root: string, hrefs: Set<string>, report: ReportLaunch) {
+  const values = exportedValues(PUBLIC_ROUTES_FILE, readRel(root, PUBLIC_ROUTES_FILE));
+  const routes = new Map<string, Map<string, Expression>>();
+  for (const value of arrayValues(values.get("publicRouteEntries"), "publicRouteEntries")) {
+    const row = fields(value, "publicRouteEntries");
+    const href = `/${literal(row.get("path"), "public route path", true)}`;
+    if (routes.has(href)) throw new Error(`duplicate public route "${href}"`);
+    routes.set(href, row);
   }
-  const modelIds = parseRegistryModelIds(readRel(root, MODEL_REGISTRY_FILE));
-  const routes = parseModelPageRoutes(readRel(root, MODEL_ROUTES_FILE));
-  const campaigns = parseLaunchCampaigns(readRel(root, RELEASE_CAMPAIGNS_FILE));
-  const campaignHrefs = new Set(campaigns.map((campaign) => campaign.href));
+  for (const name of ["publicNoindexPaths", "publicPreviewPaths"]) {
+    const paths = strings(values.get(name), name, true);
+    for (const path of paths) {
+      const href = `/${path}`.replace(/^\/+(?:(?:en|zh-CN|ja|ko)\/)?/, "/").replace(/\/+$/, "");
+      if (hrefs.has(href)) report(PUBLIC_ROUTES_FILE, `${href} is in ${name}`);
+    }
+  }
+  for (const href of hrefs) {
+    const row = routes.get(href);
+    if (!row) {
+      report(PUBLIC_ROUTES_FILE, `launch page "${href}" is not registered in publicRouteEntries`);
+      continue;
+    }
+    const locales = strings(
+      row.get("locales") ?? values.get("LOCALIZED_PUBLIC_LOCALES"),
+      `${href} locales`,
+      true,
+    );
+    if (!PUBLIC_LOCALES.every((locale) => locales.includes(locale)))
+      report(
+        PUBLIC_ROUTES_FILE,
+        `${href} needs all public locales (zh-CN, ja, ko plus default English)`,
+      );
+    const module = literal(row.get("module"), `${href} module`);
+    if (!/^pages\/public\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.tsx$/.test(module)) {
+      report(PUBLIC_ROUTES_FILE, `${href} needs a pages/public module`);
+      continue;
+    }
+    const file = `apps/web/src/${module}`;
+    if (!existsSync(join(root, file))) {
+      report(file, `${href} missing public page ${file}`);
+      continue;
+    }
+    const handle = exportedValues(file, readRel(root, file)).get("handle");
+    const indexable = unwrap(fields(handle, `${file} handle (indexable: true)`).get("indexable"));
+    if (indexable?.type !== "Literal" || indexable.value !== true)
+      report(file, `${href} must export an indexable page handle`);
+  }
+}
+
+/** 25. A shared landing page does not grant implicit campaign ownership. */
+export function checkModelLaunchCampaigns(
+  root: string,
+  options?: LaunchOptions,
+): InvariantViolation[] {
   const violations: InvariantViolation[] = [];
-
-  for (const modelId of modelIds) {
-    if (MODELS_LAUNCHED_BEFORE_CAMPAIGNS.has(modelId)) continue;
-    const route = routes.get(modelId);
-    if (!route) {
-      violations.push({
-        rule: "model-launch-campaign",
-        file: MODEL_ROUTES_FILE,
-        message: `new model "${modelId}" has no landing page: add it to modelPageRoutes (a family shares one page)`,
-      });
-      continue;
-    }
-    if (!campaignHrefs.has(route)) {
-      violations.push({
-        rule: "model-launch-campaign",
-        file: RELEASE_CAMPAIGNS_FILE,
-        message: `new model "${modelId}" is not announced: add a RELEASE_CAMPAIGNS entry with href "${route}" and startedAt set to the launch day; the launch bar rotates it in and retires it after activeDays`,
-      });
-    }
+  const report: ReportLaunch = (file, message) =>
+    violations.push({ rule: "model-launch-campaign", file, message });
+  const cloud = isCloud(root, options);
+  const required = [
+    MODEL_REGISTRY_FILE,
+    MODEL_ROUTES_FILE,
+    RELEASE_CAMPAIGNS_FILE,
+    STATIC_PATHS_FILE,
+  ];
+  if (cloud) required.push(PUBLIC_ROUTES_FILE, PUBLIC_PAGES_DIR);
+  for (const file of required) {
+    if (!existsSync(join(root, file))) report(file, `missing required launch input ${file}`);
   }
+  if (violations.length) return violations;
 
-  const knownModels = new Set(modelIds);
-  for (const campaign of campaigns) {
-    if (!campaign.modelId || !campaign.href || !campaign.startedAt || !campaign.label) {
-      violations.push({
-        rule: "model-launch-campaign",
-        file: RELEASE_CAMPAIGNS_FILE,
-        message:
-          "each RELEASE_CAMPAIGNS entry needs string-literal modelId, href, startedAt and an en label",
-      });
-      continue;
+  let file = MODEL_REGISTRY_FILE;
+  try {
+    const models = registryModalities(readRel(root, file));
+    file = MODEL_ROUTES_FILE;
+    const routes = parseModelPageRoutes(readRel(root, file));
+    file = STATIC_PATHS_FILE;
+    const paths = new Set(
+      strings(
+        exportedValues(file, readRel(root, file)).get("STATIC_MARKETING_PATHS"),
+        "STATIC_MARKETING_PATHS",
+      ),
+    );
+    file = RELEASE_CAMPAIGNS_FILE;
+    const campaigns = parseLaunchCampaigns(readRel(root, file));
+    const owners = new Map<string, string>();
+    const pages = new Set<string>();
+    for (const campaign of campaigns) {
+      const { modelId, href, id } = campaign;
+      if (pages.has(href))
+        report(file, `multiple campaigns for ${href} must declare one family in modelIds`);
+      pages.add(href);
+      for (const member of campaign.modelIds) {
+        if (!models.has(member))
+          report(file, `campaign model "${member}" is not in the model registry`);
+        else if (models.get(member) !== models.get(modelId))
+          report(file, `${member} and ${modelId} must have the same modality`);
+        if (owners.has(member))
+          report(file, `${member} belongs to both ${owners.get(member)} and ${id}`);
+        owners.set(member, id);
+        if (routes.get(member) !== href)
+          report(
+            file,
+            `campaign for "${member}" links to "${href}", but its landing page is "${routes.get(member) ?? "missing"}"`,
+          );
+      }
     }
-    if (!knownModels.has(campaign.modelId)) {
-      violations.push({
-        rule: "model-launch-campaign",
-        file: RELEASE_CAMPAIGNS_FILE,
-        message: `campaign modelId "${campaign.modelId}" is not in the model registry`,
-      });
-    } else if (routes.get(campaign.modelId) !== campaign.href) {
-      violations.push({
-        rule: "model-launch-campaign",
-        file: RELEASE_CAMPAIGNS_FILE,
-        message: `campaign for "${campaign.modelId}" links to "${campaign.href}", but its landing page is "${routes.get(campaign.modelId) ?? "missing"}"`,
-      });
+    for (const modelId of models.keys()) {
+      if (MODELS_LAUNCHED_BEFORE_CAMPAIGNS.has(modelId)) continue;
+      const route = routes.get(modelId);
+      if (!route)
+        report(MODEL_ROUTES_FILE, `new model "${modelId}" has no landing page in modelPageRoutes`);
+      else if (!paths.has(route))
+        report(STATIC_PATHS_FILE, `${route} is missing from STATIC_MARKETING_PATHS`);
+      if (!owners.has(modelId))
+        report(file, `new model "${modelId}" is not announced in modelId or modelIds`);
     }
+    if (cloud) {
+      file = PUBLIC_ROUTES_FILE;
+      checkCloudPages(root, pages, report);
+    }
+  } catch (error) {
+    report(file, String(error));
   }
   return violations;
 }
 
-/**
- * 26. Where the Cloud changelog exists, every announced launch also has a changelog entry that names
- * the model and is dated no earlier than a week before the launch.
- */
-export function checkLaunchChangelogEntries(root: string): InvariantViolation[] {
-  const entriesDir = join(root, CHANGELOG_ENTRIES_DIR);
-  if (!existsSync(entriesDir) || !existsSync(join(root, RELEASE_CAMPAIGNS_FILE))) return [];
-  const entries = readdirSync(entriesDir)
-    .filter((name) => /^v.+\.ts$/.test(name))
-    .map((name) => {
-      const source = readRel(root, `${CHANGELOG_ENTRIES_DIR}/${name}`);
-      return { source, date: source.match(/\bdate: "(\d{4}-\d{2}-\d{2})"/)?.[1] ?? "" };
-    });
-  const violations: InvariantViolation[] = [];
-  for (const campaign of parseLaunchCampaigns(readRel(root, RELEASE_CAMPAIGNS_FILE))) {
-    if (!campaign.label || !campaign.startedAt) continue;
-    const earliest = new Date(Date.parse(campaign.startedAt) - CHANGELOG_GRACE_DAYS * 86_400_000)
-      .toISOString()
-      .slice(0, 10);
-    const announced = entries.some(
-      (entry) => entry.date >= earliest && entry.source.includes(campaign.label),
-    );
-    if (!announced) {
-      violations.push({
-        rule: "launch-changelog-entry",
-        file: CHANGELOG_ENTRIES_DIR,
-        message: `launch "${campaign.label}" (${campaign.startedAt.slice(0, 10)}) has no changelog entry: add one dated on or after ${earliest} that names "${campaign.label}" and links ${campaign.href}`,
-      });
+function changelogLinks(markdown: string) {
+  const links = new Set<string>();
+  let fence = "";
+  for (const line of markdown.split(/\r?\n/)) {
+    const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fence) {
+      if (marker?.[1].startsWith(fence) && !marker[2].trim()) fence = "";
+    } else if (marker) {
+      fence = marker[1];
+    } else {
+      for (const match of line.matchAll(/(?<![!\\])\[[^\]\n]+\]\((\/[^)\s]+)\)/g))
+        links.add(match[1]);
     }
   }
-  return violations;
+  return links;
+}
+
+/** 26. Cloud launch notes must name the model and link both localized pages. */
+export function checkLaunchChangelogEntries(
+  root: string,
+  options?: LaunchOptions,
+): InvariantViolation[] {
+  if (!isCloud(root, options)) return [];
+  const rule = "launch-changelog-entry";
+  const directory = join(root, CHANGELOG_ENTRIES_DIR);
+  if (!existsSync(directory))
+    return [
+      {
+        rule,
+        file: CHANGELOG_ENTRIES_DIR,
+        message: `missing required Cloud directory ${CHANGELOG_ENTRIES_DIR}`,
+      },
+    ];
+  let file = RELEASE_CAMPAIGNS_FILE;
+  try {
+    const campaigns = parseLaunchCampaigns(readRel(root, file));
+    file = CHANGELOG_ENTRIES_DIR;
+    const names = readdirSync(directory).filter((name) => name.endsWith(".ts"));
+    if (!names.length) throw new Error("empty changelog-entries directory");
+    const entries = names.map((name) => {
+      file = `${CHANGELOG_ENTRIES_DIR}/${name}`;
+      const values = exportedValues(file, readRel(root, file));
+      const meta = fields(values.get("meta"), "meta");
+      const date = literal(meta.get("date"), "meta.date");
+      if (!validDate(date)) throw new Error(`invalid meta.date ${date}`);
+      literal(meta.get("version"), "meta.version");
+      literal(meta.get("titleZh"), "meta.titleZh");
+      return {
+        date,
+        title: literal(meta.get("title"), "meta.title"),
+        body: changelogLinks(literal(values.get("body"), "body")),
+        bodyZh: changelogLinks(literal(values.get("bodyZh"), "bodyZh")),
+      };
+    });
+    return campaigns.flatMap((campaign) => {
+      const earliest = new Date(Date.parse(campaign.startedAt) - CHANGELOG_GRACE_DAYS * 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+      const announced = entries.some(
+        (entry) =>
+          entry.date >= earliest &&
+          entry.title.includes(campaign.label) &&
+          entry.body.has(campaign.href) &&
+          entry.bodyZh.has(`/zh-CN${campaign.href}`),
+      );
+      return announced
+        ? []
+        : [
+            {
+              rule,
+              file: CHANGELOG_ENTRIES_DIR,
+              message: `launch "${campaign.label}" (${campaign.startedAt.slice(0, 10)}) needs a changelog entry on or after ${earliest} linking ${campaign.href} and /zh-CN${campaign.href}`,
+            },
+          ];
+    });
+  } catch (error) {
+    return [{ rule, file, message: String(error) }];
+  }
 }
 
 export function checkAllRepoInvariants(

@@ -31,15 +31,20 @@ import { quoteTtsMicroUsd } from "./tts-pricing";
 const imageModels = Object.keys(IMAGE_MODEL_PRICING_MAP) as AIModel[];
 const videoModels = Object.keys(VIDEO_MODEL_PRICING_MAP) as VideoModel[];
 
-const imageRequest = fc.record({
-  modelId: fc.constantFrom(...imageModels),
-  imageSize: fc.option(fc.constantFrom(...imageSizeSchema.options), { nil: undefined }),
-  quality: fc.option(fc.constantFrom(...imageQualitySchema.options), { nil: undefined }),
-  aspectRatio: fc.option(fc.constantFrom(...aspectRatioSchema.options), { nil: undefined }),
-  width: fc.option(fc.integer({ min: 64, max: 8192 }), { nil: undefined }),
-  height: fc.option(fc.integer({ min: 64, max: 8192 }), { nil: undefined }),
-  referenceImageCount: fc.option(fc.integer({ min: 0, max: 14 }), { nil: undefined }),
-});
+const imageRequest = fc.constantFrom(...imageModels).chain((modelId) =>
+  fc.record({
+    modelId: fc.constant(modelId),
+    imageSize: fc.option(fc.constantFrom(...imageSizeSchema.options), { nil: undefined }),
+    quality: fc.option(fc.constantFrom(...imageQualitySchema.options), { nil: undefined }),
+    aspectRatio: fc.option(fc.constantFrom(...aspectRatioSchema.options), { nil: undefined }),
+    width: fc.option(fc.integer({ min: 64, max: 8192 }), { nil: undefined }),
+    height: fc.option(fc.integer({ min: 64, max: 8192 }), { nil: undefined }),
+    referenceImageCount: fc.option(
+      fc.integer({ min: 0, max: IMAGE_MODEL_REGISTRY[modelId].maxReferenceImages ?? 16 }),
+      { nil: undefined },
+    ),
+  }),
+);
 
 const videoRequest = fc.record({
   modelId: fc.constantFrom(...videoModels),

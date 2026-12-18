@@ -71,7 +71,6 @@ export interface NodeFlowRequote {
 export type NodeFlowRequotes = ReadonlyMap<string, NodeFlowRequote>;
 
 export interface NodeFlowGroupExecutionOptions {
-  museQuoteAtMs?: number;
   requotes?: NodeFlowRequotes;
   availableMicroUsd?: number;
   billingEnabled?: boolean;
@@ -200,14 +199,13 @@ export function planNodeFlowGroupExecution(
   const upstreamByNode = collectGeneratingUpstreams(document, members);
   // Non-generating members (text/audio/playlist...) are context, not work: the plan only lists the
   // nodes that can actually run, still ordered by the full in-group dependency topology.
-  const museQuoteAtMs = options.museQuoteAtMs ?? Date.now();
   const steps: NodeFlowGroupExecutionStep[] = orderedIds.flatMap((nodeId) => {
     const node = nodesById.get(nodeId) as NodeFlowNode;
     if (!isGeneratingNode(node)) return [];
     const sourceIds = document.edges
       .filter((edge) => edge.target === nodeId)
       .map((edge) => edge.source);
-    const quote = previewNodeFlowGroupStep(projected, node, false, museQuoteAtMs);
+    const quote = previewNodeFlowGroupStep(projected, node, false);
     if (work && quote && pendingIds.has(nodeId)) {
       if (node.type === "image") work.images += quote.numberOfImages ?? 1;
       else {
@@ -522,10 +520,9 @@ export function previewNodeFlowGroupStep(
   document: NodeFlowDocument,
   node: NodeFlowNode,
   recovering = false,
-  museQuoteAtMs?: number,
 ) {
   try {
-    return previewNodeFlowRequest(document, node, recovering, museQuoteAtMs);
+    return previewNodeFlowRequest(document, node, recovering);
   } catch {
     return null;
   }

@@ -1,4 +1,5 @@
 import {
+  countVideoReferenceImages,
   type GenerateVideo,
   getVideoModelConfig,
   HAPPYWAN_MAX_REFERENCE_TOTAL_SECONDS,
@@ -466,13 +467,21 @@ export function resolveNodeFlowVideoGeneration(
 }
 
 export function quoteNodeFlowVideo(
-  input: Pick<GenerateVideo, "model" | "duration" | "resolution" | "referenceVideoSeconds">,
-  museQuoteAtMs?: number,
+  input: Pick<
+    GenerateVideo,
+    | "model"
+    | "duration"
+    | "resolution"
+    | "referenceVideoSeconds"
+    | "referenceImages"
+    | "startImage"
+    | "endImage"
+  > & { referenceAssets?: readonly unknown[] },
 ) {
   if (env.VITE_SELF_HOST_MODE) return 0;
   return quoteVideoMicroUsd({
     ...input,
     modelId: input.model,
-    atMs: input.model === MUSE_VIDEO_2_MODEL_ID ? museQuoteAtMs : undefined,
+    referenceImageCount: countVideoReferenceImages(input),
   }).microUsd;
 }

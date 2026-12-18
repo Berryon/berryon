@@ -1,12 +1,7 @@
-import {
-  type NodeFlowImageDraft,
-  type NodeFlowNode,
-  type NodeFlowVideoDraft,
-  quoteVideoMicroUsd,
-} from "@repo/shared";
+import type { NodeFlowImageDraft, NodeFlowNode, NodeFlowVideoDraft } from "@repo/shared";
 import { env } from "@/env";
 import { resolveNodeFlowImageGeneration } from "./node-flow-image-settings";
-import { resolveNodeFlowVideoGeneration } from "./node-flow-video-settings";
+import { quoteNodeFlowVideo, resolveNodeFlowVideoGeneration } from "./node-flow-video-settings";
 
 // Resolve the proposed settings with the same media as the composer. Omit a price when
 // the selected inputs cannot be submitted to this model.
@@ -37,7 +32,7 @@ export function videoModelQuote(
       inputs,
       { assetReferenceUrls },
     );
-    return quoteVideoMicroUsd({ ...input, modelId: input.model }).microUsd;
+    return quoteNodeFlowVideo(input);
   } catch {
     return null;
   }

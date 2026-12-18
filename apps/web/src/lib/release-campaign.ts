@@ -102,6 +102,7 @@ export function shouldDismissReleaseCampaignAfterStorageChange(
 export type ReleaseCampaign = {
   id: string;
   modelId: string;
+  modelIds?: readonly string[];
   label: Record<MarketingLocale, string>;
   href: string;
   startedAt: string;
@@ -121,7 +122,7 @@ export const RELEASE_CAMPAIGNS: ReleaseCampaign[] = [
       ja: "Meta Muse Video 2",
       ko: "Meta Muse Video 2",
     },
-    href: "/ai-video-generator?model=muse-video-2#model-generator",
+    href: "/muse-video-2",
     startedAt: "2026-12-18T00:00:00.000Z",
     activeDays: 30,
   },
@@ -154,6 +155,7 @@ export const RELEASE_CAMPAIGNS: ReleaseCampaign[] = [
   {
     id: "2026-12-happywan",
     modelId: "happywan",
+    modelIds: ["happywan", "happywan-prime"],
     label: {
       en: "HappyWan",
       "zh-CN": "HappyWan",
@@ -220,5 +222,5 @@ export function isDialogCampaignActive(
 }
 
 export function getLaunchModelIds(campaigns: ReleaseCampaign[]): Set<string> {
-  return new Set(campaigns.map((campaign) => campaign.modelId));
+  return new Set(campaigns.flatMap((campaign) => campaign.modelIds ?? [campaign.modelId]));
 }

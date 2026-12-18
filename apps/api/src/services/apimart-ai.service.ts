@@ -1,6 +1,7 @@
 import {
   type AIModel,
   type AspectRatio,
+  countVideoReferenceImages,
   findProviderForModel,
   getImageModelConfig,
   type ImageSize,
@@ -171,6 +172,11 @@ export class ApimartAIService implements IAIService {
       modelId: (params.model || "veo-3.1-fast-generate-preview") as VideoModel,
       duration: params.duration || 5,
       resolution: params.resolution as VideoResolution | undefined,
+      referenceImageCount: countVideoReferenceImages({
+        ...params,
+        referenceImages:
+          params.referenceImages ?? (params.referenceImage ? [params.referenceImage] : undefined),
+      }),
       referenceVideoSeconds: params.referenceVideoSeconds,
     }).microUsd;
   }

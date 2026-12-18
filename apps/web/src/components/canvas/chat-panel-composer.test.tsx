@@ -162,11 +162,9 @@ test("direct generation approves the displayed amount for a selected image and a
   ]);
 });
 
-test("an idle Muse composer refreshes at both boundaries and a captured send keeps its displayed cap", async (t) => {
+test("a captured Muse send keeps its displayed cap when the duration changes", async (t) => {
   const { act } = await import("@testing-library/react");
-  const { VIDEO_MODELS, MUSE_VIDEO_2_PROMO_START_MS, MUSE_VIDEO_2_PROMO_END_MS } = await import(
-    "@repo/shared"
-  );
+  const { VIDEO_MODELS } = await import("@repo/shared");
   const { useGenerationTaskStore } = await import("@/stores/use-generation-task-store");
   const { useChatDirectGenerationSend } = await import("./use-chat-direct-generation-send");
   const { serializeComposerDocument } = await import("./chat-composer-document");
@@ -199,7 +197,6 @@ test("an idle Muse composer refreshes at both boundaries and a captured send kee
     type: "doc",
     content: [{ type: "paragraph", content: [{ type: "text", text: "Snow falls" }] }],
   });
-  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: MUSE_VIDEO_2_PROMO_START_MS - 1 });
   const { result, unmount } = renderHook(
     () =>
       useChatDirectGenerationSend({
@@ -218,17 +215,13 @@ test("an idle Muse composer refreshes at both boundaries and a captured send kee
     },
   );
   assert.equal(result.current.approvedMicroUsd, 480_000);
-  act(() => {
-    t.mock.timers.tick(1);
-  });
-  assert.equal(result.current.approvedMicroUsd, 240_000);
   const captured = result.current.send;
   act(() => {
-    t.mock.timers.tick(MUSE_VIDEO_2_PROMO_END_MS - MUSE_VIDEO_2_PROMO_START_MS);
+    useAgentStore.setState({ directVideoDuration: 10 });
   });
-  assert.equal(result.current.approvedMicroUsd, 480_000);
+  assert.equal(result.current.approvedMicroUsd, 960_000);
   await captured(snapshot);
   await result.current.send(snapshot);
-  assert.deepEqual(caps, [240_000, 480_000]);
+  assert.deepEqual(caps, [480_000, 960_000]);
   unmount();
 });
