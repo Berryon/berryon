@@ -26,7 +26,7 @@ test("canvas quotes apply reference allowances after deduplicating moodboard inp
   for (const [id, expected] of [
     ["seedream-5-pro", 111_600],
     ["seedream-5.5", 57_360],
-    ["flux-2-pro", 157_500],
+    ["flux-2-pro", 292_500],
     ["kling-v4-image", 75_430],
   ] as const) {
     assert.equal(canvasOptionQuote(IMAGE_MODELS[id], settings, refs, moodboard), expected, id);

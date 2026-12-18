@@ -204,7 +204,7 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
   "image-flat": {
     id: "image-flat",
     baseMicroUsd: listUsd(0.0375),
-    referenceImageMicroUsd: listUsd(0.01875),
+    referenceImageMicroUsd: listUsd(0.075),
     sizeMicroUsdMatrix: { "1K": listUsd(0.0375), "2K": listUsd(0.09375) },
   },
   "image-flux3": {

@@ -6,6 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import {
   addedFilesSinceBase,
+  BEFORE_ALL_LOCALE_LAUNCH_HREFS,
   checkAllRepoInvariants,
   checkCanvasPersistentChromeRoles,
   checkDrizzleJournalParity,
@@ -1065,6 +1066,101 @@ test("Cloud launches require a public, indexable module and all four locales", (
     writeFixture(root, modulePath, source);
     assert.ok(launchErrors(root, cloud), source);
   }
+});
+
+test("Cloud public-routes supports spread collections, checks localized noindex spreads, and freezes pre-all-locale exemption", (t) => {
+  assert.deepEqual([...BEFORE_ALL_LOCALE_LAUNCH_HREFS], ["/kling-image-4-0-long-image"]);
+  const root = makeTempRepo(t);
+  writeLaunchFixture(root);
+  writeFixture(root, modulePath, "export const handle = {indexable:true};");
+  writeFixture(
+    root,
+    publicPath,
+    `
+    export const LOCALIZED_PUBLIC_LOCALES = ["zh-CN","ja","ko"] as const;
+    export const publicPreviewPaths = [
+      "/ai-thumbnail-generator",
+      ...LOCALIZED_PUBLIC_LOCALES.map((locale) => \`/\${locale}/ai-thumbnail-generator\`),
+    ];
+    export const publicNoindexPaths = [
+      ...publicPreviewPaths,
+      "/photo-to-cartoon",
+      ...LOCALIZED_PUBLIC_LOCALES.map((locale) => \`/\${locale}/photo-to-cartoon\`),
+    ];
+    export const publicRouteEntries = [
+      { path: "", module: "pages/root.tsx" },
+      ...blogPosts.map((post) => ({ id: post.slug, path: post.slug, module: "pages/public/blog.tsx" })),
+      { id: "happywan", path: "happywan", module: "pages/public/happywan.tsx" },
+    ];
+  `,
+  );
+  assert.deepEqual(checkModelLaunchCampaigns(root, cloud), []);
+
+  writeFixture(
+    root,
+    publicPath,
+    `
+    export const LOCALIZED_PUBLIC_LOCALES = ["zh-CN","ja","ko"] as const;
+    export const publicPreviewPaths = [];
+    export const publicNoindexPaths = [];
+    export const publicRouteEntries = [
+      ...["happywan"].map((slug) => ({ id: slug, path: slug, module: "pages/public/happywan.tsx" })),
+    ];
+  `,
+  );
+  assert.match(launchErrors(root, cloud), /unsupported publicRouteEntries/);
+
+  writeFixture(
+    root,
+    publicPath,
+    `
+    export const LOCALIZED_PUBLIC_LOCALES = ["zh-CN","ja","ko"] as const;
+    export const publicPreviewPaths = [];
+    export const publicNoindexPaths = [
+      ...["happywan"].map((slug) => \`/\${slug}\`),
+    ];
+    export const publicRouteEntries = [
+      { id: "happywan", path: "happywan", module: "pages/public/happywan.tsx" },
+    ];
+  `,
+  );
+  assert.match(launchErrors(root, cloud), /unsupported publicNoindexPaths/);
+
+  writeFixture(
+    root,
+    publicPath,
+    `
+    export const LOCALIZED_PUBLIC_LOCALES = ["zh-CN","ja","ko"] as const;
+    export const publicPreviewPaths = [];
+    export const publicNoindexPaths = [
+      ...LOCALIZED_PUBLIC_LOCALES.map((locale) => \`/\${locale}/happywan\`),
+    ];
+    export const publicRouteEntries = [
+      { id: "happywan", path: "happywan", module: "pages/public/happywan.tsx" },
+    ];
+  `,
+  );
+  assert.match(launchErrors(root, cloud), /publicNoindexPaths/);
+
+  writeFixture(
+    root,
+    modelRoutesPath,
+    'export const modelPageRoutes = {happywan:"/happywan","happywan-prime":"/happywan"}; export const newModelPageSlugs = ["happywan"];',
+  );
+  writeFixture(
+    root,
+    publicPath,
+    `
+    export const LOCALIZED_PUBLIC_LOCALES = ["zh-CN","ja","ko"] as const;
+    export const publicPreviewPaths = [];
+    export const publicNoindexPaths = [];
+    export const publicRouteEntries = [
+      ...newModelPageSlugs.map((slug) => ({ id: slug, path: slug, module: "pages/public/model-introduction.tsx" })),
+      { id: "happywan", path: "happywan", module: "pages/public/happywan.tsx" },
+    ];
+  `,
+  );
+  assert.match(launchErrors(root, cloud), /duplicate public route "\/happywan"/);
 });
 
 test("Cloud changelog requires dated, named, bilingual links outside fenced examples", (t) => {
