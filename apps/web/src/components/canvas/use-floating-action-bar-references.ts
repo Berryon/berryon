@@ -15,6 +15,7 @@ interface UseFloatingActionBarReferencesArgs {
   selection: SelectionState;
   projectId: string | null;
   referenceLimit: number;
+  selectionLimit?: number;
   referenceOverride?: RefImage[] | null;
   klingLongImage?: boolean;
 }
@@ -23,6 +24,7 @@ export function useFloatingActionBarReferences({
   selection,
   projectId,
   referenceLimit,
+  selectionLimit = 5,
   referenceOverride,
   klingLongImage = false,
 }: UseFloatingActionBarReferencesArgs) {
@@ -38,12 +40,12 @@ export function useFloatingActionBarReferences({
     if (selection.type === "single-image") {
       locked.push({ id: selection.shapeId, src: selection.image.src, locked: true });
     } else if (selection.type === "multi-image") {
-      for (const img of selection.images.slice(0, 5)) {
+      for (const img of selection.images.slice(0, selectionLimit)) {
         locked.push({ id: img.id, src: img.src, locked: true });
       }
     }
     return locked;
-  }, [selection]);
+  }, [selection, selectionLimit]);
 
   const refImages = useMemo(
     () =>

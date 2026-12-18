@@ -1,4 +1,4 @@
-import type { AIProvider, VideoModel } from "@repo/shared";
+import { type AIProvider, MUSE_VIDEO_2_MODEL_ID, type VideoModel } from "@repo/shared";
 
 const APIMART_IMAGE_MODELS = [
   "nano-banana-3",
@@ -71,6 +71,7 @@ export const WORKFLOW_CAPABILITY_KEYS = [
   capabilityKey("decompose", "apimart", "nano-banana-3"),
   capabilityKey("decompose", "apimart", "seedream-5-pro"),
   capabilityKey("decompose", "fal", "bria-ad-delayer"),
+  capabilityKey("video_generate", "fal", MUSE_VIDEO_2_MODEL_ID),
   ...APIMART_VIDEO_MODELS.map((model) => capabilityKey("video_generate", "apimart", model)),
   ...APIMART_VIDEO_EDIT_MODELS.map((model) => capabilityKey("video_edit", "apimart", model)),
 ] as const;
@@ -103,6 +104,8 @@ export function getWorkflowCapabilityProvider(input: {
   if (input.taskType === "image_expand") {
     return input.providerModel === "fal-ai/flux-2-pro/outpaint" ? "fal" : null;
   }
+  if (input.taskType === "video_generate" && input.providerModel === MUSE_VIDEO_2_MODEL_ID)
+    return "fal";
   if (input.taskType === "video_generate" || input.taskType === "video_edit") {
     if (
       !apimartVideoModels.has(input.providerModel as VideoModel) ||

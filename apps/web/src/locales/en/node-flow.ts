@@ -46,6 +46,12 @@ export const nodeFlow = {
   },
   promptTooLong: "The prompt exceeds the length limit.",
   unsupportedConnection: "These node types cannot be connected.",
+  museReferenceLimit:
+    "Connect at least one reference. Muse Video 2 supports up to 20 images, 5 videos and 5 audio clips.",
+  museInvalidVideoDuration:
+    "Each Muse Video 2 reference video needs a known duration of at least 4s. All videos combined must be 30s or less.",
+  museReferenceHint:
+    "Use @Image1, @Video1 or @Audio1 in the prompt. Video input and output seconds both count toward the price. Only the first 30s of each audio clip are used.",
   videoInvalidClipDuration:
     "Check clip durations. Each clip must be at least 2s. Video and audio each allow 30s total on MAGI-2 and 45s on HappyWan.",
   videoUnsupportedMediaRef: "This video model does not support video or audio reference inputs.",

@@ -1,5 +1,5 @@
 import { UploadSimpleIcon } from "@phosphor-icons/react";
-import { isAgentEffectSkillId, styleSkillInputs } from "@repo/shared";
+import { isAgentEffectSkillId, MUSE_VIDEO_2_MODEL_ID, styleSkillInputs } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   type ChangeEvent,
@@ -21,6 +21,7 @@ import { useAgentAppendCoordinator } from "@/lib/agent/use-agent-append-coordina
 import { useSession } from "@/lib/auth-client";
 import { promptFirstPurchase } from "@/lib/first-purchase";
 import { readGenerationBinding } from "@/lib/generation-binding";
+import { getVideoInputReferenceLimit } from "@/lib/generation-params";
 import type { ImageMeta } from "@/lib/image-assets";
 import { normalizeImageFile } from "@/lib/image-upload-file";
 import {
@@ -109,7 +110,12 @@ export function ChatPanelComposer({
   const chatComposerMode = useAgentStore((s) => s.chatComposerMode);
   const directImageModel = useAgentStore((s) => s.directImageModel);
   const directLongImageSkill = useAgentStore((s) => s.directLongImageSkill);
+  const directVideoModel = useAgentStore((s) => s.directVideoModel);
   const directVideoInputMode = useAgentStore((s) => s.directVideoInputMode);
+  const selectionLimit =
+    chatComposerMode === "generate-video" && directVideoModel.id === MUSE_VIDEO_2_MODEL_ID
+      ? getVideoInputReferenceLimit(directVideoModel, directVideoInputMode ?? "reference")
+      : MAX_AGENT_REFERENCE_IMAGES;
   const referenceLimit =
     chatComposerMode === "generate-image"
       ? directImageModel.longImage
@@ -117,7 +123,7 @@ export function ChatPanelComposer({
           ? 2
           : 3
         : (directImageModel.maxReferenceImages ?? MAX_AGENT_REFERENCE_IMAGES)
-      : MAX_AGENT_REFERENCE_IMAGES;
+      : selectionLimit;
   const [document, setDocument] = useState(EMPTY_DOCUMENT);
   const composerEditorRef = useRef<ChatComposerEditorHandle>(null);
   const referenceInputRef = useRef<HTMLInputElement>(null);
@@ -150,8 +156,8 @@ export function ChatPanelComposer({
   );
   const selectedCanvasReferences = useValue(
     "agent composer selected references",
-    () => (canvasEditor ? getSelectedCanvasReferenceImages(canvasEditor) : []),
-    [canvasEditor],
+    () => (canvasEditor ? getSelectedCanvasReferenceImages(canvasEditor, selectionLimit) : []),
+    [canvasEditor, selectionLimit],
   );
   const canvasReferenceImages = useValue(
     "agent composer mention candidates",

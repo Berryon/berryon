@@ -45,6 +45,7 @@ export const videoModelSchema = z.enum([
   "magi-2",
   "happywan",
   "happywan-prime",
+  "muse-video-2",
 ]);
 
 export type VideoModel = z.infer<typeof videoModelSchema>;

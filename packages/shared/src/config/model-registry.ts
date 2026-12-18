@@ -4,6 +4,18 @@
  * It does not define user-facing prices.
  */
 
+import {
+  MUSE_VIDEO_2_ASPECT_RATIOS,
+  MUSE_VIDEO_2_DEFAULT_DURATION,
+  MUSE_VIDEO_2_DURATIONS,
+  MUSE_VIDEO_2_MAX_REFERENCE_AUDIOS,
+  MUSE_VIDEO_2_MAX_REFERENCE_IMAGES,
+  MUSE_VIDEO_2_MAX_REFERENCE_TOTAL_SECONDS,
+  MUSE_VIDEO_2_MAX_REFERENCE_VIDEOS,
+  MUSE_VIDEO_2_MIN_REFERENCE_VIDEO_SECONDS,
+  MUSE_VIDEO_2_PROMPT_MAX_LENGTH,
+  MUSE_VIDEO_2_RESOLUTION,
+} from "../lib/muse-video-2";
 import type {
   AspectRatio,
   ImageSize,
@@ -63,6 +75,7 @@ export interface VideoModelConfig {
   imageModeAspectRatios?: VideoAspectRatio[];
   supportedResolutions?: VideoResolution[];
   supportsVideoEdit?: boolean;
+  supportsFirstFrame?: boolean;
   supportsStartEndFrames?: boolean;
   /** Provider exposes an audio on/off field for this model (VI05 audio switch). */
   supportsAudio?: boolean;
@@ -660,6 +673,24 @@ export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {
     maxReferenceClipSeconds: 45,
     promptMaxLength: 20_000,
   },
+  "muse-video-2": {
+    id: "muse-video-2",
+    name: "Meta Muse Video 2",
+    provider: "fal",
+    supportedDurations: MUSE_VIDEO_2_DURATIONS,
+    defaultDuration: MUSE_VIDEO_2_DEFAULT_DURATION,
+    supportedAspectRatios: [...MUSE_VIDEO_2_ASPECT_RATIOS],
+    supportedResolutions: [MUSE_VIDEO_2_RESOLUTION],
+    supportsFirstFrame: true,
+    maxReferenceImages: MUSE_VIDEO_2_MAX_REFERENCE_IMAGES,
+    publicMaxReferenceImages: MUSE_VIDEO_2_MAX_REFERENCE_IMAGES,
+    maxReferenceVideos: MUSE_VIDEO_2_MAX_REFERENCE_VIDEOS,
+    maxReferenceAudios: MUSE_VIDEO_2_MAX_REFERENCE_AUDIOS,
+    minReferenceClipSeconds: MUSE_VIDEO_2_MIN_REFERENCE_VIDEO_SECONDS,
+    maxReferenceClipSeconds: MUSE_VIDEO_2_MAX_REFERENCE_TOTAL_SECONDS,
+    maxReferenceTotalSeconds: MUSE_VIDEO_2_MAX_REFERENCE_TOTAL_SECONDS,
+    promptMaxLength: MUSE_VIDEO_2_PROMPT_MAX_LENGTH,
+  },
 };
 
 export type PublicVideoInputTab = "text" | "image" | "reference";
@@ -690,6 +721,7 @@ export function resolveVideoAspectRatiosForMode(
 export function resolvePublicVideoInputTabs(
   model: Pick<
     VideoModelConfig,
+    | "supportsFirstFrame"
     | "supportsStartEndFrames"
     | "maxReferenceImages"
     | "publicMaxReferenceImages"
@@ -698,7 +730,7 @@ export function resolvePublicVideoInputTabs(
   >,
 ): PublicVideoInputTab[] {
   const tabs: PublicVideoInputTab[] = ["text"];
-  if (model.supportsStartEndFrames) tabs.push("image");
+  if (model.supportsFirstFrame || model.supportsStartEndFrames) tabs.push("image");
   const hasReferences =
     resolvePublicVideoMaxReferenceImages(model) > 0 ||
     (model.maxReferenceVideos ?? 0) > 0 ||

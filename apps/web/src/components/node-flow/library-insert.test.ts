@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readNodeFlowVideoDuration } from "@/lib/node-flow-frame";
 import { createLibraryInsert, type LibraryInsertScope, libraryCopiedMedia } from "./library-insert";
 import type { NodeFlowLibraryAsset } from "./library-types";
 
@@ -33,7 +34,9 @@ function deferred() {
   });
   return { promise, resolve, reject };
 }
-function fixture() {
+function fixture(
+  readVideoDuration: (url: string) => Promise<number | undefined> = async () => undefined,
+) {
   const requests: { assetId: string; projectId: string }[] = [];
   const copies: ReturnType<typeof deferred>[] = [];
   const inserted: unknown[][] = [];
@@ -41,6 +44,7 @@ function fixture() {
   let throwOnInsert = false;
   let notifications = 0;
   const insertion = createLibraryInsert({
+    readVideoDuration,
     copy: (input) => {
       requests.push(input);
       const pending = deferred();
@@ -238,5 +242,41 @@ test("inactive, unauthorized, and locked scopes cannot start a storage copy", as
     f.insertion.sync(inactive);
     await f.insertion.insert(asset);
     assert.deepEqual(f.requests, []);
+  }
+});
+
+test("video library insertion probes the copied URL and keeps fractional reference seconds", async () => {
+  const video = Object.assign(new EventTarget(), {
+    duration: 5.325,
+    preload: "",
+    src: "",
+    removeAttribute() {},
+    load() {},
+    remove() {},
+  });
+  const f = fixture((url) => {
+    const result = readNodeFlowVideoDuration(url, () => video as unknown as HTMLVideoElement);
+    video.dispatchEvent(new Event("loadedmetadata"));
+    return result;
+  });
+  const pending = f.insertion.insert({ ...asset, duration: 5 });
+  f.copies[0].resolve(response);
+  await pending;
+  assert.equal(video.src, response.r2Url);
+  assert.equal(video.preload, "metadata");
+  assert.equal((f.inserted[0][1] as { duration: number }).duration, 5.325);
+});
+
+test("a failed video probe leaves duration unknown and a project change cancels insertion", async () => {
+  for (const switchProject of [false, true]) {
+    const f = fixture(async () => {
+      if (switchProject) f.insertion.sync({ ...scope, projectId: "other" });
+      throw new Error("metadata unavailable");
+    });
+    const pending = f.insertion.insert({ ...asset, duration: 5 });
+    f.copies[0].resolve(response);
+    await pending;
+    if (switchProject) assert.deepEqual(f.inserted, []);
+    else assert.equal((f.inserted[0][1] as { duration?: number }).duration, undefined);
   }
 });

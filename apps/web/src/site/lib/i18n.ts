@@ -127,7 +127,11 @@ export function getLocalizedPath(path: string, locale: MarketingLocale): string 
   const pathname = suffixIndex >= 0 ? path.slice(0, suffixIndex) || "/" : path;
   const suffix = suffixIndex >= 0 ? path.slice(suffixIndex) : "";
   const pathWithoutLocale = stripLocaleFromPath(pathname);
-  if (locale === DEFAULT_LOCALE || isEnglishOnlyToolPath(pathWithoutLocale)) {
+  if (
+    locale === DEFAULT_LOCALE ||
+    isEnglishOnlyToolPath(pathWithoutLocale) ||
+    (pathWithoutLocale === "/ai-video-generator" && locale !== "zh-CN")
+  ) {
     return `${pathWithoutLocale}${suffix}`;
   }
 

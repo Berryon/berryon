@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-export const FFPROBE_BINARY = "/usr/bin/ffprobe";
+export const FFPROBE_BINARY = process.platform === "darwin" ? "ffprobe" : "/usr/bin/ffprobe";
 const MAX_PROBE_OUTPUT_BYTES = 64 * 1024;
 
 export type VideoProbeMetadata = {
@@ -28,15 +28,20 @@ type FfprobePayload = {
   format?: { duration?: unknown };
 };
 
-function runFfprobe(filePath: string, timeoutMs: number): Promise<string> {
+function runFfprobe(
+  filePath: string,
+  timeoutMs: number,
+  format?: "mov" | "matroska",
+): Promise<string> {
   return new Promise((resolve, reject) => {
     execFile(
       FFPROBE_BINARY,
       [
         "-v",
         "error",
+        ...(format ? ["-protocol_whitelist", "file", "-f", format] : []),
         "-select_streams",
-        "v:0",
+        format ? "V:0" : "v:0",
         "-show_entries",
         "stream=width,height:format=duration",
         "-of",
@@ -110,4 +115,10 @@ export async function probeVideoBytes(
   } finally {
     await rm(directory, { force: true, recursive: true });
   }
+}
+
+export function probeUploadedVideo(bytes: Uint8Array, format: "mov" | "matroska") {
+  return probeVideoBytes(bytes, 5_000, async (path, timeout) =>
+    parseFfprobeOutput(await runFfprobe(path, timeout, format)),
+  );
 }

@@ -1,10 +1,62 @@
+import { parseGenerationExecutionSpec } from "@repo/generation-core";
+import type { GenerateVideoTaskRequest } from "@repo/shared";
 import { describe, expect, it } from "vitest";
+import { buildFalVideoRequest } from "./fal-video-request";
 import {
   attachGenerationExecutionSpec,
   compileGenerationExecutionSpec,
 } from "./generation-execution-spec";
 
 describe("compileGenerationExecutionSpec", () => {
+  it("uses identical reviewed fal submissions for all four Muse endpoints", () => {
+    const image = "https://cdn.berryon.ai/assets/a.jpg";
+    const audio = "https://cdn.berryon.ai/assets/a.wav";
+    const video = "https://cdn.berryon.ai/assets/a.mp4";
+    const references = {
+      referenceImages: [image],
+      referenceAudios: [audio],
+      videoInputMode: "reference" as const,
+    };
+    for (const [mode, media, expectedMedia] of [
+      ["text", {}, {}],
+      [
+        "image",
+        { videoInputMode: "first-frame" as const, referenceImages: [image] },
+        { image_url: image },
+      ],
+      ["reference", references, { reference_image_urls: [image], reference_audio_urls: [audio] }],
+      [
+        "video",
+        { ...references, referenceVideos: [video], referenceVideoSeconds: [4.25] },
+        { reference_image_urls: [image], reference_audio_urls: [audio], video_urls: [video] },
+      ],
+    ] satisfies Array<[string, Partial<GenerateVideoTaskRequest>, object]>) {
+      const request = {
+        model: "muse-video-2" as const,
+        duration: 30,
+        aspectRatio: "21:9" as const,
+        prompt: "pan @Video1 @Audio1",
+        ...media,
+      };
+      const spec = compileGenerationExecutionSpec({ type: "video_generate", request }, "fal");
+      const endpoint = `meta/muse-video-2/${mode}-to-video`;
+      const input = {
+        duration: 30,
+        aspect_ratio: "21:9",
+        prompt: request.prompt,
+        resolution: "720p",
+        ...expectedMedia,
+      };
+      expect(parseGenerationExecutionSpec(spec)).toEqual({
+        version: 1,
+        adapterKind: "fal-video",
+        endpoint,
+        input,
+      });
+      expect(buildFalVideoRequest(request)).toEqual({ mode: `${mode}-to-video`, endpoint, input });
+      expect(() => parseGenerationExecutionSpec({ ...spec, endpoint: "other/video" })).toThrow();
+    }
+  });
   it("compiles Nano Banana 2.1 generation and edit to the reviewed fal endpoints", () => {
     const references = ["https://img.berryon.ai/reference.webp"];
     for (const referenceImages of [undefined, references]) {

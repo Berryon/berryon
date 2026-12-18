@@ -1,5 +1,10 @@
 import { BlockList, isIP } from "node:net";
-import { MAX_BUFFERED_VIDEO_REFERENCE_SIZE, MAX_UPLOAD_SIZE, mediaKeyFromUrl } from "@repo/shared";
+import {
+  MAX_ASSET_AUDIO_SIZE,
+  MAX_BUFFERED_VIDEO_REFERENCE_SIZE,
+  MAX_UPLOAD_SIZE,
+  mediaKeyFromUrl,
+} from "@repo/shared";
 import { prepareImage } from "./image-processing";
 import { getFalClient } from "./media-byok-context";
 import { readR2Bytes } from "./r2";
@@ -17,7 +22,15 @@ const EXT_TO_MIME: Record<string, string> = {
   wav: "audio/wav",
   ogg: "audio/ogg",
   m4a: "audio/mp4",
+  aac: "audio/aac",
 };
+
+export function museAudioMimeType(key: string): string {
+  const mime = /\.webm$/i.test(key) ? "audio/webm" : inferMimeFromKey(key, "");
+  if (!mime.startsWith("audio/"))
+    throw new Error("Use MP3, WAV, OGG, M4A, AAC or WebM audio for Muse Video 2");
+  return mime;
+}
 
 function inferMimeFromKey(key: string, fallback: string): string {
   const ext = key.split(".").pop()?.toLowerCase() ?? "";
@@ -107,7 +120,7 @@ export async function resolveUpstreamImageUrl(rawUrl: string): Promise<string> {
  */
 export async function resolveUpstreamFalMediaUrl(
   rawUrl: string,
-  kind: "image" | "video" | "audio" = "image",
+  kind: "image" | "video" | "audio" | "muse-audio" = "image",
   loadedBytes?: Buffer,
 ): Promise<string> {
   if (!isSelfHostLocalMediaUrl(rawUrl)) return rawUrl;
@@ -116,9 +129,11 @@ export async function resolveUpstreamFalMediaUrl(
   const maxSize =
     kind === "video"
       ? MAX_BUFFERED_VIDEO_REFERENCE_SIZE
-      : kind === "audio"
-        ? 15 * 1024 * 1024
-        : MAX_UPLOAD_SIZE;
+      : kind === "muse-audio"
+        ? MAX_ASSET_AUDIO_SIZE
+        : kind === "audio"
+          ? 15 * 1024 * 1024
+          : MAX_UPLOAD_SIZE;
   const rawBytes = loadedBytes ?? (await readR2Bytes(key, maxSize));
   const fal = getFalClient();
   if (kind === "image") {
@@ -129,7 +144,10 @@ export async function resolveUpstreamFalMediaUrl(
     });
     return fal.storage.upload(file);
   }
-  const mimeType = inferMimeFromKey(key, kind === "audio" ? "" : "video/mp4");
+  const mimeType =
+    kind === "muse-audio"
+      ? museAudioMimeType(key)
+      : inferMimeFromKey(key, kind === "audio" ? "" : "video/mp4");
   if (kind === "audio" && mimeType !== "audio/mpeg" && mimeType !== "audio/wav") {
     throw new Error("fal.ai reference audio must be MP3 or WAV");
   }

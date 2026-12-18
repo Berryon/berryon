@@ -1,9 +1,12 @@
 import {
   assertHappyWanGeneration,
   assertMagi2Generation,
+  buildMuseVideo2FalRequest,
   DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION,
   getVideoModelConfig,
   isHappyWanModel,
+  MUSE_VIDEO_2_ENDPOINTS,
+  MUSE_VIDEO_2_MODEL_ID,
   type VideoModel,
   type VideoResolution,
 } from "@repo/shared";
@@ -23,6 +26,7 @@ const endpoints: Record<VideoModel, string> = {
   "minimax-h3": "minimax/h3",
   "grok-imagine-video-1.5": "xai/grok-imagine-video/v1.5",
   "magi-2": "sand-ai/magi-2",
+  [MUSE_VIDEO_2_MODEL_ID]: "meta/muse-video-2",
   happywan: "alibaba/happy-wan",
   "happywan-prime": "alibaba/happy-wan/prime",
 };
@@ -41,6 +45,7 @@ for (const [model, endpoint] of Object.entries(endpoints)) {
   if (
     model.startsWith("seedance-2.0") ||
     isHappyWanModel(model) ||
+    model === MUSE_VIDEO_2_MODEL_ID ||
     ["happy-horse", "minimax-h3", "grok-imagine-video-1.5", "magi-2"].includes(model)
   ) {
     FAL_VIDEO_R2V_MAP[model] = `${endpoint}/reference-to-video`;
@@ -51,7 +56,7 @@ export function canFalExecuteVideoModel(modelId: string): boolean {
   return Object.hasOwn(endpoints, modelId);
 }
 
-type VideoMode = "text-to-video" | "image-to-video" | "reference-to-video";
+type VideoMode = "text-to-video" | "image-to-video" | "reference-to-video" | "video-to-video";
 type FalVideoParams = GenerateVideoParams & {
   referenceImageUrls?: string[];
   referenceImageUrl?: string;
@@ -173,6 +178,18 @@ export function buildFalVideoRequest(raw: FalVideoParams): {
     startImage: raw.startImageUrl ?? raw.startImage,
     endImage: raw.endImageUrl ?? raw.endImage,
   };
+  if (model === MUSE_VIDEO_2_MODEL_ID) {
+    const { endpoint, input } = buildMuseVideo2FalRequest(params);
+    const mode =
+      endpoint === MUSE_VIDEO_2_ENDPOINTS.video
+        ? "video-to-video"
+        : endpoint === MUSE_VIDEO_2_ENDPOINTS.reference
+          ? "reference-to-video"
+          : endpoint === MUSE_VIDEO_2_ENDPOINTS.image
+            ? "image-to-video"
+            : "text-to-video";
+    return { endpoint, input, mode };
+  }
   const mode = getMode(params);
   const imageMode = mode === "image-to-video";
   const endpoint =

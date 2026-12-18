@@ -1,4 +1,9 @@
-import { getVideoModelConfig, type NodeFlowVideoDraft, VIDEO_MODEL_LIST } from "@repo/shared";
+import {
+  getVideoModelConfig,
+  MUSE_VIDEO_2_MODEL_ID,
+  type NodeFlowVideoDraft,
+  VIDEO_MODEL_LIST,
+} from "@repo/shared";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -148,6 +153,9 @@ export function NodeFlowVideoControls({
               if (mode) onChange(clampNodeFlowVideoSettings(settings.model, { ...settings, mode }));
             }}
           />
+          {settings.model === MUSE_VIDEO_2_MODEL_ID && settings.mode === "reference" && (
+            <p className="text-xs text-muted-foreground">{t("museReferenceHint")}</p>
+          )}
           <VideoSetting
             label={t("video.aspectRatio")}
             dataSetting="aspectRatio"

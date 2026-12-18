@@ -612,3 +612,80 @@ test("mode transitions clamp incompatible magi-2 aspect ratios and validateNodeF
     /videoInvalidClipDuration/,
   );
 });
+
+test("Muse distinguishes the first frame from references and accepts audio without duration", () => {
+  const model = "muse-video-2";
+  assert.deepEqual(getNodeFlowVideoModes(model), ["text", "first-frame", "reference"]);
+  const settings = clampNodeFlowVideoSettings(model, {
+    mode: "start-end",
+    audio: true,
+    resolution: "1080p",
+  });
+  assert.deepEqual(settings, {
+    model,
+    mode: "first-frame",
+    resolution: "720p",
+    aspectRatio: "16:9",
+    duration: 5,
+  });
+  const first = resolveNodeFlowVideoGeneration(node(settings), inputs(1)).input;
+  assert.equal(first.startImage, inputs(1)[0].media.url);
+  assert.equal(first.videoInputMode, "first-frame");
+  assert.throws(
+    () => resolveNodeFlowVideoGeneration(node(settings), inputs(2)),
+    /videoTooManyFrames/,
+  );
+  const audio = {
+    nodeId: "audio",
+    mediaType: "audio" as const,
+    media: { id: "audio", url: "https://img.berryon.ai/song.mp3" },
+  };
+  const audioOnly = resolveNodeFlowVideoGeneration(node(settings), [audio]).input;
+  assert.equal(audioOnly.videoInputMode, "reference");
+  assert.deepEqual(audioOnly.referenceAudios, [audio.media.url]);
+  assert.equal("referenceAudioSeconds" in audioOnly, false);
+  generateVideoSchema.parse({ ...audioOnly, projectId, prompt: "Dance to @Audio1" });
+
+  const videos = [4, 4.25, 4.75, 5, 12].map((duration, i) => ({
+    nodeId: `clip-${i}`,
+    mediaType: "video" as const,
+    media: { id: `clip-${i}`, url: `https://img.berryon.ai/clip-${i}.mp4`, duration },
+  }));
+  const mixed = resolveNodeFlowVideoGeneration(node(settings), [
+    ...inputs(20),
+    ...videos,
+    audio,
+  ]).input;
+  assert.equal(mixed.videoInputMode, "reference");
+  assert.equal(mixed.referenceImages?.length, 20);
+  assert.deepEqual(mixed.referenceVideoSeconds, [4, 4.25, 4.75, 5, 12]);
+  assert.deepEqual(mixed.referenceAudios, [audio.media.url]);
+  generateVideoSchema.parse({ ...mixed, projectId, prompt: "Move like @Video1" });
+});
+
+test("Muse validates reference counts and video durations separately from optional audio metadata", () => {
+  const model = "muse-video-2";
+  const settings = clampNodeFlowVideoSettings(model, { mode: "reference" });
+  validateNodeFlowVideoInputCount(settings, 20, { videoCount: 5, audioCount: 5 });
+  for (const [images, videoCount, audioCount] of [
+    [0, 0, 0],
+    [21, 0, 0],
+    [0, 6, 0],
+    [0, 0, 6],
+  ]) {
+    assert.throws(
+      () => validateNodeFlowVideoInputCount(settings, images, { videoCount, audioCount }),
+      /museReferenceLimit/,
+    );
+  }
+  assert.deepEqual(validateNodeFlowVideoClipDurations(model, [30], [0.5, 80]), {
+    videoSeconds: [30],
+    audioSeconds: [0.5, 80],
+  });
+  for (const durations of [[undefined], [Number.NaN], [3.999], [4, 26.001]]) {
+    assert.throws(
+      () => validateNodeFlowVideoClipDurations(model, durations, []),
+      /museInvalidVideoDuration/,
+    );
+  }
+});

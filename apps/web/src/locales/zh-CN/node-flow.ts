@@ -46,6 +46,12 @@ export const nodeFlow = {
   },
   promptTooLong: "提示词超出长度限制。",
   unsupportedConnection: "这两个节点类型不支持直接连线。",
+  museReferenceLimit:
+    "请至少连接一项参考素材。Muse Video 2 最多支持 20 张图片、5 段视频和 5 段音频。",
+  museInvalidVideoDuration:
+    "Muse Video 2 需要可读取时长的参考视频，每段至少 4 秒，合计不超过 30 秒。",
+  museReferenceHint:
+    "可在提示词中用 @Image1、@Video1、@Audio1 指定参考素材。参考视频和输出视频均按秒计费，每段音频仅使用前 30 秒。",
   videoInvalidClipDuration:
     "请检查参考素材时长。每段至少 2 秒，视频和音频分别累计，MAGI-2 上限为 30 秒，HappyWan 上限为 45 秒。",
   videoUnsupportedMediaRef: "当前视频模型不支持视频或音频参考输入。",

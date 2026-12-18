@@ -419,3 +419,53 @@ test("the shared model menu displays only reliable caller-supplied prices", () =
   assert.match(first.textContent ?? "", /\$1\.25/);
   assert.doesNotMatch(second.textContent ?? "", /\$[0-9]/);
 });
+
+test("both canvas pickers select Muse and only Flow charges for the connected reference video", async () => {
+  const { canvasOptionQuote } = await import("./canvas-generation-quote");
+  const { NodeFlowVideoControls } = await import("../node-flow/video-controls");
+  const selected: string[] = [];
+  const design = mount(
+    <ModelOptionList
+      hideMediaTabs
+      mediaMode="video"
+      currentModel={IMAGE_MODELS[0]}
+      currentVideoModel={VIDEO_MODELS[0]}
+      quoteMicroUsd={(model) => canvasOptionQuote(model, { videoDuration: 5 }, [])}
+      onModelChange={noop}
+      onMediaModeChange={noop}
+      onVideoModelChange={(model) => selected.push(model.id)}
+    />,
+  );
+  const option = design.getByRole("button", { name: "Meta Muse Video 2" });
+  assert.match(option.textContent ?? "", /\$0\.48/);
+  fireEvent.click(option);
+  design.unmount();
+  const flow = mount(
+    <NodeFlowVideoControls
+      nodeId="shot"
+      settings={{
+        model: "happywan",
+        mode: "reference",
+        duration: 5,
+        aspectRatio: "16:9",
+        resolution: "720p",
+      }}
+      mediaInputs={[
+        {
+          nodeId: "clip",
+          mediaType: "video",
+          media: { id: "clip", url: "https://img.berryon.ai/clip.mp4", duration: 5 },
+        },
+      ]}
+      assetReferenceUrls={[]}
+      inputs={{ images: 0, clips: 1 }}
+      disabled={false}
+      onChange={(settings) => selected.push(settings.model)}
+    />,
+  );
+  fireEvent.click(flow.container.querySelector("[data-video-model-trigger]")!);
+  const connected = flow.getByRole("button", { name: "Meta Muse Video 2" });
+  assert.match(connected.textContent ?? "", /\$0\.96/);
+  fireEvent.click(connected);
+  assert.deepEqual(selected, ["muse-video-2", "muse-video-2"]);
+});

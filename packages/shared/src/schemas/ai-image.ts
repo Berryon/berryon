@@ -22,6 +22,12 @@ import {
   MAGI_2_REFERENCE_VIDEO_TYPES,
   magi2ReferenceMediaByteLimit,
 } from "../lib/magi-2";
+import {
+  assertMuseVideo2Generation,
+  MUSE_VIDEO_2_MODEL_ID,
+  type MuseVideo2GenerationInput,
+  MuseVideo2RequestError,
+} from "../lib/muse-video-2";
 import { NANO_BANANA_3_UPSCALE_RESOLUTIONS, nanoBanana3RequestIssue } from "../lib/nano-banana-3";
 import { aiModelSchema, videoModelSchema } from "./generation-model";
 import { mediaReferenceSchema } from "./media-reference";
@@ -353,12 +359,24 @@ const generateVideoObjectSchema = z.object({
   moodboardId: z.guid().optional(),
 });
 
+function validateMuseVideo2(value: MuseVideo2GenerationInput, ctx: z.RefinementCtx) {
+  if (value.model !== MUSE_VIDEO_2_MODEL_ID) return;
+  try {
+    assertMuseVideo2Generation(value);
+  } catch (error) {
+    if (!(error instanceof MuseVideo2RequestError)) throw error;
+    ctx.addIssue({ code: "custom", path: [error.field], message: error.message });
+  }
+}
+
 export const generateVideoSchema = z.preprocess(
   normalizeLegacyVideoReferenceImage,
-  generateVideoObjectSchema.refine((value) => isVideoDurationInRange(value.model, value.duration), {
-    message: "Unsupported duration for this video model",
-    path: ["duration"],
-  }),
+  generateVideoObjectSchema
+    .superRefine(validateMuseVideo2)
+    .refine((value) => isVideoDurationInRange(value.model, value.duration), {
+      message: "Unsupported duration for this video model",
+      path: ["duration"],
+    }),
 );
 
 export type GenerateVideo = z.infer<typeof generateVideoSchema>;
@@ -371,6 +389,7 @@ export const generateVideoTaskSchema = z.preprocess(
       // Server-only: private-avatar review asset refs. Public video schemas never accept this.
       referenceAssets: z.array(privateAvatarAssetReferenceSchema).max(9).optional(),
     })
+    .superRefine(validateMuseVideo2)
     .refine((value) => isVideoDurationInRange(value.model, value.duration), {
       message: "Unsupported duration for this video model",
       path: ["duration"],
@@ -433,6 +452,7 @@ export const marketingVideoGenerateSchema = z
   })
   .strict()
   .superRefine((value, ctx) => {
+    if (value.model === MUSE_VIDEO_2_MODEL_ID) return validateMuseVideo2(value, ctx);
     if (!isVideoDurationInRange(value.model, value.duration)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

@@ -9,6 +9,7 @@ import Google from "@lobehub/icons/es/Google";
 import Grok from "@lobehub/icons/es/Grok";
 import Ideogram from "@lobehub/icons/es/Ideogram";
 import Kling from "@lobehub/icons/es/Kling";
+import Meta from "@lobehub/icons/es/Meta";
 import Midjourney from "@lobehub/icons/es/Midjourney";
 import Minimax from "@lobehub/icons/es/Minimax";
 import NanoBanana from "@lobehub/icons/es/NanoBanana";
@@ -78,6 +79,7 @@ const MODEL_ICONS: Record<string, IconSet> = {
   "veo-3.1-fast-generate-preview": { Mono: Google, Color: Google.Color },
   "veo-3.1-generate-preview": { Mono: Google, Color: Google.Color },
   "happy-horse": { Mono: Alibaba, Color: Alibaba.Color },
+  "muse-video-2": { Mono: Meta, Color: Meta.Color },
   happywan: { Mono: Alibaba, Color: Alibaba.Color },
   "happywan-prime": { Mono: Alibaba, Color: Alibaba.Color },
   "minimax-h3": { Mono: Minimax, Color: Minimax.Color },

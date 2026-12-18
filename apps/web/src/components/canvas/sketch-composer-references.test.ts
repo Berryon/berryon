@@ -173,3 +173,14 @@ test("send exports each sketch once and replaces references in both API content 
   );
   assert.deepEqual(snapshot, original);
 });
+
+test("the canvas selection can supply 20 Muse references without increasing the agent cap", () => {
+  const many = {
+    getShape: (id: string) => ({ ...photo, id, props: { assetId: id } }),
+    getShapeAncestors: () => [],
+    getSelectedShapeIds: () => Array.from({ length: 21 }, (_, i) => `shape:photo-${i}`),
+    getAsset: (id: string) => ({ props: { src: `https://img.berryon.ai/${id}.png` } }),
+  } as unknown as Editor;
+  assert.equal(getSelectedCanvasReferenceImages(many).length, 8);
+  assert.equal(getSelectedCanvasReferenceImages(many, 20).length, 20);
+});

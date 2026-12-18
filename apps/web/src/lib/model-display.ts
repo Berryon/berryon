@@ -110,6 +110,9 @@ export const VIDEO_MODEL_DISPLAY = {
   "magi-2": {
     descriptionKey: "modelDescriptions.video.magi_2",
   },
+  "muse-video-2": {
+    descriptionKey: "modelDescriptions.video.muse_video_2",
+  },
   happywan: {
     descriptionKey: "modelDescriptions.video.happywan",
   },

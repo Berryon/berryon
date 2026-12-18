@@ -235,6 +235,44 @@ it("preserves a receipt when its acknowledgement is lost and settlement rolls ba
   expect(await refunds()).toHaveLength(0);
 });
 
+it.each([true, false])("uses only verified Muse videos (snapshot present: %s)", async (present) => {
+  const { claim, runner, aiService, refunds } = await setup("video_generate");
+  const task = (await claim())!;
+  const url = `https://cdn.berryon.ai/generation-prepared/muse/2026-12-18/${"a".repeat(64)}.mp4`;
+  const model = "muse-video-2";
+  const requestPayload = {
+    operation: "video_generate",
+    payload: {
+      model,
+      prompt: "move",
+      aspectRatio: "16:9",
+      duration: 5,
+      referenceVideos: ["https://cdn.berryon.ai/assets/owner/source.mp4"],
+      referenceVideoSeconds: [4.25],
+    },
+    ...(present && {
+      executionSpec: {
+        version: 1,
+        adapterKind: "fal-video",
+        endpoint: "meta/muse-video-2/video-to-video",
+        input: { video_urls: [url] },
+      },
+    }),
+  };
+  const result = await runner()({ ...task, providerModel: model, requestPayload });
+  if (present) {
+    expect(result).toMatchObject({ status: "succeeded" });
+    expect(aiService.getVideoCalls()).toMatchObject([
+      { model, referenceVideos: [url], referenceVideoSeconds: [4.25] },
+    ]);
+    expect(await refunds()).toHaveLength(0);
+  } else {
+    expect(result).toMatchObject({ status: "failed" });
+    expect(aiService.getVideoCalls()).toHaveLength(0);
+    expect(await refunds()).toMatchObject([{ amountMicroUsd: 50 }]);
+  }
+});
+
 it("retries a large video upload in place without writing video bytes to PostgreSQL", async () => {
   const { claim, runner, aiService, storage } = await setup("video_generate");
   const video = vi.spyOn(aiService, "generateVideo").mockResolvedValue({

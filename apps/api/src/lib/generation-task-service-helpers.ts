@@ -3,6 +3,7 @@ import type { GenerationExecutionSpec } from "@repo/generation-core";
 import {
   assertHappyWanGeneration,
   assertMagi2Generation,
+  assertMuseVideo2Generation,
   type BalanceLedgerType,
   BERRYON_ACCOUNT_LIMITS,
   BERRYON_USAGE_MARKUP_RATE,
@@ -16,6 +17,8 @@ import {
   isHappyWanModel,
   MAGI_2_MODEL_ID,
   Magi2RequestError,
+  MUSE_VIDEO_2_MODEL_ID,
+  MuseVideo2RequestError,
   NANO_BANANA_3_MODEL_ID,
   PRICING_PROFILES,
   supplierMicroUsdFromCharge,
@@ -262,6 +265,13 @@ export function assertVideoGenerationParameters(
       assertMagi2Generation(request);
     } catch (error) {
       if (!(error instanceof Magi2RequestError)) throw error;
+      reject(error.field, error.message);
+    }
+  } else if (request.model === MUSE_VIDEO_2_MODEL_ID) {
+    try {
+      assertMuseVideo2Generation(request);
+    } catch (error) {
+      if (!(error instanceof MuseVideo2RequestError)) throw error;
       reject(error.field, error.message);
     }
   } else if (isHappyWanModel(request.model)) {

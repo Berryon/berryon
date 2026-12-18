@@ -113,6 +113,19 @@ export const MAX_ACTIVE_RELEASE_CAMPAIGNS = 3;
 
 export const RELEASE_CAMPAIGNS: ReleaseCampaign[] = [
   {
+    id: "2026-12-muse-video-2",
+    modelId: "muse-video-2",
+    label: {
+      en: "Meta Muse Video 2",
+      "zh-CN": "Meta Muse Video 2",
+      ja: "Meta Muse Video 2",
+      ko: "Meta Muse Video 2",
+    },
+    href: "/ai-video-generator?model=muse-video-2#model-generator",
+    startedAt: "2026-12-18T00:00:00.000Z",
+    activeDays: 30,
+  },
+  {
     id: "2026-12-kling-4-5-preview",
     modelId: "kling-v4.5-preview",
     label: {

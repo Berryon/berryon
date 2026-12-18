@@ -19,7 +19,8 @@ const TASK_TYPE_BY_OPERATION: Record<string, string> = {
 
 describe("Workflow capability registry", () => {
   it("contains one stable key for every reviewed operation/provider/model combination", () => {
-    expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(50);
+    expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(51);
+    expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:fal:muse-video-2");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:kling-v4.5-preview");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("vectorize:fal:fal-ai/recraft/vectorize");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("generate:apimart:nano-banana-3");
@@ -100,7 +101,7 @@ it("covers every selectable image/video model, with and without reference media"
     expect(
       getWorkflowCapabilityProvider({ taskType: "video_generate", providerModel: model.id }),
       model.id,
-    ).toBe("apimart");
+    ).toBe(model.provider);
     if (model.supportsVideoEdit)
       expect(
         getWorkflowCapabilityProvider({ taskType: "video_edit", providerModel: model.id }),

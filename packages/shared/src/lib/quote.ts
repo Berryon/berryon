@@ -212,13 +212,24 @@ export function quoteVideoMicroUsd(input: {
   modelId: VideoModel;
   duration?: number;
   resolution?: VideoResolution;
-  /** Optional input reference video clip durations (seconds); billed by HappyWan / HappyWan Prime. */
+  /** Input video clip durations in seconds for HappyWan and Muse Video 2. */
   referenceVideoSeconds?: readonly number[];
 }): PriceQuote {
   const binding = VIDEO_MODEL_PRICING_MAP[input.modelId];
   if (!binding) throw new Error(`No Cloud price for ${input.modelId}`);
   const profile = getPricingProfile(binding.profileId);
   const duration = input.duration ?? 5;
+
+  if (profile.id === "video-muse-video-2") {
+    const seconds = input.referenceVideoSeconds ?? [];
+    if (seconds.some((s) => !Number.isFinite(s) || s <= 0))
+      throw new Error("Invalid Muse Video 2 input duration");
+    return buildQuote({
+      profileId: profile.id,
+      baseMicroUsd: profile.baseMicroUsd,
+      quantity: duration + seconds.reduce((sum, s) => sum + s, 0),
+    });
+  }
 
   if (profile.resolutionDurationMicroUsdMatrix) {
     const resolution = input.resolution ?? generationDefaults[profile.id] ?? "720p";

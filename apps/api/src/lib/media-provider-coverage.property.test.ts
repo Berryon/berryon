@@ -58,13 +58,14 @@ it.each(IMAGE_MODEL_LIST.filter(({ id }) => id !== "ideogram-4.5"))(
 );
 
 it.each(VIDEO_MODEL_LIST)(
-  "preserves every input for the canvas modes on $id with either provider",
+  "preserves every input for the canvas modes on $id with every supported provider",
   (model) => {
     const first = "https://example.com/first.png";
     const last = "https://example.com/last.png";
     const clip = "https://example.com/motion.mp4";
     const sound = "https://example.com/sound.mp3";
-    expect(canApimartExecuteVideoModel(model.id)).toBe(true);
+    const falOnly = model.id === "muse-video-2";
+    expect(canApimartExecuteVideoModel(model.id)).toBe(!falOnly);
     expect(canFalExecuteVideoModel(model.id)).toBe(true);
     const check = (inputs: Partial<GenerateVideoParams>, expected: string[]) => {
       const params: GenerateVideoParams = {
@@ -75,15 +76,19 @@ it.each(VIDEO_MODEL_LIST)(
         ...inputs,
       };
       const fal = buildFalVideoRequest(params);
-      const apimart = buildApimartVideoGenerationBody(params);
+      const bodies: object[] = [fal.input];
+      if (falOnly) expect(() => buildApimartVideoGenerationBody(params)).toThrow(/not supported/);
+      else bodies.push(buildApimartVideoGenerationBody(params));
       expect(fal.mode).toBe(
         !expected.length
           ? "text-to-video"
-          : inputs.videoInputMode === "reference"
-            ? "reference-to-video"
-            : "image-to-video",
+          : falOnly && inputs.referenceVideos?.length
+            ? "video-to-video"
+            : inputs.videoInputMode === "reference"
+              ? "reference-to-video"
+              : "image-to-video",
       );
-      for (const body of [fal.input, apimart]) {
+      for (const body of bodies) {
         const urls = JSON.stringify(body).match(/https:\/\/example\.com\/[\w.]+/g) ?? [];
         expect([...urls].sort()).toEqual([...expected].sort());
         if (inputs.endImage) expect(urls).toEqual([first, last]);

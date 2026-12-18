@@ -362,6 +362,16 @@ export const SUPPLIER_TRANSPARENCY_CATALOG: readonly SupplierTransparencyRow[] =
       "Heavy annual competitor plans (Lovart Pro Annual) can be lower per-second with an annual commitment.",
   }),
   createSupplierRow({
+    id: "muse-video-2-720p-5s",
+    modelName: "Meta Muse Video 2",
+    category: "video",
+    spec: "720p · 5s",
+    supplier: "fal.ai",
+    upstreamModelId: "meta/muse-video-2/text-to-video",
+    supplierListUsd: 0.4,
+    durationSeconds: 5,
+  }),
+  createSupplierRow({
     id: "minimax-h3-768p-5s",
     modelName: "MiniMax H3",
     category: "video",
