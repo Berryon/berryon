@@ -1841,19 +1841,197 @@ export function parseLaunchCampaigns(source: string): LaunchCampaignEntry[] {
   });
 }
 
+export const BEFORE_ALL_LOCALE_LAUNCH_HREFS: ReadonlySet<string> = Object.freeze(
+  new Set(["/kling-image-4-0-long-image"]),
+);
+
 type ReportLaunch = (file: string, message: string) => void;
 
-function checkCloudPages(root: string, hrefs: Set<string>, report: ReportLaunch) {
+const ALLOWED_PUBLIC_ROUTE_SPREAD_SOURCES = new Set([
+  "designStyleCollection",
+  "newModelPageSlugs",
+  "blogPosts",
+  "browserImageToolPages",
+]);
+
+function spreadRootIdentifier(input: Expression | undefined): string | null {
+  let current = unwrap(input);
+  while (current) {
+    if (current.type === "Identifier") return current.name;
+    if (current.type === "CallExpression" && current.callee.type === "MemberExpression") {
+      current = unwrap(current.callee.object);
+      continue;
+    }
+    return null;
+  }
+  return null;
+}
+
+function collectNotEqualStrings(input: Expression | undefined, param: string, out: Set<string>) {
+  const node = unwrap(input);
+  if (!node) return;
+  if (node.type === "LogicalExpression" && node.operator === "&&") {
+    collectNotEqualStrings(node.left, param, out);
+    collectNotEqualStrings(node.right, param, out);
+    return;
+  }
+  if (node.type === "BinaryExpression" && (node.operator === "!==" || node.operator === "!=")) {
+    const left = unwrap(node.left);
+    const right = unwrap(node.right);
+    if (
+      left?.type === "Identifier" &&
+      left.name === param &&
+      right?.type === "Literal" &&
+      typeof right.value === "string"
+    ) {
+      out.add(right.value);
+    } else if (
+      right?.type === "Identifier" &&
+      right.name === param &&
+      left?.type === "Literal" &&
+      typeof left.value === "string"
+    ) {
+      out.add(left.value);
+    }
+  }
+}
+
+function collectFilteredExclusions(input: Expression | undefined, out: Set<string>) {
+  let current = unwrap(input);
+  while (current?.type === "CallExpression" && current.callee.type === "MemberExpression") {
+    if (
+      !current.callee.computed &&
+      current.callee.property.type === "Identifier" &&
+      current.callee.property.name === "filter" &&
+      current.arguments.length === 1 &&
+      current.arguments[0].type === "ArrowFunctionExpression" &&
+      current.arguments[0].params.length === 1 &&
+      current.arguments[0].params[0].type === "Identifier" &&
+      current.arguments[0].expression &&
+      current.arguments[0].body.type !== "BlockStatement"
+    ) {
+      collectNotEqualStrings(current.arguments[0].body, current.arguments[0].params[0].name, out);
+    }
+    current = unwrap(current.callee.object);
+  }
+}
+
+function publicRouteObjects(input: Expression | undefined) {
+  const value = unwrap(input);
+  if (value?.type !== "ArrayExpression" || !value.elements.length)
+    throw new Error("publicRouteEntries requires a non-empty array literal");
+  const rows: Map<string, Expression>[] = [];
+  let hasNewModelSpread = false;
+  const excludedNewModelSlugs = new Set<string>();
+  for (const [index, element] of value.elements.entries()) {
+    if (!element) throw new Error(`unsupported publicRouteEntries[${index}]`);
+    if (element.type === "SpreadElement") {
+      const rootName = spreadRootIdentifier(element.argument);
+      if (!rootName || !ALLOWED_PUBLIC_ROUTE_SPREAD_SOURCES.has(rootName)) {
+        throw new Error(`unsupported publicRouteEntries[${index}]`);
+      }
+      if (rootName === "newModelPageSlugs") {
+        hasNewModelSpread = true;
+        collectFilteredExclusions(element.argument, excludedNewModelSlugs);
+      }
+      continue;
+    }
+    rows.push(fields(element, "publicRouteEntries"));
+  }
+  return { rows, hasNewModelSpread, excludedNewModelSlugs };
+}
+
+function publicPathLiterals(
+  input: Expression | undefined,
+  name: string,
+  values: Map<string, Expression>,
+  seen = new Set<string>(),
+): string[] {
+  const value = unwrap(input);
+  if (value?.type !== "ArrayExpression") throw new Error(`${name} requires an array literal`);
+  const paths: string[] = [];
+  for (const [index, element] of value.elements.entries()) {
+    if (!element) throw new Error(`unsupported ${name}[${index}]`);
+    if (element.type !== "SpreadElement") {
+      paths.push(literal(element, name));
+      continue;
+    }
+    const spread = unwrap(element.argument);
+    if (spread?.type === "Identifier" && values.has(spread.name)) {
+      if (seen.has(spread.name)) throw new Error(`circular spread ${spread.name} in ${name}`);
+      seen.add(spread.name);
+      paths.push(...publicPathLiterals(values.get(spread.name), spread.name, values, seen));
+      continue;
+    }
+    if (
+      spread?.type === "CallExpression" &&
+      spread.callee.type === "MemberExpression" &&
+      !spread.callee.computed &&
+      spread.callee.property.type === "Identifier" &&
+      spread.callee.property.name === "map" &&
+      unwrap(spread.callee.object)?.type === "Identifier" &&
+      (unwrap(spread.callee.object) as { name: string }).name === "LOCALIZED_PUBLIC_LOCALES" &&
+      spread.arguments.length === 1 &&
+      spread.arguments[0].type === "ArrowFunctionExpression" &&
+      spread.arguments[0].params.length === 1 &&
+      spread.arguments[0].params[0].type === "Identifier" &&
+      spread.arguments[0].expression &&
+      spread.arguments[0].body.type !== "BlockStatement"
+    ) {
+      const paramName = spread.arguments[0].params[0].name;
+      const body = unwrap(spread.arguments[0].body);
+      if (
+        body?.type === "TemplateLiteral" &&
+        body.expressions.length === 1 &&
+        body.expressions[0].type === "Identifier" &&
+        body.expressions[0].name === paramName &&
+        body.quasis.length === 2 &&
+        body.quasis[0]?.value.cooked === "/" &&
+        typeof body.quasis[1]?.value.cooked === "string" &&
+        /^\/[a-z0-9][a-z0-9/_-]*$/i.test(body.quasis[1].value.cooked)
+      ) {
+        paths.push(`/${body.quasis[1].value.cooked.replace(/^\/+/, "")}`);
+        continue;
+      }
+    }
+    throw new Error(`unsupported ${name}[${index}]`);
+  }
+  return paths;
+}
+
+function checkCloudPages(
+  root: string,
+  hrefs: Set<string>,
+  report: ReportLaunch,
+  newModelSlugs: readonly string[] = [],
+) {
   const values = exportedValues(PUBLIC_ROUTES_FILE, readRel(root, PUBLIC_ROUTES_FILE));
   const routes = new Map<string, Map<string, Expression>>();
-  for (const value of arrayValues(values.get("publicRouteEntries"), "publicRouteEntries")) {
-    const row = fields(value, "publicRouteEntries");
+  const { rows, hasNewModelSpread, excludedNewModelSlugs } = publicRouteObjects(
+    values.get("publicRouteEntries"),
+  );
+  for (const row of rows) {
     const href = `/${literal(row.get("path"), "public route path", true)}`;
     if (routes.has(href)) throw new Error(`duplicate public route "${href}"`);
     routes.set(href, row);
   }
+  if (hasNewModelSpread) {
+    for (const slug of newModelSlugs) {
+      if (excludedNewModelSlugs.has(slug)) continue;
+      const spreadHref = `/${slug}`;
+      if (routes.has(spreadHref)) {
+        report(PUBLIC_ROUTES_FILE, `duplicate public route "${spreadHref}" from newModelPageSlugs`);
+      }
+      if (hrefs.has(spreadHref)) {
+        report(
+          PUBLIC_ROUTES_FILE,
+          `launch page "${spreadHref}" cannot use newModelPageSlugs fallback`,
+        );
+      }
+    }
+  }
   for (const name of ["publicNoindexPaths", "publicPreviewPaths"]) {
-    const paths = strings(values.get(name), name, true);
+    const paths = publicPathLiterals(values.get(name), name, values);
     for (const path of paths) {
       const href = `/${path}`.replace(/^\/+(?:(?:en|zh-CN|ja|ko)\/)?/, "/").replace(/\/+$/, "");
       if (hrefs.has(href)) report(PUBLIC_ROUTES_FILE, `${href} is in ${name}`);
@@ -1870,7 +2048,13 @@ function checkCloudPages(root: string, hrefs: Set<string>, report: ReportLaunch)
       `${href} locales`,
       true,
     );
-    if (!PUBLIC_LOCALES.every((locale) => locales.includes(locale)))
+    if (BEFORE_ALL_LOCALE_LAUNCH_HREFS.has(href)) {
+      if (
+        !locales.length ||
+        !locales.every((locale) => (PUBLIC_LOCALES as readonly string[]).includes(locale))
+      )
+        report(PUBLIC_ROUTES_FILE, `${href} needs valid public locales`);
+    } else if (!PUBLIC_LOCALES.every((locale) => locales.includes(locale)))
       report(
         PUBLIC_ROUTES_FILE,
         `${href} needs all public locales (zh-CN, ja, ko plus default English)`,
@@ -1917,7 +2101,10 @@ export function checkModelLaunchCampaigns(
   try {
     const models = registryModalities(readRel(root, file));
     file = MODEL_ROUTES_FILE;
-    const routes = parseModelPageRoutes(readRel(root, file));
+    const modelRoutesSource = readRel(root, file);
+    const routes = parseModelPageRoutes(modelRoutesSource);
+    const rawNewSlugs = exportedValues(file, modelRoutesSource).get("newModelPageSlugs");
+    const newModelSlugs = rawNewSlugs ? strings(rawNewSlugs, "newModelPageSlugs", true) : [];
     file = STATIC_PATHS_FILE;
     const paths = new Set(
       strings(
@@ -1961,7 +2148,7 @@ export function checkModelLaunchCampaigns(
     }
     if (cloud) {
       file = PUBLIC_ROUTES_FILE;
-      checkCloudPages(root, pages, report);
+      checkCloudPages(root, pages, report, newModelSlugs);
     }
   } catch (error) {
     report(file, String(error));

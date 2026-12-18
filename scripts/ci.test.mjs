@@ -153,6 +153,11 @@ test("model launches and public content validation build the web app when presen
     "apps/web/scripts/check-creator-galleries.mjs",
     "apps/web/marketing/data/creator-gallery-check.ts",
     "apps/web/marketing/data/changelog-entries/v1-new.ts",
+    "apps/web/marketing/data/muse-video-2-films.ts",
+    "apps/web/marketing/data/changelog.ts",
+    "apps/web/src/lib/release-campaign.ts",
+    "apps/web/src/site/data/model-routes.ts",
+    "apps/web/src/components/layout/public-footer.tsx",
   ]) {
     for (const workspace of [ossWorkspace, cloudWorkspace]) {
       assert.equal(classifyChanges([file], workspace).web_build, true, file);

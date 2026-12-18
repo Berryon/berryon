@@ -320,6 +320,7 @@ export const IMAGE_MODEL_REGISTRY: Record<AIModel, ImageModelConfig> = {
     provider: "apimart",
     maxImages: 1,
     supportsN: false,
+    maxReferenceImages: 8,
     supportedSizes: ["1K", "2K"],
     supportedAspectRatios: ["1:1", "3:2", "2:3", "3:4", "4:3", "9:16", "16:9"],
   },

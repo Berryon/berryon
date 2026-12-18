@@ -226,7 +226,7 @@ describe("supplier and Cloud price matrix", () => {
           ["1K", 37_500],
           ["2K", 93_750],
         ],
-        18_750,
+        75_000,
         0,
       ],
       [
@@ -294,7 +294,7 @@ describe("supplier and Cloud price matrix", () => {
     try {
       PRICING_PROFILES["image-flat"] = { ...original, sizeMicroUsdMatrix: undefined };
       expect(quoteImageMicroUsd({ modelId: "flux-2-pro", referenceImageCount: 2 })).toMatchObject(
-        charges(75_000),
+        charges(187_500),
       );
     } finally {
       PRICING_PROFILES["image-flat"] = original;
