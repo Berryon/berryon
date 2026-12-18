@@ -91,7 +91,6 @@ export async function prepareStoredGenerationTaskSubmission(input: {
     };
   return {
     provider,
-    pricingMetadata: undefined,
     microUsdToReserve: await quoteStoredGenerationTaskMicroUsd(task),
   };
 }

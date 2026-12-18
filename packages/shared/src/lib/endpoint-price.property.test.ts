@@ -20,7 +20,7 @@ it("distinguishes fal text and edit endpoints at every supported output count", 
     ),
     { seed: 12017 },
   );
-  expect(quoteImageMicroUsd({ modelId: "flux-2-pro" }).microUsd).toBe(42000);
+  expect(quoteImageMicroUsd({ modelId: "flux-2-pro" }).microUsd).toBe(45_000);
 });
 it("uses APIMart per-second prices without pixel interpolation or early rounding", () => {
   fc.assert(

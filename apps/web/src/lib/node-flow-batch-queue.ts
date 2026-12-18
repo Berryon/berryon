@@ -65,7 +65,6 @@ export interface NodeFlowBatchFailure {
 export const NODE_FLOW_BATCH_STALE_SUBMIT_MS = 30_000;
 
 export interface NodeFlowBatchQueueOptions {
-  museQuoteAtMs?: number;
   maxConcurrent?: number;
   retryLimit?: number;
 }
@@ -234,7 +233,6 @@ export function createNodeFlowBatchQueue(
   _now: number,
   options: NodeFlowBatchQueueOptions = {},
 ): NodeFlowBatchQueueState {
-  const museQuoteAtMs = options.museQuoteAtMs ?? Date.now();
   const nodesById = new Map(document.nodes.map((node) => [node.id, node]));
   const seen = new Set<string>();
   const entries: NodeFlowBatchEntry[] = [];
@@ -246,7 +244,7 @@ export function createNodeFlowBatchQueue(
     if (getNodeFlowRunLifecycle(document, nodeId).active) continue;
     let preview: ReturnType<typeof previewNodeFlowRequest>;
     try {
-      preview = previewNodeFlowRequest(document, node, false, museQuoteAtMs);
+      preview = previewNodeFlowRequest(document, node, false);
     } catch {
       continue;
     }

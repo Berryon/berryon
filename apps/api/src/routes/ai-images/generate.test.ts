@@ -724,7 +724,7 @@ describe("AI Image Generation Route", () => {
       expect(res.status).toBe(201);
       const json: any = await res.json();
       expect(json.data.task.provider).toBe("apimart");
-      expect(json.data.task.reservedMicroUsd).toBe(204_000); // + 20%; high @ 864×1536 rounds to 1,572,864 px bucket
+      expect(json.data.task.reservedMicroUsd).toBe(420_000); // + 20%; high @ 864×1536 rounds to 1,572,864 px bucket
       expect(json.data.task.requestPayload.payload).toMatchObject({ aspectRatio: "9:16" });
       expect(json.data.task.requestPayload.metadata).toMatchObject({ displayPrompt: "a cat" });
     });

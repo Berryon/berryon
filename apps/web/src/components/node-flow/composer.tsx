@@ -10,7 +10,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { env } from "@/env";
-import { useMuseVideo2Promo } from "@/hooks/use-muse-video-2-promo";
 import { useCostLabel } from "@/lib/billing-display";
 import {
   FLOW_IMAGE_MODEL,
@@ -109,7 +108,6 @@ function videoFramePlanPreview(
 function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean }) {
   const { t } = useTranslation("nodeFlow");
   const costLabel = useCostLabel("approval");
-  useMuseVideo2Promo();
   const batchResultMode = useNodeFlowBatchResultMode();
   const ui = useNodeFlowUI();
   const lifecycle = getNodeFlowRunLifecycle(ui.document, node.id);

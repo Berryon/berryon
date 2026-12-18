@@ -145,3 +145,27 @@ test("portal, shortcut, style and smoke changes run built browser interactions",
   assert.equal(tests.run_web, true);
   assert.equal(tests.web_interactions, false);
 });
+
+test("model launches and public content validation build the web app when present", () => {
+  for (const file of [
+    "packages/shared/src/config/model-registry.ts",
+    "apps/web/scripts/postbuild.local.mjs",
+    "apps/web/scripts/check-creator-galleries.mjs",
+    "apps/web/marketing/data/creator-gallery-check.ts",
+    "apps/web/marketing/data/changelog-entries/v1-new.ts",
+  ]) {
+    for (const workspace of [ossWorkspace, cloudWorkspace]) {
+      assert.equal(classifyChanges([file], workspace).web_build, true, file);
+      const packages = workspace.packages.filter((pkg) => pkg.path !== "apps/web");
+      assert.equal(
+        classifyChanges([file], {
+          ...workspace,
+          packages,
+          byPath: new Map(packages.map((pkg) => [pkg.path, pkg])),
+        }).web_build,
+        false,
+        file,
+      );
+    }
+  }
+});

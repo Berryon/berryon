@@ -490,9 +490,9 @@ async function submitGenerationTaskInternal(
         });
       }
 
-      const { microUsdToReserve, pricingMetadata } = price.museRequest
-        ? quoteVideoReservation(price.museRequest)
-        : { microUsdToReserve: price.fixedMicroUsd, pricingMetadata: undefined };
+      const microUsdToReserve = price.museRequest
+        ? quoteVideoReservation(price.museRequest).microUsdToReserve
+        : price.fixedMicroUsd;
       const quoteDetails = {
         microUsd: microUsdToReserve,
         ...(price.museRequest?.referenceVideos?.length && {
@@ -564,7 +564,6 @@ async function submitGenerationTaskInternal(
         metadata: {
           ...(input.projectId ? { projectId: input.projectId } : {}),
           taskType: input.type,
-          ...pricingMetadata,
           ...(options?.approvedMicroUsd !== undefined
             ? { approvedMicroUsd: options.approvedMicroUsd }
             : {}),

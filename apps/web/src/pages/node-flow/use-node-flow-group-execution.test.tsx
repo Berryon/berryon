@@ -611,9 +611,7 @@ test("disbanding a group or removing a member prevents further background submis
   }
 });
 
-test("a group opened before the Muse deadline refreshes and rejects the old confirmation", async (t) => {
-  let now = Date.parse("2026-12-31T23:59:59.999Z");
-  t.mock.method(Date, "now", () => now);
+test("a group rejects the old confirmation after a Muse duration change", async () => {
   const flow = makeFlow();
   flow.document.nodes[0] = createNodeFlowNode(
     "video",
@@ -632,12 +630,8 @@ test("a group opened before the Muse deadline refreshes and rejects the old conf
   );
   const { result } = renderExecution(flow, "g1");
   const oldStart = result.current.start;
-  assert.equal(result.current.plan?.steps[0].microUsd, 240_000);
-  now++;
-  act(() => {
-    window.dispatchEvent(new window.Event("focus"));
-  });
   assert.equal(result.current.plan?.steps[0].microUsd, 480_000);
+  flow.document.nodes[0].draft.video!.duration = 10;
   await act(async () => {
     await oldStart();
   });
@@ -645,7 +639,7 @@ test("a group opened before the Muse deadline refreshes and rejects the old conf
   assert.deepEqual(calls, []);
   const original = flow.flow.run;
   flow.flow.run = async (id, approval) => {
-    if (id === "a") assert.equal(approval?.approvedMicroUsd, 480_000);
+    if (id === "a") assert.equal(approval?.approvedMicroUsd, 960_000);
     return original(id, approval);
   };
   await act(async () => {

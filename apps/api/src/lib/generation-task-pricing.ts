@@ -16,6 +16,7 @@ import type {
   VectorizeImageTaskPayload,
 } from "@repo/shared";
 import {
+  countVideoReferenceImages,
   getImageModelConfig,
   isValidNanoBanana3MaskAspectRatio,
   MUSE_VIDEO_2_MODEL_ID,
@@ -113,21 +114,16 @@ export function getRefundLedgerTypeForTaskType(
 export const probeImageDimensions = readVerifiedImageDimensions;
 
 export function quoteVideoReservation(request: GenerateVideoTaskRequest) {
-  if (isSelfHostMode()) return { microUsdToReserve: 0, pricingMetadata: undefined };
-  const pricingAtMs = Date.now();
+  if (isSelfHostMode()) return { microUsdToReserve: 0 };
   const quote = quoteVideoMicroUsd({
     modelId: request.model,
     duration: request.duration,
     resolution: request.resolution,
+    referenceImageCount: countVideoReferenceImages(request),
     referenceVideoSeconds: request.referenceVideoSeconds,
-    atMs: pricingAtMs,
   });
   return {
     microUsdToReserve: quote.microUsd,
-    pricingMetadata:
-      request.model === MUSE_VIDEO_2_MODEL_ID
-        ? { pricingAtMs, pricingMultiplier: quote.breakdown.multiplier }
-        : undefined,
   };
 }
 

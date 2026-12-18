@@ -36,11 +36,13 @@ test("lightweight browser tool IDs retain the original export and canonical tool
   );
 });
 
-test("Muse deep links preserve the video generator preset and fall back to English outside zh-CN", () => {
+test("Muse navigation and the footer open the dedicated model page in each locale", () => {
   const name = getMarketingModelName("muse-video-2");
   assert.equal(name, "Meta Muse Video 2");
   const href = getMarketingModelRoute("muse-video-2");
-  assert.equal(href, "/ai-video-generator?model=muse-video-2#model-generator");
+  assert.equal(href, "/muse-video-2");
+  assert.ok(STATIC_MARKETING_PATHS.includes(href));
+  assert.ok(!getMarketingRoutePaths().includes("/changelog/muse-video-2"));
   for (const locale of MARKETING_LOCALES) {
     const header = getMainNavigation(locale).flatMap((item) => item.groups ?? []);
     for (const groups of [header, getFooterNavigation(locale)]) {
@@ -50,6 +52,6 @@ test("Muse deep links preserve the video generator preset and fall back to Engli
         ),
       );
     }
-    assert.equal(getLocalizedPath(href, locale), locale === "zh-CN" ? `/zh-CN${href}` : href);
+    assert.equal(getLocalizedPath(href, locale), locale === "en" ? href : `/${locale}${href}`);
   }
 });

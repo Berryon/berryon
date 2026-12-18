@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { zValidator } from "@hono/zod-validator";
 import {
+  countVideoReferenceImages,
   ERROR_CODES,
   marketingPrivateAvatarVideoGenerateSchema,
   marketingVideoGenerateSchema,
@@ -118,6 +119,7 @@ export default new Hono()
           modelId: data.model,
           duration: data.duration,
           resolution: data.resolution,
+          referenceImageCount: countVideoReferenceImages(data),
         });
         if (quote.microUsd > 0 && approvedMicroUsd === undefined) {
           return err(

@@ -1,11 +1,4 @@
 export const MUSE_VIDEO_2_MODEL_ID = "muse-video-2";
-export const MUSE_VIDEO_2_PROMO_START_MS = Date.parse("2026-12-18T00:00:00Z");
-export const MUSE_VIDEO_2_PROMO_END_MS = Date.parse("2027-01-01T00:00:00Z");
-export const MUSE_VIDEO_2_PROMO_MULTIPLIER = 0.5;
-
-export function isMuseVideo2PromoActive(atMs = Date.now()): boolean {
-  return atMs >= MUSE_VIDEO_2_PROMO_START_MS && atMs < MUSE_VIDEO_2_PROMO_END_MS;
-}
 
 export const MUSE_VIDEO_2_ENDPOINTS = {
   text: "meta/muse-video-2/text-to-video",

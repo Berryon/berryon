@@ -16,7 +16,10 @@ test("the launch bar rotates the newest launches and drops expired ones", () => 
     active.map((campaign) => campaign.modelId),
     ["nano-banana-3", "happywan", "kling-v4-long-image"],
   );
-  assert.equal(getLaunchModelIds(active).has("seedream-5.5"), false);
+  assert.deepEqual(
+    getLaunchModelIds(active),
+    new Set(["nano-banana-3", "happywan", "happywan-prime", "kling-v4-long-image"]),
+  );
 });
 
 test("a launch leaves the bar after its active window", () => {
@@ -45,10 +48,10 @@ test("Kling 4.5 leads the launch bar for its release", () => {
   assert.equal(active[0].href, "/kling-4-5-preview");
 });
 
-test("Muse launches with a direct link to its preset and an expiring new badge", () => {
+test("Muse launches with a dedicated page and an expiring new badge", () => {
   const active = getActiveCampaigns(at("2026-12-18T12:00:00.000Z"));
   assert.equal(active[0].modelId, "muse-video-2");
-  assert.equal(active[0].href, "/ai-video-generator?model=muse-video-2#model-generator");
+  assert.equal(active[0].href, "/muse-video-2");
   assert.equal(getLaunchModelIds(active).has("muse-video-2"), true);
   assert.equal(
     getLaunchModelIds(getActiveCampaigns(at("2027-01-17T00:00:00.000Z"))).has("muse-video-2"),

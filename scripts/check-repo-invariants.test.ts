@@ -33,6 +33,7 @@ import {
   checkWebIcons,
   checkWebInlineLocaleCopy,
   checkZhCreditsTerminology,
+  MODELS_LAUNCHED_BEFORE_CAMPAIGNS,
 } from "./check-repo-invariants.ts";
 
 function makeTempRepo(t: test.TestContext): string {
@@ -736,114 +737,369 @@ test('checkNodeFlowComposerPopoverSides flags side="top" regressions in composer
   );
 });
 
-function writeLaunchFixture(
-  root: string,
-  {
-    registry = ["seedream-5.5", "new-model"],
-    routes = { "seedream-5.5": "/seedream-5-5", "new-model": "/new-model" },
-    campaigns = [{ modelId: "new-model", href: "/new-model", startedAt: "2026-12-09" }],
-  }: {
-    registry?: string[];
-    routes?: Record<string, string>;
-    campaigns?: { modelId: string; href: string; startedAt: string }[];
-  } = {},
-): void {
+const registryPath = "packages/shared/src/config/model-registry.ts";
+const modelRoutesPath = "apps/web/src/site/data/model-routes.ts";
+const campaignsPath = "apps/web/src/lib/release-campaign.ts";
+const staticPath = "apps/web/src/site/lib/marketing-routes.ts";
+const publicPath = "apps/web/public-routes.ts";
+const modulePath = "apps/web/src/pages/public/happywan.tsx";
+const changelogPath = "apps/web/marketing/data/changelog-entries/v1-launch.ts";
+const cloud = { mode: "cloud" } as const;
+
+const launch = {
+  id: "2026-12-happywan",
+  modelId: "happywan",
+  modelIds: ["happywan", "happywan-prime"],
+  label: { en: "HappyWan", "zh-CN": "快乐", ja: "HappyWan", ko: "HappyWan" },
+  href: "/happywan",
+  startedAt: "2026-12-09T00:00:00.000Z",
+  activeDays: 30,
+};
+
+function writeLaunchFixture(root: string, href = launch.href) {
   writeFixture(
     root,
-    "packages/shared/src/config/model-registry.ts",
-    registry.map((id) => `  "${id}": {\n    id: "${id}",\n  },`).join("\n"),
+    registryPath,
+    `
+    export const IMAGE_MODEL_REGISTRY = {"seedream-5.5": {id:"seedream-5.5"}};
+    export const VIDEO_MODEL_REGISTRY = {happywan:{id:'happywan'}, "happywan-prime": { id:"happywan-prime" }} as const;
+    const unrelated = {id: "ignored"};
+  `,
   );
   writeFixture(
     root,
-    "apps/web/src/site/data/model-routes.ts",
-    [
-      "export const modelPageRoutes: Record<string, string> = {",
-      ...Object.entries(routes).map(([id, href]) => `  "${id}": "${href}",`),
-      "};",
-    ].join("\n"),
+    modelRoutesPath,
+    `export const modelPageRoutes: Record<string,string> = ${JSON.stringify({ happywan: href, "happywan-prime": href })};`,
   );
   writeFixture(
     root,
-    "apps/web/src/lib/release-campaign.ts",
-    [
-      "export const RELEASE_CAMPAIGNS: ReleaseCampaign[] = [",
-      ...campaigns.map((campaign) =>
-        [
-          "  {",
-          `    modelId: "${campaign.modelId}",`,
-          '    label: { en: "New Model", "zh-CN": "New Model" },',
-          `    href: "${campaign.href}",`,
-          `    startedAt: "${campaign.startedAt}T00:00:00.000Z",`,
-          "  },",
-        ].join("\n"),
-      ),
-      "];",
-    ].join("\n"),
+    campaignsPath,
+    `export const RELEASE_CAMPAIGNS = ${JSON.stringify([{ ...launch, href }])} satisfies ReleaseCampaign[];`,
+  );
+  writeFixture(
+    root,
+    staticPath,
+    `export const STATIC_MARKETING_PATHS = ${JSON.stringify([href])} as const;`,
   );
 }
 
-test("checkModelLaunchCampaigns passes an announced launch and ignores models live before the rule", (t) => {
+function writePublicRoutes(
+  root: string,
+  row: Record<string, unknown> = {},
+  noindex: string[] = [],
+  preview: string[] = [],
+) {
+  writeFixture(
+    root,
+    publicPath,
+    `
+    export const LOCALIZED_PUBLIC_LOCALES = ["zh-CN","ja","ko"] as const;
+    export const publicNoindexPaths = ${JSON.stringify(noindex)};
+    export const publicPreviewPaths = ${JSON.stringify(preview)};
+    export const publicRouteEntries = [{path:"",module:"pages/root.tsx"},${JSON.stringify({ path: "happywan", module: "pages/public/happywan.tsx", ...row })}];
+  `,
+  );
+}
+
+function writeEntry(
+  root: string,
+  meta: Record<string, unknown> = {},
+  body = "[Try](/happywan)",
+  bodyZh = "[试用](/zh-CN/happywan)",
+) {
+  writeFixture(
+    root,
+    changelogPath,
+    `
+    export const meta = ${JSON.stringify({ version: "v1.0.0", date: "2026-12-02", title: "HappyWan release", titleZh: "快乐上线", ...meta })} as const;
+    export const body = ${JSON.stringify(body)};
+    export const bodyZh = ${JSON.stringify(bodyZh)};
+  `,
+  );
+}
+
+function launchErrors(root: string, options?: Parameters<typeof checkModelLaunchCampaigns>[1]) {
+  return checkModelLaunchCampaigns(root, options)
+    .map((v) => v.message)
+    .join("\n");
+}
+
+test("the pre-campaign exception is frozen at the original 34 model IDs", () => {
+  assert.deepEqual([...MODELS_LAUNCHED_BEFORE_CAMPAIGNS].sort(), [
+    "flux-2-pro",
+    "flux-3-image",
+    "flux-3-image-klein",
+    "gpt-image-1.5",
+    "gpt-image-2",
+    "gpt-image-2.5-flare",
+    "gpt-image-2.5-sunburst",
+    "gpt-image-2.6-flare",
+    "gpt-image-2.6-sunburst",
+    "grok-imagine-video-1.5",
+    "happy-horse",
+    "ideogram-4.5",
+    "kling-v3-pro",
+    "kling-v4-image",
+    "kling-v4-long-image",
+    "magi-2",
+    "midjourney-v7",
+    "midjourney-v8.1",
+    "midjourney-v8.2",
+    "minimax-h3",
+    "nano-banana-2",
+    "nano-banana-2.1",
+    "nano-banana-pro",
+    "seedance-2-5-flash",
+    "seedance-2.0",
+    "seedance-2.0-fast",
+    "seedance-2.5",
+    "seedance-v1.5-pro",
+    "seedream-4.5",
+    "seedream-5-lite",
+    "seedream-5-pro",
+    "seedream-5.5",
+    "veo-3.1-fast-generate-preview",
+    "veo-3.1-generate-preview",
+  ]);
+});
+
+test("explicit same-modality families share a landing page, legacy models can omit it", (t) => {
   const root = makeTempRepo(t);
   writeLaunchFixture(root);
   assert.deepEqual(checkModelLaunchCampaigns(root), []);
+  writeFixture(
+    root,
+    campaignsPath,
+    `export const RELEASE_CAMPAIGNS = [${JSON.stringify({ ...launch, modelIds: undefined })}];`,
+  );
+  assert.match(launchErrors(root), /happywan-prime.*not announced/);
+  writeFixture(
+    root,
+    registryPath,
+    `export const IMAGE_MODEL_REGISTRY = {"seedream-5.5": {id:"seedream-5.5"}};
+    export const VIDEO_MODEL_REGISTRY = {happywan:{id:"happywan"},another:{id:"another"}};`,
+  );
+  assert.match(launchErrors(root), /another.*no landing page/);
+  writeFixture(
+    root,
+    modelRoutesPath,
+    'export const modelPageRoutes = {happywan:"/happywan",another:"/happywan"};',
+  );
+  assert.match(launchErrors(root), /another.*not announced/);
 });
 
-test("checkModelLaunchCampaigns flags a new model without a landing page or announcement", (t) => {
+test("a single-model launch may omit modelIds and inherit all public locales", (t) => {
   const root = makeTempRepo(t);
-  writeLaunchFixture(root, {
-    registry: ["seedream-5.5", "new-model", "no-page"],
-    routes: { "seedream-5.5": "/seedream-5-5", "new-model": "/new-model" },
-    campaigns: [],
-  });
-  const messages = checkModelLaunchCampaigns(root).map((v) => v.message);
-  assert.equal(messages.length, 2);
-  assert.match(messages[0] ?? "", /"new-model" is not announced.*href "\/new-model"/);
-  assert.match(messages[1] ?? "", /"no-page" has no landing page/);
+  writeLaunchFixture(root);
+  writeFixture(
+    root,
+    registryPath,
+    `export const IMAGE_MODEL_REGISTRY = {"seedream-5.5":{id:"seedream-5.5"}};
+    export const VIDEO_MODEL_REGISTRY = {happywan:{id:"happywan"}};`,
+  );
+  writeFixture(
+    root,
+    campaignsPath,
+    `export const RELEASE_CAMPAIGNS = [${JSON.stringify({ ...launch, modelIds: undefined })}];`,
+  );
+  writeFixture(root, modulePath, "export const handle = {indexable:true};");
+  writePublicRoutes(root);
+  assert.deepEqual(checkModelLaunchCampaigns(root, cloud), []);
+  writeFixture(
+    root,
+    publicPath,
+    `export const LOCALIZED_PUBLIC_LOCALES = ["zh-CN"];
+    export const publicNoindexPaths = [];
+    export const publicPreviewPaths = [];
+    export const publicRouteEntries = [{path:"happywan", module:"pages/public/happywan.tsx"}];`,
+  );
+  assert.match(launchErrors(root, cloud), /locales/);
 });
 
-test("checkModelLaunchCampaigns lets a model family share one announced landing page", (t) => {
+test("campaigns cannot omit the primary, overlap, cross modalities, or have malformed metadata", (t) => {
   const root = makeTempRepo(t);
-  writeLaunchFixture(root, {
-    registry: ["new-model", "new-model-prime"],
-    routes: { "new-model": "/new-model", "new-model-prime": "/new-model" },
-  });
+  writeLaunchFixture(root);
+  for (const [patch, expected] of [
+    [{ modelIds: ["happywan-prime"] }, /modelIds/],
+    [{ modelIds: ["happywan", "happywan"] }, /unique/],
+    [{ modelIds: ["happywan", "seedream-5.5"] }, /same modality/],
+    [{ modelIds: ["happywan", "unknown"] }, /not in the model registry/],
+    [{ href: "/old-page" }, /links to.*old-page.*landing page/],
+    [{ id: " " }, /campaign id/],
+    [{ startedAt: "yesterday" }, /startedAt/],
+    [{ startedAt: "2026-02-30T00:00:00Z" }, /startedAt/],
+    [{ activeDays: 0 }, /activeDays/],
+    [{ activeDays: -1 }, /activeDays/],
+    [{ activeDays: "30" }, /activeDays/],
+  ] as const) {
+    writeFixture(
+      root,
+      campaignsPath,
+      `export const RELEASE_CAMPAIGNS = ${JSON.stringify([{ ...launch, ...patch }])};`,
+    );
+    assert.match(launchErrors(root), expected);
+  }
+  for (const locale of Object.keys(launch.label)) {
+    writeFixture(
+      root,
+      campaignsPath,
+      `export const RELEASE_CAMPAIGNS = ${JSON.stringify([{ ...launch, label: { ...launch.label, [locale]: undefined } }])};`,
+    );
+    assert.match(launchErrors(root), /label/);
+  }
+  for (const id of [launch.id, "distinct"]) {
+    writeFixture(
+      root,
+      campaignsPath,
+      `export const RELEASE_CAMPAIGNS = ${JSON.stringify([launch, { ...launch, id }])};`,
+    );
+    assert.match(
+      launchErrors(root),
+      id === launch.id ? /duplicate campaign id/ : /belongs to both/,
+    );
+  }
+});
+
+test("matching URLs cannot use a generator preset, hub or noncanonical slug", (t) => {
+  const root = makeTempRepo(t);
+  for (const href of [
+    "/ai-video-generator?model=muse-video-2#model-generator",
+    "/ai-video-generator",
+    "/new-generator",
+    "/happywan#start",
+    "/happywan?demo",
+    "/",
+    "/app",
+    "/changelog",
+    "/models",
+    "/tools",
+    "/pricing",
+    "//example.org",
+    "/changelog/muse-video-2",
+    "/tools/../new-model",
+    "/Bad-Slug",
+    "/bad--slug",
+  ]) {
+    writeLaunchFixture(root, href);
+    assert.match(launchErrors(root), /dedicated model page/, href);
+  }
+});
+
+test("empty, unsupported or malformed launch sources cannot silently remove an obligation", (t) => {
+  const root = makeTempRepo(t);
+  for (const [file, source] of [
+    [
+      registryPath,
+      "export const IMAGE_MODEL_REGISTRY = {}; export const VIDEO_MODEL_REGISTRY = {};",
+    ],
+    [registryPath, "export const IMAGE_MODEL_REGISTRY = { ...models };"],
+    [registryPath, 'export const IMAGE_MODEL_REGISTRY = {happywan:{id:"other"}};'],
+    [
+      registryPath,
+      'export const IMAGE_MODEL_REGISTRY = {happywan:{id:"happywan"}}; export const VIDEO_MODEL_REGISTRY = {video: makeModel()};',
+    ],
+    [registryPath, 'export const IMAGE_MODEL_REGISTRY = {happywan:{id:"happywan"}};'],
+    [modelRoutesPath, "export const modelPageRoutes = {};"],
+    [modelRoutesPath, 'export const modelPageRoutes = {happywan:"/happywan",...others};'],
+    [modelRoutesPath, "export const modelPageRoutes = {happywan: resolveRoute()};"],
+    [campaignsPath, "export const RELEASE_CAMPAIGNS = [];"],
+    [campaignsPath, "export const RELEASE_CAMPAIGNS = ["],
+    [campaignsPath, `export const RELEASE_CAMPAIGNS = [${JSON.stringify(launch)},...others];`],
+    [campaignsPath, `export const RELEASE_CAMPAIGNS = [${JSON.stringify(launch)},other];`],
+    [staticPath, 'export const STATIC_MARKETING_PATHS = ["/other"];'],
+    [staticPath, "export const STATIC_MARKETING_PATHS = [];"],
+    [staticPath, 'export const ignored = ["/happywan"];'],
+  ]) {
+    writeLaunchFixture(root);
+    writeFixture(root, file, source);
+    assert.equal(checkModelLaunchCampaigns(root)[0]?.file, file, source);
+  }
+});
+
+test("Cloud detection requires both markers, forced modes are deterministic and missing inputs fail", (t) => {
+  const root = makeTempRepo(t);
+  writeLaunchFixture(root);
+  writeFixture(root, ".upstream-sync-sha", "abc");
   assert.deepEqual(checkModelLaunchCampaigns(root), []);
+  assert.deepEqual(checkLaunchChangelogEntries(root), []);
+  assert.match(launchErrors(root, cloud), /public-routes\.ts/);
+  assert.match(launchErrors(root, cloud), /pages\/public/);
+  assert.match(checkLaunchChangelogEntries(root, cloud)[0].message, /changelog-entries/);
+  writeFixture(root, "apps/generation-runtime/package.json", "{}");
+  assert.match(launchErrors(root), /public-routes\.ts/);
+  assert.match(checkLaunchChangelogEntries(root)[0].message, /changelog-entries/);
+  assert.deepEqual(checkModelLaunchCampaigns(root, { mode: "oss" }), []);
+  assert.deepEqual(checkLaunchChangelogEntries(root, { mode: "oss" }), []);
 });
 
-test("checkModelLaunchCampaigns flags a campaign whose link drifts from the landing page", (t) => {
-  const root = makeTempRepo(t);
-  writeLaunchFixture(root, {
-    campaigns: [{ modelId: "new-model", href: "/old-page", startedAt: "2026-12-09" }],
-  });
-  const messages = checkModelLaunchCampaigns(root).map((v) => v.message);
-  assert.equal(messages.length, 2);
-  assert.match(messages[1] ?? "", /links to "\/old-page", but its landing page is "\/new-model"/);
-});
-
-test("checkLaunchChangelogEntries is skipped where no changelog exists", (t) => {
+test("Cloud launches require a public, indexable module and all four locales", (t) => {
   const root = makeTempRepo(t);
   writeLaunchFixture(root);
-  assert.deepEqual(checkLaunchChangelogEntries(root), []);
+  writeFixture(root, modulePath, "export const handle = {indexable:true} as const;");
+  writePublicRoutes(root);
+  assert.deepEqual(checkModelLaunchCampaigns(root, cloud), []);
+  writePublicRoutes(root, { locales: ["zh-CN", "ja", "ko"] });
+  assert.deepEqual(checkModelLaunchCampaigns(root, cloud), []);
+  writePublicRoutes(root, { path: "other" });
+  assert.match(launchErrors(root, cloud), /not registered/);
+  writePublicRoutes(root, { module: "pages/public/missing.tsx" });
+  assert.match(launchErrors(root, cloud), /missing.tsx/);
+  writePublicRoutes(root, { module: "pages/public/../other.tsx" });
+  assert.match(launchErrors(root, cloud), /pages\/public/);
+  for (const locales of [[], ["zh-CN"], ["ko", "ja"]]) {
+    writePublicRoutes(root, { locales });
+    assert.match(launchErrors(root, cloud), /locales/);
+  }
+  for (const path of ["/happywan", "happywan", "/zh-CN/happywan"]) {
+    writePublicRoutes(root, {}, [path]);
+    assert.match(launchErrors(root, cloud), /publicNoindexPaths/);
+    writePublicRoutes(root, {}, [], [path]);
+    assert.match(launchErrors(root, cloud), /publicPreviewPaths/);
+  }
+  writePublicRoutes(root);
+  for (const source of [
+    "export const handle = {indexable:false};",
+    "const handle = {indexable:true};",
+    "export const handle = {indexable:true,...override};",
+  ]) {
+    writeFixture(root, modulePath, source);
+    assert.ok(launchErrors(root, cloud), source);
+  }
 });
 
-test("checkLaunchChangelogEntries requires a dated entry that names each launch", (t) => {
+test("Cloud changelog requires dated, named, bilingual links outside fenced examples", (t) => {
   const root = makeTempRepo(t);
   writeLaunchFixture(root);
-  const entry = (date: string, title: string) =>
-    `export const meta = { version: "v1.0.0", date: "${date}", title: "${title}", titleZh: "" };`;
-  writeFixture(
-    root,
-    "apps/web/marketing/data/changelog-entries/v1-0-0-old.ts",
-    entry("2026-11-01", "New Model preview"),
-  );
-  const [violation] = checkLaunchChangelogEntries(root);
-  assert.equal(violation?.rule, "launch-changelog-entry");
-  assert.match(violation?.message ?? "", /"New Model" \(2026-12-09\).*on or after 2026-12-02/);
-
-  writeFixture(
-    root,
-    "apps/web/marketing/data/changelog-entries/v1-1-0-new.ts",
-    entry("2026-12-10", "New Model is live"),
-  );
-  assert.deepEqual(checkLaunchChangelogEntries(root), []);
+  writeEntry(root);
+  assert.deepEqual(checkLaunchChangelogEntries(root, cloud), []);
+  for (const meta of [
+    { version: " " },
+    { date: "2026-12-01" },
+    { date: "2027-02-29" },
+    { date: "2026-12-9" },
+    { title: "Other release" },
+    { titleZh: "" },
+  ]) {
+    writeEntry(root, meta);
+    assert.equal(checkLaunchChangelogEntries(root, cloud)[0]?.rule, "launch-changelog-entry");
+  }
+  for (const [en, zh] of [
+    ["HappyWan is live", "新模型上线"],
+    ["[Try](/ai-video-generator?model=happywan)", "[试用](/zh-CN/happywan)"],
+    ["[Try](/happywan)", "[试用](/happywan)"],
+    ["![image](/happywan)", "[试用](/zh-CN/happywan)"],
+    ["[Try](/happywan-plus)", "[试用](/zh-CN/happywan)"],
+    ["```md\n[Try](/happywan)\n```", "[试用](/zh-CN/happywan)"],
+    ["[Try](/happywan)", "~~~\n[试用](/zh-CN/happywan)\n~~~"],
+  ]) {
+    writeEntry(root, {}, en, zh);
+    assert.equal(checkLaunchChangelogEntries(root, cloud).length, 1);
+  }
+  writeEntry(root, {}, "````md\n```\n````\n[Try](/happywan)");
+  assert.deepEqual(checkLaunchChangelogEntries(root, cloud), []);
+  const other = "apps/web/marketing/data/changelog-entries/v2.ts";
+  writeFixture(root, other, "export const meta = fromFile();");
+  assert.equal(checkLaunchChangelogEntries(root, cloud)[0]?.file, other);
+  writeFixture(root, other, "export const meta = {");
+  assert.equal(checkLaunchChangelogEntries(root, cloud)[0]?.file, other);
 });

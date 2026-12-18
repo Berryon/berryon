@@ -9,7 +9,6 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useMuseVideo2QuoteTime } from "@/hooks/use-muse-video-2-promo";
 import { useCostLabel } from "@/lib/billing-display";
 import {
   collectNodeFlowGroupExecutionRecoveryNodeIds,
@@ -106,28 +105,18 @@ export function NodeFlowGroupExecutionDialog({
   disabled = false,
 }: NodeFlowGroupExecutionDialogProps) {
   const { t } = useTranslation("nodeFlow");
-  const museQuoteAtMs = useMuseVideo2QuoteTime();
   const costLabel = useCostLabel("approval");
   const plan = useMemo(
     () =>
       groupId
         ? planNodeFlowGroupExecution(document, groupId, {
             availableMicroUsd,
-            museQuoteAtMs,
             requotes: execution.requotes,
             billingEnabled,
             ownedActiveNodeIds,
           })
         : null,
-    [
-      availableMicroUsd,
-      billingEnabled,
-      document,
-      groupId,
-      ownedActiveNodeIds,
-      execution.requotes,
-      museQuoteAtMs,
-    ],
+    [availableMicroUsd, billingEnabled, document, groupId, ownedActiveNodeIds, execution.requotes],
   );
   // One-click recovery covers failed steps and unconfirmed (unknown) submissions together: the
   // regular run path reuses an unknown submission's frozen key, so rerunning it never double-charges.
@@ -153,7 +142,6 @@ export function NodeFlowGroupExecutionDialog({
       groupId && recoveryNodeId && (Boolean(failedRunNodeId) || hasUnknownStep)
         ? planNodeFlowGroupExecution(document, groupId, {
             availableMicroUsd,
-            museQuoteAtMs,
             requotes: execution.requotes,
             billingEnabled,
             retryNodeId: recoveryNodeId,
@@ -172,7 +160,6 @@ export function NodeFlowGroupExecutionDialog({
       ownedActiveNodeIds,
       recoveryNodeId,
       recoveryNodeIds,
-      museQuoteAtMs,
     ],
   );
   const phase = execution.phase;

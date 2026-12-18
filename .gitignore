@@ -60,6 +60,8 @@ i18n-profile.json
 
 # Local agent skill installs
 /.agents/skills/*
+!/.agents/skills/berryon-model-launch/
+!/.agents/skills/berryon-model-launch/**
 !/.agents/skills/delete-comment/
 !/.agents/skills/delete-comment/**
 !/.agents/skills/agent-journey-eval/

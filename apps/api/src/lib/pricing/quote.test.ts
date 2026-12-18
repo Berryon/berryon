@@ -91,21 +91,21 @@ describe("supplier list-price quotes", () => {
     ).toBe(35_000);
   });
 
-  it("flux-2-pro (flat) is charged its list price", () => {
+  it("flux-2-pro is charged by output size", () => {
     expect(
       quoteImageMicroUsd({
         modelId: "flux-2-pro",
         imageSize: "1K",
         numberOfImages: 1,
       }).supplierMicroUsd,
-    ).toBe(35_000);
+    ).toBe(37_500);
     expect(
       quoteImageMicroUsd({
         modelId: "flux-2-pro",
         imageSize: "2K",
         numberOfImages: 1,
       }).supplierMicroUsd,
-    ).toBe(35_000);
+    ).toBe(93_750);
   });
 
   it("veo-3.1-fast is charged per second at the list rate", () => {
@@ -221,36 +221,36 @@ describe("supplier list-price quotes", () => {
     ).toBe(4_312_500);
   });
 
-  it("prices MiniMax H3 and Grok Imagine Video 1.5 from APIMart Gold second costs", () => {
+  it("prices MiniMax H3 and Grok Imagine Video 1.5 from APIMart public list rates", () => {
     expect(
       quoteVideoMicroUsd({ modelId: "minimax-h3", duration: 4, resolution: "768p" })
         .supplierMicroUsd,
-    ).toBe(228_480);
+    ).toBe(320_000);
     expect(
       quoteVideoMicroUsd({ modelId: "minimax-h3", duration: 5, resolution: "768p" })
         .supplierMicroUsd,
-    ).toBe(285_600);
+    ).toBe(400_000);
     expect(
       quoteVideoMicroUsd({ modelId: "minimax-h3", duration: 8, resolution: "768p" })
         .supplierMicroUsd,
-    ).toBe(456_960);
+    ).toBe(640_000);
     expect(
       quoteVideoMicroUsd({ modelId: "minimax-h3", duration: 15, resolution: "768p" })
         .supplierMicroUsd,
-    ).toBe(856_800);
+    ).toBe(1_200_000);
     expect(
       quoteVideoMicroUsd({ modelId: "minimax-h3", duration: 4, resolution: "2k" }).supplierMicroUsd,
-    ).toBe(365_760);
+    ).toBe(520_000);
     expect(quoteVideoMicroUsd({ modelId: "minimax-h3", duration: 4 }).supplierMicroUsd).toBe(
-      365_760,
+      520_000,
     );
     expect(
       quoteVideoMicroUsd({ modelId: "minimax-h3", duration: 5, resolution: "2k" }).supplierMicroUsd,
-    ).toBe(457_200);
+    ).toBe(650_000);
     expect(
       quoteVideoMicroUsd({ modelId: "minimax-h3", duration: 15, resolution: "2k" })
         .supplierMicroUsd,
-    ).toBe(1_371_600);
+    ).toBe(1_950_000);
 
     expect(
       quoteVideoMicroUsd({
@@ -258,38 +258,38 @@ describe("supplier list-price quotes", () => {
         duration: 1,
         resolution: "480p",
       }).supplierMicroUsd,
-    ).toBe(64_000);
+    ).toBe(95_000);
     expect(
       quoteVideoMicroUsd({
         modelId: "grok-imagine-video-1.5",
         duration: 8,
         resolution: "480p",
       }).supplierMicroUsd,
-    ).toBe(512_000);
+    ).toBe(760_000);
     expect(
       quoteVideoMicroUsd({
         modelId: "grok-imagine-video-1.5",
         duration: 5,
         resolution: "720p",
       }).supplierMicroUsd,
-    ).toBe(560_000);
+    ).toBe(831_250);
     expect(
       quoteVideoMicroUsd({ modelId: "grok-imagine-video-1.5", duration: 5 }).supplierMicroUsd,
-    ).toBe(320_000);
+    ).toBe(475_000);
     expect(
       quoteVideoMicroUsd({
         modelId: "grok-imagine-video-1.5",
         duration: 8,
         resolution: "720p",
       }).supplierMicroUsd,
-    ).toBe(896_000);
+    ).toBe(1_330_000);
     expect(
       quoteVideoMicroUsd({
         modelId: "grok-imagine-video-1.5",
         duration: 15,
         resolution: "1080p",
       }).supplierMicroUsd,
-    ).toBe(3_000_000);
+    ).toBe(4_453_125);
   });
 
   it("happy-horse video edit prices by duration and resolution", () => {
@@ -454,7 +454,7 @@ describe("quoteImageMicroUsd — gpt-image-1.5 matrix", () => {
 });
 
 describe("quoteImageMicroUsd — gpt-image-2 (size × quality matrix)", () => {
-  it("1024×768 low is charged the fal list price", () => {
+  it("1024×768 low is charged the bucket rate", () => {
     expect(
       quoteImageMicroUsd({
         modelId: "gpt-image-2",
@@ -465,7 +465,7 @@ describe("quoteImageMicroUsd — gpt-image-2 (size × quality matrix)", () => {
     ).toBe(10_000);
   });
 
-  it("1024×768 high is charged the fal list price", () => {
+  it("1024×768 high is charged the bucket rate", () => {
     expect(
       quoteImageMicroUsd({
         modelId: "gpt-image-2",
@@ -473,10 +473,10 @@ describe("quoteImageMicroUsd — gpt-image-2 (size × quality matrix)", () => {
         width: 1024,
         height: 768,
       }).supplierMicroUsd,
-    ).toBe(150_000);
+    ).toBe(170_000);
   });
 
-  it("1024×1024 medium is charged the fal list price", () => {
+  it("1024×1024 medium is charged the bucket rate", () => {
     expect(
       quoteImageMicroUsd({
         modelId: "gpt-image-2",
@@ -487,7 +487,7 @@ describe("quoteImageMicroUsd — gpt-image-2 (size × quality matrix)", () => {
     ).toBe(60_000);
   });
 
-  it("1024×1024 high is charged the fal list price", () => {
+  it("1024×1024 high is charged the bucket rate", () => {
     expect(
       quoteImageMicroUsd({
         modelId: "gpt-image-2",
@@ -507,10 +507,10 @@ describe("quoteImageMicroUsd — gpt-image-2 (size × quality matrix)", () => {
         width: 1536,
         height: 1024,
       }).supplierMicroUsd,
-    ).toBe(170_000);
+    ).toBe(350_000);
   });
 
-  it("1920×1080 high is charged the fal list price", () => {
+  it("1920×1080 high is charged the bucket rate", () => {
     expect(
       quoteImageMicroUsd({
         modelId: "gpt-image-2",
@@ -518,10 +518,10 @@ describe("quoteImageMicroUsd — gpt-image-2 (size × quality matrix)", () => {
         width: 1920,
         height: 1080,
       }).supplierMicroUsd,
-    ).toBe(160_000);
+    ).toBe(350_000);
   });
 
-  it("2560×1440 high is charged the fal list price", () => {
+  it("2560×1440 high is charged the bucket rate", () => {
     expect(
       quoteImageMicroUsd({
         modelId: "gpt-image-2",
@@ -529,10 +529,10 @@ describe("quoteImageMicroUsd — gpt-image-2 (size × quality matrix)", () => {
         width: 2560,
         height: 1440,
       }).supplierMicroUsd,
-    ).toBe(230_000);
+    ).toBe(350_000);
   });
 
-  it("3840×2160 high is charged the fal list price", () => {
+  it("3840×2160 high is charged the bucket rate", () => {
     expect(
       quoteImageMicroUsd({
         modelId: "gpt-image-2",
@@ -540,7 +540,7 @@ describe("quoteImageMicroUsd — gpt-image-2 (size × quality matrix)", () => {
         width: 3840,
         height: 2160,
       }).supplierMicroUsd,
-    ).toBe(410_000);
+    ).toBe(570_000);
   });
 
   it("numberOfImages multiplies: 1024×1024 high × 2", () => {
@@ -555,7 +555,7 @@ describe("quoteImageMicroUsd — gpt-image-2 (size × quality matrix)", () => {
     ).toBe(440_000);
   });
 
-  it("custom dims round UP to nearest fal bucket: 1200×900 (1.08M) → 1024×1536 bucket", () => {
+  it("custom dims round UP to nearest pixel bucket: 1200×900 (1.08M) → 1024×1536 bucket", () => {
     // 1200×900 = 1,080,000 px > 1,048,576 (1024²) → next bucket: 1,572,864 (1024×1536)
     expect(
       quoteImageMicroUsd({
@@ -564,7 +564,7 @@ describe("quoteImageMicroUsd — gpt-image-2 (size × quality matrix)", () => {
         width: 1200,
         height: 900,
       }).supplierMicroUsd,
-    ).toBe(170_000);
+    ).toBe(350_000);
   });
 
   it("custom dims exceeding largest bucket use largest bucket", () => {
@@ -576,7 +576,7 @@ describe("quoteImageMicroUsd — gpt-image-2 (size × quality matrix)", () => {
         width: 4096,
         height: 4096,
       }).supplierMicroUsd,
-    ).toBe(410_000);
+    ).toBe(570_000);
   });
 
   it("missing width/height defaults to 1024×1024", () => {

@@ -1,5 +1,6 @@
 import { usdToMicroUsd } from "../config/billing";
 import { IMAGE_MODEL_PRICING_MAP, VIDEO_MODEL_PRICING_MAP } from "../config/model-pricing-map";
+import { IMAGE_MODEL_REGISTRY } from "../config/model-registry";
 import { applyUsageMarkupMicroUsd } from "../config/pricing";
 import {
   getPricingProfile,
@@ -25,7 +26,6 @@ import {
 } from "./happywan";
 import type { KlingLongImageOptions } from "./kling-long-image";
 import { klingLongImageSupplierUsd } from "./kling-long-image";
-import { isMuseVideo2PromoActive, MUSE_VIDEO_2_PROMO_MULTIPLIER } from "./muse-video-2";
 import {
   clampNanoBanana3InpaintDimensions,
   NANO_BANANA_3_DECOMPOSE_MAX_LAYERS,
@@ -131,7 +131,7 @@ export function quoteImageMicroUsd(input: {
       ),
     });
   }
-  const maxReferenceImages = 14;
+  const maxReferenceImages = IMAGE_MODEL_REGISTRY[input.modelId]?.maxReferenceImages ?? 16;
   if (
     profile.referenceImageMicroUsd !== undefined &&
     (!Number.isInteger(referenceImageCount) ||
@@ -176,27 +176,17 @@ export function quoteImageMicroUsd(input: {
     });
   }
 
-  // Per-size price table. Falls back to baseMicroUsd when the size isn't in the matrix.
-  if (profile.sizeMicroUsdMatrix) {
-    const imageSize = input.imageSize ?? "1K";
-    const perImage =
-      (profile.sizeMicroUsdMatrix[imageSize] ?? profile.baseMicroUsd) +
-      referenceImageCount * (profile.referenceImageMicroUsd ?? 0);
-    return buildQuote({
-      profileId: binding.profileId,
-      baseMicroUsd: perImage,
-      multiplier,
-      quantity: numberOfImages,
-      microUsdOverride: binding.microUsdOverride,
-    });
-  }
-
+  const billableRefs = Math.max(0, referenceImageCount - (profile.freeReferenceImages ?? 0));
+  const refMicroUsd = billableRefs * (profile.referenceImageMicroUsd ?? 0);
+  const perImage =
+    binding.microUsdOverride ??
+    profile.sizeMicroUsdMatrix?.[input.imageSize ?? "1K"] ??
+    profile.baseMicroUsd;
   return buildQuote({
     profileId: binding.profileId,
-    baseMicroUsd: profile.baseMicroUsd,
+    baseMicroUsd: perImage + refMicroUsd,
     multiplier,
     quantity: numberOfImages,
-    microUsdOverride: binding.microUsdOverride,
   });
 }
 
@@ -209,11 +199,25 @@ const generationDefaults: Partial<Record<PricingProfileId, VideoResolution>> = {
   "video-grok-imagine-1-5": "480p",
 };
 
+export function countVideoReferenceImages(input: {
+  referenceImages?: readonly unknown[];
+  referenceAssets?: readonly unknown[];
+  startImage?: unknown;
+  endImage?: unknown;
+}): number {
+  return (
+    (input.referenceImages?.length ?? 0) +
+    (input.referenceAssets?.length ?? 0) +
+    (input.startImage ? 1 : 0) +
+    (input.endImage ? 1 : 0)
+  );
+}
+
 export function quoteVideoMicroUsd(input: {
   modelId: VideoModel;
-  atMs?: number;
   duration?: number;
   resolution?: VideoResolution;
+  referenceImageCount?: number;
   /** Input video clip durations in seconds for HappyWan and Muse Video 2. */
   referenceVideoSeconds?: readonly number[];
 }): PriceQuote {
@@ -229,7 +233,7 @@ export function quoteVideoMicroUsd(input: {
     return buildQuote({
       profileId: profile.id,
       baseMicroUsd: profile.baseMicroUsd,
-      multiplier: isMuseVideo2PromoActive(input.atMs) ? MUSE_VIDEO_2_PROMO_MULTIPLIER : 1,
+      multiplier: 1,
       quantity: duration + seconds.reduce((sum, s) => sum + s, 0),
     });
   }
@@ -251,7 +255,13 @@ export function quoteVideoMicroUsd(input: {
               Math.ceil(inputVideoSeconds),
           )
         : 0;
-    const perCall = outputMicroUsd + inputVideoMicroUsd;
+    const referenceImageCount = input.referenceImageCount ?? 0;
+    if (!Number.isInteger(referenceImageCount) || referenceImageCount < 0) {
+      throw new Error("referenceImageCount must be a non-negative integer");
+    }
+    const billableRefImages = Math.max(0, referenceImageCount - (profile.freeReferenceImages ?? 0));
+    const refImageMicroUsd = billableRefImages * (profile.referenceImageMicroUsd ?? 0);
+    const perCall = outputMicroUsd + inputVideoMicroUsd + refImageMicroUsd;
     return buildQuote({
       profileId: binding.profileId,
       baseMicroUsd: perCall,
@@ -302,11 +312,11 @@ const RESOLUTION_PER_SECOND_LIST_USD: Partial<
     "2k": SEEDANCE_2_PUBLIC_1080_USD_PER_SECOND,
   },
   "video-seedance-2-5": {
-    "480p": 0.0968,
-    "720p": 0.216,
-    "768p": 0.216,
-    "1080p": 0.5346,
-    "2k": 0.5346,
+    "480p": 0.1201,
+    "720p": 0.27,
+    "768p": 0.27,
+    "1080p": 0.66825,
+    "2k": 0.66825,
   },
   "video-seedance-2-fast": {
     "480p": 0.0562,
@@ -316,18 +326,18 @@ const RESOLUTION_PER_SECOND_LIST_USD: Partial<
     "2k": 0.121,
   },
   "video-minimax-h3": {
-    "480p": 0.09144,
-    "720p": 0.09144,
-    "768p": 0.05712,
-    "1080p": 0.09144,
-    "2k": 0.09144,
+    "480p": 0.13,
+    "720p": 0.13,
+    "768p": 0.08,
+    "1080p": 0.13,
+    "2k": 0.13,
   },
   "video-grok-imagine-1-5": {
-    "480p": 0.064,
-    "720p": 0.112,
-    "768p": 0.112,
-    "1080p": 0.2,
-    "2k": 0.2,
+    "480p": 0.095,
+    "720p": 0.16625,
+    "768p": 0.16625,
+    "1080p": 0.296875,
+    "2k": 0.296875,
   },
   "video-happywan": {
     "480p": HAPPYWAN_STANDARD_USD_PER_SECOND["480p"],

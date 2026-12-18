@@ -6,9 +6,11 @@ import {
 } from "@repo/shared";
 import {
   clampImageParamsForModel,
+  clampVideoInputModeForModel,
   clampVideoParamsForModel,
   type GenerationParams,
   getGifRequestParams,
+  getVideoInputReferenceLimit,
   getVideoRequestResolution,
   type ImageParamsWish,
   type VideoParamsWish,
@@ -79,11 +81,13 @@ export function canvasImageQuote(
 export function canvasVideoQuote(
   model: VideoModelConfig,
   settings: Pick<GenerationParams, "videoDuration" | "videoResolution">,
+  referenceImageCount = 0,
 ) {
   return quoteVideoMicroUsd({
     modelId: model.id,
     duration: settings.videoDuration,
     resolution: getVideoRequestResolution(model, settings.videoResolution),
+    referenceImageCount,
   }).microUsd;
 }
 
@@ -93,7 +97,12 @@ export function canvasOptionQuote(
   references: readonly string[],
   moodboard?: readonly string[],
 ) {
-  if ("supportedDurations" in model)
-    return canvasVideoQuote(model, clampVideoParamsForModel(model, params));
+  if ("supportedDurations" in model) {
+    const mode = clampVideoInputModeForModel(model, params.videoInputMode);
+    const limit = getVideoInputReferenceLimit(model, mode);
+    const limitedCount = Math.min(references.length, limit);
+    const referenceImageCount = mode === "start-end" && limitedCount < 2 ? 0 : limitedCount;
+    return canvasVideoQuote(model, clampVideoParamsForModel(model, params), referenceImageCount);
+  }
   return canvasImageQuote(model, clampImageParamsForModel(model, params), references, moodboard);
 }

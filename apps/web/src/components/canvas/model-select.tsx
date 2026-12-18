@@ -1,10 +1,9 @@
 import { CaretDownIcon, ImageIcon, SparkleIcon, VideoCameraIcon } from "@phosphor-icons/react";
-import { type ImageModelConfig, MUSE_VIDEO_2_MODEL_ID, type VideoModelConfig } from "@repo/shared";
+import type { ImageModelConfig, VideoModelConfig } from "@repo/shared";
 import { type Ref, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useMuseVideo2Promo } from "@/hooks/use-muse-video-2-promo";
 import { useActiveReleaseCampaigns } from "@/hooks/use-release-campaign-launch";
 import { billingEnabled, useCostLabel } from "@/lib/billing-display";
 import { getModelDescriptionKey, modelMenuName } from "@/lib/model-display";
@@ -54,7 +53,6 @@ export function ModelOptionList({
 }: ModelOptionListProps) {
   const { t } = useTranslation("canvas");
   const costLabel = useCostLabel(mediaMode === "video" ? "approval" : "compact");
-  const promoActive = useMuseVideo2Promo();
   const isVideo = mediaMode === "video";
   const models = modelsOverride ?? (isVideo ? VIDEO_MODELS : IMAGE_MODELS);
   const activeModel = isVideo ? currentVideoModel : currentModel;
@@ -112,7 +110,6 @@ export function ModelOptionList({
         ) : null}
         {models.map((model, index) => {
           const isActive = model.id === activeModel.id;
-          const promo = promoActive && model.id === MUSE_VIDEO_2_MODEL_ID;
           const isInitialFocus =
             isActive || (!models.some((m) => m.id === activeModel.id) && index === 0);
           const icon = getModelIcon(model.id, model.provider);
@@ -127,10 +124,6 @@ export function ModelOptionList({
               data-model-id={model.id}
               aria-pressed={isActive}
               aria-label={modelMenuName(model, t)}
-              aria-description={
-                promo ? `${t("museVideoPromo")} · ${t("museVideoPromoEnds")}` : undefined
-              }
-              title={promo && descriptionKey ? t(descriptionKey) : undefined}
               onClick={() => {
                 if (isVideo) {
                   setCurrentVideoModel(model as (typeof VIDEO_MODELS)[number]);
@@ -153,21 +146,15 @@ export function ModelOptionList({
                   <span className="truncate whitespace-nowrap font-medium">
                     {modelMenuName(model, t)}
                   </span>
-                  {promo ? (
-                    <span className="shrink-0 rounded bg-emerald-200 px-1.5 py-0.5 text-[10px] font-semibold leading-tight text-emerald-950">
-                      {t("museVideoPromo")}
+                  {launchModelIds.has(model.id) && (
+                    <span className="shrink-0 rounded border border-border px-1 py-0.5 text-[9px] leading-none">
+                      {t("newModel")}
                     </span>
-                  ) : (
-                    launchModelIds.has(model.id) && (
-                      <span className="shrink-0 rounded border border-border px-1 py-0.5 text-[9px] leading-none">
-                        {t("newModel")}
-                      </span>
-                    )
                   )}
                 </div>
                 {descriptionKey && (
                   <div className="truncate whitespace-nowrap text-[10px] text-muted-foreground">
-                    {promo ? t("museVideoPromoEnds") : t(descriptionKey)}
+                    {t(descriptionKey)}
                   </div>
                 )}
               </div>

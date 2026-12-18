@@ -421,13 +421,8 @@ test("the shared model menu displays only reliable caller-supplied prices", () =
 });
 
 test("both canvas pickers select Muse and only Flow charges for the connected reference video", async (t) => {
-  const { canvas } = await import("@/locales/en/canvas");
-  i18n.addResources("en", "canvas", {
-    museVideoPromo: canvas.museVideoPromo,
-    museVideoPromoEnds: canvas.museVideoPromoEnds,
-  });
-  let now = Date.parse("2026-12-17T23:59:59Z");
-  t.mock.method(Date, "now", () => now);
+  i18n.addResource("en", "canvas", "newModel", "NEW");
+  t.mock.method(Date, "now", () => Date.parse("2026-12-18T00:00:00Z"));
   const { canvasOptionQuote } = await import("./canvas-generation-quote");
   const { NodeFlowVideoControls } = await import("../node-flow/video-controls");
   const selected: string[] = [];
@@ -444,15 +439,8 @@ test("both canvas pickers select Muse and only Flow charges for the connected re
     />,
   );
   const option = design.getByRole("button", { name: "Meta Muse Video 2" });
+  assert.match(option.textContent ?? "", /NEW/);
   assert.match(option.textContent ?? "", /\$0\.48/);
-  assert.doesNotMatch(option.textContent ?? "", /50% OFF/);
-  now = Date.parse("2026-12-18T00:00:00Z");
-  act(() => {
-    window.dispatchEvent(new window.Event("focus"));
-  });
-  assert.match(option.textContent ?? "", /50% OFF/);
-  assert.match(option.textContent ?? "", /Ends 2027-01-01 00:00 UTC/);
-  assert.match(option.textContent ?? "", /\$0\.24/);
   fireEvent.click(option);
   design.unmount();
   const flow = mount(
@@ -480,13 +468,6 @@ test("both canvas pickers select Muse and only Flow charges for the connected re
   );
   fireEvent.click(flow.container.querySelector("[data-video-model-trigger]")!);
   const connected = flow.getByRole("button", { name: "Meta Muse Video 2" });
-  assert.match(connected.textContent ?? "", /50% OFF/);
-  assert.match(connected.textContent ?? "", /\$0\.48/);
-  now = Date.parse("2027-01-01T00:00:00Z");
-  act(() => {
-    document.dispatchEvent(new window.Event("visibilitychange"));
-  });
-  assert.doesNotMatch(connected.textContent ?? "", /50% OFF/);
   assert.match(connected.textContent ?? "", /\$0\.96/);
   fireEvent.click(connected);
   assert.deepEqual(selected, ["muse-video-2", "muse-video-2"]);

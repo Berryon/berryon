@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/common/dialogs";
 import { env } from "@/env";
-import { useMuseVideo2QuoteTime } from "@/hooks/use-muse-video-2-promo";
 import { useCostLabel } from "@/lib/billing-display";
 import {
   checkNodeFlowBatchWork,
@@ -88,7 +87,6 @@ export function NodeFlowBatchQueue({
   container,
 }: NodeFlowBatchQueueProps) {
   const { t } = useTranslation("nodeFlow");
-  const museQuoteAtMs = useMuseVideo2QuoteTime();
   const confirm = useConfirm();
   const costLabel = useCostLabel("approval");
   const [state, setState] = useState<NodeFlowBatchQueueState | null>(null);
@@ -114,9 +112,8 @@ export function NodeFlowBatchQueue({
         document,
         timeline.shots.map((shot) => shot.nodeId),
         Date.now(),
-        { museQuoteAtMs },
       ).entries,
-    [document, timeline, museQuoteAtMs],
+    [document, timeline],
   );
   const selectedIds = selected ?? defaultNodeFlowBatchSelection(document, eligible);
   const selection = eligible.filter((entry) => selectedIds.includes(entry.nodeId));

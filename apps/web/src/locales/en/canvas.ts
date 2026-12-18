@@ -25,8 +25,6 @@ export const canvas = {
   delivery,
   appendLab,
   newModel: "NEW",
-  museVideoPromo: "50% OFF",
-  museVideoPromoEnds: "Ends 2027-01-01 00:00 UTC",
   imagePreview: {
     open: "View larger",
     description:
