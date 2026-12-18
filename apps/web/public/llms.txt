@@ -1,15 +1,15 @@
 # Berryon
 
-> Open-source, self-hostable alternative to Lovart + Libtv: Infinite Design Canvas + Node Flow Canvas + Built-in AI Agent, with transparent supplier-list Cloud pricing or $0-fee BYOK self-hosting under AGPL-3.0-only.
+> Berryon is an open-source alternative to Lovart + TapNow. Design with an AI agent on an infinite canvas, or create a short film with connected nodes, a storyboard and a timeline. Use Berryon Cloud or self-host with Docker under AGPL-3.0-only.
 
 ## Core Architecture
 - **Infinite Design Canvas**: tldraw-based spatial workspace for generating, arranging, masking, layer-separating, and refining images, video, text, and audio.
-- **Node Flow Canvas**: Visual node graph workspace for repeatable multi-step generation pipelines (`TX` Text AI and `OR14` Flow Agent).
+- **Video Canvas (Beta)**: Connect text, image, video and audio nodes, arrange shots, edit captions and voiceover, and export the film in the browser.
 - **Built-in AI Agent**: Context-aware canvas assistant that reads spatial context, manages character sheets/brand kits, and orchestrates image and video generation tasks.
 
 ## Pricing & Deployment
 - **Berryon Cloud**: Every generation is charged at the upstream supplier's public list price plus a 20% platform fee, shown before it runs. You prepay a USD balance that never expires. A top-up is any amount from $10 to $5,000 with no top-up fee. New accounts get $1.00 of balance. Agent conversations are charged at the LLM supplier's list price (DeepSeek tokens) plus the same 20%, typically about $0.01 per turn. Every account has the same limits: 8 concurrent generations and 20 GB of storage.
-- **Self-Host BYOK**: `$0` platform fee and no balance. You pay your providers directly. Run locally or in a private VPC via Docker Compose (`docker-compose.selfhost.yml`, `.env.selfhost`) with PostgreSQL and RustFS (S3-compatible) storage (`http://localhost:8080`). Project records and generated assets remain in your own PostgreSQL and S3/RustFS storage without passing through Berryon Cloud servers, while model inference prompts go directly to your configured APIMart, fal.ai, or Anthropic API endpoints.
+- **Self-hosting**: Edit and export the four bundled examples without an API key. For image and video generation, set either FAL_KEY or APIMART_API_KEY. For the Design Agent and AI writing, add OPENAI_API_KEY or ANTHROPIC_API_KEY. You pay providers directly without a platform fee.
 - **Comparison Notes**: On heavy monthly video quotas, annual subscription bundles such as Lovart Pro Annual can reach `0.46x–0.95x` of upstream supplier public list price on Seedance 2.0, Seedance 2.5, and MAGI-2 when quotas are fully utilized. Berryon has no annual lock-in, its balance never expires, and billed Berryon Cloud prices on Nano Banana 2 and Nano Banana Pro are `4.2x–4.4x` lower per image at 1K (supplier list price + 20%: `$0.018` and `$0.03` vs. Lovart `$0.076–$0.133`; `5.1x–5.3x` lower relative to raw upstream supplier public list price / Self-Host BYOK).
 
 ## Licensing
@@ -21,3 +21,5 @@
 - [Cloud Pricing](https://berryon.ai/pricing): Top-up amounts, example prices, and the 20% platform fee on supplier prices.
 - [Enterprise & Commercial Licensing](https://berryon.ai/enterprise): AGPL-3.0 commercial exemption, VPC deployment, and procurement brief builder.
 - [Canvas Guide](https://berryon.ai/guides/canvas): Walkthrough of the Berryon infinite canvas workflow.
+- Source and Docker setup: https://github.com/Berryon/berryon
+- First video: https://github.com/Berryon/berryon/blob/main/docs/node-flow/quickstart.md
