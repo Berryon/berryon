@@ -35,7 +35,7 @@ export function hasAvailableVideoModelSelection(
   return models.some((model) => isVideoModelIdAvailable(model.id));
 }
 
-function listAvailableVideoModels(): VideoModelConfig[] {
+export function listAvailableVideoModels(): VideoModelConfig[] {
   try {
     return getAvailableVideoModels();
   } catch {
