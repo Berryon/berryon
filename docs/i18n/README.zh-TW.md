@@ -57,15 +57,11 @@ sh scripts/setup-selfhost.sh
 
 指令碼會產生本機服務需要的金鑰，寫入 `.env.selfhost` 並啟動應用程式。請勿公開這個檔案。
 
-#### 2. 登入並開啟範例
+#### 2. 開啟範例
 
-開啟 [localhost:8080](http://localhost:8080)，輸入電子郵件地址並索取登入驗證碼。在本機 API 記錄中找到六位數驗證碼。請勿分享記錄。
+開啟 [localhost:8080](http://localhost:8080)。在本機會自動登入，不需要電子郵件或驗證碼。
 
-```sh
-docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
-```
-
-登入後，開啟[本機範例庫](http://localhost:8080/examples/)，從四個專案中任選一個建立可編輯的副本。可以先修改 **Marea** 咖啡海報的標題，或開啟太空短片《軌道》，修改一句字幕後匯出影片。
+開啟[本機範例庫](http://localhost:8080/examples/)，從四個專案中任選一個建立可編輯的副本。可以先修改 **Marea** 咖啡海報的標題，或開啟太空短片《軌道》，修改一句字幕後匯出影片。
 
 #### 3. 啟用 AI 生成（選用）
 

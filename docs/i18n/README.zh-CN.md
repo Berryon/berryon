@@ -57,15 +57,11 @@ sh scripts/setup-selfhost.sh
 
 脚本会生成本地服务所需的密钥，写入 `.env.selfhost` 并启动应用。请勿公开这个文件。
 
-#### 2. 登录并打开示例
+#### 2. 打开示例
 
-打开 [localhost:8080](http://localhost:8080)，输入邮箱并请求登录验证码。在本地 API 日志中查找六位验证码。请勿分享日志。
+打开 [localhost:8080](http://localhost:8080)。在本机会自动登录，无需邮箱或验证码。
 
-```sh
-docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
-```
-
-登录后，打开[本地示例库](http://localhost:8080/examples/)，从四个项目中任选一个创建可编辑的副本。可以先改一改 **Marea** 咖啡海报的标题，或打开太空短片《轨道》，修改一句字幕后导出成片。
+打开[本地示例库](http://localhost:8080/examples/)，从四个项目中任选一个创建可编辑的副本。可以先改一改 **Marea** 咖啡海报的标题，或打开太空短片《轨道》，修改一句字幕后导出成片。
 
 #### 3. 开启 AI 生成（可选）
 

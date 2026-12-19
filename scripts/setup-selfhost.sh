@@ -79,5 +79,4 @@ compose up --build --detach --wait --wait-timeout 180 || {
   fail "Startup failed. See docs/self-hosting.md for port conflicts, logs and retry steps."
 }
 echo "Open http://localhost:$(compose port web 8080 | awk -F: 'END {print $NF}')"
-echo "Sign in by email. To see the local verification code after requesting it, run:"
-echo "docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api"
+echo "You are signed in automatically on this computer."

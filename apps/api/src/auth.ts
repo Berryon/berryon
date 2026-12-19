@@ -10,6 +10,7 @@ import { db } from "./db";
 import { env } from "./env";
 import { getAllowedOrigins } from "./lib/allowed-origins";
 import { REGISTRATION_EMAIL_DOMAIN_ERROR } from "./lib/email-risk";
+import { isLocalWorkspaceLoginEnabled, localWorkspaceLogin } from "./lib/local-workspace-login";
 import { getClientIp } from "./lib/rate-limit";
 import {
   getRegistrationEmailBlockReasonForSignup,
@@ -143,6 +144,7 @@ function buildAuthPlugins() {
         await sendEmail(email, "Your Berryon verification code", buildEmailOtpEmail(otp));
       },
     }),
+    localWorkspaceLogin(isLocalWorkspaceLoginEnabled()),
   ];
 }
 
