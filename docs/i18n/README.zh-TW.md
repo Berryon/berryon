@@ -110,7 +110,7 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --ta
 
 ### 啟動開發環境
 
-使用 Node.js 24 和 pnpm 12.5.1，然後在專案根目錄執行以下指令。
+先啟動支援 Compose v2.20+ 的 Docker 環境（可用 OrbStack）。使用 Node.js 24 和 pnpm 12.5.1，然後在專案根目錄執行以下指令。
 
 ```sh
 corepack enable

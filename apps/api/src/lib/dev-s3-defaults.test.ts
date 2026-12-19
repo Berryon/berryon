@@ -9,7 +9,7 @@ describe("dev S3 defaults", () => {
     ] as const) {
       const env: NodeJS.ProcessEnv = {
         NODE_ENV: "development",
-        S3_ENDPOINT: "http://127.0.0.1:9000",
+        S3_ENDPOINT: "http://127.0.0.1:9005",
         PORTLESS_URL: portlessUrl,
       };
 
@@ -19,7 +19,7 @@ describe("dev S3 defaults", () => {
     }
   });
 
-  it("preserves explicit endpoints and skips non-development, self-host and unconfigured S3", () => {
+  it("preserves explicit endpoints and skips non-development, self-host and external storage", () => {
     const explicit: NodeJS.ProcessEnv = {
       NODE_ENV: "development",
       S3_ENDPOINT: "http://127.0.0.1:9000",
@@ -47,7 +47,22 @@ describe("dev S3 defaults", () => {
     expect(applyDevS3Defaults(selfHost)).toBe(false);
     expect(selfHost.S3_PUBLIC_URL).toBeUndefined();
 
-    const unconfigured: NodeJS.ProcessEnv = { NODE_ENV: "development" };
-    expect(applyDevS3Defaults(unconfigured)).toBe(false);
+    for (const config of [{ R2_ACCOUNT_ID: "example" }, { S3_ENDPOINT: "https://s3.example" }]) {
+      const source: NodeJS.ProcessEnv = { NODE_ENV: "development", ...config };
+      expect(applyDevS3Defaults(source)).toBe(false);
+      expect(source.S3_SECRET_ACCESS_KEY).toBeUndefined();
+    }
+  });
+
+  it("fills old development envs without changing existing settings", () => {
+    const source: NodeJS.ProcessEnv = {
+      NODE_ENV: "development",
+      FRONTEND_URL: "http://localhost:5174",
+    };
+    expect(applyDevS3Defaults(source)).toBe(true);
+    expect(source.S3_ENDPOINT).toBe("http://127.0.0.1:9005");
+    expect(source.S3_PUBLIC_URL).toBe("http://localhost:5174/media");
+    expect(source.S3_FORCE_PATH_STYLE).toBe("true");
+    expect(applyDevS3Defaults(source)).toBe(false);
   });
 });

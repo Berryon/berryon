@@ -29,24 +29,40 @@ function resolveDevelopmentWebOrigin(source: NodeJS.ProcessEnv): string {
   return "http://localhost:5174";
 }
 
+const localStorage = {
+  S3_ENDPOINT: "http://127.0.0.1:9005",
+  S3_BUCKET_NAME: "berryon-media",
+  S3_ACCESS_KEY_ID: "berryon-s3-admin",
+  S3_SECRET_ACCESS_KEY: "berryon-local-dev-s3-secret",
+  S3_REGION: "us-east-1",
+  S3_FORCE_PATH_STYLE: "true",
+};
+
+export function usesLocalDevStorage(source: NodeJS.ProcessEnv): boolean {
+  if (
+    source.NODE_ENV !== "development" ||
+    source.SELF_HOST_MODE === "true" ||
+    source.SELF_HOST_MODE === "1"
+  )
+    return false;
+  if (source.R2_ACCOUNT_ID || source.R2_ACCESS_KEY_ID || source.R2_SECRET_ACCESS_KEY) return false;
+  return Object.entries(localStorage).every(
+    ([key, value]) => !source[key]?.trim() || source[key]?.trim() === value,
+  );
+}
+
 export function applyDevS3Defaults(source: NodeJS.ProcessEnv = process.env): boolean {
-  if (source.NODE_ENV !== "development") return false;
-  if (!source.S3_ENDPOINT?.trim()) return false;
-  if (source.SELF_HOST_MODE === "true" || source.SELF_HOST_MODE === "1") return false;
-
-  const presignEndpoint = source.S3_PRESIGN_ENDPOINT?.trim();
-  const publicUrl = source.S3_PUBLIC_URL?.trim();
-  if (presignEndpoint && publicUrl) return false;
-
-  const origin = resolveDevelopmentWebOrigin(source);
+  if (!usesLocalDevStorage(source)) return false;
   let changed = false;
-  if (!presignEndpoint) {
-    source.S3_PRESIGN_ENDPOINT = origin;
-    changed = true;
+  for (const [key, value] of Object.entries(localStorage)) {
+    if (!source[key]?.trim()) {
+      source[key] = value;
+      changed = true;
+    }
   }
-  if (!publicUrl) {
-    source.S3_PUBLIC_URL = `${origin}/media`;
-    changed = true;
-  }
-  return changed;
+  if (source.S3_PRESIGN_ENDPOINT?.trim() && source.S3_PUBLIC_URL?.trim()) return changed;
+  const origin = resolveDevelopmentWebOrigin(source);
+  if (!source.S3_PRESIGN_ENDPOINT?.trim()) source.S3_PRESIGN_ENDPOINT = origin;
+  if (!source.S3_PUBLIC_URL?.trim()) source.S3_PUBLIC_URL = `${origin}/media`;
+  return true;
 }

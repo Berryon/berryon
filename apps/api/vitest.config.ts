@@ -74,6 +74,7 @@ const unitTests = [
   "provider-retry",
   "r2-read",
   "rate-limit",
+  "dev-s3-defaults",
   "s3-init",
   "stripe-subscription-prices",
   "task-charge-receipt",

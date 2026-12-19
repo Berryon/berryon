@@ -110,7 +110,7 @@ Docker 環境では、プロジェクトは PostgreSQL に、メディアは Rus
 
 ### 開発環境を起動する
 
-Node.js 24 と pnpm 12.5.1 を使い、リポジトリのルートで次のコマンドを実行します。
+Docker（Compose v2.20 以降、OrbStack も可）を起動します。Node.js 24 と pnpm 12.5.1 を使い、リポジトリのルートで次のコマンドを実行します。
 
 ```sh
 corepack enable

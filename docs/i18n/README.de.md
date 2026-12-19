@@ -110,7 +110,7 @@ Bei der lokalen Installation speichert Berryon Projekte in PostgreSQL und Medien
 
 ### Entwicklungsumgebung starten
 
-Verwende Node.js 24 und pnpm 12.5.1 und führe diese Befehle im Stammverzeichnis des Repositorys aus.
+Starte Docker mit Compose ab v2.20 (auch mit OrbStack möglich). Verwende Node.js 24 und pnpm 12.5.1 und führe diese Befehle im Stammverzeichnis des Repositorys aus.
 
 ```sh
 corepack enable

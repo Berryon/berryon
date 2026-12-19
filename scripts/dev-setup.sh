@@ -14,14 +14,20 @@ migrate() {
   corepack pnpm@12.5.1 --silent db:migrate
 }
 
-s3_endpoint=$(sed -n 's/^[[:space:]]*S3_ENDPOINT=//p' apps/api/.env | tail -n 1 | tr -d '\r' | tr -d '"' | tr -d "'")
-s3_endpoint=${s3_endpoint%/}
-if [ -z "$s3_endpoint" ]; then
-  s3_endpoint=http://127.0.0.1:9005
-fi
+s3_endpoint=http://127.0.0.1:9005
+use_local_s3=$(node --env-file=apps/api/.env --input-type=module -e '
+  import { usesLocalDevStorage } from "./apps/api/src/lib/dev-s3-defaults.ts";
+  console.log(usesLocalDevStorage(process.env));
+')
 
 s3_ready() {
-  curl -fsS --max-time 2 "$s3_endpoint/health" >/dev/null 2>&1
+  [ "$use_local_s3" != true ] || NODE_USE_ENV_PROXY=0 node --input-type=module -e '
+    try {
+      const response = await fetch(process.argv[1], { signal: AbortSignal.timeout(2000) });
+      const data = await response.json();
+      if (!response.ok || data.service !== "rustfs-endpoint" || data.status !== "ok") process.exit(1);
+    } catch { process.exit(1); }
+  ' "$s3_endpoint/health"
 }
 
 db_ok=0

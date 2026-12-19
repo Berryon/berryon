@@ -23,7 +23,21 @@ describe("s3-init", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it("creates missing buckets and applies policy in development with S3_ENDPOINT", async () => {
+  it("never changes policies on custom development storage", async () => {
+    const send = vi.fn();
+    await ensureSelfHostS3Bucket({
+      client: { send },
+      sourceEnv: {
+        NODE_ENV: "development",
+        S3_ENDPOINT: "https://s3.example",
+        S3_ACCESS_KEY_ID: "custom",
+        S3_SECRET_ACCESS_KEY: "custom",
+      },
+    });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("creates missing buckets and applies policy for local RustFS", async () => {
     const commands: string[] = [];
     const send = vi.fn().mockImplementation(async (command: { constructor: { name: string } }) => {
       commands.push(command.constructor.name);
@@ -39,10 +53,10 @@ describe("s3-init", () => {
       client: { send },
       sourceEnv: {
         NODE_ENV: "development",
-        S3_ENDPOINT: "http://127.0.0.1:9000",
+        S3_ENDPOINT: "http://127.0.0.1:9005",
         S3_BUCKET_NAME: "berryon-media",
-        S3_ACCESS_KEY_ID: "key",
-        S3_SECRET_ACCESS_KEY: "secret",
+        S3_ACCESS_KEY_ID: "berryon-s3-admin",
+        S3_SECRET_ACCESS_KEY: "berryon-local-dev-s3-secret",
         S3_FORCE_PATH_STYLE: "true",
       },
     });

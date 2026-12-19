@@ -110,7 +110,7 @@ Avec Docker, les projets sont stockés dans PostgreSQL et les fichiers multiméd
 
 ### Lancer l’environnement de développement
 
-Utilisez Node.js 24 et pnpm 12.5.1, puis exécutez ces commandes depuis la racine du dépôt.
+Démarrez Docker avec Compose v2.20 ou ultérieur (OrbStack convient aussi). Utilisez Node.js 24 et pnpm 12.5.1, puis exécutez ces commandes depuis la racine du dépôt.
 
 ```sh
 corepack enable

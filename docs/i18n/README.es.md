@@ -110,7 +110,7 @@ La instalación con Docker guarda los proyectos en PostgreSQL y los archivos mul
 
 ### Iniciar el entorno de desarrollo
 
-Usa Node.js 24 y pnpm 12.5.1 y ejecuta estos comandos desde la raíz del repositorio.
+Inicia Docker con Compose v2.20 o posterior (también sirve OrbStack). Usa Node.js 24 y pnpm 12.5.1 y ejecuta estos comandos desde la raíz del repositorio.
 
 ```sh
 corepack enable

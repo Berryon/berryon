@@ -93,8 +93,8 @@ function getSentryPlugins(
 
 export default defineConfig(({ command, mode }) => {
   const apiUrl = command === "serve" ? resolveApiUrl() : undefined;
-  const devS3Endpoint = process.env.S3_ENDPOINT?.trim() || "http://127.0.0.1:9005";
-  const devS3Bucket = process.env.S3_BUCKET_NAME?.trim() || "berryon-media";
+  const devS3Endpoint = "http://127.0.0.1:9005";
+  const devS3Bucket = "berryon-media";
   if (apiUrl && !process.env.VITE_API_URL) process.env.VITE_API_URL = apiUrl;
   const sentryBuildEnv = loadSentryBuildEnv(mode, import.meta.dirname);
   const sentrySourcemapsEnabled = shouldUploadSentrySourcemaps(command, sentryBuildEnv);
@@ -282,6 +282,7 @@ export default defineConfig(({ command, mode }) => {
         "@repo/shared": path.resolve(import.meta.dirname, "../../packages/shared/src/index.ts"),
       },
     },
+    optimizeDeps: { entries: ["src/entry.client.tsx", "src/App.tsx"] },
     server: {
       // Allow loca.lt / cloudflared quick-tunnel Host headers during local review
       allowedHosts: true,
@@ -294,12 +295,12 @@ export default defineConfig(({ command, mode }) => {
               changeOrigin: true,
               ws: true,
             },
-            "/media": {
+            [`/media/${devS3Bucket}/`]: {
               target: devS3Endpoint,
               changeOrigin: false,
               rewrite: (requestPath) => requestPath.replace(/^\/media/, ""),
             },
-            [`/${devS3Bucket}`]: {
+            [`/${devS3Bucket}/`]: {
               target: devS3Endpoint,
               changeOrigin: false,
             },

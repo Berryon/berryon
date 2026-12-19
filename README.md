@@ -110,7 +110,7 @@ Docker stores projects in PostgreSQL and media in RustFS. When you generate, the
 
 ### Run the development environment
 
-Use Node.js 24 and pnpm 12.5.1, then run these commands from the repository root.
+Start Docker with Compose v2.20+ (OrbStack works too). Use Node.js 24 and pnpm 12.5.1, then run these commands from the repository root.
 
 ```sh
 corepack enable

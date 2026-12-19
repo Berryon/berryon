@@ -28,7 +28,7 @@ services:
       RUSTFS_ADDRESS: ":9000"
       RUSTFS_CONSOLE_ADDRESS: ":9001"
     ports:
-      - "127.0.0.1:${BERRYON_DEV_S3_PORT:-9005}:9000"
+      - "127.0.0.1:9005:9000"
     volumes:
       - berryon_oss_s3_data:/data
     healthcheck:

@@ -110,7 +110,7 @@ Docker 환경에서는 프로젝트를 PostgreSQL에, 미디어를 RustFS에 저
 
 ### 개발 환경 실행하기
 
-Node.js 24와 pnpm 12.5.1을 사용하고 저장소 루트에서 다음 명령을 실행합니다.
+먼저 Docker(Compose v2.20 이상, OrbStack도 가능)를 시작하세요. Node.js 24와 pnpm 12.5.1을 사용하고 저장소 루트에서 다음 명령을 실행합니다.
 
 ```sh
 corepack enable
