@@ -691,16 +691,13 @@ describe("quote runtime overrides", () => {
       for (const [resolution, row] of Object.entries(
         profile.resolutionDurationMicroUsdMatrix ?? {},
       ) as [VideoResolution, Record<number, number>][]) {
-        const tiers = Object.entries(row);
-        if (!tiers.length) continue;
-        for (const [duration, expected] of tiers) {
+        const fallback = quoteVideoTier(profile.id, resolution, 100);
+        for (const [duration, expected] of Object.entries(row)) {
           const quote = quoteVideoTier(profile.id, resolution, Number(duration));
           expect(quote.supplierMicroUsd).toBe(expected);
+          const rate = base.has(profile.id) ? profile.baseMicroUsd : expected / Number(duration);
+          expect(fallback.supplierMicroUsd).toBe(rate * 100);
         }
-        const [d0, p0] = tiers[0]!;
-        const rate = base.has(profile.id) ? profile.baseMicroUsd : Number(p0) / Number(d0);
-        const fallback = quoteVideoTier(profile.id, resolution, 100);
-        expect(fallback.supplierMicroUsd).toBe(Math.round(rate * 100));
       }
     }
   });
