@@ -106,17 +106,15 @@ Docker stores projects in PostgreSQL and media in RustFS. When you generate, the
 
 ### Run the development environment
 
-Use Node.js 24 and pnpm 12.5.1. Configure the environment files using the [API](apps/api/.env.example) and [Web](apps/web/.env.example) examples, then run these commands from the repository root.
+Start Docker with Compose v2.20+ (OrbStack works too). Use Node.js 24 and pnpm 12.5.1, then run these commands from the repository root.
 
 ```sh
 corepack enable
 corepack pnpm@12.5.1 install
-pnpm dev:setup
+pnpm dev
 ```
 
-`pnpm dev:setup` copies the example environment files if needed, starts PostgreSQL in Docker and applies database migrations. Rerun it after pulling new commits.
-
-Start `pnpm dev:api`, `pnpm dev:web` and `pnpm dev:worker` in separate terminals. The example files sign you in as a local Dev User, so both canvases open without a login provider.
+`pnpm dev` copies the [API](apps/api/.env.example) and [Web](apps/web/.env.example) example environment files if needed, starts PostgreSQL and RustFS object storage in Docker when they are not already reachable, applies database migrations, and runs the API, web app and generation worker together. The examples sign you in as a local Dev User and configure local media storage, so image uploads and media display work without manual setup. Open the web URL printed by Portless in the terminal.
 
 ## License
 

@@ -5,6 +5,7 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import { MEDIA_CONSOLIDATED_BUCKET } from "@repo/shared";
+import { usesLocalDevStorage } from "./dev-s3-defaults";
 import { appLogger } from "./logger";
 
 const SELF_HOST_PUBLIC_READ_PREFIXES = [
@@ -65,16 +66,17 @@ export interface EnsureSelfHostS3BucketOptions {
 /**
  * Ensures the self-host S3/RustFS bucket exists and applies a least-privilege
  * anonymous `s3:GetObject`-only policy on public media prefixes (keeping
- * `agent-logs/` and bucket listing private). No-op unless both `SELF_HOST_MODE`
- * and `S3_ENDPOINT` are configured.
+ * `agent-logs/` and bucket listing private). No-op unless `SELF_HOST_MODE` or
+ * the bundled development store is configured.
  */
 export async function ensureSelfHostS3Bucket(
   options: EnsureSelfHostS3BucketOptions = {},
 ): Promise<boolean> {
   const source = options.sourceEnv ?? process.env;
   const selfHost = source.SELF_HOST_MODE === "true" || source.SELF_HOST_MODE === "1";
+  const development = usesLocalDevStorage(source);
   const endpoint = source.S3_ENDPOINT?.trim() || "";
-  if (!selfHost || !endpoint) return false;
+  if ((!selfHost && !development) || !endpoint) return false;
 
   const accessKeyId = source.S3_ACCESS_KEY_ID?.trim() || source.R2_ACCESS_KEY_ID?.trim() || "";
   const secretAccessKey =

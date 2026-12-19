@@ -106,17 +106,15 @@ Docker 환경에서는 프로젝트를 PostgreSQL에, 미디어를 RustFS에 저
 
 ### 개발 환경 실행하기
 
-Node.js 24와 pnpm 12.5.1을 사용합니다. [API](../../apps/api/.env.example)와 [Web](../../apps/web/.env.example) 설정 예시를 참고해 환경 변수 파일을 준비한 뒤 저장소 루트에서 다음 명령을 실행하세요.
+먼저 Docker(Compose v2.20 이상, OrbStack도 가능)를 시작하세요. Node.js 24와 pnpm 12.5.1을 사용하고 저장소 루트에서 다음 명령을 실행합니다.
 
 ```sh
 corepack enable
 corepack pnpm@12.5.1 install
-pnpm dev:setup
+pnpm dev
 ```
 
-`pnpm dev:setup`은 필요하면 예제 환경 파일을 복사하고, Docker로 PostgreSQL을 시작한 뒤 데이터베이스 마이그레이션을 적용합니다. 새 커밋을 받은 뒤에는 다시 실행하세요.
-
-각각 별도의 터미널에서 `pnpm dev:api`, `pnpm dev:web`, `pnpm dev:worker`를 실행하세요. 예제 설정은 로컬 Dev User로 자동 로그인하므로 로그인 수단을 설정하지 않아도 두 캔버스를 모두 열 수 있습니다.
+`pnpm dev`는 필요하면 [API](../../apps/api/.env.example)와 [Web](../../apps/web/.env.example) 예제 환경 파일을 복사하고, 아직 실행 중이 아니면 Docker로 PostgreSQL과 RustFS 객체 스토리지를 시작해 데이터베이스 마이그레이션을 적용하며, API, 웹 앱, 생성 워커를 함께 실행합니다. 예제 설정은 로컬 Dev User로 자동 로그인하고 로컬 미디어 스토리지를 구성하므로 이미지 업로드와 미디어 표시가 별도 설정 없이 동작합니다. 터미널에 표시되는 Portless 웹 URL을 여세요.
 
 ## 라이선스
 

@@ -6,6 +6,7 @@
 import { MEDIA_CANONICAL_CDN_HOST, MEDIA_CONSOLIDATED_BUCKET } from "@repo/shared";
 import { z } from "zod";
 import { allowedOriginsEnv } from "./lib/allowed-origins";
+import { applyDevS3Defaults } from "./lib/dev-s3-defaults";
 
 const optionalUrlEnv = z.preprocess(
   (value) => (value === "" ? undefined : value),
@@ -214,6 +215,7 @@ function applyPortlessDefaults(): void {
 
 function parse(): Env {
   applyPortlessDefaults();
+  applyDevS3Defaults();
   const result = envSchema.safeParse(process.env);
   if (!result.success) {
     console.error("❌ Invalid environment variables:");

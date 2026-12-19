@@ -106,17 +106,15 @@ Docker 環境では、プロジェクトは PostgreSQL に、メディアは Rus
 
 ### 開発環境を起動する
 
-Node.js 24 と pnpm 12.5.1 を使います。[API](../../apps/api/.env.example) と [Web](../../apps/web/.env.example) の設定例を参考に環境変数ファイルを用意し、リポジトリのルートで次のコマンドを実行します。
+Docker（Compose v2.20 以降、OrbStack も可）を起動します。Node.js 24 と pnpm 12.5.1 を使い、リポジトリのルートで次のコマンドを実行します。
 
 ```sh
 corepack enable
 corepack pnpm@12.5.1 install
-pnpm dev:setup
+pnpm dev
 ```
 
-`pnpm dev:setup` は必要に応じてサンプルの環境ファイルをコピーし、Docker で PostgreSQL を起動してデータベースのマイグレーションを適用します。新しいコミットを取り込んだら再実行してください。
-
-`pnpm dev:api`、`pnpm dev:web`、`pnpm dev:worker` をそれぞれ別のターミナルで実行します。サンプル設定ではローカルの Dev User として自動でサインインするため、ログイン方法を設定しなくても両方のキャンバスを開けます。
+`pnpm dev` は必要に応じて [API](../../apps/api/.env.example) と [Web](../../apps/web/.env.example) のサンプル環境ファイルをコピーし、未起動なら Docker で PostgreSQL と RustFS オブジェクトストレージを起動してデータベースのマイグレーションを適用し、API、Web アプリ、生成ワーカーをまとめて起動します。サンプル設定ではローカルの Dev User として自動でサインインし、ローカルメディアストレージも設定されるため、画像アップロードとメディア表示がそのまま動作します。ターミナルに表示される Portless の Web URL を開いてください。
 
 ## ライセンス
 
