@@ -6,7 +6,6 @@ import {
   generateImageSchema,
   videoAspectRatioSchema,
   videoInputModeSchema,
-  videoModelSchema,
   videoResolutionSchema,
 } from "./ai-image";
 import {
@@ -22,6 +21,7 @@ import {
   nodeFlowViewportSchema,
 } from "./node-flow-base";
 import { type LegacyNodeFlowDocument, legacyNodeFlowDocumentSchema } from "./node-flow-legacy";
+import { storedVideoModelSchema } from "./video-model-catalog";
 
 export { NODE_FLOW_FORMAT, type NodeFlowMedia, type NodeFlowRun } from "./node-flow-base";
 export {
@@ -43,7 +43,7 @@ export const nodeFlowImageDraftSchema = z.strictObject({
 export type NodeFlowImageDraft = z.infer<typeof nodeFlowImageDraftSchema>;
 
 export const nodeFlowVideoDraftSchema = z.strictObject({
-  model: videoModelSchema,
+  model: storedVideoModelSchema,
   mode: z.enum(["text", "first-frame", "start-end", "reference"]),
   duration: z.number().int().min(1).max(45),
   aspectRatio: videoAspectRatioSchema,

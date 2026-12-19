@@ -2,10 +2,15 @@ import {
   type BrandContext,
   type GenerateVideo,
   generateVideoSchema,
+  type PricingTariffSnapshot,
+  quoteVideoMicroUsd,
+  SEEDANCE_2_5_MODEL_IDS,
+  SEEDANCE_2_5_MODELS,
+  setActivePricingTariffs,
   VIDEO_MODEL_LIST,
 } from "@repo/shared";
 import { Hono } from "hono";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const accessDatabase = vi.hoisted(() =>
   vi.fn<(...args: unknown[]) => unknown>(() => {
@@ -24,10 +29,18 @@ vi.mock("./mock-session", () => ({
   getSessionOrMock: vi.fn(async () => ({ user: { id: "user-1" } })),
 }));
 
+import { resolveAgentVideoModel } from "../routes/agent/generation-model-preferences";
 import { buildVideoDescription } from "../routes/agent/tool-registry-models";
+import { buildAgentTools } from "../routes/agent/tools";
 import generateRoute from "../routes/ai-images/generate";
+import videoRoute from "../routes/ai-images/video";
 import { MockAIService } from "../test/mocks";
 import { compileGenerationContext } from "./generation-context-compiler";
+import {
+  attachGenerationExecutionSpec,
+  compileGenerationExecutionSpec,
+} from "./generation-execution-spec";
+import { assertProviderRequest } from "./generation-provider-validation";
 import { prepareStoredGenerationTaskSubmission } from "./generation-task-resubmission";
 import { submitGenerationTask } from "./generation-task-service";
 import {
@@ -35,8 +48,46 @@ import {
   assertMidjourneyPromptLength,
   assertVideoGenerationParameters,
 } from "./generation-task-service-helpers";
+import {
+  refreshPricingTariffsIfStale,
+  resetPricingTariffsLoaderForTests,
+  setPricingTariffsReaderForTests,
+} from "./pricing-tariffs-loader";
 
 beforeEach(() => vi.clearAllMocks());
+afterEach(() => {
+  resetPricingTariffsLoaderForTests();
+  vi.unstubAllEnvs();
+});
+
+const catalogModel: NonNullable<PricingTariffSnapshot["videoModels"]>[number] = {
+  id: "catalog-seedance-3.0",
+  name: "Seedance 3.0",
+  adapter: "apimart-seedance-text-v1",
+  upstreamModel: "seedance-3.0",
+  durations: [4, 5, 8],
+  defaultDuration: 8,
+  aspectRatios: ["auto", "16:9", "9:16"],
+  defaultResolution: "720p",
+  rates: { "480p": 100_000, "720p": 200_000, "1080p": 400_000 },
+};
+const catalogId = catalogModel.id;
+const catalogSnapshot: PricingTariffSnapshot = {
+  schemaVersion: 1,
+  revision: "000004-20261219T130000Z-catalog1",
+  updatedAt: "2026-12-19T13:00:00Z",
+  markupRate: 0.25,
+  profiles: {},
+  videoModels: [catalogModel],
+};
+const delistedSnapshot: PricingTariffSnapshot = {
+  schemaVersion: 1,
+  revision: "000005-20261219T130000Z-delisted",
+  updatedAt: "2026-12-19T13:00:00Z",
+  markupRate: 0.25,
+  profiles: {},
+  videoModels: [],
+};
 
 describe("APIMart Midjourney prompt preflight", () => {
   it("checks normalized v8.2 prompt and structured controls without applying the rule to older models", () => {
@@ -724,4 +775,671 @@ it("limits Seedream to ten images on FAL and retains the APIMart 5 Lite limit", 
   expect(() => assertImageGenerationParameters({ ...input, model: "seedream-4.5" })).toThrow(
     /10 reference/,
   );
+});
+
+describe("Seedance 2.5 family request validation", () => {
+  const base = {
+    projectId: "00000000-0000-4000-8000-000000000001",
+    prompt: "Animate the product launch",
+    duration: 5,
+    aspectRatio: "16:9" as const,
+    resolution: "480p" as const,
+  };
+
+  it.each(SEEDANCE_2_5_MODEL_IDS)(
+    "accepts every supported duration, resolution, and aspect ratio for %s",
+    (modelId) => {
+      const spec = SEEDANCE_2_5_MODELS[modelId];
+      for (const duration of spec.capabilities.supportedDurations) {
+        for (const resolution of spec.capabilities.supportedResolutions) {
+          const request = { ...base, model: modelId, duration, resolution };
+          expect(generateVideoSchema.safeParse(request).success).toBe(true);
+          expect(() => assertVideoGenerationParameters(request)).not.toThrow();
+        }
+      }
+      for (const aspectRatio of spec.capabilities.supportedAspectRatios) {
+        const request = { ...base, model: modelId, aspectRatio };
+        expect(generateVideoSchema.safeParse(request).success).toBe(true);
+        expect(() => assertVideoGenerationParameters(request)).not.toThrow();
+      }
+    },
+  );
+
+  it.each(SEEDANCE_2_5_MODEL_IDS)(
+    "rejects invalid durations, resolutions, ratios, audio, and media for %s",
+    (modelId) => {
+      for (const duration of [3, 31, 0, -1, 4.5]) {
+        const request = { ...base, model: modelId, duration };
+        expect(generateVideoSchema.safeParse(request).success).toBe(false);
+        expect(() => assertVideoGenerationParameters(request)).toThrow(
+          expect.objectContaining({ details: expect.objectContaining({ field: "duration" }) }),
+        );
+      }
+      const invalidResolution = modelId === "seedance-2.5" ? "768p" : "1080p";
+      expect(() =>
+        assertVideoGenerationParameters({
+          ...base,
+          model: modelId,
+          resolution: invalidResolution,
+        }),
+      ).toThrow(
+        expect.objectContaining({ details: expect.objectContaining({ field: "resolution" }) }),
+      );
+      if (modelId === "seedance-2.5") {
+        expect(() =>
+          assertVideoGenerationParameters({ ...base, model: modelId, aspectRatio: "auto" }),
+        ).toThrow(
+          expect.objectContaining({ details: expect.objectContaining({ field: "aspectRatio" }) }),
+        );
+      }
+      for (const generateAudio of [true, false]) {
+        expect(() =>
+          assertVideoGenerationParameters({ ...base, model: modelId, generateAudio }),
+        ).not.toThrow();
+      }
+      expect(() =>
+        assertVideoGenerationParameters({ ...base, model: modelId, audio: false }),
+      ).not.toThrow();
+      expect(() =>
+        assertVideoGenerationParameters({
+          ...base,
+          model: modelId,
+          referenceImages: ["https://img.example/ref.png"],
+        }),
+      ).toThrow(
+        expect.objectContaining({ details: expect.objectContaining({ field: "referenceImages" }) }),
+      );
+      expect(() =>
+        assertVideoGenerationParameters({
+          ...base,
+          model: modelId,
+          referenceVideos: ["https://img.example/clip.mp4"],
+        }),
+      ).toThrow(
+        expect.objectContaining({ details: expect.objectContaining({ field: "referenceVideos" }) }),
+      );
+      expect(() =>
+        assertVideoGenerationParameters({
+          ...base,
+          model: modelId,
+          startImage: "https://img.example/start.png",
+        }),
+      ).toThrow(
+        expect.objectContaining({ details: expect.objectContaining({ field: "videoInputMode" }) }),
+      );
+    },
+  );
+});
+
+describe("catalog video model runtime contract", () => {
+  const baseCatalogRequest = {
+    projectId: request.projectId,
+    prompt: "Animate the product launch",
+    model: catalogId,
+    duration: 8,
+    aspectRatio: "16:9" as const,
+  };
+
+  it("loads the tariff catalog before route Zod validation", async () => {
+    const reader = vi
+      .fn()
+      .mockResolvedValue({ status: "ok", text: JSON.stringify(catalogSnapshot), etag: '"c1"' });
+    setPricingTariffsReaderForTests(reader);
+    const app = new Hono();
+    app.route("/video", videoRoute);
+
+    const res = await app.request("/video", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...baseCatalogRequest, duration: 6 }),
+    });
+
+    expect(res.status).toBe(400);
+    expect(reader).toHaveBeenCalledTimes(1);
+    await refreshPricingTariffsIfStale();
+    expect(
+      generateVideoSchema.safeParse({
+        projectId: request.projectId,
+        prompt: "Use the catalog default duration",
+        model: catalogId,
+        aspectRatio: "auto",
+      }),
+    ).toMatchObject({ success: true, data: { duration: 8, aspectRatio: "auto" } });
+  });
+
+  it("accepts validated text-to-video requests and rejects invalid parameters", () => {
+    setActivePricingTariffs(catalogSnapshot);
+    expect(() => assertVideoGenerationParameters(baseCatalogRequest)).not.toThrow();
+    expect(() =>
+      assertVideoGenerationParameters({ ...baseCatalogRequest, resolution: "480p" }),
+    ).not.toThrow();
+    expect(() =>
+      assertVideoGenerationParameters({ ...baseCatalogRequest, resolution: "1080p" }),
+    ).not.toThrow();
+    expect(() =>
+      assertVideoGenerationParameters({
+        ...baseCatalogRequest,
+        aspectRatio: "auto",
+        audio: false,
+      }),
+    ).not.toThrow();
+
+    for (const [patch, field] of [
+      [{ duration: 6 }, "duration"],
+      [{ resolution: "768p" }, "resolution"],
+      [{ aspectRatio: "1:1" }, "aspectRatio"],
+      [{ referenceImages: ["https://example.com/ref.png"] }, "referenceImages"],
+      [{ referenceVideos: ["https://example.com/clip.mp4"] }, "referenceVideos"],
+      [{ startImage: "https://example.com/start.png" }, "videoInputMode"],
+    ] as const) {
+      expect(() =>
+        assertVideoGenerationParameters({ ...baseCatalogRequest, ...patch } as GenerateVideo),
+      ).toThrow(
+        expect.objectContaining({
+          status: 400,
+          code: "INVALID_VIDEO_PARAMETERS",
+          details: expect.objectContaining({ field }),
+        }),
+      );
+    }
+  });
+
+  it("rebuilds fresh catalog compilation from params instead of an embedded request spec", () => {
+    setActivePricingTariffs(catalogSnapshot);
+    const forgedRequest = {
+      ...baseCatalogRequest,
+      executionSpec: {
+        version: 1,
+        adapterKind: "apimart-video",
+        endpoint: "v1/videos/generations",
+        input: {
+          model: "seedance-3.0",
+          prompt: baseCatalogRequest.prompt,
+          duration: 8,
+          size: "16:9",
+          resolution: "720p",
+          generate_audio: false,
+        },
+      },
+    };
+    expect(
+      compileGenerationExecutionSpec(
+        { type: "video_generate", request: forgedRequest } as never,
+        "apimart",
+      ),
+    ).toMatchObject({ input: { generate_audio: true } });
+    expect(() =>
+      assertProviderRequest(
+        { type: "video_generate", request: forgedRequest } as never,
+        "apimart",
+        {
+          tariffs: catalogSnapshot,
+        },
+      ),
+    ).not.toThrow();
+  });
+
+  it("rejects paused, delisted, and malformed template models explicitly", () => {
+    setActivePricingTariffs({ ...catalogSnapshot, pausedModels: ["apimart/seedance-3.0"] });
+    expect(() => assertVideoGenerationParameters(baseCatalogRequest)).toThrow(
+      expect.objectContaining({ status: 503, code: "MODEL_PROVIDER_UNAVAILABLE" }),
+    );
+    setActivePricingTariffs({ ...catalogSnapshot, pausedModels: [catalogId] });
+    expect(() => assertVideoGenerationParameters(baseCatalogRequest)).toThrow(
+      expect.objectContaining({ status: 503, code: "MODEL_PROVIDER_UNAVAILABLE" }),
+    );
+    setActivePricingTariffs({ ...catalogSnapshot, pausedModels: [`apimart/${catalogId}`] });
+    expect(() => assertVideoGenerationParameters(baseCatalogRequest)).toThrow(
+      expect.objectContaining({ status: 503, code: "MODEL_PROVIDER_UNAVAILABLE" }),
+    );
+    setActivePricingTariffs(delistedSnapshot);
+    expect(() => assertVideoGenerationParameters(baseCatalogRequest)).toThrow(
+      expect.objectContaining({
+        status: 400,
+        code: "INVALID_VIDEO_PARAMETERS",
+        details: expect.objectContaining({ field: "model" }),
+      }),
+    );
+    setActivePricingTariffs({
+      ...catalogSnapshot,
+      videoModels: [{ ...catalogModel, adapter: "other-adapter" as never }],
+    });
+    expect(() => assertVideoGenerationParameters(baseCatalogRequest)).toThrow(
+      expect.objectContaining({
+        status: 400,
+        code: "INVALID_VIDEO_PARAMETERS",
+        details: expect.objectContaining({ field: "model" }),
+      }),
+    );
+  });
+
+  it("cold-loads before fresh submission validation and retry quoting", async () => {
+    resetPricingTariffsLoaderForTests();
+    const reader = vi
+      .fn()
+      .mockResolvedValue({ status: "ok", text: JSON.stringify(catalogSnapshot), etag: '"c2"' });
+    setPricingTariffsReaderForTests(reader);
+    const availability = {
+      canExecuteModel: vi.fn(() => true),
+      canExecuteProvider: vi.fn(() => true),
+    };
+
+    await expect(
+      submitGenerationTask({
+        type: "video_generate",
+        source: "ui",
+        userId: "user-1",
+        projectId: request.projectId,
+        aiService: availability,
+        request: {
+          ...baseCatalogRequest,
+          referenceImages: ["https://example.com/ref.png"],
+        },
+      }),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: "INVALID_VIDEO_PARAMETERS",
+      details: { field: "referenceImages" },
+    });
+    expect(reader).toHaveBeenCalledTimes(1);
+    expect(availability.canExecuteModel).not.toHaveBeenCalled();
+    expect(accessDatabase).not.toHaveBeenCalled();
+
+    const requestPayload = {
+      projectId: request.projectId,
+      prompt: "Retry this catalog job",
+      model: catalogId,
+      duration: 8,
+      aspectRatio: "16:9" as const,
+      resolution: "720p" as const,
+    };
+    const executionSpec = compileGenerationExecutionSpec(
+      { type: "video_generate", request: requestPayload },
+      "apimart",
+      { tariffs: catalogSnapshot },
+    );
+    if (!executionSpec) throw new Error("Expected compiled spec");
+    const pinnedPayload = attachGenerationExecutionSpec(requestPayload, executionSpec);
+    const snapshot = structuredClone(pinnedPayload);
+
+    await expect(
+      prepareStoredGenerationTaskSubmission({
+        task: { type: "video_generate", providerModel: catalogId, requestPayload },
+        aiService: availability,
+      }),
+    ).rejects.toMatchObject({ status: 409, code: "GENERATION_RETRY_INPUT_CHANGED" });
+    expect(availability.canExecuteModel).not.toHaveBeenCalled();
+
+    const prepared = await prepareStoredGenerationTaskSubmission({
+      task: { type: "video_generate", providerModel: catalogId, requestPayload: pinnedPayload },
+      aiService: availability,
+    });
+    expect(prepared).toMatchObject({
+      provider: "apimart",
+      microUsdToReserve: quoteVideoMicroUsd({
+        modelId: catalogId,
+        duration: 8,
+        resolution: "720p",
+      }).microUsd,
+    });
+    expect(pinnedPayload).toEqual(snapshot);
+
+    setActivePricingTariffs(delistedSnapshot);
+    await expect(
+      prepareStoredGenerationTaskSubmission({
+        task: { type: "video_generate", providerModel: catalogId, requestPayload: pinnedPayload },
+        aiService: availability,
+      }),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: "INVALID_VIDEO_PARAMETERS",
+      details: { field: "model" },
+    });
+    setActivePricingTariffs({ ...catalogSnapshot, pausedModels: ["apimart/seedance-3.0"] });
+    await expect(
+      prepareStoredGenerationTaskSubmission({
+        task: { type: "video_generate", providerModel: catalogId, requestPayload: pinnedPayload },
+        aiService: availability,
+      }),
+    ).rejects.toMatchObject({ status: 503, code: "MODEL_PROVIDER_UNAVAILABLE" });
+  });
+
+  it("rejects a retry whose stored default resolution differs from the current catalog quote", async () => {
+    const oldModel = {
+      ...catalogModel,
+      defaultResolution: "1080p" as const,
+      rates: { "480p": 100_000, "720p": 200_000, "1080p": 400_000 },
+    };
+    const currentModel = { ...oldModel, defaultResolution: "480p" as const };
+    const oldSnapshot = {
+      ...catalogSnapshot,
+      revision: "000006-20261219T130000Z-old-default",
+      videoModels: [oldModel],
+    };
+    const currentSnapshot = {
+      ...catalogSnapshot,
+      revision: "000007-20261219T130000Z-new-default",
+      videoModels: [currentModel],
+    };
+    const retryRequest = {
+      projectId: request.projectId,
+      prompt: "Animate the product launch",
+      model: oldModel.id,
+      duration: 8,
+      aspectRatio: "16:9" as const,
+    };
+    const oldSpec = compileGenerationExecutionSpec(
+      { type: "video_generate", request: retryRequest },
+      "apimart",
+      { tariffs: oldSnapshot },
+    );
+    expect(oldSpec?.input).toMatchObject({ resolution: "1080p" });
+    setActivePricingTariffs(currentSnapshot);
+    const aiService = { canExecuteModel: vi.fn(() => true) };
+    await expect(
+      prepareStoredGenerationTaskSubmission({
+        task: {
+          type: "video_generate",
+          providerModel: oldModel.id,
+          requestPayload: attachGenerationExecutionSpec(retryRequest, oldSpec),
+        },
+        aiService,
+      }),
+    ).rejects.toMatchObject({ status: 409, code: "GENERATION_RETRY_INPUT_CHANGED" });
+    expect(aiService.canExecuteModel).not.toHaveBeenCalled();
+  });
+
+  it("retries an explicit catalog resolution by re-pinning and recompiling the same price request", async () => {
+    const oldModel = {
+      ...catalogModel,
+      defaultResolution: "1080p" as const,
+      rates: { "480p": 100_000, "720p": 200_000, "1080p": 400_000 },
+    };
+    const currentModel = { ...oldModel, defaultResolution: "480p" as const };
+    const oldSnapshot = {
+      ...catalogSnapshot,
+      revision: "000008-20261219T130000Z-old-explicit",
+      videoModels: [oldModel],
+    };
+    const currentSnapshot = {
+      ...catalogSnapshot,
+      revision: "000009-20261219T130000Z-new-explicit",
+      videoModels: [currentModel],
+    };
+    const retryRequest = {
+      projectId: request.projectId,
+      prompt: "Animate the product launch",
+      model: oldModel.id,
+      duration: 8,
+      aspectRatio: "16:9" as const,
+      resolution: "1080p" as const,
+    };
+    const oldSpec = compileGenerationExecutionSpec(
+      { type: "video_generate", request: retryRequest },
+      "apimart",
+      { tariffs: oldSnapshot },
+    );
+    setActivePricingTariffs(currentSnapshot);
+    const prepared = await prepareStoredGenerationTaskSubmission({
+      task: {
+        type: "video_generate",
+        providerModel: oldModel.id,
+        requestPayload: attachGenerationExecutionSpec(retryRequest, oldSpec),
+      },
+      aiService: { canExecuteModel: () => true },
+    });
+    expect(prepared).toMatchObject({
+      provider: "apimart",
+      microUsdToReserve: quoteVideoMicroUsd(
+        { modelId: currentModel.id, duration: 8, resolution: "1080p" },
+        { tariffs: currentSnapshot },
+      ).microUsd,
+    });
+    expect(prepared).not.toHaveProperty("requestPayload");
+  });
+
+  it.each([
+    [
+      "provider adapter",
+      { adapterKind: "fal-video" as const, endpoint: "meta/muse-video-2/text-to-video" },
+    ],
+    ["endpoint", { endpoint: "v1/images/generations" }],
+    ["upstream model", { input: { model: "seedance-3.1" } }],
+    ["params", { input: { duration: 5 } }],
+    ["media", { input: { image_urls: ["https://example.com/ref.png"] } }],
+  ] as const)("rejects a stored catalog retry spec with a mismatched %s", async (_label, patch) => {
+    const retryRequest = {
+      projectId: request.projectId,
+      prompt: "Animate the product launch",
+      model: catalogId,
+      duration: 8,
+      aspectRatio: "16:9" as const,
+      resolution: "720p" as const,
+    };
+    const oldSpec = compileGenerationExecutionSpec(
+      { type: "video_generate", request: retryRequest },
+      "apimart",
+      { tariffs: catalogSnapshot },
+    );
+    if (!oldSpec) throw new Error("Expected compiled spec");
+    const badSpec = {
+      ...oldSpec,
+      ...("adapterKind" in patch ? { adapterKind: patch.adapterKind } : {}),
+      ...("endpoint" in patch ? { endpoint: patch.endpoint } : {}),
+      ...("input" in patch ? { input: { ...oldSpec.input, ...patch.input } } : {}),
+    };
+    setActivePricingTariffs(catalogSnapshot);
+    const aiService = { canExecuteModel: vi.fn(() => true) };
+    await expect(
+      prepareStoredGenerationTaskSubmission({
+        task: {
+          type: "video_generate",
+          providerModel: catalogId,
+          requestPayload: attachGenerationExecutionSpec(retryRequest, badSpec),
+        },
+        aiService,
+      }),
+    ).rejects.toMatchObject({ status: 409, code: "GENERATION_RETRY_INPUT_CHANGED" });
+    expect(aiService.canExecuteModel).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed stored catalog specs before quoting", async () => {
+    setActivePricingTariffs(catalogSnapshot);
+    await expect(
+      prepareStoredGenerationTaskSubmission({
+        task: {
+          type: "video_generate",
+          providerModel: catalogId,
+          requestPayload: {
+            projectId: request.projectId,
+            prompt: "Animate the product launch",
+            model: catalogId,
+            duration: 8,
+            aspectRatio: "16:9",
+            resolution: "720p",
+            executionSpec: { version: 1, adapterKind: "unknown", endpoint: "x" },
+          },
+        },
+        aiService: { canExecuteModel: () => true },
+      }),
+    ).rejects.toMatchObject({ status: 409, code: "GENERATION_RETRY_INPUT_CHANGED" });
+  });
+
+  it("rejects a legacy flat catalog retry whose old spec flips omitted audio", async () => {
+    const retryRequest = {
+      projectId: request.projectId,
+      prompt: "Animate the product launch",
+      model: catalogId,
+      duration: 8,
+      aspectRatio: "16:9" as const,
+      resolution: "720p" as const,
+    };
+    const oldSpec = compileGenerationExecutionSpec(
+      { type: "video_generate", request: retryRequest },
+      "apimart",
+      { tariffs: catalogSnapshot },
+    );
+    if (!oldSpec) throw new Error("Expected compiled spec");
+    setActivePricingTariffs(catalogSnapshot);
+    const aiService = { canExecuteModel: vi.fn(() => true) };
+    await expect(
+      prepareStoredGenerationTaskSubmission({
+        task: {
+          type: "video_generate",
+          providerModel: catalogId,
+          requestPayload: {
+            ...retryRequest,
+            executionSpec: { ...oldSpec, input: { ...oldSpec.input, generate_audio: false } },
+          },
+        },
+        aiService,
+      }),
+    ).rejects.toMatchObject({ status: 409, code: "GENERATION_RETRY_INPUT_CHANGED" });
+    expect(aiService.canExecuteModel).not.toHaveBeenCalled();
+  });
+
+  it("rejects missing catalog execution specs and mismatched identities before quoting", async () => {
+    setActivePricingTariffs(catalogSnapshot);
+    const retryRequest = {
+      projectId: request.projectId,
+      prompt: "Animate the product launch",
+      model: catalogId,
+      duration: 8,
+      aspectRatio: "16:9" as const,
+      resolution: "720p" as const,
+    };
+    const aiService = { canExecuteModel: vi.fn(() => true) };
+    await expect(
+      prepareStoredGenerationTaskSubmission({
+        task: { type: "video_generate", providerModel: catalogId, requestPayload: retryRequest },
+        aiService,
+      }),
+    ).rejects.toMatchObject({ status: 409, code: "GENERATION_RETRY_INPUT_CHANGED" });
+    expect(aiService.canExecuteModel).not.toHaveBeenCalled();
+
+    const executionSpec = compileGenerationExecutionSpec(
+      { type: "video_generate", request: retryRequest },
+      "apimart",
+      { tariffs: catalogSnapshot },
+    );
+    if (!executionSpec) throw new Error("Expected compiled spec");
+    await expect(
+      prepareStoredGenerationTaskSubmission({
+        task: {
+          type: "video_generate",
+          providerModel: "catalog-seedance-3.1",
+          requestPayload: attachGenerationExecutionSpec(retryRequest, executionSpec),
+        },
+        aiService,
+      }),
+    ).rejects.toMatchObject({ status: 409, code: "GENERATION_RETRY_INPUT_CHANGED" });
+    expect(aiService.canExecuteModel).not.toHaveBeenCalled();
+
+    await expect(
+      prepareStoredGenerationTaskSubmission({
+        task: {
+          type: "video_generate",
+          providerModel: catalogId,
+          requestPayload: {
+            projectId: request.projectId,
+            prompt: "Animate the product launch",
+            model: "seedance-2.0",
+            duration: 5,
+            aspectRatio: "16:9",
+            resolution: "720p",
+          },
+        },
+        aiService,
+      }),
+    ).rejects.toMatchObject({ status: 409, code: "GENERATION_RETRY_INPUT_CHANGED" });
+    expect(aiService.canExecuteModel).not.toHaveBeenCalled();
+  });
+
+  it("keeps paused built-in video prechecks out of self-host BYOK mode", () => {
+    const builtin = {
+      prompt: "A quiet harbor",
+      model: "seedance-2.0",
+      duration: 5,
+      aspectRatio: "16:9",
+      resolution: "720p",
+    } as const;
+    setActivePricingTariffs({ ...catalogSnapshot, pausedModels: ["apimart/seedance-2.0"] });
+    try {
+      vi.stubEnv("SELF_HOST_MODE", "true");
+      expect(() => assertVideoGenerationParameters(builtin)).not.toThrow();
+      vi.stubEnv("SELF_HOST_MODE", "false");
+      expect(() => assertVideoGenerationParameters(builtin)).toThrow(
+        expect.objectContaining({ status: 503, code: "MODEL_PROVIDER_UNAVAILABLE" }),
+      );
+    } finally {
+      setActivePricingTariffs(null);
+    }
+  });
+
+  it("defaults catalog aspect ratio to 16:9 when supported and otherwise the first entry", () => {
+    const baseModel = { ...catalogModel, rates: { "720p": 200_000 } };
+    setActivePricingTariffs({
+      ...catalogSnapshot,
+      videoModels: [{ ...baseModel, aspectRatios: ["9:16", "16:9", "auto"] }],
+    });
+    const withDefault = compileGenerationExecutionSpec(
+      {
+        type: "video_generate",
+        request: {
+          prompt: "Portrait default",
+          model: catalogId,
+          duration: 8,
+          aspectRatio: "16:9",
+        } as never,
+      },
+      "apimart",
+    );
+    expect(withDefault?.input.size).toBe("16:9");
+    setActivePricingTariffs({
+      ...catalogSnapshot,
+      revision: "000010-20261219T130000Z-no-16-9",
+      videoModels: [{ ...baseModel, aspectRatios: ["9:16", "1:1"] }],
+    });
+    const withoutDefault = compileGenerationExecutionSpec(
+      {
+        type: "video_generate",
+        request: {
+          prompt: "Portrait default",
+          model: catalogId,
+          duration: 8,
+        } as never,
+      },
+      "apimart",
+    );
+    expect(withoutDefault?.input.size).toBe("9:16");
+  });
+
+  it("exposes catalog models in Agent descriptions and runtime selection", async () => {
+    setActivePricingTariffs(catalogSnapshot);
+    const description = buildVideoDescription();
+    expect(description).toContain(catalogId);
+    expect(description).toContain("Seedance 3.0");
+    expect(description).toContain("durations 4/5/8 seconds");
+    expect(description).toContain("text-to-video only");
+    const tools = await buildAgentTools();
+    expect(tools.find((tool) => tool.name === "generate_video")?.description).toContain(catalogId);
+
+    expect(resolveAgentVideoModel(catalogId)).toBe(catalogId);
+    expect(resolveAgentVideoModel(undefined, { videoModelIds: [catalogId] })).toBe(catalogId);
+    expect(() => resolveAgentVideoModel("catalog-missing-model")).toThrow(
+      expect.objectContaining({ status: 400, code: "INVALID_GENERATION_MODEL" }),
+    );
+    expect(() => resolveAgentVideoModel("seedance-2.0", { videoModelIds: [catalogId] })).toThrow(
+      expect.objectContaining({ status: 400, code: "MODEL_SELECTION_CONFLICT" }),
+    );
+
+    setActivePricingTariffs(delistedSnapshot);
+    expect(buildVideoDescription()).not.toContain(catalogId);
+    expect(() => resolveAgentVideoModel(catalogId)).toThrow(
+      expect.objectContaining({ status: 400, code: "INVALID_GENERATION_MODEL" }),
+    );
+    expect(() => resolveAgentVideoModel(undefined, { videoModelIds: [catalogId] })).toThrow(
+      expect.objectContaining({ status: 400, code: "INVALID_GENERATION_MODEL" }),
+    );
+  });
 });

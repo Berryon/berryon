@@ -1,4 +1,12 @@
-import { type AIProvider, MUSE_VIDEO_2_MODEL_ID, type VideoModel } from "@repo/shared";
+import {
+  type AIProvider,
+  isCatalogVideoModelId,
+  MUSE_VIDEO_2_MODEL_ID,
+  type PricingTariffSnapshot,
+  SEEDANCE_2_5_WORKFLOW_VIDEO_MODELS,
+  type VideoModel,
+} from "@repo/shared";
+import { getValidatedCatalogVideoModel } from "./catalog-video-model";
 
 const APIMART_IMAGE_MODELS = [
   "nano-banana-3",
@@ -31,8 +39,7 @@ const APIMART_VIDEO_MODELS = [
   "kling-v3-pro",
   "seedance-v1.5-pro",
   "seedance-2.0",
-  "seedance-2.5",
-  "seedance-2-5-flash",
+  ...SEEDANCE_2_5_WORKFLOW_VIDEO_MODELS,
   "seedance-2.0-fast",
   "happy-horse",
   "minimax-h3",
@@ -80,6 +87,7 @@ export function getWorkflowCapabilityProvider(input: {
   taskType: string;
   providerModel: string;
   mediaInputCount?: number;
+  tariffs?: PricingTariffSnapshot | null;
 }): AIProvider | null {
   if (input.taskType === "image_inpaint") {
     return input.providerModel === "nano-banana-3" || input.providerModel === "gpt-image-2-official"
@@ -106,6 +114,10 @@ export function getWorkflowCapabilityProvider(input: {
   }
   if (input.taskType === "video_generate" && input.providerModel === MUSE_VIDEO_2_MODEL_ID)
     return "fal";
+  if (isCatalogVideoModelId(input.providerModel)) {
+    if (input.taskType !== "video_generate" || (input.mediaInputCount ?? 0) > 0) return null;
+    return getValidatedCatalogVideoModel(input.providerModel, input.tariffs) ? "apimart" : null;
+  }
   if (input.taskType === "video_generate" || input.taskType === "video_edit") {
     if (
       !apimartVideoModels.has(input.providerModel as VideoModel) ||

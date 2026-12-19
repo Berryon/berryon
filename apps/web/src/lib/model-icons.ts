@@ -15,6 +15,7 @@ import Minimax from "@lobehub/icons/es/Minimax";
 import NanoBanana from "@lobehub/icons/es/NanoBanana";
 import OpenAI from "@lobehub/icons/es/OpenAI";
 import Volcengine from "@lobehub/icons/es/Volcengine";
+import { getCatalogVideoModel, isCatalogVideoModelId } from "@repo/shared";
 import { type ComponentType, createElement } from "react";
 
 interface IconSet {
@@ -96,10 +97,37 @@ const MODEL_ICONS: Record<string, IconSet> = {
   "seedance-2.0-fast": { Mono: Volcengine, Color: Volcengine.Color },
 };
 
+const CATALOG_ICON_PREFIXES: readonly [RegExp, IconSet][] = [
+  [/^(seedance|seedream|doubao)/i, { Mono: Volcengine, Color: Volcengine.Color }],
+  [/^veo/i, { Mono: Google, Color: Google.Color }],
+  [/^kling/i, { Mono: Kling, Color: Kling.Color }],
+  [/^(happywan|happy-horse|happywan-prime|qwen|wan)/i, { Mono: Alibaba, Color: Alibaba.Color }],
+  [/^minimax/i, { Mono: Minimax, Color: Minimax.Color }],
+  [/^grok/i, { Mono: Grok, Color: Grok }],
+  [/^magi/i, { Mono: MagiMark, Color: MagiMark }],
+  [/^muse/i, { Mono: Meta, Color: Meta.Color }],
+  [/^(sora|gpt)/i, { Mono: OpenAI, Color: OpenAI }],
+  [/^midjourney/i, { Mono: Midjourney, Color: Midjourney }],
+  [/^flux/i, { Mono: Flux, Color: Flux }],
+  [/^ideogram/i, { Mono: Ideogram, Color: Ideogram }],
+];
+
+function getCatalogModelIcon(modelId: string): IconSet | undefined {
+  if (!isCatalogVideoModelId(modelId)) return undefined;
+  let upstream: string | undefined;
+  try {
+    upstream = getCatalogVideoModel(modelId)?.upstreamModel;
+  } catch {
+    upstream = undefined;
+  }
+  const hint = upstream ?? modelId.replace(/^catalog-/, "");
+  return CATALOG_ICON_PREFIXES.find(([pattern]) => pattern.test(hint))?.[1] ?? DEFAULT_MODEL_ICON;
+}
+
 /**
  * Get the icon component for a model.
- * Checks model-specific overrides first, then falls back to provider icon.
+ * Checks model-specific overrides first, then catalog upstream aliases, then the safe fallback.
  */
 export function getModelIcon(modelId: string, _provider?: string): IconSet {
-  return MODEL_ICONS[modelId] ?? DEFAULT_MODEL_ICON;
+  return MODEL_ICONS[modelId] ?? getCatalogModelIcon(modelId) ?? DEFAULT_MODEL_ICON;
 }

@@ -1,11 +1,18 @@
+import {
+  type PricingTariffSnapshot,
+  SEEDANCE_2_5_MODEL_IDS,
+  SEEDANCE_2_5_MODELS,
+  setActivePricingTariffs,
+} from "@repo/shared";
 import type { FormData } from "undici";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   ApimartVideoGenerationAdapter,
   buildApimartVideoEditBody,
   buildApimartVideoGenerationBody,
   canApimartExecuteVideoModel,
 } from "./apimart-video-adapter";
+import { buildFalVideoRequest, canFalExecuteVideoModel } from "./fal-ai-utils";
 
 describe("APIMart video adapter", () => {
   it.each([
@@ -606,5 +613,293 @@ describe("APIMart video adapter", () => {
         { referenceImageUrls: ["http://example.com/ref.png"] },
       ),
     ).toThrow(/HTTPS/);
+  });
+});
+
+describe("Seedance 2.5 family APIMart protocol", () => {
+  it.each(SEEDANCE_2_5_MODEL_IDS)(
+    "builds every duration and supported resolution body for %s",
+    (modelId) => {
+      const spec = SEEDANCE_2_5_MODELS[modelId];
+      expect(canApimartExecuteVideoModel(modelId)).toBe(true);
+      for (const resolution of spec.capabilities.supportedResolutions) {
+        for (const duration of spec.capabilities.supportedDurations) {
+          expect(
+            buildApimartVideoGenerationBody({
+              prompt: "A product launch film",
+              model: modelId,
+              duration,
+              aspectRatio: "16:9",
+              resolution,
+            }),
+          ).toEqual({
+            model: spec.apimart.model,
+            prompt: "A product launch film",
+            duration,
+            size: "16:9",
+            resolution,
+            generate_audio: true,
+          });
+        }
+      }
+    },
+  );
+
+  it.each(SEEDANCE_2_5_MODEL_IDS)("maps the audio switch to generate_audio for %s", (modelId) => {
+    const base = { prompt: "Soft rain", model: modelId, duration: 5, aspectRatio: "16:9" };
+    expect(buildApimartVideoGenerationBody(base).generate_audio).toBe(true);
+    expect(buildApimartVideoGenerationBody({ ...base, generateAudio: false }).generate_audio).toBe(
+      false,
+    );
+    expect(buildApimartVideoGenerationBody({ ...base, generateAudio: true }).generate_audio).toBe(
+      true,
+    );
+    expect(buildApimartVideoGenerationBody({ ...base, audio: false }).generate_audio).toBe(false);
+    expect(buildApimartVideoGenerationBody({ ...base, audio: true }).generate_audio).toBe(true);
+    const body = buildApimartVideoGenerationBody({
+      ...base,
+      audio: true,
+      generateAudio: false,
+    });
+    expect(body.generate_audio).toBe(false);
+    expect(body.audio).toBeUndefined();
+  });
+
+  it.each(SEEDANCE_2_5_MODEL_IDS)(
+    "maps supported aspect ratios and the default resolution for %s",
+    (modelId) => {
+      const spec = SEEDANCE_2_5_MODELS[modelId];
+      for (const aspectRatio of spec.capabilities.supportedAspectRatios) {
+        const body = buildApimartVideoGenerationBody({
+          prompt: "Ratio check",
+          model: modelId,
+          duration: 5,
+          aspectRatio,
+        });
+        expect(body.size).toBe(
+          aspectRatio === "auto" ? (spec.apimart.autoAspectRatioValue ?? "auto") : aspectRatio,
+        );
+      }
+      expect(
+        buildApimartVideoGenerationBody({
+          prompt: "Default resolution",
+          model: modelId,
+          duration: 5,
+        }).resolution,
+      ).toBe("720p");
+    },
+  );
+
+  it.each(SEEDANCE_2_5_MODEL_IDS)("rejects unsupported media and frames for %s", (modelId) => {
+    const base = { prompt: "A wave", model: modelId, duration: 5, aspectRatio: "16:9" };
+    expect(() =>
+      buildApimartVideoGenerationBody({
+        ...base,
+        referenceVideos: ["https://img.example/clip.mp4"],
+      }),
+    ).toThrow(/reference video or audio/);
+    expect(() =>
+      buildApimartVideoGenerationBody(base, {
+        referenceAudioUrls: ["https://img.example/sound.mp3"],
+      }),
+    ).toThrow(/reference video or audio/);
+    expect(() =>
+      buildApimartVideoGenerationBody({
+        ...base,
+        startImage: "https://img.example/start.png",
+        referenceImages: ["https://img.example/ref.png"],
+      }),
+    ).toThrow(/cannot be combined/);
+    expect(() =>
+      buildApimartVideoGenerationBody(base, { endImageUrl: "https://img.example/end.png" }),
+    ).toThrow(/requires a first frame/);
+    expect(() =>
+      buildApimartVideoGenerationBody(
+        { ...base, videoInputMode: "reference" },
+        { startImageUrl: "https://img.example/start.png" },
+      ),
+    ).toThrow(/cannot be combined/);
+    expect(() =>
+      buildApimartVideoGenerationBody({
+        ...base,
+        videoInputMode: "first-frame",
+        referenceImages: ["https://img.example/a.png", "https://img.example/b.png"],
+      }),
+    ).toThrow(/accepts one image/);
+  });
+});
+
+describe("APIMart catalog video template", () => {
+  const catalogModel: NonNullable<PricingTariffSnapshot["videoModels"]>[number] = {
+    id: "catalog-seedance-3.0",
+    name: "Seedance 3.0",
+    adapter: "apimart-seedance-text-v1",
+    upstreamModel: "seedance-3.0",
+    durations: [4, 5, 8],
+    defaultDuration: 8,
+    aspectRatios: ["auto", "16:9", "9:16"],
+    defaultResolution: "720p",
+    rates: { "480p": 100_000, "720p": 200_000 },
+  };
+  const catalogSnapshot: PricingTariffSnapshot = {
+    schemaVersion: 1,
+    revision: "000004-20261219T130000Z-catalog1",
+    updatedAt: "2026-12-19T13:00:00Z",
+    profiles: {},
+    videoModels: [catalogModel],
+  };
+
+  afterEach(() => {
+    setActivePricingTariffs(null);
+  });
+
+  it("builds the constrained Seedance text-to-video body with ticket defaults", () => {
+    setActivePricingTariffs(catalogSnapshot);
+    expect(canApimartExecuteVideoModel(catalogModel.id)).toBe(true);
+    expect(canFalExecuteVideoModel(catalogModel.id)).toBe(false);
+    expect(
+      buildApimartVideoGenerationBody({
+        model: catalogModel.id,
+        prompt: "A harbor at dawn",
+        aspectRatio: "auto",
+      }),
+    ).toEqual({
+      model: "seedance-3.0",
+      prompt: "A harbor at dawn",
+      duration: 8,
+      size: "adaptive",
+      resolution: "720p",
+      generate_audio: true,
+    });
+    expect(
+      buildApimartVideoGenerationBody({
+        model: catalogModel.id,
+        prompt: "A harbor at dusk",
+        duration: 5,
+        aspectRatio: "9:16",
+        resolution: "480p",
+        generateAudio: false,
+      }),
+    ).toMatchObject({
+      model: "seedance-3.0",
+      duration: 5,
+      size: "9:16",
+      resolution: "480p",
+      generate_audio: false,
+    });
+  });
+
+  it("rejects media, unsupported resolution, editing, and fal execution", () => {
+    setActivePricingTariffs(catalogSnapshot);
+    const base = {
+      model: catalogModel.id,
+      prompt: "A harbor",
+      duration: 8,
+      aspectRatio: "16:9",
+    };
+    expect(() =>
+      buildApimartVideoGenerationBody({ ...base, referenceImages: ["https://img.example/a.png"] }),
+    ).toThrow(/text-to-video only/);
+    expect(() =>
+      buildApimartVideoGenerationBody(base, { startImageUrl: "https://img.example/a.png" }),
+    ).toThrow(/text-to-video only/);
+    expect(() => buildApimartVideoGenerationBody({ ...base, videoInputMode: "reference" })).toThrow(
+      /text-to-video only/,
+    );
+    expect(() => buildApimartVideoGenerationBody({ ...base, resolution: "1080p" })).toThrow(
+      /does not support resolution/,
+    );
+    expect(() =>
+      buildApimartVideoEditBody(
+        {
+          projectId: "00000000-0000-4000-8000-000000000001",
+          prompt: "Edit",
+          model: catalogModel.id as never,
+          videoUrl: "https://img.example/source.mp4",
+          inputDuration: 4,
+          inputWidth: 1280,
+          inputHeight: 720,
+          resolution: "720p",
+        },
+        { videoUrl: "https://img.example/source.mp4" },
+      ),
+    ).toThrow(/text-to-video only/);
+    expect(() => buildFalVideoRequest(base)).toThrow(/not supported by fal/);
+  });
+
+  it("uses a pinned catalog execution spec without a process catalog and rejects mismatched fields", () => {
+    const spec = {
+      version: 1,
+      adapterKind: "apimart-video",
+      endpoint: "v1/videos/generations",
+      input: {
+        model: "seedance-3.0",
+        prompt: "A harbor at dawn",
+        duration: 8,
+        size: "adaptive",
+        resolution: "720p",
+        generate_audio: true,
+      },
+    } as const;
+    const pinned = {
+      model: catalogModel.id,
+      prompt: "A harbor at dawn",
+      duration: 8,
+      aspectRatio: "auto",
+      resolution: "720p" as const,
+    };
+    setActivePricingTariffs(null);
+    expect(
+      buildApimartVideoGenerationBody({
+        ...pinned,
+        executionSpec: { ...spec, input: { ...spec.input } },
+      }),
+    ).toEqual(spec.input);
+    expect(() =>
+      buildApimartVideoGenerationBody({
+        ...pinned,
+        resolution: "480p",
+        executionSpec: { ...spec, input: { ...spec.input } },
+      }),
+    ).toThrow(/does not match resolution/);
+    expect(() =>
+      buildApimartVideoGenerationBody({
+        ...pinned,
+        executionSpec: {
+          ...spec,
+          input: { ...spec.input, image_urls: ["https://img.example/a.png"] },
+        },
+      }),
+    ).toThrow(/unexpected provider fields/);
+  });
+
+  it("rejects paused, delisted, or malformed catalog entries", () => {
+    setActivePricingTariffs({
+      ...catalogSnapshot,
+      pausedModels: ["apimart/seedance-3.0"],
+    });
+    expect(canApimartExecuteVideoModel(catalogModel.id)).toBe(false);
+    expect(() =>
+      buildApimartVideoGenerationBody({
+        model: catalogModel.id,
+        prompt: "Paused",
+        duration: 8,
+        aspectRatio: "16:9",
+      }),
+    ).toThrow(/not available/);
+
+    setActivePricingTariffs({
+      ...catalogSnapshot,
+      videoModels: [{ ...catalogModel, upstreamModel: "bad/slug" as never }],
+    });
+    expect(canApimartExecuteVideoModel(catalogModel.id)).toBe(false);
+    expect(() =>
+      buildApimartVideoGenerationBody({
+        model: catalogModel.id,
+        prompt: "Malformed",
+        duration: 8,
+        aspectRatio: "16:9",
+      }),
+    ).toThrow(/not available/);
   });
 });

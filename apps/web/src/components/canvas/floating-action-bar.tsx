@@ -29,6 +29,7 @@ import {
 } from "@/lib/generation-params";
 import { syncDraftPlaceholderAspectRatio } from "@/lib/placeholder-shape";
 import { usePricingTariffVersion } from "@/lib/pricing-tariffs-client";
+import { isVideoModelIdAvailable, resolveVideoModelConfig } from "@/lib/video-model-catalog";
 import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
@@ -86,7 +87,7 @@ export function FloatingActionBar({
 }: FloatingActionBarProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
-  usePricingTariffVersion();
+  const tariffVersion = usePricingTariffVersion();
   const editMode = useAIStore((s) => s.editMode);
   const inpaintTarget = useAIStore((s) => s.inpaintTarget);
   const restoredPrompt = useAIStore((s) => s.currentPrompt);
@@ -123,6 +124,30 @@ export function FloatingActionBar({
     editableSvg = false,
   } = params;
   const isVideo = mediaMode === "video";
+  const videoModelAvailable = isVideoModelIdAvailable(currentVideoModel.id);
+  const activeVideoModel = videoModelAvailable
+    ? (resolveVideoModelConfig(currentVideoModel.id) ?? currentVideoModel)
+    : currentVideoModel;
+  const effectiveVideoParams = videoModelAvailable
+    ? clampVideoParamsForModel(activeVideoModel, {
+        videoAspectRatio,
+        videoInputMode,
+        videoDuration,
+        videoResolution,
+      })
+    : { videoAspectRatio, videoInputMode, videoDuration, videoResolution };
+  const activeVideoAspectRatio = effectiveVideoParams.videoAspectRatio;
+  const activeVideoInputMode = effectiveVideoParams.videoInputMode;
+  const activeVideoDuration = effectiveVideoParams.videoDuration;
+  const activeVideoResolution = effectiveVideoParams.videoResolution;
+  const effectiveParams: DerivedParams = {
+    ...params,
+    currentVideoModel: activeVideoModel,
+    videoAspectRatio: activeVideoAspectRatio,
+    videoInputMode: activeVideoInputMode,
+    videoDuration: activeVideoDuration,
+    videoResolution: activeVideoResolution,
+  };
   const isRemixMode = remixSession.status === "active" && remixSession.draft !== null;
   const activeRemixDraft = isRemixMode ? remixSession.draft : null;
   const quickEditMode = isRemixMode ? null : remixSession.quickEditMode;
@@ -204,9 +229,37 @@ export function FloatingActionBar({
     setParams((prev) => ({ ...prev, gifFrameDurationMs: clampGifFrameDurationMs(durationMs) }));
   }, []);
 
-  const setCurrentVideoModel = useCallback((model: VideoModelOption) => {
+  useEffect(() => {
+    void tariffVersion;
+    void currentVideoModel.id;
     setParams((prev) => {
-      const clamped = clampVideoParamsForModel(model, {
+      if (!isVideoModelIdAvailable(prev.currentVideoModel.id)) return prev;
+      const fresh = resolveVideoModelConfig(prev.currentVideoModel.id);
+      if (!fresh) return prev;
+      const clamped = clampVideoParamsForModel(fresh, {
+        videoAspectRatio: prev.videoAspectRatio,
+        videoInputMode: prev.videoInputMode,
+        videoDuration: prev.videoDuration,
+        videoResolution: prev.videoResolution,
+      });
+      if (
+        prev.currentVideoModel === fresh &&
+        prev.videoAspectRatio === clamped.videoAspectRatio &&
+        prev.videoInputMode === clamped.videoInputMode &&
+        prev.videoDuration === clamped.videoDuration &&
+        prev.videoResolution === clamped.videoResolution
+      )
+        return prev;
+      return { ...prev, currentVideoModel: fresh, ...clamped };
+    });
+  }, [tariffVersion, currentVideoModel.id]);
+
+  const setCurrentVideoModel = useCallback((model: VideoModelOption) => {
+    const freshModel = isVideoModelIdAvailable(model.id)
+      ? (resolveVideoModelConfig(model.id) ?? model)
+      : model;
+    setParams((prev) => {
+      const clamped = clampVideoParamsForModel(freshModel, {
         videoAspectRatio: prev.videoAspectRatio,
         videoInputMode: prev.videoInputMode,
         videoDuration: prev.videoDuration,
@@ -214,7 +267,7 @@ export function FloatingActionBar({
       });
       return {
         ...prev,
-        currentVideoModel: model,
+        currentVideoModel: freshModel,
         ...clamped,
       };
     });
@@ -327,10 +380,15 @@ export function FloatingActionBar({
     setParams((prev) => ({ ...prev, videoAspectRatio: ratio }));
   }, []);
   const setVideoInputMode = useCallback((mode: VideoInputMode) => {
-    setParams((prev) => ({
-      ...prev,
-      videoInputMode: clampVideoInputModeForModel(prev.currentVideoModel, mode),
-    }));
+    setParams((prev) => {
+      const model = isVideoModelIdAvailable(prev.currentVideoModel.id)
+        ? (resolveVideoModelConfig(prev.currentVideoModel.id) ?? prev.currentVideoModel)
+        : prev.currentVideoModel;
+      return {
+        ...prev,
+        videoInputMode: clampVideoInputModeForModel(model, mode),
+      };
+    });
   }, []);
   const setVideoDuration = useCallback((duration: number) => {
     setParams((prev) => ({ ...prev, videoDuration: duration }));
@@ -382,7 +440,7 @@ export function FloatingActionBar({
   if (isRemixMode) {
     referenceLimit = inheritedRefImages.length;
   } else if (isVideo) {
-    referenceLimit = getVideoInputReferenceLimit(currentVideoModel, videoInputMode);
+    referenceLimit = getVideoInputReferenceLimit(activeVideoModel, activeVideoInputMode);
   }
   const {
     manualRefImages,
@@ -398,7 +456,9 @@ export function FloatingActionBar({
     projectId,
     referenceLimit,
     selectionLimit:
-      isVideo && currentVideoModel.id === MUSE_VIDEO_2_MODEL_ID && videoInputMode === "reference"
+      isVideo &&
+      activeVideoModel.id === MUSE_VIDEO_2_MODEL_ID &&
+      activeVideoInputMode === "reference"
         ? referenceLimit
         : undefined,
     klingLongImage: currentModel.longImage === true,
@@ -485,14 +545,19 @@ export function FloatingActionBar({
         }).microUsd;
       }
     } else if (isVideo) {
-      const videoQuoteRefCount =
-        videoInputMode === "start-end" && visibleRefImages.length < 2 ? 0 : visibleRefImages.length;
-      microUsd = canvasVideoQuote(currentVideoModel, params, videoQuoteRefCount);
+      if (videoModelAvailable) {
+        const videoQuoteRefCount =
+          activeVideoInputMode === "start-end" && visibleRefImages.length < 2
+            ? 0
+            : visibleRefImages.length;
+        microUsd = canvasVideoQuote(activeVideoModel, effectiveParams, videoQuoteRefCount);
+      }
     } else if (!moodboardPending || currentModel.longImage) {
       microUsd = canvasImageQuote(currentModel, params, referenceImages, moodboardImages);
     }
   }
-  const quoteUnavailable = billingEnabled && microUsd === null;
+  const quoteUnavailable =
+    (billingEnabled && microUsd === null) || (isVideo && !videoModelAvailable);
 
   const {
     handleGenerate,
@@ -505,7 +570,7 @@ export function FloatingActionBar({
     setPrompt,
     manualRefImages,
     orderedRefImages,
-    generationParams: params,
+    generationParams: effectiveParams,
     approvedMicroUsd: microUsd ?? undefined,
     activeMoodboardId,
     remixDraft: isRemixMode ? remixSession.draft : null,
@@ -590,7 +655,7 @@ export function FloatingActionBar({
       customDimensionError !== null) ||
     Boolean(gifFrameBudgetError);
 
-  let settingsSummary = getGenerationSettingsSummary(params);
+  let settingsSummary = getGenerationSettingsSummary(effectiveParams);
   if (!isVideo && currentModel.longImage) {
     const modeLabel = t(
       longImageSkill === "webpage" ? "settings.longImage.webpage" : "settings.longImage.ecommerce",
@@ -633,7 +698,7 @@ export function FloatingActionBar({
         mediaMode={mediaMode}
         setMediaMode={setMediaMode}
         currentModel={currentModel}
-        currentVideoModel={currentVideoModel}
+        currentVideoModel={activeVideoModel}
         setCurrentModel={setCurrentModel}
         setCurrentVideoModel={setCurrentVideoModel}
         aspectRatio={aspectRatio}
@@ -660,13 +725,13 @@ export function FloatingActionBar({
         gifFrameDurationMs={gifFrameDurationMs}
         setGifFrameDurationMs={setGifFrameDurationMs}
         dimsInvalid={dimsInvalid}
-        videoAspectRatio={videoAspectRatio}
+        videoAspectRatio={activeVideoAspectRatio}
         setVideoAspectRatio={setVideoAspectRatio}
-        videoInputMode={videoInputMode}
+        videoInputMode={activeVideoInputMode}
         setVideoInputMode={setVideoInputMode}
-        videoDuration={videoDuration}
+        videoDuration={activeVideoDuration}
         setVideoDuration={setVideoDuration}
-        videoResolution={videoResolution}
+        videoResolution={activeVideoResolution}
         setVideoResolution={setVideoResolution}
         prompt={prompt}
         setPrompt={setPrompt}
@@ -690,11 +755,11 @@ export function FloatingActionBar({
         isInpainting={isInpainting}
         microUsd={microUsd}
         quoteMicroUsd={(option) => {
-          if (option.id === (isVideo ? currentVideoModel.id : currentModel.id)) return microUsd;
+          if (option.id === (isVideo ? activeVideoModel.id : currentModel.id)) return microUsd;
           if (moodboardPending) return null;
           return canvasOptionQuote(
             option,
-            { ...params, hasReferenceImages: displayedRefImages.length > 0 },
+            { ...effectiveParams, hasReferenceImages: displayedRefImages.length > 0 },
             isVideo ? getReferenceImageQuoteUrls(orderedRefImages) : referenceImages,
             moodboardImages,
           );

@@ -37,7 +37,7 @@ export async function refreshWebPricingTariffs(options?: {
     if (nowMs < nextRefreshAfterMs) return getActivePricingTariffs();
   }
   const fetchFn = options?.fetchImpl ?? fetch;
-  const endpoint = `${env.VITE_API_URL}/api/pricing-tariffs`;
+  const endpoint = `${env.VITE_API_URL}/api/pricing-tariffs?catalog=1`;
   async function load(): Promise<PricingTariffSnapshot | null> {
     const response = await fetchFn(endpoint, {
       cache: "no-store",

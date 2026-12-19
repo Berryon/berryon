@@ -6,7 +6,6 @@ import {
 } from "@repo/shared";
 import {
   clampImageParamsForModel,
-  clampVideoInputModeForModel,
   clampVideoParamsForModel,
   type GenerationParams,
   getGifRequestParams,
@@ -15,6 +14,7 @@ import {
   type ImageParamsWish,
   type VideoParamsWish,
 } from "@/lib/generation-params";
+import { isVideoModelIdAvailable, resolveVideoModelConfig } from "@/lib/video-model-catalog";
 import { getCanvasImageQuoteReferenceCount } from "./canvas-remix";
 
 type ImageSettings = Pick<
@@ -82,13 +82,20 @@ export function canvasVideoQuote(
   model: VideoModelConfig,
   settings: Pick<GenerationParams, "videoDuration" | "videoResolution">,
   referenceImageCount = 0,
-) {
-  return quoteVideoMicroUsd({
-    modelId: model.id,
-    duration: settings.videoDuration,
-    resolution: getVideoRequestResolution(model, settings.videoResolution),
-    referenceImageCount,
-  }).microUsd;
+): number | null {
+  if (!isVideoModelIdAvailable(model.id)) return null;
+  const freshModel = resolveVideoModelConfig(model.id) ?? model;
+  const clamped = clampVideoParamsForModel(freshModel, settings);
+  try {
+    return quoteVideoMicroUsd({
+      modelId: freshModel.id,
+      duration: clamped.videoDuration,
+      resolution: getVideoRequestResolution(freshModel, clamped.videoResolution),
+      referenceImageCount,
+    }).microUsd;
+  } catch {
+    return null;
+  }
 }
 
 export function canvasOptionQuote(
@@ -98,11 +105,14 @@ export function canvasOptionQuote(
   moodboard?: readonly string[],
 ) {
   if ("supportedDurations" in model) {
-    const mode = clampVideoInputModeForModel(model, params.videoInputMode);
-    const limit = getVideoInputReferenceLimit(model, mode);
+    if (!isVideoModelIdAvailable(model.id)) return null;
+    const freshModel = resolveVideoModelConfig(model.id) ?? model;
+    const clamped = clampVideoParamsForModel(freshModel, params);
+    const mode = clamped.videoInputMode;
+    const limit = getVideoInputReferenceLimit(freshModel, mode);
     const limitedCount = Math.min(references.length, limit);
     const referenceImageCount = mode === "start-end" && limitedCount < 2 ? 0 : limitedCount;
-    return canvasVideoQuote(model, clampVideoParamsForModel(model, params), referenceImageCount);
+    return canvasVideoQuote(freshModel, clamped, referenceImageCount);
   }
   return canvasImageQuote(model, clampImageParamsForModel(model, params), references, moodboard);
 }

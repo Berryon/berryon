@@ -22,7 +22,10 @@ import type {
   VideoAspectRatio,
   VideoResolution,
 } from "../schemas/ai-image";
-import type { AIModel, VideoModel } from "../schemas/generation-model";
+import type { AIModel, BuiltInVideoModel, VideoModel } from "../schemas/generation-model";
+import { isCatalogVideoModelId } from "../schemas/video-model-catalog";
+import { SEEDANCE_2_5_MODELS } from "./seedance-2-5";
+import { resolveCatalogVideoModel } from "./video-model-catalog";
 
 export type AIProvider = "fal" | "apimart";
 
@@ -498,7 +501,10 @@ export function resolveImageOutputCount(model: ImageModelConfig, requestedCount:
   return model.fixedOutputCount ?? requestedCount;
 }
 
-export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {
+const seedance25 = SEEDANCE_2_5_MODELS["seedance-2.5"];
+const seedance25Flash = SEEDANCE_2_5_MODELS["seedance-2-5-flash"];
+
+export const VIDEO_MODEL_REGISTRY: Record<BuiltInVideoModel, VideoModelConfig> = {
   "veo-3.1-fast-generate-preview": {
     id: "veo-3.1-fast-generate-preview",
     name: "Veo Fast",
@@ -553,24 +559,24 @@ export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {
   },
   "seedance-2.5": {
     id: "seedance-2.5",
-    name: "Seedance 2.5",
-    provider: "apimart",
-    supportedDurations: Array.from({ length: 27 }, (_, index) => index + 4),
-    supportedAspectRatios: ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
-    supportedResolutions: ["480p", "720p", "1080p"],
-    supportsAudio: true,
-    maxReferenceImages: 0,
+    name: seedance25.name,
+    provider: seedance25.provider,
+    supportedDurations: [...seedance25.capabilities.supportedDurations],
+    supportedAspectRatios: [...seedance25.capabilities.supportedAspectRatios],
+    supportedResolutions: [...seedance25.capabilities.supportedResolutions],
+    supportsAudio: seedance25.capabilities.supportsAudio,
+    maxReferenceImages: seedance25.capabilities.maxReferenceImages,
   },
   // APIMart rejects the dotted id `seedance-2.5-flash`. 1080p/2k/4k and draft are not valid.
   "seedance-2-5-flash": {
     id: "seedance-2-5-flash",
-    name: "Seedance 2.5 Flash",
-    provider: "apimart",
-    supportedDurations: Array.from({ length: 27 }, (_, index) => index + 4),
-    supportedAspectRatios: ["auto", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
-    supportedResolutions: ["480p", "720p"],
-    supportsAudio: true,
-    maxReferenceImages: 0,
+    name: seedance25Flash.name,
+    provider: seedance25Flash.provider,
+    supportedDurations: [...seedance25Flash.capabilities.supportedDurations],
+    supportedAspectRatios: [...seedance25Flash.capabilities.supportedAspectRatios],
+    supportedResolutions: [...seedance25Flash.capabilities.supportedResolutions],
+    supportsAudio: seedance25Flash.capabilities.supportsAudio,
+    maxReferenceImages: seedance25Flash.capabilities.maxReferenceImages,
   },
   "seedance-2.0-fast": {
     id: "seedance-2.0-fast",
@@ -752,9 +758,14 @@ export function resolveVideoDuration(
   return model.supportedDurations[0];
 }
 
-export function isVideoDurationInRange(model: VideoModel, duration: number): boolean {
-  const durations = VIDEO_MODEL_REGISTRY[model].supportedDurations;
-  const min = durations[0];
-  const max = durations[durations.length - 1];
-  return Number.isInteger(duration) && duration >= min && duration <= max;
+export function isVideoDurationInRange(model: VideoModel | string, duration: number): boolean {
+  if (typeof model !== "string" || !Number.isInteger(duration)) return false;
+  if (Object.hasOwn(VIDEO_MODEL_REGISTRY, model)) {
+    const durations = VIDEO_MODEL_REGISTRY[model as BuiltInVideoModel].supportedDurations;
+    if (!durations.length) return false;
+    return duration >= durations[0] && duration <= durations[durations.length - 1];
+  }
+  if (!isCatalogVideoModelId(model)) return false;
+  const resolved = resolveCatalogVideoModel(model);
+  return resolved?.available === true && resolved.model.durations.includes(duration);
 }

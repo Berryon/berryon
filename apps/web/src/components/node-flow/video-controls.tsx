@@ -1,9 +1,4 @@
-import {
-  getVideoModelConfig,
-  MUSE_VIDEO_2_MODEL_ID,
-  type NodeFlowVideoDraft,
-  VIDEO_MODEL_LIST,
-} from "@repo/shared";
+import { getVideoModelConfig, MUSE_VIDEO_2_MODEL_ID, type NodeFlowVideoDraft } from "@repo/shared";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -24,6 +19,7 @@ import {
   type NodeFlowVideoSettingChange,
   switchNodeFlowVideoModel,
 } from "@/lib/node-flow-video-settings";
+import { isVideoModelIdAvailable, useAvailableVideoModels } from "@/lib/video-model-catalog";
 import { NodeFlowModelPicker } from "./model-picker";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 
@@ -72,7 +68,10 @@ export function NodeFlowVideoControls({
   onChange: (settings: NodeFlowVideoDraft) => void;
 }) {
   const { t } = useTranslation("nodeFlow");
+  const availableModels = useAvailableVideoModels();
   const model = getVideoModelConfig(settings.model);
+  const modelAvailable = isVideoModelIdAvailable(settings.model);
+  const controlsDisabled = disabled || !modelAvailable;
   const modeLabel = (mode: NodeFlowVideoDraft["mode"]) => t(`video.modes.${mode}`);
   // Models that expose a provider audio field always render the switch; absent persisted state
   // keeps the provider default (audio on) so the summary and the switch agree.
@@ -83,7 +82,7 @@ export function NodeFlowVideoControls({
       <NodeFlowModelPicker
         kind="video"
         current={model}
-        models={VIDEO_MODEL_LIST}
+        models={availableModels}
         disabled={disabled}
         label={t("modelMenu.label")}
         quoteMicroUsd={(option) => {
@@ -118,7 +117,7 @@ export function NodeFlowVideoControls({
           <Button
             type="button"
             variant="ghost"
-            disabled={disabled}
+            disabled={controlsDisabled}
             className="h-8 gap-1 px-1 text-xs"
             aria-label={t("video.parameters")}
             data-video-params-trigger
@@ -143,7 +142,7 @@ export function NodeFlowVideoControls({
             label={t("video.mode")}
             dataSetting="mode"
             value={settings.mode}
-            disabled={disabled}
+            disabled={controlsDisabled}
             options={getNodeFlowVideoModes(settings.model).map((value) => ({
               value,
               label: modeLabel(value),
@@ -160,7 +159,7 @@ export function NodeFlowVideoControls({
             label={t("video.aspectRatio")}
             dataSetting="aspectRatio"
             value={settings.aspectRatio}
-            disabled={disabled}
+            disabled={controlsDisabled}
             options={getNodeFlowVideoAspectRatios(settings.model, settings.mode).map((value) => ({
               value,
               label: value === "auto" ? t("video.auto") : value,
@@ -177,7 +176,7 @@ export function NodeFlowVideoControls({
               label={t("video.resolution")}
               dataSetting="resolution"
               value={settings.resolution ?? "default"}
-              disabled={disabled}
+              disabled={controlsDisabled}
               options={[
                 ...(!settings.resolution
                   ? [{ value: "default", label: t("video.defaultResolution") }]
@@ -194,7 +193,7 @@ export function NodeFlowVideoControls({
             label={t("video.duration")}
             dataSetting="duration"
             value={String(settings.duration)}
-            disabled={disabled}
+            disabled={controlsDisabled}
             options={model.supportedDurations.map((value) => ({
               value: String(value),
               label: `${value}s`,
@@ -213,7 +212,7 @@ export function NodeFlowVideoControls({
                   className="h-8 flex-1 text-xs"
                   aria-pressed={audioOn}
                   data-video-audio-option="on"
-                  disabled={disabled}
+                  disabled={controlsDisabled}
                   onClick={() => onChange({ ...settings, audio: true })}
                 >
                   {t("video.audioOn")}
@@ -225,7 +224,7 @@ export function NodeFlowVideoControls({
                   className="h-8 flex-1 text-xs"
                   aria-pressed={!audioOn}
                   data-video-audio-option="off"
-                  disabled={disabled}
+                  disabled={controlsDisabled}
                   onClick={() => onChange({ ...settings, audio: false })}
                 >
                   {t("video.audioOff")}

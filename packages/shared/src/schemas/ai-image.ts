@@ -5,6 +5,7 @@ import {
   resolvePublicVideoMaxReferenceImages,
   VIDEO_MODEL_REGISTRY,
 } from "../config/model-registry";
+import { catalogVideoModelRate, resolveCatalogVideoModel } from "../config/video-model-catalog";
 import {
   GIF_DEFAULT_FRAME_COUNT,
   GIF_FRAME_DURATION_STEP_MS,
@@ -29,12 +30,20 @@ import {
   MuseVideo2RequestError,
 } from "../lib/muse-video-2";
 import { NANO_BANANA_3_UPSCALE_RESOLUTIONS, nanoBanana3RequestIssue } from "../lib/nano-banana-3";
-import { aiModelSchema, videoModelSchema } from "./generation-model";
+import {
+  aiModelSchema,
+  type CatalogVideoModelId,
+  type VideoModel,
+  videoModelSchema,
+} from "./generation-model";
 import { mediaReferenceSchema } from "./media-reference";
+import { isCatalogVideoModelId, storedVideoModelSchema } from "./video-model-catalog";
 
 export {
   type AIModel,
   aiModelSchema,
+  type BuiltInVideoModel,
+  type CatalogVideoModelId,
   type VideoModel,
   videoModelSchema,
 } from "./generation-model";
@@ -331,11 +340,19 @@ export const privateAvatarAssetReferenceSchema = z
   .string()
   .regex(/^asset:\/\/asset-[A-Za-z0-9_-]+$/, "Invalid private-avatar asset reference");
 
+const requestVideoModelSchema = z.union([
+  videoModelSchema,
+  z.custom<CatalogVideoModelId>(
+    (value) => typeof value === "string" && isCatalogVideoModelId(value),
+    { message: "Unknown or unavailable catalog video model" },
+  ),
+]);
+
 const generateVideoObjectSchema = z.object({
   projectId: z.guid(),
   prompt: z.string().min(1, "Prompt is required"),
   aspectRatio: videoAspectRatioSchema.default("16:9"),
-  model: videoModelSchema.default("veo-3.1-fast-generate-preview"),
+  model: requestVideoModelSchema.default("veo-3.1-fast-generate-preview"),
   duration: z.coerce.number().int().min(1).max(45).default(5),
   // Reference images for image-to-video generation (uploaded URLs)
   referenceImages: z
@@ -369,33 +386,214 @@ function validateMuseVideo2(value: MuseVideo2GenerationInput, ctx: z.RefinementC
   }
 }
 
-export const generateVideoSchema = z.preprocess(
-  normalizeLegacyVideoReferenceImage,
-  generateVideoObjectSchema
-    .superRefine(validateMuseVideo2)
-    .refine((value) => isVideoDurationInRange(value.model, value.duration), {
-      message: "Unsupported duration for this video model",
+type VideoGenerationValidationInput = {
+  model: VideoModel;
+  duration: number;
+  aspectRatio: VideoAspectRatio;
+  resolution?: VideoResolution;
+  referenceImages?: readonly string[];
+  referenceVideos?: readonly string[];
+  referenceAudios?: readonly string[];
+  referenceVideoSeconds?: readonly number[];
+  referenceAudioSeconds?: readonly number[];
+  videoInputMode?: "first-frame" | "start-end" | "reference";
+  startImage?: string;
+  endImage?: string;
+  referenceAssets?: readonly string[];
+};
+
+function validateCatalogVideoGeneration(
+  value: VideoGenerationValidationInput,
+  ctx: z.RefinementCtx,
+) {
+  const resolved = resolveCatalogVideoModel(value.model);
+  if (!resolved?.available) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["model"],
+      message: "Unknown or unavailable catalog video model",
+    });
+    return;
+  }
+  const model = resolved.model;
+  if (!model.durations.includes(value.duration)) {
+    ctx.addIssue({
+      code: "custom",
       path: ["duration"],
-    }),
+      message: "Unsupported duration for this video model",
+    });
+  }
+  if (!(model.aspectRatios as readonly VideoAspectRatio[]).includes(value.aspectRatio)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["aspectRatio"],
+      message: "Unsupported aspect ratio for this video model",
+    });
+  }
+  if (
+    value.resolution !== undefined &&
+    catalogVideoModelRate(model, value.resolution) === undefined
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["resolution"],
+      message: "Unsupported resolution for this video model",
+    });
+  }
+  const mediaFields = [
+    "referenceImages",
+    "referenceVideos",
+    "referenceAudios",
+    "referenceVideoSeconds",
+    "referenceAudioSeconds",
+    "referenceAssets",
+  ] as const;
+  for (const field of mediaFields) {
+    if ((value[field]?.length ?? 0) > 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: [field],
+        message: "This model accepts text-to-video only and does not accept attached media",
+      });
+    }
+  }
+  if (value.startImage !== undefined) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["startImage"],
+      message: "This model does not support start/end frames",
+    });
+  }
+  if (value.endImage !== undefined) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["endImage"],
+      message: "This model does not support start/end frames",
+    });
+  }
+  if (value.videoInputMode !== undefined) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["videoInputMode"],
+      message: "This model accepts text-to-video only",
+    });
+  }
+}
+
+function validateGenerateVideoInput(value: VideoGenerationValidationInput, ctx: z.RefinementCtx) {
+  if (isCatalogVideoModelId(value.model)) {
+    validateCatalogVideoGeneration(value, ctx);
+    return;
+  }
+  validateMuseVideo2(value, ctx);
+  if (!isVideoDurationInRange(value.model, value.duration)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["duration"],
+      message: "Unsupported duration for this video model",
+    });
+  }
+}
+
+function defaultCatalogAspectRatio(aspectRatios: readonly VideoAspectRatio[]): VideoAspectRatio {
+  return aspectRatios.includes("16:9") ? "16:9" : aspectRatios[0]!;
+}
+
+function normalizeVideoRequestInput(value: unknown): unknown {
+  const normalized = normalizeLegacyVideoReferenceImage(value);
+  if (typeof normalized !== "object" || normalized === null || Array.isArray(normalized)) {
+    return normalized;
+  }
+  const input = normalized as Record<string, unknown>;
+  if (
+    typeof input.model !== "string" ||
+    !isCatalogVideoModelId(input.model) ||
+    (input.duration !== undefined && input.aspectRatio !== undefined)
+  ) {
+    return normalized;
+  }
+  const catalog = resolveCatalogVideoModel(input.model)?.model;
+  if (!catalog) return normalized;
+  let next = input;
+  if (input.duration === undefined) {
+    next = { ...next, duration: catalog.defaultDuration };
+  }
+  if (input.aspectRatio === undefined) {
+    next = { ...next, aspectRatio: defaultCatalogAspectRatio(catalog.aspectRatios) };
+  }
+  return next;
+}
+
+function rejectCatalogReferenceAssets(value: unknown, ctx: z.RefinementCtx) {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return;
+  const input = value as Record<string, unknown>;
+  if (typeof input.model !== "string" || !isCatalogVideoModelId(input.model)) return;
+  const referenceAssets = input.referenceAssets;
+  if (
+    referenceAssets !== undefined &&
+    (!Array.isArray(referenceAssets) || referenceAssets.length > 0)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["referenceAssets"],
+      message: "This model accepts text-to-video only and does not accept attached media",
+    });
+  }
+}
+
+export const generateVideoSchema = z.preprocess(
+  normalizeVideoRequestInput,
+  z
+    .unknown()
+    .superRefine(rejectCatalogReferenceAssets)
+    .pipe(generateVideoObjectSchema.superRefine(validateGenerateVideoInput)),
 );
 
 export type GenerateVideo = z.infer<typeof generateVideoSchema>;
 
+const generateVideoTaskObjectSchema = generateVideoObjectSchema.extend({
+  projectId: z.guid().optional(),
+  referenceAssets: z.array(privateAvatarAssetReferenceSchema).max(9).optional(),
+});
+
 export const generateVideoTaskSchema = z.preprocess(
-  normalizeLegacyVideoReferenceImage,
-  generateVideoObjectSchema
-    .extend({
-      projectId: z.guid().optional(),
-      // Server-only: private-avatar review asset refs. Public video schemas never accept this.
-      referenceAssets: z.array(privateAvatarAssetReferenceSchema).max(9).optional(),
-    })
-    .superRefine(validateMuseVideo2)
-    .refine((value) => isVideoDurationInRange(value.model, value.duration), {
-      message: "Unsupported duration for this video model",
-      path: ["duration"],
-    }),
+  normalizeVideoRequestInput,
+  generateVideoTaskObjectSchema.superRefine(validateGenerateVideoInput),
 );
 export type GenerateVideoTaskRequest = z.infer<typeof generateVideoTaskSchema>;
+
+const storedGenerateVideoObjectSchema = generateVideoObjectSchema.extend({
+  model: storedVideoModelSchema.default("veo-3.1-fast-generate-preview"),
+});
+
+function validateStoredVideoInput(value: VideoGenerationValidationInput, ctx: z.RefinementCtx) {
+  if (isCatalogVideoModelId(value.model)) return;
+  validateMuseVideo2(value, ctx);
+  if (!isVideoDurationInRange(value.model, value.duration)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["duration"],
+      message: "Unsupported duration for this video model",
+    });
+  }
+}
+
+export const storedGenerateVideoSchema = z.preprocess(
+  normalizeVideoRequestInput,
+  storedGenerateVideoObjectSchema.superRefine(validateStoredVideoInput),
+);
+export type StoredGenerateVideo = z.infer<typeof storedGenerateVideoSchema>;
+
+export const storedGenerateVideoTaskSchema = z.preprocess(
+  normalizeVideoRequestInput,
+  storedGenerateVideoObjectSchema
+    .extend({
+      projectId: z.guid().optional(),
+      referenceAssets: z.array(privateAvatarAssetReferenceSchema).max(9).optional(),
+    })
+    .superRefine(validateStoredVideoInput),
+);
+export type StoredGenerateVideoTaskRequest = z.infer<typeof storedGenerateVideoTaskSchema>;
 
 const marketingToolSlugSchema = z
   .string()

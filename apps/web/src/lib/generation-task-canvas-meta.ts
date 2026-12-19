@@ -1,15 +1,17 @@
 import {
   type AIModel,
+  type BuiltInVideoModel,
   extractImageTaskPayload,
   extractVideoTaskPayload,
   findToolModel,
   type GenerationTaskMoodboardMetadata,
   type GenerationTaskResult,
   type GenerationTaskSummary,
+  getVideoModelConfig,
   IMAGE_MODEL_REGISTRY,
+  isCatalogVideoModelId,
   type MidjourneyOptions,
   VIDEO_MODEL_REGISTRY,
-  type VideoModel,
 } from "@repo/shared";
 import { normalizeAspectRatio } from "./aspect-ratio";
 import { writeGenerationBinding } from "./generation-binding";
@@ -56,9 +58,16 @@ function getModelName(modelId: string): string {
     return image.name;
   }
 
-  const video = VIDEO_MODEL_REGISTRY[modelId as VideoModel];
+  const video = VIDEO_MODEL_REGISTRY[modelId as BuiltInVideoModel];
   if (video) {
     return video.name;
+  }
+
+  if (isCatalogVideoModelId(modelId)) {
+    try {
+      const catalogModel = getVideoModelConfig(modelId);
+      if (catalogModel?.name) return catalogModel.name;
+    } catch {}
   }
 
   return modelId;

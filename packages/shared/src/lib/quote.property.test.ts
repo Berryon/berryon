@@ -11,6 +11,7 @@ import { supplierMicroUsdFromCharge } from "../config/pricing";
 import {
   type AIModel,
   aspectRatioSchema,
+  type BuiltInVideoModel,
   imageQualitySchema,
   imageSizeSchema,
   type VideoModel,
@@ -108,7 +109,7 @@ describe("pricing quote properties", () => {
   it("never bills a longer video less than a shorter one at the same model and resolution", () => {
     // Durations and resolutions a model supports; the API rejects anything else before pricing.
     const supportedPair = fc.constantFrom(...videoModels).chain((modelId) => {
-      const model = VIDEO_MODEL_REGISTRY[modelId];
+      const model = VIDEO_MODEL_REGISTRY[modelId as BuiltInVideoModel];
       const duration = fc.constantFrom(...model.supportedDurations);
       return fc.record({
         modelId: fc.constant(modelId),

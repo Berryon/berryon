@@ -2,8 +2,11 @@ import assert from "node:assert/strict";
 import test, { after, afterEach } from "node:test";
 import {
   getActivePricingTariffs,
+  getAvailableVideoModels,
+  isAvailableVideoModel,
   type PricingTariffSnapshot,
   quoteImageMicroUsd,
+  quoteVideoMicroUsd,
 } from "@repo/shared";
 import { env } from "../env";
 import { installDomTestGlobals } from "./dom-test-setup";
@@ -60,6 +63,77 @@ test("fetches and caches tariffs inside browser and refreshes when forced", asyn
 
   await refreshWebPricingTariffs({ force: true, nowMs: 2_000, fetchImpl });
   assert.equal(calls, 2);
+});
+
+test("requests the catalog pricing shape and refreshes dynamic video models", async () => {
+  env.VITE_SELF_HOST_MODE = false;
+  const catalogModel = {
+    id: "catalog-seedance-catalog-test",
+    name: "Seedance Catalog Test",
+    adapter: "apimart-seedance-text-v1",
+    upstreamModel: "seedance-catalog-test",
+    durations: [4, 5, 6],
+    defaultDuration: 5,
+    aspectRatios: ["16:9", "9:16"],
+    defaultResolution: "720p",
+    rates: { "480p": 100_000, "720p": 200_000, "1080p": 300_000 },
+  } as const;
+  const withCatalog: PricingTariffSnapshot = {
+    ...sampleSnapshot,
+    revision: "000010-20261218T120000Z-cccc3333",
+    videoModels: [catalogModel],
+  };
+  const updated: PricingTariffSnapshot = {
+    ...withCatalog,
+    revision: "000011-20261218T130000Z-dddd4444",
+    videoModels: [
+      { ...catalogModel, name: "Seedance Catalog Updated", rates: { "720p": 250_000 } },
+    ],
+  };
+  const urls: string[] = [];
+  const fetchImpl: typeof fetch = async (input) => {
+    urls.push(String(input));
+    return Response.json({
+      success: true,
+      data: { tariffs: urls.length === 1 ? withCatalog : updated },
+    });
+  };
+  const first = await refreshWebPricingTariffs({ nowMs: 1_000, fetchImpl });
+  assert.equal(first?.revision, withCatalog.revision);
+  assert.match(urls[0] ?? "", /\/api\/pricing-tariffs\?catalog=1$/);
+  assert.equal(urls.length, 1);
+  assert.ok(getAvailableVideoModels().some((model) => model.id === catalogModel.id));
+  assert.equal(isAvailableVideoModel(catalogModel.id), true);
+  assert.equal(
+    quoteVideoMicroUsd({ modelId: catalogModel.id, duration: 5, resolution: "720p" }).microUsd,
+    5 * 200_000 * 1.2,
+  );
+
+  await refreshWebPricingTariffs({ nowMs: 1_001, fetchImpl });
+  assert.equal(urls.length, 1);
+
+  await refreshWebPricingTariffs({ force: true, nowMs: 2_000, fetchImpl });
+  assert.equal(urls.length, 2);
+  const updatedModel = getAvailableVideoModels().find((model) => model.id === catalogModel.id);
+  assert.equal(updatedModel?.name, "Seedance Catalog Updated");
+  assert.deepEqual(updatedModel?.supportedResolutions, ["720p"]);
+  assert.equal(
+    quoteVideoMicroUsd({ modelId: catalogModel.id, duration: 5, resolution: "720p" }).microUsd,
+    5 * 250_000 * 1.2,
+  );
+
+  const legacy: PricingTariffSnapshot = {
+    ...sampleSnapshot,
+    revision: "000012-20261218T140000Z-eeee5555",
+  };
+  const cleared = await refreshWebPricingTariffs({
+    force: true,
+    nowMs: 3_000,
+    fetchImpl: async () => Response.json({ success: true, data: { tariffs: legacy } }),
+  });
+  assert.equal(cleared?.revision, legacy.revision);
+  assert.equal(isAvailableVideoModel(catalogModel.id), false);
+  assert.ok(!getAvailableVideoModels().some((model) => model.id === catalogModel.id));
 });
 
 test("skips fetching during self-host mode and preserves snapshot on invalid payload", async () => {

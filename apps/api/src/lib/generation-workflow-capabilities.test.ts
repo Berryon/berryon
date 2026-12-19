@@ -1,4 +1,12 @@
-import { IMAGE_MODEL_REGISTRY, VIDEO_MODEL_REGISTRY } from "@repo/shared";
+import {
+  IMAGE_MODEL_REGISTRY,
+  type PricingTariffSnapshot,
+  SEEDANCE_2_5_MODEL_IDS,
+  SEEDANCE_2_5_MODELS,
+  SEEDANCE_2_5_WORKFLOW_VIDEO_MODELS,
+  setActivePricingTariffs,
+  VIDEO_MODEL_REGISTRY,
+} from "@repo/shared";
 import { describe, expect, it } from "vitest";
 import {
   getWorkflowCapabilityProvider,
@@ -33,6 +41,23 @@ describe("Workflow capability registry", () => {
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:happywan");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:happywan-prime");
     expect(new Set(WORKFLOW_CAPABILITY_KEYS).size).toBe(WORKFLOW_CAPABILITY_KEYS.length);
+  });
+
+  it("admits the Seedance 2.5 family only by explicit workflow adapter selection", () => {
+    expect(SEEDANCE_2_5_WORKFLOW_VIDEO_MODELS).toEqual([...SEEDANCE_2_5_MODEL_IDS]);
+    const keys = new Set<string>(WORKFLOW_CAPABILITY_KEYS);
+    for (const modelId of SEEDANCE_2_5_MODEL_IDS) {
+      const spec = SEEDANCE_2_5_MODELS[modelId];
+      const admitted = spec.workflow.videoGenerateAdapter === "apimart";
+      expect(admitted).toBe(true);
+      expect(keys.has(`video_generate:apimart:${modelId}`)).toBe(admitted);
+      expect(
+        getWorkflowCapabilityProvider({ taskType: "video_generate", providerModel: modelId }),
+      ).toBe(admitted ? "apimart" : null);
+      expect(
+        getWorkflowCapabilityProvider({ taskType: "video_edit", providerModel: modelId }),
+      ).toBeNull();
+    }
   });
 
   it("routes Nano Banana 2.1 generation and reference editing to fal", () => {
@@ -111,4 +136,73 @@ it("covers every selectable image/video model, with and without reference media"
   expect(
     getWorkflowCapabilityProvider({ taskType: "video_edit", providerModel: "magi-2" }),
   ).toBeNull();
+});
+
+it("admits only active unpaused catalog entries for text-to-video generation", () => {
+  const catalogModel: NonNullable<PricingTariffSnapshot["videoModels"]>[number] = {
+    id: "catalog-seedance-3.0",
+    name: "Seedance 3.0",
+    adapter: "apimart-seedance-text-v1",
+    upstreamModel: "seedance-3.0",
+    durations: [4, 5, 8],
+    defaultDuration: 8,
+    aspectRatios: ["auto", "16:9"],
+    defaultResolution: "720p",
+    rates: { "720p": 200_000 },
+  };
+  const snapshot = (
+    patch: Partial<Pick<PricingTariffSnapshot, "pausedModels" | "videoModels">> = {},
+  ): PricingTariffSnapshot => ({
+    schemaVersion: 1,
+    revision: "000004-20261219T130000Z-catalog1",
+    updatedAt: "2026-12-19T13:00:00Z",
+    profiles: {},
+    videoModels: [catalogModel],
+    ...patch,
+  });
+  try {
+    setActivePricingTariffs(snapshot());
+    expect(
+      getWorkflowCapabilityProvider({
+        taskType: "video_generate",
+        providerModel: catalogModel.id,
+      }),
+    ).toBe("apimart");
+    expect(
+      getWorkflowCapabilityProvider({
+        taskType: "video_generate",
+        providerModel: catalogModel.id,
+        mediaInputCount: 1,
+      }),
+    ).toBeNull();
+    expect(
+      getWorkflowCapabilityProvider({
+        taskType: "video_edit",
+        providerModel: catalogModel.id,
+      }),
+    ).toBeNull();
+    expect(
+      getWorkflowCapabilityProvider({
+        taskType: "image_generate",
+        providerModel: catalogModel.id,
+      }),
+    ).toBeNull();
+
+    setActivePricingTariffs(snapshot({ pausedModels: ["apimart/seedance-3.0"] }));
+    expect(
+      getWorkflowCapabilityProvider({
+        taskType: "video_generate",
+        providerModel: catalogModel.id,
+      }),
+    ).toBeNull();
+    setActivePricingTariffs(snapshot({ videoModels: [] }));
+    expect(
+      getWorkflowCapabilityProvider({
+        taskType: "video_generate",
+        providerModel: catalogModel.id,
+      }),
+    ).toBeNull();
+  } finally {
+    setActivePricingTariffs(null);
+  }
 });

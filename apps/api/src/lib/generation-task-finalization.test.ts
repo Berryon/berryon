@@ -1,8 +1,8 @@
-import { taskChargeReceiptSchema } from "@repo/shared";
+import { setActivePricingTariffs, taskChargeReceiptSchema } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import { db } from "../db";
-import { aiImages, aiUsageHistory, balanceLedger, user } from "../db/schema";
+import { aiImages, aiUsageHistory, balanceLedger, generationTasks, user } from "../db/schema";
 import { MockAIService, MockR2Service } from "../test/mocks";
 import { createTestUser } from "../test/setup";
 import { createFalTaskRunner } from "./fal-task-runner";
@@ -101,4 +101,59 @@ it("settles three uploaded images from a four-image provider request exactly onc
       },
     },
   ]);
+});
+
+it("executes a pinned catalog video spec without a process catalog", async () => {
+  const account = await createTestUser({ balanceMicroUsd: 0 });
+  const aiService = new MockAIService();
+  const r2Service = new MockR2Service();
+  const repository = new GenerationTaskRepository();
+  const id = crypto.randomUUID();
+  const executionSpec = {
+    version: 1 as const,
+    adapterKind: "apimart-video" as const,
+    endpoint: "v1/videos/generations",
+    input: {
+      model: "seedance-3.0",
+      prompt: "A harbor at dawn",
+      duration: 8,
+      size: "adaptive",
+      resolution: "720p",
+      generate_audio: true,
+    },
+  };
+  const request = {
+    prompt: "A harbor at dawn",
+    model: "catalog-seedance-3.0",
+    duration: 8,
+    aspectRatio: "auto",
+    resolution: "720p",
+  };
+  await db.insert(generationTasks).values({
+    id,
+    userId: account.id,
+    type: "video_generate",
+    provider: "apimart",
+    providerModel: request.model,
+    status: "queued",
+    priority: 0,
+    requestPayload: { ...request, executionSpec },
+    reservedMicroUsd: 1,
+    reservationStatus: "reserved",
+  });
+  try {
+    setActivePricingTariffs(null);
+    const task = await repository.claimNextQueuedTask({ staleAfterMs: 30_000 });
+    if (!task) throw new Error("Expected catalog video task claim");
+    const run = createFalTaskRunner({
+      aiService,
+      r2Service,
+      providerConcurrency: { fal: 1, apimart: 1 },
+      logger: { log: vi.fn() },
+    });
+    expect(await run(task)).toEqual({ status: "succeeded" });
+    expect(aiService.getVideoCalls()).toEqual([{ ...request, executionSpec }]);
+  } finally {
+    setActivePricingTariffs(null);
+  }
 });

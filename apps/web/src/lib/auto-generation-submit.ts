@@ -4,7 +4,8 @@ import {
 } from "@/components/canvas/chat-composer-document";
 import { writeDirectGenerationPreferences } from "@/stores/agent-direct-generation-preferences";
 import { useAgentStore } from "@/stores/use-agent-store";
-import type { PendingGenerationDraft } from "./generation-params";
+import { clampVideoParamsForModel, type PendingGenerationDraft } from "./generation-params";
+import { isVideoModelIdAvailable, resolveVideoModelConfig } from "./video-model-catalog";
 
 export function createHomeComposerDocument(
   draft: PendingGenerationDraft,
@@ -67,9 +68,25 @@ export function restoreHomeGenerationPreferences(
     useAgentStore.getState().setChatComposerMode("agent", projectId);
     return;
   }
+  const videoModel =
+    resolveVideoModelConfig(params.currentVideoModel.id) ?? params.currentVideoModel;
+  const videoAvailable = isVideoModelIdAvailable(videoModel.id);
+  const clampedVideo = videoAvailable
+    ? clampVideoParamsForModel(videoModel, {
+        videoAspectRatio: params.videoAspectRatio,
+        videoInputMode: params.videoInputMode,
+        videoDuration: params.videoDuration,
+        videoResolution: params.videoResolution,
+      })
+    : {
+        videoAspectRatio: params.videoAspectRatio,
+        videoInputMode: params.videoInputMode,
+        videoDuration: params.videoDuration,
+        videoResolution: params.videoResolution,
+      };
   useAgentStore.setState({
     directImageModel: params.currentModel,
-    directVideoModel: params.currentVideoModel,
+    directVideoModel: videoModel,
     directImageAspectRatio: params.aspectRatio,
     directImageSize: params.imageSize,
     directImageCount: params.numberOfImages,
@@ -77,9 +94,9 @@ export function restoreHomeGenerationPreferences(
     directImageWidth: params.width,
     directImageHeight: params.height,
     directMidjourneyOptions: params.midjourneyOptions,
-    directVideoAspectRatio: params.videoAspectRatio,
-    directVideoDuration: params.videoDuration,
-    directVideoResolution: params.videoResolution,
+    directVideoAspectRatio: clampedVideo.videoAspectRatio,
+    directVideoDuration: clampedVideo.videoDuration,
+    directVideoResolution: clampedVideo.videoResolution,
     directVideoInputMode: params.videoInputMode,
   });
   useAgentStore
@@ -100,11 +117,11 @@ export function restoreHomeGenerationPreferences(
       midjourneyOptions: params.midjourneyOptions,
     },
     video: {
-      modelId: params.currentVideoModel.id,
-      videoAspectRatio: params.videoAspectRatio,
-      videoDuration: params.videoDuration,
-      videoResolution: params.videoResolution,
-      videoInputMode: params.videoInputMode,
+      modelId: videoModel.id,
+      videoAspectRatio: clampedVideo.videoAspectRatio,
+      videoDuration: clampedVideo.videoDuration,
+      videoResolution: clampedVideo.videoResolution,
+      videoInputMode: params.videoInputMode === undefined ? undefined : clampedVideo.videoInputMode,
     },
   });
 }

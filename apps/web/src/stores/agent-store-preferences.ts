@@ -1,13 +1,17 @@
 import {
   type AIModel,
   getImageModelConfig,
-  getVideoModelConfig,
   type ImageModelConfig,
-  type VideoModel,
+  MAX_AGENT_GENERATION_MODEL_PREFERENCES,
   type VideoModelConfig,
 } from "@repo/shared";
 import type { StoreApi } from "zustand";
 import { clampImageParamsForModel, clampVideoParamsForModel } from "@/lib/generation-params";
+import {
+  isVideoModelIdAvailable,
+  refreshVideoModelConfig,
+  resolveVideoModelConfig,
+} from "@/lib/video-model-catalog";
 import {
   readDirectGenerationPreferences,
   writeDirectGenerationPreferences,
@@ -26,6 +30,10 @@ import {
 } from "./ai-store-constants";
 
 const COMPOSER_MODE_STORAGE_KEY = "berryon-chat-composer-mode";
+
+function getAvailableVideoModels(models: readonly VideoModelConfig[]): VideoModelConfig[] {
+  return models.filter((model) => isVideoModelIdAvailable(model.id));
+}
 
 function persistAgentModelPreferences(projectId: string | null, state: AgentState): void {
   if (!projectId) return;
@@ -112,7 +120,7 @@ export function createAgentPreferenceState(
       persistAgentModelPreferences(projectId, get());
     },
     setChatVideoModel: (model: VideoModelConfig, projectId: string | null) => {
-      set({ chatVideoModel: model });
+      set({ chatVideoModel: refreshVideoModelConfig(model) });
       persistAgentModelPreferences(projectId, get());
     },
     setChatImageModelEnabled: (
@@ -124,6 +132,9 @@ export function createAgentPreferenceState(
         // Auto means every model is available; individual edits only apply once Auto is off.
         if (state.chatAutoModel) return state;
         const current = state.chatImageModels;
+        const alreadySelected = current.some((item) => item.id === model.id);
+        if (enabled && !alreadySelected && current.length >= MAX_AGENT_GENERATION_MODEL_PREFERENCES)
+          return state;
         const next = enabled
           ? [...current.filter((item) => item.id !== model.id), model]
           : current.filter((item) => item.id !== model.id);
@@ -145,9 +156,17 @@ export function createAgentPreferenceState(
         // Auto means every model is available; individual edits only apply once Auto is off.
         if (state.chatAutoModel) return state;
         const current = state.chatVideoModels;
+        const selected = refreshVideoModelConfig(model);
+        const alreadySelected = current.some((item) => item.id === selected.id);
+        if (
+          enabled &&
+          !alreadySelected &&
+          getAvailableVideoModels(current).length >= MAX_AGENT_GENERATION_MODEL_PREFERENCES
+        )
+          return state;
         const next = enabled
-          ? [...current.filter((item) => item.id !== model.id), model]
-          : current.filter((item) => item.id !== model.id);
+          ? [...current.filter((item) => item.id !== selected.id), selected]
+          : current.filter((item) => item.id !== selected.id);
         // Keep at least one model checked; turn Auto back on with the Auto switch.
         if (next.length === 0) return state;
         return {
@@ -174,11 +193,26 @@ export function createAgentPreferenceState(
     getChatGenerationOverrides: () => {
       const state = get();
       if (state.chatAutoModel) return undefined;
+      const imageModels = state.chatImageModels.slice(0, MAX_AGENT_GENERATION_MODEL_PREFERENCES);
+      const selectedVideoModels = getAvailableVideoModels(state.chatVideoModels);
+      const fallbackVideoModel =
+        state.chatVideoModels.length === 0 && isVideoModelIdAvailable(state.chatVideoModel.id)
+          ? state.chatVideoModel
+          : undefined;
+      const videoModels = (
+        state.chatVideoModels.length > 0
+          ? selectedVideoModels
+          : fallbackVideoModel
+            ? [fallbackVideoModel]
+            : []
+      ).slice(0, MAX_AGENT_GENERATION_MODEL_PREFERENCES);
       return {
-        imageModelId: state.chatImageModels[0]?.id ?? state.chatImageModel.id,
-        videoModelId: state.chatVideoModels[0]?.id ?? state.chatVideoModel.id,
-        imageModelIds: state.chatImageModels.map((model) => model.id),
-        videoModelIds: state.chatVideoModels.map((model) => model.id),
+        imageModelId: imageModels[0]?.id ?? state.chatImageModel.id,
+        imageModelIds: imageModels.map((model) => model.id),
+        ...(videoModels.length > 0 && {
+          videoModelId: videoModels[0]!.id,
+          videoModelIds: videoModels.map((model) => model.id),
+        }),
       };
     },
     hydrateAgentModelPreferences: (projectId: string | null) => {
@@ -192,13 +226,13 @@ export function createAgentPreferenceState(
           ? getImageModelConfig(resolved.imageModelIds[0] as AIModel)
           : undefined;
         videoModel = resolved.videoModelIds[0]
-          ? getVideoModelConfig(resolved.videoModelIds[0] as VideoModel)
+          ? resolveVideoModelConfig(resolved.videoModelIds[0])
           : undefined;
       } catch {
         return;
       }
       const imageModels: ImageModelConfig[] = [];
-      for (const id of resolved.imageModelIds) {
+      for (const id of resolved.imageModelIds.slice(0, MAX_AGENT_GENERATION_MODEL_PREFERENCES)) {
         try {
           imageModels.push(getImageModelConfig(id as AIModel));
         } catch {
@@ -206,9 +240,10 @@ export function createAgentPreferenceState(
         }
       }
       const videoModels: VideoModelConfig[] = [];
-      for (const id of resolved.videoModelIds) {
+      for (const id of resolved.videoModelIds.slice(0, MAX_AGENT_GENERATION_MODEL_PREFERENCES)) {
         try {
-          videoModels.push(getVideoModelConfig(id as VideoModel));
+          const config = resolveVideoModelConfig(id);
+          if (config) videoModels.push(config);
         } catch {
           // Skip ids that are no longer registered.
         }
@@ -262,14 +297,20 @@ export function createAgentPreferenceState(
     },
     setDirectVideoModel: (model: VideoModelConfig, projectId: string | null) => {
       const state = get();
-      const clamped = clampVideoParamsForModel(model, {
+      const freshModel = refreshVideoModelConfig(model);
+      if (!isVideoModelIdAvailable(freshModel.id)) {
+        set({ directVideoModel: freshModel });
+        persistDirectGenerationPreferences(projectId, get());
+        return;
+      }
+      const clamped = clampVideoParamsForModel(freshModel, {
         videoAspectRatio: state.directVideoAspectRatio,
         videoInputMode: state.directVideoInputMode,
         videoDuration: state.directVideoDuration,
         videoResolution: state.directVideoResolution,
       });
       set({
-        directVideoModel: model,
+        directVideoModel: freshModel,
         directVideoInputMode: state.directVideoInputMode ? clamped.videoInputMode : undefined,
         directVideoAspectRatio: clamped.videoAspectRatio,
         directVideoDuration: clamped.videoDuration,
@@ -394,7 +435,7 @@ export function createAgentPreferenceState(
       let videoModel: VideoModelConfig | undefined;
       try {
         imageModel = getImageModelConfig(preferences.image.modelId as AIModel);
-        videoModel = getVideoModelConfig(preferences.video.modelId as VideoModel);
+        videoModel = resolveVideoModelConfig(preferences.video.modelId);
       } catch {
         set(getDefaultDirectGenerationState());
         return;
@@ -404,7 +445,15 @@ export function createAgentPreferenceState(
         return;
       }
       const imageClamped = clampImageParamsForModel(imageModel, preferences.image);
-      const videoClamped = clampVideoParamsForModel(videoModel, preferences.video);
+      const videoAvailable = isVideoModelIdAvailable(videoModel.id);
+      const videoClamped = videoAvailable
+        ? clampVideoParamsForModel(videoModel, preferences.video)
+        : {
+            videoAspectRatio: preferences.video.videoAspectRatio,
+            videoInputMode: preferences.video.videoInputMode,
+            videoDuration: preferences.video.videoDuration,
+            videoResolution: preferences.video.videoResolution,
+          };
       set({
         directImageModel: imageModel,
         directImageAspectRatio: imageClamped.aspectRatio,

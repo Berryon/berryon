@@ -12,10 +12,13 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useCostLabel } from "@/lib/billing-display";
+import { clampVideoParamsForModel } from "@/lib/generation-params";
 import { getModelIcon } from "@/lib/model-icons";
+import { isVideoModelIdAvailable, useFreshVideoModelConfig } from "@/lib/video-model-catalog";
 import type { MediaMode } from "@/stores/ai-store-constants";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
+import { useAgentVideoModelCatalogSync } from "@/stores/video-model-catalog-sync";
 import { ModelOptionList, type ModelOptionListProps, modelMenuName } from "./model-select";
 import { SettingsPanel } from "./settings-panel";
 
@@ -62,8 +65,10 @@ export function DirectGenerationSettings({
     }
   }, [open, view]);
 
+  useAgentVideoModelCatalogSync();
   const directImageModel = useAgentStore((s) => s.directImageModel);
-  const directVideoModel = useAgentStore((s) => s.directVideoModel);
+  const storedDirectVideoModel = useAgentStore((s) => s.directVideoModel);
+  const directVideoModel = useFreshVideoModelConfig(storedDirectVideoModel);
   const directImageAspectRatio = useAgentStore((s) => s.directImageAspectRatio);
   const directImageSize = useAgentStore((s) => s.directImageSize);
   const directImageCount = useAgentStore((s) => s.directImageCount);
@@ -96,9 +101,28 @@ export function DirectGenerationSettings({
   const setDirectVideoDuration = useAgentStore((s) => s.setDirectVideoDuration);
   const setDirectVideoResolution = useAgentStore((s) => s.setDirectVideoResolution);
 
+  const directVideoAvailable = isVideoModelIdAvailable(directVideoModel.id);
+  const clampedDirectVideo = directVideoAvailable
+    ? clampVideoParamsForModel(directVideoModel, {
+        videoAspectRatio: directVideoAspectRatio,
+        videoInputMode: directVideoInputMode,
+        videoDuration: directVideoDuration,
+        videoResolution: directVideoResolution,
+      })
+    : {
+        videoAspectRatio: directVideoAspectRatio,
+        videoInputMode: directVideoInputMode,
+        videoDuration: directVideoDuration,
+        videoResolution: directVideoResolution,
+      };
+
   let summary: string;
   if (mediaMode === "video") {
-    summary = [directVideoAspectRatio, directVideoResolution, `${directVideoDuration}s`]
+    summary = [
+      clampedDirectVideo.videoAspectRatio,
+      clampedDirectVideo.videoResolution,
+      `${clampedDirectVideo.videoDuration}s`,
+    ]
       .filter(Boolean)
       .join(" · ");
   } else if (directImageModel.longImage) {
@@ -260,15 +284,18 @@ export function DirectGenerationSettings({
               }}
               videoSettingsProps={{
                 currentVideoModel: directVideoModel,
-                videoAspectRatio: directVideoAspectRatio,
+                videoAspectRatio: clampedDirectVideo.videoAspectRatio,
                 setVideoAspectRatio: (ratio: VideoAspectRatio) =>
                   setDirectVideoAspectRatio(ratio, projectId),
-                videoDuration: directVideoDuration,
+                videoDuration: clampedDirectVideo.videoDuration,
                 setVideoDuration: (duration: number) => setDirectVideoDuration(duration, projectId),
-                videoResolution: directVideoResolution,
+                videoResolution: clampedDirectVideo.videoResolution,
                 setVideoResolution: (resolution: VideoResolution) =>
                   setDirectVideoResolution(resolution, projectId),
-                videoInputMode: directVideoInputMode,
+                videoInputMode:
+                  directVideoInputMode === undefined
+                    ? undefined
+                    : clampedDirectVideo.videoInputMode,
                 referenceCount,
               }}
             />

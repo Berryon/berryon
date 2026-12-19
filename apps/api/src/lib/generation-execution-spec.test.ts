@@ -1,5 +1,9 @@
 import { parseGenerationExecutionSpec } from "@repo/generation-core";
-import type { GenerateVideoTaskRequest } from "@repo/shared";
+import {
+  type GenerateVideoTaskRequest,
+  type PricingTariffSnapshot,
+  setActivePricingTariffs,
+} from "@repo/shared";
 import { describe, expect, it } from "vitest";
 import { buildFalVideoRequest } from "./fal-video-request";
 import {
@@ -267,6 +271,107 @@ describe("compileGenerationExecutionSpec", () => {
         "apimart",
       ),
     ).toMatchObject({ adapterKind: "apimart-video", input: { image_urls: [expect.any(String)] } });
+  });
+
+  it("compiles only validated catalog text-to-video requests for APIMart", () => {
+    const catalogModel: NonNullable<PricingTariffSnapshot["videoModels"]>[number] = {
+      id: "catalog-seedance-3.0",
+      name: "Seedance 3.0",
+      adapter: "apimart-seedance-text-v1",
+      upstreamModel: "seedance-3.0",
+      durations: [4, 5, 8],
+      defaultDuration: 8,
+      aspectRatios: ["auto", "16:9", "9:16"],
+      defaultResolution: "720p",
+      rates: { "480p": 100_000, "720p": 200_000 },
+    };
+    setActivePricingTariffs({
+      schemaVersion: 1,
+      revision: "000004-20261219T130000Z-catalog1",
+      updatedAt: "2026-12-19T13:00:00Z",
+      profiles: {},
+      videoModels: [catalogModel],
+    });
+    try {
+      const compiled = compileGenerationExecutionSpec(
+        {
+          type: "video_generate",
+          request: {
+            prompt: "A harbor at dawn",
+            model: catalogModel.id,
+            aspectRatio: "auto",
+            duration: 8,
+          },
+        },
+        "apimart",
+      );
+      expect(compiled).toEqual({
+        version: 1,
+        adapterKind: "apimart-video",
+        endpoint: "v1/videos/generations",
+        input: {
+          model: "seedance-3.0",
+          prompt: "A harbor at dawn",
+          duration: 8,
+          size: "adaptive",
+          resolution: "720p",
+          generate_audio: true,
+        },
+      });
+      expect(() =>
+        compileGenerationExecutionSpec(
+          {
+            type: "video_generate",
+            request: {
+              prompt: "Do not send to fal",
+              model: catalogModel.id,
+              aspectRatio: "16:9",
+              duration: 8,
+            },
+          },
+          "fal",
+        ),
+      ).toThrow(/only supported by APIMart/);
+      expect(() =>
+        compileGenerationExecutionSpec(
+          {
+            type: "video_generate",
+            request: {
+              prompt: "No media",
+              model: catalogModel.id,
+              aspectRatio: "16:9",
+              duration: 8,
+              referenceImages: ["https://img.example/a.png"],
+            },
+          },
+          "apimart",
+        ),
+      ).toThrow(/text-to-video only/);
+
+      setActivePricingTariffs({
+        schemaVersion: 1,
+        revision: "000005-20261219T130000Z-delisted",
+        updatedAt: "2026-12-19T13:00:00Z",
+        profiles: {},
+        videoModels: [],
+      });
+      expect(() =>
+        compileGenerationExecutionSpec(
+          {
+            type: "video_generate",
+            request: {
+              prompt: "Delisted",
+              model: catalogModel.id,
+              aspectRatio: "16:9",
+              duration: 8,
+            },
+          },
+          "apimart",
+        ),
+      ).toThrow(/unavailable/);
+    } finally {
+      setActivePricingTariffs(null);
+    }
   });
 
   it("carries an explicit silent-audio flag into the compiled APIMart video body", () => {

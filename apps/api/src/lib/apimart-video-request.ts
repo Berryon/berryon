@@ -1,11 +1,23 @@
+import { isDeepStrictEqual } from "node:util";
+import type { GenerationExecutionSpec } from "@repo/generation-core";
 import {
+  type BuiltInVideoModel,
   buildHappyWanApimartBody,
   buildMagi2ApimartBody,
+  isCatalogVideoModelId,
   isHappyWanModel,
   MAGI_2_MODEL_ID,
-  type VideoModel,
+  type PricingTariffSnapshot,
+  SEEDANCE_2_5_APIMART_MODEL_CONFIGS,
   type VideoResolution,
 } from "@repo/shared";
+import {
+  catalogVideoRequestHasMedia,
+  getValidatedCatalogVideoModel,
+  resolveCatalogVideoAspectRatio,
+  resolveCatalogVideoDuration,
+  resolveCatalogVideoResolution,
+} from "./catalog-video-model";
 import type { EditVideoParams, GenerateVideoParams } from "./generation-types";
 
 interface ApimartVideoModelConfig {
@@ -25,7 +37,7 @@ interface ApimartVideoModelConfig {
 }
 
 const APIMART_VIDEO_MODEL_CONFIGS: Record<
-  Exclude<VideoModel, "muse-video-2">,
+  Exclude<BuiltInVideoModel, "muse-video-2">,
   ApimartVideoModelConfig
 > = {
   "veo-3.1-fast-generate-preview": {
@@ -67,19 +79,7 @@ const APIMART_VIDEO_MODEL_CONFIGS: Record<
     defaultResolution: "720p",
     useImageWithRoles: true,
   },
-  "seedance-2.5": {
-    model: "seedance-2.5",
-    aspectRatioField: "size",
-    audioField: "generate_audio",
-    defaultResolution: "720p",
-  },
-  "seedance-2-5-flash": {
-    model: "seedance-2-5-flash",
-    aspectRatioField: "size",
-    autoAspectRatioValue: "adaptive",
-    audioField: "generate_audio",
-    defaultResolution: "720p",
-  },
+  ...SEEDANCE_2_5_APIMART_MODEL_CONFIGS,
   "seedance-2.0-fast": {
     model: "doubao-seedance-2.0-fast",
     aspectRatioField: "size",
@@ -179,10 +179,16 @@ export type ResolvedVideoEditMedia = {
   referenceImageUrls?: string[];
 };
 
+type ApimartBuiltInVideoModel = keyof typeof APIMART_VIDEO_MODEL_CONFIGS;
+
 function getModelConfig(modelId: string | undefined): ApimartVideoModelConfig {
-  const internalModel = (modelId || "veo-3.1-fast-generate-preview") as VideoModel;
-  const config =
-    internalModel === "muse-video-2" ? undefined : APIMART_VIDEO_MODEL_CONFIGS[internalModel];
+  const internalModel = modelId || "veo-3.1-fast-generate-preview";
+  if (isCatalogVideoModelId(internalModel)) {
+    throw new Error(`Model ${internalModel} is not supported by APIMart video adapter`);
+  }
+  const config = Object.hasOwn(APIMART_VIDEO_MODEL_CONFIGS, internalModel)
+    ? APIMART_VIDEO_MODEL_CONFIGS[internalModel as ApimartBuiltInVideoModel]
+    : undefined;
   if (!config) {
     throw new Error(`Model ${internalModel} is not supported by APIMart video adapter`);
   }
@@ -190,13 +196,151 @@ function getModelConfig(modelId: string | undefined): ApimartVideoModelConfig {
 }
 
 export function canApimartExecuteVideoModel(modelId: string): boolean {
-  return modelId in APIMART_VIDEO_MODEL_CONFIGS;
+  if (isCatalogVideoModelId(modelId)) return getValidatedCatalogVideoModel(modelId) !== null;
+  return Object.hasOwn(APIMART_VIDEO_MODEL_CONFIGS, modelId);
+}
+
+export interface ApimartVideoRequestOptions {
+  tariffs?: PricingTariffSnapshot | null;
+  ignoreExecutionSpec?: boolean;
+}
+
+function buildCatalogVideoGenerationBody(
+  modelId: string,
+  params: GenerateVideoParams,
+  resolved: ResolvedVideoMedia,
+  tariffs?: PricingTariffSnapshot | null,
+): ApimartVideoGenerationBody {
+  const entry = getValidatedCatalogVideoModel(modelId, tariffs);
+  if (!entry) throw new Error(`Video model ${modelId} is not available`);
+  const media = {
+    referenceImages:
+      resolved.referenceImageUrls ??
+      params.referenceImages ??
+      (params.referenceImage ? [params.referenceImage] : undefined),
+    referenceImage: params.referenceImage,
+    referenceVideos: resolved.referenceVideoUrls ?? params.referenceVideos,
+    referenceAudios: resolved.referenceAudioUrls ?? params.referenceAudios,
+    referenceVideoSeconds: params.referenceVideoSeconds,
+    referenceAudioSeconds: params.referenceAudioSeconds,
+    referenceAssets: resolved.referenceAssets ?? params.referenceAssets,
+    startImage: resolved.startImageUrl ?? params.startImage,
+    endImage: resolved.endImageUrl ?? params.endImage,
+    videoInputMode: params.videoInputMode,
+  };
+  if (catalogVideoRequestHasMedia(media)) {
+    throw new Error("Catalog video models support text-to-video only");
+  }
+  const duration = resolveCatalogVideoDuration(entry, params.duration);
+  if (duration === null) {
+    throw new Error(
+      `Catalog video model ${entry.id} does not support duration ${String(params.duration)}`,
+    );
+  }
+  const resolution = resolveCatalogVideoResolution(entry, params.resolution);
+  if (resolution === null) {
+    throw new Error(
+      `Catalog video model ${entry.id} does not support resolution ${String(params.resolution)}`,
+    );
+  }
+  const aspectRatio = resolveCatalogVideoAspectRatio(entry, params.aspectRatio);
+  if (aspectRatio === null) {
+    throw new Error(
+      `Catalog video model ${entry.id} does not support aspect ratio ${String(params.aspectRatio)}`,
+    );
+  }
+  const audioSwitch = params.generateAudio ?? params.audio;
+  return {
+    model: entry.upstreamModel,
+    prompt: params.prompt,
+    duration,
+    size: aspectRatio === "auto" ? "adaptive" : aspectRatio,
+    resolution,
+    generate_audio: audioSwitch ?? true,
+  };
+}
+
+const CATALOG_VIDEO_BODY_KEYS = [
+  "duration",
+  "generate_audio",
+  "model",
+  "prompt",
+  "resolution",
+  "size",
+] as const;
+
+function buildCatalogVideoExecutionBody(
+  modelId: string,
+  params: GenerateVideoParams,
+  executionSpec: GenerationExecutionSpec,
+): ApimartVideoGenerationBody {
+  if (
+    executionSpec.version !== 1 ||
+    executionSpec.adapterKind !== "apimart-video" ||
+    executionSpec.endpoint !== "v1/videos/generations"
+  ) {
+    throw new Error("Catalog video execution spec has an invalid provider route");
+  }
+  if (catalogVideoRequestHasMedia(params)) {
+    throw new Error("Catalog video models support text-to-video only");
+  }
+  const upstreamModel = modelId.startsWith("catalog-") ? modelId.slice("catalog-".length) : "";
+  if (!upstreamModel) throw new Error("Catalog video execution spec requires a catalog model");
+  const input = executionSpec.input;
+  const keys = Object.keys(input).sort();
+  if (!isDeepStrictEqual(keys, [...CATALOG_VIDEO_BODY_KEYS])) {
+    throw new Error("Catalog video execution spec contains unexpected provider fields");
+  }
+  if (
+    input.model !== upstreamModel ||
+    typeof input.prompt !== "string" ||
+    input.prompt !== params.prompt ||
+    typeof input.duration !== "number" ||
+    !Number.isInteger(input.duration) ||
+    input.duration <= 0 ||
+    typeof input.size !== "string" ||
+    typeof input.resolution !== "string" ||
+    typeof input.generate_audio !== "boolean"
+  ) {
+    throw new Error("Catalog video execution spec is invalid");
+  }
+  if (params.duration !== undefined && params.duration !== input.duration) {
+    throw new Error("Catalog video execution spec does not match duration");
+  }
+  if (params.resolution !== undefined && params.resolution !== input.resolution) {
+    throw new Error("Catalog video execution spec does not match resolution");
+  }
+  if (params.aspectRatio !== undefined) {
+    const size = params.aspectRatio === "auto" ? "adaptive" : params.aspectRatio;
+    if (input.size !== size) {
+      throw new Error("Catalog video execution spec does not match aspect ratio");
+    }
+  }
+  const audioSwitch = params.generateAudio ?? params.audio ?? true;
+  if (input.generate_audio !== audioSwitch) {
+    throw new Error("Catalog video execution spec does not match audio");
+  }
+  return {
+    model: input.model,
+    prompt: input.prompt,
+    duration: input.duration,
+    size: input.size,
+    resolution: input.resolution,
+    generate_audio: input.generate_audio,
+  };
 }
 
 export function buildApimartVideoGenerationBody(
   params: GenerateVideoParams,
   resolved: ResolvedVideoMedia = {},
+  options: ApimartVideoRequestOptions = {},
 ): ApimartVideoGenerationBody {
+  if (typeof params.model === "string" && isCatalogVideoModelId(params.model)) {
+    if (params.executionSpec && !options.ignoreExecutionSpec) {
+      return buildCatalogVideoExecutionBody(params.model, params, params.executionSpec);
+    }
+    return buildCatalogVideoGenerationBody(params.model, params, resolved, options.tariffs);
+  }
   const media: ResolvedVideoMedia = {
     referenceImageUrls:
       resolved.referenceImageUrls ??
@@ -275,6 +419,9 @@ export function buildApimartVideoEditBody(
   params: EditVideoParams,
   media: ResolvedVideoEditMedia,
 ): ApimartVideoEditBody {
+  if (isCatalogVideoModelId(params.model)) {
+    throw new Error("Catalog video models support text-to-video only");
+  }
   const config = getModelConfig(params.model);
   const body: ApimartVideoEditBody = {
     model: config.model,

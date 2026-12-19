@@ -1,10 +1,12 @@
 import {
   type AIModel,
+  type BuiltInVideoModel,
   findToolModel,
+  getVideoModelConfig,
   IMAGE_MODEL_REGISTRY,
   type ImageModelConfig,
+  isCatalogVideoModelId,
   VIDEO_MODEL_REGISTRY,
-  type VideoModel,
   type VideoModelConfig,
 } from "@repo/shared";
 
@@ -119,7 +121,7 @@ export const VIDEO_MODEL_DISPLAY = {
   "happywan-prime": {
     descriptionKey: "modelDescriptions.video.happywan_prime",
   },
-} satisfies Record<VideoModel, ModelDisplay>;
+} satisfies Record<BuiltInVideoModel, ModelDisplay>;
 
 export function getModelDescriptionKey(
   model: ImageModelConfig | VideoModelConfig,
@@ -128,7 +130,7 @@ export function getModelDescriptionKey(
     return IMAGE_MODEL_DISPLAY[model.id as AIModel]?.descriptionKey;
   }
 
-  return VIDEO_MODEL_DISPLAY[model.id as VideoModel]?.descriptionKey;
+  return VIDEO_MODEL_DISPLAY[model.id as BuiltInVideoModel]?.descriptionKey;
 }
 
 /**
@@ -149,8 +151,15 @@ export function getModelDisplayName(modelId: string): string {
   const image = IMAGE_MODEL_REGISTRY[modelId as AIModel];
   if (image) return image.name;
 
-  const video = VIDEO_MODEL_REGISTRY[modelId as VideoModel];
+  const video = VIDEO_MODEL_REGISTRY[modelId as BuiltInVideoModel];
   if (video) return video.name;
+
+  if (isCatalogVideoModelId(modelId)) {
+    try {
+      const catalogModel = getVideoModelConfig(modelId);
+      if (catalogModel?.name) return catalogModel.name;
+    } catch {}
+  }
 
   const segments = modelId.split("/").filter(Boolean);
   return segments.at(-1) || modelId;

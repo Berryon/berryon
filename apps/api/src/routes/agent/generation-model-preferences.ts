@@ -1,10 +1,5 @@
-import {
-  type AIModel,
-  aiModelSchema,
-  getImageModelConfig,
-  type VideoModel,
-  videoModelSchema,
-} from "@repo/shared";
+import { type AIModel, aiModelSchema, getImageModelConfig, type VideoModel } from "@repo/shared";
+import { isApiAvailableVideoModel } from "../../lib/catalog-video-model";
 import { GenerationTaskSubmissionError } from "../../lib/generation-task-service-helpers";
 import { isSelfHostMode } from "../../lib/self-host-mode";
 import { DEFAULT_VIDEO_MODEL } from "../ai-images/helpers";
@@ -33,17 +28,26 @@ export function resolveAgentVideoModel(
   requestedModelId: unknown,
   preferences?: GenerationOverrides,
 ): VideoModel {
-  for (const candidate of getModelCandidates(
-    requestedModelId,
-    preferences?.videoModelIds,
-    preferences?.videoModelId,
-    DEFAULT_VIDEO_MODEL,
-  )) {
-    const parsed = videoModelSchema.safeParse(candidate);
-    if (parsed.success) return parsed.data;
-    if (candidate === requestedModelId) throw invalidModel(candidate);
+  const allowedModelIds = (preferences?.videoModelIds ?? []) as readonly string[];
+  const legacyModelId = preferences?.videoModelId;
+  if (requestedModelId !== undefined && requestedModelId !== null) {
+    if (typeof requestedModelId !== "string") throw invalidModel(String(requestedModelId));
+    let allowed = allowedModelIds;
+    if (!allowed.length && legacyModelId) allowed = [legacyModelId];
+    if (allowed.length && !allowed.includes(requestedModelId)) {
+      throw new GenerationTaskSubmissionError(
+        "Requested model conflicts with the selected models. Ask the user to update their selection; do not substitute another model.",
+        400,
+        "MODEL_SELECTION_CONFLICT",
+        { requestedModelId, allowedModelIds: allowed },
+      );
+    }
+    if (!isApiAvailableVideoModel(requestedModelId)) throw invalidModel(requestedModelId);
+    return requestedModelId as VideoModel;
   }
-  return DEFAULT_VIDEO_MODEL;
+  const selected = allowedModelIds[0] ?? legacyModelId ?? DEFAULT_VIDEO_MODEL;
+  if (!isApiAvailableVideoModel(selected)) throw invalidModel(selected);
+  return selected as VideoModel;
 }
 
 export function formatAgentModelPreferences(preferences?: GenerationOverrides): string {

@@ -26,6 +26,7 @@ import {
 } from "@/lib/node-flow-batch-queue";
 import { buildNodeFlowTimeline } from "@/lib/node-flow-timeline";
 import { usePricingTariffVersion } from "@/lib/pricing-tariffs-client";
+import { isVideoModelIdAvailable } from "@/lib/video-model-catalog";
 import type { NodeFlowRunApproval, NodeFlowRunOutcome } from "@/pages/node-flow/use-node-flow";
 import "./batch-queue.css";
 
@@ -204,10 +205,31 @@ export function NodeFlowBatchQueue({
       const generation = generationRef.current;
       try {
         let current = stateRef.current;
-        const due = nodeIds.filter(
+        let due = nodeIds.filter(
           (nodeId) => current.entries.find((entry) => entry.nodeId === nodeId)?.status === "queued",
         );
         if (due.length === 0) return;
+        const latestDocument = readDocumentRef.current?.() ?? documentRef.current;
+        const unavailableNodeIds = due.filter((nodeId) => {
+          const node = latestDocument.nodes.find((item) => item.id === nodeId);
+          if (node?.type !== "video" || !node.draft.video) return false;
+          return !isVideoModelIdAvailable(node.draft.video.model);
+        });
+        if (unavailableNodeIds.length > 0) {
+          const failedAt = Date.now();
+          for (const nodeId of unavailableNodeIds) {
+            current = markNodeFlowBatchFailure(
+              current,
+              nodeId,
+              { retryable: false, error: t("batch.selectionChanged") },
+              failedAt,
+            );
+          }
+          stateRef.current = current;
+          setState(current);
+          due = due.filter((nodeId) => !unavailableNodeIds.includes(nodeId));
+          if (due.length === 0) return;
+        }
         // Reserve every slot in this step before awaiting the submissions (capacity = 2).
         const reserveAt = Date.now();
         for (const nodeId of due) current = markNodeFlowBatchSubmitting(current, nodeId, reserveAt);

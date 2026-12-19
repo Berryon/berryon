@@ -2,7 +2,7 @@ import {
   GENERATION_EXECUTION_ENGINES,
   type GenerationExecutionEngine,
 } from "@repo/generation-core";
-import type { AIProvider } from "@repo/shared";
+import type { AIProvider, PricingTariffSnapshot } from "@repo/shared";
 import { isAuthAdminUserId } from "../auth-admin-ids";
 import { env } from "../env";
 import { getWorkflowCapabilityProvider } from "./generation-workflow-capabilities";
@@ -41,6 +41,7 @@ export function constrainGenerationExecutionEngineToMigratedCapabilities(input: 
   providerModel: string;
   referenceImages?: readonly string[];
   mediaInputs?: readonly string[];
+  tariffs?: PricingTariffSnapshot | null;
 }): GenerationExecutionEngine {
   if (input.engine !== "cloudflare_workflow") return input.engine;
   return getMigratedWorkflowProvider(input) ? "cloudflare_workflow" : "legacy_worker";
@@ -71,12 +72,14 @@ export function getMigratedWorkflowProvider(input: {
   providerModel: string;
   referenceImages?: readonly string[];
   mediaInputs?: readonly string[];
+  tariffs?: PricingTariffSnapshot | null;
 }): AIProvider | null {
   const mediaInputs = input.mediaInputs ?? input.referenceImages;
   const provider = getWorkflowCapabilityProvider({
     taskType: input.taskType,
     providerModel: input.providerModel,
     mediaInputCount: mediaInputs?.length ?? 0,
+    tariffs: input.tariffs,
   });
   if (!provider) return null;
   if (input.taskType === "image_decompose") {

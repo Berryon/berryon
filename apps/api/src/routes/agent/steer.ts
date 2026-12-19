@@ -5,6 +5,7 @@ import { AgentChatRateLimitError } from "../../lib/agent-chat-rate-limit";
 import { assertMediaResourceAccess, collectMediaReferences } from "../../lib/media-resource-access";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { loadMoodboardContext } from "../../lib/moodboard-context";
+import { preloadPricingTariffsForCatalog } from "../../lib/pricing-catalog-preload";
 import { errors, ok } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import {
@@ -33,6 +34,7 @@ function steeringError(c: Context, error: unknown) {
 const steerRoute = new Hono()
   .post(
     "/submit",
+    preloadPricingTariffsForCatalog,
     zValidator("json", agentSteerRequestSchema, (result, c) => {
       if (!result.success)
         return errors.badRequest(c, "Invalid steering request", result.error.issues);

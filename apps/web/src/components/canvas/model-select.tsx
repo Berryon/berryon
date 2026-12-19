@@ -10,7 +10,8 @@ import { getModelDescriptionKey, modelMenuName } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
 import { getLaunchModelIds } from "@/lib/release-campaign";
 import { cn } from "@/lib/utils";
-import { IMAGE_MODELS, type MediaMode, VIDEO_MODELS } from "@/stores/ai-store-constants";
+import { useAvailableVideoModels, useFreshVideoModelConfig } from "@/lib/video-model-catalog";
+import { IMAGE_MODELS, type MediaMode } from "@/stores/ai-store-constants";
 
 export { modelMenuName };
 
@@ -54,7 +55,8 @@ export function ModelOptionList({
   const { t } = useTranslation("canvas");
   const costLabel = useCostLabel(mediaMode === "video" ? "approval" : "compact");
   const isVideo = mediaMode === "video";
-  const models = modelsOverride ?? (isVideo ? VIDEO_MODELS : IMAGE_MODELS);
+  const availableVideoModels = useAvailableVideoModels();
+  const models = modelsOverride ?? (isVideo ? availableVideoModels : IMAGE_MODELS);
   const activeModel = isVideo ? currentVideoModel : currentModel;
   const showMediaTabs = !hideMediaTabs;
   const mediaTabs: { value: MediaMode; label: string; icon: typeof ImageIcon }[] = [
@@ -126,9 +128,9 @@ export function ModelOptionList({
               aria-label={modelMenuName(model, t)}
               onClick={() => {
                 if (isVideo) {
-                  setCurrentVideoModel(model as (typeof VIDEO_MODELS)[number]);
+                  setCurrentVideoModel(model as VideoModelConfig);
                 } else {
-                  setCurrentModel(model as (typeof IMAGE_MODELS)[number]);
+                  setCurrentModel(model as ImageModelConfig);
                 }
                 onDismiss?.();
               }}
@@ -216,7 +218,8 @@ export function ModelSelect({
 
   const isVideo = mediaMode === "video";
   const isIconTrigger = triggerVariant === "icon";
-  const activeModel = isVideo ? currentVideoModel : currentModel;
+  const activeVideoModel = useFreshVideoModelConfig(currentVideoModel);
+  const activeModel = isVideo ? activeVideoModel : currentModel;
   const activeIcon = getModelIcon(activeModel.id, activeModel.provider);
   const ActiveIcon = activeIcon.Color;
   const menuSurfaceClass =

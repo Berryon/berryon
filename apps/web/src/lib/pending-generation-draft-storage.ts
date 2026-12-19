@@ -1,7 +1,8 @@
-import { getImageModelConfig, getVideoModelConfig, isOfficialSkillId } from "@repo/shared";
+import { getImageModelConfig, isOfficialSkillId } from "@repo/shared";
 import type { PendingGenerationDraft } from "@/lib/generation-params";
 
 import { homeSubmissionSchema } from "./home-skill-submission";
+import { resolveVideoModelConfig } from "./video-model-catalog";
 
 const STORAGE_PREFIX = "berryon:pending-generation-draft:";
 
@@ -95,7 +96,9 @@ export function readPendingGenerationDraft(
     if (parsed.skill && !isOfficialSkillId(parsed.skill.skillId)) delete parsed.skill;
     // Models come from the current registry, never from a stale serialized config.
     const currentModel = getImageModelConfig(parsed.params.currentModel.id);
-    const currentVideoModel = getVideoModelConfig(parsed.params.currentVideoModel.id);
+    const currentVideoModel =
+      resolveVideoModelConfig(parsed.params.currentVideoModel.id) ??
+      parsed.params.currentVideoModel;
     return {
       ...parsed,
       params: {

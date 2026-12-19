@@ -1,9 +1,12 @@
 import {
   countVideoReferenceImages,
   type GenerateVideo,
+  getCatalogVideoModel,
   getVideoModelConfig,
   HAPPYWAN_MAX_REFERENCE_TOTAL_SECONDS,
   HAPPYWAN_MIN_REFERENCE_CLIP_SECONDS,
+  isAvailableVideoModel,
+  isCatalogVideoModelId,
   MAGI_2_MODEL_ID,
   MUSE_VIDEO_2_MODEL_ID,
   magi2AspectRatios,
@@ -17,6 +20,7 @@ import {
   resolveVideoDuration,
   type VideoAspectRatio,
   type VideoModel,
+  type VideoResolution,
 } from "@repo/shared";
 import { env } from "@/env";
 
@@ -27,13 +31,25 @@ export const DEFAULT_NODE_FLOW_VIDEO_SETTINGS: NodeFlowVideoDraft = {
   aspectRatio: "16:9",
 };
 
+function defaultVideoResolutionFor(
+  modelId: VideoModel,
+  supportedResolutions: readonly VideoResolution[] | undefined,
+): VideoResolution | undefined {
+  if (!supportedResolutions?.length) return undefined;
+  if (isCatalogVideoModelId(modelId)) {
+    const preferred = getCatalogVideoModel(modelId)?.defaultResolution;
+    if (preferred && supportedResolutions.includes(preferred)) return preferred;
+  }
+  return supportedResolutions.includes("720p") ? "720p" : supportedResolutions[0];
+}
+
 export function getNodeFlowVideoDraftSettings(node: Pick<NodeFlowNode, "draft">, imageCount = 1) {
   const settings = { ...(node.draft.video ?? DEFAULT_NODE_FLOW_VIDEO_SETTINGS) };
   if (!node.draft.video && imageCount === 0) settings.mode = "text";
   const model = getVideoModelConfig(settings.model);
   const resolutions = model?.supportedResolutions;
   if (settings.resolution === undefined && resolutions?.length)
-    settings.resolution = resolutions.includes("720p") ? "720p" : resolutions[0];
+    settings.resolution = defaultVideoResolutionFor(settings.model, resolutions);
   if (settings.audio === undefined && model?.supportsAudio) settings.audio = true;
   return settings;
 }
@@ -52,6 +68,7 @@ function clampNodeFlowAspectRatio(
   mode: NodeFlowVideoDraft["mode"],
   aspectRatio: VideoAspectRatio | undefined,
 ): VideoAspectRatio {
+  if (!isAvailableVideoModel(modelId)) return aspectRatio ?? "16:9";
   const allowed = nodeFlowAspectRatios(modelId, mode);
   if (aspectRatio && allowed.includes(aspectRatio)) return aspectRatio;
   return allowed.includes("16:9") ? "16:9" : allowed[0];
@@ -61,6 +78,10 @@ export function getNodeFlowVideoAspectRatios(
   modelId: VideoModel,
   mode: NodeFlowVideoDraft["mode"],
 ): readonly VideoAspectRatio[] {
+  if (!isAvailableVideoModel(modelId)) {
+    const supported = getVideoModelConfig(modelId)?.supportedAspectRatios;
+    return supported?.length ? supported : ["16:9"];
+  }
   return nodeFlowAspectRatios(modelId, mode);
 }
 
@@ -84,14 +105,16 @@ export function clampNodeFlowVideoSettings(
     wish.mode && modes.includes(wish.mode)
       ? wish.mode
       : (modes.find((item) => item === "first-frame") ?? "text");
-  let resolution = model.supportedResolutions?.[0];
-  if (model.supportedResolutions?.includes("720p")) resolution = "720p";
+  let resolution = defaultVideoResolutionFor(modelId, model.supportedResolutions);
   if (wish.resolution && model.supportedResolutions?.includes(wish.resolution))
     resolution = wish.resolution;
+  const duration = model.supportedDurations.length
+    ? resolveVideoDuration(model, wish.duration)
+    : (wish.duration ?? DEFAULT_NODE_FLOW_VIDEO_SETTINGS.duration);
   return {
     model: modelId,
     mode,
-    duration: resolveVideoDuration(model, wish.duration),
+    duration,
     aspectRatio: clampNodeFlowAspectRatio(modelId, mode, wish.aspectRatio),
     ...(resolution && { resolution }),
     // Audio is a provider capability: only capable models keep the persisted wish (audio on by
@@ -158,11 +181,12 @@ export function switchNodeFlowVideoModel(
     !(inputs.clips && current.mode !== "reference");
   const mode = keepMode ? current.mode : inputModeFor(modes, inputs);
   const aspectRatio = clampNodeFlowAspectRatio(modelId, mode, current.aspectRatio);
-  const duration = model.supportedDurations.includes(current.duration)
-    ? current.duration
-    : nearestDuration(model.supportedDurations, current.duration);
-  let resolution = model.supportedResolutions?.[0];
-  if (model.supportedResolutions?.includes("720p")) resolution = "720p";
+  const duration = model.supportedDurations.length
+    ? model.supportedDurations.includes(current.duration)
+      ? current.duration
+      : nearestDuration(model.supportedDurations, current.duration)
+    : current.duration;
+  let resolution = defaultVideoResolutionFor(modelId, model.supportedResolutions);
   if (current.resolution && model.supportedResolutions?.includes(current.resolution))
     resolution = current.resolution;
   const audioOn = current.audio ?? previous.supportsAudio === true;
@@ -203,6 +227,7 @@ export function resolveNodeFlowVideoSettings(
   );
   if (!parsed.success) throw new Error("invalidVideoParameters");
   const settings = parsed.data;
+  if (!isAvailableVideoModel(settings.model)) throw new Error("invalidVideoParameters");
   const model = getVideoModelConfig(settings.model);
   if (
     !getNodeFlowVideoModes(settings.model).includes(settings.mode) ||
@@ -322,8 +347,10 @@ export function syncNodeFlowVideoEdges(
       const current = getNodeFlowVideoDraftSettings(node, count?.images ?? 0);
       const modelConfig = getVideoModelConfig(current.model);
       if (
-        ((count?.videos ?? 0) > 0 && (modelConfig.maxReferenceVideos ?? 0) === 0) ||
-        ((count?.audios ?? 0) > 0 && (modelConfig.maxReferenceAudios ?? 0) === 0)
+        isAvailableVideoModel(current.model) &&
+        !isCatalogVideoModelId(current.model) &&
+        (((count?.videos ?? 0) > 0 && (modelConfig.maxReferenceVideos ?? 0) === 0) ||
+          ((count?.audios ?? 0) > 0 && (modelConfig.maxReferenceAudios ?? 0) === 0))
       ) {
         const switched = clampNodeFlowVideoSettings("happywan", {
           ...current,
@@ -349,6 +376,7 @@ export function validateNodeFlowVideoInputCount(
   inputCount: number,
   options: { videoCount?: number; audioCount?: number } = {},
 ): void {
+  if (!isAvailableVideoModel(settings.model)) throw new Error("invalidVideoParameters");
   const model = getVideoModelConfig(settings.model);
   const videoCount = options.videoCount ?? 0;
   const audioCount = options.audioCount ?? 0;
@@ -372,6 +400,7 @@ export function validateNodeFlowVideoClipDurations(
   videoDurations: readonly (number | undefined)[],
   audioDurations: readonly (number | undefined)[],
 ): { videoSeconds: number[]; audioSeconds: number[] } {
+  if (!isAvailableVideoModel(modelId)) throw new Error("invalidVideoParameters");
   const muse = modelId === MUSE_VIDEO_2_MODEL_ID;
   const config = getVideoModelConfig(modelId);
   const min = config.minReferenceClipSeconds ?? HAPPYWAN_MIN_REFERENCE_CLIP_SECONDS;

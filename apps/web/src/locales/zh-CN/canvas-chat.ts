@@ -270,6 +270,8 @@ export const chat = {
   autoModel: "自动",
   modelPreferences: "模型偏好",
   modelPreferencesDescription: "自动选择，或限定 Agent 可使用的模型。",
+  unavailableVideoModelSelection: "已选的视频模型均不可用。请重新选择可用视频模型或开启自动模式。",
+  modelPreferenceLimit: "最多可选择 {{count}} 个模型。",
   modelPreferenceCount: "{{count}} 个模型",
   brandKitApplied: "已应用品牌套件 · {{brandName}}",
   brandKitAppliedDetail: "这条回复生成时使用了「{{brandName}}」品牌套件。",

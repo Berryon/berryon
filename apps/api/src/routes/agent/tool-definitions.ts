@@ -8,6 +8,8 @@ import {
   quoteFixedOperationMicroUsd,
   quoteNanoBanana3DecomposeMicroUsd,
   saveReferenceCardSchema,
+  videoAspectRatioSchema,
+  videoResolutionSchema,
 } from "@repo/shared";
 import { z } from "zod";
 import { isSelfHostMode } from "../../lib/self-host-mode";
@@ -19,13 +21,11 @@ import {
   buildImageDescription,
   buildVideoDescription,
   imageAspectRatios,
-  videoAspectRatios,
 } from "./tool-registry-models";
 import { webFetchInputSchema } from "./web-fetch";
 import { webSearchInputSchema } from "./web-search";
 
 const imageAspectRatioSchema = z.enum(imageAspectRatios as [string, ...string[]]);
-const videoAspectRatioSchema = z.enum(videoAspectRatios as [string, ...string[]]).catch("16:9");
 const visibleCopySchema = z
   .array(z.string().trim().min(1).max(400))
   .max(24)
@@ -305,14 +305,27 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
         ),
       aspectRatio: videoAspectRatioSchema
         .optional()
-        .describe("Aspect ratio for the generated video. Omit to use 16:9."),
+        .describe(
+          "Aspect ratio for the generated video. Omit to use 16:9 when the selected model supports it, otherwise its first supported aspect ratio.",
+        ),
       duration: z
         .number()
         .int()
         .positive()
         .optional()
         .describe(
-          "Video duration in seconds; choose a supported duration for the selected model. Omit to use 5 seconds if supported, otherwise the shortest supported duration. Do not silently change an explicit user duration; explain incompatible constraints instead.",
+          "Video duration in seconds; choose a supported duration for the selected model. Omit to use the selected model's default duration. Do not silently change an explicit user duration; explain incompatible constraints instead.",
+        ),
+      resolution: videoResolutionSchema
+        .optional()
+        .describe(
+          "Output resolution for the selected model. Use only a resolution listed for that model; omit for the model default.",
+        ),
+      audio: z
+        .boolean()
+        .optional()
+        .describe(
+          "Native audio toggle for models that support it. Set false to disable generated audio; omit to keep the model default. Do not send for models without an audio toggle.",
         ),
       modelId: z
         .string()
@@ -649,5 +662,16 @@ export function defineAgentTool(definition: unknown): AgentToolDefinition {
 function defineGenerationTool(definition: unknown): AgentToolDefinition {
   const tool = defineAgentTool(definition);
   // Require the declaration in published model schemas. Persisted calls can still use the default.
-  return { ...tool, inputSchema: tool.inputSchema.meta({ required: ["prompt", "visibleCopy"] }) };
+  const runtimeTool = {
+    ...tool,
+    inputSchema: tool.inputSchema.meta({ required: ["prompt", "visibleCopy"] }),
+  };
+  if (runtimeTool.name === "generate_video") {
+    Object.defineProperty(runtimeTool, "description", {
+      enumerable: true,
+      configurable: true,
+      get: buildVideoDescription,
+    });
+  }
+  return runtimeTool;
 }

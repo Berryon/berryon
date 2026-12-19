@@ -47,10 +47,23 @@ const handlersByName: Record<string, AgentToolHandler> = {
   inspect_image: handleInspectImage,
 };
 
+function toRuntimeDefinition(definition: AgentToolDefinition): AgentRuntimeToolDefinition {
+  const runtime = { ...definition, handler: handlersByName[definition.name] };
+  const description = Object.getOwnPropertyDescriptor(definition, "description");
+  if (description?.get) {
+    Object.defineProperty(runtime, "description", {
+      enumerable: true,
+      configurable: true,
+      get: description.get,
+    });
+  }
+  return runtime;
+}
+
 export const agentToolRegistry: AgentRuntimeToolDefinition[] = [
   ...agentToolDefinitions,
   ...agentV2ToolDefinitions,
-].map((definition) => ({ ...definition, handler: handlersByName[definition.name] }));
+].map(toRuntimeDefinition);
 
 export function getAgentToolMetadata(
   tools: readonly AgentToolDefinition[] = agentToolDefinitions,

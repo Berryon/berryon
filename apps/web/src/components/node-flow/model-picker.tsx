@@ -13,6 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { env } from "@/env";
 import { modelMenuName } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
+import { useFreshVideoModelConfig } from "@/lib/video-model-catalog";
 import { nodeFlowWheelGuard } from "./wheel-guard";
 import "./model-picker.css";
 
@@ -43,9 +44,13 @@ export function NodeFlowModelPicker<Model extends ImageModelConfig | VideoModelC
 }: PickerProps<Model> & { kind: "image" | "video" }) {
   const { t } = useTranslation("canvas");
   const [open, setOpen] = useState(false);
-  const Icon = getModelIcon(current.id, current.provider).Mono;
-  const name = modelMenuName(current, t);
   const isVideo = kind === "video";
+  const freshVideoModel = useFreshVideoModelConfig(
+    isVideo ? (current as VideoModelConfig) : VIDEO_MODEL_LIST[0]!,
+  );
+  const activeCurrent = isVideo ? (freshVideoModel as Model) : current;
+  const Icon = getModelIcon(activeCurrent.id, activeCurrent.provider).Mono;
+  const name = modelMenuName(activeCurrent, t);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -78,15 +83,15 @@ export function NodeFlowModelPicker<Model extends ImageModelConfig | VideoModelC
           mediaMode={kind}
           models={models}
           currentModel={isVideo ? IMAGE_MODEL_LIST[0]! : (current as ImageModelConfig)}
-          currentVideoModel={isVideo ? (current as VideoModelConfig) : VIDEO_MODEL_LIST[0]!}
+          currentVideoModel={isVideo ? freshVideoModel : VIDEO_MODEL_LIST[0]!}
           quoteMicroUsd={(model) =>
             env.VITE_SELF_HOST_MODE ? null : quoteMicroUsd(model as Model)
           }
           onModelChange={(model) => {
-            if (!isVideo && model.id !== current.id) onChange(model as Model);
+            if (!isVideo && model.id !== activeCurrent.id) onChange(model as Model);
           }}
           onVideoModelChange={(model) => {
-            if (isVideo && model.id !== current.id) onChange(model as Model);
+            if (isVideo && model.id !== activeCurrent.id) onChange(model as Model);
           }}
           onMediaModeChange={() => {}}
           onDismiss={() => setOpen(false)}

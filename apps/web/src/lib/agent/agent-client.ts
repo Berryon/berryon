@@ -21,6 +21,7 @@ import { getCurrentUserId } from "@/lib/auth-client";
 import { ensureAppGenerationClearance } from "@/lib/generation-command-headers";
 import { trackPaywallShown } from "@/lib/product-analytics";
 import { queryClient } from "@/lib/query-client";
+import { hasAvailableVideoModelSelection } from "@/lib/video-model-catalog";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { openRechargeDialog } from "@/stores/use-recharge-store";
@@ -118,6 +119,14 @@ export async function sendAgentMessageDetailed({
     rawContent.filter((segment) => segment.type !== "skill" || isOfficialSkillId(segment.skillId)),
   );
   const store = useAgentStore.getState();
+
+  if (
+    !explicitSubmissionId &&
+    !store.chatAutoModel &&
+    !hasAvailableVideoModelSelection(store.chatVideoModels)
+  ) {
+    throw new Error(i18n.t("canvas:chat.unavailableVideoModelSelection"));
+  }
 
   // Get generation overrides from chat composer state
   const generationOverrides = explicitSubmissionId

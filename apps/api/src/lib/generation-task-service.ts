@@ -8,11 +8,16 @@ import type {
   GenerationTaskMetadata,
   InpaintImage,
 } from "@repo/shared";
-import { getActivePricingTariffs, MUSE_VIDEO_2_MODEL_ID } from "@repo/shared";
+import {
+  getActivePricingTariffs,
+  isCatalogVideoModelId,
+  MUSE_VIDEO_2_MODEL_ID,
+} from "@repo/shared";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
 import { agentEvents, generationDispatchOutbox, generationTasks, projects } from "../db/schema";
 import { getByokOverridesForUser } from "./byok-store";
+import { getValidatedCatalogVideoModel, pinCatalogVideoRequest } from "./catalog-video-model";
 import { usesDesignEvalFault } from "./design-eval-fault";
 import { escalateChildSafetyBlock } from "./generation-content-escalation";
 import {
@@ -24,6 +29,7 @@ import {
 import {
   attachGenerationExecutionSpec,
   compileGenerationExecutionSpec,
+  withoutEmbeddedExecutionSpec,
 } from "./generation-execution-spec";
 import { getGenerationMediaReferences, videoMediaInputs } from "./generation-input-staging";
 import { assertSubmissionMediaModerated } from "./generation-media-moderation";
@@ -274,6 +280,10 @@ async function submitGenerationTaskInternal(
     assertImageGenerationParameters(input.request);
     assertMidjourneyPromptLength(input.request);
   }
+  if (input.type === "video_generate" && !existingReplay) {
+    await refreshPricingTariffsIfStale();
+    assertVideoGenerationParameters(input.request, getActivePricingTariffs());
+  }
   const prepareMuse =
     input.type === "video_generate" && input.request.model === MUSE_VIDEO_2_MODEL_ID;
   // Both moderation layers run in the same wave: the request pays the slower call (~3.5s), not the
@@ -291,7 +301,13 @@ async function submitGenerationTaskInternal(
           requestPayload: buildRequestPayload(input),
         }),
   ]);
-  if (input.type === "video_generate") assertVideoGenerationParameters(input.request);
+  if (
+    input.type === "video_generate" &&
+    existingReplay &&
+    !isCatalogVideoModelId(input.request.model)
+  ) {
+    assertVideoGenerationParameters(input.request, undefined, { skipPauseCheck: true });
+  }
   const providerModel = getProviderModel(input);
   const ledgerType = getLedgerTypeForSubmission(input.type);
   const dbTaskType = getDbTaskType(input.type);
@@ -358,11 +374,27 @@ async function submitGenerationTaskInternal(
   const effectiveMetadata =
     preparedInputUrls.length > 0 ? { ...input.metadata, preparedInputUrls } : input.metadata;
   await refreshPricingTariffsIfStale();
+  const tariffs = getActivePricingTariffs();
   const nowMs = Date.now();
   const pricingVersion = rateTableVersion(nowMs);
+  if (input.type === "video_generate" && isCatalogVideoModelId(input.request.model)) {
+    assertVideoGenerationParameters(input.request, tariffs);
+    const catalogEntry = getValidatedCatalogVideoModel(input.request.model, tariffs);
+    if (!catalogEntry) {
+      throw new GenerationTaskSubmissionError(
+        "This model is temporarily unavailable.",
+        503,
+        "MODEL_PROVIDER_UNAVAILABLE",
+      );
+    }
+    input = {
+      ...input,
+      request: pinCatalogVideoRequest(catalogEntry, withoutEmbeddedExecutionSpec(input.request)),
+    };
+  }
   const quote = await getTaskQuote(
     museRequest ? { type: "video_generate", request: museRequest } : input,
-    { nowMs, tariffs: getActivePricingTariffs() },
+    { nowMs, tariffs },
   );
   const initialMediaInputs = getWorkflowMediaInputs(input);
   const capabilityProvider =
@@ -371,6 +403,7 @@ async function submitGenerationTaskInternal(
           taskType: input.type,
           providerModel,
           mediaInputCount: initialMediaInputs?.length ?? 0,
+          tariffs,
         })
       : null;
   const idempotencyKey = getValidatedGenerationIdempotencyKey(
@@ -390,7 +423,7 @@ async function submitGenerationTaskInternal(
       taskType: input.type,
       providerModel,
     });
-    assertProviderRequest(input, capabilityProvider ?? routed.provider);
+    assertProviderRequest(input, capabilityProvider ?? routed.provider, { tariffs });
     return routed;
   });
 
@@ -405,6 +438,7 @@ async function submitGenerationTaskInternal(
     referenceImages:
       preparedInput.type === "image_generate" ? preparedInput.request.referenceImages : undefined,
     mediaInputs: workflowMediaInputs,
+    tariffs,
   });
   if (
     desiredExecutionEngine === "cloudflare_workflow" &&
@@ -429,6 +463,7 @@ async function submitGenerationTaskInternal(
     referenceImages:
       preparedInput.type === "image_generate" ? preparedInput.request.referenceImages : undefined,
     mediaInputs: workflowMediaInputs,
+    tariffs,
   });
   const provider =
     executionEngine === "cloudflare_workflow" && migratedProvider
@@ -438,13 +473,17 @@ async function submitGenerationTaskInternal(
     needsInputPreparation: preparedInputUrls.length > 0,
   });
   let executionSpec: GenerationExecutionSpec | null = null;
-  if (executionEngine === "cloudflare_workflow" || museRequest) {
+  if (
+    executionEngine === "cloudflare_workflow" ||
+    museRequest ||
+    (preparedInput.type === "video_generate" && isCatalogVideoModelId(preparedInput.request.model))
+  ) {
     try {
       const compiled =
         museRequest && preparedInput.type === "video_generate"
           ? { ...preparedInput, request: museRequest }
           : preparedInput;
-      executionSpec = compileGenerationExecutionSpec(compiled, provider);
+      executionSpec = compileGenerationExecutionSpec(compiled, provider, { tariffs });
     } catch (error) {
       throw new GenerationTaskSubmissionError(
         error instanceof Error ? error.message : "Invalid provider request",

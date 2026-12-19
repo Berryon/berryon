@@ -1,9 +1,10 @@
 import { z } from "zod";
+import { activeVideoModelSchema } from "../config/video-model-catalog";
 import { agentContextSchema } from "./agent-context";
 import { agentComposerPinsSegmentSchema, agentMessagePinsSegmentSchema } from "./agent-pins";
 import { agentQuestionReceiptSchema, agentQuestionSchema } from "./agent-question";
 import { agentSkillMetadataSchema } from "./agent-skills";
-import { aiModelSchema, videoModelSchema } from "./ai-image";
+import { aiModelSchema } from "./ai-image";
 import {
   generationTaskReservationStatusSchema,
   generationTaskResultSchema,
@@ -500,9 +501,12 @@ export const MAX_AGENT_GENERATION_MODEL_PREFERENCES = 16;
 
 export const agentGenerationOverridesSchema = z.object({
   imageModelId: z.string().optional(),
-  videoModelId: z.string().optional(),
+  videoModelId: activeVideoModelSchema.optional(),
   imageModelIds: z.array(aiModelSchema).max(MAX_AGENT_GENERATION_MODEL_PREFERENCES).optional(),
-  videoModelIds: z.array(videoModelSchema).max(MAX_AGENT_GENERATION_MODEL_PREFERENCES).optional(),
+  videoModelIds: z
+    .array(activeVideoModelSchema)
+    .max(MAX_AGENT_GENERATION_MODEL_PREFERENCES)
+    .optional(),
 });
 
 export const agentErrorEventSchema = agentEventBaseSchema.extend({

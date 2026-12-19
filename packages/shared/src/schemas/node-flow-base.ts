@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { generateImageSchema, generateVideoSchema } from "./ai-image";
+import { generateImageSchema, storedGenerateVideoSchema } from "./ai-image";
 import { generationTaskResultSchema } from "./generation-task";
 import { mediaReferenceSchema } from "./media-reference";
 
@@ -28,7 +28,7 @@ export const nodeFlowRunSchema = z.strictObject({
     }),
     z.strictObject({
       kind: z.literal("video"),
-      input: generateVideoSchema.refine(
+      input: storedGenerateVideoSchema.refine(
         (input) => input.prompt.length <= MAX_NODE_FLOW_PROMPT_LENGTH,
         {
           message: "Prompt is too long",

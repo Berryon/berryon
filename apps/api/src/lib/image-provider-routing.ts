@@ -1,4 +1,4 @@
-import { type AIProvider, getProviderForModel } from "@repo/shared";
+import { type AIProvider, getProviderForModel, isCatalogVideoModelId } from "@repo/shared";
 import type { IAIService } from "../services/types";
 import { canApimartExecuteModel as canApimartExecuteImageModel } from "./apimart-image-adapter";
 import { getApimartImageRequestError } from "./apimart-image-model-configs";
@@ -44,11 +44,12 @@ export function getGenerationTaskProvider(params: ProviderRoutingParams): {
   provider: AIProvider;
   registeredProvider: AIProvider;
 } {
-  const registeredProvider =
-    (params.taskType === "image_upscale" && params.providerModel !== "nano-banana-3") ||
-    params.taskType === "image_background_remove" ||
-    params.taskType === "image_vectorize" ||
-    params.taskType === "image_expand"
+  const registeredProvider = isCatalogVideoModelId(params.providerModel)
+    ? "apimart"
+    : (params.taskType === "image_upscale" && params.providerModel !== "nano-banana-3") ||
+        params.taskType === "image_background_remove" ||
+        params.taskType === "image_vectorize" ||
+        params.taskType === "image_expand"
       ? "fal"
       : getProviderForModel(params.providerModel);
   const provider =
