@@ -57,15 +57,11 @@ sh scripts/setup-selfhost.sh
 
 El script genera las credenciales locales en `.env.selfhost` e inicia la aplicación. No compartas este archivo.
 
-#### 2. Inicia sesión y abre un ejemplo
+#### 2. Abre un ejemplo
 
-Abre [localhost:8080](http://localhost:8080), introduce tu correo electrónico y solicita un código de acceso. Busca el código de seis dígitos en los registros de la API local. No compartas los registros.
+Abre [localhost:8080](http://localhost:8080). En este ordenador la sesión se inicia automáticamente, sin correo ni código.
 
-```sh
-docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
-```
-
-Una vez iniciada la sesión, [elige uno de los cuatro proyectos de ejemplo](http://localhost:8080/examples/). Cada proyecto se abre como una copia editable. Prueba a cambiar el título del cartel de café **Marea** o a editar un subtítulo de **Orbit** y exportar el cortometraje.
+[Elige uno de los cuatro proyectos de ejemplo](http://localhost:8080/examples/). Cada proyecto se abre como una copia editable. Prueba a cambiar el título del cartel de café **Marea** o a editar un subtítulo de **Orbit** y exportar el cortometraje.
 
 #### 3. Activa la generación con IA (opcional)
 

@@ -60,6 +60,7 @@ const unitTests = [
   "internal-media/video-cover",
   "internal-media/video-probe",
   "local-date",
+  "local-workspace-login",
   "media-cover",
   "media-storage-normalize",
   "media-url",

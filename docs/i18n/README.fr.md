@@ -57,15 +57,11 @@ sh scripts/setup-selfhost.sh
 
 Le script génère les secrets locaux dans `.env.selfhost` et démarre l’application. Gardez ce fichier confidentiel.
 
-#### 2. Se connecter et ouvrir un exemple
+#### 2. Ouvrir un exemple
 
-Ouvrez [localhost:8080](http://localhost:8080), saisissez votre adresse e-mail et demandez un code de connexion. Retrouvez le code à six chiffres dans les journaux de l’API locale. Gardez ces journaux confidentiels.
+Ouvrez [localhost:8080](http://localhost:8080). Sur cet ordinateur, la connexion est automatique, sans e-mail ni code.
 
-```sh
-docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
-```
-
-Une fois connecté, [choisissez l’un des quatre projets d’exemple](http://localhost:8080/examples/). Chaque projet s’ouvre sous forme de copie modifiable. Essayez de changer le titre de l’affiche du café **Marea** ou de modifier un sous-titre dans **Orbit** avant d’exporter le court métrage.
+[Choisissez l’un des quatre projets d’exemple](http://localhost:8080/examples/). Chaque projet s’ouvre sous forme de copie modifiable. Essayez de changer le titre de l’affiche du café **Marea** ou de modifier un sous-titre dans **Orbit** avant d’exporter le court métrage.
 
 #### 3. Activer la génération par IA (facultatif)
 

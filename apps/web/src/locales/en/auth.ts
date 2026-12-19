@@ -7,6 +7,10 @@ export const auth = {
   description: copy.body,
   email: "Email address",
   invalidEmail: "Enter a valid email address.",
+  localWorkspace: {
+    title: "Opening your local workspace",
+    body: "Signing you in on this computer.",
+  },
   sendCode: "Send verification code",
   discordEmailUnverified: copy.discordEmailUnverified,
   accountNotLinked: copy.accountNotLinked,

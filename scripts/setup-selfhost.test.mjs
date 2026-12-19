@@ -49,6 +49,7 @@ test("local setup generates distinct private secrets once, without printing them
       .filter((line) => /^[A-Z]/.test(line))
       .map((line) => line.split("=")),
   );
+  assert.equal(values.SELF_HOST_LOCAL_LOGIN, "true");
   const secrets = [
     values.BETTER_AUTH_SECRET,
     values.BYOK_ENCRYPTION_KEY,
@@ -79,7 +80,7 @@ test("rejects copied placeholders and symlinks without modifying either", (t) =>
 });
 
 test("Compose sees only local credentials and startup waits for readiness", (t) => {
-  const { cwd, run } = fixture(t);
+  const { cwd, config, run } = fixture(t);
   const docker = join(cwd, "docker");
   writeFileSync(
     docker,
@@ -99,6 +100,18 @@ esac
   const result = run();
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /http:\/\/localhost:18080/);
+  assert.match(result.stdout, /signed in automatically/);
+  writeFileSync(
+    config,
+    readFileSync(config, "utf8").replace(
+      "SELF_HOST_LOCAL_LOGIN=true",
+      "SELF_HOST_LOCAL_LOGIN=false",
+    ),
+  );
+  const manual = run();
+  assert.equal(manual.status, 0, manual.stderr);
+  assert.match(manual.stdout, /email code/);
+  assert.doesNotMatch(manual.stdout, /signed in automatically/);
 });
 
 test("older DeepSeek settings are called out without exposing or overwriting keys", (t) => {

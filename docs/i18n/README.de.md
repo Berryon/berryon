@@ -57,15 +57,11 @@ sh scripts/setup-selfhost.sh
 
 Das Skript erzeugt lokale Zugangsdaten, speichert sie in `.env.selfhost` und startet die App. Halte diese Datei vertraulich.
 
-#### 2. Anmelden und ein Beispiel öffnen
+#### 2. Ein Beispiel öffnen
 
-Öffne [localhost:8080](http://localhost:8080) und fordere mit deiner E-Mail-Adresse einen Anmeldecode an. Den sechsstelligen Code findest du in den lokalen API-Protokollen. Halte diese Protokolle vertraulich.
+Öffne [localhost:8080](http://localhost:8080). Auf diesem Computer wirst du automatisch angemeldet, ohne E-Mail oder Code.
 
-```sh
-docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
-```
-
-Wähle nach der Anmeldung eines der [vier Beispielprojekte](http://localhost:8080/examples/). Du erhältst eine bearbeitbare Kopie. Ändere die Überschrift auf dem Kaffeeplakat **Marea** oder bearbeite einen Untertitel in **Orbit** und exportiere den Kurzfilm.
+Wähle eines der [vier Beispielprojekte](http://localhost:8080/examples/). Du erhältst eine bearbeitbare Kopie. Ändere die Überschrift auf dem Kaffeeplakat **Marea** oder bearbeite einen Untertitel in **Orbit** und exportiere den Kurzfilm.
 
 #### 3. KI-Funktionen einrichten (optional)
 

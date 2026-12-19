@@ -66,13 +66,22 @@ async function upload(request, url, width, height, duration) {
 }
 
 async function create(sample) {
-  const session = await fetch("/api/user/me", { cache: "no-store" });
-  if (session.status === 401) {
-    signIn();
-    return;
+  const session = await fetch("/api/auth/get-session", { cache: "no-store" });
+  if (!session.ok) throw Error("Session unavailable");
+  if (!(await session.json())?.user?.id) {
+    const login = await fetch("/api/auth/sign-in/local-workspace", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    if (!login.ok) {
+      signIn();
+      return;
+    }
   }
-  const owner = (await session.json()).data?.id;
-  if (!session.ok || !owner) throw Error("Profile unavailable");
+  const profile = await fetch("/api/user/me", { cache: "no-store" });
+  const owner = (await profile.json()).data?.id;
+  if (!profile.ok || !owner) throw Error("Profile unavailable");
   async function request(path, body, method = "POST") {
     const response = await fetch(`/api${path}`, {
       method,

@@ -14,16 +14,15 @@ sh scripts/setup-selfhost.sh
 
 The script creates a private `.env.selfhost` with four independent random secrets. It leaves an existing file untouched. It builds the web app, API and worker, starts PostgreSQL and RustFS, and waits for startup. If an image download fails, check Docker's network access and rerun the same command. Completed build layers can be reused.
 
-1. Open [localhost:8080/login](http://localhost:8080/login) in desktop Chrome or Edge. Use the hostname and port printed by the script if you changed the port.
-2. Enter an email address to identify your local account. Request a code. The default local stack sends no email.
-3. Run the following command and find the latest line marked `[SELF-HOST AUTH]` for your address. Enter the six digits after `otp=`. Anyone with log access can read these codes. Keep the logs private.
+1. Open [localhost:8080](http://localhost:8080) in desktop Chrome or Edge. Use the hostname and port printed by the script if you changed the port. You are signed in automatically as the local user. No email, code or password is needed.
+2. Open [localhost:8080/examples/](http://localhost:8080/examples/) on your installation. Choose a skincare or coffee poster, a space short or a product film. Each click creates a new editable project in your local workspace from the bundled original. You can edit and export without any provider keys.
+3. Choose **Video → Templates** to open a starter on an empty installation, or **New → Video** for a blank canvas. Follow [Make a first video](node-flow/quickstart.md) to try an export without paying a model provider.
+
+Automatic sign-in only answers same-origin requests to `localhost`, `127.0.0.1` or `[::1]`. To require email codes instead, set `SELF_HOST_LOCAL_LOGIN=false` in `.env.selfhost` and rerun the setup command. Codes then appear in the API log as lines marked `[SELF-HOST AUTH]`:
 
 ```sh
 docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
 ```
-
-4. After signing in, open [localhost:8080/examples/](http://localhost:8080/examples/) on your installation. Choose a skincare or coffee poster, a space short or a product film. Each click creates a new editable project in your local workspace from the bundled original. You can edit and export without any provider keys.
-5. Choose **Video → Templates** to open a starter on an empty installation, or **New → Video** for a blank canvas. Follow [Make a first video](node-flow/quickstart.md) to try an export without paying a model provider.
 
 ## What runs locally
 
@@ -35,7 +34,7 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --ta
 | postgres | Accounts, encrypted credentials, projects and task state | Internal |
 | s3 | RustFS object storage for uploads and generated files | localhost:9000 |
 
-The supplied Compose file binds host ports to IPv4 loopback. Keep this configuration local. Do not share it through a tunnel or expose the log-based login or storage service to the internet. A shared deployment needs real email delivery, HTTPS, private storage access controls and an appropriate authentication configuration. Keep `DEV_MOCK_SESSION=false`.
+The supplied Compose file binds host ports to IPv4 loopback. Keep this configuration local. Do not share it through a tunnel or expose the automatic local sign-in or storage service to the internet. A shared deployment needs `SELF_HOST_LOCAL_LOGIN=false`, real email delivery, HTTPS, private storage access controls and an appropriate authentication configuration. Keep `DEV_MOCK_SESSION=false`.
 
 ## Configure before startup
 

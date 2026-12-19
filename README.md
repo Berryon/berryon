@@ -57,15 +57,11 @@ sh scripts/setup-selfhost.sh
 
 The script generates local secrets in `.env.selfhost` and starts the app. Keep this file private.
 
-#### 2. Sign in and open an example
+#### 2. Open an example
 
-Open [localhost:8080](http://localhost:8080) and request a sign-in code with your email address. Find the six-digit code in the local API logs. Keep the logs private.
+Open [localhost:8080](http://localhost:8080). You are signed in automatically on this computer, with no email or code.
 
-```sh
-docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
-```
-
-After signing in, [choose one of four sample projects](http://localhost:8080/examples/) to create an editable copy. Try changing the headline on the **Marea** coffee poster or editing a caption in **Orbit** and exporting the short film.
+[Choose one of four sample projects](http://localhost:8080/examples/) to create an editable copy. Try changing the headline on the **Marea** coffee poster or editing a caption in **Orbit** and exporting the short film.
 
 #### 3. Enable AI generation (optional)
 

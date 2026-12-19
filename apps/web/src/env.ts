@@ -24,6 +24,10 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((value) => value === "true"),
+  VITE_LOCAL_AUTO_LOGIN: z
+    .string()
+    .optional()
+    .transform((value) => value === "true"),
   // Community join URLs
   VITE_DISCORD_URL: z.string().url().optional().default("https://discord.gg/wtGHrbnwUF"),
   VITE_DISCORD_LOGIN_ENABLED: z.preprocess(

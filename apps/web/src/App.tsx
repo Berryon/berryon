@@ -13,6 +13,7 @@ import { LoadingScreen } from "./components/loading-screen";
 import { ContentSuspense } from "./components/routing/content-suspense";
 import { ExternalReplaceRedirect } from "./components/routing/external-replace-redirect";
 import { SettingsProvider } from "./components/settings/settings-context";
+import { env } from "./env";
 import { useCanvasGestureGuard } from "./hooks/use-canvas-gesture-guard";
 import { AppLayout } from "./layouts/app-layout";
 import { CanvasLayout } from "./layouts/canvas-layout";
@@ -230,6 +231,16 @@ function App() {
   }, [switching, cacheOwner, owner, leavePreviousFlow]);
   if (leavePreviousFlow) return <Navigate to={ROUTES.HOME} replace />;
   if (switching && cacheOwner) return <LoadingScreen />;
+
+  if (
+    env.VITE_SELF_HOST_MODE &&
+    env.VITE_LOCAL_AUTO_LOGIN &&
+    matchPath(ROUTES.HOME, location.pathname) &&
+    !session
+  ) {
+    if (isPending || isRefetching) return <LoadingScreen />;
+    return <Navigate to={ROUTES.LOGIN} state={{ from: location }} replace />;
+  }
 
   const locationState = location.state as { backgroundLocation?: Location } | null;
   const backgroundLocation = locationState?.backgroundLocation;

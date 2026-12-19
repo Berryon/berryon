@@ -57,15 +57,11 @@ sh scripts/setup-selfhost.sh
 
 설치 스크립트가 로컬 환경에 필요한 인증 정보를 생성해 `.env.selfhost`에 저장하고 앱을 실행합니다. 이 파일은 외부에 공개하지 마세요.
 
-#### 2. 로그인하고 예제 열기
+#### 2. 예제 열기
 
-[localhost:8080](http://localhost:8080)에서 이메일 주소를 입력하고 로그인 코드를 요청하세요. 다음 명령으로 로컬 API 로그에서 여섯 자리 코드를 확인하세요. 로그는 외부에 공개하지 마세요.
+[localhost:8080](http://localhost:8080)을 여세요. 이 컴퓨터에서는 이메일이나 코드 없이 자동으로 로그인됩니다.
 
-```sh
-docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
-```
-
-로그인한 뒤 [예제 프로젝트 4개](http://localhost:8080/examples/) 중 하나를 선택하면 편집할 수 있는 사본이 열립니다. **Marea** 커피 포스터의 제목을 바꾸거나 단편 영화 **Orbit**의 자막을 수정한 뒤 영상을 내보내 보세요.
+[예제 프로젝트 4개](http://localhost:8080/examples/) 중 하나를 선택하면 편집할 수 있는 사본이 열립니다. **Marea** 커피 포스터의 제목을 바꾸거나 단편 영화 **Orbit**의 자막을 수정한 뒤 영상을 내보내 보세요.
 
 #### 3. AI 생성 기능 켜기(선택 사항)
 
