@@ -1,3 +1,4 @@
+import { SEEDANCE_2_5_MODEL_IDS, SEEDANCE_2_5_MODELS } from "@repo/shared";
 import type { FormData } from "undici";
 import { describe, expect, it } from "vitest";
 import {
@@ -606,5 +607,118 @@ describe("APIMart video adapter", () => {
         { referenceImageUrls: ["http://example.com/ref.png"] },
       ),
     ).toThrow(/HTTPS/);
+  });
+});
+
+describe("Seedance 2.5 family APIMart protocol", () => {
+  it.each(SEEDANCE_2_5_MODEL_IDS)(
+    "builds every duration and supported resolution body for %s",
+    (modelId) => {
+      const spec = SEEDANCE_2_5_MODELS[modelId];
+      expect(canApimartExecuteVideoModel(modelId)).toBe(true);
+      for (const resolution of spec.capabilities.supportedResolutions) {
+        for (const duration of spec.capabilities.supportedDurations) {
+          expect(
+            buildApimartVideoGenerationBody({
+              prompt: "A product launch film",
+              model: modelId,
+              duration,
+              aspectRatio: "16:9",
+              resolution,
+            }),
+          ).toEqual({
+            model: spec.apimart.model,
+            prompt: "A product launch film",
+            duration,
+            size: "16:9",
+            resolution,
+            generate_audio: true,
+          });
+        }
+      }
+    },
+  );
+
+  it.each(SEEDANCE_2_5_MODEL_IDS)("maps the audio switch to generate_audio for %s", (modelId) => {
+    const base = { prompt: "Soft rain", model: modelId, duration: 5, aspectRatio: "16:9" };
+    expect(buildApimartVideoGenerationBody(base).generate_audio).toBe(true);
+    expect(buildApimartVideoGenerationBody({ ...base, generateAudio: false }).generate_audio).toBe(
+      false,
+    );
+    expect(buildApimartVideoGenerationBody({ ...base, generateAudio: true }).generate_audio).toBe(
+      true,
+    );
+    expect(buildApimartVideoGenerationBody({ ...base, audio: false }).generate_audio).toBe(false);
+    expect(buildApimartVideoGenerationBody({ ...base, audio: true }).generate_audio).toBe(true);
+    const body = buildApimartVideoGenerationBody({
+      ...base,
+      audio: true,
+      generateAudio: false,
+    });
+    expect(body.generate_audio).toBe(false);
+    expect(body.audio).toBeUndefined();
+  });
+
+  it.each(SEEDANCE_2_5_MODEL_IDS)(
+    "maps supported aspect ratios and the default resolution for %s",
+    (modelId) => {
+      const spec = SEEDANCE_2_5_MODELS[modelId];
+      for (const aspectRatio of spec.capabilities.supportedAspectRatios) {
+        const body = buildApimartVideoGenerationBody({
+          prompt: "Ratio check",
+          model: modelId,
+          duration: 5,
+          aspectRatio,
+        });
+        expect(body.size).toBe(
+          aspectRatio === "auto" ? (spec.apimart.autoAspectRatioValue ?? "auto") : aspectRatio,
+        );
+      }
+      expect(
+        buildApimartVideoGenerationBody({
+          prompt: "Default resolution",
+          model: modelId,
+          duration: 5,
+        }).resolution,
+      ).toBe("720p");
+    },
+  );
+
+  it.each(SEEDANCE_2_5_MODEL_IDS)("rejects unsupported media and frames for %s", (modelId) => {
+    const base = { prompt: "A wave", model: modelId, duration: 5, aspectRatio: "16:9" };
+    expect(() =>
+      buildApimartVideoGenerationBody({
+        ...base,
+        referenceVideos: ["https://img.example/clip.mp4"],
+      }),
+    ).toThrow(/reference video or audio/);
+    expect(() =>
+      buildApimartVideoGenerationBody(base, {
+        referenceAudioUrls: ["https://img.example/sound.mp3"],
+      }),
+    ).toThrow(/reference video or audio/);
+    expect(() =>
+      buildApimartVideoGenerationBody({
+        ...base,
+        startImage: "https://img.example/start.png",
+        referenceImages: ["https://img.example/ref.png"],
+      }),
+    ).toThrow(/cannot be combined/);
+    expect(() =>
+      buildApimartVideoGenerationBody(base, { endImageUrl: "https://img.example/end.png" }),
+    ).toThrow(/requires a first frame/);
+    expect(() =>
+      buildApimartVideoGenerationBody(
+        { ...base, videoInputMode: "reference" },
+        { startImageUrl: "https://img.example/start.png" },
+      ),
+    ).toThrow(/cannot be combined/);
+    expect(() =>
+      buildApimartVideoGenerationBody({
+        ...base,
+        videoInputMode: "first-frame",
+        referenceImages: ["https://img.example/a.png", "https://img.example/b.png"],
+      }),
+    ).toThrow(/accepts one image/);
   });
 });

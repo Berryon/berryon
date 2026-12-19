@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SEEDANCE_2_5_MODEL_IDS } from "../config/seedance-2-5";
 
 /** Product model IDs validated by the API before a generation task is created. */
 export const aiModelSchema = z.enum([
@@ -36,8 +37,7 @@ export const videoModelSchema = z.enum([
   "kling-v3-pro",
   "seedance-v1.5-pro",
   "seedance-2.0",
-  "seedance-2.5",
-  "seedance-2-5-flash",
+  ...SEEDANCE_2_5_MODEL_IDS,
   "seedance-2.0-fast",
   "happy-horse",
   "minimax-h3",

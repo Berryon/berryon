@@ -2,6 +2,8 @@ import {
   type BrandContext,
   type GenerateVideo,
   generateVideoSchema,
+  SEEDANCE_2_5_MODEL_IDS,
+  SEEDANCE_2_5_MODELS,
   VIDEO_MODEL_LIST,
 } from "@repo/shared";
 import { Hono } from "hono";
@@ -723,5 +725,99 @@ it("limits Seedream to ten images on FAL and retains the APIMart 5 Lite limit", 
   expect(() => assertImageGenerationParameters(input, null, "apimart")).not.toThrow();
   expect(() => assertImageGenerationParameters({ ...input, model: "seedream-4.5" })).toThrow(
     /10 reference/,
+  );
+});
+
+describe("Seedance 2.5 family request validation", () => {
+  const base = {
+    projectId: "00000000-0000-4000-8000-000000000001",
+    prompt: "Animate the product launch",
+    duration: 5,
+    aspectRatio: "16:9" as const,
+    resolution: "480p" as const,
+  };
+
+  it.each(SEEDANCE_2_5_MODEL_IDS)(
+    "accepts every supported duration, resolution, and aspect ratio for %s",
+    (modelId) => {
+      const spec = SEEDANCE_2_5_MODELS[modelId];
+      for (const duration of spec.capabilities.supportedDurations) {
+        for (const resolution of spec.capabilities.supportedResolutions) {
+          const request = { ...base, model: modelId, duration, resolution };
+          expect(generateVideoSchema.safeParse(request).success).toBe(true);
+          expect(() => assertVideoGenerationParameters(request)).not.toThrow();
+        }
+      }
+      for (const aspectRatio of spec.capabilities.supportedAspectRatios) {
+        const request = { ...base, model: modelId, aspectRatio };
+        expect(generateVideoSchema.safeParse(request).success).toBe(true);
+        expect(() => assertVideoGenerationParameters(request)).not.toThrow();
+      }
+    },
+  );
+
+  it.each(SEEDANCE_2_5_MODEL_IDS)(
+    "rejects invalid durations, resolutions, ratios, audio, and media for %s",
+    (modelId) => {
+      for (const duration of [3, 31, 0, -1, 4.5]) {
+        const request = { ...base, model: modelId, duration };
+        expect(generateVideoSchema.safeParse(request).success).toBe(false);
+        expect(() => assertVideoGenerationParameters(request)).toThrow(
+          expect.objectContaining({ details: expect.objectContaining({ field: "duration" }) }),
+        );
+      }
+      const invalidResolution = modelId === "seedance-2.5" ? "768p" : "1080p";
+      expect(() =>
+        assertVideoGenerationParameters({
+          ...base,
+          model: modelId,
+          resolution: invalidResolution,
+        }),
+      ).toThrow(
+        expect.objectContaining({ details: expect.objectContaining({ field: "resolution" }) }),
+      );
+      if (modelId === "seedance-2.5") {
+        expect(() =>
+          assertVideoGenerationParameters({ ...base, model: modelId, aspectRatio: "auto" }),
+        ).toThrow(
+          expect.objectContaining({ details: expect.objectContaining({ field: "aspectRatio" }) }),
+        );
+      }
+      for (const generateAudio of [true, false]) {
+        expect(() =>
+          assertVideoGenerationParameters({ ...base, model: modelId, generateAudio }),
+        ).not.toThrow();
+      }
+      expect(() =>
+        assertVideoGenerationParameters({ ...base, model: modelId, audio: false }),
+      ).not.toThrow();
+      expect(() =>
+        assertVideoGenerationParameters({
+          ...base,
+          model: modelId,
+          referenceImages: ["https://img.example/ref.png"],
+        }),
+      ).toThrow(
+        expect.objectContaining({ details: expect.objectContaining({ field: "referenceImages" }) }),
+      );
+      expect(() =>
+        assertVideoGenerationParameters({
+          ...base,
+          model: modelId,
+          referenceVideos: ["https://img.example/clip.mp4"],
+        }),
+      ).toThrow(
+        expect.objectContaining({ details: expect.objectContaining({ field: "referenceVideos" }) }),
+      );
+      expect(() =>
+        assertVideoGenerationParameters({
+          ...base,
+          model: modelId,
+          startImage: "https://img.example/start.png",
+        }),
+      ).toThrow(
+        expect.objectContaining({ details: expect.objectContaining({ field: "videoInputMode" }) }),
+      );
+    },
   );
 });

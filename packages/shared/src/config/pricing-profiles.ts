@@ -16,6 +16,7 @@ import {
   type PricingTariffSnapshot,
   resolveEffectivePricingProfile,
 } from "./pricing-tariffs";
+import { buildSeedance25PricingProfileData, type Seedance25PricingProfileId } from "./seedance-2-5";
 
 export type PricingProfileId =
   | "image-basic"
@@ -41,8 +42,7 @@ export type PricingProfileId =
   | "video-kling"
   | "video-veo"
   | "video-seedance"
-  | "video-seedance-2-5"
-  | "video-seedance-2-5-flash"
+  | Seedance25PricingProfileId
   | "video-seedance-2"
   | "video-seedance-2-fast"
   | "video-happy-horse"
@@ -127,10 +127,6 @@ const MAGI_2_USD_PER_SECOND = 0.08;
 const MAGI_2_DURATIONS = Array.from({ length: 27 }, (_, index) => index + 4);
 const SEEDANCE_2_PUBLIC_480_USD_PER_SECOND = 0.066;
 const SEEDANCE_2_PUBLIC_720_USD_PER_SECOND = 0.142;
-const SEEDANCE_2_5_PUBLIC_480_USD_PER_SECOND = 0.1201;
-const SEEDANCE_2_5_PUBLIC_720_USD_PER_SECOND = 0.27;
-const SEEDANCE_2_5_PUBLIC_1080_USD_PER_SECOND = 0.66825;
-const SEEDANCE_2_5_DURATIONS = Array.from({ length: 27 }, (_, i) => i + 4);
 const SEEDANCE_2_FAST_PUBLIC_480_USD_PER_SECOND = 0.0562;
 const SEEDANCE_2_FAST_PUBLIC_720_USD_PER_SECOND = 0.121;
 export const SEEDANCE_2_PUBLIC_1080_USD_PER_SECOND = 0.3544;
@@ -452,35 +448,11 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       "1080p": durationMicroUsdFromList(SEEDANCE_2_PUBLIC_1080_USD_PER_SECOND, DURATIONS_4_TO_15),
     },
   },
-  "video-seedance-2-5": {
-    id: "video-seedance-2-5",
-    baseMicroUsd: listUsd(SEEDANCE_2_5_PUBLIC_720_USD_PER_SECOND),
-    resolutionDurationMicroUsdMatrix: {
-      "480p": durationMicroUsdFromList(
-        SEEDANCE_2_5_PUBLIC_480_USD_PER_SECOND,
-        SEEDANCE_2_5_DURATIONS,
-      ),
-      "720p": durationMicroUsdFromList(
-        SEEDANCE_2_5_PUBLIC_720_USD_PER_SECOND,
-        SEEDANCE_2_5_DURATIONS,
-      ),
-      "1080p": durationMicroUsdFromList(
-        SEEDANCE_2_5_PUBLIC_1080_USD_PER_SECOND,
-        SEEDANCE_2_5_DURATIONS,
-      ),
-    },
-  },
+  "video-seedance-2-5": buildSeedance25PricingProfileData("seedance-2.5"),
   // APIMart Gold list prices checked 2026-11-17:
   // 480p $0.06312/s, 720p $0.14192/s. Reference-video input rates
   // are intentionally absent since Flash rejects reference video.
-  "video-seedance-2-5-flash": {
-    id: "video-seedance-2-5-flash",
-    baseMicroUsd: listUsd(0.14192),
-    resolutionDurationMicroUsdMatrix: {
-      "480p": durationMicroUsdFromList(0.06312, SEEDANCE_2_5_DURATIONS),
-      "720p": durationMicroUsdFromList(0.14192, SEEDANCE_2_5_DURATIONS),
-    },
-  },
+  "video-seedance-2-5-flash": buildSeedance25PricingProfileData("seedance-2-5-flash"),
   // seedance-2.0-fast public list: 480p $0.0562/s, 720p $0.121/s.
   "video-seedance-2-fast": {
     id: "video-seedance-2-fast",

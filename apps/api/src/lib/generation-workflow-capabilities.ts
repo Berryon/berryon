@@ -1,4 +1,9 @@
-import { type AIProvider, MUSE_VIDEO_2_MODEL_ID, type VideoModel } from "@repo/shared";
+import {
+  type AIProvider,
+  MUSE_VIDEO_2_MODEL_ID,
+  SEEDANCE_2_5_WORKFLOW_VIDEO_MODELS,
+  type VideoModel,
+} from "@repo/shared";
 
 const APIMART_IMAGE_MODELS = [
   "nano-banana-3",
@@ -31,8 +36,7 @@ const APIMART_VIDEO_MODELS = [
   "kling-v3-pro",
   "seedance-v1.5-pro",
   "seedance-2.0",
-  "seedance-2.5",
-  "seedance-2-5-flash",
+  ...SEEDANCE_2_5_WORKFLOW_VIDEO_MODELS,
   "seedance-2.0-fast",
   "happy-horse",
   "minimax-h3",

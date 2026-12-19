@@ -1,4 +1,10 @@
-import { IMAGE_MODEL_REGISTRY, VIDEO_MODEL_REGISTRY } from "@repo/shared";
+import {
+  IMAGE_MODEL_REGISTRY,
+  SEEDANCE_2_5_MODEL_IDS,
+  SEEDANCE_2_5_MODELS,
+  SEEDANCE_2_5_WORKFLOW_VIDEO_MODELS,
+  VIDEO_MODEL_REGISTRY,
+} from "@repo/shared";
 import { describe, expect, it } from "vitest";
 import {
   getWorkflowCapabilityProvider,
@@ -33,6 +39,23 @@ describe("Workflow capability registry", () => {
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:happywan");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:happywan-prime");
     expect(new Set(WORKFLOW_CAPABILITY_KEYS).size).toBe(WORKFLOW_CAPABILITY_KEYS.length);
+  });
+
+  it("admits the Seedance 2.5 family only by explicit workflow adapter selection", () => {
+    expect(SEEDANCE_2_5_WORKFLOW_VIDEO_MODELS).toEqual([...SEEDANCE_2_5_MODEL_IDS]);
+    const keys = new Set<string>(WORKFLOW_CAPABILITY_KEYS);
+    for (const modelId of SEEDANCE_2_5_MODEL_IDS) {
+      const spec = SEEDANCE_2_5_MODELS[modelId];
+      const admitted = spec.workflow.videoGenerateAdapter === "apimart";
+      expect(admitted).toBe(true);
+      expect(keys.has(`video_generate:apimart:${modelId}`)).toBe(admitted);
+      expect(
+        getWorkflowCapabilityProvider({ taskType: "video_generate", providerModel: modelId }),
+      ).toBe(admitted ? "apimart" : null);
+      expect(
+        getWorkflowCapabilityProvider({ taskType: "video_edit", providerModel: modelId }),
+      ).toBeNull();
+    }
   });
 
   it("routes Nano Banana 2.1 generation and reference editing to fal", () => {

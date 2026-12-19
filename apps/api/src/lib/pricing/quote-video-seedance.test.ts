@@ -1,4 +1,10 @@
-import { quoteVideoMicroUsd, SIGNUP_BONUS_MICRO_USD } from "@repo/shared";
+import {
+  applyUsageMarkupMicroUsd,
+  quoteVideoMicroUsd,
+  SEEDANCE_2_5_MODEL_IDS,
+  SEEDANCE_2_5_MODELS,
+  SIGNUP_BONUS_MICRO_USD,
+} from "@repo/shared";
 import { describe, expect, it } from "vitest";
 
 describe("quoteVideoMicroUsd — Seedance", () => {
@@ -101,5 +107,41 @@ describe("quoteVideoMicroUsd — Seedance", () => {
         resolution: "720p",
       }).supplierMicroUsd,
     ).toBe(1_815_000);
+  });
+
+  it.each(SEEDANCE_2_5_MODEL_IDS)(
+    "quotes every duration and resolution for %s with exact list rates",
+    (modelId) => {
+      const spec = SEEDANCE_2_5_MODELS[modelId];
+      const rates: Record<string, number> =
+        modelId === "seedance-2.5"
+          ? { "480p": 120_100, "720p": 270_000, "1080p": 668_250 }
+          : { "480p": 63_120, "720p": 141_920 };
+      for (const resolution of spec.capabilities.supportedResolutions) {
+        for (const duration of spec.capabilities.supportedDurations) {
+          const supplier = rates[resolution] * duration;
+          const quote = quoteVideoMicroUsd({ modelId, resolution, duration });
+          expect(quote.profileId).toBe(spec.pricing.profileId);
+          expect(quote.supplierMicroUsd).toBe(supplier);
+          expect(quote.microUsd).toBe(applyUsageMarkupMicroUsd(supplier));
+        }
+      }
+      for (const duration of [4, 5, 30]) {
+        expect(quoteVideoMicroUsd({ modelId, duration })).toEqual(
+          quoteVideoMicroUsd({ modelId, duration, resolution: "720p" }),
+        );
+      }
+    },
+  );
+
+  it("keeps Seedance 2.5 resolution aliases on the published list rates", () => {
+    expect(
+      quoteVideoMicroUsd({ modelId: "seedance-2.5", resolution: "768p", duration: 5 })
+        .supplierMicroUsd,
+    ).toBe(1_350_000);
+    expect(
+      quoteVideoMicroUsd({ modelId: "seedance-2.5", resolution: "2k", duration: 5 })
+        .supplierMicroUsd,
+    ).toBe(3_341_250);
   });
 });
