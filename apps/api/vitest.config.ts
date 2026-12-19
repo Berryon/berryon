@@ -82,6 +82,7 @@ const unitTests = [
 ].map((name) => `src/lib/${name}.test.ts`);
 
 unitTests.push(
+  "src/db/dev-preflight.test.ts",
   "src/middleware/cors.test.ts",
   "src/middleware/turnstile.test.ts",
   "src/routes/admin-agent-conversation-sanitizer.test.ts",

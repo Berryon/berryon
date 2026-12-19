@@ -7,6 +7,7 @@ import { compress } from "hono/compress";
 import { auth } from "./auth";
 import { initializeAuthAdminUserIds } from "./auth-admin-ids";
 import { checkDatabaseHealth, closeDatabase } from "./db";
+import { warnIfDevDatabaseNotReady } from "./db/dev-preflight";
 import { env } from "./env";
 import { sweepAgentRunCharges } from "./lib/agent-run-billing";
 import { appLogger, getApiLogFilePath } from "./lib/logger";
@@ -314,6 +315,9 @@ async function startServer() {
     fetch: app.fetch,
     port: env.PORT,
   });
+  if (env.NODE_ENV === "development") {
+    void warnIfDevDatabaseNotReady().catch(() => undefined);
+  }
 }
 
 let securityCleanup: Promise<void> | undefined;

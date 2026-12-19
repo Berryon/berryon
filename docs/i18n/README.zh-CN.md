@@ -115,11 +115,12 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --ta
 ```sh
 corepack enable
 corepack pnpm@12.5.1 install
-docker compose -f docker-compose.yml up -d --wait db
-pnpm db:migrate
+pnpm dev:setup
 ```
 
-分别在三个终端中运行 `pnpm dev:api`、`pnpm dev:web` 和 `pnpm dev:worker`。
+`pnpm dev:setup` 会按需复制示例环境文件，用 Docker 启动 PostgreSQL 并执行数据库迁移。拉取新代码后请重新运行。
+
+分别在三个终端中运行 `pnpm dev:api`、`pnpm dev:web` 和 `pnpm dev:worker`。示例配置会以本地 Dev User 身份自动登录，无需配置任何登录方式即可打开两张画布。
 
 ## 开源协议与商业授权
 
