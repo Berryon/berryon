@@ -8,8 +8,10 @@ import {
 import {
   type AIProvider,
   buildMuseVideo2FalRequest,
+  isCatalogVideoModelId,
   MUSE_VIDEO_2_MODEL_ID,
   NANO_BANANA_3_MODEL_ID,
+  type PricingTariffSnapshot,
 } from "@repo/shared";
 import { buildApimartImageGenerationBody } from "./apimart-image-adapter";
 import {
@@ -20,6 +22,7 @@ import {
   buildApimartVideoEditBody,
   buildApimartVideoGenerationBody,
 } from "./apimart-video-adapter";
+import { getValidatedCatalogVideoModel } from "./catalog-video-model";
 import type { SubmitGenerationRequest } from "./generation-task-pricing";
 import { buildSeedreamLayerizeBody } from "./seedream-layerize-adapter";
 
@@ -38,10 +41,15 @@ export function attachGenerationExecutionSpec(
   return executionSpec ? { ...payload, executionSpec } : payload;
 }
 
+export interface CompileGenerationExecutionSpecOptions {
+  tariffs?: PricingTariffSnapshot | null;
+}
+
 /** Compile the already validated task request into the exact provider submission. */
 export function compileGenerationExecutionSpec(
   request: SubmitGenerationRequest,
   provider: AIProvider,
+  options: CompileGenerationExecutionSpecOptions = {},
 ): GenerationExecutionSpec | null {
   if (request.type === "image_expand" && provider === "fal") {
     const { sourceWidth, sourceHeight, targetWidth, targetHeight, offsetX, offsetY } =
@@ -90,6 +98,29 @@ export function compileGenerationExecutionSpec(
 
   if (request.type === "image_inpaint" && provider === "apimart") {
     return spec("apimart-image", "v1/images/generations", buildApimartInpaintBody(request.request));
+  }
+
+  if (request.type === "video_generate" && isCatalogVideoModelId(request.request.model)) {
+    if (provider !== "apimart") {
+      throw new Error("Catalog video models are only supported by APIMart");
+    }
+    if (!getValidatedCatalogVideoModel(request.request.model, options.tariffs)) {
+      throw new Error(`Catalog video model ${request.request.model} is unavailable`);
+    }
+    return spec(
+      "apimart-video",
+      "v1/videos/generations",
+      buildApimartVideoGenerationBody(
+        request.request,
+        {
+          referenceImageUrls: request.request.referenceImages,
+          referenceAssets: request.request.referenceAssets,
+          startImageUrl: request.request.startImage,
+          endImageUrl: request.request.endImage,
+        },
+        options,
+      ),
+    );
   }
 
   if (

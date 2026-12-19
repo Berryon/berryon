@@ -19,6 +19,7 @@ import {
   DEFAULT_MIDJOURNEY_OPTIONS,
   type GenerationParams,
 } from "@/lib/generation-params";
+import { isVideoModelIdAvailable, resolveVideoModelConfig } from "@/lib/video-model-catalog";
 import { IMAGE_MODELS } from "@/stores/ai-store-constants";
 import type { GenerationTaskStoreUpdate } from "@/stores/generation-task-store-utils";
 import { getSelectedImageUrls } from "./floating-action-bar-utils";
@@ -302,10 +303,13 @@ export function createCanvasQuickEditParams(
   draft?: CanvasRemixDraft | null,
 ): GenerationParams {
   if (mode === "video") {
+    const videoModel = isVideoModelIdAvailable(current.currentVideoModel.id)
+      ? (resolveVideoModelConfig(current.currentVideoModel.id) ?? current.currentVideoModel)
+      : current.currentVideoModel;
     return {
       ...current,
       mediaMode: "video",
-      videoInputMode: clampVideoInputModeForModel(current.currentVideoModel, "first-frame"),
+      videoInputMode: clampVideoInputModeForModel(videoModel, "first-frame"),
     };
   }
   return draft ? createCanvasRemixParams(current, draft) : { ...current, mediaMode: "image" };

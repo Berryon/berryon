@@ -1,18 +1,49 @@
 import { z } from "zod";
-import type { ImageQuality, VideoResolution } from "../schemas/ai-image";
 import {
   aspectRatioSchema,
   imageQualitySchema,
   imageSizeSchema,
   videoResolutionSchema,
 } from "../schemas/ai-image";
-import { BERRYON_USAGE_MARKUP_RATE } from "./pricing";
-import { PRICING_PROFILES, type PricingProfile, type PricingProfileId } from "./pricing-profiles";
+import { catalogVideoModelSchema, MAX_CATALOG_VIDEO_MODELS } from "../schemas/video-model-catalog";
+import {
+  isPricingPromoActive,
+  PRICING_PROFILES,
+  resolveEffectiveMarkupRate,
+  resolveEffectivePricingProfile,
+  resolveEffectivePricingScalars,
+  resolveEffectivePromoMultiplier,
+} from "./pricing-profiles";
+import {
+  canonicalTariffJson,
+  getActivePricingTariffs,
+  getPricingTariffStoreVersion,
+  isGenerationModelPaused,
+  MICRO_USD_MAX,
+  MICRO_USD_MIN,
+  setActivePricingTariffs,
+  subscribePricingTariffs,
+} from "./pricing-tariff-store";
+
+export type { PricingProfileId } from "./pricing-profiles";
+export {
+  canonicalTariffJson,
+  getActivePricingTariffs,
+  getPricingTariffStoreVersion,
+  isGenerationModelPaused,
+  isPricingPromoActive,
+  MICRO_USD_MAX,
+  MICRO_USD_MIN,
+  resolveEffectiveMarkupRate,
+  resolveEffectivePricingProfile,
+  resolveEffectivePricingScalars,
+  resolveEffectivePromoMultiplier,
+  setActivePricingTariffs,
+  subscribePricingTariffs,
+};
 
 export const PRICING_TARIFFS_CURRENT_KEY = "pricing-tariffs/current.json";
 export const PRICING_TARIFFS_HISTORY_PREFIX = "pricing-tariffs/history/";
-export const MICRO_USD_MIN = 1;
-export const MICRO_USD_MAX = 500_000_000;
 
 export const pricingPromoWindowSchema = z
   .object({
@@ -91,6 +122,18 @@ export const pricingTariffSnapshotSchema = z
       )
       .default({}),
     pausedModels: z.array(z.string().trim().min(1).max(160)).max(200).optional(),
+    videoModels: z
+      .array(catalogVideoModelSchema)
+      .max(MAX_CATALOG_VIDEO_MODELS)
+      .refine(
+        (models) => {
+          const ids = new Set(models.map((model) => model.id));
+          const upstreams = new Set(models.map((model) => model.upstreamModel));
+          return ids.size === models.length && upstreams.size === models.length;
+        },
+        { message: "Catalog video model IDs and upstream models must be unique" },
+      )
+      .optional(),
   })
   .strict();
 
@@ -101,162 +144,6 @@ export type QuoteRuntimeOptions = {
   tariffs?: PricingTariffSnapshot | null;
   nowMs?: number;
 };
-
-let activePricingTariffs: PricingTariffSnapshot | null = null;
-let pricingTariffStoreVersion = 0;
-const pricingTariffListeners = new Set<() => void>();
-
-export function canonicalTariffJson(value: unknown): string {
-  if (value === null || typeof value !== "object") return JSON.stringify(value);
-  if (Array.isArray(value))
-    return `[${value.map((entry) => canonicalTariffJson(entry)).join(",")}]`;
-  const entries = Object.entries(value as Record<string, unknown>)
-    .filter(([, entry]) => entry !== undefined)
-    .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0));
-  return `{${entries
-    .map(([key, entry]) => `${JSON.stringify(key)}:${canonicalTariffJson(entry)}`)
-    .join(",")}}`;
-}
-
-export function getActivePricingTariffs(): PricingTariffSnapshot | null {
-  return activePricingTariffs;
-}
-
-export function setActivePricingTariffs(snapshot: PricingTariffSnapshot | null): void {
-  if (canonicalTariffJson(snapshot) === canonicalTariffJson(activePricingTariffs)) return;
-  activePricingTariffs = snapshot;
-  pricingTariffStoreVersion += 1;
-  for (const listener of [...pricingTariffListeners]) listener();
-}
-
-export function subscribePricingTariffs(listener: () => void): () => void {
-  pricingTariffListeners.add(listener);
-  return () => {
-    pricingTariffListeners.delete(listener);
-  };
-}
-
-export function getPricingTariffStoreVersion(): number {
-  return pricingTariffStoreVersion;
-}
-
-export function isPricingPromoActive(
-  promo: PricingPromoWindow | undefined,
-  nowMs = Date.now(),
-): boolean {
-  if (!promo) return false;
-  if (promo.startsAt && nowMs < Date.parse(promo.startsAt)) return false;
-  return nowMs < Date.parse(promo.endsAt);
-}
-
-export function resolveEffectiveMarkupRate(
-  profileId?: PricingProfileId,
-  tariffs?: PricingTariffSnapshot | null,
-): number {
-  const profileRate = profileId ? tariffs?.profiles[profileId]?.markupRate : undefined;
-  return profileRate ?? tariffs?.markupRate ?? BERRYON_USAGE_MARKUP_RATE;
-}
-
-export function resolveEffectivePromoMultiplier(
-  profileId: PricingProfileId,
-  tariffs?: PricingTariffSnapshot | null,
-  nowMs = Date.now(),
-): number {
-  const promo = tariffs?.profiles[profileId]?.promo;
-  return isPricingPromoActive(promo, nowMs) ? promo!.multiplier : 1;
-}
-
-export function resolveEffectivePricingScalars(
-  profileId: PricingProfileId,
-  tariffs?: PricingTariffSnapshot | null,
-): Pick<PricingProfile, "baseMicroUsd" | "referenceImageMicroUsd" | "freeReferenceImages"> {
-  const base = PRICING_PROFILES[profileId];
-  const override = tariffs?.profiles[profileId];
-  return {
-    baseMicroUsd: override?.perSecondMicroUsd ?? override?.baseMicroUsd ?? base.baseMicroUsd,
-    referenceImageMicroUsd: override?.referenceImageMicroUsd ?? base.referenceImageMicroUsd,
-    freeReferenceImages: override?.freeReferenceImages ?? base.freeReferenceImages,
-  };
-}
-
-function perSecondDurationPrices(durations: Iterable<string | number>, perSecondMicroUsd: number) {
-  return Object.fromEntries(
-    Array.from(durations, (duration) => [Number(duration), perSecondMicroUsd * Number(duration)]),
-  );
-}
-
-function rebuildResolutionDurationMatrix(
-  base: Partial<Record<VideoResolution, Record<number, number>>>,
-  overrides: Partial<Record<VideoResolution, number>>,
-): Partial<Record<VideoResolution, Record<number, number>>> {
-  const allDurations = new Set(
-    Object.values(base).flatMap((durations) => Object.keys(durations ?? {}).map(Number)),
-  );
-  const rebuilt: Partial<Record<VideoResolution, Record<number, number>>> = {};
-  for (const resolution of Object.keys(base) as VideoResolution[]) {
-    const durations = base[resolution];
-    if (!durations) continue;
-    const rate = overrides[resolution];
-    const keys = Object.keys(durations);
-    rebuilt[resolution] =
-      rate === undefined
-        ? { ...durations }
-        : perSecondDurationPrices(keys.length > 0 ? keys : allDurations, rate);
-  }
-  return rebuilt;
-}
-
-export function resolveEffectivePricingProfile(
-  profileId: PricingProfileId,
-  tariffs?: PricingTariffSnapshot | null,
-): PricingProfile {
-  const base = PRICING_PROFILES[profileId];
-  const override = tariffs?.profiles[profileId];
-  if (!override) return base;
-
-  const scalars = resolveEffectivePricingScalars(profileId, tariffs);
-  const resolved: PricingProfile = { ...base, baseMicroUsd: scalars.baseMicroUsd };
-  if (scalars.referenceImageMicroUsd !== undefined)
-    resolved.referenceImageMicroUsd = scalars.referenceImageMicroUsd;
-  if (scalars.freeReferenceImages !== undefined)
-    resolved.freeReferenceImages = scalars.freeReferenceImages;
-  if (override.sizeMicroUsdMatrix) {
-    resolved.sizeMicroUsdMatrix = { ...base.sizeMicroUsdMatrix, ...override.sizeMicroUsdMatrix };
-  }
-  if (override.perSecondMicroUsd !== undefined && base.durationMicroUsdMatrix) {
-    resolved.durationMicroUsdMatrix = perSecondDurationPrices(
-      Object.keys(base.durationMicroUsdMatrix),
-      override.perSecondMicroUsd,
-    );
-  }
-  if (override.resolutionPerSecondMicroUsd && base.resolutionDurationMicroUsdMatrix) {
-    resolved.resolutionDurationMicroUsdMatrix = rebuildResolutionDurationMatrix(
-      base.resolutionDurationMicroUsdMatrix,
-      override.resolutionPerSecondMicroUsd,
-    );
-  }
-  if (override.editQualityMicroUsd) {
-    resolved.editQualityMicroUsd = { ...base.editQualityMicroUsd, ...override.editQualityMicroUsd };
-  }
-  if (override.qualityAspectMatrix) {
-    const merged: NonNullable<PricingProfile["qualityAspectMatrix"]> = {};
-    for (const [quality, row] of Object.entries(base.qualityAspectMatrix ?? {})) {
-      if (row) merged[quality as ImageQuality] = { ...row };
-    }
-    for (const [quality, row] of Object.entries(override.qualityAspectMatrix)) {
-      if (row) merged[quality as ImageQuality] = { ...merged[quality as ImageQuality], ...row };
-    }
-    resolved.qualityAspectMatrix = merged;
-  }
-  if (override.sizeQualityBuckets) {
-    resolved.sizeQualityMatrix = {
-      ...base.sizeQualityMatrix,
-      buckets: structuredClone(override.sizeQualityBuckets),
-    };
-  }
-  if (override.longImageUsd) resolved.longImageUsd = structuredClone(override.longImageUsd);
-  return resolved;
-}
 
 export function activePromoSignature(
   tariffs: PricingTariffSnapshot | null | undefined,
@@ -269,21 +156,4 @@ export function activePromoSignature(
     .filter((profileId) => isPricingPromoActive(profiles[profileId]?.promo, nowMs))
     .map((profileId) => `${profileId}:${profiles[profileId]?.promo?.multiplier}`)
     .join(",");
-}
-
-export function isGenerationModelPaused(
-  target: { modelId?: string; provider?: string; providerModel?: string },
-  tariffs?: PricingTariffSnapshot | null,
-): boolean {
-  const snapshot = tariffs === undefined ? getActivePricingTariffs() : tariffs;
-  const pausedModels = snapshot?.pausedModels;
-  if (!pausedModels?.length) return false;
-  const candidates = new Set<string>();
-  if (target.modelId) candidates.add(target.modelId);
-  if (target.providerModel) candidates.add(target.providerModel);
-  if (target.provider) {
-    candidates.add(`${target.provider}/*`);
-    if (target.providerModel) candidates.add(`${target.provider}/${target.providerModel}`);
-  }
-  return pausedModels.some((entry) => candidates.has(entry));
 }

@@ -5,11 +5,13 @@ import {
   type GenerationTaskSubmittedAction,
   type GenerationTaskSummary,
   getImageModelConfig,
-  getVideoModelConfig,
   KLING_V4_LONG_IMAGE_MODEL_ID,
   mediaKeyFromUrl,
+  type VideoAspectRatio,
+  type VideoResolution,
   validateSkillInputs,
 } from "@repo/shared";
+import { resolveApiVideoModelConfig } from "../../lib/catalog-video-model";
 import { composeExistingImage } from "../../lib/compose-existing-image";
 import {
   compileGenerationContext,
@@ -20,6 +22,7 @@ import {
   submitGenerationTask,
 } from "../../lib/generation-task-service";
 import { appLogger } from "../../lib/logger";
+import { refreshPricingTariffsIfStale } from "../../lib/pricing-tariffs-loader";
 import {
   briaDecompositionInformation,
   briaDecompositionQuestion,
@@ -129,6 +132,19 @@ async function requireAgentGenerationClearance(
     error,
     errorCode: ERROR_CODES.GENERATION_CLEARANCE_REQUIRED,
   };
+}
+
+function rejectVideoParameter(
+  modelId: string,
+  field: string,
+  message: string,
+  supported?: readonly unknown[],
+): never {
+  throw new GenerationTaskSubmissionError(message, 400, "INVALID_VIDEO_PARAMETERS", {
+    model: modelId,
+    field,
+    ...(supported ? { supported } : {}),
+  });
 }
 
 function assertReferenceLimit(count: number, limit: number, modelName: string) {
@@ -556,13 +572,99 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
   if (clearanceError) return clearanceError;
 
   try {
+    await refreshPricingTariffsIfStale();
     const model = resolveAgentVideoModel(tool.input.modelId, ctx.generationOverrides);
-    const aspectRatio = String(tool.input.aspectRatio || "16:9");
-    const modelConfig = getVideoModelConfig(model);
-    const defaultDuration = modelConfig.supportedDurations.includes(5)
-      ? 5
-      : Math.min(...modelConfig.supportedDurations);
-    const duration = Number(tool.input.duration ?? defaultDuration);
+    const modelConfig = resolveApiVideoModelConfig(model);
+    if (!modelConfig) {
+      throw new GenerationTaskSubmissionError(
+        "Unknown generation model",
+        400,
+        "INVALID_GENERATION_MODEL",
+        { modelId: model },
+      );
+    }
+    const supportedAspectRatios = modelConfig.supportedAspectRatios;
+    const defaultAspectRatio = supportedAspectRatios.includes("16:9")
+      ? "16:9"
+      : supportedAspectRatios[0];
+    if (!defaultAspectRatio) {
+      throw new GenerationTaskSubmissionError(
+        "Unknown generation model",
+        400,
+        "INVALID_GENERATION_MODEL",
+        { modelId: model },
+      );
+    }
+    const requestedAspectRatio = tool.input.aspectRatio;
+    const aspectRatio: VideoAspectRatio =
+      requestedAspectRatio === undefined
+        ? defaultAspectRatio
+        : typeof requestedAspectRatio === "string" &&
+            supportedAspectRatios.includes(requestedAspectRatio as VideoAspectRatio)
+          ? (requestedAspectRatio as VideoAspectRatio)
+          : rejectVideoParameter(
+              model,
+              "aspectRatio",
+              `Model ${modelConfig.name} does not support aspect ratio ${String(requestedAspectRatio)}. Supported aspect ratios: ${supportedAspectRatios.join(", ")}.`,
+              supportedAspectRatios,
+            );
+    const defaultDuration =
+      modelConfig.defaultDuration !== undefined &&
+      modelConfig.supportedDurations.includes(modelConfig.defaultDuration)
+        ? modelConfig.defaultDuration
+        : modelConfig.supportedDurations.includes(5)
+          ? 5
+          : Math.min(...modelConfig.supportedDurations);
+    const requestedDuration = tool.input.duration;
+    if (requestedDuration !== undefined && typeof requestedDuration !== "number") {
+      rejectVideoParameter(
+        model,
+        "duration",
+        `Model ${modelConfig.name} does not support duration ${String(requestedDuration)}. Supported durations: ${modelConfig.supportedDurations.join(", ")} seconds.`,
+        modelConfig.supportedDurations,
+      );
+    }
+    const duration =
+      requestedDuration === undefined ? defaultDuration : (requestedDuration as number);
+    if (!Number.isInteger(duration) || !modelConfig.supportedDurations.includes(duration)) {
+      rejectVideoParameter(
+        model,
+        "duration",
+        `Model ${modelConfig.name} does not support duration ${String(duration)}. Supported durations: ${modelConfig.supportedDurations.join(", ")} seconds.`,
+        modelConfig.supportedDurations,
+      );
+    }
+    const requestedResolution = tool.input.resolution;
+    let resolution: VideoResolution | undefined;
+    if (requestedResolution !== undefined) {
+      if (
+        typeof requestedResolution !== "string" ||
+        !modelConfig.supportedResolutions?.includes(requestedResolution as VideoResolution)
+      ) {
+        rejectVideoParameter(
+          model,
+          "resolution",
+          `Model ${modelConfig.name} does not support resolution ${String(requestedResolution)}. Supported resolutions: ${modelConfig.supportedResolutions?.join(", ") || "omit resolution"}.`,
+          modelConfig.supportedResolutions,
+        );
+      }
+      resolution = requestedResolution as VideoResolution;
+    }
+    const requestedAudio = tool.input.audio;
+    let audio: boolean | undefined;
+    if (requestedAudio !== undefined) {
+      if (typeof requestedAudio !== "boolean") {
+        rejectVideoParameter(model, "audio", "audio must be true or false.");
+      }
+      if (!modelConfig.supportsAudio) {
+        rejectVideoParameter(
+          model,
+          "audio",
+          `Model ${modelConfig.name} does not support audio generation.`,
+        );
+      }
+      audio = requestedAudio;
+    }
     const maxReferenceImages = modelConfig.maxReferenceImages ?? 1;
     assertReferenceLimit(selectedReferences.images.length, maxReferenceImages, modelConfig.name);
     const displayPrompt = stripEmbeddedImageData(String(tool.input.prompt || "")).trim();
@@ -587,10 +689,12 @@ export const handleGenerateVideo: AgentToolHandler = async (tool, stream, ctx) =
         request: {
           projectId: ctx.projectId,
           prompt: compiled.prompt,
-          aspectRatio: aspectRatio as "16:9",
+          aspectRatio,
           model,
           duration,
           referenceImages: compiled.referenceImages,
+          ...(resolution === undefined ? {} : { resolution }),
+          ...(audio === undefined ? {} : { audio }),
         },
         metadata: buildAgentTaskMetadata(
           { ...compiled.metadata, displayPrompt },

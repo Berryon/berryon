@@ -5,7 +5,11 @@ import {
   SparkleIcon,
   VideoCameraIcon,
 } from "@phosphor-icons/react";
-import type { ImageModelConfig, VideoModelConfig } from "@repo/shared";
+import {
+  type ImageModelConfig,
+  MAX_AGENT_GENERATION_MODEL_PREFERENCES,
+  type VideoModelConfig,
+} from "@repo/shared";
 import { useTranslation } from "react-i18next";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
@@ -14,9 +18,11 @@ import { isComposingKey } from "@/lib/ime-keyboard";
 import { getModelDescriptionKey } from "@/lib/model-display";
 import { getModelIcon } from "@/lib/model-icons";
 import { cn } from "@/lib/utils";
-import { IMAGE_MODELS, VIDEO_MODELS } from "@/stores/ai-store-constants";
+import { isVideoModelIdAvailable, useAvailableVideoModels } from "@/lib/video-model-catalog";
+import { IMAGE_MODELS } from "@/stores/ai-store-constants";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
+import { useAgentVideoModelCatalogSync } from "@/stores/video-model-catalog-sync";
 
 type ModelConfig = ImageModelConfig | VideoModelConfig;
 
@@ -31,7 +37,16 @@ export function ChatModelPreferences() {
   const setChatImageModelEnabled = useAgentStore((state) => state.setChatImageModelEnabled);
   const setChatVideoModelEnabled = useAgentStore((state) => state.setChatVideoModelEnabled);
   const { t } = useTranslation("canvas");
-  const selectedCount = chatImageModels.length + chatVideoModels.length;
+  useAgentVideoModelCatalogSync();
+  const videoModels = useAvailableVideoModels();
+  const availableSelectedVideoModels = chatVideoModels.filter((model) =>
+    isVideoModelIdAvailable(model.id),
+  );
+  const unavailableVideoSelection = !chatAutoModel && availableSelectedVideoModels.length === 0;
+  const imageLimitReached = chatImageModels.length >= MAX_AGENT_GENERATION_MODEL_PREFERENCES;
+  const videoLimitReached =
+    availableSelectedVideoModels.length >= MAX_AGENT_GENERATION_MODEL_PREFERENCES;
+  const selectedCount = chatImageModels.length + availableSelectedVideoModels.length;
   const triggerLabel = chatAutoModel
     ? t("chat.autoModel")
     : t("chat.modelPreferenceCount", { count: selectedCount });
@@ -73,6 +88,14 @@ export function ChatModelPreferences() {
             />
           </div>
         </div>
+        {unavailableVideoSelection && (
+          <p
+            role="alert"
+            className="border-b border-border/70 px-4 py-2 text-[11px] text-destructive"
+          >
+            {t("chat.unavailableVideoModelSelection")}
+          </p>
+        )}
 
         <Tabs
           value={chatMediaMode}
@@ -91,30 +114,41 @@ export function ChatModelPreferences() {
             </TabsList>
           </div>
           <TabsContent value="image" className="mt-0 max-h-[360px] overflow-y-auto p-2">
-            {IMAGE_MODELS.map((model) => (
-              <ModelPreferenceRow
-                key={model.id}
-                model={model}
-                checked={chatAutoModel || chatImageModels.some((item) => item.id === model.id)}
-                disabled={chatAutoModel}
-                isLastChecked={chatImageModels.length <= 1}
-                onCheckedChange={(checked) => setChatImageModelEnabled(model, checked, projectId)}
-              />
-            ))}
+            {IMAGE_MODELS.map((model) => {
+              const checked = chatAutoModel || chatImageModels.some((item) => item.id === model.id);
+              return (
+                <ModelPreferenceRow
+                  key={model.id}
+                  model={model}
+                  checked={checked}
+                  disabled={chatAutoModel || (!checked && imageLimitReached)}
+                  isLastChecked={chatImageModels.length <= 1}
+                  onCheckedChange={(checked) => setChatImageModelEnabled(model, checked, projectId)}
+                />
+              );
+            })}
           </TabsContent>
           <TabsContent value="video" className="mt-0 max-h-[360px] overflow-y-auto p-2">
-            {VIDEO_MODELS.map((model) => (
-              <ModelPreferenceRow
-                key={model.id}
-                model={model}
-                checked={chatAutoModel || chatVideoModels.some((item) => item.id === model.id)}
-                disabled={chatAutoModel}
-                isLastChecked={chatVideoModels.length <= 1}
-                onCheckedChange={(checked) => setChatVideoModelEnabled(model, checked, projectId)}
-              />
-            ))}
+            {videoModels.map((model) => {
+              const checked = chatAutoModel || chatVideoModels.some((item) => item.id === model.id);
+              return (
+                <ModelPreferenceRow
+                  key={model.id}
+                  model={model}
+                  checked={checked}
+                  disabled={chatAutoModel || (!checked && videoLimitReached)}
+                  isLastChecked={availableSelectedVideoModels.length <= 1}
+                  onCheckedChange={(checked) => setChatVideoModelEnabled(model, checked, projectId)}
+                />
+              );
+            })}
           </TabsContent>
         </Tabs>
+        {!chatAutoModel && (imageLimitReached || videoLimitReached) && (
+          <p className="px-4 pb-2 text-[11px] text-muted-foreground">
+            {t("chat.modelPreferenceLimit", { count: MAX_AGENT_GENERATION_MODEL_PREFERENCES })}
+          </p>
+        )}
       </PopoverContent>
     </Popover>
   );

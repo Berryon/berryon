@@ -30,6 +30,10 @@ import {
 } from "@/lib/pending-generation-draft-storage";
 import { usePricingTariffVersion } from "@/lib/pricing-tariffs-client";
 import { cn } from "@/lib/utils";
+import {
+  hasAvailableVideoModelSelection,
+  useFreshVideoModelConfig,
+} from "@/lib/video-model-catalog";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import {
@@ -37,6 +41,7 @@ import {
   useGenerationTaskStore,
 } from "@/stores/use-generation-task-store";
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
+import { useAgentVideoModelCatalogSync } from "@/stores/video-model-catalog-sync";
 import { AgentAppendQueueDock } from "./agent-append-queue-dock";
 import { useHomeGenerationDraft } from "./auto-generate-on-mount";
 import { ComposerControlRow } from "./chat-composer-controls";
@@ -100,6 +105,7 @@ export function ChatPanelComposer({
   const requestComposerSkill = useAgentStore((state) => state.requestComposerSkill);
   const isWorking = useAgentStore((state) => state.isWorking);
   usePricingTariffVersion();
+  useAgentVideoModelCatalogSync();
   const selectedShapeInfo = useAgentStore((state) => state.selectedShapeInfo);
   const setComposerDraft = useAgentStore((state) => state.setComposerDraft);
   const projectId = useAIStore((state) => state.projectId);
@@ -110,14 +116,21 @@ export function ChatPanelComposer({
     projectId ? (state.activeByProject[projectId] ?? null) : null,
   );
   const chatComposerMode = useAgentStore((s) => s.chatComposerMode);
+  const chatAutoModel = useAgentStore((s) => s.chatAutoModel);
+  const chatVideoModels = useAgentStore((s) => s.chatVideoModels);
   const directImageModel = useAgentStore((s) => s.directImageModel);
   const directLongImageSkill = useAgentStore((s) => s.directLongImageSkill);
-  const directVideoModel = useAgentStore((s) => s.directVideoModel);
+  const storedDirectVideoModel = useAgentStore((s) => s.directVideoModel);
+  const directVideoModel = useFreshVideoModelConfig(storedDirectVideoModel);
   const directVideoInputMode = useAgentStore((s) => s.directVideoInputMode);
   const selectionLimit =
     chatComposerMode === "generate-video" && directVideoModel.id === MUSE_VIDEO_2_MODEL_ID
       ? getVideoInputReferenceLimit(directVideoModel, directVideoInputMode ?? "reference")
       : MAX_AGENT_REFERENCE_IMAGES;
+  const unavailableVideoSelection =
+    chatComposerMode === "agent" &&
+    !chatAutoModel &&
+    !hasAvailableVideoModelSelection(chatVideoModels);
   const referenceLimit =
     chatComposerMode === "generate-image"
       ? directImageModel.longImage
@@ -266,6 +279,7 @@ export function ChatPanelComposer({
   const canSend =
     !composerDisabled &&
     !isSubmitting &&
+    !unavailableVideoSelection &&
     !!projectId &&
     (hasComposerContent(document.content) ||
       visiblePendingReferences.length > 0 ||
@@ -465,6 +479,13 @@ export function ChatPanelComposer({
       if (snapshot.references.some((reference) => reference.uploadState === "failed")) {
         toast.error(t("chat.referencesFailed"));
         return;
+      }
+      if (chatComposerMode === "agent") {
+        const state = useAgentStore.getState();
+        if (!state.chatAutoModel && !hasAvailableVideoModelSelection(state.chatVideoModels)) {
+          toast.error(t("chat.unavailableVideoModelSelection"));
+          return;
+        }
       }
 
       const text = snapshot.content
@@ -790,6 +811,11 @@ export function ChatPanelComposer({
             onSubmit={(intent) => void handleSend(intent)}
           />
         </div>
+        {unavailableVideoSelection && (
+          <p role="alert" className="px-4 pb-2 text-xs text-destructive">
+            {t("chat.unavailableVideoModelSelection")}
+          </p>
+        )}
         {document.skill &&
           document.references.length === 0 &&
           (isAgentEffectSkillId(document.skill.skillId) ||

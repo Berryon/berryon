@@ -12,7 +12,7 @@ import {
   canvasVideoInputs,
   clampCanvasVideoAspectRatio,
   clampImageParamsForModel,
-  clampVideoInputModeForModel,
+  clampVideoParamsForModel,
   getVideoInputReferenceLimit,
   getVideoRequestResolution,
 } from "@/lib/generation-params";
@@ -24,6 +24,11 @@ import {
 } from "@/lib/image-assets";
 import { buildKlingLongImageFields } from "@/lib/kling-long-image-request";
 import { klingLongImagePlaceholderSize } from "@/lib/placeholder-layout";
+import {
+  isVideoModelIdAvailable,
+  resolveVideoModelConfig,
+  useFreshVideoModelConfig,
+} from "@/lib/video-model-catalog";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
 import { canvasOptionQuote } from "./canvas-generation-quote";
@@ -49,7 +54,8 @@ export function useChatDirectGenerationSend({
 }: UseChatDirectGenerationSendOptions) {
   const mode = useAgentStore((state) => state.chatComposerMode);
   const imageModel = useAgentStore((state) => state.directImageModel);
-  const videoModel = useAgentStore((state) => state.directVideoModel);
+  const storedVideoModel = useAgentStore((state) => state.directVideoModel);
+  const videoModel = useFreshVideoModelConfig(storedVideoModel);
   const imageAspectRatio = useAgentStore((state) => state.directImageAspectRatio);
   const imageSize = useAgentStore((state) => state.directImageSize);
   const imageCount = useAgentStore((state) => state.directImageCount);
@@ -132,6 +138,28 @@ export function useChatDirectGenerationSend({
 
       const referenceImages = extractGenerationReferenceUrls(snapshot.references);
       const isVideo = mode === "generate-video";
+      const activeVideoModel = isVideo
+        ? (resolveVideoModelConfig(videoModel.id) ?? videoModel)
+        : videoModel;
+      if (isVideo && !isVideoModelIdAvailable(activeVideoModel.id)) return false;
+      const clampedVideo = isVideo
+        ? clampVideoParamsForModel(activeVideoModel, {
+            videoAspectRatio,
+            videoInputMode:
+              preferredVideoInputMode ?? (referenceImages.length > 0 ? "reference" : "first-frame"),
+            videoDuration,
+            videoResolution,
+          })
+        : null;
+      if (
+        isVideo &&
+        clampedVideo &&
+        referenceImages.length > 0 &&
+        getVideoInputReferenceLimit(activeVideoModel, clampedVideo.videoInputMode) === 0
+      ) {
+        toast.error(t("actionBar.videoModelNoReferences"));
+        return false;
+      }
       const longImageFields =
         !isVideo && imageModel.longImage
           ? buildKlingLongImageFields({
@@ -190,12 +218,9 @@ export function useChatDirectGenerationSend({
         midjourneyOptions,
       });
       try {
-        if (isVideo) {
-          const videoInputMode = clampVideoInputModeForModel(
-            videoModel,
-            preferredVideoInputMode ?? (referenceImages.length > 0 ? "reference" : "first-frame"),
-          );
-          const referenceLimit = getVideoInputReferenceLimit(videoModel, videoInputMode);
+        if (isVideo && clampedVideo) {
+          const videoInputMode = clampedVideo.videoInputMode;
+          const referenceLimit = getVideoInputReferenceLimit(activeVideoModel, videoInputMode);
           const limitedReferences = referenceImages.slice(0, referenceLimit);
           if (limitedReferences.length < referenceImages.length) {
             toast.info(t("actionBar.videoReferenceImagesTruncated", { count: referenceLimit }));
@@ -206,16 +231,16 @@ export function useChatDirectGenerationSend({
             {
               projectId,
               prompt,
-              model: videoModel.id,
+              model: activeVideoModel.id,
               aspectRatio: clampCanvasVideoAspectRatio({
-                modelId: videoModel.id,
+                modelId: activeVideoModel.id,
                 videoInputMode,
                 referenceCount: limitedReferences.length,
-                aspectRatio: videoAspectRatio,
+                aspectRatio: clampedVideo.videoAspectRatio,
               }),
-              duration: videoDuration,
+              duration: clampedVideo.videoDuration,
               ...canvasVideoInputs(videoInputMode, limitedReferences),
-              resolution: getVideoRequestResolution(videoModel, videoResolution),
+              resolution: getVideoRequestResolution(activeVideoModel, clampedVideo.videoResolution),
               moodboardId: moodboardId ?? undefined,
             },
             approvedMicroUsd,
@@ -250,8 +275,9 @@ export function useChatDirectGenerationSend({
         }
 
         if (useAgentStore.getState().activeProjectId !== projectId) return true;
-        const aspectRatio = isVideo ? videoAspectRatio : clamped.aspectRatio;
-        const model = isVideo ? videoModel : imageModel;
+        const aspectRatio =
+          isVideo && clampedVideo ? clampedVideo.videoAspectRatio : clamped.aspectRatio;
+        const model = isVideo ? activeVideoModel : imageModel;
         const name = generateNameFromPrompt(prompt, t("actionBar.imageCardName"));
         // The task already exists. Keep its chat card even if canvas rendering fails.
         addMessage("assistant", "", mediaType);
@@ -297,8 +323,8 @@ export function useChatDirectGenerationSend({
             requestedWidth: clamped.width,
             requestedHeight: clamped.height,
             midjourneyOptions: clamped.midjourneyOptions,
-            duration: isVideo ? videoDuration : undefined,
-            resolution: isVideo ? videoResolution : undefined,
+            duration: isVideo && clampedVideo ? clampedVideo.videoDuration : undefined,
+            resolution: isVideo && clampedVideo ? clampedVideo.videoResolution : undefined,
             position: {
               x: position.x + outputIndex * (dimensions.width + 20),
               y: position.y + dimensions.height / 2,

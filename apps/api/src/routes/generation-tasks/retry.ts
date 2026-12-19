@@ -6,12 +6,14 @@ import {
   retryGenerationTasks,
 } from "../../lib/generation-task-service";
 import { getSessionOrMock } from "../../lib/mock-session";
+import { preloadPricingTariffsForCatalog } from "../../lib/pricing-catalog-preload";
 import { publishRealtimeEvent } from "../../lib/realtime-bus";
 import { err, errors, ok } from "../../lib/response";
 import { withTaskChargeReceipts } from "../../lib/task-charge-receipt";
 
 const retryRoute = new Hono().post(
   "/",
+  preloadPricingTariffsForCatalog,
   zValidator("json", retryGenerationTasksSchema),
   async (c) => {
     const session = await getSessionOrMock(c);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { AgentEvent } from "@repo/shared";
+import { type AgentEvent, agentGenerationOverridesSchema, getVideoModelConfig } from "@repo/shared";
 import { writeDirectGenerationPreferences } from "./agent-direct-generation-preferences";
 import { writeAgentModelPreferences } from "./agent-model-preferences";
 import { DEFAULT_MODEL, DEFAULT_VIDEO_MODEL, IMAGE_MODELS } from "./ai-store-constants";
@@ -402,6 +402,60 @@ test("useAgentStore seeds one model when Auto turns off and never unchecks the l
 
   useAgentStore.getState().setChatAutoModel(true, null);
   assert.equal(useAgentStore.getState().getChatGenerationOverrides(), undefined);
+});
+
+test("useAgentStore filters unavailable video overrides, preserves them, and recovers on selection", () => {
+  resetAgentStore();
+  const unavailableId = "catalog-seedance-missing-store";
+  const stale = getVideoModelConfig(unavailableId);
+  assert.ok(stale);
+  const available = getVideoModelConfig(DEFAULT_VIDEO_MODEL.id);
+  assert.ok(available);
+  useAgentStore.setState({
+    chatAutoModel: false,
+    chatVideoModel: available,
+    chatVideoModels: [stale],
+  });
+
+  let overrides = useAgentStore.getState().getChatGenerationOverrides();
+  assert.equal(overrides?.videoModelId, undefined);
+  assert.equal(overrides?.videoModelIds, undefined);
+  assert.equal(agentGenerationOverridesSchema.safeParse(overrides).success, true);
+
+  useAgentStore.getState().setChatVideoModelEnabled(available, true, null);
+  overrides = useAgentStore.getState().getChatGenerationOverrides();
+  assert.equal(overrides?.videoModelId, available.id);
+  assert.deepEqual(overrides?.videoModelIds, [available.id]);
+  assert.equal(agentGenerationOverridesSchema.safeParse(overrides).success, true);
+  assert.ok(useAgentStore.getState().chatVideoModels.some((model) => model.id === unavailableId));
+
+  useAgentStore.setState({
+    chatVideoModels: [stale, available],
+    chatVideoModel: stale,
+  });
+  overrides = useAgentStore.getState().getChatGenerationOverrides();
+  assert.equal(overrides?.videoModelId, available.id);
+  assert.deepEqual(overrides?.videoModelIds, [available.id]);
+});
+
+test("useAgentStore caps image multi-select at the shared agent preference limit", () => {
+  resetAgentStore();
+  const [first, ...rest] = IMAGE_MODELS;
+  assert.ok(first);
+  assert.ok(rest.length >= 15);
+  useAgentStore.setState({ chatAutoModel: false, chatImageModels: [first] });
+  for (const model of rest) {
+    useAgentStore.getState().setChatImageModelEnabled(model, true, null);
+    if (useAgentStore.getState().chatImageModels.length === 16) break;
+  }
+  assert.equal(useAgentStore.getState().chatImageModels.length, 16);
+  const next = IMAGE_MODELS.find(
+    (model) => !useAgentStore.getState().chatImageModels.some((item) => item.id === model.id),
+  );
+  assert.ok(next);
+  useAgentStore.getState().setChatImageModelEnabled(next, true, null);
+  assert.equal(useAgentStore.getState().chatImageModels.length, 16);
+  assert.ok(!useAgentStore.getState().chatImageModels.some((model) => model.id === next.id));
 });
 
 test("useAgentStore keeps generation task state inside the assistant message that submitted it", () => {

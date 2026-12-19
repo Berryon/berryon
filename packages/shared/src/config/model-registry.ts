@@ -22,8 +22,10 @@ import type {
   VideoAspectRatio,
   VideoResolution,
 } from "../schemas/ai-image";
-import type { AIModel, VideoModel } from "../schemas/generation-model";
+import type { AIModel, BuiltInVideoModel, VideoModel } from "../schemas/generation-model";
+import { isCatalogVideoModelId } from "../schemas/video-model-catalog";
 import { SEEDANCE_2_5_MODELS } from "./seedance-2-5";
+import { resolveCatalogVideoModel } from "./video-model-catalog";
 
 export type AIProvider = "fal" | "apimart";
 
@@ -502,7 +504,7 @@ export function resolveImageOutputCount(model: ImageModelConfig, requestedCount:
 const seedance25 = SEEDANCE_2_5_MODELS["seedance-2.5"];
 const seedance25Flash = SEEDANCE_2_5_MODELS["seedance-2-5-flash"];
 
-export const VIDEO_MODEL_REGISTRY: Record<VideoModel, VideoModelConfig> = {
+export const VIDEO_MODEL_REGISTRY: Record<BuiltInVideoModel, VideoModelConfig> = {
   "veo-3.1-fast-generate-preview": {
     id: "veo-3.1-fast-generate-preview",
     name: "Veo Fast",
@@ -756,9 +758,14 @@ export function resolveVideoDuration(
   return model.supportedDurations[0];
 }
 
-export function isVideoDurationInRange(model: VideoModel, duration: number): boolean {
-  const durations = VIDEO_MODEL_REGISTRY[model].supportedDurations;
-  const min = durations[0];
-  const max = durations[durations.length - 1];
-  return Number.isInteger(duration) && duration >= min && duration <= max;
+export function isVideoDurationInRange(model: VideoModel | string, duration: number): boolean {
+  if (typeof model !== "string" || !Number.isInteger(duration)) return false;
+  if (Object.hasOwn(VIDEO_MODEL_REGISTRY, model)) {
+    const durations = VIDEO_MODEL_REGISTRY[model as BuiltInVideoModel].supportedDurations;
+    if (!durations.length) return false;
+    return duration >= durations[0] && duration <= durations[durations.length - 1];
+  }
+  if (!isCatalogVideoModelId(model)) return false;
+  const resolved = resolveCatalogVideoModel(model);
+  return resolved?.available === true && resolved.model.durations.includes(duration);
 }

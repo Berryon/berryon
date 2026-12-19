@@ -1,4 +1,8 @@
-import { type PricingTariffSnapshot, setActivePricingTariffs } from "@repo/shared";
+import {
+  type PricingTariffSnapshot,
+  quoteVideoMicroUsd,
+  setActivePricingTariffs,
+} from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "../db";
@@ -318,6 +322,325 @@ describe("Cloudflare Workflow generation submission", () => {
     expect(
       await db.select().from(balanceLedger).where(eq(balanceLedger.userId, account.id)),
     ).toHaveLength(0);
+  });
+
+  describe("catalog video pinning", () => {
+    const catalogModel: NonNullable<PricingTariffSnapshot["videoModels"]>[number] = {
+      id: "catalog-seedance-3.0",
+      name: "Seedance 3.0",
+      adapter: "apimart-seedance-text-v1",
+      upstreamModel: "seedance-3.0",
+      durations: [4, 5, 8],
+      defaultDuration: 8,
+      aspectRatios: ["auto", "16:9", "9:16"],
+      defaultResolution: "480p",
+      rates: { "480p": 100_000, "720p": 200_000, "1080p": 400_000 },
+    };
+    const catalogSnapshot = (revision: string): PricingTariffSnapshot => ({
+      schemaVersion: 1,
+      revision,
+      updatedAt: "2026-12-19T13:00:00Z",
+      profiles: {},
+      videoModels: [catalogModel],
+    });
+    const catalogRequest = {
+      prompt: "Animate the product launch",
+      model: catalogModel.id,
+      duration: 8,
+      aspectRatio: "auto",
+    } as const;
+
+    it("pins effective defaults and rejects a catalog change before debit while replaying the original key", async () => {
+      const db = getDb();
+      const account = await createTestUser({
+        balanceMicroUsd: 4_500_000,
+        planTier: "pro",
+        subscriptionStatus: "active",
+      });
+      const snapshot = catalogSnapshot("000011-20261219T130000Z-catalog-pin");
+      const key = crypto.randomUUID();
+      const submit = (overrides?: { key?: string; beforeReserve?: () => Promise<void> }) =>
+        submitGenerationTask(
+          {
+            type: "video_generate",
+            source: "ui",
+            userId: account.id,
+            projectId: null,
+            aiService,
+            request: catalogRequest,
+          },
+          {
+            idempotencyKey: overrides?.key ?? key,
+            ...(overrides?.beforeReserve ? { beforeReserve: overrides.beforeReserve } : {}),
+          },
+        );
+      try {
+        setActivePricingTariffs(snapshot);
+        const task = await submit();
+        const [row] = await db
+          .select()
+          .from(generationTasks)
+          .where(eq(generationTasks.id, task.id));
+        const expectedMicroUsd = quoteVideoMicroUsd(
+          { modelId: catalogModel.id, duration: 8, resolution: "480p" },
+          { tariffs: snapshot },
+        ).microUsd;
+        expect(row?.reservedMicroUsd).toBe(expectedMicroUsd);
+        expect(row?.requestPayload).toMatchObject({
+          prompt: catalogRequest.prompt,
+          model: catalogModel.id,
+          duration: 8,
+          aspectRatio: "auto",
+          resolution: "480p",
+          executionSpec: {
+            version: 1,
+            adapterKind: "apimart-video",
+            endpoint: "v1/videos/generations",
+            input: {
+              model: "seedance-3.0",
+              prompt: catalogRequest.prompt,
+              duration: 8,
+              size: "adaptive",
+              resolution: "480p",
+              generate_audio: true,
+            },
+          },
+        });
+
+        setActivePricingTariffs({
+          ...snapshot,
+          revision: "000012-20261219T130000Z-catalog-paused",
+          pausedModels: [`apimart/${catalogModel.id}`],
+        });
+        expect((await submit()).id).toBe(task.id);
+        expect(
+          await db.select().from(balanceLedger).where(eq(balanceLedger.userId, account.id)),
+        ).toHaveLength(1);
+
+        setActivePricingTariffs(snapshot);
+        await expect(
+          submit({
+            key: crypto.randomUUID(),
+            beforeReserve: async () => {
+              setActivePricingTariffs({
+                ...snapshot,
+                revision: "000013-20261219T130000Z-catalog-changed",
+                videoModels: [{ ...catalogModel, defaultResolution: "1080p" }],
+              });
+            },
+          }),
+        ).rejects.toMatchObject({ status: 409, code: "QUOTE_CHANGED" });
+        expect(
+          await db.select().from(generationTasks).where(eq(generationTasks.userId, account.id)),
+        ).toHaveLength(1);
+        expect(
+          await db.select().from(balanceLedger).where(eq(balanceLedger.userId, account.id)),
+        ).toHaveLength(1);
+      } finally {
+        setActivePricingTariffs(null);
+      }
+    });
+
+    it("persists the pinned retry payload and replays the same retry request id", async () => {
+      const db = getDb();
+      const account = await createTestUser({
+        balanceMicroUsd: 4_500_000,
+        planTier: "pro",
+        subscriptionStatus: "active",
+      });
+      const snapshot = catalogSnapshot("000014-20261219T130000Z-catalog-retry");
+      const originalId = crypto.randomUUID();
+      const oldSpec = {
+        version: 1,
+        adapterKind: "apimart-video",
+        endpoint: "v1/videos/generations",
+        input: {
+          model: "seedance-3.0",
+          prompt: catalogRequest.prompt,
+          duration: 8,
+          size: "adaptive",
+          resolution: "480p",
+          generate_audio: true,
+        },
+      };
+      await db.insert(generationTasks).values({
+        id: originalId,
+        projectId: null,
+        userId: account.id,
+        type: "video_generate",
+        status: "failed",
+        requestPayload: {
+          prompt: catalogRequest.prompt,
+          model: catalogModel.id,
+          duration: 8,
+          aspectRatio: "auto",
+          resolution: "480p",
+          executionSpec: oldSpec,
+        },
+        provider: "apimart",
+        providerModel: catalogModel.id,
+        reservedMicroUsd: 4_000_000,
+        reservationStatus: "refunded",
+      });
+      const retryRequestId = crypto.randomUUID();
+      try {
+        setActivePricingTariffs(snapshot);
+        const retry = {
+          userId: account.id,
+          taskIds: [originalId],
+          retryRequestId,
+          aiService,
+        };
+        const [first] = await retryGenerationTasks(retry);
+        const [replay] = await retryGenerationTasks(retry);
+        expect(replay?.id).toBe(first?.id);
+        const tasks = await db
+          .select()
+          .from(generationTasks)
+          .where(eq(generationTasks.userId, account.id));
+        expect(tasks).toHaveLength(2);
+        const retriedTask = tasks.find((task) => task.id === first?.id);
+        expect(retriedTask?.requestPayload).toMatchObject({
+          model: catalogModel.id,
+          duration: 8,
+          aspectRatio: "auto",
+          resolution: "480p",
+          executionSpec: oldSpec,
+        });
+        expect(
+          await db.select().from(balanceLedger).where(eq(balanceLedger.userId, account.id)),
+        ).toHaveLength(1);
+      } finally {
+        setActivePricingTariffs(null);
+      }
+    });
+
+    it("rejects a stored catalog retry without its execution spec before debit", async () => {
+      const db = getDb();
+      const account = await createTestUser({
+        balanceMicroUsd: 4_500_000,
+        planTier: "pro",
+        subscriptionStatus: "active",
+      });
+      const snapshot = catalogSnapshot("000015-20261219T130000Z-catalog-missing-spec");
+      const originalId = crypto.randomUUID();
+      await db.insert(generationTasks).values({
+        id: originalId,
+        projectId: null,
+        userId: account.id,
+        type: "video_generate",
+        status: "failed",
+        requestPayload: {
+          prompt: catalogRequest.prompt,
+          model: catalogModel.id,
+          duration: 8,
+          aspectRatio: "auto",
+          resolution: "480p",
+        },
+        provider: "apimart",
+        providerModel: catalogModel.id,
+        reservedMicroUsd: 4_000_000,
+        reservationStatus: "refunded",
+      });
+      try {
+        setActivePricingTariffs(snapshot);
+        await expect(
+          retryGenerationTasks({
+            userId: account.id,
+            taskIds: [originalId],
+            retryRequestId: crypto.randomUUID(),
+            aiService,
+          }),
+        ).rejects.toMatchObject({ status: 409, code: "GENERATION_RETRY_INPUT_CHANGED" });
+        expect(
+          await db.select().from(generationTasks).where(eq(generationTasks.userId, account.id)),
+        ).toHaveLength(1);
+        expect(
+          await db.select().from(balanceLedger).where(eq(balanceLedger.userId, account.id)),
+        ).toHaveLength(0);
+      } finally {
+        setActivePricingTariffs(null);
+      }
+    });
+
+    it("rejects a different explicit catalog tier under the same retry key before debit", async () => {
+      const db = getDb();
+      const account = await createTestUser({
+        balanceMicroUsd: 4_500_000,
+        planTier: "pro",
+        subscriptionStatus: "active",
+      });
+      const snapshot = catalogSnapshot("000016-20261219T130000Z-catalog-conflict");
+      const originalId = crypto.randomUUID();
+      const oldSpec = {
+        version: 1,
+        adapterKind: "apimart-video",
+        endpoint: "v1/videos/generations",
+        input: {
+          model: "seedance-3.0",
+          prompt: catalogRequest.prompt,
+          duration: 8,
+          size: "adaptive",
+          resolution: "480p",
+          generate_audio: true,
+        },
+      };
+      await db.insert(generationTasks).values({
+        id: originalId,
+        projectId: null,
+        userId: account.id,
+        type: "video_generate",
+        status: "failed",
+        requestPayload: {
+          prompt: catalogRequest.prompt,
+          model: catalogModel.id,
+          duration: 8,
+          aspectRatio: "auto",
+          resolution: "480p",
+          executionSpec: oldSpec,
+        },
+        provider: "apimart",
+        providerModel: catalogModel.id,
+        reservedMicroUsd: 4_000_000,
+        reservationStatus: "refunded",
+      });
+      const retryRequestId = crypto.randomUUID();
+      try {
+        setActivePricingTariffs(snapshot);
+        await submitGenerationTask(
+          {
+            type: "video_generate",
+            source: "ui",
+            userId: account.id,
+            projectId: null,
+            aiService,
+            request: { ...catalogRequest, resolution: "1080p" },
+          },
+          { idempotencyKey: `retry:${retryRequestId}:${originalId}` },
+        );
+        const ledgerBefore = await db
+          .select()
+          .from(balanceLedger)
+          .where(eq(balanceLedger.userId, account.id));
+        expect(ledgerBefore).toHaveLength(1);
+        await expect(
+          retryGenerationTasks({
+            userId: account.id,
+            taskIds: [originalId],
+            retryRequestId,
+            aiService,
+          }),
+        ).rejects.toMatchObject({ status: 409, code: "IDEMPOTENCY_KEY_CONFLICT" });
+        expect(
+          await db.select().from(balanceLedger).where(eq(balanceLedger.userId, account.id)),
+        ).toHaveLength(1);
+        expect(
+          await db.select().from(generationTasks).where(eq(generationTasks.userId, account.id)),
+        ).toHaveLength(2);
+      } finally {
+        setActivePricingTariffs(null);
+      }
+    });
   });
 });
 

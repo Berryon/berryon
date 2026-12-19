@@ -23,6 +23,7 @@ import {
   type NodeFlowGroupExecutionView,
   runNodeFlowGroupExecution,
 } from "@/lib/node-flow-group-execution-runner";
+import { usePricingTariffVersion } from "@/lib/pricing-tariffs-client";
 import type { useNodeFlow } from "./use-node-flow";
 
 type NodeFlowController = Pick<
@@ -92,6 +93,7 @@ export function useNodeFlowGroupExecution({
   billingEnabled = true,
 }: NodeFlowGroupExecutionArgs): NodeFlowGroupExecutionController {
   const { t } = useTranslation("nodeFlow");
+  const tariffVersion = usePricingTariffVersion();
   const queryClient = useQueryClient();
   const [views, setViews] = useState<Record<string, NodeFlowGroupExecutionView>>({});
   const runs = useRef(new Map<string, GroupRunState>());
@@ -109,18 +111,25 @@ export function useNodeFlowGroupExecution({
     return owned;
   }, [groupId, views]);
 
-  const plan = useMemo(
-    () =>
-      groupId
-        ? planNodeFlowGroupExecution(flow.document, groupId, {
-            availableMicroUsd,
-            requotes: view.requotes,
-            billingEnabled,
-            ownedActiveNodeIds,
-          })
-        : null,
-    [availableMicroUsd, billingEnabled, flow.document, groupId, ownedActiveNodeIds, view.requotes],
-  );
+  const plan = useMemo(() => {
+    void tariffVersion;
+    return groupId
+      ? planNodeFlowGroupExecution(flow.document, groupId, {
+          availableMicroUsd,
+          requotes: view.requotes,
+          billingEnabled,
+          ownedActiveNodeIds,
+        })
+      : null;
+  }, [
+    availableMicroUsd,
+    billingEnabled,
+    flow.document,
+    groupId,
+    ownedActiveNodeIds,
+    tariffVersion,
+    view.requotes,
+  ]);
 
   const patchView = useCallback(
     (id: string, patch: (current: NodeFlowGroupExecutionView) => NodeFlowGroupExecutionView) => {

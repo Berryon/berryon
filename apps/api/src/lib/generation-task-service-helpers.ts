@@ -12,6 +12,7 @@ import {
   getImageModelConfig,
   getVideoModelConfig,
   HappyWanRequestError,
+  isCatalogVideoModelId,
   isGenerationModelPaused,
   isHappyWanModel,
   MAGI_2_MODEL_ID,
@@ -20,6 +21,7 @@ import {
   MuseVideo2RequestError,
   NANO_BANANA_3_MODEL_ID,
   type PriceQuote,
+  type PricingTariffSnapshot,
 } from "@repo/shared";
 import { and, count, eq, gt, inArray, isNull } from "drizzle-orm";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
@@ -36,6 +38,12 @@ import {
   markZeroReservation,
   reserveForTask,
 } from "./balance-service";
+import {
+  catalogEntryToVideoModelConfig,
+  resolveApiCatalogVideoEntry,
+  resolveCatalogVideoAspectRatio,
+  resolveCatalogVideoResolution,
+} from "./catalog-video-model";
 import {
   isPromptModerationEnabled,
   logModerationUnavailable,
@@ -242,16 +250,60 @@ export async function assertGenerationPromptModerated(
 
 export function assertVideoGenerationParameters(
   request: Omit<GenerateVideoTaskRequest, "projectId">,
+  tariffs?: PricingTariffSnapshot | null,
 ) {
-  const model = getVideoModelConfig(request.model);
-  const reject = (field: string, message: string, supported?: readonly unknown[]) => {
+  const snapshot = tariffs === undefined ? getActivePricingTariffs() : tariffs;
+  const isCatalogModel = isCatalogVideoModelId(request.model);
+  const catalogResolution = isCatalogModel
+    ? resolveApiCatalogVideoEntry(request.model, snapshot)
+    : null;
+  const rawCatalogEntry = catalogResolution?.model ?? null;
+  const catalogEntry = catalogResolution?.available ? catalogResolution.model : null;
+  const model = catalogEntry
+    ? catalogEntryToVideoModelConfig(catalogEntry)
+    : rawCatalogEntry
+      ? catalogEntryToVideoModelConfig(rawCatalogEntry)
+      : getVideoModelConfig(request.model);
+  const reject = (field: string, message: string, supported?: readonly unknown[]): never => {
     throw new GenerationTaskSubmissionError(message, 400, "INVALID_VIDEO_PARAMETERS", {
       model: request.model,
       field,
       ...(supported ? { supported } : {}),
     });
   };
+  if (isCatalogModel && !rawCatalogEntry) {
+    reject("model", `Video model ${request.model} is not available`);
+  }
+  if (isCatalogModel && rawCatalogEntry) {
+    const routes = new Set([`apimart/${request.model}`]);
+    if (rawCatalogEntry.upstreamModel) routes.add(`apimart/${rawCatalogEntry.upstreamModel}`);
+    const routePaused = env.GENERATION_PAUSED_MODELS?.split(",").some((entry) =>
+      routes.has(entry.trim()),
+    );
+    if (!catalogEntry || routePaused) {
+      throw new GenerationTaskSubmissionError(
+        "This model is temporarily unavailable.",
+        503,
+        "MODEL_PROVIDER_UNAVAILABLE",
+      );
+    }
+  }
   if (!model) reject("model", `Unknown video model: ${request.model}`);
+  const routePaused = `${model.provider}/${request.model}`;
+  if (
+    !isCatalogModel &&
+    (isGenerationModelPaused(
+      { modelId: request.model, provider: model.provider, providerModel: request.model },
+      snapshot,
+    ) ||
+      env.GENERATION_PAUSED_MODELS?.split(",").some((entry) => entry.trim() === routePaused))
+  ) {
+    throw new GenerationTaskSubmissionError(
+      "This model is temporarily unavailable.",
+      503,
+      "MODEL_PROVIDER_UNAVAILABLE",
+    );
+  }
   if (request.model === "kling-v4.5-preview") {
     if (request.audio !== undefined || request.generateAudio !== undefined)
       reject("audio", "Kling 4.5 always generates audio");
@@ -287,14 +339,23 @@ export function assertVideoGenerationParameters(
   ) {
     reject("referenceVideos", `Model ${model.name} does not accept reference video or audio`);
   }
-  if (!model.supportedDurations.includes(request.duration)) {
+  const duration = request.duration ?? (catalogEntry ? catalogEntry.defaultDuration : undefined);
+  if (duration === undefined || !model.supportedDurations.includes(duration)) {
     reject(
       "duration",
-      `Model ${model.name} does not support duration ${request.duration}. Supported durations: ${model.supportedDurations.join(", ")} seconds.`,
+      `Model ${model.name} does not support duration ${String(duration)}. Supported durations: ${model.supportedDurations.join(", ")} seconds.`,
       model.supportedDurations,
     );
   }
-  if (
+  if (catalogEntry) {
+    if (resolveCatalogVideoAspectRatio(catalogEntry, request.aspectRatio) === null) {
+      reject(
+        "aspectRatio",
+        `Model ${model.name} does not support aspect ratio ${String(request.aspectRatio)}. Supported aspect ratios: ${model.supportedAspectRatios.join(", ")}.`,
+        model.supportedAspectRatios,
+      );
+    }
+  } else if (
     request.model !== MAGI_2_MODEL_ID &&
     !model.supportedAspectRatios.includes(request.aspectRatio)
   ) {
@@ -347,7 +408,15 @@ export function assertVideoGenerationParameters(
   if (usesStartEndFrames && (!request.startImage || !request.endImage)) {
     reject("startImage", "Start/end frame generation requires both startImage and endImage");
   }
-  if (request.resolution && !model.supportedResolutions?.includes(request.resolution)) {
+  if (catalogEntry) {
+    if (resolveCatalogVideoResolution(catalogEntry, request.resolution) === null) {
+      reject(
+        "resolution",
+        `Model ${model.name} does not support resolution ${String(request.resolution)}. Supported resolutions: ${model.supportedResolutions?.join(", ") || "omit resolution"}.`,
+        model.supportedResolutions,
+      );
+    }
+  } else if (request.resolution && !model.supportedResolutions?.includes(request.resolution)) {
     reject(
       "resolution",
       `Model ${model.name} does not support resolution ${request.resolution}. Supported resolutions: ${model.supportedResolutions?.join(", ") || "omit resolution"}.`,
@@ -484,10 +553,26 @@ export async function reserveTaskChargeTx(
         ? params.metadata.providerModel
         : undefined;
     const route = `${provider}/${providerModel}`;
+    const catalogUpstream =
+      providerModel && isCatalogVideoModelId(providerModel)
+        ? providerModel.slice("catalog-".length)
+        : undefined;
     const activeTariffs = getActivePricingTariffs();
+    const routePaused = env.GENERATION_PAUSED_MODELS?.split(",").some((entry) => {
+      const paused = entry.trim();
+      return (
+        paused === route ||
+        (catalogUpstream !== undefined && paused === `${provider}/${catalogUpstream}`)
+      );
+    });
     if (
-      env.GENERATION_PAUSED_MODELS?.split(",").some((entry) => entry.trim() === route) ||
-      isGenerationModelPaused({ modelId: providerModel, provider, providerModel }, activeTariffs)
+      routePaused ||
+      isGenerationModelPaused({ modelId: providerModel, provider, providerModel }, activeTariffs) ||
+      (catalogUpstream !== undefined &&
+        isGenerationModelPaused(
+          { modelId: providerModel, provider, providerModel: catalogUpstream },
+          activeTariffs,
+        ))
     ) {
       throw new GenerationTaskSubmissionError(
         "This model is temporarily unavailable.",

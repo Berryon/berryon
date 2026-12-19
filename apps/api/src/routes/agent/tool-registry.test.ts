@@ -1,13 +1,25 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { type PricingTariffSnapshot, setActivePricingTariffs } from "@repo/shared";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
+import { resetPricingTariffsLoaderForTests } from "../../lib/pricing-tariffs-loader";
 import { agentToolDefinitions, agentV2ToolDefinitions } from "./tool-definitions";
+import type { EmitActionContext } from "./tool-execution";
+import { handleGenerateVideo } from "./tool-handlers";
 import { agentToolRegistry, defineAgentTool, getAgentToolMetadata } from "./tool-registry";
 import { buildAgentTools } from "./tools";
 
+const mockSubmitGenerationTask = vi.hoisted(() => vi.fn());
 vi.mock("../../db", () => ({ db: {} }));
+vi.mock("../../lib/generation-task-service", async () => ({
+  GenerationTaskSubmissionError: (await import("../../lib/generation-task-service-helpers"))
+    .GenerationTaskSubmissionError,
+  submitGenerationTask: (...args: unknown[]) => mockSubmitGenerationTask(...args),
+}));
+
+afterEach(() => resetPricingTariffsLoaderForTests());
 
 const validDefinition = {
   name: "generate_image",
@@ -317,5 +329,233 @@ describe("agent tool registry contract", () => {
 
     expect(source).not.toContain("switch (tool.name)");
     expect(source).toContain(".handler");
+  });
+});
+
+const videoCatalogModel: NonNullable<PricingTariffSnapshot["videoModels"]>[number] = {
+  id: "catalog-seedance-3.0",
+  name: "Seedance 3.0",
+  adapter: "apimart-seedance-text-v1",
+  upstreamModel: "seedance-3.0",
+  durations: [4, 8],
+  defaultDuration: 8,
+  aspectRatios: ["9:16"],
+  defaultResolution: "720p",
+  rates: { "480p": 100_000, "720p": 200_000 },
+};
+const videoCatalogId = videoCatalogModel.id;
+const videoCatalogSnapshot: PricingTariffSnapshot = {
+  schemaVersion: 1,
+  revision: "000004-20261219T130000Z-catalog1",
+  updatedAt: "2026-12-19T13:00:00Z",
+  markupRate: 0.25,
+  profiles: {},
+  videoModels: [videoCatalogModel],
+};
+
+function videoHandlerContext(): EmitActionContext {
+  return {
+    userId: "user-1",
+    projectId: "00000000-0000-4000-8000-000000000001",
+    runId: "00000000-0000-4000-8000-000000000002",
+    aiService: {} as EmitActionContext["aiService"],
+    toolResultTexts: [],
+  };
+}
+
+function submittedRequest(callIndex = 0): Record<string, unknown> {
+  const input = mockSubmitGenerationTask.mock.calls[callIndex]?.[0] as
+    | { request: Record<string, unknown> }
+    | undefined;
+  return input?.request ?? {};
+}
+
+describe("dynamic catalog video Agent tool", () => {
+  it("exposes resolution and audio in the schema and hot-refreshes descriptions", async () => {
+    setActivePricingTariffs(videoCatalogSnapshot);
+    const videoDefinition = agentToolDefinitions.find((tool) => tool.name === "generate_video");
+    const videoRegistryTool = agentToolRegistry.find((tool) => tool.name === "generate_video");
+    const builtVideoTool = (await buildAgentTools()).find((tool) => tool.name === "generate_video");
+
+    expect(builtVideoTool?.description).toContain(videoCatalogId);
+    expect(videoDefinition?.description).toContain(videoCatalogId);
+    expect(videoRegistryTool?.description).toContain(videoCatalogId);
+    expect(videoDefinition?.description).toContain("aspect ratios 9:16");
+    expect(videoDefinition?.description).toContain("resolutions 480p, 720p");
+    expect(videoDefinition?.description).toContain("native audio toggle");
+
+    const schema = builtVideoTool?.inputSchema as {
+      properties?: Record<string, Record<string, unknown>>;
+      required?: string[];
+    };
+    expect(schema.required).toEqual(["prompt", "visibleCopy"]);
+    expect(schema.properties?.resolution).toMatchObject({
+      enum: expect.arrayContaining(["480p", "720p", "1080p"]),
+      description: expect.any(String),
+    });
+    expect(schema.properties?.audio).toMatchObject({
+      type: "boolean",
+      description: expect.any(String),
+    });
+    expect(schema.required).not.toContain("resolution");
+    expect(schema.required).not.toContain("audio");
+    expect(
+      videoDefinition?.inputSchema.safeParse({
+        prompt: "A vertical product video",
+        aspectRatio: "9:16",
+        resolution: "720p",
+        audio: false,
+      }).success,
+    ).toBe(true);
+    expect(
+      videoDefinition?.inputSchema.safeParse({ prompt: "Invalid", resolution: "4k" }).success,
+    ).toBe(false);
+    expect(
+      videoDefinition?.inputSchema.safeParse({ prompt: "Invalid", audio: "yes" }).success,
+    ).toBe(false);
+    expect(
+      videoDefinition?.inputSchema.safeParse({ prompt: "Invalid", aspectRatio: "landscape" })
+        .success,
+    ).toBe(false);
+
+    setActivePricingTariffs({ ...videoCatalogSnapshot, videoModels: [] });
+    expect(builtVideoTool?.description).toBeDefined();
+    expect(
+      (await buildAgentTools()).find((tool) => tool.name === "generate_video")?.description,
+    ).not.toContain(videoCatalogId);
+    expect(
+      agentToolDefinitions.find((tool) => tool.name === "generate_video")?.description,
+    ).not.toContain(videoCatalogId);
+    expect(
+      agentToolRegistry.find((tool) => tool.name === "generate_video")?.description,
+    ).not.toContain(videoCatalogId);
+  });
+
+  it("uses model defaults and forwards explicit options to the real handler submission", async () => {
+    setActivePricingTariffs(videoCatalogSnapshot);
+    mockSubmitGenerationTask.mockReset().mockResolvedValue({ id: "task-video", status: "queued" });
+    const stream = { writeSSE: vi.fn(async () => {}) };
+
+    await expect(
+      handleGenerateVideo(
+        {
+          toolUseId: "call-default",
+          name: "generate_video",
+          input: { prompt: "A vertical product video", modelId: videoCatalogId },
+        },
+        stream,
+        videoHandlerContext(),
+      ),
+    ).resolves.toMatchObject({ status: "pending", taskId: "task-video" });
+    expect(mockSubmitGenerationTask).toHaveBeenCalledTimes(1);
+    expect(submittedRequest()).toMatchObject({
+      model: videoCatalogId,
+      aspectRatio: "9:16",
+      duration: 8,
+      prompt: "A vertical product video",
+    });
+    expect(submittedRequest()).not.toHaveProperty("resolution");
+    expect(submittedRequest()).not.toHaveProperty("audio");
+
+    mockSubmitGenerationTask.mockClear();
+    await expect(
+      handleGenerateVideo(
+        {
+          toolUseId: "call-explicit",
+          name: "generate_video",
+          input: {
+            prompt: "An explicit vertical product video",
+            modelId: videoCatalogId,
+            aspectRatio: "9:16",
+            duration: 4,
+            resolution: "720p",
+            audio: false,
+          },
+        },
+        stream,
+        videoHandlerContext(),
+      ),
+    ).resolves.toMatchObject({ status: "pending", taskId: "task-video" });
+    expect(submittedRequest()).toMatchObject({
+      model: videoCatalogId,
+      aspectRatio: "9:16",
+      duration: 4,
+      resolution: "720p",
+      audio: false,
+    });
+  });
+
+  it("rejects invalid explicit options and delisted models without substituting", async () => {
+    setActivePricingTariffs(videoCatalogSnapshot);
+    mockSubmitGenerationTask.mockReset().mockResolvedValue({ id: "task-video", status: "queued" });
+    const stream = { writeSSE: vi.fn(async () => {}) };
+    const invalidInputs = [
+      { modelId: videoCatalogId, aspectRatio: "16:9" },
+      { modelId: videoCatalogId, duration: 5 },
+      { modelId: videoCatalogId, resolution: "1080p" },
+      { modelId: "veo-3.1-fast-generate-preview", audio: false },
+      { modelId: "veo-3.1-fast-generate-preview", resolution: "720p" },
+    ];
+    for (const [index, input] of invalidInputs.entries()) {
+      const result = await handleGenerateVideo(
+        {
+          toolUseId: `call-invalid-${index}`,
+          name: "generate_video",
+          input: { prompt: "A product video", ...input },
+        },
+        stream,
+        videoHandlerContext(),
+      );
+      expect(result).toMatchObject({ status: "error", errorCode: "INVALID_VIDEO_PARAMETERS" });
+    }
+    expect(mockSubmitGenerationTask).not.toHaveBeenCalled();
+
+    setActivePricingTariffs({ ...videoCatalogSnapshot, videoModels: [] });
+    const delisted = await handleGenerateVideo(
+      {
+        toolUseId: "call-delisted",
+        name: "generate_video",
+        input: { prompt: "A product video", modelId: videoCatalogId },
+      },
+      stream,
+      videoHandlerContext(),
+    );
+    expect(delisted).toMatchObject({ status: "error", errorCode: "INVALID_GENERATION_MODEL" });
+    const delistedPreference = await handleGenerateVideo(
+      {
+        toolUseId: "call-delisted-preference",
+        name: "generate_video",
+        input: { prompt: "A product video" },
+      },
+      stream,
+      { ...videoHandlerContext(), generationOverrides: { videoModelIds: [videoCatalogId] } },
+    );
+    expect(delistedPreference).toMatchObject({
+      status: "error",
+      errorCode: "INVALID_GENERATION_MODEL",
+    });
+    expect(mockSubmitGenerationTask).not.toHaveBeenCalled();
+  });
+
+  it("keeps built-in video defaults unchanged", async () => {
+    mockSubmitGenerationTask.mockReset().mockResolvedValue({ id: "task-video", status: "queued" });
+    const stream = { writeSSE: vi.fn(async () => {}) };
+    const result = await handleGenerateVideo(
+      {
+        toolUseId: "call-built-in",
+        name: "generate_video",
+        input: { prompt: "A wide product video", modelId: "grok-imagine-video-1.5" },
+      },
+      stream,
+      videoHandlerContext(),
+    );
+    expect(result).toMatchObject({ status: "pending" });
+    expect(submittedRequest()).toMatchObject({
+      model: "grok-imagine-video-1.5",
+      aspectRatio: "16:9",
+      duration: 5,
+    });
+    expect(submittedRequest()).not.toHaveProperty("resolution");
+    expect(submittedRequest()).not.toHaveProperty("audio");
   });
 });

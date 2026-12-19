@@ -41,6 +41,10 @@ import { runWithUserMediaByok } from "../../lib/media-byok-context";
 import { assertMediaResourceAccess, collectMediaReferences } from "../../lib/media-resource-access";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { loadMoodboardContext } from "../../lib/moodboard-context";
+import {
+  PricingUnavailableError,
+  refreshPricingTariffsIfStale,
+} from "../../lib/pricing-tariffs-loader";
 import { err, errors, ok } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import { storeAgentRequestSnapshot } from "./agent-log-store";
@@ -197,6 +201,14 @@ chatRoute.post("/", async (c) => {
   const requestSignal = c.req.raw.signal;
   const session = await getSessionOrMock(c);
   if (!session) return errors.unauthorized(c);
+  try {
+    await refreshPricingTariffsIfStale();
+  } catch (error) {
+    if (error instanceof PricingUnavailableError) {
+      return err(c, 503, error.message, "PRICING_UNAVAILABLE");
+    }
+    throw error;
+  }
 
   let body: ChatRequest;
   try {

@@ -16,9 +16,11 @@ import {
   resolveEffectivePromoMultiplier,
 } from "../config/pricing-tariffs";
 import { SEEDANCE_2_5_RESOLUTION_RATE_SOURCES } from "../config/seedance-2-5";
+import { catalogVideoModelRate, resolveCatalogVideoModel } from "../config/video-model-catalog";
 import type {
   AIModel,
   AspectRatio,
+  CatalogVideoModelId,
   ImageQuality,
   ImageSize,
   VideoModel,
@@ -26,6 +28,7 @@ import type {
 } from "../schemas/ai-image";
 import { DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION } from "../schemas/ai-image";
 import type { DecomposeProcessingMode } from "../schemas/decompose-image";
+import { isCatalogVideoModelId } from "../schemas/video-model-catalog";
 import { gifPriceMultiplier } from "./gif-output";
 import {
   HAPPYWAN_DEFAULT_RESOLUTION,
@@ -52,13 +55,15 @@ export type FixedOperationPricingId =
   | "image-vectorize"
   | "background-remove";
 
+export type QuoteProfileId = PricingProfileId | CatalogVideoModelId;
+
 /** A generation quote in integer micro-USD. */
 export interface PriceQuote {
   /** What the balance is charged: the supplier cost plus the usage margin. */
   microUsd: number;
   /** The supplier's public list price for the same request. */
   supplierMicroUsd: number;
-  profileId: PricingProfileId;
+  profileId: QuoteProfileId;
   breakdown: {
     baseMicroUsd: number;
     multiplier: number;
@@ -84,7 +89,7 @@ function resolveQuoteRuntime(options?: QuoteRuntimeOptions): {
 }
 
 function buildQuote(params: {
-  profileId: PricingProfileId;
+  profileId: QuoteProfileId;
   baseMicroUsd: number;
   multiplier?: number;
   quantity?: number;
@@ -95,17 +100,23 @@ function buildQuote(params: {
   const multiplier = params.multiplier ?? 1;
   const quantity = params.quantity ?? 1;
   const baseMicroUsd = params.microUsdOverride ?? params.baseMicroUsd;
-  const promoMultiplier = resolveEffectivePromoMultiplier(
-    params.profileId,
-    params.tariffs,
-    params.nowMs,
-  );
+  const catalogProfile = isCatalogVideoModelId(params.profileId);
+  const promoMultiplier = catalogProfile
+    ? 1
+    : resolveEffectivePromoMultiplier(
+        params.profileId as PricingProfileId,
+        params.tariffs,
+        params.nowMs,
+      );
   const supplierMicroUsd = Math.max(0, Math.round(baseMicroUsd * multiplier * quantity));
   return {
     microUsd: Math.round(
       applyUsageMarkupMicroUsd(
         supplierMicroUsd,
-        resolveEffectiveMarkupRate(params.profileId, params.tariffs),
+        resolveEffectiveMarkupRate(
+          catalogProfile ? undefined : (params.profileId as PricingProfileId),
+          params.tariffs,
+        ),
       ) * promoMultiplier,
     ),
     supplierMicroUsd,
@@ -255,6 +266,52 @@ export function countVideoReferenceImages(input: {
   );
 }
 
+function quoteCatalogVideoMicroUsd(
+  input: {
+    modelId: CatalogVideoModelId;
+    duration?: number;
+    resolution?: VideoResolution;
+    referenceImageCount?: number;
+    referenceVideoSeconds?: readonly number[];
+  },
+  options?: QuoteRuntimeOptions,
+): PriceQuote {
+  const { tariffs, nowMs } = resolveQuoteRuntime(options);
+  const resolved = resolveCatalogVideoModel(input.modelId, tariffs);
+  if (!resolved) throw new Error(`No Cloud price for ${input.modelId}`);
+  if (!resolved.available) {
+    throw new Error(`Catalog video model ${input.modelId} is not available`);
+  }
+  const model = resolved.model;
+  const resolution = input.resolution ?? model.defaultResolution;
+  const rate = catalogVideoModelRate(model, resolution);
+  if (rate === undefined) {
+    throw new Error(`Unsupported resolution ${resolution} for ${input.modelId}`);
+  }
+  const duration = input.duration ?? model.defaultDuration;
+  if (!Number.isInteger(duration) || !model.durations.includes(duration)) {
+    throw new Error(`Unsupported duration ${duration} for ${input.modelId}`);
+  }
+  const referenceImageCount = input.referenceImageCount ?? 0;
+  if (!Number.isInteger(referenceImageCount) || referenceImageCount < 0) {
+    throw new Error("referenceImageCount must be a non-negative integer");
+  }
+  if (referenceImageCount > 0) {
+    throw new Error(`Catalog video model ${input.modelId} accepts no reference images`);
+  }
+  if ((input.referenceVideoSeconds?.length ?? 0) > 0) {
+    throw new Error(`Catalog video model ${input.modelId} accepts no reference video`);
+  }
+  return buildQuote({
+    profileId: input.modelId,
+    baseMicroUsd: rate,
+    multiplier: 1,
+    quantity: duration,
+    tariffs,
+    nowMs,
+  });
+}
+
 export function quoteVideoMicroUsd(
   input: {
     modelId: VideoModel;
@@ -266,6 +323,15 @@ export function quoteVideoMicroUsd(
   },
   options?: QuoteRuntimeOptions,
 ): PriceQuote {
+  if (isCatalogVideoModelId(input.modelId)) {
+    return quoteCatalogVideoMicroUsd(
+      {
+        ...input,
+        modelId: input.modelId,
+      },
+      options,
+    );
+  }
   const binding = VIDEO_MODEL_PRICING_MAP[input.modelId];
   if (!binding) throw new Error(`No Cloud price for ${input.modelId}`);
   const { tariffs, nowMs } = resolveQuoteRuntime(options);

@@ -5,6 +5,7 @@ import {
   findProviderForModel,
   getImageModelConfig,
   type ImageSize,
+  isCatalogVideoModelId,
   NANO_BANANA_3_MODEL_ID,
   quoteFixedOperationMicroUsd,
   quoteImageMicroUsd,
@@ -168,9 +169,10 @@ export class ApimartAIService implements IAIService {
   }
 
   estimateVideoMicroUsd(params: GenerateVideoParams): number {
+    const modelId = (params.model || "veo-3.1-fast-generate-preview") as VideoModel;
     return quoteVideoMicroUsd({
-      modelId: (params.model || "veo-3.1-fast-generate-preview") as VideoModel,
-      duration: params.duration || 5,
+      modelId,
+      duration: params.duration || (isCatalogVideoModelId(modelId) ? undefined : 5),
       resolution: params.resolution as VideoResolution | undefined,
       referenceImageCount: countVideoReferenceImages({
         ...params,

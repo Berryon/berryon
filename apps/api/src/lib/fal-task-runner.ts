@@ -6,6 +6,7 @@ import {
   extractImageTaskPayload,
   extractVideoEditTaskPayload,
   extractVideoTaskPayload,
+  isCatalogVideoModelId,
   MUSE_VIDEO_2_MODEL_ID,
 } from "@repo/shared";
 import sharp from "sharp";
@@ -737,6 +738,12 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
           if (request.referenceVideos?.length)
             request.referenceVideos = museVideoSnapshots(spec, request.referenceVideos.length);
         }
+        const catalogExecutionSpec = isCatalogVideoModelId(request.model)
+          ? readGenerationExecutionSpec(task.requestPayload)
+          : null;
+        if (isCatalogVideoModelId(request.model) && !catalogExecutionSpec) {
+          throw new Error("Catalog video task is missing its compiled execution spec");
+        }
         generation = await runProviderTask(task, async () => {
           const preparedUrls =
             taggedVideo.inputPreparation === "media-v1" &&
@@ -751,6 +758,7 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
           await authorizeDispatch();
           return options.aiService.generateVideo({
             ...request,
+            ...(catalogExecutionSpec ? { executionSpec: catalogExecutionSpec } : {}),
             ...(request.referenceImages
               ? {
                   referenceImages: replaceReferenceUrlsInArray(

@@ -293,6 +293,25 @@ test("Nano Banana 3 editableSvg submits decompose context instead of regular ima
   ]);
 });
 
+test("design video refuses reference images for a model without reference support", async () => {
+  const { hook, events, videoCalls } = setup({
+    mode: "video",
+    gate: async () => false,
+    refs: ["first"],
+    videoInputMode: "first-frame",
+    generationParams: {
+      currentVideoModel: {
+        id: "catalog-seedance-text-only",
+        maxReferenceImages: 0,
+        supportedDurations: [5],
+      },
+    },
+  });
+  assert.equal(await hook.handleGenerate(), false);
+  assert.deepEqual(events, ["error"]);
+  assert.equal(videoCalls.length, 0);
+});
+
 test("design video requests distinguish text, frames and reference images", async () => {
   for (const [mode, refs, expected] of [
     ["first-frame", [], {}],

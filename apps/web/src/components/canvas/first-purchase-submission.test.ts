@@ -131,6 +131,10 @@ function setup(
     hasComposerContent: () => true,
     extractGenerationPrompt: () => "prompt",
     chatComposerMode: mode,
+    chatAutoModel: true,
+    chatVideoModels: [],
+    unavailableVideoSelection: false,
+    hasAvailableVideoModelSelection: () => true,
     directVideoInputMode: "reference",
     referenceLimit: 4,
     setIsSubmitting: (value: boolean) => {

@@ -11,11 +11,9 @@ import {
 import { NANO_BANANA_3_LIST_USD, NANO_BANANA_3_REFERENCE_LIST_USD } from "../lib/nano-banana-3";
 import type { AspectRatio, ImageQuality, ImageSize, VideoResolution } from "../schemas/ai-image";
 import { usdToMicroUsd } from "./billing";
-import {
-  getActivePricingTariffs,
-  type PricingTariffSnapshot,
-  resolveEffectivePricingProfile,
-} from "./pricing-tariffs";
+import { BERRYON_USAGE_MARKUP_RATE } from "./pricing";
+import { getActivePricingTariffs } from "./pricing-tariff-store";
+import type { PricingTariffSnapshot } from "./pricing-tariffs";
 import { SEEDANCE_2_5_PRICING_PROFILES, type Seedance25PricingProfileId } from "./seedance-2-5";
 
 export type PricingProfileId =
@@ -580,6 +578,124 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
     baseMicroUsd: listUsd(0.018),
   },
 };
+
+function perSecondDurationPrices(durations: Iterable<string | number>, perSecondMicroUsd: number) {
+  return Object.fromEntries(
+    Array.from(durations, (duration) => [Number(duration), perSecondMicroUsd * Number(duration)]),
+  );
+}
+
+function rebuildResolutionDurationMatrix(
+  base: Partial<Record<VideoResolution, Record<number, number>>>,
+  overrides: Partial<Record<VideoResolution, number>>,
+): Partial<Record<VideoResolution, Record<number, number>>> {
+  const allDurations = new Set(
+    Object.values(base).flatMap((durations) => Object.keys(durations ?? {}).map(Number)),
+  );
+  const rebuilt: Partial<Record<VideoResolution, Record<number, number>>> = {};
+  for (const resolution of Object.keys(base) as VideoResolution[]) {
+    const durations = base[resolution];
+    if (!durations) continue;
+    const rate = overrides[resolution];
+    const keys = Object.keys(durations);
+    rebuilt[resolution] =
+      rate === undefined
+        ? { ...durations }
+        : perSecondDurationPrices(keys.length > 0 ? keys : allDurations, rate);
+  }
+  return rebuilt;
+}
+
+export function isPricingPromoActive(
+  promo: { multiplier: number; startsAt?: string; endsAt: string } | undefined,
+  nowMs = Date.now(),
+): boolean {
+  if (!promo) return false;
+  if (promo.startsAt && nowMs < Date.parse(promo.startsAt)) return false;
+  return nowMs < Date.parse(promo.endsAt);
+}
+
+export function resolveEffectiveMarkupRate(
+  profileId?: PricingProfileId,
+  tariffs?: PricingTariffSnapshot | null,
+): number {
+  const profileRate = profileId ? tariffs?.profiles[profileId]?.markupRate : undefined;
+  return profileRate ?? tariffs?.markupRate ?? BERRYON_USAGE_MARKUP_RATE;
+}
+
+export function resolveEffectivePromoMultiplier(
+  profileId: PricingProfileId,
+  tariffs?: PricingTariffSnapshot | null,
+  nowMs = Date.now(),
+): number {
+  const promo = tariffs?.profiles[profileId]?.promo;
+  return isPricingPromoActive(promo, nowMs) ? promo!.multiplier : 1;
+}
+
+export function resolveEffectivePricingScalars(
+  profileId: PricingProfileId,
+  tariffs?: PricingTariffSnapshot | null,
+): Pick<PricingProfile, "baseMicroUsd" | "referenceImageMicroUsd" | "freeReferenceImages"> {
+  const base = PRICING_PROFILES[profileId];
+  const override = tariffs?.profiles[profileId];
+  return {
+    baseMicroUsd: override?.perSecondMicroUsd ?? override?.baseMicroUsd ?? base.baseMicroUsd,
+    referenceImageMicroUsd: override?.referenceImageMicroUsd ?? base.referenceImageMicroUsd,
+    freeReferenceImages: override?.freeReferenceImages ?? base.freeReferenceImages,
+  };
+}
+
+export function resolveEffectivePricingProfile(
+  profileId: PricingProfileId,
+  tariffs?: PricingTariffSnapshot | null,
+): PricingProfile {
+  const base = PRICING_PROFILES[profileId];
+  const override = tariffs?.profiles[profileId];
+  if (!override) return base;
+
+  const scalars = resolveEffectivePricingScalars(profileId, tariffs);
+  const resolved: PricingProfile = { ...base, baseMicroUsd: scalars.baseMicroUsd };
+  if (scalars.referenceImageMicroUsd !== undefined)
+    resolved.referenceImageMicroUsd = scalars.referenceImageMicroUsd;
+  if (scalars.freeReferenceImages !== undefined)
+    resolved.freeReferenceImages = scalars.freeReferenceImages;
+  if (override.sizeMicroUsdMatrix) {
+    resolved.sizeMicroUsdMatrix = { ...base.sizeMicroUsdMatrix, ...override.sizeMicroUsdMatrix };
+  }
+  if (override.perSecondMicroUsd !== undefined && base.durationMicroUsdMatrix) {
+    resolved.durationMicroUsdMatrix = perSecondDurationPrices(
+      Object.keys(base.durationMicroUsdMatrix),
+      override.perSecondMicroUsd,
+    );
+  }
+  if (override.resolutionPerSecondMicroUsd && base.resolutionDurationMicroUsdMatrix) {
+    resolved.resolutionDurationMicroUsdMatrix = rebuildResolutionDurationMatrix(
+      base.resolutionDurationMicroUsdMatrix,
+      override.resolutionPerSecondMicroUsd,
+    );
+  }
+  if (override.editQualityMicroUsd) {
+    resolved.editQualityMicroUsd = { ...base.editQualityMicroUsd, ...override.editQualityMicroUsd };
+  }
+  if (override.qualityAspectMatrix) {
+    const merged: NonNullable<PricingProfile["qualityAspectMatrix"]> = {};
+    for (const [quality, row] of Object.entries(base.qualityAspectMatrix ?? {})) {
+      if (row) merged[quality as ImageQuality] = { ...row };
+    }
+    for (const [quality, row] of Object.entries(override.qualityAspectMatrix)) {
+      if (row) merged[quality as ImageQuality] = { ...merged[quality as ImageQuality], ...row };
+    }
+    resolved.qualityAspectMatrix = merged;
+  }
+  if (override.sizeQualityBuckets) {
+    resolved.sizeQualityMatrix = {
+      ...base.sizeQualityMatrix,
+      buckets: structuredClone(override.sizeQualityBuckets),
+    };
+  }
+  if (override.longImageUsd) resolved.longImageUsd = structuredClone(override.longImageUsd);
+  return resolved;
+}
 
 export function getPricingProfile(
   profileId: PricingProfileId,

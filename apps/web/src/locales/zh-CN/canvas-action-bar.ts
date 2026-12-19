@@ -20,6 +20,7 @@ export const actionBar = {
   generateFailed: "生成失败，请重试",
   generateVideoFailed: "视频生成失败，请重试",
   videoReferenceImagesTruncated: "此模型将使用前 {{count}} 张参考图",
+  videoModelNoReferences: "当前视频模型不支持参考图，请移除参考图或切换其他模型。",
   startEndFramesRequired: "请同时添加首帧和尾帧",
   startFrame: "首帧",
   endFrame: "尾帧",

@@ -2,6 +2,7 @@ import {
   APIMART_REQUEST_TIMEOUT_MS,
   APIMART_VIDEO_GENERATION_TIMEOUT_MS,
   HAPPYWAN_DELIVERY_MS,
+  isCatalogVideoModelId,
   isHappyWanModel,
   MAGI_2_DELIVERY_MS,
   MAGI_2_MODEL_ID,
@@ -135,8 +136,12 @@ export class ApimartVideoGenerationAdapter {
           ? HAPPYWAN_DELIVERY_MS
           : this.timeoutMs;
     const deadlineMs = startTime + budgetMs;
-    const media = await this.resolveGenerationMedia(params, deadlineMs);
-    const requestBody = buildApimartVideoGenerationBody(params, media);
+    const requestBody = isCatalogVideoModelId(params.model ?? "")
+      ? buildApimartVideoGenerationBody(params)
+      : buildApimartVideoGenerationBody(
+          params,
+          await this.resolveGenerationMedia(params, deadlineMs),
+        );
     const taskId = await this.submitGeneration(requestBody, deadlineMs);
     params.onProviderRequestId?.(taskId);
     return this.downloadCompletedVideo(taskId, startTime, deadlineMs);

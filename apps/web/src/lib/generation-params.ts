@@ -22,6 +22,8 @@ import {
   GIF_MIN_FRAME_DURATION_MS,
   GIF_TOTAL_PIXELS_MAX,
   GIF_TOTAL_PIXELS_MIN,
+  getCatalogVideoModel,
+  isCatalogVideoModelId,
   MAGI_2_MODEL_ID,
   magi2CanvasMode,
   NANO_BANANA_3_MODEL_ID,
@@ -384,10 +386,17 @@ export function clampVideoParamsForModel(
   if (supportedResolutions && supportedResolutions.length > 0) {
     if (wish.videoResolution && supportedResolutions.includes(wish.videoResolution)) {
       videoResolution = wish.videoResolution;
-    } else if (supportedResolutions.includes(DEFAULT_VIDEO_RESOLUTION)) {
-      videoResolution = DEFAULT_VIDEO_RESOLUTION;
     } else {
-      videoResolution = supportedResolutions[0];
+      const catalogDefault = isCatalogVideoModelId(model.id)
+        ? getCatalogVideoModel(model.id)?.defaultResolution
+        : undefined;
+      if (catalogDefault && supportedResolutions.includes(catalogDefault)) {
+        videoResolution = catalogDefault;
+      } else if (supportedResolutions.includes(DEFAULT_VIDEO_RESOLUTION)) {
+        videoResolution = DEFAULT_VIDEO_RESOLUTION;
+      } else {
+        videoResolution = supportedResolutions[0];
+      }
     }
   }
 

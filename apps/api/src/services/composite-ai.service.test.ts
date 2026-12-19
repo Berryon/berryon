@@ -1,3 +1,4 @@
+import { setActivePricingTariffs } from "@repo/shared";
 import { afterEach, describe, expect, it } from "vitest";
 import type { EditVideoParams } from "../lib/generation-types";
 import { runWithUserMediaByok } from "../lib/media-byok-context";
@@ -261,6 +262,37 @@ describe("CompositeAIService", () => {
     }
 
     expect(apimart.getVideoCalls()).toHaveLength(7);
+    expect(fal.getVideoCalls()).toEqual([]);
+  });
+
+  it("routes pinned catalog video specs to APIMart without a process catalog", async () => {
+    const fal = new MockAIService();
+    const apimart = new MockAIService();
+    const service = new CompositeAIService(fal, apimart);
+    const executionSpec = {
+      version: 1 as const,
+      adapterKind: "apimart-video" as const,
+      endpoint: "v1/videos/generations",
+      input: {
+        model: "seedance-3.0",
+        prompt: "A cinematic video",
+        duration: 8,
+        size: "16:9",
+        resolution: "480p",
+        generate_audio: true,
+      },
+    };
+    const params = {
+      prompt: "A cinematic video",
+      model: "catalog-seedance-3.0",
+      aspectRatio: "16:9",
+      duration: 8,
+      resolution: "480p" as const,
+      executionSpec,
+    };
+    setActivePricingTariffs(null);
+    await service.generateVideo(params);
+    expect(apimart.getVideoCalls()).toEqual([params]);
     expect(fal.getVideoCalls()).toEqual([]);
   });
 

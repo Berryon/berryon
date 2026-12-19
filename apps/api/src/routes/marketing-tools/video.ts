@@ -19,6 +19,7 @@ import {
   submitGenerationTask,
 } from "../../lib/generation-task-service";
 import { getSessionOrMock } from "../../lib/mock-session";
+import { preloadPricingTariffsForCatalog } from "../../lib/pricing-catalog-preload";
 import { refreshPricingTariffsIfStale } from "../../lib/pricing-tariffs-loader";
 import { err, errors, ok } from "../../lib/response";
 import { isSelfHostMode } from "../../lib/self-host-mode";
@@ -38,7 +39,7 @@ const marketingPrivateAvatarVideoRequestSchema =
   marketingPrivateAvatarVideoGenerateSchema.safeExtend(generationApprovalSchema.shape);
 
 export default new Hono()
-  .post("/", zValidator("json", videoSchema), async (c) => {
+  .post("/", preloadPricingTariffsForCatalog, zValidator("json", videoSchema), async (c) => {
     const session = await getSessionOrMock(c);
     if (!session) return errors.unauthorized(c);
     const rateLimitError = checkAIRateLimit(c, session.user.id);

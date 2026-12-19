@@ -21,6 +21,8 @@ export const actionBar = {
   generateFailed: "Generation failed, please try again",
   generateVideoFailed: "Video generation failed, please try again",
   videoReferenceImagesTruncated: "Using the first {{count}} reference images for this model",
+  videoModelNoReferences:
+    "This video model does not support reference images. Remove them or choose another model.",
   startEndFramesRequired: "Add both a first and last frame",
   startFrame: "First frame",
   endFrame: "Last frame",

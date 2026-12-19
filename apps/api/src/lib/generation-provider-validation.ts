@@ -1,6 +1,7 @@
 import { buildFalOrdinaryImageSubmission } from "@repo/generation-core";
-import type { AIProvider } from "@repo/shared";
+import { type AIProvider, isCatalogVideoModelId, type PricingTariffSnapshot } from "@repo/shared";
 import { getApimartImageRequestError } from "./apimart-image-model-configs";
+import { buildApimartVideoGenerationBody } from "./apimart-video-request";
 import { assertFalVideoEditRequest, assertFalVideoRequest } from "./fal-video-request";
 import type { SubmitGenerationRequest } from "./generation-task-pricing";
 import {
@@ -8,7 +9,11 @@ import {
   GenerationTaskSubmissionError,
 } from "./generation-task-service-helpers";
 
-export function assertProviderRequest(input: SubmitGenerationRequest, provider: AIProvider): void {
+export function assertProviderRequest(
+  input: SubmitGenerationRequest,
+  provider: AIProvider,
+  options: { tariffs?: PricingTariffSnapshot | null } = {},
+): void {
   if (input.type === "image_generate" && input.request.model === "seedream-5-lite") {
     assertImageGenerationParameters(input.request, null, provider);
   }
@@ -24,6 +29,21 @@ export function assertProviderRequest(input: SubmitGenerationRequest, provider: 
       assertFalVideoRequest(input.request);
     } else if (provider === "fal" && input.type === "video_edit") {
       assertFalVideoEditRequest(input.request);
+    } else if (
+      provider === "apimart" &&
+      input.type === "video_generate" &&
+      isCatalogVideoModelId(input.request.model)
+    ) {
+      buildApimartVideoGenerationBody(
+        input.request,
+        {
+          referenceImageUrls: input.request.referenceImages,
+          referenceAssets: input.request.referenceAssets,
+          startImageUrl: input.request.startImage,
+          endImageUrl: input.request.endImage,
+        },
+        options,
+      );
     }
   } catch (error) {
     throw new GenerationTaskSubmissionError(

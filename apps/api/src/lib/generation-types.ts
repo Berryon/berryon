@@ -1,3 +1,4 @@
+import type { GenerationExecutionSpec } from "@repo/generation-core";
 import type {
   EditVideo,
   ImageBackground,
@@ -118,6 +119,7 @@ export interface GenerateVideoParams {
   resolution?: VideoResolution;
   /** VI05 provider audio switch; omitted keeps the provider default (audio on). */
   audio?: boolean;
+  executionSpec?: GenerationExecutionSpec | null;
   onProviderRequestId?: (requestId: string) => void;
 }
 

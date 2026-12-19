@@ -282,6 +282,9 @@ export const chat = {
   autoModel: "Auto",
   modelPreferences: "Model preferences",
   modelPreferencesDescription: "Let Agent choose, or limit which models it can use.",
+  unavailableVideoModelSelection:
+    "Your selected video models are no longer available. Choose an available video model or switch Auto on.",
+  modelPreferenceLimit: "You can select up to {{count}} models.",
   modelPreferenceCount: "{{count}} models",
   brandKitApplied: "Brand Kit applied · {{brandName}}",
   brandKitAppliedDetail: "This response was created with the {{brandName}} Brand Kit.",

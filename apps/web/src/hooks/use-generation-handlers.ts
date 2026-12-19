@@ -113,6 +113,7 @@ export function useGenerationHandlers({
     webpageSingleRole,
   } = generationParams;
   const isVideo = mediaMode === "video";
+  const videoModelUnavailable = currentVideoModel.supportedDurations?.length === 0;
 
   const handleGenerateImage = async (): Promise<boolean> => {
     if (!prompt.trim() || !projectId || !userId) return false;
@@ -372,8 +373,7 @@ export function useGenerationHandlers({
 
   const handleGenerateVideo = async (): Promise<boolean> => {
     let submitted = false;
-    if (!prompt.trim() || !projectId || !userId) return false;
-
+    if (!prompt.trim() || !projectId || !userId || videoModelUnavailable) return false;
     const currentPrompt = prompt.trim();
 
     try {
@@ -387,6 +387,10 @@ export function useGenerationHandlers({
       const availableReferenceCount = orderedRefImages
         ? orderedRefImages.length
         : getSelectedImageUrls(selection).length + manualRefImages.length;
+      if (currentVideoModel.maxReferenceImages === 0 && availableReferenceCount > 0) {
+        toast.error(t("actionBar.videoModelNoReferences"));
+        return false;
+      }
 
       if (
         videoInputMode === "start-end" &&
@@ -434,7 +438,7 @@ export function useGenerationHandlers({
           model: currentVideoModel.id,
           aspectRatio: clampCanvasVideoAspectRatio({
             modelId: currentVideoModel.id,
-            videoInputMode,
+            videoInputMode: videoInputMode,
             referenceCount: limitedReferenceImages.length,
             aspectRatio: videoAspectRatio,
           }),

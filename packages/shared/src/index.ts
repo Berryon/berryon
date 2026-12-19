@@ -22,6 +22,7 @@ export * from "./config/public-media-assets";
 export * from "./config/seedance-2-5";
 export * from "./config/supplier-pricing-catalog";
 export * from "./config/tool-model-registry";
+export * from "./config/video-model-catalog";
 export * from "./flow-template-builtins";
 export * from "./lib/api-origin";
 export * from "./lib/apimart-task-failure";
@@ -95,3 +96,4 @@ export * from "./schemas/touch-edit";
 // Text-to-speech contract
 export * from "./schemas/tts";
 export * from "./schemas/user";
+export * from "./schemas/video-model-catalog";

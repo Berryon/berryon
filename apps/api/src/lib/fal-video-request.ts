@@ -1,18 +1,19 @@
 import {
   assertHappyWanGeneration,
   assertMagi2Generation,
+  type BuiltInVideoModel,
   buildMuseVideo2FalRequest,
   DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION,
   getVideoModelConfig,
+  isCatalogVideoModelId,
   isHappyWanModel,
   MUSE_VIDEO_2_ENDPOINTS,
   MUSE_VIDEO_2_MODEL_ID,
-  type VideoModel,
   type VideoResolution,
 } from "@repo/shared";
 import type { EditVideoParams, GenerateVideoParams } from "./generation-types";
 
-const endpoints: Record<VideoModel, string> = {
+const endpoints: Record<BuiltInVideoModel, string> = {
   "veo-3.1-fast-generate-preview": "fal-ai/veo3.1/fast",
   "veo-3.1-generate-preview": "fal-ai/veo3.1",
   "kling-v4.5-preview": "kling/v4.5-preview",
@@ -53,7 +54,7 @@ for (const [model, endpoint] of Object.entries(endpoints)) {
 }
 
 export function canFalExecuteVideoModel(modelId: string): boolean {
-  return Object.hasOwn(endpoints, modelId);
+  return !isCatalogVideoModelId(modelId) && Object.hasOwn(endpoints, modelId);
 }
 
 type VideoMode = "text-to-video" | "image-to-video" | "reference-to-video" | "video-to-video";
@@ -98,7 +99,7 @@ function getMode(params: GenerateVideoParams): VideoMode {
   return frames || count ? "image-to-video" : "text-to-video";
 }
 
-const maxPromptLength: Partial<Record<VideoModel, number>> = {
+const maxPromptLength: Partial<Record<BuiltInVideoModel, number>> = {
   "happy-horse": 2500,
   "kling-v3-pro": 2500,
   "grok-imagine-video-1.5": 4096,
@@ -109,7 +110,7 @@ const maxPromptLength: Partial<Record<VideoModel, number>> = {
 };
 
 function validateVideoSettings(
-  model: VideoModel,
+  model: BuiltInVideoModel,
   params: GenerateVideoParams,
   mode: VideoMode,
   duration: number,
@@ -165,7 +166,7 @@ export function buildFalVideoRequest(raw: FalVideoParams): {
   mode: VideoMode;
   input: Record<string, unknown>;
 } {
-  const model = (raw.model || "kling-v3-pro") as VideoModel;
+  const model = (raw.model || "kling-v3-pro") as BuiltInVideoModel;
   if (!canFalExecuteVideoModel(model))
     throw new Error(`Video model ${model} is not supported by fal.ai provider`);
   const single = raw.referenceImageUrl ?? raw.referenceImage;

@@ -48,4 +48,8 @@ export const videoModelSchema = z.enum([
   "muse-video-2",
 ]);
 
-export type VideoModel = z.infer<typeof videoModelSchema>;
+export type BuiltInVideoModel = z.infer<typeof videoModelSchema>;
+
+export type CatalogVideoModelId = `catalog-${string}`;
+
+export type VideoModel = BuiltInVideoModel | CatalogVideoModelId;

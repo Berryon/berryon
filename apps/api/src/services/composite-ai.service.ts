@@ -6,7 +6,7 @@
  * required-but-unconfigured provider both throw with a clear message.
  */
 
-import { findProviderForModel } from "@repo/shared";
+import { findProviderForModel, isCatalogVideoModelId } from "@repo/shared";
 import { getDefaultExpandModelId } from "../lib/expand-model";
 import type {
   EditVideoParams,
@@ -170,6 +170,18 @@ export class CompositeAIService implements IAIService {
   }
 
   async generateVideo(params: GenerateVideoParams): Promise<GenerateVideoResult> {
+    if (params.model && isCatalogVideoModelId(params.model)) {
+      const spec = params.executionSpec;
+      if (spec?.adapterKind !== "apimart-video" || spec.endpoint !== "v1/videos/generations") {
+        throw new Error("Catalog video task requires a compiled APIMart execution spec");
+      }
+      if (!this.apimart?.isConfigured()) {
+        throw new Error(
+          `Model "${params.model}" requires APIMart, but APIMART_API_KEY is not configured`,
+        );
+      }
+      return this.apimart.generateVideo(params);
+    }
     return this.resolveForModel(params.model ?? DEFAULT_VIDEO_MODEL).generateVideo(params);
   }
 
