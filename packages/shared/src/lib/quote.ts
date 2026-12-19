@@ -362,9 +362,15 @@ function resolutionListMicroUsd(
 ): number | undefined {
   const aliases = RESOLUTION_RATE_SOURCES[profileId];
   if (!aliases) return undefined;
-  const matrix = PRICING_PROFILES[profileId].resolutionDurationMicroUsdMatrix;
-  const first = Object.entries(matrix?.[aliases[resolution] ?? resolution] ?? {})[0];
-  return first ? first[1] / Number(first[0]) : undefined;
+  const row =
+    PRICING_PROFILES[profileId].resolutionDurationMicroUsdMatrix?.[
+      aliases[resolution] ?? resolution
+    ];
+  if (!row) return undefined;
+  for (const duration in row) {
+    if (Object.hasOwn(row, duration)) return row[Number(duration)] / Number(duration);
+  }
+  return undefined;
 }
 
 function getHappyWanInputPerSecondMicroUsd(

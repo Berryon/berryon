@@ -11,7 +11,9 @@ import {
   quoteVideoEditMicroUsd,
   quoteVideoMicroUsd,
 } from "../lib/quote";
+import type { VideoModel, VideoResolution } from "../schemas/ai-image";
 import { usdToMicroUsd } from "./billing";
+import { VIDEO_MODEL_PRICING_MAP } from "./model-pricing-map";
 import { applyUsageMarkupMicroUsd, BERRYON_USAGE_MARKUP_RATE } from "./pricing";
 import { PRICING_PROFILES, type PricingProfileId } from "./pricing-profiles";
 import {
@@ -56,6 +58,20 @@ function snapshot(
 
 function activePromo(multiplier: number) {
   return { multiplier, startsAt: PROMO_START, endsAt: PROMO_END };
+}
+
+function quoteVideoTier(
+  profileId: PricingProfileId,
+  resolution: VideoResolution,
+  duration: number,
+  tariffs: PricingTariffSnapshot | null = null,
+) {
+  if (profileId === "video-edit-happy-horse")
+    return quoteVideoEditMicroUsd({ resolution, duration }, { tariffs, nowMs: NOW_MS });
+  const modelId = (Object.keys(VIDEO_MODEL_PRICING_MAP) as VideoModel[]).find(
+    (id) => VIDEO_MODEL_PRICING_MAP[id]?.profileId === profileId,
+  )!;
+  return quoteVideoMicroUsd({ modelId, resolution, duration }, { tariffs, nowMs: NOW_MS });
 }
 
 beforeEach(() => {
@@ -667,6 +683,63 @@ describe("quote runtime overrides", () => {
       { tariffs, nowMs: NOW_MS },
     );
     expect(fallbackQuote.supplierMicroUsd).toBe(1_500_000);
+  });
+
+  it("quotes every built-in resolution row from its table and linear off-table fallback", () => {
+    const base = new Set<PricingProfileId>(["video-kling-45", "video-seedance-2-5-flash"]);
+    for (const profile of Object.values(PRICING_PROFILES)) {
+      for (const [resolution, row] of Object.entries(
+        profile.resolutionDurationMicroUsdMatrix ?? {},
+      ) as [VideoResolution, Record<number, number>][]) {
+        const tiers = Object.entries(row);
+        if (!tiers.length) continue;
+        for (const [duration, expected] of tiers) {
+          const quote = quoteVideoTier(profile.id, resolution, Number(duration));
+          expect(quote.supplierMicroUsd).toBe(expected);
+        }
+        const [d0, p0] = tiers[0]!;
+        const rate = base.has(profile.id) ? profile.baseMicroUsd : Number(p0) / Number(d0);
+        const fallback = quoteVideoTier(profile.id, resolution, 100);
+        expect(fallback.supplierMicroUsd).toBe(Math.round(rate * 100));
+      }
+    }
+  });
+
+  it("keeps partial overrides, aliases, edit fallback, and empty matrices consistent", () => {
+    const seedance = PRICING_PROFILES["video-seedance-2"].resolutionDurationMicroUsdMatrix!;
+    const happy = PRICING_PROFILES["video-happy-horse"].resolutionDurationMicroUsdMatrix!;
+    const fast = PRICING_PROFILES["video-seedance-2-fast"].resolutionDurationMicroUsdMatrix!;
+    const partial = snapshot({
+      profiles: {
+        "video-seedance-2": { resolutionPerSecondMicroUsd: { "720p": 75_000, "2k": 88_888 } },
+        "video-happy-horse": { resolutionPerSecondMicroUsd: { "720p": 75_000 } },
+        "video-edit-happy-horse": {
+          resolutionPerSecondMicroUsd: { "720p": 75_000 },
+          perSecondMicroUsd: 18_000,
+        },
+      },
+    });
+    const empty = snapshot({
+      profiles: {
+        "video-seedance-2": { perSecondMicroUsd: 12_345, resolutionPerSecondMicroUsd: {} },
+        "video-fast": { perSecondMicroUsd: 12_345 },
+      },
+    });
+    const cases = [
+      ["video-seedance-2", "720p", 5, partial, 75_000 * 5],
+      ["video-seedance-2", "2k", 20, partial, 88_888 * 20],
+      ["video-seedance-2", "480p", 5, partial, seedance["480p"]![5]],
+      ["video-happy-horse", "480p", 5, partial, happy["720p"]![5]],
+      ["video-edit-happy-horse", "720p", 20, partial, 75_000 * 20],
+      ["video-seedance-2-fast", "1080p", 5, null, fast["720p"]![5]],
+      ["video-seedance-2", "720p", 5, empty, seedance["720p"]![5]],
+      ["video-seedance-2", "720p", 20, empty, (seedance["720p"]![4]! / 4) * 20],
+      ["video-fast", "720p", 20, empty, 12_345 * 20],
+    ] as const;
+    for (const [profileId, resolution, duration, tariffs, expected] of cases) {
+      const quote = quoteVideoTier(profileId, resolution, duration, tariffs);
+      expect(quote.supplierMicroUsd).toBe(expected);
+    }
   });
 
   it("applies HappyWan input-per-second overrides", () => {
