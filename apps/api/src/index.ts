@@ -50,6 +50,7 @@ import { internalMediaRoute } from "./routes/internal-media";
 import marketingToolsRoute from "./routes/marketing-tools";
 import moodboardsRoute from "./routes/moodboards";
 import ordersRoute from "./routes/orders";
+import pricingTariffsRoute from "./routes/pricing-tariffs";
 import profilesRoute from "./routes/profiles";
 import { projectFoldersRoute } from "./routes/project-folders";
 import projectReviewRoute from "./routes/project-review";
@@ -265,6 +266,7 @@ const app = baseApp
   .route("/api/checkout", checkoutRoute)
   .route("/api/dev", devRoute)
   .route("/api/orders", ordersRoute)
+  .route("/api/pricing-tariffs", pricingTariffsRoute)
   .route("/api/webhooks", webhooksRoute)
   .route("/api/user", userRoute)
   .route("/api/feedback", feedbackRoute)

@@ -39,6 +39,7 @@ import {
 import { assertMediaResourceAccess } from "./media-resource-access";
 import { isMutableMuseImage, prepareMuseAssets } from "./muse-reference-assets";
 import { prepareMuseReferenceVideos } from "./muse-reference-videos";
+import { refreshPricingTariffsIfStale } from "./pricing-tariffs-loader";
 import { evaluateTaskReferenceImages } from "./reference-image-preparation";
 import { recordSecurityEvent } from "./security-audit";
 
@@ -357,6 +358,7 @@ async function submitGenerationTaskInternal(
   }
   const effectiveMetadata =
     preparedInputUrls.length > 0 ? { ...input.metadata, preparedInputUrls } : input.metadata;
+  if (!isSelfHostMode()) await refreshPricingTariffsIfStale();
   const price = museRequest
     ? { museRequest }
     : { fixedMicroUsd: await getMicroUsdToReserve(input) };

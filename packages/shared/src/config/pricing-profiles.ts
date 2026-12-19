@@ -11,6 +11,11 @@ import {
 import { NANO_BANANA_3_LIST_USD, NANO_BANANA_3_REFERENCE_LIST_USD } from "../lib/nano-banana-3";
 import type { AspectRatio, ImageQuality, ImageSize, VideoResolution } from "../schemas/ai-image";
 import { usdToMicroUsd } from "./billing";
+import {
+  getActivePricingTariffs,
+  type PricingTariffSnapshot,
+  resolveEffectivePricingProfile,
+} from "./pricing-tariffs";
 
 export type PricingProfileId =
   | "image-basic"
@@ -605,6 +610,12 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
   },
 };
 
-export function getPricingProfile(profileId: PricingProfileId): PricingProfile {
-  return PRICING_PROFILES[profileId];
+export function getPricingProfile(
+  profileId: PricingProfileId,
+  tariffs?: PricingTariffSnapshot | null,
+): PricingProfile {
+  return resolveEffectivePricingProfile(
+    profileId,
+    tariffs === undefined ? getActivePricingTariffs() : tariffs,
+  );
 }

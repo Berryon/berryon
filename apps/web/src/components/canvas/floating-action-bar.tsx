@@ -28,6 +28,7 @@ import {
   getVideoInputReferenceLimit,
 } from "@/lib/generation-params";
 import { syncDraftPlaceholderAspectRatio } from "@/lib/placeholder-shape";
+import { usePricingTariffVersion } from "@/lib/pricing-tariffs-client";
 import type { ImageModel, MediaMode, VideoModelOption } from "@/stores/ai-store-constants";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useMoodboardStore } from "@/stores/use-moodboard-store";
@@ -85,6 +86,7 @@ export function FloatingActionBar({
 }: FloatingActionBarProps) {
   const editor = useEditor();
   const { t } = useTranslation("canvas");
+  usePricingTariffVersion();
   const editMode = useAIStore((s) => s.editMode);
   const inpaintTarget = useAIStore((s) => s.inpaintTarget);
   const restoredPrompt = useAIStore((s) => s.currentPrompt);

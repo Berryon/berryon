@@ -33,6 +33,7 @@ import {
   type NodeFlowRunLifecycleKind,
 } from "@/lib/node-flow-run-lifecycle";
 import { getNodeFlowVideoFramePlan } from "@/lib/node-flow-video-frames";
+import { usePricingTariffVersion } from "@/lib/pricing-tariffs-client";
 import {
   changeNodeFlowBatchResultMode,
   useNodeFlowBatchResultMode,
@@ -108,6 +109,7 @@ function videoFramePlanPreview(
 function MediaComposer({ node, visible }: { node: NodeFlowNode; visible: boolean }) {
   const { t } = useTranslation("nodeFlow");
   const costLabel = useCostLabel("approval");
+  usePricingTariffVersion();
   const batchResultMode = useNodeFlowBatchResultMode();
   const ui = useNodeFlowUI();
   const lifecycle = getNodeFlowRunLifecycle(ui.document, node.id);

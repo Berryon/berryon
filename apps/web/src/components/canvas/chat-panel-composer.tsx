@@ -28,6 +28,7 @@ import {
   discardPendingGenerationDraft,
   readPendingGenerationDraft,
 } from "@/lib/pending-generation-draft-storage";
+import { usePricingTariffVersion } from "@/lib/pricing-tariffs-client";
 import { cn } from "@/lib/utils";
 import { useAgentStore } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
@@ -98,6 +99,7 @@ export function ChatPanelComposer({
   const pendingComposerSkill = useAgentStore((state) => state.pendingComposerSkill);
   const requestComposerSkill = useAgentStore((state) => state.requestComposerSkill);
   const isWorking = useAgentStore((state) => state.isWorking);
+  usePricingTariffVersion();
   const selectedShapeInfo = useAgentStore((state) => state.selectedShapeInfo);
   const setComposerDraft = useAgentStore((state) => state.setComposerDraft);
   const projectId = useAIStore((state) => state.projectId);

@@ -135,6 +135,8 @@ const envSchema = z
     // Agent diagnostic log storage (request snapshots). Defaults to the media bucket
     // when unset; production should point this at the dedicated agent-log bucket.
     AGENT_LOG_R2_BUCKET: z.string().optional(),
+    PRICING_TARIFF_R2_BUCKET: z.string().optional(),
+    PRICING_TARIFFS_R2_DISABLED: z.string().optional(),
     // Sentry error monitoring (optional; disabled when SENTRY_DSN is unset)
     SENTRY_DSN: optionalUrlEnv,
     SENTRY_ENVIRONMENT: z.string().optional(),

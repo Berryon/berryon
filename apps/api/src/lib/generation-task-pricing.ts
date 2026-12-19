@@ -38,6 +38,7 @@ import type { generationTasks } from "../db/schema";
 import { getDefaultExpandModelId } from "./expand-model";
 import { GenerationTaskSubmissionError } from "./generation-task-service-helpers";
 import { readVerifiedImageDimensions } from "./media-resource-access";
+import { refreshPricingTariffsIfStale } from "./pricing-tariffs-loader";
 import { isSelfHostMode } from "./self-host-mode";
 
 // Provider model IDs for upscale / bg-remove / decompose / inpaint.
@@ -129,6 +130,7 @@ export function quoteVideoReservation(request: GenerateVideoTaskRequest) {
 
 /** Keep media constraints mandatory even when no account balance is charged. */
 export async function getMicroUsdToReserve(input: SubmitGenerationRequest): Promise<number> {
+  if (!isSelfHostMode()) await refreshPricingTariffsIfStale();
   if (input.type === "image_inpaint") {
     const dims = await probeImageDimensions(input.request.imageData);
     if (!isValidNanoBanana3MaskAspectRatio(dims.width, dims.height)) {

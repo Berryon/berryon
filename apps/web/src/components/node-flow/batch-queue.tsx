@@ -25,6 +25,7 @@ import {
   submittedBatchRun,
 } from "@/lib/node-flow-batch-queue";
 import { buildNodeFlowTimeline } from "@/lib/node-flow-timeline";
+import { usePricingTariffVersion } from "@/lib/pricing-tariffs-client";
 import type { NodeFlowRunApproval, NodeFlowRunOutcome } from "@/pages/node-flow/use-node-flow";
 import "./batch-queue.css";
 
@@ -89,6 +90,7 @@ export function NodeFlowBatchQueue({
   const { t } = useTranslation("nodeFlow");
   const confirm = useConfirm();
   const costLabel = useCostLabel("approval");
+  const tariffVersion = usePricingTariffVersion();
   const [state, setState] = useState<NodeFlowBatchQueueState | null>(null);
   const [selected, setSelected] = useState<string[] | null>(null);
   const [restored, setRestored] = useState(false);
@@ -108,12 +110,14 @@ export function NodeFlowBatchQueue({
   const timeline = useMemo(() => buildNodeFlowTimeline(document), [document]);
   const eligible = useMemo(
     () =>
-      createNodeFlowBatchQueue(
-        document,
-        timeline.shots.map((shot) => shot.nodeId),
-        Date.now(),
-      ).entries,
-    [document, timeline],
+      tariffVersion >= 0
+        ? createNodeFlowBatchQueue(
+            document,
+            timeline.shots.map((shot) => shot.nodeId),
+            Date.now(),
+          ).entries
+        : [],
+    [document, tariffVersion, timeline],
   );
   const selectedIds = selected ?? defaultNodeFlowBatchSelection(document, eligible);
   const selection = eligible.filter((entry) => selectedIds.includes(entry.nodeId));

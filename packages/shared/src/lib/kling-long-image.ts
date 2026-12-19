@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { PricingProfile } from "../config/pricing-profiles";
 
 /** Berryon model id and APIMart call ID. The marketing slug is not a request id. */
 export const KLING_V4_LONG_IMAGE_MODEL_ID = "kling-v4-long-image";
@@ -403,11 +404,15 @@ export function klingLongImageSupplierUsd(input: {
   length?: KlingLongImageLength;
   imageSize?: string;
   referenceImageCount?: number;
+  rates?: PricingProfile["longImageUsd"];
 }): number {
   const size: KlingLongImageResolution = input.imageSize === "2K" ? "2K" : "1K";
+  const rates = input.rates;
   const output =
     input.skill === "webpage"
-      ? KLING_LONG_IMAGE_OUTPUT_USD.webpage[size]
-      : KLING_LONG_IMAGE_OUTPUT_USD.ecommerce[input.length ?? "medium"][size];
-  return output + (input.referenceImageCount ?? 0) * KLING_LONG_IMAGE_REFERENCE_USD;
+      ? (rates?.webpage?.[size] ?? KLING_LONG_IMAGE_OUTPUT_USD.webpage[size])
+      : (rates?.ecommerce?.[input.length ?? "medium"]?.[size] ??
+        KLING_LONG_IMAGE_OUTPUT_USD.ecommerce[input.length ?? "medium"][size]);
+  const referenceUsd = rates?.referenceUsd ?? KLING_LONG_IMAGE_REFERENCE_USD;
+  return output + (input.referenceImageCount ?? 0) * referenceUsd;
 }

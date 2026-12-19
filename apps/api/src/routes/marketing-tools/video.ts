@@ -19,6 +19,7 @@ import {
   submitGenerationTask,
 } from "../../lib/generation-task-service";
 import { getSessionOrMock } from "../../lib/mock-session";
+import { refreshPricingTariffsIfStale } from "../../lib/pricing-tariffs-loader";
 import { err, errors, ok } from "../../lib/response";
 import { isSelfHostMode } from "../../lib/self-host-mode";
 import "../../services/types";
@@ -115,6 +116,7 @@ export default new Hono()
       if (rateLimitError) return rateLimitError;
 
       if (!isSelfHostMode()) {
+        await refreshPricingTariffsIfStale();
         const quote = quoteVideoMicroUsd({
           modelId: data.model,
           duration: data.duration,

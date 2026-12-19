@@ -24,6 +24,7 @@ import { productListingMeta } from "@/site/data/locales/listing-meta";
 import { i18n, i18nReady } from "./i18n";
 import { normalizeLanguage } from "./i18n/language";
 import { getCheckoutReturnState } from "./lib/checkout-return";
+import { usePricingTariffsBootstrap } from "./lib/pricing-tariffs-client";
 import { getDocumentLanguage, getPublicLocale } from "./lib/public-locale";
 import { getDefaultSocialImageMeta } from "./lib/public-social-meta";
 import { isReviewUrl } from "./lib/review-url-privacy";
@@ -153,6 +154,7 @@ export function HydrateFallback() {
 }
 
 export default function Root() {
+  usePricingTariffsBootstrap();
   const matches = useMatches();
   const location = useLocation();
   const rechargeOpen = useRechargeStore((state) => state.isOpen);

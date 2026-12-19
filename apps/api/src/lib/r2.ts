@@ -171,7 +171,11 @@ export interface R2HeadObjectResult {
 const IMMUTABLE_MEDIA_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 function defaultCacheControlForKey(key: string): string | undefined {
-  if (key.startsWith("agent-logs/") || key.startsWith("generation-staging/")) {
+  if (
+    key.startsWith("agent-logs/") ||
+    key.startsWith("generation-staging/") ||
+    key.startsWith("pricing-tariffs/")
+  ) {
     return undefined;
   }
   return IMMUTABLE_MEDIA_CACHE_CONTROL;
@@ -495,7 +499,80 @@ export function resolveR2Bucket(key: string): string {
   if (key.startsWith("agent-logs/")) {
     return process.env.AGENT_LOG_R2_BUCKET || config.bucketName;
   }
+  if (key.startsWith("pricing-tariffs/")) {
+    return (
+      process.env.PRICING_TARIFF_R2_BUCKET || process.env.AGENT_LOG_R2_BUCKET || config.bucketName
+    );
+  }
   return config.bucketName;
+}
+
+export type R2ConditionalJsonResult =
+  | { status: "not_modified"; etag?: string }
+  | { status: "not_found" }
+  | { status: "ok"; text: string; etag?: string };
+
+export async function readR2JsonConditional(input: {
+  key: string;
+  ifNoneMatch?: string;
+  maxBytes: number;
+  timeoutMs: number;
+}): Promise<R2ConditionalJsonResult> {
+  const controller = new AbortController();
+  const timer = setTimeout(
+    () => controller.abort(new DOMException("R2 read timed out", "TimeoutError")),
+    input.timeoutMs,
+  );
+  let body: Readable | undefined;
+  try {
+    const result = await getR2Client().send(
+      new GetObjectCommand({
+        Bucket: resolveR2Bucket(input.key),
+        Key: input.key,
+        IfNoneMatch: input.ifNoneMatch,
+      }),
+      { abortSignal: controller.signal },
+    );
+    body = result.Body as Readable | undefined;
+    if (!body) throw new Error("Pricing tariff object is empty");
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    for await (const chunk of body as AsyncIterable<Uint8Array>) {
+      size += chunk.byteLength;
+      if (size > input.maxBytes) {
+        controller.abort();
+        throw new Error("Pricing tariff object exceeds size limit");
+      }
+      chunks.push(chunk);
+    }
+    return {
+      status: "ok",
+      text: Buffer.concat(chunks, size).toString("utf8"),
+      etag: result.ETag,
+    };
+  } catch (error) {
+    const err = error as {
+      name?: string;
+      Code?: string;
+      $metadata?: { httpStatusCode?: number };
+    };
+    if (err.$metadata?.httpStatusCode === 304) {
+      return { status: "not_modified", etag: input.ifNoneMatch };
+    }
+    if (
+      error instanceof NotFound ||
+      err.name === "NoSuchKey" ||
+      err.name === "NotFound" ||
+      err.Code === "NoSuchKey" ||
+      err.$metadata?.httpStatusCode === 404
+    ) {
+      return { status: "not_found" };
+    }
+    throw error;
+  } finally {
+    body?.destroy();
+    clearTimeout(timer);
+  }
 }
 
 /**

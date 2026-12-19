@@ -27,6 +27,7 @@ import {
   getGenerationTaskProvider,
   type ProviderAvailabilityService,
 } from "./image-provider-routing";
+import { refreshPricingTariffsIfStale } from "./pricing-tariffs-loader";
 import { isSelfHostMode } from "./self-host-mode";
 
 type StoredGenerationTask = Pick<
@@ -84,11 +85,13 @@ export async function prepareStoredGenerationTaskSubmission(input: {
     );
   }
 
-  if (task.type === "video_generate")
+  if (task.type === "video_generate") {
+    if (!isSelfHostMode()) await refreshPricingTariffsIfStale();
     return {
       provider,
       ...quoteVideoReservation(extractVideoTaskPayload(task.requestPayload).payload),
     };
+  }
   return {
     provider,
     microUsdToReserve: await quoteStoredGenerationTaskMicroUsd(task),
@@ -96,6 +99,7 @@ export async function prepareStoredGenerationTaskSubmission(input: {
 }
 
 async function quoteStoredGenerationTaskMicroUsd(task: StoredGenerationTask) {
+  if (!isSelfHostMode()) await refreshPricingTariffsIfStale();
   if (task.type === "video_edit") {
     return getMicroUsdToReserve({
       type: task.type,

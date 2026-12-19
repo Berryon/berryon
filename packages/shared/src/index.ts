@@ -17,6 +17,7 @@ export * from "./config/models";
 export * from "./config/plans";
 export * from "./config/pricing";
 export * from "./config/pricing-profiles";
+export * from "./config/pricing-tariffs";
 export * from "./config/public-media-assets";
 export * from "./config/supplier-pricing-catalog";
 export * from "./config/tool-model-registry";
