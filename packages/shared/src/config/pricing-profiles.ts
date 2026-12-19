@@ -16,7 +16,7 @@ import {
   type PricingTariffSnapshot,
   resolveEffectivePricingProfile,
 } from "./pricing-tariffs";
-import { buildSeedance25PricingProfileData, type Seedance25PricingProfileId } from "./seedance-2-5";
+import { SEEDANCE_2_5_PRICING_PROFILES, type Seedance25PricingProfileId } from "./seedance-2-5";
 
 export type PricingProfileId =
   | "image-basic"
@@ -448,11 +448,10 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       "1080p": durationMicroUsdFromList(SEEDANCE_2_PUBLIC_1080_USD_PER_SECOND, DURATIONS_4_TO_15),
     },
   },
-  "video-seedance-2-5": buildSeedance25PricingProfileData("seedance-2.5"),
   // APIMart Gold list prices checked 2026-11-17:
   // 480p $0.06312/s, 720p $0.14192/s. Reference-video input rates
   // are intentionally absent since Flash rejects reference video.
-  "video-seedance-2-5-flash": buildSeedance25PricingProfileData("seedance-2-5-flash"),
+  ...SEEDANCE_2_5_PRICING_PROFILES,
   // seedance-2.0-fast public list: 480p $0.0562/s, 720p $0.121/s.
   "video-seedance-2-fast": {
     id: "video-seedance-2-fast",

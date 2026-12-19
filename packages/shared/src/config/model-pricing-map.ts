@@ -1,6 +1,6 @@
 import type { AIModel, VideoModel } from "../schemas/ai-image";
 import type { PricingProfileId } from "./pricing-profiles";
-import { SEEDANCE_2_5_MODELS } from "./seedance-2-5";
+import { SEEDANCE_2_5_PRICING_BINDINGS } from "./seedance-2-5";
 
 export interface ModelPricingBinding {
   profileId: PricingProfileId;
@@ -53,10 +53,7 @@ export const VIDEO_MODEL_PRICING_MAP: Partial<Record<VideoModel, ModelPricingBin
   "kling-v3-pro": { profileId: "video-kling" },
   "seedance-v1.5-pro": { profileId: "video-seedance" },
   "seedance-2.0": { profileId: "video-seedance-2" },
-  "seedance-2.5": { profileId: SEEDANCE_2_5_MODELS["seedance-2.5"].pricing.profileId },
-  "seedance-2-5-flash": {
-    profileId: SEEDANCE_2_5_MODELS["seedance-2-5-flash"].pricing.profileId,
-  },
+  ...SEEDANCE_2_5_PRICING_BINDINGS,
   "seedance-2.0-fast": { profileId: "video-seedance-2-fast" },
   "happy-horse": { profileId: "video-happy-horse" },
   "minimax-h3": { profileId: "video-minimax-h3" },

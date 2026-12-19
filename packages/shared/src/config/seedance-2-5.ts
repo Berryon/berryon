@@ -1,19 +1,15 @@
 import type { VideoAspectRatio, VideoResolution } from "../schemas/ai-image";
 import { usdToMicroUsd } from "./billing";
 
-export const SEEDANCE_2_5_MODEL_IDS = ["seedance-2.5", "seedance-2-5-flash"] as const;
-
-export type Seedance25ModelId = (typeof SEEDANCE_2_5_MODEL_IDS)[number];
-export type Seedance25PricingProfileId = "video-seedance-2-5" | "video-seedance-2-5-flash";
-export type Seedance25VideoWorkflowAdapter = "apimart";
-
 export const SEEDANCE_2_5_DURATIONS: readonly number[] = Array.from(
   { length: 27 },
   (_, index) => index + 4,
 );
 
-export interface Seedance25ModelDefinition {
-  readonly id: Seedance25ModelId;
+export type Seedance25VideoWorkflowAdapter = "apimart";
+
+interface Seedance25ModelDefinition<ProfileId extends string = string> {
+  readonly id: string;
   readonly name: string;
   readonly provider: "apimart";
   readonly capabilities: {
@@ -34,23 +30,15 @@ export interface Seedance25ModelDefinition {
     readonly videoGenerateAdapter: Seedance25VideoWorkflowAdapter | null;
   };
   readonly pricing: {
-    readonly profileId: Seedance25PricingProfileId;
+    readonly profileId: ProfileId;
     readonly baseResolution: VideoResolution;
     readonly usdPerSecondByResolution: Partial<Record<VideoResolution, number>>;
     readonly rateResolutionAliases?: Partial<Record<VideoResolution, VideoResolution>>;
   };
 }
 
-export interface Seedance25PricingProfileData {
-  readonly id: Seedance25PricingProfileId;
-  readonly baseMicroUsd: number;
-  readonly resolutionDurationMicroUsdMatrix: Partial<
-    Record<VideoResolution, Record<number, number>>
-  >;
-}
-
-export const SEEDANCE_2_5_MODELS: Readonly<Record<Seedance25ModelId, Seedance25ModelDefinition>> = {
-  "seedance-2.5": {
+export const SEEDANCE_2_5_MODEL_DEFINITIONS = [
+  {
     id: "seedance-2.5",
     name: "Seedance 2.5",
     provider: "apimart",
@@ -84,7 +72,7 @@ export const SEEDANCE_2_5_MODELS: Readonly<Record<Seedance25ModelId, Seedance25M
       },
     },
   },
-  "seedance-2-5-flash": {
+  {
     id: "seedance-2-5-flash",
     name: "Seedance 2.5 Flash",
     provider: "apimart",
@@ -114,37 +102,70 @@ export const SEEDANCE_2_5_MODELS: Readonly<Record<Seedance25ModelId, Seedance25M
       },
     },
   },
-};
+] as const satisfies readonly Seedance25ModelDefinition[];
 
-export function selectExplicitWorkflowVideoModels(
-  models: readonly Seedance25ModelDefinition[],
-  adapter: Seedance25VideoWorkflowAdapter,
-): Seedance25ModelId[] {
+type Seedance25Definition = (typeof SEEDANCE_2_5_MODEL_DEFINITIONS)[number];
+
+export type Seedance25ModelId = Seedance25Definition["id"];
+export type Seedance25PricingProfileId = Seedance25Definition["pricing"]["profileId"];
+
+function mapRecord<Item, Key extends PropertyKey, Value>(
+  items: readonly Item[],
+  toEntry: (item: Item) => readonly [Key, Value],
+): Record<Key, Value> {
+  return Object.fromEntries(items.map(toEntry)) as Record<Key, Value>;
+}
+
+export const SEEDANCE_2_5_MODEL_IDS: readonly Seedance25ModelId[] =
+  SEEDANCE_2_5_MODEL_DEFINITIONS.map((model) => model.id);
+
+export const SEEDANCE_2_5_MODELS: Readonly<
+  Record<Seedance25ModelId, Seedance25ModelDefinition<Seedance25PricingProfileId>>
+> = mapRecord(SEEDANCE_2_5_MODEL_DEFINITIONS, (model) => [model.id, model] as const);
+
+export const SEEDANCE_2_5_APIMART_MODEL_CONFIGS: Readonly<
+  Record<Seedance25ModelId, Seedance25ModelDefinition["apimart"]>
+> = mapRecord(SEEDANCE_2_5_MODEL_DEFINITIONS, (model) => [model.id, model.apimart] as const);
+
+export const SEEDANCE_2_5_PRICING_BINDINGS: Readonly<
+  Record<Seedance25ModelId, { readonly profileId: Seedance25PricingProfileId }>
+> = mapRecord(
+  SEEDANCE_2_5_MODEL_DEFINITIONS,
+  (model) => [model.id, { profileId: model.pricing.profileId }] as const,
+);
+
+export function selectExplicitWorkflowVideoModels<
+  Model extends {
+    readonly id: string;
+    readonly workflow: { readonly videoGenerateAdapter: Seedance25VideoWorkflowAdapter | null };
+  },
+>(models: readonly Model[], adapter: Seedance25VideoWorkflowAdapter): Model["id"][] {
   return models
     .filter((model) => model.workflow.videoGenerateAdapter === adapter)
     .map((model) => model.id);
 }
 
 export const SEEDANCE_2_5_WORKFLOW_VIDEO_MODELS: readonly Seedance25ModelId[] =
-  selectExplicitWorkflowVideoModels(
-    SEEDANCE_2_5_MODEL_IDS.map((id) => SEEDANCE_2_5_MODELS[id]),
-    "apimart",
-  );
+  selectExplicitWorkflowVideoModels(SEEDANCE_2_5_MODEL_DEFINITIONS, "apimart");
 
-export function buildSeedance25PricingProfileData(
-  modelId: Seedance25ModelId,
-): Seedance25PricingProfileData {
-  const model = SEEDANCE_2_5_MODELS[modelId];
-  const baseUsdPerSecond = model.pricing.usdPerSecondByResolution[model.pricing.baseResolution];
+function buildPricingProfile(model: Seedance25Definition): {
+  readonly id: Seedance25PricingProfileId;
+  readonly baseMicroUsd: number;
+  readonly resolutionDurationMicroUsdMatrix: Partial<
+    Record<VideoResolution, Record<number, number>>
+  >;
+} {
+  const prices: Partial<Record<VideoResolution, number>> = model.pricing.usdPerSecondByResolution;
+  const baseUsdPerSecond = prices[model.pricing.baseResolution];
   if (baseUsdPerSecond === undefined) {
-    throw new Error(`Missing base price for ${modelId} at ${model.pricing.baseResolution}`);
+    throw new Error(`Missing base price for ${model.id} at ${model.pricing.baseResolution}`);
   }
   const resolutionDurationMicroUsdMatrix: Partial<Record<VideoResolution, Record<number, number>>> =
     {};
   for (const resolution of model.capabilities.supportedResolutions) {
-    const usdPerSecond = model.pricing.usdPerSecondByResolution[resolution];
+    const usdPerSecond = prices[resolution];
     if (usdPerSecond === undefined) {
-      throw new Error(`Missing price for ${modelId} at ${resolution}`);
+      throw new Error(`Missing price for ${model.id} at ${resolution}`);
     }
     const perSecondMicroUsd = usdToMicroUsd(usdPerSecond);
     const durationMatrix: Record<number, number> = {};
@@ -159,6 +180,13 @@ export function buildSeedance25PricingProfileData(
     resolutionDurationMicroUsdMatrix,
   };
 }
+
+export const SEEDANCE_2_5_PRICING_PROFILES: Readonly<
+  Record<Seedance25PricingProfileId, ReturnType<typeof buildPricingProfile>>
+> = mapRecord(SEEDANCE_2_5_MODEL_DEFINITIONS, (model) => {
+  const profileId = model.pricing.profileId;
+  return [profileId, buildPricingProfile(model)] as const;
+});
 
 const resolutionRateSources: Partial<
   Record<Seedance25PricingProfileId, Partial<Record<VideoResolution, VideoResolution>>>

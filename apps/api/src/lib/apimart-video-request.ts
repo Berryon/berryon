@@ -3,7 +3,7 @@ import {
   buildMagi2ApimartBody,
   isHappyWanModel,
   MAGI_2_MODEL_ID,
-  SEEDANCE_2_5_MODELS,
+  SEEDANCE_2_5_APIMART_MODEL_CONFIGS,
   type VideoModel,
   type VideoResolution,
 } from "@repo/shared";
@@ -68,8 +68,7 @@ const APIMART_VIDEO_MODEL_CONFIGS: Record<
     defaultResolution: "720p",
     useImageWithRoles: true,
   },
-  "seedance-2.5": SEEDANCE_2_5_MODELS["seedance-2.5"].apimart,
-  "seedance-2-5-flash": SEEDANCE_2_5_MODELS["seedance-2-5-flash"].apimart,
+  ...SEEDANCE_2_5_APIMART_MODEL_CONFIGS,
   "seedance-2.0-fast": {
     model: "doubao-seedance-2.0-fast",
     aspectRatioField: "size",
