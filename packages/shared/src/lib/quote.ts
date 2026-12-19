@@ -306,10 +306,9 @@ export function quoteVideoMicroUsd(
     }
     const billableRefImages = Math.max(0, referenceImageCount - (scalars.freeReferenceImages ?? 0));
     const refImageMicroUsd = billableRefImages * (scalars.referenceImageMicroUsd ?? 0);
-    const perCall = outputMicroUsd + inputVideoMicroUsd + refImageMicroUsd;
     return buildQuote({
       profileId: binding.profileId,
-      baseMicroUsd: perCall,
+      baseMicroUsd: outputMicroUsd + inputVideoMicroUsd + refImageMicroUsd,
       microUsdOverride: binding.microUsdOverride,
       tariffs,
       nowMs,
@@ -319,14 +318,11 @@ export function quoteVideoMicroUsd(
   // Per-duration table. Falls back to the per-second base × duration so
   // custom durations are still charged.
   if (base.durationMicroUsdMatrix) {
-    const tableMicroUsd = base.durationMicroUsdMatrix[duration];
-    const perCall =
-      tariffs?.profiles[base.id]?.perSecondMicroUsd === undefined && tableMicroUsd !== undefined
-        ? tableMicroUsd
-        : scalars.baseMicroUsd * duration;
+    const override = tariffs?.profiles[base.id]?.perSecondMicroUsd;
+    const listed = override === undefined ? base.durationMicroUsdMatrix[duration] : undefined;
     return buildQuote({
       profileId: binding.profileId,
-      baseMicroUsd: perCall,
+      baseMicroUsd: listed ?? scalars.baseMicroUsd * duration,
       microUsdOverride: binding.microUsdOverride,
       tariffs,
       nowMs,
@@ -356,21 +352,15 @@ const RESOLUTION_RATE_SOURCES: Partial<
   "video-happywan-prime": { "768p": "720p", "2k": "1080p" },
 };
 
-function resolutionListMicroUsd(
-  profileId: PricingProfileId,
-  resolution: VideoResolution,
-): number | undefined {
+function resolutionListMicroUsd(profileId: PricingProfileId, resolution: VideoResolution) {
   const aliases = RESOLUTION_RATE_SOURCES[profileId];
   if (!aliases) return undefined;
-  const row =
-    PRICING_PROFILES[profileId].resolutionDurationMicroUsdMatrix?.[
-      aliases[resolution] ?? resolution
-    ];
+  const matrix = PRICING_PROFILES[profileId].resolutionDurationMicroUsdMatrix;
+  const row = matrix?.[aliases[resolution] ?? resolution];
   if (!row) return undefined;
   for (const duration in row) {
     if (Object.hasOwn(row, duration)) return row[Number(duration)] / Number(duration);
   }
-  return undefined;
 }
 
 function getHappyWanInputPerSecondMicroUsd(

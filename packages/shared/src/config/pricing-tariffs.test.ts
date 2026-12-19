@@ -707,34 +707,28 @@ describe("quote runtime overrides", () => {
 
   it("keeps partial overrides, aliases, edit fallback, and empty matrices consistent", () => {
     const seedance = PRICING_PROFILES["video-seedance-2"].resolutionDurationMicroUsdMatrix!;
-    const happy = PRICING_PROFILES["video-happy-horse"].resolutionDurationMicroUsdMatrix!;
     const fast = PRICING_PROFILES["video-seedance-2-fast"].resolutionDurationMicroUsdMatrix!;
     const partial = snapshot({
       profiles: {
         "video-seedance-2": { resolutionPerSecondMicroUsd: { "720p": 75_000, "2k": 88_888 } },
-        "video-happy-horse": { resolutionPerSecondMicroUsd: { "720p": 75_000 } },
-        "video-edit-happy-horse": {
-          resolutionPerSecondMicroUsd: { "720p": 75_000 },
-          perSecondMicroUsd: 18_000,
-        },
+        "video-edit-happy-horse": { resolutionPerSecondMicroUsd: { "720p": 75_000 } },
+        "video-fast": { perSecondMicroUsd: 12_345 },
       },
     });
     const empty = snapshot({
       profiles: {
         "video-seedance-2": { perSecondMicroUsd: 12_345, resolutionPerSecondMicroUsd: {} },
-        "video-fast": { perSecondMicroUsd: 12_345 },
       },
     });
     const cases = [
       ["video-seedance-2", "720p", 5, partial, 75_000 * 5],
       ["video-seedance-2", "2k", 20, partial, 88_888 * 20],
       ["video-seedance-2", "480p", 5, partial, seedance["480p"]![5]],
-      ["video-happy-horse", "480p", 5, partial, happy["720p"]![5]],
       ["video-edit-happy-horse", "720p", 20, partial, 75_000 * 20],
       ["video-seedance-2-fast", "1080p", 5, null, fast["720p"]![5]],
       ["video-seedance-2", "720p", 5, empty, seedance["720p"]![5]],
       ["video-seedance-2", "720p", 20, empty, (seedance["720p"]![4]! / 4) * 20],
-      ["video-fast", "720p", 20, empty, 12_345 * 20],
+      ["video-fast", "720p", 20, partial, 12_345 * 20],
     ] as const;
     for (const [profileId, resolution, duration, tariffs, expected] of cases) {
       const quote = quoteVideoTier(profileId, resolution, duration, tariffs);

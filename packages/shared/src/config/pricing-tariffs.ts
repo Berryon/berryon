@@ -179,12 +179,9 @@ export function resolveEffectivePricingScalars(
   };
 }
 
-function perSecondDurationPrices(
-  durations: Iterable<string | number>,
-  perSecondMicroUsd: number,
-): Record<number, number> {
+function perSecondDurationPrices(durations: Iterable<string | number>, perSecondMicroUsd: number) {
   return Object.fromEntries(
-    [...durations].map((duration) => [Number(duration), perSecondMicroUsd * Number(duration)]),
+    Array.from(durations, (duration) => [Number(duration), perSecondMicroUsd * Number(duration)]),
   );
 }
 
@@ -200,9 +197,11 @@ function rebuildResolutionDurationMatrix(
     const durations = base[resolution];
     if (!durations) continue;
     const rate = overrides[resolution];
-    const keys = Object.keys(durations).length > 0 ? Object.keys(durations) : [...allDurations];
+    const keys = Object.keys(durations);
     rebuilt[resolution] =
-      rate === undefined ? { ...durations } : perSecondDurationPrices(keys, rate);
+      rate === undefined
+        ? { ...durations }
+        : perSecondDurationPrices(keys.length > 0 ? keys : allDurations, rate);
   }
   return rebuilt;
 }
@@ -217,17 +216,12 @@ export function resolveEffectivePricingProfile(
 
   const scalars = resolveEffectivePricingScalars(profileId, tariffs);
   const resolved: PricingProfile = { ...base, baseMicroUsd: scalars.baseMicroUsd };
-  if (scalars.referenceImageMicroUsd !== undefined) {
+  if (scalars.referenceImageMicroUsd !== undefined)
     resolved.referenceImageMicroUsd = scalars.referenceImageMicroUsd;
-  }
-  if (scalars.freeReferenceImages !== undefined) {
+  if (scalars.freeReferenceImages !== undefined)
     resolved.freeReferenceImages = scalars.freeReferenceImages;
-  }
   if (override.sizeMicroUsdMatrix) {
-    resolved.sizeMicroUsdMatrix = {
-      ...base.sizeMicroUsdMatrix,
-      ...override.sizeMicroUsdMatrix,
-    };
+    resolved.sizeMicroUsdMatrix = { ...base.sizeMicroUsdMatrix, ...override.sizeMicroUsdMatrix };
   }
   if (override.perSecondMicroUsd !== undefined && base.durationMicroUsdMatrix) {
     resolved.durationMicroUsdMatrix = perSecondDurationPrices(
@@ -242,10 +236,7 @@ export function resolveEffectivePricingProfile(
     );
   }
   if (override.editQualityMicroUsd) {
-    resolved.editQualityMicroUsd = {
-      ...base.editQualityMicroUsd,
-      ...override.editQualityMicroUsd,
-    };
+    resolved.editQualityMicroUsd = { ...base.editQualityMicroUsd, ...override.editQualityMicroUsd };
   }
   if (override.qualityAspectMatrix) {
     const merged: NonNullable<PricingProfile["qualityAspectMatrix"]> = {};
@@ -263,9 +254,7 @@ export function resolveEffectivePricingProfile(
       buckets: structuredClone(override.sizeQualityBuckets),
     };
   }
-  if (override.longImageUsd) {
-    resolved.longImageUsd = structuredClone(override.longImageUsd);
-  }
+  if (override.longImageUsd) resolved.longImageUsd = structuredClone(override.longImageUsd);
   return resolved;
 }
 
