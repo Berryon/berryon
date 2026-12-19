@@ -1,8 +1,4 @@
-import {
-  quoteLayerizeMicroUsd,
-  quoteNanoBanana3DecomposeMicroUsd,
-  type TaggedImageTaskPayload,
-} from "@repo/shared";
+import { settleLayerizeFromReservation, type TaggedImageTaskPayload } from "@repo/shared";
 import type { generationTasks } from "../db/schema";
 import { type BalanceExecutor, settleTaskReservation } from "./balance-service";
 import type { ClaimedTaskExecutionPayload } from "./generation-task-repository";
@@ -19,14 +15,12 @@ export async function settleLayerizeSuccessTx(
     layerCount: number;
   },
 ): Promise<number> {
-  const { task, tagged, layerCount } = params;
-  const mode = tagged.operation === "decompose" ? tagged.payload.mode : undefined;
-  const listMicroUsd =
-    task.reservedMicroUsd === 0
-      ? 0
-      : task.providerModel === "nano-banana-3"
-        ? quoteNanoBanana3DecomposeMicroUsd({ layerCount, mode }).microUsd
-        : quoteLayerizeMicroUsd({ layerCount, mode }).microUsd;
+  const { task, layerCount } = params;
+  const listMicroUsd = settleLayerizeFromReservation(
+    task.reservedMicroUsd,
+    layerCount,
+    task.providerModel,
+  );
 
   const settlement = await settleTaskReservation(
     {

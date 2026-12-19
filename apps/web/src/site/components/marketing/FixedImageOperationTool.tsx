@@ -14,6 +14,7 @@ import {
   uploadMarketingToolSource,
 } from "@/lib/marketing-tool-client";
 import { pollTask } from "@/lib/poll-task";
+import { useQuoteRuntime } from "@/lib/pricing-tariffs-client";
 import type { MarketingToolPage } from "../../data";
 import { componentCopy } from "../../data/locales/components";
 import { getToolPageExampleSection } from "../../data/tool-page-examples";
@@ -68,6 +69,7 @@ export function FixedImageOperationTool({
 }: Props) {
   const [upscaleFactor, setUpscaleFactor] = useState<UpscaleFactor>("x2");
   const copy = componentCopy[locale].marketingToolRunner;
+  const quoteRuntime = useQuoteRuntime();
   const [task, setTask] = useState<MarketingToolTaskSummary | null>(null);
   const [status, setStatus] = useState<ToolStatus>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -163,6 +165,7 @@ export function FixedImageOperationTool({
       } = await uploadMarketingToolSource(referenceImage.file, compact?.owner);
       if (!isCurrentAttempt()) return;
       const data = await runMarketingToolOperation({
+        quoteRuntime,
         imageUrl,
         width,
         height,
@@ -203,6 +206,7 @@ export function FixedImageOperationTool({
       submittingRef.current = false;
     }
   }, [
+    quoteRuntime,
     canSubmit,
     compact?.owner,
     upscaleFactor,

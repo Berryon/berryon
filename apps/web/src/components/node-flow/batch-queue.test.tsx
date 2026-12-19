@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test, { after, afterEach } from "node:test";
-import { createNodeFlowDocument } from "@repo/shared";
+import { createNodeFlowDocument, setActivePricingTariffs } from "@repo/shared";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 import { createNodeFlowNode, getNodeFlowRun } from "@/lib/node-flow";
 import {
@@ -82,6 +82,62 @@ test("paid batch requires explicit confirmation and submits the displayed cap fo
   fireEvent.click(start);
   fireEvent.click(await view.findByRole("button", { name: "Start batch" }));
   await waitFor(() => assert.deepEqual(submissions, [["new", 1440000]]));
+});
+
+test("an open batch reprices an unchanged document and freezes the new cap on confirmation", async () => {
+  const doc = createNodeFlowDocument();
+  doc.nodes.push(
+    createNodeFlowNode(
+      "video",
+      { x: 0, y: 0 },
+      {
+        id: "shot",
+        prompt: "move",
+        video: {
+          model: "happywan",
+          mode: "text",
+          resolution: "480p",
+          duration: 2,
+          aspectRatio: "16:9",
+        },
+      },
+    ),
+  );
+  const submissions: unknown[] = [];
+  const view = render(
+    <I18nextProvider i18n={i18n}>
+      <DialogsProvider>
+        <NodeFlowBatchQueue
+          container={document.body}
+          document={doc}
+          projectId="tariff-change"
+          open
+          runNode={async (_, approval) => {
+            submissions.push(approval?.approvedMicroUsd);
+          }}
+        />
+      </DialogsProvider>
+    </I18nextProvider>,
+  );
+  try {
+    assert.ok(view.getByRole("button", { name: /Start batch.*0.120/ }));
+    act(() =>
+      setActivePricingTariffs({
+        schemaVersion: 1,
+        revision: "tariff-1",
+        updatedAt: new Date().toISOString(),
+        markupRate: 0.5,
+        profiles: {},
+      }),
+    );
+    fireEvent.click(view.getByRole("button", { name: /Start batch.*0.150/ }));
+    await view.findByText(/Generate 1 shot.*0.150/);
+    fireEvent.click(view.getByRole("button", { name: "Start batch" }));
+    await waitFor(() => assert.deepEqual(submissions, [150_000]));
+  } finally {
+    view.unmount();
+    setActivePricingTariffs(null);
+  }
 });
 
 test("an unpriced v1 queue is discarded once for just the mounted project", async (context) => {

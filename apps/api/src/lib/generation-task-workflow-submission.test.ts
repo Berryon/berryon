@@ -1,8 +1,10 @@
+import { type PricingTariffSnapshot, setActivePricingTariffs } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "../db";
 import { balanceLedger, generationDispatchOutbox, generationTasks } from "../db/schema";
 import { createTestUser } from "../test/setup";
+import { computePricingVersionHex } from "./pricing-version";
 
 vi.mock("./generation-execution-engine", async (original) => ({
   ...(await original<typeof import("./generation-execution-engine")>()),
@@ -317,4 +319,63 @@ describe("Cloudflare Workflow generation submission", () => {
       await db.select().from(balanceLedger).where(eq(balanceLedger.userId, account.id)),
     ).toHaveLength(0);
   });
+});
+
+it("rejects a stale approval, a revision change before debit and a model pause without charging", async () => {
+  const account = await createTestUser({
+    balanceMicroUsd: 4_500_000,
+    planTier: "pro",
+    subscriptionStatus: "active",
+  });
+  const tariff: PricingTariffSnapshot = {
+    schemaVersion: 1,
+    revision: "sale",
+    updatedAt: "2026-01-01T00:00:00Z",
+    profiles: {
+      "image-basic": {
+        sizeMicroUsdMatrix: { "1K": 25000 },
+        markupRate: 0.4,
+        promo: { multiplier: 0.9, endsAt: "2099-01-01T00:00:00Z" },
+      },
+    },
+  };
+  const submit = (approvedMicroUsd: number, beforeReserve?: () => Promise<void>) =>
+    submitGenerationTask(submission(account.id), {
+      idempotencyKey: crypto.randomUUID(),
+      approvedMicroUsd,
+      beforeReserve,
+    });
+  try {
+    setActivePricingTariffs(tariff);
+    await expect(submit(18000)).rejects.toMatchObject({ status: 409, code: "QUOTE_CHANGED" });
+    await expect(
+      submit(31500, async () => {
+        setActivePricingTariffs({ ...tariff, revision: "new", markupRate: 0.3 });
+      }),
+    ).rejects.toMatchObject({ status: 409, code: "QUOTE_CHANGED" });
+    setActivePricingTariffs({ ...tariff, revision: "pause", pausedModels: ["nano-banana-2"] });
+    await expect(submit(31500)).rejects.toMatchObject({
+      status: 503,
+      code: "MODEL_PROVIDER_UNAVAILABLE",
+    });
+    const db = getDb();
+    expect(
+      await db.select().from(generationTasks).where(eq(generationTasks.userId, account.id)),
+    ).toHaveLength(0);
+    setActivePricingTariffs(tariff);
+    await submit(31500);
+    const ledger = await db
+      .select()
+      .from(balanceLedger)
+      .where(eq(balanceLedger.userId, account.id));
+    expect(ledger).toHaveLength(1);
+    expect(ledger[0]?.metadata).toMatchObject({
+      estimatedSupplierMicroUsd: 25000,
+      quotedMicroUsd: 31500,
+      tariffRevision: "sale",
+      pricingVersion: computePricingVersionHex(tariff),
+    });
+  } finally {
+    setActivePricingTariffs(null);
+  }
 });

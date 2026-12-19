@@ -7,6 +7,13 @@ import {
   type PricingProfileId,
   SEEDANCE_2_PUBLIC_1080_USD_PER_SECOND,
 } from "../config/pricing-profiles";
+import {
+  getActivePricingTariffs,
+  type PricingTariffSnapshot,
+  type QuoteRuntimeOptions,
+  resolveEffectiveMarkupRate,
+  resolveEffectivePromoMultiplier,
+} from "../config/pricing-tariffs";
 import type {
   AIModel,
   AspectRatio,
@@ -65,46 +72,71 @@ function pickSizeQualityBucket(
   return buckets.find((bucket) => maxPixels <= bucket.maxPixels) ?? buckets[buckets.length - 1];
 }
 
+function resolveQuoteRuntime(options?: QuoteRuntimeOptions): {
+  tariffs: PricingTariffSnapshot | null;
+  nowMs: number;
+} {
+  return {
+    tariffs: options?.tariffs === undefined ? getActivePricingTariffs() : options.tariffs,
+    nowMs: options?.nowMs ?? Date.now(),
+  };
+}
+
 function buildQuote(params: {
   profileId: PricingProfileId;
   baseMicroUsd: number;
   multiplier?: number;
   quantity?: number;
   microUsdOverride?: number;
+  tariffs: PricingTariffSnapshot | null;
+  nowMs: number;
 }): PriceQuote {
   const multiplier = params.multiplier ?? 1;
   const quantity = params.quantity ?? 1;
   const baseMicroUsd = params.microUsdOverride ?? params.baseMicroUsd;
-
+  const promoMultiplier = resolveEffectivePromoMultiplier(
+    params.profileId,
+    params.tariffs,
+    params.nowMs,
+  );
   const supplierMicroUsd = Math.max(0, Math.round(baseMicroUsd * multiplier * quantity));
   return {
-    microUsd: applyUsageMarkupMicroUsd(supplierMicroUsd),
+    microUsd: Math.round(
+      applyUsageMarkupMicroUsd(
+        supplierMicroUsd,
+        resolveEffectiveMarkupRate(params.profileId, params.tariffs),
+      ) * promoMultiplier,
+    ),
     supplierMicroUsd,
     profileId: params.profileId,
     breakdown: { baseMicroUsd, multiplier, quantity },
   };
 }
 
-export function quoteImageMicroUsd(input: {
-  modelId: AIModel;
-  imageSize?: ImageSize;
-  numberOfImages?: number;
-  quality?: ImageQuality;
-  aspectRatio?: AspectRatio;
-  width?: number;
-  height?: number;
-  referenceImageCount?: number;
-  /** Animated GIF output: one per-image price block per GIF_PRICE_FRAME_BLOCK frames. */
-  outputFormat?: "png" | "gif";
-  frameCount?: number;
-  /** Editable layered SVG artwork (Nano Banana 3 only). */
-  editableSvg?: boolean;
-  /** Kling Image 4.0 Long Image mode. Defaults to ecommerce medium when omitted. */
-  longImage?: Pick<KlingLongImageOptions, "skill" | "length">;
-}): PriceQuote {
+export function quoteImageMicroUsd(
+  input: {
+    modelId: AIModel;
+    imageSize?: ImageSize;
+    numberOfImages?: number;
+    quality?: ImageQuality;
+    aspectRatio?: AspectRatio;
+    width?: number;
+    height?: number;
+    referenceImageCount?: number;
+    /** Animated GIF output: one per-image price block per GIF_PRICE_FRAME_BLOCK frames. */
+    outputFormat?: "png" | "gif";
+    frameCount?: number;
+    /** Editable layered SVG artwork (Nano Banana 3 only). */
+    editableSvg?: boolean;
+    /** Kling Image 4.0 Long Image mode. Defaults to ecommerce medium when omitted. */
+    longImage?: Pick<KlingLongImageOptions, "skill" | "length">;
+  },
+  options?: QuoteRuntimeOptions,
+): PriceQuote {
   const binding = IMAGE_MODEL_PRICING_MAP[input.modelId];
   if (!binding) throw new Error(`No Cloud price for ${input.modelId}`);
-  const profile = getPricingProfile(binding.profileId);
+  const { tariffs, nowMs } = resolveQuoteRuntime(options);
+  const profile = getPricingProfile(binding.profileId, tariffs);
   const numberOfImages = input.numberOfImages ?? 1;
   const referenceImageCount = input.referenceImageCount ?? 0;
   const gifMultiplier = input.outputFormat === "gif" ? gifPriceMultiplier(input.frameCount) : 1;
@@ -127,8 +159,11 @@ export function quoteImageMicroUsd(input: {
           length,
           imageSize: input.imageSize,
           referenceImageCount,
+          rates: profile.longImageUsd,
         }),
       ),
+      tariffs,
+      nowMs,
     });
   }
   const maxReferenceImages = IMAGE_MODEL_REGISTRY[input.modelId]?.maxReferenceImages ?? 16;
@@ -156,6 +191,8 @@ export function quoteImageMicroUsd(input: {
       multiplier,
       quantity: numberOfImages,
       microUsdOverride: binding.microUsdOverride,
+      tariffs,
+      nowMs,
     });
   }
 
@@ -173,6 +210,8 @@ export function quoteImageMicroUsd(input: {
       multiplier,
       quantity: numberOfImages,
       microUsdOverride: binding.microUsdOverride,
+      tariffs,
+      nowMs,
     });
   }
 
@@ -187,6 +226,8 @@ export function quoteImageMicroUsd(input: {
     baseMicroUsd: perImage + refMicroUsd,
     multiplier,
     quantity: numberOfImages,
+    tariffs,
+    nowMs,
   });
 }
 
@@ -213,17 +254,21 @@ export function countVideoReferenceImages(input: {
   );
 }
 
-export function quoteVideoMicroUsd(input: {
-  modelId: VideoModel;
-  duration?: number;
-  resolution?: VideoResolution;
-  referenceImageCount?: number;
-  /** Input video clip durations in seconds for HappyWan and Muse Video 2. */
-  referenceVideoSeconds?: readonly number[];
-}): PriceQuote {
+export function quoteVideoMicroUsd(
+  input: {
+    modelId: VideoModel;
+    duration?: number;
+    resolution?: VideoResolution;
+    referenceImageCount?: number;
+    /** Input video clip durations in seconds for HappyWan and Muse Video 2. */
+    referenceVideoSeconds?: readonly number[];
+  },
+  options?: QuoteRuntimeOptions,
+): PriceQuote {
   const binding = VIDEO_MODEL_PRICING_MAP[input.modelId];
   if (!binding) throw new Error(`No Cloud price for ${input.modelId}`);
-  const profile = getPricingProfile(binding.profileId);
+  const { tariffs, nowMs } = resolveQuoteRuntime(options);
+  const profile = getPricingProfile(binding.profileId, tariffs);
   const duration = input.duration ?? 5;
 
   if (profile.id === "video-muse-video-2") {
@@ -235,6 +280,8 @@ export function quoteVideoMicroUsd(input: {
       baseMicroUsd: profile.baseMicroUsd,
       multiplier: 1,
       quantity: duration + seconds.reduce((sum, s) => sum + s, 0),
+      tariffs,
+      nowMs,
     });
   }
 
@@ -242,7 +289,8 @@ export function quoteVideoMicroUsd(input: {
     const resolution = input.resolution ?? generationDefaults[profile.id] ?? "720p";
     const outputMicroUsd =
       profile.resolutionDurationMicroUsdMatrix[resolution]?.[duration] ??
-      getResolutionPerSecondFallback(profile.id, resolution, profile.baseMicroUsd) * duration;
+      getResolutionPerSecondFallback(profile.id, resolution, profile.baseMicroUsd, tariffs) *
+        duration;
     const inputVideoSeconds = (input.referenceVideoSeconds ?? []).reduce(
       (sum, value) => sum + (Number.isFinite(value) && value > 0 ? value : 0),
       0,
@@ -251,7 +299,7 @@ export function quoteVideoMicroUsd(input: {
       inputVideoSeconds > 0 &&
       (profile.id === "video-happywan" || profile.id === "video-happywan-prime")
         ? Math.round(
-            getHappyWanInputPerSecondMicroUsd(profile.id, resolution) *
+            getHappyWanInputPerSecondMicroUsd(profile.id, resolution, tariffs) *
               Math.ceil(inputVideoSeconds),
           )
         : 0;
@@ -266,6 +314,8 @@ export function quoteVideoMicroUsd(input: {
       profileId: binding.profileId,
       baseMicroUsd: perCall,
       microUsdOverride: binding.microUsdOverride,
+      tariffs,
+      nowMs,
     });
   }
 
@@ -277,6 +327,8 @@ export function quoteVideoMicroUsd(input: {
       profileId: binding.profileId,
       baseMicroUsd: perCall,
       microUsdOverride: binding.microUsdOverride,
+      tariffs,
+      nowMs,
     });
   }
 
@@ -284,6 +336,8 @@ export function quoteVideoMicroUsd(input: {
     profileId: binding.profileId,
     baseMicroUsd: profile.baseMicroUsd,
     microUsdOverride: binding.microUsdOverride,
+    tariffs,
+    nowMs,
   });
 }
 
@@ -358,8 +412,11 @@ const RESOLUTION_PER_SECOND_LIST_USD: Partial<
 function getHappyWanInputPerSecondMicroUsd(
   profileId: "video-happywan" | "video-happywan-prime",
   resolution: VideoResolution,
+  tariffs?: PricingTariffSnapshot | null,
 ): number {
   const tier = resolution === "480p" || resolution === "720p" ? resolution : "1080p";
+  const override = tariffs?.profiles[profileId]?.inputResolutionPerSecondMicroUsd?.[tier];
+  if (override !== undefined) return override;
   const rate =
     profileId === "video-happywan-prime"
       ? HAPPYWAN_PRIME_INPUT_USD_PER_SECOND[tier]
@@ -371,96 +428,137 @@ function getResolutionPerSecondFallback(
   profileId: PricingProfileId,
   resolution: VideoResolution,
   baseMicroUsd: number,
+  tariffs?: PricingTariffSnapshot | null,
 ): number {
+  const override = tariffs?.profiles[profileId]?.resolutionPerSecondMicroUsd?.[resolution];
+  if (override !== undefined) return override;
   const rate = RESOLUTION_PER_SECOND_LIST_USD[profileId]?.[resolution];
   return rate === undefined ? baseMicroUsd : usdToMicroUsd(rate);
 }
 
-export function quoteVideoEditMicroUsd(input: {
-  duration?: number;
-  resolution?: VideoResolution;
-}): PriceQuote {
-  const profile = getPricingProfile("video-edit-happy-horse");
+export function quoteVideoEditMicroUsd(
+  input: {
+    duration?: number;
+    resolution?: VideoResolution;
+  },
+  options?: QuoteRuntimeOptions,
+): PriceQuote {
+  const { tariffs, nowMs } = resolveQuoteRuntime(options);
+  const profile = getPricingProfile("video-edit-happy-horse", tariffs);
   const duration = input.duration ?? 5;
   const resolution = input.resolution ?? DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION;
   const perCall =
     profile.resolutionDurationMicroUsdMatrix?.[resolution]?.[duration] ??
-    getResolutionPerSecondFallback(profile.id, resolution, profile.baseMicroUsd) * duration;
+    getResolutionPerSecondFallback(profile.id, resolution, profile.baseMicroUsd, tariffs) *
+      duration;
 
-  return buildQuote({ profileId: profile.id, baseMicroUsd: perCall });
+  return buildQuote({ profileId: profile.id, baseMicroUsd: perCall, tariffs, nowMs });
 }
 
-export function quoteFixedOperationMicroUsd(operation: FixedOperationPricingId): PriceQuote {
-  const profile = getPricingProfile(operation);
-  return buildQuote({ profileId: profile.id, baseMicroUsd: profile.baseMicroUsd });
+export function quoteFixedOperationMicroUsd(
+  operation: FixedOperationPricingId,
+  options?: QuoteRuntimeOptions,
+): PriceQuote {
+  const { tariffs, nowMs } = resolveQuoteRuntime(options);
+  const profile = getPricingProfile(operation, tariffs);
+  return buildQuote({ profileId: profile.id, baseMicroUsd: profile.baseMicroUsd, tariffs, nowMs });
 }
 
 const SEEDREAM_LAYERIZE_1K_LIST_USD_PER_LAYER = 0.03375;
 const SEEDREAM_LAYERIZE_2K_LIST_USD_PER_LAYER = 0.0675;
 export const SEEDREAM_LAYERIZE_MAX_LAYERS = 17;
 
+export function settleLayerizeFromReservation(
+  reservedMicroUsd: number,
+  layerCount: number,
+  providerModel: string,
+): number {
+  const maximum =
+    providerModel === NANO_BANANA_3_MODEL_ID
+      ? NANO_BANANA_3_DECOMPOSE_MAX_LAYERS
+      : SEEDREAM_LAYERIZE_MAX_LAYERS;
+  const count = Math.min(maximum, Math.max(1, Math.trunc(layerCount)));
+  return Math.round((reservedMicroUsd * count) / maximum);
+}
+
 /**
  * Layerize bills per returned layer. Submission reserves the price of the
  * 17-layer maximum; finalization settles to the returned layer count.
  */
-export function quoteLayerizeMicroUsd(input: {
-  layerCount?: number;
-  mode?: DecomposeProcessingMode;
-}): PriceQuote {
-  const profile = getPricingProfile("image-layerize");
+export function quoteLayerizeMicroUsd(
+  input: {
+    layerCount?: number;
+    mode?: DecomposeProcessingMode;
+  },
+  options?: QuoteRuntimeOptions,
+): PriceQuote {
+  const { tariffs, nowMs } = resolveQuoteRuntime(options);
+  const profile = getPricingProfile("image-layerize", tariffs);
   const layerCount = Math.max(
     1,
     Math.min(SEEDREAM_LAYERIZE_MAX_LAYERS, input.layerCount ?? SEEDREAM_LAYERIZE_MAX_LAYERS),
   );
-  const perLayer = usdToMicroUsd(
-    input.mode === "quality"
-      ? SEEDREAM_LAYERIZE_2K_LIST_USD_PER_LAYER
-      : SEEDREAM_LAYERIZE_1K_LIST_USD_PER_LAYER,
-  );
+  const tier = input.mode === "quality" ? "2K" : "1K";
+  const perLayer =
+    profile.sizeMicroUsdMatrix?.[tier] ??
+    usdToMicroUsd(
+      input.mode === "quality"
+        ? SEEDREAM_LAYERIZE_2K_LIST_USD_PER_LAYER
+        : SEEDREAM_LAYERIZE_1K_LIST_USD_PER_LAYER,
+    );
 
-  return buildQuote({ profileId: profile.id, baseMicroUsd: perLayer, quantity: layerCount });
+  return buildQuote({
+    profileId: profile.id,
+    baseMicroUsd: perLayer,
+    quantity: layerCount,
+    tariffs,
+    nowMs,
+  });
 }
 
 // Flux 2 Pro Outpaint list price (fal-ai/flux-2-pro/outpaint): $0.03 for the
 // first output megapixel, then $0.015 per additional output megapixel, with
 // output resolution rounded up by 1024×1024 megapixel units.
 const FLUX_OUTPAINT_PIXELS_PER_MEGAPIXEL = 1024 * 1024;
-const FLUX_OUTPAINT_FIRST_MEGAPIXEL_USD = 0.03;
 const FLUX_OUTPAINT_ADDITIONAL_MEGAPIXEL_USD = 0.015;
 
-export function quoteExpandMicroUsd(input: {
-  targetWidth: number;
-  targetHeight: number;
-}): PriceQuote {
-  const profile = getPricingProfile("image-expand");
+export function quoteExpandMicroUsd(
+  input: {
+    targetWidth: number;
+    targetHeight: number;
+  },
+  options?: QuoteRuntimeOptions,
+): PriceQuote {
+  const { tariffs, nowMs } = resolveQuoteRuntime(options);
+  const profile = getPricingProfile("image-expand", tariffs);
   const outputPixels = Math.max(0, input.targetWidth * input.targetHeight);
   const billableOutputMegapixels = Math.max(
     1,
     Math.ceil(outputPixels / FLUX_OUTPAINT_PIXELS_PER_MEGAPIXEL),
   );
-  const supplierMicroUsd =
-    usdToMicroUsd(FLUX_OUTPAINT_FIRST_MEGAPIXEL_USD) +
+  const rawSupplierMicroUsd =
+    profile.baseMicroUsd +
     (billableOutputMegapixels - 1) * usdToMicroUsd(FLUX_OUTPAINT_ADDITIONAL_MEGAPIXEL_USD);
-
-  return {
-    microUsd: applyUsageMarkupMicroUsd(supplierMicroUsd),
-    supplierMicroUsd,
+  return buildQuote({
     profileId: profile.id,
-    breakdown: {
-      baseMicroUsd: supplierMicroUsd / billableOutputMegapixels,
-      multiplier: billableOutputMegapixels,
-      quantity: 1,
-    },
-  };
+    baseMicroUsd: rawSupplierMicroUsd / billableOutputMegapixels,
+    multiplier: billableOutputMegapixels,
+    tariffs,
+    nowMs,
+  });
 }
 
 // Upscale list price (fal-ai/seedvr/upscale/image): $0.001 per output megapixel.
-export function quoteUpscaleMicroUsd(input: {
-  inputWidth: number;
-  inputHeight: number;
-  factor: "x2" | "x4";
-}): PriceQuote {
-  const profile = getPricingProfile("image-upscale");
+export function quoteUpscaleMicroUsd(
+  input: {
+    inputWidth: number;
+    inputHeight: number;
+    factor: "x2" | "x4";
+  },
+  options?: QuoteRuntimeOptions,
+): PriceQuote {
+  const { tariffs, nowMs } = resolveQuoteRuntime(options);
+  const profile = getPricingProfile("image-upscale", tariffs);
   const multiplier = input.factor === "x4" ? 16 : 4; // factor²
   const inputMegapixels = Math.max(0, (input.inputWidth * input.inputHeight) / 1_000_000);
 
@@ -469,6 +567,8 @@ export function quoteUpscaleMicroUsd(input: {
     baseMicroUsd: profile.baseMicroUsd,
     multiplier,
     quantity: inputMegapixels,
+    tariffs,
+    nowMs,
   });
 }
 
@@ -479,15 +579,19 @@ const NANO_BANANA_3_DECOMPOSE_REASONING_ALLOWANCE_USD = 0.0036;
  * pixel budget, selects 1K (<= 1024x1024) or 2K tier, and bills 1 output plus
  * the base image, mask image, and up to 13 extra reference images (15 inputs max).
  */
-export function quoteNanoBanana3InpaintMicroUsd(input: {
-  inputWidth: number;
-  inputHeight: number;
-  extraReferenceCount?: number;
-}): PriceQuote {
+export function quoteNanoBanana3InpaintMicroUsd(
+  input: {
+    inputWidth: number;
+    inputHeight: number;
+    extraReferenceCount?: number;
+  },
+  options?: QuoteRuntimeOptions,
+): PriceQuote {
+  const { tariffs, nowMs } = resolveQuoteRuntime(options);
   const clamped = clampNanoBanana3InpaintDimensions(input.inputWidth, input.inputHeight);
   const tier = clamped.width * clamped.height <= NANO_BANANA_3_INPAINT_1K_MAX_PIXELS ? "1K" : "2K";
   const extraReferences = Math.max(0, Math.min(13, Math.trunc(input.extraReferenceCount ?? 0)));
-  const profile = getPricingProfile("image-nano3");
+  const profile = getPricingProfile("image-nano3", tariffs);
   const tierOutputMicroUsd = profile.sizeMicroUsdMatrix?.[tier] ?? profile.baseMicroUsd;
   const baseMicroUsd =
     tierOutputMicroUsd + (2 + extraReferences) * (profile.referenceImageMicroUsd ?? 0);
@@ -495,6 +599,8 @@ export function quoteNanoBanana3InpaintMicroUsd(input: {
     profileId: profile.id,
     baseMicroUsd,
     quantity: 1,
+    tariffs,
+    nowMs,
   });
 }
 
@@ -503,14 +609,18 @@ export function quoteNanoBanana3InpaintMicroUsd(input: {
  * at 1K for fast mode or 2K for quality/default mode, including the NB3 high-reasoning
  * and input-token allowance per layer.
  */
-export function quoteNanoBanana3DecomposeMicroUsd(input: {
-  layerCount?: number;
-  mode?: DecomposeProcessingMode;
-}): PriceQuote {
+export function quoteNanoBanana3DecomposeMicroUsd(
+  input: {
+    layerCount?: number;
+    mode?: DecomposeProcessingMode;
+  },
+  options?: QuoteRuntimeOptions,
+): PriceQuote {
+  const { tariffs, nowMs } = resolveQuoteRuntime(options);
   const tier = input.mode === "fast" ? "1K" : "2K";
   const rawCount = input.layerCount ?? NANO_BANANA_3_DECOMPOSE_MAX_LAYERS;
   const count = Math.max(1, Math.min(NANO_BANANA_3_DECOMPOSE_MAX_LAYERS, Math.trunc(rawCount)));
-  const profile = getPricingProfile("image-nano3");
+  const profile = getPricingProfile("image-nano3", tariffs);
   const tierOutputMicroUsd = profile.sizeMicroUsdMatrix?.[tier] ?? profile.baseMicroUsd;
   const perLayerMicroUsd =
     tierOutputMicroUsd + usdToMicroUsd(NANO_BANANA_3_DECOMPOSE_REASONING_ALLOWANCE_USD);
@@ -518,6 +628,8 @@ export function quoteNanoBanana3DecomposeMicroUsd(input: {
     profileId: "image-nano3",
     baseMicroUsd: perLayerMicroUsd,
     quantity: count,
+    tariffs,
+    nowMs,
   });
 }
 
@@ -525,13 +637,19 @@ export function quoteNanoBanana3DecomposeMicroUsd(input: {
  * Nano Banana 3 upscale quote: bills 1 output at targetResolution (2K/4K/8K)
  * plus 1 input reference image.
  */
-export function quoteNanoBanana3UpscaleMicroUsd(input: {
-  targetResolution: NanoBanana3UpscaleResolution;
-}): PriceQuote {
-  return quoteImageMicroUsd({
-    modelId: NANO_BANANA_3_MODEL_ID,
-    imageSize: input.targetResolution,
-    numberOfImages: 1,
-    referenceImageCount: 1,
-  });
+export function quoteNanoBanana3UpscaleMicroUsd(
+  input: {
+    targetResolution: NanoBanana3UpscaleResolution;
+  },
+  options?: QuoteRuntimeOptions,
+): PriceQuote {
+  return quoteImageMicroUsd(
+    {
+      modelId: NANO_BANANA_3_MODEL_ID,
+      imageSize: input.targetResolution,
+      numberOfImages: 1,
+      referenceImageCount: 1,
+    },
+    options,
+  );
 }

@@ -12,6 +12,7 @@ import {
   type KlingLongImageOptions,
   type MarketingToolHistory,
   magi2ReferenceMediaByteLimit,
+  type QuoteRuntimeOptions,
   quoteFixedOperationMicroUsd,
   quoteImageMicroUsd,
   quoteLayerizeMicroUsd,
@@ -138,6 +139,7 @@ export function buildMarketingToolImageBody({
   referenceImageUrls,
   longImage,
   toolSlug,
+  quoteRuntime,
   thumbnail,
 }: {
   aspectRatio?: AspectRatio;
@@ -151,6 +153,7 @@ export function buildMarketingToolImageBody({
   referenceImageUrls?: string[];
   longImage?: KlingLongImageOptions;
   toolSlug: string;
+  quoteRuntime?: QuoteRuntimeOptions;
   thumbnail?: ThumbnailOptions;
 }) {
   let referenceImages: string[] | undefined;
@@ -164,6 +167,7 @@ export function buildMarketingToolImageBody({
         quality,
         referenceImages?.length ?? 0,
         longImage,
+        quoteRuntime,
       )
     : undefined;
   if (approvedMicroUsd === null) throw new Error("A price is unavailable for this request.");
@@ -210,20 +214,24 @@ export function estimateMarketingToolImageMicroUsd(
   quality: ImageQuality = "medium",
   referenceImageCount = 0,
   longImage?: Pick<KlingLongImageOptions, "skill" | "length">,
+  quoteRuntime?: QuoteRuntimeOptions,
 ) {
   try {
-    return quoteImageMicroUsd({
-      aspectRatio,
-      imageSize,
-      modelId: model,
-      numberOfImages: resolveImageOutputCount(getImageModelConfig(model), 1),
-      referenceImageCount,
-      quality,
-      ...(longImage ? { longImage } : {}),
-      ...(getImageModelConfig(model).supportsCustomDimensions
-        ? (getDefaultGptImage2Dimensions(aspectRatio) ?? {})
-        : {}),
-    }).microUsd;
+    return quoteImageMicroUsd(
+      {
+        aspectRatio,
+        imageSize,
+        modelId: model,
+        numberOfImages: resolveImageOutputCount(getImageModelConfig(model), 1),
+        referenceImageCount,
+        quality,
+        ...(longImage ? { longImage } : {}),
+        ...(getImageModelConfig(model).supportsCustomDimensions
+          ? (getDefaultGptImage2Dimensions(aspectRatio) ?? {})
+          : {}),
+      },
+      quoteRuntime,
+    ).microUsd;
   } catch {
     return null;
   }
@@ -235,9 +243,11 @@ export async function runMarketingToolOperation({
   height,
   operation,
   upscaleFactor = "x2",
+  quoteRuntime,
   owner,
 }: {
   upscaleFactor?: "x2" | "x4";
+  quoteRuntime?: QuoteRuntimeOptions;
   owner?: string;
   imageUrl: string;
   width: number;
@@ -259,11 +269,14 @@ export async function runMarketingToolOperation({
                 toolSlug: "ai-image-upscaler",
                 upscaleFactor,
                 approvedMicroUsd: billingEnabled
-                  ? quoteUpscaleMicroUsd({
-                      inputWidth: width,
-                      inputHeight: height,
-                      factor: upscaleFactor,
-                    }).microUsd
+                  ? quoteUpscaleMicroUsd(
+                      {
+                        inputWidth: width,
+                        inputHeight: height,
+                        factor: upscaleFactor,
+                      },
+                      quoteRuntime,
+                    ).microUsd
                   : undefined,
               },
             },
@@ -283,7 +296,7 @@ export async function runMarketingToolOperation({
               imageUrl,
               toolSlug: "ai-background-remover",
               approvedMicroUsd: billingEnabled
-                ? quoteFixedOperationMicroUsd("background-remove").microUsd
+                ? quoteFixedOperationMicroUsd("background-remove", quoteRuntime).microUsd
                 : undefined,
             },
           },
@@ -343,7 +356,12 @@ export async function runMarketingLayerize(
   {
     model = "seedream-5-pro",
     textMode = "font",
-  }: { model?: DecomposeModel; textMode?: DecomposeTextMode } = {},
+    quoteRuntime,
+  }: {
+    model?: DecomposeModel;
+    textMode?: DecomposeTextMode;
+    quoteRuntime?: QuoteRuntimeOptions;
+  } = {},
 ) {
   return requireMarketingToolTask(
     await unwrap(
@@ -355,8 +373,8 @@ export async function runMarketingLayerize(
               approvedMicroUsd: !billingEnabled
                 ? undefined
                 : model === "bria-ad-delayer"
-                  ? quoteFixedOperationMicroUsd("image-bria-delayer").microUsd
-                  : quoteLayerizeMicroUsd({ mode: "fast" }).microUsd,
+                  ? quoteFixedOperationMicroUsd("image-bria-delayer", quoteRuntime).microUsd
+                  : quoteLayerizeMicroUsd({ mode: "fast" }, quoteRuntime).microUsd,
             },
           },
           { headers },

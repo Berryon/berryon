@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import type { GenerationExecutionSpec } from "@repo/generation-core";
 import {
   assertHappyWanGeneration,
@@ -6,23 +5,21 @@ import {
   assertMuseVideo2Generation,
   type BalanceLedgerType,
   BERRYON_ACCOUNT_LIMITS,
-  BERRYON_USAGE_MARKUP_RATE,
   ERROR_CODES,
   type GenerateImage,
   type GenerateVideoTaskRequest,
+  getActivePricingTariffs,
   getImageModelConfig,
   getVideoModelConfig,
   HappyWanRequestError,
-  IMAGE_MODEL_PRICING_MAP,
+  isGenerationModelPaused,
   isHappyWanModel,
   MAGI_2_MODEL_ID,
   Magi2RequestError,
   MUSE_VIDEO_2_MODEL_ID,
   MuseVideo2RequestError,
   NANO_BANANA_3_MODEL_ID,
-  PRICING_PROFILES,
-  supplierMicroUsdFromCharge,
-  VIDEO_MODEL_PRICING_MAP,
+  type PriceQuote,
 } from "@repo/shared";
 import { and, count, eq, gt, inArray, isNull } from "drizzle-orm";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
@@ -56,6 +53,7 @@ import {
   canExecuteGenerationTaskProvider,
   type ProviderAvailabilityService,
 } from "./image-provider-routing";
+import { rateTableVersion } from "./pricing-tariffs-loader";
 import { AI_GENERATION_LIMIT } from "./rate-limit";
 import { isSelfHostMode } from "./self-host-mode";
 
@@ -457,23 +455,7 @@ export async function lockUserForGenerationTx(tx: DbTransaction, userId: string)
   }
 }
 
-let pricingVersion: string | undefined;
-
-function rateTableVersion() {
-  pricingVersion ??= createHash("sha256")
-    .update(
-      JSON.stringify([
-        "generation-quote-v3",
-        BERRYON_USAGE_MARKUP_RATE,
-        IMAGE_MODEL_PRICING_MAP,
-        VIDEO_MODEL_PRICING_MAP,
-        PRICING_PROFILES,
-      ]),
-    )
-    .digest("hex")
-    .slice(0, 16);
-  return pricingVersion;
-}
+export { rateTableVersion };
 
 /**
  * Debits the task's quote from the balance. Self-host mode has no balance, so
@@ -488,18 +470,47 @@ export async function reserveTaskChargeTx(
     type: BalanceLedgerType;
     metadata?: Record<string, unknown>;
   },
+  pricing: { pricingVersion: string; quote: PriceQuote | null },
 ) {
-  if (isSelfHostMode() || params.amountMicroUsd === 0) {
+  if (isSelfHostMode()) {
     await markZeroReservation(tx, params.taskId);
     return;
   }
   try {
-    const route = `${params.metadata?.provider}/${params.metadata?.providerModel}`;
-    if (env.GENERATION_PAUSED_MODELS?.split(",").some((entry) => entry.trim() === route)) {
+    const provider =
+      typeof params.metadata?.provider === "string" ? params.metadata.provider : undefined;
+    const providerModel =
+      typeof params.metadata?.providerModel === "string"
+        ? params.metadata.providerModel
+        : undefined;
+    const route = `${provider}/${providerModel}`;
+    const activeTariffs = getActivePricingTariffs();
+    if (
+      env.GENERATION_PAUSED_MODELS?.split(",").some((entry) => entry.trim() === route) ||
+      isGenerationModelPaused({ modelId: providerModel, provider, providerModel }, activeTariffs)
+    ) {
       throw new GenerationTaskSubmissionError(
         "This model is temporarily unavailable.",
         503,
         "MODEL_PROVIDER_UNAVAILABLE",
+      );
+    }
+    if (
+      !pricing.quote ||
+      pricing.quote.microUsd !== params.amountMicroUsd ||
+      pricing.pricingVersion !== rateTableVersion()
+    ) {
+      throw new GenerationTaskSubmissionError(
+        "Price changed. Please confirm again.",
+        409,
+        "QUOTE_CHANGED",
+      );
+    }
+    if (params.amountMicroUsd <= 0) {
+      throw new GenerationTaskSubmissionError(
+        "Invalid generation price",
+        503,
+        "PRICING_UNAVAILABLE",
       );
     }
     await reserveForTask(
@@ -507,10 +518,11 @@ export async function reserveTaskChargeTx(
         ...params,
         metadata: {
           ...params.metadata,
-          pricingVersion: rateTableVersion(),
+          pricingVersion: pricing.pricingVersion,
+          ...(activeTariffs ? { tariffRevision: activeTariffs.revision } : {}),
           ...(env.SENTRY_RELEASE ? { pricingRelease: env.SENTRY_RELEASE } : {}),
           quotedMicroUsd: params.amountMicroUsd,
-          estimatedSupplierMicroUsd: supplierMicroUsdFromCharge(params.amountMicroUsd),
+          estimatedSupplierMicroUsd: pricing.quote.supplierMicroUsd,
         },
       },
       tx,

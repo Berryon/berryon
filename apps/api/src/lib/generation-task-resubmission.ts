@@ -4,7 +4,9 @@ import {
   extractImageTaskPayload,
   extractVideoEditTaskPayload,
   extractVideoTaskPayload,
+  getActivePricingTariffs,
   NANO_BANANA_3_MODEL_ID,
+  type QuoteRuntimeOptions,
   quoteFixedOperationMicroUsd,
   quoteLayerizeMicroUsd,
   quoteNanoBanana3DecomposeMicroUsd,
@@ -12,11 +14,7 @@ import {
 import type { generationTasks } from "../db/schema";
 import { assertProviderRequest } from "./generation-provider-validation";
 import { getRetryCapability } from "./generation-task-media-inputs";
-import {
-  getMicroUsdToReserve,
-  quoteVideoReservation,
-  type UpscaleImageTaskRequest,
-} from "./generation-task-pricing";
+import { getTaskQuote, type UpscaleImageTaskRequest } from "./generation-task-pricing";
 import {
   assertCanExecuteGenerationTaskProvider,
   assertImageGenerationParameters,
@@ -27,6 +25,7 @@ import {
   getGenerationTaskProvider,
   type ProviderAvailabilityService,
 } from "./image-provider-routing";
+import { rateTableVersion, refreshPricingTariffsIfStale } from "./pricing-tariffs-loader";
 import { isSelfHostMode } from "./self-host-mode";
 
 type StoredGenerationTask = Pick<
@@ -84,57 +83,65 @@ export async function prepareStoredGenerationTaskSubmission(input: {
     );
   }
 
-  if (task.type === "video_generate")
-    return {
-      provider,
-      ...quoteVideoReservation(extractVideoTaskPayload(task.requestPayload).payload),
-    };
-  return {
-    provider,
-    microUsdToReserve: await quoteStoredGenerationTaskMicroUsd(task),
-  };
+  await refreshPricingTariffsIfStale();
+  const nowMs = Date.now();
+  const pricingVersion = rateTableVersion(nowMs);
+  const quote = await quoteStoredGenerationTask(task, {
+    tariffs: getActivePricingTariffs(),
+    nowMs,
+  });
+  return { provider, microUsdToReserve: quote?.microUsd ?? 0, pricingVersion, quote };
 }
 
-async function quoteStoredGenerationTaskMicroUsd(task: StoredGenerationTask) {
+async function quoteStoredGenerationTask(task: StoredGenerationTask, runtime: QuoteRuntimeOptions) {
+  if (task.type === "video_generate") {
+    return getTaskQuote(
+      { type: task.type, request: extractVideoTaskPayload(task.requestPayload).payload },
+      runtime,
+    );
+  }
   if (task.type === "video_edit") {
-    return getMicroUsdToReserve({
-      type: task.type,
-      request: extractVideoEditTaskPayload(task.requestPayload).payload,
-    });
+    return getTaskQuote(
+      {
+        type: task.type,
+        request: extractVideoEditTaskPayload(task.requestPayload).payload,
+      },
+      runtime,
+    );
   }
 
   const tagged = extractImageTaskPayload(task.requestPayload);
   if (tagged.operation === "generate") {
-    return getMicroUsdToReserve({ type: "image_generate", request: tagged.payload });
+    return getTaskQuote({ type: "image_generate", request: tagged.payload }, runtime);
   }
   if (tagged.operation === "upscale") {
     const request: UpscaleImageTaskRequest =
       task.providerModel === NANO_BANANA_3_MODEL_ID
         ? { ...tagged.payload, engine: NANO_BANANA_3_MODEL_ID }
         : tagged.payload;
-    return getMicroUsdToReserve({ type: "image_upscale", request });
+    return getTaskQuote({ type: "image_upscale", request }, runtime);
   }
   if (tagged.operation === "inpaint" && task.providerModel === NANO_BANANA_3_MODEL_ID) {
-    return getMicroUsdToReserve({ type: "image_inpaint", request: tagged.payload });
+    return getTaskQuote({ type: "image_inpaint", request: tagged.payload }, runtime);
   }
   if (tagged.operation === "expand") {
-    return getMicroUsdToReserve({ type: "image_expand", request: tagged.payload });
+    return getTaskQuote({ type: "image_expand", request: tagged.payload }, runtime);
   }
-  if (isSelfHostMode()) return 0;
+  if (isSelfHostMode()) return null;
   if (tagged.operation === "decompose") {
     if (task.providerModel === "bria-ad-delayer") {
-      return quoteFixedOperationMicroUsd("image-bria-delayer").microUsd;
+      return quoteFixedOperationMicroUsd("image-bria-delayer", runtime);
     }
     if (task.providerModel === NANO_BANANA_3_MODEL_ID) {
-      return quoteNanoBanana3DecomposeMicroUsd({ mode: tagged.payload.mode }).microUsd;
+      return quoteNanoBanana3DecomposeMicroUsd({ mode: tagged.payload.mode }, runtime);
     }
-    return quoteLayerizeMicroUsd({ mode: tagged.payload.mode }).microUsd;
+    return quoteLayerizeMicroUsd({ mode: tagged.payload.mode }, runtime);
   }
   if (tagged.operation === "inpaint") {
-    return quoteFixedOperationMicroUsd("image-edit").microUsd;
+    return quoteFixedOperationMicroUsd("image-edit", runtime);
   }
   if (tagged.operation === "vectorize") {
-    return quoteFixedOperationMicroUsd("image-vectorize").microUsd;
+    return quoteFixedOperationMicroUsd("image-vectorize", runtime);
   }
-  return quoteFixedOperationMicroUsd("background-remove").microUsd;
+  return quoteFixedOperationMicroUsd("background-remove", runtime);
 }

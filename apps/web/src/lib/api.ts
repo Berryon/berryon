@@ -9,6 +9,7 @@ import {
   isActiveGenerationLimitError,
   parseActiveGenerationLimitDetails,
 } from "./active-generation-limit";
+import { refreshWebPricingTariffs } from "./pricing-tariffs-client";
 import { trackPaywallShown } from "./product-analytics";
 
 /**
@@ -62,6 +63,9 @@ async function apiFetch(
     // 401/UNAUTHORIZED is silently thrown — route guards (AppLayout/CanvasLayout)
     // detect the missing session and redirect to /login, so a toast would be redundant.
     // Other errors show a toast.
+    if (errorCode === "QUOTE_CHANGED") {
+      void refreshWebPricingTariffs({ force: true });
+    }
     if (errorCode === "GENERATION_CONTENT_BLOCKED") {
       errorMessage = i18n.t("common:errors.generationNotAllowed");
     }

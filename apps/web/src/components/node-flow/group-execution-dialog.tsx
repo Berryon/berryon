@@ -21,6 +21,7 @@ import type {
   NodeFlowGroupExecutionPhase,
   NodeFlowGroupExecutionView,
 } from "@/lib/node-flow-group-execution-runner";
+import { usePricingTariffVersion } from "@/lib/pricing-tariffs-client";
 
 const REASON_KEYS: Record<NodeFlowGroupExecutionReason, string> = {
   empty: "groupExecution.empty",
@@ -106,9 +107,10 @@ export function NodeFlowGroupExecutionDialog({
 }: NodeFlowGroupExecutionDialogProps) {
   const { t } = useTranslation("nodeFlow");
   const costLabel = useCostLabel("approval");
+  const tariffVersion = usePricingTariffVersion();
   const plan = useMemo(
     () =>
-      groupId
+      groupId && tariffVersion >= 0
         ? planNodeFlowGroupExecution(document, groupId, {
             availableMicroUsd,
             requotes: execution.requotes,
@@ -116,7 +118,15 @@ export function NodeFlowGroupExecutionDialog({
             ownedActiveNodeIds,
           })
         : null,
-    [availableMicroUsd, billingEnabled, document, groupId, ownedActiveNodeIds, execution.requotes],
+    [
+      availableMicroUsd,
+      billingEnabled,
+      document,
+      groupId,
+      ownedActiveNodeIds,
+      execution.requotes,
+      tariffVersion,
+    ],
   );
   // One-click recovery covers failed steps and unconfirmed (unknown) submissions together: the
   // regular run path reuses an unknown submission's frozen key, so rerunning it never double-charges.
@@ -139,7 +149,10 @@ export function NodeFlowGroupExecutionDialog({
   const recoveryNodeId = validFailedRunNodeId ?? recoveryNodeIds[0] ?? null;
   const retryPlan = useMemo(
     () =>
-      groupId && recoveryNodeId && (Boolean(failedRunNodeId) || hasUnknownStep)
+      groupId &&
+      recoveryNodeId &&
+      tariffVersion >= 0 &&
+      (Boolean(failedRunNodeId) || hasUnknownStep)
         ? planNodeFlowGroupExecution(document, groupId, {
             availableMicroUsd,
             requotes: execution.requotes,
@@ -160,6 +173,7 @@ export function NodeFlowGroupExecutionDialog({
       ownedActiveNodeIds,
       recoveryNodeId,
       recoveryNodeIds,
+      tariffVersion,
     ],
   );
   const phase = execution.phase;

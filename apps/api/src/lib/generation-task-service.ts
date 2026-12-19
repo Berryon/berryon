@@ -8,7 +8,7 @@ import type {
   GenerationTaskMetadata,
   InpaintImage,
 } from "@repo/shared";
-import { MUSE_VIDEO_2_MODEL_ID } from "@repo/shared";
+import { getActivePricingTariffs, MUSE_VIDEO_2_MODEL_ID } from "@repo/shared";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
 import { agentEvents, generationDispatchOutbox, generationTasks, projects } from "../db/schema";
@@ -39,6 +39,7 @@ import {
 import { assertMediaResourceAccess } from "./media-resource-access";
 import { isMutableMuseImage, prepareMuseAssets } from "./muse-reference-assets";
 import { prepareMuseReferenceVideos } from "./muse-reference-videos";
+import { rateTableVersion, refreshPricingTariffsIfStale } from "./pricing-tariffs-loader";
 import { evaluateTaskReferenceImages } from "./reference-image-preparation";
 import { recordSecurityEvent } from "./security-audit";
 
@@ -56,9 +57,8 @@ import {
   type GenerateImageTaskRequest,
   getDbTaskType,
   getLedgerTypeForSubmission,
-  getMicroUsdToReserve,
   getProviderModel,
-  quoteVideoReservation,
+  getTaskQuote,
   type RemoveBackgroundTaskRequest,
   type UpscaleImageTaskRequest,
   type VectorizeImageTaskRequest,
@@ -357,9 +357,13 @@ async function submitGenerationTaskInternal(
   }
   const effectiveMetadata =
     preparedInputUrls.length > 0 ? { ...input.metadata, preparedInputUrls } : input.metadata;
-  const price = museRequest
-    ? { museRequest }
-    : { fixedMicroUsd: await getMicroUsdToReserve(input) };
+  await refreshPricingTariffsIfStale();
+  const nowMs = Date.now();
+  const pricingVersion = rateTableVersion(nowMs);
+  const quote = await getTaskQuote(
+    museRequest ? { type: "video_generate", request: museRequest } : input,
+    { nowMs, tariffs: getActivePricingTariffs() },
+  );
   const initialMediaInputs = getWorkflowMediaInputs(input);
   const capabilityProvider =
     desiredExecutionEngine === "cloudflare_workflow"
@@ -490,13 +494,11 @@ async function submitGenerationTaskInternal(
         });
       }
 
-      const microUsdToReserve = price.museRequest
-        ? quoteVideoReservation(price.museRequest).microUsdToReserve
-        : price.fixedMicroUsd;
+      const microUsdToReserve = quote?.microUsd ?? 0;
       const quoteDetails = {
         microUsd: microUsdToReserve,
-        ...(price.museRequest?.referenceVideos?.length && {
-          referenceVideoSeconds: price.museRequest.referenceVideoSeconds,
+        ...(museRequest?.referenceVideos?.length && {
+          referenceVideoSeconds: museRequest.referenceVideoSeconds,
         }),
       };
       if (
@@ -556,21 +558,25 @@ async function submitGenerationTaskInternal(
         executionPhase: executionEngine === "cloudflare_workflow" ? "dispatching" : null,
       });
 
-      await reserveTaskChargeTx(tx, {
-        userId: input.userId,
-        taskId,
-        amountMicroUsd: microUsdToReserve,
-        type: ledgerType,
-        metadata: {
-          ...(input.projectId ? { projectId: input.projectId } : {}),
-          taskType: input.type,
-          ...(options?.approvedMicroUsd !== undefined
-            ? { approvedMicroUsd: options.approvedMicroUsd }
-            : {}),
-          provider,
-          providerModel,
+      await reserveTaskChargeTx(
+        tx,
+        {
+          userId: input.userId,
+          taskId,
+          amountMicroUsd: microUsdToReserve,
+          type: ledgerType,
+          metadata: {
+            ...(input.projectId ? { projectId: input.projectId } : {}),
+            taskType: input.type,
+            ...(options?.approvedMicroUsd !== undefined
+              ? { approvedMicroUsd: options.approvedMicroUsd }
+              : {}),
+            provider,
+            providerModel,
+          },
         },
-      });
+        { pricingVersion, quote },
+      );
 
       if (!fault && executionEngine === "cloudflare_workflow") {
         await tx.insert(generationDispatchOutbox).values({

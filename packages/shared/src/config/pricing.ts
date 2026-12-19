@@ -11,21 +11,30 @@ export const BERRYON_MIN_TOPUP_USD = 10;
 export const BERRYON_MAX_TOPUP_USD = 5_000;
 
 /** The price charged from the balance for a supplier cost, in integer micro-USD. */
-export function applyUsageMarkupMicroUsd(supplierMicroUsd: number): number {
-  return Math.max(0, Math.round(supplierMicroUsd * (1 + BERRYON_USAGE_MARKUP_RATE)));
+export function applyUsageMarkupMicroUsd(
+  supplierMicroUsd: number,
+  markupRate: number = BERRYON_USAGE_MARKUP_RATE,
+): number {
+  return Math.max(0, Math.round(supplierMicroUsd * (1 + markupRate)));
 }
 
 /**
  * The supplier cost behind a marked-up charge. Exact for any charge produced by
  * `applyUsageMarkupMicroUsd`, because its rounding error is under half a unit.
  */
-export function supplierMicroUsdFromCharge(chargedMicroUsd: number): number {
-  return Math.max(0, Math.round(chargedMicroUsd / (1 + BERRYON_USAGE_MARKUP_RATE)));
+export function supplierMicroUsdFromCharge(
+  chargedMicroUsd: number,
+  markupRate: number = BERRYON_USAGE_MARKUP_RATE,
+): number {
+  return Math.max(0, Math.round(chargedMicroUsd / (1 + markupRate)));
 }
 
 /** The price charged from the balance for a supplier cost in USD. Not rounded. */
-export function applyUsageMarkupUsd(supplierUsd: number): number {
-  return supplierUsd * (1 + BERRYON_USAGE_MARKUP_RATE);
+export function applyUsageMarkupUsd(
+  supplierUsd: number,
+  markupRate: number = BERRYON_USAGE_MARKUP_RATE,
+): number {
+  return supplierUsd * (1 + markupRate);
 }
 
 export interface TopUpChargeBreakdown {

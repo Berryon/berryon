@@ -22,6 +22,7 @@ import {
   generateMarketingToolImage,
   uploadMarketingToolImage,
 } from "@/lib/marketing-tool-client";
+import { useQuoteRuntime } from "@/lib/pricing-tariffs-client";
 import type { MarketingPrompt, MarketingToolPage } from "../../data";
 import { futureArtSlug } from "../../data/future-art";
 import { isFixedStyleMarketingTool } from "../../data/internal-tool-prompts";
@@ -96,6 +97,7 @@ export function MarketingToolRunner({
   onPrimaryResultReady,
 }: Props) {
   const copy = componentCopy[locale].marketingToolRunner;
+  const quoteRuntime = useQuoteRuntime();
   const [status, setStatus] = useState<ToolStatus>("idle");
   const [error, setError] = useState<string | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -336,6 +338,7 @@ export function MarketingToolRunner({
       setTask(null);
       await ensureAppGenerationClearance();
       const input = {
+        quoteRuntime,
         toolSlug: page.slug,
         ...(isThumbnail ? { thumbnail } : {}),
         prompt: isInternalPromptTool ? undefined : trimmedPrompt,
@@ -400,6 +403,7 @@ export function MarketingToolRunner({
       submittingRef.current = false;
     }
   }, [
+    quoteRuntime,
     canSubmit,
     compact,
     availablePrompts,
