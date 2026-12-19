@@ -202,6 +202,7 @@ export function canApimartExecuteVideoModel(modelId: string): boolean {
 
 export interface ApimartVideoRequestOptions {
   tariffs?: PricingTariffSnapshot | null;
+  ignoreExecutionSpec?: boolean;
 }
 
 function buildCatalogVideoGenerationBody(
@@ -335,7 +336,7 @@ export function buildApimartVideoGenerationBody(
   options: ApimartVideoRequestOptions = {},
 ): ApimartVideoGenerationBody {
   if (typeof params.model === "string" && isCatalogVideoModelId(params.model)) {
-    if (params.executionSpec) {
+    if (params.executionSpec && !options.ignoreExecutionSpec) {
       return buildCatalogVideoExecutionBody(params.model, params, params.executionSpec);
     }
     return buildCatalogVideoGenerationBody(params.model, params, resolved, options.tariffs);

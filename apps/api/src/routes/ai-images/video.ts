@@ -90,7 +90,7 @@ const videoRoute = new Hono().post(
 
     const usesFrames = videoInputMode === "start-end" || Boolean(startImage || endImage);
     try {
-      assertVideoGenerationParameters(data);
+      assertVideoGenerationParameters(data, undefined, { skipPauseCheck: true });
     } catch (error) {
       if (!(error instanceof GenerationTaskSubmissionError)) throw error;
       return err(c, error.status, error.message, error.code, undefined, error.details);

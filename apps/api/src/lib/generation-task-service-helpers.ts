@@ -251,6 +251,7 @@ export async function assertGenerationPromptModerated(
 export function assertVideoGenerationParameters(
   request: Omit<GenerateVideoTaskRequest, "projectId">,
   tariffs?: PricingTariffSnapshot | null,
+  options: { skipPauseCheck?: boolean } = {},
 ) {
   const snapshot = tariffs === undefined ? getActivePricingTariffs() : tariffs;
   const isCatalogModel = isCatalogVideoModelId(request.model);
@@ -291,6 +292,8 @@ export function assertVideoGenerationParameters(
   if (!model) reject("model", `Unknown video model: ${request.model}`);
   const routePaused = `${model.provider}/${request.model}`;
   if (
+    !options.skipPauseCheck &&
+    !isSelfHostMode() &&
     !isCatalogModel &&
     (isGenerationModelPaused(
       { modelId: request.model, provider: model.provider, providerModel: request.model },

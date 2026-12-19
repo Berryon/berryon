@@ -16,7 +16,10 @@ import {
 } from "@repo/shared";
 import type { generationTasks } from "../db/schema";
 import { getValidatedCatalogVideoModel, pinCatalogVideoRequest } from "./catalog-video-model";
-import { compileGenerationExecutionSpec } from "./generation-execution-spec";
+import {
+  compileGenerationExecutionSpec,
+  withoutEmbeddedExecutionSpec,
+} from "./generation-execution-spec";
 import { assertProviderRequest } from "./generation-provider-validation";
 import { getRetryCapability } from "./generation-task-media-inputs";
 import { getTaskQuote, type UpscaleImageTaskRequest } from "./generation-task-pricing";
@@ -62,10 +65,19 @@ export async function prepareStoredGenerationTaskSubmission(input: {
   let pinnedCatalogRequest: GenerateVideoTaskRequest | undefined;
 
   if (task.type === "video_generate") {
-    storedVideoRequest = extractVideoTaskPayload(task.requestPayload).payload;
+    const extractedVideoRequest = extractVideoTaskPayload(task.requestPayload).payload;
+    storedVideoRequest = isCatalogVideoModelId(extractedVideoRequest.model)
+      ? withoutEmbeddedExecutionSpec(extractedVideoRequest)
+      : extractedVideoRequest;
     assertVideoGenerationParameters(storedVideoRequest, tariffs);
+    if (
+      (isCatalogVideoModelId(task.providerModel) ||
+        isCatalogVideoModelId(storedVideoRequest.model)) &&
+      task.providerModel !== storedVideoRequest.model
+    ) {
+      changedStoredExecution();
+    }
     if (isCatalogVideoModelId(storedVideoRequest.model)) {
-      if (task.providerModel !== storedVideoRequest.model) changedStoredExecution();
       const catalogEntry = getValidatedCatalogVideoModel(storedVideoRequest.model, tariffs);
       if (!catalogEntry) changedStoredExecution();
       const pinned = pinCatalogVideoRequest(catalogEntry, storedVideoRequest);

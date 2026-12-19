@@ -29,6 +29,7 @@ import {
 import {
   attachGenerationExecutionSpec,
   compileGenerationExecutionSpec,
+  withoutEmbeddedExecutionSpec,
 } from "./generation-execution-spec";
 import { getGenerationMediaReferences, videoMediaInputs } from "./generation-input-staging";
 import { assertSubmissionMediaModerated } from "./generation-media-moderation";
@@ -305,7 +306,7 @@ async function submitGenerationTaskInternal(
     existingReplay &&
     !isCatalogVideoModelId(input.request.model)
   ) {
-    assertVideoGenerationParameters(input.request);
+    assertVideoGenerationParameters(input.request, undefined, { skipPauseCheck: true });
   }
   const providerModel = getProviderModel(input);
   const ledgerType = getLedgerTypeForSubmission(input.type);
@@ -386,7 +387,10 @@ async function submitGenerationTaskInternal(
         "MODEL_PROVIDER_UNAVAILABLE",
       );
     }
-    input = { ...input, request: pinCatalogVideoRequest(catalogEntry, input.request) };
+    input = {
+      ...input,
+      request: pinCatalogVideoRequest(catalogEntry, withoutEmbeddedExecutionSpec(input.request)),
+    };
   }
   const quote = await getTaskQuote(
     museRequest ? { type: "video_generate", request: museRequest } : input,

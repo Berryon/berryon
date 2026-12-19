@@ -42,7 +42,7 @@ export function assertProviderRequest(
           startImageUrl: input.request.startImage,
           endImageUrl: input.request.endImage,
         },
-        options,
+        { ...options, ignoreExecutionSpec: true },
       );
     }
   } catch (error) {

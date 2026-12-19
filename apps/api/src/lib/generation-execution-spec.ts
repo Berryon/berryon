@@ -41,6 +41,16 @@ export function attachGenerationExecutionSpec(
   return executionSpec ? { ...payload, executionSpec } : payload;
 }
 
+export function withoutEmbeddedExecutionSpec<T extends object>(
+  request: T,
+): Omit<T, "executionSpec"> {
+  if (!("executionSpec" in request)) return request;
+  const { executionSpec: _executionSpec, ...rest } = request as T & {
+    executionSpec?: unknown;
+  };
+  return rest;
+}
+
 export interface CompileGenerationExecutionSpecOptions {
   tariffs?: PricingTariffSnapshot | null;
 }
@@ -118,7 +128,7 @@ export function compileGenerationExecutionSpec(
           startImageUrl: request.request.startImage,
           endImageUrl: request.request.endImage,
         },
-        options,
+        { ...options, ignoreExecutionSpec: true },
       ),
     );
   }
