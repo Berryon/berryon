@@ -2,6 +2,7 @@ x-selfhost-api-env: &selfhost-api-env
   NODE_ENV: production
   SELF_HOST_MODE: "true"
   DEV_MOCK_SESSION: ${DEV_MOCK_SESSION:-false}
+  SELF_HOST_LOCAL_LOGIN: ${SELF_HOST_LOCAL_LOGIN:-true}
   DATABASE_URL: ${DATABASE_URL:-postgresql://berryon:berryon_selfhost_password@postgres:5432/berryon}
   BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET must be set}
   BYOK_ENCRYPTION_KEY: ${BYOK_ENCRYPTION_KEY:?BYOK_ENCRYPTION_KEY must be set}
@@ -117,6 +118,7 @@ services:
       args:
         VITE_SELF_HOST_MODE: "true"
         VITE_LOCAL_EMAIL_LOGIN: "true"
+        VITE_LOCAL_AUTO_LOGIN: "${SELF_HOST_LOCAL_LOGIN:-true}"
         VITE_API_URL: ""
     restart: unless-stopped
     depends_on:

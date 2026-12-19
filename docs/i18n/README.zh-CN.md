@@ -57,15 +57,11 @@ sh scripts/setup-selfhost.sh
 
 脚本会生成本地服务所需的密钥，写入 `.env.selfhost` 并启动应用。请勿公开这个文件。
 
-#### 2. 登录并打开示例
+#### 2. 打开示例
 
-打开 [localhost:8080](http://localhost:8080)，输入邮箱并请求登录验证码。在本地 API 日志中查找六位验证码。请勿分享日志。
+打开 [localhost:8080](http://localhost:8080)。在本机会自动登录，无需邮箱或验证码。
 
-```sh
-docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
-```
-
-登录后，打开[本地示例库](http://localhost:8080/examples/)，从四个项目中任选一个创建可编辑的副本。可以先改一改 **Marea** 咖啡海报的标题，或打开太空短片《轨道》，修改一句字幕后导出成片。
+打开[本地示例库](http://localhost:8080/examples/)，从四个项目中任选一个创建可编辑的副本。可以先改一改 **Marea** 咖啡海报的标题，或打开太空短片《轨道》，修改一句字幕后导出成片。
 
 #### 3. 开启 AI 生成（可选）
 
@@ -110,17 +106,15 @@ docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --ta
 
 ### 启动开发环境
 
-使用 Node.js 24 和 pnpm 12.5.1。参照 [API](../../apps/api/.env.example) 和 [Web](../../apps/web/.env.example) 示例配置环境文件，然后在仓库根目录运行以下命令。
+先启动支持 Compose v2.20+ 的 Docker 环境（可用 OrbStack）。使用 Node.js 24 和 pnpm 12.5.1，然后在仓库根目录运行以下命令。
 
 ```sh
 corepack enable
 corepack pnpm@12.5.1 install
-pnpm dev:setup
+pnpm dev
 ```
 
-`pnpm dev:setup` 会按需复制示例环境文件，用 Docker 启动 PostgreSQL 并执行数据库迁移。拉取新代码后请重新运行。
-
-分别在三个终端中运行 `pnpm dev:api`、`pnpm dev:web` 和 `pnpm dev:worker`。示例配置会以本地 Dev User 身份自动登录，无需配置任何登录方式即可打开两张画布。
+`pnpm dev` 会按需复制 [API](../../apps/api/.env.example) 和 [Web](../../apps/web/.env.example) 示例环境文件，在尚未就绪时用 Docker 启动 PostgreSQL 和 RustFS 对象存储，执行数据库迁移，并同时启动 API、Web 应用和生成 Worker。示例配置会以本地 Dev User 身份自动登录并配置本地媒体存储，因此上传图片和显示媒体都无需手动设置。打开终端中 Portless 输出的 Web 地址即可。
 
 ## 开源协议与商业授权
 

@@ -57,15 +57,11 @@ sh scripts/setup-selfhost.sh
 
 설치 스크립트가 로컬 환경에 필요한 인증 정보를 생성해 `.env.selfhost`에 저장하고 앱을 실행합니다. 이 파일은 외부에 공개하지 마세요.
 
-#### 2. 로그인하고 예제 열기
+#### 2. 예제 열기
 
-[localhost:8080](http://localhost:8080)에서 이메일 주소를 입력하고 로그인 코드를 요청하세요. 다음 명령으로 로컬 API 로그에서 여섯 자리 코드를 확인하세요. 로그는 외부에 공개하지 마세요.
+[localhost:8080](http://localhost:8080)을 여세요. 이 컴퓨터에서는 이메일이나 코드 없이 자동으로 로그인됩니다.
 
-```sh
-docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
-```
-
-로그인한 뒤 [예제 프로젝트 4개](http://localhost:8080/examples/) 중 하나를 선택하면 편집할 수 있는 사본이 열립니다. **Marea** 커피 포스터의 제목을 바꾸거나 단편 영화 **Orbit**의 자막을 수정한 뒤 영상을 내보내 보세요.
+[예제 프로젝트 4개](http://localhost:8080/examples/) 중 하나를 선택하면 편집할 수 있는 사본이 열립니다. **Marea** 커피 포스터의 제목을 바꾸거나 단편 영화 **Orbit**의 자막을 수정한 뒤 영상을 내보내 보세요.
 
 #### 3. AI 생성 기능 켜기(선택 사항)
 
@@ -110,17 +106,15 @@ Docker 환경에서는 프로젝트를 PostgreSQL에, 미디어를 RustFS에 저
 
 ### 개발 환경 실행하기
 
-Node.js 24와 pnpm 12.5.1을 사용합니다. [API](../../apps/api/.env.example)와 [Web](../../apps/web/.env.example) 설정 예시를 참고해 환경 변수 파일을 준비한 뒤 저장소 루트에서 다음 명령을 실행하세요.
+먼저 Docker(Compose v2.20 이상, OrbStack도 가능)를 시작하세요. Node.js 24와 pnpm 12.5.1을 사용하고 저장소 루트에서 다음 명령을 실행합니다.
 
 ```sh
 corepack enable
 corepack pnpm@12.5.1 install
-pnpm dev:setup
+pnpm dev
 ```
 
-`pnpm dev:setup`은 필요하면 예제 환경 파일을 복사하고, Docker로 PostgreSQL을 시작한 뒤 데이터베이스 마이그레이션을 적용합니다. 새 커밋을 받은 뒤에는 다시 실행하세요.
-
-각각 별도의 터미널에서 `pnpm dev:api`, `pnpm dev:web`, `pnpm dev:worker`를 실행하세요. 예제 설정은 로컬 Dev User로 자동 로그인하므로 로그인 수단을 설정하지 않아도 두 캔버스를 모두 열 수 있습니다.
+`pnpm dev`는 필요하면 [API](../../apps/api/.env.example)와 [Web](../../apps/web/.env.example) 예제 환경 파일을 복사하고, 아직 실행 중이 아니면 Docker로 PostgreSQL과 RustFS 객체 스토리지를 시작해 데이터베이스 마이그레이션을 적용하며, API, 웹 앱, 생성 워커를 함께 실행합니다. 예제 설정은 로컬 Dev User로 자동 로그인하고 로컬 미디어 스토리지를 구성하므로 이미지 업로드와 미디어 표시가 별도 설정 없이 동작합니다. 터미널에 표시되는 Portless 웹 URL을 여세요.
 
 ## 라이선스
 

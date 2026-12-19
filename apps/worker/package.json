@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
+    "dev": "tsx watch --import ./src/bootstrap.ts src/index.ts",
     "start": "tsx --import ./src/bootstrap.ts src/index.ts",
     "test": "vitest run --passWithNoTests --exclude '**/dist/**'"
   },

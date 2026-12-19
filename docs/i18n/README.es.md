@@ -57,15 +57,11 @@ sh scripts/setup-selfhost.sh
 
 El script genera las credenciales locales en `.env.selfhost` e inicia la aplicación. No compartas este archivo.
 
-#### 2. Inicia sesión y abre un ejemplo
+#### 2. Abre un ejemplo
 
-Abre [localhost:8080](http://localhost:8080), introduce tu correo electrónico y solicita un código de acceso. Busca el código de seis dígitos en los registros de la API local. No compartas los registros.
+Abre [localhost:8080](http://localhost:8080). En este ordenador la sesión se inicia automáticamente, sin correo ni código.
 
-```sh
-docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
-```
-
-Una vez iniciada la sesión, [elige uno de los cuatro proyectos de ejemplo](http://localhost:8080/examples/). Cada proyecto se abre como una copia editable. Prueba a cambiar el título del cartel de café **Marea** o a editar un subtítulo de **Orbit** y exportar el cortometraje.
+[Elige uno de los cuatro proyectos de ejemplo](http://localhost:8080/examples/). Cada proyecto se abre como una copia editable. Prueba a cambiar el título del cartel de café **Marea** o a editar un subtítulo de **Orbit** y exportar el cortometraje.
 
 #### 3. Activa la generación con IA (opcional)
 
@@ -110,17 +106,15 @@ La instalación con Docker guarda los proyectos en PostgreSQL y los archivos mul
 
 ### Iniciar el entorno de desarrollo
 
-Usa Node.js 24 y pnpm 12.5.1. Configura los archivos de entorno a partir de los ejemplos de la [API](../../apps/api/.env.example) y la [web](../../apps/web/.env.example). Ejecuta estos comandos desde la raíz del repositorio.
+Inicia Docker con Compose v2.20 o posterior (también sirve OrbStack). Usa Node.js 24 y pnpm 12.5.1 y ejecuta estos comandos desde la raíz del repositorio.
 
 ```sh
 corepack enable
 corepack pnpm@12.5.1 install
-pnpm dev:setup
+pnpm dev
 ```
 
-`pnpm dev:setup` copia los archivos de entorno de ejemplo si hace falta, inicia PostgreSQL en Docker y aplica las migraciones de la base de datos. Vuelve a ejecutarlo después de traer commits nuevos.
-
-Ejecuta `pnpm dev:api`, `pnpm dev:web` y `pnpm dev:worker` en terminales independientes. Los archivos de ejemplo inician sesión como un Dev User local, así que ambos lienzos se abren sin configurar ningún método de inicio de sesión.
+`pnpm dev` copia los archivos de entorno de ejemplo de la [API](../../apps/api/.env.example) y la [web](../../apps/web/.env.example) si hace falta, inicia PostgreSQL y el almacenamiento de objetos RustFS en Docker cuando no estén disponibles, aplica las migraciones de la base de datos y ejecuta juntos la API, la aplicación web y el worker de generación. Los archivos de ejemplo inician sesión como un Dev User local y configuran el almacenamiento multimedia local, así que la subida de imágenes y la visualización de medios funcionan sin configuración manual. Abre la URL web que Portless muestra en la terminal.
 
 ## Licencia
 

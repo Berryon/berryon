@@ -12,6 +12,7 @@ import {
   TurnstileWidget,
   type TurnstileWidgetHandle,
 } from "@/components/auth/turnstile-widget";
+import { BerryonLoader } from "@/components/common/berryon-loader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { env } from "@/env";
@@ -40,6 +41,9 @@ export function LoginPage() {
   const socialPending = useRef(false);
   const otpPending = useRef(false);
   const localLogin = env.VITE_SELF_HOST_MODE && env.VITE_LOCAL_EMAIL_LOGIN;
+  const autoLogin = env.VITE_SELF_HOST_MODE && env.VITE_LOCAL_AUTO_LOGIN;
+  const [autoLoginPending, setAutoLoginPending] = useState(autoLogin);
+  const autoLoginStarted = useRef(false);
   const siteKey = env.VITE_TURNSTILE_SITE_KEY.trim();
 
   const isLoading = pendingProvider !== null || isSendingOtp || isVerifyingOtp;
@@ -88,11 +92,36 @@ export function LoginPage() {
     );
   }, [location.hash, location.pathname, location.search, location.state, navigate, t]);
 
+  useEffect(() => {
+    if (!autoLogin || isPending || session || autoLoginStarted.current) return;
+    autoLoginStarted.current = true;
+    void authClient
+      .$fetch("/sign-in/local-workspace", { method: "POST", body: {} })
+      .then((result) => {
+        if (result.error) throw result.error;
+        window.location.replace(from);
+      })
+      .catch(() => setAutoLoginPending(false));
+  }, [autoLogin, from, isPending, session]);
+
   if (siteKey) preload(TURNSTILE_SCRIPT_SRC, { as: "script" });
 
   // Already logged in — redirect
   if (!isPending && session) {
     return <Navigate to={from} replace />;
+  }
+
+  if (autoLoginPending) {
+    return (
+      <LoginLayout
+        title={t("auth:localWorkspace.title")}
+        description={t("auth:localWorkspace.body")}
+      >
+        <div className="flex justify-center py-6">
+          <BerryonLoader size="inline" />
+        </div>
+      </LoginLayout>
+    );
   }
 
   const handleSocialLogin = async (provider: "google" | "discord") => {

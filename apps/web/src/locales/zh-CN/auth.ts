@@ -7,6 +7,10 @@ export const auth = {
   description: copy.body,
   email: "邮箱地址",
   invalidEmail: "请输入有效的邮箱地址。",
+  localWorkspace: {
+    title: "正在打开本地工作区",
+    body: "正在本机为你自动登录。",
+  },
   sendCode: "发送验证码",
   discordEmailUnverified: copy.discordEmailUnverified,
   accountNotLinked: copy.accountNotLinked,

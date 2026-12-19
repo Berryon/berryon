@@ -57,15 +57,11 @@ sh scripts/setup-selfhost.sh
 
 The script generates local secrets in `.env.selfhost` and starts the app. Keep this file private.
 
-#### 2. Sign in and open an example
+#### 2. Open an example
 
-Open [localhost:8080](http://localhost:8080) and request a sign-in code with your email address. Find the six-digit code in the local API logs. Keep the logs private.
+Open [localhost:8080](http://localhost:8080). You are signed in automatically on this computer, with no email or code.
 
-```sh
-docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
-```
-
-After signing in, [choose one of four sample projects](http://localhost:8080/examples/) to create an editable copy. Try changing the headline on the **Marea** coffee poster or editing a caption in **Orbit** and exporting the short film.
+[Choose one of four sample projects](http://localhost:8080/examples/) to create an editable copy. Try changing the headline on the **Marea** coffee poster or editing a caption in **Orbit** and exporting the short film.
 
 #### 3. Enable AI generation (optional)
 
@@ -110,17 +106,15 @@ Docker stores projects in PostgreSQL and media in RustFS. When you generate, the
 
 ### Run the development environment
 
-Use Node.js 24 and pnpm 12.5.1. Configure the environment files using the [API](apps/api/.env.example) and [Web](apps/web/.env.example) examples, then run these commands from the repository root.
+Start Docker with Compose v2.20+ (OrbStack works too). Use Node.js 24 and pnpm 12.5.1, then run these commands from the repository root.
 
 ```sh
 corepack enable
 corepack pnpm@12.5.1 install
-pnpm dev:setup
+pnpm dev
 ```
 
-`pnpm dev:setup` copies the example environment files if needed, starts PostgreSQL in Docker and applies database migrations. Rerun it after pulling new commits.
-
-Start `pnpm dev:api`, `pnpm dev:web` and `pnpm dev:worker` in separate terminals. The example files sign you in as a local Dev User, so both canvases open without a login provider.
+`pnpm dev` copies the [API](apps/api/.env.example) and [Web](apps/web/.env.example) example environment files if needed, starts PostgreSQL and RustFS object storage in Docker when they are not already reachable, applies database migrations, and runs the API, web app and generation worker together. The examples sign you in as a local Dev User and configure local media storage, so image uploads and media display work without manual setup. Open the web URL printed by Portless in the terminal.
 
 ## License
 

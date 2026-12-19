@@ -57,15 +57,11 @@ sh scripts/setup-selfhost.sh
 
 Das Skript erzeugt lokale Zugangsdaten, speichert sie in `.env.selfhost` und startet die App. Halte diese Datei vertraulich.
 
-#### 2. Anmelden und ein Beispiel öffnen
+#### 2. Ein Beispiel öffnen
 
-Öffne [localhost:8080](http://localhost:8080) und fordere mit deiner E-Mail-Adresse einen Anmeldecode an. Den sechsstelligen Code findest du in den lokalen API-Protokollen. Halte diese Protokolle vertraulich.
+Öffne [localhost:8080](http://localhost:8080). Auf diesem Computer wirst du automatisch angemeldet, ohne E-Mail oder Code.
 
-```sh
-docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
-```
-
-Wähle nach der Anmeldung eines der [vier Beispielprojekte](http://localhost:8080/examples/). Du erhältst eine bearbeitbare Kopie. Ändere die Überschrift auf dem Kaffeeplakat **Marea** oder bearbeite einen Untertitel in **Orbit** und exportiere den Kurzfilm.
+Wähle eines der [vier Beispielprojekte](http://localhost:8080/examples/). Du erhältst eine bearbeitbare Kopie. Ändere die Überschrift auf dem Kaffeeplakat **Marea** oder bearbeite einen Untertitel in **Orbit** und exportiere den Kurzfilm.
 
 #### 3. KI-Funktionen einrichten (optional)
 
@@ -110,17 +106,15 @@ Bei der lokalen Installation speichert Berryon Projekte in PostgreSQL und Medien
 
 ### Entwicklungsumgebung starten
 
-Verwende Node.js 24 und pnpm 12.5.1. Richte die Umgebungsdateien anhand der Beispiele für [API](../../apps/api/.env.example) und [Web](../../apps/web/.env.example) ein. Führe anschließend diese Befehle im Stammverzeichnis des Repositorys aus.
+Starte Docker mit Compose ab v2.20 (auch mit OrbStack möglich). Verwende Node.js 24 und pnpm 12.5.1 und führe diese Befehle im Stammverzeichnis des Repositorys aus.
 
 ```sh
 corepack enable
 corepack pnpm@12.5.1 install
-pnpm dev:setup
+pnpm dev
 ```
 
-`pnpm dev:setup` kopiert bei Bedarf die Beispiel-Umgebungsdateien, startet PostgreSQL in Docker und wendet die Datenbankmigrationen an. Führe es nach dem Pullen neuer Commits erneut aus.
-
-Starte `pnpm dev:api`, `pnpm dev:web` und `pnpm dev:worker` jeweils in einem eigenen Terminal. Die Beispieldateien melden dich als lokalen Dev User an, sodass sich beide Canvases ohne Login-Anbieter öffnen.
+`pnpm dev` kopiert bei Bedarf die Beispiel-Umgebungsdateien der [API](../../apps/api/.env.example) und des [Web-Clients](../../apps/web/.env.example), startet PostgreSQL und den RustFS-Objektspeicher in Docker, sofern sie noch nicht erreichbar sind, wendet die Datenbankmigrationen an und startet API, Web-App und Generierungs-Worker gemeinsam. Die Beispieldateien melden dich als lokalen Dev User an und richten den lokalen Medienspeicher ein, sodass Bild-Uploads und die Medienanzeige ohne manuelle Schritte funktionieren. Öffne die Web-Adresse, die Portless im Terminal ausgibt.
 
 ## Lizenz
 

@@ -57,15 +57,11 @@ sh scripts/setup-selfhost.sh
 
 Le script génère les secrets locaux dans `.env.selfhost` et démarre l’application. Gardez ce fichier confidentiel.
 
-#### 2. Se connecter et ouvrir un exemple
+#### 2. Ouvrir un exemple
 
-Ouvrez [localhost:8080](http://localhost:8080), saisissez votre adresse e-mail et demandez un code de connexion. Retrouvez le code à six chiffres dans les journaux de l’API locale. Gardez ces journaux confidentiels.
+Ouvrez [localhost:8080](http://localhost:8080). Sur cet ordinateur, la connexion est automatique, sans e-mail ni code.
 
-```sh
-docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
-```
-
-Une fois connecté, [choisissez l’un des quatre projets d’exemple](http://localhost:8080/examples/). Chaque projet s’ouvre sous forme de copie modifiable. Essayez de changer le titre de l’affiche du café **Marea** ou de modifier un sous-titre dans **Orbit** avant d’exporter le court métrage.
+[Choisissez l’un des quatre projets d’exemple](http://localhost:8080/examples/). Chaque projet s’ouvre sous forme de copie modifiable. Essayez de changer le titre de l’affiche du café **Marea** ou de modifier un sous-titre dans **Orbit** avant d’exporter le court métrage.
 
 #### 3. Activer la génération par IA (facultatif)
 
@@ -110,17 +106,15 @@ Avec Docker, les projets sont stockés dans PostgreSQL et les fichiers multiméd
 
 ### Lancer l’environnement de développement
 
-Utilisez Node.js 24 et pnpm 12.5.1. Configurez les fichiers d’environnement à partir des exemples de l’[API](../../apps/api/.env.example) et de l’[application web](../../apps/web/.env.example), puis exécutez ces commandes à la racine du dépôt.
+Démarrez Docker avec Compose v2.20 ou ultérieur (OrbStack convient aussi). Utilisez Node.js 24 et pnpm 12.5.1, puis exécutez ces commandes depuis la racine du dépôt.
 
 ```sh
 corepack enable
 corepack pnpm@12.5.1 install
-pnpm dev:setup
+pnpm dev
 ```
 
-`pnpm dev:setup` copie les fichiers d'environnement d'exemple si nécessaire, démarre PostgreSQL dans Docker et applique les migrations de la base de données. Relancez-le après avoir récupéré de nouveaux commits.
-
-Lancez `pnpm dev:api`, `pnpm dev:web` et `pnpm dev:worker` dans trois terminaux distincts. Les fichiers d'exemple vous connectent en tant que Dev User local : les deux canevas s'ouvrent sans configurer de méthode de connexion.
+`pnpm dev` copie si nécessaire les fichiers d'environnement d'exemple de l'[API](../../apps/api/.env.example) et de l'[application web](../../apps/web/.env.example), démarre PostgreSQL et le stockage d'objets RustFS dans Docker lorsqu'ils ne sont pas déjà disponibles, applique les migrations de la base de données et lance ensemble l'API, l'application web et le worker de génération. Les fichiers d'exemple vous connectent en tant que Dev User local et configurent le stockage multimédia local : l'import d'images et l'affichage des médias fonctionnent sans configuration manuelle. Ouvrez l'URL web affichée par Portless dans le terminal.
 
 ## Licence
 

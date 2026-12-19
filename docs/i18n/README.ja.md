@@ -57,15 +57,11 @@ sh scripts/setup-selfhost.sh
 
 スクリプトがローカル環境用の秘密情報を生成して `.env.selfhost` に保存し、アプリを起動します。このファイルは公開しないでください。
 
-#### 2. ログインしてサンプルを開く
+#### 2. サンプルを開く
 
-[localhost:8080](http://localhost:8080) を開き、メールアドレスを入力してログインコードをリクエストします。次のコマンドでローカルの API ログを表示し、6 桁のコードを確認します。ログは公開しないでください。
+[localhost:8080](http://localhost:8080) を開きます。このコンピューターでは自動でログインするため、メールアドレスやコードは不要です。
 
-```sh
-docker compose -f docker-compose.selfhost.yml --env-file .env.selfhost logs --tail 60 api
-```
-
-ログインしたら、[4 つのサンプルプロジェクト](http://localhost:8080/examples/)から 1 つ選びます。編集用のコピーが開くので、**Marea** のコーヒーポスターの見出しを変えたり、短編映像 **Orbit** の字幕を編集して書き出したりしてみましょう。
+[4 つのサンプルプロジェクト](http://localhost:8080/examples/)から 1 つ選びます。編集用のコピーが開くので、**Marea** のコーヒーポスターの見出しを変えたり、短編映像 **Orbit** の字幕を編集して書き出したりしてみましょう。
 
 #### 3. AI 生成を有効にする（任意）
 
@@ -110,17 +106,15 @@ Docker 環境では、プロジェクトは PostgreSQL に、メディアは Rus
 
 ### 開発環境を起動する
 
-Node.js 24 と pnpm 12.5.1 を使います。[API](../../apps/api/.env.example) と [Web](../../apps/web/.env.example) の設定例を参考に環境変数ファイルを用意し、リポジトリのルートで次のコマンドを実行します。
+Docker（Compose v2.20 以降、OrbStack も可）を起動します。Node.js 24 と pnpm 12.5.1 を使い、リポジトリのルートで次のコマンドを実行します。
 
 ```sh
 corepack enable
 corepack pnpm@12.5.1 install
-pnpm dev:setup
+pnpm dev
 ```
 
-`pnpm dev:setup` は必要に応じてサンプルの環境ファイルをコピーし、Docker で PostgreSQL を起動してデータベースのマイグレーションを適用します。新しいコミットを取り込んだら再実行してください。
-
-`pnpm dev:api`、`pnpm dev:web`、`pnpm dev:worker` をそれぞれ別のターミナルで実行します。サンプル設定ではローカルの Dev User として自動でサインインするため、ログイン方法を設定しなくても両方のキャンバスを開けます。
+`pnpm dev` は必要に応じて [API](../../apps/api/.env.example) と [Web](../../apps/web/.env.example) のサンプル環境ファイルをコピーし、未起動なら Docker で PostgreSQL と RustFS オブジェクトストレージを起動してデータベースのマイグレーションを適用し、API、Web アプリ、生成ワーカーをまとめて起動します。サンプル設定ではローカルの Dev User として自動でサインインし、ローカルメディアストレージも設定されるため、画像アップロードとメディア表示がそのまま動作します。ターミナルに表示される Portless の Web URL を開いてください。
 
 ## ライセンス
 
