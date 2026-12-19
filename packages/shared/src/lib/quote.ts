@@ -4,14 +4,15 @@ import { IMAGE_MODEL_REGISTRY } from "../config/model-registry";
 import { applyUsageMarkupMicroUsd } from "../config/pricing";
 import {
   getPricingProfile,
+  PRICING_PROFILES,
   type PricingProfileId,
-  SEEDANCE_2_PUBLIC_1080_USD_PER_SECOND,
 } from "../config/pricing-profiles";
 import {
   getActivePricingTariffs,
   type PricingTariffSnapshot,
   type QuoteRuntimeOptions,
   resolveEffectiveMarkupRate,
+  resolveEffectivePricingScalars,
   resolveEffectivePromoMultiplier,
 } from "../config/pricing-tariffs";
 import type {
@@ -28,7 +29,6 @@ import { gifPriceMultiplier } from "./gif-output";
 import {
   HAPPYWAN_DEFAULT_RESOLUTION,
   HAPPYWAN_PRIME_INPUT_USD_PER_SECOND,
-  HAPPYWAN_PRIME_USD_PER_SECOND,
   HAPPYWAN_STANDARD_USD_PER_SECOND,
 } from "./happywan";
 import type { KlingLongImageOptions } from "./kling-long-image";
@@ -268,16 +268,17 @@ export function quoteVideoMicroUsd(
   const binding = VIDEO_MODEL_PRICING_MAP[input.modelId];
   if (!binding) throw new Error(`No Cloud price for ${input.modelId}`);
   const { tariffs, nowMs } = resolveQuoteRuntime(options);
-  const profile = getPricingProfile(binding.profileId, tariffs);
+  const base = PRICING_PROFILES[binding.profileId];
+  const scalars = resolveEffectivePricingScalars(binding.profileId, tariffs);
   const duration = input.duration ?? 5;
 
-  if (profile.id === "video-muse-video-2") {
+  if (base.id === "video-muse-video-2") {
     const seconds = input.referenceVideoSeconds ?? [];
     if (seconds.some((s) => !Number.isFinite(s) || s <= 0))
       throw new Error("Invalid Muse Video 2 input duration");
     return buildQuote({
-      profileId: profile.id,
-      baseMicroUsd: profile.baseMicroUsd,
+      profileId: binding.profileId,
+      baseMicroUsd: scalars.baseMicroUsd,
       multiplier: 1,
       quantity: duration + seconds.reduce((sum, s) => sum + s, 0),
       tariffs,
@@ -285,21 +286,17 @@ export function quoteVideoMicroUsd(
     });
   }
 
-  if (profile.resolutionDurationMicroUsdMatrix) {
-    const resolution = input.resolution ?? generationDefaults[profile.id] ?? "720p";
-    const outputMicroUsd =
-      profile.resolutionDurationMicroUsdMatrix[resolution]?.[duration] ??
-      getResolutionPerSecondFallback(profile.id, resolution, profile.baseMicroUsd, tariffs) *
-        duration;
+  if (base.resolutionDurationMicroUsdMatrix) {
+    const resolution = input.resolution ?? generationDefaults[base.id] ?? "720p";
+    const outputMicroUsd = videoDurationMicroUsd(base.id, resolution, duration, tariffs);
     const inputVideoSeconds = (input.referenceVideoSeconds ?? []).reduce(
       (sum, value) => sum + (Number.isFinite(value) && value > 0 ? value : 0),
       0,
     );
     const inputVideoMicroUsd =
-      inputVideoSeconds > 0 &&
-      (profile.id === "video-happywan" || profile.id === "video-happywan-prime")
+      inputVideoSeconds > 0 && (base.id === "video-happywan" || base.id === "video-happywan-prime")
         ? Math.round(
-            getHappyWanInputPerSecondMicroUsd(profile.id, resolution, tariffs) *
+            getHappyWanInputPerSecondMicroUsd(base.id, resolution, tariffs) *
               Math.ceil(inputVideoSeconds),
           )
         : 0;
@@ -307,8 +304,8 @@ export function quoteVideoMicroUsd(
     if (!Number.isInteger(referenceImageCount) || referenceImageCount < 0) {
       throw new Error("referenceImageCount must be a non-negative integer");
     }
-    const billableRefImages = Math.max(0, referenceImageCount - (profile.freeReferenceImages ?? 0));
-    const refImageMicroUsd = billableRefImages * (profile.referenceImageMicroUsd ?? 0);
+    const billableRefImages = Math.max(0, referenceImageCount - (scalars.freeReferenceImages ?? 0));
+    const refImageMicroUsd = billableRefImages * (scalars.referenceImageMicroUsd ?? 0);
     const perCall = outputMicroUsd + inputVideoMicroUsd + refImageMicroUsd;
     return buildQuote({
       profileId: binding.profileId,
@@ -321,8 +318,12 @@ export function quoteVideoMicroUsd(
 
   // Per-duration table. Falls back to the per-second base × duration so
   // custom durations are still charged.
-  if (profile.durationMicroUsdMatrix) {
-    const perCall = profile.durationMicroUsdMatrix[duration] ?? profile.baseMicroUsd * duration;
+  if (base.durationMicroUsdMatrix) {
+    const tableMicroUsd = base.durationMicroUsdMatrix[duration];
+    const perCall =
+      tariffs?.profiles[base.id]?.perSecondMicroUsd === undefined && tableMicroUsd !== undefined
+        ? tableMicroUsd
+        : scalars.baseMicroUsd * duration;
     return buildQuote({
       profileId: binding.profileId,
       baseMicroUsd: perCall,
@@ -334,80 +335,37 @@ export function quoteVideoMicroUsd(
 
   return buildQuote({
     profileId: binding.profileId,
-    baseMicroUsd: profile.baseMicroUsd,
+    baseMicroUsd: scalars.baseMicroUsd,
     microUsdOverride: binding.microUsdOverride,
     tariffs,
     nowMs,
   });
 }
 
-const RESOLUTION_PER_SECOND_LIST_USD: Partial<
-  Record<PricingProfileId, Record<VideoResolution, number>>
+const RESOLUTION_RATE_SOURCES: Partial<
+  Record<PricingProfileId, Partial<Record<VideoResolution, VideoResolution>>>
 > = {
-  "video-happy-horse": {
-    "480p": 0.1625,
-    "720p": 0.1625,
-    "768p": 0.1625,
-    "1080p": 0.2875,
-    "2k": 0.2875,
-  },
-  "video-edit-happy-horse": {
-    "480p": 0.28,
-    "720p": 0.28,
-    "768p": 0.28,
-    "1080p": 0.56,
-    "2k": 0.56,
-  },
-  "video-seedance-2": {
-    "480p": 0.066,
-    "720p": 0.142,
-    "768p": 0.142,
-    "1080p": SEEDANCE_2_PUBLIC_1080_USD_PER_SECOND,
-    "2k": SEEDANCE_2_PUBLIC_1080_USD_PER_SECOND,
-  },
-  "video-seedance-2-5": {
-    "480p": 0.1201,
-    "720p": 0.27,
-    "768p": 0.27,
-    "1080p": 0.66825,
-    "2k": 0.66825,
-  },
-  "video-seedance-2-fast": {
-    "480p": 0.0562,
-    "720p": 0.121,
-    "768p": 0.121,
-    "1080p": 0.121,
-    "2k": 0.121,
-  },
-  "video-minimax-h3": {
-    "480p": 0.13,
-    "720p": 0.13,
-    "768p": 0.08,
-    "1080p": 0.13,
-    "2k": 0.13,
-  },
-  "video-grok-imagine-1-5": {
-    "480p": 0.095,
-    "720p": 0.16625,
-    "768p": 0.16625,
-    "1080p": 0.296875,
-    "2k": 0.296875,
-  },
-  "video-happywan": {
-    "480p": HAPPYWAN_STANDARD_USD_PER_SECOND["480p"],
-    "720p": HAPPYWAN_STANDARD_USD_PER_SECOND["720p"],
-    "768p": HAPPYWAN_STANDARD_USD_PER_SECOND["720p"],
-    "1080p": HAPPYWAN_STANDARD_USD_PER_SECOND["1080p"],
-    "2k": HAPPYWAN_STANDARD_USD_PER_SECOND["1080p"],
-  },
-  "video-happywan-prime": {
-    "480p": HAPPYWAN_PRIME_USD_PER_SECOND["480p"],
-    "720p": HAPPYWAN_PRIME_USD_PER_SECOND["720p"],
-    "768p": HAPPYWAN_PRIME_USD_PER_SECOND["720p"],
-    "1080p": HAPPYWAN_PRIME_USD_PER_SECOND["1080p"],
-    "2k": HAPPYWAN_PRIME_USD_PER_SECOND["1080p"],
-  },
+  "video-happy-horse": { "480p": "720p", "768p": "720p", "2k": "1080p" },
+  "video-edit-happy-horse": { "480p": "720p", "768p": "720p", "2k": "1080p" },
+  "video-seedance-2": { "768p": "720p", "2k": "1080p" },
+  "video-seedance-2-5": { "768p": "720p", "2k": "1080p" },
+  "video-seedance-2-fast": { "768p": "720p", "1080p": "720p", "2k": "720p" },
+  "video-minimax-h3": { "480p": "2k", "720p": "2k", "1080p": "2k" },
+  "video-grok-imagine-1-5": { "768p": "720p", "2k": "1080p" },
+  "video-happywan": { "768p": "720p", "2k": "1080p" },
+  "video-happywan-prime": { "768p": "720p", "2k": "1080p" },
 };
+
+function resolutionListMicroUsd(
+  profileId: PricingProfileId,
+  resolution: VideoResolution,
+): number | undefined {
+  const aliases = RESOLUTION_RATE_SOURCES[profileId];
+  if (!aliases) return undefined;
+  const matrix = PRICING_PROFILES[profileId].resolutionDurationMicroUsdMatrix;
+  const first = Object.entries(matrix?.[aliases[resolution] ?? resolution] ?? {})[0];
+  return first ? first[1] / Number(first[0]) : undefined;
+}
 
 function getHappyWanInputPerSecondMicroUsd(
   profileId: "video-happywan" | "video-happywan-prime",
@@ -424,16 +382,19 @@ function getHappyWanInputPerSecondMicroUsd(
   return usdToMicroUsd(rate);
 }
 
-function getResolutionPerSecondFallback(
+function videoDurationMicroUsd(
   profileId: PricingProfileId,
   resolution: VideoResolution,
-  baseMicroUsd: number,
+  duration: number,
   tariffs?: PricingTariffSnapshot | null,
 ): number {
   const override = tariffs?.profiles[profileId]?.resolutionPerSecondMicroUsd?.[resolution];
-  if (override !== undefined) return override;
-  const rate = RESOLUTION_PER_SECOND_LIST_USD[profileId]?.[resolution];
-  return rate === undefined ? baseMicroUsd : usdToMicroUsd(rate);
+  if (override !== undefined) return override * duration;
+  const listed =
+    PRICING_PROFILES[profileId].resolutionDurationMicroUsdMatrix?.[resolution]?.[duration];
+  if (listed !== undefined) return listed;
+  const baseMicroUsd = resolveEffectivePricingScalars(profileId, tariffs).baseMicroUsd;
+  return (resolutionListMicroUsd(profileId, resolution) ?? baseMicroUsd) * duration;
 }
 
 export function quoteVideoEditMicroUsd(
@@ -444,15 +405,10 @@ export function quoteVideoEditMicroUsd(
   options?: QuoteRuntimeOptions,
 ): PriceQuote {
   const { tariffs, nowMs } = resolveQuoteRuntime(options);
-  const profile = getPricingProfile("video-edit-happy-horse", tariffs);
   const duration = input.duration ?? 5;
   const resolution = input.resolution ?? DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION;
-  const perCall =
-    profile.resolutionDurationMicroUsdMatrix?.[resolution]?.[duration] ??
-    getResolutionPerSecondFallback(profile.id, resolution, profile.baseMicroUsd, tariffs) *
-      duration;
-
-  return buildQuote({ profileId: profile.id, baseMicroUsd: perCall, tariffs, nowMs });
+  const perCall = videoDurationMicroUsd("video-edit-happy-horse", resolution, duration, tariffs);
+  return buildQuote({ profileId: "video-edit-happy-horse", baseMicroUsd: perCall, tariffs, nowMs });
 }
 
 export function quoteFixedOperationMicroUsd(

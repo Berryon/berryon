@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { AspectRatio, ImageQuality, VideoResolution } from "../schemas/ai-image";
+import type { ImageQuality, VideoResolution } from "../schemas/ai-image";
 import {
   aspectRatioSchema,
   imageQualitySchema,
@@ -166,6 +166,47 @@ export function resolveEffectivePromoMultiplier(
   return isPricingPromoActive(promo, nowMs) ? promo!.multiplier : 1;
 }
 
+export function resolveEffectivePricingScalars(
+  profileId: PricingProfileId,
+  tariffs?: PricingTariffSnapshot | null,
+): Pick<PricingProfile, "baseMicroUsd" | "referenceImageMicroUsd" | "freeReferenceImages"> {
+  const base = PRICING_PROFILES[profileId];
+  const override = tariffs?.profiles[profileId];
+  return {
+    baseMicroUsd: override?.perSecondMicroUsd ?? override?.baseMicroUsd ?? base.baseMicroUsd,
+    referenceImageMicroUsd: override?.referenceImageMicroUsd ?? base.referenceImageMicroUsd,
+    freeReferenceImages: override?.freeReferenceImages ?? base.freeReferenceImages,
+  };
+}
+
+function perSecondDurationPrices(
+  durations: Iterable<string | number>,
+  perSecondMicroUsd: number,
+): Record<number, number> {
+  return Object.fromEntries(
+    [...durations].map((duration) => [Number(duration), perSecondMicroUsd * Number(duration)]),
+  );
+}
+
+function rebuildResolutionDurationMatrix(
+  base: Partial<Record<VideoResolution, Record<number, number>>>,
+  overrides: Partial<Record<VideoResolution, number>>,
+): Partial<Record<VideoResolution, Record<number, number>>> {
+  const allDurations = new Set(
+    Object.values(base).flatMap((durations) => Object.keys(durations ?? {}).map(Number)),
+  );
+  const rebuilt: Partial<Record<VideoResolution, Record<number, number>>> = {};
+  for (const resolution of Object.keys(base) as VideoResolution[]) {
+    const durations = base[resolution];
+    if (!durations) continue;
+    const rate = overrides[resolution];
+    const keys = Object.keys(durations).length > 0 ? Object.keys(durations) : [...allDurations];
+    rebuilt[resolution] =
+      rate === undefined ? { ...durations } : perSecondDurationPrices(keys, rate);
+  }
+  return rebuilt;
+}
+
 export function resolveEffectivePricingProfile(
   profileId: PricingProfileId,
   tariffs?: PricingTariffSnapshot | null,
@@ -174,14 +215,13 @@ export function resolveEffectivePricingProfile(
   const override = tariffs?.profiles[profileId];
   if (!override) return base;
 
-  const resolved: PricingProfile = { ...base };
-
-  if (override.baseMicroUsd !== undefined) resolved.baseMicroUsd = override.baseMicroUsd;
-  if (override.referenceImageMicroUsd !== undefined) {
-    resolved.referenceImageMicroUsd = override.referenceImageMicroUsd;
+  const scalars = resolveEffectivePricingScalars(profileId, tariffs);
+  const resolved: PricingProfile = { ...base, baseMicroUsd: scalars.baseMicroUsd };
+  if (scalars.referenceImageMicroUsd !== undefined) {
+    resolved.referenceImageMicroUsd = scalars.referenceImageMicroUsd;
   }
-  if (override.freeReferenceImages !== undefined) {
-    resolved.freeReferenceImages = override.freeReferenceImages;
+  if (scalars.freeReferenceImages !== undefined) {
+    resolved.freeReferenceImages = scalars.freeReferenceImages;
   }
   if (override.sizeMicroUsdMatrix) {
     resolved.sizeMicroUsdMatrix = {
@@ -189,93 +229,43 @@ export function resolveEffectivePricingProfile(
       ...override.sizeMicroUsdMatrix,
     };
   }
-
-  const perSecondMicroUsd = override.perSecondMicroUsd;
-  if (perSecondMicroUsd !== undefined) {
-    resolved.baseMicroUsd = perSecondMicroUsd;
-    if (base.durationMicroUsdMatrix) {
-      resolved.durationMicroUsdMatrix = Object.fromEntries(
-        Object.keys(base.durationMicroUsdMatrix).map((duration) => [
-          Number(duration),
-          perSecondMicroUsd * Number(duration),
-        ]),
-      );
-    }
+  if (override.perSecondMicroUsd !== undefined && base.durationMicroUsdMatrix) {
+    resolved.durationMicroUsdMatrix = perSecondDurationPrices(
+      Object.keys(base.durationMicroUsdMatrix),
+      override.perSecondMicroUsd,
+    );
   }
-
-  const resolutionPerSecondMicroUsd = override.resolutionPerSecondMicroUsd;
-  if (resolutionPerSecondMicroUsd && base.resolutionDurationMicroUsdMatrix) {
-    const rebuilt: Partial<Record<VideoResolution, Record<number, number>>> = {};
-    for (const [resolution, durations] of Object.entries(base.resolutionDurationMicroUsdMatrix)) {
-      if (durations) rebuilt[resolution as VideoResolution] = { ...durations };
-    }
-    const fallbackDurations = new Set<number>();
-    for (const durations of Object.values(base.resolutionDurationMicroUsdMatrix)) {
-      if (!durations) continue;
-      for (const duration of Object.keys(durations)) fallbackDurations.add(Number(duration));
-    }
-    for (const [resolution, perSecond] of Object.entries(resolutionPerSecondMicroUsd)) {
-      if (perSecond === undefined) continue;
-      const existing = base.resolutionDurationMicroUsdMatrix[resolution as VideoResolution];
-      if (existing === undefined) continue;
-      const durationKeys =
-        Object.keys(existing).length > 0
-          ? Object.keys(existing).map(Number)
-          : [...fallbackDurations];
-      rebuilt[resolution as VideoResolution] = Object.fromEntries(
-        durationKeys.map((duration) => [duration, perSecond * duration]),
-      );
-    }
-    resolved.resolutionDurationMicroUsdMatrix = rebuilt;
+  if (override.resolutionPerSecondMicroUsd && base.resolutionDurationMicroUsdMatrix) {
+    resolved.resolutionDurationMicroUsdMatrix = rebuildResolutionDurationMatrix(
+      base.resolutionDurationMicroUsdMatrix,
+      override.resolutionPerSecondMicroUsd,
+    );
   }
-
   if (override.editQualityMicroUsd) {
     resolved.editQualityMicroUsd = {
       ...base.editQualityMicroUsd,
       ...override.editQualityMicroUsd,
     };
   }
-
   if (override.qualityAspectMatrix) {
-    const merged: Partial<Record<ImageQuality, Partial<Record<AspectRatio, number>>>> = {};
-    if (base.qualityAspectMatrix) {
-      for (const [quality, row] of Object.entries(base.qualityAspectMatrix)) {
-        if (row) merged[quality as ImageQuality] = { ...row };
-      }
+    const merged: NonNullable<PricingProfile["qualityAspectMatrix"]> = {};
+    for (const [quality, row] of Object.entries(base.qualityAspectMatrix ?? {})) {
+      if (row) merged[quality as ImageQuality] = { ...row };
     }
     for (const [quality, row] of Object.entries(override.qualityAspectMatrix)) {
-      if (!row) continue;
-      merged[quality as ImageQuality] = {
-        ...merged[quality as ImageQuality],
-        ...row,
-      };
+      if (row) merged[quality as ImageQuality] = { ...merged[quality as ImageQuality], ...row };
     }
     resolved.qualityAspectMatrix = merged;
   }
-
   if (override.sizeQualityBuckets) {
     resolved.sizeQualityMatrix = {
       ...base.sizeQualityMatrix,
-      buckets: override.sizeQualityBuckets.map((bucket) => ({
-        maxPixels: bucket.maxPixels,
-        microUsd: { ...bucket.microUsd },
-      })),
+      buckets: structuredClone(override.sizeQualityBuckets),
     };
   }
-
   if (override.longImageUsd) {
-    const longImageUsd = override.longImageUsd;
-    resolved.longImageUsd = {
-      referenceUsd: longImageUsd.referenceUsd,
-      ecommerce: {
-        short: { ...longImageUsd.ecommerce.short },
-        medium: { ...longImageUsd.ecommerce.medium },
-        long: { ...longImageUsd.ecommerce.long },
-      },
-      webpage: { ...longImageUsd.webpage },
-    };
+    resolved.longImageUsd = structuredClone(override.longImageUsd);
   }
-
   return resolved;
 }
 
