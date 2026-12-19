@@ -93,6 +93,8 @@ function getSentryPlugins(
 
 export default defineConfig(({ command, mode }) => {
   const apiUrl = command === "serve" ? resolveApiUrl() : undefined;
+  const devS3Endpoint = process.env.S3_ENDPOINT?.trim() || "http://127.0.0.1:9005";
+  const devS3Bucket = process.env.S3_BUCKET_NAME?.trim() || "berryon-media";
   if (apiUrl && !process.env.VITE_API_URL) process.env.VITE_API_URL = apiUrl;
   const sentryBuildEnv = loadSentryBuildEnv(mode, import.meta.dirname);
   const sentrySourcemapsEnabled = shouldUploadSentrySourcemaps(command, sentryBuildEnv);
@@ -291,6 +293,15 @@ export default defineConfig(({ command, mode }) => {
               target: apiUrl,
               changeOrigin: true,
               ws: true,
+            },
+            "/media": {
+              target: devS3Endpoint,
+              changeOrigin: false,
+              rewrite: (requestPath) => requestPath.replace(/^\/media/, ""),
+            },
+            [`/${devS3Bucket}`]: {
+              target: devS3Endpoint,
+              changeOrigin: false,
             },
           }
         : undefined,

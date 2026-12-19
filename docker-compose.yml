@@ -19,5 +19,25 @@ services:
       timeout: 5s
       retries: 5
 
+  s3:
+    image: rustfs/rustfs:1.0.7
+    container_name: berryon-oss-s3
+    environment:
+      RUSTFS_ACCESS_KEY: berryon-s3-admin
+      RUSTFS_SECRET_KEY: berryon-local-dev-s3-secret
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+    ports:
+      - "127.0.0.1:${BERRYON_DEV_S3_PORT:-9005}:9000"
+    volumes:
+      - berryon_oss_s3_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
 volumes:
   berryon_oss_db_data:
+  berryon_oss_s3_data:

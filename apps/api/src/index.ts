@@ -299,7 +299,7 @@ let server: ServerType | null = null;
 
 async function startServer() {
   await initializeAuthAdminUserIds();
-  if (env.SELF_HOST_MODE) {
+  if (env.SELF_HOST_MODE || (env.NODE_ENV === "development" && env.S3_ENDPOINT)) {
     await ensureSelfHostS3Bucket();
   }
 

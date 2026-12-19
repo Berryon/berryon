@@ -23,6 +23,38 @@ describe("s3-init", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it("creates missing buckets and applies policy in development with S3_ENDPOINT", async () => {
+    const commands: string[] = [];
+    const send = vi.fn().mockImplementation(async (command: { constructor: { name: string } }) => {
+      commands.push(command.constructor.name);
+      if (command.constructor.name === "HeadBucketCommand") {
+        const err = new Error("NotFound");
+        err.name = "NotFound";
+        throw err;
+      }
+      return {};
+    });
+
+    const ran = await ensureSelfHostS3Bucket({
+      client: { send },
+      sourceEnv: {
+        NODE_ENV: "development",
+        S3_ENDPOINT: "http://127.0.0.1:9000",
+        S3_BUCKET_NAME: "berryon-media",
+        S3_ACCESS_KEY_ID: "key",
+        S3_SECRET_ACCESS_KEY: "secret",
+        S3_FORCE_PATH_STYLE: "true",
+      },
+    });
+
+    expect(ran).toBe(true);
+    expect(commands).toEqual([
+      "HeadBucketCommand",
+      "CreateBucketCommand",
+      "PutBucketPolicyCommand",
+    ]);
+  });
+
   it("creates missing buckets and applies policy in SELF_HOST_MODE", async () => {
     const commands: string[] = [];
     const send = vi.fn().mockImplementation(async (command: { constructor: { name: string } }) => {

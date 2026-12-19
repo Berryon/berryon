@@ -65,16 +65,17 @@ export interface EnsureSelfHostS3BucketOptions {
 /**
  * Ensures the self-host S3/RustFS bucket exists and applies a least-privilege
  * anonymous `s3:GetObject`-only policy on public media prefixes (keeping
- * `agent-logs/` and bucket listing private). No-op unless both `SELF_HOST_MODE`
- * and `S3_ENDPOINT` are configured.
+ * `agent-logs/` and bucket listing private). No-op unless `SELF_HOST_MODE` or
+ * `NODE_ENV=development` is configured with `S3_ENDPOINT`.
  */
 export async function ensureSelfHostS3Bucket(
   options: EnsureSelfHostS3BucketOptions = {},
 ): Promise<boolean> {
   const source = options.sourceEnv ?? process.env;
   const selfHost = source.SELF_HOST_MODE === "true" || source.SELF_HOST_MODE === "1";
+  const development = source.NODE_ENV === "development";
   const endpoint = source.S3_ENDPOINT?.trim() || "";
-  if (!selfHost || !endpoint) return false;
+  if ((!selfHost && !development) || !endpoint) return false;
 
   const accessKeyId = source.S3_ACCESS_KEY_ID?.trim() || source.R2_ACCESS_KEY_ID?.trim() || "";
   const secretAccessKey =

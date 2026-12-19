@@ -30,7 +30,7 @@
     "quality": "corepack pnpm@12.5.1 check:invariants && corepack pnpm@12.5.1 check:cdn-image && corepack pnpm@12.5.1 check:shape-meta && corepack pnpm@12.5.1 check:dead-code && corepack pnpm@12.5.1 lint && corepack pnpm@12.5.1 typecheck && corepack pnpm@12.5.1 test:run",
     "agent:eval:faults": "corepack pnpm@12.5.1 --workspace-concurrency=1 --filter @repo/generation-core --filter @repo/api agent:eval:faults",
     "generation:cutover:audit": "corepack pnpm@12.5.1 --filter @repo/api generation:cutover:audit",
-    "docker:up": "docker compose -p berryon-oss-dev -f docker-compose.yml up -d db",
+    "docker:up": "docker compose -p berryon-oss-dev -f docker-compose.yml up -d db s3",
     "docker:down": "docker compose -p berryon-oss-dev -f docker-compose.yml down",
     "docker:ps": "docker compose -p berryon-oss-dev -f docker-compose.yml ps",
     "db:generate": "corepack pnpm@12.5.1 --filter @repo/api db:generate",

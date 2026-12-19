@@ -110,17 +110,15 @@ Avec Docker, les projets sont stockés dans PostgreSQL et les fichiers multiméd
 
 ### Lancer l’environnement de développement
 
-Utilisez Node.js 24 et pnpm 12.5.1. Configurez les fichiers d’environnement à partir des exemples de l’[API](../../apps/api/.env.example) et de l’[application web](../../apps/web/.env.example), puis exécutez ces commandes à la racine du dépôt.
+Utilisez Node.js 24 et pnpm 12.5.1, puis exécutez ces commandes depuis la racine du dépôt.
 
 ```sh
 corepack enable
 corepack pnpm@12.5.1 install
-pnpm dev:setup
+pnpm dev
 ```
 
-`pnpm dev:setup` copie les fichiers d'environnement d'exemple si nécessaire, démarre PostgreSQL dans Docker et applique les migrations de la base de données. Relancez-le après avoir récupéré de nouveaux commits.
-
-Lancez `pnpm dev:api`, `pnpm dev:web` et `pnpm dev:worker` dans trois terminaux distincts. Les fichiers d'exemple vous connectent en tant que Dev User local : les deux canevas s'ouvrent sans configurer de méthode de connexion.
+`pnpm dev` copie si nécessaire les fichiers d'environnement d'exemple de l'[API](../../apps/api/.env.example) et de l'[application web](../../apps/web/.env.example), démarre PostgreSQL et le stockage d'objets RustFS dans Docker lorsqu'ils ne sont pas déjà disponibles, applique les migrations de la base de données et lance ensemble l'API, l'application web et le worker de génération. Les fichiers d'exemple vous connectent en tant que Dev User local et configurent le stockage multimédia local : l'import d'images et l'affichage des médias fonctionnent sans configuration manuelle. Ouvrez l'URL web affichée par Portless dans le terminal.
 
 ## Licence
 
