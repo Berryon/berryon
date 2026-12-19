@@ -79,4 +79,8 @@ compose up --build --detach --wait --wait-timeout 180 || {
   fail "Startup failed. See docs/self-hosting.md for port conflicts, logs and retry steps."
 }
 echo "Open http://localhost:$(compose port web 8080 | awk -F: 'END {print $NF}')"
-echo "You are signed in automatically on this computer."
+if grep -Eq '^SELF_HOST_LOCAL_LOGIN=false[[:space:]]*$' "$config"; then
+  echo "Sign in with an email code. See docs/self-hosting.md."
+else
+  echo "You are signed in automatically on this computer."
+fi

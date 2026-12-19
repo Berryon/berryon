@@ -96,7 +96,7 @@ export function LoginPage() {
     if (!autoLogin || isPending || session || autoLoginStarted.current) return;
     autoLoginStarted.current = true;
     void authClient
-      .$fetch("/sign-in/local-workspace", { method: "POST" })
+      .$fetch("/sign-in/local-workspace", { method: "POST", body: {} })
       .then((result) => {
         if (result.error) throw result.error;
         window.location.replace(from);

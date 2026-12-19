@@ -118,7 +118,7 @@ services:
       args:
         VITE_SELF_HOST_MODE: "true"
         VITE_LOCAL_EMAIL_LOGIN: "true"
-        VITE_LOCAL_AUTO_LOGIN: "true"
+        VITE_LOCAL_AUTO_LOGIN: "${SELF_HOST_LOCAL_LOGIN:-true}"
         VITE_API_URL: ""
     restart: unless-stopped
     depends_on:

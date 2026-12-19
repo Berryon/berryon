@@ -40,6 +40,7 @@
     root * /usr/share/caddy
     @immutable path /assets/* /fonts/*
     header @immutable Cache-Control "public, max-age=31536000, immutable"
+    header /examples/*.js Cache-Control "no-cache"
     header /version.json Cache-Control "no-store"
 
     try_files {path} {path}/index.html /__spa-fallback.html /index.html
