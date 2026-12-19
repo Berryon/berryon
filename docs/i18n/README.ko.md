@@ -115,11 +115,12 @@ Node.js 24와 pnpm 12.5.1을 사용합니다. [API](../../apps/api/.env.example)
 ```sh
 corepack enable
 corepack pnpm@12.5.1 install
-docker compose -f docker-compose.yml up -d --wait db
-pnpm db:migrate
+pnpm dev:setup
 ```
 
-각각 별도의 터미널에서 `pnpm dev:api`, `pnpm dev:web`, `pnpm dev:worker`를 실행하세요.
+`pnpm dev:setup`은 필요하면 예제 환경 파일을 복사하고, Docker로 PostgreSQL을 시작한 뒤 데이터베이스 마이그레이션을 적용합니다. 새 커밋을 받은 뒤에는 다시 실행하세요.
+
+각각 별도의 터미널에서 `pnpm dev:api`, `pnpm dev:web`, `pnpm dev:worker`를 실행하세요. 예제 설정은 로컬 Dev User로 자동 로그인하므로 로그인 수단을 설정하지 않아도 두 캔버스를 모두 열 수 있습니다.
 
 ## 라이선스
 

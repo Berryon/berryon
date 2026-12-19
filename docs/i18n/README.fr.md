@@ -115,11 +115,12 @@ Utilisez Node.js 24 et pnpm 12.5.1. Configurez les fichiers d’environnement à
 ```sh
 corepack enable
 corepack pnpm@12.5.1 install
-docker compose -f docker-compose.yml up -d --wait db
-pnpm db:migrate
+pnpm dev:setup
 ```
 
-Lancez `pnpm dev:api`, `pnpm dev:web` et `pnpm dev:worker` dans trois terminaux distincts.
+`pnpm dev:setup` copie les fichiers d'environnement d'exemple si nécessaire, démarre PostgreSQL dans Docker et applique les migrations de la base de données. Relancez-le après avoir récupéré de nouveaux commits.
+
+Lancez `pnpm dev:api`, `pnpm dev:web` et `pnpm dev:worker` dans trois terminaux distincts. Les fichiers d'exemple vous connectent en tant que Dev User local : les deux canevas s'ouvrent sans configurer de méthode de connexion.
 
 ## Licence
 

@@ -22,13 +22,14 @@ export async function sendEmail(
   // biome-ignore lint/suspicious/noConfusingVoidType: required for Promise<void> overload compatibility with existing test spies
 ): Promise<{ id: string } | void> {
   if (!env.RESEND_API_KEY) {
-    if (env.SELF_HOST_MODE) {
+    if (env.SELF_HOST_MODE || env.NODE_ENV === "development") {
+      const label = env.SELF_HOST_MODE ? "SELF-HOST AUTH" : "DEV AUTH";
       const codeIfExtracted = extractOtpCode(html);
       appLogger.info(
         { to, subject, otp: codeIfExtracted },
-        `[SELF-HOST AUTH] Delivery skipped (no RESEND_API_KEY); email to=${to} subject="${subject}" otp=${codeIfExtracted}`,
+        `[${label}] Delivery skipped (no RESEND_API_KEY); email to=${to} subject="${subject}" otp=${codeIfExtracted}`,
       );
-      return { id: "self-host-console" };
+      return { id: env.SELF_HOST_MODE ? "self-host-console" : "dev-console" };
     }
     throw new Error("Email service not configured");
   }
