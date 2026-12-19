@@ -1,5 +1,6 @@
 import { formatCostUsd, microUsdToUsd } from "@repo/shared";
 import { env } from "@/env";
+import { usePricingTariffVersion } from "./pricing-tariffs-client";
 
 export const billingEnabled = !env.VITE_SELF_HOST_MODE;
 
@@ -23,5 +24,6 @@ function approvalLabel(microUsd: number) {
 }
 
 export function useCostLabel(precision: "compact" | "approval" = "compact") {
+  usePricingTariffVersion();
   return precision === "approval" ? approvalLabel : costLabel;
 }

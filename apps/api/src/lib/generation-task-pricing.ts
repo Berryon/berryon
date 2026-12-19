@@ -8,6 +8,8 @@ import type {
   GenerateVideoTaskRequest,
   GenerationTaskMetadata,
   InpaintImage,
+  PriceQuote,
+  QuoteRuntimeOptions,
   RemoveBackgroundTaskPayload,
   TaggedImageTaskPayload,
   TaggedVideoEditPayload,
@@ -114,23 +116,29 @@ export function getRefundLedgerTypeForTaskType(
 
 export const probeImageDimensions = readVerifiedImageDimensions;
 
-export function quoteVideoReservation(request: GenerateVideoTaskRequest) {
-  if (isSelfHostMode()) return { microUsdToReserve: 0 };
-  const quote = quoteVideoMicroUsd({
-    modelId: request.model,
-    duration: request.duration,
-    resolution: request.resolution,
-    referenceImageCount: countVideoReferenceImages(request),
-    referenceVideoSeconds: request.referenceVideoSeconds,
-  });
-  return {
-    microUsdToReserve: quote.microUsd,
-  };
+function quoteVideoReservation(request: GenerateVideoTaskRequest, runtime: QuoteRuntimeOptions) {
+  return quoteVideoMicroUsd(
+    {
+      modelId: request.model,
+      duration: request.duration,
+      resolution: request.resolution,
+      referenceImageCount: countVideoReferenceImages(request),
+      referenceVideoSeconds: request.referenceVideoSeconds,
+    },
+    runtime,
+  );
 }
 
 /** Keep media constraints mandatory even when no account balance is charged. */
 export async function getMicroUsdToReserve(input: SubmitGenerationRequest): Promise<number> {
-  if (!isSelfHostMode()) await refreshPricingTariffsIfStale();
+  const tariffs = await refreshPricingTariffsIfStale();
+  return (await getTaskQuote(input, { tariffs, nowMs: Date.now() }))?.microUsd ?? 0;
+}
+
+export async function getTaskQuote(
+  input: SubmitGenerationRequest,
+  runtime: QuoteRuntimeOptions,
+): Promise<PriceQuote | null> {
   if (input.type === "image_inpaint") {
     const dims = await probeImageDimensions(input.request.imageData);
     if (!isValidNanoBanana3MaskAspectRatio(dims.width, dims.height)) {
@@ -140,12 +148,15 @@ export async function getMicroUsdToReserve(input: SubmitGenerationRequest): Prom
         "INVALID_INPAINT_DIMENSIONS",
       );
     }
-    if (isSelfHostMode()) return 0;
-    return quoteNanoBanana3InpaintMicroUsd({
-      inputWidth: dims.width,
-      inputHeight: dims.height,
-      extraReferenceCount: input.request.referenceImages?.length ?? 0,
-    }).microUsd;
+    if (isSelfHostMode()) return null;
+    return quoteNanoBanana3InpaintMicroUsd(
+      {
+        inputWidth: dims.width,
+        inputHeight: dims.height,
+        extraReferenceCount: input.request.referenceImages?.length ?? 0,
+      },
+      runtime,
+    );
   }
 
   if (input.type === "image_upscale") {
@@ -161,75 +172,87 @@ export async function getMicroUsdToReserve(input: SubmitGenerationRequest): Prom
           );
         }
       }
-      if (isSelfHostMode()) return 0;
-      return quoteNanoBanana3UpscaleMicroUsd({ targetResolution }).microUsd;
+      if (isSelfHostMode()) return null;
+      return quoteNanoBanana3UpscaleMicroUsd({ targetResolution }, runtime);
     }
     const dims = await probeImageDimensions(input.request.imageData);
-    if (isSelfHostMode()) return 0;
-    return quoteUpscaleMicroUsd({
-      inputWidth: dims.width,
-      inputHeight: dims.height,
-      factor: input.request.upscaleFactor,
-    }).microUsd;
+    if (isSelfHostMode()) return null;
+    return quoteUpscaleMicroUsd(
+      {
+        inputWidth: dims.width,
+        inputHeight: dims.height,
+        factor: input.request.upscaleFactor,
+      },
+      runtime,
+    );
   }
 
-  if (isSelfHostMode()) return 0;
+  if (isSelfHostMode()) return null;
 
   if (input.type === "image_generate") {
     const outputCount = resolveImageOutputCount(
       getImageModelConfig(input.request.model),
       input.request.numberOfImages,
     );
-    return quoteImageMicroUsd({
-      modelId: input.request.model,
-      imageSize: input.request.imageSize,
-      numberOfImages: outputCount,
-      referenceImageCount: input.request.referenceImages?.length ?? 0,
-      quality: input.request.quality,
-      aspectRatio: input.request.aspectRatio,
-      width: input.request.width,
-      height: input.request.height,
-      outputFormat: input.request.outputFormat,
-      frameCount: input.request.frameCount,
-      editableSvg: input.request.editableSvg,
-      longImage: input.request.longImage,
-    }).microUsd;
+    return quoteImageMicroUsd(
+      {
+        modelId: input.request.model,
+        imageSize: input.request.imageSize,
+        numberOfImages: outputCount,
+        referenceImageCount: input.request.referenceImages?.length ?? 0,
+        quality: input.request.quality,
+        aspectRatio: input.request.aspectRatio,
+        width: input.request.width,
+        height: input.request.height,
+        outputFormat: input.request.outputFormat,
+        frameCount: input.request.frameCount,
+        editableSvg: input.request.editableSvg,
+        longImage: input.request.longImage,
+      },
+      runtime,
+    );
   }
 
   if (input.type === "video_generate") {
-    return quoteVideoReservation(input.request).microUsdToReserve;
+    return quoteVideoReservation(input.request, runtime);
   }
 
   if (input.type === "video_edit") {
-    return quoteVideoEditMicroUsd({
-      duration: input.request.inputDuration,
-      resolution: input.request.resolution,
-    }).microUsd;
+    return quoteVideoEditMicroUsd(
+      {
+        duration: input.request.inputDuration,
+        resolution: input.request.resolution,
+      },
+      runtime,
+    );
   }
 
   if (input.type === "image_decompose") {
     const model = input.request.model ?? DEFAULT_DECOMPOSE_PROVIDER_MODEL;
     if (model === BRIA_DECOMPOSE_PROVIDER_MODEL) {
-      return quoteFixedOperationMicroUsd("image-bria-delayer").microUsd;
+      return quoteFixedOperationMicroUsd("image-bria-delayer", runtime);
     }
     if (model === SEEDREAM_DECOMPOSE_PROVIDER_MODEL) {
-      return quoteLayerizeMicroUsd({ mode: input.request.mode }).microUsd;
+      return quoteLayerizeMicroUsd({ mode: input.request.mode }, runtime);
     }
-    return quoteNanoBanana3DecomposeMicroUsd({ mode: input.request.mode }).microUsd;
+    return quoteNanoBanana3DecomposeMicroUsd({ mode: input.request.mode }, runtime);
   }
 
   if (input.type === "image_expand") {
-    return quoteExpandMicroUsd({
-      targetWidth: input.request.targetWidth,
-      targetHeight: input.request.targetHeight,
-    }).microUsd;
+    return quoteExpandMicroUsd(
+      {
+        targetWidth: input.request.targetWidth,
+        targetHeight: input.request.targetHeight,
+      },
+      runtime,
+    );
   }
 
   if (input.type === "image_vectorize") {
-    return quoteFixedOperationMicroUsd("image-vectorize").microUsd;
+    return quoteFixedOperationMicroUsd("image-vectorize", runtime);
   }
 
-  return quoteFixedOperationMicroUsd("background-remove").microUsd;
+  return quoteFixedOperationMicroUsd("background-remove", runtime);
 }
 
 export function getProviderModel(input: SubmitGenerationRequest): string {

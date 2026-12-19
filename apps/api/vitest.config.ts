@@ -68,6 +68,7 @@ const unitTests = [
   "pricing/quote-gpt2-auto",
   "pricing/quote-video-seedance",
   "pricing-tariffs-loader",
+  "pricing-version",
   "prompt-policy/nudity",
   "provider-errors",
   "provider-retry",

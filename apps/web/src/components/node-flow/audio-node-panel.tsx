@@ -19,6 +19,7 @@ import {
   nodeFlowTtsTextLimit,
   quoteNodeFlowTtsMicroUsd,
 } from "@/lib/node-flow-tts";
+import { usePricingTariffVersion } from "@/lib/pricing-tariffs-client";
 import "./audio-node.css";
 
 export interface NodeFlowAudioGenerationInput {
@@ -258,6 +259,7 @@ export function NodeFlowAudioNodePanel({
   onClose,
 }: NodeFlowAudioNodePanelProps) {
   const { t } = useTranslation("nodeFlow");
+  usePricingTariffVersion();
   const panelRef = useRef<HTMLDivElement | null>(null);
   useAudioPanelViewportClamp(panelRef);
   const modelOptions = useMemo<NodeFlowTtsModel[]>(

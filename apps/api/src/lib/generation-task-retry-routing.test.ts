@@ -126,7 +126,12 @@ describe("generation task retry routing", () => {
         task,
         aiService: { canExecuteModel: (model) => model === "bria-ad-delayer" },
       }),
-    ).resolves.toEqual({ provider: "fal", microUsdToReserve: 360_000 });
+    ).resolves.toMatchObject({
+      provider: "fal",
+      microUsdToReserve: 360_000,
+      quote: { microUsd: 360_000 },
+      pricingVersion: expect.stringMatching(/^[a-f0-9]{16}$/),
+    });
   });
 });
 
@@ -154,6 +159,11 @@ it("retries native Inpaint on APIMart using the stored alpha mask and the same r
       task,
       aiService: { canExecuteModel: (model) => model === "gpt-image-2-official" },
     }),
-  ).toEqual({ provider: "apimart", microUsdToReserve: 96_000 });
+  ).toMatchObject({
+    provider: "apimart",
+    microUsdToReserve: 96_000,
+    quote: { microUsd: 96_000 },
+    pricingVersion: expect.stringMatching(/^[a-f0-9]{16}$/),
+  });
   expect(task.requestPayload.payload.maskData).toBe("https://img.berryon.ai/alpha.png");
 });

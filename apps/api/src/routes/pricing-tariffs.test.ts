@@ -23,7 +23,7 @@ describe("GET /api/pricing-tariffs", () => {
     resetPricingTariffsLoaderForTests();
   });
 
-  it("returns active tariffs and 16-hex pricingVersion with short CDN caching", async () => {
+  it("returns active tariffs and 16-hex pricingVersion without intermediate caching", async () => {
     setPricingTariffsReaderForTests(async () => ({
       status: "ok",
       text: JSON.stringify(sampleSnapshot),
@@ -31,7 +31,7 @@ describe("GET /api/pricing-tariffs", () => {
     }));
     const res = await pricingTariffsRoute.request("/");
     expect(res.status).toBe(200);
-    expect(res.headers.get("Cache-Control")).toBe("public, max-age=30, stale-while-revalidate=60");
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
     const body = (await res.json()) as {
       success: boolean;
       data: { tariffs: PricingTariffSnapshot | null; pricingVersion: string };

@@ -563,7 +563,7 @@ describe("quote runtime overrides", () => {
       tariffs: fixedTariffs,
       nowMs: NOW_MS,
     });
-    expect(fixed.supplierMicroUsd).toBe(5_000);
+    expect(fixed.supplierMicroUsd).toBe(10_000);
     expect(fixed.microUsd).toBe(10_000);
     expect(fixed.breakdown.baseMicroUsd).toBe(10_000);
 
@@ -580,7 +580,7 @@ describe("quote runtime overrides", () => {
       { targetWidth: 1024, targetHeight: 1024 },
       { tariffs: expandTariffs, nowMs: NOW_MS },
     );
-    expect(expand.supplierMicroUsd).toBe(15_000);
+    expect(expand.supplierMicroUsd).toBe(30_000);
     expect(expand.microUsd).toBe(15_000);
     expect(expand.breakdown.baseMicroUsd).toBe(30_000);
     expect(expand.breakdown.multiplier).toBe(1);
@@ -824,8 +824,8 @@ describe("quote runtime overrides", () => {
     ];
     for (const entry of cases) {
       const quote = entry.quote(options);
-      expect(quote.supplierMicroUsd).toBe(Math.round(entry.baseline * 0.5));
-      expect(quote.microUsd).toBe(quote.supplierMicroUsd);
+      expect(quote.supplierMicroUsd).toBe(entry.baseline);
+      expect(quote.microUsd).toBe(Math.round(entry.baseline * 0.5));
     }
   });
 
@@ -844,7 +844,7 @@ describe("quote runtime overrides", () => {
     });
     setActivePricingTariffs(active);
     const quote = quoteFixedOperationMicroUsd("image-vectorize");
-    expect(quote.supplierMicroUsd).toBe(5_000);
+    expect(quote.supplierMicroUsd).toBe(10_000);
     expect(quote.microUsd).toBe(7_500);
     const explicitNull = quoteFixedOperationMicroUsd("image-vectorize", { tariffs: null });
     expect(explicitNull.supplierMicroUsd).toBe(10_000);

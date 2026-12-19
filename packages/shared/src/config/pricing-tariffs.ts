@@ -83,7 +83,8 @@ export const pricingTariffSnapshotSchema = z
     profiles: z
       .record(z.string(), pricingProfileOverrideSchema)
       .refine(
-        (profiles) => Object.keys(profiles).every((profileId) => profileId in PRICING_PROFILES),
+        (profiles) =>
+          Object.keys(profiles).every((profileId) => Object.hasOwn(PRICING_PROFILES, profileId)),
         {
           message: "Unknown pricing profile id",
         },
@@ -105,14 +106,15 @@ let activePricingTariffs: PricingTariffSnapshot | null = null;
 let pricingTariffStoreVersion = 0;
 const pricingTariffListeners = new Set<() => void>();
 
-function canonicalJson(value: unknown): string {
+export function canonicalTariffJson(value: unknown): string {
   if (value === null || typeof value !== "object") return JSON.stringify(value);
-  if (Array.isArray(value)) return `[${value.map((entry) => canonicalJson(entry)).join(",")}]`;
+  if (Array.isArray(value))
+    return `[${value.map((entry) => canonicalTariffJson(entry)).join(",")}]`;
   const entries = Object.entries(value as Record<string, unknown>)
     .filter(([, entry]) => entry !== undefined)
     .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0));
   return `{${entries
-    .map(([key, entry]) => `${JSON.stringify(key)}:${canonicalJson(entry)}`)
+    .map(([key, entry]) => `${JSON.stringify(key)}:${canonicalTariffJson(entry)}`)
     .join(",")}}`;
 }
 
@@ -121,7 +123,7 @@ export function getActivePricingTariffs(): PricingTariffSnapshot | null {
 }
 
 export function setActivePricingTariffs(snapshot: PricingTariffSnapshot | null): void {
-  if (canonicalJson(snapshot) === canonicalJson(activePricingTariffs)) return;
+  if (canonicalTariffJson(snapshot) === canonicalTariffJson(activePricingTariffs)) return;
   activePricingTariffs = snapshot;
   pricingTariffStoreVersion += 1;
   for (const listener of [...pricingTariffListeners]) listener();

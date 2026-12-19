@@ -12,7 +12,6 @@ import {
   getImageModelConfig,
   getVideoModelConfig,
   HappyWanRequestError,
-  IMAGE_MODEL_PRICING_MAP,
   isGenerationModelPaused,
   isHappyWanModel,
   MAGI_2_MODEL_ID,
@@ -20,9 +19,7 @@ import {
   MUSE_VIDEO_2_MODEL_ID,
   MuseVideo2RequestError,
   NANO_BANANA_3_MODEL_ID,
-  resolveEffectiveMarkupRate,
-  supplierMicroUsdFromCharge,
-  VIDEO_MODEL_PRICING_MAP,
+  type PriceQuote,
 } from "@repo/shared";
 import { and, count, eq, gt, inArray, isNull } from "drizzle-orm";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
@@ -473,8 +470,9 @@ export async function reserveTaskChargeTx(
     type: BalanceLedgerType;
     metadata?: Record<string, unknown>;
   },
+  pricing: { pricingVersion: string; quote: PriceQuote | null },
 ) {
-  if (isSelfHostMode() || params.amountMicroUsd === 0) {
+  if (isSelfHostMode()) {
     await markZeroReservation(tx, params.taskId);
     return;
   }
@@ -497,25 +495,34 @@ export async function reserveTaskChargeTx(
         "MODEL_PROVIDER_UNAVAILABLE",
       );
     }
-    const profileId = providerModel
-      ? (IMAGE_MODEL_PRICING_MAP[providerModel as keyof typeof IMAGE_MODEL_PRICING_MAP]
-          ?.profileId ??
-        VIDEO_MODEL_PRICING_MAP[providerModel as keyof typeof VIDEO_MODEL_PRICING_MAP]?.profileId)
-      : undefined;
-    const effectiveMarkupRate = resolveEffectiveMarkupRate(profileId, activeTariffs);
+    if (
+      !pricing.quote ||
+      pricing.quote.microUsd !== params.amountMicroUsd ||
+      pricing.pricingVersion !== rateTableVersion()
+    ) {
+      throw new GenerationTaskSubmissionError(
+        "Price changed. Please confirm again.",
+        409,
+        "QUOTE_CHANGED",
+      );
+    }
+    if (params.amountMicroUsd <= 0) {
+      throw new GenerationTaskSubmissionError(
+        "Invalid generation price",
+        503,
+        "PRICING_UNAVAILABLE",
+      );
+    }
     await reserveForTask(
       {
         ...params,
         metadata: {
           ...params.metadata,
-          pricingVersion: rateTableVersion(),
+          pricingVersion: pricing.pricingVersion,
           ...(activeTariffs ? { tariffRevision: activeTariffs.revision } : {}),
           ...(env.SENTRY_RELEASE ? { pricingRelease: env.SENTRY_RELEASE } : {}),
           quotedMicroUsd: params.amountMicroUsd,
-          estimatedSupplierMicroUsd: supplierMicroUsdFromCharge(
-            params.amountMicroUsd,
-            effectiveMarkupRate,
-          ),
+          estimatedSupplierMicroUsd: pricing.quote.supplierMicroUsd,
         },
       },
       tx,

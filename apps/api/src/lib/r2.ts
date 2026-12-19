@@ -489,6 +489,11 @@ export async function readR2Object(key: string): Promise<string | null> {
  * diagnostic logs can live outside the API's default media bucket.
  */
 export function resolveR2Bucket(key: string): string {
+  if (key.startsWith("pricing-tariffs/")) {
+    const bucket = process.env.PRICING_TARIFF_R2_BUCKET?.trim();
+    if (!bucket) throw new Error("Missing PRICING_TARIFF_R2_BUCKET");
+    return bucket;
+  }
   const config = getR2Config();
   if (process.env.S3_ENDPOINT?.trim()) {
     return config.bucketName;
@@ -498,11 +503,6 @@ export function resolveR2Bucket(key: string): string {
   }
   if (key.startsWith("agent-logs/")) {
     return process.env.AGENT_LOG_R2_BUCKET || config.bucketName;
-  }
-  if (key.startsWith("pricing-tariffs/")) {
-    return (
-      process.env.PRICING_TARIFF_R2_BUCKET || process.env.AGENT_LOG_R2_BUCKET || config.bucketName
-    );
   }
   return config.bucketName;
 }

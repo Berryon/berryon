@@ -99,14 +99,13 @@ function buildQuote(params: {
     params.tariffs,
     params.nowMs,
   );
-  const supplierMicroUsd = Math.max(
-    0,
-    Math.round(baseMicroUsd * multiplier * quantity * promoMultiplier),
-  );
+  const supplierMicroUsd = Math.max(0, Math.round(baseMicroUsd * multiplier * quantity));
   return {
-    microUsd: applyUsageMarkupMicroUsd(
-      supplierMicroUsd,
-      resolveEffectiveMarkupRate(params.profileId, params.tariffs),
+    microUsd: Math.round(
+      applyUsageMarkupMicroUsd(
+        supplierMicroUsd,
+        resolveEffectiveMarkupRate(params.profileId, params.tariffs),
+      ) * promoMultiplier,
     ),
     supplierMicroUsd,
     profileId: params.profileId,
@@ -469,6 +468,19 @@ const SEEDREAM_LAYERIZE_1K_LIST_USD_PER_LAYER = 0.03375;
 const SEEDREAM_LAYERIZE_2K_LIST_USD_PER_LAYER = 0.0675;
 export const SEEDREAM_LAYERIZE_MAX_LAYERS = 17;
 
+export function settleLayerizeFromReservation(
+  reservedMicroUsd: number,
+  layerCount: number,
+  providerModel: string,
+): number {
+  const maximum =
+    providerModel === NANO_BANANA_3_MODEL_ID
+      ? NANO_BANANA_3_DECOMPOSE_MAX_LAYERS
+      : SEEDREAM_LAYERIZE_MAX_LAYERS;
+  const count = Math.min(maximum, Math.max(1, Math.trunc(layerCount)));
+  return Math.round((reservedMicroUsd * count) / maximum);
+}
+
 /**
  * Layerize bills per returned layer. Submission reserves the price of the
  * 17-layer maximum; finalization settles to the returned layer count.
@@ -508,7 +520,6 @@ export function quoteLayerizeMicroUsd(
 // first output megapixel, then $0.015 per additional output megapixel, with
 // output resolution rounded up by 1024×1024 megapixel units.
 const FLUX_OUTPAINT_PIXELS_PER_MEGAPIXEL = 1024 * 1024;
-const FLUX_OUTPAINT_FIRST_MEGAPIXEL_USD = 0.03;
 const FLUX_OUTPAINT_ADDITIONAL_MEGAPIXEL_USD = 0.015;
 
 export function quoteExpandMicroUsd(
@@ -526,24 +537,15 @@ export function quoteExpandMicroUsd(
     Math.ceil(outputPixels / FLUX_OUTPAINT_PIXELS_PER_MEGAPIXEL),
   );
   const rawSupplierMicroUsd =
-    usdToMicroUsd(FLUX_OUTPAINT_FIRST_MEGAPIXEL_USD) +
+    profile.baseMicroUsd +
     (billableOutputMegapixels - 1) * usdToMicroUsd(FLUX_OUTPAINT_ADDITIONAL_MEGAPIXEL_USD);
-  const promoMultiplier = resolveEffectivePromoMultiplier(profile.id, tariffs, nowMs);
-  const supplierMicroUsd = Math.max(0, Math.round(rawSupplierMicroUsd * promoMultiplier));
-
-  return {
-    microUsd: applyUsageMarkupMicroUsd(
-      supplierMicroUsd,
-      resolveEffectiveMarkupRate(profile.id, tariffs),
-    ),
-    supplierMicroUsd,
+  return buildQuote({
     profileId: profile.id,
-    breakdown: {
-      baseMicroUsd: rawSupplierMicroUsd / billableOutputMegapixels,
-      multiplier: billableOutputMegapixels,
-      quantity: 1,
-    },
-  };
+    baseMicroUsd: rawSupplierMicroUsd / billableOutputMegapixels,
+    multiplier: billableOutputMegapixels,
+    tariffs,
+    nowMs,
+  });
 }
 
 // Upscale list price (fal-ai/seedvr/upscale/image): $0.001 per output megapixel.

@@ -1,6 +1,11 @@
 import fc from "fast-check";
 import { beforeEach, describe, expect, it } from "vitest";
-import { quoteFixedOperationMicroUsd, quoteImageMicroUsd, quoteVideoMicroUsd } from "../lib/quote";
+import {
+  quoteFixedOperationMicroUsd,
+  quoteImageMicroUsd,
+  quoteVideoMicroUsd,
+  settleLayerizeFromReservation,
+} from "../lib/quote";
 import {
   type AIModel,
   type AspectRatio,
@@ -280,4 +285,41 @@ describe("pricing tariff properties", () => {
       { numRuns: 250 },
     );
   });
+});
+
+it("settles automatic layers against the original reservation regardless of current tariffs", () => {
+  fc.assert(
+    fc.property(microUsd, fc.integer({ min: 1, max: 20 }), (reserved, count) => {
+      for (const [model, maximum] of [
+        ["nano-banana-3", 7],
+        ["seedream-5-pro", 17],
+      ] as const) {
+        const charged = settleLayerizeFromReservation(reserved, count, model);
+        expect(charged).toBeLessThanOrEqual(reserved);
+        expect(charged).toBe(Math.round((reserved * Math.min(count, maximum)) / maximum));
+      }
+    }),
+  );
+});
+
+it("keeps supplier estimates unchanged across retail promotions", () => {
+  fc.assert(
+    fc.property(fc.integer({ min: 5, max: 100 }), (percent) => {
+      const quote = quoteFixedOperationMicroUsd("image-vectorize", {
+        tariffs: {
+          schemaVersion: 1,
+          revision: "sale",
+          updatedAt: "2026-01-01T00:00:00Z",
+          profiles: {
+            "image-vectorize": {
+              promo: { multiplier: percent / 100, endsAt: "2027-01-01T00:00:00Z" },
+            },
+          },
+        },
+        nowMs: NOW_MS,
+      });
+      expect(quote.supplierMicroUsd).toBe(10000);
+      expect(quote.microUsd).toBe(120 * percent);
+    }),
+  );
 });

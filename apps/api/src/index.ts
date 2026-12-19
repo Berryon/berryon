@@ -12,6 +12,7 @@ import { sweepAgentRunCharges } from "./lib/agent-run-billing";
 import { appLogger, getApiLogFilePath } from "./lib/logger";
 import { cleanupAbandonedMediaUploads } from "./lib/media-upload-cleanup";
 import { getSessionOrMock, isMockSessionEnabled } from "./lib/mock-session";
+import { PricingUnavailableError } from "./lib/pricing-tariffs-loader";
 import { AUTH_IP_LIMIT, GLOBAL_IP_LIMIT } from "./lib/rate-limit";
 import { closeRealtimeBus } from "./lib/realtime-bus";
 import { err, ok } from "./lib/response";
@@ -113,6 +114,12 @@ if (isSentryConfigured()) {
 
 // Global error handler - catches unhandled errors to prevent crashes
 baseApp.onError((err, c) => {
+  if (err instanceof PricingUnavailableError) {
+    return c.json(
+      { success: false, error: { message: err.message, code: "PRICING_UNAVAILABLE" } },
+      503,
+    );
+  }
   appLogger.error({ err }, "unhandled request error");
   return c.json(
     {

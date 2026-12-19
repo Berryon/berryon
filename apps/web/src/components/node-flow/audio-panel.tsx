@@ -33,6 +33,7 @@ import {
   openNodeFlowTtsPurchase,
   shouldResetNodeFlowTtsAttempt,
 } from "@/lib/node-flow-tts-error";
+import { usePricingTariffVersion } from "@/lib/pricing-tariffs-client";
 import type { useNodeFlowEditor } from "@/pages/node-flow/use-node-flow-editor";
 import { type BeginVoiceoverChange, useVoiceoverChanges } from "./voiceover-changes";
 import "./audio-panel.css";
@@ -147,6 +148,7 @@ export function NodeFlowAudioPanel({
   onSelectShot,
 }: NodeFlowAudioPanelProps) {
   const { t } = useTranslation("nodeFlow");
+  usePricingTariffVersion();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<{ value: string; followsSource: boolean } | null>(null);
   const [model, setModel] = useState<TtsModelId>("kokoro");

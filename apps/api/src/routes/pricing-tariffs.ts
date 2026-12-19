@@ -10,7 +10,7 @@ const pricingTariffsRoute = new Hono().get("/", async (c) => {
     return ok(c, { tariffs: null, pricingVersion: rateTableVersion() });
   }
   await refreshPricingTariffsIfStale();
-  c.header("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
+  c.header("Cache-Control", "no-store");
   return ok(c, {
     tariffs: getActivePricingTariffs(),
     pricingVersion: rateTableVersion(),

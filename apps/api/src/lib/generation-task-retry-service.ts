@@ -443,20 +443,24 @@ async function retryGenerationTasksInternal(input: {
         })
         .returning();
 
-      await reserveTaskChargeTx(tx, {
-        userId: input.userId,
-        taskId,
-        amountMicroUsd: prepared.microUsdToReserve,
-        type: isDecompose ? "decompose" : getLedgerTypeForTaskType(task.type),
-        metadata: {
-          ...(task.projectId ? { projectId: task.projectId } : {}),
-          taskType: task.type,
-          approvedMicroUsd: task.reservedMicroUsd,
-          retryOf: task.id,
-          provider,
-          providerModel: task.providerModel,
+      await reserveTaskChargeTx(
+        tx,
+        {
+          userId: input.userId,
+          taskId,
+          amountMicroUsd: prepared.microUsdToReserve,
+          type: isDecompose ? "decompose" : getLedgerTypeForTaskType(task.type),
+          metadata: {
+            ...(task.projectId ? { projectId: task.projectId } : {}),
+            taskType: task.type,
+            approvedMicroUsd: task.reservedMicroUsd,
+            retryOf: task.id,
+            provider,
+            providerModel: task.providerModel,
+          },
         },
-      });
+        prepared,
+      );
 
       if (executionEngine === "cloudflare_workflow") {
         await tx.insert(generationDispatchOutbox).values({

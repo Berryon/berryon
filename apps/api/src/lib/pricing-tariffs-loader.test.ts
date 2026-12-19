@@ -59,7 +59,24 @@ describe("pricing-tariffs-loader", () => {
     expect(reader.mock.calls[1]?.[0]?.ifNoneMatch).toBe('"etag-1"');
   });
 
-  it("clears active tariffs on 404 not_found", async () => {
+  it("blocks a cold start without a valid snapshot and retries after backoff", async () => {
+    const reader = vi
+      .fn()
+      .mockResolvedValueOnce({ status: "not_found" })
+      .mockResolvedValueOnce({ status: "ok", text: JSON.stringify(sampleSnapshot) });
+    setPricingTariffsReaderForTests(reader);
+    for (const nowMs of [1, 2]) {
+      await expect(refreshPricingTariffsIfStale({ nowMs })).rejects.toThrow(
+        "Pricing temporarily unavailable",
+      );
+    }
+    expect(reader).toHaveBeenCalledTimes(1);
+    await expect(
+      refreshPricingTariffsIfStale({ nowMs: 1 + PRICING_TARIFFS_ERROR_BACKOFF_MS }),
+    ).resolves.toEqual(sampleSnapshot);
+  });
+
+  it("retains active tariffs when current.json disappears", async () => {
     const reader = vi
       .fn()
       .mockResolvedValueOnce({
@@ -74,8 +91,8 @@ describe("pricing-tariffs-loader", () => {
     expect(getActivePricingTariffs()).not.toBeNull();
 
     const cleared = await refreshPricingTariffsIfStale({ nowMs: 1_000 + PRICING_TARIFFS_TTL_MS });
-    expect(cleared).toBeNull();
-    expect(getActivePricingTariffs()).toBeNull();
+    expect(cleared).toEqual(sampleSnapshot);
+    expect(getActivePricingTariffs()).toEqual(sampleSnapshot);
   });
 
   it("retains last good snapshot and backs off on invalid JSON or read errors", async () => {

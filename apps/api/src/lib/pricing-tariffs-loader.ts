@@ -1,17 +1,14 @@
-import { createHash } from "node:crypto";
 import {
   activePromoSignature,
-  BERRYON_USAGE_MARKUP_RATE,
   getActivePricingTariffs,
-  IMAGE_MODEL_PRICING_MAP,
-  PRICING_PROFILES,
+  getPricingTariffStoreVersion,
   PRICING_TARIFFS_CURRENT_KEY,
   type PricingTariffSnapshot,
   pricingTariffSnapshotSchema,
   setActivePricingTariffs,
-  VIDEO_MODEL_PRICING_MAP,
 } from "@repo/shared";
 import { appLogger } from "./logger";
+import { computePricingVersionHex } from "./pricing-version";
 import { isR2Configured, type R2ConditionalJsonResult, readR2JsonConditional } from "./r2";
 import { isSelfHostMode } from "./self-host-mode";
 
@@ -37,23 +34,10 @@ let pricingVersion: string | undefined;
 export function rateTableVersion(nowMs = Date.now()): string {
   const activeTariffs = getActivePricingTariffs();
   const promoSig = activePromoSignature(activeTariffs, nowMs);
-  const nextKey = `${activeTariffs?.revision ?? "compiled"}|${promoSig}`;
+  const nextKey = `${getPricingTariffStoreVersion()}|${promoSig}`;
   if (!pricingVersion || pricingVersionKey !== nextKey) {
     pricingVersionKey = nextKey;
-    pricingVersion = createHash("sha256")
-      .update(
-        JSON.stringify([
-          "generation-quote-v3",
-          BERRYON_USAGE_MARKUP_RATE,
-          IMAGE_MODEL_PRICING_MAP,
-          VIDEO_MODEL_PRICING_MAP,
-          PRICING_PROFILES,
-          activeTariffs,
-          promoSig,
-        ]),
-      )
-      .digest("hex")
-      .slice(0, 16);
+    pricingVersion = computePricingVersionHex(activeTariffs, nowMs);
   }
   return pricingVersion;
 }
@@ -79,7 +63,19 @@ function shouldSkipTariffLoad(): boolean {
   if (process.env.PRICING_TARIFFS_R2_DISABLED === "1") return true;
   if (customReader) return false;
   if (process.env.NODE_ENV === "test" && process.env.PRICING_TARIFFS_IN_TEST !== "1") return true;
-  return !isR2Configured();
+  return !process.env.PRICING_TARIFF_R2_BUCKET?.trim();
+}
+
+export class PricingUnavailableError extends Error {
+  constructor() {
+    super("Pricing temporarily unavailable");
+  }
+}
+
+function requireSnapshot(): PricingTariffSnapshot {
+  const snapshot = getActivePricingTariffs();
+  if (!snapshot) throw new PricingUnavailableError();
+  return snapshot;
 }
 
 export async function refreshPricingTariffsIfStale(options?: {
@@ -91,15 +87,15 @@ export async function refreshPricingTariffsIfStale(options?: {
   }
   const nowMs = options?.nowMs ?? Date.now();
   if (!options?.force && nowMs < expiresAtMs) {
-    return getActivePricingTariffs();
+    return requireSnapshot();
   }
   if (inFlightRefresh) {
     return inFlightRefresh;
   }
   const reader = customReader ?? readR2JsonConditional;
-  let currentPromise: Promise<PricingTariffSnapshot | null> | null = null;
-  currentPromise = (async () => {
+  const currentPromise = (async () => {
     try {
+      if (!customReader && !isR2Configured()) throw new Error("Tariff storage is not configured");
       const result = await reader({
         key: PRICING_TARIFFS_CURRENT_KEY,
         ifNoneMatch: options?.force ? undefined : cachedEtag,
@@ -109,13 +105,10 @@ export async function refreshPricingTariffsIfStale(options?: {
       if (result.status === "not_modified") {
         if (result.etag) cachedEtag = result.etag;
         expiresAtMs = nowMs + PRICING_TARIFFS_TTL_MS;
-        return getActivePricingTariffs();
+        return requireSnapshot();
       }
       if (result.status === "not_found") {
-        cachedEtag = undefined;
-        setActivePricingTariffs(null);
-        expiresAtMs = nowMs + PRICING_TARIFFS_TTL_MS;
-        return null;
+        throw new Error("Missing current tariff snapshot");
       }
       const parsed = pricingTariffSnapshotSchema.parse(JSON.parse(result.text));
       cachedEtag = result.etag;
@@ -131,13 +124,13 @@ export async function refreshPricingTariffsIfStale(options?: {
         },
         "Failed to refresh pricing tariffs from R2; retaining previous snapshot",
       );
-      return getActivePricingTariffs();
-    } finally {
-      if (inFlightRefresh === currentPromise) {
-        inFlightRefresh = null;
-      }
+      return requireSnapshot();
     }
   })();
   inFlightRefresh = currentPromise;
-  return currentPromise;
+  try {
+    return await currentPromise;
+  } finally {
+    if (inFlightRefresh === currentPromise) inFlightRefresh = null;
+  }
 }

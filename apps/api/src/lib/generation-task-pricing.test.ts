@@ -30,7 +30,12 @@ describe("generation task pricing payload helpers", () => {
         },
         aiService: { canExecuteModel: () => true },
       }),
-    ).resolves.toEqual({ provider: "fal", microUsdToReserve: 100_800 });
+    ).resolves.toMatchObject({
+      provider: "fal",
+      microUsdToReserve: 100_800,
+      quote: { microUsd: 100_800 },
+      pricingVersion: expect.stringMatching(/^[a-f0-9]{16}$/),
+    });
   });
   it("reserves the animated GIF price and persists the GIF output options", async () => {
     const request = {
@@ -61,7 +66,12 @@ describe("generation task pricing payload helpers", () => {
         },
         aiService: { canExecuteModel: () => true },
       }),
-    ).resolves.toEqual({ provider: "apimart", microUsdToReserve: 83_760 });
+    ).resolves.toMatchObject({
+      provider: "apimart",
+      microUsdToReserve: 83_760,
+      quote: { microUsd: 83_760 },
+      pricingVersion: expect.stringMatching(/^[a-f0-9]{16}$/),
+    });
   });
 
   it.each(["jpg", "png", "webp"])(
