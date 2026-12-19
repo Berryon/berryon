@@ -3,7 +3,6 @@ import test, { afterEach } from "node:test";
 import {
   type CatalogVideoModel,
   createNodeFlowDocument,
-  getAvailableVideoModels,
   getCatalogVideoModel,
   getVideoModelConfig,
   isAvailableVideoModel,
@@ -32,6 +31,7 @@ import {
 } from "@/lib/node-flow-video-settings";
 import {
   isVideoModelIdAvailable,
+  listAvailableVideoModels,
   refreshVideoModelConfig,
   resolveVideoModelConfig,
 } from "@/lib/video-model-catalog";
@@ -87,7 +87,7 @@ test("active catalog entries expose config, defaults, display name and safe icon
   setActivePricingTariffs(snapshot([entry]));
 
   assert.ok(isAvailableVideoModel(entry.id));
-  assert.ok(getAvailableVideoModels().some((model) => model.id === entry.id));
+  assert.ok(listAvailableVideoModels().some((model) => model.id === entry.id));
   const config = getVideoModelConfig(entry.id);
   assert.equal(config.name, "Seedance Catalog Test");
   assert.deepEqual(config.supportedDurations, [4, 6, 8]);
@@ -144,6 +144,9 @@ test("same-ID catalog updates refresh defaults, validation and quotes for stale 
   assert.deepEqual(freshConfig.supportedDurations, [7, 8]);
   assert.deepEqual(freshConfig.supportedResolutions, ["1080p"]);
   assert.equal(refreshVideoModelConfig(staleConfig).name, "Seedance Catalog Renamed");
+  const listedUpdate = listAvailableVideoModels().find((model) => model.id === second.id);
+  assert.equal(listedUpdate?.name, "Seedance Catalog Renamed");
+  assert.deepEqual(listedUpdate?.supportedResolutions, ["1080p"]);
 
   const expected = quoteVideoMicroUsd({
     modelId: second.id,
@@ -255,7 +258,7 @@ test("delisted catalog models keep old Flow docs readable/savable and block paym
   setActivePricingTariffs(snapshot(undefined, "000002-20261218T130000Z-bbbb2222"));
   assert.equal(isVideoModelIdAvailable(entry.id), false);
   assert.equal(isAvailableVideoModel(entry.id), false);
-  assert.ok(!getAvailableVideoModels().some((model) => model.id === entry.id));
+  assert.ok(!listAvailableVideoModels().some((model) => model.id === entry.id));
   const placeholder = getVideoModelConfig(entry.id);
   assert.equal(placeholder.id, entry.id);
   assert.deepEqual(placeholder.supportedDurations, []);
@@ -303,6 +306,9 @@ test("delisted catalog models keep old Flow docs readable/savable and block paym
   });
   setActivePricingTariffs(snapshot([relisted], "000003-20261218T140000Z-cccc3333"));
   assert.equal(isAvailableVideoModel(entry.id), true);
+  const listedRelist = listAvailableVideoModels().find((model) => model.id === entry.id);
+  assert.equal(listedRelist?.name, "Seedance Catalog Relisted");
+  assert.deepEqual(listedRelist?.supportedResolutions, ["480p", "720p"]);
   const relistedQuote = quoteVideoMicroUsd({
     modelId: entry.id,
     duration: 5,
