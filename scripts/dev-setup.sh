@@ -10,13 +10,26 @@ for app in api web; do
   fi
 done
 
+migrate() {
+  corepack pnpm@12.5.1 --silent db:migrate
+}
+
+if migrate >/dev/null 2>&1; then
+  echo "Database ready."
+  exit 0
+fi
+
 if ! docker info >/dev/null 2>&1; then
-  echo "Docker is not running. Start Docker Desktop, then rerun: pnpm dev:setup" >&2
+  echo "PostgreSQL from apps/api/.env is unreachable and Docker is not running." >&2
+  echo "Start Docker Desktop (or your own PostgreSQL), then rerun: pnpm dev" >&2
   exit 1
 fi
 
+echo "Starting PostgreSQL in Docker..."
 docker compose -f docker-compose.yml up -d --wait db
-corepack pnpm@12.5.1 db:migrate
-
-echo ""
-echo "Ready. Run: pnpm dev"
+if ! output=$(migrate 2>&1); then
+  echo "$output" >&2
+  echo "Database migrations failed." >&2
+  exit 1
+fi
+echo "Database ready."

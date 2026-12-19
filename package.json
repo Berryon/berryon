@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "sh scripts/dev-setup.sh && turbo run dev",
     "dev:setup": "sh scripts/dev-setup.sh",
     "dev:web": "corepack pnpm@12.5.1 --filter @repo/web dev",
     "dev:api": "corepack pnpm@12.5.1 --filter @repo/api dev",
