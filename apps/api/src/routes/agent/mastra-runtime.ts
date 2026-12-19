@@ -168,6 +168,15 @@ export async function runMastraAgentRuntime({
   let streamStepIndex = 0;
   let persistedBeforeSuspendCount = 0;
   let receiptOnlyStep: number | undefined;
+  const rejectedProposals = new Map<number, string[]>();
+  let confirmedImageCall: string | undefined;
+  let suppressedImageCallId =
+    resume?.question.kind === "image" &&
+    resume.stepOffset === 0 &&
+    resume.toolCallId === questionState?.suppressedImageCallId
+      ? resume.toolCallId
+      : undefined;
+  let replacedWithReceipt = false;
   let stopAfterIteration = false;
   // A submitted task ends the turn. A rejected generation sibling gets one bounded parameter repair step first.
   let stopAfterSubmission = false;
@@ -235,6 +244,14 @@ export async function runMastraAgentRuntime({
     { runId, projectId, userId, identity, request },
     { iterations, toolRecords },
   );
+  function snapshotCorrections(index: number, final = false) {
+    const codes = final ? tracker.allCodes() : tracker.codesForStep(index);
+    if (!suppressedImageCallId || (index !== 0 && !final)) return codes;
+    return [
+      ...codes,
+      replacedWithReceipt ? "IMAGE_NARRATION_REPLACED" : "IMAGE_NARRATION_SUPPRESSED",
+    ];
+  }
   const persistSnapshots = async (interrupted = false) => {
     // A failed commit may have an unknown outcome. Never reissue a diagnostic write.
     persistenceStarted = true;
@@ -243,9 +260,7 @@ export async function runMastraAgentRuntime({
       const snapshot = snapshots[index];
       const isFinalNonRetry =
         !interrupted && index === snapshots.length - 1 && snapshot.finishReason !== "retry";
-      const processorCorrections = isFinalNonRetry
-        ? tracker.allCodes()
-        : tracker.codesForStep(index);
+      const processorCorrections = snapshotCorrections(index, isFinalNonRetry);
       const turnResult = await buildTurnResult({
         identity,
         request,
@@ -261,6 +276,11 @@ export async function runMastraAgentRuntime({
         }),
         processorCorrections,
       });
+      turnResult.rejectedToolNames = rejectedProposals.get(index);
+      if (index === 0 && suppressedImageCallId) {
+        turnResult.discarded = true;
+        turnResult.messageTexts = [];
+      }
       // Interrupted steps retain raw model text in the trace, but never streamed a visible reply.
       if (interrupted) turnResult.messageTexts = [];
       else if (index === snapshots.length - 1 && (finalToolGuidance || blockedReason)) {
@@ -334,6 +354,7 @@ export async function runMastraAgentRuntime({
         ...snapshotQuestionExecutionState(emitCtx, imageSelection.candidate),
         ...(imageSelection.used ? { pendingImageTargetUsed: true } : {}),
         questionStep: batch.questionStep,
+        ...(iterations.length === 0 && suppressedImageCallId ? { suppressedImageCallId } : {}),
         ...(hasSiblingRepairState
           ? {
               siblingRepair: {
@@ -517,6 +538,15 @@ export async function runMastraAgentRuntime({
         ),
       getCurrentRequest: () => emitCtx.userMessage ?? userMessage,
       reviewOutput: emitCtx.reviewOutput,
+      onRejectedProposal: (names: string[]) => {
+        rejectedProposals.set(iterations.length, names);
+      },
+      replaceImageNarration: (callId: string) => {
+        if (resume || iterations.length || !callId?.trim() || callId !== confirmedImageCall)
+          return false;
+        suppressedImageCallId = callId;
+        return true;
+      },
       onReviewUnavailable: (calls: ReviewCall[]) => {
         receiptOnlyStep = canUseGenerationReceipts(calls) ? iterations.length : undefined;
       },
@@ -564,6 +594,10 @@ export async function runMastraAgentRuntime({
               ? !isRepairableGenerationFailure(record)
               : record.status.mutatesCanvas),
         ),
+      onRejectedProposal: protocolProcessorInput.onRejectedProposal,
+      onSingleImageConfirmed: (callId) => {
+        if (!iterations.length) confirmedImageCall = callId;
+      },
       readCounts: async (message) => {
         try {
           return await readImageOutputCounts(
@@ -860,7 +894,7 @@ export async function runMastraAgentRuntime({
             turnIndex: stepOffset + index,
             requestHash: hashRequest(step.request?.body),
             usage: normalizeUsage(step.usage),
-            processorCorrections: tracker.codesForStep(index),
+            processorCorrections: snapshotCorrections(index),
           });
         }
         await backfillPersistedStepTelemetry({ runId, updates, contextBudget });
@@ -921,6 +955,16 @@ export async function runMastraAgentRuntime({
         : undefined;
     };
     const lastIteration = iterations.at(-1);
+    if (suppressedImageCallId && iterations.length <= 1 && !blockedReason && !finalToolGuidance) {
+      const calls = lastIteration?.toolCalls ?? [];
+      const notice =
+        calls.length === 1 &&
+        calls[0].id === suppressedImageCallId &&
+        submittedGenerationNotice(calls, toolRecords, request.responseLanguage ?? userMessage);
+      if (!notice) throw new Error("Missing generation receipt after narration replacement");
+      finalToolGuidance = notice;
+      replacedWithReceipt = true;
+    }
     const submissionNotice = verifiedNotice();
     // Spent corrections end the run, but a final reply that only asks, offers or declines is shown.
     exhaustedTextDelivered = Boolean(
@@ -952,7 +996,7 @@ export async function runMastraAgentRuntime({
     ) {
       throw new Error("Agent V2 protocol violation: processor correction budget exhausted");
     }
-    let finalText = lastIteration?.text || fullOutput.text;
+    let finalText = lastIteration?.text ?? stepResults.at(-1)?.text ?? "";
     if (useInventoryAfterCorrection()) finalText = progressMarker;
     let finalViolation = detectMastraProtocolViolation({
       deliverableLedger: request.deliverableLedger,
@@ -1038,6 +1082,18 @@ export async function runMastraAgentRuntime({
     if (request.deliverableLedger && isInventoryReply(finalText)) {
       await refreshProgress(request, projectId, userId);
       finalText = `<message>${renderInventory(request.deliverableLedger, finalText, request.responseLanguage ?? userMessage)}</message>`;
+    }
+    if (
+      !finalToolGuidance &&
+      !finalText.trim() &&
+      finalRunStatus === "completed" &&
+      stopAfterSubmission
+    ) {
+      finalToolGuidance = submittedGenerationNotice(
+        iterations.at(-1)?.toolCalls ?? [],
+        toolRecords,
+        request.responseLanguage ?? userMessage,
+      );
     }
     const textResult = await streamFinalText(
       finalToolGuidance ? `<message>${finalToolGuidance}</message>` : finalText,

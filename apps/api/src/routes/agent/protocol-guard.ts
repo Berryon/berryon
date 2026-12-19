@@ -129,6 +129,8 @@ export function detectMastraProtocolViolation(
 export function buildMastraProtocolProcessor(input: {
   deliverableLedger?: PackProgress[];
   reviewOutput?: ReviewOutput;
+  onRejectedProposal?: (names: string[]) => void;
+  replaceImageNarration?: (callId: string) => boolean;
   onReviewUnavailable?: (calls: ReviewCall[]) => void;
   toolHistory?: ReviewToolHistory;
   getEvidence?: () => ActionEvidence[];
@@ -156,14 +158,16 @@ export function buildMastraProtocolProcessor(input: {
             : reason,
           options,
         );
+      const toolNames = args.toolCalls?.map((tool) => tool.toolName) ?? [];
       const recordViolation = (code: string) => {
+        if (code !== "OUTPUT_REVIEW_UNAVAILABLE" && toolNames.length)
+          input.onRejectedProposal?.(toolNames);
         input.violations.push(code);
         input.tracker?.record("protocol", code);
       };
       const runCorrectionCount = () => input.tracker?.totalCount ?? input.violations.length;
       const canRetryWithinLimit = (limit = MAX_AGENT_PROTOCOL_CORRECTIONS) =>
         args.retryCount < limit && runCorrectionCount() <= MAX_RUN_PROTOCOL_CORRECTIONS;
-      const toolNames = args.toolCalls?.map((tool) => tool.toolName) ?? [];
       const priorTools = history.scope;
       for (const call of args.toolCalls ?? []) history.record(call.toolName, call.args);
       const rejectNarration = () => {
@@ -192,6 +196,7 @@ export function buildMastraProtocolProcessor(input: {
             constraints,
           },
           input.reviewOutput,
+          input.replaceImageNarration,
         ).then((code) => {
           // Language alone never exhausts the run or suppresses a valid tool.
           if (
