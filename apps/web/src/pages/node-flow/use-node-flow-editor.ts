@@ -255,13 +255,11 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
           : null;
     };
     window.addEventListener("mousemove", move, { passive: true });
-    window.addEventListener("pointerenter", refreshBounds, { passive: true });
     window.addEventListener("resize", refreshBounds, { passive: true });
     window.addEventListener("scroll", refreshBounds, { passive: true, capture: true });
     return () => {
       observer?.disconnect();
       window.removeEventListener("mousemove", move);
-      window.removeEventListener("pointerenter", refreshBounds);
       window.removeEventListener("resize", refreshBounds);
       window.removeEventListener("scroll", refreshBounds, true);
     };

@@ -9,7 +9,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 let inflightScan: Promise<void> | null = null;
 
 // Short per-batch transactions avoid pinning PostgreSQL's VACUUM xmin horizon across large
-// catch-up windows while transaction-scoped advisory locks remain safe under PgBouncer pooling.
+// catch-up windows; transaction-scoped try-lock coordinates window claims under PgBouncer.
 export async function scanAgentHealth() {
   if (inflightScan) return inflightScan;
   const run = runScanAgentHealth().finally(() => {

@@ -18,6 +18,52 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const migrationsFolder = path.resolve(__dirname, "../../drizzle");
 
+async function backfillPendingProjectEditorTypes(client: postgres.Sql) {
+  let lastId: string | null = null;
+  while (true) {
+    const updated: Array<{ id: string }> = lastId
+      ? await client<Array<{ id: string }>>`
+          WITH batch AS (
+            SELECT id
+            FROM "projects"
+            WHERE "editor_type" = 'pending' AND id > ${lastId}::uuid
+            ORDER BY id
+            LIMIT 500
+          )
+          UPDATE "projects" p
+          SET "editor_type" = CASE
+            WHEN p."canvas_data"->>'format' = 'berryon-node-flow' THEN 'flow'
+            ELSE 'canvas'
+          END
+          FROM batch
+          WHERE p.id = batch.id
+          RETURNING p.id
+        `
+      : await client<Array<{ id: string }>>`
+          WITH batch AS (
+            SELECT id
+            FROM "projects"
+            WHERE "editor_type" = 'pending'
+            ORDER BY id
+            LIMIT 500
+          )
+          UPDATE "projects" p
+          SET "editor_type" = CASE
+            WHEN p."canvas_data"->>'format' = 'berryon-node-flow' THEN 'flow'
+            ELSE 'canvas'
+          END
+          FROM batch
+          WHERE p.id = batch.id
+          RETURNING p.id
+        `;
+    if (updated.length === 0) break;
+    for (const row of updated) {
+      if (lastId === null || row.id > lastId) lastId = row.id;
+    }
+    if (updated.length < 500) break;
+  }
+}
+
 async function main() {
   // Prefer unpooled direct Postgres URL in production when configured (recommended on Neon
   // for advisory locks and CONCURRENTLY index builds), never overriding test DB URLs.
@@ -47,6 +93,7 @@ async function main() {
 
   try {
     await migrate(db, { migrationsFolder });
+    await backfillPendingProjectEditorTypes(client);
     console.log("[db:migrate] done");
   } catch (error) {
     console.error("[db:migrate] failed:", error);

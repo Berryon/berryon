@@ -211,33 +211,6 @@ export async function ensureConcurrentIndexes(client: postgres.Sql): Promise<voi
   // active transaction to finish its snapshot phase does not abort the build prematurely.
   await client.unsafe("SET lock_timeout = 0");
 
-  const editorTypeCols = await client<Array<{ column_name: string }>>`
-    SELECT column_name
-    FROM information_schema.columns
-    WHERE table_schema = current_schema()
-      AND table_name = 'projects'
-      AND column_name = 'editor_type'
-  `;
-  if (editorTypeCols.length > 0) {
-    while (true) {
-      const updated = await client<Array<{ id: string }>>`
-        WITH batch AS (
-          SELECT id
-          FROM "projects"
-          WHERE "editor_type" = 'canvas'
-            AND "canvas_data"->>'format' = 'berryon-node-flow'
-          LIMIT 500
-        )
-        UPDATE "projects" p
-        SET "editor_type" = 'flow'
-        FROM batch
-        WHERE p.id = batch.id
-        RETURNING p.id
-      `;
-      if (updated.length < 500) break;
-    }
-  }
-
   for (const spec of CONCURRENT_INDEXES) {
     const valid = existingMap.get(spec.name);
     if (valid === true) continue;

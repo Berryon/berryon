@@ -1,4 +1,5 @@
-ALTER TABLE "projects" ADD COLUMN IF NOT EXISTS "editor_type" text DEFAULT 'canvas' NOT NULL;--> statement-breakpoint
+ALTER TABLE "projects" ADD COLUMN IF NOT EXISTS "editor_type" text DEFAULT 'pending' NOT NULL;--> statement-breakpoint
+ALTER TABLE "projects" ALTER COLUMN "editor_type" SET DEFAULT 'canvas';--> statement-breakpoint
 CREATE OR REPLACE FUNCTION sync_projects_editor_type() RETURNS trigger AS $$
 BEGIN
   NEW.editor_type := CASE WHEN NEW.canvas_data->>'format' = 'berryon-node-flow' THEN 'flow' ELSE 'canvas' END;
