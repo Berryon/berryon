@@ -1,41 +1,77 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
-import { db } from "../db";
+import { db, getSqlClient } from "../db";
 import { agentHealthCursor, agentIssueOccurrences, agentIssues } from "../db/schema";
 import { detectHealthSignals, linkedAgentTask } from "./agent-health-signals";
 import { recheckPasses } from "./agent-health-write";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-// Lock across API replicas. Overlap the previous sweep for callbacks committing near the edge.
-// Initial history is bounded; existing issues persist independently of the dashboard window.
+let inflightScan: Promise<void> | null = null;
+
+// Short per-batch transactions avoid pinning PostgreSQL's VACUUM xmin horizon across large
+// catch-up windows while a session advisory lock coordinates replicas across the whole scan.
 export async function scanAgentHealth() {
-  await db.transaction(async (tx) => {
-    // Wait for the first sweep so concurrent overviews never see a false zero.
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('berryon:agent-health:v1'))`);
-    const [window] = await tx.execute<{ since: string; until: string }>(sql`
-      SELECT coalesce(scanned_at - interval '10 minutes', now() - interval '30 days') AS since,
-        now() AS until
-      FROM (SELECT (SELECT scanned_at FROM agent_health_cursor WHERE id='main') AS scanned_at) w
-      WHERE scanned_at IS NULL OR scanned_at < now() - interval '15 seconds'`);
-    if (!window) return;
-    const ids = await tx.execute<{ id: string }>(sql`
-      SELECT id FROM agent_runs
-      WHERE updated_at >= ${window.since} AND updated_at < ${window.until}
-      UNION
-      SELECT r.id FROM generation_tasks t JOIN agent_runs r
-        ON ${linkedAgentTask}
-      WHERE t.updated_at >= ${window.since} AND t.updated_at < ${window.until}
-      ORDER BY id`);
-    for (let offset = 0; offset < ids.length; offset += 200) {
-      const batch = ids.slice(offset, offset + 200).map((row) => row.id);
-      await recordCandidates(tx, batch);
-    }
-    const scannedAt = new Date(window.until);
-    await tx
-      .insert(agentHealthCursor)
-      .values({ id: "main", scannedAt })
-      .onConflictDoUpdate({ target: agentHealthCursor.id, set: { scannedAt } });
+  if (inflightScan) return inflightScan;
+  const run = runScanAgentHealth().finally(() => {
+    if (inflightScan === run) inflightScan = null;
   });
+  inflightScan = run;
+  return run;
+}
+
+async function runScanAgentHealth() {
+  const lockConn = await getSqlClient().reserve();
+  let lockHeld = false;
+  try {
+    await lockConn`SELECT pg_advisory_lock(hashtext('berryon:agent-health:v1'))`;
+    lockHeld = true;
+
+    const claim = await db.transaction(async (tx) => {
+      const [window] = await tx.execute<{ since: string; until: string }>(sql`
+        SELECT coalesce(scanned_at - interval '10 minutes', now() - interval '30 days') AS since,
+          now() AS until
+        FROM (SELECT (SELECT scanned_at FROM agent_health_cursor WHERE id='main') AS scanned_at) w
+        WHERE scanned_at IS NULL OR scanned_at < now() - interval '15 seconds'`);
+      if (!window) return null;
+      const ids = await tx.execute<{ id: string }>(sql`
+        SELECT id FROM agent_runs
+        WHERE updated_at >= ${window.since} AND updated_at < ${window.until}
+        UNION
+        SELECT r.id FROM generation_tasks t JOIN agent_runs r
+          ON ${linkedAgentTask}
+        WHERE t.updated_at >= ${window.since} AND t.updated_at < ${window.until}
+        ORDER BY id`);
+      return { window, ids: ids.map((row) => row.id) };
+    });
+
+    if (!claim) return;
+
+    for (let offset = 0; offset < claim.ids.length; offset += 200) {
+      const batch = claim.ids.slice(offset, offset + 200);
+      await db.transaction(async (tx) => {
+        await recordCandidates(tx, batch);
+      });
+    }
+
+    const scannedAt = new Date(claim.window.until);
+    await db.transaction(async (tx) => {
+      await tx
+        .insert(agentHealthCursor)
+        .values({ id: "main", scannedAt })
+        .onConflictDoUpdate({
+          target: agentHealthCursor.id,
+          set: { scannedAt: sql`GREATEST(${agentHealthCursor.scannedAt}, EXCLUDED.scanned_at)` },
+        });
+    });
+  } finally {
+    try {
+      if (lockHeld) {
+        await lockConn`SELECT pg_advisory_unlock(hashtext('berryon:agent-health:v1'))`;
+      }
+    } finally {
+      lockConn.release();
+    }
+  }
 }
 
 async function recordCandidates(tx: Tx, runIds: string[]) {

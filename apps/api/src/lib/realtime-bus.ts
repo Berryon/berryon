@@ -16,6 +16,12 @@ export type RealtimeEvent =
       status: string;
     }
   | {
+      kind: "generation_task_user";
+      userId: string;
+      taskId: string;
+      status: string;
+    }
+  | {
       kind: "agent_question";
       projectId: string;
       runId: string;
@@ -84,6 +90,9 @@ function dispatchLocal(event: RealtimeEvent) {
   if ("projectId" in event && event.projectId) {
     emitter.emit(`project:${event.projectId}`, event);
   }
+  if ("userId" in event && event.userId) {
+    emitter.emit(`user:${event.userId}`, event);
+  }
 }
 
 function isRealtimeEvent(value: unknown): value is WireRealtimePayload {
@@ -91,6 +100,7 @@ function isRealtimeEvent(value: unknown): value is WireRealtimePayload {
   const kind = (value as { kind?: unknown }).kind;
   return (
     kind === "generation_task" ||
+    kind === "generation_task_user" ||
     kind === "agent_question" ||
     kind === "canvas_ack" ||
     kind === "generation_clearance" ||
@@ -196,6 +206,18 @@ export function subscribeProjectEvents(
 ): () => void {
   ensureRealtimeListener();
   const channel = `project:${projectId}`;
+  emitter.on(channel, handler);
+  return () => {
+    emitter.off(channel, handler);
+  };
+}
+
+export function subscribeUserEvents(
+  userId: string,
+  handler: (event: RealtimeEvent) => void,
+): () => void {
+  ensureRealtimeListener();
+  const channel = `user:${userId}`;
   emitter.on(channel, handler);
   return () => {
     emitter.off(channel, handler);

@@ -15,15 +15,30 @@ import { ok } from "../../lib/response";
 import { reviewDocument } from "./document";
 import { reject, withAccess } from "./helpers";
 
+const PRESENCE_PRUNE_INTERVAL_MS = 10_000;
+const lastPresencePruneAt = new Map<string, number>();
+
+function shouldPruneExpiredPresence(projectId: string, nowMs: number): boolean {
+  if (process.env.NODE_ENV === "test") return true;
+  const last = lastPresencePruneAt.get(projectId) ?? 0;
+  if (nowMs - last < PRESENCE_PRUNE_INTERVAL_MS) return false;
+  if (lastPresencePruneAt.size >= 2_000) {
+    const oldest = lastPresencePruneAt.keys().next().value;
+    if (oldest !== undefined) lastPresencePruneAt.delete(oldest);
+  }
+  lastPresencePruneAt.set(projectId, nowMs);
+  return true;
+}
+
 export const syncRoute = new Hono().post(
   "/sync",
   zValidator("json", reviewSyncSchema),
   async (c) => {
     const input = c.req.valid("json");
-    const result = await withAccess(
+    const { response, rawCanvas } = await withAccess(
       c,
       input,
-      async (tx, auth, session): Promise<ReviewSyncResponse> => {
+      async (tx, auth, session): Promise<{ response: ReviewSyncResponse; rawCanvas?: unknown }> => {
         const now = new Date();
         const presence = {
           projectId: input.projectId,
@@ -45,25 +60,26 @@ export const syncRoute = new Hono().post(
           })
           .returning({ connectionId: projectReviewPresence.connectionId });
         if (!updatedPresence.length) reject(409, "Connection belongs to another viewer");
-        // Concurrent syncs may already hold their own expired lease while renewing it.
-        const expired = tx
-          .select({ connectionId: projectReviewPresence.connectionId })
-          .from(projectReviewPresence)
-          .where(
-            and(
-              eq(projectReviewPresence.projectId, input.projectId),
-              lt(projectReviewPresence.expiresAt, now),
-            ),
-          )
-          .for("update", { skipLocked: true });
-        await tx
-          .delete(projectReviewPresence)
-          .where(
-            and(
-              eq(projectReviewPresence.projectId, input.projectId),
-              inArray(projectReviewPresence.connectionId, expired),
-            ),
-          );
+        if (shouldPruneExpiredPresence(input.projectId, now.getTime())) {
+          const expired = tx
+            .select({ connectionId: projectReviewPresence.connectionId })
+            .from(projectReviewPresence)
+            .where(
+              and(
+                eq(projectReviewPresence.projectId, input.projectId),
+                lt(projectReviewPresence.expiresAt, now),
+              ),
+            )
+            .for("update", { skipLocked: true });
+          await tx
+            .delete(projectReviewPresence)
+            .where(
+              and(
+                eq(projectReviewPresence.projectId, input.projectId),
+                inArray(projectReviewPresence.connectionId, expired),
+              ),
+            );
+        }
         const online = await tx
           .select({
             connectionId: projectReviewPresence.connectionId,
@@ -162,18 +178,22 @@ export const syncRoute = new Hono().post(
             comments: grouped.get(t.id) ?? [],
           })),
         };
+        let rawCanvas: unknown;
         if (input.knownRevision !== revision) {
           const [stored] = await tx
             .select({ canvas: projects.canvasData })
             .from(projects)
             .where(eq(projects.id, input.projectId));
-          response.document = reviewDocument(resolveMediaKeys(stored.canvas));
+          rawCanvas = stored?.canvas;
         }
-        return response;
+        return { response, rawCanvas };
       },
       false,
       "share",
     );
-    return ok(c, result);
+    if (rawCanvas !== undefined) {
+      response.document = reviewDocument(resolveMediaKeys(rawCanvas));
+    }
+    return ok(c, response);
   },
 );

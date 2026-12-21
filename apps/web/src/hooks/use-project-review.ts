@@ -8,6 +8,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, quietApi, unwrap } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
+import { subscribeProjectRealtime } from "@/lib/project-realtime";
 import { isReviewAccessEnded, mergeReviewSync, reviewPollDelay } from "@/lib/review-sync-state";
 
 export type ReviewConnection = "loading" | "connected" | "disconnected" | "ended";
@@ -108,6 +109,11 @@ export function useProjectReview(access: ReviewAccess, getCamera?: () => ReviewC
     const offline = () => {
       if (current() && !ended()) transition("disconnected");
     };
+    const unsubscribeRealtime = token
+      ? () => {}
+      : subscribeProjectRealtime(projectId, (event) => {
+          if (event.kind === "project_review") wake();
+        });
     window.addEventListener("offline", offline);
     window.addEventListener("online", wake);
     window.addEventListener("focus", wake);
@@ -118,6 +124,7 @@ export function useProjectReview(access: ReviewAccess, getCamera?: () => ReviewC
       ++epoch.current;
       controller.abort();
       clearTimeout(timer);
+      unsubscribeRealtime();
       window.removeEventListener("offline", offline);
       window.removeEventListener("online", wake);
       window.removeEventListener("focus", wake);

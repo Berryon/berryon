@@ -15,9 +15,11 @@ vi.mock("./r2", () => ({
 import {
   assertSubmissionMediaModerated,
   classifyImageModeration,
+  clearMediaModerationCache,
   deleteBlockedUploads,
   imageKeysFromMediaInputs,
   isImageKey,
+  isImmutableModeratableKey,
   keyFromMediaUrl,
   MEDIA_BLOCKED_REASON,
   moderateImageKeys,
@@ -275,5 +277,43 @@ describe("submission gate", () => {
       }),
     ).resolves.toBeUndefined();
     expect(seen).toHaveLength(0);
+  });
+
+  it("caches clear verdicts only for server-finalized immutable keys and never caches presigned-PUT or blocked keys", async () => {
+    process.env.GENERATION_MEDIA_MODERATION_CACHE_IN_TEST = "1";
+    clearMediaModerationCache();
+    expect(isImmutableModeratableKey("generation-results/t1/a1/0.png")).toBe(true);
+    expect(isImmutableModeratableKey("assets/u1/img.png")).toBe(false);
+    expect(isImmutableModeratableKey("projects/u1/img.png")).toBe(false);
+    expect(isImmutableModeratableKey("uploads/u1/img.png")).toBe(false);
+    expect(isImmutableModeratableKey("media-uploads/u1/img.png")).toBe(false);
+    expect(isImmutableModeratableKey("staging/u1/img.png")).toBe(false);
+    expect(isImmutableModeratableKey("media-uploads/u1/staging/img.png")).toBe(false);
+    expect(isImmutableModeratableKey("generation-prepared/t1/a1/0.png")).toBe(false);
+
+    const seenClear = stubModeration(() => false);
+    const immutableKey = `generation-results/${randomUUID()}/a1/0.png`;
+    const presignedAssetKey = `assets/${randomUUID()}/mutable.png`;
+
+    await expect(moderateImageKeys([immutableKey])).resolves.toEqual({ kind: "clear" });
+    await expect(moderateImageKeys([immutableKey])).resolves.toEqual({ kind: "clear" });
+    expect(seenClear).toHaveLength(1);
+
+    await expect(moderateImageKeys([presignedAssetKey])).resolves.toEqual({ kind: "clear" });
+    await expect(moderateImageKeys([presignedAssetKey])).resolves.toEqual({ kind: "clear" });
+    expect(seenClear).toHaveLength(3);
+
+    const seenBlocked = stubModeration(() => true);
+    const badKey = `generation-results/${randomUUID()}/a1/blocked.png`;
+    await expect(moderateImageKeys([badKey])).resolves.toEqual({
+      kind: "blocked",
+      keys: [badKey],
+    });
+    await expect(moderateImageKeys([badKey])).resolves.toEqual({
+      kind: "blocked",
+      keys: [badKey],
+    });
+    expect(seenBlocked).toHaveLength(2);
+    clearMediaModerationCache();
   });
 });

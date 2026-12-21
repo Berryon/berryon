@@ -23,7 +23,7 @@ import {
   type PriceQuote,
   type PricingTariffSnapshot,
 } from "@repo/shared";
-import { and, count, eq, gt, inArray, isNull } from "drizzle-orm";
+import { and, count, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { db } from "../db";
 import { generationTasks, projects, user } from "../db/schema";
@@ -469,6 +469,33 @@ export async function assertProjectAccessTx(
       "FORBIDDEN",
     );
   }
+}
+
+export async function assertGenerationSubmissionRateAndActiveLimitTx(
+  tx: DbTransaction,
+  userId: string,
+  requestedCount = 1,
+) {
+  const windowStart = new Date(Date.now() - AI_GENERATION_LIMIT.windowMs);
+  const [counts] = await tx
+    .select({
+      recentCount: sql<number>`count(*) filter (where ${gt(generationTasks.createdAt, windowStart)})::int`,
+      activeCount: sql<number>`count(*) filter (where ${and(
+        inArray(generationTasks.status, ACTIVE_TASK_STATUSES),
+        isNull(generationTasks.deletedAt),
+      )})::int`,
+    })
+    .from(generationTasks)
+    .where(eq(generationTasks.userId, userId));
+  const recentCount = Number(counts?.recentCount ?? 0);
+  if (requestedCount > 0 && recentCount + requestedCount > AI_GENERATION_LIMIT.maxRequests) {
+    throw new GenerationTaskSubmissionError(
+      "Too many generation requests. Try again later.",
+      429,
+      ERROR_CODES.RATE_LIMITED,
+    );
+  }
+  return Number(counts?.activeCount ?? 0);
 }
 
 export async function getActiveTaskCountTx(tx: DbTransaction, userId: string) {

@@ -34,6 +34,7 @@ import { interpretNodeFlowCancelTasks, type NodeFlowCancelOutcome } from "@/lib/
 import { quoteNodeFlowRequest } from "@/lib/node-flow-quote";
 import { markNodeFlowRunCancelRequested } from "@/lib/node-flow-run-lifecycle";
 import { createNodeFlowSaveRetry, equalNodeFlowSaveSnapshot } from "@/lib/node-flow-save-retry";
+import { isProjectRealtimeConnected, subscribeProjectRealtime } from "@/lib/project-realtime";
 import { CanvasSaveTimeoutError, runWithSaveTimeout } from "@/lib/save-timeout";
 
 export interface NodeFlowRunOutcome {
@@ -302,7 +303,11 @@ export function useNodeFlow(
         if (!queue.isDirty()) return;
         const pending = pendingAttempt.current;
         if (pending) await write(pending);
-        if (equalNodeFlowSaveSnapshot(current.current, confirmedDocument.current, true)) return;
+        if (
+          current.current === confirmedDocument.current ||
+          equalNodeFlowSaveSnapshot(current.current, confirmedDocument.current, true)
+        )
+          return;
         await write({
           snapshot: nodeFlowDocumentSchema.parse({
             ...current.current,
@@ -768,13 +773,26 @@ export function useNodeFlow(
   useEffect(() => {
     if (!taskKey.replaceAll("|", "")) return;
     let active = true;
-    let timer: ReturnType<typeof setTimeout>;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let inFlight = false;
+    let queued = false;
     const targets = current.current.runs.flatMap((run) =>
       run.taskId && ["queued", "running"].includes(run.status)
         ? [{ runId: run.id, taskId: run.taskId }]
         : [],
     );
+    const activeTaskIds = new Set(targets.map((target) => target.taskId));
     const poll = async () => {
+      if (!active) return;
+      if (inFlight) {
+        queued = true;
+        return;
+      }
+      if (timer !== undefined) {
+        clearTimeout(timer);
+        timer = undefined;
+      }
+      inFlight = true;
       try {
         const response = await quietApi.api["generation-tasks"].status.$post({
           json: { taskIds: targets.map((target) => target.taskId), includePayload: false },
@@ -798,15 +816,30 @@ export function useNodeFlow(
       } catch {
         if (active) setPollingError(t("pollFailed"));
       } finally {
-        if (active) timer = setTimeout(poll, 4000);
+        inFlight = false;
+        if (active) {
+          if (queued) {
+            queued = false;
+            void poll();
+          } else {
+            const delay = isProjectRealtimeConnected(projectId) ? 15_000 : 4_000;
+            timer = setTimeout(poll, delay);
+          }
+        }
       }
     };
+    const unsubscribe = subscribeProjectRealtime(projectId, (event) => {
+      if (event.kind === "generation_task" && activeTaskIds.has(event.taskId)) {
+        void poll();
+      }
+    });
     void poll();
     return () => {
       active = false;
-      clearTimeout(timer);
+      unsubscribe();
+      if (timer !== undefined) clearTimeout(timer);
     };
-  }, [taskKey, change, t]);
+  }, [taskKey, projectId, change, t]);
 
   const cancel = useCallback(
     async (nodeId: string): Promise<NodeFlowCancelOutcome> => {

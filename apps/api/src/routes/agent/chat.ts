@@ -271,19 +271,43 @@ chatRoute.post("/", async (c) => {
       return ok(c, { runId: acceptedSteer.runId, duplicate: true, status: acceptedSteer.status });
   }
 
-  if (await isAgentRunBalanceBlocked(session.user.id)) {
+  const [
+    balanceBlocked,
+    rateLimitResult,
+    mediaAccessResult,
+    moodboardContext,
+    retrySkill,
+    dbMessages,
+  ] = await Promise.all([
+    isAgentRunBalanceBlocked(session.user.id),
+    agentChatRateLimit(session.user.id),
+    assertMediaResourceAccess(session.user.id, [
+      ...(body.referenceImages ?? []),
+      ...collectMediaReferences(body.canvasContext),
+    ])
+      .then(() => ({ ok: true as const }))
+      .catch(() => ({ ok: false as const })),
+    body.moodboardId
+      ? loadMoodboardContext(session.user.id, body.moodboardId)
+      : Promise.resolve(null),
+    body.selectedSkillVersion && body.selectedSkillId
+      ? loadAgentSkillVersion(
+          body.projectId,
+          session.user.id,
+          body.selectedSkillId,
+          body.selectedSkillVersion,
+        )
+      : Promise.resolve(undefined),
+    body.quoteToken ? Promise.resolve([]) : loadRecentAgentMessageHistory(body.projectId),
+  ]);
+
+  if (balanceBlocked) {
     return err(c, 402, "Insufficient balance", ERROR_CODES.INSUFFICIENT_BALANCE);
   }
 
-  const limit = await agentChatRateLimit(session.user.id);
-  if (limit) return limit.response(c);
+  if (rateLimitResult) return rateLimitResult.response(c);
 
-  try {
-    await assertMediaResourceAccess(session.user.id, [
-      ...(body.referenceImages ?? []),
-      ...collectMediaReferences(body.canvasContext),
-    ]);
-  } catch {
+  if (!mediaAccessResult.ok) {
     return errors.forbidden(
       c,
       "Reference images must be confirmed resources accessible to this account",
@@ -310,9 +334,6 @@ chatRoute.post("/", async (c) => {
     body.persistedContent = pinPreparation.persistedContent;
   }
 
-  const moodboardContext = body.moodboardId
-    ? await loadMoodboardContext(session.user.id, body.moodboardId)
-    : null;
   if (body.moodboardId && !moodboardContext) {
     return errors.notFound(c, "Moodboard not found");
   }
@@ -320,19 +341,8 @@ chatRoute.post("/", async (c) => {
   if (body.quoteToken) return submitQuotedChat(c, body, session.user.id, session.session.id);
   if (body.roleBindings) return errors.badRequest(c, "Approve a quote for the bound inputs");
 
-  const retrySkill =
-    body.selectedSkillVersion && body.selectedSkillId
-      ? await loadAgentSkillVersion(
-          body.projectId,
-          session.user.id,
-          body.selectedSkillId,
-          body.selectedSkillVersion,
-        )
-      : undefined;
   if (body.selectedSkillVersion && !retrySkill)
     return errors.badRequest(c, "Skill version is not available in this project's history");
-
-  const dbMessages = await loadRecentAgentMessageHistory(body.projectId);
   const chatHistory = dbMessages.map((m) => ({
     role: m.role as "user" | "assistant",
     content: m.content,
@@ -463,7 +473,7 @@ chatRoute.post("/", async (c) => {
   const runtimeIdentity = mastraModel?.identity ?? adapter?.identity;
   if (!runtimeIdentity) return errors.serviceUnavailable(c, "AI agent is not configured");
   // Usage before the run row exists is held, then written once the run starts.
-  const usageMeter = new AgentRunUsageMeter();
+  const usageMeter = new AgentRunUsageMeter(undefined, { deferred: true });
 
   const [
     preparedMemory,
@@ -632,44 +642,43 @@ chatRoute.post("/", async (c) => {
     projectMemoryCompactionSucceeded: preparedMemory.telemetry.compactionSucceeded,
     projectMemoryCompactedMessageCount: preparedMemory.telemetry.compactedMessageCount,
   };
-  const [persistedRequestSnapshot, started] = await Promise.all([
-    storeAgentRequestSnapshot({
+  const started = await startAgentRun({
+    runId,
+    projectId: body.projectId,
+    userId: session.user.id,
+    model: runtimeIdentity.model,
+    requestId: c.var.requestId,
+    selectedSkillId: skillRoute.skill?.id ?? null,
+    skillSnapshot: skillRoute.skill && snapshotForStorage(skillRoute.skill),
+    clientSubmissionId: body.clientSubmissionId,
+    userMessage: {
+      text: body.message,
+      content: body.persistedContent,
+    },
+  });
+  if (!started.duplicate) {
+    // Diagnostic snapshots are best-effort: upload asynchronously so R2 PUT never delays TTFT.
+    void storeAgentRequestSnapshot({
       projectId: body.projectId,
       runId,
       snapshot: requestSnapshot,
-    }).catch((snapshotError) => {
-      // Diagnostic snapshots are best-effort: a storage outage must never block
-      // the conversation itself. The run still persists without a snapshot.
-      appLogger.warn(
-        {
-          runId,
-          err: snapshotError instanceof Error ? snapshotError.message : String(snapshotError),
-        },
-        "failed to store agent request snapshot; continuing without it",
-      );
-      return null;
-    }),
-    startAgentRun({
-      runId,
-      projectId: body.projectId,
-      userId: session.user.id,
-      model: runtimeIdentity.model,
-      requestId: c.var.requestId,
-      selectedSkillId: skillRoute.skill?.id ?? null,
-      skillSnapshot: skillRoute.skill && snapshotForStorage(skillRoute.skill),
-      clientSubmissionId: body.clientSubmissionId,
-      userMessage: {
-        text: body.message,
-        content: body.persistedContent,
-      },
-    }),
-  ]);
-  if (!started.duplicate && persistedRequestSnapshot) {
-    void db
-      .update(agentRuns)
-      .set({ requestSnapshot: persistedRequestSnapshot })
-      .where(eq(agentRuns.id, runId))
-      .catch(() => undefined);
+    })
+      .then((persistedRequestSnapshot) => {
+        if (!persistedRequestSnapshot) return;
+        return db
+          .update(agentRuns)
+          .set({ requestSnapshot: persistedRequestSnapshot })
+          .where(eq(agentRuns.id, runId));
+      })
+      .catch((snapshotError) => {
+        appLogger.warn(
+          {
+            runId,
+            err: snapshotError instanceof Error ? snapshotError.message : String(snapshotError),
+          },
+          "failed to store agent request snapshot; continuing without it",
+        );
+      });
   }
 
   if (started.duplicate)
@@ -744,7 +753,10 @@ chatRoute.post("/", async (c) => {
                 "background project memory compaction failed",
               ),
             )
-            .finally(() => settleAgentRunChargeSafely(runId));
+            .finally(async () => {
+              await usageMeter.flush();
+              await settleAgentRunChargeSafely(runId);
+            });
         };
         return runMastraAgentRuntime({
           ...runtimeInput,
@@ -769,7 +781,10 @@ chatRoute.post("/", async (c) => {
         ...runtimeInput,
         stream,
         adapter,
-      }).finally(() => settleAgentRunChargeSafely(runId));
+      }).finally(async () => {
+        await usageMeter.flush();
+        await settleAgentRunChargeSafely(runId);
+      });
     }),
   );
 });

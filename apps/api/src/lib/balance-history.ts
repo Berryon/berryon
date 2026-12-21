@@ -40,6 +40,43 @@ export async function getBalanceHistory(
     HIDDEN_LEGACY_CREDIT_RECORD_TYPES.map((type) => sql`${type}`),
     sql`, `,
   );
+
+  const [hasLegacyRows] = (await db.execute(sql`
+    SELECT 1 AS present
+    FROM credit_records
+    WHERE user_id = ${userId} AND type NOT IN (${hidden})
+    LIMIT 1
+  `)) as unknown as Array<{ present: number }>;
+
+  if (!hasLegacyRows) {
+    const [rows, totals] = await Promise.all([
+      db.execute(sql`
+        SELECT id, 'ledger' AS source, type, amount_micro_usd, balance_after_micro_usd, metadata, created_at
+        FROM balance_ledger
+        WHERE user_id = ${userId}
+        ORDER BY created_at DESC, id DESC
+        LIMIT ${limit} OFFSET ${offset}
+      `),
+      db.execute(sql`
+        SELECT count(*)::int AS total
+        FROM balance_ledger
+        WHERE user_id = ${userId}
+      `),
+    ]);
+
+    const entries = (rows as unknown as Row[]).map((row) => ({
+      id: row.id,
+      source: row.source,
+      type: row.type,
+      amountMicroUsd: Number(row.amount_micro_usd),
+      balanceAfterMicroUsd: Number(row.balance_after_micro_usd),
+      metadata: row.metadata,
+      createdAt: new Date(row.created_at).toISOString(),
+    }));
+    const [totalRow] = totals as unknown as Array<{ total: number }>;
+    return { entries, total: totalRow?.total ?? 0 };
+  }
+
   const history = sql`
     SELECT id, 'ledger' AS source, type, amount_micro_usd, balance_after_micro_usd, metadata, created_at
     FROM balance_ledger

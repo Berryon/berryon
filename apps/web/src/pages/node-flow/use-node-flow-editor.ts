@@ -225,10 +225,24 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
     setEdges((previous) => syncNodeFlowEdgeSelection(previous, flow.document.edges, false));
   }, [flow.document.edges, setEdges]);
   useEffect(() => {
+    let cachedBounds: DOMRect | null = null;
+    let observedElement: Element | null = null;
+    const refreshBounds = () => {
+      const el = observedElement ?? window.document.querySelector(".react-flow");
+      if (el && el !== observedElement) {
+        observedElement = el;
+        observer?.observe(el);
+      }
+      cachedBounds = el ? el.getBoundingClientRect() : null;
+    };
+    const observer =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(refreshBounds) : null;
+    refreshBounds();
     const move = (event: MouseEvent) => {
       const point = { x: event.clientX, y: event.clientY };
       pasteSequence.move(point);
-      const bounds = window.document.querySelector(".react-flow")?.getBoundingClientRect();
+      if (!cachedBounds) refreshBounds();
+      const bounds = cachedBounds;
       pointer.current =
         bounds &&
         point.x >= bounds.left &&
@@ -238,8 +252,15 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
           ? point
           : null;
     };
-    window.addEventListener("mousemove", move);
-    return () => window.removeEventListener("mousemove", move);
+    window.addEventListener("mousemove", move, { passive: true });
+    window.addEventListener("resize", refreshBounds, { passive: true });
+    window.addEventListener("scroll", refreshBounds, { passive: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("mousemove", move);
+      window.removeEventListener("resize", refreshBounds);
+      window.removeEventListener("scroll", refreshBounds);
+    };
   }, [pasteSequence]);
 
   const commit = useCallback(

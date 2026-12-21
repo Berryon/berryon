@@ -85,4 +85,22 @@ describe("AgentRunUsageMeter.model", () => {
       }),
     });
   });
+
+  it("flushes deferred usage writes durably before settlement barrier", async () => {
+    const { runId } = await createRun();
+    const meter = new AgentRunUsageMeter(runId, { deferred: true });
+    await meter.record({
+      source: "output_review",
+      identity: { provider: "deepseek", model: "deepseek-flash" },
+      usage: { inputTokens: 100, outputTokens: 20 },
+    });
+    await meter.record({
+      source: "copy_verifier",
+      identity: { provider: "deepseek", model: "deepseek-flash" },
+      usage: { inputTokens: 200, outputTokens: 30 },
+    });
+    await meter.flush();
+    const rows = await db.select().from(agentRunUsage).where(eq(agentRunUsage.runId, runId));
+    expect(rows.map((row) => row.source).sort()).toEqual(["copy_verifier", "output_review"]);
+  });
 });

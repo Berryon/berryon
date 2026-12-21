@@ -100,6 +100,9 @@ export const assets = pgTable(
     uniqueIndex("assets_user_content_hash_idx")
       .on(table.userId, table.contentHash)
       .where(sql`${table.contentHash} is not null`),
+    index("idx_assets_thumbnail_r2_key")
+      .on(table.thumbnailR2Key)
+      .where(sql`${table.thumbnailR2Key} IS NOT NULL`),
   ],
 );
 

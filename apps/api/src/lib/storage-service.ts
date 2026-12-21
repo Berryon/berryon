@@ -98,16 +98,28 @@ export async function checkWorkspaceStorageQuota(
 
 // Drizzle's set builder silently drops computed property keys, so we build
 // the conflict set per asset type with explicit column names.
-function buildAssetIncrementSet(assetType: AssetType, fileSize: number) {
+function buildAssetIncrementSet(assetType: AssetType, fileSize: number, itemCount = 1) {
   const totalBytes = sql`${userStorageUsage.totalBytes} + ${fileSize}`;
   const updatedAt = new Date();
   switch (assetType) {
     case "image":
-      return { totalBytes, imageCount: sql`${userStorageUsage.imageCount} + 1`, updatedAt };
+      return {
+        totalBytes,
+        imageCount: sql`${userStorageUsage.imageCount} + ${itemCount}`,
+        updatedAt,
+      };
     case "video":
-      return { totalBytes, videoCount: sql`${userStorageUsage.videoCount} + 1`, updatedAt };
+      return {
+        totalBytes,
+        videoCount: sql`${userStorageUsage.videoCount} + ${itemCount}`,
+        updatedAt,
+      };
     case "prompt":
-      return { totalBytes, promptCount: sql`${userStorageUsage.promptCount} + 1`, updatedAt };
+      return {
+        totalBytes,
+        promptCount: sql`${userStorageUsage.promptCount} + ${itemCount}`,
+        updatedAt,
+      };
     case "audio":
       // Audio bytes count toward the storage quota; per-type counters stay image/video/prompt
       // until a dedicated audioCount column migration lands.
@@ -120,19 +132,20 @@ export async function incrementAssetStorageUsage(
   assetType: AssetType,
   fileSize: number,
   db: Pick<ReturnType<typeof getDb>, "insert"> = getDb(),
+  itemCount = 1,
 ): Promise<void> {
   await db
     .insert(userStorageUsage)
     .values({
       userId,
       totalBytes: fileSize,
-      imageCount: assetType === "image" ? 1 : 0,
-      videoCount: assetType === "video" ? 1 : 0,
-      promptCount: assetType === "prompt" ? 1 : 0,
+      imageCount: assetType === "image" ? itemCount : 0,
+      videoCount: assetType === "video" ? itemCount : 0,
+      promptCount: assetType === "prompt" ? itemCount : 0,
     })
     .onConflictDoUpdate({
       target: userStorageUsage.userId,
-      set: buildAssetIncrementSet(assetType, fileSize),
+      set: buildAssetIncrementSet(assetType, fileSize, itemCount),
     });
 }
 

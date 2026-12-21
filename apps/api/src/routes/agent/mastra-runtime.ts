@@ -158,7 +158,7 @@ export async function runMastraAgentRuntime({
   };
   const batch = { questionStep: questionState?.questionStep ?? false };
   let suspendedCallId: string | undefined;
-  const usageMeter = new AgentRunUsageMeter(runId);
+  const usageMeter = new AgentRunUsageMeter(runId, { deferred: true });
   const allMessageTexts: string[] = [];
   const toolRecords: ToolRecord[] = [];
   const iterations: IterationSnapshot[] = [];
@@ -1195,6 +1195,9 @@ export async function runMastraAgentRuntime({
     });
   } finally {
     clearTimeout(timer);
+    await usageMeter.flush().catch((flushError) => {
+      runtimeLogger.warn({ err: flushError, ...logCtx }, "Could not flush agent usage meter");
+    });
     const status: AgentRunTerminalStatus =
       abort.signal.reason === "agent_v2_runtime_timeout" || sessionError
         ? "failed"

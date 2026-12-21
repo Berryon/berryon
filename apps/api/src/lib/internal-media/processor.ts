@@ -10,6 +10,8 @@ import {
 } from "../image-processing";
 import { compositeLogo } from "../logo-composition";
 import {
+  deleteFromR2,
+  deleteManyFromR2,
   headR2Object,
   type R2HeadObjectResult,
   type UploadOptions,
@@ -64,6 +66,8 @@ export type FetchImplementation = (
 export type InternalMediaR2 = {
   head(key: string): Promise<R2HeadObjectResult | null>;
   upload(options: UploadOptions): Promise<UploadResult>;
+  delete?(key: string): Promise<void>;
+  deleteMany?(keys: readonly string[]): Promise<void>;
 };
 
 export type InternalMediaDeps = {
@@ -93,6 +97,8 @@ const MAX_CONCURRENT_OUTPUTS = 4;
 const defaultR2: InternalMediaR2 = {
   head: headR2Object,
   upload: uploadToR2,
+  delete: deleteFromR2,
+  deleteMany: deleteManyFromR2,
 };
 
 function remainingTime(deadlineAt: number): number {
@@ -709,6 +715,22 @@ async function materializeVideoOutput(
   return cover ? { ...saved, cover } : saved;
 }
 
+async function deleteKeysBestEffort(r2: InternalMediaR2, keys: readonly string[]): Promise<void> {
+  if (keys.length === 0) return;
+  if (r2.deleteMany) {
+    try {
+      await r2.deleteMany(keys);
+      return;
+    } catch (batchErr) {
+      console.error("[Internal Media] Batch cleanup failed, falling back:", batchErr);
+    }
+  }
+  if (r2.delete) {
+    const del = r2.delete;
+    await Promise.allSettled(keys.map((key) => del(key)));
+  }
+}
+
 async function mapWithConcurrency<T, R>(
   items: readonly T[],
   concurrency: number,
@@ -716,14 +738,24 @@ async function mapWithConcurrency<T, R>(
 ): Promise<R[]> {
   const results = new Array<R>(items.length);
   let nextIndex = 0;
+  let failed = false;
   const runners = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
-    while (nextIndex < items.length) {
+    while (!failed && nextIndex < items.length) {
       const index = nextIndex;
       nextIndex += 1;
-      results[index] = await worker(items[index]!);
+      try {
+        results[index] = await worker(items[index]!);
+      } catch (error) {
+        failed = true;
+        throw error;
+      }
     }
   });
-  await Promise.all(runners);
+  const settled = await Promise.allSettled(runners);
+  const rejected = settled.find(
+    (outcome): outcome is PromiseRejectedResult => outcome.status === "rejected",
+  );
+  if (rejected) throw rejected.reason;
   return results;
 }
 
@@ -757,35 +789,56 @@ export async function processMaterializeRequest(
   }
 
   remainingTime(deadlineAt);
-  const artifacts = await mapWithConcurrency(sorted, MAX_CONCURRENT_OUTPUTS, async (output) => {
-    remainingTime(deadlineAt);
-    const r2Key = createResultKey(request.taskId, request.attemptId, output.index, request.purpose);
-    if (output.mediaType === "video") {
-      return materializeVideoOutput(output, r2Key, request.purpose, {
+  const createdOrUnknownKeys = new Set<string>();
+  const trackedR2: InternalMediaR2 = {
+    ...r2,
+    async upload(options) {
+      createdOrUnknownKeys.add(options.key);
+      const result = await r2.upload(options);
+      if (result.created === false) {
+        createdOrUnknownKeys.delete(options.key);
+      }
+      return result;
+    },
+  };
+  try {
+    const artifacts = await mapWithConcurrency(sorted, MAX_CONCURRENT_OUTPUTS, async (output) => {
+      remainingTime(deadlineAt);
+      const r2Key = createResultKey(
+        request.taskId,
+        request.attemptId,
+        output.index,
+        request.purpose,
+      );
+      if (output.mediaType === "video") {
+        return materializeVideoOutput(output, r2Key, request.purpose, {
+          allowlist,
+          deadlineAt,
+          downloadTimeoutMs,
+          videoProbeTimeoutMs,
+          maxDownloadBytes,
+          maxOutputBytes,
+          fetchImpl,
+          r2: trackedR2,
+          videoProbe,
+        });
+      }
+      return materializeImageOutput(output, r2Key, {
         allowlist,
         deadlineAt,
         downloadTimeoutMs,
-        videoProbeTimeoutMs,
         maxDownloadBytes,
         maxOutputBytes,
         fetchImpl,
-        r2,
-        videoProbe,
+        r2: trackedR2,
       });
-    }
-    return materializeImageOutput(output, r2Key, {
-      allowlist,
-      deadlineAt,
-      downloadTimeoutMs,
-      maxDownloadBytes,
-      maxOutputBytes,
-      fetchImpl,
-      r2,
     });
-  });
-
-  remainingTime(deadlineAt);
-  return materializeResponseSchema.parse({ status: "succeeded", artifacts });
+    remainingTime(deadlineAt);
+    return materializeResponseSchema.parse({ status: "succeeded", artifacts });
+  } catch (error) {
+    await deleteKeysBestEffort(r2, [...createdOrUnknownKeys]);
+    throw error;
+  }
 }
 
 export function internalMediaErrorStatus(error: unknown): 400 | 409 | 413 | 422 | 504 {
