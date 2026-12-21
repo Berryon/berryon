@@ -138,4 +138,135 @@ describe("backfillPendingProjectEditorTypes", () => {
     `;
     expect(flowCount[0]?.cnt).toBe(20);
   });
+
+  it("completes deadlock-free with zero pending rows when a multi-project account is cascade-deleted concurrently", async () => {
+    const doomedUser = await createTestUser();
+    const survivorUser = await createTestUser();
+    const admin = openClient();
+
+    await admin`
+      INSERT INTO "projects" (id, user_id, name, canvas_data, editor_type)
+      SELECT
+        gen_random_uuid(),
+        CASE WHEN g <= 25 THEN ${doomedUser.id} ELSE ${survivorUser.id} END,
+        'Cascade ' || g,
+        CASE WHEN g % 4 = 0 THEN '{"format":"berryon-node-flow","version":2}'::json ELSE '[]'::json END,
+        'canvas'
+      FROM generate_series(1, 55) g
+    `;
+    await admin`
+      UPDATE "projects"
+      SET "editor_type" = 'pending'
+      WHERE user_id IN (${doomedUser.id}, ${survivorUser.id})
+    `;
+
+    const [doomedFirst] = await admin<Array<{ id: string }>>`
+      SELECT id FROM "projects" WHERE user_id = ${doomedUser.id} ORDER BY id DESC LIMIT 1
+    `;
+    const blocker = openClient();
+    const deleter = openClient();
+    const runner = openClient();
+
+    let releaseBlocker!: () => void;
+    const blockerHeld = new Promise<void>((resolve) => {
+      releaseBlocker = resolve;
+    });
+    let lockReadyResolve!: () => void;
+    const lockReady = new Promise<void>((resolve) => {
+      lockReadyResolve = resolve;
+    });
+
+    const blockerTx = blocker.begin(async (tx) => {
+      await tx`UPDATE "projects" SET name = 'Held before cascade' WHERE id = ${doomedFirst!.id}`;
+      lockReadyResolve();
+      await blockerHeld;
+    });
+
+    await lockReady;
+    const deletePromise = deleter`DELETE FROM "user" WHERE id = ${doomedUser.id}`;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    const backfillPromise = backfillPendingProjectEditorTypes(runner, 10);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    releaseBlocker();
+
+    await Promise.all([blockerTx, deletePromise, backfillPromise]);
+
+    const remaining = await admin<Array<{ cnt: number }>>`
+      SELECT count(*)::int AS cnt
+      FROM "projects"
+      WHERE user_id IN (${doomedUser.id}, ${survivorUser.id}) AND "editor_type" = 'pending'
+    `;
+    expect(remaining[0]?.cnt).toBe(0);
+
+    const survivorSummary = await admin<Array<{ editor_type: string; cnt: number }>>`
+      SELECT "editor_type", count(*)::int AS cnt
+      FROM "projects"
+      WHERE user_id = ${survivorUser.id}
+      GROUP BY "editor_type"
+      ORDER BY "editor_type"
+    `;
+    expect(survivorSummary).toEqual([
+      { editor_type: "canvas", cnt: 23 },
+      { editor_type: "flow", cnt: 7 },
+    ]);
+  });
+
+  it("backfills skipped rows after a concurrent multi-project account delete rolls back", async () => {
+    const owner = await createTestUser();
+    const admin = openClient();
+
+    await admin`
+      INSERT INTO "projects" (id, user_id, name, canvas_data, editor_type)
+      SELECT
+        gen_random_uuid(),
+        ${owner.id},
+        'Rollback ' || g,
+        CASE WHEN g % 3 = 0 THEN '{"format":"berryon-node-flow","version":2}'::json ELSE '[]'::json END,
+        'canvas'
+      FROM generate_series(1, 24) g
+    `;
+    await admin`UPDATE "projects" SET "editor_type" = 'pending' WHERE user_id = ${owner.id}`;
+
+    const deleter = openClient();
+    const runner = openClient();
+
+    let releaseRollback!: () => void;
+    const rollbackGate = new Promise<void>((resolve) => {
+      releaseRollback = resolve;
+    });
+    let deleteExecuted!: () => void;
+    const deleteReady = new Promise<void>((resolve) => {
+      deleteExecuted = resolve;
+    });
+
+    const rolledBackTx = deleter
+      .begin(async (tx) => {
+        await tx`DELETE FROM "user" WHERE id = ${owner.id}`;
+        deleteExecuted();
+        await rollbackGate;
+        throw new Error("intentional rollback");
+      })
+      .catch(() => undefined);
+
+    await deleteReady;
+    const backfillPromise = backfillPendingProjectEditorTypes(runner, 8);
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    releaseRollback();
+
+    await rolledBackTx;
+    const stats = await backfillPromise;
+    expect(stats.updated).toBe(24);
+
+    const summary = await admin<Array<{ editor_type: string; cnt: number }>>`
+      SELECT "editor_type", count(*)::int AS cnt
+      FROM "projects"
+      WHERE user_id = ${owner.id}
+      GROUP BY "editor_type"
+      ORDER BY "editor_type"
+    `;
+    expect(summary).toEqual([
+      { editor_type: "canvas", cnt: 16 },
+      { editor_type: "flow", cnt: 8 },
+    ]);
+  });
 });
