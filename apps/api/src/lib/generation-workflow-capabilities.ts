@@ -38,6 +38,7 @@ const APIMART_VIDEO_MODELS = [
   "kling-v4.5-preview",
   "kling-v3-pro",
   "seedance-v1.5-pro",
+  "seedance-2.6",
   "seedance-2.0",
   ...SEEDANCE_2_5_WORKFLOW_VIDEO_MODELS,
   "seedance-2.0-fast",

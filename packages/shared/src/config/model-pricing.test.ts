@@ -360,6 +360,9 @@ describe("supplier and Cloud price matrix", () => {
       ["seedance-2.5", "480p", 120_100],
       ["seedance-2.5", "720p", 270_000],
       ["seedance-2.5", "1080p", 668_250],
+      ["seedance-2.6", "720p", 252_720],
+      ["seedance-2.6", "1080p", 622_080],
+      ["seedance-2.6", "4k", 1_010_880],
       ["muse-video-2", "720p", 80_000],
     ] as const) {
       for (let duration = 1; duration <= 31; duration++) {

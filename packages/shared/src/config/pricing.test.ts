@@ -155,6 +155,21 @@ describe("supplier pricing transparency catalog", () => {
         resolution: "720p",
         duration: 5,
       }).microUsd,
+      "seedance-2.6-720p-5s": quoteVideoMicroUsd({
+        modelId: "seedance-2.6",
+        resolution: "720p",
+        duration: 5,
+      }).microUsd,
+      "seedance-2.6-1080p-5s": quoteVideoMicroUsd({
+        modelId: "seedance-2.6",
+        resolution: "1080p",
+        duration: 5,
+      }).microUsd,
+      "seedance-2.6-4k-5s": quoteVideoMicroUsd({
+        modelId: "seedance-2.6",
+        resolution: "4k",
+        duration: 5,
+      }).microUsd,
       "seedance-2.5-480p-5s": quoteVideoMicroUsd({
         modelId: "seedance-2.5",
         resolution: "480p",

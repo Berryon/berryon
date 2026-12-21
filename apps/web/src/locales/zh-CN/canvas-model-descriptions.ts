@@ -30,6 +30,7 @@ export const modelDescriptions = {
     kling_45_preview: "3–45 秒，原生音画同步，支持首尾帧",
     kling_v3_pro: "运动稳定，支持原生音频",
     seedance_v1_5_pro: "短片质感好，支持原生音频",
+    seedance_2_6: "4–30 秒，支持 720p/1080p/4K、原生音频、首尾帧与最多 30 张参考图",
     seedance_2_5: "最长 30 秒的有声文生视频",
     seedance_2_5_flash: "更快的 480p/720p 有声文生视频，4–30 秒",
     seedance_2_0: "电影感短片，支持多参考控制",
