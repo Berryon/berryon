@@ -71,6 +71,15 @@ const APIMART_VIDEO_MODEL_CONFIGS: Record<
     defaultResolution: "720p",
     useImageWithRoles: true,
   },
+  "seedance-2.6": {
+    model: "seedance-2-6",
+    aspectRatioField: "size",
+    autoAspectRatioValue: "adaptive",
+    audioField: "generate_audio",
+    defaultResolution: "720p",
+    defaultDuration: 5,
+    useImageWithRoles: true,
+  },
   "seedance-2.0": {
     model: "doubao-seedance-2.0",
     aspectRatioField: "size",
@@ -412,6 +421,7 @@ export function buildApimartVideoGenerationBody(
     throw new Error("audio is not supported for this video model");
   applyVideoMedia(body, config, media);
   if (config.model === "kling-v4.5-preview" && body.image_urls?.length) delete body.aspect_ratio;
+  if (config.model === "seedance-2-6" && body.image_with_roles?.length) body.size = "adaptive";
   return body;
 }
 

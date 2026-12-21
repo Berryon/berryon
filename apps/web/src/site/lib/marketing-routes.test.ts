@@ -55,3 +55,22 @@ test("Muse navigation and the footer open the dedicated model page in each local
     assert.equal(getLocalizedPath(href, locale), locale === "en" ? href : `/${locale}${href}`);
   }
 });
+
+test("Seedance 2.6 navigation and the footer open the dedicated model page in each locale", () => {
+  const name = getMarketingModelName("seedance-2.6");
+  assert.equal(name, "Seedance 2.6");
+  const href = getMarketingModelRoute("seedance-2.6");
+  assert.equal(href, "/seedance-2-6");
+  assert.ok(STATIC_MARKETING_PATHS.includes(href));
+  for (const locale of MARKETING_LOCALES) {
+    const header = getMainNavigation(locale).flatMap((item) => item.groups ?? []);
+    for (const groups of [header, getFooterNavigation(locale)]) {
+      assert.ok(
+        groups.some((group) =>
+          group.links.some((link) => link.label === name && link.href === href),
+        ),
+      );
+    }
+    assert.equal(getLocalizedPath(href, locale), locale === "en" ? href : `/${locale}${href}`);
+  }
+});

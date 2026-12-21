@@ -546,6 +546,18 @@ export const VIDEO_MODEL_REGISTRY: Record<BuiltInVideoModel, VideoModelConfig> =
     supportedAspectRatios: ["16:9", "9:16", "1:1"],
     supportsAudio: true,
   },
+  "seedance-2.6": {
+    id: "seedance-2.6",
+    name: "Seedance 2.6",
+    provider: "apimart",
+    supportedDurations: [...seedance25.capabilities.supportedDurations],
+    defaultDuration: 5,
+    supportedAspectRatios: ["auto", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"],
+    supportedResolutions: ["720p", "1080p", "4k"],
+    supportsStartEndFrames: true,
+    supportsAudio: true,
+    maxReferenceImages: 30,
+  },
   "seedance-2.0": {
     id: "seedance-2.0",
     name: "Seedance 2.0",

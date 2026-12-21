@@ -408,15 +408,16 @@ export function quoteVideoMicroUsd(
 const RESOLUTION_RATE_SOURCES: Partial<
   Record<PricingProfileId, Partial<Record<VideoResolution, VideoResolution>>>
 > = {
-  "video-happy-horse": { "480p": "720p", "768p": "720p", "2k": "1080p" },
-  "video-edit-happy-horse": { "480p": "720p", "768p": "720p", "2k": "1080p" },
-  "video-seedance-2": { "768p": "720p", "2k": "1080p" },
+  "video-happy-horse": { "480p": "720p", "768p": "720p", "2k": "1080p", "4k": "1080p" },
+  "video-edit-happy-horse": { "480p": "720p", "768p": "720p", "2k": "1080p", "4k": "1080p" },
+  "video-seedance-2": { "768p": "720p", "2k": "1080p", "4k": "1080p" },
+  "video-seedance-2-6": { "480p": "720p", "768p": "720p", "2k": "1080p" },
   ...SEEDANCE_2_5_RESOLUTION_RATE_SOURCES,
-  "video-seedance-2-fast": { "768p": "720p", "1080p": "720p", "2k": "720p" },
-  "video-minimax-h3": { "480p": "2k", "720p": "2k", "1080p": "2k" },
-  "video-grok-imagine-1-5": { "768p": "720p", "2k": "1080p" },
-  "video-happywan": { "768p": "720p", "2k": "1080p" },
-  "video-happywan-prime": { "768p": "720p", "2k": "1080p" },
+  "video-seedance-2-fast": { "768p": "720p", "1080p": "720p", "2k": "720p", "4k": "720p" },
+  "video-minimax-h3": { "480p": "2k", "720p": "2k", "1080p": "2k", "4k": "2k" },
+  "video-grok-imagine-1-5": { "768p": "720p", "2k": "1080p", "4k": "1080p" },
+  "video-happywan": { "768p": "720p", "2k": "1080p", "4k": "1080p" },
+  "video-happywan-prime": { "768p": "720p", "2k": "1080p", "4k": "1080p" },
 };
 
 function resolutionListMicroUsd(profileId: PricingProfileId, resolution: VideoResolution) {

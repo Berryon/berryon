@@ -14,7 +14,11 @@ import { usdToMicroUsd } from "./billing";
 import { BERRYON_USAGE_MARKUP_RATE } from "./pricing";
 import { getActivePricingTariffs } from "./pricing-tariff-store";
 import type { PricingTariffSnapshot } from "./pricing-tariffs";
-import { SEEDANCE_2_5_PRICING_PROFILES, type Seedance25PricingProfileId } from "./seedance-2-5";
+import {
+  SEEDANCE_2_5_DURATIONS,
+  SEEDANCE_2_5_PRICING_PROFILES,
+  type Seedance25PricingProfileId,
+} from "./seedance-2-5";
 
 export type PricingProfileId =
   | "image-basic"
@@ -40,6 +44,7 @@ export type PricingProfileId =
   | "video-kling"
   | "video-veo"
   | "video-seedance"
+  | "video-seedance-2-6"
   | Seedance25PricingProfileId
   | "video-seedance-2"
   | "video-seedance-2-fast"
@@ -444,6 +449,15 @@ export const PRICING_PROFILES: Record<PricingProfileId, PricingProfile> = {
       "480p": durationMicroUsdFromList(SEEDANCE_2_PUBLIC_480_USD_PER_SECOND, DURATIONS_4_TO_15),
       "720p": durationMicroUsdFromList(SEEDANCE_2_PUBLIC_720_USD_PER_SECOND, DURATIONS_4_TO_15),
       "1080p": durationMicroUsdFromList(SEEDANCE_2_PUBLIC_1080_USD_PER_SECOND, DURATIONS_4_TO_15),
+    },
+  },
+  "video-seedance-2-6": {
+    id: "video-seedance-2-6",
+    baseMicroUsd: listUsd(0.25272),
+    resolutionDurationMicroUsdMatrix: {
+      "720p": durationMicroUsdFromList(0.25272, SEEDANCE_2_5_DURATIONS),
+      "1080p": durationMicroUsdFromList(0.62208, SEEDANCE_2_5_DURATIONS),
+      "4k": durationMicroUsdFromList(1.01088, SEEDANCE_2_5_DURATIONS),
     },
   },
   // APIMart Gold list prices checked 2026-11-17:

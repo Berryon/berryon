@@ -305,7 +305,7 @@ export const videoAspectRatioSchema = z.enum([
 
 export type VideoAspectRatio = z.infer<typeof videoAspectRatioSchema>;
 
-export const videoResolutionSchema = z.enum(["480p", "720p", "768p", "1080p", "2k"]);
+export const videoResolutionSchema = z.enum(["480p", "720p", "768p", "1080p", "2k", "4k"]);
 
 export type VideoResolution = z.infer<typeof videoResolutionSchema>;
 

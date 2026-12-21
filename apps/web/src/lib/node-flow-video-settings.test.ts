@@ -689,3 +689,21 @@ test("Muse validates reference counts and video durations separately from option
     );
   }
 });
+
+test("Seedance 2.6 exposes 720p/1080p/4k, 4-30s, frames, and up to 30 references", () => {
+  assert.deepEqual(getNodeFlowVideoModes("seedance-2.6"), [
+    "text",
+    "first-frame",
+    "start-end",
+    "reference",
+  ]);
+  const settings = clampNodeFlowVideoSettings("seedance-2.6", {
+    mode: "reference",
+    resolution: "4k",
+    duration: 30,
+  });
+  assert.equal(settings.resolution, "4k");
+  assert.equal(settings.duration, 30);
+  assert.doesNotThrow(() => validateNodeFlowVideoInputCount(settings, 30));
+  assert.throws(() => validateNodeFlowVideoInputCount(settings, 31), /videoReferenceLimit/);
+});

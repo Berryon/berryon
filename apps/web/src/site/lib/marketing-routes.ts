@@ -27,6 +27,7 @@ export const STATIC_MARKETING_PATHS = [
   "/gpt-image-2-5",
   "/sketch-to-image",
   "/grok-imagine-video",
+  "/seedance-2-6",
   "/seedance-2-5-flash",
   "/seedance-2-5-flash-vs-2-5",
   "/kling-4-5-preview",

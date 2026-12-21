@@ -23,6 +23,7 @@ import { PendingActionLabel } from "../pending-action-label";
 import { VideoDurationSlider } from "../video-duration-slider";
 
 const STORYBOARD_VIDEO_MODELS: VideoModelConfig[] = [
+  VIDEO_MODELS["seedance-2.6"],
   VIDEO_MODELS["kling-v4.5-preview"],
   VIDEO_MODELS["kling-v3-pro"],
   VIDEO_MODELS["seedance-v1.5-pro"],

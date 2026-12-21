@@ -27,6 +27,7 @@ export const modelPageRoutes: Record<string, string> = {
   "kling-v3-pro": "/kling-3-0",
   "kling-v4-long-image": "/kling-image-4-0-long-image",
   "seedance-v1.5-pro": "/seedance-1-5-pro",
+  "seedance-2.6": "/seedance-2-6",
   "seedance-2.5": "/seedance-2-5",
   "seedance-2-5-flash": "/seedance-2-5-flash",
   "seedance-2.0": "/seedance-2-0",

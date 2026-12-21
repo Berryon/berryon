@@ -559,6 +559,7 @@ export const canvas = {
       "768p": "768P",
       "1080p": "1080p",
       "2k": "2K",
+      "4k": "4K",
     },
     quality: "质量",
     background: "背景",

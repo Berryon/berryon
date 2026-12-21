@@ -902,4 +902,74 @@ describe("APIMart catalog video template", () => {
       }),
     ).toThrow(/not available/);
   });
+
+  it("maps Seedance 2.6 text, 4K, reference images, and adaptive start/end frames to seedance-2-6", () => {
+    expect(
+      buildApimartVideoGenerationBody({
+        model: "seedance-2.6",
+        prompt: "A falcon diving through sunlit clouds",
+        duration: 10,
+        aspectRatio: "16:9",
+        resolution: "4k",
+        audio: false,
+      }),
+    ).toEqual({
+      model: "seedance-2-6",
+      prompt: "A falcon diving through sunlit clouds",
+      duration: 10,
+      size: "16:9",
+      resolution: "4k",
+      generate_audio: false,
+    });
+
+    expect(
+      buildApimartVideoGenerationBody(
+        {
+          model: "seedance-2.6",
+          prompt: "Transition smoothly",
+          duration: 6,
+          aspectRatio: "16:9",
+          resolution: "1080p",
+        },
+        {
+          startImageUrl: "https://img.example/start.png",
+          endImageUrl: "https://img.example/end.png",
+        },
+      ),
+    ).toEqual({
+      model: "seedance-2-6",
+      prompt: "Transition smoothly",
+      duration: 6,
+      size: "adaptive",
+      resolution: "1080p",
+      generate_audio: true,
+      image_with_roles: [
+        { url: "https://img.example/start.png", role: "first_frame" },
+        { url: "https://img.example/end.png", role: "last_frame" },
+      ],
+    });
+
+    expect(
+      buildApimartVideoGenerationBody(
+        {
+          model: "seedance-2.6",
+          prompt: "Keep the hero outfit consistent",
+          duration: 8,
+          aspectRatio: "auto",
+          videoInputMode: "reference",
+        },
+        {
+          referenceImageUrls: ["https://img.example/ref-1.png", "https://img.example/ref-2.png"],
+        },
+      ),
+    ).toEqual({
+      model: "seedance-2-6",
+      prompt: "Keep the hero outfit consistent",
+      duration: 8,
+      size: "adaptive",
+      resolution: "720p",
+      generate_audio: true,
+      image_urls: ["https://img.example/ref-1.png", "https://img.example/ref-2.png"],
+    });
+  });
 });

@@ -92,6 +92,7 @@ export const VIDEO_MODEL_DISPLAY = {
   "seedance-v1.5-pro": {
     descriptionKey: "modelDescriptions.video.seedance_v1_5_pro",
   },
+  "seedance-2.6": { descriptionKey: "modelDescriptions.video.seedance_2_6" },
   "seedance-2.5": { descriptionKey: "modelDescriptions.video.seedance_2_5" },
   "seedance-2-5-flash": { descriptionKey: "modelDescriptions.video.seedance_2_5_flash" },
   "seedance-2.0": {

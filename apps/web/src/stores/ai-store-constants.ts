@@ -91,6 +91,7 @@ export const VIDEO_RESOLUTIONS: readonly {
   { value: "768p", label: "768p", description: "768P" },
   { value: "1080p", label: "1080p", description: "Full HD" },
   { value: "2k", label: "2K", description: "2K" },
+  { value: "4k", label: "4K", description: "4K" },
 ];
 export const DEFAULT_VIDEO_RESOLUTION: VideoResolution = DEFAULT_HAPPY_HORSE_VIDEO_RESOLUTION;
 

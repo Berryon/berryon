@@ -91,6 +91,7 @@ const MODEL_ICONS: Record<string, IconSet> = {
   "kling-v4-long-image": { Mono: Kling, Color: Kling.Color },
   "kling-v4-image": { Mono: Kling, Color: Kling.Color },
   "seedance-v1.5-pro": { Mono: Volcengine, Color: Volcengine.Color },
+  "seedance-2.6": { Mono: Volcengine, Color: Volcengine.Color },
   "seedance-2.5": { Mono: Volcengine, Color: Volcengine.Color },
   "seedance-2-5-flash": { Mono: Volcengine, Color: Volcengine.Color },
   "seedance-2.0": { Mono: Volcengine, Color: Volcengine.Color },
