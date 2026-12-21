@@ -34,8 +34,7 @@ export async function backfillPendingProjectEditorTypes(
               WHEN p."canvas_data"->>'format' = 'berryon-node-flow' THEN 'flow'
               ELSE 'canvas'
             END
-            FROM batch
-            WHERE p.id = batch.id
+            WHERE p.id = ANY(ARRAY(SELECT id FROM batch))
               AND p."editor_type" = 'pending'
             RETURNING p.id
           )
@@ -59,8 +58,7 @@ export async function backfillPendingProjectEditorTypes(
               WHEN p."canvas_data"->>'format' = 'berryon-node-flow' THEN 'flow'
               ELSE 'canvas'
             END
-            FROM batch
-            WHERE p.id = batch.id
+            WHERE p.id = ANY(ARRAY(SELECT id FROM batch))
               AND p."editor_type" = 'pending'
             RETURNING p.id
           )

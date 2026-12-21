@@ -182,9 +182,26 @@ describe("backfillPendingProjectEditorTypes", () => {
       await blockerHeld;
     });
 
+    const [{ pid: deleterPid }] = await deleter<Array<{ pid: number }>>`
+      SELECT pg_backend_pid()::int AS pid
+    `;
+
     await lockReady;
-    const deletePromise = deleter`DELETE FROM "user" WHERE id = ${doomedUser.id}`;
-    await new Promise((resolve) => setTimeout(resolve, 25));
+    const deletePromise = deleter`DELETE FROM "user" WHERE id = ${doomedUser.id}`.execute();
+    const waitDeadline = Date.now() + 5_000;
+    let isBlocked = false;
+    while (Date.now() < waitDeadline) {
+      const [row] = await admin<Array<{ blocked: boolean }>>`
+        SELECT cardinality(pg_blocking_pids(${deleterPid})) > 0 AS blocked
+      `;
+      if (row?.blocked) {
+        isBlocked = true;
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    expect(isBlocked).toBe(true);
+
     const backfillPromise = backfillPendingProjectEditorTypes(runner, 10);
     await new Promise((resolve) => setTimeout(resolve, 40));
     releaseBlocker();
