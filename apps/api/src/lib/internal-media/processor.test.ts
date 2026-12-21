@@ -329,4 +329,99 @@ describe("internal-media processor", () => {
       }),
     ).rejects.toThrow(/cannot be combined with nb3-inpaint-base/i);
   });
+
+  it("drains parallel workers and deletes newly created keys via per-key fallback on materialization failure", async () => {
+    const imgBytes = await pngBytes(64, 64);
+    const deleted: string[] = [];
+    let worker0Settled = false;
+
+    await expect(
+      processMaterializeRequest(
+        {
+          purpose: "result",
+          taskId: "task_rollback",
+          attemptId: "att_rollback",
+          outputs: [
+            { mediaType: "image", index: 0, sourceUrl: "https://cdn.berryon.ai/out-0.png" },
+            { mediaType: "image", index: 1, sourceUrl: "https://cdn.berryon.ai/out-1.png" },
+          ],
+        },
+        {
+          fetchImpl: async () =>
+            new Response(new Uint8Array(imgBytes), {
+              status: 200,
+              headers: { "content-type": "image/png" },
+            }),
+          r2: {
+            head: async () => null,
+            upload: async (options) => {
+              if (options.key.endsWith("/0")) {
+                await new Promise((resolve) => setTimeout(resolve, 35));
+                worker0Settled = true;
+                return {
+                  key: options.key,
+                  url: `https://cdn.berryon.ai/${options.key}`,
+                  size: options.data.byteLength,
+                  created: true,
+                };
+              }
+              throw new Error("second output upload failed");
+            },
+            deleteMany: async () => {
+              throw new Error("batch delete unavailable");
+            },
+            delete: async (key) => {
+              deleted.push(key);
+            },
+          },
+        },
+      ),
+    ).rejects.toThrow("second output upload failed");
+
+    expect(worker0Settled).toBe(true);
+    expect(deleted).toEqual(["generation-results/task_rollback/att_rollback/0"]);
+  });
+
+  it("does not delete confirmed uploaded keys if the final deadline check expires after all uploads succeed", async () => {
+    const imgBytes = await pngBytes(64, 64);
+    const deleted: string[] = [];
+
+    await expect(
+      processMaterializeRequest(
+        {
+          purpose: "result",
+          taskId: "task_deadline_rollback",
+          attemptId: "att_deadline",
+          deadlineAt: Date.now() + 80,
+          outputs: [
+            { mediaType: "image", index: 0, sourceUrl: "https://cdn.berryon.ai/out-0.png" },
+          ],
+        },
+        {
+          fetchImpl: async () =>
+            new Response(new Uint8Array(imgBytes), {
+              status: 200,
+              headers: { "content-type": "image/png" },
+            }),
+          r2: {
+            head: async () => null,
+            upload: async (options) => {
+              await new Promise((resolve) => setTimeout(resolve, 110));
+              return {
+                key: options.key,
+                url: `https://cdn.berryon.ai/${options.key}`,
+                size: options.data.byteLength,
+                created: true,
+              };
+            },
+            deleteMany: async (keys) => {
+              deleted.push(...keys);
+            },
+          },
+        },
+      ),
+    ).rejects.toThrow(/timed out/i);
+
+    expect(deleted).toEqual([]);
+  });
 });

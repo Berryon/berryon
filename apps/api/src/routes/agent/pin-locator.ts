@@ -108,18 +108,43 @@ function upright(bytes: Buffer) {
   return sharp(bytes, { limitInputPixels: MAX_INPUT_PIXELS }).rotate();
 }
 
-async function renderDetail(
-  bytes: Buffer,
-  size: { width: number; height: number },
+const MAX_SINGLE_DECODE_PIXELS = 16_000_000;
+
+interface DecodedUprightImage {
+  data: Buffer;
+  raw: { width: number; height: number; channels: 1 | 2 | 3 | 4 };
+}
+
+async function decodeUprightRaw(bytes: Buffer): Promise<DecodedUprightImage> {
+  const { data, info } = await upright(bytes).raw().toBuffer({ resolveWithObject: true });
+  if (!info.width || !info.height) throw new Error("Pinned image has no dimensions");
+  return {
+    data,
+    raw: {
+      width: info.width,
+      height: info.height,
+      channels: info.channels as 1 | 2 | 3 | 4,
+    },
+  };
+}
+
+async function renderDetailFromSource(
+  source: DecodedUprightImage | { bytes: Buffer; size: { width: number; height: number } },
   pin: PinMarker,
 ) {
+  const size = "raw" in source ? source.raw : source.size;
   const shortEdge = Math.min(size.width, size.height);
   const span = Math.min(shortEdge, Math.max(16, Math.round(shortEdge * DETAIL_SPAN)));
   const left = clamp(Math.round(pin.x * size.width - span / 2), 0, size.width - span);
   const top = clamp(Math.round(pin.y * size.height - span / 2), 0, size.height - span);
-  const crop = await upright(bytes)
+  const pipeline =
+    "raw" in source
+      ? sharp(source.data, { raw: source.raw, limitInputPixels: MAX_INPUT_PIXELS })
+      : upright(source.bytes);
+  const crop = await pipeline
     .extract({ left, top, width: span, height: span })
     .resize({ width: DETAIL_EDGE, height: DETAIL_EDGE, fit: "inside" })
+    .raw()
     .toBuffer({ resolveWithObject: true });
   const marker = {
     number: pin.number,
@@ -127,20 +152,63 @@ async function renderDetail(
     y: (pin.y * size.height - top) / span,
   };
   const svg = buildPinMarkerSvg([marker], crop.info.width, crop.info.height);
-  const output = await sharp(crop.data)
+  const output = await sharp(crop.data, {
+    raw: {
+      width: crop.info.width,
+      height: crop.info.height,
+      channels: crop.info.channels,
+    },
+  })
     .composite([{ input: Buffer.from(svg) }])
     .jpeg({ quality: 82 })
     .toBuffer();
   return { number: pin.number, dataUrl: toDataUrl(output) };
 }
 
-/** Render the numbered locator copy and a close-up of each pin from one original. */
+/** Render the numbered locator copy and a close-up of each pin with bounded raw-pixel memory. */
 export async function renderPinLocatorViews(
   bytes: Buffer,
   markers: PinMarker[],
   options: { maxDetails?: number } = {},
 ): Promise<PinLocatorViews> {
-  const size = await readUprightImageSize(bytes);
+  const probed = await readUprightImageSize(bytes);
+  const detailMarkers = markers.slice(0, options.maxDetails ?? markers.length);
+  if (probed.width * probed.height <= MAX_SINGLE_DECODE_PIXELS) {
+    const decoded = await decodeUprightRaw(bytes);
+    const size = { width: decoded.raw.width, height: decoded.raw.height };
+    const locatorPromise = (async () => {
+      const base = await sharp(decoded.data, {
+        raw: decoded.raw,
+        limitInputPixels: MAX_INPUT_PIXELS,
+      })
+        .resize({
+          width: LOCATOR_MAX_EDGE,
+          height: LOCATOR_MAX_EDGE,
+          fit: "inside",
+          withoutEnlargement: true,
+        })
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      const svg = buildPinMarkerSvg(markers, base.info.width, base.info.height);
+      const locator = await sharp(base.data, {
+        raw: {
+          width: base.info.width,
+          height: base.info.height,
+          channels: base.info.channels,
+        },
+      })
+        .composite([{ input: Buffer.from(svg) }])
+        .jpeg({ quality: 80 })
+        .toBuffer();
+      return toDataUrl(locator);
+    })();
+    const detailsPromise = Promise.all(
+      detailMarkers.map((marker) => renderDetailFromSource(decoded, marker)),
+    );
+    const [locatorDataUrl, details] = await Promise.all([locatorPromise, detailsPromise]);
+    return { ...size, locatorDataUrl, details };
+  }
+
   const base = await upright(bytes)
     .resize({
       width: LOCATOR_MAX_EDGE,
@@ -154,10 +222,9 @@ export async function renderPinLocatorViews(
     .composite([{ input: Buffer.from(svg) }])
     .jpeg({ quality: 80 })
     .toBuffer();
-  const details = await Promise.all(
-    markers
-      .slice(0, options.maxDetails ?? markers.length)
-      .map((marker) => renderDetail(bytes, size, marker)),
-  );
-  return { ...size, locatorDataUrl: toDataUrl(locator), details };
+  const details: Array<{ number: number; dataUrl: string }> = [];
+  for (const marker of detailMarkers) {
+    details.push(await renderDetailFromSource({ bytes, size: probed }, marker));
+  }
+  return { ...probed, locatorDataUrl: toDataUrl(locator), details };
 }

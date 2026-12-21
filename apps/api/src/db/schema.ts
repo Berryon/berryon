@@ -276,6 +276,7 @@ export const projects = pgTable(
     defaultChatComposerMode: text("default_chat_composer_mode").$type<ChatComposerMode>(),
     // tldraw canvas state stored as JSON
     canvasData: json("canvas_data").notNull().default([]),
+    editorType: text("editor_type").$type<"canvas" | "flow">().notNull().default("canvas"),
     canvasRevision: bigint("canvas_revision", { mode: "number" }).notNull().default(0),
     reviewRevision: bigint("review_revision", { mode: "number" }).notNull().default(0),
     // Optional preview thumbnail (R2 URL)
@@ -292,6 +293,14 @@ export const projects = pgTable(
       .where(sql`${table.deletedAt} IS NULL`),
     index("projects_user_folder_updated_idx")
       .on(table.userId, table.folderId, table.updatedAt.desc(), table.id.desc())
+      .where(sql`${table.deletedAt} IS NULL`),
+    index("projects_user_editor_updated_idx")
+      .on(
+        table.userId,
+        table.editorType,
+        table.updatedAt.desc().nullsFirst(),
+        table.id.desc().nullsFirst(),
+      )
       .where(sql`${table.deletedAt} IS NULL`),
   ],
 );
@@ -451,6 +460,11 @@ export const balanceLedger = pgTable(
   },
   (table) => [
     index("balance_ledger_user_created_idx").on(table.userId, table.createdAt.desc()),
+    index("balance_ledger_user_created_id_idx").on(
+      table.userId,
+      table.createdAt.desc().nullsFirst(),
+      table.id.desc().nullsFirst(),
+    ),
     index("balance_ledger_user_type_idx").on(table.userId, table.type),
     index("balance_ledger_user_task_idx").on(table.userId, sql`(${table.metadata}->>'taskId')`),
   ],

@@ -178,9 +178,8 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
             }
 
             if (!guard.isCurrent(batch)) return;
-            // Missing hashes only skip duplicate reuse; the upload itself still proceeds.
-            const contentHash = await hashAssetContent(file);
-            if (!guard.isCurrent(batch)) return;
+            // Overlap SHA-256 content hashing with presign + PUT so large files do not block presign.
+            const hashPromise = hashAssetContent(file);
             attemptedUpload = true;
             const presignRes = await uploadApi.api.assets.presign.$post({
               json: {
@@ -238,6 +237,7 @@ export function useAssetUpload(options?: UseAssetUploadOptions) {
               height = dims.height;
             }
 
+            const contentHash = await hashPromise;
             if (!guard.isCurrent(batch)) return;
             const confirmRes = await uploadApi.api.assets.presign.confirm.$post({
               json: {

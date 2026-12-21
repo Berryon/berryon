@@ -222,10 +222,18 @@ const presignRoute = new Hono()
       });
       if (cover) {
         coverUrl = cover.coverUrl;
-        await db
-          .update(aiImages)
-          .set({ coverR2Url: cover.coverUrl })
-          .where(eq(aiImages.id, created.id));
+        await db.transaction(async (tx) => {
+          await tx
+            .update(aiImages)
+            .set({ coverR2Url: cover.coverUrl })
+            .where(eq(aiImages.id, created.id));
+          if (created.projectId) {
+            await tx
+              .update(projects)
+              .set({ updatedAt: new Date() })
+              .where(eq(projects.id, created.projectId));
+          }
+        });
       }
     }
 

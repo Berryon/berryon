@@ -151,7 +151,7 @@ function NodeFlowEditor({
     [],
   );
   const { data: session, isPending: sessionPending } = useSession();
-  const { data: projects } = useProjects(1, 100);
+  const { data: projects } = useProjects(1, 100, undefined, { editorType: "flow" });
   const saveAsset = useSaveFromCanvas();
   const { openSettingsModal } = useSettingsModal();
   const [picker, setPicker] = useState<{ nodeId?: string } | null>(null);

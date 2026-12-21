@@ -40,6 +40,59 @@ const IMAGE_EXTENSIONS = new Set([
 ]);
 
 export const MEDIA_BLOCKED_REASON = "GENERATION_CONTENT_BLOCKED:moderation_image_sexual";
+const MEDIA_MODERATION_CACHE_VERSION = "apimart-moderation-v1";
+const MEDIA_MODERATION_CACHE_TTL_MS = 15 * 60 * 1000;
+const MEDIA_MODERATION_CACHE_MAX_ENTRIES = 10_000;
+
+const clearVerdictCache = new Map<string, number>();
+
+export function isImmutableModeratableKey(key: string): boolean {
+  if (!key || key.includes("..")) return false;
+  if (
+    key.startsWith("staging/") ||
+    key.includes("/staging/") ||
+    key.endsWith(".staging") ||
+    key.startsWith("generation-prepared/")
+  ) {
+    return false;
+  }
+  return key.startsWith("generation-results/");
+}
+
+function isMediaModerationCacheEnabled(): boolean {
+  return (
+    process.env.NODE_ENV !== "test" || process.env.GENERATION_MEDIA_MODERATION_CACHE_IN_TEST === "1"
+  );
+}
+
+export function clearMediaModerationCache(): void {
+  clearVerdictCache.clear();
+}
+
+function cacheEntryKey(key: string): string {
+  return `${MEDIA_MODERATION_CACHE_VERSION}\0${MEDIA_BLOCKED_REASON}\0${key}`;
+}
+
+function isKeyCachedClear(key: string, now: number): boolean {
+  if (!isMediaModerationCacheEnabled() || !isImmutableModeratableKey(key)) return false;
+  const cacheKey = cacheEntryKey(key);
+  const expiresAt = clearVerdictCache.get(cacheKey);
+  if (expiresAt === undefined) return false;
+  if (expiresAt <= now) {
+    clearVerdictCache.delete(cacheKey);
+    return false;
+  }
+  return true;
+}
+
+function rememberKeyClear(key: string, now: number): void {
+  if (!isMediaModerationCacheEnabled() || !isImmutableModeratableKey(key)) return;
+  if (clearVerdictCache.size >= MEDIA_MODERATION_CACHE_MAX_ENTRIES) {
+    const oldest = clearVerdictCache.keys().next().value;
+    if (oldest !== undefined) clearVerdictCache.delete(oldest);
+  }
+  clearVerdictCache.set(cacheEntryKey(key), now + MEDIA_MODERATION_CACHE_TTL_MS);
+}
 
 export function mediaUrlForKey(key: string): string {
   return mediaCdnUrl(key);
@@ -90,8 +143,11 @@ export function classifyImageModeration(
  */
 export async function moderateImageKeys(keys: readonly string[]): Promise<MediaModerationVerdict> {
   if (keys.length === 0) return { kind: "clear" };
+  const now = Date.now();
+  const uncachedKeys = keys.filter((key) => !isKeyCachedClear(key, now));
+  if (uncachedKeys.length === 0) return { kind: "clear" };
   const calls = await Promise.all(
-    keys.map((key) =>
+    uncachedKeys.map((key) =>
       callModeration([{ type: "image_url", image_url: { url: mediaUrlForKey(key) } }]),
     ),
   );
@@ -99,10 +155,19 @@ export async function moderateImageKeys(keys: readonly string[]): Promise<MediaM
   if (unavailable?.kind === "unavailable" && unavailable.reason !== "not_configured") {
     return { kind: "unavailable", reason: unavailable.reason };
   }
-  return classifyImageModeration(
+  const verdict = classifyImageModeration(
     calls.map((call) => (call.kind === "ok" ? call.payload : {})),
-    keys,
+    uncachedKeys,
   );
+  if (verdict.kind === "clear") {
+    const rememberedAt = Date.now();
+    for (let index = 0; index < uncachedKeys.length; index += 1) {
+      if (calls[index]?.kind === "ok") {
+        rememberKeyClear(uncachedKeys[index]!, rememberedAt);
+      }
+    }
+  }
+  return verdict;
 }
 
 export function isMediaModerationEnabled(): boolean {

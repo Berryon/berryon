@@ -73,6 +73,10 @@ export const CONCURRENT_INDEXES: readonly ConcurrentIndexSpec[] = [
     createSql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS "reward_events_ip_type_status_qualified_idx" ON "reward_events" USING btree ("ip_hash","type","status","qualified_at") WHERE "ip_hash" IS NOT NULL`,
   },
 
+  {
+    name: "balance_ledger_user_created_id_idx",
+    createSql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS "balance_ledger_user_created_id_idx" ON "balance_ledger" USING btree ("user_id","created_at" DESC NULLS FIRST,"id" DESC NULLS FIRST)`,
+  },
   // Projects & reviews
   {
     name: "projects_user_updated_idx",
@@ -81,6 +85,10 @@ export const CONCURRENT_INDEXES: readonly ConcurrentIndexSpec[] = [
   {
     name: "projects_user_folder_updated_idx",
     createSql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS "projects_user_folder_updated_idx" ON "projects" USING btree ("user_id","folder_id","updated_at" DESC NULLS LAST,"id" DESC NULLS LAST) WHERE "deleted_at" IS NULL`,
+  },
+  {
+    name: "projects_user_editor_updated_idx",
+    createSql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS "projects_user_editor_updated_idx" ON "projects" USING btree ("user_id","editor_type","updated_at" DESC NULLS FIRST,"id" DESC NULLS FIRST) WHERE "deleted_at" IS NULL`,
   },
   {
     name: "project_review_threads_project_created_idx",
@@ -104,11 +112,19 @@ export const CONCURRENT_INDEXES: readonly ConcurrentIndexSpec[] = [
     name: "idx_assets_user_folder_created",
     createSql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS "idx_assets_user_folder_created" ON "assets" USING btree ("user_id","folder_id","created_at" DESC NULLS LAST,"id" DESC NULLS LAST)`,
   },
+  {
+    name: "idx_assets_thumbnail_r2_key",
+    createSql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS "idx_assets_thumbnail_r2_key" ON "assets" USING btree ("thumbnail_r2_key") WHERE "thumbnail_r2_key" IS NOT NULL`,
+  },
 
   // Generation pipeline & media history (partial indexes keep write overhead minimal)
   {
     name: "generation_tasks_agent_updated_idx",
     createSql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS "generation_tasks_agent_updated_idx" ON "generation_tasks" USING btree ("updated_at") WHERE "source" = 'agent'`,
+  },
+  {
+    name: "generation_tasks_agent_run_id_idx",
+    createSql: `CREATE INDEX CONCURRENTLY IF NOT EXISTS "generation_tasks_agent_run_id_idx" ON "generation_tasks" USING btree (("request_payload" #>> '{metadata,agent,runId}')) WHERE ("request_payload" #>> '{metadata,agent,runId}') IS NOT NULL`,
   },
   {
     name: "generation_tasks_user_active_idx",
@@ -202,7 +218,15 @@ export async function ensureConcurrentIndexes(client: postgres.Sql): Promise<voi
       console.warn(`[db:migrate] dropping invalid concurrent index "${spec.name}" before rebuild`);
       await client.unsafe(`DROP INDEX CONCURRENTLY IF EXISTS "${spec.name}"`);
     }
-    await client.unsafe(spec.createSql);
+    try {
+      await client.unsafe(spec.createSql);
+    } catch (error) {
+      if ((error as { code?: string })?.code === "42703") {
+        console.warn(`[db:indexes] skipping "${spec.name}" until pending column migration runs`);
+        continue;
+      }
+      throw error;
+    }
   }
 
   // Drop superseded indexes only after their replacements are built and valid.

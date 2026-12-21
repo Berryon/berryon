@@ -12,17 +12,12 @@ import { and, asc, count, desc, eq, exists, ilike, inArray, or, type SQL, sql } 
 import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../db";
-import {
-  session as authSession,
-  blockedIps,
-  generationAttempts,
-  generationTasks,
-  user,
-} from "../db/schema";
+import { session as authSession, generationAttempts, generationTasks, user } from "../db/schema";
 import { appLogger } from "../lib/logger";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
 import { requireAdmin } from "../middleware/admin";
+import { getBlockedIpSet } from "../middleware/ip-block";
 import { sanitizeAgentConversationValue as sanitizeAdminValue } from "./admin-agent-conversation-sanitizer";
 
 const uuidSchema = z.guid();
@@ -62,18 +57,6 @@ const taskSelection = {
         AND ${authSession.ipAddress} IS NOT NULL
       ORDER BY ${authSession.createdAt} DESC
       LIMIT 1
-    )`,
-    latestLoginIpBlocked: sql<boolean>`EXISTS (
-      SELECT 1
-      FROM ${blockedIps}
-      WHERE ${blockedIps.ipAddress} = (
-        SELECT ${authSession.ipAddress}
-        FROM ${authSession}
-        WHERE ${authSession.userId} = ${user.id}
-          AND ${authSession.ipAddress} IS NOT NULL
-        ORDER BY ${authSession.createdAt} DESC
-        LIMIT 1
-      )
     )`,
   },
 };
@@ -201,7 +184,11 @@ async function providerRequestIdsByTask(taskIds: string[]): Promise<Map<string, 
   return byTask;
 }
 
-function toSummary(row: TaskRow, attemptProviderRequestIds: string[]) {
+function toSummary(
+  row: TaskRow,
+  attemptProviderRequestIds: string[],
+  blockedIpSet: ReadonlySet<string>,
+) {
   const providerRequestIds = [...attemptProviderRequestIds];
   if (row.providerRequestId && !providerRequestIds.includes(row.providerRequestId)) {
     providerRequestIds.push(row.providerRequestId);
@@ -227,6 +214,9 @@ function toSummary(row: TaskRow, attemptProviderRequestIds: string[]) {
     finishedAt: row.finishedAt?.toISOString() ?? null,
     user: {
       ...row.user,
+      latestLoginIpBlocked: Boolean(
+        row.user.latestLoginIp && blockedIpSet.has(row.user.latestLoginIp),
+      ),
       banned: Boolean(row.user.banned),
       createdAt: row.user.createdAt.toISOString(),
     },
@@ -237,17 +227,18 @@ export async function listAdminGenerationTasks(
   input: AdminGenerationTaskListInput,
 ): Promise<AdminGenerationTaskListResponse> {
   const conditions = listConditions(input);
-  const [rows, [{ value: total }]] = await Promise.all([
+  const [rows, [{ value: total }], blockedIpSet] = await Promise.all([
     selectTaskRows(conditions, input.page, input.limit),
     db
       .select({ value: count() })
       .from(generationTasks)
       .innerJoin(user, eq(generationTasks.userId, user.id))
       .where(conditions.length ? and(...conditions) : undefined),
+    getBlockedIpSet(),
   ]);
   const providerIds = await providerRequestIdsByTask(rows.map((row) => row.id));
   return {
-    tasks: rows.map((row) => toSummary(row, providerIds.get(row.id) ?? [])),
+    tasks: rows.map((row) => toSummary(row, providerIds.get(row.id) ?? [], blockedIpSet)),
     pagination: { page: input.page, limit: input.limit, total },
   };
 }
@@ -255,12 +246,15 @@ export async function listAdminGenerationTasks(
 export async function getAdminGenerationTaskDetail(
   taskId: string,
 ): Promise<AdminGenerationTaskDetail | null> {
-  const [row] = await db
-    .select(taskSelection)
-    .from(generationTasks)
-    .innerJoin(user, eq(generationTasks.userId, user.id))
-    .where(eq(generationTasks.id, taskId))
-    .limit(1);
+  const [[row], blockedIpSet] = await Promise.all([
+    db
+      .select(taskSelection)
+      .from(generationTasks)
+      .innerJoin(user, eq(generationTasks.userId, user.id))
+      .where(eq(generationTasks.id, taskId))
+      .limit(1),
+    getBlockedIpSet(),
+  ]);
   if (!row) return null;
 
   const attempts = await db
@@ -279,6 +273,7 @@ export async function getAdminGenerationTaskDetail(
   const summary = toSummary(
     row,
     attempts.flatMap((attempt) => (attempt.providerRequestId ? [attempt.providerRequestId] : [])),
+    blockedIpSet,
   );
   return {
     task: {

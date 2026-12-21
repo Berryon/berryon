@@ -28,16 +28,32 @@ export function readModelCallUsage(usage: ModelCallUsage | undefined): AgentMode
  */
 export class AgentRunUsageMeter {
   #runId: string | undefined;
+  #deferred: boolean;
   #held: Array<Omit<AgentRunUsageEntry, "runId">> = [];
+  #pending = new Set<Promise<void>>();
 
-  constructor(runId?: string) {
+  constructor(runId?: string, options?: { deferred?: boolean }) {
     this.#runId = runId;
+    this.#deferred = options?.deferred ?? false;
+  }
+
+  #enqueue(entry: AgentRunUsageEntry): void {
+    const task = recordAgentRunUsage(entry).finally(() => {
+      this.#pending.delete(task);
+    });
+    task.catch(() => undefined);
+    this.#pending.add(task);
   }
 
   async bindRun(runId: string): Promise<void> {
     this.#runId = runId;
     const held = this.#held.splice(0);
-    for (const entry of held) await recordAgentRunUsage({ ...entry, runId });
+    if (this.#deferred) {
+      for (const entry of held) this.#enqueue({ ...entry, runId });
+      await this.flush();
+    } else {
+      for (const entry of held) await recordAgentRunUsage({ ...entry, runId });
+    }
   }
 
   async record(entry: Omit<AgentRunUsageEntry, "runId">): Promise<void> {
@@ -46,7 +62,17 @@ export class AgentRunUsageMeter {
       this.#held.push(entry);
       return;
     }
+    if (this.#deferred) {
+      this.#enqueue({ ...entry, runId: this.#runId });
+      return;
+    }
     await recordAgentRunUsage({ ...entry, runId: this.#runId });
+  }
+
+  async flush(): Promise<void> {
+    while (this.#pending.size > 0) {
+      await Promise.all([...this.#pending]);
+    }
   }
 
   model(config: MastraModelConfig, source: AgentRunUsageSource): MastraModelConfig {

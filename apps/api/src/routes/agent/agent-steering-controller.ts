@@ -42,8 +42,12 @@ export function createAgentSteeringController(scope: AgentSteeringScope): AgentS
     eq(agentRunInputs.runId, scope.runId),
     eq(agentRunInputs.status, "accepted"),
   );
+  let closed = false;
+  let closePromise: Promise<void> | null = null;
   return {
     async open() {
+      closed = false;
+      closePromise = null;
       await db.transaction(async (tx) => {
         const [run] = await tx.select().from(agentRuns).where(runScope).for("update");
         if (run?.status !== "running") throw new AgentSteeringError("closed");
@@ -152,18 +156,27 @@ export function createAgentSteeringController(scope: AgentSteeringScope): AgentS
           .limit(1);
         if (pending) return true;
         await tx.update(agentRuns).set({ acceptsSteering: false }).where(runScope);
+        closed = true;
         return false;
       });
     },
-    async close() {
-      await db.transaction(async (tx) => {
-        const [run] = await tx
-          .select({ id: agentRuns.id })
-          .from(agentRuns)
-          .where(runScope)
-          .for("update");
-        if (run) await tx.update(agentRuns).set({ acceptsSteering: false }).where(runScope);
-      });
+    close() {
+      if (closed) return Promise.resolve();
+      if (!closePromise) {
+        closePromise = db
+          .transaction(async (tx) => {
+            const [run] = await tx.select().from(agentRuns).where(runScope).for("update");
+            if (run) await tx.update(agentRuns).set({ acceptsSteering: false }).where(runScope);
+          })
+          .then(() => {
+            closed = true;
+          })
+          .catch((error) => {
+            closePromise = null;
+            throw error;
+          });
+      }
+      return closePromise;
     },
   };
 }

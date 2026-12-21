@@ -162,14 +162,29 @@ async function referencedKeys(db: CopyDb, ownerId: string, keys: string[]) {
   return referenced;
 }
 
+const FOLDER_COPY_R2_CONCURRENCY = 8;
+
 async function cleanup(r2: IR2Service, keys: string[], referenced: Set<string | null>) {
-  for (const key of keys) {
-    if (referenced.has(key)) continue;
+  const unreferenced = keys.filter((key) => !referenced.has(key));
+  if (unreferenced.length === 0) return;
+  if (r2.deleteMany) {
     try {
-      await r2.delete(key);
+      await r2.deleteMany(unreferenced);
+      return;
     } catch (error) {
-      console.error("[Folder Copy] Unreferenced attempt requires cleanup:", key, error);
+      console.error("[Folder Copy] Batched cleanup failed; falling back per key:", error);
     }
+  }
+  for (let offset = 0; offset < unreferenced.length; offset += FOLDER_COPY_R2_CONCURRENCY) {
+    await Promise.all(
+      unreferenced.slice(offset, offset + FOLDER_COPY_R2_CONCURRENCY).map(async (key) => {
+        try {
+          await r2.delete(key);
+        } catch (error) {
+          console.error("[Folder Copy] Unreferenced attempt requires cleanup:", key, error);
+        }
+      }),
+    );
   }
 }
 
@@ -214,44 +229,65 @@ export const folderCopyRoute = new Hono().post(
         source.folders.map(({ id }) => [id, id === folderId ? copyId : randomUUID()]),
       );
       const prefix = `assets/${ownerId}/folder-copies/${copyId}/${randomUUID()}/`;
-      const copiedAssets: CopiedAsset[] = [];
-      let bytes = 0;
-      for (const asset of source.assets) {
-        const type = assetType(asset);
-        const id = randomUUID();
-        let r2Key: string | null = null;
-        let r2Url: string | null = null;
-        let fileSize = asset.fileSize;
-        if (type !== "prompt") {
-          const extension = asset.r2Key!.match(/\.([a-z0-9]{1,10})$/i)?.[1] ?? "bin";
-          r2Key = `${prefix}${id}.${extension}`;
-          keys.push(r2Key);
-          r2Url = await r2.copyObject(asset.r2Key!, r2Key);
-          const head = await r2.headObject(r2Key);
-          if (!head || !Number.isSafeInteger(head.size) || head.size <= 0)
-            throw new Error("Copied media is unavailable");
-          fileSize = head.size;
-        }
-        bytes += fileSize;
-        copiedAssets.push({
-          id,
-          userId: ownerId,
-          folderId: folderIds.get(asset.folderId!)!,
-          type,
-          title: asset.title,
-          content: asset.content,
-          fileSize,
-          r2Key,
-          r2Url,
-          thumbnailR2Key: null,
-          thumbnailR2Url: null,
-          mimeType: asset.mimeType,
-          width: asset.width,
-          height: asset.height,
-          duration: asset.duration,
-          sourceAiImageId: asset.sourceAiImageId,
-        });
+      const copiedAssets = new Array<CopiedAsset>(source.assets.length);
+      let nextCopyIndex = 0;
+      const copyConcurrency = Math.max(
+        1,
+        Math.min(FOLDER_COPY_R2_CONCURRENCY, source.assets.length),
+      );
+      let copyFailed = false;
+      const copySettled = await Promise.allSettled(
+        Array.from({ length: copyConcurrency }, async () => {
+          while (!copyFailed) {
+            const slot = nextCopyIndex;
+            nextCopyIndex += 1;
+            const asset = source.assets[slot];
+            if (!asset) return;
+            try {
+              const type = assetType(asset);
+              const id = randomUUID();
+              let r2Key: string | null = null;
+              let r2Url: string | null = null;
+              let fileSize = asset.fileSize;
+              if (type !== "prompt") {
+                const extension = asset.r2Key!.match(/\.([a-z0-9]{1,10})$/i)?.[1] ?? "bin";
+                r2Key = `${prefix}${id}.${extension}`;
+                keys.push(r2Key);
+                r2Url = await r2.copyObject(asset.r2Key!, r2Key);
+                const head = await r2.headObject(r2Key);
+                if (!head || !Number.isSafeInteger(head.size) || head.size <= 0)
+                  throw new Error("Copied media is unavailable");
+                fileSize = head.size;
+              }
+              copiedAssets[slot] = {
+                id,
+                userId: ownerId,
+                folderId: folderIds.get(asset.folderId!)!,
+                type,
+                title: asset.title,
+                content: asset.content,
+                fileSize,
+                r2Key,
+                r2Url,
+                thumbnailR2Key: null,
+                thumbnailR2Url: null,
+                mimeType: asset.mimeType,
+                width: asset.width,
+                height: asset.height,
+                duration: asset.duration,
+                sourceAiImageId: asset.sourceAiImageId,
+              };
+            } catch (copyError) {
+              copyFailed = true;
+              throw copyError;
+            }
+          }
+        }),
+      );
+      for (const outcome of copySettled) {
+        if (outcome.status === "rejected") throw outcome.reason;
       }
+      const bytes = copiedAssets.reduce((sum, asset) => sum + asset.fileSize, 0);
       const result = await db.transaction(async (tx) => {
         const folders = await lockOwnerFolders(tx, ownerId);
         if (!folders) throw new FolderCopyError(404, "Copy owner is unavailable");
@@ -293,8 +329,16 @@ export const folderCopyRoute = new Hono().post(
         }
         for (let offset = 0; offset < copiedAssets.length; offset += 500)
           await tx.insert(assets).values(copiedAssets.slice(offset, offset + 500));
-        for (const asset of copiedAssets)
-          await incrementAssetStorageUsage(ownerId, asset.type, asset.fileSize, tx);
+        const storageByType = new Map<CopiedAsset["type"], { bytes: number; count: number }>();
+        for (const asset of copiedAssets) {
+          const acc = storageByType.get(asset.type) ?? { bytes: 0, count: 0 };
+          acc.bytes += asset.fileSize;
+          acc.count += 1;
+          storageByType.set(asset.type, acc);
+        }
+        for (const [type, { bytes: totalBytes, count }] of storageByType) {
+          await incrementAssetStorageUsage(ownerId, type, totalBytes, tx, count);
+        }
         const folderCount = inserted.length;
         const assetCount = copiedAssets.length;
         await tx.insert(assetFolderCopyReceipts).values({

@@ -25,10 +25,9 @@ import {
   sql,
 } from "drizzle-orm";
 import { type Context, Hono } from "hono";
-import { etag } from "hono/etag";
 import { streamSSE } from "hono/streaming";
 import { db } from "../db";
-import { projectFolders, projects } from "../db/schema";
+import { aiImages, projectFolders, projects } from "../db/schema";
 import { createProject } from "../lib/create-project";
 import { resolveMediaKeys, storeMediaKeys } from "../lib/media-storage-normalize";
 import { mediaCdnUrl } from "../lib/media-url";
@@ -135,10 +134,8 @@ async function listUserProjects(
     conditions.push(or(ilike(projects.name, pattern), ilike(projects.description, pattern))!);
   }
 
-  if (editorType === "flow") {
-    conditions.push(sql`${projects.canvasData}->>'format' = ${NODE_FLOW_FORMAT}`);
-  } else if (editorType === "canvas") {
-    conditions.push(sql`${projects.canvasData}->>'format' is distinct from ${NODE_FLOW_FORMAT}`);
+  if (editorType === "flow" || editorType === "canvas") {
+    conditions.push(eq(projects.editorType, editorType));
   }
 
   // Omitted folderId lists all projects; null lists unfiled only; UUID lists direct members.
@@ -160,17 +157,11 @@ async function listUserProjects(
         folderId: true,
         name: true,
         description: true,
+        editorType: true,
         thumbnail: true,
         isPublic: true,
         createdAt: true,
         updatedAt: true,
-      },
-      extras: {
-        editorType: sql<
-          "canvas" | "flow"
-        >`case when ${projects.canvasData}->>'format' = ${NODE_FLOW_FORMAT} then 'flow' else 'canvas' end`.as(
-          "editor_type",
-        ),
       },
       where,
       limit,
@@ -336,47 +327,112 @@ const projectsRoute = new Hono()
 
   /**
    * GET /projects/:id
-   * Get project details with full canvas data and recent images
+   * Get project details with full canvas data and recent images.
    */
-  .get("/:id", etag({ weak: true }), zValidator("param", projectIdSchema), async (c) => {
-    const session = await getSessionOrMock(c);
-    if (!session) {
-      return errors.unauthorized(c);
-    }
+  .get(
+    "/:id",
+    async (c, next) => {
+      const ifNoneMatch = c.req.header("if-none-match");
+      if (!ifNoneMatch) return next();
+      const session = await getSessionOrMock(c);
+      if (!session) return next();
+      const parsed = projectIdSchema.safeParse({ id: c.req.param("id") });
+      if (!parsed.success) return next();
+      const { id } = parsed.data;
+      const [meta] = await db
+        .select({
+          id: projects.id,
+          userId: projects.userId,
+          brandKitId: projects.brandKitId,
+          canvasRevision: projects.canvasRevision,
+          reviewRevision: projects.reviewRevision,
+          updatedAt: projects.updatedAt,
+          imageCount: sql<number>`(SELECT count(*)::int FROM ${aiImages} WHERE ${aiImages.projectId} = ${id})`,
+          coverCount: sql<number>`(SELECT count(${aiImages.coverR2Url})::int FROM ${aiImages} WHERE ${aiImages.projectId} = ${id})`,
+          latestImageAt: sql<
+            Date | string | null
+          >`(SELECT max(${aiImages.createdAt}) FROM ${aiImages} WHERE ${aiImages.projectId} = ${id})`,
+        })
+        .from(projects)
+        .where(and(eq(projects.id, id), isNull(projects.deletedAt)))
+        .limit(1);
+      if (!meta || meta.userId !== session.user.id) return next();
+      const deliverablesEnabled = process.env.AGENT_DELIVERABLE_SKILLS_ENABLED === "true";
+      const latestImageMs = meta.latestImageAt ? new Date(meta.latestImageAt).getTime() : 0;
+      const weakEtag = `W/"proj:${meta.id}:${meta.brandKitId ?? ""}:${meta.canvasRevision}:${meta.reviewRevision}:${meta.updatedAt.getTime()}:${meta.imageCount}:${meta.coverCount}:${latestImageMs}:${deliverablesEnabled ? 1 : 0}"`;
+      const normalized = weakEtag.replace(/^W\//, "");
+      const tags = ifNoneMatch.split(",").map((tag) => tag.trim());
+      if (tags.some((tag) => tag === "*" || tag.replace(/^W\//, "") === normalized)) {
+        return new Response(null, {
+          status: 304,
+          headers: {
+            "Cache-Control": "private, no-cache",
+            Vary: "Cookie",
+            ETag: weakEtag,
+          },
+        });
+      }
+      return next();
+    },
+    zValidator("param", projectIdSchema),
+    async (c) => {
+      const session = await getSessionOrMock(c);
+      if (!session) {
+        return errors.unauthorized(c);
+      }
 
-    const { id } = c.req.valid("param");
+      const { id } = c.req.valid("param");
 
-    const project = await db.query.projects.findFirst({
-      where: and(eq(projects.id, id), isNull(projects.deletedAt)),
-      with: {
-        images: {
-          orderBy: (images, { desc }) => [desc(images.createdAt)],
-          limit: 50,
+      const { project, stats } = await db.transaction(
+        async (tx) => {
+          const found = await tx.query.projects.findFirst({
+            where: and(eq(projects.id, id), isNull(projects.deletedAt)),
+            with: {
+              images: {
+                orderBy: (images, { desc }) => [desc(images.createdAt)],
+                limit: 50,
+              },
+            },
+          });
+          if (!found) return { project: undefined, stats: undefined };
+          const [imageStats] = await tx
+            .select({
+              imageCount: sql<number>`count(*)::int`,
+              coverCount: sql<number>`count(${aiImages.coverR2Url})::int`,
+              latestImageAt: sql<Date | string | null>`max(${aiImages.createdAt})`,
+            })
+            .from(aiImages)
+            .where(eq(aiImages.projectId, id));
+          return { project: found, stats: imageStats };
         },
-      },
-    });
+        { isolationLevel: "repeatable read", accessMode: "read only" },
+      );
 
-    if (!project) {
-      return errors.notFound(c, "Project not found");
-    }
+      if (!project) {
+        return errors.notFound(c, "Project not found");
+      }
 
-    // Owner payload includes private canvas state and generation history.
-    if (project.userId !== session.user.id) {
-      return errors.forbidden(c);
-    }
+      // Owner payload includes private canvas state and generation history.
+      if (project.userId !== session.user.id) {
+        return errors.forbidden(c);
+      }
 
-    // Allow browser conditional revalidation (ETag / 304 Not Modified) while always
-    // validating against origin and isolating by session cookie.
-    c.header("Cache-Control", "private, no-cache");
-    c.header("Vary", "Cookie");
+      const deliverablesEnabled = process.env.AGENT_DELIVERABLE_SKILLS_ENABLED === "true";
+      const latestImageMs = stats?.latestImageAt ? new Date(stats.latestImageAt).getTime() : 0;
+      const weakEtag = `W/"proj:${project.id}:${project.brandKitId ?? ""}:${project.canvasRevision}:${project.reviewRevision}:${project.updatedAt.getTime()}:${stats?.imageCount ?? 0}:${stats?.coverCount ?? 0}:${latestImageMs}:${deliverablesEnabled ? 1 : 0}"`;
 
-    return ok(c, {
-      ...project,
-      canvasData: resolveMediaKeys(project.canvasData),
-      deliverablesEnabled: process.env.AGENT_DELIVERABLE_SKILLS_ENABLED === "true",
-      supportsCanvasDelta: true,
-    });
-  })
+      c.header("Cache-Control", "private, no-cache");
+      c.header("Vary", "Cookie");
+      c.header("ETag", weakEtag);
+
+      return ok(c, {
+        ...project,
+        canvasData: resolveMediaKeys(project.canvasData),
+        deliverablesEnabled,
+        supportsCanvasDelta: true,
+      });
+    },
+  )
 
   /**
    * POST /projects
@@ -485,7 +541,7 @@ const projectsRoute = new Hono()
               and(
                 eq(projects.id, id),
                 isNull(projects.deletedAt),
-                sql`${projects.canvasData}->>'format' is distinct from ${NODE_FLOW_FORMAT}`,
+                eq(projects.editorType, "canvas"),
                 eq(projects.canvasRevision, canvasDelta.baseRevision),
               ),
             );
@@ -559,7 +615,7 @@ const projectsRoute = new Hono()
           if (document.revision === 0) return flowConflict(c, id, flowVersion);
           updates.canvasData = document;
           canvasCondition = and(
-            sql`${projects.canvasData}->>'format' = ${NODE_FLOW_FORMAT}`,
+            eq(projects.editorType, "flow"),
             document.version === 1
               ? sql`${projects.canvasData}->>'version' = '1'`
               : sql`${projects.canvasData}->>'version' in ('1', '2')`,
@@ -568,11 +624,8 @@ const projectsRoute = new Hono()
         } else {
           canvasCondition =
             baseRevision !== undefined
-              ? and(
-                  sql`${projects.canvasData}->>'format' is distinct from ${NODE_FLOW_FORMAT}`,
-                  eq(projects.canvasRevision, baseRevision),
-                )
-              : sql`${projects.canvasData}->>'format' is distinct from ${NODE_FLOW_FORMAT}`;
+              ? and(eq(projects.editorType, "canvas"), eq(projects.canvasRevision, baseRevision))
+              : eq(projects.editorType, "canvas");
         }
       }
 
@@ -584,10 +637,13 @@ const projectsRoute = new Hono()
         .update(projects)
         .set({
           ...updates,
-          updatedAt: new Date(),
           ...(updates.canvasData !== undefined
-            ? { canvasRevision: sql`${projects.canvasRevision} + 1` }
+            ? {
+                editorType: flowVersion !== undefined ? "flow" : "canvas",
+                canvasRevision: sql`${projects.canvasRevision} + 1`,
+              }
             : {}),
+          updatedAt: new Date(),
           reviewRevision: sql`${projects.reviewRevision} + 1`,
         })
         .where(and(eq(projects.id, id), isNull(projects.deletedAt), canvasCondition));

@@ -8,7 +8,7 @@ import { eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db";
-import { aiImages, projects } from "../db/schema";
+import { aiImages, brandKits, projects } from "../db/schema";
 import { createTestProject, createTestUser } from "../test/setup";
 import { verifyProjectAccess } from "./ai-images/helpers";
 import historyRoute from "./ai-images/history";
@@ -859,5 +859,98 @@ describe("flow document version compatibility", () => {
     };
     expect((await patch(project.id, legacy)).status).toBe(400);
     expect((await patch(project.id, migrateNodeFlowDocument(legacy))).status).toBe(400);
+  });
+
+  it("revalidates GET /:id via metadata-only weak ETag 304 and preserves session isolation", async () => {
+    const app = createTestApp();
+    const owner = await createTestUser();
+    const foreign = await createTestUser();
+    sessionState.userId = owner.id;
+    const project = await createTestProject(owner.id);
+
+    const first = await app.request(`/api/projects/${project.id}`);
+    expect(first.status).toBe(200);
+    const etag = first.headers.get("etag");
+    expect(etag).toMatch(/^W\/"proj:/);
+    expect(first.headers.get("vary")).toContain("Cookie");
+    expect(first.headers.get("cache-control")).toBe("private, no-cache");
+
+    const second = await app.request(`/api/projects/${project.id}`, {
+      headers: { "If-None-Match": etag! },
+    });
+    expect(second.status).toBe(304);
+    expect(second.headers.get("vary")).toContain("Cookie");
+    expect(second.headers.get("etag")).toBe(etag);
+
+    sessionState.userId = foreign.id;
+    const foreignRes = await app.request(`/api/projects/${project.id}`, {
+      headers: { "If-None-Match": etag! },
+    });
+    expect(foreignRes.status).toBe(403);
+
+    sessionState.userId = owner.id;
+    await app.request(`/api/projects/${project.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Renamed" }),
+    });
+    const afterRename = await app.request(`/api/projects/${project.id}`, {
+      headers: { "If-None-Match": etag! },
+    });
+    expect(afterRename.status).toBe(200);
+    expect(afterRename.headers.get("etag")).not.toBe(etag);
+
+    const renamedEtag = afterRename.headers.get("etag")!;
+    const [videoRow] = await db
+      .insert(aiImages)
+      .values({
+        projectId: project.id,
+        userId: owner.id,
+        prompt: "video",
+        r2Key: `projects/${project.id}/video.mp4`,
+        r2Url: `https://cdn.example/projects/${project.id}/video.mp4`,
+        model: "upload",
+        mediaType: "video",
+        width: 1280,
+        height: 720,
+        fileSize: 1024,
+      })
+      .returning();
+    const withVideo = await app.request(`/api/projects/${project.id}`, {
+      headers: { "If-None-Match": renamedEtag },
+    });
+    expect(withVideo.status).toBe(200);
+    const videoEtag = withVideo.headers.get("etag")!;
+    expect(videoEtag).not.toBe(renamedEtag);
+
+    await db
+      .update(aiImages)
+      .set({ coverR2Url: `https://cdn.example/projects/${project.id}/cover.jpg` })
+      .where(eq(aiImages.id, videoRow.id));
+    const afterCover = await app.request(`/api/projects/${project.id}`, {
+      headers: { "If-None-Match": videoEtag },
+    });
+    expect(afterCover.status).toBe(200);
+    expect(afterCover.headers.get("etag")).not.toBe(videoEtag);
+
+    const coverEtag = afterCover.headers.get("etag")!;
+    const [kit] = await db
+      .insert(brandKits)
+      .values({ userId: owner.id, name: "Kit", content: {} as never })
+      .returning();
+    await db.update(projects).set({ brandKitId: kit.id }).where(eq(projects.id, project.id));
+    const withKit = await app.request(`/api/projects/${project.id}`, {
+      headers: { "If-None-Match": coverEtag },
+    });
+    expect(withKit.status).toBe(200);
+    const kitEtag = withKit.headers.get("etag")!;
+    expect(kitEtag).not.toBe(coverEtag);
+
+    await db.delete(brandKits).where(eq(brandKits.id, kit.id));
+    const afterKitDelete = await app.request(`/api/projects/${project.id}`, {
+      headers: { "If-None-Match": kitEtag },
+    });
+    expect(afterKitDelete.status).toBe(200);
+    expect(afterKitDelete.headers.get("etag")).not.toBe(kitEtag);
   });
 });

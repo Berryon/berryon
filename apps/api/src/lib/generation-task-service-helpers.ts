@@ -23,7 +23,7 @@ import {
   type PriceQuote,
   type PricingTariffSnapshot,
 } from "@repo/shared";
-import { and, count, eq, gt, inArray, isNull } from "drizzle-orm";
+import { and, count, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { db } from "../db";
 import { generationTasks, projects, user } from "../db/schema";
@@ -469,6 +469,39 @@ export async function assertProjectAccessTx(
       "FORBIDDEN",
     );
   }
+}
+
+export async function assertGenerationSubmissionRateAndActiveLimitTx(
+  tx: DbTransaction,
+  userId: string,
+  requestedCount = 1,
+) {
+  const windowStart = new Date(Date.now() - AI_GENERATION_LIMIT.windowMs).toISOString();
+  const [counts] = await tx.execute<{ recent_count: number; active_count: number }>(sql`
+    SELECT
+      (
+        SELECT count(*)::int
+        FROM ${generationTasks}
+        WHERE ${generationTasks.userId} = ${userId}
+          AND ${generationTasks.createdAt} > ${windowStart}::timestamptz
+      ) AS recent_count,
+      (
+        SELECT count(*)::int
+        FROM ${generationTasks}
+        WHERE ${generationTasks.userId} = ${userId}
+          AND ${inArray(generationTasks.status, ACTIVE_TASK_STATUSES)}
+          AND ${generationTasks.deletedAt} IS NULL
+      ) AS active_count
+  `);
+  const recentCount = Number(counts?.recent_count ?? 0);
+  if (requestedCount > 0 && recentCount + requestedCount > AI_GENERATION_LIMIT.maxRequests) {
+    throw new GenerationTaskSubmissionError(
+      "Too many generation requests. Try again later.",
+      429,
+      ERROR_CODES.RATE_LIMITED,
+    );
+  }
+  return Number(counts?.active_count ?? 0);
 }
 
 export async function getActiveTaskCountTx(tx: DbTransaction, userId: string) {

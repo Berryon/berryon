@@ -9,7 +9,7 @@ import {
   historyTokenBound,
 } from "./prompt-messages";
 
-const PROMPT_HISTORY_PAGE_SIZE = 20;
+const PROMPT_HISTORY_PAGE_SIZE = 80;
 export const AGENT_MESSAGE_PAGE_LIMIT = 20;
 export const AGENT_MESSAGE_PAGE_LIMIT_MAX = 50;
 

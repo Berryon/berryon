@@ -74,7 +74,7 @@ import {
   assertCanExecuteGenerationTaskProvider,
   assertGenerationPromptAllowed,
   assertGenerationPromptModerated,
-  assertGenerationSubmissionRateLimitTx,
+  assertGenerationSubmissionRateAndActiveLimitTx,
   assertImageGenerationParameters,
   assertMidjourneyPromptLength,
   assertProjectAccessTx,
@@ -82,7 +82,6 @@ import {
   BACKEND_ACTIVE_TASK_LIMIT,
   createActiveGenerationLimitError,
   GenerationTaskSubmissionError,
-  getActiveTaskCountTx,
   lockUserForGenerationTx,
   reserveTaskChargeTx,
 } from "./generation-task-service-helpers";
@@ -341,7 +340,10 @@ async function submitGenerationTaskInternal(
     );
   }
 
-  await assertMediaResourceAccess(input.userId, getGenerationMediaReferences(input));
+  const [userByok] = await Promise.all([
+    getByokOverridesForUser(input.userId),
+    assertMediaResourceAccess(input.userId, getGenerationMediaReferences(input)),
+  ]);
   if (
     input.type === "image_generate" &&
     !existingReplay &&
@@ -410,7 +412,6 @@ async function submitGenerationTaskInternal(
     options?.idempotencyKey,
     capabilityProvider ? desiredExecutionEngine : "legacy_worker",
   );
-  const userByok = await getByokOverridesForUser(input.userId);
   const routedProvider = await runWithUserMediaByok(userByok, async () => {
     const routed = getGenerationTaskProvider({
       taskType: input.type,
@@ -514,7 +515,10 @@ async function submitGenerationTaskInternal(
         }
       }
 
-      await assertGenerationSubmissionRateLimitTx(tx, input.userId);
+      const activeTaskCount = await assertGenerationSubmissionRateAndActiveLimitTx(
+        tx,
+        input.userId,
+      );
 
       if (input.projectId) {
         await assertProjectAccessTx(tx, {
@@ -523,7 +527,6 @@ async function submitGenerationTaskInternal(
         });
       }
 
-      const activeTaskCount = await getActiveTaskCountTx(tx, input.userId);
       const activeTaskLimit = BACKEND_ACTIVE_TASK_LIMIT;
 
       if (activeTaskCount >= activeTaskLimit) {

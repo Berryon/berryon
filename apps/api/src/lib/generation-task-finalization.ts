@@ -285,6 +285,13 @@ export async function finalizeGenerationTaskSuccess(
         });
         await tx.execute(sql`SELECT pg_notify('berryon_realtime', ${payload})`);
       }
+      const userPayload = JSON.stringify({
+        kind: "generation_task_user",
+        userId: task.userId,
+        taskId: task.id,
+        status: "succeeded",
+      });
+      await tx.execute(sql`SELECT pg_notify('berryon_realtime', ${userPayload})`);
 
       return { task: updatedTask };
     }
@@ -400,6 +407,13 @@ export async function finalizeGenerationTaskSuccess(
       });
       await tx.execute(sql`SELECT pg_notify('berryon_realtime', ${payload})`);
     }
+    const userPayload = JSON.stringify({
+      kind: "generation_task_user",
+      userId: task.userId,
+      taskId: task.id,
+      status: "succeeded",
+    });
+    await tx.execute(sql`SELECT pg_notify('berryon_realtime', ${userPayload})`);
 
     return { task: updatedTask };
   });
@@ -486,6 +500,13 @@ export async function finalizeGenerationTaskFailure(
       });
       await tx.execute(sql`SELECT pg_notify('berryon_realtime', ${payload})`);
     }
+    const userPayload = JSON.stringify({
+      kind: "generation_task_user",
+      userId: task.userId,
+      taskId: task.id,
+      status: "failed",
+    });
+    await tx.execute(sql`SELECT pg_notify('berryon_realtime', ${userPayload})`);
 
     return task;
   });

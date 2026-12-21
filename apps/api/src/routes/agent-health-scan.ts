@@ -6,18 +6,31 @@ import { recheckPasses } from "./agent-health-write";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-// Lock across API replicas. Overlap the previous sweep for callbacks committing near the edge.
-// Initial history is bounded; existing issues persist independently of the dashboard window.
+let inflightScan: Promise<void> | null = null;
+
+// Short per-batch transactions avoid pinning PostgreSQL's VACUUM xmin horizon across large
+// catch-up windows; transaction-scoped try-lock coordinates window claims under PgBouncer.
 export async function scanAgentHealth() {
-  await db.transaction(async (tx) => {
-    // Wait for the first sweep so concurrent overviews never see a false zero.
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('berryon:agent-health:v1'))`);
+  if (inflightScan) return inflightScan;
+  const run = runScanAgentHealth().finally(() => {
+    if (inflightScan === run) inflightScan = null;
+  });
+  inflightScan = run;
+  return run;
+}
+
+async function runScanAgentHealth() {
+  const claim = await db.transaction(async (tx) => {
+    const [lockRow] = await tx.execute<{ locked: boolean }>(
+      sql`SELECT pg_try_advisory_xact_lock(hashtext('berryon:agent-health:v1')) AS locked`,
+    );
+    if (!lockRow?.locked) return null;
     const [window] = await tx.execute<{ since: string; until: string }>(sql`
       SELECT coalesce(scanned_at - interval '10 minutes', now() - interval '30 days') AS since,
         now() AS until
       FROM (SELECT (SELECT scanned_at FROM agent_health_cursor WHERE id='main') AS scanned_at) w
       WHERE scanned_at IS NULL OR scanned_at < now() - interval '15 seconds'`);
-    if (!window) return;
+    if (!window) return null;
     const ids = await tx.execute<{ id: string }>(sql`
       SELECT id FROM agent_runs
       WHERE updated_at >= ${window.since} AND updated_at < ${window.until}
@@ -26,15 +39,27 @@ export async function scanAgentHealth() {
         ON ${linkedAgentTask}
       WHERE t.updated_at >= ${window.since} AND t.updated_at < ${window.until}
       ORDER BY id`);
-    for (let offset = 0; offset < ids.length; offset += 200) {
-      const batch = ids.slice(offset, offset + 200).map((row) => row.id);
+    return { window, ids: ids.map((row) => row.id) };
+  });
+
+  if (!claim) return;
+
+  for (let offset = 0; offset < claim.ids.length; offset += 200) {
+    const batch = claim.ids.slice(offset, offset + 200);
+    await db.transaction(async (tx) => {
       await recordCandidates(tx, batch);
-    }
-    const scannedAt = new Date(window.until);
+    });
+  }
+
+  const scannedAt = new Date(claim.window.until);
+  await db.transaction(async (tx) => {
     await tx
       .insert(agentHealthCursor)
       .values({ id: "main", scannedAt })
-      .onConflictDoUpdate({ target: agentHealthCursor.id, set: { scannedAt } });
+      .onConflictDoUpdate({
+        target: agentHealthCursor.id,
+        set: { scannedAt: sql`GREATEST(${agentHealthCursor.scannedAt}, EXCLUDED.scanned_at)` },
+      });
   });
 }
 

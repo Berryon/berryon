@@ -150,20 +150,31 @@ export function ReviewPresenceCursors({
 }) {
   const { t } = useTranslation("review");
   const [, update] = useState(0);
+  const people = getReviewPeople(presence);
+  const hasRemotePeople = people.some(
+    (person) => !isSelfReviewPresence(person, viewerId, connectionId),
+  );
   useEffect(() => {
-    if (!editor) return;
-    const refresh = () => update((value) => value + 1);
+    if (!editor || !hasRemotePeople) return;
+    let rafId: number | null = null;
+    const refresh = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        update((value) => value + 1);
+      });
+    };
     const unlisten = editor.store.listen(refresh);
     const observer = new ResizeObserver(refresh);
     observer.observe(editor.getContainer());
     return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
       unlisten();
       observer.disconnect();
     };
-  }, [editor]);
-  if (!editor) return null;
+  }, [editor, hasRemotePeople]);
+  if (!editor || !hasRemotePeople) return null;
   const viewport = editor.getViewportScreenBounds();
-  const people = getReviewPeople(presence);
   const guestCount = people.filter((person) => !person.user).length;
   return createPortal(
     <div
@@ -226,31 +237,46 @@ export function ReviewAnchors({
 }) {
   const { t } = useTranslation("review");
   const [, update] = useState(0);
-  useEffect(() => editor?.store.listen(() => update((value) => value + 1)), [editor]);
-  if (!editor) return null;
+  const unresolvedThreads = threads.filter((thread) => !thread.resolved);
+  const hasUnresolvedThreads = unresolvedThreads.length > 0;
+  useEffect(() => {
+    if (!editor || !hasUnresolvedThreads) return;
+    let rafId: number | null = null;
+    const refresh = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        update((value) => value + 1);
+      });
+    };
+    const unlisten = editor.store.listen(refresh);
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      unlisten();
+    };
+  }, [editor, hasUnresolvedThreads]);
+  if (!editor || !hasUnresolvedThreads) return null;
   return (
     <div className="pointer-events-none fixed inset-0 z-200">
-      {threads
-        .filter((thread) => !thread.resolved)
-        .map((thread, index) => {
-          const anchor = resolveReviewAnchor(editor, thread.anchor);
-          if (anchor.pageId !== editor.getCurrentPageId()) return null;
-          const point = editor.pageToScreen(anchor);
-          return (
-            <Button
-              key={thread.id}
-              size="icon"
-              variant="secondary"
-              className="pointer-events-auto absolute size-7 rounded-full border border-border shadow-sm"
-              style={{ left: point.x - 14, top: point.y - 14 }}
-              title={t(anchor.deleted ? "objectDeleted" : "locate")}
-              aria-label={t("openThread", { count: index + 1 })}
-              onClick={() => onSelect(thread)}
-            >
-              {index + 1}
-            </Button>
-          );
-        })}
+      {unresolvedThreads.map((thread, index) => {
+        const anchor = resolveReviewAnchor(editor, thread.anchor);
+        if (anchor.pageId !== editor.getCurrentPageId()) return null;
+        const point = editor.pageToScreen(anchor);
+        return (
+          <Button
+            key={thread.id}
+            size="icon"
+            variant="secondary"
+            className="pointer-events-auto absolute size-7 rounded-full border border-border shadow-sm"
+            style={{ left: point.x - 14, top: point.y - 14 }}
+            title={t(anchor.deleted ? "objectDeleted" : "locate")}
+            aria-label={t("openThread", { count: index + 1 })}
+            onClick={() => onSelect(thread)}
+          >
+            {index + 1}
+          </Button>
+        );
+      })}
     </div>
   );
 }

@@ -16,7 +16,12 @@ import {
   getRegistrationEmailBlockReasonForSignup,
   isNewRegistrationEmailBlocked,
 } from "./lib/registration-email-policy";
-import { invalidateSessionCacheForUser, invalidateSessionTokenCache } from "./lib/session-cache";
+import {
+  extractSessionCookieKey,
+  invalidateSessionCacheForUser,
+  invalidateSessionCookieKey,
+  invalidateSessionTokenCache,
+} from "./lib/session-cache";
 import {
   getSignupAttributionForCreation,
   googleFirstTouchCookie,
@@ -212,8 +217,22 @@ export const auth = betterAuth({
           ctx.body && typeof ctx.body === "object" && "userId" in ctx.body
             ? (ctx.body as { userId?: unknown }).userId
             : undefined;
+        const contextUserId = (
+          ctx.context as { session?: { user?: { id?: unknown } } | null } | undefined
+        )?.session?.user?.id;
         if (typeof bodyUserId === "string" && bodyUserId) {
           invalidateSessionCacheForUser(bodyUserId);
+        } else if (ctx.path === "/sign-out") {
+          const cookieKey = ctx.headers ? extractSessionCookieKey(ctx.headers) : null;
+          if (cookieKey) {
+            invalidateSessionCookieKey(cookieKey);
+          } else if (typeof contextUserId === "string" && contextUserId) {
+            invalidateSessionCacheForUser(contextUserId);
+          } else {
+            invalidateSessionTokenCache();
+          }
+        } else if (typeof contextUserId === "string" && contextUserId) {
+          invalidateSessionCacheForUser(contextUserId);
         } else {
           invalidateSessionTokenCache();
         }

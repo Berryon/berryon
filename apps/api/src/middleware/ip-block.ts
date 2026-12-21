@@ -10,7 +10,7 @@ let cachedBlockedIps: Set<string> | null = null;
 let cacheExpiresAt = 0;
 let inflightRefresh: Promise<Set<string>> | null = null;
 
-async function getBlockedIpSet(): Promise<Set<string>> {
+export async function getBlockedIpSet(): Promise<Set<string>> {
   const now = Date.now();
   if (cachedBlockedIps && now < cacheExpiresAt) {
     return cachedBlockedIps;

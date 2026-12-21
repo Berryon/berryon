@@ -1,4 +1,4 @@
-import type { CreateProject } from "@repo/shared";
+import { type CreateProject, isNodeFlowDocument } from "@repo/shared";
 import { db } from "../db";
 import { projects } from "../db/schema";
 import { storeMediaKeys } from "./media-storage-normalize";
@@ -11,6 +11,7 @@ export async function createProject(userId: string, data: CreateProject) {
       ...data,
       userId,
       canvasData: storeMediaKeys(data.canvasData),
+      editorType: isNodeFlowDocument(data.canvasData) ? "flow" : "canvas",
       defaultChatComposerMode: data.defaultChatComposerMode ?? "agent",
     })
     .returning();

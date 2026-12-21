@@ -46,6 +46,10 @@ export function setCachedSession<T>(cookieKey: string, userId: string, value: T)
   });
 }
 
+export function invalidateSessionCookieKey(cookieKey: string): void {
+  sessionCache.delete(cookieKey);
+}
+
 export function invalidateSessionCacheForUser(userId: string): void {
   for (const [key, entry] of sessionCache.entries()) {
     if (entry.userId === userId) {

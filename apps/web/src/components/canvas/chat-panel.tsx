@@ -102,6 +102,10 @@ function ChatPanelExpanded({
   const activeHistoryScope = useRef<string | null>(null);
   const hydratedScope = useRef<string | null>(null);
   const hydratingScope = useRef<string | null>(null);
+  const directTasksPrefetchRef = useRef<{
+    scope: string;
+    promise: ReturnType<typeof browseProjectTasks>;
+  } | null>(null);
   const resizeDragRef = useRef<{ startX: number; startWidth: number } | null>(null);
   const [isResizing, setIsResizing] = useState(false);
   const [viewportWidth, setViewportWidth] = useState(() =>
@@ -150,6 +154,7 @@ function ChatPanelExpanded({
       activeHistoryScope.current = historyScope;
       hydratedScope.current = null;
       hydratingScope.current = null;
+      directTasksPrefetchRef.current = null;
       setIsMessageHistoryReady(false);
       setOlderCursor(null);
       setOlderTaskCursor(null);
@@ -195,6 +200,23 @@ function ChatPanelExpanded({
     if (questions.length > 0) appendNewerMessages(projectId, questions, userId);
   }, [appendNewerMessages, dbPage, isCurrentHistoryOwner, projectId, userId]);
 
+  useEffect(() => {
+    if (!isActiveOwner || !projectId || !userId || !historyScope || !isCurrentHistoryOwner()) {
+      return;
+    }
+    if (directTasksPrefetchRef.current?.scope === historyScope) return;
+    directTasksPrefetchRef.current = {
+      scope: historyScope,
+      promise: browseProjectTasks(projectId, null, {
+        orderBy: "createdAt",
+        directGenerationsOnly: true,
+      }).catch((error) => {
+        console.error("Failed to recover direct generation history", error);
+        return { tasks: [], nextCursor: null };
+      }),
+    };
+  }, [browseProjectTasks, historyScope, isActiveOwner, isCurrentHistoryOwner, projectId, userId]);
+
   // Rebuild the project timeline from durable Agent messages and generation tasks.
   useEffect(() => {
     if (
@@ -211,14 +233,18 @@ function ChatPanelExpanded({
     }
     hydratingScope.current = historyScope;
 
-    void browseProjectTasks(projectId, null, {
-      orderBy: "createdAt",
-      directGenerationsOnly: true,
-    })
-      .catch((error) => {
-        console.error("Failed to recover direct generation history", error);
-        return { tasks: [], nextCursor: null };
-      })
+    const taskPagePromise =
+      directTasksPrefetchRef.current?.scope === historyScope
+        ? directTasksPrefetchRef.current.promise
+        : browseProjectTasks(projectId, null, {
+            orderBy: "createdAt",
+            directGenerationsOnly: true,
+          }).catch((error) => {
+            console.error("Failed to recover direct generation history", error);
+            return { tasks: [], nextCursor: null };
+          });
+
+    void taskPagePromise
       .then((taskPage) => {
         if (!isCurrentHistoryOwner()) return;
         const messagePage = dbPage ?? { messages: [], nextCursor: null, hasMore: false };

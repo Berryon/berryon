@@ -1,7 +1,9 @@
 import type { DeliverableStatus } from "@repo/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { api, quietApi, unwrap } from "@/lib/api";
 import { submitGenerationCommand } from "@/lib/generation-command-headers";
+import { isProjectRealtimeConnected, subscribeProjectRealtime } from "@/lib/project-realtime";
 import { getGenerationTaskPollDelayMs } from "../generation-task-sync-utils";
 
 import { hasPendingDeliveryWork } from "./delivery-state";
@@ -31,7 +33,18 @@ export interface ProjectLedger {
 }
 
 export function useDeliveryStatus(projectId: string | null) {
+  const client = useQueryClient();
   const queryKey = ["deliverables", projectId];
+
+  useEffect(() => {
+    if (!projectId) return;
+    return subscribeProjectRealtime(projectId, (event) => {
+      if (event.kind === "generation_task") {
+        void client.invalidateQueries({ queryKey: ["deliverables", projectId] });
+      }
+    });
+  }, [client, projectId]);
+
   return useQuery({
     enabled: Boolean(projectId),
     queryKey,
@@ -47,9 +60,11 @@ export function useDeliveryStatus(projectId: string | null) {
     refetchOnWindowFocus: true,
     refetchInterval: ({ state }) => {
       const active = state.data?.some(hasPendingDeliveryWork);
-      return active || state.status === "error"
-        ? getGenerationTaskPollDelayMs(state.fetchFailureCount)
-        : false;
+      if (!active && state.status !== "error") return false;
+      const base = getGenerationTaskPollDelayMs(state.fetchFailureCount);
+      return projectId && isProjectRealtimeConnected(projectId) && state.fetchFailureCount === 0
+        ? Math.max(base, 15_000)
+        : base;
     },
   });
 }

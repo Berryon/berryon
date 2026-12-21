@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
+import { backfillPendingProjectEditorTypes } from "./backfill-project-editor-types";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -47,6 +48,7 @@ async function main() {
 
   try {
     await migrate(db, { migrationsFolder });
+    await backfillPendingProjectEditorTypes(client);
     console.log("[db:migrate] done");
   } catch (error) {
     console.error("[db:migrate] failed:", error);
