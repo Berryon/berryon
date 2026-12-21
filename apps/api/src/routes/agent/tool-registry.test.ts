@@ -408,7 +408,10 @@ describe("dynamic catalog video Agent tool", () => {
       }).success,
     ).toBe(true);
     expect(
-      videoDefinition?.inputSchema.safeParse({ prompt: "Invalid", resolution: "4k" }).success,
+      videoDefinition?.inputSchema.safeParse({ prompt: "Valid", resolution: "4k" }).success,
+    ).toBe(true);
+    expect(
+      videoDefinition?.inputSchema.safeParse({ prompt: "Invalid", resolution: "8k" }).success,
     ).toBe(false);
     expect(
       videoDefinition?.inputSchema.safeParse({ prompt: "Invalid", audio: "yes" }).success,
