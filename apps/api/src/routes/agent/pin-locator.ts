@@ -144,6 +144,7 @@ async function renderDetailFromSource(
   const crop = await pipeline
     .extract({ left, top, width: span, height: span })
     .resize({ width: DETAIL_EDGE, height: DETAIL_EDGE, fit: "inside" })
+    .raw()
     .toBuffer({ resolveWithObject: true });
   const marker = {
     number: pin.number,
@@ -151,7 +152,13 @@ async function renderDetailFromSource(
     y: (pin.y * size.height - top) / span,
   };
   const svg = buildPinMarkerSvg([marker], crop.info.width, crop.info.height);
-  const output = await sharp(crop.data)
+  const output = await sharp(crop.data, {
+    raw: {
+      width: crop.info.width,
+      height: crop.info.height,
+      channels: crop.info.channels,
+    },
+  })
     .composite([{ input: Buffer.from(svg) }])
     .jpeg({ quality: 82 })
     .toBuffer();
@@ -180,9 +187,16 @@ export async function renderPinLocatorViews(
           fit: "inside",
           withoutEnlargement: true,
         })
+        .raw()
         .toBuffer({ resolveWithObject: true });
       const svg = buildPinMarkerSvg(markers, base.info.width, base.info.height);
-      const locator = await sharp(base.data)
+      const locator = await sharp(base.data, {
+        raw: {
+          width: base.info.width,
+          height: base.info.height,
+          channels: base.info.channels,
+        },
+      })
         .composite([{ input: Buffer.from(svg) }])
         .jpeg({ quality: 80 })
         .toBuffer();

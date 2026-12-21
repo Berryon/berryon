@@ -44,11 +44,6 @@ export const getDb = () => {
   return _db;
 };
 
-export const getSqlClient = () => {
-  getDb();
-  return _client!;
-};
-
 // For convenience, export as db (but this will initialize immediately if accessed)
 export const db = new Proxy({} as PostgresJsDatabase<typeof schema>, {
   get(_target, prop) {

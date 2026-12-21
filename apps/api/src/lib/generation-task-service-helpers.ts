@@ -476,18 +476,24 @@ export async function assertGenerationSubmissionRateAndActiveLimitTx(
   userId: string,
   requestedCount = 1,
 ) {
-  const windowStart = new Date(Date.now() - AI_GENERATION_LIMIT.windowMs);
-  const [counts] = await tx
-    .select({
-      recentCount: sql<number>`count(*) filter (where ${gt(generationTasks.createdAt, windowStart)})::int`,
-      activeCount: sql<number>`count(*) filter (where ${and(
-        inArray(generationTasks.status, ACTIVE_TASK_STATUSES),
-        isNull(generationTasks.deletedAt),
-      )})::int`,
-    })
-    .from(generationTasks)
-    .where(eq(generationTasks.userId, userId));
-  const recentCount = Number(counts?.recentCount ?? 0);
+  const windowStart = new Date(Date.now() - AI_GENERATION_LIMIT.windowMs).toISOString();
+  const [counts] = await tx.execute<{ recent_count: number; active_count: number }>(sql`
+    SELECT
+      (
+        SELECT count(*)::int
+        FROM ${generationTasks}
+        WHERE ${generationTasks.userId} = ${userId}
+          AND ${generationTasks.createdAt} > ${windowStart}::timestamptz
+      ) AS recent_count,
+      (
+        SELECT count(*)::int
+        FROM ${generationTasks}
+        WHERE ${generationTasks.userId} = ${userId}
+          AND ${inArray(generationTasks.status, ACTIVE_TASK_STATUSES)}
+          AND ${generationTasks.deletedAt} IS NULL
+      ) AS active_count
+  `);
+  const recentCount = Number(counts?.recent_count ?? 0);
   if (requestedCount > 0 && recentCount + requestedCount > AI_GENERATION_LIMIT.maxRequests) {
     throw new GenerationTaskSubmissionError(
       "Too many generation requests. Try again later.",
@@ -495,7 +501,7 @@ export async function assertGenerationSubmissionRateAndActiveLimitTx(
       ERROR_CODES.RATE_LIMITED,
     );
   }
-  return Number(counts?.activeCount ?? 0);
+  return Number(counts?.active_count ?? 0);
 }
 
 export async function getActiveTaskCountTx(tx: DbTransaction, userId: string) {

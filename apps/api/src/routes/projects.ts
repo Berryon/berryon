@@ -343,6 +343,7 @@ const projectsRoute = new Hono()
         .select({
           id: projects.id,
           userId: projects.userId,
+          brandKitId: projects.brandKitId,
           canvasRevision: projects.canvasRevision,
           reviewRevision: projects.reviewRevision,
           updatedAt: projects.updatedAt,
@@ -358,7 +359,7 @@ const projectsRoute = new Hono()
       if (!meta || meta.userId !== session.user.id) return next();
       const deliverablesEnabled = process.env.AGENT_DELIVERABLE_SKILLS_ENABLED === "true";
       const latestImageMs = meta.latestImageAt ? new Date(meta.latestImageAt).getTime() : 0;
-      const weakEtag = `W/"proj:${meta.id}:${meta.canvasRevision}:${meta.reviewRevision}:${meta.updatedAt.getTime()}:${meta.imageCount}:${meta.coverCount}:${latestImageMs}:${deliverablesEnabled ? 1 : 0}"`;
+      const weakEtag = `W/"proj:${meta.id}:${meta.brandKitId ?? ""}:${meta.canvasRevision}:${meta.reviewRevision}:${meta.updatedAt.getTime()}:${meta.imageCount}:${meta.coverCount}:${latestImageMs}:${deliverablesEnabled ? 1 : 0}"`;
       const normalized = weakEtag.replace(/^W\//, "");
       const tags = ifNoneMatch.split(",").map((tag) => tag.trim());
       if (tags.some((tag) => tag === "*" || tag.replace(/^W\//, "") === normalized)) {
@@ -418,7 +419,7 @@ const projectsRoute = new Hono()
 
       const deliverablesEnabled = process.env.AGENT_DELIVERABLE_SKILLS_ENABLED === "true";
       const latestImageMs = stats?.latestImageAt ? new Date(stats.latestImageAt).getTime() : 0;
-      const weakEtag = `W/"proj:${project.id}:${project.canvasRevision}:${project.reviewRevision}:${project.updatedAt.getTime()}:${stats?.imageCount ?? 0}:${stats?.coverCount ?? 0}:${latestImageMs}:${deliverablesEnabled ? 1 : 0}"`;
+      const weakEtag = `W/"proj:${project.id}:${project.brandKitId ?? ""}:${project.canvasRevision}:${project.reviewRevision}:${project.updatedAt.getTime()}:${stats?.imageCount ?? 0}:${stats?.coverCount ?? 0}:${latestImageMs}:${deliverablesEnabled ? 1 : 0}"`;
 
       c.header("Cache-Control", "private, no-cache");
       c.header("Vary", "Cookie");

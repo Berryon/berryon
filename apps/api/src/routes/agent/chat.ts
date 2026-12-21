@@ -271,16 +271,14 @@ chatRoute.post("/", async (c) => {
       return ok(c, { runId: acceptedSteer.runId, duplicate: true, status: acceptedSteer.status });
   }
 
-  const [
-    balanceBlocked,
-    rateLimitResult,
-    mediaAccessResult,
-    moodboardContext,
-    retrySkill,
-    dbMessages,
-  ] = await Promise.all([
-    isAgentRunBalanceBlocked(session.user.id),
-    agentChatRateLimit(session.user.id),
+  if (await isAgentRunBalanceBlocked(session.user.id)) {
+    return err(c, 402, "Insufficient balance", ERROR_CODES.INSUFFICIENT_BALANCE);
+  }
+
+  const rateLimitResult = await agentChatRateLimit(session.user.id);
+  if (rateLimitResult) return rateLimitResult.response(c);
+
+  const [mediaAccessResult, moodboardContext, retrySkill, dbMessages] = await Promise.all([
     assertMediaResourceAccess(session.user.id, [
       ...(body.referenceImages ?? []),
       ...collectMediaReferences(body.canvasContext),
@@ -300,12 +298,6 @@ chatRoute.post("/", async (c) => {
       : Promise.resolve(undefined),
     body.quoteToken ? Promise.resolve([]) : loadRecentAgentMessageHistory(body.projectId),
   ]);
-
-  if (balanceBlocked) {
-    return err(c, 402, "Insufficient balance", ERROR_CODES.INSUFFICIENT_BALANCE);
-  }
-
-  if (rateLimitResult) return rateLimitResult.response(c);
 
   if (!mediaAccessResult.ok) {
     return errors.forbidden(

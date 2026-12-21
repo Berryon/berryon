@@ -789,20 +789,20 @@ export async function processMaterializeRequest(
   }
 
   remainingTime(deadlineAt);
-  const createdOrUnknownKeys = new Set<string>();
+  const createdKeys = new Set<string>();
   const trackedR2: InternalMediaR2 = {
     ...r2,
     async upload(options) {
-      createdOrUnknownKeys.add(options.key);
       const result = await r2.upload(options);
-      if (result.created === false) {
-        createdOrUnknownKeys.delete(options.key);
+      if (result.created === true) {
+        createdKeys.add(options.key);
       }
       return result;
     },
   };
+  let artifacts: MaterializeArtifact[];
   try {
-    const artifacts = await mapWithConcurrency(sorted, MAX_CONCURRENT_OUTPUTS, async (output) => {
+    artifacts = await mapWithConcurrency(sorted, MAX_CONCURRENT_OUTPUTS, async (output) => {
       remainingTime(deadlineAt);
       const r2Key = createResultKey(
         request.taskId,
@@ -833,12 +833,13 @@ export async function processMaterializeRequest(
         r2: trackedR2,
       });
     });
-    remainingTime(deadlineAt);
-    return materializeResponseSchema.parse({ status: "succeeded", artifacts });
   } catch (error) {
-    await deleteKeysBestEffort(r2, [...createdOrUnknownKeys]);
+    await deleteKeysBestEffort(r2, [...createdKeys]);
     throw error;
   }
+
+  remainingTime(deadlineAt);
+  return materializeResponseSchema.parse({ status: "succeeded", artifacts });
 }
 
 export function internalMediaErrorStatus(error: unknown): 400 | 409 | 413 | 422 | 504 {

@@ -8,7 +8,7 @@ import { eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db";
-import { aiImages, projects } from "../db/schema";
+import { aiImages, brandKits, projects } from "../db/schema";
 import { createTestProject, createTestUser } from "../test/setup";
 import { verifyProjectAccess } from "./ai-images/helpers";
 import historyRoute from "./ai-images/history";
@@ -932,5 +932,25 @@ describe("flow document version compatibility", () => {
     });
     expect(afterCover.status).toBe(200);
     expect(afterCover.headers.get("etag")).not.toBe(videoEtag);
+
+    const coverEtag = afterCover.headers.get("etag")!;
+    const [kit] = await db
+      .insert(brandKits)
+      .values({ userId: owner.id, name: "Kit", content: {} as never })
+      .returning();
+    await db.update(projects).set({ brandKitId: kit.id }).where(eq(projects.id, project.id));
+    const withKit = await app.request(`/api/projects/${project.id}`, {
+      headers: { "If-None-Match": coverEtag },
+    });
+    expect(withKit.status).toBe(200);
+    const kitEtag = withKit.headers.get("etag")!;
+    expect(kitEtag).not.toBe(coverEtag);
+
+    await db.delete(brandKits).where(eq(brandKits.id, kit.id));
+    const afterKitDelete = await app.request(`/api/projects/${project.id}`, {
+      headers: { "If-None-Match": kitEtag },
+    });
+    expect(afterKitDelete.status).toBe(200);
+    expect(afterKitDelete.headers.get("etag")).not.toBe(kitEtag);
   });
 });

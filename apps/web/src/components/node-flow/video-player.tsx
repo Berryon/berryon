@@ -16,7 +16,6 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { buildCdnVideoPosterUrl } from "@/lib/cdn-transform";
 import {
   formatNodeFlowVideoTime,
   getNodeFlowVideoProgressPercent,
@@ -45,8 +44,6 @@ export function NodeFlowVideoPlayer({
   const { t } = useTranslation("nodeFlow");
   const playerRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const transformedPoster = buildCdnVideoPosterUrl(src, { preset: "assetCard" });
-  const posterUrl = transformedPoster !== src ? transformedPoster : undefined;
   const [state, dispatch] = useReducer(
     reduceNodeFlowVideoControl,
     undefined,
@@ -129,10 +126,9 @@ export function NodeFlowVideoPlayer({
         ref={videoRef}
         className="nf-video-media"
         src={src}
-        poster={posterUrl}
         muted={state.muted}
         playsInline
-        preload={posterUrl ? "none" : "metadata"}
+        preload="metadata"
         aria-label={label}
         onLoadStart={() => dispatch({ type: "pause" })}
         onLoadedMetadata={syncMetadata}

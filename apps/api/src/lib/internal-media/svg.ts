@@ -75,7 +75,7 @@ export async function processSvgMaterialization(input: unknown, deps: InternalMe
     deleteMany: deleteManyFromR2,
   };
   const uploadConcurrency = Math.max(1, Math.min(8, artifacts.length));
-  const createdOrUnknownKeys = new Set<string>();
+  const createdKeys = new Set<string>();
   let nextUploadIndex = 0;
   let uploadFailed = false;
   const uploadSettled = await Promise.allSettled(
@@ -90,7 +90,6 @@ export async function processSvgMaterialization(input: unknown, deps: InternalMe
             throw new InternalMediaError("SVG materialization timed out", 504);
           const data = layers[index]!.imageData;
           const digest = createHash("sha256").update(data).digest("hex");
-          createdOrUnknownKeys.add(artifact.r2Key);
           const uploaded = await r2.upload({
             key: artifact.r2Key,
             data,
@@ -105,8 +104,9 @@ export async function processSvgMaterialization(input: unknown, deps: InternalMe
               sha256: digest,
             },
           });
-          if (uploaded.created === false) {
-            createdOrUnknownKeys.delete(artifact.r2Key);
+          if (uploaded.created === true) {
+            createdKeys.add(artifact.r2Key);
+          } else if (uploaded.created === false) {
             const existing = await r2.head(artifact.r2Key);
             if (
               existing?.contentType !== artifact.mimeType ||
@@ -127,7 +127,7 @@ export async function processSvgMaterialization(input: unknown, deps: InternalMe
     (outcome): outcome is PromiseRejectedResult => outcome.status === "rejected",
   );
   if (firstUploadError) {
-    const keysToDelete = [...createdOrUnknownKeys];
+    const keysToDelete = [...createdKeys];
     if (keysToDelete.length > 0) {
       let batchDeleted = false;
       if (r2.deleteMany) {

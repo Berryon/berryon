@@ -228,10 +228,12 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
     let cachedBounds: DOMRect | null = null;
     let observedElement: Element | null = null;
     const refreshBounds = () => {
-      const el = observedElement ?? window.document.querySelector(".react-flow");
-      if (el && el !== observedElement) {
+      const currentEl = observedElement?.isConnected ? observedElement : null;
+      const el = currentEl ?? window.document.querySelector(".react-flow");
+      if (el !== observedElement) {
+        if (observedElement) observer?.unobserve(observedElement);
         observedElement = el;
-        observer?.observe(el);
+        if (el) observer?.observe(el);
       }
       cachedBounds = el ? el.getBoundingClientRect() : null;
     };
@@ -241,7 +243,7 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
     const move = (event: MouseEvent) => {
       const point = { x: event.clientX, y: event.clientY };
       pasteSequence.move(point);
-      if (!cachedBounds) refreshBounds();
+      if (!cachedBounds || !observedElement?.isConnected) refreshBounds();
       const bounds = cachedBounds;
       pointer.current =
         bounds &&
@@ -253,13 +255,15 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
           : null;
     };
     window.addEventListener("mousemove", move, { passive: true });
+    window.addEventListener("pointerenter", refreshBounds, { passive: true });
     window.addEventListener("resize", refreshBounds, { passive: true });
-    window.addEventListener("scroll", refreshBounds, { passive: true });
+    window.addEventListener("scroll", refreshBounds, { passive: true, capture: true });
     return () => {
       observer?.disconnect();
       window.removeEventListener("mousemove", move);
+      window.removeEventListener("pointerenter", refreshBounds);
       window.removeEventListener("resize", refreshBounds);
-      window.removeEventListener("scroll", refreshBounds);
+      window.removeEventListener("scroll", refreshBounds, true);
     };
   }, [pasteSequence]);
 

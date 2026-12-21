@@ -307,7 +307,18 @@ export async function createPublishedExploreWork(
       return work.id;
     });
   } catch (error) {
-    await cleanupCopiedKeys();
+    try {
+      const [committed] = await db
+        .select({ id: exploreWorks.id })
+        .from(exploreWorks)
+        .where(eq(exploreWorks.id, workId))
+        .limit(1);
+      if (!committed) {
+        await cleanupCopiedKeys();
+      }
+    } catch {
+      console.error("[Explore Publish] Commit outcome unknown; retaining copied keys");
+    }
     throw error;
   }
 }

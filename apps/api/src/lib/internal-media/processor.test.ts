@@ -379,13 +379,10 @@ describe("internal-media processor", () => {
     ).rejects.toThrow("second output upload failed");
 
     expect(worker0Settled).toBe(true);
-    expect(deleted.sort()).toEqual([
-      "generation-results/task_rollback/att_rollback/0",
-      "generation-results/task_rollback/att_rollback/1",
-    ]);
+    expect(deleted).toEqual(["generation-results/task_rollback/att_rollback/0"]);
   });
 
-  it("rolls back uploaded keys when the final deadline check expires right after upload", async () => {
+  it("does not delete confirmed uploaded keys if the final deadline check expires after all uploads succeed", async () => {
     const imgBytes = await pngBytes(64, 64);
     const deleted: string[] = [];
 
@@ -425,6 +422,6 @@ describe("internal-media processor", () => {
       ),
     ).rejects.toThrow(/timed out/i);
 
-    expect(deleted).toEqual(["generation-results/task_deadline_rollback/att_deadline/0"]);
+    expect(deleted).toEqual([]);
   });
 });

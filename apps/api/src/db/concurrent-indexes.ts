@@ -211,6 +211,33 @@ export async function ensureConcurrentIndexes(client: postgres.Sql): Promise<voi
   // active transaction to finish its snapshot phase does not abort the build prematurely.
   await client.unsafe("SET lock_timeout = 0");
 
+  const editorTypeCols = await client<Array<{ column_name: string }>>`
+    SELECT column_name
+    FROM information_schema.columns
+    WHERE table_schema = current_schema()
+      AND table_name = 'projects'
+      AND column_name = 'editor_type'
+  `;
+  if (editorTypeCols.length > 0) {
+    while (true) {
+      const updated = await client<Array<{ id: string }>>`
+        WITH batch AS (
+          SELECT id
+          FROM "projects"
+          WHERE "editor_type" = 'canvas'
+            AND "canvas_data"->>'format' = 'berryon-node-flow'
+          LIMIT 500
+        )
+        UPDATE "projects" p
+        SET "editor_type" = 'flow'
+        FROM batch
+        WHERE p.id = batch.id
+        RETURNING p.id
+      `;
+      if (updated.length < 500) break;
+    }
+  }
+
   for (const spec of CONCURRENT_INDEXES) {
     const valid = existingMap.get(spec.name);
     if (valid === true) continue;
@@ -218,7 +245,15 @@ export async function ensureConcurrentIndexes(client: postgres.Sql): Promise<voi
       console.warn(`[db:migrate] dropping invalid concurrent index "${spec.name}" before rebuild`);
       await client.unsafe(`DROP INDEX CONCURRENTLY IF EXISTS "${spec.name}"`);
     }
-    await client.unsafe(spec.createSql);
+    try {
+      await client.unsafe(spec.createSql);
+    } catch (error) {
+      if ((error as { code?: string })?.code === "42703") {
+        console.warn(`[db:indexes] skipping "${spec.name}" until pending column migration runs`);
+        continue;
+      }
+      throw error;
+    }
   }
 
   // Drop superseded indexes only after their replacements are built and valid.

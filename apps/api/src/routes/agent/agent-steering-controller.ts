@@ -47,6 +47,7 @@ export function createAgentSteeringController(scope: AgentSteeringScope): AgentS
   return {
     async open() {
       closed = false;
+      closePromise = null;
       await db.transaction(async (tx) => {
         const [run] = await tx.select().from(agentRuns).where(runScope).for("update");
         if (run?.status !== "running") throw new AgentSteeringError("closed");
