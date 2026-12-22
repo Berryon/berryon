@@ -36,6 +36,7 @@ export async function listSecurityEvents(
           eq(events.actorUserId, search),
           eq(events.ip, search),
           eq(events.ipHash, ipHash),
+          eq(events.deviceHash, search),
           eq(events.sessionHash, search),
           eq(events.requestId, search),
           sql`${events.taskId}::text = ${search}`,
@@ -63,8 +64,11 @@ export async function listSecurityEvents(
       .leftJoin(user, eq(events.userId, user.id))
       .where(conditions),
   ]);
-  // Reuse reward evidence, including other accounts using an IP hash found on this page.
+  // Reuse reward evidence, including other accounts using an IP or device hash found on this page.
   const hashes = [...new Set(rows.flatMap((r) => (r.event.ipHash ? [r.event.ipHash] : [])))];
+  const deviceHashes = [
+    ...new Set(rows.flatMap((r) => (r.event.deviceHash ? [r.event.deviceHash] : []))),
+  ];
   const rewards = search
     ? await db
         .select({
@@ -73,6 +77,7 @@ export async function listSecurityEvents(
           email: user.email,
           userId: rewardEvents.userId,
           ipHash: rewardEvents.ipHash,
+          deviceHash: rewardEvents.deviceHash,
           status: rewardEvents.status,
           reason: rewardEvents.reason,
           amount: rewardEvents.amount,
@@ -88,7 +93,9 @@ export async function listSecurityEvents(
               ilike(user.email, emailPattern),
               eq(rewardEvents.userId, search),
               eq(rewardEvents.ipHash, ipHash),
+              eq(rewardEvents.deviceHash, search),
               hashes.length ? inArray(rewardEvents.ipHash, hashes) : undefined,
+              deviceHashes.length ? inArray(rewardEvents.deviceHash, deviceHashes) : undefined,
             ),
           ),
         )

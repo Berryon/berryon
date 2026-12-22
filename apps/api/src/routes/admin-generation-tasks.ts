@@ -12,7 +12,13 @@ import { and, asc, count, desc, eq, exists, ilike, inArray, or, type SQL, sql } 
 import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../db";
-import { session as authSession, generationAttempts, generationTasks, user } from "../db/schema";
+import {
+  session as authSession,
+  generationAttempts,
+  generationTasks,
+  securityEvents,
+  user,
+} from "../db/schema";
 import { appLogger } from "../lib/logger";
 import { getSessionOrMock } from "../lib/mock-session";
 import { errors, ok } from "../lib/response";
@@ -44,6 +50,42 @@ const taskSelection = {
   finishedAt: generationTasks.finishedAt,
   executionEngine: generationTasks.executionEngine,
   executionPhase: generationTasks.executionPhase,
+  requestIp: sql<string | null>`COALESCE(
+    (
+      SELECT ${securityEvents.ip}
+      FROM ${securityEvents}
+      WHERE ${securityEvents.taskId} = ${generationTasks.id}
+        AND ${securityEvents.ip} IS NOT NULL
+      ORDER BY ${securityEvents.createdAt} DESC
+      LIMIT 1
+    ),
+    (
+      SELECT ${securityEvents.ip}
+      FROM ${securityEvents}
+      WHERE ${securityEvents.userId} = ${user.id}
+        AND ${securityEvents.ip} IS NOT NULL
+      ORDER BY ${securityEvents.createdAt} DESC
+      LIMIT 1
+    )
+  )`,
+  deviceHash: sql<string | null>`COALESCE(
+    (
+      SELECT ${securityEvents.deviceHash}
+      FROM ${securityEvents}
+      WHERE ${securityEvents.taskId} = ${generationTasks.id}
+        AND ${securityEvents.deviceHash} IS NOT NULL
+      ORDER BY ${securityEvents.createdAt} DESC
+      LIMIT 1
+    ),
+    (
+      SELECT ${securityEvents.deviceHash}
+      FROM ${securityEvents}
+      WHERE ${securityEvents.userId} = ${user.id}
+        AND ${securityEvents.deviceHash} IS NOT NULL
+      ORDER BY ${securityEvents.createdAt} DESC
+      LIMIT 1
+    )
+  )`,
   user: {
     id: user.id,
     name: user.name,
@@ -107,6 +149,20 @@ function loginIpSearchCondition(condition: SQL): SQL {
   );
 }
 
+function securityEventSearchCondition(condition: SQL): SQL {
+  return exists(
+    db
+      .select({ id: securityEvents.id })
+      .from(securityEvents)
+      .where(
+        and(
+          or(eq(securityEvents.taskId, generationTasks.id), eq(securityEvents.userId, user.id)),
+          condition,
+        ),
+      ),
+  );
+}
+
 function searchCondition(search: string): SQL {
   const terms = splitAdminGenerationTaskSearch(search);
   const isBatch = /[,\r\n]/.test(search);
@@ -119,6 +175,9 @@ function searchCondition(search: string): SQL {
       inArray(user.id, terms),
       inArray(user.email, terms),
       loginIpSearchCondition(inArray(authSession.ipAddress, terms)),
+      securityEventSearchCondition(
+        or(inArray(securityEvents.ip, terms), inArray(securityEvents.deviceHash, terms)) as SQL,
+      ),
       attemptSearchCondition(inArray(generationAttempts.providerRequestId, terms)),
     ];
     if (taskIds.length > 0) exactMatches.push(inArray(generationTasks.id, taskIds));
@@ -132,6 +191,9 @@ function searchCondition(search: string): SQL {
     ilike(user.name, pattern),
     ilike(user.email, pattern),
     loginIpSearchCondition(ilike(authSession.ipAddress, pattern)),
+    securityEventSearchCondition(
+      or(ilike(securityEvents.ip, pattern), ilike(securityEvents.deviceHash, pattern)) as SQL,
+    ),
     ilike(generationTasks.provider, pattern),
     ilike(generationTasks.providerModel, pattern),
     ilike(generationTasks.providerRequestId, pattern),
@@ -212,6 +274,9 @@ function toSummary(
     createdAt: row.createdAt.toISOString(),
     startedAt: row.startedAt?.toISOString() ?? null,
     finishedAt: row.finishedAt?.toISOString() ?? null,
+    requestIp: row.requestIp,
+    requestIpBlocked: Boolean(row.requestIp && blockedIpSet.has(row.requestIp)),
+    deviceHash: row.deviceHash,
     user: {
       ...row.user,
       latestLoginIpBlocked: Boolean(

@@ -491,6 +491,13 @@
       "when": 1797830735144,
       "tag": "0069_perf_editor_type_and_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1797912660246,
+      "tag": "0070_device_identity_and_network_telemetry",
+      "breakpoints": true
     }
   ]
 }

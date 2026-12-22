@@ -4,6 +4,7 @@ import { db } from "../db";
 import { rewardEvents } from "../db/schema";
 import { env } from "../env";
 import { canonicalizeEmailForReward, getRegistrationEmailBlockReason } from "./email-risk";
+import { type NetworkSignals, toNetworkAuditMetadata } from "./network-risk";
 import type { VerifyTurnstileTokenResult } from "./turnstile-service";
 
 export const SIGNUP_REWARD_EVENT_COOKIE = "berryon_signup_reward_event";
@@ -27,6 +28,8 @@ export function getSignupRewardEventCookieOptions(): CookieOptions {
 type CreatePendingSignupRewardEventInput = {
   email?: string;
   ip: string;
+  deviceHash?: string | null;
+  network?: NetworkSignals;
   turnstile: VerifyTurnstileTokenResult;
 };
 
@@ -52,9 +55,12 @@ function buildTurnstileMetadata(turnstile: VerifyTurnstileTokenResult): Record<s
 export async function createPendingSignupRewardEvent({
   email,
   ip,
+  deviceHash,
+  network,
   turnstile,
 }: CreatePendingSignupRewardEventInput) {
   const emailBlockReason = email ? getRegistrationEmailBlockReason(email) : null;
+  const networkMeta = network ? toNetworkAuditMetadata(network) : {};
   const [event] = await db
     .insert(rewardEvents)
     .values({
@@ -64,10 +70,12 @@ export async function createPendingSignupRewardEvent({
       reason: emailBlockReason,
       emailHash: email ? hashRewardIdentifier(canonicalizeEmailForReward(email)) : null,
       ipHash: hashRewardIdentifier(ip),
+      deviceHash: deviceHash ?? null,
       turnstileAction: turnstile.action ?? null,
       turnstileHostname: turnstile.hostname ?? null,
       metadata: {
         turnstile: buildTurnstileMetadata(turnstile),
+        ...(Object.keys(networkMeta).length > 0 ? { network: networkMeta } : {}),
       },
     })
     .returning();
