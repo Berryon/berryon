@@ -172,6 +172,11 @@ export const auth = betterAuth({
         }
       : env.BETTER_AUTH_URL,
   session: { expiresIn: 60 * 60 * 24 * 7 },
+  advanced: {
+    ipAddress: {
+      ipAddressHeaders: ["cf-connecting-ip", "x-real-ip", "x-forwarded-for"],
+    },
+  },
   user: {
     additionalFields: {
       signupAttribution: { type: "json", required: false, input: false, returned: false },

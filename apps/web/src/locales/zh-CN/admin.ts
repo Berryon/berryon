@@ -40,7 +40,10 @@ export const admin = {
     context: "请求详情",
     requestId: "请求ID",
     session: "会话哈希",
+    deviceHash: "设备哈希",
     ipHash: "IP哈希",
+    network: "网络归属",
+    hostingOrVpnAsn: "机房 / VPN ASN（仅记录）",
     actor: "管理员ID",
     verification: "验证结果",
     expiry: "通行证到期",
@@ -51,7 +54,7 @@ export const admin = {
     next: "下一页",
     rewards: "关联奖励记录",
     rewardNote:
-      "匹配搜索条件或本页事件的IP哈希。同IP只是线索，不代表同一个人。奖励记录仍受原有IP采集可信度限制。",
+      "匹配搜索条件或本页事件的IP哈希与设备哈希。同IP只是线索，不代表同一个人。奖励记录仍受原有IP采集可信度限制。",
     truncated: "仅展示最近100条奖励记录，请缩小时间范围。",
   },
   page: {
@@ -393,7 +396,9 @@ export const admin = {
     deleted: "用户已删除任务",
     banned: "已封禁",
     joined: "注册于 {{date}}",
+    requestIp: "请求 IP",
     latestLoginIp: "最近登录 IP",
+    device: "设备",
     ipBlock: {
       block: "封禁 IP",
       unblock: "解封 IP",
@@ -405,7 +410,7 @@ export const admin = {
     providerIdCount: "{{count}} 个供应商 ID",
     filters: {
       search: "搜索或批量粘贴供应商 ID",
-      searchPlaceholder: "邮箱、IP、用户/任务 ID，或粘贴供应商任务 ID…",
+      searchPlaceholder: "邮箱、IP、设备哈希、用户/任务 ID，或粘贴供应商任务 ID…",
       searchHint: "最多粘贴 100 个供应商 ID，用逗号或换行分隔后精确匹配。",
       status: "状态",
       allStatuses: "全部状态",

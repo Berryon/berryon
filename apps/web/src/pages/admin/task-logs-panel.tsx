@@ -133,6 +133,10 @@ function TaskRows({
   return tasks.map((task) => {
     const providerId =
       task.providerRequestIds[task.providerRequestIds.length - 1] ?? task.providerTaskId;
+    const effectiveIp = task.requestIp ?? task.user.latestLoginIp;
+    const effectiveIpBlocked = task.requestIp
+      ? task.requestIpBlocked
+      : task.user.latestLoginIpBlocked;
     return (
       <TableRow key={task.id}>
         <TableCell className="whitespace-nowrap align-top">
@@ -165,27 +169,32 @@ function TaskRows({
             </p>
             <div className="mt-1 flex items-center gap-1.5">
               <p className="min-w-0 truncate font-mono text-[11px] text-muted-foreground">
-                {t("taskLogs.latestLoginIp")}: {task.user.latestLoginIp ?? "—"}
+                {t(task.requestIp ? "taskLogs.requestIp" : "taskLogs.latestLoginIp")}:{" "}
+                {effectiveIp ?? "—"}
               </p>
-              {task.user.latestLoginIp ? (
+              {effectiveIp ? (
                 <Button
                   type="button"
-                  variant={task.user.latestLoginIpBlocked ? "outline" : "destructive"}
+                  variant={effectiveIpBlocked ? "outline" : "destructive"}
                   size="sm"
                   className="h-6 shrink-0 px-2 text-[11px]"
-                  disabled={mutatingIp === task.user.latestLoginIp}
-                  onClick={() =>
-                    onToggleIp(task.user.latestLoginIp!, task.user.latestLoginIpBlocked)
-                  }
+                  disabled={mutatingIp === effectiveIp}
+                  onClick={() => onToggleIp(effectiveIp, effectiveIpBlocked)}
                 >
-                  {t(
-                    task.user.latestLoginIpBlocked
-                      ? "taskLogs.ipBlock.unblock"
-                      : "taskLogs.ipBlock.block",
-                  )}
+                  {t(effectiveIpBlocked ? "taskLogs.ipBlock.unblock" : "taskLogs.ipBlock.block")}
                 </Button>
               ) : null}
             </div>
+            {task.deviceHash ? (
+              <button
+                type="button"
+                className="mt-1 block max-w-full truncate font-mono text-[11px] text-muted-foreground hover:underline"
+                title={task.deviceHash}
+                onClick={() => onSelectUser(task.deviceHash!)}
+              >
+                {t("taskLogs.device")}: {task.deviceHash.slice(0, 12)}
+              </button>
+            ) : null}
           </div>
         </TableCell>
         <TableCell className="align-top">

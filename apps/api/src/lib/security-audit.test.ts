@@ -96,10 +96,12 @@ it("records denied Agent submissions at the shared service even outside HTTP", a
   });
 });
 
-it("filters evidence and links rewards across accounts by the existing IP hash", async () => {
+it("filters evidence and links rewards across accounts by IP hash and device hash", async () => {
   const user = await createTestUser({ email: "investigate@example.com" });
   const other = await createTestUser();
+  const deviceSibling = await createTestUser();
   const hash = hashRewardIdentifier("203.0.113.9");
+  const deviceHash = hashRewardIdentifier("device-corr-1");
   // This tests matching, not database/application clock precision at the upper bound.
   const createdAt = new Date(Date.now() - 60_000);
   await db.insert(securityEvents).values([
@@ -109,26 +111,52 @@ it("filters evidence and links rewards across accounts by the existing IP hash",
       outcome: "allowed",
       userId: user.id,
       ipHash: hash,
+      deviceHash,
+      country: "US",
+      asn: 63023,
+      hostingOrVpnAsn: true,
       requestId: randomUUID(),
     },
     { createdAt, event: "agent_chat_admission", outcome: "allowed", userId: user.id },
     { createdAt, event: "generation_rejected", outcome: "rejected", userId: other.id },
   ]);
-  await db.insert(rewardEvents).values({
-    createdAt,
-    userId: other.id,
-    type: "signup_bonus",
-    status: "granted",
-    amount: 200,
-    ipHash: hash,
-  });
+  await db.insert(rewardEvents).values([
+    {
+      createdAt,
+      userId: other.id,
+      type: "signup_bonus",
+      status: "granted",
+      amount: 200,
+      ipHash: hash,
+    },
+    {
+      createdAt,
+      userId: deviceSibling.id,
+      type: "signup_bonus",
+      status: "blocked",
+      reason: "device_already_rewarded",
+      amount: 0,
+      ipHash: hashRewardIdentifier("198.51.100.55"),
+      deviceHash,
+    },
+  ]);
   const result = await listSecurityEvents(
     securityEventListInputSchema.parse({ search: user.email }),
   );
   expect(result.events).toHaveLength(1);
+  expect(result.events[0]).toMatchObject({
+    deviceHash,
+    country: "US",
+    asn: 63023,
+    hostingOrVpnAsn: true,
+  });
   expect(result.pagination.total).toBe(1);
-  expect(result.rewards).toHaveLength(1);
-  expect(result.rewards[0].userId).toBe(other.id);
+  expect(result.rewards.map((reward) => reward.userId).sort()).toEqual(
+    [other.id, deviceSibling.id].sort(),
+  );
+  expect(
+    (await listSecurityEvents(securityEventListInputSchema.parse({ search: deviceHash }))).events,
+  ).toHaveLength(1);
   expect(
     (await listSecurityEvents(securityEventListInputSchema.parse({ search: "203.0.113.9" })))
       .events,

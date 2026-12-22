@@ -5,11 +5,13 @@ import { deleteCookie, getCookie } from "hono/cookie";
 import { db } from "../db";
 import { balanceLedger, creditRecords, rewardEvents, user } from "../db/schema";
 import { addBalance, type BalanceExecutor } from "./balance-service";
+import { ensureDeviceIdentity } from "./device-identity";
 import {
   canonicalizeEmailForReward,
   getEmailDomain,
   getRegistrationEmailBlockReason,
 } from "./email-risk";
+import { extractNetworkSignals, toNetworkAuditMetadata } from "./network-risk";
 import { getClientIp } from "./rate-limit";
 import { hashRewardIdentifier, SIGNUP_REWARD_EVENT_COOKIE } from "./reward-event-service";
 
@@ -108,6 +110,27 @@ async function lockSignupBonusEmailIdentity(
   `);
 }
 
+async function lockSignupBonusDeviceIdentity(
+  executor: BalanceExecutor,
+  deviceHash: string,
+): Promise<void> {
+  const lockKey = `signup_bonus_device:${deviceHash}`;
+  await executor.execute(sql`
+    SELECT pg_advisory_xact_lock(hashtext(${lockKey})::bigint)
+  `);
+}
+
+function mergeRewardMetadata(
+  existing: unknown,
+  patch: Record<string, unknown>,
+): Record<string, unknown> {
+  const base =
+    existing && typeof existing === "object" && !Array.isArray(existing)
+      ? (existing as Record<string, unknown>)
+      : {};
+  return { ...base, ...patch };
+}
+
 async function findPendingSignupRewardEvent(input: {
   executor: BalanceExecutor;
   cookieEventId?: string;
@@ -179,6 +202,26 @@ async function findGrantedSignupBonusForEmail(
   return event ?? null;
 }
 
+async function findGrantedSignupBonusForDevices(
+  executor: BalanceExecutor,
+  deviceHashes: string[],
+): Promise<{ userId: string | null } | null> {
+  if (deviceHashes.length === 0) return null;
+  const [event] = await executor
+    .select({ userId: rewardEvents.userId })
+    .from(rewardEvents)
+    .where(
+      and(
+        eq(rewardEvents.type, "signup_bonus"),
+        eq(rewardEvents.status, "granted"),
+        inArray(rewardEvents.deviceHash, deviceHashes),
+      ),
+    )
+    .limit(1);
+
+  return event ?? null;
+}
+
 async function findHistoricalSignupBonusForEmail(
   executor: BalanceExecutor,
   canonicalEmail: string,
@@ -233,8 +276,15 @@ async function blockSignupRewardEvent(input: {
   eventId: string;
   userId: string;
   ipHash: string;
+  deviceHash?: string | null;
+  existingMetadata?: unknown;
+  networkMetadata?: Record<string, unknown>;
   reason: string;
 }) {
+  const metadataPatch =
+    input.networkMetadata && Object.keys(input.networkMetadata).length > 0
+      ? { network: input.networkMetadata }
+      : null;
   await input.executor
     .update(rewardEvents)
     .set({
@@ -242,6 +292,10 @@ async function blockSignupRewardEvent(input: {
       reason: input.reason,
       userId: input.userId,
       ipHash: input.ipHash,
+      ...(input.deviceHash !== undefined ? { deviceHash: input.deviceHash } : {}),
+      ...(metadataPatch
+        ? { metadata: mergeRewardMetadata(input.existingMetadata, metadataPatch) }
+        : {}),
       updatedAt: new Date(),
     })
     .where(eq(rewardEvents.id, input.eventId));
@@ -263,6 +317,9 @@ export async function ensureSignupBonusEvaluated(
     const emailHash = hashRewardIdentifier(canonicalizeEmailForReward(email));
     const ip = getClientIp(c.req.raw.headers);
     const requestIpHash = hashRewardIdentifier(ip);
+    const deviceIdentity = await ensureDeviceIdentity(c);
+    const requestDeviceHash = deviceIdentity.deviceHash;
+    const networkMetadata = toNetworkAuditMetadata(extractNetworkSignals(c.req.raw.headers));
 
     await db.transaction(async (tx) => {
       const { createdAt: userCreatedAt, signupBonusEvaluatedAt } =
@@ -285,6 +342,9 @@ export async function ensureSignupBonusEvaluated(
             eventId: event.id,
             userId,
             ipHash: event.ipHash ?? requestIpHash,
+            deviceHash: event.deviceHash ?? requestDeviceHash,
+            existingMetadata: event.metadata,
+            networkMetadata,
             reason: "signup_bonus_already_evaluated",
           });
         }
@@ -309,14 +369,27 @@ export async function ensureSignupBonusEvaluated(
             userId,
             emailHash,
             ipHash: requestIpHash,
+            deviceHash: requestDeviceHash,
+            ...(Object.keys(networkMetadata).length > 0
+              ? { metadata: { network: networkMetadata } }
+              : {}),
           })
           .returning();
         if (!event) throw new Error("Failed to create signup reward event");
       }
 
       const eventIpHash = event.ipHash ?? requestIpHash;
+      const primaryDeviceHash = event.deviceHash ?? requestDeviceHash;
+      const candidateDeviceHashes = [
+        ...new Set(
+          [event.deviceHash, requestDeviceHash].filter((value): value is string => Boolean(value)),
+        ),
+      ].sort();
       await lockSignupBonusEmailIdentity(tx, emailHash);
       await lockSignupBonusIpCaps(tx, eventIpHash);
+      for (const deviceHash of candidateDeviceHashes) {
+        await lockSignupBonusDeviceIdentity(tx, deviceHash);
+      }
 
       const emailBlockReason = event.reason ?? getRegistrationEmailBlockReason(email);
       if (emailBlockReason) {
@@ -325,6 +398,9 @@ export async function ensureSignupBonusEvaluated(
           eventId: event.id,
           userId,
           ipHash: eventIpHash,
+          deviceHash: primaryDeviceHash,
+          existingMetadata: event.metadata,
+          networkMetadata,
           reason: emailBlockReason,
         });
         await markSignupBonusEvaluated(tx, userId);
@@ -345,7 +421,26 @@ export async function ensureSignupBonusEvaluated(
           eventId: event.id,
           userId,
           ipHash: eventIpHash,
+          deviceHash: primaryDeviceHash,
+          existingMetadata: event.metadata,
+          networkMetadata,
           reason: "canonical_email_already_rewarded",
+        });
+        await markSignupBonusEvaluated(tx, userId);
+        return;
+      }
+
+      const priorDeviceGrant = await findGrantedSignupBonusForDevices(tx, candidateDeviceHashes);
+      if (priorDeviceGrant && priorDeviceGrant.userId !== userId) {
+        await blockSignupRewardEvent({
+          executor: tx,
+          eventId: event.id,
+          userId,
+          ipHash: eventIpHash,
+          deviceHash: primaryDeviceHash,
+          existingMetadata: event.metadata,
+          networkMetadata,
+          reason: "device_already_rewarded",
         });
         await markSignupBonusEvaluated(tx, userId);
         return;
@@ -361,6 +456,9 @@ export async function ensureSignupBonusEvaluated(
           eventId: event.id,
           userId,
           ipHash: eventIpHash,
+          deviceHash: primaryDeviceHash,
+          existingMetadata: event.metadata,
+          networkMetadata,
           reason: "ip_daily_limit",
         });
         await markSignupBonusEvaluated(tx, userId);
@@ -374,6 +472,9 @@ export async function ensureSignupBonusEvaluated(
           eventId: event.id,
           userId,
           ipHash: eventIpHash,
+          deviceHash: primaryDeviceHash,
+          existingMetadata: event.metadata,
+          networkMetadata,
           reason: "ip_weekly_limit",
         });
         await markSignupBonusEvaluated(tx, userId);
@@ -387,7 +488,11 @@ export async function ensureSignupBonusEvaluated(
           userId,
           amountMicroUsd: SIGNUP_BONUS_MICRO_USD,
           type: "signup_bonus",
-          metadata: { rewardEventId: event.id, ipHash: eventIpHash },
+          metadata: {
+            rewardEventId: event.id,
+            ipHash: eventIpHash,
+            deviceHash: primaryDeviceHash,
+          },
         },
         tx,
       );
@@ -398,9 +503,13 @@ export async function ensureSignupBonusEvaluated(
           status: "granted",
           userId,
           amount: 0,
-          metadata: { amountMicroUsd: SIGNUP_BONUS_MICRO_USD },
+          metadata: mergeRewardMetadata(event.metadata, {
+            amountMicroUsd: SIGNUP_BONUS_MICRO_USD,
+            ...(Object.keys(networkMetadata).length > 0 ? { network: networkMetadata } : {}),
+          }),
           emailHash,
           ipHash: eventIpHash,
+          deviceHash: primaryDeviceHash,
           qualifiedAt: grantTime,
           updatedAt: grantTime,
         })

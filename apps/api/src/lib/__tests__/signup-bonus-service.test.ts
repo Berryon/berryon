@@ -6,6 +6,7 @@ import { db } from "../../db";
 import { account, balanceLedger, rewardEvents, user } from "../../db/schema";
 import { createTestUser as createBaseTestUser } from "../../test/setup";
 import { addBalance } from "../balance-service";
+import { DEVICE_ID_COOKIE } from "../device-identity";
 import { canonicalizeEmailForReward } from "../email-risk";
 import { hashRewardIdentifier, SIGNUP_REWARD_EVENT_COOKIE } from "../reward-event-service";
 import { ensureSignupBonusEvaluated } from "../signup-bonus-service";
@@ -479,6 +480,116 @@ describe("ensureSignupBonusEvaluated", () => {
       status: "blocked",
       reason: "signup_bonus_already_evaluated",
       userId: testUser.id,
+    });
+  });
+
+  it("blocks a second account sharing the same signed device cookie even with a new email and IP", async () => {
+    const firstUser = await createTestUser({ email: "device-one@gmail.com", balanceMicroUsd: 0 });
+    const secondUser = await createTestUser({ email: "device-two@gmail.com", balanceMicroUsd: 0 });
+
+    const firstRes = await createTestApp(firstUser.id, firstUser.email).request("/evaluate", {
+      headers: {
+        "cf-connecting-ip": "198.51.100.1",
+        "cf-ipcountry": "US",
+        "x-cf-asn": "63023",
+      },
+    });
+    const setCookie = firstRes.headers.get("set-cookie") ?? "";
+    const deviceCookieMatch = setCookie.match(new RegExp(`${DEVICE_ID_COOKIE}=([^;]+)`));
+    expect(deviceCookieMatch).not.toBeNull();
+    const deviceCookie = `${DEVICE_ID_COOKIE}=${deviceCookieMatch![1]}`;
+
+    expect(await getUserBalance(firstUser.id)).toBe(SIGNUP_BONUS_MICRO_USD);
+    const [firstEvent] = await db
+      .select()
+      .from(rewardEvents)
+      .where(eq(rewardEvents.userId, firstUser.id));
+    expect(firstEvent?.status).toBe("granted");
+    expect(firstEvent?.deviceHash).toMatch(/^[a-f0-9]{64}$/);
+    expect(firstEvent?.metadata).toMatchObject({
+      amountMicroUsd: SIGNUP_BONUS_MICRO_USD,
+      network: { country: "US", asn: 63023, hostingOrVpnAsn: true },
+    });
+
+    await createTestApp(secondUser.id, secondUser.email).request("/evaluate", {
+      headers: {
+        cookie: deviceCookie,
+        "cf-connecting-ip": "203.0.113.99",
+        "cf-ipcountry": "NL",
+        "x-cf-asn": "212238",
+      },
+    });
+
+    expect(await getUserBalance(secondUser.id)).toBe(0);
+    expect(await getSignupBonusRecords(secondUser.id)).toHaveLength(0);
+    const [secondEvent] = await db
+      .select()
+      .from(rewardEvents)
+      .where(eq(rewardEvents.userId, secondUser.id));
+    expect(secondEvent).toMatchObject({
+      status: "blocked",
+      reason: "device_already_rewarded",
+      deviceHash: firstEvent?.deviceHash,
+    });
+  });
+
+  it("serializes same-device signup bonus grants across concurrent requests for distinct accounts", async () => {
+    const seedUser = await createTestUser({ email: "device-seed@gmail.com", balanceMicroUsd: 0 });
+    const seedRes = await createTestApp(seedUser.id, seedUser.email).request("/evaluate");
+    const seedCookie = (seedRes.headers.get("set-cookie") ?? "").match(
+      new RegExp(`${DEVICE_ID_COOKIE}=([^;]+)`),
+    );
+    expect(seedCookie).not.toBeNull();
+
+    await db.delete(rewardEvents).where(eq(rewardEvents.userId, seedUser.id));
+    const deviceCookie = `${DEVICE_ID_COOKIE}=${seedCookie![1]}`;
+
+    const userA = await createTestUser({ email: "device-race-a@gmail.com", balanceMicroUsd: 0 });
+    const userB = await createTestUser({ email: "device-race-b@gmail.com", balanceMicroUsd: 0 });
+    await Promise.all([
+      createTestApp(userA.id, userA.email).request("/evaluate", {
+        headers: { cookie: deviceCookie, "cf-connecting-ip": "198.51.100.11" },
+      }),
+      createTestApp(userB.id, userB.email).request("/evaluate", {
+        headers: { cookie: deviceCookie, "cf-connecting-ip": "198.51.100.12" },
+      }),
+    ]);
+
+    const balances = [await getUserBalance(userA.id), await getUserBalance(userB.id)].sort(
+      (a, b) => (a ?? 0) - (b ?? 0),
+    );
+    expect(balances).toEqual([0, SIGNUP_BONUS_MICRO_USD]);
+  });
+
+  it("preserves existing pending Turnstile metadata when merging grant and network telemetry", async () => {
+    const testUser = await createTestUser({ email: "preserve-meta@gmail.com", balanceMicroUsd: 0 });
+    const [pending] = await db
+      .insert(rewardEvents)
+      .values({
+        type: "signup_bonus",
+        status: "pending",
+        amount: 0,
+        emailHash: hashRewardIdentifier(canonicalizeEmailForReward(testUser.email)),
+        ipHash: hashRewardIdentifier("198.51.100.77"),
+        metadata: { turnstile: { enabled: true, success: true } },
+      })
+      .returning();
+
+    await createTestApp(testUser.id, testUser.email).request("/evaluate", {
+      headers: {
+        cookie: `${SIGNUP_REWARD_EVENT_COOKIE}=${pending!.id}`,
+        "cf-connecting-ip": "198.51.100.77",
+        "cf-ipcountry": "JP",
+        "x-cf-asn": "45102",
+      },
+    });
+
+    const [granted] = await db.select().from(rewardEvents).where(eq(rewardEvents.id, pending!.id));
+    expect(granted?.status).toBe("granted");
+    expect(granted?.metadata).toMatchObject({
+      turnstile: { enabled: true, success: true },
+      amountMicroUsd: SIGNUP_BONUS_MICRO_USD,
+      network: { country: "JP", asn: 45102, hostingOrVpnAsn: true },
     });
   });
 });

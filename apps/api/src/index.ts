@@ -10,6 +10,7 @@ import { checkDatabaseHealth, closeDatabase } from "./db";
 import { warnIfDevDatabaseNotReady } from "./db/dev-preflight";
 import { env } from "./env";
 import { sweepAgentRunCharges } from "./lib/agent-run-billing";
+import { deviceIdentityMiddleware } from "./lib/device-identity";
 import { appLogger, getApiLogFilePath } from "./lib/logger";
 import { cleanupAbandonedMediaUploads } from "./lib/media-upload-cleanup";
 import { getSessionOrMock, isMockSessionEnabled } from "./lib/mock-session";
@@ -150,6 +151,7 @@ baseApp.use("*", createCorsMiddleware(env));
 baseApp.use("*", compress({ threshold: 1024 }));
 
 baseApp.use("/api/*", rejectBlockedIp);
+baseApp.use("/api/*", deviceIdentityMiddleware());
 
 // Strict per-IP rate limit on all auth endpoints.
 // Must be applied before auth.handler, otherwise Better Auth processes the
