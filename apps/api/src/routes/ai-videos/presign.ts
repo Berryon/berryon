@@ -20,6 +20,7 @@ import {
 } from "../../lib/rate-limit";
 import { err, errors, ok } from "../../lib/response";
 import { checkWorkspaceStorageQuota, incrementCanvasUpload } from "../../lib/storage-service";
+import { isValidUploadKey } from "../../lib/upload-key";
 import { generateUploadVideoCover } from "../../lib/upload-video-cover";
 import "../../services/types";
 import { verifyProjectAccess } from "../ai-images/helpers";
@@ -116,7 +117,7 @@ const presignRoute = new Hono()
 
     // Verify the key belongs to this project under the videos/ prefix (security check).
     // Reject keys under images/ — those belong to the image confirm route.
-    if (!key.startsWith(`projects/${projectId}/videos/`)) {
+    if (!isValidUploadKey(key, `projects/${projectId}/videos/`)) {
       return errors.forbidden(c, "Invalid upload key for this project");
     }
 

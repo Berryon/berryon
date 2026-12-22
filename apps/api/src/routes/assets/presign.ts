@@ -29,6 +29,7 @@ import {
 } from "../../lib/rate-limit";
 import { err, errors, ok } from "../../lib/response";
 import { checkWorkspaceStorageQuota, incrementAssetStorageUsage } from "../../lib/storage-service";
+import { isValidUploadKey } from "../../lib/upload-key";
 import { generateUploadVideoCover } from "../../lib/upload-video-cover";
 import "../../services/types";
 
@@ -141,7 +142,7 @@ export const presignRoute = new Hono()
     if (!scope) return errors.notFound(c, "Team not found");
     if (!canWriteLibrary(scope)) return errors.forbidden(c, LIBRARY_FORBIDDEN_MESSAGE);
 
-    if (!key.startsWith(`assets/${session.user.id}/`)) {
+    if (!isValidUploadKey(key, `assets/${session.user.id}/`)) {
       return errors.forbidden(c, "Invalid upload key");
     }
 
