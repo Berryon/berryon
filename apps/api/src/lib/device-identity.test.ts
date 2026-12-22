@@ -75,4 +75,20 @@ describe("deviceIdentityMiddleware", () => {
     expect(forgedBody.deviceHash).not.toBe(firstBody.deviceHash);
     expect(forged.headers.get("set-cookie")).toContain(`${DEVICE_ID_COOKIE}=`);
   });
+
+  it("preserves Set-Cookie headers returned by raw Response handlers such as Better Auth", async () => {
+    const app = new Hono()
+      .use("/api/*", deviceIdentityMiddleware())
+      .post("/api/auth/mock-login", () => {
+        const headers = new Headers({ "content-type": "application/json" });
+        headers.append("set-cookie", "better-auth.session_token=session-abc; Path=/; HttpOnly");
+        return new Response(JSON.stringify({ ok: true }), { status: 200, headers });
+      });
+
+    const response = await app.request("/api/auth/mock-login", { method: "POST" });
+    expect(response.status).toBe(200);
+    const cookies = response.headers.getSetCookie();
+    expect(cookies.some((c) => c.startsWith("better-auth.session_token=session-abc"))).toBe(true);
+    expect(cookies.some((c) => c.startsWith(`${DEVICE_ID_COOKIE}=`))).toBe(true);
+  });
 });

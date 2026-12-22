@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Context, MiddlewareHandler } from "hono";
 import { setSignedCookie } from "hono/cookie";
-import { type CookieOptions, parseSigned } from "hono/utils/cookie";
+import { type CookieOptions, parseSigned, serializeSigned } from "hono/utils/cookie";
 import { env } from "../env";
 import { requestContext } from "./request-context";
 import { hashRewardIdentifier } from "./reward-event-service";
@@ -44,27 +44,16 @@ export async function readVerifiedDeviceId(
   }
 }
 
-export async function ensureDeviceIdentity(c: Context): Promise<DeviceIdentity> {
+async function resolveDeviceIdentity(c: Context): Promise<DeviceIdentity> {
   const cached = c.get("deviceIdentity");
   if (cached) return cached;
 
   const existing = await readVerifiedDeviceId(c.req.raw.headers);
   const deviceId = existing ?? randomUUID();
-  const isNew = existing === null;
-  if (isNew) {
-    await setSignedCookie(
-      c,
-      DEVICE_ID_COOKIE,
-      deviceId,
-      env.BETTER_AUTH_SECRET,
-      getDeviceIdCookieOptions(),
-    );
-  }
-
   const identity: DeviceIdentity = {
     deviceId,
     deviceHash: hashRewardIdentifier(deviceId),
-    isNew,
+    isNew: existing === null,
   };
   c.set("deviceIdentity", identity);
 
@@ -76,18 +65,58 @@ export async function ensureDeviceIdentity(c: Context): Promise<DeviceIdentity> 
   return identity;
 }
 
+export async function ensureDeviceIdentity(c: Context): Promise<DeviceIdentity> {
+  const identity = await resolveDeviceIdentity(c);
+  if (identity.isNew && !c.get("deviceIdentityDeferredCookie")) {
+    c.set("deviceIdentityDeferredCookie", true);
+    await setSignedCookie(
+      c,
+      DEVICE_ID_COOKIE,
+      identity.deviceId,
+      env.BETTER_AUTH_SECRET,
+      getDeviceIdCookieOptions(),
+    );
+  }
+  return identity;
+}
+
+function appendSetCookieToResponse(c: Context, cookieHeader: string): void {
+  try {
+    c.res.headers.append("set-cookie", cookieHeader);
+  } catch {
+    const headers = new Headers(c.res.headers);
+    headers.append("set-cookie", cookieHeader);
+    c.res = new Response(c.res.body, {
+      status: c.res.status,
+      statusText: c.res.statusText,
+      headers,
+    });
+  }
+}
+
 export function deviceIdentityMiddleware(): MiddlewareHandler {
   return async (c, next) => {
     if (c.req.method === "OPTIONS" || c.req.path.startsWith("/api/webhooks/")) {
       return next();
     }
-    await ensureDeviceIdentity(c);
+    c.set("deviceIdentityDeferredCookie", true);
+    const identity = await resolveDeviceIdentity(c);
     await next();
+    if (identity.isNew && c.res) {
+      const serialized = await serializeSigned(
+        DEVICE_ID_COOKIE,
+        identity.deviceId,
+        env.BETTER_AUTH_SECRET,
+        getDeviceIdCookieOptions(),
+      );
+      appendSetCookieToResponse(c, serialized);
+    }
   };
 }
 
 declare module "hono" {
   interface ContextVariableMap {
     deviceIdentity?: DeviceIdentity;
+    deviceIdentityDeferredCookie?: boolean;
   }
 }
