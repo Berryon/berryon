@@ -108,6 +108,10 @@ const envSchema = z
     R2_BUCKET: z.string().default(MEDIA_CONSOLIDATED_BUCKET),
     R2_CDN_DOMAIN: z.string().default(MEDIA_CANONICAL_CDN_HOST),
     GENERATION_MEDIA_R2_BUCKET: z.string().default(MEDIA_CONSOLIDATED_BUCKET),
+    BERRYON_REQUIRE_CLOUD_SECURITY: z
+      .string()
+      .transform((v) => v === "true" || v === "1")
+      .prefault("false"),
     // Self-host & generic S3 / RustFS configuration
     SELF_HOST_MODE: z
       .string()

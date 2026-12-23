@@ -10,6 +10,7 @@ import { checkDatabaseHealth, closeDatabase } from "./db";
 import { warnIfDevDatabaseNotReady } from "./db/dev-preflight";
 import { env } from "./env";
 import { sweepAgentRunCharges } from "./lib/agent-run-billing";
+import { ensureCloudSecurityReady } from "./lib/cloud-security-loader";
 import { deviceIdentityMiddleware } from "./lib/device-identity";
 import { appLogger, getApiLogFilePath } from "./lib/logger";
 import { cleanupAbandonedMediaUploads } from "./lib/media-upload-cleanup";
@@ -237,9 +238,6 @@ baseApp.use("/api/agent/chat", bodyLimit({ maxSize: 5 * 1024 * 1024 }));
 
 const app = baseApp
   .get("/", (c) => c.notFound())
-  .get("/debug-sentry", () => {
-    throw new Error("My first Sentry error!");
-  })
   // Keep liveness independent from Postgres so frequent probes do not prevent Neon autosuspend.
   .get("/__health", (c) => {
     if (isShuttingDown) {
@@ -300,6 +298,7 @@ export type AppType = typeof app;
 let server: ServerType | null = null;
 
 async function startServer() {
+  await ensureCloudSecurityReady({ required: env.BERRYON_REQUIRE_CLOUD_SECURITY });
   await initializeAuthAdminUserIds();
   if (env.SELF_HOST_MODE || (env.NODE_ENV === "development" && env.S3_ENDPOINT)) {
     await ensureSelfHostS3Bucket();

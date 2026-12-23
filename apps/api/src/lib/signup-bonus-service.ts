@@ -18,18 +18,28 @@ import {
 } from "./network-risk";
 import { getClientIp } from "./rate-limit";
 import { hashRewardIdentifier, SIGNUP_REWARD_EVENT_COOKIE } from "./reward-event-service";
+import { getSecurityPolicyOverrides, type SignupBonusLimits } from "./security-policy-registry";
 
-const DAILY_SIGNUP_BONUS_IP_LIMIT = 2;
-const WEEKLY_SIGNUP_BONUS_IP_LIMIT = 5;
-const ROLLING_DAY_MS = 24 * 60 * 60 * 1000;
-const ROLLING_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-const NEW_ACCOUNT_REWARD_EVALUATION_WINDOW_MS = 60 * 60 * 1000;
+const DEFAULT_SIGNUP_BONUS_LIMITS: SignupBonusLimits = {
+  dailyIpLimit: 2,
+  weeklyIpLimit: 5,
+  rollingDayMs: 24 * 60 * 60 * 1000,
+  rollingWeekMs: 7 * 24 * 60 * 60 * 1000,
+  newAccountEvaluationWindowMs: 60 * 60 * 1000,
+  requireOAuthForSignupBonus: true,
+};
 const OAUTH_SIGNUP_METHODS = new Set<SignupAttribution["method"]>([
   "google_oauth",
   "google_one_tap",
   "discord_oauth",
 ]);
 const OAUTH_ACCOUNT_PROVIDERS = ["google", "discord"] as const;
+
+function getSignupBonusLimits(): SignupBonusLimits {
+  return (
+    getSecurityPolicyOverrides().signupRisk?.getSignupBonusLimits?.() ?? DEFAULT_SIGNUP_BONUS_LIMITS
+  );
+}
 
 async function hasSignupBonusRecord(executor: BalanceExecutor, userId: string): Promise<boolean> {
   const [[legacy], [ledger]] = await Promise.all([
@@ -392,9 +402,11 @@ export async function ensureSignupBonusEvaluated(
         return;
       }
 
+      const limits = getSignupBonusLimits();
+
       if (!event) {
         // Keep the existing new-account window; historical rewards are handled manually.
-        if (Date.now() - userCreatedAt.getTime() > NEW_ACCOUNT_REWARD_EVALUATION_WINDOW_MS) {
+        if (Date.now() - userCreatedAt.getTime() > limits.newAccountEvaluationWindowMs) {
           await markSignupBonusEvaluated(tx, userId);
           return;
         }
@@ -445,7 +457,10 @@ export async function ensureSignupBonusEvaluated(
         return;
       }
 
-      if (!(await hasEligibleOAuthSignup(tx, userId, signupAttribution))) {
+      if (
+        limits.requireOAuthForSignupBonus &&
+        !(await hasEligibleOAuthSignup(tx, userId, signupAttribution))
+      ) {
         await blockSignupRewardEvent({
           executor: tx,
           eventId: event.id,
@@ -516,14 +531,14 @@ export async function ensureSignupBonusEvaluated(
       }
 
       const now = new Date();
-      const rollingDayStart = new Date(now.getTime() - ROLLING_DAY_MS);
-      const weekStart = new Date(now.getTime() - ROLLING_WEEK_MS);
+      const rollingDayStart = new Date(now.getTime() - limits.rollingDayMs);
+      const weekStart = new Date(now.getTime() - limits.rollingWeekMs);
       const dailyGrantCount = await countGrantedSignupBonusesForIp(
         tx,
         eventIpHash,
         rollingDayStart,
       );
-      if (dailyGrantCount >= DAILY_SIGNUP_BONUS_IP_LIMIT) {
+      if (dailyGrantCount >= limits.dailyIpLimit) {
         await blockSignupRewardEvent({
           executor: tx,
           eventId: event.id,
@@ -539,7 +554,7 @@ export async function ensureSignupBonusEvaluated(
       }
 
       const weeklyGrantCount = await countGrantedSignupBonusesForIp(tx, eventIpHash, weekStart);
-      if (weeklyGrantCount >= WEEKLY_SIGNUP_BONUS_IP_LIMIT) {
+      if (weeklyGrantCount >= limits.weeklyIpLimit) {
         await blockSignupRewardEvent({
           executor: tx,
           eventId: event.id,

@@ -3,16 +3,29 @@ import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import { db } from "../db";
 import { generationTasks, orders, user } from "../db/schema";
 import { env } from "../env";
+import {
+  type GenerationClearanceScope,
+  type GenerationClearanceThresholds,
+  getSecurityPolicyOverrides,
+} from "./security-policy-registry";
 
-export const generationClearancePolicy = {
+export const generationClearancePolicy: GenerationClearanceThresholds = {
   trustedAgeMs: 7 * 24 * 60 * 60 * 1000,
   trustedGenerationDays: 2,
   velocityWindowMs: 10 * 60 * 1000,
   velocityThreshold: 30,
 };
 
-type Scope = "app" | "marketing";
+function getClearanceThresholds(): GenerationClearanceThresholds {
+  return (
+    getSecurityPolicyOverrides().generationClearance?.getThresholds?.() ?? generationClearancePolicy
+  );
+}
+
+type Scope = GenerationClearanceScope;
 function sessionExemption(sessionId: string, scope: Scope) {
+  const override = getSecurityPolicyOverrides().generationClearance?.getSessionExemption;
+  if (override) return override(sessionId, scope);
   if (sessionId.startsWith("automation-session-")) return "automation";
   if (env.SELF_HOST_MODE) return "development";
   if (
@@ -28,9 +41,9 @@ export function agentClearanceSessionId(sessionId: string) {
   return sessionExemption(sessionId, "app") ? null : sessionId;
 }
 
-async function hasTrustedGenerationHistory(userId: string) {
+async function hasTrustedGenerationHistory(userId: string, trustedGenerationDays: number) {
   let before: Date | undefined;
-  for (let day = 0; day < generationClearancePolicy.trustedGenerationDays; day++) {
+  for (let day = 0; day < trustedGenerationDays; day++) {
     // Seek directly to the preceding UTC day using generation_tasks_user_created_idx.
     const [task] = await db
       .select({ date: generationTasks.createdAt })
@@ -56,10 +69,19 @@ export async function requiresGenerationClearance(
   sessionId: string,
   scope: Scope,
 ): Promise<{ required: boolean; reason: GenerationClearanceReason }> {
+  const customDecision =
+    await getSecurityPolicyOverrides().generationClearance?.requiresClearance?.({
+      userId,
+      sessionId,
+      scope,
+    });
+  if (customDecision) return customDecision;
+
   const exemption = sessionExemption(sessionId, scope);
   if (exemption) return { required: false, reason: exemption };
 
-  const { velocityWindowMs, velocityThreshold, trustedAgeMs } = generationClearancePolicy;
+  const { velocityWindowMs, velocityThreshold, trustedAgeMs, trustedGenerationDays } =
+    getClearanceThresholds();
   // CASE evaluates in order, so paid subscriptions never need either activity lookup.
   // TODO: Exclude refunded or disputed purchases once their webhooks update order status.
   const [account] = await db.execute<{
@@ -85,7 +107,10 @@ export async function requiresGenerationClearance(
   `);
   if (account?.reason)
     return { required: account.reason === "high_velocity", reason: account.reason };
-  if (account?.eligible_for_trust && (await hasTrustedGenerationHistory(userId)))
+  if (
+    account?.eligible_for_trust &&
+    (await hasTrustedGenerationHistory(userId, trustedGenerationDays))
+  )
     return { required: false, reason: "trusted" };
   return { required: true, reason: "new_account" };
 }

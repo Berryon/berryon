@@ -1,3 +1,5 @@
+import { getSecurityPolicyOverrides, type RateLimitBucket } from "./security-policy-registry";
+
 /**
  * Simple in-memory rate limiter
  * Uses sliding window algorithm for accurate rate limiting
@@ -27,6 +29,35 @@ setInterval(() => {
   }
 }, CLEANUP_INTERVAL_MS).unref();
 
+const RATE_LIMIT_KEY_PREFIXES: ReadonlyArray<readonly [string, RateLimitBucket]> = [
+  ["global:", "global"],
+  ["review-sync:", "review-sync"],
+  ["auth:", "auth"],
+  ["signup-rewards:", "signup-rewards"],
+  ["registration-attribution:", "registration-attribution"],
+  ["api:user:", "api-user"],
+  ["checkout:", "checkout"],
+  ["webhook:", "webhook"],
+  ["ai-gen:", "ai-generation"],
+  ["presign:s:", "presign-second"],
+  ["presign:m:", "presign-minute"],
+  ["presign:h:", "presign-hour"],
+];
+
+function inferRateLimitBucket(key: string): RateLimitBucket | null {
+  for (const [prefix, bucket] of RATE_LIMIT_KEY_PREFIXES) {
+    if (key.startsWith(prefix)) return bucket;
+  }
+  return null;
+}
+
+export function resolveRateLimit(
+  bucket: RateLimitBucket,
+  fallback: RateLimitConfig,
+): RateLimitConfig {
+  return getSecurityPolicyOverrides().rateLimit?.resolveLimit?.(bucket, fallback) ?? fallback;
+}
+
 /**
  * Check if a request should be rate limited
  * @param key Unique identifier (e.g., IP + userId)
@@ -37,12 +68,14 @@ export function checkRateLimit(
   key: string,
   config: RateLimitConfig,
 ): { limited: boolean; remaining: number; resetMs: number } {
+  const bucket = inferRateLimitBucket(key);
+  const effectiveConfig = bucket ? resolveRateLimit(bucket, config) : config;
   const now = Date.now();
-  const windowStart = now - config.windowMs;
+  const windowStart = now - effectiveConfig.windowMs;
 
   let entry = store.get(key);
   if (!entry) {
-    entry = { timestamps: [], head: 0, expiresAt: now + config.windowMs };
+    entry = { timestamps: [], head: 0, expiresAt: now + effectiveConfig.windowMs };
     store.set(key, entry);
   }
 
@@ -61,9 +94,9 @@ export function checkRateLimit(
 
   const activeCount = entry.timestamps.length - entry.head;
 
-  if (activeCount >= config.maxRequests) {
+  if (activeCount >= effectiveConfig.maxRequests) {
     const oldestInWindow = entry.timestamps[entry.head];
-    const resetMs = oldestInWindow + config.windowMs - now;
+    const resetMs = oldestInWindow + effectiveConfig.windowMs - now;
     return {
       limited: true,
       remaining: 0,
@@ -72,12 +105,12 @@ export function checkRateLimit(
   }
 
   entry.timestamps.push(now);
-  entry.expiresAt = now + config.windowMs;
+  entry.expiresAt = now + effectiveConfig.windowMs;
 
   return {
     limited: false,
-    remaining: config.maxRequests - (activeCount + 1),
-    resetMs: config.windowMs,
+    remaining: effectiveConfig.maxRequests - (activeCount + 1),
+    resetMs: effectiveConfig.windowMs,
   };
 }
 

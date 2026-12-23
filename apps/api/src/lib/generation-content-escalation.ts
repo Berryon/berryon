@@ -1,5 +1,6 @@
 import { appLogger } from "./logger";
 import { recordSecurityEvent } from "./security-audit";
+import { getSecurityPolicyOverrides } from "./security-policy-registry";
 
 // Content blocks reject the request. Account bans remain a manual administrator action.
 
@@ -78,6 +79,15 @@ export async function escalateChildSafetyBlock(input: {
         ? "generation prompt blocked for child safety"
         : "generation prompt blocked for adult sexual content",
     );
+    const hook = getSecurityPolicyOverrides().contentModeration?.onEscalatedBlock;
+    if (hook && input.reason) {
+      await hook({
+        userId: input.userId,
+        reason: input.reason,
+        verdict,
+        policyVersion: input.policyVersion,
+      });
+    }
   } catch (error) {
     // Escalation must never change what the caller sees: the prompt is already blocked and audited,
     // and a 500 here would hide the rejection behind an unrelated failure.

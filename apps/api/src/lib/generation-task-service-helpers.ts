@@ -62,7 +62,7 @@ import {
   type ProviderAvailabilityService,
 } from "./image-provider-routing";
 import { rateTableVersion } from "./pricing-tariffs-loader";
-import { AI_GENERATION_LIMIT } from "./rate-limit";
+import { AI_GENERATION_LIMIT, resolveRateLimit } from "./rate-limit";
 import { isSelfHostMode } from "./self-host-mode";
 
 const ACTIVE_TASK_STATUSES: Array<(typeof generationTasks.$inferSelect)["status"]> = [
@@ -476,7 +476,8 @@ export async function assertGenerationSubmissionRateAndActiveLimitTx(
   userId: string,
   requestedCount = 1,
 ) {
-  const windowStart = new Date(Date.now() - AI_GENERATION_LIMIT.windowMs).toISOString();
+  const generationLimit = resolveRateLimit("ai-generation", AI_GENERATION_LIMIT);
+  const windowStart = new Date(Date.now() - generationLimit.windowMs).toISOString();
   const [counts] = await tx.execute<{ recent_count: number; active_count: number }>(sql`
     SELECT
       (
@@ -494,7 +495,7 @@ export async function assertGenerationSubmissionRateAndActiveLimitTx(
       ) AS active_count
   `);
   const recentCount = Number(counts?.recent_count ?? 0);
-  if (requestedCount > 0 && recentCount + requestedCount > AI_GENERATION_LIMIT.maxRequests) {
+  if (requestedCount > 0 && recentCount + requestedCount > generationLimit.maxRequests) {
     throw new GenerationTaskSubmissionError(
       "Too many generation requests. Try again later.",
       429,
@@ -527,16 +528,17 @@ export async function assertGenerationSubmissionRateLimitTx(
   requestedCount = 1,
 ) {
   if (requestedCount === 0) return;
+  const generationLimit = resolveRateLimit("ai-generation", AI_GENERATION_LIMIT);
   const [{ value }] = await tx
     .select({ value: count() })
     .from(generationTasks)
     .where(
       and(
         eq(generationTasks.userId, userId),
-        gt(generationTasks.createdAt, new Date(Date.now() - AI_GENERATION_LIMIT.windowMs)),
+        gt(generationTasks.createdAt, new Date(Date.now() - generationLimit.windowMs)),
       ),
     );
-  if (value + requestedCount > AI_GENERATION_LIMIT.maxRequests) {
+  if (value + requestedCount > generationLimit.maxRequests) {
     throw new GenerationTaskSubmissionError(
       "Too many generation requests. Try again later.",
       429,
