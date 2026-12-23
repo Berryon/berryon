@@ -33,7 +33,7 @@ import {
 } from "./generation-execution-spec";
 import { getGenerationMediaReferences, videoMediaInputs } from "./generation-input-staging";
 import { assertSubmissionMediaModerated } from "./generation-media-moderation";
-import { GENERATION_PROMPT_POLICY_VERSION } from "./generation-prompt-policy";
+import { getGenerationPromptPolicyVersion } from "./generation-prompt-policy";
 import { assertProviderRequest } from "./generation-provider-validation";
 import { dispatchGenerationTask } from "./generation-runtime-dispatch";
 import { finalizeGenerationTaskFailure } from "./generation-task-finalization";
@@ -169,7 +169,7 @@ async function toSubmissionResponse(task: typeof generationTasks.$inferSelect, r
     source: task.source,
     model: task.providerModel,
     reason: replayed ? "IDEMPOTENT_REPLAY" : null,
-    policyVersion: GENERATION_PROMPT_POLICY_VERSION,
+    policyVersion: getGenerationPromptPolicyVersion(),
   });
   const [summary] = await addQueueMetadata([task]);
   appLogger.info(
@@ -253,12 +253,12 @@ export async function submitGenerationTask(
       source: input.source ?? "ui",
       model: getProviderModel(input),
       reason,
-      policyVersion: GENERATION_PROMPT_POLICY_VERSION,
+      policyVersion: getGenerationPromptPolicyVersion(),
     });
     await escalateChildSafetyBlock({
       userId: input.userId,
       reason,
-      policyVersion: GENERATION_PROMPT_POLICY_VERSION,
+      policyVersion: getGenerationPromptPolicyVersion(),
     });
     throw error;
   }

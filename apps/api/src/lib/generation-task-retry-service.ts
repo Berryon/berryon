@@ -19,7 +19,7 @@ import {
 } from "./generation-execution-engine";
 import { attachGenerationExecutionSpec } from "./generation-execution-spec";
 import { assertRetryMediaModerated } from "./generation-media-moderation";
-import { GENERATION_PROMPT_POLICY_VERSION } from "./generation-prompt-policy";
+import { getGenerationPromptPolicyVersion } from "./generation-prompt-policy";
 import { dispatchGenerationTask } from "./generation-runtime-dispatch";
 import { getLedgerTypeForTaskType } from "./generation-task-pricing";
 import { addQueueMetadata } from "./generation-task-queue-metadata";
@@ -124,12 +124,12 @@ export async function retryGenerationTasks(input: {
       outcome: rejected ? "rejected" : "error",
       userId: input.userId,
       reason,
-      policyVersion: GENERATION_PROMPT_POLICY_VERSION,
+      policyVersion: getGenerationPromptPolicyVersion(),
     });
     await escalateChildSafetyBlock({
       userId: input.userId,
       reason,
-      policyVersion: GENERATION_PROMPT_POLICY_VERSION,
+      policyVersion: getGenerationPromptPolicyVersion(),
     });
     throw error;
   }
@@ -508,7 +508,7 @@ async function retryGenerationTasksInternal(input: {
       taskId: task.id,
       source: task.source,
       model: task.providerModel,
-      policyVersion: GENERATION_PROMPT_POLICY_VERSION,
+      policyVersion: getGenerationPromptPolicyVersion(),
     });
   }
   await Promise.all(insertedTasks.map((task) => dispatchGenerationTask(task)));

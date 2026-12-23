@@ -1,4 +1,8 @@
 import { isDisposableEmailDomain } from "disposable-email-domains-js";
+import {
+  getSecurityPolicyOverrides,
+  type RegistrationEmailBlockReason,
+} from "./security-policy-registry";
 
 const TRUSTED_REGISTRATION_DOMAINS = new Set([
   "126.com",
@@ -24,7 +28,7 @@ const TRUSTED_REGISTRATION_DOMAINS = new Set([
 const GMAIL_DOMAINS = new Set(["gmail.com", "googlemail.com"]);
 const MICROSOFT_CONSUMER_DOMAINS = new Set(["hotmail.com", "live.com", "msn.com", "outlook.com"]);
 
-export type RegistrationEmailBlockReason = "disposable_email_domain" | "untrusted_email_domain";
+export type { RegistrationEmailBlockReason };
 
 export const REGISTRATION_EMAIL_DOMAIN_ERROR =
   "Please use a supported public email provider to create an account";
@@ -50,6 +54,9 @@ function removeSubaddress(local: string): string {
  * Keep the original Better Auth email untouched for login and display.
  */
 export function canonicalizeEmailForReward(email: string): string {
+  const override = getSecurityPolicyOverrides().signupRisk?.canonicalizeEmailForReward;
+  if (override) return override(email);
+
   const parts = splitEmail(email);
   if (!parts) return email.trim().toLowerCase();
 
@@ -73,6 +80,9 @@ export function getEmailDomain(email: string): string | null {
 export function getRegistrationEmailBlockReason(
   email: string,
 ): RegistrationEmailBlockReason | null {
+  const override = getSecurityPolicyOverrides().signupRisk?.getRegistrationEmailBlockReason;
+  if (override) return override(email);
+
   const domain = getEmailDomain(email);
   if (!domain) return "untrusted_email_domain";
   if (isDisposableEmailDomain(domain)) return "disposable_email_domain";

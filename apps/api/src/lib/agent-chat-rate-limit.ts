@@ -3,6 +3,7 @@ import type { Context } from "hono";
 import { db } from "../db";
 import { agentRuns, securityEvents } from "../db/schema";
 import { errors } from "./response";
+import { getSecurityPolicyOverrides } from "./security-policy-registry";
 
 const MAX_TURNS = 30;
 const windowStart = sql`statement_timestamp() - interval '1 hour'`;
@@ -20,6 +21,10 @@ export class AgentChatRateLimitError extends Error {
 }
 
 export async function agentChatRateLimit(userId: string, reader: Transaction | typeof db = db) {
+  const maxTurns = Math.max(
+    1,
+    getSecurityPolicyOverrides().rateLimit?.getAgentChatMaxTurnsPerHour?.() ?? MAX_TURNS,
+  );
   // Both sources have a (user_id, created_at) index. One snapshot also makes a
   // concurrent history clear visible as either a run or its receipt, exactly once.
   const [boundary] = await reader.execute<{ retry: number }>(sql`
@@ -29,7 +34,7 @@ export async function agentChatRateLimit(userId: string, reader: Transaction | t
       union all
       select created_at from ${securityEvents} where user_id = ${userId}
         and event = ${ADMISSION_EVENT} and created_at > ${windowStart}
-    ) turns order by created_at desc offset ${MAX_TURNS - 1} limit 1
+    ) turns order by created_at desc offset ${maxTurns - 1} limit 1
   `);
   return boundary ? new AgentChatRateLimitError(boundary.retry) : null;
 }

@@ -1,9 +1,10 @@
-export type NetworkSignals = {
-  country: string | null;
-  asn: number | null;
-  isTor: boolean;
-  hostingOrVpnAsn: boolean | null;
-};
+import {
+  getSecurityPolicyOverrides,
+  type NetworkSignals,
+  type SignupBonusNetworkBlockReason,
+} from "./security-policy-registry";
+
+export type { NetworkSignals, SignupBonusNetworkBlockReason };
 
 const KNOWN_HOSTING_OR_VPN_ASNS = new Set<number>([
   30088, 63023, 212238, 60068, 30058, 51167, 141995, 16509, 14618, 15169, 396982, 8075, 14061,
@@ -35,6 +36,9 @@ function parseAsn(headers: Headers): number | null {
 }
 
 export function extractNetworkSignals(headers: Headers): NetworkSignals {
+  const override = getSecurityPolicyOverrides().signupRisk?.extractNetworkSignals;
+  if (override) return override(headers);
+
   const country = parseCountry(headers);
   const asn = parseAsn(headers);
   const isTor = country === "T1";
@@ -56,8 +60,6 @@ export function toNetworkAuditMetadata(signals: NetworkSignals): Record<string, 
   if (signals.hostingOrVpnAsn !== null) result.hostingOrVpnAsn = signals.hostingOrVpnAsn;
   return result;
 }
-
-export type SignupBonusNetworkBlockReason = "tor_exit_node" | "hosting_or_vpn_asn";
 
 function readRecordedNetworkFlags(metadata: unknown): {
   isTor: boolean;
@@ -81,6 +83,9 @@ export function getSignupBonusNetworkBlockReason(
   signals: NetworkSignals,
   existingMetadata?: unknown,
 ): SignupBonusNetworkBlockReason | null {
+  const override = getSecurityPolicyOverrides().signupRisk?.getSignupBonusNetworkBlockReason;
+  if (override) return override(signals, existingMetadata);
+
   const recorded = readRecordedNetworkFlags(existingMetadata);
   if (signals.isTor || recorded.isTor) return "tor_exit_node";
   if (signals.hostingOrVpnAsn === true || recorded.hostingOrVpnAsn) return "hosting_or_vpn_asn";

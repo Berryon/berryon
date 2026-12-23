@@ -12,8 +12,16 @@ import {
   wordPattern,
 } from "./prompt-policy/pattern";
 import { politicalWords, sexualWords } from "./prompt-policy/words";
+import { getSecurityPolicyOverrides } from "./security-policy-registry";
 
 export const GENERATION_PROMPT_POLICY_VERSION = "lexical-v5";
+
+export function getGenerationPromptPolicyVersion(): string {
+  return (
+    getSecurityPolicyOverrides().contentModeration?.policyVersion ??
+    GENERATION_PROMPT_POLICY_VERSION
+  );
+}
 
 const additionalSexualWords = [
   "pussy",
@@ -356,6 +364,8 @@ export function extractRequestedPrompt(request: unknown): string {
  * `text` is whatever the user or the Agent asked to depict, never an exclusion field.
  */
 export function classifyNudityRequest(text: string): "nudity" | null {
+  const override = getSecurityPolicyOverrides().contentModeration?.classifyNudityRequest;
+  if (override) return override(text);
   return requestsNudity(text) ? "nudity" : null;
 }
 
@@ -363,6 +373,9 @@ export function classifyGenerationPromptBlock(
   request: unknown,
   semanticReview = false,
 ): GenerationPromptBlockCategory | null {
+  const override = getSecurityPolicyOverrides().contentModeration?.classifyPromptBlock;
+  if (override) return override(request, semanticReview);
+
   for (const value of extractGenerationPromptTexts(request)) {
     const normalized = normalizePrompt(value);
     if (blockedPoliticalWords.test(normalized)) return "lexical";
