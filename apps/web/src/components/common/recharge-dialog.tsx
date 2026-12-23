@@ -50,6 +50,14 @@ function formatUsd(value: number) {
   return `$${value.toFixed(2)}`;
 }
 
+function formatMinUsd(value: number) {
+  return Number.isInteger(value) ? `$${value}` : formatUsd(value);
+}
+
+function matchPresetUsd(amountUsd: number): number | null {
+  return TOPUP_PRESETS_USD.find((preset) => preset === amountUsd) ?? null;
+}
+
 export function RechargeDialog() {
   const { isOpen, reason, close, firstCreationAnalytics } = useRechargeStore();
   const { t } = useTranslation("common");
@@ -105,13 +113,19 @@ export function RechargePricingContent({
   const location = useLocation();
   const navigate = useNavigate();
   const amountInputId = useId();
-  const [amountText, setAmountText] = useState(String(TOPUP_PRESETS_USD[1]));
+  const customHintId = useId();
+  const [selectedPreset, setSelectedPreset] = useState<number | null>(TOPUP_PRESETS_USD[0]);
+  const [customAmountText, setCustomAmountText] = useState("");
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const isAuthenticated = Boolean(session);
   const copy = getRechargeCopy(reason);
-  const amountUsd = Number(amountText);
-  const amountValid = amountText.trim() !== "" && isValidTopUpAmountUsd(amountUsd);
-  const charge = amountValid ? calculateTopUpChargeUsd(amountUsd) : null;
+  const trimmedCustomAmount = customAmountText.trim();
+  const isCustomActive = trimmedCustomAmount !== "";
+  const customAmountUsd = isCustomActive ? Number(trimmedCustomAmount) : Number.NaN;
+  const customInvalid = isCustomActive && !isValidTopUpAmountUsd(customAmountUsd);
+  const activeAmountUsd = isCustomActive ? customAmountUsd : selectedPreset;
+  const amountValid = activeAmountUsd !== null && isValidTopUpAmountUsd(activeAmountUsd);
+  const charge = amountValid ? calculateTopUpChargeUsd(activeAmountUsd) : null;
 
   const { data: userData, isPending: balancePending } = useUserMe({ enabled: isActive });
 
@@ -124,13 +138,34 @@ export function RechargePricingContent({
   useEffect(() => {
     const draft = readPricingDraft(location);
     if (!draft) return;
-    if (draft.amountText) setAmountText(draft.amountText);
+    if (draft.amountText) {
+      const matchedPreset = matchPresetUsd(Number(draft.amountText));
+      if (matchedPreset !== null) {
+        setSelectedPreset(matchedPreset);
+        setCustomAmountText("");
+      } else {
+        setSelectedPreset(null);
+        setCustomAmountText(draft.amountText);
+      }
+    }
     navigate(draft.cleanLocation, {
       replace: true,
       state: location.state,
       preventScrollReset: true,
     });
   }, [location, navigate]);
+
+  const handleSelectPreset = (preset: number) => {
+    setSelectedPreset(preset);
+    setCustomAmountText("");
+  };
+
+  const handleCustomAmountChange = (value: string) => {
+    setCustomAmountText(value);
+    if (value.trim() !== "") {
+      setSelectedPreset(null);
+    }
+  };
 
   const handleCheckout = async () => {
     if (isCheckingOut || !charge) return;
@@ -213,35 +248,39 @@ export function RechargePricingContent({
           {t("common:recharge.amountTitle")}
         </h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          {t("common:recharge.amountDescription", {
-            min: formatUsd(BERRYON_MIN_TOPUP_USD),
-          })}
+          {t("common:recharge.amountDescription")}
         </p>
         <fieldset
-          className="m-0 mt-3 flex min-w-0 flex-wrap gap-2 border-0 p-0"
+          className="m-0 mt-3 grid min-w-0 grid-cols-2 gap-2.5 border-0 p-0 sm:grid-cols-4"
           aria-label={t("common:recharge.presetsLabel")}
         >
-          {TOPUP_PRESETS_USD.map((preset) => (
-            <button
-              key={preset}
-              type="button"
-              aria-pressed={amountUsd === preset}
-              onClick={() => setAmountText(String(preset))}
-              className={cn(
-                "h-10 min-w-20 rounded-lg border px-4 text-sm font-semibold tabular-nums transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-                amountUsd === preset
-                  ? "border-primary bg-primary/10 text-foreground"
-                  : "border-border text-foreground/80 hover:bg-muted",
-              )}
-            >
-              {formatUsd(preset)}
-            </button>
-          ))}
-          <label htmlFor={amountInputId} className="sr-only">
+          {TOPUP_PRESETS_USD.map((preset) => {
+            const isSelected = !isCustomActive && selectedPreset === preset;
+            return (
+              <button
+                key={preset}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => handleSelectPreset(preset)}
+                className={cn(
+                  "flex h-14 items-center justify-center rounded-xl border px-4 text-base font-semibold tabular-nums transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                  isSelected
+                    ? "border-primary bg-primary/10 text-foreground ring-1 ring-primary/30"
+                    : "border-border bg-background/60 text-foreground/85 hover:bg-muted/60",
+                )}
+              >
+                {formatUsd(preset)}
+              </button>
+            );
+          })}
+        </fieldset>
+
+        <div className="mt-4">
+          <label htmlFor={amountInputId} className="block text-xs font-medium text-foreground/85">
             {t("common:recharge.customAmountLabel")}
           </label>
-          <div className="relative">
-            <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted-foreground">
+          <div className="relative mt-2 max-w-xs">
+            <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-sm text-muted-foreground">
               $
             </span>
             <input
@@ -251,21 +290,34 @@ export function RechargePricingContent({
               min={BERRYON_MIN_TOPUP_USD}
               max={BERRYON_MAX_TOPUP_USD}
               step="0.01"
-              value={amountText}
-              onChange={(event) => setAmountText(event.target.value)}
-              aria-invalid={!amountValid}
-              className="h-10 w-32 rounded-lg border border-border bg-background pr-3 pl-7 text-sm tabular-nums focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive"
+              placeholder={t("common:recharge.customAmountPlaceholder")}
+              value={customAmountText}
+              onChange={(event) => handleCustomAmountChange(event.target.value)}
+              aria-describedby={customHintId}
+              aria-invalid={customInvalid}
+              className={cn(
+                "h-10 w-full rounded-lg border bg-background pr-3 pl-7 text-sm tabular-nums transition-colors placeholder:text-muted-foreground/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive",
+                isCustomActive && !customInvalid
+                  ? "border-primary ring-1 ring-primary/30"
+                  : "border-border",
+              )}
             />
           </div>
-        </fieldset>
-        {!amountValid ? (
-          <p className="mt-2 text-xs text-destructive" role="alert">
-            {t("common:recharge.amountInvalid", {
-              min: formatUsd(BERRYON_MIN_TOPUP_USD),
-              max: formatUsd(BERRYON_MAX_TOPUP_USD),
-            })}
-          </p>
-        ) : null}
+          {customInvalid ? (
+            <p id={customHintId} className="mt-1.5 text-xs text-destructive" role="alert">
+              {t("common:recharge.amountInvalid", {
+                min: formatUsd(BERRYON_MIN_TOPUP_USD),
+                max: formatUsd(BERRYON_MAX_TOPUP_USD),
+              })}
+            </p>
+          ) : (
+            <p id={customHintId} className="mt-1.5 text-xs text-muted-foreground">
+              {t("common:recharge.customAmountHint", {
+                min: formatMinUsd(BERRYON_MIN_TOPUP_USD),
+              })}
+            </p>
+          )}
+        </div>
 
         {charge ? (
           <p className="mt-4 rounded-xl border border-border bg-muted/25 px-5 py-3 text-sm text-muted-foreground">

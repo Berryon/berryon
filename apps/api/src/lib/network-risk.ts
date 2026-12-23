@@ -56,3 +56,33 @@ export function toNetworkAuditMetadata(signals: NetworkSignals): Record<string, 
   if (signals.hostingOrVpnAsn !== null) result.hostingOrVpnAsn = signals.hostingOrVpnAsn;
   return result;
 }
+
+export type SignupBonusNetworkBlockReason = "tor_exit_node" | "hosting_or_vpn_asn";
+
+function readRecordedNetworkFlags(metadata: unknown): {
+  isTor: boolean;
+  hostingOrVpnAsn: boolean;
+} {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) {
+    return { isTor: false, hostingOrVpnAsn: false };
+  }
+  const network = (metadata as Record<string, unknown>).network;
+  if (!network || typeof network !== "object" || Array.isArray(network)) {
+    return { isTor: false, hostingOrVpnAsn: false };
+  }
+  const record = network as Record<string, unknown>;
+  return {
+    isTor: record.isTor === true,
+    hostingOrVpnAsn: record.hostingOrVpnAsn === true,
+  };
+}
+
+export function getSignupBonusNetworkBlockReason(
+  signals: NetworkSignals,
+  existingMetadata?: unknown,
+): SignupBonusNetworkBlockReason | null {
+  const recorded = readRecordedNetworkFlags(existingMetadata);
+  if (signals.isTor || recorded.isTor) return "tor_exit_node";
+  if (signals.hostingOrVpnAsn === true || recorded.hostingOrVpnAsn) return "hosting_or_vpn_asn";
+  return null;
+}

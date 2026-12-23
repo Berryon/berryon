@@ -1,9 +1,9 @@
-import { SIGNUP_BONUS_MICRO_USD } from "@repo/shared";
+import { SIGNUP_BONUS_MICRO_USD, type SignupAttribution } from "@repo/shared";
 import { and, count, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Context } from "hono";
 import { deleteCookie, getCookie } from "hono/cookie";
 import { db } from "../db";
-import { balanceLedger, creditRecords, rewardEvents, user } from "../db/schema";
+import { account, balanceLedger, creditRecords, rewardEvents, user } from "../db/schema";
 import { addBalance, type BalanceExecutor } from "./balance-service";
 import { ensureDeviceIdentity } from "./device-identity";
 import {
@@ -11,18 +11,25 @@ import {
   getEmailDomain,
   getRegistrationEmailBlockReason,
 } from "./email-risk";
-import { extractNetworkSignals, toNetworkAuditMetadata } from "./network-risk";
+import {
+  extractNetworkSignals,
+  getSignupBonusNetworkBlockReason,
+  toNetworkAuditMetadata,
+} from "./network-risk";
 import { getClientIp } from "./rate-limit";
 import { hashRewardIdentifier, SIGNUP_REWARD_EVENT_COOKIE } from "./reward-event-service";
 
-const DAILY_SIGNUP_BONUS_IP_LIMIT = 3;
-const WEEKLY_SIGNUP_BONUS_IP_LIMIT = 10;
+const DAILY_SIGNUP_BONUS_IP_LIMIT = 2;
+const WEEKLY_SIGNUP_BONUS_IP_LIMIT = 5;
+const ROLLING_DAY_MS = 24 * 60 * 60 * 1000;
 const ROLLING_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const NEW_ACCOUNT_REWARD_EVALUATION_WINDOW_MS = 60 * 60 * 1000;
-
-function getCurrentUtcDayStart(now: Date): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-}
+const OAUTH_SIGNUP_METHODS = new Set<SignupAttribution["method"]>([
+  "google_oauth",
+  "google_one_tap",
+  "discord_oauth",
+]);
+const OAUTH_ACCOUNT_PROVIDERS = ["google", "discord"] as const;
 
 async function hasSignupBonusRecord(executor: BalanceExecutor, userId: string): Promise<boolean> {
   const [[legacy], [ledger]] = await Promise.all([
@@ -60,9 +67,13 @@ async function hasEvaluatedSignupBonusEvent(
 async function lockUserForSignupBonusEvaluation(
   executor: BalanceExecutor,
   userId: string,
-): Promise<{ createdAt: Date; signupBonusEvaluatedAt: Date | null }> {
+): Promise<{
+  createdAt: Date;
+  signupBonusEvaluatedAt: Date | null;
+  signupAttribution: SignupAttribution | null;
+}> {
   const result = await executor.execute(sql`
-    SELECT id, created_at, signup_bonus_evaluated_at
+    SELECT id, created_at, signup_bonus_evaluated_at, signup_attribution
     FROM "user"
     WHERE id = ${userId}
     FOR UPDATE
@@ -70,6 +81,7 @@ async function lockUserForSignupBonusEvaluation(
   const [row] = result as unknown as Array<{
     created_at: Date | string;
     signup_bonus_evaluated_at: Date | string | null;
+    signup_attribution: SignupAttribution | null;
   }>;
   if (!row) throw new Error("User not found");
   const createdAt = row.created_at instanceof Date ? row.created_at : new Date(row.created_at);
@@ -79,7 +91,29 @@ async function lockUserForSignupBonusEvaluation(
       : row.signup_bonus_evaluated_at instanceof Date
         ? row.signup_bonus_evaluated_at
         : new Date(row.signup_bonus_evaluated_at);
-  return { createdAt, signupBonusEvaluatedAt };
+  return {
+    createdAt,
+    signupBonusEvaluatedAt,
+    signupAttribution: row.signup_attribution ?? null,
+  };
+}
+
+async function hasEligibleOAuthSignup(
+  executor: BalanceExecutor,
+  userId: string,
+  signupAttribution: SignupAttribution | null,
+): Promise<boolean> {
+  if (signupAttribution?.method === "email_otp") {
+    return false;
+  }
+  if (signupAttribution && OAUTH_SIGNUP_METHODS.has(signupAttribution.method)) {
+    return true;
+  }
+  const [linkedOAuth] = await executor
+    .select({ value: count() })
+    .from(account)
+    .where(and(eq(account.userId, userId), inArray(account.providerId, OAUTH_ACCOUNT_PROVIDERS)));
+  return (linkedOAuth?.value ?? 0) > 0;
 }
 
 async function markSignupBonusEvaluated(executor: BalanceExecutor, userId: string): Promise<void> {
@@ -319,11 +353,15 @@ export async function ensureSignupBonusEvaluated(
     const requestIpHash = hashRewardIdentifier(ip);
     const deviceIdentity = await ensureDeviceIdentity(c);
     const requestDeviceHash = deviceIdentity.deviceHash;
-    const networkMetadata = toNetworkAuditMetadata(extractNetworkSignals(c.req.raw.headers));
+    const networkSignals = extractNetworkSignals(c.req.raw.headers);
+    const networkMetadata = toNetworkAuditMetadata(networkSignals);
 
     await db.transaction(async (tx) => {
-      const { createdAt: userCreatedAt, signupBonusEvaluatedAt } =
-        await lockUserForSignupBonusEvaluation(tx, userId);
+      const {
+        createdAt: userCreatedAt,
+        signupBonusEvaluatedAt,
+        signupAttribution,
+      } = await lockUserForSignupBonusEvaluation(tx, userId);
       const alreadyEvaluated =
         signupBonusEvaluatedAt !== null ||
         (await hasSignupBonusRecord(tx, userId)) ||
@@ -407,6 +445,37 @@ export async function ensureSignupBonusEvaluated(
         return;
       }
 
+      if (!(await hasEligibleOAuthSignup(tx, userId, signupAttribution))) {
+        await blockSignupRewardEvent({
+          executor: tx,
+          eventId: event.id,
+          userId,
+          ipHash: eventIpHash,
+          deviceHash: primaryDeviceHash,
+          existingMetadata: event.metadata,
+          networkMetadata,
+          reason: "oauth_required_for_signup_bonus",
+        });
+        await markSignupBonusEvaluated(tx, userId);
+        return;
+      }
+
+      const networkBlockReason = getSignupBonusNetworkBlockReason(networkSignals, event.metadata);
+      if (networkBlockReason) {
+        await blockSignupRewardEvent({
+          executor: tx,
+          eventId: event.id,
+          userId,
+          ipHash: eventIpHash,
+          deviceHash: primaryDeviceHash,
+          existingMetadata: event.metadata,
+          networkMetadata,
+          reason: networkBlockReason,
+        });
+        await markSignupBonusEvaluated(tx, userId);
+        return;
+      }
+
       const priorEmailGrant = await findGrantedSignupBonusForEmail(tx, emailHash);
       const historicalEmailGrant = await findHistoricalSignupBonusForEmail(
         tx,
@@ -447,9 +516,13 @@ export async function ensureSignupBonusEvaluated(
       }
 
       const now = new Date();
-      const todayStart = getCurrentUtcDayStart(now);
+      const rollingDayStart = new Date(now.getTime() - ROLLING_DAY_MS);
       const weekStart = new Date(now.getTime() - ROLLING_WEEK_MS);
-      const dailyGrantCount = await countGrantedSignupBonusesForIp(tx, eventIpHash, todayStart);
+      const dailyGrantCount = await countGrantedSignupBonusesForIp(
+        tx,
+        eventIpHash,
+        rollingDayStart,
+      );
       if (dailyGrantCount >= DAILY_SIGNUP_BONUS_IP_LIMIT) {
         await blockSignupRewardEvent({
           executor: tx,

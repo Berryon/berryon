@@ -14,8 +14,8 @@ test("formatQuoteUsd shows prices exactly, with at least two decimals", () => {
 });
 
 test("MARKETING_BILLING matches the checkout constants", () => {
-  assert.equal(MARKETING_BILLING.signupBalance, "$1.00");
-  assert.equal(MARKETING_BILLING.minTopUp, "$10");
+  assert.equal(MARKETING_BILLING.signupBalance, "$0.30");
+  assert.equal(MARKETING_BILLING.minTopUp, "$5");
   assert.equal(MARKETING_BILLING.maxTopUp, "$5,000");
   assert.equal(MARKETING_BILLING.usageMarkup, "20%");
 });

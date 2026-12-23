@@ -17,10 +17,10 @@ describe("micro-USD billing helpers", () => {
     expect(usdToMicroUsd(1)).toBe(1_000_000);
   });
 
-  it("converts legacy credits at $0.01 each and grants $1 on signup", () => {
+  it("converts legacy credits at $0.01 each and grants $0.30 on eligible signup", () => {
     expect(LEGACY_CREDIT_MICRO_USD).toBe(10_000);
     expect(legacyCreditsToMicroUsd(123)).toBe(1_230_000);
-    expect(SIGNUP_BONUS_MICRO_USD).toBe(1_000_000);
+    expect(SIGNUP_BONUS_MICRO_USD).toBe(300_000);
   });
 
   it("formats balances to the cent without rounding up", () => {
