@@ -15,8 +15,13 @@ import { identifyRequest, requestContext } from "./request-context";
 import { err } from "./response";
 import { hashRewardIdentifier } from "./reward-event-service";
 import { cleanupSecurityEvents, recordSecurityEvent } from "./security-audit";
+import {
+  registerSecurityPolicyProvider,
+  resetSecurityPolicyProvider,
+} from "./security-policy-registry";
 
 afterEach(() => {
+  resetSecurityPolicyProvider();
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
 });
@@ -70,6 +75,17 @@ it.each(["/api/ai-images/generate", "/api/admin/showcase/submit"])(
 );
 
 it("records denied Agent submissions at the shared service even outside HTTP", async () => {
+  registerSecurityPolicyProvider({
+    contentModeration: {
+      classifyPromptBlock: (request) =>
+        typeof request === "object" &&
+        request !== null &&
+        "prompt" in request &&
+        request.prompt === "naked"
+          ? "lexical"
+          : null,
+    },
+  });
   const user = await createTestUser();
   await expect(
     submitGenerationTask({

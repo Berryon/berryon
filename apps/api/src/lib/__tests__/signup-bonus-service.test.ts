@@ -538,7 +538,7 @@ describe("ensureSignupBonusEvaluated", () => {
       headers: {
         "cf-connecting-ip": "198.51.100.1",
         "cf-ipcountry": "GB",
-        "x-cf-asn": "5089",
+        "cf-asn": "5089",
       },
     });
     const setCookie = firstRes.headers.get("set-cookie") ?? "";
@@ -555,7 +555,7 @@ describe("ensureSignupBonusEvaluated", () => {
     expect(firstEvent?.deviceHash).toMatch(/^[a-f0-9]{64}$/);
     expect(firstEvent?.metadata).toMatchObject({
       amountMicroUsd: SIGNUP_BONUS_MICRO_USD,
-      network: { country: "GB", asn: 5089, hostingOrVpnAsn: false },
+      network: { country: "GB", asn: 5089 },
     });
 
     await createTestApp(secondUser.id, secondUser.email).request("/evaluate", {
@@ -563,7 +563,7 @@ describe("ensureSignupBonusEvaluated", () => {
         cookie: deviceCookie,
         "cf-connecting-ip": "203.0.113.99",
         "cf-ipcountry": "ES",
-        "x-cf-asn": "12430",
+        "cf-asn": "12430",
       },
     });
 
@@ -756,7 +756,7 @@ describe("ensureSignupBonusEvaluated", () => {
         cookie: `${SIGNUP_REWARD_EVENT_COOKIE}=${pending!.id}`,
         "cf-connecting-ip": "198.51.100.77",
         "cf-ipcountry": "JP",
-        "x-cf-asn": "10010",
+        "cf-asn": "10010",
       },
     });
 
@@ -765,7 +765,7 @@ describe("ensureSignupBonusEvaluated", () => {
     expect(granted?.metadata).toMatchObject({
       turnstile: { enabled: true, success: true },
       amountMicroUsd: SIGNUP_BONUS_MICRO_USD,
-      network: { country: "JP", asn: 10010, hostingOrVpnAsn: false },
+      network: { country: "JP", asn: 10010 },
     });
   });
 });
