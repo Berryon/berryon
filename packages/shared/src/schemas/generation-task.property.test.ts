@@ -8,7 +8,11 @@ const timestampSchema = z.string().datetime();
 const idSchema = z.guid();
 
 const validTimestamp = fc
-  .date({ min: new Date("2000-01-01T00:00:00Z"), max: new Date("2100-01-01T00:00:00Z") })
+  .date({
+    min: new Date("2000-01-01T00:00:00Z"),
+    max: new Date("2100-01-01T00:00:00Z"),
+    noInvalidDate: true,
+  })
   .map((date) => date.toISOString().replace(/\.(\d{3})Z$/, ".$1000Z"));
 const validCursor = fc
   .tuple(validTimestamp, fc.uuid())

@@ -6,14 +6,7 @@ import {
 
 export type { NetworkSignals, SignupBonusNetworkBlockReason };
 
-const KNOWN_HOSTING_OR_VPN_ASNS = new Set<number>([
-  30088, 63023, 212238, 60068, 30058, 51167, 141995, 16509, 14618, 15169, 396982, 8075, 14061,
-  24940, 16276, 20473, 63949, 31898, 45102, 132203, 12876, 60781, 28753, 36352, 47583, 21859, 9009,
-  136787, 62371, 198093, 49981,
-]);
-
 const COUNTRY_CODE_PATTERN = /^[A-Z0-9]{2}$/;
-const ASN_HEADER_NAMES = ["x-berryon-asn", "cf-asn", "x-cf-asn", "cf-connecting-asn"] as const;
 
 function parseCountry(headers: Headers): string | null {
   const raw = headers.get("cf-ipcountry")?.trim().toUpperCase();
@@ -22,17 +15,12 @@ function parseCountry(headers: Headers): string | null {
 }
 
 function parseAsn(headers: Headers): number | null {
-  for (const name of ASN_HEADER_NAMES) {
-    const raw = headers.get(name)?.trim();
-    if (!raw) continue;
-    const normalized = raw.replace(/^AS/i, "");
-    if (!/^\d{1,10}$/.test(normalized)) continue;
-    const value = Number.parseInt(normalized, 10);
-    if (Number.isSafeInteger(value) && value > 0 && value <= 2_147_483_647) {
-      return value;
-    }
-  }
-  return null;
+  const raw = headers.get("cf-asn")?.trim();
+  if (!raw) return null;
+  const normalized = raw.replace(/^AS/i, "");
+  if (!/^\d{1,10}$/.test(normalized)) return null;
+  const value = Number.parseInt(normalized, 10);
+  return Number.isSafeInteger(value) && value > 0 && value <= 2_147_483_647 ? value : null;
 }
 
 export function extractNetworkSignals(headers: Headers): NetworkSignals {
@@ -42,13 +30,12 @@ export function extractNetworkSignals(headers: Headers): NetworkSignals {
   const country = parseCountry(headers);
   const asn = parseAsn(headers);
   const isTor = country === "T1";
-  const hostingOrVpnAsn = asn === null ? null : KNOWN_HOSTING_OR_VPN_ASNS.has(asn);
 
   return {
     country,
     asn,
     isTor,
-    hostingOrVpnAsn,
+    hostingOrVpnAsn: null,
   };
 }
 

@@ -9,6 +9,10 @@ import { addBalance } from "../balance-service";
 import { DEVICE_ID_COOKIE } from "../device-identity";
 import { canonicalizeEmailForReward } from "../email-risk";
 import { hashRewardIdentifier, SIGNUP_REWARD_EVENT_COOKIE } from "../reward-event-service";
+import {
+  registerSecurityPolicyProvider,
+  resetSecurityPolicyProvider,
+} from "../security-policy-registry";
 import { ensureSignupBonusEvaluated } from "../signup-bonus-service";
 
 const DEFAULT_OAUTH_ATTRIBUTION = {
@@ -622,68 +626,87 @@ describe("ensureSignupBonusEvaluated", () => {
   });
 
   it("blocks hosting/VPN ASNs and Tor exit nodes from receiving the signup bonus", async () => {
-    const vpnUser = await createTestUser({ email: "vpn-signup@gmail.com", balanceMicroUsd: 0 });
-    await createTestApp(vpnUser.id, vpnUser.email).request("/evaluate", {
-      headers: {
-        "cf-connecting-ip": "51.159.155.160",
-        "cf-ipcountry": "FR",
-        "x-berryon-asn": "12876",
+    registerSecurityPolicyProvider({
+      signupRisk: {
+        extractNetworkSignals: (headers) => {
+          const country = headers.get("cf-ipcountry")?.trim().toUpperCase() ?? null;
+          const asnRaw = headers.get("cf-asn")?.trim();
+          const asn = asnRaw ? Number.parseInt(asnRaw, 10) : null;
+          return {
+            country,
+            asn,
+            isTor: country === "T1",
+            hostingOrVpnAsn: asn === 12876 ? true : asn === null ? null : false,
+          };
+        },
       },
     });
-    expect(await getUserBalance(vpnUser.id)).toBe(0);
-    const [vpnEvent] = await db
-      .select()
-      .from(rewardEvents)
-      .where(eq(rewardEvents.userId, vpnUser.id));
-    expect(vpnEvent).toMatchObject({
-      status: "blocked",
-      reason: "hosting_or_vpn_asn",
-      metadata: { network: { country: "FR", asn: 12876, hostingOrVpnAsn: true } },
-    });
+    try {
+      const vpnUser = await createTestUser({ email: "vpn-signup@gmail.com", balanceMicroUsd: 0 });
+      await createTestApp(vpnUser.id, vpnUser.email).request("/evaluate", {
+        headers: {
+          "cf-connecting-ip": "51.159.155.160",
+          "cf-ipcountry": "FR",
+          "cf-asn": "12876",
+        },
+      });
+      expect(await getUserBalance(vpnUser.id)).toBe(0);
+      const [vpnEvent] = await db
+        .select()
+        .from(rewardEvents)
+        .where(eq(rewardEvents.userId, vpnUser.id));
+      expect(vpnEvent).toMatchObject({
+        status: "blocked",
+        reason: "hosting_or_vpn_asn",
+        metadata: { network: { country: "FR", asn: 12876, hostingOrVpnAsn: true } },
+      });
 
-    const preparedVpnUser = await createTestUser({
-      email: "prepared-vpn-signup@gmail.com",
-      balanceMicroUsd: 0,
-    });
-    const [preparedEvent] = await db
-      .insert(rewardEvents)
-      .values({
-        type: "signup_bonus",
-        status: "pending",
-        amount: 0,
-        emailHash: hashRewardIdentifier(canonicalizeEmailForReward(preparedVpnUser.email)),
-        ipHash: hashRewardIdentifier("51.83.12.72"),
-        metadata: { network: { country: "FR", asn: 16276, hostingOrVpnAsn: true } },
-      })
-      .returning();
-    await createTestApp(preparedVpnUser.id, preparedVpnUser.email).request("/evaluate", {
-      headers: {
-        cookie: `${SIGNUP_REWARD_EVENT_COOKIE}=${preparedEvent!.id}`,
-        "cf-connecting-ip": "87.125.181.187",
-        "cf-ipcountry": "ES",
-        "x-berryon-asn": "12430",
-      },
-    });
-    expect(await getUserBalance(preparedVpnUser.id)).toBe(0);
-    const [blockedPrepared] = await db
-      .select()
-      .from(rewardEvents)
-      .where(eq(rewardEvents.id, preparedEvent!.id));
-    expect(blockedPrepared).toMatchObject({ status: "blocked", reason: "hosting_or_vpn_asn" });
+      const preparedVpnUser = await createTestUser({
+        email: "prepared-vpn-signup@gmail.com",
+        balanceMicroUsd: 0,
+      });
+      const [preparedEvent] = await db
+        .insert(rewardEvents)
+        .values({
+          type: "signup_bonus",
+          status: "pending",
+          amount: 0,
+          emailHash: hashRewardIdentifier(canonicalizeEmailForReward(preparedVpnUser.email)),
+          ipHash: hashRewardIdentifier("51.83.12.72"),
+          metadata: { network: { country: "FR", asn: 16276, hostingOrVpnAsn: true } },
+        })
+        .returning();
+      await createTestApp(preparedVpnUser.id, preparedVpnUser.email).request("/evaluate", {
+        headers: {
+          cookie: `${SIGNUP_REWARD_EVENT_COOKIE}=${preparedEvent!.id}`,
+          "cf-connecting-ip": "87.125.181.187",
+          "cf-ipcountry": "ES",
+          "cf-asn": "12430",
+        },
+      });
+      expect(await getUserBalance(preparedVpnUser.id)).toBe(0);
+      const [blockedPrepared] = await db
+        .select()
+        .from(rewardEvents)
+        .where(eq(rewardEvents.id, preparedEvent!.id));
+      expect(blockedPrepared).toMatchObject({ status: "blocked", reason: "hosting_or_vpn_asn" });
 
-    const torUser = await createTestUser({ email: "tor-signup@gmail.com", balanceMicroUsd: 0 });
-    await createTestApp(torUser.id, torUser.email).request("/evaluate", {
-      headers: {
-        "cf-connecting-ip": "198.51.100.99",
-        "cf-ipcountry": "T1",
-      },
-    });
-    expect(await getUserBalance(torUser.id)).toBe(0);
-    const [torEvent] = await db
-      .select()
-      .from(rewardEvents)
-      .where(eq(rewardEvents.userId, torUser.id));
-    expect(torEvent).toMatchObject({ status: "blocked", reason: "tor_exit_node" });
+      const torUser = await createTestUser({ email: "tor-signup@gmail.com", balanceMicroUsd: 0 });
+      await createTestApp(torUser.id, torUser.email).request("/evaluate", {
+        headers: {
+          "cf-connecting-ip": "198.51.100.99",
+          "cf-ipcountry": "T1",
+        },
+      });
+      expect(await getUserBalance(torUser.id)).toBe(0);
+      const [torEvent] = await db
+        .select()
+        .from(rewardEvents)
+        .where(eq(rewardEvents.userId, torUser.id));
+      expect(torEvent).toMatchObject({ status: "blocked", reason: "tor_exit_node" });
+    } finally {
+      resetSecurityPolicyProvider();
+    }
   });
 
   it("serializes same-device signup bonus grants across concurrent requests for distinct accounts", async () => {

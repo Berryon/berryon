@@ -21,18 +21,13 @@ describe("content policy", () => {
   it.each([
     ["request", GENERATION_REQUEST_POLICY],
     ["image", GENERATION_IMAGE_POLICY],
-  ])(
-    "the %s reviewer refuses nudity in any framing and answers in the shared schema",
-    (_, policy) => {
-      expect(policy).toContain("implied nude");
-      expect(policy).toContain("silhouette");
-      for (const category of CONTENT_POLICY_CATEGORIES) expect(policy).toContain(`"${category}"`);
-    },
-  );
+  ])("the %s reviewer includes every category and the shared JSON schema", (_, policy) => {
+    expect(policy).toContain("Return only a JSON object");
+    for (const category of CONTENT_POLICY_CATEGORIES) expect(policy).toContain(`"${category}"`);
+  });
 
-  it("lets only the request reviewer read the user's own message and exclusions", () => {
-    expect(GENERATION_REQUEST_POLICY).toContain("user's own message");
+  it("includes Avoid exclusion guidance only on the request reviewer", () => {
     expect(GENERATION_REQUEST_POLICY).toContain('"Avoid:"');
-    expect(GENERATION_IMAGE_POLICY).not.toContain("user's own message");
+    expect(GENERATION_IMAGE_POLICY).not.toContain('"Avoid:"');
   });
 });

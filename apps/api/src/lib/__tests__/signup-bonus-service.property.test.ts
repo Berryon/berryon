@@ -7,12 +7,16 @@ import { SIGNUP_BONUS_MICRO_USD } from "@repo/shared";
 import { and, eq, inArray } from "drizzle-orm";
 import fc from "fast-check";
 import { Hono } from "hono";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { db } from "../../db";
 import { balanceLedger, rewardEvents, user } from "../../db/schema";
 import { createTestUser } from "../../test/setup";
 import { canonicalizeEmailForReward, getRegistrationEmailBlockReason } from "../email-risk";
 import { hashRewardIdentifier, SIGNUP_REWARD_EVENT_COOKIE } from "../reward-event-service";
+import {
+  registerSecurityPolicyProvider,
+  resetSecurityPolicyProvider,
+} from "../security-policy-registry";
 import { ensureSignupBonusEvaluated } from "../signup-bonus-service";
 
 const DAILY_IP_CAP = 2;
@@ -53,6 +57,29 @@ function aliasEmail(local: string, alias: Alias): string {
 }
 
 describe("signup bonus properties", () => {
+  beforeEach(() => {
+    registerSecurityPolicyProvider({
+      signupRisk: {
+        getRegistrationEmailBlockReason: (email) =>
+          email.toLowerCase().endsWith("@gmail.com") ||
+          email.toLowerCase().endsWith("@googlemail.com")
+            ? null
+            : "untrusted_email_domain",
+        canonicalizeEmailForReward: (email) => {
+          const [rawLocal = "", rawDomain = ""] = email.trim().toLowerCase().split("@");
+          if (rawDomain === "gmail.com" || rawDomain === "googlemail.com") {
+            return `${rawLocal.split("+")[0].replace(/\./g, "")}@gmail.com`;
+          }
+          return `${rawLocal}@${rawDomain}`;
+        },
+      },
+    });
+  });
+
+  afterEach(() => {
+    resetSecurityPolicyProvider();
+  });
+
   it("grants each user, person, and IP within its limits under racing evaluations", async () => {
     await fc.assert(
       fc.asyncProperty(
