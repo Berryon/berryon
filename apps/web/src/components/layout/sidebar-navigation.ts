@@ -1,130 +1,70 @@
-import type { Icon } from "@phosphor-icons/react";
-import {
-  BookOpenText,
-  Compass,
-  FolderSimple,
-  House,
-  ImageSquare,
-  ImagesSquare,
-  Megaphone,
-  Palette,
-  ShieldCheck,
-  Video,
-} from "@phosphor-icons/react";
 import { ROUTES } from "@/lib/routes";
-
-/** The two workspaces, named by what they make. Shared by the nav, the chooser and recents. */
-export const DESIGN_WORKSPACE_ICON: Icon = ImageSquare;
-export const VIDEO_WORKSPACE_ICON: Icon = Video;
-
-export const SELF_HOST_RELEASES_PATH = "/releases";
+import type { SidebarIconName } from "./sidebar-icon";
 
 export interface SidebarNavItem {
   title: string;
   href: string;
-  icon: Icon;
-  external?: boolean;
-  /** Small trailing label in the expanded sidebar, e.g. "Beta". */
+  icon: SidebarIconName;
   badge?: string;
 }
 
-export interface SidebarNavGroup {
-  id: "main" | "create" | "library" | "more";
-  /** Group heading in the expanded sidebar; untitled groups are only separated by spacing. */
+interface SidebarNavGroup {
+  id: "main" | "workspaces" | "library";
   title?: string;
   items: SidebarNavItem[];
 }
 
-export type SidebarLabelKey =
+type SidebarLabelKey =
   | "sidebar.home"
-  | "sidebar.groups.create"
+  | "sidebar.explore"
+  | "sidebar.groups.workspaces"
   | "sidebar.design"
   | "sidebar.video"
   | "sidebar.betaLabel"
   | "sidebar.groups.library"
   | "sidebar.brandKits"
   | "sidebar.assets"
-  | "sidebar.moodboards"
-  | "sidebar.explore"
-  | "sidebar.featureGuide"
-  | "sidebar.changelog"
-  | "header.admin";
+  | "sidebar.moodboards";
 
-interface BuildSidebarNavGroupsOptions {
-  t: (key: SidebarLabelKey) => string;
-  /** `canUseVideoWorkspace(user)`. */
-  canUseVideo: boolean;
-  isAdmin?: boolean;
-  selfHostMode: boolean;
-  featureGuideUrl: string;
-  marketingChangelogUrl: string;
-}
-
-/**
- * Sidebar navigation: Home; Create (Design, Video); Library (brand kits, assets, moodboards); then
- * Explore, the feature guide (hosted only), the changelog and, for admins, the admin console.
- * Users who cannot use Video get no Video entry at all.
- */
 export function buildSidebarNavGroups({
   t,
   canUseVideo,
-  isAdmin,
-  selfHostMode,
-  featureGuideUrl,
-  marketingChangelogUrl,
-}: BuildSidebarNavGroupsOptions): SidebarNavGroup[] {
-  const create: SidebarNavItem[] = [
-    { title: t("sidebar.design"), href: ROUTES.PROJECTS, icon: DESIGN_WORKSPACE_ICON },
+}: {
+  t: (key: SidebarLabelKey) => string;
+  canUseVideo: boolean;
+}): SidebarNavGroup[] {
+  const workspaces: SidebarNavItem[] = [
+    { title: t("sidebar.design"), href: ROUTES.PROJECTS, icon: "design" },
   ];
   if (canUseVideo) {
-    create.push({
+    workspaces.push({
       title: t("sidebar.video"),
       href: ROUTES.FLOW_SHOWCASES,
-      icon: VIDEO_WORKSPACE_ICON,
+      icon: "video",
       badge: t("sidebar.betaLabel"),
     });
   }
-
-  const more: SidebarNavItem[] = [
-    { title: t("sidebar.explore"), href: ROUTES.EXPLORE, icon: Compass },
-  ];
-  if (!selfHostMode) {
-    more.push({
-      title: t("sidebar.featureGuide"),
-      href: featureGuideUrl,
-      icon: BookOpenText,
-      external: true,
-    });
-  }
-  more.push({
-    title: t("sidebar.changelog"),
-    href: selfHostMode ? SELF_HOST_RELEASES_PATH : marketingChangelogUrl,
-    icon: Megaphone,
-    external: !selfHostMode,
-  });
-  if (isAdmin === true) {
-    more.push({ title: t("header.admin"), href: ROUTES.ADMIN, icon: ShieldCheck });
-  }
-
   return [
-    { id: "main", items: [{ title: t("sidebar.home"), href: ROUTES.HOME, icon: House }] },
-    { id: "create", title: t("sidebar.groups.create"), items: create },
+    {
+      id: "main",
+      items: [
+        { title: t("sidebar.home"), href: ROUTES.HOME, icon: "home" },
+        { title: t("sidebar.explore"), href: ROUTES.EXPLORE, icon: "explore" },
+      ],
+    },
+    { id: "workspaces", title: t("sidebar.groups.workspaces"), items: workspaces },
     {
       id: "library",
       title: t("sidebar.groups.library"),
       items: [
-        { title: t("sidebar.brandKits"), href: ROUTES.BRAND_KITS, icon: Palette },
-        { title: t("sidebar.assets"), href: ROUTES.ASSETS, icon: FolderSimple },
-        { title: t("sidebar.moodboards"), href: ROUTES.MOODBOARDS, icon: ImagesSquare },
+        { title: t("sidebar.brandKits"), href: ROUTES.BRAND_KITS, icon: "brand-kits" },
+        { title: t("sidebar.assets"), href: ROUTES.ASSETS, icon: "assets" },
+        { title: t("sidebar.moodboards"), href: ROUTES.MOODBOARDS, icon: "moodboards" },
       ],
     },
-    { id: "more", items: more },
   ];
 }
 
-/** Whether a sidebar item is the current page (Home only matches exactly). */
-export function isSidebarItemActive(item: SidebarNavItem, pathname: string): boolean {
-  if (item.external === true) return false;
-  if (item.href === ROUTES.HOME) return pathname === item.href;
-  return pathname === item.href || pathname.startsWith(`${item.href}/`);
+export function isSidebarItemActive(href: string, pathname: string): boolean {
+  return pathname === href || (href !== ROUTES.HOME && pathname.startsWith(`${href}/`));
 }

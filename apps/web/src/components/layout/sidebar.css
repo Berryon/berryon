@@ -1,0 +1,74 @@
+[data-app-sidebar] {
+  [data-sidebar-item="brand-kits"] svg {
+    color: #f0a0b3;
+  }
+  [data-sidebar-item="assets"] svg {
+    color: #97c7ef;
+  }
+  [data-sidebar-item="moodboards"] svg {
+    color: #91d4c0;
+  }
+  [data-sidebar-item="design"] {
+    --workspace-tint: #ffaf76;
+  }
+  [data-sidebar-item="video"] {
+    --workspace-tint: #bbb1ff;
+  }
+
+  [data-sidebar-group="workspaces"] a {
+    background-color: hsl(var(--foreground) / 0.05);
+    box-shadow: inset 0 0 0 1px hsl(var(--foreground) / 0.05);
+    transition-property: background-color, box-shadow, color;
+    svg {
+      width: 26px;
+      height: 26px;
+    }
+    &:hover {
+      background-color: hsl(var(--foreground) / 0.08);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--workspace-tint) 40%, transparent);
+    }
+    &[aria-current="page"] {
+      background-color: color-mix(in srgb, var(--workspace-tint) 12%, transparent);
+      box-shadow: inset 0 0 0 1px var(--workspace-tint);
+      color: var(--workspace-tint);
+    }
+  }
+
+  &[data-expanded="true"] [data-sidebar-group="workspaces"] a {
+    position: relative;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    height: 84px;
+    gap: 8px;
+    border-radius: 13px;
+    font-weight: 600;
+    svg {
+      width: 34px;
+      height: 34px;
+      margin-left: -2px;
+    }
+  }
+
+  .sidebar-new {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      mask-image: linear-gradient(90deg, transparent 32%, black 75%, transparent 98%);
+      background-image: repeating-radial-gradient(
+        ellipse 85px 61px at 46% 180%,
+        transparent 0 10px,
+        #e99e363d 11px 15px,
+        transparent 16px 21px
+      );
+    }
+    box-shadow:
+      inset 0 1px 0 #fffaca,
+      inset 0 -2px 0 #d6a13e44;
+  }
+}

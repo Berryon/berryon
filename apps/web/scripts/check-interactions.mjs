@@ -128,8 +128,53 @@ try {
     await page.goto(`${origin}/projects`);
     await sidebar.locator('a[href="/flows"]').waitFor();
     await page.locator(`#owned-projects-panel a[href="/canvas/${canvasId}"]`).waitFor();
-    assert.equal(await sidebar.locator('a[href="/admin"]').count(), 0);
-    await sidebar.locator(`a[href="/flows/${flowId}"]`).waitFor();
+    async function checkAccountMenu(tab, isAdmin) {
+      const nav = tab.locator("[data-app-sidebar]");
+      await nav.locator('a[href="/flows"]').waitFor();
+      assert.equal(
+        await nav
+          .locator(
+            'a[href="/admin"], [data-sidebar-recents], a[href^="/flows/"], a[href^="/canvas/"]',
+          )
+          .count(),
+        0,
+      );
+      const trigger = nav.locator("[data-sidebar-account-trigger]");
+      await trigger.click();
+      const menu = tab.getByRole("menu");
+      await menu.getByRole("menuitem", { name: "Settings" }).waitFor();
+      assert.equal(await menu.locator('a[href="/admin"]').count(), isAdmin ? 1 : 0);
+      assert.equal(await menu.getByRole("tab").count(), 0);
+      await menu.getByRole("menuitem", { name: "What's new" }).waitFor();
+      await tab.keyboard.press("Escape");
+      await menu.waitFor({ state: "detached" });
+      await trigger.and(tab.locator(":focus")).waitFor();
+    }
+    await checkAccountMenu(page, false);
+    await button("Collapse").click();
+    await checkAccountMenu(page, false);
+    await button("Expand").click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await button("Open menu").click();
+    const sheet = page.getByRole("dialog", { name: "Berryon navigation" });
+    await sheet.locator("[data-sidebar-account-trigger]").click();
+    const languages = page.getByRole("menuitemradio");
+    await languages.last().waitFor();
+    assert.equal(await languages.count(), 2);
+    for (const option of await languages.all()) {
+      const box = await option.boundingBox();
+      assert.ok(box && box.x >= 0 && box.x + box.width <= 390);
+    }
+    await menuItem("Settings").click();
+    await sheet.waitFor({ state: "detached" });
+    const settings = page.getByRole("dialog", { name: "Settings" });
+    await settings.locator(":focus").waitFor();
+    await page.keyboard.press("Escape");
+    await settings.waitFor({ state: "detached" });
+    await page.setViewportSize({ width: 1470, height: 1033 });
+    console.log(
+      "PASS Sidebar fold, account permissions, mobile language layout and Settings focus",
+    );
     const deniedRequests = [];
     const trackVideo = (request) => {
       const { pathname } = new URL(request.url());
@@ -193,7 +238,7 @@ try {
     otherTab.on("pageerror", (error) => errors.push(error.message));
     await otherTab.goto(`${origin}/projects`);
     const otherSidebar = otherTab.locator("[data-app-sidebar]");
-    await otherSidebar.locator('a[href="/admin"]').waitFor();
+    await checkAccountMenu(otherTab, true);
     await otherTab.locator(`#owned-projects-panel a[href="/canvas/${canvasId}"]`).waitFor();
     // Same-origin storage events are how Better Auth informs other tabs of a session change.
     const notifySession = (tab) =>
@@ -267,7 +312,7 @@ try {
     nextProfile.resolve();
     delays.clear();
     await page.waitForURL(`${origin}/flows`);
-    await sidebar.locator(`a[href="/canvas/${secondCanvasId}"]`).waitFor();
+    await checkAccountMenu(page, false);
     await sidebar.locator('a[href="/flows"]').waitFor();
     await page.locator("#video-templates-panel").waitFor();
     assert.equal(await page.locator('a[href="/admin"]').count(), 0);
@@ -278,7 +323,7 @@ try {
     await otherTab.locator(`#owned-projects-panel a[href="/canvas/${secondCanvasId}"]`).waitFor();
     assert.equal(await otherTab.locator(`a[href="/canvas/${canvasId}"]`).count(), 0);
     await otherSidebar.locator('a[href="/flows"]').waitFor();
-    assert.equal(await otherTab.locator('a[href="/admin"]').count(), 0);
+    await checkAccountMenu(otherTab, false);
     assert.equal(await otherTab.locator(`a[href="/flows/${flowId}"]`).count(), 0);
     console.log("PASS Two-tab switch hides pending actions and isolates Admin and cached projects");
 
@@ -308,7 +353,7 @@ try {
     await otherTab.waitForURL(`${origin}/app`);
     await otherSidebar.getByText("Second Account", { exact: true }).waitFor();
     await otherSidebar.locator('a[href="/flows"]').waitFor();
-    assert.equal(await otherTab.locator('a[href="/admin"]').count(), 0);
+    await checkAccountMenu(otherTab, false);
     assert.equal(creates, 1);
     console.log("PASS Member session recheck creates once and account switch closes the editor");
 
