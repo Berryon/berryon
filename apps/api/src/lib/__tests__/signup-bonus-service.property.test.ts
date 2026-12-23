@@ -72,6 +72,14 @@ describe("signup bonus properties", () => {
           }
           return `${rawLocal}@${rawDomain}`;
         },
+        getSignupBonusLimits: () => ({
+          dailyIpLimit: DAILY_IP_CAP,
+          weeklyIpLimit: 5,
+          rollingDayMs: 24 * 60 * 60 * 1000,
+          rollingWeekMs: 7 * 24 * 60 * 60 * 1000,
+          newAccountEvaluationWindowMs: 60 * 60 * 1000,
+          requireOAuthForSignupBonus: false,
+        }),
       },
     });
   });

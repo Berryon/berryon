@@ -18,18 +18,18 @@ describe("extractNetworkSignals", () => {
     const standard = extractNetworkSignals(
       new Headers({
         "cf-ipcountry": "gb",
-        "cf-asn": "AS5089",
+        "cf-asn": "AS64514",
       }),
     );
     expect(standard).toEqual({
       country: "GB",
-      asn: 5089,
+      asn: 64514,
       isTor: false,
       hostingOrVpnAsn: null,
     });
     expect(toNetworkAuditMetadata(standard)).toEqual({
       country: "GB",
-      asn: 5089,
+      asn: 64514,
     });
     expect(getSignupBonusNetworkBlockReason(standard)).toBeNull();
     expect(getSignupBonusNetworkBlockReason(standard, { network: { hostingOrVpnAsn: true } })).toBe(
@@ -51,7 +51,7 @@ describe("extractNetworkSignals", () => {
       signupRisk: {
         extractNetworkSignals: (headers) => ({
           country: headers.get("cf-ipcountry")?.toUpperCase() ?? null,
-          asn: 63023,
+          asn: 64512,
           isTor: false,
           hostingOrVpnAsn: true,
         }),

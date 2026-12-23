@@ -61,7 +61,7 @@ describe("security-policy-registry", () => {
           canonicalizeEmailForReward: (email) => `canon:${email.toLowerCase()}`,
           extractNetworkSignals: () => ({
             country: "SG",
-            asn: 202662,
+            asn: 64512,
             isTor: false,
             hostingOrVpnAsn: true,
           }),
@@ -91,7 +91,7 @@ describe("security-policy-registry", () => {
     expect(canonicalizeEmailForReward("Alice@Example.com")).toBe("canon:alice@example.com");
     expect(extractNetworkSignals(new Headers())).toEqual({
       country: "SG",
-      asn: 202662,
+      asn: 64512,
       isTor: false,
       hostingOrVpnAsn: true,
     });

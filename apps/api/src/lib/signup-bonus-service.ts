@@ -21,12 +21,12 @@ import { hashRewardIdentifier, SIGNUP_REWARD_EVENT_COOKIE } from "./reward-event
 import { getSecurityPolicyOverrides, type SignupBonusLimits } from "./security-policy-registry";
 
 const DEFAULT_SIGNUP_BONUS_LIMITS: SignupBonusLimits = {
-  dailyIpLimit: 2,
-  weeklyIpLimit: 5,
+  dailyIpLimit: 10,
+  weeklyIpLimit: 30,
   rollingDayMs: 24 * 60 * 60 * 1000,
   rollingWeekMs: 7 * 24 * 60 * 60 * 1000,
   newAccountEvaluationWindowMs: 60 * 60 * 1000,
-  requireOAuthForSignupBonus: true,
+  requireOAuthForSignupBonus: false,
 };
 const OAUTH_SIGNUP_METHODS = new Set<SignupAttribution["method"]>([
   "google_oauth",

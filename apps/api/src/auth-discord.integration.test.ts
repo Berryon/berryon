@@ -5,6 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "./db";
 import { account, balanceLedger, rewardEvents, user } from "./db/schema";
 import { hashRewardIdentifier } from "./lib/reward-event-service";
+import {
+  registerSecurityPolicyProvider,
+  resetSecurityPolicyProvider,
+} from "./lib/security-policy-registry";
 import { ensureSignupBonusEvaluated } from "./lib/signup-bonus-service";
 import { createTestUser } from "./test/setup";
 
@@ -18,6 +22,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  resetSecurityPolicyProvider();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
@@ -140,6 +145,18 @@ describe("Discord sign-in", () => {
   });
 
   it("grants verified Discord signups with discord_oauth attribution and enforces the daily IP cap", async () => {
+    registerSecurityPolicyProvider({
+      signupRisk: {
+        getSignupBonusLimits: () => ({
+          dailyIpLimit: 2,
+          weeklyIpLimit: 5,
+          rollingDayMs: 24 * 60 * 60 * 1000,
+          rollingWeekMs: 7 * 24 * 60 * 60 * 1000,
+          newAccountEvaluationWindowMs: 60 * 60 * 1000,
+          requireOAuthForSignupBonus: true,
+        }),
+      },
+    });
     for (let n = 1; n <= 4; n++) {
       const email = `discord${n}@gmail.com`;
       const subject = String(100 + n);
