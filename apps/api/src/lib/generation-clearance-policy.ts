@@ -10,10 +10,10 @@ import {
 } from "./security-policy-registry";
 
 export const generationClearancePolicy: GenerationClearanceThresholds = {
-  trustedAgeMs: 7 * 24 * 60 * 60 * 1000,
-  trustedGenerationDays: 2,
+  trustedAgeMs: 24 * 60 * 60 * 1000,
+  trustedGenerationDays: 1,
   velocityWindowMs: 10 * 60 * 1000,
-  velocityThreshold: 30,
+  velocityThreshold: 60,
 };
 
 function getClearanceThresholds(): GenerationClearanceThresholds {
@@ -26,7 +26,6 @@ type Scope = GenerationClearanceScope;
 function sessionExemption(sessionId: string, scope: Scope) {
   const override = getSecurityPolicyOverrides().generationClearance?.getSessionExemption;
   if (override) return override(sessionId, scope);
-  if (sessionId.startsWith("automation-session-")) return "automation";
   if (env.SELF_HOST_MODE) return "development";
   if (
     !env.TURNSTILE_SECRET_KEY &&

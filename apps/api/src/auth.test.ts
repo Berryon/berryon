@@ -188,25 +188,38 @@ describe("auth email OTP", () => {
 
   it("preserves registration policy and existing accounts on legacy domains during send", async () => {
     vi.stubEnv("TURNSTILE_SECRET_KEY", "unit-secret");
-    const { env } = await import("./env");
-    vi.stubGlobal("fetch", async () =>
-      Response.json({
-        success: true,
-        hostname: new URL(env.FRONTEND_URL).hostname,
-        action: "email_otp_send",
-      }),
+    const { registerSecurityPolicyProvider, resetSecurityPolicyProvider } = await import(
+      "./lib/security-policy-registry"
     );
-    const delivery = vi
-      .spyOn(await import("./lib/transactional-email"), "sendEmail")
-      .mockResolvedValue();
-    const { createTestUser } = await import("./test/setup");
-    await createTestUser({ email: "legacy@company.example" });
-    const response = await send("new@company.example", "verified");
-    expect(response.status).toBe(403);
-    expect(await response.json()).toMatchObject({ code: "EMAIL_DOMAIN_NOT_ALLOWED" });
-    expect(delivery).not.toHaveBeenCalled();
-    expect((await send("Legacy@company.example", "another")).status).toBe(200);
-    expect(delivery).toHaveBeenCalledTimes(1);
+    registerSecurityPolicyProvider({
+      signupRisk: {
+        getRegistrationEmailBlockReason: (email) =>
+          email.toLowerCase().endsWith("@gmail.com") ? null : "untrusted_email_domain",
+      },
+    });
+    try {
+      const { env } = await import("./env");
+      vi.stubGlobal("fetch", async () =>
+        Response.json({
+          success: true,
+          hostname: new URL(env.FRONTEND_URL).hostname,
+          action: "email_otp_send",
+        }),
+      );
+      const delivery = vi
+        .spyOn(await import("./lib/transactional-email"), "sendEmail")
+        .mockResolvedValue();
+      const { createTestUser } = await import("./test/setup");
+      await createTestUser({ email: "legacy@company.example" });
+      const response = await send("new@company.example", "verified");
+      expect(response.status).toBe(403);
+      expect(await response.json()).toMatchObject({ code: "EMAIL_DOMAIN_NOT_ALLOWED" });
+      expect(delivery).not.toHaveBeenCalled();
+      expect((await send("Legacy@company.example", "another")).status).toBe(200);
+      expect(delivery).toHaveBeenCalledTimes(1);
+    } finally {
+      resetSecurityPolicyProvider();
+    }
   });
 
   it("uses email OTP instead of magic link for passwordless auth", async () => {
@@ -225,22 +238,37 @@ describe("auth email OTP", () => {
     });
   });
 
-  it("rejects new users outside the public email provider allowlist", async () => {
-    const { auth } = await import("./auth");
-    const beforeCreate = auth.options.databaseHooks?.user?.create?.before;
-    const baseUser = {
-      id: "new-user",
-      name: "New User",
-      emailVerified: true,
-      image: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+  it("rejects new users outside a registered email provider allowlist", async () => {
+    const { registerSecurityPolicyProvider, resetSecurityPolicyProvider } = await import(
+      "./lib/security-policy-registry"
+    );
+    registerSecurityPolicyProvider({
+      signupRisk: {
+        getRegistrationEmailBlockReason: (email) =>
+          email.toLowerCase().endsWith("@gmail.com") ? null : "untrusted_email_domain",
+      },
+    });
+    try {
+      const { auth } = await import("./auth");
+      const beforeCreate = auth.options.databaseHooks?.user?.create?.before;
+      const baseUser = {
+        id: "new-user",
+        name: "New User",
+        emailVerified: true,
+        image: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
 
-    await expect(
-      beforeCreate?.({ ...baseUser, email: "new@unknown-company.example" }),
-    ).rejects.toThrow("Please use a supported public email provider");
-    await expect(beforeCreate?.({ ...baseUser, email: "new@gmail.com" })).resolves.toBe(undefined);
+      await expect(
+        beforeCreate?.({ ...baseUser, email: "new@unknown-company.example" }),
+      ).rejects.toThrow("Please use a supported public email provider");
+      await expect(beforeCreate?.({ ...baseUser, email: "new@gmail.com" })).resolves.toBe(
+        undefined,
+      );
+    } finally {
+      resetSecurityPolicyProvider();
+    }
   });
 });
 

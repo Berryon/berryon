@@ -1,49 +1,40 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   extractNetworkSignals,
   getSignupBonusNetworkBlockReason,
   toNetworkAuditMetadata,
 } from "./network-risk";
+import {
+  registerSecurityPolicyProvider,
+  resetSecurityPolicyProvider,
+} from "./security-policy-registry";
 
 describe("extractNetworkSignals", () => {
-  it("flags commercial VPN and datacenter ASNs and blocks signup bonuses for them", () => {
-    const signals = extractNetworkSignals(
-      new Headers({
-        "cf-ipcountry": "us",
-        "x-berryon-asn": "AS63023",
-      }),
-    );
-    expect(signals).toEqual({
-      country: "US",
-      asn: 63023,
-      isTor: false,
-      hostingOrVpnAsn: true,
-    });
-    expect(toNetworkAuditMetadata(signals)).toEqual({
-      country: "US",
-      asn: 63023,
-      hostingOrVpnAsn: true,
-    });
-    expect(getSignupBonusNetworkBlockReason(signals)).toBe("hosting_or_vpn_asn");
+  afterEach(() => {
+    resetSecurityPolicyProvider();
   });
 
-  it("marks residential ASNs as non-hosting and handles missing ASN headers", () => {
-    const residential = extractNetworkSignals(
+  it("parses standard Cloudflare country and ASN headers and blocks Tor exit nodes by default", () => {
+    const standard = extractNetworkSignals(
       new Headers({
-        "cf-ipcountry": "GB",
-        "cf-asn": "5089",
+        "cf-ipcountry": "gb",
+        "cf-asn": "AS5089",
       }),
     );
-    expect(residential).toEqual({
+    expect(standard).toEqual({
       country: "GB",
       asn: 5089,
       isTor: false,
-      hostingOrVpnAsn: false,
+      hostingOrVpnAsn: null,
     });
-    expect(getSignupBonusNetworkBlockReason(residential)).toBeNull();
-    expect(
-      getSignupBonusNetworkBlockReason(residential, { network: { hostingOrVpnAsn: true } }),
-    ).toBe("hosting_or_vpn_asn");
+    expect(toNetworkAuditMetadata(standard)).toEqual({
+      country: "GB",
+      asn: 5089,
+    });
+    expect(getSignupBonusNetworkBlockReason(standard)).toBeNull();
+    expect(getSignupBonusNetworkBlockReason(standard, { network: { hostingOrVpnAsn: true } })).toBe(
+      "hosting_or_vpn_asn",
+    );
 
     const tor = extractNetworkSignals(new Headers({ "cf-ipcountry": "T1" }));
     expect(tor).toEqual({
@@ -53,5 +44,22 @@ describe("extractNetworkSignals", () => {
       hostingOrVpnAsn: null,
     });
     expect(getSignupBonusNetworkBlockReason(tor)).toBe("tor_exit_node");
+  });
+
+  it("delegates ASN classification to a registered security provider", () => {
+    registerSecurityPolicyProvider({
+      signupRisk: {
+        extractNetworkSignals: (headers) => ({
+          country: headers.get("cf-ipcountry")?.toUpperCase() ?? null,
+          asn: 63023,
+          isTor: false,
+          hostingOrVpnAsn: true,
+        }),
+      },
+    });
+
+    const signals = extractNetworkSignals(new Headers({ "cf-ipcountry": "us" }));
+    expect(signals.hostingOrVpnAsn).toBe(true);
+    expect(getSignupBonusNetworkBlockReason(signals)).toBe("hosting_or_vpn_asn");
   });
 });

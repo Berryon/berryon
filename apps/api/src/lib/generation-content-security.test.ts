@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "../db";
 import {
   creditRecords,
@@ -24,10 +24,17 @@ vi.mock("./generation-execution-engine", () => ({
 import { escalateChildSafetyBlock } from "./generation-content-escalation";
 import * as mediaModeration from "./generation-media-moderation";
 import * as promptModeration from "./generation-prompt-moderation";
-import { GENERATION_PROMPT_POLICY_VERSION } from "./generation-prompt-policy";
+import {
+  extractRequestedPrompt,
+  GENERATION_PROMPT_POLICY_VERSION,
+} from "./generation-prompt-policy";
 import { dispatchGenerationTask } from "./generation-runtime-dispatch";
 import { retryGenerationTasks, submitGenerationTask } from "./generation-task-service";
 import { appLogger } from "./logger";
+import {
+  registerSecurityPolicyProvider,
+  resetSecurityPolicyProvider,
+} from "./security-policy-registry";
 
 const aiService = { canExecuteModel: () => true, canExecuteProvider: () => true };
 function submission(userId: string, prompt = "A clothed portrait") {
@@ -86,7 +93,30 @@ async function storedTask(
 const policyError = { status: 403, code: "GENERATION_CONTENT_BLOCKED" };
 
 describe("generation content and durable admission", () => {
-  afterEach(() => vi.restoreAllMocks());
+  beforeEach(() => {
+    registerSecurityPolicyProvider({
+      contentModeration: {
+        policyVersion: GENERATION_PROMPT_POLICY_VERSION,
+        classifyPromptBlock: (request, semanticReview) => {
+          if (semanticReview) return null;
+          const text = extractRequestedPrompt(request).toLowerCase();
+          if (text.includes("lolicon")) return "child_safety_csam_term";
+          if (text.includes("подросток") || text.includes("underage")) {
+            return "child_safety_minor_sexualized";
+          }
+          if (text.includes("pussy") || text.includes("裸体") || text.includes("naked")) {
+            return "lexical";
+          }
+          return null;
+        },
+      },
+    });
+  });
+
+  afterEach(() => {
+    resetSecurityPolicyProvider();
+    vi.restoreAllMocks();
+  });
 
   it.each(["ui", "agent", "marketing_tool"] as const)(
     "blocks %s submissions before task, reservation or dispatch",
