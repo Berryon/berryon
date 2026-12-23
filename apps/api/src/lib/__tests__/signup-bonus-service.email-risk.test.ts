@@ -4,10 +4,22 @@ import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { db } from "../../db";
 import { creditRecords, rewardEvents, user } from "../../db/schema";
-import { createTestUser } from "../../test/setup";
+import { createTestUser as createBaseTestUser } from "../../test/setup";
 import { canonicalizeEmailForReward } from "../email-risk";
 import { hashRewardIdentifier, SIGNUP_REWARD_EVENT_COOKIE } from "../reward-event-service";
 import { ensureSignupBonusEvaluated } from "../signup-bonus-service";
+
+function createTestUser(overrides?: Parameters<typeof createBaseTestUser>[0]) {
+  return createBaseTestUser({
+    signupAttribution: {
+      version: 1,
+      firstTouch: null,
+      capturedAt: null,
+      method: "google_oauth",
+    },
+    ...overrides,
+  });
+}
 
 function createTestApp(userId: string, email: string) {
   return new Hono().get("/evaluate", async (c) => {

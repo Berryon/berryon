@@ -1,3 +1,4 @@
+import { SIGNUP_BONUS_MICRO_USD } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -151,10 +152,10 @@ describe("Discord sign-in", () => {
       });
       if (!owner) throw new Error("Missing signup");
       await Promise.all([evaluate(owner.id, owner.email), evaluate(owner.id, owner.email)]);
-      const granted = n <= 3;
+      const granted = n <= 2;
       expect(await db.query.user.findFirst({ where: eq(user.id, owner.id) })).toMatchObject({
         emailVerified: true,
-        balanceMicroUsd: granted ? 1_000_000 : 0,
+        balanceMicroUsd: granted ? SIGNUP_BONUS_MICRO_USD : 0,
       });
       expect(
         await db.query.balanceLedger.findMany({ where: eq(balanceLedger.userId, owner.id) }),

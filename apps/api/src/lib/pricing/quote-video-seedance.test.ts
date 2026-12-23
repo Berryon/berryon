@@ -69,8 +69,9 @@ describe("quoteVideoMicroUsd — Seedance", () => {
       resolution: "720p",
     });
     expect(defaultQuote.supplierMicroUsd).toBe(709_600);
-    // The signup grant covers what the balance is actually charged, margin included.
-    expect(defaultQuote.microUsd).toBeLessThanOrEqual(SIGNUP_BONUS_MICRO_USD);
+    // 5s 720p Seedance 2.5 Flash exceeds the $0.30 signup grant so free accounts cannot farm video clips.
+    expect(defaultQuote.microUsd).toBe(851_520);
+    expect(defaultQuote.microUsd).toBeGreaterThan(SIGNUP_BONUS_MICRO_USD);
     expect(
       quoteVideoMicroUsd({
         modelId: "seedance-2-5-flash",

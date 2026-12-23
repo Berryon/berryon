@@ -9,8 +9,8 @@ Berryon is an open-source alternative to Lovart + TapNow. Design with an AI agen
 - **Async Generation & Media Pipeline**: Hono API + PostgreSQL (Drizzle ORM) + Better Auth + RustFS (S3-compatible) / Cloudflare R2 object storage + background worker / Cloudflare Workflows runtime.
 
 ## 2. Transparent Pricing Model
-- **Cloud Formula**: `Upstream Supplier Public List Price × 1.2` (a 20% platform fee). Top-ups have no fee; the minimum top-up is $10.
-- **Balance**: A prepaid USD balance that never expires. A top-up is any amount from $10 to $5,000, and the balance grows by exactly the amount chosen. New accounts get $1.00 of balance.
+- **Cloud Formula**: `Upstream Supplier Public List Price × 1.2` (a 20% platform fee). Top-ups have no fee; the minimum top-up is $5.
+- **Balance**: A prepaid USD balance that never expires. A top-up is any amount from $5 to $5,000, and the balance grows by exactly the amount chosen.
 - **Agent**: Agent conversations are charged at the LLM supplier's list price (DeepSeek tokens) plus the same 20%, typically about $0.01 per turn.
 - **Limits**: Every account has 8 concurrent generations and 20 GB of storage.
 - **Top-Up Examples**: a `$20` top-up costs `$20.00` and adds `$20.00` of balance; a `$100` top-up costs `$100.00` and adds `$100.00`.

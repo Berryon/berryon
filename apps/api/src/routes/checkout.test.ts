@@ -176,9 +176,32 @@ describe("checkout route", () => {
     expect(json.data.checkoutUrl).toBe("https://checkout.stripe.test/topup");
   });
 
+  it("accepts the $5 minimum custom top-up amount", async () => {
+    await signIn("test-user-topup-min");
+    mocks.checkoutSessionsCreate.mockResolvedValue({
+      id: "cs_test_topup_min",
+      url: "https://checkout.stripe.test/topup-min",
+      amount_total: 500,
+      currency: "usd",
+    });
+
+    const res = await postCheckout({ amountUsd: 5 });
+
+    expect(res.status).toBe(200);
+    const [params] = mocks.checkoutSessionsCreate.mock.calls[0];
+    expect(params.line_items[0]).toMatchObject({
+      price_data: {
+        currency: "usd",
+        unit_amount: 500,
+        product_data: { description: "$5.00 balance" },
+      },
+      quantity: 1,
+    });
+  });
+
   it.each([
-    { amountUsd: 9.99 },
-    { amountUsd: 10.001 },
+    { amountUsd: 4.99 },
+    { amountUsd: 5.001 },
     { amountUsd: 5000.01 },
     { packageId: "starter" },
   ])("rejects %o without creating a Stripe session", async (body) => {

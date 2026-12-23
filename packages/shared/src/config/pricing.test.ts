@@ -16,11 +16,17 @@ import { SUPPLIER_TRANSPARENCY_CATALOG } from "./supplier-pricing-catalog";
 describe("pay-as-you-go top-up pricing", () => {
   it("exposes the usage margin and top-up bounds", () => {
     expect(BERRYON_USAGE_MARKUP_RATE).toBe(0.2);
-    expect(BERRYON_MIN_TOPUP_USD).toBe(10);
+    expect(BERRYON_MIN_TOPUP_USD).toBe(5);
     expect(BERRYON_MAX_TOPUP_USD).toBe(5000);
   });
 
   it("charges exactly the top-up amount and adds exactly that amount to the balance", () => {
+    expect(calculateTopUpChargeUsd(5)).toEqual({
+      balanceUsd: 5,
+      totalChargeUsd: 5,
+      balanceMicroUsd: 5_000_000,
+      totalChargeCents: 500,
+    });
     expect(calculateTopUpChargeUsd(10)).toEqual({
       balanceUsd: 10,
       totalChargeUsd: 10,
@@ -46,10 +52,10 @@ describe("pay-as-you-go top-up pricing", () => {
 
   it("rejects amounts outside the bounds or with fractions of a cent", () => {
     for (const invalidAmount of [
-      9.99,
+      4.99,
       0,
       -10,
-      10.005,
+      5.005,
       5000.01,
       Number.NaN,
       Number.POSITIVE_INFINITY,
@@ -58,7 +64,7 @@ describe("pay-as-you-go top-up pricing", () => {
       expect(isValidTopUpAmountUsd(invalidAmount)).toBe(false);
       expect(() => calculateTopUpChargeUsd(invalidAmount)).toThrow();
     }
-    for (const validAmount of [10, 10.1, 19.99, 5000]) {
+    for (const validAmount of [5, 5.5, 10, 10.1, 19.99, 5000]) {
       expect(isValidTopUpAmountUsd(validAmount)).toBe(true);
     }
   });

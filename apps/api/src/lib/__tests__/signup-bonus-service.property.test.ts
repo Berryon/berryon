@@ -15,7 +15,7 @@ import { canonicalizeEmailForReward, getRegistrationEmailBlockReason } from "../
 import { hashRewardIdentifier, SIGNUP_REWARD_EVENT_COOKIE } from "../reward-event-service";
 import { ensureSignupBonusEvaluated } from "../signup-bonus-service";
 
-const DAILY_IP_CAP = 3;
+const DAILY_IP_CAP = 2;
 const RUNS = Number(process.env.SIGNUP_BONUS_PROPERTY_RUNS ?? 15);
 
 type Alias = "plain" | "dots" | "plus" | "upper" | "googlemail" | "untrusted";
@@ -70,7 +70,16 @@ describe("signup bonus properties", () => {
           const accounts: Array<Spec & { id: string; email: string; cookie?: string }> = [];
           for (const s of specs) {
             const email = aliasEmail(`person${s.person}x${nonce}`, s.alias);
-            const created = await createTestUser({ email, balanceMicroUsd: 0 });
+            const created = await createTestUser({
+              email,
+              balanceMicroUsd: 0,
+              signupAttribution: {
+                version: 1,
+                firstTouch: null,
+                capturedAt: null,
+                method: "google_oauth",
+              },
+            });
             let cookie: string | undefined;
             if (s.pending !== "none") {
               const [event] = await db

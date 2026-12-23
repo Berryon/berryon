@@ -37,7 +37,7 @@
 
 ### 使用 Berryon Cloud
 
-新账号获赠 1 美元额度，打开浏览器就能用，无需订阅或自备密钥。生成前可查看报价，费用从预付余额扣除，按供应商 API 价格加收 20% 平台费。 [体验 Berryon Cloud](https://berryon.ai/zh-CN) · [查看价格](https://berryon.ai/compare-pricing)
+通过 Google 或 Discord 登录的新账号获赠 0.3 美元额度，打开浏览器就能用，无需订阅或自备密钥。生成前可查看报价，费用从预付余额扣除，按供应商 API 价格加收 20% 平台费。 [体验 Berryon Cloud](https://berryon.ai/zh-CN) · [查看价格](https://berryon.ai/compare-pricing)
 
 ### 用 Docker 在本地运行
 

@@ -1,3 +1,4 @@
+import { SIGNUP_BONUS_MICRO_USD } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
@@ -18,11 +19,20 @@ async function profile(account: Awaited<ReturnType<typeof createTestUser>>) {
 }
 
 describe("profile balance policy", () => {
-  it("grants a new account $1 once, with one ledger entry", async () => {
-    const account = await createTestUser({ email: "profile-new@gmail.com", balanceMicroUsd: 0 });
+  it("grants an eligible OAuth account $0.30 once, with one ledger entry", async () => {
+    const account = await createTestUser({
+      email: "profile-new@gmail.com",
+      balanceMicroUsd: 0,
+      signupAttribution: {
+        version: 1,
+        firstTouch: null,
+        capturedAt: null,
+        method: "google_oauth",
+      },
+    });
     for (let read = 0; read < 2; read++) {
       expect(await profile(account)).toMatchObject({
-        balanceMicroUsd: 1_000_000,
+        balanceMicroUsd: SIGNUP_BONUS_MICRO_USD,
         billingEnabled: true,
         hasPurchased: false,
         limits: { maxActiveGenerationTasks: 8, workspaceStorageLimitBytes: 20 * 1024 ** 3 },
@@ -35,13 +45,34 @@ describe("profile balance policy", () => {
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({
       type: "signup_bonus",
-      amountMicroUsd: 1_000_000,
+      amountMicroUsd: SIGNUP_BONUS_MICRO_USD,
       balanceBeforeMicroUsd: 0,
-      balanceAfterMicroUsd: 1_000_000,
+      balanceAfterMicroUsd: SIGNUP_BONUS_MICRO_USD,
     });
     expect(
       await db.select().from(creditRecords).where(eq(creditRecords.userId, account.id)),
     ).toEqual([]);
+  });
+
+  it("keeps Email OTP signups at $0 without creating a balance ledger grant", async () => {
+    const account = await createTestUser({
+      email: "profile-otp@gmail.com",
+      balanceMicroUsd: 0,
+      signupAttribution: {
+        version: 1,
+        firstTouch: null,
+        capturedAt: null,
+        method: "email_otp",
+      },
+    });
+    expect(await profile(account)).toMatchObject({
+      balanceMicroUsd: 0,
+      billingEnabled: true,
+      hasPurchased: false,
+    });
+    expect(
+      await db.select().from(balanceLedger).where(eq(balanceLedger.userId, account.id)),
+    ).toHaveLength(0);
   });
 
   it("does not grant again when a legacy signup bonus was already given", async () => {
