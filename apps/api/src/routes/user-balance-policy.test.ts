@@ -1,11 +1,19 @@
 import { SIGNUP_BONUS_MICRO_USD } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db";
 import { balanceLedger, creditRecords, orders, rewardEvents } from "../db/schema";
+import {
+  registerSecurityPolicyProvider,
+  resetSecurityPolicyProvider,
+} from "../lib/security-policy-registry";
 import { createTestUser } from "../test/setup";
 import userRoute from "./user";
+
+afterEach(() => {
+  resetSecurityPolicyProvider();
+});
 
 const mocks = vi.hoisted(() => ({ getSessionOrMock: vi.fn() }));
 vi.mock("../lib/mock-session", () => ({ getSessionOrMock: mocks.getSessionOrMock }));
@@ -54,7 +62,19 @@ describe("profile balance policy", () => {
     ).toEqual([]);
   });
 
-  it("keeps Email OTP signups at $0 without creating a balance ledger grant", async () => {
+  it("keeps Email OTP signups at $0 when a policy provider requires OAuth", async () => {
+    registerSecurityPolicyProvider({
+      signupRisk: {
+        getSignupBonusLimits: () => ({
+          dailyIpLimit: 2,
+          weeklyIpLimit: 5,
+          rollingDayMs: 24 * 60 * 60 * 1000,
+          rollingWeekMs: 7 * 24 * 60 * 60 * 1000,
+          newAccountEvaluationWindowMs: 60 * 60 * 1000,
+          requireOAuthForSignupBonus: true,
+        }),
+      },
+    });
     const account = await createTestUser({
       email: "profile-otp@gmail.com",
       balanceMicroUsd: 0,

@@ -129,7 +129,7 @@ it("filters evidence and links rewards across accounts by IP hash and device has
       ipHash: hash,
       deviceHash,
       country: "US",
-      asn: 63023,
+      asn: 64512,
       hostingOrVpnAsn: true,
       requestId: randomUUID(),
     },
@@ -163,7 +163,7 @@ it("filters evidence and links rewards across accounts by IP hash and device has
   expect(result.events[0]).toMatchObject({
     deviceHash,
     country: "US",
-    asn: 63023,
+    asn: 64512,
     hostingOrVpnAsn: true,
   });
   expect(result.pagination.total).toBe(1);

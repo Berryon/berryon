@@ -22,7 +22,17 @@ const DEFAULT_OAUTH_ATTRIBUTION = {
   method: "google_oauth" as const,
 };
 
+const RESTRICTED_SIGNUP_BONUS_LIMITS = {
+  dailyIpLimit: 2,
+  weeklyIpLimit: 5,
+  rollingDayMs: 24 * 60 * 60 * 1000,
+  rollingWeekMs: 7 * 24 * 60 * 60 * 1000,
+  newAccountEvaluationWindowMs: 60 * 60 * 1000,
+  requireOAuthForSignupBonus: true,
+};
+
 afterEach(() => {
+  resetSecurityPolicyProvider();
   vi.useRealTimers();
 });
 
@@ -191,6 +201,9 @@ describe("ensureSignupBonusEvaluated", () => {
   });
 
   it("blocks when same IP hash already has 2 granted signup bonuses in rolling 24 hours without prepare", async () => {
+    registerSecurityPolicyProvider({
+      signupRisk: { getSignupBonusLimits: () => RESTRICTED_SIGNUP_BONUS_LIMITS },
+    });
     const ip = "203.0.113.20";
     const ipHash = hashRewardIdentifier(ip);
     for (let i = 0; i < 2; i++) {
@@ -219,6 +232,9 @@ describe("ensureSignupBonusEvaluated", () => {
   });
 
   it("enforces rolling 24-hour IP cap across UTC midnight", async () => {
+    registerSecurityPolicyProvider({
+      signupRisk: { getSignupBonusLimits: () => RESTRICTED_SIGNUP_BONUS_LIMITS },
+    });
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-23T00:15:00.000Z") });
     const ip = "203.0.113.21";
     const ipHash = hashRewardIdentifier(ip);
@@ -252,6 +268,9 @@ describe("ensureSignupBonusEvaluated", () => {
   });
 
   it("serializes same-IP cap checks across concurrent signup bonus grants", async () => {
+    registerSecurityPolicyProvider({
+      signupRisk: { getSignupBonusLimits: () => RESTRICTED_SIGNUP_BONUS_LIMITS },
+    });
     const ip = "203.0.113.22";
     const ipHash = hashRewardIdentifier(ip);
     const existing = await createTestUser();
@@ -289,6 +308,9 @@ describe("ensureSignupBonusEvaluated", () => {
   });
 
   it("counts granted signup bonuses by qualifiedAt instead of pending event creation time", async () => {
+    registerSecurityPolicyProvider({
+      signupRisk: { getSignupBonusLimits: () => RESTRICTED_SIGNUP_BONUS_LIMITS },
+    });
     const ip = "203.0.113.25";
     const ipHash = hashRewardIdentifier(ip);
     const twoDaysAgo = new Date(Date.now() - 48 * 60 * 60 * 1000);
@@ -326,6 +348,9 @@ describe("ensureSignupBonusEvaluated", () => {
   });
 
   it("blocks when same IP hash already has 5 granted signup bonuses in rolling 7 days", async () => {
+    registerSecurityPolicyProvider({
+      signupRisk: { getSignupBonusLimits: () => RESTRICTED_SIGNUP_BONUS_LIMITS },
+    });
     const ip = "203.0.113.30";
     const ipHash = hashRewardIdentifier(ip);
     const twoDaysAgo = new Date(Date.now() - 48 * 60 * 60 * 1000);
@@ -538,7 +563,7 @@ describe("ensureSignupBonusEvaluated", () => {
       headers: {
         "cf-connecting-ip": "198.51.100.1",
         "cf-ipcountry": "GB",
-        "cf-asn": "5089",
+        "cf-asn": "64514",
       },
     });
     const setCookie = firstRes.headers.get("set-cookie") ?? "";
@@ -555,7 +580,7 @@ describe("ensureSignupBonusEvaluated", () => {
     expect(firstEvent?.deviceHash).toMatch(/^[a-f0-9]{64}$/);
     expect(firstEvent?.metadata).toMatchObject({
       amountMicroUsd: SIGNUP_BONUS_MICRO_USD,
-      network: { country: "GB", asn: 5089 },
+      network: { country: "GB", asn: 64514 },
     });
 
     await createTestApp(secondUser.id, secondUser.email).request("/evaluate", {
@@ -563,7 +588,7 @@ describe("ensureSignupBonusEvaluated", () => {
         cookie: deviceCookie,
         "cf-connecting-ip": "203.0.113.99",
         "cf-ipcountry": "ES",
-        "cf-asn": "12430",
+        "cf-asn": "64515",
       },
     });
 
@@ -580,7 +605,28 @@ describe("ensureSignupBonusEvaluated", () => {
     });
   });
 
-  it("blocks Email OTP and non-OAuth accounts from receiving the signup bonus", async () => {
+  it("grants Email OTP accounts the signup bonus by default when OAuth is not required", async () => {
+    const emailOtpUser = await createBaseTestUser({
+      email: "otp-default@gmail.com",
+      balanceMicroUsd: 0,
+      signupAttribution: {
+        version: 1,
+        firstTouch: null,
+        capturedAt: null,
+        method: "email_otp",
+      },
+    });
+    await createTestApp(emailOtpUser.id, emailOtpUser.email).request("/evaluate", {
+      headers: { "cf-connecting-ip": "198.51.100.50" },
+    });
+
+    expect(await getUserBalance(emailOtpUser.id)).toBe(SIGNUP_BONUS_MICRO_USD);
+  });
+
+  it("blocks Email OTP and non-OAuth accounts when a policy provider requires OAuth", async () => {
+    registerSecurityPolicyProvider({
+      signupRisk: { getSignupBonusLimits: () => RESTRICTED_SIGNUP_BONUS_LIMITS },
+    });
     const emailOtpUser = await createBaseTestUser({
       email: "otp-only@gmail.com",
       balanceMicroUsd: 0,
@@ -636,7 +682,7 @@ describe("ensureSignupBonusEvaluated", () => {
             country,
             asn,
             isTor: country === "T1",
-            hostingOrVpnAsn: asn === 12876 ? true : asn === null ? null : false,
+            hostingOrVpnAsn: asn === 64512 ? true : asn === null ? null : false,
           };
         },
       },
@@ -645,9 +691,9 @@ describe("ensureSignupBonusEvaluated", () => {
       const vpnUser = await createTestUser({ email: "vpn-signup@gmail.com", balanceMicroUsd: 0 });
       await createTestApp(vpnUser.id, vpnUser.email).request("/evaluate", {
         headers: {
-          "cf-connecting-ip": "51.159.155.160",
+          "cf-connecting-ip": "198.51.100.60",
           "cf-ipcountry": "FR",
-          "cf-asn": "12876",
+          "cf-asn": "64512",
         },
       });
       expect(await getUserBalance(vpnUser.id)).toBe(0);
@@ -658,7 +704,7 @@ describe("ensureSignupBonusEvaluated", () => {
       expect(vpnEvent).toMatchObject({
         status: "blocked",
         reason: "hosting_or_vpn_asn",
-        metadata: { network: { country: "FR", asn: 12876, hostingOrVpnAsn: true } },
+        metadata: { network: { country: "FR", asn: 64512, hostingOrVpnAsn: true } },
       });
 
       const preparedVpnUser = await createTestUser({
@@ -672,16 +718,16 @@ describe("ensureSignupBonusEvaluated", () => {
           status: "pending",
           amount: 0,
           emailHash: hashRewardIdentifier(canonicalizeEmailForReward(preparedVpnUser.email)),
-          ipHash: hashRewardIdentifier("51.83.12.72"),
-          metadata: { network: { country: "FR", asn: 16276, hostingOrVpnAsn: true } },
+          ipHash: hashRewardIdentifier("198.51.100.72"),
+          metadata: { network: { country: "FR", asn: 64513, hostingOrVpnAsn: true } },
         })
         .returning();
       await createTestApp(preparedVpnUser.id, preparedVpnUser.email).request("/evaluate", {
         headers: {
           cookie: `${SIGNUP_REWARD_EVENT_COOKIE}=${preparedEvent!.id}`,
-          "cf-connecting-ip": "87.125.181.187",
+          "cf-connecting-ip": "203.0.113.87",
           "cf-ipcountry": "ES",
-          "cf-asn": "12430",
+          "cf-asn": "64515",
         },
       });
       expect(await getUserBalance(preparedVpnUser.id)).toBe(0);
@@ -756,7 +802,7 @@ describe("ensureSignupBonusEvaluated", () => {
         cookie: `${SIGNUP_REWARD_EVENT_COOKIE}=${pending!.id}`,
         "cf-connecting-ip": "198.51.100.77",
         "cf-ipcountry": "JP",
-        "cf-asn": "10010",
+        "cf-asn": "64516",
       },
     });
 
@@ -765,7 +811,7 @@ describe("ensureSignupBonusEvaluated", () => {
     expect(granted?.metadata).toMatchObject({
       turnstile: { enabled: true, success: true },
       amountMicroUsd: SIGNUP_BONUS_MICRO_USD,
-      network: { country: "JP", asn: 10010 },
+      network: { country: "JP", asn: 64516 },
     });
   });
 });
