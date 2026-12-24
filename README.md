@@ -39,7 +39,7 @@ Hold on the batter’s gaze for **1.25 seconds**. Cut wide for the **3.75-second
 
 Want to use Berryon right away without managing Docker, storage, or multiple API keys? **[Berryon Cloud](https://berryon.ai/)** runs the same workspace in your browser with transparent pay-as-you-go pricing:
 
-- **$0/month floor, zero expiring credits** — start in your browser with $1 in credit, no monthly subscription, and prepaid balance that never expires.
+- **$0/month floor, zero expiring credits** — start directly in your browser with no monthly subscription and prepaid balance that never expires.
 - **Exact USD quote before every run** — supplier API list price + a flat 20% platform fee, instead of opaque monthly credit pools.
 - **35+ image & video models under one balance** — Nano Banana 2/3, GPT Image 2.6, Seedream 5.5, FLUX.2/3, Seedance 2.5/2.6, Veo 3.1, Kling, HappyWan, and more without opening separate provider accounts.
 - **Automatic refunds on failed runs** — managed storage and generation workers with zero local maintenance.
