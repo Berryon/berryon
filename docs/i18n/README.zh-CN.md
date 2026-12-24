@@ -35,9 +35,29 @@
 
 ## 快速上手
 
-### 使用 Berryon Cloud
+### 使用 Berryon Cloud（最快上手推荐）
 
-通过 Google 或 Discord 登录的新账号获赠 0.3 美元额度，打开浏览器就能用，无需订阅或自备密钥。生成前可查看报价，费用从预付余额扣除，按供应商 API 价格加收 20% 平台费。 [体验 Berryon Cloud](https://berryon.ai/zh-CN) · [查看价格](https://berryon.ai/compare-pricing)
+如果不想折腾 Docker、对象存储或申请多家模型密钥，可以直接使用官方托管的 **[Berryon Cloud](https://berryon.ai/zh-CN)**——打开浏览器就能用，透明按量计费：
+
+- **0 元月费、余额永不过期** — 注册即享 1 美元体验额度，无强制月度订阅，也不存在月底清零的积分池。
+- **生成前明码标出美元报价** — 统一按供应商 API 公开价 + 20% 透明平台费结算，告别黑盒积分换算。
+- **单余额覆盖 35+ 主流生图与视频模型** — Nano Banana 2/3、GPT Image 2.6、Seedream 5.5、FLUX.2/3、Seedance 2.5/2.6、Veo 3.1、Kling、HappyWan 一站直用，无需逐家开户。
+- **免运维托管与失败自动退款** — 托管媒体存储与异步生成队列，生成失败自动退回余额。
+
+#### 单次实测价格对比（2026 年 12 月公开口径）
+
+| 模型与默认参数 | 自部署 (BYOK) | Berryon Cloud | Lovart Starter ($19/月) | Krea Basic ($9/月) |
+| --- | --- | --- | --- | --- |
+| Nano Banana 2（2K） | $0.018 | $0.021 | $0.114 | $0.135 |
+| GPT Image 2.6（2K 中档） | $0.035 | $0.042 | $0.114 | — |
+| Nano Banana 3（2K） | $0.050 | $0.060 | $0.105 | $0.068 |
+| Seedream 5.5（2K） | $0.035 | $0.042 | $0.038 | $0.047 |
+| Seedance 2.5 Flash（720p · 5 秒） | $0.710 | $0.852 | $0.950 | $1.008 |
+| Veo 3.1（720p · 8 秒含音频） | $1.600 | $1.920 | $1.976 | $4.266 |
+
+<sub>注：订阅制画布按当月 100% 耗尽月包积分的理论最低单价折算；若存在未用完过期积分，实际单次成本更高。</sub>
+
+**[体验 Berryon Cloud](https://berryon.ai/zh-CN)** · **[查看完整实时比价](https://berryon.ai/zh-CN/compare-pricing)** · **[2026 主流 AI 画布横评](https://berryon.ai/blog/best-ai-canvas-tools-compared)**
 
 ### 用 Docker 在本地运行
 
@@ -70,7 +90,7 @@ sh scripts/setup-selfhost.sh
 | 功能 | 每行任选一把密钥 |
 | --- | --- |
 | 生图和生视频 | `FAL_KEY` 或 `APIMART_API_KEY` |
-| 设计 Agent 和 AI 写作 | `OPENAI_API_KEY` 或 `ANTHROPIC_API_KEY` |
+| 设计 Agent 和 AI 写作 | `OPENAI_API_KEY`、`ANTHROPIC_API_KEY` 或 `DEEPSEEK_API_KEY` |
 
 <details>
 <summary>fal.ai (<code>FAL_KEY</code>) · 19 款图片模型，16 款视频模型</summary>

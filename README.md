@@ -35,9 +35,29 @@ Hold on the batter’s gaze for **1.25 seconds**. Cut wide for the **3.75-second
 
 ## Get started
 
-### Use Berryon Cloud
+### Use Berryon Cloud (Recommended for fastest start)
 
-Start in your browser with $1 in credit. No subscription or API keys required. Review the price before you generate. Cloud uses prepaid credit and adds a 20% platform fee to the provider’s API price. [Try Berryon Cloud](https://berryon.ai/) · [View pricing](https://berryon.ai/compare-pricing)
+Want to use Berryon right away without managing Docker, storage, or multiple API keys? **[Berryon Cloud](https://berryon.ai/)** runs the same workspace in your browser with transparent pay-as-you-go pricing:
+
+- **$0/month floor, zero expiring credits** — start in your browser with $1 in credit, no monthly subscription, and prepaid balance that never expires.
+- **Exact USD quote before every run** — supplier API list price + a flat 20% platform fee, instead of opaque monthly credit pools.
+- **35+ image & video models under one balance** — Nano Banana 2/3, GPT Image 2.6, Seedream 5.5, FLUX.2/3, Seedance 2.5/2.6, Veo 3.1, Kling, HappyWan, and more without opening separate provider accounts.
+- **Automatic refunds on failed runs** — managed storage and generation workers with zero local maintenance.
+
+#### Per-run cost comparison (audited Dec 2026)
+
+| Model & Default Setting | Self-Host (BYOK) | Berryon Cloud | Lovart Starter ($19/mo) | Krea Basic ($9/mo) |
+| --- | --- | --- | --- | --- |
+| Nano Banana 2 (2K) | $0.018 | $0.021 | $0.114 | $0.135 |
+| GPT Image 2.6 (2K med) | $0.035 | $0.042 | $0.114 | — |
+| Nano Banana 3 (2K) | $0.050 | $0.060 | $0.105 | $0.068 |
+| Seedream 5.5 (2K) | $0.035 | $0.042 | $0.038 | $0.047 |
+| Seedance 2.5 Flash (720p, 5s) | $0.710 | $0.852 | $0.950 | $1.008 |
+| Veo 3.1 (720p, 8s w/ audio) | $1.600 | $1.920 | $1.976 | $4.266 |
+
+<sub>Subscription tiers assume 100% monthly credit utilization; unused expiring credits raise effective cost further.</sub>
+
+**[Try Berryon Cloud](https://berryon.ai/)** · **[Compare live pricing](https://berryon.ai/compare-pricing)** · **[2026 AI canvas comparison](https://berryon.ai/blog/best-ai-canvas-tools-compared)**
 
 ### Run locally with Docker
 
@@ -70,7 +90,7 @@ Add the keys you need to `.env.selfhost`, then rerun `sh scripts/setup-selfhost.
 | Feature | Choose one key per row |
 | --- | --- |
 | Image and video generation | `FAL_KEY` or `APIMART_API_KEY` |
-| Design Agent and AI writing | `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` |
+| Design Agent and AI writing | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `DEEPSEEK_API_KEY` |
 
 <details>
 <summary>fal.ai (<code>FAL_KEY</code>) · 19 image models, 16 video models</summary>
