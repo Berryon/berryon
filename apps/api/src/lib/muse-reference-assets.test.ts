@@ -78,6 +78,14 @@ it("keeps repeated WebM audio slots while staging one bounded audio object", asy
   expect(original.referenceAudios).toEqual([source, source]);
   expect(
     readMuseAssets(original, {
+      adapterKind: "apimart-video",
+      version: 1,
+      endpoint: "v1/videos/generations",
+      input: { audio_urls: [url, url] },
+    }),
+  ).toEqual(pinned);
+  expect(
+    readMuseAssets(original, {
       adapterKind: "fal-video",
       version: 1,
       endpoint: MUSE_VIDEO_2_ENDPOINTS.reference,

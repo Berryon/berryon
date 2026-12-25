@@ -290,18 +290,18 @@ test("Muse picker, preview, batch, group and submission count fractional video i
     doc.edges.push({ id, source: id, target: "shot" });
   }
   const step = checkQuote(doc, shot);
-  assert.equal(step.microUsd, 14.375 * 96_000);
+  assert.equal(step.microUsd, 14.375 * 18_000);
   assert.equal(videoModelQuote(video, getNodeFlowInputs(doc, shot.id), []), step.microUsd);
   const queue = createNodeFlowBatchQueue(doc, [shot.id], 0);
   const requotes = new Map([
-    [shot.id, { signature: step.signature!, microUsd: 1_400_000, localMicroUsd: step.microUsd! }],
+    [shot.id, { signature: step.signature!, microUsd: 300_000, localMicroUsd: step.microUsd! }],
   ]);
-  assert.equal(planNodeFlowGroupExecution(doc, "g", { requotes })?.totalMicroUsd, 1_400_000);
+  assert.equal(planNodeFlowGroupExecution(doc, "g", { requotes })?.totalMicroUsd, 300_000);
   doc.nodes[0].media!.duration = 5.125;
   assert.equal(checkNodeFlowGroupStep(doc, step), "changed");
-  assert.equal(nodeFlowBatchTotal(queue.entries), 14.375 * 96_000);
-  assert.equal(planNodeFlowGroupExecution(doc, "g", { requotes })?.totalMicroUsd, 15.375 * 96_000);
-  assert.equal(videoModelQuote(video, getNodeFlowInputs(doc, shot.id), []), 15.375 * 96_000);
+  assert.equal(nodeFlowBatchTotal(queue.entries), 14.375 * 18_000);
+  assert.equal(planNodeFlowGroupExecution(doc, "g", { requotes })?.totalMicroUsd, 15.375 * 18_000);
+  assert.equal(videoModelQuote(video, getNodeFlowInputs(doc, shot.id), []), 15.375 * 18_000);
   doc.nodes[0].media!.duration = 3.99;
   assert.equal(videoModelQuote(video, getNodeFlowInputs(doc, shot.id), []), null);
   assert.throws(() => previewNodeFlowRequest(doc, shot), /museInvalidVideoDuration/);

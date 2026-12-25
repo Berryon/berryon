@@ -138,11 +138,11 @@ test("Muse design canvas exposes text, first-frame and 20 image references at th
       else assert.deepEqual(input, { videoInputMode: mode, startImage: refs[0] });
       assert.equal(
         canvasOptionQuote(model, { ...settings, videoInputMode: mode }, refs),
-        30 * 96_000,
+        30 * 18_000,
       );
     }
   }
-  assert.equal(canvasOptionQuote(model, { videoDuration: 4 }, []), 4 * 96_000);
+  assert.equal(canvasOptionQuote(model, { videoDuration: 4 }, []), 4 * 18_000);
 });
 
 test("video option pricing includes reference image surcharges matching submission limits", () => {
