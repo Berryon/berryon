@@ -11,6 +11,8 @@ if (typeof window !== "undefined") {
   rememberSignupFirstTouch({ url: window.location.href, referrer: document.referrer });
 }
 
+const authBaseFetch = globalThis.fetch;
+
 /**
  * Better Auth client for the frontend
  * Provides type-safe authentication methods
@@ -19,7 +21,7 @@ export const authClient = createAuthClient({
   baseURL: env.VITE_API_URL,
   plugins: [adminClient(), emailOTPClient(), oneTapClient({ clientId: env.VITE_GOOGLE_CLIENT_ID })],
   fetchOptions: {
-    customFetchImpl: (input, init) => fetchWithRequestIntegrity(input, init),
+    customFetchImpl: (input, init) => fetchWithRequestIntegrity(input, init, authBaseFetch),
     onRequest: (request) => {
       if (typeof request.url === "string" && request.url.includes("/sign-out")) {
         void import("./canvas-local-cache")
