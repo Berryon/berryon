@@ -1,6 +1,7 @@
 import { adminClient, emailOTPClient, oneTapClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 import { env } from "../env";
+import { fetchWithRequestIntegrity } from "./request-integrity";
 import {
   captureSignupAttributionForAuthRequest,
   rememberSignupFirstTouch,
@@ -18,6 +19,7 @@ export const authClient = createAuthClient({
   baseURL: env.VITE_API_URL,
   plugins: [adminClient(), emailOTPClient(), oneTapClient({ clientId: env.VITE_GOOGLE_CLIENT_ID })],
   fetchOptions: {
+    customFetchImpl: (input, init) => fetchWithRequestIntegrity(input, init),
     onRequest: (request) => {
       if (typeof request.url === "string" && request.url.includes("/sign-out")) {
         void import("./canvas-local-cache")

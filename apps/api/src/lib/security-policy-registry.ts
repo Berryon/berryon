@@ -1,4 +1,5 @@
 import type { GenerationClearanceReason } from "@repo/shared";
+import type { Context, Next } from "hono";
 
 export type SecurityPolicyDomain =
   | "signupRisk"
@@ -116,11 +117,16 @@ export type RateLimitPolicyProvider = {
   getAgentChatMaxTurnsPerHour?: () => number;
 };
 
+export type RequestIntegrityPolicyProvider = {
+  handleRequest?: (c: Context, next: Next) => Promise<Response | undefined>;
+};
+
 export type SecurityPolicyOverrides = {
   signupRisk?: SignupRiskPolicyProvider;
   generationClearance?: GenerationClearancePolicyProvider;
   contentModeration?: ContentModerationPolicyProvider;
   rateLimit?: RateLimitPolicyProvider;
+  requestIntegrity?: RequestIntegrityPolicyProvider;
 };
 
 let registeredOverrides: SecurityPolicyOverrides = {};
@@ -143,6 +149,9 @@ export function registerSecurityPolicyProvider(
     rateLimit: overrides.rateLimit
       ? { ...registeredOverrides.rateLimit, ...overrides.rateLimit }
       : registeredOverrides.rateLimit,
+    requestIntegrity: overrides.requestIntegrity
+      ? { ...registeredOverrides.requestIntegrity, ...overrides.requestIntegrity }
+      : registeredOverrides.requestIntegrity,
   };
   if (options?.providerName) {
     cloudSecurityProviderName = options.providerName;
