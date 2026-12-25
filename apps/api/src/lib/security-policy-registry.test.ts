@@ -113,4 +113,18 @@ describe("security-policy-registry", () => {
       true,
     );
   });
+
+  it("merges optional requestIntegrity providers without affecting required domains", () => {
+    const handleRequest = async () => undefined;
+    registerSecurityPolicyProvider({
+      requestIntegrity: { handleRequest },
+    });
+    expect(isCloudSecurityRegistered()).toBe(false);
+    expect(getMissingCloudSecurityDomains()).toEqual([
+      "signupRisk",
+      "generationClearance",
+      "contentModeration",
+      "rateLimit",
+    ]);
+  });
 });

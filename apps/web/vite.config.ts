@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { reactRouter } from "@react-router/dev/vite";
@@ -98,6 +99,14 @@ export default defineConfig(({ command, mode }) => {
   if (apiUrl && !process.env.VITE_API_URL) process.env.VITE_API_URL = apiUrl;
   const sentryBuildEnv = loadSentryBuildEnv(mode, import.meta.dirname);
   const sentrySourcemapsEnabled = shouldUploadSentrySourcemaps(command, sentryBuildEnv);
+  const cloudRequestIntegrityPath = path.resolve(
+    import.meta.dirname,
+    "src/lib/request-integrity.cloud.ts",
+  );
+  const defaultRequestIntegrityPath = path.resolve(
+    import.meta.dirname,
+    "src/lib/request-integrity.ts",
+  );
 
   return {
     // React Router uses Vite's base for its route manifest as well as HTML assets.
@@ -108,6 +117,38 @@ export default defineConfig(({ command, mode }) => {
       renderBuiltUrl: (filename, { type }) => (type === "public" ? `/${filename}` : undefined),
     },
     plugins: [
+      ...(existsSync(cloudRequestIntegrityPath)
+        ? [
+            {
+              name: "resolve-cloud-request-integrity",
+              enforce: "pre" as const,
+              async resolveId(
+                this: {
+                  resolve: (
+                    source: string,
+                    importer?: string,
+                    options?: { skipSelf?: boolean },
+                  ) => Promise<{ id: string } | null>;
+                },
+                source: string,
+                importer?: string,
+              ) {
+                if (importer === cloudRequestIntegrityPath) return null;
+                if (
+                  !source.includes("request-integrity") ||
+                  source.includes("request-integrity.cloud")
+                ) {
+                  return null;
+                }
+                const resolved = await this.resolve(source, importer, { skipSelf: true });
+                if (resolved && path.resolve(resolved.id) === defaultRequestIntegrityPath) {
+                  return cloudRequestIntegrityPath;
+                }
+                return null;
+              },
+            },
+          ]
+        : []),
       {
         name: "precompute-marketing-asset-hashes",
         apply: "build",

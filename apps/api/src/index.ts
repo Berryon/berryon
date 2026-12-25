@@ -28,6 +28,7 @@ import { createCorsMiddleware } from "./middleware/cors";
 import { requireGenerationClearance } from "./middleware/generation-clearance";
 import { rejectBlockedIp } from "./middleware/ip-block";
 import { ipRateLimit } from "./middleware/rate-limit";
+import { requestIntegrityMiddleware } from "./middleware/request-integrity";
 import { requestLogging } from "./middleware/request-logging";
 import { getDefaultR2Service, servicesMiddleware } from "./middleware/services";
 import adminRoute from "./routes/admin";
@@ -163,6 +164,7 @@ baseApp.use(
   "/api/registration-attribution/*",
   ipRateLimit("registration-attribution", AUTH_IP_LIMIT),
 );
+baseApp.use("/api/*", requestIntegrityMiddleware());
 
 // Mount Better Auth routes (doesn't need RPC type inference)
 // Using wildcard pattern per Better Auth docs: https://www.better-auth.com/docs/integrations/hono

@@ -11,6 +11,7 @@ import {
 } from "./active-generation-limit";
 import { refreshWebPricingTariffs } from "./pricing-tariffs-client";
 import { trackPaywallShown } from "./product-analytics";
+import { fetchWithRequestIntegrity } from "./request-integrity";
 
 /**
  * Custom API error with error code support
@@ -38,7 +39,7 @@ async function apiFetch(
   init?: RequestInit,
   quiet = false,
 ): Promise<Response> {
-  const response = await fetch(input, {
+  const response = await fetchWithRequestIntegrity(input, {
     ...init,
     credentials: "include", // Important: allows cookies for Better Auth
   });
