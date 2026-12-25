@@ -7,6 +7,7 @@ import { homeSkills } from "../../pages/home/home-skills";
 import { MARKETING_LOCALES } from "../lib/i18n";
 import { buildLaunchIntentUrl } from "../lib/launch-intent";
 import { getMarketingRoutePaths } from "../lib/marketing-routes";
+import { getFooterNavigation } from "./navigation";
 import { posterStyles } from "./poster-styles";
 import { getToolCategory } from "./tool-categories";
 
@@ -42,3 +43,16 @@ for (const style of posterStyles) {
     }
   });
 }
+
+test("each localized poster has one complete navigation entry", () => {
+  for (const locale of MARKETING_LOCALES) {
+    const links = getFooterNavigation(locale).flatMap((group) => group.links);
+    for (const style of posterStyles) {
+      assert.deepEqual(
+        links.filter((link) => link.href === style.route).map((link) => link.label),
+        [style.copy[locale][0]],
+        `${locale} ${style.route}`,
+      );
+    }
+  }
+});

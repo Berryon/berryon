@@ -2,6 +2,7 @@ import { IMAGE_MODEL_LIST, VIDEO_MODEL_LIST } from "@repo/shared";
 import type { MarketingLocale } from "../lib/i18n";
 import { navigationCopy } from "./locales/navigation";
 import { modelFamilyNames, modelPageRoutes } from "./model-routes";
+import { posterStyles } from "./poster-styles";
 import { getToolCategory, TOOL_CATEGORIES, toolCategoryCopy } from "./tool-categories";
 
 type NavigationItem = {
@@ -698,6 +699,11 @@ function toolGroups(locale: MarketingLocale, footer: boolean): NavigationGroup[]
         href: item[0],
         ...(item[6] ? { badge: item[6] } : {}),
       }));
+    if (footer && category === "style") {
+      for (const style of posterStyles) {
+        links.push({ href: style.route, label: style.copy[locale][0] });
+      }
+    }
     if (!footer && category === "edit") {
       links.unshift({ label: allToolsLabels[locale], href: "/tools" });
     }
