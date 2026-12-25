@@ -28,7 +28,7 @@ const TASK_TYPE_BY_OPERATION: Record<string, string> = {
 describe("Workflow capability registry", () => {
   it("contains one stable key for every reviewed operation/provider/model combination", () => {
     expect(WORKFLOW_CAPABILITY_KEYS).toHaveLength(52);
-    expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:fal:muse-video-2");
+    expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:muse-video-2");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:kling-v4.5-preview");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("video_generate:apimart:seedance-2.6");
     expect(WORKFLOW_CAPABILITY_KEYS).toContain("vectorize:fal:fal-ai/recraft/vectorize");

@@ -214,14 +214,14 @@ test("a captured Muse send keeps its displayed cap when the duration changes", a
       ),
     },
   );
-  assert.equal(result.current.approvedMicroUsd, 480_000);
+  assert.equal(result.current.approvedMicroUsd, 90_000);
   const captured = result.current.send;
   act(() => {
     useAgentStore.setState({ directVideoDuration: 10 });
   });
-  assert.equal(result.current.approvedMicroUsd, 960_000);
+  assert.equal(result.current.approvedMicroUsd, 180_000);
   await captured(snapshot);
   await result.current.send(snapshot);
-  assert.deepEqual(caps, [480_000, 960_000]);
+  assert.deepEqual(caps, [90_000, 180_000]);
   unmount();
 });

@@ -75,7 +75,7 @@ Use a prompt alone or attach reference images. For Kling Long Image, choose **We
 
 #### Video inputs
 
-**fal only** · [Meta Muse Video 2](https://fal.ai/models/meta/muse-video-2/text-to-video) generates 4–30 seconds at 720p. Use a prompt, a single first frame, or reference mode with up to 20 images, five audio clips and five videos. Each input video must last at least four seconds, with at most 30 seconds across all clips. [Video-to-video](https://fal.ai/models/meta/muse-video-2/video-to-video) bills both input and output seconds. A five-second input and a five-second output count as ten seconds.
+**APIMart default (fal.ai fallback)** · [Meta Muse Video 2](https://docs.apimart.ai/en/api-reference/videos/muse-video-ext/generation) (`muse-video-2-ext` on APIMart) generates 4–30 seconds at 720p. Use a prompt, a single first frame, or reference mode with up to 20 images, five audio clips and five videos. Each input video must last at least four seconds, with at most 30 seconds across all clips. Video-to-video bills both input and output seconds. A five-second input and a five-second output count as ten seconds.
 
 **Available with either key**
 

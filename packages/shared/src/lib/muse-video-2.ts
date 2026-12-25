@@ -1,4 +1,5 @@
 export const MUSE_VIDEO_2_MODEL_ID = "muse-video-2";
+export const MUSE_VIDEO_2_APIMART_MODEL = "muse-video-2-ext";
 
 export const MUSE_VIDEO_2_ENDPOINTS = {
   text: "meta/muse-video-2/text-to-video",
@@ -131,4 +132,37 @@ export function buildMuseVideo2FalRequest(request: MuseVideo2GenerationInput) {
     ...(request.referenceVideos?.length && { video_urls: [...request.referenceVideos] }),
   };
   return { endpoint: MUSE_VIDEO_2_ENDPOINTS[mode], input };
+}
+
+export function buildMuseVideo2ApimartBody(request: MuseVideo2GenerationInput) {
+  const mode = assertMuseVideo2Generation(request);
+  const prompt = request.prompt?.trim() ?? "";
+  const imageCount = request.startImage ? 1 : (request.referenceImages?.length ?? 0);
+  const generation_type =
+    mode === "text"
+      ? ("text_to_video" as const)
+      : mode === "image"
+        ? ("first_frame" as const)
+        : mode === "video"
+          ? ("video_to_video" as const)
+          : ("reference" as const);
+  return {
+    model: MUSE_VIDEO_2_APIMART_MODEL,
+    prompt: prompt.replace(/\{\{Image ([1-9]\d*)\}\}/g, (slot, index) =>
+      Number(index) <= imageCount ? `@Image${index}` : slot,
+    ),
+    duration: request.duration ?? MUSE_VIDEO_2_DEFAULT_DURATION,
+    resolution: MUSE_VIDEO_2_RESOLUTION,
+    aspect_ratio: request.aspectRatio ?? "16:9",
+    generation_type,
+    ...(mode === "image" && {
+      first_frame_image: request.startImage ?? request.referenceImages?.[0],
+    }),
+    ...(mode !== "image" &&
+      request.referenceImages?.length && {
+        image_urls: [...request.referenceImages],
+      }),
+    ...(request.referenceAudios?.length && { audio_urls: [...request.referenceAudios] }),
+    ...(request.referenceVideos?.length && { video_urls: [...request.referenceVideos] }),
+  };
 }

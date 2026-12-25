@@ -135,13 +135,18 @@ export function readMuseAssets(
   spec: GenerationExecutionSpec | null,
 ) {
   const input = spec?.input;
-  const images =
-    spec?.endpoint === MUSE_VIDEO_2_ENDPOINTS.image
+  const isApimart = spec?.adapterKind === "apimart-video";
+  const isFal = spec?.adapterKind === "fal-video";
+  const images = isApimart
+    ? input?.first_frame_image !== undefined
+      ? [input.first_frame_image]
+      : input?.image_urls
+    : spec?.endpoint === MUSE_VIDEO_2_ENDPOINTS.image
       ? [input?.image_url]
       : input?.reference_image_urls;
   function snapshot(value: unknown): string {
     if (
-      spec?.adapterKind !== "fal-video" ||
+      (!isApimart && !isFal) ||
       typeof value !== "string" ||
       !/\/generation-prepared\/muse\/\d{4}-\d{2}-\d{2}\/[a-f0-9]{64}\.(jpg|png|mp3|wav|ogg|m4a|aac|webm)$/.test(
         value,
@@ -150,7 +155,7 @@ export function readMuseAssets(
       changedClip();
     return value;
   }
-  const audio = input?.reference_audio_urls;
+  const audio = isApimart ? input?.audio_urls : input?.reference_audio_urls;
   const image = (url: string, index: number) =>
     isMutableMuseImage(url) ? snapshot(Array.isArray(images) ? images[index] : undefined) : url;
   return {

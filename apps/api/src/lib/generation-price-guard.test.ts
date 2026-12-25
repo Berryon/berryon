@@ -94,14 +94,14 @@ it("rejects stale caps after a server rate increase while preserving accepted de
       aspectRatio: "16:9" as const,
     },
   };
-  const options = { approvedMicroUsd: 384_000, approvalIsCap: true, idempotencyKey: randomUUID() };
+  const options = { approvedMicroUsd: 72_000, approvalIsCap: true, idempotencyKey: randomUUID() };
   try {
     await expect(
       submitGenerationTask(input, { idempotencyKey: options.idempotencyKey }),
     ).rejects.toMatchObject({
       status: 409,
       code: "QUOTE_CHANGED",
-      details: { microUsd: 384_000 },
+      details: { microUsd: 72_000 },
     });
     expect(await db.select().from(generationTasks)).toHaveLength(0);
     expect(await db.select().from(balanceLedger)).toHaveLength(0);
@@ -134,9 +134,9 @@ it("rejects stale caps after a server rate increase while preserving accepted de
     expect(extra).toHaveLength(0);
     expect(debit).toEqual(acceptedDebit);
     expect(debit.metadata).toMatchObject({
-      estimatedSupplierMicroUsd: 320_000,
-      approvedMicroUsd: 384_000,
-      quotedMicroUsd: 384_000,
+      estimatedSupplierMicroUsd: 60_000,
+      approvedMicroUsd: 72_000,
+      quotedMicroUsd: 72_000,
       pricingVersion: expect.stringMatching(/^[0-9a-f]{16}$/),
     });
     await submitGenerationTask(input, { ...stale, approvedMicroUsd: 480_000 });

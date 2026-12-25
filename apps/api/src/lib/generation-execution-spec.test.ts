@@ -61,6 +61,53 @@ describe("compileGenerationExecutionSpec", () => {
       expect(() => parseGenerationExecutionSpec({ ...spec, endpoint: "other/video" })).toThrow();
     }
   });
+  it("compiles all four Muse modes to the APIMart video generation endpoint", () => {
+    const image = "https://cdn.berryon.ai/assets/a.jpg";
+    const audio = "https://cdn.berryon.ai/assets/a.wav";
+    const video = "https://cdn.berryon.ai/assets/a.mp4";
+    const references = {
+      referenceImages: [image],
+      referenceAudios: [audio],
+      videoInputMode: "reference" as const,
+    };
+    for (const [generationType, media, expectedMedia] of [
+      ["text_to_video", {}, {}],
+      [
+        "first_frame",
+        { videoInputMode: "first-frame" as const, referenceImages: [image] },
+        { first_frame_image: image },
+      ],
+      ["reference", references, { image_urls: [image], audio_urls: [audio] }],
+      [
+        "video_to_video",
+        { ...references, referenceVideos: [video], referenceVideoSeconds: [4.25] },
+        { image_urls: [image], audio_urls: [audio], video_urls: [video] },
+      ],
+    ] satisfies Array<[string, Partial<GenerateVideoTaskRequest>, object]>) {
+      const request = {
+        model: "muse-video-2" as const,
+        duration: 30,
+        aspectRatio: "21:9" as const,
+        prompt: "pan @Video1 @Audio1",
+        ...media,
+      };
+      const spec = compileGenerationExecutionSpec({ type: "video_generate", request }, "apimart");
+      expect(parseGenerationExecutionSpec(spec)).toEqual({
+        version: 1,
+        adapterKind: "apimart-video",
+        endpoint: "v1/videos/generations",
+        input: {
+          model: "muse-video-2-ext",
+          generation_type: generationType,
+          duration: 30,
+          aspect_ratio: "21:9",
+          prompt: request.prompt,
+          resolution: "720p",
+          ...expectedMedia,
+        },
+      });
+    }
+  });
   it("compiles Nano Banana 2.1 generation and edit to the reviewed fal endpoints", () => {
     const references = ["https://img.berryon.ai/reference.webp"];
     for (const referenceImages of [undefined, references]) {

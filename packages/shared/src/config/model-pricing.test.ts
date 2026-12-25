@@ -363,7 +363,7 @@ describe("supplier and Cloud price matrix", () => {
       ["seedance-2.6", "720p", 252_720],
       ["seedance-2.6", "1080p", 622_080],
       ["seedance-2.6", "4k", 1_010_880],
-      ["muse-video-2", "720p", 80_000],
+      ["muse-video-2", "720p", 15_000],
     ] as const) {
       for (let duration = 1; duration <= 31; duration++) {
         expect(quoteVideoMicroUsd({ modelId, resolution, duration })).toMatchObject(
