@@ -75,8 +75,12 @@ try {
     assert.ok(startingWidth > 0);
     console.log("PASS Canvas panel keyboard resize");
     await openPicker("Skills");
-    await button("Use this skill").click();
-    await button("Remove skill").waitFor();
+    await dialog.getByRole("button", { name: "Add to prompt", exact: true }).click();
+    await dialog.waitFor({ state: "detached" });
+    const skillChip = page.locator(
+      '[data-agent-composer-input]:focus [data-composer-skill="photo-to-oil-painting"]',
+    );
+    await skillChip.getByRole("button", { name: "Remove skill", exact: true }).waitFor();
     await button("Model preferences").click();
     const automatic = dialog.getByRole("switch", { name: "Auto" });
     const models = dialog.getByRole("checkbox");

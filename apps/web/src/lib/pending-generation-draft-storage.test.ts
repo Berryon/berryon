@@ -151,7 +151,7 @@ test("Agent Skill drafts survive the startup handoff with optional references", 
   assert.deepEqual(readPendingGenerationDraft("agent", storage)?.skill, draft.skill);
   assert.equal(readPendingGenerationDraft("agent", storage)?.mode, "agent");
   assert.equal(shouldAutoSubmitPendingGenerationDraft(draft), true);
-  assert.equal(shouldAutoSubmitPendingGenerationDraft({ ...draft, referenceImages: [] }), true);
+  assert.equal(shouldAutoSubmitPendingGenerationDraft({ ...draft, referenceImages: [] }), false);
   assert.equal(
     shouldAutoSubmitPendingGenerationDraft({
       ...draft,

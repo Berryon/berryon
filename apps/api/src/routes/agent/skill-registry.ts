@@ -16,6 +16,7 @@ import { buildInternalMarketingToolPrompt } from "../marketing-tools/internal-pr
 import { retroGeometricPosterToolSlug } from "../marketing-tools/retro-geometric-poster-recipe";
 
 import { loadDeliverableSkills } from "./deliverable-skills";
+import { posterRecipe } from "./poster-recipes";
 import { registerSkillDefinitions } from "./skill-registration";
 import { normalizeStyleSnapshot } from "./style-skill-contract";
 export type ProductSkillDefinition = AgentSkillDefinition;
@@ -126,10 +127,30 @@ const officialEffects = [
     "80s Studio Portrait",
     "Soft-focus 1980s department-store studio portrait of the same people with feathered hair, bold blush, pastel backdrop, and warm film color.",
   ],
+  [
+    "retro-duotone-print",
+    "Retro Duotone Print",
+    "Two inks, coarse halftone dots and a headline tucked behind a bold silhouette. Try a jazz night or a race poster.",
+  ],
+  [
+    "swiss-experimental-grid",
+    "Swiss Experimental Grid",
+    "Cut a photograph along column lines, shift one fragment and let the headline cross the grid. A layout for exhibitions and dance programs.",
+  ],
+  [
+    "afro-boho-pattern",
+    "Afro Boho Pattern",
+    "Frame a cutout portrait with saturated paper and repeating textile motifs. Keep the face clear and carry the rhythm into the clothing.",
+  ],
+  [
+    "liquid-glassmorphism",
+    "Liquid Glassmorphism",
+    "Bend a portrait through ribbed glass. Leave one eye in focus and keep the lettering sharp for a record cover or fashion poster.",
+  ],
 ] as const;
 
 const legacyEffects = officialEffects.map(([id, title, description]) => {
-  const recipe = buildInternalMarketingToolPrompt({ toolSlug: id });
+  const recipe = posterRecipe(id) ?? buildInternalMarketingToolPrompt({ toolSlug: id });
   if (!recipe) throw new Error(`Missing official effect recipe: ${id}`);
   const isRetroPoster = id === retroGeometricPosterToolSlug;
   const isBigHeadPhoto = id === bigHeadPhotoToolSlug;

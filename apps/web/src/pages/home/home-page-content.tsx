@@ -250,6 +250,7 @@ export function HomePageContent({
     params: GenerationParams,
     skill: { skillId: string; title: string } | null,
     references: HomeReferenceFile[],
+    action: "create" | "use-skill",
   ) => {
     if (submittingRef.current) return;
     if (references.some((reference) => reference.status === "uploading")) {
@@ -267,7 +268,10 @@ export function HomePageContent({
       referenceImages,
     });
     draft.mode = "agent";
-    if (skill) draft.skill = skill;
+    if (skill) {
+      draft.skill = skill;
+      if (action === "use-skill") draft.autoSubmit = false;
+    }
     if (!draft.prompt && !skill && referenceImages.length === 0) return;
     if (!isAuthenticated) {
       if (isSessionPending) return;
@@ -303,10 +307,26 @@ export function HomePageContent({
   };
 
   const handleQuickCreate = async () => {
-    await createProjectFromDraft(currentPrompt, generationParams, selectedSkill, referenceFiles);
+    await createProjectFromDraft(
+      currentPrompt,
+      generationParams,
+      selectedSkill,
+      referenceFiles,
+      "create",
+    );
   };
 
   const handleSelectSkill = (skill: { skillId: string; title: string }) => {
+    if (isAuthenticated) {
+      void createProjectFromDraft(
+        currentPrompt,
+        generationParams,
+        skill,
+        referenceFiles,
+        "use-skill",
+      );
+      return;
+    }
     setSelectedSkill(skill);
     requestAnimationFrame(() => {
       const input = document.querySelector<HTMLElement>("[data-home-prompt-input]");

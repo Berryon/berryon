@@ -9,6 +9,7 @@ import type { useSkillCatalog } from "@/hooks/use-skill-catalog";
 import type { AppLanguage } from "@/i18n/config";
 import { skillPreviewMedia } from "@/lib/skill-preview-media";
 import { cn } from "@/lib/utils";
+import { posterStyles } from "@/site/data/poster-styles";
 import { homeSkills } from "./home-skills";
 import { SkillPreviewDialog } from "./skill-preview-dialog";
 
@@ -49,10 +50,8 @@ export function SkillCatalog({
   const trigger = useRef<HTMLButtonElement | null>(null);
   const restoreFocus = useRef(true);
   const skills = catalog.data ?? [];
-  const orderedSkills = [
-    ...skills.filter((s) => s.recommended),
-    ...skills.filter((s) => !s.recommended),
-  ];
+  const posters = skills.filter((skill) => posterStyles.some((poster) => poster.id === skill.id));
+  const otherSkills = skills.filter((skill) => !posters.includes(skill));
   const titleFor = (s: AgentSkillCatalogEntry) =>
     t(`canvas:agent.skills.${s.id}`, {
       defaultValue: t(`home.catalog.names.${s.id}`, { defaultValue: cardMedia(s, locale).title }),
@@ -69,6 +68,7 @@ export function SkillCatalog({
         <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 lg:grid-cols-4">
           {items.map((skill, index) => {
             const media = cardMedia(skill, locale);
+            const poster = posterStyles.find((item) => item.id === skill.id);
             const name = titleFor(skill);
             const isSelected = selected === skill.id;
             const outputCount = skill.slots.reduce((n, slot) => n + slot.count, 0);
@@ -92,27 +92,44 @@ export function SkillCatalog({
                     : "border-border/70 hover:border-border",
                 )}
               >
-                <div className="aspect-[16/10] w-full overflow-hidden bg-muted">
-                  {media.src ? (
-                    <CdnImage
-                      src={media.src}
-                      alt={skill.cover?.alt[locale] ?? name}
-                      loading={index < 4 ? "eager" : "lazy"}
-                      decoding="async"
-                      className="h-full w-full transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transform-none"
-                      style={{ objectFit: media.fit, objectPosition: media.position }}
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center">
-                      <GameController
-                        aria-hidden={true}
-                        className="size-10 text-muted-foreground"
+                {poster ? (
+                  <div className="grid aspect-[3/2] w-full grid-cols-2 overflow-hidden bg-muted">
+                    {[poster.afterSrc, poster.alternateSrc].map((src) => (
+                      <CdnImage
+                        key={src}
+                        src={src}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="size-full object-contain"
                       />
-                    </div>
-                  )}
-                </div>
-                <div className="flex items-center justify-between gap-2 px-3 py-2.5">
-                  <span className="truncate text-[13px] font-semibold text-foreground">{name}</span>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="aspect-[16/10] w-full overflow-hidden bg-muted">
+                    {media.src ? (
+                      <CdnImage
+                        src={media.src}
+                        alt={skill.cover?.alt[locale] ?? name}
+                        loading={index < 4 ? "eager" : "lazy"}
+                        decoding="async"
+                        className="h-full w-full transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transform-none"
+                        style={{ objectFit: media.fit, objectPosition: media.position }}
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center">
+                        <GameController
+                          aria-hidden={true}
+                          className="size-10 text-muted-foreground"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+                <div className="flex w-full items-center justify-between gap-2 px-3 py-2.5">
+                  <span className="line-clamp-2 text-[13px] font-semibold text-foreground">
+                    {name}
+                  </span>
                   <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
                     {t("home.catalog.shortOutputs", { count: outputCount })}
                   </span>
@@ -136,7 +153,19 @@ export function SkillCatalog({
           </Button>
         </p>
       ) : (
-        collection(t("home.catalog.skillsTitle"), t("home.catalog.skillsSubtitle"), orderedSkills)
+        <>
+          {collection(
+            t("home.catalog.recommended"),
+            t("home.catalog.recommendedSubtitle"),
+            otherSkills.filter((skill) => skill.recommended),
+          )}
+          {collection(t("canvas:chat.skills.posters"), t("home.catalog.posterSubtitle"), posters)}
+          {collection(
+            t("home.catalog.skillsTitle"),
+            t("home.catalog.skillsSubtitle"),
+            otherSkills.filter((skill) => !skill.recommended),
+          )}
+        </>
       )}
       <SkillPreviewDialog
         skill={preview}

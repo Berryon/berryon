@@ -134,6 +134,18 @@ export const canvas = {
       "launch-campaign-pack": "发布活动视觉包",
       "launch-campaign-packDescription":
         "提供主视觉、活动文案和日期，制作海报、首页横幅和竖版故事图。",
+      "retro-duotone-print": "复古双色胶印",
+      "retro-duotone-printDescription":
+        "把照片的明暗拆成两种油墨，用粗网点铺出中间调，让大字从人物身后露出来。适合演出和赛事海报。",
+      "swiss-experimental-grid": "瑞士实验网格",
+      "swiss-experimental-gridDescription":
+        "沿着细网格切开照片，错开其中一块，再让标题跨过栏线。适合建筑展和舞蹈节的视觉设计。",
+      "afro-boho-pattern": "非洲波西米亚纹样",
+      "afro-boho-patternDescription":
+        "用饱和色纸衬托剪贴人像，把几何纹样从衣领延伸到背景，给面部留出干净的空间。适合音乐节和时装特刊。",
+      "liquid-glassmorphism": "液态玻璃拟态",
+      "liquid-glassmorphismDescription":
+        "让竖纹玻璃把人像折射成窄条，留一只眼睛清晰对焦，文字放在玻璃前方。适合唱片封面和时尚海报。",
       "ai-future-art-generator": "未来技术风",
       "ai-future-art-generatorDescription":
         "根据文字或参考照片，制作未来感产品广告、演出海报或概念插画。",

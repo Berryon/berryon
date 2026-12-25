@@ -8,6 +8,7 @@ import {
 } from "@/lib/auto-generation-submit";
 import { shouldAutoSubmitPendingGenerationDraft } from "@/lib/generation-params";
 import {
+  discardPendingGenerationDraft,
   readPendingGenerationDraft,
   savePendingGenerationDraft,
 } from "@/lib/pending-generation-draft-storage";
@@ -49,6 +50,9 @@ export function useHomeGenerationDraft({
         shouldAutoSubmitPendingGenerationDraft(draft)
       ) {
         setQueuedProject(projectId);
+      } else if (draft.skill && !draft.homeSubmission) {
+        discardPendingGenerationDraft(projectId);
+        composer.current.focus("end");
       }
     }
     onInitialDraftHandled?.();

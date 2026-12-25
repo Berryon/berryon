@@ -102,6 +102,7 @@ unitTests.push(
   "src/routes/agent/mastra-model.test.ts",
   "src/routes/agent/mastra-runtime-error.test.ts",
   "src/routes/agent/output-review.test.ts",
+  "src/routes/agent/poster-recipes.test.ts",
   "src/routes/agent/processor-retry-tracker.test.ts",
   "src/routes/agent/project-files.test.ts",
   "src/routes/agent/protocol-guard-post-action.test.ts",

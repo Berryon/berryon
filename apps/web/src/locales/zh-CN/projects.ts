@@ -19,6 +19,7 @@ export const projects = {
       recommended: "推荐技能",
       recommendedSubtitle: "提供素材和要点，Agent 一次交付整套成品",
       all: "全部技能",
+      posterSubtitle: "用一句描述或一张照片开始",
       skillsTitle: "技能",
       skillsSubtitle: "选一个，Agent 按这个效果帮你做",
       outputs_one: "{{count}} 张成品",

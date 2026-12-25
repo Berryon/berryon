@@ -19,6 +19,7 @@ export const projects = {
       recommended: "Recommended skills",
       recommendedSubtitle: "Provide your inputs and Agent delivers a complete set",
       all: "All skills",
+      posterSubtitle: "Start with a photo or a short brief",
       skillsTitle: "Skills",
       skillsSubtitle: "Pick one, and Agent creates in this style for you",
       outputs_one: "{{count}} output",
