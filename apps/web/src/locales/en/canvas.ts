@@ -141,6 +141,18 @@ export const canvas = {
       "launch-campaign-pack": "Launch campaign",
       "launch-campaign-packDescription":
         "Use a key visual, campaign copy and date to make a poster, a homepage banner and a vertical story.",
+      "retro-duotone-print": "Retro Duotone Print",
+      "retro-duotone-printDescription":
+        "Two inks, coarse halftone dots and a headline tucked behind a bold silhouette. Try a jazz night or a race poster.",
+      "swiss-experimental-grid": "Swiss Experimental Grid",
+      "swiss-experimental-gridDescription":
+        "Cut a photograph along column lines, shift one fragment and let the headline cross the grid. A layout for exhibitions and dance programs.",
+      "afro-boho-pattern": "Afro Boho Pattern",
+      "afro-boho-patternDescription":
+        "Frame a cutout portrait with saturated paper and repeating textile motifs. Keep the face clear and carry the rhythm into the clothing.",
+      "liquid-glassmorphism": "Liquid Glassmorphism",
+      "liquid-glassmorphismDescription":
+        "Bend a portrait through ribbed glass. Leave one eye in focus and keep the lettering sharp for a record cover or fashion poster.",
       "ai-future-art-generator": "Future Art",
       "ai-future-art-generatorDescription":
         "Create a futuristic product campaign, concert poster or concept illustration from a brief or a reference photo.",

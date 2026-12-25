@@ -29,26 +29,26 @@ type StyleCollectionLocaleCopy = {
 export const styleCollectionCopy = {
   en: {
     title: "AI style transfer for your photo",
-    lead: "Browse photo styles from risograph prints and woodcuts to claymation and editorial illustration, then open a style's tool to transform your own photo.",
+    lead: "Turn a photo into a print, painting or illustration. For a poster, start with a photo or describe your idea in words.",
     description:
       "AI style transfer collection for your photos. Pick a preset look such as oil painting, anime, cyanotype, or clay, open its tool, and generate.",
     seoTitle: "AI Style Transfer: Style Transfer AI | Berryon",
     eyebrow: "AI STYLE TRANSFER",
     before: "Original",
     after: "Result",
-    action: "Try with your photo",
+    action: "Try this style",
     back: "All photo styles",
     backDesign: "All design tools",
     allTools: "All tools",
     photo: "Photo",
     count: "styles to try",
-    note: "Choose a style → Upload a photo → Generate",
+    note: "Choose a style → Add a photo or poster brief → Generate",
     faqTitle: "AI style transfer, in plain terms",
     faqs: [
       {
         question: "What does AI style transfer mean on this page?",
         answer:
-          "Pick a named photo style, open that tool, and upload one photo. AI image style transfer on Berryon is that handoff. This hub only lists the looks. The linked page generates the image.",
+          "Pick a look to apply to a photo. The four poster styles also let you start with a written brief in Berryon Agent.",
       },
       {
         question: "Can I upload a style reference image?",
@@ -58,7 +58,7 @@ export const styleCollectionCopy = {
       {
         question: "Does it work in a mobile browser?",
         answer:
-          "Yes. The collection and the linked style tools open in a mobile browser. AI styles still need a sign-in and a photo upload. There is no separate app to install.",
+          "Yes. The collection and the linked style tools open in a mobile browser. Sign in to generate. The four poster styles also work from text alone. There is no separate app to install.",
       },
       {
         question: "How does billing work?",
@@ -67,32 +67,32 @@ export const styleCollectionCopy = {
       {
         question: "Where do I get the result?",
         answer:
-          "On the style tool the card opens, such as anime, oil painting, woodcut, or stipple. /styles is the collection page. Each card opens its own generator, and no single shared model runs every look.",
+          "Photo tools show your result on the tool page. Posters made with Berryon Agent appear on your canvas.",
       },
     ],
   },
   "zh-CN": {
     title: "给你的照片换一种视觉语言",
-    lead: "从孔版印刷、木刻版画到黏土定格与手绘插画，挑一种画风，点开对应工具上传照片即可重绘。",
+    lead: "把照片变成版画、油画或手绘插画。做海报时，也可以直接从一句描述开始。",
     description:
       "精选照片 AI 风格迁移合集：油画、动漫、蓝晒、孔版印刷与黏土定格。选定一种预设风格，进入专属工具页上传照片即可生成。",
     seoTitle: "AI 风格迁移合集：照片转插画、版画与油画 | Berryon",
     eyebrow: "AI 风格迁移",
     before: "原图",
     after: "效果",
-    action: "上传照片试试",
+    action: "试用风格",
     back: "全部照片风格",
     backDesign: "全部设计工具",
     allTools: "全部工具",
     photo: "摄影",
     count: "种风格，随你挑",
-    note: "选风格 → 上传照片 → 生成图片",
+    note: "选风格 → 上传照片或描述海报 → 生成图片",
     faqTitle: "关于风格迁移合集",
     faqs: [
       {
         question: "这一页和具体工具页是什么关系？",
         answer:
-          "这里是风格目录：选定喜欢的画风后，点卡片进入对应的专属工具页上传照片生成，无需自己反复调提示词。",
+          "这里是风格目录：选定喜欢的画风后，点卡片打开对应工具。海报也可以带着示例文案进入 Agent 创作，无需自己反复调提示词。",
       },
       {
         question: "可以另外上传一张“风格参考图”吗？",
@@ -102,7 +102,7 @@ export const styleCollectionCopy = {
       {
         question: "手机浏览器能用吗？",
         answer:
-          "可以。风格目录和各个工具页都支持手机浏览器直接打开，无需安装独立应用；AI 生成前需要登录并上传照片。",
+          "可以。风格目录和各个工具页都支持手机浏览器直接打开，无需安装独立应用；AI 生成前需要登录，四款海报风格也支持只输入文字。",
       },
       {
         question: "生成要付费吗？",
@@ -110,8 +110,7 @@ export const styleCollectionCopy = {
       },
       {
         question: "生成结果会在哪里出现？",
-        answer:
-          "结果直接出现在你打开的对应工具页里（例如动漫、油画、木刻或点绘），随后可以下载，也可以带进 Berryon 画布继续细改。",
+        answer: "照片工具会在当前工具页显示结果。用 Berryon Agent 创作的海报会出现在画布上。",
       },
     ],
   },
@@ -124,19 +123,19 @@ export const styleCollectionCopy = {
     eyebrow: "AIスタイル変換",
     before: "元の写真",
     after: "変換後",
-    action: "自分の写真で試す",
+    action: "このスタイルを試す",
     back: "すべての写真スタイル",
     backDesign: "すべてのデザインツール",
     allTools: "すべてのツール",
     photo: "撮影",
     count: "種類のスタイル",
-    note: "スタイルを選ぶ → 写真をアップロード → 生成",
+    note: "スタイルを選ぶ → 写真やポスターの説明を追加 → 生成",
     faqTitle: "AIスタイル変換について",
     faqs: [
       {
         question: "このページでは何ができますか？",
         answer:
-          "画風ごとの作例を見比べて、使いたい専用ツールを開くためのコレクションです。生成はリンク先の各ツールページで行われます。",
+          "画風ごとの作例を見比べて、使いたい専用ツールを開くためのコレクションです。ポスターは文章からでも始められます。",
       },
       {
         question: "別の画像をスタイル参照として使えますか？",
@@ -146,7 +145,7 @@ export const styleCollectionCopy = {
       {
         question: "スマホのブラウザで使えますか？",
         answer:
-          "はい。一覧も各ツールページもモバイルブラウザでそのまま開けます。AIスタイルはログインと写真のアップロードが必要です。",
+          "はい。一覧も各ツールページもモバイルブラウザでそのまま開けます。生成にはログインが必要です。4つのポスタースタイルは文章だけでも使えます。",
       },
       {
         question: "料金はかかりますか？",
@@ -155,7 +154,7 @@ export const styleCollectionCopy = {
       {
         question: "結果はどこに出ますか？",
         answer:
-          "開いた各スタイルツールのページ上に生成されます。そのまま保存することも、Berryonのキャンバスへ送って編集を続けることもできます。",
+          "写真は各ツールのページ、Berryon Agent で作ったポスターはキャンバスに表示されます。",
       },
     ],
   },
@@ -168,19 +167,18 @@ export const styleCollectionCopy = {
     eyebrow: "AI 스타일 변환",
     before: "원본",
     after: "결과",
-    action: "내 사진으로 만들기",
+    action: "스타일 사용하기",
     back: "모든 사진 스타일",
     backDesign: "모든 디자인 도구",
     allTools: "모든 도구",
     photo: "사진",
     count: "가지 스타일",
-    note: "스타일 선택 → 사진 업로드 → 이미지 생성",
+    note: "스타일 선택 → 사진 또는 포스터 설명 추가 → 이미지 생성",
     faqTitle: "AI 스타일 변환, 짧게",
     faqs: [
       {
         question: "이 페이지는 어떻게 사용하나요?",
-        answer:
-          "원하는 사진 화풍을 비교해 고른 뒤, 카드를 눌러 연결된 전용 도구 페이지에서 사진을 올려 생성하는 카탈로그입니다.",
+        answer: "스타일을 비교한 뒤 카드를 열어 사진을 올리세요. 포스터는 글로 시작해도 됩니다.",
       },
       {
         question: "별도의 스타일 참고 이미지를 올릴 수 있나요?",
@@ -190,7 +188,7 @@ export const styleCollectionCopy = {
       {
         question: "모바일 브라우저에서 되나요?",
         answer:
-          "됩니다. 컬렉션과 각 스타일 도구 모두 별도 앱 없이 모바일 브라우저에서 열리며, AI 변환은 로그인 후 사진을 올려 실행합니다.",
+          "됩니다. 컬렉션과 각 스타일 도구 모두 별도 앱 없이 모바일 브라우저에서 열리며, 로그인 후 네 가지 포스터 스타일은 글만으로도 만들 수 있습니다.",
       },
       {
         question: "비용이 드나요?",
@@ -198,8 +196,7 @@ export const styleCollectionCopy = {
       },
       {
         question: "결과는 어디에 나오나요?",
-        answer:
-          "선택한 스타일 도구 페이지에 바로 생성됩니다. 이미지로 저장하거나 Berryon 캔버스로 가져가 이어서 편집할 수 있습니다.",
+        answer: "사진은 각 도구 페이지에, Berryon Agent로 만든 포스터는 캔버스에 표시됩니다.",
       },
     ],
   },

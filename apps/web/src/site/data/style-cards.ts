@@ -1,3 +1,5 @@
+import { posterStyles } from "./poster-styles";
+
 export const futureArtCard = {
   id: "future-art",
   route: "/ai-future-art-generator",
@@ -222,6 +224,7 @@ export const designStyleCollection = [
 // Berryon Cloud records photo credits, licenses and generation details in style-collection-assets.md.
 export const styleCollection = [
   futureArtCard,
+  ...posterStyles,
   retroPosterStyle,
   bigHeadPhotoStyle,
   ...designStyleCollection,

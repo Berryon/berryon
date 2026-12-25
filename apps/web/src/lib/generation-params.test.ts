@@ -223,7 +223,7 @@ test("shouldAutoSubmitPendingGenerationDraft submits text-ready home drafts", ()
   );
 });
 
-test("Agent Skill drafts auto-submit with optional references, including a style-only request", () => {
+test("Agent Skill drafts need a brief or reference for automatic submission", () => {
   for (const prompt of ["A sailboat at sunset", ""]) {
     for (const referenceImages of [
       [],
@@ -235,7 +235,11 @@ test("Agent Skill drafts auto-submit with optional references, including a style
       });
       draft.mode = "agent";
       draft.skill = { skillId: "photo-to-oil-painting", title: "Oil Painting" };
-      assert.equal(shouldAutoSubmitPendingGenerationDraft(draft), true);
+      assert.equal(
+        shouldAutoSubmitPendingGenerationDraft(draft),
+        Boolean(prompt || referenceImages.length),
+      );
+      assert.equal(shouldAutoSubmitPendingGenerationDraft({ ...draft, autoSubmit: false }), false);
     }
   }
 });

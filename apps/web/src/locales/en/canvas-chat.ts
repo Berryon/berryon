@@ -329,6 +329,9 @@ export const chat = {
     requiredPhoto: "Choose exactly one source photo.",
     optionalReference:
       "Reference images are optional; describe a scene to create a new image in this style.",
+    posters: "Poster design",
+    moreSkills: "More skills",
+    addToPrompt: "Add to prompt",
     useSkill: "Use this skill",
     label: "Product Skills",
     logoDesign: "Logo design",

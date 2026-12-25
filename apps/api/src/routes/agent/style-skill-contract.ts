@@ -32,6 +32,10 @@ const chineseTitles: Record<AgentEffectSkillId, string> = {
   "ai-future-art-generator": "未来技术风",
   "game-camera": "游戏相机",
   "ai-80s-style": "1980 年代影楼",
+  "retro-duotone-print": "复古双色胶印",
+  "swiss-experimental-grid": "瑞士实验网格",
+  "afro-boho-pattern": "非洲波西米亚纹样",
+  "liquid-glassmorphism": "液态玻璃拟态",
 };
 export function normalizeStyleSnapshot(snapshot: LegacySkillSnapshot): StyleSkillDefinition {
   const { id, title, recipe } = snapshot;

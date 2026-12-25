@@ -556,7 +556,12 @@ export function createPendingGenerationDraft(
 }
 
 export function shouldAutoSubmitPendingGenerationDraft(draft: PendingGenerationDraft): boolean {
-  if (draft.mode === "agent" && draft.skill) return true;
+  if (draft.mode === "agent" && draft.skill) {
+    if (draft.homeSubmission?.quoteToken) return true;
+    return (
+      draft.autoSubmit !== false && Boolean(draft.prompt.trim() || draft.referenceImages?.length)
+    );
+  }
   if (!draft.recipe) return true;
   if (draft.recipe.inputKind === "image-required") {
     return Boolean(draft.referenceImages?.length);
