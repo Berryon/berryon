@@ -112,6 +112,14 @@ export function browserHarness(renderFailure?: { code: string | number } | { err
     require: (name: string) => {
       if (name === "react") return { forwardRef: (value: unknown) => value };
       if (name === "@/lib/api") return { ApiError };
+      if (name === "@/lib/request-integrity") {
+        return {
+          fetchWithRequestIntegrity: (_url: URL, init: RequestInit) => {
+            requests.push(init);
+            return respond(init);
+          },
+        };
+      }
       if (name === "@/i18n") {
         return {
           i18n: {
