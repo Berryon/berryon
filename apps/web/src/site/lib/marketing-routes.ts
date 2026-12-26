@@ -13,6 +13,7 @@ export const STATIC_MARKETING_PATHS = [
   "/swiss-experimental-grid",
   "/afro-boho-pattern",
   "/liquid-glassmorphism",
+  "/punk-zine",
   "/pricing",
   "/privacy",
   "/terms",

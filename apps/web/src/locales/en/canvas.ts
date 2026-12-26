@@ -153,6 +153,9 @@ export const canvas = {
       "liquid-glassmorphism": "Liquid Glassmorphism",
       "liquid-glassmorphismDescription":
         "Bend a portrait through ribbed glass. Leave one eye in focus and keep the lettering sharp for a record cover or fashion poster.",
+      "punk-zine": "Punk Zine",
+      "punk-zineDescription":
+        "Turn a photo or an idea into a DIY gig poster with torn paper, photocopied shadows and a headline cut from mismatched letters.",
       "ai-future-art-generator": "Future Art",
       "ai-future-art-generatorDescription":
         "Create a futuristic product campaign, concert poster or concept illustration from a brief or a reference photo.",

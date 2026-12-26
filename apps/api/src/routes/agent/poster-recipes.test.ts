@@ -7,6 +7,7 @@ it.each([
   ["swiss-experimental-grid", "six-column grid"],
   ["afro-boho-pattern", "textile"],
   ["liquid-glassmorphism", "fluted optical glass"],
+  ["punk-zine", "torn photocopies"],
 ])("routes %s from a brief or a photo and keeps its recipe server-side", (id, technique) => {
   const entry = getProductSkillCatalog().find((skill) => skill.id === id);
   expect(entry).toMatchObject({ category: "style", cover: { styleRoute: `/${id}` } });
