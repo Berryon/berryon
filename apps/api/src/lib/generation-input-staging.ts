@@ -1,6 +1,14 @@
 import type { GenerateVideoTaskRequest } from "@repo/shared";
 import type { SubmitGenerationRequest } from "./generation-task-pricing";
 
+export function videoImageInputs(request: GenerateVideoTaskRequest): string[] {
+  return [
+    ...(request.referenceImages ?? []),
+    ...(request.startImage === undefined ? [] : [request.startImage]),
+    ...(request.endImage === undefined ? [] : [request.endImage]),
+  ];
+}
+
 export function videoMediaInputs(request: GenerateVideoTaskRequest): string[] {
   return [
     ...(request.referenceImages ?? []),

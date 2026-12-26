@@ -8,7 +8,10 @@ import {
   logModerationUnavailable,
   type ModerationPayload,
 } from "./apimart-moderation";
-import { type TaskMediaInputSource, taskResourceReferences } from "./generation-task-media-inputs";
+import {
+  type TaskMediaInputSource,
+  taskImageResourceReferences,
+} from "./generation-task-media-inputs";
 import { GenerationTaskSubmissionError } from "./generation-task-service-helpers";
 import { appLogger } from "./logger";
 import { mediaResourceKey } from "./media-resource-access";
@@ -57,6 +60,10 @@ export function isImmutableModeratableKey(key: string): boolean {
     return false;
   }
   return key.startsWith("generation-results/");
+}
+
+export function isExtensionlessResultKey(key: string): boolean {
+  return isImmutableModeratableKey(key) && !(key.split("/").pop()?.includes(".") ?? true);
 }
 
 function isMediaModerationCacheEnabled(): boolean {
@@ -112,14 +119,13 @@ export function isImageKey(key: string): boolean {
 }
 
 /**
- * Image inputs of a submission, deduplicated and limited to still images. Videos are excluded because
- * the moderation endpoint does not accept them.
+ * Callers select still-image slots first because Workflow video and audio keys can also lack extensions.
  */
 export function imageKeysFromMediaInputs(inputs: readonly string[]): string[] {
   const keys = new Set<string>();
   for (const input of inputs) {
     const key = keyFromMediaUrl(input);
-    if (key && isImageKey(key)) keys.add(key);
+    if (key && (isImageKey(key) || isExtensionlessResultKey(key))) keys.add(key);
   }
   return [...keys];
 }
@@ -221,7 +227,7 @@ export async function assertSubmissionMediaModerated(input: {
   requestPayload: unknown;
 }): Promise<void> {
   if (!isMediaModerationEnabled()) return;
-  const references = taskResourceReferences({
+  const references = taskImageResourceReferences({
     type: input.taskType,
     requestPayload: input.requestPayload,
     providerModel: "",
@@ -275,7 +281,7 @@ export async function assertRetryMediaModerated(input: {
   if (!isMediaModerationEnabled()) return;
   const keys = [
     ...new Set(
-      input.tasks.flatMap((task) => imageKeysFromMediaInputs(taskResourceReferences(task))),
+      input.tasks.flatMap((task) => imageKeysFromMediaInputs(taskImageResourceReferences(task))),
     ),
   ];
   if (keys.length === 0) return;
