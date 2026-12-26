@@ -70,54 +70,9 @@ export const homeToolsCopy = {
         body: "Turn a height map into surface detail locally in your browser.",
       },
       {
-        label: "Photo to Crayon Drawing",
-        href: "/photo-to-crayon",
-        body: "Grainy crayon lines, with room to breathe.",
-      },
-      {
         label: "AI Character Sheet Generator",
         href: "/ai-character-sheet-generator",
         body: "One character, consistent views and expressions.",
-      },
-      {
-        label: "Clumsy Scribble Generator",
-        href: "/clumsy-scribble-generator",
-        body: "Redraw a photo as a deliberately clumsy doodle.",
-      },
-      {
-        label: "Cut Paper Collage Maker",
-        href: "/cut-paper-collage-maker",
-        body: "Rebuild a photo from a few paper shapes.",
-      },
-      {
-        label: "Photo to Illustration",
-        href: "/photo-to-illustration",
-        body: "Clean colors and expressive hand-drawn lines.",
-      },
-      {
-        label: "Photo to Oil Painting",
-        href: "/photo-to-oil-painting",
-        body: "Turn your photo into thick, visible brushwork.",
-      },
-      {
-        label: "AI Woodcut Generator",
-        href: "/ai-woodcut-generator",
-        body: "Carve a photo into relief ink on cream paper.",
-      },
-      {
-        label: "AI Etching Generator",
-        href: "/ai-etching-generator",
-        body: "Bite a photo into copper-plate line on cream paper.",
-      },
-      {
-        label: "AI Linocut Generator",
-        href: "/ai-linocut-generator",
-        body: "Cut a photo into flat linoleum ink on cream paper.",
-      },
-      {
-        label: "AI Silkscreen Generator",
-        href: "/ai-silkscreen-generator",
-        body: "Print a photo in limited spot-color screens on cream paper.",
       },
     ]),
   },
@@ -162,54 +117,9 @@ export const homeToolsCopy = {
         body: "在浏览器本地把高度图转换为表面细节。",
       },
       {
-        label: "照片转蜡笔画",
-        href: "/photo-to-crayon",
-        body: "保留主角，画成松散的蜡笔笔触。",
-      },
-      {
         label: "AI 角色设定表生成器",
         href: "/ai-character-sheet-generator",
         body: "一个角色，统一的多视图与表情。",
-      },
-      {
-        label: "笨拙涂鸦生成器",
-        href: "/clumsy-scribble-generator",
-        body: "把照片画成笨拙又可爱的涂鸦。",
-      },
-      {
-        label: "极简解构拼贴生成器",
-        href: "/cut-paper-collage-maker",
-        body: "用几片纸，重新拼出你的照片。",
-      },
-      {
-        label: "照片转插画",
-        href: "/photo-to-illustration",
-        body: "简洁色块与手绘线条，重画你的照片。",
-      },
-      {
-        label: "照片转油画",
-        href: "/photo-to-oil-painting",
-        body: "把照片变成看得见笔触的油画。",
-      },
-      {
-        label: "AI 木刻生成器",
-        href: "/ai-woodcut-generator",
-        body: "把照片刻成米色纸上的凸版墨线。",
-      },
-      {
-        label: "AI 蚀刻生成器",
-        href: "/ai-etching-generator",
-        body: "把照片蚀成米色纸上的凹版铜版线。",
-      },
-      {
-        label: "AI 橡胶版画生成器",
-        href: "/ai-linocut-generator",
-        body: "把照片刻成米色纸上的平涂油毡凸版。",
-      },
-      {
-        label: "AI 丝网印刷生成器",
-        href: "/ai-silkscreen-generator",
-        body: "把照片印成米色纸上的有限专色丝网版画。",
       },
     ]),
   },
@@ -254,54 +164,9 @@ export const homeToolsCopy = {
         body: "高さマップをブラウザ内で表面ディテールへ。",
       },
       {
-        label: "写真をクレヨン画に",
-        href: "/photo-to-crayon",
-        body: "クレヨンの質感と余白で、主役を描く。",
-      },
-      {
         label: "AI キャラクター設定表生成",
         href: "/ai-character-sheet-generator",
         body: "ひとりのキャラクターを、多視点と表情で。",
-      },
-      {
-        label: "Clumsy Scribble 画像生成",
-        href: "/clumsy-scribble-generator",
-        body: "写真を、不器用で愛らしい落書きに。",
-      },
-      {
-        label: "切り絵コラージュ",
-        href: "/cut-paper-collage-maker",
-        body: "少しの紙片で、写真を新しい一枚に。",
-      },
-      {
-        label: "写真をイラストに",
-        href: "/photo-to-illustration",
-        body: "すっきりした色面と手描きの線で再描画。",
-      },
-      {
-        label: "写真を油絵に",
-        href: "/photo-to-oil-painting",
-        body: "写真を、筆のタッチが伝わる油絵に。",
-      },
-      {
-        label: "AI ウッドカットジェネレーター",
-        href: "/ai-woodcut-generator",
-        body: "写真をクリーム色の紙の彫りインクに。",
-      },
-      {
-        label: "AI エッチングジェネレーター",
-        href: "/ai-etching-generator",
-        body: "写真をクリーム色の紙の銅版線に。",
-      },
-      {
-        label: "AI リノカットジェネレーター",
-        href: "/ai-linocut-generator",
-        body: "写真をクリーム色の紙の平たいリノインクに。",
-      },
-      {
-        label: "AI シルクスクリーンジェネレーター",
-        href: "/ai-silkscreen-generator",
-        body: "写真をクリーム色の紙の限定スポットインクに。",
       },
     ]),
   },
@@ -346,54 +211,9 @@ export const homeToolsCopy = {
         body: "높이 맵을 브라우저에서 표면 디테일로 변환하세요.",
       },
       {
-        label: "사진을 크레용 그림으로",
-        href: "/photo-to-crayon",
-        body: "여백과 거친 크레용 선으로 주인공을 그려요.",
-      },
-      {
         label: "AI 캐릭터 시트 생성기",
         href: "/ai-character-sheet-generator",
         body: "한 캐릭터를 일관된 시점과 표정으로.",
-      },
-      {
-        label: "Clumsy Scribble 이미지 생성기",
-        href: "/clumsy-scribble-generator",
-        body: "사진을 서툴지만 사랑스러운 낙서로.",
-      },
-      {
-        label: "컷 페이퍼 콜라주",
-        href: "/cut-paper-collage-maker",
-        body: "몇 조각의 종이로 사진을 새롭게.",
-      },
-      {
-        label: "사진을 일러스트로",
-        href: "/photo-to-illustration",
-        body: "깔끔한 색면과 손그림 선으로 다시 그려요.",
-      },
-      {
-        label: "사진을 유화로",
-        href: "/photo-to-oil-painting",
-        body: "사진을 붓 자국이 살아 있는 유화로.",
-      },
-      {
-        label: "AI 우드컷 생성기",
-        href: "/ai-woodcut-generator",
-        body: "사진을 크림색 종이 위 부조 잉크로.",
-      },
-      {
-        label: "AI 에칭 생성기",
-        href: "/ai-etching-generator",
-        body: "사진을 크림색 종이 위 동판 선으로.",
-      },
-      {
-        label: "AI 리노컷 생성기",
-        href: "/ai-linocut-generator",
-        body: "사진을 크림색 종이 위 평평한 리노 잉크로.",
-      },
-      {
-        label: "AI 실크스크린 생성기",
-        href: "/ai-silkscreen-generator",
-        body: "사진을 크림색 종이 위 한정 스팟 잉크 스크린으로.",
       },
     ]),
   },

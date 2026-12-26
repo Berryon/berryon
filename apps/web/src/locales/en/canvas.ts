@@ -20,6 +20,7 @@ import { taskCenter } from "./canvas-task-center";
 import { taskDetail } from "./canvas-task-detail";
 import { canvasTopBarMenu } from "./canvas-top-bar-menu";
 import { workspaceDrawers } from "./canvas-workspace-drawers";
+import { skillCopy } from "./skill-catalog";
 
 export const canvas = {
   delivery,
@@ -128,91 +129,7 @@ export const canvas = {
   brandSetup,
   chat,
   agent: {
-    skills: {
-      "product-listing-pack": "Product listing pack",
-      "product-listing-packDescription":
-        "Use one product photo and two selling points to make a white-background hero, two scenes and two selling-point graphics.",
-      "social-carousel-pack": "Social carousel",
-      "social-carousel-packDescription":
-        "Share a topic, three points, a brand color and a call to action for a five-slide carousel.",
-      "brand-merch-mockups": "Brand merch mockups",
-      "brand-merch-mockupsDescription":
-        "Use a transparent PNG logo to mock up a tote, a mug and a packaging box.",
-      "launch-campaign-pack": "Launch campaign",
-      "launch-campaign-packDescription":
-        "Use a key visual, campaign copy and date to make a poster, a homepage banner and a vertical story.",
-      "retro-duotone-print": "Retro Duotone Print",
-      "retro-duotone-printDescription":
-        "Two inks, coarse halftone dots and a headline tucked behind a bold silhouette. Try a jazz night or a race poster.",
-      "swiss-experimental-grid": "Swiss Experimental Grid",
-      "swiss-experimental-gridDescription":
-        "Cut a photograph along column lines, shift one fragment and let the headline cross the grid. A layout for exhibitions and dance programs.",
-      "afro-boho-pattern": "Afro Boho Pattern",
-      "afro-boho-patternDescription":
-        "Frame a cutout portrait with saturated paper and repeating textile motifs. Keep the face clear and carry the rhythm into the clothing.",
-      "liquid-glassmorphism": "Liquid Glassmorphism",
-      "liquid-glassmorphismDescription":
-        "Bend a portrait through ribbed glass. Leave one eye in focus and keep the lettering sharp for a record cover or fashion poster.",
-      "punk-zine": "Punk Zine",
-      "punk-zineDescription":
-        "Turn a photo or an idea into a DIY gig poster with torn paper, photocopied shadows and a headline cut from mismatched letters.",
-      "ai-future-art-generator": "Future Art",
-      "ai-future-art-generatorDescription":
-        "Create a futuristic product campaign, concert poster or concept illustration from a brief or a reference photo.",
-      "photo-to-crayon": "Crayon Drawing",
-      "photo-to-crayonDescription":
-        "Loose grainy lines, a few soft colors, and generous white space for a light journal illustration.",
-      "photo-to-oil-painting": "Oil Painting",
-      "photo-to-oil-paintingDescription":
-        "Thick expressive brushstrokes, layered paint, and luminous light with painterly depth.",
-      "cut-paper-collage-maker": "Cut-paper Collage",
-      "cut-paper-collage-makerDescription":
-        "Layered paper shapes, tactile cut edges, and calm color blocks create a minimal collage.",
-      "photo-to-illustration": "Hand-drawn Illustration",
-      "photo-to-illustrationDescription":
-        "Clean color shapes, selective outlines, and simplified details create a friendly hand-drawn look.",
-      "photo-to-anime": "Anime Film",
-      "photo-to-animeDescription":
-        "Cinematic anime color, expressive linework, and atmospheric light turn a scene into a film frame.",
-      "ai-claymation-filter": "Handmade Clay",
-      "ai-claymation-filterDescription":
-        "Soft sculpted forms, handmade texture, and gentle stop-motion lighting create a clay animation feel.",
-      "retro-geometric-poster-maker": "Retro Geometric Poster",
-      "big-head-photo-maker": "Big Head Photo",
-      "big-head-photo-makerDescription": "Huge head, tiny body, still a real photo.",
-      "retro-geometric-poster-makerDescription":
-        "Redraw your photo as a 3:4 midcentury geometric print, with a two-word title and five color swatches.",
-      "ai-vintage-poster-maker": "Vintage Poster",
-      "ai-vintage-poster-makerDescription":
-        "Warm paper, aged ink grain, bold type-like shapes, and limited colors evoke a vintage print.",
-      "photo-to-comic": "Comic Book",
-      "photo-to-comicDescription":
-        "Bold ink contours, dynamic framing, and halftone texture give the image a graphic comic punch.",
-      "clumsy-scribble-generator": "Clumsy Scribble",
-      "clumsy-scribble-generatorDescription":
-        "Wobbly outlines, uneven proportions, and playful imperfections make the drawing deliberately awkward.",
-      "ai-risograph-generator": "Risograph Print",
-      "ai-risograph-generatorDescription":
-        "Fluorescent spot colors, offset layers, and soft ink texture create a lively risograph print.",
-      "ai-cyanotype-generator": "Cyanotype",
-      "ai-cyanotype-generatorDescription":
-        "High-contrast silhouettes, Prussian blue tones, and photographic wash create a cyanotype impression.",
-      "ai-stipple-generator": "Stipple Drawing",
-      "ai-stipple-generatorDescription":
-        "Dense and sparse ink dots model light and shadow into a finely detailed stippled drawing.",
-      "ai-woodcut-generator": "Woodcut Print",
-      "ai-woodcut-generatorDescription":
-        "Carved-looking marks, bold contrast, and rough ink on paper evoke a traditional woodcut.",
-      "ai-etching-generator": "Intaglio Etching",
-      "ai-etching-generatorDescription":
-        "Fine bitten copper-plate lines, delicate cross-hatch, and plate tone on cream paper evoke a classical intaglio etching.",
-      "ai-linocut-generator": "Linocut Print",
-      "ai-linocut-generatorDescription":
-        "Flat ink planes, clean carved edges, and limited color on cream paper evoke a classical linoleum block print.",
-      "ai-silkscreen-generator": "Silkscreen Print",
-      "ai-silkscreen-generatorDescription":
-        "Limited spot-color screens, bold graphic shapes, and optional slight misregistration on cream paper evoke a classical Warhol silkscreen.",
-    },
+    skills: skillCopy,
     searchEmpty: "No usable sources found.",
     searchRights: "For reference only. Content and image reuse rights have not been verified.",
     searchErrors: {

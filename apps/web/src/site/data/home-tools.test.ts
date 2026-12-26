@@ -4,7 +4,6 @@ import test from "node:test";
 import { MARKETING_LOCALES } from "../lib/i18n";
 import { marketingAssets } from "../lib/marketing-assets";
 import { browserImageToolPages } from "./browser-image-tools";
-import { cartoonStylePages } from "./cartoon-style-pages";
 import { beforeAfterRoute } from "./locales/before-after";
 import { SOCIAL_IMAGE_ROUTE } from "./social-image-presets";
 import { styleCollection } from "./style-collection";
@@ -14,8 +13,7 @@ import { toolPages } from "./tools";
 
 test("the directory preserves published tools while homepage choices stay curated", () => {
   const expected = new Set([
-    ...toolPages.filter((page) => page.slug !== "photo-to-cartoon").map((page) => page.route),
-    ...cartoonStylePages.map((page) => page.route),
+    ...toolPages.map((page) => page.route),
     ...styleCollection.map((style) => style.route),
     ...browserImageToolPages.map((page) => page.route),
     "/nano-banana-2-1",
@@ -67,18 +65,13 @@ test("the directory preserves published tools while homepage choices stay curate
     const styleStrip = getHomeDiscoveryTools(locale, "style").map(({ href }) => href);
     assert.equal(styleStrip.length, 6);
     assert.ok(styleStrip.includes("/ai-age-filter"));
-    assert.equal(styleStrip.includes("/image-dithering"), false);
+    assert.equal(styleStrip.includes("/image-dithering"), true);
     assert.ok(!cards.some(({ href }) => href === "/ai-thumbnail-generator"));
     assert.ok(!cards.some(({ href }) => href === "/photo-to-cartoon"));
     assert.ok(
       cards
         .filter(({ kind }) => kind === "local")
-        .every(
-          ({ href }) =>
-            !["/ai-dreamcore-generator", "/ai-fauvism-generator", "/image-to-prompt"].includes(
-              href,
-            ),
-        ),
+        .every(({ href }) => !["/image-to-prompt"].includes(href)),
     );
   }
 });

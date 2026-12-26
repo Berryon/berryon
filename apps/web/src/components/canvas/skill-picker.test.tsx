@@ -46,9 +46,9 @@ test("IME candidates own arrow and Enter keys until composition ends", async () 
   assert.deepEqual(selected, ["first", "second"]);
 });
 
-test("a poster preview stays separate from the applied skill until confirmation", async () => {
+test("a style preview stays separate from the applied skill until confirmation", async () => {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-  const ids = ["retro-duotone-print", "swiss-experimental-grid"];
+  const ids = ["photo-to-crayon", "photo-to-oil-painting"];
   client.setQueryData(
     ["agent", "official-skills"],
     ids.map((id) => ({
@@ -80,11 +80,11 @@ test("a poster preview stays separate from the applied skill until confirmation"
   const images = document.querySelectorAll("[data-skill-picker-preview] img");
   assert.equal(images.length, 2);
   for (const img of images) {
-    assert.match(img.getAttribute("src") ?? "", /retro-duotone-print/);
+    assert.match(img.getAttribute("src") ?? "", /examples\/(hills|crayon)\.svg/);
     assert.ok(img.classList.contains("object-contain"));
   }
   const confirm = document.querySelector("[data-skill-picker-confirm] button");
   assert.ok(confirm);
   fireEvent.click(confirm);
-  assert.deepEqual(selected, ["retro-duotone-print"]);
+  assert.deepEqual(selected, ["photo-to-crayon"]);
 });

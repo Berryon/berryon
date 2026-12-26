@@ -142,11 +142,11 @@ test("only a newly opened first-use dialog receives the optional Runner context"
     hasPurchased: false,
     billingEnabled: true,
   });
-  const context = { toolSlug: "photo-to-crayon", source: "tool_runner" } as const;
+  const context = { toolSlug: "ai-watermark-remover", source: "tool_runner" } as const;
   assert.equal(await h.prompt("measured-owner", context), true);
   assert.equal(h.openedContext, context);
   assert.equal(
-    await h.prompt("measured-owner", { ...context, toolSlug: "photo-to-oil-painting" }),
+    await h.prompt("measured-owner", { ...context, toolSlug: "ai-logo-generator" }),
     true,
   );
   assert.equal(h.openedContext, context, "an existing dialog retains its original context");

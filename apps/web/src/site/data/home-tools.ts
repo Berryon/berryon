@@ -1,5 +1,4 @@
 import type { MarketingLocale } from "../lib/i18n";
-import { cartoonStylePages } from "./cartoon-style-pages";
 import { gpt25Asset, gpt25Examples } from "./gpt-image-25";
 import { beforeAfterAssets, beforeAfterCopy, beforeAfterRoute } from "./locales/before-after";
 import { gpt25Copy } from "./locales/gpt-image-25";
@@ -19,17 +18,10 @@ export function getHomeSupportingTools(locale: MarketingLocale, featured: readon
       href: beforeAfterRoute,
       body: beforeAfterCopy[locale].shortDescription,
     },
-    ...getLocalizedToolPages(locale)
-      .filter((page) => page.slug !== "photo-to-cartoon")
-      .map((page) => ({
-        label: page.title,
-        href: page.route,
-        body: page.description,
-      })),
-    ...cartoonStylePages.map((page) => ({
-      label: page.copy[locale].title,
+    ...getLocalizedToolPages(locale).map((page) => ({
+      label: page.title,
       href: page.route,
-      body: page.copy[locale].body,
+      body: page.description,
     })),
     {
       label: {

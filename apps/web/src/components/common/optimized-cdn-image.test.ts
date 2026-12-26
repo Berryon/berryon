@@ -66,7 +66,7 @@ test("optimized images preserve non-transformable sources", () => {
 
 test("responsive skill images emit two CDN widths only when the original can be resized", () => {
   const props = {
-    src: "/etching/owl-after.webp",
+    src: "/home-proof/perfume.webp",
     preset: "previewSmall",
     largerPreset: "previewCard",
   };

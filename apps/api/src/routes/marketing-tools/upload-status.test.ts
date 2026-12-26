@@ -149,9 +149,9 @@ describe("marketing tool upload and status contracts", () => {
     const { app } = createTestApp();
 
     const res = await post(app, "/marketing-tools/generate", {
-      toolSlug: "clumsy-scribble-generator",
-      promptSlug: "clumsy-scribble-ms-paint-redraw",
-      prompt: "Redraw the uploaded image as a clumsy scribble.",
+      toolSlug: "ai-watermark-remover",
+      promptSlug: "automatic-watermark-cleanup",
+      prompt: "Clean the image.",
       model: "gpt-image-2",
       aspectRatio: "1:1",
       imageSize: "1K",

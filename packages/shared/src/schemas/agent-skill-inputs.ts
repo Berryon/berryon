@@ -2,11 +2,8 @@ import { z } from "zod";
 import { mediaKeyFromUrl } from "../media-location";
 import { isAgentEffectSkillId, type SkillInputRole, skillImageMediaTypes } from "./agent-skills";
 
-const photoStyles = new Set([
-  "retro-geometric-poster-maker",
-  "big-head-photo-maker",
-  "ai-80s-style",
-]);
+import { photoStyles } from "./skill-catalog";
+
 export function styleSkillInputs(id: string | undefined): SkillInputRole[] {
   if (!isAgentEffectSkillId(id)) return [];
   const required = photoStyles.has(id);

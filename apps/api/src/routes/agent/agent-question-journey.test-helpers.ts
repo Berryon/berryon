@@ -20,7 +20,7 @@ export const owner = "question-journey-owner";
 export const projectImageUrls = [
   publicMediaAssets["/background-remover/portrait-original.webp"].url,
   publicMediaAssets["/background-remover/product-cutout.webp"].url,
-  publicMediaAssets["/cyanotype/portrait-original.webp"].url,
+  publicMediaAssets["/tool-examples/upscaler-portrait-before.webp"].url,
 ];
 export const imageIds = ["shape:original", "shape:revision"];
 export const emptyCanvas: AgentContextInput = {

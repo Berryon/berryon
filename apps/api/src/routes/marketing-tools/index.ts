@@ -33,6 +33,7 @@ import {
 } from "../../lib/generation-task-service";
 import { getSessionOrMock } from "../../lib/mock-session";
 import { err, errors, ok } from "../../lib/response";
+import { defaultMarketingRatio } from "./style-generation";
 import "../../services/types";
 import { checkAIRateLimit, generationApprovalSchema } from "../ai-images/helpers";
 import {
@@ -83,7 +84,7 @@ const generateMarketingToolSchema = z
   })
   .transform((data) => ({
     ...data,
-    aspectRatio: data.aspectRatio ?? (data.toolSlug === "ai-future-art-generator" ? "1:1" : "4:5"),
+    aspectRatio: data.aspectRatio ?? defaultMarketingRatio(data.toolSlug),
   }));
 
 type GenerateMarketingToolData = z.infer<typeof generateMarketingToolSchema>;

@@ -20,6 +20,7 @@ import { taskCenter } from "./canvas-task-center";
 import { taskDetail } from "./canvas-task-detail";
 import { canvasTopBarMenu } from "./canvas-top-bar-menu";
 import { workspaceDrawers } from "./canvas-workspace-drawers";
+import { skillCopy } from "./skill-catalog";
 
 export const canvas = {
   delivery,
@@ -123,84 +124,7 @@ export const canvas = {
   brandSetup,
   chat,
   agent: {
-    skills: {
-      "product-listing-pack": "电商上架套图",
-      "product-listing-packDescription":
-        "提供一张产品照和两个卖点，制作白底主图、两张场景图和两张卖点图。",
-      "social-carousel-pack": "社媒轮播套图",
-      "social-carousel-packDescription": "告诉我主题、三个要点、品牌色和结尾文案，制作五页轮播图。",
-      "brand-merch-mockups": "品牌周边样机",
-      "brand-merch-mockupsDescription": "提供透明背景的 PNG 标志，制作帆布包、马克杯和包装盒样机。",
-      "launch-campaign-pack": "发布活动视觉包",
-      "launch-campaign-packDescription":
-        "提供主视觉、活动文案和日期，制作海报、首页横幅和竖版故事图。",
-      "retro-duotone-print": "复古双色胶印",
-      "retro-duotone-printDescription":
-        "把照片的明暗拆成两种油墨，用粗网点铺出中间调，让大字从人物身后露出来。适合演出和赛事海报。",
-      "swiss-experimental-grid": "瑞士实验网格",
-      "swiss-experimental-gridDescription":
-        "沿着细网格切开照片，错开其中一块，再让标题跨过栏线。适合建筑展和舞蹈节的视觉设计。",
-      "afro-boho-pattern": "非洲波西米亚纹样",
-      "afro-boho-patternDescription":
-        "用饱和色纸衬托剪贴人像，把几何纹样从衣领延伸到背景，给面部留出干净的空间。适合音乐节和时装特刊。",
-      "liquid-glassmorphism": "液态玻璃拟态",
-      "liquid-glassmorphismDescription":
-        "让竖纹玻璃把人像折射成窄条，留一只眼睛清晰对焦，文字放在玻璃前方。适合唱片封面和时尚海报。",
-      "punk-zine": "朋克剪贴",
-      "punk-zineDescription":
-        "把照片或一句想法做成地下演出海报。用黑白复印颗粒和荧光撕纸衬托主体，把剪下的字母错落拼成标题。",
-      "ai-future-art-generator": "未来技术风",
-      "ai-future-art-generatorDescription":
-        "根据文字或参考照片，制作未来感产品广告、演出海报或概念插画。",
-      "photo-to-crayon": "蜡笔画",
-      "photo-to-crayonDescription": "松散的颗粒线条、少量柔和色彩和大片留白，适合轻盈的手账插画。",
-      "photo-to-oil-painting": "油画",
-      "photo-to-oil-paintingDescription":
-        "厚重有力的笔触、层层叠加的颜料与明亮光影，呈现有深度的油画质感。",
-      "cut-paper-collage-maker": "剪纸拼贴",
-      "cut-paper-collage-makerDescription":
-        "层叠的纸片形状、自然的剪裁边缘与平静色块，构成极简拼贴。",
-      "photo-to-illustration": "手绘插画",
-      "photo-to-illustrationDescription": "清晰色块、适度轮廓线与简化细节，呈现亲切的手绘插画感。",
-      "photo-to-anime": "动漫电影感",
-      "photo-to-animeDescription":
-        "电影感的动漫配色、富有表现力的线稿与氛围光线，像一帧动画电影画面。",
-      "ai-claymation-filter": "手捏黏土",
-      "ai-claymation-filterDescription":
-        "柔软的雕塑形体、手作纹理与温和的定格灯光，营造黏土动画质感。",
-      "retro-geometric-poster-maker": "复古几何海报",
-      "big-head-photo-maker": "大头小身照片",
-      "big-head-photo-makerDescription": "头超大、身体极小，仍是真实照片。",
-      "retro-geometric-poster-makerDescription":
-        "把一张照片重画成 3:4 复古几何印刷画，配两行英文标题和五个色样。",
-      "ai-vintage-poster-maker": "复古海报",
-      "ai-vintage-poster-makerDescription":
-        "温暖旧纸、做旧油墨颗粒、醒目块面与有限配色，呈现复古印刷感。",
-      "photo-to-comic": "漫画风格",
-      "photo-to-comicDescription": "粗犷墨线、富有动势的构图与半色调网点，让画面更有漫画冲击力。",
-      "clumsy-scribble-generator": "笨拙涂鸦",
-      "clumsy-scribble-generatorDescription":
-        "摇晃的轮廓、不均衡的比例与俏皮瑕疵，刻意画出笨拙感。",
-      "ai-risograph-generator": "孔版印刷",
-      "ai-risograph-generatorDescription":
-        "荧光专色、错位叠印与柔和油墨纹理，呈现活泼的孔版印刷感。",
-      "ai-cyanotype-generator": "蓝晒印相",
-      "ai-cyanotype-generatorDescription":
-        "高反差剪影、普鲁士蓝色调与摄影般的晕染，呈现蓝晒印相质感。",
-      "ai-stipple-generator": "点描画",
-      "ai-stipple-generatorDescription": "用疏密不同的墨点塑造明暗，把画面变成细密的点描作品。",
-      "ai-woodcut-generator": "木刻版画",
-      "ai-woodcut-generatorDescription": "刀刻般的线痕、强烈对比与粗粝纸面，呈现传统木刻版画质感。",
-      "ai-etching-generator": "凹版蚀刻",
-      "ai-etching-generatorDescription":
-        "细密的铜版咬刻线、交叉排线与版调落在米色纸上，呈现古典凹版蚀刻质感。",
-      "ai-linocut-generator": "橡胶版画",
-      "ai-linocut-generatorDescription":
-        "平涂墨面、干净刻边与有限套色落在米色纸上，呈现古典油毡 / 橡胶凸版版画质感。",
-      "ai-silkscreen-generator": "丝网印刷",
-      "ai-silkscreen-generatorDescription":
-        "有限专色网印、大胆图形与可选的轻微套色错位落在米色纸上，呈现古典波普丝网版画质感。",
-    },
+    skills: skillCopy,
     searchEmpty: "未找到可用来源。",
     searchRights: "仅供参考，内容及图片的使用权尚未核实。",
     searchErrors: {

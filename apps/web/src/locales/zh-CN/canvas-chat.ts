@@ -115,6 +115,13 @@ export const chat = {
       placeholderDefault: "描述你想完成的任务，或用 @ 引用画布内容…",
       placeholderWithSelection: "告诉 Agent 如何处理选中的内容…",
       starterPrompts: {
+        crayon: {
+          badge: "蜡笔画",
+          title: "晴朗的午后",
+          hint: "蜡笔画",
+          prompt: "画一座阳光下山坡上的红顶小屋。",
+        },
+        oil: { badge: "油画", title: "海岸风景", hint: "油画", prompt: "画一座夕阳下海边的灯塔。" },
         campaign: {
           badge: "Skill · 3 张",
           title: "发布活动视觉包",
