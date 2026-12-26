@@ -11,8 +11,6 @@ interface ChatModeContent {
 }
 
 const STUDIO_COVERS = {
-  ceramicHero:
-    "https://img.berryon.ai/marketing/pdp-packs/ceramic-dripper/b2bfbfed0502a32e/c1.webp",
   ceramicDetail:
     "https://img.berryon.ai/marketing/pdp-packs/ceramic-dripper/a465003d58cf77e1/c1.webp",
   tinPackaging:
@@ -34,19 +32,9 @@ const STUDIO_COVERS = {
 export const CHAT_MODE_CONTENT: Record<ChatComposerMode, ChatModeContent> = {
   agent: {
     contentKey: "agent",
-    starterPromptKeys: ["campaign", "mockup", "listing", "carousel"],
-    starterSkillIds: {
-      campaign: "launch-campaign-pack",
-      mockup: "brand-merch-mockups",
-      listing: "product-listing-pack",
-      carousel: "social-carousel-pack",
-    },
-    starterCovers: {
-      campaign: STUDIO_COVERS.ceramicHero,
-      mockup: STUDIO_COVERS.tinPackaging,
-      listing: STUDIO_COVERS.sneakerDirections,
-      carousel: STUDIO_COVERS.editorialDesk,
-    },
+    starterPromptKeys: ["crayon", "oil"],
+    starterCovers: { crayon: "/examples/crayon.svg", oil: "/examples/oil.svg" },
+    starterSkillIds: { crayon: "photo-to-crayon", oil: "photo-to-oil-painting" },
   },
   "generate-image": {
     contentKey: "image",

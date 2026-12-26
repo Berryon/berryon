@@ -1,3 +1,4 @@
+import { skillNames } from "./skill-catalog";
 export const projects = {
   home: {
     catalog: {
@@ -9,13 +10,7 @@ export const projects = {
       requoteHome: "报价已变更或过期。请回到首页打开该技能，确认新报价。",
       editBrief: "编辑任务描述",
       notesLimit: "补充要求最多可填写 4000 个字符。",
-      names: {
-        "product-listing-pack": "电商上架套图",
-        "social-carousel-pack": "社媒轮播套图",
-        "brand-merch-mockups": "品牌周边样机",
-        "launch-campaign-pack": "发布活动视觉包",
-        "game-camera": "游戏相机",
-      },
+      names: skillNames,
       recommended: "推荐技能",
       recommendedSubtitle: "提供素材和要点，Agent 一次交付整套成品",
       all: "全部技能",

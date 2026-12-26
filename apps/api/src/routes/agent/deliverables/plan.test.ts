@@ -1,9 +1,7 @@
 import { type DeliverableBindings, publicMediaAssets } from "@repo/shared";
 import { expect, it, vi } from "vitest";
 import { readR2Bytes } from "../../../lib/r2";
-import merch from "../deliverable-skills/brand-merch-mockups.skill";
-import campaign from "../deliverable-skills/launch-campaign-pack.skill";
-import carousel from "../deliverable-skills/social-carousel-pack.skill";
+import type { DeliverableSkillRegistration } from "../deliverable-skills";
 import { routeProductSkill } from "../skill-runtime";
 import {
   fittingCopy,
@@ -13,16 +11,99 @@ import {
 } from "./deliverable-fixtures.test-support";
 import { pricePlan, verifyBindings } from "./plan";
 
+type TestSlot = DeliverableSkillRegistration["slots"][number];
+type TestInput = DeliverableSkillRegistration["inputs"][number];
+const label = { en: "Test", "zh-CN": "测试" };
+function illustration(key: string): TestInput {
+  return { key, kind: "image", min: 1, max: 1, label, mediaTypes: ["image/png"] };
+}
+function text(key: string, count = 1): TestInput {
+  return { key, kind: "text", min: count, max: count, label, maxLength: 10000 };
+}
+function panel(
+  key: string,
+  template: string,
+  inputRoles: string[],
+  width: number,
+  height: number,
+  count = 1,
+): TestSlot {
+  return {
+    key,
+    name: label,
+    count,
+    inputRoles,
+    dependsOn: [],
+    promptTemplate: "test",
+    generation: {
+      operation: "image_generate",
+      model: "seedream-5-lite",
+      imageSize: "2K",
+      framing: "fixed",
+      aspectRatio: "1:1",
+    },
+    composition: { template, revision: "1" },
+    finalPixels: { width, height },
+    plateReferences: template === "campaign" ? "source" : "none",
+  };
+}
+function fixture(
+  category: DeliverableSkillRegistration["category"],
+  inputs: TestInput[],
+  slots: TestSlot[],
+): DeliverableSkillRegistration {
+  return {
+    id: `fixture-${category}`,
+    category,
+    inputs,
+    slots,
+    title: "Test",
+    description: "Test",
+    cover: { assetKey: "/test.png", alt: label },
+    taskDraft: { revision: 1, template: label, placeholders: {} },
+    samples: [],
+    order: 0,
+    recommended: false,
+    instructions: "Test",
+    references: {},
+  };
+}
+const merch = fixture(
+  "brand",
+  [illustration("logo")],
+  ["tote", "mug", "box"].map((key) => panel(key, `print-${key}`, ["logo"], 1600, 1600)),
+);
+const campaign = fixture(
+  "campaign",
+  [illustration("visual"), text("copy"), text("date")],
+  [
+    panel("poster", "campaign", ["visual", "copy", "date"], 1200, 1600),
+    panel("banner", "campaign", ["visual", "copy", "date"], 1920, 1080),
+    panel("story", "campaign", ["visual", "copy", "date"], 1080, 1920),
+  ],
+);
+const carousel = fixture(
+  "social",
+  [
+    text("topic"),
+    text("points", 3),
+    text("cta"),
+    { key: "swatch", label, kind: "color", min: 1, max: 1 },
+  ],
+  [
+    panel("cover", "carousel", ["topic", "swatch"], 1080, 1350),
+    panel("content", "carousel", ["points.index", "swatch"], 1080, 1350, 3),
+    panel("cta", "carousel", ["cta", "swatch"], 1080, 1350),
+  ],
+);
+
 vi.mock("../../../db", () => ({ db: {} }));
 vi.mock("../../../lib/r2", () => ({ readR2Bytes: vi.fn() }));
 const resource = Object.values(publicMediaAssets).find(
   (asset) => asset.contentType === "image/png",
 )!.url;
 const image = { resource, mediaType: "image/png" };
-async function quote(
-  def: typeof campaign | typeof merch | typeof carousel,
-  roleBindings: DeliverableBindings,
-) {
+async function quote(def: DeliverableSkillRegistration, roleBindings: DeliverableBindings) {
   const version = "test";
   const snapshot = { ...def, version, snapshotVersion: 2 as const };
   const sizes = await verifyBindings("owner", snapshot, roleBindings);
@@ -91,6 +172,10 @@ it.each([undefined, "true", "false"])(
       const message = "Design one card with three sections.";
       expect(routeProductSkill({ message }).kind).toBe("none");
       expect(ids).toContain("photo-to-crayon");
+      const selected = { ...carousel, version: "fixture", snapshotVersion: 2 as const };
+      expect(
+        routeProductSkill({ message, selectedSkillId: selected.id, skills: [selected] }).kind,
+      ).toBe(enabled === "false" ? "needs_choice" : "explicit");
       for (const selectedSkillId of AGENT_DELIVERABLE_SKILL_IDS) {
         expect(ids.includes(selectedSkillId)).toBe(enabled !== "false");
         expect(routeProductSkill({ message, selectedSkillId }).kind).toBe(

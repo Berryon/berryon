@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { AGENT_EFFECT_SKILL_IDS } from "@repo/shared";
 import fc from "fast-check";
 import {
   createDefaultGenerationParams,
@@ -10,7 +11,7 @@ import {
 test("a skill without a brief or reference never submits on canvas hydration", () => {
   fc.assert(
     fc.property(
-      fc.constantFrom("retro-duotone-print", "photo-to-crayon", "game-camera"),
+      fc.constantFrom(...AGENT_EFFECT_SKILL_IDS),
       fc.array(fc.constantFrom(" ", "\t", "\n", "　")),
       (skillId, spaces) => {
         const draft = createPendingGenerationDraft(

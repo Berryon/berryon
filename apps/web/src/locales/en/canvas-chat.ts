@@ -119,6 +119,18 @@ export const chat = {
       placeholderDefault: "Describe a task, or @ reference something on the canvas…",
       placeholderWithSelection: "Tell Agent what to do with the selected content…",
       starterPrompts: {
+        crayon: {
+          badge: "Crayon",
+          title: "A sunny afternoon",
+          hint: "Crayon",
+          prompt: "Draw a red-roofed cottage on a sunny hillside.",
+        },
+        oil: {
+          badge: "Oil painting",
+          title: "A coastal view",
+          hint: "Oil painting",
+          prompt: "Paint a lighthouse above the sea at sunset.",
+        },
         campaign: {
           badge: "Skill · 3 outputs",
           title: "Launch campaign",

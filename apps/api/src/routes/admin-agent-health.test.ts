@@ -204,7 +204,7 @@ describe("Admin Agent monitoring", () => {
   it("keeps skill checks separate, and revoking or deleting the last sample returns to pending", async () => {
     const scope = await setup();
     const skill = "photo-to-oil-painting";
-    for (const selectedSkillId of [skill, "launch-campaign-pack", null]) {
+    for (const selectedSkillId of [skill, "photo-to-crayon", null]) {
       const run = await seedAgentRun({ ...scope, selectedSkillId });
       await data("flag", { runId: run.id, signal: "delivery" });
     }

@@ -318,8 +318,8 @@ test("useAgentStore clearHistory removes hydrated runtime events", () => {
 test("useAgentStore tracks the selected Product Skill for the next chat turn", () => {
   resetAgentStore();
 
-  useAgentStore.getState().setSelectedSkillId("product-listing-pack");
-  assert.equal(useAgentStore.getState().selectedSkillId, "product-listing-pack");
+  useAgentStore.getState().setSelectedSkillId("photo-to-crayon");
+  assert.equal(useAgentStore.getState().selectedSkillId, "photo-to-crayon");
 
   useAgentStore.getState().setSelectedSkillId("ascii-art-generator");
   assert.equal(useAgentStore.getState().selectedSkillId, null);

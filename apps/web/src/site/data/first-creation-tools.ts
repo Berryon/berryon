@@ -1,0 +1,15 @@
+export const FIRST_CREATION_TOOL_SLUGS = new Set([
+  "ai-watermark-remover",
+  "ai-logo-generator",
+  "ai-character-sheet-generator",
+  "ai-age-filter",
+  "bald-filter",
+  "buzz-cut-filter",
+  "ai-hair-color-changer",
+  "ai-product-photography",
+  "photo-restoration",
+  "ai-thumbnail-generator",
+  "seamless-texture-generator",
+  "gpt-image-2-5",
+  "sketch-to-image",
+]);

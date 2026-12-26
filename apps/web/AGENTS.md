@@ -9,6 +9,6 @@
 
 Use [berryon-model-launch](../../.agents/skills/berryon-model-launch/SKILL.md) when adding or reviewing an image or video model. Verify both canvases, pricing and provider support. Give each launch a dedicated model page and an explicit campaign covering every family member. In Cloud, check all four public locales, indexability, galleries and bilingual changelog links.
 
-## Poster skills
+## Self-hosted skills
 
-When adding a poster skill, align its ID in `packages/shared/src/schemas/agent-skills.ts`, API recipe and registry in `apps/api/src/routes/agent/`, and Web catalog, route and style category in `src/site/`. From the repo root, run `corepack pnpm@12.5.1 --filter @repo/web test:run src/site/data/poster-styles.test.ts` to check localized copy, sample assets, navigation and the Agent brief handoff.
+Keep the shared runtime independent of hosted catalogs, campaign copy, recipes and media. Use neutral fixtures in tests. The bundled examples use local artwork in `public/examples`. For a custom installation, declare IDs in `packages/shared/src/schemas/skill-catalog.ts`, register effects in `apps/api/src/routes/agent/style-catalog.ts` or trusted deliverables in `apps/api/src/routes/agent/deliverable-skills/`, and provide labels in `src/locales/{en,zh-CN}/skill-catalog.ts`. Home cards in `src/pages/home/home-skills.ts` use the same IDs. A skill does not require a public landing page.

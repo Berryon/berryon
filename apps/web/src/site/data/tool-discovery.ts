@@ -25,7 +25,7 @@ export const HOME_FEATURED_TOOL_ROUTES = [
   "/ai-background-remover",
   "/ai-image-upscaler",
   "/ascii-art-generator",
-  "/ai-dreamcore-generator",
+  "/ai-age-filter",
   "/swiss-poster-maker",
   "/ai-character-sheet-generator",
 ] as const;
@@ -42,10 +42,10 @@ const homeCategoryRoutes: Record<ToolCategory, readonly string[]> = {
   style: [
     "/ascii-art-generator",
     "/ai-age-filter",
-    "/ai-dreamcore-generator",
-    "/ai-fauvism-generator",
-    "/photo-to-crayon",
-    "/cut-paper-collage-maker",
+    "/bald-filter",
+    "/ai-hair-color-changer",
+    "/buzz-cut-filter",
+    "/image-dithering",
   ],
   design: [
     "/swiss-poster-maker",
