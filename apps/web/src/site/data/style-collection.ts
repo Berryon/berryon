@@ -48,7 +48,7 @@ export const styleCollectionCopy = {
       {
         question: "What does AI style transfer mean on this page?",
         answer:
-          "Pick a look to apply to a photo. The four poster styles also let you start with a written brief in Berryon Agent.",
+          "Pick a look to apply to a photo. Poster styles also let you start with a written brief in Berryon Agent.",
       },
       {
         question: "Can I upload a style reference image?",
@@ -58,7 +58,7 @@ export const styleCollectionCopy = {
       {
         question: "Does it work in a mobile browser?",
         answer:
-          "Yes. The collection and the linked style tools open in a mobile browser. Sign in to generate. The four poster styles also work from text alone. There is no separate app to install.",
+          "Yes. The collection and the linked style tools open in a mobile browser. Sign in to generate. Poster styles also work from text alone. There is no separate app to install.",
       },
       {
         question: "How does billing work?",
@@ -102,7 +102,7 @@ export const styleCollectionCopy = {
       {
         question: "手机浏览器能用吗？",
         answer:
-          "可以。风格目录和各个工具页都支持手机浏览器直接打开，无需安装独立应用；AI 生成前需要登录，四款海报风格也支持只输入文字。",
+          "可以。风格目录和各个工具页都支持手机浏览器直接打开，无需安装独立应用；AI 生成前需要登录，海报风格也支持只输入文字。",
       },
       {
         question: "生成要付费吗？",
@@ -145,7 +145,7 @@ export const styleCollectionCopy = {
       {
         question: "スマホのブラウザで使えますか？",
         answer:
-          "はい。一覧も各ツールページもモバイルブラウザでそのまま開けます。生成にはログインが必要です。4つのポスタースタイルは文章だけでも使えます。",
+          "はい。一覧も各ツールページもモバイルブラウザでそのまま開けます。生成にはログインが必要です。ポスタースタイルは文章だけでも使えます。",
       },
       {
         question: "料金はかかりますか？",
@@ -188,7 +188,7 @@ export const styleCollectionCopy = {
       {
         question: "모바일 브라우저에서 되나요?",
         answer:
-          "됩니다. 컬렉션과 각 스타일 도구 모두 별도 앱 없이 모바일 브라우저에서 열리며, 로그인 후 네 가지 포스터 스타일은 글만으로도 만들 수 있습니다.",
+          "됩니다. 컬렉션과 각 스타일 도구 모두 별도 앱 없이 모바일 브라우저에서 열리며, 로그인 후 포스터 스타일은 글만으로도 만들 수 있습니다.",
       },
       {
         question: "비용이 드나요?",

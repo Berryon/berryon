@@ -199,4 +199,50 @@ export const posterStyles = [
       ],
     },
   },
+  {
+    id: "punk-zine",
+    route: "/punk-zine",
+    beforeSrc: "/skill-samples/punk-zine-source.webp",
+    afterSrc: "/skill-samples/punk-zine-poster.webp",
+    alternateSrc: "/skill-samples/punk-zine-study.webp",
+    position: "50% 50%",
+    keywords: ["photocopy collage", "torn paper", "cutout lettering"],
+    palette: ["#12110F", "#FC207E", "#FAECD6"],
+    copy: {
+      en: [
+        "Punk Zine",
+        "Turn a photo or an idea into a DIY gig poster with torn paper, photocopied shadows and a headline cut from mismatched letters.",
+      ],
+      "zh-CN": [
+        "朋克剪贴",
+        "把照片或一句想法做成地下演出海报。用黑白复印颗粒和荧光撕纸衬托主体，把剪下的字母错落拼成标题。",
+      ],
+      ja: [
+        "パンクジン",
+        "写真やアイデアをライブのポスターに。モノクロコピーに蛍光色の破れた紙を重ね、切り抜き文字でタイトルを組みます。",
+      ],
+      ko: [
+        "펑크 진 콜라주",
+        "사진이나 아이디어로 공연 포스터를 만들어 보세요. 흑백 복사 질감에 찢은 형광색 종이를 겹치고 오려 낸 글자로 제목을 꾸며요.",
+      ],
+    },
+    briefs: {
+      en: [
+        "Make a gig poster with a giant orange, one leaf, a guitar and drums. Add a hot pink paper stripe and the title SUNPOP.",
+        "Make a night ride poster with a bicycle, a crescent moon and acid yellow torn paper. Title VELO.",
+      ],
+      "zh-CN": [
+        "为音乐节做一张海报。带一片叶子的巨型橙子前摆着电吉他和架子鼓，背景用荧光粉色撕纸，标题 SUNPOP。",
+        "给夜骑活动做海报。月牙下是一辆自行车，背景加一块荧光黄撕纸，标题 VELO。",
+      ],
+      ja: [
+        "大きな葉付きオレンジの手前にギターとドラムを置いた音楽祭のポスター。蛍光ピンクの紙を重ね、タイトルは「SUNPOP」。",
+        "夜のサイクリングイベントのポスター。三日月と自転車に蛍光イエローのちぎり紙を合わせ、題名は「VELO」。",
+      ],
+      ko: [
+        "잎이 하나 달린 커다란 오렌지 앞에 기타와 드럼을 놓고 형광 분홍색 종이를 더한 음악 축제 포스터. 제목은 SUNPOP.",
+        "초승달 아래 자전거와 찢어진 형광 노란색 종이를 배치한 야간 라이딩 포스터. 제목은 VELO.",
+      ],
+    },
+  },
 ] as const satisfies readonly PosterStyle[];

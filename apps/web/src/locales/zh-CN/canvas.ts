@@ -146,6 +146,9 @@ export const canvas = {
       "liquid-glassmorphism": "液态玻璃拟态",
       "liquid-glassmorphismDescription":
         "让竖纹玻璃把人像折射成窄条，留一只眼睛清晰对焦，文字放在玻璃前方。适合唱片封面和时尚海报。",
+      "punk-zine": "朋克剪贴",
+      "punk-zineDescription":
+        "把照片或一句想法做成地下演出海报。用黑白复印颗粒和荧光撕纸衬托主体，把剪下的字母错落拼成标题。",
       "ai-future-art-generator": "未来技术风",
       "ai-future-art-generatorDescription":
         "根据文字或参考照片，制作未来感产品广告、演出海报或概念插画。",

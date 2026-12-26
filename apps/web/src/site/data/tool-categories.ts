@@ -1,4 +1,5 @@
 import type { MarketingLocale } from "../lib/i18n";
+import { posterStyles } from "./poster-styles";
 
 export const TOOL_CATEGORIES = ["edit", "style", "design"] as const;
 export type ToolCategory = (typeof TOOL_CATEGORIES)[number];
@@ -12,10 +13,7 @@ export const toolCategoryCopy: Record<MarketingLocale, Record<ToolCategory, stri
 
 const styleRoutes = new Set([
   "/ai-future-art-generator",
-  "/retro-duotone-print",
-  "/swiss-experimental-grid",
-  "/afro-boho-pattern",
-  "/liquid-glassmorphism",
+  ...posterStyles.map((poster) => poster.route),
   "/retro-geometric-poster-maker",
   "/big-head-photo-maker",
   "/styles",

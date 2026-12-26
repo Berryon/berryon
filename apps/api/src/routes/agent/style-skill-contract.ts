@@ -36,6 +36,7 @@ const chineseTitles: Record<AgentEffectSkillId, string> = {
   "swiss-experimental-grid": "瑞士实验网格",
   "afro-boho-pattern": "非洲波西米亚纹样",
   "liquid-glassmorphism": "液态玻璃拟态",
+  "punk-zine": "朋克剪贴",
 };
 export function normalizeStyleSnapshot(snapshot: LegacySkillSnapshot): StyleSkillDefinition {
   const { id, title, recipe } = snapshot;

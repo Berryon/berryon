@@ -65,7 +65,14 @@ export function SkillCatalog({
           <h2 className="text-sm font-semibold tracking-tight text-foreground">{title}</h2>
           <p className="text-xs text-muted-foreground">{subtitle}</p>
         </div>
-        <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 lg:grid-cols-4">
+        <div
+          className={cn(
+            "grid gap-2.5",
+            items === posters
+              ? "grid-cols-[repeat(auto-fit,minmax(min(100%,178px),1fr))]"
+              : "grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4",
+          )}
+        >
           {items.map((skill, index) => {
             const media = cardMedia(skill, locale);
             const poster = posterStyles.find((item) => item.id === skill.id);

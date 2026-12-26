@@ -143,6 +143,11 @@ const officialEffects = [
     "Frame a cutout portrait with saturated paper and repeating textile motifs. Keep the face clear and carry the rhythm into the clothing.",
   ],
   [
+    "punk-zine",
+    "Punk Zine",
+    "Turn a photo or an idea into a DIY gig poster with torn paper, photocopied shadows and a headline cut from mismatched letters.",
+  ],
+  [
     "liquid-glassmorphism",
     "Liquid Glassmorphism",
     "Bend a portrait through ribbed glass. Leave one eye in focus and keep the lettering sharp for a record cover or fashion poster.",

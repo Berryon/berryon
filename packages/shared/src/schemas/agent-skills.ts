@@ -27,6 +27,7 @@ export const AGENT_EFFECT_SKILL_IDS = [
   "swiss-experimental-grid",
   "afro-boho-pattern",
   "liquid-glassmorphism",
+  "punk-zine",
 ] as const;
 
 const effectSkillIds: ReadonlySet<string> = new Set(AGENT_EFFECT_SKILL_IDS);
