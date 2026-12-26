@@ -4,7 +4,7 @@ import {
   extractVideoTaskPayload,
 } from "@repo/shared";
 import type { generationTasks } from "../db/schema";
-import { videoMediaInputs } from "./generation-input-staging";
+import { videoImageInputs, videoMediaInputs } from "./generation-input-staging";
 
 export type TaskMediaInputSource = Pick<
   typeof generationTasks.$inferSelect,
@@ -19,12 +19,14 @@ export function getRetryCapability(task: TaskMediaInputSource): {
   taskType: string;
   referenceImages?: readonly string[];
   mediaInputs?: readonly string[];
+  imageInputs?: readonly string[];
 } {
   if (task.type === "video_generate") {
     const request = extractVideoTaskPayload(task.requestPayload).payload;
     return {
       taskType: "video_generate",
       mediaInputs: videoMediaInputs(request),
+      imageInputs: videoImageInputs(request),
     };
   }
   if (task.type === "video_edit") {
@@ -32,6 +34,7 @@ export function getRetryCapability(task: TaskMediaInputSource): {
     return {
       taskType: "video_edit",
       mediaInputs: [request.videoUrl, ...(request.referenceImages ?? [])],
+      imageInputs: request.referenceImages ?? [],
     };
   }
 
@@ -41,31 +44,29 @@ export function getRetryCapability(task: TaskMediaInputSource): {
       taskType: "image_generate",
       referenceImages: tagged.payload.referenceImages,
       mediaInputs: tagged.payload.referenceImages,
+      imageInputs: tagged.payload.referenceImages,
     };
   }
   if (tagged.operation === "inpaint") {
-    return {
-      taskType: "image_inpaint",
-      mediaInputs: [
-        tagged.payload.imageData,
-        tagged.payload.maskData,
-        ...(tagged.payload.referenceImages ?? []),
-      ],
-    };
-  }
-  if (tagged.operation === "upscale") {
-    return { taskType: "image_upscale", mediaInputs: [tagged.payload.imageData] };
-  }
-  if (tagged.operation === "bg_remove") {
-    return { taskType: "image_background_remove", mediaInputs: [tagged.payload.imageData] };
-  }
-  if (tagged.operation === "vectorize") {
-    return { taskType: "image_vectorize", mediaInputs: [tagged.payload.imageData] };
+    const imageInputs = [
+      tagged.payload.imageData,
+      tagged.payload.maskData,
+      ...(tagged.payload.referenceImages ?? []),
+    ];
+    return { taskType: "image_inpaint", mediaInputs: imageInputs, imageInputs };
   }
   if (tagged.operation === "decompose") {
-    return { taskType: "image_decompose", mediaInputs: [tagged.payload.imageUrl] };
+    const imageInputs = [tagged.payload.imageUrl];
+    return { taskType: "image_decompose", mediaInputs: imageInputs, imageInputs };
   }
-  return { taskType: "image_expand", mediaInputs: [tagged.payload.imageData] };
+  const imageInputs = [tagged.payload.imageData];
+  const taskType = {
+    upscale: "image_upscale",
+    bg_remove: "image_background_remove",
+    vectorize: "image_vectorize",
+    expand: "image_expand",
+  }[tagged.operation];
+  return { taskType, mediaInputs: imageInputs, imageInputs };
 }
 
 /** Provider capability counts exclude overlays. Permission and moderation include them. */
@@ -74,4 +75,21 @@ export function taskResourceReferences(task: TaskMediaInputSource): readonly str
   if (task.type !== "image_generate") return references;
   const logo = extractImageTaskPayload(task.requestPayload).metadata?.exactLogo;
   return logo ? [...references, logo.logoUrl] : references;
+}
+
+export function taskImageResourceReferences(task: TaskMediaInputSource): readonly string[] {
+  const references = getRetryCapability(task).imageInputs ?? [];
+  const { metadata } =
+    task.type === "video_generate"
+      ? extractVideoTaskPayload(task.requestPayload)
+      : task.type === "video_edit"
+        ? extractVideoEditTaskPayload(task.requestPayload)
+        : extractImageTaskPayload(task.requestPayload);
+  if (!metadata) return references;
+  return [
+    ...references,
+    ...(metadata.exactLogo ? [metadata.exactLogo.logoUrl] : []),
+    ...(metadata.moodboard?.sourceReferenceImages ?? []),
+    ...(metadata.moodboard?.appliedReferenceImages ?? []),
+  ];
 }
