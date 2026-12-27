@@ -134,6 +134,11 @@ export const canvas = {
     searchRights: "For reference only. Content and image reuse rights have not been verified.",
     searchErrors: {
       WEB_SEARCH_INVALID_INPUT: "Please use a short public search query.",
+      WEB_SEARCH_INVALID_IMAGE:
+        "Choose a valid project image (at least 10×10 px) for visual search.",
+      WEB_SEARCH_IMAGE_FORBIDDEN: "This image cannot be accessed for visual search.",
+      WEB_SEARCH_PIN_NOT_FOUND: "The referenced image pin is no longer active.",
+      WEB_SEARCH_PIN_MISMATCH: "The image pin does not match the selected image.",
       WEB_SEARCH_UNAVAILABLE: "Web search is not configured.",
       WEB_SEARCH_CANCELLED: "Web search was cancelled.",
       WEB_SEARCH_PROVIDER_ERROR: "The search provider is unavailable. Please try again later.",
@@ -175,6 +180,8 @@ export const canvas = {
       inspectImage: "Inspect image",
       readCanvas: "Inspect canvas",
       webSearch: "Search the web",
+      webSearchImages: "Search visual references",
+      webSearchByImage: "Search by image",
       webFetch: "Read webpage",
       listProjectFiles: "Browse project files",
       readProjectFile: "Read project file",

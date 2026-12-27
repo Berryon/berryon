@@ -62,7 +62,7 @@ export const agentToolDefinitions: AgentToolDefinition[] = [
   defineAgentTool({
     name: "web_search",
     description:
-      "Search public webpages for current facts, brand research or creative references when the user's task needs external evidence. Returns at most five attributed text excerpts. Make one broad search per user request, then answer from those results; do not split one question into repeated searches. Choose public keywords and never send private context. Search before generating when generation depends on research. Do not search for routine canvas edits or purely imaginative prompts.",
+      "Search public webpages or visual design references when external evidence is needed. Supports mode='text' (default web facts), 'text_to_image' (find visual/style references by public keywords), and 'image_to_image' (identify, source-check, or find visually similar references from referenceId, pinNumber, or region). Returns up to five attributed excerpts/matches; never downloads or imports image files. Keep queries public and only send an image in image_to_image when the user asks to research or identify it.",
     inputSchema: webSearchInputSchema,
     execution: "server",
     mutatesCanvas: false,
