@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError, quietApi, unwrap } from "@/lib/api";
 import { useCostLabel } from "@/lib/billing-display";
+import { submitGenerationCommand } from "@/lib/generation-command-headers";
 import type { SubmitMediaEdit } from "./context";
 import { useNodeFlowDialogReturnFocus } from "./dialog-return-focus";
 
@@ -44,10 +45,12 @@ export function VideoToolDialog({
   const quote = useQuery({
     queryKey: ["video-tool-quote", projectId, videoUrl, tool],
     queryFn: ({ signal }) =>
-      unwrap(
-        quietApi.api["ai-images"]["edit-video"].quote.$post(
-          { json: { projectId, videoUrl, tool } },
-          { init: { signal } },
+      submitGenerationCommand((headers) =>
+        unwrap(
+          quietApi.api["ai-images"]["edit-video"].quote.$post(
+            { json: { projectId, videoUrl, tool } },
+            { headers, init: { signal } },
+          ),
         ),
       ),
     retry: false,
