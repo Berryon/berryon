@@ -381,3 +381,17 @@ it("accepts a description of a canvas edit but not a claim that media was genera
     expect(await review(action, "success"), action).toBe("COMPLETION_CLAIM_WITHOUT_TOOL");
   expect(await review("add_node", "error")).toBe("COMPLETION_CLAIM_WITHOUT_TOOL");
 });
+
+it("does not repeat a finished canvas edit because the reply offers a next step", async () => {
+  const review = (evidence: Parameters<typeof reviewStep>[0]["evidence"]) =>
+    reviewStep(
+      { ...empty, reply: "Say the word and I will generate the keyframes.", evidence },
+      async () => ({
+        ...verdict,
+        claims: [{ kind: "promise" as const, action: "run_nodes", evidenceId: null }],
+      }),
+    );
+  const edit = { id: "tool:edit", action: "edit_flow", source: "tool" as const };
+  expect(await review([{ ...edit, status: "success" }])).toBeNull();
+  expect(await review([{ ...edit, status: "error" }])).toBe("ACTION_CLAIM_WITHOUT_TOOL");
+});
