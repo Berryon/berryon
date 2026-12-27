@@ -45,7 +45,7 @@ mac:
         - arm64
         - x64
 win:
-  icon: resources/icon.png
+  icon: resources/icon.ico
   target:
     - target: nsis
       arch:
