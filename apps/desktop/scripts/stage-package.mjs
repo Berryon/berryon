@@ -14,6 +14,8 @@ import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { extension, prepareFFmpeg, sources } from "./prepare-ffmpeg.mjs";
+import { verifyBinary, verifySamples } from "./verify-ffmpeg.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const desktopDir = path.resolve(__dirname, "..");
@@ -201,33 +203,38 @@ cpSync(examplesDir, path.join(stageResDir, "examples"), { recursive: true });
 
 const binDir = path.join(stageResDir, "bin");
 mkdirSync(binDir, { recursive: true });
-const binExt = process.platform === "win32" ? ".exe" : "";
-const candidates = {
-  ffmpeg: [
-    process.env.BERRYON_BUNDLE_FFMPEG?.trim(),
-    ...(process.env.BERRYON_AUTO_BUNDLE_LOCAL_FFMPEG === "true" &&
-    process.env.BERRYON_SKIP_SYSTEM_FFMPEG !== "true"
-      ? [`/opt/homebrew/bin/ffmpeg${binExt}`, `/usr/local/bin/ffmpeg${binExt}`]
-      : []),
-  ].filter(Boolean),
-  ffprobe: [
-    process.env.BERRYON_BUNDLE_FFPROBE?.trim(),
-    ...(process.env.BERRYON_AUTO_BUNDLE_LOCAL_FFMPEG === "true" &&
-    process.env.BERRYON_SKIP_SYSTEM_FFMPEG !== "true"
-      ? [`/opt/homebrew/bin/ffprobe${binExt}`, `/usr/local/bin/ffprobe${binExt}`]
-      : []),
-  ].filter(Boolean),
-};
-
-for (const [baseName, paths] of Object.entries(candidates)) {
-  const src = paths.find((p) => existsSync(p));
-  if (!src) continue;
-  const target = path.join(binDir, `${baseName}${binExt}`);
-  copyFileSync(realpathSync(src), target);
-  if (process.platform !== "win32") {
-    chmodSync(target, 0o755);
+if (process.env.BERRYON_SKIP_BUNDLED_FFMPEG === "true") {
+  console.warn("[desktop:stage] Skipping FFmpeg for local development.");
+} else {
+  const overrides = {
+    ffmpeg: process.env.BERRYON_BUNDLE_FFMPEG?.trim(),
+    ffprobe: process.env.BERRYON_BUNDLE_FFPROBE?.trim(),
+  };
+  const notices = ["Berryon uses FFmpeg under the GNU LGPL version 2.1 or later."];
+  let cache;
+  for (const [name, override] of Object.entries(overrides)) {
+    const file = name + extension;
+    if (!override) cache ??= prepareFFmpeg();
+    const src = override || path.join(cache, file);
+    const target = path.join(binDir, file);
+    copyFileSync(realpathSync(src), target);
+    if (process.platform !== "win32") chmodSync(target, 0o755);
+    const { version, configuration } = verifyBinary(name, target);
+    notices.push(
+      `${name} ${version} — https://ffmpeg.org/releases/ffmpeg-${version}.tar.xz\n./configure ${configuration}`,
+    );
+    console.log(`[desktop:stage] Verified ${file} from ${src}`);
   }
-  console.log(`[desktop:stage] Bundled ${baseName}${binExt} from ${src}`);
+  verifySamples(path.join(binDir, `ffmpeg${extension}`), path.join(binDir, `ffprobe${extension}`));
+  if (cache) {
+    notices.push("Unmodified sources for the Berryon build (SHA-256)");
+    for (const { url, sha256 } of Object.values(sources)) notices.push(`${url}\n${sha256}`);
+  }
+  writeFileSync(path.join(binDir, "FFmpeg.txt"), `${notices.join("\n\n")}\n`);
+  copyFileSync(
+    path.join(desktopDir, "resources", "FFmpeg-LICENSES.txt"),
+    path.join(binDir, "FFmpeg-LICENSES.txt"),
+  );
 }
 
 const stageRequire = createRequire(path.join(stageAppDir, "package.json"));

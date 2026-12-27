@@ -41,18 +41,29 @@ corepack pnpm@12.5.1 package:desktop:dir
 corepack pnpm@12.5.1 package:desktop
 ```
 
-### Bundling LGPL FFmpeg / FFprobe (Optional)
+### Bundled FFmpeg and FFprobe
 
-Because Berryon is dual-licensed (AGPL-3.0-only + commercial), only bundle **LGPL** builds of
-`ffmpeg` and `ffprobe` if distributing commercially. Pass paths before staging:
+Package on the target architecture (macOS arm64 or x64, Windows x64, Linux x64).
+Staging builds FFmpeg 9.1 (LGPL 2.1 or later) with static dav1d and zlib from
+SHA-256-pinned releases. Run `node apps/desktop/scripts/prepare-ffmpeg.mjs` to warm
+`apps/desktop/.ffmpeg-cache`. The tools probe local MP4/MOV/WebM files and extract
+PNG covers from H.264, HEVC, VP8, VP9 and AV1. Staging checks OS dependencies,
+licensing and five one-second sample videos, including on cache hits.
 
-```sh
-BERRYON_BUNDLE_FFMPEG=/path/to/lgpl-ffmpeg \
-BERRYON_BUNDLE_FFPROBE=/path/to/lgpl-ffprobe \
-corepack pnpm@12.5.1 package:desktop
-```
+- **macOS** requires Xcode Command Line Tools and `brew install cmake meson ninja pkgconf`.
+  Add `nasm` on Intel.
+- **Ubuntu** uses `sudo apt-get install build-essential binutils curl xz-utils cmake meson ninja-build nasm pkg-config`.
+- **Windows** uses an MSYS2 UCRT64 shell for preparation and staging, with Node on PATH.
+  Install `pacman -S --needed make diffutils tar xz curl mingw-w64-ucrt-x86_64-{gcc,binutils,cmake,meson,ninja,nasm,pkgconf}`.
 
-When omitted, Berryon falls back to `FFMPEG_PATH`/`FFPROBE_PATH` or a system installation on `PATH`.
+`BERRYON_BUNDLE_FFMPEG` and `BERRYON_BUNDLE_FFPROBE` can independently select trusted,
+unmodified LGPL 2.1 release builds subject to the same checks. For quick local builds
+only, `BERRYON_SKIP_BUNDLED_FFMPEG=true` omits both tools.
+
+The app ships versions, configure arguments, source URLs and license texts in
+`resources/bin/FFmpeg*.txt`. Publish the matching archives from
+`apps/desktop/.ffmpeg-cache/sources/` alongside release binaries with the build scripts.
+For overrides, supply the corresponding sources and any extra third-party notices.
 
 ## Data Location
 
