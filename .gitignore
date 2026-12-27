@@ -17,6 +17,7 @@ build
 apps/desktop/dist-package
 apps/desktop/dist-resources
 apps/desktop/release
+apps/desktop/.ffmpeg-cache
 
 # Logs
 logs
