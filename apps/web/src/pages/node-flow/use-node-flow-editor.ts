@@ -112,6 +112,11 @@ export function useNodeFlowEditor(flow: FlowController, paused = false) {
   const [clipboardText, setClipboardText] = useState<string | null>(null);
   const [pasteSequence] = useState(createNodeFlowPasteSequence);
   const [history] = useState(createNodeFlowHistory);
+  const historyEpoch = useRef(flow.historyEpoch);
+  if (historyEpoch.current !== flow.historyEpoch) {
+    history.reset();
+    historyEpoch.current = flow.historyEpoch;
+  }
   const [imagePreferences] = useState(() => {
     const defaultModel = env.VITE_SELF_HOST_MODE ? SELF_HOST_IMAGE_MODEL : undefined;
     try {
