@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { db } from "../db";
 import { generationAttempts, generationTasks } from "../db/schema";
 import { cancelGenerationTasks } from "../lib/generation-task-cancellation";
 import { GenerationTaskRepository } from "../lib/generation-task-repository";
+import { runWithUserMediaByok } from "../lib/media-byok-context";
+import { createProviderRequestIdRecorder } from "../lib/provider-request-id-recorder";
 import { createTestProject, createTestUser } from "../test/setup";
 import {
   beginProviderSubmission,
@@ -132,3 +134,70 @@ it("clears a queued legacy task's checkpoint immediately on cancellation", async
   ]);
   expect(await db.select().from(generationAttempts)).toHaveLength(0);
 });
+
+it.each(["false", "true"])(
+  "keeps Docker leases and gates request recovery with SELF_HOST_MODE=%s",
+  async (mode) => {
+    vi.stubEnv("SELF_HOST_MODE", mode);
+    try {
+      const first = await setup();
+      const requestId = randomUUID();
+      await runWithUserMediaByok({ apimartApiKey: "personal" }, async () => {
+        const recorder = createProviderRequestIdRecorder(first);
+        recorder.record(requestId);
+        await recorder.flush();
+      });
+      const repo = new GenerationTaskRepository();
+      expect(await repo.claimNextQueuedTask({ staleAfterMs: 300000 })).toBeNull();
+      const next = await repo.claimNextQueuedTask({
+        staleAfterMs: 300000,
+        now: new Date(Date.now() + 301000),
+      });
+      expect(next?.providerRequestId).toBe(requestId);
+      const result = await loadDelivery(next!);
+      if (mode === "false") {
+        expect(result).toBe("invalid");
+        expect(await db.select().from(generationAttempts)).toMatchObject([
+          { status: "submitting", number: 1, providerOutputs: null },
+        ]);
+        return;
+      }
+      expect(result).toMatchObject({ recovery: { requestId } });
+      expect(
+        await loadDelivery({
+          ...next!,
+          requestPayload: { ...next!.requestPayload, prompt: "changed" },
+        }),
+      ).toBe("invalid");
+      expect(await beginProviderSubmission(next!)).toBe("lost");
+      const delivery = {
+        images: [
+          {
+            imageData: Buffer.from("output"),
+            width: 1,
+            height: 1,
+            mimeType: "image/png",
+            durationMs: 1,
+          },
+        ],
+        durationMs: 1,
+        providerRequestId: requestId,
+      };
+      expect(await saveDelivery(first, delivery)).toBe(false);
+      const third = await repo.claimNextQueuedTask({
+        staleAfterMs: 300000,
+        now: new Date(Date.now() + 602000),
+      });
+      const fourth = await repo.claimNextQueuedTask({
+        staleAfterMs: 300000,
+        now: new Date(Date.now() + 903000),
+      });
+      expect(fourth?.attemptCount).toBe(4);
+      expect(await loadDelivery(fourth!)).toMatchObject({ recovery: { requestId } });
+      expect(await saveDelivery(third!, delivery)).toBe(false);
+      expect(await saveDelivery(fourth!, delivery)).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  },
+);

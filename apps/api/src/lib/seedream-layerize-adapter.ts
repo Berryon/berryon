@@ -284,9 +284,18 @@ export async function runSeedreamLayerize(params: {
     deadlineMs,
   );
   const taskId = submittedTaskId(submitted);
-  params.onProviderRequestId?.(taskId);
+  await params.onProviderRequestId?.(taskId);
 
-  const task = await pollTask(baseUrl, credentials.apiKey, taskId, deadlineMs);
+  return downloadSeedreamLayers(baseUrl, credentials.apiKey, taskId, deadlineMs);
+}
+
+export async function downloadSeedreamLayers(
+  baseUrl: string,
+  apiKey: string,
+  taskId: string,
+  deadlineMs: number,
+): Promise<SeedreamLayerizeResult> {
+  const task = await pollTask(baseUrl, apiKey, taskId, deadlineMs);
   const result = isRecord(task.result) ? (task.result as ApimartLayerizeOutput) : {};
   const layers = normalizeSeedreamLayerizeOutput(result);
   if (layers.length === 0) {

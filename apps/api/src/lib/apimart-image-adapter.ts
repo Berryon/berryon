@@ -413,8 +413,12 @@ export class ApimartImageGenerationAdapter {
     const timeoutMs = Math.max(this.timeoutMs, NANO_BANANA_3_DELIVERY_MS);
     const deadlineMs = startTime + timeoutMs;
     const taskId = await this.submitGeneration(requestBody, deadlineMs);
-    params.onProviderRequestId?.(taskId);
+    await params.onProviderRequestId?.(taskId);
 
+    return this.downloadSvg(taskId, startTime, deadlineMs);
+  }
+
+  async downloadSvg(taskId: string, startTime: number, deadlineMs: number) {
     const task = await this.pollTask(taskId, deadlineMs);
     const urls = extractCompletedImageUrls(task);
     const svgUrl = urls.find((url) => /\.svg(?:$|[?#])/i.test(url)) ?? urls[0];
@@ -551,8 +555,17 @@ export class ApimartImageGenerationAdapter {
     const downloadTimeoutMs =
       longImage || (nanoBanana3 && params.imageSize === "8K") ? 120_000 : this.requestTimeoutMs;
     const taskId = await this.submitGeneration(requestBody, deadlineMs);
-    params.onProviderRequestId?.(taskId);
+    await params.onProviderRequestId?.(taskId);
 
+    return this.downloadImages(taskId, startTime, deadlineMs, downloadTimeoutMs);
+  }
+
+  async downloadImages(
+    taskId: string,
+    startTime: number,
+    deadlineMs: number,
+    downloadTimeoutMs = 120_000,
+  ) {
     const task = await this.pollTask(taskId, deadlineMs);
     const imageUrls = extractCompletedImageUrls(task);
     if (imageUrls.length === 0) {

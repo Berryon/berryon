@@ -1,4 +1,5 @@
 import { type Dispatcher, EnvHttpProxyAgent, type FormData, fetch as undiciFetch } from "undici";
+import { getActiveMediaByok } from "./media-byok-context";
 import { parseRetryAfterMs } from "./provider-retry";
 
 export class ApimartApiError extends Error {
@@ -53,6 +54,9 @@ function getProxyDispatcher(): EnvHttpProxyAgent | undefined {
 }
 
 export const defaultProviderFetch: ProviderFetch = async (url, init) => {
+  const signal = getActiveMediaByok()?.signal;
+  if (signal)
+    init = { ...init, signal: init?.signal ? AbortSignal.any([signal, init.signal]) : signal };
   const response = await undiciFetch(url, init as Parameters<typeof undiciFetch>[1]);
   return response as unknown as Response;
 };

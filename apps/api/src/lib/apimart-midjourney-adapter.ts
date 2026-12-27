@@ -167,7 +167,11 @@ export class ApimartMidjourneyAdapter {
     if (body.image_urls)
       body.image_urls = await Promise.all(body.image_urls.map(resolveUpstreamImageUrl));
     const taskId = await this.submit(body, deadlineMs);
-    params.onProviderRequestId?.(taskId);
+    await params.onProviderRequestId?.(taskId);
+    return this.downloadImages(taskId, startTime, deadlineMs);
+  }
+
+  async downloadImages(taskId: string, startTime: number, deadlineMs: number) {
     const task = await this.poll(taskId, deadlineMs);
     const imageUrls = extractImageUrls(task);
     if (imageUrls.length !== MIDJOURNEY_OUTPUT_COUNT) {

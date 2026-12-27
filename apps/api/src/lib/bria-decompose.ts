@@ -82,6 +82,14 @@ export const decomposeImageViaBria: Decompose = async (params) => {
     onEnqueue: params.onProviderRequestId,
     timeout: 600_000,
   });
+  return downloadBriaLayers(result, textMode, start);
+};
+
+export async function downloadBriaLayers(
+  result: { data: unknown; requestId: string },
+  textMode: string,
+  start: number,
+): ReturnType<Decompose> {
   const response = z
     .union([documentSchema, z.object({ result: documentSchema })])
     .parse(result.data);
@@ -144,4 +152,4 @@ export const decomposeImageViaBria: Decompose = async (params) => {
     providerRequestId: result.requestId,
     totalDurationMs: Date.now() - start,
   };
-};
+}

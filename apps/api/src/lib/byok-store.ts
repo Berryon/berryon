@@ -98,6 +98,7 @@ function buildByokAad(userId: string, provider: ByokProviderId): string {
 /** Loads decrypted BYOK overrides for a user; never logs plaintext secrets. */
 export async function getByokOverridesForUser(
   userId: string,
+  legacySubmission?: { provider: string; startedAt: Date },
 ): Promise<UserByokCredentials | undefined> {
   // Cloud mode never allows user-supplied API keys and must never query user_byok_keys.
   if (!isSelfHostMode()) {
@@ -112,6 +113,11 @@ export async function getByokOverridesForUser(
     throw new Error("Could not load personal API keys. Please retry.");
   }
 
+  if (legacySubmission) {
+    const original = rows.find((row) => row.provider === legacySubmission.provider);
+    if (!original?.encryptedKey || original.updatedAt >= legacySubmission.startedAt)
+      throw new Error("Cannot verify the original personal API key.");
+  }
   if (rows.length === 0) return undefined;
 
   const credentials: UserByokCredentials = {};

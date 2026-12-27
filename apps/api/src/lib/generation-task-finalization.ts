@@ -9,7 +9,7 @@ import { extractImageTaskPayload, extractVideoTaskPayload, mediaKeyFromUrl } fro
 import { and, eq, or, sql } from "drizzle-orm";
 import { db, isPgliteDriver } from "../db";
 import { aiImages, aiUsageHistory, generationTasks } from "../db/schema";
-import { clearDelivery } from "../worker/delivery-checkpoint";
+import { clearDelivery, type Submission, saveSubmission } from "../worker/delivery-checkpoint";
 import { reconcileAgentGenerationTaskOutcomeTx } from "./agent-generation-task-outcome";
 import {
   consumeTaskReservation,
@@ -542,6 +542,7 @@ export async function finalizeGenerationTaskFailure(
 export async function recordGenerationTaskProviderRequestId(
   claim: TaskClaimFence,
   providerRequestId: string,
+  submission?: Submission,
 ) {
   const trimmed = providerRequestId.trim();
   if (!trimmed) {
@@ -565,6 +566,7 @@ export async function recordGenerationTaskProviderRequestId(
       )
       .returning();
 
+    if (task && submission) await saveSubmission(tx, claim, submission);
     return task ?? null;
   });
 }
