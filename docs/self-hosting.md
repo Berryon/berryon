@@ -134,6 +134,8 @@ These two compatible configurations were also tested with real text-node and Des
 
 **Which key wins?** Personal keys in **Settings → API Keys (BYOK)** take priority over instance defaults for supported requests. If you supply both media keys at the same level, Berryon prefers APIMart when it supports the request. For example, a Seedream 4.5 text-only batch uses fal.ai when available. The queued job keeps its chosen provider. A failed request does not automatically switch providers. The self-host language model order at each level is OpenAI, DeepSeek, then Anthropic. If you already use the separate `DEEPSEEK_API_KEY`, clear it and `OPENAI_API_KEY` before testing Anthropic.
 
+**Interrupted generations.** After a worker restart, running jobs wait for the old heartbeat to expire. For [supported APIMart and fal requests](desktop.md#interrupted-generations), the worker uses the saved ID and original credentials to retrieve the result. Temporary network, download and storage failures return the job to **Queued** with increasing delays for up to 24 hours after acceptance. You can cancel while queued. Check storage space, permissions and the provider's history before using **Retry**, which creates a new billable request.
+
 ### Check the setup
 
 - Start with a blank video canvas and [try two text-only prompts](node-flow/quickstart.md#try-one-media-key). The two example models have adapters for both media providers. Other models, editing tools and voices may need a different provider. Some reference workflows require a provider-reachable media URL. A remote service cannot fetch your laptop's localhost.

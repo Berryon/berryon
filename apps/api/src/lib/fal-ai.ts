@@ -149,7 +149,7 @@ export type FalResult = { data: unknown; requestId: string };
 export async function downloadFalImages(
   result: FalResult,
   modelId: string,
-  dimensions: { width: number; height: number },
+  dimensions: { width: number; height: number } | undefined,
   editableSvg: boolean | undefined,
   startTime: number,
 ): Promise<GenerateMultipleImagesResult> {
@@ -170,10 +170,14 @@ export async function downloadFalImages(
   const images: GenerateImageResult[] = [];
   for (const img of parseFalOrdinaryImageResult(result.data)) {
     const buffer = await downloadFalMedia(img.sourceUrl, `image:${modelId}:${img.index}`);
+    const size =
+      img.width && img.height
+        ? { width: img.width, height: img.height }
+        : (dimensions ?? (await sharp(buffer).metadata()));
     images.push({
       imageData: buffer,
-      width: img.width ?? dimensions.width,
-      height: img.height ?? dimensions.height,
+      width: img.width ?? size.width,
+      height: img.height ?? size.height,
       mimeType: img.contentType ?? "image/png",
       durationMs: Date.now() - startTime,
     });

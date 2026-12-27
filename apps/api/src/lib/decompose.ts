@@ -332,7 +332,7 @@ export async function decomposeImageViaNanoBanana3(
         },
       };
     })(),
-    PIPELINE_TIMEOUT_MS,
+    recovery ? Math.max(0, recovery.deadlineMs - Date.now()) : PIPELINE_TIMEOUT_MS,
     "Nano Banana 3 layer decomposition pipeline",
   );
 }
@@ -419,7 +419,7 @@ export async function decomposeImageViaApimart(
         },
       };
     })(),
-    PIPELINE_TIMEOUT_MS,
+    recovery ? Math.max(0, recovery.deadlineMs - Date.now()) : PIPELINE_TIMEOUT_MS,
     "Seedream layerize pipeline",
   );
 }

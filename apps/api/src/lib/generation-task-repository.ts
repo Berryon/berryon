@@ -8,6 +8,11 @@ import { finalizeGenerationTaskFailure } from "./generation-task-finalization";
 import { isSelfHostMode } from "./self-host-mode";
 
 export const MAX_TASK_ATTEMPTS = 3;
+export const storageFailure = {
+  errorCode: "GENERATION_STORAGE_FAILED",
+  errorMessage:
+    "Could not save the generated result before recovery expired. Check available disk space and storage permissions, then check the provider history before retrying.",
+};
 export const deliveryFailure = {
   errorCode: "GENERATION_DELIVERY_TIMEOUT",
   errorMessage:
@@ -30,7 +35,7 @@ export type ClaimedTaskExecutionPayload = Pick<
   | "reservedMicroUsd"
   | "requestPayload"
   | "attemptCount"
-> & { providerRequestId?: string | null };
+> & { providerRequestId?: string | null; errorCode?: string | null };
 
 type Database = PostgresJsDatabase<typeof schema>;
 
@@ -64,6 +69,7 @@ export class GenerationTaskRepository {
   constructor(
     private readonly database: Database = db,
     private readonly reclaimBefore?: Date,
+    private readonly active?: ReadonlyMap<string, Promise<void>>,
   ) {}
 
   async getTaskById(taskId: string) {
@@ -131,7 +137,14 @@ export class GenerationTaskRepository {
         WHERE
           execution_engine = 'legacy_worker'
           AND deleted_at IS NULL
-          AND status = 'running'
+          AND status = 'running'${
+            this.active?.size && isSelfHostMode()
+              ? sql` AND id NOT IN (${sql.join(
+                  [...this.active.keys()].map((id) => sql`${id}`),
+                  sql`, `,
+                )})`
+              : sql.empty()
+          }
           AND COALESCE(heartbeat_at, started_at, updated_at, created_at) <= ${staleBeforeIso}::timestamptz
         ORDER BY priority ASC, COALESCE(next_attempt_at, created_at) ASC, created_at ASC, id ASC
         FOR UPDATE SKIP LOCKED
@@ -179,7 +192,13 @@ export class GenerationTaskRepository {
                 .returning({ number: generationTasks.attemptCount })
             : [];
         if (!continued) {
-          await finalizeGenerationTaskFailure(task, { ...deliveryFailure, durationMs: 0 }, tx);
+          const failure =
+            isSelfHostMode() && task.errorCode === "GENERATION_DELIVERY_RETRY"
+              ? storageFailure
+              : isSelfHostMode() && task.errorCode === "PROVIDER_RECOVERY_RETRY"
+                ? { errorCode: "TIMEOUT", errorMessage: "Provider recovery deadline expired" }
+                : deliveryFailure;
+          await finalizeGenerationTaskFailure(task, { ...failure, durationMs: 0 }, tx);
           return null;
         }
         task.attemptCount = continued.number;

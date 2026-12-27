@@ -61,6 +61,7 @@ import {
   canExecuteGenerationTaskProvider,
   type ProviderAvailabilityService,
 } from "./image-provider-routing";
+import { getActiveMediaByok } from "./media-byok-context";
 import { rateTableVersion } from "./pricing-tariffs-loader";
 import { AI_GENERATION_LIMIT, resolveRateLimit } from "./rate-limit";
 import { isSelfHostMode } from "./self-host-mode";
@@ -670,6 +671,8 @@ export function assertCanExecuteGenerationTaskProvider(
   aiService: ProviderAvailabilityService,
   params: ProviderAvailabilityParams,
 ) {
+  const blocked = getActiveMediaByok()?.blockedProviders?.[params.provider];
+  if (blocked) throw new GenerationTaskSubmissionError(blocked, 503, "MODEL_PROVIDER_UNAVAILABLE");
   if (canExecuteGenerationTaskProvider(aiService, params)) return;
 
   throw new GenerationTaskSubmissionError(

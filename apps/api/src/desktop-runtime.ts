@@ -12,6 +12,7 @@ import { runMigrations } from "./db/migrate";
 import { createDesktopSecurityMiddleware, MIN_DESKTOP_TOKEN_LENGTH } from "./lib/desktop-security";
 import { ensureLocalStorageRoot, inferMimeFromPath } from "./lib/local-storage";
 import { closeRealtimeBus } from "./lib/realtime-bus";
+import { DesktopWorkerControl } from "./worker/loop";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const defaultMigrationsFolder = path.resolve(__dirname, "../drizzle");
@@ -352,7 +353,7 @@ export async function startDesktopRuntime(
     const shouldRunWorker = options.enableWorker ?? true;
     let closed = false;
     let desiredRunning = shouldRunWorker;
-    let activeAbort: AbortController | null = null;
+    const desktopControl = new DesktopWorkerControl();
     let activeRun: Promise<void> | null = null;
     let restartTimer: ReturnType<typeof setTimeout> | null = null;
     let questionRecoveryInFlight: Promise<void> | null = null;
@@ -401,8 +402,6 @@ export async function startDesktopRuntime(
     const reconcileWorker = () => {
       if (closed || !shouldRunWorker || !desiredRunning || activeRun) return;
       clearRestartTimer();
-      const abort = new AbortController();
-      activeAbort = abort;
       let failed = false;
       activeRun = startWorker(
         {
@@ -422,7 +421,8 @@ export async function startDesktopRuntime(
           GENERATION_TASK_STALE_AFTER_MS: process.env.GENERATION_TASK_STALE_AFTER_MS,
         },
         {
-          signal: abort.signal,
+          desktopControl,
+          signal: shutdownController.signal,
           shutdownSignal: shutdownController.signal,
           closeDbOnExit: false,
           registerSignalHandlers: false,
@@ -434,9 +434,6 @@ export async function startDesktopRuntime(
         })
         .finally(() => {
           activeRun = null;
-          if (activeAbort === abort) {
-            activeAbort = null;
-          }
           if (!closed && desiredRunning) {
             if (failed) {
               scheduleRestart();
@@ -450,15 +447,13 @@ export async function startDesktopRuntime(
     const pauseWorker = async () => {
       desiredRunning = false;
       clearRestartTimer();
-      activeAbort?.abort();
-      if (activeRun) {
-        await activeRun;
-      }
+      await desktopControl.pause();
     };
 
     const resumeWorker = () => {
       if (closed || !shouldRunWorker) return;
       desiredRunning = true;
+      desktopControl.resume();
       reconcileWorker();
       triggerQuestionRecovery();
     };
@@ -484,7 +479,8 @@ export async function startDesktopRuntime(
       if (questionRecoveryTimer) clearInterval(questionRecoveryTimer);
       if (uploadCleanupTimer) clearInterval(uploadCleanupTimer);
       shutdownController.abort();
-      await pauseWorker();
+      desktopControl.resume();
+      await activeRun;
       await Promise.allSettled([
         questionRecoveryInFlight ?? Promise.resolve(),
         uploadCleanupInFlight ?? Promise.resolve(),

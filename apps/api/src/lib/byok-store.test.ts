@@ -93,9 +93,16 @@ describe("byok-store cloud-mode isolation", () => {
     expect(chosen?.baseURL).toBe("http://127.0.0.1:11434/v1");
 
     vi.stubEnv("ALLOW_LOCAL_BYOK_URLS", "false");
-    await expect(getByokOverridesForUser("desktop-user")).rejects.toThrow(
-      "Personal openai base URL is blocked by current security settings",
-    );
+    mockState.rows.push({
+      provider: "fal",
+      encryptedKey: encryptApiKey("valid-fal", { aad: "desktop-user:fal" }),
+    });
+    const blocked = await getByokOverridesForUser("desktop-user");
+    expect(blocked?.falApiKey).toBe("valid-fal");
+    expect(blocked?.openaiApiKey).toBeUndefined();
+    expect(() =>
+      resolveLlmProvider({ OPENAI_API_KEY: "server" }, blocked, { selfHost: true }),
+    ).toThrow("Personal openai base URL is blocked by current security settings");
 
     const apimartEncrypted = encryptApiKey("sk-local-media-demo", {
       aad: "desktop-user:apimart",
@@ -109,8 +116,15 @@ describe("byok-store cloud-mode isolation", () => {
         model: null,
       },
     ];
-    await expect(getByokOverridesForUser("desktop-user")).rejects.toThrow(
-      "Personal apimart base URL is blocked by current security settings",
+    vi.stubEnv("APIMART_API_KEY", "server");
+    const media = await getByokOverridesForUser("desktop-user");
+    expect(media?.apimartApiKey).toBeUndefined();
+    expect(media?.blockedProviders?.apimart).toContain("Personal apimart base URL is blocked");
+    const { getActiveApimartCredentials, runWithUserMediaByok } = await import(
+      "./media-byok-context"
+    );
+    await runWithUserMediaByok(media, async () =>
+      expect(getActiveApimartCredentials().apiKey).toBeUndefined(),
     );
   });
 });

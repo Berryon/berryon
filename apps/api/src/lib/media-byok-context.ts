@@ -7,6 +7,7 @@ import { env } from "../env";
 import { isSelfHostMode } from "./self-host-mode";
 
 export interface MediaByokContext {
+  blockedProviders?: { apimart?: string; fal?: string };
   signal?: AbortSignal;
   onFalAccepted?: (requestId: string, endpoint: string) => Promise<unknown> | undefined;
   taskProvider?: "fal" | "apimart";
@@ -28,6 +29,14 @@ const fetchFalRequest: typeof fetch = async (input, init) => {
     init = { ...init, signal: signal ? AbortSignal.any([signal, ctx.signal]) : ctx.signal };
   }
   const method = init?.method ?? (input instanceof Request ? input.method : "GET");
+  if (
+    ctx?.onFalAccepted &&
+    method.toUpperCase() === "PUT" &&
+    url.hostname === "queue.fal.run" &&
+    url.pathname.endsWith("/cancel")
+  ) {
+    return new Response(null, { status: 204 });
+  }
   if (method.toUpperCase() !== "POST" || url.hostname !== "queue.fal.run") {
     return fetch(input, init);
   }
@@ -77,6 +86,7 @@ export function preferPersonalFal(): boolean {
 
 export function getActiveApimartCredentials(): { apiKey?: string; baseUrl: string } {
   const byok = getActiveMediaByok();
+  if (byok?.blockedProviders?.apimart) return { baseUrl: "" };
   const byokKey = byok?.apimartApiKey?.trim();
   const defaultBaseUrl = "https://api.apimart.ai";
   if (byokKey) {

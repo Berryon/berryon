@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { afterEach, expect, it, vi } from "vitest";
 import * as falUtils from "./fal-ai-utils";
 import { credentialFingerprint, getFalClient, runWithUserMediaByok } from "./media-byok-context";
@@ -49,13 +50,18 @@ it.each(["video", "image"])(
       .mockResolvedValueOnce(Response.json({ status: "COMPLETED" }))
       .mockResolvedValueOnce(Response.json({ video: media, images: [media] }));
     vi.stubGlobal("fetch", transport);
-    vi.spyOn(falUtils, "downloadFalMedia").mockResolvedValueOnce(Buffer.from("output"));
+    const output = await sharp({
+      create: { width: 321, height: 123, channels: 3, background: "blue" },
+    })
+      .png()
+      .toBuffer();
+    vi.spyOn(falUtils, "downloadFalMedia").mockResolvedValueOnce(output);
     const falEndpoint = kind === "image" ? "fal-ai/nano-banana-2/edit" : receipt.falEndpoint;
     const reader = new ProviderResultReader({ ...receipt, falEndpoint });
     await runWithUserMediaByok({ falApiKey: "personal" }, async () => {
-      const bytes =
+      const result =
         kind === "video"
-          ? (await reader.video("kling-v3-pro", "generation")).videoData
+          ? await reader.video("kling-v3-pro", "generation")
           : (
               await reader.images({
                 operation: "generate",
@@ -65,10 +71,13 @@ it.each(["video", "image"])(
                   aspectRatio: "1:1",
                   imageSize: "1K",
                   numberOfImages: 1,
+                  width: 800,
+                  height: 600,
                 },
               })
-            ).images[0].imageData;
-      expect(bytes).toEqual(Buffer.from("output"));
+            ).images[0];
+      if ("videoData" in result) expect(result.videoData).toEqual(output);
+      else expect(result).toMatchObject({ imageData: output, width: 321, height: 123 });
     });
     const root =
       "https://queue.fal.run/" +

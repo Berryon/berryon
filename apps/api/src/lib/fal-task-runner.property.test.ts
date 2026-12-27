@@ -838,3 +838,88 @@ it.each([null, "accepted-by-legacy"])(
     expect(await refunds()).toHaveLength(1);
   },
 );
+
+it("recovers a timed-out fal subscription through the runner without cancellation or a second POST", async () => {
+  vi.stubEnv("SELF_HOST_MODE", "true");
+  vi.stubEnv("FAL_KEY", "runner-test");
+  const transport = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json({ request_id: "paid" }))
+    .mockResolvedValueOnce(Response.json({ status: "IN_PROGRESS" }))
+    .mockResolvedValueOnce(Response.json({ status: "COMPLETED" }))
+    .mockResolvedValueOnce(
+      Response.json({ images: [{ url: "https://example.org/output", width: 120, height: 80 }] }),
+    );
+  vi.stubGlobal("fetch", transport);
+  try {
+    const { claim, runner, aiService, repository, current } = await setup();
+    const utils = await import("./fal-ai-utils");
+    vi.spyOn(utils, "downloadFalMedia").mockResolvedValue(Buffer.from("result"));
+    const generate = vi.spyOn(aiService, "generateImages").mockImplementation(async () => {
+      await mediaContext.getFalClient().subscribe("fal-ai/nano-banana-2", {
+        input: { prompt: "test" },
+        timeout: 50,
+        pollInterval: 1000,
+      });
+      throw new Error("expected SDK timeout");
+    });
+    const first = (await claim())!;
+    const result = await runner()(first);
+    expect(result).toMatchObject({ status: "retryable", errorCode: "PROVIDER_RECOVERY_RETRY" });
+    await repository.requeueTask(first);
+    expect(await runner()((await claim())!)).toEqual({ status: "succeeded" });
+    expect(await current()).toMatchObject({
+      status: "succeeded",
+      providerRequestId: "paid",
+      attemptCount: 2,
+    });
+    expect(generate).toHaveBeenCalledOnce();
+    expect(transport.mock.calls.map(([, init]) => init?.method)).toEqual([
+      "POST",
+      "GET",
+      "GET",
+      "GET",
+    ]);
+  } finally {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("records a storage failure if an oversized paid result stays unwritable until the deadline", async () => {
+  vi.stubEnv("SELF_HOST_MODE", "true");
+  vi.stubEnv("APIMART_API_KEY", "storage-test");
+  try {
+    const { claim, runner, aiService, repository, current, storage } = await setup(
+      "video_generate",
+      1,
+      "apimart",
+    );
+    const generate = vi.spyOn(aiService, "generateVideo").mockResolvedValue({
+      videoData: Buffer.alloc(MAX_CHECKPOINT_BYTES + 1),
+      mimeType: "video/mp4",
+      durationMs: 10,
+      providerRequestId: "paid",
+    });
+    storage.setFailure(true);
+    const first = (await claim())!;
+    const result = await runner()(first);
+    if (result.status !== "retryable") throw new Error("expected storage retry");
+    await repository.requeueTask(first, result);
+    await db
+      .update(generationAttempts)
+      .set({ providerDeadlineAt: new Date(0) })
+      .where(eq(generationAttempts.taskId, first.id));
+    expect(await runner()((await claim())!)).toMatchObject({
+      status: "failed",
+      errorCode: "GENERATION_STORAGE_FAILED",
+    });
+    expect(await current()).toMatchObject({
+      status: "failed",
+      errorMessage: expect.stringContaining("disk space"),
+    });
+    expect(generate).toHaveBeenCalledOnce();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});

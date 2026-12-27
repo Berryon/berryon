@@ -15,7 +15,7 @@ import {
   readTimedResponseJson,
 } from "./apimart-provider-http";
 import { prepareImage } from "./image-processing";
-import { getActiveApimartCredentials } from "./media-byok-context";
+import { getActiveApimartCredentials, getActiveMediaByok } from "./media-byok-context";
 import { parseRetryAfterMs, withProviderRateLimitRetry } from "./provider-retry";
 import { uploadToR2 } from "./r2";
 import { isSelfHostLocalMediaUrl, resolveUpstreamImageUrl } from "./resolve-upstream-media-url";
@@ -203,7 +203,11 @@ async function requestJson(
       }
       return json;
     },
-    { label: `APIMart ${init.method} ${new URL(url).pathname}` },
+    {
+      label: `APIMart ${init.method} ${new URL(url).pathname}`,
+      maxRetries:
+        init.method === "GET" && getActiveMediaByok()?.taskProvider === "apimart" ? 0 : undefined,
+    },
   );
 }
 

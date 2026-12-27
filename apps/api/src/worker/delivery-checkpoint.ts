@@ -191,6 +191,31 @@ export type ProviderRecovery = (
 ) & { deadline: Date };
 const recoveryWindowMs = 24 * 60 * 60_000;
 
+export async function recoveryDeadline(
+  task: ClaimedTaskExecutionPayload,
+  requestId?: string | null,
+) {
+  if (!isSelfHostMode() || !requestId) return;
+  const [row] = await db
+    .select({
+      status: generationAttempts.status,
+      deadline: generationAttempts.providerDeadlineAt,
+      created: generationAttempts.createdAt,
+    })
+    .from(generationAttempts)
+    .where(
+      and(
+        eq(generationAttempts.taskId, task.id),
+        eq(generationAttempts.submissionKey, key(task.id)),
+        eq(generationAttempts.number, task.attemptCount),
+        inArray(generationAttempts.status, ["submitted", "succeeded", "submitting"]),
+      ),
+    );
+  if (row?.status === "submitting")
+    return task.providerRequestId ? new Date(row.created.getTime() + recoveryWindowMs) : undefined;
+  return row?.deadline;
+}
+
 export function hasPendingSubmission(
   tx: Pick<typeof db, "select">,
   task: Pick<ClaimedTaskExecutionPayload, "id" | "attemptCount">,
@@ -205,8 +230,16 @@ export function hasPendingSubmission(
           eq(generationAttempts.taskId, task.id),
           eq(generationAttempts.submissionKey, key(task.id)),
           eq(generationAttempts.number, task.attemptCount),
-          eq(generationAttempts.status, "submitted"),
-          gt(generationAttempts.providerDeadlineAt, now),
+          or(
+            and(
+              inArray(generationAttempts.status, ["submitted", "succeeded"]),
+              gt(generationAttempts.providerDeadlineAt, now),
+            ),
+            and(
+              eq(generationAttempts.status, "submitting"),
+              gt(generationAttempts.createdAt, new Date(now.getTime() - recoveryWindowMs)),
+            ),
+          ),
         ),
       ),
   );
@@ -383,7 +416,7 @@ export async function prepareDelivery(
         // without updating the recovery row, even if no request ID survived.
         eq(generationAttempts.number, task.attemptCount - 1),
         recovering
-          ? inArray(generationAttempts.status, ["submitting", "submitted"])
+          ? inArray(generationAttempts.status, ["submitting", "submitted", "succeeded"])
           : eq(generationAttempts.status, "prepared"),
         recovering ? undefined : isNull(generationAttempts.providerOutputs),
       ),

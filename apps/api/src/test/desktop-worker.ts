@@ -16,9 +16,27 @@ const runtime = await startDesktopRuntime({
   enableWorker: true,
 });
 
+const now = Date.now;
 process.on("disconnect", () => process.exit());
 process.on("message", async (command) => {
-  if (command === "pause") {
+  if (command === "asleep" || command === "awake") {
+    Date.now = command === "asleep" ? () => now() + 15 * 60_000 : now;
+    process.send?.(command);
+  } else if (typeof command === "string" && command.startsWith("due:")) {
+    const { db } = await import("../db");
+    const { generationTasks } = await import("../db/schema");
+    const { eq } = await import("drizzle-orm");
+    const [task] = await db
+      .select()
+      .from(generationTasks)
+      .where(eq(generationTasks.id, command.slice(4)));
+    const delay = task.nextAttemptAt!.getTime() - task.updatedAt.getTime();
+    await db
+      .update(generationTasks)
+      .set({ nextAttemptAt: null })
+      .where(eq(generationTasks.id, task.id));
+    process.send?.(delay);
+  } else if (command === "pause") {
     const drained = runtime.pauseWorker();
     process.send?.("pausing");
     await drained;

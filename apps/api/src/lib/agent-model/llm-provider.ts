@@ -33,6 +33,7 @@ export interface LlmProviderEnv {
 
 /** Per-user keys saved in Settings (self-host BYOK). */
 export interface LlmByokCredentials {
+  blockedProviders?: Partial<Record<LlmVendor | "apimart" | "fal", string>>;
   anthropicApiKey?: string;
   anthropicBaseUrl?: string;
   anthropicModel?: string;
@@ -115,8 +116,9 @@ export function resolveLlmProvider(
 ): LlmProviderChoice | null {
   const fromByok = resolveByok(byok);
   if (fromByok) return fromByok;
+  const blocked = byok?.blockedProviders;
 
-  const deepseekKey = clean(env.DEEPSEEK_API_KEY);
+  const deepseekKey = blocked?.deepseek ? undefined : clean(env.DEEPSEEK_API_KEY);
   const deepseek: LlmProviderChoice | null = deepseekKey
     ? {
         vendor: "deepseek",
@@ -127,7 +129,7 @@ export function resolveLlmProvider(
         model: clean(env.DEEPSEEK_MODEL),
       }
     : null;
-  const openaiKey = clean(env.OPENAI_API_KEY);
+  const openaiKey = blocked?.openai ? undefined : clean(env.OPENAI_API_KEY);
   const openai: LlmProviderChoice | null = openaiKey
     ? {
         vendor: "openai",
@@ -142,7 +144,7 @@ export function resolveLlmProvider(
   const openaiCompatible = selfHost ? (openai ?? deepseek) : (deepseek ?? openai);
   if (openaiCompatible) return openaiCompatible;
 
-  const anthropicKey = selfHost ? clean(env.ANTHROPIC_API_KEY) : undefined;
+  const anthropicKey = selfHost && !blocked?.anthropic ? clean(env.ANTHROPIC_API_KEY) : undefined;
   if (anthropicKey) {
     return {
       vendor: "anthropic",
@@ -153,6 +155,8 @@ export function resolveLlmProvider(
       model: clean(env.ANTHROPIC_MODEL),
     };
   }
+  const error = blocked?.openai ?? blocked?.deepseek ?? blocked?.anthropic;
+  if (error) throw new Error(error);
   return null;
 }
 

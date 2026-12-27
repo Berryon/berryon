@@ -1,6 +1,6 @@
 import { type ChildProcess, fork } from "node:child_process";
 import { once } from "node:events";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -26,7 +26,11 @@ const media = {
 type Kind = keyof typeof media;
 const submitted = new Map<string, Kind>();
 const polls = new Set<string>();
-const outcomes = new Map<string, "failed" | "expired">();
+const outcomes = new Map<
+  string,
+  "failed" | "expired" | "offline" | "busy" | "limited" | "large" | "download"
+>();
+const downloads = new Map<string, number>();
 let failNext = false;
 let holdSubmission = false;
 let gate: Promise<void> | undefined;
@@ -67,6 +71,9 @@ const provider = createServer(async (req, res) => {
     polls.add(id);
     await gate;
     if (res.destroyed) return;
+    if (outcomes.get(id) === "offline") return res.destroy();
+    if (outcomes.get(id) === "limited") return res.writeHead(429, { "Retry-After": "420" }).end();
+    if (outcomes.get(id) === "busy") return res.writeHead(503).end();
     if (outcomes.get(id) === "expired") {
       res.writeHead(404).end();
       return;
@@ -84,9 +91,15 @@ const provider = createServer(async (req, res) => {
     });
   }
   if (url.pathname === `/output/${id}`) {
+    downloads.set(id, (downloads.get(id) ?? 0) + 1);
+    if (outcomes.get(id) === "download") return res.writeHead(503).end();
     res
       .writeHead(200, { "Content-Type": kind === "image" ? "image/png" : "video/mp4" })
-      .end(media[kind]);
+      .end(
+        outcomes.get(id) === "large"
+          ? Buffer.concat([media.video, Buffer.alloc(4194304)])
+          : media[kind],
+      );
     return;
   }
   res.writeHead(404).end();
@@ -452,6 +465,121 @@ it("never resubmits after a crash before ID persistence", async () => {
   expect(polls.size).toBe(0);
   expect(submitted.size).toBe(count + 1);
 }, 70000);
+
+async function command(value: string) {
+  const reply = message();
+  child.send(value);
+  return reply;
+}
+
+async function waiting(id: string, attemptCount: number, errorCode = "PROVIDER_RECOVERY_RETRY") {
+  await vi.waitFor(
+    async () => {
+      expect(await status(id)).toMatchObject({ status: "queued", attemptCount, errorCode });
+    },
+    { timeout: 25000, interval: 100 },
+  );
+}
+
+it("resumes with a video still polling and keeps the two-task limit", async () => {
+  const count = submitted.size;
+  holdResults();
+  const video = await inFlight("video");
+  expect(await command("pause")).toBe("pausing");
+  const queued = await submit();
+  const third = await submit();
+  expect(await command("resume")).toBe("resumed");
+  await vi.waitUntil(() => polls.size === 2, wait);
+  expect(await status(video.id)).toMatchObject({ status: "running", attemptCount: 1 });
+  expect((await status(queued)).status).toBe("running");
+  expect((await status(third)).status).toBe("queued");
+  const drained = message();
+  release();
+  expect(await drained).toBe("paused");
+  for (const id of [video.id, queued, third])
+    expect(await terminal(id)).toMatchObject({ status: "succeeded", attemptCount: 1 });
+  expect(submitted.size).toBe(count + 3);
+});
+
+it("recovers both first polls after sleeping through the image and video deadlines", async () => {
+  const count = submitted.size;
+  holdResults();
+  const pair = await Promise.all([inFlight(), inFlight("video")]);
+  expect(await command("asleep")).toBe("asleep");
+  try {
+    release();
+    await Promise.all(pair.map(({ id }) => waiting(id, 1)));
+  } finally {
+    expect(await command("awake")).toBe("awake");
+  }
+  for (const { id, requestId } of pair) {
+    expect(await command(`due:${id}`)).toBe(30000);
+    expect(await terminal(id)).toMatchObject({
+      status: "succeeded",
+      attemptCount: 2,
+      providerRequestId: requestId,
+    });
+  }
+  expect(submitted.size).toBe(count + 2);
+}, 40000);
+
+it("retries offline recovery beyond three attempts, frees both slots and allows cancellation", async () => {
+  const count = submitted.size;
+  holdResults();
+  const [retry, cancel] = await Promise.all([inFlight(), inFlight("video")]);
+  outcomes.set(retry.requestId, "offline");
+  outcomes.set(cancel.requestId, "busy");
+  await restart(true, [retry.requestId, cancel.requestId]);
+  await Promise.all([waiting(retry.id, 2), waiting(cancel.id, 2)]);
+  const fresh = await submit();
+  expect((await terminal(fresh)).status).toBe("succeeded");
+  await api("generation-tasks/cancel", { taskIds: [cancel.id] });
+  expect((await status(cancel.id)).status).toBe("cancelled");
+  outcomes.set(retry.requestId, "download");
+  expect(await command(`due:${retry.id}`)).toBe(120000);
+  await waiting(retry.id, 3);
+  outcomes.set(retry.requestId, "limited");
+  expect(await command(`due:${retry.id}`)).toBe(300000);
+  await waiting(retry.id, 4);
+  outcomes.delete(retry.requestId);
+  expect(await command(`due:${retry.id}`)).toBe(420000);
+  expect(await terminal(retry.id)).toMatchObject({
+    status: "succeeded",
+    providerRequestId: retry.requestId,
+    attemptCount: 5,
+  });
+  expect(downloads.get(retry.requestId)).toBe(2);
+  expect(submitted.size).toBe(count + 3);
+}, 80000);
+
+it("downloads an oversized video again after local storage becomes writable", async () => {
+  const count = submitted.size;
+  holdResults();
+  const { id, requestId } = await inFlight("video");
+  outcomes.set(requestId, "large");
+  const dir = path.join(root, "media");
+  await rename(dir, `${dir}-saved`);
+  try {
+    await writeFile(dir, "blocked");
+    release();
+    await waiting(id, 1, "GENERATION_DELIVERY_RETRY");
+  } finally {
+    await rm(dir, { force: true });
+    await rename(`${dir}-saved`, dir);
+  }
+  expect(await command(`due:${id}`)).toBe(30000);
+  const task = await terminal(id);
+  expect(task).toMatchObject({
+    status: "succeeded",
+    providerRequestId: requestId,
+    attemptCount: 2,
+  });
+  expect(downloads.get(requestId)).toBe(2);
+  expect((await readFile(path.join(root, new URL(task.results![0].url).pathname))).length).toBe(
+    4194304 + media.video.length,
+  );
+  expect(submitted.size).toBe(count + 1);
+}, 40000);
 
 it("fails before polling if the personal key was removed", async () => {
   const count = submitted.size;

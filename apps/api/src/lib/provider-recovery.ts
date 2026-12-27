@@ -13,7 +13,7 @@ import {
   ApimartMidjourneyAdapter,
   canApimartMidjourneyExecuteModel,
 } from "./apimart-midjourney-adapter";
-import { ApimartTimeoutError } from "./apimart-provider-http";
+import { ApimartApiError, ApimartTimeoutError } from "./apimart-provider-http";
 import { ApimartVideoGenerationAdapter } from "./apimart-video-adapter";
 import { downloadBriaLayers } from "./bria-decompose";
 import { decomposeImageViaApimart, decomposeImageViaNanoBanana3 } from "./decompose";
@@ -24,7 +24,7 @@ import {
   downloadFalVector,
   type FalResult,
 } from "./fal-ai";
-import { calculateDimensions, FAL_VIDEO_EDIT_MAP, FAL_VIDEO_T2V_MAP } from "./fal-ai-utils";
+import { FAL_VIDEO_EDIT_MAP, FAL_VIDEO_T2V_MAP } from "./fal-ai-utils";
 import { downloadFalExpansion } from "./fal-expand-image";
 import { downloadFalVideoResult } from "./fal-video-subscribe";
 import type { ClaimedTaskExecutionPayload } from "./generation-task-repository";
@@ -82,6 +82,30 @@ export async function withProviderSignal<T>(
   }
 }
 
+class FalTaskFailedError extends Error {}
+
+export function isDefinitiveProviderFailure(error: unknown, requestId: string) {
+  if (error instanceof FalTaskFailedError) return true;
+  if (
+    error instanceof ApimartApiError &&
+    (error.taskError !== undefined ||
+      error.message === `APIMart task ${requestId} failed` ||
+      error.message === `APIMart task ${requestId} was cancelled` ||
+      error.message === `APIMart task ${requestId} cancelled`)
+  )
+    return true;
+  if (!error || typeof error !== "object") return false;
+  const { status, code } = error as { status?: number; code?: number };
+  if (status === 429 || (status && status >= 500)) return false;
+  return (
+    status === 404 ||
+    status === 410 ||
+    code === 404 ||
+    code === 410 ||
+    (status === 422 && !(error instanceof ApimartApiError))
+  );
+}
+
 export class ProviderResultReader {
   readonly deadlineMs: number;
   readonly signal: AbortSignal;
@@ -107,6 +131,9 @@ export class ProviderResultReader {
     for (;;) {
       this.signal.throwIfAborted();
       const status = await queue.status(falEndpoint, options);
+      if (["FAILED", "CANCELLED"].includes(status.status) || ("error" in status && status.error)) {
+        throw new FalTaskFailedError("fal request failed");
+      }
       if (parseFalQueueStatus(status) === "completed") {
         const { data } = await queue.result(falEndpoint, options);
         return { data, requestId };
@@ -179,14 +206,8 @@ export class ProviderResultReader {
     }
     const result = await this.falResult();
     if (tagged.operation === "generate") {
-      const { model, aspectRatio, imageSize, editableSvg } = tagged.payload;
-      return downloadFalImages(
-        result,
-        model ?? "nano-banana-2",
-        calculateDimensions(aspectRatio ?? "1:1", imageSize ?? "1K"),
-        editableSvg,
-        start,
-      );
+      const { model, editableSvg } = tagged.payload;
+      return downloadFalImages(result, model ?? "nano-banana-2", undefined, editableSvg, start);
     }
     let image: GenerateImageResult;
     switch (tagged.operation) {
