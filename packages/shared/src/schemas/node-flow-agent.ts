@@ -134,10 +134,15 @@ export const flowAgentChatRequestSchema = z
     clientSubmissionId: z.guid(),
     message: z.string().trim().min(1).max(10_000).optional(),
     runReport: flowAgentRunReportSchema.optional(),
+    continueRunId: z.uuid().optional(),
     graph: flowAgentGraphSchema,
     uiLocale: z.string().trim().min(2).max(35).optional(),
   })
-  .refine((request) => Boolean(request.message) !== Boolean(request.runReport), {
-    message: "Send either a message or a run report",
-  });
+  .refine(
+    (request) =>
+      [request.message, request.runReport, request.continueRunId].filter(Boolean).length === 1,
+    {
+      message: "Send either a message or a run report",
+    },
+  );
 export type FlowAgentChatRequest = z.infer<typeof flowAgentChatRequestSchema>;

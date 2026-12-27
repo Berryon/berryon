@@ -33,7 +33,8 @@ export function useFlowAgentChat({
   ownerId: string;
   editor: Pick<NodeFlowEditor, "commit" | "graph" | "selectedIds" | "getNewNodeDraft">;
   readDocument: () => NodeFlowDocument;
-  run: Pick<FlowAgentRunController, "submit" | "report" | "takeReport" | "awaitingNodeIds">;
+  run: Pick<FlowAgentRunController, "submit" | "report" | "takeReport" | "awaitingNodeIds"> &
+    Partial<Pick<FlowAgentRunController, "serverRuns" | "refresh" | "setAutoBudgetMicroUsd">>;
   open: boolean;
 }) {
   const { t } = useTranslation("nodeFlow");
@@ -41,8 +42,8 @@ export function useFlowAgentChat({
   const [error, setError] = useState<FlowAgentChatError | null>(null);
   const [opened, setOpened] = useState(open);
   if (open && !opened) setOpened(true);
-  const live = useRef({ editor, readDocument, run, t });
-  live.current = { editor, readDocument, run, t };
+  const live = useRef({ editor, readDocument, run, t, open });
+  live.current = { editor, readDocument, run, t, open };
   const automaticTurns = useRef(0);
 
   const owned = useAgentStore(
@@ -65,13 +66,30 @@ export function useFlowAgentChat({
       useAgentStore.getState().hydrateMessages(projectId, history.data.messages, ownerId);
   }, [history.data, owned, ownerId, projectId]);
 
+  const finished = run.serverRuns
+    ?.filter((r) => r.status !== "active" && r.status !== "stopping")
+    .map((r) => `${r.id}:${r.agent?.continued}`)
+    .join(",");
+  useEffect(() => {
+    if (open && finished && !working)
+      void queryClient.invalidateQueries({ queryKey: agentMessageKeys.detail(projectId) });
+  }, [finished, open, working, queryClient, projectId]);
   const host: FlowAgentHost = {
     projectId,
     execute: (action) => {
       const graph = () =>
         snapshotFlowAgentGraph(live.current.readDocument(), live.current.editor.selectedIds);
+      if (!live.current.open || document.visibilityState === "hidden")
+        return {
+          success: false,
+          error: "The chat is closed.",
+          result: { graph: graph(), created: {} },
+        };
       if (action._type === "request_flow_run") {
-        const outcome = live.current.run.submit(action);
+        const outcome = live.current.run.submit(
+          action,
+          () => live.current.open && document.visibilityState !== "hidden",
+        );
         return "error" in outcome
           ? { success: false, error: outcome.error, result: { graph: graph(), created: {} } }
           : { success: true, result: { graph: graph(), created: {}, run: outcome.receipt } };
@@ -102,7 +120,9 @@ export function useFlowAgentChat({
     },
   };
 
-  const deliver = async (message: string | FlowAgentRunReport): Promise<boolean> => {
+  const deliver = async (
+    message: string | FlowAgentRunReport | { continueRunId: string },
+  ): Promise<boolean> => {
     setError(null);
     try {
       const outcome = await sendFlowAgentMessage({
@@ -129,18 +149,24 @@ export function useFlowAgentChat({
   deliverReport.current = deliver;
   const { report, takeReport } = run;
   useEffect(() => {
-    if (!report || !owned || working) return;
+    if (!report || !owned || working || !open || document.visibilityState === "hidden") return;
     takeReport();
     if (automaticTurns.current >= MAX_AUTOMATIC_TURNS) return;
     automaticTurns.current += 1;
     void deliverReport.current(report);
-  }, [owned, report, takeReport, working]);
+  }, [owned, report, takeReport, working, open]);
 
   return {
     messages: owned ? messages : [],
     working: owned && working,
     loadingHistory: history.isPending && opened,
     error,
+    continueRun: async (continueRunId: string) => {
+      if (!open || !owned || useAgentStore.getState().isWorking) return;
+      run.setAutoBudgetMicroUsd?.(null);
+      await deliver({ continueRunId });
+      await run.refresh?.();
+    },
     send: (message: string) => {
       automaticTurns.current = 0;
       return deliver(message);

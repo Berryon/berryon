@@ -1,11 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { zValidator } from "@hono/zod-validator";
-import { type AgentMessageSegment, ERROR_CODES, flowAgentChatRequestSchema } from "@repo/shared";
+import {
+  type AgentMessageSegment,
+  ERROR_CODES,
+  flowAgentChatRequestSchema,
+  flowRunCanContinue,
+} from "@repo/shared";
 import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { db } from "../../db";
-import { agentRuns, projects } from "../../db/schema";
+import { agentEvents, agentMessages, agentRuns, flowRuns, projects } from "../../db/schema";
 import { env } from "../../env";
 import { AgentChatRateLimitError, agentChatRateLimit } from "../../lib/agent-chat-rate-limit";
 import { resolveAgentImageDataUrl } from "../../lib/agent-image-resolver";
@@ -64,8 +69,15 @@ export function createFlowChatRoute({
     const session = await getSessionOrMock(c);
     if (!session) return errors.unauthorized(c);
     const userId = session.user.id;
-    const { projectId, clientSubmissionId, message, runReport, graph, uiLocale } =
-      c.req.valid("json");
+    const {
+      projectId,
+      clientSubmissionId: submission,
+      message,
+      runReport: browserReport,
+      continueRunId,
+      graph,
+      uiLocale,
+    } = c.req.valid("json");
 
     try {
       await refreshPricingTariffsIfStale();
@@ -83,6 +95,34 @@ export function createFlowChatRoute({
     });
     if (project?.editorType !== "flow")
       return errors.badRequest(c, "The Flow Agent works in node canvas projects only");
+
+    const clientSubmissionId = continueRunId ?? submission;
+    if (browserReport && env.FLOW_SERVER_RUNS === "true")
+      return errors.badRequest(c, "Continue from the saved report");
+    let runReport = browserReport;
+    if (continueRunId) {
+      const [row] = await db
+        .select({ status: flowRuns.status, agent: flowRuns.agent, content: agentMessages.content })
+        .from(flowRuns)
+        .innerJoin(agentMessages, eq(agentMessages.id, flowRuns.id))
+        .where(
+          and(
+            eq(flowRuns.id, continueRunId),
+            eq(flowRuns.userId, userId),
+            eq(flowRuns.projectId, projectId),
+            eq(agentMessages.projectId, projectId),
+            eq(agentMessages.userId, userId),
+          ),
+        );
+      const report = row?.content[0];
+      if (
+        !row?.agent ||
+        report?.type !== "flow_run" ||
+        !flowRunCanContinue(row.status, report.followUp)
+      )
+        return errors.badRequest(c, "No pending next step");
+      runReport = report;
+    }
 
     const [existing] = await db
       .select({ runId: agentRuns.id, status: agentRuns.status })
@@ -126,11 +166,22 @@ export function createFlowChatRoute({
       loadRecentGenerationTaskSummaries(projectId, userId, FLOW_TASK_EVIDENCE_LIMIT),
     ]);
     const history = stored.messages.flatMap((entry): AgentTextMessage[] => {
+      if (entry.id === continueRunId || entry.content[0]?.type === "flow_run") return [];
       const role = entry.role === "assistant" ? "assistant" : "user";
       const content = formatHistoryMessageContent(role, entry.content);
       return content.trim() ? [{ role, content }] : [];
     });
-    const flowGraph = new FlowGraphSession(graph, runReport);
+    const flowGraph = new FlowGraphSession(
+      graph,
+      runReport,
+      env.FLOW_SERVER_RUNS === "true"
+        ? async (payload) => {
+            await db
+              .insert(agentEvents)
+              .values({ runId: payload.runId, projectId, userId, type: "flow_proposal", payload });
+          }
+        : undefined,
+    );
     const flowMedia = new FlowMediaViews((node, signal) => renderMedia(userId, node, signal));
     const content: AgentMessageSegment[] = [runReport ?? { type: "text", content: message ?? "" }];
     const userText = runReport
@@ -162,6 +213,17 @@ export function createFlowChatRoute({
       requestId: c.var.requestId,
       selectedSkillId: null,
       clientSubmissionId,
+      existingUserMessageId: continueRunId,
+      onCreated: continueRunId
+        ? async (tx) => {
+            const [claimed] = await tx
+              .update(flowRuns)
+              .set({ continued: true })
+              .where(and(eq(flowRuns.id, continueRunId), eq(flowRuns.continued, false)))
+              .returning({ id: flowRuns.id });
+            if (!claimed) throw new Error("Report already delivered");
+          }
+        : undefined,
       userMessage: { text: userText, content: withConversationLanguage(content, language) },
     });
     if (started.duplicate)

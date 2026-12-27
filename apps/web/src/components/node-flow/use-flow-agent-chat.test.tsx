@@ -104,7 +104,9 @@ test("leaving the canvas stops the running turn", async () => {
 });
 
 test("a finished run is reported to the Agent once", async () => {
-  renderChat(false, report);
+  const { rerender } = renderChat(false, report);
+  assert.deepEqual(reports, []);
+  rerender({ projectId: "one", open: true });
   await waitFor(() => assert.equal(reports.length, 1));
   await new Promise((resolve) => setTimeout(resolve, 20));
   assert.deepEqual(reports, [report]);

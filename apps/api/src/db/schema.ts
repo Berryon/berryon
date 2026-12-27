@@ -8,6 +8,7 @@ import type {
   NodeFlowSubmission,
   PlanTier,
   ReferenceCard,
+  RequestFlowRunAction,
   SignupAttribution,
   SubscriptionBillingInterval,
   SubscriptionStatus,
@@ -323,6 +324,11 @@ export const flowRuns = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     groupId: text("group_id").notNull(),
+    agent: jsonb("agent").$type<{
+      proposal: RequestFlowRunAction;
+      titles: Record<string, string>;
+    }>(),
+    continued: boolean("continued").notNull().default(false),
     approvalId: uuid("approval_id").notNull(),
     commandHash: text("command_hash").notNull(),
     sequence: bigserial("sequence", { mode: "number" }).notNull(),
@@ -339,6 +345,7 @@ export const flowRuns = pgTable(
     finishedAt: timestamp("finished_at", { withTimezone: true }),
   },
   (t) => [
+    uniqueIndex("flow_runs_proposal").on(t.projectId, t.groupId).where(sql`${t.agent} is not null`),
     uniqueIndex("flow_runs_approval").on(t.userId, t.projectId, t.approvalId),
     uniqueIndex("flow_runs_revision").on(t.projectId, t.projectedRevision),
     index("flow_runs_due").on(t.dueAt).where(sql`${t.dueAt} is not null`),

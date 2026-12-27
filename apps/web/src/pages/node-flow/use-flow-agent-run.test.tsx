@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test, { after, afterEach } from "node:test";
-import { createNodeFlowDocument, type RequestFlowRunAction } from "@repo/shared";
+import { createNodeFlowDocument, type FlowApproval, type RequestFlowRunAction } from "@repo/shared";
 import { installDomTestGlobals } from "@/lib/dom-test-setup";
 import { createNodeFlowNode, createNodeFlowRun } from "@/lib/node-flow";
 import type { NodeFlowRunApproval } from "./use-node-flow";
@@ -17,7 +17,7 @@ after(() => dom.restore());
 
 const projectId = "11111111-1111-4111-8111-111111111111";
 
-function setup(outcomes: Record<string, "succeeded" | "failed" | "blocked"> = {}) {
+function setup(outcomes: Record<string, "succeeded" | "failed" | "blocked"> = {}, feed?: unknown) {
   const document = createNodeFlowDocument();
   for (const id of ["a", "b"])
     document.nodes.push(
@@ -30,6 +30,7 @@ function setup(outcomes: Record<string, "succeeded" | "failed" | "blocked"> = {}
   const paid: Array<{ nodeId: string; cap?: number }> = [];
   const flow = {
     document,
+    save: async () => true,
     readDocument: () => document,
     cancel: async () => "cancelled",
     run: async (nodeId: string, approval: NodeFlowRunApproval) => {
@@ -51,7 +52,8 @@ function setup(outcomes: Record<string, "succeeded" | "failed" | "blocked"> = {}
   };
   const queryClient = new QueryClient();
   const hook = renderHook(
-    () => useFlowAgentRun({ flow: flow as never, availableMicroUsd: 100_000_000 }),
+    () =>
+      useFlowAgentRun({ flow: flow as never, feed: feed as never, availableMicroUsd: 100_000_000 }),
     {
       wrapper: ({ children }) => (
         <QueryClientProvider client={queryClient}>
@@ -168,4 +170,110 @@ test("a run stopped before submission stays on the card without calling the Agen
   });
   assert.equal(result.current.report, null);
   assert.ok(result.current.request);
+});
+
+test("an uncertain server start holds the grant, replays the same command and debits exactly once", async () => {
+  const sent: FlowApproval[] = [];
+  const feed = {
+    projectId,
+    list: { enabled: true, revision: 0, runs: [] },
+    refresh: async () => {},
+    approve: async (input: FlowApproval) => {
+      sent.push(input);
+      if (sent.length === 1) throw new Error("offline");
+      return true;
+    },
+  };
+  const { result, paid } = setup({}, feed);
+  act(() => result.current.setAutoBudgetMicroUsd(100_000_000));
+  act(() => {
+    const ack = result.current.submit(
+      request({ regenerate: true, automaticRedo: true, followUp: "Next" }),
+    );
+    assert.equal("receipt" in ack && ack.receipt.state, "awaiting_approval");
+  });
+  await waitFor(() => assert.equal(result.current.problem, "unconfirmed"));
+  assert.equal(result.current.held, true);
+  assert.equal(result.current.autoBudgetMicroUsd, 100_000_000);
+  assert.ok("error" in result.current.submit(request({ toolCallId: "race" })));
+  await act(async () => {
+    await Promise.all([result.current.approve(), result.current.approve()]);
+  });
+  assert.equal(sent.length, 2);
+  assert.deepEqual(sent[0], sent[1]);
+  assert.deepEqual(sent[0].baselines, { a: null, b: null });
+  assert.equal(sent[0].proposal?.automaticRedo, true);
+  assert.equal(result.current.autoBudgetMicroUsd, 100_000_000 - sent[0].total);
+  assert.equal(result.current.held, false);
+  assert.equal(result.current.report, null);
+  assert.deepEqual(paid, []);
+});
+test("an unaccepted purchase leaves the grant intact and never falls back to browser generation", async () => {
+  const feed = {
+    projectId,
+    list: { enabled: true, revision: 0, runs: [] },
+    refresh: async () => {},
+    approve: async () => false,
+  };
+  const { result, paid } = setup({}, feed);
+  act(() => result.current.setAutoBudgetMicroUsd(100_000_000));
+  act(() => void result.current.submit(request()));
+  await waitFor(() => assert.equal(result.current.running, false));
+  assert.equal(result.current.held, false);
+  assert.equal(result.current.autoBudgetMicroUsd, 100_000_000);
+  assert.ok(result.current.request);
+  assert.deepEqual(paid, []);
+});
+
+test("a second tab restores a proposal without auto-starting, even with an available grant", async () => {
+  let sends = 0;
+  const feed = {
+    projectId,
+    list: { enabled: true, revision: 0, runs: [], proposal: request() },
+    refresh: async () => {},
+    approve: async () => {
+      sends++;
+      return true;
+    },
+  };
+  const { result, paid } = setup({}, feed);
+  act(() => result.current.setAutoBudgetMicroUsd(100_000_000));
+  assert.ok(result.current.request);
+  assert.equal(sends, 0);
+  await act(async () => {
+    await result.current.approve();
+  });
+  assert.equal(sends, 1);
+  assert.equal(result.current.autoBudgetMicroUsd, 100_000_000);
+  assert.deepEqual(paid, []);
+});
+test("a lost response reconciles a held budget once from the feed without submitting again", async () => {
+  let command: FlowApproval | undefined;
+  const runs: unknown[] = [];
+  const feed = {
+    projectId,
+    list: { enabled: true, revision: 0, runs },
+    refresh: async () => {},
+    approve: async (input: FlowApproval) => {
+      command = input;
+      throw new Error("lost");
+    },
+  };
+  const { result, rerender } = setup({}, feed);
+  act(() => result.current.setAutoBudgetMicroUsd(100_000_000));
+  act(() => void result.current.submit(request()));
+  await waitFor(() => assert.equal(result.current.problem, "unconfirmed"));
+  assert.ok(command);
+  runs.push({
+    groupId: command.groupId,
+    approvalId: command.approvalId,
+    agent: {},
+    status: "completed",
+  });
+  rerender();
+  rerender();
+  assert.equal(result.current.autoBudgetMicroUsd, 100_000_000 - command.total);
+  assert.equal(result.current.held, false);
+  assert.equal(result.current.request, null);
+  assert.equal(result.current.report, null);
 });

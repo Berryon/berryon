@@ -1,11 +1,19 @@
 import "./output-review.test-support";
 import { randomUUID } from "node:crypto";
-import type { EditFlowAction, FlowAgentEditResult, FlowAgentGraph } from "@repo/shared";
+import type {
+  EditFlowAction,
+  FlowAgentEditResult,
+  FlowAgentGraph,
+  RequestFlowRunAction,
+} from "@repo/shared";
+import { flowProposalKey } from "@repo/shared";
 import { asc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../../db";
-import { agentEvents, agentMessages, agentRuns, projects } from "../../db/schema";
+import { agentEvents, agentMessages, agentRuns, flowRuns, projects } from "../../db/schema";
+import { env } from "../../env";
+import { listFlowRuns } from "../../lib/flow-runs";
 import { servicesMiddleware } from "../../middleware/services";
 import { createTestProject, createTestUser } from "../../test/setup";
 import actionsRoute from "./actions";
@@ -299,6 +307,122 @@ describe("POST /flow/chat", () => {
       .orderBy(asc(agentMessages.createdAt));
     expect(stored?.content).toEqual([runReport]);
     expect((await post("/chat", { ...rest, message: "Both", runReport })).status).toBe(400);
+  });
+
+  it("records the resolved proposal before dispatch and continues a saved report once across tabs", async () => {
+    const flag = env.FLOW_SERVER_RUNS;
+    env.FLOW_SERVER_RUNS = "true";
+    try {
+      const { model, post } = createApp((step) =>
+        step === 0
+          ? {
+              id: "plan",
+              name: "run_nodes",
+              input: { nodeIds: ["n2"], regenerate: true, followUp: "Check this shot" },
+            }
+          : "<message>Checked.</message>",
+      );
+      const { actions } = await drive(post, await post("/chat", body("Generate shot 3")), () => ({
+        success: true,
+        flowResult: {
+          created: {},
+          graph,
+          run: { state: "awaiting_approval", nodeIds: ["node-3"], totalMicroUsd: 10 },
+        },
+      }));
+      const proposal = actions[0] as unknown as RequestFlowRunAction;
+      const [saved] = await db
+        .select()
+        .from(agentEvents)
+        .where(eq(agentEvents.type, "flow_proposal"));
+      expect(saved.payload).toEqual(proposal);
+      expect((await listFlowRuns(owner, projectId)).proposal).toEqual(proposal);
+      const id = randomUUID();
+      await db.insert(flowRuns).values({
+        id,
+        userId: owner,
+        projectId,
+        groupId: flowProposalKey(proposal),
+        approvalId: randomUUID(),
+        commandHash: "test",
+        approvedMicroUsd: 10,
+        agent: { proposal, titles: {} },
+        status: "completed",
+        finishedAt: new Date(),
+        dueAt: null,
+      });
+      await db.insert(agentMessages).values({
+        id,
+        userId: owner,
+        projectId,
+        role: "user",
+        content: [
+          {
+            type: "flow_run",
+            followUp: "Check this shot",
+            automaticRedo: true,
+            nodes: [{ nodeId: "node-3", title: "Shot 3", result: "succeeded" }],
+          },
+        ],
+      });
+      expect(model.doStreamCalls).toHaveLength(1);
+      const send = () =>
+        post("/chat", { projectId, clientSubmissionId: randomUUID(), graph, continueRunId: id });
+      expect((await listFlowRuns(owner, projectId)).proposal).toBeUndefined();
+      const other = await createTestUser();
+      const foreign = await createTestProject(other.id);
+      expect(
+        (
+          await post("/chat", {
+            projectId: foreign.id,
+            graph,
+            clientSubmissionId: randomUUID(),
+            continueRunId: id,
+          })
+        ).status,
+      ).toBe(403);
+      const [message] = await db.select().from(agentMessages).where(eq(agentMessages.id, id));
+      expect(
+        (
+          await post("/chat", {
+            projectId,
+            graph,
+            clientSubmissionId: randomUUID(),
+            runReport: message.content[0],
+          })
+        ).status,
+      ).toBe(400);
+      await db
+        .update(agentMessages)
+        .set({
+          content: [
+            {
+              type: "flow_run",
+              nodes: [{ nodeId: "node-3", title: "Shot 3", result: "succeeded" }],
+            },
+          ],
+        })
+        .where(eq(agentMessages.id, id));
+      expect((await send()).status).toBe(400);
+      expect(model.doStreamCalls).toHaveLength(1);
+      await db
+        .update(agentMessages)
+        .set({ content: message.content })
+        .where(eq(agentMessages.id, id));
+      const responses = await Promise.all([send(), send()]);
+      const bodies = await Promise.all(responses.map((r) => r.text()));
+      expect(bodies.filter((b) => b.includes('"duplicate":true'))).toHaveLength(1);
+      expect(model.doStreamCalls).toHaveLength(2);
+      expect(
+        JSON.stringify(model.doStreamCalls[1].prompt).match(/Automatic canvas report/g),
+      ).toHaveLength(1);
+      expect(
+        (await db.select().from(agentMessages)).filter((m) => m.content[0]?.type === "flow_run"),
+      ).toHaveLength(1);
+      expect((await db.select().from(flowRuns))[0].continued).toBe(true);
+    } finally {
+      env.FLOW_SERVER_RUNS = flag;
+    }
   });
 
   it("shows the model the picture it asked for without storing it", async () => {

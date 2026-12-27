@@ -138,7 +138,7 @@ export const flowToolDefinitions: AgentToolDefinition[] = [
         .max(500)
         .nullish()
         .describe(
-          "The next step the user already asked for beyond these nodes. You are called again with the results. Leave it out when these nodes are everything the user asked to generate; never plan further stages, checks or videos on your own.",
+          "The next step the user already asked for beyond these nodes. The user can continue from the saved results. Leave it out when these nodes are everything the user asked to generate; never plan further stages, checks or videos on your own.",
         ),
       note: z
         .string()

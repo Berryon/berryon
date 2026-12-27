@@ -193,6 +193,7 @@ function NodeFlowEditor({
     billingEnabled,
   );
   const agentRun = useFlowAgentRun({
+    feed,
     flow,
     availableMicroUsd: billingEnabled ? account?.balanceMicroUsd : undefined,
     billingEnabled,

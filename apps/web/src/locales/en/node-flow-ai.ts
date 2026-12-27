@@ -75,6 +75,15 @@ export const nodeFlowAi = {
       },
     },
     run: {
+      continue: "Continue",
+      starting: "Confirming the start…",
+      serverHint:
+        "After the server confirms, you can close this tab. The price shown is the most you’ll pay. Editing inputs pauses remaining steps.",
+      changed: "Paused because inputs changed. Ask for a new plan.",
+      balance: "Not enough balance. Top up and request a new run.",
+      notStarted: "Not started",
+      partial: "Partial",
+
       title: "Generate these nodes",
       approve: "Generate {{cost}}",
       dismiss: "Not now",

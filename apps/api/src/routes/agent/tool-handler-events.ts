@@ -1,3 +1,4 @@
+import { requestFlowRunActionSchema } from "@repo/shared";
 import type { AgentToolHandler, SSEStream } from "./tool-execution";
 
 export async function emitCanvasAction(
@@ -7,6 +8,16 @@ export async function emitCanvasAction(
   tool: Parameters<AgentToolHandler>[0],
 ): Promise<void> {
   await ctx.beforeCanvasActionDispatch?.(tool);
+  if (action._type === "request_flow_run" && ctx.flowGraph?.recordProposal) {
+    const { runId, projectId } = ctx;
+    const payload = requestFlowRunActionSchema.parse({
+      ...action,
+      runId,
+      projectId,
+      toolCallId: tool.toolUseId,
+    });
+    await ctx.flowGraph.recordProposal(payload);
+  }
   await stream.writeSSE({
     event: "action",
     data: JSON.stringify({

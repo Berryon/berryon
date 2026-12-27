@@ -44,7 +44,7 @@ function card(overrides: Record<string, unknown> = {}, view: Record<string, unkn
   } as unknown as FlowAgentRunController;
   const result = render(
     <I18nextProvider i18n={i18n}>
-      <FlowAgentRunCard run={run} disabled={false} />
+      <FlowAgentRunCard run={run} disabled={false} onContinue={(id) => calls.push(id)} />
     </I18nextProvider>,
   );
   return { ...result, calls };
@@ -77,4 +77,39 @@ test("a running request offers Stop only, a failed one offers Retry", () => {
   const failed = card({}, { phase: "failed", failedNodeIds: ["a"] });
   fireEvent.click(failed.getByRole("button", { name: "Retry failed steps" }));
   assert.deepEqual(failed.calls, ["retry"]);
+});
+
+test("server history restores progress, review reasons and a single explicit continuation", () => {
+  const item = {
+    id: "server",
+    agent: { titles: { a: "Shot 1" }, continued: false },
+    steps: [{ phase: "succeeded", nodeId: "a" }],
+  };
+  const show = (fields: Record<string, unknown>) =>
+    card({ request: null, serverRuns: [{ ...item, ...fields }] });
+  const clean = show({ status: "completed" });
+  assert.equal(clean.queryByRole("button"), null);
+  clean.unmount();
+  const next = show({
+    status: "completed",
+    agent: { ...item.agent, followUp: "Inspect the frame" },
+  });
+  assert.deepEqual(next.calls, []);
+  fireEvent.click(next.getByRole("button", { name: "Continue" }));
+  assert.deepEqual(next.calls, ["server"]);
+  next.unmount();
+  const consumed = show({ status: "failed", agent: { ...item.agent, continued: true } });
+  assert.equal(consumed.queryByRole("button"), null);
+  consumed.unmount();
+  for (const [reason, copy] of [
+    ["FLOW_CHANGED", /inputs changed/],
+    ["INSUFFICIENT_BALANCE", /Not enough balance/],
+  ] as const) {
+    const review = show({ status: "review", reason });
+    assert.ok(review.getByText(copy));
+    assert.equal(review.queryByRole("button"), null);
+    review.unmount();
+  }
+  const active = show({ status: "active" });
+  assert.ok(active.getByRole("button", { name: "Stop run" }));
 });

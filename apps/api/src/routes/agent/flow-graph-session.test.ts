@@ -98,3 +98,20 @@ describe("FlowGraphSession", () => {
     });
   });
 });
+
+it("allows one automatic redo per reported node", () => {
+  const canvas = graph(node("a"), node("b"));
+  const report = {
+    type: "flow_run",
+    nodes: [{ nodeId: "a", title: "A", result: "succeeded" }],
+  } as const;
+  const first = new FlowGraphSession(canvas, { ...report, nodes: [...report.nodes] });
+  expect(first.resolveRun(["n1"], true)).toMatchObject({ automaticRedo: true });
+  const next = new FlowGraphSession(canvas, {
+    ...report,
+    nodes: [...report.nodes],
+    automaticRedo: true,
+  });
+  expect(next.resolveRun(["n1"], true)).toHaveProperty("error");
+  expect(next.resolveRun(["n2"], true)).toMatchObject({ automaticRedo: true });
+});

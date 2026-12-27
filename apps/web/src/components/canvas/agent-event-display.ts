@@ -77,6 +77,7 @@ export function getAgentEventDisplayItems(events: AgentEvent[]): AgentEventDispl
 function toDisplayEvent(event: AgentEvent, hasCanvasChange: boolean): AgentDisplayEvent | null {
   if (
     event.type === "tool_call" ||
+    event.type === "flow_proposal" ||
     event.type === "steering_applied" ||
     event.type === "question"
   ) {
