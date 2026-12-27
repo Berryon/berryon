@@ -208,11 +208,17 @@ function expandSpan(min: number, max: number, minSpan: number): [number, number]
   return [nextMin, nextMax];
 }
 
-function round4(value: number): number {
-  return Math.round(Math.min(1, Math.max(0, value)) * 10_000) / 10_000;
+function floor4(value: number): number {
+  const clamped = Math.min(1, Math.max(0, value));
+  return Math.floor(clamped * 10_000 + 1e-9) / 10_000;
 }
 
-function computeDeepSeekRegion(
+function ceil4(value: number): number {
+  const clamped = Math.min(1, Math.max(0, value));
+  return Math.ceil(clamped * 10_000 - 1e-9) / 10_000;
+}
+
+export function computeDeepSeekRegion(
   raw: NormalizedBox | undefined,
   width: number,
   height: number,
@@ -222,17 +228,17 @@ function computeDeepSeekRegion(
   const minSpanY = Math.min(1, MIN_REGION_CROP_PX / Math.max(height, 1));
   const [exMin, exMax] = expandSpan(raw.xMin, raw.xMax, minSpanX);
   const [eyMin, eyMax] = expandSpan(raw.yMin, raw.yMax, minSpanY);
-  let xMin = round4(exMin);
-  let xMax = round4(exMax);
-  let yMin = round4(eyMin);
-  let yMax = round4(eyMax);
+  let xMin = floor4(exMin);
+  let xMax = ceil4(exMax);
+  let yMin = floor4(eyMin);
+  let yMax = ceil4(eyMax);
   if (xMax <= xMin) {
     if (xMin >= 1) xMin = 0.9999;
-    else xMax = Math.min(1, round4(xMin + 0.0001));
+    else xMax = Math.min(1, ceil4(xMin + 0.0001));
   }
   if (yMax <= yMin) {
     if (yMin >= 1) yMin = 0.9999;
-    else yMax = Math.min(1, round4(yMin + 0.0001));
+    else yMax = Math.min(1, ceil4(yMin + 0.0001));
   }
   if (xMin === 0 && yMin === 0 && xMax === 1 && yMax === 1) return undefined;
   return { x_min: xMin, y_min: yMin, x_max: xMax, y_max: yMax };
@@ -252,7 +258,12 @@ async function prepareImageSearchPayload(
   signal: AbortSignal,
 ): Promise<{ base64: string; region?: DeepSeekRegion }> {
   const [
-    { availableImageReferences, isReferenceUrlAllowedForProject, referenceShapeId },
+    {
+      availableImageReferences,
+      isReferenceUrlAllowedForProject,
+      isResourceKeyAllowedForProject,
+      referenceShapeId,
+    },
     { assertMediaResourceAccess, mediaResourceKey },
     { readR2Bytes },
   ] = await Promise.all([
@@ -309,7 +320,11 @@ async function prepareImageSearchPayload(
     );
   }
   const key = safeResourceKey(mediaResourceKey, targetUrl);
-  if (!key || !isReferenceUrlAllowedForProject(targetUrl, ctx.projectId)) {
+  if (
+    !key ||
+    !isResourceKeyAllowedForProject(key, ctx.projectId) ||
+    !isReferenceUrlAllowedForProject(targetUrl, ctx.projectId)
+  ) {
     throw new LocalSearchError(
       "WEB_SEARCH_IMAGE_FORBIDDEN",
       "The image is not accessible in this project.",

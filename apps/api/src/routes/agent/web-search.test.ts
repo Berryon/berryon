@@ -1,8 +1,10 @@
+import fc from "fast-check";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { env } from "../../env";
+import { isReferenceUrlAllowedForProject, isResourceKeyAllowedForProject } from "./prompt-messages";
 import type { EmitActionContext, SSEStream } from "./tool-execution";
-import { handleWebSearch, webSearchInputSchema } from "./web-search";
+import { computeDeepSeekRegion, handleWebSearch, webSearchInputSchema } from "./web-search";
 
 const mockRecordAgentRunUsage = vi.fn(async () => undefined);
 const mockAssertMediaResourceAccess = vi.fn(async () => undefined);
@@ -434,5 +436,132 @@ describe("handleWebSearch", () => {
     );
     expect(result.status).toBe("error");
     expect(result.errorCode).toBe("WEB_SEARCH_BLOCKED");
+  });
+
+  it("blocks normalized cross-project resource keys and releases budget before reading bytes", async () => {
+    const prevPublicUrl = process.env.S3_PUBLIC_URL;
+    const prevForcePath = process.env.S3_FORCE_PATH_STYLE;
+    const prevBucket = process.env.S3_BUCKET_NAME;
+    process.env.S3_PUBLIC_URL = "https://s3.example.com";
+    process.env.S3_FORCE_PATH_STYLE = "true";
+    process.env.S3_BUCKET_NAME = "berryon-media";
+    try {
+      expect(isResourceKeyAllowedForProject("projects/proj-1/hero.jpg", "proj-1")).toBe(true);
+      expect(isResourceKeyAllowedForProject("projects/proj-2/secret.jpg", "proj-1")).toBe(false);
+      expect(isResourceKeyAllowedForProject("/projects/proj-2/secret.jpg", "proj-1")).toBe(false);
+      expect(isResourceKeyAllowedForProject("projects/proj-1/../proj-2/secret.jpg", "proj-1")).toBe(
+        false,
+      );
+      expect(
+        isReferenceUrlAllowedForProject(
+          "https://cdn.berryon.ai//projects/proj-2/secret.jpg",
+          "proj-1",
+        ),
+      ).toBe(false);
+      expect(
+        isReferenceUrlAllowedForProject(
+          "https://cdn.berryon.ai/projects%2fproj-2%2fsecret.jpg",
+          "proj-1",
+        ),
+      ).toBe(false);
+      expect(
+        isReferenceUrlAllowedForProject(
+          "https://cdn.berryon.ai/projects/proj-1/%2e%2e/proj-2/secret.jpg",
+          "proj-1",
+        ),
+      ).toBe(false);
+      expect(
+        isReferenceUrlAllowedForProject(
+          "https://s3.example.com/berryon-media/projects/proj-2/secret.jpg",
+          "proj-1",
+        ),
+      ).toBe(false);
+      expect(
+        isReferenceUrlAllowedForProject(
+          "https://s3.example.com/berryon-media/projects/proj-1/hero.jpg",
+          "proj-1",
+        ),
+      ).toBe(true);
+    } finally {
+      if (prevPublicUrl === undefined) delete process.env.S3_PUBLIC_URL;
+      else process.env.S3_PUBLIC_URL = prevPublicUrl;
+      if (prevForcePath === undefined) delete process.env.S3_FORCE_PATH_STYLE;
+      else process.env.S3_FORCE_PATH_STYLE = prevForcePath;
+      if (prevBucket === undefined) delete process.env.S3_BUCKET_NAME;
+      else process.env.S3_BUCKET_NAME = prevBucket;
+    }
+
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", fetchMock);
+    const foreignPinCtx = makeContext({
+      imagePins: {
+        carried: false,
+        pins: [
+          {
+            id: "pin-foreign",
+            number: 1,
+            image: { url: "https://cdn.berryon.ai//projects/proj-2/secret.jpg" },
+            x: 0.5,
+            y: 0.5,
+          },
+        ],
+      },
+    });
+    const denied = await handleWebSearch(
+      {
+        toolUseId: "tc-foreign",
+        name: "web_search",
+        input: { mode: "image_to_image", pinNumber: 1 },
+      },
+      makeStream(),
+      foreignPinCtx,
+    );
+    expect(denied.status).toBe("error");
+    expect(denied.errorCode).toBe("WEB_SEARCH_IMAGE_FORBIDDEN");
+    expect(foreignPinCtx.webSearchBudget?.attempts).toBe(0);
+    expect(mockReadR2Bytes).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rounds expanded regions outward so minimum pixel span holds", () => {
+    const exact2048 = computeDeepSeekRegion(
+      { xMin: 0.5, yMin: 0.5, xMax: 0.501, yMax: 0.501 },
+      2048,
+      2048,
+    );
+    expect(exact2048).toBeDefined();
+    expect(exact2048!.x_max - exact2048!.x_min).toBeGreaterThanOrEqual(0.008 - 1e-9);
+    expect(exact2048!.y_max - exact2048!.y_min).toBeGreaterThanOrEqual(0.008 - 1e-9);
+    expect((exact2048!.x_max - exact2048!.x_min) * 2048).toBeGreaterThanOrEqual(16);
+    expect((exact2048!.y_max - exact2048!.y_min) * 2048).toBeGreaterThanOrEqual(16);
+
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 10, max: 2048 }),
+        fc.integer({ min: 10, max: 2048 }),
+        fc.double({ min: 0, max: 0.99, noNaN: true, noDefaultInfinity: true }),
+        fc.double({ min: 0.0001, max: 1, noNaN: true, noDefaultInfinity: true }),
+        fc.double({ min: 0, max: 0.99, noNaN: true, noDefaultInfinity: true }),
+        fc.double({ min: 0.0001, max: 1, noNaN: true, noDefaultInfinity: true }),
+        (width, height, xMin, dx, yMin, dy) => {
+          const xMax = Math.min(1, xMin + dx);
+          const yMax = Math.min(1, yMin + dy);
+          const region = computeDeepSeekRegion({ xMin, yMin, xMax, yMax }, width, height);
+          if (!region) return;
+          expect(region.x_min).toBeGreaterThanOrEqual(0);
+          expect(region.y_min).toBeGreaterThanOrEqual(0);
+          expect(region.x_max).toBeLessThanOrEqual(1);
+          expect(region.y_max).toBeLessThanOrEqual(1);
+          expect(region.x_max).toBeGreaterThan(region.x_min);
+          expect(region.y_max).toBeGreaterThan(region.y_min);
+          expect((region.x_max - region.x_min) * width).toBeGreaterThanOrEqual(
+            Math.min(width, 16) - 1e-6,
+          );
+          expect((region.y_max - region.y_min) * height).toBeGreaterThanOrEqual(
+            Math.min(height, 16) - 1e-6,
+          );
+        },
+      ),
+    );
   });
 });
