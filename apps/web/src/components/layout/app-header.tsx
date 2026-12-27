@@ -246,10 +246,12 @@ export function AppHeader({
                 <GearSix className="mr-2 h-4 w-4" />
                 {t("app:header.settings")}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => openSettingsModal("billing")}>
-                <CreditCard className="mr-2 h-4 w-4" />
-                {t("app:header.billing")}
-              </DropdownMenuItem>
+              {billingEnabled ? (
+                <DropdownMenuItem onClick={() => openSettingsModal("billing")}>
+                  <CreditCard className="mr-2 h-4 w-4" />
+                  {t("app:header.billing")}
+                </DropdownMenuItem>
+              ) : null}
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
                 <a href={MARKETING_PRIVACY_URL}>
