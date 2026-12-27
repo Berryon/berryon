@@ -26,7 +26,7 @@ export const flowAgentNodeSnapshotSchema = z.object({
     .max(MAX_FLOW_AGENT_TEXT + 10_000)
     .optional(),
   settings: flowAgentNodeSettingsSchema.optional(),
-  hasMedia: z.boolean().optional(),
+  mediaUrl: z.string().min(1).max(2_048).optional(),
   running: z.boolean().optional(),
   awaitingApproval: z.boolean().optional(),
   revision: z.string().min(1).max(32),
@@ -88,6 +88,7 @@ export const requestFlowRunActionSchema = z.object({
   toolCallId: z.string().min(1),
   nodeIds: z.array(nodeRefSchema).min(1).max(50),
   regenerate: z.boolean(),
+  automaticRedo: z.boolean().optional(),
   followUp: z.string().trim().min(1).max(500).optional(),
   expectedRevisions: z.record(nodeRefSchema, z.string().min(1).max(32)),
 });
@@ -104,6 +105,7 @@ export const FLOW_AGENT_RUN_RESULTS = ["succeeded", "failed", "not_started"] as 
 
 export const flowAgentRunReportSchema = z.object({
   type: z.literal("flow_run"),
+  automaticRedo: z.boolean().optional(),
   followUp: z.string().trim().min(1).max(500).optional(),
   nodes: z
     .array(

@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { createMockServices } from "../../test/mocks";
 import { FlowGraphSession } from "./flow-graph-session";
-import { flowRunNotice, handleEditFlow, handleReadFlow, handleRunNodes } from "./flow-tools";
+import { FlowMediaViews } from "./flow-media-views";
+import {
+  flowRunNotice,
+  handleEditFlow,
+  handleInspectMedia,
+  handleReadFlow,
+  handleRunNodes,
+} from "./flow-tools";
 import type { EmitActionContext } from "./tool-execution";
 import { createAgentToolSearchState } from "./tool-search";
 import { buildFlowAgentTools } from "./tools";
@@ -34,6 +41,7 @@ describe("flow tools", () => {
     const tools = await buildFlowAgentTools();
     expect(tools.map((tool) => tool.name)).toEqual([
       "read_flow",
+      "inspect_media",
       "list_models",
       "edit_flow",
       "run_nodes",
@@ -84,6 +92,58 @@ describe("flow tools", () => {
       );
     expect(await read("n1")).toEqual({ status: "success" });
     expect(await read("real-id")).toMatchObject({ status: "error" });
+  });
+
+  it("shows pictures it can open and says why it cannot show the rest", async () => {
+    const { ctx, writeSSE } = setup();
+    const mediaUrl = "https://img.berryon.ai/a.png";
+    ctx.flowGraph = new FlowGraphSession({
+      nodes: [
+        { id: "a", type: "image", mediaUrl, revision: "r1" },
+        { id: "b", type: "video", revision: "r2" },
+        { id: "c", type: "audio", mediaUrl, revision: "r3" },
+      ],
+      edges: [],
+      selectedNodeIds: [],
+    });
+    ctx.flowMedia = new FlowMediaViews(async () => Buffer.from("x"));
+    const inspect = (...nodeIds: string[]) =>
+      handleInspectMedia(
+        { toolUseId: "look", name: "inspect_media", input: { nodeIds } },
+        { writeSSE },
+        ctx,
+      );
+    expect(await inspect("n1", "n2", "n3", "n8")).toEqual({ status: "success" });
+    const text = ctx.toolResultTexts[0]?.text ?? "";
+    expect(text).toContain("n1: shown below.");
+    expect(text).toContain("n2: has no media yet.");
+    expect(text).toContain("n3: is not visual (audio)");
+    expect(text).toContain("n8: no such node.");
+    expect(text).not.toContain("https://");
+    expect(await inspect("n2")).toMatchObject({ status: "error" });
+  });
+
+  it("lets the Agent redo a node on its own once", async () => {
+    const graph = {
+      nodes: [
+        { id: "a", type: "image" as const, revision: "r1" },
+        { id: "b", type: "image" as const, revision: "r2" },
+      ],
+      edges: [],
+      selectedNodeIds: [],
+    };
+    const report = (automaticRedo: boolean) => ({
+      type: "flow_run" as const,
+      ...(automaticRedo && { automaticRedo }),
+      nodes: [{ nodeId: "a", title: "", result: "succeeded" as const }],
+    });
+    const asked = new FlowGraphSession(graph).resolveRun(["n1"], true);
+    expect(asked).not.toHaveProperty("automaticRedo");
+    const first = new FlowGraphSession(graph, report(false)).resolveRun(["n1"], true);
+    expect(first).toMatchObject({ automaticRedo: true, nodeIds: ["a"] });
+    const session = new FlowGraphSession(graph, report(true));
+    expect(session.resolveRun(["n1"], true)).toMatchObject({ error: expect.any(String) });
+    expect(session.resolveRun(["n2"], false)).toMatchObject({ nodeIds: ["b"] });
   });
 
   it("requests runnable nodes only and never claims they were generated", async () => {

@@ -7,6 +7,7 @@ const TOOL_ACTION_LABELS: Record<string, string> = {
   web_fetch: "读取网页",
   read_canvas: "查看画布",
   read_flow: "读取节点",
+  inspect_media: "查看画面",
   list_models: "查看模型",
   edit_flow: "修改画布",
   run_nodes: "申请生成",

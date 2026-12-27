@@ -62,6 +62,7 @@ export interface RunMastraAgentRuntimeParams {
   canvasShapeIds?: string[];
   canvasContext?: AgentContextInput;
   flowGraph?: FlowGraphSession;
+  flowMedia?: EmitActionContext["flowMedia"];
   taskSummaries?: AgentTaskSummary[];
   enableCanvasHarness?: boolean;
   contextBudget?: ContextBudgetTelemetry;

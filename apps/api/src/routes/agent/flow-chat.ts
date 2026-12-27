@@ -23,6 +23,8 @@ import { err, errors, ok } from "../../lib/response";
 import { verifyProjectAccess } from "../ai-images/helpers";
 import { finalizeAgentRun, startAgentRun } from "./agent-run-persistence";
 import { FlowGraphSession } from "./flow-graph-session";
+import { renderFlowMedia } from "./flow-media-render";
+import { FlowMediaViews } from "./flow-media-views";
 import { buildFlowSystemBlocks, buildFlowUserMessage } from "./flow-prompt";
 import { loadRecentGenerationTaskSummaries } from "./generation-task-context";
 import {
@@ -32,6 +34,7 @@ import {
 } from "./mastra-model";
 import { runMastraAgentRuntime } from "./mastra-runtime";
 import { loadRecentAgentMessageHistory } from "./message-history";
+import { modelWithImageViews } from "./pin-model-views";
 import { formatFlowRunReport, formatHistoryMessageContent } from "./prompt-messages";
 import {
   conversationLanguage,
@@ -45,10 +48,12 @@ const flowChatLogger = appLogger.child({ component: "flow-agent-chat" });
 
 export interface FlowChatRouteOptions {
   createModel?: typeof createMastraModel;
+  renderMedia?: typeof renderFlowMedia;
 }
 
 export function createFlowChatRoute({
   createModel = createMastraModel,
+  renderMedia = renderFlowMedia,
 }: FlowChatRouteOptions = {}) {
   const route = new Hono();
   route.onError((error, c) => {
@@ -125,7 +130,8 @@ export function createFlowChatRoute({
       const content = formatHistoryMessageContent(role, entry.content);
       return content.trim() ? [{ role, content }] : [];
     });
-    const flowGraph = new FlowGraphSession(graph);
+    const flowGraph = new FlowGraphSession(graph, runReport);
+    const flowMedia = new FlowMediaViews((node, signal) => renderMedia(userId, node, signal));
     const content: AgentMessageSegment[] = [runReport ?? { type: "text", content: message ?? "" }];
     const userText = runReport
       ? formatFlowRunReport(runReport, (nodeId) => flowGraph.describeIds([nodeId]))
@@ -177,7 +183,7 @@ export function createFlowChatRoute({
     return streamSSE(c, (stream) =>
       runMastraAgentRuntime({
         stream,
-        model: model.model,
+        model: modelWithImageViews(model.model, flowMedia.images),
         identity: model.identity,
         request,
         runId,
@@ -188,6 +194,7 @@ export function createFlowChatRoute({
         taskSummaries,
         aiService: c.var.aiService,
         flowGraph,
+        flowMedia,
         waitForCanvasActionAcknowledgements: true,
       }).finally(() => settleAgentRunChargeSafely(runId)),
     );

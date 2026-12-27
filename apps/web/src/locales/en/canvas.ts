@@ -201,6 +201,7 @@ export const canvas = {
       inspectImage: "Inspect image",
       readCanvas: "Inspect canvas",
       readFlow: "Read nodes",
+      inspectMedia: "Look at media",
       listModels: "List models",
       editFlow: "Edit canvas",
       runNodes: "Request generation",

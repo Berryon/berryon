@@ -15,6 +15,7 @@ import type { NodeFlowGroupExecutionStepOutcome } from "./node-flow-group-execut
 
 export interface FlowAgentRunRequest extends NodeFlowExecutionTarget {
   followUp?: string;
+  automaticRedo?: boolean;
 }
 
 const REASONS: Record<NodeFlowGroupExecutionReason, string> = {
@@ -49,7 +50,7 @@ export function prepareFlowAgentRun(
   document: NodeFlowDocument,
   action: Pick<
     RequestFlowRunAction,
-    "toolCallId" | "nodeIds" | "regenerate" | "followUp" | "expectedRevisions"
+    "toolCallId" | "nodeIds" | "regenerate" | "automaticRedo" | "followUp" | "expectedRevisions"
   >,
   options: {
     title: string;
@@ -65,6 +66,7 @@ export function prepareFlowAgentRun(
     title: options.title,
     nodeIds: action.nodeIds,
     ...(action.followUp && { followUp: action.followUp }),
+    ...(action.automaticRedo && { automaticRedo: true }),
     ...(action.regenerate && {
       regenerate: Object.fromEntries(
         action.nodeIds.map((id) => [id, getNodeFlowRun(document, id)?.id ?? null]),
@@ -113,5 +115,10 @@ export function buildFlowAgentRunReport(
       return { ...base, result: "failed" as const, ...(error && { error }) };
     });
   if (nodes.length === 0) return null;
-  return { type: "flow_run", ...(request.followUp && { followUp: request.followUp }), nodes };
+  return {
+    type: "flow_run",
+    ...(request.followUp && { followUp: request.followUp }),
+    ...(request.automaticRedo && { automaticRedo: true }),
+    nodes,
+  };
 }

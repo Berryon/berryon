@@ -139,6 +139,7 @@ export async function runMastraAgentRuntime({
   canvasShapeIds,
   canvasContext,
   flowGraph,
+  flowMedia,
   taskSummaries,
   enableCanvasHarness = false,
   contextBudget,
@@ -438,6 +439,7 @@ export async function runMastraAgentRuntime({
     canvasShapeIds: canvasShapeIds ? new Set(canvasShapeIds) : undefined,
     canvasContext,
     flowGraph,
+    flowMedia,
     taskSummaries,
     enableCanvasHarness,
     trustedUserText,
@@ -767,15 +769,17 @@ export async function runMastraAgentRuntime({
         }
         const canvasImages = pendingCanvasImages;
         pendingCanvasImages = [];
+        const flowObservation = flowMedia?.takeObservation(`${runId}-${stepNumber}`) ?? [];
         const canvasObservation = {
           ...(systemWithRepair ? { systemMessages: systemWithRepair } : {}),
-          ...(canvasImages.length > 0 || steeringMessages.length > 0
+          ...(canvasImages.length + flowObservation.length + steeringMessages.length > 0
             ? {
                 messages: [
                   ...messages,
                   ...(canvasImages.length > 0
                     ? [buildCanvasImageObservationMessage(runId, toolRecords.length, canvasImages)]
                     : []),
+                  ...flowObservation,
                   ...toMastraSteeringMessages(steeringMessages, runId, stepNumber),
                 ],
               }
