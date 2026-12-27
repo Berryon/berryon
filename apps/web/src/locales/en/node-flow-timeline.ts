@@ -46,4 +46,30 @@ export const timeline = {
   quality720p: "720p (2.5 Mbps, smaller file)",
   uploading: "Uploading…",
   uploadFailed: "Upload failed. Please try again.",
+  editorHandoff: {
+    title: "Continue in an editor",
+    hint: "Download the original clips plus a project file to keep editing in Premiere, DaVinci Resolve, CapCut or 剪映.",
+    fcpxml: "Premiere / DaVinci Resolve (.xml)",
+    capcut: "CapCut / 剪映 (experimental)",
+    capcutHint:
+      "The CapCut draft format is unofficial and newer versions may refuse it. If it fails, use the XML export instead.",
+    preparing: "Preparing…",
+    failed: "Could not build the editor project. Try again.",
+  },
+  editorReadme: {
+    title: "Editor project",
+    intro:
+      "This ZIP contains the original media and a project file that rebuilds the film cut in a video editor.",
+    notes: "What was simplified:",
+    fade: "Fade transitions were exported as hard cuts.",
+    ducking: "Music ducking was not applied; music plays at a constant volume.",
+    musicLoop: "Music is placed once at the start; loop it if it is shorter than the film.",
+    captionsDefaultStyle: "Captions use the editor's default text style.",
+    mediaList: "Media files:",
+    relink: "If the editor reports offline media, relink the clips to the files in this folder.",
+    capcutExperimental:
+      "The CapCut / 剪映 draft format is unofficial and newer versions may refuse this file.",
+    capcutSuggestXml:
+      "If it will not open, use the Premiere / DaVinci Resolve (.xml) export instead.",
+  },
 };
