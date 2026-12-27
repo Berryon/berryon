@@ -1,8 +1,12 @@
+import path from "node:path";
+import { DatabaseOpenError, latestBackup, restoreDatabase } from "@repo/api/desktop-backup";
 import type { DesktopRuntimeHandle, DesktopRuntimeOptions } from "@repo/api/desktop-runtime";
 import { startDesktopRuntime } from "@repo/api/desktop-runtime";
+import { createShutdownHandler } from "./shutdown";
+import { acquireWorkspaceLock } from "./workspace-lock";
 
 type HostMessage =
-  | { type: "init"; options: DesktopRuntimeOptions }
+  | { type: "init"; options: DesktopRuntimeOptions; restore?: string }
   | { type: "pause-worker" }
   | { type: "resume-worker" }
   | { type: "set-allow-local-byok"; enabled: boolean }
@@ -18,23 +22,13 @@ const parentPort = (
 ).parentPort;
 
 let runtime: DesktopRuntimeHandle | null = null;
-let shuttingDown = false;
-
-async function handleShutdown() {
-  if (shuttingDown) return;
-  shuttingDown = true;
-  try {
-    if (runtime) {
-      await runtime.shutdown();
-      runtime = null;
-    }
+const handleShutdown = createShutdownHandler(
+  async () => {
+    await runtime?.shutdown();
     parentPort?.postMessage({ type: "shutdown-complete" });
-  } catch (error) {
-    console.error("[Desktop Backend] Shutdown error:", error);
-  } finally {
-    process.exit(0);
-  }
-}
+  },
+  (code) => process.exit(code),
+);
 
 if (!parentPort) {
   console.error("[Desktop Backend] Must be launched inside an Electron utilityProcess");
@@ -45,7 +39,12 @@ parentPort.on("message", async ({ data }) => {
   if (!data || typeof data !== "object") return;
 
   if (data.type === "init") {
+    const pgdata = path.join(data.options.dataDir, "pgdata");
     try {
+      const lock = acquireWorkspaceLock(data.options.dataDir);
+      process.once("exit", () => lock.close());
+      parentPort.postMessage({ type: "preparing-database" });
+      if (data.restore) restoreDatabase(pgdata, data.restore);
       runtime = await startDesktopRuntime(data.options);
       parentPort.postMessage({
         type: "ready",
@@ -57,7 +56,20 @@ parentPort.on("message", async ({ data }) => {
     } catch (error) {
       const message = error instanceof Error ? error.stack || error.message : String(error);
       console.error("[Desktop Backend] Startup failed:", message);
-      parentPort.postMessage({ type: "error", message });
+      let backup: string | undefined;
+      if (error instanceof DatabaseOpenError) {
+        try {
+          backup = latestBackup(pgdata);
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      parentPort.postMessage({
+        type: "error",
+        message: error instanceof Error ? error.message : message,
+        backup,
+      });
+      setTimeout(() => process.exit(1), 1000);
     }
     return;
   }
@@ -88,8 +100,8 @@ parentPort.on("message", async ({ data }) => {
 });
 
 process.on("SIGTERM", () => {
-  void handleShutdown();
+  void handleShutdown(true);
 });
 process.on("SIGINT", () => {
-  void handleShutdown();
+  void handleShutdown(true);
 });

@@ -1,8 +1,8 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { loadOrCreateDesktopSecrets, type SafeStorageAdapter } from "./secrets";
+import { loadOrCreateDesktopSecrets, type SafeStorageAdapter, unlockSecrets } from "./secrets";
 
 describe("desktop secrets", () => {
   const dirs: string[] = [];
@@ -79,4 +79,33 @@ describe("desktop secrets", () => {
     expect(disk).toContain('"encrypted": true');
     expect(disk).not.toContain(initial.betterAuthSecret);
   });
+});
+
+it("keeps denied secrets on quit and retry and backs them up before explicit reset", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "berryon-keys-"));
+  try {
+    let denied = false;
+    const storage = {
+      isEncryptionAvailable: () => true,
+      encryptString: (s: string) => Buffer.from(s),
+      decryptString: (b: Buffer) => {
+        if (denied) throw new Error("denied");
+        return b.toString();
+      },
+    };
+    const original = loadOrCreateDesktopSecrets(dir, storage);
+    denied = true;
+    expect(await unlockSecrets(dir, storage, async () => "quit")).toBeNull();
+    expect(
+      await unlockSecrets(dir, storage, async () => {
+        denied = false;
+        return "retry";
+      }),
+    ).toEqual(original);
+    denied = true;
+    expect(await unlockSecrets(dir, storage, async () => "reset")).not.toEqual(original);
+    expect(readdirSync(dir)).toHaveLength(2);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

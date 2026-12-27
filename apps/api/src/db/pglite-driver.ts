@@ -1,11 +1,12 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import crypto from "node:crypto";
-import { mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { PGlite, type Results } from "@electric-sql/pglite";
 import type { DbClient, Pool, PoolClient, QueryResult, TxClient } from "@mastra/pg";
 import { drizzle, type PgliteDatabase } from "drizzle-orm/pglite";
 import type { BackfillSqlTag } from "./backfill-project-editor-types";
+import { backupDatabase, DatabaseOpenError, latestBackup } from "./desktop-backup";
 import * as schema from "./schema";
 
 export type ArrayLikeExecuteResult<T> = T[] & Results<T>;
@@ -86,11 +87,27 @@ export interface PgliteDatabaseHandle {
 }
 
 export async function createPgliteDatabase(dataDir?: string): Promise<PgliteDatabaseHandle> {
+  let client: PGlite;
   if (dataDir && dataDir !== "memory://") {
-    mkdirSync(dataDir, { recursive: true });
+    try {
+      mkdirSync(dataDir, { recursive: true });
+      if (
+        !existsSync(path.join(dataDir, "PG_VERSION")) &&
+        (readdirSync(dataDir).length ||
+          (process.env.DESKTOP_MODE === "true" && latestBackup(dataDir)))
+      ) {
+        throw new Error("Missing database version file");
+      }
+      client = await PGlite.create({
+        dataDir,
+        startParams: PGlite.defaultStartParams.filter((param) => param !== "-F"),
+      });
+    } catch (error) {
+      throw new DatabaseOpenError(error);
+    }
+  } else {
+    client = await PGlite.create();
   }
-  const client =
-    dataDir && dataDir !== "memory://" ? await PGlite.create({ dataDir }) : await PGlite.create();
   const rawDb = drizzle(client, { schema });
   const db = wrapExecutor(rawDb);
   return { client, db };
@@ -131,6 +148,16 @@ export async function runPgliteMigrations(
     );
   }
 
+  const backupDir =
+    process.env.DESKTOP_MODE === "true" && client.dataDir === process.env.PGLITE_DATA_DIR
+      ? client.dataDir
+      : undefined;
+  const backup = async (kind: "upgrade" | "startup") => {
+    if (!backupDir) return;
+    await client.exec("CHECKPOINT");
+    backupDatabase(backupDir, kind);
+  };
+  if (lastRow && lastCreatedAt < maxJournalWhen) await backup("upgrade");
   let applied = 0;
   let skipped = 0;
   for (const entry of journal.entries) {
@@ -154,6 +181,7 @@ export async function runPgliteMigrations(
     applied += 1;
   }
 
+  if (!lastRow || !applied) await backup("startup");
   return { applied, skipped };
 }
 

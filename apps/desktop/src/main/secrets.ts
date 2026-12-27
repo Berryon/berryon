@@ -1,5 +1,12 @@
 import crypto from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 
 export interface SafeStorageAdapter {
@@ -37,13 +44,14 @@ function writeSecretsAtomically(filePath: string, payload: StoredSecretsFile): v
 export function loadOrCreateDesktopSecrets(
   configDir: string,
   safeStorage: SafeStorageAdapter,
+  reset = false,
 ): DesktopSecrets {
   mkdirSync(configDir, { recursive: true });
   const filePath = path.join(configDir, SECRETS_FILENAME);
   const backend = safeStorage.getSelectedStorageBackend?.();
   const strongEncryption = safeStorage.isEncryptionAvailable() && backend !== "basic_text";
 
-  if (existsSync(filePath)) {
+  if (!reset && existsSync(filePath)) {
     const raw = JSON.parse(readFileSync(filePath, "utf8")) as StoredSecretsFile;
     if (
       raw.version !== 1 ||
@@ -107,4 +115,25 @@ export function loadOrCreateDesktopSecrets(
     byokEncryptionKey,
     weakStorageWarning: !strongEncryption,
   };
+}
+
+export async function unlockSecrets(
+  configDir: string,
+  storage: SafeStorageAdapter,
+  choose: () => Promise<"retry" | "quit" | "reset">,
+) {
+  for (;;) {
+    try {
+      return loadOrCreateDesktopSecrets(configDir, storage);
+    } catch (error) {
+      const file = path.join(configDir, SECRETS_FILENAME);
+      if (!existsSync(file)) throw error;
+      const action = await choose();
+      if (action === "quit") return null;
+      if (action === "reset") {
+        copyFileSync(file, `${file}.saved-${crypto.randomUUID()}`);
+        return loadOrCreateDesktopSecrets(configDir, storage, true);
+      }
+    }
+  }
 }

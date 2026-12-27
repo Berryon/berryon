@@ -1,10 +1,11 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { backfillPendingProjectEditorTypes } from "./backfill-project-editor-types";
+import { DatabaseOpenError, latestBackup, restoreDatabase } from "./desktop-backup";
 import {
   createPgliteDatabase,
   createPgliteMastraDbClient,
@@ -20,9 +21,41 @@ describe("pglite-driver", () => {
   const tempDirs: string[] = [];
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     for (const dir of tempDirs.splice(0)) {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it("restores a checkpoint made before pending migrations and refuses a missing version file", async () => {
+    const root = mkdtempSync(path.join(tmpdir(), "berryon-migrate-"));
+    tempDirs.push(root);
+    const pgdata = path.join(root, "pgdata");
+    vi.stubEnv("DESKTOP_MODE", "true");
+    vi.stubEnv("PGLITE_DATA_DIR", pgdata);
+    const { client } = await createPgliteDatabase(pgdata);
+    expect((await client.query("show fsync")).rows).toEqual([{ fsync: "on" }]);
+    mkdirSync(path.join(root, "meta"));
+    const entries = [{ tag: "initial", when: 1 }];
+    const journal = path.join(root, "meta", "_journal.json");
+    writeFileSync(journal, JSON.stringify({ entries }));
+    writeFileSync(path.join(root, "initial.sql"), "create table projects(id int)");
+    await runPgliteMigrations(client, root);
+    expect(latestBackup(pgdata)).toContain("startup");
+    await client.exec("insert into projects values(123)");
+    entries.push({ tag: "next", when: 2 });
+    writeFileSync(journal, JSON.stringify({ entries }));
+    writeFileSync(path.join(root, "next.sql"), "drop table projects");
+    await runPgliteMigrations(client, root);
+    await client.close();
+    const name = latestBackup(pgdata)!;
+    expect(name).toContain("upgrade");
+    unlinkSync(path.join(pgdata, "PG_VERSION"));
+    await expect(createPgliteDatabase(pgdata)).rejects.toBeInstanceOf(DatabaseOpenError);
+    restoreDatabase(pgdata, name);
+    const restored = await createPgliteDatabase(pgdata);
+    expect((await restored.client.query("select * from projects")).rows).toEqual([{ id: 123 }]);
+    await restored.client.close();
   });
 
   it("normalizes PGlite results into array-like rows preserving .rows", () => {

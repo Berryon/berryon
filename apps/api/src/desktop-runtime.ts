@@ -485,10 +485,6 @@ export async function startDesktopRuntime(
       if (uploadCleanupTimer) clearInterval(uploadCleanupTimer);
       shutdownController.abort();
       await pauseWorker();
-      await Promise.allSettled([
-        questionRecoveryInFlight ?? Promise.resolve(),
-        uploadCleanupInFlight ?? Promise.resolve(),
-      ]);
       server.closeIdleConnections?.();
       await new Promise<void>((resolve) => {
         const forceTimer = setTimeout(() => {

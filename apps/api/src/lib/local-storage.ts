@@ -167,8 +167,13 @@ async function writeSidecar(rootDir: string, key: string, meta: SidecarMetadata)
   const metaPath = resolveMetaPath(rootDir, key);
   await mkdir(path.dirname(metaPath), { recursive: true });
   const tmpPath = `${metaPath}.tmp-${crypto.randomUUID()}`;
-  await writeFile(tmpPath, JSON.stringify(meta), "utf8");
-  await rename(tmpPath, metaPath);
+  try {
+    await writeFile(tmpPath, JSON.stringify(meta), "utf8");
+    await rename(tmpPath, metaPath);
+  } catch (error) {
+    await unlink(tmpPath).catch(() => undefined);
+    throw error;
+  }
 }
 
 async function cleanupEmptyParents(rootDir: string, filePath: string): Promise<void> {
@@ -211,12 +216,11 @@ export async function localUpload(
 
   let created = true;
   const tmpPath = `${targetPath}.tmp-${crypto.randomUUID()}`;
-  await writeFile(tmpPath, options.data);
   try {
+    await writeFile(tmpPath, options.data);
     if (options.onlyIfAbsent) {
       try {
         await link(tmpPath, targetPath);
-        await unlink(tmpPath).catch(() => undefined);
       } catch (error) {
         const code = (error as NodeJS.ErrnoException).code;
         if (code === "EEXIST") {
@@ -226,27 +230,23 @@ export async function localUpload(
             await rename(tmpPath, targetPath);
           } else {
             created = false;
-            await unlink(tmpPath).catch(() => undefined);
           }
-        } else if (code === "EXDEV" || code === "EPERM" || code === "ENOSYS") {
-          const existingStat = await stat(targetPath).catch(() => null);
-          if (existingStat) {
+        } else if (["EXDEV", "EPERM", "ENOSYS", "ENOTSUP", "EOPNOTSUPP"].includes(code ?? "")) {
+          try {
+            await copyFile(tmpPath, targetPath, constants.COPYFILE_EXCL);
+          } catch (copyError) {
+            if ((copyError as NodeJS.ErrnoException).code !== "EEXIST") throw copyError;
             created = false;
-            await unlink(tmpPath).catch(() => undefined);
-          } else {
-            await rename(tmpPath, targetPath);
           }
         } else {
-          await unlink(tmpPath).catch(() => undefined);
           throw error;
         }
       }
     } else {
       await rename(tmpPath, targetPath);
     }
-  } catch (error) {
+  } finally {
     await unlink(tmpPath).catch(() => undefined);
-    throw error;
   }
 
   if (created) {
