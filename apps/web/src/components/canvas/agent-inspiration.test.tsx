@@ -55,5 +55,60 @@ test("the user can combine roles without a live thumbnail, insert once and desel
   fireEvent.click(button("Studio"));
   assert.equal(view.queryByText("Add direction to prompt"), null);
   cleanup();
+});
+
+test("Chinese follow-ups keep the selected card and role in an English UI, including older cards", async () => {
+  const i18n = createInstance();
+  await i18n.init({ lng: "en", resources: { en: { canvas } } });
+  const notes = {
+    label: "极简海报",
+    light: "柔光",
+    composition: "四周留白",
+    palette: "黑白",
+    material: "纸张",
+  };
+  const source = { title: "Poster", url: "https://example.org/poster" };
+  for (const cardLanguage of ["zh", undefined, "en"] as const) {
+    const applied: string[] = [];
+    const view = render(
+      <I18nextProvider i18n={i18n}>
+        <InspirationComposer.Provider
+          value={(text) => {
+            applied.push(text);
+            return true;
+          }}
+        >
+          <AgentInspiration
+            search={{
+              cardLanguage,
+              cards: [{ id: crypto.randomUUID(), sourceIndex: 1, notes }],
+              sources: [source, source],
+              retrievedAt: new Date().toISOString(),
+              mode: "text_to_image",
+            }}
+          />
+        </InspirationComposer.Provider>
+      </I18nextProvider>,
+    );
+    const button = (name: string) => view.getByRole("button", { name });
+    fireEvent.click(button("极简海报"));
+    fireEvent.click(button("Add direction to prompt"));
+    assert.match(
+      applied[0],
+      cardLanguage === "en" ? /Card 2 · Layout「四周留白」/ : /先别生图.*图 2 · 构图「四周留白」/s,
+    );
+    assert.doesNotMatch(applied[0], /柔光|https/);
+    fireEvent.click(button("Preview 极简海报"));
+    fireEvent.click(await view.findByRole("button", { name: "Find similar" }));
+    assert.match(
+      applied[1],
+      cardLanguage === "en"
+        ? /public keywords.*card 2.*极简海报/
+        : /公开关键词.*图 2.*不要上传图片或生图.*极简海报/,
+    );
+    assert.equal(applied.length, 2);
+    cleanup();
+  }
+  await new Promise((resolve) => setTimeout(resolve, 0));
   dom.restore();
 });
