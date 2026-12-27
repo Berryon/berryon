@@ -128,7 +128,9 @@ describe("Mastra Agent runtime", () => {
               },
             ],
             initialMessages: [{ role: "user", content: userMessage }],
-            tools: await buildAgentTools({ includeWebResearch: true }),
+            tools: (await buildAgentTools({ includeWebResearch: true })).filter(
+              (tool) => tool.name === researchTool || tool.name === nextTool,
+            ),
             maxOutputTokens: 8192,
             disableParallelToolCalls: true,
           },
@@ -1034,6 +1036,129 @@ describe("Mastra Agent runtime", () => {
       },
     });
     expect(backfilledSteps[0]?.requestHash).toBe(hashRequest(expectedRequestBody));
+  });
+
+  it("defers non-core tools and style skills until search_tools unlocks them", async () => {
+    const { aiService } = createMockServices();
+    const { runId, userMessageId } = await startAgentRun({
+      projectId,
+      userId: "agent-v2-user",
+      model: "mock",
+      selectedSkillId: null,
+      userMessage: {
+        text: "在画布上创建一个笔记",
+        content: [{ type: "text", content: "在画布上创建一个笔记" }],
+      },
+    });
+    let step = 0;
+    const model = new MastraLanguageModelV2Mock({
+      doStream: async () => ({
+        stream: streamParts(
+          step++ === 0
+            ? [
+                { type: "stream-start", warnings: [] },
+                { type: "text-start", id: "t0" },
+                { type: "text-delta", id: "t0", delta: "我先启用脚本笔记工具。" },
+                { type: "text-end", id: "t0" },
+                { type: "tool-input-start", id: "find-script", toolName: "search_tools" },
+                {
+                  type: "tool-input-delta",
+                  id: "find-script",
+                  delta: JSON.stringify({ query: "笔记 script" }),
+                },
+                { type: "tool-input-end", id: "find-script" },
+                {
+                  type: "finish",
+                  finishReason: "tool-calls",
+                  usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
+                },
+              ]
+            : [
+                { type: "stream-start", warnings: [] },
+                { type: "text-start", id: "t1" },
+                { type: "text-delta", id: "t1", delta: "我来在画布上创建笔记。" },
+                { type: "text-end", id: "t1" },
+                { type: "tool-input-start", id: "note-1", toolName: "create_script" },
+                {
+                  type: "tool-input-delta",
+                  id: "note-1",
+                  delta: JSON.stringify({
+                    title: "Brief",
+                    content: "Unlocked note",
+                    position: { x: 0, y: 0 },
+                  }),
+                },
+                { type: "tool-input-end", id: "note-1" },
+                {
+                  type: "finish",
+                  finishReason: "tool-calls",
+                  usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
+                },
+              ],
+        ),
+      }),
+    });
+    await runMastraAgentRuntime({
+      stream: { aborted: false, onAbort: vi.fn(), writeSSE: vi.fn(async () => undefined) },
+      model: model as unknown as MastraAgentLanguageModel,
+      identity: { provider: "mock", protocol: "openai-chat-completions", model: "mock" },
+      request: {
+        system: [{ text: "Help the user with canvas tools." }],
+        initialMessages: [{ role: "user", content: "在画布上创建一个笔记" }],
+        tools: await buildAgentTools({ includeV2CanvasTools: true, includeWebResearch: true }),
+        maxOutputTokens: 8192,
+        disableParallelToolCalls: true,
+      },
+      runId,
+      userMessageId,
+      projectId,
+      userId: "agent-v2-user",
+      userMessage: "在画布上创建一个笔记",
+      aiService,
+    });
+
+    expect(model.doStreamCalls).toHaveLength(2);
+    const step0ToolNames = (model.doStreamCalls[0]?.tools ?? []).map((tool) => tool.name);
+    expect(step0ToolNames).toEqual(
+      expect.arrayContaining([
+        "generate_image",
+        "inspect_image",
+        "read_canvas",
+        "web_search",
+        "search_tools",
+        "skill",
+        "skill_search",
+        "skill_read",
+      ]),
+    );
+    for (const deferred of [
+      "generate_video",
+      "decompose_image",
+      "arrange_shapes",
+      "create_script",
+      "fs_read",
+    ]) {
+      expect(step0ToolNames).not.toContain(deferred);
+    }
+    expect(JSON.stringify(model.doStreamCalls[0]?.prompt)).not.toContain(
+      "<name>photo-to-crayon</name>",
+    );
+
+    const step1ToolNames = (model.doStreamCalls[1]?.tools ?? []).map((tool) => tool.name);
+    expect(step1ToolNames).toEqual(expect.arrayContaining(["create_script", "update_script"]));
+    expect(JSON.stringify(model.doStreamCalls[1]?.prompt)).toContain("Canvas Scripts & Notes");
+    const events = await db
+      .select({ type: agentEvents.type, payload: agentEvents.payload })
+      .from(agentEvents)
+      .where(eq(agentEvents.runId, runId));
+    expect(events).toContainEqual({
+      type: "tool_status",
+      payload: expect.objectContaining({
+        toolCallId: "note-1",
+        toolName: "create_script",
+        status: "dispatched",
+      }),
+    });
   });
 });
 

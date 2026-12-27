@@ -158,6 +158,7 @@ export const canvas = {
       WEB_FETCH_FAILED: "Could not read this webpage. Please try again.",
     },
     tools: {
+      searchTools: "Search tools",
       loadSkill: "Load skill",
       readSkillFile: "Read skill file",
       searchSkills: "Search skill content",

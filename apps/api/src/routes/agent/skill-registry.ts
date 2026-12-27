@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
-import { createSkill } from "@mastra/core/skills";
+import { SkillsProcessor } from "@mastra/core/processors";
+import { createSkill, InlineSkillSource, resolveAgentSkills } from "@mastra/core/skills";
+import { Workspace } from "@mastra/core/workspace";
 import {
   type AgentEffectSkillId,
   type AgentSkillCatalogEntry,
@@ -13,7 +15,7 @@ import {
 } from "@repo/shared";
 import { loadDeliverableSkills } from "./deliverable-skills";
 import { registerSkillDefinitions } from "./skill-registration";
-import { getStyleFraming, getStyleRecipe, officialEffects } from "./style-catalog";
+import { chineseTitles, getStyleFraming, getStyleRecipe, officialEffects } from "./style-catalog";
 import { normalizeStyleSnapshot } from "./style-skill-contract";
 export type ProductSkillDefinition = AgentSkillDefinition;
 
@@ -160,12 +162,42 @@ function formatDeliverableSkillInstructions(skill: ProductSkillDefinition): stri
   ].join("\n");
 }
 
+export function tokenizeBilingualSkillText(text: string): string[] {
+  const lower = text.toLowerCase();
+  const tokens: string[] = [];
+  for (const match of lower.matchAll(/[\u3400-\u9fff]+/g)) {
+    const phrase = match[0];
+    if (phrase.length === 1) {
+      tokens.push(phrase);
+      continue;
+    }
+    tokens.push(phrase);
+    for (const size of [2, 3]) {
+      for (let i = 0; i + size <= phrase.length; i += 1) {
+        tokens.push(phrase.slice(i, i + size));
+      }
+    }
+  }
+  for (const match of lower.matchAll(/[a-z0-9_]+/g)) {
+    if (match[0].length >= 2) tokens.push(match[0]);
+  }
+  return tokens;
+}
+
 export function toNativeSkill(skill: ProductSkillDefinition) {
   if (!skillIsEnabled(skill)) throw new Error("This skill is unavailable.");
+  const baseInstructions = formatDeliverableSkillInstructions(skill);
+  const zhTitle =
+    skill.category === "style" && skill.id in chineseTitles
+      ? chineseTitles[skill.id as AgentEffectSkillId]
+      : undefined;
+  const instructions = zhTitle?.trim()
+    ? `${baseInstructions}\n\nChinese style name: ${zhTitle.trim()}`
+    : baseInstructions;
   return createSkill({
     name: skill.id,
     description: skill.description,
-    instructions: formatDeliverableSkillInstructions(skill),
+    instructions,
     references: skill.references,
     metadata: { version: skill.version, origin: "official" },
   });
@@ -175,6 +207,31 @@ export function getNativeSkills(selected?: ProductSkillDefinition) {
   return productSkillRegistry
     .filter((skill) => skillIsEnabled(skill))
     .map((skill) => toNativeSkill(selected?.id === skill.id ? selected : skill));
+}
+
+export function buildAgentSkillsWorkspace(
+  selected?: ProductSkillDefinition,
+  inlineSkills = getNativeSkills(selected),
+) {
+  if (inlineSkills.length === 0) return undefined;
+  return new Workspace({
+    skillSource: new InlineSkillSource(inlineSkills),
+    skills: inlineSkills.map((skill) => `inline/${skill.name}`),
+    bm25: { tokenize: { tokenizer: tokenizeBilingualSkillText } },
+    tools: { enabled: false },
+  });
+}
+
+export function getEagerNativeSkills(selected?: ProductSkillDefinition) {
+  return productSkillRegistry
+    .filter(
+      (skill) => skillIsEnabled(skill) && (skill.category !== "style" || selected?.id === skill.id),
+    )
+    .map((skill) => toNativeSkill(selected?.id === skill.id ? selected : skill));
+}
+
+export function buildAgentSkillsProcessors(selected?: ProductSkillDefinition) {
+  return [new SkillsProcessor({ skills: resolveAgentSkills(getEagerNativeSkills(selected)) })];
 }
 
 export function getProductSkillMetadata(

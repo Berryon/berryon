@@ -87,7 +87,8 @@ export function buildAgentProcessTrace(
     )
       kind = "observe";
     if (action.type === "generate_image" || action.type === "generate_video") kind = "generate";
-    if (["skill", "skill_read", "skill_search"].includes(action.type)) kind = "skill";
+    if (["skill", "skill_read", "skill_search", "search_tools"].includes(action.type))
+      kind = "skill";
     return {
       id: action.toolCallId ?? String(index),
       title: getToolLabel(action.type, action.labelKey, t),

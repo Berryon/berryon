@@ -40,6 +40,7 @@ import { selectLatestCanvasContext } from "./runtime-steering";
 import { buildToolActionSignature, type SSEStream } from "./stream-turn";
 import { agentToolRegistry } from "./tool-registry";
 import { buildToolResult, type ToolUseAction } from "./tool-result";
+import { type AgentToolSearchState, SEARCH_TOOLS_NAME } from "./tool-search";
 
 const MAX_TARGETED_CANVAS_SHAPES = 6;
 const MAX_CANVAS_INDEX_SHAPES = 80;
@@ -65,6 +66,7 @@ export function buildMastraTools(input: {
   emitCtx: EmitActionContext;
   stream: SSEStream;
   toolRecords: ToolRecord[];
+  toolSearch?: AgentToolSearchState;
   questions?: RunMastraAgentRuntimeParams["questions"];
   imageSelection?: { candidate?: AgentQuestionCandidate; used?: boolean };
   canExecute?: () => boolean;
@@ -509,6 +511,10 @@ export function buildMastraTools(input: {
         input.canAsk,
         finishDecomposition,
       ),
+    });
+  if (input.toolSearch?.enabled)
+    Object.assign(tools, {
+      [SEARCH_TOOLS_NAME]: input.toolSearch.buildTool(),
     });
   return tools;
 }

@@ -17,7 +17,7 @@ import {
   detectMastraProtocolViolation,
   MAX_AGENT_PROTOCOL_CORRECTIONS,
 } from "./protocol-guard";
-import { getNativeSkills } from "./skill-registry";
+import { buildAgentSkillsProcessors, buildAgentSkillsWorkspace } from "./skill-registry";
 
 const MAX_EMPTY_RESPONSE_RECOVERY_TOKENS = 1024;
 export const MAX_MASTRA_STEPS = 20;
@@ -94,7 +94,8 @@ export async function recoverMastraRuntimeOutput(input: {
           "Execute the current user request with the single provided native tool. Return no prose-only answer. Use the recent messages only as context for the tool arguments.",
         ].join("\n\n"),
         model: input.model,
-        skills: getNativeSkills(input.request.selectedSkill),
+        workspace: buildAgentSkillsWorkspace(input.request.selectedSkill),
+        inputProcessors: buildAgentSkillsProcessors(input.request.selectedSkill),
         tools: input.tools,
         outputProcessors: [buildMastraProtocolProcessor(input.protocolProcessorInput)],
         maxProcessorRetries: MAX_AGENT_PROTOCOL_CORRECTIONS,
