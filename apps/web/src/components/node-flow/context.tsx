@@ -2,6 +2,7 @@ import type {
   NodeFlowDocument,
   NodeFlowGroupColor,
   NodeFlowImageDraft,
+  NodeFlowImageEdit,
   NodeFlowMedia,
   NodeFlowNode,
 } from "@repo/shared";
@@ -88,6 +89,13 @@ export interface NodeFlowUIContextValue {
   onPickReference: (nodeId: string) => void;
   onReorderReferences: (nodeId: string, activeEdgeId: string, overEdgeId: string) => void;
   onUncommittedDraftChange: (dirty: boolean) => void;
+  onImageEdit?: (
+    sourceId: string,
+    title: string,
+    request: NodeFlowImageEdit,
+    signal: AbortSignal,
+  ) => Promise<boolean>;
+  onRetryImageEdit?: (nodeId: string, runId: string) => void;
   onRun: (nodeId: string, approvedMicroUsd?: number) => void;
   onCancel: (nodeId: string) => void;
   onCaptureFrame?: (nodeId: string, time: number) => void;

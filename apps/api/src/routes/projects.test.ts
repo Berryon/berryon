@@ -2,6 +2,7 @@ import {
   createLegacyNodeFlowDocument,
   createNodeFlowDocument,
   generateImageSchema,
+  type InpaintImage,
   migrateNodeFlowDocument,
 } from "@repo/shared";
 import { eq, sql } from "drizzle-orm";
@@ -9,6 +10,7 @@ import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "../db";
 import { aiImages, brandKits, projects } from "../db/schema";
+import { mediaCdnUrl } from "../lib/media-url";
 import { createTestProject, createTestUser } from "../test/setup";
 import { verifyProjectAccess } from "./ai-images/helpers";
 import historyRoute from "./ai-images/history";
@@ -681,6 +683,43 @@ describe("flow project persistence", () => {
         },
       },
     });
+  });
+
+  it("round trips a pending flow edit and checks the project before accepting mask references", async () => {
+    const project = await createFlowProject();
+    const document = { ...createNodeFlowDocument(), revision: 1 };
+    const imageData = mediaCdnUrl(`projects/${project.id}/images/original.png`);
+    const maskData = mediaCdnUrl(`projects/${project.id}/images/mask.png`);
+    document.nodes.push({
+      id: "edit",
+      type: "image",
+      title: "",
+      position: { x: 0, y: 0 },
+      draft: { prompt: "", count: 1 },
+      media: null,
+      origin: null,
+    });
+    const input: InpaintImage = {
+      projectId: crypto.randomUUID(),
+      imageData,
+      maskData,
+      prompt: "flowers",
+    };
+    document.runs.push({
+      nodeId: "edit",
+      id: crypto.randomUUID(),
+      inputs: [],
+      taskId: null,
+      results: [],
+      status: "submitting",
+      error: null,
+      request: { kind: "image-edit", operation: "repaint", approvedMicroUsd: 1200, input },
+    });
+    expect((await patchProject(project.id, { canvasData: document })).status).toBe(400);
+    input.projectId = project.id;
+    expect((await patchProject(project.id, { canvasData: document })).status).toBe(200);
+    const read = await createTestApp().request(`/api/projects/${project.id}`);
+    expect(await read.json()).toMatchObject({ data: { canvasData: document } });
   });
 
   it("stores compact finished takes and keeps enforcing their project ownership", async () => {

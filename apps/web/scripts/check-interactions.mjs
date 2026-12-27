@@ -459,6 +459,32 @@ try {
       await preview.elementHandle(),
     );
     console.log("PASS Flow fullscreen text editor and media preview");
+    const editImage = button("AI image editing");
+    await editImage.click();
+    await dialog.getByRole("button", { name: "Repaint", exact: true }).click();
+    const mask = dialog.locator("canvas");
+    const createImage = dialog.getByRole("button", { name: "Create image node" });
+    const instruction = dialog.getByRole("textbox");
+    await instruction.fill("flowers");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Delete");
+    assert.equal(await instruction.inputValue(), "flower");
+    assert.ok(await createImage.isDisabled());
+    await mask.click();
+    assert.ok(await createImage.isEnabled());
+    await dialog.getByRole("button", { name: "Undo", exact: true }).click();
+    assert.ok(await createImage.isDisabled());
+    await mask.click();
+    await dialog.getByRole("button", { name: "Clear", exact: true }).click();
+    assert.ok(await createImage.isDisabled());
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "detached" });
+    await page.waitForFunction(
+      (el) => el === document.activeElement,
+      await editImage.elementHandle(),
+    );
+    assert.equal(await node("picture").count(), 1);
+    console.log("PASS Flow mask editing owns Delete, Backspace, Undo, Clear and Escape");
 
     // Cmd/Ctrl+V with the context menu open closes it and pastes through the native `paste`
     // event; the permission-gated async clipboard API (which may prompt) is never read.
