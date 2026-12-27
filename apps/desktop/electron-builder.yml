@@ -45,6 +45,7 @@ win:
       arch:
         - x64
 nsis:
+  artifactName: ${productName}-Setup-${version}.${ext}
   oneClick: false
   allowToChangeInstallationDirectory: true
   perMachine: false
@@ -61,7 +62,5 @@ linux:
       arch:
         - x64
 publish:
-  - provider: github
-    owner: Berryon
-    repo: berryon
-    releaseType: draft
+  - provider: generic
+    url: https://github.com/Berryon/berryon/releases/download/desktop-latest/

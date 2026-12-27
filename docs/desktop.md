@@ -111,3 +111,14 @@ using Retry.** Retry creates a new generation and may incur another charge.
 Run `cd apps/api && npx vitest run src/test/desktop-worker.test.ts` to exercise the desktop
 runtime with a loopback APIMart server, including graceful quits and forced exits on both
 sides of ID persistence.
+
+## Releasing
+
+1. Set the version in `apps/desktop/package.json`, merge it, then push a matching `desktop-v<version>` tag.
+2. The Desktop Release workflow builds every platform and creates a draft release. macOS
+   signing is required, using `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`,
+   `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`. Windows signing uses `WIN_CSC_LINK` and
+   `WIN_CSC_KEY_PASSWORD`, and is optional.
+3. Review and publish the draft. Publishing copies its files to the `desktop-latest` prerelease,
+   which is the only address installed apps check for updates. Other releases in this repository
+   never affect desktop updates. Releases marked as prereleases are not sent to installed apps.
