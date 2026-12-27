@@ -38,6 +38,7 @@
       "!**/dist",
       "!**/dist-package",
       "!**/dist-resources",
+      "!**/.ffmpeg-cache",
       "!**/release",
       "!**/build",
       "!**/.react-router",
