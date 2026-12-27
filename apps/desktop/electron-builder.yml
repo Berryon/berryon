@@ -49,6 +49,7 @@ nsis:
   allowToChangeInstallationDirectory: true
   perMachine: false
 linux:
+  executableName: berryon
   icon: resources/icon.png
   category: Graphics
   target:

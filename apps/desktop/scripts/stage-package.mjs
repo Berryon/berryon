@@ -182,6 +182,7 @@ writeFileSync(
     {
       name: "berryon-desktop",
       version: desktopPkg.version,
+      productName: "Berryon",
       description: desktopPkg.description,
       main: "./dist/main/index.cjs",
       author: "Berryon Contributors",

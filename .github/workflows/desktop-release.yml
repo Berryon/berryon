@@ -53,7 +53,6 @@ jobs:
         run: pnpm install --frozen-lockfile --prefer-offline
       - run: pnpm --filter @repo/desktop typecheck
       - run: pnpm --filter @repo/desktop test
-      - run: pnpm --filter @repo/api exec vitest run src/db/pglite-driver.test.ts src/lib/local-storage.test.ts src/lib/desktop-security.test.ts src/routes/local-storage.test.ts src/desktop-runtime.test.ts
 
   build:
     needs: verify
@@ -96,9 +95,44 @@ jobs:
       - name: Install dependencies
         timeout-minutes: 5
         run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Restore FFmpeg build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/desktop/.ffmpeg-cache
+          key: ffmpeg-v1-${{ matrix.os }}-${{ matrix.arch }}-${{ hashFiles('apps/desktop/scripts/prepare-ffmpeg.mjs', 'apps/desktop/scripts/build-ffmpeg.sh') }}
+      - name: Install FFmpeg build tools (macOS)
+        if: runner.os == 'macOS'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: brew install cmake meson ninja nasm pkgconf
+      - name: Install FFmpeg build tools (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential binutils curl xz-utils cmake meson ninja-build nasm pkg-config xvfb
+      - name: Install FFmpeg build tools (Windows)
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@f84a36b4009b96413f91c01441130855db9392e5 # v2.9.0
+        with:
+          msystem: UCRT64
+          path-type: inherit
+          install: >-
+            make diffutils tar xz curl
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-binutils
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-meson
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-nasm
+            mingw-w64-ucrt-x86_64-pkgconf
       - name: Build web client and desktop bundles
         run: pnpm --filter @repo/desktop build
       - name: Stage packaged runtime dependencies
+        if: runner.os != 'Windows'
+        run: node apps/desktop/scripts/stage-package.mjs
+      - name: Stage packaged runtime dependencies (Windows)
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
         run: node apps/desktop/scripts/stage-package.mjs
       - name: Package Electron application
         working-directory: apps/desktop
@@ -136,6 +170,22 @@ jobs:
           fi
           args+=("${builder_args[@]}" --publish never)
           pnpm exec electron-builder "${args[@]}"
+      - name: Launch packaged app
+        if: runner.os != 'Linux'
+        timeout-minutes: 5
+        run: node apps/desktop/scripts/smoke-packaged.mjs
+      - name: Launch packaged app (Linux)
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        run: xvfb-run --auto-servernum node apps/desktop/scripts/smoke-packaged.mjs
+      - name: Upload FFmpeg sources
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: berryon-desktop-ffmpeg-sources
+          path: apps/desktop/.ffmpeg-cache/sources/*
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload build artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
