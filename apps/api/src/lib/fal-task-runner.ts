@@ -19,12 +19,13 @@ import {
   fitsCheckpoint,
   loadDelivery,
   type ProviderRecovery,
+  recoveryDeadline,
   saveDelivery,
   saveUploadedDelivery,
   type UploadedDelivery,
 } from "../worker/delivery-checkpoint";
 import type { TaskExecutionResult } from "../worker/execute-task";
-import { getByokOverridesForUser, type UserByokCredentials } from "./byok-store";
+import { ByokLookupError, getByokOverridesForUser, type UserByokCredentials } from "./byok-store";
 import { DecomposeNoSubjectError } from "./decompose";
 import {
   composeGeneratedImages,
@@ -41,6 +42,7 @@ import {
   type ClaimedTaskExecutionPayload,
   deliveryFailure,
   MAX_TASK_ATTEMPTS,
+  storageFailure,
 } from "./generation-task-repository";
 import { logImageGenerationProviderRequest } from "./generation-task-worker-logging";
 import type {
@@ -54,6 +56,7 @@ import { readMuseAssets } from "./muse-reference-assets";
 import { museVideoSnapshots } from "./muse-reference-videos";
 import { getProviderTaskFailure } from "./provider-errors";
 import {
+  isDefinitiveProviderFailure,
   legacyFalEndpoint,
   ProviderResultReader,
   recoveryError,
@@ -65,6 +68,7 @@ import {
   prepareLegacyReferenceImageUrls,
   replaceReferenceUrlsInArray,
 } from "./reference-image-preparation";
+import { isSelfHostMode } from "./self-host-mode";
 
 class ConcurrencyGate {
   private activeCount = 0;
@@ -173,12 +177,31 @@ async function uploadGeneratedVideo(
   };
 }
 
-function retryDelivery(task: ClaimedTaskExecutionPayload): TaskExecutionResult {
+function retryRecovery(
+  task: ClaimedTaskExecutionPayload,
+  deadline: Date,
+  error: unknown,
+): TaskExecutionResult {
+  return {
+    status: "retryable",
+    errorCode: "PROVIDER_RECOVERY_RETRY",
+    errorMessage: "Waiting to retrieve the original provider result.",
+    retryAfterMs: Math.min(
+      getProviderRetryDelayMs(error, task.attemptCount),
+      deadline.getTime() - Date.now(),
+    ),
+  };
+}
+
+function retryDelivery(task: ClaimedTaskExecutionPayload, deadline?: Date): TaskExecutionResult {
   return {
     status: "retryable",
     errorCode: "GENERATION_DELIVERY_RETRY",
     errorMessage: "Retrying delivery of the generated result.",
-    retryAfterMs: getProviderRetryDelayMs(null, task.attemptCount),
+    retryAfterMs: Math.min(
+      getProviderRetryDelayMs(null, task.attemptCount),
+      deadline ? deadline.getTime() - Date.now() : Infinity,
+    ),
   };
 }
 
@@ -186,13 +209,14 @@ async function failDelivery(
   task: ClaimedTaskExecutionPayload,
   durationMs: number,
   providerRequestId?: string | null,
+  failure = deliveryFailure,
 ): Promise<TaskExecutionResult> {
   const failed = await finalizeGenerationTaskFailure(task, {
-    ...deliveryFailure,
+    ...failure,
     durationMs,
     providerRequestId,
   });
-  return failed ? { status: "failed", ...deliveryFailure } : { status: "deferred" };
+  return failed ? { status: "failed", ...failure } : { status: "deferred" };
 }
 
 async function settleUploaded(
@@ -233,9 +257,16 @@ async function settleUploaded(
     return { status: "deferred" };
   }
   if (outcome === "unknown") return { status: "deferred" };
-  if (task.attemptCount < MAX_TASK_ATTEMPTS) return retryDelivery(task);
+  const deadline = await recoveryDeadline(task, assets.providerRequestId);
+  if (deadline ? deadline.getTime() > Date.now() : task.attemptCount < MAX_TASK_ATTEMPTS)
+    return retryDelivery(task, deadline);
 
-  const result = await failDelivery(task, assets.durationMs, assets.providerRequestId);
+  const result = await failDelivery(
+    task,
+    assets.durationMs,
+    assets.providerRequestId,
+    deadline ? storageFailure : deliveryFailure,
+  );
   if (shared && result.status === "failed") {
     await Promise.allSettled([...objects.keys()].map((key) => storage.delete(key)));
   }
@@ -264,6 +295,7 @@ async function deliver(
   try {
     // If we cannot resume on a later claim, retry once with the bytes in hand.
     const assets = await upload().catch(async (error) => {
+      if (isSelfHostMode() && providerRequestId) throw error;
       if (fitsCheckpoint(delivery)) {
         if (task.attemptCount < MAX_TASK_ATTEMPTS) throw error;
       } else {
@@ -299,6 +331,13 @@ async function deliver(
     });
     // Only a fenced owner can checkpoint or refund. Never resubmit a known
     // provider success just because it was too large or the checkpoint failed.
+    const deadline = await recoveryDeadline(task, providerRequestId);
+    if (deadline) {
+      if (deadline.getTime() <= Date.now())
+        return failDelivery(task, durationMs, providerRequestId, storageFailure);
+      if (!resumed) await saveDelivery(task, delivery);
+      return retryDelivery(task, deadline);
+    }
     if (
       task.attemptCount < MAX_TASK_ATTEMPTS &&
       (resumed || (await saveDelivery(task, delivery)))
@@ -334,6 +373,14 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       if (replay) return replay;
     }
 
+    if (
+      savedRequest &&
+      savedRequest.deadline.getTime() <= Date.now() &&
+      task.errorCode === "GENERATION_DELIVERY_RETRY"
+    ) {
+      return failDelivery(task, 0, task.providerRequestId, storageFailure);
+    }
+
     const legacy =
       savedRequest && "legacyStartedAt" in savedRequest
         ? { provider: task.provider, startedAt: savedRequest.legacyStartedAt }
@@ -346,10 +393,21 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       }
       if (!savedRequest.falEndpoint) return failDelivery(task, 0);
     }
+    const taskProvider =
+      task.provider === "fal" || task.provider === "apimart" ? task.provider : undefined;
     let userByok: UserByokCredentials | undefined;
     try {
       userByok = await getByokOverridesForUser(task.userId, legacy);
-    } catch {
+      const blocked = taskProvider && userByok?.blockedProviders?.[taskProvider];
+      if (blocked) throw new Error(blocked);
+    } catch (error) {
+      if (
+        savedRequest &&
+        error instanceof ByokLookupError &&
+        savedRequest.deadline.getTime() > Date.now()
+      ) {
+        return retryRecovery(task, savedRequest.deadline, error);
+      }
       const failure = {
         errorCode: "BYOK_CREDENTIALS_UNAVAILABLE",
         errorMessage: savedRequest
@@ -360,8 +418,6 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       return { status: "failed", ...failure };
     }
 
-    const taskProvider =
-      task.provider === "fal" || task.provider === "apimart" ? task.provider : undefined;
     const providerRequest = createProviderRequestIdRecorder(task);
     const reader = savedRequest
       ? new ProviderResultReader(savedRequest, options.shutdownSignal)
@@ -423,15 +479,25 @@ export function createFalTaskRunner(options: CreateTaskRunnerOptions) {
       };
       const handleProviderError = async (error: unknown): Promise<TaskExecutionResult | null> => {
         if (error === lostClaim || options.shutdownSignal?.aborted) return { status: "deferred" };
-        if (reader) {
-          const failure = getProviderTaskFailure(recoveryError(error, reader), {
+        const requestId = providerRequest.current();
+        const deadline = savedRequest?.deadline ?? (await recoveryDeadline(task, requestId));
+        if (
+          deadline &&
+          requestId &&
+          deadline.getTime() > Date.now() &&
+          !isDefinitiveProviderFailure(error, requestId)
+        ) {
+          return retryRecovery(task, deadline, error);
+        }
+        if (reader || deadline) {
+          const failure = getProviderTaskFailure(reader ? recoveryError(error, reader) : error, {
             retryable: false,
             recovery: true,
           });
           const failed = await finalizeGenerationTaskFailure(task, {
             ...failure,
             durationMs: Date.now() - startedAt,
-            providerRequestId: task.providerRequestId,
+            providerRequestId: requestId,
           });
           return failed ? { status: "failed", ...failure } : { status: "deferred" };
         }

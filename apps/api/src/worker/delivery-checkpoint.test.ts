@@ -14,6 +14,7 @@ import {
   loadDelivery,
   MAX_CHECKPOINT_BYTES,
   saveDelivery,
+  saveUploadedDelivery,
 } from "./delivery-checkpoint";
 
 async function setup() {
@@ -196,6 +197,52 @@ it.each(["false", "true"])(
       expect(await loadDelivery(fourth!)).toMatchObject({ recovery: { requestId } });
       expect(await saveDelivery(third!, delivery)).toBe(false);
       expect(await saveDelivery(fourth!, delivery)).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  },
+);
+
+it.each(["bytes", "receipt"])(
+  "reclaims %s saved on attempt three, even after another crash",
+  async (kind) => {
+    vi.stubEnv("SELF_HOST_MODE", "true");
+    try {
+      const first = await setup();
+      const record = createProviderRequestIdRecorder(first);
+      await runWithUserMediaByok({ apimartApiKey: "personal" }, async () => record.record("paid"));
+      const active = new Map([[first.id, Promise.resolve()]]);
+      const repo = new GenerationTaskRepository(db, undefined, active);
+      const reclaim = (n: number) =>
+        repo.claimNextQueuedTask({ staleAfterMs: 60000, now: new Date(Date.now() + 61000 * n) });
+      expect(await reclaim(1)).toBeNull();
+      active.clear();
+      await reclaim(1);
+      const third = (await reclaim(2))!;
+      const base = { durationMs: 1, providerRequestId: "paid" };
+      const image = { width: 1, height: 1, mimeType: "image/png" };
+      if (kind === "bytes")
+        expect(
+          await saveDelivery(third, {
+            ...base,
+            images: [{ ...image, durationMs: 1, imageData: Buffer.from("image") }],
+          }),
+        ).toBe(true);
+      else
+        expect(
+          await saveUploadedDelivery(third, {
+            ...base,
+            images: [{ ...image, r2Key: "key", r2Url: "https://example.org/key", fileSize: 5 }],
+          }),
+        ).toBe("saved");
+      for (const n of [3, 4]) {
+        const next = (await reclaim(n))!;
+        expect(next.attemptCount).toBe(n + 1);
+        expect(await loadDelivery(next)).toMatchObject(
+          kind === "bytes" ? base : { uploaded: base },
+        );
+        expect(await beginProviderSubmission(next)).toBe("lost");
+      }
     } finally {
       vi.unstubAllEnvs();
     }

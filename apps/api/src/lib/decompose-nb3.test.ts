@@ -1,6 +1,7 @@
 import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 
+const download = vi.hoisted(() => vi.fn());
 const adapterDecomposeMock = vi.hoisted(() => vi.fn());
 
 vi.mock("./media-byok-context", () => ({
@@ -10,6 +11,7 @@ vi.mock("./media-byok-context", () => ({
 
 vi.mock("./apimart-image-adapter", () => ({
   ApimartImageGenerationAdapter: class {
+    downloadImages = download;
     decomposeImage = adapterDecomposeMock;
   },
 }));
@@ -79,4 +81,33 @@ describe("decomposeImageViaNanoBanana3", () => {
       bbox: { x: 0.2, y: 0.1, w: 0.4, h: 0.4 },
     });
   });
+});
+
+it("allows a recovered layer download to finish beyond five minutes", async () => {
+  vi.useFakeTimers();
+  try {
+    download.mockImplementationOnce(
+      () =>
+        new Promise((resolve) =>
+          setTimeout(
+            () =>
+              resolve({
+                providerRequestId: "saved",
+                images: [{ imageData: Buffer.from("background"), mimeType: "image/png" }],
+              }),
+            310000,
+          ),
+        ),
+    );
+    const result = decomposeImageViaNanoBanana3(
+      { imageUrl: "https://example.org/image" },
+      { requestId: "saved", deadlineMs: Date.now() + 400000 },
+    );
+    const check = expect(result).resolves.toMatchObject({ providerRequestId: "saved" });
+    await vi.advanceTimersByTimeAsync(310000);
+    await check;
+    expect(download).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+  }
 });

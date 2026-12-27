@@ -1,3 +1,5 @@
+import { getActiveMediaByok } from "./media-byok-context";
+
 const DEFAULT_PROVIDER_RETRY_DELAYS_MS = [30_000, 120_000, 300_000] as const;
 const MIN_RETRY_DELAY_MS = 1_000;
 const MAX_RETRY_DELAY_MS = 10 * 60_000;
@@ -164,6 +166,7 @@ export async function withProviderRateLimitRetry<T>(
     try {
       return await fn();
     } catch (error) {
+      if (options.retryStatusRead && getActiveMediaByok()?.taskProvider === "apimart") throw error;
       const deadline = options.deadlineMs;
       const rateLimited = isProviderRateLimitError(error);
       const transientPollFailure =

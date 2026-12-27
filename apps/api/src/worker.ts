@@ -7,7 +7,7 @@ import { isSelfHostMode } from "./lib/self-host-mode";
 import { getDefaultAIService, getDefaultR2Service } from "./middleware/services";
 import { clearTerminalDeliveries } from "./worker/delivery-checkpoint";
 import { executeTask } from "./worker/execute-task";
-import { runWorkerLoop } from "./worker/loop";
+import { type DesktopWorkerControl, runWorkerLoop } from "./worker/loop";
 
 export interface WorkerEnv {
   DATABASE_URL?: string;
@@ -34,6 +34,7 @@ export interface WorkerEnv {
 }
 
 export interface StartWorkerOptions {
+  desktopControl?: DesktopWorkerControl;
   signal?: AbortSignal;
   shutdownSignal?: AbortSignal;
   closeDbOnExit?: boolean;
@@ -155,6 +156,7 @@ export async function startWorker(env: WorkerEnv, options: StartWorkerOptions = 
         const repository = new GenerationTaskRepository(
           undefined,
           desktop ? new Date(Date.now() - 1) : undefined,
+          desktop ? options.desktopControl?.active : undefined,
         );
         const runTask = createFalTaskRunner({
           shutdownSignal: desktop ? options.shutdownSignal : undefined,
@@ -166,6 +168,7 @@ export async function startWorker(env: WorkerEnv, options: StartWorkerOptions = 
           },
         });
         return runWorkerLoop({
+          desktop: desktop ? options.desktopControl : undefined,
           repository,
           concurrency,
           pollIntervalMs,

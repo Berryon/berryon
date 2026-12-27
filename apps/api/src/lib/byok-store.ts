@@ -27,6 +27,8 @@ export interface UserByokCredentials extends FlowLlmCredentials {
   falApiKey?: string;
 }
 
+export class ByokLookupError extends Error {}
+
 type ProviderFieldPatch = {
   apiKey?: string;
   baseUrl?: string;
@@ -110,7 +112,7 @@ export async function getByokOverridesForUser(
     const db = await loadDb();
     rows = await db.select().from(userByokKeys).where(eq(userByokKeys.userId, userId));
   } catch {
-    throw new Error("Could not load personal API keys. Please retry.");
+    throw new ByokLookupError("Could not load personal API keys. Please retry.");
   }
 
   if (legacySubmission) {
@@ -127,6 +129,18 @@ export async function getByokOverridesForUser(
   const urlOptions = { allowHttp: allowLocalByok, allowLoopback: allowLocalByok };
 
   for (const row of rows) {
+    let baseUrl: string | undefined;
+    if (row.baseUrl) {
+      const check = validateSafeByokUrl(row.baseUrl, urlOptions);
+      if (!check.valid) {
+        credentials.blockedProviders ??= {};
+        credentials.blockedProviders[row.provider] =
+          `Personal ${row.provider} base URL is blocked by current security settings. Re-enable local model endpoints or update it in Settings.`;
+        hasAnyOverride = true;
+        continue;
+      }
+      baseUrl = check.url;
+    }
     let apiKey: string | undefined;
     if (row.encryptedKey) {
       try {
@@ -136,16 +150,6 @@ export async function getByokOverridesForUser(
           `Could not decrypt the personal ${row.provider} API key. Re-save it in Settings.`,
         );
       }
-    }
-    let baseUrl: string | undefined;
-    if (row.baseUrl) {
-      const check = validateSafeByokUrl(row.baseUrl, urlOptions);
-      if (!check.valid) {
-        throw new Error(
-          `Personal ${row.provider} base URL is blocked by current security settings. Re-enable local model endpoints or update it in Settings.`,
-        );
-      }
-      baseUrl = check.url;
     }
     const model = row.model || undefined;
 

@@ -78,8 +78,9 @@ Use **File → Open Workspace Data Folder** in the desktop menu to inspect or ba
 
 ## Interrupted generations
 
-Sleep stops new claims and lets active work drain. Quitting stops the worker from waiting
-for the provider. When you reopen the app, the desktop worker immediately reclaims work
+Sleep pauses new claims. On wake, the worker fills any free slots immediately, even
+while an older video is still running. Quitting stops the worker from waiting for the
+provider. When you reopen the app, the desktop worker immediately reclaims work
 left by the previous process. The workspace lock allows only one desktop worker. Docker
 Self-Host workers still wait for the previous worker's heartbeat to go stale.
 
@@ -96,17 +97,27 @@ prediction ID. Its optional fal upscale ID only identifies the background, so it
 recover the full set of layers. Synchronous tools and private-avatar setup run outside
 the generation worker.
 
-Recovery waits up to 30 minutes per run and ends 24 hours after acceptance, even across
-restarts. The provider may remove a request or download sooner. If the original key or
-endpoint changes, recovery stops with `BYOK_CREDENTIALS_UNAVAILABLE`. For requests saved
-before this feature, Berryon can verify only a personal key unchanged since before the
-attempt began.
+If polling times out during sleep, the network drops, or a download or save fails,
+the task returns to **Queued**. Berryon retries the original request after a delay,
+leaving worker slots free for other tasks. Delays increase from 30 seconds to two
+minutes and then five minutes. A provider can ask Berryon to wait longer. **Cancel**
+stops local recovery and discards its checkpoint. It cannot undo a provider charge.
+
+Each recovery poll can run for up to 30 minutes. Recovery ends 24 hours after acceptance,
+even across restarts. If storage is full or unwritable, free space and check permissions
+before that deadline. Results over 4 MiB need another download if saving fails.
+A persistent storage failure ends with `GENERATION_STORAGE_FAILED`.
+
+The provider may remove a request or download sooner. If the original key or endpoint
+changes, recovery stops with `BYOK_CREDENTIALS_UNAVAILABLE`. Disabling local endpoints
+blocks only providers that need those URLs. For requests saved before this feature,
+Berryon can verify only a personal key unchanged since before the attempt began.
 
 A quit or crash after submission starts but before the ID is saved can still leave a
 paid request without a local result. In that case the task ends with
-`GENERATION_DELIVERY_TIMEOUT`. A failed provider request, an expired result, or a failed
-download or local save can also prevent delivery. **Check the provider's history before
-using Retry.** Retry creates a new generation and may incur another charge.
+`GENERATION_DELIVERY_TIMEOUT`. A provider failure or expired result can also prevent
+delivery. **Check the provider's history before using Retry.** Retry creates a new
+generation and may incur another charge.
 
 Run `cd apps/api && npx vitest run src/test/desktop-worker.test.ts` to exercise the desktop
 runtime with a loopback APIMart server, including graceful quits and forced exits on both
