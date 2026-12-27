@@ -152,6 +152,7 @@ export const canvas = {
       WEB_FETCH_FAILED: "无法读取此网页，请重试。",
     },
     tools: {
+      searchTools: "检索工具",
       loadSkill: "加载技能",
       readSkillFile: "读取技能文件",
       searchSkills: "搜索技能内容",

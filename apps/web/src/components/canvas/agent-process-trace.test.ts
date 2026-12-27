@@ -5,6 +5,7 @@ import { buildAgentProcessTrace } from "./agent-process-trace";
 const t = (key: string) => key;
 test("skill loading, reading and searching do not appear as editing", () => {
   const types = [
+    "search_tools",
     "skill",
     "skill_read",
     "skill_search",
@@ -20,7 +21,7 @@ test("skill loading, reading and searching do not appear as editing", () => {
   )!;
   assert.deepEqual(
     trace.steps.map((step) => step.kind),
-    ["skill", "skill", "skill", "edit", "observe", "generate"],
+    ["skill", "skill", "skill", "skill", "edit", "observe", "generate"],
   );
 });
 

@@ -17,7 +17,7 @@ import {
   detectMastraProtocolViolation,
   MAX_AGENT_PROTOCOL_CORRECTIONS,
 } from "./protocol-guard";
-import { getNativeSkills } from "./skill-registry";
+import { buildAgentSkillsProcessors, getNativeSkills } from "./skill-registry";
 
 const MAX_EMPTY_RESPONSE_RECOVERY_TOKENS = 1024;
 export const MAX_MASTRA_STEPS = 20;
@@ -95,6 +95,7 @@ export async function recoverMastraRuntimeOutput(input: {
         ].join("\n\n"),
         model: input.model,
         skills: getNativeSkills(input.request.selectedSkill),
+        inputProcessors: buildAgentSkillsProcessors(input.request.selectedSkill),
         tools: input.tools,
         outputProcessors: [buildMastraProtocolProcessor(input.protocolProcessorInput)],
         maxProcessorRetries: MAX_AGENT_PROTOCOL_CORRECTIONS,

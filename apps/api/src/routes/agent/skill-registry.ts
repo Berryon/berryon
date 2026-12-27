@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { createSkill } from "@mastra/core/skills";
+import { SkillsProcessor } from "@mastra/core/processors";
+import { createSkill, resolveAgentSkills } from "@mastra/core/skills";
 import {
   type AgentEffectSkillId,
   type AgentSkillCatalogEntry,
@@ -175,6 +176,18 @@ export function getNativeSkills(selected?: ProductSkillDefinition) {
   return productSkillRegistry
     .filter((skill) => skillIsEnabled(skill))
     .map((skill) => toNativeSkill(selected?.id === skill.id ? selected : skill));
+}
+
+export function getEagerNativeSkills(selected?: ProductSkillDefinition) {
+  return productSkillRegistry
+    .filter(
+      (skill) => skillIsEnabled(skill) && (skill.category !== "style" || selected?.id === skill.id),
+    )
+    .map((skill) => toNativeSkill(selected?.id === skill.id ? selected : skill));
+}
+
+export function buildAgentSkillsProcessors(selected?: ProductSkillDefinition) {
+  return [new SkillsProcessor({ skills: resolveAgentSkills(getEagerNativeSkills(selected)) })];
 }
 
 export function getProductSkillMetadata(

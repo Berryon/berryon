@@ -100,8 +100,13 @@ import {
   selectedSkillBlock,
   toMastraSteeringMessages,
 } from "./runtime-steering";
-import { getNativeSkills, getProductSkillDefinition } from "./skill-registry";
+import {
+  buildAgentSkillsProcessors,
+  getNativeSkills,
+  getProductSkillDefinition,
+} from "./skill-registry";
 import { failedSkillSubmission } from "./skill-runtime";
+import { createAgentToolSearchState, SEARCH_TOOLS_NAME } from "./tool-search";
 
 const NATIVE_TOOL_INSTRUCTION =
   "Use native tools for actions. Wrap conversational text in <message> tags; tool calls belong in native tool-call fields.";
@@ -344,16 +349,31 @@ export async function runMastraAgentRuntime({
       });
     }
   }
+  const nativeSkills = getNativeSkills(request.selectedSkill);
+  const toolSearch = createAgentToolSearchState({
+    requestToolNames: request.tools.map((tool) => tool.name),
+    includeAskUser: Boolean(questions),
+    includeNativeSkills: nativeSkills.length > 0,
+    initialLoadedTools: [
+      ...(questionState?.loadedTools ?? []),
+      ...assistantSegments.flatMap((segment) =>
+        segment.type === "action" ? [segment.action.type] : [],
+      ),
+    ],
+    requiredToolName,
+  });
   function suspensionContext() {
     const hasSiblingRepairState =
       siblingRepair.attempted ||
       siblingRepair.submittedSignatures.length > 0 ||
       siblingRepair.submittedIntents.length > 0;
+    const loadedTools = toolSearch.getLoadedToolNames();
     return {
       questionState: {
         ...snapshotQuestionExecutionState(emitCtx, imageSelection.candidate),
         ...(imageSelection.used ? { pendingImageTargetUsed: true } : {}),
         questionStep: batch.questionStep,
+        ...(loadedTools.length > 0 ? { loadedTools } : {}),
         ...(iterations.length === 0 && suppressedImageCallId ? { suppressedImageCallId } : {}),
         ...(hasSiblingRepairState
           ? {
@@ -440,6 +460,7 @@ export async function runMastraAgentRuntime({
       emitCtx,
       stream,
       toolRecords,
+      toolSearch,
       questions,
       imageSelection,
       // A terminal Mastra tripwire can still dispatch tools. Only a narration outage
@@ -554,7 +575,14 @@ export async function runMastraAgentRuntime({
       getRequiredToolName: () => requiredToolName,
       getCommittedConstraintAnchors: () => extractCommittedConstraintAnchors(emitCtx.canvasContext),
       clearRequiredTool,
-      preparatoryToolNames: new Set([CANVAS_READ_TOOL_NAME, ...(questions ? ["ask_user"] : [])]),
+      preparatoryToolNames: new Set([
+        CANVAS_READ_TOOL_NAME,
+        SEARCH_TOOLS_NAME,
+        "skill",
+        "skill_search",
+        "skill_read",
+        ...(questions ? ["ask_user"] : []),
+      ]),
       trustedUserText,
       getResponseLanguage: () => request.responseLanguage,
       violations: protocolViolations,
@@ -627,7 +655,8 @@ export async function runMastraAgentRuntime({
           : []),
       ].join("\n\n"),
       model,
-      skills: getNativeSkills(request.selectedSkill),
+      skills: nativeSkills,
+      inputProcessors: buildAgentSkillsProcessors(request.selectedSkill),
       tools,
       // A narration tripwire short-circuits the remaining processors.
       outputProcessors: [countProcessor, questionGuard?.processor ?? protocolProcessor],
@@ -641,6 +670,7 @@ export async function runMastraAgentRuntime({
       stopWhen: stopRequested,
       abortSignal: abort.signal,
       toolCallConcurrency: 1,
+      ...(toolSearch.enabled ? { activeTools: toolSearch.getActiveToolNames() } : {}),
       modelSettings,
       prepareStep: async ({ messages, systemMessages, stepNumber }) => {
         let steeringMessages: Awaited<ReturnType<typeof applyPendingSteering>>;
@@ -712,6 +742,7 @@ export async function runMastraAgentRuntime({
         }
         if (steeringMessages.length > 0) {
           requiredToolName = request.requiredToolName;
+          if (requiredToolName) toolSearch.unlock([requiredToolName]);
           requiredObservationToolName = undefined;
           imageSelection.candidate = undefined;
           imageSelection.used = false;
@@ -744,7 +775,12 @@ export async function runMastraAgentRuntime({
             toolChoice: { type: "tool", toolName: requiredObservationToolName },
           };
         }
-        if (!requiredToolName) return canvasObservation;
+        if (!requiredToolName) {
+          return {
+            ...canvasObservation,
+            ...(toolSearch.enabled ? { activeTools: toolSearch.getActiveToolNames() } : {}),
+          };
+        }
         // Decomposition handles its own source picker, price information and confirmations.
         const allowQuestion = questions && requiredToolName !== "decompose_image";
         return {

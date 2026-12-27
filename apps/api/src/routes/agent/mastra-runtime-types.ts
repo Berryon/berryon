@@ -84,6 +84,7 @@ export interface RunMastraAgentRuntimeParams {
     searchAttempts?: number;
     fetchAttempts?: number;
     fetchedUrls?: string[];
+    loadedTools?: string[];
   };
   questions?: {
     storage: MastraCompositeStore;
