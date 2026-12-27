@@ -371,15 +371,13 @@ export async function reconcile(tx: Tx, pack: Pack) {
 }
 export async function publishProgress(tx: Tx, pack: Pack) {
   const status = await statusTx(tx, pack);
-  const message = [
-    progressMessage(describeProgress(status)),
-    ...status.slots.flatMap((slot) =>
-      slot.failureReason ? [`${slot.name.en}: ${slot.failureReason}`] : [],
-    ),
-  ].join("\n");
   const [run] = await tx
-    .select()
+    .select({
+      assistantMessageId: agentRuns.assistantMessageId,
+      userContent: agentMessages.content,
+    })
     .from(agentRuns)
+    .leftJoin(agentMessages, eq(agentRuns.userMessageId, agentMessages.id))
     .where(
       and(
         eq(agentRuns.id, pack.id),
@@ -387,6 +385,23 @@ export async function publishProgress(tx: Tx, pack: Pack) {
         eq(agentRuns.projectId, pack.projectId),
       ),
     );
+  const first = run?.userContent?.[0];
+  const zh = first && "conversationLanguage" in first && first.conversationLanguage?.tag === "zh";
+  const message = [
+    progressMessage(
+      describeProgress(status),
+      zh ? { tag: "zh", name: "Chinese", source: "history" } : undefined,
+    ),
+    ...status.slots.flatMap((slot) =>
+      slot.failureReason
+        ? [
+            zh
+              ? `${slot.name["zh-CN"]}：${slot.failureReason}`
+              : `${slot.name.en}: ${slot.failureReason}`,
+          ]
+        : [],
+    ),
+  ].join("\n");
   if (run?.assistantMessageId)
     await tx
       .update(agentMessages)

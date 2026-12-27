@@ -32,7 +32,11 @@ import {
 import { runMastraAgentRuntime } from "./mastra-runtime";
 import { loadRecentAgentMessageHistory } from "./message-history";
 import { formatHistoryMessageContent } from "./prompt-messages";
-import { resolveAgentResponseLanguage } from "./response-language";
+import {
+  conversationLanguage,
+  languageHistory,
+  withConversationLanguage,
+} from "./response-language";
 import { buildFlowAgentTools } from "./tools";
 
 const flowChatLogger = appLogger.child({ component: "flow-agent-chat" });
@@ -109,22 +113,20 @@ export function createFlowChatRoute({
     }
 
     const [stored, tools] = await Promise.all([
-      loadRecentAgentMessageHistory(projectId),
+      loadRecentAgentMessageHistory(projectId, userId),
       buildFlowAgentTools(),
     ]);
-    const history = stored.flatMap((entry): AgentTextMessage[] => {
+    const history = stored.messages.flatMap((entry): AgentTextMessage[] => {
       const role = entry.role === "assistant" ? "assistant" : "user";
       const content = formatHistoryMessageContent(role, entry.content);
       return content.trim() ? [{ role, content }] : [];
     });
     const flowGraph = new FlowGraphSession(graph);
-    const language = resolveAgentResponseLanguage({
-      currentText: message,
-      priorUserTexts: history.flatMap((entry) =>
-        entry.role === "user" && typeof entry.content === "string" ? [entry.content] : [],
-      ),
-      uiLocale,
-    });
+    const content = [{ type: "text" as const, content: message }];
+    const spoken = languageHistory(stored.messages, userId);
+    if (stored.earlierLanguage)
+      spoken.unshift([{ type: "text", content: "", conversationLanguage: stored.earlierLanguage }]);
+    const language = conversationLanguage(content, spoken, uiLocale);
     const request = buildAgentModelSessionRequest({
       system: buildFlowSystemBlocks(),
       initialMessages: [
@@ -144,7 +146,7 @@ export function createFlowChatRoute({
       requestId: c.var.requestId,
       selectedSkillId: null,
       clientSubmissionId,
-      userMessage: { text: message, content: [{ type: "text", content: message }] },
+      userMessage: { text: message, content: withConversationLanguage(content, language) },
     });
     if (started.duplicate)
       return ok(c, { runId: started.runId, duplicate: true, status: started.status });

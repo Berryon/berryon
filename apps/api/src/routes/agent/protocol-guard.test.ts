@@ -12,6 +12,7 @@ import {
   detectMastraProtocolViolation,
   getAgentProtocolCorrectionLimit,
   stripServerGenerationTaskClaims,
+  withResponseLanguage,
 } from "./protocol-guard";
 
 vi.mock("../../db", () => ({ db: {} }));
@@ -80,6 +81,29 @@ describe("agent protocol guard", () => {
         "正在修正。\nError: Superseded canvas shapes are not allowed for tool arrange_shapes",
       ),
     ).toBe("正在修正。");
+  });
+
+  it("keeps placeholders in the language of the reply", () => {
+    const boundary = { internalShapeIds: ["shape:AgH-private"] };
+    const clean = (text: string) => stripServerGenerationTaskClaims(text, boundary);
+    expect(clean("The poster sits left of shape:internal-123.")).toBe(
+      "The poster sits left of this element.",
+    );
+    expect(clean("The packshot `AgH-private` is superseded.")).toBe(
+      "The packshot this element is replaced.",
+    );
+    expect(clean("The poster (image, AgH-private) looks good.")).toBe("The poster looks good.");
+    expect(clean("Next, move_shape fixes the gap.")).toBe("Next, this action fixes the gap.");
+    expect(clean("移动 shape:internal-123")).toBe("移动 该元素");
+  });
+
+  it("names the resolved language in corrections", () => {
+    const german = { tag: "de", name: "German", source: "explicit" as const };
+    expect(
+      buildAgentProtocolCorrectionText("RESPONSE_LANGUAGE_MISMATCH", undefined, german),
+    ).toContain("The response language for this conversation is German");
+    expect(withResponseLanguage("Retry.", german)).toContain("[Response language: German.");
+    expect(withResponseLanguage("Retry.")).toBe("Retry.");
   });
 
   it("removes tool-only canvas coordinates from assistant text", () => {

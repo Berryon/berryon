@@ -27,7 +27,7 @@ import {
 } from "@/stores/use-agent-store";
 import { useAIStore } from "@/stores/use-ai-store";
 import { useGenerationTaskStore } from "@/stores/use-generation-task-store";
-import { InspirationComposer } from "./agent-inspiration";
+import { type AppendInspiration, InspirationComposer } from "./agent-inspiration";
 import {
   collectCanvasTaskPrompts,
   mergeProjectActivityMessages,
@@ -63,8 +63,11 @@ function ChatPanelExpanded({
   composerAccessory,
   header,
 }: ChatPanelProps) {
-  const directionRef = useRef<((text: string) => boolean) | null>(null);
-  const addDirection = useCallback((text: string) => directionRef.current?.(text) ?? false, []);
+  const directionRef = useRef<AppendInspiration | null>(null);
+  const addDirection = useCallback<AppendInspiration>(
+    (text, intent) => directionRef.current?.(text, intent) ?? false,
+    [],
+  );
   const closePanel = useAgentStore((state) => state.closePanel);
   const hydrateMessages = useAgentStore((state) => state.hydrateMessages);
   const prependOlderMessages = useAgentStore((state) => state.prependOlderMessages);
