@@ -3,6 +3,7 @@ export const review = {
   back: "返回",
   viewOnly: "可观看与评论",
   share: "分享",
+  export: "导出",
   comments: "评论",
   commentsCount: "评论（{{count}}）",
   online: "{{count}} 人正在看稿",

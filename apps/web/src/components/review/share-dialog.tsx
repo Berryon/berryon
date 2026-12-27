@@ -13,7 +13,6 @@ import type { ReviewIdentity, ReviewInvitation } from "@repo/shared";
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { getSnapshot } from "tldraw";
 import { Skeleton } from "@/components/common/berryon-loader";
 import { useConfirm } from "@/components/common/dialogs";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -43,6 +42,7 @@ import {
 } from "@/hooks/use-project-sharing";
 import { formatDate } from "@/i18n/format";
 import { useSession } from "@/lib/auth-client";
+import { CANVAS_JSON_EXPORT_MESSAGES, exportCanvasJson } from "@/lib/canvas-json-export";
 import { getReviewRoute } from "@/lib/routes";
 import { useAgentStore } from "@/stores/use-agent-store";
 
@@ -187,25 +187,9 @@ export function ShareDialog({
   };
 
   const handleExportCanvasJson = () => {
-    if (!editor) {
-      toast.info(t("canvas:shortcutsMenus.exportCanvasJsonUnavailable"));
-      return;
-    }
-    try {
-      const snapshot = getSnapshot(editor.store);
-      const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `${projectId}.berryon.json`;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      URL.revokeObjectURL(url);
-      toast.success(t("canvas:shortcutsMenus.exportCanvasJsonSuccess"));
-    } catch {
-      toast.error(t("canvas:shortcutsMenus.exportCanvasJsonFailed"));
-    }
+    const result = exportCanvasJson(editor, projectId);
+    const notify = { success: toast.success, unavailable: toast.info, failed: toast.error }[result];
+    notify(t(CANVAS_JSON_EXPORT_MESSAGES[result]));
   };
 
   return (
