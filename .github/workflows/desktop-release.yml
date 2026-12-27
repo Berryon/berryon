@@ -4,6 +4,13 @@ on:
   push:
     tags:
       - "desktop-v*"
+  pull_request:
+    paths:
+      - "apps/desktop/**"
+      - "apps/api/src/desktop-runtime.ts"
+      - "apps/api/src/db/pglite-driver.ts"
+      - "apps/api/src/lib/local-storage.ts"
+      - ".github/workflows/desktop-release.yml"
   workflow_dispatch:
     inputs:
       publish:
@@ -12,21 +19,40 @@ on:
         default: false
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: desktop-release-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
-          node-version-file: ".nvmrc"
-      - run: corepack enable
-      - run: corepack pnpm@12.5.1 install --frozen-lockfile
-      - run: corepack pnpm@12.5.1 --filter @repo/desktop typecheck
-      - run: corepack pnpm@12.5.1 --filter @repo/desktop test
-      - run: corepack pnpm@12.5.1 --filter @repo/api exec vitest run src/db/pglite-driver.test.ts src/lib/local-storage.test.ts src/lib/desktop-security.test.ts src/routes/local-storage.test.ts src/desktop-runtime.test.ts
+          version: 12.5.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Get pnpm store directory
+        id: pnpm-store
+        shell: bash
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
+      - name: Install dependencies
+        timeout-minutes: 5
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - run: pnpm --filter @repo/desktop typecheck
+      - run: pnpm --filter @repo/desktop test
+      - run: pnpm --filter @repo/api exec vitest run src/db/pglite-driver.test.ts src/lib/local-storage.test.ts src/lib/desktop-security.test.ts src/routes/local-storage.test.ts src/desktop-runtime.test.ts
 
   build:
     needs: verify
@@ -47,35 +73,70 @@ jobs:
             arch: x64
             builder_args: "--linux AppImage deb --x64"
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
-          node-version-file: ".nvmrc"
-      - run: corepack enable
-      - run: corepack pnpm@12.5.1 install --frozen-lockfile
+          version: 12.5.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Get pnpm store directory
+        id: pnpm-store
+        shell: bash
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
+      - name: Install dependencies
+        timeout-minutes: 5
+        run: pnpm install --frozen-lockfile --prefer-offline
       - name: Build web client and desktop bundles
-        run: corepack pnpm@12.5.1 --filter @repo/desktop build
+        run: pnpm --filter @repo/desktop build
       - name: Stage packaged runtime dependencies
         run: node apps/desktop/scripts/stage-package.mjs
       - name: Package Electron application
         working-directory: apps/desktop
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CSC_LINK: ${{ secrets.CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          if [ "${{ startsWith(github.ref, 'refs/tags/desktop-v') || inputs.publish == true }}" = "true" ]; then
-            npx electron-builder --config electron-builder.yml ${{ matrix.builder_args }} --publish always
-          else
-            npx electron-builder --config electron-builder.yml ${{ matrix.builder_args }} --publish never
-          fi
         shell: bash
+        env:
+          BUILDER_ARGS: ${{ matrix.builder_args }}
+          CSC_LINK: ${{ github.event_name != 'pull_request' && secrets.CSC_LINK || '' }}
+          CSC_KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.CSC_KEY_PASSWORD || '' }}
+          APPLE_ID: ${{ github.event_name != 'pull_request' && secrets.APPLE_ID || '' }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ github.event_name != 'pull_request' && secrets.APPLE_TEAM_ID || '' }}
+        run: |
+          if [ -z "${CSC_LINK:-}" ]; then
+            unset CSC_LINK
+          fi
+          if [ -z "${CSC_KEY_PASSWORD:-}" ]; then
+            unset CSC_KEY_PASSWORD
+          fi
+          if [ -z "${APPLE_ID:-}" ]; then
+            unset APPLE_ID
+          fi
+          if [ -z "${APPLE_APP_SPECIFIC_PASSWORD:-}" ]; then
+            unset APPLE_APP_SPECIFIC_PASSWORD
+          fi
+          if [ -z "${APPLE_TEAM_ID:-}" ]; then
+            unset APPLE_TEAM_ID
+          fi
+          if [ -z "${CSC_LINK:-}" ]; then
+            export CSC_IDENTITY_AUTO_DISCOVERY=false
+          fi
+          read -r -a builder_args <<< "$BUILDER_ARGS"
+          args=(--config electron-builder.yml)
+          if [ "$RUNNER_OS" = "macOS" ] && [ -z "${CSC_LINK:-}" ]; then
+            args+=(-c.mac.identity=-)
+          fi
+          args+=("${builder_args[@]}" --publish never)
+          pnpm exec electron-builder "${args[@]}"
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: berryon-desktop-${{ matrix.os }}-${{ matrix.arch }}
           path: |
@@ -86,4 +147,54 @@ jobs:
             apps/desktop/release/*.deb
             apps/desktop/release/*.yml
             apps/desktop/release/*.blockmap
-          if-no-files-found: ignore
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/desktop-v')) || (github.event_name == 'workflow_dispatch' && inputs.publish == true)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 12.5.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Get pnpm store directory
+        id: pnpm-store
+        shell: bash
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
+      - name: Install dependencies
+        timeout-minutes: 5
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Download build artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: apps/desktop/artifacts
+      - name: Publish draft release
+        working-directory: apps/desktop
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(
+            artifacts/*/*.dmg
+            artifacts/*/*.zip
+            artifacts/*/*.exe
+            artifacts/*/*.AppImage
+            artifacts/*/*.deb
+            artifacts/*/latest*.yml
+            artifacts/*/*.blockmap
+          )
+          pnpm exec electron-builder publish --config electron-builder.yml --policy always --files "${files[@]}"
