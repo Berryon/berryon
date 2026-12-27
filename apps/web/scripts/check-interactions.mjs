@@ -240,7 +240,10 @@ try {
     await dialog.getByRole("switch", { name: "Link access" }).waitFor();
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "detached" });
-    assert.equal(await share.evaluate((el) => document.activeElement === el), true);
+    const shareElement = await share.elementHandle();
+    await page.waitForFunction((el) => document.activeElement === el, shareElement, {
+      timeout: 2000,
+    });
     console.log("PASS Flow share dialog returns focus on Escape");
     const node = (id) => page.locator(`.react-flow__node[data-id="${id}"]`);
     await node("first").click({ position: { x: 35, y: 50 } });
