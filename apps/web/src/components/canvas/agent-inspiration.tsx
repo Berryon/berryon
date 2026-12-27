@@ -11,6 +11,7 @@ import { CdnImage } from "@/components/common/cdn-image";
 import { Dialog, DialogClose, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { inspirationPreview } from "@/lib/agent/inspiration-previews";
 import { cn } from "@/lib/utils";
+import { inspirationDrafts } from "@/locales/inspiration-drafts";
 
 type Search = NonNullable<ActionStatus["webSearch"]>;
 const roles = ["light", "composition", "palette", "material"] as const;
@@ -164,11 +165,19 @@ export function AgentInspiration({ search }: { search: Search }) {
         agentWebSearchSourceSchema.safeParse(search.sources[card.sourceIndex]).success,
     ) ?? [];
   if (!cards.length) return null;
+  const traits = cards.flatMap(({ notes }) => Object.values(notes)).join(" ");
+  const draft =
+    inspirationDrafts[
+      search.cardLanguage ??
+        (/\p{Script=Han}/u.test(traits) && !/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(traits)
+          ? "zh"
+          : "en")
+    ];
   const selected = cards.filter((card) => selection[card.id]);
   const brief = selected
-    .map(({ id, notes }) => {
+    .map(({ id, sourceIndex, notes }) => {
       const role = selection[id];
-      return `${t(`inspiration.${role}`)}「${notes[role]}」`;
+      return `${draft.item(sourceIndex + 1)} · ${draft.roles[role]}「${notes[role]}」`;
     })
     .join(" · ");
   function apply(text: string) {
@@ -209,15 +218,16 @@ export function AgentInspiration({ search }: { search: Search }) {
               append
                 ? () =>
                     apply(
-                      t("inspiration.more", {
-                        description: [
+                      draft.similar(
+                        card.sourceIndex + 1,
+                        [
                           card.notes.label,
                           card.notes.light,
                           card.notes.composition,
                           card.notes.palette,
                           card.notes.material,
                         ].join(" · "),
-                      }),
+                      ),
                     )
                 : undefined
             }
@@ -245,7 +255,7 @@ export function AgentInspiration({ search }: { search: Search }) {
         <button
           className="w-full rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground"
           type="button"
-          onClick={() => apply(t("inspiration.prompt", { brief }))}
+          onClick={() => apply(draft.plan(brief))}
         >
           {t("inspiration.apply")}
         </button>
