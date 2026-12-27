@@ -1,4 +1,4 @@
-import type { NodeFlowEditorCut } from "./node-flow-editor-cut";
+import { NODE_FLOW_EDITOR_FRAME_RATE, type NodeFlowEditorCut } from "./node-flow-editor-cut";
 
 function isValidXmlChar(codePoint: number): boolean {
   return (
@@ -36,32 +36,29 @@ function rateNode(timebase: number): string {
   return `<rate><timebase>${timebase}</timebase><ntsc>FALSE</ntsc></rate>`;
 }
 
-function fileRateNode(timebase: number): string {
-  return `<rate><timebase>${timebase}</timebase></rate>`;
-}
+const AUDIO_FILTERS = {
+  audiolevels: { name: "Audio Levels", parameter: "Level", id: "level", min: 0, max: 3.98109 },
+  audiopan: { name: "Audio Pan", parameter: "Pan", id: "pan", min: -1, max: 1 },
+};
 
-function linearToDb(volume: number): number {
-  if (volume <= 0) return -96;
-  return Math.round(20 * Math.log10(volume) * 100) / 100;
-}
-
-function audioLevelsFilter(volume: number): string {
-  if (volume >= 1) return "";
+function audioFilter(effect: keyof typeof AUDIO_FILTERS, value: number): string {
+  const { name, parameter, id, min, max } = AUDIO_FILTERS[effect];
+  const clamped = Math.min(max, Math.max(min, value));
   return [
-    `<filter>`,
-    `<effect>`,
-    `<name>Audio Levels</name>`,
-    `<effectid>audiolevels</effectid>`,
-    `<effectcategory>audio</effectcategory>`,
-    `<effecttype>audio</effecttype>`,
+    `<filter><effect>`,
+    `<name>${name}</name>`,
+    `<effectid>${effect}</effectid>`,
+    `<effectcategory>${effect}</effectcategory>`,
+    `<effecttype>${effect}</effecttype>`,
     `<mediatype>audio</mediatype>`,
     `<parameter>`,
-    `<parameterid>level</parameterid>`,
-    `<name>Level</name>`,
-    `<value>${linearToDb(volume)}</value>`,
+    `<name>${parameter}</name>`,
+    `<parameterid>${id}</parameterid>`,
+    `<valuemin>${min}</valuemin>`,
+    `<valuemax>${max}</valuemax>`,
+    `<value>${Math.round(clamped * 1e6) / 1e6}</value>`,
     `</parameter>`,
-    `</effect>`,
-    `</filter>`,
+    `</effect></filter>`,
   ].join("");
 }
 
@@ -69,50 +66,37 @@ function videoSampleCharacteristics(width: number, height: number): string {
   return `<video><samplecharacteristics><width>${width}</width><height>${height}</height></samplecharacteristics></video>`;
 }
 
-function audioSampleCharacteristics(): string {
-  return `<audio><channelcount>2</channelcount><samplecharacteristics><samplerate>48000</samplerate><depth>16</depth></samplecharacteristics></audio>`;
+interface SourceFile {
+  fileName: string;
+  sourceDurationFrames: number;
+  channels: number;
+  size?: { width: number; height: number };
 }
 
-function fullFileNode(
-  id: string,
-  fileName: string,
-  sourceDuration: number,
-  width: number,
-  height: number,
-  hasVideo: boolean,
-): string {
-  const media = hasVideo
-    ? `${videoSampleCharacteristics(width, height)}${audioSampleCharacteristics()}`
-    : audioSampleCharacteristics();
-  return [
-    `<file id="${id}">`,
-    `<name>${escapeText(fileName)}</name>`,
-    `<pathurl>${escapeAttribute(`file://localhost/${encodeURIComponent(fileName)}`)}</pathurl>`,
-    fileRateNode(30),
-    `<duration>${sourceDuration}</duration>`,
-    `<media>${media}</media>`,
-    `</file>`,
-  ].join("");
+function audioSampleCharacteristics(channels: number): string {
+  return `<audio><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics><channelcount>${channels}</channelcount></audio>`;
 }
 
-interface FileRegistry {
-  ref: (fileName: string, kind: "video" | "audio", sourceDuration: number) => string;
-}
-
-function createFileRegistry(cut: NodeFlowEditorCut): FileRegistry {
-  const fileIds = new Map<string, string>();
-  const declared = new Set<string>();
-  const ref = (fileName: string, kind: "video" | "audio", sourceDuration: number): string => {
-    let id = fileIds.get(fileName);
-    if (!id) {
-      id = `file-${fileIds.size + 1}`;
-      fileIds.set(fileName, id);
-    }
-    if (declared.has(id)) return `<file id="${id}"/>`;
-    declared.add(id);
-    return fullFileNode(id, fileName, sourceDuration, cut.width, cut.height, kind === "video");
+function createFileRegistry(): (file: SourceFile) => string {
+  const ids = new Map<string, string>();
+  return ({ fileName, sourceDurationFrames, channels, size }) => {
+    const existing = ids.get(fileName);
+    if (existing) return `<file id="${existing}"/>`;
+    const id = `file-${ids.size + 1}`;
+    ids.set(fileName, id);
+    return [
+      `<file id="${id}">`,
+      `<name>${escapeText(fileName)}</name>`,
+      `<pathurl>${escapeAttribute(`file://localhost/${encodeURIComponent(fileName)}`)}</pathurl>`,
+      rateNode(NODE_FLOW_EDITOR_FRAME_RATE),
+      `<duration>${sourceDurationFrames}</duration>`,
+      `<media>`,
+      size ? videoSampleCharacteristics(size.width, size.height) : "",
+      channels > 0 ? audioSampleCharacteristics(channels) : "",
+      `</media>`,
+      `</file>`,
+    ].join("");
   };
-  return { ref };
 }
 
 interface ClipTime {
@@ -122,25 +106,96 @@ interface ClipTime {
   timelineOutFrames: number;
 }
 
-function linkNode(targetId: string): string {
-  return `<link><linkclipref>${targetId}</linkclipref></link>`;
+interface LinkedItem {
+  id: string;
+  mediaType: "video" | "audio";
+  trackIndex: number;
+  clipIndex: number;
 }
 
-function clipItemNode(id: string, name: string, time: ClipTime, inner: string): string {
-  const duration = time.timelineOutFrames - time.timelineInFrames;
+function linkNodes(items: readonly LinkedItem[]): string {
+  if (items.length < 2) return "";
+  return items
+    .map(({ id, mediaType, trackIndex, clipIndex }) =>
+      [
+        `<link>`,
+        `<linkclipref>${id}</linkclipref>`,
+        `<mediatype>${mediaType}</mediatype>`,
+        `<trackindex>${trackIndex}</trackindex>`,
+        `<clipindex>${clipIndex}</clipindex>`,
+        mediaType === "audio" ? `<groupindex>1</groupindex>` : "",
+        `</link>`,
+      ].join(""),
+    )
+    .join("");
+}
+
+function clipItemNode(
+  id: string,
+  name: string,
+  sourceDuration: number,
+  time: ClipTime,
+  inner: string,
+): string {
   return [
     `<clipitem id="${id}">`,
     `<name>${escapeText(name)}</name>`,
-    `<enabled>TRUE</enabled>`,
-    `<duration>${duration}</duration>`,
-    rateNode(30),
-    `<start>${time.timelineInFrames}</start>`,
-    `<end>${time.timelineOutFrames}</end>`,
-    inner,
+    `<duration>${sourceDuration}</duration>`,
+    rateNode(NODE_FLOW_EDITOR_FRAME_RATE),
     `<in>${time.sourceInFrames}</in>`,
     `<out>${time.sourceOutFrames}</out>`,
+    `<start>${time.timelineInFrames}</start>`,
+    `<end>${time.timelineOutFrames}</end>`,
+    `<enabled>TRUE</enabled>`,
+    inner,
     `</clipitem>`,
   ].join("");
+}
+
+interface Sound {
+  id: string;
+  name: string;
+  file: SourceFile;
+  time: ClipTime;
+  volume: number;
+  video?: LinkedItem;
+}
+
+function soundTracks(
+  sounds: readonly Sound[],
+  firstTrack: number,
+  declare: (file: SourceFile) => string,
+): { tracks: string[]; linksByVideo: Map<string, LinkedItem[]> } {
+  const width = Math.max(0, ...sounds.map(({ file }) => file.channels));
+  const items: string[][] = Array.from({ length: width }, () => []);
+  const linksByVideo = new Map<string, LinkedItem[]>();
+  for (const { id, name, file, time, volume, video } of sounds) {
+    const channels: LinkedItem[] = Array.from({ length: file.channels }, (_, index) => ({
+      id: `${id}-${index + 1}`,
+      mediaType: "audio",
+      trackIndex: firstTrack + index,
+      clipIndex: items[index]!.length + 1,
+    }));
+    const links = [...(video ? [video] : []), ...channels];
+    if (video) linksByVideo.set(video.id, links);
+    for (const [index, channel] of channels.entries()) {
+      const inner = [
+        declare(file),
+        audioFilter("audiolevels", volume),
+        channels.length > 1 ? audioFilter("audiopan", index === 0 ? -1 : 1) : "",
+        `<sourcetrack><mediatype>audio</mediatype><trackindex>${index + 1}</trackindex></sourcetrack>`,
+        linkNodes(links),
+      ].join("");
+      items[index]!.push(clipItemNode(channel.id, name, file.sourceDurationFrames, time, inner));
+    }
+  }
+  return {
+    tracks: items.map(
+      (entries, index) =>
+        `<track>${entries.join("")}<outputchannelindex>${(index % 2) + 1}</outputchannelindex></track>`,
+    ),
+    linksByVideo,
+  };
 }
 
 function captionGeneratorNode(
@@ -153,13 +208,13 @@ function captionGeneratorNode(
   return [
     `<generatoritem id="generator-${index + 1}">`,
     `<name>Caption</name>`,
-    `<enabled>TRUE</enabled>`,
     `<duration>${duration}</duration>`,
-    rateNode(30),
-    `<start>${startFrames}</start>`,
-    `<end>${endFrames}</end>`,
+    rateNode(NODE_FLOW_EDITOR_FRAME_RATE),
     `<in>0</in>`,
     `<out>${duration}</out>`,
+    `<start>${startFrames}</start>`,
+    `<end>${endFrames}</end>`,
+    `<enabled>TRUE</enabled>`,
     `<anamorphic>FALSE</anamorphic>`,
     `<pixelaspectratio>square</pixelaspectratio>`,
     `<fielddominance>none</fielddominance>`,
@@ -180,50 +235,61 @@ function captionGeneratorNode(
 }
 
 export function buildNodeFlowFcpxml(cut: NodeFlowEditorCut): string {
-  const files = createFileRegistry(cut);
+  const declare = createFileRegistry();
   const track = (items: string[]) => (items.length > 0 ? `<track>${items.join("")}</track>` : "");
-  const music = cut.audio.filter((entry) => entry.kind === "music");
-  const voiceovers = cut.audio.filter((entry) => entry.kind === "voiceover");
-
-  const videoItems = cut.clips.map((clip, index) => {
-    const videoId = `clip-${index + 1}`;
-    const audioId = `shotaudio-${index + 1}`;
-    const file = files.ref(
-      clip.fileName,
-      "video",
-      Math.max(clip.sourceOutFrames, clip.sourceDurationFrames),
-    );
-    return clipItemNode(videoId, clip.title || clip.fileName, clip, `${linkNode(audioId)}${file}`);
-  });
-
-  const shotAudioItems = cut.clips.map((clip, index) => {
-    const videoId = `clip-${index + 1}`;
-    const audioId = `shotaudio-${index + 1}`;
-    const file = files.ref(
-      clip.fileName,
-      "video",
-      Math.max(clip.sourceOutFrames, clip.sourceDurationFrames),
-    );
-    const filter = audioLevelsFilter(cut.shotAudioVolume);
-    return clipItemNode(audioId, clip.fileName, clip, `${linkNode(videoId)}${file}${filter}`);
-  });
-
+  const shots = cut.clips.map((clip, index) => ({
+    clip,
+    file: {
+      fileName: clip.fileName,
+      sourceDurationFrames: clip.sourceDurationFrames,
+      channels: clip.audioChannels,
+      size: { width: clip.width, height: clip.height },
+    },
+    item: {
+      id: `clip-${index + 1}`,
+      mediaType: "video" as const,
+      trackIndex: 1,
+      clipIndex: index + 1,
+    },
+  }));
+  const videoFiles = shots.map(({ file }) => declare(file));
+  const shotSound = soundTracks(
+    shots.map(({ clip, file, item }, index) => ({
+      id: `shotaudio-${index + 1}`,
+      name: clip.title || clip.fileName,
+      file,
+      time: clip,
+      volume: cut.shotAudioVolume,
+      video: item,
+    })),
+    1,
+    declare,
+  );
+  const videoItems = shots.map(({ clip, item }, index) =>
+    clipItemNode(
+      item.id,
+      clip.title || clip.fileName,
+      clip.sourceDurationFrames,
+      clip,
+      `${videoFiles[index]}<sourcetrack><mediatype>video</mediatype><trackindex>1</trackindex></sourcetrack>${linkNodes(shotSound.linksByVideo.get(item.id) ?? [])}`,
+    ),
+  );
   const captionItems = cut.captions.map((caption, index) =>
     captionGeneratorNode(caption.text, caption.startFrames, caption.endFrames, index),
   );
-
-  const musicItems = music.map((entry, index) => {
-    const id = `audio-${index + 1}`;
-    const file = files.ref(entry.fileName, "audio", entry.sourceDurationFrames);
-    const filter = audioLevelsFilter(entry.volume);
-    return clipItemNode(id, entry.fileName, entry, `${file}${filter}`);
-  });
-
-  const voiceoverItems = voiceovers.map((entry, index) => {
-    const id = `audio-${music.length + index + 1}`;
-    const file = files.ref(entry.fileName, "audio", entry.sourceDurationFrames);
-    return clipItemNode(id, entry.fileName, entry, file);
-  });
+  const audioTracks = [...shotSound.tracks];
+  for (const kind of ["music", "voiceover"] as const) {
+    const sounds = cut.audio
+      .filter((entry) => entry.kind === kind)
+      .map((entry, index) => ({
+        id: `${kind}-${index + 1}`,
+        name: entry.fileName,
+        file: entry,
+        time: entry,
+        volume: entry.volume,
+      }));
+    audioTracks.push(...soundTracks(sounds, audioTracks.length + 1, declare).tracks);
+  }
 
   return [
     `<?xml version="1.0" encoding="UTF-8"?>`,
@@ -240,9 +306,9 @@ export function buildNodeFlowFcpxml(cut: NodeFlowEditorCut): string {
     track(captionItems),
     `</video>`,
     `<audio>`,
-    ...(shotAudioItems.length > 0 ? [track(shotAudioItems)] : []),
-    ...(musicItems.length > 0 ? [track(musicItems)] : []),
-    ...(voiceoverItems.length > 0 ? [track(voiceoverItems)] : []),
+    `<numOutputChannels>2</numOutputChannels>`,
+    `<format><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics></format>`,
+    ...audioTracks,
     `</audio>`,
     `</media>`,
     `</sequence>`,

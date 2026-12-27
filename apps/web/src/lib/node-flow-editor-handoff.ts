@@ -1,5 +1,9 @@
 import { buildNodeFlowCapcutDraft } from "./node-flow-editor-capcut";
-import { buildNodeFlowEditorCut, type NodeFlowEditorCut } from "./node-flow-editor-cut";
+import {
+  buildNodeFlowEditorCut,
+  type NodeFlowEditorCut,
+  type NodeFlowEditorSound,
+} from "./node-flow-editor-cut";
 import { buildNodeFlowFcpxml } from "./node-flow-editor-fcpxml";
 import type { NodeFlowTimelinePlan } from "./node-flow-timeline";
 
@@ -28,7 +32,7 @@ export interface NodeFlowEditorHandoffDeps {
     files: readonly { fileName: string; blob: Blob }[],
   ) => Promise<{ blob: Blob; fileName: string }>;
   resolveUrl?: (url: string) => string;
-  probeAudioDuration?: (url: string, signal?: AbortSignal) => Promise<number | null>;
+  readSound: (media: Blob) => Promise<NodeFlowEditorSound | null>;
 }
 
 export interface NodeFlowEditorHandoffReadme {
@@ -40,13 +44,14 @@ export interface NodeFlowEditorHandoffReadme {
   captionsDefaultStyle: string;
   mediaList: string;
   relink: string;
+  capcutFolder: string;
   capcutExperimental: string;
   capcutSuggestXml: string;
 }
 
 export interface NodeFlowEditorHandoffOptions {
   signal?: AbortSignal;
-  onProgress?: (completed: number, total: number) => void;
+  name?: string;
   readme: NodeFlowEditorHandoffReadme;
 }
 
@@ -58,7 +63,6 @@ export interface NodeFlowEditorAsset {
 export interface NodeFlowEditorHandoffResult {
   blob: Blob;
   fileName: string;
-  fileCount: number;
 }
 
 const FCPXML_PROJECT_FILE = "film.xml";
@@ -102,7 +106,7 @@ export function buildNodeFlowEditorReadme(
 ): string {
   const lines: string[] = [readme.title, "", readme.intro];
   if (format === "capcut") {
-    lines.push("", readme.capcutExperimental, readme.capcutSuggestXml);
+    lines.push("", readme.capcutFolder, "", readme.capcutExperimental, readme.capcutSuggestXml);
   } else {
     lines.push("", readme.relink);
   }
@@ -116,8 +120,7 @@ export function buildNodeFlowEditorReadme(
     for (const code of cut.simplifications) lines.push(`- ${noteFor[code]}`);
   }
   lines.push("", readme.mediaList);
-  for (const clip of cut.clips) lines.push(`- ${clip.fileName}`);
-  for (const audio of cut.audio) lines.push(`- ${audio.fileName}`);
+  for (const { fileName } of collectNodeFlowEditorAssets(cut)) lines.push(`- ${fileName}`);
   return `${lines.join("\n")}\n`;
 }
 
@@ -134,13 +137,6 @@ function isAbortError(error: unknown): boolean {
   );
 }
 
-function assetNameForUrl(cut: NodeFlowEditorCut, url: string): string | null {
-  const clip = cut.clips.find((entry) => entry.url === url);
-  if (clip) return clip.fileName;
-  const audio = cut.audio.find((entry) => entry.url === url);
-  return audio?.fileName ?? null;
-}
-
 export async function exportNodeFlowEditorHandoff(
   plan: NodeFlowTimelinePlan,
   format: NodeFlowEditorHandoffFormat,
@@ -148,72 +144,41 @@ export async function exportNodeFlowEditorHandoff(
   options: NodeFlowEditorHandoffOptions,
 ): Promise<NodeFlowEditorHandoffResult> {
   const signal = options.signal;
-  const preliminary = buildNodeFlowEditorCut(plan);
-  if (preliminary.clips.length === 0) {
-    throw new NodeFlowEditorHandoffError("no-shots");
+  const draft = buildNodeFlowEditorCut(plan);
+  if (draft.clips.length === 0) throw new NodeFlowEditorHandoffError("no-shots");
+  const videoUrls = new Set(draft.clips.map((clip) => clip.url));
+  const media = new Map<string, Blob>();
+  const sounds = new Map<string, NodeFlowEditorSound>();
+  for (const asset of collectNodeFlowEditorAssets(draft)) {
+    signal?.throwIfAborted();
+    const blob = await fetchAssetBlob(deps.resolveUrl?.(asset.url) ?? asset.url, deps, signal);
+    if (!blob) throw new NodeFlowEditorHandoffError("media-download-failed", asset.fileName);
+    media.set(asset.url, blob);
+    const sound = await deps.readSound(blob);
+    if (sound) sounds.set(asset.url, sound);
+    else if (!videoUrls.has(asset.url))
+      throw new NodeFlowEditorHandoffError("media-duration-failed", asset.fileName);
   }
   signal?.throwIfAborted();
 
-  const mediaDurations = new Map<string, number>();
-  if (deps.probeAudioDuration) {
-    const audioUrls = [...new Set(preliminary.audio.map((entry) => entry.url))];
-    for (const url of audioUrls) {
-      signal?.throwIfAborted();
-      const resolved = deps.resolveUrl ? deps.resolveUrl(url) : url;
-      const duration = await deps.probeAudioDuration(resolved, signal);
-      if (duration === null || duration === undefined) {
-        throw new NodeFlowEditorHandoffError(
-          "media-duration-failed",
-          assetNameForUrl(preliminary, url),
-        );
-      }
-      mediaDurations.set(url, duration);
-    }
-  }
-
-  const cut = buildNodeFlowEditorCut(plan, { mediaDurations });
-  const assets = collectNodeFlowEditorAssets(cut);
-  signal?.throwIfAborted();
-
-  const files: { fileName: string; blob: Blob }[] = [];
-  let completed = 0;
-  for (const asset of assets) {
-    signal?.throwIfAborted();
-    const url = deps.resolveUrl ? deps.resolveUrl(asset.url) : asset.url;
-    const blob = await fetchAssetBlob(url, deps, signal);
-    if (!blob) {
-      throw new NodeFlowEditorHandoffError("media-download-failed", asset.fileName);
-    }
-    files.push({ fileName: asset.fileName, blob });
-    completed += 1;
-    options.onProgress?.(completed, assets.length);
-    signal?.throwIfAborted();
-  }
-
-  const readmeText = buildNodeFlowEditorReadme(cut, format, options.readme);
-  files.push({ fileName: README_FILE, blob: new Blob([readmeText], { type: "text/plain" }) });
-
+  const cut = buildNodeFlowEditorCut(plan, { sounds });
+  const files = collectNodeFlowEditorAssets(cut).map(({ url, fileName }) => ({
+    fileName,
+    blob: media.get(url)!,
+  }));
+  const addText = (fileName: string, text: string, type: string) =>
+    files.push({ fileName, blob: new Blob([text], { type }) });
+  addText(README_FILE, buildNodeFlowEditorReadme(cut, format, options.readme), "text/plain");
   if (format === "fcpxml") {
-    files.push({
-      fileName: FCPXML_PROJECT_FILE,
-      blob: new Blob([buildNodeFlowFcpxml(cut)], { type: "application/xml" }),
-    });
+    addText(FCPXML_PROJECT_FILE, buildNodeFlowFcpxml(cut), "application/xml");
   } else {
-    const draft = buildNodeFlowCapcutDraft(cut);
-    files.push({
-      fileName: CAPCUT_CONTENT_FILE,
-      blob: new Blob([draft.draftContentJson], { type: "application/json" }),
-    });
-    files.push({
-      fileName: CAPCUT_META_FILE,
-      blob: new Blob([draft.draftMetaInfoJson], { type: "application/json" }),
-    });
+    const project = buildNodeFlowCapcutDraft(cut, { name: options.name });
+    addText(CAPCUT_CONTENT_FILE, project.draftContentJson, "application/json");
+    addText(CAPCUT_META_FILE, project.draftMetaInfoJson, "application/json");
   }
-
-  signal?.throwIfAborted();
   const zip = await deps.createZip(files);
   signal?.throwIfAborted();
-  return { blob: zip.blob, fileName: zip.fileName, fileCount: files.length };
+  return zip;
 }
 
 async function fetchAssetBlob(

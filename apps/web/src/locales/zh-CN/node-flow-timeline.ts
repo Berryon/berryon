@@ -50,7 +50,8 @@ export const timeline = {
     hint: "下载原始片段和工程文件，即可在 Premiere、DaVinci Resolve、CapCut 或剪映中继续剪辑。",
     fcpxml: "Premiere / DaVinci Resolve（.xml）",
     capcut: "CapCut / 剪映（实验性）",
-    capcutHint: "剪映草稿格式并非官方格式，新版本可能无法打开；如失败请改用 .xml 导出。",
+    capcutHint:
+      "剪映草稿格式并非官方格式，新版本可能无法打开。下载包里的 README 说明了文件夹该放到哪里。",
     preparing: "准备中…",
     failed: "无法生成剪辑工程，请重试。",
     errors: {
@@ -68,6 +69,8 @@ export const timeline = {
     captionsDefaultStyle: "字幕使用剪辑器的默认文字样式。",
     mediaList: "素材文件：",
     relink: "如果剪辑器提示素材离线，请将片段重新链接到本文件夹中的文件。",
+    capcutFolder:
+      "打开方法：解压后把整个文件夹移动到软件的草稿目录，再重启软件。剪映：macOS 为 ~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft，Windows 为 %LOCALAPPDATA%\\JianyingPro\\User Data\\Projects\\com.lveditor.draft。CapCut：把路径里的 JianyingPro 换成 CapCut。准确位置可在软件设置里查看。",
     capcutExperimental: "剪映/CapCut 草稿格式并非官方格式，新版本可能无法打开此文件。",
     capcutSuggestXml: "若无法打开，请改用 Premiere / DaVinci Resolve（.xml）导出。",
   },

@@ -92,6 +92,27 @@ test("clicking the xml export runs the sink and shows a download link", async ()
   cleanup();
 });
 
+test("a second export finishes after the first one was offered for download", async () => {
+  const signals: AbortSignal[] = [];
+  const view = mount(planFixture(), async (format, _plan, signal) => {
+    signals.push(signal as AbortSignal);
+    await Promise.resolve();
+    (signal as AbortSignal).throwIfAborted();
+    return { fileName: `${format}.zip`, blob: new Blob(["zip"]) };
+  });
+  const click = (format: string) =>
+    act(async () => {
+      fireEvent.click(view.container.querySelector(`[data-editor-handoff-${format}]`) as Element);
+    });
+  await click("fcpxml");
+  await click("capcut");
+  const link = view.container.querySelector<HTMLAnchorElement>("[data-editor-handoff-download]");
+  assert.equal(link?.download, "capcut.zip");
+  assert.equal(signals[1]?.aborted, false);
+  cleanup();
+  assert.equal(signals[1]?.aborted, true);
+});
+
 test("a failing sink surfaces the generic error message", async () => {
   const view = mount(planFixture(), async () => {
     throw new Error("boom");
@@ -134,6 +155,7 @@ test("the new editor handoff and readme keys exist in both locales", () => {
     "captionsDefaultStyle",
     "mediaList",
     "relink",
+    "capcutFolder",
     "capcutExperimental",
     "capcutSuggestXml",
   ] as const;

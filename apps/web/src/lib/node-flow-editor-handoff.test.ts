@@ -21,6 +21,7 @@ const readme: NodeFlowEditorHandoffReadme = {
   captionsDefaultStyle: "Captions note",
   mediaList: "Media",
   relink: "Relink hint",
+  capcutFolder: "Drafts folder",
   capcutExperimental: "Experimental",
   capcutSuggestXml: "Try XML",
 };
@@ -57,7 +58,8 @@ function makeDeps(overrides: Partial<NodeFlowEditorHandoffDeps> = {}): {
 } {
   const zipped: Array<{ fileName: string; blob: Blob }> = [];
   const deps: NodeFlowEditorHandoffDeps = {
-    fetchBlob: async () => new Blob(["x"]),
+    fetchBlob: async (url) => new Blob([url]),
+    readSound: async () => ({ seconds: 1.5, channels: 2 }),
     createZip: async (files) => {
       zipped.push(...files);
       return { blob: new Blob(["zip"]), fileName: NODE_FLOW_EDITOR_FCPXML_ZIP_FILE };
@@ -108,10 +110,10 @@ test("no generated shots aborts with a typed no-shots error", async () => {
   );
 });
 
-test("a failed audio probe aborts with a typed media-duration-failed error", async () => {
+test("unreadable audio aborts with a typed media-duration-failed error", async () => {
   const plan = planFixture();
   plan.shots[0]!.voiceoverUrl = "https://cdn.test/vo.mp3";
-  const { deps } = makeDeps({ probeAudioDuration: async () => null });
+  const { deps } = makeDeps({ readSound: async () => null });
   await assert.rejects(
     () => exportNodeFlowEditorHandoff(plan, "fcpxml", deps, { readme }),
     (error: unknown) =>
@@ -126,15 +128,8 @@ test("probed audio durations flow into the export", async () => {
     musicUrl: "https://cdn.test/theme.mp3",
     musicName: "Theme",
   };
-  const probes: string[] = [];
-  const { deps, zipped } = makeDeps({
-    probeAudioDuration: async (url) => {
-      probes.push(url);
-      return 1.5;
-    },
-  });
+  const { deps, zipped } = makeDeps();
   await exportNodeFlowEditorHandoff(plan, "capcut", deps, { readme });
-  assert.deepEqual(probes, ["https://cdn.test/theme.mp3"]);
   const draftFile = zipped.find((file) => file.fileName === "draft_content.json");
   assert.ok(draftFile);
   const content = JSON.parse(await draftFile.blob.text()) as Record<string, unknown>;
@@ -143,6 +138,22 @@ test("probed audio durations flow into the export", async () => {
   );
   assert.ok(musicTrack);
   assert.equal((musicTrack.segments as unknown[]).length, 2);
+});
+
+test("a silent shot exports without a sound clip and media is downloaded once", async () => {
+  const fetched: string[] = [];
+  const { deps, zipped } = makeDeps({
+    fetchBlob: async (url) => {
+      fetched.push(url);
+      return new Blob([url]);
+    },
+    readSound: async () => null,
+  });
+  await exportNodeFlowEditorHandoff(planFixture(), "fcpxml", deps, { readme });
+  assert.deepEqual(fetched, ["https://cdn.test/a.mp4"]);
+  const xml = await zipped.find((file) => file.fileName === "film.xml")!.blob.text();
+  assert.match(xml, /<clipitem id="clip-1">/);
+  assert.doesNotMatch(xml, /shotaudio/);
 });
 
 test("aborting throws an AbortError before zipping", async () => {
@@ -190,5 +201,6 @@ test("readme lists simplifications and media files", () => {
   const cut = buildNodeFlowEditorCut(planFixture());
   const text = buildNodeFlowEditorReadme(cut, "capcut", readme);
   assert.match(text, /Experimental/);
+  assert.match(text, /Drafts folder/);
   assert.match(text, /Shot\.mp4/);
 });

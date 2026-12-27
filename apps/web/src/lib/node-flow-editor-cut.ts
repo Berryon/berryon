@@ -25,7 +25,9 @@ export interface NodeFlowEditorCutClip {
   sourceDurationFrames: number;
   timelineInFrames: number;
   timelineOutFrames: number;
-  narration: string;
+  width: number;
+  height: number;
+  audioChannels: number;
 }
 
 export interface NodeFlowEditorCutAudio {
@@ -37,6 +39,7 @@ export interface NodeFlowEditorCutAudio {
   sourceInFrames: number;
   sourceOutFrames: number;
   sourceDurationFrames: number;
+  channels: number;
   volume: number;
 }
 
@@ -55,14 +58,17 @@ export interface NodeFlowEditorCut {
   clips: NodeFlowEditorCutClip[];
   audio: NodeFlowEditorCutAudio[];
   captions: NodeFlowEditorCutCaption[];
-  musicVolume: number;
   shotAudioVolume: number;
-  transition: NodeFlowTimelinePlan["transition"];
   simplifications: NodeFlowEditorCutSimplification[];
 }
 
+export interface NodeFlowEditorSound {
+  seconds: number;
+  channels: number;
+}
+
 export interface NodeFlowEditorCutOptions {
-  mediaDurations?: ReadonlyMap<string, number>;
+  sounds?: ReadonlyMap<string, NodeFlowEditorSound>;
 }
 
 const KNOWN_MEDIA_EXTENSIONS = new Set([
@@ -149,7 +155,8 @@ export function buildNodeFlowEditorCut(
   plan: NodeFlowTimelinePlan,
   options: NodeFlowEditorCutOptions = {},
 ): NodeFlowEditorCut {
-  const durations = options.mediaDurations ?? new Map<string, number>();
+  const sounds = options.sounds ?? new Map<string, NodeFlowEditorSound>();
+  const channelsOf = (url: string) => Math.min(2, sounds.get(url)?.channels ?? 0);
   const quality = plan.exportQuality ?? NODE_FLOW_TIMELINE_DEFAULT_EXPORT_QUALITY;
   const sized = plan.shots
     .filter((shot) => Boolean(shot.mediaUrl) && shot.trimEnd > shot.trimStart)
@@ -197,11 +204,13 @@ export function buildNodeFlowEditorCut(
       sourceDurationFrames: Math.max(secondsToFrames(shot.sourceDuration), sourceOut),
       timelineInFrames: timelineIn,
       timelineOutFrames: timelineOut,
-      narration: shot.narration,
+      width: shot.width ?? output.width,
+      height: shot.height ?? output.height,
+      audioChannels: channelsOf(shot.mediaUrl),
     });
     if (shot.voiceoverUrl) {
       const shotVoiceDuration = Math.max(0, duration - VOICEOVER_LEAD_IN_SECONDS);
-      const decodedVoiceDuration = durations.get(shot.voiceoverUrl);
+      const decodedVoiceDuration = sounds.get(shot.voiceoverUrl)?.seconds;
       const voiceDurationSeconds =
         decodedVoiceDuration === undefined
           ? shotVoiceDuration
@@ -230,6 +239,7 @@ export function buildNodeFlowEditorCut(
             ),
             voiceOut - voiceIn,
           ),
+          channels: Math.max(1, channelsOf(shot.voiceoverUrl)),
           volume: 1,
         });
       }
@@ -248,7 +258,8 @@ export function buildNodeFlowEditorCut(
       safeStem(musicStem, "music"),
       mediaExtension(musicUrl, "mp3"),
     );
-    const decodedMusicDuration = durations.get(musicUrl);
+    const decodedMusicDuration = sounds.get(musicUrl)?.seconds;
+    const musicChannels = Math.max(1, channelsOf(musicUrl));
     if (decodedMusicDuration !== undefined && decodedMusicDuration > 0) {
       const loops: Array<{
         timelineInFrames: number;
@@ -285,6 +296,7 @@ export function buildNodeFlowEditorCut(
           sourceInFrames: 0,
           sourceOutFrames: loop.sourceOutFrames,
           sourceDurationFrames: musicSourceDurationFrames,
+          channels: musicChannels,
           volume: plan.audio.musicVolume,
         });
       }
@@ -298,6 +310,7 @@ export function buildNodeFlowEditorCut(
         sourceInFrames: 0,
         sourceOutFrames: totalFrames,
         sourceDurationFrames: totalFrames,
+        channels: musicChannels,
         volume: plan.audio.musicVolume,
       });
     }
@@ -324,9 +337,7 @@ export function buildNodeFlowEditorCut(
     clips,
     audio,
     captions,
-    musicVolume: plan.audio.musicVolume,
     shotAudioVolume: plan.audio.shotAudioVolume,
-    transition: plan.transition,
     simplifications,
   };
 }

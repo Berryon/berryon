@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildNodeFlowEditorCut } from "./node-flow-editor-cut";
+import { buildNodeFlowEditorCut, type NodeFlowEditorSound } from "./node-flow-editor-cut";
 import { buildNodeFlowFcpxml } from "./node-flow-editor-fcpxml";
 import { NODE_FLOW_MUSIC_DEFAULTS, type NodeFlowTimelinePlan } from "./node-flow-timeline";
 
@@ -18,7 +18,7 @@ function generatorField(xml: string, id: string, field: string): string {
   return clip?.match(new RegExp(`<${field}>(-?\\d+)</${field}>`))?.[1] ?? "";
 }
 
-function goldenPlan(): { plan: NodeFlowTimelinePlan; durations: Map<string, number> } {
+function goldenPlan(): { plan: NodeFlowTimelinePlan; durations: Map<string, NodeFlowEditorSound> } {
   const plan: NodeFlowTimelinePlan = {
     shots: [
       {
@@ -82,16 +82,18 @@ function goldenPlan(): { plan: NodeFlowTimelinePlan; durations: Map<string, numb
     },
     exportQuality: "1080p",
   };
-  const durations = new Map<string, number>([
-    ["https://cdn.test/vo.mp3", 1],
-    ["https://cdn.test/theme.mp3", 2.5],
+  const durations = new Map([
+    ["https://cdn.test/vo.mp3", { seconds: 1, channels: 1 }],
+    ["https://cdn.test/theme.mp3", { seconds: 2.5, channels: 2 }],
+    ["https://cdn.test/a.mp4", { seconds: 2, channels: 2 }],
+    ["https://cdn.test/b.mp4", { seconds: 5, channels: 1 }],
   ]);
   return { plan, durations };
 }
 
 test("golden xmeml has hand-computed start/end/in/out for every item", () => {
   const { plan, durations } = goldenPlan();
-  const cut = buildNodeFlowEditorCut(plan, { mediaDurations: durations });
+  const cut = buildNodeFlowEditorCut(plan, { sounds: durations });
   const xml = buildNodeFlowFcpxml(cut);
 
   assert.equal(cut.totalFrames, 180);
@@ -126,53 +128,91 @@ test("golden xmeml has hand-computed start/end/in/out for every item", () => {
 
   assert.deepEqual(
     {
-      start: clipField(xml, "audio-1", "start"),
-      end: clipField(xml, "audio-1", "end"),
-      in: clipField(xml, "audio-1", "in"),
-      out: clipField(xml, "audio-1", "out"),
+      start: clipField(xml, "music-1-1", "start"),
+      end: clipField(xml, "music-1-1", "end"),
+      in: clipField(xml, "music-1-1", "in"),
+      out: clipField(xml, "music-1-1", "out"),
     },
     { start: "0", end: "75", in: "0", out: "75" },
   );
   assert.deepEqual(
     {
-      start: clipField(xml, "audio-2", "start"),
-      end: clipField(xml, "audio-2", "end"),
-      in: clipField(xml, "audio-2", "in"),
-      out: clipField(xml, "audio-2", "out"),
+      start: clipField(xml, "music-2-1", "start"),
+      end: clipField(xml, "music-2-1", "end"),
+      in: clipField(xml, "music-2-1", "in"),
+      out: clipField(xml, "music-2-1", "out"),
     },
     { start: "75", end: "150", in: "0", out: "75" },
   );
   assert.deepEqual(
     {
-      start: clipField(xml, "audio-3", "start"),
-      end: clipField(xml, "audio-3", "end"),
-      in: clipField(xml, "audio-3", "in"),
-      out: clipField(xml, "audio-3", "out"),
+      start: clipField(xml, "music-3-1", "start"),
+      end: clipField(xml, "music-3-1", "end"),
+      in: clipField(xml, "music-3-1", "in"),
+      out: clipField(xml, "music-3-1", "out"),
     },
     { start: "150", end: "180", in: "0", out: "30" },
   );
   assert.deepEqual(
     {
-      start: clipField(xml, "audio-4", "start"),
-      end: clipField(xml, "audio-4", "end"),
-      in: clipField(xml, "audio-4", "in"),
-      out: clipField(xml, "audio-4", "out"),
+      start: clipField(xml, "voiceover-1-1", "start"),
+      end: clipField(xml, "voiceover-1-1", "end"),
+      in: clipField(xml, "voiceover-1-1", "in"),
+      out: clipField(xml, "voiceover-1-1", "out"),
     },
     { start: "66", end: "96", in: "0", out: "30" },
   );
 });
 
-test("xmeml links each shot's video clipitem to its shot audio clipitem", () => {
+test("xmeml gives each source channel its own track and links it to its picture", () => {
   const { plan, durations } = goldenPlan();
-  const xml = buildNodeFlowFcpxml(buildNodeFlowEditorCut(plan, { mediaDurations: durations }));
-  assert.match(clipBody(xml, "clip-1"), /<link><linkclipref>shotaudio-1<\/linkclipref><\/link>/);
-  assert.match(clipBody(xml, "shotaudio-1"), /<link><linkclipref>clip-1<\/linkclipref><\/link>/);
-  assert.match(clipBody(xml, "shotaudio-2"), /<link><linkclipref>clip-2<\/linkclipref><\/link>/);
+  const xml = buildNodeFlowFcpxml(buildNodeFlowEditorCut(plan, { sounds: durations }));
+  const audio = xml.slice(xml.indexOf("<audio>\n"));
+  const tracks = [...audio.matchAll(/<track>([\s\S]*?)<\/track>/g)].map((track) =>
+    [...track[1]!.matchAll(/<clipitem id="([^"]+)"/g)].map((item) => item[1]),
+  );
+  assert.deepEqual(tracks, [
+    ["shotaudio-1-1", "shotaudio-2-1"],
+    ["shotaudio-1-2"],
+    ["music-1-1", "music-2-1", "music-3-1"],
+    ["music-1-2", "music-2-2", "music-3-2"],
+    ["voiceover-1-1"],
+  ]);
+  const links = (id: string) =>
+    [
+      ...clipBody(xml, id).matchAll(
+        /<linkclipref>([^<]+)<\/linkclipref><mediatype>(\w+)<\/mediatype><trackindex>(\d)<\/trackindex><clipindex>(\d)/g,
+      ),
+    ].map((link) => link.slice(1).join(" "));
+  const first = ["clip-1 video 1 1", "shotaudio-1-1 audio 1 1", "shotaudio-1-2 audio 2 1"];
+  for (const id of ["clip-1", "shotaudio-1-1", "shotaudio-1-2"]) assert.deepEqual(links(id), first);
+  assert.deepEqual(links("clip-2"), ["clip-2 video 1 2", "shotaudio-2-1 audio 1 2"]);
+  assert.deepEqual(links("clip-3"), []);
+  assert.match(
+    clipBody(xml, "shotaudio-1-2"),
+    /<sourcetrack><mediatype>audio<\/mediatype><trackindex>2<\/trackindex><\/sourcetrack>/,
+  );
+  assert.doesNotMatch(clipBody(xml, "voiceover-1-1"), /audiopan/);
+});
+
+test("xmeml keeps the size and length of each source file", () => {
+  const { plan, durations } = goldenPlan();
+  Object.assign(plan.shots[1]!, { width: 720, height: 1280 });
+  const xml = buildNodeFlowFcpxml(buildNodeFlowEditorCut(plan, { sounds: durations }));
+  const files = [...xml.matchAll(/<file id="[^"]+">([\s\S]*?)<\/file>/g)].map((file) => file[1]!);
+  const sizes = files.map((file) => file.match(/<width>(\d+)<\/width><height>(\d+)/)?.slice(1));
+  assert.deepEqual(sizes.slice(0, 3), [
+    ["1920", "1080"],
+    ["720", "1280"],
+    ["1920", "1080"],
+  ]);
+  assert.match(files[1]!, /<duration>150<\/duration>/);
+  assert.match(files[2]!, /<media><video>.*<\/video><\/media>/);
 });
 
 test("xmeml declares a reused file once and references it by id afterwards", () => {
   const { plan, durations } = goldenPlan();
-  const xml = buildNodeFlowFcpxml(buildNodeFlowEditorCut(plan, { mediaDurations: durations }));
+  const xml = buildNodeFlowFcpxml(buildNodeFlowEditorCut(plan, { sounds: durations }));
   const fullDeclarations = [...xml.matchAll(/<file id="([^"]+)">[\s\S]*?<\/file>/g)].map(
     (m) => m[1],
   );
@@ -183,14 +223,20 @@ test("xmeml declares a reused file once and references it by id afterwards", () 
   }
 });
 
-test("xmeml writes shot and music volume as an Audio Levels filter in dB", () => {
+test("xmeml writes shot and music volume as a linear Audio Levels gain", () => {
   const { plan, durations } = goldenPlan();
   plan.audio = { ...plan.audio, musicVolume: 0.35 };
-  const cut = buildNodeFlowEditorCut(plan, { mediaDurations: durations });
+  const cut = buildNodeFlowEditorCut(plan, { sounds: durations });
   const xml = buildNodeFlowFcpxml(cut);
-  assert.match(clipBody(xml, "audio-1"), /<effectid>audiolevels<\/effectid>/);
-  assert.match(clipBody(xml, "audio-1"), /<value>-9\.12<\/value>/);
-  assert.doesNotMatch(clipBody(xml, "audio-4"), /<effectid>audiolevels<\/effectid>/);
+  assert.match(clipBody(xml, "music-1-1"), /<effectid>audiolevels<\/effectid>/);
+  assert.match(
+    clipBody(xml, "music-1-1"),
+    /<valuemin>0<\/valuemin><valuemax>3\.98109<\/valuemax><value>0\.35<\/value>/,
+  );
+  assert.match(clipBody(xml, "voiceover-1-1"), /<value>1<\/value>/);
+  plan.audio.shotAudioVolume = 0;
+  const muted = buildNodeFlowFcpxml(buildNodeFlowEditorCut(plan, { sounds: durations }));
+  assert.match(clipBody(muted, "shotaudio-1-1"), /<value>0<\/value>/);
 });
 
 test("xmeml percent-encodes CJK, spaces and reserved characters in pathurl", () => {

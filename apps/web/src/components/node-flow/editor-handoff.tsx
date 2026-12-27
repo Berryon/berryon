@@ -41,6 +41,7 @@ function readmeFor(t: (key: string) => string): NodeFlowEditorHandoffReadme {
     captionsDefaultStyle: t("timeline.editorReadme.captionsDefaultStyle"),
     mediaList: t("timeline.editorReadme.mediaList"),
     relink: t("timeline.editorReadme.relink"),
+    capcutFolder: t("timeline.editorReadme.capcutFolder"),
     capcutExperimental: t("timeline.editorReadme.capcutExperimental"),
     capcutSuggestXml: t("timeline.editorReadme.capcutSuggestXml"),
   };
@@ -52,10 +53,10 @@ export function NodeFlowEditorHandoff({ plan, onExport }: NodeFlowEditorHandoffP
   const controllerRef = useRef<AbortController | null>(null);
   const objectUrl = state.kind === "done" ? state.url : null;
 
+  useEffect(() => () => controllerRef.current?.abort(), []);
   useEffect(
     () => () => {
-      controllerRef.current?.abort();
-      if (objectUrl && typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(objectUrl);
+      if (objectUrl) URL.revokeObjectURL?.(objectUrl);
     },
     [objectUrl],
   );
@@ -84,20 +85,19 @@ export function NodeFlowEditorHandoff({ plan, onExport }: NodeFlowEditorHandoffP
               createNodeFlowEditorZip(target, files),
             resolveUrl: (url: string) =>
               url.startsWith("/") ? new URL(url, window.location.origin).toString() : url,
-            probeAudioDuration: async (url: string, inner?: AbortSignal) => {
-              const response = await fetch(url, { mode: "cors", signal: inner ?? signal });
-              if (!response.ok) return null;
-              const arrayBuffer = await response.arrayBuffer();
+            readSound: async (media: Blob) => {
               const context = new OfflineAudioContext(1, 1, 48_000);
-              const decoded = await context.decodeAudioData(arrayBuffer);
-              return decoded.duration;
+              const decoded = await media
+                .arrayBuffer()
+                .then((bytes) => context.decodeAudioData(bytes))
+                .catch(() => null);
+              return decoded && { seconds: decoded.duration, channels: decoded.numberOfChannels };
             },
           };
-          const result = await exportNodeFlowEditorHandoff(targetPlan, target, deps, {
+          return exportNodeFlowEditorHandoff(targetPlan, target, deps, {
             signal,
             readme: readmeFor(t),
           });
-          return { fileName: result.fileName, blob: result.blob };
         });
       const result = await sink(format, plan, controller.signal);
       const url = typeof URL.createObjectURL === "function" ? URL.createObjectURL(result.blob) : "";
@@ -131,10 +131,11 @@ export function NodeFlowEditorHandoff({ plan, onExport }: NodeFlowEditorHandoffP
       <div className="nf-timeline-footer-row">
         <span className="nf-timeline-transition-label">{t("timeline.editorHandoff.title")}</span>
       </div>
-      <div className="nf-timeline-footer-row">
+      <p className="nf-timeline-hint">{t("timeline.editorHandoff.hint")}</p>
+      <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          className="nf-timeline-transition-option disabled:opacity-50"
+          className="nf-timeline-transition-option whitespace-nowrap disabled:opacity-50"
           data-editor-handoff-fcpxml="true"
           disabled={state.kind === "preparing"}
           onClick={() => void run("fcpxml")}
@@ -143,7 +144,7 @@ export function NodeFlowEditorHandoff({ plan, onExport }: NodeFlowEditorHandoffP
         </button>
         <button
           type="button"
-          className="nf-timeline-transition-option disabled:opacity-50"
+          className="nf-timeline-transition-option whitespace-nowrap disabled:opacity-50"
           data-editor-handoff-capcut="true"
           disabled={state.kind === "preparing"}
           onClick={() => void run("capcut")}

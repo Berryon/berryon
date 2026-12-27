@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import fc from "fast-check";
 import { buildNodeFlowCapcutDraft } from "./node-flow-editor-capcut";
-import { buildNodeFlowEditorCut } from "./node-flow-editor-cut";
+import { buildNodeFlowEditorCut, type NodeFlowEditorSound } from "./node-flow-editor-cut";
 import { buildNodeFlowFcpxml } from "./node-flow-editor-fcpxml";
 import { NODE_FLOW_MUSIC_DEFAULTS, type NodeFlowTimelinePlan } from "./node-flow-timeline";
 
@@ -19,13 +19,13 @@ function planFromWindows(
   windows: WindowSpec[],
   musicUrl: string | null,
   musicDuration: number | null,
-): { plan: NodeFlowTimelinePlan; durations: Map<string, number> } {
-  const durations = new Map<string, number>();
+): { plan: NodeFlowTimelinePlan; durations: Map<string, NodeFlowEditorSound> } {
+  const durations = new Map<string, NodeFlowEditorSound>();
   const plan: NodeFlowTimelinePlan = {
     shots: windows.map((window, index) => {
       const nodeId = `shot-${index}`;
       if (window.voiceoverUrl && window.voiceDuration !== null) {
-        durations.set(window.voiceoverUrl, window.voiceDuration);
+        durations.set(window.voiceoverUrl, { seconds: window.voiceDuration, channels: 1 });
       }
       return {
         nodeId,
@@ -52,7 +52,8 @@ function planFromWindows(
       : { ...NODE_FLOW_MUSIC_DEFAULTS },
     exportQuality: "1080p",
   };
-  if (musicUrl && musicDuration !== null) durations.set(musicUrl, musicDuration);
+  if (musicUrl && musicDuration !== null)
+    durations.set(musicUrl, { seconds: musicDuration, channels: 2 });
   return { plan, durations };
 }
 
@@ -135,7 +136,7 @@ test("serialized xmeml preserves frame-exact invariants", () => {
         const windows = toWindows(specs);
         const musicUrl = hasMusic ? "https://cdn.test/theme.mp3" : null;
         const { plan, durations } = planFromWindows(windows, musicUrl, musicDuration);
-        const cut = buildNodeFlowEditorCut(plan, { mediaDurations: durations });
+        const cut = buildNodeFlowEditorCut(plan, { sounds: durations });
         const xml = buildNodeFlowFcpxml(cut);
         const parsed = parseXmeml(xml);
 
@@ -200,7 +201,7 @@ test("serialized capcut draft preserves frame-exact invariants", () => {
         const windows = toWindows(specs);
         const musicUrl = hasMusic ? "https://cdn.test/theme.mp3" : null;
         const { plan, durations } = planFromWindows(windows, musicUrl, musicDuration);
-        const cut = buildNodeFlowEditorCut(plan, { mediaDurations: durations });
+        const cut = buildNodeFlowEditorCut(plan, { sounds: durations });
         const draft = buildNodeFlowCapcutDraft(cut);
         const content = JSON.parse(draft.draftContentJson) as Record<string, unknown>;
         const parsed = parseCapcut(content);

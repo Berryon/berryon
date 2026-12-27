@@ -115,10 +115,10 @@ test("a vertical film resolves a vertical aspect ratio and frame size", () => {
 });
 
 test("a voiceover shorter than its shot is clamped and led in by 0.2s", () => {
-  const durations = new Map<string, number>([["https://cdn.test/vo.mp3", 1]]);
+  const durations = new Map([["https://cdn.test/vo.mp3", { seconds: 1, channels: 1 }]]);
   const cut = buildNodeFlowEditorCut(
     plan([shot("a", { trimEnd: 4, voiceoverUrl: "https://cdn.test/vo.mp3" })]),
-    { mediaDurations: durations },
+    { sounds: durations },
   );
   const voiceover = cut.audio.find((entry) => entry.kind === "voiceover");
   assert.ok(voiceover);
@@ -128,10 +128,10 @@ test("a voiceover shorter than its shot is clamped and led in by 0.2s", () => {
 });
 
 test("a voiceover is skipped when it cannot fill the lead-in window", () => {
-  const durations = new Map<string, number>([["https://cdn.test/vo.mp3", 0.04]]);
+  const durations = new Map([["https://cdn.test/vo.mp3", { seconds: 0.04, channels: 1 }]]);
   const cut = buildNodeFlowEditorCut(
     plan([shot("a", { trimEnd: 1, voiceoverUrl: "https://cdn.test/vo.mp3" })]),
-    { mediaDurations: durations },
+    { sounds: durations },
   );
   assert.equal(cut.audio.filter((entry) => entry.kind === "voiceover").length, 0);
 });
@@ -143,8 +143,8 @@ test("music shorter than the film is looped into contiguous clips", () => {
     musicUrl: "https://cdn.test/theme.mp3",
     musicName: "Theme",
   };
-  const durations = new Map<string, number>([["https://cdn.test/theme.mp3", 1.5]]);
-  const cut = buildNodeFlowEditorCut(base, { mediaDurations: durations });
+  const durations = new Map([["https://cdn.test/theme.mp3", { seconds: 1.5, channels: 1 }]]);
+  const cut = buildNodeFlowEditorCut(base, { sounds: durations });
   const music = cut.audio.filter((entry) => entry.kind === "music");
   assert.equal(music.length, 3);
   assert.equal(music[0]?.timelineInFrames, 0);
@@ -163,7 +163,7 @@ test("ducking is recorded as a simplification while music is present", () => {
     duckMusic: true,
   };
   const cut = buildNodeFlowEditorCut(base, {
-    mediaDurations: new Map([["https://cdn.test/theme.mp3", 3]]),
+    sounds: new Map([["https://cdn.test/theme.mp3", { seconds: 3, channels: 1 }]]),
   });
   assert.ok(cut.simplifications.includes("ducking"));
 });

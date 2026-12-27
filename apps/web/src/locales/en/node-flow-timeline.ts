@@ -52,7 +52,7 @@ export const timeline = {
     fcpxml: "Premiere / DaVinci Resolve (.xml)",
     capcut: "CapCut / 剪映 (experimental)",
     capcutHint:
-      "The CapCut draft format is unofficial and newer versions may refuse it. If it fails, use the XML export instead.",
+      "The CapCut draft format is unofficial and newer versions may refuse it. The README in the download says where to put the folder.",
     preparing: "Preparing…",
     failed: "Could not build the editor project. Try again.",
     errors: {
@@ -71,6 +71,8 @@ export const timeline = {
     captionsDefaultStyle: "Captions use the editor's default text style.",
     mediaList: "Media files:",
     relink: "If the editor reports offline media, relink the clips to the files in this folder.",
+    capcutFolder:
+      "To open it, unzip this archive and move the whole folder into the drafts folder of the app, then restart the app. CapCut: ~/Movies/CapCut/User Data/Projects/com.lveditor.draft on macOS, %LOCALAPPDATA%\\CapCut\\User Data\\Projects\\com.lveditor.draft on Windows. 剪映: the same path with JianyingPro instead of CapCut. The app settings show the exact location.",
     capcutExperimental:
       "The CapCut / 剪映 draft format is unofficial and newer versions may refuse this file.",
     capcutSuggestXml:
