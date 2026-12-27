@@ -1,10 +1,11 @@
-import { resolveAgentSkills } from "@mastra/core/skills";
-import { createSkillTools } from "@mastra/core/workspace";
+import { createSkill, resolveAgentSkills } from "@mastra/core/skills";
+import { createSkillTools, createWorkspaceTools } from "@mastra/core/workspace";
 import { zodSchema } from "ai";
 import { describe, expect, it, vi } from "vitest";
 import { buildAskUserTool } from "./mastra-question";
 import { buildStaticSystemBlock } from "./prompt";
 import {
+  buildAgentSkillsWorkspace,
   getEagerNativeSkills,
   getNativeSkills,
   productSkillRegistry,
@@ -120,10 +121,28 @@ describe("agent tool search and lazy skill loading", () => {
     expect(legacyText).toContain("Layer Decomposition");
   });
 
-  it("indexes Chinese style aliases so skill_search finds style effects", async () => {
-    const skillTools = createSkillTools(resolveAgentSkills(getNativeSkills()));
+  it("tokenizes Chinese queries and titles so skill_search finds style effects", async () => {
+    const workspace = buildAgentSkillsWorkspace();
+    expect(workspace).toBeDefined();
+    expect(await createWorkspaceTools(workspace!)).toEqual({});
+    const skillTools = createSkillTools(workspace!.skills!);
     const result = await skillTools.skill_search.execute?.({ query: "蜡笔" }, {} as never);
     expect(String(result)).toContain("photo-to-crayon");
+
+    const cloudCrayonSkill = createSkill({
+      name: "photo-to-crayon",
+      description: "Transform a scene into pastel crayon illustration artwork.",
+      instructions: "# Crayon\n\nChinese style name: 粉彩蜡笔",
+    });
+    const cloudWorkspace = buildAgentSkillsWorkspace(undefined, [cloudCrayonSkill]);
+    const cloudTools = createSkillTools(cloudWorkspace!.skills!);
+    const crayonQuery = await cloudTools.skill_search.execute?.({ query: "蜡笔画" }, {} as never);
+    expect(String(crayonQuery)).toContain("photo-to-crayon");
+    const fullQuery = await cloudTools.skill_search.execute?.(
+      { query: "粉彩蜡笔画风" },
+      {} as never,
+    );
+    expect(String(fullQuery)).toContain("photo-to-crayon");
   });
 
   it("suppresses duplicate guidance after resume and unlocks all explicit tool requests", async () => {
@@ -169,6 +188,11 @@ describe("agent tool search and lazy skill loading", () => {
       includeNativeSkills: true,
     });
     const singleSearch = singleExplicitState.buildTool();
+    const partialResult = (await singleSearch.execute?.({ tools: ["script"] }, {} as never)) as {
+      loaded: Array<{ name: string }>;
+    };
+    expect(partialResult.loaded).toEqual([]);
+
     const singleResult = (await singleSearch.execute?.(
       { tools: ["create_script"] },
       {} as never,

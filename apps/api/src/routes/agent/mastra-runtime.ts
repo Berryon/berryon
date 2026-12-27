@@ -102,6 +102,7 @@ import {
 } from "./runtime-steering";
 import {
   buildAgentSkillsProcessors,
+  buildAgentSkillsWorkspace,
   getNativeSkills,
   getProductSkillDefinition,
 } from "./skill-registry";
@@ -655,7 +656,7 @@ export async function runMastraAgentRuntime({
           : []),
       ].join("\n\n"),
       model,
-      skills: nativeSkills,
+      workspace: buildAgentSkillsWorkspace(request.selectedSkill, nativeSkills),
       inputProcessors: buildAgentSkillsProcessors(request.selectedSkill),
       tools,
       // A narration tripwire short-circuits the remaining processors.

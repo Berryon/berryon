@@ -474,15 +474,8 @@ export function createAgentToolSearchState(input: {
 
     if (requestedTools?.length) {
       for (const raw of requestedTools) {
-        const needle = raw.trim().toLowerCase();
-        if (!needle) continue;
-        if (deferredSet.has(raw.trim())) {
-          addExplicit(raw.trim());
-          continue;
-        }
-        for (const candidate of deferredAvailable) {
-          if (candidate.toLowerCase().includes(needle)) addExplicit(candidate);
-        }
+        const exact = raw.trim();
+        if (exact && deferredSet.has(exact)) addExplicit(exact);
       }
     }
 

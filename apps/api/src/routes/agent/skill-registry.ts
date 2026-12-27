@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { SkillsProcessor } from "@mastra/core/processors";
-import { createSkill, resolveAgentSkills } from "@mastra/core/skills";
+import { createSkill, InlineSkillSource, resolveAgentSkills } from "@mastra/core/skills";
+import { Workspace } from "@mastra/core/workspace";
 import {
   type AgentEffectSkillId,
   type AgentSkillCatalogEntry,
@@ -161,20 +162,26 @@ function formatDeliverableSkillInstructions(skill: ProductSkillDefinition): stri
   ].join("\n");
 }
 
-function buildChineseSearchTerms(zhTitle: string | undefined): string {
-  const normalized = zhTitle?.trim();
-  if (!normalized) return "";
-  const terms = new Set<string>();
-  for (const match of normalized.matchAll(/[\u3400-\u9fff]+/g)) {
+export function tokenizeBilingualSkillText(text: string): string[] {
+  const lower = text.toLowerCase();
+  const tokens: string[] = [];
+  for (const match of lower.matchAll(/[\u3400-\u9fff]+/g)) {
     const phrase = match[0];
-    if (phrase.length >= 2) terms.add(phrase);
+    if (phrase.length === 1) {
+      tokens.push(phrase);
+      continue;
+    }
+    tokens.push(phrase);
     for (const size of [2, 3]) {
       for (let i = 0; i + size <= phrase.length; i += 1) {
-        terms.add(phrase.slice(i, i + size));
+        tokens.push(phrase.slice(i, i + size));
       }
     }
   }
-  return [...terms].join(" ");
+  for (const match of lower.matchAll(/[a-z0-9_]+/g)) {
+    if (match[0].length >= 2) tokens.push(match[0]);
+  }
+  return tokens;
 }
 
 export function toNativeSkill(skill: ProductSkillDefinition) {
@@ -184,9 +191,8 @@ export function toNativeSkill(skill: ProductSkillDefinition) {
     skill.category === "style" && skill.id in chineseTitles
       ? chineseTitles[skill.id as AgentEffectSkillId]
       : undefined;
-  const zhTerms = buildChineseSearchTerms(zhTitle);
-  const instructions = zhTerms
-    ? `${baseInstructions}\n\nChinese style keywords: ${zhTerms}`
+  const instructions = zhTitle?.trim()
+    ? `${baseInstructions}\n\nChinese style name: ${zhTitle.trim()}`
     : baseInstructions;
   return createSkill({
     name: skill.id,
@@ -201,6 +207,19 @@ export function getNativeSkills(selected?: ProductSkillDefinition) {
   return productSkillRegistry
     .filter((skill) => skillIsEnabled(skill))
     .map((skill) => toNativeSkill(selected?.id === skill.id ? selected : skill));
+}
+
+export function buildAgentSkillsWorkspace(
+  selected?: ProductSkillDefinition,
+  inlineSkills = getNativeSkills(selected),
+) {
+  if (inlineSkills.length === 0) return undefined;
+  return new Workspace({
+    skillSource: new InlineSkillSource(inlineSkills),
+    skills: inlineSkills.map((skill) => `inline/${skill.name}`),
+    bm25: { tokenize: { tokenizer: tokenizeBilingualSkillText } },
+    tools: { enabled: false },
+  });
 }
 
 export function getEagerNativeSkills(selected?: ProductSkillDefinition) {
