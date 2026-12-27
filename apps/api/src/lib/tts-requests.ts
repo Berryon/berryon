@@ -201,6 +201,7 @@ export type TtsAdmissionResult =
   | { kind: "in-progress" }
   | { kind: "asset-missing" }
   | { kind: "attempts-exhausted" }
+  | { kind: "submit-unknown" }
   | {
       kind: "rate-limited";
       message: string;
@@ -409,10 +410,8 @@ export async function admitTtsRequest(
         providerAudioUrl: existing.providerAudioUrl,
       };
     }
-    if (existing.attemptCount >= TTS_MAX_ATTEMPTS) return { kind: "attempts-exhausted" };
     retryOf = existing;
   } else if (existing?.status === "failed") {
-    if (existing.attemptCount >= TTS_MAX_ATTEMPTS) return { kind: "attempts-exhausted" };
     retryOf = existing;
   }
 
@@ -423,7 +422,14 @@ export async function admitTtsRequest(
   // A recovered provider result means this retry will not spend provider money, so the cost
   // budget must not reject a pure download/storage retry.
   const recoveredProviderAudioUrl = retryOf?.providerAudioUrl ?? null;
-  if (input.clip && retryOf && !recoveredProviderAudioUrl) return { kind: "attempts-exhausted" };
+  if (retryOf) {
+    if (input.clip && !recoveredProviderAudioUrl) return { kind: "submit-unknown" };
+    if (
+      retryOf.attemptCount >= TTS_MAX_ATTEMPTS &&
+      !(input.clip && recoveredProviderAudioUrl?.startsWith("audio:"))
+    )
+      return { kind: "attempts-exhausted" };
+  }
   const counts = await readRecentTtsCounts(tx, input.userId, now);
   const limits = resolveTtsUserBudgetLimits(owner, input.chargeMicroUsd > 0);
   const budgetFailure = findExceededBudget(counts, limits, Boolean(recoveredProviderAudioUrl));
@@ -443,8 +449,9 @@ export async function admitTtsRequest(
           sql`(
             (${ttsRequests.status} = 'pending' AND ${ttsRequests.lastAttemptAt} > ${clock} - interval '2 minutes')
             OR (${ttsRequests.status} IN ('failed', 'pending') AND ${ttsRequests.providerAudioUrl} IS NOT NULL
-              AND (NOT starts_with(${ttsRequests.providerAudioUrl}, 'audio:') OR ${ttsRequests.lastAttemptAt} > ${clock} - interval '2 minutes')
-              AND ${ttsRequests.attemptCount} < ${TTS_MAX_ATTEMPTS})
+              AND CASE WHEN starts_with(${ttsRequests.providerAudioUrl}, 'audio:')
+                THEN ${ttsRequests.lastAttemptAt} > ${clock} - interval '2 minutes'
+                ELSE ${ttsRequests.attemptCount} < ${TTS_MAX_ATTEMPTS} END)
           )`,
         ),
       );

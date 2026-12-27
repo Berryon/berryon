@@ -1,4 +1,5 @@
 import { BERRYON_ACCOUNT_LIMITS, SIGNUP_BONUS_MICRO_USD } from "@repo/shared";
+import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { afterEach, expect, it, vi } from "vitest";
 import { db, getDb } from "../db";
@@ -476,7 +477,7 @@ it("does not repeat a submission with an ambiguous response", async () => {
   const { post, transport } = await setupMusic();
   transport.mockReset().mockRejectedValueOnce(new Error("connection lost"));
   expect((await post()).status).toBe(502);
-  expect((await post()).status).toBe(429);
+  expect(await (await post()).json()).toMatchObject({ error: { code: "AUDIO_SUBMIT_UNKNOWN" } });
   expect(transport).toHaveBeenCalledOnce();
   expect(await db.select().from(balanceLedger)).toHaveLength(0);
 });
@@ -495,3 +496,47 @@ it("serializes duplicate polls and rejects a second reservation while music is r
   expect(transport).toHaveBeenCalledTimes(2);
   expect(await db.select().from(balanceLedger)).toHaveLength(0);
 });
+
+it.each([0, 5])(
+  "resumes after an hour and %i transient poll failures without another submission",
+  async (failures) => {
+    const { post, transport, id, storage, taskId } = await setupMusic();
+    expect((await post()).status).toBe(202);
+    transport.mockResolvedValueOnce(
+      Response.json({ code: 200, data: { id: taskId, status: "processing" } }),
+    );
+    expect((await post()).status).toBe(202);
+    await db
+      .update(ttsRequests)
+      .set({ lastAttemptAt: new Date(Date.now() - 3600000) })
+      .where(eq(ttsRequests.userId, id));
+    for (let i = 0; i < failures; i++) {
+      transport.mockRejectedValueOnce(new Error("network offline"));
+      expect((await post()).status).toBe(502);
+    }
+    transport
+      .mockResolvedValueOnce(
+        Response.json({
+          code: 200,
+          data: {
+            id: taskId,
+            status: "completed",
+            result: { music: [{ duration: 119.8, audio_url: "https://example.com/result.mp3" }] },
+          },
+        }),
+      )
+      .mockResolvedValueOnce(new Response("audio", { headers: { "content-type": "audio/mpeg" } }));
+    const tabs = await Promise.all([post(), post()]);
+    expect(tabs.some((r) => r.status === 200)).toBe(true);
+    const replay = await (await post()).json();
+    for (const tab of tabs) {
+      if (tab.status === 202) expect(await (await post()).json()).toEqual(replay);
+      else expect(await tab.json()).toEqual(replay);
+    }
+    expect(transport.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
+    expect(storage.getUploadCalls()).toHaveLength(1);
+    expect(await db.select().from(assets)).toHaveLength(1);
+    expect(await db.select().from(balanceLedger)).toHaveLength(1);
+    expect(await getBalanceMicroUsd(id)).toBe(0);
+  },
+);

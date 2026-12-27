@@ -36,6 +36,14 @@ export const audio = {
 };
 
 export const audioNode = {
+  pending: "Your audio is still being made. Reopen this canvas to continue checking for it.",
+  submitUnknown:
+    "We couldn’t confirm the audio request. Select Generate audio to start a new request.",
+  storageUnavailable:
+    "Couldn’t save this audio request in your browser. Check site storage and try again.",
+  updatedElsewhere:
+    "This audio request changed in another tab. Reopen the canvas to see the latest version.",
+  unfinished: "This node has an unfinished audio request. Reopen the canvas to resume it.",
   mode: { voice: "Voice", music: "Music", effect: "Sound effect" },
   description: "Description",
   length: "Target length",

@@ -23,6 +23,7 @@ import {
   quoteNodeFlowTtsMicroUsd,
 } from "@/lib/node-flow-tts";
 import { usePricingTariffVersion } from "@/lib/pricing-tariffs-client";
+import { useOptionalNodeFlowUI } from "./context";
 import "./audio-node.css";
 
 export type NodeFlowAudioGenerationInput =
@@ -255,7 +256,7 @@ export function NodeFlowAudioNodePanel({
   node,
   upstreamText = "",
   locked = false,
-  generating = false,
+  generating: localGenerating = false,
   error,
   voices,
   models,
@@ -264,6 +265,8 @@ export function NodeFlowAudioNodePanel({
   onClose,
 }: NodeFlowAudioNodePanelProps) {
   const { t } = useTranslation("nodeFlow");
+  const ui = useOptionalNodeFlowUI();
+  const generating = localGenerating || Boolean(ui?.isNodeSubmitting?.(node.id));
   usePricingTariffVersion();
   const panelRef = useRef<HTMLDivElement | null>(null);
   useAudioPanelViewportClamp(panelRef);
@@ -272,9 +275,13 @@ export function NodeFlowAudioNodePanel({
     [models],
   );
   const [model, setModel] = useState<TtsModelId>(modelOptions[0]?.id ?? "kokoro");
-  const [mode, setMode] = useState<"voice" | "music" | "effect">("voice");
-  const [duration, setDuration] = useState({ music: 30, effect: 5 });
-  const [instrumental, setInstrumental] = useState(true);
+  const pending = ui?.getRunningAudioClip?.(node.id);
+  const [choice, setMode] = useState<"voice" | "music" | "effect">("voice");
+  const mode = pending?.model ?? choice;
+  const [lengths, setDuration] = useState({ music: 30, effect: 5 });
+  const duration = pending ? { ...lengths, [pending.model]: pending.durationSeconds } : lengths;
+  const [instrumentalChoice, setInstrumental] = useState(true);
+  const instrumental = pending?.model === "music" ? pending.instrumental : instrumentalChoice;
   const spec = mode === "voice" ? null : AUDIO_CLIP_MODELS[mode];
   const textLimit = spec?.maxText ?? nodeFlowTtsTextLimit(model);
   const supportsSpeed = nodeFlowTtsSupportsSpeed(model);
@@ -283,7 +290,7 @@ export function NodeFlowAudioNodePanel({
     [voices, model],
   );
   const [drafts, setDrafts] = useState({ voice: "", music: "", effect: "" });
-  const text = drafts[mode];
+  const text = pending?.text ?? drafts[mode];
   const [voiceId, setVoiceId] = useState<string>(
     voiceOptions[0]?.id ?? defaultNodeFlowTtsVoiceId(model),
   );
@@ -298,7 +305,7 @@ export function NodeFlowAudioNodePanel({
       ? null
       : mode === "voice"
         ? quoteNodeFlowTtsMicroUsd(model, charCount)
-        : quoteAudioClipMicroUsd(mode, duration[mode]).microUsd;
+        : (pending?.approvedMicroUsd ?? quoteAudioClipMicroUsd(mode, duration[mode]).microUsd);
   const canGenerate =
     !locked &&
     !generating &&

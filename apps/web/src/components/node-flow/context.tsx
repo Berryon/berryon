@@ -1,4 +1,5 @@
 import type {
+  AudioClipInput,
   NodeFlowDocument,
   NodeFlowGroupColor,
   NodeFlowImageDraft,
@@ -95,6 +96,7 @@ export interface NodeFlowUIContextValue {
   /** D05: opens the trim/smart-cut dialog for a video node (host mounts the dialog). */
   onTrimVideo?: (nodeId: string) => void;
   /** D06: generate TTS audio for an audio node (host owns generation + subtitle node). */
+  getRunningAudioClip?: (id: string) => AudioClipInput | undefined;
   onGenerateAudio?: (nodeId: string, input: NodeFlowAudioGenerationInput) => Promise<void> | void;
   /** D06: opens the audio upload flow for an audio node. */
   onUploadAudio?: (nodeId: string) => void;

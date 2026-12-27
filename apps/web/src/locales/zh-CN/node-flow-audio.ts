@@ -36,6 +36,11 @@ export const audio = {
 };
 
 export const audioNode = {
+  pending: "音频仍在生成中。重新打开此画布后，将继续查询生成结果。",
+  submitUnknown: "无法确认音频请求是否提交成功。再次点击「生成音频」将发起新请求。",
+  storageUnavailable: "无法在浏览器中保存音频请求。请检查网站存储空间后重试。",
+  updatedElsewhere: "另一个标签页已更新此音频请求。请重新打开画布查看最新版本。",
+  unfinished: "此节点有未完成的音频请求。请重新打开画布以继续。",
   mode: { voice: "配音", music: "音乐", effect: "音效" },
   description: "描述",
   length: "目标时长",

@@ -26,6 +26,8 @@ export const TERMINAL_TTS_ATTEMPT_CODES = new Set([
   "TTS_ATTEMPTS_EXHAUSTED",
   "TTS_ASSET_MISSING",
   "AUDIO_TASK_FAILED",
+  "AUDIO_SUBMIT_UNKNOWN",
+  ERROR_CODES.GENERATION_CONTENT_BLOCKED,
   "TTS_REQUEST_KEY_MISMATCH",
 ]);
 
@@ -69,6 +71,13 @@ export function describeNodeFlowTtsFailure(
   generic: string,
 ): string {
   const failure = classifyNodeFlowTtsError(error);
+  if (
+    namespace === "audioNode" &&
+    typeof error === "object" &&
+    error !== null &&
+    (error as ApiErrorLike).code === "AUDIO_SUBMIT_UNKNOWN"
+  )
+    return t("audioNode.submitUnknown");
   if (
     typeof error === "object" &&
     error !== null &&

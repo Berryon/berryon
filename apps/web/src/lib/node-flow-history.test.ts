@@ -620,3 +620,27 @@ test("undoing a move during a two-image run retains both cards, connections and 
   assert.equal(undone.nodes[1].media?.id, completed.nodes[1].media?.id);
   assert.deepEqual(history.redo(undone).nodes, completed.nodes);
 });
+
+test("undo and redo keep an in-flight audio owner and retain the completed clip on both stacks", () => {
+  const history = createNodeFlowHistory();
+  const empty = createNodeFlowDocument();
+  const node = createNodeFlowNode("audio", { x: 0, y: 0 }, { id: "a", title: "Audio" });
+  const initial = { ...empty, nodes: [node] };
+  history.record(empty, initial);
+  history.setAudioPending("a", true);
+  assert.equal(history.undo(initial), initial);
+  const moved = { ...initial, nodes: [{ ...node, position: { x: 80, y: 0 } }] };
+  history.record(initial, moved);
+  const undone = history.undo(moved);
+  assert.equal(undone.nodes[0].position.x, 0);
+  const media = { id: "asset", url: "https://cdn.test/track.mp3" };
+  const done = { ...undone, nodes: [{ ...node, title: "Track", media }] };
+  history.record(undone, done, "audio-result:a");
+  history.setAudioPending("a", false);
+  const redone = history.redo(done);
+  assert.equal(redone.nodes[0].position.x, 80);
+  assert.deepEqual(redone.nodes[0].media, media);
+  const back = history.undo(redone);
+  assert.deepEqual(back.nodes[0].media, media);
+  assert.equal(back.nodes[0].title, "Track");
+});

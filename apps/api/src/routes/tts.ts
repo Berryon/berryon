@@ -378,6 +378,8 @@ export const ttsRoute = new Hono().post(
           "The generated voiceover file was deleted. Generate a new voiceover.",
           "TTS_ASSET_MISSING",
         );
+      case "submit-unknown":
+        return err(c, 502, "Could not confirm the audio submission", "AUDIO_SUBMIT_UNKNOWN");
       case "attempts-exhausted":
         return err(
           c,
