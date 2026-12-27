@@ -229,4 +229,67 @@ describe("byok routes", () => {
     expect(res.status).toBe(200);
     expect(deleteProvider).toHaveBeenCalledWith("user-1", "openai");
   });
+
+  it("permits loopback Ollama base URLs only when desktop local BYOK is enabled", async () => {
+    const prevDesktop = process.env.DESKTOP_MODE;
+    const prevAllow = process.env.ALLOW_LOCAL_BYOK_URLS;
+    try {
+      const updateSettings = vi.fn().mockResolvedValue(makeResponse({ storageMode: "fs" }));
+      const app = createByokRoute({
+        getSession: async () => authedSession,
+        isSelfHostMode: () => true,
+        store: {
+          getSettings: vi.fn(),
+          updateSettings,
+          deleteProvider: vi.fn(),
+        },
+      });
+
+      delete process.env.DESKTOP_MODE;
+      delete process.env.ALLOW_LOCAL_BYOK_URLS;
+      const blocked = await app.request("/", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          openaiApiKey: "ollama-local-key",
+          openaiBaseUrl: "http://127.0.0.1:11434/v1",
+          openaiModel: "qwen3:8b",
+        }),
+      });
+      expect(blocked.status).toBe(400);
+      expect(updateSettings).not.toHaveBeenCalled();
+
+      process.env.DESKTOP_MODE = "true";
+      process.env.ALLOW_LOCAL_BYOK_URLS = "true";
+      const allowed = await app.request("/", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          openaiApiKey: "ollama-local-key",
+          openaiBaseUrl: "http://127.0.0.1:11434/v1",
+          openaiModel: "qwen3:8b",
+        }),
+      });
+      expect(allowed.status).toBe(200);
+      expect(updateSettings).toHaveBeenCalledWith("user-1", {
+        openaiApiKey: "ollama-local-key",
+        openaiBaseUrl: "http://127.0.0.1:11434/v1",
+        openaiModel: "qwen3:8b",
+      });
+
+      const privateIpBlocked = await app.request("/", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          openaiBaseUrl: "http://192.168.1.5:11434/v1",
+        }),
+      });
+      expect(privateIpBlocked.status).toBe(400);
+    } finally {
+      if (prevDesktop === undefined) delete process.env.DESKTOP_MODE;
+      else process.env.DESKTOP_MODE = prevDesktop;
+      if (prevAllow === undefined) delete process.env.ALLOW_LOCAL_BYOK_URLS;
+      else process.env.ALLOW_LOCAL_BYOK_URLS = prevAllow;
+    }
+  });
 });

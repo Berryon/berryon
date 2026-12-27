@@ -205,11 +205,15 @@ export function SidebarAccountMenu({
           </>
         )}
 
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={handleSignOut}>
-          <SignOut aria-hidden={true} />
-          {t("header.signOut")}
-        </DropdownMenuItem>
+        {!env.VITE_DESKTOP_MODE && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={handleSignOut}>
+              <SignOut aria-hidden={true} />
+              {t("header.signOut")}
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

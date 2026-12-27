@@ -6,6 +6,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { MEDIA_CONSOLIDATED_BUCKET } from "@repo/shared";
 import { usesLocalDevStorage } from "./dev-s3-defaults";
+import { ensureLocalStorageRoot, isLocalStorageDriver } from "./local-storage";
 import { appLogger } from "./logger";
 
 const SELF_HOST_PUBLIC_READ_PREFIXES = [
@@ -73,6 +74,10 @@ export async function ensureSelfHostS3Bucket(
   options: EnsureSelfHostS3BucketOptions = {},
 ): Promise<boolean> {
   const source = options.sourceEnv ?? process.env;
+  if (isLocalStorageDriver(source)) {
+    await ensureLocalStorageRoot(source);
+    return true;
+  }
   const selfHost = source.SELF_HOST_MODE === "true" || source.SELF_HOST_MODE === "1";
   const development = usesLocalDevStorage(source);
   const endpoint = source.S3_ENDPOINT?.trim() || "";

@@ -1,12 +1,14 @@
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "../../db";
 import { aiImages } from "../../db/schema";
+import { mediaCdnUrl, resolveStoredMediaUrl } from "../../lib/media-url";
 
 /** A project upload receipt pins the original independently of subsequent canvas edits. */
-export function projectImageUploads(userId: string, projectId: string) {
-  return db
+export async function projectImageUploads(userId: string, projectId: string) {
+  const rows = await db
     .select({
       id: aiImages.id,
+      r2Key: aiImages.r2Key,
       url: aiImages.r2Url,
       label: aiImages.originalFileName,
       createdAt: aiImages.createdAt,
@@ -23,4 +25,8 @@ export function projectImageUploads(userId: string, projectId: string) {
     )
     .orderBy(asc(aiImages.createdAt), asc(aiImages.id))
     .limit(64);
+  return rows.map(({ r2Key, url, ...rest }) => ({
+    ...rest,
+    url: r2Key ? mediaCdnUrl(r2Key) : url ? resolveStoredMediaUrl(url) : url,
+  }));
 }

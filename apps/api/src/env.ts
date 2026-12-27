@@ -25,7 +25,23 @@ const optionalServiceTokenEnv = z.preprocess(
 
 const envSchema = z
   .object({
-    DATABASE_URL: z.string().url(),
+    DB_DRIVER: z.enum(["postgres", "pglite"]).default("postgres"),
+    PGLITE_DATA_DIR: optionalStringEnv,
+    DATABASE_URL: optionalUrlEnv,
+    STORAGE_DRIVER: z.enum(["s3", "fs", "local"]).default("s3"),
+    LOCAL_STORAGE_ROOT: optionalStringEnv,
+    LOCAL_UPLOAD_SIGNING_SECRET: optionalStringEnv,
+    DESKTOP_MODE: z
+      .string()
+      .transform((v) => v === "true" || v === "1")
+      .prefault("false"),
+    DESKTOP_AUTH_TOKEN: optionalStringEnv,
+    ALLOW_LOCAL_BYOK_URLS: z
+      .string()
+      .transform((v) => v === "true" || v === "1")
+      .prefault("false"),
+    FFMPEG_PATH: optionalStringEnv,
+    FFPROBE_PATH: optionalStringEnv,
     BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
     BETTER_AUTH_URL: optionalUrlEnv,
     FRONTEND_URL: z.string().url().default("http://localhost:5173"),
@@ -145,6 +161,13 @@ const envSchema = z
     SENTRY_TRACES_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0),
   })
   .superRefine((values, context) => {
+    if (values.DB_DRIVER === "postgres" && !values.DATABASE_URL) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["DATABASE_URL"],
+        message: "DATABASE_URL is required when DB_DRIVER is postgres",
+      });
+    }
     if (!values.BETTER_AUTH_URL && !(values.NODE_ENV === "production" && values.ALLOWED_ORIGINS)) {
       context.addIssue({
         code: z.ZodIssueCode.custom,

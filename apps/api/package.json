@@ -13,6 +13,10 @@
     "./client": {
       "types": "./dist/apps/api/src/client.d.ts",
       "default": "./dist/apps/api/src/client.js"
+    },
+    "./desktop-runtime": {
+      "types": "./src/desktop-runtime.ts",
+      "default": "./src/desktop-runtime.ts"
     }
   },
   "scripts": {
@@ -41,6 +45,7 @@
     "@anthropic-ai/sdk": "^0.124.0",
     "@aws-sdk/client-s3": "^3.1127.0",
     "@aws-sdk/s3-request-presigner": "^3.1127.0",
+    "@electric-sql/pglite": "^0.6.3",
     "@fal-ai/client": "^1.10.1",
     "@fontpkg/noto-sans-cjk-sc": "2.4.0",
     "@hono/node-server": "^2.1.1",

@@ -1,7 +1,9 @@
+import { statfs } from "node:fs/promises";
 import { ASSET_TYPES, type AssetType, BERRYON_ACCOUNT_LIMITS } from "@repo/shared";
 import { eq, sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { userStorageUsage } from "../db/schema";
+import { isDesktopMode } from "./desktop-security";
 
 /**
  * Single source of truth for asset types that occupy metered workspace storage.
@@ -74,8 +76,19 @@ export async function getWorkspaceStorageUsage(
   db: Pick<ReturnType<typeof getDb>, "select"> = getDb(),
 ): Promise<WorkspaceStorageUsage> {
   const counters = await getStorageCounters(userId, db);
-  const workspaceStorageLimitBytes = BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes;
   const workspaceStorageBytes = counters.totalBytes + counters.canvasUploadBytes;
+  let workspaceStorageLimitBytes = BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes;
+  if (isDesktopMode() && process.env.LOCAL_STORAGE_ROOT?.trim()) {
+    try {
+      const stats = await statfs(process.env.LOCAL_STORAGE_ROOT.trim());
+      workspaceStorageLimitBytes = Math.max(
+        workspaceStorageBytes,
+        workspaceStorageBytes + Number(stats.bavail) * Number(stats.bsize),
+      );
+    } catch {
+      workspaceStorageLimitBytes = BERRYON_ACCOUNT_LIMITS.workspaceStorageLimitBytes;
+    }
+  }
   return {
     ...counters,
     workspaceStorageBytes,
@@ -89,6 +102,32 @@ export async function checkWorkspaceStorageQuota(
   db: Pick<ReturnType<typeof getDb>, "select"> = getDb(),
 ): Promise<WorkspaceStorageQuotaResult> {
   const usage = await getWorkspaceStorageUsage(userId, db);
+  if (isDesktopMode()) {
+    const storageRoot = process.env.LOCAL_STORAGE_ROOT?.trim();
+    if (storageRoot) {
+      try {
+        const stats = await statfs(storageRoot);
+        const availableBytes = Number(stats.bavail) * Number(stats.bsize);
+        const requiredBytes = Math.max(0, additionalBytes) * 2 + 64 * 1024 * 1024;
+        return {
+          allowed: availableBytes >= requiredBytes,
+          currentBytes: usage.workspaceStorageBytes,
+          limitBytes: usage.workspaceStorageBytes + availableBytes,
+        };
+      } catch {
+        return {
+          allowed: true,
+          currentBytes: usage.workspaceStorageBytes,
+          limitBytes: usage.workspaceStorageLimitBytes,
+        };
+      }
+    }
+    return {
+      allowed: true,
+      currentBytes: usage.workspaceStorageBytes,
+      limitBytes: Number.MAX_SAFE_INTEGER,
+    };
+  }
   return {
     allowed: usage.workspaceStorageBytes + additionalBytes <= usage.workspaceStorageLimitBytes,
     currentBytes: usage.workspaceStorageBytes,

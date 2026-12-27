@@ -1,24 +1,35 @@
 #!/usr/bin/env tsx
-// Runs pending Drizzle migrations against DATABASE_URL.
-// Invoked by the production start_command before the app boots, and locally
-// via `pnpm db:migrate`. Unlike `drizzle-kit push`, this only applies
-// version-controlled migration files under `./drizzle/` and records progress
-// in the `__drizzle_migrations` table — no ad-hoc schema diffing.
-// Non-blocking CONCURRENTLY performance indexes are intentionally run via the
-// standalone one-shot `pnpm --filter @repo/api db:indexes` command so container
-// startup never blocks on multi-minute index builds.
+// Runs pending Drizzle migrations against DATABASE_URL (postgres.js) or PGlite.
+// Invoked by the production start_command before the app boots, locally via
+// `pnpm db:migrate`, or in-process by the desktop host via `runMigrations()`.
 
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
+import { getPgliteClient, initDatabase, isPgliteDriver } from "./index";
+import { runPgliteMigrations } from "./pglite-driver";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const migrationsFolder = path.resolve(__dirname, "../../drizzle");
+const defaultMigrationsFolder = path.resolve(__dirname, "../../drizzle");
 
-async function main() {
+export async function runMigrations(options: { migrationsFolder?: string } = {}): Promise<void> {
+  const migrationsFolder = options.migrationsFolder ?? defaultMigrationsFolder;
+
+  if (isPgliteDriver()) {
+    await initDatabase();
+    const client = getPgliteClient();
+    if (!client) {
+      throw new Error("[db:migrate] PGlite client is unavailable");
+    }
+    console.log(`[db:migrate] applying PGlite migrations from ${migrationsFolder}`);
+    const result = await runPgliteMigrations(client, migrationsFolder);
+    console.log(`[db:migrate] PGlite done (applied=${result.applied}, skipped=${result.skipped})`);
+    return;
+  }
+
   // Prefer unpooled direct Postgres URL in production when configured (recommended on Neon
   // for advisory locks and CONCURRENTLY index builds), never overriding test DB URLs.
   const databaseUrl =
@@ -26,8 +37,7 @@ async function main() {
       ? process.env.DATABASE_URL
       : process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
   if (!databaseUrl) {
-    console.error("[db:migrate] DATABASE_URL is not set");
-    process.exit(1);
+    throw new Error("[db:migrate] DATABASE_URL is not set");
   }
 
   console.log(`[db:migrate] applying migrations from ${migrationsFolder}`);
@@ -48,12 +58,20 @@ async function main() {
   try {
     await migrate(db, { migrationsFolder });
     console.log("[db:migrate] done");
-  } catch (error) {
-    console.error("[db:migrate] failed:", error);
-    process.exit(1);
   } finally {
     await client.end({ timeout: 5 });
   }
 }
 
-main();
+const isDirectEntry =
+  process.argv[1] !== undefined &&
+  process.env.BERRYON_DISABLE_AUTOSTART !== "true" &&
+  /^migrate\.[cm]?[jt]s$/.test(path.basename(process.argv[1])) &&
+  import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+
+if (isDirectEntry) {
+  runMigrations().catch((error) => {
+    console.error("[db:migrate] failed:", error);
+    process.exit(1);
+  });
+}

@@ -5,9 +5,9 @@ import type {
   LayerMetadata,
   TaggedImageTaskPayload,
 } from "@repo/shared";
-import { extractImageTaskPayload, extractVideoTaskPayload } from "@repo/shared";
-import { and, eq, sql } from "drizzle-orm";
-import { db } from "../db";
+import { extractImageTaskPayload, extractVideoTaskPayload, mediaKeyFromUrl } from "@repo/shared";
+import { and, eq, or, sql } from "drizzle-orm";
+import { db, isPgliteDriver } from "../db";
 import { aiImages, aiUsageHistory, generationTasks } from "../db/schema";
 import { clearDelivery } from "../worker/delivery-checkpoint";
 import { reconcileAgentGenerationTaskOutcomeTx } from "./agent-generation-task-outcome";
@@ -19,6 +19,7 @@ import {
 import type { ClaimedTaskExecutionPayload, TaskClaimFence } from "./generation-task-repository";
 import { imageDeliveryChargeMicroUsd, imageDeliveryCounts } from "./image-delivery";
 import { isAutomaticLayerize, settleLayerizeSuccessTx } from "./layerize-finalization";
+import { publishRealtimeEvent } from "./realtime-bus";
 
 interface UploadedImageAsset {
   compositionBaseUrl?: string;
@@ -149,7 +150,7 @@ export async function finalizeGenerationTaskSuccess(
 ) {
   const now = new Date();
 
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
     if (task.type === "image_generate") {
       if (!("images" in input)) {
@@ -212,6 +213,7 @@ export async function finalizeGenerationTaskSuccess(
             (img, index): GenerationTaskResult => ({
               mediaId: insertedImages[index]?.id ?? "",
               url: img.r2Url,
+              ...(img.r2Key ? { key: img.r2Key } : {}),
               ...(img.compositionBaseUrl ? { compositionBaseUrl: img.compositionBaseUrl } : {}),
               mediaType: "image",
               ...(img.mimeType ? { mimeType: img.mimeType } : {}),
@@ -276,7 +278,7 @@ export async function finalizeGenerationTaskSuccess(
       await clearDelivery(task.id, tx);
       await reconcileAgentGenerationTaskOutcomeTx(tx, task.id);
 
-      if (task.projectId) {
+      if (task.projectId && !isPgliteDriver()) {
         const payload = JSON.stringify({
           kind: "generation_task",
           projectId: task.projectId,
@@ -299,17 +301,22 @@ export async function finalizeGenerationTaskSuccess(
     const taggedVideo =
       task.type === "video_generate" ? extractVideoTaskPayload(task.requestPayload) : undefined;
     const videoRequest = taggedVideo?.payload ?? (task.requestPayload as EditVideo);
+    const sourceVideoUrl =
+      task.type === "video_edit" ? (videoRequest as EditVideo).videoUrl : undefined;
+    const sourceVideoKey = sourceVideoUrl ? mediaKeyFromUrl(sourceVideoUrl) : null;
     const sourceVideo =
-      task.type === "video_edit"
+      sourceVideoUrl && task.projectId
         ? await tx
             .select({ id: aiImages.id })
             .from(aiImages)
             .where(
               and(
-                eq(aiImages.projectId, task.projectId!),
+                eq(aiImages.projectId, task.projectId),
                 eq(aiImages.userId, task.userId),
                 eq(aiImages.mediaType, "video"),
-                eq(aiImages.r2Url, (videoRequest as EditVideo).videoUrl),
+                sourceVideoKey
+                  ? or(eq(aiImages.r2Url, sourceVideoUrl), eq(aiImages.r2Key, sourceVideoKey))
+                  : eq(aiImages.r2Url, sourceVideoUrl),
               ),
             )
             .limit(1)
@@ -349,6 +356,7 @@ export async function finalizeGenerationTaskSuccess(
           {
             mediaId: insertedVideo.id,
             url: input.video.r2Url,
+            ...(input.video.r2Key ? { key: input.video.r2Key } : {}),
             mediaType: "video",
             width: input.video.width,
             height: input.video.height,
@@ -391,7 +399,7 @@ export async function finalizeGenerationTaskSuccess(
     await clearDelivery(task.id, tx);
     await reconcileAgentGenerationTaskOutcomeTx(tx, task.id);
 
-    if (task.projectId) {
+    if (task.projectId && !isPgliteDriver()) {
       const payload = JSON.stringify({
         kind: "generation_task",
         projectId: task.projectId,
@@ -403,6 +411,18 @@ export async function finalizeGenerationTaskSuccess(
 
     return { task: updatedTask };
   });
+  if (result?.task.projectId && isPgliteDriver()) {
+    publishRealtimeEvent(
+      {
+        kind: "generation_task",
+        projectId: result.task.projectId,
+        taskId: result.task.id,
+        status: "succeeded",
+      },
+      { crossProcess: false },
+    );
+  }
+  return result;
 }
 
 export async function finalizeGenerationTaskFailure(
@@ -421,7 +441,7 @@ export async function finalizeGenerationTaskFailure(
 ) {
   const now = new Date();
 
-  return executor.transaction(async (tx) => {
+  const result = await executor.transaction(async (tx) => {
     await tx.execute(sql`SET LOCAL lock_timeout = '5s'`);
     const [task] = await tx
       .update(generationTasks)
@@ -477,7 +497,7 @@ export async function finalizeGenerationTaskFailure(
     await clearDelivery(task.id, tx);
     await reconcileAgentGenerationTaskOutcomeTx(tx, task.id);
 
-    if (task.projectId) {
+    if (task.projectId && !isPgliteDriver()) {
       const payload = JSON.stringify({
         kind: "generation_task",
         projectId: task.projectId,
@@ -489,6 +509,18 @@ export async function finalizeGenerationTaskFailure(
 
     return task;
   });
+  if (result?.projectId && isPgliteDriver()) {
+    publishRealtimeEvent(
+      {
+        kind: "generation_task",
+        projectId: result.projectId,
+        taskId: result.id,
+        status: "failed",
+      },
+      { crossProcess: false },
+    );
+  }
+  return result;
 }
 
 export async function recordGenerationTaskProviderRequestId(

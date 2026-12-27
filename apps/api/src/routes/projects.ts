@@ -31,7 +31,7 @@ import { db } from "../db";
 import { projectFolders, projects } from "../db/schema";
 import { createProject } from "../lib/create-project";
 import { resolveMediaKeys, storeMediaKeys } from "../lib/media-storage-normalize";
-import { mediaCdnUrl } from "../lib/media-url";
+import { mediaCdnUrl, resolveStoredMediaUrl } from "../lib/media-url";
 import { getSessionOrMock } from "../lib/mock-session";
 import {
   isCrossProcessRealtimeActive,
@@ -208,8 +208,11 @@ async function listUserProjects(
           mediaType: image.mediaType,
           width: image.width,
           height: image.height,
-          // Videos only carry a cover once one was persisted; images reuse their own URL.
-          coverUrl: image.coverR2Url ?? (image.mediaType === "image" ? r2Url : null),
+          coverUrl: image.coverR2Url
+            ? resolveStoredMediaUrl(image.coverR2Url)
+            : image.mediaType === "image"
+              ? r2Url
+              : null,
         };
       }),
     })),
@@ -372,6 +375,15 @@ const projectsRoute = new Hono()
 
     return ok(c, {
       ...project,
+      images: project.images.map((image) => ({
+        ...image,
+        r2Url: image.r2Key
+          ? mediaCdnUrl(image.r2Key)
+          : image.r2Url
+            ? resolveStoredMediaUrl(image.r2Url)
+            : image.r2Url,
+        coverR2Url: image.coverR2Url ? resolveStoredMediaUrl(image.coverR2Url) : image.coverR2Url,
+      })),
       canvasData: resolveMediaKeys(project.canvasData),
       deliverablesEnabled: process.env.AGENT_DELIVERABLE_SKILLS_ENABLED === "true",
       supportsCanvasDelta: true,

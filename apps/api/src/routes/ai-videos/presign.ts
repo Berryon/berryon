@@ -9,7 +9,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { db } from "../../db";
 import { aiImages, projects, user } from "../../db/schema";
-import { mediaCdnUrl } from "../../lib/media-url";
+import { mediaCdnUrl, resolveStoredMediaUrl } from "../../lib/media-url";
 import { getSessionOrMock } from "../../lib/mock-session";
 import {
   checkRateLimit,
@@ -151,7 +151,11 @@ const presignRoute = new Hono()
         }
         return ok(c, {
           id: existing.id,
-          r2Url: existing.r2Url,
+          r2Url: existing.r2Key
+            ? mediaCdnUrl(existing.r2Key)
+            : existing.r2Url
+              ? resolveStoredMediaUrl(existing.r2Url)
+              : existing.r2Url,
           width: existing.width,
           height: existing.height,
           fileSize: existing.fileSize,

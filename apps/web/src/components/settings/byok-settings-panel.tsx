@@ -14,7 +14,18 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { ApiError, api } from "@/lib/api";
+
+interface ByokDesktopBridge {
+  getInfo(): Promise<{ allowLocalByokUrls: boolean }>;
+  updateSettings(patch: { allowLocalByokUrls?: boolean }): Promise<{ restartRequired: boolean }>;
+}
+
+function getByokDesktopBridge(): ByokDesktopBridge | undefined {
+  if (typeof window === "undefined") return undefined;
+  return (window as Window & { berryonDesktop?: ByokDesktopBridge }).berryonDesktop;
+}
 
 const ORDERED_PROVIDERS: readonly ByokProviderId[] = ["openai", "anthropic", "apimart", "fal"];
 
@@ -405,6 +416,39 @@ export function ByokSettingsPanel() {
   const { t } = useTranslation("settings");
   const queryClient = useQueryClient();
   const [activeProvider, setActiveProvider] = useState<ByokProviderId | null>(null);
+  const [allowLocalByok, setAllowLocalByok] = useState<boolean | null>(null);
+  const [savingLocalToggle, setSavingLocalToggle] = useState(false);
+
+  useEffect(() => {
+    const bridge = getByokDesktopBridge();
+    if (!bridge) return;
+    let active = true;
+    void bridge
+      .getInfo()
+      .then((info) => {
+        if (active) setAllowLocalByok(info.allowLocalByokUrls);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleToggleLocalByok = async (checked: boolean) => {
+    const bridge = getByokDesktopBridge();
+    if (!bridge) return;
+    setSavingLocalToggle(true);
+    try {
+      await bridge.updateSettings({ allowLocalByokUrls: checked });
+      setAllowLocalByok(checked);
+      toast.success(t(checked ? "desktop.localByokEnabled" : "desktop.localByokDisabled"));
+      void queryClient.invalidateQueries({ queryKey: ["byok", "settings"] });
+    } catch {
+      toast.error(t("desktop.updateFailed"));
+    } finally {
+      setSavingLocalToggle(false);
+    }
+  };
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["byok", "settings"],
@@ -488,6 +532,23 @@ export function ByokSettingsPanel() {
         <CardDescription>{t("byok.description")}</CardDescription>
         {data?.selfHostMode && <CardDescription>{t("byok.providerBilling")}</CardDescription>}
       </section>
+
+      {allowLocalByok !== null ? (
+        <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-card px-4 py-3">
+          <div className="space-y-0.5">
+            <Label htmlFor="byok-desktop-allow-local" className="text-sm font-medium">
+              {t("desktop.localByokTitle")}
+            </Label>
+            <p className="text-xs text-muted-foreground">{t("desktop.localByokDescription")}</p>
+          </div>
+          <Switch
+            id="byok-desktop-allow-local"
+            checked={allowLocalByok}
+            disabled={savingLocalToggle}
+            onCheckedChange={(checked) => void handleToggleLocalByok(checked)}
+          />
+        </div>
+      ) : null}
 
       <ByokProviderList
         data={data}

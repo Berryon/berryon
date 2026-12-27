@@ -54,15 +54,31 @@ function clean(value: string | undefined): string | undefined {
   return value?.trim() || undefined;
 }
 
+function isLoopbackBaseUrl(rawUrl: string | undefined): boolean {
+  if (!rawUrl) return false;
+  try {
+    const hostname = new URL(rawUrl).hostname.toLowerCase();
+    return (
+      hostname === "127.0.0.1" ||
+      hostname === "localhost" ||
+      hostname === "[::1]" ||
+      hostname === "::1"
+    );
+  } catch {
+    return false;
+  }
+}
+
 function resolveByok(byok: LlmByokCredentials | undefined): LlmProviderChoice | null {
   const openaiKey = clean(byok?.openaiApiKey);
-  if (openaiKey) {
+  const openaiBaseUrl = clean(byok?.openaiBaseUrl);
+  if (openaiKey || isLoopbackBaseUrl(openaiBaseUrl)) {
     return {
       vendor: "openai",
       protocol: "openai",
       source: "byok",
-      apiKey: openaiKey,
-      baseURL: clean(byok?.openaiBaseUrl) ?? OFFICIAL_LLM_ENDPOINTS.openai.baseURL,
+      apiKey: openaiKey ?? "berryon-local",
+      baseURL: openaiBaseUrl ?? OFFICIAL_LLM_ENDPOINTS.openai.baseURL,
       model: clean(byok?.openaiModel),
     };
   }

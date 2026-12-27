@@ -16,6 +16,21 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { MEDIA_CANONICAL_CDN_HOST, MEDIA_CONSOLIDATED_BUCKET } from "@repo/shared";
+import {
+  createSignedLocalUploadUrl,
+  isLocalStorageConfigured,
+  isLocalStorageDriver,
+  localCopy,
+  localDelete,
+  localDeleteMany,
+  localExists,
+  localHead,
+  localReadBytes,
+  localReadJsonConditional,
+  localReadText,
+  localUpload,
+  localUploadJson,
+} from "./local-storage";
 import { mediaCdnUrl } from "./media-url";
 
 // Presigned URL expiration time (seconds)
@@ -66,7 +81,10 @@ function getR2Config() {
   };
 }
 
-export function getStorageMode(): "r2" | "s3-compatible" | "unconfigured" {
+export function getStorageMode(): "r2" | "s3-compatible" | "fs" | "unconfigured" {
+  if (isLocalStorageDriver()) {
+    return isLocalStorageConfigured() ? "fs" : "unconfigured";
+  }
   const config = getR2Config();
   if (!config.endpoint || !config.accessKeyId || !config.secretAccessKey) {
     return "unconfigured";
@@ -79,9 +97,12 @@ export function getPublicUrl(key: string): string {
 }
 
 /**
- * Check if R2 or generic S3 storage is configured
+ * Check if R2, generic S3, or local filesystem storage is configured
  */
 export function isR2Configured(): boolean {
+  if (isLocalStorageDriver()) {
+    return isLocalStorageConfigured();
+  }
   const config = getR2Config();
   return !!(config.endpoint && config.accessKeyId && config.secretAccessKey);
 }
@@ -182,6 +203,9 @@ function defaultCacheControlForKey(key: string): string | undefined {
 }
 
 export async function uploadToR2(options: UploadOptions): Promise<UploadResult> {
+  if (isLocalStorageDriver()) {
+    return localUpload(options);
+  }
   const client = getR2Client();
   const cacheControl = options.cacheControl ?? defaultCacheControlForKey(options.key);
 
@@ -218,6 +242,9 @@ export async function uploadToR2(options: UploadOptions): Promise<UploadResult> 
 }
 
 export async function deleteFromR2(key: string): Promise<void> {
+  if (isLocalStorageDriver()) {
+    return localDelete(key);
+  }
   const client = getR2Client();
 
   const command = new DeleteObjectCommand({
@@ -232,6 +259,9 @@ export async function deleteFromR2(key: string): Promise<void> {
  * Batch delete up to 1,000 objects per S3/R2 request, grouped by resolved bucket.
  */
 export async function deleteManyFromR2(keys: readonly string[]): Promise<void> {
+  if (isLocalStorageDriver()) {
+    return localDeleteMany(keys);
+  }
   const uniqueKeys = [...new Set(keys.filter(Boolean))];
   if (uniqueKeys.length === 0) return;
   if (uniqueKeys.length === 1) {
@@ -276,6 +306,9 @@ export async function deleteManyFromR2(keys: readonly string[]): Promise<void> {
  * Copy an object within R2 (server-side, no data transfer through backend)
  */
 export async function copyR2Object(sourceKey: string, destinationKey: string): Promise<string> {
+  if (isLocalStorageDriver()) {
+    return localCopy(sourceKey, destinationKey);
+  }
   const client = getR2Client();
   const config = getR2Config();
 
@@ -294,6 +327,9 @@ export async function copyR2Object(sourceKey: string, destinationKey: string): P
  * Generate a signed URL for private access (GET)
  */
 export async function getR2SignedUrl(key: string, expiresIn = PRESIGN_EXPIRATION): Promise<string> {
+  if (isLocalStorageDriver()) {
+    return getPublicUrl(key);
+  }
   const client = getPresignR2Client();
 
   const command = new GetObjectCommand({
@@ -329,6 +365,9 @@ export async function generateUploadUrl(
   expiresIn = PRESIGN_EXPIRATION,
   contentLength?: number,
 ): Promise<PresignedUploadResult> {
+  if (isLocalStorageDriver()) {
+    return createSignedLocalUploadUrl(key, contentType, expiresIn, contentLength);
+  }
   const client = getPresignR2Client();
 
   const command = new PutObjectCommand({
@@ -353,6 +392,9 @@ export async function generateUploadUrl(
  * HEAD an R2 object. Returns null if the object does not exist.
  */
 export async function headR2Object(key: string): Promise<R2HeadObjectResult | null> {
+  if (isLocalStorageDriver()) {
+    return localHead(key);
+  }
   if (!isR2Configured()) return null;
   const client = getR2Client();
   const config = getR2Config();
@@ -378,6 +420,9 @@ export async function headR2Object(key: string): Promise<R2HeadObjectResult | nu
 }
 
 export async function existsInR2(key: string): Promise<boolean> {
+  if (isLocalStorageDriver()) {
+    return localExists(key);
+  }
   if (!isR2Configured()) {
     return false;
   }
@@ -467,6 +512,9 @@ export function generateAssetKey(userId: string, ext: string): string {
  * Returns null when the object does not exist.
  */
 export async function readR2Object(key: string): Promise<string | null> {
+  if (isLocalStorageDriver()) {
+    return localReadText(key);
+  }
   if (!isR2Configured()) return null;
   const client = getR2Client();
   try {
@@ -518,6 +566,9 @@ export async function readR2JsonConditional(input: {
   maxBytes: number;
   timeoutMs: number;
 }): Promise<R2ConditionalJsonResult> {
+  if (isLocalStorageDriver()) {
+    return localReadJsonConditional(input);
+  }
   const controller = new AbortController();
   const timer = setTimeout(
     () => controller.abort(new DOMException("R2 read timed out", "TimeoutError")),
@@ -583,6 +634,9 @@ export async function uploadAgentLogJson(input: {
   key: string;
   value: unknown;
 }): Promise<{ key: string; size: number }> {
+  if (isLocalStorageDriver()) {
+    return localUploadJson(input);
+  }
   const client = getR2Client();
   const body = JSON.stringify(input.value);
   const command = new PutObjectCommand({
@@ -601,6 +655,9 @@ export async function readR2Bytes(
   maxBytes: number,
   signal?: AbortSignal,
 ): Promise<Buffer> {
+  if (isLocalStorageDriver()) {
+    return localReadBytes(key, maxBytes, signal);
+  }
   signal?.throwIfAborted();
   const controller = new AbortController();
   const abort = () => controller.abort(signal?.reason);

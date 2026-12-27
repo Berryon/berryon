@@ -6,8 +6,9 @@ import { clearTerminalDeliveries } from "./worker/delivery-checkpoint";
 import { executeTask } from "./worker/execute-task";
 import { runWorkerLoop } from "./worker/loop";
 
-interface WorkerEnv {
-  DATABASE_URL: string;
+export interface WorkerEnv {
+  DATABASE_URL?: string;
+  DB_DRIVER?: string;
   NODE_ENV: string;
   FAL_KEY?: string;
   APIMART_API_KEY?: string;
@@ -18,6 +19,8 @@ interface WorkerEnv {
   R2_SECRET_ACCESS_KEY?: string;
   R2_BUCKET?: string;
   R2_CDN_DOMAIN?: string;
+  STORAGE_DRIVER?: string;
+  LOCAL_STORAGE_ROOT?: string;
   GENERATION_WORKER_CONCURRENCY?: string;
   GENERATION_WORKER_POLL_INTERVAL_MS?: string;
   GENERATION_TASK_STALE_AFTER_MS?: string;
@@ -25,6 +28,12 @@ interface WorkerEnv {
   FAL_PROVIDER_CONCURRENCY?: string;
   APIMART_PROVIDER_CONCURRENCY?: string;
   LEGACY_GENERATION_CLAIMS_ENABLED?: boolean;
+}
+
+export interface StartWorkerOptions {
+  signal?: AbortSignal;
+  closeDbOnExit?: boolean;
+  registerSignalHandlers?: boolean;
 }
 
 type NumberSettingKey =
@@ -42,7 +51,8 @@ function getNumberSetting(env: WorkerEnv, name: NumberSettingKey, fallback: numb
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }
 
-function getDatabaseLogTarget(databaseUrl: string) {
+function getDatabaseLogTarget(databaseUrl: string | undefined) {
+  if (!databaseUrl) return process.env.DB_DRIVER === "pglite" ? "pglite" : "unconfigured";
   try {
     const url = new URL(databaseUrl);
     return `${url.hostname}${url.port ? `:${url.port}` : ""}${url.pathname}`;
@@ -67,8 +77,11 @@ function waitForAbort(signal?: AbortSignal) {
   });
 }
 
-export async function startWorker(env: WorkerEnv) {
+export async function startWorker(env: WorkerEnv, options: StartWorkerOptions = {}) {
   getDb();
+
+  const closeDbOnExit = options.closeDbOnExit ?? true;
+  const registerSignalHandlers = options.registerSignalHandlers ?? true;
 
   const falProviderConcurrency = getNumberSetting(env, "FAL_PROVIDER_CONCURRENCY", 10);
   const apimartProviderConcurrency = getNumberSetting(env, "APIMART_PROVIDER_CONCURRENCY", 500);
@@ -83,6 +96,14 @@ export async function startWorker(env: WorkerEnv) {
 
   const generationClaimsEnabled = env.LEGACY_GENERATION_CLAIMS_ENABLED ?? true;
   const controller = new AbortController();
+  const onExternalAbort = () => controller.abort();
+  if (options.signal) {
+    if (options.signal.aborted) {
+      controller.abort();
+    } else {
+      options.signal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
   let shutdownSignal: string | null = null;
 
   const requestShutdown = (signal: string) => {
@@ -95,8 +116,10 @@ export async function startWorker(env: WorkerEnv) {
     controller.abort();
   };
 
-  process.once("SIGTERM", () => requestShutdown("SIGTERM"));
-  process.once("SIGINT", () => requestShutdown("SIGINT"));
+  if (registerSignalHandlers) {
+    process.once("SIGTERM", () => requestShutdown("SIGTERM"));
+    process.once("SIGINT", () => requestShutdown("SIGINT"));
+  }
 
   console.log(
     `[Worker] Starting with concurrency=${concurrency}, falConcurrency=${falProviderConcurrency}, apimartConcurrency=${apimartProviderConcurrency}, poll=${pollIntervalMs}ms, stale=${staleAfterMs}ms`,
@@ -114,6 +137,7 @@ export async function startWorker(env: WorkerEnv) {
     );
   };
   const pruneTimer = generationClaimsEnabled ? setInterval(pruneDeliveries, 60 * 60_000) : null;
+  pruneTimer?.unref?.();
   if (generationClaimsEnabled) pruneDeliveries();
 
   const generationLoop = generationClaimsEnabled
@@ -148,9 +172,12 @@ export async function startWorker(env: WorkerEnv) {
   try {
     await generationLoop;
   } finally {
+    options.signal?.removeEventListener("abort", onExternalAbort);
     controller.abort();
     if (pruneTimer) clearInterval(pruneTimer);
     await Promise.allSettled([generationLoop]);
-    await closeDatabase();
+    if (closeDbOnExit) {
+      await closeDatabase();
+    }
   }
 }

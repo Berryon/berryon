@@ -141,6 +141,22 @@ export const settings = {
     subtitle: "Storage used by uploads and saved assets",
     workspace: "Workspace",
   },
+  desktop: {
+    title: "Desktop workspace",
+    subtitle: "Local database, media storage, and model connectivity on this computer",
+    dataDirLabel: "Workspace data directory",
+    openDataFolder: "Open Data Folder",
+    openLogsFolder: "Open Logs Folder",
+    localByokTitle: "Allow Local Model Endpoints (Ollama / LM Studio)",
+    localByokDescription:
+      "Allow http://127.0.0.1 and http://localhost Base URLs in Settings → API Keys (BYOK).",
+    localByokEnabled: "Local loopback model endpoints enabled",
+    localByokDisabled: "Local loopback model endpoints disabled",
+    restartRequired: "Restart Berryon to apply this change",
+    updateFailed: "Failed to update desktop settings",
+    weakSecretStorageWarning:
+      "OS keychain encryption is unavailable on this system. Local encryption keys are stored with file-level permissions only.",
+  },
   byok: {
     providerBilling:
       "Your provider bills requests made with your API key. Check its dashboard for usage and charges.",
@@ -154,6 +170,7 @@ export const settings = {
     storageModes: {
       r2: "Storage: Cloudflare R2",
       "s3-compatible": "Storage: S3 / RustFS",
+      fs: "Storage: Local Filesystem",
       unconfigured: "Storage: Unconfigured",
     },
     status: {

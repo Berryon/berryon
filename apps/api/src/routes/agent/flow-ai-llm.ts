@@ -17,6 +17,7 @@ import {
 } from "../../lib/agent-model/llm-provider";
 import { createOpenAIResponsesAdapter } from "../../lib/agent-model/openai-responses-adapter";
 import type { AgentModelToolInputSchema } from "../../lib/agent-model/types";
+import { isDesktopMode } from "../../lib/desktop-security";
 import { prepareImage } from "../../lib/image-processing";
 import { mediaResourceKey } from "../../lib/media-resource-access";
 import { readR2Bytes } from "../../lib/r2";
@@ -102,7 +103,14 @@ export function assertSafeCustomBaseUrl(rawUrl: string): string {
     throw new FlowLlmInvalidBaseUrlError();
   }
 
-  if (isPrivateOrLocalHostname(parsed.hostname)) {
+  const allowLocalLoopback =
+    isDesktopMode() &&
+    (process.env.ALLOW_LOCAL_BYOK_URLS === "true" || process.env.ALLOW_LOCAL_BYOK_URLS === "1");
+  const normalizedHost = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  const isLoopback =
+    normalizedHost === "localhost" || normalizedHost === "::1" || normalizedHost.startsWith("127.");
+
+  if (isPrivateOrLocalHostname(parsed.hostname) && !(allowLocalLoopback && isLoopback)) {
     throw new FlowLlmInvalidBaseUrlError();
   }
 

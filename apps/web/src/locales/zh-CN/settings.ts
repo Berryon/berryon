@@ -136,6 +136,22 @@ export const settings = {
     subtitle: "上传文件和已保存资产占用的空间",
     workspace: "工作区",
   },
+  desktop: {
+    title: "桌面工作空间",
+    subtitle: "本机数据库、媒体存储与本地模型连接设置",
+    dataDirLabel: "工作空间数据目录",
+    openDataFolder: "打开数据目录",
+    openLogsFolder: "打开日志目录",
+    localByokTitle: "允许本地模型端点（Ollama / LM Studio）",
+    localByokDescription:
+      "允许在“设置 → API 密钥 (BYOK)”中填写 http://127.0.0.1 或 localhost 地址。",
+    localByokEnabled: "已开启本地模型端点支持",
+    localByokDisabled: "已关闭本地模型端点支持",
+    restartRequired: "重启 Berryon 后生效",
+    updateFailed: "更新桌面设置失败",
+    weakSecretStorageWarning:
+      "当前系统不支持安全钥匙串加密，本地主密钥仅通过文件权限保护，请注意设备安全。",
+  },
   byok: {
     providerBilling:
       "使用自己的 API 密钥时，费用由供应商直接收取。用量和账单请在供应商控制台查看。",
@@ -149,6 +165,7 @@ export const settings = {
     storageModes: {
       r2: "存储：Cloudflare R2",
       "s3-compatible": "存储：S3 / RustFS",
+      fs: "存储：本地文件系统",
       unconfigured: "存储：未配置",
     },
     status: {

@@ -3,8 +3,8 @@ import {
   type ByokProviderId,
   type ByokProviderStatus,
   type ByokSettingsResponse,
-  isSafeExternalByokUrl,
   type UpdateByokSettingsInput,
+  validateSafeByokUrl,
 } from "@repo/shared";
 import { and, eq } from "drizzle-orm";
 import { userByokKeys } from "../db/schema-byok";
@@ -17,6 +17,7 @@ async function loadDb() {
 
 import type { FlowLlmCredentials } from "../routes/agent/flow-ai-llm";
 import { decryptApiKey, encryptApiKey, maskApiKey } from "./byok-crypto";
+import { isLocalByokUrlsAllowed } from "./desktop-security";
 import { getStorageMode } from "./r2";
 import { isSelfHostMode } from "./self-host-mode";
 
@@ -116,6 +117,9 @@ export async function getByokOverridesForUser(
   const credentials: UserByokCredentials = {};
   let hasAnyOverride = false;
 
+  const allowLocalByok = isLocalByokUrlsAllowed();
+  const urlOptions = { allowHttp: allowLocalByok, allowLoopback: allowLocalByok };
+
   for (const row of rows) {
     let apiKey: string | undefined;
     if (row.encryptedKey) {
@@ -127,7 +131,16 @@ export async function getByokOverridesForUser(
         );
       }
     }
-    const baseUrl = row.baseUrl && isSafeExternalByokUrl(row.baseUrl) ? row.baseUrl : undefined;
+    let baseUrl: string | undefined;
+    if (row.baseUrl) {
+      const check = validateSafeByokUrl(row.baseUrl, urlOptions);
+      if (!check.valid) {
+        throw new Error(
+          `Personal ${row.provider} base URL is blocked by current security settings. Re-enable local model endpoints or update it in Settings.`,
+        );
+      }
+      baseUrl = check.url;
+    }
     const model = row.model || undefined;
 
     switch (row.provider) {
@@ -170,6 +183,7 @@ export async function getByokSettingsForUser(userId: string): Promise<ByokSettin
 
   const byProvider = new Map(rows.map((row) => [row.provider, row]));
   const selfHost = isSelfHostMode();
+  const allowLocal = isLocalByokUrlsAllowed();
 
   const providers: ByokProviderStatus[] = BYOK_PROVIDER_IDS.map((provider) => {
     const row = byProvider.get(provider);
@@ -181,9 +195,14 @@ export async function getByokSettingsForUser(userId: string): Promise<ByokSettin
         decryptFailed = true;
       }
     }
+    const isKeylessLocalOpenAi =
+      provider === "openai" &&
+      allowLocal &&
+      Boolean(row?.baseUrl) &&
+      validateSafeByokUrl(row!.baseUrl!, { allowHttp: true, allowLoopback: true }).valid;
     return {
       provider,
-      configuredByUser: Boolean(row?.encryptedKey),
+      configuredByUser: Boolean(row?.encryptedKey || isKeylessLocalOpenAi),
       configuredByServer: selfHost ? isServerConfigured(provider) : false,
       keyPreview: row?.keyHint ?? null,
       baseUrl: row?.baseUrl ?? null,

@@ -1,0 +1,71 @@
+appId: ai.berryon.desktop
+productName: Berryon
+copyright: Copyright © Berryon Contributors
+npmRebuild: false
+nodeGypRebuild: false
+directories:
+  app: dist-package
+  output: release
+  buildResources: resources
+files:
+  - dist/**/*
+  - node_modules/**/*
+  - package.json
+  - "!**/*.map"
+asar: true
+asarUnpack:
+  - "**/node_modules/sharp/**"
+  - "**/node_modules/@img/**"
+  - "**/node_modules/@electric-sql/pglite/**"
+  - "**/node_modules/@fontpkg/noto-sans-cjk-sc/**"
+  - "**/node_modules/dejavu-fonts-ttf/**"
+extraResources:
+  - from: dist-resources/web-client
+    to: web-client
+  - from: dist-resources/drizzle
+    to: drizzle
+  - from: dist-resources/examples
+    to: examples
+  - from: dist-resources/bin
+    to: bin
+mac:
+  icon: resources/icon.icns
+  category: public.app-category.graphics-design
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: resources/entitlements.mac.plist
+  entitlementsInherit: resources/entitlements.mac.plist
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+    - target: zip
+      arch:
+        - arm64
+        - x64
+win:
+  icon: resources/icon.png
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+linux:
+  icon: resources/icon.png
+  category: Graphics
+  target:
+    - target: AppImage
+      arch:
+        - x64
+    - target: deb
+      arch:
+        - x64
+publish:
+  - provider: github
+    owner: Berryon
+    repo: berryon
+    releaseType: draft
