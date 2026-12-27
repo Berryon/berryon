@@ -361,3 +361,23 @@ it.each([
   ).toBeNull();
   expect(review).toHaveBeenLastCalledWith(expect.objectContaining({ language, reply: mixed }));
 });
+
+it("accepts a description of a canvas edit but not a claim that media was generated", async () => {
+  const review = (action: string, status: string) =>
+    reviewStep(
+      {
+        ...empty,
+        reply: "I built three shots.",
+        evidence: [{ id: "tool:edit", action: "edit_flow", source: "tool", status }],
+      },
+      async () => ({
+        ...verdict,
+        claims: [{ kind: "completion" as const, action, evidenceId: null }],
+      }),
+    );
+  for (const action of ["add_node", "create storyboard", "connect", "add_video_node"])
+    expect(await review(action, "success"), action).toBeNull();
+  for (const action of ["image_generate", "generate_video", "run_nodes", "render film"])
+    expect(await review(action, "success"), action).toBe("COMPLETION_CLAIM_WITHOUT_TOOL");
+  expect(await review("add_node", "error")).toBe("COMPLETION_CLAIM_WITHOUT_TOOL");
+});
