@@ -1,3 +1,4 @@
+import { env } from "@/env";
 import { i18n } from "@/i18n";
 import { canvasErrors as enCanvasErrors } from "@/locales/en/canvas-errors";
 import { nodeFlow as enNodeFlow } from "@/locales/en/node-flow";
@@ -15,6 +16,9 @@ const DOMAIN_ERROR_KEY_BY_CODE: Readonly<Record<string, GenerationErrorKey>> = {
   generation_output_blocked: "outputPolicy",
   generation_content_blocked: "contentBlocked",
   generation_delivery_timeout: "deliveryTimeout",
+  generation_result_unknown: "resultUnknown",
+  generation_storage_failed: "storageFailed",
+  byok_credentials_unavailable: "keyUnavailable",
   timeout: "timeout",
   provider_timeout: "timeout",
   provider_cancelled: "cancelled",
@@ -39,6 +43,9 @@ const NODE_FLOW_ERROR_SUBKEY_BY_CODE: Readonly<Record<string, NodeFlowErrorSubKe
   generation_output_blocked: "outputPolicy",
   generation_content_blocked: "contentBlocked",
   generation_delivery_timeout: "deliveryTimeout",
+  generation_result_unknown: "resultUnknown",
+  generation_storage_failed: "storageFailed",
+  byok_credentials_unavailable: "keyUnavailable",
   timeout: "timeout",
   provider_timeout: "timeout",
   provider_cancelled: "cancelled",
@@ -57,6 +64,13 @@ const NODE_FLOW_ERROR_SUBKEY_BY_CODE: Readonly<Record<string, NodeFlowErrorSubKe
 function normalizeErrorCode(errorCode: string | null | undefined): string | undefined {
   const normalized = errorCode?.trim().toLowerCase();
   return normalized || undefined;
+}
+
+function displayErrorCode(errorCode: string | null | undefined): string | undefined {
+  const code = normalizeErrorCode(errorCode);
+  return env.VITE_SELF_HOST_MODE && code === "generation_delivery_timeout"
+    ? "generation_result_unknown"
+    : code;
 }
 
 export interface GenerationErrorCopyOverrides {
@@ -115,7 +129,7 @@ export function resolveGenerationErrorMessage(
   errorCode: string | null | undefined,
   overrides?: GenerationErrorCopyOverrides,
 ): string | undefined {
-  const normalizedCode = normalizeErrorCode(errorCode);
+  const normalizedCode = displayErrorCode(errorCode);
   const key = normalizedCode ? DOMAIN_ERROR_KEY_BY_CODE[normalizedCode] : undefined;
   if (!key) {
     return overrides?.fallback;
@@ -132,7 +146,7 @@ export function resolveGenerationErrorMessage(
 }
 
 export function getNodeFlowErrorSubKey(errorCode: string | null | undefined): NodeFlowErrorSubKey {
-  const normalizedCode = normalizeErrorCode(errorCode);
+  const normalizedCode = displayErrorCode(errorCode);
   return (normalizedCode ? NODE_FLOW_ERROR_SUBKEY_BY_CODE[normalizedCode] : undefined) ?? "failed";
 }
 

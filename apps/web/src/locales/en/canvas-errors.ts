@@ -30,6 +30,12 @@ export const canvasErrors = {
     contentBlocked: "This request cannot be processed under safety guidelines.",
     deliveryTimeout:
       "Generation timed out waiting for the result. Any reserved amount was refunded.",
+    resultUnknown:
+      "Berryon could not retrieve this result. Your provider may still have charged for it, so check your provider history before retrying.",
+    storageFailed:
+      "The result could not be saved to disk. Free up space or check folder permissions, then check your provider history before retrying.",
+    keyUnavailable:
+      "The API key used for this generation is missing or has changed. Check your API keys in Settings, and your provider history before retrying.",
     timeout: "The request timed out. Please try again later.",
     cancelled: "The generation task was cancelled.",
     decomposeNoSubject: "No separable subject was detected in this image.",
