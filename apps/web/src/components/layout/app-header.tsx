@@ -37,6 +37,7 @@ import { env } from "@/env";
 import { useUserMe } from "@/hooks/use-user-me";
 import { clearAdminQueryCache } from "@/lib/admin-query-cache";
 import { authClient, useSession } from "@/lib/auth-client";
+import { FEEDBACK_ISSUES_URL } from "@/lib/community-link";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { siteUrl } from "@/site/lib/routes";
@@ -48,9 +49,13 @@ const MARKETING_TERMS_URL = siteUrl("/terms");
 
 interface AppHeaderProps {
   onOpenFeedback: () => void;
+  selfHostMode?: boolean;
 }
 
-export function AppHeader({ onOpenFeedback }: AppHeaderProps) {
+export function AppHeader({
+  onOpenFeedback,
+  selfHostMode = env.VITE_SELF_HOST_MODE,
+}: AppHeaderProps) {
   const { data: session } = useSession();
   const queryClient = useQueryClient();
   const location = useLocation();
@@ -114,7 +119,7 @@ export function AppHeader({ onOpenFeedback }: AppHeaderProps) {
       .join("")
       .toUpperCase()
       .slice(0, 2) || "U";
-  const billingEnabled = !env.VITE_SELF_HOST_MODE;
+  const billingEnabled = !selfHostMode;
   const balanceLabel =
     userData?.balanceMicroUsd == null ? "..." : formatBalanceUsd(userData.balanceMicroUsd);
 
@@ -144,6 +149,7 @@ export function AppHeader({ onOpenFeedback }: AppHeaderProps) {
             </SheetDescription>
             <AppSidebar
               mobile
+              selfHostMode={selfHostMode}
               onOpenFeedback={onOpenFeedback}
               onBeforeModalAction={handleMobileSidebarModalHandoff}
               onRequestClose={handleMobileSidebarRequestClose}
@@ -174,16 +180,30 @@ export function AppHeader({ onOpenFeedback }: AppHeaderProps) {
           ) : null}
 
           <LanguageSwitcher />
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onOpenFeedback}
-            aria-label={t("common:feedback.send")}
-            title={t("common:feedback.send")}
-            className="h-9 w-9"
-          >
-            <ChatDots aria-hidden={true} />
-          </Button>
+          {selfHostMode ? (
+            <Button asChild variant="ghost" size="icon" className="h-9 w-9">
+              <a
+                href={FEEDBACK_ISSUES_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={t("common:feedback.send")}
+                title={t("common:feedback.send")}
+              >
+                <ChatDots aria-hidden={true} />
+              </a>
+            </Button>
+          ) : (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onOpenFeedback}
+              aria-label={t("common:feedback.send")}
+              title={t("common:feedback.send")}
+              className="h-9 w-9"
+            >
+              <ChatDots aria-hidden={true} />
+            </Button>
+          )}
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

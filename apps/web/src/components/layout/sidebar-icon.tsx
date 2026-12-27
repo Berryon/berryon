@@ -79,6 +79,21 @@ const shapes = {
       <path d="m10.2 10.2 3.6 3.6" />
     </>
   ),
+  examples: (
+    <>
+      <path d="M7 3.5h10M5 7h14" />
+      <rect
+        x="3"
+        y="10.5"
+        width="18"
+        height="10.5"
+        rx="2.5"
+        fill="currentColor"
+        fillOpacity=".14"
+      />
+      <path d="m10 13.5 5 2.2-5 2.3Z" fill="currentColor" fillOpacity=".5" />
+    </>
+  ),
   "feature-guide": (
     <>
       <path d="M12 6q-4-3-10-1.5v14Q8 17 12 20q4-3 10-1.5v-14Q16 3 12 6v14" />

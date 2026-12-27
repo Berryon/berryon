@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { MAX_VISIBLE_REFERENCE_STACK_ITEMS } from "@/components/canvas/reference-image-stack";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { env } from "@/env";
 import { useCreateProject } from "@/hooks/use-projects";
 import { useSkillCatalog } from "@/hooks/use-skill-catalog";
 import { createPendingGenerationDraft, type GenerationParams } from "@/lib/generation-params";
@@ -25,6 +26,7 @@ import { SkillCatalog } from "./skill-catalog";
 interface HomePageContentProps {
   isAuthenticated: boolean;
   isSessionPending?: boolean;
+  selfHostMode?: boolean;
 }
 
 interface HomeReferenceFile {
@@ -49,6 +51,7 @@ const HOME_REFERENCE_IMAGE_TYPES = [
 export function HomePageContent({
   isAuthenticated,
   isSessionPending = false,
+  selfHostMode = env.VITE_SELF_HOST_MODE,
 }: HomePageContentProps) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -339,6 +342,12 @@ export function HomePageContent({
   };
 
   const isCreatingProject = isPreparing || createProject.isPending;
+  const skillCards = (
+    <HomeSkillsSection
+      selectedSkillId={selectedSkill?.skillId ?? null}
+      onSelect={handleSelectSkill}
+    />
+  );
 
   return (
     <>
@@ -375,6 +384,8 @@ export function HomePageContent({
           locale={locale}
           onUse={(skill, title) => handleSelectSkill({ skillId: skill.id, title })}
         />
+      ) : selfHostMode ? (
+        <div className="mt-3">{skillCards}</div>
       ) : (
         <Tabs defaultValue="skills" className="mt-3">
           <TabsList aria-label={t("home.tabs.label")}>
@@ -382,10 +393,7 @@ export function HomePageContent({
             <TabsTrigger value="showcase">{t("home.tabs.showcase")}</TabsTrigger>
           </TabsList>
           <TabsContent value="skills" className="mt-3">
-            <HomeSkillsSection
-              selectedSkillId={selectedSkill?.skillId ?? null}
-              onSelect={handleSelectSkill}
-            />
+            {skillCards}
           </TabsContent>
           <TabsContent value="showcase" className="mt-3">
             <ExploreFeedSection className="mt-0" />

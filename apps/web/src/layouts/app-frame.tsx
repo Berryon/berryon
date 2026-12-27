@@ -5,15 +5,17 @@ import { AppHeader } from "@/components/layout/app-header";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
 import { ReleaseLaunchBar } from "@/components/layout/release-launch-bar";
+import { env } from "@/env";
 import { cn } from "@/lib/utils";
 
 interface AppFrameProps {
   children?: ReactNode;
+  selfHostMode?: boolean;
 }
 
 const SHELL_TOP = "calc(var(--impersonation-height, 0px) + var(--launch-bar-height, 0px))";
 
-export function AppFrame({ children }: AppFrameProps) {
+export function AppFrame({ children, selfHostMode = env.VITE_SELF_HOST_MODE }: AppFrameProps) {
   const [isSidebarExpanded, setIsSidebarExpanded] = useState(true);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const handleOpenFeedback = () => {
@@ -39,6 +41,7 @@ export function AppFrame({ children }: AppFrameProps) {
             expanded={isSidebarExpanded}
             onExpandedChange={setIsSidebarExpanded}
             onOpenFeedback={handleOpenFeedback}
+            selfHostMode={selfHostMode}
           />
         </div>
 
@@ -48,13 +51,15 @@ export function AppFrame({ children }: AppFrameProps) {
             isSidebarExpanded ? "lg:ml-[232px]" : "lg:ml-[80px]",
           )}
         >
-          <AppHeader onOpenFeedback={handleOpenFeedback} />
+          <AppHeader onOpenFeedback={handleOpenFeedback} selfHostMode={selfHostMode} />
           <main data-release-campaign-ready className="flex-1 overflow-auto pt-3 lg:pt-0">
             {children ?? <Outlet />}
           </main>
         </div>
       </div>
-      <FeedbackDialog open={isFeedbackOpen} onOpenChange={setIsFeedbackOpen} />
+      {selfHostMode ? null : (
+        <FeedbackDialog open={isFeedbackOpen} onOpenChange={setIsFeedbackOpen} />
+      )}
     </div>
   );
 }

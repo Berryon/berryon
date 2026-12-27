@@ -177,3 +177,33 @@ test("the node canvas template gallery is an app-layout route next to the static
   assert.deepEqual(matchedIds("/flows/new"), ["canvasLayout", "flowNew"]);
   assert.deepEqual(matchedIds("/flows/project"), ["canvasLayout", "flow"]);
 });
+
+test("self-hosted builds drop Explore and public profile routes, hosted builds keep them", () => {
+  for (const [path, hosted, selfHosted] of [
+    ["/explore", ["appLayout", "explore"], ["notFound"]],
+    ["/explore/work", ["exploreDetail"], ["notFound"]],
+    ["/explore/old/nested", ["legacyExplore"], ["notFound"]],
+    ["/u/creator", ["contentLayout", "profile"], ["notFound"]],
+    ["/u/old/nested", ["legacyProfile"], ["notFound"]],
+    ["/u", ["legacyProfileBase"], ["legacyProfileBase"]],
+    ["/app", ["home"], ["home"]],
+    ["/flows", ["appLayout", "flowShowcases"], ["appLayout", "flowShowcases"]],
+    ["/review/project/project-1", ["review"], ["review"]],
+    ["/review/invite/invite-1", ["reviewInvite"], ["reviewInvite"]],
+  ] as const) {
+    for (const [selfHost, ids] of [
+      [false, hosted],
+      [true, selfHosted],
+    ] as const) {
+      assert.deepEqual(
+        matchRoutes(appRoutes(false, selfHost), path)?.map(({ route }) => route.id),
+        ids,
+        `${path} selfHost=${selfHost}`,
+      );
+    }
+  }
+  assert.deepEqual(
+    appRoutes(false, true).filter((route) => route.modal),
+    [],
+  );
+});
