@@ -11,6 +11,7 @@ import {
   requiresDesignReview,
 } from "./definition-tool-guard";
 import { isInventoryReply } from "./deliverables/progress";
+import { flowToolDefinitions } from "./flow-tools";
 import type { AgentProtocolViolation } from "./protocol-guard";
 import type { AgentResponseLanguage } from "./response-language";
 import { agentToolDefinitions, agentV2ToolDefinitions } from "./tool-definitions";
@@ -273,7 +274,7 @@ export async function reviewStep(
 export type ToolReviewScope = "read" | "state";
 
 const stateChangingTools = new Set([
-  ...[...agentToolDefinitions, ...agentV2ToolDefinitions]
+  ...[...agentToolDefinitions, ...agentV2ToolDefinitions, ...flowToolDefinitions]
     .filter((tool) => tool.mutatesCanvas || tool.costsCredits)
     .map((tool) => tool.name),
   "create_character",

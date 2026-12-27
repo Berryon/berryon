@@ -7,10 +7,7 @@ export interface UseNodeFlowAgentPanelOptions {
   translateMediaTitle: (nodeType: "text" | "image" | "video" | "audio") => string;
 }
 
-/**
- * Flow Agent operation applier. The drawer's open state lives with the other chrome panels
- * (use-node-flow-chrome.ts); its entry point is gated by `FLOW_AGENT_ENABLED`.
- */
+/** Applies generated node batches, such as storyboard shots from the text panel. */
 export function useNodeFlowAgentPanel({
   commit,
   translateMediaTitle,

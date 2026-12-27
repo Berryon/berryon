@@ -1,4 +1,5 @@
 import type {
+  FlowAgentOperation,
   NodeFlowDocument,
   NodeFlowGroupColor,
   NodeFlowImageDraft,
@@ -9,7 +10,6 @@ import { createContext, useContext } from "react";
 import type {
   ApplyFlowAgentOperationsOptions,
   ApplyFlowAgentOperationsResult,
-  FlowAgentApplicableOperation,
 } from "@/lib/node-flow-agent-plan";
 import type { NodeFlowImagePreferencePatch } from "@/lib/node-flow-image-preferences";
 import type { NodeFlowAutoLayoutMode } from "@/lib/node-flow-layout-types";
@@ -121,7 +121,7 @@ export interface NodeFlowUIContextValue {
   ) => boolean;
   onRestoreResultPreview: (nodeId: string, snapshot: NodeFlowResultPreviewSnapshot) => boolean;
   onApplyFlowOperations?: (
-    operations: readonly FlowAgentApplicableOperation[],
+    operations: readonly FlowAgentOperation[],
     options?: ApplyFlowAgentOperationsOptions,
   ) => ApplyFlowAgentOperationsResult | null;
 }

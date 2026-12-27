@@ -203,6 +203,8 @@ export const canvas = {
       arrangeShapes: "Canvas arrangement",
       inspectImage: "Inspect image",
       readCanvas: "Inspect canvas",
+      readFlow: "Read nodes",
+      editFlow: "Edit canvas",
       webSearch: "Search the web",
       webSearchImages: "Search visual references",
       webSearchByImage: "Search by image",

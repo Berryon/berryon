@@ -480,7 +480,9 @@ export function buildAgentVisibleTextBoundary(
   userMessage: CopyLanguageHint = "",
   toolRecords: ToolRecord[] = [],
 ): AgentVisibleTextBoundary {
-  const canvasMutations = toolRecords.filter(({ status }) => status.mutatesCanvas === true);
+  const canvasMutations = toolRecords.filter(
+    ({ tool, status }) => status.mutatesCanvas === true && tool.name !== "edit_flow",
+  );
   const verifiedCompletionText =
     canvasMutations.length > 0 && canvasMutations.every(({ status }) => status.status === "success")
       ? buildVerifiedCanvasCompletion(canvasMutations, canvasContext, userMessage)

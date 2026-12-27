@@ -48,9 +48,9 @@ const INTERNAL_TOOL_ERROR_LINE =
   /(?:参数|工具).{0,24}(?:格式|输入).{0,12}(?:错|错误|无效)|\b(?:invalid|malformed)\s+(?:tool\s+)?(?:input|arguments?)\b/i;
 const INTERNAL_TOOL_RUNTIME_ERROR_LINE = /(?:not allowed for tool|MODEL_[A-Z_]+)/i;
 const INTERNAL_TOOL_NAME =
-  /\b(?:arrange_shapes|create_character|create_script|decompose_image|generate_image|generate_video|move_shape|read_canvas|search_tools|select_shape|update_script)\b/g;
+  /\b(?:arrange_shapes|create_character|create_script|decompose_image|edit_flow|generate_image|generate_video|move_shape|read_canvas|read_flow|search_tools|select_shape|update_script)\b/g;
 const INTERNAL_TOOL_NAME_TEST =
-  /\b(?:arrange_shapes|create_character|create_script|decompose_image|generate_image|generate_video|move_shape|read_canvas|search_tools|select_shape|update_script)\b/;
+  /\b(?:arrange_shapes|create_character|create_script|decompose_image|edit_flow|generate_image|generate_video|move_shape|read_canvas|read_flow|search_tools|select_shape|update_script)\b/;
 const INTERNAL_TOOL_REFERENCE = new RegExp(
   `(?:\\b(?:using|use|via|call)\\b|(?:使用|用|通过|调用))\\s*\`?${INTERNAL_TOOL_NAME.source}\`?\\s*`,
   "gi",
