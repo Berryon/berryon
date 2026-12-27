@@ -96,8 +96,7 @@ export function useFlowAgentRun({
     setAutoBudget(value);
   };
 
-  const foreground = useRef<() => boolean>(() => true);
-  const submit = (action: RequestFlowRunAction, isOpen: () => boolean = () => true) => {
+  const submit = (action: RequestFlowRunAction) => {
     if (live.current.running || hold.current || (feed && !feed.list))
       return { error: "Nothing was requested. An earlier request is still running." };
     const prepared = prepareFlowAgentRun(flow.readDocument(), action, {
@@ -115,7 +114,6 @@ export function useFlowAgentRun({
     }
     if (state === "started" && budget.current !== null) {
       live.current.running = true;
-      foreground.current = isOpen;
       if (prepared.request.proposal) {
         hold.current = { key: prepared.request.id, amount: totalMicroUsd ?? 0 };
         prepared.receipt.state = "awaiting_approval";
@@ -127,10 +125,12 @@ export function useFlowAgentRun({
   };
 
   const { plan } = execution;
+  const startedHere = useRef(new Set<string>());
   const resolveStart = useCallback((key: string, confirmed: boolean) => {
     const held = hold.current;
     if (held?.key === key) {
       hold.current = null;
+      if (confirmed) startedHere.current.add(key);
       if (confirmed && budget.current !== null) {
         budget.current = Math.max(0, budget.current - held.amount);
         setAutoBudget(budget.current);
@@ -189,10 +189,7 @@ export function useFlowAgentRun({
       };
       hold.current = { key, amount: held?.amount ?? 0, command };
       uncertain = true;
-      confirmed = await feed.approve(
-        command,
-        () => flow.readDocument() === saved && (!held?.amount || foreground.current()),
-      );
+      confirmed = await feed.approve(command, () => flow.readDocument() === saved);
       uncertain = false;
     } catch (error) {
       if (error instanceof ApiError && error.status && error.status < 500 && error.status !== 408) {
@@ -209,7 +206,7 @@ export function useFlowAgentRun({
   useEffect(() => {
     if (!autoStart || !request || plan?.groupId !== request.id) return;
     setAutoStart(false);
-    if (!plan.canRun || !foreground.current()) resolveStart(request.id, false);
+    if (!plan.canRun) resolveStart(request.id, false);
     else void start();
   }, [autoStart, plan, request, start, resolveStart]);
 
@@ -217,6 +214,7 @@ export function useFlowAgentRun({
     request: accepted ? null : request,
     server,
     serverRuns,
+    startedHere: (key: string) => startedHere.current.has(key),
     starting,
     problem,
     held: !!hold.current,

@@ -201,6 +201,8 @@ test("an uncertain server start holds the grant, replays the same command and de
   });
   assert.equal(sent.length, 2);
   assert.deepEqual(sent[0], sent[1]);
+  assert.equal(result.current.startedHere(sent[0].groupId), true);
+  assert.equal(result.current.startedHere("flow-agent:other"), false);
   assert.deepEqual(sent[0].baselines, { a: null, b: null });
   assert.equal(sent[0].proposal?.automaticRedo, true);
   assert.equal(result.current.autoBudgetMicroUsd, 100_000_000 - sent[0].total);

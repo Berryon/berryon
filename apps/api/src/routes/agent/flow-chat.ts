@@ -166,7 +166,7 @@ export function createFlowChatRoute({
       loadRecentGenerationTaskSummaries(projectId, userId, FLOW_TASK_EVIDENCE_LIMIT),
     ]);
     const history = stored.messages.flatMap((entry): AgentTextMessage[] => {
-      if (entry.id === continueRunId || entry.content[0]?.type === "flow_run") return [];
+      if (entry.id === continueRunId) return [];
       const role = entry.role === "assistant" ? "assistant" : "user";
       const content = formatHistoryMessageContent(role, entry.content);
       return content.trim() ? [{ role, content }] : [];

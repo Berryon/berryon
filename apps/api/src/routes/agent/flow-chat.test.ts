@@ -307,6 +307,10 @@ describe("POST /flow/chat", () => {
       .orderBy(asc(agentMessages.createdAt));
     expect(stored?.content).toEqual([runReport]);
     expect((await post("/chat", { ...rest, message: "Both", runReport })).status).toBe(400);
+    await drive(post, await post("/chat", body("Why did shot 3 fail?")), () => ({ success: true }));
+    const later = JSON.stringify(model.doStreamCalls.at(-1)?.prompt);
+    expect(later).toContain("Blocked");
+    expect(later).not.toContain("Generate the videos");
   });
 
   it("records the resolved proposal before dispatch and continues a saved report once across tabs", async () => {

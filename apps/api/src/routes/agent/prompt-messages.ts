@@ -564,7 +564,8 @@ export function formatHistoryMessageContent(
         return formatReferencesHistorySegment(segment);
       }
       if (role === "user" && segment.type === "pins") return formatPinsHistorySegment(segment);
-      if (role === "user" && segment.type === "flow_run") return formatFlowRunReport(segment);
+      if (role === "user" && segment.type === "flow_run")
+        return formatFlowRunReport({ ...segment, followUp: undefined });
       return "";
     })
     .filter((text) => text.trim().length > 0)

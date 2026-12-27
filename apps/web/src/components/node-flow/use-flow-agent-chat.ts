@@ -1,4 +1,4 @@
-import type { FlowAgentRunReport, NodeFlowDocument } from "@repo/shared";
+import { type FlowAgentRunReport, flowRunCanContinue, type NodeFlowDocument } from "@repo/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -34,7 +34,7 @@ export function useFlowAgentChat({
   editor: Pick<NodeFlowEditor, "commit" | "graph" | "selectedIds" | "getNewNodeDraft">;
   readDocument: () => NodeFlowDocument;
   run: Pick<FlowAgentRunController, "submit" | "report" | "takeReport" | "awaitingNodeIds"> &
-    Partial<Pick<FlowAgentRunController, "serverRuns" | "refresh" | "setAutoBudgetMicroUsd">>;
+    Partial<Pick<FlowAgentRunController, "serverRuns" | "startedHere" | "waiting" | "refresh">>;
   open: boolean;
 }) {
   const { t } = useTranslation("nodeFlow");
@@ -42,8 +42,8 @@ export function useFlowAgentChat({
   const [error, setError] = useState<FlowAgentChatError | null>(null);
   const [opened, setOpened] = useState(open);
   if (open && !opened) setOpened(true);
-  const live = useRef({ editor, readDocument, run, t, open });
-  live.current = { editor, readDocument, run, t, open };
+  const live = useRef({ editor, readDocument, run, t });
+  live.current = { editor, readDocument, run, t };
   const automaticTurns = useRef(0);
 
   const owned = useAgentStore(
@@ -79,17 +79,8 @@ export function useFlowAgentChat({
     execute: (action) => {
       const graph = () =>
         snapshotFlowAgentGraph(live.current.readDocument(), live.current.editor.selectedIds);
-      if (!live.current.open || document.visibilityState === "hidden")
-        return {
-          success: false,
-          error: "The chat is closed.",
-          result: { graph: graph(), created: {} },
-        };
       if (action._type === "request_flow_run") {
-        const outcome = live.current.run.submit(
-          action,
-          () => live.current.open && document.visibilityState !== "hidden",
-        );
+        const outcome = live.current.run.submit(action);
         return "error" in outcome
           ? { success: false, error: outcome.error, result: { graph: graph(), created: {} } }
           : { success: true, result: { graph: graph(), created: {}, run: outcome.receipt } };
@@ -149,24 +140,43 @@ export function useFlowAgentChat({
   deliverReport.current = deliver;
   const { report, takeReport } = run;
   useEffect(() => {
-    if (!report || !owned || working || !open || document.visibilityState === "hidden") return;
+    if (!report || !owned || working) return;
     takeReport();
     if (automaticTurns.current >= MAX_AUTOMATIC_TURNS) return;
     automaticTurns.current += 1;
     void deliverReport.current(report);
-  }, [owned, report, takeReport, working, open]);
+  }, [owned, report, takeReport, working]);
+
+  const continueRun = async (continueRunId: string) => {
+    if (!owned || useAgentStore.getState().isWorking) return;
+    await deliver({ continueRunId });
+    await run.refresh?.();
+  };
+  const continueHere = useRef(continueRun);
+  continueHere.current = continueRun;
+  const continued = useRef(new Set<string>());
+  const next = run.waiting
+    ? undefined
+    : run.serverRuns?.find(
+        ({ id, groupId, agent, status }) =>
+          run.startedHere?.(groupId) &&
+          !agent?.continued &&
+          !continued.current.has(id) &&
+          flowRunCanContinue(status, agent?.followUp),
+      )?.id;
+  useEffect(() => {
+    if (!next || !owned || working || automaticTurns.current >= MAX_AUTOMATIC_TURNS) return;
+    continued.current.add(next);
+    automaticTurns.current += 1;
+    void continueHere.current(next);
+  }, [next, owned, working]);
 
   return {
     messages: owned ? messages : [],
     working: owned && working,
     loadingHistory: history.isPending && opened,
     error,
-    continueRun: async (continueRunId: string) => {
-      if (!open || !owned || useAgentStore.getState().isWorking) return;
-      run.setAutoBudgetMicroUsd?.(null);
-      await deliver({ continueRunId });
-      await run.refresh?.();
-    },
+    continueRun,
     send: (message: string) => {
       automaticTurns.current = 0;
       return deliver(message);
