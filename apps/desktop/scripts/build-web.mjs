@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { INKVEC_ASSETS, INKVEC_VENDOR_BASE_URL } from "../../web/src/lib/svg/inkvec-options.ts";
 
@@ -38,7 +38,7 @@ for (const [name, { bytes, sha256 }] of Object.entries(INKVEC_ASSETS)) {
 }
 
 const apacheLicense = readFileSync(
-  path.resolve(import.meta.dirname, "../../../node_modules/typescript/LICENSE.txt"),
+  path.resolve(import.meta.dirname, "../../../node_modules/typescript/LICENSE"),
   "utf8",
 );
 if (!apacheLicense.includes("Version 2.0, January 2004")) {
